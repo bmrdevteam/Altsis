@@ -11,6 +11,7 @@ import { logger } from "../../../log/logger.js";
 import { countWebSearchesToday, runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
+import { studentDataOutbound } from "../lib/externalGuard.js";
 
 const OFF = "웹 검색은 꺼져 있습니다.";
 // 이벤트 예약은 다른 사람이 보낸 글을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 쓰지 않는다.
@@ -82,7 +83,7 @@ const audited = (query, extra = {}) => {
 };
 
 export default defineTool({
-  name: "web_search",
+  name: "web_search", mcp: "off", external: true,
   label: "웹 검색",
   description: "공개 웹에서 제목, 주소, 짧은 요약을 찾습니다. 학원 설정이 켜져 있을 때만 쓸 수 있습니다.",
   input: z.object({
@@ -112,6 +113,9 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     if (ctx?.mode === "event") return stopped(EVENT_BLOCKED, "FORBIDDEN");
     if (ctx?.academy?.webSearchEnabled !== true) return stopped(OFF, "FORBIDDEN");
+    // 학생 정보를 읽은 턴은 검색어가 학교 밖으로 나가지 않게 한다(외부 도구와 같은 막기, lib/externalGuard.js).
+    const leaving = studentDataOutbound(ctx, "웹 검색을 하지 않았습니다");
+    if (leaving) return stopped(leaving.summary, leaving.error);
     try {
       if (ctx?.accessChecked !== true) {
         await resolveAlterContext(ctx?.academyId, ctx?.user, ctx?.seasonId, {

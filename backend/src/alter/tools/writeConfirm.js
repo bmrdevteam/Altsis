@@ -8,7 +8,7 @@ import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
 import { actorIdOf, issueCard, loadRecord, noteDispatch, setRecheck, spendRecord } from "../skills/confirmationStore.js";
-import { describeInputIssue } from "./lib/inputIssue.js";
+import { describeInputIssue, parseLenient } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
@@ -18,7 +18,7 @@ import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
-import { externalOnlyWrite } from "./lib/externalGuard.js";
+import { untrustedOnlyWrite } from "./lib/externalGuard.js";
 import { attachNextSteps, attachToSameCard, coverByCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
@@ -53,7 +53,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     details,
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
-      kind: "tool",
+      kind: "tool", ...(ctx?.cardChoice && !items ? { choice: ctx.cardChoice } : {}), // 사람이 카드에서 고르는 칸(core/cardChoice.js)
       ...(items ? { items } : { input }),
       role,
       seasonId: ctx?.seasonId || "",
@@ -118,10 +118,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
   const modelInput = splitNextSteps(normalizeModelArgs(rawInput || {}), ctx); // 빈 칸 빼기 #1270, 남은 일 칸(next_steps)
-  const parsed = tool.input.safeParse(modelInput);
-  if (!parsed.success) {
-    return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
-  }
+  const parsed = parseLenient(tool.input, modelInput); // 없는 인자·빠져도 되는 칸의 틀린 값만이면 빼고 읽는다(#1927, lib/inputIssue.js)
+  if (!parsed.success) return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
   const earlier = Array.isArray(ctx?.writeTurn?.items) ? ctx.writeTurn.items : [];
   if (earlier.length >= WRITE_BATCH_LIMIT) {
     return {
@@ -133,8 +131,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
   const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data, ctx?.pageContext); // 보여 달라고만 한 말의 만들기도(#1189)
   if (refused) return refused;
-  // 학교 밖 글만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
-  const external = externalOnlyWrite(ctx);
+  // 남이 쓴 글(학교 밖 글·보드 글·응답·화면 글)만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
+  const external = untrustedOnlyWrite(ctx);
   if (external) return external;
   // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
   const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });
@@ -207,7 +205,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (separate) return separate;
   const items = replaced >= 0 ? earlier.map((one, i) => (i === replaced ? item : one)) : [...earlier, item];
   // followUp은 카드에 싣지 않고 모델에게만 주는 다음 할 일이다(예: 상대에게 바뀐 시간 알리기).
-  const followUp = plan.followUp ? ` ${plan.followUp}` : "";
+  const followUp = [plan.followUp, parsed.note].filter(Boolean).map((one) => ` ${one}`).join("");
   if (items.length === 1) {
     if (replaced >= 0) await retireCard(ctx?.academyId, ctx?.writeTurn?.cardId);
     const confirmation = await issueWriteConfirmation({

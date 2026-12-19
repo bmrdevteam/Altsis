@@ -13,7 +13,16 @@ import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { buildPatches, criteriaLines, gradableFields, gradeSaved, sheetLines } from "../lib/gradeSheet.js";
+import {
+  buildPatches,
+  criteriaLines,
+  directiveAnswers,
+  directiveCardNote,
+  directiveReadNote,
+  gradableFields,
+  gradeSaved,
+  sheetLines,
+} from "../lib/gradeSheet.js";
 import { loadReadablePairs, pickReadableForm } from "../lib/readableForm.js";
 import { evaluationNamesIn } from "../lib/schoolVocabulary.js";
 
@@ -136,6 +145,7 @@ const plan = async (ctx, data) => {
         ...criteriaLines(fields),
         read.lines.length ? `${who} ${read.total}명의 답:${more}` : `${data.students?.length ? "고른 학생 중 채점할 학생이" : "채점이 남은 학생이"} 없습니다(모두 채점했거나 확정됨).`,
         ...read.lines,
+        ...[directiveReadNote(directiveAnswers({ fields, rows: read.rows }))].filter(Boolean),
         "채점하려면 grades에 학생·문항 번호·점수(루브릭이면 수준)·코멘트를 넣어 다시 부르세요. 확정은 교사가 화면에서 합니다.",
       ].join("\n"),
     };
@@ -143,8 +153,9 @@ const plan = async (ctx, data) => {
   const built = buildPatches({ fields, rows, grades: data.grades });
   if (built.error) return { error: built.error };
   const lines = built.patches.map((patch) => `- ${patch.name}: ${patch.lines.join(" · ")}`);
+  const warn = directiveCardNote(directiveAnswers({ fields, rows: built.patches.map((patch) => patch.row) }));
   return {
-    summary: `${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`,
+    summary: `${warn ? `${warn}\n` : ""}${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`,
     input: { ...data, activity: idText(form), students: undefined },
     patches: built.patches,
   };
@@ -153,7 +164,7 @@ const plan = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 export default defineTool({
-  name: "grade_responses",
+  name: "grade_responses", mcp: "off", studentData: true,
   label: "채점",
   activity: "채점하는 중",
   description:

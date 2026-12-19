@@ -116,7 +116,7 @@ export const SCREEN_PICK = "학생 기록 화면은 위 「학생 선택」에�
 const controllers = async (ctx) => ctx.deps?.archiveControllers || (await import("../../../controllers/archives.js"));
 
 const saveStudentRecords = defineTool({
-  name: "save_student_records",
+  name: "save_student_records", mcp: "off",
   label: "학생 기록 저장",
   activity: "학생 기록에 넣는 중",
   description:

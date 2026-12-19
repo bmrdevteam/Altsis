@@ -59,6 +59,12 @@ const featureLabel = async (ctx) => {
   return (await import("../../../services/schoolDashboard.js")).aiFeatureLabel;
 };
 
+/** AI를 많이 쓴 사람(이름 Alt). 사람 이름이라 summary가 아니라 topUsers 칸에 두고, MCP는 이 칸을 지운다(mcpRedact). */
+export const topUsersLine = (dashboard, parts) =>
+  parts.includes("ai")
+    ? ((dashboard?.aiUsage?.topUsers || []).slice(0, TOP_USERS).map((row) => `${row.userName} ${alt(row.totalAlts)} Alt`).join(", "))
+    : "";
+
 /** 대시보드 객체 → 부분마다 한 줄. 모델은 이 문장을 그대로 전한다. */
 export const dashboardLines = (dashboard, { parts, period, scope, label = (feature) => feature }) => {
   const lines = [];
@@ -87,10 +93,9 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
   if (parts.includes("ai")) {
     const daily = aiUsage.daily || [];
     const requests = daily.reduce((sum, row) => sum + (row.requests || 0), 0);
-    const top = (aiUsage.topUsers || []).slice(0, TOP_USERS).map((row) => `${row.userName} ${alt(row.totalAlts)} Alt`);
     const features = (aiUsage.byFeature || []).slice(0, TOP_FEATURES).map((row) => `${label(row.feature)} ${alt(row.totalAlts)} Alt`);
     lines.push(
-      `AI 사용량(아카데미 전체, 최근 ${period}일): ${alt(aiUsage.totalAlts)} Alt, 요청 ${num(requests)}건${deltaText(deltas.ai?.requests, "그 앞 기간")}.${top.length ? ` 많이 쓴 사람: ${top.join(", ")}.` : ""}${features.length ? ` 기능별: ${features.join(", ")}.` : ""}`
+      `AI 사용량(아카데미 전체, 최근 ${period}일): ${alt(aiUsage.totalAlts)} Alt, 요청 ${num(requests)}건${deltaText(deltas.ai?.requests, "그 앞 기간")}.${features.length ? ` 기능별: ${features.join(", ")}.` : ""}`
     );
   }
   if (parts.includes("storage")) {
@@ -102,7 +107,7 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
 };
 
 export default defineTool({
-  name: "get_school_dashboard",
+  name: "get_school_dashboard", mcp: "read", studentData: false, mcpRedact: ["topUsers"],
   label: "학교 대시보드",
   activity: "학교 대시보드 수치 읽는 중",
   description:
@@ -110,7 +115,7 @@ export default defineTool({
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
-  promptHints: ["학생·교사·수업 수, 접속, 학교 AI(Alt) 사용량·많이 쓴 사람, 저장 공간: get_school_dashboard 문장을 그대로 전하세요."],
+  promptHints: ["학생·교사·수업 수, 접속, 학교 AI(Alt) 사용량, 저장 공간: get_school_dashboard 문장을 그대로 전하세요. AI를 많이 쓴 사람은 topUsers입니다."],
   include: (deps = {}) => wantsBoardWork(deps, "adminSetup"),
   async handler(ctx, args = {}) {
     const schoolId = String(ctx.school?._id || ctx.season?.school || "");
@@ -120,8 +125,10 @@ export default defineTool({
     const parts = (args.parts || []).length ? args.parts : DEFAULT_PARTS;
     const dashboard = await loadDashboard(ctx, schoolId, { period, scope, withStorage: parts.includes("storage") });
     const lines = dashboardLines(dashboard, { parts, period, scope, label: await featureLabel(ctx) });
+    const topUsers = topUsersLine(dashboard, parts);
     return {
       summary: lines.join("\n"),
+      ...(topUsers ? { topUsers } : {}),
       links: [{ kind: "page", title: "학교 관리 「대시보드」 탭", path: `/admin/schools/${encodeURIComponent(schoolId)}#대시보드` }],
     };
   },

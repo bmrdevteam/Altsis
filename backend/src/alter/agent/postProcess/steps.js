@@ -24,6 +24,9 @@ import { DAY_ANSWER_STEP } from "../dayBriefFill.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
+import { WEB_DOC_TYPE, proseField, webPageIn } from "../../core/webPage.js";
+import { hasDocMark, priorDocFromHistory, unmarkDoc } from "../../core/draftEdit.js";
+import { quoteWith } from "../../core/particle.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -51,6 +54,14 @@ export const POST_STEPS = [
       } else if (noCard(result) && isMessageBodyAnswer(result.text, env.input.message)) {
         // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
         result.text = withSender({ text: result.text, request: env.input.message, schoolName: env.schoolName, inline: true });
+      } else if (noCard(result) && hasDocMark(result.text) && webPageIn(unmarkDoc({ content: result.text }).content)) {
+        // 도구 없이 앞 턴 기록 꼴("[작성한 웹 문서「…」…]" + HTML)을 답에 그대로 쓴 경우: 앞 웹 문서의 새 판으로 옮긴다.
+        const prior = priorDocFromHistory(env.input.history);
+        const page = webPageIn(unmarkDoc({ content: result.text }).content);
+        const title = prior?.web ? prior.title : unmarkDoc({ title: result.text.trim().split("\n")[0] }).title.slice(0, 120) || "웹 문서";
+        const version = prior?.web ? (prior.version || 1) + 1 : 1;
+        result.draft = { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode: prior?.web ? "refine" : "create", ...(version > 1 ? { version } : {}) };
+        result.text = `${quoteWith(title, "을/를")} ${version > 1 ? `${version}판으로 고쳤어요` : "만들었어요"}. 카드에서 실행해 보세요.`;
       } else if (noCard(result) && env.mode === "chat") {
         // 반대로, 문서 요청에 문서 본문을 답에 통째로 쓴 경우 문서 초안으로 옮긴다(결과 꼴은 코드가 정함).
         const doc = answerAsDocument(result.text, env.input.message);
@@ -104,7 +115,7 @@ export const POST_STEPS = [
       const { result } = state;
       const { message } = env.input;
       if (result.text) result.text = await fixStrayScript({ text: result.text, message, generate: env.reviewGenerate });
-      const field = result.draft?.kind === "document" ? "content" : result.draft?.kind === "activity" ? "description" : null;
+      const field = proseField(result.draft);
       if (field && typeof result.draft[field] === "string") {
         const fixed = await fixStrayScript({ text: result.draft[field], message, generate: env.reviewGenerate });
         if (fixed !== result.draft[field]) result.draft = { ...result.draft, [field]: fixed };
@@ -142,7 +153,7 @@ export const POST_STEPS = [
     // 받는 사람에게 나가는 문서는 보낸 학교를 코드가 남긴다(검토가 빼먹거나 짧은 요청이라 건너뛴 경우).
     name: "document-sender",
     needsModel: false,
-    applies: (state) => state.result.draft?.kind === "document" && typeof state.result.draft.content === "string",
+    applies: (state) => proseField(state.result.draft) === "content" && typeof state.result.draft.content === "string",
     run: (state, env) => {
       const { result } = state;
       const { input, now, schoolName } = env;

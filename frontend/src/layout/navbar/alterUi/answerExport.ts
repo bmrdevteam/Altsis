@@ -34,6 +34,58 @@ const stripInline = (line: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const TABLE_DELIM_ALL = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/gm;
+const HEADING_LINE = /^#{1,6}\s+\S/m;
+/** 결과 카드로 접는 기준. 제목이 있는 긴 답이나 아주 긴 답, 표가 여럿인 답. */
+const CARD_WITH_HEADING_CHARS = 700;
+const CARD_CHARS = 1400;
+const LEAD_MAX_CHARS = 240;
+
+export type TAnswerLayout = {
+  /** inline: 말풍선에 다 그린다. card: 한두 줄 요약과 결과 카드, 누르면 전체 보기. */
+  mode: "inline" | "card";
+  /** card일 때 말풍선에 남길 첫 문단(없으면 ""). */
+  lead: string;
+  title: string;
+  tableCount: number;
+};
+
+/** 코드 블록을 빼고 본 글(표·제목 세기에 쓴다). */
+const withoutFences = (text: string) => text.replace(/(```|~~~)[\s\S]*?\1/g, "");
+
+/** 첫 문단: 제목·표·목록·코드가 오기 전의 첫 글 묶음. 너무 길면 요약이 아니므로 비운다. */
+const leadParagraph = (text: string) => {
+  const first = text.trim().split(/\n\s*\n/)[0] || "";
+  if (!first.trim()) return "";
+  if (/^\s*(#{1,6}\s|\||[-*+]\s|\d{1,3}[.)]\s|```|~~~|<)/.test(first)) return "";
+  if (first.includes("|")) return "";
+  return first.trim().length <= LEAD_MAX_CHARS ? first.trim() : "";
+};
+
+/**
+ * 답을 말풍선에 다 그릴지, 결과 카드로 접을지. 짧은 답과 작은 표는 그대로 두고,
+ * 문서처럼 긴 답만 카드로 접어 대화가 길어지지 않게 한다.
+ * @param isHtmlDocument Alter가 HTML 문서로 쓴 답이면 true(늘 카드).
+ */
+export const answerLayout = (content: string, isHtmlDocument = false): TAnswerLayout => {
+  const text = String(content || "");
+  const plain = withoutFences(text);
+  const tableCount = (plain.match(TABLE_DELIM_ALL) || []).length + (plain.match(/<table\b/gi) || []).length;
+  const length = text.trim().length;
+  const hasHeading = HEADING_LINE.test(plain);
+  const card =
+    isHtmlDocument || length >= CARD_CHARS || (hasHeading && length >= CARD_WITH_HEADING_CHARS) || tableCount >= 2;
+  const lead = card && !isHtmlDocument ? leadParagraph(text) : "";
+  const found = answerTitle(text);
+  // 제목 없는 답은 첫 줄이 곧 제목이다. 그 줄을 이미 말풍선에 남겼으면 카드에는 같은 글을 되풀이하지 않는다.
+  const title = !found || (lead && lead.startsWith(found)) ? "답 전체" : found;
+  return { mode: card ? "card" : "inline", lead, title, tableCount };
+};
+
+/** 결과 카드 아래 줄: 종류와 표 수. */
+export const answerCardMeta = (layout: TAnswerLayout) =>
+  layout.tableCount ? `문서 · 표 ${layout.tableCount}개` : "문서";
+
 /** 파일·인쇄 제목: 첫 제목, 없으면 첫 줄(서버 titleFromBlocks와 같은 기준). */
 export const answerTitle = (content: string) => {
   const text = String(content || "").trim();
@@ -56,7 +108,7 @@ export const filenameFromDisposition = (header: string | null) => {
   return header.match(/filename="([^"]+)"/i)?.[1] || "";
 };
 
-const saveBlob = (blob: Blob, filename: string) => {
+export const saveBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -119,12 +171,45 @@ const legacyCopy = (text: string) => {
 };
 
 /**
+ * 그려진 화면이 없을 때(접힌 카드) 복사할 글. 마크다운 기호를 걷고, 표는 칸 사이를 탭으로 둔다.
+ */
+export const answerPlainText = (content: string) =>
+  String(content || "")
+    .split("\n")
+    .filter((line) => !/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line))
+    .filter((line) => !/^\s*(```|~~~)/.test(line))
+    .map((line) => {
+      if (line.trim().startsWith("|")) {
+        return line
+          .trim()
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((cell) => stripInline(cell))
+          .join("\t");
+      }
+      const bullet = /^\s*[-*+]\s+/.test(line) ? "• " : "";
+      const number = line.match(/^\s*(\d{1,3}[.)])\s+/)?.[1];
+      const body = stripInline(line);
+      if (number) return `${number} ${body}`;
+      return body ? `${bullet}${body}` : "";
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+/**
  * 답을 클립보드에 넣는다. 서식(HTML)과 글을 함께 넣고, 안 되면 글만, 그것도 안 되면 옛 방식으로.
  * @returns 복사했으면 true
  */
-export const copyAnswer = async (root: HTMLElement | null, content: string) => {
+export const copyAnswer = async (
+  root: HTMLElement | null,
+  content: string,
+  options: { rendered?: boolean } = {}
+) => {
   // innerText는 줄바꿈·표 칸(탭)을 화면처럼 살린다. 없는 환경(jsdom)에서는 textContent로.
-  const rendered = root ? root.innerText ?? root.textContent ?? "" : "";
+  // 화면에 그리지 않은 본문(접힌 카드)은 innerText가 줄을 잃으므로 답 글에서 만든다.
+  const useRendered = options.rendered !== false;
+  const rendered = root && useRendered ? root.innerText ?? root.textContent ?? "" : useRendered ? "" : answerPlainText(content);
   const text = (rendered || content || "").replace(/\n{3,}/g, "\n\n").trim();
   if (!text) return false;
   const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
@@ -141,6 +226,21 @@ export const copyAnswer = async (root: HTMLElement | null, content: string) => {
       /* 글만 넣어 본다 */
     }
   }
+  if (clipboard?.writeText) {
+    try {
+      await clipboard.writeText(text);
+      return true;
+    } catch {
+      /* 옛 방식 */
+    }
+  }
+  return legacyCopy(text);
+};
+
+/** 글(코드 등)만 그대로 클립보드에 넣는다. @returns 복사했으면 true */
+export const copyPlainText = async (text: string) => {
+  if (!text) return false;
+  const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
   if (clipboard?.writeText) {
     try {
       await clipboard.writeText(text);

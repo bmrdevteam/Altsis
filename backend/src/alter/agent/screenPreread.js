@@ -9,6 +9,7 @@
  */
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksOnly } from "../routing/rules/intent.js";
+import { dataBlock } from "../core/untrusted.js";
 
 /** 이보다 짧은 화면 데이터는 무엇을 묻든 싣는다(한 번 싣는 값이 도구 한 번 왕복보다 훨씬 싸다). */
 const ALWAYS_CHARS = 4000;
@@ -22,7 +23,7 @@ const NOTE_HEAD =
 /**
  * @param {{ ctx: object, message?: string, tools?: { name: string, execute?: Function }[] }} params
  *   tools: 이번 턴 도구 배열. 미리 읽어 실으면 여기서 get_current_screen을 뺀다.
- * @returns {Promise<string>} 실을 턴 노트(미리 읽지 않았으면 "")
+ * @returns {Promise<string>} 실을 턴 자료(미리 읽지 않았으면 ""). 시스템 프롬프트가 아니라 이번 말 앞 자료로 싣는다(turnNotes data).
  */
 export const loadScreenNote = async ({ ctx, message, tools }) => {
   const page = ctx?.pageContext;
@@ -43,5 +44,6 @@ export const loadScreenNote = async ({ ctx, message, tools }) => {
   tools.splice(tools.indexOf(tool), 1);
   // 겹치는 조건의 셈은 코드가 한다(tools/defs/countScreenRows.tool.js). 「바로 답하라」만 두면 표를 다시 세다 틀렸다(기준선 r11).
   const head = tools.some((one) => one?.name === COUNT_TOOL) ? `${NOTE_HEAD} ${COUNT_NOTE}` : NOTE_HEAD;
-  return `${head}\n<screen_data>\n${summary}\n${data}\n</screen_data>`;
+  // 화면 데이터에는 다른 사람이 쓴 글이 섞인다. 칸은 core/untrusted.js로만 만들어 글이 칸을 닫지 못하게 한다.
+  return `${head}\n${dataBlock("screen_data", `${summary}\n${data}`, { notice: "" })}`;
 };

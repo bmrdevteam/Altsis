@@ -24,6 +24,7 @@ import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import Textarea from "components/textarea/Textarea";
 import { MarkdownViewer } from "components/markdown";
+import { AttachmentEmbedFrame } from "components/markdown/canvas/AttachmentEmbedFrame";
 
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
@@ -1319,26 +1320,7 @@ const PostPid = ({
               ✕
             </button>
           </div>
-          <iframe
-            sandbox="allow-scripts"
-            style={{
-              flex: 1,
-              width: "100%",
-              border: "none",
-              backgroundColor: "#fff",
-            }}
-            srcDoc={
-              htmlEmbedPreview.embedType === "code" && htmlEmbedPreview.htmlContent
-                ? htmlEmbedPreview.htmlContent
-                : undefined
-            }
-            src={
-              htmlEmbedPreview.embedType === "url"
-                ? htmlEmbedPreview.url
-                : undefined
-            }
-            title="HTML 임베드 미리보기"
-          />
+          <AttachmentEmbedFrame embed={htmlEmbedPreview} />
         </div>
       )}
 

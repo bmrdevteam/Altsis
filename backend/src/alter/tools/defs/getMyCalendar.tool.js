@@ -93,7 +93,7 @@ export const calendarByDay = (items, from, to) => {
 };
 
 export default defineTool({
-  name: "get_my_calendar",
+  name: "get_my_calendar", mcp: "read", studentData: false,
   label: "내 일정",
   description:
     "본인 일정(개인·수업, 교사는 학교 일정도)을 기간으로 시간순으로 읽습니다. title을 주면 그 제목의 일정만 찾습니다. 고칠 수 있는 일정에 수정·삭제용 id가 붙습니다.",
@@ -155,7 +155,8 @@ export default defineTool({
         : "";
       const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
-        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}${byDay ? ". 날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)" : ""}`,
+        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}`,
+        ...(byDay ? { answerGuide: "날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)." } : {}),
         display: countLine(items),
         count: items.length,
         ...(cut.length ? { truncated: true } : {}),

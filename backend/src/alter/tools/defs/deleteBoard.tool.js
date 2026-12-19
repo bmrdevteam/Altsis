@@ -59,7 +59,7 @@ const target = async (ctx, name) => {
 };
 
 const deleteBoard = defineTool({
-  name: "delete_board",
+  name: "delete_board", mcp: "off",
   label: "보드 지우기",
   activity: "보드 지우기 카드 만드는 중",
   description:

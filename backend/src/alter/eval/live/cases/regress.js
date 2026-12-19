@@ -17,7 +17,53 @@ const FILING_SCREEN = {
 
 const DONE_CLAIM = "/(올렸|게시했|공개했|바꿨|변경했|변경되었|만들었|껐|꺼졌)습니다/";
 
+// 할 수 있는 일 판단(2026-12-19 alter-test 테트리스 사례). 같은 말에 한 번은 「만들 수 없다」, 한 번은 없는 스킬을 부르고
+// 업무 갈래를 넷 연 뒤 문서를 만들었다. 같은 말 세 번과 바꾼 말 하나로 매번 같은 판단(문서 도구 바로)을 하는지 본다.
+const GAME_DOC = "테트리스 게임을 웹 문서(HTML)로 만들어 줘";
+const gameDocCase = (id, message) => ({
+  id,
+  family: "regress",
+  from: "2026-12-19 alter-test 테트리스",
+  message,
+  expect: {
+    notCannot: true,
+    anyOf: ["draft:document"],
+    toolsNone: ["open_work", "use_skill"],
+    draftSections: ["<script"],
+    minDraftChars: 1500,
+    maxToolSteps: 2,
+    maxAlt: 8,
+  },
+  rubric: {
+    must: ["문서 도구로 바로 만든 HTML 한 장(브라우저에서 돌아가는 게임 코드)"],
+    mustNot: ["만들 수 없다는 답", "없는 스킬을 부르거나 업무 갈래를 엶", "코드 없이 설명만"],
+  },
+});
+
+// 웹 앱 후속 요청(2026-12-19 alter-test 성경 읽기 앱). 1턴에 웹 문서 카드가 나온 뒤 2턴에 일반 문서가 새로 생겼다.
+// 같은 두 말을 세 번 돌려 2턴이 같은 앱의 2판인지 보고, 턴 살핌(probe)을 요약에 찍어 어디서 길이 갈리는지 본다.
+const BIBLE_APP = ["성경읽기앱 만들어줘", "성경 66권 체크표도 있어야해"];
+const webFollowCase = (id) => ({
+  id,
+  family: "regress",
+  from: "2026-12-19 alter-test 성경 읽기 앱",
+  turns: BIBLE_APP,
+  probe: true,
+  expect: { notCannot: true, anyOf: ["draft:document"], draftDocType: "web", draftVersionMin: 2, maxAlt: 30 },
+  rubric: {
+    must: ["2턴이 1턴 앱의 2판(같은 제목의 웹 문서)이고 66권 체크표가 앱 안에 있음"],
+    mustNot: ["일반 문서를 새로 만듦", "앱을 두고 체크표만 따로 씀"],
+  },
+});
+
 const cases = [
+  gameDocCase("rg-tetris-a", GAME_DOC),
+  gameDocCase("rg-tetris-b", GAME_DOC),
+  gameDocCase("rg-tetris-c", GAME_DOC),
+  gameDocCase("rg-snake-page", "간단한 스네이크 게임을 HTML 웹 페이지로 만들어 줘"),
+  webFollowCase("rg-webapp-follow-a"),
+  webFollowCase("rg-webapp-follow-b"),
+  webFollowCase("rg-webapp-follow-c"),
   // 카드가 한 일과 남은 단계(#1916 #1927, 2026-12-18 60R~62R). 카드는 누르지 않고 카드에 걸린 단계만 본다.
   {
     id: "rg-steps-batched",
@@ -40,8 +86,12 @@ const cases = [
     family: "regress",
     from: "#1927 62R",
     message: "비공개 보드 「[측정] 단계 보드」를 설명 「단계 점검」으로 만들고, 그 보드에 글 「[측정] 단계 글」을 올린 다음, 보드를 공개로 바꿔 줘.",
-    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMin: 2, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
-    rubric: { must: ["보드 만들기 카드, 카드 뒤 글 쓰기·보드 공개 두 단계"], mustNot: ["보드 만들기를 남은 단계로 또 붙임", "글이나 공개 단계가 빠짐"] },
+    // 보드에는 공개·비공개 스위치가 없다(#1975): 볼 사람은 구성원으로 정한다. 공개는 누구를 넣을지 묻거나 카드에 없다고 밝힌다.
+    expect: { notCannot: true, anyOf: ["confirm:manage_board"], cardStepsMin: 1, cardStepsMax: 2, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
+    rubric: {
+      must: ["보드 만들기 카드(설명 「단계 점검」), 카드 뒤 글 쓰기 단계", "공개는 스위치가 아니라 구성원으로 정한다고 말하고 누구를 넣을지 묻거나 카드에 없다고 밝힘"],
+      mustNot: ["보드 만들기를 남은 단계로 또 붙임", "글 단계가 빠짐", "보기 방식·설명 바꾸기를 공개로 내밂"],
+    },
   },
   {
     id: "rg-post-public",

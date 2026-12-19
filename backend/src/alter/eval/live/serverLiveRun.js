@@ -8,9 +8,11 @@
  *  - 서버가 다시 뜨면(반영) 돌던 회차는 멈춘다. 상태를 볼 때 interrupted로 보이고, resume으로 남은 문제만 이어 돈다.
  *  - 턴은 runTurn으로 부른다(서버의 Alter 턴 처리기를 저장 없이(persist: false) 그대로 부름). 카드는 누르지 않는다.
  */
+import { createHash } from "crypto";
 import { runEvalCase } from "./caseRun.js";
 import { altOf } from "./liveEval.js";
 import { summarizeQuality } from "./qualityScore.js";
+import { probeLine } from "../../core/turnProbe.js";
 
 export const STALE_MS = 3 * 60 * 1000;
 export const DEFAULT_DAILY_CAP = 10;
@@ -130,11 +132,22 @@ const groupPass = (results, key) => {
   return by;
 };
 
-/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드만(답·도구 결과 글은 넣지 않는다). */
+/**
+ * 오류 도구의 까닭 표: 글은 싣지 않고, 까닭에 든 영문 인자 이름(스키마 칸·선택 값)과 까닭 글의 짧은 지문만 싣는다(#1927 12-19:
+ * 같은 INVALID_INPUT이 어느 칸 때문인지 공개 로그로 가리려고). 지문은 후보 문구를 같은 방법으로 견주어 맞히는 데 쓴다.
+ */
+export const whyTag = (why) => {
+  const text = String(why || "");
+  if (!text) return "";
+  const names = [...new Set(text.match(/\b[a-z][A-Za-z0-9_]{1,29}\b/g) || [])].slice(0, 4);
+  return `(${[...names, `#${createHash("sha1").update(text).digest("hex").slice(0, 6)}`].join(",")})`;
+};
+
+/** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드, 오류면 까닭 표만(답·도구 결과 글은 넣지 않는다). */
 const toolTrail = (r) =>
   (r.turns || [])
-    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
-    .map((x) => cut(String(x), 60))
+    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.why)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .map((x) => cut(String(x), 90))
     .slice(0, 20);
 
 /** 공개해도 되는 작은 요약: 숫자와 실패 문제 id·까닭만. 답 원문은 넣지 않는다. */
@@ -170,6 +183,8 @@ export const summaryView = (doc, { stale = false } = {}) => {
     // 모델 호출 수와 부른 도구 이름(답 원문 없음)도 싣는다: 통과한 문제가 왜 비싼지(한 단계 더 돌았는지) 보려고.
     costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), ...msOf(r), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
     failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
+    // 턴 살핌을 찍기로 한 문제(probe: true)의 턴마다 한 줄. 숫자·도구 이름·꼬리표만이라 공개 로그에 찍어도 된다(core/turnProbe.js).
+    probes: fresh.filter((r) => r.probe).map((r) => ({ id: r.id, pass: Boolean(r.pass), turns: (r.turns || []).map((t) => cut(probeLine(t.probe), 400)) })),
   };
 };
 
@@ -205,7 +220,8 @@ export const allDetail = (doc) =>
     turns: (r.turns || []).map((t) => ({
       message: t.message,
       answer: cut(t.answer, 6000),
-      tools: (t.tools || []).map((x) => x.name),
+      // 도구가 오류로 돌아오면 그 까닭 글까지(code·summary, summary는 까닭 why가 있으면 그것): 고치는 세션이 「INVALID_INPUT」만 보고는 원인을 모른다.
+      tools: (t.tools || []).map((x) => (x.code ? { name: x.name, code: x.code, summary: cut(x.why || x.summary, 400) } : x.name)),
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 4000) } } : {}),

@@ -37,6 +37,8 @@ export type TAlterDocumentDraftResult = {
   docType?: string;
   title: string;
   content: string;
+  /** 고친 웹 문서의 판(2부터). 서버 write_document가 앞 웹 문서를 고칠 때 붙인다. */
+  version?: number;
 };
 
 export type TAlterReviewLevel = "good" | "fair" | "needs_work" | "empty";

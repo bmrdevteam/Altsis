@@ -104,7 +104,7 @@ const planChange = async (ctx, data) => {
 const controllers = async (ctx) => ctx.deps?.commentControllers || (await import("../../../controllers/comments.js"));
 
 export default defineTool({
-  name: "comment_post",
+  name: "comment_post", mcp: "off",
   label: "댓글",
   activity: "댓글 다루는 중",
   description:

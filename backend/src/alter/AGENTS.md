@@ -27,13 +27,14 @@
 1. `tools/defs/<camelName>.tool.js`에 `defineTool` 하나를 둔다. `name`은 snake_case이고 한 번 정하면 바꾸지 않는다.
 2. `input`은 zod 하나다. `description`, `permission.roles`, `permission.access`, `readOnly`, `promptHints`를 적는다. 읽기 도구는 `readOnly: true`다. 저장하는 도구는 아래 「쓰기 도구」를 따른다. `promptHints`는 비어 있으면 안 된다. 언제 부르는지, 인자를 어떻게 쓰는지, 결과를 어떻게 말하는지 적는다.
 3. `handler(ctx, input)`는 서버가 만든 `ctx`만 신원으로 쓴다. 실행 시점에 다시 볼 접근은 `resolveAlterContext`를 부른다. 마스킹과 `MAX_TOOL_RESULT_CHARS` 상한은 레지스트리가 `core/safety`로 한다. 도구는 원본만 돌려준다.
-4. `tools/registry.js`의 `TOOLS`에 그 파일을 넣는다. OpenAI·Anthropic 스키마, Gemini 인자 줄, 시스템 프롬프트의 도구 안내는 여기서 나온다. 도구를 빼면 그 힌트도 프롬프트에서 빠진다.
-5. 계약 테스트가 이름·스키마·역할·`readOnly`·`promptHints`·결과 상한을 본다. 새 도구면 eval 시나리오를 정상 1개, 거절 1개 함께 넣는다.
+4. `mcp`에 `"read"`(MCP로 내보냄), `"confirm"`(쓰기 카드 제안만)이나 `"off"`를 적는다. 학생 정보·열린 화면·학교 밖 글을 돌려주면 `studentData`·`needsScreen`·`external`을 적는다. 규칙은 `tools/mcpExposure.js` 머리 주석에 있다. 다음 도구를 가리키는 말은 `followUp`, 답 쓰는 법은 `answerGuide`에 둔다(MCP는 둘 다 지운다).
+5. `tools/registry.js`의 `TOOLS`에 그 파일을 넣는다. OpenAI·Anthropic 스키마, Gemini 인자 줄, 시스템 프롬프트의 도구 안내는 여기서 나온다. 도구를 빼면 그 힌트도 프롬프트에서 빠진다.
+6. 계약 테스트가 이름·스키마·역할·`readOnly`·`promptHints`·결과 상한을 본다. 새 도구면 eval 시나리오를 정상 1개, 거절 1개 함께 넣는다.
 
 프롬프트와 스키마 테스트(#869): 조립한 시스템 프롬프트를 글자 그대로 저장해 비교하지 않는다. `agent/__tests__/promptMeaning.test.js`가 뜻만 본다. 실린 도구의 `promptHints`는 실행(채팅·보드 아닌 채팅·펜스·예약·이벤트)마다 정확히 한 번 나오고 빠진 도구의 힌트는 나오지 않는다, 도구 하나를 빼면 그 도구의 줄만 빠진다, 안전 문구가 있다, 예약·이벤트에는 쓰기 도구가 없고 읽기 전용 역할 문장이 들어간다, 실행마다 글자 수 예산을 넘지 않는다. 힌트 문장은 테스트에 적지 않고 레지스트리에서 읽으므로 힌트를 고치는 PR은 테스트 파일을 건드리지 않는다. 안전 문구를 지우거나 고치면 그 테스트가 실패하니, 뜻을 지킨 채 바꿀 때만 테스트의 문구를 함께 고친다. 예약·이벤트에서 뺄 도구는 `agent/modeTools.js`의 `runsInMode` 한 곳에서 정하고 루프와 테스트가 함께 쓴다. 도구 스키마 기준은 도구마다 `tools/__tests__/schemas/<도구>.json` 하나이고, 스키마를 일부러 바꾼 PR만 `npm run tool-schemas -- <도구>`로 그 파일을 다시 써서 함께 올린다(인자 없이 돌리면 전체를 쓰고 등록되지 않은 도구의 파일을 지운다).
-6. 읽기 범위는 화면과 같은 조회 조건을 쓴다. 화면이 그 사람에게 보여 주지 않는 행·칸(다른 교사 수업, 숨긴 양식 항목, 연락처·아이디·비밀번호)은 조회에서부터 고르지 않는다. 범위와 고른 기준은 도구 파일 머리 주석과 `promptHints`에 적고, 실행할 때 `resolveAlterContext`나 `policy/`의 같은 함수로 다시 본다.
-7. 학생 이름·평가 글·사용자 글이 든 결과는 `chatOnly`, `untrustedOutput`이다. 결과 상한(`MAX_TOOL_RESULT_CHARS`)을 넘지 않게 도구 안에서 줄인다(넘으면 JSON이 잘려 명단이 사라진다). 줄였으면 줄였다고 결과에 적는다.
-8. 학원 플래그로 켜는 도구(웹 검색·이미지 등)는 `include`로 뺀다. 꺼졌을 때 무엇을 말할지, 하루 한도, 외부로 보내기 전에 `core/safety`로 뺄 것은 그 도구 파일에 둔다.
+7. 읽기 범위는 화면과 같은 조회 조건을 쓴다. 화면이 그 사람에게 보여 주지 않는 행·칸(다른 교사 수업, 숨긴 양식 항목, 연락처·아이디·비밀번호)은 조회에서부터 고르지 않는다. 범위와 고른 기준은 도구 파일 머리 주석과 `promptHints`에 적고, 실행할 때 `resolveAlterContext`나 `policy/`의 같은 함수로 다시 본다.
+8. 학생 이름·평가 글·사용자 글이 든 결과는 `chatOnly`, `untrustedOutput`이다. 결과 상한(`MAX_TOOL_RESULT_CHARS`)을 넘지 않게 도구 안에서 줄인다(넘으면 JSON이 잘려 명단이 사라진다). 줄였으면 줄였다고 결과에 적는다.
+9. 학원 플래그로 켜는 도구(웹 검색·이미지 등)는 `include`로 뺀다. 꺼졌을 때 무엇을 말할지, 하루 한도, 외부로 보내기 전에 `core/safety`로 뺄 것은 그 도구 파일에 둔다.
 도구별 범위 규칙(제출 현황·일정·학생 명단·평가 현황·학생 기록·학교 사용자·웹 검색·이미지)은 [`documentation/alter/tool-scopes.md`](../../../documentation/alter/tool-scopes.md)에 모아 두었다. 도구를 고치면 그 문서의 해당 절도 고친다.
 
 ## 쓰기 도구

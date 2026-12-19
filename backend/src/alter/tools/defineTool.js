@@ -9,6 +9,7 @@ import { fenceArguments, jsonSchemaFromZod } from "./schema.js";
 import { proposeWrite, registerWriteTool } from "./writeConfirm.js";
 import { withNextSteps } from "./lib/afterSaveSteps.js";
 import { checkedPropose } from "./lib/planInput.js";
+import { checkMcpSpec } from "./mcpExposure.js";
 
 const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -30,10 +31,18 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  *   preread?: (ctx: object, message: string) => Promise<string>,
+ *   mcp: "read" | "confirm" | "off",
+ *   mcpFixed?: object,
+ *   mcpShares?: string,
+ *   studentData?: boolean,
+ *   needsScreen?: boolean,
+ *   external?: boolean,
+ *   mcpRedact?: string[],
  * }} spec
  *
  * 저장하는 도구(meta.kind "write")는 handler를 직접 두지 않는다. propose는 카드 문구만 만들고,
  * commit은 사용자가 확인 카드를 누른 뒤에만 불린다.
+ * MCP(학교 밖 AI 앱)로 내보낼지는 mcp 칸에 반드시 적는다. 규칙은 mcpExposure.js 한 곳이다.
  */
 export const defineTool = (spec) => {
   if (!NAME_RE.test(String(spec?.name || ""))) {
@@ -108,6 +117,10 @@ export const defineTool = (spec) => {
     untrustedOutput: spec.untrustedOutput === true,
     chatOnly: spec.chatOnly === true,
     promptHints,
+    // 이 도구가 저장 없이 바로 만들어 건네는 결과물(짧은 명사구). 「무엇을 만들 수 있나」의 한 출처다:
+    // use_skill이 없는 스킬을 불렀을 때·open_work 설명·「못 한다」 되돌림이 이 칸으로 실린 도구를 찾는다(core/makers.js).
+    // 2026-12-19 테트리스 사례: 문서 도구가 실려 있는데 「만들 수 없다」로 끝나거나 업무 갈래를 넷 열고서야 문서를 만들었다.
+    makes: typeof spec.makes === "string" ? spec.makes.trim().slice(0, 120) : "",
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
@@ -127,7 +140,16 @@ export const defineTool = (spec) => {
     handler: writes ? (ctx, input) => proposeWrite(tool, ctx, input) : spec.handler,
     parameters,
     arguments: fenceArguments(parameters),
+    // MCP 내보내기와 학생 정보·화면·외부 글 표시(mcpExposure.js). 예약 알림·외부 도구 막기도 같은 칸을 본다.
+    mcp: spec.mcp,
+    studentData: spec.studentData === true,
+    needsScreen: spec.needsScreen === true,
+    external: spec.external === true,
+    mcpRedact: Array.isArray(spec.mcpRedact) ? [...spec.mcpRedact] : [],
+    mcpFixed: spec.mcpFixed && typeof spec.mcpFixed === "object" ? { ...spec.mcpFixed } : {},
+    mcpShares: typeof spec.mcpShares === "string" ? spec.mcpShares.trim() : "",
   };
+  checkMcpSpec(spec.name, spec, tool);
   if (writes) registerWriteTool(tool);
   return tool;
 };

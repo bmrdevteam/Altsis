@@ -407,7 +407,7 @@ export const myCoursesResult = (
     all.filter((c) => c?.teaches === false),
     userMessage
   );
-  if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤, 그대로 쓰세요): ${slots.join(" / ")}`);
+  if (slots.length) summaryParts.push(`요청에 나온 교시(코드로 맞춤): ${slots.join(" / ").replace(/\.?$/, ".")} 이 교시 값을 그대로 쓰세요.`);
   const moves = blockMoveFacts(asked, all.filter((c) => c?.teaches !== false), dayEvents, weekDays);
   // 답장 초안이 받는 사람에게 "상대 선생님 일정도 확인해 보겠다"고 말했다(2026-12-12 8번). 그 선생님께 묻게 한다.
   if (moves.length) summaryParts.push(`대안으로 줄 수 있는 칸(코드로 찾음): ${moves.join(" ")} 답장 초안에서는 이 칸이 되는지 받는 선생님께 직접 물으세요.`);
@@ -458,7 +458,7 @@ export const otherTeacherAsked = (message = "", user = {}) => {
 };
 
 export default defineTool({
-  name: "get_my_courses",
+  name: "get_my_courses", mcp: "read", studentData: false,
   label: "내 수업",
   description: "내가 맡거나 개설한 수업(scope school: 학교 전체 수업 목록)의 시간·강의실·수강 인원·승인 상태. 수강생 이름 없음.",
   input: z
@@ -486,8 +486,8 @@ export default defineTool({
     const manager = readsSchoolCourses(ctx.user, schoolId);
     const other = otherTeacherAsked(ctx.userMessage ?? ctx.message ?? "", ctx.user);
     if (other && rawArgs.scope !== "school") {
-      const note = `요청은 다른 선생님(${other}) 수업입니다. get_my_courses는 내 수업만 읽으니 search_school_data로 그 선생님 수업을 찾으세요.`;
-      return { summary: note, note, count: 0, courses: [] };
+      const note = `요청은 다른 선생님(${other}) 수업입니다. 이 도구는 내 수업만 읽습니다.`; // 다음 도구는 followUp(MCP에는 없음)
+      return { summary: note, note, followUp: "search_school_data로 그 선생님 수업을 찾으세요.", count: 0, courses: [] };
     }
     try {
       const load = ctx.listMyCourses || listMyCourses;

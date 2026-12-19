@@ -4,7 +4,7 @@
 
 import { evaluateSkillAccess } from "../policy/skillGate.js";
 import { finalizeToolResult } from "./finalize.js";
-import { noteExternalRead } from "./lib/externalGuard.js";
+import { noteToolRead } from "./lib/externalGuard.js";
 import getMyTodos from "./defs/getMyTodos.tool.js";
 import getMyGoals from "./defs/getMyGoals.tool.js";
 import searchProductGuide from "./defs/searchProductGuide.tool.js";
@@ -75,6 +75,7 @@ import confirmCourse from "./defs/confirmCourse.tool.js";
 import createCourse from "./defs/createCourse.tool.js";
 import writePost from "./defs/writePost.tool.js";
 import readBoardPosts from "./defs/readBoardPosts.tool.js";
+import listMyBoards from "./defs/listMyBoards.tool.js";
 import commentPost from "./defs/commentPost.tool.js";
 import saveCourseEvaluations from "./defs/saveCourseEvaluations.tool.js";
 import saveStudentRecords from "./defs/saveStudentRecords.tool.js";
@@ -149,6 +150,7 @@ const TOOLS = [
   createCourse,
   writePost,
   readBoardPosts,
+  listMyBoards,
   commentPost,
   managePost,
   updateMyCalendarEvent,
@@ -160,22 +162,6 @@ const TOOLS = [
   callExternalTool,
   getGoogleDrive,
 ];
-
-/** 학생 개인 정보(명단·평가·기록·제출·학사 검색·결재·지금 화면, 고른 드라이브 파일)를 돌려줄 수 있는 읽기 도구. */
-export const STUDENT_DATA_TOOLS = new Set([
-  "get_my_students",
-  "get_pending_approvals",
-  "get_current_screen",
-  "count_screen_rows",
-  "get_course_evaluations",
-  "get_student_records",
-  "get_form_submission_status",
-  "search_school_data",
-  // 학교 사용자 명단(#1159)은 학생 이름·학년·반을 담는다.
-  "search_school_users",
-  // 사용자가 고른 드라이브 파일에도 학생 명단·성적이 있을 수 있다.
-  "get_google_drive_file",
-]);
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
 
@@ -220,10 +206,9 @@ export const runTool = async (tool, ctx, rawArgs) => {
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);
-  // 학생 정보를 읽은 턴은 표시해 둔다(외부 도구가 이 턴에 학생 정보를 내보내지 않게).
-  if (STUDENT_DATA_TOOLS.has(tool.name) && ctx?.turnFacts && !result?.error) ctx.turnFacts.studentData = true;
-  // 학교 밖 글을 읽은 턴도 표시한다(외부 글만으로 쓰기 카드를 만들지 않게, #880).
-  noteExternalRead(tool, ctx, result);
+  // 학생 정보·남이 쓴 글을 읽은 턴을 표시한다(lib/externalGuard.js). 학생 정보는 웹 검색·외부 도구가 이 턴에 내보내지 않고
+  // 예약 실행이 알림에 싣지 않으며(runAlterAgent의 readStudentData), 남의 글만으로는 쓰기 카드를 만들지 않는다(#880).
+  noteToolRead(tool, ctx, result);
   // 후보가 버튼보다 많다는 사실은 모델이 아니라 되묻기 카드가 쓴다(lib/candidates.js candidatePool).
   if (result && typeof result === "object" && "candidatePool" in result) {
     const { candidatePool, ...rest } = result;
@@ -242,11 +227,13 @@ export const runTool = async (tool, ctx, rawArgs) => {
  */
 export const RUNTIME_FIELDS = Object.freeze([
   "name", "label", "activity", "description", "permission", "readOnly", "effect", "meta", "untrustedOutput",
-  "chatOnly", "promptHints", "notFor", "stores", "parameters", "arguments",
+  "chatOnly", "promptHints", "notFor", "stores", "makes", "parameters", "arguments",
 ]);
 /** 실행 고리에 넘기지 않는 칸(실행·미리 읽기는 아래에서 deps를 묶어 따로 만든다). */
 export const SERVER_ONLY_FIELDS = Object.freeze([
   "input", "disabledHint", "include", "needsConfirm", "propose", "commit", "verify", "refresh", "handler", "preread",
+  // MCP 내보내기와 학생 정보·화면·외부 글 표시(mcpExposure.js). 고리는 읽지 않고 레지스트리·MCP 서버가 본다.
+  "mcp", "studentData", "needsScreen", "external", "mcpRedact", "mcpFixed", "mcpShares",
 ]);
 
 export const toRuntimeTool = (tool, deps) => ({

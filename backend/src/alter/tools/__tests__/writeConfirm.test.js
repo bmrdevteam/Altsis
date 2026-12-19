@@ -12,6 +12,7 @@ const ctx = { academyId: "acad", user, seasonId: "season-1", message: "내일 3�
 
 const writeSpec = (commit) => ({
   name: "test_write_note",
+  mcp: "off",
   label: "테스트 쓰기",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),
@@ -530,7 +531,8 @@ describe("제안 → 확인 → 실행", () => {
         const out = await runTool(tool, { ...ctx, deps: noPairs, writeTurn: {} }, input);
         expect(out.confirmation).toBeUndefined();
         // 보드 지우기는 사용자 말에 보드 지우기가 없으면 입력보다 먼저 돌려보낸다(routing/rules/writeAsk.js, #1159).
-        const refusedFirst = tool.name === "delete_board" && !Object.keys(input).length;
+        // 모르는 인자만 틀린 입력은 그 인자를 빼고 읽으니(#1927 parseLenient) 빈 입력과 같다.
+        const refusedFirst = tool.name === "delete_board";
         expect([tool.name, out.error]).toEqual([tool.name, refusedFirst ? "NOT_ASKED" : "INVALID_INPUT"]);
         expect(out.summary).toMatch(/[가-힣]/);
         expect(out.summary).not.toMatch(/Invalid|expected|received|Unrecognized/);

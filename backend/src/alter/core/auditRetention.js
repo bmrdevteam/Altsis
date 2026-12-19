@@ -6,6 +6,7 @@
  */
 
 import { maskSensitiveText } from "./safety.js";
+import { cleanProbe } from "./turnProbe.js";
 
 export const DEFAULT_SCHOOL_YEAR_START = Object.freeze({ month: 3, day: 1 });
 
@@ -28,10 +29,14 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   "viewTo",
   "taskId",
   "stepId",
+  "tokenId",
+  "clientIp",
   "check",
   // 턴 기록(#875, decision "trace"): 단계 줄과 붙은 턴 노트 id. 소유자만 본다.
   "stages",
   "noteIds",
+  // 턴 살핌(core/turnProbe.js): 앞 문서·도구 이름과 인자 길이·끊김·초안 출처. 글은 없다.
+  "probe",
 ]);
 
 export const AUDIT_OMITTED = Object.freeze([
@@ -96,6 +101,18 @@ export const SAVE_CHECKS = Object.freeze(["ok", "failed", "error", "none"]);
 
 const textOf = (value, max = 160) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/**
+ * 감사 기록에 남기는 접속 주소. 어느 망에서 왔는지만 알 만큼 남긴다: IPv4는 마지막 칸을 0으로,
+ * IPv6은 앞 세 칸만. 그 밖의 값은 남기지 않는다.
+ */
+export const maskClientIp = (value) => {
+  const ip = String(value || "").trim().replace(/^::ffff:/i, "");
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0`;
+  if (/^[0-9a-f:]+$/i.test(ip) && ip.includes(":")) return `${ip.split(":").slice(0, 3).join(":")}::`;
+  return "";
+};
+
 /** 턴 기록에 남기는 단계·노트 수의 한도. 한 턴은 보통 단계 15개, 노트 10개 안팎이다. */
 export const TRACE_ROW_LIMIT = 40;
 const count = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Math.round(Number(value))) : 0);
@@ -141,6 +158,9 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
     stepId: textOf(input.stepId, 16),
     // 저장 뒤 다시 읽은 결과(#879): ok, failed(다시 읽으니 다름), error(읽지 못함), none(읽는 법이 없는 도구).
     check: SAVE_CHECKS.includes(input.check) ? input.check : "",
+    // MCP 호출(#2117 다음): 어느 토큰으로, 어느 망에서 불렀는지. 채팅 기록은 빈 값.
+    tokenId: textOf(input.tokenId, 80),
+    clientIp: maskClientIp(input.clientIp),
   };
   if (Number.isFinite(Number(input.costEstimate))) {
     record.costEstimate = Number(input.costEstimate);
@@ -149,6 +169,8 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
   if (stages.length) record.stages = stages;
   const noteIds = traceNoteIds(input.noteIds);
   if (noteIds.length) record.noteIds = noteIds;
+  const probe = cleanProbe(input.probe);
+  if (probe) record.probe = probe;
   return record;
 };
 

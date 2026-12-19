@@ -39,6 +39,9 @@ describe("alter sse parser", () => {
         'event: done\ndata: {"message":"끝","skill":"agent"}\n\n'
     );
     expect(tail.events[0].step).toBe("할 일: 할 일 없음");
+    // 서버가 정한 문구(text)가 있으면 그대로 쓴다. 저장되는 생각 과정과 같은 문구.
+    const told = takeSseEvents('event: tool\ndata: {"label":"명단","status":"done","summary":"3명","text":"명단: 3명 확인"}\n\n');
+    expect(told.events[0].step).toBe("명단: 3명 확인");
     expect(tail.events[1].done).toMatchObject({ message: "끝", skill: "agent" });
 
     const encoded = [

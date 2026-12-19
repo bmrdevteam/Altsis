@@ -6,7 +6,6 @@ import {
   applyFormDraftToBlocks,
   TFormDraftApplyInput,
 } from "utils/formDraftApply";
-import { redactImagesForPreview } from "utils/formResponseSlots";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import {
   formatActivityAccessGroups,
@@ -16,6 +15,8 @@ import ApplyDraftButton from "./ApplyDraftButton";
 import DraftDataTable from "./DraftDataTable";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
+import DocumentDraftCard from "./DocumentDraftCard";
+import { formResponseCard } from "./formResponseCard";
 import { draftMetaVariantClass } from "./DraftResultCard";
 import {
   buildCsv,
@@ -23,15 +24,12 @@ import {
   downloadCsv,
   fieldTypeLabel,
   formParserType,
-  formatDraftFieldText,
   looksLikeRichDraftText,
   looksLikeUuid,
-  previewFieldLabel,
 } from "./draftPreview";
 import {
   activityFormTypeLabel,
   adminFormTypeLabel,
-  docTypeLabel,
   REVIEW_LEVEL_LABEL,
   reviewLevelToVariant,
   searchCodeToggleLabel,
@@ -52,7 +50,7 @@ import {
   TAlterDocumentReviewResult,
   TAlterSearchDraftResult,
 } from "./types";
-import { CANVAS_IFRAME_SANDBOX } from "components/markdown/canvas/canvasModel";
+import { CANVAS_IFRAME_SANDBOX, LOCKED_DOC_CSP } from "components/markdown/canvas/sandboxCsp";
 import {
   buildSearchVizSnapshotTailScript,
   createSearchVizSnapshotToken,
@@ -61,6 +59,8 @@ import {
   waitForSearchVizSnapshot,
 } from "./searchVizSnapshot";
 import style from "../Alter.module.scss";
+
+const CSV_LABEL = "표(CSV)로 받기";
 
 type Props = {
   msgId: string;
@@ -155,7 +155,7 @@ const SearchVizFrame = ({
   const [failed, setFailed] = useState(false);
   const safeCode = String(vizCode || "").replace(/<\/script/gi, "<\\/script");
   const srcDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;">
+<meta http-equiv="Content-Security-Policy" content="${LOCKED_DOC_CSP}">
 <style>html,body{margin:0;padding:8px;font-family:sans-serif;font-size:13px;color:#222;background:transparent}</style>
 </head><body><div id="root"></div>
 <script>
@@ -255,16 +255,10 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
           </>
         ) : undefined
       }
-      actions={
-        columns.length > 0 ? (
-          <button
-            type="button"
-            className={style.applyBtn}
-            onClick={() => downloadCsv(buildSearchCsv(draft), "alter-search.csv")}
-          >
-            CSV 받기
-          </button>
-        ) : null
+      menu={
+        columns.length > 0
+          ? [{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(buildSearchCsv(draft), "alter-search.csv") }]
+          : undefined
       }
       onPrint={async (root) => {
         if (draft.vizCode && !snapshotUrlRef.current && !snapshotFailedRef.current) {
@@ -410,29 +404,19 @@ const SkillDraftResult = ({
               : ""}
           </>
         }
+        menu={draft.csv ? [{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(draft.csv, "evaluation-draft.csv") }] : undefined}
         actions={
-          <>
-            <ApplyDraftButton
-              draft={draft}
-              applied={applied}
-              visible={onItsPage || !!draft.syllabusId}
-              label={
-                onItsPage || applied
-                  ? undefined
-                  : `${draft.classTitle ? `「${draft.classTitle}」 ` : ""}평가 표에 넣기`
-              }
-              onClick={() => onApply(msgId, draft)}
-            />
-            {draft.csv ? (
-              <button
-                type="button"
-                className={style.applyBtn}
-                onClick={() => downloadCsv(draft.csv, "evaluation-draft.csv")}
-              >
-                CSV 받기
-              </button>
-            ) : null}
-          </>
+          <ApplyDraftButton
+            draft={draft}
+            applied={applied}
+            visible={onItsPage || !!draft.syllabusId}
+            label={
+              onItsPage || applied
+                ? undefined
+                : `${draft.classTitle ? `「${draft.classTitle}」 ` : ""}평가 표에 넣기`
+            }
+            onClick={() => onApply(msgId, draft)}
+          />
         }
       >
         {({ fullscreen }) => (
@@ -494,27 +478,14 @@ const SkillDraftResult = ({
               : ""}
           </>
         }
+        menu={[{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(buildCsv(columns, tableRows), "archive-draft.csv") }]}
         actions={
-          <>
-            <ApplyDraftButton
-              draft={draft}
-              applied={applied}
-              visible={!!pageContext?.applyArchiveDraft}
-              onClick={() => onApply(msgId, draft)}
-            />
-            <button
-              type="button"
-              className={style.applyBtn}
-              onClick={() =>
-                downloadCsv(
-                  buildCsv(columns, tableRows),
-                  "archive-draft.csv"
-                )
-              }
-            >
-              CSV 받기
-            </button>
-          </>
+          <ApplyDraftButton
+            draft={draft}
+            applied={applied}
+            visible={!!pageContext?.applyArchiveDraft}
+            onClick={() => onApply(msgId, draft)}
+          />
         }
       >
         {({ fullscreen }) => (
@@ -540,42 +511,7 @@ const SkillDraftResult = ({
   }
 
   if (draft && isDocumentDraft(draft)) {
-    const typeLabel = docTypeLabel(draft.docType);
-    const content = draft.content || "";
-    return (
-      <DraftPreviewShell
-        title={draft.title || "문서 초안"}
-        kindLabel="문서"
-        meta={{
-          label: draft.writeMode === "refine" ? "다듬기" : "새 작성",
-          variant: "neutral",
-        }}
-        summary={[
-          typeLabel || "문서",
-          `${content.length.toLocaleString("ko-KR")}자`,
-          // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
-          ...(pageContext?.applyDocumentDraft ? [] : ["저장 안 됨 · 받기로 보관"]),
-        ].join(" · ")}
-        download={{ filename: draft.title || "문서 초안", text: `# ${draft.title || "문서 초안"}\n\n${content}\n` }}
-        source={<pre>{content}</pre>}
-        actions={
-          <ApplyDraftButton
-            draft={draft}
-            applied={applied}
-            visible={!!pageContext?.applyDocumentDraft}
-            onClick={() => onApply(msgId, draft)}
-          />
-        }
-      >
-        <div className={style.draftPreviewList}>
-          {looksLikeRichDraftText(content) ? (
-            <DraftRichBody content={content} />
-          ) : (
-            <p className={style.draftFieldValue}>{content}</p>
-          )}
-        </div>
-      </DraftPreviewShell>
-    );
+    return <DocumentDraftCard draft={draft} applied={applied} canApply={!!pageContext?.applyDocumentDraft} onApply={() => onApply(msgId, draft)} />;
   }
 
   if (review && Array.isArray(review.items)) {
@@ -663,48 +599,15 @@ const SkillDraftResult = ({
   }
 
   if (draft && isFormResponseDraft(draft)) {
-    const snap = pageContext?.getFormResponse?.();
-    const fieldById = new Map((snap?.fields || []).map((f) => [f.fieldId, f]));
-    const entries = Object.entries(draft.byField || {});
-    let fill = 0;
-    let skip = 0;
-    for (const [fid, val] of entries) {
-      const next =
-        typeof val === "string" ? val : val == null ? "" : JSON.stringify(val);
-      if (!String(next).trim()) continue;
-      const cur = snap?.responses?.[fid];
-      const empty =
-        cur == null ||
-        (typeof cur === "string" && cur.trim() === "") ||
-        (Array.isArray(cur) && cur.length === 0);
-      if (draft.fillEmptyOnly && !empty) skip += 1;
-      else fill += 1;
-    }
-    const sourceText = entries
-      .map(([fid, val]) => {
-        const field = fieldById.get(fid);
-        const raw = formatDraftFieldText(val, field);
-        const label = previewFieldLabel(fid, raw, field);
-        return `${label}\n${redactImagesForPreview(raw)}`;
-      })
-      .join("\n\n");
+    const card = formResponseCard(draft, pageContext?.getFormResponse?.(), applied);
     return (
       <DraftPreviewShell
-        title="응답 초안 미리보기"
-        meta={{
-          label: draft.writeMode === "refine" ? "양식 채우기" : "새 작성",
-          variant: "neutral",
-        }}
-        summary={
-          <>
-            {entries.length}개 필드
-            {draft.fillEmptyOnly ? " · 빈 칸만" : ""}
-            {fill > 0 || skip > 0
-              ? ` · 반영 예정 ${fill}${skip > 0 ? ` · 건너뜀 ${skip}` : ""}`
-              : ""}
-          </>
-        }
-        source={<pre>{sourceText}</pre>}
+        title={card.title}
+        kindLabel="응답"
+        meta={{ label: card.meta, variant: "neutral" }}
+        summary={card.summary}
+        checkNote={card.checkNote}
+        source={<pre>{card.sourceText}</pre>}
         actions={
           <ApplyDraftButton
             draft={draft}
@@ -715,24 +618,16 @@ const SkillDraftResult = ({
         }
       >
         <div className={style.draftPreviewList}>
-          {entries.map(([fid, val]) => {
-            const field = fieldById.get(fid);
-            const raw = formatDraftFieldText(val, field);
-            const text = redactImagesForPreview(raw || "");
-            const label = previewFieldLabel(fid, raw, field);
-            const rich =
-              field?.type === "docResponse" || looksLikeRichDraftText(text);
-            return (
-              <div key={fid} className={style.draftFieldBlock}>
-                <p className={style.draftFieldLabel}>{label}</p>
-                {rich ? (
-                  <DraftRichBody content={text} />
-                ) : (
-                  <p className={style.draftFieldValue}>{text}</p>
-                )}
-              </div>
-            );
-          })}
+          {card.entries.map((entry) => (
+            <div key={entry.fieldId} className={style.draftFieldBlock}>
+              <p className={style.draftFieldLabel}>{entry.label}</p>
+              {entry.rich ? (
+                <DraftRichBody content={entry.text} />
+              ) : (
+                <p className={style.draftFieldValue}>{entry.text}</p>
+              )}
+            </div>
+          ))}
         </div>
       </DraftPreviewShell>
     );
@@ -757,7 +652,7 @@ const SkillDraftResult = ({
         title={draft.title || "활동 초안"}
         kindLabel="활동"
         meta={{
-          label: draft.writeMode === "refine" ? "다듬기" : "새 작성",
+          label: draft.writeMode === "refine" ? "있는 내용 다듬기" : "새로 쓰기",
           variant: "neutral",
         }}
         summary={[
@@ -884,7 +779,7 @@ const SkillDraftResult = ({
       <DraftPreviewShell
         title="양식 초안 미리보기"
         meta={{
-          label: isRefine ? "부분 수정" : "새 작성",
+          label: isRefine ? "부분 수정" : "새로 쓰기",
           variant: "neutral",
         }}
         summary={

@@ -17,6 +17,7 @@ import useSkillTool from "../tools/defs/useSkill.tool.js";
 import { defineTool } from "../tools/defineTool.js";
 import { createAgentTools, disabledCapabilityHints, toRuntimeTool } from "../tools/registry.js";
 import { runsInMode } from "./modeTools.js";
+import { makersLine, makersOf } from "../core/makers.js";
 import { loadToolPrereads } from "./toolPrereads.js";
 
 export const OPEN_WORK = "open_work";
@@ -59,6 +60,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   const closed = WORK_SKILLS.filter((skill) => !open.has(skill.family) && skill.tools.some((name) => reachable.has(name) && !have.has(name)));
   if (!closed.length) return null;
   const families = closed.map((skill) => skill.family);
+  const makers = makersLine(makersOf(runnable));
   /** 갈래 하나를 연다. open_work 도구와, 결과로 갈래를 바로 여는 도구(turnFacts.openWork)가 같이 쓴다. */
   const openFamily = async (ctx, family) => {
     const skill = closed.find((one) => one.family === family);
@@ -96,6 +98,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
   };
   const def = defineTool({
     name: OPEN_WORK,
+    mcp: "off",
     label: "업무 도구 열기",
     activity: "업무 도구 여는 중",
     description: [
@@ -104,6 +107,9 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
       // 이미 실린 도구는 적지 않는다. admin-tools r4: manage_record_form이 실려 있는데도 「record: …, manage_record_form」을 보고
       // open_work로 갈래부터 열었다(한 단계 더, 3.92 Alt).
       ...closed.map((skill) => `- ${familyLine(skill, (name) => reachable.has(name) && !have.has(name))}`),
+      // 업무 갈래는 학교 일(설정·보드·평가…)을 저장하는 도구다. 글 결과물은 이미 실린 도구가 만든다(2026-12-19 테트리스:
+      // 게임을 웹 문서로 만들어 달라는 말에 갈래를 넷 연 뒤에야 문서 도구로 돌아감).
+      ...(makers ? [`글로 된 결과물은 갈래를 열지 않고 이미 실린 도구로 만듭니다: ${makers}.`] : []),
     ].join("\n"),
     input: z.object({ family: z.enum(families).describe("열 업무 갈래") }),
     permission: { roles: ["teacher", "student"], access: "self" },
@@ -131,6 +137,11 @@ export const newTurnFacts = (runnable, { openWork, openTool } = {}) => {
   Object.defineProperty(facts, "prereadTools", { value: new Set(), enumerable: false });
   Object.defineProperty(facts, "hasTool", {
     value: (name) => runnable.some((tool) => tool.name === name),
+    enumerable: false,
+  });
+  // makers(): 이번 턴에 실린, 결과물을 바로 만드는 도구(core/makers.js). 없는 스킬을 부른 use_skill이 다음 도구를 알려 준다.
+  Object.defineProperty(facts, "makers", {
+    value: () => makersOf(runnable),
     enumerable: false,
   });
   // openWork(ctx, family): 도구 결과가 다음 단계에 쓸 갈래를 open_work 왕복 없이 연다(이 턴에 open_work가 허락된 때만).

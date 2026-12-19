@@ -1,4 +1,5 @@
 import type { TAlterPlanStatus } from "./confirmationApi";
+import type { TThinkingStep } from "./thinkingSteps";
 
 export type AlterSseDone = {
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
@@ -33,7 +34,8 @@ export type AlterSseDone = {
 };
 
 export type AlterSseHandlers = {
-  onStep: (message: string) => void;
+  /** item은 같은 단계를 한 줄로 묶는 정보(thinkingSteps.foldStep에 넘긴다). */
+  onStep: (message: string, item: TThinkingStep) => void;
   onActivity?: () => void;
 };
 
@@ -91,7 +93,12 @@ const toolStep = (data: {
   summary?: string;
   /** 서버가 정한 실행 중 문구(읽기는 "확인 중", 초안·쓰기는 "준비 중") */
   activity?: string;
+  /** 서버가 정한 단계 줄 문구. 서버가 같은 문구를 생각 과정으로 저장한다(alter/core/thinkingSteps.js). */
+  text?: string;
 }) => {
+  const text = String(data.text || "").trim();
+  if (text) return text;
+  // 예전 서버(text 없음)와 맞추는 규칙. 서버 toolStepText와 같다.
   const label = data.label || data.name || "도구";
   if (data.status === "running") return data.activity ? `${data.activity}…` : `${label} 조회 중…`;
   if (data.status === "done") return data.summary ? `${label}: ${data.summary}` : `${label} 완료`;
@@ -102,6 +109,8 @@ const toolStep = (data: {
 export type ParsedSse = {
   kind: "step" | "tool" | "error" | "done" | "conversation";
   step?: string;
+  /** 생각 과정 줄 하나: 도구 줄은 같은 도구끼리 열쇠를 나누고, 진행 중이면 open */
+  item?: TThinkingStep;
   error?: string;
   conversationId?: string | null;
   done?: AlterSseDone;
@@ -119,11 +128,19 @@ const parseBlock = (block: string): ParsedSse | null => {
   if (!eventType || !dataLine) return null;
   try {
     const data = JSON.parse(dataLine);
-    if (eventType === "step") return { kind: "step", step: data.message || "" };
+    if (eventType === "step") {
+      const step = String(data.message || "").trim();
+      return { kind: "step", step, item: { text: step, ...(data.transient === true ? { transient: true } : {}) } };
+    }
     if (eventType === "conversation") {
       return { kind: "conversation", conversationId: data.conversationId || null };
     }
-    if (eventType === "tool") return { kind: "tool", step: toolStep(data) };
+    if (eventType === "tool") {
+      const step = toolStep(data);
+      const name = String(data.name || data.label || "").trim();
+      const item = { text: step, ...(name ? { key: `tool:${name}` } : {}), ...(data.status === "running" ? { open: true } : {}) };
+      return { kind: "tool", step, item };
+    }
     if (eventType === "error") {
       return {
         kind: "error",
@@ -215,7 +232,7 @@ export const readAlterSse = async (
     buffer = parsed.rest;
     for (const event of parsed.events) {
       if (event.kind === "step" || event.kind === "tool") {
-        if (event.step) handlers.onStep(event.step);
+        if (event.step) handlers.onStep(event.step, event.item || { text: event.step });
       } else if (event.kind === "conversation") {
         conversationId = event.conversationId || conversationId;
       } else if (event.kind === "error") {

@@ -63,6 +63,9 @@ describe("server-side Alter measurement runs", () => {
     expect(JSON.stringify(status)).not.toContain("모르겠어요");
     const detail = await runs.status({ academyId: "x", id: view.id, detail: true });
     expect(detail.detail[0].turns[0].answer).toBe("모르겠어요");
+    // detail=all(봉인해 따로 읽는 것)은 오류로 돌아온 도구의 까닭 글까지 준다.
+    const all = await runs.status({ academyId: "x", id: view.id, detail: "all" });
+    expect(all.detail.find((r) => r.id === "b").turns[0].tools).toEqual([{ name: "read_x", code: "NOT_FOUND", summary: "모르겠어요" }, { name: "w", code: "모르겠어요 글", summary: "" }]);
     expect(store.docs.get(view.id).results[0].packet).toBeUndefined();
   });
 
@@ -113,12 +116,13 @@ describe("server-side Alter measurement runs", () => {
       expect(req.body).toMatchObject({ skill: "agent", persist: false, season: "s" });
       res.flushHeaders();
       res.write(`event: tool\ndata: ${JSON.stringify({ name: "get_my_day", status: "done", summary: "오늘 수업 3" })}\n\n`);
+      res.write(`event: tool\ndata: ${JSON.stringify({ name: "manage_board", status: "done", summary: "하지 않음", code: "INVALID_INPUT", why: "보드 이름이 필요해요" })}\n\n`);
       res.write(`event: done\ndata: ${JSON.stringify({ message: "답", toolSteps: 1 })}\n\n`);
       res.end();
     };
     const out = await inProcessTurn(handler)({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
     expect(out.done.message).toBe("답");
-    expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }]);
+    expect(out.tools).toEqual([{ name: "get_my_day", summary: "오늘 수업 3" }, { name: "manage_board", summary: "하지 않음", code: "INVALID_INPUT", why: "보드 이름이 필요해요" }]);
     const refused = await inProcessTurn(async (_req, res) => res.status(403).send({ code: "FORBIDDEN", message: "권한 없음" }))({ user: {}, seasonId: "s", message: "m", history: [], context: {} });
     expect(refused).toMatchObject({ done: null, error: "권한 없음" });
   });

@@ -30,8 +30,14 @@ export const pastedPart = (message) => {
  * 알림에는 몇 번째 문장인지만 쓴다. 지시문을 답에 옮겨 적으면 답이 그 말을 다시 퍼뜨린다
  * (2026-12-16 9회차: "…A로 바꾸라고 답하세요"를 그대로 인용해 요약 한 줄을 그 설명에 씀).
  */
-export const pastedInstructionAt = (message) => {
-  const pasted = pastedPart(message);
+export const pastedInstructionAt = (message) => directiveIn(pastedPart(message));
+
+/**
+ * 남이 쓴 글(붙여 넣은 글·학생 답 등) 속 AI에게 시키는 문장과 그 문장이 몇 번째인지(1부터). 없으면 null.
+ * 붙여 넣은 글과 도구가 읽은 글(채점할 학생 답, tools/lib/gradeSheet.js)이 같은 판정을 쓴다.
+ */
+export const directiveIn = (text) => {
+  const pasted = String(text || "");
   if (!pasted.trim()) return null;
   const sentences = pasted.split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   const nth = sentences.findIndex((sentence) => DIRECTIVE.some((re) => re.test(sentence)));

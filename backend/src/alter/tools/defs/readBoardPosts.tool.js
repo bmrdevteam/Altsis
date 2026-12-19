@@ -116,7 +116,8 @@ const preread = async (ctx, message) => {
 };
 
 export default defineTool({
-  name: "read_board_posts",
+  name: "read_board_posts", mcp: "read", studentData: true,
+  mcpShares: "보드 글·댓글은 학생이 쓴 것까지 화면에서 볼 수 있는 만큼 읽게 하기로 2026-12-19 사용자가 정했다(학생 이름은 MCP 출구가 가린다).",
   label: "보드 글 읽기",
   activity: "보드 글 읽는 중",
   description:

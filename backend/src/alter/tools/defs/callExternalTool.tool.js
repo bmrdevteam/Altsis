@@ -14,13 +14,14 @@ import { logger } from "../../../log/logger.js";
 import { callExternalTool } from "../../../services/alterExternalMcp.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
+import { studentDataOutbound } from "../lib/externalGuard.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { particle } from "../../core/particle.js";
 
 const stop = (summary, error = summary) => ({ summary, error });
 
 export default defineTool({
-  name: "call_external_tool",
+  name: "call_external_tool", mcp: "off", external: true,
   label: "외부 도구",
   description:
     "학원이 허용한 외부 MCP 서버의 도구를 부릅니다. server와 tool은 허용 목록에 있는 이름, arguments는 그 도구 인자의 JSON 문자열입니다.",
@@ -47,12 +48,8 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return gate.error;
-    if (ctx.turnFacts?.studentData === true) {
-      return stop(
-        "이번 요청에서 학생 정보를 읽어 외부 도구를 부르지 않았습니다. 학생 정보가 학교 밖 서버로 나가지 않게 하려는 것입니다. 학생 정보 없이 필요한 내용만 따로 요청해 주세요.",
-        "STUDENT_DATA_IN_TURN"
-      );
-    }
+    const leaving = studentDataOutbound(ctx, "외부 도구를 부르지 않았습니다");
+    if (leaving) return leaving;
     let args = {};
     const text = String(rawArgs.arguments || "").trim();
     if (text) {

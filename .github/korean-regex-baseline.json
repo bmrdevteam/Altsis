@@ -122,7 +122,7 @@
     "backend/src/services/refineAlterPrompt.js": 1,
     "backend/src/services/syllabusBaseCourse.js": 1,
     "backend/src/utils/timetableSlots.js": 2,
-    "frontend/src/layout/navbar/AlterPanel.tsx": 1,
+    "frontend/src/layout/navbar/alterUi/chatMessage.ts": 1,
     "frontend/src/layout/navbar/alterUi/draftDestination.ts": 1,
     "frontend/src/layout/navbar/alterUi/DraftPreviewShell.tsx": 8,
     "frontend/src/layout/navbar/alterUi/formFileAttach.ts": 2,

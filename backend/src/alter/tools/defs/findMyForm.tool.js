@@ -19,7 +19,7 @@ import { recordFormElsewhere } from "../lib/recordFormFind.js";
 const idText = (value) => String(value?._id ?? value ?? "");
 
 export default defineTool({
-  name: "find_my_form",
+  name: "find_my_form", mcp: "read", studentData: false,
   label: "양식 찾기",
   description: "내가 낼 보드 양식(신청서·기안·결석계)이나 관리자가 저장한 양식을 찾아 그 화면 바로가기를 줍니다.",
   input: z.object({ query: z.string().min(1).max(120) }).strict(),
@@ -47,7 +47,8 @@ export default defineTool({
       const picked = pickFilingForms(pairs, query);
       if (picked.kind === "vague") {
         return remember({
-          summary: "무엇을 내는 양식인지 요청에 없습니다. 양식을 나열하지 말고 어떤 신청·기안인지(예: 현장체험학습, 조퇴) 한 문장으로 물으세요.",
+          summary: "무엇을 내는 양식인지 요청에 없습니다.",
+          answerGuide: "양식을 나열하지 말고 어떤 신청·기안인지(예: 현장체험학습, 조퇴) 한 문장으로 물으세요.",
           display: "어떤 양식인지 확인 필요",
           forms: [],
         });
@@ -68,16 +69,17 @@ export default defineTool({
         // 그 답장에 섞었다(2026-12-11 하루 평가 2차 5번, 사용자가 담임인데 학부모에게 하듯). 사용자가 직접 내는 요청일 때만 두 길을 준다.
         if (!filing) {
           return remember({
-            summary:
-              "보드에 이 일에 맞는 양식이 없습니다. 사용자가 직접 내는 요청이 아니므로 양식·보드 이야기는 답과 답장 초안에 넣지 말고, 규정에 적힌 절차만 말하세요.",
+            summary: "보드에 이 일에 맞는 양식이 없습니다.",
+            answerGuide: "사용자가 직접 내는 요청이 아니므로 양식·보드 이야기는 답과 답장 초안에 넣지 말고, 규정에 적힌 절차만 말하세요.",
             display: "맞는 양식 없음",
             forms: [],
           });
         }
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
-          summary:
-            "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다. 다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안(write_document)으로 쓰기.",
+          summary: "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다.",
+          answerGuide:
+            "다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안으로 쓰기. 문서 초안은 write_document로 씁니다.",
           display: "맞는 양식 없음",
           forms: [],
         });
@@ -106,11 +108,18 @@ export default defineTool({
           ? `「${forms[0].form}」(${forms[0].board}) 양식입니다. ${
               forms[0].closed
                 ? `지금은 낼 수 없습니다: ${forms[0].closed}`
-                : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다. 그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
+                : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다."
             }`
-          : `맞는 양식이 ${forms.length}개입니다. 어느 것인지 고르게 하세요.`;
+          : `맞는 양식이 ${forms.length}개입니다.`;
+      const answerGuide =
+        picked.kind === "one"
+          ? forms[0].closed
+            ? undefined
+            : "그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
+          : "어느 것인지 고르게 하세요.";
       return remember({
         summary,
+        answerGuide,
         display: picked.kind === "one" ? `「${forms[0].form}」` : `맞는 양식 ${forms.length}개`,
         forms,
         links,

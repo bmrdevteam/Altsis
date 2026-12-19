@@ -18,7 +18,7 @@ const loadGoals = async (ctx) => {
 };
 
 export default defineTool({
-  name: "get_my_goals",
+  name: "get_my_goals", mcp: "read", studentData: false,
   label: "내 목표 진행",
   activity: "목표 진행 읽는 중",
   description: "목표 화면·사이드바 「목표」의 항목별 진행 값(기록 입력, 보드 양식 낸 수/내야 할 수, 항목 목표 숫자). 학교의 목표 표시 설정은 manage_goal_display.",
@@ -34,7 +34,8 @@ export default defineTool({
   async handler(ctx) {
     try {
       const goals = await loadGoals(ctx);
-      return { summary: goalProgressText(goals || {}).summary };
+      const { summary, answerGuide } = goalProgressText(goals || {});
+      return { summary, answerGuide };
     } catch (err) {
       if (err?.status === 403) return { summary: "이 학교는 목표 기능을 쓰지 않습니다(학교 설정에서 꺼져 있음).", readOnly: true };
       if (err?.status === 404) return { summary: "지금 학교를 찾지 못해 목표를 읽지 못했습니다.", readOnly: true };

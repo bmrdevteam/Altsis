@@ -17,7 +17,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
-import { activityBody, activityCardSummary, activityCardTable, activitySpecShape, specIssue } from "../lib/activitySpec.js";
+import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, kindSaid, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { wordsAbout } from "../../core/quotedName.js";
@@ -66,7 +66,9 @@ export const sameTitleNote = (row) => {
 };
 
 const createActivity = defineTool({
-  name: "create_activity",
+  name: "create_activity", mcp: "confirm",
+  // MCP(학교 밖 AI 앱)는 비공개 활동으로만 제안한다. 사용자가 Altsis에서 확인을 눌러야 저장된다.
+  mcpFixed: { publish: false },
   label: "활동 만들기",
   activity: "활동 만드는 중",
   description:
@@ -94,19 +96,25 @@ const createActivity = defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "form"),
   async propose(ctx, rawData) {
     // 사용자가 따옴표로 준 이름은 그대로(#1194, 모든 쓰기 도구 공통 lib/planInput.js). 카드와 저장이 같은 input을 쓴다.
-    const data = { ...rawData, title: String(rawData.title || "").slice(0, 100) };
+    const request = ctx.taskRequest || ctx.userMessage || ctx.message;
+    const named = { ...rawData, title: String(rawData.title || "").slice(0, 100) };
+    // 종류는 사용자 말이 정한다(lib/activitySpec.js kindSaid): 「퀴즈」라 했으면 퀴즈 정답 계약을 지난다.
+    const { kind, note } = kindSaid(named, request);
+    const data = { ...named, ...(kind ? { kind } : {}) };
     const issue = specIssue(data);
-    if (issue) return { error: "INVALID_INPUT", summary: issue, redo: true };
+    if (issue) return { error: "INVALID_INPUT", summary: [note, issue].filter(Boolean).join(" "), redo: true };
     const boards = await loadTargets(ctx);
     const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
     if (picked.error) return { error: "NO_BOARD", summary: picked.error };
+    // 보드를 묻더라도 문항은 이미 있다: 초안을 답에 먼저 보이고 놓을 보드만 묻는다(lib/activitySpec.js activityDraftText).
+    const lead = activityDraftText(data, activityBody(data));
     if (picked.said) {
-      const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "만들" });
+      const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "만들", lead });
       return { error: "NEEDS_BOARD", summary, ...(ask ? { ask } : {}) };
     }
     if (!picked.board) {
       // 보드를 정하지 않았으면 코드가 고르는 카드를 낸다(모델에게 말로 물으라 하면 고리가 멈췄다).
-      const choose = chooseBoardAsk(ctx, { candidates: picked.candidates, what: "만들", query: data.board, missed: picked.missed, label: boardLabel, note: (board) => (board.course ? "수업 보드를 새로 만들어요" : "") });
+      const choose = chooseBoardAsk(ctx, { candidates: picked.candidates, what: "만들", query: data.board, missed: picked.missed, label: boardLabel, note: (board) => (board.course ? "수업 보드를 새로 만들어요" : ""), lead });
       if (choose) return { error: "NEEDS_BOARD", summary: choose.summary, ask: choose.ask };
       return {
         error: "NEEDS_BOARD",
@@ -118,7 +126,6 @@ const createActivity = defineTool({
     if (twin) return madeByHome(ctx, "create_activity", (input) => input.title === data.title) || { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
     const body = activityBody(data);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
-    const request = ctx.taskRequest || ctx.userMessage || ctx.message;
     const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
     const summary =
       courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish });

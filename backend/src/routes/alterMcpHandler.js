@@ -1,18 +1,24 @@
 /**
  * POST /api/ai/mcp — 외부 AI 클라이언트(MCP Streamable HTTP, JSON 응답만).
  *
- * 인증은 개인 접근 토큰(Authorization: Bearer)만. 세션 쿠키는 보지 않는다(교차 사이트 요청 방지).
+ * 인증은 Authorization: Bearer — 개인 접근 토큰이나 OAuth 접근 토큰(altsis_oat_…). 세션 쿠키는 보지 않는다(교차 사이트 요청 방지).
+ * 토큰이 없거나 틀리면 401에 OAuth 보호 자원 메타데이터 주소를 붙인다(앱이 로그인을 시작할 수 있게).
  * 요청마다 토큰 주인에게 채팅과 같은 학기·학교·역할 검사와 학원 MCP 스위치를 다시 본다.
  * 브라우저에서 온 요청(Origin 머리글)은 Altsis 화면 주소일 때만 받는다.
  */
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
-import { handleMcpMessage } from "../alter/mcp/server.js";
+import { handleMcpMessage, mcpTools } from "../alter/mcp/server.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
 import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { authenticateAccessToken } from "../services/alterAccessTokens.js";
+import { OAUTH_PREFIX, bearerChallenge, publicBase } from "../services/alterOAuthCore.js";
+import { authenticateOAuthAccess } from "../services/alterOAuthGrants.js";
 import { recordAlterAudit } from "../services/alterAudit.js";
+import { Registration } from "../models/index.js";
+import { appendAlterTurn } from "../services/alterConversations.js";
+import { proposesOverMcp } from "../alter/tools/mcpExposure.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -60,25 +66,64 @@ const httpStatusFor = (status) => {
   return status >= 500 ? 500 : 200;
 };
 
-const unauthorized = (res) =>
+const unauthorized = (res, sent) =>
   res
     .status(401)
-    .set("WWW-Authenticate", 'Bearer realm="altsis-mcp"')
+    .set("WWW-Authenticate", bearerChallenge({ invalid: sent }))
     .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "토큰이 없거나 만료되었습니다." } });
 
+/** 앞머리로 OAuth 접근 토큰과 개인 접근 토큰을 나눈다. 둘 다 { academyId, user, seasonId, tokenId }. */
+export const authenticateBearer = (raw) =>
+  String(raw || "").startsWith(OAUTH_PREFIX.access) ? authenticateOAuthAccess(raw) : authenticateAccessToken(raw);
+
+/**
+ * 결과에서 가릴 이 학교 학생 이름(지금 학기 등록). 학생 정보는 MCP로 내보내지 않기로 했는데, 개인 일정 메모처럼
+ * 자유롭게 적는 칸에 이름이 들어 나갔다(2026-12-19 커넥터 실측). 칸이 아니라 이름으로 막는다(mcp/output.js).
+ */
+export const loadSeasonStudentNames = async (ctx) => {
+  const season = ctx?.season?._id || ctx?.seasonId;
+  if (!ctx?.academyId || !season) return [];
+  const rows = await Registration(ctx.academyId).find({ season, role: "student" }).select("userName").lean();
+  return rows.map((row) => row?.userName).filter(Boolean);
+};
+
+/**
+ * 밖의 AI 앱이 만든 확인 카드를 토큰 주인의 새 Alter 대화에 놓는다. 사용자는 돌려준 주소로 그 대화를 열어
+ * 채팅과 같은 카드에서 확인을 눌러야 저장된다. 지금 연 대화는 바꾸지 않는다(activate false).
+ */
+export const saveMcpDraft = async (ctx, tool, result, append = appendAlterTurn) => {
+  const saved = await append({
+    academyId: ctx.academyId,
+    userId: ctx.user._id,
+    seasonId: ctx.seasonId,
+    userMessage: `AI 앱이 만든 ${tool.label || tool.name} 초안`,
+    assistantMessage: String(result.confirmation?.summary || result.summary || ""), // 카드 요약(고르는 칸 안내 포함)
+    confirmation: result.confirmation,
+    activate: false,
+  });
+  const id = String(saved?.conversation?._id || "");
+  if (!id) throw new Error("확인 카드를 대화에 두지 못했습니다.");
+  return { path: `/alter/open/${encodeURIComponent(id)}` };
+};
+
 export const createMcpHandler = (deps = {}) => {
-  const authenticate = deps.authenticate || authenticateAccessToken;
+  const authenticate = deps.authenticate || authenticateBearer;
+  const studentNames = deps.loadStudentNames || loadSeasonStudentNames;
   const resolveAccess = deps.resolveAccess || resolveMcpAccess;
   const audit = deps.audit || recordAlterAudit;
+  const saveDraft = deps.saveDraft || saveMcpDraft;
   return async (req, res) => {
-    if (!originAllowed(req)) return res.status(403).send({ message: "허용되지 않은 출처입니다." });
+    if (!originAllowed(req)) {
+      return res.status(403).json({ jsonrpc: "2.0", id: req.body?.id ?? null, error: { code: -32003, message: "허용되지 않은 출처입니다." } });
+    }
     const message = req.body;
     try {
       if (!takeMcpSlot(`ip:${req.ip || ""}`, Date.now(), MCP_IP_REQUESTS_PER_MINUTE)) {
         return tooMany(res, message?.id ?? null);
       }
-      const auth = await authenticate(bearer(req));
-      if (!auth) return unauthorized(res);
+      const raw = bearer(req);
+      const auth = raw ? await authenticate(raw) : null;
+      if (!auth) return unauthorized(res, Boolean(raw));
       if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
       const loadContext = async () => {
@@ -99,9 +144,17 @@ export const createMcpHandler = (deps = {}) => {
           pageContext: {},
         };
       };
-      const reply = await handleMcpMessage(message, { loadContext });
+      const reply = await handleMcpMessage(message, {
+        loadContext,
+        loadStudentNames: studentNames,
+        saveDraft,
+        siteUrl: publicBase(),
+        // 도구 이름과 오류 종류만 남긴다(저장소가 공개라 Actions·로그에 학교 자료를 싣지 않는다).
+        onToolError: (tool, err) => logger.error(`mcp tool ${tool.name}: ${err?.code || err?.name || "error"} ${String(err?.message || "").slice(0, 120)}`),
+      });
       // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
       if (reply && message?.method === "tools/call") {
+        const proposes = proposesOverMcp(mcpTools().find((tool) => tool.name === message?.params?.name));
         await audit({
           academyId: auth.academyId,
           userId: String(auth.user._id),
@@ -112,9 +165,14 @@ export const createMcpHandler = (deps = {}) => {
             isSchoolManager: isSchoolManager(auth.user, access.school?._id),
           }).role,
           skillId: `mcp:${String(message?.params?.name || "").slice(0, 60)}`,
-          kind: "read",
-          decision: reply?.error || reply?.result?.isError ? "deny" : "execute",
+          // 제안 도구는 카드만 만든다(저장은 사용자가 화면에서 누를 때 채팅과 같은 감사가 남는다).
+          kind: proposes ? "write" : "read",
+          decision: reply?.error || reply?.result?.isError ? "deny" : proposes ? "propose" : "execute",
           reasonCode: "MCP",
+          // 무엇을 물었는지(민감 정보는 감사 기록 쪽에서 가린다), 어느 토큰으로, 어느 망에서.
+          query: JSON.stringify(message?.params?.arguments ?? {}).slice(0, 300),
+          tokenId: String(auth.tokenId || ""),
+          clientIp: req.ip || "",
         }).catch((err) => logger.warn(`mcp audit: ${err?.message || err}`));
       }
       if (!reply) return res.status(202).end();

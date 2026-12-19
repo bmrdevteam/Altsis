@@ -1,48 +1,443 @@
-// Alter 답 아래 작은 동작 줄(복사·Word·엑셀·PDF). 답을 가리지 않게 옅게 두고, 가리키면 진해진다.
-.row {
+// Alter 답: 평소엔 단추 없이 글만, 길게 누르면(PC는 '…') 메뉴, 긴 답은 결과 카드와 전체 보기 시트.
+// 색은 모두 테마 변수에서 온다.
+
+.answer {
+  position: relative;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+
+  // 휴대폰에서는 길게 누르면 브라우저가 글을 고르며 제 메뉴를 띄워 우리 메뉴와 겹친다.
+  // 「텍스트 선택」을 고르기 전에는 고르기를 막고, 고른 뒤에는 풀어 준다.
+  @media (hover: none) {
+    &:not(.selecting) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
+}
+
+.pressed {
+  background: var(--component-hover-color);
+}
+
+.selecting {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+// PC: 답에 마우스를 올리거나 키보드로 오면 오른쪽 위에 '…'가 보인다.
+.moreBtn {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-3);
+  box-shadow: var(--component-box-shadow);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+
+  &:hover {
+    color: var(--text-color);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+
+  @media (hover: hover) {
+    .answer:hover > & {
+      opacity: 1;
+    }
+  }
+
+  // 휴대폰: 길게 누르기를 쓰므로 단추는 보이지 않게 두되, 화면 낭독기로는 쓸 수 있게 남긴다.
+  @media (hover: none) {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+
+    &:focus-visible {
+      width: 32px;
+      height: 32px;
+      clip: auto;
+      clip-path: none;
+      border: 1px solid var(--border-default-color);
+    }
+  }
+}
+
+.hint,
+.selectBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  margin-top: 6px;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  color: var(--accent-3);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 7px;
+.linkBtn {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--text-secondary, #6b7280);
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+.notice {
+  margin-top: 6px;
+  color: var(--status-success);
   font-size: 12px;
-  line-height: 1.4;
+}
+
+.noticeError {
+  color: var(--status-error);
+}
+
+// ---------- 결과 카드 ----------
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 8px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.cardIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--background-secondary);
+  color: var(--primary-color);
+}
+
+.cardText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cardMeta {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cardChevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-3);
+}
+
+// ---------- 길게 누르기 메뉴 ----------
+.menuLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+}
+
+.menuBackdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--overlay-bg);
+  cursor: default;
+}
+
+.menu {
+  position: fixed;
+  width: 240px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+    outline: none;
+  }
+}
+
+.menuItemDanger,
+.menuItemDanger .menuIcon {
+  color: var(--status-error);
+}
+
+.menuTitle {
+  padding: 8px 12px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-3);
+}
+
+.menuDivider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--border-default-color);
+}
+
+// ---------- 전체 보기 시트 ----------
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2040;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheetBackdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: var(--overlay-bg);
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(90vh, 100%);
+  height: min(90dvh, 100%);
+  border-radius: 20px 20px 0 0;
+  background: var(--background-color);
+  color: var(--text-color);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
+  animation: sheetUp 0.2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.sheetHandle {
+  flex: none;
+  width: 40px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: var(--border-default-color);
+}
+
+.sheetHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 12px 16px;
+  border-bottom: 1px solid var(--border-default-color);
+}
+
+.sheetTitle {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--component-hover-color);
+  }
+}
+
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.sheetFoot {
+  flex: none;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-default-color);
+  background: var(--background-secondary);
+}
+
+// ---------- 시트 맨 아래 복사·받기 줄 ----------
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barRow {
+  display: flex;
+  gap: 8px;
+}
+
+.barBtn {
+  display: inline-flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
 
   &:hover:not(:disabled),
   &:focus-visible {
-    background: var(--hover-bg, rgba(0, 0, 0, 0.06));
-    color: var(--text-primary, #111827);
+    background: var(--component-hover-color);
   }
 
   &:disabled {
     cursor: default;
     opacity: 0.6;
   }
+}
 
-  svg {
-    flex: none;
+.barPrimary {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    background: var(--primary-color);
+    opacity: 0.9;
   }
 }
 
-.done {
-  color: var(--text-success, #15803d);
-}
-
 .error {
-  flex-basis: 100%;
-  margin-top: 2px;
-  color: var(--text-danger, #b91c1c);
+  color: var(--status-error);
   font-size: 12px;
 }

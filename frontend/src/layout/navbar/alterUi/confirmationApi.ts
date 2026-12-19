@@ -3,6 +3,7 @@
  * 응답의 plan은 카드에 걸린 남은 단계이고, 화면은 plan.cardId로 다음 단계를 잇는다(useConfirmationResume).
  */
 import type { AlterConfirmationCard } from "./confirmationCard";
+import { cardChoiceOf } from "./cardChoice";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 
@@ -52,7 +53,8 @@ export const redeemConfirmation = async (
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, seasonId }),
+    // 카드에서 고른 칸(공개 범위 등)은 진행할 때만 보낸다(cardChoice.ts).
+    body: JSON.stringify({ action, seasonId, ...(action === "proceed" && cardChoiceOf(id) ? { choice: cardChoiceOf(id) } : {}) }),
     signal,
   });
   const data = await res.json().catch(() => ({}));

@@ -25,7 +25,6 @@ import {
 } from "./alterUi/activeConversation";
 import { failedTurnConversationId } from "./alterUi/failedTurn";
 import {
-  AlterConfirmationCard,
   confirmationCardState,
   confirmationDetails,
   confirmationIsDanger,
@@ -44,7 +43,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askCardOf, TAlterAskCard } from "./alterUi/askCard";
+import { askCardOf } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -57,8 +56,9 @@ import {
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
-import ThinkingLine from "./alterUi/ThinkingLine";
-import OutcomeLine, { type TTurnOutcome } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
+import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
+import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
+import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -101,7 +101,7 @@ import {
   chatAssistantScopeClass,
 } from "./chatUi";
 import {
-  AlterAssistantBody,
+  AlterAssistantBody, ALTER_COMPOSE_CHANNEL,
   EVAL_DRAFT_DEFAULT_BATCH,
   EVAL_DRAFT_MAX,
   SkillDraftResult,
@@ -149,13 +149,13 @@ import {
   SkillSetupCard,
   type SetupSnapshot,
   type TAlterSetup,
-  type TAlterGuideLink,
   type TAlterDraftResult,
-  type TAlterDocumentReviewResult,
 } from "./alterUi";
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
 import { planFormFileAttach } from "./alterUi/formFileAttach";
+import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
+import { applyPolicyForDraft } from "./alterUi/draftUi";
 import type { TSearchSeasonScope } from "./alterUi/types";
 import { ALTER_CHAT_SNAPSHOT_PROFILES } from "utils/alterChatSnapshot";
 import AlterStarIcon from "./AlterStarIcon";
@@ -164,13 +164,11 @@ import {
   customSkillLabel,
   customSkillRequestFields,
   keepPickedSkill,
-  TAlterCustomSkillLabel,
 } from "./alterUi/customSkillPick";
 import {
   TScheduleProposal,
   scheduleCardText,
   scheduleConfirmBody,
-  scheduleProposalState,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
 import {
@@ -209,46 +207,6 @@ const formatAlterListTime = (dateString?: string) => {
 };
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
-
-type TAlterAttachment = {
-  kind: "text" | "image";
-  name: string;
-  text?: string;
-  key?: string;
-  mimeType?: string;
-  previewUrl?: string;
-  uploading?: boolean;
-};
-
-type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  skill?: string;
-  draft?: TAlterDraftResult | null;
-  review?: TAlterDocumentReviewResult | null;
-  links?: TAlterGuideLink[];
-  images?: { url: string; alt?: string }[];
-  scheduleProposal?: TScheduleProposal | null;
-  scheduleSaved?: boolean;
-  confirmation?: AlterConfirmationCard | null;
-  scheduleDismissed?: boolean;
-  /** 에이전트가 되묻는 선택지(ask_user). 뒤에 사용자 메시지가 오면 답한 것으로 본다. */
-  ask?: TAlterAskCard | null;
-  /** 고른 사용자 정의 스킬로 만든 답이면 말풍선에 「에이전트」 대신 그 이름을 보인다. */
-  customSkill?: TAlterCustomSkillLabel | null;
-  /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
-  schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  createdAt?: string;
-  /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
-  attachments?: TAlterAttachment[];
-  /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
-  setup?: TAlterSetup | null;
-  /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 이 화면에서만 들고 있다. */
-  thinking?: string[];
-  /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
-  failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
-};
 
 const showsPrepDock = (skill: TAlterSkillId) =>
   isDraftPrepSkill(skill) || skill === "search";
@@ -299,67 +257,6 @@ const conversationListTitle = (c: {
 const listScreenTag = (c: { contextLabel?: string; title?: string; titleCustom?: boolean }) => {
   const label = c.contextLabel?.trim() || "";
   return label && label !== conversationListTitle(c) ? label : "";
-};
-
-/** 서버에 저장된 메시지 한 줄. 대화를 열 때와 끊긴 턴의 답을 찾을 때 같은 모양으로 바꾼다. */
-type StoredAlterRow = {
-  _id: string;
-  role: "user" | "assistant";
-  content: string;
-  skill?: string;
-  review?: any;
-  draft?: any;
-  confirmation?: ChatMessage["confirmation"];
-  customSkill?: unknown;
-  schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  scheduleProposal?: unknown;
-  ask?: unknown;
-  links?: TAlterGuideLink[];
-  createdAt?: string;
-  setup?: TAlterSetup | null;
-  attachments?: Array<{
-    kind: "text" | "image";
-    name?: string;
-    key?: string;
-    mimeType?: string;
-    previewUrl?: string;
-  }>;
-};
-
-const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
-  const attachments = (m.attachments || []).map((a) => ({
-    kind: a.kind,
-    name: a.name || "첨부",
-    key: a.key,
-    mimeType: a.mimeType,
-    previewUrl: a.previewUrl,
-  }));
-  // 첨부가 있으면 `[첨부: 이름]`만 있는 본문은 말풍선에서 숨김
-  const raw = m.content || "";
-  const attachOnly =
-    attachments.length > 0 &&
-    raw
-      .replace(/\[첨부:\s*[^\]]+\]/g, "")
-      .replace(/\s+/g, "")
-      .length === 0;
-  return {
-    id: m._id,
-    role: m.role,
-    content: attachOnly ? "" : raw,
-    skill: m.skill,
-    review: m.review || null,
-    draft: m.draft || null,
-    links: m.links,
-    confirmation: m.confirmation || null,
-    ask: askCardOf(m.ask),
-    customSkill: customSkillLabel(m.customSkill),
-    schoolContext: m.schoolContext === true, outcome: m.outcome || null,
-    ...scheduleProposalState(m.scheduleProposal),
-    createdAt: m.createdAt,
-    attachments: attachments.length > 0 ? attachments : undefined,
-    // 이전 메시지에는 필드가 없다 → null
-    setup: m.role === "user" ? m.setup || null : null,
-  };
 };
 
 type Props = {
@@ -452,7 +349,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
-  const [steps, setSteps] = useState<string[]>([]);
+  const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
   const [myUsage, setMyUsage] = useState<TMyAiUsage | null>(null);
@@ -466,6 +363,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const attachMenuRef = useRef<HTMLDivElement | null>(null);
   /** 말풍선에 남은 object URL — 대화 초기화/언마운트 시 해제 */
   const messagePreviewUrlsRef = useRef<string[]>([]);
+  // 양식에 넣은 응답 초안: 넣은 칸 수와 되돌리기(카드가 한 줄로 접힌다, 시안 E3)
+  const [draftDone, setDraftDone] = useState<Record<string, { count: number; skipped: number; undo?: () => void }>>({});
   const [appliedDraftIds, setAppliedDraftIds] = useState<Set<string>>(
     new Set()
   );
@@ -1844,7 +1743,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const parseSse = (
     response: Response,
-    onStep: (m: string) => void,
+    onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void
   ) => readAlterSse(response, { onStep, onActivity });
 
@@ -2157,7 +2056,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setError("");
     setSteps(
       opts.resentAfterCut
-        ? ["서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다."]
+        ? [{ text: "서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다." }]
         : []
     );
     setJustAnswered(false);
@@ -2303,7 +2202,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (!isGatewayRestart(response.status, response.headers.get("content-type"))) break;
         const delayMs = GATEWAY_RETRY_DELAYS_MS[attempt];
         const retryStep = gatewayRetryStep(attempt + 1, delayMs); // 첫 번째는 빈 글자(조용히)
-        if (retryStep) setSteps((prev) => [...prev, retryStep]);
+        if (retryStep) setSteps((prev) => [...prev, { text: retryStep }]);
         // 기다리는 동안 첫 응답 시간 초과가 먼저 끊지 않게 멈췄다가, 다시 보낼 때 새로 건다.
         // 중단 버튼을 누르면 abort된 신호로 sendTurn이 AbortError를 던져 「생성을 중단했습니다」로 끝난다.
         window.clearTimeout(timeoutId);
@@ -2319,12 +2218,12 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       resetInactivityTimeout();
       if (contentType.includes("text/event-stream")) {
-        const thinking: string[] = [];
+        let thinking: TThinkingStep[] = [];
         const result = await parseSse(
           response,
-          (m) => {
-            thinking.push(m);
-            setSteps((prev) => [...prev, m]);
+          (_m, item) => {
+            thinking = foldStep(thinking, item);
+            setSteps((prev) => foldStep(prev, item));
           },
           resetInactivityTimeout
         );
@@ -2339,7 +2238,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             content: result.message || "응답을 생성했습니다.",
-            thinking,
+            thinking: keptSteps(thinking),
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -2421,7 +2320,7 @@ const AlterPanel = ({ onClose }: Props) => {
         rememberActiveConversation(cutConversationId);
         setSteps((prev) => [
           ...prev,
-          "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)",
+          { text: "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)" },
         ]);
         const recovered = await waitForTurnAnswer(
           async () => {
@@ -3115,6 +3014,64 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** 이 답 바로 앞의 사용자 질문. 보드 이름을 찾는 데 쓴다. */
   // 카드 내용 중 답 본문에 아직 없는 것. 누르기 전에도, 취소·만료 뒤에도 같은 기준으로 보인다(#715).
+  // 이 화면에서 넣을 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
+  const appliesHere = (msg: ChatMessage) =>
+    !(draftDestinationKind(msg.draft) && !canApplyHere(draftDestinationKind(msg.draft)!, pageContext));
+  const cardHostsApply = (msg: ChatMessage) => !!msg.draft && applyPolicyForDraft(msg.draft) != null;
+  const cardApplyLabel = (msg: ChatMessage) =>
+    msg.draft && isFormDraft(msg.draft)
+      ? "양식에 넣기"
+      : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
+        ? "넣고 저장하기"
+        : "넣기";
+  const applyFromCard = (msg: ChatMessage) => {
+    if (msg.draft && isFormDraft(msg.draft)) {
+      void applyDraft(msg.id, msg.draft);
+      return;
+    }
+    // 카드 「넣기」는 동의를 받은 뒤 초안을 실제로 넣는다. 예전에는 동의만 기록하고 표는 비어 있었다
+    // (#729: 세특 초안 「반영」을 눌러도 아무것도 저장되지 않음). 평가 초안은 채운 행을 저장까지 한다.
+    const cardDraft = msg.draft;
+    void (async () => {
+      const ok = await answerConfirmation(msg.id, msg.confirmation!, "apply");
+      if (ok && cardDraft) await applyDraft(msg.id, cardDraft, { save: true });
+    })();
+  };
+  const undoDraft = (msgId: string) => {
+    draftDone[msgId]?.undo?.();
+    setDraftDone((prev) => {
+      const next = { ...prev };
+      delete next[msgId];
+      return next;
+    });
+    setAppliedDraftIds((prev) => {
+      const next = new Set(prev);
+      next.delete(msgId);
+      return next;
+    });
+  };
+  /** 초안 카드 한 장이 맡을 일: 넣기(확인 카드)·버리기·고쳐 달라기·넣은 뒤 한 줄(시안 E). */
+  const draftCardFor = (msg: ChatMessage): TDraftCardActions => {
+    if (msg.role !== "assistant" || !msg.draft) return {};
+    const revise = isWorking
+      ? undefined
+      : () => {
+          setDraft("이 초안에서 고칠 점: ");
+          setComposerFocusNonce((n) => n + 1);
+        };
+    const done = appliedDraftIds.has(msg.id) ? draftDone[msg.id] : undefined;
+    if (done) {
+      const kept = done.skipped ? ` · ${done.skipped}칸은 그대로` : "";
+      return { revise, done: { text: `양식에 넣었어요 · ${done.count}칸${kept} · 제출은 양식에서`, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
+    }
+    const card = msg.confirmation;
+    if (!card || confirmationCardState(card) !== "apply" || !cardHostsApply(msg) || !appliesHere(msg)) return { revise };
+    return {
+      revise,
+      primary: { label: cardApplyLabel(msg), onClick: () => applyFromCard(msg) },
+      discard: () => void answerConfirmation(msg.id, card, "cancel"),
+    };
+  };
   const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string } | null }) => {
     const summary = msg.confirmation?.summary;
     if (!summary) return "";
@@ -3316,23 +3273,19 @@ const AlterPanel = ({ onClose }: Props) => {
           `${
             result.skipped
               ? "변경된 내용이 없습니다. 이미 같은 값이거나 초안이 비어 있습니다."
-              : "반영할 응답 초안이 없었습니다."
+              : "넣을 응답 초안이 없었습니다."
           }${fileNotes.length ? ` ${fileNotes.join(" ")}` : ""}`
         );
       } else {
         setError("");
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a-applied-${Date.now()}`,
-            role: "assistant",
-            content: `응답 초안 ${result.applied}개 필드를 반영했습니다${
-              result.skipped ? ` (${result.skipped}개 변경 없음/건너뜀)` : ""
-            }. ${fileNotes.length ? `${fileNotes.join(" ")} ` : ""}확인 후 제출해 주세요.`,
-            skill: "form-response-draft",
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+        // 넣은 결과는 카드가 한 줄로 알린다. 첨부를 넣은 소식만 따로 남긴다.
+        setDraftDone((prev) => ({ ...prev, [msgId]: { count: result.applied, skipped: result.skipped || 0, undo: result.undo } }));
+        if (fileNotes.length) {
+          setMessages((prev) => [
+            ...prev,
+            { id: `a-applied-${Date.now()}`, role: "assistant", content: fileNotes.join(" "), skill: "form-response-draft", createdAt: new Date().toISOString() },
+          ]);
+        }
       }
       return;
     }
@@ -4663,13 +4616,6 @@ const AlterPanel = ({ onClose }: Props) => {
         )}
         {messages.map((msg) => (
           <Fragment key={msg.id}>
-            {msg.role === "user" && msg.setup ? (
-              <SkillSetupCard
-                readOnly
-                setup={msg.setup}
-                toneClassName={skillToneClass(msg.setup.skill)}
-              />
-            ) : null}
           <ChatMessageBubble
             variant={msg.role === "user" ? "own" : "other"}
             wide={!!msg.draft || !!msg.review}
@@ -4731,14 +4677,16 @@ const AlterPanel = ({ onClose }: Props) => {
                 <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
-            <SkillDraftResult
-              msgId={msg.id}
-              draft={msg.draft}
-              review={msg.review}
-              applied={appliedDraftIds.has(msg.id)}
-              pageContext={pageContext}
-              onApply={applyDraft}
-            />
+            <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
+              <SkillDraftResult
+                msgId={msg.id}
+                draft={msg.draft}
+                review={msg.review}
+                applied={appliedDraftIds.has(msg.id)}
+                pageContext={pageContext}
+                onApply={applyDraft}
+              />
+            </DraftCardActionsContext.Provider>
             {(() => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
@@ -4768,9 +4716,9 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "pending" ? (
               // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
               <div className={style.inlineActions}>
-                {confirmationDetails(msg.confirmation).length ? (
+                {confirmationDetails(msg.confirmation).length || msg.confirmation.choice ? (
                   // 항목 표가 있으면 글 요약 대신 표를 보인다(#706). 겹침 같은 사실은 표 아래 문단에 있다.
-                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} />
+                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} card={msg.confirmation} />
                 ) : unshownCardSummary(msg) ? (
                   <div className={style.inlineActionsText}>{unshownCardSummary(msg)}</div>
                 ) : null}
@@ -4815,33 +4763,13 @@ const AlterPanel = ({ onClose }: Props) => {
             {msg.role === "assistant" &&
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "apply" &&
-            // 이 화면에서 반영할 수 없는 초안은 아래 "넣을 곳" 줄이 대신한다.
-            !(draftDestinationKind(msg.draft) &&
-              !canApplyHere(draftDestinationKind(msg.draft)!, pageContext)) ? (
+            // 초안 카드가 있으면 넣기·버리기는 카드 안에서 한다(시안 E). 카드가 없는 확인만 이 줄을 쓴다.
+            !cardHostsApply(msg) &&
+            appliesHere(msg) ? (
               <div className={style.inlineActions}>
                 <div className={style.inlineButtons}>
-                  <button
-                    type="button"
-                    className={style.inlinePrimary}
-                    onClick={() => {
-                      if (msg.draft && isFormDraft(msg.draft)) {
-                        void applyDraft(msg.id, msg.draft);
-                        return;
-                      }
-                      // 카드 「반영」은 동의를 받은 뒤 초안을 실제로 넣는다. 예전에는 동의만 기록하고 표는 비어 있었다
-                      // (#729: 세특 초안 「반영」을 눌러도 아무것도 저장되지 않음). 평가 초안은 채운 행을 저장까지 한다.
-                      const cardDraft = msg.draft;
-                      void (async () => {
-                        const ok = await answerConfirmation(msg.id, msg.confirmation!, "apply");
-                        if (ok && cardDraft) await applyDraft(msg.id, cardDraft, { save: true });
-                      })();
-                    }}
-                  >
-                    {msg.draft && isFormDraft(msg.draft)
-                      ? "양식에 반영"
-                      : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
-                        ? "반영하고 저장"
-                        : "반영"}
+                  <button type="button" className={style.inlinePrimary} onClick={() => applyFromCard(msg)}>
+                    {cardApplyLabel(msg)}
                   </button>
                   <button
                     type="button"
@@ -4924,6 +4852,8 @@ const AlterPanel = ({ onClose }: Props) => {
               <AlterGuideLinks links={msg.links} />
             ) : null}
           </ChatMessageBubble>
+          {/* 이 메시지를 보낼 때의 설정은 메시지 바로 아래 한 줄로 남긴다(시안 E1). */}
+          {msg.role === "user" && msg.setup ? <SkillSetupCard readOnly setup={msg.setup} /> : null}
           </Fragment>
         ))}
 
@@ -4953,7 +4883,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {isWorking && steps.length > 0 && (
           // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
           <ChatMessageBubble variant="other" sender="Alter">
-            <ThinkingLine steps={steps} live />
+            <ThinkingLine steps={shownSteps(steps)} live />
           </ChatMessageBubble>
         )}
         <div ref={endRef} />
@@ -5019,7 +4949,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ) : null;
         })()}
         <ChatInputBar
-          bare
+          bare composeChannel={ALTER_COMPOSE_CHANNEL}
           value={draft}
           onChange={setDraft}
           onSend={() => {
@@ -5067,49 +4997,8 @@ const AlterPanel = ({ onClose }: Props) => {
             inSearchPrep
           }
           centerHint={undefined}
-          placeholder={
-            inPrep && prepHasResult
-              ? "결과에 대해 질문하세요 (다시 작성은 위 설정 카드에서)"
-              : inSearchPrep
-              ? "예: 이번 학기 미평가 학생 명단, 학년별 수강 학점 평균"
-              : selectedSkill === "agent"
-                ? "예: 오늘 내 할 일, 결재 화면은 어디서 보나요?"
-              : selectedSkill === "class-review"
-                ? "예: 이번 주 학습 현황을 보고 다음 수업에서 보완할 점을 알려 줘"
-              : selectedSkill === "student-support"
-                ? "예: 가학생을 어떻게 도우면 좋을지 정리해 줘"
-              : selectedSkill === "admin-brief"
-                ? "예: 이번 주 결재·제출·마감을 정리해 줘"
-              : inDocReviewPrep
-              ? "예: 총평·구체성 위주, 낙인 표현이 있는지 봐 주세요 (비워도 점검 가능)"
-              : inGradePrep
-                ? "예: 감상문의 구체성을 중심으로, 피드백은 2문장"
-                : inActivityPrep
-                  ? activityWriteMode === "refine"
-                    ? "예: 객관식 3문항 추가, 서술형 필드 하나 더"
-                    : "예: 수학 복습 퀴즈 5문항, 객관식+단답, 필수 응답"
-                  : inFormPrep
-                    ? formWriteMode === "refine"
-                      ? "예: 목요일 저녁만 자율로 바꿔 주세요"
-                      : "예: 월~금 0~10교시, 점심 12:10, 선택 칸은 체크박스"
-                    : inFormResponsePrep
-                    ? formResponseWriteMode === "refine"
-                      ? "예: 문장을 공손하게, 빈 칸 위주로 채워 주세요"
-                      : "예: 목적·일정·필요 내용을 적어 주세요"
-                    : inDocPrep
-                      ? docWriteMode === "refine"
-                        ? "예: 문장을 더 간결하게, 체크리스트를 추가해 주세요"
-                        : "예: 저녁활동 이용 안내 매뉴얼, 공간·수칙·신청 방법 포함"
-                      : inArchivePrep
-                        ? archiveWriteMode === "sameText"
-                          ? "예: 공동체 의식과 배려를 중심으로 2~3문장"
-                          : "예: 관찰된 성장과 관계 특성을 학생별로 2~4문장"
-                        : inEvalPrep
-                          ? "예: 멘토 의견은 2~3문장, 성장 포인트를 중심으로"
-                          : inSyllabusPrep
-                            ? "예: 주제, 목표, 주차별 활동, 평가 방식을 적어 주세요"
-                            : "메시지를 입력하세요 (이미지·파일 붙여넣기 가능)"
-          }
+          // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
+          inputLabel="Alter에게 보낼 말"
           onPaste={handlePasteAttach}
           onKeyDown={
             composerInPrep

@@ -16,6 +16,7 @@ const titleAsk = "2026-12-31에 'Alter 단계 2' 개인 일정 추가하고, 저
 
 const cardTool = defineTool({
   name: "test_after_save_card",
+  mcp: "off",
   label: "테스트 카드",
   description: "테스트",
   input: z.object({ title: z.string().min(1) }).strict(),
@@ -49,6 +50,7 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
     expect(cardTool.parameters.properties[NEXT_KEY]).toBeDefined();
     const reader = defineTool({
       name: "test_after_save_read",
+      mcp: "off",
       label: "테스트 읽기",
       description: "테스트",
       input: z.object({}).strict(),
@@ -71,6 +73,19 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
     expect(ctx.nextSteps).toEqual([]);
     expect(splitNextSteps({ title: "x", next_steps: "아무거나" }, ctx)).toEqual({ title: "x" });
     expect(ctx.nextSteps).toEqual([]);
+  });
+
+  it("카드 전에 돌려보내진 호출의 남은 일은 다시 부르며 비워도 이어 받고, 카드가 난 뒤에는 그러지 않는다(#1927)", () => {
+    const writeTurn = { issued: false };
+    const steps = [{ tool: "write_post", quote: "글 올리고" }];
+    splitNextSteps({ action: "create", visibility: "private", next_steps: steps }, { writeTurn }); // 돌려보내진 첫 호출(호출마다 ctx는 새로 복사)
+    const retry = { writeTurn };
+    expect(splitNextSteps({ action: "create", next_steps: [] }, retry)).toEqual({ action: "create" });
+    expect(retry.nextSteps).toEqual([{ tool: "write_post", purpose: "글 올리고", quote: "글 올리고" }]);
+    writeTurn.issued = true;
+    const later = { writeTurn };
+    splitNextSteps({ action: "edit", next_steps: [] }, later);
+    expect(later.nextSteps).toEqual([]);
   });
 
   it("남은 일에 공개가 있으면 새 글은 비공개 초안으로 만든다", () => {
@@ -187,6 +202,7 @@ describe("카드에 계획 붙이기", () => {
   it("지우기 카드에 같은 「지워 줘」를 적은 단계는 카드의 요청이라 붙이지 않는다(#1159 49R)", async () => {
     const actionTool = defineTool({
       name: "test_after_save_action",
+      mcp: "off",
       label: "테스트 동작 카드",
       description: "테스트",
       input: z.object({ action: z.enum(["create", "delete"]), title: z.string().min(1) }).strict(),

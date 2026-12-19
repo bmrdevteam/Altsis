@@ -6,12 +6,13 @@
 
 import { isBriefRequest } from "../core/docContracts.js";
 import { asksToWrite, isQuestionWithoutWriting, namesDocumentKind, postsToBoard } from "../routing/rules/intent.js";
+import { proseField } from "../core/webPage.js";
 
 export const INLINE_DRAFT_MAX = 300;
 
 /** 답으로 옮길 본문. 옮기지 않으면 null. */
 export const inlineShortDraft = (draft, message) => {
-  if (!draft || draft.kind !== "document") return null;
+  if (proseField(draft) !== "content") return null;
   const content = String(draft.content || "").trim();
   if (!content || content.length > INLINE_DRAFT_MAX) return null;
   if (!isBriefRequest(message) || namesDocumentKind(message)) return null;

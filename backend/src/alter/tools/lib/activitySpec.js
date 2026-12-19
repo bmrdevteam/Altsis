@@ -14,6 +14,7 @@ import { seoulLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
 import { countFormQuestions, formQuestions } from "../../../utils/formQuestions.js";
+import { sentenceAbout, withoutQuoted } from "../../core/quotedName.js";
 
 /** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
 export const QUESTION_TYPES = [
@@ -60,6 +61,27 @@ export const questionSchema = z
     content: z.string().max(4000).optional(),
   })
   .strict();
+
+/** 사용자 말로 정할 수 있는 종류(이름이 그 말 그대로인 것). 「평가 활동」·「활동」은 흔한 말이라 말로 정하지 않는다. */
+const SAID_KINDS = ["quiz", "survey", "application", "checklist"];
+
+/**
+ * 종류는 모델이 아니라 사용자 말이 정한다(공개와 같다, #1485). 모델이 kind를 비우거나 general로 두면
+ * 이 활동에 대한 말에 든 종류 이름(퀴즈·설문·신청·체크리스트)이 하나일 때 그 종류로 정한다.
+ * 「독서 확인 퀴즈 만들어 줘」가 kind 없이 와 일반 활동이 됐고, 퀴즈 정답 계약(specIssue)을 지나쳐
+ * 정답 없는 객관식이 나왔다(2026-12-19 측정 activity-reading-quiz). 퀴즈는 고르는 문항이 있을 때만 정한다
+ * (없으면 specIssue가 general로 바꾸라 하고, 다시 퀴즈로 정하면 고리가 돈다).
+ * @returns {{ kind: string|undefined, note: string }} note는 말로 정했을 때 모델에게 알릴 문장(아니면 "")
+ */
+export const kindSaid = (spec, request) => {
+  if (spec.kind && spec.kind !== "general") return { kind: spec.kind, note: "" };
+  const about = sentenceAbout(request, spec.title) || withoutQuoted(request);
+  const named = SAID_KINDS.filter((kind) => about.includes(KIND_LABEL[kind]));
+  if (named.length !== 1) return { kind: spec.kind, note: "" };
+  const [kind] = named;
+  if (kind === "quiz" && !(spec.questions || []).some((q) => GRADABLE_TYPES.has(q.type))) return { kind: spec.kind, note: "" };
+  return { kind, note: `사용자 말대로 kind를 ${kind}(${KIND_LABEL[kind]})로 정했습니다(바꾸지 마세요).` };
+};
 
 const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;
 
@@ -235,19 +257,39 @@ export const activityCardTable = ({ boardName, spec, body, publish = false }) =>
     { label: "제목", value: body.title },
     { label: "공개·기간", value: `${publish ? "바로 공개" : "비공개 초안"} · 시작 ${when(body.settings.openAt)} · 마감 ${when(body.settings.closeAt)}` },
   ];
+  const asked = questionLines(spec, body);
+  const room = CARD_ROWS - head.length;
+  const shown = asked.length > room ? asked.slice(0, room - 1) : asked;
+  const rows = shown.map((line, index) => ({ label: `문항 ${index + 1}`, value: line }));
+  const rest = asked.length - shown.length;
+  return { fields: [...head, ...rows, ...(rest > 0 ? [{ label: "그 밖", value: `문항 ${rest}개 더(활동 화면에서 봄)` }] : [])] };
+};
+
+/** 문항마다 한 줄: [유형·필수] 문항 · 보기 · 정답. 카드 표와 보드를 묻는 답의 초안이 같은 줄을 쓴다. */
+const questionLines = (spec, body) => {
   // 필수·선택은 명세에 적힌 것만 표기한다(#1787: 저장은 되는데 만들기 카드에만 없었다). 말하지 않은 문항은 표기 없음.
   // 저장 본문은 빈 문항을 걸러 낼 수 있어 번호가 아닌 라벨로 명세 문항을 찾는다.
   const stated = new Map((spec.questions || []).map((q) => [String(q.label ?? "").trim(), q.required]));
-  const asked = formQuestions(body.fields)
-    .map((field) => ({ field, required: stated.get(String(field.label ?? "").trim()) }));
-  const room = CARD_ROWS - head.length;
-  const shown = asked.length > room ? asked.slice(0, room - 1) : asked;
-  const rows = shown.map(({ field, required }, index) => {
+  return formQuestions(body.fields).map((field) => {
+    const required = stated.get(String(field.label ?? "").trim());
     const options = Array.isArray(field.options) && field.options.length ? ` · 보기: ${field.options.map(optionText).join(" / ")}` : "";
     const answer = field.correctAnswer !== undefined && field.correctAnswer !== "" ? ` · 정답: ${answerText(field.correctAnswer)}` : "";
     const need = required === true ? "·필수" : required === false ? "·선택" : "";
-    return { label: `문항 ${index + 1}`, value: `[${TYPE_LABEL[field.type] || field.type}${need}] ${field.label}${options}${answer}` };
+    return `[${TYPE_LABEL[field.type] || field.type}${need}] ${field.label}${options}${answer}`;
   });
-  const rest = asked.length - shown.length;
-  return { fields: [...head, ...rows, ...(rest > 0 ? [{ label: "그 밖", value: `문항 ${rest}개 더(활동 화면에서 봄)` }] : [])] };
+};
+
+const DRAFT_TEXT_MAX = 2400;
+
+/**
+ * 보드가 정해지지 않아 카드를 못 낼 때 답에 먼저 보이는 활동 초안(문항·보기·정답).
+ * 2026-12-18 luna 강도 6단계: 「나의 보드에 퀴즈 만들어 줘」·「설문 만들어 줘」에 여섯 단계 모두 보드만 되묻고 멈춰,
+ * 모델이 이미 써 둔 문항이 버려졌다(내용 통과 0/12). 재료가 있으면 결과물을 먼저 보이고 놓을 곳만 묻는다.
+ * 다음 턴은 이 답을 기록으로 보고 같은 문항으로 카드를 낸다.
+ */
+export const activityDraftText = (spec, body) => {
+  const lines = questionLines(spec, body).map((line, index) => `${index + 1}. ${line}`);
+  const head = `${KIND_LABEL[spec.kind || "general"]} ${quoteWith(body.title, "을/를")} 이렇게 준비했어요(아직 저장하지 않았어요).`;
+  const text = [head, ...lines].join("\n");
+  return text.length > DRAFT_TEXT_MAX ? `${text.slice(0, DRAFT_TEXT_MAX - 1)}…` : text;
 };

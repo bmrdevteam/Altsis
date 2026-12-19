@@ -1,6 +1,6 @@
 import { applyLabelForDraft, isApplyDisabled } from "./draftUi";
 import { TAlterDraftResult } from "./types";
-import style from "../Alter.module.scss";
+import dc from "./DraftCard.module.scss";
 
 type Props = {
   draft: TAlterDraftResult;
@@ -10,6 +10,7 @@ type Props = {
   label?: string;
 };
 
+/** 초안 종류가 정한 넣기 단추. 카드의 주된 일이므로 주된 단추 모양을 쓴다. */
 const ApplyDraftButton = ({
   draft,
   applied,
@@ -21,7 +22,7 @@ const ApplyDraftButton = ({
   return (
     <button
       type="button"
-      className={style.applyBtn}
+      className={dc.primary}
       disabled={isApplyDisabled(draft, applied)}
       onClick={onClick}
     >

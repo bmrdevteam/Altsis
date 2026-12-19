@@ -10,7 +10,7 @@ import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { clip, compact } from "../lib/compact.js";
-import { creditRuleLines, libraryFilter, libraryQueryTokens, rankLibraryHits } from "../lib/libraryRetrieval.js";
+import { creditRuleLines, libraryFilter, libraryQueryTokens, libraryRelevant, rankLibraryHits } from "../lib/libraryRetrieval.js";
 import { stated, withMustSay } from "../../core/counts.js";
 
 const denied = () => ({
@@ -34,10 +34,17 @@ export const creditFacts = (hits = []) => {
   return lines.slice(0, 3).map((line) => stated(line.length > FACT_CHARS ? `${line.slice(0, FACT_CHARS - 1)}…` : line));
 };
 
-const empty = (query) => ({ summary: "규정 없음", query, hits: [] });
+const empty = (query) => ({ summary: "맞는 학점 규정 자료가 없습니다.", query, hits: [] });
+
+/**
+ * 학점 규정 자료인가: 학점 숫자가 든 규정 줄이 있고, 사용자가 물은 낱말(topic, 도구가 붙인 「학점」 제외)이 맞는다.
+ * 2026-12-19 커넥터 실측: 「졸업 이수 학점」에 학점 규정이 하나도 없는 공문서 작성 매뉴얼이 나왔다.
+ */
+export const creditRuleRelevant = (topic) => (item) =>
+  (creditRuleLines(item?.content) || []).some((line) => RULE_WORD.test(line)) && libraryRelevant(item, topic);
 
 export default defineTool({
-  name: "lookup_credit_rules",
+  name: "lookup_credit_rules", mcp: "read", studentData: false,
   label: "학점 규정",
   description: "학교 라이브러리에서 학점·이수 규정을 읽습니다.",
   input: z.object({
@@ -71,7 +78,7 @@ export default defineTool({
       const filter = libraryFilter(visibleListFilter(schoolId, userId), tokens);
       const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
       // 발췌(검색어가 모인 곳)와 함께, 검색어와 상관없이 학점 숫자가 든 줄을 따로 보낸다.
-      const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900, keep: true }).map(({ item, ...hit }) =>
+      const hits = rankLibraryHits(items, tokens, { limit: 6, chars: 900, keep: true, relevant: creditRuleRelevant(libraryQueryTokens(rawArgs.query || "")) }).map(({ item, ...hit }) =>
         compact({ ...hit, creditLines: creditRuleLines(item?.content) })
       );
       if (!hits.length) return empty(query);

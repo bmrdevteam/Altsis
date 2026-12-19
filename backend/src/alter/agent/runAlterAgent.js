@@ -14,7 +14,7 @@ import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
-import { createTurnTracer } from "./turnTrace.js";
+import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -31,12 +31,13 @@ import { userTurnContent } from "../core/turnImages.js";
 import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
 import { heardText, lastAssistantText } from "./historyText.js";
+import { turnDataFor } from "./turnData.js";
 
 
 
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
-const PRIOR_DRAFT_RE = /\[(작성한 (문서|활동)「|이전 [^\]]+ 결과\])/;
+const PRIOR_DRAFT_RE = /\[(작성한 (웹 문서|문서|활동)「|이전 [^\]]+ 결과\])/;
 
 export { heardText, lastAssistantText } from "./historyText.js";
 
@@ -106,7 +107,7 @@ export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
 /**
  * @param {object} params
  * @param {object} params.ctx
- * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
+ * @param {{ message?: string, history?: object[], pageNote?: string, pageData?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
  * @param {"chat"|"schedule"|"event"} [params.mode]
  * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
  * @param {object} [params.provider]
@@ -204,7 +205,7 @@ export const runAlterAgent = async ({
       cost.add(result.usage, turn);
       return {
         text: maskSensitiveText(result.text || "").text,
-        toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
+        toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [], finish: String(result.finish || ""), // 출력 한도에서 끊겼는가(agent/finalChecks.js)
       };
     } catch (err) {
       if (typeof provider.onError === "function") provider.onError(err, cost.usage());
@@ -225,7 +226,7 @@ export const runAlterAgent = async ({
     turnFacts.courseTextRead = true;
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
-  const priorDoc = priorDocFromHistory(input.history);
+  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({
@@ -252,7 +253,7 @@ export const runAlterAgent = async ({
     turnDocNote,
     now: input.now instanceof Date ? input.now : new Date(),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
-    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", // 미리 읽은 사실(#1380 #1381 #1261)
+    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
@@ -265,8 +266,7 @@ export const runAlterAgent = async ({
       skillGate,
       writeTurn,
       turnFacts,
-      // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
-      userMessage: String(input.message || ""),
+      userMessage: String(input.message || ""), // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
       // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
       decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
@@ -283,21 +283,21 @@ export const runAlterAgent = async ({
       heard: heardText(input.history),
     },
     userMessage: input.message,
-    // 첨부 사진은 이번 사용자 말과 함께 모델에 보낸다(#731).
-    userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined,
+    userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined, // 첨부 사진은 이번 사용자 말과 함께 보낸다(#731)
     history: input.history || [],
     turnNotes: turnNotes.text,
     // 학교·스킬이 정한 지침만 "학교 지침"으로 둔다. 위 줄들은 Alter 코드가 이번 요청을 보고 정한 사실·기준이다.
     guidelines: input.guidelines || "",
     userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
     pageNote: input.pageNote || "",
+    turnData: turnDataFor({ input, notes: turnNotes, turnFacts }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
     memory,
     procedure: input.procedure || "",
-    generate,
-    onEvent,
+    generate: probe.wrap(generate),
+    onEvent: probe.listen(onEvent),
     maxToolSteps: stepLimit(limits.maxToolSteps),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
-  }), { needsModel: true });
+  }).then(probe.loopDone), { needsModel: true });
 
   // 초안 자체 검토는 에이전트 프롬프트 없이 검토 지시만으로 부르고(펜스 방식은 시스템 프롬프트를 다시 그린다), 비용은 이 턴에 더한다.
   const reviewGenerate =
@@ -346,7 +346,7 @@ export const runAlterAgent = async ({
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
-  recordTrace({ stop: result.stop, tokens: reportedUsage });
+  recordTrace({ stop: result.stop, tokens: reportedUsage, probe: probe.result(result) });
   return {
     text,
     links: result.links || [],
@@ -357,7 +357,7 @@ export const runAlterAgent = async ({
     draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
-    toolNames,
+    toolNames, readStudentData: turnFacts.studentData === true, // 학생 정보 도구(정의의 studentData)를 읽었는가: 예약 알림이 본다
     toolSteps: result.toolSteps,
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
     stop: result.stop || null,
@@ -369,6 +369,6 @@ export const runAlterAgent = async ({
     ...(schoolContext ? { schoolContext: true } : {}),
     // 단계 기록과 붙은 노트 id(사용자 글 없음). 감사 로그에도 턴 기록으로 남는다(agent/turnTrace.js).
     stages: stageTrace.stages, cost: withNestedCost(cost.rows(), result.nestedUsage), // 호출별 토큰(측정 화면이 기록)
-    turnNoteIds: turnNotes.applied.map((note) => note.id),
+    turnNoteIds: turnNotes.applied.map((note) => note.id), probe: probe.result(result),
   };
 };
