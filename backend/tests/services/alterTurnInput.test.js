@@ -54,4 +54,10 @@ describe("validateAlterTurnBody", () => {
     expect(check(null)).toMatchObject({ status: 400 });
     expect(check([1, 2])).toMatchObject({ status: 400 });
   });
+  test("handoff mode only takes a kind the inbox accepts", () => {
+    expect(check({ season: SEASON, message: "x", handoff: { kind: "document" } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", handoff: { kind: "activity" } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", handoff: { kind: "toString" } })).toMatchObject({ status: 400 });
+    expect(check({ season: SEASON, message: "x", handoff: "document" })).toMatchObject({ status: 400 });
+  });
 });

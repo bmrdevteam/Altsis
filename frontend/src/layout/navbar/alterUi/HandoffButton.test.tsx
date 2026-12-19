@@ -71,3 +71,16 @@ it("요청함이 꺼져 있으면 넣는 단추 없이 켜는 곳을 알린다",
   expect(container.textContent).toContain("요청함이 꺼져 있어요");
   expect(Array.from(container.querySelectorAll("button")).map((el) => el.textContent)).not.toContain("요청함에 넣기");
 });
+
+it("작업 전에 맡기기를 고른 답은 누르지 않아도 나갈 글을 바로 펼친다", async () => {
+  mockDb.R.mockReset();
+  mockDb.R.mockResolvedValue({ open: true, sent: null, preview: { kind: "document", kindLabel: "문서", title: "", brief: "체험학습 안내문", target: {}, masked: 0 }, fingerprint: "f" });
+  expect(handoffOf({ kind: "document", messageId: "m3", direct: true })).toEqual({ kind: "document", messageId: "m3", direct: true });
+  await act(async () => {
+    root.render(<HandoffButton handoff={{ kind: "document", messageId: "m3", direct: true }} />);
+  });
+  await flush();
+  expect(mockDb.R).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain("체험학습 안내문");
+  expect(Array.from(container.querySelectorAll("button")).map((el) => el.textContent)).toContain("요청함에 넣기");
+});

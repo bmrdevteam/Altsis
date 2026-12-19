@@ -32,7 +32,7 @@ const seasonStudentNames = async (academyId, season) =>
     .map((row) => row?.userName)
     .filter(Boolean);
 
-const studentIn = async (academyId, user, season) =>
+export const studentIn = async (academyId, user, season) =>
   Boolean(await Registration(academyId).exists({ season, user: user._id, role: "student" }));
 
 const build = async (academyId, msg, conv) =>
