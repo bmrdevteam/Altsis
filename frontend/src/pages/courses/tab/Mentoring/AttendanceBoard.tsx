@@ -1,7 +1,7 @@
 /**
- * 수업 출석부(A안): 수업 날짜를 하나 고르고 학생마다 출석·지각·조퇴·결석을 누른다.
+ * 수업 출석부(D안): 수업 날짜를 하나 고르고 학생마다 이름 옆 작은 버튼으로 출석·지각·조퇴·결석을 누른다.
  * 누르는 즉시 저장한다. 같은 상태를 다시 누르면 그 칸을 비운다.
- * 휴대폰에서는 학생마다 카드로 보인다(attendance.module.scss).
+ * 사유·메모는 「사유 적기」 창에서 적는다. 휴대폰에서도 학생마다 한 줄이다(attendance.module.scss).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -15,13 +15,14 @@ import {
 } from "types/attendances";
 import {
   ATTENDANCE_STATUS_OPTIONS,
-  formatSessionLabel,
   mergeSessionDates,
   pickDefaultSession,
   summarizeAttendance,
   todayString,
 } from "utils/attendance";
 import AttendanceRow from "./AttendanceRow";
+import AttendanceDateBar from "./AttendanceDateBar";
+import AttendanceNoteSheet from "./AttendanceNoteSheet";
 import style from "./attendance.module.scss";
 
 type Props = {
@@ -45,6 +46,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
   const [records, setRecords] = useState<Record<string, TAttendance>>({});
   const [selectedDate, setSelectedDate] = useState("");
   const [saveState, setSaveState] = useState<TSaveState>("idle");
+  const [noteFor, setNoteFor] = useState<string | null>(null);
   const pending = useRef(0);
   // 같은 칸을 빠르게 여러 번 누르면 요청을 차례로 보내, 마지막으로 누른 값이 서버에 남게 한다.
   const chains = useRef<Record<string, Promise<unknown>>>({});
@@ -212,38 +214,28 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
 
   if (isLoading) return <Loading height="200px" />;
 
+  const done = students.length - unmarked;
+  const noteRow = noteFor
+    ? students.find((row) => row.student === noteFor)
+    : undefined;
+  const noteRecord = noteFor ? records[keyOf(noteFor, selectedDate)] : undefined;
+
   return (
     <div className={style.board}>
-      <div className={style.sessions}>
-        {dates.map((date) => (
-          <button
-            key={date}
-            type="button"
-            className={`${style.session} ${
-              date === selectedDate ? style.active : ""
-            }`}
-            onClick={() => setSelectedDate(date)}
-          >
-            {formatSessionLabel(date)}
-            {datesWithRecords.has(date) && <span className={style.dot} />}
-          </button>
-        ))}
-        {canEdit && (
-          <label className={style.addDate}>
-            다른 날
-            <input
-              type="date"
-              value=""
-              onChange={(e) => onAddDate(e.target.value)}
-            />
-          </label>
-        )}
-      </div>
+      <AttendanceDateBar
+        dates={dates}
+        selectedDate={selectedDate}
+        today={todayString()}
+        datesWithRecords={datesWithRecords}
+        canAddDate={canEdit}
+        onSelect={setSelectedDate}
+        onAddDate={onAddDate}
+      />
 
       {!selectedDate ? (
         <div className={style.notice}>
           시간표나 학기 기간이 없어 수업 날짜를 만들지 못했어요.
-          {canEdit && " 위 「다른 날」에서 날짜를 골라 출석을 적을 수 있어요."}
+          {canEdit && " 위 달력에서 날짜를 골라 출석을 적을 수 있어요."}
         </div>
       ) : !students.length ? (
         <div className={style.notice}>아직 수강생이 없어요.</div>
@@ -252,38 +244,39 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
           <div className={style.toolbar}>
             <div className={style.summary}>
               {ATTENDANCE_STATUS_OPTIONS.map((option) => (
-                <span key={option.value} className={style.count}>
+                <span
+                  key={option.value}
+                  className={`${style.count} ${style[option.value]}`}
+                >
                   {option.label}
                   <b>{summary[option.value]}</b>
                 </span>
               ))}
-              <span className={style.count}>
-                미입력<b>{unmarked}</b>
-              </span>
             </div>
-            {saveState !== "idle" && (
-              <span
-                className={`${style.saveState} ${
-                  saveState === "error" ? style.error : ""
-                }`}
-              >
-                {saveState === "saving"
-                  ? "저장 중…"
-                  : saveState === "saved"
-                  ? "자동 저장됨"
-                  : "저장하지 못했어요"}
+            <div className={style.progress}>
+              <span className={style.track}>
+                <span
+                  className={style.fill}
+                  style={{ width: `${(done * 100) / students.length}%` }}
+                />
               </span>
-            )}
-            {canEdit && (
-              <button
-                type="button"
-                className={style.markAll}
-                disabled={unmarked === 0}
-                onClick={onMarkAll}
-              >
-                모두 출석
-              </button>
-            )}
+              <span>
+                {done}/{students.length}명
+              </span>
+              {saveState !== "idle" && (
+                <span
+                  className={`${style.saveState} ${
+                    saveState === "error" ? style.error : ""
+                  }`}
+                >
+                  {saveState === "saving"
+                    ? "저장 중…"
+                    : saveState === "saved"
+                    ? "저장됨"
+                    : "저장하지 못했어요"}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className={style.table}>
@@ -303,18 +296,36 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
                 record={records[keyOf(row.student, selectedDate)]}
                 canEdit={canEdit}
                 onPickStatus={(status) => onPickStatus(row.student, status)}
-                onChangeReason={(reason) => {
-                  const record = records[keyOf(row.student, selectedDate)];
-                  if (record) save(row.student, { status: record.status, reason });
-                }}
-                onChangeMemo={(memo) => {
-                  const record = records[keyOf(row.student, selectedDate)];
-                  if (record) save(row.student, { status: record.status, memo });
-                }}
+                onOpenNote={() => setNoteFor(row.student)}
               />
             ))}
           </div>
+
+          {canEdit && unmarked > 0 && (
+            <div className={style.footer}>
+              <span>
+                <b>{unmarked}명</b> 남았어요
+              </span>
+              <button
+                type="button"
+                className={style.markAll}
+                onClick={onMarkAll}
+              >
+                남은 {unmarked}명 출석으로
+              </button>
+            </div>
+          )}
         </>
+      )}
+
+      {noteFor && noteRow && noteRecord && (
+        <AttendanceNoteSheet
+          name={noteRow.studentName ?? ""}
+          date={selectedDate}
+          record={noteRecord}
+          onClose={() => setNoteFor(null)}
+          onSave={(next) => save(noteFor, next)}
+        />
       )}
     </div>
   );

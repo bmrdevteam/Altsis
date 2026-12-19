@@ -972,7 +972,7 @@ const CoursePid = (props: Props) => {
                       : {}),
                   사용자: (
                     <UsersTab
-                      syllabusId={pid ?? ""}
+                      syllabusId={pid ?? ""} classTitle={syllabus?.classTitle ?? ""}
                       isMentor={isMentor}
                       rows={enrollmentList}
                       isLoading={isEnrollmentsLoading}
