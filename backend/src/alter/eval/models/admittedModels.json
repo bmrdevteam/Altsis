@@ -1,12 +1,13 @@
 {
-  "note": "Alter 모델 관문(gate.js) 기준(통과율 80% 이상, 문제당 평균 5 Alt 이하)을 넘은 모델. 상위 모델(services/aiModelTier.js UPPER_MODEL)은 이 목록에 있어야 한다(시험이 본다). 근거를 함께 남긴다.",
+  "note": "Alter 모델 관문(gate.js) 기준(통과율 80% 이상, 문제당 평균 5 Alt 이하)을 넘은 모델. 승급 표(services/aiModelTier.js UPGRADES)의 승급 모델은 이 목록에 같은 공급자로 있어야 한다(시험이 본다). 근거를 함께 남긴다.",
   "admitted": [
     {
       "model": "gpt-6-luna",
       "provider": "openai",
       "date": "2026-12-18",
       "evidence": "시험 서버 기준 세트 61문제를 추론 강도 6단계로 잼(측정 덮어쓰기 model·effort): 기계 채점 통과 55~59(90~97%), 회차 111~122 Alt(문제당 약 1.8~2.0). gate.js의 햇살중 15문제 record가 아니라 기준 세트 결과로 들임.",
-      "use": "upper"
+      "use": "base",
+      "note": "2026-12-19 사용자: 지금 기본 모델은 gpt-6-luna. 승급은 GPT 계열의 더 좋은 모델(관문 측정 뒤 이 목록에 넣음)."
     }
   ]
 }
