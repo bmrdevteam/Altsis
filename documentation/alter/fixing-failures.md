@@ -18,6 +18,6 @@ Gemini는 기본이 펜스(글 속 호출)이고 `ALTER_GEMINI_TOOLS=native`면 
 
 ## 상위 모델 승급
 
-2026-12-19 사용자가 상위 모델을 gpt-6-luna로 정했다(#2179). 긴 초안 실행기만 `registerDraftSkill`의 `modelTier: "upper"`로 선언한다(지금은 수업 계획·학습 자료·활동 문항). 학생 정보를 읽는 실행기는 `studentData: true`이고 upper가 될 수 없다(학원이 고른 공급자 밖으로 학생 정보가 나가지 않게). 바꾸는 것은 그 실행기 한 번의 모델 호출 칸이고 학원 설정은 그대로다(`services/aiModelTier.js`). 상위 모델 호출이 공급자 오류로 실패하면 학원 모델로 한 번 다시 돈다.
+학원 모델이 기본이고, 긴 초안 실행기만 그 학원 모델보다 한 단계 위 모델로 올린다(2026-12-19 사용자, #2179). 실행기는 `registerDraftSkill`의 `modelTier: "upper"`로 선언한다(지금은 수업 계획·학습 자료·활동 문항). 승급 대상은 학원 모델마다 같은 공급자 안에서 `services/aiModelTier.js`의 `UPGRADES` 표에 둔다. 바꾸는 것은 그 실행기 한 번의 모델 이름뿐이고 공급자·키·학원 설정은 그대로라, 학생 정보도 학원이 고른 공급자 밖으로 나가지 않는다. 승급 모델 호출이 공급자 오류로 실패하면 학원 모델로 한 번 다시 돈다.
 
-학원당 상위 모델 호출 한도를 아직 정하지 않아 운영에서는 꺼져 있다. 측정은 `/alter-eval tier=upper`, 서버 전체는 `ALTER_UPPER_TIER=on`. 견주는 기준은 토큰 단가가 아니라 통과한 결과물 한 건당 Alt다. 모델 한계로 분류한 실패(위 1번)는 규칙을 덧대기 전에 그 스킬을 upper로 올려 잰다.
+표에는 관문을 통과한 모델만 넣는다(`eval/models/admittedModels.json`, 시험이 본다). 후보는 측정 회차로 먼저 잰다: `/alter-eval model=<학원 모델> tier=upper upper=<후보>`. 쓸 수 있는 모델 이름은 `GET /api/ai/alter/eval/models`(학원 키·소유자 키, 측정 관리자). 학원당 승급 호출 한도를 정하기 전에는 운영에서 꺼 둔다(서버 전체는 `ALTER_UPPER_TIER=on`). 견주는 기준은 통과한 결과물 한 건당 Alt다. 모델 한계로 분류한 실패(위 1번)는 규칙을 덧대기 전에 그 스킬을 upper로 올려 잰다.
