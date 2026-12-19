@@ -38,7 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { aiTaskOf, postAiTaskAnswer, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { aiTaskMessageForAnswer, aiTaskOf, postAiTaskAnswer, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -62,7 +62,7 @@ import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
-import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
+import { storedRowToMessage, withAiTaskAnswer, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
@@ -1729,6 +1729,9 @@ const AlterPanel = ({ onClose }: Props) => {
       blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
       return;
     }
+    const answerTo = aiTaskMode ? null : aiTaskMessageForAnswer(messages, userText);
+    // 채팅에 붙인 AI 작업 답은 입력 한도 없이 받는 길로 보낸다(긴 웹 문서).
+    if (answerTo) return void (await takeAiTaskAnswer(answerTo, userText).catch((err) => blockSend(err?.message || "답변을 가져오지 못했어요.")));
     const tooLong = messageLengthError(userText);
     if (tooLong) {
       blockSend(tooLong);
@@ -2342,11 +2345,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const takeAiTaskAnswer = async (messageId: string, text: string) => {
     const data = await postAiTaskAnswer(alterApiBase(), messageId, text);
     if (data.conversationId) setConversationId(data.conversationId);
-    const answeredAt = new Date().toISOString();
-    setMessages((prev) => [
-      ...prev.map((m) => (m.aiTask && (m.aiTask.messageId || m.id) === messageId ? { ...m, aiTask: { ...m.aiTask, answeredAt } } : m)),
-      ...(data.messages || []).map((row: StoredAlterRow) => storedRowToMessage(row)),
-    ]);
+    setMessages((prev) => withAiTaskAnswer(prev, messageId, data));
   };
 
   /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
@@ -4861,7 +4860,7 @@ const AlterPanel = ({ onClose }: Props) => {
         <OpenTasksChip seasonId={currentSeason?._id} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
         {attachmentChips}
         {(() => {
-          const note = messageLengthNote(draft.length);
+          const note = aiTaskMessageForAnswer(messages, draft) ? null : messageLengthNote(draft.length); // AI 작업 답은 한도 없이 받는 길로 간다
           return note ? (
             <div
               className={note.over ? style.lengthNoteOver : style.lengthNote}

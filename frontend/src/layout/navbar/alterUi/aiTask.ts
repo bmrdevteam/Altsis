@@ -119,7 +119,7 @@ export const postAiTaskAnswer = async (base: string, messageId: string, text: st
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.message || "답변을 가져오지 못했어요.");
-  return data as { conversationId: string; messages: any[] };
+  return data as { conversationId: string; messages: any[]; answered?: boolean };
 };
 
 type TScreenLike = { getDocument?: () => { title: string; content: string }; getActivity?: () => Record<string, any> } | null | undefined;
@@ -133,4 +133,17 @@ export const reviseFromScreen = (screen: TScreenLike): TAiTaskMode | null => {
     return { revise: { from: "screen", activity: { title: act.title, description: act.description, fields: act.fields, settings: act.settings } } };
   }
   return null;
+};
+
+const ANSWER_CODE = /\[\s*altsis\s*#\s*([a-z0-9]{5})\s*\]/i;
+
+/**
+ * 채팅에 붙인 답이 이 대화의 어느 요청에 대한 것인지(답변 표시 [Altsis #코드]로). 그 요청 말의 id, 없으면 null.
+ * 이 답은 채팅 입력 한도(8,000자)를 지나지 않고 「답변 가져오기」 길로 보낸다(긴 웹 문서가 막히거나 잘리지 않게).
+ */
+export const aiTaskMessageForAnswer = (messages: Array<{ id: string; aiTask?: TAiTask | null }>, text: string) => {
+  const code = String(text || "").match(ANSWER_CODE)?.[1]?.toUpperCase();
+  if (!code) return null;
+  const msg = [...messages].reverse().find((m) => m.aiTask?.code === code);
+  return msg ? msg.aiTask?.messageId || msg.id : null;
 };
