@@ -1,5 +1,6 @@
-import { WEB_DOC_TYPE } from "../../core/webPage.js";
-import { hasDocMark, hasWebDocMark, isDocEdit, priorDocFromHistory } from "../../core/draftEdit.js";
+import { WEB_DOC_TYPE, webPageIn } from "../../core/webPage.js";
+import { hasDocMark, hasWebDocMark, isDocEdit, priorDocFromHistory, unmarkDoc } from "../../core/draftEdit.js";
+import { POST_STEPS } from "../postProcess/steps.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { editNote } from "../turnNotes/local.js";
 
@@ -75,3 +76,37 @@ describe("write_document가 웹 문서를 같은 문서의 새 판으로 고친�
     expect(second.draft).toMatchObject({ title: "가정통신문", docType: "general", writeMode: "create" });
   });
 });
+
+// 2026-12-19 시험 서버: 고친 뒤에도 "성경읽기 체크표가 있어야해요"에 제목이 「[작성한 웹 문서「성경 읽기 앱 (웹 어플…」인
+// 일반 문서가 생겼다. 모델이 기록 머리 줄 꼴을 그대로 제목·본문에 써서, 본문이 "<"로 시작하지 않았다.
+describe("기록 머리 줄을 흉내 낸 제목·본문", () => {
+  const head = "[작성한 웹 문서「성경 읽기 앱」. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: 실행하기]";
+
+  test("머리 줄을 떼고 이름·본문만 남긴다", () => {
+    expect(unmarkDoc({ title: head, content: `${head}\n${APP2}` })).toEqual({ title: "성경 읽기 앱", content: APP2 });
+    expect(unmarkDoc({ title: "가정통신문", content: "# 안내" })).toEqual({ title: "가정통신문", content: "# 안내" });
+  });
+
+  test("글 사이에 낀 페이지 코드 블록 하나는 새 판으로 찾는다", () => {
+    expect(webPageIn(`체크표를 넣은 판입니다.\n\n\`\`\`html\n${APP2}\n\`\`\`\n\n실행해 보세요.`)).toBe(APP2);
+    expect(webPageIn("# 안내문\n\n본문")).toBeNull();
+  });
+
+  test("write_document에 머리 줄째 넘겨도 같은 이름의 2판 웹 문서가 된다", async () => {
+    const result = await writeDocument.handler(
+      { userMessage: "성경읽기 체크표가 있어야해요", turnFacts: {}, priorDraft: true, priorDoc: priorDocFromHistory([webRow("성경 읽기 앱")]) },
+      { title: head, content: `${head}\n${APP2}` }
+    );
+    expect(result.draft).toEqual({ kind: "document", title: "성경 읽기 앱", content: APP2, docType: WEB_DOC_TYPE, writeMode: "refine", version: 2 });
+  });
+
+  test("도구 없이 답에 머리 줄과 HTML을 썼으면 앞 웹 문서의 새 판 카드로 옮긴다", async () => {
+    const step = POST_STEPS.find((one) => one.name === "inline-draft");
+    const state = { result: { text: `${head}\n${APP2}`, draft: null } };
+    const env = { input: { message: "성경읽기 체크표가 있어야해요", history: [webRow("성경 읽기 앱")] }, mode: "chat", schoolName: "" };
+    const out = await step.run(state, env);
+    expect(out.result.draft).toEqual({ kind: "document", title: "성경 읽기 앱", content: APP2, docType: WEB_DOC_TYPE, writeMode: "refine", version: 2 });
+    expect(out.result.text).not.toContain("[작성한");
+  });
+});
+
