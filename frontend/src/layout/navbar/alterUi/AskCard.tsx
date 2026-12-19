@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { useState } from "react";
 import style from "../Alter.module.scss";
 import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
 
@@ -8,15 +8,13 @@ type Props = {
   answered: boolean;
   disabled?: boolean;
   onAnswer: (text: string) => void;
-  /** 답하기 전에 고를 것(작업 전 「내 AI에 맡기기」). 답한 카드에는 그리지 않는다. */
-  extra?: ReactNode;
 };
 
 /**
  * 에이전트가 되묻는 선택지. 질문 문장은 말풍선 본문이 이미 보이므로 여기서는 선택지와
  * 짧은 직접 입력만 둔다. 하나만 고르는 질문은 누르면 바로 보낸다.
  */
-const AskCard = ({ card, answered, disabled, onAnswer, extra }: Props) => {
+const AskCard = ({ card, answered, disabled, onAnswer }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [text, setText] = useState("");
   const locked = answered || !!disabled;
@@ -95,7 +93,6 @@ const AskCard = ({ card, answered, disabled, onAnswer, extra }: Props) => {
           </button>
         </div>
       ) : null}
-      {extra && !answered ? <div className={style.askOptions}>{extra}</div> : null}
     </div>
   );
 };
