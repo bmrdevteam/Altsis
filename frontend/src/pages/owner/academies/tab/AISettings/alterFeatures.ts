@@ -7,7 +7,6 @@ export type TAlterFeatureField =
   | "alterSchedulesEnabled"
   | "alterEventTriggersEnabled"
   | "alterMcpEnabled"
-  | "alterInboxEnabled"
   | "alterStudentModeEnabled"
   | "alterDmEnabled"
   | "alterGoogleCalendarEnabled"
@@ -59,16 +58,6 @@ export const ALTER_FEATURES: TAlterFeature[] = [
       "외부 AI 연결(MCP)을 켜시겠습니까? 교사가 만든 개인 접근 토큰으로 외부 AI 앱이 그 교사의 할 일·일정·수업·결재 대기·학점 규정을 읽을 수 있습니다. 학생 기록과 평가는 내보내지 않습니다.",
     confirmOff:
       "외부 AI 연결(MCP)을 끄시겠습니까? 이미 만든 토큰으로도 더 이상 조회할 수 없습니다.",
-  },
-  {
-    field: "alterInboxEnabled",
-    label: "요청함 (개인 AI에 초안 맡기기)",
-    icon: "send",
-    hint: "선생님이 Alter의 문서·활동 초안을 본인의 개인 AI(피클·그록봇 등)에 맡길 수 있게 합니다. 요청 글은 학생 이름과 번호를 가리고 선생님이 미리 본 뒤에만 나가며, 학생 정보를 읽은 일은 맡기지 않습니다. 돌아온 초안은 확인을 눌러야 저장됩니다. '외부 AI 연결 (MCP)'이 함께 켜져 있어야 하고, 선생님마다 설정에서 따로 켭니다. 기본은 꺼져 있습니다.",
-    confirmOn:
-      "요청함을 켜시겠습니까? 선생님이 설정에서 요청함을 켜면, 미리 보고 고른 초안 요청(학생 이름은 가림)을 선생님의 개인 AI가 MCP로 가져가 쓸 수 있습니다.",
-    confirmOff:
-      "요청함을 끄시겠습니까? 개인 AI가 더 이상 요청을 가져가거나 결과를 돌려줄 수 없습니다. 이미 만든 요청은 남지만 처리되지 않습니다.",
   },
   {
     field: "alterStudentModeEnabled",

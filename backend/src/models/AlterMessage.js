@@ -81,8 +81,6 @@ const alterMessageSchema = mongoose.Schema(
     draft: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 제안·반영 확인 카드. 요청 본문은 서버 확인 기록에만 둔다. */
     confirmation: { type: mongoose.Schema.Types.Mixed, default: null },
-    /** 「내 AI에 맡기기」 재료(alter/inbox/turnHandoff.js): { tool, kind, args{title, board}, request }. 학생 정보를 읽은 턴엔 없다. */
-    handoff: { type: mongoose.Schema.Types.Mixed, default: undefined },
     /** 예약 제안 카드. id로 찾아 저장·취소하고, status(pending|saved|dismissed)로 새로고침 뒤에도 그대로 보인다. */
     scheduleProposal: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 되묻기 카드(ask_user): { id, question, options[{label, description}], multiple, allowText } */
