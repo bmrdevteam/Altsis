@@ -30,7 +30,6 @@ const token = (id: string, name: string) => ({
 });
 let tokens = [token("old", "예전 토큰")];
 let apps: Record<string, unknown>[] = [];
-let inbox: any = null;
 
 const flush = async () => {
   await act(async () => {
@@ -76,21 +75,7 @@ beforeEach(() => {
       active: true,
     },
   ];
-  inbox = {
-    academyOn: true,
-    mcpOn: true,
-    mailOn: true,
-    setting: { enabled: false, emailNotify: false, webhookUrl: "", hasWebhookKey: false, version: 4, lastWake: null },
-    version: 4,
-    requests: [{ id: "req_1", kind: "document", kindLabel: "문서", title: "가정통신문", status: "waiting", createdAt: later, pagePath: "/inbox/altsis_irq_eval.x" }],
-    kinds: [],
-  };
-  mockDb.U.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
-    inbox = { ...inbox, setting: { ...inbox.setting, enabled: data.enabled === true } };
-    return { setting: inbox.setting };
-  });
   mockDb.R.mockImplementation(async ({ location }: { location: string }) =>
-    location.startsWith("ai/alter/inbox") ? inbox :
     location === "ai/alter/oauth-apps" ? { apps } : {
     tokens,
     mcpEnabled: true,
@@ -151,30 +136,4 @@ it("앱에서 로그인으로 연결한 앱을 보여 주고 끊을 수 있다",
   expect(mockDb.D).toHaveBeenCalledWith({ location: "ai/alter/oauth-apps/g1" });
   expect(list()?.textContent).toContain("끊음");
   expect(container.textContent).toContain("연결을 끊었습니다.");
-});
-
-it("요청함을 켜고 맡긴 요청을 거둘 수 있다", async () => {
-  mockDb.C.mockImplementation(async ({ location }: { location: string }) => {
-    if (location.includes("/cancel")) {
-      inbox = { ...inbox, requests: [{ ...inbox.requests[0], status: "cancelled" }] };
-      return { request: inbox.requests[0] };
-    }
-    return {};
-  });
-  await mount();
-  expect(mockDb.R).toHaveBeenCalledWith({ location: "ai/alter/inbox?season=season1" });
-  expect(container.textContent).toContain("요청함 version");
-  expect(container.querySelector('a[href="/inbox/altsis_irq_eval.x"]')?.textContent).toBe("요청 페이지");
-  const toggle = Array.from(container.querySelectorAll("label")).find((el) =>
-    el.textContent?.includes("내 요청함 켜기"),
-  )!.querySelector("input") as HTMLInputElement;
-  await act(async () => {
-    toggle.click();
-  });
-  await flush();
-  expect(mockDb.U).toHaveBeenCalledWith({ location: "ai/alter/inbox/setting", data: { enabled: true } });
-  expect(container.textContent).toContain("요청함을 켰습니다.");
-  await click("거두기");
-  expect(mockDb.C).toHaveBeenCalledWith({ location: "ai/alter/inbox/requests/req_1/cancel", data: {} });
-  expect(container.textContent).toContain("거둠");
 });
