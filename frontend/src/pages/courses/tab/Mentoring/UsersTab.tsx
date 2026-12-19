@@ -1,0 +1,136 @@
+/**
+ * 수업 「사용자」 탭. [명단 | 출석부] 전환을 둔다.
+ * 교사(담당·학교 관리자)는 출석부를, 수강생은 「내 출석」을 본다. 그 밖의 사람은 명단만 본다.
+ * 명단 표와 초대·초대 취소·수강생 동기화는 예전과 같다.
+ */
+import { useState } from "react";
+import { useAuth } from "contexts/authContext";
+import MentoringTable, { TTableHeader } from "pages/courses/table/MentoringTable";
+import Svg from "assets/svg/Svg";
+import courseStyle from "style/pages/courses/course.module.scss";
+import AttendanceBoard from "./AttendanceBoard";
+import MyAttendance from "./MyAttendance";
+import style from "./attendance.module.scss";
+
+type Props = {
+  syllabusId: string;
+  isMentor: boolean;
+  rows: any[];
+  isLoading: boolean;
+  header: TTableHeader[];
+  onTableChange: (rows: any) => void;
+  hasAltBoard: boolean;
+  isAltBoardSyncing: boolean;
+  onSyncBoard: () => void;
+  isChecked: boolean;
+  isConfirmed: boolean;
+  onInvite: () => void;
+  onRemove: (e: any) => void;
+};
+
+type TView = "roster" | "attendance";
+
+const actionStyle = { display: "flex", gap: "4px", alignItems: "center" };
+
+const UsersTab = (props: Props) => {
+  const { currentUser, currentRegistration } = useAuth();
+  const [view, setView] = useState<TView>("roster");
+
+  const isStudent =
+    !props.isMentor &&
+    !!currentUser?._id &&
+    props.rows.some((row) => String(row?.student) === String(currentUser._id));
+  const hasAttendance = props.isMentor || isStudent;
+  const showAttendance = hasAttendance && view === "attendance";
+
+  const onInvite = () => {
+    if (!props.isConfirmed) {
+      alert("수업이 승인되지 않아 학생을 초대할 수 없습니다.");
+    } else if (!currentRegistration?.permissionEnrollmentV2) {
+      alert("수업 초대 권한이 없습니다.");
+    } else {
+      props.onInvite();
+    }
+  };
+
+  return (
+    <div style={{ marginTop: "16px" }} className={"enrollments"}>
+      <div style={{ display: "flex", alignItems: "center", marginBottom: "12px", gap: "12px" }}>
+        <div className={courseStyle.title} style={{ marginBottom: "0", flex: "auto" }}>
+          사용자
+        </div>
+        {hasAttendance && (
+          <div className={style.switch} role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showAttendance}
+              className={!showAttendance ? style.active : ""}
+              onClick={() => setView("roster")}
+            >
+              명단
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showAttendance}
+              className={showAttendance ? style.active : ""}
+              onClick={() => setView("attendance")}
+            >
+              {props.isMentor ? "출석부" : "내 출석"}
+            </button>
+          </div>
+        )}
+        {props.isMentor && !showAttendance && (
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", alignItems: "center" }}>
+            {props.hasAltBoard && (
+              <div
+                className={courseStyle.icon}
+                onClick={() => {
+                  if (!props.isAltBoardSyncing) props.onSyncBoard();
+                }}
+                style={{ ...actionStyle, opacity: props.isAltBoardSyncing ? 0.6 : 1 }}
+                title="보드 멤버를 현재 수강생과 동기화"
+              >
+                <Svg type="refresh" width="20px" height="20px" />
+                {props.isAltBoardSyncing ? "동기화 중..." : "수강생 동기화"}
+              </div>
+            )}
+            {!props.isChecked ? (
+              <div className={courseStyle.icon} onClick={onInvite} style={actionStyle}>
+                <Svg type="user_check" width="24px" height="24px" />
+                초대
+              </div>
+            ) : (
+              <div className={courseStyle.icon} onClick={props.onRemove} style={actionStyle}>
+                <Svg type="user_check" width="24px" height="24px" />
+                초대 취소
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {showAttendance &&
+        (props.isMentor ? (
+          <AttendanceBoard
+            syllabusId={props.syllabusId}
+            students={props.isLoading ? [] : props.rows}
+          />
+        ) : (
+          <MyAttendance syllabusId={props.syllabusId} />
+        ))}
+      {/* 출석부를 보는 동안에도 명단 표는 남겨 둔다. 고른 학생(초대 취소)이 그대로 있게 한다. */}
+      <div style={{ display: showAttendance ? "none" : undefined }}>
+        <MentoringTable
+          type="object-array"
+          data={!props.isLoading ? props.rows : []}
+          onChange={props.onTableChange}
+          header={props.header}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default UsersTab;

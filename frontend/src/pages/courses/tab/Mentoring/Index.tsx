@@ -54,6 +54,7 @@ import Svg from "assets/svg/Svg";
 import Tab from "components/tab/Tab";
 
 import EnrollBulkPopup from "./EnrollBulkPopup";
+import UsersTab from "./UsersTab";
 import EvaluationToolbar from "./EvaluationToolbar";
 import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
 import useSyllabusAltBoard from "./useSyllabusAltBoard";
@@ -970,97 +971,26 @@ const CoursePid = (props: Props) => {
                         }
                       : {}),
                   사용자: (
-                    <div style={{ marginTop: "16px" }} className={"enrollments"}>
-                      <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
-                        <div className={style.title} style={{ marginBottom: "0", flex: "auto" }}>사용자</div>
-                        {isMentor && (
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            gap: "12px",
-                            alignItems: "center",
-                          }}
-                        >
-                          {altBoard && (
-                            <div
-                              className={style.icon}
-                              onClick={() => {
-                                if (!isAltBoardSyncing) syncBoard();
-                              }}
-                              style={{
-                                display: "flex",
-                                gap: "4px",
-                                alignItems: "center",
-                                opacity: isAltBoardSyncing ? 0.6 : 1,
-                              }}
-                              title="보드 멤버를 현재 수강생과 동기화"
-                            >
-                              <Svg type="refresh" width="20px" height="20px" />
-                              {isAltBoardSyncing ? "동기화 중..." : "수강생 동기화"}
-                            </div>
-                          )}
-                          {!isChecked ? (
-                            <div
-                              className={style.icon}
-                              onClick={(e: any) => {
-                                if (confirmedStatus !== "fullyConfirmed") {
-                                  alert(
-                                    "수업이 승인되지 않아 학생을 초대할 수 없습니다."
-                                  );
-                                } else if (
-                                  !currentRegistration?.permissionEnrollmentV2
-                                ) {
-                                  alert("수업 초대 권한이 없습니다.");
-                                } else {
-                                  setEnrollBulkPopupActive(true);
-                                }
-                              }}
-                              style={{
-                                display: "flex",
-                                gap: "4px",
-                                alignItems: "center",
-                              }}
-                            >
-                              <Svg type="user_check" width="24px" height="24px" />
-                              초대
-                            </div>
-                          ) : (
-                            <>
-                              <div
-                                className={style.icon}
-                                onClick={onClickRemoveHandler}
-                                style={{
-                                  display: "flex",
-                                  gap: "4px",
-                                  alignItems: "center",
-                                }}
-                              >
-                                <Svg type="user_check" width="24px" height="24px" />
-                                초대 취소
-                              </div>
-                            </>
-                          )}
-                        </div>
-                        )}
-                      </div>
-
-                      <MentoringTable
-                        type="object-array"
-                        data={!isEnrollmentsLoading ? enrollmentList : []}
-                        onChange={(e: any) => {
-                          setTimeout(() => {
-                            enrollmentListRef.current = e;
-                            setIsChecked(
-                              _.find(e, {
-                                tableRowChecked: true,
-                              })
-                            );
-                          }, 50);
-                        }}
-                        header={studentListHeader()}
-                      />
-                    </div>
+                    <UsersTab
+                      syllabusId={pid ?? ""}
+                      isMentor={isMentor}
+                      rows={enrollmentList}
+                      isLoading={isEnrollmentsLoading}
+                      header={studentListHeader()}
+                      onTableChange={(e: any) => {
+                        setTimeout(() => {
+                          enrollmentListRef.current = e;
+                          setIsChecked(_.find(e, { tableRowChecked: true }));
+                        }, 50);
+                      }}
+                      hasAltBoard={!!altBoard}
+                      isAltBoardSyncing={isAltBoardSyncing}
+                      onSyncBoard={syncBoard}
+                      isChecked={!!isChecked}
+                      isConfirmed={confirmedStatus === "fullyConfirmed"}
+                      onInvite={() => setEnrollBulkPopupActive(true)}
+                      onRemove={onClickRemoveHandler}
+                    />
                   ),
                   ...(isMentor
                     ? {
