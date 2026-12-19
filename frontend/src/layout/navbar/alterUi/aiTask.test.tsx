@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import AiTaskCard from "./AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./AiTaskChip";
-import { aiTaskOf, copyAiTask, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
-import { storedRowToMessage } from "./chatMessage";
+import { aiTaskMessageForAnswer, aiTaskOf, copyAiTask, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
+import { storedRowToMessage, withAiTaskAnswer } from "./chatMessage";
 
 const task: TAiTask = {
   code: "AB2CD",
@@ -147,5 +147,23 @@ describe("저장된 말", () => {
     const row = { _id: "m1", role: "assistant", content: "AI 작업 요청을 만들었어요.", aiTask: { ...task, messageId: "m1" } } as any;
     expect(storedRowToMessage(row).aiTask?.code).toBe("AB2CD");
     expect(storedRowToMessage({ ...row, role: "user" }).aiTask).toBeNull();
+  });
+});
+
+describe("긴 답 받기(2026-12-19 웹 문서 잘림)", () => {
+  const msgs = [{ id: "a-1", aiTask: { ...task, messageId: "m1" } }, { id: "u-2" }] as any[];
+
+  it("채팅에 붙인 답은 표시로 그 요청을 찾아 받는 길로 보낸다", () => {
+    expect(aiTaskMessageForAnswer(msgs, `[Altsis #ab2cd]\n${"<p>".repeat(5000)}`)).toBe("m1");
+    expect(aiTaskMessageForAnswer(msgs, "[Altsis #ZZZZZ] 다른 요청")).toBeNull();
+    expect(aiTaskMessageForAnswer(msgs, "그냥 질문")).toBeNull();
+  });
+
+  it("끝이 잘려 온 웹 문서면 요청 카드는 받기를 기다린다", () => {
+    const rows = [{ _id: "r1", role: "assistant", content: "웹 문서 끝이 잘려 왔어요" }] as any[];
+    const waiting = withAiTaskAnswer(msgs, "m1", { messages: rows, answered: false });
+    expect(waiting[0].aiTask?.answeredAt).toBeUndefined();
+    expect(waiting).toHaveLength(3);
+    expect(withAiTaskAnswer(msgs, "m1", { messages: [], answered: true })[0].aiTask?.answeredAt).toBeTruthy();
   });
 });
