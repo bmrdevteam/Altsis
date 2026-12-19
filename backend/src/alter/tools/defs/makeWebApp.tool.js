@@ -47,7 +47,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 라이브러리는 이름 태그로: <link data-alter-lib=\"app\">(.card .btn .btn-primary .tabs .grid, 다크 자동), <script data-alter-lib=\"이름\"></script>로 katex·chart(Chart.js)·three(THREE r159)·matter(Matter.js)·confetti.",
+    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 라이브러리 태그: <link data-alter-lib=\"app\">(.card .btn .tabs, 다크 자동), <script data-alter-lib=\"chart\"></script>(katex·chart·three·matter·confetti).",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
