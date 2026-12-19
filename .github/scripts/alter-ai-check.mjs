@@ -32,5 +32,11 @@ for (const provider of ["", "openai"]) {
   console.log(`모델 목록(${provider || "학원 공급자"}, HTTP ${out.status}${out.body?.error ? `, ${out.body.error}` : ""}${out.body?.message ? `, ${out.body.message}` : ""}): ${ids.length}개`);
   console.log(ids.filter((id) => !provider || /^(gpt|o\d|chatgpt)/i.test(id)).join("\n"));
 }
-const plat = await call("/platform/ai/models");
-console.log(`소유자 기본 모델 목록: HTTP ${plat.status}`);
+// 측정용 모델 목록(#2190): 학원 자체 키와 소유자 기본 키로 쓸 수 있는 모델 이름.
+const ev = await call("/ai/alter/eval/models");
+console.log(`측정용 모델 목록 HTTP ${ev.status}, 학원 모델 ${ev.body?.academyModel || "?"}`);
+for (const one of ev.body?.lists || []) {
+  const ids = one.models.filter((id) => one.provider !== "openai" || /^(gpt|o\d|chatgpt)/i.test(id));
+  console.log(`- ${one.source} 키(${one.provider})${one.error ? ` 오류 ${one.error}` : ""}: ${ids.length}개`);
+  if (one.provider !== "gemini") console.log(ids.join("\n"));
+}
