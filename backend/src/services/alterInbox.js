@@ -17,6 +17,7 @@ import {
   workGuide,
 } from "../alter/inbox/contract.js";
 import { Academy, AlterInboxRequest, AlterInboxSetting } from "../models/index.js";
+import { pagePathOf } from "./alterInboxToken.js";
 
 const notFound = () => new AlterError("NOT_FOUND", 404, "요청을 찾을 수 없습니다.");
 
@@ -66,7 +67,7 @@ export const publicRow = (doc) => ({
 /**
  * 요청을 만든다. built는 contract.buildInboxRequest의 결과(교사가 미리보기에서 본 것)여야 한다.
  */
-export const createInboxRequest = async (academyId, { user, season, school, conversationId, built }) => {
+export const createInboxRequest = async (academyId, { user, season, school, conversationId, built, page = {} }) => {
   if (!built?.kind || built.error) throw new AlterError("INVALID_INPUT", 400, built?.reason || "맡길 수 없는 요청입니다.");
   const doc = await AlterInboxRequest(academyId).create({
     requestId: newRequestId(),
@@ -79,6 +80,8 @@ export const createInboxRequest = async (academyId, { user, season, school, conv
     title: built.title,
     brief: built.brief,
     fingerprint: built.fingerprint,
+    // 요청 한 건 페이지의 비밀(services/alterInboxPage.js newPageToken): 감싼 원문과 해시.
+    ...(page.pageTokenHash ? { pageToken: page.pageToken, pageTokenHash: page.pageTokenHash } : {}),
     status: "waiting",
   });
   const version = await bumpInbox(academyId, user._id);
@@ -103,14 +106,17 @@ const releaseExpired = async (academyId, userId, now) => {
   if (changed) await bumpInbox(academyId, userId);
 };
 
-/** 내 요청함: version과 대기·가져간 요청(최근 것 먼저). */
-export const listInbox = async (academyId, user, { seasonId, now = new Date(), includeDone = false } = {}) => {
+/** 내 요청함: version과 요청(최근 것 먼저). withPage면 선생님 화면용으로 요청 페이지 경로를 붙인다(MCP에는 주지 않는다). */
+export const listInbox = async (academyId, user, { seasonId, now = new Date(), includeDone = false, withPage = false } = {}) => {
   await releaseExpired(academyId, user._id, now);
   const filter = { user: user._id, ...(seasonId ? { season: String(seasonId) } : {}) };
   if (!includeDone) filter.status = { $in: OPEN_STATUSES };
   const rows = await AlterInboxRequest(academyId).find(filter).sort({ createdAt: -1 }).limit(50).lean();
   const setting = await readInboxSetting(academyId, user._id);
-  return { version: Number(setting?.version || 0), requests: rows.map(publicRow) };
+  return {
+    version: Number(setting?.version || 0),
+    requests: rows.map((row) => (withPage ? { ...publicRow(row), pagePath: pagePathOf(row) } : publicRow(row))),
+  };
 };
 
 const ownRequest = async (academyId, user, requestId, seasonId) => {

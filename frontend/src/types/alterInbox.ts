@@ -10,10 +10,13 @@ export type TInboxRequest = {
   createdAt: string;
   takenBy?: string;
   reason?: string;
+  /** 요청 한 건 페이지 경로(선생님 화면에만). */
+  pagePath?: string;
 };
 
 export type TInboxSetting = {
   enabled: boolean;
+  emailNotify: boolean;
   webhookUrl: string;
   hasWebhookKey: boolean;
   version: number;
@@ -23,6 +26,8 @@ export type TInboxSetting = {
 export type TInboxOverview = {
   academyOn: boolean;
   mcpOn: boolean;
+  /** 학원 메일 알림이 켜져 있는가(꺼져 있으면 메일로 알리기를 켜도 나가지 않는다). */
+  mailOn: boolean;
   setting: TInboxSetting;
   version: number;
   requests: TInboxRequest[];
@@ -50,4 +55,18 @@ export const INBOX_STATUS_LABEL: Record<TInboxStatus, string> = {
   returned: "돌아옴",
   failed: "못 씀",
   cancelled: "거둠",
+};
+
+/** 요청 한 건 페이지(로그인 없음)가 받는 것. */
+export type TInboxRequestPage = {
+  kind: string;
+  kindLabel: string;
+  title: string;
+  brief: string;
+  target: { board?: string };
+  status: TInboxStatus;
+  reason?: string;
+  guide: string;
+  accepting: boolean;
+  fields: string[];
 };

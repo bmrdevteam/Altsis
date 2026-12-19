@@ -12,7 +12,7 @@ import { logger } from "../log/logger.js";
 import { Academy } from "../models/index.js";
 import { academyInboxOn, cancelInboxRequest, listInbox, readInboxSetting } from "../services/alterInbox.js";
 import { previewHandoff, sendHandoff } from "../services/alterInboxHandoff.js";
-import { publicInboxSetting, saveInboxSetting, wakeAgent } from "../services/alterInboxWake.js";
+import { notifyNewRequest, publicInboxSetting, saveInboxSetting } from "../services/alterInboxWake.js";
 
 const sendError = (res, err) => {
   const pub = toPublicAlterError(err);
@@ -24,14 +24,16 @@ const sendError = (res, err) => {
 export const overview = async (req, res) => {
   try {
     const academyId = req.user.academyId;
-    const academy = await Academy.findOne({ academyId }).select("alterInboxEnabled alterMcpEnabled isActivated").lean();
+    const academy = await Academy.findOne({ academyId }).select("alterInboxEnabled alterMcpEnabled isActivated emailNotifyEnabled").lean();
     const [setting, inbox] = await Promise.all([
       readInboxSetting(academyId, req.user._id),
-      listInbox(academyId, req.user, { seasonId: req.query?.season ? String(req.query.season) : undefined, includeDone: true }),
+      listInbox(academyId, req.user, { seasonId: req.query?.season ? String(req.query.season) : undefined, includeDone: true, withPage: true }),
     ]);
     return res.status(200).send({
       academyOn: academyInboxOn(academy),
       mcpOn: academy?.alterMcpEnabled === true,
+      // 학원 메일 알림이 꺼져 있으면 「메일로 알리기」를 켜도 메일이 나가지 않는다.
+      mailOn: academy?.emailNotifyEnabled === true,
       setting: publicInboxSetting(setting),
       version: inbox.version,
       requests: inbox.requests,
@@ -66,9 +68,10 @@ export const send = async (req, res) => {
   try {
     const academyId = req.user.academyId;
     const out = await sendHandoff(academyId, req.user, req.params.messageId, req.body?.fingerprint);
-    // 깨우기는 기다리지 않는다(실패는 요청과 설정에 남는다). 피클처럼 요청함을 지켜보는 에이전트는 version으로 안다.
-    wakeAgent(academyId, req.user._id, { requestId: out.request.id, kind: out.kind }).catch((err) =>
-      logger.warn(`alter inbox wake: ${err?.code || err?.name || "error"}`)
+    // 알리기는 기다리지 않는다(실패는 요청과 설정에 남는다): 웹훅(그록봇), 본인 메일(제미나이 앱처럼 메일을 지켜보는 앱).
+    // 피클처럼 Altsis에 로그인해 요청함 화면을 여는 앱은 알림 없이 목록에서 요청 페이지를 연다.
+    notifyNewRequest(academyId, req.user._id, out.notice).catch((err) =>
+      logger.warn(`alter inbox notify: ${err?.code || err?.name || "error"}`)
     );
     return res.status(201).send({ request: out.request, version: out.version });
   } catch (err) {
