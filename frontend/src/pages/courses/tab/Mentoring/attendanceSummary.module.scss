@@ -1,0 +1,445 @@
+// 출석 모아보기(학생별 합계·날짜별 표)와 내려받기 창
+
+$tones: (present: success, late: warning, early: info, absent: error);
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--accent-3);
+
+  input {
+    font: inherit;
+    font-size: 13px;
+    border: var(--border-default);
+    border-radius: 8px;
+    padding: 5px 8px;
+    background: var(--background-color);
+    color: var(--accent-1);
+  }
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--component-color);
+  gap: 2px;
+
+  button {
+    border: none;
+    background: transparent;
+    color: var(--accent-3);
+    font: inherit;
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--background-color);
+      color: var(--accent-1);
+      font-weight: 600;
+      box-shadow: var(--component-box-shadow);
+    }
+  }
+
+  &.wide {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+
+    button {
+      flex: 1;
+    }
+  }
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.tile {
+  border: var(--border-default);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+
+.tileLabel {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.tileValue {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-1);
+
+  @each $name, $tone in $tones {
+    &.#{$name} {
+      color: var(--status-#{$tone});
+    }
+  }
+}
+
+.tileSub {
+  font-size: 12px;
+  color: var(--accent-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shapeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.notice {
+  padding: 24px;
+  text-align: center;
+  color: var(--accent-3);
+  font-size: 14px;
+  border: var(--border-default);
+  border-radius: 12px;
+}
+
+// 학생별 합계
+.list {
+  border: var(--border-default);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.item {
+  border-top: var(--border-default);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.itemHead {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.who {
+  flex: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  b {
+    font-size: 15px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--accent-3);
+  }
+}
+
+.stack {
+  flex: none;
+  display: flex;
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--component-color);
+
+  > span {
+    display: block;
+    height: 100%;
+  }
+
+  @each $name, $tone in $tones {
+    .#{$name} {
+      background: var(--status-#{$tone});
+    }
+  }
+}
+
+.rate {
+  flex: none;
+  width: 48px;
+  text-align: right;
+  font-size: 14px;
+
+  &.low {
+    color: var(--status-error);
+  }
+}
+
+.detail {
+  padding: 4px 16px 12px;
+  background: var(--component-color);
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.detailDate {
+  width: 72px;
+  flex: none;
+  color: var(--accent-2);
+}
+
+.detailNote {
+  color: var(--accent-3);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: var(--accent-1);
+
+  @each $name, $tone in $tones {
+    &.#{$name} {
+      background: var(--status-#{$tone}-bg);
+    }
+  }
+}
+
+// 날짜별 표
+.gridWrap {
+  overflow-x: auto;
+  border: var(--border-default);
+  border-radius: 12px;
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  min-width: 100%;
+
+  th,
+  td {
+    height: 38px;
+    padding: 0 8px;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: var(--border-default);
+    background: var(--background-color);
+    color: var(--accent-1);
+  }
+
+  thead th {
+    background: var(--component-color);
+    color: var(--accent-3);
+    font-weight: 600;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .sticky {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  thead .sticky {
+    background: var(--component-color);
+  }
+
+  td {
+    font-weight: 700;
+    font-size: 15px;
+
+    @each $name, $tone in $tones {
+      &.#{$name} {
+        color: var(--status-#{$tone});
+      }
+    }
+
+    &.empty {
+      color: var(--accent-4);
+      font-weight: 400;
+    }
+  }
+}
+
+// 내려받기 창
+.option {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border: var(--border-default);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  b {
+    font-size: 15px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--accent-3);
+  }
+
+  &[aria-checked="true"] {
+    border-color: var(--status-info);
+    background: var(--status-info-bg);
+
+    .radio {
+      border: 5px solid var(--status-info);
+    }
+  }
+}
+
+.radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2px solid var(--border-default-color);
+  box-sizing: border-box;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+
+  input {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .top {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .download {
+      align-self: flex-end;
+    }
+  }
+
+  .period,
+  .period .seg {
+    width: 100%;
+  }
+
+  .period .seg button {
+    flex: 1;
+    padding: 6px 4px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, 1fr);
+
+    > :first-child,
+    > :nth-child(4) {
+      display: none;
+    }
+  }
+
+  .tileValue {
+    font-size: 18px;
+  }
+
+  .stack {
+    width: 72px;
+  }
+}
