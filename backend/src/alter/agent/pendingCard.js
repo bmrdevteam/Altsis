@@ -5,7 +5,7 @@
  */
 
 // "[확인 카드: 사용자가 눌러 반영함]"과 머리만 흉내 낸 "[확인 카드]" 둘 다.
-export const TAG_HEAD = "[확인 카드";
+const TAG_HEAD = "[확인 카드";
 
 /** 답 속 카드 결과 줄을 뺀다. 줄 하나가 그 표시뿐이면 줄째 지운다. */
 export const dropCardTags = (text) => {
