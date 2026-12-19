@@ -67,6 +67,6 @@ describe("Alter 웹 앱 라이브러리", () => {
       .filter((file) => !file.from);
     expect(own.length).toBeGreaterThan(0);
     for (const file of own) expect(fs.existsSync(path.join(process.cwd(), "public/alter-lib", file.path))).toBe(true);
-    expect(ALTER_LIB_NAMES).toEqual(expect.arrayContaining(["app", "katex"]));
+    expect(ALTER_LIB_NAMES).toEqual(expect.arrayContaining(["app", "katex", "chart", "three", "matter", "confetti"]));
   });
 });

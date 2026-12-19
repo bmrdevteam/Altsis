@@ -11,7 +11,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { priorWebAppOf } from "../../core/webApp.js";
 import { quoteWith } from "../../core/particle.js";
-import { unknownWebLibs, webLibGuide } from "../../core/webLibs.js";
+import { WEB_LIBS, adoptCdnLibs, unknownWebLibs, webLibGuide } from "../../core/webLibs.js";
 
 const TITLE_MAX = 120;
 export const WEB_APP_MAX = 60000;
@@ -26,8 +26,8 @@ const priorAppNote = (app) =>
   `이 대화에 이미 웹 앱${quoteWith(app.title, "이/가")} 있습니다(${app.version}판). 그 앱을 고치라는 말이면 edit_web_app에 바꿀 곳만 넘기세요. 사용자가 새 앱을 따로 만들라고 했으면 같은 인자로 make_web_app을 다시 부르세요.`;
 
 /** 웹 앱 초안과 결과 요약. 고치기 도구도 같은 꼴로 돌려준다. */
-export const webAppResult = ({ title, html, version, writeMode, verb }) => ({
-  summary: `「${title}」 웹 앱(HTML ${html.length.toLocaleString("ko-KR")}자)을 ${verb}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${outsideFiles(html).length ? " 이 앱의 바깥 파일·통신(fetch·API)은 막힌 창에서 실패합니다. 답에서 연동됐다고 말하지 말고 그 부분은 동작하지 않는다고 알리세요." : ""}`,
+export const webAppResult = ({ title, html, version, writeMode, verb, adopted = [] }) => ({
+  summary: `「${title}」 웹 앱(HTML ${html.length.toLocaleString("ko-KR")}자)을 ${verb}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${adopted.length ? ` 바깥 CDN 주소를 Altsis 라이브러리 태그(${adopted.map((name) => WEB_LIBS[name].tag).join(" ")})로 바꿨습니다. 다음에도 이 태그를 쓰세요.` : ""}${outsideFiles(html).length ? " 이 앱의 바깥 파일·통신(fetch·API)은 막힌 창에서 실패합니다. 답에서 연동됐다고 말하지 말고 그 부분은 동작하지 않는다고 알리세요." : ""}`,
   display: `「${title}」 웹 앱 ${version > 1 ? `${version}판 ` : ""}HTML ${html.length.toLocaleString("ko-KR")}자`,
   draft: { kind: "document", title, content: html, docType: WEB_DOC_TYPE, writeMode, ...(version > 1 ? { version } : {}) },
 });
@@ -47,12 +47,13 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 스타일은 <link data-alter-lib=\"app\">(.card .btn .btn-primary .tabs .tab .grid, 다크 모드 자동), 수식은 data-alter-lib=\"katex\" 스크립트로 부릅니다.",
+    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 라이브러리: <link data-alter-lib=\"app\">(.card .btn, 다크 자동), <script data-alter-lib=\"chart\"></script>(katex·chart·three·matter·confetti).",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
     const title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
-    const html = webPageFrom(rawArgs.html);
+    // 흔한 CDN 주소(Chart.js·three.js 등)는 다시 쓰게 하지 않고 같은 Altsis 라이브러리로 바꾼다.
+    const { html, adopted } = adoptCdnLibs(webPageFrom(rawArgs.html) || "");
     if (!title) return { summary: "앱 이름(title)이 필요합니다.", error: "앱 이름(title)이 필요합니다." };
     if (!html) return { summary: NOT_A_PAGE, error: NOT_A_PAGE, redo: true, display: "HTML 한 파일로 다시 쓰는 중" };
     // 이 대화에 앱이 있는데 새로 만들면 한 번 묻는다. 같은 인자로 다시 오면 새 앱으로 받는다.
@@ -72,6 +73,6 @@ export default defineTool({
       ctx.turnFacts.webInlineRetried = true;
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 앱을 한 파일로 다시 쓰는 중" };
     }
-    return webAppResult({ title, html, version: 1, writeMode: "create", verb: "만들었습니다" });
+    return webAppResult({ title, html, version: 1, writeMode: "create", verb: "만들었습니다", adopted });
   },
 });
