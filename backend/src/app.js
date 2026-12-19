@@ -78,16 +78,12 @@ app.use(passport.session());
 const sanitizeBody = sanitizeLogBody;
 
 // 구글 캘린더 연결 콜백과 외부 AI 앱 연결(/api/oauth)의 주소 뒤 값·본문(코드·토큰·비밀값)은 로그에 남기지 않는다.
-// 요청 한 건 페이지(/api/ai/inbox-page/<비밀>)는 주소 자체가 권한이라 그 조각을 가리고, 본문(초안)도 남기지 않는다.
 const isOAuthUrl = (url) => String(url || "").startsWith("/api/oauth");
-const isInboxPageUrl = (url) => String(url || "").startsWith("/api/ai/inbox-page/");
-const redactOAuthQuery = (url) => {
-  if (isInboxPageUrl(url)) return "/api/ai/inbox-page/[redacted]";
-  return (String(url || "").includes("/connections/google/callback") || isOAuthUrl(url)) && String(url).includes("?")
+const redactOAuthQuery = (url) =>
+  (String(url || "").includes("/connections/google/callback") || isOAuthUrl(url)) && String(url).includes("?")
     ? String(url).split("?")[0] + "?[redacted]"
     : url;
-};
-const logBody = (req) => (isOAuthUrl(req.originalUrl) || isInboxPageUrl(req.originalUrl) ? "[omitted]" : sanitizeBody(req.body));
+const logBody = (req) => (isOAuthUrl(req.originalUrl) ? "[omitted]" : sanitizeBody(req.body));
 
 const combined = (tokens, req, res) => {
   return [

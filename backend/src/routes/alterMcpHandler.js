@@ -19,9 +19,6 @@ import { recordAlterAudit } from "../services/alterAudit.js";
 import { Registration } from "../models/index.js";
 import { appendAlterTurn } from "../services/alterConversations.js";
 import { proposesOverMcp } from "../alter/tools/mcpExposure.js";
-import { isInboxTool } from "../alter/mcp/inboxTools.js";
-import { buildMcpInbox } from "./alterMcpInbox.js";
-import { externalToolContext } from "../services/alterToolContext.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -115,7 +112,6 @@ export const createMcpHandler = (deps = {}) => {
   const resolveAccess = deps.resolveAccess || resolveMcpAccess;
   const audit = deps.audit || recordAlterAudit;
   const saveDraft = deps.saveDraft || saveMcpDraft;
-  const buildInbox = deps.buildInbox || buildMcpInbox;
   return async (req, res) => {
     if (!originAllowed(req)) {
       return res.status(403).json({ jsonrpc: "2.0", id: req.body?.id ?? null, error: { code: -32003, message: "허용되지 않은 출처입니다." } });
@@ -130,21 +126,35 @@ export const createMcpHandler = (deps = {}) => {
       if (!auth) return unauthorized(res, Boolean(raw));
       if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
-      const loadContext = async () => externalToolContext({ academyId: auth.academyId, user: auth.user, access, seasonId: auth.seasonId });
+      const loadContext = async () => {
+        // AI 키는 도구 맥락에 넣지 않는다.
+        const academy = typeof access.academy?.toObject === "function" ? access.academy.toObject() : { ...access.academy };
+        delete academy.aiApiKey;
+        return {
+          academyId: auth.academyId,
+          user: auth.user,
+          academy,
+          school: access.school,
+          season: access.season,
+          seasonId: String(access.season?._id || auth.seasonId),
+          registration: access.registration,
+          isSchoolManager: isSchoolManager(auth.user, access.school?._id),
+          message: "",
+          screen: {},
+          pageContext: {},
+        };
+      };
       const reply = await handleMcpMessage(message, {
         loadContext,
         loadStudentNames: studentNames,
         saveDraft,
-        inbox: buildInbox({ auth, access, loadContext }),
         siteUrl: publicBase(),
         // 도구 이름과 오류 종류만 남긴다(저장소가 공개라 Actions·로그에 학교 자료를 싣지 않는다).
         onToolError: (tool, err) => logger.error(`mcp tool ${tool.name}: ${err?.code || err?.name || "error"} ${String(err?.message || "").slice(0, 120)}`),
       });
       // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
       if (reply && message?.method === "tools/call") {
-        const called = String(message?.params?.name || "");
-        // 요청함에 결과를 돌려주는 것도 카드만 만든다(저장은 선생님이 누를 때).
-        const proposes = isInboxTool(called) ? called === "submit_result" : proposesOverMcp(mcpTools().find((tool) => tool.name === called));
+        const proposes = proposesOverMcp(mcpTools().find((tool) => tool.name === message?.params?.name));
         await audit({
           academyId: auth.academyId,
           userId: String(auth.user._id),
