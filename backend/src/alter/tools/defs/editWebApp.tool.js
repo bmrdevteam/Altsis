@@ -12,7 +12,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { applyEdits, editProblemsText, priorWebAppOf } from "../../core/webApp.js";
 import { INLINE_WEB_FILES, unknownLibNote, webAppResult } from "./makeWebApp.tool.js";
-import { unknownWebLibs } from "../../core/webLibs.js";
+import { adoptCdnLibs, unknownWebLibs } from "../../core/webLibs.js";
 
 const NO_APP =
   "이 대화에는 고칠 웹 앱이 없습니다. 새 앱이면 make_web_app으로 만드세요. 사용자가 말한 앱이 다른 대화에 있으면 그렇다고 답하세요.";
@@ -48,7 +48,7 @@ export default defineTool({
       const why = `바꿀 곳 ${edits.length}묶음 가운데 ${edits.length ? applied.problems.length : 0}묶음을 적용하지 못했습니다. 아무것도 바꾸지 않았습니다.\n${editProblemsText(applied.problems)}\n지금 HTML(턴 자료)에서 찾을 글을 글자 그대로 다시 옮겨 edits 전체를 다시 넘기세요.`;
       return { summary: why, error: why, redo: true, display: "바꿀 곳을 다시 찾는 중" };
     }
-    const html = applied.html;
+    const { html, adopted } = adoptCdnLibs(applied.html);
     if (!webPageFrom(html)) return { summary: NOT_A_PAGE, error: NOT_A_PAGE, redo: true, display: "고친 HTML을 다시 보는 중" };
     const unknown = unknownWebLibs(html);
     if (unknown.length && ctx.turnFacts && !ctx.turnFacts.webLibRetried) {
@@ -60,6 +60,6 @@ export default defineTool({
       ctx.turnFacts.webInlineRetried = true;
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 앱을 한 파일로 다시 쓰는 중" };
     }
-    return webAppResult({ title: app.title, html, version: app.version + 1, writeMode: "refine", verb: `${app.version + 1}판으로 고쳤습니다` });
+    return webAppResult({ title: app.title, html, version: app.version + 1, writeMode: "refine", verb: `${app.version + 1}판으로 고쳤습니다`, adopted });
   },
 });
