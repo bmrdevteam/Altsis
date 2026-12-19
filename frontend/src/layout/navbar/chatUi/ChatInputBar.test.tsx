@@ -132,3 +132,13 @@ describe("ChatInputBar compose requests", () => {
     view.unmount();
   });
 });
+
+// 2026-12-19: Alter 입력 칸 안내 글을 뺐다. 안내 글이 없어도 읽기 프로그램은 칸 이름을 읽는다.
+describe("ChatInputBar label", () => {
+  test("안내 글 없이 칸 이름만 줄 수 있다", () => {
+    const view = mount(<ChatInputBar value="" onChange={() => {}} onSend={() => {}} inputLabel="Alter에게 보낼 말" />);
+    expect(field()?.getAttribute("placeholder")).toBeNull();
+    expect(field()?.getAttribute("aria-label")).toBe("Alter에게 보낼 말");
+    view.unmount();
+  });
+});

@@ -16,6 +16,8 @@ type Props = {
   onChange: (value: string) => void;
   onSend: () => void;
   placeholder?: string;
+  /** 안내 글이 없을 때 읽기 프로그램이 읽을 입력 칸 이름 */
+  inputLabel?: string;
   disabled?: boolean;
   sendDisabled?: boolean;
   sendActive?: boolean;
@@ -64,6 +66,7 @@ const ChatInputBar = ({
   onChange,
   onSend,
   placeholder,
+  inputLabel,
   disabled,
   sendDisabled,
   sendActive,
@@ -173,6 +176,7 @@ const ChatInputBar = ({
           disabled={disabled}
           autoFocus={autoFocus && canAutoFocusInput()}
           placeholder={placeholder}
+          aria-label={inputLabel}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onKeyUp={onKeyUp}
