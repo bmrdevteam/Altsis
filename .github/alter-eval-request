@@ -1,2 +1,2 @@
-/alter-eval model=gpt-6-luna
-# #2179 측정 1/3: gpt-6-luna 기본 61문제(승급 견줄 기준), 12-19, 오늘만 상한 20회·1000 Alt
+/alter-eval model=gpt-6-luna tier=upper upper=gpt-5.6-luna
+# #2179 측정 2/3: gpt-6-luna + 문서·활동 걸음 gpt-5.6-luna 승급(#2209), 61문제, 12-19, 오늘만 상한 20회·1000 Alt
