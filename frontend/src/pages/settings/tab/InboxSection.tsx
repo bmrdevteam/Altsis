@@ -1,7 +1,8 @@
 /**
- * 요청함: Alter가 맡긴 문서·활동 초안을 내 개인 AI(피클·그록봇 등)가 MCP로 가져가 쓰고 돌려준다.
+ * 요청함: Alter가 맡긴 문서·활동 초안을 내 개인 AI(피클·그록봇·제미나이 앱)가 요청 한 건 페이지에서 읽고 돌려준다.
  * 학원 소유자가 「요청함」과 「외부 AI 연결」을 켜야 하고, 선생님마다 여기서 따로 켠다.
- * 웹훅을 넣으면 새 요청이 생길 때 그 주소로 알린다(그록봇 루틴 웹훅). 피클처럼 요청함을 지켜보는 앱은 웹훅이 필요 없다.
+ * 알리는 길: 이 목록의 「요청 페이지」(Altsis에 로그인해 쓰는 피클), 웹훅(그록봇 루틴), 메일(제미나이 앱처럼 메일을 지켜보는 앱).
+ * MCP가 되는 앱(Claude 등)은 같은 요청을 MCP 도구로도 가져간다.
  */
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -86,8 +87,9 @@ const InboxSection = () => {
       <div className={style.container_subtitle}>요청함 (개인 AI에 초안 맡기기)</div>
       <p className={style.routine_help}>
         Alter가 만든 문서·활동 초안 아래 「내 AI에 맡기기」를 누르면, 학생 이름을 가린 요청 글을
-        미리 보고 요청함에 넣습니다. 연결한 개인 AI가 가져가 쓰고 돌려주면 원래 대화에 초안 카드로
-        놓이고, 확인을 눌러야 저장됩니다. 학생 정보를 읽은 일은 맡기지 않습니다.
+        미리 보고 요청함에 넣습니다. 요청마다 로그인 없이 여는 요청 페이지가 생기고, 개인 AI나
+        선생님이 그 페이지에서 초안을 돌려주면 원래 대화에 초안 카드로 놓입니다. 확인을 눌러야
+        저장됩니다. 학생 정보를 읽은 일은 맡기지 않습니다.
       </p>
       {!data.academyOn ? (
         <p className={style.alter_note} role="note">
@@ -116,10 +118,30 @@ const InboxSection = () => {
             )
           }
         />
-        내 요청함 켜기 (연결한 AI 앱에 요청함 도구가 보입니다)
+        내 요청함 켜기
       </label>
+      <label className={style.routine_label}>
+        <input
+          type="checkbox"
+          checked={setting.emailNotify}
+          disabled={busy || !data.academyOn}
+          onChange={(e) =>
+            void save(
+              { emailNotify: e.target.checked },
+              e.target.checked ? "새 요청을 메일로 알립니다." : "메일 알림을 껐습니다.",
+            )
+          }
+        />
+        새 요청을 내 메일로 알리기 (요청 글과 요청 페이지 주소가 갑니다)
+      </label>
+      {setting.emailNotify && !data.mailOn ? (
+        <p className={style.alter_note} role="note">
+          학원 메일 알림이 꺼져 있어 지금은 메일이 나가지 않습니다.
+        </p>
+      ) : null}
       <p className={style.routine_help}>
-        요청함 version {setting.version}. 피클처럼 요청함을 지켜보는 앱은 이 숫자가 바뀌면 새 일을 압니다.
+        피클처럼 Altsis에 로그인해 쓰는 앱은 이 목록의 「요청 페이지」를 열면 됩니다. 요청함 version{" "}
+        {setting.version}.
       </p>
 
       <p className={style.routine_help}>새 요청 알림 웹훅 (그록봇 루틴 웹훅 등, 선택)</p>
@@ -164,7 +186,7 @@ const InboxSection = () => {
         ) : null}
       </div>
       <p className={style.routine_help}>
-        알림에는 요청 id와 종류만 실립니다. 요청 글은 AI 앱이 자기 연결로 가져갑니다.
+        알림에는 요청 id·종류·요청 페이지 주소가 실립니다. 앱이 그 주소를 열어 요청 글을 읽고 초안을 돌려줍니다.
         {setting.lastWake
           ? ` 마지막 알림: ${WAKE_LABEL[setting.lastWake.status] || setting.lastWake.status}.`
           : ""}
@@ -189,6 +211,11 @@ const InboxSection = () => {
               ) : null}
               {row.status === "waiting" || row.status === "taken" ? (
                 <div className={style.routine_actions}>
+                  {row.pagePath ? (
+                    <a className={style.btn_primary} href={row.pagePath} target="_blank" rel="noreferrer">
+                      요청 페이지
+                    </a>
+                  ) : null}
                   <button
                     type="button"
                     className={style.btn_danger}

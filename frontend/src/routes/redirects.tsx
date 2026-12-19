@@ -104,5 +104,7 @@ export function HideOnPublicApp({ children }: { children: JSX.Element }) {
   if (pathname === "/style" || pathname.startsWith("/style/")) return null;
   // 외부 AI 앱 연결 동의는 앱에서 넘어온 한 장짜리 화면이라 메뉴를 숨긴다.
   if (pathname.startsWith("/oauth/")) return null;
+  // 요청 한 건 페이지(Alter 요청함)는 개인 AI가 여는 한 장짜리 화면이다.
+  if (pathname.startsWith("/inbox/")) return null;
   return children;
 }
