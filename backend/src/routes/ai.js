@@ -8,6 +8,7 @@ import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
 import * as alterTask from "./alterTaskHandlers.js";
 import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
+import * as alterSharedApp from "./alterSharedAppHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
@@ -133,6 +134,10 @@ router.put("/alter/memories/:id", isLoggedIn, alterMemory.update);
 router.delete("/alter/memories/:id", isLoggedIn, alterMemory.remove);
 router.delete("/alter/memories", isLoggedIn, alterMemory.removeAll);
 // 학교 맥락(#878): 학교 관리자가 쓰고 그 학교 사용자가 읽는다
+router.post("/alter/shared-apps", isLoggedIn, alterSharedApp.create);
+router.get("/alter/shared-apps/:id", isLoggedIn, alterSharedApp.open);
+router.delete("/alter/shared-apps/:id", isLoggedIn, alterSharedApp.revoke);
+
 router.get("/alter/school-memories", isLoggedIn, alterSchoolMemory.list);
 router.post("/alter/school-memories", isLoggedIn, alterSchoolMemory.create);
 router.put("/alter/school-memories/:id", isLoggedIn, alterSchoolMemory.update);

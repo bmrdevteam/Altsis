@@ -83,6 +83,7 @@ import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
 import StylePreview from "pages/stylePreview/StylePreview";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
+import SharedAlterApp from "pages/alterApps/SharedAlterApp";
 import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
@@ -661,14 +662,9 @@ function RouterPage() {
                   </RequireAuth>
                 }
               ></Route>
-              <Route
-                path="settings"
-                element={
-                  <RequireAuth>
-                    <Settings />
-                  </RequireAuth>
-                }
-              ></Route>
+              <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
+              {/* Alter 웹 앱 학교 안 링크(같은 학교에 로그인한 사람만, 서버가 확인) */}
+              <Route path="alter-apps/:appId" element={<RequireAuth><SharedAlterApp /></RequireAuth>} />
               <Route
                 path="app"
                 element={

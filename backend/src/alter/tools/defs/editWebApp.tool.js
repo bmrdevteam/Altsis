@@ -11,7 +11,8 @@ import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { applyEdits, editProblemsText, priorWebAppOf } from "../../core/webApp.js";
-import { INLINE_WEB_FILES, webAppResult } from "./makeWebApp.tool.js";
+import { INLINE_WEB_FILES, unknownLibNote, webAppResult } from "./makeWebApp.tool.js";
+import { unknownWebLibs } from "../../core/webLibs.js";
 
 const NO_APP =
   "이 대화에는 고칠 웹 앱이 없습니다. 새 앱이면 make_web_app으로 만드세요. 사용자가 말한 앱이 다른 대화에 있으면 그렇다고 답하세요.";
@@ -49,6 +50,12 @@ export default defineTool({
     }
     const html = applied.html;
     if (!webPageFrom(html)) return { summary: NOT_A_PAGE, error: NOT_A_PAGE, redo: true, display: "고친 HTML을 다시 보는 중" };
+    const unknown = unknownWebLibs(html);
+    if (unknown.length && ctx.turnFacts && !ctx.turnFacts.webLibRetried) {
+      ctx.turnFacts.webLibRetried = true;
+      const note = unknownLibNote(unknown);
+      return { summary: note, error: note, redo: true, display: "웹 앱 라이브러리를 다시 고르는 중" };
+    }
     if (outsideFiles(html).length > outsideFiles(app.html).length && ctx.turnFacts && !ctx.turnFacts.webInlineRetried) {
       ctx.turnFacts.webInlineRetried = true;
       return { summary: INLINE_WEB_FILES, error: INLINE_WEB_FILES, redo: true, display: "웹 앱을 한 파일로 다시 쓰는 중" };
