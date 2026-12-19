@@ -11,6 +11,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
 import { priorWebAppOf } from "../../core/webApp.js";
 import { quoteWith } from "../../core/particle.js";
+import { unknownWebLibs, webLibGuide } from "../../core/webLibs.js";
 
 const TITLE_MAX = 120;
 export const WEB_APP_MAX = 60000;
@@ -18,8 +19,9 @@ export const WEB_APP_MAX = 60000;
 const NOT_A_PAGE =
   "html에 실행할 HTML 페이지 한 파일 전체(<!DOCTYPE html>부터, CSS·JS를 안에 넣어)를 넘기세요. 설명 글·마크다운은 받지 않습니다. 사용자가 앱이 아니라 글 문서를 원하면 write_document입니다.";
 // 웹 앱은 막힌 창(인터넷·바깥 파일 없음)에서 돈다(frontend alterUi/webDoc.ts의 CSP).
-export const INLINE_WEB_FILES =
-  "웹 앱은 인터넷과 바깥 파일을 쓸 수 없는 막힌 창에서 실행됩니다. 바깥 주소의 스크립트·스타일·글꼴을 부르지 말고, fetch·API 연동처럼 바깥과 주고받는 코드도 쓰지 마세요(늘 실패합니다). CSS·JS·데이터를 모두 HTML 한 파일 안에 넣어 다시 부르세요. 데이터가 너무 커서 담을 수 없으면 그 사실을 사용자에게 그대로 말하세요.";
+export const INLINE_WEB_FILES = `웹 앱은 인터넷과 바깥 파일을 쓸 수 없는 막힌 창에서 실행됩니다. 바깥 주소의 스크립트·스타일·글꼴을 부르지 말고, fetch·API 연동처럼 바깥과 주고받는 코드도 쓰지 마세요(늘 실패합니다). CSS·JS·데이터를 모두 HTML 한 파일 안에 넣어 다시 부르세요. ${webLibGuide()} 데이터가 너무 커서 담을 수 없으면 그 사실을 사용자에게 그대로 말하세요.`;
+/** 목록에 없는 Altsis 라이브러리를 부르면 한 번 다시 쓰게 한다. */
+export const unknownLibNote = (names) => `Altsis 라이브러리 ${names.map((name) => `「${name}」`).join("·")}는 없습니다. ${webLibGuide()} 목록에 없는 것은 HTML 안에 직접 쓰세요.`;
 const priorAppNote = (app) =>
   `이 대화에 이미 웹 앱${quoteWith(app.title, "이/가")} 있습니다(${app.version}판). 그 앱을 고치라는 말이면 edit_web_app에 바꿀 곳만 넘기세요. 사용자가 새 앱을 따로 만들라고 했으면 같은 인자로 make_web_app을 다시 부르세요.`;
 
@@ -45,7 +47,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다.",
+    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 스타일은 <link data-alter-lib=\"app\">(.card .btn .btn-primary .tabs .tab .grid, 다크 모드 자동), 수식은 data-alter-lib=\"katex\" 스크립트로 부릅니다.",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
@@ -59,6 +61,12 @@ export default defineTool({
       ctx.turnFacts.webAppNewAsked = true;
       const note = priorAppNote(prior);
       return { summary: note, error: note, redo: true, display: "앞 앱을 고치는 말인지 다시 보는 중" };
+    }
+    const unknown = unknownWebLibs(html);
+    if (unknown.length && ctx.turnFacts && !ctx.turnFacts.webLibRetried) {
+      ctx.turnFacts.webLibRetried = true;
+      const note = unknownLibNote(unknown);
+      return { summary: note, error: note, redo: true, display: "웹 앱 라이브러리를 다시 고르는 중" };
     }
     if (outsideFiles(html).length && ctx.turnFacts && !ctx.turnFacts.webInlineRetried) {
       ctx.turnFacts.webInlineRetried = true;

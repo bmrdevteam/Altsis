@@ -59,6 +59,19 @@ describe("make_web_app", () => {
   test("막힌 창에서 실패하는 바깥 통신은 한 번 돌려보낸다", async () => {
     const out = await makeWebApp.handler({ turnFacts: {} }, { title: "앱", html: APP.replace("const store", "fetch('https://x.example/api'); const store") });
     expect(out.redo).toBe(true);
+    expect(out.summary).toContain('data-alter-lib="app"');
+  });
+
+  test("Altsis 라이브러리 이름 태그는 받고, 목록에 없는 이름은 한 번 돌려보낸다", async () => {
+    const withLibs = APP.replace("<title>", '<link data-alter-lib="app"><script data-alter-lib="katex"></script><title>');
+    const ok = await makeWebApp.handler({ turnFacts: {} }, { title: "앱", html: withLibs });
+    expect(ok.draft).toMatchObject({ docType: "web" });
+    const facts = {};
+    const out = await makeWebApp.handler({ turnFacts: facts }, { title: "앱", html: APP.replace("<title>", '<script data-alter-lib="jquery"></script><title>') });
+    expect(out.redo).toBe(true);
+    expect(out.summary).toContain("「jquery」");
+    const again = await makeWebApp.handler({ turnFacts: facts }, { title: "앱", html: APP.replace("<title>", '<script data-alter-lib="jquery"></script><title>') });
+    expect(again.draft).toBeTruthy();
   });
 });
 
