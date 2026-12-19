@@ -4,7 +4,7 @@
 
 const FLAG_KEYS = [
   "alterSchedulesEnabled",
-  "alterEventTriggersEnabled", "webSearchEnabled", "imageGenEnabled", "alterMcpEnabled",
+  "alterEventTriggersEnabled", "webSearchEnabled", "imageGenEnabled", "alterMcpEnabled", "alterInboxEnabled",
   "alterStudentModeEnabled", "alterDmEnabled", "alterGoogleCalendarEnabled", "alterExternalMcpEnabled",
   "alterGoogleDriveEnabled"];
 
@@ -16,6 +16,7 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
   const imageFlag = body.imageGenEnabled;
   const scheduleFlag = body.alterSchedulesEnabled;
   const mcpFlag = body.alterMcpEnabled;
+  const inboxFlag = body.alterInboxEnabled;
   const studentFlag = body.alterStudentModeEnabled;
   const dmFlag = body.alterDmEnabled;
   const googleFlag = body.alterGoogleCalendarEnabled;
@@ -29,6 +30,7 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
       "imageGenEnabled" in body ||
       "alterSchedulesEnabled" in body ||
       "alterMcpEnabled" in body ||
+      "alterInboxEnabled" in body ||
       "alterStudentModeEnabled" in body ||
       "alterDmEnabled" in body ||
       "alterGoogleCalendarEnabled" in body ||
@@ -46,6 +48,8 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
   if (typeof imageFlag === "boolean") academy.imageGenEnabled = imageFlag;
   // 외부 AI 클라이언트용 MCP 서버. 학교 데이터가 밖으로 나가므로 소유자만 켠다.
   if (typeof mcpFlag === "boolean") academy.alterMcpEnabled = mcpFlag;
+  // Alter 요청함. 요청 글이 교사의 개인 AI(학원이 고른 공급자 밖)로 나가므로 소유자만 켠다.
+  if (typeof inboxFlag === "boolean") academy.alterInboxEnabled = inboxFlag;
   // 학생 계정의 Alter. 미성년자 대화가 AI 제공자에게 가므로 소유자만 켠다.
   if (typeof studentFlag === "boolean") academy.alterStudentModeEnabled = studentFlag;
   // Alter의 1:1 메시지 보내기. 사용자 이름으로 다른 사람에게 가므로 소유자만 켠다.
