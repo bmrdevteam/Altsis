@@ -1,7 +1,7 @@
 /**
  * /api/ai/alter/eval/runs — 시험 서버가 직접 돌리는 측정(alter/eval/live/serverLiveRun.js).
- *  POST { season, set, only?, failedOnly?, resume?, model?, effort? } 시작 → 202 { run } (작은 요약)
- *       model·effort: 이 회차에만 쓰는 모델·OpenAI 추론 강도(services/aiRunOverride.js, 학원 설정은 그대로)
+ *  POST { season, set, only?, failedOnly?, resume?, model?, effort?, tools? } 시작 → 202 { run } (작은 요약)
+ *       model·effort·tools: 이 회차에만 쓰는 모델·OpenAI 추론 강도·Gemini 도구 방식(services/aiRunOverride.js, 학원·서버 설정은 그대로)
  *  GET  /:id            요약: 통과 수·Alt·캐시 비율·실패 문제 id와 까닭(답 원문 없음, Actions 로그에 그대로 찍힘)
  *  GET  /:id?detail=1   떨어진 문제의 답·도구·카드까지(로그인한 관리자만)
  *  GET  /:id?detail=all 모든 문제의 답(로그인한 관리자만, 따로 채점용)
@@ -71,11 +71,11 @@ const fail = (res, err, where) => {
 export const startEvalRun = async (req, res) => {
   if (!guard(req, res)) return undefined;
   const { academyId } = req.user;
-  const { season, set = "baseline", only, failedOnly, resume, model, effort } = req.body || {};
+  const { season, set = "baseline", only, failedOnly, resume, model, effort, tools } = req.body || {};
   try {
     if (!resume && !(await allowedSeason(academyId, season))) return res.status(403).send({ message: "SCHOOL_NOT_ALLOWED" });
     // 모델을 정했으면 그 제공자 키가 있는지 먼저 본다(없으면 61문제가 모두 오류로 떨어지는 회차를 만들지 않게).
-    const ai = resume ? null : parseAiRunOverride({ model, effort });
+    const ai = resume ? null : parseAiRunOverride({ model, effort, tools });
     if (ai?.model) await withAiRunOverride(ai, () => loadAcademyForAi(academyId));
     const { view, finished } = await liveRuns.start({
       academyId,
