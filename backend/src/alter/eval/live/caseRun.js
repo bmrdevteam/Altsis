@@ -3,9 +3,11 @@
  * 서버 안에서 부름)이 같은 순서로 돌리고 같은 채점기(qualityScore.checkCase)로 채점하게 한 곳에 둔다.
  *
  * turnOnce(message, history, testCase) → { done, error, steps, tools, ms }
- * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다. 오류가 난 턴에서 멈춘다.
+ * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다. 초안이 있으면 화면처럼 머리 줄과 본문을
+ * 붙인다(historyLine.js). 오류가 난 턴에서 멈춘다.
  */
 import { checkCase, judgePacket } from "./qualityScore.js";
+import { assistantHistory } from "./historyLine.js";
 
 /** 턴 비용 줄(agent/turnCost.js)에서 제공자 캐시가 읽은 입력 토큰 합. */
 export const cachedTokensOf = (done) =>
@@ -37,7 +39,7 @@ export const turnRecord = (message, last) => {
       : undefined,
     ask: done?.ask?.question,
     draft: done?.draft
-      ? { kind: done.draft.kind, title: done.draft.title, content: String(done.draft.content || "").slice(0, 4000) }
+      ? { kind: done.draft.kind, docType: done.draft.docType || "", version: Number(done.draft.version) || 1, title: done.draft.title, content: String(done.draft.content || "").slice(0, 4000) }
       : undefined,
     model: done?.model || undefined,
     tokens: Number(done?.tokenUsage?.total || done?.tokenUsage?.totalTokens || 0) || 0,
@@ -45,6 +47,8 @@ export const turnRecord = (message, last) => {
     cost: costRowsOf(done),
     toolSteps: Number(done?.toolSteps) || 0,
     stop: done?.stop?.rule || undefined,
+    // 턴 살핌(alter/core/turnProbe.js): 앞 문서·도구·끊김·초안 출처. 숫자와 꼬리표만.
+    ...(done?.probe ? { probe: done.probe } : {}),
     ms: last.ms,
     error: last.error || undefined,
   };
@@ -60,7 +64,7 @@ export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
     last = await turnOnce(message, history, testCase);
     const record = turnRecord(message, last);
     turns.push(record);
-    history.push({ role: "user", content: message }, { role: "assistant", content: record.answer || last.done?.confirmation?.summary || "" });
+    history.push({ role: "user", content: message }, { role: "assistant", content: assistantHistory(last.done) });
     if (last.error) break;
   }
   const run = {
@@ -72,5 +76,5 @@ export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const score = checkCase(testCase, { done: last.done, error: last.error, ...run });
   const packet = judgePacket(testCase, { done: last.done, error: last.error, tools: score.tools });
   const cached = turns.reduce((sum, t) => sum + (t.cached || 0), 0);
-  return { ...score, cached, from: testCase.from, check: testCase.check, turns, packet };
+  return { ...score, cached, from: testCase.from, check: testCase.check, ...(testCase.probe ? { probe: true } : {}), turns, packet };
 };

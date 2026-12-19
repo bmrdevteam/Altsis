@@ -12,6 +12,7 @@ import { createHash } from "crypto";
 import { runEvalCase } from "./caseRun.js";
 import { altOf } from "./liveEval.js";
 import { summarizeQuality } from "./qualityScore.js";
+import { probeLine } from "../../core/turnProbe.js";
 
 export const STALE_MS = 3 * 60 * 1000;
 export const DEFAULT_DAILY_CAP = 10;
@@ -182,6 +183,8 @@ export const summaryView = (doc, { stale = false } = {}) => {
     // 모델 호출 수와 부른 도구 이름(답 원문 없음)도 싣는다: 통과한 문제가 왜 비싼지(한 단계 더 돌았는지) 보려고.
     costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), ...msOf(r), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
     failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
+    // 턴 살핌을 찍기로 한 문제(probe: true)의 턴마다 한 줄. 숫자·도구 이름·꼬리표만이라 공개 로그에 찍어도 된다(core/turnProbe.js).
+    probes: fresh.filter((r) => r.probe).map((r) => ({ id: r.id, pass: Boolean(r.pass), turns: (r.turns || []).map((t) => cut(probeLine(t.probe), 400)) })),
   };
 };
 
