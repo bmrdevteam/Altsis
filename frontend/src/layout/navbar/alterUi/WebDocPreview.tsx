@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useAlterLibs } from "./alterLibs";
 import AnswerIcon from "./answerIcons";
 import { WEB_DOC_ALLOW, WEB_DOC_SANDBOX, canRunWebDoc, webDocId, type TWebDoc } from "./webDoc";
 import {
@@ -83,10 +84,12 @@ export const WebDocPreview = ({ doc, variant }: Props) => {
     };
   }, [wanted, seen]);
 
-  const running = !!done && wanted;
+  // 이미 떠 둔 모습이 있으면 라이브러리 파일을 읽지 않는다.
+  const html = useAlterLibs(wanted ? doc.html : "");
+  const running = !!done && wanted && html !== null;
   const runnerDoc = useMemo(
-    () => (running ? withPreviewCapture(withStorageBridge(doc.html, readWebDocStore(webDocStoreKey(doc.title)))) : ""),
-    [running, doc.html, doc.title],
+    () => (running && html !== null ? withPreviewCapture(withStorageBridge(html, readWebDocStore(webDocStoreKey(doc.title)))) : ""),
+    [running, html, doc.title],
   );
 
   useEffect(() => {
