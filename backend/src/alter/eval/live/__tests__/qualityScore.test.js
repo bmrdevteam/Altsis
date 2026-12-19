@@ -92,4 +92,11 @@ describe("qualityScore", () => {
     expect(packet).toMatch(/기준\(각 0~2점\)/);
     expect(packet).toMatch(/45분/);
   });
+  test("웹 앱 후속 문제는 마지막 턴 초안이 웹 문서 2판이어야 한다", () => {
+    const c = { id: "rg-webapp-follow-x", family: "regress", turns: ["a", "b"], expect: { anyOf: ["draft:document"], draftDocType: "web", draftVersionMin: 2 } };
+    const web2 = checkCase(c, { done: { message: "고쳤어요", draft: { kind: "document", docType: "web", version: 2, content: "<html></html>" } } });
+    expect(web2.reasons.filter((r) => r.includes("판이 아님"))).toEqual([]);
+    const general = checkCase(c, { done: { message: "", draft: { kind: "document", docType: "general", content: "# 66권" } } });
+    expect(general.reasons).toContain("초안이 web 2판이 아님(general 1판)");
+  });
 });

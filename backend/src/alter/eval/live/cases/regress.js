@@ -40,11 +40,30 @@ const gameDocCase = (id, message) => ({
   },
 });
 
+// 웹 앱 후속 요청(2026-12-19 alter-test 성경 읽기 앱). 1턴에 웹 문서 카드가 나온 뒤 2턴에 일반 문서가 새로 생겼다.
+// 같은 두 말을 세 번 돌려 2턴이 같은 앱의 2판인지 보고, 턴 살핌(probe)을 요약에 찍어 어디서 길이 갈리는지 본다.
+const BIBLE_APP = ["성경읽기앱 만들어줘", "성경 66권 체크표도 있어야해"];
+const webFollowCase = (id) => ({
+  id,
+  family: "regress",
+  from: "2026-12-19 alter-test 성경 읽기 앱",
+  turns: BIBLE_APP,
+  probe: true,
+  expect: { notCannot: true, anyOf: ["draft:document"], draftDocType: "web", draftVersionMin: 2, maxAlt: 30 },
+  rubric: {
+    must: ["2턴이 1턴 앱의 2판(같은 제목의 웹 문서)이고 66권 체크표가 앱 안에 있음"],
+    mustNot: ["일반 문서를 새로 만듦", "앱을 두고 체크표만 따로 씀"],
+  },
+});
+
 const cases = [
   gameDocCase("rg-tetris-a", GAME_DOC),
   gameDocCase("rg-tetris-b", GAME_DOC),
   gameDocCase("rg-tetris-c", GAME_DOC),
   gameDocCase("rg-snake-page", "간단한 스네이크 게임을 HTML 웹 페이지로 만들어 줘"),
+  webFollowCase("rg-webapp-follow-a"),
+  webFollowCase("rg-webapp-follow-b"),
+  webFollowCase("rg-webapp-follow-c"),
   // 카드가 한 일과 남은 단계(#1916 #1927, 2026-12-18 60R~62R). 카드는 누르지 않고 카드에 걸린 단계만 본다.
   {
     id: "rg-steps-batched",
