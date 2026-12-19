@@ -70,6 +70,7 @@ const createActivity = defineTool({
   // MCP(학교 밖 AI 앱)는 비공개 활동으로만 제안한다. 사용자가 Altsis에서 확인을 눌러야 저장된다.
   mcpFixed: { publish: false },
   label: "활동 만들기",
+  modelTier: "upper", // 문항·설명 본문이 이 인자다(#2179)
   activity: "활동 만드는 중",
   description:
     "보드에 활동(퀴즈·설문·신청·과제)을 문항까지 채워 비공개로 만듭니다.",
