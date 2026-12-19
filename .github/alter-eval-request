@@ -1,2 +1,2 @@
-/alter-eval model=claude-haiku-5-5
-# #2179 측정 3/3: 하이쿠 5.5 기본 61문제(사용자 "하이쿠도 같이 재기"), 12-19, 오늘만 상한 20회·1000 Alt
+/alter-eval model=claude-haiku-5-5 only=doc-consult-week,doc-lesson-plan,lookup-my-courses,setting-unknown,context-pdf-question
+# #2216 Anthropic 캐시 지정 확인: 하이쿠 5문제, 12-19, 오늘만 상한 21회·950 Alt

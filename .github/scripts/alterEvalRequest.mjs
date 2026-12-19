@@ -17,9 +17,9 @@
  */
 
 export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal"]);
-export const DEFAULT_DAILY_CAP = 12;
+export const DEFAULT_DAILY_CAP = 21; // 12-19 오늘만(하이쿠 캐시 확인 1회), 끝나면 12로
 /** 예전 상한(전체 6회 ≈ 840 Alt)보다 낮게, 전체 기준선 넷쯤. */
-export const DEFAULT_DAILY_ALT = 600;
+export const DEFAULT_DAILY_ALT = 950; // 12-19 오늘만, 끝나면 600으로
 /** 전체 기준선 한 회차(2026-12-18 61문제 137.74 Alt). 쓴 양을 모르는 회차는 이만큼으로 센다. */
 export const FULL_RUN_ALT = 140;
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
