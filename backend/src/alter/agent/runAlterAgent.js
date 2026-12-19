@@ -77,7 +77,7 @@ const depsForMode = (mode, ctx = {}) => {
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
-    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
+    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0, webAppOpen: Boolean(ctx.pageContext?.priorWebApp?.html), // 이 대화에 웹 앱이 있으면 고치기 도구(core/webApp.js)
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")), // Alter 감사 로그 읽기(#1098): 학원 관리자 턴만
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
     schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
@@ -226,7 +226,7 @@ export const runAlterAgent = async ({
     turnFacts.courseTextRead = true;
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
-  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
+  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc, ctx }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({
@@ -290,7 +290,7 @@ export const runAlterAgent = async ({
     guidelines: input.guidelines || "",
     userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
     pageNote: input.pageNote || "",
-    turnData: turnDataFor({ input, notes: turnNotes, turnFacts }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
+    turnData: turnDataFor({ input, notes: turnNotes, turnFacts, ctx }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
     memory,
     procedure: input.procedure || "",
     generate: probe.wrap(generate),

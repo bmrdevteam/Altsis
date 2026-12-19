@@ -1,5 +1,6 @@
 /**
- * 턴 살핌(probe). 한 턴이 어느 길로 갔는지 구조만 남긴다: 받은 기록에 앞 문서 표시가 있었는가, 앞 문서를 찾았는가,
+ * 턴 살핌(probe). 한 턴이 어느 길로 갔는지 구조만 남긴다: 받은 기록에 앞 문서 표시가 있었는가, 앞 글 문서를 찾았는가,
+ * 서버가 대화에서 웹 앱을 읽었는가(몇 판인지),
  * 모델이 어떤 도구를 얼마 길이의 인자로 불렀는가, 도구가 돌려보냈는가, 응답이 출력 한도에서 끊겼는가,
  * 마지막 초안은 도구가 만들었는가 후처리가 만들었는가.
  *
@@ -9,6 +10,7 @@
  */
 import { hasDocMark, hasWebDocMark } from "./draftEdit.js";
 import { webPageFrom } from "./webPage.js";
+import { priorWebAppOf } from "./webApp.js";
 
 const LIMIT = 12;
 const tag = (value, max = 32) => String(value || "").replace(/[^A-Za-z0-9_:.-]/g, "").slice(0, max);
@@ -39,11 +41,12 @@ const callFacts = (call, priorTitle) => {
   } catch {
     chars = 0;
   }
-  const content = typeof args.content === "string" ? args.content : "";
+  const content = typeof args.content === "string" ? args.content : typeof args.html === "string" ? args.html : "";
   return {
     name: tag(call?.name, 64),
     chars,
     ...(content ? { page: Boolean(webPageFrom(content)) } : {}),
+    ...(Array.isArray(args.edits) ? { edits: args.edits.length } : {}),
     ...(priorTitle && typeof args.title === "string" ? { sameTitle: args.title.replace(/\s+/g, "") === priorTitle.replace(/\s+/g, "") } : {}),
   };
 };
@@ -62,8 +65,9 @@ const draftFacts = (draft) =>
  * 한 턴의 살핌. generate와 onEvent를 감싸 고리 밖에서 본다(고리 코드 services/alterAgentProtocol.js는 그대로).
  * loopDone은 후처리 전 고리 결과를 받아 그대로 돌려주고, result는 후처리 뒤 마지막 결과로 살핌을 만든다.
  */
-export const createTurnProbe = ({ history, priorDoc } = {}) => {
-  const priorTitle = priorDoc?.title ? String(priorDoc.title) : "";
+export const createTurnProbe = ({ history, priorDoc, ctx } = {}) => {
+  const webApp = priorWebAppOf(ctx);
+  const priorTitle = String(webApp?.title || priorDoc?.title || "");
   const calls = [];
   const tools = [];
   const finishes = [];
@@ -90,7 +94,8 @@ export const createTurnProbe = ({ history, priorDoc } = {}) => {
       const draft = draftFacts(result?.draft);
       return {
         history: historyFacts(history),
-        prior: priorDoc ? { found: true, web: Boolean(priorDoc.web), version: count(priorDoc.version) || 1, chars: String(priorDoc.content || "").length } : { found: false },
+        prior: priorDoc ? { found: true, chars: String(priorDoc.content || "").length } : { found: false },
+        app: webApp ? { found: true, version: count(webApp.version) || 1, chars: String(webApp.html || "").length } : { found: false },
         calls: calls.slice(0, LIMIT),
         tools: tools.slice(0, LIMIT),
         finishes: finishes.slice(0, LIMIT),
@@ -112,8 +117,9 @@ export const cleanProbe = (probe) => {
   const d = (one) => (one ? { kind: tag(one.kind), docType: tag(one.docType), version: count(one.version), chars: count(one.chars) } : null);
   return {
     history: { rows: count(h.rows), docMarks: count(h.docMarks), webMarks: count(h.webMarks), lastMarkChars: count(h.lastMarkChars) },
-    prior: p.found ? { found: true, web: p.web === true, version: count(p.version), chars: count(p.chars) } : { found: false },
-    calls: list(probe.calls, (c) => ({ name: tag(c?.name, 64), chars: count(c?.chars), ...(typeof c?.page === "boolean" ? { page: c.page } : {}), ...(typeof c?.sameTitle === "boolean" ? { sameTitle: c.sameTitle } : {}) })),
+    prior: p.found ? { found: true, chars: count(p.chars) } : { found: false },
+    app: probe.app?.found ? { found: true, version: count(probe.app.version), chars: count(probe.app.chars) } : { found: false },
+    calls: list(probe.calls, (c) => ({ name: tag(c?.name, 64), chars: count(c?.chars), ...(typeof c?.page === "boolean" ? { page: c.page } : {}), ...(Number.isFinite(c?.edits) ? { edits: count(c.edits) } : {}), ...(typeof c?.sameTitle === "boolean" ? { sameTitle: c.sameTitle } : {}) })),
     tools: list(probe.tools, (t) => ({ name: tag(t?.name, 64), status: tag(t?.status, 8), ...(t?.code ? { code: tag(t.code, 40) } : {}) })),
     finishes: list(probe.finishes, (f) => tag(f, 24)),
     loopDraft: d(probe.loopDraft),
@@ -126,10 +132,10 @@ export const cleanProbe = (probe) => {
 export const probeLine = (probe) => {
   const p = cleanProbe(probe);
   if (!p) return "살핌 없음";
-  const calls = p.calls.map((c) => `${c.name}(${c.chars}자${c.page === true ? ",html" : c.page === false ? ",글" : ""}${c.sameTitle === false ? ",제목다름" : ""})`).join("+") || "도구없음";
+  const calls = p.calls.map((c) => `${c.name}(${c.chars}자${c.page === true ? ",html" : c.page === false ? ",글" : ""}${Number.isFinite(c.edits) ? `,바꿀곳${c.edits}` : ""}${c.sameTitle === false ? ",제목다름" : ""})`).join("+") || "도구없음";
   const sent = p.tools.filter((t) => t.code).map((t) => `${t.name}:${t.code}`).join(",");
   const cut = p.finishes.filter((f) => f === "length").length;
-  const prior = p.prior.found ? `앞문서 ${p.prior.web ? "웹" : "일반"}${p.prior.version}판(${p.prior.chars}자)` : "앞문서 없음";
+  const prior = [p.app.found ? `앱 ${p.app.version}판(${p.app.chars}자)` : "앱 없음", p.prior.found ? `앞글문서(${p.prior.chars}자)` : ""].filter(Boolean).join("·");
   const draft = p.draft ? `초안 ${p.draft.docType || p.draft.kind} ${p.draft.version}판(${p.from})` : "초안 없음";
   return [`기록 표시${p.history.docMarks}·웹${p.history.webMarks}(${p.history.lastMarkChars}자)`, prior, calls, sent ? `돌려보냄 ${sent}` : "", `끊김${cut}`, draft].filter(Boolean).join(" · ");
 };
