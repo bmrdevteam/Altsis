@@ -53,7 +53,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     details,
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
-      kind: "tool",
+      kind: "tool", ...(ctx?.cardChoice && !items ? { choice: ctx.cardChoice } : {}), // 사람이 카드에서 고르는 칸(core/cardChoice.js)
       ...(items ? { items } : { input }),
       role,
       seasonId: ctx?.seasonId || "",

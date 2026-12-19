@@ -6,6 +6,8 @@
 import { handleMcpMessage, listMcpTools } from "../../src/alter/mcp/server.js";
 import { saveMcpDraft } from "../../src/routes/alterMcpHandler.js";
 import { NAME_MASK } from "../../src/alter/mcp/output.js";
+import { redeemDispatch } from "../../src/alter/skills/dispatch.js";
+import { loadRecord } from "../../src/alter/skills/confirmationStore.js";
 
 const SITE = "https://next.example.org";
 const board = { _id: "b".repeat(24), name: "개발자 보드", school: "s1" };
@@ -55,6 +57,27 @@ describe("MCP 제안 도구", () => {
     expect(out.summary).toContain("비공개 초안");
     expect(out.summary).toContain("확인을 눌러야 저장됩니다");
     expect(out.links).toEqual([{ kind: "page", title: "Altsis에서 확인하고 저장", url: `${SITE}/alter/open/conv1` }]);
+  });
+
+  test("공개 범위는 밖의 AI가 아니라 저장하는 사람이 카드에서 고른다(기본 비공개)", async () => {
+    let card = null;
+    const reply = await handleMcpMessage(call("write_post", { board: "개발자", title: "편성기", content: "초안" }), {
+      loadContext: async () => ctx(),
+      saveDraft: async (runCtx, tool, result) => {
+        card = result.confirmation;
+        return { path: "/alter/open/conv2" };
+      },
+    });
+    expect(card.choice).toMatchObject({ field: "publish", value: "private" });
+    expect(card.choice.options.map((one) => one.key)).toEqual(["private", "board"]);
+    expect(card.summary).toContain("공개 범위는 저장할 때 아래에서 고릅니다");
+    expect(reply.result.structuredContent.summary).toContain("공개 범위를 고르고 확인을 눌러야");
+    // 카드에 없는 보기는 카드를 쓰기 전에 거절한다(카드는 그대로 남아 다시 고를 수 있다).
+    const bad = await redeemDispatch({ academyId: "acad", actorId: "u1", user, confirmationId: card.id, action: "proceed", choice: "everyone" });
+    expect(bad).toMatchObject({ ok: false, code: "INVALID" });
+    const kept = await loadRecord("acad", card.id);
+    expect(kept.consumed).toBe(false);
+    expect(kept.payload.choice.options.find((one) => one.key === "board").value).toBe(true);
   });
 
   test("대화에 놓을 곳이 없으면 저장되지 않았다고 오류로 알린다", async () => {
