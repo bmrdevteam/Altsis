@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-tetris-a,rg-tetris-b,rg-tetris-c,rg-snake-page
-# 할 수 있는 일 판단: 테트리스 같은 말 세 번·스네이크(#2114 뒤, 12-19)
+/alter-eval set=regress only=rg-webapp-follow-a,rg-webapp-follow-b,rg-webapp-follow-c
+# 웹 앱 후속 요청 턴 살핌: 성경 읽기 앱 두 말 세 번(#2174 뒤, 12-19)
