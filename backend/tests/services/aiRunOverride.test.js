@@ -24,6 +24,8 @@ describe("측정 회차 모델·추론 강도 덮어쓰기", () => {
     expect(parseAiRunOverride({ tools: "Native" })).toEqual({ tools: "native" });
     expect(parseAiRunOverride({ tier: "upper" })).toEqual({ tier: "upper" });
     expect(() => parseAiRunOverride({ tier: "max" })).toThrow(AiRunOverrideError);
+    expect(parseAiRunOverride({ tier: "upper", upper: "gpt-6-x" })).toEqual({ tier: "upper", upper: "gpt-6-x" });
+    expect(() => parseAiRunOverride({ upper: "gpt 6; rm" })).toThrow(AiRunOverrideError);
     expect(() => parseAiRunOverride({ tools: "both" })).toThrow(AiRunOverrideError);
     expect(runGeminiTools()).toBe("");
     const seen = await withAiRunOverride({ tools: "native" }, async () => {
