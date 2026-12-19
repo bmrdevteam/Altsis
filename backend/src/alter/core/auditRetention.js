@@ -6,6 +6,7 @@
  */
 
 import { maskSensitiveText } from "./safety.js";
+import { cleanProbe } from "./turnProbe.js";
 
 export const DEFAULT_SCHOOL_YEAR_START = Object.freeze({ month: 3, day: 1 });
 
@@ -32,6 +33,8 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
   // 턴 기록(#875, decision "trace"): 단계 줄과 붙은 턴 노트 id. 소유자만 본다.
   "stages",
   "noteIds",
+  // 턴 살핌(core/turnProbe.js): 앞 문서·도구 이름과 인자 길이·끊김·초안 출처. 글은 없다.
+  "probe",
 ]);
 
 export const AUDIT_OMITTED = Object.freeze([
@@ -149,6 +152,8 @@ export const toAuditRecord = (input = {}, now = new Date()) => {
   if (stages.length) record.stages = stages;
   const noteIds = traceNoteIds(input.noteIds);
   if (noteIds.length) record.noteIds = noteIds;
+  const probe = cleanProbe(input.probe);
+  if (probe) record.probe = probe;
   return record;
 };
 

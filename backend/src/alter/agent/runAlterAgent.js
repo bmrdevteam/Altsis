@@ -14,7 +14,7 @@ import { requiredReads } from "./requiredReads.js";
 import { preloadTurn } from "./preload.js";
 import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
-import { createTurnTracer } from "./turnTrace.js";
+import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
@@ -225,7 +225,7 @@ export const runAlterAgent = async ({
     turnFacts.courseTextRead = true;
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
-  const priorDoc = priorDocFromHistory(input.history);
+  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({
@@ -293,11 +293,11 @@ export const runAlterAgent = async ({
     pageNote: input.pageNote || "",
     memory,
     procedure: input.procedure || "",
-    generate,
-    onEvent,
+    generate: probe.wrap(generate),
+    onEvent: probe.listen(onEvent),
     maxToolSteps: stepLimit(limits.maxToolSteps),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
-  }), { needsModel: true });
+  }).then(probe.loopDone), { needsModel: true });
 
   // 초안 자체 검토는 에이전트 프롬프트 없이 검토 지시만으로 부르고(펜스 방식은 시스템 프롬프트를 다시 그린다), 비용은 이 턴에 더한다.
   const reviewGenerate =
@@ -346,7 +346,7 @@ export const runAlterAgent = async ({
     .map((step) => String(step.name));
   const scheduleProposal = result.scheduleProposal || null;
   const { text } = await runSteps([FINAL_TEXT_STEP], state, env, stageTrace);
-  recordTrace({ stop: result.stop, tokens: reportedUsage });
+  recordTrace({ stop: result.stop, tokens: reportedUsage, probe: probe.result(result) });
   return {
     text,
     links: result.links || [],
@@ -369,6 +369,6 @@ export const runAlterAgent = async ({
     ...(schoolContext ? { schoolContext: true } : {}),
     // 단계 기록과 붙은 노트 id(사용자 글 없음). 감사 로그에도 턴 기록으로 남는다(agent/turnTrace.js).
     stages: stageTrace.stages, cost: withNestedCost(cost.rows(), result.nestedUsage), // 호출별 토큰(측정 화면이 기록)
-    turnNoteIds: turnNotes.applied.map((note) => note.id),
+    turnNoteIds: turnNotes.applied.map((note) => note.id), probe: probe.result(result),
   };
 };
