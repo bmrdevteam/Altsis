@@ -5,6 +5,7 @@ import { hasDocMark, hasWebDocMark, isDocEdit, priorDocFromHistory, unmarkDoc } 
 import { POST_STEPS } from "../postProcess/steps.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { editNote } from "../turnNotes/local.js";
+import { turnDataFor } from "../turnData.js";
 
 // 2026-12-18 시험 서버: "성경읽기 앱 만들어줘" 뒤 "성경읽기 체크표가 있어야지"에 웹 문서를 고치지 않고
 // 일반 문서 「매일 성경」을 새로 만들었다. 고친 웹 문서도 이름이 바뀌어 다른 문서처럼 보였다.
@@ -38,6 +39,16 @@ describe("기록 줄의 웹 앱은 글 문서 고치기로 보지 않는다", ()
     expect(first.summary).toContain("make_web_app");
     const again = await writeDocument.handler(ctx, { title: "성경 읽기 앱", content: APP });
     expect(again.draft).toMatchObject({ docType: "general", title: "성경 읽기 앱" });
+  });
+
+  test("서버가 대화에서 읽은 웹 앱은 턴 자료(남이 쓴 글 칸)로 싣는다", () => {
+    const facts = {};
+    const ctx = { pageContext: { priorWebApp: { title: "성경 읽기 앱", html: APP, version: 2 } } };
+    const data = turnDataFor({ input: {}, notes: {}, turnFacts: facts, ctx });
+    expect(data).toContain("[이 대화의 웹 앱] 「성경 읽기 앱」 2판");
+    expect(data).toContain("edit_web_app");
+    expect(facts.untrustedRead).toBe(true);
+    expect(turnDataFor({ input: {}, notes: {}, turnFacts: {}, ctx: {} })).toBe("");
   });
 
   test("글 문서 고치기 안내에는 웹 앱 분기가 없다", () => {

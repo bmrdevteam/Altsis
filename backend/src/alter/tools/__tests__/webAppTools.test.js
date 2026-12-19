@@ -1,7 +1,6 @@
 import makeWebApp from "../defs/makeWebApp.tool.js";
 import editWebApp from "../defs/editWebApp.tool.js";
 import { applyEdits, priorWebAppOf, webAppFromDraft, webAppTurnData } from "../../core/webApp.js";
-import { turnDataFor } from "../../agent/turnData.js";
 
 // 2026-12-19 시험 서버 측정: "성경읽기앱 만들어줘" 세 번 중 두 번이 글 문서였다. 앱은 앱 도구가 만들고,
 // 고칠 앱은 서버가 대화에서 읽으며(context.priorWebApp), 판은 서버가 올린다.
@@ -34,9 +33,6 @@ describe("core/webApp", () => {
     expect(text).toContain("edit_web_app");
     expect(text).toContain("<button>홈</button>");
     expect(webAppTurnData(null)).toBe("");
-    const facts = {};
-    expect(turnDataFor({ input: {}, notes: {}, turnFacts: facts, ctx: withApp(2) })).toContain("[이 대화의 웹 앱]");
-    expect(facts.untrustedRead).toBe(true);
   });
 });
 
