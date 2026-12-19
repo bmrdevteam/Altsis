@@ -25,6 +25,7 @@ import { AltSheet } from "../models/AltSheet.js";
 import { AltSheetOpen } from "../models/AltSheetOpen.js";
 import { AltSheetRow } from "../models/AltSheetRow.js";
 import { Archive } from "../models/Archive.js";
+import { Attendance } from "../models/Attendance.js";
 import { Board } from "../models/Board.js";
 import { BoardFavorite } from "../models/BoardFavorite.js";
 import { CalendarEvent } from "../models/CalendarEvent.js";
@@ -75,6 +76,7 @@ export {
   AltSheetOpen,
   AltSheetRow,
   Archive,
+  Attendance,
   Board,
   BoardFavorite,
   CalendarEvent,
