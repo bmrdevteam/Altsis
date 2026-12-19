@@ -2782,4 +2782,53 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+
+/* 「내 AI에 맡기기」(Alter 요청함): 답 아래 작은 단추와 밖으로 나갈 요청 글 미리보기. */
+.handoff {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+.handoffButton {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default-color);
+  background: var(--background-color);
+  color: var(--text-color);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.handoffPreview {
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text-color);
+
+  pre {
+    margin: 6px 0;
+    max-height: 200px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 12px;
+  }
+}
+
+.handoffActions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
 }

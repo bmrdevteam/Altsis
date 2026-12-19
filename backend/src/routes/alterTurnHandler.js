@@ -11,6 +11,7 @@ import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
+import { handoffFromTurn } from "../alter/inbox/turnHandoff.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
@@ -55,6 +56,7 @@ export const turnReply = (result, conversationId) => ({
   })),
   scheduleProposal: result.scheduleProposal || null,
   confirmation: result.confirmation || null,
+  ...(result.handoff?.messageId ? { handoff: { kind: result.handoff.kind, messageId: result.handoff.messageId } } : {}), // 「내 AI에 맡기기」 단추(본문은 미리보기가 다시 짓는다)
   customSkill: result.customSkill || null,
   ...(result.schoolContext ? { schoolContext: true } : {}),
   // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
@@ -312,6 +314,7 @@ export const runAlter = async (req, res) => {
       result.scheduleProposal = { ...result.scheduleProposal, id: crypto.randomBytes(16).toString("hex") };
     }
 
+    if (result) result.handoff = handoffFromTurn({ ...result, fallbackRequest: message });
     let savedConversationId = conversationId;
     if (persist !== false) {
       try {
@@ -331,7 +334,7 @@ export const runAlter = async (req, res) => {
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,
-          confirmation: result.confirmation || null,
+          confirmation: result.confirmation || null, handoff: result.handoff,
           customSkill: result.customSkill || null,
           schoolContext: result.schoolContext === true, outcome: result.outcome || null,
           scheduleProposal: result.scheduleProposal || null,
@@ -351,6 +354,7 @@ export const runAlter = async (req, res) => {
           markWorking: false,
         });
         savedConversationId = String(saved.conversation._id);
+        if (result.handoff) result.handoff.messageId = String(saved.messages?.find((row) => row.role === "assistant")?._id || "");
       } catch (persistErr) {
         logger.error(`alter persist done: ${persistErr.message}`);
       }
