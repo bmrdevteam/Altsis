@@ -837,15 +837,7 @@ const anthropicGenerate = async ({
 }) => {
   const response = await anthropicPostMessages(
     apiKey,
-    anthropicBuildBody({
-      model,
-      systemInstruction,
-      messages,
-      temperature,
-      maxTokens,
-      tools,
-      toolChoice,
-    })
+    anthropicBuildBody({ model, systemInstruction, messages, temperature, maxTokens, tools, toolChoice })
   );
 
   const data = await response.json();
