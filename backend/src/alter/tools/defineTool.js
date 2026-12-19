@@ -121,6 +121,9 @@ export const defineTool = (spec) => {
     // use_skill이 없는 스킬을 불렀을 때·open_work 설명·「못 한다」 되돌림이 이 칸으로 실린 도구를 찾는다(core/makers.js).
     // 2026-12-19 테트리스 사례: 문서 도구가 실려 있는데 「만들 수 없다」로 끝나거나 업무 갈래를 넷 열고서야 문서를 만들었다.
     makes: typeof spec.makes === "string" ? spec.makes.trim().slice(0, 120) : "",
+    // 이 도구의 인자가 곧 긴 결과물이면 "upper"(#2179). 모델이 이 도구를 부른 단계만 학원 모델의 승급 모델로 다시 쓴다
+    // (agent/draftUpgrade.js). 승급할지·한도는 모델 호출 칸을 아는 쪽(services/aiModelTier.js)이 정한다.
+    modelTier: spec.modelTier === "upper" ? "upper" : "base",
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
