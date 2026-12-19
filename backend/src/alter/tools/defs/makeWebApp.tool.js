@@ -47,7 +47,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 기본 스타일은 <link data-alter-lib=\"app\">(.card .btn .btn-primary .tabs .tab .grid .badge .progress, 다크 모드 자동), 수식은 <script data-alter-lib=\"katex\"></script>로 부릅니다.",
+    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다. 스타일은 <link data-alter-lib=\"app\">(.card .btn .btn-primary .tabs .tab .grid, 다크 모드 자동), 수식은 data-alter-lib=\"katex\" 스크립트로 부릅니다.",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {
