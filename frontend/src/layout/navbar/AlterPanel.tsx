@@ -4716,9 +4716,9 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "pending" ? (
               // 상자 카드 대신 대화 안의 짧은 줄과 작은 버튼(피클 방식). 답 본문과 같은 문구는 다시 쓰지 않는다.
               <div className={style.inlineActions}>
-                {confirmationDetails(msg.confirmation).length ? (
+                {confirmationDetails(msg.confirmation).length || msg.confirmation.choice ? (
                   // 항목 표가 있으면 글 요약 대신 표를 보인다(#706). 겹침 같은 사실은 표 아래 문단에 있다.
-                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} />
+                  <ConfirmationDetails details={confirmationDetails(msg.confirmation)} shownText={msg.content || ""} card={msg.confirmation} />
                 ) : unshownCardSummary(msg) ? (
                   <div className={style.inlineActionsText}>{unshownCardSummary(msg)}</div>
                 ) : null}
