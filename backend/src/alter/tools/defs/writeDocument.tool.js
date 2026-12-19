@@ -29,7 +29,7 @@ const QUESTION_ONLY =
 const CONTENT_MAX = 20000;
 // 웹 문서는 막힌 창(인터넷·바깥 파일 없음)에서 돈다(frontend alterUi/webDoc.ts의 CSP).
 const INLINE_WEB_FILES =
-  "웹 문서는 인터넷과 바깥 파일을 쓸 수 없는 막힌 창에서 실행됩니다. 바깥 주소의 스크립트·스타일·글꼴을 부르지 말고 CSS·JS를 모두 HTML 한 파일 안에 넣어 write_document를 다시 부르세요.";
+  "웹 문서는 인터넷과 바깥 파일을 쓸 수 없는 막힌 창에서 실행됩니다. 바깥 주소의 스크립트·스타일·글꼴을 부르지 말고, fetch·API 연동처럼 바깥과 주고받는 코드도 쓰지 마세요(늘 실패합니다). CSS·JS·데이터를 모두 HTML 한 파일 안에 넣어 write_document를 다시 부르세요. 데이터가 너무 커서 담을 수 없으면 그 사실을 사용자에게 그대로 말하세요.";
 // 요청한 언어와 다른 본문은 한 번 돌려보내 다시 쓰게 한다. 프롬프트가 한국어라 저가 모델은 영어 요청에도
 // 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
 const WRONG_LANGUAGE =
@@ -158,7 +158,7 @@ export default defineTool({
       // 앞 웹 문서를 고친 것이면 몇 번째 판인지 카드와 다음 턴 기록에 싣는다.
       const version = edited && ctx.priorDoc?.web ? (ctx.priorDoc.version || 1) + 1 : 1;
       return {
-        summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 ${version > 1 ? `${version}판으로 고쳤습니다` : "만들었습니다"}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${editNote ? ` ${editNote}` : ""}`,
+        summary: `「${title}」 웹 문서(HTML ${page.length.toLocaleString("ko-KR")}자)를 ${version > 1 ? `${version}판으로 고쳤습니다` : "만들었습니다"}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${outsideFiles(page).length ? " 이 문서의 바깥 파일·통신(fetch·API)은 막힌 창에서 실패합니다. 답에서 연동됐다고 말하지 말고 그 부분은 동작하지 않는다고 알리세요." : ""}${editNote ? ` ${editNote}` : ""}`,
         display: `「${title}」 웹 문서 HTML ${page.length.toLocaleString("ko-KR")}자 작성`,
         draft: { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode, ...(version > 1 ? { version } : {}) },
       };

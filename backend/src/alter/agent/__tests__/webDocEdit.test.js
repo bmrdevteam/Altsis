@@ -1,4 +1,6 @@
-import { WEB_DOC_TYPE, webPageIn } from "../../core/webPage.js";
+import { WEB_DOC_TYPE, outsideFiles, webPageIn } from "../../core/webPage.js";
+import { cutOffCall, unbackedCard } from "../../core/unbackedLookup.js";
+import { createFinalChecks } from "../finalChecks.js";
 import { hasDocMark, hasWebDocMark, isDocEdit, priorDocFromHistory, unmarkDoc } from "../../core/draftEdit.js";
 import { POST_STEPS } from "../postProcess/steps.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
@@ -107,6 +109,35 @@ describe("기록 머리 줄을 흉내 낸 제목·본문", () => {
     const out = await step.run(state, env);
     expect(out.result.draft).toEqual({ kind: "document", title: "성경 읽기 앱", content: APP2, docType: WEB_DOC_TYPE, writeMode: "refine", version: 2 });
     expect(out.result.text).not.toContain("[작성한");
+  });
+});
+
+// 2026-12-19 시험 서버: 후속 요청 다섯 번에 "미리보기 카드로 만들어 드렸습니다"라고 했지만 카드가 없었다(도구 호출 없음).
+describe("카드가 없는데 카드가 있다고 한 답", () => {
+  const byName = new Map([["write_document", { readOnly: true, makes: "문서·웹 페이지" }]]);
+
+  test("이번 턴 카드가 없으면 카드를 말한 문장을 되돌리고, 앞 턴·부정 문장은 넘긴다", () => {
+    const said = "성경 66권 목록을 반영해 미리보기 카드로 만들어 드렸습니다. 카드에서 확인해 보세요.";
+    expect(unbackedCard({ text: said, byName })[0].tool).toContain("write_document");
+    expect(unbackedCard({ text: "앞서 만든 카드에서 실행해 보세요.", byName })).toEqual([]);
+    expect(unbackedCard({ text: "카드를 만들지 못했습니다.", byName })).toEqual([]);
+    expect(unbackedCard({ text: "체크표를 넣었어요.", byName })).toEqual([]);
+  });
+
+  test("되돌림 목록이 카드 없는 답과 출력 한도에서 끊긴 응답을 한 번 되돌린다", () => {
+    const turn = { draft: null, confirmation: null, unread: () => [], byName, called: new Set(), read: new Set(), userMessage: "아니라고", finish: "" };
+    const checks = createFinalChecks();
+    const hit = checks.next("수정해 미리보기 카드로 만들어 드렸습니다.", turn);
+    expect(hit.id).toBe("read");
+    expect(hit.payload.note).toContain("카드를 하나도 만들지 않았는데");
+    expect(createFinalChecks().next("다 만들었어요.", { ...turn, finish: "length" }).payload.note).toContain("출력 길이 한도");
+    expect(createFinalChecks().next("수정해 미리보기 카드로 만들어 드렸습니다.", { ...turn, draft: { kind: "document" } })).toBeNull();
+    expect(cutOffCall({ finish: "stop" })).toEqual([]);
+  });
+
+  test("막힌 창에서 실패하는 바깥 통신(fetch)도 한 번 돌려보낸다", () => {
+    expect(outsideFiles("<script>fetch('https://bible.example/api')</script>")).toHaveLength(1);
+    expect(outsideFiles(APP2)).toHaveLength(0);
   });
 });
 

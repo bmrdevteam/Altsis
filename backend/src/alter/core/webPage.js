@@ -55,5 +55,9 @@ export const proseField = (draft) => {
 // 바깥 주소에서 불러오는 스크립트·스타일(<script src="https://…">, <link href="//…">, @import url(http…)).
 const OUTSIDE_FILE = /<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']?(?:https?:)?\/\/[^"'\s>]+|@import\s+(?:url\()?["']?(?:https?:)?\/\/[^"')\s]+/gi;
 
-/** 웹 문서가 바깥에서 불러오는 파일들. 막힌 창(CSP)에서는 읽히지 않는다. */
-export const outsideFiles = (html) => String(html || "").match(OUTSIDE_FILE) || [];
+// 바깥과 주고받는 스크립트(fetch·XHR·웹소켓·EventSource). 막힌 창은 connect-src 'none'이라 늘 실패한다.
+// 2026-12-19 시험 서버: "성경 본문도 읽게"에 Alter가 공개 성경 API를 fetch로 "연동했다"고 했지만 막힌 창에선 될 수 없다.
+const NETWORK_CALL = /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\s*\(|\bnew\s+EventSource\s*\(|\bnavigator\.sendBeacon\s*\(/g;
+
+/** 웹 문서가 바깥에서 불러오는 파일들과 바깥과 주고받는 호출. 막힌 창(CSP)에서는 모두 실패한다. */
+export const outsideFiles = (html) => [...(String(html || "").match(OUTSIDE_FILE) || []), ...(String(html || "").match(NETWORK_CALL) || [])];
