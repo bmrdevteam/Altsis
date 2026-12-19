@@ -270,7 +270,8 @@ export const flush = async () => {
   });
 };
 
-export const composer = () => screen.getByPlaceholderText(/예: 오늘 내 할 일|메시지를 입력하세요/);
+// 입력 칸은 안내 글 없이 칸 이름(aria-label)으로 찾는다(2026-12-19 안내 글을 뺌).
+export const composer = () => screen.getByRole("textbox", { name: "Alter에게 보낼 말" });
 
 /** 입력란에 쓰고 보내기를 누른다. */
 export const sendMessage = async (text: string) => {
