@@ -6,6 +6,9 @@
  */
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { createStageTrace } from "./postProcess/index.js";
+import { cleanProbe } from "../core/turnProbe.js";
+
+export { createTurnProbe } from "../core/turnProbe.js";
 
 /** 턴이 어떻게 끝났는가. 실패한 단계 > 고리 멈춤 규칙(core/loopStop.js) > 정상. */
 export const turnOutcomeCode = ({ failed, stop } = {}) => {
@@ -15,7 +18,7 @@ export const turnOutcomeCode = ({ failed, stop } = {}) => {
 };
 
 /** 감사 기록 한 줄. 쓰는 쪽(services/alterAudit.js toAuditRecord)이 길이와 모양을 다시 줄인다. */
-export const turnTraceEntry = ({ ctx, skillGate, mode, stages, noteIds, stop, failed, tokens }) => ({
+export const turnTraceEntry = ({ ctx, skillGate, mode, stages, noteIds, stop, failed, tokens, probe }) => ({
   academyId: ctx?.academyId,
   userId: String(ctx?.user?._id || ""),
   role: skillGate?.actor?.role || "",
@@ -28,6 +31,8 @@ export const turnTraceEntry = ({ ctx, skillGate, mode, stages, noteIds, stop, fa
   ...(Number.isFinite(Number(tokens?.totalTokens)) ? { costEstimate: Number(tokens.totalTokens) } : {}),
   stages,
   noteIds,
+  // 턴 살핌(core/turnProbe.js): 앞 문서·도구·끊김·초안 출처. 구조만 있고 글은 없다.
+  ...(cleanProbe(probe) ? { probe: cleanProbe(probe) } : {}),
 });
 
 /**

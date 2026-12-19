@@ -53,6 +53,12 @@ export const formatSummary = (run, { base = "" } = {}) => {
     for (const f of failures.slice(0, 30)) lines.push(`- \`${f.id}\` (${f.alt} Alt) ${(f.reasons || []).join("; ")}${f.calls?.length ? ` · 부른 도구: ${f.calls.join(" → ")}` : ""}`);
     if (failures.length > 30) lines.push(`- …그 밖 ${failures.length - 30}개`);
   }
+  // 턴 살핌(backend/src/alter/core/turnProbe.js): 앞 문서를 찾았는지, 부른 도구와 인자 길이, 끊김, 마지막 초안을 누가 만들었는지.
+  const probes = run.probes || [];
+  if (probes.length) {
+    lines.push("", "턴 살핌 (문제·턴마다):");
+    for (const p of probes) (p.turns || []).forEach((line, i) => lines.push(`- \`${p.id}\`${p.pass ? "" : "✗"} ${i + 1}턴: ${line}`));
+  }
   lines.push("", `회차 id \`${run.id}\` · 답 원문은 시험 서버에서 로그인한 관리자만 봅니다${base ? ` (${base}/api/ai/alter/eval/runs/${run.id}?detail=1)` : ""}.`);
   return lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n");
 };
