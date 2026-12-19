@@ -1,7 +1,7 @@
 /**
  * AI 작업 요청 턴: 모델 없이 요청을 꾸리고(학생은 안 됨), 가져온 답변을 초안으로 읽는다.
  */
-import { buildAiTaskTurn, NO_SOURCE_TEXT, readAiTaskAnswer, STUDENT_TEXT, activitySourceText } from "../../src/services/alterAiTask.js";
+import { buildAiTaskTurn, NO_SOURCE_TEXT, readAiTaskAnswer, SOURCE_MAX, STUDENT_TEXT, activitySourceText } from "../../src/services/alterAiTask.js";
 
 const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [] };
 const deps = { isStudent: async () => false, studentNames: async () => ["김철수"], guidelines: async () => "### 가정통신문\n존댓말로", code: () => "K7Q2M" };
@@ -76,5 +76,27 @@ describe("readAiTaskAnswer", () => {
   test("activity source keeps only fields an outside AI can read", () => {
     const text = activitySourceText({ title: "t", fields: [{ _id: "x", label: "q", type: "radio", options: ["a"], correctAnswer: "a", hidden: true }], settings: { quizMode: true } });
     expect(JSON.parse(text)).toEqual({ title: "t", description: "", fields: [{ label: "q", type: "radio", options: ["a"], correctAnswer: "a" }], settings: { quizMode: true } });
+  });
+});
+
+describe("web documents through the answer path", () => {
+  test("a cut page is held as partial with no draft; the continuation becomes a web draft", async () => {
+    const first = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "퀴즈" }, text: "[Altsis #K7Q2M]\n```html\n<!doctype html><html><body><script>let a = 1;" });
+    expect(first.result.draft).toBeNull();
+    expect(first.result.text).toContain("이어서 써 줘");
+    expect(first.partial.content).toContain("let a = 1;");
+    const second = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "퀴즈" }, text: "</script></body></html>", partial: first.partial });
+    expect(second.partial).toBeUndefined();
+    expect(second.result.draft).toMatchObject({ kind: "document", docType: "web", source: "aiTask" });
+    expect(second.result.text).toContain("웹 문서 초안을 받았어요");
+  });
+
+  test("a long screen document is sent whole up to the limit, and says when it was cut", async () => {
+    const text = "가".repeat(SOURCE_MAX + 10);
+    const out = await buildAiTaskTurn({ ...base, mode: { revise: { from: "screen", document: { title: "긴 문서", content: text } } }, message: "다듬어 줘" }, deps);
+    const file = out.aiTask.files.find((f) => f.role === "source");
+    expect(file.text).toContain("(여기서 잘렸어요: 전체");
+    expect(file.text.length).toBeLessThan(SOURCE_MAX + 100);
+    expect(out.text).toContain("지금 문서 파일은 길어서");
   });
 });

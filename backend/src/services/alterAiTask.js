@@ -13,7 +13,8 @@
 import mongoose from "mongoose";
 import { AI_TASK_KINDS, isAiTaskKind, maskOutgoing, newTaskCode, answerCodeIn } from "../alter/aiTask/contract.js";
 import { askFromConversation, requestText, rulesText, taskTitle } from "../alter/aiTask/request.js";
-import { activityRead, cleanAnswer, readDocumentAnswer, DOC_CONTENT_MAX } from "../alter/aiTask/answer.js";
+import { activityRead, cleanAnswer, readDocumentAnswer } from "../alter/aiTask/answer.js";
+import { WEB_DOC_MAX_BYTES } from "../alter/core/webPage.js";
 import { particle } from "../alter/core/particle.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { AlterConversation, AlterMessage, Registration, School, Season } from "../models/index.js";
@@ -23,7 +24,9 @@ import { normalizeActivityDraft, parseActivityDraftResponse } from "./aiSkills.j
 
 const plain = (text, extra = {}) => ({ skill: "agent", text, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ...extra });
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
-const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
+// 보내는 파일 한 개의 한도: 받을 수 있는 가장 큰 결과(웹 문서)와 같다. 넘으면 잘랐다고 파일 끝과 카드에 밝힌다.
+export const SOURCE_MAX = WEB_DOC_MAX_BYTES;
+const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max)}\n\n(여기서 잘렸어요: 전체 ${text.length.toLocaleString("ko-KR")}자)`);
 
 export const STUDENT_TEXT = "AI 작업 요청은 선생님만 쓸 수 있어요.";
 export const NO_SOURCE_TEXT = "고칠 내용을 찾지 못했어요. 초안이나 문서·활동 화면에서 다시 골라 주세요.";
@@ -55,7 +58,7 @@ const schoolGuidelines = async (academyId, seasonId, kind) => {
 /** 내 대화의 답 말풍선(초안 또는 요청이 달린 것). */
 export const ownAssistantMessage = async (academyId, user, messageId) => {
   if (!mongoose.isValidObjectId(String(messageId || ""))) return null;
-  const msg = await AlterMessage(academyId).findOne({ _id: messageId, role: "assistant", isDeleted: false }).lean();
+  const msg = await AlterMessage(academyId).findOne({ _id: messageId, role: "assistant", isDeleted: false }).select("+aiTaskPartial").lean();
   if (!msg) return null;
   const conv = await AlterConversation(academyId).findOne({ _id: msg.conversation, user: user._id, isDeleted: false }).select("season school").lean();
   return conv ? { msg, conv } : null;
@@ -122,20 +125,24 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
   const rules = maskOutgoing(rulesText({ kind, code, guidelines, revise: Boolean(source) }), names);
   const files = [{ name: "작성 규칙.txt", text: rules.text, role: "rules" }];
   let masked = ask.masked + rules.masked;
+  const cut = [];
   if (source) {
-    const body = maskOutgoing(clip(source.text, DOC_CONTENT_MAX), names);
+    const body = maskOutgoing(clip(source.text, SOURCE_MAX), names);
+    if (source.text.length > SOURCE_MAX) cut.push(kind === "activity" ? "지금 활동" : "지금 문서");
     masked += body.masked;
     files.push({ name: kind === "activity" ? "지금 활동.txt" : "지금 문서.txt", text: body.text, role: "source" });
   }
   for (const att of Array.isArray(context.attachments) ? context.attachments : []) {
     if (att?.kind !== "text" || !textOf(att.text)) continue;
-    const body = maskOutgoing(clip(String(att.text), DOC_CONTENT_MAX), names);
+    const body = maskOutgoing(clip(String(att.text), SOURCE_MAX), names);
+    if (String(att.text).length > SOURCE_MAX) cut.push(textOf(att.name) || "첨부");
     masked += body.masked;
     files.push({ name: `${textOf(att.name).replace(/\.[^.]+$/, "") || "첨부"}.txt`, text: body.text, role: "attachment" });
   }
   const title = maskOutgoing(source ? `${source.title || AI_TASK_KINDS[kind].label} 고치기` : taskTitle(said, AI_TASK_KINDS[kind].label), names).text;
   const hidden = masked ? ` 학생 이름·번호 ${masked}곳을 가렸어요.` : "";
-  return plain(`AI 작업 요청을 만들었어요.${hidden}`, {
+  const clipped = cut.length ? ` ${cut.join(", ")} 파일은 길어서 앞부분 ${SOURCE_MAX.toLocaleString("ko-KR")}자만 실었어요.` : "";
+  return plain(`AI 작업 요청을 만들었어요.${hidden}${clipped}`, {
     aiTask: { code, kind, title, text: ask.text, files, ...(source ? { revise: source.from } : {}), createdAt: new Date().toISOString() },
   });
 };
@@ -144,7 +151,7 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
  * 가져온 답변을 초안으로 읽는다(모델 없음).
  * @returns {{ result: object } | { error: string }}
  */
-export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId }, deps = {}) => {
+export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null }, deps = {}) => {
   const raw = String(text ?? "");
   const refine = task?.revise === "screen";
   if (task?.kind === "activity") {
@@ -159,22 +166,39 @@ export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId }
     const attached = await (deps.attach || attachApplyConfirmation)({ academyId, actorId: user._id, schoolId, skillId: SKILL_IDS.ACTIVITY_DRAFT, request: task.title, draft: full, summary });
     return { result: { ...plain(summary), skill: SKILL_IDS.ACTIVITY_DRAFT, draft: attached.draft, confirmation: attached.confirmation } };
   }
-  const doc = readDocumentAnswer(raw);
+  const doc = readDocumentAnswer(raw, { partial: textOf(partial?.content) });
   if (doc.error) return { error: doc.error };
-  const summary = `AI가 쓴 문서 초안을 받았어요. ${doc.read}${particle(doc.read, "을/를")} 읽었어요.`;
-  const draft = { kind: "document", writeMode: refine ? "refine" : "create", docType: "general", title: doc.title, content: doc.content, source: "aiTask" };
+  if (doc.docType === "web" && !doc.complete) {
+    // 앱이 긴 HTML을 끝까지 못 쓰고 끊은 답. 망가진 페이지를 초안으로 놓지 않고, 앞부분을 두었다가 이어 받은 답을 붙인다.
+    const summary = `웹 문서 끝이 잘려 왔어요(${doc.read}, 끝맺는 줄이 없어요). 앱에 「이어서 써 줘」라고 한 뒤 이어진 답을 다시 가져오시면 앞부분에 붙여요.`;
+    return { result: plain(summary), partial: { content: doc.content, title: doc.title } };
+  }
+  const kindName = doc.docType === "web" ? "웹 문서" : "문서";
+  const summary = `AI가 쓴 ${kindName} 초안을 받았어요. ${doc.read}${particle(doc.read, "을/를")} 읽었어요.`;
+  const draft = { kind: "document", writeMode: refine ? "refine" : "create", docType: doc.docType || "general", title: doc.title, content: doc.content, source: "aiTask" };
   return { result: { ...plain(summary), skill: SKILL_IDS.DOCUMENT_DRAFT, draft } };
 };
 
 /** 채팅에 「[Altsis #코드]」째 붙여 보낸 말이면 그 대화의 요청을 찾는다. */
 export const findTaskByCode = async (academyId, conversationId, code) => {
   if (!code || !mongoose.isValidObjectId(String(conversationId || ""))) return null;
-  return AlterMessage(academyId).findOne({ conversation: conversationId, role: "assistant", isDeleted: false, "aiTask.code": code }).lean();
+  return AlterMessage(academyId).findOne({ conversation: conversationId, role: "assistant", isDeleted: false, "aiTask.code": code }).select("+aiTaskPartial").lean();
 };
 
 /** 답변을 받은 때를 요청에 적는다(카드가 「받았어요」로 바뀐다). */
 export const markAnswered = (academyId, messageId) =>
-  AlterMessage(academyId).updateOne({ _id: messageId }, { $set: { "aiTask.answeredAt": new Date().toISOString() } });
+  AlterMessage(academyId).updateOne({ _id: messageId }, { $set: { "aiTask.answeredAt": new Date().toISOString() }, $unset: { aiTaskPartial: 1 } });
+
+/** 끝이 잘려 온 웹 문서 앞부분을 요청에 둔다(이어 받은 답을 붙일 곳). */
+export const savePartial = (academyId, messageId, partial) =>
+  AlterMessage(academyId).updateOne({ _id: messageId }, { $set: { aiTaskPartial: partial } });
+
+/** 받은 답을 요청에 적는다: 다 받았으면 받은 때, 끝이 잘렸으면 앞부분. 다 받았는지 돌려준다. */
+export const recordAnswer = async (academyId, messageId, read) => {
+  if (read.partial) await savePartial(academyId, messageId, read.partial);
+  else await markAnswered(academyId, messageId);
+  return !read.partial;
+};
 
 /**
  * 턴 처리기의 갈림: 요청 만들기(모드를 켠 턴) 또는 답변 받기(답변 표시를 붙인 말). 둘 다 아니면 null.
@@ -185,8 +209,8 @@ export const aiTaskTurn = async ({ academyId, user, seasonId, conversationId, mo
   if (!code) return null;
   const msg = await findTaskByCode(academyId, conversationId, code);
   if (!msg?.aiTask) return null;
-  const read = await readAiTaskAnswer({ academyId, user, task: msg.aiTask, text: message });
+  const read = await readAiTaskAnswer({ academyId, user, task: msg.aiTask, text: message, partial: msg.aiTaskPartial });
   if (read.error) return plain(read.error);
-  await markAnswered(academyId, msg._id);
+  await recordAnswer(academyId, msg._id, read);
   return read.result;
 };
