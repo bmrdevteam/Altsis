@@ -122,3 +122,15 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     setup: m.role === "user" ? m.setup || null : null,
   };
 };
+
+/**
+ * 「답변 가져오기」 결과를 대화에 넣는다: 서버가 남긴 두 말을 붙이고, 다 받았으면 요청 카드를 「받았어요」로.
+ * 끝이 잘려 온 웹 문서(answered: false)면 카드는 그대로 두어 이어 받은 답을 다시 가져올 수 있게 한다.
+ */
+export const withAiTaskAnswer = (prev: ChatMessage[], messageId: string, data: { messages?: StoredAlterRow[]; answered?: boolean }): ChatMessage[] => {
+  const answeredAt = data.answered === false ? undefined : new Date().toISOString();
+  return [
+    ...prev.map((m) => (answeredAt && m.aiTask && (m.aiTask.messageId || m.id) === messageId ? { ...m, aiTask: { ...m.aiTask, answeredAt } } : m)),
+    ...(data.messages || []).map(storedRowToMessage),
+  ];
+};
