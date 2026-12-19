@@ -10,6 +10,7 @@ import { AlterError } from "../alter/core/errors.js";
 import { buildInboxRequest, INBOX_KINDS, OPEN_STATUSES } from "../alter/inbox/contract.js";
 import { AlterConversation, AlterInboxRequest, AlterMessage, Registration } from "../models/index.js";
 import { createInboxRequest, inboxOpenFor, publicRow } from "./alterInbox.js";
+import { newPageToken, pagePath, pagePathOf, pageUrl } from "./alterInboxToken.js";
 
 const notFound = (text = "맡길 초안을 찾을 수 없습니다.") => new AlterError("NOT_FOUND", 404, text);
 
@@ -47,7 +48,7 @@ const sentRequest = async (academyId, user, msg) => {
   const requestId = msg.handoff?.requestId;
   if (!requestId) return null;
   const doc = await AlterInboxRequest(academyId).findOne({ requestId, user: user._id }).lean();
-  return doc ? publicRow(doc) : null;
+  return doc ? { ...publicRow(doc), pagePath: pagePathOf(doc) } : null;
 };
 
 /**
@@ -79,7 +80,7 @@ export const previewHandoff = async (academyId, user, messageId) => {
 
 /**
  * 미리보기에서 본 요청을 요청함에 넣는다.
- * @returns {Promise<{ request: object, version: number, kind: string }>}
+ * @returns {Promise<{ request: object, version: number, notice: object }>}
  */
 export const sendHandoff = async (academyId, user, messageId, fingerprint) => {
   const { msg, conv } = await ownMessage(academyId, user, messageId);
@@ -94,13 +95,20 @@ export const sendHandoff = async (academyId, user, messageId, fingerprint) => {
   if (built.fingerprint !== String(fingerprint || "")) {
     throw new AlterError("CONFLICT", 409, "미리보기를 연 뒤 요청 글이 바뀌었습니다. 다시 열어 확인해 주세요.");
   }
+  const page = newPageToken(academyId);
   const { doc, version } = await createInboxRequest(academyId, {
     user,
     season: conv.season,
     school: conv.school,
     conversationId: String(conv._id),
     built,
+    page: page.stored,
   });
   await AlterMessage(academyId).updateOne({ _id: msg._id }, { $set: { "handoff.requestId": doc.requestId } });
-  return { request: publicRow(doc), version, kind: doc.kind };
+  return {
+    request: { ...publicRow(doc), pagePath: pagePath(page.token) },
+    version,
+    // 알릴 때 쓰는 것(웹훅·메일). 요청 글은 만들 때 이미 가렸다.
+    notice: { requestId: doc.requestId, kind: doc.kind, title: doc.title, brief: doc.brief, pageUrl: pageUrl(page.token) },
+  };
 };

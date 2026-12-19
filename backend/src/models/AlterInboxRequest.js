@@ -29,6 +29,10 @@ const alterInboxRequestSchema = mongoose.Schema(
     brief: { type: String, default: "" },
     /** 교사가 미리보기에서 본 글의 지문. 저장된 요청이 본 것과 같아야 한다. */
     fingerprint: { type: String, default: "" },
+    /** 요청 페이지 주소의 비밀(utils/secretBox.js로 감쌈). 선생님 화면만 다시 열어 주소를 보인다. */
+    pageToken: { type: String, default: "" },
+    /** 요청 페이지 비밀의 sha256. 로그인 없는 페이지가 이 값으로 요청을 찾는다. */
+    pageTokenHash: { type: String, default: undefined },
     status: { type: String, default: "waiting" },
     claim: {
       tokenId: { type: String, default: "" },
@@ -57,6 +61,7 @@ const alterInboxRequestSchema = mongoose.Schema(
 
 alterInboxRequestSchema.index({ user: 1, season: 1, status: 1, createdAt: -1 });
 alterInboxRequestSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+alterInboxRequestSchema.index({ pageTokenHash: 1 }, { unique: true, sparse: true });
 
 /** 사람마다 요청함 설정 하나: 켜기, 그록봇 같은 에이전트를 깨울 웹훅, 바뀔 때마다 오르는 version. */
 const alterInboxSettingSchema = mongoose.Schema(
@@ -68,6 +73,8 @@ const alterInboxSettingSchema = mongoose.Schema(
     webhookKey: { type: String, default: "" },
     /** 요청함이 바뀔 때마다 1씩 오른다. 주기적으로 읽어 비교하는 에이전트가 변화를 싸게 안다. */
     version: { type: Number, default: 0 },
+    /** 새 요청을 내 메일로 알린다(학원 메일 알림이 켜져 있을 때만 나간다). 제미나이처럼 메일을 지켜보는 앱이 깨어난다. */
+    emailNotify: { type: Boolean, default: false },
     lastWake: {
       at: { type: Date, default: null },
       status: { type: String, default: "" },

@@ -46,7 +46,7 @@ describe("inbox wake", () => {
 
   test("the public setting never shows the key", () => {
     const row = publicInboxSetting({ enabled: true, webhookUrl: "https://x", webhookKey: "enc:v1:abc", version: 3 });
-    expect(row).toEqual({ enabled: true, webhookUrl: "https://x", hasWebhookKey: true, version: 3, lastWake: null });
+    expect(row).toEqual({ enabled: true, emailNotify: false, webhookUrl: "https://x", hasWebhookKey: true, version: 3, lastWake: null });
   });
 });
 
