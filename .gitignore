@@ -14,6 +14,8 @@
 # Root-level package manager artifacts (project uses frontend/backend subdirectories)
 /yarn.lock
 /package-lock.json
+# 백엔드·프론트엔드는 Yarn classic(yarn.lock)만 쓴다(#2179). npm 잠금 파일은 두지 않는다.
+backend/package-lock.json
 
 # Yarn cache
 backend/.yarn/cache/lru-cache-npm-7.14.0-354cf654ec-efdd329f2c.zip

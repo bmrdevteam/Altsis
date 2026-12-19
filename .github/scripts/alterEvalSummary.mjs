@@ -18,7 +18,7 @@ export const formatSummary = (run, { base = "" } = {}) => {
     `- 통과 **${run.passed}/${run.total}**${run.reused ? ` (지난 회차 통과 결과 ${run.reused}개 다시 씀)` : ""}`,
     `- 비용: 이번에 돈 문제 ${run.runAlt} Alt · 합계 ${run.alt} Alt · 캐시 읽은 입력 ${run.cachedShare}%`,
     run.models?.length ? `- 모델: ${run.models.join(", ")}` : "",
-    run.ai ? `- 이 회차에만 쓴 설정: ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "",
+    run.ai ? `- 이 회차에만 쓴 설정: ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`, run.ai.tools && `Gemini 도구 ${run.ai.tools}`].filter(Boolean).join(" · ")}` : "",
     run.time ? `- 턴 응답 시간: 평균 ${sec(run.time.avgMs)}초 · 가운데 ${sec(run.time.p50Ms)}초 · 90번째 ${sec(run.time.p90Ms)}초 (턴 ${run.time.turns}개)` : "",
     run.error ? `- 오류: ${run.error}` : "",
   ].filter((l) => l !== null && l !== undefined);
