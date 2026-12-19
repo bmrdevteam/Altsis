@@ -19,9 +19,10 @@ const invalidDemoKey = () => {
 };
 
 /**
- * @param {{ complete: (provider: string, req: object) => Promise<object>, renderFenceSystem?: (req: object) => string }} deps
+ * @param {{ complete: (provider: string, req: object) => Promise<object>, renderFenceSystem?: (req: object) => string, geminiTools?: () => string }} deps
+ *   geminiTools: 이 호출에 정해진 Gemini 도구 방식(측정 회차 덮어쓰기). 빈 글이면 환경 변수·기본.
  */
-export const createLlm = ({ complete, renderFenceSystem } = {}) => {
+export const createLlm = ({ complete, renderFenceSystem, geminiTools = () => "" } = {}) => {
   const call = (provider) => (req) => complete(provider, req);
   const openai = createOpenAIAdapter({ complete: call("openai") });
   const anthropic = createAnthropicAdapter({ complete: call("anthropic") });
@@ -38,7 +39,7 @@ export const createLlm = ({ complete, renderFenceSystem } = {}) => {
     if (!isProduction() && (name === "scripted" || isScriptedDemoKey(apiKey))) return scripted;
     if (name === "anthropic") return anthropic;
     if (name === "openai") return openai;
-    return geminiToolMode() === "native" ? geminiNative : gemini;
+    return geminiToolMode(process.env, geminiTools()) === "native" ? geminiNative : gemini;
   };
 
   return {

@@ -6,6 +6,7 @@
 import { FORCE_FINAL_NOTE, buildAgentSystemPrompt } from "./alterAgentProtocol.js";
 import { generateText } from "./aiProvider.js";
 import { createLlm } from "../alter/providers/llm.js";
+import { runGeminiTools } from "./aiRunOverride.js";
 
 export const renderFenceSystem = (req = {}) => {
   const tools = req.catalog || req.tools || [];
@@ -26,6 +27,8 @@ export const renderFenceSystem = (req = {}) => {
 
 export const llm = createLlm({
   renderFenceSystem,
+  // 측정 회차가 Gemini 도구 방식을 정했으면 그 턴만 그 방식(#2179).
+  geminiTools: runGeminiTools,
   complete: (provider, req) =>
     generateText({
       provider,
