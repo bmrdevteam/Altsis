@@ -293,4 +293,24 @@ describe("provider adapter contract", () => {
       else process.env.ALTER_GEMINI_TOOLS = before;
     }
   });
+
+  test("측정 회차가 정한 Gemini 도구 방식이 환경 변수보다 앞선다(#2179)", () => {
+    let pick = "";
+    const llm = createLlm({ complete: async () => ({ text: "" }), renderFenceSystem: () => "fence", geminiTools: () => pick });
+    const before = process.env.ALTER_GEMINI_TOOLS;
+    try {
+      delete process.env.ALTER_GEMINI_TOOLS;
+      expect(llm.resolve({ provider: "gemini", apiKey: "k" }).capabilities.nativeTools).toBe(false);
+      pick = "native";
+      expect(llm.resolve({ provider: "gemini", apiKey: "k" }).capabilities.nativeTools).toBe(true);
+      process.env.ALTER_GEMINI_TOOLS = "native";
+      pick = "fence";
+      expect(llm.resolve({ provider: "gemini", apiKey: "k" }).capabilities.nativeTools).toBe(false);
+      // 다른 제공자는 그대로
+      expect(llm.resolve({ provider: "openai", apiKey: "k" }).capabilities.nativeTools).toBe(true);
+    } finally {
+      if (before === undefined) delete process.env.ALTER_GEMINI_TOOLS;
+      else process.env.ALTER_GEMINI_TOOLS = before;
+    }
+  });
 });
