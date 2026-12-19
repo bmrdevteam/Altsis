@@ -7,15 +7,19 @@ import style from "./AiTask.module.scss";
 import {
   AI_TASK_NAME,
   copyAiTask,
+  imageDataUrl,
   readCopiedAnswer,
+  readCopiedImage,
   shareAiTask,
+  takesImage,
   TAiTask,
+  TAiTaskAnswer,
 } from "./aiTask";
 
 type Props = {
   task: TAiTask;
-  /** 「답변 가져오기」: 서버가 초안으로 읽어 대화에 놓는다. 실패하면 던진다. */
-  onAnswer: (text: string) => Promise<void>;
+  /** 「답변 가져오기」: 서버가 초안(그림 일은 그림)으로 읽어 대화에 놓는다. 실패하면 던진다. */
+  onAnswer: (answer: string | TAiTaskAnswer) => Promise<void>;
   disabled?: boolean;
 };
 
@@ -57,6 +61,8 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const picker = useRef<HTMLInputElement>(null);
+  const imagePicker = useRef<HTMLInputElement>(null);
+  const [pickImage, setPickImage] = useState(false);
 
   const files = task.files.filter((file) => !off.includes(file.name));
   const toggle = (name: string) => setOff((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
@@ -71,6 +77,24 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
     const ok = await copyAiTask(task, files);
     if (ok) setSent(true);
     setNote(ok ? "요청문을 복사했어요. 쓰시는 AI 앱에 붙여 넣어 주세요." : "복사하지 못했어요. 「요청문 보기」에서 직접 골라 복사해 주세요.");
+  };
+  // 그림 일: 복사한 그림을 먼저 읽고, 못 읽으면 「그림 고르기」(앱에서 저장한 그림)를 연다.
+  const takeImage = async (blob: Blob | null) => {
+    if (!blob) {
+      setPickImage(true);
+      setNote("복사한 그림을 읽지 못했어요. 앱에서 그림을 저장한 뒤 골라 주세요.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    try {
+      await onAnswer({ image: await imageDataUrl(blob) });
+      setPickImage(false);
+    } catch (err: any) {
+      setNote(err?.message || "그림을 가져오지 못했어요.");
+    } finally {
+      setBusy(false);
+    }
   };
   const take = async (text: string) => {
     if (!text.trim()) {
@@ -116,7 +140,7 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
       ) : null}
       {!waiting && extra.length ? <span className={style.note}>더한 파일 안의 학생 정보는 가리지 않아요.</span> : null}
       {waiting ? (
-        <button type="button" className={style.primary} disabled={busy || disabled} onClick={async () => take(await readCopiedAnswer())}>
+        <button type="button" className={style.primary} disabled={busy || disabled} onClick={async () => (takesImage(task) ? takeImage(await readCopiedImage()) : take(await readCopiedAnswer()))}>
           {ICON_IN}답변 가져오기
         </button>
       ) : (
@@ -124,6 +148,14 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
           {ICON_OUT}AI 작업 보내기
         </button>
       )}
+      {pickImage ? (
+        <>
+          <button type="button" className={style.primary} disabled={busy || disabled} onClick={() => imagePicker.current?.click()}>
+            그림 고르기
+          </button>
+          <input ref={imagePicker} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="받은 그림" onChange={(e) => void takeImage(e.target.files?.[0] || null)} />
+        </>
+      ) : null}
       {paste !== null ? (
         <>
           <label className={style.note} htmlFor={`ai-task-paste-${task.code}`}>

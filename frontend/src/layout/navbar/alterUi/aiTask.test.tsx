@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AiTaskCard from "./AiTaskCard";
-import AiTaskChip, { AiTaskReviseButton } from "./AiTaskChip";
-import { aiTaskMessageForAnswer, aiTaskOf, copyAiTask, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
+import AiTaskChip, { AiTaskReviseButton, aiTaskItems } from "./AiTaskChip";
+import { aiTaskMessageForAnswer, aiTaskOf, copyAiTask, modeSkill, readCopiedImage, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
 import { storedRowToMessage, withAiTaskAnswer } from "./chatMessage";
 
 const task: TAiTask = {
@@ -123,6 +123,7 @@ describe("칩과 고치기 단추", () => {
     const { rerender } = render(<AiTaskChip value={null} onChange={onChange} screenSource={() => null} />);
     fireEvent.click(screen.getByRole("button", { name: /AI 작업 요청/ }));
     expect(screen.queryByText("이 화면 고치기")).toBeNull();
+    expect(screen.queryByText("새 출력 양식")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "새 활동" }));
     expect(onChange).toHaveBeenCalledWith({ kind: "activity" });
     rerender(<AiTaskChip value={{ kind: "activity" }} onChange={onChange} />);
@@ -165,5 +166,48 @@ describe("긴 답 받기(2026-12-19 웹 문서 잘림)", () => {
     expect(waiting[0].aiTask?.answeredAt).toBeUndefined();
     expect(waiting).toHaveLength(3);
     expect(withAiTaskAnswer(msgs, "m1", { messages: [], answered: true })[0].aiTask?.answeredAt).toBeTruthy();
+  });
+});
+
+describe("넓힌 일(교사만, 2026-12-19)", () => {
+  const labels = (args: Parameters<typeof aiTaskItems>[0]) => aiTaskItems(args).map((i) => i.label);
+
+  it("화면에 맞는 일이 먼저, 관리자만 양식", () => {
+    expect(labels({ pageType: "form-response" })).toEqual(["이 응답 쓰기", "새 문서", "새 활동", "그림", "웹 조사"]);
+    expect(labels({ pageType: "syllabus-edit" })[0]).toBe("학습계획서 쓰기");
+    expect(labels({ admin: true })).toEqual(["새 문서", "새 활동", "새 시간표 양식", "새 학습계획서 양식", "새 출력 양식", "그림", "웹 조사"]);
+    const editor = aiTaskItems({ admin: true, pageType: "form-editor", formEditorType: "print" });
+    expect(editor[0].label).toBe("이 양식 고치기");
+    expect(editor[0].mode()).toEqual({ kind: "form", formType: "print" });
+    expect(editor.map((i) => i.label)).not.toContain("새 출력 양식");
+  });
+
+  it("맡긴 일마다 보낼 초안 스킬과 칩 이름", () => {
+    expect(modeSkill({ kind: "response" })).toBe("form-response-draft");
+    expect(modeSkill({ kind: "syllabus" })).toBe("syllabus-draft");
+    expect(modeSkill({ kind: "form", formType: "timetable" })).toBe("form-draft");
+    expect(modeSkill({ kind: "image" })).toBeNull();
+    expect(aiTaskOf({ ...task, kind: "form", formType: "print" })).toMatchObject({ kind: "form", formType: "print" });
+    expect(aiTaskOf({ ...task, kind: "이상한 것" })?.kind).toBe("document");
+  });
+
+  it("그림 일: 복사한 그림을 보내고, 못 읽으면 그림 고르기를 연다", async () => {
+    const png = new Blob(["png"], { type: "image/png" });
+    expect(await readCopiedImage({ clipboard: { read: jest.fn().mockResolvedValue([{ types: ["text/plain", "image/png"], getType: async () => png }]) } } as any)).toBe(png);
+    expect(await readCopiedImage({ clipboard: { read: jest.fn().mockRejectedValue(new Error("no")) } } as any)).toBeNull();
+    window.localStorage.setItem("altsis.aiTask.sent.IMG01", "1");
+    Object.assign(navigator, { clipboard: { read: jest.fn().mockResolvedValue([]) } });
+    const onAnswer = jest.fn().mockResolvedValue(undefined);
+    render(<AiTaskCard task={{ ...task, code: "IMG01", kind: "image", files: [] }} onAnswer={onAnswer} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /답변 가져오기/ }));
+    });
+    expect(screen.getByRole("button", { name: "그림 고르기" })).toBeInTheDocument();
+    const file = new File(["png"], "a.png", { type: "image/png" });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("받은 그림"), { target: { files: [file] } });
+    });
+    await waitFor(() => expect(onAnswer).toHaveBeenCalled());
+    expect(onAnswer.mock.calls[0][0].image).toMatch(/^data:image\/png;base64,/);
   });
 });

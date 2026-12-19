@@ -16,7 +16,7 @@ import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withAnthropicCache } from "./anthropicCache.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate, openaiResponsesWanted } from "./openaiResponses.js";
-
+import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
   "로컬 데모용 가짜 키라 에이전트 모드만 쓸 수 있어요. 진짜 AI는 실제 API 키가 있는 학원에서 테스트하세요.";
@@ -1244,7 +1244,7 @@ export const generateText = async ({
   toolChoice,
   geminiNativeTools = false,
 }) => {
-  const blocked = demoKeyWithoutAgent(apiKey);
+  const blocked = standInReply({ systemInstruction, messages }) || demoKeyWithoutAgent(apiKey);
   if (blocked) return blocked;
   const resolvedProvider = resolveProvider(provider);
   // Gemini는 펜스(글 속 호출)가 기본이다. 네이티브 함수 호출은 Alter 시험 경로가 geminiNativeTools로 켤 때만(ALTER_GEMINI_TOOLS=native).
@@ -1284,7 +1284,7 @@ export const generateTextStream = async (
   },
   onText
 ) => {
-  const blocked = demoKeyWithoutAgent(apiKey);
+  const blocked = standInReply({ systemInstruction, messages }) || demoKeyWithoutAgent(apiKey);
   if (blocked) {
     if (blocked.text && typeof onText === "function") onText(blocked.text);
     return blocked;

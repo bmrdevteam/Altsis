@@ -38,7 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { aiTaskMessageForAnswer, aiTaskOf, postAiTaskAnswer, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { aiTaskMessageForAnswer, aiTaskOf, modeSkill, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -62,7 +62,7 @@ import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
-import { storedRowToMessage, withAiTaskAnswer, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
+import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
@@ -1780,7 +1780,8 @@ const AlterPanel = ({ onClose }: Props) => {
     skill: TAlterSkillId,
     userText: string,
     opts: { resentAfterCut?: boolean; resumeCardId?: string } = {}
-  ) => {
+  ): Promise<void> => {
+    if (modeSkill(aiTaskMode) && skill !== modeSkill(aiTaskMode)) return runSkill(modeSkill(aiTaskMode) as TAlterSkillId, userText, opts); // 맡긴 일의 화면 문맥을 싣는다
     if (!currentSeason?._id) {
       blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
       return;
@@ -2440,12 +2441,8 @@ const AlterPanel = ({ onClose }: Props) => {
     abortRef.current?.abort();
   };
 
-  /** 「답변 가져오기」: 붙인 답을 서버가 읽어 초안 말풍선으로 남긴다. 실패는 카드가 문구로 보인다. */
-  const takeAiTaskAnswer = async (messageId: string, text: string) => {
-    const data = await postAiTaskAnswer(alterApiBase(), messageId, text);
-    if (data.conversationId) setConversationId(data.conversationId);
-    setMessages((prev) => withAiTaskAnswer(prev, messageId, data));
-  };
+  /** 「답변 가져오기」: 받은 답(글·그림)을 서버가 읽어 초안 말풍선으로 남긴다. 실패는 카드가 문구로 보인다. */
+  const takeAiTaskAnswer = aiTaskAnswerTaker(alterApiBase(), setMessages, setConversationId);
 
   /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
   const retryFailed = (msg: ChatMessage) => {
@@ -4691,7 +4688,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(text) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, text)} /> : null}</>
+                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4947,7 +4944,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ))}
               </select>
             ) : null}
-            <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} student={currentRegistration?.role === "student"} disabled={isWorking} />
+            <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />
           </div>
         </div>
       </div>
