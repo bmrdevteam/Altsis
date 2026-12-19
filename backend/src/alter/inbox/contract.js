@@ -108,6 +108,19 @@ const squashLines = (text, max) =>
     .trim()
     .slice(0, max);
 
+/**
+ * 요청 페이지·알림 메일에 싣는 쓰는 법(MCP가 없는 앱과 선생님이 붙여 넣는 길, 2026-12-19 사용자 결정).
+ * 페이지의 칸 이름을 그대로 적는다: 문서는 「제목」「본문」, 활동은 「활동 JSON」.
+ */
+export const pageGuide = (kind) => {
+  const spec = INBOX_KINDS[kind];
+  const shape =
+    kind === "document"
+      ? "「제목」에 문서 이름을, 「본문」에 마크다운 본문(20,000자까지)을 넣으세요."
+      : "「활동 JSON」에 활동 하나를 JSON으로 넣으세요(title, description, 문항 questions 등). 보드와 공개 여부는 Altsis가 정합니다.";
+  return `선생님이 Altsis Alter에서 맡긴 ${spec ? spec.label : ""} 초안 요청입니다. 「요청」 글대로 써서 이 페이지에서 돌려주세요. ${shape} 돌려준 글은 초안으로만 놓이고, 선생님이 Altsis에서 확인을 눌러야 저장됩니다.`;
+};
+
 /** 에이전트에게 주는 일하는 법. 요청 본문만 지시이고 자료는 사실로만 쓴다. */
 export const workGuide = (kind) => {
   const spec = INBOX_KINDS[kind];

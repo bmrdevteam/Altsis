@@ -16,6 +16,8 @@ import {
 } from "../../src/services/alterInbox.js";
 import { buildInboxRequest, LEASE_MS, MAX_CHECK_FAILURES } from "../../src/alter/inbox/contract.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
+import { newPageToken } from "../../src/services/alterInboxToken.js";
+import { readRequestPage, submitRequestPage } from "../../src/services/alterInboxPage.js";
 
 const academyId = EVAL_ACADEMY;
 const season = String(new mongoose.Types.ObjectId());
@@ -94,5 +96,37 @@ describe("alter inbox", () => {
     const other = String(new mongoose.Types.ObjectId());
     expect((await listInbox(academyId, user, { seasonId: other })).requests).toEqual([]);
     await expect(takeInboxRequest(academyId, user, { requestId: doc.requestId, seasonId: other, tokenId: "t1" })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("request page", () => {
+  const pageDeps = {
+    inboxOpenFor: async () => true,
+    findUser: async () => ({ _id: user._id }),
+    resolveAccess: async () => ({ academy: {}, school: { _id: "s1" }, season: { _id: season }, registration: { role: "teacher" } }),
+    placeInboxResult: async () => ({ summary: "놓음", path: "/alter/open/c1", cardId: "" }),
+  };
+
+  test("the page shows the masked request and takes one draft back", async () => {
+    const page = newPageToken(academyId);
+    const { doc } = await createInboxRequest(academyId, { user, season, conversationId: "c1", built, page: page.stored });
+    const shown = await readRequestPage(page.token, pageDeps);
+    expect(shown).toMatchObject({ kind: "document", status: "waiting", accepting: true, fields: ["title", "content"] });
+    expect(shown.brief).toContain("체험학습");
+    const bad = await submitRequestPage(page.token, { content: "" }, pageDeps);
+    expect(bad.error).toContain("본문");
+    const ok = await submitRequestPage(page.token, { title: "안내", content: "본문", from: "제미나이", idempotencyKey: "p1" }, pageDeps);
+    expect(ok.summary).toBe("놓음");
+    const stored = await AlterInboxRequest(academyId).findOne({ requestId: doc.requestId }).lean();
+    expect(stored.status).toBe("returned");
+    expect(stored.result.clientName).toBe("제미나이");
+    expect((await submitRequestPage(page.token, { content: "본문", idempotencyKey: "p1" }, pageDeps)).duplicate).toBe(true);
+    await expect(submitRequestPage(page.token, { content: "다시", idempotencyKey: "p2" }, pageDeps)).rejects.toMatchObject({ status: 409 });
+    expect((await readRequestPage(page.token, pageDeps)).accepting).toBe(false);
+  });
+
+  test("a wrong or unknown address finds nothing", async () => {
+    await expect(readRequestPage("altsis_irq_eval." + "0".repeat(64), pageDeps)).rejects.toMatchObject({ status: 404 });
+    await expect(readRequestPage("nonsense", pageDeps)).rejects.toMatchObject({ status: 404 });
   });
 });

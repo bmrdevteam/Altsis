@@ -18,6 +18,7 @@ const HandoffButton = ({ handoff }: { handoff?: TAlterHandoff | null }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(handoff?.requestId ? "개인 AI에 맡겼어요." : "");
+  const [pagePath, setPagePath] = useState("");
   if (!handoff?.messageId) return null;
 
   const open = async () => {
@@ -37,9 +38,10 @@ const HandoffButton = ({ handoff }: { handoff?: TAlterHandoff | null }) => {
     setBusy(true);
     setError("");
     try {
-      await CHandoff(handoff.messageId as string, data.fingerprint);
+      const out = await CHandoff(handoff.messageId as string, data.fingerprint);
       setData(null);
-      setDone("요청함에 넣었어요. 개인 AI가 돌려주면 이 대화에 초안 카드로 놓여요.");
+      setPagePath(out.request?.pagePath || "");
+      setDone("요청함에 넣었어요. 개인 AI가 요청 페이지에서 돌려주면 이 대화에 초안 카드로 놓여요.");
     } catch (err) {
       setError(errorMessage(err, "요청함에 넣지 못했어요."));
     } finally {
@@ -47,7 +49,18 @@ const HandoffButton = ({ handoff }: { handoff?: TAlterHandoff | null }) => {
     }
   };
 
-  if (done) return <div className={style.handoff} role="status">{done}</div>;
+  if (done) {
+    return (
+      <div className={style.handoff} role="status">
+        {done}{" "}
+        {pagePath ? (
+          <a href={pagePath} target="_blank" rel="noreferrer">
+            요청 페이지 열기
+          </a>
+        ) : null}
+      </div>
+    );
+  }
   const sent = data?.sent;
   return (
     <div className={style.handoff}>

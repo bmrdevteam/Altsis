@@ -79,9 +79,10 @@ beforeEach(() => {
   inbox = {
     academyOn: true,
     mcpOn: true,
-    setting: { enabled: false, webhookUrl: "", hasWebhookKey: false, version: 4, lastWake: null },
+    mailOn: true,
+    setting: { enabled: false, emailNotify: false, webhookUrl: "", hasWebhookKey: false, version: 4, lastWake: null },
     version: 4,
-    requests: [{ id: "req_1", kind: "document", kindLabel: "문서", title: "가정통신문", status: "waiting", createdAt: later }],
+    requests: [{ id: "req_1", kind: "document", kindLabel: "문서", title: "가정통신문", status: "waiting", createdAt: later, pagePath: "/inbox/altsis_irq_eval.x" }],
     kinds: [],
   };
   mockDb.U.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
@@ -162,7 +163,8 @@ it("요청함을 켜고 맡긴 요청을 거둘 수 있다", async () => {
   });
   await mount();
   expect(mockDb.R).toHaveBeenCalledWith({ location: "ai/alter/inbox?season=season1" });
-  expect(container.textContent).toContain("요청함 version 4");
+  expect(container.textContent).toContain("요청함 version");
+  expect(container.querySelector('a[href="/inbox/altsis_irq_eval.x"]')?.textContent).toBe("요청 페이지");
   const toggle = Array.from(container.querySelectorAll("label")).find((el) =>
     el.textContent?.includes("내 요청함 켜기"),
   )!.querySelector("input") as HTMLInputElement;
