@@ -6,8 +6,6 @@ export type AlterSseDone = {
   customSkill?: { id: string; name: string } | null;
   /** 학교 맥락을 실은 답(#878) */
   schoolContext?: boolean;
-  /** 「내 AI에 맡기기」 단추(Alter 요청함): { kind, messageId } */
-  handoff?: unknown;
   /** 턴 결과 상태(계획 2단계). 답 아래 「아직 저장하지 않았어요」 줄을 그린다. */
   outcome?: import("./OutcomeLine").TTurnOutcome | null;
   draft?: any;

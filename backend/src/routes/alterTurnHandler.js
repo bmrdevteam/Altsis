@@ -11,8 +11,6 @@ import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
-import { handoffFromTurn } from "../alter/inbox/turnHandoff.js";
-import { directHandoffTurn } from "../services/alterInboxDirect.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
 import {
@@ -30,12 +28,6 @@ import {
   carriedImageAttachments,
   carriedTextAttachments,
 } from "../services/alterCarriedAttachments.js";
-
-/** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
-const SSE_SKILLS = new Set([
-  SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.EVALUATION_DRAFT, SKILL_IDS.ARCHIVE_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.DOCUMENT_REVIEW,
-  SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.FORM_DRAFT, SKILL_IDS.ASSESSMENT_GRADE, SKILL_IDS.SEARCH,
-]);
 
 /** 스트림이 조용할 때 연결 유지 줄을 보내는 간격. 앞단 프록시의 유휴 끊김(약 60초)보다 짧게. */
 export const SSE_HEARTBEAT_MS = 15_000;
@@ -63,7 +55,6 @@ export const turnReply = (result, conversationId) => ({
   })),
   scheduleProposal: result.scheduleProposal || null,
   confirmation: result.confirmation || null,
-  ...(result.handoff?.messageId ? { handoff: { kind: result.handoff.kind, messageId: result.handoff.messageId, direct: result.handoff.direct === true } } : {}), // 「내 AI에 맡기기」 단추(본문은 미리보기가 다시 짓는다)
   customSkill: result.customSkill || null,
   ...(result.schoolContext ? { schoolContext: true } : {}),
   // 턴 결과 상태(계획 2단계, core/turnOutcome.js). 화면이 답 아래에 「아직 저장하지 않았어요」 줄을 그린다.
@@ -93,7 +84,6 @@ export const runAlter = async (req, res) => {
     persist = true,
     customSkillId: rawCustomSkillId,
     setup: rawSetup = null,
-    handoff: handoffMode = null, // 작업 전에 고른 「내 AI에 맡기기」: 모델을 부르지 않고 요청만 만든다
   } = req.body || {};
 
   // 모델·SSE 전에 입력을 본다. 잘못된 요청은 4xx JSON { code, message }로 끝낸다.
@@ -111,7 +101,18 @@ export const runAlter = async (req, res) => {
     rawCustomSkillId,
   });
 
-  const wantsSse = SSE_SKILLS.has(skill) || runAs === SKILL_IDS.AGENT;
+  const wantsSse =
+    skill === SKILL_IDS.SYLLABUS_DRAFT ||
+    skill === SKILL_IDS.EVALUATION_DRAFT ||
+    skill === SKILL_IDS.ARCHIVE_DRAFT ||
+    skill === SKILL_IDS.DOCUMENT_DRAFT ||
+    skill === SKILL_IDS.DOCUMENT_REVIEW ||
+    skill === SKILL_IDS.FORM_RESPONSE_DRAFT ||
+    skill === SKILL_IDS.ACTIVITY_DRAFT ||
+    skill === SKILL_IDS.FORM_DRAFT ||
+    skill === SKILL_IDS.ASSESSMENT_GRADE ||
+    skill === SKILL_IDS.SEARCH ||
+    runAs === SKILL_IDS.AGENT;
 
   // 설정 카드 요약: 잘못된 값은 null로 버리고 실행은 계속한다 (기록용이라 실패해도 실행을 막지 않음)
   let setup = null;
@@ -248,9 +249,7 @@ export const runAlter = async (req, res) => {
           links: [],
           confirmation: null,
         }
-      : handoffMode
-        ? await directHandoffTurn({ academyId: req.user.academyId, user: req.user, seasonId, kind: handoffMode.kind, message, history, context })
-        : await runAlterSkill({
+      : await runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
           skill: runAs,
@@ -313,7 +312,6 @@ export const runAlter = async (req, res) => {
       result.scheduleProposal = { ...result.scheduleProposal, id: crypto.randomBytes(16).toString("hex") };
     }
 
-    if (result) result.handoff = result.handoff || handoffFromTurn({ ...result, fallbackRequest: message });
     let savedConversationId = conversationId;
     if (persist !== false) {
       try {
@@ -333,7 +331,7 @@ export const runAlter = async (req, res) => {
           tokenUsage: result.tokenUsage,
           review: result.review || null,
           draft: result.draft || null,
-          confirmation: result.confirmation || null, handoff: result.handoff,
+          confirmation: result.confirmation || null,
           customSkill: result.customSkill || null,
           schoolContext: result.schoolContext === true, outcome: result.outcome || null,
           scheduleProposal: result.scheduleProposal || null,
@@ -353,7 +351,6 @@ export const runAlter = async (req, res) => {
           markWorking: false,
         });
         savedConversationId = String(saved.conversation._id);
-        if (result.handoff) result.handoff.messageId = String(saved.messages?.find((row) => row.role === "assistant")?._id || "");
       } catch (persistErr) {
         logger.error(`alter persist done: ${persistErr.message}`);
       }

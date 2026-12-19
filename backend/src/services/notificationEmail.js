@@ -320,7 +320,7 @@ const fromAddress = (smtp) => {
   return String(smtp.user).trim();
 };
 
-export const sendMail = async (smtp, { to, subject, text, html }) => {
+const sendMail = async (smtp, { to, subject, text, html }) => {
   const transporter = createTransporter(smtp);
   await transporter.sendMail({
     from: fromAddress(smtp),
@@ -412,7 +412,7 @@ export const resolveAcademySmtp = (academy, platform) => {
 /**
  * @returns {Promise<{ academy: object|null, smtp: object|null, source: string|null }>}
  */
-export const loadAcademySmtp = async (academyId) => {
+const loadAcademySmtp = async (academyId) => {
   const academy = await Academy.findOne({ academyId })
     .select("+emailSmtp")
     .lean();
