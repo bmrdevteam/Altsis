@@ -1,0 +1,105 @@
+// 요청 한 건 페이지: 개인 AI나 선생님이 로그인 없이 요청 글을 읽고 초안을 돌려주는 한 장짜리 화면
+.page {
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.muted {
+  margin: 0;
+  color: var(--accent-3);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.brief {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--component-color);
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+
+  input,
+  textarea {
+    font-weight: 400;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--text-color);
+  }
+
+  textarea {
+    min-height: 260px;
+    resize: vertical;
+    font-family: inherit;
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--status-error);
+  font-size: 14px;
+}
+
+.done {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--component-color);
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+
+  button {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary-color);
+    color: var(--background-color);
+    font-size: 15px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
