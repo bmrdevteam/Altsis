@@ -175,8 +175,6 @@ export const canRunWebDoc = (doc: Pick<TWebDoc, "bytes" | "html">) => !!doc.html
 /** 문서 맨 앞에 막는 규칙(CSP)을 끼운다. */
 export const lockDownHtml = (html: string) => withCsp(html, LOCKED_DOC_CSP);
 
-export const webDocSizeLabel = (doc: Pick<TWebDoc, "source">) => `HTML ${doc.source.length.toLocaleString("ko-KR")}자`;
-
 /** 받는 파일 이름: 파일 이름에 못 쓰는 글자를 빼고 .html을 붙인다. */
 export const webDocFileName = (title: string) => {
   const safe = Array.from(String(title || ""))
@@ -229,6 +227,9 @@ export const setWebDocDismissed = (id: string, dismissed: boolean) => {
 
 /** 카드 머리줄의 종류 글: 고친 판은 몇 판인지 붙인다. */
 export const webDocKindLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? `웹 문서 · ${doc.version}판` : "웹 문서");
+
+/** 대화 속 카드의 머리줄: 몇 판인지만(처음 판은 아무것도 적지 않는다, 시안 H). */
+export const webDocVersionLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? `${doc.version}판` : "");
 
 /**
  * 휴대폰 폭(이보다 좁은 화면)에서는 대화 안에서 실행하지 않는다(시안 G2·G3).

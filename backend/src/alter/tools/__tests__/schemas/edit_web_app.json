@@ -2,6 +2,7 @@
   "type": "object",
   "properties": {
     "edits": {
+      "minItems": 1,
       "maxItems": 60,
       "type": "array",
       "items": {
@@ -21,12 +22,10 @@
         ],
         "additionalProperties": false
       }
-    },
-    "html": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 60000
     }
   },
+  "required": [
+    "edits"
+  ],
   "additionalProperties": false
 }

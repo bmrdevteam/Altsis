@@ -1,6 +1,8 @@
 import makeWebApp from "../defs/makeWebApp.tool.js";
 import editWebApp from "../defs/editWebApp.tool.js";
 import { applyEdits, priorWebAppOf, webAppFromDraft, webAppTurnData } from "../../core/webApp.js";
+import { finalizeToolResult } from "../finalize.js";
+import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 
 // 2026-12-19 시험 서버 측정: "성경읽기앱 만들어줘" 세 번 중 두 번이 글 문서였다. 앱은 앱 도구가 만들고,
 // 고칠 앱은 서버가 대화에서 읽으며(context.priorWebApp), 판은 서버가 올린다.
@@ -76,12 +78,23 @@ describe("edit_web_app", () => {
     expect(out.summary).toContain("2번째 묶음");
   });
 
-  test("고친 전체 HTML도 받고, 앱이 없으면 고칠 수 없다고 한다", async () => {
+  test("고친 HTML 전체는 받지 않고(바꿀 곳만), 앱이 없으면 고칠 수 없다고 한다", async () => {
     const whole = await editWebApp.handler(withApp(), { html: APP.replace("홈", "처음") });
-    expect(whole.draft).toMatchObject({ title: "성경 읽기 앱", version: 2 });
+    expect(whole.redo).toBe(true);
+    expect(whole.draft).toBeUndefined();
     const none = await editWebApp.handler({ turnFacts: {}, pageContext: {} }, { edits: [{ find: "a", replace: "b" }] });
     expect(none.error).toContain("고칠 웹 앱이 없습니다");
     expect((await editWebApp.handler(withApp(), {})).redo).toBe(true);
+  });
+
+  // 2026-12-19 끝 기준 측정: 2만 자가 넘는 앱 초안이 도구 결과 한도(MAX_TOOL_RESULT_CHARS)에 잘려 카드 없이 사라졌다.
+  test("2만 자가 넘는 앱 초안도 도구 결과 한도에 잘리지 않는다", async () => {
+    const big = APP.replace("</body>", `<script>const BOOKS = ${JSON.stringify(Array.from({ length: 4000 }, (_, i) => `책${i}`))};</script></body>`);
+    expect(big.length).toBeGreaterThan(25000);
+    const made = await makeWebApp.handler({ turnFacts: {} }, { title: "성경 읽기 앱", html: big });
+    const out = finalizeToolResult(makeWebApp, made);
+    expect(out.draft.content).toBe(big);
+    expect(JSON.stringify({ ...out, draft: null }).length).toBeLessThan(MAX_TOOL_RESULT_CHARS);
   });
 
   test("이 대화에 앱이 있을 때만 실린다", () => {

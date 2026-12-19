@@ -26,8 +26,9 @@ describe("문서 초안 카드가 종류를 고른다(2026-12-18 스네이크 �
         onApply={() => undefined}
       />
     );
-    expect(screen.getByRole("button", { name: "실행하기" })).toBeTruthy();
-    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("button", { name: "실행" })).toBeTruthy();
+    // 실행 창(제목이 「… 실행 화면」)은 누르기 전에는 없다. 미리보기를 뜨는 창은 따로 있다(WebDocPreview).
+    expect(container.querySelector('iframe[title$="실행 화면"]')).toBeNull();
     expect(screen.queryByText(/일반 문서/)).toBeNull();
     expect(screen.queryByRole("button", { name: /문서에 넣기/ })).toBeNull();
   });
@@ -41,7 +42,7 @@ describe("문서 초안 카드가 종류를 고른다(2026-12-18 스네이크 �
         onApply={() => undefined}
       />
     );
-    expect(screen.getByRole("button", { name: "실행하기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "실행" })).toBeTruthy();
   });
 
   it("글 문서는 그대로 문서 카드", () => {
@@ -53,7 +54,7 @@ describe("문서 초안 카드가 종류를 고른다(2026-12-18 스네이크 �
         onApply={() => undefined}
       />
     );
-    expect(screen.queryByRole("button", { name: "실행하기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "실행" })).toBeNull();
     expect(screen.getAllByText(/일반 문서/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("학부모님께 안내합니다.").length).toBeGreaterThan(0);
   });
