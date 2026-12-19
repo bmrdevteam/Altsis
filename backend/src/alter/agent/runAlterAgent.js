@@ -7,6 +7,7 @@
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
+import { toolTierOf, upgradeStep } from "./draftUpgrade.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
@@ -173,17 +174,12 @@ export const runAlterAgent = async ({
       };
     }
     try {
-      const adapter =
-        provider.adapter ||
-        llm.resolve({
-          provider: provider.id,
-          apiKey: provider.apiKey,
-        });
-      const result = await withModelRetry(() => llm.generate({
+      const adapter = provider.adapter || llm.resolve({ provider: provider.id, apiKey: provider.apiKey });
+      const ask = (model) => withModelRetry(() => llm.generate({
         adapter,
         provider: provider.id,
         apiKey: provider.apiKey,
-        model: provider.model,
+        model,
         system: turn.systemInstruction,
         messages: turn.messages,
         tools: turn.tools,
@@ -202,13 +198,16 @@ export const runAlterAgent = async ({
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
       }), { delayMs: provider.retryDelayMs, onRetry: () => { modelCalls += 1; } });
+      let result = await ask(provider.model);
       cost.add(result.usage, turn);
+      // 결과물 도구를 부른 걸음만 승급 모델이 같은 입력으로 다시 쓴다(agent/draftUpgrade.js, #2179). 그 비용은 그 모델 이름으로 따로 센다.
+      result = await upgradeStep({ result, tierOf: toolTierOf(runnable), upgrade: provider.scriptedPlan ? null : provider.upgrade, call: (model) => { modelCalls += 1; return ask(model); }, count: (usage, model) => cost.add(usage, turn, model) });
       return {
         text: maskSensitiveText(result.text || "").text,
         toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [], finish: String(result.finish || ""), // 출력 한도에서 끊겼는가(agent/finalChecks.js)
       };
     } catch (err) {
-      if (typeof provider.onError === "function") provider.onError(err, cost.usage());
+      if (typeof provider.onError === "function") provider.onError(err, cost.base());
       throw err;
     }
   };
@@ -338,7 +337,7 @@ export const runAlterAgent = async ({
   const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace); // postProcess/steps.js 순서대로
   const { draftReview } = state;
 
-  if (typeof provider.onComplete === "function") provider.onComplete(cost.usage());
+  if (typeof provider.onComplete === "function") provider.onComplete(cost.base()); // 승급 모델 몫은 provider.upgrade가 그 모델 이름으로 기록했다
   const reportedUsage = cost.reported(result.nestedUsage);
 
   const toolNames = (result.steps || [])

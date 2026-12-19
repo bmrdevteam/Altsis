@@ -61,6 +61,7 @@ export default defineTool({
   description:
     "계획안·안내문·보고서·회의록·편지 같은 글 문서를 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
   makes: "문서·안내문·보고서 같은 글 결과물",
+  modelTier: "upper", // 수업 계획안·학습 자료 본문이 이 인자다(#2179)
   input: z
     .object({
       // 길이는 handler가 자른다. 기록 머리 줄을 흉내 낸 긴 제목도 받아서 이름만 남긴다(unmarkDoc).
