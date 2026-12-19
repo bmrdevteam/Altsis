@@ -51,7 +51,100 @@
   text-overflow: ellipsis;
 }
 
-// 실행 전: 무엇이 도는지 흐린 바탕으로 자리만 보여 준다(실행 전에는 문서를 그리지 않는다).
+// 실행 전 카드는 좁게 둔다(시안 H1). 카드 안에서 실행할 때만 답 폭을 다 쓴다.
+.narrow {
+  max-width: 520px;
+}
+
+// 미리보기(시안 H1·H2): 막힌 창에서 떠 둔 정지 화면. 누름·포커스를 받지 않는다(WebDocPreview).
+.preview,
+.thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--background-secondary);
+}
+
+.preview {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-top: 1px solid var(--border-default-color);
+}
+
+.thumb {
+  flex: none;
+  width: 72px;
+  height: 48px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+}
+
+.previewFrame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: #fff;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+// 뜨는 중인 창: 보이는 자리에 두되(화면 밖 창은 브라우저가 멈춰 그림이 비므로) 보이지 않게 한다.
+.previewRunner {
+  opacity: 0;
+}
+
+.previewEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--accent-3);
+}
+
+.previewBtn {
+  position: relative;
+  display: block;
+  cursor: pointer;
+
+  &:hover .runPill {
+    opacity: 0.9;
+  }
+}
+
+.runPill {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--primary-color);
+  color: var(--btn-text-color-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--component-box-shadow);
+  transform: translateX(-50%);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.more {
+  border-color: transparent;
+  background: transparent;
+}
+
+// 실행 중 옆 칸·큰 문서: 무엇이 어디서 도는지 흐린 바탕으로 자리만 보여 준다.
 .placeholder {
   display: flex;
   align-items: center;
@@ -73,19 +166,6 @@
   border: 1px solid var(--border-default-color);
   border-radius: 10px;
   background: #fff;
-}
-
-.safety {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 0;
-  color: var(--accent-3);
-  font-size: 12px;
-
-  svg {
-    flex: none;
-  }
 }
 
 .actions {

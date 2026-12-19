@@ -4,19 +4,19 @@ import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerIcon from "./answerIcons";
 import { copyPlainText, saveBlob } from "./answerExport";
 import WebDocFrame from "./WebDocFrame";
+import WebDocPreview from "./WebDocPreview";
 import WebDocStage, { type TWebDocTab } from "./WebDocStage";
 import {
   ALTER_COMPOSE_CHANNEL,
   COMPACT_MAX_VIEW,
   canRunWebDoc,
   runSpot,
-  webDocKindLabel,
   isWebDocDismissed,
   setWebDocDismissed,
   sidePlace,
   webDocFileName,
   webDocId,
-  webDocSizeLabel,
+  webDocVersionLabel,
   type TSidePlace,
   type TWebDoc,
 } from "./webDoc";
@@ -84,7 +84,8 @@ const useCompactView = () => {
 };
 
 /**
- * Alter 답 속 웹 문서 카드(시안 F, 휴대폰은 시안 G). 실행하기를 누를 때만 막힌 창에서 돌린다.
+ * Alter 답 속 웹 문서 카드(시안 F·H, 휴대폰은 시안 G·H2). 이름과 몇 판인지만 적고, 몸통은 미리보기다.
+ * 미리보기는 막힌 창에서 한 번 떠 둔 정지 화면이고(WebDocPreview), 실행은 누를 때만 한다.
  * 휴대폰은 카드 안에서, 넓은 PC 화면은 Alter 창 옆 칸에서 돌리고, 전체 화면에서는 실행과 코드를 오간다.
  * 멈추기·닫기는 실행 창을 화면에서 뺀다.
  */
@@ -183,16 +184,15 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
     setMenuAt({ x: rect.right - 240, y: rect.bottom });
   };
 
-  const size = webDocSizeLabel(doc);
   // 고친 웹 문서는 같은 문서의 새 판으로 보인다(이름이 같고, 저장한 내용도 이어진다: webDocStorage.ts).
-  const kind = webDocKindLabel(doc);
-  const meta = !runnable
-    ? `${kind} · ${size} · 너무 커서 여기서 실행하지 않음`
-    : mode === "inline"
-      ? `${kind} · 실행 중`
-      : mode === "side"
-        ? `${kind} · 옆 칸에서 실행 중`
-        : `${kind} · ${size} · 아직 실행하지 않음`;
+  // 글자 수·실행 여부·막힌 창 안내 같은 설명 줄은 두지 않는다(2026-12-19 사용자: 설명이 너무 많음, 시안 H).
+  const version = webDocVersionLabel(doc);
+  const meta = !runnable ? [version, "너무 커서 코드만"].filter(Boolean).join(" · ") : mode === "idle" ? version : "실행 중";
+  const moreBtn = (
+    <button type="button" className={`${style.btn} ${style.square} ${style.more}`} onClick={onMore} aria-label={`${doc.title} 메뉴`} aria-haspopup="menu" title="더 보기">
+      <AnswerIcon name="more" size={18} />
+    </button>
+  );
 
   const stageView = stage ? (
     <WebDocStage
@@ -220,20 +220,16 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
     return (
       <div ref={cardRef} className={`${style.card} ${style.compact}`}>
         <div className={style.head}>
-          <span className={style.icon} aria-hidden>
-            <AnswerIcon name="web" />
-          </span>
+          <WebDocPreview doc={doc} variant="thumb" />
           <span className={style.text}>
             <span className={style.title}>{doc.title}</span>
-            <span className={style.meta}>{runnable ? `${kind} · ${size}` : `${kind} · 너무 커서 코드만`}</span>
+            {meta ? <span className={style.meta}>{meta}</span> : null}
           </span>
           <button type="button" className={`${style.btn} ${style.primary} ${style.runBtn}`} onClick={runnable ? run : () => openStage("code")}>
             <AnswerIcon name={runnable ? "play" : "code"} size={16} />
             {runnable ? "실행" : "코드"}
           </button>
-          <button type="button" className={`${style.btn} ${style.square}`} onClick={onMore} aria-label={`${doc.title} 메뉴`} aria-haspopup="menu" title="더 보기">
-            <AnswerIcon name="more" size={18} />
-          </button>
+          {moreBtn}
         </div>
         {noticeLine}
         {menu}
@@ -243,44 +239,45 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
   }
 
   return (
-    <div ref={cardRef} className={style.card}>
+    <div ref={cardRef} className={`${style.card} ${mode === "inline" ? "" : style.narrow}`}>
       <div className={style.head}>
         <span className={style.icon} aria-hidden>
           <AnswerIcon name="web" />
         </span>
         <span className={style.text}>
           <span className={style.title}>{doc.title}</span>
-          <span className={style.meta}>{meta}</span>
+          {meta ? <span className={style.meta}>{meta}</span> : null}
         </span>
+        {moreBtn}
       </div>
-      {mode === "inline" ? (
-        <WebDocFrame key={runKey} doc={doc} className={style.inlineFrame} onLeave={onLeave} />
-      ) : (
-        <div className={style.placeholder}>
-          {!runnable
-            ? "300KB가 넘는 문서는 코드 보기와 HTML 받기만 할 수 있어요"
-            : mode === "side"
-              ? "옆 칸에서 돌고 있어요"
-              : "자동으로 실행하지 않아요. 누를 때만 돌아요"}
+      {!runnable ? (
+        <>
+          <div className={style.placeholder}>300KB가 넘는 문서는 코드 보기와 HTML 받기만 할 수 있어요</div>
+          <div className={style.actions}>
+            <button type="button" className={`${style.btn} ${style.primary}`} onClick={() => openStage("code")}>
+              <AnswerIcon name="code" size={18} />
+              코드 보기
+            </button>
+          </div>
+        </>
+      ) : mode === "idle" ? (
+        // 미리보기 어디를 눌러도 실행된다. 단추는 키보드·화면 읽기 프로그램을 위한 것(미리보기 창은 누름을 받지 않는다).
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+        <div className={style.previewBtn} onClick={run}>
+          <WebDocPreview doc={doc} variant="card" />
+          <button type="button" className={style.runPill}>
+            <AnswerIcon name="play" size={16} />
+            실행
+          </button>
         </div>
-      )}
-      <div className={style.safety}>
-        <AnswerIcon name="shield" size={14} />
-        <span>{mode === "idle" ? "따로 막힌 창에서 돌아요 · 학교 자료와 로그인에 닿지 않아요" : "막힌 창 · 인터넷·학교 자료·로그인 사용 안 함"}</span>
-      </div>
-      <div className={style.actions}>
-        {!runnable ? (
-          <button type="button" className={`${style.btn} ${style.primary}`} onClick={() => openStage("code")}>
-            <AnswerIcon name="code" size={18} />
-            코드 보기
-          </button>
-        ) : mode === "idle" ? (
-          <button type="button" className={`${style.btn} ${style.primary}`} onClick={run}>
-            <AnswerIcon name="play" size={18} />
-            실행하기
-          </button>
-        ) : (
-          <>
+      ) : (
+        <>
+          {mode === "inline" ? (
+            <WebDocFrame key={runKey} doc={doc} className={style.inlineFrame} onLeave={onLeave} />
+          ) : (
+            <div className={style.placeholder}>옆 칸에서 돌고 있어요</div>
+          )}
+          <div className={style.actions}>
             {mode === "inline" ? (
               <button type="button" className={style.btn} onClick={() => openStage("run")}>
                 <AnswerIcon name="fullscreen" size={18} />
@@ -291,12 +288,9 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
               <AnswerIcon name="stop" size={18} />
               멈추기
             </button>
-          </>
-        )}
-        <button type="button" className={`${style.btn} ${style.square}`} onClick={onMore} aria-label={`${doc.title} 메뉴`} aria-haspopup="menu" title="더 보기">
-          <AnswerIcon name="more" size={18} />
-        </button>
-      </div>
+          </div>
+        </>
+      )}
       {noticeLine}
       {menu}
       {mode === "side" && place ? (
