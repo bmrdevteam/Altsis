@@ -2,7 +2,7 @@ name: alter-eval
 
 # 시험 서버가 직접 Alter를 잰다(backend/src/alter/eval/live/serverLiveRun.js). 브라우저 측정 화면 대신 쓴다.
 # 기본 브랜치(dev)는 건드리지 않는다(사용자 결정, 2026-12-18). 그래서 dev에 있어야 켜지는 댓글 명령·화면 버튼은 쓰지 않고:
-#  - 시작: alter-eval-run 브랜치의 .github/alter-eval-request 파일을 바꿔 올리면 돈다. 첫 줄 `/alter-eval [set=…] [only=a,b] [failed] [model=…] [effort=…] [tools=native|fence] [tier=upper]`.
+#  - 시작: alter-eval-run 브랜치의 .github/alter-eval-request 파일을 바꿔 올리면 돈다. 첫 줄 `/alter-eval [set=…] [only=a,b] [failed] [model=…] [effort=…] [tools=native|fence] [tier=upper] [upper=…]`.
 #  - 한 번 돈 뒤에는 API로 workflow_dispatch(ref: alter-eval-run)도 된다.
 # 브랜치에 쓸 수 있는 사람만 시작할 수 있다. 하루 상한은 쓴 Alt ALTER_EVAL_DAILY_ALT(기본 600)와 회차 수 ALTER_EVAL_DAILY_CAP(기본 12).
 # 이 로그는 공개다: 숫자와 떨어진 문제 id·까닭만 찍는다. 답 원문은 시험 서버에 남는다.
@@ -38,9 +38,13 @@ on:
         options: ["", native, fence]
         default: ""
       tier:
-        description: "upper면 이 회차에서 긴 초안 스킬을 상위 모델(gpt-6-luna)로"
+        description: "upper면 이 회차에서 긴 초안 스킬을 학원 모델의 승급 모델로"
         type: choice
         options: ["", upper]
+        default: ""
+      upper:
+        description: "승급 후보 모델(tier=upper와 함께, 학원 모델과 같은 공급자)"
+        type: string
         default: ""
   push:
     branches: [alter-eval-run]
@@ -78,6 +82,7 @@ jobs:
           INPUT_EFFORT: ${{ inputs.effort }}
           INPUT_TOOLS: ${{ inputs.tools }}
           INPUT_TIER: ${{ inputs.tier }}
+          INPUT_UPPER: ${{ inputs.upper }}
         run: node .github/scripts/alter-eval-request.mjs
       - name: 측정
         if: steps.req.outputs.ok == 'true'
@@ -95,6 +100,7 @@ jobs:
           EVAL_EFFORT: ${{ steps.req.outputs.effort }}
           EVAL_TOOLS: ${{ steps.req.outputs.tools }}
           EVAL_TIER: ${{ steps.req.outputs.tier }}
+          EVAL_UPPER: ${{ steps.req.outputs.upper }}
           EVAL_EXPORT_RUN: ${{ steps.req.outputs.export_run }}
         run: node .github/scripts/alter-eval-run.mjs
       # 브랜치에 .github/alter-eval-pubkey.pem이 있을 때만 생긴다: 모든 답을 그 공개 키로 잠근 것(따로 채점용, 사흘 보관).
