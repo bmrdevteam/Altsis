@@ -34,6 +34,9 @@ import {
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
+import HandoffChoice from "./alterUi/HandoffChoice"; // 작업 전에 고르는 「내 AI에 맡기기」
+import { screenLabel } from "./alterUi/screenLabel";
+import type { THandoffKind } from "./alterUi/handoff";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -350,6 +353,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
+  const [handoffKind, setHandoffKind] = useState<THandoffKind | null>(null); // 켜면 다음 말은 Alter가 쓰지 않고 개인 AI에 맡긴다
   const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
@@ -2228,6 +2232,8 @@ const AlterPanel = ({ onClose }: Props) => {
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
+    const sentHandoff = handoffKind; // 작업 전에 고른 맡기기는 이번 말 하나에만
+    setHandoffKind(null);
     // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
     const sentMessage =
       userText.trim() ||
@@ -2246,6 +2252,7 @@ const AlterPanel = ({ onClose }: Props) => {
           // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
           ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
+          ...(sentHandoff ? { handoff: { kind: sentHandoff } } : {}),
           message: sentMessage,
           history: history.slice(0, -1),
           context: {
@@ -3791,41 +3798,7 @@ const AlterPanel = ({ onClose }: Props) => {
     return `지금 연 페이지에 불러온 데이터(${total}건)를 기준으로 답합니다.`;
   })();
 
-  const contextLabel =
-    pageContext?.label ||
-    (pageContext?.pageType === "syllabus-edit"
-      ? "강의계획서 작성"
-      : pageContext?.pageType === "syllabus"
-        ? "강의계획서"
-        : pageContext?.pageType === "evaluation"
-          ? "평가"
-          : pageContext?.pageType === "archive"
-            ? "기록"
-            : pageContext?.pageType === "docs"
-              ? "문서함"
-              : pageContext?.pageType === "document"
-                ? "문서"
-                : pageContext?.pageType === "form-response"
-                  ? "응답"
-                  : pageContext?.pageType === "activity"
-                    ? "활동"
-                    : pageContext?.pageType === "form-editor"
-                      ? "양식"
-                      : pageContext?.pageType === "assessment-grade"
-                      ? "채점"
-                      : pageContext?.pageType === "course-list"
-                        ? "수업 목록"
-                        : pageContext?.pageType === "course"
-                        ? "수업"
-                        : pageContext?.pageType === "calendar"
-                          ? "캘린더"
-                          : pageContext?.pageType === "sheet"
-                            ? "응답 기록"
-                            : pageContext?.pageType === "guide"
-                              ? "Altsis 안내"
-                              : !pageContext && screenName
-                                ? screenName
-                                : "일반");
+  const contextLabel = screenLabel(pageContext, screenName);
 
   const inSyllabusPrep = showPrep && selectedSkill === "syllabus-draft";
   const inEvalPrep = showPrep && selectedSkill === "evaluation-draft";
@@ -4806,6 +4779,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
                 onAnswer={answerAsk}
+                extra={<HandoffChoice value={handoffKind} onChange={setHandoffKind} seasonId={currentSeason?._id} boardOpen={!!pageContext?.boardId} student={currentRegistration?.role === "student"} disabled={isWorking} inAsk />}
               />
             ) : null}
             {msg.role === "assistant" &&
@@ -5009,6 +4983,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 {SKILL_LABEL[skill]}
               </button>
             ))}
+            <HandoffChoice value={handoffKind} onChange={setHandoffKind} seasonId={currentSeason?._id} boardOpen={!!pageContext?.boardId} student={currentRegistration?.role === "student"} disabled={isWorking} />
             {customSkills.length > 0 ? (
               <select
                 className={style.skillChip}

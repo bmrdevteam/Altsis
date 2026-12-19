@@ -6,6 +6,7 @@
  * 여기서 걸러 { code: "INVALID_INPUT", message } 4xx JSON으로 돌려준다.
  */
 import { AlterError } from "../alter/core/errors.js";
+import { INBOX_KINDS } from "../alter/inbox/contract.js";
 
 /** 한 턴에 보낼 수 있는 질문 길이. 화면의 글자 수 표시와 같은 값이다. */
 export const MAX_ALTER_MESSAGE_CHARS = 8000;
@@ -44,6 +45,12 @@ export const validateAlterTurnBody = (body, { isKnownSkill }) => {
     return invalid(
       `질문은 ${MAX_ALTER_MESSAGE_CHARS.toLocaleString("ko-KR")}자까지 보낼 수 있습니다. 지금 ${text.length.toLocaleString("ko-KR")}자입니다. 나눠서 보내 주세요.`
     );
+  }
+
+  // 작업 전에 고른 「내 AI에 맡기기」(services/alterInboxDirect.js). 종류는 요청함이 받는 것만.
+  if (body.handoff != null) {
+    const kind = body.handoff?.kind;
+    if (typeof kind !== "string" || !Object.hasOwn(INBOX_KINDS, kind)) return invalid("맡길 일의 종류가 올바르지 않습니다.");
   }
 
   if (conversationId != null && conversationId !== "") {
