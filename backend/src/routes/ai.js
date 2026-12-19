@@ -17,6 +17,7 @@ import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
 import * as alterInbox from "./alterInboxHandlers.js";
+import * as alterInboxPage from "./alterInboxPageHandlers.js";
 import * as alterOAuthApp from "./alterOAuthAppHandlers.js";
 import * as alterConnection from "./alterConnectionHandlers.js";
 import { mcpMethodNotAllowed, runMcp } from "./alterMcpHandler.js";
@@ -161,6 +162,9 @@ router.put("/alter/inbox/setting", isLoggedIn, alterInbox.updateSetting);
 router.get("/alter/inbox/handoff/:messageId", isLoggedIn, alterInbox.preview);
 router.post("/alter/inbox/handoff/:messageId", isLoggedIn, alterInbox.send);
 router.post("/alter/inbox/requests/:id/cancel", isLoggedIn, alterInbox.cancel);
+// 요청 한 건 페이지: 로그인 없음, 주소의 비밀이 권한(개인 AI·선생님이 초안을 돌려준다)
+router.get("/inbox-page/:token", alterInboxPage.read);
+router.post("/inbox-page/:token", alterInboxPage.submit);
 // 사용자 본인의 구글 캘린더 연결(콜백은 위, 게이트 앞).
 router.post("/alter/connections/google/start", isLoggedIn, alterConnection.startGoogle);
 // 사용자 본인의 구글 드라이브(고른 파일만). 콜백은 캘린더와 같은 주소를 쓴다.

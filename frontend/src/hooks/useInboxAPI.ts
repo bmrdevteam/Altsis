@@ -6,6 +6,7 @@ import {
   TInboxOverview,
   TInboxPreview,
   TInboxRequest,
+  TInboxRequestPage,
   TInboxSetting,
 } from "types/alterInbox";
 
@@ -21,6 +22,7 @@ export default function useInboxAPI() {
   /** 켜기·웹훅 주소와 키(키는 새로 넣을 때만) */
   async function UInboxSetting(data: {
     enabled?: boolean;
+    emailNotify?: boolean;
     webhookUrl?: string;
     webhookKey?: string;
     clearWebhook?: boolean;
@@ -54,5 +56,23 @@ export default function useInboxAPI() {
     return result.request as TInboxRequest;
   }
 
-  return { RInbox, UInboxSetting, RHandoffPreview, CHandoff, CCancelInbox };
+  /** 요청 한 건 페이지(로그인 없음): 가린 요청 글 */
+  async function RInboxPage(token: string) {
+    return (await database.R({
+      location: `ai/inbox-page/${encodeURIComponent(token)}`,
+    })) as TInboxRequestPage;
+  }
+
+  /** 요청 한 건 페이지에서 초안 돌려주기 */
+  async function CInboxPage(
+    token: string,
+    data: { title?: string; content?: string; json?: string; from?: string; idempotencyKey: string },
+  ) {
+    return (await database.C({
+      location: `ai/inbox-page/${encodeURIComponent(token)}`,
+      data,
+    })) as { summary: string; duplicate?: boolean };
+  }
+
+  return { RInbox, UInboxSetting, RHandoffPreview, CHandoff, CCancelInbox, RInboxPage, CInboxPage };
 }
