@@ -55,6 +55,7 @@ export const TOOL_LABELS: Record<string, string> = {
   manage_course: "수업 운영",
   write_post: "보드 글쓰기",
   read_board_posts: "보드 글 읽기",
+  list_my_boards: "보드 목록",
   comment_post: "댓글",
   manage_post: "보드 글 관리",
   manage_form: "관리자 양식",

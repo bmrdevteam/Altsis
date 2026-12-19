@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
-import { exposedToMcp, mcpBlockReason } from "../mcpExposure.js";
+import { exposedToMcp, mcpBlockReason, mcpConfirmBlockReason, proposesOverMcp } from "../mcpExposure.js";
 import { listTools } from "../registry.js";
 
 const readSpec = (extra = {}) => ({
@@ -54,7 +54,7 @@ describe("MCP 내보내기 칸", () => {
   });
 
   test("레지스트리의 모든 도구가 mcp 칸을 적었고, 학생 정보·화면 도구 표시는 도구 정의에 있다", () => {
-    for (const tool of listTools()) expect([tool.name, ["read", "off"].includes(tool.mcp)]).toEqual([tool.name, true]);
+    for (const tool of listTools()) expect([tool.name, ["read", "confirm", "off"].includes(tool.mcp)]).toEqual([tool.name, true]);
     const flagged = (field) => listTools().filter((tool) => tool[field]).map((tool) => tool.name).sort();
     expect(flagged("needsScreen")).toEqual(["count_screen_rows", "get_current_screen"]);
     expect(flagged("studentData")).toEqual([
@@ -73,5 +73,20 @@ describe("MCP 내보내기 칸", () => {
       "search_school_data",
       "search_school_users",
     ]);
+  });
+});
+
+describe("MCP 제안(confirm)", () => {
+  test("확인 카드를 거치는 쓰기 도구만 제안으로 내보낸다", () => {
+    expect(mcpConfirmBlockReason({ needsConfirm: true, propose: () => ({}) })).toBe("");
+    expect(mcpConfirmBlockReason({ readOnly: true, handler: () => ({}) })).toMatch(/확인 카드/);
+    expect(exposedToMcp({ mcp: "confirm", needsConfirm: true, propose: () => ({}), external: true })).toBe(false);
+    expect(proposesOverMcp({ mcp: "confirm", needsConfirm: true, propose: () => ({}) })).toBe(true);
+    expect(proposesOverMcp({ mcp: "read", readOnly: true })).toBe(false);
+  });
+
+  test("학생 정보 읽기는 지울 칸이 없으면 사용자가 정한 까닭(mcpShares)이 있어야 나간다", () => {
+    expect(mcpBlockReason({ readOnly: true, studentData: true })).toMatch(/mcpShares/);
+    expect(mcpBlockReason({ readOnly: true, studentData: true, mcpShares: "사용자 결정" })).toBe("");
   });
 });

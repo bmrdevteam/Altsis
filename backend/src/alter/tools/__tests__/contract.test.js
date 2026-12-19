@@ -107,6 +107,7 @@ describe("alter tool contract", () => {
       "create_course",
       "write_post",
       "read_board_posts",
+      "list_my_boards",
       "comment_post",
       "manage_post",
       "update_my_calendar_event",
