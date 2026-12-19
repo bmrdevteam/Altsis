@@ -22,6 +22,8 @@ describe("측정 회차 모델·추론 강도 덮어쓰기", () => {
 
   test("Gemini 도구 방식(tools)도 회차마다 정한다(#2179)", async () => {
     expect(parseAiRunOverride({ tools: "Native" })).toEqual({ tools: "native" });
+    expect(parseAiRunOverride({ tier: "upper" })).toEqual({ tier: "upper" });
+    expect(() => parseAiRunOverride({ tier: "max" })).toThrow(AiRunOverrideError);
     expect(() => parseAiRunOverride({ tools: "both" })).toThrow(AiRunOverrideError);
     expect(runGeminiTools()).toBe("");
     const seen = await withAiRunOverride({ tools: "native" }, async () => {
