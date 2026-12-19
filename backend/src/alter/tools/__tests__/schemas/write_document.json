@@ -4,7 +4,7 @@
     "title": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 480
     },
     "content": {
       "type": "string",
