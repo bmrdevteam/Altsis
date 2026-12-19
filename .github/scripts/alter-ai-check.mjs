@@ -34,7 +34,8 @@ for (const provider of ["", "openai"]) {
 }
 // 측정용 모델 목록(#2190): 학원 자체 키와 소유자 기본 키로 쓸 수 있는 모델 이름.
 const ev = await call("/ai/alter/eval/models");
-console.log(`측정용 모델 목록 HTTP ${ev.status}, 학원 모델 ${ev.body?.academyModel || "?"}`);
+const eff = ev.body?.effective || {};
+console.log(`측정용 모델 목록 HTTP ${ev.status}, 저장된 학원 모델 ${ev.body?.academyModel || "?"}, 실제로 쓰는 것: ${eff.source} 키 ${eff.provider} ${eff.model}`);
 for (const one of ev.body?.lists || []) {
   const ids = one.models.filter((id) => one.provider !== "openai" || /^(gpt|o\d|chatgpt)/i.test(id));
   console.log(`- ${one.source} 키(${one.provider})${one.error ? ` 오류 ${one.error}` : ""}: ${ids.length}개`);
