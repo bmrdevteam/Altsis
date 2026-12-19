@@ -77,5 +77,5 @@
     "node-mocks-http": "^1.12.2"
   },
   "type": "module",
-  "packageManager": "yarn@3.2.3"
+  "packageManager": "yarn@1.22.22"
 }

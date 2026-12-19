@@ -6,6 +6,7 @@
  *   /alter-eval only=a-1,b-2          고른 문제만
  *   /alter-eval failed                마지막 끝난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)
  *   /alter-eval model=gpt-6-luna effort=high   이 회차에만 쓰는 모델·OpenAI 추론 강도(학원 설정은 그대로)
+ *   /alter-eval tools=native           이 회차에만 쓰는 Gemini 도구 방식(native|fence, 서버 설정은 그대로, #2179)
  *   /alter-eval export=<회차 id>       새로 돌리지 않고 끝난 회차의 모든 답만 잠가 남긴다(잠근 답이 빠진 회차용)
  *
  * 하루 상한은 쓴 Alt로 센다(ALTER_EVAL_DAILY_ALT, 기본 600). 회차 수 상한(기본 12)은 되풀이만 막는다.
@@ -23,6 +24,8 @@ const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
 /** 서버(services/aiRunOverride.js)가 받는 값과 같게 둔다. */
 export const EFFORTS = Object.freeze(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 const MODEL_RE = /^[a-z0-9][a-z0-9._:-]{1,80}$/i;
+/** 서버(services/aiRunOverride.js GEMINI_TOOL_MODES)와 같게 둔다. */
+export const GEMINI_TOOLS = Object.freeze(["native", "fence"]);
 const KST_MS = 9 * 60 * 60 * 1000;
 
 /** 요청 첫 줄의 명령. 명령이 아니면 null. */
@@ -38,6 +41,7 @@ export const parseCommand = (body) => {
     else if (key === "failed" && !value) out.failedOnly = true;
     else if (key === "model" && MODEL_RE.test(value)) out.model = value;
     else if (key === "effort" && EFFORTS.includes(value)) out.effort = value;
+    else if (key === "tools" && GEMINI_TOOLS.includes(value)) out.tools = value;
     else if (key === "export" && /^[a-f0-9]{24}$/.test(value)) out.exportRun = value;
     else out.errors.push(word.slice(0, 40));
   }

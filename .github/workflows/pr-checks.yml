@@ -59,6 +59,13 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: .
         run: node --test .github/scripts/alterEval.test.mjs
+      # 패키지 관리자 하나(#2179): 폴더마다 잠금 파일 하나, packageManager와 yarn.lock 형식이 같은지.
+      - name: 패키지 관리자 하나
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node --test .github/scripts/packageManager.test.mjs
+          node .github/scripts/check-package-manager.mjs
       # 말 판정 정규식이 routing/rules 밖에서 다시 생기지 않게 센다(#870·#872, #1122에서 생긴 afterSaveSteps 같은 일).
       - name: 한국어 정규식 래칫
         if: ${{ !cancelled() }}
@@ -68,8 +75,7 @@ jobs:
         run: |
           node --test .github/scripts/koreanRegex.test.mjs
           node .github/scripts/check-korean-regex.mjs
-      # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
-      # setup-node의 yarn 캐시는 packageManager 필드(yarn 3) 때문에 쓸 수 없어, Yarn classic 캐시 폴더를 직접 둔다.
+      # 백엔드 패키지 관리자는 Yarn classic 하나다(packageManager yarn@1 + yarn.lock v1, #2179). 검사는 위 「패키지 관리자 하나」 단계.
       - uses: actions/cache@v4
         if: ${{ !cancelled() }}
         with:
@@ -79,7 +85,6 @@ jobs:
         id: install
         if: ${{ !cancelled() }}
         run: |
-          node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
           yarn install --frozen-lockfile --non-interactive
       - name: Test (경계 검사 포함)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

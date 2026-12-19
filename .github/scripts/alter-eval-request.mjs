@@ -27,13 +27,15 @@ const main = async () => {
     req = { set: SETS.includes(env.INPUT_SET) ? env.INPUT_SET : "baseline", only: env.INPUT_ONLY || "", failedOnly: env.INPUT_FAILED_ONLY === "true" };
     if (req.only && !/^[a-z0-9_,-]+$/i.test(req.only)) return out({ ok: false });
     // 손 실행의 모델·강도도 요청 파일과 같은 검사를 거친다.
-    const extra = parseCommand(`/alter-eval${env.INPUT_MODEL ? ` model=${env.INPUT_MODEL}` : ""}${env.INPUT_EFFORT ? ` effort=${env.INPUT_EFFORT}` : ""}`);
+    const extra = parseCommand(
+      `/alter-eval${env.INPUT_MODEL ? ` model=${env.INPUT_MODEL}` : ""}${env.INPUT_EFFORT ? ` effort=${env.INPUT_EFFORT}` : ""}${env.INPUT_TOOLS ? ` tools=${env.INPUT_TOOLS}` : ""}`,
+    );
     if (extra.errors.length) return out({ ok: false });
-    Object.assign(req, extra.model ? { model: extra.model } : {}, extra.effort ? { effort: extra.effort } : {});
+    Object.assign(req, extra.model ? { model: extra.model } : {}, extra.effort ? { effort: extra.effort } : {}, extra.tools ? { tools: extra.tools } : {});
   }
 
   // 지난 회차 답 내보내기는 서버 측정을 시작하지 않으니(0 Alt, 회차 안 먹음) 상한을 보지 않는다.
-  if (req.exportRun) return out({ ok: true, set: req.set, only: "", failed_only: false, model: "", effort: "", export_run: req.exportRun });
+  if (req.exportRun) return out({ ok: true, set: req.set, only: "", failed_only: false, model: "", effort: "", tools: "", export_run: req.exportRun });
   const cap = Number(env.DAILY_CAP) || DEFAULT_DAILY_CAP;
   const budget = Number(env.DAILY_ALT) || DEFAULT_DAILY_ALT;
   const since = kstDayStartIso(Date.now());
@@ -70,7 +72,7 @@ const main = async () => {
     console.log("하루 측정 비용 상한을 넘게 돼 시작하지 않았어요. 고른 문제만(only=) 재면 덜 듭니다.");
     return out({ ok: false });
   }
-  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "", export_run: req.exportRun || "" });
+  return out({ ok: true, set: req.set, only: req.only, failed_only: req.failedOnly, model: req.model || "", effort: req.effort || "", tools: req.tools || "", export_run: req.exportRun || "" });
 };
 
 main().catch((err) => {

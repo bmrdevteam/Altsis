@@ -111,6 +111,8 @@ export const TOOL_LABELS: Record<string, string> = {
   lookup_credit_rules: "학점 규정",
   search_school_library: "학교 자료",
   write_document: "문서 작성",
+  make_web_app: "웹 앱 만들기",
+  edit_web_app: "웹 앱 고치기",
   write_batch: "여러 변경 함께 저장",
   ask_user: "질문하기",
   defer_steps: "남은 단계 적기",

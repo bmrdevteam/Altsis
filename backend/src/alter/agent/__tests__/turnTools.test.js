@@ -78,9 +78,12 @@ describe("open_work 설명: 글 결과물은 갈래를 열지 않는다(2026-12-
     const deps = { mode: "chat", ...workDepsOf(routeTurn({ message: "테트리스 게임을 웹 문서로 만들어 줘" })) };
     const { runnable } = buildTurnTools({ deps, mode: "chat" });
     const opener = createWorkOpener({ runnable, deps, mode: "chat", owned: true });
-    expect(runnable.some((tool) => tool.name === "write_document")).toBe(true);
-    expect(opener?.tool?.description || opener?.description || "").toContain("write_document");
-    expect(newTurnFacts(runnable).makers().map((one) => one.name)).toContain("write_document");
+    expect(runnable.some((tool) => tool.name === "make_web_app")).toBe(true);
+    expect(opener?.tool?.description || opener?.description || "").toContain("make_web_app");
+    expect(newTurnFacts(runnable).makers().map((one) => one.name)).toContain("make_web_app");
+    // 고치기 도구는 이 대화에 웹 앱이 있을 때만(서버가 대화에서 읽음) 실린다.
+    expect(runnable.some((tool) => tool.name === "edit_web_app")).toBe(false);
+    expect(buildTurnTools({ deps: { ...deps, webAppOpen: true }, mode: "chat" }).runnable.some((tool) => tool.name === "edit_web_app")).toBe(true);
   });
 });
 

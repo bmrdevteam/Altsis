@@ -52,10 +52,11 @@ const startRun = async (call, season) => {
       failedOnly: env.EVAL_FAILED_ONLY === "true",
       ...(env.EVAL_MODEL ? { model: env.EVAL_MODEL } : {}),
       ...(env.EVAL_EFFORT ? { effort: env.EVAL_EFFORT } : {}),
+      ...(env.EVAL_TOOLS ? { tools: env.EVAL_TOOLS } : {}),
     }),
   });
   const { run } = started;
-  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`].filter(Boolean).join(" · ")}` : "";
+  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`, run.ai.tools && `Gemini 도구 ${run.ai.tools}`].filter(Boolean).join(" · ")}` : "";
   console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}${ai}`);
 
   return started;
