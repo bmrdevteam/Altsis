@@ -6,6 +6,7 @@
  * 여기서 걸러 { code: "INVALID_INPUT", message } 4xx JSON으로 돌려준다.
  */
 import { AlterError } from "../alter/core/errors.js";
+import { isAiTaskKind } from "../alter/aiTask/contract.js";
 
 /** 한 턴에 보낼 수 있는 질문 길이. 화면의 글자 수 표시와 같은 값이다. */
 export const MAX_ALTER_MESSAGE_CHARS = 8000;
@@ -44,6 +45,18 @@ export const validateAlterTurnBody = (body, { isKnownSkill }) => {
     return invalid(
       `질문은 ${MAX_ALTER_MESSAGE_CHARS.toLocaleString("ko-KR")}자까지 보낼 수 있습니다. 지금 ${text.length.toLocaleString("ko-KR")}자입니다. 나눠서 보내 주세요.`
     );
+  }
+
+  // 「AI 작업 요청」(services/alterAiTask.js): 종류는 문서·활동, 고칠 대상은 Alter 초안(id)이나 연 화면.
+  if (body.aiTask != null) {
+    const task = body.aiTask;
+    if (typeof task !== "object" || Array.isArray(task)) return invalid("AI 작업 요청 값이 올바르지 않습니다.");
+    if (task.kind != null && !isAiTaskKind(task.kind)) return invalid("AI 작업 요청의 종류가 올바르지 않습니다.");
+    const revise = task.revise;
+    const hasContent = Boolean(revise?.document || revise?.activity);
+    if (revise != null && !(["screen", "draft"].includes(revise?.from) && (hasContent || (revise.from === "draft" && OBJECT_ID_RE.test(String(revise.messageId || "")))))) {
+      return invalid("고칠 대상이 올바르지 않습니다.");
+    }
   }
 
   if (conversationId != null && conversationId !== "") {
