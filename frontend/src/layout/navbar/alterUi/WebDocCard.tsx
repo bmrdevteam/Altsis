@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { requestCompose } from "layout/navbar/chatUi/composeRequest";
 import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerIcon from "./answerIcons";
+import { resolveAlterLibs } from "./alterLibs";
 import { copyPlainText, saveBlob } from "./answerExport";
 import WebDocFrame from "./WebDocFrame";
 import WebDocPreview from "./WebDocPreview";
@@ -146,8 +147,10 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
     const ok = await copyPlainText(doc.source);
     flash(ok ? { tone: "done", text: "코드를 복사했어요" } : { tone: "error", text: "코드를 복사하지 못했어요. 코드 보기에서 직접 골라 복사해 주세요." });
   };
-  const download = () => {
-    saveBlob(new Blob([doc.html], { type: "text/html;charset=utf-8" }), webDocFileName(doc.title));
+  // 받은 파일은 Altsis 밖에서도 열리도록 라이브러리를 문서 안에 넣어 둔다(alterLibs.ts).
+  const download = async () => {
+    const html = await resolveAlterLibs(doc.html);
+    saveBlob(new Blob([html], { type: "text/html;charset=utf-8" }), webDocFileName(doc.title));
     flash({ tone: "done", text: "HTML 파일을 받았어요" });
   };
   const askFix = () => {
@@ -175,7 +178,7 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
   if (runnable) items.push({ key: "full", label: "전체 화면으로 보기", icon: <AnswerIcon name="fullscreen" />, onSelect: () => openStage("run") });
   items.push({ key: "code", label: "코드 보기", icon: <AnswerIcon name="code" />, onSelect: () => openStage("code") });
   items.push({ key: "copy", label: "코드 복사", icon: <AnswerIcon name="copy" />, onSelect: () => void copyCode() });
-  items.push({ key: "download", label: "HTML 파일로 받기", icon: <AnswerIcon name="download" />, onSelect: download });
+  items.push({ key: "download", label: "HTML 파일로 받기", icon: <AnswerIcon name="download" />, onSelect: () => void download() });
   items.push({ key: "fix", label: "고쳐 달라고 하기", icon: <AnswerIcon name="edit" />, onSelect: askFix });
   items.push({ key: "dismiss", label: "이 문서 버리기", icon: <AnswerIcon name="trash" />, onSelect: () => dismiss(true), divided: true, danger: true });
 
@@ -203,7 +206,7 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
       runKey={runKey}
       onRerun={() => setRunKey((k) => k + 1)}
       onCopyCode={() => void copyCode()}
-      onDownload={download}
+      onDownload={() => void download()}
       onLeave={onLeave}
       onClose={closeStage}
     />
@@ -302,7 +305,7 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
           runKey={runKey}
           onRerun={() => setRunKey((k) => k + 1)}
           onCopyCode={() => void copyCode()}
-          onDownload={download}
+          onDownload={() => void download()}
           onLeave={onLeave}
           onClose={stop}
           onExpand={() => openStage("run")}

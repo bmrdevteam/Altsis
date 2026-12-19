@@ -1,0 +1,12 @@
+{
+  "app": {
+    "files": [{ "path": "app@1/app.css", "kind": "style" }]
+  },
+  "katex": {
+    "files": [
+      { "path": "katex@0.16/katex.min.css", "kind": "style", "from": "katex/dist/katex.min.css" },
+      { "path": "katex@0.16/katex.min.js", "kind": "script", "from": "katex/dist/katex.min.js" },
+      { "path": "katex@0.16/auto-render.min.js", "kind": "script", "from": "katex/dist/contrib/auto-render.min.js" }
+    ]
+  }
+}
