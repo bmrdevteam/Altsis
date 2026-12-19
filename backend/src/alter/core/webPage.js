@@ -9,6 +9,9 @@
 
 export const WEB_DOC_TYPE = "web";
 
+/** 웹 문서 한 개의 크기 한도. 화면이 실행하는 한도(frontend alterUi/webDoc.ts WEB_DOC_MAX_BYTES)와 같다. */
+export const WEB_DOC_MAX_BYTES = 300 * 1024;
+
 // 스크립트·캔버스가 있거나 문서 전체 틀(doctype·html·body)을 갖춘 것을 페이지로 본다. 표·문단만 있는 HTML 문서는 아니다.
 const PAGE_LIKE = /<script\b|<canvas\b|<!doctype\s+html|<html[\s>]|<body[\s>]/i;
 // 본문 전체를 감싼 코드 블록 하나(```html … ```). 앞뒤에 다른 글이 있으면 감싼 것으로 보지 않는다.
