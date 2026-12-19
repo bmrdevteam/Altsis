@@ -5,7 +5,7 @@
  */
 import { handleMcpMessage, hiddenToolNames, listMcpTools, redactForMcp, withoutHiddenTools, withoutHiddenToolsDeep } from "../../src/alter/mcp/server.js";
 import { dataBlock } from "../../src/alter/core/untrusted.js";
-import { mcpBlockReason } from "../../src/alter/tools/mcpExposure.js";
+import { exposedToMcp, mcpBlockReason } from "../../src/alter/tools/mcpExposure.js";
 import { listTools } from "../../src/alter/tools/registry.js";
 
 /**
@@ -13,6 +13,7 @@ import { listTools } from "../../src/alter/tools/registry.js";
  * 이 시험이 실패한다. 일부러 바꾼 PR만 이 목록을 함께 고쳐, 학교 밖으로 나가는 자료가 PR 차이에 보이게 한다.
  */
 const EXPOSED = [
+  "create_activity",
   "find_my_form",
   "get_calendar",
   "get_classroom_usage",
@@ -23,11 +24,16 @@ const EXPOSED = [
   "get_pending_approvals",
   "get_school_dashboard",
   "get_season_setup",
+  "list_my_boards",
   "lookup_credit_rules",
   "read_activity",
+  "read_board_posts",
   "search_product_guide",
   "search_school_library",
+  "write_post",
 ];
+/** 저장하지 않고 확인 카드만 만드는(mcp "confirm") 도구. */
+const PROPOSES = ["create_activity", "write_post"];
 import {
   createMcpHandler,
   MCP_IP_REQUESTS_PER_MINUTE,
@@ -55,7 +61,7 @@ describe("MCP protocol", () => {
     const tools = listMcpTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(EXPOSED);
     for (const tool of tools) {
-      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      expect(tool.annotations).toMatchObject({ readOnlyHint: !PROPOSES.includes(tool.name), destructiveHint: false });
       expect(tool.inputSchema.type).toBe("object");
     }
     expect(tools.map((tool) => tool.name)).not.toEqual(
@@ -109,9 +115,12 @@ describe("MCP protocol", () => {
   test("every exported tool passes the exposure rule, and every other tool is marked off or blocked", () => {
     for (const tool of listTools()) {
       const exported = EXPOSED.includes(tool.name);
-      expect([tool.name, tool.mcp === "read" && mcpBlockReason(tool) === ""]).toEqual([tool.name, exported]);
-      // 학생 정보를 돌려주는 도구는 지울 칸을 적어야만 나간다.
-      if (exported && tool.studentData) expect([tool.name, tool.mcpRedact.length > 0]).toEqual([tool.name, true]);
+      expect([tool.name, exposedToMcp(tool)]).toEqual([tool.name, exported]);
+      // 제안(confirm)만 확인 카드를 거치는 쓰기이고, 나머지는 읽기 규칙을 지난다.
+      if (exported && !PROPOSES.includes(tool.name)) expect([tool.name, tool.mcp === "read" && mcpBlockReason(tool) === ""]).toEqual([tool.name, true]);
+      if (exported && PROPOSES.includes(tool.name)) expect([tool.name, tool.mcp, tool.needsConfirm]).toEqual([tool.name, "confirm", true]);
+      // 학생 정보를 돌려주는 도구는 지울 칸이나 사용자가 정한 까닭을 적어야만 나간다.
+      if (exported && tool.studentData) expect([tool.name, tool.mcpRedact.length > 0 || Boolean(tool.mcpShares)]).toEqual([tool.name, true]);
     }
   });
 

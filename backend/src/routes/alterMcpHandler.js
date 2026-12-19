@@ -8,7 +8,7 @@
  */
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
-import { handleMcpMessage } from "../alter/mcp/server.js";
+import { handleMcpMessage, mcpTools } from "../alter/mcp/server.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveMcpAccess } from "../alter/policy/access.js";
 import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
@@ -17,6 +17,8 @@ import { OAUTH_PREFIX, bearerChallenge, publicBase } from "../services/alterOAut
 import { authenticateOAuthAccess } from "../services/alterOAuthGrants.js";
 import { recordAlterAudit } from "../services/alterAudit.js";
 import { Registration } from "../models/index.js";
+import { appendAlterTurn } from "../services/alterConversations.js";
+import { proposesOverMcp } from "../alter/tools/mcpExposure.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -85,11 +87,31 @@ export const loadSeasonStudentNames = async (ctx) => {
   return rows.map((row) => row?.userName).filter(Boolean);
 };
 
+/**
+ * 밖의 AI 앱이 만든 확인 카드를 토큰 주인의 새 Alter 대화에 놓는다. 사용자는 돌려준 주소로 그 대화를 열어
+ * 채팅과 같은 카드에서 확인을 눌러야 저장된다. 지금 연 대화는 바꾸지 않는다(activate false).
+ */
+export const saveMcpDraft = async (ctx, tool, result, append = appendAlterTurn) => {
+  const saved = await append({
+    academyId: ctx.academyId,
+    userId: ctx.user._id,
+    seasonId: ctx.seasonId,
+    userMessage: `AI 앱이 만든 ${tool.label || tool.name} 초안`,
+    assistantMessage: String(result.summary || ""),
+    confirmation: result.confirmation,
+    activate: false,
+  });
+  const id = String(saved?.conversation?._id || "");
+  if (!id) throw new Error("확인 카드를 대화에 두지 못했습니다.");
+  return { path: `/alter/open/${encodeURIComponent(id)}` };
+};
+
 export const createMcpHandler = (deps = {}) => {
   const authenticate = deps.authenticate || authenticateBearer;
   const studentNames = deps.loadStudentNames || loadSeasonStudentNames;
   const resolveAccess = deps.resolveAccess || resolveMcpAccess;
   const audit = deps.audit || recordAlterAudit;
+  const saveDraft = deps.saveDraft || saveMcpDraft;
   return async (req, res) => {
     if (!originAllowed(req)) {
       return res.status(403).json({ jsonrpc: "2.0", id: req.body?.id ?? null, error: { code: -32003, message: "허용되지 않은 출처입니다." } });
@@ -125,12 +147,14 @@ export const createMcpHandler = (deps = {}) => {
       const reply = await handleMcpMessage(message, {
         loadContext,
         loadStudentNames: studentNames,
+        saveDraft,
         siteUrl: publicBase(),
         // 도구 이름과 오류 종류만 남긴다(저장소가 공개라 Actions·로그에 학교 자료를 싣지 않는다).
         onToolError: (tool, err) => logger.error(`mcp tool ${tool.name}: ${err?.code || err?.name || "error"} ${String(err?.message || "").slice(0, 120)}`),
       });
       // 알림(id 없음)으로 온 호출은 실행하지 않으므로 감사에도 남기지 않는다.
       if (reply && message?.method === "tools/call") {
+        const proposes = proposesOverMcp(mcpTools().find((tool) => tool.name === message?.params?.name));
         await audit({
           academyId: auth.academyId,
           userId: String(auth.user._id),
@@ -141,8 +165,9 @@ export const createMcpHandler = (deps = {}) => {
             isSchoolManager: isSchoolManager(auth.user, access.school?._id),
           }).role,
           skillId: `mcp:${String(message?.params?.name || "").slice(0, 60)}`,
-          kind: "read",
-          decision: reply?.error || reply?.result?.isError ? "deny" : "execute",
+          // 제안 도구는 카드만 만든다(저장은 사용자가 화면에서 누를 때 채팅과 같은 감사가 남는다).
+          kind: proposes ? "write" : "read",
+          decision: reply?.error || reply?.result?.isError ? "deny" : proposes ? "propose" : "execute",
           reasonCode: "MCP",
           // 무엇을 물었는지(민감 정보는 감사 기록 쪽에서 가린다), 어느 토큰으로, 어느 망에서.
           query: JSON.stringify(message?.params?.arguments ?? {}).slice(0, 300),
