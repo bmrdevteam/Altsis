@@ -1,0 +1,139 @@
+/**
+ * 사유 적기 창(D안). 휴대폰에서는 아래에서 올라오고, PC에서는 가운데 뜬다.
+ * 출결·사유·메모를 한꺼번에 고쳐 「저장」을 누를 때 저장한다. 메모는 교사만 본다.
+ */
+import { useEffect, useState } from "react";
+import {
+  TAttendance,
+  TAttendanceReason,
+  TAttendanceStatus,
+} from "types/attendances";
+import {
+  ATTENDANCE_REASON_OPTIONS,
+  ATTENDANCE_STATUS_OPTIONS,
+  formatSessionLabel,
+} from "utils/attendance";
+import style from "./attendance.module.scss";
+
+type Props = {
+  name: string;
+  date: string;
+  record: TAttendance;
+  onClose: () => void;
+  onSave: (next: {
+    status: TAttendanceStatus;
+    reason: TAttendanceReason;
+    memo: string;
+  }) => void;
+};
+
+const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => {
+  const [status, setStatus] = useState<TAttendanceStatus>(record.status);
+  const [reason, setReason] = useState<TAttendanceReason>(record.reason);
+  const [memo, setMemo] = useState(record.memo);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const onSubmit = () => {
+    onSave({
+      status,
+      reason: status === "present" ? "" : reason,
+      memo: memo.trim(),
+    });
+    onClose();
+  };
+
+  return (
+    <div className={style.sheetLayer}>
+      <button
+        type="button"
+        className={style.sheetDim}
+        aria-label="닫기"
+        onClick={onClose}
+      />
+      <div
+        className={style.sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${name} 사유 적기`}
+      >
+        <div className={style.sheetHead}>
+          <b>
+            {name} · {formatSessionLabel(date)}
+          </b>
+          <button
+            type="button"
+            className={style.sheetClose}
+            aria-label="닫기"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
+
+        <div className={style.sheetLabel}>출결</div>
+        <div className={style.choiceRow}>
+          {ATTENDANCE_STATUS_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={status === option.value}
+              className={`${style.choice} ${style[option.value]} ${
+                status === option.value ? style.on : ""
+              }`}
+              onClick={() => setStatus(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {status !== "present" && (
+          <>
+            <div className={style.sheetLabel}>사유</div>
+            <div className={style.choiceRow}>
+              {ATTENDANCE_REASON_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={reason === option.value}
+                  className={`${style.choice} ${style.reason} ${
+                    reason === option.value ? style.on : ""
+                  }`}
+                  onClick={() =>
+                    setReason(reason === option.value ? "" : option.value)
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <label className={style.sheetLabel} htmlFor="attendance-memo">
+          메모 <span className={style.muted}>교사만 보여요</span>
+        </label>
+        <textarea
+          id="attendance-memo"
+          className={style.memo}
+          maxLength={200}
+          value={memo}
+          onChange={(e) => setMemo(e.target.value)}
+        />
+
+        <button type="button" className={style.sheetSave} onClick={onSubmit}>
+          저장
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default AttendanceNoteSheet;
