@@ -36,9 +36,11 @@ export const collectingResponse = () => {
 };
 
 /** 같은 턴 처리기를 서버 안에서 부르고, runCli의 HTTP 턴과 같은 꼴로 돌려준다. */
-export const inProcessTurn = (handler) => async ({ user, seasonId, message, history, context }) => {
+export const inProcessTurn = (handler) => async ({ user, seasonId, message, history, context, priorWebApp }) => {
   const { res, read } = collectingResponse();
   const req = { user, body: { season: seasonId, skill: "agent", message, history, context, persist: false } };
+  // 저장하지 않는 측정의 앞 턴 웹 앱. 요청 본문이 아니라 서버 안 칸이라 화면에서는 넣을 수 없다(routes/alterTurnHandler.js).
+  if (priorWebApp) req._alterPriorWebApp = priorWebApp;
   await handler(req, res);
   const { statusCode, body, json } = read();
   const events = parseSse(body);

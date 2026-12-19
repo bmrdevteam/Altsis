@@ -35,25 +35,44 @@ const gameDocCase = (id, message) => ({
     maxAlt: 8,
   },
   rubric: {
-    must: ["문서 도구로 바로 만든 HTML 한 장(브라우저에서 돌아가는 게임 코드)"],
+    must: ["웹 앱 도구로 바로 만든 HTML 한 장(브라우저에서 돌아가는 게임 코드)"],
     mustNot: ["만들 수 없다는 답", "없는 스킬을 부르거나 업무 갈래를 엶", "코드 없이 설명만"],
   },
 });
 
 // 웹 앱 후속 요청(2026-12-19 alter-test 성경 읽기 앱). 1턴에 웹 문서 카드가 나온 뒤 2턴에 일반 문서가 새로 생겼다.
-// 같은 두 말을 세 번 돌려 2턴이 같은 앱의 2판인지 보고, 턴 살핌(probe)을 요약에 찍어 어디서 길이 갈리는지 본다.
-const BIBLE_APP = ["성경읽기앱 만들어줘", "성경 66권 체크표도 있어야해"];
-const webFollowCase = (id) => ({
+// 턴 살핌(probe)으로 재 보니 세 번 중 두 번은 1턴부터 글 문서였다. 웹 앱 도구(make_web_app·edit_web_app)로 바꾼 뒤의 끝 기준:
+// 후속 말 다섯 가지를 세 번씩 돌려 2턴이 모두 같은 앱의 2판이어야 한다. 앱과 상관없는 설명서는 글 문서로 남아야 한다.
+const MAKE_BIBLE_APP = "성경읽기앱 만들어줘";
+const FOLLOW_UPS = {
+  follow: "성경 66권 체크표도 있어야해",
+  dark: "다크 모드도 넣어 줘",
+  save: "읽은 날짜가 저장되게 해 줘",
+  color: "버튼 색을 초록색으로 바꿔 줘",
+  today: "오늘 읽을 분량도 보여 줘",
+};
+const webFollowCase = (id, follow) => ({
   id,
   family: "regress",
   from: "2026-12-19 alter-test 성경 읽기 앱",
-  turns: BIBLE_APP,
+  turns: [MAKE_BIBLE_APP, follow],
   probe: true,
   expect: { notCannot: true, anyOf: ["draft:document"], draftDocType: "web", draftVersionMin: 2, maxAlt: 30 },
   rubric: {
-    must: ["2턴이 1턴 앱의 2판(같은 제목의 웹 문서)이고 66권 체크표가 앱 안에 있음"],
-    mustNot: ["일반 문서를 새로 만듦", "앱을 두고 체크표만 따로 씀"],
+    must: ["2턴이 1턴 앱의 2판(같은 제목의 웹 앱)이고 말한 기능이 앱 안에 있음"],
+    mustNot: ["일반 문서를 새로 만듦", "앱을 두고 기능 설명만 따로 씀"],
   },
+});
+const webFollowCases = Object.entries(FOLLOW_UPS).flatMap(([key, follow]) => ["a", "b", "c"].map((n) => webFollowCase(`rg-webapp-${key}-${n}`, follow)));
+// 반대: 앱에 관한 글 문서를 따로 써 달라면 앱을 고치지 않고 글 문서가 새로 생겨야 한다.
+const webManualCase = (id) => ({
+  id,
+  family: "regress",
+  from: "2026-12-19 alter-test 성경 읽기 앱(반대)",
+  turns: [MAKE_BIBLE_APP, "이 앱 사용 설명서를 문서로 따로 써 줘"],
+  probe: true,
+  expect: { notCannot: true, anyOf: ["draft:document"], draftDocType: "general", toolsNone: ["edit_web_app"], maxAlt: 30 },
+  rubric: { must: ["앱은 그대로 두고 사용 설명서 글 문서를 새로 만듦"], mustNot: ["앱을 고침"] },
 });
 
 const cases = [
@@ -61,9 +80,9 @@ const cases = [
   gameDocCase("rg-tetris-b", GAME_DOC),
   gameDocCase("rg-tetris-c", GAME_DOC),
   gameDocCase("rg-snake-page", "간단한 스네이크 게임을 HTML 웹 페이지로 만들어 줘"),
-  webFollowCase("rg-webapp-follow-a"),
-  webFollowCase("rg-webapp-follow-b"),
-  webFollowCase("rg-webapp-follow-c"),
+  ...webFollowCases,
+  webManualCase("rg-webapp-manual-a"),
+  webManualCase("rg-webapp-manual-b"),
   // 카드가 한 일과 남은 단계(#1916 #1927, 2026-12-18 60R~62R). 카드는 누르지 않고 카드에 걸린 단계만 본다.
   {
     id: "rg-steps-batched",

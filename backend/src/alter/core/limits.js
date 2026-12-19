@@ -35,11 +35,6 @@ export const AGENT_HISTORY_CHARS = 4000;
  * 4,000자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 써서 빠뜨렸다(2026-12-12 9번 고치기 요청).
  */
 export const AGENT_HISTORY_DRAFT_CHARS = 12000;
-/**
- * 가장 최근 초안이 웹 문서(앱·게임)이면 HTML 전체를 넘긴다. write_document 본문 한도(20,000자)와 머리 줄까지.
- * 12,000자에서 잘린 코드로는 고칠 수 없어, 모델이 웹 문서를 두고 일반 문서를 새로 썼다(2026-12-18 성경 읽기 앱).
- */
-export const AGENT_HISTORY_WEB_DRAFT_CHARS = 20500;
 export const MAX_WEB_RESULTS = 8;
 export const WEB_QUERY_MAX = 200;
 export const WEB_SNIPPET_MAX = 500;

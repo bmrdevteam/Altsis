@@ -109,12 +109,12 @@ describe("createLiveRuns 회차 설정", () => {
 
 describe("summaryView 턴 살핌", () => {
   test("probe 문제만 턴마다 살핌 한 줄을 싣는다", () => {
-    const probe = { history: { rows: 2, docMarks: 1, webMarks: 1, lastMarkChars: 900 }, prior: { found: true, web: true, version: 1, chars: 800 }, calls: [{ name: "write_document", chars: 300, page: false }], tools: [{ name: "write_document", status: "done", code: "redo" }], finishes: ["tool_calls", "stop"], loopDraft: null, draft: { kind: "document", docType: "general", version: 1, chars: 200 }, from: "post" };
+    const probe = { history: { rows: 2, docMarks: 1, webMarks: 1, lastMarkChars: 900 }, prior: { found: false }, app: { found: true, version: 1, chars: 800 }, calls: [{ name: "write_document", chars: 300, page: false }], tools: [{ name: "write_document", status: "done", code: "redo" }], finishes: ["tool_calls", "stop"], loopDraft: null, draft: { kind: "document", docType: "general", version: 1, chars: 200 }, from: "post" };
     const doc = { _id: "r1", set: "regress", status: "done", caseIds: ["p", "q"], results: [{ id: "p", probe: true, pass: false, turns: [{ probe }] }, { id: "q", pass: true, turns: [{ probe }] }] };
     const view = summaryView(doc);
     expect(view.probes).toHaveLength(1);
     expect(view.probes[0].id).toBe("p");
-    expect(view.probes[0].turns[0]).toContain("앞문서 웹1판(800자)");
+    expect(view.probes[0].turns[0]).toContain("앱 1판(800자)");
     expect(view.probes[0].turns[0]).toContain("돌려보냄 write_document:redo");
     expect(view.probes[0].turns[0]).toContain("초안 general 1판(post)");
   });

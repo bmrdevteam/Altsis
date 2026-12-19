@@ -14,7 +14,6 @@ const CARD_ACTIONS = {
 export const WEB_ACTIONS = "실행하기, 전체 화면, 코드 보기·복사, HTML 파일로 받기, 고쳐 달라고 하기";
 export const NOT_TO_COPY = "이 대괄호 줄은 화면 기록이라 답·문서 제목·본문에 쓰지 않음, 고치려면 문서 도구를 다시 부름";
 const DRAFT_HISTORY_CHARS = 12000;
-const WEB_DRAFT_HISTORY_CHARS = 20500;
 
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1))}…`);
 
@@ -24,9 +23,10 @@ export const draftHistoryLine = (draft) => {
   const body = draft.kind === "document" && typeof draft.content === "string" ? draft.content : draft.kind === "activity" && typeof draft.description === "string" ? draft.description : "";
   if (!body.trim()) return "";
   const title = String(draft.title || "").trim();
+  // 웹 앱은 머리 줄만(HTML은 서버가 대화에서 읽어 턴 자료로 싣는다, core/webApp.js).
   if (draft.kind === "document" && (draft.docType === "web" || body.trim().startsWith("<"))) {
     const version = Number(draft.version) || 1;
-    return `[작성한 웹 문서「${title}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}. ${NOT_TO_COPY}]\n${body.trim()}`;
+    return `[작성한 웹 문서「${title}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}. 코드는 이번 턴 자료에 따로 실림. ${NOT_TO_COPY}]`;
   }
   const what = draft.kind === "activity" ? "활동" : "문서";
   return `[작성한 ${what}「${title}」. 사용자 화면의 카드에 있는 버튼: ${CARD_ACTIONS[draft.kind] || ""}. ${NOT_TO_COPY}]\n${body.trim()}`;
@@ -37,6 +37,5 @@ export const assistantHistory = (done) => {
   const answer = String(done?.message ?? done?.text ?? "") || String(done?.confirmation?.summary || "");
   const line = draftHistoryLine(done?.draft);
   if (!line) return answer;
-  const max = line.startsWith("[작성한 웹 문서「") ? WEB_DRAFT_HISTORY_CHARS : DRAFT_HISTORY_CHARS;
-  return `${answer}\n\n${clip(line, max)}`.trim();
+  return `${answer}\n\n${clip(line, DRAFT_HISTORY_CHARS)}`.trim();
 };
