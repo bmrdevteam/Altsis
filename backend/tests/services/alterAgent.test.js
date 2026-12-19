@@ -1117,8 +1117,9 @@ describe("course todo eval labels", () => {
     // 도구 설명에서 맨 앞 규칙·다른 도구 설명과 겹치는 말(「만들지 않습니다」, 「확인 카드」, search_product_guide 안내)을 빼 약 9590(2026-12-17).
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
     // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
-    expect(schema.length).toBeLessThan(9860);
-    expect(native.length + schema.length).toBeLessThan(15420);
+    // 웹 앱 도구(make_web_app, 채팅 턴마다 실림)를 문서 도구에서 떼며 스키마 약 310, 안내 약 50을 더했다(2026-12-19 #2178).
+    expect(schema.length).toBeLessThan(10200);
+    expect(native.length + schema.length).toBeLessThan(15800);
   });
 
   test("board turns carry the board write tools within their own budget", () => {
@@ -1135,7 +1136,8 @@ describe("course todo eval labels", () => {
     // 보드 복제(manage_board duplicate)와 활동 복제(copy_activity, 스키마 약 400)가 약 6580, 20990, 합 27570으로 올렸다(2026-12-12).
     // 수업 평가 저장(save_course_evaluations, 평가 갈래)이 보드 화면에도 실려 약 6665, 21910, 합 28580이 되었다(2026-12-12).
     // 활동에 내 응답 내기(submit_form_response, #1362) 안내 한 줄이 약 6750으로 올렸다(2026-12-16).
-    expect(native.length).toBeLessThan(6800);
+    // 웹 앱 도구(make_web_app, 채팅 턴마다 실림)를 문서 도구에서 떼며 스키마 약 310, 안내 약 50을 더했다(2026-12-19 #2178).
+    expect(native.length).toBeLessThan(6880);
     // 보드 채팅·알림 설정(manage_board chat·notify)이 스키마를 약 22390, 합 29060으로 올렸다(2026-12-12).
     // 학생 기록 저장(save_student_records)이 더해지며 약 6760, 23370으로 넘었다. 보드 화면은 평가·학생 기록 갈래를
     // 말할 때만 싣게 바꿔(skills/intent.js pageWorkFamilies) 활동·보드·결재 도구만 남겼다(2026-12-12).
@@ -1149,8 +1151,8 @@ describe("course todo eval labels", () => {
     // 「확인 카드를 누르면 저장됩니다」(코드 writeConfirm과 턴 결과 대조가 지킴)를 빼 약 27260, 합 34030으로 줄였다(2026-12-17).
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
     // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
-    expect(schema.length).toBeLessThan(27660);
-    expect(native.length + schema.length).toBeLessThan(34440);
+    expect(schema.length).toBeLessThan(28000);
+    expect(native.length + schema.length).toBeLessThan(34820);
   });
 
   test("a question turn on a board page stays near a normal turn", () => {
@@ -1164,7 +1166,8 @@ describe("course todo eval labels", () => {
     expect(names).not.toContain("edit_activity");
     expect(names).toEqual(expect.arrayContaining(["read_form_responses", "read_board_posts"]));
     // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
-    expect(schema.length).toBeLessThan(10910);
+    // 웹 앱 도구(make_web_app, 채팅 턴마다 실림)를 문서 도구에서 떼며 스키마 약 310, 안내 약 50을 더했다(2026-12-19 #2178).
+    expect(schema.length).toBeLessThan(11250);
   });
 
   test("a schedule turn carries the calendar write tools within its own budget", () => {
@@ -1186,10 +1189,11 @@ describe("course todo eval labels", () => {
     // 스키마는 약 910을 더해 12850이 되었다(2026-12-15).
     // 저장 뒤 할 일 칸(next_steps, 계획 3단계)이 쓰기 도구 일곱에 붙어 약 6044, 14880이 되었고, 6단계에서 그 칸 설명과
     // 「확인 카드만 만듭니다」 안내 줄(턴 결과 대조 agent/outcomeCheck.js가 맡음)을 빼 약 5986, 14000으로 줄였다(2026-12-17).
-    expect(native.length).toBeLessThan(6000);
+    // 웹 앱 도구(make_web_app, 채팅 턴마다 실림)를 문서 도구에서 떼며 스키마 약 310, 안내 약 50을 더했다(2026-12-19 #2178).
+    expect(native.length).toBeLessThan(6090);
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
     // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
-    expect(schema.length).toBeLessThan(14270);
+    expect(schema.length).toBeLessThan(14600);
   });
 
   test("a board-work family turn carries only that family's tools", () => {
@@ -1200,7 +1204,8 @@ describe("course todo eval labels", () => {
     );
     // 결재 말만 한 턴: decide_approvals와 read_form_responses만 보통 턴 위에 얹는다(약 5850, 10700).
     expect(native.length).toBeLessThan(5900);
-    expect(schema.length).toBeLessThan(11300);
+    // 웹 앱 도구(make_web_app, 채팅 턴마다 실림)를 문서 도구에서 떼며 스키마 약 310, 안내 약 50을 더했다(2026-12-19 #2178).
+    expect(schema.length).toBeLessThan(11360);
   });
 
   test("the current Korean date is in the prompt with or without write tools", () => {

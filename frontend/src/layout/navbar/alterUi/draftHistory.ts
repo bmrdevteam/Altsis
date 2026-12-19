@@ -19,10 +19,8 @@ const WEB_ACTIONS = "실행하기, 전체 화면, 코드 보기·복사, HTML �
 // 서버 core/draftEdit.js(unmarkDoc)는 흉내 낸 줄을 떼어 낸다.
 const NOT_TO_COPY = "이 대괄호 줄은 화면 기록이라 답·문서 제목·본문에 쓰지 않음, 고치려면 문서 도구를 다시 부름";
 
-/** 가장 최근 초안 기록 줄의 길이 한도. 웹 문서는 HTML 전체를 넘겨야 고칠 수 있다(서버 AGENT_HISTORY_WEB_DRAFT_CHARS). */
+/** 가장 최근 초안 기록 줄의 길이 한도(서버 AGENT_HISTORY_DRAFT_CHARS). */
 export const DRAFT_HISTORY_CHARS = 12000;
-export const WEB_DRAFT_HISTORY_CHARS = 20500;
-export const draftHistoryChars = (line: string) => (line.startsWith("[작성한 웹 문서「") ? WEB_DRAFT_HISTORY_CHARS : DRAFT_HISTORY_CHARS);
 
 /** 카드가 있는 초안의 기록 줄. 본문이 없으면 빈 문자열. */
 export const draftBodyForHistory = (draft: unknown): string => {
@@ -35,12 +33,11 @@ export const draftBodyForHistory = (draft: unknown): string => {
         ? d.description
         : "";
   if (!body.trim()) return "";
-  // 웹 문서(앱·게임)는 그렇다고 적는다. 일반 문서처럼 적었더니 "체크표가 있어야지"에 모델이 앱을 두고
-  // 마크다운 문서를 새로 썼다(2026-12-18). 서버 core/draftEdit.js가 이 머리 줄에서 웹 문서·판을 읽는다.
+  // 웹 앱(앱·게임)은 머리 줄만 적는다. HTML은 서버가 이 대화에 저장된 초안에서 읽어 턴 자료로 싣고, 고치기는
+  // 웹 앱 도구가 한다(backend alter/core/webApp.js). 기록에 HTML 전체를 실어 모델이 다시 쓰게 하던 것은 걷어냈다(2026-12-19).
   if (d.kind === "document" && webDocFromDraft(d as { title?: string; content?: string; docType?: string })) {
     const version = Number((d as { version?: unknown }).version) || 1;
-    const head = `[작성한 웹 문서「${String(d.title || "").trim()}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}. ${NOT_TO_COPY}]`;
-    return `${head}\n${body.trim()}`;
+    return `[작성한 웹 문서「${String(d.title || "").trim()}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}. 코드는 이번 턴 자료에 따로 실림. ${NOT_TO_COPY}]`;
   }
   const what = d.kind === "activity" ? "활동" : "문서";
   const actions = CARD_ACTIONS[d.kind || ""] || "";

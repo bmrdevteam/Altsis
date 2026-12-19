@@ -12,8 +12,8 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
 import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
-import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_WEB_DRAFT_CHARS } from "../alter/core/limits.js";
-import { hasDocMark, hasWebDocMark } from "../alter/core/draftEdit.js";
+import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
+import { hasDocMark } from "../alter/core/draftEdit.js";
 
 const PAGE_SOURCE_CHARS = 2000;
 
@@ -113,9 +113,8 @@ export const prepareAlterAgentCall = ({
   });
   rows.forEach((row, i) => {
     if (!row?.content) return;
-    // 웹 문서는 HTML 전체가 있어야 고칠 수 있다(잘린 코드로는 일반 문서를 새로 썼다).
-    const draftLimit = hasWebDocMark(row.content) ? AGENT_HISTORY_WEB_DRAFT_CHARS : AGENT_HISTORY_DRAFT_CHARS;
-    const limit = i === lastDraftAt ? draftLimit : AGENT_HISTORY_CHARS;
+    // 웹 앱 HTML은 기록이 아니라 서버가 대화에서 읽어 턴 자료로 싣는다(core/webApp.js).
+    const limit = i === lastDraftAt ? AGENT_HISTORY_DRAFT_CHARS : AGENT_HISTORY_CHARS;
     recent.push({
       role: row.role === "assistant" ? "assistant" : "user",
       content: maskSensitiveText(String(row.content)).text.slice(0, limit),
