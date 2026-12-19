@@ -275,7 +275,7 @@ const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
       "anthropic-version": "2023-06-01",
     },
     body: {
-      model: model || "claude-3-5-sonnet-latest",
+      model: model || "claude-sonnet-5-5",
       max_tokens: WEB_SEARCH_MAX_OUTPUT,
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
       messages: [{ role: "user", content: askSources(query) }],

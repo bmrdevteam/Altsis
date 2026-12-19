@@ -30,7 +30,8 @@ export const PROVIDER_INFO: Record<
     shortLabel: "Anthropic",
     keyUrl: "https://console.anthropic.com/settings/keys",
     keyUrlLabel: "Anthropic Console에서 API 키 발급받기",
-    defaultModel: "claude-sonnet-4-5",
+    // 키 저장 전 임시값. 저장/로드 시 해당 키의 실제 목록으로 교체됨
+    defaultModel: "claude-sonnet-5-5",
     meta: "운영 권장",
   },
   gemini: {
