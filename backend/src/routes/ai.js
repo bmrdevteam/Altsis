@@ -13,6 +13,7 @@ import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
 import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
 import * as alterTurn from "./alterTurnHandler.js";
+import * as alterAiTask from "./alterAiTaskHandlers.js";
 import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
@@ -167,6 +168,7 @@ router.post("/alter/connections/google-drive/picker", isLoggedIn, alterConnectio
 router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection.addDriveFiles);
 // 본문에 resume이 있으면 남은 단계 하나를 서버가 만든 메시지로 잇는다(#866).
 router.post("/alter", isLoggedIn, resumeTurn, alterTurn.runAlter);
+router.post("/alter/ai-task/:messageId/answer", isLoggedIn, alterAiTask.answer);
 
 // Syllabus draft skill (SSE — legacy path alias)
 router.post("/syllabus/review", isLoggedIn, ai.reviewSyllabusContent);
