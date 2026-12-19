@@ -3,7 +3,8 @@
  */
 import { answerCodeIn, answerMark, maskOutgoing, newTaskCode, NUMBER_MASK, requestMark } from "../contract.js";
 import { askFromConversation, isAsking, QUESTION_MAX, requestText, rulesText, taskTitle } from "../request.js";
-import { activityRead, cleanAnswer, countBlocks, FALLBACK_TITLE, readDocumentAnswer } from "../answer.js";
+import { activityRead, ANSWER_MAX, cleanAnswer, countBlocks, DOC_CONTENT_MAX, FALLBACK_TITLE, joinContinuation, pageEnded, pageInAnswer, readDocumentAnswer, WEB_FALLBACK_TITLE } from "../answer.js";
+import { WEB_DOC_MAX_BYTES } from "../../core/webPage.js";
 
 const user = (content) => ({ role: "user", content });
 const alter = (content) => ({ role: "assistant", content });
@@ -85,5 +86,51 @@ describe("answer", () => {
   test("activity read counts questions and answers", () => {
     const read = activityRead({ title: "퀴즈", fields: [{ type: "content" }, { type: "radio", correctAnswer: "가" }, { type: "radio" }] });
     expect(read).toBe("제목 · 문항 2개 · 정답 1개");
+  });
+});
+
+// 2026-12-19 시험 서버: 바깥 AI가 만든 웹 문서가 2만 자에서 말없이 잘려 들어왔다.
+describe("long answers and web documents", () => {
+  const page = (body) => `<!doctype html>\n<html><head><title>성경 퀴즈</title></head><body>\n${body}\n<script>let n = 1;</script>\n</body></html>`;
+
+  test("a long document is kept whole, and one over the limit is refused with numbers, never cut", () => {
+    const long = `# 긴 안내\n\n${"가".repeat(60000)}`;
+    expect(readDocumentAnswer(long).content.length).toBe(60000);
+    const over = readDocumentAnswer(`# 긴 안내\n\n${"가".repeat(DOC_CONTENT_MAX + 1)}`);
+    expect(over.error).toContain("100,001자");
+    expect(readDocumentAnswer("x".repeat(ANSWER_MAX + 1)).error).toContain("400,000자까지");
+  });
+
+  test("a web page in an app answer is read whole as a web document, with talk around it", () => {
+    const html = page("<p>" + "말씀 ".repeat(20000) + "</p>");
+    expect(html.length).toBeGreaterThan(50000);
+    const doc = readDocumentAnswer(`[Altsis #K7Q2M]\n여기 웹 문서예요:\n\`\`\`html\n${html}\n\`\`\`\n즐겁게 쓰세요!`);
+    expect(doc).toMatchObject({ code: "K7Q2M", docType: "web", title: "성경 퀴즈", complete: true });
+    expect(doc.content).toBe(html);
+    expect(doc.read).toMatch(/^웹 문서 \d+KB$/);
+  });
+
+  test("an unwrapped page drops text after </html>; no title falls back", () => {
+    expect(pageInAnswer("설명\n<!doctype html><html><body>a</body></html>\n끝")).toBe("<!doctype html><html><body>a</body></html>");
+    expect(readDocumentAnswer("<!doctype html><html><body><script>x</script></body></html>").title).toBe(WEB_FALLBACK_TITLE);
+  });
+
+  test("a page cut by the app is flagged, and the continuation is joined", () => {
+    const cut = readDocumentAnswer("[Altsis #K7Q2M]\n```html\n<!doctype html><html><body><script>let a = 1;\nfor (const x of [1]) {");
+    expect(cut.complete).toBe(false);
+    expect(pageEnded("<div><script>a</script></div>")).toBe(true);
+    const joined = readDocumentAnswer("이어서 쓸게요.\n```html\n}\n</script></body></html>\n```", { partial: cut.content });
+    expect(joined).toMatchObject({ docType: "web", complete: true });
+    expect(joined.content).toBe("<!doctype html><html><body><script>let a = 1;\nfor (const x of [1]) {\n}\n</script></body></html>");
+    expect(joined.read).toContain("이어 받은 답을 붙임");
+    // 앱이 처음부터 다시 쓴 온전한 페이지는 앞부분에 붙이지 않는다.
+    const fresh = readDocumentAnswer(page("새로"), { partial: cut.content });
+    expect(fresh.content.startsWith("<!doctype html>\n<html>")).toBe(true);
+    expect(joinContinuation("<p>a", "b</p>")).toBe("<p>a\nb</p>");
+  });
+
+  test("a page over the runnable size is refused, not cut", () => {
+    const big = readDocumentAnswer(page("a".repeat(WEB_DOC_MAX_BYTES)));
+    expect(big.error).toContain("300KB까지");
   });
 });
