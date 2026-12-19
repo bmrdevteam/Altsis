@@ -1,5 +1,6 @@
 import { WEB_DOC_TYPE, isWebDocDraft, outsideFiles, proseField, webPageFrom } from "../../core/webPage.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
+import makeWebApp from "../../tools/defs/makeWebApp.tool.js";
 import { reviewTarget } from "../reviewDraft.js";
 import { inlineShortDraft } from "../inlineDraft.js";
 import { polishDraft } from "../outputCheck.js";
@@ -32,16 +33,12 @@ describe("웹 문서 판별(2026-12-18 시험 서버: 스네이크 게임이 '�
   });
 });
 
-describe("write_document가 게임을 웹 문서 초안으로 만든다", () => {
-  test("HTML 페이지 본문은 docType web, 코드 블록은 벗긴다", async () => {
-    const result = await writeDocument.handler(
-      { userMessage: "스네이크 게임 만들어줘" },
-      { title: "스네이크 게임", content: `\`\`\`html\n${GAME}\n\`\`\`` }
-    );
+describe("게임은 웹 앱 도구가 웹 문서로 만든다(종류는 도구가 정함)", () => {
+  test("make_web_app: HTML 페이지는 docType web, 코드 블록은 벗긴다", async () => {
+    const result = await makeWebApp.handler({ userMessage: "스네이크 게임 만들어줘", turnFacts: {} }, { title: "스네이크 게임", html: `\`\`\`html\n${GAME}\n\`\`\`` });
     expect(result.draft).toEqual({ kind: "document", title: "스네이크 게임", content: GAME, docType: WEB_DOC_TYPE, writeMode: "create" });
     expect(isWebDocDraft(result.draft)).toBe(true);
     expect(result.summary).toContain("실행하기");
-    expect(result.summary).not.toContain("PDF·마크다운 받기를 봅니다");
   });
 
   test("바깥 파일을 부른 페이지는 한 번 돌려보내 한 파일로 다시 쓰게 한다(막힌 창은 바깥 파일을 못 읽음)", async () => {
@@ -49,14 +46,14 @@ describe("write_document가 게임을 웹 문서 초안으로 만든다", () => 
     expect(outsideFiles(outside)).toHaveLength(1);
     expect(outsideFiles(GAME)).toHaveLength(0);
     const turnFacts = {};
-    const first = await writeDocument.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", content: outside });
+    const first = await makeWebApp.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", html: outside });
     expect(first.redo).toBe(true);
     expect(first.draft).toBeUndefined();
-    const second = await writeDocument.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", content: outside });
+    const second = await makeWebApp.handler({ userMessage: "게임 만들어줘", turnFacts }, { title: "게임", html: outside });
     expect(second.draft.docType).toBe(WEB_DOC_TYPE);
   });
 
-  test("일반 문서는 그대로 일반 문서", async () => {
+  test("write_document는 일반 문서만 만든다", async () => {
     const result = await writeDocument.handler(
       { userMessage: "공개수업 안내문 써 줘" },
       { title: "공개수업 안내", content: "학부모님께 공개수업을 안내합니다." }
