@@ -1,2 +1,2 @@
-/alter-eval set=regress only=rg-webapp-follow-a,rg-webapp-follow-b,rg-webapp-follow-c,rg-webapp-dark-a,rg-webapp-dark-b,rg-webapp-dark-c,rg-webapp-save-a,rg-webapp-save-b,rg-webapp-save-c,rg-webapp-color-a,rg-webapp-color-b,rg-webapp-color-c,rg-webapp-today-a,rg-webapp-today-b,rg-webapp-today-c,rg-webapp-manual-a,rg-webapp-manual-b
-# 웹 앱 끝 기준 다시 측정: #2186(큰 앱 잘림·고치기 끊김 고침, 카드 H1+H2) 뒤, 12-19, 오늘만 상한 16
+/alter-eval model=gpt-6-luna
+# #2179 측정 1/3: gpt-6-luna 기본 61문제(승급 견줄 기준), 12-19, 오늘만 상한 20회·1000 Alt
