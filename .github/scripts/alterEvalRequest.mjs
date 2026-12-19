@@ -7,7 +7,8 @@
  *   /alter-eval failed                마지막 끝난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)
  *   /alter-eval model=gpt-6-luna effort=high   이 회차에만 쓰는 모델·OpenAI 추론 강도(학원 설정은 그대로)
  *   /alter-eval tools=native           이 회차에만 쓰는 Gemini 도구 방식(native|fence, 서버 설정은 그대로, #2179)
- *   /alter-eval tier=upper             이 회차에서 upper로 선언한 초안 스킬을 상위 모델로(services/aiModelTier.js, #2179)
+ *   /alter-eval tier=upper             이 회차에서 upper로 선언한 초안 스킬을 학원 모델의 승급 모델로(services/aiModelTier.js, #2179)
+ *   /alter-eval tier=upper upper=<모델>  승급 후보를 이 회차에만(관문 측정, 학원 모델과 같은 공급자)
  *   /alter-eval export=<회차 id>       새로 돌리지 않고 끝난 회차의 모든 답만 잠가 남긴다(잠근 답이 빠진 회차용)
  *
  * 하루 상한은 쓴 Alt로 센다(ALTER_EVAL_DAILY_ALT, 기본 600). 회차 수 상한(기본 12)은 되풀이만 막는다.
@@ -46,6 +47,7 @@ export const parseCommand = (body) => {
     else if (key === "effort" && EFFORTS.includes(value)) out.effort = value;
     else if (key === "tools" && GEMINI_TOOLS.includes(value)) out.tools = value;
     else if (key === "tier" && TIERS.includes(value)) out.tier = value;
+    else if (key === "upper" && MODEL_RE.test(value)) out.upper = value;
     else if (key === "export" && /^[a-f0-9]{24}$/.test(value)) out.exportRun = value;
     else out.errors.push(word.slice(0, 40));
   }
