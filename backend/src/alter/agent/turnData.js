@@ -7,13 +7,16 @@
  * 자료를 실었으면 턴에 「남이 쓴 글을 읽었다」고 표시해, 그 글만 보고 쓰기 카드를 만들지 않게 한다(tools/lib/externalGuard.js).
  */
 import { noteUntrustedRead } from "../tools/lib/externalGuard.js";
+import { priorWebAppOf, webAppTurnData } from "../core/webApp.js";
 
 /**
- * @param {{ input?: { pageData?: string }, notes?: { data?: string }, turnFacts?: object }} params
+ * ctx: 서버가 이 대화에서 읽은 웹 앱(ctx.pageContext.priorWebApp)이 있으면 그 HTML을 싣는다(core/webApp.js).
+ * 앱 안의 글도 남이 쓴 글(붙여 넣은 자료 등)일 수 있어 같은 칸에 둔다.
+ * @param {{ input?: { pageData?: string }, notes?: { data?: string }, turnFacts?: object, ctx?: object }} params
  * @returns {string} dataBlock들을 이은 글(없으면 "")
  */
-export const turnDataFor = ({ input, notes, turnFacts }) => {
-  const parts = [input?.pageData, notes?.data].map((part) => String(part || "").trim()).filter(Boolean);
+export const turnDataFor = ({ input, notes, turnFacts, ctx }) => {
+  const parts = [input?.pageData, notes?.data, webAppTurnData(priorWebAppOf(ctx))].map((part) => String(part || "").trim()).filter(Boolean);
   if (!parts.length) return "";
   noteUntrustedRead(turnFacts, "turn_data");
   return parts.join("\n\n");
