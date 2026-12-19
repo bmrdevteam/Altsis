@@ -8,5 +8,17 @@
       { "path": "katex@0.16/katex.min.js", "kind": "script", "from": "katex/dist/katex.min.js" },
       { "path": "katex@0.16/auto-render.min.js", "kind": "script", "from": "katex/dist/contrib/auto-render.min.js" }
     ]
+  },
+  "chart": {
+    "files": [{ "path": "chart@4.6.3/chart.umd.min.js", "kind": "script", "from": "chart.js/dist/chart.umd.min.js" }]
+  },
+  "three": {
+    "files": [{ "path": "three@0.159.0/three.min.js", "kind": "script", "from": "three/build/three.min.js" }]
+  },
+  "matter": {
+    "files": [{ "path": "matter@0.20.0/matter.min.js", "kind": "script", "from": "matter-js/build/matter.min.js" }]
+  },
+  "confetti": {
+    "files": [{ "path": "confetti@1.9.4/confetti.browser.js", "kind": "script", "from": "canvas-confetti/dist/confetti.browser.js" }]
   }
 }
