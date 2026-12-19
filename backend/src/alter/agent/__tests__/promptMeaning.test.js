@@ -21,7 +21,7 @@ const VARIANTS = [
   // 2026-12-16 #1424: 목표 진행 읽기(get_my_goals)를 더하며 9500 → 9550(목표 표시 힌트는 줄임).
   // 2026-12-16 계획 3단계: 저장 뒤 할 일은 첫 쓰기의 next_steps에 적는다는 한 문장(약 70자)으로 9650 → 9750.
   // #1159 P1-5: 새 쓰기 도구 manage_school_ai(학교 AI 탭) 안내 한 줄로 9750 → 9850, fence는 스키마까지 25700 → 26350.
-  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 10000 }, // #1362 submit_form_response 안내 한 줄(약 9590), #1159 P1-6 manage_ai_library 한 줄(약 9862), #2178 make_web_app 한 줄(약 9960)
+  { id: "chat", protocol: "native", mode: "chat", deps: {}, budget: 10120 }, // #2186 웹 앱 라이브러리 안내 한 줄(약 10100). #1362 submit_form_response 안내 한 줄(약 9590), #1159 P1-6 manage_ai_library 한 줄(약 9862), #2178 make_web_app 한 줄(약 9960)
   { id: "chat-not-board", protocol: "native", mode: "chat", deps: { boardWork: false }, budget: 6500 },
   // 2026-12-16 #1159 P1 관리자 도구 묶음(권한 예외·학교 대시보드)으로 22000 → 24000. 실제 턴은 갈래(deps.work)만 실어 이보다 훨씬 짧다.
   // 2026-12-16 계획 3단계: 쓰기 도구마다 next_steps 칸(인자 줄 약 40자 × 쓰기 도구 수)이 붙어 24000 → 25600. defer_steps 도구는 지움.
@@ -29,7 +29,7 @@ const VARIANTS = [
   // 2026-12-16 기록 양식 교사 「보기만」 권한: manage_record_form teacherAccess 선택지 두 개(약 35자)로 26800 → 26850.
   // #1705 manage_permission_exceptions all 인자로 26850 → 26950.
   // 기억 고치기·지우기(remember action·target, #878 46R)로 26950 → 27000(2026-12-17).
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 27270 }, // #1159 P1-6 manage_ai_library 스키마(약 26754). 2026-12-17 #1159 47R manage_course rename(이름·title 칸, 약 27020). #2178 make_web_app 스키마(약 27230)
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 27360 }, // #2186 웹 앱 라이브러리 안내 한 줄(약 27340). #1159 P1-6 manage_ai_library 스키마(약 26754). 2026-12-17 #1159 47R manage_course rename(이름·title 칸, 약 27020). #2178 make_web_app 스키마(약 27230)
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6600 }, // #1159 P1-6(약 6561)
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {

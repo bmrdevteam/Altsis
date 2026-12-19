@@ -24,7 +24,7 @@ type Props = {
  */
 const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   const web = webDocFromDraft(draft);
-  if (web) return <WebDocCard doc={web} />;
+  if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeLabel(draft.docType);
   const content = draft.content || "";
   const title = draft.title || "문서 초안";
