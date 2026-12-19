@@ -12,6 +12,7 @@ import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { storedThinking } from "./ThinkingLine";
+import { aiTaskOf, type TAiTask } from "./aiTask";
 
 export type TAlterAttachment = {
   kind: "text" | "image";
@@ -45,6 +46,8 @@ export type ChatMessage = {
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
+  /** AI 작업 요청 카드(alterUi/aiTask.ts). 「AI 작업 요청」을 켜고 보낸 턴의 답에만 있다. */
+  aiTask?: TAiTask | null;
   /** 설정 카드로 시작한 요청이면 그 설정 요약 (user 메시지에만, 서버 저장) */
   setup?: TAlterSetup | null;
   /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 서버가 답과 함께 저장한다. */
@@ -66,6 +69,7 @@ export type StoredAlterRow = {
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
   scheduleProposal?: unknown;
   ask?: unknown;
+  aiTask?: unknown;
   links?: TAlterGuideLink[];
   /** 생각 과정 단계 줄. 예전 답에는 없다. */
   thinking?: string[];
@@ -106,6 +110,7 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     links: m.links,
     confirmation: m.confirmation || null,
     ask: askCardOf(m.ask),
+    aiTask: m.role === "assistant" ? aiTaskOf(m.aiTask) : null,
     customSkill: customSkillLabel(m.customSkill),
     schoolContext: m.schoolContext === true, outcome: m.outcome || null,
     ...scheduleProposalState(m.scheduleProposal),

@@ -1,0 +1,192 @@
+/**
+ * AI 작업 요청(2026-12-19 선생님 결정, 시안 「AI 작업 요청」).
+ *
+ * 선생님이 「AI 작업 요청」을 켜고 보낸 턴은 턴 처리기(routes/alterTurnHandler.js)가 스킬·에이전트 어느 길로도
+ * 보내기 전에 여기로 갈라진다. 그래서 문서·활동을 어느 길로 만들든 같은 한 곳에서 갈리고, Alter는 모델을 부르지 않아
+ * 초안을 쓰지 않는다(Alt도 쓰지 않는다). 답 말풍선에는 요청(aiTask: 요청 번호·요청문·작성 규칙 파일)만 남는다.
+ * 선생님은 화면의 「AI 작업 보내기」로 휴대폰 공유 창을 열어 자기 AI 앱에 보내고, 앱의 답변을 「답변 가져오기」로
+ * 돌려준다. 돌아온 답변은 같은 대화의 초안 카드로 놓이고 확인을 눌러야 저장된다. 서버에 따로 저장소·링크·알림은 없다.
+ *
+ * 고치기: 초안 카드의 「AI 작업으로 고치기」(Alter가 낸 초안)나 칩의 「이 화면 고치기」(연 문서·활동)는 지금 내용을
+ * 함께 실어 보낸다. 돌아온 답변은 같은 것을 고치는 초안이 된다.
+ */
+import mongoose from "mongoose";
+import { AI_TASK_KINDS, isAiTaskKind, maskOutgoing, newTaskCode, answerCodeIn } from "../alter/aiTask/contract.js";
+import { askFromConversation, requestText, rulesText, taskTitle } from "../alter/aiTask/request.js";
+import { activityRead, cleanAnswer, readDocumentAnswer, DOC_CONTENT_MAX } from "../alter/aiTask/answer.js";
+import { particle } from "../alter/core/particle.js";
+import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
+import { AlterConversation, AlterMessage, Registration, School, Season } from "../models/index.js";
+import { SKILL_IDS } from "./aiDrafts/kernel/ids.js";
+import { resolveLibraryGuidelines } from "./aiDrafts/kernel/guidelines.js";
+import { normalizeActivityDraft, parseActivityDraftResponse } from "./aiSkills.js";
+
+const plain = (text, extra = {}) => ({ skill: "agent", text, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ...extra });
+const textOf = (value) => (typeof value === "string" ? value.trim() : "");
+const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
+
+export const STUDENT_TEXT = "AI 작업 요청은 선생님만 쓸 수 있어요.";
+export const NO_SOURCE_TEXT = "고칠 내용을 찾지 못했어요. 초안이나 문서·활동 화면에서 다시 골라 주세요.";
+
+const isStudentIn = async (academyId, user, seasonId) =>
+  mongoose.isValidObjectId(String(seasonId || ""))
+    ? Boolean(await Registration(academyId).exists({ season: seasonId, user: user._id, role: "student" }))
+    : false;
+
+const seasonStudentNames = async (academyId, seasonId) =>
+  mongoose.isValidObjectId(String(seasonId || ""))
+    ? (await Registration(academyId).find({ season: seasonId, role: "student" }).select("userName").lean()).map((row) => row?.userName).filter(Boolean)
+    : [];
+
+/** 학교 지침(스킬에 연결한 학교 라이브러리 지침, 없으면 기본 지침). 못 읽어도 요청은 만든다. */
+const schoolGuidelines = async (academyId, seasonId, kind) => {
+  try {
+    if (!mongoose.isValidObjectId(String(seasonId || ""))) return "";
+    const season = await Season(academyId).findById(seasonId).lean();
+    const school = season?.school ? await School(academyId).findById(season.school).lean() : null;
+    if (!school) return "";
+    const skill = kind === "activity" ? SKILL_IDS.ACTIVITY_DRAFT : SKILL_IDS.DOCUMENT_DRAFT;
+    return await resolveLibraryGuidelines(academyId, school, season, skill, {});
+  } catch {
+    return "";
+  }
+};
+
+/** 내 대화의 답 말풍선(초안 또는 요청이 달린 것). */
+export const ownAssistantMessage = async (academyId, user, messageId) => {
+  if (!mongoose.isValidObjectId(String(messageId || ""))) return null;
+  const msg = await AlterMessage(academyId).findOne({ _id: messageId, role: "assistant", isDeleted: false }).lean();
+  if (!msg) return null;
+  const conv = await AlterConversation(academyId).findOne({ _id: msg.conversation, user: user._id, isDeleted: false }).select("season school").lean();
+  return conv ? { msg, conv } : null;
+};
+
+/** 활동 초안을 고칠 거리로: 바깥 AI가 읽기 좋은 칸만 남긴 JSON. */
+export const activitySourceText = (activity = {}) =>
+  JSON.stringify(
+    {
+      title: activity.title || "",
+      description: activity.description || "",
+      fields: (Array.isArray(activity.fields) ? activity.fields : []).map((field) => ({
+        label: field?.label || "",
+        type: field?.type || "",
+        ...(Array.isArray(field?.options) && field.options.length ? { options: field.options } : {}),
+        ...(field?.required ? { required: true } : {}),
+        ...(field?.content ? { content: field.content } : {}),
+        ...(field?.correctAnswer !== undefined && field?.correctAnswer !== null ? { correctAnswer: field.correctAnswer } : {}),
+        ...(typeof field?.points === "number" ? { points: field.points } : {}),
+      })),
+      settings: { quizMode: Boolean(activity.settings?.quizMode) },
+    },
+    null,
+    2
+  );
+
+/**
+ * 고칠 대상: Alter가 낸 초안(from "draft") 또는 화면에 연 문서·활동(from "screen"). 화면이 지금 내용(document·activity)을
+ * 보내면 그것을 쓴다(방금 받은 초안은 아직 서버 id가 화면에 없을 수 있다). 내용 없이 초안 id만 오면 저장된 초안을 읽는다.
+ */
+const reviseSource = async (academyId, user, revise) => {
+  const from = revise?.from === "screen" ? "screen" : "draft";
+  const doc = revise?.document && typeof revise.document === "object" ? revise.document : null;
+  const act = revise?.activity && typeof revise.activity === "object" ? revise.activity : null;
+  if (!doc && !act && from === "draft") {
+    const draft = (await ownAssistantMessage(academyId, user, revise?.messageId))?.msg?.draft;
+    if (draft?.kind === "document") return reviseSource(academyId, user, { from, document: draft });
+    if (draft?.kind === "activity") return reviseSource(academyId, user, { from, activity: draft });
+    return null;
+  }
+  if (doc) return { kind: "document", title: textOf(doc.title), text: `# ${textOf(doc.title)}\n\n${String(doc.content || "")}`, from };
+  if (act) return { kind: "activity", title: textOf(act.title), text: activitySourceText(act), from };
+  return null;
+};
+
+/**
+ * 「AI 작업 요청」을 켜고 보낸 턴: 모델 없이 요청을 꾸린다.
+ * @param {object} p mode: { kind: "document"|"activity", revise?: { from: "draft"|"screen", messageId?, document?, activity? } }
+ * @param {object} [deps] 시험용: { isStudent, studentNames, guidelines, findSource, code }
+ */
+export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, message, history, context = {} }, deps = {}) => {
+  if (await (deps.isStudent || isStudentIn)(academyId, user, seasonId)) return plain(STUDENT_TEXT);
+  let source = null;
+  if (mode.revise) {
+    source = await (deps.findSource || reviseSource)(academyId, user, mode.revise);
+    if (!source) return plain(NO_SOURCE_TEXT);
+  }
+  const kind = source?.kind || (isAiTaskKind(mode.kind) ? mode.kind : "document");
+  const code = (deps.code || newTaskCode)();
+  const names = await (deps.studentNames || seasonStudentNames)(academyId, seasonId);
+  const guidelines = await (deps.guidelines || schoolGuidelines)(academyId, seasonId, kind);
+  const { lines, said } = askFromConversation(message, history);
+  const ask = maskOutgoing(requestText({ kind, code, lines, revise: source ? { title: source.title } : null }), names);
+  const rules = maskOutgoing(rulesText({ kind, code, guidelines, revise: Boolean(source) }), names);
+  const files = [{ name: "작성 규칙.txt", text: rules.text, role: "rules" }];
+  let masked = ask.masked + rules.masked;
+  if (source) {
+    const body = maskOutgoing(clip(source.text, DOC_CONTENT_MAX), names);
+    masked += body.masked;
+    files.push({ name: kind === "activity" ? "지금 활동.txt" : "지금 문서.txt", text: body.text, role: "source" });
+  }
+  for (const att of Array.isArray(context.attachments) ? context.attachments : []) {
+    if (att?.kind !== "text" || !textOf(att.text)) continue;
+    const body = maskOutgoing(clip(String(att.text), DOC_CONTENT_MAX), names);
+    masked += body.masked;
+    files.push({ name: `${textOf(att.name).replace(/\.[^.]+$/, "") || "첨부"}.txt`, text: body.text, role: "attachment" });
+  }
+  const title = maskOutgoing(source ? `${source.title || AI_TASK_KINDS[kind].label} 고치기` : taskTitle(said, AI_TASK_KINDS[kind].label), names).text;
+  const hidden = masked ? ` 학생 이름·번호 ${masked}곳을 가렸어요.` : "";
+  return plain(`AI 작업 요청을 만들었어요.${hidden}`, {
+    aiTask: { code, kind, title, text: ask.text, files, ...(source ? { revise: source.from } : {}), createdAt: new Date().toISOString() },
+  });
+};
+
+/**
+ * 가져온 답변을 초안으로 읽는다(모델 없음).
+ * @returns {{ result: object } | { error: string }}
+ */
+export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId }, deps = {}) => {
+  const raw = String(text ?? "");
+  const refine = task?.revise === "screen";
+  if (task?.kind === "activity") {
+    const parsed = parseActivityDraftResponse(cleanAnswer(raw));
+    if (!parsed) return { error: "활동 JSON을 찾지 못했어요. 앱의 답변 전체를 복사했는지 봐 주세요." };
+    const formType = parsed.settings?.quizMode ? "quiz" : "general";
+    const draft = normalizeActivityDraft(parsed, { formType });
+    if (!draft.fields?.length) return { error: "활동 문항을 읽지 못했어요. 앱에 작성 규칙의 모양대로 다시 달라고 해 주세요." };
+    const full = { kind: "activity", writeMode: refine ? "refine" : "create", formType, title: draft.title || task.title, description: draft.description, fields: draft.fields, settings: draft.settings, rubrics: draft.rubrics, source: "aiTask" };
+    const read = activityRead(full);
+    const summary = `AI가 쓴 활동 초안을 받았어요. ${read}${particle(read, "을/를")} 읽었어요. 확인을 눌러야 저장돼요.`;
+    const attached = await (deps.attach || attachApplyConfirmation)({ academyId, actorId: user._id, schoolId, skillId: SKILL_IDS.ACTIVITY_DRAFT, request: task.title, draft: full, summary });
+    return { result: { ...plain(summary), skill: SKILL_IDS.ACTIVITY_DRAFT, draft: attached.draft, confirmation: attached.confirmation } };
+  }
+  const doc = readDocumentAnswer(raw);
+  if (doc.error) return { error: doc.error };
+  const summary = `AI가 쓴 문서 초안을 받았어요. ${doc.read}${particle(doc.read, "을/를")} 읽었어요.`;
+  const draft = { kind: "document", writeMode: refine ? "refine" : "create", docType: "general", title: doc.title, content: doc.content, source: "aiTask" };
+  return { result: { ...plain(summary), skill: SKILL_IDS.DOCUMENT_DRAFT, draft } };
+};
+
+/** 채팅에 「[Altsis #코드]」째 붙여 보낸 말이면 그 대화의 요청을 찾는다. */
+export const findTaskByCode = async (academyId, conversationId, code) => {
+  if (!code || !mongoose.isValidObjectId(String(conversationId || ""))) return null;
+  return AlterMessage(academyId).findOne({ conversation: conversationId, role: "assistant", isDeleted: false, "aiTask.code": code }).lean();
+};
+
+/** 답변을 받은 때를 요청에 적는다(카드가 「받았어요」로 바뀐다). */
+export const markAnswered = (academyId, messageId) =>
+  AlterMessage(academyId).updateOne({ _id: messageId }, { $set: { "aiTask.answeredAt": new Date().toISOString() } });
+
+/**
+ * 턴 처리기의 갈림: 요청 만들기(모드를 켠 턴) 또는 답변 받기(답변 표시를 붙인 말). 둘 다 아니면 null.
+ */
+export const aiTaskTurn = async ({ academyId, user, seasonId, conversationId, mode, message, history, context }) => {
+  if (mode) return buildAiTaskTurn({ academyId, user, seasonId, mode, message, history, context });
+  const code = answerCodeIn(message);
+  if (!code) return null;
+  const msg = await findTaskByCode(academyId, conversationId, code);
+  if (!msg?.aiTask) return null;
+  const read = await readAiTaskAnswer({ academyId, user, task: msg.aiTask, text: message });
+  if (read.error) return plain(read.error);
+  await markAnswered(academyId, msg._id);
+  return read.result;
+};
