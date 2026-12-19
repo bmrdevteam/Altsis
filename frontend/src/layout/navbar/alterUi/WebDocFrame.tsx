@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { useAlterLibs } from "./alterLibs";
 import { WEB_DOC_ALLOW, WEB_DOC_SANDBOX, canRunWebDoc, lockDownHtml, type TWebDoc } from "./webDoc";
 import { readWebDocStore, saveWebDocStore, storeFromMessage, webDocStoreKey, withStorageBridge } from "./webDocStorage";
 
@@ -18,12 +19,14 @@ type Props = {
  * - 문서 맨 앞 CSP: 바깥 통신·외부 파일을 막는다.
  * - 기기 기능(카메라·위치·클립보드 등)은 allow로 끈다.
  * - 저장소는 다리로만: 문서가 보낸 저장 내용을 문서 이름별 칸에 글자로 둔다(webDocStorage.ts).
+ * - Altsis 라이브러리(<script data-alter-lib>)는 문서 안에 넣어서 돌린다(alterLibs.ts). 넣는 동안은 창을 그리지 않는다.
  * 멈추기는 이 부품을 화면에서 빼는 것이다(빼면 안의 스크립트도 끝난다).
  */
 export const WebDocFrame = ({ doc, className, onLeave }: Props) => {
   const storeKey = webDocStoreKey(doc.title);
   // 막힌 창은 저장소를 못 쓴다. 저장소 다리(webDocStorage.ts)가 메모리 저장소를 끼우고, 바뀐 내용은 이 창이 받아 둔다.
-  const srcDoc = useMemo(() => lockDownHtml(withStorageBridge(doc.html, readWebDocStore(storeKey))), [doc.html, storeKey]);
+  const html = useAlterLibs(doc.html);
+  const srcDoc = useMemo(() => (html === null ? "" : lockDownHtml(withStorageBridge(html, readWebDocStore(storeKey)))), [html, storeKey]);
   const loads = useRef(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
@@ -35,7 +38,7 @@ export const WebDocFrame = ({ doc, className, onLeave }: Props) => {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [storeKey]);
-  if (!canRunWebDoc(doc)) return null;
+  if (!canRunWebDoc(doc) || html === null) return null;
   return (
     <iframe
       ref={frameRef}
