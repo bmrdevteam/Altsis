@@ -31,7 +31,9 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  *   preread?: (ctx: object, message: string) => Promise<string>,
- *   mcp: "read" | "off",
+ *   mcp: "read" | "confirm" | "off",
+ *   mcpFixed?: object,
+ *   mcpShares?: string,
  *   studentData?: boolean,
  *   needsScreen?: boolean,
  *   external?: boolean,
@@ -144,6 +146,8 @@ export const defineTool = (spec) => {
     needsScreen: spec.needsScreen === true,
     external: spec.external === true,
     mcpRedact: Array.isArray(spec.mcpRedact) ? [...spec.mcpRedact] : [],
+    mcpFixed: spec.mcpFixed && typeof spec.mcpFixed === "object" ? { ...spec.mcpFixed } : {},
+    mcpShares: typeof spec.mcpShares === "string" ? spec.mcpShares.trim() : "",
   };
   checkMcpSpec(spec.name, spec, tool);
   if (writes) registerWriteTool(tool);
