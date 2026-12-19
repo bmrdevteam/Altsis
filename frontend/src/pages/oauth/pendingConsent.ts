@@ -36,3 +36,31 @@ export const pendingConsentPath = (now = Date.now()) => {
     return "";
   }
 };
+
+/**
+ * 밖의 AI 앱이 만든 초안(확인 카드가 놓인 Alter 대화)을 열러 왔는데 로그인하지 않았으면, 대화 주소를 잠시 기억했다가
+ * 로그인 뒤 그 대화를 연다. 대화 id는 비밀이 아니다(내 대화만 열린다).
+ */
+const DRAFT_KEY = "altsis.alterDraft";
+
+export const rememberDraft = (conversationId: string, now = Date.now()) => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ conversationId, at: now }));
+  } catch {
+    // 저장소를 못 쓰면 로그인 뒤 주소를 다시 열면 된다.
+  }
+};
+
+/** 기억한 초안이 있으면 그 대화를 여는 주소(한 번만). 없거나 10분이 지났으면 "". */
+export const pendingDraftPath = (now = Date.now()) => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return "";
+    sessionStorage.removeItem(DRAFT_KEY);
+    const { conversationId, at } = JSON.parse(raw);
+    if (typeof conversationId !== "string" || !conversationId || now - Number(at) > MAX_AGE_MS) return "";
+    return `/alter/open/${encodeURIComponent(conversationId)}`;
+  } catch {
+    return "";
+  }
+};

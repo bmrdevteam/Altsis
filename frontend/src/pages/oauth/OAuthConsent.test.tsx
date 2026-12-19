@@ -71,7 +71,20 @@ const info = (extra = {}) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   sessionStorage.clear();
-  mockUser = { _id: "u1", userName: "조은길", academyId: "alt", auth: "member" };
+  mockUser = {
+    _id: "u1",
+    userName: "조은길",
+    academyId: "alt",
+    auth: "member",
+    schools: [
+      { school: "s1", schoolName: "햇살중" },
+      { school: "s2", schoolName: "알트고" },
+    ],
+    registrations: [
+      { season: "season1", school: "s1", year: "2026", term: "2학기", isActivated: true, role: "teacher" },
+      { season: "season2", school: "s2", year: "2026", term: "2학기", isActivated: true, role: "teacher" },
+    ],
+  };
   mockDb.R.mockResolvedValue(info());
   mockDb.C.mockResolvedValue({ redirect: "https://claude.ai/api/mcp/auth_callback?code=c" });
   Object.defineProperty(window, "location", {
@@ -90,13 +103,27 @@ it("앱 이름과 돌아갈 곳을 보여 주고, 허용하면 앱으로 돌아�
   expect(mockDb.R).toHaveBeenCalledWith({ location: "oauth/consent?request=sealed.req" });
   expect(container.textContent).toContain("Claude");
   expect(container.textContent).toContain("claude.ai");
-  expect(container.textContent).toContain("2026 2학기");
+  expect(container.textContent).toContain("햇살중 · 2026 2학기");
   await click("허용");
   expect(mockDb.C).toHaveBeenCalledWith({
     location: "oauth/consent",
     data: { request: "sealed.req", season: "season1", approve: true },
   });
   expect(assign).toHaveBeenCalledWith("https://claude.ai/api/mcp/auth_callback?code=c");
+});
+
+it("연결할 학교·학기를 고르면 그 학기로 연결한다(다른 학교로 묶이던 일)", async () => {
+  await mount();
+  const select = container.querySelector("select") as HTMLSelectElement;
+  await act(async () => {
+    select.value = "season2";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(container.textContent).toContain("알트고 · 2026 2학기의 권한으로");
+  await click("허용");
+  expect(mockDb.C).toHaveBeenCalledWith(
+    expect.objectContaining({ data: expect.objectContaining({ season: "season2" }) }),
+  );
 });
 
 it("거절도 앱으로 돌려보낸다", async () => {
