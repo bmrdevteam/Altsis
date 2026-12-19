@@ -167,4 +167,18 @@ describe("끊긴 스트림(2026-12-11 5차 측정: 서버는 답을 저장했는
       readAlterSse(body(['event: conversation\ndata: {"conversationId":"c9"}\n\n']), { onStep: () => {} })
     ).rejects.toMatchObject({ name: "AlterStreamCut", conversationId: "c9" });
   });
+
+  test("대화 id를 받으면 턴이 끝나기 전에 한 번 알린다", async () => {
+    const seen: string[] = [];
+    await expect(
+      readAlterSse(
+        body([
+          'event: conversation\ndata: {"conversationId":"c9"}\n\n',
+          'event: conversation\ndata: {"conversationId":"c9"}\n\n',
+        ]),
+        { onStep: () => {}, onConversation: (id) => seen.push(id) }
+      )
+    ).rejects.toMatchObject({ name: "AlterStreamCut" });
+    expect(seen).toEqual(["c9"]);
+  });
 });
