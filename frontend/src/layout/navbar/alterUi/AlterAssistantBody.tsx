@@ -5,7 +5,6 @@ import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerSheet from "./AnswerSheet";
 import AnswerIcon from "./answerIcons";
 import { answerCardMeta, answerLayout, answerShape } from "./answerExport";
-import { isTouchOnly, markAnswerHintSeen, useAnswerHint } from "./answerHint";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
 import { hasInteractiveFence, looksLikeDocumentHtml } from "./draftPreview";
@@ -47,7 +46,6 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
   const isDoc = !withDocs && looksLikeDocumentHtml(normalized);
   const layout = answerLayout(normalized, isDoc);
   const card = !!actions && !hasFence && layout.mode === "card";
-  const showHint = useAnswerHint(!!actions && !!normalized.trim());
   // 접힌 카드는 본문을 그리지 않으므로 메뉴의 복사는 답 글에서 만든 글로, PDF는 전체 보기를 열어 인쇄한다.
   const { notice, copy, download, print } = useAnswerActions(normalized, bodyRef, !card);
 
@@ -59,7 +57,6 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
 
   const openMenu = useCallback((at: { x: number; y: number }) => {
     setMenuAt(at);
-    markAnswerHintSeen();
   }, []);
 
   const viewer = (text: string) => (
@@ -188,14 +185,6 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
           <span>글을 길게 눌러 고른 뒤 복사하세요.</span>
           <button type="button" className={answerStyle.linkBtn} onClick={() => setSelecting(false)}>
             끝
-          </button>
-        </div>
-      ) : null}
-      {showHint && !selecting ? (
-        <div className={answerStyle.hint}>
-          <span>{isTouchOnly() ? "답을 길게 누르면 복사·받기 메뉴가 나와요." : "답에 마우스를 올리면 오른쪽 위 ⋯ 단추로 복사·받기를 할 수 있어요."}</span>
-          <button type="button" className={answerStyle.linkBtn} onClick={markAnswerHintSeen}>
-            알겠어요
           </button>
         </div>
       ) : null}

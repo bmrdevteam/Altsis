@@ -7,6 +7,9 @@ import { ALTER_COMPOSE_CHANNEL, WEB_DOC_MAX_BYTES, webDocFromFence } from "./web
 const PAGE = "<!doctype html><html><head><title>테트리스</title></head><body><script>let s = 0;</script></body></html>";
 const doc = webDocFromFence("html", PAGE)!;
 
+/** 실행 창(미리보기를 뜨는 창과 구분) */
+const RUN_FRAME = 'iframe[title="테트리스 실행 화면"]';
+
 const openMenu = () => {
   fireEvent.click(screen.getByRole("button", { name: "테트리스 메뉴" }));
   act(() => {
@@ -22,14 +25,13 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe("Alter 웹 문서 카드(시안 F)", () => {
-  it("처음에는 실행하지 않고, 실행하기를 눌러야 막힌 창이 생긴다", () => {
+describe("Alter 웹 문서 카드(시안 F·H)", () => {
+  it("처음에는 실행하지 않고, 실행을 눌러야 막힌 실행 창이 생긴다", () => {
     const { container } = render(<WebDocCard doc={doc} />);
-    expect(screen.getByText(/아직 실행하지 않음/)).toBeTruthy();
-    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector(RUN_FRAME)).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "실행하기" }));
-    const frame = container.querySelector("iframe");
+    fireEvent.click(screen.getByRole("button", { name: "실행" }));
+    const frame = container.querySelector(RUN_FRAME);
     expect(frame).not.toBeNull();
     expect(frame?.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame?.getAttribute("srcdoc")).toContain("Content-Security-Policy");
@@ -37,21 +39,32 @@ describe("Alter 웹 문서 카드(시안 F)", () => {
     expect(frame?.getAttribute("allow")).toContain("camera 'none'");
   });
 
+  it("카드에는 이름만 두고 글자 수·실행 여부·막힌 창 안내 같은 설명 줄은 두지 않는다", () => {
+    render(<WebDocCard doc={doc} />);
+    expect(screen.queryByText(/HTML .*자|아직 실행하지 않음|자동으로 실행하지 않아요|따로 막힌 창/)).toBeNull();
+  });
+
+  it("미리보기 어디를 눌러도 실행된다", () => {
+    const { container } = render(<WebDocCard doc={doc} />);
+    fireEvent.click(container.querySelector("[class*=previewBtn]")!);
+    expect(container.querySelector(RUN_FRAME)).not.toBeNull();
+  });
+
   it("멈추기는 실행 창을 화면에서 뺀다", () => {
     const { container } = render(<WebDocCard doc={doc} />);
-    fireEvent.click(screen.getByRole("button", { name: "실행하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "실행" }));
     fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
-    expect(container.querySelector("iframe")).toBeNull();
-    expect(screen.getByRole("button", { name: "실행하기" })).toBeTruthy();
+    expect(container.querySelector(RUN_FRAME)).toBeNull();
+    expect(screen.getByRole("button", { name: "실행" })).toBeTruthy();
   });
 
   it("문서가 다른 주소로 옮겨 가려 하면 멈추고 알린다", () => {
     const { container } = render(<WebDocCard doc={doc} />);
-    fireEvent.click(screen.getByRole("button", { name: "실행하기" }));
-    const frame = container.querySelector("iframe")!;
+    fireEvent.click(screen.getByRole("button", { name: "실행" }));
+    const frame = container.querySelector(RUN_FRAME)!;
     fireEvent.load(frame);
     fireEvent.load(frame);
-    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector(RUN_FRAME)).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("멈췄어요");
   });
 
@@ -81,18 +94,18 @@ describe("Alter 웹 문서 카드(시안 F)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "이 문서 버리기" }));
     expect(screen.getByText(/버린 웹 문서/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "다시 보기" }));
-    expect(screen.getByRole("button", { name: "실행하기" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "실행" })).toBeTruthy();
   });
 
   it("너무 큰 문서는 실행하지 않고 코드 보기만 둔다", () => {
     render(<WebDocCard doc={{ ...doc, bytes: WEB_DOC_MAX_BYTES + 1 }} />);
-    expect(screen.queryByRole("button", { name: "실행하기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "실행" })).toBeNull();
     expect(screen.getByRole("button", { name: "코드 보기" })).toBeTruthy();
   });
 
-  it("고친 웹 문서는 같은 문서의 몇 번째 판인지 보인다", () => {
+  it("고친 웹 문서는 같은 문서의 몇 번째 판인지만 보인다", () => {
     render(<WebDocCard doc={{ ...doc, version: 2 }} />);
-    expect(screen.getByText(/웹 문서 · 2판 · /)).toBeTruthy();
+    expect(screen.getByText("2판")).toBeTruthy();
   });
 
   describe("휴대폰 폭(시안 G2·G3)", () => {
@@ -106,15 +119,15 @@ describe("Alter 웹 문서 카드(시안 F)", () => {
 
     it("대화에는 한 줄 카드만 두고, 실행하면 화면 전체에서 돈다", () => {
       const { container } = render(<WebDocCard doc={{ ...doc, version: 2 }} />);
-      expect(screen.getByText(/웹 문서 · 2판 · HTML/)).toBeTruthy();
-      expect(screen.queryByText(/자동으로 실행하지 않아요/)).toBeNull();
+      expect(screen.getByText("2판")).toBeTruthy();
+      expect(container.querySelector("[class*=thumb]")).not.toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "실행" }));
-      expect(container.querySelector("iframe")).toBeNull();
+      expect(container.querySelector(RUN_FRAME)).toBeNull();
       const dialog = screen.getByRole("dialog", { name: "테트리스 웹 문서" });
-      expect(dialog.querySelector("iframe")?.getAttribute("sandbox")).toBe("allow-scripts");
+      expect(dialog.querySelector(RUN_FRAME)?.getAttribute("sandbox")).toBe("allow-scripts");
       fireEvent.click(screen.getByRole("button", { name: "닫기" }));
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(document.querySelector("iframe")).toBeNull();
+      expect(document.querySelector(RUN_FRAME)).toBeNull();
     });
   });
 });
