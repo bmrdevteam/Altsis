@@ -12,7 +12,7 @@ import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { storedThinking } from "./ThinkingLine";
-import { aiTaskOf, type TAiTask } from "./aiTask";
+import { aiTaskOf, postAiTaskAnswer, type TAiTask, type TAiTaskAnswer } from "./aiTask";
 
 export type TAlterAttachment = {
   kind: "text" | "image";
@@ -134,3 +134,12 @@ export const withAiTaskAnswer = (prev: ChatMessage[], messageId: string, data: {
     ...(data.messages || []).map(storedRowToMessage),
   ];
 };
+
+/** 「답변 가져오기」(카드 단추·채팅에 붙인 답 모두): 서버에 보내고 받은 말을 대화에 넣는다. 실패는 던진다. */
+export const aiTaskAnswerTaker =
+  (base: string, setMessages: (fn: (prev: ChatMessage[]) => ChatMessage[]) => void, setConversationId: (id: string) => void) =>
+  async (messageId: string, answer: string | TAiTaskAnswer) => {
+    const data = await postAiTaskAnswer(base, messageId, answer);
+    if (data.conversationId) setConversationId(data.conversationId);
+    setMessages((prev) => withAiTaskAnswer(prev, messageId, data));
+  };

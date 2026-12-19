@@ -11,6 +11,7 @@ import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
+import { keepReplay } from "../services/alterAiTaskKinds.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
@@ -349,6 +350,7 @@ export const runAlter = async (req, res) => {
           markWorking: false,
         });
         savedConversationId = String(saved.conversation._id); if (result.aiTask) result.aiTask = { ...result.aiTask, messageId: String(saved.messages?.find((row) => row.role === "assistant")?._id || "") };
+        if (result.aiTaskReplay) await keepReplay(req.user.academyId, result.aiTask?.messageId, result.aiTaskReplay); // 넓힌 일: 답을 같은 스킬로 다시 읽을 재료
       } catch (persistErr) {
         logger.error(`alter persist done: ${persistErr.message}`);
       }
