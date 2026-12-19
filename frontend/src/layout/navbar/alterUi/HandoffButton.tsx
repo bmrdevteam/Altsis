@@ -3,7 +3,7 @@
  * 그대로 보여 주고, 「요청함에 넣기」를 눌러야 요청함에 들어간다. 서버는 본 글의 지문과 같은지 다시 본다.
  * 연결한 개인 AI가 가져가 쓰고 돌려주면 이 대화에 초안 카드로 놓인다(확인을 눌러야 저장).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import style from "../Alter.module.scss";
 import useInboxAPI from "hooks/useInboxAPI";
 import { INBOX_STATUS_LABEL, TInboxPreview } from "types/alterInbox";
@@ -19,19 +19,28 @@ const HandoffButton = ({ handoff }: { handoff?: TAlterHandoff | null }) => {
   const [error, setError] = useState("");
   const [done, setDone] = useState(handoff?.requestId ? "개인 AI에 맡겼어요." : "");
   const [pagePath, setPagePath] = useState("");
+  const opened = useRef(false);
+  // 작업 전에 맡기기를 고른 턴은 Alter가 쓴 초안이 없다. 나갈 글을 바로 펼쳐 「요청함에 넣기」만 남긴다.
+  useEffect(() => {
+    if (opened.current || !handoff?.direct || !handoff.messageId || handoff.requestId) return;
+    opened.current = true;
+    void open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoff?.direct, handoff?.messageId, handoff?.requestId]);
   if (!handoff?.messageId) return null;
 
-  const open = async () => {
+  async function open() {
+    if (!handoff?.messageId) return;
     setBusy(true);
     setError("");
     try {
-      setData(await RHandoffPreview(handoff.messageId as string));
+      setData(await RHandoffPreview(handoff.messageId));
     } catch (err) {
       setError(errorMessage(err, "요청 글을 불러오지 못했어요."));
     } finally {
       setBusy(false);
     }
-  };
+  }
 
   const send = async () => {
     if (!data?.fingerprint) return;
