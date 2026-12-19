@@ -1,15 +1,13 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import { NOT_TO_COPY, WEB_ACTIONS, assistantHistory, draftHistoryLine } from "../historyLine.js";
 import { priorDocFromHistory } from "../../../core/draftEdit.js";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = "<!DOCTYPE html><html><body><script>1</script></body></html>";
 
 describe("historyLine", () => {
   test("화면의 기록 줄 문구와 같다(frontend alterUi/draftHistory.ts)", () => {
-    const front = fs.readFileSync(path.join(here, "../../../../../../frontend/src/layout/navbar/alterUi/draftHistory.ts"), "utf8");
+    const front = fs.readFileSync(path.resolve(process.cwd(), "../frontend/src/layout/navbar/alterUi/draftHistory.ts"), "utf8");
     expect(front).toContain(`"${WEB_ACTIONS}"`);
     expect(front).toContain(`"${NOT_TO_COPY}"`);
   });
