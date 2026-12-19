@@ -9,7 +9,6 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { TAlterAccessToken } from "types/alterAccessTokens";
 import OAuthAppsSection from "./OAuthAppsSection";
-import InboxSection from "./InboxSection";
 import {
   claudeCodeCommand,
   mcpEndpoint,
@@ -188,8 +187,6 @@ const McpSettings = () => {
       ) : null}
 
       <OAuthAppsSection endpoint={endpoint} />
-
-      <InboxSection />
 
       <div className={style.routine_card}>
         <div className={style.container_subtitle}>토큰으로 연결</div>

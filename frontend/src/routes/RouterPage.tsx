@@ -94,7 +94,7 @@ import {
   LegacyRedirect,
   SitesPublicRedirect,
 } from "./redirects";
-import { InboxRequestPage, OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
+import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
 function RouterPage() {
   const { currentUser, currentSchool } = useAuth();
@@ -197,7 +197,7 @@ function RouterPage() {
             <Route path="guide/*" element={<Guide />} />
             <Route path="style" element={<StylePreview />} />
             <Route path="oauth/consent" element={<OAuthConsent />} />
-            <Route path="alter/open/:id" element={<OpenAlterDraft />} /><Route path="inbox/:token" element={<InboxRequestPage />} />
+            <Route path="alter/open/:id" element={<OpenAlterDraft />} />
             {/* ----------------------------------------------------- */}
 
             {/* owner routes (no prefix - owner has no school context) */}

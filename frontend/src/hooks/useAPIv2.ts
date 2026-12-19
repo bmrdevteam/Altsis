@@ -664,7 +664,7 @@ export default function useAPIv2() {
       alterDmEnabled?: boolean;
       alterGoogleCalendarEnabled?: boolean;
       alterExternalMcpEnabled?: boolean;
-      alterGoogleDriveEnabled?: boolean; alterInboxEnabled?: boolean;
+      alterGoogleDriveEnabled?: boolean;
     };
   }) {
     const { academy } = await database.U({

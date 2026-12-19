@@ -195,7 +195,7 @@ export const authenticateOAuthAccess = async (raw, { now = new Date(), env = pro
   if (!doc.lastUsedAt || now - new Date(doc.lastUsedAt) > TOUCH_MS) {
     await Model.updateOne({ _id: doc._id }, { $set: { lastUsedAt: now } });
   }
-  return { academyId, user, seasonId: String(doc.season), tokenId: `oauth:${doc._id}`, via: "oauth", clientName: String(doc.clientName || "") };
+  return { academyId, user, seasonId: String(doc.season), tokenId: `oauth:${doc._id}`, via: "oauth" };
 };
 
 /** RFC 7009 폐기. 앱이 자기 토큰(접근·리프레시)을 끊는다. 모르는 토큰도 성공으로 답한다. */

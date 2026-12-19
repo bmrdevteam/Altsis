@@ -12,7 +12,6 @@ import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { storedThinking } from "./ThinkingLine";
-import { handoffOf, type TAlterHandoff } from "./handoff";
 
 export type TAlterAttachment = {
   kind: "text" | "image";
@@ -43,8 +42,6 @@ export type ChatMessage = {
   customSkill?: TAlterCustomSkillLabel | null;
   /** 학교 관리자가 정한 학교 맥락을 실은 답(#878). 말풍선에 짧은 표시를 단다. 턴 결과 상태(outcome)로 「아직 저장 전」 줄을 그린다. */
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  /** 「내 AI에 맡기기」 단추(Alter 요청함). 서버 메시지 id가 있어야 보인다. */
-  handoff?: TAlterHandoff | null;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -67,7 +64,6 @@ export type StoredAlterRow = {
   confirmation?: ChatMessage["confirmation"];
   customSkill?: unknown;
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
-  handoff?: unknown;
   scheduleProposal?: unknown;
   ask?: unknown;
   links?: TAlterGuideLink[];
@@ -112,7 +108,6 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     ask: askCardOf(m.ask),
     customSkill: customSkillLabel(m.customSkill),
     schoolContext: m.schoolContext === true, outcome: m.outcome || null,
-    handoff: m.role === "assistant" ? handoffOf(m.handoff, m._id) : null,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
