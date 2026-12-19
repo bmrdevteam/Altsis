@@ -120,6 +120,6 @@ export const authenticateAccessToken = async (raw, { now = new Date() } = {}) =>
   if (!doc.lastUsedAt || now - new Date(doc.lastUsedAt) > TOUCH_MS) {
     await AlterAccessToken(academyId).updateOne({ _id: doc._id }, { $set: { lastUsedAt: now } });
   }
-  return { academyId, user, seasonId: String(doc.season), tokenId: String(doc._id), clientName: String(doc.name || "") };
+  return { academyId, user, seasonId: String(doc.season), tokenId: String(doc._id) };
 };
 

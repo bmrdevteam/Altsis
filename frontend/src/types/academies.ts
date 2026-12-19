@@ -60,8 +60,6 @@ export type TAcademy = {
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
-  /** Alter 요청함: 선생님이 개인 AI(MCP)에 초안을 맡김. 기본 꺼짐. */
-  alterInboxEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
   alterDmEnabled?: boolean;
   alterGoogleCalendarEnabled?: boolean;

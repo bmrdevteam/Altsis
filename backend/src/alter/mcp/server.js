@@ -14,8 +14,6 @@
  * - 쓰기는 mcp "confirm" 도구만, 제안으로만 한다(tools/mcpExposure.js). 도구가 만든 확인 카드를 부르는 쪽(saveDraft)이
  *   사용자의 Alter 대화에 놓고, 결과에는 그 대화를 여는 Altsis 주소만 준다. 사용자가 화면에서 확인을 눌러야 저장된다.
  *   mcpFixed 입력(예: 공개하지 않음)은 밖의 AI가 바꿀 수 없게 덮어쓰고 스키마에서도 뺀다.
- * - 요청함(inboxTools.js): 선생님이 개인 AI에 맡긴 초안 요청을 가져가고 돌려주는 도구 넷과 altsis://inbox 자원.
- *   부르는 쪽이 inbox 어댑터를 주고 그 사람에게 열려 있을 때만 보인다. 돌려준 결과도 확인 카드로만 놓인다.
  * - 결과 글(content)은 채팅의 도구 결과와 같은 데이터 칸(core/untrusted.js)으로 감싼다. 결과에는 학생·교사가 쓴 글이
  *   들고, 그걸 받는 쪽도 AI다. 칸 안의 <·>는 바뀌어 칸을 닫지 못한다. structuredContent는 기계가 읽는 값이라 그대로 둔다.
  */
@@ -27,7 +25,6 @@ import { buildSkillGate } from "../policy/skillGate.js";
 import { mcpCardChoice } from "../core/cardChoice.js";
 import { proposesOverMcp } from "../tools/mcpExposure.js";
 import { listTools, runTool } from "../tools/registry.js";
-import { callInboxTool, INBOX_RESOURCE, INBOX_RESOURCE_URI, INBOX_TOOL_DEFS, isInboxTool, readInboxResource } from "./inboxTools.js";
 import { nameMasker, shapeMcpOutput } from "./output.js";
 
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -142,13 +139,11 @@ const rpcResult = (id, result) => ({ jsonrpc: "2.0", id, result });
  *   siteUrl?: string,
  *   onToolError?: (tool: object, err: Error) => void,
  *   saveDraft?: (ctx: object, tool: object, result: object) => Promise<{ path: string }>,
- *   inbox?: { open: () => Promise<boolean>, list: Function, take: Function, submit: Function, release: Function },
  * }} options loadContext는 토큰 주인의 도구 맥락(도구를 부를 때만 만든다). loadStudentNames는 결과에서 가릴
  *   이 학교 학생 이름, siteUrl은 화면 링크에 붙일 사이트 주소, onToolError는 도구 예외 기록, saveDraft는
  *   제안 도구가 만든 확인 카드를 사용자의 Alter 대화에 놓고 그 대화를 여는 화면 경로를 돌려준다.
- *   inbox는 요청함 어댑터(open이 참일 때만 도구·자원이 보인다).
  */
-export const handleMcpMessage = async (message, { loadContext, loadStudentNames, siteUrl = "", onToolError, saveDraft, inbox } = {}) => {
+export const handleMcpMessage = async (message, { loadContext, loadStudentNames, siteUrl = "", onToolError, saveDraft } = {}) => {
   if (!message || typeof message !== "object" || Array.isArray(message) || message.jsonrpc !== "2.0") {
     return rpcError(null, -32600, "Invalid Request");
   }
@@ -157,47 +152,19 @@ export const handleMcpMessage = async (message, { loadContext, loadStudentNames,
   if (typeof method !== "string") return isNotification ? null : rpcError(id, -32600, "Invalid Request");
   if (isNotification) return null;
 
-  // 요청함이 이 사람에게 열려 있는지는 요청함을 쓰는 메서드에서만 본다(DB 한 번).
-  const inboxOpen = async () => Boolean(inbox && (await inbox.open().catch(() => false)));
-  const shape = async (result, drop = []) => {
-    const studentNames = loadStudentNames ? await loadStudentNames(await loadContext()).catch(() => []) : [];
-    return shapeMcpOutput(withoutHiddenToolsDeep(result), { drop: [...drop, ...MODEL_ONLY_KEYS], maskName: nameMasker(studentNames), siteUrl });
-  };
-  const toolResult = (clean, name) =>
-    rpcResult(id, {
-      content: [{ type: "text", text: dataBlock("tool_result", JSON.stringify(clean ?? null), { attrs: { name }, json: true }) }],
-      structuredContent: clean && typeof clean === "object" && !Array.isArray(clean) ? clean : { value: clean },
-      isError: Boolean(clean && typeof clean === "object" && clean.error),
-    });
-
   if (method === "initialize") {
     const asked = String(params?.protocolVersion || "");
     return rpcResult(id, {
       protocolVersion: MCP_PROTOCOL_VERSIONS.includes(asked) ? asked : MCP_PROTOCOL_VERSIONS[0],
-      // 자원은 요청함(altsis://inbox) 하나. 지켜보기(subscribe)는 스트림이 없어 아직 열지 않는다(version 비교로 안다).
-      capabilities: { tools: { listChanged: false }, ...(inbox ? { resources: { subscribe: false, listChanged: false } } : {}) },
+      capabilities: { tools: { listChanged: false } },
       serverInfo: SERVER_INFO,
       instructions: INSTRUCTIONS,
     });
   }
   if (method === "ping") return rpcResult(id, {});
-  if (method === "tools/list") {
-    return rpcResult(id, { tools: [...listMcpTools(), ...((await inboxOpen()) ? INBOX_TOOL_DEFS : [])] });
-  }
-  // 요청함 어댑터가 없는 서버는 자원 기능을 알리지 않으므로 자원 메서드도 없다(아래 Method not found).
-  if (method === "resources/list" && inbox) return rpcResult(id, { resources: (await inboxOpen()) ? [INBOX_RESOURCE] : [] });
-  if (method === "resources/templates/list" && inbox) return rpcResult(id, { resourceTemplates: [] });
-  if (method === "resources/read" && inbox) {
-    const uri = typeof params?.uri === "string" ? params.uri : "";
-    if (uri !== INBOX_RESOURCE_URI || !(await inboxOpen())) return rpcError(id, -32002, `Resource not found: ${uri.slice(0, 60)}`);
-    return rpcResult(id, await readInboxResource(inbox));
-  }
+  if (method === "tools/list") return rpcResult(id, { tools: listMcpTools() });
   if (method === "tools/call") {
     const name = typeof params?.name === "string" ? params.name : "";
-    if (isInboxTool(name)) {
-      if (!(await inboxOpen())) return rpcError(id, -32602, `Unknown tool: ${name.slice(0, 60)}`);
-      return toolResult(await shape(await callInboxTool(name, params?.arguments, inbox)), name);
-    }
     const tool = mcpTools().find((item) => item.name === name);
     if (!tool) return rpcError(id, -32602, `Unknown tool: ${name.slice(0, 60)}`);
     const ctx = await loadContext();
@@ -214,7 +181,17 @@ export const handleMcpMessage = async (message, { loadContext, loadStudentNames,
       onToolError?.(tool, err);
       result = toolFailure(tool, err);
     }
-    return toolResult(await shape(result, tool.mcpRedact), tool.name);
+    const studentNames = loadStudentNames ? await loadStudentNames(ctx).catch(() => []) : [];
+    const clean = shapeMcpOutput(withoutHiddenToolsDeep(result), {
+      drop: [...tool.mcpRedact, ...MODEL_ONLY_KEYS],
+      maskName: nameMasker(studentNames),
+      siteUrl,
+    });
+    return rpcResult(id, {
+      content: [{ type: "text", text: dataBlock("tool_result", JSON.stringify(clean ?? null), { attrs: { name: tool.name }, json: true }) }],
+      structuredContent: clean && typeof clean === "object" && !Array.isArray(clean) ? clean : { value: clean },
+      isError: Boolean(clean && typeof clean === "object" && clean.error),
+    });
   }
   return rpcError(id, -32601, `Method not found: ${method.slice(0, 60)}`);
 };

@@ -34,9 +34,7 @@ import {
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
-import HandoffChoice from "./alterUi/HandoffChoice"; // 작업 전에 고르는 「내 AI에 맡기기」
 import { screenLabel } from "./alterUi/screenLabel";
-import type { THandoffKind } from "./alterUi/handoff";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -61,7 +59,7 @@ import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRe
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
-import AnswerFooter from "./alterUi/AnswerFooter"; // 답 아래 줄: 턴 결과 상태(계획 2단계)·「내 AI에 맡기기」(요청함)
+import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -352,7 +350,6 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
-  const [handoffKind, setHandoffKind] = useState<THandoffKind | null>(null); // 켜면 다음 말은 Alter가 쓰지 않고 개인 AI에 맡긴다
   const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
@@ -2157,8 +2154,6 @@ const AlterPanel = ({ onClose }: Props) => {
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
-    const sentHandoff = handoffKind; // 작업 전에 고른 맡기기는 이번 말 하나에만
-    setHandoffKind(null);
     // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
     const sentMessage =
       userText.trim() ||
@@ -2177,7 +2172,6 @@ const AlterPanel = ({ onClose }: Props) => {
           // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
           ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
-          ...(sentHandoff ? { handoff: { kind: sentHandoff } } : {}),
           message: sentMessage,
           history: history.slice(0, -1),
           context: {
@@ -2255,7 +2249,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true, outcome: result.outcome || null, handoff: (result.handoff as ChatMessage["handoff"]) || null,
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2296,7 +2290,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true, outcome: data.outcome || null, handoff: data.handoff || null,
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -4647,7 +4641,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} actions /><AnswerFooter outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} handoff={msg.handoff} /></>
+                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4682,7 +4676,6 @@ const AlterPanel = ({ onClose }: Props) => {
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
                 onAnswer={answerAsk}
-                extra={<HandoffChoice value={handoffKind} onChange={setHandoffKind} seasonId={currentSeason?._id} boardOpen={!!pageContext?.boardId} student={currentRegistration?.role === "student"} disabled={isWorking} inAsk />}
               />
             ) : null}
             {msg.role === "assistant" &&
@@ -4886,7 +4879,6 @@ const AlterPanel = ({ onClose }: Props) => {
                 {SKILL_LABEL[skill]}
               </button>
             ))}
-            <HandoffChoice value={handoffKind} onChange={setHandoffKind} seasonId={currentSeason?._id} boardOpen={!!pageContext?.boardId} student={currentRegistration?.role === "student"} disabled={isWorking} />
             {customSkills.length > 0 ? (
               <select
                 className={style.skillChip}
