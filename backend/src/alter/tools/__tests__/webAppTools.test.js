@@ -73,6 +73,15 @@ describe("make_web_app", () => {
     const again = await makeWebApp.handler({ turnFacts: facts }, { title: "앱", html: APP.replace("<title>", '<script data-alter-lib="jquery"></script><title>') });
     expect(again.draft).toBeTruthy();
   });
+
+  test("흔한 CDN 주소는 다시 쓰게 하지 않고 Altsis 라이브러리 태그로 바꿔 받는다", async () => {
+    const html = APP.replace("<title>", '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><title>');
+    const out = await makeWebApp.handler({ turnFacts: {} }, { title: "앱", html });
+    expect(out.redo).toBeUndefined();
+    expect(out.draft.content).toContain('<script data-alter-lib="chart"></script>');
+    expect(out.draft.content).not.toContain("cdn.jsdelivr.net");
+    expect(out.summary).toContain("Altsis 라이브러리 태그");
+  });
 });
 
 describe("edit_web_app", () => {
