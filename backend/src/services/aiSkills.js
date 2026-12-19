@@ -581,7 +581,7 @@ export const executeSyllabusDraftSkill = async ({
   }
 
   const allFieldNames = fields.map((f) => f.name);
-  const chunkSize = PROMPT_LIMITS.SYLLABUS_DRAFT_CHUNK_FIELDS || 8;
+  const chunkSize = context?.aiTaskHandoff ? Math.max(fields.length, 1) : PROMPT_LIMITS.SYLLABUS_DRAFT_CHUNK_FIELDS || 8; // 바깥 AI(AI 작업 요청)에는 한 번에
   const fieldChunks = [];
   for (let i = 0; i < fields.length; i += chunkSize) {
     fieldChunks.push(fields.slice(i, i + chunkSize));

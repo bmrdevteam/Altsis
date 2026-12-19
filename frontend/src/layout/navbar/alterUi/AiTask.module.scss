@@ -168,3 +168,48 @@
   align-items: center;
   gap: 6px;
 }
+
+/* 맡길 일 고르기: 칩 위에 펼치는 목록(시안 5번). */
+.menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-color);
+  overflow: hidden;
+}
+
+.menuHead {
+  padding: 10px 14px 4px;
+  font-size: 12px;
+  color: var(--text-color);
+  opacity: 0.7;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-top: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.menuHint {
+  font-size: 12px;
+  opacity: 0.7;
+}

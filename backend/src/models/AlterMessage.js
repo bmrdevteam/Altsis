@@ -89,6 +89,8 @@ const alterMessageSchema = mongoose.Schema(
     aiTask: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // 끝이 잘려 온 웹 문서 답(이어 받은 답을 붙일 앞부분). 크니 기록 목록에는 싣지 않는다(select: false).
     aiTaskPartial: { type: mongoose.Schema.Types.Mixed, default: undefined, select: false },
+    // 넓힌 일(응답·양식 등)의 답을 같은 스킬로 다시 읽을 재료와 이름 별칭 표. 기록 목록에 싣지 않는다.
+    aiTaskReplay: { type: mongoose.Schema.Types.Mixed, default: undefined, select: false },
     /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
     customSkill: {
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),
