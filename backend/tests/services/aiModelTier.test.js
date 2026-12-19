@@ -4,13 +4,13 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { MODEL_TIERS, UPGRADES, academyForTier, modelFault, upgradeFor, upperTierOn, withModelTier } from "../../src/services/aiModelTier.js";
+import { MODEL_TIERS, UPGRADES, academyForTier, modelFault, upgradeDailyAlt, upgradeFor, upperTierOn, withModelTier } from "../../src/services/aiModelTier.js";
 import { providerOfModel, withAiRunOverride } from "../../src/services/aiRunOverride.js";
 import { DRAFT_MODEL_TIERS } from "../../src/services/aiDrafts/registry.js";
 
 const LUNA = { academyId: "bmr", aiKeySource: "academy", aiProvider: "openai", aiModel: "gpt-6-luna", aiApiKey: "o-key" };
 const TABLE = { openai: { "gpt-6-luna": "gpt-6-better" } };
-const ON = { env: { ALTER_UPPER_TIER: "on" }, table: TABLE };
+const ON = { env: { ALTER_UPPER_TIER: "on", ALTER_UPGRADE_DAILY_ALT: "20" }, table: TABLE, spentAlt: async () => 0 };
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
 
 describe("초안 스킬 모델 등급", () => {
@@ -32,24 +32,40 @@ describe("초안 스킬 모델 등급", () => {
     expect(upperTierOn({})).toBe(false);
     expect(upperTierOn({ ALTER_UPPER_TIER: "on" })).toBe(true);
     expect(await withAiRunOverride({ tier: "upper" }, async () => upperTierOn({}))).toBe(true);
-    expect(academyForTier("upper", LUNA, { env: {}, table: TABLE })).toEqual({ academy: LUNA, tier: "base" });
+    expect(await academyForTier("upper", LUNA, "bmr", { env: {}, table: TABLE })).toEqual({ academy: LUNA, tier: "base" });
   });
 
-  test("켜지면 모델 이름만 승급 모델로 바꾸고 공급자·키·학원 객체는 그대로다", () => {
-    const picked = academyForTier("upper", LUNA, ON);
+  test("켜지면 모델 이름만 승급 모델로 바꾸고 공급자·키·학원 객체는 그대로다", async () => {
+    const picked = await academyForTier("upper", LUNA, "bmr", ON);
     expect(picked).toMatchObject({ tier: "upper", from: "gpt-6-luna" });
     expect(picked.academy).toEqual({ ...LUNA, aiModel: "gpt-6-better" });
     expect(LUNA.aiModel).toBe("gpt-6-luna");
-    expect(academyForTier("base", LUNA, ON).tier).toBe("base");
+    expect((await academyForTier("base", LUNA, "bmr", ON)).tier).toBe("base");
   });
 
-  test("승급 대상이 없는 학원 모델은 그대로(NO_UPGRADE)", () => {
+  test("승급 대상이 없는 학원 모델은 그대로(NO_UPGRADE)", async () => {
     const gemini = { ...LUNA, aiProvider: "gemini", aiModel: "gemini-3.5-flash-lite" };
-    expect(academyForTier("upper", gemini, ON)).toEqual({ academy: gemini, tier: "base", reason: "NO_UPGRADE" });
+    expect(await academyForTier("upper", gemini, "bmr", ON)).toEqual({ academy: gemini, tier: "base", reason: "NO_UPGRADE" });
+  });
+
+  test("하루 승급 Alt 상한: 정하지 않았으면 올리지 않고, 다 쓰면 그날은 학원 모델", async () => {
+    expect(upgradeDailyAlt({})).toBeNull();
+    expect(upgradeDailyAlt({ ALTER_UPGRADE_DAILY_ALT: "0" })).toBeNull();
+    expect(upgradeDailyAlt({ ALTER_UPGRADE_DAILY_ALT: "12.5" })).toBe(12.5);
+    const noCap = await academyForTier("upper", LUNA, "bmr", { ...ON, env: { ALTER_UPPER_TIER: "on" } });
+    expect(noCap.reason).toBe("NO_BUDGET");
+    const seen = [];
+    const spent = await academyForTier("upper", LUNA, "bmr", { ...ON, spentAlt: async (id, model) => { seen.push([id, model]); return 20; } });
+    expect(spent).toEqual({ academy: LUNA, tier: "base", reason: "BUDGET_SPENT" });
+    expect(seen).toEqual([["bmr", "gpt-6-better"]]);
+    expect((await academyForTier("upper", LUNA, "bmr", { ...ON, spentAlt: async () => 19.9 })).tier).toBe("upper");
+    // 측정 회차는 하루 측정 상한 안이라 승급 상한을 보지 않는다
+    const measured = await withAiRunOverride({ tier: "upper" }, () => academyForTier("upper", LUNA, "bmr", { table: TABLE, env: {} }));
+    expect(measured.tier).toBe("upper");
   });
 
   test("측정 회차 upper=로 후보를 잴 수 있고, 다른 공급자 모델은 받지 않는다", async () => {
-    const trial = await withAiRunOverride({ tier: "upper", upper: "gpt-6-candidate" }, async () => academyForTier("upper", LUNA, { table: {} }));
+    const trial = await withAiRunOverride({ tier: "upper", upper: "gpt-6-candidate" }, async () => academyForTier("upper", LUNA, "bmr", { table: {} }));
     expect(trial.academy.aiModel).toBe("gpt-6-candidate");
     const cross = await withAiRunOverride({ tier: "upper", upper: "claude-x" }, async () => upgradeFor("openai", "gpt-6-luna", {}));
     expect(cross).toBe("");
