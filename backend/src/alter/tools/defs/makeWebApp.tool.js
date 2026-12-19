@@ -34,8 +34,8 @@ export default defineTool({
   name: "make_web_app", mcp: "off",
   label: "웹 앱 만들기",
   description:
-    "앱·게임·계산기·체크리스트·타이머처럼 눌러서 쓰는 웹 앱을 HTML 한 파일로 새로 만들어 실행 카드로 보여 줍니다. 글로 읽는 문서는 write_document, 이 대화에 이미 있는 앱을 고치는 것은 edit_web_app입니다. 저장하지 않습니다.",
-  makes: "웹 앱·게임·도구(실행하는 HTML 한 파일)",
+    "앱·게임·체크리스트처럼 눌러서 쓰는 웹 앱을 HTML 한 파일로 만들어 실행 카드로 보여 줍니다. 저장하지 않습니다.",
+  makes: "웹 앱·게임(HTML 한 파일)",
   input: z
     .object({
       title: z.string().min(1).max(TITLE_MAX * 4),
@@ -45,7 +45,7 @@ export default defineTool({
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   promptHints: [
-    "앱·게임·웹 페이지·눌러서 쓰는 도구를 만들어 달라면 make_web_app에 제목과 HTML 한 파일 전체를 넘기세요. 막힌 창에서 돌므로 바깥 파일·인터넷 없이 CSS·JS·데이터를 모두 안에 넣습니다. 대화 답은 한두 문장이면 됩니다.",
+    "앱·게임은 make_web_app에 HTML 한 파일 전체(바깥 파일·인터넷 없이)를 넘깁니다.",
   ],
   include: chatOnly,
   async handler(ctx = {}, rawArgs = {}) {

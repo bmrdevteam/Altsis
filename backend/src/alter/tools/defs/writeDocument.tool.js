@@ -59,8 +59,8 @@ export default defineTool({
   name: "write_document", mcp: "off",
   label: "문서 작성",
   description:
-    "계획안·안내문·보고서·회의록·편지처럼 글로 읽는 문서를 써서 미리보기·내려받기 카드로 보여 줍니다. 앱·게임처럼 실행하는 것은 make_web_app입니다. 저장하지 않습니다.",
-  makes: "문서·안내문·보고서·회의록 같은 글 결과물",
+    "계획안·안내문·보고서·회의록·편지 같은 글 문서를 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
+  makes: "문서·안내문·보고서 같은 글 결과물",
   input: z
     .object({
       // 길이는 handler가 자른다. 기록 머리 줄을 흉내 낸 긴 제목도 받아서 이름만 남긴다(unmarkDoc).
