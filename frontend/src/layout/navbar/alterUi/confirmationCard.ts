@@ -20,6 +20,8 @@ export type AlterConfirmationCard = {
   saveCheck?: "ok" | "failed" | "error" | "none";
   /** 쓴 카드가 저장한 화면 범위. 응답이 끊겨 대화 기록으로 결과를 볼 때 화면을 다시 읽게 한다. */
   refresh?: string;
+  /** 사람이 카드에서 고르는 칸(공개 범위 등). 확인을 누를 때 고른 보기를 보낸다(cardChoice.ts). */
+  choice?: unknown;
 };
 
 /** 저장했지만 다시 읽어 확인되지 않은 카드인지. */
