@@ -77,4 +77,13 @@ describe("turn handoff", () => {
     expect(handoffFromTurn({ inboxCall: activity, confirmation: { id: "c1" } })).toMatchObject({ kind: "activity" });
     expect(handoffFromTurn({ inboxCall: activity })).toBeNull();
   });
+
+  test("a document draft made outside the result tool still gets the button, a web app does not", () => {
+    const skillDoc = handoffFromTurn({ draft: { kind: "document", title: "가정통신문", docType: "notice" }, fallbackRequest: "체험학습 안내문 써 줘" });
+    expect(skillDoc).toEqual({ tool: "write_document", kind: "document", args: { title: "가정통신문", board: "" }, request: "체험학습 안내문 써 줘" });
+    expect(handoffFromTurn({ draft: { kind: "document", title: "게임", docType: "web" }, fallbackRequest: "게임 만들어 줘" })).toBeNull();
+    expect(handoffFromTurn({ draft: { kind: "document", title: "안내" }, fallbackRequest: "", readStudentData: false })).toBeNull();
+    expect(handoffFromTurn({ draft: { kind: "document", title: "안내" }, fallbackRequest: "써 줘", readStudentData: true })).toBeNull();
+    expect(handoffFromTurn({ draft: { kind: "evaluation" }, fallbackRequest: "써 줘" })).toBeNull();
+  });
 });
