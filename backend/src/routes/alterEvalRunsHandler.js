@@ -19,7 +19,7 @@ import { LiveRunError, createLiveRuns, summaryView } from "../alter/eval/live/se
 import { Season } from "../models/index.js";
 import { Academy } from "../models/Academy.js";
 import { getPlatformSettings } from "../services/platformSettings.js";
-import { listProviderModels } from "../services/aiProvider.js";
+import { listProviderModels, resolveModel } from "../services/aiProvider.js";
 import { alterEvalRunStore } from "../services/alterEvalRunStore.js";
 import { loadAcademyForAi } from "../services/aiCredentials.js";
 import { AiRunOverrideError, aiRunOverride, parseAiRunOverride, withAiRunOverride } from "../services/aiRunOverride.js";
@@ -143,7 +143,10 @@ export const listEvalModels = async (req, res) => {
         return { source, provider, models: models.map((m) => (typeof m === "string" ? m : m?.id || m?.name)).filter(Boolean) };
       })
     );
-    return res.status(200).send({ academyModel: academy?.aiModel || "", lists });
+    // 실제로 쓰는 키·공급자·모델(자체 키 / 소유자 기본 키 선택을 따른 것). 승급 표는 이 모델을 기준으로 본다.
+    const used = await loadAcademyForAi(req.user.academyId);
+    const effective = { source: used?.aiKeySource || "", provider: used?.aiProvider || "", model: resolveModel(used?.aiProvider, used?.aiModel) };
+    return res.status(200).send({ academyModel: academy?.aiModel || "", effective, lists });
   } catch (err) {
     return fail(res, err, "models");
   }
