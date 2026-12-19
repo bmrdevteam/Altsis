@@ -9,9 +9,15 @@
  * 들이는 기준: 모델 관문(alter/eval/models/gate.js)을 통과한 모델만 UPGRADES에 넣는다(eval/models/admittedModels.json,
  * 시험이 본다). 표가 비어 있는 학원 모델은 올리지 않는다. 후보는 측정 회차 tier=upper upper=<모델>로 먼저 잰다.
  *
- * 학원당 승급 호출 한도는 아직 정하지 않아 운영에서는 꺼 둔다. 측정 회차(tier=upper)와 서버 스위치(ALTER_UPPER_TIER=on)로만 켠다.
+ * 2026-12-19 사용자: "비용이 너무 상승되면 안됩니다! 최소한으로 사용해야하고 비용에 따른 사용량 제한이 필요해요. sol이 좋겠습니다".
+ * 그래서 학원마다 하루(UTC, 사용자 일일 Alt 한도와 같은 날) 승급 모델로 쓴 Alt를 세고, 상한(ALTER_UPGRADE_DAILY_ALT)에
+ * 닿으면 그날은 학원 모델로 만든다. 승급 모델 하나의 토큰 값은 정해져 있어 승급 Alt 상한이 곧 비용 상한이다.
+ * 상한이 정해지지 않으면 서버 스위치를 켜도 올리지 않는다(NO_BUDGET). 상한을 넘는 것은 마지막 한 건까지다(부르기 전에 센다).
+ *
+ * 켜는 길: 측정 회차(tier=upper, 하루 측정 상한 안이라 승급 상한은 보지 않음), 서버 스위치(ALTER_UPPER_TIER=on + 상한).
  */
 import { aiRunOverride, providerOfModel } from "./aiRunOverride.js";
+import { getDayWindowUTC, tokensToAlts } from "./aiUsageQuota.js";
 
 export const MODEL_TIERS = Object.freeze(["base", "upper"]);
 
@@ -28,6 +34,23 @@ export const UPGRADES = Object.freeze({
 /** 상위 모델로 올리는 것이 켜져 있는가: 측정 회차가 tier=upper로 정했거나, 서버 스위치가 켜졌을 때. */
 export const upperTierOn = (env = process.env) =>
   aiRunOverride()?.tier === "upper" || String(env?.ALTER_UPPER_TIER || "").trim().toLowerCase() === "on";
+
+/** 학원마다 하루 승급 Alt 상한. 정해지지 않았으면 null(올리지 않음). */
+export const upgradeDailyAlt = (env = process.env) => {
+  const n = Number(String(env?.ALTER_UPGRADE_DAILY_ALT ?? "").trim());
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** 오늘(UTC) 이 학원이 그 승급 모델로 쓴 Alt. 사용 기록(AIUsageLog)에서 그 모델 이름으로 센다. */
+export const upgradeAltToday = async (academyId, model, now = new Date()) => {
+  const { AIUsageLog } = await import("../models/index.js");
+  const { from, to } = getDayWindowUTC(now);
+  const rows = await AIUsageLog(academyId).aggregate([
+    { $match: { model, createdAt: { $gte: from, $lt: to } } },
+    { $group: { _id: null, tokens: { $sum: "$totalTokens" } } },
+  ]);
+  return tokensToAlts(rows[0]?.tokens || 0);
+};
 
 /**
  * 이 학원 모델의 승급 모델. 측정 회차가 upper=<모델>로 후보를 정했으면 그것(같은 공급자일 때만). 없으면 빈 글.
@@ -46,13 +69,21 @@ const base = (academy, reason) => ({ academy, tier: "base", ...(reason ? { reaso
  * 이 실행기 한 번에 쓸 학원 AI 정보.
  * @param {"base"|"upper"} tier 스킬이 선언한 등급
  * @param {object} academy loadAcademyForAi가 돌려준 학원(키·공급자·모델이 정해진 것)
- * @returns {{ academy: object, tier: "base"|"upper", reason?: string, from?: string }}
- *   reason: 올리지 못한 까닭. NO_UPGRADE: 이 학원 모델의 승급 대상이 없음.
+ * @param {string} academyId
+ * @param {{ env?: object, table?: object, spentAlt?: (academyId: string, model: string) => Promise<number> }} [opts]
+ * @returns {Promise<{ academy: object, tier: "base"|"upper", reason?: string, from?: string }>}
+ *   reason: 올리지 못한 까닭. NO_UPGRADE: 이 학원 모델의 승급 대상이 없음, NO_BUDGET: 하루 상한이 정해지지 않음,
+ *   BUDGET_SPENT: 오늘 상한을 다 씀.
  */
-export const academyForTier = (tier, academy, { env, table } = {}) => {
+export const academyForTier = async (tier, academy, academyId, { env, table, spentAlt = upgradeAltToday } = {}) => {
   if (tier !== "upper" || !academy || !upperTierOn(env)) return base(academy);
   const to = upgradeFor(String(academy.aiProvider || ""), String(academy.aiModel || ""), table);
   if (!to) return base(academy, "NO_UPGRADE");
+  if (aiRunOverride()?.tier !== "upper") {
+    const cap = upgradeDailyAlt(env);
+    if (cap === null) return base(academy, "NO_BUDGET");
+    if ((await spentAlt(academyId, to)) >= cap) return base(academy, "BUDGET_SPENT");
+  }
   return { academy: { ...academy, aiModel: to }, tier: "upper", from: academy.aiModel };
 };
 
@@ -72,7 +103,7 @@ export const modelFault = (err) =>
 export const withModelTier = (tier, execute, opts = {}) => {
   if (tier !== "upper") return execute;
   return async (args = {}) => {
-    const picked = academyForTier(tier, args.academy, opts);
+    const picked = await academyForTier(tier, args.academy, args.academyId, opts);
     const tag = (out, used, reason) => ({ ...(out || {}), modelTier: used, ...(reason ? { modelTierReason: reason } : {}) });
     if (picked.tier !== "upper") return tag(await execute(args), "base", picked.reason);
     try {
