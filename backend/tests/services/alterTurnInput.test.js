@@ -54,4 +54,14 @@ describe("validateAlterTurnBody", () => {
     expect(check(null)).toMatchObject({ status: 400 });
     expect(check([1, 2])).toMatchObject({ status: 400 });
   });
+  test("ai task mode takes a known kind and a draft id or the screen to revise", () => {
+    expect(check({ season: SEASON, message: "x", aiTask: { kind: "document" } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", aiTask: { revise: { from: "draft", messageId: SEASON } } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", aiTask: { revise: { from: "screen", document: { title: "t", content: "c" } } } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", aiTask: { kind: "toString" } })).toMatchObject({ status: 400 });
+    expect(check({ season: SEASON, message: "x", aiTask: { revise: { from: "draft", document: { title: "t", content: "c" } } } })).toBeNull();
+    expect(check({ season: SEASON, message: "x", aiTask: { revise: { from: "draft", messageId: "x" } } })).toMatchObject({ status: 400 });
+    expect(check({ season: SEASON, message: "x", aiTask: { revise: { from: "screen" } } })).toMatchObject({ status: 400 });
+    expect(check({ season: SEASON, message: "x", aiTask: "document" })).toMatchObject({ status: 400 });
+  });
 });

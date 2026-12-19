@@ -35,6 +35,10 @@ import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
+import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
+import AiTaskCard from "./alterUi/AiTaskCard";
+import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
+import { aiTaskOf, postAiTaskAnswer, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -187,79 +191,13 @@ import { SidebarData } from "layout/sidebar/SidebarData";
 const DATA_EXPAND_BADGE_MIN_TOTAL =
   ALTER_CHAT_SNAPSHOT_PROFILES.default.MAX_ITEMS;
 
-const formatAlterListTime = (dateString?: string) => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffDays = Math.floor(
-    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
-  );
-  if (diffDays === 0) {
-    return date.toLocaleTimeString("ko-KR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-  if (diffDays === 1) return "어제";
-  if (diffDays < 7) return `${diffDays}일 전`;
-  return date.toLocaleDateString("ko-KR", {
-    month: "short",
-    day: "numeric",
-  });
-};
-
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
 
 const showsPrepDock = (skill: TAlterSkillId) =>
   isDraftPrepSkill(skill) || skill === "search";
 
-const formatBubbleTime = (dateString?: string) => {
-  if (!dateString) return "";
-  return new Date(dateString).toLocaleTimeString("ko-KR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-/** 칩이 없는 스킬 이름. 말풍선에 도구 id가 그대로 보이지 않게 한다. */
-const EXTRA_SKILL_LABEL: Record<string, string> = {
-  generate_image: "이미지",
-};
-
-const skillLabel = (skill?: string) => {
-  if (!skill) return "";
-  if (skill === "syllabus-review") return SKILL_LABEL["syllabus-draft"];
-  if (skill in SKILL_LABEL) return SKILL_LABEL[skill as TAlterSkillId];
-  return EXTRA_SKILL_LABEL[skill] || skill;
-};
-
-const normalizeSkillId = (skill?: string): TAlterSkillId => {
-  if (skill === "syllabus-review") return "syllabus-draft";
-  if (skill && skill in SKILL_LABEL) return skill as TAlterSkillId;
-  return "chat";
-};
-
 const skillToneClass = (skill?: string) =>
   style[SKILL_TONE_KEY[normalizeSkillId(skill)]];
-
-const conversationListTitle = (c: {
-  contextLabel?: string;
-  lastSkill?: string;
-  title?: string;
-  titleCustom?: boolean;
-}) => {
-  // 제목은 첫 요청으로 지은 것을 먼저 쓴다. 화면 이름은 목록 줄의 작은 표시로 따로 보인다(#707).
-  const title = c.title?.trim();
-  if (c.titleCustom && title) return title;
-  if (title && title !== "새 대화") return title;
-  return c.contextLabel?.trim() || skillLabel(c.lastSkill) || "대화";
-};
-
-/** 목록 줄에 붙일 화면 이름. 제목과 같으면 두 번 쓰지 않는다. */
-const listScreenTag = (c: { contextLabel?: string; title?: string; titleCustom?: boolean }) => {
-  const label = c.contextLabel?.trim() || "";
-  return label && label !== conversationListTitle(c) ? label : "";
-};
 
 type Props = {
   onClose: () => void;
@@ -351,6 +289,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const [isWorking, setIsWorking] = useState(false);
   const [isRefining, setIsRefining] = useState(false);
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
+  // 「AI 작업 요청」: 켠 채로 보내는 말 한 번은 서버가 요청문으로 바꾼다.
+  const [aiTaskMode, setAiTaskMode] = useState<TAiTaskMode | null>(null);
   const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
@@ -2229,6 +2169,8 @@ const AlterPanel = ({ onClose }: Props) => {
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
+    const sentAiTask = aiTaskMode;
+    setAiTaskMode(null);
     // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
     const sentMessage =
       userText.trim() ||
@@ -2247,6 +2189,7 @@ const AlterPanel = ({ onClose }: Props) => {
           // 남은 단계 이어 하기(#866): 서버가 이 카드에 저장된 단계로 턴을 만든다.
           ...(opts.resumeCardId ? { resume: { cardId: opts.resumeCardId } } : {}),
           skill,
+          ...(sentAiTask ? { aiTask: sentAiTask } : {}),
           message: sentMessage,
           history: history.slice(0, -1),
           context: {
@@ -2322,7 +2265,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: result.images,
             scheduleProposal: result.scheduleProposal,
             confirmation: result.confirmation || null,
-            ask: askCardOf(result.ask),
+            ask: askCardOf(result.ask), aiTask: aiTaskOf(result.aiTask),
             customSkill: customSkillLabel(result.customSkill),
             schoolContext: result.schoolContext === true, outcome: result.outcome || null,
             createdAt: new Date().toISOString(),
@@ -2361,7 +2304,7 @@ const AlterPanel = ({ onClose }: Props) => {
             images: data.images,
             scheduleProposal: data.scheduleProposal || null,
             confirmation: data.confirmation || null,
-            ask: askCardOf(data.ask),
+            ask: askCardOf(data.ask), aiTask: aiTaskOf(data.aiTask),
             customSkill: customSkillLabel(data.customSkill),
             schoolContext: data.schoolContext === true, outcome: data.outcome || null,
             createdAt: new Date().toISOString(),
@@ -2492,6 +2435,17 @@ const AlterPanel = ({ onClose }: Props) => {
   const cancelWorking = () => {
     cancelledByUserRef.current = true;
     abortRef.current?.abort();
+  };
+
+  /** 「답변 가져오기」: 붙인 답을 서버가 읽어 초안 말풍선으로 남긴다. 실패는 카드가 문구로 보인다. */
+  const takeAiTaskAnswer = async (messageId: string, text: string) => {
+    const data = await postAiTaskAnswer(alterApiBase(), messageId, text);
+    if (data.conversationId) setConversationId(data.conversationId);
+    const answeredAt = new Date().toISOString();
+    setMessages((prev) => [
+      ...prev.map((m) => (m.aiTask && (m.aiTask.messageId || m.id) === messageId ? { ...m, aiTask: { ...m.aiTask, answeredAt } } : m)),
+      ...(data.messages || []).map((row: StoredAlterRow) => storedRowToMessage(row)),
+    ]);
   };
 
   /** 실패 말풍선의 「다시 시도」: 실패한 질문과 실패 말풍선을 지우고 같은 모드로 다시 보낸다. */
@@ -4738,7 +4692,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
+                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(text) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, text)} /> : null}</>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4751,6 +4705,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 onApply={applyDraft}
               />
             </DraftCardActionsContext.Provider>
+            {msg.role === "assistant" ? <AiTaskReviseButton draft={msg.draft} student={currentRegistration?.role === "student"} onPick={(mode) => { setAiTaskMode(mode); setComposerFocusNonce((n) => n + 1); }} /> : null}
             {(() => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
@@ -4993,6 +4948,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ))}
               </select>
             ) : null}
+            <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} student={currentRegistration?.role === "student"} disabled={isWorking} />
           </div>
         </div>
       </div>

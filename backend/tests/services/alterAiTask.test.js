@@ -1,0 +1,80 @@
+/**
+ * AI 작업 요청 턴: 모델 없이 요청을 꾸리고(학생은 안 됨), 가져온 답변을 초안으로 읽는다.
+ */
+import { buildAiTaskTurn, NO_SOURCE_TEXT, readAiTaskAnswer, STUDENT_TEXT, activitySourceText } from "../../src/services/alterAiTask.js";
+
+const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [] };
+const deps = { isStudent: async () => false, studentNames: async () => ["김철수"], guidelines: async () => "### 가정통신문\n존댓말로", code: () => "K7Q2M" };
+
+describe("buildAiTaskTurn", () => {
+  test("new document: no draft, a request with rules file, names masked", async () => {
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "김철수 포함 2학년 체험학습 안내문" }, deps);
+    expect(out.draft).toBeNull();
+    expect(out.tokenUsage).toBeNull();
+    expect(out.aiTask.code).toBe("K7Q2M");
+    expect(out.aiTask.kind).toBe("document");
+    expect(out.aiTask.text).not.toContain("김철수");
+    expect(out.aiTask.text).toContain("[Altsis #K7Q2M]");
+    expect(out.aiTask.files[0]).toMatchObject({ name: "작성 규칙.txt", role: "rules" });
+    expect(out.aiTask.files[0].text).toContain("존댓말로");
+    expect(out.text).toContain("1곳을 가렸어요");
+  });
+
+  test("revise carries the current content as a file and takes its kind", async () => {
+    const findSource = async () => ({ kind: "activity", title: "독서 퀴즈", text: '{"title":"독서 퀴즈"}', from: "draft" });
+    const out = await buildAiTaskTurn({ ...base, mode: { revise: { from: "draft", messageId: "m1" } }, message: "5문항으로 늘려 줘" }, { ...deps, findSource });
+    expect(out.aiTask.kind).toBe("activity");
+    expect(out.aiTask.revise).toBe("draft");
+    expect(out.aiTask.files.map((f) => f.name)).toEqual(["작성 규칙.txt", "지금 활동.txt"]);
+    const none = await buildAiTaskTurn({ ...base, mode: { revise: { from: "draft", messageId: "m1" } }, message: "x" }, { ...deps, findSource: async () => null });
+    expect(none.text).toBe(NO_SOURCE_TEXT);
+    expect(none.aiTask).toBeUndefined();
+  });
+
+  test("revise with the content sent from the screen needs no lookup", async () => {
+    const out = await buildAiTaskTurn({ ...base, mode: { revise: { from: "screen", document: { title: "안내", content: "김철수 학부모님께" } } }, message: "표로" }, deps);
+    expect(out.aiTask).toMatchObject({ kind: "document", revise: "screen", title: "안내 고치기" });
+    const src = out.aiTask.files.find((f) => f.role === "source");
+    expect(src.name).toBe("지금 문서.txt");
+    expect(src.text).toContain("# 안내");
+    expect(src.text).not.toContain("김철수");
+  });
+
+  test("students cannot; text attachments go as masked files", async () => {
+    const student = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "x" }, { ...deps, isStudent: async () => true });
+    expect(student.text).toBe(STUDENT_TEXT);
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "이 자료로", context: { attachments: [{ kind: "text", name: "일정.pdf", text: "김철수 9시" }, { kind: "image", name: "a.png" }] } }, deps);
+    const file = out.aiTask.files.find((f) => f.role === "attachment");
+    expect(file.name).toBe("일정.txt");
+    expect(file.text).not.toContain("김철수");
+  });
+});
+
+describe("readAiTaskAnswer", () => {
+  test("document answer becomes a document draft card marked as from outside", async () => {
+    const out = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "안내" }, text: "[Altsis #K7Q2M]\n# 체험학습 안내\n\n학부모님께." });
+    expect(out.result.draft).toMatchObject({ kind: "document", writeMode: "create", title: "체험학습 안내", source: "aiTask" });
+    expect(out.result.text).toContain("제목 · 본문 1문단을 읽었어요");
+  });
+
+  test("activity answer goes through the activity draft normalizer and gets a confirmation", async () => {
+    const json = '[Altsis #K7Q2M]\n```json\n{"title":"독서 퀴즈","fields":[{"label":"주인공은?","type":"radio","options":["가","나"],"correctAnswer":"가","points":1}],"settings":{"quizMode":true}}\n```';
+    let attached = null;
+    const attach = async (args) => {
+      attached = args;
+      return { draft: args.draft, confirmation: { id: "c1" } };
+    };
+    const out = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "퀴즈", revise: "screen" }, text: json }, { attach });
+    expect(attached.skillId).toBe("activity-draft");
+    expect(out.result.draft).toMatchObject({ kind: "activity", writeMode: "refine", formType: "quiz", source: "aiTask" });
+    expect(out.result.confirmation).toEqual({ id: "c1" });
+    expect(out.result.text).toContain("문항 1개 · 정답 1개를 읽었어요");
+    const bad = await readAiTaskAnswer({ ...base, task: { kind: "activity" }, text: "JSON 없음" });
+    expect(bad.error).toBeTruthy();
+  });
+
+  test("activity source keeps only fields an outside AI can read", () => {
+    const text = activitySourceText({ title: "t", fields: [{ _id: "x", label: "q", type: "radio", options: ["a"], correctAnswer: "a", hidden: true }], settings: { quizMode: true } });
+    expect(JSON.parse(text)).toEqual({ title: "t", description: "", fields: [{ label: "q", type: "radio", options: ["a"], correctAnswer: "a" }], settings: { quizMode: true } });
+  });
+});
