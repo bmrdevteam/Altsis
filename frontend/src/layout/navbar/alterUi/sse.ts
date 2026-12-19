@@ -20,6 +20,8 @@ export type AlterSseDone = {
   scheduleProposal?: any;
   /** 되묻기 선택지(ask_user) */
   ask?: unknown;
+  /** AI 작업 요청(요청문·파일). 화면은 aiTaskOf로 읽는다. */
+  aiTask?: unknown;
   /** 남은 단계를 이어 한 턴이면 그 계획의 상태(#866). 기다리는 단계가 있으면 화면이 다음 단계를 잇는다. */
   plan?: TAlterPlanStatus | null;
   confirmation?: {
