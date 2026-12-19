@@ -1,17 +1,20 @@
 import style from "../Alter.module.scss";
-import { AlterConfirmationDetail } from "./confirmationCard";
+import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
+import CardChoice from "./CardChoice";
 
 type Props = {
   details: AlterConfirmationDetail[];
   /** 답 본문에 이미 있는 문장이면 표 아래 사실 문단을 다시 쓰지 않는다. */
   shownText?: string;
+  /** 카드에 고르는 칸(공개 범위 등)이 있으면 표 아래에 그린다. */
+  card?: AlterConfirmationCard;
 };
 
 /**
  * 확인 카드의 항목 표(#706). 누르기 전에 무엇이 저장되는지 값마다 훑어볼 수 있게 한다.
  * 바뀌는 항목은 바꾸기 전 값을 지운 줄로, 뒤 값을 굵게 보인다. 지우기는 붉은 테두리로 구분한다.
  */
-const ConfirmationDetails = ({ details, shownText = "" }: Props) => (
+const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
   <div className={style.confirmDetails}>
     {details.map((group, index) => (
       <div
@@ -52,6 +55,7 @@ const ConfirmationDetails = ({ details, shownText = "" }: Props) => (
         ) : null}
       </div>
     ))}
+    {card?.choice ? <CardChoice cardId={card.id} choice={card.choice} /> : null}
   </div>
 );
 
