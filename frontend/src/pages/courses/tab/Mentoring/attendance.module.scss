@@ -1,4 +1,4 @@
-// 수업 「사용자」 탭의 명단·출석부 전환과 출석부(A안: 날짜 하나씩 체크)
+// 수업 「사용자」 탭의 명단·출석부·모아보기 전환과 출석부(D안: 이름 옆 작은 버튼)
 
 .switch {
   display: inline-flex;
@@ -32,32 +32,119 @@
   gap: 12px;
 }
 
-.sessions {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  align-items: center;
+@mixin status-on($name) {
+  background: var(--status-#{$name}-bg);
+  border-color: var(--status-#{$name});
+  color: var(--accent-1);
+  font-weight: 700;
 }
 
-.session {
+// 날짜 고르기: ‹ [날짜] ›, 가운데를 누르면 목록
+.dateBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+}
+
+.dateStep {
+  width: 44px;
+  height: 44px;
   flex: none;
-  border: var(--border-default);
-  background: var(--background-color);
+  border: none;
+  background: transparent;
   color: var(--accent-2);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
 
-  &.active {
-    background: var(--btn-color-1);
-    border-color: var(--btn-color-1);
-    color: var(--btn-text-color-1);
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.dateMain {
+  flex: auto;
+  max-width: 360px;
+  height: 44px;
+  border: var(--border-default);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.todayBadge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--status-info);
+  background: var(--status-info-bg);
+  border-radius: 10px;
+  padding: 2px 8px;
+}
+
+.dateDim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.datePanel {
+  position: absolute;
+  top: 50px;
+  left: 48px;
+  width: min(360px, calc(100% - 96px));
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 21;
+  background: var(--background-color);
+  border: var(--border-default);
+  border-radius: 12px;
+  box-shadow: var(--component-box-shadow);
+  padding: 6px;
+  box-sizing: border-box;
+
+  > button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    background: transparent;
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &.active {
+      background: var(--component-color);
+      font-weight: 700;
+    }
   }
 
   .dot {
@@ -65,18 +152,22 @@
     height: 6px;
     border-radius: 50%;
     background: var(--status-success);
+    margin-left: auto;
   }
 }
 
 .addDate {
-  flex: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  margin-top: 4px;
+  border-top: var(--border-default);
   font-size: 13px;
   color: var(--accent-3);
 
   input {
+    flex: auto;
     font: inherit;
     font-size: 13px;
     border: var(--border-default);
@@ -91,52 +182,94 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 16px;
 }
 
 .summary {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  flex: auto;
 }
 
 .count {
   font-size: 13px;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid var(--border-default-color);
-  color: var(--accent-2);
+  border: 1px solid transparent;
+  color: var(--accent-1);
 
   b {
     margin-left: 4px;
   }
+
+  &.present { background: var(--status-success-bg); }
+  &.late { background: var(--status-warning-bg); }
+  &.early { background: var(--status-info-bg); }
+  &.absent { background: var(--status-error-bg); }
+}
+
+.progress {
+  flex: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--accent-3);
+  min-width: 200px;
+
+  .track {
+    flex: auto;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--component-color);
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--status-success);
+  }
 }
 
 .saveState {
-  font-size: 13px;
-  color: var(--accent-4);
+  font-size: 12px;
+  color: var(--status-success);
 
   &.error {
     color: var(--status-error);
   }
 }
 
-.markAll {
-  border: none;
-  background: var(--btn-color-1);
-  color: var(--btn-text-color-1);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 14px;
-  border-radius: 8px;
-  cursor: pointer;
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--background-color);
+  border: var(--border-default);
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--accent-2);
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
+  span {
+    flex: auto;
   }
+}
+
+.markAll {
+  border: 1px solid var(--status-success);
+  background: var(--status-success-bg);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
 }
 
 .notice {
@@ -148,7 +281,7 @@
   border-radius: 12px;
 }
 
-// 표: PC에서는 한 줄, 휴대폰에서는 학생마다 카드
+// 표: PC에서는 칸으로, 휴대폰에서는 이름 | 버튼 한 줄
 .table {
   border: var(--border-default);
   border-radius: 12px;
@@ -157,10 +290,11 @@
 
 .row {
   display: grid;
-  grid-template-columns: 48px 64px minmax(80px, 1fr) minmax(80px, 1fr) auto minmax(200px, 1.6fr);
+  grid-template-columns: 40px 56px minmax(80px, 1fr) minmax(80px, 1fr) auto minmax(180px, 1.4fr);
+  grid-template-areas: "index grade name loginId seg note";
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 4px 12px;
+  padding: 8px 16px;
   border-top: var(--border-default);
   font-size: 14px;
   color: var(--accent-1);
@@ -173,6 +307,7 @@
     background: var(--component-color);
     color: var(--accent-3);
     font-size: 13px;
+    padding: 10px 16px;
   }
 
   .center {
@@ -182,81 +317,195 @@
   .muted {
     color: var(--accent-3);
   }
+
+  .index { grid-area: index; }
+  .grade { grid-area: grade; }
+  .name { grid-area: name; min-width: 0; }
+  .loginId { grid-area: loginId; }
 }
 
-.pills {
+.seg {
+  grid-area: seg;
   display: flex;
-  gap: 6px;
-}
+  gap: 4px;
 
-.pill {
-  border: 1px solid var(--border-default-color);
-  background: var(--background-color);
-  color: var(--accent-3);
-  font: inherit;
-  font-size: 13px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
+  button {
+    width: 48px;
+    height: 36px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--accent-3);
+    font: inherit;
+    font-size: 13px;
+    padding: 0;
+    cursor: pointer;
 
-  &:disabled {
-    cursor: default;
-  }
+    &:disabled {
+      cursor: default;
+    }
 
-  &.present.on {
-    background: var(--status-success-bg);
-    border-color: var(--status-success);
-    color: var(--accent-1);
-    font-weight: 600;
-  }
-  &.late.on {
-    background: var(--status-warning-bg);
-    border-color: var(--status-warning);
-    color: var(--accent-1);
-    font-weight: 600;
-  }
-  &.early.on {
-    background: var(--status-info-bg);
-    border-color: var(--status-info);
-    color: var(--accent-1);
-    font-weight: 600;
-  }
-  &.absent.on {
-    background: var(--status-error-bg);
-    border-color: var(--status-error);
-    color: var(--accent-1);
-    font-weight: 600;
+    &.present.on { @include status-on(success); }
+    &.late.on { @include status-on(warning); }
+    &.early.on { @include status-on(info); }
+    &.absent.on { @include status-on(error); }
   }
 }
 
 .note {
-  display: flex;
-  gap: 6px;
+  grid-area: note;
   min-width: 0;
+  font-size: 13px;
+}
 
-  select,
-  input {
-    font: inherit;
-    font-size: 13px;
-    border: var(--border-default);
-    border-radius: 8px;
-    padding: 5px 8px;
-    background: var(--background-color);
-    color: var(--accent-1);
-    min-width: 0;
-  }
+.noteButton {
+  border: none;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  display: inline-flex;
+  gap: 6px;
+}
 
-  input {
+.noteText {
+  color: var(--accent-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link {
+  flex: none;
+  color: var(--status-info);
+}
+
+.pending {
+  color: var(--accent-4);
+}
+
+// 사유 적기 창
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheetDim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(15, 18, 24, 0.45);
+  cursor: default;
+}
+
+.sheet {
+  position: relative;
+  width: min(420px, 100%);
+  background: var(--background-color);
+  color: var(--accent-1);
+  border-radius: 16px;
+  padding: 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+
+  b {
     flex: auto;
   }
 }
 
+.sheetClose {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--accent-3);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sheetLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-2);
+  margin: 14px 0 6px;
+
+  .muted {
+    font-weight: 400;
+    color: var(--accent-3);
+  }
+}
+
+.choiceRow {
+  display: flex;
+  gap: 6px;
+}
+
+.choice {
+  flex: 1;
+  height: 40px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+
+  &.present.on { @include status-on(success); }
+  &.late.on { @include status-on(warning); }
+  &.early.on { @include status-on(info); }
+  &.absent.on,
+  &.reason.on { @include status-on(error); }
+}
+
+.memo {
+  height: 76px;
+  border: var(--border-default);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  resize: none;
+  background: var(--background-color);
+  color: var(--accent-1);
+}
+
+.sheetSave {
+  height: 48px;
+  margin-top: 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--btn-color-1);
+  color: var(--btn-text-color-1);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 @media (max-width: 768px) {
   .row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name seg"
+      "note seg";
+    padding: 8px 12px;
+    min-height: 56px;
 
     &.head {
       display: none;
@@ -267,19 +516,56 @@
     .loginId {
       display: none;
     }
-  }
 
-  .pills {
-    .pill {
-      flex: 1;
-      padding: 8px 0;
+    .name {
+      font-size: 15px;
     }
   }
 
-  .markAll {
-    width: 100%;
-    padding: 10px;
+  .seg button {
+    width: 44px;
+    height: 40px;
   }
+
+  .note {
+    font-size: 12px;
+  }
+
+  .note:empty {
+    display: none;
+  }
+
+  .footer {
+    border-radius: 0;
+    margin: 0 -16px;
+    border-left: none;
+    border-right: none;
+  }
+
+  .sheetLayer {
+    align-items: flex-end;
+  }
+
+  .sheet {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+// 학생 「내 출석」의 상태 표시
+.pill {
+  display: inline-block;
+  border: 1px solid var(--border-default-color);
+  font-size: 13px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+
+  &.present.on { @include status-on(success); }
+  &.late.on { @include status-on(warning); }
+  &.early.on { @include status-on(info); }
+  &.absent.on { @include status-on(error); }
 }
 
 // 학생: 내 출석

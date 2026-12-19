@@ -1,6 +1,6 @@
 /**
- * 수업 「사용자」 탭. [명단 | 출석부] 전환을 둔다.
- * 교사(담당·학교 관리자)는 출석부를, 수강생은 「내 출석」을 본다. 그 밖의 사람은 명단만 본다.
+ * 수업 「사용자」 탭. [명단 | 출석부 | 모아보기] 전환을 둔다.
+ * 교사(담당·학교 관리자)는 출석부와 모아보기(합계·내려받기)를, 수강생은 「내 출석」을 본다. 그 밖의 사람은 명단만 본다.
  * 명단 표와 초대·초대 취소·수강생 동기화는 예전과 같다.
  */
 import { useState } from "react";
@@ -9,11 +9,13 @@ import MentoringTable, { TTableHeader } from "pages/courses/table/MentoringTable
 import Svg from "assets/svg/Svg";
 import courseStyle from "style/pages/courses/course.module.scss";
 import AttendanceBoard from "./AttendanceBoard";
+import AttendanceSummary from "./AttendanceSummary";
 import MyAttendance from "./MyAttendance";
 import style from "./attendance.module.scss";
 
 type Props = {
   syllabusId: string;
+  classTitle: string;
   isMentor: boolean;
   rows: any[];
   isLoading: boolean;
@@ -28,7 +30,7 @@ type Props = {
   onRemove: (e: any) => void;
 };
 
-type TView = "roster" | "attendance";
+type TView = "roster" | "attendance" | "summary";
 
 const actionStyle = { display: "flex", gap: "4px", alignItems: "center" };
 
@@ -41,7 +43,8 @@ const UsersTab = (props: Props) => {
     !!currentUser?._id &&
     props.rows.some((row) => String(row?.student) === String(currentUser._id));
   const hasAttendance = props.isMentor || isStudent;
-  const showAttendance = hasAttendance && view === "attendance";
+  const showAttendance = hasAttendance && view !== "roster";
+  const showSummary = props.isMentor && view === "summary";
 
   const onInvite = () => {
     if (!props.isConfirmed) {
@@ -73,12 +76,23 @@ const UsersTab = (props: Props) => {
             <button
               type="button"
               role="tab"
-              aria-selected={showAttendance}
-              className={showAttendance ? style.active : ""}
+              aria-selected={showAttendance && !showSummary}
+              className={showAttendance && !showSummary ? style.active : ""}
               onClick={() => setView("attendance")}
             >
               {props.isMentor ? "출석부" : "내 출석"}
             </button>
+            {props.isMentor && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showSummary}
+                className={showSummary ? style.active : ""}
+                onClick={() => setView("summary")}
+              >
+                모아보기
+              </button>
+            )}
           </div>
         )}
         {props.isMentor && !showAttendance && (
@@ -111,7 +125,15 @@ const UsersTab = (props: Props) => {
         )}
       </div>
 
+      {showSummary && (
+        <AttendanceSummary
+          syllabusId={props.syllabusId}
+          classTitle={props.classTitle}
+          students={props.isLoading ? [] : props.rows}
+        />
+      )}
       {showAttendance &&
+        !showSummary &&
         (props.isMentor ? (
           <AttendanceBoard
             syllabusId={props.syllabusId}
