@@ -81,7 +81,11 @@ describe("답 끝 되돌림 목록", () => {
     expect(hit.payload.note).toContain("create_activity");
     expect(createFinalChecks().next(refusal, turn({ userMessage: ask, byName, called: new Set(["create_activity"]) }))).toBeNull();
     expect(createFinalChecks().next(refusal, turn({ userMessage: "이 양식은 뭐야?", byName }))).toBeNull();
-    expect(createFinalChecks().next("새 활동 카드를 준비했습니다.", turn({ userMessage: ask, byName }))).toBeNull();
+    // 못 한다는 답이 아니면 이 되돌림(쓰기 도구를 안 쓰고 못 한다고 함)은 걸지 않는다. 카드가 없는데 카드를 준비했다는 말은
+    // 카드 되돌림(core/unbackedLookup.js unbackedCard, 2026-12-19)이 따로 잡는다.
+    const claimed = createFinalChecks().next("새 활동 카드를 준비했습니다.", turn({ userMessage: ask, byName }));
+    expect(claimed?.payload.note).toContain("카드를 하나도 만들지 않았는데");
+    expect(claimed?.payload.note).not.toContain("실린 쓰기 도구");
   });
 
   it("결과물을 만드는 도구(makes)가 실렸는데 만들 수 없다고 끝내면 한 번 되돌린다(2026-12-19 테트리스)", () => {
