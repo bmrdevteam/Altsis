@@ -5,7 +5,9 @@
  * 공유 창이 파일을 받으면 요청문은 짧게, 규칙·지금 내용은 파일로 간다. 파일을 못 받거나 복사할 때는 파일 내용을 요청문
  * 뒤에 붙인다. 답변은 앱에서 복사한 것을 「답변 가져오기」로 읽는다(서버 services/alterAiTask.js가 초안으로 읽음).
  */
-export type TAiTaskKind = "document" | "activity";
+/** 맡길 수 있는 일(서버 backend/src/alter/aiTask/contract.js AI_TASK_KINDS와 같다). 교사만(2026-12-19 결정). */
+export type TAiTaskKind = "document" | "activity" | "response" | "syllabus" | "form" | "image" | "research";
+export type TAiTaskFormType = "timetable" | "syllabus" | "print";
 export type TAiTaskFile = { name: string; text: string; role?: "rules" | "source" | "attachment" };
 export type TAiTask = {
   code: string;
@@ -14,21 +16,31 @@ export type TAiTask = {
   text: string;
   files: TAiTaskFile[];
   revise?: "draft" | "screen";
+  formType?: TAiTaskFormType;
   answeredAt?: string;
   messageId?: string;
 };
 type TReviseContent = { document?: { title: string; content: string }; activity?: Record<string, unknown> };
 export type TAiTaskMode =
-  | { kind: TAiTaskKind; revise?: undefined }
+  | { kind: TAiTaskKind; formType?: TAiTaskFormType; revise?: undefined }
   | { kind?: undefined; revise: ({ from: "draft" | "screen" } & TReviseContent) };
 
 export const AI_TASK_NAME = "AI 작업 요청";
-export const KIND_LABEL: Record<TAiTaskKind, string> = { document: "문서", activity: "활동" };
+export const KIND_LABEL: Record<TAiTaskKind, string> = { document: "문서", activity: "활동", response: "응답", syllabus: "학습계획서", form: "양식", image: "그림", research: "웹 조사" };
+export const FORM_TYPE_LABEL: Record<TAiTaskFormType, string> = { timetable: "시간표 양식", syllabus: "학습계획서 양식", print: "출력 양식" };
+const KINDS = Object.keys(KIND_LABEL) as TAiTaskKind[];
+
+/** 이 일을 보낼 때 쓰는 초안 스킬(화면 문맥을 그 스킬 것으로 싣는다). 없으면 평소 길. */
+export const modeSkill = (mode: TAiTaskMode | null) =>
+  mode?.kind === "response" ? "form-response-draft" : mode?.kind === "syllabus" ? "syllabus-draft" : mode?.kind === "form" ? "form-draft" : null;
+
+/** 받는 것이 그림인 일. */
+export const takesImage = (task: Pick<TAiTask, "kind">) => task.kind === "image";
 
 /** 저장된 메시지나 턴 응답의 aiTask. 모양이 맞지 않으면 null. */
 export const aiTaskOf = (raw: any): TAiTask | null => {
   if (!raw || typeof raw !== "object" || typeof raw.code !== "string" || typeof raw.text !== "string") return null;
-  const kind: TAiTaskKind = raw.kind === "activity" ? "activity" : "document";
+  const kind: TAiTaskKind = KINDS.includes(raw.kind) ? raw.kind : "document";
   const files = Array.isArray(raw.files)
     ? raw.files.filter((f: any) => f && typeof f.name === "string" && typeof f.text === "string").map((f: any) => ({ name: f.name, text: f.text, role: f.role }))
     : [];
@@ -39,6 +51,7 @@ export const aiTaskOf = (raw: any): TAiTask | null => {
     text: raw.text,
     files,
     ...(raw.revise === "draft" || raw.revise === "screen" ? { revise: raw.revise } : {}),
+    ...(raw.formType in FORM_TYPE_LABEL ? { formType: raw.formType } : {}),
     ...(typeof raw.answeredAt === "string" ? { answeredAt: raw.answeredAt } : {}),
     ...(typeof raw.messageId === "string" && raw.messageId ? { messageId: raw.messageId } : {}),
   };
@@ -46,7 +59,11 @@ export const aiTaskOf = (raw: any): TAiTask | null => {
 
 /** 칩에 붙는 짧은 이름. */
 export const modeLabel = (mode: TAiTaskMode | null) =>
-  !mode ? AI_TASK_NAME : mode.revise ? `${AI_TASK_NAME} · 고치기` : `${AI_TASK_NAME} · ${KIND_LABEL[mode.kind]}`;
+  !mode
+    ? AI_TASK_NAME
+    : mode.revise
+      ? `${AI_TASK_NAME} · 고치기`
+      : `${AI_TASK_NAME} · ${mode.kind === "form" && mode.formType ? FORM_TYPE_LABEL[mode.formType] : KIND_LABEL[mode.kind]}`;
 
 /** 초안 카드의 초안을 고칠 거리로(문서는 제목·본문, 활동은 활동 그대로). 다른 초안이면 null. */
 export const reviseFromDraft = (draft: any): TAiTaskMode | null => {
@@ -109,13 +126,16 @@ export const readCopiedAnswer = async (nav: Pick<Navigator, "clipboard"> = navig
   }
 };
 
-/** 「답변 가져오기」: 서버가 초안으로 읽어 대화에 남긴 두 말(가져오기·초안). */
-export const postAiTaskAnswer = async (base: string, messageId: string, text: string) => {
+/** 받은 답: 글 또는 그림(data URL). */
+export type TAiTaskAnswer = { text?: string; image?: string };
+
+/** 「답변 가져오기」: 서버가 초안으로 읽어 대화에 남긴 두 말(가져오기·초안). 글만 넘기면 글 답이다. */
+export const postAiTaskAnswer = async (base: string, messageId: string, answer: string | TAiTaskAnswer) => {
   const res = await fetch(`${base}/alter/ai-task/${encodeURIComponent(messageId)}/answer`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(typeof answer === "string" ? { text: answer } : answer),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data?.message || "답변을 가져오지 못했어요.");
@@ -147,3 +167,26 @@ export const aiTaskMessageForAnswer = (messages: Array<{ id: string; aiTask?: TA
   const msg = [...messages].reverse().find((m) => m.aiTask?.code === code);
   return msg ? msg.aiTask?.messageId || msg.id : null;
 };
+
+/** 복사해 둔 그림(클립보드). 읽을 수 없으면 null이라 화면이 「그림 고르기」를 연다. */
+export const readCopiedImage = async (nav: Pick<Navigator, "clipboard"> = navigator): Promise<Blob | null> => {
+  try {
+    const items = (await nav.clipboard?.read?.()) || [];
+    for (const item of items) {
+      const type = item.types.find((t) => /^image\/(png|jpeg|webp)$/.test(t));
+      if (type) return await item.getType(type);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+/** 그림을 data URL로(서버가 학교 저장소에 올린다). */
+export const imageDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
