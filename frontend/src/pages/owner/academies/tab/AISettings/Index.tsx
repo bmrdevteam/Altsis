@@ -320,7 +320,8 @@ const AISettings = (props: Props) => {
           );
         }
       } else {
-        alert(`API 키가 유효하지 않습니다.\n${error || ""}`);
+        // 서버가 원인별 문구(키 오류/제공자 오류)를 준다. 모든 실패를 키 문제로 단정하지 않는다.
+        alert(error || "API 키가 유효하지 않습니다.");
       }
     } catch (err) {
       ALERT_ERROR(err);

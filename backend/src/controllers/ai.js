@@ -331,6 +331,42 @@ export const generateGuidelinesTemplate = async (req, res) => {
 };
 
 /**
+ * 키 테스트 실패를 원인별로 나눈다. 키 문제(401/403)만 "키가 유효하지 않음"이고,
+ * 모델 없음(404)·요청 형식(400)은 키가 맞아도 생기므로 따로 알린다.
+ * @param {{status?: number, apiMessage?: string}} err
+ * @returns {{ valid: boolean, errorKind: string, error: string }}
+ */
+export const keyTestFailure = (err) => {
+  const detail = err?.apiMessage ? `\n${err.apiMessage}` : "";
+  if (err?.status === 401 || err?.status === 403) {
+    return {
+      valid: false,
+      errorKind: "auth",
+      error: `API 키가 유효하지 않거나 권한이 없습니다.${detail}`,
+    };
+  }
+  if (err?.status === 404) {
+    return {
+      valid: true,
+      errorKind: "model",
+      error: `선택한 모델을 이 키로 쓸 수 없습니다. 모델 목록에서 다른 모델을 골라 주세요.${detail}`,
+    };
+  }
+  if (err?.status === 400) {
+    return {
+      valid: true,
+      errorKind: "request",
+      error: `키는 확인됐지만 이 모델이 요청 형식을 거부했습니다. 관리자에게 알려 주세요.${detail}`,
+    };
+  }
+  return {
+    valid: false,
+    errorKind: "unknown",
+    error: `AI 제공자 응답 오류입니다. 잠시 후 다시 시도해 주세요.${detail}`,
+  };
+};
+
+/**
  * @memberof APIs.AIAPI
  * @function TestAiApiKey API
  */
@@ -403,12 +439,7 @@ export const testApiKey = async (req, res) => {
           logger.error(retryErr.message);
         }
 
-        return res.status(200).send({
-          valid: false,
-          error:
-            err.apiMessage ||
-            "AI 모델을 찾을 수 없습니다. '모델 탐색'으로 사용 가능한 모델을 선택한 뒤 다시 테스트해주세요.",
-        });
+        return res.status(200).send(keyTestFailure(err));
       }
 
       logger.error(err.message);
@@ -419,16 +450,11 @@ export const testApiKey = async (req, res) => {
             "API 키는 유효하지만 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
         });
       }
-      return res.status(200).send({
-        valid: false,
-        error: err.apiMessage || "API 키가 유효하지 않습니다.",
-      });
+      return res.status(200).send(keyTestFailure(err));
     }
   } catch (err) {
     logger.error(err.message);
-    return res
-      .status(200)
-      .send({ valid: false, error: "API 키가 유효하지 않습니다." });
+    return res.status(200).send(keyTestFailure(err));
   }
 };
 

@@ -117,7 +117,8 @@ export const AI_PROVIDERS = {
   },
   anthropic: {
     label: "Anthropic",
-    defaultModel: "claude-sonnet-4-5",
+    // 키 저장 전 임시값. 종료된 모델이면 키 테스트가 ListModels에서 대체 모델을 고른다.
+    defaultModel: "claude-sonnet-5-5",
   },
   gemini: {
     label: "Google Gemini (테스트용)",
@@ -741,6 +742,83 @@ export const anthropicToolCallsFromContent = (content) =>
     }))
     .filter((call) => call.name);
 
+/**
+ * 샘플링 파라미터(temperature·top_p·top_k).
+ * Claude Opus 4.7 이후·Sonnet 5·Haiku 5 등 새 모델은 기본값이 아닌 temperature를 400으로 거부한다.
+ * 새 모델은 계속 나오므로 "받는 모델"(이미 출시된 옛 모델)만 목록으로 두고, 모르는 모델은 보내지 않는다.
+ * 목록에 있는데도 400이 나오면 그 모델을 기억해 두고 temperature 없이 다시 보낸다.
+ */
+const anthropicNoSampling = new Set();
+
+const anthropicModelKey = (model) => String(model || "").trim().toLowerCase();
+
+export const resetAnthropicSamplingCache = () => {
+  anthropicNoSampling.clear();
+};
+
+/**
+ * @param {string} [model]
+ * @returns {boolean} temperature를 보내도 되는 모델인가
+ */
+export const anthropicAcceptsSampling = (model) => {
+  const id = anthropicModelKey(model);
+  if (!id || anthropicNoSampling.has(id)) return false;
+  // claude-3-5-sonnet-latest, claude-3-haiku-20240307, claude-2.1, claude-instant-1.2
+  if (/^claude-(?:instant|2|3)\b/.test(id)) return true;
+  // claude-sonnet-4-20250514, claude-opus-4-1, claude-haiku-4-5-20251001, claude-sonnet-4-6
+  const m = id.match(
+    /^claude-(?:opus|sonnet|haiku)-4(?:-(\d{1,2}))?(?:-\d{8}|-latest)?$/
+  );
+  if (!m) return false;
+  const minor = m[1] ? Number(m[1]) : 0;
+  return minor <= 6;
+};
+
+const rememberAnthropicNoSampling = (model) => {
+  const id = anthropicModelKey(model);
+  if (id) anthropicNoSampling.add(id);
+};
+
+/**
+ * 400이 샘플링 파라미터 때문이면 그 필드를 뺀 본문을 돌려준다.
+ * @returns {Record<string, unknown>|null}
+ */
+export const anthropicBodyWithoutSampling = (body, err) => {
+  if (err?.status !== 400 || !body || typeof body !== "object") return null;
+  const msg = String(err.apiMessage || err.message || "").toLowerCase();
+  if (!/\b(temperature|top_p|top_k)\b/.test(msg)) return null;
+  const keys = ["temperature", "top_p", "top_k"].filter((k) => k in body);
+  if (!keys.length) return null;
+  const next = { ...body };
+  for (const k of keys) delete next[k];
+  return next;
+};
+
+/** Messages API 호출. 샘플링 파라미터 400이면 한 번만 고쳐 다시 보낸다. */
+const anthropicPostMessages = async (apiKey, body, timeoutMs) => {
+  const send = async (payload) => {
+    const response = await fetchWithTimeout(
+      "https://api.anthropic.com/v1/messages",
+      {
+        method: "POST",
+        headers: anthropicHeaders(apiKey),
+        body: JSON.stringify(payload),
+      },
+      timeoutMs
+    );
+    if (!response.ok) await throwHttpError(response, "anthropic");
+    return response;
+  };
+  try {
+    return await send(body);
+  } catch (err) {
+    const retried = anthropicBodyWithoutSampling(body, err);
+    if (!retried) throw err;
+    rememberAnthropicNoSampling(body.model);
+    return send(retried);
+  }
+};
+
 export const anthropicBuildBody = ({
   model,
   systemInstruction,
@@ -752,7 +830,9 @@ export const anthropicBuildBody = ({
 }) => ({
   model,
   max_tokens: typeof maxTokens === "number" ? maxTokens : DEFAULT_MAX_TOKENS,
-  ...(typeof temperature === "number" ? { temperature } : {}),
+  ...(typeof temperature === "number" && anthropicAcceptsSampling(model)
+    ? { temperature }
+    : {}),
   ...(systemInstruction ? { system: systemInstruction } : {}),
   ...(Array.isArray(tools) && tools.length
     ? {
@@ -785,25 +865,18 @@ const anthropicGenerate = async ({
   tools,
   toolChoice,
 }) => {
-  const response = await fetchWithTimeout(
-    "https://api.anthropic.com/v1/messages",
-    {
-      method: "POST",
-      headers: anthropicHeaders(apiKey),
-      body: JSON.stringify(
-        anthropicBuildBody({
-          model,
-          systemInstruction,
-          messages,
-          temperature,
-          maxTokens,
-          tools,
-          toolChoice,
-        })
-      ),
-    }
+  const response = await anthropicPostMessages(
+    apiKey,
+    anthropicBuildBody({
+      model,
+      systemInstruction,
+      messages,
+      temperature,
+      maxTokens,
+      tools,
+      toolChoice,
+    })
   );
-  if (!response.ok) await throwHttpError(response, "anthropic");
 
   const data = await response.json();
   const text = (data.content || [])
@@ -830,16 +903,7 @@ const anthropicGenerateStream = async (
   });
   body.stream = true;
 
-  const response = await fetchWithTimeout(
-    "https://api.anthropic.com/v1/messages",
-    {
-      method: "POST",
-      headers: anthropicHeaders(apiKey),
-      body: JSON.stringify(body),
-    },
-    120_000
-  );
-  if (!response.ok) await throwHttpError(response, "anthropic");
+  const response = await anthropicPostMessages(apiKey, body, 120_000);
 
   let fullText = "";
   let inputTokens = 0;

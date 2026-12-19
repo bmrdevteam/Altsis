@@ -5286,13 +5286,14 @@ export default function useAPIv2() {
       provider?: string;
     };
   }) {
-    const { valid, error, suggestedModel, models } = await database.C({
+    const { valid, error, errorKind, suggestedModel, models } = await database.C({
       location: `ai/test`,
       data: props.data,
     });
     return {
       valid: valid as boolean,
       error: error as string | undefined,
+      errorKind: errorKind as "auth" | "model" | "request" | "unknown" | undefined,
       suggestedModel: suggestedModel as string | undefined,
       models: (models || []) as { name: string; displayName: string }[],
     };
