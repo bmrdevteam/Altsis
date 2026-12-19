@@ -14,7 +14,7 @@
  */
 
 export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal"]);
-export const DEFAULT_DAILY_CAP = 12;
+export const DEFAULT_DAILY_CAP = 13; // alter-eval-run 브랜치에서만, 2026-12-19 하루(사용자 「오늘만 13회로 돌려 줘」, 성경 앱 턴 살핌 측정 한 회차). 작업 브랜치는 12.
 /** 예전 상한(전체 6회 ≈ 840 Alt)보다 낮게, 전체 기준선 넷쯤. */
 export const DEFAULT_DAILY_ALT = 600;
 /** 전체 기준선 한 회차(2026-12-18 61문제 137.74 Alt). 쓴 양을 모르는 회차는 이만큼으로 센다. */
