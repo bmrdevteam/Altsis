@@ -15,10 +15,10 @@ import { requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
-import { changeLine, editCheck, isDocEdit } from "../../core/draftEdit.js";
+import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
 import { quoteWith } from "../../core/particle.js";
 import { weekendNote } from "../../core/weekendFacts.js";
-import { WEB_DOC_TYPE, outsideFiles, webPageFrom } from "../../core/webPage.js";
+import { WEB_DOC_TYPE, outsideFiles, webPageFrom, webPageIn } from "../../core/webPage.js";
 
 
 const TITLE_MAX = 120;
@@ -66,7 +66,8 @@ export default defineTool({
   makes: "문서·안내문·보고서, 웹 페이지(HTML)·간단한 게임·코드 같은 글 결과물",
   input: z
     .object({
-      title: z.string().min(1).max(TITLE_MAX),
+      // 길이는 handler가 자른다. 기록 머리 줄을 흉내 낸 긴 제목도 받아서 이름만 남긴다(unmarkDoc).
+      title: z.string().min(1).max(TITLE_MAX * 4),
       content: z.string().min(1).max(CONTENT_MAX),
     })
     .strict(),
@@ -89,8 +90,10 @@ export default defineTool({
     if (filing) return filing;
     const record = pageRecordFirst(ctx);
     if (record) return record;
-    let title = String(rawArgs.title || "").trim().slice(0, TITLE_MAX);
-    const content = String(rawArgs.content || "").trim().slice(0, CONTENT_MAX);
+    // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
+    const unmarked = unmarkDoc({ title: rawArgs.title, content: rawArgs.content });
+    let title = unmarked.title.slice(0, TITLE_MAX);
+    let content = unmarked.content.slice(0, CONTENT_MAX);
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
@@ -110,8 +113,10 @@ export default defineTool({
     // 바로 앞이 웹 문서(앱·게임)이고 새로 만들라는 말이 아니면, 이번 결과가 HTML이면 같은 앱의 새 판이다.
     // 글 문서를 넘기면 그 앱을 고치라는 말이었는지 모델이 한 번 다시 보게 한다(2026-12-18 성경 읽기 앱:
     // "체크표가 있어야지"에 앱을 두고 일반 문서 「매일 성경」을 새로 만듦). 다시 와도 글 문서면 새 문서로 받는다.
-    const isPage = !!webPageFrom(content);
     const webFollow = !!ctx.priorDoc?.web && isDocEdit(request, ctx.priorDoc, title);
+    // 앞이 웹 문서면 글 사이에 낀 페이지 코드 블록 하나도 새 판으로 받는다.
+    if (webFollow && webPageIn(content)) content = webPageIn(content);
+    const isPage = !!webPageFrom(content);
     if (webFollow && !isPage && ctx.turnFacts && !ctx.turnFacts.webEditRetried) {
       ctx.turnFacts.webEditRetried = true;
       const redo = webEditRedo(ctx.priorDoc.title);
