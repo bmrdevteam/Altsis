@@ -97,7 +97,7 @@ export const saveMcpDraft = async (ctx, tool, result, append = appendAlterTurn) 
     userId: ctx.user._id,
     seasonId: ctx.seasonId,
     userMessage: `AI 앱이 만든 ${tool.label || tool.name} 초안`,
-    assistantMessage: String(result.summary || ""),
+    assistantMessage: String(result.confirmation?.summary || result.summary || ""), // 카드 요약(고르는 칸 안내 포함)
     confirmation: result.confirmation,
     activate: false,
   });

@@ -4,6 +4,7 @@
  */
 
 import { createHash, randomBytes } from "crypto";
+import { choiceNote, publicChoice } from "./cardChoice.js";
 
 const STAGES = new Set(["propose", "propose_execute", "before_execute", "before_apply"]);
 
@@ -137,7 +138,9 @@ export const publicConfirmation = (record, { title = "", summary = "", summaryLi
     title: title || record.skillId,
     status: record.status,
     expiresAt: record.expiresAt,
-    summary: String(summary || "").slice(0, summaryLimit),
+    summary: `${String(summary || "").slice(0, summaryLimit)}${choiceNote(record.payload?.choice)}`,
     ...(table ? { details: table } : {}),
+    // 사람이 카드에서 고르는 칸(core/cardChoice.js). 넣을 값은 기록에만 두고 이름만 보낸다.
+    ...(publicChoice(record.payload?.choice) ? { choice: publicChoice(record.payload.choice) } : {}),
   };
 };

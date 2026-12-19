@@ -22,6 +22,7 @@ import { toPublicAlterError } from "../core/errors.js";
 import { particle } from "../core/particle.js";
 import { dataBlock } from "../core/untrusted.js";
 import { buildSkillGate } from "../policy/skillGate.js";
+import { mcpCardChoice } from "../core/cardChoice.js";
 import { proposesOverMcp } from "../tools/mcpExposure.js";
 import { listTools, runTool } from "../tools/registry.js";
 import { nameMasker, shapeMcpOutput } from "./output.js";
@@ -71,7 +72,7 @@ const mcpInputSchema = (tool) => {
   return { ...schema, properties, ...(required.length ? { required } : { required: undefined }) };
 };
 
-const CONFIRM_NOTE = " 저장하지 않고 초안만 만듭니다. 사용자가 결과의 Altsis 주소에서 확인을 눌러야 저장됩니다.";
+const CONFIRM_NOTE = " 저장하지 않고 초안만 만듭니다. 사용자가 결과의 Altsis 주소에서 공개 범위를 고르고 확인을 눌러야 저장됩니다.";
 
 export const listMcpTools = () =>
   mcpTools().map((tool) => {
@@ -121,7 +122,7 @@ const placeDraft = async (ctx, tool, result, saveDraft) => {
   const { path } = await saveDraft(ctx, tool, result);
   return {
     ...result,
-    summary: `${result.summary || "초안을 만들었습니다."} 아직 저장하지 않았습니다. 사용자가 아래 Altsis 주소에서 확인을 눌러야 저장됩니다.`,
+    summary: `${result.summary || "초안을 만들었습니다."} 아직 저장하지 않았습니다. 사용자가 아래 Altsis 주소에서 ${result.confirmation.choice ? "공개 범위를 고르고 " : ""}확인을 눌러야 저장됩니다.`,
     links: [{ kind: "page", title: "Altsis에서 확인하고 저장", path }],
   };
 };
@@ -171,7 +172,9 @@ export const handleMcpMessage = async (message, { loadContext, loadStudentNames,
     const args = proposes ? { ...(asArgs(params?.arguments)), ...tool.mcpFixed } : params?.arguments;
     let result;
     try {
-      const runCtx = { ...ctx, skillGate: buildSkillGate(ctx, null), deps: { ...(ctx.deps || {}), mode: "mcp" } };
+      // 제안 도구가 고정한 공개 범위 같은 칸은 저장하는 사람이 확인 카드에서 고른다(core/cardChoice.js).
+      const cardChoice = proposes ? mcpCardChoice(tool) : null;
+      const runCtx = { ...ctx, ...(cardChoice ? { cardChoice } : {}), skillGate: buildSkillGate(ctx, null), deps: { ...(ctx.deps || {}), mode: "mcp" } };
       result = await runTool(tool, runCtx, args);
       if (proposes) result = await placeDraft(runCtx, tool, result, saveDraft);
     } catch (err) {
