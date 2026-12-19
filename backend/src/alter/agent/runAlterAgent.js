@@ -205,7 +205,7 @@ export const runAlterAgent = async ({
       cost.add(result.usage, turn);
       return {
         text: maskSensitiveText(result.text || "").text,
-        toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
+        toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [], finish: String(result.finish || ""), // 출력 한도에서 끊겼는가(agent/finalChecks.js)
       };
     } catch (err) {
       if (typeof provider.onError === "function") provider.onError(err, cost.usage());
