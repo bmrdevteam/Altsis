@@ -1,0 +1,26 @@
+name: alter-ai-check
+# 시험 서버 학원의 AI 설정과 쓸 수 있는 모델 목록을 읽기만 한다(#2179). alter-ai-check-run 브랜치에 올리면 돈다.
+on:
+  push:
+    branches: [alter-ai-check-run]
+    paths: [".github/scripts/alter-ai-check.mjs", ".github/workflows/alter-ai-check.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 읽기
+        env:
+          ALTER_EVAL_BASE: ${{ vars.ALTER_EVAL_BASE }}
+          ALTER_EVAL_ACADEMY: ${{ vars.ALTER_EVAL_ACADEMY || 'alt' }}
+          ALTER_EVAL_USER_ID: ${{ secrets.ALTER_EVAL_USER_ID }}
+          ALTER_EVAL_PASSWORD: ${{ secrets.ALTER_EVAL_PASSWORD }}
+        run: node .github/scripts/alter-ai-check.mjs
