@@ -17,6 +17,7 @@
 9. 새 도구·스킬 PR에는 eval 시나리오를 정상 1개, 권한 또는 거절 1개 함께 넣는다.
 10. 파일은 300줄 안팎을 목표로 하고, 400줄을 넘으면 나눈다. 목표는 줄 수가 아니라 책임 분리다. PR 검사(`.github/scripts/check-file-size.mjs`, #864)가 기준선(`.github/file-size-baseline.json`)보다 늘어난 파일과 400줄 넘는 새 파일을 막는다. 나누면 책임이 흐려지는 새 파일은 `.github/file-size-exceptions.json`에 근거를 적고 사람 리뷰를 받는다. `routing/rules/intent.js`·`skills/work/skills.js`는 규칙 동결이라 규칙 대신 라우팅 골든 케이스(#862)를 더한다. 줄 수만 줄이려고 나누지 않는다. 나눌 때는 PR 본문에 어떤 책임을 어디로 옮겼는지 적고, `lint:deps`와 시험이 나아졌는지 확인한다. 도메인 코드(`src/controllers`, Alter 밖 `src/services`)에서 `alter/*`를 import하지 않는다. 도메인 이벤트는 `src/events/domainEvents.js`로만 발행한다. `runners/event`가 구독한다.
 11. 완료 조건은 `npm test`, `npm run lint:deps`, `npm run eval:scripted`다. `npm test`가 `lint:deps`를 먼저 돌린다.
+12. 실패 고치기: [fixing-failures.md](../../../documentation/alter/fixing-failures.md)(#2179).
 
 의존 방향: `runners → agent → tools → policy → core`. `runners`는 `skills`를 부를 수 있다. `core`(`src/alter/core/`)는 node 기본 모듈과 다른 `core` 파일만 의존한다. 도메인·policy·tools·providers·agent·runners를 부르지 않는다. `policy/access.js`의 `resolveAlterContext`가 채팅·에이전트·예약 생성/수정·러너·트리거 도구의 접근 검사다. 학원 AI, 역할, 소유, 이벤트 플래그, DM 동의를 여기서 본다. 기존 도메인 서비스는 `tools`와 `policy`만 부를 수 있다. `tools`/`skills`/`providers`는 `runners`와 `agent`를 import하지 않는다. `skills`는 `providers`도 import하지 않는다. `providers`는 `tools`를 import하지 않는다. `eval`은 러너·에이전트·프로바이더를 부를 수 있다. 마스킹·자르기·링크 정리·래핑·일정 상수·시간대·id는 `core`에 있고, `services/aiSafety.js`·`alterScheduleTime.js`·`alterAgentProtocol.js`는 기존 경로로 다시 내보낸다. 채팅·에이전트의 기존 입구는 `assertSeasonAiAccess`로 같은 검사를 부른다.
 
@@ -73,7 +74,7 @@
 4. `providers/llm.js`의 `createLlm`에 등록한다. 에이전트는 `llm.generate`만 부른다. `aiProvider.js`와 `fetch`를 도구·스킬·루프에서 직접 부르지 않는다.
 5. 스크립트 대역은 `id: "scripted"`다. 계획은 `scriptedPlan` 인자로만 넘긴다. 전역에 넣지 않는다. 계약 테스트 `providers/__tests__/contract.test.js`에 같은 정규화 픽스처를 추가한다.
 6. 새 모델은 관문 `eval/models/gate.js`를 거친다. `quick`은 도구 하나를 한 번 부르고 한국어로 답하는지 공급자 API만으로 보고, `record`는 햇살중 15문제(`eval/live/runCli.js` 결과 파일)의 통과율과 문제당 Alt를 본다. 떨어진 모델은 날짜·단계·까닭과 함께 `eval/models/rejectedModels.json`에 남고 `--again` 없이는 다시 시험하지 않는다. 키·망 오류는 탈락으로 남기지 않는다.
-7. Gemini는 기본이 펜스다. `ALTER_GEMINI_TOOLS=native`면 `llm.js`가 함수 호출 어댑터(`createGeminiAdapter({ native: true })`)를 고르고, `aiProvider.js`가 함수 선언(`parametersJsonSchema`)과 `functionCall`·`functionResponse`로 바꾼다. Gemini 3은 함수 호출의 `thoughtSignature`를 다음 요청에 돌려받아야 하므로 도구 호출의 `signature`로 루프 기록까지 지킨다. 두 방식을 측정(관문 `quick`, 15문제)으로 비교한 뒤 기본을 정한다(이음오피스 아이디어 6).
+7. Gemini는 기본이 펜스다. `ALTER_GEMINI_TOOLS=native`면 `llm.js`가 함수 호출 어댑터(`createGeminiAdapter({ native: true })`)를 고르고, `aiProvider.js`가 함수 선언(`parametersJsonSchema`)과 `functionCall`·`functionResponse`로 바꾼다. Gemini 3은 함수 호출의 `thoughtSignature`를 다음 요청에 돌려받아야 하므로 도구 호출의 `signature`로 루프 기록까지 지킨다. 회차 Alt로 견준다(12번).
 
 ## 러너를 추가하는 법
 

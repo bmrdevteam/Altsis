@@ -12,7 +12,7 @@ Altsis를 내 컴퓨터에서 띄우고, 첫 변경을 올리기까지의 최단
 | 항목 | 비고 |
 |------|------|
 | Node.js 20 LTS | `node -v` |
-| Yarn 3 | `corepack enable` 후 `yarn -v` |
+| Yarn 1 (classic) | `corepack enable` 후 `yarn -v`(1.22.x) |
 | MongoDB | 로컬 Docker 또는 Atlas |
 | Redis | 로컬 Docker 또는 Redis Cloud |
 
