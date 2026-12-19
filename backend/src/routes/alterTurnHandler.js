@@ -24,6 +24,7 @@ import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog } from "../alter/core/thinkingSteps.js";
 import {
   carriedFormDraft,
+  carriedWebApp,
   carriedImageAttachments,
   carriedTextAttachments,
 } from "../services/alterCarriedAttachments.js";
@@ -194,6 +195,8 @@ export const runAlter = async (req, res) => {
       userId: req.user._id,
       conversationId,
     });
+    // 같은 대화의 마지막 웹 앱(alter/core/webApp.js). 화면이 보낸 값은 쓰지 않고, 측정만 서버 안에서 넘긴다(eval/live/inProcessTurn.js).
+    const priorWebApp = req._alterPriorWebApp || (await carriedWebApp({ academyId: req.user.academyId, userId: req.user._id, conversationId }));
 
     if (persist !== false) {
       try {
@@ -261,6 +264,7 @@ export const runAlter = async (req, res) => {
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
+            priorWebApp: priorWebApp || undefined,
             // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
             resumeTurn: req._alterResume?.writeTurn,
             // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
