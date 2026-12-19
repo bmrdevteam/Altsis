@@ -48,7 +48,7 @@ it("나갈 글을 먼저 보여 주고, 본 글의 지문으로 요청함에 넣
     preview: { kind: "document", kindLabel: "문서", title: "안내", brief: "학생 학부모님께 보낼 안내문", target: {}, masked: 1 },
     fingerprint: "fp1",
   });
-  mockDb.C.mockResolvedValue({ request: { id: "req_1" }, version: 2 });
+  mockDb.C.mockResolvedValue({ request: { id: "req_1", pagePath: "/inbox/altsis_irq_eval.x" }, version: 2 });
   await act(async () => {
     root.render(<HandoffButton handoff={{ kind: "document", messageId: "m1" }} />);
   });
@@ -59,6 +59,7 @@ it("나갈 글을 먼저 보여 주고, 본 글의 지문으로 요청함에 넣
   await click("요청함에 넣기");
   expect(mockDb.C).toHaveBeenCalledWith({ location: "ai/alter/inbox/handoff/m1", data: { fingerprint: "fp1" } });
   expect(container.textContent).toContain("요청함에 넣었어요");
+  expect(container.querySelector('a[href="/inbox/altsis_irq_eval.x"]')).not.toBeNull();
 });
 
 it("요청함이 꺼져 있으면 넣는 단추 없이 켜는 곳을 알린다", async () => {

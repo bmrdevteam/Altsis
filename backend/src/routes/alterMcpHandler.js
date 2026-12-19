@@ -21,6 +21,7 @@ import { appendAlterTurn } from "../services/alterConversations.js";
 import { proposesOverMcp } from "../alter/tools/mcpExposure.js";
 import { isInboxTool } from "../alter/mcp/inboxTools.js";
 import { buildMcpInbox } from "./alterMcpInbox.js";
+import { externalToolContext } from "../services/alterToolContext.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -129,24 +130,7 @@ export const createMcpHandler = (deps = {}) => {
       if (!auth) return unauthorized(res, Boolean(raw));
       if (!takeMcpSlot(`token:${auth.tokenId}`)) return tooMany(res, message?.id ?? null);
       const access = await resolveAccess(auth.academyId, auth.user, auth.seasonId);
-      const loadContext = async () => {
-        // AI 키는 도구 맥락에 넣지 않는다.
-        const academy = typeof access.academy?.toObject === "function" ? access.academy.toObject() : { ...access.academy };
-        delete academy.aiApiKey;
-        return {
-          academyId: auth.academyId,
-          user: auth.user,
-          academy,
-          school: access.school,
-          season: access.season,
-          seasonId: String(access.season?._id || auth.seasonId),
-          registration: access.registration,
-          isSchoolManager: isSchoolManager(auth.user, access.school?._id),
-          message: "",
-          screen: {},
-          pageContext: {},
-        };
-      };
+      const loadContext = async () => externalToolContext({ academyId: auth.academyId, user: auth.user, access, seasonId: auth.seasonId });
       const reply = await handleMcpMessage(message, {
         loadContext,
         loadStudentNames: studentNames,
