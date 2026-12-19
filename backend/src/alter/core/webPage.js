@@ -24,6 +24,20 @@ export const webPageFrom = (content) => {
   return html;
 };
 
+// 본문 안의 코드 블록들(앞뒤에 글이 있어도).
+const FENCE = /(`{3,}|~{3,})[ \t]*(html?)?[^\n]*\n([\s\S]*?)\n\1[ \t]*(?=\n|$)/gi;
+
+/**
+ * 앞 웹 문서를 고치는 턴의 본문에서 페이지를 찾는다. 본문 전체가 페이지가 아니어도 "고친 판입니다" 같은 글 사이에
+ * 페이지 코드 블록이 꼭 하나 있으면 그것이 새 판이다. 처음 만드는 문서에는 쓰지 않는다(글 속 코드 예시를 둔다).
+ */
+export const webPageIn = (content) => {
+  const whole = webPageFrom(content);
+  if (whole) return whole;
+  const pages = [...String(content || "").matchAll(FENCE)].map((m) => webPageFrom(m[3])).filter(Boolean);
+  return pages.length === 1 ? pages[0] : null;
+};
+
 export const isWebDocDraft = (draft) => draft?.kind === "document" && draft?.docType === WEB_DOC_TYPE;
 
 // 사람이 읽는 글을 담은 초안 칸. 날짜·발신·검토·외국 문자 손질 같은 글 손질은 이 칸에만 한다.

@@ -4997,49 +4997,8 @@ const AlterPanel = ({ onClose }: Props) => {
             inSearchPrep
           }
           centerHint={undefined}
-          placeholder={
-            inPrep && prepHasResult
-              ? "결과에 대해 질문하세요 (다시 작성은 위 설정 카드에서)"
-              : inSearchPrep
-              ? "예: 이번 학기 미평가 학생 명단, 학년별 수강 학점 평균"
-              : selectedSkill === "agent"
-                ? "예: 오늘 내 할 일, 결재 화면은 어디서 보나요?"
-              : selectedSkill === "class-review"
-                ? "예: 이번 주 학습 현황을 보고 다음 수업에서 보완할 점을 알려 줘"
-              : selectedSkill === "student-support"
-                ? "예: 가학생을 어떻게 도우면 좋을지 정리해 줘"
-              : selectedSkill === "admin-brief"
-                ? "예: 이번 주 결재·제출·마감을 정리해 줘"
-              : inDocReviewPrep
-              ? "예: 총평·구체성 위주, 낙인 표현이 있는지 봐 주세요 (비워도 점검 가능)"
-              : inGradePrep
-                ? "예: 감상문의 구체성을 중심으로, 피드백은 2문장"
-                : inActivityPrep
-                  ? activityWriteMode === "refine"
-                    ? "예: 객관식 3문항 추가, 서술형 필드 하나 더"
-                    : "예: 수학 복습 퀴즈 5문항, 객관식+단답, 필수 응답"
-                  : inFormPrep
-                    ? formWriteMode === "refine"
-                      ? "예: 목요일 저녁만 자율로 바꿔 주세요"
-                      : "예: 월~금 0~10교시, 점심 12:10, 선택 칸은 체크박스"
-                    : inFormResponsePrep
-                    ? formResponseWriteMode === "refine"
-                      ? "예: 문장을 공손하게, 빈 칸 위주로 채워 주세요"
-                      : "예: 목적·일정·필요 내용을 적어 주세요"
-                    : inDocPrep
-                      ? docWriteMode === "refine"
-                        ? "예: 문장을 더 간결하게, 체크리스트를 추가해 주세요"
-                        : "예: 저녁활동 이용 안내 매뉴얼, 공간·수칙·신청 방법 포함"
-                      : inArchivePrep
-                        ? archiveWriteMode === "sameText"
-                          ? "예: 공동체 의식과 배려를 중심으로 2~3문장"
-                          : "예: 관찰된 성장과 관계 특성을 학생별로 2~4문장"
-                        : inEvalPrep
-                          ? "예: 멘토 의견은 2~3문장, 성장 포인트를 중심으로"
-                          : inSyllabusPrep
-                            ? "예: 주제, 목표, 주차별 활동, 평가 방식을 적어 주세요"
-                            : "메시지를 입력하세요 (이미지·파일 붙여넣기 가능)"
-          }
+          // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
+          inputLabel="Alter에게 보낼 말"
           onPaste={handlePasteAttach}
           onKeyDown={
             composerInPrep

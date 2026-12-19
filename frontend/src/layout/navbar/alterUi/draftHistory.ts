@@ -15,6 +15,9 @@ const CARD_ACTIONS: Record<string, string> = {
 
 // 웹 문서 카드 버튼(WebDocCard 메뉴와 같은 이름).
 const WEB_ACTIONS = "실행하기, 전체 화면, 코드 보기·복사, HTML 파일로 받기, 고쳐 달라고 하기";
+// 머리 줄은 화면이 남긴 기록 표시다. 모델이 이 꼴을 흉내 내 제목·본문·답에 쓴 일이 있어(2026-12-19 시험 서버) 그러지 말라고 적는다.
+// 서버 core/draftEdit.js(unmarkDoc)는 흉내 낸 줄을 떼어 낸다.
+const NOT_TO_COPY = "이 대괄호 줄은 화면 기록이라 답·문서 제목·본문에 쓰지 않음, 고치려면 문서 도구를 다시 부름";
 
 /** 가장 최근 초안 기록 줄의 길이 한도. 웹 문서는 HTML 전체를 넘겨야 고칠 수 있다(서버 AGENT_HISTORY_WEB_DRAFT_CHARS). */
 export const DRAFT_HISTORY_CHARS = 12000;
@@ -36,11 +39,11 @@ export const draftBodyForHistory = (draft: unknown): string => {
   // 마크다운 문서를 새로 썼다(2026-12-18). 서버 core/draftEdit.js가 이 머리 줄에서 웹 문서·판을 읽는다.
   if (d.kind === "document" && webDocFromDraft(d as { title?: string; content?: string; docType?: string })) {
     const version = Number((d as { version?: unknown }).version) || 1;
-    const head = `[작성한 웹 문서「${String(d.title || "").trim()}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}]`;
+    const head = `[작성한 웹 문서「${String(d.title || "").trim()}」${version > 1 ? ` ${version}판` : ""}. 실행하는 HTML 앱. 사용자 화면의 카드에 있는 버튼: ${WEB_ACTIONS}. ${NOT_TO_COPY}]`;
     return `${head}\n${body.trim()}`;
   }
   const what = d.kind === "activity" ? "활동" : "문서";
   const actions = CARD_ACTIONS[d.kind || ""] || "";
-  const head = `[작성한 ${what}「${String(d.title || "").trim()}」. 사용자 화면의 카드에 있는 버튼: ${actions}]`;
+  const head = `[작성한 ${what}「${String(d.title || "").trim()}」. 사용자 화면의 카드에 있는 버튼: ${actions}. ${NOT_TO_COPY}]`;
   return `${head}\n${body.trim()}`;
 };
