@@ -67,6 +67,7 @@ export const turnReply = (result, conversationId) => ({
   ...(result.model ? { model: result.model } : {}),
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
+  ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
   conversationId,
 });
 

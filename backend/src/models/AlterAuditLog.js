@@ -29,6 +29,8 @@ const alterAuditLogSchema = mongoose.Schema(
     // 턴 기록(#875, decision "trace"): 단계 줄 { name, at, ms, modelCalls, error?, skipped? }과 붙은 턴 노트 id.
     stages: { type: [mongoose.Schema.Types.Mixed], default: undefined },
     noteIds: { type: [String], default: undefined },
+    // 턴 살핌(alter/core/turnProbe.js): 앞 문서·도구·끊김·초안 출처. 숫자와 꼬리표만.
+    probe: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: false }
 );
