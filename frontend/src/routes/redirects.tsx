@@ -6,7 +6,7 @@ import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
-import { pendingConsentPath } from "pages/oauth/pendingConsent";
+import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
 
 /**
  * Hard-redirect SPA /sites/:academyId/* to backend public site URL
@@ -38,7 +38,7 @@ export const LegacyRedirect = () => {
   const location = useLocation();
 
   // 로그인하러 갔던 외부 AI 앱 연결 동의가 있으면 거기로 돌아간다.
-  const pendingConsent = currentUser ? pendingConsentPath() : "";
+  const pendingConsent = currentUser ? pendingConsentPath() || pendingDraftPath() : "";
   if (pendingConsent) return <Navigate to={pendingConsent} replace />;
 
   if (currentUser?.academyId) {

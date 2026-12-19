@@ -1,6 +1,7 @@
 /**
  * 외부 AI 앱(Claude·ChatGPT 등) 연결 동의. 앱이 /api/oauth/authorize로 보낸 사람을 서버가 여기로 넘긴다.
- * 허용하면 그 앱이 내 권한과 지금 학기로 Altsis 읽기 도구만 쓴다. 토큰은 이 화면을 지나지 않는다.
+ * 허용하면 그 앱이 내 권한과 고른 학교·학기로 Altsis 도구를 쓴다(쓰기는 초안만, 저장은 Altsis에서 확인).
+ * 토큰은 이 화면을 지나지 않는다.
  */
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -9,18 +10,23 @@ import useOAuthAppsAPI from "hooks/useOAuthAppsAPI";
 import style from "style/pages/oauth/consent.module.scss";
 import { TOAuthConsentInfo } from "types/alterOAuthApps";
 import { forgetConsent, rememberConsent } from "./pendingConsent";
+import { consentSeasons } from "./consentSeasons";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
 
 const OAuthConsent = () => {
-  const { currentUser, currentSeason, currentRegistration } = useAuth();
+  const { currentUser, currentSeason } = useAuth();
   const { RConsent, CConsent } = useOAuthAppsAPI();
   const [params] = useSearchParams();
   const request = params.get("request") || "";
   const [info, setInfo] = useState<TOAuthConsentInfo | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const choices = consentSeasons(currentUser, currentSeason?._id);
+  const [picked, setPicked] = useState("");
+  const season = picked || choices[0]?.season || currentSeason?._id || "";
+  const seasonLabel = choices.find((one) => one.season === season)?.label || "";
 
   useEffect(() => {
     if (!currentUser || !request) return;
@@ -40,18 +46,13 @@ const OAuthConsent = () => {
     setBusy(true);
     setError("");
     try {
-      const { redirect } = await CConsent({ request, season: currentSeason?._id, approve });
+      const { redirect } = await CConsent({ request, season, approve });
       window.location.assign(redirect);
     } catch (err) {
       setError(errorMessage(err, "연결하지 못했습니다."));
       setBusy(false);
     }
   };
-
-  const season =
-    currentRegistration?.year && currentRegistration?.term
-      ? `${currentRegistration.year} ${currentRegistration.term}`
-      : "";
 
   return (
     <main className={style.page}>
@@ -78,11 +79,23 @@ const OAuthConsent = () => {
                 아니면 거절해 주세요.
               </p>
             ) : null}
+            {choices.length > 1 ? (
+              <label className={style.muted}>
+                연결할 학교·학기{" "}
+                <select value={season} onChange={(e) => setPicked(e.target.value)} disabled={busy}>
+                  {choices.map((one) => (
+                    <option key={one.season} value={one.season}>
+                      {one.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <p className={style.muted}>
               {currentUser.userName}
-              {season ? ` · ${season}` : ""}의 권한으로 읽기만 합니다. 저장·제출은 하지
-              않고, 학생 기록·평가·명단은 내보내지 않습니다. 설정 「AI 앱 연결」에서
-              언제든 끊을 수 있습니다.
+              {seasonLabel ? ` · ${seasonLabel}` : ""}의 권한으로 읽습니다. 보드 글·활동은 초안만
+              만들고 Altsis에서 확인을 눌러야 저장됩니다. 학생 기록·평가·명단은 내보내지 않습니다.
+              설정 「AI 앱 연결」에서 언제든 끊을 수 있습니다.
             </p>
             {info.tools.length ? (
               <ul className={style.tools} aria-label="읽는 도구">
@@ -113,7 +126,7 @@ const OAuthConsent = () => {
               type="button"
               className={style.allow}
               onClick={() => void decide(true)}
-              disabled={busy || !info?.mcpEnabled || !currentSeason?._id}
+              disabled={busy || !info?.mcpEnabled || !season}
             >
               허용
             </button>
