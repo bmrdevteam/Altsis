@@ -12,11 +12,12 @@ describe("historyLine", () => {
     expect(front).toContain(`"${NOT_TO_COPY}"`);
   });
 
-  test("웹 문서 초안은 서버가 앞 웹 문서로 읽는 꼴로 넘어간다", () => {
+  test("웹 앱 초안은 머리 줄만 넘기고, 서버는 기록으로 앱을 짐작하지 않는다", () => {
     const done = { message: "만들었습니다.", draft: { kind: "document", docType: "web", version: 2, title: "성경 읽기 앱", content: PAGE } };
     const row = { role: "assistant", content: assistantHistory(done) };
     expect(row.content.startsWith("만들었습니다.\n\n[작성한 웹 문서「성경 읽기 앱」 2판.")).toBe(true);
-    expect(priorDocFromHistory([row])).toMatchObject({ title: "성경 읽기 앱", web: true, version: 2, content: PAGE });
+    expect(row.content).not.toContain("<script");
+    expect(priorDocFromHistory([row])).toBeNull();
   });
 
   test("일반 문서와 초안 없는 답", () => {

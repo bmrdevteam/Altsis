@@ -51,6 +51,8 @@ describe("alter tool contract", () => {
       "lookup_credit_rules",
       "search_school_library",
       "write_document",
+      "make_web_app",
+      "edit_web_app",
       "ask_user",
       "find_settings",
       "change_setting",

@@ -1,0 +1,90 @@
+/**
+ * 이 대화의 웹 앱(실행하는 HTML 페이지 초안). 종류와 판은 서버가 정한다.
+ *
+ * 왜: 2026-12-19 시험 서버 측정(턴 살핌, core/turnProbe.js)에서 "성경읽기앱 만들어줘" 세 번 중 두 번이 HTML이 아닌
+ * 글 문서가 됐다. 그때는 문서 도구 하나(write_document)가 모델이 쓴 본문 모양을 보고 웹 문서인지 짐작했고,
+ * 후속 요청("66권 체크표도 있어야해")은 화면이 보낸 기록 줄을 정규식으로 읽어 앞 앱을 찾았다.
+ * 이제는
+ *  - 앱을 만드는 도구(make_web_app)와 고치는 도구(edit_web_app)가 따로 있고, 도구가 종류를 정한다.
+ *  - 고칠 앱은 서버가 대화에 저장된 마지막 웹 문서 초안에서 읽는다(services/alterCarriedAttachments.js carriedWebApp).
+ *  - 고치기는 바꿀 곳만 받아(찾아 바꾸기) 서버가 저장된 HTML에 적용하고, 제목은 그대로·판은 하나 올린다.
+ *    HTML 전체를 다시 쓰지 않으니 응답 한도(8,192토큰)에 걸리지 않고 바꾸지 않은 코드가 그대로 남는다.
+ */
+import { WEB_DOC_TYPE } from "./webPage.js";
+
+/** 턴 자료에 싣는 앱 HTML의 길이 한도. 넘으면 앞부분만 싣고 그렇다고 적는다. */
+export const WEB_APP_DATA_CHARS = 60000;
+
+/** 저장된 초안(또는 측정이 넘긴 초안)을 { title, html, version }으로. 웹 문서가 아니면 null. */
+export const webAppFromDraft = (draft) => {
+  if (!draft || typeof draft !== "object" || draft.kind !== "document" || draft.docType !== WEB_DOC_TYPE) return null;
+  const html = String(draft.content || "");
+  if (!html.trim()) return null;
+  const version = Math.max(1, Math.floor(Number(draft.version) || 1));
+  return { title: String(draft.title || "").trim() || "웹 앱", html, version };
+};
+
+/** 이번 턴에 서버가 실어 준 이 대화의 웹 앱(routes/alterTurnHandler → context.priorWebApp). 없으면 null. */
+export const priorWebAppOf = (ctx) => {
+  const app = ctx?.pageContext?.priorWebApp;
+  if (!app || typeof app !== "object") return null;
+  const html = String(app.html || "");
+  if (!html.trim()) return null;
+  return { title: String(app.title || "").trim() || "웹 앱", html, version: Math.max(1, Math.floor(Number(app.version) || 1)) };
+};
+
+const countOf = (text, part) => {
+  let count = 0;
+  for (let at = text.indexOf(part); at !== -1; at = text.indexOf(part, at + part.length)) count += 1;
+  return count;
+};
+
+/**
+ * 찾아 바꾸기 묶음을 차례로 적용한다. 찾는 글이 없거나 두 곳 이상이면 그 묶음은 적용하지 않고 problems에 적는다.
+ * @param {string} html
+ * @param {Array<{ find: string, replace: string }>} edits
+ * @returns {{ html: string, applied: number, problems: Array<{ index: number, kind: "missing"|"ambiguous", count: number }> }}
+ */
+export const applyEdits = (html, edits) => {
+  let out = String(html || "");
+  const problems = [];
+  let applied = 0;
+  (Array.isArray(edits) ? edits : []).forEach((edit, index) => {
+    const find = String(edit?.find ?? "");
+    const count = find ? countOf(out, find) : 0;
+    if (count !== 1) {
+      problems.push({ index, kind: count === 0 ? "missing" : "ambiguous", count });
+      return;
+    }
+    const at = out.indexOf(find);
+    out = `${out.slice(0, at)}${String(edit?.replace ?? "")}${out.slice(at + find.length)}`;
+    applied += 1;
+  });
+  return { html: out, applied, problems };
+};
+
+/** 적용하지 못한 묶음을 모델에게 알리는 말. */
+export const editProblemsText = (problems) =>
+  problems
+    .map((p) => `${p.index + 1}번째 묶음: ${p.kind === "missing" ? "찾는 글이 지금 HTML에 없음" : `찾는 글이 ${p.count}곳에 있어 어디를 바꿀지 모름(앞뒤 줄을 더 넣어 한 곳만 가리키게)`}`)
+    .join("\n");
+
+/**
+ * 턴 자료(남이 쓴 글처럼 데이터로 싣는 칸, agent/turnData.js)에 넣을 앱 설명과 지금 HTML.
+ * 고치기 도구의 찾는 글은 이 HTML에서 그대로 옮겨야 한다.
+ */
+export const webAppTurnData = (app) => {
+  if (!app) return "";
+  const cut = app.html.length > WEB_APP_DATA_CHARS;
+  const html = cut ? app.html.slice(0, WEB_APP_DATA_CHARS) : app.html;
+  return [
+    `[이 대화의 웹 앱] 「${app.title}」 ${app.version}판, HTML ${app.html.length.toLocaleString("ko-KR")}자. 사용자 화면에 실행 카드로 있습니다.`,
+    "이 앱의 기능·화면·데이터를 바꾸라는 말이면 edit_web_app에 바꿀 곳(찾을 글과 바꿀 글)만 넘기세요. 찾을 글은 아래 HTML에서 글자 그대로 옮깁니다. 새 앱을 따로 만들라는 말일 때만 make_web_app입니다.",
+    cut ? `(HTML이 길어 앞 ${WEB_APP_DATA_CHARS.toLocaleString("ko-KR")}자만 싣습니다. 뒷부분을 바꿀 때는 html에 고친 전체를 넘기세요.)` : "",
+    "```html",
+    html,
+    "```",
+  ]
+    .filter(Boolean)
+    .join("\n");
+};

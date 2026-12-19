@@ -2,12 +2,15 @@
  * 측정 문제 하나 돌리기. 명령줄 도구(runCli.js, HTTP로 부름)와 서버 측정(serverLiveRun.js, 같은 턴 처리기를
  * 서버 안에서 부름)이 같은 순서로 돌리고 같은 채점기(qualityScore.checkCase)로 채점하게 한 곳에 둔다.
  *
- * turnOnce(message, history, testCase) → { done, error, steps, tools, ms }
+ * turnOnce(message, history, testCase, state) → { done, error, steps, tools, ms }
+ * state.priorWebApp: 앞 턴에 만든 웹 앱. 실제 대화에서는 서버가 대화에서 읽고(routes/alterTurnHandler carriedWebApp),
+ * 저장하지 않는 측정은 앞 턴 초안을 서버 안에서 넘긴다(inProcessTurn).
  * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다. 초안이 있으면 화면처럼 머리 줄과 본문을
  * 붙인다(historyLine.js). 오류가 난 턴에서 멈춘다.
  */
 import { checkCase, judgePacket } from "./qualityScore.js";
 import { assistantHistory } from "./historyLine.js";
+import { webAppFromDraft } from "../../core/webApp.js";
 
 /** 턴 비용 줄(agent/turnCost.js)에서 제공자 캐시가 읽은 입력 토큰 합. */
 export const cachedTokensOf = (done) =>
@@ -58,10 +61,12 @@ export const turnRecord = (message, last) => {
 export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const messages = testCase.turns || [testCase.message];
   const history = [...(testCase.history || [])];
+  const state = { priorWebApp: null };
   const turns = [];
   let last = { done: null, error: "" };
   for (const message of messages) {
-    last = await turnOnce(message, history, testCase);
+    last = await turnOnce(message, history, testCase, state);
+    state.priorWebApp = webAppFromDraft(last.done?.draft) || state.priorWebApp;
     const record = turnRecord(message, last);
     turns.push(record);
     history.push({ role: "user", content: message }, { role: "assistant", content: assistantHistory(last.done) });
