@@ -60,9 +60,9 @@ test("summary has numbers and failure reasons, never answers", () => {
   const traced = formatSummary({ id: "r5", set: "s", status: "done", total: 3, passed: 2, runAlt: 6, alt: 6, cachedShare: 0, costs: [{ id: "a", alt: 1.2, pass: true, calls: 2, tools: ["get_my_day"] }, { id: "c", alt: 3.4, pass: true, calls: 4, tools: ["find_my_form", "read_activity"] }, { id: "b", alt: 1.8, pass: false, calls: 2, tools: ["x"] }] });
   assert.match(traced, /통과했지만 비싼 문제 2개/);
   assert.match(traced, /- `c` 3\.4 Alt · 호출 4번 · find_my_form → read_activity\n- `a` 1\.2 Alt · 호출 2번 · get_my_day/);
-  const probed = formatSummary({ id: "r6", set: "s", status: "done", total: 1, passed: 0, runAlt: 1, alt: 1, cachedShare: 0, probes: [{ id: "rg-webapp-follow-a", pass: false, turns: ["앞문서 없음 · 초안 web 1판(loop)", "앞문서 웹1판(800자) · 초안 general 1판(post)"] }] });
+  const probed = formatSummary({ id: "r6", set: "s", status: "done", total: 1, passed: 0, runAlt: 1, alt: 1, cachedShare: 0, probes: [{ id: "rg-webapp-follow-a", pass: false, turns: ["앱 없음 · 초안 web 1판(loop)", "앱 1판(800자) · 초안 general 1판(post)"] }] });
   assert.match(probed, /턴 살핌/);
-  assert.match(probed, /`rg-webapp-follow-a`✗ 2턴: 앞문서 웹1판/);
+  assert.match(probed, /`rg-webapp-follow-a`✗ 2턴: 앱 1판/);
   const loaded = formatSummary({ id: "r3", set: "s", status: "done", total: 1, passed: 1, runAlt: 1, alt: 1, cachedShare: 0, toolLoad: [{ name: "manage_schedule", loaded: 12, idle: 12, called: 0 }] });
   assert.match(loaded, /`manage_schedule` 12\/12\(부른 턴 0\)/);
   assert.match(staged, /\| review \| 1 \| 3000 \| 0 \| 100 \| - \|/);

@@ -8,7 +8,8 @@
 import { stageLabel, stageTimes } from "./docContracts.js";
 
 // 화면이 만드는 기록 줄 머리(frontend alterUi/draftHistory.ts). 웹 문서는 "[작성한 웹 문서「제목」 2판. …]".
-const MARK_RE = /\[작성한 (웹 )?문서「([^」\n]*)」([^\]\n]*)\]\n/;
+// 웹 문서 머리 줄은 본문 없이 끝날 수 있다(HTML은 서버가 대화에서 읽음, core/webApp.js).
+const MARK_RE = /\[작성한 (웹 )?문서「([^」\n]*)」([^\]\n]*)\](?:\n|$)/;
 
 /**
  * 모델이 기록 머리 줄을 흉내 내 쓴 것을 떼어 낸다. 2026-12-19 시험 서버: "성경읽기 체크표가 있어야해요"에
@@ -29,10 +30,14 @@ export const unmarkDoc = ({ title = "", content = "" } = {}) => {
 
 /** 기록 줄에 문서 초안(일반·웹)이 들었는가. */
 export const hasDocMark = (text) => MARK_RE.test(String(text || ""));
-/** 기록 줄에 든 초안이 웹 문서인가(기록을 더 길게 넘길지 정할 때 쓴다). */
+/** 기록 줄에 든 초안이 웹 문서인가(턴 살핌이 센다, core/turnProbe.js). */
 export const hasWebDocMark = (text) => String(text || "").match(MARK_RE)?.[1] === "웹 ";
 
-/** 대화 기록에서 가장 최근에 만든 문서(제목·본문·웹 문서인지·몇 판인지). 없으면 null. */
+/**
+ * 대화 기록에서 가장 최근에 만든 글 문서(제목·본문). 없으면 null.
+ * 가장 최근 초안이 웹 앱이면 null: 웹 앱은 서버가 대화에서 읽어 웹 앱 도구가 고친다(core/webApp.js).
+ * 기록 줄로 웹 앱인지·몇 판인지 짐작하던 것(2026-12-18~19)은 걷어냈다.
+ */
 export const priorDocFromHistory = (history) => {
   if (!Array.isArray(history)) return null;
   for (let i = history.length - 1; i >= 0; i -= 1) {
@@ -41,11 +46,10 @@ export const priorDocFromHistory = (history) => {
     const text = String(row.content || "");
     const m = text.match(MARK_RE);
     if (!m) continue;
+    if (m[1]) return null;
     const content = text.slice(m.index + m[0].length).trim();
     if (!content) continue;
-    // 머리 줄의 판 번호는 제목 바로 뒤에 온다("」 2판.").
-    const version = Number(m[3].match(/^\s*(\d+)/)?.[1]) || 1;
-    return { title: m[2].trim(), content, web: m[1] === "웹 ", version };
+    return { title: m[2].trim(), content };
   }
   return null;
 };
@@ -68,10 +72,6 @@ export const isDocEdit = (message, prior, title = "") => {
   const text = String(message || "");
   if (NEW_DOC_RE.test(text)) return false;
   if (title && squash(title) === squash(prior.title)) return true;
-  // 앱·게임에는 단계·문단 이름이 없어 "체크표가 있어야지", "체크표에 아무것도 없어"처럼 빠진 기능·안 되는 곳을 말한다.
-  // 이런 말을 낱말로 가르지 않는다. 새로 만들라는 말이 아니면 고치기 후보로 두고, 고친 결과가 HTML 페이지일 때만
-  // 새 판으로 받는다(write_document). 2026-12-18 시험 서버에서 "체크표가 있어야지"에 앱을 두고 일반 문서를 새로 썼다.
-  if (prior.web) return true;
   if (!REVISE_RE.test(text)) return false;
   const flat = squash(text);
   const named =

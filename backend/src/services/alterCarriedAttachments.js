@@ -9,6 +9,7 @@ import { logger } from "../log/logger.js";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { processAlterUpload } from "./alterAttachments.js";
+import { webAppFromDraft } from "../alter/core/webApp.js";
 
 const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value || ""));
 
@@ -144,6 +145,28 @@ export const carriedFormDraft = async ({ academyId, userId, conversationId } = {
     return null;
   } catch (err) {
     logger.warn(`alter carried form draft: ${String(err?.message || err).slice(0, 120)}`);
+    return null;
+  }
+};
+
+/**
+ * 같은 대화에서 마지막으로 만든 웹 앱(웹 문서 초안). 웹 앱 고치기 도구(edit_web_app)가 이것을 고친다(alter/core/webApp.js).
+ * 화면이 보낸 기록 줄이 아니라 서버가 저장한 초안을 읽는다(2026-12-19 성경 읽기 앱: 기록 줄 짐작이 갈렸다).
+ */
+export const carriedWebApp = async ({ academyId, userId, conversationId } = {}) => {
+  if (!academyId || !userId || !isId(conversationId)) return null;
+  try {
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return null;
+    const row = await AlterMessage(academyId)
+      .findOne({ conversation: conversationId, role: "assistant", isDeleted: { $ne: true }, "draft.docType": "web" })
+      .sort({ createdAt: -1 })
+      .select("draft")
+      .lean();
+    const app = webAppFromDraft(row?.draft);
+    return app ? { title: app.title, html: app.html, version: app.version } : null;
+  } catch (err) {
+    logger.warn(`alter carried web app: ${String(err?.message || err).slice(0, 120)}`);
     return null;
   }
 };
