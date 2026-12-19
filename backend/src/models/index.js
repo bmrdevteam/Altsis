@@ -16,6 +16,7 @@ import { AlterMemory } from "../models/AlterMemory.js";
 import { AlterCustomSkill } from "../models/AlterCustomSkill.js";
 import { AlterAccessToken } from "../models/AlterAccessToken.js";
 import { AlterOAuthGrant } from "../models/AlterOAuthGrant.js";
+import { AlterInboxRequest, AlterInboxSetting } from "../models/AlterInboxRequest.js";
 import { AlterConnection } from "../models/AlterConnection.js";
 import { AlterMcpServer } from "../models/AlterMcpServer.js";
 import { AltForm } from "../models/AltForm.js";
@@ -66,6 +67,8 @@ export {
   AlterCustomSkill,
   AlterAccessToken,
   AlterOAuthGrant,
+  AlterInboxRequest,
+  AlterInboxSetting,
   AlterConnection,
   AlterMcpServer,
   AlterSchedule,
