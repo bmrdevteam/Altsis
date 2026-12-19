@@ -16,4 +16,9 @@ describe("turnReply (2026-12-11 측정: 되묻기 카드가 화면에 안 보임
     expect(reply.images).toEqual([{ url: "https://x/y.png", alt: "생성된 이미지" }]);
     expect(reply).toMatchObject({ draft: null, confirmation: null, scheduleProposal: null, links: [] });
   });
+  test("an AI task request rides on the reply for the request card", () => {
+    const aiTask = { code: "K7Q2M", kind: "document", title: "안내", text: "t", files: [], messageId: "m1" };
+    expect(turnReply({ skill: "agent", text: "AI 작업 요청을 만들었어요.", aiTask }, "c1").aiTask).toEqual(aiTask);
+    expect(turnReply({ skill: "agent", text: "x" }, "c1").aiTask).toBeUndefined();
+  });
 });

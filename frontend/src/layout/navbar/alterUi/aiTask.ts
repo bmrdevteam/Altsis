@@ -1,0 +1,136 @@
+/**
+ * AI 작업 요청(2026-12-19 선생님 결정, 시안 「AI 작업 요청」). 화면 코드 없이 값·공유·복사·가져오기만.
+ *
+ * Alter는 요청(요청문·작성 규칙 파일)만 꾸리고, 나르는 일은 휴대폰 공유 창이 한다(Mintlify 「Open in ChatGPT」처럼 한 단추).
+ * 공유 창이 파일을 받으면 요청문은 짧게, 규칙·지금 내용은 파일로 간다. 파일을 못 받거나 복사할 때는 파일 내용을 요청문
+ * 뒤에 붙인다. 답변은 앱에서 복사한 것을 「답변 가져오기」로 읽는다(서버 services/alterAiTask.js가 초안으로 읽음).
+ */
+export type TAiTaskKind = "document" | "activity";
+export type TAiTaskFile = { name: string; text: string; role?: "rules" | "source" | "attachment" };
+export type TAiTask = {
+  code: string;
+  kind: TAiTaskKind;
+  title: string;
+  text: string;
+  files: TAiTaskFile[];
+  revise?: "draft" | "screen";
+  answeredAt?: string;
+  messageId?: string;
+};
+type TReviseContent = { document?: { title: string; content: string }; activity?: Record<string, unknown> };
+export type TAiTaskMode =
+  | { kind: TAiTaskKind; revise?: undefined }
+  | { kind?: undefined; revise: ({ from: "draft" | "screen" } & TReviseContent) };
+
+export const AI_TASK_NAME = "AI 작업 요청";
+export const KIND_LABEL: Record<TAiTaskKind, string> = { document: "문서", activity: "활동" };
+
+/** 저장된 메시지나 턴 응답의 aiTask. 모양이 맞지 않으면 null. */
+export const aiTaskOf = (raw: any): TAiTask | null => {
+  if (!raw || typeof raw !== "object" || typeof raw.code !== "string" || typeof raw.text !== "string") return null;
+  const kind: TAiTaskKind = raw.kind === "activity" ? "activity" : "document";
+  const files = Array.isArray(raw.files)
+    ? raw.files.filter((f: any) => f && typeof f.name === "string" && typeof f.text === "string").map((f: any) => ({ name: f.name, text: f.text, role: f.role }))
+    : [];
+  return {
+    code: raw.code,
+    kind,
+    title: typeof raw.title === "string" ? raw.title : "",
+    text: raw.text,
+    files,
+    ...(raw.revise === "draft" || raw.revise === "screen" ? { revise: raw.revise } : {}),
+    ...(typeof raw.answeredAt === "string" ? { answeredAt: raw.answeredAt } : {}),
+    ...(typeof raw.messageId === "string" && raw.messageId ? { messageId: raw.messageId } : {}),
+  };
+};
+
+/** 칩에 붙는 짧은 이름. */
+export const modeLabel = (mode: TAiTaskMode | null) =>
+  !mode ? AI_TASK_NAME : mode.revise ? `${AI_TASK_NAME} · 고치기` : `${AI_TASK_NAME} · ${KIND_LABEL[mode.kind]}`;
+
+/** 초안 카드의 초안을 고칠 거리로(문서는 제목·본문, 활동은 활동 그대로). 다른 초안이면 null. */
+export const reviseFromDraft = (draft: any): TAiTaskMode | null => {
+  if (draft?.kind === "document" && typeof draft.content === "string") {
+    return { revise: { from: "draft", document: { title: String(draft.title || ""), content: draft.content } } };
+  }
+  if (draft?.kind === "activity" && Array.isArray(draft.fields)) {
+    return { revise: { from: "draft", activity: { title: draft.title, description: draft.description, fields: draft.fields, settings: draft.settings } } };
+  }
+  return null;
+};
+
+/** 파일 내용까지 붙인 글(복사하거나 공유 창이 파일을 못 받을 때). */
+export const fullText = (task: TAiTask, files: TAiTaskFile[] = task.files) =>
+  [task.text, ...files.map((file) => `\n----- ${file.name} -----\n${file.text}`)].join("\n");
+
+type TNav = Pick<Navigator, "share" | "canShare" | "clipboard">;
+export type TShareResult = "shared" | "copied" | "cancelled" | "failed";
+
+const textFile = (file: TAiTaskFile) => new File([file.text], file.name, { type: "text/plain" });
+
+/**
+ * 공유 창으로 보낸다. 파일을 받으면 글+파일, 못 받으면 글에 파일 내용을 붙여, 공유 창이 없으면 복사한다.
+ * @param extra 선생님이 더 고른 기기 파일(그대로 간다. 가리지 못한다)
+ */
+export const shareAiTask = async (task: TAiTask, files: TAiTaskFile[], extra: File[] = [], nav: TNav = navigator): Promise<TShareResult> => {
+  try {
+    const all = [...files.map(textFile), ...extra];
+    if (nav.share && all.length && nav.canShare?.({ files: all })) {
+      await nav.share({ title: `${AI_TASK_NAME} ${task.code}`, text: task.text, files: all });
+      return "shared";
+    }
+    if (nav.share) {
+      await nav.share({ title: `${AI_TASK_NAME} ${task.code}`, text: fullText(task, files) });
+      return "shared";
+    }
+    await nav.clipboard.writeText(fullText(task, files));
+    return "copied";
+  } catch (err: any) {
+    if (err?.name === "AbortError") return "cancelled";
+    return "failed";
+  }
+};
+
+export const copyAiTask = async (task: TAiTask, files: TAiTaskFile[], nav: Pick<Navigator, "clipboard"> = navigator) => {
+  try {
+    await nav.clipboard.writeText(fullText(task, files));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** 복사해 둔 답변. 읽을 수 없으면(권한·브라우저) 빈 글이라 화면이 붙여 넣을 칸을 연다. */
+export const readCopiedAnswer = async (nav: Pick<Navigator, "clipboard"> = navigator) => {
+  try {
+    return (await nav.clipboard?.readText?.()) || "";
+  } catch {
+    return "";
+  }
+};
+
+/** 「답변 가져오기」: 서버가 초안으로 읽어 대화에 남긴 두 말(가져오기·초안). */
+export const postAiTaskAnswer = async (base: string, messageId: string, text: string) => {
+  const res = await fetch(`${base}/alter/ai-task/${encodeURIComponent(messageId)}/answer`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.message || "답변을 가져오지 못했어요.");
+  return data as { conversationId: string; messages: any[] };
+};
+
+type TScreenLike = { getDocument?: () => { title: string; content: string }; getActivity?: () => Record<string, any> } | null | undefined;
+
+/** 화면에 연 문서·활동을 고칠 거리로(칩의 「이 화면 고치기」). 둘 다 없으면 null. */
+export const reviseFromScreen = (screen: TScreenLike): TAiTaskMode | null => {
+  const doc = screen?.getDocument?.();
+  if (doc && (doc.content || "").trim()) return { revise: { from: "screen", document: { title: doc.title || "", content: doc.content } } };
+  const act = screen?.getActivity?.();
+  if (act && Array.isArray(act.fields)) {
+    return { revise: { from: "screen", activity: { title: act.title, description: act.description, fields: act.fields, settings: act.settings } } };
+  }
+  return null;
+};
