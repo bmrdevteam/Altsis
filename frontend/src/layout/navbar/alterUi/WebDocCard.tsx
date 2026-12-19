@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { requestCompose } from "layout/navbar/chatUi/composeRequest";
+import { useAuthMaybe } from "contexts/authContext";
 import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerIcon from "./answerIcons";
 import { resolveAlterLibs } from "./alterLibs";
 import { copyPlainText, saveBlob } from "./answerExport";
+import { sharedAppClient, sharedAppError, sharedAppUrl } from "./sharedAppClient";
 import WebDocFrame from "./WebDocFrame";
 import WebDocPreview from "./WebDocPreview";
 import WebDocStage, { type TWebDocTab } from "./WebDocStage";
@@ -90,7 +92,14 @@ const useCompactView = () => {
  * 휴대폰은 카드 안에서, 넓은 PC 화면은 Alter 창 옆 칸에서 돌리고, 전체 화면에서는 실행과 코드를 오간다.
  * 멈추기·닫기는 실행 창을 화면에서 뺀다.
  */
-export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
+type TCardProps = {
+  doc: TWebDoc;
+  /** 서버가 저장한 웹 앱 초안(문서 초안 카드)일 때만 학교 안 링크를 만든다. 답 글 속 코드 블록은 링크가 없다. */
+  shareable?: boolean;
+};
+
+export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
+  const auth = useAuthMaybe();
   const cardRef = useRef<HTMLDivElement>(null);
   const id = useMemo(() => webDocId(doc), [doc]);
   const [dismissed, setDismissed] = useState(() => isWebDocDismissed(id));
@@ -153,6 +162,23 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
     saveBlob(new Blob([html], { type: "text/html;charset=utf-8" }), webDocFileName(doc.title));
     flash({ tone: "done", text: "HTML 파일을 받았어요" });
   };
+  // 학교 안 링크(2026-12-19 사용자): 같은 학교에 로그인한 사람이 여는 주소를 만들어 복사한다.
+  const school = auth?.currentSchool;
+  const prefix = auth?.currentUser?.academyId && school?.schoolId ? `/${auth.currentUser.academyId}/${school.schoolId}` : "";
+  const canShare = shareable && runnable && !!school?._id && !!prefix;
+  const share = async () => {
+    try {
+      const { _id } = await sharedAppClient.create({ school: String(school?._id || ""), title: doc.title, html: doc.source });
+      const ok = await copyPlainText(sharedAppUrl(prefix, _id));
+      flash(
+        ok
+          ? { tone: "done", text: "학교 안 링크를 복사했어요. 이 학교에 로그인한 사람만 열 수 있어요." }
+          : { tone: "error", text: `링크를 만들었지만 복사하지 못했어요: ${sharedAppUrl(prefix, _id)}` },
+      );
+    } catch (err) {
+      flash({ tone: "error", text: sharedAppError(err, "학교 안 링크를 만들지 못했어요. 잠시 뒤 다시 해 주세요.") });
+    }
+  };
   const askFix = () => {
     requestCompose(ALTER_COMPOSE_CHANNEL, `「${doc.title}」에서 고칠 점: `);
     flash({ tone: "done", text: "입력칸에 적어 두었어요. 고칠 점을 이어 써 주세요." });
@@ -179,6 +205,7 @@ export const WebDocCard = ({ doc }: { doc: TWebDoc }) => {
   items.push({ key: "code", label: "코드 보기", icon: <AnswerIcon name="code" />, onSelect: () => openStage("code") });
   items.push({ key: "copy", label: "코드 복사", icon: <AnswerIcon name="copy" />, onSelect: () => void copyCode() });
   items.push({ key: "download", label: "HTML 파일로 받기", icon: <AnswerIcon name="download" />, onSelect: () => void download() });
+  if (canShare) items.push({ key: "share", label: "학교 안 링크 복사", icon: <AnswerIcon name="link" />, onSelect: () => void share() });
   items.push({ key: "fix", label: "고쳐 달라고 하기", icon: <AnswerIcon name="edit" />, onSelect: askFix });
   items.push({ key: "dismiss", label: "이 문서 버리기", icon: <AnswerIcon name="trash" />, onSelect: () => dismiss(true), divided: true, danger: true });
 

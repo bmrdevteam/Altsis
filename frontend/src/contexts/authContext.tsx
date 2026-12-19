@@ -49,6 +49,11 @@ export function useAuth(): {
   return useContext(AuthContext);
 }
 
+/** 로그인 문맥 밖(시험·공개 화면)에서도 쓰는 부품용: 문맥이 없으면 null. */
+export function useAuthMaybe(): ReturnType<typeof useAuth> | null {
+  return useContext(AuthContext);
+}
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const { UserAPI, SchoolAPI, SeasonAPI, RegistrationAPI } = useAPIv2();
   const [cookies, setCookie, removeCookie] = useCookies([
