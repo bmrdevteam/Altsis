@@ -5,9 +5,12 @@
  */
 export const normalizeUsage = (usage) => {
   if (!usage || typeof usage !== "object") return null;
+  // Anthropic input_tokens는 캐시 밖 나머지만이라 캐시 읽기·쓰기를 더해 입력 전체로 센다.
+  const anthropicCached = usage.promptTokens == null && usage.prompt_tokens == null && usage.input_tokens != null
+    ? Number(usage.cache_read_input_tokens || 0) + Number(usage.cache_creation_input_tokens || 0) : 0;
   const promptTokens = Number(
     usage.promptTokens ?? usage.prompt_tokens ?? usage.input_tokens ?? usage.promptTokenCount ?? 0
-  );
+  ) + anthropicCached;
   const candidatesTokens = Number(
     usage.candidatesTokens ??
       usage.completion_tokens ??

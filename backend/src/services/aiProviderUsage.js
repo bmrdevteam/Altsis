@@ -19,7 +19,8 @@ export const openaiUsage = (usage) => {
 
 export const anthropicUsage = (usage) => {
   if (!usage) return null;
-  const promptTokens = usage.input_tokens || 0;
+  // input_tokens는 캐시 밖 나머지만이다. 다른 공급자처럼 입력 전체(캐시 읽기·쓰기 포함)를 센다(Alt·한도가 캐시로 줄지 않게).
+  const promptTokens = (usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0);
   const candidatesTokens = usage.output_tokens || 0;
   return {
     promptTokens,
