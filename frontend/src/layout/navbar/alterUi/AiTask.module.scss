@@ -1,0 +1,170 @@
+/* AI 작업 요청: 칩, 요청 카드(보내기·답변 가져오기), 초안 아래 「AI 작업으로 고치기」. 색은 Alter 패널 변수만 쓴다. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default-color);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.chipOn {
+  border-color: var(--alter-brand-4);
+  background: var(--alter-brand-4);
+  color: var(--background-color);
+  font-weight: 600;
+}
+
+.card {
+  margin-top: 8px;
+  max-width: 320px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--background-color);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--alter-brand-4);
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text-color);
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default-color);
+  background: var(--component-color);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fileOff {
+  text-decoration: line-through;
+  color: var(--accent-3);
+}
+
+.primary {
+  min-height: 46px;
+  border: none;
+  border-radius: 12px;
+  background: var(--alter-brand-4);
+  color: var(--background-color);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.link {
+  min-height: 32px;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-3);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--accent-3);
+  line-height: 1.5;
+}
+
+.request {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--component-color);
+  color: var(--text-color);
+}
+
+.paste {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--background-color);
+  color: var(--text-color);
+  resize: vertical;
+}
+
+.revise {
+  margin-top: 6px;
+  border: none;
+  background: none;
+  padding: 4px 0;
+  min-height: 32px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--alter-brand-4);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

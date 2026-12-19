@@ -85,6 +85,8 @@ const alterMessageSchema = mongoose.Schema(
     scheduleProposal: { type: mongoose.Schema.Types.Mixed, default: null },
     /** 되묻기 카드(ask_user): { id, question, options[{label, description}], multiple, allowText } */
     ask: { type: mongoose.Schema.Types.Mixed, default: null },
+    /** AI 작업 요청(services/alterAiTask.js): { code, kind, title, text, files[{name,text,role}], revise?, answeredAt? } */
+    aiTask: { type: mongoose.Schema.Types.Mixed, default: undefined },
     /** 고른 사용자 정의 스킬로 만든 답이면 실행 당시 스킬 id와 이름 */
     customSkill: {
       type: mongoose.Schema({ id: String, name: String }, { _id: false }),
