@@ -53,10 +53,11 @@ const startRun = async (call, season) => {
       ...(env.EVAL_MODEL ? { model: env.EVAL_MODEL } : {}),
       ...(env.EVAL_EFFORT ? { effort: env.EVAL_EFFORT } : {}),
       ...(env.EVAL_TOOLS ? { tools: env.EVAL_TOOLS } : {}),
+      ...(env.EVAL_TIER ? { tier: env.EVAL_TIER } : {}),
     }),
   });
   const { run } = started;
-  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`, run.ai.tools && `Gemini 도구 ${run.ai.tools}`].filter(Boolean).join(" · ")}` : "";
+  const ai = run.ai ? ` · ${[run.ai.model, run.ai.effort && `추론 강도 ${run.ai.effort}`, run.ai.tools && `Gemini 도구 ${run.ai.tools}`, run.ai.tier && `초안 승급 ${run.ai.tier}`].filter(Boolean).join(" · ")}` : "";
   console.log(`회차 ${run.id} 시작: ${run.set} ${run.total}문제${run.reused ? `(다시 쓴 결과 ${run.reused})` : ""}${ai}`);
 
   return started;
