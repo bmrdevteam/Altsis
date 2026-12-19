@@ -57,6 +57,30 @@ describe("Alter 웹 앱 라이브러리", () => {
     expect(await resolveAlterLibs('<script data-alter-lib="katex"></script>', failing)).toContain("불러오지 못했습니다");
   });
 
+  it("못 넣은 라이브러리는 콘솔만이 아니라 앱 창에 보이는 오류 줄로 알린다", async () => {
+    const out = await resolveAlterLibs('<script data-alter-lib="jquery"></script>', load);
+    expect(out).toContain("data-alter-lib-error");
+    expect(out).toContain('role","alert"');
+  });
+
+  // 2026-12-19: 배포 전에 열린 탭은 묶인 목록(app·katex)만 알아 three 앱이 검은 화면이었다.
+  it("묶인 목록에 없는 이름은 배포된 목록(libs.json)을 다시 읽어 넣는다", async () => {
+    let catalogReads = 0;
+    const deployed = async (url: string) => {
+      if (url === `${alterLibRoot()}libs.json`) {
+        catalogReads += 1;
+        return JSON.stringify({ newlib: { files: [{ path: "newlib@1/newlib.js", kind: "script" }] } });
+      }
+      if (url === `${alterLibRoot()}newlib@1/newlib.js`) return "window.NewLib=1;";
+      return load(url);
+    };
+    const out = await resolveAlterLibs('<script data-alter-lib="newlib"></script>', deployed);
+    expect(out).toContain("<script>window.NewLib=1;</script>");
+    expect(out).not.toContain("data-alter-lib-error");
+    await resolveAlterLibs('<script data-alter-lib="newlib"></script><link data-alter-lib="app">', deployed);
+    expect(catalogReads).toBe(1);
+  });
+
   it("문서가 부르는 이름을 순서대로 찾는다", () => {
     expect(alterLibsIn("<script data-alter-lib='katex'></script><link data-alter-lib=app>")).toEqual(["katex", "app"]);
   });
