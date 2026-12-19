@@ -306,7 +306,6 @@ export const find = async (req, res) => {
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
             alterMcpEnabled: academy.alterMcpEnabled === true,
-            alterInboxEnabled: academy.alterInboxEnabled === true,
             alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
             alterDmEnabled: academy.alterDmEnabled === true,
             alterGoogleCalendarEnabled: academy.alterGoogleCalendarEnabled === true,

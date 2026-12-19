@@ -58,9 +58,7 @@ import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRe
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
-import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
-import HandoffButton from "./alterUi/HandoffButton"; // 「내 AI에 맡기기」(Alter 요청함)
-import { handoffOf } from "./alterUi/handoff";
+import AnswerFooter from "./alterUi/AnswerFooter"; // 답 아래 줄: 턴 결과 상태(계획 2단계)·「내 AI에 맡기기」(요청함)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -2250,7 +2248,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true, outcome: result.outcome || null, handoff: handoffOf(result.handoff),
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null, handoff: (result.handoff as ChatMessage["handoff"]) || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2291,7 +2289,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true, outcome: data.outcome || null, handoff: handoffOf(data.handoff),
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null, handoff: data.handoff || null,
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -4676,7 +4674,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} /></>
+                <><AlterAssistantBody content={msg.content} actions /><AnswerFooter outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} handoff={msg.handoff} /></>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4689,7 +4687,6 @@ const AlterPanel = ({ onClose }: Props) => {
                 onApply={applyDraft}
               />
             </DraftCardActionsContext.Provider>
-            {msg.role === "assistant" ? <HandoffButton handoff={msg.handoff} /> : null}
             {(() => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;

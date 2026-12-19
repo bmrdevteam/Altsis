@@ -659,8 +659,7 @@ export const appendAlterTurn = async ({
   tokenUsage,
   review,
   draft,
-  confirmation,
-  handoff,
+  confirmation, handoff,
   customSkill,
   schoolContext, outcome,
   scheduleProposal,
@@ -733,8 +732,7 @@ export const appendAlterTurn = async ({
       skill,
       review: review || null,
       draft: draft || null,
-      confirmation: confirmation || null,
-      ...(handoff?.kind ? { handoff } : {}), // 「내 AI에 맡기기」 재료(alter/inbox/turnHandoff.js)
+      confirmation: confirmation || null, ...(handoff?.kind ? { handoff } : {}), // handoff: 「내 AI에 맡기기」 재료(alter/inbox/turnHandoff.js)
       customSkill: normalizeCustomSkillLabel(customSkill),
       ...(schoolContext === true ? { schoolContext: true } : {}), ...(outcome?.state ? { outcome: { state: outcome.state, ...(outcome.card ? { card: String(outcome.card).slice(0, 80) } : {}) } } : {}),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),

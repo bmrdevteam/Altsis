@@ -51,7 +51,6 @@ export type TAcademyFeatures = {
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
-  alterInboxEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
 };
 
