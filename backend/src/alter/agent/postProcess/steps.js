@@ -24,7 +24,9 @@ import { WEEK_LEAD_STEP } from "../weekLead.js";
 import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
-import { proseField } from "../../core/webPage.js";
+import { WEB_DOC_TYPE, proseField, webPageIn } from "../../core/webPage.js";
+import { hasDocMark, priorDocFromHistory, unmarkDoc } from "../../core/draftEdit.js";
+import { quoteWith } from "../../core/particle.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -52,6 +54,14 @@ export const POST_STEPS = [
       } else if (noCard(result) && isMessageBodyAnswer(result.text, env.input.message)) {
         // 문서 도구 없이 답으로 바로 준 짧은 글도 같은 발신 손질을 받는다.
         result.text = withSender({ text: result.text, request: env.input.message, schoolName: env.schoolName, inline: true });
+      } else if (noCard(result) && hasDocMark(result.text) && webPageIn(unmarkDoc({ content: result.text }).content)) {
+        // 도구 없이 앞 턴 기록 꼴("[작성한 웹 문서「…」…]" + HTML)을 답에 그대로 쓴 경우: 앞 웹 문서의 새 판으로 옮긴다.
+        const prior = priorDocFromHistory(env.input.history);
+        const page = webPageIn(unmarkDoc({ content: result.text }).content);
+        const title = prior?.web ? prior.title : unmarkDoc({ title: result.text.trim().split("\n")[0] }).title.slice(0, 120) || "웹 문서";
+        const version = prior?.web ? (prior.version || 1) + 1 : 1;
+        result.draft = { kind: "document", title, content: page, docType: WEB_DOC_TYPE, writeMode: prior?.web ? "refine" : "create", ...(version > 1 ? { version } : {}) };
+        result.text = `${quoteWith(title, "을/를")} ${version > 1 ? `${version}판으로 고쳤어요` : "만들었어요"}. 카드에서 실행해 보세요.`;
       } else if (noCard(result) && env.mode === "chat") {
         // 반대로, 문서 요청에 문서 본문을 답에 통째로 쓴 경우 문서 초안으로 옮긴다(결과 꼴은 코드가 정함).
         const doc = answerAsDocument(result.text, env.input.message);
