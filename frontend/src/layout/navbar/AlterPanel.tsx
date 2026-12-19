@@ -59,6 +59,8 @@ import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
+import HandoffButton from "./alterUi/HandoffButton"; // 「내 AI에 맡기기」(Alter 요청함)
+import { handoffOf } from "./alterUi/handoff";
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -2248,7 +2250,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true, outcome: result.outcome || null,
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null, handoff: handoffOf(result.handoff),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -2289,7 +2291,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true, outcome: data.outcome || null,
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null, handoff: handoffOf(data.handoff),
             createdAt: new Date().toISOString(),
           },
         ]);
@@ -4687,6 +4689,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 onApply={applyDraft}
               />
             </DraftCardActionsContext.Provider>
+            {msg.role === "assistant" ? <HandoffButton handoff={msg.handoff} /> : null}
             {(() => {
               const kind = msg.role === "assistant" ? draftDestinationKind(msg.draft) : null;
               if (!kind || !msg.draft || appliedDraftIds.has(msg.id)) return null;
