@@ -11,11 +11,11 @@ Altsis를 설치하고 실행하기 위해 필요한 소프트웨어, 외부 서
 | 소프트웨어 | 최소 버전 | 권장 버전 | 비고 |
 |-----------|----------|----------|------|
 | **Node.js** | 20.x LTS | 20.x LTS | [공식 다운로드](https://nodejs.org/) |
-| **Yarn** | 3.2.x | 3.2.3 (`backend/package.json`의 `packageManager`) | [yarnpkg.com](https://yarnpkg.com/) Corepack 권장: `corepack enable` |
+| **Yarn** | 1.22.x | 1.22.22 (`backend/package.json`의 `packageManager`) | Yarn classic. `corepack enable` 또는 `npm install -g yarn` |
 | **Git** | 2.x | 최신 버전 | 소스 코드 클론용 |
 
 > [!IMPORTANT]
-> Node.js는 **20 LTS**를 사용하세요. Yarn 1을 `npm install -g yarn`으로 설치하면 이 저장소의 Yarn Berry(3.x)와 맞지 않을 수 있습니다.
+> Node.js는 **20 LTS**를 사용하세요. 백엔드·프론트엔드 의존성은 `yarn.lock`(Yarn classic) 하나로만 잠급니다. `npm install`·`npm ci`는 쓰지 말고 `yarn install --frozen-lockfile`로 설치하세요(npm 잠금 파일은 저장소에 두지 않습니다).
 
 ### 전역 npm 패키지
 

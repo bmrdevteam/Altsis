@@ -8,11 +8,17 @@
  * 2026-12-18 사용자: "gpt 6 luna를 주력으로 사용하는데 추론 강도를 조절하는게 의미가 있을까?", "강도별로 재 봐 줘".
  * 그때 코드는 gpt-6-luna의 모든 호출에 reasoning_effort "low"를 한 값으로 보냈다(services/aiProvider.js
  * openaiReasoningEffort). 학원 설정을 바꾸지 않고 강도만 바꿔 같은 문제를 재려고 둔다.
+ *
+ * tools(native|fence): Gemini 도구 방식(alter/providers/gemini.js geminiToolMode). #2179에서 두 방식을 같은 문제로 견주어
+ * 기본을 정하자고 했는데, 그때는 서버 환경 변수 ALTER_GEMINI_TOOLS로만 바꿀 수 있어 서버 전체가 함께 바뀌었다.
+ * 회차마다 정하면 시험 서버 설정을 건드리지 않고 같은 날 두 방식을 잴 수 있다.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /** OpenAI reasoning_effort로 보낼 수 있는 값(모델마다 받는 값은 다르다. 안 받으면 측정이 오류로 드러난다). */
 export const REASONING_EFFORTS = Object.freeze(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
+/** Gemini 도구 방식(alter/providers/gemini.js). */
+export const GEMINI_TOOL_MODES = Object.freeze(["native", "fence"]);
 const MODEL_RE = /^[a-z0-9][a-z0-9._:-]{1,80}$/i;
 
 const store = new AsyncLocalStorage();
@@ -24,13 +30,18 @@ export class AiRunOverrideError extends Error {
   }
 }
 
-/** 요청의 model·effort를 검사해 덮어쓰기 값으로. 둘 다 비면 null. */
+/** 요청의 model·effort·tools를 검사해 덮어쓰기 값으로. 모두 비면 null. */
 export const parseAiRunOverride = (input = {}) => {
   const out = {};
   const effort = String(input?.effort || "").trim().toLowerCase();
   if (effort) {
     if (!REASONING_EFFORTS.includes(effort)) throw new AiRunOverrideError("EFFORT_INVALID");
     out.effort = effort;
+  }
+  const tools = String(input?.tools || "").trim().toLowerCase();
+  if (tools) {
+    if (!GEMINI_TOOL_MODES.includes(tools)) throw new AiRunOverrideError("TOOLS_INVALID");
+    out.tools = tools;
   }
   const model = String(input?.model || "").trim();
   if (model) {
@@ -45,7 +56,7 @@ export const parseAiRunOverride = (input = {}) => {
  * 덮어쓴 턴에서 제공자가 낸 오류는 providerErrors에 모은다(측정 요약이 「AI 생성 실패」 대신 까닭을 보이게).
  */
 export const withAiRunOverride = (override, fn) =>
-  override && (override.model || override.effort) ? store.run({ ...override, providerErrors: [] }, fn) : fn();
+  override && (override.model || override.effort || override.tools) ? store.run({ ...override, providerErrors: [] }, fn) : fn();
 
 /** 키 조각처럼 보이는 글은 가린다(요약이 공개 로그에 찍힌다). */
 const maskSecrets = (text) => String(text || "").replace(/\b(sk|key|org|proj)-[A-Za-z0-9_*.-]+/gi, "$1-…");
@@ -64,6 +75,9 @@ export const noteRunError = (err) => {
 
 /** 지금 턴의 덮어쓰기(측정 밖이면 null). */
 export const aiRunOverride = () => store.getStore() || null;
+
+/** Gemini 도구 방식: 측정이 정했으면 그 값(native|fence), 아니면 빈 글(환경 변수·기본을 따른다). */
+export const runGeminiTools = () => aiRunOverride()?.tools || "";
 
 /** OpenAI 추론 강도: 측정이 정했으면 그 값, 아니면 원래 고른 값. */
 export const runEffortOr = (fallback) => aiRunOverride()?.effort || fallback;

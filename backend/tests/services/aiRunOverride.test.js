@@ -5,6 +5,7 @@ import {
   keepRunEffort,
   parseAiRunOverride,
   runEffortOr,
+  runGeminiTools,
   withAiRunOverride,
 } from "../../src/services/aiRunOverride.js";
 import { openaiBuildBody } from "../../src/services/aiProvider.js";
@@ -17,6 +18,18 @@ describe("측정 회차 모델·추론 강도 덮어쓰기", () => {
     expect(parseAiRunOverride({ model: "gpt-6-luna", effort: "HIGH" })).toEqual({ model: "gpt-6-luna", effort: "high" });
     expect(() => parseAiRunOverride({ effort: "ultra" })).toThrow(AiRunOverrideError);
     expect(() => parseAiRunOverride({ model: "gpt 6; rm" })).toThrow(AiRunOverrideError);
+  });
+
+  test("Gemini 도구 방식(tools)도 회차마다 정한다(#2179)", async () => {
+    expect(parseAiRunOverride({ tools: "Native" })).toEqual({ tools: "native" });
+    expect(() => parseAiRunOverride({ tools: "both" })).toThrow(AiRunOverrideError);
+    expect(runGeminiTools()).toBe("");
+    const seen = await withAiRunOverride({ tools: "native" }, async () => {
+      await new Promise((r) => setTimeout(r, 1));
+      return runGeminiTools();
+    });
+    expect(seen).toBe("native");
+    expect(runGeminiTools()).toBe("");
   });
 
   test("덮어쓰기 안의 비동기 호출까지 같은 값을 본다", async () => {

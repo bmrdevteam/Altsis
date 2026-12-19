@@ -132,11 +132,10 @@ RUN apk add tzdata && ln -snf /usr/share/zoneinfo/Asia/Seoul /etc/localtime
 RUN mkdir -p /app
 WORKDIR /app
 
-# 의존성 설치
-COPY package*.json ./
+# 의존성 설치(Yarn classic, 잠금 파일 그대로)
+COPY package.json ./
 COPY yarn.lock ./
-RUN node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
-RUN yarn install
+RUN yarn install --frozen-lockfile --non-interactive
 
 COPY ./ ./
 

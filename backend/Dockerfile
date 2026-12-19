@@ -7,11 +7,11 @@ RUN apk add tzdata && ln -snf /usr/share/zoneinfo/Asia/Seoul /etc/localtime
 RUN mkdir -p /app
 WORKDIR /app
 
-# 의존성 설치 (Yarn classic 사용 - lockfile이 v1 형식)
-COPY package*.json ./
+# 의존성 설치: package.json의 packageManager(yarn@1)와 yarn.lock(v1)이 같은 Yarn classic을 가리킨다(#2179).
+# --frozen-lockfile: 잠금 파일과 package.json이 어긋나면 이미지를 만들지 않는다.
+COPY package.json ./
 COPY yarn.lock ./
-RUN node -e "const p=require('./package.json'); delete p.packageManager; require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2))"
-RUN yarn install
+RUN yarn install --frozen-lockfile --non-interactive
 
 COPY ./ ./
 
