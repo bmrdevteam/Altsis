@@ -2750,3 +2750,36 @@
   font-size: 12px;
   color: var(--accent-3);
 }
+
+/* 진행 중 작업을 두고 다른 대화를 볼 때: 새 요청이 막힌 까닭과 돌아가는 길 */
+.runElsewhere {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: var(--radius-md);
+  background: var(--component-color);
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.runElsewhereText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runElsewhereBtn {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--primary-color);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

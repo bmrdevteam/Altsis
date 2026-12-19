@@ -171,6 +171,7 @@ import {
   scheduleConfirmBody,
 } from "./alterUi/scheduleProposal";
 import { describeAlterRoutine } from "utils/alterScheduleLabel";
+import { createRunView } from "./alterUi/runView";
 import {
   navScreenName,
   readOpenPopupSnapshot,
@@ -429,6 +430,14 @@ const AlterPanel = ({ onClose }: Props) => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState("새 대화");
   const picksRef = useRef(conversationPicks());
+  // 진행 중 턴과 화면의 대화를 떼어 놓는다. 턴이 도는 동안에도 다른 대화를 열어 볼 수 있다(alterUi/runView).
+  const runViewRef = useRef(createRunView<ChatMessage, TThinkingStep, TAlterSkillId>());
+  /** 턴이 도는 대화를 떠나 다른 대화를 보고 있으면 그 턴의 대화 id·제목. 붙어 있으면 null */
+  const [detachedRun, setDetachedRun] = useState<{ conversationId: string | null; title: string } | null>(null);
+  /** 화면이 보고 있는 대화에서 턴이 도는지(진행 단계·중단 버튼). 새 작업 막음은 isWorking이 맡는다. */
+  const viewWorking = isWorking && !detachedRun;
+  /** 지금 턴이 도는 대화 id(목록의 진행 중 표시·삭제 막기). 새 대화의 첫 턴은 서버가 id를 알려 줄 때까지 null */
+  const runningConversationId = !isWorking ? null : detachedRun ? detachedRun.conversationId : conversationId;
   const [conversations, setConversations] = useState<TAlterConversation[]>([]);
   const [historyHasMore, setHistoryHasMore] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -461,12 +470,14 @@ const AlterPanel = ({ onClose }: Props) => {
   isOpenRef.current = isOpen;
 
   useEffect(() => {
+    const runView = runViewRef.current;
     return () => {
       sourceAttachments.forEach((a) => {
         if (a.previewUrl) URL.revokeObjectURL(a.previewUrl);
       });
       messagePreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       messagePreviewUrlsRef.current = [];
+      runView.end()?.previewUrls.forEach((url) => URL.revokeObjectURL(url));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount cleanup only
   }, []);
@@ -662,12 +673,28 @@ const AlterPanel = ({ onClose }: Props) => {
     [currentSchool?._id, currentUser?._id]
   );
 
+  /**
+   * 턴이 도는 대화를 떠난다. 턴은 이제 화면 대신 보관함에 쓰고, 화면은 다른 대화를 보여 줄 수 있다.
+   * 새 작업은 턴이 끝날 때까지 여전히 막힌다(isWorking).
+   */
+  const leaveRunningConversation = useCallback(() => {
+    if (!isWorking || runViewRef.current.isDetached()) return;
+    runViewRef.current.detach({
+      conversationId,
+      title: conversationTitle,
+      messages,
+      steps,
+      skill: selectedSkill,
+      previewUrls: messagePreviewUrlsRef.current,
+    });
+    messagePreviewUrlsRef.current = []; // 다른 대화로 옮길 때 지우지 않게 보관함이 가져간다
+    setDetachedRun({ conversationId, title: conversationTitle });
+    setSteps([]);
+  }, [isWorking, conversationId, conversationTitle, messages, steps, selectedSkill]);
+
   const startNewConversation = useCallback(
     (preferSkill?: TAlterSkillId) => {
-      if (isWorking) {
-        setError("작업이 끝난 뒤 새 대화를 시작할 수 있습니다.");
-        return;
-      }
+      leaveRunningConversation();
       picksRef.current.take(); // 불러오던 지난 대화가 이 새 대화를 덮지 않게(#707)
       setConversationId(null);
       rememberActiveConversation(null);
@@ -698,7 +725,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (prep) setPrepCollapsed(shouldDefaultCollapsePrep(next));
     },
     [
-      isWorking,
+      leaveRunningConversation,
       rememberActiveConversation,
       resetPrepDefaultsForPage,
       revokeMessagePreviews,
@@ -834,7 +861,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const behavior = skipSmoothScrollRef.current ? "auto" : "smooth";
     skipSmoothScrollRef.current = false;
     endRef.current?.scrollIntoView({ behavior });
-  }, [messages.length, steps.length, isWorking]);
+  }, [messages.length, steps.length, viewWorking]);
 
   const evalCandidateStudents = useMemo(() => {
     if (pageContext?.pageType !== "evaluation") return [];
@@ -1420,6 +1447,27 @@ const AlterPanel = ({ onClose }: Props) => {
     void loadConversations();
   };
 
+  /** 진행 중 턴의 대화로 돌아온다. 떠나 있는 동안 쌓인 말풍선·진행 단계를 화면에 되돌린다. */
+  const returnToRunningConversation = () => {
+    const back = runViewRef.current.reattach();
+    setDetachedRun(null);
+    if (!back) return;
+    picksRef.current.take(); // 불러오던 다른 대화가 돌아온 화면을 덮지 않게
+    revokeMessagePreviews();
+    messagePreviewUrlsRef.current = back.previewUrls;
+    setConversationId(back.conversationId);
+    rememberActiveConversation(back.conversationId);
+    setConversationTitle(back.title);
+    skipSmoothScrollRef.current = true;
+    setMessages(back.messages);
+    setSteps(back.steps);
+    setSelectedSkill(back.skill);
+    setPickedCustomSkill("");
+    setShowPrep(showsPrepDock(back.skill));
+    setShowHistory(false);
+    setError("");
+  };
+
   /**
    * quiet: 패널을 열 때 지난 대화를 되살리는 경우. 못 열어도 오류를 띄우지 않고 새 대화로 둔다
    * (사용자가 한 일이 실패한 것이 아니다).
@@ -1431,8 +1479,15 @@ const AlterPanel = ({ onClose }: Props) => {
     options: { quiet?: boolean } = {}
   ): Promise<ConversationOpenResult> => {
     if (isWorking) {
-      setError("작업이 끝난 뒤 다른 대화를 열 수 있습니다.");
-      return "failed";
+      if (!detachedRun && conversationId === id) {
+        setShowHistory(false); // 이미 보고 있는 진행 중 대화. 다시 불러오면 진행 중 말풍선이 덮인다
+        return "opened";
+      }
+      if (runViewRef.current.owns(id)) {
+        returnToRunningConversation();
+        return "opened";
+      }
+      leaveRunningConversation();
     }
     const ticket = picksRef.current.take();
     setHistoryLoading(true);
@@ -1593,7 +1648,7 @@ const AlterPanel = ({ onClose }: Props) => {
   // 지우기 확인은 패널 안 확인창으로 묻는다. window.confirm은 브라우저가 막으면 말없이 false라 삭제가 안 됐다(#1343).
   const { ask: askConfirm, dialog: askDialog } = useAskConfirm();
   // 이 화면의 턴과 목록의 「진행 중」(서버 상태)을 함께 본다. 화면 턴만 보면 다른 탭의 진행 중 대화를 지웠다(#1343 21라운드).
-  const conversationWorking = (id: string) => (isWorking && conversationId === id) || conversations.some((c) => c._id === id && c.status === "working");
+  const conversationWorking = (id: string) => (!!id && runningConversationId === id) || conversations.some((c) => c._id === id && c.status === "working");
   const deleteConversation = async (id: string) => {
     if (conversationWorking(id)) return setError("진행 중인 대화는 삭제할 수 없습니다."); // 까닭을 알리고 지우지 않는다(#1343)
     // 메뉴가 항목마다 같은 자리에 있어 한 번 잘못 누르면 대화가 사라졌다(#795). 지우기 전에 한 번 묻는다.
@@ -1744,8 +1799,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const parseSse = (
     response: Response,
     onStep: (m: string, item: TThinkingStep) => void,
-    onActivity?: () => void
-  ) => readAlterSse(response, { onStep, onActivity });
+    onActivity?: () => void,
+    onConversation?: (conversationId: string) => void
+  ) => readAlterSse(response, { onStep, onActivity, onConversation });
 
   const combinedSourceText = () => {
     const parts = [
@@ -2052,19 +2108,38 @@ const AlterPanel = ({ onClose }: Props) => {
         })
       : null;
 
+    // 이 턴이 쓰는 화면 상태는 runView를 거친다. 사용자가 다른 대화를 열면 그 대화 대신 보관함에 쌓인다.
+    const view = runViewRef.current;
+    const onScreen = () => !view.isDetached();
+    const showMessages = (update: (prev: ChatMessage[]) => ChatMessage[]) => view.messages(update, setMessages);
+    const showSteps = (update: TThinkingStep[] | ((prev: TThinkingStep[]) => TThinkingStep[])) =>
+      view.steps(typeof update === "function" ? update : () => update, setSteps);
+    const showError = (message: string) => {
+      if (onScreen()) setError(message);
+    };
+    let runConversationId: string | null = conversationId;
+    const showConversation = (id: string) => {
+      runConversationId = id;
+      const onView = view.conversation(id, (cid) => {
+        setConversationId(cid);
+        rememberActiveConversation(cid);
+      });
+      if (!onView) setDetachedRun((d) => (d ? { ...d, conversationId: id } : d));
+    };
+
     setIsWorking(true);
-    setError("");
-    setSteps(
+    showError("");
+    showSteps(
       opts.resentAfterCut
         ? [{ text: "서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다." }]
         : []
     );
-    setJustAnswered(false);
-    if (!followUpFromCard) {
+    if (onScreen()) setJustAnswered(false);
+    if (!followUpFromCard && onScreen()) {
       setSelectedSkill(skill);
       setShowPrep(fromSetupCard);
     }
-    setShowHistory(false);
+    if (onScreen()) setShowHistory(false); // 다른 대화를 보는 중이면 목록을 닫지 않는다
     setAttachMenuOpen(false);
 
     const displayContent = userText.trim();
@@ -2100,11 +2175,11 @@ const AlterPanel = ({ onClose }: Props) => {
 
     const history = buildHistoryForSkill([...messages, userMsg], skill);
 
-    setMessages((prev) => [...prev, userMsg]);
+    showMessages((prev) => [...prev, userMsg]);
     if (!conversationId || conversationTitle === "새 대화") {
       // 서버 목록 제목(titleFromMessage)과 같게: 40자 넘으면 줄임표.
       const flat = titleFallback.replace(/\s+/g, " ").trim();
-      setConversationTitle(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
+      if (onScreen()) setConversationTitle(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
     }
 
     const abort = new AbortController();
@@ -2149,7 +2224,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (!setup) return;
       const next = resolveServerSetup(response, setup);
       if (next === setup) return;
-      setMessages((prev) =>
+      showMessages((prev) =>
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
@@ -2202,7 +2277,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (!isGatewayRestart(response.status, response.headers.get("content-type"))) break;
         const delayMs = GATEWAY_RETRY_DELAYS_MS[attempt];
         const retryStep = gatewayRetryStep(attempt + 1, delayMs); // 첫 번째는 빈 글자(조용히)
-        if (retryStep) setSteps((prev) => [...prev, { text: retryStep }]);
+        if (retryStep) showSteps((prev) => [...prev, { text: retryStep }]);
         // 기다리는 동안 첫 응답 시간 초과가 먼저 끊지 않게 멈췄다가, 다시 보낼 때 새로 건다.
         // 중단 버튼을 누르면 abort된 신호로 sendTurn이 AbortError를 던져 「생성을 중단했습니다」로 끝난다.
         window.clearTimeout(timeoutId);
@@ -2223,16 +2298,16 @@ const AlterPanel = ({ onClose }: Props) => {
           response,
           (_m, item) => {
             thinking = foldStep(thinking, item);
-            setSteps((prev) => foldStep(prev, item));
+            showSteps((prev) => foldStep(prev, item));
           },
-          resetInactivityTimeout
+          resetInactivityTimeout,
+          showConversation
         );
         if (result.conversationId) {
-          setConversationId(result.conversationId);
-          rememberActiveConversation(result.conversationId);
+          showConversation(result.conversationId);
         }
         syncUserSetup(result);
-        setMessages((prev) => [
+        showMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
@@ -2253,13 +2328,12 @@ const AlterPanel = ({ onClose }: Props) => {
           },
         ]);
         if (!isOpenRef.current) setHasBackgroundResult(true);
-        resumeAfterCard(result.plan);
+        if (onScreen()) resumeAfterCard(result.plan); // 떠나 있으면 남은 단계는 「진행 중 작업」에서 잇는다
       } else {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
           if (data.conversationId) {
-            setConversationId(data.conversationId);
-            rememberActiveConversation(data.conversationId);
+            showConversation(data.conversationId);
           }
           throw new Error(
             friendlyAlterError(
@@ -2270,11 +2344,10 @@ const AlterPanel = ({ onClose }: Props) => {
         }
         const data = await response.json();
         if (data.conversationId) {
-          setConversationId(data.conversationId);
-          rememberActiveConversation(data.conversationId);
+          showConversation(data.conversationId);
         }
         syncUserSetup(data);
-        setMessages((prev) => [
+        showMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
@@ -2295,16 +2368,16 @@ const AlterPanel = ({ onClose }: Props) => {
         ]);
         if (!isOpenRef.current) setHasBackgroundResult(true);
       }
-      setJustAnswered(true);
+      if (onScreen()) setJustAnswered(true);
       if (fromSetupCard) {
-        setPrepCollapsed(true);
+        if (onScreen()) setPrepCollapsed(true);
       } else if (isDraftPrepSkill(skill)) {
-        setSelectedSkill("agent");
+        if (onScreen()) setSelectedSkill("agent");
       }
       refreshMyUsage();
     } catch (err: any) {
       if (err.name === "AbortError" && !timedOut) {
-        if (cancelledByUserRef.current) setError("생성을 중단했습니다.");
+        if (cancelledByUserRef.current) showError("생성을 중단했습니다.");
         return;
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
@@ -2314,11 +2387,10 @@ const AlterPanel = ({ onClose }: Props) => {
       // (2026-12-11 5차 측정: 서버는 답을 저장했는데 화면은 network error, 다시 보내 같은 일이 두 번 실행됨).
       const cutConversationId: string | null = err?.serverError ? null : err?.conversationId || null;
       const failedId = failedTurnConversationId(err); // 다시 시도가 새 대화를 또 만들지 않게(#746)
-      if (failedId) { setConversationId(failedId); rememberActiveConversation(failedId); }
+      if (failedId) showConversation(failedId);
       if (cutConversationId) {
-        setConversationId(cutConversationId);
-        rememberActiveConversation(cutConversationId);
-        setSteps((prev) => [
+        showConversation(cutConversationId);
+        showSteps((prev) => [
           ...prev,
           { text: "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)" },
         ]);
@@ -2336,7 +2408,7 @@ const AlterPanel = ({ onClose }: Props) => {
           { shouldStop: () => cancelledByUserRef.current }
         );
         if (recovered.stopped) {
-          setError("생성을 중단했습니다.");
+          showError("생성을 중단했습니다.");
           return;
         }
         const next = cutTurnNext({
@@ -2348,22 +2420,22 @@ const AlterPanel = ({ onClose }: Props) => {
         });
         if (next === "resend") {
           resendAfterCut = true;
-          setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+          showMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
           return;
         }
         if (recovered.row) {
-          setMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
+          showMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
           if (!isOpenRef.current) setHasBackgroundResult(true);
           if (isDraftPrepSkill(skill)) {
-            setSelectedSkill("agent");
-            setShowPrep(false);
+            if (onScreen()) setSelectedSkill("agent");
+            if (onScreen()) setShowPrep(false);
           }
           refreshMyUsage();
           return;
         }
       }
       // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
-      setMessages((prev) => [
+      showMessages((prev) => [
         ...prev,
         {
           id: `f-${Date.now()}`,
@@ -2384,8 +2456,35 @@ const AlterPanel = ({ onClose }: Props) => {
       abortRef.current = null;
       cancelledByUserRef.current = false;
       if (resendAfterCut) {
+        // 떠나 있으면 보관함을 그대로 두어 다시 보낸 턴도 그 대화에 쌓이게 한다.
         window.setTimeout(() => void runSkill(skill, userText, { resentAfterCut: true }), 0);
+      } else {
+        finishRun(runConversationId);
       }
+    }
+  };
+
+  /**
+   * 턴이 끝났다. 목록의 「진행 중」 표시를 풀고, 다른 대화를 보는 중에 끝났으면 보관함을 정리한다.
+   * 떠난 대화는 다시 열 때 서버에 저장된 기록으로 불러온다.
+   */
+  const finishRun = (runConversationId: string | null) => {
+    const left = runViewRef.current.end();
+    const failed = !!left?.messages[left.messages.length - 1]?.failure;
+    if (runConversationId) {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c._id === runConversationId && c.status === "working"
+            ? { ...c, status: failed ? "error" : "idle" }
+            : c
+        )
+      );
+    }
+    if (!left) return;
+    setDetachedRun(null);
+    left.previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    if (failed) {
+      setError(`「${left.title}」 작업이 실패했습니다. 그 대화를 열어 다시 요청해 주세요.`);
     }
   };
 
@@ -3951,7 +4050,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const prepHasResult = hasPrepResult(prepKind, messages);
   const composerInPrep = inPrep && !prepHasResult;
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
-  const starState = alterStarState({ isWorking, justAnswered });
+  const starState = alterStarState({ isWorking: viewWorking, justAnswered });
 
   const prepDock = (
     <SkillPrepDock
@@ -4194,9 +4293,9 @@ const AlterPanel = ({ onClose }: Props) => {
   const selectableFilteredIds = useMemo(
     () =>
       filteredConversations
-        .filter((c) => !(isWorking && conversationId === c._id))
+        .filter((c) => runningConversationId !== c._id)
         .map((c) => c._id),
-    [filteredConversations, isWorking, conversationId]
+    [filteredConversations, runningConversationId]
   );
 
   const allFilteredSelected =
@@ -4363,7 +4462,6 @@ const AlterPanel = ({ onClose }: Props) => {
                 <Button
                   type="ghost"
                   onClick={startNewConversation}
-                  disabled={isWorking}
                 >
                   새 대화 시작하기
                 </Button>
@@ -4385,7 +4483,7 @@ const AlterPanel = ({ onClose }: Props) => {
             filteredConversations.map((c) => {
               const skillName = skillLabel(c.lastSkill);
               const isRenaming = renamingId === c._id;
-              const rowWorking = isWorking && conversationId === c._id;
+              const rowWorking = runningConversationId === c._id;
               return (
                 <ChatListRow
                   key={c._id}
@@ -4525,7 +4623,6 @@ const AlterPanel = ({ onClose }: Props) => {
               <Button
                 type="ghost"
                 onClick={startNewConversation}
-                disabled={isWorking}
                 style={{ width: "100%" }}
               >
                 새 대화
@@ -4542,11 +4639,11 @@ const AlterPanel = ({ onClose }: Props) => {
       <ChatPanelHeader
         title={conversationTitle || "새 대화"}
         leading={<AlterStarIcon size={16} state={starState} />}
-        subtitle={isWorking ? "진행 중" : undefined}
+        subtitle={viewWorking ? "진행 중" : undefined}
         onBack={openHistoryList}
         actions={
           <>
-            {isWorking && (
+            {viewWorking && (
               <button
                 type="button"
                 className={style.actionBtn}
@@ -4880,7 +4977,7 @@ const AlterPanel = ({ onClose }: Props) => {
           </SkillSetupCard>
         )}
 
-        {isWorking && steps.length > 0 && (
+        {viewWorking && steps.length > 0 && (
           // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
           <ChatMessageBubble variant="other" sender="Alter">
             <ThinkingLine steps={shownSteps(steps)} live />
@@ -4935,6 +5032,16 @@ const AlterPanel = ({ onClose }: Props) => {
 
       <div className={style.composerWrap}>
         <AiUsageBar usage={myUsage} />
+        {detachedRun ? (
+          <div className={style.runElsewhere} role="status">
+            <span className={style.runElsewhereText}>
+              「{detachedRun.title || "새 대화"}」 작업이 진행 중입니다. 끝나면 새 요청을 보낼 수 있습니다.
+            </span>
+            <button type="button" className={style.runElsewhereBtn} onClick={returnToRunningConversation}>
+              돌아가기
+            </button>
+          </div>
+        ) : null}
         <OpenTasksChip seasonId={currentSeason?._id} refreshKey={tasksRefreshKey(messages)} disabled={isWorking} onResume={resumeTask} />
         {attachmentChips}
         {(() => {

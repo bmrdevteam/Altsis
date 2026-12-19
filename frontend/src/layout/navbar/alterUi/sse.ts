@@ -37,6 +37,8 @@ export type AlterSseHandlers = {
   /** item은 같은 단계를 한 줄로 묶는 정보(thinkingSteps.foldStep에 넘긴다). */
   onStep: (message: string, item: TThinkingStep) => void;
   onActivity?: () => void;
+  /** 서버가 턴을 시작하며 대화 id를 알려 줄 때(새 대화라도 첫 단계 전에 온다). */
+  onConversation?: (conversationId: string) => void;
 };
 
 const ERROR_TEXT: Record<string, string> = {
@@ -234,7 +236,10 @@ export const readAlterSse = async (
       if (event.kind === "step" || event.kind === "tool") {
         if (event.step) handlers.onStep(event.step, event.item || { text: event.step });
       } else if (event.kind === "conversation") {
-        conversationId = event.conversationId || conversationId;
+        if (event.conversationId && event.conversationId !== conversationId) {
+          conversationId = event.conversationId;
+          handlers.onConversation?.(conversationId);
+        }
       } else if (event.kind === "error") {
         errMsg = event.error || "AI 처리 중 오류가 발생했습니다.";
         if (event.conversationId) conversationId = event.conversationId;
