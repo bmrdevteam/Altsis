@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AlterAssistantBody } from "./AlterAssistantBody";
 import { MENU_SETTLE_MS } from "./AnswerMenu";
-import { resetAnswerHintForTest } from "./answerHint";
 
 jest.mock("components/markdown", () => ({
   MarkdownViewer: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
@@ -23,7 +22,6 @@ const openMenu = () => {
 beforeEach(() => {
   jest.useFakeTimers();
   window.localStorage.clear();
-  resetAnswerHintForTest();
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -67,20 +65,10 @@ describe("Alter 답 메뉴", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("첫 사용 안내는 한 답에만 보이고, 알겠어요를 누르면 다시 보이지 않는다", () => {
-    const { unmount } = render(
-      <>
-        <AlterAssistantBody content="첫 답" actions />
-        <AlterAssistantBody content="둘째 답" actions />
-      </>
-    );
-    const ok = screen.getAllByRole("button", { name: "알겠어요" });
-    expect(ok).toHaveLength(1);
-    fireEvent.click(ok[0]);
+  it("답 위에 첫 사용 안내 줄을 두지 않는다(2026-12-19 사용자: 설명이 너무 많음)", () => {
+    render(<AlterAssistantBody content="첫 답" actions />);
     expect(screen.queryByRole("button", { name: "알겠어요" })).toBeNull();
-    unmount();
-    render(<AlterAssistantBody content="셋째 답" actions />);
-    expect(screen.queryByRole("button", { name: "알겠어요" })).toBeNull();
+    expect(screen.queryByText(/마우스를 올리면|길게 누르면 복사/)).toBeNull();
   });
 
   it("actions가 없으면 예전처럼 본문만 그린다", () => {

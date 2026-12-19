@@ -80,7 +80,7 @@ export const webAppTurnData = (app) => {
   return [
     `[이 대화의 웹 앱] 「${app.title}」 ${app.version}판, HTML ${app.html.length.toLocaleString("ko-KR")}자. 사용자 화면에 실행 카드로 있습니다.`,
     "이 앱의 기능·화면·데이터를 바꾸라는 말이면 edit_web_app에 바꿀 곳(찾을 글과 바꿀 글)만 넘기세요. 찾을 글은 아래 HTML에서 글자 그대로 옮깁니다. 새 앱을 따로 만들라는 말일 때만 make_web_app입니다.",
-    cut ? `(HTML이 길어 앞 ${WEB_APP_DATA_CHARS.toLocaleString("ko-KR")}자만 싣습니다. 뒷부분을 바꿀 때는 html에 고친 전체를 넘기세요.)` : "",
+    cut ? `(HTML이 길어 앞 ${WEB_APP_DATA_CHARS.toLocaleString("ko-KR")}자만 싣습니다. 실린 부분에서만 찾을 글을 고르세요.)` : "",
     "```html",
     html,
     "```",
