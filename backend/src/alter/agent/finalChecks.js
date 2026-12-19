@@ -11,7 +11,7 @@
  * 도구 결과·카드가 먼저 싣고(턴 앞 사실, 도구 요약), 여기서는 그래도 빠진 경우만 잡는다.
  */
 import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
-import { unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
+import { cutOffCall, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
 import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
@@ -82,7 +82,7 @@ export const joinOffer = (base, reply) => {
  *  - tag: 모델에게 보이는 도구 결과 이름(_redo 등). payload는 그 결과의 내용.
  *  - finalOnly: 되돌린 뒤 모델이 도구를 부르지 않고 답만 쓰게 한다.
  *  - base: 지금 답을 그대로 두고 모델이 쓸 한 문장을 그 뒤에 잇는다(제안).
- * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage }.
+ * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage, finish }.
  * 초안·확인 카드가 나온 턴은 대부분 되돌리지 않는다. 카드가 사용자 몫의 다음 단계이기 때문이다.
  */
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
@@ -110,6 +110,9 @@ export const FINAL_CHECKS = [
     check: (text, turn) => {
       if (quiet(turn)) return null;
       const missing = [
+        // 출력 한도에서 끊겨 도구 호출이 사라진 턴, 카드가 없는데 카드가 있다고 한 답(2026-12-19 성경 읽기 앱).
+        ...cutOffCall({ finish: turn.finish }),
+        ...unbackedCard({ text, byName: turn.byName }),
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName }),
         ...unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),

@@ -157,3 +157,43 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
     },
   ];
 };
+
+/**
+ * 이번 턴에 카드(초안·확인·되묻기)가 하나도 없는데 답이 카드가 있는 것처럼 말한 턴.
+ * 2026-12-19 시험 서버 「성경읽기앱 만들어주세요」: 후속 요청 다섯 번에 Alter가 "수정해 미리보기 카드로 만들어 드렸습니다.
+ * 카드에서 확인해 보세요"라고 답했는데 카드도 생각 과정 줄도 없었다(도구를 부르지 않음). 쓰기 되돌림(unbackedWrite)은
+ * 카드 이야기를 앞 턴 일로 보고 넘겼고, write_document는 저장하지 않는 도구라 쓰기로 세지 않았다.
+ * 낱말 목록이 아니라 서버 상태(이번 턴 카드 없음)로 정하고, 카드를 말하는 문장 가운데 앞 턴·부정 문장만 넘긴다.
+ * @returns {Array<{ tool: string, why: string }>}
+ */
+const CARD = "카드";
+export const unbackedCard = ({ text, byName }) => {
+  const claims = String(text || "")
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .map((one) => one.trim())
+    .filter((one) => {
+      const flat = squash(one);
+      return flat.includes(CARD) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
+    })
+    .slice(0, 2);
+  if (!claims.length) return [];
+  const names = typeof byName?.entries === "function" ? [...byName.entries()].filter(([, tool]) => tool?.makes).map(([name]) => name).slice(0, 8) : [];
+  const quoted = claims.map((one) => `"${one.slice(0, 60)}"`).join(", ");
+  return [
+    {
+      tool: names.length ? `카드를 만드는 도구(이번 턴에 쓸 수 있는 것: ${names.join(", ")})` : "카드를 만드는 도구",
+      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, 앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
+    },
+  ];
+};
+
+/** 바로 앞 응답이 출력 한도에서 끊겨 도구 호출이 사라진 턴. 「만들었다」는 답 대신 더 짧게 다시 부르게 한다. */
+export const cutOffCall = ({ finish }) =>
+  finish === "length"
+    ? [
+        {
+          tool: "끊긴 도구 호출",
+          why: "바로 앞 응답이 출력 길이 한도에서 끊겨 도구 호출이 사라졌습니다. 아무것도 만들어지지 않았습니다. 내용을 줄여(웹 문서는 꼭 필요한 데이터만 넣어) 도구를 다시 부르고, 한도 안에 담을 수 없으면 무엇을 담을 수 없는지 사용자에게 그대로 말하세요",
+        },
+      ]
+    : [];

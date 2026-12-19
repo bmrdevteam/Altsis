@@ -206,6 +206,8 @@ export const runAlterAgent = async ({
       return {
         text: maskSensitiveText(result.text || "").text,
         toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [],
+        // 출력 한도에서 끊겼는가("length"). 끊긴 도구 호출은 사라지므로 실행 고리가 한 번 되돌린다(agent/finalChecks.js).
+        finish: String(result.finish || ""),
       };
     } catch (err) {
       if (typeof provider.onError === "function") provider.onError(err, cost.usage());
