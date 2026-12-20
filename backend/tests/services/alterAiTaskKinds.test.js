@@ -51,6 +51,16 @@ describe("names", () => {
 describe("skill kinds", () => {
   const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "상담 기록 써 줘", code: "K7Q2M", people: PEOPLE };
 
+  test("「AI로 고치기」 on a response draft runs the skill in refine with the draft values as the current answer", async () => {
+    const calls = [];
+    const mode = { kind: "response", draftValues: { f1: "병원비 지출 결의" } };
+    await buildKindRequest({ ...base, kind: "response", mode, message: "금액을 3만 원으로", context: { formId: "f", currentResponses: { f2: "그대로" } } }, { runSkill: fakeSkill(calls) });
+    expect(calls[0].context).toMatchObject({ writeMode: "refine", currentResponses: { f1: "병원비 지출 결의", f2: "그대로" } });
+    const plain = [];
+    await buildKindRequest({ ...base, kind: "response", mode: { kind: "response", draftValues: ["x"] }, message: "m", context: {} }, { runSkill: fakeSkill(plain) });
+    expect(plain[0].context.writeMode).toBeUndefined();
+  });
+
   test("the request carries the skill's own role, material and output format, names aliased", async () => {
     const calls = [];
     const out = await buildKindRequest({ ...base, kind: "response", mode: { kind: "response" }, message: "상담 기록 써 줘", context: { formId: "f" } }, { runSkill: fakeSkill(calls) });

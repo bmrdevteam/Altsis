@@ -133,11 +133,14 @@ describe("칩과 고치기 단추", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("문서·활동 초안에만 「AI로 고치기」", () => {
+  it("문서·활동·응답 초안에만 「AI로 고치기」", () => {
     const onPick = jest.fn();
     const { rerender } = render(<AiTaskReviseButton draft={{ kind: "document", title: "가", content: "나" }} onPick={onPick} />);
     fireEvent.click(screen.getByRole("button", { name: "AI로 고치기" }));
     expect(onPick).toHaveBeenCalledWith({ revise: { from: "draft", document: { title: "가", content: "나" } } });
+    rerender(<AiTaskReviseButton draft={{ kind: "form-response", byField: { f1: "병원비 지출" } }} onPick={onPick} />);
+    fireEvent.click(screen.getByRole("button", { name: "AI로 고치기" }));
+    expect(onPick).toHaveBeenLastCalledWith({ kind: "response", draftValues: { f1: "병원비 지출" } });
     rerender(<AiTaskReviseButton draft={{ kind: "form" }} onPick={onPick} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
