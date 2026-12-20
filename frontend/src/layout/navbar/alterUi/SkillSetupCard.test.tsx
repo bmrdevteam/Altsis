@@ -49,22 +49,34 @@ afterEach(() => {
 });
 
 describe("SkillSetupCard (살아 있는 카드)", () => {
-  it("접힘: 요약과 「바꾸기」가 보이고 본문은 숨는다", () => {
-    const props = liveProps();
+  it("재료가 다 있으면 한 줄: 줄을 누르면 펼치고, 본문은 숨는다", () => {
+    const props = liveProps({ where: "응답 화면" });
     const card = mount(
       <SkillSetupCard {...props}>
         <div data-testid="dock">설정 본문</div>
       </SkillSetupCard>
     );
     expect(card.getAttribute("aria-label")).toBe("평가 초안 설정");
-    expect(card.textContent).toContain("항목 3");
+    const line = buttonByText(card, "평가 초안 · 항목 3 · 학생 8 · 응답 화면")!;
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    expect(card.textContent).not.toContain("평가 초안을 준비했어요.");
     expect(card.textContent).not.toContain("설정 본문");
-    const toggle = buttonByText(card, "바꾸기")!;
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    const bodyId = toggle.getAttribute("aria-controls")!;
+    expect(buttonByText(card, "바꾸기")).toBeUndefined();
+    const bodyId = line.getAttribute("aria-controls")!;
     expect(container.querySelector(`[id="${bodyId}"]`)).not.toBeNull();
-    act(() => toggle.click());
+    act(() => line.click());
     expect(props.onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("「AI 작업 요청」은 맡길 수 있는 일이고 재료가 다 있을 때만", () => {
+    const onAiTask = jest.fn();
+    let card = mount(<SkillSetupCard {...liveProps()} />);
+    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
+    card = mount(<SkillSetupCard {...liveProps({ onAiTask })} />);
+    act(() => buttonByText(card, "AI 작업 요청")!.click());
+    expect(onAiTask).toHaveBeenCalledTimes(1);
+    card = mount(<SkillSetupCard {...liveProps({ onAiTask, canStart: false, blockReason: "학생을 골라 주세요." })} />);
+    expect(buttonByText(card, "AI 작업 요청")).toBeUndefined();
   });
 
   it("펼침: 본문이 보이고 「접기」 aria-expanded=true", () => {
@@ -86,7 +98,7 @@ describe("SkillSetupCard (살아 있는 카드)", () => {
     expect(props.onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("canStart=false 면 비활성이고 이유가 보인다", () => {
+  it("빠진 재료가 있으면 세 줄(할 일·자리·빠진 것), 빠진 줄을 누르면 펼친다", () => {
     const props = liveProps({
       canStart: false,
       blockReason: "찾을 내용을 입력해 주세요.",
@@ -94,19 +106,25 @@ describe("SkillSetupCard (살아 있는 카드)", () => {
     const card = mount(<SkillSetupCard {...props} />);
     const primary = buttonByText(card, "초안 작성")!;
     expect(primary.getAttribute("aria-disabled")).toBe("true");
-    const reasonId = primary.getAttribute("aria-describedby")!;
-    expect(container.querySelector(`[id="${reasonId}"]`)?.textContent).toBe(
-      "찾을 내용을 입력해 주세요."
-    );
+    expect(Array.from(card.querySelectorAll("dt")).map((d) => d.textContent)).toEqual(["할 일", "자리", "빠진 것"]);
+    expect(card.textContent).toContain("이 화면");
+    act(() => buttonByText(card, "찾을 내용을 입력해 주세요.")!.click());
+    expect(props.onToggle).toHaveBeenCalledTimes(1);
     act(() => primary.click());
     expect(props.onStart).not.toHaveBeenCalled();
   });
 
+  it("펼친 채 시작할 수 없으면 이유가 단추에 이어진다", () => {
+    const card = mount(<SkillSetupCard {...liveProps({ expanded: true, canStart: false, blockReason: "찾을 내용을 입력해 주세요." })} />);
+    const reasonId = buttonByText(card, "초안 작성")!.getAttribute("aria-describedby")!;
+    expect(container.querySelector(`[id="${reasonId}"]`)?.textContent).toBe("찾을 내용을 입력해 주세요.");
+  });
+
   it("「그냥 질문할게요」는 onAskInstead가 있을 때만", () => {
     const onAskInstead = jest.fn();
-    let card = mount(<SkillSetupCard {...liveProps()} />);
+    let card = mount(<SkillSetupCard {...liveProps({ expanded: true })} />);
     expect(buttonByText(card, "그냥 질문할게요")).toBeUndefined();
-    card = mount(<SkillSetupCard {...liveProps({ onAskInstead })} />);
+    card = mount(<SkillSetupCard {...liveProps({ expanded: true, onAskInstead })} />);
     act(() => buttonByText(card, "그냥 질문할게요")!.click());
     expect(onAskInstead).toHaveBeenCalledTimes(1);
   });
