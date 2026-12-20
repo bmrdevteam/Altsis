@@ -5,6 +5,7 @@ import {
   resolveFormResponseDraftContext,
   resolveFormResponseDraftWithForms,
 } from "../lib/formResponseDraftTarget.js";
+import { FILING_ASK_TAIL } from "../lib/filingAsk.js";
 
 const fields = [{ fieldId: "f1", label: "기안문", type: "docResponse" }];
 
@@ -108,5 +109,19 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     expect(some.stop).toContain("결재 칸이 있는 양식 1개: 「물품 품의서」");
     // 응답 화면이면 그대로(양식을 읽지 않음).
     expect(await resolveFormResponseDraftWithForms({ ctx: { pageContext: { pageType: "form-response", formId: "f", fields } }, hints: { material: "3교시 병원" } })).toBeNull();
+  });
+
+  test("앞 답이 빠진 사실 물음이면 다시 묻지 않게 표시하고, 답만 온 말은 처음 요청과 합친다", () => {
+    const ctx = {
+      message: "12월 10일, 24,300원",
+      priorAnswer: `쓸 사실이 더 필요해요.\n- 진료 날짜\n${FILING_ASK_TAIL}`,
+      taskRequest: "병원비 기안문 만들어 줘\n12월 10일, 24,300원",
+      pageContext: { pageType: "form-response", formId: "f", fields },
+    };
+    const out = resolveFormResponseDraftContext({ ctx, request: "12월 10일, 24,300원", hints: { material: "12월 10일, 24,300원" } });
+    expect(out.ctx.pageContext.askAnswered).toBe(true);
+    expect(out.request).toBe("병원비 기안문 만들어 줘\n12월 10일, 24,300원");
+    const same = resolveFormResponseDraftContext({ ctx: { ...ctx, taskRequest: "12월 10일" }, request: "병원비 기안 12월 10일" });
+    expect(same.request).toBeUndefined();
   });
 });
