@@ -195,6 +195,12 @@ describe("넓힌 일(교사만, 2026-12-19)", () => {
     const png = new Blob(["png"], { type: "image/png" });
     expect(await readCopiedImage({ clipboard: { read: jest.fn().mockResolvedValue([{ types: ["text/plain", "image/png"], getType: async () => png }]) } } as any)).toBe(png);
     expect(await readCopiedImage({ clipboard: { read: jest.fn().mockRejectedValue(new Error("no")) } } as any)).toBeNull();
+    const gif = new Blob(["g"], { type: "image/gif" });
+    expect(await readCopiedImage({ clipboard: { read: jest.fn().mockResolvedValue([{ types: ["image/gif"], getType: async () => gif }]) } } as any)).toBe(gif);
+    const html = new Blob(['<img src="data:image/png;base64,iVBORw0KGgo=">'], { type: "text/html" });
+    const fromHtml = await readCopiedImage({ clipboard: { read: jest.fn().mockResolvedValue([{ types: ["text/html"], getType: async () => html }]) } } as any);
+    expect(fromHtml?.type).toBe("image/png");
+    expect(fromHtml?.size).toBe(8);
     window.localStorage.setItem("altsis.aiTask.sent.IMG01", "1");
     Object.assign(navigator, { clipboard: { read: jest.fn().mockResolvedValue([]) } });
     const onAnswer = jest.fn().mockResolvedValue(undefined);

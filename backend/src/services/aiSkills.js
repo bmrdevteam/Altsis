@@ -39,6 +39,7 @@ import {
   truncateText,
 } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
+import { readActivityFieldType } from "./activityFieldType.js";
 import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
 import { logAIUsage } from "./aiUsage.js";
 import { loadCourseActivityEvidence } from "./courseActivityEvidence.js";
@@ -3520,32 +3521,6 @@ ${currentJson || "{}"}
   }
 };
 
-const ACTIVITY_FIELD_TYPES = new Set([
-  "text",
-  "textarea",
-  "number",
-  "date",
-  "multiDate",
-  "time",
-  "file",
-  "select",
-  "multiSelect",
-  "checkbox",
-  "radio",
-  "userSelect",
-  "rating",
-  "scale",
-  "counter",
-  "approval",
-  "circulation",
-  "link",
-  "content",
-  "docResponse",
-  "aiChat",
-  "signature",
-  "drawing",
-  "location",
-]);
 
 const ACTIVITY_FORM_TYPES = {
   survey: "설문·조사",
@@ -3920,8 +3895,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
   const rawFields = Array.isArray(parsed.fields) ? parsed.fields : [];
   const fields = [];
   for (const f of rawFields.slice(0, maxFields)) {
-    const type = String(f?.type || "").trim();
-    if (!ACTIVITY_FIELD_TYPES.has(type)) continue;
+    const { type } = readActivityFieldType(f); // 모르는 이름도 빠뜨리지 않고 읽는다(activityFieldType.js)
     const label = truncateText(
       maskSensitiveText(String(f?.label || "")).text,
       200

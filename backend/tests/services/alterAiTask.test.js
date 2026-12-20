@@ -1,11 +1,12 @@
 /**
  * AI 작업 요청 턴: 모델 없이 요청을 꾸리고(학생은 안 됨), 가져온 답변을 초안으로 읽는다.
  */
+import { peopleList } from "../../src/alter/aiTask/people.js";
 import { buildAiTaskTurn, NO_SOURCE_TEXT, readAiTaskAnswer, SOURCE_MAX, STUDENT_TEXT, activitySourceText } from "../../src/services/alterAiTask.js";
 import { PART_MAX } from "../../src/alter/aiTask/bundle.js";
 
 const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [] };
-const deps = { isStudent: async () => false, studentNames: async () => ["김철수"], guidelines: async () => "### 가정통신문\n존댓말로", code: () => "K7Q2M" };
+const deps = { isStudent: async () => false, people: async () => peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]), guidelines: async () => "### 가정통신문\n존댓말로", code: () => "K7Q2M" };
 
 describe("buildAiTaskTurn", () => {
   test("new document: no draft, one request text holding guidelines and shape, names masked", async () => {
@@ -19,7 +20,8 @@ describe("buildAiTaskTurn", () => {
     expect(out.aiTask.text).toContain("존댓말로");
     expect(out.aiTask.text).toContain("## 돌려주는 모양");
     expect(out.aiTask.files).toEqual([]);
-    expect(out.text).toContain("1곳을 가렸어요");
+    expect(out.text).toContain("1곳을 「학생1」처럼 바꿔 실었어요");
+    expect(out.aiTaskReplay).toEqual({ aliases: { 김철수: "학생1" } });
   });
 
   test("new document carries the open screen's data as material, masked", async () => {
@@ -59,6 +61,33 @@ describe("buildAiTaskTurn", () => {
     expect(out.aiTask.text).not.toContain("김철수");
     expect(out.aiTask.files.map((f) => f.name)).toEqual(["긴.txt"]);
     expect(out.aiTask.files[0].text).not.toContain("김철수");
+  });
+});
+
+describe("phone check 2026-12-20", () => {
+  test("a response screen's respondent name and login id do not go out, whoever the respondent is", async () => {
+    const people = async () => peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }, { name: "관리자뮤즈", userId: "adminMuse" }]);
+    const chatSnapshot = { summary: "양식 응답 — 휴가 기안", items: [{ title: "관리자뮤즈 (adminMuse)", fields: { 응답자: "관리자뮤즈", 아이디: "adminMuse", 사유: "가족 행사" } }], totalCount: 1 };
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "이 응답으로 안내문", context: { label: "휴가 기안", chatSnapshot } }, { ...deps, people });
+    expect(out.aiTask.text).not.toMatch(/관리자뮤즈|adminMuse/);
+    expect(out.aiTask.text).toContain("사람1");
+    expect(out.aiTask.text).not.toContain("가려서 보냈어요");
+    const back = await readAiTaskAnswer({ ...base, task: { kind: "document", title: "안내" }, text: "[Altsis #K7Q2M]\n# 안내\n\n사람1 선생님의 휴가 안내", replay: out.aiTaskReplay });
+    expect(back.result.draft.content).toContain("관리자뮤즈 선생님의 휴가 안내");
+  });
+
+  test("a long ask is carried whole, not cut at 2,000 characters", async () => {
+    const long = `긴 요청 ${"가".repeat(4500)} 끝말`;
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: long }, deps);
+    expect(out.aiTask.text).toContain("끝말");
+  });
+
+  test("an activity question with an unknown type name is read, not dropped, and the teacher is told", async () => {
+    const json = '[Altsis #K7Q2M]\n```json\n{"title":"설문","fields":[{"label":"좋아하는 계절","type":"multiple_choice","options":["봄","여름"]},{"label":"까닭","type":"long answer"},{"label":"점수","type":"???","options":["1","2"]}]}\n```';
+    const attach = async (args) => ({ draft: args.draft, confirmation: { id: "c1" } });
+    const out = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "설문" }, text: json }, { attach });
+    expect(out.result.draft.fields.map((f) => f.type)).toEqual(["radio", "textarea", "radio"]);
+    expect(out.result.text).toContain("문항 3개는 종류 이름이 달라");
   });
 });
 

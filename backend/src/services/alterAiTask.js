@@ -12,7 +12,8 @@
  * 함께 실어 보낸다. 돌아온 답변은 같은 것을 고치는 초안이 된다.
  */
 import mongoose from "mongoose";
-import { AI_TASK_KINDS, isAiTaskKind, maskOutgoing, newTaskCode, answerCodeIn } from "../alter/aiTask/contract.js";
+import { AI_TASK_KINDS, isAiTaskKind, hideOutgoing, newTaskCode, answerCodeIn, restoreAliases } from "../alter/aiTask/contract.js";
+import { peopleList } from "../alter/aiTask/people.js";
 import { askFromConversation, readerParts, taskTitle } from "../alter/aiTask/request.js";
 import { assembleRequest, missingText, PART_MAX } from "../alter/aiTask/bundle.js";
 import { activityRead, cleanAnswer, readDocumentAnswer } from "../alter/aiTask/answer.js";
@@ -20,10 +21,11 @@ import { WEB_DOC_MAX_BYTES } from "../alter/core/webPage.js";
 import { buildKindRequest, readKindAnswer, screenMaterial } from "./alterAiTaskKinds.js";
 import { particle } from "../alter/core/particle.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { AlterConversation, AlterMessage, Registration, School, Season } from "../models/index.js";
+import { AlterConversation, AlterMessage, Registration, School, Season, User } from "../models/index.js";
 import { SKILL_IDS } from "./aiDrafts/kernel/ids.js";
 import { resolveLibraryGuidelines } from "./aiDrafts/kernel/guidelines.js";
 import { normalizeActivityDraft, parseActivityDraftResponse } from "./aiSkills.js";
+import { readActivityFieldType } from "./activityFieldType.js";
 
 const plain = (text, extra = {}) => ({ skill: "agent", text, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ...extra });
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
@@ -39,10 +41,26 @@ const isStudentIn = async (academyId, user, seasonId) =>
     ? Boolean(await Registration(academyId).exists({ season: seasonId, user: user._id, role: "student" }))
     : false;
 
-const seasonStudentNames = async (academyId, seasonId) =>
-  mongoose.isValidObjectId(String(seasonId || ""))
-    ? (await Registration(academyId).find({ season: seasonId, role: "student" }).select("userName").lean()).map((row) => row?.userName).filter(Boolean)
+/** 가릴 사람이 너무 많은 학원에서도 요청 하나를 짓는 데 드는 읽기를 묶어 둔다. */
+const PEOPLE_MAX = 20_000;
+
+/**
+ * 요청에서 가릴 사람: 학원 사용자 전체의 이름과 아이디, 역할은 이 학기 등록을 따른다(alter/aiTask/people.js).
+ * 학기 학생 이름만 가리던 것은 화면의 교사·관리자·학기 밖 사용자와 아이디를 그대로 내보냈다(2026-12-20 휴대폰 확인).
+ */
+const schoolPeople = async (academyId, seasonId) => {
+  const regs = mongoose.isValidObjectId(String(seasonId || ""))
+    ? await Registration(academyId).find({ season: seasonId }).select("userId userName role").lean()
     : [];
+  const users = await User(academyId).find({}).select("userId userName").limit(PEOPLE_MAX).lean();
+  return peopleList([
+    ...regs.map((row) => ({ name: row?.userName, userId: row?.userId, role: row?.role })),
+    ...users.map((row) => ({ name: row?.userName, userId: row?.userId })),
+  ]);
+};
+
+/** 가린 곳 안내(요청을 만든 뒤 한 줄). */
+const hiddenNote = (masked) => (masked ? ` 사람 이름·아이디·번호 ${masked}곳을 「학생1」처럼 바꿔 실었어요. 답을 받으면 원래 이름으로 되돌려요.` : "");
 
 /** 학교 지침(스킬에 연결한 학교 라이브러리 지침, 없으면 기본 지침). 못 읽어도 요청은 만든다. */
 const schoolGuidelines = async (academyId, seasonId, kind) => {
@@ -110,12 +128,11 @@ const reviseSource = async (academyId, user, revise) => {
 /** 넓힌 일(응답·학습계획서·양식·그림·웹 조사)의 요청 턴. 다시 돌릴 재료는 replay로 넘겨 턴 처리기가 숨겨 저장한다. */
 const kindTurn = async ({ academyId, user, seasonId, mode, message, history, context }, deps) => {
   const { said } = askFromConversation(message, history);
-  const names = await (deps.studentNames || seasonStudentNames)(academyId, seasonId);
+  const people = await (deps.people || schoolPeople)(academyId, seasonId);
   const code = (deps.code || newTaskCode)();
-  const built = await buildKindRequest({ academyId, user, seasonId, kind: mode.kind, mode, message, history, context, said, code, names }, deps);
+  const built = await buildKindRequest({ academyId, user, seasonId, kind: mode.kind, mode, message, history, context, said, code, people }, deps);
   if (built.direct) return built.direct;
-  const hidden = built.masked ? ` 학생 이름 ${built.masked}곳을 「학생1」처럼 바꿔 실었어요. 답을 받으면 원래 이름으로 되돌려요.` : "";
-  return plain(`AI 작업 요청을 만들었어요.${hidden}`, { aiTask: built.aiTask, ...(built.replay ? { aiTaskReplay: built.replay } : {}) });
+  return plain(`AI 작업 요청을 만들었어요.${hiddenNote(built.masked)}`, { aiTask: built.aiTask, ...(built.replay ? { aiTaskReplay: built.replay } : {}) });
 };
 
 /**
@@ -133,7 +150,7 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
   }
   const kind = source?.kind || (isAiTaskKind(mode.kind) ? mode.kind : "document");
   const code = (deps.code || newTaskCode)();
-  const names = await (deps.studentNames || seasonStudentNames)(academyId, seasonId);
+  const people = await (deps.people || schoolPeople)(academyId, seasonId);
   const guidelines = await (deps.guidelines || schoolGuidelines)(academyId, seasonId, kind);
   const { lines, said } = askFromConversation(message, history);
   // 자료는 글 하나에 싣는다. 크기가 묶음 한 칸 상한(PART_MAX)을 넘는 것만 파일로 따로 보낸다(2026-12-20 1a).
@@ -154,18 +171,19 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
   }
   const built = assembleRequest({ code, ...readerParts({ kind, lines, revise: source ? { title: source.title } : null, extra, guidelines }) });
   if (built.missing) return plain(missingText(built.missing));
-  const ask = maskOutgoing(built.text, names);
+  const aliases = {};
+  const ask = hideOutgoing(built.text, people, aliases);
   let masked = ask.masked;
   for (const file of files) {
-    const body = maskOutgoing(file.text, names);
+    const body = hideOutgoing(file.text, people, aliases);
     masked += body.masked;
     file.text = body.text;
   }
-  const title = maskOutgoing(source ? `${source.title || AI_TASK_KINDS[kind].label} 고치기` : taskTitle(said, AI_TASK_KINDS[kind].label), names).text;
-  const hidden = masked ? ` 학생 이름·번호 ${masked}곳을 가렸어요.` : "";
+  const title = hideOutgoing(source ? `${source.title || AI_TASK_KINDS[kind].label} 고치기` : taskTitle(said, AI_TASK_KINDS[kind].label), people, aliases).text;
   const clipped = cut.length ? ` ${cut.join(", ")} 파일은 길어서 앞부분 ${SOURCE_MAX.toLocaleString("ko-KR")}자만 실었어요.` : "";
-  return plain(`AI 작업 요청을 만들었어요.${hidden}${clipped}`, {
+  return plain(`AI 작업 요청을 만들었어요.${hiddenNote(masked)}${clipped}`, {
     aiTask: { code, kind, title, text: ask.text, sections: built.sections, files, ...(source ? { revise: source.from } : {}), createdAt: new Date().toISOString() },
+    aiTaskReplay: { aliases },
   });
 };
 
@@ -176,7 +194,7 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
 export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null, image = "", replay = null, conversationId = "" }, deps = {}) => {
   const kind = await readKindAnswer({ academyId, user, task, text, image, replay, conversationId }, deps);
   if (kind) return kind;
-  const raw = String(text ?? "");
+  const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름을 되돌린다
   const refine = task?.revise === "screen";
   if (task?.kind === "activity") {
     const parsed = parseActivityDraftResponse(cleanAnswer(raw));
@@ -186,7 +204,9 @@ export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, 
     if (!draft.fields?.length) return { error: "활동 문항을 읽지 못했어요. 앱에 작성 규칙의 모양대로 다시 달라고 해 주세요." };
     const full = { kind: "activity", writeMode: refine ? "refine" : "create", formType, title: draft.title || task.title, description: draft.description, fields: draft.fields, settings: draft.settings, rubrics: draft.rubrics, source: "aiTask" };
     const read = activityRead(full);
-    const summary = `AI가 쓴 활동 초안을 받았어요. ${read}${particle(read, "을/를")} 읽었어요. 확인을 눌러야 저장돼요.`;
+    const guessed = (Array.isArray(parsed.fields) ? parsed.fields : []).filter((f) => readActivityFieldType(f).guessed).length;
+    const typeNote = guessed ? ` 문항 ${guessed}개는 종류 이름이 달라 가까운 종류로 읽었으니 봐 주세요.` : "";
+    const summary = `AI가 쓴 활동 초안을 받았어요. ${read}${particle(read, "을/를")} 읽었어요.${typeNote} 확인을 눌러야 저장돼요.`;
     const attached = await (deps.attach || attachApplyConfirmation)({ academyId, actorId: user._id, schoolId, skillId: SKILL_IDS.ACTIVITY_DRAFT, request: task.title, draft: full, summary });
     return { result: { ...plain(summary), skill: SKILL_IDS.ACTIVITY_DRAFT, draft: attached.draft, confirmation: attached.confirmation } };
   }

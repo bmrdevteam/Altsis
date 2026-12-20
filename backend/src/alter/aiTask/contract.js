@@ -11,7 +11,7 @@
  * - 돌아온 글은 바깥 AI가 쓴 자료다. 초안 카드로만 놓이고 선생님이 확인을 눌러야 저장된다.
  */
 import crypto from "crypto";
-import { nameMasker, NAME_MASK } from "../mcp/output.js";
+import { hidePeople, restoreAliases } from "./people.js";
 
 /**
  * 맡길 수 있는 일의 표(시안 「넓히는 구조」). 일마다 네 가지만 정한다: 요청에 싣는 것, 돌려줄 모양, 받는 것, 넣는 곳.
@@ -62,39 +62,19 @@ export const answerCodeIn = (text) => {
 const ID_LIKE = /(\d{2,4}-\d{3,4}-\d{4})|(\d{6}-\d{7})|(\d{6,})/g;
 export const NUMBER_MASK = "(숫자 가림)";
 
-/** 학생 이름과 사람을 가리키는 숫자를 가린 글과 가린 곳 수. */
-export const maskOutgoing = (text, studentNames = []) => {
-  const raw = String(text ?? "");
-  const byName = nameMasker(studentNames)(raw);
-  const count = (value) => value.split(NAME_MASK).length - 1;
-  const named = byName === raw ? 0 : Math.max(1, count(byName) - count(raw));
+/**
+ * 나가는 글에서 사람(이름·아이디)을 별칭으로, 사람을 가리키는 숫자를 「(숫자 가림)」으로 바꾼다.
+ * 별칭 표(aliases)는 서버에만 두고 답을 받을 때 restoreAliases로 되돌린다(alter/aiTask/people.js).
+ * @returns {{ text: string, masked: number, aliases: Record<string, string> }}
+ */
+export const hideOutgoing = (text, people = [], aliases = {}) => {
+  const named = hidePeople(text, people, aliases);
   let numbers = 0;
-  const out = byName.replace(ID_LIKE, () => {
+  const out = named.text.replace(ID_LIKE, () => {
     numbers += 1;
     return NUMBER_MASK;
   });
-  return { text: out, masked: named + numbers };
+  return { text: out, masked: named.masked + numbers, aliases: named.aliases };
 };
 
-/**
- * 학생 이름을 「학생1」·「학생2」로 바꾼다(학생마다 다른 글이 필요한 응답·학습계획서). 같은 이름은 같은 별칭이다.
- * 바꾼 표(aliases)는 서버에만 두고, 답을 받을 때 restoreAliases로 되돌린다.
- */
-export const aliasOutgoing = (text, studentNames = [], aliases = {}) => {
-  let out = String(text ?? "");
-  const names = [...new Set(studentNames.map((n) => String(n || "").trim()).filter((n) => n.length >= 2))].sort((a, b) => b.length - a.length);
-  let count = 0;
-  for (const name of names) {
-    if (!out.includes(name)) continue;
-    if (!aliases[name]) aliases[name] = `학생${Object.keys(aliases).length + 1}`;
-    count += out.split(name).length - 1;
-    out = out.split(name).join(aliases[name]);
-  }
-  return { text: out, masked: count, aliases };
-};
-
-/** 별칭을 원래 이름으로(긴 별칭부터: 「학생12」가 「학생1」보다 먼저). */
-export const restoreAliases = (text, aliases = {}) =>
-  Object.entries(aliases || {})
-    .sort((a, b) => b[1].length - a[1].length)
-    .reduce((out, [name, alias]) => out.split(alias).join(name), String(text ?? ""));
+export { restoreAliases };

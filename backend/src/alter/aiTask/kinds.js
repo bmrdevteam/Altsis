@@ -5,6 +5,7 @@
  * - 그림·웹 조사: 선생님 말과 열린 화면 자료를 싣는다. 그림은 파일로, 조사는 출처 붙은 글로 받는다.
  */
 import { cleanAnswer, DOC_CONTENT_MAX } from "./answer.js";
+import { NAME_LINE } from "./request.js";
 
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
 
@@ -37,7 +38,7 @@ export const skillParts = ({ label, said, call }) => {
     material: [{ label: "할 일과 자료(출력 형식 포함)", text }],
     guidelines: textOf(call?.systemInstruction),
     shape: `그 아래에는 「자료」의 「출력 형식」 그대로만 주세요. 인사말이나 설명은 빼 주세요.
-「학생1」처럼 바꿔 둔 이름은 그대로 두세요. 학교에서 원래 이름으로 되돌려요.
+${NAME_LINE}
 ${imageNote(images)}`,
   };
 };
@@ -50,7 +51,8 @@ export const imageParts = ({ said, screen = null }) => ({
   guidelines: "",
   shape: `그 아래에 그림 파일 하나를 주세요(가로세로 1024 안팎).
 학교 문서·게시글에 넣기 좋게 깔끔하게 그려 주세요.
-실제 학생 얼굴은 그리지 말고, 가려서 보낸 이름은 가린 그대로 두세요.`,
+실제 학생 얼굴은 그리지 마세요.
+${NAME_LINE}`,
 });
 
 /** 웹 조사 길의 묶음 칸. 받은 글의 주소를 출처로 센다. */
@@ -60,7 +62,8 @@ export const researchParts = ({ said, screen = null }) => ({
   material: [{ label: "선생님 말", text: said }, ...(screen ? [screen] : [])],
   guidelines: "",
   shape: `믿을 만한 출처를 찾아 핵심을 한국어로 정리해 주세요. 날짜·금액·조건은 출처에 적힌 그대로요.
-끝에 「출처」를 두고, 읽은 페이지 주소를 줄마다 적어 주세요.`,
+끝에 「출처」를 두고, 읽은 페이지 주소를 줄마다 적어 주세요.
+${NAME_LINE}`,
 });
 
 const URL_RE = /https?:\/\/[^\s<>()\]"'」]+/g;
