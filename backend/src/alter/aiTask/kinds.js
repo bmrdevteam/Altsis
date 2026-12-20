@@ -1,9 +1,9 @@
 /**
  * 넓힌 일의 요청문과 받은 글 읽기(DB 없음). 표는 contract.js의 AI_TASK_KINDS.
- * - 스킬 길(응답·학습계획서·양식): 스킬이 모델에게 보내려던 말을 그대로 「작성 규칙」에 싣는다.
- * - 그림: 그릴 것만 보낸다(파일로 받는다). 웹 조사: 물을 것을 보내고, 받은 글의 주소를 출처로 센다.
+ * 요청은 묶음 칸만 만들고 글로 짓는 것은 bundle.js다(2026-12-20 1a).
+ * - 스킬 길(응답·학습계획서·양식): 스킬이 모델에게 보내려던 말을 그대로 「자료」·「학교 지침」에 싣는다.
+ * - 그림·웹 조사: 선생님 말과 열린 화면 자료를 싣는다. 그림은 파일로, 조사는 출처 붙은 글로 받는다.
  */
-import { answerMark, requestMark } from "./contract.js";
 import { cleanAnswer, DOC_CONTENT_MAX } from "./answer.js";
 
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
@@ -22,53 +22,46 @@ export const callText = (call = {}) => {
   return { text: parts.join("\n\n").trim(), images };
 };
 
-/** 스킬 길의 작성 규칙: 역할(스킬의 시스템 지시) + 할 일과 자료(스킬이 모델에게 주려던 글) + 돌려줄 모양. */
-export const skillRulesText = ({ code, call }) => {
+/** 그림 자료는 요청에 실리지 않는다는 줄(있을 때만). */
+const imageNote = (images) => (images ? `그림 자료 ${images}장은 이 요청에 실리지 않았어요. 필요하면 선생님이 따로 붙여요.` : "");
+
+/**
+ * 스킬 길의 묶음 칸: 스킬의 시스템 지시(역할과 학교 지침)와 스킬이 모델에게 주려던 글(할 일과 자료, 출력 형식)을 그대로 싣는다.
+ * @param {{ label: string, said: string, call: { systemInstruction?: string, messages?: any[] } }} p
+ */
+export const skillParts = ({ label, said, call }) => {
   const { text, images } = callText(call);
-  return [
-    `# 작성 규칙 (${requestMark(code)})`,
-    "",
-    "## 역할",
-    textOf(call?.systemInstruction) || "학교 업무 초안을 쓰는 도우미입니다.",
-    "",
-    "## 할 일과 자료",
-    text,
-    "",
-    "## 돌려주는 모양",
-    `- 답변 첫 줄에 ${answerMark(code)} 을 그대로 적고, 그 아래에는 위 「출력 형식」 그대로만 주세요.`,
-    "- 「학생1」처럼 바꿔 둔 이름은 그대로 두세요. 학교에서 원래 이름으로 되돌려요.",
-    ...(images ? [`- 그림 자료 ${images}장은 이 요청에 실리지 않았어요. 필요하면 선생님이 따로 붙여요.`] : []),
-  ].join("\n");
+  return {
+    title: `「${label}」 작성을 부탁해요.`,
+    task: said ? `선생님 요청: ${said}\n아래 「자료」에 적힌 할 일을 「학교 지침」대로 해 주세요.` : "아래 「자료」에 적힌 할 일을 「학교 지침」대로 해 주세요.",
+    material: [{ label: "할 일과 자료(출력 형식 포함)", text }],
+    guidelines: textOf(call?.systemInstruction),
+    shape: `그 아래에는 「자료」의 「출력 형식」 그대로만 주세요. 인사말이나 설명은 빼 주세요.
+「학생1」처럼 바꿔 둔 이름은 그대로 두세요. 학교에서 원래 이름으로 되돌려요.
+${imageNote(images)}`,
+  };
 };
 
-const closing = (code) => `「작성 규칙」을 지키고, 답변 첫 줄에 ${answerMark(code)} 표시를 먼저 적어 주세요.`;
+/** 그림 길의 묶음 칸. 그림은 파일로 받는다. */
+export const imageParts = ({ said, screen = null }) => ({
+  title: "그림을 그려 주세요.",
+  task: `그릴 것: ${said}`,
+  material: [{ label: "선생님 말", text: said }, ...(screen ? [screen] : [])],
+  guidelines: "",
+  shape: `그 아래에 그림 파일 하나를 주세요(가로세로 1024 안팎).
+학교 문서·게시글에 넣기 좋게 깔끔하게 그려 주세요.
+실제 학생 얼굴은 그리지 말고, 가려서 보낸 이름은 가린 그대로 두세요.`,
+});
 
-export const skillRequestText = ({ code, label, said }) =>
-  [`「${label}」 작성을 부탁해요.`, "", "요청", said || "(작성 규칙의 「할 일과 자료」를 봐 주세요)", "", closing(code)].join("\n");
-
-export const imageRequestText = ({ code, said }) =>
-  [
-    "그림을 그려 주세요.",
-    "",
-    "그릴 것",
-    said,
-    "",
-    "- 학교 문서·게시글에 넣기 좋게 깔끔하게 그려 주세요(가로세로 1024 안팎).",
-    "- 실제 학생 얼굴·이름은 넣지 마세요.",
-    `- 그림 파일로 주시면 돼요. (요청 번호 ${answerMark(code)})`,
-  ].join("\n");
-
-export const researchRequestText = ({ code, said }) =>
-  [
-    "웹에서 조사해 주세요.",
-    "",
-    "물을 것",
-    said,
-    "",
-    "- 믿을 만한 출처를 찾아 핵심을 한국어로 정리해 주세요. 날짜·금액·조건은 출처에 적힌 그대로요.",
-    "- 끝에 「출처」를 두고, 읽은 페이지 주소를 줄마다 적어 주세요.",
-    `- 답변 첫 줄에 ${answerMark(code)} 표시를 먼저 적어 주세요.`,
-  ].join("\n");
+/** 웹 조사 길의 묶음 칸. 받은 글의 주소를 출처로 센다. */
+export const researchParts = ({ said, screen = null }) => ({
+  title: "웹에서 조사해 주세요.",
+  task: `물을 것: ${said}`,
+  material: [{ label: "선생님 말", text: said }, ...(screen ? [screen] : [])],
+  guidelines: "",
+  shape: `믿을 만한 출처를 찾아 핵심을 한국어로 정리해 주세요. 날짜·금액·조건은 출처에 적힌 그대로요.
+끝에 「출처」를 두고, 읽은 페이지 주소를 줄마다 적어 주세요.`,
+});
 
 const URL_RE = /https?:\/\/[^\s<>()\]"'」]+/g;
 
