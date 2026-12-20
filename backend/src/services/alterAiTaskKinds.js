@@ -8,9 +8,11 @@
  * 이름 별칭 표는 요청 말에 숨겨 둔다(AlterMessage.aiTaskReplay, 기록 목록에 싣지 않음).
  */
 import mongoose from "mongoose";
-import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, aliasOutgoing, restoreAliases } from "../alter/aiTask/contract.js";
+import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, aliasOutgoing, maskOutgoing, restoreAliases } from "../alter/aiTask/contract.js";
 import { cleanAnswer } from "../alter/aiTask/answer.js";
-import { imageRequestText, readImageAnswer, readResearchAnswer, researchRequestText, skillRequestText, skillRulesText } from "../alter/aiTask/kinds.js";
+import { imageParts, readImageAnswer, readResearchAnswer, researchParts, skillParts } from "../alter/aiTask/kinds.js";
+import { assembleRequest, missingText } from "../alter/aiTask/bundle.js";
+import { buildAlterChatPageData } from "./alterCorePrompt.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { IMAGE_BYTES_MAX } from "../alter/core/limits.js";
 import { AlterMessage } from "../models/index.js";
@@ -31,18 +33,41 @@ const skillContext = (kind, mode, context) => ({
 });
 
 /**
- * 넓힌 일의 요청 만들기. 스킬 길에서 스킬이 모델 없이 끝나면(예: 고르는 칸만) 그 결과를 그대로 돌려준다(direct).
+ * 열린 화면의 자료(화면이 보낸 chatSnapshot). 그림·웹 조사·문서·활동 요청에 「자료」로 싣는다. 스킬 길은 스킬이 이미 싣는다.
+ * @returns {{ label: string, text: string } | null}
+ */
+export const screenMaterial = (context = {}) => {
+  const text = buildAlterChatPageData(context?.chatSnapshot, { dataExpand: false });
+  if (!text) return null;
+  const where = String(context?.label || context?.contextLabel || "").trim();
+  return { label: where ? `이 화면: ${where}` : "이 화면", text };
+};
+
+/** 묶음을 짓고 이름을 가린다. 빠진 칸이 있으면 요청 대신 알리는 말을 돌려준다. */
+const assembled = (parts, { code, names, aliases = null }) => {
+  const built = assembleRequest({ code, ...parts });
+  if (built.missing) return { direct: plain(missingText(built.missing)) };
+  const masked = aliases ? aliasOutgoing(built.text, names, aliases) : maskOutgoing(built.text, names);
+  return { text: masked.text, sections: built.sections, masked: masked.masked };
+};
+
+/**
+ * 넓힌 일의 요청 만들기. 모든 길이 요청 묶음(alter/aiTask/bundle.js) 하나를 지나 글 하나로 나간다(2026-12-20 1a).
+ * 스킬 길에서 스킬이 모델 없이 끝나면(예: 고르는 칸만) 그 결과를 그대로 돌려준다(direct).
  * @returns {Promise<{ aiTask: object, replay?: object, masked: number } | { direct: object }>}
  */
 export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, message, history, context, said, code, names }, deps = {}) => {
   const meta = AI_TASK_KINDS[kind];
   const title = `${kindLabel(kind, mode?.formType)}${said ? ` · ${said.slice(0, 30)}` : ""}`;
   const base = { code, kind, title, createdAt: new Date().toISOString(), ...(kind === "form" && mode?.formType ? { formType: mode.formType } : {}) };
-  if (meta.via === "image") return { aiTask: { ...base, text: imageRequestText({ code, said }), files: [] }, masked: 0 };
-  if (meta.via === "research") return { aiTask: { ...base, text: researchRequestText({ code, said }), files: [] }, masked: 0 };
+  if (meta.via === "image" || meta.via === "research") {
+    const screen = screenMaterial(context);
+    const out = assembled((meta.via === "image" ? imageParts : researchParts)({ said, screen }), { code, names });
+    if (out.direct) return out;
+    return { aiTask: { ...base, title: maskOutgoing(title, names).text, text: out.text, sections: out.sections, files: [] }, masked: out.masked };
+  }
   const ctx = skillContext(kind, mode, context);
   const capture = captureFirstCall();
-  let call = null;
   try {
     const direct = await withModelStandIn(capture, () =>
       (deps.runSkill || runAlterSkill)({ academyId, user, skill: meta.skill, seasonId, context: ctx, message, history })
@@ -52,14 +77,13 @@ export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, 
     // 스킬이 붙잡기 오류를 제 오류로 감싸 던져도 붙잡은 말이 있으면 요청을 만든다. 그 밖의 오류(권한·화면 없음)는 그대로.
     if (!capture.captured) throw err;
   }
-  call = capture.captured;
   const aliases = {};
-  const rules = aliasOutgoing(skillRulesText({ code, call }), names, aliases);
-  const ask = aliasOutgoing(skillRequestText({ code, label: kindLabel(kind, mode?.formType), said }), names, aliases);
+  const out = assembled(skillParts({ label: kindLabel(kind, mode?.formType), said, call: capture.captured }), { code, names, aliases });
+  if (out.direct) return out;
   return {
-    aiTask: { ...base, title: aliasOutgoing(title, names, aliases).text, text: ask.text, files: [{ name: "작성 규칙.txt", text: rules.text, role: "rules" }] },
+    aiTask: { ...base, title: aliasOutgoing(title, names, aliases).text, text: out.text, sections: out.sections, files: [] },
     replay: { skill: meta.skill, seasonId: String(seasonId || ""), context: ctx, message, aliases },
-    masked: rules.masked + ask.masked,
+    masked: out.masked,
   };
 };
 
