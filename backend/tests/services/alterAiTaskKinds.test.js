@@ -4,7 +4,10 @@
 import { generateText } from "../../src/services/aiProvider.js";
 import { captureFirstCall, ModelCallCaptured, replyWith, withModelStandIn } from "../../src/services/modelStandIn.js";
 import { buildKindRequest, kindLabel, readKindAnswer } from "../../src/services/alterAiTaskKinds.js";
-import { aliasOutgoing, restoreAliases } from "../../src/alter/aiTask/contract.js";
+import { hideOutgoing, restoreAliases } from "../../src/alter/aiTask/contract.js";
+import { peopleList } from "../../src/alter/aiTask/people.js";
+
+const PEOPLE = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
 import { readImageAnswer, readResearchAnswer } from "../../src/alter/aiTask/kinds.js";
 
 const FORMAT = "## 출력 형식\n<<<FIELD f1 type=textarea>>>\n내용\n<<<END_FIELD>>>";
@@ -38,14 +41,15 @@ describe("model stand-in seam", () => {
 describe("names", () => {
   test("aliases are stable, longest names first, and restored", () => {
     const aliases = {};
-    const a = aliasOutgoing("김철수와 김철수민, 다시 김철수", ["김철수", "김철수민"], aliases);
-    expect(a.text).toBe("학생2와 학생1, 다시 학생2");
-    expect(restoreAliases("학생1·학생2", a.aliases)).toBe("김철수민·김철수");
+    const two = peopleList([{ name: "김철수", role: "student" }, { name: "김철수민", role: "student" }]);
+    const a = hideOutgoing("김철수와 김철수민, 다시 김철수", two, aliases);
+    expect(a.text).toBe("학생1와 학생2, 다시 학생1");
+    expect(restoreAliases("학생2·학생1", a.aliases)).toBe("김철수민·김철수");
   });
 });
 
 describe("skill kinds", () => {
-  const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "상담 기록 써 줘", code: "K7Q2M", names: ["김철수"] };
+  const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "상담 기록 써 줘", code: "K7Q2M", people: PEOPLE };
 
   test("the request carries the skill's own role, material and output format, names aliased", async () => {
     const calls = [];
@@ -127,7 +131,7 @@ describe("image and research", () => {
   });
 
   test("image and research requests need no skill; they carry the open screen, names masked", async () => {
-    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], message: "m", context: {}, code: "K7Q2M", names: ["김철수"] };
+    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], message: "m", context: {}, code: "K7Q2M", people: PEOPLE };
     const img = await buildKindRequest({ ...base, kind: "image", mode: { kind: "image" }, said: "겨울 방학 머리 그림" });
     expect(img.aiTask.text).toContain("겨울 방학 머리 그림");
     expect(img.aiTask.files).toEqual([]);
@@ -141,7 +145,7 @@ describe("image and research", () => {
 
   test("a skill whose captured call carries no material makes no request and says what is missing", async () => {
     const empty = async () => generateText({ provider: "openai", apiKey: "k", systemInstruction: "역할", messages: [] });
-    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "시간표", code: "K7Q2M", names: [] };
+    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "시간표", code: "K7Q2M", people: [] };
     const out = await buildKindRequest({ ...base, kind: "form", mode: { kind: "form" }, message: "m", context: {} }, { runSkill: empty });
     expect(out.direct.text).toContain("빠진 것: 자료");
     expect(out.aiTask).toBeUndefined();

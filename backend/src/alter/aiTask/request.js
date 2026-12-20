@@ -19,7 +19,6 @@ const EARLIER_MARK = "[이전 ";
 export const QUESTION_MAX = 600;
 const MAX_HOPS = 4;
 const QUOTE_MAX = 300;
-export const ASK_MAX = 2000;
 export const TITLE_MAX = 40;
 
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
@@ -73,11 +72,12 @@ const DOC_SHAPE = `둘째 줄에 「# 문서 제목」을 적고, 그 아래에 
 
 const ACTIVITY_SHAPE = `그 아래에 JSON 하나를 \`\`\`json 블록으로 주세요.
 모양: {"title": "활동 제목", "description": "한두 문장", "fields": [{"label": "문항", "type": "radio", "options": [보기 글들], "required": true}], "settings": {"quizMode": false}}
-type: text(짧은 답), textarea(긴 답), radio(하나 고르기), checkbox(여럿 고르기), select, number, date, file, rating, scale, content(안내 글, content 칸에 마크다운).
+type은 다음 값 가운데 하나를 그대로 적어 주세요: text(짧은 답), textarea(긴 답), radio(하나 고르기), checkbox(여럿 고르기), select, number, date, file, rating, scale, content(안내 글, content 칸에 마크다운).
 퀴즈면 settings.quizMode를 true로 하고 문항마다 correctAnswer(보기 글 그대로)와 points를 넣어 주세요.`;
 
 const REVISE_LINE = "함께 보낸 「지금 문서」·「지금 활동」을 고친 전체를 돌려주세요. 바꾼 부분만 주지 말고 전체를 주세요.";
-export const NAME_LINE = "학생 이름과 번호는 가려서 보냈어요. 가린 자리에 이름을 지어 넣지 마세요.";
+/** 사람 가림(people.js) 안내. 가렸다고 단정하지 않고, 별칭을 그대로 두라고만 한다. */
+export const NAME_LINE = "「학생1」·「교사1」·「사람1」처럼 적힌 이름은 학교가 바꿔 둔 것이에요. 그대로 두고, 이름을 새로 지어 넣지 마세요.";
 
 /**
  * 문서·활동 요청의 묶음 칸(조립은 bundle.js). 할 일은 선생님 말(되묻기를 거슬러 올라간 줄), 자료는 말과 화면.
@@ -90,13 +90,12 @@ export const readerParts = ({ kind, lines, revise = null, extra = [], guidelines
     ? `「${oneLine(revise.title) || label}」 ${label}${particle(label, "을/를")} 고쳐 주세요.`
     : `${label} 초안을 부탁해요.`;
   const said = lines.map((line) => (line.startsWith("(") ? `  ${line}` : `- ${line}`)).join("\n");
-  const clipped = said.length <= ASK_MAX ? said : `${said.slice(0, ASK_MAX - 1)}…`;
   return {
     title,
     task: revise
       ? `「자료」의 「선생님 말」대로 함께 보낸 지금 ${label}${particle(label, "을/를")} 고쳐 주세요.`
       : `「자료」의 「선생님 말」대로 ${label} 초안을 써 주세요.`,
-    material: [{ label: "선생님 말", text: clipped }, ...extra.filter(Boolean)],
+    material: [{ label: "선생님 말", text: said }, ...extra.filter(Boolean)],
     guidelines,
     shape: [kind === "activity" ? ACTIVITY_SHAPE : DOC_SHAPE, revise ? REVISE_LINE : "", NAME_LINE].filter(Boolean).join("\n"),
   };
