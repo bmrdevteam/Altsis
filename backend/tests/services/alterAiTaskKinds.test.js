@@ -51,7 +51,8 @@ describe("skill kinds", () => {
     const calls = [];
     const out = await buildKindRequest({ ...base, kind: "response", mode: { kind: "response" }, message: "상담 기록 써 줘", context: { formId: "f" } }, { runSkill: fakeSkill(calls) });
     expect(calls[0]).toMatchObject({ skill: "form-response-draft", context: { formId: "f", aiTaskHandoff: true } });
-    const rules = out.aiTask.files[0].text;
+    expect(out.aiTask.files).toEqual([]);
+    const rules = out.aiTask.text;
     expect(rules).toContain("You are Alter, a form-response drafting assistant.");
     expect(rules).toContain("<<<FIELD f1 type=textarea>>>");
     expect(rules).toContain("학생1 학생 상담 기록");
@@ -79,7 +80,8 @@ describe("skill kinds", () => {
       }
     };
     const out = await buildKindRequest({ ...base, kind: "form", mode: { kind: "form", formType: "timetable" }, message: "시간표", context: {} }, { runSkill: wrapping });
-    expect(out.aiTask.files[0].text).toContain("양식 자료");
+    expect(out.aiTask.text).toContain("양식 자료");
+    expect(out.aiTask.text).toContain("## 학교 지침\n양식 역할");
     expect(out.aiTask.formType).toBe("timetable");
     const denied = async () => {
       throw Object.assign(new Error("PERMISSION_DENIED"), { status: 403 });
@@ -124,12 +126,24 @@ describe("image and research", () => {
     expect(out.result.images).toEqual([{ key: "a1/alter/generated/u1/x.png", url: "https://f/x.png", mimeType: "image/png", alt: "머리 그림" }]);
   });
 
-  test("image and research requests need no skill and carry no rules file", async () => {
-    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], message: "m", context: {}, code: "K7Q2M", names: [] };
+  test("image and research requests need no skill; they carry the open screen, names masked", async () => {
+    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], message: "m", context: {}, code: "K7Q2M", names: ["김철수"] };
     const img = await buildKindRequest({ ...base, kind: "image", mode: { kind: "image" }, said: "겨울 방학 머리 그림" });
     expect(img.aiTask.text).toContain("겨울 방학 머리 그림");
     expect(img.aiTask.files).toEqual([]);
-    const web = await buildKindRequest({ ...base, kind: "research", mode: { kind: "research" }, said: "실내 체험학습 장소" });
+    const chatSnapshot = { summary: "캘린더", items: [{ title: "김철수 상담", fields: { 날짜: "12-22" } }], totalCount: 1 };
+    const web = await buildKindRequest({ ...base, kind: "research", mode: { kind: "research" }, said: "실내 체험학습 장소", context: { label: "캘린더", chatSnapshot } });
     expect(web.aiTask.text).toContain("[Altsis #K7Q2M]");
+    expect(web.aiTask.text).toContain("### 이 화면: 캘린더");
+    expect(web.aiTask.text).not.toContain("김철수");
+    expect(web.masked).toBeGreaterThan(0);
+  });
+
+  test("a skill whose captured call carries no material makes no request and says what is missing", async () => {
+    const empty = async () => generateText({ provider: "openai", apiKey: "k", systemInstruction: "역할", messages: [] });
+    const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [], said: "시간표", code: "K7Q2M", names: [] };
+    const out = await buildKindRequest({ ...base, kind: "form", mode: { kind: "form" }, message: "m", context: {} }, { runSkill: empty });
+    expect(out.direct.text).toContain("빠진 것: 자료");
+    expect(out.aiTask).toBeUndefined();
   });
 });

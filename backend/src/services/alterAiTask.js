@@ -3,7 +3,8 @@
  *
  * 선생님이 「AI 작업 요청」을 켜고 보낸 턴은 턴 처리기(routes/alterTurnHandler.js)가 스킬·에이전트 어느 길로도
  * 보내기 전에 여기로 갈라진다. 그래서 문서·활동을 어느 길로 만들든 같은 한 곳에서 갈리고, Alter는 모델을 부르지 않아
- * 초안을 쓰지 않는다(Alt도 쓰지 않는다). 답 말풍선에는 요청(aiTask: 요청 번호·요청문·작성 규칙 파일)만 남는다.
+ * 초안을 쓰지 않는다(Alt도 쓰지 않는다). 답 말풍선에는 요청(aiTask: 요청 번호·글 하나로 지은 요청, 큰 자료만 파일)만 남는다.
+ * 요청 글은 모든 길이 요청 묶음(alter/aiTask/bundle.js) 하나로 짓는다(2026-12-20 1a).
  * 선생님은 화면의 「AI 작업 보내기」로 휴대폰 공유 창을 열어 자기 AI 앱에 보내고, 앱의 답변을 「답변 가져오기」로
  * 돌려준다. 돌아온 답변은 같은 대화의 초안 카드로 놓이고 확인을 눌러야 저장된다. 서버에 따로 저장소·링크·알림은 없다.
  *
@@ -12,10 +13,11 @@
  */
 import mongoose from "mongoose";
 import { AI_TASK_KINDS, isAiTaskKind, maskOutgoing, newTaskCode, answerCodeIn } from "../alter/aiTask/contract.js";
-import { askFromConversation, requestText, rulesText, taskTitle } from "../alter/aiTask/request.js";
+import { askFromConversation, readerParts, taskTitle } from "../alter/aiTask/request.js";
+import { assembleRequest, missingText, PART_MAX } from "../alter/aiTask/bundle.js";
 import { activityRead, cleanAnswer, readDocumentAnswer } from "../alter/aiTask/answer.js";
 import { WEB_DOC_MAX_BYTES } from "../alter/core/webPage.js";
-import { buildKindRequest, readKindAnswer } from "./alterAiTaskKinds.js";
+import { buildKindRequest, readKindAnswer, screenMaterial } from "./alterAiTaskKinds.js";
 import { particle } from "../alter/core/particle.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { AlterConversation, AlterMessage, Registration, School, Season } from "../models/index.js";
@@ -134,29 +136,36 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
   const names = await (deps.studentNames || seasonStudentNames)(academyId, seasonId);
   const guidelines = await (deps.guidelines || schoolGuidelines)(academyId, seasonId, kind);
   const { lines, said } = askFromConversation(message, history);
-  const ask = maskOutgoing(requestText({ kind, code, lines, revise: source ? { title: source.title } : null }), names);
-  const rules = maskOutgoing(rulesText({ kind, code, guidelines, revise: Boolean(source) }), names);
-  const files = [{ name: "작성 규칙.txt", text: rules.text, role: "rules" }];
-  let masked = ask.masked + rules.masked;
+  // 자료는 글 하나에 싣는다. 크기가 묶음 한 칸 상한(PART_MAX)을 넘는 것만 파일로 따로 보낸다(2026-12-20 1a).
+  const extra = [];
+  const files = [];
   const cut = [];
-  if (source) {
-    const body = maskOutgoing(clip(source.text, SOURCE_MAX), names);
-    if (source.text.length > SOURCE_MAX) cut.push(kind === "activity" ? "지금 활동" : "지금 문서");
-    masked += body.masked;
-    files.push({ name: kind === "activity" ? "지금 활동.txt" : "지금 문서.txt", text: body.text, role: "source" });
-  }
+  const carry = (label, fileName, role, text) => {
+    if (text.length <= PART_MAX) return extra.push({ label, text });
+    if (text.length > SOURCE_MAX) cut.push(label);
+    files.push({ name: fileName, text: clip(text, SOURCE_MAX), role });
+  };
+  if (source) carry(kind === "activity" ? "지금 활동" : "지금 문서", kind === "activity" ? "지금 활동.txt" : "지금 문서.txt", "source", source.text);
+  else extra.push(screenMaterial(context));
   for (const att of Array.isArray(context.attachments) ? context.attachments : []) {
     if (att?.kind !== "text" || !textOf(att.text)) continue;
-    const body = maskOutgoing(clip(String(att.text), SOURCE_MAX), names);
-    if (String(att.text).length > SOURCE_MAX) cut.push(textOf(att.name) || "첨부");
+    const name = textOf(att.name).replace(/\.[^.]+$/, "") || "첨부";
+    carry(`첨부: ${name}`, `${name}.txt`, "attachment", String(att.text));
+  }
+  const built = assembleRequest({ code, ...readerParts({ kind, lines, revise: source ? { title: source.title } : null, extra, guidelines }) });
+  if (built.missing) return plain(missingText(built.missing));
+  const ask = maskOutgoing(built.text, names);
+  let masked = ask.masked;
+  for (const file of files) {
+    const body = maskOutgoing(file.text, names);
     masked += body.masked;
-    files.push({ name: `${textOf(att.name).replace(/\.[^.]+$/, "") || "첨부"}.txt`, text: body.text, role: "attachment" });
+    file.text = body.text;
   }
   const title = maskOutgoing(source ? `${source.title || AI_TASK_KINDS[kind].label} 고치기` : taskTitle(said, AI_TASK_KINDS[kind].label), names).text;
   const hidden = masked ? ` 학생 이름·번호 ${masked}곳을 가렸어요.` : "";
   const clipped = cut.length ? ` ${cut.join(", ")} 파일은 길어서 앞부분 ${SOURCE_MAX.toLocaleString("ko-KR")}자만 실었어요.` : "";
   return plain(`AI 작업 요청을 만들었어요.${hidden}${clipped}`, {
-    aiTask: { code, kind, title, text: ask.text, files, ...(source ? { revise: source.from } : {}), createdAt: new Date().toISOString() },
+    aiTask: { code, kind, title, text: ask.text, sections: built.sections, files, ...(source ? { revise: source.from } : {}), createdAt: new Date().toISOString() },
   });
 };
 
