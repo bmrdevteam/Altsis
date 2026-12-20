@@ -1,0 +1,71 @@
+/**
+ * 기안문(docResponse) 양식을 모델·바깥 AI에게 보일 모양으로(DB 없음).
+ *
+ * 2026-12-20 기안문 요청 품질(선생님 화면): 바깥 AI 요청에 양식 원본 HTML과 base64 로고가 그대로 실려 37,825자에서
+ * 잘렸고, 정작 채울 칸 목록(writeSlots)은 잘린 뒤에 있어 바깥 AI가 보지 못했다. 까닭은 두 가지다.
+ *  1. 그림 가리기(redactImagesForPrompt)가 마크다운 그림만 보고 HTML <img src="data:…">는 그대로 두었다(Alter 모델에도 같은 낭비).
+ *  2. 바깥 AI는 칸 목록에 SLOT으로만 답하고 병합은 서버가 원본으로 하므로 HTML 골격이 필요 없는데도 원본·바탕 HTML을 둘 다 실었다.
+ * 그래서 그림은 HTML에서도 자리표시로 바꾸고, 바깥 AI에게는 HTML 대신 읽기용 글(표는 「|」로)만 싣는다.
+ */
+
+const DATA_OR_LONG = /^(data:image\/|https?:\/\/\S{180,})/i;
+
+/** HTML <img>의 data URL·아주 긴 주소를 <<KEEP_IMAGE_n>> 자리로. start는 앞서 바꾼 마크다운 그림 수. */
+export const redactHtmlImages = (html, start = 0) => {
+  let i = start;
+  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = tag.match(/\bsrc\s*=\s*(["'])([\s\S]*?)\1/i);
+    if (!src || !DATA_OR_LONG.test(src[2])) return tag;
+    i += 1;
+    return tag.replace(src[0], `src="<<KEEP_IMAGE_${i}>>"`);
+  });
+};
+
+/** 프롬프트용 그림 가리기: 마크다운 그림과 HTML <img>의 data URL·아주 긴 주소를 자리표시로(병합은 원본으로 한다). */
+export const redactImages = (text) => {
+  let i = 0;
+  const marked = String(text || "").replace(/!\[([^\]]*)\]\((data:image\/[^)]+|https?:\/\/[^)\s]{180,})\)/gi, (_, alt) => {
+    i += 1;
+    return `![${String(alt || "").trim() || "image"}](<<KEEP_IMAGE_${i}>>)`;
+  });
+  return redactHtmlImages(marked, i);
+};
+
+/**
+ * 「현재 응답 JSON」에 실을 값. 기안문 값은 그림을 가리고, 바깥 AI에게는 위 읽기용 문서로 대신해 싣지 않는다
+ * (기안문 HTML과 base64 로고가 그대로 실려 요청이 수만 자가 되던 것).
+ */
+export const promptCurrentResponses = (current = {}, fields = [], handoff = false) => {
+  const docIds = new Set(fields.filter((f) => String(f?.type || "") === "docResponse").map((f) => String(f.fieldId)));
+  return Object.fromEntries(
+    Object.entries(current || {}).map(([id, value]) => [id, docIds.has(id) && typeof value === "string" ? (handoff ? "(위 문서 참고)" : redactImages(value)) : value])
+  );
+};
+
+const ENTITIES = { "&nbsp;": " ", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
+
+/** 기안문을 읽기용 글로: 그림은 [그림], 칸은 「 | 」, 줄·문단은 줄바꿈. 채울 자리 표시((작성) 등)는 그대로 남는다. */
+export const docResponseReadingText = (html) =>
+  String(html || "")
+    .replace(/<img\b[^>]*>/gi, "[그림]")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "[그림]")
+    .replace(/<\/p>\s*(?=<\/t[dh]>)/gi, "")
+    .replace(/<\/(td|th)>\s*/gi, " | ")
+    .replace(/<(br|\/p|\/tr|\/li|\/h[1-6]|\/div)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (m) => ENTITIES[m])
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").replace(/(\s*\|\s*)+$/, "").trim())
+    .filter(Boolean)
+    .join("\n");
+
+const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max)}…`);
+
+/**
+ * 작성 대상 필드 한 칸(docResponse)의 양식 부분. Alter 모델은 원본·바탕(그림 가림)을, 바깥 AI(handoff)는 읽기용 글만 본다.
+ * @param {{ handoff?: boolean, template: string, base: string, limit: number }} p template·base는 그림을 가린 것
+ */
+export const docResponsePromptBlock = ({ handoff = false, template, base, limit }) =>
+  handoff
+    ? `  문서(읽기용, 채울 칸은 아래 writeSlots)=\n<<<DOC\n${clip(docResponseReadingText(base || template), limit) || "(없음)"}\n>>>`
+    : `  template=\n<<<TEMPLATE\n${clip(template, limit) || "(없음)"}\n>>>\n  baseDocument=\n<<<BASE\n${clip(base, limit) || "(없음)"}\n>>>`;
