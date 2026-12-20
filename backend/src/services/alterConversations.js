@@ -25,7 +25,7 @@ const normalizeStoredAttachments = (attachments = []) =>
     }))
     .filter((a) => a.kind === "text" || a.key);
 
-const withPreviewUrls = (rows, academyId) => {
+export const withPreviewUrls = (rows, academyId) => {
   const prefix = `${academyId}/alter/`;
   return (rows || []).map((row) => {
     const attachments = (row.attachments || []).map((a) => {
