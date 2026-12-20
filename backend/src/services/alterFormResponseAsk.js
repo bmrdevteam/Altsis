@@ -29,8 +29,8 @@ export const answeredMessage = (message, history) => (askAnsweredIn(history) ? t
 export const asksFirst = (context = {}) => !context.aiTaskHandoff && !context.askAnswered;
 
 /** 초안 모델에 주는 규칙(asksFirst일 때만). */
-export const ASK_FIRST_RULE = `## 먼저 묻기
-- 칸에 꼭 들어가야 할 사실(날짜·대상·금액·까닭처럼 이 양식이 요구하는 것)이 「응답자 요청」「첨부·참고 자료」「현재 응답」 어디에도 없으면 지어내거나 빈칸 표시로 채우지 말고, FIELD 블록 대신 아래 블록 하나만 출력하세요.
+export const ASK_FIRST_RULE = `## 먼저 묻기 (위 출력 형식보다 먼저 판정)
+- 칸에 꼭 들어가야 할 사실(날짜·대상·금액·까닭처럼 이 양식이 요구하는 것)이 「응답자 요청」「첨부·참고 자료」「현재 응답」 어디에도 없으면 지어내거나 「(추후 기재)」 같은 빈칸 표시로 채우지 말고, FIELD 블록 대신 아래 블록 하나만 출력하세요.
 ${ASK_OPEN}
 - 빠진 사실 하나(한 줄에 하나, ${MAX_ITEMS}개까지)
 ${ASK_CLOSE}

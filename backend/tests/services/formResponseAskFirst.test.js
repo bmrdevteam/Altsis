@@ -56,15 +56,24 @@ describe("묻는 블록 읽기", () => {
 });
 
 describe("응답 초안 실행기", () => {
-  test("사실이 빠지면 초안 없이 묻고, 턴 결과에 ask가 실린다", async () => {
-    fakeProvider.reply(ASK_REPLY);
+  test("기안문 칸이 요구하는 금액이 요청에 없으면 모델을 부르지 않고 묻는다(시험 서버: 「병원비 기안문 만들어줘」)", async () => {
     const out = await run(approvalContext());
-    expect(fakeProvider.userText(0)).toContain("## 먼저 묻기");
+    expect(fakeProvider.calls).toHaveLength(0);
+    expect(out.draft).toBeNull();
+    expect(out.text).toContain("- 금액");
+    expect(out.ask.question).toBe(out.text);
+    expect(out.ask.options[0].label).toBe(FILING_SAMPLE_OPTION);
+    expect(toSkillTurnResult("form-response-draft", { result: "draft" }, out).ask).toBe(out.ask);
+  });
+
+  test("코드가 못 보는 사실은 모델이 판정하고, 규칙은 출력 형식 뒤에 온다", async () => {
+    fakeProvider.reply(ASK_REPLY);
+    const out = await run(approvalContext(), "교재 24,300원 기안 올려 줘");
+    const prompt = fakeProvider.userText(0);
+    expect(prompt.indexOf("## 먼저 묻기")).toBeGreaterThan(prompt.indexOf("## 출력 형식"));
     expect(out.draft).toBeNull();
     expect(out.text).toContain("- 진료 날짜");
-    expect(out.ask.question).toBe(out.text);
     expect(fakeProvider.calls).toHaveLength(1);
-    expect(toSkillTurnResult("form-response-draft", { result: "draft" }, out).ask).toBe(out.ask);
   });
 
   test("이미 물은 뒤에는 규칙을 싣지 않고, 블록이 와도 초안으로 읽는다", async () => {
@@ -77,7 +86,7 @@ describe("응답 초안 실행기", () => {
 
   test("바깥 AI 요청(handoff)에는 규칙을 싣지 않는다", async () => {
     fakeProvider.reply(goodReply());
-    await run({ ...approvalContext(), aiTaskHandoff: true });
+    await run({ ...approvalContext(), aiTaskHandoff: true }, "교재 기안 올려 줘");
     expect(fakeProvider.userText(0)).not.toContain("## 먼저 묻기");
   });
 });
