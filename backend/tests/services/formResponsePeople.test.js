@@ -138,7 +138,7 @@ describe("실행기", () => {
 <<<FIELD f-appr type=approval>>>
 {"steps":{"1":"관리자뮤즈"}}
 <<<END_FIELD>>>`).reply("<<<FIELD f-doc type=docResponse>>>\n<<<SLOT (작성)>>>\n교재 구입 기안\n<<<END_SLOT>>>\n<<<END_FIELD>>>");
-    const out = await run("제목은 교재 구입 기안, 결재자는 관리자뮤즈로");
+    const out = await run("제목은 교재 구입 기안, 금액 24,300원, 결재자는 관리자뮤즈로");
     expect(fakeProvider.calls).toHaveLength(2); // 기안문(f-doc)만 다시 묻는다
     expect(fakeProvider.userText(1)).toContain("누락 필드 id: f-doc");
     expect(fakeProvider.userText(1)).not.toContain("f-circ");

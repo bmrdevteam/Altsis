@@ -11,7 +11,9 @@ const card = {
 describe("되묻기 카드", () => {
   test("서버 값을 카드로 확인하고, 선택지가 모자라면 보이지 않는다", () => {
     expect(askCardOf(card)).toEqual({ ...card, multiple: false, allowText: true });
-    expect(askCardOf({ question: "q", options: [{ label: "하나" }] })).toBeNull();
+    expect(askCardOf({ question: "q", options: [{ label: "하나" }] })).toEqual({ question: "q", options: [{ label: "하나" }], multiple: false, allowText: true });
+    expect(askCardOf({ question: "q", options: [{ label: "하나" }], allowText: false })).toBeNull();
+    expect(askCardOf({ question: "q", options: [] })).toBeNull();
     expect(askCardOf(null)).toBeNull();
   });
 

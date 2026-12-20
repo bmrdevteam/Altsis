@@ -74,7 +74,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -3098,25 +3098,13 @@ export const executeFormResponseDraftSkill = async ({
       !!String(f.template || "").trim()
   );
 
-  if (
-    writeMode === "create" &&
-    !userHint &&
-    !sourceText &&
-    !hasImageAttachments(context)
-  ) {
-    const err = new Error(
-      "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요."
-    );
+  if (writeMode === "create" && !userHint && !sourceText && !hasImageAttachments(context)) {
+    const err = new Error("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
     err.status = 400;
     err.code = AI_ERRORS.GENERATION_FAILED;
     throw err;
   }
-  if (
-    writeMode === "refine" &&
-    !hasCurrent &&
-    !hasDocTemplate &&
-    !userHint
-  ) {
+  if (writeMode === "refine" && !hasCurrent && !hasDocTemplate && !userHint) {
     const err = new Error(
       "다듬을 응답이 없습니다. 필드에 내용을 쓰거나 요청을 입력해 주세요."
     );
@@ -3244,6 +3232,9 @@ ${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 �
         ? `역할: 요청·자료를 바탕으로 지정 필드 초안을 만듭니다. docResponse는 작성 칸/추론 빈칸만 <<<SLOT>>>으로 채우세요.`
         : `역할: 요청·자료를 바탕으로 지정 필드의 응답 초안을 만듭니다.`;
 
+  // 날짜·금액처럼 글자로 확인되는 빠진 사실은 코드가 먼저 묻는다. 모델을 부르지 않는다(alterDocResponseFacts.js).
+  const factGaps = askFirst && writeMode === "create" && !hasImageAttachments(context) ? missingDocFacts(Object.values(docResponseBases), `${userHint}\n${sourceText}\n${currentJson}`) : null;
+  if (factGaps) return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage: null, draft: null, ...askFirstReply(factGaps, formTitle) };
   const prompt = `당신은 학교 양식 응답 작성 보조입니다. 응답자가 바로 검토·수정할 필드 값만 작성합니다.
 
 ${taskRules}
@@ -3252,7 +3243,7 @@ ${fillEmptyOnly ? "- 이미 값이 있는 필드는 건너뛰고 빈 칸만 채�
 ## 작성 지침
 ${guidelines || defaultSkillGuide(SKILL_IDS.FORM_RESPONSE_DRAFT)}
 
-${docFillRules}${askFirst ? `\n\n${ASK_FIRST_RULE}` : ""}
+${docFillRules}
 
 ## 양식
 제목: ${formTitle || "(미지정)"}
@@ -3288,7 +3279,7 @@ ${currentJson || "{}"}
 - FIELD 바로 다음에 작성 대상의 id를 그대로 쓰세요. 예: <<<FIELD 19cf85ff-7393-4416-8799-d40d1630e07b type=text>>>
 - \`id=\` 접두사·한국어 라벨을 FIELD 키로 쓰지 마세요.
 - docResponse에 writeSlots가 있으면 FIELD 안에 <<<SLOT …>>>/<<<END_SLOT>>> 만 넣는 것이 필수입니다. 표·양식 HTML 전체를 쓰지 마세요.
-- 본문에 <<<FIELD / <<<END_FIELD>>> 마커를 넣지 마세요.`;
+- 본문에 <<<FIELD / <<<END_FIELD>>> 마커를 넣지 마세요.${askFirst ? `\n\n${ASK_FIRST_RULE}` : ""}`;
 
   emit("step", {
     message:
