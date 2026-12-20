@@ -66,7 +66,7 @@ describe("응답 초안 재료 계약(빈 기안 대신 채울 칸 되묻기)", 
     const receipt = { kind: "image", key: "alt/alter/r.png", name: "영수증.png" };
     expect(resolveFormResponseDraftContext({ ctx: ctxOf(page({ attachments: [receipt] })) })).toBeNull();
     const asked = filingMaterialGap({ page: page(), material: "" });
-    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page(), { priorAnswer: asked.ask.question }) })).toBeNull();
+    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page(), { priorAnswer: asked.ask.question }) }).ctx.pageContext.askAnswered).toBe(true);
   });
 
   test("filingNeedsJudge: 응답 화면이 아니거나 칸이 없으면 보지 않는다", () => {
