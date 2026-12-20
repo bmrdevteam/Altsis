@@ -12,7 +12,7 @@ import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, hideOutgoing, restoreAliases } from 
 import { cleanAnswer } from "../alter/aiTask/answer.js";
 import { imageParts, readImageAnswer, readResearchAnswer, researchParts, skillParts } from "../alter/aiTask/kinds.js";
 import { assembleRequest, missingText } from "../alter/aiTask/bundle.js";
-import { buildAlterChatPageData } from "./alterCorePrompt.js";
+import { ALTER_SAFETY_ETHICS, ALTER_SAFETY_ETHICS_STAFF, buildAlterChatPageData } from "./alterCorePrompt.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { IMAGE_BYTES_MAX } from "../alter/core/limits.js";
 import { AlterMessage } from "../models/index.js";
@@ -42,6 +42,13 @@ export const screenMaterial = (context = {}) => {
   const where = String(context?.label || context?.contextLabel || "").trim();
   return { label: where ? `이 화면: ${where}` : "이 화면", text };
 };
+
+/**
+ * 바깥 AI에 보낼 스킬 시스템 지시. Alter 대화용 안전 지침(학생·교직원 대상 말투)은 교사가 쓰는 AI 앱에 맞지 않고
+ * 요청을 길게 만들 뿐이라 뺀다(2026-12-20 기안문 요청 품질). 스킬의 역할·출력 규칙은 그대로 둔다.
+ */
+export const handoffInstruction = (text) =>
+  [ALTER_SAFETY_ETHICS, ALTER_SAFETY_ETHICS_STAFF].reduce((out, block) => out.split(block).join(""), String(text || "")).trim();
 
 /** 묶음을 짓고 사람을 가린다(별칭은 aliases에 쌓임). 빠진 칸이 있으면 요청 대신 알리는 말을 돌려준다. */
 const assembled = (parts, { code, people, aliases }) => {
@@ -82,7 +89,7 @@ export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, 
     // 스킬이 붙잡기 오류를 제 오류로 감싸 던져도 붙잡은 말이 있으면 요청을 만든다. 그 밖의 오류(권한·화면 없음)는 그대로.
     if (!capture.captured) throw err;
   }
-  const out = assembled(skillParts({ label: kindLabel(kind, mode?.formType), said, call: capture.captured }), { code, people, aliases });
+  const out = assembled(skillParts({ label: kindLabel(kind, mode?.formType), said, call: { ...capture.captured, systemInstruction: handoffInstruction(capture.captured.systemInstruction) } }), { code, people, aliases });
   if (out.direct) return out;
   return {
     aiTask: { ...base, title: hideOutgoing(title, people, aliases).text, text: out.text, sections: out.sections, files: [] },
