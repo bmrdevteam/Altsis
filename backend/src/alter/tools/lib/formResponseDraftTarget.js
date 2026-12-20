@@ -13,7 +13,7 @@
 
 import { carriedImagesApply } from "../../core/turnImages.js";
 import { filingFormsLine } from "./filingForms.js";
-import { FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge } from "./filingAsk.js";
+import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge } from "./filingAsk.js";
 
 const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
 
@@ -57,7 +57,10 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints 
     if (gap) return gap;
     // 규칙이 바로 넘긴 턴(material 없음)인데 화면에 재료가 없으면 모델이 사용자 말을 보고 material로 다시 부르게 한다.
     if (hints?.material === undefined && filingNeedsJudge({ page: next, priorAnswer: ctx.priorAnswer })) return { stop: FILING_NEEDS_MATERIAL };
-    return next === page ? null : { ctx: { ...ctx, pageContext: next } };
+    // 앞 답이 되묻기였으면 초안 실행기가 다시 묻지 않고, 답만 온 말은 처음 요청과 합쳐 쓴다(alterFormResponseAsk.js).
+    if (!String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL)) return next === page ? null : { ctx: { ...ctx, pageContext: next } };
+    const first = String(ctx.taskRequest || "");
+    return { ctx: { ...ctx, pageContext: { ...next, askAnswered: true } }, ...(first.length > request.length && !request.includes(first) ? { request: first.includes(request) ? first : `${first}\n${request}` } : {}) };
   }
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
   return { stop: OFF_SCREEN_FILING };

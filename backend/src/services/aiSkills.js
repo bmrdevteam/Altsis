@@ -75,7 +75,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -3073,22 +3073,15 @@ export const executeFormResponseDraftSkill = async ({
   }
 
   const currentResponses = context.currentResponses || context.responses || {};
-  const currentJson = truncateText(
-    JSON.stringify(promptCurrentResponses(currentResponses, writableFields, !!context.aiTaskHandoff), null, 2),
-    PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CURRENT_CHARS || 12000
-  );
+  const currentJson = truncateText(JSON.stringify(promptCurrentResponses(currentResponses, writableFields, !!context.aiTaskHandoff), null, 2), PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CURRENT_CHARS || 12000);
   const sourceText = mergeContextSourceText(
     context,
     "",
     PROMPT_LIMITS.FORM_RESPONSE_DRAFT_SOURCE_CHARS || 12000
   );
-  const userHint = truncateText(
-    String(message || "").trim(),
-    PROMPT_LIMITS.FORM_RESPONSE_DRAFT_USER_HINT_CHARS || 2000
-  );
-  const attachments = Array.isArray(context.attachments)
-    ? context.attachments
-    : [];
+  const userHint = truncateText(String(message || "").trim(), PROMPT_LIMITS.FORM_RESPONSE_DRAFT_USER_HINT_CHARS || 2000);
+  const attachments = Array.isArray(context.attachments) ? context.attachments : [];
+  const askFirst = asksFirst(context); // 빠진 사실은 쓰기 전에 묻기(alterFormResponseAsk.js)
 
   const hasCurrent = writableFields.some((f) => {
     const v = currentResponses[f.fieldId];
@@ -3258,7 +3251,7 @@ ${fillEmptyOnly ? "- 이미 값이 있는 필드는 건너뛰고 빈 칸만 채�
 ## 작성 지침
 ${guidelines || defaultSkillGuide(SKILL_IDS.FORM_RESPONSE_DRAFT)}
 
-${docFillRules}
+${docFillRules}${askFirst ? `\n\n${ASK_FIRST_RULE}` : ""}
 
 ## 양식
 제목: ${formTitle || "(미지정)"}
@@ -3396,7 +3389,11 @@ ${currentJson || "{}"}
           : "응답 초안 작성 중",
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
-
+    const askItems = askFirst ? readAskFirst(generated.text) : null;
+    if (askItems) {
+      logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage });
+      return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage, draft: null, ...askFirstReply(askItems, formTitle) };
+    }
     const parsed = parseFormResponseDraftResponse(
       generated.text || "",
       fieldMetaForParse,

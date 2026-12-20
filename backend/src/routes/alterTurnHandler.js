@@ -12,6 +12,7 @@ import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
 import { keepReplay } from "../services/alterAiTaskKinds.js";
+import { answeredMessage, askAnsweredIn } from "../services/alterFormResponseAsk.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
@@ -263,13 +264,13 @@ export const runAlter = async (req, res) => {
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
-            priorWebApp: priorWebApp || undefined,
+            priorWebApp: priorWebApp || undefined, askAnswered: askAnsweredIn(history) || undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기
             // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
             resumeTurn: req._alterResume?.writeTurn,
             // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
             conversationId: conversationId || "",
           },
-          message,
+          message: runAs === SKILL_IDS.FORM_RESPONSE_DRAFT ? answeredMessage(message, history) : message,
           history,
           onEvent: sendEvent,
         }));
