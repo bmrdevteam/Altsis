@@ -2,12 +2,13 @@
  * AI 작업 요청 턴: 모델 없이 요청을 꾸리고(학생은 안 됨), 가져온 답변을 초안으로 읽는다.
  */
 import { buildAiTaskTurn, NO_SOURCE_TEXT, readAiTaskAnswer, SOURCE_MAX, STUDENT_TEXT, activitySourceText } from "../../src/services/alterAiTask.js";
+import { PART_MAX } from "../../src/alter/aiTask/bundle.js";
 
 const base = { academyId: "a1", user: { _id: "u1" }, seasonId: "s1", history: [] };
 const deps = { isStudent: async () => false, studentNames: async () => ["김철수"], guidelines: async () => "### 가정통신문\n존댓말로", code: () => "K7Q2M" };
 
 describe("buildAiTaskTurn", () => {
-  test("new document: no draft, a request with rules file, names masked", async () => {
+  test("new document: no draft, one request text holding guidelines and shape, names masked", async () => {
     const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "김철수 포함 2학년 체험학습 안내문" }, deps);
     expect(out.draft).toBeNull();
     expect(out.tokenUsage).toBeNull();
@@ -15,9 +16,19 @@ describe("buildAiTaskTurn", () => {
     expect(out.aiTask.kind).toBe("document");
     expect(out.aiTask.text).not.toContain("김철수");
     expect(out.aiTask.text).toContain("[Altsis #K7Q2M]");
-    expect(out.aiTask.files[0]).toMatchObject({ name: "작성 규칙.txt", role: "rules" });
-    expect(out.aiTask.files[0].text).toContain("존댓말로");
+    expect(out.aiTask.text).toContain("존댓말로");
+    expect(out.aiTask.text).toContain("## 돌려주는 모양");
+    expect(out.aiTask.files).toEqual([]);
     expect(out.text).toContain("1곳을 가렸어요");
+  });
+
+  test("new document carries the open screen's data as material, masked", async () => {
+    const chatSnapshot = { summary: "2학년 명단", items: [{ title: "김철수", fields: { 반: "2-1" } }], totalCount: 1 };
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "명단 안내문", context: { label: "명단", chatSnapshot } }, deps);
+    expect(out.aiTask.text).toContain("### 이 화면: 명단");
+    expect(out.aiTask.text).toContain("2학년 명단");
+    expect(out.aiTask.text).not.toContain("김철수");
+    expect(out.aiTask.sections.map((s) => s.label)).toContain("이 화면: 명단");
   });
 
   test("revise carries the current content as a file and takes its kind", async () => {
@@ -25,7 +36,9 @@ describe("buildAiTaskTurn", () => {
     const out = await buildAiTaskTurn({ ...base, mode: { revise: { from: "draft", messageId: "m1" } }, message: "5문항으로 늘려 줘" }, { ...deps, findSource });
     expect(out.aiTask.kind).toBe("activity");
     expect(out.aiTask.revise).toBe("draft");
-    expect(out.aiTask.files.map((f) => f.name)).toEqual(["작성 규칙.txt", "지금 활동.txt"]);
+    expect(out.aiTask.files).toEqual([]);
+    expect(out.aiTask.text).toContain("### 지금 활동");
+    expect(out.aiTask.text).toContain("독서 퀴즈");
     const none = await buildAiTaskTurn({ ...base, mode: { revise: { from: "draft", messageId: "m1" } }, message: "x" }, { ...deps, findSource: async () => null });
     expect(none.text).toBe(NO_SOURCE_TEXT);
     expect(none.aiTask).toBeUndefined();
@@ -34,19 +47,18 @@ describe("buildAiTaskTurn", () => {
   test("revise with the content sent from the screen needs no lookup", async () => {
     const out = await buildAiTaskTurn({ ...base, mode: { revise: { from: "screen", document: { title: "안내", content: "김철수 학부모님께" } } }, message: "표로" }, deps);
     expect(out.aiTask).toMatchObject({ kind: "document", revise: "screen", title: "안내 고치기" });
-    const src = out.aiTask.files.find((f) => f.role === "source");
-    expect(src.name).toBe("지금 문서.txt");
-    expect(src.text).toContain("# 안내");
-    expect(src.text).not.toContain("김철수");
+    expect(out.aiTask.text).toContain("### 지금 문서\n# 안내");
+    expect(out.aiTask.text).not.toContain("김철수");
   });
 
   test("students cannot; text attachments go as masked files", async () => {
     const student = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "x" }, { ...deps, isStudent: async () => true });
     expect(student.text).toBe(STUDENT_TEXT);
-    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "이 자료로", context: { attachments: [{ kind: "text", name: "일정.pdf", text: "김철수 9시" }, { kind: "image", name: "a.png" }] } }, deps);
-    const file = out.aiTask.files.find((f) => f.role === "attachment");
-    expect(file.name).toBe("일정.txt");
-    expect(file.text).not.toContain("김철수");
+    const out = await buildAiTaskTurn({ ...base, mode: { kind: "document" }, message: "이 자료로", context: { attachments: [{ kind: "text", name: "일정.pdf", text: "김철수 9시" }, { kind: "image", name: "a.png", text: "" }, { kind: "text", name: "긴.txt", text: `김철수 ${"가".repeat(PART_MAX)}` }] } }, deps);
+    expect(out.aiTask.text).toContain("### 첨부: 일정");
+    expect(out.aiTask.text).not.toContain("김철수");
+    expect(out.aiTask.files.map((f) => f.name)).toEqual(["긴.txt"]);
+    expect(out.aiTask.files[0].text).not.toContain("김철수");
   });
 });
 
