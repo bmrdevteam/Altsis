@@ -39,6 +39,7 @@ import {
 } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { readActivityFieldType } from "./activityFieldType.js";
+import { docResponsePromptBlock, promptCurrentResponses } from "./docResponseText.js";
 import { loadGuidelinesTemplateContext, resolveAlterContext } from "./seasonAiAccess.js";
 import { logAIUsage } from "./aiUsage.js";
 import { loadCourseActivityEvidence } from "./courseActivityEvidence.js";
@@ -3074,7 +3075,7 @@ export const executeFormResponseDraftSkill = async ({
 
   const currentResponses = context.currentResponses || context.responses || {};
   const currentJson = truncateText(
-    JSON.stringify(currentResponses, null, 2),
+    JSON.stringify(promptCurrentResponses(currentResponses, writableFields, !!context.aiTaskHandoff), null, 2),
     PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CURRENT_CHARS || 12000
   );
   const sourceText = mergeContextSourceText(
@@ -3182,14 +3183,7 @@ export const executeFormResponseDraftSkill = async ({
         const promptTemplate = redactImagesForPrompt(template);
         const promptBase = redactImagesForPrompt(baseDocument);
         return `- id=${f.fieldId} | type=${f.type} | label=${f.label || ""}
-  template=
-<<<TEMPLATE
-${truncateText(promptTemplate, templateLimit) || "(없음)"}
->>>
-  baseDocument=
-<<<BASE
-${truncateText(promptBase, templateLimit) || "(없음)"}
->>>
+${docResponsePromptBlock({ handoff: !!context.aiTaskHandoff, template: promptTemplate, base: promptBase, limit: templateLimit })}
   writeSlots=
 ${slotDesc.list || "(작성 칸 없음 — 골격 유지하며 빈칸만 채우기)"}
   imageNote=본문의 <<KEEP_IMAGE_n>> 은 기존 로고/이미지 자리입니다. 절대 data:image나 base64로 다시 쓰지 마세요.`;
