@@ -2,7 +2,8 @@
  * AI 작업 요청의 계약·요청문·답변 읽기(DB 없음).
  */
 import { answerCodeIn, answerMark, maskOutgoing, newTaskCode, NUMBER_MASK, requestMark } from "../contract.js";
-import { askFromConversation, isAsking, QUESTION_MAX, requestText, rulesText, taskTitle } from "../request.js";
+import { askFromConversation, isAsking, QUESTION_MAX, readerParts, taskTitle } from "../request.js";
+import { assembleRequest, missingSlots, missingText, NO_GUIDELINES, PART_MAX } from "../bundle.js";
 import { activityRead, ANSWER_MAX, cleanAnswer, countBlocks, DOC_CONTENT_MAX, FALLBACK_TITLE, joinContinuation, pageEnded, pageInAnswer, readDocumentAnswer, WEB_FALLBACK_TITLE } from "../answer.js";
 import { WEB_DOC_MAX_BYTES } from "../../core/webPage.js";
 
@@ -54,15 +55,36 @@ describe("request", () => {
     expect(lines).toEqual(["퀴즈 만들래", "(Alter가 물음: 몇 문항으로 할까요?)", "5문항"]);
   });
 
-  test("request text is short and points at the rules; activity rules carry the JSON shape", () => {
-    const text = requestText({ kind: "activity", code: "K7Q2M", lines: ["독서 퀴즈 5문항"], revise: { title: "독서 퀴즈" } });
-    expect(text).toContain("「독서 퀴즈」 활동을 고쳐 주세요");
-    expect(text).toContain(answerMark("K7Q2M"));
-    const rules = rulesText({ kind: "activity", code: "K7Q2M", guidelines: "", revise: true });
-    expect(rules).toContain('"fields"');
-    expect(rules).toContain("correctAnswer");
-    expect(rules).toContain("전체를 주세요");
-    expect(rulesText({ kind: "document", code: "K7Q2M", guidelines: "### 가정통신문\n존댓말" })).toContain("존댓말");
+  test("reader parts carry the ask, the shape for the kind, and the revise line", () => {
+    const parts = readerParts({ kind: "activity", lines: ["독서 퀴즈 5문항"], revise: { title: "독서 퀴즈" }, extra: [null, { label: "이 화면", text: "보드 글 3개" }] });
+    expect(parts.title).toContain("「독서 퀴즈」 활동을 고쳐 주세요");
+    expect(parts.material.map((p) => p.label)).toEqual(["선생님 말", "이 화면"]);
+    expect(parts.shape).toContain('"fields"');
+    expect(parts.shape).toContain("correctAnswer");
+    expect(parts.shape).toContain("전체를 주세요");
+  });
+});
+
+describe("request bundle", () => {
+  const full = { code: "K7Q2M", title: "문서 초안을 부탁해요.", task: "안내문을 써 주세요.", material: [{ label: "선생님 말", text: "체험학습 안내" }], guidelines: "### 가정통신문\n존댓말", shape: "본문은 마크다운으로" };
+
+  test("one text holds the task, material, school guidelines and the answer shape", () => {
+    const { text, sections } = assembleRequest(full);
+    expect(text.startsWith(requestMark("K7Q2M"))).toBe(true);
+    for (const part of ["## 할 일", "안내문을 써 주세요.", "### 선생님 말", "체험학습 안내", "## 학교 지침", "존댓말", "## 돌려주는 모양", answerMark("K7Q2M"), "- 본문은 마크다운으로"]) expect(text).toContain(part);
+    expect(sections.map((s) => s.label)).toEqual(["할 일", "선생님 말", "학교 지침"]);
+  });
+
+  test("a missing slot stops the request and names it; no guidelines is said out loud", () => {
+    expect(missingSlots({ ...full, task: " ", material: [{ label: "x", text: "" }], shape: "" })).toEqual(["할 일", "자료", "돌려줄 모양"]);
+    expect(assembleRequest({ ...full, material: [] }).missing).toEqual(["자료"]);
+    expect(missingText(["자료"])).toContain("빠진 것: 자료");
+    expect(assembleRequest({ ...full, guidelines: "" }).text).toContain(NO_GUIDELINES);
+  });
+
+  test("a part over the cap is cut and says so", () => {
+    const { text } = assembleRequest({ ...full, material: [{ label: "이 화면", text: "가".repeat(PART_MAX + 5) }] });
+    expect(text).toContain("(여기서 잘렸어요: 전체");
   });
 });
 

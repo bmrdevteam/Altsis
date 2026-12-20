@@ -8,7 +8,7 @@ import { toPublicAlterError } from "../alter/core/errors.js";
 import { ANSWER_MAX, tooLongText } from "../alter/aiTask/answer.js";
 import { logger } from "../log/logger.js";
 import { ownAssistantMessage, readAiTaskAnswer, recordAnswer } from "../services/alterAiTask.js";
-import { appendAlterTurnOrStartNew } from "../services/alterConversations.js";
+import { appendAlterTurnOrStartNew, withPreviewUrls } from "../services/alterConversations.js";
 
 const fail = (res, status, message) => res.status(status).send({ code: status === 404 ? "NOT_FOUND" : "INVALID_INPUT", message });
 
@@ -37,7 +37,9 @@ export const answer = async (req, res) => {
       assistantAttachments: (result.images || []).map((img) => ({ kind: "image", name: img.alt || "AI가 그린 그림", key: img.key, mimeType: img.mimeType || "image/png" })),
     });
     const answered = await recordAnswer(req.user.academyId, found.msg._id, read);
-    return res.status(200).send({ conversationId: String(saved?.conversation?._id || ""), messages: saved?.messages || [], answered });
+    // 받은 그림은 저장 키만 있으니 보기 주소를 붙여 돌려준다. 붙이지 않으면 대화를 다시 열 때까지 그림이 안 보였다(2026-12-20).
+    const messages = withPreviewUrls(saved?.messages || [], req.user.academyId);
+    return res.status(200).send({ conversationId: String(saved?.conversation?._id || ""), messages, answered });
   } catch (err) {
     const pub = toPublicAlterError(err);
     if (pub.status >= 500) logger.error(`alter ai task answer: ${err?.message}`);
