@@ -168,13 +168,47 @@ export const aiTaskMessageForAnswer = (messages: Array<{ id: string; aiTask?: TA
   return msg ? msg.aiTask?.messageId || msg.id : null;
 };
 
-/** 복사해 둔 그림(클립보드). 읽을 수 없으면 null이라 화면이 「그림 고르기」를 연다. */
+/** 글 속 그림(data URL)을 Blob으로. 앱이 그림을 HTML(<img src="data:…">)로 복사할 때가 있다. */
+const DATA_IMAGE = /data:(image\/[a-z+.-]+);base64,([A-Za-z0-9+/=\s]+)/i;
+export const imageFromDataUrlText = (text: string): Blob | null => {
+  const match = String(text || "").match(DATA_IMAGE);
+  if (!match) return null;
+  try {
+    const bin = atob(match[2].replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: match[1].toLowerCase() });
+  } catch {
+    return null;
+  }
+};
+
+const blobText = (blob: Blob) =>
+  typeof blob.text === "function"
+    ? blob.text()
+    : new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => resolve("");
+        reader.readAsText(blob);
+      });
+
+/**
+ * 복사해 둔 그림(클립보드). 그림 종류는 모두 받고(image/*), 그림이 HTML 안에 data URL로 들어 있어도 꺼낸다.
+ * 읽을 수 없으면 null이라 화면이 「그림 고르기」를 연다(브라우저가 클립보드 읽기를 막는 경우).
+ */
 export const readCopiedImage = async (nav: Pick<Navigator, "clipboard"> = navigator): Promise<Blob | null> => {
   try {
     const items = (await nav.clipboard?.read?.()) || [];
     for (const item of items) {
-      const type = item.types.find((t) => /^image\/(png|jpeg|webp)$/.test(t));
+      const type = item.types.find((t) => /^image\//i.test(t));
       if (type) return await item.getType(type);
+    }
+    for (const item of items) {
+      for (const type of item.types.filter((t) => t === "text/html" || t === "text/plain")) {
+        const found = imageFromDataUrlText(await blobText(await item.getType(type)));
+        if (found) return found;
+      }
     }
     return null;
   } catch {

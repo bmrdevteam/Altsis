@@ -8,7 +8,7 @@
  * 이름 별칭 표는 요청 말에 숨겨 둔다(AlterMessage.aiTaskReplay, 기록 목록에 싣지 않음).
  */
 import mongoose from "mongoose";
-import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, aliasOutgoing, maskOutgoing, restoreAliases } from "../alter/aiTask/contract.js";
+import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, hideOutgoing, restoreAliases } from "../alter/aiTask/contract.js";
 import { cleanAnswer } from "../alter/aiTask/answer.js";
 import { imageParts, readImageAnswer, readResearchAnswer, researchParts, skillParts } from "../alter/aiTask/kinds.js";
 import { assembleRequest, missingText } from "../alter/aiTask/bundle.js";
@@ -43,12 +43,12 @@ export const screenMaterial = (context = {}) => {
   return { label: where ? `이 화면: ${where}` : "이 화면", text };
 };
 
-/** 묶음을 짓고 이름을 가린다. 빠진 칸이 있으면 요청 대신 알리는 말을 돌려준다. */
-const assembled = (parts, { code, names, aliases = null }) => {
+/** 묶음을 짓고 사람을 가린다(별칭은 aliases에 쌓임). 빠진 칸이 있으면 요청 대신 알리는 말을 돌려준다. */
+const assembled = (parts, { code, people, aliases }) => {
   const built = assembleRequest({ code, ...parts });
   if (built.missing) return { direct: plain(missingText(built.missing)) };
-  const masked = aliases ? aliasOutgoing(built.text, names, aliases) : maskOutgoing(built.text, names);
-  return { text: masked.text, sections: built.sections, masked: masked.masked };
+  const hidden = hideOutgoing(built.text, people, aliases);
+  return { text: hidden.text, sections: built.sections, masked: hidden.masked };
 };
 
 /**
@@ -56,15 +56,20 @@ const assembled = (parts, { code, names, aliases = null }) => {
  * 스킬 길에서 스킬이 모델 없이 끝나면(예: 고르는 칸만) 그 결과를 그대로 돌려준다(direct).
  * @returns {Promise<{ aiTask: object, replay?: object, masked: number } | { direct: object }>}
  */
-export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, message, history, context, said, code, names }, deps = {}) => {
+export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, message, history, context, said, code, people }, deps = {}) => {
   const meta = AI_TASK_KINDS[kind];
   const title = `${kindLabel(kind, mode?.formType)}${said ? ` · ${said.slice(0, 30)}` : ""}`;
   const base = { code, kind, title, createdAt: new Date().toISOString(), ...(kind === "form" && mode?.formType ? { formType: mode.formType } : {}) };
+  const aliases = {};
   if (meta.via === "image" || meta.via === "research") {
     const screen = screenMaterial(context);
-    const out = assembled((meta.via === "image" ? imageParts : researchParts)({ said, screen }), { code, names });
+    const out = assembled((meta.via === "image" ? imageParts : researchParts)({ said, screen }), { code, people, aliases });
     if (out.direct) return out;
-    return { aiTask: { ...base, title: maskOutgoing(title, names).text, text: out.text, sections: out.sections, files: [] }, masked: out.masked };
+    return {
+      aiTask: { ...base, title: hideOutgoing(title, people, aliases).text, text: out.text, sections: out.sections, files: [] },
+      replay: { aliases },
+      masked: out.masked,
+    };
   }
   const ctx = skillContext(kind, mode, context);
   const capture = captureFirstCall();
@@ -77,11 +82,10 @@ export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, 
     // 스킬이 붙잡기 오류를 제 오류로 감싸 던져도 붙잡은 말이 있으면 요청을 만든다. 그 밖의 오류(권한·화면 없음)는 그대로.
     if (!capture.captured) throw err;
   }
-  const aliases = {};
-  const out = assembled(skillParts({ label: kindLabel(kind, mode?.formType), said, call: capture.captured }), { code, names, aliases });
+  const out = assembled(skillParts({ label: kindLabel(kind, mode?.formType), said, call: capture.captured }), { code, people, aliases });
   if (out.direct) return out;
   return {
-    aiTask: { ...base, title: aliasOutgoing(title, names, aliases).text, text: out.text, sections: out.sections, files: [] },
+    aiTask: { ...base, title: hideOutgoing(title, people, aliases).text, text: out.text, sections: out.sections, files: [] },
     replay: { skill: meta.skill, seasonId: String(seasonId || ""), context: ctx, message, aliases },
     masked: out.masked,
   };
@@ -109,7 +113,7 @@ export const readKindAnswer = async ({ academyId, user, task, text, image, repla
     return { result: plain(`AI가 그린 그림을 받았어요(${kb}KB).`, { images: [{ key: stored.key, url: stored.url, mimeType: stored.mimeType, alt: task.title || "AI가 그린 그림" }] }) };
   }
   if (meta.via === "research") {
-    const read = readResearchAnswer(text);
+    const read = readResearchAnswer(restoreAliases(text, replay?.aliases));
     if (read.error) return read;
     return { result: plain(`AI가 조사한 것을 받았어요. ${read.read}.\n\n${read.body}`) };
   }
