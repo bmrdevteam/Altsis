@@ -8,7 +8,9 @@
  * 답을 받을 때 이름으로 되돌린다(restoreAliases). 모든 길(문서·활동·스킬·그림·조사)이 이 하나를 쓴다.
  */
 
-const HANGUL = /[가-힣]/;
+/** 한글 음절 범위(이름 경계 판단용, 사용자 말 판정 아님). */
+const SYLLABLES = "\\uAC00-\\uD7A3";
+const hasSyllable = (text) => [...text].some((ch) => ch >= "\uAC00" && ch <= "\uD7A3");
 const PREFIX = { student: "학생", teacher: "교사" };
 const OTHER = "사람";
 /** 이보다 짧은 아이디는 낱말과 헷갈려 가리지 않는다. */
@@ -39,7 +41,7 @@ export const peopleList = (rows = []) => {
 const tokenPattern = (token, kind) => {
   const body = escapeRegex(token);
   if (kind === "id") return `(?<![A-Za-z0-9_.@-])${body}(?![A-Za-z0-9_])`;
-  if (token.length < 3 && HANGUL.test(token)) return `(?<![가-힣])${body}(?![가-힣])`;
+  if (token.length < 3 && hasSyllable(token)) return `(?<![${SYLLABLES}])${body}(?![${SYLLABLES}])`;
   return body;
 };
 
