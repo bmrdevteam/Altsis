@@ -1,7 +1,8 @@
 /**
  * AI 작업 요청의 계약·요청문·답변 읽기(DB 없음).
  */
-import { answerCodeIn, answerMark, maskOutgoing, newTaskCode, NUMBER_MASK, requestMark } from "../contract.js";
+import { answerCodeIn, answerMark, hideOutgoing, newTaskCode, NUMBER_MASK, requestMark, restoreAliases } from "../contract.js";
+import { hidePeople, peopleList } from "../people.js";
 import { askFromConversation, isAsking, QUESTION_MAX, readerParts, taskTitle } from "../request.js";
 import { assembleRequest, missingSlots, missingText, NO_GUIDELINES, PART_MAX } from "../bundle.js";
 import { activityRead, ANSWER_MAX, cleanAnswer, countBlocks, DOC_CONTENT_MAX, FALLBACK_TITLE, joinContinuation, pageEnded, pageInAnswer, readDocumentAnswer, WEB_FALLBACK_TITLE } from "../answer.js";
@@ -24,11 +25,42 @@ describe("contract", () => {
     expect(answerCodeIn("그냥 말")).toBe("");
   });
 
-  test("student names and id-like numbers are masked", () => {
-    const out = maskOutgoing("김철수 학생 연락처 010-1234-5678", ["김철수"]);
-    expect(out.text).not.toContain("김철수");
-    expect(out.text).toContain(NUMBER_MASK);
-    expect(out.masked).toBe(2);
+  test("people's names and login ids become aliases; id-like numbers are masked", () => {
+    const people = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
+    const out = hideOutgoing("김철수(chulsoo01) 학생 연락처 010-1234-5678", people, {});
+    expect(out.text).toBe(`학생1(학생1) 학생 연락처 ${NUMBER_MASK}`);
+    expect(out.masked).toBe(3);
+    expect(restoreAliases(out.text, out.aliases)).toContain("김철수(김철수)");
+  });
+});
+
+describe("people", () => {
+  // 2026-12-20 휴대폰 확인: 응답 화면 요청에 응답자 이름 「관리자뮤즈」와 아이디 「adminMuse」가 그대로 나갔다.
+  const rows = [
+    { name: "김철수", userId: "chulsoo01", role: "student" },
+    { name: "관리자뮤즈", userId: "adminMuse" },
+    { name: "박선생", userId: "teachpark", role: "teacher" },
+    { name: "박선생", userId: "teachpark" },
+    { name: "이수", userId: "lee", role: "student" },
+  ];
+  const people = peopleList(rows);
+
+  test("teachers, admins and users outside the season are hidden too, with role-shaped aliases", () => {
+    const out = hidePeople("응답자: 관리자뮤즈 (adminMuse), 담임 박선생, 학생 김철수", people, {});
+    expect(out.text).toBe("응답자: 사람1 (사람1), 담임 교사1, 학생 학생1");
+    expect(out.aliases).toEqual({ 관리자뮤즈: "사람1", 박선생: "교사1", 김철수: "학생1" });
+  });
+
+  test("short names only as whole words; short ids are left alone", () => {
+    const out = hidePeople("이수 학생, 이수학 공부, lee", people, {});
+    expect(out.text).toBe("학생1 학생, 이수학 공부, lee");
+  });
+
+  test("aliases continue across calls and never collide", () => {
+    const aliases = {};
+    hidePeople("김철수", people, aliases);
+    const next = hidePeople("박선생과 김철수", people, aliases);
+    expect(next.text).toBe("교사1과 학생1");
   });
 });
 
