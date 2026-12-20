@@ -29,3 +29,4 @@ export {
 
 export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
+export { ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst } from "./alterFormResponseAsk.js";

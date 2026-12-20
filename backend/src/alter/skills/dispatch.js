@@ -138,6 +138,8 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
     academy: ctx?.academy,
     mode: "chat",
   });
+  // 실행기가 쓰기 전에 물었으면(응답 초안의 빠진 사실) 되묻기 카드로 턴을 끝낸다. 재료 계약의 되묻기와 같은 모양이다.
+  if (result?.ask) return { text: result.text, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT", ask: result.ask };
   const applicable = hasApplicableDraft(result?.draft);
   const saved = applicable ? await saveCard({ academyId, ctx, capability, draft: result.draft }) : null;
   const base = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
@@ -224,7 +226,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       reasonCode: plan.reasonCode,
     };
   }
-  const asked = String(request || ctx?.message || "").trim();
+  let asked = String(request || ctx?.message || "").trim();
   let note = "";
   const resolve = contextResolvers.get(id);
   if (resolve) {
@@ -233,6 +235,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       return { text: found.stop, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT", ...(found.ask ? { ask: found.ask } : {}) };
     }
     if (found?.ctx) ctx = found.ctx;
+    if (found?.request) asked = found.request; // 되묻기 답이면 처음 요청과 합친 요청(formResponseDraftTarget.js)
     note = found?.note || "";
   }
   const missing = missingContext(capability, ctx?.pageContext);

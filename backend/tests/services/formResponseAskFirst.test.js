@@ -1,0 +1,95 @@
+/**
+ * 응답 초안: 빠진 사실은 쓰기 전에 묻는다(2026-12-20 「앞당겨 만들기」, services/alterFormResponseAsk.js).
+ */
+jest.mock("../../src/services/aiProvider.js", () =>
+  require("../helpers/fakeProvider.js").mockAiProviderModule()
+);
+jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
+
+import { executeFormResponseDraftSkill } from "../../src/services/aiSkills.js";
+import { answeredMessage, askAnsweredIn, askFirstReply, asksFirst, readAskFirst } from "../../src/services/alterFormResponseAsk.js";
+import { toSkillTurnResult } from "../../src/services/aiDrafts/registry.js";
+import { FILING_ASK_TAIL, FILING_SAMPLE_OPTION } from "../../src/alter/tools/lib/filingAsk.js";
+import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
+import { fakeProvider } from "../helpers/fakeProvider.js";
+import { academy, approvalContext, goodReply } from "../fixtures/approvalForm.js";
+
+const run = (context, message = "병원비 기안문 만들어 줘") =>
+  executeFormResponseDraftSkill({
+    academyId: "test",
+    user: { _id: "u1", userId: "teacher01" },
+    academy: academy(),
+    season: null,
+    school: null,
+    context,
+    message,
+  });
+
+const ASK_REPLY = "<<<ASK>>>\n- 진료 날짜\n- 청구 금액\n<<<END_ASK>>>";
+
+beforeEach(() => fakeProvider.reset());
+
+describe("묻는 블록 읽기", () => {
+  test("글머리를 떼고 5개까지, 블록이 없으면 null", () => {
+    expect(readAskFirst(ASK_REPLY)).toEqual(["진료 날짜", "청구 금액"]);
+    expect(readAskFirst("<<<FIELD f-title type=text>>>\n제목\n<<<END_FIELD>>>")).toBeNull();
+    expect(readAskFirst("<<<ASK>>>\n<<<END_ASK>>>")).toBeNull();
+    const many = `<<<ASK>>>\n${[1, 2, 3, 4, 5, 6, 7].map((n) => `${n}. 사실${n}`).join("\n")}\n<<<END_ASK>>>`;
+    expect(readAskFirst(many)).toEqual(["사실1", "사실2", "사실3", "사실4", "사실5"]);
+  });
+
+  test("묻는 답은 재료 계약과 같은 꼬리·견본 보기를 단다", () => {
+    const out = askFirstReply(["진료 날짜"], "지출 기안");
+    expect(out.text.endsWith(FILING_ASK_TAIL)).toBe(true);
+    expect(out.text).toContain("「지출 기안」");
+    expect(out.ask.options.map((o) => o.label)).toEqual([FILING_SAMPLE_OPTION]);
+    expect(out.ask.allowText).toBe(true);
+  });
+
+  test("바깥 AI 요청이거나 이미 물은 뒤면 묻지 않는다", () => {
+    expect(asksFirst({})).toBe(true);
+    expect(asksFirst({ aiTaskHandoff: true })).toBe(false);
+    expect(asksFirst({ askAnswered: true })).toBe(false);
+    expect(askAnsweredIn([{ role: "user", content: "기안" }, { role: "assistant", content: `더 필요해요.\n${FILING_ASK_TAIL}` }])).toBe(true);
+    expect(askAnsweredIn([{ role: "assistant", content: "초안을 만들었어요." }])).toBe(false);
+  });
+});
+
+describe("응답 초안 실행기", () => {
+  test("사실이 빠지면 초안 없이 묻고, 턴 결과에 ask가 실린다", async () => {
+    fakeProvider.reply(ASK_REPLY);
+    const out = await run(approvalContext());
+    expect(fakeProvider.userText(0)).toContain("## 먼저 묻기");
+    expect(out.draft).toBeNull();
+    expect(out.text).toContain("- 진료 날짜");
+    expect(out.ask.question).toBe(out.text);
+    expect(fakeProvider.calls).toHaveLength(1);
+    expect(toSkillTurnResult("form-response-draft", { result: "draft" }, out).ask).toBe(out.ask);
+  });
+
+  test("이미 물은 뒤에는 규칙을 싣지 않고, 블록이 와도 초안으로 읽는다", async () => {
+    fakeProvider.reply(goodReply());
+    const out = await run({ ...approvalContext(), askAnswered: true }, "12월 10일, 24,300원");
+    expect(fakeProvider.userText(0)).not.toContain("## 먼저 묻기");
+    expect(out.draft).not.toBeNull();
+    expect(out.ask).toBeUndefined();
+  });
+
+  test("바깥 AI 요청(handoff)에는 규칙을 싣지 않는다", async () => {
+    fakeProvider.reply(goodReply());
+    await run({ ...approvalContext(), aiTaskHandoff: true });
+    expect(fakeProvider.userText(0)).not.toContain("## 먼저 묻기");
+  });
+});
+
+describe("답만 온 턴은 처음 요청을 잊지 않는다", () => {
+  test("taskRequest가 빠진 사실 물음 앞의 요청까지 합친다", () => {
+    const history = [
+      { role: "user", content: "병원비 기안문 만들어 줘" },
+      { role: "assistant", content: `쓸 사실이 더 필요해요.\n- 진료 날짜\n${FILING_ASK_TAIL}` },
+    ];
+    expect(taskRequest("12월 10일", history)).toBe("병원비 기안문 만들어 줘\n12월 10일");
+    expect(answeredMessage("12월 10일", history)).toBe("병원비 기안문 만들어 줘\n12월 10일");
+    expect(answeredMessage("12월 10일", [{ role: "assistant", content: "초안을 만들었어요." }])).toBe("12월 10일");
+  });
+});
