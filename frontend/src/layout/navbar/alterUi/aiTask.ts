@@ -34,6 +34,18 @@ const KINDS = Object.keys(KIND_LABEL) as TAiTaskKind[];
 export const modeSkill = (mode: TAiTaskMode | null) =>
   mode?.kind === "response" ? "form-response-draft" : mode?.kind === "syllabus" ? "syllabus-draft" : mode?.kind === "form" ? "form-draft" : null;
 
+/** 계획 카드(스킬 준비)에서 「AI 작업 요청」으로 맡길 일. 바깥 AI가 받을 수 없는 스킬이면 null. */
+export const planAiTaskMode = (
+  prepKind: string | null,
+  { refine = false, screen = null, formType }: { refine?: boolean; screen?: TAiTaskMode | null; formType?: string }
+): TAiTaskMode | null => {
+  if (prepKind === "form-response") return { kind: "response" };
+  if (prepKind === "syllabus") return { kind: "syllabus" };
+  if (prepKind === "form") return formType && formType in FORM_TYPE_LABEL ? { kind: "form", formType: formType as TAiTaskFormType } : null;
+  if (prepKind === "document" || prepKind === "activity") return (refine && screen) || { kind: prepKind };
+  return null;
+};
+
 /** 받는 것이 그림인 일. */
 export const takesImage = (task: Pick<TAiTask, "kind">) => task.kind === "image";
 

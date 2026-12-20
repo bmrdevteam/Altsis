@@ -54,3 +54,58 @@
     color: var(--text-color);
   }
 }
+
+// 계획 카드 한 줄(재료가 다 있을 때). 누르면 설정이 펼쳐진다.
+.planLine {
+  all: unset;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  color: var(--text-color);
+
+  &::after {
+    content: " ▸";
+    color: var(--accent-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+// 계획 카드 세 줄(빠진 재료가 있을 때): 할 일·자리·빠진 것.
+.planLines {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 4px 0 0;
+  font-size: 13px;
+
+  dt {
+    color: var(--accent-3);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text-color);
+    min-width: 0;
+  }
+}
+
+.planMissing {
+  all: unset;
+  cursor: pointer;
+  color: var(--alter-brand-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--alter-brand-2);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
