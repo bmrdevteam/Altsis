@@ -5,11 +5,12 @@
  * - 호환: (이곳에 입력하세요.) / (이곳에 입력하세요)
  * - 명시 칸이 없으면 빈 표 셀·라벨:·밑줄 등을 추론 슬롯으로 사용
  */
+import { redactImages } from "./docResponseText.js";
 
 /** `(작성)` 또는 `(…작성)` — 줄바꿈·중첩 괄호 없음 */
 const STANDARD_SLOT_RE = /\((?:작성|[^\n()]{1,40}?작성)\)/g;
-/** `(기입)` `(입력)` `(내용)` */
-const FILL_IDIOM_RE = /\((?:기입|입력|내용)\)/g;
+/** `(기입)` `(입력)` `(내용)`, 그리고 `(일시 입력)`·`(대상 기입)`처럼 무엇을 적을지 붙은 것(2026-12-20 기안문: 칸으로 못 읽어 빈 채 남음) */
+const FILL_IDIOM_RE = /\((?:기입|입력|내용|[^\n()]{1,40}?\s(?:기입|입력))\)/g;
 /** 기존 양식 호환 */
 const LEGACY_SLOT_RE = /\(이곳에\s*입력하세요\.?\)/g;
 
@@ -45,18 +46,8 @@ export const hasDocResponseMarkers = (text, base = "") => {
 
 const MAX_INFERRED_SLOTS = 20;
 
-/** data URI·초장 URL 이미지는 프롬프트에 넣지 않고 자리만 남긴다 */
-export const redactImagesForPrompt = (markdown) => {
-  let i = 0;
-  return String(markdown || "").replace(
-    /!\[([^\]]*)\]\((data:image\/[^)]+|https?:\/\/[^)\s]{180,})\)/gi,
-    (_, alt) => {
-      i += 1;
-      const label = String(alt || "").trim() || "image";
-      return `![${label}](<<KEEP_IMAGE_${i}>>)`;
-    }
-  );
-};
+/** data URI·초장 URL 이미지는 프롬프트에 넣지 않고 자리만 남긴다(마크다운 그림과 HTML <img> 모두, docResponseText.js) */
+export const redactImagesForPrompt = redactImages;
 
 /**
  * AI가 넣은 깨진/불필요 이미지·base64 잔여물을 제거한다.
