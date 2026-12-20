@@ -22,7 +22,7 @@ export type TAiTask = {
 };
 type TReviseContent = { document?: { title: string; content: string }; activity?: Record<string, unknown> };
 export type TAiTaskMode =
-  | { kind: TAiTaskKind; formType?: TAiTaskFormType; revise?: undefined }
+  | { kind: TAiTaskKind; formType?: TAiTaskFormType; revise?: undefined; draftValues?: Record<string, unknown> }
   | { kind?: undefined; revise: ({ from: "draft" | "screen" } & TReviseContent) };
 
 export const AI_TASK_NAME = "AI 작업 요청";
@@ -77,11 +77,14 @@ export const modeLabel = (mode: TAiTaskMode | null) =>
       ? `${AI_TASK_NAME} · 고치기`
       : `${AI_TASK_NAME} · ${mode.kind === "form" && mode.formType ? FORM_TYPE_LABEL[mode.formType] : KIND_LABEL[mode.kind]}`;
 
-/** 초안 카드의 초안을 고칠 거리로(문서는 제목·본문, 활동은 활동 그대로). 다른 초안이면 null. */
+/** 초안 카드의 초안을 고칠 거리로(문서는 제목·본문, 활동은 활동 그대로, 응답은 칸 값). 다른 초안이면 null. */
 export const reviseFromDraft = (draft: any): TAiTaskMode | null => {
   if (draft?.kind === "document" && typeof draft.content === "string") {
     return { revise: { from: "draft", document: { title: String(draft.title || ""), content: draft.content } } };
   }
+  // 응답 초안: 그 초안 칸 값을 지금 응답으로 실어 응답 스킬로 다듬는다(서버 alterAiTaskKinds.skillContext).
+  const byField = draft?.kind === "form-response" ? draft.rows?.[0]?.byField || draft.byField : null;
+  if (byField && typeof byField === "object" && Object.keys(byField).length) return { kind: "response", draftValues: byField };
   if (draft?.kind === "activity" && Array.isArray(draft.fields)) {
     return { revise: { from: "draft", activity: { title: draft.title, description: draft.description, fields: draft.fields, settings: draft.settings } } };
   }
