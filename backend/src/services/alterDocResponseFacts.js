@@ -7,43 +7,42 @@
  * 사진 자료가 붙은 요청은 사진에 사실이 있을 수 있어 이 판정을 쓰지 않는다(그때는 모델이 묻기 규칙으로 판정).
  */
 import { resolveDocResponseSlots } from "./formResponseSlots.js";
+import { mentionedDates } from "../alter/core/koDates.js";
 
 const MAX_ITEMS = 5;
 const PLACEHOLDER_RE = /\([^()\n]{1,40}\)/g;
-const SLOT_WORDS_RE = /\s*(?:작성|입력|기입|내용|본문)\s*/g;
 /** 신청·작성한 날은 오늘이라 묻지 않는다. */
 const FILED_DAY_RE = /(?:기안|작성|신청|제출|등록|보고|결재)\s*(?:일|일자|날짜)|요일/;
-const DATE_NEED_RE = /일시|날짜|일자|기간|[가-힣]{1,4}일$/;
-const AMOUNT_NEED_RE = /금액|비용|액수|예산|단가|합계|총액|[가-힣]{1,3}(?:비|금)$/;
-const DATE_SAID_RE =
-  /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}|(?<![\d,])\d{1,2}[./]\d{1,2}(?![\d,])|\d{1,2}\s*일\s*(?:부터|까지|에|~)|오늘|내일|모레|어제|그제|(?:이번|다음|지난)\s*주|[월화수목금토일]요일/;
+/** 칸 이름이 요구하는 값: 금액(…비·…금 포함)인가 날짜(…일 포함)인가. */
+const NEED_RE = /(?<amount>금액|비용|액수|예산|단가|합계|총액|[가-힣]{1,3}(?:비|금)$)|(?<date>일시|날짜|일자|기간|[가-힣]{1,4}일$)/;
+/** 요청에 금액 값이 있는가(숫자·한자어 수 + 원, 무료). 날짜 값은 core/koDates.js mentionedDates가 읽는다. */
+/** 공문 날짜 꼴 「2026. 12. 18.」(mentionedDates가 읽지 않는 꼴). */
+const DOTTED_DATE_RE = /(?<![\d.])\d{4}\.\s*\d{1,2}\.\s*\d{1,2}(?!\d)/;
 const AMOUNT_SAID_RE = /\d[\d,.]*\s*(?:원|만|천)|[일이삼사오육칠팔구십백천만]+\s*원|무료|무상/;
 
-/** 칸 바로 앞 셀(표의 항목 이름)과 칸 자체 이름. */
+/** 칸 바로 앞 셀(표의 항목 이름)과 칸 자체 이름(「(일시 입력)」 → 일시). */
 const slotLabel = (text, slot) => {
   const lineStart = text.lastIndexOf("\n", slot.start - 1) + 1;
   const before = text.slice(lineStart, slot.start).replace(PLACEHOLDER_RE, " ");
   const cells = before.split(/\||<\/t[dh]>/i).map((cell) => cell.replace(/<[^>]*>/g, " ").replace(/[*#>:\s\d.]+/g, " ").trim());
-  const cell = cells.filter(Boolean).pop() || "";
-  const own = String(slot.label || "").replace(SLOT_WORDS_RE, " ").trim();
-  return { cell, own };
+  return { cell: cells.filter(Boolean).pop() || "", own: String(slot.label || "").trim().split(/\s+/)[0] || "" };
 };
 
 const needOf = (name) => {
   if (!name || FILED_DAY_RE.test(name)) return "";
-  if (AMOUNT_NEED_RE.test(name)) return "amount";
-  if (DATE_NEED_RE.test(name)) return "date";
-  return "";
+  const m = NEED_RE.exec(name);
+  return m?.groups?.amount ? "amount" : m?.groups?.date ? "date" : "";
 };
 
 /**
  * @param {string[]} bases 기안문 칸의 바탕 글(양식 원본)
  * @param {string} said 요청·자료·지금 응답 글
+ * @param {Date} [now]
  * @returns {string[] | null} 물을 사실 이름(칸 이름), 없으면 null
  */
-export const missingDocFacts = (bases = [], said = "") => {
+export const missingDocFacts = (bases = [], said = "", now = new Date()) => {
   const text = String(said || "");
-  const has = { date: DATE_SAID_RE.test(text), amount: AMOUNT_SAID_RE.test(text) };
+  const has = { date: DOTTED_DATE_RE.test(text) || mentionedDates(text, now).length > 0, amount: AMOUNT_SAID_RE.test(text) };
   const items = [];
   for (const base of bases) {
     const doc = String(base || "");

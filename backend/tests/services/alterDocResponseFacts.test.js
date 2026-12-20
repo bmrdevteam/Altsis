@@ -1,5 +1,5 @@
-/** 기안문 칸이 요구하는 날짜·금액이 요청에 있는가(services/docResponseFacts.js). */
-import { missingDocFacts } from "../../src/services/docResponseFacts.js";
+/** 기안문 칸이 요구하는 날짜·금액이 요청에 있는가(services/alterDocResponseFacts.js). */
+import { missingDocFacts } from "../../src/services/alterDocResponseFacts.js";
 
 const TABLE = `| 항목 | 내용 |
 |---|---|
