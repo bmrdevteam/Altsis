@@ -38,7 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { aiTaskMessageForAnswer, aiTaskOf, modeSkill, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -290,6 +290,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [composerFocusNonce, setComposerFocusNonce] = useState(0);
   // 「AI 작업 요청」: 켠 채로 보내는 말 한 번은 서버가 요청문으로 바꾼다.
   const [aiTaskMode, setAiTaskMode] = useState<TAiTaskMode | null>(null);
+  const planAiTask = useRef<TAiTaskMode | null>(null); // 계획 카드의 「AI 작업 요청」: 이번 한 번만 이 일로 보낸다(1b)
   const [steps, setSteps] = useState<TThinkingStep[]>([]); // 한 단계는 한 줄(thinkingSteps.foldStep)
   /** 답변 직후 잠깐 별 로고를 「답변」 상태로 보여 준다 */
   const [justAnswered, setJustAnswered] = useState(false);
@@ -1723,14 +1724,16 @@ const AlterPanel = ({ onClose }: Props) => {
   const runSkill = async (
     skill: TAlterSkillId,
     userText: string,
-    opts: { resentAfterCut?: boolean; resumeCardId?: string } = {}
+    opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null } = {}
   ): Promise<void> => {
-    if (modeSkill(aiTaskMode) && skill !== modeSkill(aiTaskMode)) return runSkill(modeSkill(aiTaskMode) as TAlterSkillId, userText, opts); // 맡긴 일의 화면 문맥을 싣는다
+    const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
+    planAiTask.current = null;
+    if (modeSkill(taskMode) && skill !== modeSkill(taskMode)) return runSkill(modeSkill(taskMode) as TAlterSkillId, userText, { ...opts, aiTask: taskMode }); // 맡긴 일의 화면 문맥을 싣는다
     if (!currentSeason?._id) {
       blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
       return;
     }
-    const answerTo = aiTaskMode ? null : aiTaskMessageForAnswer(messages, userText);
+    const answerTo = taskMode ? null : aiTaskMessageForAnswer(messages, userText);
     // 채팅에 붙인 AI 작업 답은 입력 한도 없이 받는 길로 보낸다(긴 웹 문서).
     if (answerTo) return void (await takeAiTaskAnswer(answerTo, userText).catch((err) => blockSend(err?.message || "답변을 가져오지 못했어요.")));
     const tooLong = messageLengthError(userText);
@@ -2098,7 +2101,7 @@ const AlterPanel = ({ onClose }: Props) => {
         prev.map((m) => (m.id === userMsg.id ? { ...m, setup: next } : m))
       );
     };
-    const sentAiTask = aiTaskMode;
+    const sentAiTask = taskMode;
     setAiTaskMode(null);
     // 본문이 없을 때만 첨부 라벨을 남겨 대화 목록/히스토리에 보이게 함
     const sentMessage =
@@ -3650,25 +3653,18 @@ const AlterPanel = ({ onClose }: Props) => {
   const inArchivePrep = showPrep && selectedSkill === "archive-draft";
   const inDocPrep = showPrep && selectedSkill === "document-draft";
   const inDocReviewPrep = showPrep && selectedSkill === "document-review";
-  const inFormResponsePrep =
-    showPrep && selectedSkill === "form-response-draft";
+  const inFormResponsePrep = showPrep && selectedSkill === "form-response-draft";
   const inActivityPrep = showPrep && selectedSkill === "activity-draft";
   const inFormPrep = showPrep && selectedSkill === "form-draft";
   const inGradePrep = showPrep && selectedSkill === "assessment-grade";
   const inSearchPrep = showPrep && selectedSkill === "search";
   const inPrep =
-    inSyllabusPrep ||
-    inEvalPrep ||
-    inArchivePrep ||
-    inDocPrep ||
-    inDocReviewPrep ||
-    inFormResponsePrep ||
-    inActivityPrep ||
-    inFormPrep ||
-    inGradePrep ||
-    inSearchPrep;
+    inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inDocReviewPrep ||
+    inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep;
 
   const prepKind = prepKindFromSkill(showPrep, selectedSkill);
+  // 계획 카드의 「AI 작업 요청」으로 맡길 일(1b). 학생은 맡기지 않는다.
+  const prepAiTask = currentRegistration?.role === "student" ? null : planAiTaskMode(prepKind, { refine: (prepKind === "document" ? docWriteMode : activityWriteMode) === "refine", screen: reviseFromScreen(pageContext), formType: pageContext?.getForm?.()?.formType });
 
   const formResponseWritableFields = (() => {
     if (!inFormResponsePrep) return [];
@@ -4791,7 +4787,8 @@ const AlterPanel = ({ onClose }: Props) => {
             canStart={canStart}
             blockReason={startBlockReason(startGate)}
             onAskInstead={() => selectSkill("chat")}
-            starState={starState}
+            onAiTask={prepAiTask ? () => { planAiTask.current = prepAiTask; startSuggested(); planAiTask.current = null; } : undefined}
+            where={pageContext?.label} starState={starState}
             toneClassName={skillToneClass(selectedSkill)}
           >
             {prepDock}
@@ -4847,7 +4844,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ))}
               </select>
             ) : null}
-            <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />
+            {inPrep && !aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
           </div>
         </div>
       </div>

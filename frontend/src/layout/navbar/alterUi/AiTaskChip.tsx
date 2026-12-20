@@ -2,7 +2,7 @@
  * 입력란 위 「AI 작업 요청」 칩(시안 화면 1·4·5). 누르면 이 화면에서 맡길 일 목록(aiTaskItems): 화면에 맞는 일
  * (이 응답 쓰기·학습계획서 쓰기·이 양식 고치기·이 화면 고치기), 새 문서·새 활동, 관리자는 새 양식 셋, 그림·웹 조사.
  * 켠 채로 보내는 말은 서버가 어느 길로도 보내기 전에 갈라 요청만 만든다(services/alterAiTask.js). 한 번 보내면 꺼진다.
- * 교사에게만, 학원 스위치 없이 보인다(2026-12-19 선생님 결정).
+ * 교사에게만, 학원 스위치 없이 보인다(2026-12-19 선생님 결정). 스킬 계획 카드가 떠 있으면 그 카드의 「AI 작업 요청」 단추를 쓰고 칩은 숨긴다(1b).
  */
 import { useState } from "react";
 import style from "./AiTask.module.scss";
@@ -90,13 +90,13 @@ const AiTaskChip = ({ value, onChange, student, disabled, ...where }: Props) => 
 
 export default AiTaskChip;
 
-/** 초안 카드 아래 「AI 작업으로 고치기」(시안 화면 4). 누르면 칩이 「고치기」로 켜지고 입력란으로 간다. */
+/** 초안 카드 아래 「AI로 고치기」(시안 화면 4). 누르면 칩이 「고치기」로 켜지고 입력란으로 간다. */
 export const AiTaskReviseButton = ({ draft, student, onPick }: { draft: unknown; student?: boolean; onPick: (mode: TAiTaskMode) => void }) => {
   const mode = student ? null : reviseFromDraft(draft);
   if (!mode) return null;
   return (
     <button type="button" className={style.revise} onClick={() => onPick(mode)}>
-      {ICON}AI 작업으로 고치기
+      {ICON}AI로 고치기
     </button>
   );
 };
