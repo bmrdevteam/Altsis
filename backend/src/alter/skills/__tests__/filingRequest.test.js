@@ -4,6 +4,13 @@ import { isFilingRequest, isResponseFormRequest, matchDispatchIntent } from "../
 describe("신청서·기안 작성 요청", () => {
   it("이미 있는 양식에 낼 글을 쓰는 요청을 알아본다", () => {
     expect(isFilingRequest("오늘 조퇴 기안을 써주세요")).toBe(true);
+    // 2026-12-21 선생님 시험: 「만들어줘」가 동사 목록에 없어 일반 문서 초안으로 갔다.
+    expect(isFilingRequest("병원비 기안문 만들어줘")).toBe(true);
+    expect(matchDispatchIntent("병원비 기안문 만들어줘")).toBe("form-response-draft");
+    expect(matchDispatchIntent("조퇴 사유서 준비해 줘")).toBe("form-response-draft");
+    expect(isFilingRequest("기안 양식 만들어줘")).toBe(false);
+    expect(isFilingRequest("결재 연습 활동 만들어 줘")).toBe(false);
+    expect(matchDispatchIntent("결재 대기 보여줘")).not.toBe("form-response-draft");
     expect(isFilingRequest("결석 신청서 작성해 줘")).toBe(true);
     expect(isFilingRequest("조퇴 신청서 양식을 새로 만들어 줘")).toBe(false);
     expect(isFilingRequest("시간표 양식을 만들어줘")).toBe(false);
