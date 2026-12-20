@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AiTaskCard from "./AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton, aiTaskItems } from "./AiTaskChip";
-import { aiTaskMessageForAnswer, aiTaskOf, copyAiTask, modeSkill, readCopiedImage, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
+import { aiTaskMessageForAnswer, aiTaskOf, copyAiTask, modeSkill, planAiTaskMode, readCopiedImage, fullText, modeLabel, readCopiedAnswer, reviseFromDraft, reviseFromScreen, shareAiTask, TAiTask } from "./aiTask";
 import { storedRowToMessage, withAiTaskAnswer } from "./chatMessage";
 
 const task: TAiTask = {
@@ -133,10 +133,10 @@ describe("칩과 고치기 단추", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("문서·활동 초안에만 「AI 작업으로 고치기」", () => {
+  it("문서·활동 초안에만 「AI로 고치기」", () => {
     const onPick = jest.fn();
     const { rerender } = render(<AiTaskReviseButton draft={{ kind: "document", title: "가", content: "나" }} onPick={onPick} />);
-    fireEvent.click(screen.getByRole("button", { name: "AI 작업으로 고치기" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI로 고치기" }));
     expect(onPick).toHaveBeenCalledWith({ revise: { from: "draft", document: { title: "가", content: "나" } } });
     rerender(<AiTaskReviseButton draft={{ kind: "form" }} onPick={onPick} />);
     expect(screen.queryByRole("button")).toBeNull();
@@ -215,5 +215,20 @@ describe("넓힌 일(교사만, 2026-12-19)", () => {
     });
     await waitFor(() => expect(onAnswer).toHaveBeenCalled());
     expect(onAnswer.mock.calls[0][0].image).toMatch(/^data:image\/png;base64,/);
+  });
+});
+
+describe("planAiTaskMode", () => {
+  it("계획 카드에서 맡길 일: 바깥 AI가 받을 수 있는 스킬만", () => {
+    const screen = { revise: { from: "screen" as const, document: { title: "안내", content: "본문" } } };
+    expect(planAiTaskMode("form-response", {})).toEqual({ kind: "response" });
+    expect(planAiTaskMode("syllabus", {})).toEqual({ kind: "syllabus" });
+    expect(planAiTaskMode("form", { formType: "print" })).toEqual({ kind: "form", formType: "print" });
+    expect(planAiTaskMode("form", { formType: "general" })).toBeNull();
+    expect(planAiTaskMode("document", { refine: true, screen })).toBe(screen);
+    expect(planAiTaskMode("document", { refine: false, screen })).toEqual({ kind: "document" });
+    expect(planAiTaskMode("activity", { refine: true, screen: null })).toEqual({ kind: "activity" });
+    expect(planAiTaskMode("evaluation", {})).toBeNull();
+    expect(planAiTaskMode(null, {})).toBeNull();
   });
 });
