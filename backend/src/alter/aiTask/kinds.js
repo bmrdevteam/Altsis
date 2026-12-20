@@ -38,6 +38,7 @@ export const skillParts = ({ label, said, call }) => {
     material: [{ label: "할 일과 자료(출력 형식 포함)", text }],
     guidelines: textOf(call?.systemInstruction),
     shape: `그 아래에는 「자료」의 「출력 형식」 그대로만 주세요. 인사말이나 설명은 빼 주세요.
+쓸 사실(날짜·대상·금액·까닭 등)이 「할 일」과 「자료」에 없으면 지어내거나 빈칸 표시로 채우지 말고, 출력 대신 무엇이 필요한지 먼저 물어 주세요.
 ${NAME_LINE}
 ${imageNote(images)}`,
   };
