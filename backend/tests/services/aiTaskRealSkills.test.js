@@ -60,4 +60,19 @@ describe("real draft skills through the stand-in", () => {
     expect(JSON.stringify(out.draft)).toContain("별을 보는 마음");
     expect(JSON.stringify(out.draft)).toContain("어린 왕자");
   });
+
+  test("form-response-draft 기안문: the outside AI sees reading text and the write spots, not template HTML or base64 (2026-12-20)", async () => {
+    const teacher = { _id: "u2", auth: "member", userName: "교사" };
+    const logo = `data:image/png;base64,${"iVBORw0KGgo".repeat(400)}`;
+    const template = `<table><tbody><tr><td><img src="${logo}"></td><td><p>수신</p></td><td><p>내부결재</p></td></tr><tr><td><p>제목</p></td><td><p>(작성)</p></td></tr></tbody></table><p>가. 일시: (일시 입력)</p><p>(본문 작성)</p>`;
+    const fields = [{ fieldId: "7a4ff4d7-edbe-48d9-9e4d-b123456fe689", type: "docResponse", label: "기안문", template }];
+    const args = { academyId: "a1", user: teacher, academy, season, school, context: { fields, formTitle: "결재 시스템", writeMode: "refine", currentResponses: { [fields[0].fieldId]: template }, aiTaskHandoff: true }, message: "병원비 지출 결의, 12월 18일, 3만 원" };
+    const { call, error } = await capture(() => executeFormResponseDraftSkill(args));
+    if (!call) throw error;
+    const text = call.messages.map((m) => (typeof m.content === "string" ? m.content : m.content.map((p) => p.text || "").join(""))).join("\n");
+    expect(text).not.toMatch(/iVBORw0KGgo|<table><tbody>/);
+    expect(text).toContain("<<<DOC");
+    expect(text).toContain("2. (일시 입력)");
+    expect(text.length).toBeLessThan(12000);
+  });
 });
