@@ -25,12 +25,27 @@ const plain = (text, extra = {}) => ({ skill: "agent", text, review: null, draft
 /** 맡긴 일의 이름(양식은 종류까지). */
 export const kindLabel = (kind, formType) => (kind === "form" && AI_TASK_FORM_TYPES[formType]) || AI_TASK_KINDS[kind]?.label || "작업";
 
-/** 스킬을 돌릴 화면 문맥: 바깥 AI에 한 번에 맡기는 표시와, 양식이면 고른 종류. */
-const skillContext = (kind, mode, context) => ({
-  ...context,
-  aiTaskHandoff: true,
-  ...(kind === "form" && AI_TASK_FORM_TYPES[mode?.formType] ? { formType: mode.formType } : {}),
-});
+/** 응답 초안 칸 값(「AI로 고치기」로 넘어온 것). 문자열 열쇠의 값만, 칸 100개까지. */
+const draftValuesOf = (mode) => {
+  const raw = mode?.draftValues;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw).filter(([key]) => typeof key === "string" && key).slice(0, 100);
+  return entries.length ? Object.fromEntries(entries) : null;
+};
+
+/**
+ * 스킬을 돌릴 화면 문맥: 바깥 AI에 한 번에 맡기는 표시와, 양식이면 고른 종류.
+ * 응답 초안 아래 「AI로 고치기」면 그 초안 값을 지금 응답으로 두고 다듬기로 돌린다(아직 양식에 넣지 않은 초안도 고칠 거리가 된다).
+ */
+const skillContext = (kind, mode, context) => {
+  const draft = kind === "response" ? draftValuesOf(mode) : null;
+  return {
+    ...context,
+    aiTaskHandoff: true,
+    ...(kind === "form" && AI_TASK_FORM_TYPES[mode?.formType] ? { formType: mode.formType } : {}),
+    ...(draft ? { currentResponses: { ...(context?.currentResponses || context?.responses || {}), ...draft }, writeMode: "refine" } : {}),
+  };
+};
 
 /**
  * 열린 화면의 자료(화면이 보낸 chatSnapshot). 그림·웹 조사·문서·활동 요청에 「자료」로 싣는다. 스킬 길은 스킬이 이미 싣는다.
