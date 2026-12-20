@@ -31,7 +31,7 @@ describe("parseActivityDraftResponse", () => {
 });
 
 describe("normalizeActivityDraft", () => {
-  it("keeps html-app in content fields and drops unknown types", () => {
+  it("keeps html-app in content fields and reads unknown types instead of dropping them", () => {
     const draft = normalizeActivityDraft({
       title: "퀴즈",
       description: "설명",
@@ -46,10 +46,10 @@ describe("normalizeActivityDraft", () => {
       ],
       settings: { quizMode: true, assessmentMode: true },
     });
-    expect(draft.fields).toHaveLength(2);
+    // 2026-12-20: 모르는 종류 이름의 문항을 조용히 버리지 않는다(보기가 없으면 짧은 답, activityFieldType.js).
+    expect(draft.fields.map((f) => f.type)).toEqual(["content", "text", "radio"]);
     expect(draft.fields[0].content).toContain("```html-app");
-    expect(draft.fields[1].type).toBe("radio");
-    expect(draft.fields[1].options).toEqual(["A", "B"]);
+    expect(draft.fields[2].options).toEqual(["A", "B"]);
     expect(draft.settings.quizMode).toBe(true);
     expect(draft.settings.assessmentMode).toBe(false);
   });
