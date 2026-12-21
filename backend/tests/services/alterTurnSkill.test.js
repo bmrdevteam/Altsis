@@ -1,4 +1,5 @@
-import { isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { codeOnlyTurn, filingAskTurn, isKnownTurnSkill, resolveTurnSkill } from "../../src/routes/alterTurnSkill.js";
+import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/filingAsk.js";
 
 const ID = "64b000000000000000000001";
 
@@ -73,5 +74,45 @@ describe("isKnownTurnSkill", () => {
     for (const id of ["", "no-such-skill", "CHAT ", "__proto__", "constructor"]) {
       expect(isKnownTurnSkill(id)).toBe(false);
     }
+  });
+});
+
+describe("응답 초안 칩: 화면에도 말에도 재료가 없으면 모델 없이 묻는다(2026-12-21 sk-resp-thin)", () => {
+  const leave = {
+    pageType: "form-response",
+    formTitle: "교직원 휴가 신청",
+    fields: [
+      { fieldId: "f-date", type: "text", label: "휴가 기간" },
+      { fieldId: "f-why", type: "textarea", label: "사유" },
+    ],
+  };
+  const skill = "form-response-draft";
+
+  test("써 달라는 말만 있으면 채울 칸을 묻고 Alt 0", () => {
+    const out = filingAskTurn({ skill, message: "휴가 신청서 응답 써 줘", pageContext: leave });
+    expect(out.ask.question).toContain(FILING_ASK_TAIL);
+    expect(out.ask.facts).toContain("휴가 기간");
+    expect(out.tokenUsage).toBeNull();
+    expect(out.text).toBe(out.ask.question);
+    expect(codeOnlyTurn({ skill, runAs: "agent", message: "이 양식에 맞게 작성 가능한가요?", pageContext: leave })).not.toBeNull();
+  });
+
+  test("내용이 있으면 에이전트가 material로 옮긴다(null)", () => {
+    expect(filingAskTurn({ skill, message: "다음 주 가족 여행으로 휴가 신청서 써 줘", pageContext: leave })).toBeNull();
+    expect(filingAskTurn({ skill, message: "5월 3일부터 이틀 휴가", pageContext: leave })).toBeNull();
+  });
+
+  test("한 번만 묻고, 다른 화면·다른 스킬·AI 작업 요청은 보지 않는다", () => {
+    const history = [{ role: "assistant", content: `휴가 내용을 ${FILING_ASK_TAIL}` }];
+    expect(filingAskTurn({ skill, message: "견본으로 먼저 써 줘", pageContext: leave, history })).toBeNull();
+    expect(filingAskTurn({ skill, message: "휴가 신청서 응답 써 줘", pageContext: { ...leave, pageType: "board" } })).toBeNull();
+    expect(filingAskTurn({ skill: "document-draft", message: "응답 써 줘", pageContext: leave })).toBeNull();
+    expect(codeOnlyTurn({ skill, runAs: "agent", message: "휴가 신청서 응답 써 줘", pageContext: leave, aiTaskMode: { kind: "document" } })).toBeNull();
+  });
+
+  test("요청 말 낱말은 재료가 아니다", () => {
+    expect(materialAddsContent("휴가 신청서 응답 써 줘", leave)).toBe(false);
+    expect(materialAddsContent("이 양식에 맞게 기안 작성 가능한가요?", leave)).toBe(false);
+    expect(materialAddsContent("가족 행사로 휴가", leave)).toBe(true);
   });
 });
