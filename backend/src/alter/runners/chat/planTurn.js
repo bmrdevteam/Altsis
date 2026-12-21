@@ -72,8 +72,9 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const call = complete || defaultComplete(provider);
   if (!call) return null;
   const tools = plannableTools({ baseDeps, skillGate });
-  const { plan, usage } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call });
-  if (!plan) return usage ? { usage } : null;
+  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call });
+  // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
+  if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA" };
   if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
   return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan) }), usage };
 };
