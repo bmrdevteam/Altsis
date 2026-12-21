@@ -98,7 +98,7 @@ describe("SkillSetupCard (살아 있는 카드)", () => {
     expect(props.onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("빠진 재료가 있으면 세 줄(할 일·자리·빠진 것), 빠진 줄을 누르면 펼친다", () => {
+  it("빠진 재료가 있으면 세 줄(할 일·자리·빠짐), 빠진 줄을 누르면 펼친다", () => {
     const props = liveProps({
       canStart: false,
       blockReason: "찾을 내용을 입력해 주세요.",
@@ -106,7 +106,7 @@ describe("SkillSetupCard (살아 있는 카드)", () => {
     const card = mount(<SkillSetupCard {...props} />);
     const primary = buttonByText(card, "초안 작성")!;
     expect(primary.getAttribute("aria-disabled")).toBe("true");
-    expect(Array.from(card.querySelectorAll("dt")).map((d) => d.textContent)).toEqual(["할 일", "자리", "빠진 것"]);
+    expect(Array.from(card.querySelectorAll("dt")).map((d) => d.textContent)).toEqual(["할 일", "자리", "빠짐"]);
     expect(card.textContent).toContain("이 화면");
     act(() => buttonByText(card, "찾을 내용을 입력해 주세요.")!.click());
     expect(props.onToggle).toHaveBeenCalledTimes(1);

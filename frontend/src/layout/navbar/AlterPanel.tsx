@@ -38,7 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { AI_TASK_NAME, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { AI_TASK_NAME, PLAN_GO_LABEL, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -48,7 +48,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askCardOf } from "./alterUi/askCard";
+import { askCardOf, askedBefore } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -310,6 +310,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [appliedDraftIds, setAppliedDraftIds] = useState<Set<string>>(
     new Set()
   );
+  const [planText, setPlanText] = useState<string | null>(null); // 스킬 칩으로 보낸 말: 답으로 계획 카드를 띄우고 「진행」을 기다린다(시안 「스킬 계획」)
   const [showPrep, setShowPrep] = useState(() => {
     const first = suggested[0] || "agent";
     return showsPrepDock(first);
@@ -1282,7 +1283,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const selectSkill = (skill: TAlterSkillId) => {
     if (isWorking || isRefining) return;
-    setPickedCustomSkill("");
+    setPickedCustomSkill(""); setPlanText(null); // 칩을 바꾸면 기다리던 계획 카드는 닫는다
     const next = nextSkillOnChipClick(selectedSkill, skill);
     setSelectedSkill(next);
     setExpandedGuidelineId(null);
@@ -2364,15 +2365,16 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const startSuggested = () => {
     if (isWorking || isRefining || attachUploading || usageLimitExceeded) return;
+    const askDraft = planText ?? draft; setPlanText(null); // 계획 카드의 「진행」이면 보낸 말로 한다
     // 작성·점검 모드여도 묻기만 한 말(#776)과 활동 복사 말(#1423: 초안이 원본 제목을 바꿈)은 대화로 보낸다.
-    const typed = draft.trim();
+    const typed = askDraft.trim();
     if (typed && sourceAttachments.length === 0 && (asksInsteadOfDrafting(typed) || (selectedSkill === "activity-draft" && copiesActivity(typed)))) {
       setDraft("");
       void runSkill("agent", typed);
       return;
     }
     if (selectedSkill === "search") {
-      const text = draft.trim();
+      const text = askDraft.trim();
       if (!text) return;
       setDraft("");
       void runSkill("search", text);
@@ -2384,7 +2386,7 @@ const AlterPanel = ({ onClose }: Props) => {
     ) {
       void runSkill(
         "evaluation-draft",
-        draft.trim() || "평가 초안을 작성해 주세요."
+        askDraft.trim() || "평가 초안을 작성해 주세요."
       );
       return;
     }
@@ -2394,7 +2396,7 @@ const AlterPanel = ({ onClose }: Props) => {
     ) {
       void runSkill(
         "archive-draft",
-        draft.trim() ||
+        askDraft.trim() ||
           (archiveWriteMode === "sameText"
             ? "선택 학생에게 동일한 기록 문구 초안을 작성해 주세요."
             : "학생별 기록 초안을 작성해 주세요.")
@@ -2422,7 +2424,7 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "document-review" ||
       (showPrep && pageContext?.pageType === "docs")
     ) {
-      const text = draft.trim();
+      const text = askDraft.trim();
       void runSkill(
         "document-review",
         text || "선택한 지침에 맞게 문서를 점검해 주세요."
@@ -2479,7 +2481,7 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "assessment-grade" ||
       (showPrep && pageContext?.pageType === "assessment-grade")
     ) {
-      const text = draft.trim();
+      const text = askDraft.trim();
       void runSkill(
         "assessment-grade",
         text ||
@@ -3853,7 +3855,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const startGate = {
     prepKind,
     writeMode: refineWriteMode,
-    hasInput: !!draft.trim() || sourceAttachments.length > 0,
+    hasInput: !!(planText ?? draft).trim() || sourceAttachments.length > 0, // 계획 카드가 기다리면 보낸 말이 입력이다
     isWorking,
     isRefining,
     attachUploading,
@@ -4587,7 +4589,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.content} actions /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
+                <><AlterAssistantBody content={msg.ask?.plan ? "" : msg.content} actions={!msg.ask?.plan} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
               ) : <div className={style.msgText}>{msg.content}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4622,7 +4624,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 card={msg.ask}
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
-                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom)
+                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
               />
             ) : null}
             {msg.role === "assistant" &&
@@ -4771,7 +4773,8 @@ const AlterPanel = ({ onClose }: Props) => {
           </Fragment>
         ))}
 
-        {inPrep && prepKind && !isWorking && (
+        {inPrep && prepKind && !isWorking && planText !== null && (<>
+          {planText ? <ChatMessageBubble variant="own" sender="나">{planText}</ChatMessageBubble> : null}
           <SkillSetupCard
             title={SETUP_CARD_TITLE[prepKind]}
             intro={setupCardIntro(
@@ -4782,7 +4785,7 @@ const AlterPanel = ({ onClose }: Props) => {
             parts={prepSummaryParts}
             expanded={!prepCollapsed}
             onToggle={() => setPrepCollapsed((v) => !v)}
-            primaryLabel={prepPrimaryLabel}
+            primaryLabel={PLAN_GO_LABEL}
             onStart={startSuggested}
             canStart={canStart}
             blockReason={startBlockReason(startGate)}
@@ -4793,7 +4796,7 @@ const AlterPanel = ({ onClose }: Props) => {
           >
             {prepDock}
           </SkillSetupCard>
-        )}
+        </>)}
 
         {isWorking && steps.length > 0 && (
           // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
@@ -4869,7 +4872,7 @@ const AlterPanel = ({ onClose }: Props) => {
           value={draft}
           onChange={setDraft}
           onSend={() => {
-            if (composerNext === "startPrep") startSuggested();
+            if (composerNext === "startPrep") { setPlanText(draft.trim() || planText || ""); setDraft(""); } // 보낸 뒤 답으로 계획 카드(시안)
             else if (composerNext === "askChat") askAboutResult();
             else if (composerNext === "send") sendDraft();
           }}
@@ -4896,22 +4899,10 @@ const AlterPanel = ({ onClose }: Props) => {
           }
           sendDisabled={composerNext === "none"}
           sendActive={composerNext !== "none"}
-          sendTitle={composerInPrep ? prepPrimaryLabel : "보내기"}
+          sendTitle="보내기"
           leftSlot={attachButton}
           focusNonce={composerFocusNonce}
-          showTextarea={
-            !inPrep ||
-            inEvalPrep ||
-            inSyllabusPrep ||
-            inArchivePrep ||
-            inDocPrep ||
-            inDocReviewPrep ||
-            inFormResponsePrep ||
-            inActivityPrep ||
-            inFormPrep ||
-            inGradePrep ||
-            inSearchPrep
-          }
+          showTextarea // 모든 모드에서 입력란을 보인다(설정 모드 목록은 inPrep과 같아 늘 참이었다)
           centerHint={undefined}
           // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
           inputLabel="Alter에게 보낼 말"
@@ -4923,7 +4914,7 @@ const AlterPanel = ({ onClose }: Props) => {
                     e.preventDefault();
                     // 보내기 단추와 같은 조건 (canStartPrep 포함)
                     if (composerNext === "startPrep") {
-                      startSuggested();
+                      setPlanText(draft.trim() || planText || ""); setDraft("");
                     }
                   }
                 }

@@ -275,7 +275,7 @@ export const runAlter = async (req, res) => {
           message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
           history,
           onEvent: sendEvent,
-        }));
+        }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
