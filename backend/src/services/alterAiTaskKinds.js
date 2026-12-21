@@ -9,9 +9,10 @@
  */
 import mongoose from "mongoose";
 import { AI_TASK_FORM_TYPES, AI_TASK_KINDS, hideOutgoing, restoreAliases } from "../alter/aiTask/contract.js";
-import { cleanAnswer } from "../alter/aiTask/answer.js";
-import { imageParts, readImageAnswer, readResearchAnswer, researchParts, skillParts } from "../alter/aiTask/kinds.js";
+import { imageParts, readImageAnswer, readResearchAnswer, researchParts, skillAnswerBody, skillParts } from "../alter/aiTask/kinds.js";
 import { assembleRequest, missingText } from "../alter/aiTask/bundle.js";
+import { taskTitle } from "../alter/aiTask/request.js";
+import { leftoverAliases } from "../alter/aiTask/people.js";
 import { ALTER_SAFETY_ETHICS, ALTER_SAFETY_ETHICS_STAFF, buildAlterChatPageData } from "./alterCorePrompt.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { IMAGE_BYTES_MAX } from "../alter/core/limits.js";
@@ -80,7 +81,7 @@ const assembled = (parts, { code, people, aliases }) => {
  */
 export const buildKindRequest = async ({ academyId, user, seasonId, kind, mode, message, history, context, said, code, people }, deps = {}) => {
   const meta = AI_TASK_KINDS[kind];
-  const title = `${kindLabel(kind, mode?.formType)}${said ? ` · ${said.slice(0, 30)}` : ""}`;
+  const title = `${kindLabel(kind, mode?.formType)}${said ? ` · ${taskTitle(said.split("\n"))}` : ""}`; // 선생님 말 가운데 가장 긴 줄
   const base = { code, kind, title, createdAt: new Date().toISOString(), ...(kind === "form" && mode?.formType ? { formType: mode.formType } : {}) };
   const aliases = {};
   if (meta.via === "image" || meta.via === "research") {
@@ -140,7 +141,7 @@ export const readKindAnswer = async ({ academyId, user, task, text, image, repla
     return { result: plain(`AI가 조사한 것을 받았어요. ${read.read}.\n\n${read.body}`) };
   }
   if (!replay?.skill) return { error: "이 요청을 다시 읽을 재료가 없어요. 「AI 작업 요청」을 다시 만들어 주세요." };
-  const answer = restoreAliases(cleanAnswer(text), replay.aliases);
+  const answer = restoreAliases(skillAnswerBody(text), replay.aliases);
   if (!answer) return { error: "가져올 답변이 비어 있어요. 앱의 답변을 복사한 뒤 다시 눌러 주세요." };
   try {
     const result = await withModelStandIn(replyWith(answer), () =>
@@ -148,7 +149,10 @@ export const readKindAnswer = async ({ academyId, user, task, text, image, repla
     );
     const label = kindLabel(task.kind, task.formType);
     const draft = result?.draft ? { ...result.draft, source: "aiTask" } : result?.draft;
-    return { result: { ...result, draft, text: `AI가 쓴 ${label} 초안을 받았어요.${result?.text ? `\n\n${result.text}` : ""}` } };
+    // 되돌릴 표에 없는 별칭 꼴이 답에 남으면 알린다(앞 요청에서 넘어온 「학생1」 등, 2026-12-22 #DPNVR).
+    const left = leftoverAliases(answer, replay.aliases);
+    const leftNote = left.length ? `\n\n${left.map((a) => `「${a}」`).join("·")}은 원래 이름을 찾지 못해 그대로 두었어요. 초안에서 고쳐 주세요.` : "";
+    return { result: { ...result, draft, text: `AI가 쓴 ${label} 초안을 받았어요.${result?.text ? `\n\n${result.text}` : ""}${leftNote}` } };
   } catch (err) {
     return { error: toPublicAlterError(err).message || "답변을 초안으로 읽지 못했어요. 앱에 작성 규칙의 출력 형식대로 다시 달라고 해 주세요." };
   }

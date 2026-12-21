@@ -5,6 +5,7 @@
  * - 호환: (이곳에 입력하세요.) / (이곳에 입력하세요)
  * - 명시 칸이 없으면 빈 표 셀·라벨:·밑줄 등을 추론 슬롯으로 사용
  */
+import { looseSlotMarkers } from "./formResponseSlotMarkers.js";
 import { redactImages } from "./docResponseText.js";
 
 /** `(작성)` 또는 `(…작성)` — 줄바꿈·중첩 괄호 없음 */
@@ -386,7 +387,7 @@ export const fillDocResponseSlotsInOrder = (template, values, slots) => {
  * @returns {Array<{ key: string, value: string }>}
  */
 export const parseDocResponseSlotFills = (aiText) => {
-  const raw = String(aiText || "");
+  const raw = looseSlotMarkers(aiText);
   const opens = [...raw.matchAll(SLOT_OPEN_RE)];
   const fills = [];
   opens.forEach((open, index) => {
@@ -395,9 +396,7 @@ export const parseDocResponseSlotFills = (aiText) => {
     let body = raw.slice(start, nextOpen);
     const close = body.match(SLOT_CLOSE_RE);
     if (close) body = body.slice(0, close.index);
-    const key = String(open[1] || "")
-      .trim()
-      .replace(/^label\s*=\s*/i, "");
+    const key = String(open[1] || "").trim().replace(/^label\s*=\s*/i, "");
     const value = body.trim();
     if (value) fills.push({ key, value });
   });

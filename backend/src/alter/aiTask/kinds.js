@@ -38,10 +38,22 @@ export const skillParts = ({ label, said, call }) => {
     material: [{ label: "할 일과 자료(출력 형식 포함)", text }],
     guidelines: textOf(call?.systemInstruction),
     shape: `그 아래에는 「자료」의 「출력 형식」 그대로만 주세요. 인사말이나 설명은 빼 주세요.
+출력 형식의 표시(<<<FIELD …>>>·<<<SLOT …>>> 같은 줄)는 글자 하나 바꾸지 말고, 전체를 \`\`\`text 코드 블록 하나에 담아 주세요. 앱 화면에서 복사하면 표시가 바뀌어 칸을 못 찾아요.
 쓸 사실(날짜·대상·금액·까닭 등)이 「할 일」과 「자료」에 없으면 지어내거나 빈칸 표시로 채우지 말고, 출력 대신 무엇이 필요한지 먼저 물어 주세요.
 ${NAME_LINE}
 ${imageNote(images)}`,
   };
+};
+
+const FIRST_FENCE = /```[\w-]*[ \t]*\n([\s\S]*?)\n?```/;
+/**
+ * 스킬 길의 받은 글: 표시 줄을 지우고, 코드 블록이 있으면 그 안쪽만(앞뒤 인사·설명 글을 빼고). 요청이 출력 형식을 코드 블록
+ * 하나에 담아 달라고 한다(앱이 <<<SLOT>>> 표시를 바꾸지 않게, 2026-12-22 #DPNVR).
+ */
+export const skillAnswerBody = (text) => {
+  const body = cleanAnswer(text);
+  const fenced = body.match(FIRST_FENCE);
+  return fenced && fenced[1].trim() ? fenced[1].trim() : body;
 };
 
 /** 그림 길의 묶음 칸. 그림은 파일로 받는다. */
