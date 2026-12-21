@@ -9,7 +9,7 @@ import { lastAssistantText } from "../alter/agent/historyText.js";
 import { routeTurn } from "../alter/routing/routeTurn.js";
 import { answeredMessage } from "../services/alterFormResponseAsk.js";
 import { asksForAgent } from "../services/alterChatBoundary.js";
-import { CHANGE_VERB_RE, asksToShowOnly, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
+import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
 const LEGACY_SKILLS = new Set(["syllabus-review"]);
@@ -81,8 +81,7 @@ const handoffResult = (tokenUsage = null) => ({
 export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null } = {}) => {
   if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
   const route = routeTurn({ message, pageContext });
-  const asks = isQuestionOrComplaint(message) || asksToShowOnly(message);
-  const doesWork = route.families.length > 0 && CHANGE_VERB_RE.test(String(message || "")) && !asks; // 글만 써 달라는 말은 챗봇이 쓴다
+  const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
   return route.skill || route.intent || doesWork ? handoffResult() : null;
 };
 
