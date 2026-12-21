@@ -38,17 +38,17 @@ const person = (user) => ({ _id: user._id, userId: user.userId, userName: user.u
 beforeAll(async () => {
   await startEvalMongo();
   const school = await School(academyId).create({
-    schoolId: "doc-s",
+    schoolId: "docs1",
     schoolName: "발급중",
     formArchive: [
       { label: "인적 사항", dataType: "object", authStudent: "view", authTeacher: "viewStudents", authManager: "viewAndEdit", fields: [{ label: "이름", type: "input" }] },
       { label: "상담", dataType: "array", authStudent: "undefined", authTeacher: "viewAndEditStudents", authManager: "viewAndEdit", fields: [{ label: "내용", type: "input" }] },
     ],
   });
-  const other = await School(academyId).create({ schoolId: "doc-o", schoolName: "다른중" });
+  const other = await School(academyId).create({ schoolId: "doco1", schoolName: "다른중" });
   const season = await Season(academyId).create({
     school: school._id,
-    schoolId: "doc-s",
+    schoolId: "docs1",
     schoolName: "발급중",
     year: "2026학년도",
     term: "1학기",
@@ -58,13 +58,13 @@ beforeAll(async () => {
       { label: "교사메모", type: "input", authOption: "editByTeacher" },
     ],
   });
-  const otherSeason = await Season(academyId).create({ school: other._id, schoolId: "doc-o", schoolName: "다른중", year: "2026학년도", term: "1학기" });
+  const otherSeason = await Season(academyId).create({ school: other._id, schoolId: "doco1", schoolName: "다른중", year: "2026학년도", term: "1학기" });
 
   const mk = (userId, extra = {}) => User(academyId).create({ userId, userName: userId, auth: "member", academyId, ...extra });
-  const student = await mk("stu", { schools: [{ school: school._id, schoolId: "doc-s", schoolAuth: "member" }] });
-  const homeroom = await mk("homeroom", { schools: [{ school: school._id, schoolId: "doc-s", schoolAuth: "member" }] });
-  const boss = await mk("boss", { schools: [{ school: school._id, schoolId: "doc-s", schoolAuth: "manager" }] });
-  const outsider = await mk("outsider", { schools: [{ school: other._id, schoolId: "doc-o", schoolAuth: "member" }] });
+  const student = await mk("stud", { schools: [{ school: school._id, schoolId: "docs1", schoolAuth: "member" }] });
+  const homeroom = await mk("homeroom", { schools: [{ school: school._id, schoolId: "docs1", schoolAuth: "member" }] });
+  const boss = await mk("boss", { schools: [{ school: school._id, schoolId: "docs1", schoolAuth: "manager" }] });
+  const outsider = await mk("outsider", { schools: [{ school: other._id, schoolId: "doco1", schoolAuth: "member" }] });
 
   const reg = (user, s, role, extra = {}) =>
     Registration(academyId).create({ season: s._id, school: s.school, schoolId: s.schoolId, schoolName: s.schoolName, year: s.year, term: s.term, user: user._id, userId: user.userId, userName: user.userName, role, isActivated: true, ...extra });
@@ -72,7 +72,7 @@ beforeAll(async () => {
   await reg(homeroom, season, "teacher");
   await reg(outsider, otherSeason, "teacher");
 
-  await Archive(academyId).create({ user: student._id, school: school._id, schoolId: "doc-s", data: { "인적 사항": { 이름: "가나" }, 상담: [{ 내용: "비밀 상담" }] } });
+  await Archive(academyId).create({ user: student._id, school: school._id, schoolId: "docs1", data: { "인적 사항": { 이름: "가나" }, 상담: [{ 내용: "비밀 상담" }] } });
   await Enrollment(academyId).create({ syllabus: new mongoose.Types.ObjectId(), season: season._id, school: school._id, year: "2026학년도", term: "1학기", subject: ["국어", "문학"], point: 2, student: student._id, studentGrade: "2", evaluation: { 성취도: "A", 교사메모: "교사만" } });
 
   const form = await Form(academyId).create({
@@ -96,30 +96,30 @@ beforeAll(async () => {
 }, 60000);
 afterAll(stopEvalMongo);
 
-const evalRow = (dbData) => dbData["doc-s"].evaluation[0];
+const evalRow = (dbData) => dbData["docs1"].evaluation[0];
 
 describe("문서 자료", () => {
   test("학생 본인: 학생에게 열린 기록·평가만", async () => {
     const facts = await docViewerFacts(academyId, person(ctx.student), ctx.studentReg);
     expect(facts).toMatchObject({ self: true, teacher: false, manager: false });
     const { dbData } = await assembleDocData(academyId, ctx.studentReg, { kind: "viewer", facts });
-    expect(Object.keys(dbData["doc-s"].archive)).toEqual(["인적 사항"]);
+    expect(Object.keys(dbData["docs1"].archive)).toEqual(["인적 사항"]);
     expect(evalRow(dbData)).toMatchObject({ 교과: "국어", "1학기/성취도": "A", "1학기/단위수": 2 });
     expect(evalRow(dbData)).not.toHaveProperty("1학기/교사메모");
-    expect(dbData["doc-s"].formArchive.map((i) => i.label)).toEqual(["인적 사항", "상담"]);
+    expect(dbData["docs1"].formArchive.map((i) => i.label)).toEqual(["인적 사항", "상담"]);
   });
 
   test("그 학기 교사: 권한대로 모두, 다른 학교 교사는 자리 없음", async () => {
     const facts = await docViewerFacts(academyId, person(ctx.homeroom), ctx.studentReg);
     const { dbData } = await assembleDocData(academyId, ctx.studentReg, { kind: "viewer", facts });
-    expect(Object.keys(dbData["doc-s"].archive).sort()).toEqual(["상담", "인적 사항"]);
+    expect(Object.keys(dbData["docs1"].archive).sort()).toEqual(["상담", "인적 사항"]);
     expect(evalRow(dbData)["1학기/교사메모"]).toBe("교사만");
     expect(await docViewerFacts(academyId, person(ctx.outsider), ctx.studentReg)).toBeNull();
   });
 
   test("발급본 범위(양식 기준)는 양식 항목 모두", async () => {
     const { dbData } = await assembleDocData(academyId, ctx.studentReg, { kind: "form" });
-    expect(Object.keys(dbData["doc-s"].archive).sort()).toEqual(["상담", "인적 사항"]);
+    expect(Object.keys(dbData["docs1"].archive).sort()).toEqual(["상담", "인적 사항"]);
     expect(evalRow(dbData)["1학기/교사메모"]).toBe("교사만");
   });
 });
@@ -169,9 +169,9 @@ describe("신청과 결재선", () => {
     expect(issue.no).toMatch(/^\d{4}-0001$/);
     expect(issue.edition).toBe(1);
     expect(issue.from.kind).toBe("request");
-    expect(issue.render.dbData["doc-s"].issueId).toBe(String(issue._id));
-    expect(issue.render.dbData["doc-s"].archiveId).toBeUndefined();
-    expect(issue.render.dbData["doc-s"].evaluation[0]["1학기/교사메모"]).toBe("교사만");
+    expect(issue.render.dbData["docs1"].issueId).toBe(String(issue._id));
+    expect(issue.render.dbData["docs1"].archiveId).toBeUndefined();
+    expect(issue.render.dbData["docs1"].evaluation[0]["1학기/교사메모"]).toBe("교사만");
   });
 
   test("바로 발급은 새 판, 앞 판은 replaced", async () => {
