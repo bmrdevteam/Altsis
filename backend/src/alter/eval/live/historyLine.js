@@ -32,10 +32,18 @@ export const draftHistoryLine = (draft) => {
   return `[작성한 ${what}「${title}」. 사용자 화면의 카드에 있는 버튼: ${CARD_ACTIONS[draft.kind] || ""}. ${NOT_TO_COPY}]\n${body.trim()}`;
 };
 
+/** 되묻기 카드가 보인 보기 한 줄(화면 alterUi/askCard.ts askHistoryLine과 같은 꼴). 계획 카드의 「진행(ref 도구)」도 이 줄로 넘어간다. */
+export const askHistoryLine = (ask) => {
+  const options = Array.isArray(ask?.options) ? ask.options : [];
+  if (!options.length) return "";
+  return `[보인 보기] ${options.map((o) => (o?.ref ? `${o.label}(ref ${o.ref})` : o?.label)).join(" / ")}`;
+};
+
 /** 다음 턴에 넘길 Alter 답 한 줄. 가장 최근 초안이므로 화면처럼 긴 한도로 자른다. */
 export const assistantHistory = (done) => {
   const answer = String(done?.message ?? done?.text ?? "") || String(done?.confirmation?.summary || "");
   const line = draftHistoryLine(done?.draft);
-  if (!line) return answer;
-  return `${answer}\n\n${clip(line, DRAFT_HISTORY_CHARS)}`.trim();
+  const shown = askHistoryLine(done?.ask);
+  const body = line ? `${answer}\n\n${clip(line, DRAFT_HISTORY_CHARS)}`.trim() : answer;
+  return shown ? `${body}\n${shown}`.trim() : body;
 };

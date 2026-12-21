@@ -64,7 +64,7 @@ const stepLimit = (value) => {
 /** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
 const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
 
-const depsForMode = (mode, ctx = {}) => {
+export const depsForMode = (mode, ctx = {}) => {
   // 이벤트 예약은 다른 사람이 보낸 글(메시지·제출)을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 주지 않는다.
   const webSearchEnabled = mode !== "event" && ctx.academy?.webSearchEnabled === true;
   const imageFlag = ctx.academy?.imageGenEnabled === true;
