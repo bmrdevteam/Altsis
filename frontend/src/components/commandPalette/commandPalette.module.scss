@@ -26,6 +26,7 @@
   border-radius: 12px;
   box-shadow: var(--component-box-shadow), 0 16px 48px rgba(0, 0, 0, 0.15);
   overflow: hidden;
+  overflow: clip;
   border: var(--border-default);
   animation: slideDown 0.15s ease-out;
 }
@@ -55,6 +56,9 @@
 
   input {
     flex: 1;
+    /* 입력 칸은 기본 너비(글자 20자)보다 줄지 못한다. 좁은 화면에서 줄이 창보다 넓어져
+       오른쪽 여백이 사라지고 내용이 옆으로 밀리므로, 줄어들 수 있게 한다. */
+    min-width: 0;
     border: none;
     outline: none;
     background: transparent;
@@ -192,5 +196,21 @@
     border-radius: 3px;
     border: var(--border-default);
     font-family: inherit;
+  }
+}
+
+/* 터치 화면: 자판 안내(ESC·방향키)는 쓸 수 없으니 감추고, 목록의 스크롤 막대가 오른쪽 자리를 차지하지 않게 한다. */
+@media (hover: none) and (pointer: coarse) {
+  .shortcutHint,
+  .footer {
+    display: none;
+  }
+
+  .results {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
