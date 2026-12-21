@@ -40,3 +40,14 @@ export const getArchiveIdFromDbData = (
     ?.archiveId;
   return typeof id === "string" && id ? id : undefined;
 };
+
+/** 발급본 자료면 발급본 id. 사진은 발급본에 떠 둔 사본으로 읽는다. */
+export const getIssueIdFromDbData = (
+  dbData: unknown,
+  schoolId: string
+): string | undefined => {
+  if (!dbData || typeof dbData !== "object" || !schoolId) return undefined;
+  const id = (dbData as Record<string, { issueId?: unknown }>)[schoolId]
+    ?.issueId;
+  return typeof id === "string" && id ? id : undefined;
+};

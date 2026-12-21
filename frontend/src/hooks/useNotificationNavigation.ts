@@ -14,6 +14,8 @@ const NAVIGABLE_TYPES = [
   "board",
   "altForm",
   "alterConversation",
+  "docRequest",
+  "docIssue",
 ];
 
 /** 눌렀을 때 관련 화면으로 갈 수 있는 알림인지 */
@@ -70,6 +72,19 @@ const useNotificationNavigation = () => {
       navigate(`/boards/${notification.relatedEntity.id}`);
     } else if (notification.relatedEntity?.type === "altForm") {
       navigate("/boards");
+    } else if (
+      notification.relatedEntity?.type === "docRequest" ||
+      notification.relatedEntity?.type === "docIssue"
+    ) {
+      // 결재 요청은 결재 보기로, 결과는 발급본 보기로 연다.
+      navigate("/docs", {
+        state: {
+          docTab:
+            notification.notificationType === "altFormApprovalRequest"
+              ? "appr"
+              : "issued",
+        },
+      });
     } else if (notification.relatedEntity?.type === "alterConversation") {
       openAlterConversation(String(notification.relatedEntity.id));
     } else if (notification.relatedEntity?.type === "altSheetRow") {

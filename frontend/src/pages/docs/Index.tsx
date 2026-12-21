@@ -1,17 +1,25 @@
 import Svg from "assets/svg/Svg";
 import Loading from "components/loading/Loading";
-import Popup from "components/popup/Popup";
 import Select from "components/select/Select";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
-import { zipSeasonsFormEvaluation } from "functions/docs";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useDocIssueAPI from "hooks/useDocIssueAPI";
 import useRegisterAlterDocsReview from "hooks/useRegisterAlterDocsReview";
 import _ from "lodash";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import style from "style/pages/docs/docs.module.scss";
+import { readIssueSettings } from "types/docIssues";
 import { TRegistration } from "types/registrations";
+import { isSchoolManager } from "utils/schoolManager";
+import ApprovalList from "./ApprovalList";
 import DocFormSelector from "./DocFormSelector";
+import { docTabsFor, TDocTab } from "./docTabs";
+import { Seg } from "./docUi";
+import docStyle from "./docIssue.module.scss";
+import IssueList from "./IssueList";
+import RequestSheet from "./RequestSheet";
 import StudentPicker from "./StudentPicker";
 
 const getStorageKey = (schoolId: string) => `docsSelectedForms_${schoolId}`;
@@ -22,7 +30,9 @@ const getSelectedFormIds = (schoolId: string): string[] => {
     if (stored) {
       return JSON.parse(stored);
     }
-  } catch {}
+  } catch {
+    return [];
+  }
   return [];
 };
 
@@ -30,326 +40,243 @@ const saveSelectedFormIds = (schoolId: string, ids: string[]) => {
   window.localStorage.setItem(getStorageKey(schoolId), JSON.stringify(ids));
 };
 
-type Props = {};
-
-function Docs({}: Props) {
-  const { ArchiveAPI, EnrollmentAPI, SeasonAPI, FormAPI } = useAPIv2();
-  const { currentSchool, currentSeason, currentRegistration } = useAuth();
+function Docs() {
+  const { FormAPI } = useAPIv2();
+  const docApi = useDocIssueAPI();
+  const { currentSchool, currentSeason, currentRegistration, currentUser } = useAuth();
+  const location = useLocation();
   const isStudent = currentRegistration?.role === "student";
+  const staff = !isStudent;
+  const manager = isSchoolManager(currentUser, currentSchool?.school);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [formData, setFormData] = useState<any>();
-  const [printForms, setPrintForms] = useState<any>([]);
-  const [DBData, setDBData] = useState<any>();
+  const [printForms, setPrintForms] = useState<any[]>([]);
+  const [liveData, setLiveData] = useState<any>();
+  const [liveLoading, setLiveLoading] = useState(false);
   /* not users but registrations */
   const [users, setUsers] = useState<TRegistration[]>([]);
-  const [choosePopupActive, setChoosePopupActive] = useState<boolean>(false);
   const [selectorPopupActive, setSelectorPopupActive] = useState<boolean>(false);
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
-
-  const [evaluationData, setEvaluationData] = useState<any>();
   const [selectedStudentLabel, setSelectedStudentLabel] = useState<string>("");
+  const [rid, setRid] = useState<string>(isStudent ? currentRegistration?._id || "" : "");
+  const [tab, setTab] = useState<TDocTab>(() => {
+    const wanted = (location.state as { docTab?: TDocTab } | null)?.docTab;
+    if (wanted) return wanted;
+    return staff ? "live" : "issued";
+  });
+  const [approvalCount, setApprovalCount] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const filled = useRef<Record<string, string>>({});
+
+  const settings = useMemo(() => readIssueSettings(formData?.issue), [formData]);
+  const tabs = docTabsFor(staff, settings);
+  const shownTab: TDocTab = tabs.includes(tab) ? tab : tabs[0];
 
   useRegisterAlterDocsReview({
     // 학생을 고르기 전에도 등록한다(학생이 없으면 훅이 '아직 고르지 않음'을 알린다).
-    enabled: !isStudent && !!formData,
+    enabled: staff && !!formData && shownTab === "live",
     studentCount: users.length,
     label: formData?.title || "문서 점검",
     formTitle: formData?.title,
     studentLabel: selectedStudentLabel,
     getFormData: () => formData as any,
-    getDbData: () => DBData as any,
+    getDbData: () => liveData as any,
   });
 
-  async function getDBData(rid: string, uid: string, evalDataOverride?: any) {
-    const evalData = evalDataOverride || evaluationData;
-    let archiveData: any = {};
-    let archiveId: string | undefined;
-    try {
-      const { archive } = await ArchiveAPI.RArchiveByRegistration({
-        query: { registration: rid },
-      });
-      archiveData = archive?.data || {};
-      archiveId = archive?._id;
-    } catch {
-      archiveData = {};
-    }
-
-    let processedEvaluationByYear: any = [];
-
-    let enrollments: any[] = [];
-    try {
-      const { enrollments: _enrollments } =
-        await EnrollmentAPI.REnrollmentsWithEvaluation({
-          query: { student: uid, school: currentSchool.school },
-        });
-      enrollments = _enrollments as any[];
-    } catch {
-      enrollments = [];
-    }
-
-    for (const enrollment of enrollments) {
-      const IdByYear = `${enrollment.year}${_.join(enrollment.subject)}`;
-
-      enrollment._subject = {};
-      for (
-        let idx = 0;
-        idx < evalData?.subjectLabelsBySeason[enrollment?.season]?.length;
-        idx++
-      ) {
-        enrollment._subject[
-          evalData?.subjectLabelsBySeason[enrollment?.season][idx]
-        ] = enrollment?.subject[idx];
-      }
-
-      enrollment._evaluation = {};
-      for (const evLabel in enrollment?.evaluation) {
-        enrollment._evaluation[`${enrollment.term}/${evLabel}`] =
-          enrollment?.evaluation[evLabel];
-      }
-
-      const idx = _.findIndex(processedEvaluationByYear, ["id", IdByYear]);
-      if (idx === -1) {
-        for (const evLabel in enrollment?.evaluation) {
-          enrollment._evaluation[`${"연도별"}/${evLabel}`] =
-            enrollment?.evaluation[evLabel];
-        }
-
-        processedEvaluationByYear.push({
-          id: IdByYear,
-          학년도: enrollment.year,
-          학년: enrollment.studentGrade,
-          ...enrollment._subject,
-          ...enrollment._evaluation,
-          [`${enrollment.term}/단위수`]: enrollment?.point || 0,
-        });
-      } else {
-        Object.assign(processedEvaluationByYear[idx], {
-          [`${enrollment.term}/단위수`]:
-            (processedEvaluationByYear[idx][`${enrollment.term}/단위수`] || 0) +
-            (enrollment?.point || 0),
-          ...enrollment?._evaluation,
-        });
-      }
-    }
-
-    return {
-      [currentSchool.schoolId]: {
-        archive: archiveData,
-        archiveId,
-        evaluation: _.sortBy(processedEvaluationByYear, ["학년도","교과","과목"]),
-      },
-    };
-  }
-
-  const RData = async (school: string) => {
-    const registrations = isStudent
-      ? []
-      : currentSeason?.registrations.filter(
-          (reg) => reg.role === "student"
-        );
-    const [{ forms }, { seasons }] = await Promise.all([
-      FormAPI.RForms({ query: { type: "print", archived: false } }),
-      SeasonAPI.RSeasons({ query: { school: currentSchool?.school } }),
-    ]);
-
-    let form: object | undefined = undefined;
-    if (forms.length > 0) {
-      const storedIds = getSelectedFormIds(currentSchool.schoolId);
-      const validStoredIds = storedIds.filter((id: string) =>
-        forms.some((f: any) => f._id === id)
-      );
-      const firstFormId =
-        validStoredIds.length > 0 ? validStoredIds[0] : forms[0]._id;
-      const { form: _form } = await FormAPI.RForm({
-        params: { _id: firstFormId },
-      });
-      form = _form;
-    }
-
-    return {
-      registrations,
-      forms,
-      form,
-      documentData: zipSeasonsFormEvaluation(seasons),
-    };
-  };
-
   useEffect(() => {
-    RData(currentSchool?.school)
-      .then(
-        async (res: {
-          registrations: any[];
-          forms: any[];
-          form?: any;
-          documentData: {};
-        }) => {
-          // registrations (teacher only)
-          if (!isStudent) {
-            setUsers(_.sortBy(res.registrations, ["grade", "userName"]));
-          }
+    // 학기 등록 목록의 학생(예전 화면과 같은 출처). 학기 등록 꼴이 TRegistration보다 짧아 그대로 넘긴다.
+    const registrations: any[] = isStudent
+      ? []
+      : (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student");
+    setUsers(_.sortBy(registrations, ["grade", "userName"]) as TRegistration[]);
 
-          // forms, form, documentData
-          setPrintForms(res.forms);
-          setFormData(res.form);
-          setEvaluationData(res.documentData);
-
-          // Load user's form selection from localStorage
-          const storedIds = getSelectedFormIds(currentSchool.schoolId);
-          const validIds = storedIds.filter((id: string) =>
-            res.forms.some((f: any) => f._id === id)
-          );
-          setSelectedFormIds(validIds);
-          if (validIds.length !== storedIds.length) {
-            saveSelectedFormIds(currentSchool.schoolId, validIds);
-          }
-
-          // Student: auto-load own data
-          if (isStudent && currentRegistration && res.forms.length > 0) {
-            const dbData = await getDBData(
-              currentRegistration._id,
-              currentRegistration.user,
-              res.documentData
-            );
-            setDBData(dbData);
-          }
+    FormAPI.RForms({ query: { type: "print", archived: false } })
+      .then(async ({ forms }) => {
+        setPrintForms(forms);
+        const storedIds = getSelectedFormIds(currentSchool.schoolId);
+        const validIds = storedIds.filter((id: string) => forms.some((f: any) => f._id === id));
+        setSelectedFormIds(validIds);
+        if (validIds.length !== storedIds.length) {
+          saveSelectedFormIds(currentSchool.schoolId, validIds);
         }
-      )
-      .then(() => {
-        setLoading(false);
+        if (forms.length > 0) {
+          const { form } = await FormAPI.RForm({ params: { _id: validIds[0] || forms[0]._id } });
+          setFormData(form);
+        }
       })
-      .catch((err) => {
-        ALERT_ERROR(err);
-        setLoading(false);
-      });
+      .catch(ALERT_ERROR)
+      .finally(() => setLoading(false));
+    if (staff && currentSchool?.school) {
+      docApi
+        .RDocRequests({ view: "todo", school: currentSchool.school })
+        .then((list) => setApprovalCount(list.length))
+        .catch(() => setApprovalCount(0));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 실시간 자료: 서버가 보는 사람 권한으로 만든 자료(/docs/data)
+  useEffect(() => {
+    setLiveData(undefined);
+    filled.current = {};
+    if (shownTab !== "live" || !formData?._id || !rid) return;
+    let cancelled = false;
+    setLiveLoading(true);
+    docApi
+      .RDocData({ form: formData._id, registration: rid })
+      .then((dbData) => !cancelled && setLiveData(dbData))
+      .catch(ALERT_ERROR)
+      .finally(() => !cancelled && setLiveLoading(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownTab, formData?._id, rid, refreshKey]);
+
   const displayForms =
-    selectedFormIds.length > 0
-      ? printForms.filter((f: any) => selectedFormIds.includes(f._id))
-      : printForms;
+    selectedFormIds.length > 0 ? printForms.filter((f: any) => selectedFormIds.includes(f._id)) : printForms;
+
+  const loadForm = (id: string) =>
+    FormAPI.RForm({ params: { _id: id } })
+      .then(({ form }) => setFormData(form))
+      .catch(ALERT_ERROR);
 
   const handleSelectionChange = (ids: string[]) => {
     setSelectedFormIds(ids);
     saveSelectedFormIds(currentSchool.schoolId, ids);
-
     if (ids.length > 0 && formData?._id && !ids.includes(formData._id)) {
-      const firstSelectedForm = printForms.find((f: any) =>
-        ids.includes(f._id)
-      );
-      if (firstSelectedForm) {
-        FormAPI.RForm({ params: { _id: firstSelectedForm._id } })
-          .then(({ form }) => {
-            setFormData(form);
-          })
-          .catch((err) => ALERT_ERROR(err));
-      }
+      const first = printForms.find((f: any) => ids.includes(f._id));
+      if (first) loadForm(first._id);
     }
+  };
+
+  const issueNow = async () => {
+    if (!formData?._id || !rid) return;
+    if (!window.confirm(`${selectedStudentLabel || "이 학생"} · ${formData.title} 발급`)) return;
+    try {
+      await docApi.CDocIssues({ form: formData._id, registrations: [rid], filled: { ...filled.current } });
+      setTab("issued");
+      setRefreshKey((k) => k + 1);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const tabNames: Record<TDocTab, string> = {
+    issued: "발급본",
+    live: "실시간",
+    appr: approvalCount ? `결재 ${approvalCount}` : "결재",
+  };
+  const onPaper = shownTab !== "appr";
+  const canRequest = settings.request && !!rid && onPaper;
+  const canIssue = staff && settings.direct && !!rid && shownTab === "live";
+
+  const body = () => {
+    if (loading) return <Loading height={"calc(100vh - 55px)"} />;
+    if (shownTab === "appr") {
+      return <ApprovalList school={currentSchool.school} paperClassName={style.paper} onCount={setApprovalCount} />;
+    }
+    if (printForms.length === 0) return <div className={docStyle.empty}>조회 가능한 문서가 없습니다.</div>;
+    if (!rid) return <div className={docStyle.empty}>학생을 고르세요.</div>;
+    if (shownTab === "issued") {
+      return formData?._id ? (
+        <IssueList
+          formId={formData._id}
+          registration={rid}
+          staff={staff}
+          manager={manager}
+          canReissue={manager || settings.direct}
+          me={currentUser?.userId || ""}
+          refreshKey={refreshKey}
+          paperClassName={style.paper}
+        />
+      ) : null;
+    }
+    if (liveLoading) return <Loading height={"calc(100vh - 55px)"} />;
+    return (
+      <div className={style.paper}>
+        <EditorParser
+          auth={isStudent ? "view" : "edit"}
+          data={formData}
+          dbData={liveData}
+          defaultValues={filled.current}
+          onChange={(values) => {
+            filled.current = { ...values };
+          }}
+          type="archive"
+        />
+      </div>
+    );
   };
 
   return (
     <>
       <div className={style.section}>
         <div className={style.search}>
-          {!isStudent ? (
+          {staff && onPaper && (
             <>
               <div className={style.label}>학생선택</div>
               <div className={style.search}>
                 <StudentPicker
                   students={users}
                   schoolId={currentSchool.schoolId}
-                  onSelect={({ rid, uid }) => {
-                    const student = users.find(
-                      (u) => u._id === rid || u.user === uid
+                  onSelect={({ rid: nextRid, uid }) => {
+                    const student = users.find((u) => u._id === nextRid || u.user === uid);
+                    setSelectedStudentLabel(
+                      [student?.userName, student?.grade && `${student.grade}학년`, student?.userId]
+                        .filter(Boolean)
+                        .join(" · ")
                     );
-                    const label = [
-                      student?.userName,
-                      student?.grade && `${student.grade}학년`,
-                      student?.userId,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ");
-                    setSelectedStudentLabel(label);
-                    setLoading(true);
-                    getDBData(rid, uid)
-                      .then((res) => {
-                        setDBData(res);
-                      })
-                      .catch((err) => {
-                        ALERT_ERROR(err);
-                      })
-                      .finally(() => {
-                        setLoading(false);
-                      });
+                    setRid(nextRid);
                   }}
                 />
               </div>
             </>
-          ) : (
-            <div className={style.label}>문서</div>
           )}
+          {isStudent && <div className={style.label}>문서</div>}
           <div className={style.search}>
-            <Select
-              style={{ borderRadius: "4px" }}
-              selectedValue={formData?._id}
-              options={[
-                ...displayForms.map((val: any) => {
-                  return { text: val.title, value: val._id };
-                }),
-              ]}
-              onChange={(val: string) => {
-                FormAPI.RForm({ params: { _id: val } })
-                  .then(({ form }) => {
-                    setFormData(form);
-                  })
-                  .catch((err) => {
-                    ALERT_ERROR(err);
-                  });
-              }}
-            />
-            <div
-              className="btn"
-              onClick={() => {
-                window.print();
-              }}
-            >
-              <Svg type={"print"} />
-            </div>
-            <div
-              className="btn"
-              onClick={() => {
-                setSelectorPopupActive(true);
-              }}
-              title="문서 관리"
-            >
-              <Svg type={"settings"} />
-            </div>
+            {onPaper && (
+              <Select
+                style={{ borderRadius: "4px" }}
+                selectedValue={formData?._id}
+                options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
+                onChange={(val: string) => loadForm(val)}
+              />
+            )}
+            {tabs.length > 1 && (
+              <Seg
+                label="보기"
+                value={shownTab}
+                options={tabs.map((t) => [t, tabNames[t]] as [TDocTab, string])}
+                onChange={setTab}
+              />
+            )}
+            {canRequest && (
+              <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={() => setRequestOpen(true)}>
+                신청
+              </button>
+            )}
+            {canIssue && (
+              <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={issueNow}>
+                발급
+              </button>
+            )}
+            {onPaper && (
+              <>
+                <div className="btn" onClick={() => window.print()} title="인쇄">
+                  <Svg type={"print"} />
+                </div>
+                <div className="btn" onClick={() => setSelectorPopupActive(true)} title="문서 관리">
+                  <Svg type={"settings"} />
+                </div>
+              </>
+            )}
           </div>
         </div>
-        {!loading ? (
-          printForms.length > 0 ? (
-            <div className={style.paper}>
-              <EditorParser
-                auth={isStudent ? "view" : "edit"}
-                data={formData}
-                dbData={DBData}
-                type="archive"
-              />
-            </div>
-          ) : (
-            <div style={{ padding: "24px", color: "var(--accent-3)" }}>
-              조회 가능한 문서가 없습니다.
-            </div>
-          )
-        ) : (
-          <Loading height={"calc(100vh - 55px)"} />
-        )}
+        {body()}
       </div>
-
-      {choosePopupActive && (
-        <Popup setState={setChoosePopupActive} title="a" closeBtn>
-          <div></div>
-        </Popup>
-      )}
 
       {selectorPopupActive && (
         <DocFormSelector
@@ -357,6 +284,22 @@ function Docs({}: Props) {
           selectedIds={selectedFormIds}
           onSelectionChange={handleSelectionChange}
           setState={setSelectorPopupActive}
+        />
+      )}
+
+      {requestOpen && formData && (
+        <RequestSheet
+          form={formData}
+          settings={settings}
+          registration={rid}
+          school={currentSchool.school}
+          targetLabel={staff ? selectedStudentLabel : undefined}
+          onClose={() => setRequestOpen(false)}
+          onSent={() => {
+            setRequestOpen(false);
+            setTab("issued");
+            setRefreshKey((k) => k + 1);
+          }}
         />
       )}
     </>

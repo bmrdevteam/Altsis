@@ -1,0 +1,278 @@
+@media print {
+  .tools,
+  .rows,
+  .sheet {
+    display: none !important;
+  }
+}
+
+.seg {
+  display: inline-flex;
+  border: var(--border-default);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+
+  button {
+    font: inherit;
+    font-size: 14px;
+    border: 0;
+    background: var(--background-color);
+    color: var(--accent-3);
+    padding: 6px 12px;
+    min-height: 34px;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+  }
+
+  button[aria-pressed="true"] {
+    background: var(--accent-1);
+    color: var(--accent-6);
+  }
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.rows {
+  border: var(--border-default);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: var(--border-default);
+  font-size: 14px;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .middle {
+      display: none;
+    }
+  }
+}
+
+.picked {
+  background: var(--primary-background-color);
+}
+
+.acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn {
+  font: inherit;
+  font-size: 14px;
+  border: var(--border-default);
+  background: var(--background-color);
+  color: var(--accent-1);
+  padding: 5px 12px;
+  border-radius: 6px;
+  min-height: 32px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  background: var(--accent-1);
+  border-color: var(--accent-1);
+  color: var(--accent-6);
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+  background: var(--component-color);
+  color: var(--accent-3);
+}
+
+.ok {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.warn {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.bad {
+  background: var(--status-error-bg);
+  color: var(--status-error);
+}
+
+.chain {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+
+  span {
+    padding: 1px 8px;
+    border-radius: 99px;
+    background: var(--component-color);
+    color: var(--accent-3);
+  }
+
+  .done {
+    background: var(--status-success-bg);
+    color: var(--status-success);
+  }
+
+  .now {
+    background: var(--primary-background-color);
+    color: var(--primary-text-color);
+    font-weight: 700;
+  }
+
+  .stop {
+    background: var(--status-error-bg);
+    color: var(--status-error);
+  }
+
+  em {
+    font-style: normal;
+    color: var(--accent-4);
+  }
+}
+
+.sheet {
+  border: var(--border-default);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+
+  > label,
+  > span {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  input[type="text"] {
+    font: inherit;
+    font-size: 15px;
+    border: var(--border-default);
+    border-radius: 6px;
+    padding: 7px 10px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  border: var(--border-default);
+  border-radius: 8px;
+  padding: 6px 8px;
+
+  > b {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent-1);
+    color: var(--accent-6);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+  }
+
+  input {
+    font: inherit;
+    font-size: 15px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-1);
+    padding: 4px;
+    width: 100%;
+  }
+
+  .who {
+    grid-column: 2 / -1;
+  }
+}
+
+.paper {
+  position: relative;
+}
+
+.mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+
+.empty {
+  padding: 24px;
+  color: var(--accent-3);
+}
