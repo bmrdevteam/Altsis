@@ -11,6 +11,7 @@
 import { checkCase, judgePacket } from "./qualityScore.js";
 import { assistantHistory } from "./historyLine.js";
 import { webAppFromDraft } from "../../core/webApp.js";
+import { planStepTools } from "../../agent/agentPlan.js";
 
 /** 턴 비용 줄(agent/turnCost.js)에서 제공자 캐시가 읽은 입력 토큰 합. */
 export const cachedTokensOf = (done) =>
@@ -52,6 +53,8 @@ export const turnRecord = (message, last) => {
     stop: done?.stop?.rule || undefined,
     // 턴 살핌(alter/core/turnProbe.js): 앞 문서·도구·끊김·초안 출처. 숫자와 꼬리표만.
     ...(done?.probe ? { probe: done.probe } : {}),
+    // 계획 카드 턴: 계획한 단계의 도구 이름(agent/agentPlan.js). 사용자 말은 싣지 않는다.
+    ...(planStepTools(done?.ask) ? { plan: planStepTools(done.ask) } : {}),
     ms: last.ms,
     error: last.error || undefined,
   };
