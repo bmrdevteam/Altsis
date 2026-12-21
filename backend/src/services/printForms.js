@@ -14,7 +14,7 @@ import { MAX_GROUP_MEMBERS } from "../utils/approvalLine.js";
  * 사용자의 양식 열람 권한 확인
  * @param {Object} form - 양식 문서
  * @param {Object} user - req.user
- * @param {string|null} role - "student" | "teacher" | null
+ * @param {string|null} role - "student" | "teacher" | "parent" | null
  * @returns {boolean}
  */
 export const hasFormViewPermission = (form, user, role) => {
@@ -35,7 +35,9 @@ export const hasFormViewPermission = (form, user, role) => {
     }
   }
 
-  if (role && permission[role]) {
+  // 학부모는 학생에게 열린 양식을 본다(자녀가 보는 만큼, #2363).
+  const permissionRole = role === "parent" ? "student" : role;
+  if (permissionRole && permission[permissionRole]) {
     return true;
   }
 
