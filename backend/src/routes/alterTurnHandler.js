@@ -7,7 +7,7 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { chatHandoff, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
+import { chatAnswer, chatHandoff, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
@@ -252,7 +252,7 @@ export const runAlter = async (req, res) => {
         }
       : chatHandoff({ runAs, message, aiTaskMode, pageContext: context }) || // 챗봇: 내 자료·일을 시키는 말은 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        (await runAlterSkill({
+        chatAnswer(runAs, await runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
           skill: runAs,

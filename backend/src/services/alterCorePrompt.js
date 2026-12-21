@@ -5,6 +5,7 @@
 
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
+import { CHAT_DATA_BOUNDARY } from "./alterChatBoundary.js";
 
 /** 모든 Alter 채널 공통 안전·윤리 */
 export const ALTER_SAFETY_ETHICS = `[안전 지침 - 반드시 준수]
@@ -496,11 +497,7 @@ export const buildAlterChatSystemPrompt = ({
         .join("\n\n");
   }
 
-  const schoolBlock = guideText
-    ? `\n## 학교 작성 지침\n${guideText}${refBlock}\n`
-    : refBlock
-      ? `${refBlock}\n`
-      : "";
+  const schoolBlock = guideText ? `\n## 학교 작성 지침\n${guideText}${refBlock}\n` : refBlock ? `${refBlock}\n` : "";
   const officialSection = officialBlock ? `${officialBlock}\n` : "";
 
   const snapshot =
@@ -533,6 +530,7 @@ export const buildAlterChatSystemPrompt = ({
 ${audienceLine ? `${audienceLine}\n` : ""}사용자가 질문한 언어로 친절하고 구체적으로 답하세요(한국어로 물으면 한국어).
 ${alterSafetyFor(audience)}
 ${steerOrCoach}
+${CHAT_DATA_BOUNDARY}
 ${schoolBlock}${officialSection}
 ${buildAlterChatPageContext(pageContext)}${pageDataSection}`.trim();
 };
