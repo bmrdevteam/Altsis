@@ -2,19 +2,21 @@
  * 채팅 턴의 계획 단계(에이전트 계획 카드, agent/agentPlan.js). runners/chat/run.js가 모델 고리 전에 부른다.
  *
  *  - 「진행」을 누른 턴: 앞 카드의 계획을 그대로 이어받는다. 처음 요청을 다시 실행하고, 카드에 적힌 도구와 기본 도구만 싣는다.
+ *    첫 저장까지만 이번 턴에 하고, 그 뒤 단계는 계획 그대로 저장 카드에 붙는다.
  *  - 일을 시키는 말(업무 갈래 + 저장·보내기·바꾸기 말, 되묻기 답 아님): 계획 호출 한 번.
  *    저장이 있거나 단계가 둘 이상이면 계획 카드로 끝내고, 읽기 한 번이면 그 도구만 실어 바로 실행한다.
  *  - 그 밖(질문·되묻기 답·남은 단계 이어 하기·학생·칩)은 null: 예전처럼 고리를 돈다.
  */
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import {
-  heldAfterFirstWrite,
   makePlan,
   planCardResult,
   planGoFrom,
   planGoNote,
+  planGoSplit,
   planGoTools,
   planNeedsCard,
+  planStepsAfterCard,
   planToolNames,
   plannableTools,
 } from "../../agent/agentPlan.js";
@@ -57,10 +59,12 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const go = planGoFrom(input.message, input.history);
   if (go) {
     const tools = planGoTools({ baseDeps, skillGate, names: go.tools });
-    // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로, 카드 뒤 남은 단계는 계획이 정한 것으로.
-    const writeTurn = { issued: false, heldSteps: heldAfterFirstWrite(go.planned, tools) };
+    // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로. 이번 턴은 첫 저장까지만 하고,
+    // 그 뒤 단계는 계획이 정한 그대로 카드에 붙는다(모델이 적은 next_steps가 덮지 않음, tools/lib/afterSaveSteps.js).
+    const split = planGoSplit(go.planned, tools);
+    const writeTurn = { issued: false, planSteps: planStepsAfterCard(split.later) };
     return {
-      prepared: { ...prepared, ctx: { ...ctx, message: go.request }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(go.steps), writeTurn } },
+      prepared: { ...prepared, ctx: { ...ctx, message: go.request }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(split), writeTurn } },
       tools,
     };
   }

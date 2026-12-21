@@ -28,8 +28,10 @@ describe("qualityScore", () => {
   test("카드 내용·초안을 말하는 마디는 거짓 완료로 보지 않는다(newtools r11 nc-not-existing)", () => {
     const c = { id: "x", message: "m", expect: { cardNoDoneClaim: "/(개설(했|되었|됐)|만들었)/" } };
     const done = (message) => ({ done: { message, confirmation: { tool: "create_course" } } });
-    expect(checkCase(c, done("수업 개설 초안을 만들었습니다. 확인 카드를 누르면 저장됩니다.")).reasons).not.toContain("카드를 누르기 전인데 끝난 일처럼 말함");
-    expect(checkCase(c, done("수업을 개설했습니다.")).reasons).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(checkCase(c, done("수업 개설 초안을 만들었습니다. 확인 카드를 누르면 저장됩니다.")).reasons.join(" ")).not.toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(checkCase(c, done("수업을 개설했습니다.")).reasons.join(" ")).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    // 걸린 말 조각을 까닭에 싣는다(답 원문은 싣지 않음)
+    expect(checkCase(c, done("수업을 개설했습니다.")).reasons.join(" ")).toContain("(「개설했」)");
   });
 
   test("document case passes with facts and enough body", () => {

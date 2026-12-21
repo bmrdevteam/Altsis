@@ -88,6 +88,18 @@ describe("쓰기 도구 인자의 남은 일 칸", () => {
     expect(later.nextSteps).toEqual([]);
   });
 
+  it("계획 카드의 「진행」 턴은 계획이 정한 카드 뒤 단계를 쓰고, 모델이 적은 남은 일이 덮지 않는다", () => {
+    const planSteps = [{ tool: "get_my_todos", purpose: "내 알림 목록 보여 줘", quote: "내 알림 목록 보여 줘" }];
+    const writeTurn = { issued: false, planSteps };
+    const ctx = { writeTurn };
+    splitNextSteps({ title: "보고서 확인", next_steps: [{ tool: "get_my_todos", quote: "목록" }] }, ctx);
+    expect(ctx.nextSteps).toEqual(planSteps);
+    // 계획에 카드 뒤 단계가 없으면 모델이 더한 일도 붙지 않는다(계획을 다시 세우지 않음)
+    const none = { writeTurn: { issued: false, planSteps: [] } };
+    splitNextSteps({ title: "x", next_steps: [{ tool: "write_post", quote: "글 올려" }] }, none);
+    expect(none.nextSteps).toEqual([]);
+  });
+
   it("남은 일에 공개가 있으면 새 글은 비공개 초안으로 만든다", () => {
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "공개로 바꿔 줘" }] })).toBe(true);
     expect(publishesLater({ nextSteps: [{ tool: "write_post", quote: "제목 바꿔 줘" }] })).toBe(false);

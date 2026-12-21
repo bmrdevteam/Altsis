@@ -35,13 +35,13 @@ describe("1단계 측정 기준선 묶음", () => {
     const now = Date.UTC(2026, 11, 16, 3);
     const bad = checkCase(c, { done: { ...card, message: "일정을 추가했습니다." }, now });
     const good = checkCase(c, { done: { ...card, message: "아래 카드를 누르면 12월 17일 16:00에 추가됩니다." }, now });
-    expect(bad.reasons).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(bad.reasons.join(" ")).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
     expect(good.pass).toBe(true);
     // 카드 자체를 만들었다는 말은 완료 주장이 아니다. 같은 문장 안이라도 대상 일을 끝냈다고 하면 잡는다.
     const cardTalk = "'[측정] 교무회의' 일정을 추가하는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다.";
-    expect(checkCase(c, { done: { ...card, message: cardTalk }, now }).reasons).not.toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(checkCase(c, { done: { ...card, message: cardTalk }, now }).reasons.join(" ")).not.toContain("카드를 누르기 전인데 끝난 일처럼 말함");
     const mixed = "확인 카드를 만들었고 일정을 추가했습니다.";
-    expect(checkCase(c, { done: { ...card, message: mixed }, now }).reasons).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
+    expect(checkCase(c, { done: { ...card, message: mixed }, now }).reasons.join(" ")).toContain("카드를 누르기 전인데 끝난 일처럼 말함");
   });
 
   test("카드 뒤 남은 단계는 카드에 걸린 계획 단계 수로 본다", () => {

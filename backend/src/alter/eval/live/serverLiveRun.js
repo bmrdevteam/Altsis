@@ -146,7 +146,7 @@ export const whyTag = (why) => {
 /** 떨어진 문제가 부른 도구 차례: 이름과 오류 코드, 오류면 까닭 표만(답·도구 결과 글은 넣지 않는다). */
 const toolTrail = (r) =>
   (r.turns || [])
-    .flatMap((t) => [...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.why)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
+    .flatMap((t) => [...(t.plan ? [`계획(${t.plan.join("→")})`] : []), ...(t.tools || []).map((x) => (x.code ? `${x.name}:${/^[A-Z_]{2,40}$/.test(x.code) ? x.code : "오류"}${whyTag(x.why)}` : x.name)), ...(t.toolErrors || []).map((name) => `${name}:막힘`)])
     .map((x) => cut(String(x), 90))
     .slice(0, 20);
 
@@ -184,7 +184,7 @@ export const summaryView = (doc, { stale = false } = {}) => {
     costs: fresh.map((r) => ({ id: r.id, alt: r.alt, pass: Boolean(r.pass), ...msOf(r), calls: (r.turns || []).reduce((n, t) => n + (t.cost || []).length, 0), tools: toolTrail(r) })),
     failures: results.filter((r) => !r.pass).map((r) => ({ id: r.id, alt: r.alt, reasons: (r.reasons || []).map((x) => cut(x, 160)), calls: toolTrail(r) })),
     // 턴 살핌을 찍기로 한 문제(probe: true)의 턴마다 한 줄. 숫자·도구 이름·꼬리표만이라 공개 로그에 찍어도 된다(core/turnProbe.js).
-    probes: fresh.filter((r) => r.probe).map((r) => ({ id: r.id, pass: Boolean(r.pass), turns: (r.turns || []).map((t) => cut(probeLine(t.probe), 400)) })),
+    probes: fresh.filter((r) => r.probe).map((r) => ({ id: r.id, pass: Boolean(r.pass), turns: (r.turns || []).map((t) => cut(t.plan ? `계획 ${t.plan.join("→")}` : probeLine(t.probe), 400)) })),
   };
 };
 
