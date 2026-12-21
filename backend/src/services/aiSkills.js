@@ -3233,7 +3233,7 @@ ${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 �
         : `역할: 요청·자료를 바탕으로 지정 필드의 응답 초안을 만듭니다.`;
 
   // 날짜·금액처럼 글자로 확인되는 빠진 사실은 코드가 먼저 묻는다. 모델을 부르지 않는다(alterDocResponseFacts.js).
-  const factGaps = askFirst && writeMode === "create" && !hasImageAttachments(context) ? missingDocFacts(Object.values(docResponseBases), `${userHint}\n${sourceText}\n${currentJson}`) : null;
+  const factGaps = askFirst && !hasImageAttachments(context) ? missingDocFacts(Object.values(docResponseBases), `${userHint}\n${sourceText}\n${currentJson}`) : null;
   if (factGaps) return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage: null, draft: null, ...askFirstReply(factGaps, formTitle) };
   const prompt = `당신은 학교 양식 응답 작성 보조입니다. 응답자가 바로 검토·수정할 필드 값만 작성합니다.
 

@@ -8,6 +8,7 @@
  */
 import { resolveDocResponseSlots } from "./formResponseSlots.js";
 import { mentionedDates } from "../alter/core/koDates.js";
+import { askFirstReply } from "./alterFormResponseAsk.js";
 
 const MAX_ITEMS = 5;
 const PLACEHOLDER_RE = /\([^()\n]{1,40}\)/g;
@@ -54,4 +55,21 @@ export const missingDocFacts = (bases = [], said = "", now = new Date()) => {
     }
   }
   return items.length ? items.slice(0, MAX_ITEMS) : null;
+};
+
+const isImage = (item) => item?.kind === "image" || String(item?.mimeType || "").startsWith("image/");
+
+/**
+ * 응답 화면 문맥(pageContext)으로 먼저 묻기. 모델을 부르기 전 문맥 단계(formResponseDraftTarget)가 쓴다:
+ * 에이전트 모드·「응답」 모드 모두 이 단계를 지나므로, 묻는 턴은 모델 호출 없이 끝난다(#2291: 묻는 턴에 3 Alt).
+ * 사진 자료가 있으면(사진에 날짜·금액이 있을 수 있음) 보지 않는다.
+ * @returns {null | { text: string, ask: object }}
+ */
+export const pageFactsAsk = (page = {}, said = "") => {
+  const fields = Array.isArray(page.fields) ? page.fields : [];
+  if ([...(page.attachments || []), ...(page.carriedImages || [])].some(isImage)) return null;
+  const bases = fields.filter((f) => String(f?.type || "") === "docResponse").map((f) => String(f.template || ""));
+  const current = JSON.stringify([page.responses || page.currentResponses || {}, fields.map((f) => f?.currentValue ?? "")]);
+  const gaps = missingDocFacts(bases, `${said}\n${current}`);
+  return gaps ? askFirstReply(gaps, page.formTitle || page.title || page.label || "") : null;
 };

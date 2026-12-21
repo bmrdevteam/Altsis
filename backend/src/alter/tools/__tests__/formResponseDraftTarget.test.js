@@ -124,4 +124,15 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     const same = resolveFormResponseDraftContext({ ctx: { ...ctx, taskRequest: "12월 10일" }, request: "병원비 기안 12월 10일" });
     expect(same.request).toBeUndefined();
   });
+
+  test("#2291 에이전트·「응답」 모드: 기안문 칸이 요구하는 날짜·금액이 말에 없으면 모델을 부르기 전에 묻는다", () => {
+    const template = "| 항목 | 내용 |\n|---|---|\n| 진료일 | (작성) |\n| 금액 | (금액 작성) |";
+    const pageContext = { pageType: "form-response", formId: "f", formTitle: "병원비 기안", fields: [{ fieldId: "d", type: "docResponse", label: "기안문", template }] };
+    const out = resolveFormResponseDraftContext({ ctx: { message: "병원비 기안문 만들어줘", pageContext } });
+    expect(out.ask.question).toContain("- 진료일\n- 금액");
+    expect(out.stop).toBe(out.ask.question);
+    expect(resolveFormResponseDraftContext({ ctx: { message: "12월 18일 진료, 3만 원 병원비 기안문 만들어줘", pageContext }, hints: { material: "12월 18일 진료, 3만 원" } })).toBeNull();
+    const photo = { ...pageContext, attachments: [{ kind: "image", key: "k" }] };
+    expect(resolveFormResponseDraftContext({ ctx: { message: "병원비 기안문 만들어줘", pageContext: photo } })?.ask).toBeUndefined();
+  });
 });
