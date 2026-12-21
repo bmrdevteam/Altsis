@@ -2,23 +2,54 @@
  * 챗봇 되살리기(계획 3단계): 내 자료·일을 시키는 말은 모델 없이 「에이전트로」 단추,
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
-import { HANDOFF_LABEL, HANDOFF_QUESTION, chatHandoff, resolveTurnSkill, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, resolveTurnSkill, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
+import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
 
 describe("챗봇 넘김", () => {
-  test("내 자료를 묻거나 일을 시키는 말은 「에이전트로」 하나로 끝낸다", () => {
-    for (const message of ["오늘 내 일정 알려줘", "결재 대기 있어?", "내 수업 수강생 몇 명이야", "게시판에 공지 써줘", "학교 예산 기안 써 줘"]) {
-      const out = chatHandoff({ runAs: "chat", message });
+  test("일을 시키는 말은 모델 없이 「에이전트로」 하나로 끝낸다", () => {
+    for (const message of ["게시판에 공지 써줘", "학교 예산 기안 써 줘", "내일 회의 일정 잡아줘"]) {
+      const out = chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } });
       expect(out.text).toBe(HANDOFF_QUESTION);
       expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
       expect(out.tokenUsage).toBeNull();
     }
   });
 
-  test("질문·사용법·아이디어는 챗봇이 답한다", () => {
-    for (const message of ["Altsis에서 출결은 어디서 봐?", "수업 계획 아이디어 좀", "안녕"]) {
-      expect(chatHandoff({ runAs: "chat", message })).toBeNull();
+  test("묻는 말·조언·사용법은 업무 갈래가 잡혀도 챗봇이 받는다(자료가 필요한지는 챗봇이 표시로 정함)", () => {
+    const asks = [
+      "Altsis에서 출결은 어디서 봐?",
+      "수업 계획 아이디어 좀",
+      "안녕",
+      "학생 상담할 때 좋은 질문 추천해줘",
+      "수행평가 루브릭 짤 때 주의할 점",
+      "보드에 글 쓰는 방법 알려줘",
+      "Altsis에서 양식은 어떻게 만들어요?",
+      "오늘 내 일정 알려줘",
+      "결재 대기 있어?",
+    ];
+    for (const message of asks) {
+      expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
     }
+  });
+
+  test("챗봇이 넘김 표시를 적으면 답 대신 「에이전트로」 단추, 쓴 토큰은 남긴다", () => {
+    const usage = { total: 1200 };
+    const out = chatAnswer("chat", { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: usage });
+    expect(out.text).toBe(HANDOFF_QUESTION);
+    expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
+    expect(out.tokenUsage).toBe(usage);
+    const plain = { skill: "chat", text: "상담 질문 예시입니다." };
+    expect(chatAnswer("chat", plain)).toBe(plain);
+    const agent = { skill: "agent", text: CHAT_HANDOFF_MARK };
+    expect(chatAnswer("agent", agent)).toBe(agent);
+  });
+
+  test("챗봇 지시에 자료 경계와 넘김 표시가 들어간다", () => {
+    const prompt = buildAlterChatSystemPrompt({ audience: "staff" });
+    expect(prompt).toContain(CHAT_DATA_BOUNDARY);
+    expect(CHAT_DATA_BOUNDARY).toContain(CHAT_HANDOFF_MARK);
   });
 
   test("챗봇 턴이 아니거나 AI 작업 요청 턴이면 보지 않는다", () => {
@@ -51,5 +82,16 @@ describe("처음 요청 거슬러 가기: 화면이 이번 말을 기록 끝에 
       { role: "user", content: "12월 18일, 3만 원이에요" },
     ];
     expect(taskRequest("12월 18일, 3만 원이에요", history)).toBe("병원비 기안문 만들어줘\n12월 18일, 3만 원이에요");
+  });
+});
+
+describe("챗봇 측정 묶음(cases/chat.js)", () => {
+  test("모든 문제가 챗봇으로 돌고, 넘김 문제의 물음이 서버 물음과 같다", async () => {
+    const { default: chat } = await import("../../src/alter/eval/live/cases/chat.js");
+    const ids = chat.cases.map((one) => one.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(chat.cases.every((one) => one.skill === "chat")).toBe(true);
+    for (const one of chat.cases.filter((c) => c.family === "chat-mydata")) expect(one.expect.includes).toEqual([HANDOFF_QUESTION]);
+    for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]);
   });
 });

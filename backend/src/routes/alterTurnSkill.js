@@ -8,6 +8,8 @@ import { filingNeedsJudge } from "../alter/tools/lib/filingAsk.js";
 import { lastAssistantText } from "../alter/agent/historyText.js";
 import { routeTurn } from "../alter/routing/routeTurn.js";
 import { answeredMessage } from "../services/alterFormResponseAsk.js";
+import { asksForAgent } from "../services/alterChatBoundary.js";
+import { CHANGE_VERB_RE, asksToShowOnly, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
 const LEGACY_SKILLS = new Set(["syllabus-review"]);
@@ -57,27 +59,36 @@ export const resolveTurnSkill = ({
 export const HANDOFF_QUESTION = "에이전트로 이어서 할까요?";
 export const HANDOFF_LABEL = "에이전트로";
 
+/** 「에이전트로」 단추 하나로 끝나는 챗봇 턴 결과. tokenUsage는 넘김을 정한 모델 호출이 있었으면 그 값. */
+const handoffResult = (tokenUsage = null) => ({
+  skill: SKILL_IDS.CHAT,
+  text: HANDOFF_QUESTION,
+  review: null,
+  draft: null,
+  tokenUsage,
+  links: [],
+  confirmation: null,
+  ask: { id: `handoff-${Date.now()}`, question: HANDOFF_QUESTION, options: [{ label: HANDOFF_LABEL }], multiple: false, allowText: false, decideForMe: false },
+});
+
 /**
- * 챗봇 턴인데 내 자료(일정·할 일·수업·결재 등)를 보거나 저장·설정·초안처럼 일을 시키는 말이면 모델을 부르지 않고
- * 「에이전트로」 단추 하나로 끝낸다(계획 3단계 챗봇 되살리기). 챗봇은 도구가 없어 그런 말에 답을 지어낼 수 있다.
- * 판정은 에이전트가 도구를 고를 때 쓰는 routeTurn 하나를 그대로 쓴다(새 규칙 없음).
+ * 챗봇 턴을 모델 없이 에이전트로 넘길지(계획 3단계 챗봇 되살리기). 규칙이 바로 넘기는 초안 스킬, 또는 업무 갈래에서
+ * 무엇을 바꾸라고 시키는 말만 코드가 넘긴다. 갈래(families)는 도구를 실을 때 쓰는 넓은 신호라 그것만 보면
+ * 「상담 질문 추천해 줘」·「루브릭 짤 때 주의할 점」도 넘어갔다(2026-12-21 측정 준비). 묻는 말은 챗봇이 답하고,
+ * 이 사람 자료가 있어야 답하는 말이면 챗봇이 표시를 적어 chatAnswer가 넘긴다(services/alterChatBoundary.js).
  * @returns {null | object} 턴 결과(모델 호출 없음, Alt 0)
  */
 export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null } = {}) => {
   if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
   const route = routeTurn({ message, pageContext });
-  if (!route.skill && !route.intent && !route.families.length) return null;
-  return {
-    skill: SKILL_IDS.CHAT,
-    text: HANDOFF_QUESTION,
-    review: null,
-    draft: null,
-    tokenUsage: null,
-    links: [],
-    confirmation: null,
-    ask: { id: `handoff-${Date.now()}`, question: HANDOFF_QUESTION, options: [{ label: HANDOFF_LABEL }], multiple: false, allowText: false, decideForMe: false },
-  };
+  const asks = isQuestionOrComplaint(message) || asksToShowOnly(message);
+  const doesWork = route.families.length > 0 && CHANGE_VERB_RE.test(String(message || "")) && !asks; // 글만 써 달라는 말은 챗봇이 쓴다
+  return route.skill || route.intent || doesWork ? handoffResult() : null;
 };
+
+/** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
+export const chatAnswer = (runAs, result) =>
+  runAs === SKILL_IDS.CHAT && result && asksForAgent(result.text) ? handoffResult(result.tokenUsage || null) : result;
 
 /**
  * 이번 턴 실행기에 넘길 말. 「에이전트로」를 누른 턴은 그 앞 사용자 말을, 응답 초안의 되묻기에 답한 턴은 처음 요청과 합친 말을 넘긴다.
