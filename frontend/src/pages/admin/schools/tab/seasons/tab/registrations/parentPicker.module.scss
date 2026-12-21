@@ -1,0 +1,79 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.label {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-size: 13px;
+}
+
+.remove {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.select {
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--background-color-2);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 12px 0;
+}
+
+.view {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.viewOn {
+  border-color: var(--primary-color);
+  background: var(--primary-background-color);
+  color: var(--primary-text-color);
+  font-weight: 600;
+}

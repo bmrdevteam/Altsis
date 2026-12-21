@@ -46,6 +46,14 @@ import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 import Button from "components/button/Button";
+import pickerStyle from "./parentPicker.module.scss";
+import {
+  REGISTRATION_VIEWS,
+  RegistrationView,
+  childrenByParent,
+  filterRegistrations,
+  linkText,
+} from "./parentLinks";
 
 type Props = {
   seasonData: TSeasonWithRegistrations;
@@ -64,6 +72,8 @@ const Index = (props: Props) => {
   >([]);
 
   const [registration, setRegistration] = useState<any>();
+  const [view, setView] = useState<RegistrationView>("all");
+  const children = childrenByParent(registrationList);
 
   const [registerUserPopupActive, setRegisterUserPopupActive] =
     useState<boolean>(false);
@@ -197,13 +207,32 @@ const Index = (props: Props) => {
         </div>
       </div>
 
+      <div className={pickerStyle.views} role="group" aria-label="보기">
+        {REGISTRATION_VIEWS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={view === item.value}
+            className={`${pickerStyle.view} ${view === item.value ? pickerStyle.viewOn : ""}`}
+            onClick={() => {
+              selectedRegistrations.current = [];
+              setView(item.value);
+            }}
+          >
+            {item.text}
+          </button>
+        ))}
+      </div>
+
       <div style={{ marginTop: "24px" }}>
         <Table
+          key={view}
           data={
             !isLoading
-              ? registrationList.map((registration: any) => {
+              ? filterRegistrations(registrationList, view).map((registration: any) => {
                   return {
                     ...registration,
+                    linkTxt: linkText(registration, children),
                     teacherTxt: registration.teacherId
                       ? `${registration.teacherName}\n(${registration.teacherId})`
                       : "",
@@ -236,6 +265,7 @@ const Index = (props: Props) => {
               status: {
                 teacher: { text: "선생님", color: "blue" },
                 student: { text: "학생", color: "orange" },
+                parent: { text: "학부모", color: "green" },
               },
               width: "84px",
             },
@@ -277,6 +307,13 @@ const Index = (props: Props) => {
             {
               text: "부담임 선생님",
               key: "subTeacherTxt",
+              type: "text",
+              textAlign: "center",
+              whiteSpace: "pre-wrap",
+            },
+            {
+              text: "학부모·자녀",
+              key: "linkTxt",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre-wrap",

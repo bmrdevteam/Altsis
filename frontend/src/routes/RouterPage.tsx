@@ -78,6 +78,7 @@ import Archive from "pages/archive/Index";
 import ArchiveField from "pages/archive/Pid";
 import ArchiveViewer from "pages/archiveViewer/Index";
 import ArchiveViwerField from "pages/archiveViewer/Pid";
+import ChildArchive from "pages/archiveViewer/ChildArchive";
 import Docs from "pages/docs/Index";
 import AlterLibrary from "pages/alterLibrary/Index";
 import Guide from "pages/guide/Index";
@@ -270,6 +271,7 @@ function RouterPage() {
             <Route path="forms/*" element={<LegacyRedirect />} />
             <Route path="archive/*" element={<LegacyRedirect />} />
             <Route path="myArchive/*" element={<LegacyRedirect />} />
+            <Route path="childArchive/*" element={<LegacyRedirect />} />
             <Route path="docs" element={<LegacyRedirect />} />
             <Route path="library" element={<LegacyRedirect />} />
             <Route path="notifications" element={<LegacyRedirect />} />
@@ -579,6 +581,14 @@ function RouterPage() {
                 element={
                   <RequireAuth>
                     <ArchiveViwerField />
+                  </RequireAuth>
+                }
+              ></Route>
+              <Route
+                path="childArchive/:pid"
+                element={
+                  <RequireAuth>
+                    <ChildArchive />
                   </RequireAuth>
                 }
               ></Route>

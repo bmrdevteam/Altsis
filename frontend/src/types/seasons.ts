@@ -1,3 +1,4 @@
+import { TRegistrationParent, TRegistrationRole } from "./registrations";
 export type TFormEvaluation = {
   label: string;
   type: "input" | "input-number" | "select";
@@ -96,7 +97,7 @@ export type TSeasonRegistration = {
   user: string;
   userId: string;
   userName: string;
-  role?: "teacher" | "student";
+  role?: TRegistrationRole;
   grade?: string;
   teacher?: string;
   teacherId?: string;
@@ -105,6 +106,7 @@ export type TSeasonRegistration = {
   subTeacherId?: string;
   subTeacherName?: string;
   group?: string;
+  parents?: TRegistrationParent[];
   /** 등록한 사용자 계정이 활성인지 (false = 졸업·퇴직으로 비활성화됨) */
   userActive?: boolean;
 };

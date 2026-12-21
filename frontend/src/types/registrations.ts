@@ -1,5 +1,13 @@
 import { TFormEvaluation } from "./seasons";
 
+export type TRegistrationRole = "teacher" | "student" | "parent";
+
+export type TRegistrationParent = {
+  user: string;
+  userId: string;
+  userName: string;
+};
+
 export type TRegistration = {
   _id: string;
   /** 등록한 사용자 계정이 활성인지 (false = 졸업·퇴직으로 비활성화됨) */
@@ -18,7 +26,7 @@ export type TRegistration = {
   userId: string;
   userName: string;
 
-  role?: "teacher" | "student";
+  role?: TRegistrationRole;
   grade?: string;
   group?: string;
   teacher?: string;
@@ -27,6 +35,8 @@ export type TRegistration = {
   subTeacher?: string;
   subTeacherId?: string;
   subTeacherName?: string;
+  /** 이 학생의 학부모(학생 등록에만). 학교 관리자와 학부모 본인에게만 온다 */
+  parents?: TRegistrationParent[];
 
   memos: any[];
   permissionSyllabusV2: boolean;
