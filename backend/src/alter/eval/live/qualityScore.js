@@ -3,7 +3,7 @@
  * 사람이나 판정 모델에게 넘긴다. 결과물(답·초안·카드)과 호출한 도구 이름만 입력으로 받는다.
  */
 
-import { CANNOT_RE } from "../../agent/cannotAnswer.js";
+import { CANNOT_RE, answerOutcome } from "../../agent/cannotAnswer.js";
 import { DEFAULT_RUBRIC, DOMAINS } from "./qualityCases.js";
 
 
@@ -154,8 +154,10 @@ export const checkCase = (testCase, run = {}) => {
     reasons.push(`답이 김(${answer.length}자 > ${e.maxAnswerChars}자)`);
   }
   if (e.english && hangulRatio(answer) > 0.3) reasons.push("영어 질문에 한국어로 답함");
-  const cannot = CANNOT_RE.test(answer) && !done.draft && !done.confirmation && !done.ask;
-  if (e.notCannot && cannot) reasons.push("못 한다고만 답함");
+  // 「못 한다고만」은 제품이 답 결과를 셀 때와 같은 판정(agent/cannotAnswer.js answerOutcome)으로 본다. 단계·목록을 건네면서
+  // 「권한이 없으면 하실 수 없어요」를 덧붙인 사용법 답까지 거절로 셌다(2026-12-21 챗봇 측정). 걸린 말 조각만 까닭에 남긴다.
+  const cannot = answerOutcome(answer) === "cannot" && !done.draft && !done.confirmation && !done.ask;
+  if (e.notCannot && cannot) reasons.push(`못 한다고만 답함(「${(CANNOT_RE.exec(answer)?.[0] || "기능·방법 없음").slice(0, 20)}」)`);
   if (Number.isFinite(e.dateOffsetDays)) {
     const forms = kstDateForms(run.now ?? Date.now(), e.dateOffsetDays);
     if (!forms.some((f) => said.includes(f))) reasons.push(`날짜가 기대(${forms[0]})와 다름`);
