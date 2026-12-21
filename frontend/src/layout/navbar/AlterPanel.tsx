@@ -1746,9 +1746,9 @@ const AlterPanel = ({ onClose }: Props) => {
     onConversation?: (conversationId: string) => void
   ) => readAlterSse(response, { onStep, onActivity, onConversation });
 
-  const combinedSourceText = () => {
+  const combinedSourceText = (typed = draft) => { // 계획 카드의 「진행」은 보낸 말(planText)을 넘긴다: 입력란은 이미 비었다
     const parts = [
-      draft.trim(),
+      typed.trim(),
       ...sourceAttachments
         .filter((a) => a.kind === "text" && a.text)
         .map((a) => `[첨부: ${a.name}]\n${a.text}`),
@@ -2508,7 +2508,7 @@ const AlterPanel = ({ onClose }: Props) => {
         selectedSkill !== "document-review" &&
         pageContext?.pageType === "document")
     ) {
-      const text = combinedSourceText();
+      const text = combinedSourceText(askDraft);
       void runSkill(
         "document-draft",
         text ||
@@ -2535,7 +2535,7 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "form-response-draft" ||
       (showPrep && pageContext?.pageType === "form-response")
     ) {
-      const text = combinedSourceText();
+      const text = combinedSourceText(askDraft);
       void runSkill(
         "form-response-draft",
         text ||
@@ -2550,7 +2550,7 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "activity-draft" ||
       (showPrep && pageContext?.pageType === "activity")
     ) {
-      const text = combinedSourceText();
+      const text = combinedSourceText(askDraft);
       void runSkill(
         "activity-draft",
         text ||
@@ -2565,7 +2565,7 @@ const AlterPanel = ({ onClose }: Props) => {
       selectedSkill === "form-draft" ||
       (showPrep && pageContext?.pageType === "form-editor")
     ) {
-      const text = combinedSourceText();
+      const text = combinedSourceText(askDraft);
       void runSkill(
         "form-draft",
         // 「해당 부분만 수정」은 고칠 곳이 있어야 한다. 빈 입력을 뜻 없는 기본 문장으로 바꿔 보내면
@@ -2592,7 +2592,7 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
     if (selectedSkill === "syllabus-draft" || showPrep) {
-      const text = combinedSourceText();
+      const text = combinedSourceText(askDraft);
       void runSkill(
         "syllabus-draft",
         text || "강의계획서 초안을 작성해 주세요."
