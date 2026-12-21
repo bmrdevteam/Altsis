@@ -1,7 +1,5 @@
 import AdmZip from "adm-zip";
 import { logger } from "../log/logger.js";
-import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
-import { appMulter } from "../_s3/appMulter.js";
 import {
   ALT_APP_AGENT_RULES,
   safeZipPath,
@@ -34,17 +32,7 @@ import {
 } from "../services/altApps.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
-import { tryCommitUpload } from "../services/academyStorage.js";
-
-async function deleteUploadedObject(req) {
-  const key = req.file?.key || req.appUpload?.key;
-  if (!key || !fileBucket) return;
-  try {
-    await fileS3.deleteObject({ Bucket: fileBucket, Key: key }).promise();
-  } catch (error) {
-    logger.error(error?.message || "앱 업로드 정리 실패");
-  }
-}
+import { commitStorage, deleteUploadedObject, uploadSingle } from "./altAppUploadSteps.js";
 
 function visitorFromRequest(req) {
   return req.get("x-alt-app-visitor") || req.body?.visitorKey || "";
@@ -70,31 +58,6 @@ function principalFromPublic(resolved) {
     isStaff: false,
   };
 }
-
-const uploadSingle = (req, res, next) => {
-  appMulter.single("file")(req, res, (error) => {
-    if (!error) return next();
-    const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-    return res.status(status).send({ message: error.message || "파일을 올리지 못했습니다." });
-  });
-};
-
-/**
- * 올린 파일을 학원 저장 용량에 넣는다. 다른 업로드와 같은 규칙으로, 한도를 넘으면 파일을 지우고 여기서 끝낸다.
- * 로그인한 업로드와 공개 링크 업로드가 이 한 단계를 함께 쓴다.
- * @param {(req: import("express").Request) => string} academyIdOf
- */
-const commitStorage = (academyIdOf) => async (req, res, next) => {
-  if (!req.file) return next();
-  try {
-    req.file.key = req.file.key || req.appUpload?.key;
-    if (await tryCommitUpload(res, academyIdOf(req), req.file)) return next();
-    return undefined;
-  } catch (error) {
-    await deleteUploadedObject(req);
-    return sendError(res, error);
-  }
-};
 
 export const rules = (req, res) => {
   res.status(200).send({ sdkVersion: "1", rules: ALT_APP_AGENT_RULES });
