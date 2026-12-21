@@ -57,6 +57,7 @@
 
             & .search {
                 flex-direction: row;
+                flex-wrap: wrap;
             }
         }
 
@@ -207,4 +208,41 @@
       }
     }
   }
+}
+
+/* ─── 문서 도구 줄·종이 폭 ───
+ * 도구 줄은 양식 고르기와 단추 묶음으로 나눠, 좁은 화면에서는 줄을 바꾼다.
+ * 문서(종이)는 화면보다 넓으면 그 안에서만 옆으로 움직여 화면 전체가 넓어지지 않게 한다. */
+.tools {
+    flex-wrap: wrap;
+}
+
+.formPick {
+    flex: 1 1 220px;
+    min-width: 0;
+    max-width: 100%;
+
+    @media (max-width: 768px) {
+        flex-basis: 100%;
+    }
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+@media screen {
+    .section > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .section .paper {
+        max-width: 100%;
+        overflow-x: auto;
+    }
 }

@@ -14,6 +14,7 @@ import { readIssueSettings } from "types/docIssues";
 import { TRegistration } from "types/registrations";
 import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
+import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocFormSelector from "./DocFormSelector";
 import { docTabsFor, TDocTab } from "./docTabs";
 import { Seg } from "./docUi";
@@ -68,6 +69,7 @@ function Docs() {
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [issueSetupOpen, setIssueSetupOpen] = useState(false);
   const filled = useRef<Record<string, string>>({});
 
   const settings = useMemo(() => readIssueSettings(formData?.issue), [formData]);
@@ -172,6 +174,8 @@ function Docs() {
   const onPaper = shownTab !== "appr";
   const canRequest = settings.request && !!rid && onPaper;
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
+  // 발급 길이 아직 없는 양식(신청·바로 발급 모두 꺼짐)은 학교 관리자가 이 화면에서 바로 켤 수 있게 한다.
+  const canSetUp = manager && !!formData?._id && onPaper && !settings.request && !settings.direct;
 
   const body = () => {
     if (loading) return <Loading height={"calc(100vh - 55px)"} />;
@@ -236,43 +240,52 @@ function Docs() {
             </>
           )}
           {isStudent && <div className={style.label}>문서</div>}
-          <div className={style.search}>
+          <div className={`${style.search} ${style.tools}`}>
             {onPaper && (
-              <Select
-                style={{ borderRadius: "4px" }}
-                selectedValue={formData?._id}
-                options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
-                onChange={(val: string) => loadForm(val)}
-              />
+              <div className={style.formPick}>
+                <Select
+                  style={{ borderRadius: "4px" }}
+                  selectedValue={formData?._id}
+                  options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
+                  onChange={(val: string) => loadForm(val)}
+                />
+              </div>
             )}
-            {tabs.length > 1 && (
-              <Seg
-                label="보기"
-                value={shownTab}
-                options={tabs.map((t) => [t, tabNames[t]] as [TDocTab, string])}
-                onChange={setTab}
-              />
-            )}
-            {canRequest && (
-              <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={() => setRequestOpen(true)}>
-                신청
-              </button>
-            )}
-            {canIssue && (
-              <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={issueNow}>
-                발급
-              </button>
-            )}
-            {onPaper && (
-              <>
-                <div className="btn" onClick={() => window.print()} title="인쇄">
-                  <Svg type={"print"} />
-                </div>
-                <div className="btn" onClick={() => setSelectorPopupActive(true)} title="문서 관리">
-                  <Svg type={"settings"} />
-                </div>
-              </>
-            )}
+            <div className={style.actions}>
+              {tabs.length > 1 && (
+                <Seg
+                  label="보기"
+                  value={shownTab}
+                  options={tabs.map((t) => [t, tabNames[t]] as [TDocTab, string])}
+                  onChange={setTab}
+                />
+              )}
+              {canRequest && (
+                <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={() => setRequestOpen(true)}>
+                  신청
+                </button>
+              )}
+              {canIssue && (
+                <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={issueNow}>
+                  발급
+                </button>
+              )}
+              {canSetUp && (
+                <button className={docStyle.btn} onClick={() => setIssueSetupOpen(true)}>
+                  발급 설정
+                </button>
+              )}
+              {onPaper && (
+                <>
+                  <div className="btn" onClick={() => window.print()} title="인쇄">
+                    <Svg type={"print"} />
+                  </div>
+                  <div className="btn" onClick={() => setSelectorPopupActive(true)} title="문서 관리">
+                    <Svg type={"settings"} />
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
         {body()}
@@ -284,6 +297,14 @@ function Docs() {
           selectedIds={selectedFormIds}
           onSelectionChange={handleSelectionChange}
           setState={setSelectorPopupActive}
+        />
+      )}
+
+      {issueSetupOpen && formData && (
+        <FormIssuePopup
+          form={formData}
+          setState={setIssueSetupOpen}
+          onUpdate={() => loadForm(formData._id)}
         />
       )}
 
