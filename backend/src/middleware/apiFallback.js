@@ -6,6 +6,9 @@
  */
 import { logger } from "../log/logger.js";
 
+/** mongoose가 요청 값 때문에 내는 오류 이름. */
+const INPUT_ERROR_NAMES = new Set(["ValidationError", "CastError"]);
+
 /** 라우터가 응답하지 않은 /api 요청. */
 export const apiNotFound = (req, res) =>
   res.status(404).json({ code: "NOT_FOUND", message: "요청한 API를 찾을 수 없습니다." });
@@ -20,6 +23,10 @@ export const apiErrorJson = (err, req, res, next) => {
     return res.status(413).json({ code: "INVALID_INPUT", message: "요청 본문이 너무 큽니다." });
   }
   logger.error(`api unhandled: ${err?.message || err}`);
+  // 잘못된 값이 모델 검사(ValidationError)나 형 변환(CastError)에서 걸린 것은 요청 문제다.
+  if (INPUT_ERROR_NAMES.has(err?.name)) {
+    return res.status(400).json({ code: "INVALID_INPUT", message: "요청 값이 올바르지 않습니다." });
+  }
   const status = Number(err?.status || err?.statusCode);
   const safe = Number.isInteger(status) && status >= 400 && status < 500 ? status : 500;
   return res.status(safe).json({
