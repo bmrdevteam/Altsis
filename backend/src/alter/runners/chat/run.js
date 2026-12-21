@@ -115,7 +115,7 @@ export const runChatAgent = (args = {}) =>
     if (planned?.card) return { ...planned.card, model: String(prepared.provider?.model || "") };
     const ran = await runAlterAgent({ ...(planned?.prepared || prepared), ...(planned?.tools ? { tools: planned.tools } : {}), skillGate: turned.skillGate });
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
-    const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || "") }, planned?.usage);
+    const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }
