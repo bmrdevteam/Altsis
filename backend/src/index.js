@@ -5,6 +5,9 @@ import { processDueAlterSchedules } from "./services/alterScheduleRunner.js";
 import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.js";
 import { migrateSeasonAiToSchool } from "./migrations/migrateSeasonAiToSchool.js";
 import { logger } from "./log/logger.js";
+import { installProcessGuards } from "./utils/processGuards.js";
+
+installProcessGuards(logger);
 
 let server = undefined;
 
