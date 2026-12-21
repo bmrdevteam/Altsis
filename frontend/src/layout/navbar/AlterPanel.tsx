@@ -38,6 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
+import ModeChip from "./alterUi/ModeChip";
 import { AI_TASK_NAME, PLAN_GO_LABEL, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
@@ -4810,7 +4811,8 @@ const AlterPanel = ({ onClose }: Props) => {
       <div className={style.skillDock}>
         <div className={style.skillDockHeader}>
           <div className={style.skillRow}>
-            {skillChips.map((skill) => (
+            <ModeChip modes={skillChips.filter((s) => s === "chat" || s === "agent")} mode={selectedSkill} pressed={selectedSkill === "chat" || selectedSkill === "agent"} label={(m) => SKILL_LABEL[m]} chipClass={(m, on) => `${style.skillChip} ${skillToneClass(m)} ${on ? style.active : ""}`} onPick={(m) => (selectedSkill === m ? undefined : selectSkill(m))} disabled={isWorking} />
+            {skillChips.filter((s) => s !== "chat" && s !== "agent").map((skill) => (
               <button
                 key={skill}
                 type="button"
@@ -4840,14 +4842,10 @@ const AlterPanel = ({ onClose }: Props) => {
                 onChange={(e) => pickCustomSkill(e.target.value)}
               >
                 <option value="">내 스킬</option>
-                {customSkills.map((row) => (
-                  <option key={row._id} value={row._id}>
-                    {row.name}
-                  </option>
-                ))}
+                {customSkills.map((row) => <option key={row._id} value={row._id}>{row.name}</option>)}
               </select>
             ) : null}
-            {inPrep && !aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
+            {!aiTaskMode ? null : <AiTaskChip value={aiTaskMode} onChange={setAiTaskMode} screenSource={() => reviseFromScreen(pageContext)} pageType={pageContext?.pageType} formEditorType={pageContext?.getForm?.()?.formType} admin={["admin", "manager", "owner"].includes(currentUser?.auth || "")} student={currentRegistration?.role === "student"} disabled={isWorking} />}
           </div>
         </div>
       </div>
