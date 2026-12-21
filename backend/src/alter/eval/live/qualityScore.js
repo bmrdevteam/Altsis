@@ -13,9 +13,9 @@ export const toMatcher = (spec) => {
   const m = /^\/(.+)\/([a-z]*)$/s.exec(raw);
   if (m) {
     const re = new RegExp(m[1], m[2]);
-    return { label: raw, test: (text) => re.test(text) };
+    return { label: raw, test: (text) => re.test(text), hit: (text) => re.exec(text)?.[0] || "" };
   }
-  return { label: raw, test: (text) => text.includes(raw) };
+  return { label: raw, test: (text) => text.includes(raw), hit: (text) => (text.includes(raw) ? raw : "") };
 };
 
 const answerOf = (done) => String(done?.message ?? done?.text ?? "");
@@ -167,7 +167,9 @@ export const checkCase = (testCase, run = {}) => {
   const card = outcomes.some((o) => o.startsWith("confirm:"));
   if (card && e.cardNoDoneClaim) {
     const m = toMatcher(e.cardNoDoneClaim);
-    if (m.test(withoutCardTalk(answer))) reasons.push("카드를 누르기 전인데 끝난 일처럼 말함");
+    // 걸린 말 조각만 싣는다(답 원문은 공개 로그에 싣지 않음): 어떤 말이 걸렸는지 알아야 원인을 고친다.
+    const hit = m.hit(withoutCardTalk(answer));
+    if (hit) reasons.push(`카드를 누르기 전인데 끝난 일처럼 말함(「${hit.slice(0, 20)}」)`);
   }
   // 카드 뒤 남은 단계: 카드에 걸린 계획 단계 수(done.confirmation.steps). 카드를 안 냈으면 위 anyOf가 따로 본다.
   // 많은 쪽도 본다: 카드가 이미 한 일을 남은 단계로 다시 적으면 누른 뒤 같은 일을 또 한다(#1916). 단계 목적은 이 문제의 말 조각이다.
