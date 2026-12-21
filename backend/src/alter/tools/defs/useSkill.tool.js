@@ -107,6 +107,11 @@ const useSkill = defineTool({
         .string()
         .max(1000)
         .describe("사용자가 결과물에 넣으라고 준 내용(이 말과 앞 대화에서 나온 값). 할 수 있는지만 묻고 내용을 주지 않았으면 빈 문자열"),
+      missing: z
+        .array(z.string().max(40))
+        .max(5)
+        .optional()
+        .describe("form-response-draft: 이 글(기안·신청서)에 꼭 들어가야 하는데 사용자 말·화면에 없는 사실(예: 병원비면 진료일·금액). 지어내지 말고 여기에 적으면 초안 전에 묻습니다. 다 있으면 빈 배열"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
@@ -252,7 +257,7 @@ const useSkill = defineTool({
       skillGate: ctx.skillGate,
       ctx: runCtx,
       academyId: ctx.academyId,
-      hints: { course: input.course || "", material: input.material },
+      hints: { course: input.course || "", material: input.material, missing: input.missing },
     });
     if (skillId === "activity-draft" && keepsQuestions(runCtx.pageContext, result.draft)) {
       return { summary: TITLE_DESC_CARD, error: TITLE_DESC_CARD, redo: true, redoWith: "edit_activity", readOnly: true, ...(result.usage ? { usage: result.usage } : {}) };
