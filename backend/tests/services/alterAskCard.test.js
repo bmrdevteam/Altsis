@@ -26,9 +26,13 @@ describe("되묻기 카드 저장 모양", () => {
     expect(card.options[1].ref).toBeUndefined();
   });
 
-  test("선택지가 모자라거나 모양이 틀리면 저장하지 않는다", () => {
+  test("보기 하나도 카드로 저장한다(계획 카드 「진행」, 챗봇 「에이전트로」: 화면 askCardOf와 같음)", () => {
+    expect(normalizeAskCard({ question: "q", options: [{ label: "하나" }] }).options).toHaveLength(1);
+  });
+
+  test("선택지가 없거나 모양이 틀리면 저장하지 않는다", () => {
     expect(normalizeAskCard(null)).toBeNull();
-    expect(normalizeAskCard({ question: "q", options: [{ label: "하나" }] })).toBeNull();
+    expect(normalizeAskCard({ question: "q", options: [] })).toBeNull();
     expect(normalizeAskCard({ question: "", options: [{ label: "a" }, { label: "b" }] })).toBeNull();
   });
 });
