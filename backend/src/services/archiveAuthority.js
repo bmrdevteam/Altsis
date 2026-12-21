@@ -14,9 +14,11 @@
  * 보기는 decideArchiveView가 같은 순서로 정한다. 교사의 「보기만」 권한(viewStudents·viewMyStudents)은
  * 보기 판정에만 길이 있고, 쓰기 판정에서는 길이 없다. 권한 값의 뜻은 utils/archiveAccessLevels.js 한 곳에 있다.
  */
+import { isParentOf } from "./parentAccess.js";
 import {
   archiveTeacherAccess,
   managerCanUseArchive,
+  parentCanViewArchive,
   studentCanViewArchive,
 } from "../utils/archiveAccessLevels.js";
 
@@ -84,11 +86,13 @@ const decideTeacher = (teacherPath, facts) => {
 /**
  * 이 사용자가 이 학생 기록의 이 항목을 볼 수 있는지. 인자와 돌려주는 모양은 decideArchiveEdit과 같다.
  * 학생 본인은 authStudent "view"·"viewAndEdit", 교사는 쓰기 권한과 「보기만」 권한 모두 길이 있다.
+ * 학부모는 authParent "view"이고 그 학생 등록에 학부모로 연결돼 있을 때 본다(쓰기 판정에는 학부모 길이 없다).
  */
 export const decideArchiveView = (item, facts = {}) => {
   if (!item) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 404);
   if (facts.manager && managerCanUseArchive(item)) return allow("manager");
   if (facts.self && studentCanViewArchive(item)) return allow("studentSelf");
+  if (parentCanViewArchive(item) && isParentOf(facts.studentReg, facts.userId)) return allow("parent");
   return decideTeacher(archiveTeacherViewPath(item), facts);
 };
 

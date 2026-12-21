@@ -17,6 +17,7 @@ import { validate } from "../utils/validate.js";
 import {
   ARCHIVE_MANAGER_LEVELS,
   ARCHIVE_STUDENT_LEVELS,
+  ARCHIVE_PARENT_LEVELS,
   ARCHIVE_TEACHER_LEVELS,
 } from "../utils/archiveAccessLevels.js";
 
@@ -75,6 +76,7 @@ const formArchiveFieldSchema = mongoose.Schema(
  * @prop {TFormArchiveField[]} fields
  * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"|"viewStudents"|"viewMyStudents"} authTeacher="undefined" - 뜻은 utils/archiveAccessLevels.js
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
+ * @prop {"undefined"|"view"} authParent="undefined" - 학부모가 자녀의 이 기록을 볼 수 있는지
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
  *
  */
@@ -91,6 +93,11 @@ const formArchiveItemSchema = mongoose.Schema(
     authStudent: {
       type: String,
       enum: [...ARCHIVE_STUDENT_LEVELS],
+      default: "undefined",
+    },
+    authParent: {
+      type: String,
+      enum: [...ARCHIVE_PARENT_LEVELS],
       default: "undefined",
     },
     authManager: {
@@ -111,6 +118,7 @@ const formArchiveItemSchema = mongoose.Schema(
  * @prop {TFormArchiveField[]} fields
  * @prop {"undefined"|"viewAndEditStudents"|"viewAndEditMyStudents"|"viewStudents"|"viewMyStudents"} authTeacher="undefined" - 뜻은 utils/archiveAccessLevels.js
  * @prop {"undefined"|"view"|"viewAndEdit"} authStudent="undefined"
+ * @prop {"undefined"|"view"} authParent="undefined" - 학부모가 자녀의 이 기록을 볼 수 있는지
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
  * @prop {Date} deletedAt - 삭제된 시점
  *
@@ -128,6 +136,11 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
     authStudent: {
       type: String,
       enum: [...ARCHIVE_STUDENT_LEVELS],
+      default: "undefined",
+    },
+    authParent: {
+      type: String,
+      enum: [...ARCHIVE_PARENT_LEVELS],
       default: "undefined",
     },
     authManager: {
@@ -154,6 +167,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
  * @prop {boolean} boardEnabled=true - 보드 기능 활성화 상태 (학교 수준)
  * @prop {boolean} aiEnabled=true - AI 기능 활성화 상태 (학교 수준)
  * @prop {boolean} goalsEnabled=true - 목표 기능 활성화 상태 (학교 수준)
+ * @prop {{courses: boolean}} parentAccess - 학부모에게 여는 화면(수업 목록). 기본 열림
  * @prop {Object} [goalDisplay] - 목표 표시 블록 on/off (역할별)
  * @prop {Object} [aiConfig] - 학교 AI 스킬·권한 설정
  *
@@ -243,6 +257,10 @@ const schoolSchema = mongoose.Schema(
     boardEnabled: { type: Boolean, default: true },
     aiEnabled: { type: Boolean, default: true },
     goalsEnabled: { type: Boolean, default: true },
+    /* 학부모에게 여는 화면. 값이 없으면 열림 */
+    parentAccess: {
+      courses: { type: Boolean, default: true },
+    },
     boardCreationPermission: {
       type: {
         teacher: { type: Boolean, default: false },

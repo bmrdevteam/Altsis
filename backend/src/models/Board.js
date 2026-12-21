@@ -38,6 +38,7 @@ const memberUserSchema = mongoose.Schema(
  * @prop {boolean} groups.manager - 관리자 그룹
  * @prop {boolean} groups.teacher - 교사 그룹
  * @prop {boolean} groups.student - 학생 그룹
+ * @prop {boolean} groups.parent - 학부모 그룹
  * @prop {TMemberUser[]} users - 개별 초대 사용자
  */
 const boardMemberSchema = mongoose.Schema(
@@ -46,6 +47,7 @@ const boardMemberSchema = mongoose.Schema(
       manager: { type: Boolean, default: false },
       teacher: { type: Boolean, default: false },
       student: { type: Boolean, default: false },
+      parent: { type: Boolean, default: false },
     },
     users: { type: [memberUserSchema], default: [] },
   },

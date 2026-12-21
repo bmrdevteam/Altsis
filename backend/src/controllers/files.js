@@ -13,6 +13,7 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   archiveTeacherAccess,
   managerCanUseArchive,
+  parentCanViewArchive,
   studentCanViewArchive,
 } from "../utils/archiveAccessLevels.js";
 import {
@@ -193,6 +194,15 @@ export const signArchive = async (req, res) => {
       if (!studentCanViewArchive(formItem)) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
+    } else if (
+      parentCanViewArchive(formItem) &&
+      (await Registration(req.user.academyId).exists({
+        school: archive.school,
+        user: archive.user,
+        "parents.user": req.user._id,
+      }))
+    ) {
+      /* parent viewing child's data */
     } else {
       /* teacher viewing student data */
       if (teacherScope === "all") {

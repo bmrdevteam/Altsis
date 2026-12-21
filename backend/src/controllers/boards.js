@@ -317,6 +317,7 @@ export const duplicate = async (req, res) => {
         manager: src?.groups?.manager ?? false,
         teacher: src?.groups?.teacher ?? false,
         student: src?.groups?.student ?? false,
+        parent: src?.groups?.parent ?? false,
       },
       users: [executorMember],
     });

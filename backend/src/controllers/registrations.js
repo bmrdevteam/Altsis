@@ -15,7 +15,19 @@ import {
 } from "../messages/index.js";
 import { Types } from "mongoose";
 
-import { RegistrationService } from "../services/registrations.js";
+import {
+  RegistrationService,
+  resolveParentEntries,
+  syncParentAccountFlag,
+} from "../services/registrations.js";
+import {
+  REGISTRATION_ROLES,
+  isParentAccount,
+  normalizeParentIds,
+  registrationsVisibleToParent,
+  withoutParentLinks,
+} from "../services/parentAccess.js";
+import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 import { SeasonService } from "../services/seasons.js";
 import { UserService } from "../services/users.js";
 import {
@@ -80,8 +92,12 @@ export const create = async (req, res) => {
         return res.status(400).send({ message: FIELD_INVALID(field) });
       }
     }
-    if (req.body.role !== "teacher" && req.body.role !== "student") {
+    if (!REGISTRATION_ROLES.includes(req.body.role)) {
       return res.status(400).send({ message: FIELD_REQUIRED("role") });
+    }
+    const parentIds = "parents" in req.body ? normalizeParentIds(req.body.parents) : [];
+    if (!parentIds) {
+      return res.status(400).send({ message: FIELD_INVALID("parents") });
     }
 
     const {
@@ -147,6 +163,11 @@ export const create = async (req, res) => {
       subTeacher.userName = teacherReg.userName;
     }
 
+    const parents = await resolveParentEntries(academyId, parentIds);
+    if (!parents) {
+      return res.status(404).send({ message: __NOT_FOUND("parents") });
+    }
+
     const { registration } = await registrationService.create({
       season,
       user,
@@ -155,13 +176,25 @@ export const create = async (req, res) => {
       role,
       grade,
       group,
+      parents,
     });
+    await syncParentAccountFlag(academyId, user._id);
 
     return res.status(200).send({ registration });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }
+};
+
+/**
+ * 등록을 이 사람에게 보일 만큼만 남긴다.
+ * 학부모 전용 계정: 자기 등록과 자녀의 등록만. 학교 관리자: 그대로. 그 밖: 학부모 연결을 뺀다.
+ */
+const shapeRegistrationsFor = (user, registrations) => {
+  if (isParentAccount(user)) return registrationsVisibleToParent(registrations, user._id);
+  if (hasAnySchoolManagerRole(user)) return registrations;
+  return withoutParentLinks(registrations);
 };
 
 /**
@@ -238,6 +271,7 @@ export const copyFromSeason = async (req, res) => {
           subTeacher: reg.subTeacher,
           subTeacherId: reg.subTeacherId,
           subTeacherName: reg.subTeacherName,
+          parents: reg.parents,
           ...season.getSubdocument(),
         };
       })
@@ -299,12 +333,21 @@ export const find = async (req, res) => {
       if (!registration) {
         return res.status(404).send({ message: __NOT_FOUND("registration") });
       }
-      return res.status(200).send({ registration });
+      /* 학부모는 자기 등록과 자녀의 등록만 읽는다. 없는 것과 같은 응답으로 남의 등록이 있는지 드러내지 않는다 */
+      if (
+        isParentAccount(req.user) &&
+        registrationsVisibleToParent([registration], req.user._id).length === 0
+      ) {
+        return res.status(404).send({ message: __NOT_FOUND("registration") });
+      }
+      const [visible] = shapeRegistrationsFor(req.user, [registration]);
+      return res.status(200).send({ registration: visible });
     }
 
+    const found = await Registration(req.user.academyId).find(req.query);
     const registrations = await annotateRegistrationsUserActive(
       req.user.academyId,
-      await Registration(req.user.academyId).find(req.query)
+      shapeRegistrationsFor(req.user, found)
     );
     return res.status(200).send({ registrations });
   } catch (err) {
@@ -342,11 +385,24 @@ export const update = async (req, res) => {
     if (!("role" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("role") });
     }
-    if (req.body.role !== "teacher" && req.body.role !== "student") {
+    if (!REGISTRATION_ROLES.includes(req.body.role)) {
       return res.status(400).send({ message: FIELD_INVALID("role") });
     }
 
     const admin = req.user;
+
+    /* parents는 본문에 있을 때만 바꾼다(이 칸을 모르는 예전 화면이 연결을 지우지 않게) */
+    let parents = undefined;
+    if ("parents" in req.body) {
+      const parentIds = normalizeParentIds(req.body.parents);
+      if (!parentIds) {
+        return res.status(400).send({ message: FIELD_INVALID("parents") });
+      }
+      parents = await resolveParentEntries(admin.academyId, parentIds);
+      if (!parents) {
+        return res.status(404).send({ message: __NOT_FOUND("parents") });
+      }
+    }
 
     let teacher = undefined;
     if ("teacher" in req.body) {
@@ -367,6 +423,9 @@ export const update = async (req, res) => {
     const registration = await Registration(admin.academyId).findById(
       req.params._id
     );
+    if (!registration) {
+      return res.status(404).send({ message: __NOT_FOUND("registration") });
+    }
     registration.role = req.body.role;
     registration.grade = req.body.grade;
     registration.group = req.body.group;
@@ -376,8 +435,14 @@ export const update = async (req, res) => {
     registration.subTeacher = subTeacher?._id;
     registration.subTeacherId = subTeacher?.userId;
     registration.subTeacherName = subTeacher?.userName;
+    if (registration.role !== "student") {
+      registration.parents = [];
+    } else if (parents) {
+      registration.parents = parents;
+    }
 
     await registration.save();
+    await syncParentAccountFlag(admin.academyId, registration.user);
 
     return res.status(200).send({ registration });
   } catch (err) {
@@ -411,6 +476,7 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("registration") });
     }
     await registrationService.remove(registration);
+    await syncParentAccountFlag(req.user.academyId, registration.user);
 
     return res.status(200).send();
   } catch (err) {

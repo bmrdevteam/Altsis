@@ -3,6 +3,7 @@
  * 문서·목표·수강 화면이 쓴다. 판정은 services/docData.js와 같은 규칙이다:
  * - 학교 관리자, 그 학교 교사: 모든 평가 항목
  * - 학생 본인: 그 학기 평가 양식에서 학생에게 열린 항목만(교사 전용 항목은 서버에서부터 내리지 않는다)
+ * - 그 학생의 학부모: 학생 본인과 같은 항목
  * 예전에는 어느 학교든 교사 등록이 하나만 있어도 통과했고, 학생 본인에게 교사 전용 항목도 내려갔다.
  */
 import _ from "lodash";
@@ -24,7 +25,13 @@ export const listStudentEvaluations = async (user, school, student) => {
   const teacher =
     !staff &&
     Boolean(await Registration(academyId).exists({ user: user._id, school, role: "teacher" }));
-  if (!isOwnData && !staff && !teacher) {
+  // 학부모: 그 학교에서 이 학생의 학부모로 연결돼 있으면 학생 본인이 보는 만큼 본다(#2363).
+  const parent =
+    !isOwnData &&
+    !staff &&
+    !teacher &&
+    Boolean(await Registration(academyId).exists({ school, user: student, "parents.user": user._id }));
+  if (!isOwnData && !staff && !teacher && !parent) {
     return { status: 403, body: { message: PERMISSION_DENIED } };
   }
 
