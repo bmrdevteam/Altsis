@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=fd-marker-history,sc-reminder-then-list
-# 계획 카드 「진행」 턴 고친 뒤 남은 2문제(#2331 #2335), 12-21
+/alter-eval set=regress only=rg-event-then-week
+# #2332 계획 카드 까닭 살핌(#2346), 12-21
