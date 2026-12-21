@@ -137,7 +137,7 @@ const LiveSetupCard = ({
       <dd>{setupLineText(title, parts)}</dd>
       <dt>자리</dt>
       <dd>{where || "이 화면"}</dd>
-      <dt>빠진 것</dt>
+      <dt>빠짐</dt>
       <dd>
         <button type="button" className={line.planMissing} {...toggleProps}>
           {blockReason || "설정"}

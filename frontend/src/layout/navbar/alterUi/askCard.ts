@@ -10,18 +10,30 @@ export type TAlterAskCard = {
    */
   facts?: string;
   /** ref: 보기가 가리키는 대상 id. 화면에 보이지 않고, 다음 턴 기록에만 남는다(#772). */
-  options: { label: string; description?: string; ref?: string }[];
+  options: { label: string; description?: string; ref?: string; skill?: string }[];
   multiple?: boolean;
   allowText?: boolean;
   /** "알아서 정해 줘" 버튼을 함께 보인다(서버 core/decideForMe.js). */
   decideForMe?: boolean;
   /** 계획 카드의 「AI 작업 요청」으로 맡길 결과물(서버 agent/agentPlan.js planAiTaskKind). 없으면 단추가 없다. */
   aiTask?: TAiTaskKind;
+  /** 계획 카드 줄(서버 agent/agentPlan.js planRows, 시안 「에이전트 계획」): 할 일·자리·자료. 있으면 질문 글 대신 이 줄을 보인다. */
+  plan?: { task: string; place?: string; sources?: string };
 };
 
 /** 서버 core/decideForMe.js와 같은 글자. 누르면 이 말을 보내고, 그 턴은 다시 묻지 않는다. */
 export const DECIDE_FOR_ME_LABEL = "알아서 정해 줘";
 export const DECIDE_FOR_ME_TEXT = "알아서 정해 주세요";
+
+const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
+  const row = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const clip = (v: unknown, max: number) => String(v || "").replace(/\s+/g, " ").trim().slice(0, max);
+  const task = clip(row.task, 60);
+  if (!task) return {};
+  const place = clip(row.place, 40);
+  const sources = clip(row.sources, 40);
+  return { plan: { task, ...(place ? { place } : {}), ...(sources ? { sources } : {}) } };
+};
 
 /** 서버가 준 값을 카드 모양으로 확인한다. 모양이 틀리면 카드를 보이지 않는다. */
 export const askCardOf = (value: unknown): TAlterAskCard | null => {
@@ -34,11 +46,13 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
       const label = String(row.label || "").trim();
       const description = String(row.description || "").trim();
       const ref = String(row.ref || "").trim();
+      // 챗봇 넘김 카드의 스킬 칩 보기(서버 routes/alterTurnSkill.js screenSkillOffer): 누르면 그 칩의 계획 카드를 띄운다.
+      const skill = /^[a-z][a-z-]{1,40}$/.test(String(row.skill || "")) ? String(row.skill) : "";
       return label
-        ? { label, ...(description ? { description } : {}), ...(ref ? { ref } : {}) }
+        ? { label, ...(description ? { description } : {}), ...(ref ? { ref } : {}), ...(skill ? { skill } : {}) }
         : null;
     })
-    .filter((item): item is { label: string; description?: string; ref?: string } => !!item)
+    .filter((item): item is { label: string; description?: string; ref?: string; skill?: string } => !!item)
     .slice(0, 6);
   // 보기 하나도 카드가 된다(응답 초안의 「견본으로 먼저 써 줘」, 챗봇의 「에이전트로」).
   if (!question || options.length < 1) return null;
@@ -52,6 +66,7 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     allowText: raw.allowText !== false,
     ...(raw.decideForMe === true ? { decideForMe: true } : {}),
     ...(typeof raw.aiTask === "string" && Object.hasOwn(KIND_LABEL, raw.aiTask) ? { aiTask: raw.aiTask as TAiTaskKind } : {}),
+    ...planRowsOf(raw.plan),
   };
 };
 
@@ -71,4 +86,11 @@ export const askHistoryLine = (ask: TAlterAskCard | null | undefined): string =>
   if (!ask?.options?.length) return "";
   const items = ask.options.map((o) => (o.ref ? `${o.label}(ref ${o.ref})` : o.label));
   return `[보인 보기] ${items.join(" / ")}`;
+};
+
+/** 이 답 메시지 바로 앞의 사용자 말(넘김 카드의 스킬 칩 보기를 누르면 그 말로 계획 카드를 띄운다). */
+export const askedBefore = (messages: { id: string; role: string; content?: string }[], messageId: string): string => {
+  const at = messages.findIndex((m) => m.id === messageId);
+  for (let i = at - 1; i >= 0; i -= 1) if (messages[i].role === "user") return String(messages[i].content || "").trim();
+  return "";
 };
