@@ -2,10 +2,14 @@ import { EVAL_CASE_SETS } from "../cases/index.js";
 import { FAMILIES } from "../cases/baseline.js";
 import { checkCase, draftTextOf } from "../qualityScore.js";
 
-const skill = EVAL_CASE_SETS.skill;
-const agent = EVAL_CASE_SETS["skill-agent"];
+const skill = EVAL_CASE_SETS.skill.cases;
+const agent = EVAL_CASE_SETS["skill-agent"].cases;
 
 describe("스킬 측정 묶음(계획 5단계)", () => {
+  test("묶음마다 다른 묶음과 같은 꼴({ scoring, cases })이다(측정 서버가 file.cases를 읽는다)", () => {
+    for (const [name, set] of Object.entries(EVAL_CASE_SETS)) expect([name, Array.isArray(set?.cases)]).toEqual([name, true]);
+  });
+
   test("스킬마다 4문제(넉넉 2·모자람 1·다듬기 1), id가 겹치지 않고 비용 상한과 기준표가 있다", () => {
     const bySkill = {};
     for (const c of skill) {

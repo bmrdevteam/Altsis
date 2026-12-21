@@ -330,8 +330,19 @@ const cases = [
   },
 ];
 
-export default cases;
+// 묶음 꼴은 다른 묶음과 같다({ about, scoring, cases }): 측정 서버(serverLiveRun start)와 문제 목록 화면이 file.cases를 읽는다.
+// 배열 그대로 내보내 첫 회차가 시작부터 RUN_FAILED였다(2026-12-21 18:30).
+const skill = {
+  about: "스킬 묶음(2026-12-21, 계획 5단계): 화면 초안 스킬 6개를 칩으로 바로 부른다. 넉넉 2·모자람 1·다듬기 1.",
+  scoring: "quality",
+  cases,
+};
+
+export default skill;
 
 /** 같은 문제를 에이전트로 보낸다(skill-agent 묶음). 기대 꼴은 같고, 비용 상한은 에이전트 기준(문제당 2.26 Alt)에 맞춰 넉넉히. */
-export const viaAgent = (list) =>
-  list.map((one) => ({ ...one, id: `${one.id}-ag`, skill: "agent", expect: { ...one.expect, maxAlt: Math.max(6, one.expect?.maxAlt || 0) } }));
+export const viaAgent = (set) => ({
+  about: "스킬 묶음의 같은 문제를 에이전트로 보낸다(칩과 견주기).",
+  scoring: "quality",
+  cases: set.cases.map((one) => ({ ...one, id: `${one.id}-ag`, skill: "agent", expect: { ...one.expect, maxAlt: Math.max(6, one.expect?.maxAlt || 0) } })),
+});
