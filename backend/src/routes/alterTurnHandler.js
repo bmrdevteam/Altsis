@@ -78,6 +78,7 @@ export const turnReply = (result, conversationId) => ({
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
   ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
+  ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}), // 스트림·JSON(챗봇) 모두. 측정이 Alt를 센다(챗봇이 0 Alt로 찍혔음)
   conversationId,
 });
 
@@ -366,7 +367,6 @@ export const runAlter = async (req, res) => {
       sendEvent("done", {
         ...turnReply(result, savedConversationId),
         setup,
-        ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}),
       });
       return res.end();
     }
