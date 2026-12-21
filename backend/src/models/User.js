@@ -71,6 +71,8 @@ const userSchema = mongoose.Schema(
       validate: (val) => validate("password", val),
       select: false, //alwasy exclude password in user document
     },
+    /** 비밀번호를 바꿀 때마다 1씩 오른다. 이전 값으로 연 세션은 끝난다(utils/authVersion.js). */
+    authVersion: { type: Number, default: 0 },
     auth: {
       type: String,
       enum: ["owner", "admin", "manager", "member"],
