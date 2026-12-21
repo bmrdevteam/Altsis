@@ -1,7 +1,7 @@
 import { asksInsteadOfDrafting, copiesActivity, resolveSendSkill } from "./resolveSendSkill";
 
 describe("resolveSendSkill", () => {
-  test("old chat mode on docs page goes to the agent, never document-review", () => {
+  test("chat mode stays the chatbot, never document-review (server offers 「에이전트로」 for work)", () => {
     const phrases = [
       "문서를 지침에 맞게 점검해 주세요",
       "문서 점검이 아니라 챗봇으로서 평가해 주세요",
@@ -14,7 +14,7 @@ describe("resolveSendSkill", () => {
           pageType: "docs",
           text,
         })
-      ).toBe("agent");
+      ).toBe("chat");
     }
   });
 
