@@ -122,7 +122,6 @@ import {
   isFormResponseDraft,
   isSyllabusDraft,
   prepKindFromSkill,
-  prepPrimaryLabel as prepPrimaryLabelFor,
   SKILL_CHIP_HINT,
   SKILL_TONE_KEY,
   alterModeLabel,
@@ -3826,7 +3825,6 @@ const AlterPanel = ({ onClose }: Props) => {
     </button>
   ) : null;
 
-  const prepPrimaryLabel = prepPrimaryLabelFor(prepKind, messages);
 
   const prepSummaryParts = buildPrepSummaryParts({
     prepKind,
@@ -4878,7 +4876,7 @@ const AlterPanel = ({ onClose }: Props) => {
             intro={setupCardIntro(
               prepKind,
               hasPrepResult(prepKind, messages),
-              prepPrimaryLabel
+              PLAN_GO_LABEL
             )}
             parts={prepSummaryParts}
             expanded={!prepCollapsed}
@@ -4977,7 +4975,7 @@ const AlterPanel = ({ onClose }: Props) => {
           value={draft}
           onChange={setDraft}
           onSend={() => {
-            if (composerNext === "startPrep") { setPlanText(draft.trim() || planText || ""); setDraft(""); } // 보낸 뒤 답으로 계획 카드(시안)
+            if (composerNext === "startPrep") { setPlanText(draft.trim() || planText || ""); setDraft(""); setPrepCollapsed(true); } // 보낸 뒤 답으로 계획 카드(시안)
             else if (composerNext === "askChat") askAboutResult();
             else if (composerNext === "send") sendDraft();
           }}
@@ -5019,7 +5017,7 @@ const AlterPanel = ({ onClose }: Props) => {
                     e.preventDefault();
                     // 보내기 단추와 같은 조건 (canStartPrep 포함)
                     if (composerNext === "startPrep") {
-                      setPlanText(draft.trim() || planText || ""); setDraft("");
+                      setPlanText(draft.trim() || planText || ""); setDraft(""); setPrepCollapsed(true);
                     }
                   }
                 }
