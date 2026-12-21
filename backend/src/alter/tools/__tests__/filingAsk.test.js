@@ -55,12 +55,19 @@ describe("응답 초안 재료 계약(빈 기안 대신 채울 칸 되묻기)", 
   });
 
   test("사용자가 내용을 주면 그대로 초안을 만든다", () => {
-    const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material: "복사 용지 5박스, 3학년 시험지 인쇄용" } });
+    const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material: "복사 용지 5박스 45,000원, 3학년 시험지 인쇄용" } });
     expect(out).toBeNull();
+    // 금액 칸이 있는데 내용에 금액이 없으면 모델을 부르기 전에 금액만 묻는다(#2291).
+    const noAmount = resolveFormResponseDraftContext({ ctx: ctxOf(page()), hints: { material: "복사 용지 5박스, 3학년 시험지 인쇄용" } });
+    expect(noAmount.ask.question).toContain("- 금액");
+    expect(noAmount.ask.question).toContain(FILING_ASK_TAIL);
   });
 
   test("규칙이 바로 넘긴 턴(material 없음)은 화면에 재료가 없으면 모델이 사용자 말을 보게 한다", () => {
-    const out = resolveFormResponseDraftContext({ ctx: ctxOf(page()) });
+    // 금액 칸이 비면 그것부터 코드가 묻고(#2291), 날짜·금액 칸이 없는 양식이면 모델이 사용자 말을 본다.
+    expect(resolveFormResponseDraftContext({ ctx: ctxOf(page()) }).ask.question).toContain("- 금액");
+    const plain = template.replace("| 금액 | (작성) |\n", "");
+    const out = resolveFormResponseDraftContext({ ctx: ctxOf(page({ fields: [{ ...fields[0], template: plain }], responses: { doc: plain } })) });
     expect(out).toEqual({ stop: FILING_NEEDS_MATERIAL });
     // 화면에 재료가 있거나, 바로 앞 답이 이 되묻기면 바로 만든다(되묻기에 답한 말).
     const receipt = { kind: "image", key: "alt/alter/r.png", name: "영수증.png" };
