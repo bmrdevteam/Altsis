@@ -26,6 +26,8 @@ export type TAiTaskMode =
   | { kind?: undefined; revise: ({ from: "draft" | "screen" } & TReviseContent) };
 
 export const AI_TASK_NAME = "AI 작업 요청";
+/** 계획 카드의 시작 단추(시안). 서버 alter/agent/planReply.js PLAN_GO와 같다. */
+export const PLAN_GO_LABEL = "진행";
 export const KIND_LABEL: Record<TAiTaskKind, string> = { document: "문서", activity: "활동", response: "응답", syllabus: "학습계획서", form: "양식", image: "그림", research: "웹 조사" };
 export const FORM_TYPE_LABEL: Record<TAiTaskFormType, string> = { timetable: "시간표 양식", syllabus: "학습계획서 양식", print: "출력 양식" };
 const KINDS = Object.keys(KIND_LABEL) as TAiTaskKind[];
