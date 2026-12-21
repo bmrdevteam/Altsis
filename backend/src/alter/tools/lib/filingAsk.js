@@ -97,6 +97,15 @@ const formLetters = (page = {}) =>
   );
 
 /**
+ * 써 달라는 말만 하는 낱말의 앞 두 글자. 양식 글자에 없어도 칸에 넣을 내용이 아니다(「휴가 신청서 응답 써 줘」의 「응답」,
+ * 「이 양식에 맞게 작성 가능한가요」의 「맞게」·「가능」). 칩 길은 사용자 말 그대로를 재료 후보로 보므로 이 낱말을 빼야
+ * 모델 없이 되묻는다(2026-12-21 측정 sk-resp-thin: 에이전트 고리로 가서 3.38 Alt).
+ */
+const ASKING_WORDS = new Set(
+  "응답 답변 작성 초안 기안 신청 양식 서식 내용 문서 만들 부탁 가능 맞게 맞춰 맞도록 대로 여기 이거 이걸 이것 이번 바로 먼저 대신 해줘 써줘 주세 주실 있나 있을 있어 되나 될까 할까 할수 어떻게 좀더 그냥 알아".split(" "),
+);
+
+/**
  * material이 양식이 이미 말하는 것 말고 칸에 넣을 내용을 더하는가.
  * 「물품 구입 기안 써 줘」에서 모델이 「물품 구입」을 material로 옮기면 길이만으로는 재료처럼 보인다(2026-12-18 측정).
  * 숫자가 있으면 내용이다. 두 글자 이상 낱말 가운데 앞 두 글자가 양식 글자에 없는 것이 하나라도 있어야 내용이다
@@ -109,7 +118,7 @@ export const materialAddsContent = (material, page = {}) => {
   return text
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length >= 2)
-    .some((word) => !known.includes(word.slice(0, 2)));
+    .some((word) => !known.includes(word.slice(0, 2)) && !ASKING_WORDS.has(word.slice(0, 2)));
 };
 
 /**

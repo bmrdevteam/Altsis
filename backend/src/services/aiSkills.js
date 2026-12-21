@@ -169,7 +169,7 @@ import {
   resolveSyllabusGuidelines,
   runEvaluationGeneration,
 } from "./aiDrafts/kernel/index.js";
-import { getDraftSkill, registerDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
+import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
@@ -558,7 +558,7 @@ export const executeSyllabusDraftSkill = async ({
   }
   if (fields.length === 0) {
     const err = new Error("작성할 강의계획서 입력 항목이 없습니다.");
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     err.status = 400;
     throw err;
   }
@@ -574,7 +574,7 @@ export const executeSyllabusDraftSkill = async ({
       "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -1310,7 +1310,7 @@ export const executeEvaluationDraftSkill = async ({
   if (targetLabels.length === 0) {
     const err = new Error("초안을 작성할 평가 항목이 없습니다.");
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -1342,7 +1342,7 @@ export const executeEvaluationDraftSkill = async ({
   if (parsedRows.length === 0) {
     const err = new Error("평가 CSV에서 학생 행을 찾지 못했습니다.");
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -1434,7 +1434,7 @@ export const executeEvaluationDraftSkill = async ({
         : "초안을 작성할 학생이 없습니다."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -1955,7 +1955,7 @@ export const executeArchiveDraftSkill = async ({
   if (targetLabels.length === 0) {
     const err = new Error("초안을 작성할 기록 항목이 없습니다.");
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -2018,7 +2018,7 @@ export const executeArchiveDraftSkill = async ({
   if (workRows.length === 0) {
     const err = new Error("초안을 작성할 학생이 없습니다.");
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -2031,7 +2031,7 @@ export const executeArchiveDraftSkill = async ({
         "채울 빈 칸이 있는 학생이 없습니다. 「빈 칸만 채우기」를 끄거나 미작성 학생을 선택해 주세요."
       );
       err.status = 400;
-      err.code = AI_ERRORS.GENERATION_FAILED;
+      err.code = AI_ERRORS.NEEDS_INPUT;
       throw err;
     }
   }
@@ -2579,7 +2579,7 @@ export const executeDocumentDraftSkill = async ({
       "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
   if (writeMode === "refine" && !currentContent.trim() && !userHint) {
@@ -2834,7 +2834,7 @@ export const executeDocumentReviewSkill = async ({
       "점검할 문서 내용이 없습니다. 문서함에서 학생·양식을 선택하거나 보드 문서를 열어 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -3069,7 +3069,7 @@ export const executeFormResponseDraftSkill = async ({
     // 응답 화면이 칸을 보내지 않은 요청이다. 내부 낱말 대신 무엇을 하면 되는지 말한다(#830).
     const err = new Error("이 화면에서 양식의 응답 칸을 읽지 못해 응답 초안을 만들지 않았습니다. 그 양식의 응답 화면을 연 뒤 다시 요청해 주세요.");
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -4135,7 +4135,7 @@ export const executeActivityDraftSkill = async ({
       "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
   if (
@@ -4148,7 +4148,7 @@ export const executeActivityDraftSkill = async ({
       "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
 
@@ -4526,7 +4526,7 @@ export const executeFormDraftSkill = async ({
       "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요."
     );
     err.status = 400;
-    err.code = AI_ERRORS.GENERATION_FAILED;
+    err.code = AI_ERRORS.NEEDS_INPUT;
     throw err;
   }
   if (writeMode === "refine" && !currentBlocks.length && !userHint) {
@@ -5572,7 +5572,7 @@ export const runAlterSkill = async ({
 
   const draftSkill = getDraftSkill(skill);
   if (draftSkill) {
-    const result = await withModelTier(draftSkill.modelTier, draftSkill.execute)({
+    const result = await runDraftSkill(withModelTier(draftSkill.modelTier, draftSkill.execute), {
       academyId,
       user,
       academy,
