@@ -8,6 +8,7 @@
  */
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import {
+  heldAfterFirstWrite,
   makePlan,
   planCardResult,
   planGoFrom,
@@ -20,6 +21,7 @@ import {
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
+import { pastedPart } from "../../core/pastedInstructions.js";
 
 const PLAN_MAX_TOKENS = 500;
 
@@ -27,7 +29,9 @@ const PLAN_MAX_TOKENS = 500;
 export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!message || input.writeTurn || decidesForMe(message)) return false;
-  if (!asksForWork(message)) return false;
+  // 붙여 넣은 글 속 「바꿔」·「보내」는 사용자가 시킨 일이 아니다. 사용자 자신의 요청 줄만 본다.
+  const pasted = pastedPart(message);
+  if (!asksForWork(pasted ? message.slice(0, message.length - pasted.length) : message)) return false;
   const route = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
   return route.families.length > 0 && String(route.request || message).trim() === message;
 };
@@ -52,9 +56,12 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const baseDeps = depsForMode("chat", ctx);
   const go = planGoFrom(input.message, input.history);
   if (go) {
+    const tools = planGoTools({ baseDeps, skillGate, names: go.tools });
+    // 처음 요청을 새로 받은 것처럼: 메시지·사용자 말(ctx.message)을 처음 요청으로, 카드 뒤 남은 단계는 계획이 정한 것으로.
+    const writeTurn = { issued: false, heldSteps: heldAfterFirstWrite(go.planned, tools) };
     return {
-      prepared: { ...prepared, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(go.steps) } },
-      tools: planGoTools({ baseDeps, skillGate, names: go.tools }),
+      prepared: { ...prepared, ctx: { ...ctx, message: go.request }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(go.steps), writeTurn } },
+      tools,
     };
   }
   if (!wantsPlan({ input, ctx })) return null;
