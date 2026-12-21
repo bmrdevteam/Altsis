@@ -57,7 +57,8 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints 
     const gap = filingMaterialGap({ page: next, material: hints?.material, priorAnswer: ctx.priorAnswer });
     if (gap) return gap;
     // 기안문 칸이 요구하는 날짜·금액이 말에 없으면 모델을 부르기 전에 묻는다(#2291, services/alterDocResponseFacts.js).
-    const facts = String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL) ? null : pageFactsAsk(next, `${message}\n${hints?.material || ""}`);
+    // 양식 칸이 사실을 말하지 않는 기안(「결재 시스템」 같은 빈 본문)은 모델이 use_skill missing에 적은 사실을 묻는다(#2291 재검증).
+    const facts = String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL) ? null : pageFactsAsk(next, `${message}\n${hints?.material || ""}`, hints?.missing);
     if (facts) return { stop: facts.text, ask: facts.ask };
     // 규칙이 바로 넘긴 턴(material 없음)인데 화면에 재료가 없으면 모델이 사용자 말을 보고 material로 다시 부르게 한다.
     if (hints?.material === undefined && filingNeedsJudge({ page: next, priorAnswer: ctx.priorAnswer })) return { stop: FILING_NEEDS_MATERIAL };
@@ -89,6 +90,6 @@ export const formResponseScreenNote = (pageContext) => {
   const title = String(page.formTitle || page.title || page.label || "").trim().slice(0, 60);
   return (
     `지금 화면은 양식${title ? ` 「${title}」` : ""}의 응답 작성 화면입니다. 이 응답의 칸(제목·본문·결재자·회람·첨부 등)을 채우거나 바꾸라는 요청은 ` +
-    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
+    "use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용만)로 화면에 넣을 응답 초안을 만드세요. 넣을 내용이 없으면 material을 비우면 채울 칸을 코드가 묻습니다. 꼭 들어가야 하는데 사용자 말에 없는 사실(날짜·금액·대상 등)은 지어내지 말고 missing에 적으세요. 할 도구가 없다고 답하지 마세요. 제출은 선생님이 화면에서 합니다."
   );
 };

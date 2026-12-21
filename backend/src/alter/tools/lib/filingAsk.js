@@ -87,7 +87,8 @@ export const filingNeedsJudge = ({ page = {}, priorAnswer = "" } = {}) =>
 /** 규칙이 바로 넘긴 턴을 모델 고리로 돌릴 때 모델에 주는 사실(runners/chat/run.js dispatchNote). */
 export const FILING_NEEDS_MATERIAL =
   "응답 초안을 아직 만들지 않았습니다. 화면에 첨부·자료·이미 쓴 칸이 없어 사용자 말에 칸에 넣을 내용이 있는지 봐야 합니다. " +
-  "use_skill skillId form-response-draft를 부르고, material에는 사용자가 준 내용만 넣으세요. 할 수 있는지만 물었으면 material은 빈 문자열입니다.";
+  "use_skill skillId form-response-draft를 부르고, material에는 사용자가 준 내용만 넣으세요. 할 수 있는지만 물었으면 material은 빈 문자열입니다. " +
+  "이 글에 꼭 들어가야 하는데 사용자 말에 없는 사실(예: 병원비면 진료일·금액)은 missing에 적으세요. 그러면 초안 전에 묻습니다.";
 
 /** 양식이 이미 말하는 글자(제목·칸 이름·양식 원본). */
 const formLetters = (page = {}) =>
