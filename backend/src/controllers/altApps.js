@@ -34,6 +34,7 @@ import {
 } from "../services/altApps.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
+import { tryCommitUpload } from "../services/academyStorage.js";
 
 async function deleteUploadedObject(req) {
   const key = req.file?.key || req.appUpload?.key;
@@ -76,6 +77,23 @@ const uploadSingle = (req, res, next) => {
     const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
     return res.status(status).send({ message: error.message || "파일을 올리지 못했습니다." });
   });
+};
+
+/**
+ * 올린 파일을 학원 저장 용량에 넣는다. 다른 업로드와 같은 규칙으로, 한도를 넘으면 파일을 지우고 여기서 끝낸다.
+ * 로그인한 업로드와 공개 링크 업로드가 이 한 단계를 함께 쓴다.
+ * @param {(req: import("express").Request) => string} academyIdOf
+ */
+const commitStorage = (academyIdOf) => async (req, res, next) => {
+  if (!req.file) return next();
+  try {
+    req.file.key = req.file.key || req.appUpload?.key;
+    if (await tryCommitUpload(res, academyIdOf(req), req.file)) return next();
+    return undefined;
+  } catch (error) {
+    await deleteUploadedObject(req);
+    return sendError(res, error);
+  }
 };
 
 export const rules = (req, res) => {
@@ -293,6 +311,7 @@ export const upload = [
     }
   },
   uploadSingle,
+  commitStorage((req) => req.user.academyId),
   async (req, res) => {
     try {
       if (!req.file) return res.status(400).send({ message: "파일이 없습니다." });
@@ -533,6 +552,7 @@ export const publicUpload = [
     }
   },
   uploadSingle,
+  commitStorage((req) => req.publicAcademyId),
   async (req, res) => {
     try {
       const resolved = req.publicResolved;

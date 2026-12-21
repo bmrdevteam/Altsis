@@ -218,6 +218,9 @@ export const create = async (req, res) => {
  * @param {TAcademy} res.academy
  *
  */
+/** 로그인하지 않은 사람에게 보여도 되는 학원 칸. 관리자 아이디·연락처·요금제는 빠진다. */
+const PUBLIC_ACADEMY_FIELDS = "academyId academyName";
+
 export const find = async (req, res) => {
   try {
     /* if guest requested */
@@ -225,11 +228,20 @@ export const find = async (req, res) => {
       if (!("academyId" in req.query)) {
         return res.status(400).send({ message: FIELD_REQUIRED("academyID") });
       }
-      const academy = await Academy.findOne({ academyId: req.query.academyId });
+      // 로그인 전 화면(학원 입장)은 아이디와 이름만 쓴다. 형식이 틀린 값은 조건으로 쓰지 않는다.
+      if (!validate("academyId", req.query.academyId)) {
+        return res.status(404).send({ message: __NOT_FOUND("academy") });
+      }
+      const academy = await Academy.findOne(
+        { academyId: req.query.academyId },
+        PUBLIC_ACADEMY_FIELDS
+      ).lean();
       if (!academy) {
         return res.status(404).send({ message: __NOT_FOUND("academy") });
       }
-      return res.status(200).send({ academy });
+      return res.status(200).send({
+        academy: { academyId: academy.academyId, academyName: academy.academyName },
+      });
     }
 
     /* 아카데미 목록은 소유자만 */
