@@ -24,6 +24,7 @@ import {
   REGISTRATION_ROLES,
   isParentAccount,
   normalizeParentIds,
+  parentRegistrationScope,
   registrationsVisibleToParent,
   withoutParentLinks,
 } from "../services/parentAccess.js";
@@ -344,7 +345,12 @@ export const find = async (req, res) => {
       return res.status(200).send({ registration: visible });
     }
 
-    const found = await Registration(req.user.academyId).find(req.query);
+    /* 학부모는 DB에서부터 자기 등록과 자녀 등록으로 좁힌다(명단 전체를 읽지 않는다) */
+    const found = await Registration(req.user.academyId).find(
+      isParentAccount(req.user)
+        ? { $and: [req.query, parentRegistrationScope(req.user._id)] }
+        : req.query
+    );
     const registrations = await annotateRegistrationsUserActive(
       req.user.academyId,
       shapeRegistrationsFor(req.user, found)

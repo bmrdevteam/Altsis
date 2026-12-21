@@ -10,6 +10,7 @@ import {
   normalizeParentIds,
   parentAccountFromRoles,
   parentCoursesOpen,
+  parentRegistrationScope,
   registrationsVisibleToParent,
   toParentEntries,
   withoutParentLinks,
@@ -62,6 +63,10 @@ describe("자녀 연결", () => {
     expect(registrationsVisibleToParent(undefined, ME)).toEqual([]);
   });
 
+  test("DB 조건도 같은 뜻이다: 내 등록이거나 내가 학부모인 등록", () => {
+    expect(parentRegistrationScope(ME)).toEqual({ $or: [{ user: ME }, { "parents.user": ME }] });
+  });
+
   test("학부모 연결을 빼도 원본은 그대로다", () => {
     const [plain] = withoutParentLinks([child]);
     expect(plain.parents).toBeUndefined();
@@ -96,6 +101,8 @@ describe("API 허용 목록", () => {
     ["GET", "/forms"],
     ["GET", "/enrollments/evaluation"],
     ["GET", "/calendar-events"],
+    ["POST", "/calendar-events"],
+    ["GET", "/reminders/upcoming"],
     ["POST", "/posts"],
     ["POST", "/boards/b1/chat/messages"],
     ["PUT", "/comments/c1"],

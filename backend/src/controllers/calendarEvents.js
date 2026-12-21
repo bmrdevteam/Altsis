@@ -6,6 +6,7 @@
 
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
+import { isParentAccount } from "../services/parentAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
 import {
@@ -181,6 +182,20 @@ export const find = async (req, res) => {
     const queryStart = new Date(startDate);
     const queryEnd = new Date(endDate);
 
+    /* 학부모는 자기 일정과 자녀의 일정만 본다(#2363) */
+    const parentViewer = isParentAccount(req.user);
+    if (parentViewer && userId && String(userId) !== String(req.user._id)) {
+      const isChild =
+        mongoose.Types.ObjectId.isValid(String(userId)) &&
+        (await Registration(req.user.academyId).exists({
+          user: userId,
+          "parents.user": req.user._id,
+        }));
+      if (!isChild) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
+      }
+    }
+
     const query = {
       dismissed: { $ne: true },
       $or: [
@@ -243,7 +258,7 @@ export const find = async (req, res) => {
           query.$and.push(visFilter);
         }
       }
-    } else if (scope === "personal" && !userId) {
+    } else if (scope === "personal" && (!userId || parentViewer)) {
       query.user = req.user._id;
     }
 

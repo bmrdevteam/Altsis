@@ -11,6 +11,7 @@ export const MESSAGE = new Map<string, string>([
   ["ACADEMY_INACTIVATED", "이 아카데미에 로그인 할 수 없습니다."],
   ["USER_NOT_FOUND", "사용자를 찾을 수 없습니다."],
   ["PASSWORD_INCORRECT", "비밀번호가 틀렸습니다."],
+  ["RESET_LINK_INVALID", "링크가 만료되었거나 이미 사용되었습니다."],
   ["CURRENTPASSWORD_REQUIRED", "현재 비밀번호를 입력하세요."],
   ["CREDENTIAL_INVALID", "구글 계정을 확인하지 못했습니다."],
   [
