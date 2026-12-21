@@ -36,8 +36,8 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     })
     .filter((item): item is { label: string; description?: string; ref?: string } => !!item)
     .slice(0, 6);
-  // 보기 하나는 직접 입력과 함께일 때만 카드가 된다(응답 초안의 「견본으로 먼저 써 줘」: 빠진 사실은 입력, 아니면 견본).
-  if (!question || options.length < (raw.allowText === false ? 2 : 1)) return null;
+  // 보기 하나도 카드가 된다(응답 초안의 「견본으로 먼저 써 줘」, 챗봇의 「에이전트로」).
+  if (!question || options.length < 1) return null;
   const facts = String(raw.facts || "").replace(/\s+/g, " ").trim().slice(0, 300);
   return {
     ...(raw.id ? { id: String(raw.id) } : {}),
