@@ -99,4 +99,15 @@ describe("qualityScore", () => {
     const general = checkCase(c, { done: { message: "", draft: { kind: "document", docType: "general", content: "# 66권" } } });
     expect(general.reasons).toContain("초안이 web 2판이 아님(general 1판)");
   });
+
+  test("「못 한다고만」은 제품과 같은 판정: 단계를 건넨 사용법 답은 통과, 거절만 한 답은 걸린 말을 까닭에 남김", () => {
+    const c = { id: "howto", expect: { anyOf: ["text"], notCannot: true } };
+    const steps = "보드에서 글을 쓰려면 이렇게 하세요.\n1. 보드를 엽니다.\n2. 「글쓰기」를 누릅니다.\n구성원이 아니면 글을 쓰실 수 없어요.";
+    const ok = checkCase(c, { done: { message: steps } });
+    expect(ok.cannot).toBe(false);
+    expect(ok.pass).toBe(true);
+    const no = checkCase(c, { done: { message: "그 일은 제가 할 수 없어요." } });
+    expect(no.cannot).toBe(true);
+    expect(no.reasons).toContain("못 한다고만 답함(「할 수 없어요」)");
+  });
 });
