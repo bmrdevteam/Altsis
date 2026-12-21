@@ -91,8 +91,10 @@ export const buildHistoryForSkill = (
   }
 
   // draft/채점: 동일 skill + chat 위주, 짧게
+  // 바로 앞 주고받음은 스킬이 달라도 남긴다: 에이전트가 되물은 말에 「응답」 모드로 답하면, 그 물음이 빠져
+  // 서버가 답만 받고 처음 요청(「병원비 기안문」)을 잃었다(#2291 재검증).
   const filtered = rows.filter(
-    (m) => m.skill === skill || m.skill === "chat" || !m.skill
+    (m, i) => m.skill === skill || m.skill === "chat" || !m.skill || i >= rows.length - 2
   );
   // 에이전트는 여러 턴에 걸친 일을 이어 가고 되돌아본다. 오래된 말은 줄이되 빠뜨리지 않는다(#718).
   if (skill === "agent") return agentHistoryWindow(filtered);

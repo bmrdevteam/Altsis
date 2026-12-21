@@ -22,8 +22,23 @@ export const askAlreadyAnswered = (priorAnswer = "") => String(priorAnswer || ""
 /** 칩 길: 대화의 마지막 답이 되묻기였는가. */
 export const askAnsweredIn = (history) => askAlreadyAnswered(lastAssistantText(history));
 
+/** 「견본으로 먼저 써 줘」를 고른 답이면 초안에 붙일 말. 견본도 말에 없는 사실은 빈칸으로 둔다(#2291 재검증 3). */
+export const SAMPLE_NOTE = "(견본으로 쓰되, 말에 없는 사실은 지어내지 말고 「(날짜)」「(금액)」처럼 괄호 빈칸으로 두세요.)";
+
+/**
+ * 물음에 답한 말과 처음 요청을 합친 요청. 답에 처음 요청이 없으면 앞에 붙인다(#2291 재검증 2: 답만 쓴 초안에서 「병원비」가 사라짐).
+ * @param {string} first 처음 요청까지 거슬러 합친 요청(taskRequest)
+ * @param {string} request 이번 요청(모델이 적은 request이거나 사용자 말)
+ */
+export const answeredRequest = (first = "", request = "") => {
+  const head = String(first || "").trim();
+  const now = String(request || "").trim();
+  const merged = !head || now.includes(head) ? now : head.includes(now) ? head : `${head}\n${now}`;
+  return merged.includes(FILING_SAMPLE_OPTION) ? `${merged}\n${SAMPLE_NOTE}` : merged;
+};
+
 /** 칩 길: 물음에 답만 온 말이면 처음 요청과 합친다(에이전트 길은 formResponseDraftTarget.js가 같은 일을 한다). */
-export const answeredMessage = (message, history) => (askAnsweredIn(history) ? taskRequest(message, history) : String(message || ""));
+export const answeredMessage = (message, history) => (askAnsweredIn(history) ? answeredRequest(taskRequest(message, history), message) : String(message || ""));
 
 /** 이번 초안에서 먼저 묻기를 쓸까: Alter가 쓰는 초안이고, 이미 물은 뒤가 아니다. */
 export const asksFirst = (context = {}) => !context.aiTaskHandoff && !context.askAnswered;
