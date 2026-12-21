@@ -7,7 +7,7 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { chatAnswer, codeOnlyTurn, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
+import { chatAnswer, codeOnlyTurn, handoffAsk, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
@@ -249,7 +249,7 @@ export const runAlter = async (req, res) => {
           draft: null,
           tokenUsage: null,
           links: [],
-          confirmation: null,
+          confirmation: null, ...(refusal.handoff ? { ask: handoffAsk() } : {}), // 점검 칩에 쓰기 말: 「에이전트로」
         }
       : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
@@ -275,7 +275,7 @@ export const runAlter = async (req, res) => {
           message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
           history,
           onEvent: sendEvent,
-        }));
+        }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));

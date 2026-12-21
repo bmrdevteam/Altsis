@@ -25,7 +25,8 @@ import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 
-const PLAN_MAX_TOKENS = 500;
+// 한국어 JSON은 글자마다 토큰이 들어 단계 다섯·사용자 말 옮김에 500이 모자라 JSON이 잘렸다(2026-12-21 측정: 계획없음(SCHEMA) 3번).
+const PLAN_MAX_TOKENS = 1500;
 
 /** 계획을 세울 턴인가: 업무 갈래가 열린, 저장·보내기·바꾸기를 시키는 말이고(글만 쓰기·질문은 아님), 앞 되묻기의 답이 아니다. */
 export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {

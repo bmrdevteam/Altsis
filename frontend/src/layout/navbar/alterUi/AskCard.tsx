@@ -1,5 +1,6 @@
 import { useState } from "react";
 import style from "../Alter.module.scss";
+import line from "./SetupLine.module.scss";
 import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
 import { AI_TASK_NAME, type TAiTaskKind } from "./aiTask";
 
@@ -11,13 +12,17 @@ type Props = {
   onAnswer: (text: string) => void;
   /** 계획 카드의 「AI 작업 요청」(card.aiTask가 있을 때만). 같은 계획으로 내 AI 앱에 보낼 요청을 만든다. */
   onAiTask?: (kind: TAiTaskKind) => void;
+  /** 챗봇 넘김 카드의 스킬 칩 보기(option.skill): 그 칩을 켜고 앞 질문으로 계획 카드를 띄운다(시안 「챗봇」). */
+  onSkill?: (skill: string) => void;
+  /** 계획 카드의 「자리 바꾸기」: 처음 요청에 자리를 덧붙여 다시 보낼 수 있게 입력란을 채운다. */
+  onChangePlace?: () => void;
 };
 
 /**
  * 에이전트가 되묻는 선택지. 질문 문장은 말풍선 본문이 이미 보이므로 여기서는 선택지와
  * 짧은 직접 입력만 둔다. 하나만 고르는 질문은 누르면 바로 보낸다.
  */
-const AskCard = ({ card, answered, disabled, onAnswer, onAiTask }: Props) => {
+const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChangePlace }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [text, setText] = useState("");
   const locked = answered || !!disabled;
@@ -43,6 +48,14 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask }: Props) => {
 
   return (
     <div className={style.askCard} role="group" aria-label={card.question}>
+      {card.plan ? (
+        <dl className={line.planLines}>
+          <dt>할 일</dt>
+          <dd>{card.plan.task}</dd>
+          {card.plan.place ? (<><dt>자리</dt><dd>{card.plan.place}</dd></>) : null}
+          {card.plan.sources ? (<><dt>자료</dt><dd>{card.plan.sources}</dd></>) : null}
+        </dl>
+      ) : null}
       {card.facts ? <div className={style.inlineNote}>{card.facts}</div> : null}
       {card.multiple && !answered ? <div className={style.inlineNote}>여러 개 고를 수 있어요</div> : null}
       <div className={style.askOptions}>
@@ -55,7 +68,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask }: Props) => {
               className={on ? `${style.askOption} ${style.askOptionOn}` : style.askOption}
               aria-pressed={on}
               disabled={locked}
-              onClick={() => toggle(option.label)}
+              onClick={() => (option.skill && onSkill ? !locked && onSkill(option.skill) : toggle(option.label))}
             >
               <span className={style.askOptionLabel}>{option.label}</span>
               {option.description ? <span className={style.askOptionDesc}>{option.description}</span> : null}
@@ -78,6 +91,11 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask }: Props) => {
           </button>
         ) : null}
       </div>
+      {card.plan && onChangePlace && !answered ? (
+        <button type="button" className={line.planMissing} disabled={locked} onClick={() => !locked && onChangePlace()}>
+          자리 바꾸기
+        </button>
+      ) : null}
       {!answered && (card.allowText || card.multiple) ? (
         <div className={style.askTextRow}>
           {card.allowText ? (
