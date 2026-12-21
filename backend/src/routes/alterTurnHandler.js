@@ -7,12 +7,12 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { isKnownTurnSkill, resolveTurnSkill } from "./alterTurnSkill.js";
+import { chatHandoff, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
 import { keepReplay } from "../services/alterAiTaskKinds.js";
-import { answeredMessage, askAnsweredIn } from "../services/alterFormResponseAsk.js";
+import { askAnsweredIn } from "../services/alterFormResponseAsk.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
@@ -250,7 +250,8 @@ export const runAlter = async (req, res) => {
           links: [],
           confirmation: null,
         }
-      : (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
+      : chatHandoff({ runAs, message, aiTaskMode, pageContext: context }) || // 챗봇: 내 자료·일을 시키는 말은 「에이전트로」 단추(Alt 0)
+        (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
         (await runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
@@ -270,7 +271,7 @@ export const runAlter = async (req, res) => {
             // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
             conversationId: conversationId || "",
           },
-          message: runAs === SKILL_IDS.FORM_RESPONSE_DRAFT ? answeredMessage(message, history) : message,
+          message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
           history,
           onEvent: sendEvent,
         }));

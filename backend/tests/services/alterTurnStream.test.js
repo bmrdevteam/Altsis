@@ -30,6 +30,8 @@ jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
 jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: async () => null }));
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
 jest.mock("../../src/routes/alterTurnSkill.js", () => ({
+  chatHandoff: () => null,
+  turnMessage: (_runAs, message) => message,
   resolveTurnSkill: () => ({ skill: "agent", chipSkill: null, customSkillId: null, runAs: "agent" }),
   isKnownTurnSkill: () => true,
 }));
