@@ -15,6 +15,7 @@ import mongoose from "mongoose";
 import { AI_TASK_KINDS, isAiTaskKind, hideOutgoing, newTaskCode, answerCodeIn, restoreAliases } from "../alter/aiTask/contract.js";
 import { peopleList } from "../alter/aiTask/people.js";
 import { askFromConversation, readerParts, taskTitle } from "../alter/aiTask/request.js";
+import { planAiTaskFrom } from "../alter/agent/planReply.js";
 import { assembleRequest, missingText, PART_MAX } from "../alter/aiTask/bundle.js";
 import { activityRead, cleanAnswer, readDocumentAnswer } from "../alter/aiTask/answer.js";
 import { WEB_DOC_MAX_BYTES } from "../alter/core/webPage.js";
@@ -248,7 +249,9 @@ export const recordAnswer = async (academyId, messageId, read) => {
  * 턴 처리기의 갈림: 요청 만들기(모드를 켠 턴) 또는 답변 받기(답변 표시를 붙인 말). 둘 다 아니면 null.
  */
 export const aiTaskTurn = async ({ academyId, user, seasonId, conversationId, mode, message, history, context }) => {
-  if (mode) return buildAiTaskTurn({ academyId, user, seasonId, mode, message, history, context });
+  // 계획 카드의 「AI 작업 요청」: 단추 이름이 아니라 처음 요청과 그 앞 대화로 요청을 짓는다(「진행」과 같은 계획, agent/planReply.js).
+  const planned = mode ? planAiTaskFrom(message, history) : null;
+  if (mode) return buildAiTaskTurn({ academyId, user, seasonId, mode, message: planned?.request ?? message, history: planned?.before ?? history, context });
   const code = answerCodeIn(message);
   if (!code) return null;
   const msg = await findTaskByCode(academyId, conversationId, code);
