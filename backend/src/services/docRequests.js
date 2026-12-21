@@ -251,10 +251,3 @@ export const requestSummary = (request) => ({
   createdAt: request.createdAt,
   updatedAt: request.updatedAt,
 });
-
-/** 이 사람이 결재할 차례인 신청 조건(결재 대기 목록·할 일 배지). */
-export const myTurnQuery = (schoolId, userId) => ({
-  school: schoolId,
-  status: "pending",
-  "approval.currentApproverUserId": userId,
-});

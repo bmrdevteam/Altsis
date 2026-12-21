@@ -19,10 +19,7 @@ import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enroll
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
-import {
-  studentEvaluation,
-  studentEvaluationLabelsBySeason,
-} from "../utils/docData.js";
+import { listStudentEvaluations } from "../services/studentEvaluations.js";
 import {
   CREDIT_LIMIT_EXCEEDED,
   FIELD_INVALID,
@@ -510,47 +507,8 @@ export const findEvaluations = async (req, res) => {
       });
     }
     if ("school" in req.query && "student" in req.query) {
-      if (!isObjectIdString(req.query.school)) {
-        return res.status(400).send({ message: FIELD_INVALID("school") });
-      }
-      if (!isObjectIdString(req.query.student)) {
-        return res.status(400).send({ message: FIELD_INVALID("student") });
-      }
-      const isOwnData = req.user._id.toString() === req.query.student;
-      const staff = isSchoolManager(req.user, req.query.school);
-      // 교사는 그 학교에 교사로 등록된 사람만(예전에는 어느 학교든 교사 등록이 하나만 있어도 통과했다).
-      const teacher =
-        !staff &&
-        Boolean(
-          await Registration(req.user.academyId).exists({
-            user: req.user._id,
-            school: req.query.school,
-            role: "teacher",
-          })
-        );
-      if (!isOwnData && !staff && !teacher) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      const enrollments = await Enrollment(req.user.academyId)
-        .find({ school: req.query.school, student: req.query.student })
-        .select("-info");
-      if (staff || teacher) {
-        return res.status(200).send({ enrollments });
-      }
-      // 학생 본인: 그 학기 평가 양식에서 학생에게 열린 항목만 보낸다(교사 전용 항목은 내리지 않는다).
-      const seasons = await Season(req.user.academyId)
-        .find({ _id: { $in: _.uniq(enrollments.map((e) => String(e.season))) } })
-        .select("formEvaluation")
-        .lean();
-      const labels = studentEvaluationLabelsBySeason(seasons);
-      return res.status(200).send({
-        // evaluation은 암호화 칸이라 lean 없이 읽어 풀린 값을 쓴다.
-        enrollments: enrollments.map((enrollment) => ({
-          ...enrollment.toObject(),
-          evaluation: studentEvaluation(enrollment, labels),
-        })),
-      });
+      const result = await listStudentEvaluations(req.user, req.query.school, req.query.student);
+      return res.status(result.status).send(result.body);
     }
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {

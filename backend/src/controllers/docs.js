@@ -43,9 +43,13 @@ const requestPreview = async (req, res) => {
   }
   const studentReg = await loadStudentReg(academyId, String(request.target.registration));
   if (!studentReg) return res.status(404).send({ message: __NOT_FOUND("registration") });
-  const assembled = await assembleDocData(academyId, studentReg, { kind: "form" });
-  if (!assembled) return res.status(404).send({ message: __NOT_FOUND("school") });
-  return res.status(200).send({ dbData: assembled.dbData });
+  const [assembled, form] = await Promise.all([
+    assembleDocData(academyId, studentReg, { kind: "form" }),
+    Form(academyId).findById(request.form).select("title data").lean(),
+  ]);
+  if (!assembled || !form) return res.status(404).send({ message: __NOT_FOUND("form") });
+  // 결재자가 양식 열람 권한이 없어도 결재할 문서는 볼 수 있게 양식도 함께 보낸다.
+  return res.status(200).send({ dbData: assembled.dbData, form: { title: form.title, data: form.data || [] } });
 };
 
 /**

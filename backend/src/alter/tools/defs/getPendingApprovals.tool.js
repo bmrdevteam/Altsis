@@ -7,6 +7,7 @@ import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
+import { listDocApprovalTodos } from "../../../services/docApprovalTodos.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -69,6 +70,16 @@ const clamp = (value) => {
 };
 
 const project = (item) => {
+  if (item?.source === "doc") {
+    return compact({
+      source: "doc",
+      label: "문서 발급",
+      form: clip(item.formTitle, 80),
+      step: clip(item.stepLabel, 40),
+      respondent: clip(item.respondentName, 40),
+      submittedAt: seoulStamp(item.submittedAt),
+    });
+  }
   if (item?.syllabusTitle && !item?.formTitle) {
     return compact({
       source: "course",
@@ -88,10 +99,23 @@ const project = (item) => {
   });
 };
 
+/**
+ * 문서 발급 신청 결재 대기. 못 읽어도 보드·수업 결재 대기는 그대로 보여 준다(시험은 ctx.loadDocTodos로 바꾼다).
+ */
+const loadDocTodos = async (ctx, school, user) => {
+  try {
+    const load = ctx.loadDocTodos || ((academyId, schoolId, userId) => listDocApprovalTodos(academyId, schoolId, userId, LIMIT));
+    return (await load(ctx.academyId, school?._id || school, user?.userId)) || [];
+  } catch (err) {
+    logger.warn(`alter get_pending_approvals doc requests: ${err.message}`);
+    return [];
+  }
+};
+
 export default defineTool({
   name: "get_pending_approvals", mcp: "read", studentData: true, mcpRedact: ["respondent"],
   label: "결재 대기",
-  description: "내가 승인해야 하는 양식 결재와 수업 확인 목록만(제출 본문 없음).",
+  description: "내가 승인해야 하는 양식 결재·문서 발급 신청·수업 확인 목록만(제출 본문 없음).",
   input: z
     .object({
       limit: z.number().int().min(1).max(20).optional(),
@@ -118,8 +142,10 @@ export default defineTool({
         loadSchool(ctx.academyId, school, user, seasonId || null),
         seasonId ? loadCourse(ctx.academyId, school, user, seasonId) : Promise.resolve({ items: [] }),
       ]);
+      const docItems = await loadDocTodos(ctx, school, user);
       const items = []
         .concat((schoolResult?.items || []).filter((item) => item?.kind === "approve"))
+        .concat(docItems)
         .concat((courseResult?.items || []).filter((item) => item?.kind === "approve"))
         .map(project);
       const shown = items.slice(0, limit);
@@ -128,7 +154,9 @@ export default defineTool({
       // 내 수업 확인은 내가 담당 교사라 confirm_course 카드로 승인할 수 있다(#1159 P0-4). 결재 카드(decide_approvals)로 보내지 않는다.
       const mineCourses = items.filter((item) => item.source === "course").length;
       const courseNote = mineCourses ? ` 수업 확인 ${mineCourses}건은 내가 담당 교사인 수업입니다.` : "";
-      const head = items.length ? `결재 대기 ${items.length}건.${courseNote}` : "결재 대기 없음";
+      const docCount = items.filter((item) => item.source === "doc").length;
+      const docNote = docCount ? ` 문서 발급 신청 ${docCount}건은 문서 화면의 결재에서 승인합니다.` : "";
+      const head = items.length ? `결재 대기 ${items.length}건.${courseNote}${docNote}` : "결재 대기 없음";
       // 도구 이름이 든 다음 할 일은 summary가 아니라 followUp에 둔다(MCP는 followUp을 내보내지 않는다, mcp/server.js).
       const followUp = [note.trim(), mineCourses ? "수업 확인은 confirm_course 카드로 승인할 수 있습니다." : "", waitingOnTeachersFollowUp(courseResult?.items)]
         .filter(Boolean)

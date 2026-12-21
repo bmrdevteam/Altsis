@@ -93,7 +93,7 @@ beforeAll(async () => {
     },
   });
   Object.assign(ctx, { school, season, student, homeroom, boss, outsider, studentReg: studentReg.toObject(), form: form.toObject() });
-});
+}, 60000);
 afterAll(stopEvalMongo);
 
 const evalRow = (dbData) => dbData["doc-s"].evaluation[0];

@@ -21,10 +21,10 @@ import {
   cancelDocRequest,
   issueApprovedRequest,
   loadDocApprovalCandidates,
-  myTurnQuery,
   requestSummary,
   submitDocRequest,
 } from "../services/docRequests.js";
+import { myTurnQuery } from "../services/docApprovalTodos.js";
 
 const LIST_LIMIT = 100;
 const fail = (res, err) => {
