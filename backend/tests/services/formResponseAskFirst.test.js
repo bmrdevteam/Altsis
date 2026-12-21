@@ -7,7 +7,7 @@ jest.mock("../../src/services/aiProvider.js", () =>
 jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
 
 import { executeFormResponseDraftSkill } from "../../src/services/aiSkills.js";
-import { answeredMessage, askAnsweredIn, askFirstReply, asksFirst, readAskFirst } from "../../src/services/alterFormResponseAsk.js";
+import { SAMPLE_NOTE, answeredMessage, answeredRequest, askAnsweredIn, askFirstReply, asksFirst, readAskFirst } from "../../src/services/alterFormResponseAsk.js";
 import { toSkillTurnResult } from "../../src/services/aiDrafts/registry.js";
 import { FILING_ASK_TAIL, FILING_SAMPLE_OPTION } from "../../src/alter/tools/lib/filingAsk.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
@@ -100,5 +100,22 @@ describe("답만 온 턴은 처음 요청을 잊지 않는다", () => {
     expect(taskRequest("12월 10일", history)).toBe("병원비 기안문 만들어 줘\n12월 10일");
     expect(answeredMessage("12월 10일", history)).toBe("병원비 기안문 만들어 줘\n12월 10일");
     expect(answeredMessage("12월 10일", [{ role: "assistant", content: "초안을 만들었어요." }])).toBe("12월 10일");
+  });
+});
+
+describe("#2291 재검증: 답한 뒤 초안은 처음 요청을 잃지 않는다", () => {
+  test("모델이 적은 request가 처음 요청보다 길어도 처음 요청을 앞에 붙인다", () => {
+    const first = "병원비 기안문 만들어줘\n12월 18일, 3만 원이에요";
+    expect(answeredRequest(first, "12월 18일 금액 3만 원으로 결재 요청 초안을 만들어 주세요")).toBe(
+      `${first}\n12월 18일 금액 3만 원으로 결재 요청 초안을 만들어 주세요`
+    );
+    expect(answeredRequest(first, "12월 18일, 3만 원이에요")).toBe(first);
+    expect(answeredRequest("", "x")).toBe("x");
+  });
+
+  test("견본을 고른 답에는 빈칸 표시 말을 붙인다", () => {
+    const out = answeredRequest(`병원비 기안문 만들어줘\n${FILING_SAMPLE_OPTION}`, FILING_SAMPLE_OPTION);
+    expect(out.startsWith("병원비 기안문 만들어줘")).toBe(true);
+    expect(out.endsWith(SAMPLE_NOTE)).toBe(true);
   });
 });
