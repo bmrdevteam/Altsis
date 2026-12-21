@@ -95,3 +95,16 @@ describe("챗봇 측정 묶음(cases/chat.js)", () => {
     for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]);
   });
 });
+
+describe("챗봇 사용법: 메뉴 위치를 묻는 말은 안내 문서를 싣는다", () => {
+  test("낱말 목록 밖의 기능도 「어디서」를 물으면 사용법 모드이고, 메뉴 위치 안내가 찾아진다", async () => {
+    const { detectAlterHowtoIntent } = await import("../../src/services/alterCorePrompt.js");
+    const { retrieveAlterGuide } = await import("../../src/services/alterGuideRetrieve.js");
+    for (const message of ["출결은 어디서 봐요?", "강의계획서 승인은 어디서 해요?", "시간표는 어느 메뉴에 있어?"]) {
+      expect(detectAlterHowtoIntent(message)).toBe(true);
+    }
+    const hits = retrieveAlterGuide({ query: "출결은 어디서 봐요?", auth: "admin" });
+    expect(hits.some((hit) => hit.key.includes("where-to-find") && hit.content.includes("출결"))).toBe(true);
+    expect(detectAlterHowtoIntent("형성평가와 총괄평가 차이가 뭐야?")).toBe(false);
+  });
+});
