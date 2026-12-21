@@ -2,6 +2,8 @@
  * 되묻기 카드(ask_user)를 저장 가능한 모양으로 줄인다. 모양이 틀리면 저장하지 않는다.
  * 대화 저장(alterConversations.appendAlterTurn)이 답 메시지의 ask로 쓴다.
  */
+import { isAiTaskKind } from "../alter/aiTask/contract.js";
+
 export const normalizeAskCard = (ask) => {
   if (!ask || typeof ask !== "object") return null;
   const text = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -10,11 +12,13 @@ export const normalizeAskCard = (ask) => {
     .map((item) => ({
       label: text(item?.label, 60),
       description: text(item?.description, 120) || undefined,
-      ref: text(item?.ref, 40) || undefined,
+      // 계획 카드의 「진행」 ref는 계획 전체(agent/agentPlan.js encodePlan, 기록 줄 상한 3000자)라 길다.
+      ref: text(item?.ref, 3000) || undefined,
     }))
     .filter((item) => item.label)
     .slice(0, 6);
-  if (!question || options.length < 2) return null;
+  // 보기 하나도 카드다(계획 카드 「진행」, 챗봇 「에이전트로」): 화면 askCardOf와 같다. 둘 이상만 받으면 다시 열 때 사라졌다.
+  if (!question || options.length < 1) return null;
   const facts = text(ask.facts, 200);
   return {
     id: text(ask.id, 32),
@@ -24,5 +28,7 @@ export const normalizeAskCard = (ask) => {
     multiple: ask.multiple === true,
     allowText: ask.allowText !== false,
     ...(ask.decideForMe === true ? { decideForMe: true } : {}),
+    // 계획 카드의 「AI 작업 요청」으로 맡길 결과물(agent/agentPlan.js planAiTaskKind).
+    ...(isAiTaskKind(ask.aiTask) ? { aiTask: ask.aiTask } : {}),
   };
 };
