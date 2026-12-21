@@ -112,8 +112,22 @@ export const parsePlan = (text, names, own = null) => {
   return { steps, reads };
 };
 
-/** 계획이 실행에 실을 도구 이름(단계 도구 + 읽기 도구 + 기본 도구). */
-
+/**
+ * 계획을 버린 까닭(측정 살핌·턴 기록용 짧은 꼬리표). 없는 도구면 그 이름(도구 이름 꼴만), 아니면 SCHEMA.
+ * 계획을 버리면 고리가 모든 도구로 판단해 계획 카드가 뜨지 않는다(#2332 뮤즈 17:11 재검증: 같은 요청에 카드가 뜨다 안 뜸).
+ */
+export const planMiss = (text, names) => {
+  const raw = String(text || "");
+  let value = null;
+  try {
+    value = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+  } catch {
+    return "SCHEMA";
+  }
+  const known = new Set(names);
+  const unknown = (Array.isArray(value?.steps) ? value.steps : []).map((step) => String(step?.tool || "")).find((tool) => tool && !known.has(tool));
+  return unknown ? `UNKNOWN_TOOL:${/^[a-z0-9_]{1,64}$/.test(unknown) ? unknown : "?"}` : "SCHEMA";
+};
 
 /** 저장이 있거나 단계가 둘 이상이면 카드로 확인받는다. 읽기 한 번은 카드 없이 바로 그 도구로 한다. */
 export const planNeedsCard = (plan, tools) => {
@@ -136,8 +150,9 @@ export const makePlan = async ({ message, history, pageContext, tools, complete,
       timeout,
     ]);
     if (out?.timedOut) return { plan: null, usage: null, error: "TIMEOUT" };
-    const plan = parsePlan(out?.text, tools.map((tool) => tool.name), ownWords({ userMessage: message }));
-    return { plan, usage: out?.usage || null, error: plan ? null : "SCHEMA" };
+    const names = tools.map((tool) => tool.name);
+    const plan = parsePlan(out?.text, names, ownWords({ userMessage: message }));
+    return { plan, usage: out?.usage || null, error: plan ? null : planMiss(out?.text, names) };
   } catch (err) {
     return { plan: null, usage: null, error: String(err?.code || "CALL_FAILED").slice(0, 40) };
   } finally {
