@@ -135,4 +135,16 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     const photo = { ...pageContext, attachments: [{ kind: "image", key: "k" }] };
     expect(resolveFormResponseDraftContext({ ctx: { message: "병원비 기안문 만들어줘", pageContext: photo } })?.ask).toBeUndefined();
   });
+
+  test("#2291 재검증: 칸 이름이 사실을 말하지 않는 기안도 모델이 missing에 적은 사실을 초안 전에 묻는다", () => {
+    const pageContext = { pageType: "form-response", formId: "f", formTitle: "결재 시스템", fields: [{ fieldId: "d", type: "docResponse", label: "기안문", template: "| 제목 | (작성) |\n| 본문 | (본문 작성) |" }] };
+    const ctx = { message: "병원비 기안문 만들어줘", pageContext };
+    expect(resolveFormResponseDraftContext({ ctx, hints: { material: "병원비" } })).toBeNull();
+    const out = resolveFormResponseDraftContext({ ctx, hints: { material: "병원비", missing: ["진료일", "청구 금액"] } });
+    expect(out.ask.question).toContain("- 진료일\n- 청구 금액");
+    expect(out.ask.options[0].label).toBe("견본으로 먼저 써 줘");
+    // 앞 답이 이 물음이면 다시 묻지 않는다.
+    const again = resolveFormResponseDraftContext({ ctx: { ...ctx, priorAnswer: out.ask.question }, hints: { material: "12월 18일, 3만 원", missing: ["진료 기관"] } });
+    expect(again.ask).toBeUndefined();
+  });
 });
