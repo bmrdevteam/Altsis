@@ -472,10 +472,16 @@ describe("alter tool contract", () => {
           items: [{ kind: "approve", formTitle: "출석", respondentName: `박학생 ${phone}` }],
         }),
         loadCourseTodos: async () => ({ items: [] }),
+        loadDocTodos: async () => [
+          { kind: "approve", source: "doc", formTitle: "재학증명서", respondentName: "김학생", stepLabel: "담임" },
+        ],
       },
       {}
     );
     const approvalText = JSON.stringify(maskedApprovals);
+    // 문서 발급 신청도 결재 대기에 함께 나오고, 승인은 문서 화면에서 한다고 알린다.
+    expect(approvalText).toContain("문서 발급 신청 1건");
+    expect(maskedApprovals.items.find((item) => item.source === "doc")).toMatchObject({ form: "재학증명서", step: "담임" });
     expect(approvalText).toContain("[연락처]");
     expect(approvalText).not.toContain(phone);
     expect(approvalText).not.toContain("userId");

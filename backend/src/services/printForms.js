@@ -1,0 +1,177 @@
+/**
+ * 출력 양식(Form.type "print")의 열람 권한과 발급 설정.
+ * 열람 권한은 원래 controllers/forms.js 안에 있었다. 문서 자료·발급·신청 API도 같은 판정을 써야 해서 이곳으로 옮겼다.
+ */
+import mongoose from "mongoose";
+import { Registration } from "../models/index.js";
+import {
+  hasAnySchoolManagerRole,
+  isSchoolManager,
+} from "../utils/schoolManager.js";
+import { MAX_GROUP_MEMBERS } from "../utils/approvalLine.js";
+
+/**
+ * 사용자의 양식 열람 권한 확인
+ * @param {Object} form - 양식 문서
+ * @param {Object} user - req.user
+ * @param {string|null} role - "student" | "teacher" | null
+ * @returns {boolean}
+ */
+export const hasFormViewPermission = (form, user, role) => {
+  if (form.school) {
+    if (isSchoolManager(user, form.school)) return true;
+  } else if (hasAnySchoolManagerRole(user)) {
+    return true;
+  }
+
+  const permission = form.permissionView;
+  if (!permission) {
+    return role === "teacher";
+  }
+
+  for (let exception of permission.exceptions || []) {
+    if (exception.userId === user.userId) {
+      return exception.isAllowed;
+    }
+  }
+
+  if (role && permission[role]) {
+    return true;
+  }
+
+  return false;
+};
+
+/**
+ * 사용자의 역할 조회 (아카데미 내 활성 등록 기준)
+ * @param {string} academyId
+ * @param {Object} user - req.user
+ * @returns {Promise<string|null>} "student" | "teacher" | null
+ */
+export const getUserRole = async (academyId, user) => {
+  const registration = await Registration(academyId).findOne({
+    user: user._id,
+    isActivated: true,
+  });
+  return registration?.role || null;
+};
+
+/** 계정 등급 admin·manager는 모든 양식을 본다(RForm과 같은 규칙). */
+export const canViewForm = async (academyId, user, form) => {
+  if (!form) return false;
+  if (user?.auth === "admin" || user?.auth === "manager") return true;
+  return hasFormViewPermission(form, user, await getUserRole(academyId, user));
+};
+
+export const ISSUE_VIEWS = Object.freeze(["live", "issued", "both"]);
+const MAX_STEPS = 10;
+const LABEL_MAX = 40;
+
+const cleanPerson = (raw) => {
+  if (!raw || typeof raw !== "object") return null;
+  const userId = typeof raw.userId === "string" ? raw.userId.trim() : "";
+  if (!userId || userId.length > 80) return null;
+  const user =
+    typeof raw.user === "string" && mongoose.Types.ObjectId.isValid(raw.user)
+      ? raw.user
+      : raw.user instanceof mongoose.Types.ObjectId
+        ? String(raw.user)
+        : undefined;
+  return {
+    user,
+    userId,
+    userName: String(raw.userName || "").slice(0, 80),
+  };
+};
+
+/**
+ * 양식의 발급 설정. 설정이 없는 양식은 지금처럼(실시간 보기만, 신청·바로 발급 꺼짐).
+ * @param {object} form
+ */
+export const issueSettings = (form) => {
+  const raw = form?.issue && typeof form.issue === "object" ? form.issue : {};
+  return {
+    view: ISSUE_VIEWS.includes(raw.view) ? raw.view : "live",
+    request: raw.request === true,
+    direct: raw.direct === true,
+    approvalLine: {
+      steps: Array.isArray(raw.approvalLine?.steps) ? raw.approvalLine.steps : [],
+      circulation: raw.approvalLine?.circulation || { mode: "off", users: [] },
+    },
+  };
+};
+
+/** 학생 본인이 실시간 보기를 쓸 수 있는지. 교사·관리자는 발급 전에 확인해야 하므로 늘 볼 수 있다. */
+export const studentCanViewLive = (form) => issueSettings(form).view !== "issued";
+
+/**
+ * 결재선 함수(utils/approvalLine.js)가 읽는 결재 칸 모양. 보드 양식의 결재 칸과 같은 꼴이라 함수를 그대로 쓴다.
+ * @param {object} form
+ */
+export const issueApprovalField = (form) => ({
+  label: form?.title || "문서 신청",
+  required: true,
+  approvalLine: issueSettings(form).approvalLine,
+});
+
+/**
+ * 관리자가 보낸 발급 설정을 검사하고 저장할 모양으로 만든다.
+ * 지정 결재자는 이름·아이디만 받고, 실제 사용자인지는 컨트롤러가 사용자 목록으로 다시 본다.
+ * @param {unknown} raw
+ * @returns {{ ok: true, value: object } | { ok: false, message: string }}
+ */
+export const sanitizeIssueSettings = (raw) => {
+  if (!raw || typeof raw !== "object") return { ok: false, message: "발급 설정이 없습니다." };
+  const view = ISSUE_VIEWS.includes(raw.view) ? raw.view : null;
+  if (!view) return { ok: false, message: "보기 방식이 올바르지 않습니다." };
+  const request = raw.request === true;
+  const direct = raw.direct === true;
+
+  const rawSteps = Array.isArray(raw.approvalLine?.steps) ? raw.approvalLine.steps : [];
+  if (rawSteps.length > MAX_STEPS) {
+    return { ok: false, message: `결재 단계는 ${MAX_STEPS}개까지 둘 수 있습니다.` };
+  }
+  const steps = [];
+  for (let i = 0; i < rawSteps.length; i += 1) {
+    const step = rawSteps[i] || {};
+    const label = String(step.label || "").trim().slice(0, LABEL_MAX) || `${i + 1}차 승인`;
+    const mode = step.mode === "fixed" ? "fixed" : "pick";
+    const approver = mode === "fixed" ? cleanPerson(step.approver) : undefined;
+    if (mode === "fixed" && !approver) {
+      return { ok: false, message: `${label}: 결재자를 정해 주세요.` };
+    }
+    steps.push({ order: i, label, mode, ...(approver ? { approver } : {}) });
+  }
+  if (request && steps.length === 0) {
+    return { ok: false, message: "신청을 켜려면 결재 단계가 하나 이상 있어야 합니다." };
+  }
+
+  const rawCirc = raw.approvalLine?.circulation || {};
+  const circMode = ["off", "pick", "fixed"].includes(rawCirc.mode) ? rawCirc.mode : "off";
+  const circUsers =
+    circMode === "fixed"
+      ? (Array.isArray(rawCirc.users) ? rawCirc.users : []).map(cleanPerson).filter(Boolean)
+      : [];
+  if (circUsers.length > MAX_GROUP_MEMBERS) {
+    return { ok: false, message: `회람자는 ${MAX_GROUP_MEMBERS}명까지 둘 수 있습니다.` };
+  }
+  if (circMode === "fixed" && circUsers.length === 0) {
+    return { ok: false, message: "회람자를 정해 주세요." };
+  }
+
+  return {
+    ok: true,
+    value: {
+      view,
+      request,
+      direct,
+      approvalLine: { steps, circulation: { mode: circMode, users: circUsers } },
+    },
+  };
+};
+
+/** 설정에 적힌 사람(지정 결재자·회람자)의 아이디 목록. 컨트롤러가 실제 사용자로 바꿔 끼운다. */
+export const issueSettingsPeople = (value) => [
+  ...value.approvalLine.steps.map((step) => step.approver).filter(Boolean),
+  ...value.approvalLine.circulation.users,
+];

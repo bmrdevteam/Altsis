@@ -22,7 +22,9 @@ export type TRelatedEntity = {
     | "board"
     | "altSheetRow"
     | "altForm"
-    | "alterConversation";
+    | "alterConversation"
+    | "docRequest"
+    | "docIssue";
   id: string;
 };
 

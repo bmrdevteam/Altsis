@@ -59,6 +59,9 @@ export const isBoardNotificationEnabled = async (
  *
  * @returns {Promise<Array>} 생성된 알림 목록
  */
+/** 결재 요청 알림이지만 보드 제출 기록이 아니라 Alter 이벤트(approval_requested)를 내지 않는 대상. */
+const NO_APPROVAL_EVENT_TYPES = new Set(["alterConversation", "docRequest"]);
+
 export const sendAutoNotification = async ({
   academyId,
   toUserList,
@@ -165,7 +168,7 @@ export const sendAutoNotification = async ({
 
     if (
       notificationType === "altFormApprovalRequest" &&
-      relatedEntity?.type !== "alterConversation"
+      !NO_APPROVAL_EVENT_TYPES.has(relatedEntity?.type)
     ) {
       for (const user of filteredUsers) {
         emitDomainEvent("approval_requested", {

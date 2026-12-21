@@ -1,6 +1,7 @@
 import express from "express";
 const router = express.Router();
 import * as forms from "../controllers/forms.js";
+import { updateIssue } from "../controllers/formIssue.js";
 import { isAdManager, isLoggedIn } from "../middleware/auth.js";
 import { requireFormSchoolManager } from "../middleware/schoolManagerAuth.js";
 
@@ -23,6 +24,7 @@ router.put(
   requireFormSchoolManager,
   forms.updatePermission
 );
+router.put("/:_id/issue", isAdManager, requireFormSchoolManager, updateIssue);
 router.post(
   "/:_id/permission/exceptions",
   isAdManager,

@@ -49,6 +49,8 @@ const relatedEntitySchema = mongoose.Schema(
         "altSheetRow",
         "altForm",
         "alterConversation",
+        "docRequest",
+        "docIssue",
       ],
     },
     id: mongoose.Types.ObjectId,
