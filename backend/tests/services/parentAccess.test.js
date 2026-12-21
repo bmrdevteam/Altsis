@@ -9,6 +9,7 @@ import {
   isParentOf,
   normalizeParentIds,
   parentAccountFromRoles,
+  parentAccountOnCreate,
   parentCoursesOpen,
   parentRegistrationScope,
   registrationsVisibleToParent,
@@ -41,6 +42,21 @@ describe("학부모 전용 계정 여부", () => {
     expect(parentAccountFromRoles(["parent", "parent"])).toBe(true);
     expect(parentAccountFromRoles(["parent", "teacher"])).toBe(false);
     expect(parentAccountFromRoles(["student"], true)).toBe(false);
+  });
+
+  test("만들 때 표시: 멤버 등급에만 붙고, 값이 없으면 일반 계정", () => {
+    expect(parentAccountOnCreate({ isParent: true, auth: "member" })).toEqual({ ok: true, isParent: true });
+    expect(parentAccountOnCreate({ auth: "member" })).toEqual({ ok: true, isParent: false });
+    expect(parentAccountOnCreate({ isParent: false, auth: "admin" })).toEqual({ ok: true, isParent: false });
+    expect(parentAccountOnCreate({ isParent: true, auth: "manager" })).toEqual({ ok: false });
+    expect(parentAccountOnCreate({ isParent: true, auth: "admin" })).toEqual({ ok: false });
+    expect(parentAccountOnCreate({ isParent: "true", auth: "member" })).toEqual({ ok: false });
+  });
+
+  test("만들 때 붙인 표시는 학기 등록 전까지 유지되고, 교사·학생으로 등록되면 풀린다", () => {
+    expect(parentAccountFromRoles([], true)).toBe(true);
+    expect(parentAccountFromRoles(["parent"], true)).toBe(true);
+    expect(parentAccountFromRoles(["teacher"], true)).toBe(false);
   });
 
   test("등록이 없으면 지금 값을 둔다", () => {
