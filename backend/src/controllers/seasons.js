@@ -7,6 +7,7 @@ import { logger } from "../log/logger.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   isParentAccount,
+  parentRegistrationScope,
   registrationsVisibleToParent,
   withoutParentLinks,
 } from "../services/parentAccess.js";
@@ -532,6 +533,7 @@ export const find = async (req, res) => {
       const registrations = await Registration(req.user.academyId)
         .find({
           season: season._id,
+          ...(isParentAccount(req.user) ? parentRegistrationScope(req.user._id) : {}),
         })
         .select([
           "user",

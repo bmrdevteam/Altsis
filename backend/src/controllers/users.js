@@ -14,6 +14,14 @@ import { Academy, AlterAccessToken, AlterConnection, AlterCustomSkill, AlterMemo
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { changePassword } from "../services/passwordChange.js";
+import {
+  RESET_LINK_INVALID,
+  confirmPasswordReset as confirmReset,
+  requestPasswordReset as requestReset,
+} from "../services/passwordReset.js";
+import { passwordResetStore } from "../services/passwordResetStore.js";
+import { resolveAcademySmtp, sendAccountEmail } from "../services/notificationEmail.js";
+import { getPlatformSettings } from "../services/platformSettings.js";
 import { keepSessionCurrent } from "../utils/authVersion.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { resolveTargetAcademy } from "../utils/academyScope.js";
@@ -632,6 +640,82 @@ export const updatePassword = async (req, res) => {
     }
     // 다른 기기의 로그인은 끝나고, 바꾼 이 세션만 이어진다.
     if (result.isSelf) keepSessionCurrent(req, result.user);
+    return res.status(200).send();
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  }
+};
+
+/** 그 아카데미가 쓸 메일 서버. 없으면 null */
+const findResetMailer = async (academyId) => {
+  const academy = await Academy.findOne({ academyId });
+  if (!academy) return null;
+  const { smtp } = resolveAcademySmtp(academy, await getPlatformSettings());
+  if (!smtp) return null;
+  return {
+    academyName: academy.academyName,
+    send: (mail) => sendAccountEmail(smtp, mail),
+  };
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function CPasswordResetRequest API
+ * @description 비밀번호 재설정 메일 요청 API. 계정이 있든 없든 같은 응답을 보낸다.
+ *
+ * @param {"POST"} req.method
+ * @param {"/users/password-reset"} req.url
+ * @param {string} req.body.academyId
+ * @param {string} req.body.userId
+ */
+export const requestPasswordReset = async (req, res) => {
+  const { academyId, userId } = req.body || {};
+  // 응답을 먼저 보낸다. 메일을 보내는 동안의 지연이나 실패로 아이디가 있는지 드러나지 않게 한다.
+  res.status(200).send();
+  try {
+    if (!isCredentialString(academyId) || !hasAcademyConnection(academyId)) return;
+    await requestReset({
+      academyId,
+      userId,
+      origin: process.env["URL"]?.trim() || null,
+      findUser: (id) =>
+        User(academyId).findOne({ userId: id }).select("_id userName email isActive").lean(),
+      findMailer: () => findResetMailer(academyId),
+      store: passwordResetStore,
+    });
+  } catch (err) {
+    logger.error(err.message);
+  }
+};
+
+/**
+ * @memberof APIs.UserAPI
+ * @function UPasswordResetConfirm API
+ * @description 재설정 링크의 토큰으로 새 비밀번호를 정하는 API
+ *
+ * @param {"PUT"} req.method
+ * @param {"/users/password-reset"} req.url
+ * @param {string} req.body.academyId
+ * @param {string} req.body.token
+ * @param {string} req.body.password
+ */
+export const confirmPasswordReset = async (req, res) => {
+  try {
+    const { academyId, token, password } = req.body || {};
+    if (!isCredentialString(academyId) || !hasAcademyConnection(academyId)) {
+      return res.status(400).send({ message: RESET_LINK_INVALID });
+    }
+    const result = await confirmReset({
+      academyId,
+      token,
+      password,
+      store: passwordResetStore,
+      findUserWithPassword: (id) => User(academyId).findById(id).select("+password"),
+    });
+    if (!result.ok) {
+      return res.status(result.status).send({ message: result.message });
+    }
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);

@@ -75,6 +75,11 @@ export const registrationsVisibleToParent = (registrations, userId) => {
   );
 };
 
+/** 학부모에게 보이는 등록의 DB 조건(registrationsVisibleToParent와 같은 뜻). */
+export const parentRegistrationScope = (userId) => ({
+  $or: [{ user: userId }, { "parents.user": userId }],
+});
+
 /**
  * 등록 목록에서 학부모 연결을 뺀다(학교 관리자와 학부모 본인이 아닌 사람에게 보낼 때).
  * @param {object[]} registrations mongoose 문서 또는 평범한 객체
@@ -91,7 +96,7 @@ const ANY = Object.freeze(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
 /**
  * 영역(라우터) 단위 허용 목록. 여기 없는 영역은 학부모에게 닫혀 있다
- * (ai, alt-apps, attendances, goals, memos, oauth, platform, reminders, sites, test).
+ * (ai, alt-apps, attendances, goals, memos, oauth, platform, sites, test).
  * 보드 쪽 영역은 각 API가 보드 멤버십을 따로 확인한다.
  */
 const SECTION_METHODS = Object.freeze({
@@ -102,7 +107,9 @@ const SECTION_METHODS = Object.freeze({
   archives: READ,
   forms: READ,
   enrollments: READ,
-  "calendar-events": READ,
+  // 일정·알림(리마인더)은 자기 것만 다룬다. 남의 일정 조회는 controllers/calendarEvents.find가 자녀로 좁힌다.
+  "calendar-events": ANY,
+  reminders: ANY,
   "calendar-settings": ANY,
   "user-calendars": ANY,
   notifications: ANY,

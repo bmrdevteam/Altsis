@@ -889,6 +889,34 @@ export default function useAPIv2() {
   }
 
   /**
+   * CPasswordReset API
+   * @description 비밀번호 재설정 메일 요청. 계정이 있든 없든 같은 응답이 온다
+   * @auth guest
+   */
+  async function CPasswordReset(props: {
+    data: { academyId: string; userId: string };
+  }) {
+    return await database.C({
+      location: "users/password-reset",
+      data: props.data,
+    });
+  }
+
+  /**
+   * UPasswordReset API
+   * @description 재설정 링크의 토큰으로 새 비밀번호 저장
+   * @auth guest
+   */
+  async function UPasswordReset(props: {
+    data: { academyId: string; token: string; password: string };
+  }) {
+    return await database.U({
+      location: "users/password-reset",
+      data: props.data,
+    });
+  }
+
+  /**
    * LoginGoogle API
    * @description 구글 로그인 API
    * @version 2.0.0
@@ -6477,6 +6505,8 @@ export default function useAPIv2() {
     },
     UserAPI: {
       LoginLocal,
+      CPasswordReset,
+      UPasswordReset,
       LoginGoogle,
       Logout,
       CUser,

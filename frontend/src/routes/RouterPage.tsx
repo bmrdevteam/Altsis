@@ -32,6 +32,7 @@ import AlterEval from "../pages/dev/AlterEval";
 // basic pages
 import Home from "../pages/index/Home";
 import Login from "../pages/login/Login";
+import ResetPassword from "pages/login/ResetPassword";
 import Register from "../pages/Register";
 
 // course pages
@@ -192,6 +193,7 @@ function RouterPage() {
                 )
               }
             ></Route>
+            <Route path=":pid/reset-password" element={<ResetPassword />}></Route>
             <Route path="register" element={<Register />}></Route>
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="guide" element={<Guide />} />

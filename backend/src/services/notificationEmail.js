@@ -332,6 +332,13 @@ const sendMail = async (smtp, { to, subject, text, html }) => {
   });
 };
 
+/**
+ * 알림이 아닌 계정 메일(비밀번호 재설정)을 보낸다. 알림 설정(아카데미·사용자의 메일 수신 여부)을 보지 않는다.
+ * @param {object} smtp resolveAcademySmtp가 돌려준 값
+ * @param {{ to: string, subject: string, text: string, html?: string }} mail
+ */
+export const sendAccountEmail = (smtp, mail) => sendMail(smtp, mail);
+
 export const EMAIL_SMTP_SOURCES = ["platform", "academy"];
 
 /**
