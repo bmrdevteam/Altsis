@@ -10,6 +10,9 @@ import { router as boards } from "./boards.js";
 import { router as calendarEvents } from "./calendarEvents.js";
 import { router as calendarSettings } from "./calendarSettings.js";
 import { router as comments } from "./comments.js";
+import { router as docs } from "./docs.js";
+import { router as docIssues } from "./docIssues.js";
+import { router as docRequests } from "./docRequests.js";
 import { router as chats } from "./chats.js";
 import { router as attendances } from "./attendances.js";
 import { router as enrollments } from "./enrollments.js";
@@ -145,6 +148,9 @@ export const routers = [
   { label: "calendar-settings", routes: calendarSettings },
   { label: "chats", routes: chats },
   { label: "comments", routes: comments },
+  { label: "docs", routes: docs },
+  { label: "doc-issues", routes: docIssues },
+  { label: "doc-requests", routes: docRequests },
   { label: "enrollments", routes: enrollments },
   { label: "forms", routes: forms },
   { label: "goals", routes: goals },

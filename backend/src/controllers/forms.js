@@ -10,11 +10,8 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { Form, Registration } from "../models/index.js";
-import {
-  hasAnySchoolManagerRole,
-  isSchoolManager,
-} from "../utils/schoolManager.js";
+import { Form } from "../models/index.js";
+import { getUserRole, hasFormViewPermission } from "../services/printForms.js";
 
 /**
  * @memberof APIs.FormAPI
@@ -175,51 +172,6 @@ export const copy = async (req, res) => {
  *
  *
  */
-/**
- * 사용자의 양식 열람 권한 확인
- * @param {Object} form - 양식 문서
- * @param {Object} user - req.user
- * @param {string|null} role - "student" | "teacher" | null
- * @returns {boolean}
- */
-const hasFormViewPermission = (form, user, role) => {
-  if (form.school) {
-    if (isSchoolManager(user, form.school)) return true;
-  } else if (hasAnySchoolManagerRole(user)) {
-    return true;
-  }
-
-  const permission = form.permissionView;
-  if (!permission) {
-    return role === "teacher";
-  }
-
-  for (let exception of permission.exceptions) {
-    if (exception.userId === user.userId) {
-      return exception.isAllowed;
-    }
-  }
-
-  if (role && permission[role]) {
-    return true;
-  }
-
-  return false;
-};
-
-/**
- * 사용자의 역할 조회 (아카데미 내 활성 등록 기준)
- * @param {string} academyId
- * @param {Object} user - req.user
- * @returns {Promise<string|null>} "student" | "teacher" | null
- */
-const getUserRole = async (academyId, user) => {
-  const registration = await Registration(academyId).findOne({
-    user: user._id,
-    isActivated: true,
-  });
-  return registration?.role || null;
-};
 
 export const find = async (req, res) => {
   try {

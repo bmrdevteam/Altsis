@@ -30,6 +30,9 @@ import { Board } from "../models/Board.js";
 import { BoardFavorite } from "../models/BoardFavorite.js";
 import { CalendarEvent } from "../models/CalendarEvent.js";
 import { CalendarSetting } from "../models/CalendarSetting.js";
+import { DocIssue } from "../models/DocIssue.js";
+import { DocIssueCounter } from "../models/DocIssueCounter.js";
+import { DocRequest } from "../models/DocRequest.js";
 import { Comment } from "../models/Comment.js";
 import { ChatFile } from "../models/ChatFile.js";
 import { ChatMessage } from "../models/ChatMessage.js";
@@ -81,6 +84,9 @@ export {
   BoardFavorite,
   CalendarEvent,
   CalendarSetting,
+  DocIssue,
+  DocIssueCounter,
+  DocRequest,
   ChatFile,
   Comment,
   ChatMessage,

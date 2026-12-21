@@ -56,8 +56,13 @@ import useOutsideClick from "hooks/useOutsideClick";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
+import FormIssuePopup from "./FormIssuePopup";
+
 import { freeImportTitle, readImportedForm } from "utils/formImport";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+
+/** 표 안 작은 테두리 단추 모양(여러 열이 같이 쓴다) */
+const OUTLINE_BTN = { border: true, color: "black", padding: "4px", round: true };
 
 type Props = {};
 
@@ -109,6 +114,7 @@ const Forms = (props: Props) => {
   const [addFormPopupActive, setAddFormPopupActive] = useState<boolean>(false);
   const [permissionPopupActive, setPermissionPopupActive] = useState<boolean>(false);
   const [permissionForm, setPermissionForm] = useState<any>(null);
+  const [issueForm, setIssueForm] = useState<any>(null);
 
   const [inputFormTitle, setInputFormTitle] = useState<string>("");
   const [selectFormType, setSelectFormType] = useState<
@@ -363,6 +369,11 @@ const Forms = (props: Props) => {
                         }}
                       >
                         권한 설정
+                      </div>
+                    )}
+                    {data.type === "print" && (
+                      <div className={style.menu_item} onClick={() => setIssueForm(data)}>
+                        발급 설정
                       </div>
                     )}
                   </div>
@@ -648,12 +659,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -671,12 +677,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -693,12 +694,7 @@ const Forms = (props: Props) => {
                           },
                           width: "100px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                       ]}
                     />
@@ -756,12 +752,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -779,12 +770,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -801,12 +787,7 @@ const Forms = (props: Props) => {
                           },
                           width: "100px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                       ]}
                     />
@@ -860,12 +841,16 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
+                        },
+                        {
+                          type: "button",
+                          key: "issue",
+                          text: "발급",
+                          onClick: (e: any) => setIssueForm(e),
+                          width: "80px",
+                          textAlign: "center",
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -885,12 +870,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -908,12 +888,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -930,12 +905,7 @@ const Forms = (props: Props) => {
                           },
                           width: "100px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                       ]}
                     />
@@ -993,12 +963,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -1016,12 +981,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -1038,12 +998,7 @@ const Forms = (props: Props) => {
                           },
                           width: "100px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                       ]}
                     />
@@ -1099,12 +1054,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -1124,12 +1074,7 @@ const Forms = (props: Props) => {
                           },
                           width: "80px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                         {
                           type: "button",
@@ -1146,12 +1091,7 @@ const Forms = (props: Props) => {
                           },
                           width: "100px",
                           textAlign: "center",
-                          btnStyle: {
-                            border: true,
-                            color: "black",
-                            padding: "4px",
-                            round: true,
-                          },
+                          btnStyle: OUTLINE_BTN,
                         },
                       ]}
                     />
@@ -1226,6 +1166,13 @@ const Forms = (props: Props) => {
             </div>
           </div>
         </Popup>
+      )}
+      {issueForm && (
+        <FormIssuePopup
+          form={issueForm}
+          setState={(open) => !open && setIssueForm(null)}
+          onUpdate={() => getForms()}
+        />
       )}
       {permissionPopupActive && permissionForm && (
         <FormPermissionPopup

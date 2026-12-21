@@ -19,6 +19,7 @@ import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enroll
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
+import { listStudentEvaluations } from "../services/studentEvaluations.js";
 import {
   CREDIT_LIMIT_EXCEEDED,
   FIELD_INVALID,
@@ -506,23 +507,8 @@ export const findEvaluations = async (req, res) => {
       });
     }
     if ("school" in req.query && "student" in req.query) {
-      const isOwnData = req.user._id.toString() === req.query.student;
-      const staff = isSchoolManager(req.user, req.query.school);
-      if (
-        !isOwnData &&
-        !staff &&
-        !(await Registration(req.user.academyId).findOne({
-          user: req.user._id,
-          role: "teacher",
-        }))
-      ) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      const enrollments = await Enrollment(req.user.academyId)
-        .find({ school: req.query.school, student: req.query.student })
-        .select("-info");
-      return res.status(200).send({ enrollments });
+      const result = await listStudentEvaluations(req.user, req.query.school, req.query.student);
+      return res.status(result.status).send(result.body);
     }
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {
