@@ -1,3 +1,4 @@
+import RoleToggles, { FormPermissionRole } from "components/formPermission/RoleToggles";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import Autofill from "components/input/Autofill";
@@ -18,6 +19,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
   const [permissionView, setPermissionView] = useState<{
     teacher: boolean;
     student: boolean;
+    parent?: boolean;
     exceptions: { user: string; userId: string; userName: string; isAllowed: boolean }[];
   }>(
     form.permissionView || {
@@ -37,7 +39,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
       .catch((err) => ALERT_ERROR(err));
   }, []);
 
-  const toggleRole = async (role: "teacher" | "student") => {
+  const toggleRole = async (role: FormPermissionRole) => {
     try {
       const newValue = !permissionView[role];
       const { form: updatedForm } = await FormAPI.UFormPermission({
@@ -97,62 +99,9 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
     >
       <div style={{ padding: "16px 0" }}>
         <div style={{ fontWeight: 600, marginBottom: "12px" }}>기본 권한</div>
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            marginBottom: "24px",
-          }}
-        >
-          <div
-            onClick={() => toggleRole("teacher")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              borderRadius: "8px",
-              border: `1px solid ${
-                permissionView.teacher ? "var(--accent-1)" : "var(--accent-4)"
-              }`,
-              backgroundColor: permissionView.teacher
-                ? "var(--accent-1)"
-                : "transparent",
-              color: permissionView.teacher
-                ? "var(--background-color)"
-                : "var(--text-color)",
-              cursor: "pointer",
-              userSelect: "none",
-              transition: "all 0.2s",
-            }}
-          >
-            교사
-          </div>
-          <div
-            onClick={() => toggleRole("student")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              borderRadius: "8px",
-              border: `1px solid ${
-                permissionView.student ? "var(--accent-1)" : "var(--accent-4)"
-              }`,
-              backgroundColor: permissionView.student
-                ? "var(--accent-1)"
-                : "transparent",
-              color: permissionView.student
-                ? "var(--background-color)"
-                : "var(--text-color)",
-              cursor: "pointer",
-              userSelect: "none",
-              transition: "all 0.2s",
-            }}
-          >
-            학생
-          </div>
-        </div>
+
+        <RoleToggles value={permissionView} onToggle={toggleRole} />
+
 
         <div style={{ fontWeight: 600, marginBottom: "12px" }}>예외 사용자</div>
         <div
