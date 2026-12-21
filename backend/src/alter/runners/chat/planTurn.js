@@ -1,0 +1,68 @@
+/**
+ * 채팅 턴의 계획 단계(에이전트 계획 카드, agent/agentPlan.js). runners/chat/run.js가 모델 고리 전에 부른다.
+ *
+ *  - 「진행」을 누른 턴: 앞 카드의 계획을 그대로 이어받는다. 처음 요청을 다시 실행하고, 카드에 적힌 도구와 기본 도구만 싣는다.
+ *  - 일을 시키는 말(업무 갈래 + 저장·보내기·바꾸기 말, 되묻기 답 아님): 계획 호출 한 번.
+ *    저장이 있거나 단계가 둘 이상이면 계획 카드로 끝내고, 읽기 한 번이면 그 도구만 실어 바로 실행한다.
+ *  - 그 밖(질문·되묻기 답·남은 단계 이어 하기·학생·칩)은 null: 예전처럼 고리를 돈다.
+ */
+import { depsForMode } from "../../agent/runAlterAgent.js";
+import {
+  makePlan,
+  planCardResult,
+  planGoFrom,
+  planGoNote,
+  planGoTools,
+  planNeedsCard,
+  planToolNames,
+  plannableTools,
+} from "../../agent/agentPlan.js";
+import { decidesForMe } from "../../core/decideForMe.js";
+import { routeTurn } from "../../routing/routeTurn.js";
+import { asksForWork } from "../../routing/rules/asksForWork.js";
+
+const PLAN_MAX_TOKENS = 500;
+
+/** 계획을 세울 턴인가: 업무 갈래가 열린, 저장·보내기·바꾸기를 시키는 말이고(글만 쓰기·질문은 아님), 앞 되묻기의 답이 아니다. */
+export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
+  const message = String(input.message || "").trim();
+  if (!message || input.writeTurn || decidesForMe(message)) return false;
+  if (!asksForWork(message)) return false;
+  const route = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
+  return route.families.length > 0 && String(route.request || message).trim() === message;
+};
+
+/** 학원 모델로 계획 한 번. 시험용 대본·바꿔 끼운 모델(provider.generate)이면 계획하지 않는다(null). */
+const defaultComplete = (provider = {}) => {
+  if (typeof provider.generate === "function" || provider.scriptedPlan || !provider.apiKey) return null;
+  return async (req) => {
+    const { llm } = await import("../../../services/alterLlm.js");
+    const out = await llm.plain({ provider: provider.id, apiKey: provider.apiKey, model: provider.model, ...req, temperature: 0, maxTokens: PLAN_MAX_TOKENS });
+    if (out?.usage && typeof provider.onComplete === "function") provider.onComplete(out.usage);
+    return out;
+  };
+};
+
+/**
+ * @returns {Promise<null | { card?: object, prepared?: object, tools?: object[], usage?: object|null }>}
+ */
+export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
+  const { ctx = {}, input = {}, provider = {} } = prepared || {};
+  if ((prepared?.mode && prepared.mode !== "chat") || skillGate?.actor?.student === true) return null;
+  const baseDeps = depsForMode("chat", ctx);
+  const go = planGoFrom(input.message, input.history);
+  if (go) {
+    return {
+      prepared: { ...prepared, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(go.steps) } },
+      tools: planGoTools({ baseDeps, skillGate, names: go.tools }),
+    };
+  }
+  if (!wantsPlan({ input, ctx })) return null;
+  const call = complete || defaultComplete(provider);
+  if (!call) return null;
+  const tools = plannableTools({ baseDeps, skillGate });
+  const { plan, usage } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call });
+  if (!plan) return usage ? { usage } : null;
+  if (planNeedsCard(plan, tools)) return { card: planCardResult(plan, usage), usage };
+  return { tools: planGoTools({ baseDeps, skillGate, names: planToolNames(plan) }), usage };
+};
