@@ -15,6 +15,7 @@ import { carriedImagesApply } from "../../core/turnImages.js";
 import { filingFormsLine } from "./filingForms.js";
 import { FILING_ASK_TAIL, FILING_NEEDS_MATERIAL, filingMaterialGap, filingNeedsJudge } from "./filingAsk.js";
 import { pageFactsAsk } from "../../../services/alterDocResponseFacts.js";
+import { answeredRequest } from "../../../services/alterFormResponseAsk.js";
 
 const hasFields = (page) => Array.isArray(page?.fields) && page.fields.length > 0;
 
@@ -53,19 +54,22 @@ export const resolveFormResponseDraftContext = ({ ctx = {}, request = "", hints 
     if (!hasFields(page)) return { stop: RESPONSE_SCREEN_UNREAD };
     const message = String(ctx.userMessage ?? ctx.message ?? request ?? "");
     const next = withCarriedImages(page, message);
+    const answered = String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL);
+    // 기안문 칸이 요구하는 날짜·금액이 말에 없으면 모델을 부르기 전에 묻는다(#2291, services/alterDocResponseFacts.js).
+    // 양식 칸이 사실을 말하지 않는 기안(「결재 시스템」 같은 빈 본문)은 모델이 use_skill missing에 적은 사실을 묻는다(#2291 재검증).
+    // 모델이 빠진 사실을 짚었으면 그것을 묻는다(「진료일」「금액」). 재료 되묻기(「무엇을, 왜, 언제·얼마나」)보다 구체적이다.
+    const facts = answered ? null : pageFactsAsk(next, `${message}\n${hints?.material || ""}`, hints?.missing);
+    if (facts && hints?.missing?.length) return { stop: facts.text, ask: facts.ask };
     // 칸에 넣을 내용이 하나도 없으면 빈 초안을 만들지 않고 채울 칸을 묻는다(filingAsk.js, 2026-12-18 6.32 Alt 빈 기안).
     const gap = filingMaterialGap({ page: next, material: hints?.material, priorAnswer: ctx.priorAnswer });
     if (gap) return gap;
-    // 기안문 칸이 요구하는 날짜·금액이 말에 없으면 모델을 부르기 전에 묻는다(#2291, services/alterDocResponseFacts.js).
-    // 양식 칸이 사실을 말하지 않는 기안(「결재 시스템」 같은 빈 본문)은 모델이 use_skill missing에 적은 사실을 묻는다(#2291 재검증).
-    const facts = String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL) ? null : pageFactsAsk(next, `${message}\n${hints?.material || ""}`, hints?.missing);
     if (facts) return { stop: facts.text, ask: facts.ask };
     // 규칙이 바로 넘긴 턴(material 없음)인데 화면에 재료가 없으면 모델이 사용자 말을 보고 material로 다시 부르게 한다.
     if (hints?.material === undefined && filingNeedsJudge({ page: next, priorAnswer: ctx.priorAnswer })) return { stop: FILING_NEEDS_MATERIAL };
     // 앞 답이 되묻기였으면 초안 실행기가 다시 묻지 않고, 답만 온 말은 처음 요청과 합쳐 쓴다(alterFormResponseAsk.js).
-    if (!String(ctx.priorAnswer || "").includes(FILING_ASK_TAIL)) return next === page ? null : { ctx: { ...ctx, pageContext: next } };
-    const first = String(ctx.taskRequest || "");
-    return { ctx: { ...ctx, pageContext: { ...next, askAnswered: true } }, ...(first.length > request.length && !request.includes(first) ? { request: first.includes(request) ? first : `${first}\n${request}` } : {}) };
+    if (!answered) return next === page ? null : { ctx: { ...ctx, pageContext: next } };
+    const merged = answeredRequest(ctx.taskRequest, request);
+    return { ctx: { ...ctx, pageContext: { ...next, askAnswered: true } }, ...(merged !== request ? { request: merged } : {}) };
   }
   if (page.pageType === "activity" && (page.formId || page.activityEditor)) return { stop: ACTIVITY_EDITOR_FILING };
   return { stop: OFF_SCREEN_FILING };
