@@ -151,7 +151,9 @@ export const resolveSendSkill = ({
   text,
   hasSourceAttachments = false,
 }: ResolveSendSkillArgs): TAlterSkillId => {
-  // 챗봇·검색·학교 업무 모드는 에이전트로 합쳤다. 예전 대화에서 되살린 값도 에이전트로 보낸다.
+  // 챗봇은 승격하지 않는다. 일을 시키는 말이면 서버가 「에이전트로」 단추를 낸다.
+  if (selectedSkill === "chat") return "chat";
+  // 검색·학교 업무 모드는 에이전트로 합쳤다. 예전 대화에서 되살린 값도 에이전트로 보낸다.
   if (selectedSkill === "agent" || MERGED_INTO_AGENT.includes(selectedSkill)) return "agent";
   // A chosen draft chip stays on that skill even when the page does not match.
   if (isLockedChip(selectedSkill))
