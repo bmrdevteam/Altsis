@@ -52,7 +52,10 @@ export const splitNextSteps = (raw, ctx) => {
   // 첫 manage_board가 입력 오류로 돌아온 뒤 빈 next_steps로 다시 불러 카드 뒤 단계가 사라졌다). 호출마다 ctx는 새로 복사되니 턴(writeTurn)에 둔다.
   const turn = ctx?.writeTurn && !ctx.writeTurn.issued ? ctx.writeTurn : null;
   if (turn && next.length) turn.heldSteps = next;
-  if (ctx && typeof ctx === "object") ctx.nextSteps = next.length ? next : turn?.heldSteps || [];
+  // 계획 카드의 「진행」 턴은 계획이 카드 뒤 단계를 정했다(agent/agentPlan.js planStepsAfterCard). 모델이 적은 것이 덮지 않는다:
+  // 덮으면 계획에 없던 일이 붙거나, quote가 어긋난 단계로 계획이 통째 버려졌다(측정 sc-reminder-then-list, 카드 뒤 단계 0개).
+  const planned = Array.isArray(ctx?.writeTurn?.planSteps) ? ctx.writeTurn.planSteps : null;
+  if (ctx && typeof ctx === "object") ctx.nextSteps = planned || (next.length ? next : turn?.heldSteps || []);
   return has ? input : raw;
 };
 
