@@ -213,3 +213,19 @@
   font-size: 12px;
   opacity: 0.7;
 }
+
+/* 대화 모드 칩(ModeChip): 칩 위로 여는 두 줄 목록. */
+.modeWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.modeMenu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: auto;
+  min-width: 140px;
+  box-shadow: 0 4px 16px var(--shadow-color, transparent);
+}
