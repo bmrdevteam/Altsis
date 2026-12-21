@@ -37,6 +37,7 @@ import Input from "components/input/Input";
 
 import useAPIV2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { validate } from "functions/functions";
+import { useAuth } from "contexts/authContext";
 
 type Props = {
   user: any;
@@ -47,7 +48,11 @@ function Auth(props: Props) {
   const { UserAPI } = useAPIV2();
   const [refresh, setRefresh] = useState<boolean>(false);
 
+  const { currentUser } = useAuth();
+  // 본인 계정은 현재 비밀번호를 확인한다(서버 services/passwordChange.js).
+  const isSelf = currentUser?._id === props.user._id;
   const passwordRef = useRef<string>("");
+  const currentPasswordRef = useRef<string>("");
   const emailRef = useRef<string>(props.user.snsId?.google ?? "");
 
   const [isPasswordInputActivated, setIsPasswordInputActivated] =
@@ -67,6 +72,9 @@ function Auth(props: Props) {
         params: { uid: props.user._id },
         data: {
           password: passwordRef.current,
+          ...(isSelf && currentPasswordRef.current
+            ? { currentPassword: currentPasswordRef.current }
+            : {}),
         },
       });
       alert(SUCCESS_MESSAGE);
@@ -147,6 +155,18 @@ function Auth(props: Props) {
           </>
         ) : (
           <>
+            {isSelf && (
+              <Input
+                key="currentPasswordInput"
+                appearence="flat"
+                label="현재 비밀번호"
+                type="password"
+                onChange={(e: any) => {
+                  currentPasswordRef.current = e.target.value;
+                }}
+                style={{ width: "200px" }}
+              />
+            )}
             <Input
               key="passwordInputEnabled"
               appearence="flat"
@@ -164,6 +184,7 @@ function Auth(props: Props) {
               type="ghost"
               onClick={() => {
                 passwordRef.current = "";
+                currentPasswordRef.current = "";
                 setIsPasswordInputActivated(false);
               }}
             >

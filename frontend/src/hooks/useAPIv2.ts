@@ -1095,6 +1095,8 @@ export default function useAPIv2() {
     };
     data: {
       password: string;
+      /** 본인 계정이면 필요 */
+      currentPassword?: string;
     };
   }) {
     return await database.U({
