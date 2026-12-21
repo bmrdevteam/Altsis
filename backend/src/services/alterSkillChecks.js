@@ -1,0 +1,79 @@
+/**
+ * 화면 스킬(칩으로 바로 부른 초안 스킬)의 공통 검사 층(AI 기능 세 갈래 계획 5단계).
+ *
+ * 전에는 초안 검토(지어낸 학교 사실·빠진 항목·지시문 새기·맞춤법을 코드가 먼저 찾고, 걸리면 한 번 고쳐 쓰기)가 에이전트 턴에만
+ * 붙어 있었다(agent/postProcess/steps.js review-draft). 같은 문서를 칩으로 만들면 이 검사를 지나지 않아, 칩 초안과 에이전트
+ * 초안의 품질이 달랐다. 이제 초안 스킬 실행 뒤에 같은 검토(alter/agent/reviewDraft.js)를 거친다.
+ *
+ * 비용: 검토는 코드 검사가 깨끗하면 모델을 부르지 않는다(reviewDraft의 static 길). 걸렸을 때만 학원 모델을 한 번 부르고,
+ * 그 사용량은 이 턴 사용량에 더하고 기능 「skill_review」로 남긴다.
+ * 근거: 화면이 보낸 자료(원본 글·첨부 글·지금 본문)는 사용자가 준 사실이라 검토가 지우지 않게 자료로 넘긴다.
+ */
+import { askLineFor, reviewDraft, reviewTarget } from "../alter/agent/reviewDraft.js";
+import { calendarLines, issueDateLabel } from "../alter/core/koDates.js";
+import { replyLanguage } from "../alter/core/docContracts.js";
+import { seoulNowLabel } from "./alterAgentProtocol.js";
+import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
+import { mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
+import { logAIUsage } from "./aiUsage.js";
+
+const REVIEW_MAX_TOKENS = 6000;
+const EVIDENCE_CHARS = 4000;
+
+/** 화면이 보낸 자료 가운데 사용자가 준 글(검토가 「자료에 없는 사실」로 지우면 안 되는 것). */
+export const screenEvidence = (context = {}) => {
+  const attachments = (Array.isArray(context.attachments) ? context.attachments : []).map((one) => (typeof one?.text === "string" ? one.text : ""));
+  return [context.sourceText, context.currentContent, context.currentDescription, context.documentText, ...attachments]
+    .map((one) => String(one || "").trim().slice(0, EVIDENCE_CHARS))
+    .filter(Boolean);
+};
+
+/** 학원 모델로 검토 한 번. 키가 없으면 null(검토는 코드 검사만). */
+const reviewGenerator = ({ academyId, academy, user, onUsage, deps }) => {
+  if (!academy?.aiApiKey) return null;
+  const provider = resolveProvider(academy.aiProvider);
+  const model = resolveModel(provider, academy.aiModel);
+  return async (turn) => {
+    const out = await (deps.generateText || generateText)({
+      provider,
+      apiKey: academy.aiApiKey,
+      model,
+      systemInstruction: turn.systemInstruction,
+      messages: turn.messages,
+      temperature: 0.2,
+      maxTokens: REVIEW_MAX_TOKENS,
+    });
+    onUsage(out?.tokenUsage || null);
+    (deps.logAIUsage || logAIUsage)(academyId, { user, provider, model, feature: "skill_review", success: Boolean(out?.text), tokenUsage: out?.tokenUsage });
+    return { text: out?.text || "" };
+  };
+};
+
+/**
+ * 초안 스킬의 턴 결과(registry toSkillTurnResult)를 검토해 돌려준다. 검토할 본문이 없는 초안(응답 칸·학습계획서·양식·점검)은 그대로.
+ * @param {{ academyId: string, academy: object, user: object, school?: object, context?: object, message: string, onEvent?: Function, now?: Date }} env
+ * @param {object} result
+ */
+export const checkSkillDraft = async (env, result, deps = {}) => {
+  if (!result?.draft || !reviewTarget(result.draft)) return result;
+  const now = env.now || new Date();
+  let usage = null;
+  const generate = reviewGenerator({ ...env, deps, onUsage: (one) => (usage = mergeTokenUsage(usage, one)) });
+  if (!generate) return result;
+  const reviewed = await reviewDraft({
+    draft: result.draft,
+    request: env.message,
+    generate,
+    emit: typeof env.onEvent === "function" ? env.onEvent : undefined,
+    facts: {
+      today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+      schoolName: String(env.school?.schoolName || ""),
+      issueDate: issueDateLabel(now),
+      evidence: screenEvidence(env.context || {}),
+    },
+  });
+  // 초안에 넣을 사실(문의처·신청 방법)이 요청에 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다(에이전트와 같다).
+  const askLine = askLineFor(reviewed.review, { reply: replyLanguage(env.message) });
+  const text = askLine && !String(result.text || "").includes(askLine) ? `${String(result.text || "").trim()}\n\n${askLine}`.trim() : result.text;
+  return { ...result, text, draft: reviewed.draft, ...(usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {}) };
+};
