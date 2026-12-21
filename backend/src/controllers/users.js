@@ -7,6 +7,7 @@
  * @typedef {import('../models/User.js').TUser} TUser
  * @typedef {import('../models/User.js').TUserSchool} TUserSchool
  */
+import { parentAccountOnCreate } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
@@ -243,6 +244,14 @@ export const create = async (req, res) => {
     if (req.body.auth !== "member" && req.body.auth !== "manager" && req.body.auth !== "admin") {
       return res.status(400).send({ message: FIELD_INVALID("auth") });
     }
+    /* 학부모 전용 계정은 만들 때부터 표시한다(services/parentAccess.js) */
+    const parentAccount = parentAccountOnCreate({
+      isParent: req.body.isParent,
+      auth: req.body.auth,
+    });
+    if (!parentAccount.ok) {
+      return res.status(400).send({ message: FIELD_INVALID("isParent") });
+    }
     for (let field of ["userId", "userName", "password"]) {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
@@ -328,6 +337,7 @@ export const create = async (req, res) => {
       snsId: req.body.snsId ?? {},
       academyId: academyId,
       academyName: academyName,
+      isParent: parentAccount.isParent,
     });
 
     return res.status(200).send({ user });

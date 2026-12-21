@@ -24,6 +24,19 @@ const idText = (value) => String(value?._id ?? value ?? "");
  */
 export const isParentAccount = (user) => user?.isParent === true;
 
+/**
+ * 계정을 만들 때의 학부모 전용 표시.
+ * 학기에 학부모로 등록되기 전까지 일반 계정으로 열려 있는 틈을 없애려고, 만들 때부터 표시한다.
+ * 학부모 전용은 멤버 등급에만 붙는다(매니저·관리자는 학교 구성원이다).
+ * @param {{ isParent?: unknown, auth?: string }} input
+ * @returns {{ ok: true, isParent: boolean } | { ok: false }}
+ */
+export const parentAccountOnCreate = ({ isParent, auth }) => {
+  if (isParent === undefined || isParent === false) return { ok: true, isParent: false };
+  if (isParent !== true) return { ok: false };
+  return auth === "member" ? { ok: true, isParent: true } : { ok: false };
+};
+
 /** 그 학생 등록에 내가 학부모로 연결돼 있는지. 담임의 isHomeroomOf와 같은 자리다. */
 export const isParentOf = (studentReg, userId) => {
   const me = idText(userId);

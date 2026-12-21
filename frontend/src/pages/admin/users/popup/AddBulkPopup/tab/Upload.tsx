@@ -27,6 +27,7 @@
  *
  */
 
+import { parseParentCell } from "../../../parentAccount";
 import React, { useState, useRef, useEffect } from "react";
 import * as xlsx from "xlsx";
 import _ from "lodash";
@@ -119,6 +120,8 @@ function Upload(props: Props) {
                 ? _user["구글 로그인 이메일"]?.toString().trim()
                 : undefined,
           },
+          isParent: parseParentCell(_user["학부모"]),
+          isParentTxt: parseParentCell(_user["학부모"]) ? "Y" : "",
         });
       }
 
@@ -292,6 +295,12 @@ function Upload(props: Props) {
             {
               text: "전화번호",
               key: "tel",
+              type: "text",
+              textAlign: "center",
+            },
+            {
+              text: "학부모",
+              key: "isParentTxt",
               type: "text",
               textAlign: "center",
             },

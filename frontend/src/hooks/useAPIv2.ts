@@ -1241,6 +1241,8 @@ export default function useAPIv2() {
         google?: string;
       };
       academyId?: string;
+      /** 학부모 전용 계정으로 만든다(등급이 멤버일 때만) */
+      isParent?: boolean;
     };
   }) {
     const { user } = await database.C({

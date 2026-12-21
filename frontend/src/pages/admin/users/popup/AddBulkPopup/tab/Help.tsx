@@ -49,7 +49,8 @@ const description = `1. 양식을 다운받아 사용자 정보를 B1셀부터 �
 2-5. 전화번호: 전화번호 형식 ex) 010-0000-0000
 3. ID는 고유한 값으로, 중복이 허용되지 않습니다.
 4. ID와 이름은 추후 수정될 수 없습니다.
-5. 구글 로그인 이메일은 고유한 값으로, 중복이 허용되지 않습니다.`;
+5. 구글 로그인 이메일은 고유한 값으로, 중복이 허용되지 않습니다.
+6. 학부모 계정은 학부모 칸에 Y를 적습니다.`;
 
 const exampleDownload = () => {
   const ws = xlsx.utils.json_to_sheet([
@@ -60,6 +61,16 @@ const exampleDownload = () => {
       이메일: "google@email.com",
       "구글 로그인 이메일": "google@gmail.com",
       전화번호: "010-0000-1111",
+      학부모: "",
+    },
+    {
+      ID: "parent01",
+      이름: "홍부모",
+      비밀번호: "asdfqwer!@#$",
+      이메일: "parent@email.com",
+      "구글 로그인 이메일": "",
+      전화번호: "",
+      학부모: "Y",
     },
   ]);
   const wb = xlsx.utils.book_new();
