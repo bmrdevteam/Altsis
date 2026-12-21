@@ -31,3 +31,6 @@ export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
 export { ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst } from "./alterFormResponseAsk.js";
 export { missingDocFacts } from "./alterDocResponseFacts.js";
+
+// 화면 스킬 초안의 공통 검사 층(aiSkills.js runAlterSkill 초안 분기가 부른다).
+export { checkSkillDraft } from "./alterSkillChecks.js";

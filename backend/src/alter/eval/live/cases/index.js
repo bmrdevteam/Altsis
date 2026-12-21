@@ -6,5 +6,6 @@ import daybrief2 from "./daybrief2.js";
 import haetsal from "./haetsal.js";
 import newTools from "./newTools.js";
 import regress from "./regress.js";
+import skill, { viaAgent } from "./skill.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill) };
