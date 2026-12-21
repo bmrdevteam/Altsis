@@ -10,6 +10,8 @@ import { routeTurn } from "../alter/routing/routeTurn.js";
 import { answeredMessage } from "../services/alterFormResponseAsk.js";
 import { asksForAgent } from "../services/alterChatBoundary.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
+import { asksToWrite } from "../alter/routing/rules/intent.js";
+import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
 /** 예전 이름. 화면이 아직 보낼 수 있다. */
 const LEGACY_SKILLS = new Set(["syllabus-review"]);
@@ -59,8 +61,30 @@ export const resolveTurnSkill = ({
 export const HANDOFF_QUESTION = "에이전트로 이어서 할까요?";
 export const HANDOFF_LABEL = "에이전트로";
 
-/** 「에이전트로」 단추 하나로 끝나는 챗봇 턴 결과. tokenUsage는 넘김을 정한 모델 호출이 있었으면 그 값. */
-const handoffResult = (tokenUsage = null) => ({
+/**
+ * 챗봇이 일을 넘길 때 함께 권할 이 화면의 스킬 칩(시안 「챗봇」: 「응답」·「에이전트로」). 화면 스킬은 Alt가 적게 든다.
+ * 말이 가리킨 스킬이 이 화면 칩이면 그것, 아니면 쓰라는 말일 때 이 화면의 글 쓰는 칩이 하나뿐이면 그것. 점검만 하는 칩은 권하지 않는다.
+ * @returns {{ id: string, title: string } | null}
+ */
+export const screenSkillOffer = ({ message = "", pageContext = null, routeSkill = null } = {}) => {
+  const pageType = String(pageContext?.pageType || "");
+  const here = DISPATCH_SKILLS.filter((s) => !s.reports && Array.isArray(s.screens) && s.screens.includes(pageType));
+  const pick = here.find((s) => s.id === routeSkill) || (here.length === 1 && asksToWrite(message) ? here[0] : null);
+  return pick ? { id: pick.id, title: pick.title } : null;
+};
+
+/** 넘김 카드의 보기: 이 화면 스킬 칩(있으면)과 「에이전트로」. 점검 칩이 쓰기 말을 넘길 때도 쓴다(policy/chipScope.js). */
+export const handoffAsk = (offer = null) => ({
+  id: `handoff-${Date.now()}`,
+  question: HANDOFF_QUESTION,
+  options: [...(offer ? [{ label: offer.title, skill: offer.id }] : []), { label: HANDOFF_LABEL }],
+  multiple: false,
+  allowText: false,
+  decideForMe: false,
+});
+
+/** 넘김 카드 턴 결과. tokenUsage는 넘김을 정한 모델 호출이 있었으면 그 값. */
+const handoffResult = (tokenUsage = null, offer = null) => ({
   skill: SKILL_IDS.CHAT,
   text: HANDOFF_QUESTION,
   review: null,
@@ -68,7 +92,7 @@ const handoffResult = (tokenUsage = null) => ({
   tokenUsage,
   links: [],
   confirmation: null,
-  ask: { id: `handoff-${Date.now()}`, question: HANDOFF_QUESTION, options: [{ label: HANDOFF_LABEL }], multiple: false, allowText: false, decideForMe: false },
+  ask: handoffAsk(offer),
 });
 
 /**
@@ -82,7 +106,7 @@ export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContex
   if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
   const route = routeTurn({ message, pageContext });
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
-  return route.skill || route.intent || doesWork ? handoffResult() : null;
+  return route.skill || route.intent || doesWork ? handoffResult(null, screenSkillOffer({ message, pageContext, routeSkill: route.skill })) : null;
 };
 
 /**
@@ -101,8 +125,10 @@ export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
   (rest.aiTaskMode ? null : filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
-export const chatAnswer = (runAs, result) =>
-  runAs === SKILL_IDS.CHAT && result && asksForAgent(result.text) ? handoffResult(result.tokenUsage || null) : result;
+export const chatAnswer = (runAs, result, { message = "", pageContext = null } = {}) =>
+  runAs === SKILL_IDS.CHAT && result && asksForAgent(result.text)
+    ? handoffResult(result.tokenUsage || null, screenSkillOffer({ message, pageContext, routeSkill: routeTurn({ message, pageContext }).skill }))
+    : result;
 
 /**
  * 이번 턴 실행기에 넘길 말. 「에이전트로」를 누른 턴은 그 앞 사용자 말을, 응답 초안의 되묻기에 답한 턴은 처음 요청과 합친 말을 넘긴다.

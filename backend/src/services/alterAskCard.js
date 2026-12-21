@@ -14,6 +14,8 @@ export const normalizeAskCard = (ask) => {
       description: text(item?.description, 120) || undefined,
       // 계획 카드의 「진행」 ref는 계획 전체(agent/agentPlan.js encodePlan, 기록 줄 상한 3000자)라 길다.
       ref: text(item?.ref, 3000) || undefined,
+      // 챗봇 넘김 카드의 스킬 칩 보기(routes/alterTurnSkill.js screenSkillOffer): 누르면 그 칩으로 계획 카드를 띄운다.
+      skill: /^[a-z][a-z-]{1,40}$/.test(String(item?.skill || "")) ? String(item.skill) : undefined,
     }))
     .filter((item) => item.label)
     .slice(0, 6);
@@ -30,5 +32,9 @@ export const normalizeAskCard = (ask) => {
     ...(ask.decideForMe === true ? { decideForMe: true } : {}),
     // 계획 카드의 「AI 작업 요청」으로 맡길 결과물(agent/agentPlan.js planAiTaskKind).
     ...(isAiTaskKind(ask.aiTask) ? { aiTask: ask.aiTask } : {}),
+    // 계획 카드 줄(agent/agentPlan.js planRows): 할 일·자리·자료.
+    ...(ask.plan && text(ask.plan.task, 60)
+      ? { plan: { task: text(ask.plan.task, 60), ...(text(ask.plan.place, 40) ? { place: text(ask.plan.place, 40) } : {}), ...(text(ask.plan.sources, 40) ? { sources: text(ask.plan.sources, 40) } : {}) } }
+      : {}),
   };
 };

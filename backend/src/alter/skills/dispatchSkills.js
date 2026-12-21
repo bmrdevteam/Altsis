@@ -15,7 +15,7 @@ const FORM_ROLES = ["owner", "admin", "manager"];
  * saveTool: 초안을 저장하는 쓰기 도구. 있으면 초안 뒤 카드가 "반영"(저장 없음)이 아니라 그 도구의 저장 카드다
  *   (부팅 경로의 registerDispatchSaver가 잇는다. 2026-12-12 세특 초안이 저장되지 않던 빈칸).
  */
-const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evidence = [], covers = "", ...partial }) => ({
+const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evidence = [], covers = "", reports = false, ...partial }) => ({
   ...resolveSkillMeta({
     kind: "draft",
     channel: "dispatch",
@@ -36,6 +36,8 @@ const draft = ({ needs = [], needsWhere = "", applyOn = "", saveTool = "", evide
   // 이 칩이 맡는 일의 말(정규식 원문). 칩을 고른 대화에서 이 말이 나오면 다른 스킬 말이 섞여도 칩 일로 본다
   // (policy/chipScope.js). "평가계획 초안"이 평가 스킬 말로 읽혀 수업 칩이 늘 거절했다(#807).
   ...(covers ? { covers } : {}),
+  // 글을 쓰지 않고 점검 결과만 내는 칩(문서 점검). 챗봇이 일을 넘길 때 쓰는 칩으로 권하지 않는다(routes/alterTurnSkill.js).
+  ...(reports ? { reports } : {}),
 });
 
 /**
@@ -88,6 +90,8 @@ export const DISPATCH_SKILLS = [
   }),
   draft({
     id: "document-review",
+    reports: true,
+    covers: "점검|검토|맞춤법|띄어\\s*쓰기|교정|오탈자|어색|다듬|고쳐|고칠|확인|살펴|봐\\s*(줘|주)",
     title: "문서 점검",
     description: "문서 점검 리포트",
     screens: ["docs"],
