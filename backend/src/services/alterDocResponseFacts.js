@@ -65,11 +65,12 @@ const isImage = (item) => item?.kind === "image" || String(item?.mimeType || "")
  * 사진 자료가 있으면(사진에 날짜·금액이 있을 수 있음) 보지 않는다.
  * @returns {null | { text: string, ask: object }}
  */
-export const pageFactsAsk = (page = {}, said = "") => {
+export const pageFactsAsk = (page = {}, said = "", stated = []) => {
   const fields = Array.isArray(page.fields) ? page.fields : [];
   if ([...(page.attachments || []), ...(page.carriedImages || [])].some(isImage)) return null;
   const bases = fields.filter((f) => String(f?.type || "") === "docResponse").map((f) => String(f.template || ""));
   const current = JSON.stringify([page.responses || page.currentResponses || {}, fields.map((f) => f?.currentValue ?? "")]);
-  const gaps = missingDocFacts(bases, `${said}\n${current}`);
-  return gaps ? askFirstReply(gaps, page.formTitle || page.title || page.label || "") : null;
+  const told = (Array.isArray(stated) ? stated : []).map((item) => String(item || "").trim()).filter(Boolean);
+  const gaps = [...new Set([...(missingDocFacts(bases, `${said}\n${current}`) || []), ...told])].slice(0, MAX_ITEMS);
+  return gaps.length ? askFirstReply(gaps, page.formTitle || page.title || page.label || "") : null;
 };
