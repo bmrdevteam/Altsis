@@ -46,7 +46,9 @@ function Docs() {
   const { currentSchool, currentSeason, currentRegistration, currentUser } = useAuth();
   const location = useLocation();
   const isStudent = currentRegistration?.role === "student";
-  const staff = !isStudent;
+  // 학부모는 자녀의 문서를 보기만 한다(#2363). 자녀는 학기 등록 명단으로 온다(학부모에게는 자녀 등록만 내려온다).
+  const isParent = currentRegistration?.role === "parent";
+  const staff = !isStudent && !isParent;
   const manager = isSchoolManager(currentUser, currentSchool?.school);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -91,6 +93,7 @@ function Docs() {
       ? []
       : (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student");
     setUsers(_.sortBy(registrations, ["grade", "userName"]) as TRegistration[]);
+    if (isParent && registrations.length === 1) setRid(registrations[0]._id);
 
     FormAPI.RForms({ query: { type: "print", archived: false } })
       .then(async ({ forms }) => {
@@ -170,7 +173,7 @@ function Docs() {
     appr: approvalCount ? `결재 ${approvalCount}` : "결재",
   };
   const onPaper = shownTab !== "appr";
-  const canRequest = settings.request && !!rid && onPaper;
+  const canRequest = settings.request && !!rid && onPaper && !isParent;
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
 
   const body = () => {
@@ -198,7 +201,7 @@ function Docs() {
     return (
       <div className={style.paper}>
         <EditorParser
-          auth={isStudent ? "view" : "edit"}
+          auth={staff ? "edit" : "view"}
           data={formData}
           dbData={liveData}
           defaultValues={filled.current}
@@ -215,7 +218,7 @@ function Docs() {
     <>
       <div className={style.section}>
         <div className={style.search}>
-          {staff && onPaper && (
+          {(staff || isParent) && onPaper && (
             <>
               <div className={style.label}>학생선택</div>
               <div className={style.search}>

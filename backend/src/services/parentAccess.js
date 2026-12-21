@@ -107,6 +107,10 @@ const SECTION_METHODS = Object.freeze({
   archives: READ,
   forms: READ,
   enrollments: READ,
+  // 문서: 자녀의 실시간 보기·발급본·신청 내역을 읽기만 한다(발급·신청은 하지 않는다).
+  docs: READ,
+  "doc-issues": READ,
+  "doc-requests": READ,
   // 일정·알림(리마인더)은 자기 것만 다룬다. 남의 일정 조회는 controllers/calendarEvents.find가 자녀로 좁힌다.
   "calendar-events": ANY,
   reminders: ANY,

@@ -18,6 +18,7 @@ import {
 import { decideArchiveEdit, decideArchiveView } from "../../src/services/archiveAuthority.js";
 import { decideEnrollmentListAccess } from "../../src/services/enrollmentAccess.js";
 import { isBoardMember, isBoardWriter } from "../../src/services/boards.js";
+import { hasFormViewPermission } from "../../src/services/printForms.js";
 
 const ME = "64b000000000000000000001";
 const OTHER = "64b000000000000000000002";
@@ -100,6 +101,10 @@ describe("API 허용 목록", () => {
     ["GET", "/archives"],
     ["GET", "/forms"],
     ["GET", "/enrollments/evaluation"],
+    ["GET", "/docs/data"],
+    ["GET", "/doc-issues"],
+    ["GET", "/doc-issues/i1/file"],
+    ["GET", "/doc-requests"],
     ["GET", "/calendar-events"],
     ["POST", "/calendar-events"],
     ["GET", "/reminders/upcoming"],
@@ -125,6 +130,10 @@ describe("API 허용 목록", () => {
     ["POST", "/registrations"],
     ["PUT", "/archives/a1"],
     ["POST", "/enrollments"],
+    ["POST", "/doc-requests"],
+    ["POST", "/doc-issues"],
+    ["PUT", "/doc-issues/i1/revoke"],
+    ["PUT", "/doc-requests/r1/approval"],
     ["PUT", "/enrollments/e1/evaluation"],
     ["POST", "/files/archive"],
     ["GET", "/attendances"],
@@ -240,5 +249,24 @@ describe("보드: 학부모 그룹이 켜진 보드만", () => {
     const writable = board(groups({ parent: true }), groups({ parent: true }));
     expect(isBoardWriter(readOnly, parent, "parent")).toBe(false);
     expect(isBoardWriter(writable, parent, "parent")).toBe(true);
+  });
+});
+
+describe("양식: 학부모는 학생에게 열린 양식을 본다", () => {
+  const parent = { _id: ME, userId: "p1", auth: "member", schools: [] };
+  const form = (permissionView) => ({ school: "s1", permissionView });
+
+  test("학생에게 열린 양식은 학부모에게도 열린다", () => {
+    expect(hasFormViewPermission(form({ teacher: true, student: true, exceptions: [] }), parent, "parent")).toBe(true);
+  });
+
+  test("교사에게만 열린 양식과 권한 설정이 없는 양식은 닫혀 있다", () => {
+    expect(hasFormViewPermission(form({ teacher: true, student: false, exceptions: [] }), parent, "parent")).toBe(false);
+    expect(hasFormViewPermission(form(undefined), parent, "parent")).toBe(false);
+  });
+
+  test("개별 예외가 먼저다", () => {
+    const denied = form({ student: true, exceptions: [{ userId: "p1", isAllowed: false }] });
+    expect(hasFormViewPermission(denied, parent, "parent")).toBe(false);
   });
 });
