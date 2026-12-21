@@ -165,3 +165,21 @@ describe("buildHistoryForSkill — 보내기 실패", () => {
     expect(rows.map((row) => row.content)).toEqual(["앞 질문", "앞 답"]);
   });
 });
+
+describe("바로 앞 주고받음은 스킬이 달라도 남긴다(#2291 재검증)", () => {
+  it("에이전트가 되물은 말에 「응답」 모드로 답할 때 그 물음과 처음 요청이 기록에 남는다", () => {
+    const rows = buildHistoryForSkill(
+      [
+        { role: "user", content: "옛 문서 요청", skill: "document-draft" },
+        { role: "assistant", content: "옛 문서", skill: "document-draft" },
+        { role: "user", content: "병원비 기안문 만들어줘", skill: "form-response-draft" },
+        { role: "assistant", content: "쓸 사실이 더 필요해요.\n- 진료일\n알려 주시면 바로 초안을 만들게요.", skill: "agent" },
+      ],
+      "form-response-draft"
+    );
+    expect(rows.map((r) => r.content)).toEqual([
+      "병원비 기안문 만들어줘",
+      "쓸 사실이 더 필요해요.\n- 진료일\n알려 주시면 바로 초안을 만들게요.",
+    ]);
+  });
+});

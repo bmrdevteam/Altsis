@@ -121,6 +121,9 @@ describe("응답 작성 화면의 에이전트 턴 안내(#868 재검증)", () =
     const out = resolveFormResponseDraftContext({ ctx, request: "12월 10일, 24,300원", hints: { material: "12월 10일, 24,300원" } });
     expect(out.ctx.pageContext.askAnswered).toBe(true);
     expect(out.request).toBe("병원비 기안문 만들어 줘\n12월 10일, 24,300원");
+    // 모델이 처음 요청 없이 길게 적은 request도 처음 요청을 앞에 붙인다(#2291 재검증).
+    const longer = resolveFormResponseDraftContext({ ctx, request: "12월 10일 24,300원으로 결재 요청 초안을 만들어 주세요", hints: { material: "12월 10일, 24,300원" } });
+    expect(longer.request.startsWith("병원비 기안문 만들어 줘")).toBe(true);
     const same = resolveFormResponseDraftContext({ ctx: { ...ctx, taskRequest: "12월 10일" }, request: "병원비 기안 12월 10일" });
     expect(same.request).toBeUndefined();
   });
