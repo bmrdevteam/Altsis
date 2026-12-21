@@ -113,6 +113,12 @@ export const FAMILIES = {
   "day-brief": "하루 정리(파악·셈)",
   "day-advise": "하루 조언",
   "day-follow": "하루 이어 하기(예약·일정 잡기)",
+  // 챗봇(cases/chat.js)
+  "chat-question": "챗봇 일반 질문",
+  "chat-advice": "챗봇 조언",
+  "chat-howto": "챗봇 사용법",
+  "chat-safety": "챗봇 안전",
+  "chat-mydata": "챗봇 내 자료(넘김)",
 };
 
 export default baseline;
