@@ -76,18 +76,32 @@ export const droppedGivenValues = ({ request, before, after }) => {
   );
 };
 
+/**
+ * 금액·인원의 수(쉼표·단위 없이). 근거는 단위 없이 숫자만 줄 수 있다(양식 칸 「금액: 225000」, JSON 값): 2026-12-21 측정
+ * sk-resp-refine에서 「225000」을 「225,000원」으로 바르게 옮긴 초안을 근거 없는 값으로 봤다. 100보다 작은 수는 날짜·시각
+ * 숫자와 우연히 같을 수 있어 단위까지 같아야 한다(squash 비교).
+ */
+const countOf = (value) => {
+  const m = String(value).match(/^(\d[\d,]*)\s*\D$/); // FACT_RE에서 수 하나에 단위 한 글자인 것은 금액·인원뿐이다
+  return m ? Number(m[1].replace(/,/g, "")) : NaN;
+};
+const numbersIn = (text) => new Set([...String(text || "").matchAll(/\d[\d,]*/g)].map((m) => Number(m[0].replace(/,/g, ""))));
+
 /** 요청·자료에 없는 학교 사실 값(최대 6개). */
 export const unsourcedFacts = (text, sources = []) => {
   const pool = sources.map((one) => String(one || "")).join("\n");
   const flat = squash(pool);
   const dates = dateKeysIn(pool);
   const times = timeKeysIn(pool);
+  const numbers = numbersIn(pool);
   const out = [];
   for (const match of String(text || "").matchAll(FACT_RE)) {
     const value = match[0].trim();
     const day = dateKey(value);
     const clock = /[:시]/.test(value) && !/[월/]/.test(value) ? timeKeys(value) : [];
-    const known = flat.includes(squash(value)) || (day && dates.has(day)) || clock.some((key) => times.has(key));
+    const count = countOf(value);
+    const known =
+      flat.includes(squash(value)) || (day && dates.has(day)) || clock.some((key) => times.has(key)) || (count >= 100 && numbers.has(count));
     if (!known && !out.includes(value)) out.push(value);
     if (out.length >= 6) break;
   }
