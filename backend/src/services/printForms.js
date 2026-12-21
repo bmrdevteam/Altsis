@@ -11,6 +11,22 @@ import {
 import { MAX_GROUP_MEMBERS } from "../utils/approvalLine.js";
 
 /**
+ * 저장된 열람 권한을 읽는다. 값이 없거나 모자라면 기본값으로 채운다(교사만 열림).
+ * 권한을 고치는 세 API가 이 한 곳으로 읽어, 한 칸을 고칠 때 다른 칸(학부모 등)이 지워지지 않게 한다.
+ * @param {object|undefined} raw form.permissionView
+ * @returns {{ teacher: boolean, student: boolean, parent: boolean, exceptions: object[] }}
+ */
+export const readPermissionView = (raw) => ({
+  teacher: raw?.teacher ?? true,
+  student: raw?.student ?? false,
+  parent: raw?.parent ?? false,
+  exceptions: raw?.exceptions || [],
+});
+
+/** 열람 권한에서 켜고 끄는 역할 */
+export const PERMISSION_VIEW_ROLES = Object.freeze(["teacher", "student", "parent"]);
+
+/**
  * 사용자의 양식 열람 권한 확인
  * @param {Object} form - 양식 문서
  * @param {Object} user - req.user
@@ -35,9 +51,8 @@ export const hasFormViewPermission = (form, user, role) => {
     }
   }
 
-  // 학부모는 학생에게 열린 양식을 본다(자녀가 보는 만큼, #2363).
-  const permissionRole = role === "parent" ? "student" : role;
-  if (permissionRole && permission[permissionRole]) {
+  // 학부모는 학부모 권한을 따른다(학생 권한과 따로 켠다, #2363).
+  if (role && permission[role] === true) {
     return true;
   }
 

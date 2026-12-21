@@ -36,12 +36,14 @@ const formPermissionExceptionSchema = mongoose.Schema(
  *
  * @prop {boolean} teacher - 교사 권한
  * @prop {boolean} student - 학생 권한
+ * @prop {boolean} parent - 학부모 권한(자녀의 문서를 볼 때)
  * @prop {TFormPermissionException[]} exceptions - 일부 사용자 예외
  */
 const formPermissionSchema = mongoose.Schema(
   {
     teacher: { type: Boolean, default: true },
     student: { type: Boolean, default: false },
+    parent: { type: Boolean, default: false },
     exceptions: [formPermissionExceptionSchema],
   },
   { _id: false }
@@ -85,7 +87,7 @@ const formSchema = mongoose.Schema(
     },
     permissionView: {
       type: formPermissionSchema,
-      default: { teacher: true, student: false, exceptions: [] },
+      default: { teacher: true, student: false, parent: false, exceptions: [] },
     },
     issue: {
       type: Object,
