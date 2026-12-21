@@ -35,6 +35,7 @@ import style from "style/pages/admin/schools.module.scss";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
+import { AccountGrade, PARENT_GRADE, accountFromGrade } from "../parentAccount";
 import Popup from "components/popup/Popup";
 
 import _ from "lodash";
@@ -66,6 +67,7 @@ type TUserSchool = {
 
 type TInput = {
   auth: "admin" | "member" | "manager";
+  isParent: boolean;
   userId: string;
   userName: string;
   password: string;
@@ -88,6 +90,7 @@ function Add(props: Props) {
   const [schools, setSchools] = useState<TUserSchool[]>([]);
   const inputRef = useRef<TInput>({
     auth: "member",
+    isParent: false,
     userId: "",
     userName: "",
     password: "",
@@ -198,6 +201,7 @@ function Add(props: Props) {
           tel,
           email,
           snsId,
+          ...(inputRef.current.isParent ? { isParent: true } : {}),
         },
       });
 
@@ -340,10 +344,15 @@ function Add(props: Props) {
             required
             options={[
               { text: "멤버", value: "member" },
+              { text: "학부모", value: PARENT_GRADE },
               { text: "매니저", value: "manager" },
               { text: "관리자", value: "admin" },
             ]}
-            setValue={(e: "admin" | "member" | "manager") => (inputRef.current.auth = e)}
+            setValue={(e: AccountGrade) => {
+              const account = accountFromGrade(e);
+              inputRef.current.auth = account.auth;
+              inputRef.current.isParent = account.isParent;
+            }}
             appearence={"flat"}
           />
           <Input
