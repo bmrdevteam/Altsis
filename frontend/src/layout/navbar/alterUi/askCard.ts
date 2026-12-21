@@ -1,3 +1,5 @@
+import { KIND_LABEL, type TAiTaskKind } from "./aiTask";
+
 /** 에이전트가 되묻는 선택지 카드(ask_user). 대화 안에 문장 + 작은 선택지로 보인다. */
 export type TAlterAskCard = {
   id?: string;
@@ -13,6 +15,8 @@ export type TAlterAskCard = {
   allowText?: boolean;
   /** "알아서 정해 줘" 버튼을 함께 보인다(서버 core/decideForMe.js). */
   decideForMe?: boolean;
+  /** 계획 카드의 「AI 작업 요청」으로 맡길 결과물(서버 agent/agentPlan.js planAiTaskKind). 없으면 단추가 없다. */
+  aiTask?: TAiTaskKind;
 };
 
 /** 서버 core/decideForMe.js와 같은 글자. 누르면 이 말을 보내고, 그 턴은 다시 묻지 않는다. */
@@ -47,6 +51,7 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     multiple: raw.multiple === true,
     allowText: raw.allowText !== false,
     ...(raw.decideForMe === true ? { decideForMe: true } : {}),
+    ...(typeof raw.aiTask === "string" && Object.hasOwn(KIND_LABEL, raw.aiTask) ? { aiTask: raw.aiTask as TAiTaskKind } : {}),
   };
 };
 
