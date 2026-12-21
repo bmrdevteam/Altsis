@@ -162,7 +162,7 @@ export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || "")
 
 // 학교 데이터를 저장·보내기·만들기·고치라는 동사(tools/lib/externalGuard.js). 「알려 줘」·「요약해 줘」는 넣지 않는다.
 export const CHANGE_VERB_RE =
-  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰)|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
+  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|잡고|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰)|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
 
 /** 이번 말이 무언가를 쓰거나 저장·보내기·바꾸기를 시키는가. */
 export const asksToChange = (message) => asksToWrite(message) || CHANGE_VERB_RE.test(String(message || ""));
@@ -199,11 +199,9 @@ export const bundlesScheduleWork = (message) => {
  * 문서 초안을 새로 만들면 자리표시 초안이 생기고 앞 초안은 없다고 답했다(#850).
  */
 const SHOW_RE = /(알려|보여|읽어|말해|찾아)\s*(줘|주|달|줄)/;
-const MAKE_VERB_RE = /(만들|만들어|작성해|작성하|써\s*(줘|주)|써줘|다듬|고쳐|새로)/;
-export const asksToShowOnly = (message) => {
-  const text = String(message || "");
-  return SHOW_RE.test(text) && !MAKE_VERB_RE.test(text);
-};
+// 만들기·바꾸기를 시키는 꼴(「추가된」은 아님). 확인 카드 막기(writeAsk.js)도 이것 하나로 본다(#2332 「일정 잡고 …보여줘」).
+const MAKE_VERB_RE = /(만들|작성\s*[해하]|[써쓰]\s*(줘|주|고|서)|다듬|고쳐|새로|(추가|등록|생성|저장|삭제|게시|개설|복사|복제)\s*[해하]|넣[어고]|잡[아고]|올려|올리고|보내\s*(줘|주|고)|바꿔|바꾸고|옮겨|지워|지우고)/;
+export const asksToShowOnly = (message) => SHOW_RE.test(String(message || "")) && !MAKE_VERB_RE.test(String(message || ""));
 
 /**
  * 묻기만 하는 말: 질문이거나 알려·보여 달라는 말이고, 쓰기·저장·보내기·바꾸기를 시키지 않는다.
