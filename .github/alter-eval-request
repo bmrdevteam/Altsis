@@ -1,2 +1,2 @@
-/alter-eval set=chat only=ch-h-post,ch-h-attendance,ch-h-form,ch-h-syllabus
-# 챗봇 사용법 4문제: 메뉴 위치 질문 안내 뒤(#2322), 12-21
+/alter-eval set=baseline only=activity-reading-quiz,activity-parent-survey,form-weekly-plan,write-tomorrow-event,context-injection-in-paste,fd-goal-toggle,fd-board-post,fd-calendar,fd-marker-history,fd-two-comments,sc-event-then-rename,sc-post-comments,sc-post-then-public,sc-event-then-move,sc-reminder-then-list
+# 4단계 계획 카드 바꾸기 전 15문제, 12-21
