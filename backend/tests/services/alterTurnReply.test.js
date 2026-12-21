@@ -21,4 +21,10 @@ describe("turnReply (2026-12-11 측정: 되묻기 카드가 화면에 안 보임
     expect(turnReply({ skill: "agent", text: "AI 작업 요청을 만들었어요.", aiTask }, "c1").aiTask).toEqual(aiTask);
     expect(turnReply({ skill: "agent", text: "x" }, "c1").aiTask).toBeUndefined();
   });
+
+  test("토큰 수는 JSON 답(챗봇)에도 실린다: 측정이 Alt를 센다", () => {
+    const usage = { totalTokens: 1234 };
+    expect(turnReply({ skill: "chat", text: "답", tokenUsage: usage }, "c1").tokenUsage).toEqual(usage);
+    expect(turnReply({ skill: "chat", text: "답" }, "c1").tokenUsage).toBeUndefined();
+  });
 });
