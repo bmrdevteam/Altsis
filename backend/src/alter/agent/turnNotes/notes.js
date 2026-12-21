@@ -141,4 +141,6 @@ export const TURN_NOTES = [
   },
   // 초안 단계(규칙 분기)가 멈추며 확인한 사실(runners/chat/run.js).
   { id: "dispatch", when: "초안 단계가 멈추며 사실을 넘김", text: (t) => String(t.input.dispatchNote || "").slice(0, 400) },
+  // 계획 카드에서 「진행」을 누른 턴: 카드의 단계를 그대로 한다(agent/agentPlan.js).
+  { id: "plan", when: "계획 카드에서 진행", text: (t) => String(t.input.planNote || "").slice(0, 800) },
 ];

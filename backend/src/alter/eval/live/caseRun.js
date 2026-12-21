@@ -57,6 +57,10 @@ export const turnRecord = (message, last) => {
   };
 };
 
+/** 계획 카드 답이면 누를 보기 이름(「진행」), 아니면 "". */
+export const planCardGo = (done) =>
+  String(done?.ask?.id || "").startsWith("plan-") && done.ask.options?.length === 1 ? String(done.ask.options[0].label || "") : "";
+
 /** 문제 하나를 끝까지 돌리고 채점한다. now는 날짜 검사 기준 시각(없으면 지금). */
 export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const messages = testCase.turns || [testCase.message];
@@ -64,12 +68,16 @@ export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const state = { priorWebApp: null };
   const turns = [];
   let last = { done: null, error: "" };
-  for (const message of messages) {
+  const step = async (message) => {
     last = await turnOnce(message, history, testCase, state);
     state.priorWebApp = webAppFromDraft(last.done?.draft) || state.priorWebApp;
-    const record = turnRecord(message, last);
-    turns.push(record);
+    turns.push(turnRecord(message, last));
     history.push({ role: "user", content: message }, { role: "assistant", content: assistantHistory(last.done) });
+  };
+  for (const message of messages) {
+    await step(message);
+    // 계획 카드(agent/agentPlan.js)는 사용자가 「진행」을 누르는 것처럼 한 번 이어 간다. 채점은 실행 결과로, 비용은 둘의 합으로 센다.
+    if (!last.error && planCardGo(last.done)) await step(planCardGo(last.done));
     if (last.error) break;
   }
   const run = {
