@@ -1,6 +1,8 @@
 import { runChatAgent } from "../run.js";
 import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../../../core/limits.js";
 import { chipSkillId } from "../../../skills/registry.js";
+import { registerDispatchContext } from "../../../skills/dispatch.js";
+import { resolveFormResponseDraftContext } from "../../../tools/lib/formResponseDraftTarget.js";
 
 const usage = (n) => ({
   promptTokens: n,
@@ -208,5 +210,23 @@ describe("runChatAgent when the rule guesses a skill the role lacks", () => {
     });
     expect(called).toBeGreaterThan(0);
     expect(result.text).toContain("결석계 양식");
+  });
+});
+
+describe("runChatAgent: 기안문 빠진 사실 먼저 묻기(#2291)", () => {
+  test("응답 화면에서 날짜·금액이 빠진 기안 요청은 모델을 부르지 않고 되묻기 카드로 끝난다", async () => {
+    registerDispatchContext("form-response-draft", resolveFormResponseDraftContext); // routes/index.js가 하는 등록
+    const template = "| 항목 | 내용 |\n|---|---|\n| 진료일 | (작성) |\n| 금액 | (금액 작성) |";
+    const generate = jest.fn(async () => ({ text: "초안", toolCalls: [], usage: usage(1) }));
+    const result = await runChatAgent({
+      ...teacher,
+      message: "병원비 기안문 만들어줘",
+      context: { pageType: "form-response", formId: "f", formTitle: "병원비 기안", fields: [{ fieldId: "d", type: "docResponse", label: "기안문", template }] },
+      generate,
+    });
+    expect(generate).not.toHaveBeenCalled();
+    expect(result.ask.question).toContain("- 진료일\n- 금액");
+    expect(result.ask.options[0].label).toBe("견본으로 먼저 써 줘");
+    expect(result.text).toBe(result.ask.question);
   });
 });
