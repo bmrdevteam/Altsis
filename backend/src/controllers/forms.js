@@ -11,7 +11,12 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
-import { getUserRole, hasFormViewPermission } from "../services/printForms.js";
+import {
+  PERMISSION_VIEW_ROLES,
+  getUserRole,
+  hasFormViewPermission,
+  readPermissionView,
+} from "../services/printForms.js";
 
 /**
  * @memberof APIs.FormAPI
@@ -379,6 +384,7 @@ export const remove = async (req, res) => {
  * @param {Object} req.body
  * @param {boolean?} req.body.teacher - 교사 권한
  * @param {boolean?} req.body.student - 학생 권한
+ * @param {boolean?} req.body.parent - 학부모 권한
  *
  * @param {Object} res
  * @param {Object} res.form - 수정된 양식
@@ -390,18 +396,14 @@ export const updatePermission = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const current = form.permissionView || {
-      teacher: true,
-      student: false,
-      exceptions: [],
-    };
-    const updatedPermission = {
-      teacher:
-        "teacher" in req.body ? req.body.teacher : current.teacher ?? true,
-      student:
-        "student" in req.body ? req.body.student : current.student ?? false,
-      exceptions: current.exceptions || [],
-    };
+    const updatedPermission = readPermissionView(form.permissionView);
+    for (const role of PERMISSION_VIEW_ROLES) {
+      if (!(role in req.body)) continue;
+      if (typeof req.body[role] !== "boolean") {
+        return res.status(400).send({ message: FIELD_INVALID(role) });
+      }
+      updatedPermission[role] = req.body[role];
+    }
 
     const updatedForm = await Form(req.user.academyId).findByIdAndUpdate(
       req.params._id,
@@ -448,11 +450,7 @@ export const addPermissionException = async (req, res) => {
       }
     }
 
-    const current = form.permissionView || {
-      teacher: true,
-      student: false,
-      exceptions: [],
-    };
+    const current = readPermissionView(form.permissionView);
     const exceptions = (current.exceptions || []).filter(
       (e) => e.userId !== req.body.userId
     );
@@ -467,11 +465,7 @@ export const addPermissionException = async (req, res) => {
       req.params._id,
       {
         $set: {
-          permissionView: {
-            teacher: current.teacher ?? true,
-            student: current.student ?? false,
-            exceptions,
-          },
+          permissionView: { ...current, exceptions },
         },
       },
       { new: true }
@@ -511,11 +505,7 @@ export const removePermissionException = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const current = form.permissionView || {
-      teacher: true,
-      student: false,
-      exceptions: [],
-    };
+    const current = readPermissionView(form.permissionView);
     const exceptions = (current.exceptions || []).filter(
       (e) => e.userId !== req.query.userId
     );
@@ -524,11 +514,7 @@ export const removePermissionException = async (req, res) => {
       req.params._id,
       {
         $set: {
-          permissionView: {
-            teacher: current.teacher ?? true,
-            student: current.student ?? false,
-            exceptions,
-          },
+          permissionView: { ...current, exceptions },
         },
       },
       { new: true }

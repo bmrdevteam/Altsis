@@ -3375,7 +3375,7 @@ export default function useAPIv2() {
    */
   async function UFormPermission(props: {
     params: { _id: string };
-    data: { teacher?: boolean; student?: boolean };
+    data: { teacher?: boolean; student?: boolean; parent?: boolean };
   }) {
     const { form } = await database.U({
       location: `forms/${props.params._id}/permission`,
