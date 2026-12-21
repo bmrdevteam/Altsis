@@ -1093,11 +1093,8 @@ export default function useAPIv2() {
     params: {
       uid: string;
     };
-    data: {
-      password: string;
-      /** 본인 계정이면 필요 */
-      currentPassword?: string;
-    };
+    /** currentPassword: 본인 계정이면 필요 */
+    data: { password: string; currentPassword?: string };
   }) {
     return await database.U({
       location: `users/${props.params.uid}/password`,
