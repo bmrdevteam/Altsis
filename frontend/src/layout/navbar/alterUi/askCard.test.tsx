@@ -66,4 +66,13 @@ describe("되묻기 카드", () => {
     expect(html).toContain("17명이라 6명만 보기로");
     expect(askCardOf({ ...card, facts: "  " })!.facts).toBeUndefined();
   });
+
+  test("계획 카드는 맡길 결과물이 있을 때만 「AI 작업 요청」 단추를 보인다", () => {
+    const plan = askCardOf({ id: "plan-1", question: "이렇게 할까요?", options: [{ label: "진행", ref: "abc12345" }], allowText: false, aiTask: "document" })!;
+    expect(plan.aiTask).toBe("document");
+    expect(askCardOf({ question: "q", options: [{ label: "진행" }], aiTask: "nope" })!.aiTask).toBeUndefined();
+    expect(renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} onAiTask={() => {}} />)).toContain("AI 작업 요청");
+    expect(renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} />)).not.toContain("AI 작업 요청");
+    expect(renderToStaticMarkup(<AskCard card={plan} answered onAnswer={() => {}} onAiTask={() => {}} />)).not.toContain("AI 작업 요청");
+  });
 });
