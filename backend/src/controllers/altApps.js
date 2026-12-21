@@ -1,7 +1,5 @@
 import AdmZip from "adm-zip";
 import { logger } from "../log/logger.js";
-import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
-import { appMulter } from "../_s3/appMulter.js";
 import {
   ALT_APP_AGENT_RULES,
   safeZipPath,
@@ -34,16 +32,7 @@ import {
 } from "../services/altApps.js";
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
-
-async function deleteUploadedObject(req) {
-  const key = req.file?.key || req.appUpload?.key;
-  if (!key || !fileBucket) return;
-  try {
-    await fileS3.deleteObject({ Bucket: fileBucket, Key: key }).promise();
-  } catch (error) {
-    logger.error(error?.message || "앱 업로드 정리 실패");
-  }
-}
+import { commitStorage, deleteUploadedObject, uploadSingle } from "./altAppUploadSteps.js";
 
 function visitorFromRequest(req) {
   return req.get("x-alt-app-visitor") || req.body?.visitorKey || "";
@@ -69,14 +58,6 @@ function principalFromPublic(resolved) {
     isStaff: false,
   };
 }
-
-const uploadSingle = (req, res, next) => {
-  appMulter.single("file")(req, res, (error) => {
-    if (!error) return next();
-    const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-    return res.status(status).send({ message: error.message || "파일을 올리지 못했습니다." });
-  });
-};
 
 export const rules = (req, res) => {
   res.status(200).send({ sdkVersion: "1", rules: ALT_APP_AGENT_RULES });
@@ -293,6 +274,7 @@ export const upload = [
     }
   },
   uploadSingle,
+  commitStorage((req) => req.user.academyId),
   async (req, res) => {
     try {
       if (!req.file) return res.status(400).send({ message: "파일이 없습니다." });
@@ -533,6 +515,7 @@ export const publicUpload = [
     }
   },
   uploadSingle,
+  commitStorage((req) => req.publicAcademyId),
   async (req, res) => {
     try {
       const resolved = req.publicResolved;

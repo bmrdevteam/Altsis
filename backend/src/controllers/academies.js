@@ -66,6 +66,7 @@ import {
   pickPreferredModel,
 } from "../services/aiProvider.js";
 import { applyAcademyAiFlags } from "../services/academyAiFlags.js";
+import { findPublicAcademy } from "../services/academyPublic.js";
 import { normalizeAiUsageLimits } from "../services/aiUsageLimits.js";
 import {
   countActiveSeats,
@@ -220,12 +221,11 @@ export const create = async (req, res) => {
  */
 export const find = async (req, res) => {
   try {
-    /* if guest requested */
     if (!req.isAuthenticated()) {
       if (!("academyId" in req.query)) {
         return res.status(400).send({ message: FIELD_REQUIRED("academyID") });
       }
-      const academy = await Academy.findOne({ academyId: req.query.academyId });
+      const academy = await findPublicAcademy(req.query.academyId);
       if (!academy) {
         return res.status(404).send({ message: __NOT_FOUND("academy") });
       }
