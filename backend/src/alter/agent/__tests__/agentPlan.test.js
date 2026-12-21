@@ -1,4 +1,4 @@
-import { PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -169,5 +169,29 @@ describe("측정: 계획 카드는 「진행」을 눌러 이어 간다", () => 
     expect(out.turns[1].plan).toBeUndefined();
     expect(out.pass).toBe(true);
     expect(out.tokens).toBe(22000);
+  });
+});
+
+describe("계획 카드 줄(시안 「에이전트 계획」)", () => {
+  const names = ["write_document", "get_my_calendar"];
+  const out = (extra) =>
+    JSON.stringify({ steps: [{ purpose: "상담 안내 공지 쓰기", tool: "write_document", quote: "다음 주 상담 안내 공지 써 줘" }], reads: ["get_my_calendar"], ...extra });
+
+  test("할 일·자리·자료를 읽어 카드 ask.plan에 싣는다", () => {
+    const plan = parsePlan(out({ task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" }), names);
+    expect(planRows(plan)).toEqual({ task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" });
+    expect(planCardResult(plan, null).ask.plan).toEqual(planRows(plan));
+  });
+
+  test("줄이 없으면 할 일은 단계로 채우고 자리·자료는 뺀다", () => {
+    expect(planRows(parsePlan(out({}), names))).toEqual({ task: "상담 안내 공지 쓰기" });
+  });
+
+  test("긴 사용자 말·한 줄은 계획을 버리지 않고 자른다(2026-12-21 계획없음(SCHEMA))", () => {
+    const long = "가".repeat(120);
+    const plan = parsePlan(JSON.stringify({ steps: [{ purpose: long, tool: "write_document", quote: long }], reads: [], place: long }), names);
+    expect(plan.steps[0].quote).toHaveLength(80);
+    expect(plan.steps[0].purpose).toHaveLength(60);
+    expect(plan.place).toHaveLength(40);
   });
 });

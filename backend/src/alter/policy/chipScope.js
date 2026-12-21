@@ -8,6 +8,7 @@ import { asksPublicWeb } from "../../services/alterChatWeb.js";
 import { getCapability } from "../skills/catalog.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { routeTurn } from "../routing/routeTurn.js";
+import { asksToWrite, namesDocumentKind } from "../routing/rules/intent.js";
 
 const OPEN_CHIPS = new Set(["", "chat", "agent", "search"]);
 
@@ -25,8 +26,11 @@ const filingSentence = (title) => {
   return `기안·신청서처럼 이미 있는 양식에 내는 글은 그 양식의 응답 화면에서 씁니다. 지금은 '${name}' 스킬로 제한된 대화라 쓰지 않았습니다. 칩을 해제하고 다시 말씀하시면 응답 화면 바로가기를 드립니다.`;
 };
 
+/** 점검 칩에 새 글을 쓰라는 말. 뒤에 「에이전트로」 넘김 카드가 붙는다(routes/alterTurnSkill.js handoffAsk). */
+const reportSentence = (title) => `'${String(title || "선택한").trim() || "선택한"}' 칩은 있는 글을 점검해요. 에이전트로 이어서 할까요?`;
+
 /**
- * @returns {Promise<{ text: string, reasonCode: string, blocked: string } | null>}
+ * @returns {Promise<{ text: string, reasonCode: string, blocked: string, handoff?: boolean } | null>}
  */
 export const lockedChipRefusal = async ({
   skillId,
@@ -44,6 +48,8 @@ export const lockedChipRefusal = async ({
   const intent = route.intent;
   if (intent === id) return null;
   const filing = route.flags.writesFiling;
+  // 점검만 하는 칩(문서 점검)에 새 글을 쓰라는 말: 칩이 할 수 없는 일이라 점검 답 대신 에이전트로 넘긴다(#2349 뮤즈: 「안내문 써 줘」에 지금 양식 점검이 옴).
+  if (capability.reports && asksToWrite(text) && namesDocumentKind(text) && !(capability.covers && new RegExp(capability.covers).test(text))) return { text: reportSentence(capability.title), reasonCode: "CHIP_SCOPE", blocked: "write", handoff: true };
   // 칩이 맡는 일의 말이 있으면 그 칩이 읽는다. 사용자가 칩을 고르고 「초안 작성」을 누른 것이 가장 센 신호다(#807).
   // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
   if (!filing && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;

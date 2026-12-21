@@ -2,7 +2,7 @@
  * 챗봇 되살리기(계획 3단계): 내 자료·일을 시키는 말은 모델 없이 「에이전트로」 단추,
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
-import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, resolveTurnSkill, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
 import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
@@ -106,5 +106,24 @@ describe("챗봇 사용법: 메뉴 위치를 묻는 말은 안내 문서를 싣�
     const hits = retrieveAlterGuide({ query: "출결은 어디서 봐요?", auth: "admin" });
     expect(hits.some((hit) => hit.key.includes("where-to-find") && hit.content.includes("출결"))).toBe(true);
     expect(detectAlterHowtoIntent("형성평가와 총괄평가 차이가 뭐야?")).toBe(false);
+  });
+});
+
+describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇」)", () => {
+  test("말이 가리킨 스킬이 이 화면 칩이면 「응답」과 「에이전트로」", () => {
+    const out = chatHandoff({ runAs: "chat", message: "휴가 기안 써 줘", pageContext: { pageType: "form-response" } });
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
+  });
+
+  test("화면에 글 쓰는 칩이 하나뿐이고 쓰라는 말이면 그 칩, 점검 칩은 권하지 않는다", () => {
+    expect(screenSkillOffer({ message: "안내문 써 줘", pageContext: { pageType: "document" } })).toEqual({ id: "document-draft", title: "문서" });
+    expect(screenSkillOffer({ message: "안내문 써 줘", pageContext: { pageType: "docs" } })).toBeNull();
+    expect(screenSkillOffer({ message: "오늘 일정 알려 줘", pageContext: { pageType: "document" } })).toBeNull();
+    expect(screenSkillOffer({ message: "휴가 기안 써 줘", pageContext: { pageType: "calendar" } })).toBeNull();
+  });
+
+  test("모델이 넘긴 턴도 이 화면 칩을 권한다", () => {
+    const out = chatAnswer("chat", { text: CHAT_HANDOFF_MARK, tokenUsage: null }, { message: "내일 오후 반차로 써 줘", pageContext: { pageType: "form-response" } });
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
   });
 });

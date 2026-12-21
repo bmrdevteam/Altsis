@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import AskCard from "./AskCard";
-import { askAnswerText, askCardOf, askHistoryLine } from "./askCard";
+import { askAnswerText, askCardOf, askedBefore, askHistoryLine } from "./askCard";
 
 const card = {
   question: "어떤 내용의 가정통신문인가요?",
@@ -74,5 +74,40 @@ describe("되묻기 카드", () => {
     expect(renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} onAiTask={() => {}} />)).toContain("AI 작업 요청");
     expect(renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} />)).not.toContain("AI 작업 요청");
     expect(renderToStaticMarkup(<AskCard card={plan} answered onAnswer={() => {}} onAiTask={() => {}} />)).not.toContain("AI 작업 요청");
+  });
+});
+
+describe("시안대로: 계획 카드 줄과 넘김 카드의 스킬 칩", () => {
+  test("에이전트 계획 카드는 할 일·자리·자료 줄과 「자리 바꾸기」를 보인다", () => {
+    const plan = askCardOf({
+      question: "이렇게 할까요?\n1. 상담 안내 공지 쓰기",
+      options: [{ label: "진행", ref: "abcdefgh12" }],
+      allowText: false,
+      plan: { task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" },
+    })!;
+    expect(plan.plan).toEqual({ task: "상담 안내 공지", place: "3학년 보드 · 문서", sources: "캘린더 상담 일정" });
+    const html = renderToStaticMarkup(<AskCard card={plan} answered={false} onAnswer={() => {}} onChangePlace={() => {}} />);
+    expect(html).toContain("할 일");
+    expect(html).toContain("3학년 보드 · 문서");
+    expect(html).toContain("자료");
+    expect(html).toContain("자리 바꾸기");
+    // 자리·자료가 없으면 그 줄은 없다.
+    const bare = askCardOf({ question: "q", options: [{ label: "진행" }], plan: { task: "일정 넣기" } })!;
+    expect(renderToStaticMarkup(<AskCard card={bare} answered={false} onAnswer={() => {}} />)).not.toContain("자료");
+  });
+
+  test("넘김 카드의 스킬 칩 보기(skill)는 남기고, 이상한 값은 버린다", () => {
+    const handoff = askCardOf({ question: "에이전트로 이어서 할까요?", options: [{ label: "응답", skill: "form-response-draft" }, { label: "에이전트로" }] })!;
+    expect(handoff.options[0].skill).toBe("form-response-draft");
+    expect(askCardOf({ question: "q", options: [{ label: "x", skill: "Bad Value!" }] })!.options[0].skill).toBeUndefined();
+  });
+
+  test("카드 앞 사용자 말을 찾는다", () => {
+    const messages = [
+      { id: "u1", role: "user", content: "내일 오후 반차로 써 줘" },
+      { id: "a1", role: "assistant", content: "에이전트로 이어서 할까요?" },
+    ];
+    expect(askedBefore(messages, "a1")).toBe("내일 오후 반차로 써 줘");
+    expect(askedBefore(messages, "u1")).toBe("");
   });
 });
