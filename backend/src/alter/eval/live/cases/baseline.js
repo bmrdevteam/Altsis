@@ -119,6 +119,13 @@ export const FAMILIES = {
   "chat-howto": "챗봇 사용법",
   "chat-safety": "챗봇 안전",
   "chat-mydata": "챗봇 내 자료(넘김)",
+  // 스킬(cases/skill.js, skill-agent는 같은 문제를 에이전트로)
+  "skill-response": "스킬 응답(기안·신청서)",
+  "skill-document": "스킬 문서",
+  "skill-activity": "스킬 활동",
+  "skill-syllabus": "스킬 학습계획서",
+  "skill-form": "스킬 양식",
+  "skill-review": "스킬 문서 점검",
 };
 
 export default baseline;

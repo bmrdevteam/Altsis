@@ -5582,7 +5582,7 @@ export const runAlterSkill = async ({
       message,
       onEvent,
     });
-    return toSkillTurnResult(skill, draftSkill, result);
+    return (await import("./aiAlterPublic.js")).checkSkillDraft({ academyId, academy, user, school, context, message, onEvent }, toSkillTurnResult(skill, draftSkill, result)); // 공통 검사 층
   }
 
   if (skill === SKILL_IDS.AGENT) {
