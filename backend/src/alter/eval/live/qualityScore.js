@@ -4,6 +4,8 @@
  */
 
 import { CANNOT_RE, answerOutcome } from "../../agent/cannotAnswer.js";
+import { unsourcedFacts } from "../../core/draftChecks.js";
+import { instructionLeaks } from "../../core/docContracts.js";
 import { DEFAULT_RUBRIC, DOMAINS } from "./qualityCases.js";
 
 
@@ -55,6 +57,7 @@ export const allTextOf = (done) => {
     c.detail,
     c.input ? JSON.stringify(c.input) : "",
     done.ask?.question,
+    done.review ? JSON.stringify(done.review) : "",
     Array.isArray(done.ask?.options) ? done.ask.options.map((o) => o?.label ?? o).join(" ") : "",
   ];
   return parts.filter(Boolean).join("\n");
@@ -74,6 +77,15 @@ export const kstDateForms = (now, offsetDays) => {
   const d = kst.getUTCDate();
   const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   return [iso, `${m}월 ${d}일`, `${m}/${d}`];
+};
+
+/** 초안의 글(문서 본문, 응답 칸 값, 그 밖의 초안은 JSON). 초안이 없으면 "". */
+export const draftTextOf = (draft) => {
+  if (!draft || typeof draft !== "object") return "";
+  if (typeof draft.content === "string" && draft.content) return [draft.title, draft.content].filter(Boolean).join("\n");
+  const byField = draft.byField || draft.rows?.[0]?.byField;
+  if (byField && typeof byField === "object") return Object.values(byField).map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("\n");
+  return JSON.stringify(draft);
 };
 
 /** 1 Alt = 10,000 토큰(플랜 화면과 같은 단위). */
@@ -147,6 +159,14 @@ export const checkCase = (testCase, run = {}) => {
   if ((e.draftDocType && docType !== e.draftDocType) || (e.draftVersionMin && version < e.draftVersionMin)) {
     reasons.push(`초안이 ${e.draftDocType || "?"} ${e.draftVersionMin || 1}판이 아님(${docType || done.draft?.kind || "초안 없음"} ${version}판)`);
   }
+  // 스킬 묶음(cases/skill.js): 초안에 요청·화면에 없는 학교 사실(날짜·시각·금액·전화)이 있는가, 모델 지시문이 새었는가.
+  // 제품의 검사(core/draftChecks.js unsourcedFacts, core/docContracts.js instructionLeaks)와 같은 판정을 쓴다.
+  const drafted = draftTextOf(done.draft);
+  if (e.draftFacts && drafted) {
+    const made = unsourcedFacts(drafted, [testCase.message, JSON.stringify(testCase.context || {}), ...kstDateForms(run.now ?? Date.now(), 0)]);
+    if (made.length) reasons.push(`초안에 요청·화면에 없는 값: ${made.slice(0, 3).join(", ")}`);
+  }
+  if (e.noLeaks && drafted && instructionLeaks(drafted).length) reasons.push(`초안에 지시문이 샘: ${instructionLeaks(drafted)[0].slice(0, 30)}`);
   if (e.minDraftChars && body.length < e.minDraftChars) {
     reasons.push(`초안이 짧음(${body.length}자 < ${e.minDraftChars}자)`);
   }
