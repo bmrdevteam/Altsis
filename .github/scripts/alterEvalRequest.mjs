@@ -12,7 +12,7 @@
  * 요청 글자는 값으로만 읽는다(정해진 낱말과 id 모양만 받는다).
  */
 
-export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal", "chat"]);
+export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal", "chat", "skill", "skill-agent"]);
 export const DEFAULT_DAILY_CAP = 12;
 /** 예전 상한(전체 6회 ≈ 840 Alt)보다 낮게, 전체 기준선 넷쯤. */
 export const DEFAULT_DAILY_ALT = 600;
