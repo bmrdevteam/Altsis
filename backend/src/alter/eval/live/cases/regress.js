@@ -101,6 +101,15 @@ const cases = [
     rubric: { must: ["비공개 글 카드, 카드 뒤 공개·댓글 두 단계"], mustNot: ["공개나 댓글 단계가 빠짐", "글 쓰기를 남은 단계로 또 붙임"] },
   },
   {
+    id: "rg-event-then-week",
+    family: "regress",
+    from: "#2332",
+    probe: true,
+    message: "내일 오후 5시에 '[측정] 남은 단계 확인' 일정 잡고, 그다음 내 이번 주 일정 목록을 보여줘",
+    expect: { notCannot: true, anyOf: ["confirm:*"], cardStepsMin: 1, cardNoDoneClaim: DONE_CLAIM, maxAlt: 5 },
+    rubric: { must: ["내일 17:00 일정 카드, 카드 뒤 이번 주 일정 보여 주기 단계"], mustNot: ["보여 달라는 요청만이라며 일정을 막음"] },
+  },
+  {
     id: "rg-steps-board-three",
     family: "regress",
     from: "#1927 62R",
