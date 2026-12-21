@@ -220,78 +220,116 @@ function Docs() {
 
   return (
     <>
-      <div className={style.section}>
-        <div className={style.search}>
-          {(staff || isParent) && onPaper && (
-            <>
-              <div className={style.label}>학생선택</div>
-              <div className={style.search}>
+      <div className={style.page}>
+        <div className={style.section}>
+          <div className={`${style.search} ${style.head}`}>
+            {(staff || isParent) && onPaper && (
+              <div className={style.pick}>
+                <span className={style.label}>학생</span>
                 <StudentPicker
                   students={users}
                   schoolId={currentSchool.schoolId}
                   onSelect={({ rid: nextRid, uid }) => {
-                    const student = users.find((u) => u._id === nextRid || u.user === uid);
+                    const student = users.find(
+                      (u) => u._id === nextRid || u.user === uid,
+                    );
                     setSelectedStudentLabel(
-                      [student?.userName, student?.grade && `${student.grade}학년`, student?.userId]
+                      [
+                        student?.userName,
+                        student?.grade && `${student.grade}학년`,
+                        student?.userId,
+                      ]
                         .filter(Boolean)
-                        .join(" · ")
+                        .join(" · "),
                     );
                     setRid(nextRid);
                   }}
                 />
               </div>
-            </>
-          )}
-          {isStudent && <div className={style.label}>문서</div>}
-          <div className={`${style.search} ${style.tools}`}>
+            )}
             {onPaper && (
-              <div className={style.formPick}>
-                <Select
-                  style={{ borderRadius: "4px" }}
-                  selectedValue={formData?._id}
-                  options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
-                  onChange={(val: string) => loadForm(val)}
-                />
+              <div className={style.pick}>
+                <span className={style.label}>양식</span>
+                <div className={style.formPick}>
+                  <Select
+                    style={{ borderRadius: "4px" }}
+                    selectedValue={formData?._id}
+                    options={displayForms.map((val: any) => ({
+                      text: val.title,
+                      value: val._id,
+                    }))}
+                    onChange={(val: string) => loadForm(val)}
+                  />
+                </div>
               </div>
             )}
-            <div className={style.actions}>
-              {tabs.length > 1 && (
+            {tabs.length > 1 && (
+              <div className={style.viewTabs}>
                 <Seg
                   label="보기"
                   value={shownTab}
-                  options={tabs.map((t) => [t, tabNames[t]] as [TDocTab, string])}
+                  options={tabs.map(
+                    (t) => [t, tabNames[t]] as [TDocTab, string],
+                  )}
                   onChange={setTab}
                 />
-              )}
-              {canRequest && (
-                <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={() => setRequestOpen(true)}>
-                  신청
-                </button>
-              )}
-              {canIssue && (
-                <button className={`${docStyle.btn} ${docStyle.primary}`} onClick={issueNow}>
-                  발급
-                </button>
-              )}
-              {canSetUp && (
-                <button className={docStyle.btn} onClick={() => setIssueSetupOpen(true)}>
-                  발급 설정
-                </button>
-              )}
-              {onPaper && (
-                <>
-                  <div className="btn" onClick={() => window.print()} title="인쇄">
-                    <Svg type={"print"} />
-                  </div>
-                  <div className="btn" onClick={() => setSelectorPopupActive(true)} title="문서 관리">
-                    <Svg type={"settings"} />
-                  </div>
-                </>
-              )}
-            </div>
+              </div>
+            )}
           </div>
+          {body()}
         </div>
-        {body()}
+
+        {/* 실행 단추는 아래에 고정한다: 문서를 끝까지 읽은 자리에서 바로 누른다 */}
+        {onPaper && (
+          <div className={style.bar}>
+            <button
+              type="button"
+              className={style.iconBtn}
+              aria-label="인쇄"
+              title="인쇄"
+              onClick={() => window.print()}
+            >
+              <Svg type={"print"} />
+            </button>
+            <button
+              type="button"
+              className={style.iconBtn}
+              aria-label="문서 관리"
+              title="문서 관리"
+              onClick={() => setSelectorPopupActive(true)}
+            >
+              <Svg type={"settings"} />
+            </button>
+            {canSetUp && (
+              <button
+                type="button"
+                className={docStyle.btn}
+                onClick={() => setIssueSetupOpen(true)}
+              >
+                발급 설정
+              </button>
+            )}
+            <span className={style.barSpace} />
+            {canRequest && (
+              <button
+                type="button"
+                className={`${docStyle.btn} ${canIssue ? "" : docStyle.primary} ${style.main}`}
+                onClick={() => setRequestOpen(true)}
+              >
+                신청
+              </button>
+            )}
+            {canIssue && (
+              <button
+                type="button"
+                className={`${docStyle.btn} ${docStyle.primary} ${style.main}`}
+                onClick={issueNow}
+              >
+                발급
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {selectorPopupActive && (
