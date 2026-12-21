@@ -23,6 +23,7 @@ router.put(
   requireFormSchoolManager,
   forms.updatePermission
 );
+router.put("/:_id/issue", isAdManager, requireFormSchoolManager, forms.updateIssue);
 router.post(
   "/:_id/permission/exceptions",
   isAdManager,
