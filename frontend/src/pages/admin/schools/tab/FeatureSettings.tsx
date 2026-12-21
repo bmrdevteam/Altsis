@@ -9,7 +9,9 @@ type FeatureKey =
   | "chatEnabled"
   | "boardEnabled"
   | "aiEnabled"
-  | "goalsEnabled";
+  | "goalsEnabled"
+  /** 학부모에게 수업 목록을 열지(School.parentAccess.courses) */
+  | "parentCoursesEnabled";
 
 type Props = {
   featureKey: FeatureKey;
@@ -30,7 +32,10 @@ const SchoolFeatureToggle = ({
 }: Props) => {
   const { SchoolAPI } = useAPIv2();
   const { currentSchool, patchCurrentSchool } = useAuth();
-  const schoolEnabled = schoolData[featureKey] !== false;
+  const schoolEnabled =
+    featureKey === "parentCoursesEnabled"
+      ? schoolData.parentAccess?.courses !== false
+      : schoolData[featureKey] !== false;
 
   const handleToggle = async (value: boolean) => {
     try {
@@ -43,6 +48,7 @@ const SchoolFeatureToggle = ({
         boardEnabled: features.boardEnabled,
         aiEnabled: features.aiEnabled,
         goalsEnabled: features.goalsEnabled,
+        parentAccess: { courses: features.parentCoursesEnabled !== false },
       };
       setSchoolData?.({
         ...schoolData,

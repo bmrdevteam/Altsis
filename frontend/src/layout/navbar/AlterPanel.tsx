@@ -4581,7 +4581,7 @@ const AlterPanel = ({ onClose }: Props) => {
         <span>
           현재 화면: {contextLabel}
           {currentRegistration?.role
-            ? ` · ${currentRegistration.role === "teacher" ? "교사" : "학생"}`
+            ? ` · ${currentRegistration.role === "teacher" ? "교사" : currentRegistration.role === "parent" ? "학부모" : "학생"}`
             : ""}
           {pageDataHintText ? ` · ${pageDataHintText}` : ""}
         </span>

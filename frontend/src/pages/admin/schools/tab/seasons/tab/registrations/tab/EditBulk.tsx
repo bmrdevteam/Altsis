@@ -42,7 +42,9 @@ import { messageFromError } from "hooks/_message";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 import { TSeasonRegistration } from "types/seasons";
-import { TRegistration } from "types/registrations";
+import { TRegistration, TRegistrationRole } from "types/registrations";
+import ParentPicker from "../ParentPicker";
+import { bulkUpdateData, parentOptions } from "../parentLinks";
 
 type Props = {
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -53,11 +55,15 @@ type Props = {
 
 function Basic(props: Props) {
   const { RegistrationAPI } = useAPIv2();
-  const [role, setRole] = useState<"student" | "teacher">("student");
-  const [grade, setGrade] = useState<string>("");
-  const [group, setGroup] = useState<string>("");
-  const [teacher, setTeacher] = useState<string>();
-  const [subTeacher, setSubTeacher] = useState<string>();
+  const [role, setRole] = useState<TRegistrationRole>(
+    props.selectedRegistrationList[0]?.role ?? "student"
+  );
+  /* undefined는 건드리지 않음(줄마다 지금 값을 둔다), null은 비움. 뜻은 parentLinks.bulkUpdateData에 있다 */
+  const [grade, setGrade] = useState<string>();
+  const [group, setGroup] = useState<string>();
+  const [teacher, setTeacher] = useState<string | null>();
+  const [subTeacher, setSubTeacher] = useState<string | null>();
+  const [parents, setParents] = useState<string[]>();
 
   const [ratio, setRatio] = useState<number>(0);
   const [statusPopupActive, setStatusPopupActive] = useState<boolean>(false);
@@ -97,13 +103,14 @@ function Basic(props: Props) {
       try {
         await RegistrationAPI.URegistration({
           params: { _id: props.selectedRegistrationList[i]._id },
-          data: {
+          data: bulkUpdateData(props.selectedRegistrationList[i], {
             role,
             grade,
             group,
             teacher,
             subTeacher,
-          },
+            parents,
+          }),
         });
       } catch (err: any) {
         failedList.push({
@@ -141,6 +148,7 @@ function Basic(props: Props) {
               options={[
                 { text: "학생", value: "student" },
                 { text: "선생님", value: "teacher" },
+                { text: "학부모", value: "parent" },
               ]}
               defaultSelectedValue={role}
               appearence="flat"
@@ -185,7 +193,7 @@ function Basic(props: Props) {
               label="담임 선생님"
               onChange={(e: any) => {
                 const { teacher: _teacher } = JSON.parse(e);
-                setTeacher(_teacher);
+                setTeacher(_teacher ?? null);
               }}
             />
           </div>
@@ -201,10 +209,20 @@ function Basic(props: Props) {
               label="부담임 선생님"
               onChange={(e: any) => {
                 const { teacher: _teacher } = JSON.parse(e);
-                setSubTeacher(_teacher);
+                setSubTeacher(_teacher ?? null);
               }}
             />
           </div>
+
+          {role === "student" && (
+            <div className={style.row} style={{ marginTop: "24px" }}>
+              <ParentPicker
+                options={parentOptions(props.registrationList)}
+                value={parents ?? []}
+                onChange={setParents}
+              />
+            </div>
+          )}
 
           <Button
             type={"ghost"}
