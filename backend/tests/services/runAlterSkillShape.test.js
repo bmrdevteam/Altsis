@@ -129,9 +129,11 @@ test.each(CASES)("$skill: 다섯 키로 맞춘 결과를 돌려준다", async ({
   expect(resolveAlterContext).toHaveBeenCalledWith("test", USER, "season1", expect.objectContaining({ allowStudent: false }));
 });
 
-test("실행기 오류는 감싸지 않고 그대로 던진다", async () => {
-  await expect(runAlterSkill({ academyId: "test", user: USER, skill: "document-draft", seasonId: "season1", message: "" })).rejects.toMatchObject({
-    status: 400,
-    message: "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.",
+test("모델 전에 본 입력 모자람은 오류 대신 그 안내를 답으로 돌려준다(2026-12-21 sk-rev-thin, 다른 오류는 registry 시험이 본다)", async () => {
+  await expect(runAlterSkill({ academyId: "test", user: USER, skill: "document-draft", seasonId: "season1", message: "" })).resolves.toMatchObject({
+    skill: "document-draft",
+    text: "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.",
+    draft: null,
+    tokenUsage: null,
   });
 });

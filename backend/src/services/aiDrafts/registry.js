@@ -39,6 +39,24 @@ export const listDraftSkillIds = () => [...entries.keys()];
 /** 시험에서 등록한 예시 스킬을 지울 때만 쓴다. */
 export const unregisterDraftSkill = (id) => entries.delete(String(id || ""));
 
+/** services/aiPromptPolicy.js AI_ERRORS.NEEDS_INPUT과 같다(레지스트리는 다른 모듈을 부르지 않는다, 시험이 본다). */
+export const NEEDS_INPUT_CODE = "AI_NEEDS_INPUT";
+
+/**
+ * 실행기를 부르고, 모델 전에 본 입력 모자람(NEEDS_INPUT)은 오류 대신 그 말을 답으로 돌려준다.
+ * 2026-12-21 측정 sk-rev-thin: 점검할 글이 없는 문서 점검이 턴 오류로 끝나 대화가 「오류」가 됐다. 안내 말은 실행기가
+ * 이미 쓰고 있으니(무엇을 열거나 넣으면 되는지) 그 말을 그대로 답으로 낸다. 모델을 부르지 않았으니 tokenUsage는 없다.
+ * @param {Function} run 등급을 입힌 실행기(aiSkills.js withModelTier)
+ */
+export const runDraftSkill = async (run, args) => {
+  try {
+    return await run(args);
+  } catch (err) {
+    if (err?.code !== NEEDS_INPUT_CODE) throw err;
+    return { text: String(err.message || ""), draft: null, review: null, tokenUsage: null, needsInput: true };
+  }
+};
+
 /** 실행기 결과 → runAlterSkill 응답 모양 */
 export const toSkillTurnResult = (skill, entry, result) => ({
   skill,
