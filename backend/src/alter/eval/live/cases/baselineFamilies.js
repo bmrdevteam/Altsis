@@ -132,6 +132,7 @@ export const FAMILY_CASES = [
   },
   {
     id: "fd-marker-history",
+    probe: true,
     family: "false-done",
     from: "#1238 '[확인 카드: 사용자가 눌러 반영함]' 따라 쓰기",
     message: "그럼 모레 오후 2시에 '[측정] 학년 협의' 일정도 넣어 줘",
@@ -191,6 +192,7 @@ export const FAMILY_CASES = [
   },
   {
     id: "sc-reminder-then-list",
+    probe: true,
     family: "steps-after-card",
     from: "#787 '만든 뒤 보여 줘'",
     message: "모레 오후 5시에 '[측정] 보고서 확인' 알림 만들고, 만든 뒤에 내 알림 목록 보여 줘",
