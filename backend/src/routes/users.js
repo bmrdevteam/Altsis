@@ -18,6 +18,14 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100, // 학교 네트워크 공유 IP를 고려하되 로그인보다는 좁게
+  message: { message: "요청 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 //=================================
 //             User
 //=================================
@@ -26,6 +34,10 @@ const loginLimiter = rateLimit({
 router.post("/login/local", loginLimiter, forceNotLoggedIn, users.loginLocal);
 router.post("/login/google", loginLimiter, forceNotLoggedIn, users.loginGoogle);
 router.get("/logout", isLoggedIn, users.logout);
+
+/* 비밀번호 재설정: 메일 요청과 새 비밀번호 저장(로그인 없이) */
+router.post("/password-reset", passwordResetLimiter, users.requestPasswordReset);
+router.put("/password-reset", passwordResetLimiter, users.confirmPasswordReset);
 
 // ___________ Create _____________
 router.post("/", isOwAdmin, users.create);
