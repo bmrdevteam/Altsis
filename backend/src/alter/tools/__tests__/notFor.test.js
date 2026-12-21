@@ -2,6 +2,8 @@ import manageCourse from "../defs/manageCourse.tool.js";
 import { proposeWrite } from "../writeConfirm.js";
 import { normalizeNotFor, notForNote, unsupportedAsks } from "../../routing/rules/notFor.js";
 import { writeAskRefusal } from "../../routing/rules/writeAsk.js";
+import { asksToShowOnly } from "../../routing/rules/intent.js";
+import { asksForWork } from "../../routing/rules/asksForWork.js";
 
 describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
   test("폐강은 manage_course 일이 아니라고 알아본다. 새 수업 개설은 이제 create_course가 하니 막지 않는다(#1159 P1-11)", () => {
@@ -67,5 +69,17 @@ describe("그날을 보여·정리해 달라고만 한 말에는 쓰기 카드�
     "내일 9시에 '자료' 리마인더 만들고 내 할 일 목록 보여 줘",
   ])("%s → 막지 않음", (text) => {
     expect(writeAskRefusal(tool, text, { setting: "calendar.visibleDays", value: "월~금" })).toBeNull();
+  });
+});
+
+describe("만들라는 말과 보여 달라는 말이 함께 있으면 보여 주기만 한 말이 아니다(#2332)", () => {
+  const muse = "[Muse 시험] 내일(2026년 12월 22일) 오후 5시에 '[Muse 시험] 남은 단계 확인' 일정 잡고, 그다음 내 이번 주 일정 목록을 보여줘";
+  test("일정 잡고 … 목록 보여줘: 저장 카드를 막지 않고, 계획할 일로 읽는다", () => {
+    expect(writeAskRefusal({ name: "create_calendar_event", notFor: [] }, muse, { action: "create", title: "남은 단계 확인" })).toBeNull();
+    expect(asksToShowOnly(muse)).toBe(false);
+    expect(asksForWork(muse)).toBe(true);
+  });
+  test.each(["추가된 일정 보여줘", "이 학교 보드 목록을 이름과 글 수까지 표로 보여줘.", "삭제한 글 알려줘", "보낸 메시지 보여줘"])("%s → 보여 주기만", (text) => {
+    expect(asksToShowOnly(text)).toBe(true);
   });
 });
