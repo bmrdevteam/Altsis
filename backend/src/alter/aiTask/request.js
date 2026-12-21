@@ -22,6 +22,15 @@ const QUOTE_MAX = 300;
 export const TITLE_MAX = 40;
 
 const textOf = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * 「답변 가져오기」가 대화에 남기는 사용자 줄(routes/alterAiTaskHandlers.js). 선생님이 한 말이 아니라 끝난 일의 표시다.
+ * 2026-12-22 #DPNVR: 받은 초안을 다시 맡기자 이 줄이 「선생님 요청」과 카드 제목에 실렸다.
+ */
+export const IMPORT_ANSWER = "AI 작업 답변 가져오기";
+export const IMPORT_IMAGE = "AI 작업 그림 가져오기";
+export const importLine = ({ image = false, length = 0 } = {}) => (image ? IMPORT_IMAGE : `${IMPORT_ANSWER} (${Number(length || 0).toLocaleString("ko-KR")}자)`);
+export const isImportLine = (content) => [IMPORT_ANSWER, IMPORT_IMAGE].some((head) => textOf(content).startsWith(head));
 const oneLine = (value) => textOf(value).replace(/\s+/g, " ");
 
 /** 기록 줄 하나가 아직 일을 정하는 중인 Alter의 되물음인가. */
@@ -41,8 +50,9 @@ const quoteAsk = (content) => {
  * @returns {{ lines: string[], said: string[] }} lines는 요청문에 싣는 줄, said는 선생님이 한 말만
  */
 export const askFromConversation = (message, history) => {
-  const lines = [textOf(message)];
-  const said = [textOf(message)];
+  const own = isImportLine(message) ? "" : textOf(message);
+  const lines = [own];
+  const said = [own];
   const rows = Array.isArray(history) ? history : [];
   let i = rows.length - 1;
   for (let hop = 0; hop < MAX_HOPS && i >= 1; hop += 1) {
@@ -50,7 +60,7 @@ export const askFromConversation = (message, history) => {
     const before = rows[i - 1];
     if (asked?.role !== "assistant" || before?.role !== "user" || !isAsking(asked.content)) break;
     const userSaid = textOf(before.content);
-    if (!userSaid) break;
+    if (!userSaid || isImportLine(userSaid)) break; // 받은 답 표시 앞은 끝난 일이다
     lines.unshift(userSaid, `(Alter가 물음: ${quoteAsk(asked.content)})`);
     said.unshift(userSaid);
     i -= 2;

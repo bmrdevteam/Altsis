@@ -63,7 +63,9 @@ export const hidePeople = (text, people = [], aliases = {}) => {
   if (!present.length) return { text: raw, masked: 0, aliases };
   const owner = new Map(present.map((entry) => [entry.token, entry]));
   const re = new RegExp(present.map(({ token, kind }) => tokenPattern(token, kind)).join("|"), "g");
-  const used = new Set(Object.values(aliases));
+  // 글에 이미 있는 별칭 꼴(앞 요청에서 되돌리지 못한 「학생1」 등)과 겹치지 않게 번호를 고른다. 겹치면 답을 되돌릴 때
+  // 그 글자가 다른 사람 이름으로 바뀐다(2026-12-22 #DPNVR: 받은 초안을 다시 맡길 때 「학생1」이 문서에 남아 있었다).
+  const used = new Set([...Object.values(aliases), ...aliasLikeIn(raw)]);
   const aliasOf = (person) => {
     const key = person.name || person.userId;
     if (aliases[key]) return aliases[key];
@@ -85,6 +87,16 @@ export const hidePeople = (text, people = [], aliases = {}) => {
 };
 
 /** 별칭을 원래 이름으로(긴 별칭부터: 「학생12」가 「학생1」보다 먼저). 아이디였던 자리도 이름으로 돌아온다. */
+/** 글에 든 별칭 꼴(학생1·교사2·사람3). 「」 안의 것은 요청문의 안내 줄(request.js NAME_LINE)이 든 예라 세지 않는다. */
+const ALIAS_LIKE = new RegExp(`(?<!「)(?:${PREFIX.student}|${PREFIX.teacher}|${OTHER})\\d+`, "g");
+export const aliasLikeIn = (text) => String(text ?? "").match(ALIAS_LIKE) || [];
+
+/** 답을 되돌린 뒤에도 남은 별칭 꼴(이번 요청의 표에 없는 것). 화면이 알린다. */
+export const leftoverAliases = (text, aliases = {}) => {
+  const known = new Set(Object.values(aliases || {}));
+  return [...new Set(aliasLikeIn(text))].filter((alias) => !known.has(alias));
+};
+
 export const restoreAliases = (text, aliases = {}) =>
   Object.entries(aliases || {})
     .sort((a, b) => b[1].length - a[1].length)
