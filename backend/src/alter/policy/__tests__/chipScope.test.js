@@ -106,4 +106,13 @@ describe("locked chip", () => {
       await lockedChipRefusal({ skillId: "activity-draft", message: "결재 연습 활동 만들어 줘", academyId: "demo" })
     ).toBeNull();
   });
+
+  test("점검 칩에 새 글을 쓰라는 말은 점검하지 않고 에이전트로 넘긴다(#2349)", async () => {
+    const refused = await lockedChipRefusal({ skillId: "document-review", message: "[Muse 시험] 학부모 설명회 안내문 써 줘. 12월 30일 오후 2시 강당", academyId: "demo", userId: "t1", role: "teacher" });
+    expect(refused).toMatchObject({ blocked: "write", handoff: true });
+    expect(refused.text).toContain("에이전트로 이어서 할까요?");
+    // 점검하라는 말은 칩이 한다.
+    expect(await lockedChipRefusal({ skillId: "document-review", message: "이 안내문 맞춤법 봐 줘", academyId: "demo", userId: "t1", role: "teacher" })).toBeNull();
+    expect(await lockedChipRefusal({ skillId: "document-review", message: "문서 점검해 줘", academyId: "demo", userId: "t1", role: "teacher" })).toBeNull();
+  });
 });
