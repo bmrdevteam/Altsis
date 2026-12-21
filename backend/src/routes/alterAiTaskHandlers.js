@@ -6,6 +6,7 @@
  */
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { ANSWER_MAX, tooLongText } from "../alter/aiTask/answer.js";
+import { importLine } from "../alter/aiTask/request.js";
 import { logger } from "../log/logger.js";
 import { ownAssistantMessage, readAiTaskAnswer, recordAnswer } from "../services/alterAiTask.js";
 import { appendAlterTurnOrStartNew, withPreviewUrls } from "../services/alterConversations.js";
@@ -29,7 +30,7 @@ export const answer = async (req, res) => {
       userId: req.user._id,
       seasonId: String(found.conv.season || ""),
       conversationId: String(found.msg.conversation),
-      userMessage: image ? "AI 작업 그림 가져오기" : `AI 작업 답변 가져오기 (${text.trim().length.toLocaleString("ko-KR")}자)`,
+      userMessage: importLine({ image: Boolean(image), length: text.trim().length }), // 다음 요청이 선생님 말로 읽지 않는 표시(alter/aiTask/request.js)
       assistantMessage: result.text,
       skill: result.skill,
       draft: result.draft,
