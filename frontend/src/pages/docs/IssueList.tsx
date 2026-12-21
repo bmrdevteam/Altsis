@@ -1,0 +1,188 @@
+/**
+ * 학생 한 명·양식 하나의 발급본과 신청 진행.
+ * 발급본은 발급 때 저장한 양식·자료로 그린다(services/docIssue.js). 지금 기록·평가가 바뀌어도 모습이 같다.
+ */
+import { useCallback, useEffect, useState } from "react";
+import EditorParser from "editor/EditorParser";
+import Loading from "components/loading/Loading";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import useDocIssueAPI from "hooks/useDocIssueAPI";
+import { TDocIssue, TDocIssueRender, TDocRequest } from "types/docIssues";
+import { ApprovalChain, IssueTag, RequestTag, shortDate } from "./docUi";
+import style from "./docIssue.module.scss";
+
+type Props = {
+  formId: string;
+  registration: string;
+  /** 본인 신청만(학생) 또는 그 학생의 신청 모두(교직원) */
+  staff: boolean;
+  manager: boolean;
+  canReissue: boolean;
+  me: string;
+  refreshKey: number;
+  paperClassName?: string;
+};
+
+const OPEN_REQUESTS = new Set<TDocRequest["status"]>(["pending", "rejected", "failed"]);
+
+const IssueList = ({ formId, registration, staff, manager, canReissue, me, refreshKey, paperClassName }: Props) => {
+  const api = useDocIssueAPI();
+  const [issues, setIssues] = useState<TDocIssue[] | null>(null);
+  const [requests, setRequests] = useState<TDocRequest[]>([]);
+  const [pickedId, setPickedId] = useState<string>("");
+  const [render, setRender] = useState<TDocIssueRender | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const [nextIssues, nextRequests] = await Promise.all([
+      api.RDocIssues({ registration, form: formId }),
+      api.RDocRequests(staff ? { view: "registration", registration } : { view: "mine" }),
+    ]);
+    setIssues(nextIssues);
+    setRequests(nextRequests.filter((r) => r.form === formId && OPEN_REQUESTS.has(r.status)));
+    setPickedId((current) =>
+      nextIssues.some((issue) => issue._id === current) ? current : nextIssues[0]?._id || ""
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registration, formId, staff]);
+
+  useEffect(() => {
+    setIssues(null);
+    load().catch((err) => {
+      ALERT_ERROR(err);
+      setIssues([]);
+    });
+  }, [load, refreshKey]);
+
+  useEffect(() => {
+    setRender(null);
+    if (!pickedId) return;
+    let cancelled = false;
+    api
+      .RDocIssue(pickedId)
+      .then(({ render }) => !cancelled && setRender(render))
+      .catch(ALERT_ERROR);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedId]);
+
+  const run = async (work: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await work();
+      await load();
+    } catch (err) {
+      ALERT_ERROR(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reissue = (issue: TDocIssue) =>
+    window.confirm("지금 자료로 새 판을 발급할까요?") &&
+    run(async () => setPickedId((await api.CReissue(issue._id))._id));
+
+  const revoke = (issue: TDocIssue) => {
+    const reason = window.prompt("취소 사유")?.trim();
+    if (reason) run(() => api.URevokeIssue(issue._id, reason));
+  };
+
+  if (!issues) return <Loading height="200px" />;
+  const picked = issues.find((issue) => issue._id === pickedId);
+
+  return (
+    <>
+      {requests.length > 0 && (
+        <div className={style.rows}>
+          {requests.map((r) => (
+            <div className={style.row} key={r._id}>
+              <span>
+                {r.formTitle}
+                <br />
+                <small>{r.purpose || shortDate(r.createdAt)}</small>
+              </span>
+              <span className={style.middle}>
+                <ApprovalChain approval={r.approval} />
+              </span>
+              <span className={style.acts}>
+                <RequestTag status={r.status} />
+                {r.status === "pending" &&
+                  r.requester.userId === me &&
+                  !r.approval.steps.some((s) => s.actedAt) && (
+                    <button className={style.btn} disabled={busy} onClick={() => run(() => api.UDocRequestCancel(r._id))}>
+                      취소
+                    </button>
+                  )}
+                {r.status === "failed" && manager && (
+                  <button className={style.btn} disabled={busy} onClick={() => run(() => api.CDocRequestIssue(r._id))}>
+                    다시 발급
+                  </button>
+                )}
+              </span>
+              {r.status === "rejected" && r.approval.reason && (
+                <small style={{ gridColumn: "1 / -1" }}>{r.approval.reason}</small>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {issues.length === 0 ? (
+        requests.length === 0 && <div className={style.empty}>발급본이 없습니다.</div>
+      ) : (
+        <div className={style.rows}>
+          {issues.map((issue) => (
+            <div className={`${style.row} ${issue._id === pickedId ? style.picked : ""}`} key={issue._id}>
+              <span>
+                제 {issue.no} 호 <small>{issue.edition}판</small>
+              </span>
+              <span className={style.middle}>
+                <IssueTag issue={issue} /> <small>{shortDate(issue.issuedAt)}</small>
+              </span>
+              <span className={style.acts}>
+                {staff && canReissue && issue.status === "issued" && (
+                  <button className={style.btn} disabled={busy} onClick={() => reissue(issue)}>
+                    재발급
+                  </button>
+                )}
+                {manager && issue.status !== "revoked" && (
+                  <button className={style.btn} disabled={busy} onClick={() => revoke(issue)}>
+                    취소
+                  </button>
+                )}
+                <button className={style.btn} onClick={() => setPickedId(issue._id)} aria-pressed={issue._id === pickedId}>
+                  보기
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {picked &&
+        (render ? (
+          <div className={`${paperClassName || ""} ${style.paper}`}>
+            {picked.status !== "issued" && (
+              <span className={style.mark}>
+                <IssueTag issue={picked} />
+              </span>
+            )}
+            <EditorParser
+              auth="view"
+              data={render.form}
+              dbData={render.dbData}
+              defaultValues={render.filled || {}}
+              type="archive"
+            />
+          </div>
+        ) : (
+          <Loading height="200px" />
+        ))}
+    </>
+  );
+};
+
+export default IssueList;
