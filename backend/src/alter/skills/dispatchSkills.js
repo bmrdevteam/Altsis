@@ -91,6 +91,7 @@ export const DISPATCH_SKILLS = [
   draft({
     id: "document-review",
     reports: true,
+    covers: "점검|검토|맞춤법|띄어\\s*쓰기|교정|오탈자|어색|다듬|고쳐|고칠|확인|살펴|봐\\s*(줘|주)",
     title: "문서 점검",
     description: "문서 점검 리포트",
     screens: ["docs"],

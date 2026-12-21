@@ -7,7 +7,7 @@ import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
-import { chatAnswer, codeOnlyTurn, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
+import { chatAnswer, codeOnlyTurn, handoffAsk, isKnownTurnSkill, resolveTurnSkill, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { finishResume } from "../alter/skills/planResume.js";
 import { aiTaskTurn } from "../services/alterAiTask.js";
@@ -249,7 +249,7 @@ export const runAlter = async (req, res) => {
           draft: null,
           tokenUsage: null,
           links: [],
-          confirmation: null,
+          confirmation: null, ...(refusal.handoff ? { ask: handoffAsk() } : {}), // 점검 칩에 쓰기 말: 「에이전트로」
         }
       : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||

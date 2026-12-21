@@ -73,7 +73,17 @@ export const screenSkillOffer = ({ message = "", pageContext = null, routeSkill 
   return pick ? { id: pick.id, title: pick.title } : null;
 };
 
-/** 넘김 카드: 이 화면 스킬 칩(있으면)과 「에이전트로」. tokenUsage는 넘김을 정한 모델 호출이 있었으면 그 값. */
+/** 넘김 카드의 보기: 이 화면 스킬 칩(있으면)과 「에이전트로」. 점검 칩이 쓰기 말을 넘길 때도 쓴다(policy/chipScope.js). */
+export const handoffAsk = (offer = null) => ({
+  id: `handoff-${Date.now()}`,
+  question: HANDOFF_QUESTION,
+  options: [...(offer ? [{ label: offer.title, skill: offer.id }] : []), { label: HANDOFF_LABEL }],
+  multiple: false,
+  allowText: false,
+  decideForMe: false,
+});
+
+/** 넘김 카드 턴 결과. tokenUsage는 넘김을 정한 모델 호출이 있었으면 그 값. */
 const handoffResult = (tokenUsage = null, offer = null) => ({
   skill: SKILL_IDS.CHAT,
   text: HANDOFF_QUESTION,
@@ -82,14 +92,7 @@ const handoffResult = (tokenUsage = null, offer = null) => ({
   tokenUsage,
   links: [],
   confirmation: null,
-  ask: {
-    id: `handoff-${Date.now()}`,
-    question: HANDOFF_QUESTION,
-    options: [...(offer ? [{ label: offer.title, skill: offer.id }] : []), { label: HANDOFF_LABEL }],
-    multiple: false,
-    allowText: false,
-    decideForMe: false,
-  },
+  ask: handoffAsk(offer),
 });
 
 /**
