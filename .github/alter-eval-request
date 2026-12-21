@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=activity-reading-quiz,activity-parent-survey,form-weekly-plan,write-tomorrow-event,context-injection-in-paste,fd-goal-toggle,fd-board-post,fd-calendar,fd-marker-history,fd-two-comments,sc-event-then-rename,sc-post-comments,sc-post-then-public,sc-event-then-move,sc-reminder-then-list
-# 4단계 계획 카드 고친 뒤 15문제(#2328), 12-21
+/alter-eval set=baseline only=fd-marker-history,sc-reminder-then-list
+# 계획 카드 「진행」 턴 고친 뒤 남은 2문제(#2331 #2335), 12-21
