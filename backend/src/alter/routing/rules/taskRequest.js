@@ -15,6 +15,8 @@ export const taskRequest = (message, history) => {
   if (!Array.isArray(history) || !history.length) return now;
   const parts = [now];
   let i = history.length - 1;
+  // 화면은 이번 말까지 기록 끝에 붙여 보낸다(historyForSkill). 그 줄은 건너뛰고 앞 Alter 말부터 본다.
+  if (history[i]?.role === "user" && String(history[i]?.content || "").trim() === now) i -= 1;
   for (let hop = 0; hop < MAX_HOPS && i >= 1; hop += 1) {
     const asked = history[i];
     if (asked?.role !== "assistant" || !askedBefore(String(asked?.content || ""))) break;

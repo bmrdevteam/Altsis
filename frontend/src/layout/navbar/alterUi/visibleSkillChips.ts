@@ -1,14 +1,14 @@
 import { TAlterSkillId } from "contexts/alterContext";
 
 /**
- * 대화 모드는 에이전트 하나다(2026-12-10). 챗봇·검색·수업 점검·학생 지원·행정 정리는
- * 칩마다 쓸 수 있는 도구가 묶여 서로 못 하는 일이 많았다. 에이전트가 질문을 보고 그 절차를 고른다.
+ * 대화 모드는 챗봇과 에이전트 둘이다. 챗봇이 기본이고(2026-12-21 계획 3단계: 에이전트는 Alt가 커서 가벼운 말은 챗봇),
+ * 내 자료를 보거나 일을 시키는 말은 서버가 「에이전트로」 단추를 낸다(routes/alterTurnSkill.js chatHandoff).
+ * 검색·수업 점검·학생 지원·행정 정리는 에이전트로 합쳤다(2026-12-10).
  */
-const MODES: TAlterSkillId[] = ["agent"];
+const MODES: TAlterSkillId[] = ["chat", "agent"];
 
 /** 에이전트로 합친 예전 모드. 예전 대화에서 되살려도 에이전트로 보낸다. */
 export const MERGED_INTO_AGENT: TAlterSkillId[] = [
-  "chat",
   "search",
   "class-review",
   "student-support",
@@ -56,7 +56,7 @@ export const canUseSchoolWorkChips = (auth = "", registrationRole = "") => {
 export const isLockedChip = (skill: TAlterSkillId) =>
   LOCKED_CHIP_SKILLS.includes(skill);
 
-/** Pressing the selected draft chip again clears it. Mode chips stay selected. */
+/** Pressing the selected draft chip again clears it back to the default mode (챗봇). Mode chips stay selected. */
 export const nextSkillOnChipClick = (
   current: TAlterSkillId,
   clicked: TAlterSkillId
@@ -65,7 +65,7 @@ export const nextSkillOnChipClick = (
     current === clicked &&
     (isLockedChip(clicked) || isSchoolWorkChip(clicked))
   )
-    return "agent";
+    return "chat";
   return unifySkill(clicked);
 };
 
