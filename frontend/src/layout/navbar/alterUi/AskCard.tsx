@@ -1,6 +1,7 @@
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
+import { AI_TASK_NAME, type TAiTaskKind } from "./aiTask";
 
 type Props = {
   card: TAlterAskCard;
@@ -8,13 +9,15 @@ type Props = {
   answered: boolean;
   disabled?: boolean;
   onAnswer: (text: string) => void;
+  /** 계획 카드의 「AI 작업 요청」(card.aiTask가 있을 때만). 같은 계획으로 내 AI 앱에 보낼 요청을 만든다. */
+  onAiTask?: (kind: TAiTaskKind) => void;
 };
 
 /**
  * 에이전트가 되묻는 선택지. 질문 문장은 말풍선 본문이 이미 보이므로 여기서는 선택지와
  * 짧은 직접 입력만 둔다. 하나만 고르는 질문은 누르면 바로 보낸다.
  */
-const AskCard = ({ card, answered, disabled, onAnswer }: Props) => {
+const AskCard = ({ card, answered, disabled, onAnswer, onAiTask }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [text, setText] = useState("");
   const locked = answered || !!disabled;
@@ -59,6 +62,11 @@ const AskCard = ({ card, answered, disabled, onAnswer }: Props) => {
             </button>
           );
         })}
+        {card.aiTask && onAiTask && !answered ? (
+          <button type="button" className={style.askOption} disabled={locked} onClick={() => !locked && card.aiTask && onAiTask(card.aiTask)}>
+            <span className={style.askOptionLabel}>{AI_TASK_NAME}</span>
+          </button>
+        ) : null}
         {card.decideForMe && !answered ? (
           <button
             type="button"

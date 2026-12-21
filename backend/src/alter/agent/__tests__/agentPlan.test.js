@@ -1,4 +1,4 @@
-import { PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -61,6 +61,27 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(note).toContain("이번 턴에는 하지 마세요.\n2. 공지 보드에 알리기");
     expect(planGoFrom("진행해", history)).toBeNull();
     expect(planGoFrom(PLAN_GO, history.slice(0, 2))).toBeNull();
+  });
+
+  test("결과물 단계가 있는 계획 카드에만 「AI 작업 요청」을 싣고, 누르면 같은 처음 요청을 돌려준다", async () => {
+    const doc = { steps: [{ purpose: "안내문 쓰기", tool: "write_document", quote: "안내문 써" }, { purpose: "공지 보드에 올리기", tool: "write_post", quote: "보드에 올려" }], reads: [] };
+    const card = planCardResult(doc, null);
+    expect(card.ask.aiTask).toBe("document");
+    expect(planCardResult({ steps: [{ purpose: "일정 만들기", tool: "create_calendar_event", quote: "일정 넣어" }], reads: [] }, null).ask.aiTask).toBeUndefined();
+    const request = "현장학습 안내문 써서 보드에 올려 줘";
+    const history = [
+      { role: "user", content: request },
+      { role: "assistant", content: assistantHistory({ message: card.text, ask: card.ask }) },
+    ];
+    const asked = planAiTaskFrom(PLAN_AI_TASK, history);
+    expect(asked.request).toBe(request);
+    expect(asked.before).toEqual([]);
+    expect(planAiTaskFrom(PLAN_GO, history)).toBeNull();
+    // 저장하는 꼴: 보기 하나·긴 ref·맡길 결과물을 지킨다(다시 열어도 카드가 남게)
+    const { normalizeAskCard } = await import("../../../services/alterAskCard.js");
+    const kept = normalizeAskCard(card.ask);
+    expect(kept.options[0].ref).toBe(card.ask.options[0].ref);
+    expect(kept.aiTask).toBe("document");
   });
 
   test("계획 비용은 실행 비용에 더한다", () => {

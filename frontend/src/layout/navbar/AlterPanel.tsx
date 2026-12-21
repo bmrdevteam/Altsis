@@ -38,7 +38,7 @@ import { screenLabel } from "./alterUi/screenLabel";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
-import { aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { AI_TASK_NAME, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -4719,7 +4719,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 card={msg.ask}
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
-                onAnswer={answerAsk}
+                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom)
               />
             ) : null}
             {msg.role === "assistant" &&
