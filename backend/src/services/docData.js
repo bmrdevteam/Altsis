@@ -15,6 +15,7 @@ import {
 } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { archiveViewableLabels } from "./archiveAuthority.js";
+import { isParentOf } from "./parentAccess.js";
 import {
   formArchiveRenderSchema,
   groupEvaluationRows,
@@ -28,8 +29,8 @@ const idText = (value) => String(value?._id ?? value ?? "");
 
 /**
  * 이 사용자가 이 학생 등록의 문서를 보는 자리.
- * 학생 본인, 학교 관리자, 그 학생 학기의 교사만 길이 있다.
- * @returns {Promise<{ self: boolean, manager: boolean, teacher: boolean, userId: unknown, studentReg: object } | null>}
+ * 학생 본인, 학교 관리자, 그 학생 학기의 교사, 그 학생의 학부모만 길이 있다.
+ * @returns {Promise<{ self: boolean, manager: boolean, teacher: boolean, parent: boolean, userId: unknown, studentReg: object } | null>}
  */
 export const docViewerFacts = async (academyId, user, studentReg) => {
   if (!user || !studentReg) return null;
@@ -44,8 +45,10 @@ export const docViewerFacts = async (academyId, user, studentReg) => {
         role: "teacher",
       })
     );
-  if (!self && !manager && !teacher) return null;
-  return { self, manager, teacher, userId: user._id, studentReg };
+  // 학부모: 이 학생 등록에 학부모로 연결돼 있으면 학생 본인이 보는 만큼 본다(#2363). 발급·신청 자리는 아니다.
+  const parent = !self && isParentOf(studentReg, user._id);
+  if (!self && !manager && !teacher && !parent) return null;
+  return { self, manager, teacher, parent, userId: user._id, studentReg };
 };
 
 /** 문서 자료의 원천(기록·수강)이 마지막으로 바뀐 때. 발급본의 「바뀜」 판정에 쓴다. */
@@ -93,7 +96,8 @@ export const assembleDocData = async (academyId, studentReg, scope) => {
     ? archiveViewableLabels(school.formArchive, viewer)
     : null;
   // 학생 본인으로만 보는 사람(관리자·그 학기 교사가 아닌)에게는 학생에게 열린 평가 항목만.
-  const studentOnly = Boolean(viewer?.self && !viewer.manager && !viewer.teacher);
+  // 학부모도 학생 본인과 같은 범위다.
+  const studentOnly = Boolean((viewer?.self || viewer?.parent) && !viewer.manager && !viewer.teacher);
   const studentLabels = studentOnly ? studentEvaluationLabelsBySeason(seasons) : null;
 
   const visibleEnrollments = enrollments.map((doc) => doc.toObject()).map((enrollment) => ({

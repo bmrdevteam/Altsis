@@ -102,6 +102,8 @@ export const create = async (req, res) => {
     }
     const facts = await docViewerFacts(academyId, req.user, studentReg);
     if (!facts || !(await canViewForm(academyId, req.user, form))) return deny(res);
+    // 학부모는 자녀의 문서를 보기만 한다. 신청은 학생 본인과 교직원이 한다(#2363).
+    if (!isStaff(facts) && !facts.self) return deny(res);
 
     const result = await submitDocRequest({
       academyId,
