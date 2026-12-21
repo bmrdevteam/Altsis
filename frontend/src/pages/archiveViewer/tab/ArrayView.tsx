@@ -22,6 +22,8 @@ import {
 
 type Props = {
   editable?: boolean;
+  /** 볼 학생의 등록 _id. 없으면 내 등록(본인 기록). 학부모가 자녀 기록을 볼 때 넘긴다 */
+  registrationId?: string;
 };
 
 const One = (props: Props) => {
@@ -30,6 +32,7 @@ const One = (props: Props) => {
   const isModernStyle = useTheme().designStyle === "modern";
 
   const { currentSchool, currentRegistration } = useAuth();
+  const registrationId = props.registrationId ?? currentRegistration?._id;
   const bulkStatus = useArchiveBulkLockStatus(currentSchool?._id, pid);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -48,7 +51,7 @@ const One = (props: Props) => {
   useEffect(() => {
     if (isLoading && currentRegistration && pid) {
       ArchiveAPI.RArchiveByRegistration({
-        query: { registration: currentRegistration?._id, label: pid },
+        query: { registration: registrationId, label: pid },
       })
         .then(({ archive }) => {
           setArchiveId(archive._id);
@@ -107,7 +110,7 @@ const One = (props: Props) => {
         data: {
           label: pid ?? "",
           data,
-          registration: currentRegistration?._id,
+          registration: registrationId,
         },
       });
       setArchiveData(archive.data[pid!] ?? []);
@@ -167,7 +170,7 @@ const One = (props: Props) => {
         data: {
           label: pid ?? "",
           data,
-          registration: currentRegistration?._id,
+          registration: registrationId,
         },
       });
       setArchiveData(archive.data[pid!] ?? []);

@@ -14,6 +14,7 @@ const KNOWN_PATH_SEGMENTS = new Set([
   "courses",
   "archive",
   "myArchive",
+  "childArchive",
   "docs",
   "forms",
   "notifications",

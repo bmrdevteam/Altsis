@@ -19,12 +19,16 @@ export type TAuthStudent = "undefined" | "view" | "viewAndEdit";
 
 export type TAuthManager = "undefined" | "viewAndEdit";
 
+/** 학부모는 자녀의 기록을 보기만 한다 */
+export type TAuthParent = "undefined" | "view";
+
 export type TSchoolFormArchiveItem = {
   label: string;
   dataType: "array" | "object";
   fields: TSchoolFormArchiveField[];
   authTeacher: TAuthTeacher;
   authStudent: TAuthStudent;
+  authParent?: TAuthParent;
   authManager: TAuthManager;
 };
 
@@ -132,6 +136,8 @@ export type TSchool = {
   boardEnabled?: boolean;
   aiEnabled?: boolean;
   goalsEnabled?: boolean;
+  /** 학부모에게 여는 화면. 값이 없으면 열림 */
+  parentAccess?: { courses?: boolean };
   boardCreationPermission?: {
     teacher: boolean;
     student: boolean;
@@ -221,3 +227,12 @@ export const getAuthManager = (text: string) => {
   if (text === "") return undefined;
   return (textAuthManagerMap.get(text) ?? "undefined") as TAuthManager;
 };
+
+export const authParentTextMap: Map<TAuthParent, string> = new Map([
+  ["undefined", "미설정"],
+  ["view", "조회"],
+]);
+export const getAuthParentText = (text?: TAuthParent) =>
+  (text && authParentTextMap.get(text)) ?? "미설정";
+export const getAuthParent = (text: string): TAuthParent =>
+  text === "조회" ? "view" : "undefined";

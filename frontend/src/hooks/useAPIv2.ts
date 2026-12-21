@@ -1531,6 +1531,7 @@ export default function useAPIv2() {
       boardEnabled?: boolean;
       aiEnabled?: boolean;
       goalsEnabled?: boolean;
+      parentCoursesEnabled?: boolean;
     };
   }) {
     const { features } = await database.U({
@@ -1543,6 +1544,7 @@ export default function useAPIv2() {
         boardEnabled: boolean;
         aiEnabled: boolean;
         goalsEnabled: boolean;
+        parentCoursesEnabled?: boolean;
       },
     };
   }
@@ -2433,7 +2435,7 @@ export default function useAPIv2() {
     data: {
       season: string;
       user: string;
-      role: "teacher" | "student";
+      role: "teacher" | "student" | "parent";
       grade?: string;
       group?: string;
       teacher?: string;
@@ -2532,11 +2534,13 @@ export default function useAPIv2() {
       _id: string;
     };
     data: {
-      role: "teacher" | "student";
+      role: "teacher" | "student" | "parent";
       grade?: string;
       group?: string;
       teacher?: string;
       subTeacher?: string;
+      /** 학부모 사용자 _id 목록. 보내지 않으면 그대로 둔다 */
+      parents?: string[];
     };
   }) {
     const { registration } = await database.U({

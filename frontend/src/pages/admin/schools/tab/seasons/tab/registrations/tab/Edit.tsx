@@ -38,6 +38,9 @@ import Select from "components/select/Select";
 import _ from "lodash";
 import Autofill from "components/input/Autofill";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import ParentPicker from "../ParentPicker";
+import { parentOptions } from "../parentLinks";
+import { TRegistrationParent, TRegistrationRole } from "types/registrations";
 
 type Props = {
   setPopupActive: any;
@@ -48,8 +51,13 @@ type Props = {
 
 function Basic(props: Props) {
   const { RegistrationAPI } = useAPIv2();
-  const [role, setRole] = useState<"student" | "teacher">(
+  const [role, setRole] = useState<TRegistrationRole>(
     props.registrationData.role
+  );
+  const [parents, setParents] = useState<string[]>(
+    (props.registrationData.parents ?? []).map(
+      (parent: TRegistrationParent) => parent.user
+    )
   );
   const [grade, setGrade] = useState<string>(props.registrationData.grade);
   const [group, setGroup] = useState<string>(props.registrationData.group);
@@ -117,6 +125,7 @@ function Basic(props: Props) {
                 group,
                 teacher,
                 subTeacher,
+                ...(role === "student" ? { parents } : {}),
               },
             })
               .then(() => {
@@ -148,6 +157,7 @@ function Basic(props: Props) {
             options={[
               { text: "학생", value: "student" },
               { text: "선생님", value: "teacher" },
+              { text: "학부모", value: "parent" },
             ]}
             defaultSelectedValue={role}
             appearence="flat"
@@ -234,6 +244,16 @@ function Basic(props: Props) {
             }}
           />
         </div>
+
+        {role === "student" && (
+          <div className={style.row} style={{ marginTop: "24px" }}>
+            <ParentPicker
+              options={parentOptions(props.registrationList)}
+              value={parents}
+              onChange={setParents}
+            />
+          </div>
+        )}
       </div>
     </Popup>
   );

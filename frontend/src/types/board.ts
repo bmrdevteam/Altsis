@@ -7,7 +7,7 @@ export type TMemberUser = {
   /** 서버 권한. 결재자 후보 계산에 사용한다. */
   auth?: "owner" | "admin" | "manager" | "member";
   /** 학기 등록 역할. 표시용이며 권한 저장에는 넣지 않음 */
-  role?: "teacher" | "student";
+  role?: "teacher" | "student" | "parent";
   /** 학기 등록 학년. 표시용 */
   grade?: string;
   /** 학기 등록 그룹. 표시용 */
@@ -24,6 +24,7 @@ export type TBoardMembers = {
     manager: boolean;
     teacher: boolean;
     student: boolean;
+    parent?: boolean;
   };
   users: TMemberUser[];
 };

@@ -24,7 +24,7 @@ const Alter = () => {
     schoolId: currentSchool?._id,
   });
 
-  if (!aiEnabled) return null;
+  if (!aiEnabled || currentUser?.isParent) return null;
 
   return (
     <div className={style.alterRoot}>

@@ -196,6 +196,15 @@ const School = (props: Props) => {
                     기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
                     알림: <Notifications />,
+                    학부모: (
+                      <SchoolFeatureToggle
+                        featureKey="parentCoursesEnabled"
+                        label="수업 목록"
+                        description="학부모에게 수업 목록을 엽니다."
+                        schoolData={schoolData}
+                        setSchoolData={setSchoolData}
+                      />
+                    ),
                     ...(schoolData.academyFeatures?.chatEnabled !== false
                       ? {
                           채팅: (
@@ -259,6 +268,15 @@ const School = (props: Props) => {
                     기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
                     알림: <Notifications />,
+                    학부모: (
+                      <SchoolFeatureToggle
+                        featureKey="parentCoursesEnabled"
+                        label="수업 목록"
+                        description="학부모에게 수업 목록을 엽니다."
+                        schoolData={schoolData}
+                        setSchoolData={setSchoolData}
+                      />
+                    ),
                     ...(schoolData.academyFeatures?.chatEnabled !== false
                       ? {
                           채팅: (

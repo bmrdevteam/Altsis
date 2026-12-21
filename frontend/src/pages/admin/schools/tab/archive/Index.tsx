@@ -16,6 +16,9 @@ import {
   authStudentTextMap,
   authTeacherTextMap,
   authManagerTextMap,
+  authParentTextMap,
+  getAuthParent,
+  getAuthParentText,
   getAuthStudent,
   getAuthStudentText,
   getAuthTeacher,
@@ -34,6 +37,7 @@ type parsedItem = {
   dataType: "array" | "object" | "";
   authTeacherText: string;
   authStudentText: string;
+  authParentText: string;
   authManagerText: string;
 };
 
@@ -84,6 +88,7 @@ function Archive(props: Props) {
             getAuthTeacher(parsedItem.authTeacherText) ?? "undefined",
           authStudent:
             getAuthStudent(parsedItem.authStudentText) ?? "undefined",
+          authParent: getAuthParent(parsedItem.authParentText),
           authManager:
             getAuthManager(parsedItem.authManagerText) ?? "undefined",
           fields: parsedItem.fields ?? [],
@@ -177,6 +182,7 @@ function Archive(props: Props) {
             ...formArchiveItem,
             authTeacherText: getAuthTeacherText(formArchiveItem.authTeacher),
             authStudentText: getAuthStudentText(formArchiveItem.authStudent),
+            authParentText: getAuthParentText(formArchiveItem.authParent),
             authManagerText: getAuthManagerText(formArchiveItem.authManager),
           };
         })
@@ -192,6 +198,7 @@ function Archive(props: Props) {
             ...item,
             authTeacherText: getAuthTeacherText(item.authTeacher),
             authStudentText: getAuthStudentText(item.authStudent),
+            authParentText: getAuthParentText(item.authParent),
             authManagerText: getAuthManagerText(item.authManager),
             deletedAt: new Date(item.deletedAt).toLocaleDateString("ko-KR"),
           };
@@ -241,6 +248,16 @@ function Archive(props: Props) {
               width: "120px",
               type: "select",
               option: Array.from(authStudentTextMap.values()),
+            },
+            {
+              text: "학부모 권한",
+              key: "authParentText",
+              fontSize: "12px",
+              fontWeight: "600",
+              textAlign: "center",
+              width: "120px",
+              type: "select",
+              option: Array.from(authParentTextMap.values()),
             },
             {
               text: "관리자 권한",

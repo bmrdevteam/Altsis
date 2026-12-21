@@ -488,7 +488,7 @@ const BoardManagePopup = ({
         ...u,
         role:
           u.role ||
-          (reg.role === "teacher" || reg.role === "student"
+          (reg.role === "teacher" || reg.role === "student" || reg.role === "parent"
             ? reg.role
             : undefined),
         grade: u.grade || reg.grade,
@@ -604,12 +604,18 @@ const BoardManagePopup = ({
 
     const teachers = filtered.filter((u) => u.role === "teacher");
     const students = filtered.filter((u) => u.role === "student");
+    const parents = filtered.filter((u) => u.role === "parent");
     const others = filtered.filter(
-      (u) => u.role !== "teacher" && u.role !== "student"
+      (u) => u.role !== "teacher" && u.role !== "student" && u.role !== "parent"
     );
 
     // 시즌 없이 학교 소속만 불러온 경우 role이 없을 수 있음 → 전체 목록으로 표시
-    if (teachers.length === 0 && students.length === 0 && others.length > 0) {
+    if (
+      teachers.length === 0 &&
+      students.length === 0 &&
+      parents.length === 0 &&
+      others.length > 0
+    ) {
       return (
         <>
           {renderGroupHeader("학교 소속", others)}
@@ -637,11 +643,22 @@ const BoardManagePopup = ({
             {students.map(renderRow)}
           </>
         )}
+        {parents.length > 0 && (
+          <>
+            {renderGroupHeader("학부모", parents, {
+              borderTop:
+                teachers.length > 0 || students.length > 0
+                  ? "1px solid var(--border-color)"
+                  : undefined,
+            })}
+            {parents.map(renderRow)}
+          </>
+        )}
         {others.length > 0 && (
           <>
             {renderGroupHeader("기타", others, {
               borderTop:
-                teachers.length > 0 || students.length > 0
+                teachers.length > 0 || students.length > 0 || parents.length > 0
                   ? "1px solid var(--border-color)"
                   : undefined,
             })}

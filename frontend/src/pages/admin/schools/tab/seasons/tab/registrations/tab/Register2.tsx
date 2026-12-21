@@ -27,6 +27,7 @@
  *
  */
 
+import { TRegistrationRole } from "types/registrations";
 import { useState, useRef, useEffect } from "react";
 import { isSelectableUser } from "components/userActivation/userActivation";
 import _ from "lodash";
@@ -54,7 +55,7 @@ type Props = {
 };
 
 type TRegistrationInfo = {
-  role: "student" | "teacher";
+  role: TRegistrationRole;
   grade?: string;
   group?: string;
   teacher?: string;
@@ -239,6 +240,7 @@ function Basic(props: Props) {
                 options={[
                   { text: "학생", value: "student" },
                   { text: "선생님", value: "teacher" },
+                  { text: "학부모", value: "parent" },
                 ]}
                 appearence="flat"
                 label="역할"

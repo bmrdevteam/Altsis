@@ -1,6 +1,7 @@
 import Svg from "../../assets/svg/Svg";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
+import { parentNavLinks } from "./parentNav";
 
 export interface INavLink {
   title: string;
@@ -60,8 +61,13 @@ export const SidebarData = (auth: string, role?: string): any => {
     icon: <Svg type="eventCalendar" />,
   });
 
+  // 학부모: 수업(학교가 연 경우)·자녀 기록·문서
+  if (currentRegistration?.role === "parent") {
+    data.push(...parentNavLinks(currentSchool));
+  }
+
   // 수업·기록·문서는 활성화된 시즌 등록이 있을 때만
-  if (currentRegistration) {
+  if (currentRegistration && currentRegistration.role !== "parent") {
     data.push({
       title: "courses",
       name: "수업",
