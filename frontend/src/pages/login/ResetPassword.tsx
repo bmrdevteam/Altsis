@@ -64,7 +64,9 @@ const ResetPassword = () => {
   return (
     <div className={style.section}>
       <div className={style.container}>
-        <div className={style.title}>{token ? "새 비밀번호" : "비밀번호 찾기"}</div>
+        <div className={style.title}>
+          {token ? "새 비밀번호" : "비밀번호 찾기"}
+        </div>
         <div style={{ display: "flex", gap: "12px", flexDirection: "column" }}>
           <p className={style.error} role="status">
             {notice}
@@ -89,7 +91,11 @@ const ResetPassword = () => {
                 }}
                 style={{ borderRadius: "8px" }}
               />
-              <Button onClick={savePassword} disabled={busy} style={{ borderRadius: "8px" }}>
+              <Button
+                onClick={savePassword}
+                disabled={busy}
+                style={{ borderRadius: "8px" }}
+              >
                 저장
               </Button>
             </>
@@ -103,14 +109,22 @@ const ResetPassword = () => {
                 }}
                 style={{ borderRadius: "8px" }}
               />
-              <Button onClick={requestMail} disabled={busy} style={{ borderRadius: "8px" }}>
+              <Button
+                onClick={requestMail}
+                disabled={busy}
+                style={{ borderRadius: "8px" }}
+              >
                 메일 받기
               </Button>
             </>
           )}
         </div>
         <div style={{ height: "8px" }}></div>
-        <Button type="ghost" onClick={toLogin} style={{ borderRadius: "8px", height: "42px" }}>
+        <Button
+          type="ghost"
+          onClick={toLogin}
+          style={{ borderRadius: "8px", height: "42px" }}
+        >
           로그인
         </Button>
       </div>
