@@ -203,9 +203,7 @@ export const hasAlterProductIntent = (message = "") => {
     return true;
   }
   if (
-    /(보드|기록|일정|목표|수업|문서|학기|양식).{0,8}(은|는|을|를)?\s*어디(서|로)/.test(
-      text
-    )
+    /어디(서|에서|에|로)\s*(봐|보|볼|확인|입력|하|해|찾|있|들어가|바꾸|설정)|어느\s*메뉴/.test(text) // 무엇이든 위치를 물으면 안내(where-to-find). 「출결은 어디서 봐요?」가 낱말 목록 밖이라 「할 수 없습니다」로 끝났다(12-21 챗봇 측정)
   ) {
     return true;
   }
