@@ -263,6 +263,11 @@ const Chat = () => {
     setChatWindowActive((prev) => !prev);
   };
 
+  // 학부모는 보드 채팅만 쓴다(일반 채팅 API는 학부모에게 닫혀 있다)
+  if (currentUser?.isParent) {
+    return null;
+  }
+
   // Don't render if chat is not enabled at school or academy level
   if (
     currentSchool?.chatEnabled === false ||

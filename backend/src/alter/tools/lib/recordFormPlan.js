@@ -63,6 +63,8 @@ const cleanItem = (item = {}) => ({
   fields: (Array.isArray(item.fields) ? item.fields : []).map(cleanField),
   authTeacher: TEACHER.includes(item.authTeacher) ? item.authTeacher : "undefined",
   authStudent: STUDENT.includes(item.authStudent) ? item.authStudent : "undefined",
+  // Alter는 학부모 권한을 고치지 않는다. 다른 권한을 고칠 때 지워지지 않게 그대로 둔다.
+  authParent: item.authParent === "view" ? "view" : "undefined",
   authManager: MANAGER.includes(item.authManager) ? item.authManager : "undefined",
 });
 export const cleanList = (rows) => (Array.isArray(rows) ? rows : []).map(cleanItem);

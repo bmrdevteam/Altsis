@@ -1,0 +1,53 @@
+/**
+ * 학부모의 사이드바(#2363): 수업(학교가 열어 둔 경우), 자녀 기록(조회 권한이 있는 양식만), 문서.
+ * 일정·보드는 SidebarData가 모든 역할에 공통으로 넣는다.
+ */
+import Svg from "../../assets/svg/Svg";
+import { TSchool } from "types/schools";
+import type { INavLink } from "./SidebarData";
+
+/** 학부모가 볼 수 있는 기록 양식 이름 */
+export const parentArchiveLabels = (
+  school?: Pick<TSchool, "formArchive"> | null
+): string[] =>
+  (school?.formArchive ?? [])
+    .filter((form) => form.authParent === "view")
+    .map((form) => form.label);
+
+export const parentNavLinks = (
+  school?: Pick<TSchool, "formArchive" | "parentAccess"> | null
+): INavLink[] => {
+  const links: INavLink[] = [];
+  if (school?.parentAccess?.courses !== false) {
+    links.push({
+      title: "courses",
+      name: "수업",
+      path: "/courses/list",
+      icon: <Svg type="menuBook" />,
+      matchPaths: ["courses"],
+    });
+  }
+  const labels = parentArchiveLabels(school);
+  if (labels.length > 0) {
+    links.push({
+      title: "childArchive",
+      name: "기록",
+      path: `/childArchive/${labels[0]}`,
+      icon: <Svg type="editNote" />,
+      matchPaths: ["childArchive"],
+      subLink: labels.map((label) => ({
+        title: label,
+        name: label,
+        path: `/childArchive/${label}`,
+        icon: <Svg type="file" />,
+      })),
+    });
+  }
+  links.push({
+    title: "docs",
+    name: "문서",
+    path: "/docs",
+    icon: <Svg type="article" />,
+  });
+  return links;
+};

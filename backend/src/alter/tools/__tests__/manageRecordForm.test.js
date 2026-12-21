@@ -155,6 +155,7 @@ describe("manage_record_form(#1159 P0-1)", () => {
       ],
       authTeacher: "viewAndEditMyStudents",
       authStudent: "undefined",
+      authParent: "undefined",
       authManager: "undefined",
     });
     // 바꾸지 않은 항목의 칸·합산 설정은 그대로 간다.
