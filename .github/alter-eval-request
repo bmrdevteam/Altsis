@@ -1,2 +1,2 @@
-/alter-eval set=skill
-# 5단계 스킬 칩 24문제(묶음 꼴 고친 뒤, #2350), 12-21
+/alter-eval set=skill-agent
+# 5단계 같은 24문제 에이전트판, 12-21
