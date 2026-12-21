@@ -67,7 +67,9 @@ export const isOwnEnrollmentQuery = (user, query) => sameId(query?.student, user
  *
  *  - 내 수강(student가 나): 늘 읽는다.
  *  - 수업 명부(syllabus): 그 수업 교사, 그 학교 관리자, 그 학기에 등록된 사람(수업 목록을 보는 사람과 같다).
- *  - 학기 안 한 사람의 수강(season + student): 그 학교 관리자, 그 학기에 등록된 사람(남의 일정 보기와 같다).
+ *  - 학기 안 한 사람의 수강(season + student): 그 학교 관리자, 그 학기에 등록된 사람(남의 일정 보기와 같다),
+ *    그 학생의 학부모(parentOfStudent).
+ *  - "그 학기에 등록된 사람"(viewerInSeason)은 교사·학생이다. 학부모 등록은 세지 않는다: 학부모는 자녀의 수강만 본다.
  *  - 학기 전체(season만): 그 학교 관리자.
  *  - 학기·수업 없이 남의 수강이나 전체: 아카데미 관리자만.
  *
@@ -77,10 +79,11 @@ export const isOwnEnrollmentQuery = (user, query) => sameId(query?.student, user
  *   syllabus?: { school?: unknown, season?: unknown, teachers?: Array<{ _id?: unknown }> } | null,
  *   season?: { school?: unknown } | null,
  *   viewerInSeason?: boolean,
+ *   parentOfStudent?: boolean,
  * }} args 컨트롤러가 query.syllabus면 그 수업을, 학기가 정해지면 그 학기와 내 등록 여부를 읽어 넘긴다.
  * @returns {{ ok: true, filter: object } | { ok: false, status: number, message: string }}
  */
-export const decideEnrollmentListAccess = ({ user, query, syllabus = null, season = null, viewerInSeason = false }) => {
+export const decideEnrollmentListAccess = ({ user, query, syllabus = null, season = null, viewerInSeason = false, parentOfStudent = false }) => {
   if (!user?._id) return deny(403, PERMISSION_DENIED);
   const filter = { ...query };
   if (isOwnEnrollmentQuery(user, query)) return { ok: true, filter };
@@ -95,7 +98,7 @@ export const decideEnrollmentListAccess = ({ user, query, syllabus = null, seaso
     return manager || teaches || viewerInSeason ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
   }
   if (season) {
-    if (query.student) return manager || viewerInSeason ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
+    if (query.student) return manager || viewerInSeason || parentOfStudent ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
     return manager ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
   }
   return user.auth === "admin" ? { ok: true, filter } : deny(403, PERMISSION_DENIED);

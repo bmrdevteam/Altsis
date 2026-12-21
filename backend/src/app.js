@@ -20,6 +20,7 @@ import { mcpParseError } from "./routes/alterMcpHandler.js";
 import { wellKnownRouter } from "./routes/oauth.js";
 import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
 import { rejectOperatorQuery } from "./middleware/queryShape.js";
+import { parentGuard } from "./middleware/parentGuard.js";
 
 /* logger */
 import morgan from "morgan";
@@ -119,6 +120,9 @@ app.use(wellKnownRouter);
 
 /* 주소 쿼리의 $ 키(?id[$ne]=)는 DB 조건으로 읽힐 수 있어 라우터 전에 막는다. */
 app.use("/api", rejectOperatorQuery);
+
+/* 학부모 전용 계정은 허용 목록의 API만 지난다(#2363). */
+app.use("/api", parentGuard);
 
 routers.forEach((router) => {
   app.use("/api/" + router.label, router.routes);

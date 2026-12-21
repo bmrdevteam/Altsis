@@ -48,9 +48,16 @@ export const listEnrollmentsFor = async (user, rawQuery) => {
     !own && query.syllabus ? await Syllabus(academyId).findById(query.syllabus).select("school season teachers").lean() : null;
   const seasonId = own ? null : syllabus?.season ?? query.season;
   const season = !syllabus && seasonId ? await Season(academyId).findById(seasonId).select("school").lean() : null;
-  const viewerInSeason = seasonId ? Boolean(await Registration(academyId).exists({ season: seasonId, user: user._id })) : false;
+  // 학부모 등록은 "그 학기 구성원"으로 세지 않는다. 학부모는 자녀의 수강만 읽는다.
+  const viewerInSeason = seasonId
+    ? Boolean(await Registration(academyId).exists({ season: seasonId, user: user._id, role: { $ne: "parent" } }))
+    : false;
+  const parentOfStudent =
+    !viewerInSeason && seasonId && query.student
+      ? Boolean(await Registration(academyId).exists({ season: seasonId, user: query.student, "parents.user": user._id }))
+      : false;
 
-  const access = decideEnrollmentListAccess({ user, query, syllabus, season, viewerInSeason });
+  const access = decideEnrollmentListAccess({ user, query, syllabus, season, viewerInSeason, parentOfStudent });
   if (!access.ok) return { status: access.status, body: { message: access.message } };
 
   const enrollments = await Enrollment(academyId).find(access.filter).select("-evaluation").lean();

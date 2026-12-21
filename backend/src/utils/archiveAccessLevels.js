@@ -17,6 +17,7 @@ const NO_TEACHER_ACCESS = Object.freeze({ scope: "", canEdit: false });
 
 export const ARCHIVE_TEACHER_LEVELS = Object.freeze(["undefined", ...Object.keys(TEACHER_ACCESS)]);
 export const ARCHIVE_STUDENT_LEVELS = Object.freeze(["undefined", "view", "viewAndEdit"]);
+export const ARCHIVE_PARENT_LEVELS = Object.freeze(["undefined", "view"]);
 export const ARCHIVE_MANAGER_LEVELS = Object.freeze(["undefined", "viewAndEdit"]);
 
 /** 항목의 교사 권한: 범위와 쓰기 여부. 권한이 없으면 scope가 "". */
@@ -28,3 +29,6 @@ export const studentCanViewArchive = (item) => item?.authStudent === "view" || i
 
 /** 학교 관리자가 이 항목을 보고 고칠 수 있는지(관리자는 보기와 쓰기가 한 권한). */
 export const managerCanUseArchive = (item) => item?.authManager === "viewAndEdit";
+
+/** 학부모가 자녀 기록의 이 항목을 볼 수 있는지. 학부모는 보기만 한다. */
+export const parentCanViewArchive = (item) => item?.authParent === "view";
