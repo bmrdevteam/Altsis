@@ -45,6 +45,7 @@ const idleResult = (text, extra = {}) => ({
   draft: extra.draft || null,
   images: extra.images || [],
   confirmation: extra.confirmation || null,
+  ask: extra.ask || null,
 });
 
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
@@ -79,6 +80,8 @@ export const runChatAgent = (args = {}) =>
     // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.
     // 규칙이 짐작한 스킬이 이 사람 역할에 없으면(학생의 「결석계 써 줘」) 거절하지 않고 모델이 할 수 있는 길로 간다.
     // 사용자가 고른 스킬이 아니라 규칙의 짐작이라, 짐작이 틀린 값을 사용자에게 거절로 보이면 안 된다.
+    // 문맥 단계가 코드로 되묻기를 정했으면(기안문 빠진 날짜·금액, #2291) 모델을 부르지 않고 그 카드로 끝낸다.
+    if (dispatched?.ask) return idleResult(dispatched.ask.question || dispatched.text, { ask: dispatched.ask });
     if (dispatched && dispatched.reasonCode !== "NEED_CONTEXT" && !RULE_GUESS_DENIALS.has(dispatched.reasonCode)) {
       return idleResult(dispatched.text, {
         toolNames: dispatched.executed ? ["use_skill"] : [],
