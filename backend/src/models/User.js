@@ -53,6 +53,7 @@ import { validate } from "../utils/validate.js";
  * @prop {string?} calendar - 개인 캘린더 공유 ID
  * @prop {boolean} isActive=true - 계정 활성 여부. false면 로그인할 수 없고 활성 사용자(과금) 수에서 빠진다
  * @prop {Date?} deactivatedAt - 마지막으로 비활성화한 시각
+ * @prop {boolean} isParent=false - 학부모 전용 계정. 허용 목록의 API만 쓴다(services/parentAccess.js). 학기 등록에 따라 맞춰진다
  *
  */
 const userSchema = mongoose.Schema(
@@ -104,6 +105,7 @@ const userSchema = mongoose.Schema(
     profile: String,
     isActive: { type: Boolean, default: true },
     deactivatedAt: { type: Date, default: null },
+    isParent: { type: Boolean, default: false },
     academyId: String,
     academyName: String,
     // deprecated

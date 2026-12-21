@@ -11,6 +11,7 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { REGISTRATION_ROLES } from "../services/parentAccess.js";
 
 /**
  * @memberof Models.Registration
@@ -30,6 +31,15 @@ const memoSchema = mongoose.Schema({
   memo: String,
 });
 
+const parentSchema = mongoose.Schema(
+  {
+    user: { type: mongoose.Types.ObjectId, required: true },
+    userId: String,
+    userName: String,
+  },
+  { _id: false }
+);
+
 /**
  * @memberof Models.Registration
  * @typedef TRegistration
@@ -45,7 +55,7 @@ const memoSchema = mongoose.Schema({
  * @prop {ObjectId} user - user._id
  * @prop {string} userId - user.userId
  * @prop {string} userName - user.userName
- * @prop {"student"|"teacher"} role="student" - 역할
+ * @prop {"student"|"teacher"|"parent"} role="student" - 역할
  * @prop {string?} grade - 학년
  * @prop {string?} group - 그룹
  * @prop {ObjectId?} teacher - teacher(user)._id
@@ -54,6 +64,7 @@ const memoSchema = mongoose.Schema({
  * @prop {ObjectId?} subTeacher - subTeacher(user)._id
  * @prop {string?} subTeacherId - subTeacher(user).userId
  * @prop {string?} subTeacherName - subTeacher(user).userName
+ * @prop {{user: ObjectId, userId: string, userName: string}[]} parents - 이 학생의 학부모(학생 등록에만 쓴다). 담임처럼 이 학생의 기록·문서를 본다
  * @prop {boolean} isActivated - season.isActivated
  * @prop {TMemo[]} memos
  * @prop {boolean} permissionSyllabusV2=false - 수업 개설 권한; season.permissionSyllabusV2에 의해 설정된다
@@ -84,7 +95,7 @@ const registrationSchema = mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ["student", "teacher"],
+    enum: [...REGISTRATION_ROLES],
     default: "student",
     required: true,
   },
@@ -96,6 +107,7 @@ const registrationSchema = mongoose.Schema({
   subTeacher: mongoose.Types.ObjectId,
   subTeacherId: String,
   subTeacherName: String,
+  parents: { type: [parentSchema], default: [] },
   isActivated: {
     type: Boolean,
     default: false,
@@ -121,6 +133,9 @@ const registrationSchema = mongoose.Schema({
 registrationSchema.index({
   user: 1,
 });
+
+/* 학부모가 자기 자녀의 등록을 찾는다 */
+registrationSchema.index({ "parents.user": 1 }, { sparse: true });
 
 registrationSchema.index(
   {

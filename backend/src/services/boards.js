@@ -3,6 +3,7 @@
  * @namespace Services.BoardService
  */
 
+import { isParentAccount } from "./parentAccess.js";
 import { Registration, User } from "../models/index.js";
 import {
   isSeasonScopedBoard,
@@ -371,10 +372,18 @@ const matchesBoardMembership = (
   if (isSchoolManager(user, boardSchoolRef(board)) && members.groups?.manager) return true;
   if (role === "teacher" && members.groups?.teacher) return true;
   if (role === "student" && members.groups?.student) return true;
+  if (role === "parent" && members.groups?.parent) return true;
 
   // 규칙 A: 시즌 role이 없을 때만, 학교 소속이면 학교 보드 접근.
   // role을 아는 사용자는 위의 역할별 그룹 설정만 따른다. 교사 그룹만 켠 보드가 학생에게 열리지 않게 한다.
-  if (!role && grantsSchoolAffiliationAccess(board, user, members.groups)) return true;
+  // 학부모 전용 계정은 학교 구성원이 아니므로 이 규칙에 들지 않는다(학부모 그룹이 켜진 보드만 본다).
+  if (
+    !role &&
+    !isParentAccount(user) &&
+    grantsSchoolAffiliationAccess(board, user, members.groups)
+  ) {
+    return true;
+  }
 
   return false;
 };
@@ -544,8 +553,9 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
       !isSeasonScopedBoard(board) &&
       (members.groups?.teacher || members.groups?.student)
     ) {
+      // 학부모 전용 계정은 학교 구성원이 아니다. 교사·학생 그룹을 켰다고 학부모가 딸려 들어오지 않게 한다.
       const schoolUsers = await User(academyId)
-        .find({ "schools.schoolId": board.schoolId })
+        .find({ "schools.schoolId": board.schoolId, isParent: { $ne: true } })
         .select("_id userId userName")
         .lean();
       for (const u of schoolUsers) {
@@ -556,6 +566,20 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
             userName: u.userName,
           });
         }
+      }
+    }
+
+    // 학부모 그룹: 그 학교(시즌 보드면 그 학기)에 학부모로 등록된 사람
+    if (members.groups?.parent) {
+      const parentQuery = { schoolId: board.schoolId, role: "parent", isActivated: true };
+      if (isSeasonScopedBoard(board)) parentQuery.season = board.season;
+      else if (effectiveSeasonId) parentQuery.season = effectiveSeasonId;
+      const parentRegistrations = await Registration(academyId)
+        .find(parentQuery)
+        .select("user userId userName")
+        .lean();
+      for (const reg of parentRegistrations) {
+        pushUniqueMember(users, { _id: reg.user, userId: reg.userId, userName: reg.userName });
       }
     }
   }

@@ -4,6 +4,12 @@
  * @see TSeason in {@link Models.Season}
  */
 import { logger } from "../log/logger.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
+import {
+  isParentAccount,
+  registrationsVisibleToParent,
+  withoutParentLinks,
+} from "../services/parentAccess.js";
 import _ from "lodash";
 import {
   Season,
@@ -540,12 +546,18 @@ export const find = async (req, res) => {
           "subTeacherId",
           "subTeacherName",
           "group",
+          "parents",
         ]);
       return res.status(200).send({
         season,
         registrations: await annotateRegistrationsUserActive(
           req.user.academyId,
-          registrations
+          /* 학부모에게는 자기 등록과 자녀의 등록만 보낸다. 학부모 연결은 학교 관리자와 학부모 본인에게만 보인다 */
+          isParentAccount(req.user)
+            ? registrationsVisibleToParent(registrations, req.user._id)
+            : isSchoolManager(req.user, season.school)
+            ? registrations
+            : withoutParentLinks(registrations)
         ),
       });
     }

@@ -5,6 +5,7 @@
  */
 
 import { logger } from "../log/logger.js";
+import { isParentOf } from "../services/parentAccess.js";
 import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
 import { Registration } from "../models/Registration.js";
@@ -192,7 +193,7 @@ export const findByRegistration = async (req, res) => {
       studentRegistration,
       (self) => !self
     );
-    if (!facts.self && !facts.teacher) {
+    if (!facts.self && !facts.teacher && !isParentOf(studentRegistration, req.user._id)) {
       return res
         .status(404)
         .send({ message: __NOT_FOUND("registration(teacher)") });

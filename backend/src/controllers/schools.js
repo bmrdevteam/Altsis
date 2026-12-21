@@ -10,6 +10,7 @@
  * @typedef {import('../models/School.js').TLink} TLink
  */
 
+import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
 import _ from "lodash";
 import {
@@ -473,11 +474,15 @@ export const updateFeatureFlags = async (req, res) => {
     if (typeof req.body.goalsEnabled === "boolean") {
       updateData.goalsEnabled = req.body.goalsEnabled;
     }
+    /* 학부모에게 수업 목록을 열지 */
+    if (typeof req.body.parentCoursesEnabled === "boolean") {
+      updateData["parentAccess.courses"] = req.body.parentCoursesEnabled;
+    }
 
     if (Object.keys(updateData).length === 0) {
       return res.status(400).send({
         message: FIELD_REQUIRED(
-          "chatEnabled|boardEnabled|aiEnabled|goalsEnabled"
+          "chatEnabled|boardEnabled|aiEnabled|goalsEnabled|parentCoursesEnabled"
         ),
       });
     }
@@ -497,6 +502,7 @@ export const updateFeatureFlags = async (req, res) => {
         boardEnabled: school.boardEnabled,
         aiEnabled: school.aiEnabled,
         goalsEnabled: school.goalsEnabled !== false,
+        parentCoursesEnabled: parentCoursesOpen(school),
       },
     });
   } catch (err) {
