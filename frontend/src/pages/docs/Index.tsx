@@ -177,8 +177,8 @@ function Docs() {
   const onPaper = shownTab !== "appr";
   const canRequest = settings.request && !!rid && onPaper && !isParent;
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
-  // 발급 길이 아직 없는 양식(신청·바로 발급 모두 꺼짐)은 학교 관리자가 이 화면에서 바로 켤 수 있게 한다.
-  const canSetUp = manager && !!formData?._id && onPaper && !settings.request && !settings.direct;
+  // 학교 관리자는 이 화면에서 발급 설정을 켜고 끄고 고친다(켠 뒤에도 단추가 남아야 다시 바꿀 수 있다, #2370).
+  const canSetUp = manager && !!formData?._id && onPaper;
 
   const body = () => {
     if (loading) return <Loading height={"calc(100vh - 55px)"} />;

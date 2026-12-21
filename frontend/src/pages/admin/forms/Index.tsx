@@ -57,6 +57,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import FormIssuePopup from "./FormIssuePopup";
+import { sourceFormOf } from "./sourceForm";
 
 import { freeImportTitle, readImportedForm } from "utils/formImport";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -80,7 +81,7 @@ const FORM_TYPE_CHIPS = [
 
 const Forms = (props: Props) => {
   const location = useLocation();
-  const [formList, setFormList] = useState([]);
+  const [formList, setFormList] = useState<any[]>([]);
   const search = useSearch(formList);
   const { FormAPI } = useAPIv2();
   const { currentUser } = useAuth();
@@ -836,7 +837,10 @@ const Forms = (props: Props) => {
                           key: "permission",
                           text: "권한",
                           onClick: (e: any) => {
-                            setPermissionForm(e);
+                            // 표가 넘기는 줄은 펼친 모양이라 원래 양식을 찾아 넘긴다(./sourceForm.ts)
+                            const source = sourceFormOf(formList, e);
+                            if (!source) return;
+                            setPermissionForm(source);
                             setPermissionPopupActive(true);
                           },
                           width: "80px",
@@ -847,7 +851,7 @@ const Forms = (props: Props) => {
                           type: "button",
                           key: "issue",
                           text: "발급",
-                          onClick: (e: any) => setIssueForm(e),
+                          onClick: (e: any) => setIssueForm(sourceFormOf(formList, e) ?? null),
                           width: "80px",
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
