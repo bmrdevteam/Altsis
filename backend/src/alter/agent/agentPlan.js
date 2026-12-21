@@ -20,14 +20,21 @@ import { workDeps } from "../routing/rules/intent.js";
 import { WORK_SKILLS } from "../skills/work/index.js";
 import { createAgentTools, toRuntimeTool } from "../tools/registry.js";
 import useSkillTool from "../tools/defs/useSkill.tool.js";
-import { lastAssistantText } from "./historyText.js";
+import { encodePlan, PLAN_GO, PLAN_MAX_STEPS, PLAN_QUESTION, planToolNames } from "./planReply.js";
+
+// 계획 카드 기록 읽기(가벼운 모듈, services/alterAiTask.js도 씀)를 여기서도 그대로 내보낸다.
+export { encodePlan, PLAN_AI_TASK, PLAN_GO, PLAN_QUESTION, planAiTaskFrom, planGoFrom, planStepTools, planToolNames } from "./planReply.js";
 import { buildTurnTools } from "./turnTools.js";
 
-export const PLAN_QUESTION = "이렇게 할까요?";
-export const PLAN_GO = "진행";
+/**
+ * 계획 단계 도구 → 바깥 AI에 맡길 수 있는 결과물(alter/aiTask/contract.js AI_TASK_KINDS). 결과물 단계가 없는 계획(일정 넣기·글 올리기)은
+ * 바깥 AI가 할 것이 없어 단추를 두지 않는다.
+ */
+const AI_TASK_OF_TOOL = Object.freeze({ write_document: "document", make_web_app: "document", create_activity: "activity", generate_image: "image", web_search: "research" });
+export const planAiTaskKind = (plan) => plan.steps.map((step) => AI_TASK_OF_TOOL[step.tool]).find(Boolean) || null;
 /** 계획과 상관없이 실행에 늘 싣는 도구: 되묻기와 화면 읽기. */
 export const PLAN_CORE_TOOLS = Object.freeze(["ask_user", "get_current_screen"]);
-const MAX_STEPS = 5;
+const MAX_STEPS = PLAN_MAX_STEPS;
 const MAX_READS = 6;
 const DESC_CHARS = 90;
 const PLAN_TIMEOUT_MS = 8000;
@@ -106,7 +113,7 @@ export const parsePlan = (text, names, own = null) => {
 };
 
 /** 계획이 실행에 실을 도구 이름(단계 도구 + 읽기 도구 + 기본 도구). */
-export const planToolNames = (plan) => [...new Set([...plan.steps.map((step) => step.tool), ...plan.reads])];
+
 
 /** 저장이 있거나 단계가 둘 이상이면 카드로 확인받는다. 읽기 한 번은 카드 없이 바로 그 도구로 한다. */
 export const planNeedsCard = (plan, tools) => {
@@ -161,68 +168,10 @@ export const planCardResult = (plan, usage) => {
       multiple: false,
       allowText: false, // 고치려면 새로 말한다(입력 칸을 더 두지 않음)
       decideForMe: false,
+      ...(planAiTaskKind(plan) ? { aiTask: planAiTaskKind(plan) } : {}),
     },
     plannedSteps: plan.steps.length,
   };
-};
-
-/** 카드 보기 ref: 도구 이름과 단계(도구·사용자 말)를 base64url JSON 하나로. 화면이 기록 줄 「진행(ref …)」에 그대로 적는다. */
-export const encodePlan = (plan) =>
-  Buffer.from(JSON.stringify({ t: planToolNames(plan), s: plan.steps.map((step) => [step.tool, step.quote]) }), "utf8").toString("base64url");
-
-const decodePlan = (ref) => {
-  try {
-    const value = JSON.parse(Buffer.from(ref, "base64url").toString("utf8"));
-    const tools = Array.isArray(value?.t) ? value.t.filter((name) => typeof name === "string" && /^[a-z0-9_]{1,64}$/.test(name)) : [];
-    const steps = Array.isArray(value?.s)
-      ? value.s
-          .filter((one) => Array.isArray(one) && typeof one[0] === "string" && typeof one[1] === "string")
-          .slice(0, MAX_STEPS)
-          .map(([tool, quote]) => ({ tool: tool.slice(0, 64), quote: quote.slice(0, 80) }))
-      : [];
-    return tools.length ? { tools, steps } : null;
-  } catch {
-    return null;
-  }
-};
-
-/** 계획 카드 답의 단계 도구 이름(측정 살핌용: 이름만, 사용자 말은 싣지 않음). 계획 카드가 아니면 null. */
-export const planStepTools = (ask) => {
-  const option = String(ask?.id || "").startsWith("plan-") ? ask.options?.[0] : null;
-  const coded = option?.ref ? decodePlan(option.ref) : null;
-  return coded ? coded.steps.map((step) => step.tool) : null;
-};
-
-const REF_RE = /\(ref ([A-Za-z0-9_-]{8,3000})\)/;
-
-/**
- * 「진행」을 누른 턴인가. 맞으면 앞 계획 카드의 도구 이름, 단계 글, 처음 요청과 그 앞 기록을 돌려준다. 아니면 null.
- * 기록 꼴: 사용자 처음 요청 → Alter 「이렇게 할까요?\n1. …\n\n[보인 보기] 진행(ref a,b)」 → 사용자 「진행」.
- */
-export const planGoFrom = (message, history = []) => {
-  if (String(message || "").trim() !== PLAN_GO) return null;
-  const last = lastAssistantText(history);
-  if (!last.startsWith(PLAN_QUESTION)) return null;
-  const ref = REF_RE.exec(last);
-  const coded = ref ? decodePlan(ref[1]) : null;
-  if (!coded) return null;
-  const rows = Array.isArray(history) ? history : [];
-  const at = rows.map((row) => row?.role).lastIndexOf("assistant");
-  const askedAt = rows
-    .slice(0, Math.max(0, at))
-    .map((row, i) => (row?.role === "user" && String(row.content || "").trim() && String(row.content).trim() !== PLAN_GO ? i : -1))
-    .filter((i) => i >= 0)
-    .pop();
-  if (askedAt == null) return null;
-  const asked = rows[askedAt];
-  const steps = last
-    .split("\n")
-    .slice(1)
-    .filter((line) => /^\d+\.\s/.test(line.trim()))
-    .map((line) => line.trim());
-  // 실행은 처음 요청을 새로 받은 것처럼 한다: 그 앞 대화만 기록으로 넘겨, 카드와 「진행」이 되묻기 답으로 합쳐지지 않게.
-  const planned = coded.steps.map((step, i) => ({ ...step, purpose: String(steps[i] || "").replace(/^\d+\.\s*/, "") || step.quote }));
-  return { tools: coded.tools, steps, planned, request: String(asked.content).trim(), before: rows.slice(0, askedAt) };
 };
 
 /**
