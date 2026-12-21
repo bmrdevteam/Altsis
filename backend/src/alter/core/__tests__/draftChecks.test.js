@@ -35,4 +35,12 @@ describe("초안 정적 검사(이음오피스 7)", () => {
     expect(droppedGivenValues({ request, before, after: "The parent meeting is on December 22 (추후 안내)." }).length).toBeGreaterThan(0);
     expect(droppedGivenValues({ request, before, after: "The parent meeting will be held on December 22 at 1 pm." })).toEqual([]);
   });
+
+  test("근거가 단위 없이 숫자만 준 금액·인원은 쉼표·단위가 달라도 근거가 있다(2026-12-21 sk-resp-refine)", () => {
+    expect(unsourcedFacts("금액은 225,000원이고 15권을 삽니다.", ["| 본문 |\n수업 교재 15권\n\n금액: 225000"])).toEqual([]);
+    expect(unsourcedFacts("정원 120명", ['{"capacity":120}'])).toEqual([]);
+    // 작은 수는 날짜·시각 숫자와 우연히 같을 수 있어 단위까지 같아야 한다.
+    expect(unsourcedFacts("정원 30명", ["12월 30일 회의"])).toEqual(["30명"]);
+    expect(unsourcedFacts("참가비 5,000원", ["금액: 50000"])).toEqual(["5,000원"]);
+  });
 });

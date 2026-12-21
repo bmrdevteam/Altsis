@@ -28,7 +28,7 @@ jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   // 칩·사용자 스킬 없이 요청 스킬(없으면 자동 판별, 그래도 없으면 chat)을 그대로 쓴다
   // 핸들러가 입력 검사에서 쓰는 스킬 확인(alter-feature-sweep 병합 뒤). 알려진 스킬만 통과한다.
   isKnownTurnSkill: (skill) => ["chat", "agent", "syllabus-draft", "evaluation-draft", "document-draft", "search"].includes(skill),
-  chatHandoff: () => null, chatAnswer: (_runAs, result) => result,
+  codeOnlyTurn: () => null, chatAnswer: (_runAs, result) => result,
   turnMessage: (_runAs, message) => message,
   resolveTurnSkill: ({ rawSkill, message, autoDetectSkill }) => {
     const skill = rawSkill || (autoDetectSkill ? mockDetectSkill(message) : null) || "chat";
