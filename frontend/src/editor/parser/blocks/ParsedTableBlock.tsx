@@ -6,6 +6,7 @@ import { matchesDataFilter } from "../../functions/dataConnFilters";
 import { isArchiveFileValue } from "../../functions/archiveImage";
 import ArchiveImage from "./ArchiveImage";
 import ParsedFileCell from "./ParsedFileCell";
+import { docFormArchive } from "../../functions/docFormArchive";
 
 type Props = {
   blockData: any;
@@ -151,8 +152,7 @@ const ParsedTableBlock = (props: Props) => {
       props.blockData.data?.dataRepeat?.by.split("//")[
         props.blockData.data?.dataRepeat?.by.split("//").length - 1
       ];
-    for (const e of currentSchool?.formArchive.find((o: any) => o.label === z)
-      ?.fields ?? []) {
+    for (const e of docFormArchive(props.dbData, props.blockData.data?.dataRepeat?.by, currentSchool).find((o: any) => o.label === z)?.fields ?? []) {
       if (e.runningTotal) {
         let track = 0;
         for (const ob of filteredRepeat) {
