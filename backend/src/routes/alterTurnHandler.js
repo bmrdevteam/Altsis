@@ -78,7 +78,7 @@ export const turnReply = (result, conversationId) => ({
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
   ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
-  ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}), // 스트림·JSON(챗봇) 모두. 측정이 Alt를 센다(챗봇이 0 Alt로 찍혔음)
+  ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}), ...(result.planMiss ? { planMiss: result.planMiss } : {}), // 측정이 Alt와 계획을 버린 까닭(agent/agentPlan.js planMiss)을 본다
   conversationId,
 });
 

@@ -55,6 +55,7 @@ export const turnRecord = (message, last) => {
     ...(done?.probe ? { probe: done.probe } : {}),
     // 계획 카드 턴: 계획한 단계의 도구 이름(agent/agentPlan.js). 사용자 말은 싣지 않는다.
     ...(planStepTools(done?.ask) ? { plan: planStepTools(done.ask) } : {}),
+    ...(done?.planMiss ? { planMiss: String(done.planMiss).slice(0, 80) } : {}),
     ms: last.ms,
     error: last.error || undefined,
   };

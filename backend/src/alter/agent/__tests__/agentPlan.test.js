@@ -84,6 +84,15 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(kept.aiTask).toBe("document");
   });
 
+  test("계획을 버린 까닭: 없는 도구면 그 이름, 아니면 SCHEMA", async () => {
+    const { planMiss } = await import("../agentPlan.js");
+    expect(planMiss('{"steps":[{"purpose":"보기","tool":"get_week_list","quote":"보여줘"}]}', ["get_calendar"])).toBe("UNKNOWN_TOOL:get_week_list");
+    expect(planMiss("모르겠어요", ["get_calendar"])).toBe("SCHEMA");
+    const prepared = { mode: "chat", ctx: { pageContext: { pageType: "calendar" }, user: { auth: "teacher" } }, input: { message: "내일 오후 3시에 교과 협의회 일정 잡아줘", history: [] }, provider: {} };
+    const out = await planTurn({ prepared, complete: async () => ({ text: '{"steps":[{"purpose":"x","tool":"nope_tool","quote":"일정 잡아줘"}],"reads":[]}', usage: { totalTokens: 5 } }) });
+    expect(out).toEqual({ usage: { totalTokens: 5 }, miss: "UNKNOWN_TOOL:nope_tool" });
+  });
+
   test("계획 비용은 실행 비용에 더한다", () => {
     const out = withPlanUsage({ tokenUsage: { totalTokens: 1000, promptTokens: 900, candidatesTokens: 100 } }, { totalTokens: 300, promptTokens: 250, candidatesTokens: 50 });
     expect(out.tokenUsage.totalTokens).toBe(1300);
@@ -136,7 +145,7 @@ describe("계획 단계(planTurn)", () => {
   });
 
   test("계획이 어긋나면 null(예전처럼 고리), 학생·대본 모델은 계획하지 않는다", async () => {
-    expect(await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), complete: async () => ({ text: "모르겠어요" }) })).toBeNull();
+    expect(await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), complete: async () => ({ text: "모르겠어요" }) })).toEqual({ miss: "SCHEMA" });
     expect(await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), skillGate: { actor: { student: true } }, complete: async () => ({ text: "{}" }) })).toBeNull();
     expect(await planTurn({ prepared: { ...prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), provider: { generate: async () => ({}) } } })).toBeNull();
   });
