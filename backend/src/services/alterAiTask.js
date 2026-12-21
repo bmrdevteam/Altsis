@@ -128,7 +128,8 @@ const reviseSource = async (academyId, user, revise) => {
 
 /** 넓힌 일(응답·학습계획서·양식·그림·웹 조사)의 요청 턴. 다시 돌릴 재료는 replay로 넘겨 턴 처리기가 숨겨 저장한다. */
 const kindTurn = async ({ academyId, user, seasonId, mode, message, history, context }, deps) => {
-  const { said } = askFromConversation(message, history);
+  // said는 선생님 말 줄의 배열이다. 글자로 그대로 끼우면 쉼표로 이어져 「선생님 요청」·카드 제목이 됐다(2026-12-22 #DPNVR).
+  const said = askFromConversation(message, history).said.join("\n");
   const people = await (deps.people || schoolPeople)(academyId, seasonId);
   const code = (deps.code || newTaskCode)();
   const built = await buildKindRequest({ academyId, user, seasonId, kind: mode.kind, mode, message, history, context, said, code, people }, deps);
