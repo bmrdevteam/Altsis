@@ -4,7 +4,7 @@
  */
 import { chipSkillId, getSkill } from "../alter/skills/registry.js";
 import { SKILL_CATALOG, SKILL_IDS, detectSkillFromMessage } from "../services/aiSkills.js";
-import { filingNeedsJudge } from "../alter/tools/lib/filingAsk.js";
+import { filingMaterialGap, filingNeedsJudge } from "../alter/tools/lib/filingAsk.js";
 import { lastAssistantText } from "../alter/agent/historyText.js";
 import { routeTurn } from "../alter/routing/routeTurn.js";
 import { answeredMessage } from "../services/alterFormResponseAsk.js";
@@ -84,6 +84,21 @@ export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContex
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
   return route.skill || route.intent || doesWork ? handoffResult() : null;
 };
+
+/**
+ * 응답 초안 칩인데 화면에도 사용자 말에도 칸에 넣을 내용이 없으면 모델 없이 채울 칸을 묻는다(Alt 0). 같은 재료 계약
+ * (tools/lib/filingAsk.js filingMaterialGap)을 칩 길은 사용자 말 그대로로 지난다. 내용이 있으면 null이고, 에이전트가
+ * 내용을 material로 옮기며 빠진 사실(missing)을 본다(2026-12-21 측정 sk-resp-thin: 되묻기 하나에 3.38 Alt).
+ */
+export const filingAskTurn = ({ skill, message = "", pageContext = {}, history = [] } = {}) => {
+  if (skill !== SKILL_IDS.FORM_RESPONSE_DRAFT) return null;
+  const gap = filingMaterialGap({ page: pageContext || {}, material: String(message || ""), priorAnswer: lastAssistantText(history) });
+  return gap ? { skill, text: gap.ask.question, review: null, draft: null, tokenUsage: null, links: [], confirmation: null, ask: gap.ask } : null;
+};
+
+/** 모델 없이 끝나는 턴: 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 둘 다 아니면 null. */
+export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
+  (rest.aiTaskMode ? null : filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
 
 /** 챗봇이 답 대신 넘김 표시를 적었으면 그 턴을 「에이전트로」 단추로 바꾼다. 다른 턴은 그대로. */
 export const chatAnswer = (runAs, result) =>

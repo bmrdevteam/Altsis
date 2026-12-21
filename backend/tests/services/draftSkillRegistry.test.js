@@ -141,3 +141,35 @@ test("review로 등록한 스킬은 review만 싣는다", () => {
     tokenUsage: null,
   });
 });
+
+describe("runDraftSkill: 모델 전에 본 입력 모자람은 답으로", () => {
+  const { runDraftSkill, NEEDS_INPUT_CODE } = require("../../src/services/aiDrafts/registry.js");
+  const { AI_ERRORS } = require("../../src/services/aiPromptPolicy.js");
+  const fail = (code) => async () => {
+    const err = new Error("점검할 문서 내용이 없습니다. 보드 문서를 열어 주세요.");
+    err.code = code;
+    throw err;
+  };
+
+  test("NEEDS_INPUT은 그 말을 답 글로 돌려준다(2026-12-21 sk-rev-thin)", async () => {
+    expect(NEEDS_INPUT_CODE).toBe(AI_ERRORS.NEEDS_INPUT);
+    await expect(runDraftSkill(fail(AI_ERRORS.NEEDS_INPUT), {})).resolves.toEqual({
+      text: "점검할 문서 내용이 없습니다. 보드 문서를 열어 주세요.",
+      draft: null,
+      review: null,
+      tokenUsage: null,
+      needsInput: true,
+    });
+  });
+
+  test("다른 오류는 그대로 던진다", async () => {
+    await expect(runDraftSkill(fail(AI_ERRORS.GENERATION_FAILED), {})).rejects.toThrow("점검할 문서");
+  });
+
+  test("문서 점검 실행기는 점검할 글이 없으면 NEEDS_INPUT으로 멈춘다", async () => {
+    const { executeDocumentReviewSkill } = require("../../src/services/aiSkills.js");
+    await expect(
+      executeDocumentReviewSkill({ academyId: "test", user: { _id: "u1" }, academy: {}, context: { pageType: "docs" }, message: "문서 점검해 줘" }),
+    ).rejects.toMatchObject({ code: AI_ERRORS.NEEDS_INPUT });
+  });
+});
