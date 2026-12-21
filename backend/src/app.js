@@ -3,6 +3,8 @@ import { sanitizeLogBody } from "./utils/sanitizeLogBody.js";
 import { redisClient, ready } from "./_database/index.js";
 
 import express from "express";
+/* async 핸들러의 거부를 오류 처리기로 보낸다(라우터 등록보다 먼저). */
+import "./utils/asyncRouteErrors.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import session from "express-session";
@@ -17,6 +19,7 @@ import { servePublic as servePublicSite } from "./controllers/sites.js";
 import { mcpParseError } from "./routes/alterMcpHandler.js";
 import { wellKnownRouter } from "./routes/oauth.js";
 import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
+import { rejectOperatorQuery } from "./middleware/queryShape.js";
 
 /* logger */
 import morgan from "morgan";
@@ -113,6 +116,9 @@ app.use(requestTracker);
 
 /* 외부 AI 앱이 찾는 OAuth 메타데이터(RFC 9728·8414의 화면 주소 아래 모양). 같은 내용이 /api/oauth 아래에도 있다. */
 app.use(wellKnownRouter);
+
+/* 주소 쿼리의 $ 키(?id[$ne]=)는 DB 조건으로 읽힐 수 있어 라우터 전에 막는다. */
+app.use("/api", rejectOperatorQuery);
 
 routers.forEach((router) => {
   app.use("/api/" + router.label, router.routes);

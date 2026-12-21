@@ -23,6 +23,7 @@ export const FILE_STORAGE_CATEGORIES = [
   { name: "AI 참고자료", prefix: (id) => `${id}/ai-ref/` },
   { name: "AI 라이브러리", prefix: (id) => `${id}/ai-library/` },
   { name: "Alter 첨부", prefix: (id) => `${id}/alter/` },
+  { name: "웹앱 파일", prefix: (id) => `${id}/apps/` },
 ];
 
 export const PROFILE_STORAGE_CATEGORIES = [
