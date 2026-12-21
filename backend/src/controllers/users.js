@@ -13,6 +13,8 @@ import _ from "lodash";
 import { Academy, AlterAccessToken, AlterConnection, AlterCustomSkill, AlterMemory, User, Registration, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
+import { changePassword } from "../services/passwordChange.js";
+import { keepSessionCurrent } from "../utils/authVersion.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { resolveTargetAcademy } from "../utils/academyScope.js";
 import { userForViewer, userListScope, usersForViewer } from "../utils/userVisibility.js";
@@ -611,33 +613,25 @@ export const updateProfile = async (req, res) => {
  *
  * @param {Object} req.body
  * @param {string} req.body.password
+ * @param {string} [req.body.currentPassword] - 본인 계정이면 필요(services/passwordChange.js)
  *
  * @param {Object} res
  *
  */
 export const updatePassword = async (req, res) => {
   try {
-    if (!("password" in req.body)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("password") });
+    const result = await changePassword({
+      actor: req.user,
+      targetId: req.params._id,
+      body: req.body,
+      findUserWithPassword: (id) =>
+        User(req.user.academyId).findById(id).select("+password"),
+    });
+    if (!result.ok) {
+      return res.status(result.status).send({ message: result.message });
     }
-    if (!validate("password", req.body.password)) {
-      return res.status(400).send({ message: FIELD_INVALID("password") });
-    }
-
-    if (req.user._id.toString() !== req.params._id) {
-      if (req.user.auth !== "admin") {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-    }
-
-    const user = await User(req.user.academyId).findById(req.params._id);
-    if (!user) {
-      return res.status(404).send({ message: __NOT_FOUND("user") });
-    }
-
-    user.password = req.body.password;
-    await user.save();
-
+    // 다른 기기의 로그인은 끝나고, 바꾼 이 세션만 이어진다.
+    if (result.isSelf) keepSessionCurrent(req, result.user);
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
