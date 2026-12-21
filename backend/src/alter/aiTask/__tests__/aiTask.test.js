@@ -2,8 +2,8 @@
  * AI 작업 요청의 계약·요청문·답변 읽기(DB 없음).
  */
 import { answerCodeIn, answerMark, hideOutgoing, newTaskCode, NUMBER_MASK, requestMark, restoreAliases } from "../contract.js";
-import { hidePeople, peopleList } from "../people.js";
-import { askFromConversation, isAsking, QUESTION_MAX, readerParts, taskTitle } from "../request.js";
+import { hidePeople, leftoverAliases, peopleList } from "../people.js";
+import { askFromConversation, importLine, isAsking, isImportLine, QUESTION_MAX, readerParts, taskTitle } from "../request.js";
 import { assembleRequest, missingSlots, missingText, NO_GUIDELINES, PART_MAX } from "../bundle.js";
 import { activityRead, ANSWER_MAX, cleanAnswer, countBlocks, DOC_CONTENT_MAX, FALLBACK_TITLE, joinContinuation, pageEnded, pageInAnswer, readDocumentAnswer, WEB_FALLBACK_TITLE } from "../answer.js";
 import { WEB_DOC_MAX_BYTES } from "../../core/webPage.js";
@@ -186,5 +186,32 @@ describe("long answers and web documents", () => {
   test("a page over the runnable size is refused, not cut", () => {
     const big = readDocumentAnswer(page("a".repeat(WEB_DOC_MAX_BYTES)));
     expect(big.error).toContain("300KB까지");
+  });
+});
+
+describe("받은 초안을 다시 맡길 때(2026-12-22 #DPNVR)", () => {
+  test("「답변 가져오기」 줄은 선생님 말이 아니라 끝난 일이다", () => {
+    expect(importLine({ length: 423 })).toBe("AI 작업 답변 가져오기 (423자)");
+    expect(isImportLine(importLine({ image: true }))).toBe(true);
+    const history = [
+      { role: "user", content: "병원비 기안 써 줘" },
+      { role: "assistant", content: "AI 작업 요청을 만들었어요." },
+      { role: "user", content: importLine({ length: 423 }) },
+      { role: "assistant", content: "AI가 쓴 응답 초안을 받았어요." },
+    ];
+    const out = askFromConversation("금액 줄을 표로 바꿔 줘", history);
+    expect(out.said).toEqual(["금액 줄을 표로 바꿔 줘"]);
+    expect(out.said.join(" ")).not.toContain("가져오기");
+    // 이번 말이 그 표시여도 선생님 말로 세지 않는다.
+    expect(askFromConversation(importLine({ length: 10 }), []).said).toEqual([]);
+  });
+
+  test("글에 이미 있는 별칭 꼴과 겹치지 않게 번호를 고르고, 되돌리지 못한 별칭은 알린다", () => {
+    const people = peopleList([{ name: "김철수", userId: "kim01", role: "student" }]);
+    const aliases = {};
+    const hidden = hidePeople("대상: 학생1, 김철수", people, aliases);
+    expect(hidden.text).toBe("대상: 학생1, 학생2");
+    expect(aliases).toEqual({ 김철수: "학생2" });
+    expect(leftoverAliases(restoreAliases(hidden.text, aliases), aliases)).toEqual(["학생1"]);
   });
 });

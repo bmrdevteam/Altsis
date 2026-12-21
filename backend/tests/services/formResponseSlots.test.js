@@ -16,6 +16,7 @@ import {
   pickDocResponseBase,
 } from "../../src/services/formResponseSlots.js";
 import { truncateText } from "../../src/services/aiPromptPolicy.js";
+import { looseSlotMarkers } from "../../src/services/formResponseSlotMarkers.js";
 
 describe("formResponseSlots", () => {
   const template = `# 기안
@@ -306,5 +307,19 @@ describe("기안문 내부 표시와 새로 작성 바탕 (#851)", () => {
     expect(merged).toContain("| 제목 | [시험] 결재 초안 |");
     expect(merged).toContain("| 본문 | 문구류 구입 결재입니다. |");
     expect(merged).not.toContain("옛 제목");
+  });
+});
+
+describe("바깥 AI 앱이 바꾼 칸 표시(2026-12-22 AI 작업 요청 #DPNVR)", () => {
+  test("「SLOT 1.」·굵게·제목·&lt; 꼴도 칸 표시로 읽어 글자가 남지 않는다", () => {
+    const answer = "SLOT 1.\n\n관련: 학교 안전사고 및 보건 관리\n\nSLOT 2.\n\n위와 관련하여 발생한 병원비를 집행하고자 합니다.\nEND_SLOT";
+    expect(parseDocResponseSlotFills(answer)).toEqual([
+      { key: "1", value: "관련: 학교 안전사고 및 보건 관리" },
+      { key: "2", value: "위와 관련하여 발생한 병원비를 집행하고자 합니다." },
+    ]);
+    expect(parseDocResponseSlotFills("**SLOT 1**\n가\n### SLOT 2:\n나\n&lt;&lt;&lt;SLOT 3&gt;&gt;&gt;\n다").map((f) => f.value)).toEqual(["가", "나", "다"]);
+    expect(looseSlotMarkers("<<<SLOT 1>>>\n가\n<<<END_SLOT>>>")).toBe("<<<SLOT 1>>>\n가\n<<<END_SLOT>>>");
+    // 칸 표시가 아닌 본문 줄은 그대로 둔다.
+    expect(looseSlotMarkers("SLOT 머신 이야기를 썼어요. 길게 이어지는 문장입니다. 길게 이어지는 문장입니다.")).not.toContain("<<<");
   });
 });

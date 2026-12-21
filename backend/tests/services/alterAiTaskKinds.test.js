@@ -8,7 +8,7 @@ import { hideOutgoing, restoreAliases } from "../../src/alter/aiTask/contract.js
 import { peopleList } from "../../src/alter/aiTask/people.js";
 
 const PEOPLE = peopleList([{ name: "김철수", userId: "chulsoo01", role: "student" }]);
-import { readImageAnswer, readResearchAnswer } from "../../src/alter/aiTask/kinds.js";
+import { readImageAnswer, readResearchAnswer, skillAnswerBody } from "../../src/alter/aiTask/kinds.js";
 
 const FORMAT = "## 출력 형식\n<<<FIELD f1 type=textarea>>>\n내용\n<<<END_FIELD>>>";
 
@@ -159,5 +159,12 @@ describe("image and research", () => {
     const out = await buildKindRequest({ ...base, kind: "form", mode: { kind: "form" }, message: "m", context: {} }, { runSkill: empty });
     expect(out.direct.text).toContain("빠진 것: 자료");
     expect(out.aiTask).toBeUndefined();
+  });
+});
+
+describe("스킬 길 받은 글(2026-12-22 #DPNVR)", () => {
+  test("요청은 출력 형식을 코드 블록 하나에 담아 달라 하고, 받은 글은 그 안쪽만 읽는다", () => {
+    expect(skillAnswerBody("[Altsis #AB12C]\n여기 있어요.\n```text\n<<<FIELD f1 type=text>>>\n가\n<<<END_FIELD>>>\n```\n끝")).toBe("<<<FIELD f1 type=text>>>\n가\n<<<END_FIELD>>>");
+    expect(skillAnswerBody("[Altsis #AB12C]\n<<<FIELD f1 type=text>>>\n가\n<<<END_FIELD>>>")).toBe("<<<FIELD f1 type=text>>>\n가\n<<<END_FIELD>>>");
   });
 });
