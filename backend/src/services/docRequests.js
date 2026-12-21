@@ -55,10 +55,11 @@ export const approvalTouched = (approval) =>
     (step) => step?.actedAt || step?.status === "approved" || step?.status === "rejected"
   );
 
+/** 알림 실패(동기 예외 포함)는 결재·발급 결과를 바꾸지 않는다. */
 const notify = (args) =>
-  sendAutoNotification(args).catch((err) =>
-    logger.warn(`docRequest notification failed: ${err?.message || err}`)
-  );
+  Promise.resolve()
+    .then(() => sendAutoNotification(args))
+    .catch((err) => logger.warn(`docRequest notification failed: ${err?.message || err}`));
 
 const personOf = (user) => ({ user: user._id, userId: user.userId, userName: user.userName });
 
