@@ -1,50 +1,32 @@
 import passport from "passport";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Academy, User } from "../models/index.js";
+import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { getPayload } from "../utils/payload.js";
-import {
-  ACADEMY_INACTIVATED,
-  USER_INACTIVATED,
-  __NOT_FOUND,
-} from "../messages/index.js";
+import { createGoogleLogin } from "../services/googleLogin.js";
+import { logger } from "../log/logger.js";
+
+const loginGoogle = createGoogleLogin({
+  findAcademy: (academyId) => Academy.findOne({ academyId }),
+  hasAcademyDb: hasAcademyConnection,
+  verifyCredential: getPayload,
+  findUserByGoogleEmail: (academyId, email) =>
+    User(academyId).findOne({ "snsId.google": email }).select("+snsId"),
+});
 
 const google2 = () => {
   passport.use(
     "google2",
     new CustomStrategy(async function (req, done) {
       try {
-        const { academyId, credential } = req.body;
-
-        const payload = await getPayload(credential);
-
-        const academy = await Academy.findOne({
-          academyId,
-        });
-        if (!academy) {
-          const err = new Error(__NOT_FOUND("academy"));
-          return done(err, null, null);
-        }
-        if (!academy.isActivated) {
-          const err = new Error(ACADEMY_INACTIVATED);
-          return done(err, null, null);
-        }
-
-        const user = await User(academyId)
-          .findOne({
-            "snsId.google": payload.email,
-          })
-          .select("+snsId");
-        if (!user) {
-          const err = new Error(__NOT_FOUND("user"));
-          return done(err, null, null);
-        }
-        if (user.isActive === false) {
-          const err = new Error(USER_INACTIVATED);
-          return done(err, null, null);
-        }
-
+        const { user, academyId } = await loginGoogle(req.body);
         return done(null, user, academyId);
       } catch (err) {
+        if (!err?.isLoginFailure) {
+          // DB 오류 등 예상하지 못한 실패. 내부 메시지는 응답에 싣지 않는다.
+          logger.error(`google login failed: ${err?.message || err}`);
+          return done(new Error("LOGIN_FAILED"), null, null);
+        }
         return done(err, null, null);
       }
     })

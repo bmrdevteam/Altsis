@@ -8,20 +8,9 @@
  * - 비밀번호 확인은 verifyPassword가 정확히 true일 때만 통과한다.
  * - 비활성 계정은 비밀번호가 맞을 때만 알려 준다(계정 상태를 추측할 수 없도록).
  */
-import {
-  ACADEMY_INACTIVATED,
-  FIELD_INVALID,
-  PASSWORD_INCORRECT,
-  USER_INACTIVATED,
-  __NOT_FOUND,
-} from "../messages/index.js";
-import { isCredentialString, verifyPassword } from "../utils/password.js";
-
-const fail = (message) => {
-  const err = new Error(message);
-  err.isLoginFailure = true;
-  return err;
-};
+import { PASSWORD_INCORRECT, USER_INACTIVATED, __NOT_FOUND } from "../messages/index.js";
+import { verifyPassword } from "../utils/password.js";
+import { assertCredentialFields, assertLoginAcademy, loginFailure as fail } from "./loginChecks.js";
 
 /**
  * @param {{
@@ -43,19 +32,8 @@ export const createLocalLogin = ({
    */
   async (body) => {
     const { academyId, userId, password } = body || {};
-    for (const [field, value] of [
-      ["academyId", academyId],
-      ["userId", userId],
-      ["password", password],
-    ]) {
-      if (!isCredentialString(value)) throw fail(FIELD_INVALID(field));
-    }
-
-    const academy = await findAcademy(academyId);
-    if (!academy || !hasAcademyDb(academyId)) {
-      throw fail(__NOT_FOUND("academy"));
-    }
-    if (!academy.isActivated) throw fail(ACADEMY_INACTIVATED);
+    assertCredentialFields({ academyId, userId, password });
+    await assertLoginAcademy(academyId, { findAcademy, hasAcademyDb });
 
     const user = await findUserWithPassword(academyId, userId);
     if (!user) throw fail(__NOT_FOUND("user"));

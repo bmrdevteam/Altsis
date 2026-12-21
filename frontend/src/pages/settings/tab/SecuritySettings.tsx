@@ -16,6 +16,7 @@ const PasswordEditPopup = (props: {
   const { UserAPI } = useAPIv2();
   const { currentUser } = useAuth();
   const passwordRef = useRef<string>("");
+  const currentPasswordRef = useRef<string>("");
 
   const updateHandler = async () => {
     try {
@@ -32,6 +33,8 @@ const PasswordEditPopup = (props: {
         params: { uid: currentUser._id },
         data: {
           password: passwordRef.current,
+          // 비밀번호가 없는 계정(구글 로그인만)은 비워도 된다. 서버가 판단한다.
+          currentPassword: currentPasswordRef.current || undefined,
         },
       });
       alert(SUCCESS_MESSAGE);
@@ -52,6 +55,16 @@ const PasswordEditPopup = (props: {
         </Button>
       }
     >
+      <div className={style.popup_content_mt}>
+        <Input
+          appearence="flat"
+          label="현재 비밀번호"
+          type="password"
+          onChange={(e: any) => {
+            currentPasswordRef.current = e.target.value;
+          }}
+        />
+      </div>
       <div className={style.popup_content_mt}>
         <Input
           appearence="flat"
