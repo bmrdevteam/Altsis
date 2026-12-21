@@ -12,24 +12,12 @@ import { asksToChange, asksToShowOnly } from "./intent.js";
 import { notForSummary, unsupportedAsks } from "./notFor.js";
 
 /**
- * 바꾸거나 만들라는 낱말(띄어쓰기를 지우고 찾는다). 「보여 줘·알려 줘」와 함께 있어도 이 말이 있으면 만들기를 막지 않는다.
- * 정규식 대신 낱말 목록으로 본다.
- */
-const CHANGE_WORDS = Object.freeze([
-  "만들", "만드", "작성", "써서", "쓰고", "써줘", "써주", "새로", "추가", "등록", "생성", "개설", "올려", "올리",
-  "게시", "복제", "복사", "보내", "바꿔", "바꾸", "옮겨", "지워", "지우", "삭제", "넣어", "넣고", "저장", "열어",
-]);
-
-/**
  * 보여 달라고만 한 말에 새로 만드는 카드(#1189 13라운드). 보드 화면에서 「이 학교 보드 목록을 이름과 글 수까지
- * 표로 보여줘」에 모델이 목록은 주지 않고 「새 보드로 만듭니다」 카드를 냈다. 만들기(action create)만 막는다:
+ * 표로 보여줘」에 모델이 목록은 주지 않고 「새 보드로 만듭니다」 카드를 냈다. 만들기(action create)만 막는다.
+ * 만들라는 말이 함께 있는지는 intent.js asksToShowOnly 하나가 본다(#2332: 따로 두던 낱말 목록에 「잡고」가 없었다).
  * 「내일 3시에 알려줘」 같은 리마인더(create_reminder)는 action이 없어 걸리지 않는다.
  */
-const createsOnShowOnly = (input, message) => {
-  if (String(input?.action || "") !== "create" || !asksToShowOnly(message)) return false;
-  const flat = String(message || "").replace(/\s+/g, "");
-  return !CHANGE_WORDS.some((word) => flat.includes(word));
-};
+const createsOnShowOnly = (input, message) => String(input?.action || "") === "create" && asksToShowOnly(message);
 
 /**
  * 보드 자체를 지우라는 말(#1317에서 「못 하는 일」로 쓰던 판정을 skills/work/skills.js에서 옮김). 보드 이름을 따옴표로 적고
