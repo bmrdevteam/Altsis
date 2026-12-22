@@ -41,8 +41,10 @@ export const useImportResponse = (
     shortLabel: string;
     onClick: () => void;
   };
-  /** 레일이 없는 좁은 화면의 단추(show일 때만)와 고르기 창 */
-  inline: (show: boolean) => ReactNode;
+  /** 레일이 없는 좁은 화면에서 제목 카드에 둘 단추(show일 때만) */
+  button: (show: boolean) => ReactNode;
+  /** 고르기 창. 카드 밖에 그려 카드의 겹침 순서에 갇히지 않게 한다. */
+  popup: ReactNode;
 } => {
   const { AltFormAPI, AltSheetRowAPI } = useAPIv2();
   const [isOpen, setIsOpen] = useState(false);
@@ -132,53 +134,51 @@ export const useImportResponse = (
       shortLabel: "불러오기",
       onClick: open,
     },
-    inline: (show) => (
-      <>
-        {show && (
-          <div
-            className={`${style.row} ${boardStyle.noPrint} ${boardStyle.hideWhenRail}`}
+    button: (show) =>
+      show ? (
+        <div
+          className={`${style.row} ${boardStyle.noPrint} ${boardStyle.hideWhenRail}`}
+        >
+          <button
+            type="button"
+            className={boardStyle.reviewReuseBtn}
+            title={LABEL}
+            onClick={open}
           >
+            불러오기
+          </button>
+        </div>
+      ) : null,
+    popup:
+      isOpen && form ? (
+        <Popup
+          setState={() => setIsOpen(false)}
+          closeBtn
+          title="불러오기"
+          style={{ maxWidth: "640px", width: "100%", height: "560px" }}
+        >
+          <div className={style.fileRow}>
             <button
               type="button"
               className={boardStyle.reviewReuseBtn}
-              title={LABEL}
-              onClick={open}
+              onClick={() => fileInputRef.current?.click()}
             >
-              불러오기
+              파일에서
             </button>
-          </div>
-        )}
-        {isOpen && form && (
-          <Popup
-            setState={() => setIsOpen(false)}
-            closeBtn
-            title="불러오기"
-            style={{ maxWidth: "640px", width: "100%", height: "560px" }}
-          >
-            <div className={style.fileRow}>
-              <button
-                type="button"
-                className={boardStyle.reviewReuseBtn}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                파일에서
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={`${RESPONSE_FILE_EXTENSION},application/json`}
-                aria-label="응답 파일"
-                hidden
-                onChange={readFile}
-              />
-            </div>
-            <MaterialList
-              home={{ scope: "board", boardId: form.board }}
-              onPick={pick}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={`${RESPONSE_FILE_EXTENSION},application/json`}
+              aria-label="응답 파일"
+              hidden
+              onChange={readFile}
             />
-          </Popup>
-        )}
-      </>
-    ),
+          </div>
+          <MaterialList
+            home={{ scope: "board", boardId: form.board }}
+            onPick={pick}
+          />
+        </Popup>
+      ) : null,
   };
 };
