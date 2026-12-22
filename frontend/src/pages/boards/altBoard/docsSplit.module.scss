@@ -234,25 +234,6 @@
   gap: 6px;
 }
 
-.chip {
-  height: 26px;
-  padding: 0 10px;
-  border: var(--border-default);
-  border-radius: 999px;
-  background: var(--card-bg);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-2);
-  cursor: pointer;
-}
-
-.chipOn {
-  border-color: var(--accent-1);
-  background: var(--accent-1);
-  color: var(--background-color);
-}
-
 .list {
   display: flex;
   flex-direction: column;
