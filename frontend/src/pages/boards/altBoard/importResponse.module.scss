@@ -1,0 +1,13 @@
+// 작성 화면의 「불러오기」 단추 줄(좁은 화면). 보이고 숨는 것은 altBoard.module.scss의 hideWhenRail이 정한다.
+.row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+// 고르기 창 위의 「파일에서」 단추 줄
+.fileRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}

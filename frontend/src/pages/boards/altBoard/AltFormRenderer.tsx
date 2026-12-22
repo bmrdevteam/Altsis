@@ -91,6 +91,7 @@ import {
   shouldApplyExternalViewMode,
   TFormViewMode,
 } from "./reuseResponseDraft";
+import { useImportResponse } from "./useImportResponse";
 import FormAiChatField from "./FormAiChatField";
 import OutlineMyResponses, {
   formatMonthDay,
@@ -1111,6 +1112,7 @@ const AltFormRenderer = ({
     onViewModeChange?.("review");
   };
 
+  const importer = useImportResponse(form, data, setData, setComposeDirty);
   const localDraftKey =
     currentUser?._id &&
     form &&
@@ -3213,6 +3215,7 @@ const AltFormRenderer = ({
     if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
     if (canShowSubmit) railActions.push(submitAction);
   }
+  if (isComposeMode && !isSubmitted) railActions.unshift(importer.action);
 
   const reviewSubmittedAt = activeRow?._submittedAt
     ? new Date(activeRow._submittedAt).toLocaleString("ko-KR", {
@@ -3605,6 +3608,7 @@ const AltFormRenderer = ({
         </div>
       )}
 
+      {importer.inline(isComposeMode && !isSubmitted)}
       {(showLocalBanner || isServerDraftSlot) && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
