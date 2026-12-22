@@ -49,7 +49,7 @@ describe("따옴표 이름은 설정 말이 아니다(#1159 80R)", () => {
   test("「수행평가 결과 통지표」의 평가가 평가 권한 설정을 끌어오지 않고, 자료 값은 검색 표로 안내한다", async () => {
     const result = await findSettings.handler(
       { userMessage: "지금 이 화면 양식 목록(출력 탭)에서 「수행평가 결과 통지표」 양식의 문서 발급 설정을 알려 줘." },
-      { query: "문서 발급 설정" }
+      { query: "수행평가 결과 통지표 문서 발급 설정" }
     );
     expect(result.summary).toMatch(/맞는 설정을 찾지 못했습니다/);
     expect(result.summary).toMatch(/admin_forms 표 issue 열/);
