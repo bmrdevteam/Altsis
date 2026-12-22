@@ -94,6 +94,27 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     expect(done.links[0].path).toBe(`/courses/mentoring/${science._id}`);
   });
 
+  test("교과목 바꾸기는 학기 교과목 목록의 한 줄로, 수업 이름은 그대로(#2150)", async () => {
+    const calls = [];
+    const syllabusControllers = {
+      updateV2: async (req, res) => {
+        calls.push({ id: req.params._id, body: req.body });
+        res.status(200).send({ syllabus: {} });
+      },
+    };
+    const subjects = { subjects: { data: [["과학"], ["과학교과", "물리"], ["국어"]] } };
+    const run = ctx({ deps: { syllabusControllers, loadSeasonSubjects: async () => subjects } });
+    const plan = await manageCourse.propose(run, { course: "과학 탐구", action: "subject", subject: "물리" });
+    expect(plan.summary).toBe("「과학 탐구」의 교과목을 과학 → 과학교과 / 물리로 바꿉니다. 수업 이름은 그대로입니다.");
+    expect(plan.input).toEqual({ course: science._id, action: "subject", subject: "과학교과 / 물리" });
+    await manageCourse.commit(run, plan.input, { pin: plan.pin });
+    expect(calls[0].body).toMatchObject({ classTitle: "과학 탐구", subject: ["과학교과", "물리"], limit: 3 });
+    const none = await manageCourse.propose(run, { course: "과학 탐구", action: "subject", subject: "체육" });
+    expect(none.error || none.summary).not.toMatch(/바꿉니다/);
+    const same = await manageCourse.propose(run, { course: "과학 탐구", action: "subject", subject: "과학" });
+    expect(same.summary || same.error).toMatch(/이미/);
+  });
+
   test("정원 바꾸기는 다른 칸을 지금 값 그대로 두고 limit만 바꿔 수업 수정 API로 저장한다", async () => {
     const calls = [];
     const syllabusControllers = {

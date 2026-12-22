@@ -29,7 +29,7 @@ const VARIANTS = [
   // 2026-12-16 기록 양식 교사 「보기만」 권한: manage_record_form teacherAccess 선택지 두 개(약 35자)로 26800 → 26850.
   // #1705 manage_permission_exceptions all 인자로 26850 → 26950.
   // 기억 고치기·지우기(remember action·target, #878 46R)로 26950 → 27000(2026-12-17).
-  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 27360 }, // #2186 웹 앱 라이브러리 안내 한 줄(약 27340). #1159 P1-6 manage_ai_library 스키마(약 26754). 2026-12-17 #1159 47R manage_course rename(이름·title 칸, 약 27020). #2178 make_web_app 스키마(약 27230)
+  { id: "chat-fence", protocol: "fence", mode: "chat", deps: {}, budget: 27420 }, // #2150 manage_course subject(교과목 칸, 약 27374). #2186 웹 앱 라이브러리 안내 한 줄(약 27340). #1159 P1-6 manage_ai_library 스키마(약 26754). 2026-12-17 #1159 47R manage_course rename(이름·title 칸, 약 27020). #2178 make_web_app 스키마(약 27230)
   { id: "chat-trigger", protocol: "native", mode: "chat", deps: { includeTriggerTool: true }, budget: 6600 }, // #1159 P1-6(약 6561)
   { id: "schedule", protocol: "native", mode: "schedule", deps: { includeScheduleTool: false }, budget: 5000 },
   {
