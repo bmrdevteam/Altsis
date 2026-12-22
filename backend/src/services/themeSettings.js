@@ -4,7 +4,7 @@
  */
 
 import { ThemeSetting } from "../models/index.js";
-import { DEFAULT_THEME_COLORS } from "../utils/themeLibrary.js";
+import { DEFAULT_SELECTED_THEME, DEFAULT_THEME_COLORS } from "../utils/themeLibrary.js";
 
 /**
  * 테마 설정 조회 (없으면 생성)
@@ -24,7 +24,7 @@ export const getOrCreateThemeSetting = async (academyId, user) => {
       user: user._id,
       userId: user.userId,
       userName: user.userName,
-      selectedTheme: "light",
+      selectedTheme: DEFAULT_SELECTED_THEME,
       colors: { ...DEFAULT_THEME_COLORS },
     });
   }
