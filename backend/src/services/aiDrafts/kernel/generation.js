@@ -17,12 +17,18 @@ export const mergeTokenUsage = (a, b) => {
   };
 };
 
+/**
+ * 제공자 오류 → 오류 종류. 거절(400)·한도(429)·제공자 오류(5xx)가 모두 「잠시 후 다시」 한 가지로 나가
+ * 화면과 사용 기록 어디에도 까닭이 남지 않았다(#2480). 거절은 다시 해도 같으니 다시 하라고 하지 않는다.
+ */
 export const mapProviderError = (err) => {
-  if (err?.code === "AI_TIMEOUT" || err?.status === 504) {
-    return AI_ERRORS.GENERATION_FAILED;
-  }
-  if (err?.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
-  if (err?.status === 401 || err?.status === 403) return AI_ERRORS.INVALID_API_KEY;
+  const status = Number(err?.status) || 0;
+  if (err?.code === "AI_TIMEOUT" || status === 504) return AI_ERRORS.GENERATION_FAILED;
+  if (status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
+  if (status === 401 || status === 403) return AI_ERRORS.INVALID_API_KEY;
+  if (status === 400 || status === 422) return AI_ERRORS.REQUEST_REJECTED;
+  if (status === 429) return AI_ERRORS.RATE_LIMITED;
+  if (status >= 500) return AI_ERRORS.PROVIDER_DOWN;
   return AI_ERRORS.GENERATION_FAILED;
 };
 

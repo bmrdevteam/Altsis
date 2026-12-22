@@ -108,6 +108,9 @@ export const MESSAGE = new Map<string, string>([
     "AI API 키가 유효하지 않습니다. 설정을 확인해주세요.",
   ],
   ["AI_GENERATION_FAILED", "AI 생성 중 오류가 발생했습니다."],
+  ["AI_REQUEST_REJECTED", "AI 모델이 이 요청을 받지 않았습니다. 학원 AI 모델을 바꾸거나 관리자에게 알려 주세요."],
+  ["AI_RATE_LIMITED", "AI 제공자의 사용 한도에 걸렸습니다. 잠시 후 다시 시도해 주세요."],
+  ["AI_PROVIDER_DOWN", "AI 제공자 쪽에서 오류가 났습니다. 잠시 후 다시 시도해 주세요."],
   ["AI_CONTENT_BLOCKED", "안전 정책에 의해 응답이 차단되었습니다."],
   ["AI_PERMISSION_DENIED", "AI 사용 권한이 없습니다."],
   [
