@@ -32,6 +32,8 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
   const [pickedId, setPickedId] = useState<string>("");
   const [render, setRender] = useState<TDocIssueRender | null>(null);
   const [busy, setBusy] = useState(false);
+  // 좁은 화면에서 목록 대신 문서를 보이는 중인가(넓은 화면에서는 늘 나란히 보인다)
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
     const [nextIssues, nextRequests] = await Promise.all([
@@ -93,95 +95,125 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
   if (!issues) return <Loading height="200px" />;
   const picked = issues.find((issue) => issue._id === pickedId);
 
+  if (issues.length === 0 && requests.length === 0) {
+    return <div className={style.empty}>발급본이 없습니다.</div>;
+  }
+
   return (
-    <>
-      {requests.length > 0 && (
-        <div className={style.rows}>
-          {requests.map((r) => (
-            <div className={style.row} key={r._id}>
-              <span>
-                {r.formTitle}
-                <br />
-                <small>{r.purpose || shortDate(r.createdAt)}</small>
-              </span>
-              <span className={style.middle}>
-                <ApprovalChain approval={r.approval} />
-              </span>
-              <span className={style.acts}>
-                <RequestTag status={r.status} />
-                {r.status === "pending" &&
-                  r.requester.userId === me &&
-                  !r.approval.steps.some((s) => s.actedAt) && (
-                    <button className={style.btn} disabled={busy} onClick={() => run(() => api.UDocRequestCancel(r._id))}>
-                      취소
-                    </button>
+    <div className={`${style.split} ${open ? style.open : ""}`}>
+      <div className={style.list}>
+        {requests.length > 0 && (
+          <>
+            <h2 className={style.groupTitle}>신청 {requests.length}</h2>
+            {requests.map((r) => {
+              const bad = r.status === "rejected" || r.status === "failed";
+              const mine = r.status === "pending" && r.requester.userId === me && !r.approval.steps.some((s) => s.actedAt);
+              return (
+                <div className={`${style.card} ${bad ? style.cardBad : ""}`} key={r._id}>
+                  <div className={style.cardTop}>
+                    <span>{r.purpose || r.formTitle}</span>
+                    <RequestTag status={r.status} />
+                  </div>
+                  <ApprovalChain approval={r.approval} />
+                  <small className={style.itemSub}>
+                    {shortDate(r.createdAt)}
+                    {r.status === "rejected" && r.approval.reason ? ` · ${r.approval.reason}` : ""}
+                  </small>
+                  {(mine || (r.status === "failed" && manager)) && (
+                    <div className={style.acts}>
+                      {mine && (
+                        <button className={style.btn} disabled={busy} onClick={() => run(() => api.UDocRequestCancel(r._id))}>
+                          신청 취소
+                        </button>
+                      )}
+                      {r.status === "failed" && manager && (
+                        <button className={style.btn} disabled={busy} onClick={() => run(() => api.CDocRequestIssue(r._id))}>
+                          다시 발급
+                        </button>
+                      )}
+                    </div>
                   )}
-                {r.status === "failed" && manager && (
-                  <button className={style.btn} disabled={busy} onClick={() => run(() => api.CDocRequestIssue(r._id))}>
-                    다시 발급
-                  </button>
-                )}
+                </div>
+              );
+            })}
+          </>
+        )}
+
+        {issues.length > 0 && (
+          <>
+            <h2 className={style.groupTitle}>발급본 {issues.length}</h2>
+            {issues.map((issue) => (
+              <button
+                type="button"
+                className={style.item}
+                key={issue._id}
+                aria-pressed={issue._id === pickedId}
+                onClick={() => {
+                  setPickedId(issue._id);
+                  setOpen(true);
+                }}
+              >
+                <span className={style.itemText}>
+                  <span className={style.itemMain}>제 {issue.no} 호</span>
+                  <span className={style.itemSub}>
+                    {issue.edition}판 · {shortDate(issue.issuedAt)}
+                  </span>
+                </span>
+                <IssueTag issue={issue} />
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+
+      <div className={style.detail}>
+        {picked && (
+          <>
+            <div className={style.detailHead}>
+              <button type="button" className={`${style.btn} ${style.back}`} onClick={() => setOpen(false)}>
+                뒤로
+              </button>
+              <span className={style.detailTitle}>
+                <b>제 {picked.no} 호</b>
+                <small>
+                  {picked.edition}판 · {shortDate(picked.issuedAt)}
+                </small>
               </span>
-              {r.status === "rejected" && r.approval.reason && (
-                <small style={{ gridColumn: "1 / -1" }}>{r.approval.reason}</small>
+              {staff && canReissue && picked.status === "issued" && (
+                <button className={style.btn} disabled={busy} onClick={() => reissue(picked)}>
+                  재발급
+                </button>
+              )}
+              {manager && picked.status !== "revoked" && (
+                <button className={`${style.btn} ${style.danger}`} disabled={busy} onClick={() => revoke(picked)}>
+                  발급 취소
+                </button>
               )}
             </div>
-          ))}
-        </div>
-      )}
-
-      {issues.length === 0 ? (
-        requests.length === 0 && <div className={style.empty}>발급본이 없습니다.</div>
-      ) : (
-        <div className={style.rows}>
-          {issues.map((issue) => (
-            <div className={`${style.row} ${issue._id === pickedId ? style.picked : ""}`} key={issue._id}>
-              <span>
-                제 {issue.no} 호 <small>{issue.edition}판</small>
-              </span>
-              <span className={style.middle}>
-                <IssueTag issue={issue} /> <small>{shortDate(issue.issuedAt)}</small>
-              </span>
-              <span className={style.acts}>
-                {staff && canReissue && issue.status === "issued" && (
-                  <button className={style.btn} disabled={busy} onClick={() => reissue(issue)}>
-                    재발급
-                  </button>
-                )}
-                {manager && issue.status !== "revoked" && (
-                  <button className={style.btn} disabled={busy} onClick={() => revoke(issue)}>
-                    취소
-                  </button>
-                )}
-                <button className={style.btn} onClick={() => setPickedId(issue._id)} aria-pressed={issue._id === pickedId}>
-                  보기
-                </button>
-              </span>
+            <div className={style.detailBody}>
+              {render ? (
+                <div className={`${paperClassName || ""} ${style.paper}`}>
+                  {picked.status !== "issued" && (
+                    <span className={style.mark}>
+                      <IssueTag issue={picked} />
+                    </span>
+                  )}
+                  <EditorParser
+                    auth="view"
+                    data={render.form}
+                    dbData={render.dbData}
+                    defaultValues={render.filled || {}}
+                    type="archive"
+                  />
+                </div>
+              ) : (
+                <Loading height="200px" />
+              )}
             </div>
-          ))}
-        </div>
-      )}
-
-      {picked &&
-        (render ? (
-          <div className={`${paperClassName || ""} ${style.paper}`}>
-            {picked.status !== "issued" && (
-              <span className={style.mark}>
-                <IssueTag issue={picked} />
-              </span>
-            )}
-            <EditorParser
-              auth="view"
-              data={render.form}
-              dbData={render.dbData}
-              defaultValues={render.filled || {}}
-              type="archive"
-            />
-          </div>
-        ) : (
-          <Loading height="200px" />
-        ))}
-    </>
+          </>
+        )}
+      </div>
+    </div>
   );
 };
 

@@ -218,11 +218,16 @@ function Docs() {
     );
   };
 
+  // 발급본·결재는 왼쪽 목록·오른쪽 문서로 나눠 각자 스크롤한다. 그 밖에는 화면이 통째로 내려간다.
+  const split = shownTab === "appr" || (shownTab === "issued" && !!rid && !!formData?._id && printForms.length > 0);
+
   return (
     <>
       <div className={style.page}>
-        <div className={style.section}>
-          <div className={`${style.search} ${style.head}`}>
+        {/* 위: 고르기(학생·양식·보기)와 실행 단추. 문서를 내려 읽어도 제자리에 있다. */}
+        <div className={style.top}>
+          <div className={style.head}>
+            {!onPaper && <b className={style.headTitle}>결재할 신청 {approvalCount}</b>}
             {(staff || isParent) && onPaper && (
               <div className={style.pick}>
                 <span className={style.label}>학생</span>
@@ -276,60 +281,60 @@ function Docs() {
               </div>
             )}
           </div>
-          {body()}
+          {onPaper && (
+            <div className={style.actions}>
+              <button
+                type="button"
+                className={style.actBtn}
+                disabled={!rid}
+                onClick={() => window.print()}
+              >
+                <Svg type={"print"} />
+                <span>인쇄</span>
+              </button>
+              <button
+                type="button"
+                className={style.actBtn}
+                onClick={() => setSelectorPopupActive(true)}
+              >
+                <Svg type={"settings"} />
+                <span>문서 관리</span>
+              </button>
+              {canSetUp && (
+                <button
+                  type="button"
+                  className={style.actBtn}
+                  onClick={() => setIssueSetupOpen(true)}
+                >
+                  발급 설정
+                </button>
+              )}
+              <span className={style.barSpace} />
+              {canRequest && (
+                <button
+                  type="button"
+                  className={`${style.actBtn} ${canIssue ? "" : style.actPrimary}`}
+                  onClick={() => setRequestOpen(true)}
+                >
+                  신청
+                </button>
+              )}
+              {canIssue && (
+                <button
+                  type="button"
+                  className={`${style.actBtn} ${style.actPrimary}`}
+                  onClick={issueNow}
+                >
+                  발급
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 실행 단추는 아래에 고정한다: 문서를 끝까지 읽은 자리에서 바로 누른다 */}
-        {onPaper && (
-          <div className={style.bar}>
-            <button
-              type="button"
-              className={style.iconBtn}
-              aria-label="인쇄"
-              title="인쇄"
-              onClick={() => window.print()}
-            >
-              <Svg type={"print"} />
-            </button>
-            <button
-              type="button"
-              className={style.iconBtn}
-              aria-label="문서 관리"
-              title="문서 관리"
-              onClick={() => setSelectorPopupActive(true)}
-            >
-              <Svg type={"settings"} />
-            </button>
-            {canSetUp && (
-              <button
-                type="button"
-                className={docStyle.btn}
-                onClick={() => setIssueSetupOpen(true)}
-              >
-                발급 설정
-              </button>
-            )}
-            <span className={style.barSpace} />
-            {canRequest && (
-              <button
-                type="button"
-                className={`${docStyle.btn} ${canIssue ? "" : docStyle.primary} ${style.main}`}
-                onClick={() => setRequestOpen(true)}
-              >
-                신청
-              </button>
-            )}
-            {canIssue && (
-              <button
-                type="button"
-                className={`${docStyle.btn} ${docStyle.primary} ${style.main}`}
-                onClick={issueNow}
-              >
-                발급
-              </button>
-            )}
-          </div>
-        )}
+        <div className={`${style.section} ${split ? style.sectionSplit : ""}`}>
+          {body()}
+        </div>
       </div>
 
       {selectorPopupActive && (

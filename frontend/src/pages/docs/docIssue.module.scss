@@ -1,8 +1,18 @@
 @media print {
   .tools,
-  .rows,
-  .sheet {
+  .list,
+  .detailHead,
+  .reject {
     display: none !important;
+  }
+
+  // 인쇄할 때는 종이만 남긴다.
+  .split,
+  .detail {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: 0 !important;
   }
 }
 
@@ -48,38 +58,194 @@
   flex: 1;
 }
 
-.rows {
+/*
+ * 발급본·결재: 왼쪽 목록, 오른쪽 문서.
+ * 전에는 목록이 화면 폭을 다 쓰고 문서가 그 아래에 붙어, 줄을 누른 뒤 내려가야 문서가 보였다.
+ * 좁은 화면에서는 목록만 보이다가 줄을 누르면 문서가 화면을 채운다(.open).
+ */
+.split {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
   border: var(--border-default);
   border-radius: 8px;
   overflow: hidden;
-  margin-bottom: 12px;
+  background: var(--background-color);
 }
 
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border-top: var(--border-default);
-  font-size: 14px;
+.list {
+  flex: 0 0 360px;
+  min-width: 0;
+  overflow-y: auto;
+  border-right: var(--border-default);
+}
 
-  &:first-child {
-    border-top: 0;
+.detail {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--component-color);
+}
+
+@media (max-width: 768px) {
+  .list {
+    flex: 1 1 0;
+    border-right: 0;
+  }
+
+  .split:not(.open) .detail,
+  .split.open .list {
+    display: none;
+  }
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 12px 16px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-3);
+}
+
+/* 목록의 한 줄. 누르면 오른쪽에 문서가 열린다. */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px 10px 13px;
+  font: inherit;
+  text-align: left;
+  color: var(--accent-1);
+  background: var(--background-color);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--border-default-color);
+  box-sizing: border-box;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--primary-background-color);
+    border-left-color: var(--primary-color);
+
+    .itemMain {
+      font-weight: 700;
+    }
+  }
+}
+
+.itemText {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.itemMain {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.itemSub {
+  font-size: 12px;
+  color: var(--accent-3);
+}
+
+/* 신청 한 건. 문서가 아직 없어 누를 곳이 아니다. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 12px 8px;
+  padding: 10px 12px;
+  border: var(--border-default);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.cardBad {
+  border-color: var(--status-error);
+  background: var(--status-error-bg);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 500;
+  }
+}
+
+/* 문서 위 줄: 무엇을 보고 있는지와 그 문서에 하는 일 */
+.detailHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--background-color);
+  border-bottom: var(--border-default);
+}
+
+.detailTitle {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  b {
+    font-size: 15px;
   }
 
   small {
-    color: var(--accent-3);
     font-size: 12px;
+    color: var(--accent-3);
   }
+}
 
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr) auto;
+/* 좁은 화면에서만 보이는 「뒤로」 */
+.back {
+  display: none;
 
-    .middle {
-      display: none;
-    }
+  @media (max-width: 768px) {
+    display: inline-flex;
+    align-items: center;
   }
+}
+
+.btn.danger {
+  color: var(--status-error);
+}
+
+.reject {
+  padding: 12px 16px;
+  background: var(--background-color);
+  border-bottom: var(--border-default);
+}
+
+.detailBody {
+  padding: 16px;
 }
 
 .picked {
@@ -183,13 +349,6 @@
     font-style: normal;
     color: var(--accent-4);
   }
-}
-
-.sheet {
-  border: var(--border-default);
-  border-radius: 8px;
-  padding: 14px;
-  margin-bottom: 12px;
 }
 
 .kv {

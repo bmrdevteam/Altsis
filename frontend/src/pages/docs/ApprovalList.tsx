@@ -25,11 +25,14 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // 좁은 화면에서 목록 대신 문서를 보이는 중인가(넓은 화면에서는 늘 나란히 보인다)
+  const [wide, setWide] = useState(false);
 
   const load = useCallback(async () => {
     const list = await api.RDocRequests({ view: "todo", school });
     setRequests(list);
     onCount(list.length);
+    setOpenId((current) => (list.some((r) => r._id === current) ? current : list[0]?._id || ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [school]);
 
@@ -63,7 +66,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
     try {
       const { issued } = await api.UDocRequestApproval(openId, { status, reason: reason.trim() || undefined });
       if (issued) alert("발급했습니다.");
-      setOpenId("");
+      setWide(false);
       await load();
     } catch (err) {
       ALERT_ERROR(err);
@@ -77,86 +80,101 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
   const open = requests.find((r) => r._id === openId);
 
   return (
-    <>
-      <div className={style.rows}>
+    <div className={`${style.split} ${wide ? style.open : ""}`}>
+      <div className={style.list}>
         {requests.map((r) => (
-          <div className={`${style.row} ${r._id === openId ? style.picked : ""}`} key={r._id}>
-            <span>
-              {r.target.userName}
-              {r.target.grade ? ` · ${r.target.grade}학년` : ""}
-              <br />
-              <small>
+          <button
+            type="button"
+            className={style.item}
+            key={r._id}
+            aria-pressed={r._id === openId}
+            onClick={() => {
+              setOpenId(r._id);
+              setWide(true);
+            }}
+          >
+            <span className={style.itemText}>
+              <span className={style.itemMain}>
+                {r.target.userName}
+                {r.target.grade ? ` · ${r.target.grade}학년` : ""}
+              </span>
+              <span className={style.itemSub}>
                 {r.formTitle}
                 {r.purpose ? ` · ${r.purpose}` : ""} · {shortDate(r.createdAt)}
-              </small>
-            </span>
-            <span className={style.middle}>
+              </span>
               <ApprovalChain approval={r.approval} />
             </span>
-            <span className={style.acts}>
-              <button className={style.btn} onClick={() => setOpenId(r._id === openId ? "" : r._id)} aria-pressed={r._id === openId}>
-                열기
-              </button>
-            </span>
-          </div>
+          </button>
         ))}
       </div>
 
-      {open && (
-        <div className={style.sheet}>
-          <div className={style.tools} style={{ marginTop: 0 }}>
-            <b>
-              {open.target.userName} · {open.formTitle}
-            </b>
-            <span className={style.spacer} />
-            {!rejecting && (
-              <>
-                <button className={style.btn} disabled={busy} onClick={() => setRejecting(true)}>
-                  반려
-                </button>
-                <button className={`${style.btn} ${style.primary}`} disabled={busy} onClick={() => act("approved")}>
-                  승인
-                </button>
-              </>
-            )}
-          </div>
-          {rejecting && (
-            <div className={style.kv} style={{ marginBottom: 12 }}>
-              <label htmlFor="doc-reject-reason">사유</label>
-              <input
-                id="doc-reject-reason"
-                type="text"
-                placeholder="필수"
-                maxLength={500}
-                value={reason}
-                autoFocus
-                onChange={(e) => setReason(e.target.value)}
-              />
-              <span />
-              <div className={style.acts} style={{ justifyContent: "flex-end" }}>
-                <button className={style.btn} onClick={() => setRejecting(false)}>
-                  취소
-                </button>
-                <button
-                  className={`${style.btn} ${style.primary}`}
-                  disabled={busy || !reason.trim()}
-                  onClick={() => act("rejected")}
-                >
-                  반려
-                </button>
+      <div className={style.detail}>
+        {open && (
+          <>
+            <div className={style.detailHead}>
+              <button type="button" className={`${style.btn} ${style.back}`} onClick={() => setWide(false)}>
+                뒤로
+              </button>
+              <span className={style.detailTitle}>
+                <b>
+                  {open.target.userName} · {open.formTitle}
+                </b>
+                <small>
+                  {open.target.grade ? `${open.target.grade}학년 · ` : ""}
+                  {shortDate(open.createdAt)} 신청
+                </small>
+              </span>
+              {!rejecting && (
+                <>
+                  <button className={style.btn} disabled={busy} onClick={() => setRejecting(true)}>
+                    반려
+                  </button>
+                  <button className={`${style.btn} ${style.primary}`} disabled={busy} onClick={() => act("approved")}>
+                    승인
+                  </button>
+                </>
+              )}
+            </div>
+            {rejecting && (
+              <div className={`${style.kv} ${style.reject}`}>
+                <label htmlFor="doc-reject-reason">사유</label>
+                <input
+                  id="doc-reject-reason"
+                  type="text"
+                  placeholder="필수"
+                  maxLength={500}
+                  value={reason}
+                  autoFocus
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <span />
+                <div className={style.acts} style={{ justifyContent: "flex-end" }}>
+                  <button className={style.btn} onClick={() => setRejecting(false)}>
+                    취소
+                  </button>
+                  <button
+                    className={`${style.btn} ${style.primary}`}
+                    disabled={busy || !reason.trim()}
+                    onClick={() => act("rejected")}
+                  >
+                    반려
+                  </button>
+                </div>
               </div>
+            )}
+            <div className={style.detailBody}>
+              {preview ? (
+                <div className={paperClassName}>
+                  <EditorParser auth="view" data={preview.form} dbData={preview.dbData} type="archive" />
+                </div>
+              ) : (
+                <Loading height="200px" />
+              )}
             </div>
-          )}
-          {preview ? (
-            <div className={paperClassName}>
-              <EditorParser auth="view" data={preview.form} dbData={preview.dbData} type="archive" />
-            </div>
-          ) : (
-            <Loading height="200px" />
-          )}
-        </div>
-      )}
-    </>
+          </>
+        )}
+      </div>
+    </div>
   );
 };
 

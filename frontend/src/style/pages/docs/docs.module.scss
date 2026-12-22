@@ -15,7 +15,7 @@
         display: block !important;
     }
 
-    .bar {
+    .top {
         display: none !important;
     }
 
@@ -28,7 +28,7 @@
     display: none;
 }
 
-/* 화면 = 내려 읽는 곳(.section) + 아래에 고정된 실행 단추 줄(.bar) */
+/* 화면 = 위에 고정된 고르기·실행 줄(.top) + 내려 읽는 곳(.section) */
 .page {
     height: calc(100vh - 56px);
     display: flex;
@@ -48,50 +48,14 @@
     .title {
         font-weight: 600;
     }
-
-
-    & > .search {
-        min-height: 48px;
-    }
-
-    .search {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        padding: 6px;
-
-        @media (min-width: 769px) {
-            width: 100%;
-        }
-
-        @media (max-width: 768px) {
-            flex-direction: column;
-            width: 100%;
-
-            & .select {
-                width: 100%;
-            }
-
-            & .search {
-                flex-direction: row;
-                flex-wrap: wrap;
-            }
-        }
-
-        .label {
-            font-size: 14px;
-            font-weight: 600;
-            white-space: nowrap;
-
-            @media (max-width: 768px) {
-                width: 100%;
-            }
-        }
-
-    }
 }
 
-
+/* 발급본·결재: 목록과 문서가 각자 스크롤하므로 화면은 내려가지 않는다. */
+.sectionSplit {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
 
 .selectorSearch {
     margin-bottom: 12px;
@@ -200,15 +164,12 @@
  * 화면에서만 도구 줄을 카드로, 문서를 종이처럼 가운데 흰 카드로 띄운다.
  * 인쇄 모양은 바꾸지 않는다. */
 @media screen {
-  :global(:root[data-style="modern"]) .section {
-    & > .search {
-      margin-bottom: 20px;
-      padding: 8px 12px;
-      border: var(--border-default);
-      border-radius: var(--card-radius);
-      background: var(--card-bg);
-    }
+  :global(:root[data-style="modern"]) .top > .head,
+  :global(:root[data-style="modern"]) .top > .actions {
+    background: var(--card-bg);
+  }
 
+  :global(:root[data-style="modern"]) .section {
     .paper {
       max-width: 900px;
       margin: 0 auto 24px;
@@ -229,12 +190,29 @@
 
 /* ─── 종이 폭 ───
  * 문서(종이)는 화면보다 넓으면 그 안에서만 옆으로 움직여 화면 전체가 넓어지지 않게 한다. */
-/* ─── 위: 고르기(학생·양식)와 보기, 아래: 실행 단추 ───
- * 위에는 무엇을 볼지만 두고, 누르는 일(인쇄·설정·신청·발급)은 아래 줄에 모은다. */
-.section .head {
+/* ─── 위: 고르기(학생·양식·보기)와 실행 단추 ───
+ * 전에는 실행 단추(인쇄·설정·신청·발급)가 화면 맨 아래 줄에 있어 눈에 띄지 않았다.
+ * 고르기 바로 아래로 올리고, 문서를 내려 읽어도 제자리에 있게 스크롤 밖에 둔다. */
+.top {
+    flex: none;
+    margin: 24px 24px 0;
+    border: var(--border-default);
+    border-radius: 12px;
+    color: var(--accent-1);
+    overflow: hidden;
+
+    @media (max-width: 768px) {
+        margin: 12px 12px 0;
+    }
+}
+
+.head {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
+    padding: 12px 16px;
+    background: var(--background-color);
 
     @media (min-width: 769px) {
         flex-direction: row;
@@ -244,7 +222,12 @@
     }
 }
 
-.section .pick {
+.headTitle {
+    flex: 1 1 0;
+    font-size: 15px;
+}
+
+.pick {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -260,6 +243,7 @@
         font-size: 13px;
         font-weight: 500;
         color: var(--accent-3);
+        white-space: nowrap;
     }
 
     & > :not(.label) {
@@ -268,7 +252,8 @@
     }
 }
 
-.section .viewTabs {
+// .top을 붙여 나눔 단추의 기본 모양(docIssue.module.scss의 .seg)보다 앞서게 한다.
+.top .viewTabs {
     & > div {
         display: flex;
         width: 100%;
@@ -304,59 +289,79 @@
     }
 }
 
-.bar {
-    flex: none;
+.actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 16px;
     border-top: var(--border-default);
-    background: var(--background-color);
-    color: var(--accent-1);
-
-    button {
-        min-height: 44px;
-    }
+    background: var(--component-color);
 
     .barSpace {
         flex: 1 1 0;
     }
-
-    .main {
-        min-width: 88px;
-        font-weight: 600;
-    }
-
-    @media (max-width: 768px) {
-        .barSpace {
-            display: none;
-        }
-
-        .main {
-            flex: 1 1 0;
-            min-width: 56px;
-        }
-    }
 }
 
-.iconBtn {
-    flex: none;
-    width: 44px;
-    height: 44px;
+/* 실행 단추. 글 에디터의 문서 줄 단추와 같은 모양이다. */
+.actBtn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    border: var(--border-default);
-    border-radius: 6px;
-    background: var(--background-color);
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
     color: var(--accent-1);
+    background: var(--background-color);
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
     cursor: pointer;
+    white-space: nowrap;
+
+    svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+    }
+
+    &:hover:not(:disabled) {
+        background: var(--background-hover-color);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
 
     &:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: 2px;
     }
+
+    @media (max-width: 768px) {
+        height: 44px;
+
+        // 좁은 화면에서는 그림이 있는 단추의 이름을 숨긴다.
+        svg + span {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+}
+
+.actPrimary,
+.actPrimary:hover:not(:disabled) {
+    min-width: 72px;
+    justify-content: center;
+    padding: 0 20px;
+    color: var(--accent-6);
+    background: var(--accent-1);
+    border-color: var(--accent-1);
+    font-weight: 600;
 }
 
 .formPick {
