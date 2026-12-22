@@ -44,34 +44,9 @@
   white-space: nowrap;
 }
 
-// 유형별 아이콘 색. 보드 카드의 아이콘 칸(formCardLeadIcon) 위에 덧입힌다.
-@mixin tone($bg, $fg) {
-  background: $bg;
-  color: $fg;
-
-  svg {
-    fill: $fg;
-  }
-}
-
-.toneInfo {
-  @include tone(var(--status-info-bg), var(--status-info));
-}
-
-.toneSuccess {
-  @include tone(var(--status-success-bg), var(--status-success));
-}
-
-.toneWarning {
-  @include tone(var(--status-warning-bg), var(--status-warning));
-}
-
-.toneError {
-  @include tone(var(--status-error-bg), var(--status-error));
-}
-
-.toneNeutral {
-  @include tone(var(--background-hover-color), var(--accent-3));
+// 아이콘 칸의 색은 필터 칩과 같은 색 묶음(materialTones)이 정한다. 여기서는 아이콘이 그 글자색을 따르게만 한다.
+.lead svg {
+  fill: currentColor;
 }
 
 // 이미지 줄은 아이콘 자리에 그 그림을 보인다. 무엇인지 알아볼 수 있게 조금 크게 둔다.
