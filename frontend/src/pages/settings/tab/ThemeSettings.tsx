@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme, ThemeMode } from "../../../contexts/themeContext";
-import { DesignStyle, isDesignStyle } from "../../../utils/designStyle";
+import { DesignStyle } from "../../../utils/designStyle";
 import { generateThemeColors } from "../../../utils/themeGenerator";
 import {
   CustomTheme,
@@ -9,7 +9,6 @@ import {
   StarterPalette,
   canAddTheme,
   duplicateTheme,
-  normalizeCustomThemes,
   removeTheme,
   replaceTheme,
   themeFromStarter,
@@ -20,6 +19,7 @@ import themeStyle from "./themeSettings.module.scss";
 import CustomThemeEditor from "./theme/CustomThemeEditor";
 import ThemeMockup from "./theme/ThemeMockup";
 import { useThemeAutoSave } from "./theme/useThemeAutoSave";
+import { applySavedTheme } from "../../../contexts/useServerTheme";
 
 type ThemeSavePayload = {
   selectedTheme?: string;
@@ -104,19 +104,7 @@ const ThemeSettings = () => {
   // Load theme settings from backend on mount
   useEffect(() => {
     ThemeSettingsAPI.RThemeSettings()
-      .then((saved) => {
-        if (saved.selectedTheme) {
-          setTheme(saved.selectedTheme as ThemeMode);
-        }
-        if (isDesignStyle(saved.designStyle)) {
-          setDesignStyle(saved.designStyle);
-        }
-        // 예전 서버는 customThemes 없이 colors만 준다 → 「내 테마」 하나로
-        setCustomThemes(
-          normalizeCustomThemes(saved.customThemes, saved.colors),
-          saved.activeCustomThemeId
-        );
-      })
+      .then((saved) => applySavedTheme(saved, { setTheme, setDesignStyle, setCustomThemes }))
       .catch((err) => {
         // 서버에 닿지 못하면 이 기기에 저장된 값으로 보여 준다
         console.warn("[theme] 서버 테마 설정을 불러오지 못했습니다", err);

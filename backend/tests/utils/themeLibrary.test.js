@@ -1,4 +1,7 @@
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import {
+  DEFAULT_SELECTED_THEME,
   DEFAULT_THEME_COLORS,
   LEGACY_THEME_ID,
   MAX_CUSTOM_THEMES,
@@ -152,5 +155,12 @@ describe("applyCustomThemeUpdate", () => {
     expect(
       applyCustomThemeUpdate(current, { colors: { accentColor: "#12" } })
     ).toEqual({ ok: false, error: "INVALID_COLOR:accentColor" });
+  });
+});
+
+describe("#2496 처음 테마", () => {
+  test("서버의 처음 테마가 화면(themeContext)의 처음 값과 같다", () => {
+    const src = readFileSync(resolve(__dirname, "../../../frontend/src/contexts/themeContext.tsx"), "utf8");
+    expect(src).toContain(`useState<ThemeMode>("${DEFAULT_SELECTED_THEME}")`);
   });
 });

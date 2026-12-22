@@ -20,6 +20,9 @@ export const THEME_COLOR_KEYS = [
   "errorColor",
 ];
 
+/** 처음 테마. 화면(themeContext)의 처음 값과 같게 둔다(#2496: 화면은 고대비, 서버는 라이트라 「테마」를 열기만 해도 바뀌었다). */
+export const DEFAULT_SELECTED_THEME = "high-contrast";
+
 export const DEFAULT_THEME_COLORS = Object.freeze({
   primaryColor: "#313775",
   backgroundColor: "#ffffff",

@@ -20,3 +20,20 @@ export const repeatRowIndex = (repeat: Repeat, table: any[][] | undefined): numb
   const found = table.findIndex((row) => Array.isArray(row) && row.some((cell) => pointsTo(cell, by)));
   return found >= 0 ? found : null;
 };
+
+/**
+ * 행을 넣거나(delta 1) 뺀(delta -1) 뒤의 반복 설정(#2495). at은 넣은 자리 또는 뺀 행.
+ * 반복 행이 밀리면 함께 옮기고, 반복 행 자체를 빼면 반복을 푼다(by ""). 값을 늘 숫자로 적어 창과 문서가 같게 한다.
+ */
+export const repeatAfterRowChange = (data: { dataRepeat?: any; table?: any[][] }, at: number, delta: 1 | -1) => {
+  const rep = data?.dataRepeat;
+  const row = repeatRowIndex(rep, data?.table);
+  if (!rep || row == null) return rep;
+  if (delta === -1 && row === at) return { ...rep, by: "", index: 0 };
+  return { ...rep, index: row >= at ? row + delta : row };
+};
+
+/** 반복 행을 지우려 하면 한 번 묻는다. 지워도 되면 true. */
+export const confirmRemoveRow = (data: { dataRepeat?: any; table?: any[][] } | undefined, row: number) =>
+  repeatRowIndex(data?.dataRepeat, data?.table) !== row ||
+  window.confirm("이 행은 데이터를 반복하는 행입니다. 지우면 반복 설정이 풀립니다. 지울까요?");
