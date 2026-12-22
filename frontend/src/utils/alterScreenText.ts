@@ -191,7 +191,7 @@ export const readScreenSelections = (root: Element): string[] => {
     )
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 40);
+      .slice(0, 80);
     const line = `${name || "선택"}: ${value}`;
     if (!out.includes(line)) out.push(line);
     if (out.length >= MAX_INPUTS) break;
