@@ -23,6 +23,7 @@ const settingLines = (form) => {
   const s = form.settings || {};
   return [
     form.isDraft ? "비공개(작성자만 봄)" : "공개",
+    form.createdAt ? `만든 시각 ${seoulStamp(form.createdAt)}` : "", // 「최신순·시각」을 물으면 「정보 없음」이었다(#1873)
     s.openAt ? `시작 ${seoulStamp(s.openAt)}` : "",
     s.closeAt ? `마감 ${seoulStamp(s.closeAt)}` : "마감 없음",
     // 끈 설정도 적는다: 켠 것만 적어 「응답 수정 허용 여부」를 물으면 「정보 없음」이라 답했다(#1964). 이름은 양식 설정 화면 그대로.
@@ -116,7 +117,7 @@ export default defineTool({
     const boardId = idText(ctx.pageContext?.boardId);
     const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId).slice(0, 20) : [];
     if (onBoard.length) {
-      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개`);
+      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${seoulStamp(form.createdAt)}` : ""}`);
       return {
         summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
         display: `보드 활동 ${onBoard.length}개`,
