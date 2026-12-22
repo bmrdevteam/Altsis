@@ -42,6 +42,7 @@ import {
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
 import { postMulter, isImageFile } from "../_s3/postMulter.js";
+import { canSignPostFile } from "../services/postFileAccess.js";
 import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
@@ -942,9 +943,13 @@ export const signPostFile = async (req, res) => {
       }
     }
 
-    const keys = req.query.key.split("/");
-    if (keys[1] !== "posts") {
+    if (typeof req.query.key !== "string" || req.query.key.split("/")[1] !== "posts") {
       return res.status(400).send({ message: FIELD_INVALID("key") });
+    }
+
+    // 키만으로 발급하지 않는다: 그 파일을 첨부로 가진 글을 읽을 수 있는 사람에게만(services/postFileAccess.js)
+    if (!(await canSignPostFile(req.user, req.query.key))) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
     if (req.query.view === "true") {
