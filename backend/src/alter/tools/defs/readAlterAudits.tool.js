@@ -93,6 +93,8 @@ export default defineTool({
       queryAcademyId: ctx.academyId,
       from: range.from.toISOString(),
       to: range.to.toISOString(),
+      skipViews: true,
+      tally: true,
     });
     // 확인 요청은 감사 로그가 아니라 확인 카드 저장소에서 읽는다(#1098 재검증). 못 읽어도 감사 로그는 답한다.
     const confirm = await (ctx.deps?.viewAlterConfirmations || viewAlterConfirmations)({ academyId: ctx.academyId, from: range.from, to: range.to })
@@ -101,20 +103,24 @@ export default defineTool({
     // 이 도구가 남긴 열람 기록은 세지 않는다.
     const rows = (view.records || []).filter((row) => row.decision !== "view").filter(FILTERS[args.filter || "all"]);
     const counts = {};
-    for (const row of rows) counts[DECISIONS[row.decision] || row.decision] = (counts[DECISIONS[row.decision] || row.decision] || 0) + 1;
+    // 총계·판정별 수는 기간 전체를 센 값(tally)으로: 목록은 최근 200건까지라 그 수로 세면 읽을 때마다 흔들렸다(#1924).
+    const filter = FILTERS[args.filter || "all"];
+    const tallied = view.tally && args.filter !== "unconfirmed" ? Object.entries(view.tally).filter(([decision]) => filter({ decision })) : null;
+    if (tallied) for (const [decision, n] of tallied) counts[DECISIONS[decision] || decision] = (counts[DECISIONS[decision] || decision] || 0) + n;
+    else for (const row of rows) counts[DECISIONS[row.decision] || row.decision] = (counts[DECISIONS[row.decision] || row.decision] || 0) + 1;
+    const total = tallied ? tallied.reduce((sum, [, n]) => sum + n, 0) : rows.length;
     const people = new Set(rows.map((row) => row.userName || row.userId).filter(Boolean));
     const countText = Object.entries(counts).map(([label, n]) => `${label} ${n}`).join(", ");
     return {
       range: range.label,
-      total: rows.length,
+      total,
       counts,
       rows: rows.slice(0, ROW_CAP).map(auditLine),
-      ...(rows.length > ROW_CAP ? { more: rows.length - ROW_CAP } : {}),
-      ...(view.truncated ? { truncated: true } : {}),
+      ...(total > ROW_CAP ? { more: total - Math.min(rows.length, ROW_CAP) } : {}),
       confirmations: confirm.confirmations,
       summary: `${
-        rows.length
-          ? `${range.label} Alter 감사 기록 ${rows.length}건(${countText}), 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다.`
+        total
+          ? `${range.label} Alter 감사 기록 ${total}건(${countText}), 최근 기록의 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다.`
           : `${range.label}에는 Alter 감사 기록이 없습니다.`
       } ${confirm.line}`,
     };

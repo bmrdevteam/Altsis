@@ -25,6 +25,8 @@ export const confirmationSummary = (view, rangeLabel) => {
     counts[label] = (counts[label] || 0) + 1;
   }
   const pending = view?.pending || [];
+  // 지금 열린 카드는 날짜와 상관없이 센 수다. 목록(최대 40건)의 길이를 수로 쓰면 「대기 40건」과 「대기 11건」이 어긋났다(#1924).
+  const pendingNow = Number.isFinite(view?.pendingTotal) ? view.pendingTotal : pending.length;
   const countText = Object.entries(counts).map(([label, n]) => `${label} ${n}`).join(", ");
   return {
     confirmations: {
@@ -32,9 +34,9 @@ export const confirmationSummary = (view, rangeLabel) => {
       total: all.length,
       counts,
       rows: (view?.records || []).map(confirmationLine),
-      pendingNow: pending.length,
+      pendingNow,
       pendingRows: pending.slice(0, 10).map(confirmationLine),
     },
-    line: `확인 요청(확인 카드) ${rangeLabel}: ${all.length}건${countText ? `(${countText})` : ""}, 지금 대기 중 ${pending.length}건.`,
+    line: `확인 요청(확인 카드) ${rangeLabel}: ${all.length}건${countText ? `(${countText})` : ""}. 날짜와 상관없이 지금 열려 있는 카드 ${pendingNow}건.`,
   };
 };
