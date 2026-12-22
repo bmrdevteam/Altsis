@@ -1,2 +1,2 @@
-/alter-eval set=skill-agent
-# 5단계 같은 24문제 에이전트판, 12-21
+/alter-eval set=skill only=sk-resp-thin,sk-resp-refine,sk-rev-thin
+# 12-21 고친 칩 3문제 다시 재기(#2355), 12-22
