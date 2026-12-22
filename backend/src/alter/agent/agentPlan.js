@@ -240,6 +240,8 @@ export const planGoTools = ({ baseDeps, skillGate, names }) => {
   // 결과물 도구(makes)는 서로 돌려보낸다(글 문서 ↔ 웹 문서). 계획이 하나만 골라도 나머지를 싣는다(#2147).
   const makers = makersOf(all).map((one) => one.name).filter((name) => allowed.has(name));
   if (makers.some((name) => keep.has(name))) makers.forEach((name) => keep.add(name));
+  // 대상 id를 찾는 읽기 도구도 싣는다(#2424: 일정 삭제만 실려 「고유 번호가 없다」로 끝남).
+  all.filter((tool) => keep.has(tool.name)).flatMap((tool) => tool.findsWith || []).filter((name) => allowed.has(name)).forEach((name) => keep.add(name));
   // 초안 스킬 디스패치(use_skill)는 등록부 목록 밖에서 붙는다(agent/turnTools.js). 계획이 골랐으면 같이 싣는다(측정 form-weekly-plan).
   const dispatch = keep.has(useSkillTool.name) ? [toRuntimeTool(useSkillTool, deps)] : [];
   return [...all.filter((tool) => keep.has(tool.name)), ...dispatch];
