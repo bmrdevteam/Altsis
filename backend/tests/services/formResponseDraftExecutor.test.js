@@ -35,6 +35,9 @@ const filledOldDoc = () =>
     .replace("| (본문 작성) |", "| 옛 본문 |")
     .replace("(금액 작성)", "1,000원");
 
+/** 편집기에서 한 번 고친 옛 기안(#2481): 마크다운 표가 HTML 표로, 꾸밈·속성이 바뀐다. */
+const EDITED_OLD_DOC = `<p><img src="https://example.com/logo.png" alt="logo"></p><table style="width: 100%"><colgroup><col style="width: 80px"><col></colgroup><tbody><tr><th colwidth="80"><p>수신</p></th><th><p>교장</p></th></tr><tr><td colwidth="80"><p>경유</p></td><td><p>교감</p></td></tr><tr><td><p>제목</p></td><td><p><strong>과학 동아리 실험 물품 구입</strong></p></td></tr></tbody></table><table><tbody><tr><th><p>본문</p></th></tr><tr><td><p>과학 동아리 실험에 쓸 비커 10개를 구입하고자 합니다.</p><p>아래와 같이 요청합니다.</p></td></tr></tbody></table><p>금액: 금30,000원</p>`;
+
 beforeEach(() => fakeProvider.reset());
 
 describe("① 정상: 모델 응답이 칸별 초안이 된다", () => {
@@ -236,13 +239,56 @@ describe("기안문 칸별 채우기(#868)", () => {
     expect(prompt).toContain("쓰지 않은 칸은 지금 값이 그대로 남습니다.");
   });
 
-  test("양식과 골격이 다른 지금 응답은 예전처럼 지금 응답을 바탕으로 한다", async () => {
-    fakeProvider.reply("<<<FIELD f-doc type=docResponse>>>\n<<<SLOT 1>>>\n새 글\n<<<END_SLOT>>>\n<<<END_FIELD>>>").reply("");
-    await run(
+  // 고치기 전(#2481): 맞추지 못한 지금 응답을 바탕으로 빈칸을 추론해 빈 「경유」 칸에 새 본문이 들어가고 옛 글이 남았다.
+  test("양식과 골격이 다른 지금 응답도 양식 원본에서 시작하고, 옛 글은 참고로만 보인다", async () => {
+    fakeProvider.reply(`<<<FIELD f-doc type=docResponse>>>
+<<<SLOT (작성)>>>
+새 제목
+<<<END_SLOT>>>
+<<<SLOT (본문 작성)>>>
+새 본문
+<<<END_SLOT>>>
+<<<SLOT (금액 작성)>>>
+5,000원
+<<<END_SLOT>>>
+<<<END_FIELD>>>`);
+    const out = await run(
       approvalContext({ writeMode: "refine", targetFieldIds: ["f-doc"], currentResponses: { "f-doc": "# 전혀 다른 문서\n\n| 항목 | 값 |\n| --- | --- |\n| 이름 | |" } }),
-      "다듬어 줘"
+      "다듬어 줘, 금액은 5,000원"
     );
-    expect(fakeProvider.userText(0)).toContain("(추론)");
+    const prompt = fakeProvider.userText(0);
+    expect(prompt).toContain("writeSlots=\n1. (작성)\n2. (본문 작성)\n3. (금액 작성)\n(지금 응답은 칸별로 읽지 못했습니다.");
+    expect(prompt).not.toContain("(추론)");
+    const doc = out.draft.byField["f-doc"];
+    expect(doc).toContain("| 제목 | 새 제목 |");
+    expect(doc).toContain("| 경유 | 교감 |");
+    expect(doc).not.toContain("전혀 다른 문서");
+  });
+
+  // #2481: 편집기가 마크다운 표를 HTML 표로 다시 쓴 옛 기안. 옛 응답 위에 빈칸을 추론하면 새 글이 「경유」 칸에 들어갔다.
+  test("편집기가 표를 HTML로 고친 옛 기안도 양식 칸에 맞춰 새 기안으로 바꾸고 옛 글을 남기지 않는다", async () => {
+    fakeProvider.reply(`<<<FIELD f-doc type=docResponse>>>
+<<<SLOT (작성)>>>
+교실 책상 정리함 구입
+<<<END_SLOT>>>
+<<<SLOT (본문 작성)>>>
+교실 책상 정리함 5개를 구입하고자 합니다.
+<<<END_SLOT>>>
+<<<SLOT (금액 작성)>>>
+50,000원
+<<<END_SLOT>>>
+<<<END_FIELD>>>`);
+    const out = await run(
+      approvalContext({ writeMode: "refine", targetFieldIds: ["f-doc"], currentResponses: { "f-doc": EDITED_OLD_DOC } }),
+      "이전 기안문을 참고해서 교실 책상 정리함 구입 기안을 써 줘. 정리함 5개, 금액은 50,000원"
+    );
+    expect(fakeProvider.userText(0)).toContain("1. (작성) — 지금 값: 과학 동아리 실험 물품 구입");
+    const doc = out.draft.byField["f-doc"];
+    expect(doc).toContain("| 경유 | 교감 |");
+    expect(doc).toContain("| 제목 | 교실 책상 정리함 구입 |");
+    expect(doc).toContain("| 교실 책상 정리함 5개를 구입하고자 합니다. |");
+    expect(doc).toContain("금액: 50,000원");
+    expect(doc).not.toMatch(/과학 동아리|비커|30,000/);
   });
 
   // 고치기 전: 일부 칸만 채우면 「(본문 작성)」이 그대로 남았는데 다시 묻지 않고 다 만들었다고 했다.
