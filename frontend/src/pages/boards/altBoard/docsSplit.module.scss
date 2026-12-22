@@ -418,6 +418,22 @@
     font-size: 20px;
   }
 
+  .titleInput {
+    font-size: 22px;
+  }
+
+  /* 아래 고정 줄: 카드 여백에 맞추고, 좁은 화면에서는 줄을 바꾼다. 뒤로가기가 위에 있어 취소는 뺀다 */
+  .composeBar {
+    flex-wrap: wrap;
+    margin: 12px -18px -18px;
+    padding: 10px 14px 10px 18px;
+  }
+
+  .composeCancel,
+  .attachHint {
+    display: none;
+  }
+
   /* 긴 글에서도 댓글 입력이 화면 아래에 남는다 */
   .commentForm {
     position: sticky;
@@ -475,6 +491,11 @@
 @media (max-width: 800px) {
   .docPage {
     padding: 10px 16px 16px;
+
+    .composeBar {
+      margin: 12px -16px -16px;
+      padding: 10px 12px 10px 16px;
+    }
   }
 }
 
