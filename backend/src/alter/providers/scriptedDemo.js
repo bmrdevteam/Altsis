@@ -103,7 +103,7 @@ const RESULT_ECHO_CHARS = 3000;
 const TOOL_COMMAND_EXAMPLE = '도구 get_my_students {"scope":"homeroom"}';
 
 const isToolResultRow = (row) =>
-  row?.role === "tool" || String(row?.content || "").includes("<tool_result");
+  row?.role === "tool" || String(row?.content || "").includes("<tool_result") || String(row?.content || "").startsWith("<alter_check");
 
 /** 이번 차례(마지막 사용자 글 뒤)에 돌아온 마지막 도구 결과의 본문. 없으면 "". */
 const latestToolResultBody = (messages) => {
