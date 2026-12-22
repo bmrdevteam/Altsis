@@ -5,7 +5,6 @@
  */
 import { logger } from "../log/logger.js";
 import {
-  Reminder,
   CalendarEvent,
   NotificationSetting,
 } from "../models/index.js";
@@ -19,6 +18,7 @@ import {
   deletePersonalReminder,
   listDoneReminders,
   listOpenReminders,
+  listSoonReminders,
   reopenPersonalReminder,
   updatePersonalReminder,
 } from "../services/personalReminders.js";
@@ -68,21 +68,11 @@ export const findUpcoming = async (req, res) => {
     const now = new Date();
     const next24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-    // 1. 독립 리마인더 조회 (미완료: 과거 미통보 포함 + 24시간 이내).
+    // 1. 독립 리마인더 조회: 기본은 끝내지 않은 것 중 지난 것과 24시간 이내(#2537).
     // range=all이면 끝내지 않은 것 전부: 24시간 밖에 만든 리마인더를 보고 지울 길이 없었다(#1224).
     const standaloneReminders = req.query?.range === "all"
       ? await listOpenReminders(req.user.academyId, req.user)
-      : await Reminder(req.user.academyId)
-      .find({
-        user: req.user._id,
-        completed: false,
-        $or: [
-          { reminderTime: { $gte: now, $lte: next24h } },
-          { reminderTime: { $lt: now }, notified: false },
-        ],
-      })
-      .sort({ reminderTime: 1 })
-      .lean();
+      : await listSoonReminders(req.user.academyId, req.user, { now });
 
     // 2. 이벤트 기반 리마인더 조회
     const eventReminders = [];
