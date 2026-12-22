@@ -27,8 +27,9 @@ const DECISIONS = {
   cannot: "못 한다고 답함",
   partial: "일부만 답함",
   recheck: "다시 확인",
+  apply: "카드 눌러 반영",
 };
-const WRITE_DECISIONS = new Set(["propose", "execute", "cancel", "needs_confirmation", "recheck"]);
+const WRITE_DECISIONS = new Set(["propose", "execute", "cancel", "needs_confirmation", "recheck", "apply"]);
 const FILTERS = {
   all: () => true,
   write: (row) => WRITE_DECISIONS.has(row.decision),
@@ -50,13 +51,13 @@ export const auditRange = ({ day, days = 1 } = {}, now = new Date()) => {
   return { from, to, label: days > 1 ? `${start}부터 ${days}일` : start };
 };
 
-/** 화면 기록 한 줄을 모델에 줄 한 줄로(이름·시각·작업·판정·사유·확인, 질문 원문 없음). */
-export const auditLine = (row) =>
+/** 화면 기록 한 줄을 모델에 줄 한 줄로(이름·시각·작업·판정·사유·확인, 질문 원문 없음). 작업은 화면 이름으로(#1924: get_current_screen이 그대로 나옴). */
+export const auditLine = (row, label = (name) => name) =>
   [
     kstTime(row.createdAt),
     row.userName || "이름 없음",
     row.role || "",
-    row.skillId || row.kind || "",
+    label(row.skillId || row.kind || ""),
     DECISIONS[row.decision] || row.decision || "",
     row.reasonCode || "",
     row.check && row.check !== "none" ? `저장 확인 ${row.check}` : "",
@@ -75,6 +76,7 @@ export default defineTool({
       day: z.string().trim().max(10).optional().describe("시작 날짜 YYYY-MM-DD(한국 시각). 비우면 오늘"),
       days: z.number().int().min(1).max(31).optional().describe("며칠 치(기본 1)"),
       filter: z.enum(["all", "write", "deny", "unconfirmed"]).optional().describe("all 전부, write 쓰기(제안·실행), deny 거절, unconfirmed 저장 확인 안 됨"),
+      mine: z.boolean().optional().describe("true면 내 기록만"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
@@ -95,13 +97,17 @@ export default defineTool({
       to: range.to.toISOString(),
       skipViews: true,
       tally: true,
+      ...(args.mine ? { tallyUserId: String(ctx.user?._id || "") } : {}),
     });
     // 확인 요청은 감사 로그가 아니라 확인 카드 저장소에서 읽는다(#1098 재검증). 못 읽어도 감사 로그는 답한다.
     const confirm = await (ctx.deps?.viewAlterConfirmations || viewAlterConfirmations)({ academyId: ctx.academyId, from: range.from, to: range.to })
       .then((view) => confirmationSummary(view, range.label))
       .catch(() => ({ confirmations: { unread: true }, line: "확인 요청 기록은 읽지 못했습니다(없다고 말하지 마세요)." }));
     // 이 도구가 남긴 열람 기록은 세지 않는다.
-    const rows = (view.records || []).filter((row) => row.decision !== "view").filter(FILTERS[args.filter || "all"]);
+    const me = String(ctx.user?._id || "");
+    const rows = (view.records || []).filter((row) => row.decision !== "view" && (!args.mine || String(row.userId || "") === me)).filter(FILTERS[args.filter || "all"]);
+    const { getTool } = ctx.deps?.getTool ? ctx.deps : await import("../registry.js");
+    const label = (name) => getTool(name)?.label || name;
     const counts = {};
     // 총계·판정별 수는 기간 전체를 센 값(tally)으로: 목록은 최근 200건까지라 그 수로 세면 읽을 때마다 흔들렸다(#1924).
     const filter = FILTERS[args.filter || "all"];
@@ -115,12 +121,12 @@ export default defineTool({
       range: range.label,
       total,
       counts,
-      rows: rows.slice(0, ROW_CAP).map(auditLine),
+      rows: rows.slice(0, ROW_CAP).map((row) => auditLine(row, label)),
       ...(total > ROW_CAP ? { more: total - Math.min(rows.length, ROW_CAP) } : {}),
       confirmations: confirm.confirmations,
       summary: `${
         total
-          ? `${range.label} Alter 감사 기록 ${total}건(${countText}), 최근 기록의 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다.`
+          ? `${range.label}${args.mine ? " 내" : ""} Alter 감사 기록 ${total}건(${countText}, ${kstTime(new Date()).slice(6)} 기준), 최근 기록의 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다. Alter에게 물을 때마다 그 요청도 기록에 더해져, 앞서 답한 수보다 늘어난 것은 그 사이 쌓인 기록입니다(앞 답이 틀린 것이 아님).`
           : `${range.label}에는 Alter 감사 기록이 없습니다.`
       } ${confirm.line}`,
     };

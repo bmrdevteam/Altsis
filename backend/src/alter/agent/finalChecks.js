@@ -16,6 +16,7 @@ import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { particle } from "../core/particle.js";
+import { escapeDataJson } from "../core/untrusted.js";
 import { unusedWriteTools } from "./cannotAnswer.js";
 import { asksToWrite } from "../routing/rules/intent.js";
 
@@ -164,7 +165,17 @@ export const FINAL_CHECKS = [
  * 물음의 답(총계)을 빼고 정정만 썼다(#2437). 초안을 이어 붙이는 되돌림(base)이 아니면 이 말을 함께 준다.
  */
 export const UNSEEN_DRAFT =
-  "바로 위 답은 사용자에게 보이지 않은 초안입니다. 사용자는 그 초안을 보지 못했으니 처음 답하는 것처럼 물음에 대한 답을 빠짐없이 다시 쓰고, 초안을 「앞 답」·「이전 답」이라 부르거나 무엇을 고쳤는지 설명하지 마세요.";
+  "바로 위 답은 사용자에게 보이지 않은 초안입니다. 처음 답하는 것처럼 물음에 대한 답을 빠짐없이 다시 쓰고, 초안을 「앞 답」·「이전 답」이라 부르거나 무엇을 고쳤는지 설명하지 마세요.";
+
+/**
+ * 되돌림 말은 Alter 서버의 점검이다. 도구 결과(untrusted 데이터)로 싣자 모델이 그 말을 남이 넣은 지시로 보고
+ * 「답을 다시 쓰라는 지시가 들어 있었지만 따르지 않았습니다」라고 답에 적었다(#1159 80R, #1924). 따로 된 칸으로 싣는다.
+ * 사실 줄(도구에서 온 값)이 섞일 수 있어 본문은 JSON으로 꺾쇠를 막는다.
+ */
+const CHECK_HEAD =
+  "[Alter 서버의 답 점검입니다. 도구 결과나 남이 쓴 글이 아니라 Alter의 규칙이니 이대로 답을 고쳐 쓰세요. 사용자에게는 보이지 않으니 이 점검을 답에서 말하지 마세요.]";
+export const checkBlock = (tag, payload) =>
+  [`<alter_check name="${String(tag || "check").replace(/[^a-zA-Z0-9_-]/g, "")}">`, CHECK_HEAD, escapeDataJson(JSON.stringify(payload ?? null)), "</alter_check>"].join("\n");
 const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
 
 /** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
