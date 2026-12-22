@@ -61,4 +61,17 @@ describe("#2483 임시글", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(localStorage.getItem(`${KEY}:next`)).toBeNull();
   });
+
+  test("저장한 뒤에는 다시 고칠 때까지 임시글을 남기지 않는다", () => {
+    let text = "고친 글";
+    const hook = open(() => text);
+    act(() => hook.result.current.markEdited());
+    act(() => removeEditorDraft("b1-p1"));
+    act(() => jest.advanceTimersByTime(31_000));
+    expect(localStorage.getItem(KEY)).toBeNull();
+    text = "저장 뒤 더 고친 글";
+    act(() => hook.result.current.markEdited());
+    act(() => jest.advanceTimersByTime(31_000));
+    expect(read(KEY).content).toBe("저장 뒤 더 고친 글");
+  });
 });
