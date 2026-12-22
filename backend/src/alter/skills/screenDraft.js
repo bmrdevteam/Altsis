@@ -20,6 +20,8 @@ const EDITOR_DRAFT = { activity: { own: "activity-draft", swaps: ["form-draft"] 
  * @param {string} [message] 사용자 말(관리자 양식을 분명히 말했는지 본다)
  */
 export const screenDraftSkill = (input = {}, pageContext = null, message = "") => {
+  // 응답 칩을 고른 턴(에이전트가 재료를 옮겨 맡음)의 문서 초안은 그 응답의 문서 칸 초안이다(#2407: 일반 문서 카드로 나옴).
+  if (pageContext?.pickedSkill === "form-response-draft" && input?.skillId === "document-draft") return { ...input, skillId: "form-response-draft" };
   if (input?.skillId === "form-draft" && formMeansActivity(pageContext, message || input.request)) return { ...input, skillId: "activity-draft" };
   const editor = EDITOR_DRAFT[String(pageContext?.pageType || "")];
   if (!editor || !editor.swaps.includes(input?.skillId)) return input;
