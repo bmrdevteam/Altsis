@@ -1,4 +1,5 @@
 import { TAlterSkillId } from "contexts/alterContext";
+import { formResponseModePart, FormResponseModeField } from "./formResponseMode";
 import {
   isActivityDraft,
   isArchiveDraft,
@@ -338,6 +339,7 @@ export const buildPrepSummaryParts = (input: {
   docTypeLabel?: string;
   formResponseFieldCount?: number;
   formResponseFillEmptyOnly?: boolean;
+  formResponseWriteMode?: "create" | "refine"; formResponseFields?: FormResponseModeField[];
   formResponsePastCount?: number;
   activityFormTypeLabel?: string;
   activityWriteMode?: "create" | "refine";
@@ -354,20 +356,12 @@ export const buildPrepSummaryParts = (input: {
   if (!prepKind) return parts;
 
   if (prepKind === "evaluation") {
-    if (input.evalTargetCount != null) {
-      parts.push(`항목 ${input.evalTargetCount}`);
-    }
-    if (input.evalStudentCount != null) {
-      parts.push(`학생 ${input.evalStudentCount}`);
-    }
+    if (input.evalTargetCount != null) parts.push(`항목 ${input.evalTargetCount}`);
+    if (input.evalStudentCount != null) parts.push(`학생 ${input.evalStudentCount}`);
     parts.push(input.evalFillEmptyOnly ? "빈 칸만" : "종합 재작성");
   } else if (prepKind === "archive") {
-    if (input.archiveTargetCount != null) {
-      parts.push(`항목 ${input.archiveTargetCount}`);
-    }
-    if (input.archiveStudentCount != null) {
-      parts.push(`학생 ${input.archiveStudentCount}`);
-    }
+    if (input.archiveTargetCount != null) parts.push(`항목 ${input.archiveTargetCount}`);
+    if (input.archiveStudentCount != null) parts.push(`학생 ${input.archiveStudentCount}`);
     if (input.archiveWriteMode === "sameText") parts.push("동일 문구");
     parts.push(input.archiveFillEmptyOnly ? "빈 칸만" : "덮어쓰기 가능");
   } else if (prepKind === "document") {
@@ -378,6 +372,7 @@ export const buildPrepSummaryParts = (input: {
       parts.push(`지침 ${input.guidelineCount}`);
     }
   } else if (prepKind === "form-response") {
+    if (input.formResponseWriteMode) parts.push(formResponseModePart(input.formResponseWriteMode, input.formResponseFields)); // 접혀도 보이게(#2481)
     if (input.formResponseFieldCount != null) parts.push(`필드 ${input.formResponseFieldCount}`);
     if (input.formResponseFillEmptyOnly) parts.push("빈 칸만");
     if (input.formResponsePastCount) parts.push(`지난 응답 ${input.formResponsePastCount}건`);
