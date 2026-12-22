@@ -19,6 +19,12 @@ describe("학교 평가 항목 이름", () => {
     expect(evaluationNamesIn("수행평가", {})).toEqual([]);
   });
 
+  test("따옴표 이름 안의 항목 이름은 그 이름의 일부라 세지 않는다(#1159)", () => {
+    expect(evaluationNamesIn("「수행평가 결과 통지표」 발급 설정 알려 줘", season)).toEqual([]);
+    expect(evaluationTermReads("「수행평가 결과 통지표」 결재선 알려 줘", season)).toEqual([]);
+    expect(evaluationNamesIn("「수행평가」 빈 학생 보여 줘", season)).toEqual(["수행평가"]);
+  });
+
   test("평가 항목으로 물으면 수업 평가를 가리킨다는 사실을 턴 앞에 둔다", () => {
     const note = evaluationTermNote("2학년 과학 수행평가 아직 채점 안 한 학생 보여 줘", season);
     expect(note).toContain("「수행평가」");
