@@ -12,6 +12,8 @@ function formatTimeUntil(date: Date | string): string {
   const d = new Date(date);
   const diffMs = d.getTime() - now.getTime();
 
+  // 지난 것은 언제였는지 적는다(#2537): 모두 「지금」이라 지난 것과 곧 올 것을 가릴 수 없었다.
+  if (diffMs <= -60000) return `${dateTimeText(d)} 지남`;
   if (diffMs <= 0) return "지금";
 
   const diffMin = Math.floor(diffMs / 60000);
@@ -25,13 +27,11 @@ function formatTimeUntil(date: Date | string): string {
     return `${diffHour}시간 ${remainMin}분 후`;
   }
 
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${month}/${day} ${ampm} ${h12}:${minute}`;
+  return dateTimeText(d);
+}
+
+function dateTimeText(d: Date): string {
+  return `${d.getMonth() + 1}/${d.getDate()} ${formatEventTime(d)}`;
 }
 
 function formatEventTime(date: Date | string): string {
@@ -127,6 +127,7 @@ const Reminders = () => {
     reminderId: string
   ) => {
     e.stopPropagation();
+    if (!window.confirm("리마인더를 삭제할까요?")) return;
     try {
       await ReminderAPI.DReminder({ params: { _id: reminderId } });
       setUpcomingReminders((prev) =>
@@ -154,14 +155,13 @@ const Reminders = () => {
     }
 
     setIsCreatingReminder(true);
+    const at = new Date(`${reminderDate}T${reminderTime}:00`);
     try {
       await ReminderAPI.CReminder({
         data: {
           title: reminderTitle,
           memo: reminderMemo,
-          reminderTime: new Date(
-            `${reminderDate}T${reminderTime}:00`
-          ).toISOString(),
+          reminderTime: at.toISOString(),
         },
       });
       setReminderTitle("");
@@ -169,7 +169,9 @@ const Reminders = () => {
       setReminderDate("");
       setReminderTime("");
       setIsReminderFormOpen(false);
-      loadReminders();
+      // 24시간 밖에 만들었으면 그것이 보이는 「전체 보기」로 옮긴다(#2537): 저장됐는지 알 수 없었다.
+      if (view === "soon" && at.getTime() - Date.now() > 24 * 60 * 60 * 1000) setView("all");
+      else loadReminders();
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
