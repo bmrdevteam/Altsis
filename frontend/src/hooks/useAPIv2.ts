@@ -66,7 +66,7 @@ import { TRegistration } from "types/registrations";
 import { TSyllabus } from "types/syllabuses";
 import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
-import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatFile, TChatRoomNotice } from "types/chat";
+import { TChatRoom, TChatMessage, TChatUser, TChatRoomSettings, TChatRoomNotice } from "types/chat";
 import { TBoard, TBoardFavorite, TBoardMembers, TBoardNotificationEvents, TMemberUser } from "types/board";
 import { TPost, TPostAttachment, TPostUpdateData } from "types/post";
 
@@ -4893,46 +4893,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * RChatFiles API
-   * @description 내 채팅 파일 목록 조회 API (개인 저장소)
-   * @version 1.0.0
-   * @auth user
-   */
-  async function RChatFiles(props: {
-    query?: { fileType?: string; limit?: number; before?: string };
-  }) {
-    const { files } = await database.R({
-      location: "chats/files" + QUERY_BUILDER(props.query),
-    });
-    return { files: files as TChatFile[] };
-  }
-
-  /**
-   * DChatFile API
-   * @description 채팅 파일 삭제 API
-   * @version 1.0.0
-   * @auth user
-   */
-  async function DChatFile(props: { params: { fileId: string } }) {
-    return await database.D({
-      location: `chats/files/${props.params.fileId}`,
-    });
-  }
-
-  /**
-   * RChatFileSignedUrl API
-   * @description 채팅 파일 다운로드용 Signed URL 조회 API
-   * @version 1.0.0
-   * @auth user
-   */
-  async function RChatFileSignedUrl(props: { params: { fileId: string } }) {
-    const { preSignedUrl, expiryDate } = await database.R({
-      location: `chats/files/${props.params.fileId}/signed`,
-    });
-    return { preSignedUrl: preSignedUrl as string, expiryDate: expiryDate as string };
-  }
-
-  /**
    * ##########################################################################
    * Board Chat API
    * ##########################################################################
@@ -6762,9 +6722,6 @@ export default function useAPIv2() {
       UChatRoomArchive,
       RChatUsers,
       CChatFileUpload,
-      RChatFiles,
-      DChatFile,
-      RChatFileSignedUrl,
     },
     BoardChatAPI: {
       RBoardChatRoom,

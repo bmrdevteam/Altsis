@@ -10,6 +10,7 @@
  * | sheet_1__respondent_1          | COMPOUND          |
  * | sheet_1_createdAt_-1           | COMPOUND          |
  * | form_1                         |                   |
+ * | _respondent_1_createdAt_-1     | COMPOUND          |
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
@@ -65,6 +66,8 @@ altSheetRowSchema.index({ sheet: 1, createdAt: -1 });
 altSheetRowSchema.index({ form: 1 });
 altSheetRowSchema.index({ form: 1, createdAt: 1 });
 altSheetRowSchema.index({ form: 1, _respondent: 1, isDraft: 1 });
+// 자료 모아보기(#2386): 내가 낸 응답을 최근 순으로 읽는다.
+altSheetRowSchema.index({ _respondent: 1, createdAt: -1 });
 
 export const AltSheetRow = (dbName) => {
   return conn[dbName].model("AltSheetRow", altSheetRowSchema);

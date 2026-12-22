@@ -1070,8 +1070,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         />
       )}
 
-      {showStorage && (
-        <ChatFileStorage onClose={() => setShowStorage(false)} />
+      {showStorage && room && (
+        <ChatFileStorage roomId={room._id} onClose={() => setShowStorage(false)} />
       )}
 
       {lightboxImage && (

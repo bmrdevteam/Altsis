@@ -9,6 +9,7 @@
  * | _id                  | UNIQUE      |
  * | user_1_createdAt_-1  | COMPOUND    |
  * | user_1_fileType_1    | COMPOUND    |
+ * | room_1_createdAt_-1  | COMPOUND    |
  */
 import mongoose from "mongoose";
 
@@ -55,6 +56,8 @@ const chatFileSchema = mongoose.Schema(
 // Compound indexes for efficient queries
 chatFileSchema.index({ user: 1, createdAt: -1 });
 chatFileSchema.index({ user: 1, fileType: 1, createdAt: -1 });
+// 자료 모아보기(#2386): 내가 참여한 방의 파일을 최근 순으로 읽는다.
+chatFileSchema.index({ room: 1, createdAt: -1 });
 
 export const ChatFile = (dbName) => {
   return conn[dbName].model("ChatFile", chatFileSchema);
