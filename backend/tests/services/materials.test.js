@@ -26,6 +26,10 @@ jest.mock("../../src/services/boardAccess.js", () => {
   };
   return { boardAccess: (academyId, board) => judge(board), boardAccessJudge: () => judge };
 });
+// 서명은 저장소 설정이 필요하다. 어떤 키에 주소를 붙였는지만 본다.
+jest.mock("../../src/_s3/fileBucket.js", () => ({
+  signUrlForView: (key, seconds) => `signed:${key}:${seconds}`,
+}));
 jest.mock("../../src/services/boardList.js", () => ({
   listBoardsOnScreen: async ({ academyId, school }) => {
     const { Board: BoardModel } = require("../../src/models/index.js");
@@ -197,6 +201,9 @@ describe("board scope", () => {
     expect(names(await list({ ...base, kind: "image", q: "행사" }))).toEqual(["행사 사진.png"]);
     const all = await list(base);
     expect(all.items.map((item) => item.fileType)).toEqual(["slide", "image", "other", "pdf", "image", undefined]);
+    // 이미지에만 목록에 바로 보일 작은 그림 주소가 붙는다. 주소는 잠깐만 살아 있다.
+    expect(all.items.map((item) => Boolean(item.thumbnailUrl))).toEqual([false, true, false, false, true, false]);
+    expect(all.items[4].thumbnailUrl).toBe("signed:k/posts/b.png:900");
   });
 
   test("a search finds my matching responses on the first page, however many others I have", async () => {

@@ -74,6 +74,19 @@
   @include tone(var(--background-hover-color), var(--accent-3));
 }
 
+// 이미지 줄은 아이콘 자리에 그 그림을 보인다. 무엇인지 알아볼 수 있게 조금 크게 둔다.
+.leadThumbnail {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+}
+
+.thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .leadLabel {
   font-size: 11px;
   font-weight: 700;
