@@ -29,15 +29,10 @@ const board = { scope: "board" as const, boardId: "b1" };
 const room = { scope: "room" as const, roomId: "r1" };
 
 describe("kindOptions", () => {
-  it("offers no choice in a room, no Alter in a board, everything when wide", () => {
+  it("offers no choice in a room, responses and files in a board or when wide", () => {
     expect(kindOptions(room, false)).toEqual([]);
     expect(kindOptions(board, false)).toEqual(["all", "response", "file"]);
-    expect(kindOptions(room, true)).toEqual([
-      "all",
-      "response",
-      "file",
-      "alter",
-    ]);
+    expect(kindOptions(room, true)).toEqual(["all", "response", "file"]);
   });
 });
 
@@ -56,7 +51,7 @@ describe("materialQuery", () => {
       materialQuery({
         home: room,
         wide: true,
-        kind: "alter",
+        kind: "response",
         q: "",
         schoolId: "s1",
         seasonId: "t1",
@@ -65,16 +60,13 @@ describe("materialQuery", () => {
       scope: "all",
       school: "s1",
       season: "t1",
-      kind: "alter",
+      kind: "response",
       q: undefined,
       before: undefined,
     });
   });
 
   it("drops a kind the scope does not offer", () => {
-    expect(
-      materialQuery({ home: board, wide: false, kind: "alter", q: "" }).kind,
-    ).toBe("all");
     expect(
       materialQuery({ home: room, wide: false, kind: "response", q: "" }).kind,
     ).toBe("all");
@@ -152,20 +144,10 @@ describe("sourcePath", () => {
     ).toBe("/boards/b1?boardChatRoom=r1#채팅");
   });
 
-  it("has no screen for a chat outside boards or an Alter conversation", () => {
+  it("has no screen for a chat outside boards", () => {
     expect(
       sourcePath(
         item({ type: "chat", place: "채팅", title: "한유진", roomId: "r2" }),
-      ),
-    ).toBeNull();
-    expect(
-      sourcePath(
-        item({
-          type: "alter",
-          place: "Alter",
-          title: "대화",
-          conversationId: "c1",
-        }),
       ),
     ).toBeNull();
   });
@@ -218,8 +200,8 @@ describe("formatSize", () => {
 
 describe("appendMaterials", () => {
   it("adds a page without repeating an id", () => {
-    const a = item({ type: "alter", place: "Alter", title: "" }, { id: "a" });
-    const b = item({ type: "alter", place: "Alter", title: "" }, { id: "b" });
+    const a = item({ type: "chat", place: "채팅", title: "" }, { id: "a" });
+    const b = item({ type: "chat", place: "채팅", title: "" }, { id: "b" });
     expect(appendMaterials([a], [a, b]).map((it) => it.id)).toEqual(["a", "b"]);
   });
 });
