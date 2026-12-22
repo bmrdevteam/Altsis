@@ -55,3 +55,4 @@ node ../.github/scripts/check-editor-colors.mjs   # 저장소 뿌리에서 돌�
 - 바뀐 곳 표시는 꾸밈(decoration)이다. 문서나 저장 문자열에 넣지 않는다.
 - 사용자가 고치기 시작하면 검토는 끝난다. 되돌리면 사용자가 고친 것까지 잃기 때문이다.
 - 고른 글을 밖에서 읽을 때는 `getSharedSelectionText()`를 쓴다(`extensions/selectionShare.ts`). 편집기 인스턴스를 밖으로 꺼내지 않는다.
+- 파일로 내보낼 때는 편집기 문서에서 블록을 만든다(`exportBlocks.ts`). 저장 문자열을 다시 읽어 만들지 않는다. 새 노드·서식을 더하면 `exportBlocks.ts`와 서버의 `documentBlocks.js`·`docx.js`에도 더한다.
