@@ -28,6 +28,7 @@ import { StyledTextStyle } from "./extensions/styledTextStyle";
 import { FindReplace } from "./extensions/findReplace";
 import { PasteOptions } from "./extensions/pasteOptions";
 import { ExternalEditReviewExtension } from "./extensions/externalEditReview";
+import { SelectionShare } from "./extensions/selectionShare";
 import {
   LosslessBulletList,
   LosslessCodeBlock,
@@ -205,7 +206,8 @@ export const createMarkdownExtensions = (
       Placeholder.configure({ placeholder }),
       FindReplace,
       PasteOptions,
-      ExternalEditReviewExtension
+      ExternalEditReviewExtension,
+      SelectionShare
     );
     if (getSlashActions) {
       extensions.push(
