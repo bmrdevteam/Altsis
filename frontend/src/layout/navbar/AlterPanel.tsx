@@ -809,7 +809,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const behavior = skipSmoothScrollRef.current ? "auto" : "smooth";
     skipSmoothScrollRef.current = false;
     endRef.current?.scrollIntoView({ behavior });
-  }, [messages.length, steps.length, viewWorking]);
+  }, [messages.length, steps.length, viewWorking, showPrep, planText != null]); // 카드가 새로 생겨도 따라 내려간다(#2527)
 
   const evalCandidateStudents = useMemo(() => {
     if (pageContext?.pageType !== "evaluation") return [];
@@ -1315,10 +1315,11 @@ const AlterPanel = ({ onClose }: Props) => {
     }
   };
 
-  const selectSkill = (skill: TAlterSkillId) => {
+  /** toggle: 칩처럼 고른 칩을 다시 누르면 끈다. 카드의 스킬 단추는 「이 스킬로 한다」라 끄지 않는다(#2527: 고른 「문서」를 눌러 챗봇이 됐다). */
+  const selectSkill = (skill: TAlterSkillId, toggle = true) => {
     if (isWorking || isRefining) return;
     setPickedCustomSkill(""); setPlanText(null); // 칩을 바꾸면 기다리던 계획 카드는 닫는다
-    const next = nextSkillOnChipClick(selectedSkill, skill);
+    const next = toggle ? nextSkillOnChipClick(selectedSkill, skill) : unifySkill(skill);
     setSelectedSkill(next);
     setExpandedGuidelineId(null);
     const prep = showsPrepDock(next);
@@ -4710,7 +4711,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 card={msg.ask}
                 answered={messages.slice(messages.indexOf(msg) + 1).some((m) => m.role === "user")}
                 disabled={isWorking}
-                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
+                onAnswer={answerAsk} onAiTask={(kind) => !isWorking && void runSkill("agent", AI_TASK_NAME, { aiTask: { kind } })} onSkill={(id) => { selectSkill(id as TAlterSkillId, false); setPlanText(askedBefore(messages, msg.id)); }} onChangePlace={() => { setDraft(`${askedBefore(messages, msg.id)} (자리: )`); setComposerFocusNonce((n) => n + 1); }} // 계획 카드: 같은 처음 요청으로 요청문(서버 planAiTaskFrom), 넘김 카드: 스킬 칩
               />
             ) : null}
             {msg.role === "assistant" &&
