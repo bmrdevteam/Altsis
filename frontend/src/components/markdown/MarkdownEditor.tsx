@@ -132,7 +132,7 @@ const MarkdownEditor = ({
     clearDraft,
     restoreDraft,
     dismissDraft,
-    startAutoSave,
+    startAutoSave, markEdited: markDraftEdited, // 고친 뒤에만 임시글을 남긴다(#2483)
   } = useEditorDraft(draftKey);
 
   const mentionEnabled = !!searchMentionUsers;
@@ -210,7 +210,7 @@ const MarkdownEditor = ({
       },
     },
     onUpdate: ({ editor: ed, transaction }) => {
-      if (isUserEditTransaction(transaction)) onUserEditRef.current?.();
+      if (isUserEditTransaction(transaction)) { onUserEditRef.current?.(); markDraftEdited(); }
       const md = serializeEditorMarkdown(ed);
       lastEmittedRef.current = md;
       onChange(md);
@@ -409,7 +409,7 @@ const MarkdownEditor = ({
 
   const handleDraftRestore = () => {
     const data = restoreDraft();
-    if (data) onUserEditRef.current?.();
+    if (data) { onUserEditRef.current?.(); markDraftEdited(); }
     if (data && onDraftRestore) {
       onDraftRestore({ content: data.content, title: data.title });
     } else if (data) {
@@ -492,7 +492,7 @@ const MarkdownEditor = ({
 
   const handleSourceChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      onUserEditRef.current?.();
+      onUserEditRef.current?.(); markDraftEdited();
       onChange(e.target.value);
     },
     [onChange]
