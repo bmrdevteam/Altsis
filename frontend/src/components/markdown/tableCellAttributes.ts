@@ -1,4 +1,5 @@
 /** 표 셀 공통 스타일 속성 — TipTap mergeAttributes가 style을 이어 붙임 */
+import { normalizeCssColor } from "./cssColor";
 
 export type CellStyleAttrs = {
   backgroundColor?: string | null;
@@ -90,11 +91,13 @@ export const parseBorderShorthand = (
 };
 
 export const readCellBackground = (el: HTMLElement): string | null => {
-  if (isSafeColor(el.style.backgroundColor)) return el.style.backgroundColor;
-  const bg = el.style.background?.trim();
+  if (isSafeColor(el.style.backgroundColor)) {
+    return normalizeCssColor(el.style.backgroundColor);
+  }
+  const bg = normalizeCssColor(el.style.background);
   if (bg && isSafeColor(bg) && !/\s/.test(bg)) return bg;
   const attr = el.getAttribute("bgcolor");
-  return isSafeColor(attr) ? attr.trim() : null;
+  return isSafeColor(attr) ? normalizeCssColor(attr) : null;
 };
 
 export const readCellVerticalAlign = (el: HTMLElement): string | null => {
@@ -130,7 +133,7 @@ export const readCellBorder = (
       : fromShort.borderStyle;
   const colorRaw =
     el.style.borderColor || el.style.borderTopColor || fromShort.borderColor;
-  const color = isSafeColor(colorRaw) ? colorRaw.trim() : null;
+  const color = isSafeColor(colorRaw) ? normalizeCssColor(colorRaw) : null;
   return { borderWidth: width, borderStyle: style, borderColor: color };
 };
 

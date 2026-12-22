@@ -141,6 +141,26 @@ export const hasMixedColumnAlign = (node: PMNode): boolean => {
   return mixed;
 };
 
+/**
+ * 인라인 코드 안의 세로줄(|)은 파이프 표에서 칸을 가른다. 코드 안에는 엔티티를 쓸 수 없으므로
+ * 이런 표는 HTML 표로 써야 글자를 잃지 않는다.
+ */
+export const hasPipeInInlineCode = (node: PMNode): boolean => {
+  let found = false;
+  node.descendants((child) => {
+    if (found) return false;
+    if (
+      child.isText &&
+      child.text?.includes("|") &&
+      child.marks.some((mark) => mark.type.name === "code")
+    ) {
+      found = true;
+    }
+    return !found;
+  });
+  return found;
+};
+
 const writeTableAsHtml = (state: any, node: PMNode) => {
   const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
   state.write(String(html || "").trim());
@@ -182,7 +202,8 @@ export const StyledTable = Table.extend({
           if (
             tableHasCellStyles(node) ||
             !isPipeTableSerializable(node) ||
-            hasMixedColumnAlign(node)
+            hasMixedColumnAlign(node) ||
+            hasPipeInInlineCode(node)
           ) {
             writeTableAsHtml(state, node);
             return;
