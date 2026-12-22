@@ -409,11 +409,10 @@ const normalizeSlotKey = (key) =>
     .trim()
     .replace(/\s*\(추론\)\s*$/, "")
     .replace(/^\d+\s*[.)]\s*/, "")
-    .trim()
-    .replace(/^\(/, "")
-    .replace(/\)$/, "")
-    .trim()
+    .trim().replace(/^\(/, "").replace(/\)$/, "")
+    .replace(/[\s:]+/g, "")
     .toLowerCase();
+const isGenericSlotKey = (key) => /^\d*$/.test(key) || ["작성", "기입", "입력", "내용", "빈칸"].includes(key.replace(/\d+$/, "")); // 칸 이름이 아닌 SLOT 키
 
 /**
  * 슬롯 배열에 fill 값을 순서·라벨로 매핑
@@ -440,11 +439,12 @@ export const mapSlotFillsToValues = (slots, fills) => {
       used.add(hit);
     }
   }
-  // 2) 남은 fill을 빈 슬롯에 순서대로
+  // 2) 남은 fill을 빈 슬롯에 순서대로: 칸마다 하나씩 썼거나 이름 없는 칸일 때만(없는 칸 이름의 글이 빈 「경유」에 들어갔다, #2481)
+  const byOrder = fills.length === slots.length;
   let fi = 0;
   for (let i = 0; i < values.length; i += 1) {
     if (values[i] != null) continue;
-    while (fi < fills.length && used.has(fi)) fi += 1;
+    while (fi < fills.length && (used.has(fi) || !(byOrder || isGenericSlotKey(normalizeSlotKey(fills[fi].key))))) fi += 1;
     if (fi >= fills.length) break;
     values[i] = fills[fi].value;
     used.add(fi);
