@@ -1216,6 +1216,23 @@
     min-height: 29px;
 }
 
+// 글 칸(richText/RichTextField.tsx)의 새 입력기. 줄마다 문단이지만 여백 없이 붙여 예전 모양과 같게 한다.
+.rich_text {
+    outline: none;
+
+    p {
+        margin: 0;
+    }
+
+    p:global(.is-editor-empty):first-child::before {
+        content: attr(data-placeholder);
+        float: left;
+        height: 0;
+        color: var(--accent-4);
+        pointer-events: none;
+    }
+}
+
 .block:empty:before {
     content: attr(placeholder);
     color: rgb(171, 171, 171);
