@@ -7,6 +7,7 @@ import {
   persistFormResponseDraft,
   persistPreviousDraftBind,
   readFormResponseDraft,
+  reopenFormResponseDraft,
   writeFormResponseDraft,
 } from "./formResponseLocalDraft";
 
@@ -15,6 +16,7 @@ describe("formResponseLocalDraft", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    reopenFormResponseDraft(key);
   });
 
   test("writes and reads payload", () => {
@@ -116,5 +118,18 @@ describe("formResponseLocalDraft", () => {
     persistFormResponseDraft(bound.key, bound.data);
     expect(readFormResponseDraft(localKey)?.data).toEqual({ title: "로컬초안" });
     expect(readFormResponseDraft(rowKey)?.data).toEqual({ title: "서버초안" });
+  });
+
+  it("지운(제출한) 키에는 고쳐 쓰기 전까지 다시 쓰지 않는다(#2473)", () => {
+    const key = "alt-form-response-u-f-closed";
+    expect(persistFormResponseDraft(key, { a: "제출 전 답" })).toBe(true);
+    clearFormResponseDraft(key);
+    expect(persistFormResponseDraft(key, { a: "제출 전 답" })).toBe(false);
+    expect(persistPreviousDraftBind({ key, data: { a: "제출 전 답" } }, "other")).toBe(false);
+    expect(readFormResponseDraft(key)).toBeNull();
+    reopenFormResponseDraft(key);
+    expect(persistFormResponseDraft(key, { a: "새로 쓴 답" })).toBe(true);
+    clearFormResponseDraft(key);
+    reopenFormResponseDraft(key);
   });
 });

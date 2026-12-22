@@ -57,9 +57,20 @@ export const writeFormResponseDraft = (
   }
 };
 
+/**
+ * 지운(제출한) 키. 제출하면 임시 저장을 지우는데, 화면이 제출한 응답 보기로 바뀌며 키가 달라질 때 훅의 정리 함수가
+ * 이전 키에 제출 전 답을 다시 써서, 다시 열면 「아직 서버에 올리지 않았습니다」로 되살아났다(#2473).
+ * 지운 키에는 새로 고쳐 쓰기(reopenFormResponseDraft) 전까지 다시 쓰지 않는다.
+ */
+const closedKeys = new Set<string>();
+export const reopenFormResponseDraft = (storageKey: string | null | undefined): void => {
+  if (storageKey) closedKeys.delete(storageKey);
+};
+
 export const clearFormResponseDraft = (
   storageKey: string | null | undefined
 ): void => {
+  if (storageKey) closedKeys.add(storageKey);
   if (!storageKey || typeof localStorage === "undefined") return;
   try {
     localStorage.removeItem(storageKey);
@@ -84,7 +95,7 @@ export const persistFormResponseDraft = (
   storageKey: string | null | undefined,
   data: Record<string, any>
 ): boolean => {
-  if (!storageKey) return false;
+  if (!storageKey || closedKeys.has(storageKey)) return false;
   if (!hasFormResponseDraftContent(data)) return false;
   return writeFormResponseDraft(storageKey, data);
 };
