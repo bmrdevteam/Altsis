@@ -60,15 +60,23 @@ const mongoStore = {
     await AlterAuditLog(academyId).create(record);
     return record;
   },
-  async list(academyId, { from = null, to = null, limit = AUDIT_PAGE_LIMIT, traces = false } = {}) {
+  async list(academyId, { from = null, to = null, limit = AUDIT_PAGE_LIMIT, traces = false, skipViews = false } = {}) {
     if (!academyId || !connReady(academyId)) return [];
     const createdAt = {};
     if (from) createdAt.$gte = from;
     if (to) createdAt.$lte = to;
     // 턴 기록은 턴마다 한 줄이라 따로 읽는다. 섞으면 최신 한도 안을 턴 기록이 채운다.
-    const filter = { decision: traces ? "trace" : { $ne: "trace" } };
+    // 열람 기록을 빼고 읽으면 한도(200건) 안을 열람 줄이 채워 읽을 때마다 총계가 1씩 흔들리지 않는다(#1924).
+    const filter = { decision: traces ? "trace" : { $nin: skipViews ? ["trace", "view"] : ["trace"] } };
     if (Object.keys(createdAt).length) filter.createdAt = createdAt;
     return AlterAuditLog(academyId).find(filter).sort({ createdAt: -1 }).limit(limit).lean();
+  },
+  /** 기간 안 판정별 실제 건수(한도 없음, 턴·열람 기록 제외). 목록은 최근 200건까지라 총계는 이것으로 센다(#1924). */
+  async tally(academyId, { from = null, to = null } = {}) {
+    if (!academyId || !connReady(academyId)) return {};
+    const match = { decision: { $nin: ["trace", "view"] }, createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } };
+    const rows = await AlterAuditLog(academyId).aggregate([{ $match: match }, { $group: { _id: "$decision", n: { $sum: 1 } } }]);
+    return Object.fromEntries(rows.map((row) => [String(row._id), row.n]));
   },
   /** 기록의 userId(사용자 _id) → 이름. 지운 계정은 빠진다. */
   async names(academyId, userIds) {
@@ -163,6 +171,8 @@ export const viewAlterAudits = async ({
   from,
   to,
   traces = false,
+  skipViews = false,
+  tally = false,
 } = {}) => {
   const role = roleOf(user);
   const view = AUDIT_VIEW[role] || AUDIT_VIEW.manager;
@@ -186,8 +196,10 @@ export const viewAlterAudits = async ({
   const raw = [];
   const names = {};
   let truncated = false;
+  const tallied = {};
   for (const id of academies) {
-    const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT, traces });
+    const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT, traces, skipViews });
+    if (tally && typeof store.tally === "function") for (const [k, n] of Object.entries(await store.tally(id, { from: fromDate, to: toDate }))) tallied[k] = (tallied[k] || 0) + n;
     if (rows.length >= AUDIT_PAGE_LIMIT) truncated = true;
     const kept = rows.filter((row) => inRange(row, fromDate, toDate, now));
     raw.push(...kept);
@@ -219,5 +231,5 @@ export const viewAlterAudits = async ({
     records.push(projected);
   }
   if (traces) return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT, noteWhen: await turnNoteConditions() };
-  return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT };
+  return { records, metrics, truncated, limit: AUDIT_PAGE_LIMIT, ...(tally && typeof store.tally === "function" ? { tally: tallied } : {}) };
 };
