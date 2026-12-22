@@ -21,7 +21,33 @@ export const ADMIN_FORMS_TABLE = {
     { name: "archived", type: "INTEGER", comment: "보관됨 1/0" },
     { name: "author", type: "TEXT", comment: "작성자" },
     { name: "updated_at", type: "TEXT", comment: "마지막 수정" },
+    { name: "issue", type: "TEXT", comment: "출력 양식 문서 발급 설정(목록 행 「발급」 버튼 창). 빈 값이면 설정 없음" },
   ],
+};
+
+const ISSUE_VIEW = { live: "실시간", issued: "발급본만", both: "둘 다" };
+const PICK_MODE = { pick: "고르기", fixed: "지정" };
+const onOff = (value) => (value === true ? "켜짐" : "꺼짐");
+
+/**
+ * 발급 설정 한 줄(#1159 80R: 도구가 Form.issue를 읽지 않아 「확인할 수 없습니다」라 하고 편집 화면을 열라고 안내함).
+ * 모양은 services/printForms.js sanitizeIssueSettings가 저장한 그대로: view·request·direct·approvalLine{steps, circulation}.
+ */
+export const issueText = (issue) => {
+  if (!issue || typeof issue !== "object" || !ISSUE_VIEW[issue.view]) return "";
+  const steps = (issue.approvalLine?.steps || []).map((step, index) => {
+    const who = step.mode === "fixed" && step.approver?.userName ? ` ${step.approver.userName}` : "";
+    return `${index + 1}단계 ${step.label || ""}(${PICK_MODE[step.mode] || "고르기"}${who})`;
+  });
+  const circ = issue.approvalLine?.circulation || {};
+  const circText = circ.mode === "fixed" ? `지정 ${(circ.users || []).length}명` : PICK_MODE[circ.mode] || "없음";
+  return [
+    `보기 ${ISSUE_VIEW[issue.view]}`,
+    `신청 ${onOff(issue.request)}`,
+    `바로 발급 ${onOff(issue.direct)}`,
+    `결재선 ${steps.length ? steps.join(", ") : "없음"}`,
+    `회람 ${circText}`,
+  ].join(" · ");
 };
 
 const idStr = (value) => String(value?._id ?? value ?? "");
@@ -31,7 +57,7 @@ export const loadAdminFormRows = async ({ academyId, user, cap = 500, load } = {
   if (!canManageAdminForms(user)) return [];
   const rows = load
     ? await load()
-    : await Form(academyId).find({}).select("_id title type archived school userName updatedAt").sort({ updatedAt: -1 }).limit(cap).lean();
+    : await Form(academyId).find({}).select("_id title type archived school userName updatedAt issue").sort({ updatedAt: -1 }).limit(cap).lean();
   return rows
     .filter((form) => canManageAdminForm(user, form))
     .map((form) => ({
@@ -41,5 +67,6 @@ export const loadAdminFormRows = async ({ academyId, user, cap = 500, load } = {
       archived: form.archived ? 1 : 0,
       author: form.userName || "",
       updated_at: form.updatedAt ? new Date(form.updatedAt).toISOString() : "",
+      issue: issueText(form.issue),
     }));
 };
