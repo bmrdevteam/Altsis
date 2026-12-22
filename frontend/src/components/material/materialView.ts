@@ -114,6 +114,10 @@ export const formatDate = (iso: string, withTime = false): string => {
       });
 };
 
+/** 머리줄의 개수. 더 읽을 것이 남아 있으면 지금까지 읽은 수에 +를 붙인다(전체 개수는 세지 않는다). */
+export const countLabel = (loaded: number, more: boolean): string =>
+  more ? `${loaded}+` : String(loaded);
+
 /** 쪽을 이어 붙인다. 같은 id가 다시 오면 한 번만 둔다. */
 export const appendMaterials = (
   current: TMaterial[],

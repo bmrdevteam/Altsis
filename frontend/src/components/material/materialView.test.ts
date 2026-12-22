@@ -1,6 +1,7 @@
 import { TMaterial } from "types/material";
 import {
   appendMaterials,
+  countLabel,
   formatDate,
   formatSize,
   kindOptions,
@@ -220,5 +221,13 @@ describe("appendMaterials", () => {
     const a = item({ type: "alter", place: "Alter", title: "" }, { id: "a" });
     const b = item({ type: "alter", place: "Alter", title: "" }, { id: "b" });
     expect(appendMaterials([a], [a, b]).map((it) => it.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("countLabel", () => {
+  it("marks a count that has more to load", () => {
+    expect(countLabel(5, false)).toBe("5");
+    expect(countLabel(30, true)).toBe("30+");
+    expect(countLabel(0, false)).toBe("0");
   });
 });

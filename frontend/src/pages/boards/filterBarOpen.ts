@@ -10,6 +10,7 @@ export const FILTER_BAR_OPEN_KEYS = {
   sheet: "sheet",
   evaluation: "evaluation",
   library: "library",
+  materials: "materials",
 } as const;
 
 export type TFilterBarOpenKey =
