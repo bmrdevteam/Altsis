@@ -22,7 +22,6 @@ import type {
 } from "utils/alterChatSnapshot";
 import type { TActivityDraftAccess } from "utils/activityDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
-import { useAlterDock } from "hooks/useAlterDock";
 
 export type { TAlterChatSnapshot, TAlterChatSnapshotItem };
 
@@ -339,9 +338,6 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     string | null
   >(null);
   const pageContextOwnerRef = useRef(0);
-
-  // 옆 패널은 본문 위에 뜬다. 너비만 본문 너비로 정한다(본문을 밀지 않는다).
-  useAlterDock(isOpen && !isFullscreen);
 
   const close = useCallback(() => {
     setIsOpen(false);

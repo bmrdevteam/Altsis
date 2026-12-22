@@ -32,9 +32,14 @@
   overflow: hidden;
 }
 
-/* Alter 옆 패널은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
+/* Alter 창은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
 .panel.panelAboveDialogs {
   z-index: 2030;
+}
+
+/* 그 바깥 누름 받이. 팝업 위에서 눌러도 Alter가 먼저 닫히게 창 바로 아래 층에 둔다. */
+.overlay.overlayAboveDialogs {
+  z-index: 2029;
 }
 
 .panelExpanded {
@@ -1134,16 +1139,6 @@
 // 고대비 테마: Alter 머리글 아래 선도 2px로
 :global(:root[data-style="modern"][data-theme="high-contrast"]) .panelAssistant .header {
   border-bottom: var(--border-default);
-}
-
-/*
- * Alter 옆 패널 너비는 alterContext가 본문 너비로 정한다(--alter-panel-width, utils/alterDockLayout).
- * 패널은 본문 위에 떠서 본문·상단바를 밀거나 좁히지 않는다.
- * 모던 스타일의 넓은 채팅 창(1040px, 목록과 대화를 나란히)은 Alter에 쓰지 않는다.
- * 다른 스타일 규칙(모던 .panelExpanded 너비 등)보다 앞서도록 :root를 붙인다.
- */
-:global(:root) .panel.panelExpanded.panelAboveDialogs.panelAlterSide {
-  width: var(--alter-panel-width, min(720px, 100vw));
 }
 
 /* 메시지 창 전체 화면: 상단바 아래를 가득 채운다(보드 채팅을 크게 보기) */

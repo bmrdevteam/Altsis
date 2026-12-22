@@ -10,7 +10,7 @@ const selectedLength = (editor: Editor): number =>
 
 /**
  * 고른 글자 수. 고른 글은 Alter에 함께 넘어가므로(extensions/selectionShare.ts) 무엇이 넘어가는지 알 수 있게 보인다.
- * 아래 줄의 다른 것과 달리 커서 이동에 반응해야 해서 따로 둔다.
+ * 문서 줄의 다른 것과 달리 커서 이동에 반응해야 해서 따로 둔다.
  */
 const SelectionCount = ({ editor }: Props) => {
   const [count, setCount] = useState(() => selectedLength(editor));

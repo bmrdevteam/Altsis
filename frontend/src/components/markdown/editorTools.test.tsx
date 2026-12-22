@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import { getFindState } from "./extensions/findReplace";
-import EditorFooter from "./EditorFooter";
+import DocumentBar from "./DocumentBar";
 import FindPanel from "./FindPanel";
 import PasteChip, { PASTE_CHIP_TIMEOUT_MS } from "./PasteChip";
 import { getPasteRange } from "./extensions/pasteOptions";
@@ -176,7 +176,7 @@ describe("FindPanel", () => {
   });
 });
 
-describe("EditorFooter", () => {
+describe("DocumentBar", () => {
   let editor: Editor;
   let view: View;
 
@@ -188,7 +188,7 @@ describe("EditorFooter", () => {
   const mount = (content: string) => {
     editor = open(content);
     view = render(
-      <EditorFooter
+      <DocumentBar
         editor={editor}
         title="현장체험학습 계획"
         fullscreen={false}
@@ -248,23 +248,21 @@ describe("EditorFooter", () => {
     editor = open("본문");
     const onToggle = jest.fn();
     view = render(
-      <EditorFooter editor={editor} fullscreen={false} onToggleFullscreen={onToggle} />
+      <DocumentBar editor={editor} fullscreen={false} onToggleFullscreen={onToggle} />
     );
     click(button(view.container, "전체 화면"));
     expect(onToggle).toHaveBeenCalledTimes(1);
     view.unmount();
     view = render(
-      <EditorFooter editor={editor} fullscreen onToggleFullscreen={onToggle} />
+      <DocumentBar editor={editor} fullscreen onToggleFullscreen={onToggle} />
     );
-    expect(button(view.container, "나가기")?.getAttribute("aria-pressed")).toBe(
-      "true"
-    );
+    expect(button(view.container, "나가기")).toBeTruthy();
   });
 
   test("마크다운 창으로 편집 중이면 전체 화면 단추만 남긴다", () => {
     editor = open("# 제목\n\n본문");
     view = render(
-      <EditorFooter
+      <DocumentBar
         editor={editor}
         fullscreen
         onToggleFullscreen={() => {}}

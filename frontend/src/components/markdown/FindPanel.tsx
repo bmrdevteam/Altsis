@@ -8,7 +8,7 @@ type Props = { editor: Editor };
 
 /**
  * 찾기·바꾸기 창. 상태는 편집기 플러그인(extensions/findReplace.ts)이 갖고 여기서는 읽어 그린다.
- * Ctrl/⌘+F나 아래 줄의 「찾기」로 열고 Esc로 닫는다.
+ * Ctrl/⌘+F나 문서 줄의 「찾기」로 열고 Esc로 닫는다.
  */
 const FindPanel = ({ editor }: Props) => {
   useEditorChromeTick(editor);

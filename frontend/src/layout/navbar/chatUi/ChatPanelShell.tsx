@@ -16,6 +16,8 @@ type Props = {
   /** "assistant": Alter 패널. 상단 채팅은 기본값을 쓴다. */
   tone?: "default" | "assistant";
   className?: string;
+  /** 바깥 누름 받이에 더할 클래스(층을 올릴 때) */
+  overlayClassName?: string;
 };
 
 const ChatPanelShell = ({
@@ -25,6 +27,7 @@ const ChatPanelShell = ({
   variant = "default",
   tone = "default",
   className,
+  overlayClassName,
 }: Props) => {
   const fullscreen = variant === "fullscreen";
   const expanded = variant === "expanded" || fullscreen;
@@ -41,7 +44,13 @@ const ChatPanelShell = ({
     <>
       {showOverlay && (
         <div
-          className={`${style.overlay} ${expanded ? style.overlayExpanded : ""}`}
+          className={[
+            style.overlay,
+            expanded ? style.overlayExpanded : "",
+            overlayClassName || "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           onClick={onOverlayClick}
           aria-hidden
         />

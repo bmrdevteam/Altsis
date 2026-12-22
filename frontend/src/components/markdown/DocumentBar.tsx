@@ -7,9 +7,9 @@ import {
 } from "./documentOutline";
 import { printEditorContent } from "./printEditorContent";
 import editorStyle from "./markdown.module.scss";
-import { useAlterOptional } from "contexts/alterContext";
 import WordButton from "./WordButton";
 import { usePageView } from "./hooks/usePageView";
+import DocBarIcon from "./docBarIcons";
 import SelectionCount from "./SelectionCount";
 import style from "./editorTools.module.scss";
 
@@ -19,7 +19,11 @@ type Props = {
   title?: string;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
-  /** 마크다운 창으로 편집 중이면 문서를 읽는 단추(개요·찾기·글자 수·인쇄)는 숨긴다 */
+  /** 전체 화면에서 보일 「저장」. 화면의 저장 단추가 가려지기 때문이다. */
+  onSave?: () => void;
+  /** 문서 한 편을 쓰는 편집기면 쪽 보기로 연다. */
+  pageViewDefault?: boolean;
+  /** 마크다운 창으로 편집 중이면 문서를 읽는 단추(개요·찾기·쪽·인쇄·Word)는 숨긴다 */
   sourceMode?: boolean;
 };
 
@@ -34,7 +38,11 @@ const readFacts = (editor: Editor): DocumentFacts => ({
 const useDocumentFacts = (editor: Editor): DocumentFacts => {
   const [facts, setFacts] = useState<DocumentFacts>(() => readFacts(editor));
   useEffect(() => {
-    const refresh = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+    const refresh = ({
+      transaction,
+    }: {
+      transaction: { docChanged: boolean };
+    }) => {
       if (transaction.docChanged) setFacts(readFacts(editor));
     };
     setFacts(readFacts(editor));
@@ -46,12 +54,17 @@ const useDocumentFacts = (editor: Editor): DocumentFacts => {
   return facts;
 };
 
-/** 편집기 아래 줄: 개요, 찾기, 글자 수, 인쇄, 전체 화면. */
-const EditorFooter = ({
+/**
+ * 문서 줄: 서식 줄 위에 놓여 문서 전체에 하는 일을 모은다(개요, 찾기, 쪽 보기, 인쇄, Word, 전체 화면, 저장).
+ * 전에는 편집기 맨 아래에 있어 눈에 띄지 않았다.
+ */
+const DocumentBar = ({
   editor,
   title,
   fullscreen,
   onToggleFullscreen,
+  onSave,
+  pageViewDefault = false,
   sourceMode = false,
 }: Props) => {
   const { headings, characters } = useDocumentFacts(editor);
@@ -62,7 +75,8 @@ const EditorFooter = ({
   useEffect(() => {
     if (!outlineOpen) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOutlineOpen(false);
+      if (!rootRef.current?.contains(event.target as Node))
+        setOutlineOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -81,83 +95,93 @@ const EditorFooter = ({
   const goTo = (item: OutlineItem) => {
     setOutlineOpen(false);
     // 제목 노드 안 첫 자리로 커서를 옮긴다.
-    editor.chain().setTextSelection(item.pos + 1).scrollIntoView().focus().run();
+    editor
+      .chain()
+      .setTextSelection(item.pos + 1)
+      .scrollIntoView()
+      .focus()
+      .run();
   };
 
-  const { pageView, togglePageView } = usePageView(editor);
+  const { pageView, togglePageView } = usePageView(editor, pageViewDefault);
 
-  // 전체 화면에서는 상단 메뉴가 가려 Alter를 열 단추가 없다. 아래 줄에서 열고 닫는다.
-  const alter = useAlterOptional();
-  const alterButton =
-    fullscreen && alter ? (
+  const exitButtons = (
+    <>
       <button
         type="button"
-        className={style.toolBtn}
-        aria-pressed={alter.isOpen}
-        onClick={alter.toggle}
+        className={style.docBtn}
+        onClick={onToggleFullscreen}
       >
-        Alter
+        {!fullscreen && <DocBarIcon name="expand" />}
+        {fullscreen ? "나가기" : "전체 화면"}
       </button>
-    ) : null;
-
-  const fullscreenButton = (
-    <button
-      type="button"
-      className={`${style.toolBtn} ${style.toolBtnPlain}`}
-      aria-pressed={fullscreen}
-      onClick={onToggleFullscreen}
-    >
-      {fullscreen ? "나가기" : "전체 화면"}
-    </button>
+      {fullscreen && onSave && (
+        <button
+          type="button"
+          className={`${style.docBtn} ${style.docBtnPrimary}`}
+          onClick={onSave}
+        >
+          저장
+        </button>
+      )}
+    </>
   );
+
+  const docTitle =
+    fullscreen && title?.trim() ? (
+      <strong className={style.docTitle}>{title}</strong>
+    ) : null;
 
   if (sourceMode) {
     return (
-      <div className={style.footer}>
+      <div className={style.docBar}>
+        {docTitle}
         <span className={style.footerSpacer} />
-        {alterButton}
-        {fullscreenButton}
+        {exitButtons}
       </div>
     );
   }
 
   return (
-    <div className={style.footer} ref={rootRef}>
+    <div className={style.docBar} ref={rootRef}>
+      {docTitle}
+      <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
+        {characters.toLocaleString("ko-KR")}자
+      </span>
+      <SelectionCount editor={editor} />
+      <span className={style.footerSpacer} />
       <button
         type="button"
-        className={`${style.toolBtn} ${style.toolBtnPlain}`}
+        className={style.docBtn}
         disabled={headings.length === 0}
         aria-expanded={outlineOpen}
         aria-haspopup="true"
         onClick={() => setOutlineOpen((open) => !open)}
       >
+        <DocBarIcon name="outline" />
         개요
       </button>
       <button
         type="button"
-        className={`${style.toolBtn} ${style.toolBtnPlain}`}
+        className={style.docBtn}
         title="Ctrl+F"
         onClick={() => editor.commands.openFind()}
       >
+        <DocBarIcon name="find" />
         찾기
       </button>
-      <span className={style.footerSpacer} />
-      <SelectionCount editor={editor} />
-      <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
-        {characters.toLocaleString("ko-KR")}자
-      </span>
       <button
         type="button"
-        className={`${style.toolBtn} ${style.toolBtnPlain} ${style.pageViewBtn}`}
+        className={`${style.docBtn} ${style.pageViewBtn}`}
         aria-pressed={pageView}
         onClick={togglePageView}
         title="종이(A4) 너비로 보기"
       >
-        쪽
+        <DocBarIcon name="page" />쪽
       </button>
       <button
         type="button"
-        className={`${style.toolBtn} ${style.toolBtnPlain}`}
+        className={style.docBtn}
         onClick={() =>
           printEditorContent(editor.view.dom, {
             title,
@@ -166,11 +190,12 @@ const EditorFooter = ({
           })
         }
       >
+        <DocBarIcon name="print" />
         인쇄
       </button>
       <WordButton editor={editor} title={title} />
-      {alterButton}
-      {fullscreenButton}
+      <span className={style.docBarDivider} aria-hidden="true" />
+      {exitButtons}
       {outlineOpen && headings.length > 0 && (
         <nav className={style.outline} aria-label="개요">
           {headings.map((item) => (
@@ -191,4 +216,4 @@ const EditorFooter = ({
   );
 };
 
-export default EditorFooter;
+export default DocumentBar;

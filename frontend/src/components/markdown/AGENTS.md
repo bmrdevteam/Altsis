@@ -56,3 +56,4 @@ node ../.github/scripts/check-editor-colors.mjs   # 저장소 뿌리에서 돌�
 - 사용자가 고치기 시작하면 검토는 끝난다. 되돌리면 사용자가 고친 것까지 잃기 때문이다.
 - 고른 글을 밖에서 읽을 때는 `getSharedSelectionText()`를 쓴다(`extensions/selectionShare.ts`). 편집기 인스턴스를 밖으로 꺼내지 않는다.
 - 파일로 내보낼 때는 편집기 문서에서 블록을 만든다(`exportBlocks.ts`). 저장 문자열을 다시 읽어 만들지 않는다. 새 노드·서식을 더하면 `exportBlocks.ts`와 서버의 `documentBlocks.js`·`docx.js`에도 더한다.
+- 문서 전체에 하는 일(찾기, 인쇄, 내보내기, 전체 화면, 저장)의 단추는 문서 줄(`DocumentBar.tsx`)에 둔다. 편집기 아래쪽에 줄을 새로 만들지 않는다.

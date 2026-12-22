@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 
-/** 펼친 동안 body에 붙는 표시. 편집기 밖 화면(옆 메뉴 단추 등)이 이것을 보고 비킨다. */
-export const FULLSCREEN_BODY_ATTR = "data-editor-fullscreen";
 /** 편집기 뿌리 요소 표시. Esc를 편집기 안에서 눌렀는지 가린다. */
 export const FULLSCREEN_ROOT_ATTR = "data-editor-root";
 
@@ -24,7 +22,6 @@ export const useEditorFullscreen = () => {
     if (!fullscreen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    document.body.setAttribute(FULLSCREEN_BODY_ATTR, "");
     const onKeyDown = (event: KeyboardEvent) => {
       // 찾기 창·개요·편집기 안 메뉴가 먼저 쓴 Esc는 preventDefault 되어 있다.
       if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -33,7 +30,6 @@ export const useEditorFullscreen = () => {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.body.removeAttribute(FULLSCREEN_BODY_ATTR);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [fullscreen]);
