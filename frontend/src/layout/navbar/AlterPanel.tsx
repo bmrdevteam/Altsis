@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import { droppedActivityFieldLabels } from "utils/activityDraft";
-import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -103,7 +102,6 @@ import {
   ChatMessageBubble,
   ChatInputBar,
   chatUiStyle,
-  chatAssistantScopeClass,
 } from "./chatUi";
 import {
   AlterAssistantBody, ALTER_COMPOSE_CHANNEL,
@@ -131,7 +129,6 @@ import {
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
   canActivateRefinePrompt,
-  fullscreenToggleLabel,
   shouldDefaultCollapsePrep,
   docTypeLabel,
   activityFormTypeLabel,
@@ -205,6 +202,7 @@ type Props = {
 };
 
 const AlterPanel = ({ onClose }: Props) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const navigate = useAppNavigate();
   const {
     currentSeason,
@@ -3785,26 +3783,13 @@ const AlterPanel = ({ onClose }: Props) => {
     selected: conversationId ? selectedSkill : undefined,
   });
 
-  const expandToggleBtn = (
-    <button
-      type="button"
-      className={chatUiStyle.iconBtn}
-      onClick={toggleFullscreen}
-      aria-pressed={isFullscreen}
-      aria-label={fullscreenToggleLabel(isFullscreen)}
-      title={fullscreenToggleLabel(isFullscreen)}
-    >
-      {isFullscreen ? (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
-        </svg>
-      ) : (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
-        </svg>
-      )}
-    </button>
-  );
+  // 상단 채팅과 같은 세 가지 크기: 팝업, 크게(옆으로 넓게), 전체 화면(상단바 아래 가득).
+  const sizeControls = {
+    isExpanded,
+    onToggleExpand: isFullscreen ? undefined : () => setIsExpanded((v) => !v),
+    isFullscreen,
+    onToggleFullscreen: toggleFullscreen,
+  };
 
   const showLibraryEntry = canAccessAlterLibrary({
     auth: currentUser?.auth,
@@ -4244,6 +4229,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const historyListView = (
     <>
       <ChatPanelHeader
+        {...sizeControls}
         title="Alter"
         leading={
           <span
@@ -4272,7 +4258,6 @@ const AlterPanel = ({ onClose }: Props) => {
               </button>
             ) : null}
             {libraryBtn}
-            {expandToggleBtn}
           </>
         }
         onClose={onClose}
@@ -4551,6 +4536,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const conversationView = (
     <>
       <ChatPanelHeader
+        {...sizeControls}
         title={conversationTitle || "새 대화"}
         leading={<AlterStarIcon size={16} state={starState} />}
         subtitle={viewWorking ? "진행 중" : undefined}
@@ -4566,7 +4552,6 @@ const AlterPanel = ({ onClose }: Props) => {
                 중단
               </button>
             )}
-            {expandToggleBtn}
           </>
         }
         onClose={onClose}
@@ -5033,35 +5018,14 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const panelBody = (<>{showHistory ? historyListView : conversationView}{askDialog}</>);
 
-  if (isOpen && isFullscreen && typeof document !== "undefined") {
-    return createPortal(
-      <div className={style.fullscreenRoot}>
-        <button
-          type="button"
-          className={style.fullscreenBackdrop}
-          aria-label="원래 크기로"
-          onClick={toggleFullscreen}
-        />
-        <div
-          className={`${style.fullscreenPanel} ${chatAssistantScopeClass}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Alter 전체 화면"
-        >
-          {panelBody}
-        </div>
-      </div>,
-      document.body
-    );
-  }
-
   return (
     <ChatPanelShell
+      variant={isFullscreen ? "fullscreen" : isExpanded ? "expanded" : "default"}
       tone="assistant"
       // 상단 채팅과 같은 팝업이다. 다른 곳을 누르면 닫힌다(하던 일은 닫혀도 이어지고, 다시 열면 그대로다).
       onOverlayClick={onClose}
       // 팝업(학기·사용자 자세히)이 열려 있어도 그 위에 보이고 눌린다(#965). 바깥 누름 받이도 함께 올린다.
-      className={chatUiStyle.panelAboveDialogs}
+      className={`${chatUiStyle.panelAboveDialogs}${isFullscreen ? ` ${style.panelWide}` : ""}`}
       overlayClassName={chatUiStyle.overlayAboveDialogs}
     >
       {panelBody}
