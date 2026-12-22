@@ -686,9 +686,27 @@
 
 /* ─── Modern style (beta): board detail header becomes a hero band ─── */
 :global(:root[data-style="modern"]) {
-  /* Cards carry their own border and shadow, so the page keeps the base color */
+  /* Cards carry their own border, so the page keeps the base color */
   .page {
     background: transparent;
+    /* 보드 안의 카드는 모두 같은 바탕색을 쓴다. 목록 카드는 --canvas-color, 편집·응답·문서 카드는
+     * --card-bg(= 테마 배경색)를 써서, 배경이 흰색이 아닌 테마에서는 화면마다 카드 색이 달랐다. */
+    --card-bg: var(--canvas-color);
+  }
+
+  /* 필터 알약: 화면마다 색이 달랐던 것을 한 가지로 (고른 것만 진하게) */
+  .filterChip {
+    border-color: var(--border-default-color);
+    background: var(--canvas-color);
+    color: var(--accent-2);
+    font-weight: 600;
+  }
+
+  .filterChipActive {
+    border-color: var(--accent-1);
+    background: var(--accent-1);
+    color: var(--canvas-color);
+    box-shadow: none;
   }
 
   .detailHeader {
