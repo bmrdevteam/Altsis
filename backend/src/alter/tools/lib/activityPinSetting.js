@@ -16,8 +16,8 @@ export const ACTIVITY_PIN_SETTING = {
   id: "activity.pinned",
   target: "activity",
   area: "활동",
-  // 찾기는 이름으로만 한다(괄호 안은 찾기에서 빠짐): 화면 단추 이름 「상단에 고정」 그대로.
-  label: "상단에 고정(내 활동 목록 맨 위)",
+  // 찾기는 이름으로만 한다(괄호 안은 찾기에서 빠짐). 낱말 둘이라 「상단에 고정」·「상단 고정을 풀어」 모두 맞는다(matchSettings).
+  label: "상단 고정(내 활동 목록 맨 위)",
   canUse: canPin,
   read: async (ctx, t) => Boolean(await favorites(ctx).exists({ user: ctx.user._id, form: t.form._id })),
   apply: async (ctx, t, value) => {

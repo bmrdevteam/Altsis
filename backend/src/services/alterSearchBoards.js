@@ -7,7 +7,7 @@ import { Post } from "../models/index.js";
 import { canUserSeePost } from "./boards.js";
 import { withPostVisibilityFields } from "./postVisibilityFields.js";
 import { mergeQueryAnd } from "./alterSearchPushdown.js";
-import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
+import { SEARCH_TABLE_ROW_CAP, searchTimeText } from "./alterSearchSql.js";
 
 const CLIP = 400;
 const idStr = (v) => (v == null ? "" : String(v));
@@ -66,7 +66,7 @@ export const loadPosts = async ({ academyId, boards, user, judge, mongoFilter })
     title: p.title || "",
     author_name: p.authorName || "",
     content: clip(p.content || "", CLIP),
-    created_at: p.createdAt ? String(p.createdAt) : "",
+    created_at: searchTimeText(p.createdAt),
     is_pinned: p.isPinned ? 1 : 0,
     post_type: p.postType || "general",
   }));
