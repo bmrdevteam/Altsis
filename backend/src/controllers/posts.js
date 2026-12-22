@@ -5,6 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import _ from "lodash";
+import { escapeRegExp } from "../utils/approvalListSearch.js";
 import https from "https";
 import http from "http";
 import zlib from "zlib";
@@ -99,12 +100,12 @@ const applyMergeRowFilters = (rowQuery, filters, form) => {
       const kw = String(value).trim();
       if (!kw) continue;
       const or = [
-        { _respondentName: { $regex: kw, $options: "i" } },
-        { _respondentId: { $regex: kw, $options: "i" } },
+        { _respondentName: { $regex: escapeRegExp(kw), $options: "i" } },
+        { _respondentId: { $regex: escapeRegExp(kw), $options: "i" } },
       ];
       for (const f of form.fields || []) {
         or.push({
-          [`data.${f._id.toString()}`]: { $regex: kw, $options: "i" },
+          [`data.${f._id.toString()}`]: { $regex: escapeRegExp(kw), $options: "i" },
         });
       }
       andParts.push({ $or: or });
@@ -113,7 +114,7 @@ const applyMergeRowFilters = (rowQuery, filters, form) => {
 
     if (label === "_respondentName") {
       andParts.push({
-        _respondentName: { $regex: String(value), $options: "i" },
+        _respondentName: { $regex: escapeRegExp(value), $options: "i" },
       });
       continue;
     }
@@ -133,7 +134,7 @@ const applyMergeRowFilters = (rowQuery, filters, form) => {
       }
     } else {
       andParts.push({
-        [`data.${fieldId}`]: { $regex: String(value), $options: "i" },
+        [`data.${fieldId}`]: { $regex: escapeRegExp(value), $options: "i" },
       });
     }
   }
@@ -213,7 +214,7 @@ export const search = async (req, res) => {
       .find({
         board: { $in: boardIds },
         isActive: true,
-        title: { $regex: keyword, $options: "i" },
+        title: { $regex: escapeRegExp(keyword), $options: "i" }, // 괄호 같은 기호도 글자 그대로(#2475)
       })
       .select("-content")
       .sort({ createdAt: -1 })
