@@ -2524,6 +2524,7 @@ const AltSheetView = ({
             }}
           >
             <Svg type="chevronLeft" width="20px" height="20px" />
+            <span className={style.modernOnly}>활동</span>
           </button>
           <div className={style.sheetHeaderTitleWrap}>
             <span className={style.sheetHeaderTitle}>

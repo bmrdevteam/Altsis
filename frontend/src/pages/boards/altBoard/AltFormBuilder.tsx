@@ -3040,8 +3040,8 @@ const AltFormBuilder = ({
 
   // ─── Main render ───
 
-  // 저장·공개 등 작업 단추 (기본: 머리 줄, 새 디자인: 제목 카드 안)
-  const headerActions = (
+  // 링크·응답하기·제출현황 같은 바로가기 단추
+  const shortcutActions = (
     <>
       {currentFormId && !isDraft && onCopyFormLink && (
         <button
@@ -3073,6 +3073,12 @@ const AltFormBuilder = ({
           <Svg type="list_check" width="20px" height="20px" />
         </button>
       )}
+    </>
+  );
+
+  // 저장·공개·삭제 (새 디자인: 문서 작성처럼 화면 아래 고정 줄에 둔다)
+  const saveActions = (
+    <>
       <button
         type="button"
         className={`${style.formCardIconBtn} ${style.builderTextAction} ${
@@ -3121,6 +3127,14 @@ const AltFormBuilder = ({
           <span className={style.builderActionLabel}>삭제</span>
         </button>
       )}
+    </>
+  );
+
+  // 기본 스타일: 머리 줄에 모두 둔다
+  const headerActions = (
+    <>
+      {shortcutActions}
+      {saveActions}
     </>
   );
 
@@ -3248,15 +3262,18 @@ const AltFormBuilder = ({
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
         <div className={`${style.gfCard} ${style.titleCard}`}>
           {isModernStyle && (
-            <button
-              type="button"
-              className={`${style.backBtn} ${style.rendererCardBack}`}
-              onClick={onBack}
-              title="활동 목록으로"
-              aria-label="활동 목록으로"
-            >
-              <Svg type="chevronLeft" width="18px" height="18px" />
-            </button>
+            <div className={style.subPageBackRow}>
+              <button
+                type="button"
+                className={`${style.backBtn} ${style.rendererCardBack}`}
+                onClick={onBack}
+                title="활동 목록으로"
+                aria-label="활동 목록으로"
+              >
+                <Svg type="chevronLeft" width="18px" height="18px" />
+                활동
+              </button>
+            </div>
           )}
           <div className={style.titleCardBody}>
             <span className={style.titleCardEyebrow}>
@@ -3278,7 +3295,7 @@ const AltFormBuilder = ({
             />
           </div>
           {isModernStyle && (
-            <div className={style.titleCardActions}>{headerActions}</div>
+            <div className={style.titleCardActions}>{shortcutActions}</div>
           )}
         </div>
 
@@ -4568,6 +4585,15 @@ const AltFormBuilder = ({
               })}
             </div>
             {renderFloatingToolbar()}
+          </div>
+        )}
+        {isModernStyle && (
+          <div
+            className={style.builderSaveBar}
+            role="toolbar"
+            aria-label="저장"
+          >
+            {saveActions}
           </div>
         )}
       </div>

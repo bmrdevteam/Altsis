@@ -3397,15 +3397,18 @@ const AltFormRenderer = ({
       {/* 양식 제목·설명 */}
       <div className={style.rendererHeader}>
         {isModernStyle && (
-          <button
-            type="button"
-            className={`${style.backBtn} ${style.rendererCardBack} ${style.noPrint}`}
-            onClick={onBack}
-            title="활동 목록으로"
-            aria-label="활동 목록으로"
-          >
-            <Svg type="chevronLeft" width="20px" height="20px" />
-          </button>
+          <div className={`${style.subPageBackRow} ${style.noPrint}`}>
+            <button
+              type="button"
+              className={`${style.backBtn} ${style.rendererCardBack}`}
+              onClick={onBack}
+              title="활동 목록으로"
+              aria-label="활동 목록으로"
+            >
+              <Svg type="chevronLeft" width="18px" height="18px" />
+              활동
+            </button>
+          </div>
         )}
         <div className={style.rendererHeaderBody}>
           {isModernStyle && requiredBadge && (
