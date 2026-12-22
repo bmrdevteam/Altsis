@@ -39,6 +39,7 @@ const ctx = (extra = {}, target = {}) => ({
     loadSyllabus: async (id) => (String(id) === science._id ? full : String(id) === draft._id ? draft : null),
     loadRoster: async () => ({ students, enrolledIds: ["u3"] }),
     loadSeasonRooms: async () => [],
+    loadTimeContext: async () => ({ formData: [], courses: [science, draft], fields: [] }),
     ...(extra.deps || {}),
   },
 });
@@ -173,5 +174,12 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     expect(spaced.input.classroom).toBe("1-1 교실");
     const ask = await manageCourse.propose(ctx(), { course: "과학 탐구", action: "invite" });
     expect(ask.summary).toMatch(/초대할 학생 이름/);
+  });
+
+  test("같은 시간에 그 강의실을 쓰는 수업이 있으면 카드 전에 막는다(#1968)", async () => {
+    const other = { _id: "c9".padEnd(24, "0"), classTitle: "물리", classroom: "실험실 2", time: [{ label: "월1" }] };
+    const busy = ctx({ deps: { loadTimeContext: async () => ({ formData: [], courses: [science, other], fields: [] }) } });
+    const plan = await manageCourse.propose(busy, { course: "과학 탐구", action: "classroom", classroom: "실험실 2" });
+    expect(plan.summary).toMatch(/같은 시간에 강의실 「실험실 2」를 쓰는 수업이 있어 바꿀 수 없습니다: 물리/);
   });
 });

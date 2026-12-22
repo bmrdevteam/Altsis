@@ -26,6 +26,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
 import { activityInsteadOfMiss, pointedActivity } from "./activityTarget.js";
 import { originalAmongCopies } from "./copyTitles.js";
+import { ACTIVITY_PIN_SETTING } from "./activityPinSetting.js";
 
 const ID_RE = /^[a-f0-9]{24}$/;
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
@@ -127,14 +128,13 @@ export const titlePattern = (query) => {
 };
 
 const boardName = (board) => String(board?.name || board?.title || "보드");
-export const activityMissLine = (text, blocked) =>
-  `${quoteWith(String(text).slice(0, 60), "와/과")} 이름이 맞는 활동을 ${blocked ? `${blocked}개 찾았지만 이 계정은 바꿀 수 없습니다. 활동은 작성자·보드 관리자·학교 관리자만, 비공개 활동은 작성자만 바꿀 수 있습니다.` : "이 학교에서 찾지 못했습니다(권한 문제가 아님). target에 활동 제목이나 활동 id를 그대로 넣어 다시 찾으세요."}`;
+export const activityMissLine = (text, blocked) => `${quoteWith(String(text).slice(0, 60), "와/과")} 이름이 맞는 활동을 ${blocked ? `${blocked}개 찾았지만 이 계정은 바꿀 수 없습니다. 활동은 작성자·보드 관리자·학교 관리자만, 비공개 활동은 작성자만 바꿀 수 있습니다.` : "이 학교에서 찾지 못했습니다(권한 문제가 아님). target에 활동 제목이나 활동 id를 그대로 넣어 다시 찾으세요."}`;
 
 /**
  * 이 사용자가 고칠 수 있는, 이 학교의 활동 후보. 같은 이름이 여럿이면 모두.
  * target은 활동 이름이나 id. "보드이름/활동이름"이면 보드로도 좁힌다.
  */
-export const findEditableActivities = async (ctx, target) => {
+export const findEditableActivities = async (ctx, target, can = canModifyForm) => {
   const schoolId = ctx.school?._id || ctx.schoolId;
   const text = String(target || "").trim();
   if (!schoolId || !text) return [];
@@ -153,9 +153,9 @@ export const findEditableActivities = async (ctx, target) => {
   const boardPattern = boardPart ? titlePattern(boardPart) : null;
   const named = forms.map((form) => ({ form, board: byId.get(String(form.board)) })).filter(({ board }) => board && (!boardPattern || boardPattern.test(boardName(board))));
   // 이름은 맞는데 권한이 없어 빠진 수(blocked)를 붙인다: 못 찾은 것과 권한 없는 것을 다르게 알리게(#1362).
-  if (!named.some(({ form, board }) => canModifyForm(form, board, ctx.user))) return Object.assign([], { blocked: named.length });
+  if (!named.some(({ form, board }) => can(form, board, ctx.user))) return Object.assign([], { blocked: named.length });
   const rows = named
-    .filter(({ form, board }) => canModifyForm(form, board, ctx.user))
+    .filter(({ form, board }) => can(form, board, ctx.user))
     .map(({ form, board }) => ({
       kind: "activity",
       id: String(form._id),
@@ -228,8 +228,9 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     // 「이 활동」은 화면의 활동이나 내가 최근에 만든 활동으로(#1317), 이름으로 못 찾으면 사용자가 부른 이름·연 화면의 활동 차례로 정하고 카드에 밝힌다(#1447, activityInsteadOfMiss).
     const pointed = await pointedActivity(ctx, targetText);
     if (!pointed.text) return { error: pointed.error || "어느 활동인지 target에 활동 이름을 넣어 주세요(화면에 연 활동도, 최근에 만든 활동도 없음)." };
-    let rows = await findEditableActivities(ctx, pointed.text);
-    if (!rows.length && !rows.blocked) [rows, pointed.note] = await activityInsteadOfMiss(ctx, pointed.text, findEditableActivities).then((one) => [one.rows, one.note || pointed.note]);
+    const find = (c, text) => findEditableActivities(c, text, setting.canUse); // 고정처럼 내 목록만 바꾸는 설정은 볼 수 있는 활동이면 된다
+    let rows = await find(ctx, pointed.text);
+    if (!rows.length && !rows.blocked) [rows, pointed.note] = await activityInsteadOfMiss(ctx, pointed.text, find).then((one) => [one.rows, one.note || pointed.note]);
     if (!rows.length) return { error: activityMissLine(pointed.text, rows.blocked), forbidden: Boolean(rows.blocked) };
     if (rows.length > 1) return { candidates: rows.slice(0, 5) };
     return { target: pointed.note ? { ...rows[0], note: [pointed.note, rows[0].note].filter(Boolean).join(" ") } : rows[0] };
@@ -738,11 +739,10 @@ export const SETTINGS = [
     aliases: ["틀린표시", "오답표시", "틀린문항", "틀린문제", "채점표시", "퀴즈"],
     ...booleanValue,
   }),
-  ...["evaluation", "syllabus", "enrollment"].flatMap((type) =>
-    ["teacher", "student"].map((role) => seasonPermissionSetting(type, role))
-  ),
+  ...["evaluation", "syllabus", "enrollment"].flatMap((type) => ["teacher", "student"].map((role) => seasonPermissionSetting(type, role))),
   ...SCHOOL_SETTINGS,
   AI_USAGE_LIMIT_SETTING,
+  { ...ACTIVITY_PIN_SETTING, ...booleanValue },
 ];
 
 export const getSetting = (id) => SETTINGS.find((s) => s.id === id) || null;

@@ -26,7 +26,7 @@ describe("read_activity(#1521)", () => {
     const out = await readActivity.handler(ctx(pairs), { activities: ["2029 선택옵션 원본", "2029 선택옵션 복사본"] });
     expect(out.activities.map((one) => one.title)).toEqual(["2029 선택옵션 원본", "2029 선택옵션 복사본"]);
     expect(out.activities[0].questions[1]).toMatch(/보기: 가 \/ 나/);
-    expect(out.activities[1].settings).toEqual(["비공개(작성자만 봄)", "마감 없음"]);
+    expect(out.activities[1].settings).toEqual(["비공개(작성자만 봄)", "마감 없음", "제출 뒤 응답 수정·삭제 비허용", "여러 번 응답 비허용"]); // 끈 설정도 적는다(#1964)
     expect(readActivity.readOnly).toBe(true);
   });
 
