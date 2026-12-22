@@ -4,7 +4,7 @@
  * @description 자료 모아보기(#2386). 업무 로직은 services/materials.js에 있다.
  */
 import { logger } from "../log/logger.js";
-import { signUrl } from "../_s3/fileBucket.js";
+import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 import { hideMaterialFile, listMaterials, resolveMaterialFile } from "../services/materials.js";
 
@@ -59,13 +59,14 @@ export const find = async (req, res) => {
  * @param {"GET"} req.method
  * @param {"/materials/files/signed"} req.url
  * @param {string} req.query.id 목록의 자료 id
+ * @param {"true"} [req.query.view] 미리보기용 주소(내려받기 강제 없음)
  *
  * @param {string} res.preSignedUrl
- * @param {string} res.expiryDate
+ * @param {string} [res.expiryDate] 내려받기 주소일 때만
  */
 export const signFile = async (req, res) => {
   try {
-    const { id } = textQuery(req.query);
+    const { id, view } = textQuery(req.query);
     if (!id) return res.status(400).send({ message: FIELD_REQUIRED("id") });
     const { key, fileName, error } = await resolveMaterialFile({
       academyId: req.user.academyId,
@@ -74,6 +75,10 @@ export const signFile = async (req, res) => {
       id,
     });
     if (error) return res.status(error.status).send({ message: error.message });
+    // view=true: 미리보기용으로 브라우저에서 바로 여는 주소. 권한 확인은 내려받기와 같다.
+    if (view === "true") {
+      return res.status(200).send({ preSignedUrl: signUrlForView(key, SIGNED_URL_SECONDS) });
+    }
     const { preSignedUrl, expiryDate } = signUrl(key, fileName, SIGNED_URL_SECONDS);
     return res.status(200).send({ preSignedUrl, expiryDate });
   } catch (err) {

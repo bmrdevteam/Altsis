@@ -11,10 +11,28 @@ import {
 type Props = {
   file: TFormFileRef | null;
   onClose: () => void;
+  /**
+   * 파일 링크를 받아 오는 방법. 없으면 양식 파일 키로 받는다.
+   * 다른 곳의 파일(자료 목록의 채팅 파일·글 첨부)은 자기 권한 확인을 거치는 이 함수를 준다.
+   * view면 브라우저에서 바로 여는 주소, 아니면 내려받는 주소.
+   */
+  signUrl?: (view: boolean) => Promise<string>;
 };
 
-const FilePreviewModal = ({ file, onClose }: Props) => {
+const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
   const { FileAPI } = useAPIv2();
+
+  const resolveUrl = async (target: TFormFileRef, view: boolean) => {
+    if (signUrl) return signUrl(view);
+    const { preSignedUrl } = await FileAPI.RSignedUrlDocument({
+      query: {
+        key: target.key,
+        fileName: target.originalName,
+        ...(view ? { view: true } : {}),
+      },
+    });
+    return preSignedUrl as string;
+  };
   const [viewUrl, setViewUrl] = useState<string | null>(null);
   const [textBody, setTextBody] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,9 +59,7 @@ const FilePreviewModal = ({ file, onClose }: Props) => {
         return;
       }
       try {
-        const { preSignedUrl } = await FileAPI.RSignedUrlDocument({
-          query: { key: file.key, fileName: file.originalName, view: true },
-        });
+        const preSignedUrl = await resolveUrl(file, true);
         if (cancelled) return;
         setViewUrl(preSignedUrl);
         if (kind === "text") {
@@ -73,9 +89,7 @@ const FilePreviewModal = ({ file, onClose }: Props) => {
   const handleDownload = async () => {
     if (!file) return;
     try {
-      const { preSignedUrl } = await FileAPI.RSignedUrlDocument({
-        query: { key: file.key, fileName: file.originalName },
-      });
+      const preSignedUrl = await resolveUrl(file, false);
       const anchor = document.createElement("a");
       anchor.href = preSignedUrl;
       anchor.download = file.originalName;

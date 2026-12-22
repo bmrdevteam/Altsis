@@ -318,6 +318,12 @@ postSchema.index({ board: 1, createdAt: -1 });
 postSchema.index({ board: 1, isPinned: -1, createdAt: -1 });
 // 첨부 파일 키로 그 글을 찾는다(내려받기 링크 권한 확인, services/postFileAccess.js).
 postSchema.index({ "attachments.key": 1 }, { sparse: true });
+// 자료 모아보기(#2386): 파일 첨부가 있는 글만 담는 인덱스. 보드의 글을 다 훑지 않고 첨부 있는 글만 최근 순으로 읽는다.
+// 조회 조건에 "attachments.key": { $type: "string" }이 있어야 쓰인다.
+postSchema.index(
+  { board: 1, createdAt: -1 },
+  { name: "attached_by_board", partialFilterExpression: { "attachments.key": { $type: "string" } } }
+);
 
 export const Post = (dbName) => {
   return conn[dbName].model("Post", postSchema);

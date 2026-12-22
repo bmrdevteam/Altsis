@@ -111,7 +111,9 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
     .find({
       board: { $in: boards.map(({ board }) => board._id) },
       isActive: true,
-      attachments: { $elemMatch: { key: { $type: "string" }, ...(pattern ? { fileName: pattern } : {}) } },
+      // 첨부 있는 글만 담은 인덱스(models/Post.js attached_by_board)를 타려면 이 조건이 이 모양으로 있어야 한다.
+      "attachments.key": { $type: "string" },
+      ...(pattern ? { attachments: { $elemMatch: { key: { $type: "string" }, fileName: pattern } } } : {}),
       ...olderThan(before),
     })
     .select(withPostVisibilityFields("title authorName attachments createdAt"))
@@ -263,7 +265,8 @@ export const loadAlterResults = async ({ academyId, user, school, before, patter
       conversation: { $in: conversations.map((conversation) => conversation._id) },
       role: "assistant",
       isDeleted: { $ne: true },
-      draft: { $ne: null },
+      // 초안만 담은 인덱스(models/AlterMessage.js draft_by_conversation)를 타려면 이 모양이어야 한다.
+      draft: { $type: "object" },
       ...(pattern
         ? { $or: [{ "draft.title": pattern }, { "draft.title": { $in: [null, ""] }, conversation: { $in: titledIds } }] }
         : {}),
