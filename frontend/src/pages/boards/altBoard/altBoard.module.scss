@@ -7388,7 +7388,8 @@ tbody tr:hover .actionCell {
     background: var(--canvas-color);
     border: 1px solid var(--border-color);
     border-radius: 14px;
-    box-shadow: 0 1px 3px rgba(40, 32, 20, 0.06);
+    /* 보드의 카드는 테두리만 쓴다 (그림자는 떠 있는 메뉴에만) */
+    box-shadow: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
@@ -7444,18 +7445,20 @@ tbody tr:hover .actionCell {
     height: 38px;
     padding: 0 14px;
     border-radius: 10px;
-    background: var(--primary-color);
-    color: var(--btn-text-color-1);
+    /* 주 단추 색은 문서 탭의 「새 문서」와 같게 (보드 안에서 한 가지) */
+    background: var(--accent-1);
+    color: var(--canvas-color);
     font-size: 14px;
     font-weight: 700;
 
     svg {
-      fill: var(--btn-text-color-1);
+      fill: var(--canvas-color);
     }
 
     &:hover:not(:disabled) {
-      background: var(--color-b2);
-      color: var(--btn-text-color-1);
+      background: var(--accent-1);
+      color: var(--canvas-color);
+      opacity: 0.9;
     }
   }
 
@@ -7490,6 +7493,9 @@ tbody tr:hover .actionCell {
   .questionItem,
   .formActionRail {
     background: var(--card-bg);
+    /* 다른 보드 카드처럼 그림자 대신 테두리 */
+    border: var(--border-default);
+    box-shadow: none;
   }
 }
 
