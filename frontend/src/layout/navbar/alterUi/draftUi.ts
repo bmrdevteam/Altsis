@@ -338,6 +338,7 @@ export const buildPrepSummaryParts = (input: {
   docTypeLabel?: string;
   formResponseFieldCount?: number;
   formResponseFillEmptyOnly?: boolean;
+  formResponsePastCount?: number;
   activityFormTypeLabel?: string;
   activityWriteMode?: "create" | "refine";
   formWriteMode?: "create" | "refine";
@@ -377,10 +378,9 @@ export const buildPrepSummaryParts = (input: {
       parts.push(`지침 ${input.guidelineCount}`);
     }
   } else if (prepKind === "form-response") {
-    if (input.formResponseFieldCount != null) {
-      parts.push(`필드 ${input.formResponseFieldCount}`);
-    }
+    if (input.formResponseFieldCount != null) parts.push(`필드 ${input.formResponseFieldCount}`);
     if (input.formResponseFillEmptyOnly) parts.push("빈 칸만");
+    if (input.formResponsePastCount) parts.push(`지난 응답 ${input.formResponsePastCount}건`);
   } else if (prepKind === "activity") {
     parts.push(input.activityWriteMode === "refine" ? "다듬기" : "새 작성");
     if (input.activityFormTypeLabel) parts.push(input.activityFormTypeLabel);
