@@ -102,6 +102,9 @@
         "@types/leaflet": "^1.9.12",
         "@types/lodash": "^4.17.23"
     },
+    "resolutions": {
+        "prosemirror-markdown": "1.14.0"
+    },
     "jest": {
         "moduleNameMapper": {
             "^@tiptap/pm/(.*)$": "<rootDir>/node_modules/@tiptap/pm/dist/$1/index.cjs",
