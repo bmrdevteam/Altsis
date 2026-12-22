@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
+import { twinTail } from "../lib/postTwins.js";
 import { canChangeComment } from "../../policy/postManageAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -63,7 +64,7 @@ const planCreate = async (ctx, data) => {
     if (chosen.error) return { error: chosen.error };
     parent = chosen.parent;
   }
-  const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」`;
+  const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」${twinTail(post)}`;
   const to = parent ? `, ${parent.authorName || "이름 없음"} 댓글 「${oneLine(parent.content, 30)}」에 답글을` : "에 댓글을";
   // 댓글은 초안이 아니다. 글이 비공개면 글과 함께 나만 보고, 글을 공개하면 구성원에게도 보인다(#799).
   const who = post.isDraft
@@ -87,7 +88,7 @@ const planChange = async (ctx, data) => {
   if (chosen.error) return targetError(ctx, chosen);
   const { comment, post, entry } = chosen;
   const who = comment.authorName || "이름 없음";
-  const where = `「${boardLabel(entry.board)}」 보드 「${post.title}」의 ${who} 댓글 「${oneLine(comment.content, 40)}」`;
+  const where = `「${boardLabel(entry.board)}」 보드 「${post.title}」${twinTail(post)}의 ${who} 댓글 「${oneLine(comment.content, 40)}」`;
   if (data.action === "edit") {
     if (squash(comment.content) === squash(data.content)) return { same: true, summary: `${where}: 이미 그 내용입니다. 카드를 만들지 않았습니다.` };
     return {

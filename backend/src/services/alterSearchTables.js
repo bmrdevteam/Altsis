@@ -308,6 +308,8 @@ export const FORMS_TABLE = {
     { name: "board_id", type: "TEXT", comment: "보드 id" },
     { name: "board_name", type: "TEXT", comment: "보드 이름" },
     { name: "title", type: "TEXT", comment: "제목" },
+    { name: "description", type: "TEXT", comment: "설명 일부" },
+    { name: "created_at", type: "TEXT", comment: "만든 시각(한국)" },
     { name: "question_count", type: "INTEGER", comment: "질문 수(안내 글 제외)" },
     { name: "is_draft", type: "INTEGER", comment: "비공개 1/0" },
     { name: "quiz_mode", type: "INTEGER", comment: "퀴즈 1/0" },

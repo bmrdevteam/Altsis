@@ -16,7 +16,7 @@ import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publish
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
+import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, twinTail, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
@@ -133,7 +133,7 @@ export { asksToPublishNew, draftInsteadNote };
 
 /** 공개·비공개 바꾸기와 옮기기의 카드. 모두 내 글만(plan이 writerOnlyError로 거른다). */
 const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
-  const title = `「${post.title}」`;
+  const title = `「${post.title}」${twinTail(post)}`;
   const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   // 제목도 바꾸라고 했으면 같은 저장이라 한 카드에 담는다(#1377, lib/postAsk.js).
   const retitle = data.action === "move" ? "" : retitleFor(data, post, ctx.userMessage ?? ctx.message, boardLabel(board));
@@ -278,7 +278,7 @@ const plan = async (ctx, asked) => {
   const state = post.isDraft ? "비공개 초안" : "공개된 글";
   const guess = found.guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   return {
-    summary: `${label}의 ${state} 「${post.title}」${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${otherWriterNote(ctx, post)}${guess}`,
+    summary: `${label}의 ${state} 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${otherWriterNote(ctx, post)}${guess}`,
     input: { ...data, board: idText(board), post: idText(post) },
     pin: stamp(post),
   };

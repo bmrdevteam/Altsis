@@ -55,7 +55,7 @@ export default defineTool({
   name: "find_settings", mcp: "off",
   label: "설정 찾기",
   description:
-    "바꿀 수 있는 설정(일정 표시, 활동 공개·마감·응답, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)과 지금 값을 찾습니다. 활동은 target에 활동 이름.",
+    "바꿀 설정(일정 표시, 활동 공개·마감·응답·상단 고정, 학기 권한·기간·활성화, 학교 기능·보드·알림 등)과 지금 값을 찾습니다. 활동은 target에 활동 이름.",
   input: z
     .object({
       query: z.string().trim().min(1).max(200),
