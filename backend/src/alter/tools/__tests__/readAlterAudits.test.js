@@ -32,7 +32,7 @@ describe("read_alter_audits(#1098)", () => {
     expect(calls[0]).toMatchObject({ academyId: "acad1", queryAcademyId: "acad1", from: "2026-12-13T15:00:00.000Z", to: "2026-12-14T14:59:59.999Z" });
     expect(out.total).toBe(3);
     expect(out.counts).toEqual({ 실행: 1, 거절: 1, 제안: 1 });
-    expect(out.rows[0]).toBe("12-14 22:20 · 관리자뮤즈 · admin · manage_form · 실행 · ALLOW · 저장 확인 ok");
+    expect(out.rows[0]).toBe("12-14 22:20 · 관리자뮤즈 · admin · 관리자 양식 · 실행 · ALLOW · 저장 확인 ok");
     expect(JSON.stringify(out)).not.toContain("양식 만들어 줘");
     expect(out.summary).toContain("Alter 감사 기록 3건");
   });
@@ -55,7 +55,7 @@ describe("read_alter_audits(#1098)", () => {
   test("거르기: 거절, 쓰기, 저장 확인 안 됨", async () => {
     expect((await run({ auth: "admin" }, { filter: "deny" })).out.total).toBe(1);
     expect((await run({ auth: "admin" }, { filter: "write" })).out.total).toBe(2);
-    expect((await run({ auth: "admin" }, { filter: "unconfirmed" })).out.rows[0]).toContain("manage_registrations");
+    expect((await run({ auth: "admin" }, { filter: "unconfirmed" })).out.rows[0]).toContain("학기 등록");
   });
 
   test("학원 관리자가 아니면 읽지 않는다", async () => {
@@ -110,5 +110,23 @@ describe("감사 로그 총계는 기간 전체를 센 값(#1924)", () => {
     expect(out.confirmations.pendingNow).toBe(52);
     const writes = await tool.handler(ctx, { day: "2026-12-14", filter: "write" });
     expect(writes.total).toBe(191);
+  });
+
+  test("내 기록만(mine)은 내 userId로 거르고 총계도 나로 센다, 총계에 기준 시각과 늘어난 까닭을 밝힌다(#1924)", async () => {
+    const seen = [];
+    const ctx = {
+      user: { _id: "me", auth: "admin" },
+      academyId: "acad1",
+      deps: {
+        viewAlterAudits: async (input) => (seen.push(input), { records: [{ ...rows[0], userId: "me" }, { ...rows[1], userId: "other" }], tally: { execute: 13 } }),
+        viewAlterConfirmations: async () => ({ records: [], all: [], pending: [] }),
+      },
+    };
+    const out = await tool.handler(ctx, { day: "2026-12-14", mine: true });
+    expect(seen[0].tallyUserId).toBe("me");
+    expect(out.rows).toHaveLength(1);
+    expect(out.total).toBe(13);
+    expect(out.summary).toMatch(/내 Alter 감사 기록 13건/);
+    expect(out.summary).toMatch(/앞 답이 틀린 것이 아님/);
   });
 });

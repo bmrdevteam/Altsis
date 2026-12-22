@@ -72,9 +72,9 @@ const mongoStore = {
     return AlterAuditLog(academyId).find(filter).sort({ createdAt: -1 }).limit(limit).lean();
   },
   /** 기간 안 판정별 실제 건수(한도 없음, 턴·열람 기록 제외). 목록은 최근 200건까지라 총계는 이것으로 센다(#1924). */
-  async tally(academyId, { from = null, to = null } = {}) {
+  async tally(academyId, { from = null, to = null, userId = "" } = {}) {
     if (!academyId || !connReady(academyId)) return {};
-    const match = { decision: { $nin: ["trace", "view"] }, createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } };
+    const match = { decision: { $nin: ["trace", "view"] }, createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) }, ...(userId ? { userId } : {}) };
     const rows = await AlterAuditLog(academyId).aggregate([{ $match: match }, { $group: { _id: "$decision", n: { $sum: 1 } } }]);
     return Object.fromEntries(rows.map((row) => [String(row._id), row.n]));
   },
@@ -173,6 +173,7 @@ export const viewAlterAudits = async ({
   traces = false,
   skipViews = false,
   tally = false,
+  tallyUserId = "",
 } = {}) => {
   const role = roleOf(user);
   const view = AUDIT_VIEW[role] || AUDIT_VIEW.manager;
@@ -199,7 +200,7 @@ export const viewAlterAudits = async ({
   const tallied = {};
   for (const id of academies) {
     const rows = await store.list(id, { from: fromDate, to: toDate, limit: AUDIT_PAGE_LIMIT, traces, skipViews });
-    if (tally && typeof store.tally === "function") for (const [k, n] of Object.entries(await store.tally(id, { from: fromDate, to: toDate }))) tallied[k] = (tallied[k] || 0) + n;
+    if (tally && typeof store.tally === "function") for (const [k, n] of Object.entries(await store.tally(id, { from: fromDate, to: toDate, userId: String(tallyUserId || "") }))) tallied[k] = (tallied[k] || 0) + n;
     if (rows.length >= AUDIT_PAGE_LIMIT) truncated = true;
     const kept = rows.filter((row) => inRange(row, fromDate, toDate, now));
     raw.push(...kept);

@@ -126,6 +126,7 @@ const groupScriptedPlan = (steps, native) => {
   return turns;
 };
 
+const inTurnRow = (row) => /^<(tool_result|alter_check)\b/.test(String(row?.content || "")); // 도구 결과·서버 점검(finalChecks checkBlock)은 이번 차례
 const playScriptedPlan = ({ messages, tools, toolChoice, native, scriptedPlan }) => {
   const listed = new Set((Array.isArray(tools) ? tools : []).map((tool) => tool?.name));
   const turns = groupScriptedPlan(scriptedPlan, native);
@@ -133,7 +134,7 @@ const playScriptedPlan = ({ messages, tools, toolChoice, native, scriptedPlan })
   const rows = messages || [];
   let start = 0;
   rows.forEach((row, i) => {
-    if (row?.role === "user" && !String(row.content || "").startsWith("<tool_result")) start = i + 1;
+    if (row?.role === "user" && !inTurnRow(row)) start = i + 1;
   });
   const index = rows.slice(start).filter((row) => row?.role === "assistant").length;
   const turn = turns[index] || turns[turns.length - 1] || { text: "" };
@@ -192,10 +193,8 @@ const sawToolResult = (messages) =>
 const latestUserText = (messages) => {
   const rows = messages || [];
   for (let i = rows.length - 1; i >= 0; i -= 1) {
-    const row = rows[i];
-    if (row?.role !== "user") continue;
-    const content = String(row.content || "");
-    if (content.includes("<tool_result")) continue;
+    const content = String(rows[i]?.content || "");
+    if (rows[i]?.role !== "user" || content.includes("<tool_result") || inTurnRow(rows[i])) continue;
     return content;
   }
   return "";
