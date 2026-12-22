@@ -7,6 +7,7 @@ import {
 } from "./documentOutline";
 import { printEditorContent } from "./printEditorContent";
 import editorStyle from "./markdown.module.scss";
+import { useAlterOptional } from "contexts/alterContext";
 import SelectionCount from "./SelectionCount";
 import style from "./editorTools.module.scss";
 
@@ -81,6 +82,20 @@ const EditorFooter = ({
     editor.chain().setTextSelection(item.pos + 1).scrollIntoView().focus().run();
   };
 
+  // 전체 화면에서는 상단 메뉴가 가려 Alter를 열 단추가 없다. 아래 줄에서 열고 닫는다.
+  const alter = useAlterOptional();
+  const alterButton =
+    fullscreen && alter ? (
+      <button
+        type="button"
+        className={style.toolBtn}
+        aria-pressed={alter.isOpen}
+        onClick={alter.toggle}
+      >
+        Alter
+      </button>
+    ) : null;
+
   const fullscreenButton = (
     <button
       type="button"
@@ -96,6 +111,7 @@ const EditorFooter = ({
     return (
       <div className={style.footer}>
         <span className={style.footerSpacer} />
+        {alterButton}
         {fullscreenButton}
       </div>
     );
@@ -139,6 +155,7 @@ const EditorFooter = ({
       >
         인쇄
       </button>
+      {alterButton}
       {fullscreenButton}
       {outlineOpen && headings.length > 0 && (
         <nav className={style.outline} aria-label="개요">

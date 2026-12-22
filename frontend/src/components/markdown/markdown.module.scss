@@ -316,6 +316,14 @@
   }
 }
 
+// Alter 옆 창이 열려 있으면(body의 --alter-panel-width, hooks/useAlterDock.ts) 전체 화면 편집기가 그만큼 비켜
+// 글과 Alter가 나란히 보인다. 편집기는 480px 아래로 줄지 않고, 좁은 화면에서는 Alter가 위에 덮는다.
+@media (min-width: 800px) {
+  .editorFullscreen {
+    right: min(var(--alter-panel-width, 0px), calc(100vw - 480px));
+  }
+}
+
 .draftBanner {
   display: flex;
   align-items: center;
