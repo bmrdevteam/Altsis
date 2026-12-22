@@ -1,7 +1,8 @@
-import { Node } from "@tiptap/core";
+import { InputRule, Node } from "@tiptap/core";
 import katex from "katex";
 import { applyMathNodeUpdate } from "./mathNodeUpdate";
 import { setupMathMarkdownIt } from "./mathMarkdownIt";
+import { resolveDollarsInDom } from "../mathDom";
 
 export type MathEditRequest = {
   latex: string;
@@ -30,6 +31,13 @@ const openMathEdit = (
   if (pos == null) return;
   openEdit({ latex, mode, pos });
 };
+
+/**
+ * 입력 중 `$x^2$`를 닫는 달러를 치는 순간 수식으로 바꾼다.
+ * 여는 달러 바로 뒤와 닫는 달러 바로 앞이 공백이면 수식으로 보지 않는다(`$5, 점심 $6`은 글자다).
+ * 바뀐 직후 Backspace(입력 규칙 되돌리기)나 실행 취소로 글자로 되돌릴 수 있다.
+ */
+export const TYPED_INLINE_MATH = /(?:^|[^$\\])(\$([^\s$](?:[^$\n]*[^\s$])?)\$)$/;
 
 // 인라인 수식: $...$
 export const MathInline = Node.create({
@@ -60,6 +68,26 @@ export const MathInline = Node.create({
       "span",
       { "data-math-inline": "", "data-latex": node.attrs.latex },
       `$${node.attrs.latex}$`,
+    ];
+  },
+
+  addInputRules() {
+    return [
+      new InputRule({
+        find: TYPED_INLINE_MATH,
+        handler: ({ state, range, match }) => {
+          const typed = match[1];
+          const latex = match[2];
+          // 찾은 글 앞에 달러가 아닌 글자 하나가 붙어 있을 수 있다. 그 뒤부터가 여는 달러다.
+          const start = range.from + (match[0].length - typed.length);
+          const inCode = state.doc
+            .resolve(start)
+            .marks()
+            .some((mark) => mark.type.name === "code");
+          if (inCode || !latex) return null;
+          state.tr.replaceWith(start, range.to, this.type.create({ latex }));
+        },
+      }),
     ];
   },
 
@@ -165,6 +193,10 @@ export const MathBlock = Node.create({
           // 수식 안 역슬래시가 이스케이프로 사라지지 않게 먼저 떼어 낸다.
           setup(markdownit: any) {
             setupMathMarkdownIt(markdownit);
+          },
+          // HTML 블록 안의 예전 수식 글자를 수식으로 바꾸고, 글자 달러의 표시를 뗀다.
+          updateDOM(element: HTMLElement) {
+            resolveDollarsInDom(element);
           },
         },
       },

@@ -109,15 +109,7 @@ describe("정해진 모양으로 바뀌는 것", () => {
 });
 
 describe("아직 고치지 못한 손실", () => {
-  test.each(knownLosses.map((c) => [c.name, c] as const))(
-    "%s (고치면 knownLosses에서 지운다)",
-    (_name, { content }) => {
-      const { before, after } = saveAndReopen(content);
-      expect(canonicalDoc(after)).not.toEqual(canonicalDoc(before));
-    }
-  );
-
-  test("손실 목록은 줄이기만 한다", () => {
-    expect(knownLosses.length).toBeLessThanOrEqual(1);
+  test("손실 목록은 비어 있다(새로 넣지 않는다)", () => {
+    expect(knownLosses).toEqual([]);
   });
 });

@@ -11,6 +11,8 @@
  * - 인라인: 한 줄 안의 `$...$`, 앞뒤가 `$`이면 건너뜀
  */
 
+import { LITERAL_DOLLAR_HTML } from "../mathDom";
+
 type MarkdownIt = any;
 
 const MARK = "__altsisMathRules";
@@ -104,6 +106,23 @@ const mathInlineRule = (state: any, silent: boolean): boolean => {
   return true;
 };
 
+/**
+ * 이스케이프(`\$`)나 엔티티(`&#36;`)로 적은 달러는 글자다. markdown-it은 이것을 주변 글자와 합쳐
+ * 버리므로, 합치기 전에 표시를 붙여 둔다. 불러오기 뒤 단계(mathDom.ts)가 예전 글의 `$...$`를
+ * 수식으로 바꿀 때 이 표시가 붙은 달러는 건드리지 않고, 끝나면 표시를 뗀다.
+ */
+const markLiteralDollars = (state: any): void => {
+  for (const block of state.tokens) {
+    if (block.type !== "inline" || !block.children) continue;
+    for (const token of block.children) {
+      if (token.type === "text_special" && token.content === "$") {
+        token.type = "html_inline";
+        token.content = LITERAL_DOLLAR_HTML;
+      }
+    }
+  }
+};
+
 /** tiptap-markdown은 parse마다 setup을 부르므로 한 번만 붙인다. */
 export const setupMathMarkdownIt = (md: MarkdownIt): void => {
   if (!md || md[MARK]) return;
@@ -113,6 +132,7 @@ export const setupMathMarkdownIt = (md: MarkdownIt): void => {
     alt: ["blockquote", "list"],
   });
   md.inline.ruler.after("escape", "math_inline", mathInlineRule);
+  md.core.ruler.before("text_join", "literal_dollar", markLiteralDollars);
 
   md.renderer.rules.math_block = (tokens: any[], idx: number) =>
     `<div data-math-block="" data-latex="${escapeMathAttr(

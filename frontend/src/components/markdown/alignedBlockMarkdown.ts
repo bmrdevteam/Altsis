@@ -1,6 +1,7 @@
 import { DOMSerializer, type Node as PMNode } from "prosemirror-model";
 import { clampIndent, formatIndentPadding } from "./blockIndent";
 import { formatLineHeight } from "./blockLineHeight";
+import { markLiteralDollarsInHtml } from "./mathDom";
 
 export const hasNonDefaultTextAlign = (align: unknown): align is string =>
   typeof align === "string" &&
@@ -129,7 +130,9 @@ export const serializeAlignedBlock = (
   kind: "paragraph" | "heading"
 ): void => {
   if (shouldSerializeBlockAsHtml(kind, node)) {
-    const inner = isEmptyAlignableNode(node) ? "" : alignedInlineHtml(node);
+    const inner = isEmptyAlignableNode(node)
+      ? ""
+      : markLiteralDollarsInHtml(alignedInlineHtml(node));
     state.write(
       wrapStyledBlockHtml(kind, inner, {
         align: node.attrs.textAlign,

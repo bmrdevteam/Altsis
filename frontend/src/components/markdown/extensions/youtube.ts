@@ -73,8 +73,6 @@ export const transformSpecialNodes = (editor: Editor): void => {
     const { doc, schema } = editor.state;
     const youtubeType = schema.nodes.youtube;
     const htmlEmbedType = schema.nodes.htmlEmbed;
-    const mathInlineType = schema.nodes.mathInline;
-    const mathBlockType = schema.nodes.mathBlock;
 
     type Transform = {
       from: number;
@@ -148,50 +146,6 @@ export const transformSpecialNodes = (editor: Editor): void => {
       }
     }
 
-    // $$...$$ 블록 수식 → MathBlock 노드 (paragraph 내 텍스트)
-    if (
-      mathBlockType &&
-      node.type.name === "paragraph" &&
-      node.textContent.trim().startsWith("$$") &&
-      node.textContent.trim().endsWith("$$") &&
-      !node.textContent.trim().slice(2, -2).includes("$$")
-    ) {
-      const latex = node.textContent.trim().slice(2, -2).trim();
-      if (latex) {
-        transforms.push({
-          from: pos,
-          to: pos + node.nodeSize,
-          node: mathBlockType.create({ latex }),
-        });
-        return false; // 하위 텍스트는 인라인 변환 스킵
-      }
-    }
-
-    // $...$ 인라인 수식 → MathInline 노드 (텍스트 노드 단위)
-    if (
-      mathInlineType &&
-      node.isText &&
-      node.text &&
-      // 인라인 코드 안의 $...$는 수식이 아니다.
-      !node.marks.some((m) => m.type.name === "code")
-    ) {
-      const text = node.text;
-      const inlineMathRe = /\$([^$\n]+?)\$/g;
-      let match: RegExpExecArray | null;
-      while ((match = inlineMathRe.exec(text)) !== null) {
-        const start = match.index;
-        const end = start + match[0].length;
-        // $$...$$ 블록 구분자와 겹치면 스킵
-        if (text[start - 1] === "$" || text[end] === "$") continue;
-        const latex = match[1].trim();
-        if (!latex) continue;
-        transforms.push({
-          from: pos + start,
-          to: pos + end,
-          node: mathInlineType.create({ latex }),
-        });
-      }
-    }
     });
 
     if (transforms.length === 0) return;
