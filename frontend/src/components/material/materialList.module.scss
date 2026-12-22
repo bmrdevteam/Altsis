@@ -1,211 +1,76 @@
-// 자료 목록(#2386). 색은 테마 변수만 쓴다.
-.wrap {
-  // 좁고 넓음은 화면이 아니라 목록이 받은 너비로 정한다(채팅 팝업 안에서도 같은 규칙).
-  container: material / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
+// 자료 목록(#2386). 틀은 보드 활동·문서 탭의 것(altBoard.module.scss)을 쓰고, 여기에는 이 목록에만 있는 것만 둔다.
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.segment {
-  display: flex;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--background-hover-color);
-
-  button {
-    min-height: 36px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--accent-2);
-    font-size: 14px;
-    cursor: pointer;
-
-    &.on {
-      background: var(--component-color);
-      color: var(--primary-text-color);
-      font-weight: 600;
-    }
-  }
-}
-
-.kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  min-height: 36px;
-  padding: 0 14px;
-  border: var(--border-default);
-  border-radius: 999px;
-  background: var(--component-color);
-  color: var(--accent-2);
-  font-size: 14px;
+// 머리줄의 범위 선택(이 보드 / 전체). 꼬리 정보 자리에 조용히 둔다.
+.scope {
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-color-2);
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
 
-  &.on {
-    border-color: var(--primary-color);
-    background: var(--primary-color);
-    color: var(--accent-6);
+  &:hover,
+  &:focus-visible {
+    background: var(--background-hover-color);
   }
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 160px;
-  max-width: 260px;
-  min-width: 140px;
-  height: 38px;
-  margin-left: auto;
-  padding: 0 12px;
-  border: var(--border-default);
-  border-radius: 10px;
-  background: var(--component-color);
-  color: var(--accent-3);
-
-  input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--accent-1);
-    font: inherit;
-    font-size: 14px;
-  }
-
-  &:focus-within {
-    border-color: var(--primary-color);
-  }
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--border-default);
-  border-radius: 12px;
-  background: var(--component-color);
-  overflow: hidden;
-}
-
-.row {
-  display: grid;
-  grid-template-columns:
-    64px minmax(0, 2.4fr) minmax(0, 1.6fr) minmax(0, 0.8fr)
-    124px 80px 68px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  font-size: 14px;
-  color: var(--accent-2);
-
-  & + & {
-    border-top: var(--border-default);
-  }
-
-  &:hover {
-    background: var(--component-hover-color);
-  }
-}
-
-.kind {
-  padding: 3px 0;
-  border-radius: 6px;
-  background: var(--background-hover-color);
-  color: var(--accent-2);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-
-  &.response {
-    background: var(--primary-background-color);
-    color: var(--primary-text-color);
-  }
-}
-
-.name,
-.source {
+.rowTitle {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: left;
 }
 
-button.name,
-button.source {
+// 종류 꼬리표
+.file,
+.alter {
+  background: var(--background-hover-color);
+  color: var(--text-color-2);
+}
+
+.response {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+// 꼬리 정보 속의 출처: 누르면 그 글·활동·채팅방으로 간다.
+.sourceLink {
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   font: inherit;
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &:focus-visible {
+    color: var(--text-color-1);
     text-decoration: underline;
   }
 }
 
-.name {
-  color: var(--accent-1);
-  font-weight: 500;
-}
-
-button.source {
-  color: var(--primary-text-color);
-}
-
-.person,
-.date,
-.size {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--accent-3);
-}
-
-.size {
-  text-align: right;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.iconBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--accent-3);
+.more {
+  display: block;
+  min-height: 36px;
+  margin: 12px auto 0;
+  padding: 0 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color-2);
+  font-size: 13px;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--background-hover-color);
-    color: var(--accent-1);
   }
 
-  &.danger:hover {
-    color: var(--alert-c1);
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 }
 
@@ -217,72 +82,4 @@ button.source {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-.empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 160px;
-  color: var(--accent-3);
-  font-size: 14px;
-}
-
-.more {
-  align-self: center;
-  min-height: 36px;
-  padding: 0 18px;
-  border: var(--border-default);
-  border-radius: 8px;
-  background: var(--component-color);
-  color: var(--accent-2);
-  font-size: 14px;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-}
-
-// 좁은 화면(휴대폰·채팅 팝업): 이름과 출처를 두 줄로, 사람·크기는 접는다.
-@container material (max-width: 640px) {
-  .row {
-    grid-template-columns: 56px minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      "kind name date actions"
-      "kind source date actions";
-    row-gap: 2px;
-  }
-
-  .kind {
-    grid-area: kind;
-  }
-
-  .name {
-    grid-area: name;
-  }
-
-  .source {
-    grid-area: source;
-    font-size: 13px;
-  }
-
-  .date {
-    grid-area: date;
-    font-size: 13px;
-  }
-
-  .actions {
-    grid-area: actions;
-  }
-
-  .person,
-  .size {
-    display: none;
-  }
-
-  .search {
-    max-width: none;
-  }
 }

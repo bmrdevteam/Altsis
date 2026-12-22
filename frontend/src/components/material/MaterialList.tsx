@@ -1,9 +1,9 @@
 /**
  * 자료 목록(#2386): 내가 낸 응답, 나에게 온 파일, 내 Alter 결과물.
  * 보드 「자료」 탭과 채팅 「내 파일」이 함께 쓰고, 범위(여기 / 전체)만 바꾼다.
+ * 모양은 보드의 활동·문서 탭과 같은 틀(패널 머리줄, 접히는 필터, 카드 줄)을 쓴다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Svg from "assets/svg/Svg";
 import { useAlterOptional } from "contexts/alterContext";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -11,19 +11,25 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { copyClipBoard } from "functions/functions";
 import useMaterialAPI from "hooks/useMaterialAPI";
+import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import useResponseExport from "pages/boards/altBoard/useResponseExport";
+import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
+import { FilterCollapseToggle } from "pages/boards/CollapsibleFilterBar";
+import {
+  FILTER_BAR_OPEN_KEYS,
+  useFilterBarOpen,
+} from "pages/boards/filterBarOpen";
 import { TMaterial } from "types/material";
+import MaterialFilterBar from "./MaterialFilterBar";
+import MaterialRow from "./MaterialRow";
 import {
   HOME_LABELS,
-  KIND_LABELS,
   TKindFilter,
   TMaterialHome,
   appendMaterials,
-  formatDate,
-  formatSize,
+  countLabel,
   kindOptions,
   materialQuery,
-  sourceLabel,
   sourceLink,
   sourcePath,
 } from "./materialView";
@@ -60,6 +66,11 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TMaterial | null>(null);
+  const { open: filterOpen, onToggle: toggleFilter } = useFilterBarOpen(
+    FILTER_BAR_OPEN_KEYS.materials,
+    false,
+  );
   // 늦게 온 앞선 요청의 답이 지금 조건의 목록을 덮지 않게 한다.
   const requestRef = useRef(0);
 
@@ -124,15 +135,12 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
     navigate(path);
   };
 
-  const download = async (item: TMaterial) => {
-    try {
-      const { preSignedUrl } = await RMaterialFileSignedUrl({
-        query: { id: item.id },
-      });
-      window.open(preSignedUrl, "_blank", "noopener");
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
+  /** 파일 링크. view면 브라우저에서 바로 여는 주소, 아니면 내려받는 주소. */
+  const signUrl = async (item: TMaterial, view: boolean) => {
+    const { preSignedUrl } = await RMaterialFileSignedUrl({
+      query: { id: item.id, ...(view ? { view: "true" } : {}) },
+    });
+    return preSignedUrl;
   };
 
   const openSource = (item: TMaterial) => {
@@ -147,7 +155,8 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
 
   const open = (item: TMaterial) => {
     if (onPick) return onPick(item);
-    return item.kind === "file" ? download(item) : openSource(item);
+    // 파일은 내려받기 전에 내용을 먼저 보여 준다. 응답과 Alter 초안은 그 화면을 연다.
+    return item.kind === "file" ? setPreview(item) : openSource(item);
   };
 
   const hide = async (item: TMaterial) => {
@@ -191,151 +200,107 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
       : Boolean(sourcePath(item));
 
   return (
-    <section className={style.wrap} aria-label="자료">
-      <div className={style.toolbar}>
-        <div className={style.segment} role="group" aria-label="범위">
-          <button
-            type="button"
-            className={!wide ? style.on : ""}
-            aria-pressed={!wide}
-            onClick={() => setWide(false)}
-          >
-            {HOME_LABELS[home.scope]}
-          </button>
-          <button
-            type="button"
-            className={wide ? style.on : ""}
-            aria-pressed={wide}
-            onClick={() => setWide(true)}
-          >
-            전체
-          </button>
-        </div>
-        {kinds.length > 0 && (
-          <div className={style.kinds} role="group" aria-label="종류">
-            {kinds.map((option) => {
-              const active = (kinds.includes(kind) ? kind : "all") === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  className={`${style.chip} ${active ? style.on : ""}`}
-                  aria-pressed={active}
-                  onClick={() => setKind(option)}
-                >
-                  {KIND_LABELS[option]}
-                </button>
-              );
-            })}
+    <div className={boardStyle.formList}>
+      <section className={boardStyle.formSectionPanel} aria-label="자료">
+        <div className={boardStyle.formSectionHeaderStatic}>
+          <div className={boardStyle.formSectionHeaderMain}>
+            <h3 className={boardStyle.formSectionTitle}>자료</h3>
+            <span className={boardStyle.formSectionCount}>
+              {countLabel(shown.length, Boolean(nextBefore))}
+            </span>
           </div>
-        )}
-        <label className={style.search}>
-          <Svg type="search" width="16px" height="16px" />
-          <input
-            type="search"
-            value={search}
-            placeholder="검색"
-            aria-label="자료 검색"
-            maxLength={100}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-      </div>
-
-      {shown.length === 0 ? (
-        <div className={style.empty} role="status">
-          {isLoading ? "불러오는 중..." : "자료가 없습니다"}
+          <div className={boardStyle.formSectionStats}>
+            <select
+              className={style.scope}
+              aria-label="범위"
+              value={wide ? "all" : "home"}
+              onChange={(e) => setWide(e.target.value === "all")}
+            >
+              <option value="home">{HOME_LABELS[home.scope]}</option>
+              <option value="all">전체</option>
+            </select>
+          </div>
+          <div className={boardStyle.formListToolbar}>
+            <FilterCollapseToggle
+              open={filterOpen}
+              onToggle={toggleFilter}
+              className={boardStyle.formCardIconBtn}
+              activeClassName={boardStyle.formCardIconBtnActive}
+              iconSize="20px"
+            />
+          </div>
         </div>
-      ) : (
-        <ul className={style.list}>
-          {shown.map((item) => (
-            <li key={item.id} className={style.row}>
-              <span className={`${style.kind} ${style[item.kind]}`}>
-                {KIND_LABELS[item.kind]}
-              </span>
-              <button
-                type="button"
-                className={style.name}
-                title={item.name}
-                onClick={() => open(item)}
-              >
-                {item.name}
-              </button>
-              {!picking && canOpenSource(item) ? (
-                <button
-                  type="button"
-                  className={style.source}
-                  onClick={() => openSource(item)}
-                >
-                  {sourceLabel(item, wide)}
-                </button>
-              ) : (
-                <span className={style.source}>{sourceLabel(item, wide)}</span>
-              )}
-              <span className={style.person}>{item.person}</span>
-              <span className={style.date}>
-                {formatDate(item.date, item.kind === "response")}
-              </span>
-              <span className={style.size}>{formatSize(item.size)}</span>
-              <span className={style.actions}>
-                {!picking && sourcePath(item) && (
-                  <button
-                    type="button"
-                    className={style.iconBtn}
-                    title={copiedId === item.id ? "복사됨" : "링크 복사"}
-                    aria-label={`${item.name} 링크 복사`}
-                    onClick={() => copyLink(item)}
-                  >
-                    <Svg
-                      type={copiedId === item.id ? "check" : "link"}
-                      width="16px"
-                      height="16px"
-                    />
-                  </button>
-                )}
-                {!picking && item.source.type === "form" && (
-                  <button
-                    type="button"
-                    className={style.iconBtn}
-                    title="내보내기"
-                    aria-label={`${item.name} 내보내기`}
-                    onClick={() => exportFile(item)}
-                  >
-                    <Svg type="download" width="16px" height="16px" />
-                  </button>
-                )}
-                {!picking && item.mine && (
-                  <button
-                    type="button"
-                    className={`${style.iconBtn} ${style.danger}`}
-                    title="삭제"
-                    aria-label={`${item.name} 삭제`}
-                    onClick={() => hide(item)}
-                  >
-                    <Svg type="trash" width="16px" height="16px" />
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+
+        <div className={boardStyle.formSectionBody}>
+          <MaterialFilterBar
+            open={filterOpen}
+            keyword={search}
+            onKeywordChange={setSearch}
+            kinds={kinds}
+            kind={kinds.includes(kind) ? kind : "all"}
+            onKindChange={setKind}
+          />
+          {shown.length === 0 ? (
+            <div className={boardStyle.emptyState} role="status">
+              {isLoading ? "불러오는 중..." : "자료가 없습니다"}
+            </div>
+          ) : (
+            <div className={boardStyle.formCardList}>
+              {shown.map((item) => (
+                <MaterialRow
+                  key={item.id}
+                  item={item}
+                  wide={wide}
+                  picking={picking}
+                  copied={copiedId === item.id}
+                  onOpen={() => open(item)}
+                  onOpenSource={
+                    canOpenSource(item) ? () => openSource(item) : undefined
+                  }
+                  onCopyLink={
+                    sourcePath(item) ? () => copyLink(item) : undefined
+                  }
+                  onExport={
+                    item.source.type === "form"
+                      ? () => exportFile(item)
+                      : undefined
+                  }
+                  onHide={item.mine ? () => hide(item) : undefined}
+                />
+              ))}
+            </div>
+          )}
+          {nextBefore && (shown.length > 0 || picking) && (
+            <button
+              type="button"
+              className={style.more}
+              disabled={isLoading}
+              onClick={() => load(nextBefore)}
+            >
+              더 보기
+            </button>
+          )}
+        </div>
+      </section>
 
       <span className={style.srOnly} role="status">
         {copiedId ? "링크를 복사했습니다" : ""}
       </span>
-
-      {nextBefore && (shown.length > 0 || picking) && (
-        <button
-          type="button"
-          className={style.more}
-          disabled={isLoading}
-          onClick={() => load(nextBefore)}
-        >
-          더 보기
-        </button>
-      )}
-    </section>
+      <FilePreviewModal
+        file={
+          preview
+            ? {
+                originalName: preview.name,
+                key: preview.id,
+                mimeType: preview.mimeType,
+                size: preview.size,
+              }
+            : null
+        }
+        signUrl={preview ? (view) => signUrl(preview, view) : undefined}
+        onClose={() => setPreview(null)}
+      />
+    </div>
   );
 };
 

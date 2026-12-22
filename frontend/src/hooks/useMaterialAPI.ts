@@ -27,8 +27,10 @@ export default function useMaterialAPI() {
     };
   }
 
-  /** 자료 파일 내려받기 링크 */
-  async function RMaterialFileSignedUrl(props: { query: { id: string } }) {
+  /** 자료 파일 링크. view가 "true"면 브라우저에서 바로 여는 주소(미리보기), 아니면 내려받는 주소 */
+  async function RMaterialFileSignedUrl(props: {
+    query: { id: string; view?: "true" };
+  }) {
     const { preSignedUrl } = await database.R({
       location: `materials/files/signed${queryString(props.query)}`,
     });
