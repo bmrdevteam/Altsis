@@ -27,7 +27,6 @@ import LinkInsertDialog from "./LinkInsertDialog";
 import MathInsertDialog from "./MathInsertDialog";
 import MarkdownWysiwygView from "./MarkdownWysiwygView";
 import {
-  postprocessMarkdown,
   transformSpecialNodes,
   getEditorView,
 } from "./extensions/youtube";
@@ -51,6 +50,7 @@ import {
   type EditorContext,
   type ToolbarTab,
 } from "./toolbarTab";
+import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import style from "./markdown.module.scss";
 import Svg from "assets/svg/Svg";
 import "katex/dist/katex.min.css";
@@ -63,14 +63,6 @@ const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
 };
 
 type ViewMode = "wysiwyg" | "split";
-
-// tiptap-markdown 스토리지에서 마크다운 추출
-const getMarkdownFromEditor = (
-  editor: ReturnType<typeof useEditor>
-): string => {
-  if (!editor) return "";
-  return (editor.storage as any).markdown?.getMarkdown?.() ?? "";
-};
 
 const MarkdownEditor = ({
   value,
@@ -213,7 +205,7 @@ const MarkdownEditor = ({
     },
     onUpdate: ({ editor: ed, transaction }) => {
       if (isUserEditTransaction(transaction)) onUserEditRef.current?.();
-      const md = postprocessMarkdown(getMarkdownFromEditor(ed));
+      const md = serializeEditorMarkdown(ed);
       lastEmittedRef.current = md;
       onChange(md);
     },
@@ -470,7 +462,7 @@ const MarkdownEditor = ({
     // 에디터→부모로 올라온 값이면 재주입하지 않음 (커서 점프/루프 방지)
     if (value === lastEmittedRef.current) return;
     const next = repairCanvasMarkdown(value || "");
-    const currentMd = postprocessMarkdown(getMarkdownFromEditor(editor));
+    const currentMd = serializeEditorMarkdown(editor);
     if (value === currentMd || next === currentMd) {
       lastEmittedRef.current = value;
       return;

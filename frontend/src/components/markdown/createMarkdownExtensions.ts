@@ -8,6 +8,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import Youtube from "@tiptap/extension-youtube";
 import TextAlign from "@tiptap/extension-text-align";
 import Color from "@tiptap/extension-color";
+import { normalizeCssColor } from "./cssColor";
 import Highlight from "@tiptap/extension-highlight";
 import { TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
 import Mention from "@tiptap/extension-mention";
@@ -24,6 +25,12 @@ import { tableCellStyleAttributes } from "./tableCellAttributes";
 import { StyledTable } from "./tableMarkdown";
 import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
+import {
+  LosslessBulletList,
+  LosslessCodeBlock,
+  LosslessText,
+  serializeBulletLikeList,
+} from "./extensions/losslessNodes";
 import {
   ReadonlyCallout,
   ReadonlyHeadingIds,
@@ -49,6 +56,52 @@ const YoutubeMarkdown = Youtube.extend({
         parse: {},
       },
     };
+  },
+});
+
+/** style 속성에 적힌 마지막 color 값(겹친 span은 안쪽 색이 뒤에 온다). */
+const readInlineColor = (element: HTMLElement): string => {
+  const declarations = (element.getAttribute("style") || "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  for (let i = declarations.length - 1; i >= 0; i -= 1) {
+    const colon = declarations[i].indexOf(":");
+    if (colon < 0) continue;
+    if (declarations[i].slice(0, colon).trim().toLowerCase() === "color") {
+      return declarations[i].slice(colon + 1);
+    }
+  }
+  return element.style.color || "";
+};
+
+/**
+ * 글자색을 불러올 때 한 가지 표기로 맞춘다. 기본 확장은 색이 없는 span에서 빈 문자열을,
+ * 브라우저를 거친 색에서 rgb()를 돌려줘 저장할 때마다 값이 달라진다.
+ */
+const NormalizedColor = Color.extend({
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          color: {
+            default: null,
+            parseHTML: (element: HTMLElement) =>
+              normalizeCssColor(readInlineColor(element).replace(/['"]+/g, "")),
+            renderHTML: (attributes: { color?: string | null }) =>
+              attributes.color ? { style: `color: ${attributes.color}` } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
+/** 체크리스트도 글머리 목록과 같은 기호 규칙을 쓴다(불러오기는 기본 동작). */
+const LosslessTaskList = TaskList.extend({
+  addStorage() {
+    return { markdown: { serialize: serializeBulletLikeList } };
   },
 });
 
@@ -83,7 +136,14 @@ export const createMarkdownExtensions = (
       heading: false,
       paragraph: false,
       link: false,
+      // 아래 세 가지는 왕복 계약을 지키는 직렬화로 바꿔 끼운다(extensions/losslessNodes.ts)
+      text: false,
+      codeBlock: false,
+      bulletList: false,
     }),
+    LosslessText,
+    LosslessCodeBlock,
+    LosslessBulletList,
     AlignedParagraph,
     AlignedHeading,
     Markdown.configure({
@@ -95,7 +155,7 @@ export const createMarkdownExtensions = (
       // 읽기 전용 보기는 예전 게시글 보기처럼 글 속 주소를 링크로 보여 준다.
       linkify: !editable,
     }),
-    TaskList,
+    LosslessTaskList,
     TaskItem.configure({ nested: true }),
     InlineCheckbox,
     Link.configure({
@@ -112,7 +172,7 @@ export const createMarkdownExtensions = (
       alignments: ["left", "center", "right", "justify"],
     }),
     StyledTextStyle,
-    Color,
+    NormalizedColor,
     Highlight.configure({ multicolor: true }),
     StyledTable.configure({ resizable: true }),
     TableRow,
