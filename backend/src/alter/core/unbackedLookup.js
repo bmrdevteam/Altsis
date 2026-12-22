@@ -175,6 +175,9 @@ export const unbackedCard = ({ text, byName, called }) => {
     .map((one) => one.trim())
     .filter((one) => {
       const flat = squash(one);
+      // 「확인 요청(확인 카드) 47건」·「열려 있는 카드 62건」처럼 카드 뒤에 수가 오면 읽은 자료를 옮긴 문장이다(#2437).
+      const at = flat.indexOf(CARD);
+      if (at >= 0 && /\d/.test(flat.slice(at + CARD.length, at + CARD.length + 8))) return false;
       return flat.includes(CARD) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
     })
     .slice(0, 2);

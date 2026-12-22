@@ -37,6 +37,6 @@ export const confirmationSummary = (view, rangeLabel) => {
       pendingNow,
       pendingRows: pending.slice(0, 10).map(confirmationLine),
     },
-    line: `확인 요청(확인 카드) ${rangeLabel}: ${all.length}건${countText ? `(${countText})` : ""}. 날짜와 상관없이 지금 열려 있는 카드 ${pendingNow}건.`,
+    line: `확인 요청(확인 카드) ${rangeLabel}: ${all.length}건${countText ? `(${countText})` : ""}. 날짜와 상관없이 지금 대기 중인 확인 요청 ${pendingNow}건.`,
   };
 };

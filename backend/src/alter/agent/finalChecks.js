@@ -159,6 +159,14 @@ export const FINAL_CHECKS = [
   },
 ];
 
+/**
+ * 되돌림 직전의 답은 사용자에게 보이지 않은 초안이다. 모델은 그것을 앞 턴 답으로 보고 「앞 답을 정정합니다」로 시작하거나
+ * 물음의 답(총계)을 빼고 정정만 썼다(#2437). 초안을 이어 붙이는 되돌림(base)이 아니면 이 말을 함께 준다.
+ */
+export const UNSEEN_DRAFT =
+  "바로 위 답은 사용자에게 보이지 않은 초안입니다. 사용자는 그 초안을 보지 못했으니 처음 답하는 것처럼 물음에 대한 답을 빠짐없이 다시 쓰고, 초안을 「앞 답」·「이전 답」이라 부르거나 무엇을 고쳤는지 설명하지 마세요.";
+const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
+
 /** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
 export function createFinalChecks(checks = FINAL_CHECKS) {
   const used = new Set();
@@ -171,7 +179,7 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
         const hit = one.check(String(text || ""), turn);
         if (hit) {
           used.add(one.id);
-          return { id: one.id, ...hit };
+          return { id: one.id, ...withUnseen(hit) };
         }
       }
       return null;
@@ -182,7 +190,7 @@ export function createFinalChecks(checks = FINAL_CHECKS) {
       if (!facts || used.has("facts")) return null;
       const hit = facts.check(String(text || ""), turn);
       if (hit) used.add("facts");
-      return hit ? { id: "facts", ...hit } : null;
+      return hit ? { id: "facts", ...withUnseen(hit) } : null;
     },
   };
 }
