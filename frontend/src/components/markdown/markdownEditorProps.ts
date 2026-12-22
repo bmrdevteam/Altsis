@@ -23,6 +23,10 @@ export type MarkdownEditorProps = {
   onFileDrop?: (files: File[]) => void;
   draftKey?: string;
   title?: string;
+  /** 전체 화면에서는 화면의 저장 단추가 가려진다. 주면 문서 줄에 「저장」을 둔다. */
+  onSave?: () => void;
+  /** 문서 한 편을 쓰는 편집기(보드 글쓰기 등)면 쪽 보기로 연다. */
+  pageViewDefault?: boolean;
   onDraftRestore?: (data: { content: string; title?: string }) => void;
   searchMentionUsers?: (query: string) => Promise<any[]>;
   toolbarMoreItems?: MoreMenuItem[];

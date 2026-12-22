@@ -781,6 +781,10 @@ const PostCreate = ({
             }}
             draftKey={boardId ? `${boardId}-${postId || "new"}` : undefined}
             title={title}
+            pageViewDefault
+            onSave={() => {
+              if (!isSubmitting) void handleSubmit("keep");
+            }}
             onDraftRestore={(data) => {
               if (importRef.current) return;
               setContent(data.content);

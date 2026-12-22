@@ -5057,14 +5057,12 @@ const AlterPanel = ({ onClose }: Props) => {
 
   return (
     <ChatPanelShell
-      variant="expanded"
       tone="assistant"
-      // 옆 패널은 화면을 덮지 않는다. Alter에게 물으면서 그 화면을 직접 눌러 볼 수 있어야 한다(#715).
-      // 닫기는 패널의 닫기 버튼으로.
-      showOverlay={false}
-      // 팝업(학기·사용자 자세히)이 열려 있어도 패널이 그 위에 보이고 눌린다(#965).
-      // 너비는 본문 너비에 맞춰 alterContext가 정한다(utils/alterDockLayout).
-      className={`${chatUiStyle.panelAboveDialogs} ${chatUiStyle.panelAlterSide}`}
+      // 상단 채팅과 같은 팝업이다. 다른 곳을 누르면 닫힌다(하던 일은 닫혀도 이어지고, 다시 열면 그대로다).
+      onOverlayClick={onClose}
+      // 팝업(학기·사용자 자세히)이 열려 있어도 그 위에 보이고 눌린다(#965). 바깥 누름 받이도 함께 올린다.
+      className={chatUiStyle.panelAboveDialogs}
+      overlayClassName={chatUiStyle.overlayAboveDialogs}
     >
       {panelBody}
     </ChatPanelShell>

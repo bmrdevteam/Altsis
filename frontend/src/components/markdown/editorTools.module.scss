@@ -1,4 +1,4 @@
-// 찾기 창과 아래 줄(개요·찾기·글자 수). 색은 CSS 변수만 쓴다(AGENTS.md 5번).
+// 찾기 창과 문서 줄(개요·찾기·글자 수). 색은 CSS 변수만 쓴다(AGENTS.md 5번).
 
 // 찾기 결과 표시. 편집 면은 테마와 관계없이 흰 바탕이라, 경고색을 옅게 섞어 어느 테마에서도 보이게 한다.
 :global(.altsis-find-match) {
@@ -213,17 +213,84 @@
   font-weight: 600;
 }
 
-.footer {
+// 문서 줄(DocumentBar.tsx): 서식 줄 위에서 문서 전체에 하는 일을 모은다.
+.docBar {
   position: relative;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-height: 36px;
-  padding: 4px 8px;
-  background-color: var(--component-color);
-  border-top: var(--border-default);
-  border-radius: 0 0 8px 8px;
+  flex-wrap: wrap; // 좁은 화면에서는 두 줄로 넘어간다
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 12px;
+  background-color: var(--background-color);
+  border-bottom: var(--border-default);
+  border-radius: 8px 8px 0 0;
+  box-sizing: border-box;
+}
+
+.docTitle {
+  min-width: 0;
+  max-width: 40%;
+  margin-right: 4px;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--accent-1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.docBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-1);
+  background-color: var(--background-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+
+  // 켜진 단추(쪽 보기)
+  &[aria-pressed="true"] {
+    color: var(--primary-text-color);
+    background-color: var(--primary-background-color);
+    border-color: var(--primary-color);
+    font-weight: 600;
+  }
+}
+
+.docBtnPrimary,
+.docBtnPrimary:hover:not(:disabled) {
+  padding: 0 18px;
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border-color: var(--btn-color-1);
+  font-weight: 600;
+}
+
+.docBarDivider {
+  width: 1px;
+  height: 22px;
+  margin: 0 2px;
+  background-color: var(--border-default-color);
 }
 
 // 인쇄용 사본(printEditorContent.ts). 화면에서는 숨기고 인쇄할 때만 나온다.
@@ -253,7 +320,7 @@
   }
 }
 
-// 아래 줄에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)
+// 문서 줄에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)
 .footerError {
   font-size: 12px;
   color: var(--status-error);
@@ -279,8 +346,8 @@
 
 .outline {
   position: absolute;
-  bottom: calc(100% + 4px);
-  left: 8px;
+  top: calc(100% + 4px);
+  right: 12px;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -328,6 +395,15 @@
   .toolBtn {
     height: 36px;
     padding: 0 10px;
+  }
+
+  // 휴대폰에서는 그림을 빼고 글자만 두어 한 줄에 더 들어가게 한다.
+  .docBtn {
+    padding: 0 10px;
+
+    svg {
+      display: none;
+    }
   }
 
   .findInput {
