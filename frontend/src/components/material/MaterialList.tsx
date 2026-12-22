@@ -32,6 +32,7 @@ import {
   sourceLink,
   sourcePath,
 } from "./materialView";
+import useMaterialFilter from "./useMaterialFilter";
 import style from "./materialList.module.scss";
 
 type Props = {
@@ -43,12 +44,13 @@ type Props = {
    * (다른 응답으로 불러오기, pages/boards/altBoard/useImportResponse).
    */
   onPick?: (item: TMaterial) => void;
+  /** 고른 조건을 주소에 담아, 다른 화면에 갔다가 뒤로 돌아와도 같은 목록이 열리게 한다 */
+  remember?: boolean;
 };
 
-const SEARCH_DELAY_MS = 300;
 const COPIED_NOTICE_MS = 1500;
 
-const MaterialList = ({ home, onLeave, onPick }: Props) => {
+const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
     useMaterialAPI();
   const { currentSchool, currentSeason } = useAuth();
@@ -56,10 +58,8 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const prefix = useAppPrefix();
   const { exportResponse } = useResponseExport();
 
-  const [wide, setWide] = useState(false);
-  const [kind, setKind] = useState<TKindFilter>("all");
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
+  const { wide, setWide, kind, setKind, search, setSearch, q } =
+    useMaterialFilter(Boolean(remember) && !onPick);
   const [items, setItems] = useState<TMaterial[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,7 +67,6 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const [preview, setPreview] = useState<TMaterial | null>(null);
   const { open: filterOpen, onToggle: toggleFilter } = useFilterBarOpen(
     FILTER_BAR_OPEN_KEYS.materials,
-    false,
   );
   // 늦게 온 앞선 요청의 답이 지금 조건의 목록을 덮지 않게 한다.
   const requestRef = useRef(0);
@@ -77,11 +76,6 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const askedKind: TKindFilter = picking ? "response" : kind;
   const schoolId = currentSchool?._id;
   const seasonId = currentSeason?._id;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setQ(search), SEARCH_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const load = useCallback(
     async (before?: string) => {
@@ -199,16 +193,20 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
               {countLabel(shown.length, Boolean(nextBefore))}
             </span>
           </div>
-          <div className={boardStyle.formSectionStats}>
-            <select
-              className={style.scope}
-              aria-label="범위"
-              value={wide ? "all" : "home"}
-              onChange={(e) => setWide(e.target.value === "all")}
-            >
-              <option value="home">{HOME_LABELS[home.scope]}</option>
-              <option value="all">전체</option>
-            </select>
+          <div className={style.scope} role="group" aria-label="범위">
+            {[false, true].map((all) => (
+              <button
+                key={String(all)}
+                type="button"
+                className={`${style.scopeOption} ${
+                  wide === all ? style.scopeOptionOn : ""
+                }`}
+                aria-pressed={wide === all}
+                onClick={() => setWide(all)}
+              >
+                {all ? "전체" : HOME_LABELS[home.scope]}
+              </button>
+            ))}
           </div>
           <div className={boardStyle.formListToolbar}>
             <FilterCollapseToggle

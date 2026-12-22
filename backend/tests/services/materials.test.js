@@ -180,6 +180,25 @@ describe("board scope", () => {
     expect((await list({ ...base, before: "yesterday" })).error).toMatchObject({ status: 400 });
   });
 
+  test("a file type shows only files of that type, from chats and posts alike, and can be searched within", async () => {
+    await chatFile({ name: "발표 자료.pptx", at: day(6) });
+    await chatFile({ name: "발표 사진.JPG", at: day(5) });
+    await chatFile({ name: "자료 묶음.zip", at: day(4) });
+    await insert(Post, { board: board._id, isActive: true, title: "안내", author: me._id, authorId: me.userId, createdAt: day(3), attachments: [{ type: "file", fileName: "안내문.pdf", key: "k/posts/a.pdf" }, { type: "file", fileName: "행사 사진.png", key: "k/posts/b.png" }] });
+    const form = await insert(AltForm, { board: board._id, title: "발표 소감", isActive: true });
+    await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, createdAt: day(2) });
+
+    const base = { scope: "board", board: String(board._id) };
+    expect(names(await list({ ...base, kind: "image" }))).toEqual(["발표 사진.JPG", "행사 사진.png"]);
+    expect(names(await list({ ...base, kind: "pdf" }))).toEqual(["안내문.pdf"]);
+    expect(names(await list({ ...base, kind: "slide" }))).toEqual(["발표 자료.pptx"]);
+    expect(names(await list({ ...base, kind: "other" }))).toEqual(["자료 묶음.zip"]);
+    expect(names(await list({ ...base, kind: "sheet" }))).toEqual([]);
+    expect(names(await list({ ...base, kind: "image", q: "행사" }))).toEqual(["행사 사진.png"]);
+    const all = await list(base);
+    expect(all.items.map((item) => item.fileType)).toEqual(["slide", "image", "other", "pdf", "image", undefined]);
+  });
+
   test("a search finds my matching responses on the first page, however many others I have", async () => {
     const wanted = await insert(AltForm, { board: board._id, title: "햇살겨울 캠프 신청", isActive: true });
     const other = await insert(AltForm, { board: board._id, title: "주간 돌아보기", isActive: true });

@@ -2,17 +2,37 @@
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
-import { TMaterial, TMaterialKind, TMaterialQuery } from "types/material";
+import {
+  TMaterial,
+  TMaterialFileType,
+  TMaterialKind,
+  TMaterialQuery,
+} from "types/material";
 
 export type TMaterialHome =
   { scope: "board"; boardId: string } | { scope: "room"; roomId: string };
 
-export type TKindFilter = "all" | TMaterialKind;
+export type TKindFilter = "all" | TMaterialKind | TMaterialFileType;
+
+export const FILE_TYPES: TMaterialFileType[] = [
+  "image",
+  "pdf",
+  "doc",
+  "sheet",
+  "slide",
+  "other",
+];
 
 export const KIND_LABELS: Record<TKindFilter, string> = {
   all: "전체",
   response: "내 응답",
   file: "파일",
+  image: "이미지",
+  pdf: "PDF",
+  doc: "문서",
+  sheet: "표",
+  slide: "발표",
+  other: "기타",
 };
 
 export const HOME_LABELS: Record<TMaterialHome["scope"], string> = {
@@ -21,15 +41,15 @@ export const HOME_LABELS: Record<TMaterialHome["scope"], string> = {
 };
 
 /**
- * 고를 수 있는 종류. 채팅방에는 파일만 있다. 전체 범위에는 응답도 있다.
- * 하나뿐이면 고를 것이 없으므로 빈 배열.
+ * 고를 수 있는 종류. 파일은 유형별로 고른다. 채팅방에는 파일만 있어 「내 응답」이 없다.
  */
 export const kindOptions = (
   home: TMaterialHome,
   wide: boolean,
-): TKindFilter[] => {
-  return wide || home.scope === "board" ? ["all", "response", "file"] : [];
-};
+): TKindFilter[] =>
+  wide || home.scope === "board"
+    ? ["all", "response", ...FILE_TYPES]
+    : ["all", ...FILE_TYPES];
 
 /** 목록 조회 조건. 전체 범위는 지금 학교·학기의 보드와 내 채팅. */
 export const materialQuery = (args: {
@@ -52,12 +72,17 @@ export const materialQuery = (args: {
   return { ...where, kind, q: args.q.trim() || undefined, before: args.before };
 };
 
-/** 출처 글. 전체 범위에서는 어느 보드인지가 먼저 온다. */
-export const sourceLabel = (item: TMaterial, wide: boolean): string => {
-  const { place, title, boardName } = item.source;
-  const head = wide && boardName ? boardName : place;
-  const tail = wide && boardName && !title ? place : title;
-  return [head, tail].filter(Boolean).join(" · ");
+/**
+ * 자료가 있는 곳, 바깥에서 안쪽 순서. 전체 범위에서는 어느 보드인지가 먼저 온다.
+ * 글 첨부는 글 제목이 곧 위치라 「문서」를 따로 넣지 않는다.
+ */
+export const locationParts = (item: TMaterial, wide: boolean): string[] => {
+  const { type, place, title, boardName } = item.source;
+  const inBoard = wide && boardName;
+  const parts = inBoard
+    ? [boardName, type === "post" && title ? "" : place, title]
+    : [place, title];
+  return parts.filter((part): part is string => Boolean(part));
 };
 
 /** 출처 화면 주소. 화면 주소가 없는 출처(보드 밖 채팅)는 null. */
@@ -92,13 +117,23 @@ export const formatSize = (bytes?: number): string => {
 };
 
 /**
- * 날짜 글. 응답은 같은 양식에 여러 번 내면 이름이 같으므로 시각까지 보여 줄을 구분한다.
+ * 날짜 글. 올해 것은 연도를 빼 짧게 쓴다.
+ * 응답은 같은 양식에 여러 번 내면 이름이 같으므로 시각까지 보여 줄을 구분한다.
  */
-export const formatDate = (iso: string, withTime = false): string => {
+export const formatDate = (
+  iso: string,
+  withTime = false,
+  now: Date = new Date(),
+): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
+  const year =
+    date.getFullYear() === now.getFullYear()
+      ? {}
+      : { year: "numeric" as const };
   return withTime
     ? date.toLocaleString("ko-KR", {
+        ...year,
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -106,7 +141,7 @@ export const formatDate = (iso: string, withTime = false): string => {
         hour12: false,
       })
     : date.toLocaleDateString("ko-KR", {
-        year: "numeric",
+        ...year,
         month: "short",
         day: "numeric",
       });
@@ -123,4 +158,44 @@ export const appendMaterials = (
 ): TMaterial[] => {
   const seen = new Set(current.map((item) => item.id));
   return [...current, ...incoming.filter((item) => !seen.has(item.id))];
+};
+
+/** 고른 조건(범위·종류·검색어). */
+export type TMaterialFilter = { wide: boolean; kind: TKindFilter; q: string };
+
+export const EMPTY_FILTER: TMaterialFilter = {
+  wide: false,
+  kind: "all",
+  q: "",
+};
+
+const FILTER_PARAMS = { wide: "mScope", kind: "mKind", q: "mQ" } as const;
+
+/** 주소에 담아 둔 조건을 읽는다. 모르는 값은 기본값으로 본다. */
+export const readFilter = (search: string): TMaterialFilter => {
+  const params = new URLSearchParams(search);
+  const kind = params.get(FILTER_PARAMS.kind) as TKindFilter | null;
+  return {
+    wide: params.get(FILTER_PARAMS.wide) === "all",
+    kind: kind && kind in KIND_LABELS ? kind : "all",
+    q: params.get(FILTER_PARAMS.q) || "",
+  };
+};
+
+/**
+ * 조건을 주소에 담는다. 다른 화면에 갔다가 뒤로 돌아왔을 때 같은 목록이 열리게 하려는 것이다.
+ * 기본값은 적지 않고, 주소의 다른 값은 그대로 둔다. 돌려주는 값은 "?..." 또는 빈 문자열.
+ */
+export const writeFilter = (
+  search: string,
+  filter: TMaterialFilter,
+): string => {
+  const params = new URLSearchParams(search);
+  const set = (key: string, value: string) =>
+    value ? params.set(key, value) : params.delete(key);
+  set(FILTER_PARAMS.wide, filter.wide ? "all" : "");
+  set(FILTER_PARAMS.kind, filter.kind === "all" ? "" : filter.kind);
+  set(FILTER_PARAMS.q, filter.q.trim());
+  const text = params.toString();
+  return text ? `?${text}` : "";
 };
