@@ -17,7 +17,7 @@ const ReviewBar = ({ editor }: Props) => {
   return (
     <div className={style.reviewBar} role="status">
       <span className={style.reviewLabel}>
-        {review.label} 수정 {review.count}곳
+        {review.label} 수정 {review.hunks.length}곳
       </span>
       <span className={style.footerSpacer} />
       <button
