@@ -10,6 +10,7 @@ import { withPostVisibilityFields } from "../../../services/postVisibilityFields
 import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { missingBoardAsk } from "./saidBoard.js";
+import { markTwins } from "./postTwins.js";
 import { seoulLabel } from "./wallTime.js";
 
 const COMMENT_MAX = 20;
@@ -233,6 +234,13 @@ export const chooseReadablePost = async (ctx, { post: wanted, board }, { what = 
   const boardIds = scope.map((entry) => entry.board._id);
   const byId = ID_RE.test(String(want));
   const found = visiblePosts(await findPosts(ctx, byId ? { _id: want, board: { $in: boardIds } } : { board: { $in: boardIds } }, byId ? 1 : 200), scope, ctx);
-  if (byId) return found.length ? { hit: found[0] } : { error: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
-  return pickPost(found, want, { openId: idText(ctx.pageContext?.postId), counts: await titleHitCounts(ctx, found, want) });
+  const openId = idText(ctx.pageContext?.postId);
+  if (byId && !found.length) return { error: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
+  const picked = byId ? { hit: found[0] } : pickPost(found, want, { openId, counts: await titleHitCounts(ctx, found, want) });
+  if (!picked.hit) return picked;
+  // 같은 제목 글이 있으면 카드가 어느 글인지 밝히게 표시해 둔다(#2146, lib/postTwins.js).
+  const { post, entry } = picked.hit;
+  const kin = byId ? visiblePosts(await findPosts(ctx, { board: entry.board._id, title: post.title }, 10), scope, ctx) : found;
+  markTwins(post, kin.map((one) => one.post), openId);
+  return picked;
 };
