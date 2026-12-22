@@ -734,6 +734,12 @@ const AlterPanel = ({ onClose }: Props) => {
     return () => window.clearTimeout(t);
   }, [justAnswered]);
 
+  // 전체 화면에서는 대화 목록이 늘 보이므로 들어올 때 불러온다.
+  useEffect(() => {
+    if (isOpen && isFullscreen) void loadConversations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, isFullscreen]);
+
   useEffect(() => {
     if (!isOpen || !isFullscreen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1377,7 +1383,7 @@ const AlterPanel = ({ onClose }: Props) => {
   useEffect(() => {
     if (historySearchRef.current === historySearch) return;
     historySearchRef.current = historySearch;
-    if (showHistory) void loadConversations();
+    if (showHistory || isFullscreen) void loadConversations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historySearch]);
 
@@ -4228,7 +4234,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const historyListView = (
     <>
       <ChatPanelHeader
-        {...sizeControls}
+        {...(isFullscreen ? {} : sizeControls)}
         title="Alter"
         leading={
           <span
@@ -4259,7 +4265,7 @@ const AlterPanel = ({ onClose }: Props) => {
             {libraryBtn}
           </>
         }
-        onClose={onClose}
+        onClose={isFullscreen ? undefined : onClose}
         closeTitle="창만 닫기 (진행 중 작업은 계속됩니다)"
       />
       <div className={chatUiStyle.listShell}>
@@ -4539,7 +4545,7 @@ const AlterPanel = ({ onClose }: Props) => {
         title={conversationTitle || "새 대화"}
         leading={<AlterStarIcon size={16} state={starState} />}
         subtitle={viewWorking ? "진행 중" : undefined}
-        onBack={openHistoryList}
+        onBack={isFullscreen ? undefined : openHistoryList}
         actions={
           <>
             {viewWorking && (
@@ -5012,7 +5018,18 @@ const AlterPanel = ({ onClose }: Props) => {
     </>
   );
 
-  const panelBody = (<>{showHistory ? historyListView : conversationView}{askDialog}</>);
+  // 전체 화면에서는 채팅처럼 왼쪽에 대화 목록, 오른쪽에 대화를 나란히 둔다.
+  const panelBody = isFullscreen ? (
+    <>
+      <div className={style.splitRoot}>
+        <div className={style.splitList}>{historyListView}</div>
+        <div className={style.splitMain}>{conversationView}</div>
+      </div>
+      {askDialog}
+    </>
+  ) : (
+    <>{showHistory ? historyListView : conversationView}{askDialog}</>
+  );
 
   return (
     <ChatPanelShell
