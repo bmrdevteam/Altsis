@@ -177,3 +177,16 @@ export const pickSearchSpecs = (specs, message) => {
     hidden: all.filter((spec) => !pickedSet.has(spec)),
   };
 };
+
+const BOARD_SIDE = new Set(["posts", "boards", "admin_forms"]);
+/**
+ * 양식·활동을 물었는데 보드 활동 표(forms·form_*)를 보지 않은 검색이면 그 사실 한 줄(#1873 72R: 보드 목록 화면에서
+ * 「글과 양식」을 물으니 posts·admin_forms만 보고 「양식 0개」라 답함). 답이 보지 않은 표를 「없다」로 말하지 않게.
+ * @returns {string[]}
+ */
+export const missedFormsNote = (question, tables = []) => {
+  if (!TOPIC_WORDS.forms.test(String(question || ""))) return [];
+  // 보드 글·보드·관리자 양식만 본 검색일 때만(수강 신청처럼 다른 표가 답한 말은 아님).
+  if (!(tables || []).length || !tables.every((name) => BOARD_SIDE.has(name))) return [];
+  return ["이 검색은 보드 활동(신청서·설문) 표 forms를 보지 않았습니다. 활동이 없다고 말하지 말고, forms 표로 한 번 더 찾으세요."];
+};
