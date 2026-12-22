@@ -14,6 +14,7 @@
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import encrypt from "mongoose-encryption";
+import { encryptedProjection } from "../utils/encryptedProjection.js";
 import { ATTENDANCE_REASONS, ATTENDANCE_STATUSES } from "../services/attendanceRules.js";
 
 /**
@@ -49,6 +50,7 @@ const attendanceSchema = mongoose.Schema(
 attendanceSchema.index({ syllabus: 1, date: 1, student: 1 }, { unique: true });
 attendanceSchema.index({ syllabus: 1, student: 1 });
 
+attendanceSchema.plugin(encryptedProjection, { encryptedFields: ["memo"] });
 attendanceSchema.plugin(encrypt, {
   encryptionKey: process.env["ENCKEY_E"],
   signingKey: process.env["SIGKEY_E"],

@@ -35,6 +35,8 @@ import {
 } from "../services/evaluationImport.js";
 import { getCourseTodosForUser } from "../services/schoolCourseTodos.js";
 import { buildSyllabusListQuery } from "../utils/syllabusListQuery.js";
+import { listStudentCoursesFor } from "../services/enrollmentQueries.js";
+import { hasSubject } from "../services/evaluationSiblings.js";
 import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
@@ -296,17 +298,8 @@ export const find = async (req, res) => {
 
     // find by student with enrollments
     if ("student" in req.query) {
-      const enrollments = await Enrollment(req.user.academyId)
-        .find({
-          season: req.query.season,
-          student: req.query.student,
-        })
-        .select(["-evaluation", "-info"]);
-
-      const syllabuses = await Syllabus(req.user.academyId)
-        .find({ _id: { $in: enrollments.map((e) => e.syllabus) } })
-        .select("-info");
-      return res.status(200).send({ syllabuses, enrollments });
+      const { status, body } = await listStudentCoursesFor(req.user, req.query);
+      return res.status(status).send(body);
     }
 
     const syllabuses = await Syllabus(req.user.academyId)
@@ -846,15 +839,17 @@ export const updateSubject = async (req, res) => {
         after: [],
       };
 
-      const exEnrollmentsByYear = await Enrollment(user.academyId)
-        .find({
-          _id: { $ne: enrollment._id },
-          school: enrollment.school,
-          year: enrollment.year,
-          student: enrollment.student,
-          subject: enrollment.subject,
-        })
-        .select("+evaluation");
+      const exEnrollmentsByYear = hasSubject(newSubject)
+        ? await Enrollment(user.academyId)
+            .find({
+              _id: { $ne: enrollment._id },
+              school: enrollment.school,
+              year: enrollment.year,
+              student: enrollment.student,
+              subject: enrollment.subject,
+            })
+            .select("+evaluation")
+        : [];
 
       const exEnrollmentsByTerm = _.filter(
         exEnrollmentsByYear,
