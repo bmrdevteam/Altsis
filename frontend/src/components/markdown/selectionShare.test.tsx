@@ -4,8 +4,11 @@ import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import {
   getSharedSelectionText,
+  hasActiveEditor,
+  insertIntoActiveEditor,
   SHARED_SELECTION_MAX_CHARS,
 } from "./extensions/selectionShare";
+import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import SelectionCount from "./SelectionCount";
 
 jest.mock("./canvas/CanvasCodeEditor", () => ({
@@ -96,6 +99,56 @@ describe("고른 글 나누기", () => {
     other = open("읽기만 하는 글", false);
     other.commands.selectAll();
     expect(getSharedSelectionText()).toBe("");
+  });
+});
+
+describe("답을 편집기에 넣기", () => {
+  let editor: Editor;
+  afterEach(() => editor?.destroy());
+
+  test("열린 편집기가 없으면 넣지 못한다", () => {
+    expect(hasActiveEditor()).toBe(false);
+    expect(insertIntoActiveEditor("글")).toBe(false);
+  });
+
+  test("고른 자리를 답으로 바꾼다", () => {
+    editor = open("첫 문단\n\n둘째 문단");
+    select(editor, "둘째 문단");
+    expect(hasActiveEditor()).toBe(true);
+    expect(insertIntoActiveEditor("다듬은 문단")).toBe(true);
+    expect(serializeEditorMarkdown(editor)).toBe("첫 문단\n\n다듬은 문단");
+  });
+
+  test("고른 것이 없으면 커서 자리에 넣는다", () => {
+    editor = open("앞뒤");
+    editor.commands.setTextSelection(2);
+    insertIntoActiveEditor("가운데");
+    expect(serializeEditorMarkdown(editor)).toBe("앞가운데뒤");
+  });
+
+  test("마크다운 서식을 살려 넣는다", () => {
+    editor = open("첫 문단\n\n바꿀 곳");
+    select(editor, "바꿀 곳");
+    insertIntoActiveEditor("**굵게** 쓴 글\n\n- 하나\n- 둘");
+    expect(serializeEditorMarkdown(editor)).toBe(
+      "첫 문단\n\n**굵게** 쓴 글\n\n- 하나\n- 둘"
+    );
+  });
+
+  test("넣은 것은 실행 취소로 되돌린다", () => {
+    editor = open("첫 문단\n\n둘째 문단");
+    const before = serializeEditorMarkdown(editor);
+    select(editor, "둘째 문단");
+    insertIntoActiveEditor("다듬은 문단");
+    editor.commands.undo();
+    expect(serializeEditorMarkdown(editor)).toBe(before);
+  });
+
+  test("빈 답은 넣지 않는다", () => {
+    editor = open("글");
+    editor.commands.selectAll();
+    expect(insertIntoActiveEditor("   ")).toBe(false);
+    expect(serializeEditorMarkdown(editor)).toBe("글");
   });
 });
 
