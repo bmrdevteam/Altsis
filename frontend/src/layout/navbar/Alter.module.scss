@@ -43,6 +43,36 @@
   display: none;
 }
 
+// 전체 화면: 왼쪽에 대화 목록, 오른쪽에 대화(AlterPanel.tsx). 좁은 화면에서는 대화만 보인다.
+.splitRoot {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.splitList,
+.splitMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.splitList {
+  flex: 0 0 340px;
+  border-right: var(--border-default);
+}
+
+.splitMain {
+  flex: 1 1 0;
+}
+
+@media (max-width: 719px) {
+  .splitList {
+    display: none;
+  }
+}
+
 // 전체 화면(상단바 아래 가득, chatUi의 panelFullscreen): 대화와 입력 칸은 가운데 760px 안팎에 둔다.
 .panelWide .body,
 .panelWide .composerWrap {
