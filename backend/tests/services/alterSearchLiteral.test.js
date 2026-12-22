@@ -49,3 +49,14 @@ describe("quotedTitleFacts", () => {
     expect(await quotedTitleFacts({ question: "'[A]' 양식", specs: SPECS, tables: ["admin_forms"], load: broken })).toEqual([]);
   });
 });
+
+describe("따옴표 수업 이름(#2434)", () => {
+  test("수강 표가 0행이어도 수업 표에서 그 수업과 수강 인원을 센다", async () => {
+    const specs = [spec("syllabi", ["id", "class_title", "student_count", "student_limit"]), spec("enrollments", ["id", "class_title"])];
+    const rows = { syllabi: [{ class_title: "1학년 국어", student_count: 0, student_limit: 20 }, { class_title: "1학년 과학", student_count: 14, student_limit: 20 }] };
+    const loadCourses = jest.fn(async (s, names) => names.map((name) => ({ name, rows: rows[name] || [] })));
+    const facts = await quotedTitleFacts({ question: "「1학년 국어」 수업 수강생은 몇 명이야?", specs, tables: ["enrollments"], load: loadCourses });
+    expect(loadCourses).toHaveBeenCalledWith(specs, ["syllabi"], { grade: undefined });
+    expect(facts.map(factLine)).toEqual(["이번 학기 수업 목록에서 이름에 '1학년 국어'가 든 수업: 1개: 「1학년 국어」 수강 0명/정원 20"]);
+  });
+});

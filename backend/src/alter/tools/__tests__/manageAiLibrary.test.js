@@ -66,7 +66,7 @@ describe("manage_ai_library", () => {
     const { card } = await run(ctx, { action: "list" });
     expect(card.read).toBe(true);
     expect(card.summary).toContain("학교 공식 2개: 「수업 설계 지침」(지침, 수업)");
-    expect(card.summary).toContain("「학교 교육계획서」(학습정보, 태그 없음(어느 스킬에도 연결 후보), 파일)");
+    expect(card.summary).toContain("「학교 교육계획서」(학습정보, 모든 스킬(태그를 고르지 않으면 모든 스킬에 노출), 파일)");
     expect(card.summary).toContain("교사 공유(학교 공식으로 올릴 수 있음) 1개");
   });
 
