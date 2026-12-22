@@ -5,6 +5,7 @@ import {
   kindOptions,
   materialQuery,
   sourceLabel,
+  sourceLink,
   sourcePath,
 } from "./materialView";
 
@@ -165,6 +166,32 @@ describe("sourcePath", () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("sourceLink", () => {
+  it("builds a full address under the academy and school prefix", () => {
+    const response = item({
+      type: "form",
+      place: "활동",
+      title: "",
+      boardId: "b1",
+      formId: "f1",
+      rowId: "w1",
+    });
+    expect(sourceLink(response, "https://next.altsis.org", "/bmr/s1")).toBe(
+      "https://next.altsis.org/bmr/s1/boards/b1?sheet=f1&row=w1#활동",
+    );
+  });
+
+  it("has no address when the source has no screen", () => {
+    const direct = item({
+      type: "chat",
+      place: "채팅",
+      title: "한유진",
+      roomId: "r2",
+    });
+    expect(sourceLink(direct, "https://next.altsis.org", "/bmr/s1")).toBeNull();
   });
 });
 

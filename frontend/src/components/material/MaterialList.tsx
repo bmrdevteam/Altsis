@@ -8,6 +8,8 @@ import { useAlterOptional } from "contexts/alterContext";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { useAppPrefix } from "hooks/useAppPrefix";
+import { copyClipBoard } from "functions/functions";
 import useMaterialAPI from "hooks/useMaterialAPI";
 import { TMaterial } from "types/material";
 import {
@@ -21,6 +23,7 @@ import {
   kindOptions,
   materialQuery,
   sourceLabel,
+  sourceLink,
   sourcePath,
 } from "./materialView";
 import style from "./materialList.module.scss";
@@ -32,6 +35,7 @@ type Props = {
 };
 
 const SEARCH_DELAY_MS = 300;
+const COPIED_NOTICE_MS = 1500;
 
 const MaterialList = ({ home, onLeave }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
@@ -39,6 +43,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
   const { currentSchool, currentSeason } = useAuth();
   const alter = useAlterOptional();
   const navigate = useAppNavigate();
+  const prefix = useAppPrefix();
 
   const [wide, setWide] = useState(false);
   const [kind, setKind] = useState<TKindFilter>("all");
@@ -47,6 +52,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
   const [items, setItems] = useState<TMaterial[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   // 늦게 온 앞선 요청의 답이 지금 조건의 목록을 덮지 않게 한다.
   const requestRef = useRef(0);
 
@@ -137,6 +143,20 @@ const MaterialList = ({ home, onLeave }: Props) => {
     } catch (err) {
       ALERT_ERROR(err);
     }
+  };
+
+  useEffect(() => {
+    if (!copiedId) return undefined;
+    const timer = window.setTimeout(() => setCopiedId(null), COPIED_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [copiedId]);
+
+  const copyLink = async (item: TMaterial) => {
+    const link = sourceLink(item, window.location.origin, prefix);
+    if (!link) return;
+    const result = await copyClipBoard(link);
+    if (typeof result === "string") setCopiedId(item.id);
+    else ALERT_ERROR(result);
   };
 
   const canOpenSource = (item: TMaterial) =>
@@ -230,10 +250,25 @@ const MaterialList = ({ home, onLeave }: Props) => {
               <span className={style.date}>{formatDate(item.date)}</span>
               <span className={style.size}>{formatSize(item.size)}</span>
               <span className={style.actions}>
-                {item.mine && (
+                {sourcePath(item) && (
                   <button
                     type="button"
                     className={style.iconBtn}
+                    title={copiedId === item.id ? "복사됨" : "링크 복사"}
+                    aria-label={`${item.name} 링크 복사`}
+                    onClick={() => copyLink(item)}
+                  >
+                    <Svg
+                      type={copiedId === item.id ? "check" : "link"}
+                      width="16px"
+                      height="16px"
+                    />
+                  </button>
+                )}
+                {item.mine && (
+                  <button
+                    type="button"
+                    className={`${style.iconBtn} ${style.danger}`}
                     title="삭제"
                     aria-label={`${item.name} 삭제`}
                     onClick={() => hide(item)}
@@ -246,6 +281,10 @@ const MaterialList = ({ home, onLeave }: Props) => {
           ))}
         </ul>
       )}
+
+      <span className={style.srOnly} role="status">
+        {copiedId ? "링크를 복사했습니다" : ""}
+      </span>
 
       {nextBefore && items.length > 0 && (
         <button

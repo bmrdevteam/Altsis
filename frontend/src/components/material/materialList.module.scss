@@ -105,10 +105,9 @@
 
 .row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 2.4fr) minmax(0, 1.6fr) minmax(
-      0,
-      0.8fr
-    ) 110px 80px 32px;
+  grid-template-columns:
+    64px minmax(0, 2.4fr) minmax(0, 1.6fr) minmax(0, 0.8fr)
+    110px 80px 32px;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
@@ -202,8 +201,22 @@ button.source {
 
   &:hover {
     background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+
+  &.danger:hover {
     color: var(--alert-c1);
   }
+}
+
+// 화면 읽기 프로그램에만 알리는 글
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .empty {
@@ -235,7 +248,7 @@ button.source {
 // 좁은 화면(휴대폰·채팅 팝업): 이름과 출처를 두 줄로, 사람·크기는 접는다.
 @container material (max-width: 640px) {
   .row {
-    grid-template-columns: 56px minmax(0, 1fr) auto 32px;
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
     grid-template-areas:
       "kind name date actions"
       "kind source date actions";
