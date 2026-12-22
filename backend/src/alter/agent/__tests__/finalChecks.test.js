@@ -97,4 +97,11 @@ describe("답 끝 되돌림 목록", () => {
     expect(hit.payload.note).toContain("write_document");
     expect(createFinalChecks().next(refusal, turn({ userMessage: ask, byName, called: new Set(["write_document"]) }))).toBeNull();
   });
+
+  it("되돌림 말에 「위 답은 보이지 않은 초안」을 실어 앞 답 정정으로 시작하지 않게 한다(#2437)", () => {
+    const hit = createFinalChecks().next("다 했어요.", turn({ pendingRedo: { name: "write_document", label: "문서" } }));
+    expect(hit.payload.draft).toMatch(/보이지 않은 초안/);
+    // 카드 뒤 수는 읽은 자료를 옮긴 문장이라 카드 되돌림을 걸지 않는다.
+    expect(createFinalChecks().next("날짜와 상관없이 지금 대기 중인 확인 요청(확인 카드) 47건입니다.", turn({ read: new Set(["read_alter_audits"]) }))).toBeNull();
+  });
 });

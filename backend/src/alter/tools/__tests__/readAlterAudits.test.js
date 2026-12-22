@@ -41,7 +41,7 @@ describe("read_alter_audits(#1098)", () => {
     const { out } = await run({ auth: "admin" }, { day: "2026-12-14" });
     expect(out.confirmations).toMatchObject({ total: 3, counts: { "대기 중": 1, 승인: 1, "기한 지남": 1 }, pendingNow: 1 });
     expect(out.confirmations.pendingRows[0]).toBe("12-14 22:30 · 관리자뮤즈 · manage_form · write · 대기 중");
-    expect(out.summary).toContain("확인 요청(확인 카드) 2026-12-14: 3건(대기 중 1, 승인 1, 기한 지남 1). 날짜와 상관없이 지금 열려 있는 카드 1건.");
+    expect(out.summary).toContain("확인 요청(확인 카드) 2026-12-14: 3건(대기 중 1, 승인 1, 기한 지남 1). 날짜와 상관없이 지금 대기 중인 확인 요청 1건.");
   });
 
   test("확인 요청을 못 읽으면 없다고 하지 않는다", async () => {
