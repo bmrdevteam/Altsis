@@ -1,4 +1,4 @@
-import normalizeAlterMarkdown from "./normalizeAlterMarkdown";
+import normalizeAlterMarkdown, { fenceBareUrls, trimBareUrl } from "./normalizeAlterMarkdown";
 
 describe("normalizeAlterMarkdown", () => {
   test("trims spaced emphasis into strong HTML", () => {
@@ -52,5 +52,18 @@ describe("normalizeAlterMarkdown", () => {
   test("drops a table whose cells all say there is nothing", () => {
     const src = "맡은 수업이 없습니다.\n\n| 요일 | 과목 |\n|---|---|\n| 정보 없음 | 정보 없음 |";
     expect(normalizeAlterMarkdown(src)).toBe("맡은 수업이 없습니다.");
+  });
+});
+
+describe("맨 주소의 끝(#1967)", () => {
+  it("닫는 괄호와 뒤 조사는 주소에 넣지 않는다", () => {
+    expect(fenceBareUrls("(https://example.com/66r)를 추가합니다")).toBe("([https://example.com/66r](https://example.com/66r))를 추가합니다");
+    expect(fenceBareUrls("주소 https://example.com/66r로 바꿨어요.")).toBe("주소 [https://example.com/66r](https://example.com/66r)로 바꿨어요.");
+    expect(fenceBareUrls("「https://a.kr/x」")).toBe("「[https://a.kr/x](https://a.kr/x)」");
+  });
+  it("괄호가 짝인 주소와 마크다운 링크는 그대로", () => {
+    expect(trimBareUrl("https://ko.wikipedia.org/wiki/A_(B)")).toBe("https://ko.wikipedia.org/wiki/A_(B)");
+    expect(fenceBareUrls("[학교](https://example.com/x)를 보세요")).toBe("[학교](https://example.com/x)를 보세요");
+    expect(fenceBareUrls("<https://example.com/x>")).toBe("<https://example.com/x>");
   });
 });
