@@ -8005,17 +8005,22 @@ tbody tr:hover .actionCell {
  * - 뒤로가기: 테두리 상자·화살표만 대신 「‹ 활동」 글자 단추를 제목 위 줄에 둔다.
  * - 저장·제출: 오른쪽 위·오른쪽 막대 대신 화면 아래에 붙는 줄에 둔다(문서 작성의 아래 줄과 같은 자리). */
 :global(:root[data-style="modern"]) {
+  /* 오른쪽도 머리 띠 끝까지 쓴다(폭 제한을 두면 왼쪽으로 붙인 뒤 오른쪽만 비어 보인다) */
   .builderBody,
   .rendererStack {
+    max-width: none;
     margin: 0;
     padding-left: 0;
     padding-right: 0;
   }
 
   .rendererStack {
-    justify-content: start;
-    grid-template-columns: 240px minmax(0, 880px);
-    max-width: calc(240px + 880px + 12px);
+    justify-content: stretch;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .rendererStack .rendererBody {
+    max-width: none;
   }
 
   @media (max-width: 1100px) {
