@@ -239,6 +239,15 @@
   flex: 1;
 }
 
+// 아래 줄에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)
+.footerError {
+  font-size: 12px;
+  color: var(--status-error);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 // 고른 글자 수. 고른 글은 Alter에 함께 넘어간다.
 .selectionCount {
   font-size: 12px;

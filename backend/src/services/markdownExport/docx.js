@@ -22,14 +22,20 @@ const MONO = "Consolas";
 // 링크는 문서 안 관계(rId)로 진짜 하이퍼링크를 만든다. 내보내기 한 번마다 새 목록을 쓴다.
 let linkRels = [];
 
+// rPr 안의 차례는 WordprocessingML이 정한 차례다(rFonts, b, i, strike, color, u, shd).
 const runXml = (run, base = {}) => {
   if (run.break) return "<w:r><w:br/></w:r>";
   const style = { ...base, ...run };
   const props = [];
-  if (style.code) props.push(`<w:rFonts w:ascii="${MONO}" w:hAnsi="${MONO}" w:eastAsia="${FONT}"/>`, '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>');
+  if (style.code) props.push(`<w:rFonts w:ascii="${MONO}" w:hAnsi="${MONO}" w:eastAsia="${FONT}"/>`);
   if (style.bold) props.push("<w:b/>");
   if (style.italic) props.push("<w:i/>");
-  if (style.link) props.push('<w:color w:val="1F5FBF"/>', '<w:u w:val="single"/>');
+  if (style.strike) props.push("<w:strike/>");
+  if (style.link) props.push('<w:color w:val="1F5FBF"/>');
+  else if (style.color) props.push(`<w:color w:val="${style.color}"/>`);
+  if (style.link || style.underline) props.push('<w:u w:val="single"/>');
+  if (style.highlight) props.push(`<w:shd w:val="clear" w:color="auto" w:fill="${style.highlight}"/>`);
+  else if (style.code) props.push('<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>');
   const rPr = props.length ? `<w:rPr>${props.join("")}</w:rPr>` : "";
   const r = `<w:r>${rPr}<w:t xml:space="preserve">${xmlText(run.text)}</w:t></w:r>`;
   if (!style.link) return r;
@@ -41,6 +47,69 @@ const runXml = (run, base = {}) => {
 const runsXml = (runs, base) => (runs || []).map((run) => runXml(run, base)).join("");
 
 const para = (inner, pPr = "") => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${inner}</w:p>`;
+
+// 정렬(w:jc)은 pPr의 맨 뒤쪽에 온다. 양쪽 맞춤은 Word에서 both다.
+const JC = { left: "left", center: "center", right: "right", justify: "both" };
+const jc = (align) => (JC[align] ? `<w:jc w:val="${JC[align]}"/>` : "");
+
+const BORDERS = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`).join("")}</w:tblBorders>`;
+const HEADER_FILL = "EEF2F7";
+
+/**
+ * 글 에디터의 표(병합·칸 색·칸 안 여러 문단). 가로 병합은 gridSpan, 세로 병합은 vMerge로 쓴다.
+ * 세로로 합친 칸은 아래 줄마다 「이어짐」 칸을 넣어야 Word가 열을 맞춘다.
+ */
+const gridXml = (block) => {
+  const cols = block.cols;
+  const width = Math.floor(9000 / cols);
+  const tc = (span, merge, fill, inner) =>
+    `<w:tc><w:tcPr><w:tcW w:w="${width * span}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}${merge}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}</w:tcPr>${inner}</w:tc>`;
+  const cellBody = (cell) =>
+    cell.paragraphs.map((p) => para(runsXml(p.runs, cell.header ? { bold: true } : {}), `<w:spacing w:before="40" w:after="40"/>${jc(p.align)}`)).join("");
+  // carry[c]: c열에서 시작해 아래로 이어지는 병합 칸의 남은 줄 수와 너비
+  const carry = Array.from({ length: cols }, () => null);
+  const rows = block.rows.map((row, rowIdx) => {
+    const out = [];
+    let next = 0;
+    for (let c = 0; c < cols; ) {
+      const held = carry[c];
+      if (held) {
+        out.push(tc(held.span, "<w:vMerge/>", held.fill, para("")));
+        held.left -= 1;
+        if (held.left <= 0) carry[c] = null;
+        c += held.span;
+        continue;
+      }
+      const cell = row[next];
+      next += 1;
+      if (!cell) {
+        out.push(tc(1, "", "", para("")));
+        c += 1;
+        continue;
+      }
+      // 병합이 이어지는 열이나 표 끝을 넘지 않게 너비를 줄인다.
+      let span = 1;
+      while (span < cell.colspan && c + span < cols && !carry[c + span]) span += 1;
+      const fill = cell.fill || (cell.header ? HEADER_FILL : "");
+      const tall = cell.rowspan > 1 && rowIdx + 1 < block.rows.length;
+      if (tall) carry[c] = { left: Math.min(cell.rowspan - 1, block.rows.length - rowIdx - 1), span, fill };
+      out.push(tc(span, tall ? '<w:vMerge w:val="restart"/>' : "", fill, cellBody(cell)));
+      c += span;
+    }
+    return `<w:tr>${out.join("")}</w:tr>`;
+  });
+  return (
+    `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${BORDERS}` +
+    `<w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+    `<w:tblGrid>${Array.from({ length: cols }, () => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>` +
+    rows.join("") +
+    "</w:tbl>" +
+    para("")
+  );
+};
+
+/** 할 일 목록은 네모를 글 앞에 붙인다. */
+const itemRuns = (item) => (typeof item.checked === "boolean" ? [{ text: item.checked ? "☑ " : "☐ " }, ...item.runs] : item.runs);
 
 const tableXml = (block) => {
   const cols = Math.max(1, block.header.length);
@@ -124,9 +193,11 @@ export const blocksToDocx = (blocks, { title = "" } = {}) => {
   const firstText = blocks[0] && blocks[0].runs ? runsText(blocks[0].runs).trim() : "";
   if (title && firstText !== title) body.push(para(runXml({ text: title }), '<w:pStyle w:val="Title"/>'));
   for (const block of blocks) {
-    if (block.type === "heading") body.push(para(runsXml(block.runs), `<w:pStyle w:val="Heading${block.level}"/>`));
-    else if (block.type === "paragraph") body.push(para(runsXml(block.runs)));
-    else if (block.type === "quote") body.push(para(runsXml(block.runs), '<w:pStyle w:val="Quote"/>'));
+    if (block.type === "heading") body.push(para(runsXml(block.runs), `<w:pStyle w:val="Heading${block.level}"/>${jc(block.align)}`));
+    else if (block.type === "paragraph") body.push(para(runsXml(block.runs), jc(block.align)));
+    else if (block.type === "quote") body.push(para(runsXml(block.runs), `<w:pStyle w:val="Quote"/>${jc(block.align)}`));
+    else if (block.type === "image") body.push(para(runXml({ text: block.alt ? `[그림: ${block.alt}]` : "[그림]", italic: true, color: "808080" })));
+    else if (block.type === "grid") body.push(gridXml(block));
     else if (block.type === "rule") body.push(para("", '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="BFBFBF"/></w:pBdr>'));
     else if (block.type === "code") {
       for (const line of block.text.split("\n")) body.push(para(runXml({ text: line }), '<w:pStyle w:val="Code"/>'));
@@ -134,7 +205,12 @@ export const blocksToDocx = (blocks, { title = "" } = {}) => {
     } else if (block.type === "list") {
       const numId = lists.indexOf(block) + 1;
       for (const item of block.items) {
-        body.push(para(runsXml(item.runs), `<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="${item.level}"/><w:numId w:val="${numId}"/></w:numPr>`));
+        // 할 일 항목은 네모가 글머리 구실을 하므로 글머리표 없이 들여 쓴다.
+        const marker =
+          typeof item.checked === "boolean"
+            ? `<w:ind w:left="${(item.level + 1) * 400}" w:hanging="300"/>`
+            : `<w:numPr><w:ilvl w:val="${item.level}"/><w:numId w:val="${numId}"/></w:numPr>`;
+        body.push(para(runsXml(itemRuns(item)), `<w:pStyle w:val="ListParagraph"/>${marker}`));
       }
     } else if (block.type === "table") body.push(tableXml(block));
   }

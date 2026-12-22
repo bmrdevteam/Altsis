@@ -4,6 +4,9 @@ import { exportMarkdown, fileBaseName } from "../../src/services/markdownExport/
 import { cellNumber } from "../../src/services/markdownExport/xlsx.js";
 import { crc32 } from "../../src/services/markdownExport/zip.js";
 import { contentDisposition, exportAlterAnswer } from "../../src/routes/alterAnswerExportHandler.js";
+import { exportDocument } from "../../src/routes/documentExportHandler.js";
+import { blocksToDocx } from "../../src/services/markdownExport/docx.js";
+import { DOCUMENT_LIMITS, sanitizeDocumentBlocks } from "../../src/services/markdownExport/documentBlocks.js";
 
 /** 시험용 ZIP 읽개: 중앙 디렉터리를 따라 파일 이름 → 글을 돌려준다. */
 const unzip = (buf) => {
@@ -170,5 +173,194 @@ describe("answer export handler", () => {
     expect(call({ content: "x", format: "exe" }).statusCode).toBe(400);
     expect(call({ content: "  ", format: "docx" }).statusCode).toBe(400);
     expect(call({ content: "x".repeat(200_001), format: "xlsx" }).statusCode).toBe(400);
+  });
+});
+
+describe("editor document blocks", () => {
+  const text = (value) => [{ text: value }];
+  const documentXml = (blocks, options) => unzip(blocksToDocx(sanitizeDocumentBlocks(blocks), options))["word/document.xml"];
+
+  test("anything that is not a list of blocks is refused", () => {
+    expect(sanitizeDocumentBlocks("# 글")).toBeNull();
+    expect(sanitizeDocumentBlocks({ type: "paragraph" })).toBeNull();
+    expect(sanitizeDocumentBlocks([])).toEqual([]);
+  });
+
+  test("unknown block types and fields are dropped", () => {
+    const blocks = sanitizeDocumentBlocks([
+      { type: "script", text: "x" },
+      null,
+      { type: "paragraph", runs: [{ text: "글", bold: true, onclick: "x", color: "red", highlight: "#fff3bf" }], align: "middle" },
+    ]);
+    expect(blocks).toEqual([{ type: "paragraph", runs: [{ text: "글", bold: true, highlight: "FFF3BF" }] }]);
+  });
+
+  test("only web and mail links survive", () => {
+    const [block] = sanitizeDocumentBlocks([
+      { type: "paragraph", runs: [{ text: "가", link: "javascript:alert(1)" }, { text: "나", link: "https://next.altsis.org" }] },
+    ]);
+    expect(block.runs).toEqual([{ text: "가" }, { text: "나", link: "https://next.altsis.org" }]);
+  });
+
+  test("text past the document limit is cut", () => {
+    const long = "가".repeat(DOCUMENT_LIMITS.chars);
+    const blocks = sanitizeDocumentBlocks([
+      { type: "paragraph", runs: text(long) },
+      { type: "paragraph", runs: text("넘친 글") },
+    ]);
+    expect(blocks[0].runs[0].text).toHaveLength(DOCUMENT_LIMITS.chars);
+    expect(blocks[1].runs).toEqual([]);
+  });
+
+  test("alignment, colour, highlight, strike and underline reach the Word file", () => {
+    const xml = documentXml([
+      { type: "heading", level: 2, runs: text("오른쪽 제목"), align: "right" },
+      {
+        type: "paragraph",
+        align: "center",
+        runs: [
+          { text: "빨강", color: "#e03131" },
+          { text: "형광", highlight: "#fff3bf" },
+          { text: "취소", strike: true },
+          { text: "밑줄", underline: true },
+        ],
+      },
+      { type: "paragraph", runs: text("양쪽"), align: "justify" },
+    ]);
+    expect(xml).toContain('<w:pStyle w:val="Heading2"/><w:jc w:val="right"/>');
+    expect(xml).toContain('<w:jc w:val="center"/>');
+    expect(xml).toContain('<w:jc w:val="both"/>');
+    expect(xml).toContain('<w:color w:val="E03131"/>');
+    expect(xml).toContain('w:fill="FFF3BF"');
+    expect(xml).toContain("<w:strike/>");
+    expect(xml).toContain('<w:rPr><w:u w:val="single"/></w:rPr>');
+  });
+
+  test("an empty paragraph stays as a blank line", () => {
+    const xml = documentXml([
+      { type: "paragraph", runs: text("위") },
+      { type: "paragraph", runs: [] },
+      { type: "paragraph", runs: text("아래") },
+    ]);
+    expect(xml.match(/<w:p>/g)).toHaveLength(3);
+  });
+
+  test("task list items carry a box in place of a bullet", () => {
+    const xml = documentXml([
+      {
+        type: "list",
+        ordered: false,
+        items: [
+          { level: 0, runs: text("할 일"), checked: false },
+          { level: 1, runs: text("한 일"), checked: true },
+        ],
+      },
+    ]);
+    expect(xml).toContain("☐ </w:t>");
+    expect(xml).toContain("☑ </w:t>");
+    // 네모가 글머리 구실을 하므로 글머리표는 붙이지 않고 단계만큼 들여 쓴다.
+    expect(xml).not.toContain("<w:numPr>");
+    expect(xml).toContain('<w:ind w:left="800" w:hanging="300"/>');
+  });
+
+  test("nested list items keep their level", () => {
+    const xml = documentXml([{ type: "list", ordered: true, items: [{ level: 0, runs: text("가") }, { level: 2, runs: text("나") }] }]);
+    expect(xml).toContain('<w:ilvl w:val="2"/>');
+  });
+
+  test("merged cells: gridSpan across, vMerge down with a continuation cell on every row below", () => {
+    const cell = (value, extra = {}) => ({ paragraphs: [{ runs: text(value) }], ...extra });
+    const xml = documentXml([
+      {
+        type: "grid",
+        cols: 3,
+        rows: [
+          [cell("합친 머리", { colspan: 2, header: true }), cell("끝", { header: true })],
+          [cell("세로", { rowspan: 2, fill: "#fff3bf" }), cell("가"), cell("나")],
+          [cell("다"), cell("라")],
+        ],
+      },
+    ]);
+    const rows = xml.split("<w:tr>").slice(1);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('<w:gridSpan w:val="2"/>');
+    expect(rows[0].match(/<w:tc>/g)).toHaveLength(2);
+    expect(rows[1]).toContain('<w:vMerge w:val="restart"/>');
+    expect(rows[1].match(/<w:tc>/g)).toHaveLength(3);
+    // 셋째 줄: 이어짐 칸 + 두 칸. 글 순서는 다, 라.
+    expect(rows[2].match(/<w:tc>/g)).toHaveLength(3);
+    expect(rows[2].indexOf("<w:vMerge/>")).toBeLessThan(rows[2].indexOf("다"));
+    expect(rows[2]).toContain('w:fill="FFF3BF"');
+    // 열 너비의 합은 줄마다 같다.
+    const widths = rows.map((row) => [...row.matchAll(/<w:tcW w:w="(\d+)"/g)].reduce((sum, m) => sum + Number(m[1]), 0));
+    expect(new Set(widths).size).toBe(1);
+  });
+
+  test("a cell keeps its paragraphs apart and their alignment", () => {
+    const xml = documentXml([
+      { type: "grid", cols: 1, rows: [[{ paragraphs: [{ runs: text("첫 줄") }, { runs: text("둘째 줄"), align: "right" }] }]] },
+    ]);
+    const cell = xml.split("<w:tc>")[1].split("</w:tc>")[0];
+    expect(cell.match(/<w:p>/g)).toHaveLength(2);
+    expect(cell).toContain('<w:jc w:val="right"/>');
+  });
+
+  test("a row with too few or too many cells still fills the grid", () => {
+    const cell = (value) => ({ paragraphs: [{ runs: text(value) }] });
+    const xml = documentXml([{ type: "grid", cols: 2, rows: [[cell("하나")], [cell("가"), cell("나"), cell("넘침")]] }]);
+    const rows = xml.split("<w:tr>").slice(1);
+    expect(rows[0].match(/<w:tc>/g)).toHaveLength(2);
+    expect(rows[1].match(/<w:tc>/g)).toHaveLength(2);
+    expect(xml).not.toContain("넘침");
+  });
+
+  test("an image is named, not silently dropped", () => {
+    expect(documentXml([{ type: "image", alt: "운동장 사진" }])).toContain("[그림: 운동장 사진]");
+  });
+
+  test("markup in text is escaped", () => {
+    const xml = documentXml([{ type: "paragraph", runs: text('<w:p> & "따옴표"') }]);
+    expect(xml).toContain("&lt;w:p&gt; &amp; &quot;따옴표&quot;");
+  });
+});
+
+describe("document export handler", () => {
+  const call = (body) => {
+    const res = {
+      headers: {},
+      statusCode: 0,
+      setHeader(k, v) {
+        this.headers[k] = v;
+      },
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      send(payload) {
+        this.payload = payload;
+        return this;
+      },
+    };
+    exportDocument({ body }, res);
+    return res;
+  };
+  const blocks = [{ type: "paragraph", runs: [{ text: "본문" }] }];
+
+  test("names the file after the title and puts the title on top", () => {
+    const res = call({ blocks, title: "가정 통신문" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["Content-Disposition"]).toBe(contentDisposition("가정 통신문.docx"));
+    const xml = unzip(res.payload)["word/document.xml"];
+    expect(xml.indexOf("가정 통신문")).toBeLessThan(xml.indexOf("본문"));
+  });
+
+  test("without a title the first line names the file", () => {
+    expect(call({ blocks }).headers["Content-Disposition"]).toBe(contentDisposition("본문.docx"));
+  });
+
+  test("refuses input that is not a block list, and empty documents", () => {
+    expect(call({ blocks: "# 글" }).statusCode).toBe(400);
+    expect(call({ blocks: [{ type: "unknown" }] }).statusCode).toBe(400);
+    expect(call({}).statusCode).toBe(400);
   });
 });
