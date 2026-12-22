@@ -116,16 +116,68 @@
   border-color: transparent;
 }
 
+// 붙여넣기 선택 칩. 편집 면 안에 뜨므로 편집 면의 밝은 바탕 변수를 따른다(검은 바탕, 흰 글자).
+.pasteChip {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background-color: var(--accent-1);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  white-space: nowrap;
+}
+
+.pasteChipBtn {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-6);
+  background: none;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--accent-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-6);
+    outline-offset: -2px;
+  }
+}
+
+.pasteChipBtnActive,
+.pasteChipBtnActive:hover {
+  color: var(--accent-1);
+  background-color: var(--accent-6);
+  font-weight: 600;
+}
+
 .footer {
   position: relative;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   min-height: 36px;
   padding: 4px 8px;
   background-color: var(--component-color);
   border-top: var(--border-default);
   border-radius: 0 0 8px 8px;
+}
+
+// 인쇄용 사본(printEditorContent.ts). 화면에서는 숨기고 인쇄할 때만 나온다.
+.printFrame {
+  border: none;
+
+  @media screen {
+    display: none;
+  }
 }
 
 .footerSpacer {
@@ -183,6 +235,10 @@
 }
 
 @media (max-width: 480px) {
+  .pasteChipBtn {
+    height: 36px;
+  }
+
   .toolBtn {
     height: 36px;
     padding: 0 10px;

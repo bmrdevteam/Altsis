@@ -290,6 +290,25 @@
   }
 }
 
+// 전체 화면: 편집기 DOM을 옮기지 않고 그 자리에서 화면 가득 펼친다(hooks/useEditorFullscreen.ts).
+// 상단 메뉴(1000~1300)는 덮고, 옆 메뉴·Alter 창·대화 상자(2000 이상)는 위에 남긴다.
+.editorFullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  background-color: var(--background-color);
+  overflow-y: auto;
+
+  .tiptapContent,
+  .splitView {
+    flex: 1 0 auto;
+  }
+}
+
 .draftBanner {
   display: flex;
   align-items: center;
