@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
 import { normalizeDocumentDraftContent } from "utils/documentDraftMarkdown";
+import { announceExternalEdit } from "components/markdown/extensions/externalEditReview";
 import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
   clipText,
@@ -45,7 +46,9 @@ const useRegisterAlterDocument = (params: Params) => {
         );
         return finalizeChatSnapshot(
           {
-            summary: `보드 문서 — ${params.boardName || params.label || "문서"}`,
+            summary: `보드 문서 — ${
+              params.boardName || params.label || "문서"
+            }`,
             items: [
               {
                 title: String(doc.title || "(제목 없음)"),
@@ -83,6 +86,8 @@ const useRegisterAlterDocument = (params: Params) => {
         if (!nextContent.trim()) {
           return { applied: false };
         }
+        // 편집기가 바뀐 곳을 표시하고 되돌릴 수 있게, 바꾸기 직전에 알린다.
+        announceExternalEdit("Alter");
         setContentRef.current(nextContent);
         const nextTitle = String(draft?.title ?? "").trim();
         if (nextTitle) {

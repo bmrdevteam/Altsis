@@ -26,7 +26,7 @@ export const createMentionSuggestion = (searchUsers: SearchFn) => ({
 
         popup = document.createElement("div");
         popup.style.position = "absolute";
-        popup.style.zIndex = "1000";
+        popup.style.zIndex = "9999"; // 편집기 안 메뉴와 같은 층(전체 화면 1500 위)
         popup.appendChild(component.element);
         document.body.appendChild(popup);
 

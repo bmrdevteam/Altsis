@@ -48,3 +48,9 @@ cd frontend
 CI=true yarn test --watchAll=false src/components/markdown
 node ../.github/scripts/check-editor-colors.mjs   # 저장소 뿌리에서 돌려도 된다
 ```
+
+## 바깥에서 문서를 바꿀 때 (Alter 등)
+
+- 문서를 통째로 바꾸는 쪽은 바꾸기 직전에 `announceExternalEdit(이름)`을 부른다(`extensions/externalEditReview.ts`). 그래야 편집기가 바뀐 블록을 표시하고 「되돌리기」를 내놓는다. 알리지 않은 바깥 변경(임시 저장 되살리기, 처음 불러오기)은 검토하지 않는다.
+- 바뀐 곳 표시는 꾸밈(decoration)이다. 문서나 저장 문자열에 넣지 않는다.
+- 사용자가 고치기 시작하면 검토는 끝난다. 되돌리면 사용자가 고친 것까지 잃기 때문이다.

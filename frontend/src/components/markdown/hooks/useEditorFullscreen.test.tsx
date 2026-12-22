@@ -1,6 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { useEditorFullscreen } from "./useEditorFullscreen";
+import {
+  FULLSCREEN_BODY_ATTR,
+  FULLSCREEN_ROOT_ATTR,
+  useEditorFullscreen,
+} from "./useEditorFullscreen";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -63,5 +67,40 @@ describe("useEditorFullscreen", () => {
     expect(document.body.style.overflow).toBe("");
     root = createRoot(container);
     act(() => root.render(<Probe />));
+  });
+
+  test("펼친 동안 body에 표시를 붙이고, 끄면 뗀다", () => {
+    act(() => api.toggleFullscreen());
+    expect(document.body.hasAttribute(FULLSCREEN_BODY_ATTR)).toBe(true);
+    act(() => api.toggleFullscreen());
+    expect(document.body.hasAttribute(FULLSCREEN_BODY_ATTR)).toBe(false);
+  });
+
+  const pressOn = (target: Element) =>
+    act(() => {
+      target.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+      );
+    });
+
+  test("편집기 위에 뜬 다른 창에서 누른 Esc로는 나가지 않는다", () => {
+    const palette = document.createElement("input");
+    document.body.appendChild(palette);
+    act(() => api.toggleFullscreen());
+    pressOn(palette);
+    expect(api.fullscreen).toBe(true);
+    palette.remove();
+  });
+
+  test("편집기 안에서 누른 Esc로는 나간다", () => {
+    const editorRoot = document.createElement("div");
+    editorRoot.setAttribute(FULLSCREEN_ROOT_ATTR, "");
+    const inner = document.createElement("textarea");
+    editorRoot.appendChild(inner);
+    document.body.appendChild(editorRoot);
+    act(() => api.toggleFullscreen());
+    pressOn(inner);
+    expect(api.fullscreen).toBe(false);
+    editorRoot.remove();
   });
 });
