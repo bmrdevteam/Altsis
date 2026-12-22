@@ -20,10 +20,12 @@
   position: fixed;
   right: 8px;
   top: 64px;
-  width: min(400px, calc(100vw - 16px));
-  max-height: min(700px, calc(100vh - 80px));
+  /* 채팅과 Alter가 같은 크기를 쓴다. 너비는 Alter 옆 창이 쓰던 520px. */
+  width: min(520px, calc(100vw - 16px));
+  /* 내용이 적어도(새 대화 등) 창이 줄어들지 않게 높이를 정해 둔다. */
+  height: min(700px, calc(100vh - 80px));
   /* 휴대폰 주소창·화면 키보드를 뺀 실제 보이는 높이(dvh). 100vh는 그 아래까지 잡아 입력창이 가려졌다. */
-  max-height: min(700px, calc(100dvh - 80px));
+  height: min(700px, calc(100dvh - 80px));
   border-radius: 8px;
   background-color: var(--background-color);
   border: var(--border-default);
