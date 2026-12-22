@@ -254,12 +254,19 @@ export const loadAlterResults = async ({ academyId, user, school, before, patter
   if (!conversations.length) return EMPTY;
   const byId = new Map(conversations.map((conversation) => [idText(conversation), conversation]));
 
+  // 이름은 초안 제목, 없으면 대화 제목이다. 검색은 읽은 뒤 거르지 않고 조건에 넣어 쪽이 듬성듬성 비지 않게 한다.
+  const titledIds = pattern
+    ? conversations.filter((conversation) => pattern.test(String(conversation.title || ""))).map((c) => c._id)
+    : [];
   const raw = await AlterMessage(academyId)
     .find({
       conversation: { $in: conversations.map((conversation) => conversation._id) },
       role: "assistant",
       isDeleted: { $ne: true },
       draft: { $ne: null },
+      ...(pattern
+        ? { $or: [{ "draft.title": pattern }, { "draft.title": { $in: [null, ""] }, conversation: { $in: titledIds } }] }
+        : {}),
       ...olderThan(before),
     })
     .select("conversation draft.title createdAt")

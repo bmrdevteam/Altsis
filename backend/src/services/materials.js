@@ -24,6 +24,8 @@ import { isRoomParticipant } from "../utils/boardChatPermissions.js";
 
 export const MATERIAL_KINDS = Object.freeze(["all", "response", "file", "alter"]);
 const MAX_QUERY_LENGTH = 100;
+/** 한 쪽을 채우려고 이어 읽는 횟수의 상한. 넘으면 모은 만큼만 돌려주고 다음 쪽으로 넘긴다. */
+const MAX_READS_PER_PAGE = 5;
 
 const fail = (status, message) => ({ error: { status, message } });
 const isId = (value) => mongoose.Types.ObjectId.isValid(String(value || ""));
@@ -73,14 +75,30 @@ export const listMaterials = async ({ academyId, user, features, query }) => {
     ...(scope.roomBoards || []).map((board) => [idText(board), board]),
   ]);
 
-  const results = await Promise.all([
-    wants("file") ? loadChatFiles({ ...common, rooms: scope.rooms, boardsById }) : null,
-    wants("file") ? loadPostFiles({ ...common, boards: scope.boards }) : null,
-    wants("response") ? loadMyFormResponses({ ...common, boards: scope.boards }) : null,
-    wants("response") ? loadMySurveyResponses({ ...common, boards: scope.boards }) : null,
-    wants("alter") ? loadAlterResults({ ...common, school: scope.school }) : null,
-  ]);
-  return mergeMaterialPage(results.filter(Boolean), limit);
+  /** before보다 오래된 자료 한 묶음(출처마다 원본 limit개까지). */
+  const readOnce = async (from) => {
+    const args = { ...common, before: from };
+    const results = await Promise.all([
+      wants("file") ? loadChatFiles({ ...args, rooms: scope.rooms, boardsById }) : null,
+      wants("file") ? loadPostFiles({ ...args, boards: scope.boards }) : null,
+      wants("response") ? loadMyFormResponses({ ...args, boards: scope.boards }) : null,
+      wants("response") ? loadMySurveyResponses({ ...args, boards: scope.boards }) : null,
+      wants("alter") ? loadAlterResults({ ...args, school: scope.school }) : null,
+    ]);
+    return mergeMaterialPage(results.filter(Boolean), limit);
+  };
+
+  // 권한·검색으로 걸러진 뒤 한 묶음이 쪽보다 적을 수 있다. 그대로 돌려주면 몇 건 아래에 「더 보기」가 뜨고,
+  // 눌러도 아무것도 붙지 않는 일이 생긴다. 쪽이 차거나 끝에 닿을 때까지 이어 읽는다(상한 MAX_READS_PER_PAGE).
+  const items = [];
+  let nextBefore = before ? before.toISOString() : null;
+  for (let read = 0; read < MAX_READS_PER_PAGE; read += 1) {
+    const page = await readOnce(nextBefore ? new Date(nextBefore) : null);
+    items.push(...page.items);
+    nextBefore = page.nextBefore;
+    if (!nextBefore || items.length >= limit) break;
+  }
+  return { items, nextBefore };
 };
 
 /** 채팅 파일 하나와 그 방. 지운 파일은 없는 것으로 본다. */
