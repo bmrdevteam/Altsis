@@ -273,3 +273,15 @@ describe("alter core helpers", () => {
     });
   });
 });
+
+describe("stripUnmatchedLinks 형식 안내·예시 주소(#2443)", () => {
+  it("「https://로」·「https://가」와 example.com 예시는 지우지 않고, 모르는 주소만 지운다", async () => {
+    const { stripUnmatchedLinks } = await import("../../src/alter/core/text.js");
+    const text = "학교 링크 주소는 **https://로 시작하는 전체 주소**여야 합니다. 예를 들면 https://example.com 처럼 씁니다.\n- **https://가 꼭 필요합니다.** 다른 곳 https://evil.test/a 는 지웁니다.";
+    const out = stripUnmatchedLinks(text, [], [], []);
+    expect(out).toContain("**https://로 시작하는 전체 주소**");
+    expect(out).toContain("예를 들면 https://example.com 처럼");
+    expect(out).toContain("**https://가 꼭 필요합니다.**");
+    expect(out).not.toContain("evil.test");
+  });
+});

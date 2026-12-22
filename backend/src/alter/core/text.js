@@ -34,7 +34,8 @@ export const clipWords = (text, max) => {
 // 흉내 내 쓴 [이름](action:…)이 그대로 남았다(2026-12-17 측정 rg-activity-required).
 const MARKDOWN_LINK_RE = /!?\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)\n]+)\)/g;
 // 백틱은 주소에 넣지 않는다. 코드 칸 안의 주소를 지울 때 닫는 백틱까지 먹어 빈 코드(`)만 남았다(#968).
-const BARE_URL_RE = /(?<!\()https?:\/\/[^\s<>"'`\\\])]+/gi;
+// 주소 글자는 RFC 3986의 ASCII 글자만 본다: 「**https://로**」의 「로**」까지 주소로 읽어 통째로 지웠다(#2443).
+const BARE_URL_RE = /(?<!\()https?:\/\/[A-Za-z0-9\-._~:/?#@!$&+,;=%]+/gi;
 /** 코드 칸 하나가 주소 하나뿐인 것(`https://…`). 주소를 지우면 칸도 함께 지운다. */
 const CODE_URL_RE = /`(https?:\/\/[^\s`]+)`/gi;
 const BULLET_RE = /^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/;
@@ -182,6 +183,22 @@ export const finishSourceNote = (text, links) => {
   return cleaned ? `${cleaned}\n\n${note}` : note;
 };
 
+/**
+ * 지울 만한 링크인가(#2443). 「https://」처럼 호스트가 없는 형식 안내와, 문서 예시용으로 남겨 둔 도메인
+ * (RFC 2606 example.com·.org·.net, 경로 없이)은 누를 곳이 아니라 지우지 않는다. 지우면 「예를 들면 처럼」으로 문장이 깨졌다.
+ */
+const EXAMPLE_HOST_RE = /(^|\.)example\.(com|org|net)$/i;
+const linkLike = (url) => {
+  try {
+    const { hostname, pathname, search } = new URL(url);
+    // 예시 도메인은 「https://example.com」처럼 주소 꼴만 보일 때다. 경로가 붙으면 지어낸 링크로 본다.
+    const formatExample = EXAMPLE_HOST_RE.test(hostname) && (pathname === "" || pathname === "/") && !search;
+    return Boolean(hostname) && !formatExample;
+  } catch (_) {
+    return false;
+  }
+};
+
 /** 주소 끝에 붙은 문장 부호. 「주소입니다.」의 마침표는 주소가 아니다. */
 const trimUrlTail = (url) => String(url || "").replace(/[.,!?;:]+$/g, "");
 
@@ -243,7 +260,7 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = [], screenUrls = [
   out = out.replace(BARE_URL_RE, (url) => {
     const core = trimUrlTail(url);
     const tail = url.slice(core.length);
-    if (keepHref(core)) return url;
+    if (keepHref(core) || !linkLike(core)) return url;
     return tail;
   });
   out = cleanupStrippedLinkLines(out, strippedLabels);

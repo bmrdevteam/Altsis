@@ -64,7 +64,9 @@ const quotedCourseFacts = async ({ names, specs, tables, grade, load }) => {
       const needle = name.toLowerCase();
       const hits = (table.rows || []).filter((row) => String(row.class_title || "").toLowerCase().includes(needle));
       const titles = hits.slice(0, TITLE_MAX).map((row) => `「${row.class_title}」 수강 ${Number(row.student_count) || 0}명${row.student_limit ? `/정원 ${row.student_limit}` : ""}`);
-      return count({ what: `이번 학기 수업 목록에서 이름에 '${name}'${particle(name, "이/가")} 든 수업`, n: hits.length, unit: "개", names: titles, more: hits.length > titles.length });
+      // 이름과 인원을 한 행에서 함께 읽었다고 밝힌다: 검색 결과 행에 수업 이름 칸이 없어 「그 수업의 인원인지 확인하지 못했다」고 흔들었다(#2444).
+      const basis = hits.length ? "수업 이름과 수강 인원을 수업 표의 같은 행에서 함께 읽음" : "";
+      return count({ what: `이번 학기 수업 목록에서 이름에 '${name}'${particle(name, "이/가")} 든 수업`, n: hits.length, unit: "개", basis, names: titles, more: hits.length > titles.length });
     });
   } catch {
     return [];
