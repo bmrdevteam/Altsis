@@ -225,22 +225,20 @@ const Login = () => {
               required
               style={{ borderRadius: "8px" }}
             />
+            <button
+              type="button"
+              className={style.text_link}
+              onClick={() => {
+                navigate(`/${academyId}/reset-password`);
+              }}
+            >
+              비밀번호 찾기
+            </button>
 
             <Button onClick={onLoginSubmit} style={{ borderRadius: "8px" }}>
               로그인
             </Button>
           </div>
-          <div style={{ height: "8px" }}></div>
-
-          <Button
-            type="ghost"
-            onClick={() => {
-              navigate(`/${academyId}/reset-password`);
-            }}
-            style={{ borderRadius: "8px", height: "42px" }}
-          >
-            비밀번호 찾기
-          </Button>
           <div style={{ height: "8px" }}></div>
 
           <Button

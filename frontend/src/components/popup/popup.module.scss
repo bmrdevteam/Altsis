@@ -31,22 +31,6 @@
       cursor: pointer;
       fill: var(--accent-1);
     }
-
-    .alterBtn {
-      margin-right: 12px;
-      padding: 2px 10px;
-      border: var(--border-default);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--accent-1);
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer;
-
-      &:hover {
-        background: var(--component-hover-color);
-      }
-    }
   }
 
   .content {
