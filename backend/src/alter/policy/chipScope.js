@@ -30,7 +30,7 @@ const filingSentence = (title) => {
 const reportSentence = (title) => `'${String(title || "선택한").trim() || "선택한"}' 칩은 있는 글을 점검해요. 에이전트로 이어서 할까요?`;
 
 /**
- * @returns {Promise<{ text: string, reasonCode: string, blocked: string, handoff?: boolean } | null>}
+ * @returns {Promise<{ text: string, reasonCode: string, blocked: string, handoff?: boolean, offerSkill?: string | null } | null>}
  */
 export const lockedChipRefusal = async ({
   skillId,
@@ -49,7 +49,9 @@ export const lockedChipRefusal = async ({
   if (intent === id) return null;
   const filing = route.flags.writesFiling;
   // 점검만 하는 칩(문서 점검)에 새 글을 쓰라는 말: 칩이 할 수 없는 일이라 점검 답 대신 에이전트로 넘긴다(#2349 뮤즈: 「안내문 써 줘」에 지금 양식 점검이 옴).
-  if (capability.reports && asksToWrite(text) && namesDocumentKind(text) && !(capability.covers && new RegExp(capability.covers).test(text))) return { text: reportSentence(capability.title), reasonCode: "CHIP_SCOPE", blocked: "write", handoff: true };
+  // 낼 양식의 글(기안)을 쓰라는 말도 넘긴다: 응답 화면에서 점검 칩이 「칩을 해제하면 응답 화면 바로가기」라고만 답해 응답 초안에 닿지 못했다(#2385). 넘김 카드가 이 화면의 응답 칩을 권한다.
+  const writesHere = asksToWrite(text) && (filing || (namesDocumentKind(text) && !(capability.covers && new RegExp(capability.covers).test(text))));
+  if (capability.reports && writesHere) return { text: reportSentence(capability.title), reasonCode: "CHIP_SCOPE", blocked: "write", handoff: true, offerSkill: route.skill || null };
   // 칩이 맡는 일의 말이 있으면 그 칩이 읽는다. 사용자가 칩을 고르고 「초안 작성」을 누른 것이 가장 센 신호다(#807).
   // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
   if (!filing && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;

@@ -115,4 +115,12 @@ describe("locked chip", () => {
     expect(await lockedChipRefusal({ skillId: "document-review", message: "이 안내문 맞춤법 봐 줘", academyId: "demo", userId: "t1", role: "teacher" })).toBeNull();
     expect(await lockedChipRefusal({ skillId: "document-review", message: "문서 점검해 줘", academyId: "demo", userId: "t1", role: "teacher" })).toBeNull();
   });
+
+  test("점검 칩에 기안을 쓰라는 말은 응답 칩을 권하는 넘김으로(#2385)", async () => {
+    const refused = await lockedChipRefusal({ skillId: "document-review", message: "[Muse 시험] 휴가 기안 4칸 채워서 써 줘. 12월 24일 하루, 가족 행사", academyId: "demo", userId: "t1", role: "teacher" });
+    expect(refused).toMatchObject({ blocked: "write", handoff: true, offerSkill: "form-response-draft" });
+    expect(refused.text).not.toContain("바로가기");
+    // 기안을 점검하라는 말은 칩이 한다.
+    expect(await lockedChipRefusal({ skillId: "document-review", message: "이 기안 맞춤법 봐 줘", academyId: "demo", userId: "t1", role: "teacher" })).toBeNull();
+  });
 });
