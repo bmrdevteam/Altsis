@@ -8,6 +8,7 @@ import {
 import { printEditorContent } from "./printEditorContent";
 import editorStyle from "./markdown.module.scss";
 import { useAlterOptional } from "contexts/alterContext";
+import WordButton from "./WordButton";
 import SelectionCount from "./SelectionCount";
 import style from "./editorTools.module.scss";
 
@@ -155,6 +156,7 @@ const EditorFooter = ({
       >
         인쇄
       </button>
+      <WordButton editor={editor} title={title} />
       {alterButton}
       {fullscreenButton}
       {outlineOpen && headings.length > 0 && (
