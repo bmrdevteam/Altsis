@@ -9,6 +9,7 @@ export type DraftData = {
 const DRAFT_PREFIX = "editor-draft-";
 /** 남은 임시글을 고르기 전에 새로 쓴 글을 두는 자리(#2483). 고르고 나면 이 글이 다음 임시글이 된다. */
 const NEXT_SUFFIX = ":next";
+const SAVED_EVENT = "editor-draft-saved";
 const SAVE_INTERVAL = 30_000; // 30초
 const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000; // 7일
 
@@ -39,6 +40,8 @@ const writeDraft = (key: string, data: DraftData) => {
 export const removeEditorDraft = (draftKey: string) => {
   localStorage.removeItem(`${DRAFT_PREFIX}${draftKey}`);
   localStorage.removeItem(`${DRAFT_PREFIX}${draftKey}${NEXT_SUFFIX}`);
+  // 열려 있는 편집기에 저장됐다고 알린다: 「고쳤음」을 끄지 않으면 30초 뒤 저장한 글과 같은 임시글이 다시 생긴다
+  window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: draftKey }));
 };
 
 /**
@@ -88,6 +91,7 @@ export function useEditorDraft(draftKey?: string) {
 
   const clearDraft = useCallback(() => {
     if (!storageKey) return;
+    editedRef.current = false;
     localStorage.removeItem(storageKey);
     localStorage.removeItem(storageKey + NEXT_SUFFIX);
     pendingRef.current = false;
@@ -132,6 +136,20 @@ export function useEditorDraft(draftKey?: string) {
     },
     [storageKey, saveDraft]
   );
+
+  // 편집기 밖에서 저장하면 그 뒤로는 다시 고칠 때까지 임시글을 남기지 않는다
+  useEffect(() => {
+    if (!draftKey) return;
+    const onSaved = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== draftKey) return;
+      editedRef.current = false;
+      pendingRef.current = false;
+      setHasDraft(false);
+      setDraftData(null);
+    };
+    window.addEventListener(SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(SAVED_EVENT, onSaved);
+  }, [draftKey]);
 
   // 클린업
   useEffect(() => {
