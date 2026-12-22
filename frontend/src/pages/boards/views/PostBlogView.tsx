@@ -8,6 +8,7 @@ import { AttachmentEmbedFrame } from "components/markdown/canvas/AttachmentEmbed
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { openInNewTab } from "./openInNewTab";
 import Svg from "assets/svg/Svg";
 
 import style from "./postBlogView.module.scss";
@@ -84,7 +85,16 @@ const PostStreamCard = ({
   onCommentCountChange,
 }: PostStreamCardProps) => {
   const { currentUser } = useAuth();
-  const { CommentAPI } = useAPIv2();
+  const { CommentAPI, PostAPI } = useAPIv2();
+
+  /** 이미지가 아닌 첨부는 열람 권한을 확인한 링크로 연다. */
+  const openSignedFile = (key: string, fileName = "") =>
+    openInNewTab(async () => {
+      const { preSignedUrl } = await PostAPI.RSignedUrlPostFile({
+        query: { key, fileName, view: "true" },
+      });
+      return preSignedUrl;
+    }).catch(ALERT_ERROR);
 
   // 콘텐츠 truncation
   const contentRef = useRef<HTMLDivElement>(null);
@@ -317,6 +327,8 @@ const PostStreamCard = ({
                     setHtmlEmbedPreview(file);
                   } else if (isLink || isYoutube) {
                     window.open(file.url, "_blank", "noopener,noreferrer");
+                  } else if (file.key && !isImage) {
+                    openSignedFile(file.key, file.fileName);
                   } else {
                     window.open(getProxyUrl(file), "_blank");
                   }
