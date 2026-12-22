@@ -165,6 +165,20 @@ calendarEventSchema.index({
   start: 1,
 });
 
+export const EVENT_END_BEFORE_START = "끝 시각이 시작 시각보다 늦어야 합니다.";
+
+/**
+ * 끝이 시작보다 앞서면 저장하지 않는다(#2533). 화면은 시작일부터 끝날까지 날을 세어 그려,
+ * 그런 일정은 어디에도 보이지 않아 고치거나 지울 수 없었다. 시작·끝을 바꿀 때만 본다(이미 그렇게 저장된
+ * 일정의 다른 칸을 고치는 것은 막지 않는다). 컨트롤러·Alter 쓰기·동기화가 모두 이 모델을 지난다.
+ */
+calendarEventSchema.pre("validate", function checkSpan(next) {
+  if ((this.isModified("start") || this.isModified("end")) && this.start && this.end && this.end < this.start) {
+    this.invalidate("end", EVENT_END_BEFORE_START);
+  }
+  next();
+});
+
 export const CalendarEvent = (dbName) => {
   return conn[dbName].model("CalendarEvent", calendarEventSchema);
 };

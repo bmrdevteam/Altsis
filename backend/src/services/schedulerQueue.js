@@ -15,7 +15,7 @@ import {
 } from "../models/index.js";
 import { conn } from "../_database/mongodb/index.js";
 import { logger } from "../log/logger.js";
-import { occurrenceDateKey } from "../utils/calendarRecurrence.js";
+import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -30,83 +30,16 @@ const REVERSE_INDEX_TTL = 7 * 24 * 60 * 60; // 7일
  * @returns {Date|null} 다음 인스턴스 시작 시각, 없으면 null
  */
 export function getNextRecurringInstance(event, fromTime) {
-  // 빼낸 회차(recurrence.exdates, #762)는 건너뛴다. 알림이 지운 회차에 울리면 안 된다.
-  const excluded = new Set(event.recurrence?.exdates || []);
-  let next = nextRawInstance(event, fromTime);
-  for (let guard = 0; next && excluded.size && excluded.has(occurrenceDateKey(next)) && guard < 400; guard += 1) {
-    next = nextRawInstance(event, next);
-  }
-  return next;
+  // 회차는 캘린더 화면과 같은 utils/calendarRecurrence.js로 센다(#2535). 빼낸 회차(exdates, #762)는 건너뛴다.
+  const type = event.recurrence?.type;
+  if (!type || type === "none") return null;
+  const from = new Date(new Date(fromTime).getTime() + 1);
+  const horizon = new Date(from.getTime() + NEXT_HORIZON_MS);
+  const span = recurrenceSpans(event, from, horizon).find((s) => s.start > fromTime);
+  return span ? span.start : null;
 }
 
-function nextRawInstance(event, fromTime) {
-  const eventStart = new Date(event.start);
-  const recurrenceEnd = event.recurrence?.endDate
-    ? new Date(event.recurrence.endDate)
-    : null;
-  const recurrenceType = event.recurrence?.type;
-
-  if (!recurrenceType || recurrenceType === "none") return null;
-
-  const eventHour = eventStart.getHours();
-  const eventMinute = eventStart.getMinutes();
-  const eventSecond = eventStart.getSeconds();
-  const eventMs = eventStart.getMilliseconds();
-
-  if (recurrenceType === "daily") {
-    let candidate = new Date(fromTime);
-    candidate.setHours(eventHour, eventMinute, eventSecond, eventMs);
-    if (candidate <= fromTime) {
-      candidate.setDate(candidate.getDate() + 1);
-    }
-    if (candidate < eventStart) {
-      candidate = new Date(eventStart);
-    }
-    if (recurrenceEnd && candidate > recurrenceEnd) return null;
-    return candidate;
-  }
-
-  if (recurrenceType === "weekly") {
-    const eventDays =
-      event.recurrence?.days?.length > 0
-        ? [...event.recurrence.days].sort((a, b) => a - b)
-        : [eventStart.getDay()];
-
-    for (let offset = 0; offset <= 7; offset++) {
-      const candidate = new Date(fromTime);
-      candidate.setDate(candidate.getDate() + offset);
-      candidate.setHours(eventHour, eventMinute, eventSecond, eventMs);
-
-      if (candidate <= fromTime) continue;
-      if (candidate < eventStart) continue;
-      if (recurrenceEnd && candidate > recurrenceEnd) return null;
-
-      if (eventDays.includes(candidate.getDay())) {
-        return candidate;
-      }
-    }
-    return null;
-  }
-
-  if (recurrenceType === "monthly") {
-    const eventDate = eventStart.getDate();
-    let candidate = new Date(fromTime);
-    candidate.setDate(eventDate);
-    candidate.setHours(eventHour, eventMinute, eventSecond, eventMs);
-
-    if (candidate <= fromTime) {
-      candidate.setMonth(candidate.getMonth() + 1);
-      candidate.setDate(eventDate);
-    }
-    if (candidate < eventStart) {
-      candidate = new Date(eventStart);
-    }
-    if (recurrenceEnd && candidate > recurrenceEnd) return null;
-    return candidate;
-  }
-
-  return null;
-}
+const NEXT_HORIZON_MS = 400 * 24 * 60 * 60 * 1000;
 
 // ========== Internal Helpers ==========
 

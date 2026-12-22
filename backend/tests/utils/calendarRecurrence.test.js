@@ -62,4 +62,28 @@ describe("recurrenceSpans (화면 API와 Alter가 함께 쓰는 반복 펼치기
     );
     expect(recurrenceSpans(event, kst("2026-09-01T00:00:00"), kst("2026-12-31T23:59:59"), { max: 2 })).toHaveLength(2);
   });
+
+  test("종료일로 고른 날의 늦은 회차도 나온다(#2535)", () => {
+    const event = {
+      start: kst("2026-12-23T18:00:00"),
+      end: kst("2026-12-23T19:00:00"),
+      recurrence: { type: "daily", endDate: new Date("2026-12-25") },
+    };
+    const spans = recurrenceSpans(event, kst("2026-12-01T00:00:00"), kst("2026-12-31T23:59:59"));
+    expect(stamps(spans)).toEqual(["2026-12-23", "2026-12-24", "2026-12-25"].map((d) => kst(`${d}T18:00:00`).toISOString()));
+  });
+
+  test("매달 31일 반복은 없는 달에 그달 마지막 날, 다음 달은 다시 31일(#2535)", () => {
+    const event = {
+      start: kst("2026-12-31T10:00:00"),
+      end: kst("2026-12-31T11:00:00"),
+      recurrence: { type: "monthly", endDate: new Date("2027-04-30") },
+    };
+    const spans = recurrenceSpans(event, kst("2026-12-01T00:00:00"), kst("2027-05-31T23:59:59"));
+    expect(stamps(spans)).toEqual(
+      ["2026-12-31", "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"].map((d) => kst(`${d}T10:00:00`).toISOString())
+    );
+    // 오래된 반복도 기간 안 회차만 같은 값으로
+    expect(stamps(recurrenceSpans(event, kst("2027-03-01T00:00:00"), kst("2027-03-31T23:59:59")))).toEqual([kst("2027-03-31T10:00:00").toISOString()]);
+  });
 });
