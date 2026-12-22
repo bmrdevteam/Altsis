@@ -52,7 +52,7 @@ describe("get_school_dashboard(#1159 P1)", () => {
     const lines = dashboardLines({ storageStats: [{ name: "게시판 첨부파일", count: 3, totalSize: 3 * 1024 * 1024 }, { name: "채팅 파일", count: 0, totalSize: 0 }] }, { parts: ["storage"], period: 7, scope: "school" });
     expect(lines[0]).toBe("저장 공간(아카데미 전체): 모두 3 MB: 게시판 첨부파일 3 MB(3개).");
     // 범위를 「이 학교」로 바꾸라는 안내를 막는 사실(#2438).
-    expect(lines[1]).toMatch(/범위를 바꿔도 달라지지 않습니다/);
+    expect(lines[1]).toMatch(/범위를 바꿔도 달라지지 않고, 이 학교만의 접속·AI·저장 공간 수치는 Altsis 어디에도 없습니다/);
     const denied = await tool.handler(ctx(member), {});
     expect(denied.error).toMatch(/학교 관리자만/);
   });
