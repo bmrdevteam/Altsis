@@ -1,21 +1,16 @@
 /**
- * 자료 목록의 한 줄(#2386). 보드 활동·문서 탭의 카드 줄과 같은 모양이다:
- * 왼쪽 아이콘, 이름, 그 아래 종류 꼬리표·출처·사람·날짜, 오른쪽 아이콘 단추.
+ * 자료 목록의 한 줄(#2386). 보드 활동·문서 탭의 카드 줄과 같은 틀이다:
+ * 왼쪽에 유형 아이콘, 이름, 그 아래에 위치(누르면 그곳으로 간다), 맨 아래에 사람·날짜·크기.
  */
 import Svg from "assets/svg/Svg";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
-import { TMaterial, TMaterialKind } from "types/material";
-import {
-  KIND_LABELS,
-  formatDate,
-  formatSize,
-  sourceLabel,
-} from "./materialView";
+import { TMaterial, TMaterialFileType } from "types/material";
+import { formatDate, formatSize, locationParts } from "./materialView";
 import style from "./materialList.module.scss";
 
 type Props = {
   item: TMaterial;
-  /** 전체 범위(출처에 보드 이름을 먼저 보인다) */
+  /** 전체 범위(위치에 보드 이름을 먼저 보인다) */
   wide: boolean;
   /** 고르기 모드: 줄 단추 없이 고르기만 한다 */
   picking: boolean;
@@ -28,9 +23,28 @@ type Props = {
   onHide?: () => void;
 };
 
-const LEAD_ICON: Record<TMaterialKind, string> = {
-  file: "file",
-  response: "description",
+type TLook = { icon?: string; label?: string; tone: string };
+
+/** 유형마다 다른 그림과 색. PDF는 글자가 더 빨리 읽힌다. */
+const FILE_LOOK: Record<TMaterialFileType, TLook> = {
+  image: { icon: "image", tone: style.toneSuccess },
+  pdf: { label: "PDF", tone: style.toneError },
+  doc: { icon: "article", tone: style.toneInfo },
+  sheet: { icon: "table", tone: style.toneSuccess },
+  slide: { icon: "dashboard", tone: style.toneWarning },
+  other: { icon: "file", tone: style.toneNeutral },
+};
+const RESPONSE_LOOK: TLook = { icon: "list_check", tone: style.toneInfo };
+
+const lookOf = (item: TMaterial): TLook =>
+  item.kind === "response"
+    ? RESPONSE_LOOK
+    : FILE_LOOK[item.fileType ?? "other"];
+
+const PLACE_ICON: Record<TMaterial["source"]["type"], string> = {
+  chat: "chatBubble",
+  post: "article",
+  form: "list_check",
 };
 
 const MaterialRow = ({
@@ -44,13 +58,24 @@ const MaterialRow = ({
   onExport,
   onHide,
 }: Props) => {
-  const source = sourceLabel(item, wide);
-  const size = formatSize(item.size);
+  const look = lookOf(item);
+  const where = locationParts(item, wide).join(" › ");
+  const details = [
+    item.kind === "response" ? "내 응답" : item.person,
+    formatDate(item.date, item.kind === "response"),
+    formatSize(item.size),
+  ].filter(Boolean);
   /** 줄 안의 단추는 줄 전체의 「열기」와 겹치지 않게 한다. */
   const act = (run: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
     run();
   };
+  const place = (
+    <>
+      <Svg type={PLACE_ICON[item.source.type]} width="14px" height="14px" />
+      <span className={style.locationText}>{where}</span>
+    </>
+  );
 
   return (
     <div
@@ -68,32 +93,33 @@ const MaterialRow = ({
       }}
     >
       <div className={boardStyle.formCardMain}>
-        <div className={boardStyle.formCardLeadIcon} aria-hidden>
-          <Svg type={LEAD_ICON[item.kind]} width="20px" height="20px" />
+        <div
+          className={`${boardStyle.formCardLeadIcon} ${look.tone}`}
+          aria-hidden
+        >
+          {look.icon ? (
+            <Svg type={look.icon} width="20px" height="20px" />
+          ) : (
+            <span className={style.leadLabel}>{look.label}</span>
+          )}
         </div>
         <div className={boardStyle.formCardLeft}>
           <div className={`${boardStyle.formCardTitle} ${style.rowTitle}`}>
             {item.name}
           </div>
-          <div className={boardStyle.formCardMeta}>
-            <span className={`${boardStyle.formCardBadge} ${style[item.kind]}`}>
-              {KIND_LABELS[item.kind]}
-            </span>
-            {!picking && onOpenSource ? (
-              <button
-                type="button"
-                className={style.sourceLink}
-                onClick={act(onOpenSource)}
-              >
-                {source}
-              </button>
-            ) : (
-              <span>{source}</span>
-            )}
-            {item.kind === "file" && item.person && <span>{item.person}</span>}
-            <span>{formatDate(item.date, item.kind === "response")}</span>
-            {size && <span>{size}</span>}
-          </div>
+          {!picking && onOpenSource ? (
+            <button
+              type="button"
+              className={`${style.location} ${style.locationLink}`}
+              title={`${where}(으)로 이동`}
+              onClick={act(onOpenSource)}
+            >
+              {place}
+            </button>
+          ) : (
+            <div className={style.location}>{place}</div>
+          )}
+          <div className={style.details}>{details.join(" · ")}</div>
         </div>
       </div>
       {!picking && (onCopyLink || onExport || onHide) && (

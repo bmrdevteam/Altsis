@@ -27,7 +27,7 @@ const textQuery = (query) =>
  * @param {string} [req.query.room] scope=room일 때 채팅방 id
  * @param {string} [req.query.school] scope=all일 때 학교 id
  * @param {string} [req.query.season] scope=all일 때 학기 id(보드 목록 화면과 같은 보드)
- * @param {"all"|"response"|"file"} [req.query.kind="all"]
+ * @param {"all"|"response"|"file"|"image"|"pdf"|"doc"|"sheet"|"slide"|"other"} [req.query.kind="all"]
  * @param {string} [req.query.q] 이름 검색
  * @param {string} [req.query.before] 이 시각보다 오래된 것(앞 쪽의 nextBefore)
  * @param {number} [req.query.limit=30]

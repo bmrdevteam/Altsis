@@ -6,7 +6,9 @@ import {
   formatSize,
   kindOptions,
   materialQuery,
-  sourceLabel,
+  locationParts,
+  readFilter,
+  writeFilter,
   sourceLink,
   sourcePath,
 } from "./materialView";
@@ -29,21 +31,22 @@ const board = { scope: "board" as const, boardId: "b1" };
 const room = { scope: "room" as const, roomId: "r1" };
 
 describe("kindOptions", () => {
-  it("offers no choice in a room, responses and files in a board or when wide", () => {
-    expect(kindOptions(room, false)).toEqual([]);
-    expect(kindOptions(board, false)).toEqual(["all", "response", "file"]);
-    expect(kindOptions(room, true)).toEqual(["all", "response", "file"]);
+  const types = ["image", "pdf", "doc", "sheet", "slide", "other"];
+  it("offers file types everywhere, and my responses outside a single room", () => {
+    expect(kindOptions(room, false)).toEqual(["all", ...types]);
+    expect(kindOptions(board, false)).toEqual(["all", "response", ...types]);
+    expect(kindOptions(room, true)).toEqual(["all", "response", ...types]);
   });
 });
 
 describe("materialQuery", () => {
   it("asks for the home scope, or the whole school when wide", () => {
     expect(
-      materialQuery({ home: board, wide: false, kind: "file", q: " 발표 " }),
+      materialQuery({ home: board, wide: false, kind: "pdf", q: " 발표 " }),
     ).toEqual({
       scope: "board",
       board: "b1",
-      kind: "file",
+      kind: "pdf",
       q: "발표",
       before: undefined,
     });
@@ -73,7 +76,7 @@ describe("materialQuery", () => {
   });
 });
 
-describe("sourceLabel", () => {
+describe("locationParts", () => {
   const chat = item({
     type: "chat",
     place: "채팅",
@@ -82,27 +85,37 @@ describe("sourceLabel", () => {
     boardName: "2학년 국어",
     roomId: "r1",
   });
-  const general = item({
-    type: "chat",
-    place: "채팅",
+  const general = { ...chat, source: { ...chat.source, title: "" } };
+  const direct = item({ type: "chat", place: "채팅", title: "한유진" });
+  const post = item({
+    type: "post",
+    place: "문서",
+    title: "겨울 캠프 안내",
+    boardId: "b1",
+    boardName: "2학년 국어",
+    postId: "p1",
+  });
+  const form = item({
+    type: "form",
+    place: "활동",
     title: "",
     boardId: "b1",
     boardName: "2학년 국어",
-    roomId: "r1",
-  });
-  const direct = item({
-    type: "chat",
-    place: "채팅",
-    title: "한유진",
-    roomId: "r2",
   });
 
-  it("names the place inside a board and the board when wide", () => {
-    expect(sourceLabel(chat, false)).toBe("채팅 · 2모둠");
-    expect(sourceLabel(chat, true)).toBe("2학년 국어 · 2모둠");
-    expect(sourceLabel(general, false)).toBe("채팅");
-    expect(sourceLabel(general, true)).toBe("2학년 국어 · 채팅");
-    expect(sourceLabel(direct, true)).toBe("채팅 · 한유진");
+  it("inside one board, starts from the kind of place", () => {
+    expect(locationParts(chat, false)).toEqual(["채팅", "2모둠"]);
+    expect(locationParts(general, false)).toEqual(["채팅"]);
+    expect(locationParts(post, false)).toEqual(["문서", "겨울 캠프 안내"]);
+    expect(locationParts(form, false)).toEqual(["활동"]);
+  });
+
+  it("across boards, starts from the board; a post's title stands for the place", () => {
+    expect(locationParts(chat, true)).toEqual(["2학년 국어", "채팅", "2모둠"]);
+    expect(locationParts(general, true)).toEqual(["2학년 국어", "채팅"]);
+    expect(locationParts(post, true)).toEqual(["2학년 국어", "겨울 캠프 안내"]);
+    expect(locationParts(form, true)).toEqual(["2학년 국어", "활동"]);
+    expect(locationParts(direct, true)).toEqual(["채팅", "한유진"]);
   });
 });
 
@@ -180,12 +193,21 @@ describe("sourceLink", () => {
 });
 
 describe("formatDate", () => {
+  const now = new Date("2026-12-22T09:00:00.000Z");
+
   it("adds the time when asked, so same-named responses can be told apart", () => {
     const iso = "2026-12-22T00:41:00.000Z";
-    expect(formatDate(iso)).toMatch(/2026/);
-    expect(formatDate(iso)).not.toMatch(/:/);
-    expect(formatDate(iso, true)).toMatch(/\d{1,2}:41/);
-    expect(formatDate("not a date", true)).toBe("");
+    expect(formatDate(iso, false, now)).not.toMatch(/:/);
+    expect(formatDate(iso, true, now)).toMatch(/\d{1,2}:41/);
+    expect(formatDate("not a date", true, now)).toBe("");
+  });
+
+  it("leaves the year out for this year only", () => {
+    expect(formatDate("2026-11-06T03:00:00.000Z", false, now)).not.toMatch(
+      /2026/,
+    );
+    expect(formatDate("2025-11-06T03:00:00.000Z", false, now)).toMatch(/2025/);
+    expect(formatDate("2025-11-06T03:00:00.000Z", true, now)).toMatch(/2025/);
   });
 });
 
@@ -211,5 +233,33 @@ describe("countLabel", () => {
     expect(countLabel(5, false)).toBe("5");
     expect(countLabel(30, true)).toBe("30+");
     expect(countLabel(0, false)).toBe("0");
+  });
+});
+
+describe("filter kept in the address", () => {
+  it("writes only what differs from the default and reads it back", () => {
+    const filter = { wide: true, kind: "pdf" as const, q: " 안내 " };
+    const search = writeFilter("", filter);
+    expect(readFilter(search)).toEqual({ wide: true, kind: "pdf", q: "안내" });
+    expect(writeFilter(search, { wide: false, kind: "all", q: "" })).toBe("");
+  });
+
+  it("leaves other values in the address alone", () => {
+    const search = writeFilter("?boardChatRoom=r1", {
+      wide: false,
+      kind: "image",
+      q: "",
+    });
+    expect(new URLSearchParams(search).get("boardChatRoom")).toBe("r1");
+    expect(readFilter(search).kind).toBe("image");
+  });
+
+  it("reads an unknown kind or an empty address as the default", () => {
+    expect(readFilter("?mKind=everything&mScope=x")).toEqual({
+      wide: false,
+      kind: "all",
+      q: "",
+    });
+    expect(readFilter("")).toEqual({ wide: false, kind: "all", q: "" });
   });
 });

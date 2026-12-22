@@ -13,6 +13,7 @@ import { findLiveBoard } from "./liveFormBoard.js";
 import { loadReadablePost } from "./livePostBoard.js";
 import { mergeMaterialPage, pageLimit } from "./materialPage.js";
 import { boardChatOn, resolveMaterialScope } from "./materialScope.js";
+import { MATERIAL_FILE_TYPES, fileTypePattern } from "./materialFileTypes.js";
 import {
   loadChatFiles,
   loadMyFormResponses,
@@ -21,7 +22,8 @@ import {
 } from "./materialSources.js";
 import { isRoomParticipant } from "../utils/boardChatPermissions.js";
 
-export const MATERIAL_KINDS = Object.freeze(["all", "response", "file"]);
+/** 종류: 전체, 내 응답, 파일 전부, 또는 파일 유형 하나(services/materialFileTypes.js). */
+export const MATERIAL_KINDS = Object.freeze(["all", "response", "file", ...MATERIAL_FILE_TYPES]);
 const MAX_QUERY_LENGTH = 100;
 /** 한 쪽을 채우려고 이어 읽는 횟수의 상한. 넘으면 모은 만큼만 돌려주고 다음 쪽으로 넘긴다. */
 const MAX_READS_PER_PAGE = 5;
@@ -68,7 +70,10 @@ export const listMaterials = async ({ academyId, user, features, query }) => {
 
   const limit = pageLimit(query.limit);
   const common = { academyId, user, before, pattern: searchPattern(query.q), limit };
-  const wants = (name) => kind === "all" || kind === name;
+  // 파일 유형을 고르면 파일만, 그 유형만 읽는다.
+  const typePattern = fileTypePattern(kind);
+  const wantsFiles = kind === "all" || kind === "file" || Boolean(typePattern);
+  const wantsResponses = kind === "all" || kind === "response";
   const boardsById = new Map([
     ...scope.boards.map(({ board }) => [idText(board), board]),
     ...(scope.roomBoards || []).map((board) => [idText(board), board]),
@@ -78,10 +83,10 @@ export const listMaterials = async ({ academyId, user, features, query }) => {
   const readOnce = async (from) => {
     const args = { ...common, before: from };
     const results = await Promise.all([
-      wants("file") ? loadChatFiles({ ...args, rooms: scope.rooms, boardsById }) : null,
-      wants("file") ? loadPostFiles({ ...args, boards: scope.boards }) : null,
-      wants("response") ? loadMyFormResponses({ ...args, boards: scope.boards }) : null,
-      wants("response") ? loadMySurveyResponses({ ...args, boards: scope.boards }) : null,
+      wantsFiles ? loadChatFiles({ ...args, typePattern, rooms: scope.rooms, boardsById }) : null,
+      wantsFiles ? loadPostFiles({ ...args, typePattern, boards: scope.boards }) : null,
+      wantsResponses ? loadMyFormResponses({ ...args, boards: scope.boards }) : null,
+      wantsResponses ? loadMySurveyResponses({ ...args, boards: scope.boards }) : null,
     ]);
     return mergeMaterialPage(results.filter(Boolean), limit);
   };

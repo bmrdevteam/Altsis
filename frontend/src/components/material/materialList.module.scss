@@ -1,21 +1,39 @@
 // 자료 목록(#2386). 틀은 보드 활동·문서 탭의 것(altBoard.module.scss)을 쓰고, 여기에는 이 목록에만 있는 것만 둔다.
 
-// 머리줄의 범위 선택(이 보드 / 전체). 꼬리 정보 자리에 조용히 둔다.
+// 머리줄의 범위 고르기(이 보드 / 전체): 나란한 알약 두 개, 고른 쪽이 떠 보인다.
 .scope {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--background-color-2);
+}
+
+.scopeOption {
   min-height: 32px;
-  padding: 4px 6px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   color: var(--text-color-2);
   font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
 
-  &:hover,
   &:focus-visible {
-    background: var(--background-hover-color);
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
   }
+}
+
+.scopeOptionOn {
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--border-color);
 }
 
 .rowTitle {
@@ -24,31 +42,86 @@
   white-space: nowrap;
 }
 
-// 종류 꼬리표
-.file {
-  background: var(--background-hover-color);
-  color: var(--text-color-2);
+// 유형별 아이콘 색. 보드 카드의 아이콘 칸(formCardLeadIcon) 위에 덧입힌다.
+@mixin tone($bg, $fg) {
+  background: $bg;
+  color: $fg;
+
+  svg {
+    fill: $fg;
+  }
 }
 
-.response {
-  background: var(--status-info-bg);
-  color: var(--status-info);
+.toneInfo {
+  @include tone(var(--status-info-bg), var(--status-info));
 }
 
-// 꼬리 정보 속의 출처: 누르면 그 글·활동·채팅방으로 간다.
-.sourceLink {
+.toneSuccess {
+  @include tone(var(--status-success-bg), var(--status-success));
+}
+
+.toneWarning {
+  @include tone(var(--status-warning-bg), var(--status-warning));
+}
+
+.toneError {
+  @include tone(var(--status-error-bg), var(--status-error));
+}
+
+.toneNeutral {
+  @include tone(var(--background-color-2), var(--text-color-2));
+}
+
+.leadLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+// 자료가 있는 곳. 줄에서 이름 다음으로 눈에 띄게 한다.
+.location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--status-info);
   font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--status-info);
+  }
+}
+
+.locationText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locationLink {
   cursor: pointer;
 
-  &:hover,
-  &:focus-visible {
-    color: var(--text-color-1);
+  &:hover .locationText,
+  &:focus-visible .locationText {
     text-decoration: underline;
   }
+}
+
+.details {
+  overflow: hidden;
+  color: var(--text-color-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .more {

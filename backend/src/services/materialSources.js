@@ -15,6 +15,7 @@ import {
 } from "../models/index.js";
 import { isFormMember } from "./altForms.js";
 import { canUserSeePost } from "./boards.js";
+import { fileTypeOf } from "./materialFileTypes.js";
 import { takeSourcePage } from "./materialPage.js";
 import { withPostVisibilityFields } from "./postVisibilityFields.js";
 
@@ -25,6 +26,10 @@ const EMPTY = Object.freeze({ items: [], frontier: null });
 /** 날짜 조건(before보다 오래된 것). */
 const olderThan = (before) => (before ? { createdAt: { $lt: before } } : {});
 const matches = (pattern, text) => !pattern || pattern.test(String(text || ""));
+/** 파일 이름 조건(검색어, 파일 유형). 조회 조건과 읽은 뒤 거르기가 같은 목록을 쓴다. */
+const nameTests = (...patterns) => patterns.filter(Boolean);
+const nameQuery = (tests) => (tests.length ? { $and: tests.map((test) => ({ fileName: test })) } : {});
+const nameMatches = (tests, name) => tests.every((test) => test.test(String(name || "")));
 
 const boardSource = (board, place, title) => ({
   boardId: idText(board),
@@ -44,17 +49,18 @@ const roomTitle = (room, user) => {
 
 /**
  * 채팅 파일.
- * @param {{ academyId: string, user: Object, rooms: Object[], boardsById: Map<string, Object>, before: Date|null, pattern: RegExp|null, limit: number }} args
+ * @param {{ academyId: string, user: Object, rooms: Object[], boardsById: Map<string, Object>, before: Date|null, pattern: RegExp|null, typePattern?: RegExp|null, limit: number }} args
  */
-export const loadChatFiles = async ({ academyId, user, rooms, boardsById, before, pattern, limit }) => {
+export const loadChatFiles = async ({ academyId, user, rooms, boardsById, before, pattern, typePattern, limit }) => {
   if (!rooms.length) return EMPTY;
+  const tests = nameTests(pattern, typePattern);
   const roomsById = new Map(rooms.map((room) => [idText(room), room]));
   const raw = await ChatFile(academyId)
     .find({
       room: { $in: rooms.map((room) => room._id) },
       isDeleted: false,
       message: { $ne: null },
-      ...(pattern ? { fileName: pattern } : {}),
+      ...nameQuery(tests),
       ...olderThan(before),
     })
     .sort({ createdAt: -1 })
@@ -80,6 +86,7 @@ export const loadChatFiles = async ({ academyId, user, rooms, boardsById, before
         id: `chat:${idText(file)}`,
         kind: "file",
         name: file.fileName,
+        fileType: fileTypeOf(file.fileName),
         date: file.createdAt,
         size: file.fileSize,
         mimeType: file.mimeType,
@@ -99,10 +106,11 @@ const isFileAttachment = (attachment) => (attachment?.type ?? "file") === "file"
 
 /**
  * 글 첨부 파일.
- * @param {{ academyId: string, user: Object, boards: { board: Object, access: Object }[], before: Date|null, pattern: RegExp|null, limit: number }} args
+ * @param {{ academyId: string, user: Object, boards: { board: Object, access: Object }[], before: Date|null, pattern: RegExp|null, typePattern?: RegExp|null, limit: number }} args
  */
-export const loadPostFiles = async ({ academyId, user, boards, before, pattern, limit }) => {
+export const loadPostFiles = async ({ academyId, user, boards, before, pattern, typePattern, limit }) => {
   if (!boards.length) return EMPTY;
+  const tests = nameTests(pattern, typePattern);
   const byBoard = new Map(boards.map((entry) => [idText(entry.board), entry]));
   const raw = await Post(academyId)
     .find({
@@ -110,7 +118,7 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
       isActive: true,
       // 첨부 있는 글만 담은 인덱스(models/Post.js attached_by_board)를 타려면 이 조건이 이 모양으로 있어야 한다.
       "attachments.key": { $type: "string" },
-      ...(pattern ? { attachments: { $elemMatch: { key: { $type: "string" }, fileName: pattern } } } : {}),
+      ...(tests.length ? { attachments: { $elemMatch: { key: { $type: "string" }, ...nameQuery(tests) } } } : {}),
       ...olderThan(before),
     })
     .select(withPostVisibilityFields("title authorName attachments createdAt"))
@@ -123,12 +131,13 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
     const { board, access } = byBoard.get(idText(post.board));
     if (!canUserSeePost(post, user, access.role)) return [];
     return (post.attachments || []).flatMap((attachment, index) =>
-      isFileAttachment(attachment) && matches(pattern, attachment.fileName)
+      isFileAttachment(attachment) && nameMatches(tests, attachment.fileName)
         ? [
             {
               id: `post:${idText(post)}:${index}`,
               kind: "file",
               name: attachment.fileName,
+              fileType: fileTypeOf(attachment.fileName),
               date: post.createdAt,
               size: attachment.fileSize,
               mimeType: attachment.mimeType,
