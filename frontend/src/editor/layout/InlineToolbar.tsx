@@ -4,6 +4,7 @@ import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
 import BlockAddMenu from "./BlockAddMenu";
 import BlockDragHandle from "./BlockDragHandle";
+import { runRichTextCommand } from "../richText/richTextCommands";
 
 const InlineToolbar = () => {
   const selectedBlockId = useEditorStore((s) => s.selectedBlockId);
@@ -158,7 +159,8 @@ const InlineToolbar = () => {
             style={btnStyle}
             onMouseEnter={btnHover}
             onMouseLeave={btnLeave}
-            onClick={() => document.execCommand("bold")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runRichTextCommand("bold")}
             title="굵게 (Ctrl+B)"
           >
             <strong>B</strong>
@@ -167,7 +169,8 @@ const InlineToolbar = () => {
             style={btnStyle}
             onMouseEnter={btnHover}
             onMouseLeave={btnLeave}
-            onClick={() => document.execCommand("italic")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runRichTextCommand("italic")}
             title="기울임 (Ctrl+I)"
           >
             <em>I</em>
@@ -176,7 +179,8 @@ const InlineToolbar = () => {
             style={btnStyle}
             onMouseEnter={btnHover}
             onMouseLeave={btnLeave}
-            onClick={() => document.execCommand("underline")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runRichTextCommand("underline")}
             title="밑줄 (Ctrl+U)"
           >
             <u>U</u>

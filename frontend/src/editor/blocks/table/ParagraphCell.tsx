@@ -1,9 +1,8 @@
-import React, { useCallback, useRef, useLayoutEffect } from "react";
-import DOMPurify from "dompurify";
+import React, { useCallback } from "react";
 import style from "../../editor.module.scss";
-import { placeCaretAtEnd } from "../../functions/caret";
 import useEditorStore from "../../store/useEditorStore";
 import { TableBlockData } from "../../types";
+import RichTextField from "../../richText/RichTextField";
 
 type Props = {
   blockId: string;
@@ -20,33 +19,10 @@ const ParagraphCell = (props: Props) => {
       ]
   );
   const mode = useEditorStore((s) => s.mode);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const lastTextRef = useRef<string>("");
-
   const externalRevision = useEditorStore((s) => s.externalRevision);
-  const lastRevisionRef = useRef<number>(externalRevision);
 
-  // Sync content from store when it changed outside this element's own
-  // typing. While focused we normally leave the DOM alone (so the caret does
-  // not jump), but undo/redo/load bump externalRevision and must win.
-  useLayoutEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const newText = cell?.data?.text || "";
-    const isFocused = document.activeElement === el;
-    const forced = lastRevisionRef.current !== externalRevision;
-    lastRevisionRef.current = externalRevision;
-    if (lastTextRef.current === newText) return;
-    if (isFocused && !forced) return;
-    el.innerHTML = DOMPurify.sanitize(newText);
-    lastTextRef.current = newText;
-    if (isFocused) placeCaretAtEnd(el);
-  }, [cell?.data?.text, externalRevision]);
-
-  const handleInput = useCallback(
-    (e: React.FormEvent<HTMLDivElement>) => {
-      const html = e.currentTarget.innerHTML;
-      lastTextRef.current = html;
+  const handleChange = useCallback(
+    (html: string) => {
       useEditorStore.setState((state) => {
         const tableData = state.blocks[props.blockIndex]?.data as TableBlockData;
         const c = tableData?.table?.[props.row]?.[props.column];
@@ -65,14 +41,14 @@ const ParagraphCell = (props: Props) => {
   }, []);
 
   return (
-    <div
-      ref={contentRef}
-      contentEditable={mode === "edit"}
-      suppressContentEditableWarning
-      className={style.cell}
-      style={{ textAlign: cell?.align }}
-      onInput={handleInput}
+    <RichTextField
+      html={cell?.data?.text || ""}
+      editable={mode === "edit"}
+      externalRevision={externalRevision}
+      onChange={handleChange}
       onBlur={handleBlur}
+      className={style.cell}
+      wrapperStyle={{ textAlign: cell?.align }}
     />
   );
 };

@@ -1,44 +1,20 @@
-import React, { useCallback, useRef, useLayoutEffect } from "react";
-import DOMPurify from "dompurify";
+import React, { useCallback } from "react";
 import style from "../editor.module.scss";
-import { placeCaretAtEnd } from "../functions/caret";
 import useEditorStore from "../store/useEditorStore";
 import { ParagraphBlockData } from "../types";
+import RichTextField from "../richText/RichTextField";
 
 type Props = { blockId: string; index: number };
 
 const ParagraphBlock = (props: Props) => {
   const block = useEditorStore((s) => s.blocks[props.index]);
   const mode = useEditorStore((s) => s.mode);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const lastTextRef = useRef<string>("");
+  const externalRevision = useEditorStore((s) => s.externalRevision);
 
   const data = block?.data as ParagraphBlockData | undefined;
 
-  const externalRevision = useEditorStore((s) => s.externalRevision);
-  const lastRevisionRef = useRef<number>(externalRevision);
-
-  // Sync content from store when it changed outside this element's own
-  // typing. While focused we normally leave the DOM alone (so the caret does
-  // not jump), but undo/redo/load bump externalRevision and must win.
-  useLayoutEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const newText = data?.text || "";
-    const isFocused = document.activeElement === el;
-    const forced = lastRevisionRef.current !== externalRevision;
-    lastRevisionRef.current = externalRevision;
-    if (lastTextRef.current === newText) return;
-    if (isFocused && !forced) return;
-    el.innerHTML = DOMPurify.sanitize(newText);
-    lastTextRef.current = newText;
-    if (isFocused) placeCaretAtEnd(el);
-  }, [data?.text, externalRevision]);
-
-  const handleInput = useCallback(
-    (e: React.FormEvent<HTMLDivElement>) => {
-      const html = e.currentTarget.innerHTML;
-      lastTextRef.current = html;
+  const handleChange = useCallback(
+    (html: string) => {
       useEditorStore.setState((state) => {
         const b = state.blocks[props.index];
         if (b) {
@@ -58,9 +34,14 @@ const ParagraphBlock = (props: Props) => {
 
   return (
     <div className={style.block} style={{ display: "flex", alignItems: "center" }}>
-      <div
-        ref={contentRef}
-        style={{
+      <RichTextField
+        html={data?.text || ""}
+        editable={mode === "edit"}
+        externalRevision={externalRevision}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        placeholder="입력"
+        wrapperStyle={{
           fontSize: data?.fontSize,
           textAlign: data?.textAlign,
           fontWeight: data?.fontWeight,
@@ -68,11 +49,6 @@ const ParagraphBlock = (props: Props) => {
           width: "100%",
           outline: "none",
         }}
-        onInput={handleInput}
-        onBlur={handleBlur}
-        placeholder="입력"
-        contentEditable={mode === "edit"}
-        suppressContentEditableWarning
       />
     </div>
   );
