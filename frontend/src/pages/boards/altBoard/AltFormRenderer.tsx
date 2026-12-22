@@ -92,6 +92,7 @@ import {
   TFormViewMode,
 } from "./reuseResponseDraft";
 import { useImportResponse } from "./useImportResponse";
+import RendererCardFoot from "./RendererCardFoot";
 import FormAiChatField from "./FormAiChatField";
 import OutlineMyResponses, {
   formatMonthDay,
@@ -3413,10 +3414,9 @@ const AltFormRenderer = ({
             </div>
           )}
           <h2 className={style.rendererTitle}>{form.title}</h2>
-          {form.description?.trim() &&
-            form.description.trim() !== form.title?.trim() && (
-              <p className={style.rendererDesc}>{form.description}</p>
-            )}
+          <RendererCardFoot form={form}>
+            {importer.button(isComposeMode && !isSubmitted)}
+          </RendererCardFoot>
         </div>
       </div>
 
@@ -3608,7 +3608,7 @@ const AltFormRenderer = ({
         </div>
       )}
 
-      {importer.inline(isComposeMode && !isSubmitted)}
+      {importer.popup}
       {(showLocalBanner || isServerDraftSlot) && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
