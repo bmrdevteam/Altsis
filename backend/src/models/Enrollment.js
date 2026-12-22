@@ -14,6 +14,7 @@
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import encrypt from "mongoose-encryption";
+import { encryptedProjection } from "../utils/encryptedProjection.js";
 import { isEmptyValue } from "../utils/isEmptyValue.js";
 
 /**
@@ -157,6 +158,7 @@ enrollmentSchema.methods.isTimeOverlapped = function (time) {
   return null;
 };
 
+enrollmentSchema.plugin(encryptedProjection, { encryptedFields: ["evaluation"] });
 enrollmentSchema.plugin(encrypt, {
   encryptionKey: process.env["ENCKEY_E"],
   signingKey: process.env["SIGKEY_E"],

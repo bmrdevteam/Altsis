@@ -17,6 +17,7 @@
  */
 
 import { findSchoolMembership, isSchoolManager, schoolLevelOf } from "./schoolManager.js";
+import { isParentAccount } from "../services/parentAccess.js";
 
 export const USER_VIEW = Object.freeze({ FULL: "full", DIRECTORY: "directory" });
 
@@ -88,6 +89,8 @@ export const userForViewer = (viewer, target, level = userViewLevel(viewer, targ
   const user = toPlain(target);
   if (level === USER_VIEW.FULL) {
     for (const key of NEVER_SENT) delete user[key];
+    // 화면도 서버 판정과 같은 값을 받는다: 저장된 표시가 남은 관리자를 학부모 화면으로 보내지 않는다.
+    if (user.isParent) user.isParent = isParentAccount(user);
     // 학교 목록(sid)이면 그 학교에서의 등급을 붙인다. 계정 등급 auth만으로는 학교 관리자가 멤버로 보인다.
     if (schoolRef != null && schoolRef !== "") user.schoolLevel = schoolLevelOf(user, schoolRef);
     return user;

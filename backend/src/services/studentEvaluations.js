@@ -11,7 +11,7 @@ import { Enrollment, Registration, Season } from "../models/index.js";
 import { FIELD_INVALID, PERMISSION_DENIED } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { studentEvaluation, studentEvaluationLabelsBySeason } from "../utils/docData.js";
-import { isObjectIdString } from "./enrollmentAccess.js";
+import { hideOthersPrivateFields, isObjectIdString } from "./enrollmentAccess.js";
 
 /**
  * @returns {Promise<{ status: number, body: object }>}
@@ -36,7 +36,9 @@ export const listStudentEvaluations = async (user, school, student) => {
   }
 
   // evaluation은 암호화 칸이라 lean 없이 읽어 풀린 값을 쓴다.
-  const enrollments = await Enrollment(academyId).find({ school, student }).select("-info");
+  // 메모·임시 저장은 수강생 본인만 본다(수강 목록과 같은 규칙).
+  const found = await Enrollment(academyId).find({ school, student }).select("-info");
+  const enrollments = hideOthersPrivateFields(found.map((doc) => doc.toObject()), user._id);
   if (staff || teacher) return { status: 200, body: { enrollments } };
 
   const seasons = await Season(academyId)
@@ -48,7 +50,7 @@ export const listStudentEvaluations = async (user, school, student) => {
     status: 200,
     body: {
       enrollments: enrollments.map((enrollment) => ({
-        ...enrollment.toObject(),
+        ...enrollment,
         evaluation: studentEvaluation(enrollment, labels),
       })),
     },

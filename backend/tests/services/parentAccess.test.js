@@ -12,9 +12,7 @@ import {
   parentAccountOnCreate,
   parentCoursesOpen,
   parentRegistrationScope,
-  registrationsVisibleToParent,
   toParentEntries,
-  withoutParentLinks,
 } from "../../src/services/parentAccess.js";
 import { decideArchiveEdit, decideArchiveView } from "../../src/services/archiveAuthority.js";
 import { decideEnrollmentListAccess } from "../../src/services/enrollmentAccess.js";
@@ -25,7 +23,6 @@ const ME = "64b000000000000000000001";
 const OTHER = "64b000000000000000000002";
 const child = { _id: "r1", user: "u-child", parents: [{ user: ME, userId: "p1", userName: "김영수" }] };
 const stranger = { _id: "r2", user: "u-other", parents: [{ user: OTHER }] };
-const myOwn = { _id: "r3", user: ME, role: "parent", parents: [] };
 
 const api = (method, path, extra = {}) => decideParentApi({ method, path, userId: ME, ...extra });
 
@@ -37,11 +34,25 @@ describe("학부모 전용 계정 여부", () => {
     expect(isParentAccount(null)).toBe(false);
   });
 
+  test("표시가 남아 있어도 관리자는 전용 계정이 아니다", () => {
+    const manages = [{ school: "s1", schoolAuth: "manager" }];
+    expect(isParentAccount({ isParent: true, auth: "admin" })).toBe(false);
+    expect(isParentAccount({ isParent: true, auth: "manager" })).toBe(false);
+    expect(isParentAccount({ isParent: true, auth: "member", schools: manages })).toBe(false);
+    expect(isParentAccount({ isParent: true, auth: "member", schools: [{ school: "s1", schoolAuth: "member" }] })).toBe(true);
+  });
+
+  test("관리자는 학부모 등록만 있어도 전용 계정이 되지 않는다", () => {
+    expect(parentAccountFromRoles(["parent"], { auth: "admin" })).toBe(false);
+    expect(parentAccountFromRoles(["parent"], { auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] })).toBe(false);
+    expect(parentAccountFromRoles(["parent"], { auth: "member", schools: [] })).toBe(true);
+  });
+
   test("등록 역할로 정한다: 학부모 등록만 있으면 전용, 교사·학생 등록이 섞이면 아니다", () => {
     expect(parentAccountFromRoles(["parent"])).toBe(true);
     expect(parentAccountFromRoles(["parent", "parent"])).toBe(true);
     expect(parentAccountFromRoles(["parent", "teacher"])).toBe(false);
-    expect(parentAccountFromRoles(["student"], true)).toBe(false);
+    expect(parentAccountFromRoles(["student"], { isParent: true })).toBe(false);
   });
 
   test("만들 때 표시: 멤버 등급에만 붙고, 값이 없으면 일반 계정", () => {
@@ -54,14 +65,14 @@ describe("학부모 전용 계정 여부", () => {
   });
 
   test("만들 때 붙인 표시는 학기 등록 전까지 유지되고, 교사·학생으로 등록되면 풀린다", () => {
-    expect(parentAccountFromRoles([], true)).toBe(true);
-    expect(parentAccountFromRoles(["parent"], true)).toBe(true);
-    expect(parentAccountFromRoles(["teacher"], true)).toBe(false);
+    expect(parentAccountFromRoles([], { isParent: true })).toBe(true);
+    expect(parentAccountFromRoles(["parent"], { isParent: true })).toBe(true);
+    expect(parentAccountFromRoles(["teacher"], { isParent: true })).toBe(false);
   });
 
   test("등록이 없으면 지금 값을 둔다", () => {
-    expect(parentAccountFromRoles([], true)).toBe(true);
-    expect(parentAccountFromRoles([], false)).toBe(false);
+    expect(parentAccountFromRoles([], { isParent: true })).toBe(true);
+    expect(parentAccountFromRoles([], { isParent: false })).toBe(false);
     expect(parentAccountFromRoles(undefined)).toBe(false);
   });
 });
@@ -75,20 +86,8 @@ describe("자녀 연결", () => {
     expect(isParentOf(child, "")).toBe(false);
   });
 
-  test("등록 명단에서 내 등록과 자녀의 등록만 남는다", () => {
-    expect(registrationsVisibleToParent([child, stranger, myOwn], ME).map((r) => r._id)).toEqual(["r1", "r3"]);
-    expect(registrationsVisibleToParent(undefined, ME)).toEqual([]);
-  });
-
-  test("DB 조건도 같은 뜻이다: 내 등록이거나 내가 학부모인 등록", () => {
+  test("등록 명단의 DB 조건: 내 등록이거나 내가 학부모인 등록", () => {
     expect(parentRegistrationScope(ME)).toEqual({ $or: [{ user: ME }, { "parents.user": ME }] });
-  });
-
-  test("학부모 연결을 빼도 원본은 그대로다", () => {
-    const [plain] = withoutParentLinks([child]);
-    expect(plain.parents).toBeUndefined();
-    expect(plain.user).toBe("u-child");
-    expect(child.parents).toHaveLength(1);
   });
 
   test("요청의 학부모 목록: 중복은 합치고, 모양이 틀리거나 너무 많으면 거부", () => {

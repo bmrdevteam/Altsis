@@ -9,6 +9,8 @@
  * 이 파일은 DB를 부르지 않는다(시험이 DB 없이 돈다).
  */
 
+import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
+
 /** 학기 등록의 역할. 학부모는 학기에 등록돼야 그 학기의 보드·기록·문서를 본다. */
 export const REGISTRATION_ROLES = Object.freeze(["student", "teacher", "parent"]);
 
@@ -19,10 +21,18 @@ const OBJECT_ID = /^[0-9a-f]{24}$/i;
 const idText = (value) => String(value?._id ?? value ?? "");
 
 /**
- * 학부모 전용 계정인지. 교사이면서 학부모인 사람은 전용 계정이 아니다(학교 구성원이므로 제한하지 않고,
- * 자녀 연결로 학부모 경로만 더 얻는다).
+ * 계정 등급이나 소속으로 이미 학교를 운영하는 사람인지. 이런 계정은 학부모 전용이 될 수 없다.
+ * 학기 등록만 보고 정하면, 자녀의 학부모로 등록된 관리자가 관리 API에서 통째로 잠긴다.
  */
-export const isParentAccount = (user) => user?.isParent === true;
+const isSchoolStaffAccount = (user) =>
+  ["owner", "admin", "manager"].includes(user?.auth) || hasAnySchoolManagerRole(user);
+
+/**
+ * 학부모 전용 계정인지. 교사이면서 학부모인 사람은 전용 계정이 아니다(학교 구성원이므로 제한하지 않고,
+ * 자녀 연결로 학부모 경로만 더 얻는다). 관리자도 같다.
+ * 저장된 표시(isParent)만 믿지 않고 지금 등급을 함께 본다: 표시가 붙은 뒤 관리자가 된 계정도 바로 풀린다.
+ */
+export const isParentAccount = (user) => user?.isParent === true && !isSchoolStaffAccount(user);
 
 /**
  * 계정을 만들 때의 학부모 전용 표시.
@@ -67,42 +77,21 @@ export const toParentEntries = (users) =>
 /**
  * 등록 기록에 따라 학부모 전용 계정이어야 하는지.
  * 학부모 등록만 있으면 전용 계정이고, 교사·학생 등록이 하나라도 있으면 아니다. 등록이 없으면 지금 값을 둔다.
+ * 관리자(아카데미·학교)는 등록과 상관없이 전용 계정이 아니다.
  * @param {string[]} roles 그 사용자의 모든 학기 등록 역할
- * @param {boolean} current 지금 값
+ * @param {{ isParent?: boolean, auth?: string, schools?: object[] }} user 지금 계정
  */
-export const parentAccountFromRoles = (roles, current = false) => {
+export const parentAccountFromRoles = (roles, user = {}) => {
+  if (isSchoolStaffAccount(user)) return false;
   const list = roles || [];
-  if (list.length === 0) return Boolean(current);
+  if (list.length === 0) return user?.isParent === true;
   return list.every((role) => role === "parent");
 };
 
-/**
- * 학부모에게 보이는 등록만 남긴다: 자기 등록과 자녀의 등록.
- * @param {object[]} registrations
- * @param {unknown} userId
- */
-export const registrationsVisibleToParent = (registrations, userId) => {
-  const me = idText(userId);
-  return (registrations || []).filter(
-    (reg) => idText(reg?.user) === me || isParentOf(reg, me)
-  );
-};
-
-/** 학부모에게 보이는 등록의 DB 조건(registrationsVisibleToParent와 같은 뜻). */
+/** 학부모에게 보이는 등록의 DB 조건: 자기 등록과 자녀의 등록(항목은 services/registrationAccess.js). */
 export const parentRegistrationScope = (userId) => ({
   $or: [{ user: userId }, { "parents.user": userId }],
 });
-
-/**
- * 등록 목록에서 학부모 연결을 뺀다(학교 관리자와 학부모 본인이 아닌 사람에게 보낼 때).
- * @param {object[]} registrations mongoose 문서 또는 평범한 객체
- */
-export const withoutParentLinks = (registrations) =>
-  (registrations || []).map((reg) => {
-    const plain = typeof reg?.toObject === "function" ? reg.toObject() : { ...reg };
-    delete plain.parents;
-    return plain;
-  });
 
 const READ = Object.freeze(["GET"]);
 const ANY = Object.freeze(["GET", "POST", "PUT", "PATCH", "DELETE"]);
