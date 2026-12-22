@@ -25,6 +25,18 @@ export const listOpenReminders = async (academyId, user, { limit = OPEN_REMINDER
     .lean();
 
 /**
+ * 기본 목록: 끝내지 않은 리마인더 가운데 이미 지난 것과 24시간 안의 것(#2537).
+ * 예전에는 지난 것 중 알림을 아직 안 보낸 것만 담아, 알림이 간 뒤 끝내지 않은 리마인더가 기본 목록에서 빠졌다.
+ * @returns {Promise<object[]>}
+ */
+export const listSoonReminders = async (academyId, user, { now = new Date(), limit = OPEN_REMINDER_LIMIT } = {}) =>
+  Reminder(academyId)
+    .find({ user: user._id, completed: false, reminderTime: { $lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) } })
+    .sort({ reminderTime: 1 })
+    .limit(Math.max(1, Math.min(OPEN_REMINDER_LIMIT, Number(limit) || OPEN_REMINDER_LIMIT)))
+    .lean();
+
+/**
  * 완료 표시한 본인 리마인더(최근 알림 시각 먼저). 완료 뒤에는 되돌리거나 지울 길이 없어 시험·잘못 만든 리마인더가 남았다(#1224 13라운드).
  * @returns {Promise<object[]>}
  */
