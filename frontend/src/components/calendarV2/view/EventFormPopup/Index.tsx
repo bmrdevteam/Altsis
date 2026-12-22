@@ -9,6 +9,7 @@ import style from "./style.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
+import { moveStart, endsBeforeStart } from "./eventFormDates";
 
 type Props = {
   setPopupActive: (active: boolean) => void;
@@ -213,8 +214,12 @@ const Index = (props: Props) => {
     !!recurrenceEndDate &&
     recurrenceEndDate < startDate;
 
+  // 시작 날짜 칸은 하나, 옮기면 종료도 같은 날수만큼(#2533 #2538)
+  const moveStartDate = moveStart(startDate, setStartDate, setEndDate);
+  const isEndBeforeStart = recurrenceType === "none" && endsBeforeStart({ startDate, startTime, endDate, endTime, isAllDay });
   const handleSave = () => {
     if (!title.trim()) return;
+    if (isEndBeforeStart) return;
     if (recurrenceType === "weekly" && daysOfWeek.length === 0) return;
     if (isRecurrenceEndDateInvalid) return;
 
@@ -289,7 +294,7 @@ const Index = (props: Props) => {
             disabled={
               !title.trim() ||
               (recurrenceType === "weekly" && daysOfWeek.length === 0) ||
-              isRecurrenceEndDateInvalid
+              isRecurrenceEndDateInvalid || isEndBeforeStart
             }
           >
             {props.mode === "edit" ? "수정" : "저장"}
@@ -403,11 +408,8 @@ const Index = (props: Props) => {
               <span className={style.dateLabel}>시작</span>
               <Input
                 type="date"
-                defaultValue={startDate}
-                onChange={(e: any) => {
-                  setStartDate(e.target.value);
-                  setEndDate(e.target.value);
-                }}
+                value={startDate}
+                onChange={(e: any) => moveStartDate(e.target.value)}
               />
               {!isAllDay && (
                 <Input
@@ -440,8 +442,8 @@ const Index = (props: Props) => {
               <span className={style.dateLabel}>시작</span>
               <Input
                 type="date"
-                defaultValue={startDate}
-                onChange={(e: any) => setStartDate(e.target.value)}
+                value={startDate}
+                onChange={(e: any) => moveStartDate(e.target.value)}
               />
               {!isAllDay && (
                 <Input
@@ -455,7 +457,7 @@ const Index = (props: Props) => {
               <span className={style.dateLabel}>종료</span>
               <Input
                 type="date"
-                defaultValue={endDate}
+                value={endDate}
                 onChange={(e: any) => setEndDate(e.target.value)}
               />
               {!isAllDay && (
@@ -471,14 +473,11 @@ const Index = (props: Props) => {
 
         {recurrenceType !== "none" && (
           <>
-            <div className={style.row}>
-              <Input
-                label="반복 시작일"
-                type="date"
-                defaultValue={startDate}
-                onChange={(e: any) => setStartDate(e.target.value)}
-              />
-            </div>
+            {recurrenceType === "weekly" && (
+              <div className={style.row}>
+                <Input label="반복 시작일" type="date" value={startDate} onChange={(e: any) => moveStartDate(e.target.value)} />
+              </div>
+            )}
             <div className={style.row}>
               <Input
                 label="반복 종료일"

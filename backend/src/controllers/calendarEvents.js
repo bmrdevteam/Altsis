@@ -9,6 +9,7 @@ import { logger } from "../log/logger.js";
 import { isParentAccount } from "../services/parentAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
+import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
 import {
   FIELD_REQUIRED,
   FIELD_INVALID,
@@ -105,6 +106,9 @@ export const create = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("school") });
     }
     eventData.school = req.body.school;
+    if (eventData.end < eventData.start) {
+      return res.status(400).send({ message: EVENT_END_BEFORE_START });
+    }
 
     if (req.body.recurrence) {
       eventData.recurrence = {
@@ -382,6 +386,9 @@ export const update = async (req, res) => {
     // personal 등으로 scope가 바뀌지 않더라도, school이 아니면 강제 OFF
     if (event.scope !== "school") {
       event.notifySchool = false;
+    }
+    if (event.end < event.start) {
+      return res.status(400).send({ message: EVENT_END_BEFORE_START });
     }
 
     await event.save();
@@ -761,7 +768,7 @@ async function updateOneOccurrence(req, res, event) {
   }
   const data = detachedEventData(event, skipped.span, req.body);
   if (!(data.end >= data.start)) {
-    return res.status(400).send({ message: "끝 시각이 시작 시각보다 늦어야 합니다." });
+    return res.status(400).send({ message: EVENT_END_BEFORE_START });
   }
   const academyId = req.user.academyId;
   const single = await CalendarEvent(academyId).create(data);
@@ -780,23 +787,10 @@ async function updateOneOccurrence(req, res, event) {
  * 회차 계산은 utils/calendarRecurrence.js 하나를 Alter 일정 도구와 함께 쓴다.
  */
 function expandRecurringEvent(event, queryStart, queryEnd) {
-  // Pre-compute shared fields once (avoid per-instance object spread)
+  // 회차는 반복 일정의 모든 칸을 그대로 담는다(반복이 아닌 일정과 같게). 예전에는 칸을 골라 담아
+  // 리마인더·시작 알림·학교 알림이 빠졌고, 「반복 전체」 수정 창이 꺼진 값으로 열려 그대로 저장됐다(#2534).
   const sharedFields = {
-    _id: event._id,
-    title: event.title,
-    description: event.description,
-    isAllDay: event.isAllDay,
-    scope: event.scope,
-    school: event.school,
-    user: event.user,
-    recurrence: event.recurrence,
-    color: event.color,
-    sourceType: event.sourceType,
-    sourceId: event.sourceId,
-    syllabusId: event.syllabusId,
-    calendarId: event.calendarId,
-    createdAt: event.createdAt,
-    updatedAt: event.updatedAt,
+    ...event,
     recurrenceParentId: event._id,
     isRecurrenceInstance: true,
   };

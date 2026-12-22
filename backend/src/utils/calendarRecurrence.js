@@ -64,6 +64,43 @@ export const occurrenceOn = (event, occurrence) => {
   return recurrenceSpans(event, dayStart, dayEnd).find((span) => occurrenceDateKey(span.start) === key) || null;
 };
 
+/**
+ * 반복 종료일: 그 한국 날짜의 끝까지(#2535). 화면은 종료일을 그날 0시 UTC(한국 9시)로 저장해,
+ * 9시보다 늦은 마지막 날 회차가 빠졌다. 종료일은 날짜로 견준다.
+ */
+const recurrenceEndOf = (event) => {
+  const raw = event?.recurrence?.endDate;
+  if (!raw) return null;
+  const key = occurrenceDateKey(raw);
+  if (!key) return null;
+  return new Date(fromWall(new Date(`${key}T00:00:00.000Z`)).getTime() + DAY_MS - 1);
+};
+
+/** 첫 회차 벽시계 시각에서 k번째 회차. 매달은 그달에 없는 날이면 그달 마지막 날로. */
+const nthWall = (startWall, type, k) => {
+  if (type === "daily") return new Date(startWall.getTime() + k * DAY_MS);
+  if (type === "weekly") return new Date(startWall.getTime() + 7 * k * DAY_MS);
+  if (type !== "monthly") return k === 0 ? startWall : null;
+  const y = startWall.getUTCFullYear();
+  const m = startWall.getUTCMonth() + k;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const day = Math.min(startWall.getUTCDate(), lastDay);
+  return new Date(Date.UTC(y, m, day, startWall.getUTCHours(), startWall.getUTCMinutes(), startWall.getUTCSeconds(), startWall.getUTCMilliseconds()));
+};
+
+/** 기간 시작 바로 앞 회차 번호(오래된 반복 일정도 처음부터 세지 않게). */
+const firstIndexNear = (startWall, type, fromWall) => {
+  const gap = fromWall.getTime() - startWall.getTime();
+  if (gap <= 0) return 0;
+  if (type === "daily") return Math.max(0, Math.floor(gap / DAY_MS) - 1);
+  if (type === "weekly") return Math.max(0, Math.floor(gap / (7 * DAY_MS)) - 1);
+  if (type === "monthly") {
+    const months = (fromWall.getUTCFullYear() - startWall.getUTCFullYear()) * 12 + fromWall.getUTCMonth() - startWall.getUTCMonth();
+    return Math.max(0, months - 1);
+  }
+  return 0;
+};
+
 const expandSpans = (event, queryStart, queryEnd, { max = Infinity } = {}) => {
   const eventStart = new Date(event?.start);
   const eventEnd = new Date(event?.end);
@@ -73,7 +110,7 @@ const expandSpans = (event, queryStart, queryEnd, { max = Infinity } = {}) => {
     return eventEnd >= queryStart && eventStart <= queryEnd ? [{ start: eventStart, end: eventEnd }] : [];
   }
   const duration = eventEnd.getTime() - eventStart.getTime();
-  const recurrenceEnd = event.recurrence.endDate ? new Date(event.recurrence.endDate) : queryEnd;
+  const recurrenceEnd = recurrenceEndOf(event) ?? queryEnd;
   const effectiveEnd = recurrenceEnd < queryEnd ? recurrenceEnd : queryEnd;
   const spans = [];
 
@@ -100,19 +137,17 @@ const expandSpans = (event, queryStart, queryEnd, { max = Infinity } = {}) => {
     return spans.sort((a, b) => a.start - b.start).slice(0, max);
   }
 
-  // 매일·매달·요일 없는 매주: 시작 회차부터 차례로(화면 API와 같은 비교).
-  let current = new Date(eventStart);
-  let guard = 0;
-  while (current <= effectiveEnd && spans.length < max && guard < 5000) {
-    guard += 1;
+  // 매일·매달·요일 없는 매주: k번째 회차를 늘 첫 회차에서 센다(#2535). 앞 회차에 한 달을 더하면
+  // 31일 일정이 2월에 3월 3일로 넘어가고 그 뒤로 3일에 머물렀다. 그달에 없는 날이면 그달 마지막 날.
+  const startWall = toWall(eventStart);
+  const first = firstIndexNear(startWall, type, toWall(new Date(queryStart.getTime() - duration)));
+  for (let k = first; k < first + 5000 && spans.length < max; k += 1) {
+    const wall = nthWall(startWall, type, k);
+    if (!wall) break;
+    const current = fromWall(wall);
+    if (current > effectiveEnd) break;
     const end = new Date(current.getTime() + duration);
-    if (end >= queryStart && current <= queryEnd) spans.push({ start: new Date(current), end });
-    const wall = toWall(current);
-    if (type === "daily") wall.setUTCDate(wall.getUTCDate() + 1);
-    else if (type === "weekly") wall.setUTCDate(wall.getUTCDate() + 7);
-    else if (type === "monthly") wall.setUTCMonth(wall.getUTCMonth() + 1);
-    else break;
-    current = fromWall(wall);
+    if (end >= queryStart && current <= queryEnd) spans.push({ start: current, end });
   }
   return spans;
 };

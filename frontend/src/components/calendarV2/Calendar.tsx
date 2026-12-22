@@ -683,7 +683,7 @@ const Calender = (props: Props) => {
     const endParts = (eventItem.eventEndText || eventItem.endTimeText).split(" ");
 
     const defaults: EventFormData = {
-      title: eventItem.title.replace(/\(\d+\/\d+\)$/, "").trim(),
+      title: eventItem.title, // 사용자가 쓴 「(1/2)」를 지우던 줄을 뺌: 화면은 제목에 표시를 붙이지 않는다(#2534)
       description: eventItem.description || "",
       startDate: startParts[0],
       startTime: startParts[1] || "09:00",
