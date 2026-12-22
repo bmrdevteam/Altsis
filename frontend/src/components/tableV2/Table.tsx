@@ -1,3 +1,4 @@
+import { rowForHandler } from "./rowForHandler";
 import React, {
   DragEvent,
   useCallback,
@@ -1151,7 +1152,7 @@ const Table = (props: Props) => {
                             className={style.item}
                             key={index}
                             onClick={() => {
-                              val.onClick && val.onClick(row);
+                              val.onClick && val.onClick(rowForHandler(row));
                             }}
                           >
                             <span
@@ -1198,7 +1199,7 @@ const Table = (props: Props) => {
                                       val.status[`${row[val.key]}`].onClick
                                     ) {
                                       val.status[`${row[val.key]}`].onClick?.(
-                                        row
+                                        rowForHandler(row)
                                       );
                                     }
 
@@ -1468,7 +1469,7 @@ const Table = (props: Props) => {
                             }}
                             className={style.item}
                             key={index}
-                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(row) }}
+                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(rowForHandler(row)) }}
                           >
                             {val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`]}
                             {val.byteCalc && (
