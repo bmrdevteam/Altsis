@@ -43,6 +43,7 @@ import {
 } from "../messages/index.js";
 import { postMulter, isImageFile } from "../_s3/postMulter.js";
 import { canSignPostFile } from "../services/postFileAccess.js";
+import { sniffImageMime } from "../utils/imageSniff.js";
 import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
@@ -892,7 +893,7 @@ export const uploadFile = async (req, res) => {
 /**
  * @memberof APIs.PostAPI
  * @function viewFile API
- * @description 게시글 파일 인라인 보기 (302 리다이렉트)
+ * @description 게시글 이미지 인라인 보기. 이미지가 아닌 파일은 403 (내려받기 링크는 RSignedUrlPostFile)
  * @version 1.0.0
  *
  * @param {Object} req
@@ -906,8 +907,7 @@ export const viewFile = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("key") });
     }
 
-    const keys = req.query.key.split("/");
-    if (keys[1] !== "posts") {
+    if (typeof req.query.key !== "string" || req.query.key.split("/")[1] !== "posts") {
       return res.status(400).send({ message: FIELD_INVALID("key") });
     }
 
@@ -915,7 +915,15 @@ export const viewFile = async (req, res) => {
       .getObject({ Bucket: fileBucket, Key: req.query.key })
       .promise();
 
-    res.set("Content-Type", data.ContentType);
+    // 로그인 없이 열리는 주소라 이미지만 내보낸다(본문·첨부 이미지 보기). 다른 파일은 열람 권한을 확인하는
+    // 내려받기 링크(signPostFile)로 받는다. 이름이나 저장된 형식이 아니라 실제 바이트로 판정한다.
+    const imageType = sniffImageMime(data.Body);
+    if (!imageType) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    res.set("Content-Type", imageType);
+    res.set("X-Content-Type-Options", "nosniff");
     res.set("Content-Length", String(data.ContentLength));
     res.set("Cache-Control", "public, max-age=86400");
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
