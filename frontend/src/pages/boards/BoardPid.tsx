@@ -339,6 +339,7 @@ const BoardPid = () => {
               })
               .catch(ALERT_ERROR);
           }}
+          onDeleted={() => navigate("/boards")}
           onDuplicateRequest={() => {
             setShowManagePopup(false);
             setShowDuplicateFlow(true);

@@ -67,6 +67,11 @@ const CommandPalette = ({ onClose }: Props) => {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Esc는 결과가 없어도 닫는다(#2475: 결과 0개면 Esc를 보기 전에 끝났다).
+    if (e.key === "Escape") {
+      onClose();
+      return;
+    }
     const total = navigableCount;
     if (total === 0) return;
 
@@ -102,9 +107,6 @@ const CommandPalette = ({ onClose }: Props) => {
             selectItem(flatResults[idx]);
           }
         }
-        break;
-      case "Escape":
-        onClose();
         break;
     }
   };

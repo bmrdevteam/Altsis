@@ -33,7 +33,9 @@ export const restoreMarkdownCode = (
 ): string => {
   let next = text;
   for (let i = preserved.length - 1; i >= 0; i -= 1) {
-    next = next.replace(placeholderAt(i), preserved[i]);
+    // 함수로 넘긴다: 글자로 넘기면 코드 속 $`·$'·$&·$$를 바꾸기 기호로 읽어 앞 글이 되풀이되고 $가 줄었다(#2482).
+    const code = preserved[i];
+    next = next.replace(placeholderAt(i), () => code);
   }
   return next;
 };

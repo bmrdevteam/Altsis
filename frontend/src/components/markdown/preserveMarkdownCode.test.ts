@@ -34,6 +34,26 @@ describe("preserveMarkdownCode", () => {
   });
 });
 
+describe("코드 속 $ 기호 (#2482)", () => {
+  test("$로 끝나는 인라인 코드·$$·$'·$&·$`가 든 코드를 글자 그대로 되돌린다", () => {
+    const src = [
+      "앞 문단 글",
+      "인라인 `$x$` 끝",
+      "```sh",
+      "echo '$'",
+      "합계 $$ 와 $& 와 $` 끝",
+      "```",
+    ].join("\n");
+    const { withPlaceholders, preserved } = preserveMarkdownCode(src);
+    expect(restoreMarkdownCode(withPlaceholders, preserved)).toBe(src);
+    const viewed = preprocessMarkdownForViewer(src);
+    expect(viewed.split("앞 문단 글").length).toBe(2);
+    expect(viewed).toContain("`$x$`");
+    expect(viewed).toContain("echo '$'");
+    expect(viewed).toContain("합계 $$ 와 $& 와 $` 끝");
+  });
+});
+
 describe("escapeHtmlTags", () => {
   test("escapes anchors but keeps strong", () => {
     const src =
