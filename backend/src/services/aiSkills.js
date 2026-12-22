@@ -3153,9 +3153,9 @@ export const executeFormResponseDraftSkill = async ({
         const refine = docResponseRefinePlan({ writeMode, template, current: currentStr });
         const baseDocument = refine ? refine.base : pickDocResponseBase({ writeMode, template, current: currentStr });
         docResponseBases[String(f.fieldId)] = baseDocument;
-        if (refine) docResponseKeep[String(f.fieldId)] = refine.currentValues;
+        if (refine?.currentValues) docResponseKeep[String(f.fieldId)] = refine.currentValues;
         const slotDesc = describeDocResponseSlotsForPrompt(baseDocument);
-        if (refine) slotDesc.list = describeRefineSlots(baseDocument, refine.currentValues);
+        if (refine) slotDesc.list = describeRefineSlots(baseDocument, refine.currentValues, !!currentStr.trim()); // 맞추지 못한 옛 응답은 참고만(#2481)
         if (slotDesc.list) {
           anyDocSlots = true;
           if (slotDesc.inferred) anyInferredSlots = true;

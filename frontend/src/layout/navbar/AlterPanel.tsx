@@ -3844,7 +3844,7 @@ const AlterPanel = ({ onClose }: Props) => {
       formResponseTargetFieldIds.length > 0
         ? formResponseTargetFieldIds.length
         : formResponseWritableFields.length,
-    formResponseFillEmptyOnly,
+    formResponseFillEmptyOnly, formResponseWriteMode, formResponseFields: formResponseWritableFields,
     formResponsePastCount: pastResponsesShown(pastResponses),
     activityFormTypeLabel: activityFormTypeLabel(activityFormType),
     activityWriteMode,

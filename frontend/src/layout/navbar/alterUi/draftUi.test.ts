@@ -231,6 +231,16 @@ describe("alterModeLabel / prep summary", () => {
     ).toEqual(["학생 8", "빈 칸만"]);
   });
 
+  test("응답 초안은 접혀도 쓰는 방식을 보인다(#2481)", () => {
+    const tpl = "| 제목 | |";
+    const parts = (formResponseWriteMode: "create" | "refine", currentValue: unknown) =>
+      buildPrepSummaryParts({ prepKind: "form-response", formResponseWriteMode, formResponseFieldCount: 1, formResponseFields: [{ type: "docResponse", template: tpl, currentValue }] });
+    expect(parts("refine", "| 제목 | 옛 기안 |")).toEqual(["다듬기", "필드 1"]);
+    expect(parts("refine", tpl)).toEqual(["양식에 채우기", "필드 1"]);
+    expect(parts("refine", "")).toEqual(["양식에 채우기", "필드 1"]);
+    expect(parts("create", "| 제목 | 옛 기안 |")).toEqual(["새 작성", "필드 1"]);
+  });
+
   test("adminFormTypeLabel", () => {
     expect(adminFormTypeLabel("timetable")).toBe("시간표");
     expect(adminFormTypeLabel("syllabus")).toBe("강의계획서");
