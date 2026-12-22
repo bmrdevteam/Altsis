@@ -11,6 +11,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { copyClipBoard } from "functions/functions";
 import useMaterialAPI from "hooks/useMaterialAPI";
+import useResponseExport from "pages/boards/altBoard/useResponseExport";
 import { TMaterial } from "types/material";
 import {
   HOME_LABELS,
@@ -32,18 +33,24 @@ type Props = {
   home: TMaterialHome;
   /** 출처 화면으로 옮겨 갈 때(팝업 닫기 등) */
   onLeave?: () => void;
+  /**
+   * 고르기 모드: 내가 낸 활동 응답만 보여 주고, 누르면 열지 않고 이 함수로 넘긴다
+   * (다른 응답으로 불러오기, pages/boards/altBoard/useImportResponse).
+   */
+  onPick?: (item: TMaterial) => void;
 };
 
 const SEARCH_DELAY_MS = 300;
 const COPIED_NOTICE_MS = 1500;
 
-const MaterialList = ({ home, onLeave }: Props) => {
+const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
     useMaterialAPI();
   const { currentSchool, currentSeason } = useAuth();
   const alter = useAlterOptional();
   const navigate = useAppNavigate();
   const prefix = useAppPrefix();
+  const { exportResponse } = useResponseExport();
 
   const [wide, setWide] = useState(false);
   const [kind, setKind] = useState<TKindFilter>("all");
@@ -57,6 +64,8 @@ const MaterialList = ({ home, onLeave }: Props) => {
   const requestRef = useRef(0);
 
   const homeKey = home.scope === "board" ? home.boardId : home.roomId;
+  const picking = Boolean(onPick);
+  const askedKind: TKindFilter = picking ? "response" : kind;
   const schoolId = currentSchool?._id;
   const seasonId = currentSeason?._id;
 
@@ -74,7 +83,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
           query: materialQuery({
             home,
             wide,
-            kind,
+            kind: askedKind,
             q,
             schoolId,
             seasonId,
@@ -94,7 +103,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
     },
     // home은 부모가 매번 새 객체로 줄 수 있어 homeKey로 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [home.scope, homeKey, wide, kind, q, schoolId, seasonId],
+    [home.scope, homeKey, wide, askedKind, q, schoolId, seasonId],
   );
 
   useEffect(() => {
@@ -104,7 +113,11 @@ const MaterialList = ({ home, onLeave }: Props) => {
     };
   }, [load]);
 
-  const kinds = kindOptions(home, wide);
+  const kinds = picking ? [] : kindOptions(home, wide);
+  // 가져올 수 있는 것은 활동 응답뿐이다(글 설문 응답은 칸 구조가 다르다).
+  const shown = picking
+    ? items.filter((item) => item.source.type === "form")
+    : items;
 
   const leaveTo = (path: string) => {
     onLeave?.();
@@ -132,8 +145,10 @@ const MaterialList = ({ home, onLeave }: Props) => {
     if (path) leaveTo(path);
   };
 
-  const open = (item: TMaterial) =>
-    item.kind === "file" ? download(item) : openSource(item);
+  const open = (item: TMaterial) => {
+    if (onPick) return onPick(item);
+    return item.kind === "file" ? download(item) : openSource(item);
+  };
 
   const hide = async (item: TMaterial) => {
     if (!window.confirm("이 파일을 삭제하시겠습니까?")) return;
@@ -157,6 +172,17 @@ const MaterialList = ({ home, onLeave }: Props) => {
     const result = await copyClipBoard(link);
     if (typeof result === "string") setCopiedId(item.id);
     else ALERT_ERROR(result);
+  };
+
+  /** 내 활동 응답을 파일로 내보낸다(다른 학원에서 불러오기). */
+  const exportFile = async (item: TMaterial) => {
+    const { rowId, formId } = item.source;
+    if (!rowId || !formId) return;
+    try {
+      await exportResponse(rowId, formId);
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
   };
 
   const canOpenSource = (item: TMaterial) =>
@@ -216,13 +242,13 @@ const MaterialList = ({ home, onLeave }: Props) => {
         </label>
       </div>
 
-      {items.length === 0 ? (
+      {shown.length === 0 ? (
         <div className={style.empty} role="status">
           {isLoading ? "불러오는 중..." : "자료가 없습니다"}
         </div>
       ) : (
         <ul className={style.list}>
-          {items.map((item) => (
+          {shown.map((item) => (
             <li key={item.id} className={style.row}>
               <span className={`${style.kind} ${style[item.kind]}`}>
                 {KIND_LABELS[item.kind]}
@@ -235,7 +261,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
               >
                 {item.name}
               </button>
-              {canOpenSource(item) ? (
+              {!picking && canOpenSource(item) ? (
                 <button
                   type="button"
                   className={style.source}
@@ -250,7 +276,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
               <span className={style.date}>{formatDate(item.date)}</span>
               <span className={style.size}>{formatSize(item.size)}</span>
               <span className={style.actions}>
-                {sourcePath(item) && (
+                {!picking && sourcePath(item) && (
                   <button
                     type="button"
                     className={style.iconBtn}
@@ -265,7 +291,18 @@ const MaterialList = ({ home, onLeave }: Props) => {
                     />
                   </button>
                 )}
-                {item.mine && (
+                {!picking && item.source.type === "form" && (
+                  <button
+                    type="button"
+                    className={style.iconBtn}
+                    title="내보내기"
+                    aria-label={`${item.name} 내보내기`}
+                    onClick={() => exportFile(item)}
+                  >
+                    <Svg type="download" width="16px" height="16px" />
+                  </button>
+                )}
+                {!picking && item.mine && (
                   <button
                     type="button"
                     className={`${style.iconBtn} ${style.danger}`}
@@ -286,7 +323,7 @@ const MaterialList = ({ home, onLeave }: Props) => {
         {copiedId ? "링크를 복사했습니다" : ""}
       </span>
 
-      {nextBefore && items.length > 0 && (
+      {nextBefore && (shown.length > 0 || picking) && (
         <button
           type="button"
           className={style.more}

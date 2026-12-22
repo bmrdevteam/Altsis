@@ -1,0 +1,167 @@
+/**
+ * 작성 화면의 「불러오기」(#2386): 다른 양식에 낸 내 응답을 고르거나, 다른 학원에서 내보낸 응답 파일을 올려,
+ * 이름과 종류가 같은 빈 칸을 채운다. 칸 맞추기 규칙은 importResponse.ts, 파일 모양은 responseFile.ts에 있다.
+ * AltFormRenderer가 큰 파일이라 단추와 고르기 창을 여기 둔다.
+ */
+import {
+  ChangeEvent,
+  Dispatch,
+  ReactNode,
+  SetStateAction,
+  useRef,
+  useState,
+} from "react";
+import MaterialList from "components/material/MaterialList";
+import Popup from "components/popup/Popup";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { TAltForm } from "types/altForm";
+import { TMaterial } from "types/material";
+import { ImportField, mapImportedResponse } from "./importResponse";
+import {
+  RESPONSE_FILE_EXTENSION,
+  RESPONSE_FILE_MAX_BYTES,
+  parseResponseFile,
+} from "./responseFile";
+import boardStyle from "./altBoard.module.scss";
+import style from "./importResponse.module.scss";
+
+type FormData = Record<string, any>;
+
+export const useImportResponse = (
+  form: TAltForm | null | undefined,
+  data: FormData,
+  setData: Dispatch<SetStateAction<FormData>>,
+  setDirty: (dirty: boolean) => void,
+): {
+  /** 넓은 화면의 작업 레일에 넣을 단추 */
+  action: {
+    key: string;
+    icon: string;
+    label: string;
+    shortLabel: string;
+    onClick: () => void;
+  };
+  /** 레일이 없는 좁은 화면의 단추(show일 때만)와 고르기 창 */
+  inline: (show: boolean) => ReactNode;
+} => {
+  const { AltFormAPI, AltSheetRowAPI } = useAPIv2();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /** 맞는 빈 칸을 채우고 창을 닫는다. 채울 칸이 없으면 알리고 창을 그대로 둔다. */
+  const fill = (
+    sourceFields: ImportField[],
+    sourceData: Record<string, unknown> | null | undefined,
+  ) => {
+    if (!form) return;
+    const { data: filled } = mapImportedResponse({
+      sourceFields,
+      sourceData,
+      targetFields: form.fields,
+      currentData: data,
+    });
+    if (Object.keys(filled).length === 0) {
+      window.alert("불러올 칸이 없습니다.");
+      return;
+    }
+    setData((current) => ({ ...current, ...filled }));
+    setDirty(true);
+    setIsOpen(false);
+  };
+
+  const pick = async (item: TMaterial) => {
+    const { rowId, formId } = item.source;
+    if (!form || !rowId || !formId || isLoading) return;
+    setIsLoading(true);
+    try {
+      const [{ row }, { form: sourceForm }] = await Promise.all([
+        AltSheetRowAPI.RAltSheetRow({ params: { _id: rowId } }),
+        AltFormAPI.RAltForm({ params: { _id: formId } }),
+      ]);
+      fill(sourceForm.fields, row?.data);
+    } catch (err) {
+      ALERT_ERROR(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /** 다른 학원에서 내보낸 응답 파일. 남이 만든 파일일 수 있어 모양을 확인한 것만 쓴다. */
+  const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const parsed =
+      file.size <= RESPONSE_FILE_MAX_BYTES
+        ? parseResponseFile(await file.text())
+        : null;
+    if (!parsed) {
+      window.alert("불러올 수 없는 파일입니다.");
+      return;
+    }
+    fill(parsed.fields, parsed.data);
+  };
+
+  const LABEL = "내 응답 불러오기";
+  const open = () => setIsOpen(true);
+
+  return {
+    action: {
+      key: "import",
+      icon: "move_to_inbox",
+      label: LABEL,
+      shortLabel: "불러오기",
+      onClick: open,
+    },
+    inline: (show) => (
+      <>
+        {show && (
+          <div
+            className={`${style.row} ${boardStyle.noPrint} ${boardStyle.hideWhenRail}`}
+          >
+            <button
+              type="button"
+              className={boardStyle.reviewReuseBtn}
+              title={LABEL}
+              onClick={open}
+            >
+              불러오기
+            </button>
+          </div>
+        )}
+        {isOpen && form && (
+          <Popup
+            setState={() => setIsOpen(false)}
+            closeBtn
+            title="불러오기"
+            style={{ maxWidth: "640px", width: "100%", height: "560px" }}
+          >
+            <div className={style.fileRow}>
+              <button
+                type="button"
+                className={boardStyle.reviewReuseBtn}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                파일에서
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={`${RESPONSE_FILE_EXTENSION},application/json`}
+                aria-label="응답 파일"
+                hidden
+                onChange={readFile}
+              />
+            </div>
+            <MaterialList
+              home={{ scope: "board", boardId: form.board }}
+              onPick={pick}
+            />
+          </Popup>
+        )}
+      </>
+    ),
+  };
+};
