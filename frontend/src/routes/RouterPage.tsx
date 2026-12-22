@@ -90,6 +90,7 @@ import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
 import UrlContextSync from "./UrlContextSync";
+import useServerTheme from "contexts/useServerTheme";
 import {
   AdminFallback,
   HideOnPublicApp,
@@ -100,6 +101,7 @@ import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
 function RouterPage() {
   const { currentUser, currentSchool } = useAuth();
+  useServerTheme(currentUser ? `${currentUser.academyId}/${currentUser._id}` : undefined); // 로그인한 사람의 서버 테마(#2496)
 
   /** Home path for authenticated users (used to redirect away from login) */
   const getHomePath = (): string => {
