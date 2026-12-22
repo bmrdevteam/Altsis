@@ -37,3 +37,13 @@ describe("한글에 붙은 굵게 표시(2026-12-12 실측: 회의록에 ** 기�
     expect(fixCjkEmphasis(text)).toBe(text);
   });
 });
+
+describe("지어 쓴 카드 꼬리표(#1969)", () => {
+  test("글에 남은 카드 꼬리표는 지우고 코드 블록 안은 그대로 둔다", async () => {
+    const { chatMarkdown, dropCardMarkup } = await import("../answerFormat.js");
+    const text = '아래 확인 카드를 눌러 주세요.\n\n<card tool="학교 링크" quote="[피클 시험] 66R 링크 고침">링크 삭제</card>\n\n끝.';
+    expect(chatMarkdown(text)).toBe("아래 확인 카드를 눌러 주세요.\n\n끝.");
+    expect(dropCardMarkup('앞 <card type="action" tool="학기 준비"/> 뒤')).toBe("앞  뒤");
+    expect(chatMarkdown("```html\n<card>예시</card>\n```")).toBe("```html\n<card>예시</card>\n```");
+  });
+});

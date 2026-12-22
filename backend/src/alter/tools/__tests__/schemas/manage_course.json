@@ -15,12 +15,13 @@
         "classroom",
         "time",
         "rename",
+        "subject",
         "delete"
       ],
-      "description": "invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"
+      "description": "invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, subject 교과목, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"
     },
     "students": {
-      "description": "invite: 초대할 학생 이름",
+      "description": "초대할 학생 이름",
       "maxItems": 30,
       "type": "array",
       "items": {
@@ -30,13 +31,13 @@
       }
     },
     "limit": {
-      "description": "limit: 새 수강정원(0은 제한 없음)",
+      "description": "새 수강정원(0은 제한 없음)",
       "type": "integer",
       "minimum": 0,
       "maximum": 999
     },
     "classroom": {
-      "description": "classroom: 새 강의실 이름(빈 글은 강의실 없음)",
+      "description": "새 강의실 이름(빈 글은 없음)",
       "type": "string",
       "maxLength": 40
     },
@@ -52,6 +53,12 @@
     },
     "title": {
       "description": "새 이름",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "subject": {
+      "description": "새 교과목",
       "type": "string",
       "minLength": 1,
       "maxLength": 80
