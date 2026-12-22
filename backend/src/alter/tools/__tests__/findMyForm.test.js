@@ -42,7 +42,7 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
         loadAccessibleAltBoardFormsContext: async () => ({
           boards: [board],
           forms: [
-            form("f2", "교외 현장체험학습 신청서", { fields: [{ type: "approval" }] }),
+            form("f2", "교외 현장체험학습 신청서", { fields: [{ type: "approval" }], createdAt: "2026-12-22T04:03:12Z" }),
             form("f9", "현장체험학습 앱", { kind: "app" }),
           ],
           schoolRole: "teacher",
@@ -53,7 +53,8 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
     board.creator = "u1";
     const out = await findMyForm.handler(ctx, { query: "현장체험학습 신청서" });
     expect(ctx.turnFacts.formLookedUp).toBe(true);
-    expect(out.forms).toEqual([{ form: "교외 현장체험학습 신청서", board: "교무 결재", approval: true }]);
+    // 만든 시각도 준다: 「최신순」을 물으면 「시각 정보 없음」이었다(#1873 74R).
+    expect(out.forms).toEqual([{ form: "교외 현장체험학습 신청서", board: "교무 결재", created: expect.stringContaining("13:03"), approval: true }]);
     expect(out.links).toEqual([
       { kind: "page", title: "교외 현장체험학습 신청서", path: "/boards/b1?form=f2&mode=respond#활동", continues: true },
     ]);
