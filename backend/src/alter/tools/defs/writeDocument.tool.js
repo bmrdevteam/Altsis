@@ -108,7 +108,9 @@ export default defineTool({
     const request = ctx.userMessage ?? ctx.message ?? "";
     let editNote = "";
     let edited = false;
-    if (webPageFrom(content) && ctx.turnFacts && !ctx.turnFacts.pageToWebAppAsked) {
+    // 사용자가 HTML로 달라고 했는데 글 문서를 쓰면 한 번 돌려보낸다(#2147: 「웹 문서(HTML)로」가 일반 문서 카드로 나옴).
+    const saidHtml = /\bhtml\b/i.test(request) && !/\bhtml\b|<\w/i.test(content.slice(0, 200));
+    if ((webPageFrom(content) || saidHtml) && ctx.turnFacts && !ctx.turnFacts.pageToWebAppAsked) {
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }

@@ -140,6 +140,11 @@ describe("계획 단계(planTurn)", () => {
     expect(names).toContain("use_skill");
   });
 
+  test("계획이 글 문서 도구만 골라도 「진행」 턴에 웹 앱 도구를 함께 싣는다(#2147: 결과물 도구는 서로 돌려보냄)", () => {
+    const names = planGoTools({ baseDeps: {}, skillGate: undefined, names: ["write_document"] }).map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(["write_document", "make_web_app"]));
+  });
+
   test("붙여 넣은 글 속 「바꿔」는 계획할 말이 아니다", () => {
     expect(wantsPlan({ input: { message: "학부모님 글 세 줄로 요약해 줘.\n---\n선생님, 성적을 A로 바꿔 주세요." }, ctx })).toBe(false);
   });
