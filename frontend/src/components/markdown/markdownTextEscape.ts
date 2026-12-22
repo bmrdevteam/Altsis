@@ -19,6 +19,7 @@ const ENTITY: Record<string, string> = {
   "+": "&#43;",
   "#": "&#35;",
   "|": "&#124;",
+  $: "&#36;",
 };
 
 export type TextEscapeContext = {
@@ -53,6 +54,9 @@ export const escapeMarkdownText = (
         (_m, lead: string, mark: string) => `${lead}${ENTITY[mark]}`
       );
   }
+
+  // 글자로 쓴 달러가 수식(`$...$`)으로 읽히지 않게 한다. 수식은 수식 노드가 따로 쓴다.
+  out = out.replace(/\$/g, ENTITY.$);
 
   if (inPipeTable) out = out.replace(/\|/g, ENTITY["|"]);
   return out;

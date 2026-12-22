@@ -84,6 +84,12 @@ export const structuralCases: StructuralCase[] = [
   { name: "꺾쇠와 태그 모양 글자", content: [paragraph([text("<b>태그</b> a < b > c <3")])] },
   { name: "HTML 엔티티 모양 글자", content: [paragraph([text("A&B &amp; &lt; &#39; &nbsp;")])] },
   { name: "역슬래시", content: [paragraph([text("C:\\Users\\선생님 \\* \\n")])] },
+  { name: "달러 기호 두 개 사이 글자", content: [paragraph([text("입장료 $5, 점심 $6")])] },
+  { name: "달러 기호와 수식이 함께", content: [paragraph([text("값 $5 "), { type: "mathInline", attrs: { latex: "x^2" } }, text(" 값 $6")])] },
+  { name: "수식 모양 글자", content: [paragraph([text("$x^2$ 라고 쓰면 수식이 된다")])] },
+  { name: "달러 두 개로 감싼 문단", content: [paragraph([text("$$ 특가 $$")])] },
+  { name: "정렬 문단 안 달러 기호", content: [paragraph([text("입장료 $5, 점심 $6")], { textAlign: "center" })] },
+  { name: "제목 안 달러 기호", content: [heading(2, [text("$5 와 $6")])] },
   { name: "멘션 모양 글자", content: [paragraph([text("@[이름](아이디) 처럼 쓴 글")])] },
   { name: "문단 첫 글자가 기호", content: [paragraph([text("1. 목록이 아님")]), paragraph([text("- 목록이 아님")]), paragraph([text("# 제목이 아님")]), paragraph([text("> 인용이 아님")]), paragraph([text("+ 더하기")]), paragraph([text("1) 번호")])] },
   { name: "주소를 그대로 쓴 글", content: [paragraph([text("https://example.com/a_b 로 오세요")])] },
@@ -146,6 +152,8 @@ export const structuralCases: StructuralCase[] = [
   { name: "셀 안 목록·두 문단", content: [table([row([cell([paragraph([text("첫")]), paragraph([text("둘")])]), cell([list("bulletList", [item([paragraph([text("항목")])])])])])])] },
   { name: "셀 안 정렬 문단·색 글자", content: [table([row([cell([paragraph([text("가운데", [style({ color: "#e03131" })])], { textAlign: "center" })]), cell([paragraph()])])])] },
   { name: "셀 안 엔티티 모양 글자", content: [table([row([cell([paragraph([text("머리")])], {}, "tableHeader")]), row([cell([paragraph([text("A&amp;B &#124;")])])])])] },
+  { name: "파이프 표 칸 안 달러 기호와 수식", content: [table([row([cell([paragraph([text("머리")])], {}, "tableHeader")]), row([cell([paragraph([{ type: "mathInline", attrs: { latex: "x^2" } }, text(" $5 와 $6")])])])])] },
+  { name: "스타일 표 칸 안 달러 기호와 수식", content: [table([row([cell([paragraph([{ type: "mathInline", attrs: { latex: "x^2" } }, text(" $5 와 $6")])], { backgroundColor: "#ffec99" })])])] },
   { name: "셀 안 연속 공백", content: [table([row([cell([paragraph([text("머리")])], {}, "tableHeader")]), row([cell([paragraph([text("가   나")])])])])] },
   { name: "표 안 표", content: [table([row([cell([table([row([cell([paragraph([text("안")])])])])])])])] },
   { name: "표와 표 사이 빈 문단", content: [table([row([cell([paragraph([text("1")])])])]), paragraph(), table([row([cell([paragraph([text("2")])])])])] },
@@ -180,14 +188,6 @@ export const normalizedCases: NormalizedCase[] = [
 
 /**
  * 아직 고치지 못한 손실. 시험은 「여전히 잃는다」를 확인하므로, 고치면 여기서 지워야 통과한다.
- * 새로 넣지 않는다. 줄이기만 한다.
+ * 새로 넣지 않는다. 지금은 비어 있고, 비어 있어야 한다.
  */
-export const knownLosses: Array<StructuralCase & { reason: string }> = [
-  {
-    name: "달러 기호 두 개 사이 글자",
-    reason:
-      "`$5 ... $6`을 인라인 수식으로 읽는다. 불러온 뒤 글자에서 수식을 찾는 단계(transformSpecialNodes)가 " +
-      "이스케이프를 알지 못해, 수식 찾기를 불러오기 단계로 옮겨야 고칠 수 있다",
-    content: [paragraph([text("입장료 $5, 점심 $6")])],
-  },
-];
+export const knownLosses: Array<StructuralCase & { reason: string }> = [];
