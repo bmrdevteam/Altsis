@@ -26,6 +26,7 @@ import Svg from "assets/svg/Svg";
 import Autofill from "components/input/Autofill";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { MarkdownEditor } from "components/markdown";
+import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import usePostEditGuard from "./usePostEditGuard";
@@ -221,7 +222,7 @@ const PostCreate = ({
   useEffect(() => {
     if (embedded) return;
     if (!importRef.current || !boardId) return;
-    localStorage.removeItem(`editor-draft-${boardId}-new`);
+    removeEditorDraft(`${boardId}-new`);
     navigate(location.pathname + location.search, {
       replace: true,
       state: null,
@@ -655,7 +656,7 @@ const PostCreate = ({
         });
         if (!saved) return;
         if (boardId) {
-          localStorage.removeItem(`editor-draft-${boardId}-${postId || "new"}`);
+          removeEditorDraft(`${boardId}-${postId || "new"}`);
         }
         setIsDraft(asDraft);
         if (visibility === "public") {
@@ -678,7 +679,7 @@ const PostCreate = ({
           },
         });
         if (boardId) {
-          localStorage.removeItem(`editor-draft-${boardId}-new`);
+          removeEditorDraft(`${boardId}-new`);
         }
         editGuard.markCreated();
         setIsDraft(asDraft);
