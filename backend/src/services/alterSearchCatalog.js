@@ -31,7 +31,7 @@ import {
   evalColumnsFromItems,
   pickEvalColumnValues,
 } from "./alterSearchPeek.js";
-import { SEARCH_TABLE_ROW_CAP } from "./alterSearchSql.js";
+import { SEARCH_TABLE_ROW_CAP, searchTimeText } from "./alterSearchSql.js";
 import { withAccountGrade } from "./alterSearchAccountGrade.js";
 import { archiveTeacherAccess, managerCanUseArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
 import {
@@ -663,9 +663,7 @@ const loadForms = async ({
   if (!boards.length) return [];
   const boardIds = boards.map((b) => b._id);
   const boardById = new Map(boards.map((board) => [idStr(board._id), board]));
-  const titleFilter = mongoFilter?.title
-    ? { title: mongoFilter.title }
-    : {};
+  const titleFilter = mongoFilter?.title ? { title: mongoFilter.title } : {};
   const forms = await AltForm(academyId)
     .find(
       mergeQueryAnd(
@@ -689,11 +687,13 @@ const mapFormRows = (forms, boards) => {
     board_id: idStr(f.board),
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
+    description: clip(f.description || "", 200), // 「설명에 … 든 양식」·「최신순」을 표에서 답하게(#1873)
+    created_at: searchTimeText(f.createdAt),
     question_count: countFormQuestions(f), // 안내 글은 질문이 아니다(#1242)
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,
-    close_at: f.settings?.closeAt ? String(f.settings.closeAt) : "",
+    close_at: searchTimeText(f.settings?.closeAt),
   }));
 };
 
@@ -759,7 +759,7 @@ const loadFormRows = async ({
         respondent_id: idStr(row._respondent),
         respondent_login: row._respondentId || "",
         respondent_name: row._respondentName || "",
-        submitted_at: row._submittedAt ? String(row._submittedAt) : "",
+        submitted_at: searchTimeText(row._submittedAt),
         answers_json: cellText(values),
       },
     ];
@@ -780,7 +780,7 @@ export const mapOneFormSearchRow = (form, row, fieldColumns) => {
     respondent_id: idStr(row._respondent),
     respondent_login: row._respondentId || "",
     respondent_name: row._respondentName || "",
-    submitted_at: row._submittedAt ? String(row._submittedAt) : "",
+    submitted_at: searchTimeText(row._submittedAt),
     ...flat,
     answers_json: cellText(residual),
   };

@@ -9,7 +9,8 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
-import { quoteWith } from "../../core/particle.js";
+import { particle, quoteWith } from "../../core/particle.js";
+import { twinTail } from "../lib/postTwins.js";
 import { canDeletePost, canPinPost } from "../../policy/postManageAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -17,6 +18,7 @@ import { boardLabel } from "../lib/boardTargets.js";
 import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
 import { isLive, readPost } from "../lib/savedRead.js";
+import { commitActivityPin, isActivityPin, proposeActivityPin } from "../lib/activityPinPost.js";
 
 const input = z
   .object({
@@ -30,9 +32,9 @@ const stamp = (post) => `${idText(post)}:${post.isDraft ? "d" : "p"}:${post.isPi
 
 const plan = async (ctx, data) => {
   const picked = await chooseReadablePost(ctx, data, { what: "어느 글인지" });
-  if (picked.error) return { error: picked.error, ask: picked.ask };
+  if (picked.error) return { error: picked.error, ask: picked.ask, missing: true };
   const { post, entry } = picked.hit;
-  const where = `「${boardLabel(entry.board)}」 보드의 ${quoteWith(post.title, "을/를")}`;
+  const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")}`;
   if (data.action === "delete") {
     if (!canDeletePost(ctx.user, post, entry.board)) return { error: "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다. 이 글은 지울 수 없습니다." };
     const steps = post.isDraft
@@ -56,7 +58,7 @@ export default defineTool({
   name: "manage_post", mcp: "off",
   label: "보드 글 관리",
   activity: "보드 글 다루는 중",
-  description: "볼 수 있는 보드 글 하나를 지우거나(delete), 보드 목록 맨 위에 고정·해제합니다(pin·unpin, 학교 관리자). 확인 카드를 누르면 실행됩니다.",
+  description: "볼 수 있는 보드 글 하나를 지우거나(delete) 보드 목록 맨 위에 고정·해제합니다(pin·unpin, 학교 관리자). 활동 이름이면 내 활동 목록에 고정·해제. 확인 카드를 누르면 실행됩니다.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,
@@ -76,6 +78,9 @@ export default defineTool({
   include: (deps = {}) => wantsBoardWork(deps, "board"),
   async propose(ctx, data) {
     const result = await plan(ctx, data);
+    // 글을 못 찾은 고정·해제는 같은 이름의 활동 고정일 수 있다(#1970, 화면의 「상단에 고정」은 둘 다에 있다).
+    const activity = result.missing && !result.ask ? await proposeActivityPin(ctx, data) : null;
+    if (activity) return activity;
     if (result.error) return { error: "INVALID_INPUT", summary: result.error, ...(result.ask ? { ask: result.ask } : {}) };
     if (result.same) return { read: true, summary: result.summary };
     return {
@@ -85,6 +90,7 @@ export default defineTool({
     };
   },
   async commit(ctx, data, { pin } = {}) {
+    if (isActivityPin(pin)) return commitActivityPin(ctx, data, pin);
     const picked = await chooseReadablePost(ctx, { post: data.post, board: data.board });
     if (picked.error) throw new AlterError("FORBIDDEN", 403, picked.error);
     const { post, entry } = picked.hit;
