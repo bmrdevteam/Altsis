@@ -41,7 +41,7 @@ describe("read_alter_audits(#1098)", () => {
     const { out } = await run({ auth: "admin" }, { day: "2026-12-14" });
     expect(out.confirmations).toMatchObject({ total: 3, counts: { "대기 중": 1, 승인: 1, "기한 지남": 1 }, pendingNow: 1 });
     expect(out.confirmations.pendingRows[0]).toBe("12-14 22:30 · 관리자뮤즈 · manage_form · write · 대기 중");
-    expect(out.summary).toContain("확인 요청(확인 카드) 2026-12-14: 3건(대기 중 1, 승인 1, 기한 지남 1), 지금 대기 중 1건.");
+    expect(out.summary).toContain("확인 요청(확인 카드) 2026-12-14: 3건(대기 중 1, 승인 1, 기한 지남 1). 날짜와 상관없이 지금 열려 있는 카드 1건.");
   });
 
   test("확인 요청을 못 읽으면 없다고 하지 않는다", async () => {
@@ -88,5 +88,27 @@ describe("확인 카드 상태(#1098)", () => {
     expect(confirmationState({ consumed: true, status: "pending" }, now)).toBe("consumed");
     expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T12:00:00Z" }, now)).toBe("expired");
     expect(confirmationState({ status: "pending", expiresAt: "2026-12-14T14:00:00Z" }, now)).toBe("pending");
+  });
+});
+
+describe("감사 로그 총계는 기간 전체를 센 값(#1924)", () => {
+  test("목록이 최근 기록만 있어도 총계·판정별 수는 tally로, 열린 카드는 따로 센 수로", async () => {
+    const ctx = {
+      user: { _id: "u", auth: "admin" },
+      academyId: "acad1",
+      deps: {
+        viewAlterAudits: async (input) => {
+          expect(input).toMatchObject({ skipViews: true, tally: true });
+          return { records: rows.slice(0, 2), tally: { execute: 165, propose: 26, deny: 2 } };
+        },
+        viewAlterConfirmations: async () => ({ records: confirmRows, all: confirmRows, pending: confirmRows.slice(0, 1), pendingTotal: 52 }),
+      },
+    };
+    const out = await tool.handler(ctx, { day: "2026-12-14" });
+    expect(out.total).toBe(193);
+    expect(out.counts).toEqual({ 실행: 165, 제안: 26, 거절: 2 });
+    expect(out.confirmations.pendingNow).toBe(52);
+    const writes = await tool.handler(ctx, { day: "2026-12-14", filter: "write" });
+    expect(writes.total).toBe(191);
   });
 });
