@@ -273,6 +273,35 @@ describe("all scope", () => {
   });
 });
 
+describe("a page is filled before it is returned", () => {
+  test("a search across many Alter drafts shows its matches at once, with nothing left to load", async () => {
+    const talk = await insert(AlterConversation, { user: me._id, school: school._id, title: "주간 계획" });
+    const named = await insert(AlterConversation, { user: me._id, school: school._id, title: "햇살겨울 안내문" });
+    for (let n = 1; n <= 8; n += 1) {
+      await insert(AlterMessage, { conversation: talk._id, role: "assistant", draft: { title: `계획 ${n}` }, createdAt: day(10 + n) });
+    }
+    await insert(AlterMessage, { conversation: talk._id, role: "assistant", draft: { title: "햇살겨울 캠프 초안" }, createdAt: day(3) });
+    await insert(AlterMessage, { conversation: named._id, role: "assistant", draft: { kind: "document" }, createdAt: day(2) });
+
+    const page = await list({ scope: "all", school: String(school._id), q: "햇살겨울", limit: "3" });
+    expect(names(page)).toEqual(["햇살겨울 캠프 초안", "햇살겨울 안내문"]);
+    expect(page.nextBefore).toBeNull();
+  });
+
+  test("items hidden from me do not leave a short page with more to load", async () => {
+    // 최근 글 6건은 남의 비공개 글이라 걸러진다. 그 아래의 내가 볼 수 있는 파일 2건이 첫 쪽에 나와야 한다.
+    for (let n = 1; n <= 6; n += 1) {
+      await insert(Post, { board: board._id, isActive: true, isDraft: true, title: `비공개 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `숨김 ${n}.pdf`, key: `k/posts/h${n}.pdf` }], createdAt: day(10 + n) });
+    }
+    for (let n = 1; n <= 2; n += 1) {
+      await insert(Post, { board: board._id, isActive: true, title: `안내 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `보임 ${n}.pdf`, key: `k/posts/v${n}.pdf` }], createdAt: day(n) });
+    }
+    const page = await list({ scope: "board", board: String(board._id), limit: "3" });
+    expect(names(page)).toEqual(["보임 2.pdf", "보임 1.pdf"]);
+    expect(page.nextBefore).toBeNull();
+  });
+});
+
 describe("file links and hiding", () => {
   const link = (id, user = me, features = ON) => resolveMaterialFile({ academyId, user, features, id });
 
