@@ -12,6 +12,7 @@
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import encrypt from "mongoose-encryption";
+import { encryptedProjection } from "../utils/encryptedProjection.js";
 
 /**
  * @memberof Models.Archive
@@ -48,6 +49,7 @@ archiveSchema.index(
   { unique: true }
 );
 
+archiveSchema.plugin(encryptedProjection, { encryptedFields: ["data"] });
 archiveSchema.plugin(encrypt, {
   encryptionKey: process.env["ENCKEY_A"],
   signingKey: process.env["SIGKEY_A"],

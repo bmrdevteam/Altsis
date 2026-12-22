@@ -13,6 +13,7 @@
  */
 import mongoose from "mongoose";
 import encrypt from "mongoose-encryption";
+import { encryptedProjection } from "../utils/encryptedProjection.js";
 import { conn } from "../_database/mongodb/index.js";
 
 const personSchema = mongoose.Schema(
@@ -95,6 +96,7 @@ docIssueSchema.index({ school: 1, no: 1 }, { unique: true });
 docIssueSchema.index({ "target.registration": 1, form: 1, edition: -1 });
 docIssueSchema.index({ "target.user": 1, issuedAt: -1 });
 
+docIssueSchema.plugin(encryptedProjection, { encryptedFields: ["render"] });
 docIssueSchema.plugin(encrypt, {
   encryptionKey: process.env["ENCKEY_A"],
   signingKey: process.env["SIGKEY_A"],

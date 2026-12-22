@@ -3,6 +3,7 @@
  * 판정은 enrollmentAccess가 DB 없이 하고, 여기서는 읽기만 맡는다. 컨트롤러(controllers/enrollments.js)가 부른다.
  */
 
+import _ from "lodash";
 import { Enrollment, Registration, Season, Syllabus } from "../models/index.js";
 import {
   checkEnrollmentTarget,
@@ -62,4 +63,22 @@ export const listEnrollmentsFor = async (user, rawQuery) => {
 
   const enrollments = await Enrollment(academyId).find(access.filter).select("-evaluation").lean();
   return { status: 200, body: { enrollments: hideOthersPrivateFields(enrollments, user._id) } };
+};
+
+/**
+ * 한 학생의 한 학기 수강과 그 수업들(GET /syllabuses?season&student).
+ * 누구의 수강을 어디까지 보는지는 수강 목록(listEnrollmentsFor)과 같은 판정 하나를 쓴다.
+ *
+ * @param {{ _id: unknown, academyId: string, auth?: string, schools?: unknown[] }} user req.user
+ * @param {Record<string, unknown>} rawQuery req.query
+ * @returns {Promise<{ status: number, body: object }>}
+ */
+export const listStudentCoursesFor = async (user, rawQuery) => {
+  const { status, body } = await listEnrollmentsFor(user, _.pick(rawQuery, ["season", "student"]));
+  if (status !== 200) return { status, body };
+  const enrollments = body.enrollments.map((enrollment) => _.omit(enrollment, "info"));
+  const syllabuses = await Syllabus(user.academyId)
+    .find({ _id: { $in: enrollments.map((enrollment) => enrollment.syllabus) } })
+    .select("-info");
+  return { status, body: { syllabuses, enrollments } };
 };

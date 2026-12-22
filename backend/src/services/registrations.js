@@ -157,13 +157,13 @@ export const resolveParentEntries = async (academyId, userIds) => {
  */
 export const syncParentAccountFlag = async (academyId, userId) => {
   const [user, registrations] = await Promise.all([
-    User(academyId).findById(userId).select("isParent").lean(),
+    User(academyId).findById(userId).select("isParent auth schools").lean(),
     Registration(academyId).find({ user: userId }).select("role").lean(),
   ]);
   if (!user) return;
   const next = parentAccountFromRoles(
     registrations.map((reg) => reg.role),
-    user.isParent === true
+    user
   );
   if (next !== (user.isParent === true)) {
     await User(academyId).updateOne({ _id: userId }, { $set: { isParent: next } });
