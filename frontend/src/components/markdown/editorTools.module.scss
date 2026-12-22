@@ -239,6 +239,14 @@
   flex: 1;
 }
 
+// 고른 글자 수. 고른 글은 Alter에 함께 넘어간다.
+.selectionCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-1);
+  white-space: nowrap;
+}
+
 .charCount {
   padding: 0 4px;
   font-size: 12px;
