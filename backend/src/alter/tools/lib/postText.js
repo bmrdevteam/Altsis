@@ -104,3 +104,18 @@ export const withLineBreaks = (asked) => {
     ...(typeof data.append === "string" ? { append: keepLineBreaks(data.append) } : {}),
   };
 };
+
+/**
+ * 고친 본문이 지금 본문의 줄을 대부분 그대로 둔 부분 고치기인가. 그렇다면 모델은 이미 본문을 보고 고친 것이라
+ * 「지금 본문 먼저 보기」를 건너뛴다. 예전에는 이번 턴 첫 고치기면 늘 본문만 보여 주고 다시 부르라 했는데,
+ * 표 칸 하나 바꾸기에서 모델이 다시 부르지 않아 카드 없이 끝났다(#2151 70R). 줄 셋 이상인 본문에서 바꾼 줄이 적을 때만.
+ */
+export const keepsMostLines = (before, after) => {
+  const lines = (text) => String(text || "").split("\n").map((line) => line.trim()).filter(Boolean);
+  const old = lines(before);
+  if (old.length < 3) return false;
+  const now = new Set(lines(after));
+  const kept = old.filter((line) => now.has(line)).length;
+  return kept >= old.length - 2 && kept / old.length >= 0.6;
+};
+

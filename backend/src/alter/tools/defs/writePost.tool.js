@@ -19,7 +19,7 @@ import { callController } from "../lib/controllerCall.js";
 import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
-import { bodyChange, chars, firstLine, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
+import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -261,7 +261,7 @@ const plan = async (ctx, asked) => {
   if (ctx.writeTurn && !ctx.writeTurn.seenPosts) ctx.writeTurn.seenPosts = new Set();
   const seen = ctx.writeTurn ? ctx.writeTurn.seenPosts : null;
   const touchesBody = data.content !== undefined || Boolean(data.append);
-  if ((!data.title && !touchesBody) || (touchesBody && seen && !seen.has(stamp(post)))) {
+  if ((!data.title && !touchesBody) || (touchesBody && seen && !seen.has(stamp(post)) && !keepsMostLines(post.content, data.content))) { // 부분 고치기는 본 것으로(#2151)
     seen?.add(stamp(post));
     const body = String(post.content || "");
     const shown = body.length > READ_MAX ? `${body.slice(0, READ_MAX)}\n…(뒤 ${chars(body.slice(READ_MAX))}자 생략)` : body;
