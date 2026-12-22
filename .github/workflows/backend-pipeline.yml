@@ -4,6 +4,12 @@ on:
   push:
     branches: [backend]
 
+# 같은 서버로 가는 배포는 한 번에 하나만 돈다. 늦게 시작한 배포가 먼저 끝나 앞 커밋이 새 커밋을 덮던 것(#2490).
+# 도는 배포는 끊지 않고(반쯤 올라간 서버가 남지 않게), 기다리는 것 가운데 마지막 커밋만 돈다.
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
 jobs:
   backend-CI:
     name: backend-CI
