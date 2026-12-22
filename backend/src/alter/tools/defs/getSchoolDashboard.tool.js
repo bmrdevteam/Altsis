@@ -17,7 +17,7 @@ const PARTS = ["summary", "seasons", "traffic", "ai", "storage"];
 const DEFAULT_PARTS = ["summary", "seasons", "traffic", "ai"];
 const TOP_USERS = 5;
 const TOP_FEATURES = 5;
-const ACADEMY_ONLY = "접속·AI 사용량·저장 공간은 기록에 학교 구분이 없어, 대시보드 범위를 「이 학교」로 두든 「아카데미 전체」로 두든 늘 아카데미 전체 수치입니다. 범위를 바꿔도 달라지지 않습니다.";
+const ACADEMY_ONLY = "접속·AI 사용량·저장 공간은 기록에 학교 구분이 없어, 대시보드 범위를 「이 학교」로 두든 「아카데미 전체」로 두든 늘 아카데미 전체 수치입니다. 범위를 바꿔도 달라지지 않고, 이 학교만의 접속·AI·저장 공간 수치는 Altsis 어디에도 없습니다.";
 const NOT_MANAGER = "학교 대시보드는 그 학교 관리자만 볼 수 있습니다. 이 계정으로는 수치를 읽지 않았습니다.";
 
 const input = z

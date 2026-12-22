@@ -791,7 +791,7 @@ const Table = (props: Props) => {
         </thead>
         <tbody>
           {props.header.filter((h) => h.type === "rowEdit").length > 0 && (
-            <tr key={"tableAddRow"}>
+            <tr key={"tableAddRow"} data-alter-add-row>
               {props.header.map((val, index) => {
                 switch (val.type) {
                   case "checkbox":
