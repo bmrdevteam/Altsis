@@ -15,6 +15,7 @@ import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
 import { readyExceptionTool, seasonPartLine, seasonPartPreread } from "../lib/seasonPart.js";
+import { withoutQuoted } from "../../core/quotedName.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -77,7 +78,8 @@ export default defineTool({
     // query가 무언가를 찾았으면 같은 영역(일정·활동·학기…)의 설정만 더한다. "금요일로 마감"의 '요일' 같은 곁말이 딴 영역을 끌어오지 않게.
     const fromQuery = matchSettings(args.query);
     const areas = new Set(fromQuery.map((s) => s.area));
-    const fromMessage = matchSettings(ctx.userMessage || "").filter((s) => !areas.size || areas.has(s.area));
+    // 따옴표 이름은 설정 말이 아니다: 「수행평가 결과 통지표」의 「평가」가 평가 권한 설정을 끌어왔다(#1159 80R).
+    const fromMessage = matchSettings(withoutQuoted(ctx.userMessage)).filter((s) => !areas.size || areas.has(s.area));
     const matched = [...fromQuery, ...fromMessage.filter((s) => !fromQuery.includes(s))].slice(0, 6);
     // 한 보드의 채팅·알림을 말하면 같은 이름의 학교 설정(학교 전체)은 빼고 manage_board로 돌린다(settingsCatalog BOARD_TWINS).
     const onBoard = boardScoped(ctx);
@@ -96,7 +98,7 @@ export default defineTool({
       const outside = boundary ? `${boundary.reason} 대신: ${insteadText(boundary)}. ` : "";
       return {
         // 없는 화면 이름("AI 사용량 관리")을 짓지 않게, 위치는 제품 안내에서 확인한 이름만 쓰라고 결과가 말한다(#966).
-        summary: `${outside}맞는 설정을 찾지 못했습니다.${known} 화면 위치는 search_product_guide로 확인한 메뉴·탭 이름만 안내하고, 찾지 못하면 위치를 모른다고 말합니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
+        summary: `${outside}맞는 설정을 찾지 못했습니다.${known} 양식·보드·수업 한 건에 딸린 값(예: 출력 양식의 문서 발급 설정)은 설정이 아니라 그 자료의 값이라 search_school_data 표 열로 읽습니다(관리자 양식은 admin_forms 표 issue 열). 화면 위치는 search_product_guide로 확인한 메뉴·탭 이름만 안내하고, 찾지 못하면 위치를 모른다고 말합니다. Alter가 바꿀 수 있는 설정: ${SETTINGS.map((s) => s.label).join(", ")}`,
         settings: SETTINGS.map(brief),
         ...(place.links.length ? { links: place.links } : {}),
       };
