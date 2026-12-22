@@ -63,6 +63,11 @@ describe("커널: 생성 도우미", () => {
     expect(mapProviderError({ status: 403 })).toBe(AI_ERRORS.INVALID_API_KEY);
     expect(mapProviderError({ code: "AI_TIMEOUT", status: 404 })).toBe(AI_ERRORS.GENERATION_FAILED);
     expect(mapProviderError(null)).toBe(AI_ERRORS.GENERATION_FAILED);
+    // 거절·한도·제공자 오류를 나눈다(#2480): 모두 「잠시 후 다시」로 나가 까닭이 남지 않았다.
+    expect(mapProviderError({ status: 400 })).toBe(AI_ERRORS.REQUEST_REJECTED);
+    expect(mapProviderError({ status: 429 })).toBe(AI_ERRORS.RATE_LIMITED);
+    expect(mapProviderError({ status: 503 })).toBe(AI_ERRORS.PROVIDER_DOWN);
+    expect(mapProviderError({ status: 504 })).toBe(AI_ERRORS.GENERATION_FAILED);
   });
 });
 

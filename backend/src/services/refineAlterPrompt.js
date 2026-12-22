@@ -17,6 +17,7 @@ import {
 } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { logAIUsage } from "./aiUsage.js";
+import { mapProviderError } from "./aiDrafts/kernel/generation.js";
 import {
   ALTER_HOWTO_EXAMPLE_PROMPTS,
   ALTER_SAFETY_ETHICS,
@@ -52,11 +53,7 @@ const WRITE_MODE_LABELS = {
   sameText: "동일 문구",
 };
 
-const mapProviderError = (err) => {
-  if (err.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
-  if (err.status === 401 || err.status === 403) return AI_ERRORS.INVALID_API_KEY;
-  return AI_ERRORS.GENERATION_FAILED;
-};
+// 제공자 오류 종류는 한 곳(aiDrafts/kernel/generation.js)에서 정한다(#2480).
 
 /**
  * 모델 출력에서 요청문만 남긴다.
