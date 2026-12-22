@@ -231,7 +231,7 @@ export const runTool = async (tool, ctx, rawArgs) => {
  */
 export const RUNTIME_FIELDS = Object.freeze([
   "name", "label", "activity", "description", "permission", "readOnly", "effect", "meta", "untrustedOutput",
-  "chatOnly", "promptHints", "notFor", "stores", "makes", "modelTier", "parameters", "arguments",
+  "chatOnly", "promptHints", "notFor", "stores", "makes", "findsWith", "modelTier", "parameters", "arguments",
 ]);
 /** 실행 고리에 넘기지 않는 칸(실행·미리 읽기는 아래에서 deps를 묶어 따로 만든다). */
 export const SERVER_ONLY_FIELDS = Object.freeze([
