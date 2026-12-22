@@ -15,7 +15,7 @@ import { screenValueNote } from "../lib/screenValues.js";
 import { aiModelLine } from "../lib/aiModelLine.js";
 import { memoryPlace } from "../lib/memoryStores.js";
 import { readyExceptionTool, seasonPartLine, seasonPartPreread } from "../lib/seasonPart.js";
-import { withoutQuoted } from "../../core/quotedName.js";
+import { quotedNames, withoutQuoted } from "../../core/quotedName.js";
 
 const brief = (s) => `${s.id}: ${s.label} [${s.valueHint}]`;
 
@@ -76,7 +76,8 @@ export default defineTool({
     if (syllabusField) return syllabusField;
     // 모델이 줄여 쓴 query만 보면 "주말은 안 보이게 하고 8시부터"의 한쪽만 찾는다. 사용자 말로도 찾아 합친다.
     // query가 무언가를 찾았으면 같은 영역(일정·활동·학기…)의 설정만 더한다. "금요일로 마감"의 '요일' 같은 곁말이 딴 영역을 끌어오지 않게.
-    const fromQuery = matchSettings(args.query);
+    // 모델이 query에 옮겨 적은 따옴표 이름도 뺀다: 「수행평가 결과 통지표 발급 설정」의 「평가」가 평가 권한을 끌어왔다(#1159 80R).
+    const fromQuery = matchSettings(quotedNames(ctx.userMessage).reduce((text, name) => text.split(name).join(" "), String(args.query || "")));
     const areas = new Set(fromQuery.map((s) => s.area));
     // 따옴표 이름은 설정 말이 아니다: 「수행평가 결과 통지표」의 「평가」가 평가 권한 설정을 끌어왔다(#1159 80R).
     const fromMessage = matchSettings(withoutQuoted(ctx.userMessage)).filter((s) => !areas.size || areas.has(s.area));
