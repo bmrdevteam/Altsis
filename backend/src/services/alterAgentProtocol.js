@@ -15,7 +15,7 @@ import { calendarLines } from "../alter/core/koDates.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
-import { createFinalChecks, joinOffer, mustReadNote } from "../alter/agent/finalChecks.js";
+import { checkBlock, createFinalChecks, joinOffer, mustReadNote } from "../alter/agent/finalChecks.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
@@ -752,7 +752,7 @@ export const runAgentLoop = async ({
             if (nudge.step) emit("step", { message: nudge.step, ...(nudge.detail ? { detail: nudge.detail } : {}) });
             if (nudge.base !== undefined) offerBase = nudge.base;
             if (nudge.finalOnly) finalOnly = true;
-            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: wrapToolResult(nudge.tag, nudge.payload) });
+            messages.push({ role: "assistant", content: turn.text }, { role: "user", content: checkBlock(nudge.tag, nudge.payload) });
             continue;
           }
           return done({ text: action.text, toolSteps, capped: false, steps });
@@ -835,7 +835,7 @@ export const runAgentLoop = async ({
     const closingLeftOut = finalChecks.closing(parsed.text, turnState()); // 멈춘 길의 답도 사실을 지킨다(#1475: 범위 수를 뒤집은 답)
     if (closingLeftOut) {
       emit("step", { message: "빠진 사실 넣는 중…", detail: closingLeftOut.detail });
-      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: wrapToolResult(closingLeftOut.tag, closingLeftOut.payload) });
+      messages.push({ role: "assistant", content: closing.text }, { role: "user", content: checkBlock(closingLeftOut.tag, closingLeftOut.payload) });
       const again = await ask(true), fixed = parseAgentAction(again.text);
       if (!again.toolCalls.length && fixed.type === "final" && fixed.text) return done({ text: fixed.text, toolSteps, capped: !ruled, steps });
     }
