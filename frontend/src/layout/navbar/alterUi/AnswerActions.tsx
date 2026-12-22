@@ -1,7 +1,11 @@
-import { type RefObject } from "react";
+import { type RefObject, useState } from "react";
 import AnswerIcon from "./answerIcons";
 import { answerShape } from "./answerExport";
 import useAnswerActions from "./useAnswerActions";
+import {
+  hasActiveEditor,
+  insertIntoActiveEditor,
+} from "components/markdown/extensions/selectionShare";
 import style from "./AnswerActions.module.scss";
 
 type Props = {
@@ -19,9 +23,12 @@ type Props = {
  */
 export const AnswerActions = ({ content, bodyRef, copyOnly }: Props) => {
   const { notice, busy, copy, download, print } = useAnswerActions(content, bodyRef);
+  const [inserted, setInserted] = useState(false);
   if (!content.trim()) return null;
   const shape = answerShape(content);
   const copied = notice?.tone === "done" && notice.text === "복사했어요";
+  // 글 에디터가 열려 있으면 답을 고른 자리(없으면 커서 자리)에 바로 넣을 수 있다.
+  const canInsert = !copyOnly && hasActiveEditor();
 
   return (
     <div className={style.bar}>
@@ -30,6 +37,17 @@ export const AnswerActions = ({ content, bodyRef, copyOnly }: Props) => {
           <AnswerIcon name={copied ? "check" : "copy"} />
           {copied ? "복사했어요" : "복사"}
         </button>
+        {canInsert ? (
+          <button
+            type="button"
+            className={style.barBtn}
+            onClick={() => setInserted(insertIntoActiveEditor(content))}
+            title="에디터의 고른 자리에 넣기(고른 것이 없으면 커서 자리)"
+          >
+            <AnswerIcon name={inserted ? "check" : "file"} />
+            {inserted ? "넣었어요" : "넣기"}
+          </button>
+        ) : null}
         {!copyOnly && shape.isDocument ? (
           <button type="button" className={style.barBtn} disabled={!!busy} onClick={() => void download("docx")} title="Word 문서(.docx)로 받기">
             <AnswerIcon name="file" />

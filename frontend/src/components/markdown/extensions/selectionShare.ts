@@ -26,6 +26,19 @@ export const getSharedSelectionText = (): string =>
     .slice(0, SHARED_SELECTION_MAX_CHARS)
     .join("");
 
+/** 글을 넣을 편집기가 열려 있는가. */
+export const hasActiveEditor = (): boolean =>
+  !!active && !active.isDestroyed && active.isEditable;
+
+/**
+ * 마지막으로 쓴 편집기의 고른 자리에 글(마크다운)을 넣는다. 고른 것이 없으면 커서 자리에 넣는다.
+ * 사용자가 누른 일이라 실행 취소 기록에 남는다(Ctrl+Z로 되돌린다).
+ */
+export const insertIntoActiveEditor = (markdown: string): boolean => {
+  if (!active || !hasActiveEditor() || !markdown.trim()) return false;
+  return active.chain().insertContent(markdown.trim()).run();
+};
+
 export const SelectionShare = Extension.create({
   name: "selectionShare",
 
