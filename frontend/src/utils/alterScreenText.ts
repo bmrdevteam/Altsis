@@ -73,7 +73,10 @@ export const tableText = (table: Element): string => {
   const single = (r: number) => cellsOf(rows[r]).length === 1;
   const notes = filled.map((row, r) => (r < headAt || (r > headAt && single(r)) ? row[0] : "")).filter(Boolean);
   const head = filled[headAt];
-  const body = filled.filter((_row, r) => r > headAt && !single(r));
+  // 글자가 하나도 없는 행은 새 항목을 넣는 입력 행이다. 행으로 세면 빈 링크 표를 「링크 1개」로 읽었다(#2442).
+  const rowsBelow = filled.filter((_row, r) => r > headAt && !single(r));
+  const body = rowsBelow.filter((row) => row.some(Boolean));
+  if (rowsBelow.length > body.length) notes.push(`(값 없는 입력 행 ${rowsBelow.length - body.length}개는 행으로 세지 않음)`);
   if (body.length > COMPACT_ROWS) return [...notes, compactTable(head, body)].join("\n");
   return [
     ...notes,
