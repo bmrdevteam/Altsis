@@ -279,9 +279,17 @@ const CoursePid = (props: Props) => {
     setEnrollmentList([...next]);
   };
 
-  const markEnrollmentSaved = (enrollmentId: string) => {
+  const evaluationOf = (row: any) => {
+    const evaluation: any = {};
+    for (const obj of fieldEvaluationList) evaluation[obj.text] = row[obj.key];
+    return evaluation;
+  };
+
+  /** 저장 응답이 오면 보낸 값과 지금 값이 같은 줄만 저장됨으로 둔다. 그 사이 다른 칸에 쓴 글이 저장 대상에서 빠졌다(#2477). */
+  const markEnrollmentSaved = (enrollmentId: string, sent: any) => {
+    const same = (row: any) => JSON.stringify(evaluationOf(row)) === JSON.stringify(sent);
     const next = enrollmentListRef.current.map((row) =>
-      row._id === enrollmentId ? { ...row, isModified: false } : row
+      row._id === enrollmentId && same(row) ? { ...row, isModified: false } : row
     );
     enrollmentListRef.current = next;
     setEnrollmentList([...next]);
@@ -441,13 +449,10 @@ const CoursePid = (props: Props) => {
     let saved = 0;
     let failed = 0;
     for (const row of rows) {
-      const evaluation: any = {};
-      for (const obj of fieldEvaluationList) {
-        evaluation[obj.text] = row[obj.key];
-      }
+      const evaluation = evaluationOf(row);
       try {
         await EnrollmentAPI.UEvaluation({ params: { _id: row._id }, data: { evaluation } });
-        markEnrollmentSaved(row._id);
+        markEnrollmentSaved(row._id, evaluation);
         saved += 1;
       } catch (_) {
         failed += 1;
@@ -457,10 +462,7 @@ const CoursePid = (props: Props) => {
   }
 
   const evaluationAction = (e: any) => {
-    const evaluation: any = {};
-    for (let obj of fieldEvaluationList) {
-      evaluation[obj.text] = e[obj.key];
-    }
+    const evaluation = evaluationOf(e);
     EnrollmentAPI.UEvaluation({
       params: {
         _id: e._id,
@@ -468,7 +470,7 @@ const CoursePid = (props: Props) => {
       data: { evaluation },
     })
       .then(() => {
-        markEnrollmentSaved(e._id);
+        markEnrollmentSaved(e._id, evaluation);
       })
       .catch((err: any) => {
         ALERT_ERROR(err);
@@ -1034,11 +1036,7 @@ const CoursePid = (props: Props) => {
                                       mergeEnrollmentRowsById(e);
                                       for (const item of e) {
                                         if (item.isModified === true) {
-                                          const evaluation: any = {};
-                                          for (const obj of fieldEvaluationList) {
-                                            evaluation[obj.text] =
-                                              item[obj.key];
-                                          }
+                                          const evaluation = evaluationOf(item);
                                           EnrollmentAPI.UEvaluation({
                                             params: {
                                               _id: item._id,
@@ -1046,7 +1044,7 @@ const CoursePid = (props: Props) => {
                                             data: { evaluation },
                                           })
                                             .then(() => {
-                                              markEnrollmentSaved(item._id);
+                                              markEnrollmentSaved(item._id, evaluation);
                                             })
                                             .catch((err: any) => {
                                               ALERT_ERROR(err);
