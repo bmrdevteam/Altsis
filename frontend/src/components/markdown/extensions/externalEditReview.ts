@@ -9,6 +9,7 @@
  * announceExternalEdit(이름)로 알린다. 알림 없는 바깥 변경(임시 저장 되살리기, 처음 불러오기)은 검토하지 않는다.
  */
 import { Extension, type Editor } from "@tiptap/core";
+import { dropEditorTrailingParagraph } from "../serializeEditorMarkdown";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
@@ -127,9 +128,13 @@ const childrenOf = (node: PMNode, from: number, to: number): PMNode[] => {
  * 블록 하나 안의 작은 차이도 그 블록 전체를 바뀐 것으로 본다.
  */
 export const diffTopLevelBlocks = (
-  before: PMNode,
-  after: PMNode
+  beforeDoc: PMNode,
+  afterDoc: PMNode
 ): ReviewHunk[] => {
+  // 편집기가 스스로 붙인 끝 빈 문단은 견주지 않는다(저장하지 않는 것과 같은 규칙). 견주면 고친 곳보다 한 곳 더
+  // (빈 「지워짐」) 세고, 되돌리면 끝에 빈 문단이 하나 더 붙었다(#2485). 끝 블록 하나만 떼므로 앞 블록 자리는 같다.
+  const before = dropEditorTrailingParagraph(beforeDoc);
+  const after = dropEditorTrailingParagraph(afterDoc);
   const max = Math.min(before.childCount, after.childCount);
   let prefix = 0;
   while (prefix < max && before.child(prefix).eq(after.child(prefix))) {
