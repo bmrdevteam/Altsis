@@ -261,6 +261,16 @@ describe("tableText header row (#1025)", () => {
     ]);
   });
 
+  it("does not count an empty input row as a row (#2442)", () => {
+    document.body.innerHTML = `<table><tr><th>순서</th><th>제목</th><th>주소</th><th>수정</th></tr>
+      <tr><td></td><td><input placeholder="제목" /></td><td><input placeholder="주소 예시: https://www.naver.com" /></td><td><button></button></td></tr></table>`;
+    expect(tableText(document.querySelector("table") as Element).split("\n")).toEqual([
+      "(값 없는 입력 행 1개는 행으로 세지 않음)",
+      "(표 머리글: 순서 | 제목 | 주소 | 수정)",
+      "(행 0개)",
+    ]);
+  });
+
   it("reads a header-only table as headers", () => {
     document.body.innerHTML = `<table><tr><th>취소</th><th>No</th></tr></table>`;
     expect(tableText(document.querySelector("table") as Element)).toBe("(표 머리글: 취소 | No)\n(행 0개)");
