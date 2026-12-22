@@ -16,6 +16,7 @@ import {
   Board,
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
+import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
 import { withModelTier } from "./aiModelTier.js";
 import {
@@ -3124,8 +3125,8 @@ export const executeFormResponseDraftSkill = async ({
   const modelName = resolveModel(provider, academy.aiModel);
   assertVisionIfNeeded(modelName, context);
 
-  const templateLimit =
-    PROMPT_LIMITS.FORM_RESPONSE_DRAFT_TEMPLATE_CHARS || 12000;
+  const templateLimit = PROMPT_LIMITS.FORM_RESPONSE_DRAFT_TEMPLATE_CHARS || 12000;
+  const pastExamples = context.noPastResponses ? "" : examplesSection(await loadOwnResponseExamples({ academyId, user, formId: context.formId, writableFields })); // 내 지난 응답으로 말투·형식 맞추기
 
   /** @type {Record<string, string>} fieldId → baseDocument for merge */
   const docResponseBases = {};
@@ -3260,7 +3261,7 @@ ${candidatesText || "(없음)"}
 
 ## ${typeRules}
 
-## 응답자 요청
+${pastExamples}## 응답자 요청
 ${userHint || "(없음)"}
 
 ## 첨부·참고 자료
@@ -3300,8 +3301,7 @@ ${currentJson || "{}"}
   }));
   // 결재·회람은 요청에 사람이 있을 때만 쓰므로 빠져도 다시 묻지 않는다(#868).
   const targetFieldIds = writableFields.filter((f) => !isPeopleField(f)).map((f) => String(f.fieldId));
-  const contentLimit =
-    PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CONTENT_CHARS || 14000;
+  const contentLimit = PROMPT_LIMITS.FORM_RESPONSE_DRAFT_CONTENT_CHARS || 14000;
 
   const applyParsedFields = (parsedByField) => {
     const byField = {};

@@ -10,6 +10,7 @@ import {
 import GuidelinePicker from "./GuidelinePicker";
 import PrepHintRow from "./PrepHintRow";
 import PrepSection from "./PrepSection";
+import PastResponsesRow, { type TPastResponses } from "./PastResponsesRow";
 import { TGuidelineItem, TSearchSeasonScope } from "./types";
 import style from "../Alter.module.scss";
 
@@ -107,6 +108,7 @@ export type SkillPrepDockProps = {
   setFormResponseWriteMode: (v: "create" | "refine") => void;
   formResponseFillEmptyOnly: boolean;
   setFormResponseFillEmptyOnly: (v: boolean) => void;
+  pastResponses?: TPastResponses; // 내가 전에 낸 응답 참고(지난 응답 N건)
   formResponseTargetFieldIds: string[];
   setFormResponseTargetFieldIds: (next: string[]) => void;
   formResponseGuidelineItems: TGuidelineItem[];
@@ -470,12 +472,11 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
               <input
                 type="checkbox"
                 checked={p.formResponseFillEmptyOnly}
-                onChange={(e) =>
-                  p.setFormResponseFillEmptyOnly(e.target.checked)
-                }
+                onChange={(e) => p.setFormResponseFillEmptyOnly(e.target.checked)}
               />
               <span>빈 칸만 채우기</span>
             </label>
+            <PastResponsesRow past={p.pastResponses} />
           </div>
         </PrepSection>
         <PrepSection
@@ -488,13 +489,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
             emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「응답」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
-            onToggleChecked={(id) =>
-              p.toggleLabel(
-                id,
-                p.formResponseSelectedGuidelineIds,
-                p.setFormResponseSelectedGuidelineIds
-              )
-            }
+            onToggleChecked={(id) => p.toggleLabel(id, p.formResponseSelectedGuidelineIds, p.setFormResponseSelectedGuidelineIds)}
             onToggleExpanded={(key) =>
               p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
             }
