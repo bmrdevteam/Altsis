@@ -5,6 +5,7 @@ import {
   clearFormResponseDraft,
   persistFormResponseDraft,
   persistPreviousDraftBind,
+  reopenFormResponseDraft,
 } from "./formResponseLocalDraft";
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
 export function useFormResponseDraft({ enabled, storageKey, data }: Props) {
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const boundRef = useRef({ key: storageKey, data });
+  // 이 키를 연 때의 data. 그 뒤 data가 바뀌어야(사용자가 고쳐 써야) 지운 키를 다시 연다(#2473).
+  const openedRef = useRef({ key: storageKey, data });
   // 같은 키에서는 최신 data를 따라간다. 키가 바뀐 렌더에서는 이전 data를 유지해
   // cleanup이 새 화면 값으로 이전 키를 덮지 않게 한다.
   if (boundRef.current.key === storageKey) {
@@ -37,6 +40,7 @@ export function useFormResponseDraft({ enabled, storageKey, data }: Props) {
 
   useEffect(() => {
     if (!enabled || !storageKey) return;
+    if (openedRef.current.key === storageKey && openedRef.current.data !== data) reopenFormResponseDraft(storageKey);
     const timer = window.setTimeout(persist, FORM_RESPONSE_DRAFT_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [enabled, storageKey, data, persist]);
@@ -52,6 +56,7 @@ export function useFormResponseDraft({ enabled, storageKey, data }: Props) {
   useEffect(() => {
     persistPreviousDraftBind(boundRef.current, storageKey);
     boundRef.current = { key: storageKey, data };
+    openedRef.current = { key: storageKey, data };
 
     const boundKey = storageKey;
     const flushThisKey = () => {
