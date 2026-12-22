@@ -23,7 +23,7 @@ import { roomOnList } from "../lib/seasonLists.js";
 import { planSubject, subjectRow, subjectText } from "../lib/courseSubject.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
-import { commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
+import { classroomClashError, commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
 import { commitCourseDelete, planCourseDelete } from "../lib/courseDelete.js";
 import { otherEditsNote } from "../lib/courseEdits.js";
 
@@ -83,11 +83,8 @@ const loadTarget = async (ctx) => {
 };
 
 /** 그 수업의 지금 값 전체. 시험에서는 ctx.deps.loadSyllabus. */
-const loadSyllabus = async (ctx, id) => {
-  if (ctx.deps?.loadSyllabus) return ctx.deps.loadSyllabus(id);
-  const { Syllabus } = await import("../../../models/index.js");
-  return Syllabus(ctx.academyId).findById(id).lean();
-};
+const loadSyllabus = async (ctx, id) =>
+  ctx.deps?.loadSyllabus ? ctx.deps.loadSyllabus(id) : (await import("../../../models/index.js")).Syllabus(ctx.academyId).findById(id).lean();
 
 /** 그 학기 강의실 목록(학교 관리 > 학기 > 「강의실」 탭, 수업 수정 화면의 고르기 칸). 시험에서는 ctx.deps.loadSeasonRooms. */
 const loadSeasonRooms = async (ctx, seasonId) => {
@@ -219,9 +216,11 @@ const planEdit = async (ctx, target, course, data) => {
   if (room.error) return { error: room.error };
   const before = String(syllabus.classroom || "");
   if (before === room.name) return { error: `「${syllabus.classTitle}」의 강의실은 이미 ${before || "없음"}입니다.` };
+  const clash = await classroomClashError(ctx, syllabus, room.name);
+  if (clash) return { error: clash };
   const shown = room.name || "없음";
   return {
-    summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다. 같은 시간에 그 강의실을 쓰는 수업이 있으면 저장하지 않습니다.`,
+    summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다.`,
     input: { course: idText(syllabus), action: "classroom", classroom: room.name },
     pin: pinOf([idText(syllabus), "classroom", before]),
     card: { fields: [{ label: "강의실", value: shown, before: before || "없음" }] },
