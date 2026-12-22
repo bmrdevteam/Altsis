@@ -53,7 +53,7 @@ describe("① 정상: 모델 응답이 칸별 초안이 된다", () => {
     expect(byField["f-doc"]).not.toMatch(EMPTY_SLOTS);
     expect(byField["f-appr"].steps[0]).toMatchObject({ mode: "pick", approver: { userId: "teacher01" } });
     expect(byField["f-circ"]).toEqual([{ user: "oid-2", userId: "teacher02", userName: "시험교사02" }]);
-    expect(out.text).toBe("4개 필드 응답 초안을 만들었습니다.");
+    expect(out.text).toBe("4개 필드 응답 초안을 만들었습니다. 문서 칸 「기안문」 작성 자리 3곳을 모두 채웠습니다.");
     expect(fakeProvider.calls).toHaveLength(1);
   });
 
@@ -221,7 +221,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     expect(doc).not.toContain("옛 제목");
     expect(doc).not.toMatch(/\|[^|\n]*\|[^|\n]+$/m); // 표 줄 뒤에 글이 붙지 않는다
     expect(fakeProvider.calls).toHaveLength(1);
-    expect(out.text).toBe("1개 필드에 양식 내용을 채웠습니다.");
+    expect(out.text).toBe("1개 필드에 양식 내용을 채웠습니다. 문서 칸 「기안문」 작성 자리 3곳을 모두 채웠습니다.");
   });
 
   test("다듬기 프롬프트는 양식 원본의 작성 칸에 지금 값을 붙여 보여 준다", async () => {
@@ -272,7 +272,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     expect(doc).toContain("| 수업용 교재를 구입하고자 합니다. |");
     expect(doc).toContain("금액: 24,300원");
     expect(doc).not.toMatch(EMPTY_SLOTS);
-    expect(out.text).toBe("2개 필드 응답 초안을 만들었습니다.");
+    expect(out.text).toBe("2개 필드 응답 초안을 만들었습니다. 문서 칸 「기안문」 작성 자리 3곳을 모두 채웠습니다.");
   });
 
   test("다시 물어도 빈 칸이 남으면 답에 채우지 못한 칸을 적는다", async () => {

@@ -54,4 +54,8 @@ describe("#868 기안문 칸별 값 읽기", () => {
     );
     expect(docResponseGapsNote([])).toBe("");
   });
+
+  test("문서 칸 하나 안의 작성 자리를 다 채우면 몇 곳인지 밝힌다(#2407: 「1개 칸만 채웠다」로 읽힘)", () => {
+    expect(docResponseGapsNote([{ label: "시간표", slots: [], total: 4 }])).toBe(" 문서 칸 「시간표」 작성 자리 4곳을 모두 채웠습니다.");
+  });
 });
