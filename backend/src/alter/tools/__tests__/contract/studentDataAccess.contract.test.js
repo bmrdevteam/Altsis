@@ -8,7 +8,7 @@
  * - 복사한 학기의 권한 예외는 새 학기 등록만 바꾼다
  */
 import mongoose from "mongoose";
-import { Enrollment, Registration, Season, User } from "../../../../models/index.js";
+import { Enrollment, Registration, School, Season, User } from "../../../../models/index.js";
 import { router as enrollmentRoutes } from "../../../../routes/enrollments.js";
 import { router as registrationRoutes } from "../../../../routes/registrations.js";
 import { router as seasonRoutes } from "../../../../routes/seasons.js";
@@ -16,7 +16,7 @@ import { router as syllabusRoutes } from "../../../../routes/syllabuses.js";
 import { syncParentAccountFlag } from "../../../../services/registrations.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
 import { callScreen } from "./screenRoute.js";
-import { OTHER_SCHOOL, OTHER_SEASON_ID, PEOPLE, SCHOOL, SEASON_ID } from "./fixtureSchool.js";
+import { OTHER_SEASON_ID, PEOPLE, SCHOOL, SEASON_ID } from "./fixtureSchool.js";
 import { STUDENTS, seedContractRoster } from "./fixtureRoster.js";
 
 // 컨트롤러가 끌어오는 p-queue는 ESM 전용이라 jest(바벨 변환)가 읽지 못한다(courses.contract.test.js와 같음).
@@ -43,6 +43,8 @@ const get = (router, user, path, query = {}) => callScreen(router, { path, user,
 beforeAll(async () => {
   await startEvalMongo();
   await seedContractRoster();
+  // 고정 학교는 학교 문서를 만들지 않는다. 학기 만들기가 학교를 읽으므로 여기서 넣는다.
+  await School(academyId).create(SCHOOL);
   await User(academyId).create(parent);
   await Enrollment(academyId).updateMany({ student: choi._id }, { $set: { memo: "개인 메모" } });
   await Registration(academyId).updateOne(
