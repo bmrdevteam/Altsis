@@ -25,6 +25,7 @@ import { tableCellStyleAttributes } from "./tableCellAttributes";
 import { StyledTable } from "./tableMarkdown";
 import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
+import { FindReplace } from "./extensions/findReplace";
 import {
   LosslessBulletList,
   LosslessCodeBlock,
@@ -198,7 +199,7 @@ export const createMarkdownExtensions = (
   ];
 
   if (editable) {
-    extensions.push(Placeholder.configure({ placeholder }));
+    extensions.push(Placeholder.configure({ placeholder }), FindReplace);
     if (getSlashActions) {
       extensions.push(
         SlashCommand.configure({

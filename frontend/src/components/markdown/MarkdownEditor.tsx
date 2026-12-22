@@ -51,6 +51,8 @@ import {
   type ToolbarTab,
 } from "./toolbarTab";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
+import FindPanel from "./FindPanel";
+import EditorFooter from "./EditorFooter";
 import style from "./markdown.module.scss";
 import Svg from "assets/svg/Svg";
 import "katex/dist/katex.min.css";
@@ -672,6 +674,7 @@ const MarkdownEditor = ({
         </div>
       </div>
 
+      {viewMode === "wysiwyg" && editor && <FindPanel editor={editor} />}
       {viewMode === "wysiwyg" ? (
         <div
           className={style.tiptapContent}
@@ -760,6 +763,7 @@ const MarkdownEditor = ({
         </div>
       )}
 
+      {viewMode === "wysiwyg" && editor && <EditorFooter editor={editor} />}
       {showImageDialog && (
         <ImageInsertDialog
           onSubmit={(url) => {

@@ -1,0 +1,199 @@
+// 찾기 창과 아래 줄(개요·찾기·글자 수). 색은 CSS 변수만 쓴다(AGENTS.md 5번).
+
+// 찾기 결과 표시. 편집 면은 테마와 관계없이 흰 바탕이라, 경고색을 옅게 섞어 어느 테마에서도 보이게 한다.
+:global(.altsis-find-match) {
+  background-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+  border-radius: 2px;
+}
+
+:global(.altsis-find-current) {
+  background-color: color-mix(in srgb, var(--status-warning) 75%, transparent);
+  outline: 1px solid var(--status-warning);
+}
+
+// 높이 0인 닻을 화면에 붙여, 긴 문서를 내려도 찾기 창이 따라온다.
+.findAnchor {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  height: 0;
+}
+
+.findPanel {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 264px;
+  max-width: calc(100% - 16px);
+  padding: 8px;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  box-sizing: border-box;
+}
+
+.findRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.findInput {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-1);
+  background-color: var(--background-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+}
+
+.findCount {
+  min-width: 36px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--accent-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.findActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.toolBtn {
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-2);
+  background: none;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.toolBtnPrimary {
+  color: var(--btn-text-color-1);
+  background-color: var(--btn-color-1);
+  border-color: var(--btn-color-1);
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-color-1);
+    opacity: 0.9;
+  }
+}
+
+.toolBtnPlain {
+  border-color: transparent;
+}
+
+.footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px;
+  background-color: var(--component-color);
+  border-top: var(--border-default);
+  border-radius: 0 0 8px 8px;
+}
+
+.footerSpacer {
+  flex: 1;
+}
+
+.charCount {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--accent-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.outline {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-width: calc(100% - 16px);
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+  background-color: var(--component-color);
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  box-shadow: var(--component-box-shadow);
+  box-sizing: border-box;
+}
+
+.outlineItem {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--accent-1);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background-color: var(--background-hover-color);
+  }
+}
+
+@media (max-width: 480px) {
+  .toolBtn {
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .findInput {
+    height: 36px;
+    font-size: 16px; // iOS가 입력할 때 화면을 키우지 않는 가장 작은 크기
+  }
+
+  .outlineItem {
+    min-height: 40px;
+  }
+}
