@@ -158,6 +158,7 @@ import {
 } from "./alterUi";
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
+import { pastResponsesContext, pastResponsesShown, usePastResponses } from "./alterUi/usePastResponses";
 import { planFormFileAttach } from "./alterUi/formFileAttach";
 import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
 import { applyPolicyForDraft } from "./alterUi/draftUi";
@@ -936,6 +937,7 @@ const AlterPanel = ({ onClose }: Props) => {
    * 응답 화면이 가진 양식 칸·지금 응답. 응답 초안 칩과 에이전트 턴이 같은 값을 보낸다.
    * 에이전트 턴에 이 값이 없어 서버의 응답 초안이 "작성할 응답 필드가 없습니다."로 끝났다(#829 #830).
    */
+  const pastResponses = usePastResponses(showPrep && selectedSkill === "form-response-draft" ? pageContext?.formId || "" : "");
   const formResponseFields = () => {
     const current = pageContext?.getFormResponse?.() || {
       formId: "",
@@ -960,6 +962,7 @@ const AlterPanel = ({ onClose }: Props) => {
       formTitle: current.formTitle,
       writeMode: formResponseWriteMode,
       fillEmptyOnly: formResponseFillEmptyOnly,
+      ...pastResponsesContext(pastResponses),
       targetFieldIds: targets,
       guidelineItemIds: formResponseSelectedGuidelineIds,
       fields: (current.fields || []).map((f) => ({
@@ -3729,16 +3732,10 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const prepSummaryParts = buildPrepSummaryParts({
     prepKind,
-    evalTargetCount:
-      evalTargetLabels.length > 0
-        ? evalTargetLabels.length
-        : defaultTargetLabels.length,
+    evalTargetCount: evalTargetLabels.length > 0 ? evalTargetLabels.length : defaultTargetLabels.length,
     evalStudentCount: evalSelectedIds.length,
     evalFillEmptyOnly,
-    archiveTargetCount:
-      archiveTargetLabels.length > 0
-        ? archiveTargetLabels.length
-        : defaultArchiveTargetLabels.length,
+    archiveTargetCount: archiveTargetLabels.length > 0 ? archiveTargetLabels.length : defaultArchiveTargetLabels.length,
     archiveStudentCount: archiveSelectedIds.length,
     archiveFillEmptyOnly,
     archiveWriteMode,
@@ -3749,6 +3746,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ? formResponseTargetFieldIds.length
         : formResponseWritableFields.length,
     formResponseFillEmptyOnly,
+    formResponsePastCount: pastResponsesShown(pastResponses),
     activityFormTypeLabel: activityFormTypeLabel(activityFormType),
     activityWriteMode,
     formWriteMode,
@@ -3936,6 +3934,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setFormResponseWriteMode={setFormResponseWriteMode}
       formResponseFillEmptyOnly={formResponseFillEmptyOnly}
       setFormResponseFillEmptyOnly={setFormResponseFillEmptyOnly}
+      pastResponses={pastResponses}
       formResponseTargetFieldIds={formResponseTargetFieldIds}
       setFormResponseTargetFieldIds={setFormResponseTargetFieldIds}
       formResponseGuidelineItems={formResponseGuidelineItems}
