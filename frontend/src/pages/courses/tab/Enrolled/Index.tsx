@@ -415,7 +415,11 @@ const CourseEnrollment = (props: Props) => {
             평가: (
               <>
                 <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>평가</div>
-                {formEvaluationHeader.length !== 0 && !isLoadingEvaluation ? (
+                {isLoadingEvaluation ? (
+                  <Loading height={"calc(100vh - 55px)"} />
+                ) : formEvaluationHeader.length === 0 ? (
+                  <div className={style.empty}>볼 수 있는 평가가 없습니다.</div>
+                ) : (
                   <div>
                     {currentRegistration?.permissionEvaluationV2 ? (
                       <Table
@@ -469,8 +473,6 @@ const CourseEnrollment = (props: Props) => {
                       />
                     )}
                   </div>
-                ) : (
-                  <Loading height={"calc(100vh - 55px)"} />
                 )}
               </>
             ),

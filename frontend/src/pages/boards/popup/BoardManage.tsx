@@ -45,7 +45,7 @@ import {
 type Props = {
   board: TBoard;
   setState: (state: boolean) => void;
-  onSuccess?: () => void;
+  onSuccess?: () => void; onDeleted?: () => void; // 지운 뒤 할 일(없으면 onSuccess). 보드 화면은 지운 보드를 다시 읽지 않고 목록으로(#2484)
   onDuplicateRequest?: () => void;
 };
 
@@ -102,7 +102,7 @@ const NOTIF_LABELS: Record<
 const BoardManagePopup = ({
   board,
   setState,
-  onSuccess,
+  onSuccess, onDeleted,
   onDuplicateRequest,
 }: Props) => {
   const { currentRegistration, currentSeason, currentSchool } = useAuth();
@@ -452,7 +452,7 @@ const BoardManagePopup = ({
       await BoardAPI.DBoard({ params: { _id: board._id } });
       alert("삭제되었습니다.");
       setState(false);
-      onSuccess?.();
+      (onDeleted ?? onSuccess)?.();
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
