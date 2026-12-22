@@ -603,7 +603,7 @@ const TipTapToolbar = ({
         onClick={() => toggleGroup(g)}
         className={`${style.toolbarBtn} ${style.toolbarGroupBtn} ${
           openGroup === g ? style.toolbarGroupBtnOpen : ""
-        } ${on ? style.toolbarGroupBtnOn : ""}`}
+        } ${on ? style.toolbarBtnActive : ""}`}
       >
         {content}
         <Svg type="caretDown" width="12px" height="12px" />
