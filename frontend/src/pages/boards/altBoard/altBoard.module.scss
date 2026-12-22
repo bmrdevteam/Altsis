@@ -7998,3 +7998,151 @@ tbody tr:hover .actionCell {
     }
   }
 }
+
+/* ─── 새 디자인 스타일(베타): 보드 하위 화면 맞추기 ───
+ * 활동 편집·응답 작성·응답 보기가 문서 화면과 같은 규칙을 쓴다.
+ * - 왼쪽 선: 가운데 정렬·안쪽 여백을 빼고 보드 머리 띠와 같은 선에서 시작한다.
+ * - 뒤로가기: 테두리 상자·화살표만 대신 「‹ 활동」 글자 단추를 제목 위 줄에 둔다.
+ * - 저장·제출: 오른쪽 위·오른쪽 막대 대신 화면 아래에 붙는 줄에 둔다(문서 작성의 아래 줄과 같은 자리). */
+:global(:root[data-style="modern"]) {
+  .builderBody,
+  .rendererStack {
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .rendererStack {
+    justify-content: start;
+    grid-template-columns: 240px minmax(0, 880px);
+    max-width: calc(240px + 880px + 12px);
+  }
+
+  @media (max-width: 1100px) {
+    .rendererStack {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+  }
+
+  /* 뒤로가기 줄 */
+  .rendererHeader,
+  .titleCard {
+    flex-wrap: wrap;
+  }
+
+  .subPageBackRow {
+    flex: 0 0 100%;
+    display: flex;
+  }
+
+  .rendererCardBack,
+  .sheetHeader .backBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    width: auto;
+    height: 32px;
+    margin: -6px 0 0 -8px;
+    padding: 0 10px 0 4px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent-2);
+
+    &:hover {
+      background: var(--row-hover-bg);
+    }
+  }
+
+  .sheetHeader {
+    align-items: flex-end;
+  }
+
+  .sheetHeader .builderHeaderLeft {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .sheetHeader .backBtn {
+    margin-top: 0;
+  }
+
+  .sheetHeaderTitle {
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  /* 아래에 붙는 작업 줄 */
+  .formActionRail,
+  .builderSaveBar {
+    position: sticky;
+    top: auto;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px;
+    border: var(--border-default);
+    border-radius: 14px;
+    background: var(--card-bg);
+    /* 본문 위에 떠 있는 줄이라 그림자를 쓴다 */
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .formActionRail {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: end;
+  }
+
+  .railActionBtn,
+  .builderSaveBar .builderTextAction {
+    width: auto;
+    height: 38px;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 14px;
+    gap: 6px;
+    border: var(--border-default);
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: var(--accent-1);
+  }
+
+  .railActionLabel,
+  .builderSaveBar .builderActionLabel {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  /* 주 단추(제출·저장)는 보드의 다른 주 단추와 같은 색 */
+  .railActionBtnPrimary,
+  .builderSaveBar .builderTextAction:first-child {
+    border-color: var(--accent-1);
+    background: var(--accent-1);
+    color: var(--canvas-color);
+
+    svg {
+      fill: var(--canvas-color);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--accent-1);
+      color: var(--canvas-color);
+      opacity: 0.9;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+}
