@@ -35,7 +35,7 @@
 
 - 순수 함수는 파일 하나, 시험 하나로 나눈다(`protectSpaces.ts` + `protectSpaces.test.ts`). 편집기를 띄우지 않고 시험할 수 있게 한다.
 - 파일은 300줄 안팎, 400줄을 넘으면 나눈다(`.github/scripts/check-file-size.mjs`).
-- 수식은 `$...$`(인라인)와 `$$...$$`(블록)다. 불러올 때 `extensions/mathMarkdownIt.ts`가 먼저 떼어 낸다.
+- 수식은 `$...$`(인라인)와 `$$...$$`(블록)다. 불러올 때 `extensions/mathMarkdownIt.ts`가 먼저 떼어 낸다. 글자로 쓴 달러는 `&#36;`로 저장해 수식과 가린다. 문서를 연 뒤 글자에서 수식을 찾지 않는다(`mathDom.ts` 머리말).
 - 표는 꾸밈이 없으면 파이프 표, 셀 스타일·병합·열 너비·칸마다 다른 정렬이 있으면 HTML 표로 쓴다(`tableMarkdown.ts`).
 - 찾기 결과처럼 문서 위에 겹쳐 보이는 표시는 꾸밈(decoration)으로 그린다. 문서에 서식으로 넣지 않는다(저장 문자열에 섞인다).
 - 편집기 상태를 읽는 화면(`FindPanel`, `EditorFooter`)은 `MarkdownEditor.tsx` 밖의 파일로 두고, 플러그인 상태나 순수 함수에서 값을 읽는다.

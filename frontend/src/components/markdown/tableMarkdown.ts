@@ -5,6 +5,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import { Table, TableView } from "@tiptap/extension-table";
 import { currentTableCellHighlight } from "./currentTableCellHighlight";
+import { markLiteralDollarsInHtml } from "./mathDom";
 import { gapBeforeEnclosingTable, isTableGap } from "./insertEditorTable";
 import {
   tableContainsNestedTable,
@@ -163,7 +164,7 @@ export const hasPipeInInlineCode = (node: PMNode): boolean => {
 
 const writeTableAsHtml = (state: any, node: PMNode) => {
   const html = getHTMLFromFragment(Fragment.from(node), node.type.schema);
-  state.write(String(html || "").trim());
+  state.write(markLiteralDollarsInHtml(String(html || "").trim()));
   state.closeBlock(node);
 };
 
