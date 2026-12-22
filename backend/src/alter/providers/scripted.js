@@ -126,9 +126,7 @@ const groupScriptedPlan = (steps, native) => {
   return turns;
 };
 
-/** 이번 차례 안의 줄: 도구 결과와 Alter 서버의 답 점검(<alter_check>, agent/finalChecks.js checkBlock). 사용자의 새 말이 아니다. */
-const inTurnRow = (row) => /^<(tool_result|alter_check)\b/.test(String(row?.content || ""));
-
+const inTurnRow = (row) => /^<(tool_result|alter_check)\b/.test(String(row?.content || "")); // 도구 결과·서버 점검(finalChecks checkBlock)은 이번 차례
 const playScriptedPlan = ({ messages, tools, toolChoice, native, scriptedPlan }) => {
   const listed = new Set((Array.isArray(tools) ? tools : []).map((tool) => tool?.name));
   const turns = groupScriptedPlan(scriptedPlan, native);
@@ -195,10 +193,8 @@ const sawToolResult = (messages) =>
 const latestUserText = (messages) => {
   const rows = messages || [];
   for (let i = rows.length - 1; i >= 0; i -= 1) {
-    const row = rows[i];
-    if (row?.role !== "user") continue;
-    const content = String(row.content || "");
-    if (content.includes("<tool_result") || inTurnRow(row)) continue;
+    const content = String(rows[i]?.content || "");
+    if (rows[i]?.role !== "user" || content.includes("<tool_result") || inTurnRow(rows[i])) continue;
     return content;
   }
   return "";
