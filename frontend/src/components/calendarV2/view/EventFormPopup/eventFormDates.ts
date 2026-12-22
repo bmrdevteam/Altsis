@@ -1,0 +1,34 @@
+/** 일정 창 날짜 계산(#2533). "YYYY-MM-DD" 문자열끼리 셈한다(시간대와 무관). */
+
+const toDay = (date: string) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return Date.UTC(y, (m || 1) - 1, d || 1) / 86400000;
+};
+const fromDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+
+/** 시작 날짜를 옮기면 종료 날짜도 같은 날수만큼 따라간다(일정 길이를 지킨다). */
+export const endAfterStartMove = (oldStart: string, newStart: string, end: string) => {
+  if (!oldStart || !newStart || !end) return end;
+  return fromDay(toDay(end) + toDay(newStart) - toDay(oldStart));
+};
+
+/** 종료가 시작보다 앞서면 저장하지 않는다(서버도 거절한다). */
+export const endsBeforeStart = (v: {
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  isAllDay: boolean;
+}) =>
+  v.isAllDay
+    ? v.endDate < v.startDate
+    : `${v.endDate} ${v.endTime}` < `${v.startDate} ${v.startTime}`;
+
+/** 시작 날짜 칸의 onChange: 시작을 옮기고 종료를 같은 날수만큼 따라 옮긴다. */
+export const moveStart =
+  (startDate: string, setStart: (v: string) => void, setEnd: (f: (end: string) => string) => void) =>
+  (next: string) => {
+    if (!next) return;
+    setEnd((end) => endAfterStartMove(startDate, next, end));
+    setStart(next);
+  };

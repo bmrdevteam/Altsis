@@ -248,18 +248,15 @@ type Props = {
   referenceTime?: string | null;
 };
 
+/** 1시~23시 줄 이름. 낮 12시는 「12:00 PM」(#2538). */
+export const hourLabel = (hour: number) => `${hour % 12 === 0 ? 12 : hour % 12}:00 ${hour < 12 ? "AM" : "PM"}`;
+
 const TimeLabels = () => {
   const labels = [<div className={style.label} key="empty"></div>];
-  for (let i = 1; i <= 12; i++)
+  for (let h = 1; h <= 23; h++)
     labels.push(
-      <div className={style.label} key={`am-${i}`}>
-        {i}:00 AM
-      </div>
-    );
-  for (let i = 1; i < 12; i++)
-    labels.push(
-      <div className={style.label} key={`pm-${i}`}>
-        {i}:00 PM
+      <div className={style.label} key={`h-${h}`}>
+        {hourLabel(h)}
       </div>
     );
   return <div className={style.time_labels}>{labels}</div>;
