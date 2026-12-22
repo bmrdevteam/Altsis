@@ -1,6 +1,7 @@
 import { TMaterial } from "types/material";
 import {
   appendMaterials,
+  formatDate,
   formatSize,
   kindOptions,
   materialQuery,
@@ -192,6 +193,16 @@ describe("sourceLink", () => {
       roomId: "r2",
     });
     expect(sourceLink(direct, "https://next.altsis.org", "/bmr/s1")).toBeNull();
+  });
+});
+
+describe("formatDate", () => {
+  it("adds the time when asked, so same-named responses can be told apart", () => {
+    const iso = "2026-12-22T00:41:00.000Z";
+    expect(formatDate(iso)).toMatch(/2026/);
+    expect(formatDate(iso)).not.toMatch(/:/);
+    expect(formatDate(iso, true)).toMatch(/\d{1,2}:41/);
+    expect(formatDate("not a date", true)).toBe("");
   });
 });
 

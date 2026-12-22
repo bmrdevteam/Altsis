@@ -181,6 +181,22 @@ describe("board scope", () => {
     expect((await list({ ...base, before: "yesterday" })).error).toMatchObject({ status: 400 });
   });
 
+  test("a search finds my matching responses on the first page, however many others I have", async () => {
+    const wanted = await insert(AltForm, { board: board._id, title: "햇살겨울 캠프 신청", isActive: true });
+    const other = await insert(AltForm, { board: board._id, title: "주간 돌아보기", isActive: true });
+    for (let n = 1; n <= 6; n += 1) {
+      await insert(AltSheetRow, { board: board._id, form: other._id, _respondent: me._id, createdAt: day(10 + n) });
+    }
+    await insert(AltSheetRow, { board: board._id, form: wanted._id, _respondent: me._id, createdAt: day(2) });
+    await insert(AltSheetRow, { board: board._id, form: wanted._id, _respondent: me._id, createdAt: day(1) });
+
+    const page = await list({ scope: "board", board: String(board._id), q: "햇살겨울", limit: "3" });
+    expect(names(page)).toEqual(["햇살겨울 캠프 신청", "햇살겨울 캠프 신청"]);
+    expect(new Set(page.items.map((item) => item.id)).size).toBe(2);
+    expect(page.nextBefore).toBeNull();
+    expect(names(await list({ scope: "board", board: String(board._id), q: "없는 제목" }))).toEqual([]);
+  });
+
   test("pages follow one another without repeats or gaps", async () => {
     for (let n = 1; n <= 5; n += 1) await chatFile({ name: `파일 ${n}`, at: day(n) });
     const form = await insert(AltForm, { board: board._id, title: "응답", isActive: true });
