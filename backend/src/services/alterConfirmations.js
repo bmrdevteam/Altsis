@@ -103,14 +103,11 @@ export const confirmationState = (doc, now = new Date()) => {
 export const viewAlterConfirmations = async ({ academyId, from, to, now = new Date(), limit = 40 }) => {
   const model = AlterConfirmation(academyId);
   const fields = "user skillId stage status consumed expiresAt createdAt";
-  const [docs, open] = await Promise.all([
+  const openFilter = { consumed: { $ne: true }, status: { $nin: ["consumed", "cancelled"] }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] };
+  const [docs, open, pendingTotal] = await Promise.all([
     model.find({ createdAt: { $gte: from, $lte: to } }).select(fields).sort({ createdAt: -1 }).limit(500).lean(),
-    model
-      .find({ consumed: { $ne: true }, status: { $nin: ["consumed", "cancelled"] }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] })
-      .select(fields)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean(),
+    model.find(openFilter).select(fields).sort({ createdAt: -1 }).limit(limit).lean(),
+    model.countDocuments(openFilter),
   ]);
   const ids = [...new Set([...docs, ...open].map((doc) => String(doc.user || "")).filter(Boolean))];
   const users = ids.length ? await User(academyId).find({ _id: { $in: ids } }).select("userName").lean() : [];
@@ -122,7 +119,7 @@ export const viewAlterConfirmations = async ({ academyId, from, to, now = new Da
     stage: doc.stage || "",
     state: confirmationState(doc, now),
   });
-  return { records: docs.slice(0, limit).map(shape), total: docs.length, all: docs.map(shape), pending: open.map(shape) };
+  return { records: docs.slice(0, limit).map(shape), total: docs.length, all: docs.map(shape), pending: open.map(shape), pendingTotal };
 };
 
 /**
