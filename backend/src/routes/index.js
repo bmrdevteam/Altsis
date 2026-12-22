@@ -11,6 +11,7 @@ import { router as calendarEvents } from "./calendarEvents.js";
 import { router as calendarSettings } from "./calendarSettings.js";
 import { router as comments } from "./comments.js";
 import { router as chats } from "./chats.js";
+import { router as materials } from "./materials.js";
 import { router as attendances } from "./attendances.js";
 import { router as enrollments } from "./enrollments.js";
 import { router as forms } from "./forms.js";
@@ -148,6 +149,7 @@ export const routers = [
   { label: "enrollments", routes: enrollments },
   { label: "forms", routes: forms },
   { label: "goals", routes: goals },
+  { label: "materials", routes: materials },
   { label: "notifications", routes: notifications },
   { label: "oauth", routes: oauth },
   { label: "platform", routes: platform },
