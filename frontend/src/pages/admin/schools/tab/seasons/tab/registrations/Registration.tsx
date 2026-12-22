@@ -92,7 +92,7 @@ const Index = (props: Props) => {
   const onClickRemoveHandler = async () => {
     if (_.isEmpty(selectedRegistrations.current)) {
       alert("선택된 사용자가 없습니다.");
-    } else {
+    } else if (window.confirm(`선택한 ${selectedRegistrations.current.length}명의 학기 등록을 삭제할까요? 되돌릴 수 없습니다.`)) { // #2487
       setStatuePopupActive(true);
       setRatio(0);
       const failedList = [];
