@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/react";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
-import EditorFooter from "./EditorFooter";
+import DocumentBar from "./DocumentBar";
 import { PAGE_VIEW_ATTR, PAGE_VIEW_STORAGE_KEY } from "./hooks/usePageView";
 import { PAGE, PAGE_CONTENT_HEIGHT_MM, printPageCss } from "./pageLayout";
 import { printEditorContent } from "./printEditorContent";
@@ -11,7 +11,6 @@ jest.mock("./canvas/CanvasCodeEditor", () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock("contexts/alterContext", () => ({ useAlterOptional: () => null }));
 
 const mockPrintArea = jest.fn();
 jest.mock("utils/printArea", () => ({
@@ -41,54 +40,73 @@ describe("쪽 보기", () => {
     root.remove();
   });
 
-  const footer = () =>
+  const bar = (pageViewDefault = false, sourceMode = false) =>
     render(
-      <EditorFooter
+      <DocumentBar
         editor={editor}
         fullscreen={false}
         onToggleFullscreen={() => {}}
+        pageViewDefault={pageViewDefault}
+        sourceMode={sourceMode}
       />
     );
+  const pressed = () => screen.getByText("쪽").getAttribute("aria-pressed");
 
-  test("「쪽」을 누르면 편집기에 표시가 붙고, 다시 누르면 떨어진다", () => {
-    footer();
+  test("문서 편집기는 쪽 보기로 열린다", () => {
+    bar(true);
+    expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(true);
+    expect(pressed()).toBe("true");
+  });
+
+  test("작은 편집기(응답 칸 등)는 쪽 보기로 열리지 않는다", () => {
+    bar(false);
     expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
+    expect(pressed()).toBe("false");
+  });
 
+  test("「쪽」을 누르면 꺼지고, 다시 누르면 켜진다", () => {
+    bar(true);
+    fireEvent.click(screen.getByText("쪽"));
+    expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
     fireEvent.click(screen.getByText("쪽"));
     expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(true);
-    expect(screen.getByText("쪽").getAttribute("aria-pressed")).toBe("true");
+  });
 
+  test("문서 편집기에서 끈 것을 기억해 다음에도 꺼진 채 열린다", () => {
+    const first = bar(true);
     fireEvent.click(screen.getByText("쪽"));
+    expect(window.localStorage.getItem(PAGE_VIEW_STORAGE_KEY)).toBe("0");
+    first.unmount();
+
+    bar(true);
     expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
   });
 
-  test("켠 것을 기억해 다음에 열 때도 쪽 보기다", () => {
-    const first = footer();
+  test("작은 편집기에서 켠 것은 기억하지 않는다", () => {
+    const first = bar(false);
     fireEvent.click(screen.getByText("쪽"));
-    expect(window.localStorage.getItem(PAGE_VIEW_STORAGE_KEY)).toBe("1");
-    first.unmount();
-    expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
-
-    footer();
     expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(true);
+    expect(window.localStorage.getItem(PAGE_VIEW_STORAGE_KEY)).toBeNull();
+    first.unmount();
+
+    bar(false);
+    expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
+  });
+
+  test("문서 편집기에서 끈 것이 작은 편집기를 켜지는 않는다", () => {
+    window.localStorage.setItem(PAGE_VIEW_STORAGE_KEY, "1");
+    bar(false);
+    expect(root.hasAttribute(PAGE_VIEW_ATTR)).toBe(false);
   });
 
   test("문서와 저장 문자열은 바뀌지 않는다", () => {
     const before = serializeEditorMarkdown(editor);
-    footer();
-    fireEvent.click(screen.getByText("쪽"));
+    bar(true);
     expect(serializeEditorMarkdown(editor)).toBe(before);
   });
 
   test("마크다운 창에서는 단추가 없다", () => {
-    render(
-      <EditorFooter
-        editor={editor}
-        fullscreen={false}
-        onToggleFullscreen={() => {}}
-        sourceMode
-      />
-    );
+    bar(true, true);
     expect(screen.queryByText("쪽")).toBeNull();
   });
 });

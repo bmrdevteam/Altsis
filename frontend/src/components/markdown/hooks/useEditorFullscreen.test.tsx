@@ -1,7 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
-  FULLSCREEN_BODY_ATTR,
   FULLSCREEN_ROOT_ATTR,
   useEditorFullscreen,
 } from "./useEditorFullscreen";
@@ -67,13 +66,6 @@ describe("useEditorFullscreen", () => {
     expect(document.body.style.overflow).toBe("");
     root = createRoot(container);
     act(() => root.render(<Probe />));
-  });
-
-  test("펼친 동안 body에 표시를 붙이고, 끄면 뗀다", () => {
-    act(() => api.toggleFullscreen());
-    expect(document.body.hasAttribute(FULLSCREEN_BODY_ATTR)).toBe(true);
-    act(() => api.toggleFullscreen());
-    expect(document.body.hasAttribute(FULLSCREEN_BODY_ATTR)).toBe(false);
   });
 
   const pressOn = (target: Element) =>

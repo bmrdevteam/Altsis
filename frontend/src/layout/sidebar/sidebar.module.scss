@@ -39,11 +39,6 @@
         height: 56px;
         overflow: hidden;
     }
-
-    // 글 에디터를 전체 화면으로 펼친 동안에는 메뉴 단추가 도구 줄을 가리지 않게 비킨다.
-    :global(body[data-editor-fullscreen]) .nav_container.close {
-        display: none;
-    }
 }
 
 

@@ -290,29 +290,27 @@
   }
 }
 
-// 전체 화면: 편집기 DOM을 옮기지 않고 그 자리에서 화면 가득 펼친다(hooks/useEditorFullscreen.ts).
-// 상단 메뉴(1000~1300)는 덮고, Alter 창·대화 상자(2000 이상)와 편집기 안 메뉴(9999)는 위에 남긴다.
-// 좁은 화면의 메뉴 단추(2000)는 펼친 동안 숨긴다(sidebar.module.scss).
+// 전체 화면: 편집기 DOM을 옮기지 않고 그 자리에서 펼친다(hooks/useEditorFullscreen.ts).
+// 메시지 창의 전체 화면처럼 상단바(56px) 아래를 가득 채운다. 상단바와 거기서 열리는 창(검색, 메시지, Alter)은
+// 그대로 쓴다. 상단바(1000)에서 내려오는 목록이 가려지지 않게 그보다 낮은 층에 둔다.
 .editorFullscreen {
   position: fixed;
-  inset: 0;
-  z-index: 1500;
+  inset: 56px 0 0 0;
+  z-index: 990;
   display: flex;
   flex-direction: column;
   border: none;
   border-radius: 0;
   background-color: var(--background-color);
-  overflow-y: auto;
+  overflow: hidden;
 
-  .tiptapContent {
-    flex: 1 0 auto;
-  }
-
-  // 마크다운 창은 스스로 스크롤한다. 늘어나게 두면 아래 줄(나가기)이 화면 밖으로 밀린다.
+  // 문서 줄과 서식 줄은 제자리에 두고 본문만 스크롤한다.
+  .tiptapContent,
   .splitView {
     flex: 1 1 0;
-    min-height: 0;
+    min-height: 0 !important; // 화면이 낮을 때 본문 최소 높이(minHeight)가 줄을 밀어내지 않게
     height: auto;
+    overflow-y: auto;
   }
 }
 
@@ -342,14 +340,6 @@
       background-position: 0 20mm;
       background-repeat: repeat-y;
     }
-  }
-}
-
-// Alter 옆 창이 열려 있으면(body의 --alter-panel-width, hooks/useAlterDock.ts) 전체 화면 편집기가 그만큼 비켜
-// 글과 Alter가 나란히 보인다. 편집기는 480px 아래로 줄지 않고, 좁은 화면에서는 Alter가 위에 덮는다.
-@media (min-width: 800px) {
-  .editorFullscreen {
-    right: min(var(--alter-panel-width, 0px), calc(100vw - 480px));
   }
 }
 

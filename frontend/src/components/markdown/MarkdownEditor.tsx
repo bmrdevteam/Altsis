@@ -54,7 +54,7 @@ import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import FindPanel from "./FindPanel";
 import PasteChip from "./PasteChip";
 import ReviewBar from "./ReviewBar";
-import EditorFooter from "./EditorFooter";
+import DocumentBar from "./DocumentBar";
 import { useEditorFullscreen } from "./hooks/useEditorFullscreen";
 import style from "./markdown.module.scss";
 import Svg from "assets/svg/Svg";
@@ -78,6 +78,8 @@ const MarkdownEditor = ({
   onFileDrop,
   draftKey,
   title,
+  onSave,
+  pageViewDefault,
   onDraftRestore,
   searchMentionUsers,
   toolbarMoreItems,
@@ -621,6 +623,17 @@ const MarkdownEditor = ({
           </div>
         </div>
       )}
+      {editor && (
+        <DocumentBar
+          editor={editor}
+          title={title}
+          onSave={onSave}
+          pageViewDefault={pageViewDefault}
+          fullscreen={fullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          sourceMode={viewMode !== "wysiwyg"}
+        />
+      )}
       <div className={style.toolbar}>
         <div className={style.toolbarLeading}>
           <div className={style.tabs}>
@@ -767,16 +780,6 @@ const MarkdownEditor = ({
             <MarkdownWysiwygView content={value} />
           </div>
         </div>
-      )}
-
-      {editor && (
-        <EditorFooter
-          editor={editor}
-          title={title}
-          fullscreen={fullscreen}
-          onToggleFullscreen={toggleFullscreen}
-          sourceMode={viewMode !== "wysiwyg"}
-        />
       )}
       {showImageDialog && (
         <ImageInsertDialog
