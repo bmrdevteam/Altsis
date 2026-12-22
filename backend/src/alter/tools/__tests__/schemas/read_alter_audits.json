@@ -21,6 +21,10 @@
         "deny",
         "unconfirmed"
       ]
+    },
+    "mine": {
+      "description": "true면 내 기록만",
+      "type": "boolean"
     }
   },
   "additionalProperties": false
