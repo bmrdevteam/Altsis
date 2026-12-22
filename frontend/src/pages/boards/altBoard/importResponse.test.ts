@@ -138,6 +138,44 @@ describe("mapImportedResponse", () => {
     expect(data.t1).not.toBe(value);
   });
 
+  it("reports answered fields as conflicts instead of overwriting them", () => {
+    const result = mapImportedResponse({
+      sourceFields: [
+        field("s1", "shortText", "제목"),
+        field("s2", "docResponse", "기안문"),
+        field("s3", "longText", "사유"),
+      ],
+      sourceData: { s1: "새 제목", s2: "같은 글", s3: "새 사유" },
+      targetFields: [
+        field("t1", "shortText", "제목"),
+        field("t2", "docResponse", "기안문"),
+        field("t3", "longText", "사유"),
+        field("t4", "date", "날짜"),
+      ],
+      currentData: { t1: "쓰던 제목", t2: "같은 글" },
+    });
+    expect(result.data).toEqual({ t3: "새 사유" });
+    expect(result.conflicts).toEqual({ t1: "새 제목" });
+    expect(result.matched).toBe(3);
+  });
+
+  it("tells apart 'no such fields' from 'nothing to bring'", () => {
+    const none = mapImportedResponse({
+      sourceFields: [field("s1", "shortText", "제목")],
+      sourceData: { s1: "값" },
+      targetFields: [field("t1", "shortText", "이름")],
+      currentData: {},
+    });
+    expect(none).toEqual({ data: {}, conflicts: {}, matched: 0 });
+    const empty = mapImportedResponse({
+      sourceFields: [field("s1", "shortText", "제목")],
+      sourceData: {},
+      targetFields: [field("t1", "shortText", "제목")],
+      currentData: {},
+    });
+    expect(empty).toEqual({ data: {}, conflicts: {}, matched: 1 });
+  });
+
   it("returns nothing for missing data or fields", () => {
     expect(
       mapImportedResponse({

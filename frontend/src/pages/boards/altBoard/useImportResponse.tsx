@@ -50,22 +50,39 @@ export const useImportResponse = (
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  /** 맞는 빈 칸을 채우고 창을 닫는다. 채울 칸이 없으면 알리고 창을 그대로 둔다. */
+  /**
+   * 맞는 칸을 채우고 창을 닫는다. 빈 칸은 바로 채우고, 이미 쓴 칸은 바꿀지 묻는다.
+   * 넣을 것이 없으면 왜 없는지(같은 칸이 없음 / 내용이 없거나 이미 같음) 알리고 창을 그대로 둔다.
+   */
   const fill = (
     sourceFields: ImportField[],
     sourceData: Record<string, unknown> | null | undefined,
   ) => {
     if (!form) return;
-    const { data: filled } = mapImportedResponse({
+    const {
+      data: empty,
+      conflicts,
+      matched,
+    } = mapImportedResponse({
       sourceFields,
       sourceData,
       targetFields: form.fields,
       currentData: data,
     });
-    if (Object.keys(filled).length === 0) {
-      window.alert("불러올 칸이 없습니다.");
+    if (matched === 0) {
+      window.alert("이름과 종류가 같은 칸이 없습니다.");
       return;
     }
+    const conflictCount = Object.keys(conflicts).length;
+    if (Object.keys(empty).length === 0 && conflictCount === 0) {
+      window.alert("불러올 내용이 없습니다.");
+      return;
+    }
+    const replace =
+      conflictCount > 0 &&
+      window.confirm(`이미 쓴 칸 ${conflictCount}개를 바꿀까요?`);
+    const filled = { ...empty, ...(replace ? conflicts : {}) };
+    if (Object.keys(filled).length === 0) return;
     setData((current) => ({ ...current, ...filled }));
     setDirty(true);
     setIsOpen(false);
