@@ -53,7 +53,8 @@ const quoted = (item) => `「${item.title}」`;
 /** 「제목」에 맞는 조사(손으로 적은 조사는 소스 검사가 막는다). */
 const quotedWith = (item, pair) => quoteWith(item.title, pair);
 const withParticle = (word, pair) => `${word}${particle(word, pair)}`;
-const skillsText = (tags = []) => (tags.length ? tags.map((tag) => LIBRARY_SKILL_LABELS[tag] || tag).join(", ") : "태그 없음(어느 스킬에도 연결 후보)");
+// 태그를 비우면 화면 배지 「모든 스킬」처럼 모든 스킬에 노출된다. 「연결 후보」라 적어 「어느 스킬에도 연결 안 됨」으로 답했다(#2428).
+const skillsText = (tags = []) => (tags.length ? tags.map((tag) => LIBRARY_SKILL_LABELS[tag] || tag).join(", ") : "모든 스킬(태그를 고르지 않으면 모든 스킬에 노출)");
 const preview = (text = "") => {
   const flat = String(text).replace(/\s+/g, " ").trim();
   return flat.length > PREVIEW ? `${flat.slice(0, PREVIEW)}…` : flat || "(본문 없음)";
