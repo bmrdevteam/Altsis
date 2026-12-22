@@ -6,6 +6,7 @@ import { useState } from "react";
 import Svg from "assets/svg/Svg";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
 import { TMaterial, TMaterialFileType } from "types/material";
+import { KIND_TONES } from "./materialTones";
 import { formatDate, formatSize, locationParts } from "./materialView";
 import style from "./materialList.module.scss";
 
@@ -26,21 +27,24 @@ type Props = {
 
 type TLook = { icon?: string; label?: string; tone: string };
 
-/** 유형마다 다른 그림과 색. PDF는 글자가 더 빨리 읽힌다. */
-const FILE_LOOK: Record<TMaterialFileType, TLook> = {
-  image: { icon: "image", tone: style.toneSuccess },
-  pdf: { label: "PDF", tone: style.toneError },
-  doc: { icon: "article", tone: style.toneInfo },
-  sheet: { icon: "table", tone: style.toneSuccess },
-  slide: { icon: "dashboard", tone: style.toneWarning },
-  other: { icon: "file", tone: style.toneNeutral },
+/** 유형마다 다른 그림. PDF는 글자가 더 빨리 읽힌다. 색은 필터 칩과 같다(materialTones). */
+const FILE_ICON: Record<TMaterialFileType, string | undefined> = {
+  image: "image",
+  pdf: undefined,
+  doc: "article",
+  sheet: "table",
+  slide: "dashboard",
+  other: "file",
 };
-const RESPONSE_LOOK: TLook = { icon: "list_check", tone: style.toneInfo };
 
-const lookOf = (item: TMaterial): TLook =>
-  item.kind === "response"
-    ? RESPONSE_LOOK
-    : FILE_LOOK[item.fileType ?? "other"];
+const lookOf = (item: TMaterial): TLook => {
+  if (item.kind === "response") {
+    return { icon: "list_check", tone: KIND_TONES.response };
+  }
+  const type = item.fileType ?? "other";
+  const icon = FILE_ICON[type];
+  return { icon, label: icon ? undefined : "PDF", tone: KIND_TONES[type] };
+};
 
 const PLACE_ICON: Record<TMaterial["source"]["type"], string> = {
   chat: "chatBubble",
@@ -98,7 +102,7 @@ const MaterialRow = ({
     >
       <div className={boardStyle.formCardMain}>
         <div
-          className={`${boardStyle.formCardLeadIcon} ${look.tone} ${
+          className={`${boardStyle.formCardLeadIcon} ${style.lead} ${look.tone} ${
             thumbnail ? style.leadThumbnail : ""
           }`}
           aria-hidden

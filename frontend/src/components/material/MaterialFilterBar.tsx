@@ -6,6 +6,7 @@ import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "pages/boards/CollapsibleFilterBar";
 import bStyle from "pages/boards/boards.module.scss";
+import { KIND_TONES } from "./materialTones";
 import { KIND_LABELS, TKindFilter } from "./materialView";
 
 type Props = {
@@ -49,7 +50,7 @@ const MaterialFilterBar = ({
           <button
             key={option}
             type="button"
-            className={`${bStyle.filterChip} ${bStyle.filterChipToneAll} ${
+            className={`${bStyle.filterChip} ${KIND_TONES[option]} ${
               kind === option ? bStyle.filterChipActive : ""
             }`}
             aria-pressed={kind === option}
