@@ -53,6 +53,7 @@ import {
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import FindPanel from "./FindPanel";
 import PasteChip from "./PasteChip";
+import ReviewBar from "./ReviewBar";
 import EditorFooter from "./EditorFooter";
 import { useEditorFullscreen } from "./hooks/useEditorFullscreen";
 import style from "./markdown.module.scss";
@@ -593,7 +594,7 @@ const MarkdownEditor = ({
   });
 
   return (
-    <div className={`${style.editor}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
+    <div data-editor-root="" className={`${style.editor}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
       {hasDraft && draftData && (
         <div className={style.draftBanner}>
           <span>
@@ -677,6 +678,7 @@ const MarkdownEditor = ({
         </div>
       </div>
 
+      {viewMode === "wysiwyg" && editor && <ReviewBar editor={editor} />}
       {viewMode === "wysiwyg" && editor && <FindPanel editor={editor} />}
       {viewMode === "wysiwyg" ? (
         <div

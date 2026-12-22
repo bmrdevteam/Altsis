@@ -27,6 +27,7 @@ import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
 import { FindReplace } from "./extensions/findReplace";
 import { PasteOptions } from "./extensions/pasteOptions";
+import { ExternalEditReviewExtension } from "./extensions/externalEditReview";
 import {
   LosslessBulletList,
   LosslessCodeBlock,
@@ -203,7 +204,8 @@ export const createMarkdownExtensions = (
     extensions.push(
       Placeholder.configure({ placeholder }),
       FindReplace,
-      PasteOptions
+      PasteOptions,
+      ExternalEditReviewExtension
     );
     if (getSlashActions) {
       extensions.push(

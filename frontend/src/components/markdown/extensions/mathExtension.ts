@@ -37,7 +37,8 @@ const openMathEdit = (
  * 여는 달러 바로 뒤와 닫는 달러 바로 앞이 공백이면 수식으로 보지 않는다(`$5, 점심 $6`은 글자다).
  * 바뀐 직후 Backspace(입력 규칙 되돌리기)나 실행 취소로 글자로 되돌릴 수 있다.
  */
-export const TYPED_INLINE_MATH = /(?:^|[^$\\])(\$([^\s$](?:[^$\n]*[^\s$])?)\$)$/;
+export const TYPED_INLINE_MATH =
+  /(?:^|[^$\\])(\$([^\s$](?:[^$\n]*[^\s$])?)\$)$/;
 
 // 인라인 수식: $...$
 export const MathInline = Node.create({
@@ -84,7 +85,11 @@ export const MathInline = Node.create({
             .resolve(start)
             .marks()
             .some((mark) => mark.type.name === "code");
-          if (inCode || !latex) return null;
+          // 여는 백틱만 치고 닫지 않은 동안은 코드로 쓰는 중이다.
+          const $start = state.doc.resolve(start);
+          const before = $start.parent.textBetween(0, $start.parentOffset);
+          const openBacktick = (before.match(/`/g) || []).length % 2 === 1;
+          if (inCode || openBacktick || !latex) return null;
           state.tr.replaceWith(start, range.to, this.type.create({ latex }));
         },
       }),
@@ -238,10 +243,15 @@ export const MathBlock = Node.create({
         dom: div,
         stopEvent: () => false,
         update: (updatedNode: any) =>
-          applyMathNodeUpdate("mathBlock", updatedNode, currentLatex, (latex) => {
-            currentLatex = latex;
-            renderMath(latex);
-          }),
+          applyMathNodeUpdate(
+            "mathBlock",
+            updatedNode,
+            currentLatex,
+            (latex) => {
+              currentLatex = latex;
+              renderMath(latex);
+            }
+          ),
       };
     };
   },

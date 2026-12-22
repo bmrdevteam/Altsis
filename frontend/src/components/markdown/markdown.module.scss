@@ -291,7 +291,8 @@
 }
 
 // 전체 화면: 편집기 DOM을 옮기지 않고 그 자리에서 화면 가득 펼친다(hooks/useEditorFullscreen.ts).
-// 상단 메뉴(1000~1300)는 덮고, 옆 메뉴·Alter 창·대화 상자(2000 이상)는 위에 남긴다.
+// 상단 메뉴(1000~1300)는 덮고, Alter 창·대화 상자(2000 이상)와 편집기 안 메뉴(9999)는 위에 남긴다.
+// 좁은 화면의 메뉴 단추(2000)는 펼친 동안 숨긴다(sidebar.module.scss).
 .editorFullscreen {
   position: fixed;
   inset: 0;
@@ -303,9 +304,15 @@
   background-color: var(--background-color);
   overflow-y: auto;
 
-  .tiptapContent,
-  .splitView {
+  .tiptapContent {
     flex: 1 0 auto;
+  }
+
+  // 마크다운 창은 스스로 스크롤한다. 늘어나게 두면 아래 줄(나가기)이 화면 밖으로 밀린다.
+  .splitView {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
   }
 }
 

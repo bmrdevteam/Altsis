@@ -11,6 +11,29 @@
   outline: 1px solid var(--status-warning);
 }
 
+// Alter가 바꾼 블록. 편집 면은 테마와 관계없이 흰 바탕이라 성공색을 옅게 섞는다.
+:global(.altsis-review-changed) {
+  background-color: color-mix(in srgb, var(--status-success) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--status-success);
+}
+
+.reviewBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 8px 4px 12px;
+  background-color: var(--component-color);
+  border-bottom: var(--border-default);
+  box-shadow: inset 3px 0 0 var(--status-success);
+}
+
+.reviewLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-1);
+}
+
 // 높이 0인 닻을 화면에 붙여, 긴 문서를 내려도 찾기 창이 따라온다.
 .findAnchor {
   position: sticky;

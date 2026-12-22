@@ -184,6 +184,12 @@ export const normalizedCases: NormalizedCase[] = [
     content: [list("bulletList", [item([paragraph([text("첫 문단")]), paragraph([text("둘째 문단")])])], { tight: true })],
     expected: [list("bulletList", [item([paragraph([text("첫 문단")]), paragraph([text("둘째 문단")])])], { tight: false })],
   },
+  {
+    name: "목록 뒤 끝 빈 문단",
+    reason: "목록·표·코드 블록 뒤에 편집기가 붙인 끝 빈 문단은 저장하지 않는다(고칠 때마다 문서 끝에 빈 문단이 생기지 않게)",
+    content: [list("bulletList", [item([paragraph([text("가")])])], { tight: true }), paragraph()],
+    expected: [list("bulletList", [item([paragraph([text("가")])])], { tight: true })],
+  },
 ];
 
 /**
