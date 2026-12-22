@@ -3105,12 +3105,6 @@
   color: var(--accent-1);
 }
 
-/* 목록 안에 있을 때 등 현재 상태 표시: 꽉 찬 색 대신 밑줄 */
-.toolbarGroupBtnOn {
-  color: var(--accent-1);
-  box-shadow: inset 0 -2px 0 var(--accent-1);
-}
-
 .toolbarGroupAa {
   font-size: 14px;
   font-weight: 700;
