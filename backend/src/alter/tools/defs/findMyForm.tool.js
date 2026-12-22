@@ -10,6 +10,7 @@ import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
+import { seoulStamp } from "../lib/wallTime.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
@@ -88,6 +89,7 @@ export default defineTool({
         compact({
           form: clip(pair.form.title, 80),
           board: clip(pair.board.name, 80),
+          created: pair.form.createdAt ? seoulStamp(pair.form.createdAt) : undefined, // 만든 시각: 「최신순」에 쓴다(#1873 74R)
           approval: hasApproval(pair.form) ? true : undefined,
           closed: pair.check.allowed ? undefined : pair.check.message,
         })
