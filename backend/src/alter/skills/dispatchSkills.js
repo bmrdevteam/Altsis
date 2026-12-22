@@ -98,7 +98,8 @@ export const DISPATCH_SKILLS = [
   }),
   draft({
     id: "form-response-draft",
-    covers: "응답|신청서|기안|사유",
+    // 응답 화면의 문서 칸(docResponse)을 채우는 말(「표의 빈 칸을 채워 문서 초안을 작성해 줘」)도 이 칩의 일이다(#2407).
+    covers: "응답|신청서|기안|사유|문서|초안|빈\\s*칸|채워",
     title: "응답",
     description: "이미 있는 양식(신청서·기안 등)에 낼 응답 초안(제목·본문·결재자·회람 칸 채우기). 그 양식 응답 화면에서만 쓸 수 있음",
     screens: ["form-response"],
