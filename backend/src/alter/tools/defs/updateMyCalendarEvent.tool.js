@@ -195,6 +195,7 @@ export default defineTool({
   effect: "write",
   chatOnly: true,
   needsConfirm: true,
+  findsWith: ["get_my_calendar"], // 대상 일정 id(#2424)
   refresh: "calendar",
   meta: {
     kind: "write",
