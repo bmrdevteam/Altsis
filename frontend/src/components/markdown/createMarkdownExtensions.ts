@@ -26,6 +26,7 @@ import { StyledTable } from "./tableMarkdown";
 import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
 import { FindReplace } from "./extensions/findReplace";
+import { PasteOptions } from "./extensions/pasteOptions";
 import {
   LosslessBulletList,
   LosslessCodeBlock,
@@ -199,7 +200,11 @@ export const createMarkdownExtensions = (
   ];
 
   if (editable) {
-    extensions.push(Placeholder.configure({ placeholder }), FindReplace);
+    extensions.push(
+      Placeholder.configure({ placeholder }),
+      FindReplace,
+      PasteOptions
+    );
     if (getSlashActions) {
       extensions.push(
         SlashCommand.configure({

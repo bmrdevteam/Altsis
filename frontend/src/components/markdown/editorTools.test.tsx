@@ -5,6 +5,8 @@ import { createMarkdownExtensions } from "./createMarkdownExtensions";
 import { getFindState } from "./extensions/findReplace";
 import EditorFooter from "./EditorFooter";
 import FindPanel from "./FindPanel";
+import PasteChip, { PASTE_CHIP_TIMEOUT_MS } from "./PasteChip";
+import { getPasteRange } from "./extensions/pasteOptions";
 
 jest.mock("./canvas/CanvasCodeEditor", () => ({
   __esModule: true,
@@ -185,7 +187,14 @@ describe("EditorFooter", () => {
 
   const mount = (content: string) => {
     editor = open(content);
-    view = render(<EditorFooter editor={editor} />);
+    view = render(
+      <EditorFooter
+        editor={editor}
+        title="현장체험학습 계획"
+        fullscreen={false}
+        onToggleFullscreen={() => {}}
+      />
+    );
   };
 
   test("글자 수를 보이고 문서가 바뀌면 따라간다", () => {
@@ -233,5 +242,170 @@ describe("EditorFooter", () => {
     mount("점심");
     click(button(view.container, "찾기"));
     expect(getFindState(editor).open).toBe(true);
+  });
+
+  test("전체 화면 단추는 상태에 따라 이름이 바뀌고 누르면 알린다", () => {
+    editor = open("본문");
+    const onToggle = jest.fn();
+    view = render(
+      <EditorFooter editor={editor} fullscreen={false} onToggleFullscreen={onToggle} />
+    );
+    click(button(view.container, "전체 화면"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    view.unmount();
+    view = render(
+      <EditorFooter editor={editor} fullscreen onToggleFullscreen={onToggle} />
+    );
+    expect(button(view.container, "나가기")?.getAttribute("aria-pressed")).toBe(
+      "true"
+    );
+  });
+
+  test("마크다운 창으로 편집 중이면 전체 화면 단추만 남긴다", () => {
+    editor = open("# 제목\n\n본문");
+    view = render(
+      <EditorFooter
+        editor={editor}
+        fullscreen
+        onToggleFullscreen={() => {}}
+        sourceMode
+      />
+    );
+    expect(
+      Array.from(view.container.querySelectorAll("button")).map(
+        (el) => el.textContent
+      )
+    ).toEqual(["나가기"]);
+  });
+
+  test("인쇄 단추는 편집 흔적을 걷은 본문 사본을 인쇄한다", () => {
+    const print = jest.spyOn(window, "print").mockImplementation(() => {});
+    const raf = jest
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        cb(0);
+        return 0;
+      });
+    jest.useFakeTimers();
+    try {
+      mount("점심 도시락");
+      act(() => {
+        editor.commands.setFindQuery("점심");
+      });
+      click(button(view.container, "인쇄"));
+      act(() => {
+        jest.advanceTimersByTime(400);
+      });
+      const root = document.body.querySelector("[data-print-root]");
+      expect(root?.textContent).toBe("점심 도시락");
+      expect(root?.querySelector("[contenteditable]")).toBeNull();
+      expect(root?.querySelector(".altsis-find-match")).toBeNull();
+      expect(print).toHaveBeenCalledTimes(1);
+      // 인쇄가 끝나면 사본을 치운다.
+      act(() => {
+        window.dispatchEvent(new Event("afterprint"));
+      });
+      expect(document.body.querySelector("[data-print-root]")).toBeNull();
+      expect(editor.view.dom.getAttribute("contenteditable")).toBe("true");
+    } finally {
+      jest.useRealTimers();
+      print.mockRestore();
+      raf.mockRestore();
+    }
+  });
+});
+
+describe("PasteChip", () => {
+  let editor: Editor;
+  let view: View;
+
+  afterEach(() => {
+    view?.unmount();
+    editor?.destroy();
+  });
+
+  const pasteRed = () =>
+    act(() => {
+      editor
+        .chain()
+        .setTextSelection(3)
+        .command(({ tr }) => {
+          tr.setMeta("paste", true).setMeta("uiEvent", "paste");
+          return true;
+        })
+        .insertContent([
+          {
+            type: "text",
+            text: "빨강",
+            marks: [{ type: "textStyle", attrs: { color: "#e03131" } }],
+          },
+        ])
+        .run();
+    });
+
+  const mount = () => {
+    editor = open("앞 뒤");
+    view = render(<PasteChip editor={editor} />);
+  };
+
+  const names = () =>
+    Array.from(view.container.querySelectorAll("button")).map(
+      (el) => el.textContent
+    );
+
+  test("서식 든 글을 붙이기 전에는 없고, 붙이면 세 가지를 보인다", () => {
+    mount();
+    expect(names()).toEqual([]);
+    pasteRed();
+    expect(names()).toEqual(["서식 유지", "문서에 맞춤", "글자만"]);
+  });
+
+  test("글자만을 누르면 서식을 걷고 칩이 사라진다", () => {
+    mount();
+    pasteRed();
+    click(button(view.container, "글자만"));
+    expect(JSON.stringify(editor.getJSON())).not.toContain("textStyle");
+    expect(editor.state.doc.textContent).toBe("앞 빨강뒤");
+    expect(names()).toEqual([]);
+  });
+
+  test("문서에 맞춤을 누르면 색을 걷는다", () => {
+    mount();
+    pasteRed();
+    click(button(view.container, "문서에 맞춤"));
+    expect(JSON.stringify(editor.getJSON())).not.toContain("#e03131");
+    expect(names()).toEqual([]);
+  });
+
+  test("서식 유지를 누르면 그대로 두고 칩만 닫는다", () => {
+    mount();
+    pasteRed();
+    click(button(view.container, "서식 유지"));
+    expect(JSON.stringify(editor.getJSON())).toContain("#e03131");
+    expect(names()).toEqual([]);
+  });
+
+  test("이어서 글을 쓰면 칩이 사라진다", () => {
+    mount();
+    pasteRed();
+    act(() => {
+      editor.commands.insertContent("x");
+    });
+    expect(names()).toEqual([]);
+  });
+
+  test("고르지 않고 두면 닫힌다", () => {
+    jest.useFakeTimers();
+    try {
+      mount();
+      pasteRed();
+      act(() => {
+        jest.advanceTimersByTime(PASTE_CHIP_TIMEOUT_MS + 10);
+      });
+      expect(getPasteRange(editor)).toBeNull();
+      expect(JSON.stringify(editor.getJSON())).toContain("#e03131");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

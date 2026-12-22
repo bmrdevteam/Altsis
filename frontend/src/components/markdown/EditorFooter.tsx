@@ -5,9 +5,19 @@ import {
   countCharacters,
   type OutlineItem,
 } from "./documentOutline";
+import { printEditorContent } from "./printEditorContent";
+import editorStyle from "./markdown.module.scss";
 import style from "./editorTools.module.scss";
 
-type Props = { editor: Editor };
+type Props = {
+  editor: Editor;
+  /** 인쇄해 PDF로 저장할 때 파일 이름이 되는 제목 */
+  title?: string;
+  fullscreen: boolean;
+  onToggleFullscreen: () => void;
+  /** 마크다운 창으로 편집 중이면 문서를 읽는 단추(개요·찾기·글자 수·인쇄)는 숨긴다 */
+  sourceMode?: boolean;
+};
 
 type DocumentFacts = { headings: OutlineItem[]; characters: number };
 
@@ -32,8 +42,14 @@ const useDocumentFacts = (editor: Editor): DocumentFacts => {
   return facts;
 };
 
-/** 편집기 아래 줄: 개요, 찾기, 글자 수. */
-const EditorFooter = ({ editor }: Props) => {
+/** 편집기 아래 줄: 개요, 찾기, 글자 수, 인쇄, 전체 화면. */
+const EditorFooter = ({
+  editor,
+  title,
+  fullscreen,
+  onToggleFullscreen,
+  sourceMode = false,
+}: Props) => {
   const { headings, characters } = useDocumentFacts(editor);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -45,7 +61,10 @@ const EditorFooter = ({ editor }: Props) => {
       if (!rootRef.current?.contains(event.target as Node)) setOutlineOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOutlineOpen(false);
+      if (event.key !== "Escape") return;
+      // 전체 화면이 같은 Esc로 닫히지 않게 먼저 썼다고 표시한다.
+      event.preventDefault();
+      setOutlineOpen(false);
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -60,6 +79,26 @@ const EditorFooter = ({ editor }: Props) => {
     // 제목 노드 안 첫 자리로 커서를 옮긴다.
     editor.chain().setTextSelection(item.pos + 1).scrollIntoView().focus().run();
   };
+
+  const fullscreenButton = (
+    <button
+      type="button"
+      className={`${style.toolBtn} ${style.toolBtnPlain}`}
+      aria-pressed={fullscreen}
+      onClick={onToggleFullscreen}
+    >
+      {fullscreen ? "나가기" : "전체 화면"}
+    </button>
+  );
+
+  if (sourceMode) {
+    return (
+      <div className={style.footer}>
+        <span className={style.footerSpacer} />
+        {fullscreenButton}
+      </div>
+    );
+  }
 
   return (
     <div className={style.footer} ref={rootRef}>
@@ -85,6 +124,20 @@ const EditorFooter = ({ editor }: Props) => {
       <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
         {characters.toLocaleString("ko-KR")}자
       </span>
+      <button
+        type="button"
+        className={`${style.toolBtn} ${style.toolBtnPlain}`}
+        onClick={() =>
+          printEditorContent(editor.view.dom, {
+            title,
+            frameClass: `${editorStyle.editor} ${style.printFrame}`,
+            surfaceClass: editorStyle.tiptapContent,
+          })
+        }
+      >
+        인쇄
+      </button>
+      {fullscreenButton}
       {outlineOpen && headings.length > 0 && (
         <nav className={style.outline} aria-label="개요">
           {headings.map((item) => (
