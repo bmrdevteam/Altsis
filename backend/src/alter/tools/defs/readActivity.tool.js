@@ -25,8 +25,9 @@ const settingLines = (form) => {
     form.isDraft ? "비공개(작성자만 봄)" : "공개",
     s.openAt ? `시작 ${seoulStamp(s.openAt)}` : "",
     s.closeAt ? `마감 ${seoulStamp(s.closeAt)}` : "마감 없음",
-    s.allowResubmit ? "다시 제출 허용" : "",
-    s.allowMultipleResponses ? "여러 번 응답 허용" : "",
+    // 끈 설정도 적는다: 켠 것만 적어 「응답 수정 허용 여부」를 물으면 「정보 없음」이라 답했다(#1964). 이름은 양식 설정 화면 그대로.
+    s.allowResubmit ? "제출 뒤 응답 수정·삭제 허용" : "제출 뒤 응답 수정·삭제 비허용",
+    s.allowMultipleResponses ? "여러 번 응답 허용" : "여러 번 응답 비허용",
     s.quizMode || form.quizMode ? "퀴즈(채점)" : "",
   ].filter(Boolean);
 };

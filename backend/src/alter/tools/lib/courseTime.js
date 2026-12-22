@@ -30,6 +30,17 @@ const loadTimeContext = async (ctx, seasonId) => {
   return { formData: season?.formTimetable?.data || [], courses: courses || [], fields };
 };
 
+/**
+ * 강의실을 바꾸기 전에 같은 시간에 그 강의실을 쓰는 수업을 센다. 예전에는 저장할 때만 알아, 「강의실과 정원」을 한 카드에
+ * 묶은 요청이 강의실만 실패하고 정원은 저장됐다(#1968 68R). 막히면 카드 전에 까닭을, 아니면 "".
+ */
+export const classroomClashError = async (ctx, syllabus, classroom) => {
+  if (!String(classroom || "").trim()) return "";
+  const { courses } = await loadTimeContext(ctx, syllabus.season);
+  const clash = roomClashes(courses, { classroom, blocks: syllabus.time || [], selfId: String(syllabus._id) });
+  return clash.length ? `같은 시간에 강의실 ${quoteWith(classroom, "을/를")} 쓰는 수업이 있어 바꿀 수 없습니다: ${clash.slice(0, 5).join(", ")}. 다른 강의실을 고를지 사용자에게 물으세요.` : "";
+};
+
 const slotKey = (block) => `${blockDay(block)}|${blockPeriod(block)}`;
 /** 말에 나온 요일·교시(「목요일 3교시에서」, 「월2는」). 숫자 앞까지만 읽어 조사를 떼고, 요일만 있는 말은 다음 낱말과 잇는다. */
 export const saidSlotKeys = (message) => {

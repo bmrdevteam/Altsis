@@ -1194,7 +1194,7 @@ describe("course todo eval labels", () => {
     // 학생 기록 「전체」에 학년·반·기간(get_student_records period, #1735)과 활동 보기 더하기(edit_activity addOptions, #1736)가 약 120을 더했다(2026-12-17).
     // 기억 고치기·지우기(remember action·target, #878 46R)가 약 100을 더했다. 칸 설명은 action 한 줄로 모았다(2026-12-17).
     expect(schema.length).toBeLessThan(28000);
-    expect(native.length + schema.length).toBeLessThan(34940); // #2194 웹 앱 라이브러리 안내 한 줄
+    expect(native.length + schema.length).toBeLessThan(34980); // #1965 submit_form_response 낸 응답 고치기(약 34950). #2194 웹 앱 라이브러리 안내 한 줄
   });
 
   test("a question turn on a board page stays near a normal turn", () => {
