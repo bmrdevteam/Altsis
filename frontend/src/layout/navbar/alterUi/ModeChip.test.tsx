@@ -35,4 +35,25 @@ describe("대화 모드 칩 하나(시안 「챗봇 ▾」)", () => {
     const student = mount({ modes: ["agent"], mode: "agent" });
     expect(buttons(student.host).map((b) => b.textContent)).toEqual(["에이전트"]);
   });
+
+  it("열린 목록은 Esc나 바깥 누르기로 닫힌다(#2378)", () => {
+    const { host } = mount();
+    act(() => buttons(host)[0].click());
+    expect(buttons(host)).toHaveLength(3);
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(buttons(host)).toHaveLength(1);
+    expect(document.activeElement).toBe(buttons(host)[0]);
+    act(() => buttons(host)[0].click());
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(buttons(host)).toHaveLength(1);
+    act(() => buttons(host)[0].click());
+    act(() => {
+      buttons(host)[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    });
+    expect(buttons(host)).toHaveLength(3);
+  });
 });
