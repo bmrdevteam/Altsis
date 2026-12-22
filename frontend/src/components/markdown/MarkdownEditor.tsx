@@ -52,7 +52,9 @@ import {
 } from "./toolbarTab";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 import FindPanel from "./FindPanel";
+import PasteChip from "./PasteChip";
 import EditorFooter from "./EditorFooter";
+import { useEditorFullscreen } from "./hooks/useEditorFullscreen";
 import style from "./markdown.module.scss";
 import Svg from "assets/svg/Svg";
 import "katex/dist/katex.min.css";
@@ -80,6 +82,7 @@ const MarkdownEditor = ({
   toolbarMoreItems,
   onUserEdit,
 }: Props) => {
+  const { fullscreen, toggleFullscreen } = useEditorFullscreen();
   const onUserEditRef = useRef(onUserEdit);
   onUserEditRef.current = onUserEdit;
   const [viewMode, setViewMode] = useState<ViewMode>("wysiwyg");
@@ -590,7 +593,7 @@ const MarkdownEditor = ({
   });
 
   return (
-    <div className={style.editor}>
+    <div className={`${style.editor}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
       {hasDraft && draftData && (
         <div className={style.draftBanner}>
           <span>
@@ -685,6 +688,7 @@ const MarkdownEditor = ({
           onDrop={handleDrop}
         >
           <EditorContent editor={editor} />
+          {editor && <PasteChip editor={editor} />}
           {editor && bubbleKind === "link" && (
             <LinkBubbleMenu
               editor={editor}
@@ -763,7 +767,15 @@ const MarkdownEditor = ({
         </div>
       )}
 
-      {viewMode === "wysiwyg" && editor && <EditorFooter editor={editor} />}
+      {editor && (
+        <EditorFooter
+          editor={editor}
+          title={title}
+          fullscreen={fullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          sourceMode={viewMode !== "wysiwyg"}
+        />
+      )}
       {showImageDialog && (
         <ImageInsertDialog
           onSubmit={(url) => {
