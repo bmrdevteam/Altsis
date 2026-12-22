@@ -6,6 +6,7 @@ import { matchesDataFilter } from "../../functions/dataConnFilters";
 import { isArchiveFileValue } from "../../functions/archiveImage";
 import ArchiveImage from "./ArchiveImage";
 import ParsedFileCell from "./ParsedFileCell";
+import { repeatRowIndex } from "../tableRepeat";
 import { docFormArchive } from "../../functions/docFormArchive";
 
 type Props = {
@@ -121,6 +122,7 @@ const ParsedTableBlock = (props: Props) => {
     }
   });
   
+  const repeatRow = repeatRowIndex(props.blockData.data.dataRepeat, props.blockData.data.table); // 창과 같은 반복 시작 행(#2479)
   let filteredRepeat: any[] = repeat?.filter((v: any, i: number) => {
      // AND 필터: 모든 조건이 맞아야 통과
     if (props.blockData.data.dataFilter?.length > 0) {
@@ -494,9 +496,7 @@ const ParsedTableBlock = (props: Props) => {
       <SetColumn />
       <tbody>
       {props.blockData.data.table.map((value: any[], index: number) => {
-      const repeatIndex = props.blockData.data.dataRepeat?.index;
-      const repeatBy = props.blockData.data.dataRepeat?.by;
-      if (repeatBy && typeof repeatIndex === "number" && repeatIndex === index) {
+      if (repeatRow != null && repeatRow === index) {
       return (
       filteredRepeat &&
       filteredRepeat.map((v: any, i: number) => {

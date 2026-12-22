@@ -1,4 +1,5 @@
 import Svg from "assets/svg/Svg";
+import { repeatRowIndex } from "editor/parser/tableRepeat";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Tree, { TreeItem } from "components/tree/Tree";
@@ -60,15 +61,11 @@ const DataConnPopup = (props: Props) => {
   const syncFromCurrentBlock = useCallback(() => {
     const block = useEditorStore.getState().getSelectedBlock() as any;
     const { selectedCellPosition } = useEditorStore.getState();
-    const existingIndex = block?.data?.dataRepeat?.index;
     const currentRow = selectedCellPosition?.row;
     const tableRowCount = block?.data?.table?.length ?? 1;
-    let index = 0;
-    if (typeof existingIndex === "number" && existingIndex < tableRowCount) {
-      index = existingIndex;
-    } else if (typeof currentRow === "number" && currentRow < tableRowCount) {
-      index = currentRow;
-    }
+    // 문서가 실제로 반복하는 행을 보인다(#2479). 반복을 아직 정하지 않았으면 지금 셀의 행.
+    const fallback = typeof currentRow === "number" && currentRow < tableRowCount ? currentRow : 0;
+    const index = repeatRowIndex(block?.data?.dataRepeat, block?.data?.table) ?? fallback;
 
     const nextFilters = cloneList(block?.data?.dataFilter);
     const nextOrFilters = cloneList(block?.data?.dataOrFilter);
