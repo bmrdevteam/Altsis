@@ -57,6 +57,6 @@ describe("따옴표 수업 이름(#2434)", () => {
     const loadCourses = jest.fn(async (s, names) => names.map((name) => ({ name, rows: rows[name] || [] })));
     const facts = await quotedTitleFacts({ question: "「1학년 국어」 수업 수강생은 몇 명이야?", specs, tables: ["enrollments"], load: loadCourses });
     expect(loadCourses).toHaveBeenCalledWith(specs, ["syllabi"], { grade: undefined });
-    expect(facts.map(factLine)).toEqual(["이번 학기 수업 목록에서 이름에 '1학년 국어'가 든 수업: 1개: 「1학년 국어」 수강 0명/정원 20"]);
+    expect(facts.map(factLine)).toEqual(["이번 학기 수업 목록에서 이름에 '1학년 국어'가 든 수업: 1개(수업 이름과 수강 인원을 수업 표의 같은 행에서 함께 읽음): 「1학년 국어」 수강 0명/정원 20"]);
   });
 });

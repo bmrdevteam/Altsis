@@ -14,7 +14,7 @@ import { seoulLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
 import { countFormQuestions, formQuestions } from "../../../utils/formQuestions.js";
-import { sentenceAbout, withoutQuoted } from "../../core/quotedName.js";
+import { sentenceAbout, withoutQuoted, withoutQuotedExcept } from "../../core/quotedName.js";
 
 /** 채팅에서 만들 수 있는 문항 형식. 결재·회람·AI 챗봇처럼 설정이 많은 형식은 화면에서 만든다. */
 export const QUESTION_TYPES = [
@@ -81,6 +81,46 @@ export const kindSaid = (spec, request) => {
   const [kind] = named;
   if (kind === "quiz" && !(spec.questions || []).some((q) => GRADABLE_TYPES.has(q.type))) return { kind: spec.kind, note: "" };
   return { kind, note: `사용자 말대로 kind를 ${kind}(${KIND_LABEL[kind]})로 정했습니다(바꾸지 마세요).` };
+};
+
+const REQUIRED_WORD = "필수";
+const occurrences = (text, word) => {
+  const found = [];
+  for (let at = text.indexOf(word); at >= 0 && word; at = text.indexOf(word, at + word.length)) found.push(at);
+  return found;
+};
+/** 문항 이름부터 다음 문항 이름 또는 괄호 밖 첫 쉼표까지(그 문항을 말한 마디). */
+const clauseEnd = (text, from, next) => {
+  let depth = 0;
+  for (let at = from; at < next; at += 1) {
+    const ch = text[at];
+    if ("(「『[".includes(ch)) depth += 1;
+    else if (")」』]".includes(ch)) depth = Math.max(0, depth - 1);
+    else if (depth === 0 && ",.\n".includes(ch)) return at;
+  }
+  return next;
+};
+
+/**
+ * 필수는 사용자 말이 정한다(#1918): 「이름(필수 단답)과 간식(객관식, 사과/바나나)」에서 모델이 간식까지 required로 넘겨
+ * 두 문항이 다 필수로 저장됐다. 「필수」가 모두 문항마다 말한 마디 안에 있으면(문항별로 정한 말), 그 말이 없는 문항은 필수로 두지 않는다.
+ * 「모두 필수로」처럼 마디 밖의 「필수」가 있거나 문항 이름을 말에서 찾지 못하면 모델 값을 그대로 둔다.
+ */
+export const requiredSaid = (spec, request) => {
+  const questions = spec.questions || [];
+  // 활동 제목 같은 따옴표 글은 비운다: 「'77R 간식 신청 양식'」의 간식이 문항 「간식」으로 읽히지 않게.
+  const text = withoutQuotedExcept(request, questions.map((q) => q.label));
+  const words = occurrences(text, REQUIRED_WORD);
+  if (!words.length || !questions.some((q) => q.required === true)) return spec;
+  const starts = questions.map((q) => text.indexOf(String(q.label ?? "").trim()));
+  if (starts.some((at) => at < 0)) return spec;
+  const order = [...starts].sort((a, b) => a - b);
+  const spans = starts.map((at) => [at, clauseEnd(text, at, order.find((other) => other > at) ?? text.length)]);
+  const inside = (at) => spans.some(([from, to]) => at >= from && at < to);
+  if (!words.every(inside)) return spec;
+  const said = spans.map(([from, to]) => words.some((at) => at >= from && at < to));
+  if (!questions.some((q, index) => q.required === true && !said[index])) return spec;
+  return { ...spec, questions: questions.map((q, index) => (q.required === true && !said[index] ? { ...q, required: false } : q)) };
 };
 
 const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;

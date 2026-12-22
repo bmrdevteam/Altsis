@@ -97,6 +97,15 @@ export const withoutQuotedSentences = (message) =>
 /** 따옴표 안의 글을 비운 말(제목·본문 글자가 요청의 말로 읽히지 않게). */
 export const withoutQuoted = (message) => String(message || "").replace(QUOTED, "「」");
 
+/** 따옴표 안의 글을 비우되, 따옴표 안이 keep의 이름이면 그 이름만 남긴 말(문항 이름 「이름」은 남고 활동 제목은 비운다). */
+export const withoutQuotedExcept = (message, keep = []) => {
+  const names = new Set(keep.map((name) => String(name ?? "").trim()).filter(Boolean));
+  return String(message || "").replace(QUOTED, (...match) => {
+    const inner = String(match.slice(1, 7).find(Boolean) || "").trim();
+    return names.has(inner) ? inner : "「」";
+  });
+};
+
 /** 이 이름에 대한 말: 이름이 든 문장이 그 낱말(예: 「공개」)을 말하면 그 문장, 아니면 따옴표 글을 뺀 말 전체. */
 export const wordsAbout = (message, name, word) => {
   const about = sentenceAbout(message, name);
