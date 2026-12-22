@@ -15,6 +15,7 @@ import {
 import Menu from "../Menu";
 import SubSection from "../SubSection";
 import DataConnPopup from "../DataConnPopup";
+import { confirmRemoveRow } from "../../../parser/tableRepeat";
 
 const generateId = useGenerateId;
 
@@ -808,9 +809,7 @@ const TableCellPanel = () => {
                   boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
                 }}
                 onClick={() => {
-                  useEditorStore
-                    .getState()
-                    .removeRow(blockId, cellPos.row);
+                  if (confirmRemoveRow(useEditorStore.getState().blocks.find((b) => b.id === blockId)?.data as any, cellPos.row)) useEditorStore.getState().removeRow(blockId, cellPos.row); // #2495
                 }}
               >
                 <Svg type={"tableDeleteRow"} width="14px" height="14px" />

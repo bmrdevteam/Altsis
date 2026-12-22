@@ -1,4 +1,4 @@
-import { repeatRowIndex } from "./tableRepeat";
+import { repeatAfterRowChange, repeatRowIndex } from "./tableRepeat";
 
 const dataCell = (location: string) => ({ type: "data", dataText: [{ tag: "DATA", location }] });
 const table = [
@@ -23,5 +23,23 @@ describe("#2479 표 반복 시작 행", () => {
     expect(repeatRowIndex({ by: "", index: 1 }, table)).toBeNull();
     expect(repeatRowIndex(undefined, table)).toBeNull();
     expect(repeatRowIndex({ by: "s1//archive//상담" }, table)).toBeNull();
+  });
+});
+
+describe("#2495 행을 넣고 빼면 반복 시작 행도 함께", () => {
+  const data = { dataRepeat: { by: "s1//evaluation", index: 1, max: 20 }, table };
+  test("반복 행 위·같은 자리에 넣으면 한 줄 내려가고, 아래에 넣으면 그대로", () => {
+    expect(repeatAfterRowChange(data, 1, 1)).toEqual({ by: "s1//evaluation", index: 2, max: 20 });
+    expect(repeatAfterRowChange(data, 0, 1)?.index).toBe(2);
+    expect(repeatAfterRowChange(data, 2, 1)?.index).toBe(1);
+  });
+  test("위 행을 빼면 한 줄 올라가고, 반복 행을 빼면 반복을 푼다", () => {
+    expect(repeatAfterRowChange(data, 0, -1)?.index).toBe(0);
+    expect(repeatAfterRowChange(data, 2, -1)?.index).toBe(1);
+    expect(repeatAfterRowChange(data, 1, -1)).toEqual({ by: "", index: 0, max: 20 });
+  });
+  test("값이 없던 표도 실제 반복 행을 숫자로 적고, 반복이 없으면 그대로 둔다", () => {
+    expect(repeatAfterRowChange({ dataRepeat: { by: "s1//evaluation" }, table }, 0, 1)).toEqual({ by: "s1//evaluation", index: 2 });
+    expect(repeatAfterRowChange({ table }, 0, 1)).toBeUndefined();
   });
 });

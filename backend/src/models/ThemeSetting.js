@@ -11,6 +11,7 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { DEFAULT_SELECTED_THEME } from "../utils/themeLibrary.js";
 
 /**
  * @memberof Models.ThemeSetting
@@ -106,7 +107,7 @@ const themeSettingSchema = mongoose.Schema(
     },
     selectedTheme: {
       type: String,
-      default: "light",
+      default: DEFAULT_SELECTED_THEME,
     },
     colors: {
       type: colorsSchema,
