@@ -116,6 +116,10 @@ export const structuralCases: StructuralCase[] = [
   { name: "정렬 제목", content: [heading(2, [text("제목")], { textAlign: "center" })] },
   { name: "제목 안 색 글자", content: [heading(1, [text("빨강", [style({ color: "#e03131" })])])] },
   { name: "번호로 시작하는 제목", content: [heading(2, [text("1. 안내 사항")])] },
+  // #2486: 통째로 굵은 제목·표 칸·인용문이 저장하면 앞 `**`가 빠지고 뒤 `**`가 글자로 남았다(prosemirror-markdown 1.14.1+).
+  { name: "통째로 굵은 제목", content: [heading(1, [text("하루 기록", [bold])]), heading(2, [text("1. 배운 것", [bold])])] },
+  { name: "통째로 굵은 인용문", content: [{ type: "blockquote", content: [paragraph([text("인용", [bold])])] }] },
+  { name: "기울임으로 시작하는 문단", content: [paragraph([text("기울임", [italic]), text(" 뒤 글")])] },
   { name: "인용 안 목록", content: [{ type: "blockquote", content: [paragraph([text("인용")]), list("bulletList", [item([paragraph([text("항목")])])])] }] },
   { name: "인용 안 인용", content: [{ type: "blockquote", content: [paragraph([text("밖")]), { type: "blockquote", content: [paragraph([text("안")])] }] }] },
   { name: "가로줄", content: [paragraph([text("위")]), { type: "horizontalRule" }, paragraph([text("아래")])] },
@@ -144,6 +148,7 @@ export const structuralCases: StructuralCase[] = [
   { name: "기본 표", content: [table([row([cell([paragraph([text("머리1")])], {}, "tableHeader"), cell([paragraph([text("머리2")])], {}, "tableHeader")]), row([cell([paragraph([text("가")])]), cell([paragraph([text("나")])])])])] },
   { name: "셀 안 세로줄 글자", content: [table([row([cell([paragraph([text("머리1")])], {}, "tableHeader"), cell([paragraph([text("머리2")])], {}, "tableHeader")]), row([cell([paragraph([text("가|나")])]), cell([paragraph([text("다 | 라", [code])])])])])] },
   { name: "셀 안 굵은 글자·링크", content: [table([row([cell([paragraph([text("머리")])], {}, "tableHeader")]), row([cell([paragraph([text("굵게", [bold]), text(" "), text("링크", [link("https://example.com")])])])])])] },
+  { name: "통째로 굵은 표 머리·칸", content: [table([row([cell([paragraph([text("이름", [bold])])], {}, "tableHeader"), cell([paragraph([text("느낀 점", [bold])])], {}, "tableHeader")]), row([cell([paragraph([text("가", [bold])])]), cell([paragraph([text("나")])])])])] },
   { name: "빈 셀이 있는 표", content: [table([row([cell([paragraph([text("머리1")])], {}, "tableHeader"), cell([paragraph()], {}, "tableHeader")]), row([cell([paragraph()]), cell([paragraph([text("나")])])])])] },
   { name: "머리 없는 표", content: [table([row([cell([paragraph([text("가")])]), cell([paragraph([text("나")])])]), row([cell([paragraph([text("다")])]), cell([paragraph([text("라")])])])])] },
   { name: "병합 표", content: [table([row([cell([paragraph([text("합침")])], { colspan: 2 }), cell([paragraph([text("세로")])], { rowspan: 2 })]), row([cell([paragraph([text("가")])]), cell([paragraph([text("나")])])])])] },

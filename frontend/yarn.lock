@@ -9384,10 +9384,10 @@ prosemirror-keymap@^1.0.0, prosemirror-keymap@^1.2.2, prosemirror-keymap@^1.2.3:
     prosemirror-state "^1.0.0"
     w3c-keyname "^2.2.0"
 
-prosemirror-markdown@^1.11.1, prosemirror-markdown@^1.13.1:
-  version "1.14.2"
-  resolved "https://registry.yarnpkg.com/prosemirror-markdown/-/prosemirror-markdown-1.14.2.tgz#ceb0ce80f80caaf52614952f0c3832645ce7d4e3"
-  integrity sha512-VTlKneEg8P0Tz3I1Y/FZRuwul1825EwjBPTa+tgVQAQzslmuW2ohUNYSQLQFY/bLcfuIA1XN8WtSj+jXXXnYPQ==
+prosemirror-markdown@1.14.0, prosemirror-markdown@^1.11.1, prosemirror-markdown@^1.13.1:
+  version "1.14.0"
+  resolved "https://registry.yarnpkg.com/prosemirror-markdown/-/prosemirror-markdown-1.14.0.tgz#c5ed0d122745227b2f85eb99c655954381bf4a1c"
+  integrity sha512-vfk0+TJfLX+Lja+wdDrMvSG9AqvHwLjnnhFJehn8dkZp9AiMryiM80EUS23wd0EVFQsGVGaXPjk5kgT9xEvl5g==
   dependencies:
     markdown-it ">=14 <=15"
     prosemirror-model "^1.25.0"
