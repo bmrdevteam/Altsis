@@ -182,6 +182,21 @@ describe("Alter가 바꾼 문서 검토", () => {
     expect(serializeEditorMarkdown(editor)).toBe(saved);
   });
 
+  // #2485: 코드 블록으로 끝나는 글은 편집기가 끝에 빈 문단을 스스로 붙여, 고친 곳보다 한 곳 더(빈 「지워짐」) 세고
+  // 되돌리면 끝에 빈 문단이 둘 붙었다.
+  test("편집기가 글 끝에 붙이는 빈 문단은 바뀐 곳으로 세지 않고, 되돌려도 늘지 않는다", () => {
+    const code = "# 안내\n\n첫 문단\n\n```js\nconst a = 1;\n```";
+    editor = open(code);
+    editor.commands.insertContentAt(editor.state.doc.content.size, { type: "paragraph" }); // 편집기가 붙이는 끝 빈 문단
+    const saved = serializeEditorMarkdown(editor);
+    alterRewrites(editor, "# 안내\n\n고친 문단\n\n```js\nconst a = 1;\n```");
+    expect(getExternalEditReview(editor)?.hunks).toHaveLength(1);
+    expect(marked()).toEqual(["고친 문단"]);
+    editor.commands.revertExternalEdit();
+    expect(serializeEditorMarkdown(editor)).toBe(saved);
+    expect(editor.getHTML().match(/<p><\/p>/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  });
+
   test("되돌린 것은 실행 취소로 다시 무를 수 있다", () => {
     editor = open(BEFORE);
     const next = "# 안내\n\n고친 글";
