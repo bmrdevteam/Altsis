@@ -4,6 +4,7 @@ import useGenerateId from "../../hooks/useGenerateId";
 import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
+import { repeatAfterRowChange } from "../parser/tableRepeat";
 import {
   BlockType,
   CellData,
@@ -582,10 +583,8 @@ const useEditorStore = create<EditorStore>()(
         if (block && block.type === "table") {
           const tableData = block.data as TableBlockData;
           const colCount = tableData.table[0]?.length || 1;
-          const newRow: CellData[] = [];
-          for (let i = 0; i < colCount; i++) {
-            newRow.push(createDefaultCell(block.id));
-          }
+          const newRow: CellData[] = Array.from({ length: colCount }, () => createDefaultCell(block.id));
+          tableData.dataRepeat = repeatAfterRowChange(tableData, afterRow + 1, 1); // 반복 행이 밀리면 함께(#2495)
           tableData.table.splice(afterRow + 1, 0, newRow);
         }
       });
@@ -626,6 +625,7 @@ const useEditorStore = create<EditorStore>()(
         if (block && block.type === "table") {
           const tableData = block.data as TableBlockData;
           if (tableData.table.length > 1) {
+            tableData.dataRepeat = repeatAfterRowChange(tableData, row, -1);
             tableData.table.splice(row, 1);
           }
         }
