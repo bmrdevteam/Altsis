@@ -7,6 +7,7 @@ import {
 } from "./documentOutline";
 import { printEditorContent } from "./printEditorContent";
 import editorStyle from "./markdown.module.scss";
+import SelectionCount from "./SelectionCount";
 import style from "./editorTools.module.scss";
 
 type Props = {
@@ -121,6 +122,7 @@ const EditorFooter = ({
         찾기
       </button>
       <span className={style.footerSpacer} />
+      <SelectionCount editor={editor} />
       <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
         {characters.toLocaleString("ko-KR")}자
       </span>

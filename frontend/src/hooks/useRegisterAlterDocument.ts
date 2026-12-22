@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
 import { normalizeDocumentDraftContent } from "utils/documentDraftMarkdown";
 import { announceExternalEdit } from "components/markdown/extensions/externalEditReview";
+import { getSharedSelectionText } from "components/markdown/extensions/selectionShare";
 import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
   clipText,
@@ -16,6 +17,26 @@ type Params = {
   getDocument: () => { title: string; content: string };
   setTitle: (title: string) => void;
   setContent: (content: string) => void;
+};
+
+/** 사용자가 고른 글을 싣는 칸 이름. 이름만 보고도 무엇인지 알 수 있어야 한다(서버는 칸 이름과 값만 넘긴다). */
+export const SELECTED_FIELD = "사용자가 본문에서 고른 부분";
+
+/**
+ * 화면 문맥에 싣는 칸. 고른 부분은 본문보다 앞에 둔다(본문이 길어 잘려도 남게).
+ * 본문에 없는 글(다른 편집기에서 고른 것)은 싣지 않는다.
+ */
+export const documentFields = (
+  content: string,
+  selected: string
+): Record<string, string> => {
+  if (!content) return {};
+  const firstLine = selected.split("\n")[0];
+  const fromThisDocument = !!firstLine && content.includes(firstLine);
+  return {
+    ...(fromThisDocument ? { [SELECTED_FIELD]: selected } : {}),
+    본문: content,
+  };
 };
 
 /**
@@ -52,7 +73,7 @@ const useRegisterAlterDocument = (params: Params) => {
             items: [
               {
                 title: String(doc.title || "(제목 없음)"),
-                fields: content ? { 본문: content } : {},
+                fields: documentFields(content, getSharedSelectionText()),
               },
             ],
             totalCount: 1,
