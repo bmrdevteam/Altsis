@@ -48,6 +48,25 @@
             font-weight: 300;
         }
 
+        // 비밀번호 찾기처럼 덜 쓰는 동작은 큰 버튼 대신 작은 글자 링크로 둔다
+        .text_link {
+            align-self: flex-end;
+            margin-top: -4px;
+            padding: 4px 2px;
+            border: none;
+            background: none;
+            color: var(--accent-3);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                color: var(--accent-1);
+                text-decoration: underline;
+            }
+        }
+
     }
 
     .container_logo {
@@ -155,6 +174,12 @@
                 border-radius: 12px !important;
                 min-height: 42px;
                 font-weight: 600;
+            }
+
+            /* 위의 button 공통 규칙(높이 42px·굵은 글씨)을 글자 링크에는 적용하지 않음 */
+            .text_link {
+                min-height: 0;
+                font-weight: 500;
             }
 
             .enterBtn {

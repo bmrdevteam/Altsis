@@ -28,8 +28,6 @@
  */
 
 import { CSSProperties, ReactNode, useEffect, useRef } from "react";
-import { useAlterOptional } from "contexts/alterContext";
-import { useAlterAvailable } from "layout/navbar/useAlterAvailable";
 import Svg from "../../assets/svg/Svg";
 import style from "./popup.module.scss";
 
@@ -84,9 +82,6 @@ const openPopups: number[] = [];
 let nextPopupId = 1;
 
 const Popup = (props: Props) => {
-  // 팝업 배경이 상단바의 Alter 버튼을 덮으므로 팝업 머리에도 여는 버튼을 둔다(#965).
-  const alter = useAlterOptional();
-  const canOpenAlter = useAlterAvailable();
   const setStateRef = useRef(props.setState);
   setStateRef.current = props.setState;
 
@@ -132,18 +127,6 @@ const Popup = (props: Props) => {
           <div className={style.title} data-popup-title>
             {props.title}
           </div>
-          {alter && canOpenAlter && !alter.isOpen && (
-            <button
-              type="button"
-              className={style.alterBtn}
-              data-alter-skip
-              onClick={alter.toggle}
-              aria-label="Alter 열기"
-              title="Alter 열기"
-            >
-              Alter
-            </button>
-          )}
           {props.closeBtn && (
             <div
               className={style.x}
