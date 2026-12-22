@@ -99,12 +99,15 @@ export const unfilledDocResponseSlots = (merged) =>
   extractDocResponseSlots(merged).map((slot) => slot.raw);
 
 /**
- * 채우지 못한 기안문 칸을 답에 붙일 한 줄. 없으면 "".
- * @param {Array<{ label: string, slots: string[] }>} gaps
+ * 문서 칸의 작성 자리를 몇 곳 채웠는지와 채우지 못한 자리를 답에 붙일 한 줄. 없으면 "".
+ * 「1개 필드」만 말하면 문서 칸 하나 안의 표 네 자리를 다 채웠는데도 「1개 칸만 채웠다」로 읽혔다(#2407).
+ * @param {Array<{ label: string, slots: string[], total?: number }>} gaps total은 양식 틀의 작성 자리 수
  */
 export const docResponseGapsNote = (gaps) => {
-  const list = (gaps || []).filter((g) => g && g.slots && g.slots.length);
+  const list = (gaps || []).filter((g) => g && ((g.slots && g.slots.length) || g.total > 0));
   if (!list.length) return "";
-  const parts = list.map((g) => `「${g.label || "기안문"}」 ${g.slots.join(", ")}`);
-  return ` 채우지 못한 칸: ${parts.join(" / ")}. 직접 채우거나 내용을 더 알려 주세요.`;
+  const name = (g) => `「${g.label || "기안문"}」`;
+  const done = list.filter((g) => g.total > 0 && !(g.slots && g.slots.length)).map((g) => `${name(g)} 작성 자리 ${g.total}곳`);
+  const left = list.filter((g) => g.slots && g.slots.length).map((g) => `${name(g)} ${g.slots.join(", ")}`);
+  return `${done.length ? ` 문서 칸 ${done.join(", ")}을 모두 채웠습니다.` : ""}${left.length ? ` 채우지 못한 칸: ${left.join(" / ")}. 직접 채우거나 내용을 더 알려 주세요.` : ""}`;
 };

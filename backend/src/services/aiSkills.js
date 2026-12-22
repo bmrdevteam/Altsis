@@ -3457,7 +3457,7 @@ ${currentJson || "{}"}
     const gapsNote = docResponseGapsNote(
       writableFields
         .filter((f) => String(f.fieldId) in docResponseBases && typeof byField[String(f.fieldId)] === "string")
-        .map((f) => ({ label: f.label, slots: unfilledDocResponseSlots(byField[String(f.fieldId)]) }))
+        .map((f) => ({ label: f.label, slots: unfilledDocResponseSlots(byField[String(f.fieldId)]), total: unfilledDocResponseSlots(docResponseBases[String(f.fieldId)]).length }))
     );
     const partialNote = (filledTargets < targetFieldIds.length ? ` (${filledTargets}/${targetFieldIds.length}개 필드만 반영)` : "") + gapsNote + peopleNote;
     const summary =
