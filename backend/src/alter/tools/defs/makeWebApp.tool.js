@@ -36,8 +36,8 @@ export default defineTool({
   name: "make_web_app", mcp: "off",
   label: "웹 앱 만들기",
   description:
-    "앱·게임·체크리스트처럼 눌러서 쓰는 웹 앱을 HTML 한 파일로 만들어 실행 카드로 보여 줍니다. 저장하지 않습니다.",
-  makes: "웹 앱·게임(HTML 한 파일)",
+    "웹페이지·앱·게임 같은 웹 문서를 HTML 한 파일로 만들어 실행 카드로 보여 줍니다. 저장하지 않습니다.",
+  makes: "웹페이지·웹 앱·게임(HTML 한 파일)",
   input: z
     .object({
       title: z.string().min(1).max(TITLE_MAX * 4),
