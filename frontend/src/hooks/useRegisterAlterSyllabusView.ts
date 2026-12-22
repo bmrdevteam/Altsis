@@ -21,15 +21,17 @@ const useRegisterAlterSyllabusView = (params: Params) => {
   const subjectKey = Array.isArray(params.course?.subject)
     ? params.course.subject.join("/")
     : "";
+  // 수업 객체 자체가 아니라 값으로 다시 등록한다: 화면이 그릴 때마다 새 객체를 넘기면(학생 수강 화면) 등록 → 문맥 바뀜 → 다시 그림이
+  // 끝없이 되풀이됐다(#2478). 스냅샷은 courseRef로 늘 최신 객체를 읽는다.
+  const courseKey = params.course ? String(params.course._id || "course") : "";
 
   useEffect(() => {
     if (params.enabled === false) return;
-    if (!params.course) return;
+    if (!courseRef.current) return;
 
-    const title = String(params.course.classTitle || "");
-    const subject = Array.isArray(params.course.subject)
-      ? params.course.subject
-      : [];
+    const course = courseRef.current;
+    const title = String(course.classTitle || "");
+    const subject = Array.isArray(course.subject) ? course.subject : [];
 
     return registerPageContext({
       pageType: "syllabus",
@@ -38,7 +40,7 @@ const useRegisterAlterSyllabusView = (params: Params) => {
       classTitle: title,
       getChatSnapshot: (opts) =>
         buildSyllabusViewChatSnapshot(
-          courseRef.current || params.course,
+          courseRef.current,
           params.formSyllabus,
           { dataExpand: opts?.dataExpand }
         ),
@@ -49,7 +51,7 @@ const useRegisterAlterSyllabusView = (params: Params) => {
     params.formSyllabus,
     classTitle,
     subjectKey,
-    params.course,
+    courseKey,
     registerPageContext,
   ]);
 };
