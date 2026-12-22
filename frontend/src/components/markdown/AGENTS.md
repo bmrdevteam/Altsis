@@ -37,6 +37,8 @@
 - 파일은 300줄 안팎, 400줄을 넘으면 나눈다(`.github/scripts/check-file-size.mjs`).
 - 수식은 `$...$`(인라인)와 `$$...$$`(블록)다. 불러올 때 `extensions/mathMarkdownIt.ts`가 먼저 떼어 낸다.
 - 표는 꾸밈이 없으면 파이프 표, 셀 스타일·병합·열 너비·칸마다 다른 정렬이 있으면 HTML 표로 쓴다(`tableMarkdown.ts`).
+- 찾기 결과처럼 문서 위에 겹쳐 보이는 표시는 꾸밈(decoration)으로 그린다. 문서에 서식으로 넣지 않는다(저장 문자열에 섞인다).
+- 편집기 상태를 읽는 화면(`FindPanel`, `EditorFooter`)은 `MarkdownEditor.tsx` 밖의 파일로 두고, 플러그인 상태나 순수 함수에서 값을 읽는다.
 - 연속 공백과 줄 앞뒤 공백은 저장할 때 줄바꿈 없는 공백(U+00A0)으로 바뀐다(`protectSpaces.ts`). 화면은 같다.
 
 ## 완료 조건
