@@ -35,3 +35,18 @@ export const formatShortDate = (dateStr: string) =>
     month: "2-digit",
     day: "2-digit",
   });
+
+/**
+ * 본문 첫 줄이 문서 제목과 같은 큰 제목(`# 제목`)이면 그 줄을 뺀다.
+ * 보기 화면 머리에 제목이 이미 있어 같은 글이 두 번 보이는 것을 막는다(저장된 본문은 그대로).
+ */
+export const stripLeadingTitleHeading = (
+  content: string,
+  title?: string,
+): string => {
+  const wanted = (title || "").trim();
+  if (!content || !wanted) return content || "";
+  const match = content.match(/^\s*#[ \t]+([^\n]*?)[ \t]*#*[ \t]*(?:\n+|$)/);
+  if (!match || match[1].trim() !== wanted) return content;
+  return content.slice(match[0].length);
+};

@@ -18,7 +18,6 @@ import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
 
 import style from "style/pages/enrollment.module.scss";
-import abStyle from "./altBoard/altBoard.module.scss";
 
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
@@ -41,7 +40,10 @@ import SurveyViewPopup from "./survey/SurveyViewPopup";
 import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import DocsMenu, { TDocsMenuItem } from "./altBoard/DocsMenu";
-import { formatPermissionRead } from "./altBoard/docsFormat";
+import {
+  formatPermissionRead,
+  stripLeadingTitleHeading,
+} from "./altBoard/docsFormat";
 
 export type PostPidProps = {
   /** 라우트 대신 탭 내부에서 쓸 때 */
@@ -170,12 +172,13 @@ const PostPid = ({
   // S3 서명 URL → 만료되지 않는 프록시 URL로 변환
   const processedContent = useMemo(() => {
     if (!post?.content) return "";
-    return post.content.replace(
+    // 본문 첫 줄이 제목과 같은 큰 제목이면 머리의 제목과 겹치므로 보기에서만 뺀다
+    return stripLeadingTitleHeading(post.content, post.title).replace(
       /https?:\/\/[^/\s)]*\.s3\.[^/\s)]*\.amazonaws\.com\/([^?\s)]+\/posts\/[^?\s)]+)\?[^\s)]*/g,
       (_match, key) =>
         `${process.env.REACT_APP_SERVER_URL}/api/posts/file/view?key=${encodeURIComponent(key)}`
     );
-  }, [post?.content]);
+  }, [post?.content, post?.title]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes}B`;
@@ -561,7 +564,8 @@ const PostPid = ({
     );
   }
 
-  const splitHeader = (
+  // 문서 머리: 탭 안 분할 화면과 단독 화면(휴대폰)이 같이 쓴다
+  const docHeader = (
     <header className={splitStyle.docHead}>
       <div className={splitStyle.docHeadMain}>
         <h2 className={splitStyle.docTitle}>
@@ -616,120 +620,23 @@ const PostPid = ({
 
   return (
     <>
-      <div className={isSplit ? splitStyle.doc : style.section}>
-        {isSplit ? (
-          splitHeader
-        ) : (
-          <>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                marginBottom: "16px",
-              }}
-            >
-              <div
-                style={{
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-                onClick={goDocsList}
-              >
-                <Svg type="chevronLeft" width="24px" height="24px" />
-              </div>
-              <div className={style.title} style={{ margin: 0 }}>
-                {post.isPinned && (
-                  <span style={{ color: "var(--accent-1)" }}>[공지] </span>
-                )}
-                {post.title}
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "12px 0",
-                borderBottom: "var(--border-default)",
-                marginBottom: "24px",
-                color: "var(--text-color-2)",
-                fontSize: "14px",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <div
-                  style={{
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "50%",
-                    backgroundColor: "var(--background-color-2)",
-                    backgroundImage: post.authorProfile
-                      ? `url(${post.authorProfile})`
-                      : "none",
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    marginRight: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "12px",
-                    color: "var(--text-color-2)",
-                    flexShrink: 0,
-                  }}
-                >
-                  {!post.authorProfile && post.authorName?.charAt(0)}
-                </div>
-                <span>
-                  {post.authorName}({post.authorId})
-                </span>
-                <span style={{ margin: "0 8px" }}>|</span>
-                <span>{formatDate(post.createdAt)}</span>
-                <span style={{ margin: "0 8px" }}>|</span>
-                <span
-                  style={{ cursor: "pointer", textDecoration: "underline" }}
-                  onClick={() => setShowReadersPopup(true)}
-                >
-                  열람 대상
-                </span>
-              </div>
-
-              <div
-                style={{ display: "flex", gap: "4px", alignItems: "center" }}
-              >
-                <button
-                  type="button"
-                  className={abStyle.formCardIconBtn}
-                  title="문서 수정"
-                  onClick={goEdit}
-                >
-                  <Svg type="write" width="20px" height="20px" />
-                </button>
-                {post.isDraft ? (
-                  <button
-                    type="button"
-                    className={`${abStyle.formCardIconBtn} ${abStyle.formCardIconBtnDanger}`}
-                    title="삭제"
-                    onClick={handleDelete}
-                  >
-                    <Svg type="trash" width="20px" height="20px" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className={abStyle.formCardIconBtn}
-                    title="비공개로"
-                    onClick={handleSetDraft}
-                  >
-                    <Svg type="archive" width="20px" height="20px" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </>
+      <div className={isSplit ? splitStyle.docWrap : style.section}>
+      <div
+        className={
+          isSplit ? splitStyle.doc : `${splitStyle.doc} ${splitStyle.docPage}`
+        }
+      >
+        {!isSplit && (
+          <button
+            type="button"
+            className={splitStyle.backBtn}
+            onClick={goDocsList}
+          >
+            <Svg type="chevronLeft" width="18px" height="18px" />
+            문서
+          </button>
         )}
+        {docHeader}
 
         {(canEdit && (post._mergeStripped || post._mergeTruncated)) && (
           <div
@@ -769,8 +676,11 @@ const PostPid = ({
           />
         )}
 
-        <div ref={contentPrintRef} style={{ minHeight: "300px" }}>
-          <DocumentView content={processedContent} />
+        <div ref={contentPrintRef} className={splitStyle.docBody}>
+          <DocumentView
+            content={processedContent}
+            className={splitStyle.docProse}
+          />
         </div>
 
         {/* 첨부 (파일 + 설문) */}
@@ -1019,23 +929,12 @@ const PostPid = ({
             borderTop: "var(--border-default)",
           }}
         >
-          <div
-            style={{
-              fontWeight: 600,
-              fontSize: "16px",
-              marginBottom: "16px",
-            }}
-          >
-            댓글 {comments.length > 0 && `(${comments.length})`}
-          </div>
+          <h3 className={splitStyle.commentsTitle}>
+            댓글 <span className={splitStyle.docFaint}>{comments.length}</span>
+          </h3>
 
           {/* 댓글 목록 */}
           <div style={{ marginBottom: "16px" }}>
-            {comments.length === 0 && !isCommentsLoading && (
-              <p style={{ color: "var(--text-color-2)", fontSize: "14px" }}>
-                첫 번째 댓글을 작성해보세요.
-              </p>
-            )}
             {threadComments(comments).map((comment) => {
               const isCommentAuthor = currentUser?._id === comment.author;
               const canEditComment = isCommentAuthor || isManager;
@@ -1205,12 +1104,13 @@ const PostPid = ({
               </span>
             </div>
           )}
-          {canComment() && isSplit && (
+          {canComment() && (
             <div className={splitStyle.commentForm}>
               <textarea
                 className={splitStyle.commentInput}
-                placeholder={replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"}
-                rows={2}
+                placeholder={replyTarget ? "답글" : "댓글"}
+                aria-label={replyTarget ? "답글" : "댓글"}
+                rows={1}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
               />
@@ -1224,32 +1124,8 @@ const PostPid = ({
               </button>
             </div>
           )}
-          {canComment() && !isSplit && (
-            <div>
-              <Textarea
-                placeholder={replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"}
-                value={newComment}
-                onChange={(e: any) => setNewComment(e.target.value)}
-                style={{ marginBottom: "8px" }}
-              />
-              <Button
-                type="ghost"
-                onClick={handleSubmitComment}
-                disabled={!newComment.trim()}
-              >
-                {replyTarget ? "답글 작성" : "댓글 작성"}
-              </Button>
-            </div>
-          )}
         </div>
-
-        {!isSplit && (
-          <div style={{ marginTop: "24px" }}>
-            <Button type="ghost" onClick={goDocsList}>
-              목록으로
-            </Button>
-          </div>
-        )}
+      </div>
       </div>
 
       {showReadersPopup && postId && (
