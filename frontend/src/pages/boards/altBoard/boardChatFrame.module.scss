@@ -13,27 +13,9 @@
   }
 }
 
-/* 휴대폰: 페이지 좌우 여백까지 채팅 칸을 넓히고, 양옆 테두리·둥근 모서리는 뺀다. */
-@media (max-width: 600px) {
-  .frame {
-    margin-left: calc(-1 * var(--chat-frame-bleed-left, 0px));
-    margin-right: calc(-1 * var(--chat-frame-bleed-right, 0px));
-  }
-
-  .frame > div {
-    border-left: none;
-    border-right: none;
-    border-radius: 0;
-  }
-}
+/* 휴대폰에서도 문서 카드와 같은 좌우 여백·테두리를 쓴다(화면 끝까지 넓히지 않는다). */
 
 /* 새 디자인(시안 A): 탭 바로 아래에 채팅 카드를 붙인다 */
 :global(:root[data-style="modern"]) .frame {
   padding-top: 12px;
-}
-
-@media (max-width: 600px) {
-  :global(:root[data-style="modern"]) .frame {
-    padding-top: 0;
-  }
 }
