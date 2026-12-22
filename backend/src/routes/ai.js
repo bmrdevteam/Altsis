@@ -11,6 +11,7 @@ import * as alterSchoolMemory from "./alterSchoolMemoryHandlers.js";
 import * as alterSharedApp from "./alterSharedAppHandlers.js";
 import * as alterCustomSkill from "./alterCustomSkillHandlers.js";
 import * as alterChat from "./alterChatHandlers.js";
+import { countFormResponseExamples } from "./alterFormExamplesHandler.js";
 import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterAiTask from "./alterAiTaskHandlers.js";
@@ -115,6 +116,8 @@ router.delete(
 router.post("/alter/attachment", isLoggedIn, alterChat.uploadAlterAttachment);
 // Alter attachment → form response file field (copy into forms/)
 router.post("/alter/attachment/form-file", isLoggedIn, alterChat.copyAlterAttachmentToFormFile);
+// 응답 초안 계획 카드: 내가 같은 양식에 낸 응답 가운데 초안이 참고할 건수
+router.get("/alter/form-response/examples", isLoggedIn, countFormResponseExamples);
 
 // Alter request-prompt refine (no persist / no skill run)
 router.post("/alter/refine-prompt", isLoggedIn, ai.refineAlterPrompt);

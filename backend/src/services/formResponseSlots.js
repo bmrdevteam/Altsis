@@ -6,6 +6,7 @@
  * - 명시 칸이 없으면 빈 표 셀·라벨:·밑줄 등을 추론 슬롯으로 사용
  */
 import { looseSlotMarkers } from "./formResponseSlotMarkers.js";
+import { fitSlotValue } from "./docSlotFit.js";
 import { redactImages } from "./docResponseText.js";
 
 /** `(작성)` 또는 `(…작성)` — 줄바꿈·중첩 괄호 없음 */
@@ -231,6 +232,7 @@ const inferHtmlTableEmptyCells = (src) => {
 
     found.push({
       raw: inner,
+      cell: "html",
       label,
       start: innerStart,
       end: innerStart + inner.length,
@@ -296,6 +298,7 @@ export const inferDocResponseSlots = (text) => {
       if (!label) label = `빈칸${ci + 1}`;
       found.push({
         raw: cell.inner,
+        cell: "md",
         label,
         start: cell.start,
         end: cell.end,
@@ -365,19 +368,16 @@ export const hasDocResponseSlots = (text) =>
  * @param {ReturnType<typeof resolveDocResponseSlots>} [slots]
  */
 export const fillDocResponseSlotsInOrder = (template, values, slots) => {
-  const listSlots =
-    Array.isArray(slots) && slots.length
-      ? slots
-      : resolveDocResponseSlots(template);
+  const listSlots = Array.isArray(slots) && slots.length ? slots : resolveDocResponseSlots(template);
   if (!listSlots.length) return String(template || "");
   const list = Array.isArray(values) ? values : [];
   let out = String(template || "");
-  // 뒤에서부터 치환해 인덱스 유지
+  // 뒤에서부터 치환해 인덱스 유지. 값은 칸 자리의 모양(HTML 칸 서식·표 줄)에 맞춘다(docSlotFit.js).
   for (let i = listSlots.length - 1; i >= 0; i -= 1) {
     const slot = listSlots[i];
     const v = list[i];
     if (v == null || !String(v).trim()) continue;
-    out = out.slice(0, slot.start) + String(v).trim() + out.slice(slot.end);
+    out = out.slice(0, slot.start) + fitSlotValue(template, slot, v) + out.slice(slot.end);
   }
   return out;
 };
