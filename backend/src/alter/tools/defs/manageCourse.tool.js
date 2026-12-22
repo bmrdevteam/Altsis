@@ -20,6 +20,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { callController } from "../lib/controllerCall.js";
 import { matchCourse } from "../lib/evaluationDraftTarget.js";
 import { roomOnList } from "../lib/seasonLists.js";
+import { planSubject, subjectRow, subjectText } from "../lib/courseSubject.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
@@ -36,17 +37,19 @@ const FIELD_EDITS = {
   limit: { field: "limit", arg: "limit", label: "수강정원" },
   classroom: { field: "classroom", arg: "classroom", label: "강의실" },
   rename: { field: "classTitle", arg: "title", label: "수업 이름" },
+  subject: { field: "subject", arg: "subject", label: "교과목" },
 };
 
 const input = z
   .object({
     course: z.string().trim().min(1).max(80).describe("수업 이름(사용자가 말한 그대로)"),
-    action: z.enum(["invite", "limit", "classroom", "time", "rename", "delete"]).describe("invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"),
-    students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("invite: 초대할 학생 이름"),
-    limit: z.number().int().min(0).max(999).optional().describe("limit: 새 수강정원(0은 제한 없음)"),
-    classroom: z.string().trim().max(40).optional().describe("classroom: 새 강의실 이름(빈 글은 강의실 없음)"),
+    action: z.enum(["invite", "limit", "classroom", "time", "rename", "subject", "delete"]).describe("invite 수강생 초대, limit 수강정원, classroom 강의실, time 시간(요일·교시), rename 이름 바꾸기, subject 교과목, delete 수업 지우기. 한 번에 한 칸만 바꾸니 여러 칸이면 칸마다 따로 부르세요(한 카드에 묶임)"),
+    students: z.array(z.string().trim().min(1).max(40)).max(MAX_INVITE).optional().describe("초대할 학생 이름"),
+    limit: z.number().int().min(0).max(999).optional().describe("새 수강정원(0은 제한 없음)"),
+    classroom: z.string().trim().max(40).optional().describe("새 강의실 이름(빈 글은 없음)"),
     periods: z.array(z.string().trim().min(1).max(20)).max(20).optional().describe("time: 바꾼 뒤 수업 시간 전체(예: [\"월 3교시\", \"수 4교시\"])"),
     title: z.string().trim().min(1).max(80).optional().describe("새 이름"),
+    subject: z.string().trim().min(1).max(80).optional().describe("새 교과목"),
   })
   .strict();
 
@@ -197,6 +200,7 @@ const planEdit = async (ctx, target, course, data) => {
   if (!syllabus) return { error: "그 수업을 찾지 못했습니다." };
   if (data.action === "time") return planCourseTime(ctx, syllabus, data.periods);
   if (data.action === "rename") return planRename(target, syllabus, data.title);
+  if (data.action === "subject") return planSubject(ctx, syllabus, data.subject, pinOf);
   const count = Number(syllabus.count) || 0;
   if (data.action === "limit") {
     if (data.limit === undefined) return { error: "새 수강정원(limit, 0은 제한 없음)을 사용자에게 물으세요." };
@@ -287,7 +291,7 @@ const manageCourse = defineTool({
     costTier: "low",
   },
   promptHints: [
-    "한 수업의 학생 초대·수강정원·강의실·시간·이름 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
+    "한 수업의 학생 초대·수강정원·강의실·시간·이름·교과목 바꾸기: manage_course. 학기 수강신청 권한(change_setting)으로 대신하지 마세요.",
     // #1199: 기능이 없다고 하거나 학생 초대·강의실 같은 다른 일을 보기로 내밀었다. 화면에는 있다(수업 수정의 「교사」 칸).
     "수업 담당 교사 바꾸기·더하기는 Alter가 저장하지 않습니다. 수업 화면 「수정」의 「교사」 칸 옆 「수정」에서 교사를 고르고 저장합니다(그 수업 교사나 학교 관리자, 새 교사가 승인해야 승인 완료). 기능이 없다고 하거나 초대·강의실을 보기로 주지 마세요.",
   ],
@@ -360,6 +364,7 @@ const manageCourse = defineTool({
     if (pin && pinOf(before) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 수업 정보가 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
     const body = Object.fromEntries(KEEP_FIELDS.map((key) => [key, syllabus[key]]));
     body[edit.field] = data[edit.arg];
+    if (data.action === "subject") body.subject = await subjectRow(ctx, syllabus, data.subject);
     const api = await syllabusApi(ctx);
     await callController(api.updateV2, {
       user: ctx.user,
@@ -386,7 +391,8 @@ const manageCourse = defineTool({
     }
     if (data.action === "time") return sameTime(syllabus, data.periods || []) ? { ok: true } : { ok: false, note: "수업 시간이 요청과 다릅니다." };
     const edit = FIELD_EDITS[data.action];
-    const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : String(syllabus[edit.field] || "") === String(data[edit.arg] || "");
+    const now = data.action === "subject" ? subjectText(syllabus.subject) : String(syllabus[edit.field] || "");
+    const same = data.action === "limit" ? Number(syllabus.limit) === Number(data.limit) : squash(now) === squash(data[edit.arg] || "");
     return same ? { ok: true } : { ok: false, note: `수업의 ${edit.label}${particle(edit.label, "이/가")} 요청과 다릅니다.` };
   },
 });
