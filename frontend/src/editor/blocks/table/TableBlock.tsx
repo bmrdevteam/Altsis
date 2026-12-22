@@ -10,6 +10,7 @@ import ParagraphCell from "./ParagraphCell";
 import SelectCell from "./SelectCell";
 import TimeCell from "./TimeCell";
 import TimeRangeCell from "./TimeRangeCell";
+import { caretEdges, editableRootOf } from "../../richText/caretEdges";
 
 type Props = { blockId: string; index: number };
 
@@ -165,6 +166,14 @@ const TableBlock = (props: Props) => {
 
     let nextPos: { row: number; col: number } | null = null;
 
+    // 글 칸에서는 커서가 글의 가장자리에 있을 때만 방향키로 칸을 옮긴다.
+    // 범위를 골랐으면(edges가 null) 칸을 옮기지 않고 브라우저가 고른 것을 풀게 둔다.
+    const textField = editableRootOf(e.target);
+    const inTextField = !!textField;
+    const edges = textField
+      ? caretEdges(textField, window.getSelection())
+      : null;
+
     if (e.key === "Tab") {
       e.preventDefault();
       if (e.shiftKey) {
@@ -177,14 +186,7 @@ const TableBlock = (props: Props) => {
         }
       }
     } else if (e.key === "ArrowRight") {
-      // Check if cursor is at end of text in contentEditable
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        const container = range.startContainer;
-        const atEnd = range.collapsed && range.startOffset === (container.textContent?.length ?? 0);
-        if (!atEnd && container.nodeType === Node.TEXT_NODE) return;
-      }
+      if (edges ? !edges.atEnd : inTextField) return;
       for (let i = currentIdx + 1; i < visibleCells.length; i++) {
         if (visibleCells[i].row === row) {
           nextPos = visibleCells[i];
@@ -192,13 +194,7 @@ const TableBlock = (props: Props) => {
         }
       }
     } else if (e.key === "ArrowLeft") {
-      // Check if cursor is at start of text in contentEditable
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        const atStart = range.collapsed && range.startOffset === 0;
-        if (!atStart && range.startContainer.nodeType === Node.TEXT_NODE) return;
-      }
+      if (edges ? !edges.atStart : inTextField) return;
       for (let i = currentIdx - 1; i >= 0; i--) {
         if (visibleCells[i].row === row) {
           nextPos = visibleCells[i];
@@ -206,6 +202,8 @@ const TableBlock = (props: Props) => {
         }
       }
     } else if (e.key === "ArrowDown") {
+      // 여러 줄 칸에서는 마지막 줄에서만 아래 칸으로 넘어간다.
+      if (edges ? !edges.onLastLine : inTextField) return;
       e.preventDefault();
       for (let i = currentIdx + 1; i < visibleCells.length; i++) {
         if (visibleCells[i].row > row) {
@@ -221,6 +219,7 @@ const TableBlock = (props: Props) => {
         }
       }
     } else if (e.key === "ArrowUp") {
+      if (edges ? !edges.onFirstLine : inTextField) return;
       e.preventDefault();
       const prevRows = visibleCells.filter((v) => v.row < row);
       if (prevRows.length > 0) {

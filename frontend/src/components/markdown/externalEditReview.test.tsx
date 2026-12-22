@@ -7,6 +7,7 @@ import {
   diffTopLevelBlocks,
   getExternalEditReview,
   REVIEW_CHANGED_CLASS,
+  REVIEW_REVERT_CLASS,
 } from "./extensions/externalEditReview";
 import ReviewBar from "./ReviewBar";
 import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
@@ -54,43 +55,51 @@ describe("diffTopLevelBlocks", () => {
     return diffTopLevelBlocks(previous, b.state.doc);
   };
 
+  const texts = (from: number, to: number) =>
+    b.state.doc.textBetween(from, to, "|");
+  const removedTexts = (nodes: { textContent: string }[]) =>
+    nodes.map((node) => node.textContent);
+
   test("같은 문서는 바뀐 곳이 없다", () => {
-    expect(diff(BEFORE, BEFORE)).toEqual({ ranges: [], count: 0 });
+    expect(diff(BEFORE, BEFORE)).toEqual([]);
   });
 
-  test("가운데 블록 하나만 바뀌면 그 블록만 가리킨다", () => {
-    const { ranges, count } = diff(
-      BEFORE,
-      "# 안내\n\n첫 문단\n\n고친 문단\n\n끝 문단"
-    );
-    expect(count).toBe(1);
-    expect(b.state.doc.textBetween(ranges[0].from, ranges[0].to)).toBe(
-      "고친 문단"
-    );
+  test("가운데 블록 하나만 바뀌면 그 블록만 가리키고 원래 블록을 쥔다", () => {
+    const hunks = diff(BEFORE, "# 안내\n\n첫 문단\n\n고친 문단\n\n끝 문단");
+    expect(hunks).toHaveLength(1);
+    expect(texts(hunks[0].from, hunks[0].to)).toBe("고친 문단");
+    expect(removedTexts(hunks[0].removed)).toEqual(["둘째 문단"]);
   });
 
-  test("블록이 늘면 늘어난 블록을 모두 가리킨다", () => {
-    const { ranges, count } = diff(
+  test("떨어진 두 곳이 바뀌면 두 곳으로 나눈다", () => {
+    const hunks = diff(BEFORE, "# 새 안내\n\n첫 문단\n\n둘째 문단\n\n새 끝");
+    expect(hunks).toHaveLength(2);
+    expect(texts(hunks[0].from, hunks[0].to)).toBe("새 안내");
+    expect(texts(hunks[1].from, hunks[1].to)).toBe("새 끝");
+    expect(removedTexts(hunks[1].removed)).toEqual(["끝 문단"]);
+  });
+
+  test("블록이 늘면 늘어난 블록을 한 곳으로 가리킨다", () => {
+    const hunks = diff(
       BEFORE,
       "# 안내\n\n첫 문단\n\n새 하나\n\n새 둘\n\n둘째 문단\n\n끝 문단"
     );
-    expect(count).toBe(2);
-    expect(
-      ranges.map(({ from, to }) => b.state.doc.textBetween(from, to))
-    ).toEqual(["새 하나", "새 둘"]);
+    expect(hunks).toHaveLength(1);
+    expect(texts(hunks[0].from, hunks[0].to)).toBe("새 하나|새 둘");
+    expect(hunks[0].removed).toEqual([]);
   });
 
-  test("블록이 지워지기만 해도 바뀐 곳 하나로 센다", () => {
-    expect(diff(BEFORE, "# 안내\n\n첫 문단\n\n끝 문단")).toEqual({
-      ranges: [],
-      count: 1,
-    });
+  test("블록이 지워지기만 한 곳은 빈 자리와 원래 블록을 쥔다", () => {
+    const hunks = diff(BEFORE, "# 안내\n\n첫 문단\n\n끝 문단");
+    expect(hunks).toHaveLength(1);
+    expect(hunks[0].from).toBe(hunks[0].to);
+    expect(removedTexts(hunks[0].removed)).toEqual(["둘째 문단"]);
   });
 
-  test("같은 블록이 되풀이돼도 범위가 겹치지 않는다", () => {
-    const { ranges, count } = diff("가\n\n가", "가\n\n가\n\n가");
-    expect(count).toBe(1);
-    expect(ranges).toHaveLength(1);
+  test("같은 블록이 되풀이돼도 한 곳만 가리킨다", () => {
+    const hunks = diff("가\n\n가", "가\n\n가\n\n가");
+    expect(hunks).toHaveLength(1);
+    expect(hunks[0].removed).toEqual([]);
   });
 });
 
@@ -109,7 +118,7 @@ describe("Alter가 바꾼 문서 검토", () => {
 
     const review = getExternalEditReview(editor);
     expect(review?.label).toBe("Alter");
-    expect(review?.count).toBe(1);
+    expect(review?.hunks).toHaveLength(1);
     expect(marked()).toEqual(["고친 문단"]);
   });
 
@@ -210,8 +219,87 @@ describe("Alter가 바꾼 문서 검토", () => {
         return true;
       })
       .run();
-    expect(getExternalEditReview(editor)?.count).toBe(1);
+    expect(getExternalEditReview(editor)?.hunks).toHaveLength(1);
     expect(marked()).toEqual(["고친 글"]);
+  });
+
+  describe("한 곳만 되돌리기", () => {
+    const TWO = "# 새 안내\n\n첫 문단\n\n둘째 문단\n\n새 끝";
+
+    test("고른 곳만 돌아오고 나머지 표시는 남는다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+
+      expect(editor.commands.revertExternalEditAt(0)).toBe(true);
+      expect(serializeEditorMarkdown(editor)).toBe(
+        "# 안내\n\n첫 문단\n\n둘째 문단\n\n새 끝"
+      );
+      expect(getExternalEditReview(editor)?.hunks).toHaveLength(1);
+      expect(marked()).toEqual(["새 끝"]);
+    });
+
+    test("하나씩 다 되돌리면 처음 글과 같고 검토가 끝난다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+      editor.commands.revertExternalEditAt(1);
+      editor.commands.revertExternalEditAt(0);
+      expect(serializeEditorMarkdown(editor)).toBe(BEFORE);
+      expect(getExternalEditReview(editor)).toBeNull();
+    });
+
+    test("한 곳을 되돌린 뒤 「되돌리기」는 남은 곳을 되돌린다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+      editor.commands.revertExternalEditAt(0);
+      editor.commands.revertExternalEdit();
+      expect(serializeEditorMarkdown(editor)).toBe(BEFORE);
+    });
+
+    test("지워진 블록을 되살린다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, "# 안내\n\n첫 문단\n\n끝 문단");
+      expect(marked()).toEqual([]);
+      editor.commands.revertExternalEditAt(0);
+      expect(serializeEditorMarkdown(editor)).toBe(BEFORE);
+    });
+
+    test("새로 들어온 블록을 걷어 낸다", () => {
+      editor = open(BEFORE);
+      alterRewrites(
+        editor,
+        "# 안내\n\n첫 문단\n\n끼어든 글\n\n둘째 문단\n\n끝 문단"
+      );
+      editor.commands.revertExternalEditAt(0);
+      expect(serializeEditorMarkdown(editor)).toBe(BEFORE);
+    });
+
+    test("바뀐 곳마다 단추가 뜨고, 누르면 그곳만 돌아온다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+      const buttons = editor.view.dom.querySelectorAll<HTMLButtonElement>(
+        `.${REVIEW_REVERT_CLASS}`
+      );
+      expect(buttons).toHaveLength(2);
+      buttons[1].click();
+      expect(serializeEditorMarkdown(editor)).toBe(
+        "# 새 안내\n\n첫 문단\n\n둘째 문단\n\n끝 문단"
+      );
+      expect(
+        editor.view.dom.querySelectorAll(`.${REVIEW_REVERT_CLASS}`)
+      ).toHaveLength(1);
+    });
+
+    test("단추는 저장 문자열에 들어가지 않는다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+      expect(serializeEditorMarkdown(editor)).toBe(TWO);
+    });
+
+    test("없는 번호는 실패한다", () => {
+      editor = open(BEFORE);
+      alterRewrites(editor, TWO);
+      expect(editor.commands.revertExternalEditAt(5)).toBe(false);
+    });
   });
 
   test("검토할 것이 없으면 명령이 실패한다", () => {
