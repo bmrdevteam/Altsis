@@ -266,8 +266,11 @@ const CoursePid = (props: Props) => {
     });
   }, [enrollmentList, evalKeyword]);
 
-  /** 필터된 테이블 행을 _id 기준으로 원본 enrollmentList에 병합 */
-  const mergeEnrollmentRowsById = (rows: any[]) => {
+  /**
+   * 필터된 테이블 행을 _id 기준으로 원본 enrollmentList에 병합.
+   * 쓰는 중(render false)에는 ref에만 넣는다: 그릴 값을 바꾸면 표가 그 사본으로 칸을 다시 만들어, 그 사이 쓴 글자가 빠졌다(#2526).
+   */
+  const mergeEnrollmentRowsById = (rows: any[], render = true) => {
     const byId = new Map(rows.map((r) => [r._id, r]));
     const next = enrollmentListRef.current.map((orig) => {
       const updated = byId.get(orig._id);
@@ -276,7 +279,7 @@ const CoursePid = (props: Props) => {
       return { ...orig, ...rest, tableRowIndex: orig.tableRowIndex };
     });
     enrollmentListRef.current = next;
-    setEnrollmentList([...next]);
+    if (render) setEnrollmentList([...next]);
   };
 
   const evaluationOf = (row: any) => {
@@ -429,7 +432,7 @@ const CoursePid = (props: Props) => {
       )
       .map((item) => item.label);
 
-    const body = buildEvaluationCsv(enrollmentList, downloadLabels);
+    const body = buildEvaluationCsv(enrollmentListRef.current, downloadLabels); // 쓰는 중인 글까지(#2526)
     const csv = "\uFEFF" + body;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -1052,11 +1055,7 @@ const CoursePid = (props: Props) => {
                                         }
                                       }
                                     }}
-                                    onChange={(e: any) => {
-                                      setTimeout(() => {
-                                        mergeEnrollmentRowsById(e);
-                                      }, 50);
-                                    }}
+                                    onChange={(e: any) => mergeEnrollmentRowsById(e, false)}
                                     header={evaluationHeader()}
                                   />
                                 </div>

@@ -3,7 +3,6 @@ import {
   Navigate,
   Route,
   Routes,
-  useParams,
 } from "react-router-dom";
 
 import RouteErrorBoundary from "components/errorBoundary/RouteErrorBoundary";
@@ -90,7 +89,8 @@ import ChooseAcademy from "pages/login/ChooseAcademy";
 import Dev from "pages/dev/Index";
 import Classrooms from "pages/dev/Classrooms";
 import UrlContextSync from "./UrlContextSync";
-import useServerTheme from "contexts/useServerTheme";
+import { ServerThemeSync } from "contexts/useServerTheme";
+import RequireAuth from "./RequireAuth";
 import {
   AdminFallback,
   HideOnPublicApp,
@@ -101,7 +101,6 @@ import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
 function RouterPage() {
   const { currentUser, currentSchool } = useAuth();
-  useServerTheme(currentUser ? `${currentUser.academyId}/${currentUser._id}` : undefined); // 로그인한 사람의 서버 테마(#2496)
 
   /** Home path for authenticated users (used to redirect away from login) */
   const getHomePath = (): string => {
@@ -113,47 +112,9 @@ function RouterPage() {
     return "/login";
   };
 
-  // authenticate path with simple userlogin check
-  const RequireAuth = ({
-    children,
-    auth,
-  }: {
-    children: JSX.Element;
-    auth?: string[];
-  }) => {
-    const { academyId: urlAcademyId } = useParams<{
-      academyId: string;
-    }>();
-
-    if (
-      currentUser &&
-      auth !== undefined &&
-      !auth?.includes(currentUser.auth)
-    ) {
-      alert("잘못된 접근입니다.");
-      if (currentUser?.academyId && currentSchool?.schoolId) {
-        return (
-          <Navigate
-            to={`/${currentUser.academyId}/${currentSchool.schoolId}/`}
-          />
-        );
-      }
-      return <Navigate to="/login" />;
-    }
-
-    if (!currentUser) {
-      // If the URL already contains an academy ID, go directly to its login page
-      if (urlAcademyId) {
-        return <Navigate to={`/${urlAcademyId}/login`} replace />;
-      }
-      return <Navigate to="/login" replace />;
-    }
-
-    return children;
-  };
-
   return (
     <div className="main" id="main">
+      <ServerThemeSync />
       <BrowserRouter>
         {currentUser && (
           <HideOnPublicApp>
