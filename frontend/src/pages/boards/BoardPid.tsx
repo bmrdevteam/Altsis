@@ -33,7 +33,7 @@ import BoardDuplicateFlow from "./popup/BoardDuplicateFlow";
 import UserListPopup from "./popup/UserListPopup";
 import AltBoardView from "./altBoard/AltBoardView";
 
-const COURSE_SURFACES = new Set(["활동", "문서", "채팅"]);
+const COURSE_SURFACES = new Set(["활동", "문서", "채팅", "자료"]);
 
 /** 레거시 #기록 → 활동 (기록 탭 제거 호환) */
 const normalizeCourseSurface = (hash: string): string | null => {
