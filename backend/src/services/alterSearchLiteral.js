@@ -24,6 +24,8 @@ const TITLE_MAX = 8;
 export const quotedTitleFacts = async ({ question, specs = [], tables = [], grade, load }) => {
   const names = [...new Set(quotedNames(question))];
   if (!names.length || typeof load !== "function") return [];
+  const courses = await quotedCourseFacts({ names, specs, tables, grade, load });
+  if (courses.length) return courses;
   const hasTitle = (name) => specs.some((spec) => spec.name === name && (spec.columns || []).some((col) => col.name === "title"));
   const want = [...new Set(tables.flatMap((name) => [name, ...(SIBLINGS[name] || [])]))].filter(hasTitle);
   if (!want.length) return [];
@@ -41,6 +43,29 @@ export const quotedTitleFacts = async ({ question, specs = [], tables = [], grad
         return count({ what: `제목에 '${name}'${particle(name, "이/가")} 그대로 든 ${LABELS[table.name] || table.name}${cut}`, n: hits.length, unit: "개", names: titles, more: hits.length > titles.length });
       })
     );
+  } catch {
+    return [];
+  }
+};
+
+/** 수업을 읽은 표(수업·수강). 수강 표가 0행이어도 그 수업이 있는지는 수업 표가 안다. */
+const COURSE_TABLES = new Set(["syllabi", "enrollments"]);
+
+/**
+ * 따옴표로 준 수업 이름이 학기 수업 목록에 있는지와 수강 인원(#2434: 「1학년 국어」 수강생 0명인데 수강 표가 0행이라
+ * 「수업을 찾지 못했습니다」라고 답함). 수업 표 전체를 읽어 이름이 든 수업과 그 수강 인원을 답이 지킬 수로 낸다.
+ */
+const quotedCourseFacts = async ({ names, specs, tables, grade, load }) => {
+  if (!tables.some((name) => COURSE_TABLES.has(name)) || !specs.some((spec) => spec.name === "syllabi")) return [];
+  try {
+    const [table] = (await load(specs, ["syllabi"], { grade })) || [];
+    if (!table) return [];
+    return names.map((name) => {
+      const needle = name.toLowerCase();
+      const hits = (table.rows || []).filter((row) => String(row.class_title || "").toLowerCase().includes(needle));
+      const titles = hits.slice(0, TITLE_MAX).map((row) => `「${row.class_title}」 수강 ${Number(row.student_count) || 0}명${row.student_limit ? `/정원 ${row.student_limit}` : ""}`);
+      return count({ what: `이번 학기 수업 목록에서 이름에 '${name}'${particle(name, "이/가")} 든 수업`, n: hits.length, unit: "개", names: titles, more: hits.length > titles.length });
+    });
   } catch {
     return [];
   }
