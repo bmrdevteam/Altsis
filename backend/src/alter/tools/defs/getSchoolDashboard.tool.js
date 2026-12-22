@@ -17,6 +17,7 @@ const PARTS = ["summary", "seasons", "traffic", "ai", "storage"];
 const DEFAULT_PARTS = ["summary", "seasons", "traffic", "ai"];
 const TOP_USERS = 5;
 const TOP_FEATURES = 5;
+const ACADEMY_ONLY = "접속·AI 사용량·저장 공간은 기록에 학교 구분이 없어, 대시보드 범위를 「이 학교」로 두든 「아카데미 전체」로 두든 늘 아카데미 전체 수치입니다. 범위를 바꿔도 달라지지 않습니다.";
 const NOT_MANAGER = "학교 대시보드는 그 학교 관리자만 볼 수 있습니다. 이 계정으로는 수치를 읽지 않았습니다.";
 
 const input = z
@@ -84,7 +85,7 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
   if (parts.includes("traffic")) {
     const requests = trafficStats.reduce((sum, row) => sum + (row.requests || 0), 0);
     const users = trafficStats.reduce((sum, row) => sum + (row.uniqueUsers || 0), 0);
-    const avgUsers = trafficStats.length ? Math.round(users / trafficStats.length) : 0;
+    const avgUsers = trafficStats.length ? Math.round((users / trafficStats.length) * 10) / 10 : 0;
     const busiest = [...trafficStats].sort((a, b) => (b.uniqueUsers || 0) - (a.uniqueUsers || 0))[0];
     lines.push(
       `접속(아카데미 전체, 최근 ${period}일): 요청 ${num(requests)}건${deltaText(deltas.traffic?.requests, "그 앞 기간")}, 하루 평균 접속자 ${num(avgUsers)}명${busiest?.uniqueUsers ? `, 가장 많은 날 ${busiest.date} ${num(busiest.uniqueUsers)}명` : ""}.`
@@ -103,6 +104,8 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
     const rows = storageStats.filter((row) => row.count).map((row) => `${row.name} ${bytes(row.totalSize)}(${num(row.count)}개)`);
     lines.push(`저장 공간(아카데미 전체): 모두 ${bytes(total)}${rows.length ? `: ${rows.join(", ")}` : ""}.`);
   }
+  // 범위(이 학교/아카데미)를 바꾸라는 안내를 막는다: 이 수치들은 기록에 학교 칸이 없어 범위와 상관없다(#2438).
+  if (["traffic", "ai", "storage"].some((part) => parts.includes(part))) lines.push(ACADEMY_ONLY);
   return lines;
 };
 
