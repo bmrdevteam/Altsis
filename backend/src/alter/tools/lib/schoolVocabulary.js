@@ -7,6 +7,7 @@
  * 학기 설정에 학교 이름이 다 있다: 평가 양식 항목 이름은 평가 기능이고, 교과·과목 이름은 기능이 아니라 자료다.
  */
 import { quoteWith } from "../../core/particle.js";
+import { withoutQuotedExcept } from "../../core/quotedName.js";
 import { searchWords } from "../../core/searchTerms.js";
 
 const words = (text) => searchWords(text).map((word) => word.full);
@@ -78,8 +79,9 @@ export const withoutSchoolWords = (weights, known) => {
  * @returns {string[]}
  */
 export const evaluationNamesIn = (message, season) => {
-  const text = String(message || "");
   const names = schoolVocabulary(season).evaluation;
+  // 따옴표 이름 안의 항목 이름은 그 이름의 일부다(「수행평가 결과 통지표」 양식을 물었는데 수업 평가 현황을 덧붙였다, #1159). 항목 이름만 따옴표에 넣었으면 센다.
+  const text = withoutQuotedExcept(message, names);
   const found = names.filter((name) => {
     const re = name.replace(/\s+/g, "").length >= 3 ? namePattern(name) : null;
     return Boolean(re && re.test(text));
