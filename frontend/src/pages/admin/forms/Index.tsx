@@ -209,6 +209,17 @@ const Forms = (props: Props) => {
     }
   }
 
+  /** 양식 지우기: 되돌릴 수 없으니 이름을 보이고 한 번 묻는다(#2487, 목록·격자 보기가 같이 쓴다). */
+  const removeForm = (form: { _id: string; title?: string }) => {
+    if (!window.confirm(`「${form.title || "이 양식"}」을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    FormAPI.DForm({ params: { _id: form._id } })
+      .then(() => {
+        alert(SUCCESS_MESSAGE);
+        getForms();
+      })
+      .catch((err) => ALERT_ERROR(err));
+  };
+
   /**
    * adds a new form to the database
    * @async
@@ -382,16 +393,7 @@ const Forms = (props: Props) => {
                   <div className={style.menu}>
                     <div
                       className={style.menu_item}
-                      onClick={() => {
-                        FormAPI.DForm({ params: { _id: data._id } })
-                          .then(() => {
-                            alert(SUCCESS_MESSAGE);
-                            getForms();
-                          })
-                          .catch((err) => {
-                            ALERT_ERROR(err);
-                          });
-                      }}
+                      onClick={() => removeForm(data)}
                     >
                       삭제
                     </div>
@@ -1046,16 +1048,7 @@ const Forms = (props: Props) => {
                           type: "button",
                           key: "delete",
                           text: "삭제",
-                          onClick: (e: any) => {
-                            FormAPI.DForm({ params: { _id: e._id } })
-                              .then(() => {
-                                alert(SUCCESS_MESSAGE);
-                                getForms();
-                              })
-                              .catch((err) => {
-                                ALERT_ERROR(err);
-                              });
-                          },
+                          onClick: (e: any) => removeForm(e),
                           width: "80px",
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
