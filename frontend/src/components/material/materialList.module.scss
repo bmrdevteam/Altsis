@@ -1,4 +1,6 @@
 // 자료 목록(#2386). 틀은 보드 활동·문서 탭의 것(altBoard.module.scss)을 쓰고, 여기에는 이 목록에만 있는 것만 둔다.
+// 색은 모든 화면 스타일에 있는 값만 쓴다. --background-color-2, --border-color, --text-color-1·2는
+// 새 디자인(data-style="modern")에서만 정해져 있어, 다른 스타일에서는 배경·테두리가 비어 보인다.
 
 // 머리줄의 범위 고르기(이 보드 / 전체): 나란한 알약 두 개, 고른 쪽이 떠 보인다.
 .scope {
@@ -8,7 +10,7 @@
   flex-shrink: 0;
   padding: 3px;
   border-radius: 999px;
-  background: var(--background-color-2);
+  background: var(--background-hover-color);
 }
 
 .scopeOption {
@@ -17,7 +19,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--text-color-2);
+  color: var(--accent-3);
   font: inherit;
   font-size: 13px;
   white-space: nowrap;
@@ -31,9 +33,9 @@
 
 .scopeOptionOn {
   background: var(--background-color);
-  color: var(--text-color-1);
+  color: var(--accent-1);
   font-weight: 600;
-  box-shadow: 0 0 0 1px var(--border-color);
+  box-shadow: 0 0 0 1px var(--border-default-color);
 }
 
 .rowTitle {
@@ -69,7 +71,7 @@
 }
 
 .toneNeutral {
-  @include tone(var(--background-color-2), var(--text-color-2));
+  @include tone(var(--background-hover-color), var(--accent-3));
 }
 
 .leadLabel {
@@ -118,7 +120,7 @@
 
 .details {
   overflow: hidden;
-  color: var(--text-color-2);
+  color: var(--accent-3);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,10 +131,10 @@
   min-height: 36px;
   margin: 12px auto 0;
   padding: 0 18px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-default-color);
   border-radius: 8px;
   background: transparent;
-  color: var(--text-color-2);
+  color: var(--accent-3);
   font-size: 13px;
   cursor: pointer;
 
