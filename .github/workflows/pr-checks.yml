@@ -75,6 +75,13 @@ jobs:
         run: |
           node --test .github/scripts/koreanRegex.test.mjs
           node .github/scripts/check-korean-regex.mjs
+      # 에디터 틀의 색은 CSS 변수만 쓴다. 바로 쓴 색(#hex, rgb())이 파일마다 늘지 못하게 센다.
+      - name: 에디터 색 래칫
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node --test .github/scripts/editorColors.test.mjs
+          node .github/scripts/check-editor-colors.mjs
       # 백엔드 패키지 관리자는 Yarn classic 하나다(packageManager yarn@1 + yarn.lock v1, #2179). 검사는 위 「패키지 관리자 하나」 단계.
       - uses: actions/cache@v4
         if: ${{ !cancelled() }}

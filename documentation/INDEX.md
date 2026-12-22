@@ -77,6 +77,7 @@ Altsis 개발에 참여하고자 하는 개발자를 위한 가이드입니다.
 | [백엔드 개발](developer-guide/backend.md) | Express 라우트, 컨트롤러, 모델 |
 | [코딩 스타일](developer-guide/coding-style.md) | 명명 규칙, 파일 구조, 스타일 가이드 |
 | [테스트](developer-guide/testing.md) | 테스트 작성 및 실행 |
+| [글 에디터 완성도](developer-guide/editor-quality.md) | 왕복 계약, 단계별 계획, 점검표 |
 
 #### 참고 설계 노트
 

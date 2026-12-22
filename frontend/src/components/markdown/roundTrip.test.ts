@@ -12,10 +12,8 @@ import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import { Editor } from "@tiptap/core";
 import { createMarkdownExtensions } from "./createMarkdownExtensions";
-import {
-  postprocessMarkdown,
-  transformSpecialNodes,
-} from "./extensions/youtube";
+import { transformSpecialNodes } from "./extensions/youtube";
+import { serializeEditorMarkdown } from "./serializeEditorMarkdown";
 
 // 캔버스 코드 편집기(CodeMirror ESM)는 시험 환경에서 불러오지 못하므로 비운다.
 jest.mock("./canvas/CanvasCodeEditor", () => ({
@@ -36,8 +34,7 @@ const save = (markdown: string): string => {
   });
   try {
     transformSpecialNodes(editor);
-    const md = (editor.storage as any).markdown?.getMarkdown?.() ?? "";
-    return postprocessMarkdown(md);
+    return serializeEditorMarkdown(editor);
   } finally {
     editor.destroy();
   }
@@ -97,7 +94,7 @@ describe("큰 문서 저장 속도", () => {
     const runs = 10;
     const started = performance.now();
     for (let i = 0; i < runs; i += 1) {
-      postprocessMarkdown((editor.storage as any).markdown.getMarkdown());
+      serializeEditorMarkdown(editor);
     }
     const perSave = (performance.now() - started) / runs;
     editor.destroy();
