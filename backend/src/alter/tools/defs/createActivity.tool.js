@@ -17,7 +17,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
-import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, kindSaid, specIssue } from "../lib/activitySpec.js";
+import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, kindSaid, requiredSaid, specIssue } from "../lib/activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
 import { wordsAbout } from "../../core/quotedName.js";
@@ -101,7 +101,8 @@ const createActivity = defineTool({
     const named = { ...rawData, title: String(rawData.title || "").slice(0, 100) };
     // 종류는 사용자 말이 정한다(lib/activitySpec.js kindSaid): 「퀴즈」라 했으면 퀴즈 정답 계약을 지난다.
     const { kind, note } = kindSaid(named, request);
-    const data = { ...named, ...(kind ? { kind } : {}) };
+    // 필수도 사용자 말이 정한다(#1918): 필수라 말하지 않은 문항은 필수로 두지 않는다.
+    const data = requiredSaid({ ...named, ...(kind ? { kind } : {}) }, request);
     const issue = specIssue(data);
     if (issue) return { error: "INVALID_INPUT", summary: [note, issue].filter(Boolean).join(" "), redo: true };
     const boards = await loadTargets(ctx);
