@@ -230,6 +230,13 @@
 .printFrame {
   border: none;
 
+  // 여백은 종이 규칙(pageLayout.ts)이 준다. 본문 안쪽 여백까지 두면 화면의 쪽 보기보다 줄이 짧아진다.
+  @media print {
+    :global(.ProseMirror) {
+      padding: 0;
+    }
+  }
+
   @media screen {
     display: none;
   }
@@ -237,6 +244,13 @@
 
 .footerSpacer {
   flex: 1;
+}
+
+// 쪽 보기는 종이 너비(210mm)가 들어갈 화면에서만 쓴다.
+.pageViewBtn {
+  @media (max-width: 859px) {
+    display: none;
+  }
 }
 
 // 아래 줄에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)

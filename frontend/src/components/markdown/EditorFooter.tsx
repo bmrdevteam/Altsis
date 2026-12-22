@@ -9,6 +9,7 @@ import { printEditorContent } from "./printEditorContent";
 import editorStyle from "./markdown.module.scss";
 import { useAlterOptional } from "contexts/alterContext";
 import WordButton from "./WordButton";
+import { usePageView } from "./hooks/usePageView";
 import SelectionCount from "./SelectionCount";
 import style from "./editorTools.module.scss";
 
@@ -83,6 +84,8 @@ const EditorFooter = ({
     editor.chain().setTextSelection(item.pos + 1).scrollIntoView().focus().run();
   };
 
+  const { pageView, togglePageView } = usePageView(editor);
+
   // 전체 화면에서는 상단 메뉴가 가려 Alter를 열 단추가 없다. 아래 줄에서 열고 닫는다.
   const alter = useAlterOptional();
   const alterButton =
@@ -143,6 +146,15 @@ const EditorFooter = ({
       <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
         {characters.toLocaleString("ko-KR")}자
       </span>
+      <button
+        type="button"
+        className={`${style.toolBtn} ${style.toolBtnPlain} ${style.pageViewBtn}`}
+        aria-pressed={pageView}
+        onClick={togglePageView}
+        title="종이(A4) 너비로 보기"
+      >
+        쪽
+      </button>
       <button
         type="button"
         className={`${style.toolBtn} ${style.toolBtnPlain}`}

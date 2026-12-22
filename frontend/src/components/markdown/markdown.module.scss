@@ -316,6 +316,35 @@
   }
 }
 
+// 쪽 보기(hooks/usePageView.ts): 편집 면을 종이(A4) 너비와 여백으로 보인다. 치수는 pageLayout.ts와 맞춘다.
+// 가로줄은 쪽이 넘어가는 자리의 어림이다(본문 높이 257mm마다). 줄·표가 걸치면 실제 인쇄는 조금 다르다.
+@media (min-width: 860px) {
+  .editor[data-page-view] .tiptapContent {
+    padding: 16px 0;
+    background-color: var(--component-color);
+
+    :global(.ProseMirror) {
+      box-sizing: border-box;
+      width: 210mm;
+      max-width: none;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 20mm 18mm;
+      border: var(--border-default);
+      background-color: var(--background-color);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(257mm - 1px),
+        var(--border-color) calc(257mm - 1px),
+        var(--border-color) 257mm
+      );
+      background-position: 0 20mm;
+      background-repeat: repeat-y;
+    }
+  }
+}
+
 // Alter 옆 창이 열려 있으면(body의 --alter-panel-width, hooks/useAlterDock.ts) 전체 화면 편집기가 그만큼 비켜
 // 글과 Alter가 나란히 보인다. 편집기는 480px 아래로 줄지 않고, 좁은 화면에서는 Alter가 위에 덮는다.
 @media (min-width: 800px) {
