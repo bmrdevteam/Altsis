@@ -694,21 +694,6 @@
     --card-bg: var(--canvas-color);
   }
 
-  /* 필터 알약: 화면마다 색이 달랐던 것을 한 가지로 (고른 것만 진하게) */
-  .filterChip {
-    border-color: var(--border-default-color);
-    background: var(--canvas-color);
-    color: var(--accent-2);
-    font-weight: 600;
-  }
-
-  .filterChipActive {
-    border-color: var(--accent-1);
-    background: var(--accent-1);
-    color: var(--canvas-color);
-    box-shadow: none;
-  }
-
   .detailHeader {
     align-items: center;
     padding: 20px 22px;
@@ -824,68 +809,5 @@
   .boardFormCard .boardCardBadge {
     background: color-mix(in srgb, var(--board-color) 14%, transparent);
     color: color-mix(in srgb, var(--board-color) 65%, var(--accent-1));
-  }
-}
-
-/* ─── 새 디자인 스타일(베타): 채팅 탭에서는 머리 띠를 한 줄로 줄여 대화 칸을 넓힌다 (시안 A) ───
- * 설명·수업 연결 안내는 다른 탭에서 보인다. */
-:global(:root[data-style="modern"]) {
-  .page:has([data-board-chat-frame]) {
-    .detailHeader {
-      box-sizing: border-box;
-      min-height: 64px;
-      padding: 8px 12px 8px 16px;
-      margin-bottom: 12px;
-    }
-
-    .detailTitleWrap > div:first-child {
-      font-size: 22px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .detailDescription,
-    .syllabusLinkBanner {
-      display: none;
-    }
-
-    .detailHeaderLeft,
-    .detailTitleWrap {
-      min-width: 0;
-    }
-  }
-
-  /* 휴대폰: 52px 한 줄 띠, 탭은 글자 15px·높이 44px */
-  @media (max-width: 600px) {
-    .page:has([data-board-chat-frame]) {
-      .detailHeader {
-        min-height: 52px;
-        padding: 6px 6px 6px 4px;
-        margin-bottom: 8px;
-        border-radius: 12px;
-      }
-
-      .detailHeaderLeft {
-        gap: 4px;
-      }
-
-      .detailTitleWrap > div:first-child {
-        font-size: 17px;
-        font-weight: 700;
-      }
-
-      .detailHeader .iconBtn {
-        width: 40px;
-        height: 40px;
-        background: transparent;
-      }
-
-      [class*="tab_tab_menu_item__"] {
-        height: 44px;
-        padding: 0 12px;
-        font-size: 15px;
-      }
-    }
   }
 }

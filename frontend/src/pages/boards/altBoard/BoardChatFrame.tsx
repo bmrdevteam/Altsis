@@ -89,8 +89,6 @@ const BoardChatFrame = ({ children }: { children: ReactNode }) => {
     <div
       ref={ref}
       className={style.frame}
-      // 보드 페이지가 채팅 탭일 때 머리 띠를 줄이는 데 쓴다 (boards.module.scss)
-      data-board-chat-frame
       style={{ height: layout?.height ?? FALLBACK_HEIGHT }}
     >
       {children}

@@ -7,12 +7,22 @@ import Svg from "assets/svg/Svg";
 import { TPost } from "types/post";
 import { TDocsViewCounts, TDocsViewFilter } from "./DocsListFilterBar";
 import { formatPermissionRead, formatShortDate } from "./docsFormat";
+import bStyle from "../boards.module.scss";
 import style from "./docsSplit.module.scss";
 
-const FILTER_CHIPS: { value: Exclude<TDocsViewFilter, "">; label: string }[] = [
-  { value: "unread", label: "안 읽음" },
-  { value: "pinned", label: "공지" },
-  { value: "draft", label: "비공개" },
+/** 알약 색은 휴대폰 문서 목록(DocsListFilterBar)·활동 목록과 같은 색을 쓴다 */
+const FILTER_CHIPS: {
+  value: Exclude<TDocsViewFilter, "">;
+  label: string;
+  toneClass: string;
+}[] = [
+  {
+    value: "unread",
+    label: "안 읽음",
+    toneClass: bStyle.filterChipToneApproval,
+  },
+  { value: "pinned", label: "공지", toneClass: bStyle.filterChipToneOptional },
+  { value: "draft", label: "비공개", toneClass: bStyle.filterChipToneDraft },
 ];
 
 type Props = {
@@ -87,7 +97,7 @@ const DocsSidebar = ({
   }
 
   const visibleChips = FILTER_CHIPS.filter(
-    (chip) => counts[chip.value] > 0 || filter === chip.value
+    (chip) => counts[chip.value] > 0 || filter === chip.value,
   );
 
   return (
@@ -141,7 +151,9 @@ const DocsSidebar = ({
         <div className={style.chips} role="radiogroup" aria-label="문서 보기">
           <button
             type="button"
-            className={`${style.chip} ${filter === "" ? style.chipOn : ""}`}
+            className={`${bStyle.filterChip} ${bStyle.filterChipToneAll} ${
+              filter === "" ? bStyle.filterChipActive : ""
+            }`}
             aria-pressed={filter === ""}
             onClick={() => onFilterChange("")}
           >
@@ -151,8 +163,8 @@ const DocsSidebar = ({
             <button
               key={chip.value}
               type="button"
-              className={`${style.chip} ${
-                filter === chip.value ? style.chipOn : ""
+              className={`${bStyle.filterChip} ${chip.toneClass} ${
+                filter === chip.value ? bStyle.filterChipActive : ""
               }`}
               aria-pressed={filter === chip.value}
               onClick={() =>
