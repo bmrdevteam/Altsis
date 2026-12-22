@@ -55,7 +55,7 @@ export default defineTool({
   label: "응답 내기",
   activity: "응답 내는 중",
   description:
-    "보드 활동(퀴즈·설문·신청)에 내 응답을 확인 카드로 냅니다. 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
+    "보드 활동(퀴즈·설문·신청)에 내 응답을 확인 카드로 냅니다(낸 응답 고치기도). 낼 수 없으면(비공개·마감) 까닭을 줍니다.",
   input,
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: false,
