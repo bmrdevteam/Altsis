@@ -162,7 +162,7 @@ export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || "")
 
 // 학교 데이터를 저장·보내기·만들기·고치라는 동사(tools/lib/externalGuard.js). 「알려 줘」·「요약해 줘」는 넣지 않는다.
 export const CHANGE_VERB_RE =
-  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|잡고|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰)|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
+  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|잡고|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰|초기화|비워|비우|없애|개설|복제|복사해|교체|되돌|닫아|고정해|해제|게시해)|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
 
 /** 이번 말이 무언가를 쓰거나 저장·보내기·바꾸기를 시키는가. */
 export const asksToChange = (message) => asksToWrite(message) || CHANGE_VERB_RE.test(String(message || ""));
@@ -220,7 +220,7 @@ export const asksOnly = (message) => {
  */
 const QUOTED_RE = /'[^'\n]{1,200}'|"[^"\n]{1,200}"|‘[^’\n]{1,200}’|“[^”\n]{1,200}”|「[^」\n]{1,200}」|『[^』\n]{1,200}』/g;
 const TITLE_VALUE_RE = /(제목|이름)\s*(?:은|는|을|를|:|：)\s*.*?(?=\s*(?:[,，.。\n]|(?:이)?라고|(?:으)?로\s|$))/g;
-const BODY_VALUE_RE = /(본문|내용|문구)\s*(?:은|는|을|를|:|：)\s*[\s\S]*?(?=\s*(?:\n|(?:이)?라고|(?:으)?로\s*(?:해|써|작성|만들|넣)|$))/g;
+const BODY_VALUE_RE = /(본문|내용|문구)\s*(?:은|는|을|를|:|：)\s*[\s\S]*?(?=\s*(?:\n|(?:이)?라고|(?:으)?로\s*(?:해|써|작성|만들|넣|바꿔|바꾸|고쳐|고치|수정|변경|교체)|$))/g;
 export const requestPart = (message) =>
   String(message || "")
     .replace(QUOTED_RE, " ")

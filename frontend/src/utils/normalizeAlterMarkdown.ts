@@ -10,6 +10,33 @@ import {
 } from "components/markdown/preserveMarkdownCode";
 import dropUniformTables from "./uniformTables";
 
+/** 맨 주소가 끝나는 곳: 한글·낫표·꺾쇠, 빈칸. GFM 자동 링크는 공백까지 주소로 읽어 「…/66r)를」을 주소에 넣었다(#1967). */
+const URL_STOP = /[\s<>\u3008-\u3011\u300C-\u300F\uAC00-\uD7A3\u3131-\u318E]/;
+const BARE_URL = /https?:\/\/[^\s<>]+/g;
+
+/** 맨 주소 하나의 끝을 정한다: 한글·낫표 앞에서 끊고, 짝 없는 닫는 괄호와 끝 문장부호를 뺀다. */
+export const trimBareUrl = (raw: string): string => {
+  const stop = raw.search(URL_STOP);
+  let url = stop < 0 ? raw : raw.slice(0, stop);
+  for (;;) {
+    const before = url;
+    url = url.replace(/[.,;:!?'"*_~]+$/, "");
+    if (url.endsWith(")") && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) url = url.slice(0, -1);
+    if (url === before) return url;
+  }
+};
+
+/**
+ * 글 속 맨 주소를 [주소](주소)로 바꿔 링크가 주소 끝에서 멈추게 한다. [글](주소)·<주소>·`코드` 안은 그대로.
+ * <주소> 꼴은 답 화면이 HTML 꼬리표로 보고 글자로 바꿔 쓰지 않는다(escapeRawHtml).
+ */
+export const fenceBareUrls = (text: string): string =>
+  text.replace(BARE_URL, (raw: string, at: number, all: string) => {
+    if (all.slice(Math.max(0, at - 2), at) === "](" || all[at - 1] === "<" || all[at - 1] === "[") return raw;
+    const url = trimBareUrl(raw);
+    return url.length > 8 ? `[${url}](${url})${raw.slice(url.length)}` : raw;
+  });
+
 const normalizeAlterMarkdown = (content: string): string => {
   if (!content) return content;
 
@@ -55,6 +82,8 @@ const normalizeAlterMarkdown = (content: string): string => {
     /^(?![ \t]*(?:\||#{1,6}\s|>|\$\$))([^\n]*\S)[ \t]*\n(?=[ \t]*(?![-*+] |\d+[.)] |\||#{1,6}\s|>|\$\$)\S)/gm,
     "$1  \n"
   );
+
+  text = fenceBareUrls(text);
 
   // `** 텍스트 **`처럼 공백이 끼면 emphasis로 안 잡히는 경우 보정.
   // 코드는 이미 placeholder라 `` `</a>` ``가 <strong> 안에서 태그로 안 열림.

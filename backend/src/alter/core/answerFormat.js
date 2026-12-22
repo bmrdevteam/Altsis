@@ -84,6 +84,15 @@ export const fixCjkEmphasis = (text) =>
     .join("");
 
 /** @param {string} text */
+/**
+ * 모델이 지어 쓴 카드·단추 꼬리표(<card tool="학교 링크" …>링크 삭제</card>). 카드는 서버가 따로 그리므로 글에 남으면
+ * 원문이 그대로 보였다(#1969). 꼬리표째 지우고, 꼬리표만 있던 줄은 빈 줄로 둔다.
+ */
+const CARD_MARKUP = /<(card|button|confirm)\b[^>]*>[^<]{0,200}<\/\1\s*>|<(?:card|button|confirm)\b[^>]*\/>/gi;
+
+/** 글에서 지어 쓴 카드 꼬리표를 지운다(코드 블록 밖에서만 부른다). */
+export const dropCardMarkup = (text) => String(text || "").replace(CARD_MARKUP, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n");
+
 export const chatMarkdown = (text) => {
   const raw = String(text || "");
   if (!raw.trim()) return raw;
@@ -91,7 +100,7 @@ export const chatMarkdown = (text) => {
   return parts
     .map((part, index) => {
       if (index % 2 === 1) return part;
-      const lines = fixCjkEmphasis(part).split("\n").map((line) => bulletize(demote(line)));
+      const lines = fixCjkEmphasis(dropCardMarkup(part)).split("\n").map((line) => bulletize(demote(line)));
       return unifyLists(lines).join("\n");
     })
     .join("");

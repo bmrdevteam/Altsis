@@ -124,13 +124,19 @@ const inputTexts = (items) =>
  * 사용자 자신의 말에서 따옴표로 준 글 가운데 이번 턴 카드 항목(입력·제목·요약) 어디에도 없는 것.
  * 카드를 낸 뒤 모델이 남은 일(next_steps)을 적지 않으면 그 일은 카드를 누른 뒤 조용히 사라졌다(#1494 #1720 45R).
  */
+/**
+ * 카드 글과 따옴표 이름을 맞출 때 쓰는 열쇠: 빈칸과 칸 나눔 표시(| / · , : ;)를 뺀다. 카드는 교과목을 「교과 / 과목」,
+ * 표 줄을 「| 4교시 | 과학 |」로 적어 「[피클 시험] 68R 교과」·「4교시 과학」이 카드에 없다고 했다(#1907 68R).
+ */
+const cardKey = (value) => squash(value).replace(/[|/·,:;\\]+/g, "");
+
 export const uncoveredNames = (ctx) => {
   const items = ctx?.writeTurn?.items || [];
   if (!items.length) return [];
-  const card = squash(items.map((item) => `${JSON.stringify(item?.input || {})} ${item?.title || ""} ${item?.summary || ""}`).join(" "));
+  const card = cardKey(items.map((item) => `${JSON.stringify(item?.input || {})} ${item?.title || ""} ${item?.summary || ""}`).join(" "));
   const seen = new Set();
   return quotedNames(ownWords(ctx)).filter((name) => {
-    const key = squash(name);
+    const key = cardKey(name);
     if (!key || seen.has(key) || card.includes(key)) return false;
     seen.add(key);
     return true;
