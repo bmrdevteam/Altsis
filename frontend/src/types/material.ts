@@ -24,6 +24,8 @@ export type TMaterial = {
   kind: TMaterialKind;
   /** 파일일 때만 */
   fileType?: TMaterialFileType;
+  /** 이미지일 때만: 목록에 바로 보일 그림 주소(잠깐만 살아 있다) */
+  thumbnailUrl?: string;
   name: string;
   date: string;
   size?: number;

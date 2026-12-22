@@ -13,6 +13,7 @@ import {
   Post,
   SurveyResponse,
 } from "../models/index.js";
+import { signUrlForView } from "../_s3/fileBucket.js";
 import { isFormMember } from "./altForms.js";
 import { canUserSeePost } from "./boards.js";
 import { fileTypeOf } from "./materialFileTypes.js";
@@ -30,6 +31,19 @@ const matches = (pattern, text) => !pattern || pattern.test(String(text || ""));
 const nameTests = (...patterns) => patterns.filter(Boolean);
 const nameQuery = (tests) => (tests.length ? { $and: tests.map((test) => ({ fileName: test })) } : {});
 const nameMatches = (tests, name) => tests.every((test) => test.test(String(name || "")));
+
+/** 작은 그림 주소가 살아 있는 시간. 목록을 열어 둔 채 내려 보는 동안은 버티고, 주소가 퍼져도 곧 못 쓰게 짧게 둔다. */
+const THUMBNAIL_SECONDS = 15 * 60;
+/**
+ * 파일 유형과, 이미지면 목록에 바로 보일 작은 그림 주소.
+ * 이미 읽을 수 있다고 판정된 파일에만 붙인다(내려받기 링크와 같은 범위). 파일 키 자체는 따로 싣지 않는다.
+ */
+const fileLook = (fileName, key) => {
+  const fileType = fileTypeOf(fileName);
+  return fileType === "image" && key
+    ? { fileType, thumbnailUrl: signUrlForView(key, THUMBNAIL_SECONDS) }
+    : { fileType };
+};
 
 const boardSource = (board, place, title) => ({
   boardId: idText(board),
@@ -86,7 +100,7 @@ export const loadChatFiles = async ({ academyId, user, rooms, boardsById, before
         id: `chat:${idText(file)}`,
         kind: "file",
         name: file.fileName,
-        fileType: fileTypeOf(file.fileName),
+        ...fileLook(file.fileName, file.key),
         date: file.createdAt,
         size: file.fileSize,
         mimeType: file.mimeType,
@@ -137,7 +151,7 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
               id: `post:${idText(post)}:${index}`,
               kind: "file",
               name: attachment.fileName,
-              fileType: fileTypeOf(attachment.fileName),
+              ...fileLook(attachment.fileName, attachment.key),
               date: post.createdAt,
               size: attachment.fileSize,
               mimeType: attachment.mimeType,

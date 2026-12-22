@@ -1,7 +1,8 @@
 /**
  * 자료 목록의 한 줄(#2386). 보드 활동·문서 탭의 카드 줄과 같은 틀이다:
- * 왼쪽에 유형 아이콘, 이름, 그 아래에 위치(누르면 그곳으로 간다), 맨 아래에 사람·날짜·크기.
+ * 왼쪽에 유형 아이콘(이미지는 그 그림), 이름, 그 아래에 위치(누르면 그곳으로 간다), 맨 아래에 사람·날짜·크기.
  */
+import { useState } from "react";
 import Svg from "assets/svg/Svg";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
 import { TMaterial, TMaterialFileType } from "types/material";
@@ -59,6 +60,9 @@ const MaterialRow = ({
   onHide,
 }: Props) => {
   const look = lookOf(item);
+  // 그림을 못 불러오면(주소가 끝났거나 브라우저가 못 여는 형식) 아이콘으로 돌아간다.
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  const thumbnail = thumbnailFailed ? undefined : item.thumbnailUrl;
   const where = locationParts(item, wide).join(" › ");
   const details = [
     item.kind === "response" ? "내 응답" : item.person,
@@ -94,10 +98,21 @@ const MaterialRow = ({
     >
       <div className={boardStyle.formCardMain}>
         <div
-          className={`${boardStyle.formCardLeadIcon} ${look.tone}`}
+          className={`${boardStyle.formCardLeadIcon} ${look.tone} ${
+            thumbnail ? style.leadThumbnail : ""
+          }`}
           aria-hidden
         >
-          {look.icon ? (
+          {thumbnail ? (
+            <img
+              className={style.thumbnail}
+              src={thumbnail}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setThumbnailFailed(true)}
+            />
+          ) : look.icon ? (
             <Svg type={look.icon} width="20px" height="20px" />
           ) : (
             <span className={style.leadLabel}>{look.label}</span>
