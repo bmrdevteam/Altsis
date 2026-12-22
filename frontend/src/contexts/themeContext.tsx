@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useMemo,
 } from "react";
 import {
   CustomThemeColors,
@@ -124,7 +125,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       const resolved = next.some((t) => t.id === wanted) ? wanted : next[0].id;
       const active = next.find((t) => t.id === resolved) ?? next[0];
 
-      setCustomThemesState(next);
+      // 같은 값이면 문맥을 바꾸지 않는다: 바뀔 때마다 읽는 화면이 다시 그려진다(#2496)
+      setCustomThemesState((prev) =>
+        JSON.stringify(prev) === JSON.stringify(next) ? prev : next
+      );
       setActiveCustomThemeId(resolved);
       window.localStorage.setItem(STORAGE_THEMES, JSON.stringify(next));
       window.localStorage.setItem(STORAGE_ACTIVE_THEME, resolved);
@@ -188,18 +192,21 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
   const darkModeActive = resolvedTheme === "dark";
 
-  const value: ThemeContextValue = {
-    theme,
-    resolvedTheme,
-    darkModeActive,
-    customColors,
-    customThemes,
-    activeCustomThemeId,
-    setTheme,
-    setCustomThemes,
-    designStyle,
-    setDesignStyle,
-  };
+  const value: ThemeContextValue = useMemo(
+    () => ({
+      theme,
+      resolvedTheme,
+      darkModeActive,
+      customColors,
+      customThemes,
+      activeCustomThemeId,
+      setTheme,
+      setCustomThemes,
+      designStyle,
+      setDesignStyle,
+    }),
+    [theme, resolvedTheme, darkModeActive, customColors, customThemes, activeCustomThemeId, setTheme, setCustomThemes, designStyle, setDesignStyle]
+  );
 
   return (
     <ThemeContext.Provider value={value}>
