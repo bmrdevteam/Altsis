@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { ThemeMode, useTheme } from "contexts/themeContext";
+import { useAuth } from "contexts/authContext";
 import { isDesignStyle } from "utils/designStyle";
 import { normalizeCustomThemes } from "utils/themeLibrary";
 
@@ -33,6 +34,16 @@ const useServerTheme = (userKey?: string) => {
       alive = false;
     };
   }, [userKey]); // eslint-disable-line react-hooks/exhaustive-deps
+};
+
+/**
+ * 테마 문맥을 읽는 일은 이 작은 컴포넌트에만 둔다. RouterPage가 직접 읽으면 테마가 바뀔 때마다
+ * 라우터 전체가 다시 그려졌다(#2496).
+ */
+export const ServerThemeSync = () => {
+  const { currentUser } = useAuth();
+  useServerTheme(currentUser ? `${currentUser.academyId}/${currentUser._id}` : undefined);
+  return null;
 };
 
 export default useServerTheme;
