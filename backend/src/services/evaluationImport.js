@@ -6,6 +6,7 @@ import {
 import { isEmptyValue } from "../utils/isEmptyValue.js";
 import { isTeacherEditableField } from "../utils/evaluationForm.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
+import { loadEvaluationSiblings } from "./evaluationSiblings.js";
 
 /** 평가로 가져올 수 있는 활동 양식 필드 타입 */
 export const IMPORTABLE_FIELD_TYPES = new Set([
@@ -184,25 +185,10 @@ export const importEvaluationFromBoardForm = async (
       continue;
     }
 
-    const enrollmentsByTerm = await Enrollment(academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        season: enrollment.season,
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
-
-    const enrollmentsByYear = await Enrollment(academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        school: enrollment.school,
-        year: enrollment.year,
-        term: { $ne: enrollment.term },
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
+    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
+      academyId,
+      enrollment
+    );
 
     let dirty = false;
     for (const { field, evalItem, evaluationLabel } of resolvedMappings) {
@@ -349,25 +335,10 @@ export const importEvaluationFromCsv = async (
     const labels = Object.keys(row.evaluation || {});
     if (labels.length === 0) continue;
 
-    const enrollmentsByTerm = await Enrollment(academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        season: enrollment.season,
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
-
-    const enrollmentsByYear = await Enrollment(academyId)
-      .find({
-        _id: { $ne: enrollment._id },
-        school: enrollment.school,
-        year: enrollment.year,
-        term: { $ne: enrollment.term },
-        student: enrollment.student,
-        subject: enrollment.subject,
-      })
-      .select("+evaluation");
+    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
+      academyId,
+      enrollment
+    );
 
     let dirty = false;
     for (const label of labels) {

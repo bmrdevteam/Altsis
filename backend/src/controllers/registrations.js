@@ -22,13 +22,12 @@ import {
 } from "../services/registrations.js";
 import {
   REGISTRATION_ROLES,
-  isParentAccount,
   normalizeParentIds,
-  parentRegistrationScope,
-  registrationsVisibleToParent,
-  withoutParentLinks,
 } from "../services/parentAccess.js";
-import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
+import {
+  listRegistrationsFor,
+  readRegistrationFor,
+} from "../services/registrationAccess.js";
 import { SeasonService } from "../services/seasons.js";
 import { UserService } from "../services/users.js";
 import {
@@ -189,16 +188,6 @@ export const create = async (req, res) => {
 };
 
 /**
- * 등록을 이 사람에게 보일 만큼만 남긴다.
- * 학부모 전용 계정: 자기 등록과 자녀의 등록만. 학교 관리자: 그대로. 그 밖: 학부모 연결을 뺀다.
- */
-const shapeRegistrationsFor = (user, registrations) => {
-  if (isParentAccount(user)) return registrationsVisibleToParent(registrations, user._id);
-  if (hasAnySchoolManagerRole(user)) return registrations;
-  return withoutParentLinks(registrations);
-};
-
-/**
  * @memberof APIs.RegistrationAPI
  * @function CCopyRegistrations API
  * @description 학기 등록 정보 복제 API
@@ -328,32 +317,18 @@ export const copyFromSeason = async (req, res) => {
 export const find = async (req, res) => {
   try {
     if (req.params._id) {
-      const registration = await Registration(req.user.academyId).findById(
-        req.params._id
-      );
+      const registration = await readRegistrationFor(req.user, req.params._id);
       if (!registration) {
         return res.status(404).send({ message: __NOT_FOUND("registration") });
       }
-      /* 학부모는 자기 등록과 자녀의 등록만 읽는다. 없는 것과 같은 응답으로 남의 등록이 있는지 드러내지 않는다 */
-      if (
-        isParentAccount(req.user) &&
-        registrationsVisibleToParent([registration], req.user._id).length === 0
-      ) {
-        return res.status(404).send({ message: __NOT_FOUND("registration") });
-      }
-      const [visible] = shapeRegistrationsFor(req.user, [registration]);
-      return res.status(200).send({ registration: visible });
+      return res.status(200).send({ registration });
     }
 
-    /* 학부모는 DB에서부터 자기 등록과 자녀 등록으로 좁힌다(명단 전체를 읽지 않는다) */
-    const found = await Registration(req.user.academyId).find(
-      isParentAccount(req.user)
-        ? { $and: [req.query, parentRegistrationScope(req.user._id)] }
-        : req.query
-    );
+    const result = await listRegistrationsFor(req.user, req.query);
+    if (result.status !== 200) return res.status(result.status).send(result.body);
     const registrations = await annotateRegistrationsUserActive(
       req.user.academyId,
-      shapeRegistrationsFor(req.user, found)
+      result.registrations
     );
     return res.status(200).send({ registrations });
   } catch (err) {

@@ -4,14 +4,6 @@
  * @see TSeason in {@link Models.Season}
  */
 import { logger } from "../log/logger.js";
-import { isSchoolManager } from "../utils/schoolManager.js";
-import {
-  isParentAccount,
-  parentRegistrationScope,
-  registrationsVisibleToParent,
-  withoutParentLinks,
-} from "../services/parentAccess.js";
-import _ from "lodash";
 import {
   Season,
   School,
@@ -30,7 +22,13 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { validate } from "../utils/validate.js";
-import { applySeasonPermission } from "../services/seasonPermissions.js";
+import {
+  applySeasonPermission,
+  relinkPermissionExceptions,
+  removeSeasonPermissionException,
+} from "../services/seasonPermissions.js";
+import { isObjectIdString } from "../services/enrollmentAccess.js";
+import { listSeasonRegistrationsFor } from "../services/registrationAccess.js";
 import { setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
 import {
   SeasonService,
@@ -332,7 +330,10 @@ export const create = async (req, res) => {
           isActivated: season.isActivated,
         };
       });
-      await Registration(admin.academyId).insertMany(registrations);
+      const copied = await Registration(admin.academyId).insertMany(registrations);
+      /* 권한 예외가 앞 학기 등록이 아니라 방금 만든 등록을 가리키게 한다 */
+      relinkPermissionExceptions(season, copied);
+      await season.save();
 
       /* copy recurring calendar events */
       if (
@@ -530,36 +531,11 @@ export const find = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("season") });
       }
 
-      const registrations = await Registration(req.user.academyId)
-        .find({
-          season: season._id,
-          ...(isParentAccount(req.user) ? parentRegistrationScope(req.user._id) : {}),
-        })
-        .select([
-          "user",
-          "userId",
-          "userName",
-          "role",
-          "grade",
-          "teacher",
-          "teacherId",
-          "teacherName",
-          "subTeacher",
-          "subTeacherId",
-          "subTeacherName",
-          "group",
-          "parents",
-        ]);
       return res.status(200).send({
         season,
         registrations: await annotateRegistrationsUserActive(
           req.user.academyId,
-          /* 학부모에게는 자기 등록과 자녀의 등록만 보낸다. 학부모 연결은 학교 관리자와 학부모 본인에게만 보인다 */
-          isParentAccount(req.user)
-            ? registrationsVisibleToParent(registrations, req.user._id)
-            : isSchoolManager(req.user, season.school)
-            ? registrations
-            : withoutParentLinks(registrations)
+          await listSeasonRegistrationsFor(req.user, season)
         ),
       });
     }
@@ -1295,24 +1271,18 @@ export const removePermissionException = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("season") });
     }
 
-    const idx = _.findIndex(
-      season[permission].exceptions,
-      (ex) => ex.registration === req.query.registration
-    );
-    if (idx === -1) {
-      return res.status(404).send({ message: __NOT_FOUND("exception") });
+    if (!isObjectIdString(req.query.registration)) {
+      return res.status(400).send({ message: FIELD_INVALID("registration") });
     }
-    const registration = await Registration(req.user.academyId).findById(
+    const removed = await removeSeasonPermissionException(
+      req.user.academyId,
+      season,
+      permission,
       req.query.registration
     );
-    if (registration) {
-      registration[permission] = season[permission][registration.role];
-      await registration.save();
+    if (!removed) {
+      return res.status(404).send({ message: __NOT_FOUND("exception") });
     }
-
-    season[permission].exceptions.splice(idx, 1);
-    season.markModified(permission);
-    await season.save();
 
     return res.status(200).send({ season });
   } catch (err) {

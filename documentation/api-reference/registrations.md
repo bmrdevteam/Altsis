@@ -14,8 +14,8 @@
 |--------|------|------|------|
 | `POST` | `/api/registrations` | 학기 등록 생성 | `admin`\|`manager` |
 | `POST` | `/api/registrations/copy` | 학기 등록 복사 | `admin`\|`manager` |
-| `GET` | `/api/registrations` | 학기 등록 목록 조회 | 로그인 사용자 |
-| `GET` | `/api/registrations/:_id` | 학기 등록 상세 조회 | 로그인 사용자 |
+| `GET` | `/api/registrations` | 학기 등록 목록 조회 | 그 학교 구성원 (학교를 정하지 않으면 `admin`) |
+| `GET` | `/api/registrations/:_id` | 학기 등록 상세 조회 | 그 학교 구성원 |
 | `PUT` | `/api/registrations/:_id` | 학기 등록 수정 | `admin`\|`manager` |
 | `DELETE` | `/api/registrations/:_id` | 학기 등록 삭제 | `admin`\|`manager` |
 
@@ -178,7 +178,7 @@ POST /api/registrations/copy
 GET /api/registrations
 ```
 
-**권한**: 로그인 사용자 (`isLoggedIn`)
+**권한**: 내 등록은 누구나, 한 학교의 등록은 그 학교 구성원, 학교를 정하지 않은 조회는 `admin`. 메모(`memos`)는 본인에게만, 권한·평가 양식은 본인과 그 학교 관리자에게만 보냅니다.
 
 ### 쿼리 파라미터
 
@@ -238,7 +238,7 @@ GET /api/registrations
 GET /api/registrations/:_id
 ```
 
-**권한**: 로그인 사용자 (`isLoggedIn`)
+**권한**: 본인 또는 그 학교 구성원. 볼 수 없는 등록은 404로 답합니다.
 
 ### 경로 파라미터
 
