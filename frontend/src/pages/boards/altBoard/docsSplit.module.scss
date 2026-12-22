@@ -414,6 +414,10 @@
     margin-bottom: 16px;
   }
 
+  .docTitle {
+    font-size: 20px;
+  }
+
   /* 긴 글에서도 댓글 입력이 화면 아래에 남는다 */
   .commentForm {
     position: sticky;
@@ -422,13 +426,21 @@
   }
 }
 
+/* 단독 화면 맨 윗줄: 뒤로가기 | 수정 · 더 보기 (제목이 한 줄을 다 쓰게 따로 둔다) */
+.docTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .backBtn {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 2px;
   min-height: 40px;
-  margin: 0 0 4px -8px;
+  margin: 0 0 0 -8px;
   padding: 0 10px 0 4px;
   border: none;
   border-radius: 8px;
@@ -452,9 +464,17 @@
 .docBody {
   max-width: 720px;
 
-  .docProse {
+  /* 본문 칸이 이미 여백을 가지므로 편집 면의 안쪽 여백은 겹치지 않게 뺀다 */
+  .docProse :global(.ProseMirror) {
+    padding: 0;
     font-size: 16px;
     line-height: 1.75;
+  }
+}
+
+@media (max-width: 800px) {
+  .docPage {
+    padding: 10px 16px 16px;
   }
 }
 

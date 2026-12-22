@@ -41,6 +41,7 @@ import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import DocsMenu, { TDocsMenuItem } from "./altBoard/DocsMenu";
 import {
+  formatDate as formatDateOnly,
   formatPermissionRead,
   stripLeadingTitleHeading,
 } from "./altBoard/docsFormat";
@@ -564,6 +565,22 @@ const PostPid = ({
     );
   }
 
+  const docActions = (
+    <div className={splitStyle.docActions}>
+      {canEdit && (
+        <button
+          type="button"
+          className={splitStyle.secondaryBtn}
+          onClick={goEdit}
+        >
+          <Svg type="edit" width="15px" height="15px" />
+          수정
+        </button>
+      )}
+      <DocsMenu label="더 보기" items={moreItems} />
+    </div>
+  );
+
   // 문서 머리: 탭 안 분할 화면과 단독 화면(휴대폰)이 같이 쓴다
   const docHeader = (
     <header className={splitStyle.docHead}>
@@ -585,11 +602,16 @@ const PostPid = ({
             {!post.authorProfile && post.authorName?.charAt(0)}
           </span>
           <span className={splitStyle.docAuthor}>{post.authorName}</span>
-          {post.authorId && (
+          {isSplit && post.authorId && (
             <span className={splitStyle.docFaint}>{post.authorId}</span>
           )}
           <span className={splitStyle.docFaint}>·</span>
-          <span>{formatDate(post.createdAt)}</span>
+          {/* 좁은 단독 화면에서는 한 줄에 들어가게 날짜만 보인다 */}
+          <span title={formatDate(post.createdAt)}>
+            {isSplit
+              ? formatDate(post.createdAt)
+              : formatDateOnly(post.createdAt)}
+          </span>
           <button
             type="button"
             className={`${splitStyle.pill} ${
@@ -602,39 +624,35 @@ const PostPid = ({
           </button>
         </div>
       </div>
-      <div className={splitStyle.docActions}>
-        {canEdit && (
-          <button
-            type="button"
-            className={splitStyle.secondaryBtn}
-            onClick={goEdit}
-          >
-            <Svg type="edit" width="15px" height="15px" />
-            수정
-          </button>
-        )}
-        <DocsMenu label="더 보기" items={moreItems} />
-      </div>
+      {isSplit && docActions}
     </header>
   );
 
   return (
     <>
-      <div className={isSplit ? splitStyle.docWrap : style.section}>
+      {/* 보드 탭 안에서는 바깥 화면이 여백·스크롤을 맡으므로 겹쳐 두지 않는다 */}
+      <div
+        className={
+          isSplit || embedded ? splitStyle.docWrap : style.section
+        }
+      >
       <div
         className={
           isSplit ? splitStyle.doc : `${splitStyle.doc} ${splitStyle.docPage}`
         }
       >
         {!isSplit && (
-          <button
-            type="button"
-            className={splitStyle.backBtn}
-            onClick={goDocsList}
-          >
-            <Svg type="chevronLeft" width="18px" height="18px" />
-            문서
-          </button>
+          <div className={splitStyle.docTopRow}>
+            <button
+              type="button"
+              className={splitStyle.backBtn}
+              onClick={goDocsList}
+            >
+              <Svg type="chevronLeft" width="18px" height="18px" />
+              문서
+            </button>
+            {docActions}
+          </div>
         )}
         {docHeader}
 
