@@ -1,5 +1,8 @@
 /** 자료 모아보기(#2386): 내가 낸 응답과 나에게 온 파일. */
 export type TMaterialKind = "response" | "file";
+/** 파일 유형. 서버가 파일 이름으로 정한다(backend services/materialFileTypes.js). */
+export type TMaterialFileType =
+  "image" | "pdf" | "doc" | "sheet" | "slide" | "other";
 
 export type TMaterialSource = {
   type: "chat" | "post" | "form";
@@ -19,6 +22,8 @@ export type TMaterial = {
   /** 내려받기·숨기기에 쓰는 id (`chat:<파일>`, `post:<글>:<순번>`, `row:<응답>` 등) */
   id: string;
   kind: TMaterialKind;
+  /** 파일일 때만 */
+  fileType?: TMaterialFileType;
   name: string;
   date: string;
   size?: number;
@@ -35,7 +40,7 @@ export type TMaterialQuery = {
   room?: string;
   school?: string;
   season?: string;
-  kind?: "all" | TMaterialKind;
+  kind?: "all" | TMaterialKind | TMaterialFileType;
   q?: string;
   before?: string;
   limit?: number;
