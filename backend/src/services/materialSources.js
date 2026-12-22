@@ -151,9 +151,16 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
 export const loadMyFormResponses = async ({ academyId, user, boards, before, pattern, limit }) => {
   if (!boards.length) return EMPTY;
   const byBoard = new Map(boards.map((entry) => [idText(entry.board), entry]));
+  const boardIds = boards.map(({ board }) => board._id);
+  // 검색은 양식 제목으로 한다. 응답을 읽은 뒤 거르면 한 쪽이 듬성듬성 비므로, 맞는 양식을 먼저 찾아 그 응답만 읽는다.
+  const titled = pattern
+    ? await AltForm(academyId).find({ board: { $in: boardIds }, title: pattern }).select("_id").lean()
+    : null;
+  if (titled && !titled.length) return EMPTY;
   const raw = await AltSheetRow(academyId)
     .find({
-      board: { $in: boards.map(({ board }) => board._id) },
+      board: { $in: boardIds },
+      ...(titled ? { form: { $in: titled.map((form) => form._id) } } : {}),
       _respondent: user._id,
       isDraft: { $ne: true },
       isActive: { $ne: false },

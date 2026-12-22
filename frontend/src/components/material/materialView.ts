@@ -93,14 +93,25 @@ export const formatSize = (bytes?: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-export const formatDate = (iso: string): string => {
+/**
+ * 날짜 글. 응답은 같은 양식에 여러 번 내면 이름이 같으므로 시각까지 보여 줄을 구분한다.
+ */
+export const formatDate = (iso: string, withTime = false): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return withTime
+    ? date.toLocaleString("ko-KR", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })
+    : date.toLocaleDateString("ko-KR", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
 };
 
 /** 쪽을 이어 붙인다. 같은 id가 다시 오면 한 번만 둔다. */
