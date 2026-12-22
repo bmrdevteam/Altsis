@@ -8062,8 +8062,13 @@ tbody tr:hover .actionCell {
     }
   }
 
-  .sheetHeader {
-    align-items: flex-end;
+  // 넓은 화면(가로로 놓일 때)에서만 제목 줄과 단추 줄의 아래를 맞춘다.
+  // 좁은 화면에서는 머리 부분이 세로로 쌓이는데, 거기에 flex-end가 걸리면
+  // 제목·뒤로가기가 통째로 오른쪽으로 밀려 왼쪽 절반이 빈다.
+  @media (min-width: 769px) {
+    .sheetHeader {
+      align-items: flex-end;
+    }
   }
 
   .sheetHeader .builderHeaderLeft {
