@@ -281,6 +281,12 @@ describe("고치기가 먼저 실패하고 뒤에 다른 카드가 날 때(#1720
 describe("따옴표로 준 일이 카드에 없을 때(#1494 #1720 45R)", () => {
   const ask = "이 보드에 비공개 글 '[피클 시험] 45R 댓글순서'를 본문 '순서 확인'으로 작성하고, 그 글에 댓글 '첫째 45R'과 '둘째 45R'을 이 순서대로 추가해 줘.";
   const postItem = { toolName: "write_post", title: "보드 글쓰기", summary: "「[피클 시험] 45R 댓글순서」 글", input: { title: "[피클 시험] 45R 댓글순서", content: "순서 확인" } };
+  it("카드가 「교과 / 과목」·표 줄로 적은 값은 카드에 있다고 본다(#1907 68R)", () => {
+    const subject = { toolName: "manage_season", title: "학기 준비", summary: "교과목 [피클 시험] / 68R 교과를 더합니다", input: { rows: [["[피클 시험]", "68R 교과"]] } };
+    expect(uncoveredNames({ userMessage: "교과목에 '[피클 시험] 68R 교과'를 추가해 줘", writeTurn: { issued: true, items: [subject] } })).toEqual([]);
+    const row = { toolName: "write_post", title: "보드 글쓰기", summary: "표에 줄을 더합니다", input: { content: "| 4교시 | 과학 |" } };
+    expect(uncoveredNames({ userMessage: "표에 '4교시 과학' 줄을 추가해 줘", writeTurn: { issued: true, items: [row] } })).toEqual([]);
+  });
   it("카드 입력에 없는 따옴표 글만 고른다", () => {
     const ctx = { userMessage: ask, writeTurn: { issued: true, items: [postItem] } };
     expect(uncoveredNames(ctx)).toEqual(["첫째 45R", "둘째 45R"]);
