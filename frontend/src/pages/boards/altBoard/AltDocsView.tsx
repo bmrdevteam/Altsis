@@ -491,13 +491,16 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         />
         {canWrite() && (
           <>
+            {/* 활동 탭의 만들기 단추와 같은 모양(새 디자인에서는 글자 단추) */}
             <button
               type="button"
-              className={style.formCardIconBtn}
-              title="글쓰기"
+              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
+              title="새 문서"
+              aria-label="새 문서"
               onClick={() => setPanel({ kind: "compose" })}
             >
               <Svg type="plus" width="20px" height="20px" />
+              <span className={style.modernOnly}>새 문서</span>
             </button>
             <button
               type="button"
