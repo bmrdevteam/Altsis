@@ -31,6 +31,7 @@ const CONTENT_MAX = 20000;
 // 이 도구에 페이지가 오면 한 번 돌려보낸다. 2026-12-19 측정: 같은 「앱 만들어줘」가 본문 모양 짐작으로 앱·글 문서로 갈렸다.
 const PAGE_TO_WEB_APP =
   "HTML 페이지는 문서가 아니라 웹 앱입니다. 앱·게임·도구를 새로 만들면 make_web_app, 이 대화에 있는 앱을 고치면 edit_web_app을 부르세요. 코드를 글로 설명하는 문서가 맞으면 같은 인자로 write_document를 다시 부르세요.";
+const PICKED_RESPONSE = "사용자가 이 응답 화면에서 「응답」 스킬을 골랐습니다. 따로 문서를 만들지 말고 use_skill skillId form-response-draft(request에 사용자 말 그대로, material에 사용자가 준 내용)로 이 응답의 칸을 채우세요.";
 // 요청한 언어와 다른 본문은 한 번 돌려보내 다시 쓰게 한다. 프롬프트가 한국어라 저가 모델은 영어 요청에도
 // 한국어로 쓰곤 했다(2026-12-11 측정: 영어 조기 하교 안내가 한국어 문서로 나옴).
 const WRONG_LANGUAGE =
@@ -110,6 +111,10 @@ export default defineTool({
     let edited = false;
     // 사용자가 HTML로 달라고 했는데 글 문서를 쓰면 한 번 돌려보낸다(#2147: 「웹 문서(HTML)로」가 일반 문서 카드로 나옴).
     const saidHtml = /\bhtml\b/i.test(request) && !/\bhtml\b|<\w/i.test(content.slice(0, 200));
+    if (ctx.pageContext?.pickedSkill === "form-response-draft" && ctx.turnFacts && !ctx.turnFacts.pickedResponseAsked) {
+      ctx.turnFacts.pickedResponseAsked = true; // 응답 칩을 고른 턴은 따로 문서가 아니라 그 응답의 칸을 채운다(#2407)
+      return { summary: PICKED_RESPONSE, error: PICKED_RESPONSE, redo: true, redoWith: "use_skill", display: "응답 초안으로 다시 보는 중" };
+    }
     if ((webPageFrom(content) || saidHtml) && ctx.turnFacts && !ctx.turnFacts.pageToWebAppAsked) {
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
