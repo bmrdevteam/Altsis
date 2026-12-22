@@ -5,6 +5,7 @@
  * 사본에서는 편집할 때만 보이는 것(찾기 표시, 선택 표시, 크기 손잡이, 빈 칸 안내)을 걷어 낸다.
  */
 import { printArea } from "utils/printArea";
+import { printPageCss } from "./pageLayout";
 import {
   FIND_CURRENT_CLASS,
   FIND_MATCH_CLASS,
@@ -63,5 +64,16 @@ export const printEditorContent = (
   surface.appendChild(buildPrintClone(source));
   frame.appendChild(surface);
   document.body.appendChild(frame);
-  printArea(frame, { title, onComplete: () => frame.remove() });
+  // 종이 규칙(@page)은 문서 전체에 걸리므로 인쇄하는 동안만 넣는다. 맨 뒤에 넣어 다른 화면의 종이 규칙보다 앞선다.
+  const pageRule = document.createElement("style");
+  pageRule.setAttribute("data-editor-print", "");
+  pageRule.textContent = printPageCss();
+  document.head.appendChild(pageRule);
+  printArea(frame, {
+    title,
+    onComplete: () => {
+      frame.remove();
+      pageRule.remove();
+    },
+  });
 };
