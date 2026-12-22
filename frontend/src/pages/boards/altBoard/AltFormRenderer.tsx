@@ -3156,23 +3156,18 @@ const AltFormRenderer = ({
   const canDeleteSubmitted =
     isSubmitted && !!myRow && (canResubmit || editingSubmitted);
 
+  // 「새로 작성」(브라우저 초안 지우기) 단추의 말: 넓은 화면 작업 막대와 좁은 화면 단추가 같이 쓴다(#2516: 좁은 화면은 첫 누름 뒤에도 「새로 작성」이라 두 번째 누름에 경고 없이 지워졌다).
+  const withdrawArmed = isLocalDraftItem && resetArmed;
+  const withdrawWords = !isLocalDraftItem
+    ? { title: "저장본 삭제", short: "삭제", icon: "delete" as const }
+    : withdrawArmed
+      ? { title: "한 번 더 누르면 초안을 지우고 새로 작성", short: "지우기 확인", icon: "delete" as const }
+      : { title: "새로 작성", short: "새로 작성", icon: "note_add" as const };
   const railActions: TRailAction[] = [];
   if (actionsInBanner) {
     if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
     if (!isLocalDraftItem || hasLocalBannerContent) {
-      const armed = isLocalDraftItem && resetArmed;
-      railActions.push({
-        ...deleteAction(
-          isLocalDraftItem
-            ? armed
-              ? "한 번 더 누르면 초안을 지우고 새로 작성"
-              : "새로 작성"
-            : "저장본 삭제"
-        ),
-        key: "withdraw",
-        icon: isLocalDraftItem ? (armed ? "delete" : "note_add") : "delete",
-        shortLabel: isLocalDraftItem ? (armed ? "지우기 확인" : "새로 작성") : "삭제",
-      });
+      railActions.push({ ...deleteAction(withdrawWords.title), key: "withdraw", icon: withdrawWords.icon, shortLabel: withdrawWords.short });
     } else if (canDeleteSubmitted) {
       railActions.push(deleteAction());
     }
@@ -3663,9 +3658,9 @@ const AltFormRenderer = ({
               className={style.reviewReuseBtn}
               onClick={handleWithdraw}
               disabled={isSubmitting}
-              title={isLocalDraftItem ? "새로 작성" : "저장본 삭제"}
+              title={withdrawWords.title}
             >
-              {isLocalDraftItem ? "새로 작성" : "삭제"}
+              {withdrawWords.short}
             </button>
             )}
             {canShowSubmit && (
