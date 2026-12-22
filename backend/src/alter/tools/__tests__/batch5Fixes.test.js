@@ -29,3 +29,12 @@ describe("묶음 5", () => {
     expect(first.summary).toContain("form-response-draft");
   });
 });
+
+describe("HTML 웹 문서는 글 문서 초안 스킬로 가지 않는다(#2147 74R)", () => {
+  test("「…초안을 웹 문서(HTML)로」는 규칙이 문서 초안을 고르지 않는다", async () => {
+    const { routeTurn } = await import("../../routing/routeTurn.js");
+    const html = routeTurn({ message: "간단한 시간표 안내 웹페이지 초안을 웹 문서(HTML)로 만들어 줘. 제목은 「74R 시간표 안내」." });
+    expect(html.skill).not.toBe("document-draft");
+    expect(routeTurn({ message: "회의록 문서 초안 작성해 줘" }).skill).toBe("document-draft");
+  });
+});
