@@ -84,7 +84,7 @@ const draftIntent = (text) => {
   if (/강의계획서/.test(text) && /(초안|작성)/.test(text)) return "syllabus-draft";
   if (isCourseEvaluationDraft(text)) return "evaluation-draft";
   if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
-  if (BOARD_POST_RE.test(text)) return null;
+  if (BOARD_POST_RE.test(text) || /\bhtml\b/i.test(text)) return null; // HTML 문서는 에이전트의 웹 앱 도구(#2147 74R)
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
   if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";
   if (/문서/.test(text) && /(초안|작성|다듬)/.test(text)) return "document-draft";
