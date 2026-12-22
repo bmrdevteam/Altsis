@@ -31,7 +31,6 @@ type Props = {
 const LEAD_ICON: Record<TMaterialKind, string> = {
   file: "file",
   response: "description",
-  alter: "sparkle",
 };
 
 const MaterialRow = ({

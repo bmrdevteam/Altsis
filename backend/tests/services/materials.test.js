@@ -1,14 +1,13 @@
 /**
- * 자료 모아보기(#2386): 내가 낸 응답, 나에게 온 파일, 내 Alter 결과물만 보인다. 메모리 Mongo로 실제 조회 경로를 본다.
+ * 자료 모아보기(#2386): 내가 낸 응답과 나에게 온 파일만 보인다. 메모리 Mongo로 실제 조회 경로를 본다.
  * 보드 접근(services/boardAccess.js)·보드 목록(services/boardList.js)·양식 구성원(services/altForms.js) 판정은
  * 각자 시험이 있으므로 여기서는 이름으로 흉내 내고, 자료 목록이 그 판정을 지키는지만 본다.
  */
 import mongoose from "mongoose";
+import { AlterConversation, AlterMessage } from "../../src/models/index.js";
 import {
   AltForm,
   AltSheetRow,
-  AlterConversation,
-  AlterMessage,
   Board,
   ChatFile,
   ChatMessage,
@@ -46,7 +45,7 @@ const me = { _id: oid(), userId: "teacher1", userName: "조은길", auth: "membe
 const student = { _id: oid(), userId: "student1", userName: "박하준", auth: "member", academyId };
 const stranger = { _id: oid(), userId: "student2", userName: "이도윤", auth: "member", academyId };
 
-const MODELS = [AltForm, AltSheetRow, AlterConversation, AlterMessage, Board, ChatFile, ChatMessage, ChatRoom, Post, School, SurveyResponse];
+const MODELS = [AltForm, AltSheetRow, Board, ChatFile, ChatMessage, ChatRoom, Post, School, SurveyResponse];
 
 /** 스키마 검사를 거치지 않고 문서를 넣는다(시험에 필요한 칸만 적는다). */
 const insert = async (Model, doc) => {
@@ -250,44 +249,27 @@ describe("room scope", () => {
 });
 
 describe("all scope", () => {
-  test("gathers readable boards, my chats and my Alter results", async () => {
+  test("gathers readable boards and my chats, and never Alter drafts", async () => {
     await chatFile({ name: "보드 채팅 파일.pdf", at: day(2) });
     const direct = await insert(ChatRoom, { type: "direct", isActive: true, participants: [participant(me), participant(student)] });
     await chatFile({ inRoom: direct, name: "개인 채팅 파일.pdf", at: day(3) });
     await insert(Post, { board: hiddenBoard._id, isActive: true, title: "교무", author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: "못 보는 보드 첨부.pdf", key: "k/posts/d.pdf" }] });
 
-    const mine = await insert(AlterConversation, { user: me._id, school: school._id, title: "감상문 피드백" });
-    const others = await insert(AlterConversation, { user: student._id, school: school._id, title: "남의 대화" });
-    await insert(AlterMessage, { conversation: mine._id, role: "assistant", draft: { kind: "document", title: "감상문 피드백 초안" }, createdAt: day(4) });
-    await insert(AlterMessage, { conversation: mine._id, role: "assistant", draft: null, createdAt: day(5) });
-    await insert(AlterMessage, { conversation: others._id, role: "assistant", draft: { title: "남의 초안" }, createdAt: day(6) });
+    // Alter 대화의 초안은 자료가 아니다(너무 많다). 저장해 글·활동이 된 것만 그 보드의 자료로 보인다.
+    const talk = await insert(AlterConversation, { user: me._id, school: school._id, title: "감상문 피드백" });
+    await insert(AlterMessage, { conversation: talk._id, role: "assistant", draft: { kind: "document", title: "감상문 피드백 초안" }, createdAt: day(4) });
 
     const query = { scope: "all", school: String(school._id) };
     const page = await list(query);
-    expect(names(page)).toEqual(["감상문 피드백 초안", "개인 채팅 파일.pdf", "보드 채팅 파일.pdf"]);
-    expect(page.items[0]).toMatchObject({ kind: "alter", source: { type: "alter", conversationId: String(mine._id) } });
-    expect(names(await list({ ...query, kind: "alter" }))).toEqual(["감상문 피드백 초안"]);
-    expect(names(await list(query, me, { board: true, chat: false }))).toEqual(["감상문 피드백 초안", "보드 채팅 파일.pdf"]);
+    expect(names(page)).toEqual(["개인 채팅 파일.pdf", "보드 채팅 파일.pdf"]);
+    expect((await list({ ...query, kind: "alter" })).error).toMatchObject({ status: 400 });
+    expect(names(await list(query, me, { board: true, chat: false }))).toEqual(["보드 채팅 파일.pdf"]);
     expect((await list({ scope: "all" })).error).toMatchObject({ status: 400, message: "SCHOOL_REQUIRED" });
     expect((await list({ scope: "somewhere" })).error).toMatchObject({ status: 400 });
   });
 });
 
 describe("a page is filled before it is returned", () => {
-  test("a search across many Alter drafts shows its matches at once, with nothing left to load", async () => {
-    const talk = await insert(AlterConversation, { user: me._id, school: school._id, title: "주간 계획" });
-    const named = await insert(AlterConversation, { user: me._id, school: school._id, title: "햇살겨울 안내문" });
-    for (let n = 1; n <= 8; n += 1) {
-      await insert(AlterMessage, { conversation: talk._id, role: "assistant", draft: { title: `계획 ${n}` }, createdAt: day(10 + n) });
-    }
-    await insert(AlterMessage, { conversation: talk._id, role: "assistant", draft: { title: "햇살겨울 캠프 초안" }, createdAt: day(3) });
-    await insert(AlterMessage, { conversation: named._id, role: "assistant", draft: { kind: "document" }, createdAt: day(2) });
-
-    const page = await list({ scope: "all", school: String(school._id), q: "햇살겨울", limit: "3" });
-    expect(names(page)).toEqual(["햇살겨울 캠프 초안", "햇살겨울 안내문"]);
-    expect(page.nextBefore).toBeNull();
-  });
-
   test("items hidden from me do not leave a short page with more to load", async () => {
     // 최근 글 6건은 남의 비공개 글이라 걸러진다. 그 아래의 내가 볼 수 있는 파일 2건이 첫 쪽에 나와야 한다.
     for (let n = 1; n <= 6; n += 1) {

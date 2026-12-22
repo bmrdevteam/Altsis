@@ -18,7 +18,7 @@ const textQuery = (query) =>
 /**
  * @memberof APIs.MaterialAPI
  * @function RMaterials API
- * @description 자료 목록 조회. 내가 낸 응답, 나에게 온 파일, 내 Alter 결과물.
+ * @description 자료 목록 조회. 내가 낸 응답과 나에게 온 파일.
  *
  * @param {"GET"} req.method
  * @param {"/materials"} req.url
@@ -27,7 +27,7 @@ const textQuery = (query) =>
  * @param {string} [req.query.room] scope=room일 때 채팅방 id
  * @param {string} [req.query.school] scope=all일 때 학교 id
  * @param {string} [req.query.season] scope=all일 때 학기 id(보드 목록 화면과 같은 보드)
- * @param {"all"|"response"|"file"|"alter"} [req.query.kind="all"]
+ * @param {"all"|"response"|"file"} [req.query.kind="all"]
  * @param {string} [req.query.q] 이름 검색
  * @param {string} [req.query.before] 이 시각보다 오래된 것(앞 쪽의 nextBefore)
  * @param {number} [req.query.limit=30]

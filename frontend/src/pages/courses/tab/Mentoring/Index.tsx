@@ -60,7 +60,7 @@ import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
 import useSyllabusAltBoard from "./useSyllabusAltBoard";
 import ImportEvaluationFromBoardPopup from "./ImportEvaluationFromBoardPopup";
 import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
-import AltBoardView from "pages/boards/altBoard/AltBoardView";
+import { courseBoardTabs } from "../courseBoardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 import BoardManagePopup from "pages/boards/popup/BoardManage";
 import BoardDuplicateFlow from "pages/boards/popup/BoardDuplicateFlow";
@@ -915,39 +915,7 @@ const CoursePid = (props: Props) => {
                     </>
                   ),
                   ...(boardFeatureEnabled && altBoard
-                    ? {
-                        활동: (
-                          <div style={{ marginTop: "8px" }}>
-                            <AltBoardView
-                              board={altBoard}
-                              embedded
-                              surface="활동"
-                            />
-                          </div>
-                        ),
-                        문서: (
-                          <div style={{ marginTop: "8px" }}>
-                            <AltBoardView
-                              board={altBoard}
-                              embedded
-                              surface="문서"
-                            />
-                          </div>
-                        ),
-                        ...(isChatEnabled
-                          ? {
-                              채팅: (
-                                <div style={{ marginTop: "8px" }}>
-                                  <AltBoardView
-                                    board={altBoard}
-                                    embedded
-                                    surface="채팅"
-                                  />
-                                </div>
-                              ),
-                            }
-                          : {}),
-                      }
+                    ? courseBoardTabs(altBoard, isChatEnabled)
                     : boardFeatureEnabled &&
                         isMentor &&
                         !isAltBoardLoading

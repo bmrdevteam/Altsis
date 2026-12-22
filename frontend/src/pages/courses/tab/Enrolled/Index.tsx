@@ -46,7 +46,7 @@ import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
 import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard";
-import AltBoardView from "pages/boards/altBoard/AltBoardView";
+import { courseBoardTabs } from "../courseBoardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 
 import _ from "lodash";
@@ -374,31 +374,7 @@ const CourseEnrollment = (props: Props) => {
               </>
             ),
             ...(boardFeatureEnabled && altBoard
-              ? {
-                  활동: (
-                    <div style={{ marginTop: "8px" }}>
-                      <AltBoardView board={altBoard} embedded surface="활동" />
-                    </div>
-                  ),
-                  문서: (
-                    <div style={{ marginTop: "8px" }}>
-                      <AltBoardView board={altBoard} embedded surface="문서" />
-                    </div>
-                  ),
-                  ...(isChatEnabled
-                    ? {
-                        채팅: (
-                          <div style={{ marginTop: "8px" }}>
-                            <AltBoardView
-                              board={altBoard}
-                              embedded
-                              surface="채팅"
-                            />
-                          </div>
-                        ),
-                      }
-                    : {}),
-                }
+              ? courseBoardTabs(altBoard, isChatEnabled)
               : {}),
             사용자: (
               <div style={{ marginTop: "16px" }}>
