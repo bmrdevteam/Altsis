@@ -17,6 +17,7 @@ import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { copyClipBoard } from "functions/functions";
 import Tab from "components/tab/Tab";
+import BoardMaterialsTab from "./BoardMaterialsTab";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import AltFormList from "./AltFormList";
@@ -327,7 +328,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
   // 알림 링크·새로고침처럼 탭을 누르지 않고 주소로 연 채팅도 누른 것과 같이 처리한다.
-  const urlTabs = isChatEnabled ? ["활동", "문서", "채팅"] : ["활동", "문서"];
+  const urlTabs = isChatEnabled ? ["활동", "문서", "채팅", "자료"] : ["활동", "문서", "자료"];
   useBoardTabFromUrl({ enabled: !embedded && !surface, tabs: urlTabs, activeTabRef, onTabChange: handleTabChange });
 
   // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
@@ -812,6 +813,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     );
   }
 
+  tabItems["자료"] = <BoardMaterialsTab boardId={board._id} />;
   // 수업 평탄화: 단일 표면만 렌더
   if (surface) {
     if (surface === "채팅" && !isChatEnabled) {

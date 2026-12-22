@@ -110,22 +110,6 @@ export type TChatUser = {
   schools?: { school: string; schoolId: string; schoolName: string }[];
 };
 
-export type TChatFile = {
-  _id: string;
-  user: string;
-  userId: string;
-  room: string;
-  message?: string;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  key: string;
-  url: string;
-  fileType: "image" | "file";
-  isDeleted: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
 
 export type TChatAttachment = {
   url: string;
