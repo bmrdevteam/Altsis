@@ -76,6 +76,16 @@ export const sourcePath = (item: TMaterial): string | null => {
   return null;
 };
 
+/** 남에게 보낼 수 있는 출처 화면의 전체 주소. 받은 사람은 그 화면을 볼 권한이 있을 때만 열린다. */
+export const sourceLink = (
+  item: TMaterial,
+  origin: string,
+  prefix: string,
+): string | null => {
+  const path = sourcePath(item);
+  return path ? `${origin}${prefix}${path}` : null;
+};
+
 export const formatSize = (bytes?: number): string => {
   if (!bytes && bytes !== 0) return "";
   if (bytes < 1024) return `${bytes} B`;
