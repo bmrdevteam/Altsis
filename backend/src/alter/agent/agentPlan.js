@@ -15,6 +15,7 @@ import { z } from "zod";
 import { maskSensitiveText } from "../core/safety.js";
 import { askedByUser, ownWords } from "../core/stepPlan.js";
 import { addUsage } from "../core/usage.js";
+import { makersOf } from "../core/makers.js";
 import { routerInput } from "../routing/modelRouter.js";
 import { workDeps } from "../routing/rules/intent.js";
 import { WORK_SKILLS } from "../skills/work/index.js";
@@ -235,9 +236,13 @@ export const planGoTools = ({ baseDeps, skillGate, names }) => {
   const allowed = new Set(plannableTools({ baseDeps, skillGate }).map((tool) => tool.name));
   const keep = new Set([...names.filter((name) => allowed.has(name)), ...PLAN_CORE_TOOLS]);
   const deps = planToolDeps(baseDeps);
+  const all = createAgentTools(deps);
+  // 결과물 도구(makes)는 서로 돌려보낸다(글 문서 ↔ 웹 문서). 계획이 하나만 골라도 나머지를 싣는다(#2147).
+  const makers = makersOf(all).map((one) => one.name).filter((name) => allowed.has(name));
+  if (makers.some((name) => keep.has(name))) makers.forEach((name) => keep.add(name));
   // 초안 스킬 디스패치(use_skill)는 등록부 목록 밖에서 붙는다(agent/turnTools.js). 계획이 골랐으면 같이 싣는다(측정 form-weekly-plan).
   const dispatch = keep.has(useSkillTool.name) ? [toRuntimeTool(useSkillTool, deps)] : [];
-  return [...createAgentTools(deps).filter((tool) => keep.has(tool.name)), ...dispatch];
+  return [...all.filter((tool) => keep.has(tool.name)), ...dispatch];
 };
 
 /**
