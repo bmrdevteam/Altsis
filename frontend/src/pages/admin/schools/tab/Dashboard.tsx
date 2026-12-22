@@ -121,7 +121,7 @@ const Dashboard = ({ schoolId }: Props) => {
         </div>
         <div className={style.filterGroup}>
           <span className={style.filterLabel}>범위</span>
-          <div className={style.segmented} role="group" aria-label="집계 범위">
+          <div className={style.segmented} role="group" aria-label="집계 범위(학생·교사·수업 수에만 적용, 접속·저장·AI는 늘 아카데미 전체)">
             {SCOPES.map((s) => (
               <button
                 key={s.value}
