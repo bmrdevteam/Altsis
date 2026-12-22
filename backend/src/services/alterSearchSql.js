@@ -13,6 +13,14 @@ import { Worker } from "worker_threads";
 export const SEARCH_RESULT_CAP = 10000;
 export const SEARCH_STORE_CAP = 10000;
 export const SEARCH_TABLE_ROW_CAP = 10000;
+const SEOUL_PARTS = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** 표의 시각 칸: 한국 시각 「2026-12-19 04:45」. 글자로 정렬해도 시간 순이다(String(Date)는 요일부터라 「최신순」이 틀렸다, #1873). */
+export const searchTimeText = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return value ? String(value) : "";
+  const p = Object.fromEntries(SEOUL_PARTS.formatToParts(date).map((one) => [one.type, one.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+};
 /** 표 올리기와 SELECT 실행을 합친 시간 한도. 넘기면 실행 스레드를 끊는다. */
 export const SEARCH_SQL_TIMEOUT_MS = 10000;
 export const SEARCH_SQL_TIMEOUT_MESSAGE =

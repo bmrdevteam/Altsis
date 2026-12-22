@@ -787,15 +787,12 @@ export const matchSettings = (query, limit = 6) => {
   if (!compact) return [];
   return SETTINGS.map((s) => {
     const words = [s.label.replace(/\s+|\(.*?\)/g, ""), ...(s.aliases || [])];
-    const named = words.reduce((n, w) => (w && compact.includes(w.replace(/\s+/g, "")) ? n + w.length : n), 0);
+    // 이름이 여러 낱말이면 낱말 사이에 조사가 끼어도 맞는다(「상단 고정」 ↔ 「상단에 고정해」·「상단 고정을 풀어」, #1970).
+    const parts = s.label.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter((w) => w.length >= 2);
+    const named = Math.max(words.reduce((n, w) => (w && compact.includes(w.replace(/\s+/g, "")) ? n + w.length : n), 0), parts.length >= 2 && parts.every((w) => compact.includes(w)) ? parts.join("").length : 0);
     // "학기"·"활동" 같은 영역 말은 그 영역 설정 모두에 맞으므로, 이름·별칭이 맞은 설정 사이의 순서만 돕는다.
-    const score = named > 0 && compact.includes(s.area) ? named + 1 : named;
-    return { s, score };
-  })
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((r) => r.s);
+    return { s, score: named > 0 && compact.includes(s.area) ? named + 1 : named };
+  }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, limit).map((r) => r.s);
 };
 
 /** 같은 값인가. 설정마다 비교법이 다르면 same을 둔다. */
