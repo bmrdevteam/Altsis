@@ -140,6 +140,11 @@ describe("계획 단계(planTurn)", () => {
     expect(names).toContain("use_skill");
   });
 
+  test("계획이 일정 삭제만 골라도 「진행」 턴에 그 일정 id를 찾는 읽기 도구를 싣는다(#2424)", () => {
+    const names = planGoTools({ baseDeps: {}, skillGate: undefined, names: ["delete_my_calendar_event"] }).map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(["delete_my_calendar_event", "get_my_calendar"]));
+  });
+
   test("계획이 글 문서 도구만 골라도 「진행」 턴에 웹 앱 도구를 함께 싣는다(#2147: 결과물 도구는 서로 돌려보냄)", () => {
     const names = planGoTools({ baseDeps: {}, skillGate: undefined, names: ["write_document"] }).map((tool) => tool.name);
     expect(names).toEqual(expect.arrayContaining(["write_document", "make_web_app"]));

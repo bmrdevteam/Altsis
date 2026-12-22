@@ -124,6 +124,8 @@ export const defineTool = (spec) => {
     // 이 도구의 인자가 곧 긴 결과물이면 "upper"(#2179). 모델이 이 도구를 부른 단계만 학원 모델의 승급 모델로 다시 쓴다
     // (agent/draftUpgrade.js). 승급할지·한도는 모델 호출 칸을 아는 쪽(services/aiModelTier.js)이 정한다.
     modelTier: spec.modelTier === "upper" ? "upper" : "base",
+    // 이 쓰기 도구의 대상 id를 찾는 읽기 도구. 계획 카드 「진행」 턴은 계획의 도구만 실어서 id를 못 찾고 「번호가 없다」로 끝났다(#2424).
+    findsWith: Array.isArray(spec.findsWith) ? spec.findsWith.map(String) : [],
     // 이 도구가 하지 않는 일(routing/rules/notFor.js). 대안 카드로 바꿔 치우지 않게 턴 앞 사실과 카드 만들기가 본다.
     notFor: normalizeNotFor(spec.name, spec.notFor),
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
