@@ -128,6 +128,8 @@ const PostCreate = ({
   const [showPermissionPopup, setShowPermissionPopup] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
+  /** 문서·보드를 불러오지 못함. 이때는 고치거나 저장하지 못하게 한다: 처음 값(공개·빈 읽기 대상)으로 저장돼 비공개 문서가 공개로 바뀌었다(#2515). */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!postId);
@@ -282,10 +284,12 @@ const PostCreate = ({
             });
           }
 
+          setLoadFailed(false);
           setIsLoading(false);
         })
         .catch((err) => {
           ALERT_ERROR(err);
+          setLoadFailed(true);
           setIsLoading(false);
         });
     }
@@ -625,6 +629,7 @@ const PostCreate = ({
    * @param visibility keep=현재 유지 저장, private=비공개, public=공개
    */
   const handleSubmit = async (visibility: "keep" | "private" | "public") => {
+    if (isLoading || loadFailed) return; // 불러온 문서 위에서만 저장한다(#2515)
     if (!title.trim()) {
       alert("제목을 입력해주세요.");
       return;
@@ -731,6 +736,17 @@ const PostCreate = ({
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
   };
+
+  if (loadFailed) {
+    return (
+      <div className={isSplit || embedded ? splitStyle.docWrap : style.section}>
+        <p>문서를 불러오지 못했습니다.</p>
+        <button type="button" className={splitStyle.primaryBtn} onClick={() => { setLoadFailed(false); setIsLoading(true); }}>
+          다시 불러오기
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
