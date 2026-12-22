@@ -273,7 +273,9 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
                 <span className={style.source}>{sourceLabel(item, wide)}</span>
               )}
               <span className={style.person}>{item.person}</span>
-              <span className={style.date}>{formatDate(item.date)}</span>
+              <span className={style.date}>
+                {formatDate(item.date, item.kind === "response")}
+              </span>
               <span className={style.size}>{formatSize(item.size)}</span>
               <span className={style.actions}>
                 {!picking && sourcePath(item) && (
