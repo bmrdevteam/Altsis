@@ -3,14 +3,11 @@
  *  - 채팅 파일: ChatFile 중 내가 참여한 방의 것. 보내지 않은 업로드(message 없음)와 지운 메시지의 파일은 뺀다.
  *  - 글 첨부: 내가 읽을 수 있는 글(canUserSeePost)의 파일 첨부.
  *  - 내 응답: 내가 낸 활동 응답(AltSheetRow)과 설문 응답(SurveyResponse). 남이 낸 응답은 활동 화면에서 본다.
- *  - Alter 결과물: 내 Alter 대화에서 만든 초안(AlterMessage.draft).
  * 출처마다 { items, frontier }를 돌려준다(services/materialPage.js).
  */
 import {
   AltForm,
   AltSheetRow,
-  AlterConversation,
-  AlterMessage,
   ChatFile,
   ChatMessage,
   Post,
@@ -239,60 +236,6 @@ export const loadMySurveyResponses = async ({ academyId, user, boards, before, p
       mine: false,
       source: { type: "post", postId: idText(post), ...boardSource(board, "문서", "") },
     };
-  });
-  return { items, frontier };
-};
-
-/**
- * 내 Alter 대화에서 만든 초안. 대화에 보드가 남지 않아 전체 범위에서만 읽는다.
- * @param {{ academyId: string, user: Object, school: Object|null, before: Date|null, pattern: RegExp|null, limit: number }} args
- */
-export const loadAlterResults = async ({ academyId, user, school, before, pattern, limit }) => {
-  if (!school) return EMPTY;
-  const conversations = await AlterConversation(academyId)
-    .find({ user: user._id, school: school._id, isDeleted: { $ne: true } })
-    .select("title")
-    .lean();
-  if (!conversations.length) return EMPTY;
-  const byId = new Map(conversations.map((conversation) => [idText(conversation), conversation]));
-
-  // 이름은 초안 제목, 없으면 대화 제목이다. 검색은 읽은 뒤 거르지 않고 조건에 넣어 쪽이 듬성듬성 비지 않게 한다.
-  const titledIds = pattern
-    ? conversations.filter((conversation) => pattern.test(String(conversation.title || ""))).map((c) => c._id)
-    : [];
-  const raw = await AlterMessage(academyId)
-    .find({
-      conversation: { $in: conversations.map((conversation) => conversation._id) },
-      role: "assistant",
-      isDeleted: { $ne: true },
-      // 초안만 담은 인덱스(models/AlterMessage.js draft_by_conversation)를 타려면 이 모양이어야 한다.
-      draft: { $type: "object" },
-      ...(pattern
-        ? { $or: [{ "draft.title": pattern }, { "draft.title": { $in: [null, ""] }, conversation: { $in: titledIds } }] }
-        : {}),
-      ...olderThan(before),
-    })
-    .select("conversation draft.title createdAt")
-    .sort({ createdAt: -1 })
-    .limit(limit + 1)
-    .lean();
-  const { docs, frontier } = takeSourcePage(raw, limit, createdAt);
-
-  const items = docs.flatMap((message) => {
-    const conversation = byId.get(idText(message.conversation));
-    const name = message.draft?.title || conversation.title;
-    if (!matches(pattern, name)) return [];
-    return [
-      {
-        id: `alter:${idText(message)}`,
-        kind: "alter",
-        name,
-        date: message.createdAt,
-        person: "Alter",
-        mine: false,
-        source: { type: "alter", conversationId: idText(conversation), place: "Alter", title: conversation.title },
-      },
-    ];
   });
   return { items, frontier };
 };

@@ -117,12 +117,6 @@ const alterMessageSchema = mongoose.Schema(
 
 alterMessageSchema.index({ conversation: 1, createdAt: 1 });
 alterMessageSchema.index({ "scheduleProposal.id": 1 }, { sparse: true });
-// 자료 모아보기(#2386): 초안이 달린 메시지만 담는 작은 인덱스. 내 대화들의 초안을 최근 순으로 읽을 때,
-// 초안 없는 메시지(대부분이고 문서가 크다)를 하나씩 열어 보지 않게 한다. 조회 조건도 draft: { $type: "object" }여야 쓰인다.
-alterMessageSchema.index(
-  { conversation: 1, createdAt: -1 },
-  { name: "draft_by_conversation", partialFilterExpression: { draft: { $type: "object" } } }
-);
 
 export const AlterMessage = (dbName) => {
   return conn[dbName].model("AlterMessage", alterMessageSchema);

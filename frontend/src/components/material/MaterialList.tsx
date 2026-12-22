@@ -1,10 +1,9 @@
 /**
- * 자료 목록(#2386): 내가 낸 응답, 나에게 온 파일, 내 Alter 결과물.
+ * 자료 목록(#2386): 내가 낸 응답과 나에게 온 파일.
  * 보드 「자료」 탭과 채팅 「내 파일」이 함께 쓰고, 범위(여기 / 전체)만 바꾼다.
  * 모양은 보드의 활동·문서 탭과 같은 틀(패널 머리줄, 접히는 필터, 카드 줄)을 쓴다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAlterOptional } from "contexts/alterContext";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -53,7 +52,6 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
     useMaterialAPI();
   const { currentSchool, currentSeason } = useAuth();
-  const alter = useAlterOptional();
   const navigate = useAppNavigate();
   const prefix = useAppPrefix();
   const { exportResponse } = useResponseExport();
@@ -144,18 +142,13 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
   };
 
   const openSource = (item: TMaterial) => {
-    if (item.source.type === "alter" && item.source.conversationId) {
-      onLeave?.();
-      alter?.openAlterConversation(item.source.conversationId);
-      return;
-    }
     const path = sourcePath(item);
     if (path) leaveTo(path);
   };
 
   const open = (item: TMaterial) => {
     if (onPick) return onPick(item);
-    // 파일은 내려받기 전에 내용을 먼저 보여 준다. 응답과 Alter 초안은 그 화면을 연다.
+    // 파일은 내려받기 전에 내용을 먼저 보여 준다. 응답은 그 화면을 연다.
     return item.kind === "file" ? setPreview(item) : openSource(item);
   };
 
@@ -194,10 +187,7 @@ const MaterialList = ({ home, onLeave, onPick }: Props) => {
     }
   };
 
-  const canOpenSource = (item: TMaterial) =>
-    item.source.type === "alter"
-      ? Boolean(alter && item.source.conversationId)
-      : Boolean(sourcePath(item));
+  const canOpenSource = (item: TMaterial) => Boolean(sourcePath(item));
 
   return (
     <div className={boardStyle.formList}>

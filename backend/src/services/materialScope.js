@@ -103,7 +103,7 @@ const allScope = async ({ academyId, user, features, schoolId, seasonId }) => {
  * 범위를 정한다.
  * @param {{ academyId: string, user: Object, features: { board: boolean, chat: boolean }, scope: string, boardId?: string, roomId?: string, schoolId?: string, seasonId?: string }} args
  * @returns {Promise<{ boards?: { board: Object, access: Object }[], rooms?: Object[], roomBoards?: Object[], school?: Object|null, error?: { status: number, message: string } }>}
- *   boards는 글 첨부·내 응답을 읽을 보드, rooms는 파일을 읽을 채팅방, school은 Alter 결과물을 읽을 학교(전체 범위만).
+ *   boards는 글 첨부·내 응답을 읽을 보드, rooms는 파일을 읽을 채팅방, school은 전체 범위의 학교.
  */
 export const resolveMaterialScope = (args) => {
   if (args.scope === "board") return boardScope(args);

@@ -13,7 +13,6 @@ export const KIND_LABELS: Record<TKindFilter, string> = {
   all: "전체",
   response: "내 응답",
   file: "파일",
-  alter: "Alter",
 };
 
 export const HOME_LABELS: Record<TMaterialHome["scope"], string> = {
@@ -22,15 +21,14 @@ export const HOME_LABELS: Record<TMaterialHome["scope"], string> = {
 };
 
 /**
- * 고를 수 있는 종류. 채팅방에는 파일만 있고, Alter 결과물은 전체 범위에만 있다.
+ * 고를 수 있는 종류. 채팅방에는 파일만 있다. 전체 범위에는 응답도 있다.
  * 하나뿐이면 고를 것이 없으므로 빈 배열.
  */
 export const kindOptions = (
   home: TMaterialHome,
   wide: boolean,
 ): TKindFilter[] => {
-  if (wide) return ["all", "response", "file", "alter"];
-  return home.scope === "board" ? ["all", "response", "file"] : [];
+  return wide || home.scope === "board" ? ["all", "response", "file"] : [];
 };
 
 /** 목록 조회 조건. 전체 범위는 지금 학교·학기의 보드와 내 채팅. */
@@ -62,7 +60,7 @@ export const sourceLabel = (item: TMaterial, wide: boolean): string => {
   return [head, tail].filter(Boolean).join(" · ");
 };
 
-/** 출처 화면 주소. 화면 주소가 없는 출처(보드 밖 채팅, Alter 대화)는 null. */
+/** 출처 화면 주소. 화면 주소가 없는 출처(보드 밖 채팅)는 null. */
 export const sourcePath = (item: TMaterial): string | null => {
   const { type, boardId, postId, formId, rowId, roomId } = item.source;
   if (!boardId) return null;

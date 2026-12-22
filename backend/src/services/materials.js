@@ -1,5 +1,5 @@
 /**
- * 자료 모아보기(#2386): 보드와 채팅에서 오간 파일, 내가 낸 응답, Alter 결과물을 한 목록으로 읽는다.
+ * 자료 모아보기(#2386): 보드와 채팅에서 오간 파일과 내가 낸 응답을 한 목록으로 읽는다.
  * 보드 「자료」 탭과 채팅 「내 파일」이 같은 목록을 범위만 바꿔 쓴다.
  *
  * 구조: 범위(services/materialScope.js) → 출처별 조회(services/materialSources.js) → 쪽 합치기(services/materialPage.js).
@@ -14,7 +14,6 @@ import { loadReadablePost } from "./livePostBoard.js";
 import { mergeMaterialPage, pageLimit } from "./materialPage.js";
 import { boardChatOn, resolveMaterialScope } from "./materialScope.js";
 import {
-  loadAlterResults,
   loadChatFiles,
   loadMyFormResponses,
   loadMySurveyResponses,
@@ -22,7 +21,7 @@ import {
 } from "./materialSources.js";
 import { isRoomParticipant } from "../utils/boardChatPermissions.js";
 
-export const MATERIAL_KINDS = Object.freeze(["all", "response", "file", "alter"]);
+export const MATERIAL_KINDS = Object.freeze(["all", "response", "file"]);
 const MAX_QUERY_LENGTH = 100;
 /** 한 쪽을 채우려고 이어 읽는 횟수의 상한. 넘으면 모은 만큼만 돌려주고 다음 쪽으로 넘긴다. */
 const MAX_READS_PER_PAGE = 5;
@@ -83,7 +82,6 @@ export const listMaterials = async ({ academyId, user, features, query }) => {
       wants("file") ? loadPostFiles({ ...args, boards: scope.boards }) : null,
       wants("response") ? loadMyFormResponses({ ...args, boards: scope.boards }) : null,
       wants("response") ? loadMySurveyResponses({ ...args, boards: scope.boards }) : null,
-      wants("alter") ? loadAlterResults({ ...args, school: scope.school }) : null,
     ]);
     return mergeMaterialPage(results.filter(Boolean), limit);
   };

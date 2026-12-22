@@ -1,11 +1,11 @@
-/** 자료 모아보기(#2386): 내가 낸 응답, 나에게 온 파일, 내 Alter 결과물. */
-export type TMaterialKind = "response" | "file" | "alter";
+/** 자료 모아보기(#2386): 내가 낸 응답과 나에게 온 파일. */
+export type TMaterialKind = "response" | "file";
 
 export type TMaterialSource = {
-  type: "chat" | "post" | "form" | "alter";
-  /** 출처 종류 이름: 채팅·문서·활동·Alter */
+  type: "chat" | "post" | "form";
+  /** 출처 종류 이름: 채팅·문서·활동 */
   place: string;
-  /** 채팅방·글·대화 이름(없으면 빈 문자열) */
+  /** 채팅방·글·활동 이름(없으면 빈 문자열) */
   title: string;
   boardId?: string;
   boardName?: string;
@@ -13,7 +13,6 @@ export type TMaterialSource = {
   postId?: string;
   formId?: string;
   rowId?: string;
-  conversationId?: string;
 };
 
 export type TMaterial = {
