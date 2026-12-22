@@ -316,6 +316,8 @@ const postSchema = mongoose.Schema(
 
 postSchema.index({ board: 1, createdAt: -1 });
 postSchema.index({ board: 1, isPinned: -1, createdAt: -1 });
+// 첨부 파일 키로 그 글을 찾는다(내려받기 링크 권한 확인, services/postFileAccess.js).
+postSchema.index({ "attachments.key": 1 }, { sparse: true });
 
 export const Post = (dbName) => {
   return conn[dbName].model("Post", postSchema);
