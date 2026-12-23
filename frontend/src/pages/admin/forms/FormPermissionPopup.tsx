@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import RoleToggles, { FormPermissionRole } from "components/formPermission/RoleToggles";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
@@ -92,18 +93,18 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
   return (
     <Popup
       setState={setState}
-      title={`열람 권한 - ${form.title}`}
+      title={i18n.t("admin:forms.permP.title", { title: form.title })}
       closeBtn
       contentScroll
       style={{ maxWidth: "520px", width: "100%" }}
     >
       <div style={{ padding: "16px 0" }}>
-        <div style={{ fontWeight: 600, marginBottom: "12px" }}>기본 권한</div>
+        <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("admin:forms.permP.base")}</div>
 
         <RoleToggles value={permissionView} onToggle={toggleRole} />
 
 
-        <div style={{ fontWeight: 600, marginBottom: "12px" }}>예외 사용자</div>
+        <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("admin:forms.permP.exceptions")}</div>
         <div
           style={{
             display: "flex",
@@ -114,7 +115,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
         >
           <div style={{ flex: 1 }}>
             <Autofill
-              placeholder="사용자 검색"
+              placeholder={i18n.t("admin:forms.permP.search")}
               style={{ borderRadius: "4px" }}
               options={availableUsers.map((u: any) => ({
                 text: `${u.userName} / ${u.userId}`,
@@ -139,7 +140,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
                 fontSize: "14px",
               }}
             >
-              예외 사용자가 없습니다.
+              {i18n.t("admin:forms.permP.none")}
             </div>
           )}
           {permissionView.exceptions.map((exception) => (
@@ -174,7 +175,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
                     color: "#fff",
                   }}
                 >
-                  {exception.isAllowed ? "허용" : "차단"}
+                  {exception.isAllowed ? i18n.t("admin:forms.permP.allow") : i18n.t("admin:forms.permP.deny")}
                 </span>
                 <span
                   onClick={() => removeException(exception.userId)}
@@ -184,7 +185,7 @@ const FormPermissionPopup = ({ form, setState, onUpdate }: Props) => {
                     fontSize: "14px",
                   }}
                 >
-                  삭제
+                  {i18n.t("admin:c.delete")}
                 </span>
               </div>
             </div>

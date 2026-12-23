@@ -240,5 +240,73 @@
     "eg": "e.g.",
     "editTitle": "Edit a file",
     "editText": "Select a text file such as HTML/CSS/JS to edit it here."
+  },
+  "forms": {
+    "type": {
+      "timetable": "Timetable",
+      "syllabus": "Syllabus",
+      "print": "Print"
+    },
+    "tab": {
+      "all": "All",
+      "archived": "Archived"
+    },
+    "archivedCount": "Archived {{n}}",
+    "badJson": "Could not read the JSON file. Upload a file saved with “Download” in the form list.",
+    "importDup": "A form named “{{old}}” already exists. Keep it and create a new one as “{{title}}”?",
+    "importDone": "Created form “{{title}}”.",
+    "thisForm": "this form",
+    "deleteConfirm": "Delete “{{title}}”? This cannot be undone.",
+    "copyIt": "Copy",
+    "archiveIt": "Archive",
+    "download": "Download",
+    "permission": "Permissions",
+    "issue": "Issuing",
+    "restore": "Restore",
+    "new": "New form",
+    "manage": "Manage forms",
+    "title": "Forms",
+    "searchTitle": "Search by title",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "uploadJson": "Upload a form from a JSON file",
+    "author": "Author",
+    "copy": "Copy",
+    "archive": "Archive",
+    "perm": "Permissions",
+    "issued": "Issuing",
+    "add": "Add form",
+    "addBtn": "Add",
+    "issueP": {
+      "title": "Issuing - {{title}}",
+      "view": "View",
+      "issuedOnly": "Issued only",
+      "live": "Live",
+      "both": "Both",
+      "request": "Request",
+      "homeroom": "Homeroom teacher",
+      "direct": "Issue directly",
+      "line": "Approval line",
+      "stepName": "Step {{n}} name",
+      "stepMode": "Step {{n}} mode",
+      "fixed": "Fixed",
+      "pick": "Pick",
+      "stepRemove": "Remove step {{n}}",
+      "approver": "{{step}} approver",
+      "stepDefault": "Step {{n}}",
+      "addStep": "Add step",
+      "circulation": "Circulation",
+      "none": "None",
+      "circulators": "Circulation recipients"
+    },
+    "permP": {
+      "title": "View permissions - {{title}}",
+      "base": "Default permissions",
+      "exceptions": "Exception users",
+      "search": "Search users",
+      "none": "No exception users.",
+      "allow": "Allowed",
+      "deny": "Blocked"
+    }
   }
 }

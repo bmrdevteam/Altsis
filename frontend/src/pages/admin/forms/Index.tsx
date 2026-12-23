@@ -24,6 +24,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import React, { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -58,6 +59,7 @@ import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import FormIssuePopup from "./FormIssuePopup";
 import { sourceFormOf } from "./sourceForm";
+import { FORM_LIST_ALTER_LABEL, FORM_TAB_LEGACY, formTabAlterName, formTabOfHash, newFormTypeOf } from "./formTabs";
 
 import { freeImportTitle, readImportedForm } from "utils/formImport";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -67,11 +69,7 @@ const OUTLINE_BTN = { border: true, color: "black", padding: "4px", round: true 
 
 type Props = {};
 
-const FORM_TYPE_CHIPS = [
-  { type: "timetable", label: "시간표" },
-  { type: "syllabus", label: "강의계획서" },
-  { type: "print", label: "출력" },
-];
+const FORM_TYPE_CHIPS = ["timetable", "syllabus", "print"] as const;
 
 /**
  * admin form page
@@ -87,23 +85,19 @@ const Forms = (props: Props) => {
   const { currentUser } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
   const canManageForm = hasAnySchoolManagerRole(currentUser);
-  const hashLabel = decodeURI(location.hash).replace("#", "");
+  const tabKey = formTabOfHash(location.hash);
   const listFormType =
-    hashLabel === "강의계획서"
-      ? "syllabus"
-      : hashLabel === "출력"
-        ? "print"
-        : "timetable";
+    tabKey === "syllabus" || tabKey === "print" ? tabKey : "timetable";
 
   useRegisterAlterForm({
     enabled: canManageForm,
     formType: listFormType,
-    label: "양식 목록",
+    label: FORM_LIST_ALTER_LABEL,
     getForm: () => ({
       formId: "",
       title: "",
       formType: listFormType,
-      blocks: [], list: formList, tab: hashLabel || "시간표", shown: search.result(),
+      blocks: [], list: formList, tab: formTabAlterName(location.hash), shown: search.result(),
     }),
   });
 
@@ -152,7 +146,7 @@ const Forms = (props: Props) => {
         try {
           parsed = JSON.parse(e.target.result);
         } catch {
-          alert("JSON 파일을 읽지 못했습니다. 양식 목록의 「다운로드」로 받은 파일을 올려 주세요.");
+          alert(i18n.t("admin:forms.badJson"));
           setJsonData(null);
           return;
         }
@@ -167,7 +161,7 @@ const Forms = (props: Props) => {
         if (
           title !== read.form.title &&
           !window.confirm(
-            `같은 이름의 양식 「${read.form.title}」이 이미 있습니다. 기존 양식은 그대로 두고 「${title}」으로 새로 만들까요?`
+            i18n.t("admin:forms.importDup", { old: read.form.title, title })
           )
         ) {
           return;
@@ -176,7 +170,7 @@ const Forms = (props: Props) => {
           await FormAPI.CForm({
             data: { title, type: read.form.type, data: read.form.data },
           });
-          alert(`「${title}」 양식을 만들었습니다.`);
+          alert(i18n.t("admin:forms.importDone", { title }));
           getForms();
         } catch (err) {
           ALERT_ERROR(err);
@@ -211,7 +205,7 @@ const Forms = (props: Props) => {
 
   /** 양식 지우기: 되돌릴 수 없으니 이름을 보이고 한 번 묻는다(#2487, 목록·격자 보기가 같이 쓴다). */
   const removeForm = (form: { _id: string; title?: string }) => {
-    if (!window.confirm(`「${form.title || "이 양식"}」을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    if (!window.confirm(i18n.t("admin:forms.deleteConfirm", { title: form.title || i18n.t("admin:forms.thisForm") }))) return;
     FormAPI.DForm({ params: { _id: form._id } })
       .then(() => {
         alert(SUCCESS_MESSAGE);
@@ -341,7 +335,7 @@ const Forms = (props: Props) => {
                           });
                       }}
                     >
-                      복사하기
+                      {i18n.t("admin:forms.copyIt")}
                     </div>
                     <div
                       className={style.menu_item}
@@ -356,7 +350,7 @@ const Forms = (props: Props) => {
                           });
                       }}
                     >
-                      보관하기
+                      {i18n.t("admin:forms.archiveIt")}
                     </div>
                     <div
                       className={style.menu_item}
@@ -370,7 +364,7 @@ const Forms = (props: Props) => {
                           }}
                       }
                     >
-                      다운로드
+                      {i18n.t("admin:forms.download")}
                     </div>
                     {data.type === "print" && (
                       <div
@@ -380,12 +374,12 @@ const Forms = (props: Props) => {
                           setPermissionPopupActive(true);
                         }}
                       >
-                        권한 설정
+                        {i18n.t("admin:forms.permission")}
                       </div>
                     )}
                     {data.type === "print" && (
                       <div className={style.menu_item} onClick={() => setIssueForm(data)}>
-                        발급 설정
+                        {i18n.t("admin:forms.issue")}
                       </div>
                     )}
                   </div>
@@ -395,7 +389,7 @@ const Forms = (props: Props) => {
                       className={style.menu_item}
                       onClick={() => removeForm(data)}
                     >
-                      삭제
+                      {i18n.t("admin:c.delete")}
                     </div>
                     <div
                       className={style.menu_item}
@@ -412,7 +406,7 @@ const Forms = (props: Props) => {
                           });
                       }}
                     >
-                      복원
+                      {i18n.t("admin:forms.restore")}
                     </div>
                     <div
                       className={style.menu_item}
@@ -426,7 +420,7 @@ const Forms = (props: Props) => {
                           }}
                       }
                     >
-                      다운로드
+                      {i18n.t("admin:forms.download")}
                     </div>
                   </div>
                 ))}
@@ -450,19 +444,11 @@ const Forms = (props: Props) => {
           {type !== "archived" && (
             <div
               className={`${style.item} ${style.addItem}`}
-              title="새 양식"
+              title={i18n.t("admin:forms.new")}
               onClick={() => {
                 setAddFormPopupActive(true);
                 setInputFormTitle("");
-                setSelectFormType(
-                  decodeURI(location.hash).replace("#", "") === "시간표"
-                    ? "timetable"
-                    : decodeURI(location.hash).replace("#", "") === "강의계획서"
-                    ? "syllabus"
-                    : decodeURI(location.hash).replace("#", "") === "출력"
-                    ? "print"
-                    : "other"
-                );
+                setSelectFormType(newFormTypeOf(tabKey));
               }}
               // style={{ height: "160px" }}
             >
@@ -498,13 +484,13 @@ const Forms = (props: Props) => {
             <div className={style.heroEyebrow}>
               {currentUser
                 ? `${currentUser.academyName} / ${currentUser.academyId}`
-                : "양식 관리"}
+                : i18n.t("admin:forms.manage")}
             </div>
-            <div className={style.heroTitle}>양식</div>
+            <div className={style.heroTitle}>{i18n.t("admin:forms.title")}</div>
             <div className={style.heroMeta}>
-              {FORM_TYPE_CHIPS.map(({ type, label }) => (
+              {FORM_TYPE_CHIPS.map((type) => (
                 <span key={type} className={style.heroChip}>
-                  {label}{" "}
+                  {i18n.t(`admin:forms.type.${type}` as const)}{" "}
                   {
                     formList.filter(
                       (f: any) => !f.archived && f.type === type
@@ -513,14 +499,14 @@ const Forms = (props: Props) => {
                 </span>
               ))}
               <span className={style.heroChip}>
-                보관됨 {formList.filter((f: any) => f.archived).length}
+                {i18n.t("admin:forms.archivedCount", { n: formList.filter((f: any) => f.archived).length })}
               </span>
             </div>
           </div>
         ) : (
           <div style={{ display: "flex", gap: "24px" }}>
             <div style={{ flex: "1 1 0" }}>
-              <div className={style.title}>양식</div>
+              <div className={style.title}>{i18n.t("admin:forms.title")}</div>
               <div className={style.description}>
                 {currentUser !== undefined ? (
                   `${currentUser.academyName} / ${currentUser.academyId}`
@@ -537,7 +523,7 @@ const Forms = (props: Props) => {
           style={{ margin: "24px 0", display: "flex" }}
         >
           <Input
-            placeholder={"제목으로 검색"}
+            placeholder={i18n.t("admin:forms.searchTitle")}
             defaultValue={
               search.filters.filter((val) => val.id === "search")[0]?.value
             }
@@ -553,7 +539,7 @@ const Forms = (props: Props) => {
           <div className={style.btns}>
             <div
               className={`${style.btn} ${view === "grid" && style.active}`}
-              title="격자로 보기"
+              title={i18n.t("admin:forms.gridView")}
               onClick={() => {
                 setView("grid");
               }}
@@ -562,7 +548,7 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={`${style.btn} ${view === "list" && style.active}`}
-              title="목록으로 보기"
+              title={i18n.t("admin:forms.listView")}
               onClick={() => {
                 setView("list");
               }}
@@ -571,7 +557,7 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={style.btn}
-              title="JSON 파일로 양식 올리기"
+              title={i18n.t("admin:forms.uploadJson")}
               onClick={(e: any) => {
                 handleProfileUploadButtonClick(e);
               }}
@@ -580,19 +566,11 @@ const Forms = (props: Props) => {
             </div>
             <div
               className={style.btn}
-              title="새 양식"
+              title={i18n.t("admin:forms.new")}
               onClick={() => {
                 setAddFormPopupActive(true);
                 setInputFormTitle("");
-                setSelectFormType(
-                  decodeURI(location.hash).replace("#", "") === "시간표"
-                    ? "timetable"
-                    : decodeURI(location.hash).replace("#", "") === "강의계획서"
-                    ? "syllabus"
-                    : decodeURI(location.hash).replace("#", "") === "출력"
-                    ? "print"
-                    : "other"
-                );
+                setSelectFormType(newFormTypeOf(tabKey));
               }}
             >
               <Svg type="plus" width="20px" height="20px" />
@@ -610,8 +588,8 @@ const Forms = (props: Props) => {
         </div>
         <Tab
           align={"flex-start"}
-          items={{
-              시간표: (
+          items={[
+              { key: "timetable", label: i18n.t("admin:forms.type.timetable"), legacy: FORM_TAB_LEGACY.timetable, element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"timetable"} />
@@ -632,7 +610,7 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "title", 
-                          text: "제목", 
+                          text: i18n.t("admin:c.title"), 
                           minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
@@ -640,14 +618,14 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "userName", 
-                          text: "작성자",
+                          text: i18n.t("admin:forms.author"),
                           minWidth: "72px",
                           textAlign: "center",
                         },
                         {
                           type: "button",
                           key: "copy",
-                          text: "복사",
+                          text: i18n.t("admin:forms.copy"),
                           onClick: (e: any) => {
                             FormAPI.CCopyForm({
                               params: { _id: e._id },
@@ -667,7 +645,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "archive",
-                          text: "보관",
+                          text: i18n.t("admin:forms.archive"),
                           onClick: (e: any) => {
                             FormAPI.UArchiveForm({ params: { _id: e._id } })
                               .then(() => {
@@ -685,7 +663,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "json",
-                          text: "다운로드",
+                          text: i18n.t("admin:forms.download"),
                           onClick: async(e: any) => {                              
                               try {
                                 const { form } = await FormAPI.RForm({ params: { _id: e._id } });
@@ -703,8 +681,8 @@ const Forms = (props: Props) => {
                     />
                   )}
                 </div>
-              ),
-              강의계획서: (
+              ) },
+              { key: "syllabus", label: i18n.t("admin:forms.type.syllabus"), legacy: FORM_TAB_LEGACY.syllabus, element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"syllabus"} />
@@ -725,7 +703,7 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "title", 
-                          text: "제목", 
+                          text: i18n.t("admin:c.title"), 
                           minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
@@ -733,14 +711,14 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "userName", 
-                          text: "작성자",
+                          text: i18n.t("admin:forms.author"),
                           minWidth: "72px",
                           textAlign: "center",
                         },
                         {
                           type: "button",
                           key: "copy",
-                          text: "복사",
+                          text: i18n.t("admin:forms.copy"),
                           onClick: (e: any) => {
                             FormAPI.CCopyForm({
                               params: { _id: e._id },
@@ -760,7 +738,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "archive",
-                          text: "보관",
+                          text: i18n.t("admin:forms.archive"),
                           onClick: (e: any) => {
                             FormAPI.UArchiveForm({ params: { _id: e._id } })
                               .then(() => {
@@ -778,7 +756,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "json",
-                          text: "다운로드",
+                          text: i18n.t("admin:forms.download"),
                           onClick: async(e: any) => {                              
                               try {
                                 const { form } = await FormAPI.RForm({ params: { _id: e._id } });
@@ -796,9 +774,9 @@ const Forms = (props: Props) => {
                     />
                   )}
                 </div>
-              ),
+              ) },
 
-              출력: (
+              { key: "print", label: i18n.t("admin:forms.type.print"), legacy: FORM_TAB_LEGACY.print, element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"print"} />
@@ -822,7 +800,7 @@ const Forms = (props: Props) => {
                         {
                           type: "text",
                           key: "title",
-                          text: "제목",
+                          text: i18n.t("admin:c.title"),
                           minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
@@ -830,14 +808,14 @@ const Forms = (props: Props) => {
                         {
                           type: "text",
                           key: "userName",
-                          text: "작성자",
+                          text: i18n.t("admin:forms.author"),
                           minWidth: "72px",
                           textAlign: "center",
                         },
                         {
                           type: "button",
                           key: "permission",
-                          text: "권한",
+                          text: i18n.t("admin:forms.perm"),
                           onClick: (e: any) => {
                             // 표가 넘기는 줄은 펼친 모양이라 원래 양식을 찾아 넘긴다(./sourceForm.ts)
                             const source = sourceFormOf(formList, e);
@@ -852,7 +830,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "issue",
-                          text: "발급",
+                          text: i18n.t("admin:forms.issued"),
                           onClick: (e: any) => setIssueForm(sourceFormOf(formList, e) ?? null),
                           width: "80px",
                           textAlign: "center",
@@ -861,7 +839,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "copy",
-                          text: "복사",
+                          text: i18n.t("admin:forms.copy"),
                           onClick: (e: any) => {
                             FormAPI.CCopyForm({
                               params: { _id: e._id },
@@ -881,7 +859,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "archive",
-                          text: "보관",
+                          text: i18n.t("admin:forms.archive"),
                           onClick: (e: any) => {
                             FormAPI.UArchiveForm({ params: { _id: e._id } })
                               .then(() => {
@@ -899,7 +877,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "json",
-                          text: "다운로드",
+                          text: i18n.t("admin:forms.download"),
                           onClick: async(e: any) => {
                               try {
                                 const { form } = await FormAPI.RForm({ params: { _id: e._id } });
@@ -917,8 +895,8 @@ const Forms = (props: Props) => {
                     />
                   )}
                 </div>
-              ),
-              전체: (
+              ) },
+              { key: "all", label: i18n.t("admin:forms.tab.all"), legacy: FORM_TAB_LEGACY.all, element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems />
@@ -939,7 +917,7 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "title", 
-                          text: "제목", 
+                          text: i18n.t("admin:c.title"), 
                           minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
@@ -947,14 +925,14 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "userName", 
-                          text: "작성자",
+                          text: i18n.t("admin:forms.author"),
                           minWidth: "72px",
                           textAlign: "center",
                         },
                         {
                           type: "button",
                           key: "copy",
-                          text: "복사",
+                          text: i18n.t("admin:forms.copy"),
                           onClick: (e: any) => {
                             FormAPI.CCopyForm({
                               params: { _id: e._id },
@@ -974,7 +952,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "archive",
-                          text: "보관",
+                          text: i18n.t("admin:forms.archive"),
                           onClick: (e: any) => {
                             FormAPI.UArchiveForm({ params: { _id: e._id } })
                               .then(() => {
@@ -992,7 +970,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "json",
-                          text: "다운로드",
+                          text: i18n.t("admin:forms.download"),
                           onClick: async(e: any) => {                              
                               try {
                                 const { form } = await FormAPI.RForm({ params: { _id: e._id } });
@@ -1010,8 +988,8 @@ const Forms = (props: Props) => {
                     />
                   )}
                 </div>
-              ),
-              보관됨: (
+              ) },
+              { key: "archived", label: i18n.t("admin:forms.tab.archived"), legacy: FORM_TAB_LEGACY.archived, element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"archived"} />
@@ -1032,7 +1010,7 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "title", 
-                          text: "제목", 
+                          text: i18n.t("admin:c.title"), 
                           minWidth: "160px",
                           onClick: (e: any) => {
                             navigate(e._id);
@@ -1040,14 +1018,14 @@ const Forms = (props: Props) => {
                         { 
                           type: "text", 
                           key: "userName", 
-                          text: "작성자",
+                          text: i18n.t("admin:forms.author"),
                           minWidth: "72px",
                           textAlign: "center",
                         },
                         {
                           type: "button",
                           key: "delete",
-                          text: "삭제",
+                          text: i18n.t("admin:c.delete"),
                           onClick: (e: any) => removeForm(e),
                           width: "80px",
                           textAlign: "center",
@@ -1056,7 +1034,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "archive",
-                          text: "복원",
+                          text: i18n.t("admin:forms.restore"),
                           onClick: (e: any) => {
                             FormAPI.URestoreForm({
                               params: { _id: e._id },
@@ -1076,7 +1054,7 @@ const Forms = (props: Props) => {
                         {
                           type: "button",
                           key: "json",
-                          text: "다운로드",
+                          text: i18n.t("admin:forms.download"),
                           onClick: async(e: any) => {                              
                               try {
                                 const { form } = await FormAPI.RForm({ params: { _id: e._id } });
@@ -1094,14 +1072,14 @@ const Forms = (props: Props) => {
                     />
                   )}
                 </div>
-              ),
-            }}
+              ) },
+            ]}
           />
       </div>
       {addFormPopupActive && (
         <Popup
           setState={setAddFormPopupActive}
-          title="양식 추가"
+          title={i18n.t("admin:forms.add")}
           footer={
             <Button
               disabled={inputFormTitle === ""}
@@ -1112,7 +1090,7 @@ const Forms = (props: Props) => {
                 setAddFormPopupActive(false);
               }}
             >
-              추가
+              {i18n.t("admin:forms.addBtn")}
             </Button>
           }
         >
@@ -1122,7 +1100,7 @@ const Forms = (props: Props) => {
             }}
           >
             <Input
-              label="제목"
+              label={i18n.t("admin:c.title")}
               required
               onChange={(e: any) => {
                 setInputFormTitle(e.target.value);
@@ -1139,7 +1117,7 @@ const Forms = (props: Props) => {
                 setSelectFormType("timetable");
               }}
             >
-              시간표
+              {i18n.t("admin:forms.type.timetable")}
             </div>
             <div
               className={`${style.form} ${
@@ -1149,7 +1127,7 @@ const Forms = (props: Props) => {
                 setSelectFormType("syllabus");
               }}
             >
-              강의계획서
+              {i18n.t("admin:forms.type.syllabus")}
             </div>
             <div
               className={`${style.form} ${
@@ -1159,7 +1137,7 @@ const Forms = (props: Props) => {
                 setSelectFormType("print");
               }}
             >
-              출력
+              {i18n.t("admin:forms.type.print")}
             </div>
           </div>
         </Popup>
