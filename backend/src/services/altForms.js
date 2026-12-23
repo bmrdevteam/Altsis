@@ -3,6 +3,7 @@
  * @namespace Services.AltFormService
  */
 
+import { ungradedFieldLabels, ungradedMessage } from "./assessmentGrade.js";
 import {
   getOccurrenceWindow,
   getOpenOccurrences,
@@ -945,12 +946,8 @@ export const applyAssessmentGradePatch = (
         const max = Number(field.points) || 0;
         next.max = max;
         next.source = method === "completion" ? "completion" : "manual";
-        if (update.score !== undefined && update.score !== null) {
-          const s = Number(update.score);
-          next.score = Number.isFinite(s)
-            ? Math.max(0, Math.min(max, s))
-            : 0;
-        }
+        if (update.score === null || update.score === "") delete next.score; // 지운 점수는 비운다(#2612)
+        else if (update.score !== undefined) next.score = Math.max(0, Math.min(max, Number(update.score) || 0));
       }
 
       if (method === "rubric") {
@@ -1046,6 +1043,8 @@ export const applyAssessmentGradePatch = (
  */
 export const finalizeAssessment = (form, assessment, finalizer) => {
   const recomputed = recomputeAssessmentTotals(form, assessment || {});
+  const ungraded = ungradedFieldLabels(form, recomputed); // 빈 점수로 확정하지 않는다(#2612)
+  if (ungraded.length) return { ok: false, message: ungradedMessage(ungraded) };
   const final = { ...recomputed.final, status: "finalized" };
 
   if (finalizer) {

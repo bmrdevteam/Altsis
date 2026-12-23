@@ -4,8 +4,9 @@
  */
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
-import { RouterProvider, createMemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, RouterProvider, createMemoryRouter, useLocation } from "react-router-dom";
 import Tab from "./Tab";
+import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -119,5 +120,34 @@ describe("옛 모양: 이름이 곧 키인 탭은 전과 같다", () => {
     const router = setup("/a/s/courses/c1?boardChatRoom=r1", { 계획서: <p>plan</p>, 채팅: <p>chat panel</p> });
     expect(where(router)).toBe("/a/s/courses/c1?boardChatRoom=r1#채팅");
     expect(text()).toContain("chat panel");
+  });
+});
+
+const Guarded = () => {
+  useLeaveGuard(() => true, true, LEAVE_MESSAGE, leavesTab);
+  return <p>activity panel</p>;
+};
+
+describe("떠날지 묻는 창에서 취소하면 탭이 그대로다(#2605)", () => {
+  test("막힌 이동은 탭을 바꾸지 않는다", () => {
+    const onTabChange = jest.fn();
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
+    const guardedItems = [{ ...boardItems[0], element: <Guarded /> }, ...boardItems.slice(1)];
+    // 앱처럼 <MemoryRouter>(navigator를 감싸는 useLeaveGuard가 듣는 라우터)로 그린다
+    let loc: any;
+    const Where = () => { loc = useLocation(); return null; };
+    act(() => {
+      root.render(
+        <MemoryRouter initialEntries={["/a/s/boards/b1#activities"]}>
+          <Routes><Route path="*" element={<><Tab items={guardedItems} onTabChange={onTabChange} /><Where /></>} /></Routes>
+        </MemoryRouter>
+      );
+    });
+    clickTab("Docs");
+    expect(confirm).toHaveBeenCalled();
+    expect(`${loc.pathname}${loc.hash}`).toBe("/a/s/boards/b1#activities");
+    expect(text()).toContain("activity panel");
+    expect(onTabChange).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 });
