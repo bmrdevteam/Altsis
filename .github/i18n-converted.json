@@ -218,7 +218,52 @@
     "frontend/src/pages/courses/view/_components/SubjectSelect.tsx",
     "frontend/src/pages/courses/view/_components/UpdatedEvaluationPopup.tsx",
     "frontend/src/pages/courses/view/_components/mentorSelection.ts",
-    "frontend/src/pages/courses/view/_components/pasteSyllabusFilter.ts"
+    "frontend/src/pages/courses/view/_components/pasteSyllabusFilter.ts",
+    "frontend/src/pages/settings/tab/AlterSettings.tsx",
+    "frontend/src/pages/settings/tab/ConnectionSettings.tsx",
+    "frontend/src/pages/settings/tab/connectionSettingsModel.ts",
+    "frontend/src/pages/settings/tab/googleDrivePicker.ts",
+    "frontend/src/pages/settings/tab/McpSettings.tsx",
+    "frontend/src/pages/settings/tab/mcpSettingsModel.ts",
+    "frontend/src/pages/settings/tab/OAuthAppsSection.tsx",
+    "frontend/src/pages/settings/tab/MemorySettings.tsx",
+    "frontend/src/pages/settings/tab/memorySettingsModel.ts",
+    "frontend/src/pages/settings/tab/SchoolMemorySection.tsx",
+    "frontend/src/pages/settings/tab/schoolMemoryApi.ts",
+    "frontend/src/pages/settings/tab/RoutineSettings.tsx",
+    "frontend/src/pages/settings/tab/RoutineEventFilters.tsx",
+    "frontend/src/pages/settings/tab/SkillSettings.tsx",
+    "frontend/src/pages/settings/tab/skillSettingsModel.ts",
+    "frontend/src/pages/settings/tab/NotificationSettings.tsx",
+    "frontend/src/pages/settings/tab/notificationSettingGroups.ts",
+    "frontend/src/pages/settings/tab/NavbarSettings.tsx",
+    "frontend/src/pages/settings/tab/ResetSettings.tsx",
+    "frontend/src/pages/settings/tab/MyCourses.tsx",
+    "frontend/src/pages/settings/tab/SecuritySettings.tsx",
+    "frontend/src/pages/settings/tab/UserSettings.tsx",
+    "frontend/src/pages/settings/tab/SocialLoginSettings.tsx",
+    "frontend/src/pages/settings/tab/SchoolSettings.tsx",
+    "frontend/src/pages/settings/tab/ThemeSettings.tsx",
+    "frontend/src/pages/settings/tab/theme/CustomThemeEditor.tsx",
+    "frontend/src/pages/settings/tab/theme/ThemeMockup.tsx",
+    "frontend/src/pages/settings/tab/theme/useThemeAutoSave.ts",
+    "frontend/src/pages/settings/settingsTab.ts",
+    "frontend/src/hooks/_message.ts",
+    "frontend/src/utils/notificationFormat.ts",
+    "frontend/src/utils/postConflict.ts",
+    "frontend/src/utils/printArea.ts",
+    "frontend/src/utils/schoolNotifications.ts",
+    "frontend/src/utils/syllabusRequired.ts",
+    "frontend/src/utils/themeGenerator.ts",
+    "frontend/src/utils/attendance.ts",
+    "frontend/src/utils/boardLabels.ts",
+    "frontend/src/utils/appInstallContext.ts",
+    "frontend/src/utils/approvalLineEdit.ts",
+    "frontend/src/routes/RequireAuth.tsx",
+    "frontend/src/routes/UrlContextSync.tsx",
+    "frontend/src/layout/navbar/ChatFileStorage.tsx",
+    "frontend/src/layout/navbar/ChatMessageContent.tsx",
+    "frontend/src/layout/navbar/Navbar.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -416,6 +461,63 @@
       "을 변경할 수 없습니다.",
       "수강 정원",
       "을 수강생 수보다 작게 변경할 수 없습니다."
+    ],
+    "설정: 조사·낱말을 끼워 만들던 문장을 경우마다 온전한 문장으로 나눔(settings:conn.drive.removeConfirm*, conn.back.disabled/failed.*) — 화면 글자는 같음": [
+      "「{{}}」{{}} 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.",
+      "구글",
+      "구글 계정을",
+      "{{}}를",
+      "이 학원은 {{}} 연결이 꺼져 있습니다.",
+      "{{}} 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "개가",
+      "명이",
+      "목록에 보이지 않는 {{}} {{}} {{}} 조건에 남아 있습니다.",
+      "{{}} 조건에서 빼기"
+    ],
+    "설정: 태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침, &quot;는 사전에서 진짜 따옴표(settings:mcp.header, memory.intro, memory.keptUntil 등) — 화면 글자는 같음": [
+      "머리글",
+      "Authorization: Bearer 토큰",
+      "을 함께 보냅니다.",
+      "Alter가 답할 때 참고할 선호(예: 답은 표로)와 맥락(예: 2학년 국어 담당)입니다. 여기서 직접 적거나, 대화에서 &quot;기억해 줘&quot;라고 한 뒤 확인 카드를 눌러 저장합니다. 본인만 볼 수 있고 {{}}개까지입니다. 학생 이름, 상담·생활지도 내용, 연락처는 저장하지 않습니다. 다음 학년도가 끝나면 자동으로 지워집니다.",
+      "{{}}.{{}}.{{}}까지 보관",
+      "정한 시각이나 이벤트에 Alter가 선생님 계정으로 읽기만 합니다. 시각 예약은 내 학생 명단·평가·기록도 읽을 수 있고, 다른 사람이 보낸 글을 읽는 이벤트 예약은 할 일과 안내만 읽습니다. 결과는 나에게만 알립니다. 계정당 {{}}개까지이고 그중 이벤트 예약은 {{}}개까지입니다. 반복은 최소 1시간이고, 이벤트 예약은 루틴당 하루 {{}}회, 계정당 하루{{}} {{}}회까지입니다. 실행에 쓴 토큰은 오늘 사용량에 포함됩니다.",
+      "이전 판으로 되돌렸습니다. {{}}",
+      "{{}} │ {{}}",
+      "유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다. 잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도 표시됩니다. {{}}",
+      "켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도 표시됩니다. {{}}",
+      "직접 만든 색 테마입니다. 여러 개 만들어 두고 골라 쓸 수 있어요. (최대{{}} {{}}개)"
+    ],
+    "설정: 이름으로 견주던 상태를 키로 견줌(화면 문구 아님): mcpSettingsModel.tokenState": [
+      "{{}} {{}} {{}}"
+    ],
+    "설정: 분·날짜는 숫자를 넣는 한 문장(settings:routine.minutes)이나 Intl(skillVersionTitle)이 적는다 — 한국어 글자는 같고 테스트가 지킴": [
+      "5분",
+      "15분",
+      "60분",
+      "{{}}월 {{}}일",
+      "{{}}년 {{}}월 {{}}일"
+    ],
+    "설정: 코드의 줄 바꿈 표시(\\n)가 사전에서는 진짜 줄 바꿈 — 화면 글자는 같음(settings:skill.procedurePlaceholder)": [
+      "1. 이번 주 할 일을 본다.\\n2. 학교 일정을 본다.\\n3. 날짜순으로 정리한다."
+    ],
+    "설정: 개발자용 console 글(화면 문구 아님) — 영어로 바꿈": [
+      "[theme] 서버 테마 설정을 불러오지 못했습니다",
+      "[theme] 화면 모양을 서버에 저장하지 못했습니다",
+      "[theme] 테마 설정을 저장하지 못했습니다"
+    ],
+    "낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔(한국어 출력은 같음, 날짜는 Intl) — hooks/_message.ts, utils/approvalLineEdit.ts, utils/postConflict.ts": [
+      "다른 사용자",
+      "추가: {{}}",
+      "제외: {{}}",
+      "순서 변경",
+      "{{}}님이 결재라인을 바꿨습니다. {{}}",
+      "{{}}월 {{}}일 {{}}:{{}}",
+      "{{}} 님이",
+      "다른 사람이",
+      "이 글을 여신 뒤에 {{}}${when ?",
+      ": \"\"} 먼저 저장했어요.",
+      "이 응답을 여신 뒤에${when ?",
+      ": \"\"} 다른 곳에서 먼저 저장됐어요."
     ]
   }
 }

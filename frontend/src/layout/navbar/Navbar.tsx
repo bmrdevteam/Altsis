@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 
 import Select from "components/select/Select";
@@ -26,7 +27,7 @@ const Navbar = (props: Props) => {
 
       <div className={style.search_trigger} onClick={open}>
         <Svg type="search" />
-        <span className={style.search_placeholder}>검색</span>
+        <span className={style.search_placeholder}>{i18n.t("common:util.search")}</span>
         <span className={style.search_shortcut}>{isMac ? "⌘K" : "Ctrl+K"}</span>
       </div>
 

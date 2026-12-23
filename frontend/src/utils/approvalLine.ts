@@ -1,6 +1,5 @@
-import {
-  TAltFormField,
-} from "types/altForm";
+import i18n from "i18n";
+import { TAltFormField } from "types/altForm";
 
 export type TApprovalStepMode = "fixed" | "pick";
 
@@ -464,7 +463,7 @@ export function getRequiredApprovalError(
     const filledPick = value.steps.some(
       (s: { approver?: { userId?: string } }) => !!s?.approver?.userId
     );
-    return filledPick ? null : "승인자를 한 명 이상 선택해주세요.";
+    return filledPick ? null : i18n.t("common:util.pickApprover");
   }
   const line = getApprovalLineSteps(field);
   const pickCount = line.filter((s) => s.mode === "pick").length;
@@ -481,8 +480,8 @@ export function getRequiredApprovalError(
         s.mode !== "fixed" && !!s.approver?.userId
     );
     if (filledPick) return null;
-    return "승인자를 한 명 이상 선택해주세요.";
+    return i18n.t("common:util.pickApprover");
   }
   if (value?.approver?.userId) return null;
-  return "승인자를 한 명 이상 선택해주세요.";
+  return i18n.t("common:util.pickApprover");
 }
