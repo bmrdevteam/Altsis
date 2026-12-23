@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 
@@ -85,7 +86,7 @@ const Index = (props: Props) => {
     if (!window.confirm(i18n.t(`admin:seasons.perm.confirm.${who}.${type}.${on ? "on" : "off"}` as const))) return;
     SeasonAPI.USeasonPermission({ params: { _id: props._id, type: e.type }, data: { [who]: on } })
       .then(() => setIsLoading(true))
-      .catch((err) => alert(err.response.data.message));
+      .catch((err) => alert(messageFromResponse(err)));
   };
 
   return (
