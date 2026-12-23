@@ -32,3 +32,22 @@ export const moveStart =
     setEnd((end) => endAfterStartMove(startDate, next, end));
     setStart(next);
   };
+
+const toMin = (date: string, time: string) => {
+  const [h, m] = (time || "00:00").split(":").map(Number);
+  return toDay(date) * 1440 + (h || 0) * 60 + (m || 0);
+};
+const fromMin = (min: number) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const rem = ((min % 1440) + 1440) % 1440;
+  return { date: fromDay(Math.floor(min / 1440)), time: `${pad(Math.floor(rem / 60))}:${pad(rem % 60)}` };
+};
+
+/** 시작 시각을 옮기면 종료도 같은 시간만큼 따라간다(#2533 남은 것). 날을 넘기면 종료 날짜도. */
+export const endAfterStartTimeMove = (
+  v: { startDate: string; startTime: string; endDate: string; endTime: string },
+  nextStartTime: string
+) => {
+  if (!nextStartTime || !v.startTime || !v.endTime) return { date: v.endDate, time: v.endTime };
+  return fromMin(toMin(v.endDate, v.endTime) + toMin(v.startDate, nextStartTime) - toMin(v.startDate, v.startTime));
+};

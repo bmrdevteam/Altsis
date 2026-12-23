@@ -208,10 +208,11 @@ const CoursePid = (props: Props) => {
     return () => {};
   }, [isLoading]);
 
-  useEffect(() => {
-    setCoursePoint(`${Object.keys(courseTime).length}`);
-    return () => {};
-  }, [courseTime]);
+  // 학점은 사람이 시간을 고를 때만 시간 수로 채운다(#2553): 저장된 학점을 읽어 올 때도 덮어 학점이 바뀌었다.
+  const pickTime: typeof setCourseTime = (next) => {
+    setCourseTime(next);
+    if (Array.isArray(next)) setCoursePoint(`${next.length}`);
+  };
 
   return !isLoading ? (
     <>
@@ -340,7 +341,6 @@ const CoursePid = (props: Props) => {
               disabled
             />
             <Input
-              key={`point-${coursePoint}`}
               type="number"
               appearence="flat"
               label="학점"
@@ -348,7 +348,7 @@ const CoursePid = (props: Props) => {
               onChange={(e: any) => {
                 setCoursePoint(e.target.value);
               }}
-              defaultValue={`${coursePoint}`}
+              value={`${coursePoint}`}
             />
 
             <Input
@@ -454,7 +454,7 @@ const CoursePid = (props: Props) => {
           classroom={courseClassroom}
           setClassroom={setCourseClassroom}
           time={courseTime}
-          setTime={setCourseTime}
+          setTime={pickTime}
           strictMode={strictMode}
         />
       )}

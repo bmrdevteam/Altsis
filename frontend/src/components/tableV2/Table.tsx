@@ -1,4 +1,5 @@
 import { rowForHandler } from "./rowForHandler";
+import { byteLength } from "utils/byteLength";
 import React, {
   DragEvent,
   useCallback,
@@ -905,8 +906,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -1037,8 +1037,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -1266,7 +1265,7 @@ const Table = (props: Props) => {
                             ></textarea>
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1306,7 +1305,7 @@ const Table = (props: Props) => {
                             />
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1474,7 +1473,7 @@ const Table = (props: Props) => {
                             {val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`]}
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
