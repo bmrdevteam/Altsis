@@ -276,3 +276,37 @@ describe("따옴표로 짚은 글은 턴 앞에 본문을 미리 읽는다(#1867
     expect(await readBoardPosts.preread(ctx(), "'없는 글' 읽어 줘")).toBe("");
   });
 });
+
+describe("기간·작성자·첨부로 거른 글(#2645)", () => {
+  const many = [
+    ...Array.from({ length: 14 }, (_, i) => post({ _id: `a${String(i).padStart(23, "0")}`, board: science._id, title: `새 글 ${i}`, content: "", createdAt: new Date(Date.UTC(2026, 11, 22, 1, i)) })),
+    post({ _id: "e".repeat(24), board: science._id, title: "피클 보고", content: "", authorName: "관리자피클", createdAt: new Date("2026-12-12T01:00:00Z"), attachments: [{ key: "k" }] }),
+  ];
+  const find = async (filter, limit) =>
+    many
+      .filter((row) => (filter.board?.$in || []).map(String).includes(String(row.board)))
+      .filter((row) => !filter.createdAt || row.createdAt >= filter.createdAt.$gte)
+      .filter((row) => !filter.authorName || filter.authorName.test(row.authorName))
+      .filter((row) => !filter["attachments.key"] || (row.attachments || []).some((one) => typeof one.key === "string"))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit);
+  const c = () => ctx({ now: "2026-12-23T07:00:00Z", pageContext: { boardId: science._id }, deps: { findPosts: find } });
+
+  test("최근 N일 글은 10개로 자르지 않고 모두 센다", async () => {
+    const out = await readBoardPosts.handler(c(), { days: 7 });
+    expect(out.summary).toMatch(/^「2학년 과학 기말고사 대비」 보드에서 최근 7일 안에 올린 글 모두 14개/);
+    expect(out.summary).not.toContain("피클 보고");
+  });
+
+  test("작성자로 거르고, 없으면 글쓴이별 글 수를 준다", async () => {
+    const out = await readBoardPosts.handler(c(), { author: "관리자피클" });
+    expect(out.summary).toMatch(/「관리자피클」이 쓴 글 모두 1개/);
+    const none = await readBoardPosts.handler(c(), { author: "관리자듀엣" });
+    expect(none.summary).toContain("글쓴이별 글 수: 박선생 14개, 관리자피클 1개.");
+  });
+
+  test("첨부 파일이 붙은 글만", async () => {
+    const out = await readBoardPosts.handler(c(), { withFiles: true });
+    expect(out.summary).toMatch(/첨부 파일이 붙은 글 모두 1개/);
+  });
+});

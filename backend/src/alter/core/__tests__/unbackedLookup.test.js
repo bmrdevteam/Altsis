@@ -20,6 +20,12 @@ describe("찾아보지 않고 없다고 한 답", () => {
     expect(unbackedLookup({ text, called: new Set(), byName: { has: () => false, get: () => null } })).toEqual([]);
   });
 
+  test("도구 없이 「볼 수 없습니다」로 끝낸 답도 찾아보게 한다(#2641)", () => {
+    const text = "선생님02 선생님의 수업과 시간표는 제가 볼 수 없습니다. 제가 조회할 수 있는 수업은 관리자피클 선생님이 맡은 수업뿐입니다.";
+    expect(unbackedLookup({ text, called: new Set(), byName, cannotSee: true })[0].tool).toBe("search_school_data");
+    expect(unbackedLookup({ text, called: new Set(), byName })).toEqual([]);
+  });
+
   test("쓰기 도구가 목록을 보이거나 그 항목을 못 찾았다고 끝났으면 찾아본 것이다", () => {
     // newtools lib-delete-missing: manage_ai_library가 「그 항목을 찾지 못했습니다(학교 공식 항목: …)」로 끝났는데
     // 학교 자료를 한 번 더 찾게 해 8 Alt가 들었다. 실행 고리가 읽기로 끝난 호출을 read로 넘긴다.

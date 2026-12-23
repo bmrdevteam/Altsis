@@ -1,4 +1,4 @@
-import { answerOutcome, looksLikeCannot } from "../cannotAnswer.js";
+import { saysCannotSee, answerOutcome, looksLikeCannot } from "../cannotAnswer.js";
 
 describe("못 한다는 답 알아보기", () => {
   test("기능·대행을 못 한다는 답은 빠진 기능 후보로 본다", () => {
@@ -90,4 +90,9 @@ describe("권한·학교 범위 거절(#1055)", () => {
       answerOutcome("권한이 없어 볼 수 없는 수업은 빼고 정리했어요.\n- 1학년 국어: 3개\n- 2학년 국어: 2개")
     ).not.toBe("denied");
   });
+});
+
+test("「볼 수 없습니다」는 읽을 수 없다는 답이다(#2641)", () => {
+  expect(saysCannotSee("선생님02 선생님의 수업과 시간표는 제가 볼 수 없습니다.")).toBe(true);
+  expect(saysCannotSee("2학년 과학은 3학점입니다.")).toBe(false);
 });
