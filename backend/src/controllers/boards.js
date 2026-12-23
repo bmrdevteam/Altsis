@@ -33,6 +33,7 @@ import {
   nextAltRoleOnRemoveWriter,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { boardAccess } from "../services/boardAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
@@ -650,9 +651,7 @@ export const addMemberUser = async (req, res) => {
               userName: req.body.userName,
             }],
             notificationType: "boardInvitation",
-            category: "보드",
-            title: `${board.name} 보드에 초대되었습니다`,
-            description: `${req.user.userName}님이 "${board.name}" 보드에 초대했습니다.`,
+            ...notices.boardInvited({ boardName: board.name, userName: req.user.userName }),
             relatedEntity: { type: "board", id: board._id },
             fromUser: req.user,
           });

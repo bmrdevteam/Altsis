@@ -1,11 +1,12 @@
 import { logger } from "../log/logger.js";
+import { fail } from "../messages/sentences.js";
 
 const errorHandler = (block) => async (req, res) => {
   try {
     await block(req, res);
   } catch (e) {
     logger.error(e.message);
-    res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    fail(res, 500, "serverError");
   }
 };
 

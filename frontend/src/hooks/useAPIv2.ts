@@ -9,7 +9,7 @@
 import i18n from "i18n";
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import useDatabase from "hooks/useDatabase";
-import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
+import { alertErrorText } from "./_message";
 import {
   TAcademy,
   TAcademyPlans,
@@ -123,23 +123,9 @@ const toThemeSettingsResponse = (res: any): TThemeSettingsResponse => ({
       : undefined,
 });
 
+/** 응답 오류를 알림창으로. 글은 hooks/_message의 한 통로(alertErrorText)가 정한다. */
 export const ALERT_ERROR = (err: any) => {
-  if (err?.response?.data?.message === "ARCHIVE_BULK_LOCK_HELD") {
-    alert(archiveBulkLockHeldMessage(err.response.data.holderName));
-    return;
-  }
-  let message = "";
-  if (err.response?.data?.message) {
-    message += MESSAGE.get(err.response.data.message) ?? "";
-    if (message === "") {
-      message += MESSAGE.get("UNKNOWN");
-      message += `\n\nstatus: ${err.response.status}`;
-      message += `\nmessage: ${err.response.data.message}`;
-    }
-  } else {
-    message += MESSAGE.get("UNKNOWN");
-  }
-  alert(message);
+  alert(alertErrorText(err));
 };
 
 export default function useAPIv2() {

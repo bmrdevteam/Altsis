@@ -800,5 +800,33 @@
       "running": "실행 중",
       "none": "아직 없음"
     }
+  },
+  "errMore": {
+    "BOARD_NOT_ENABLED": "보드 기능이 켜져 있지 않습니다.",
+    "BOARD_CHAT_NOT_ENABLED": "보드 채팅 기능이 켜져 있지 않습니다.",
+    "EMAIL_NOTIFY_DISABLED": "이메일 알림을 쓸 수 없습니다.",
+    "EMAIL_DISABLED": "이메일 알림이 꺼져 있습니다.",
+    "EMAIL_SEND_FAILED": "이메일을 보내지 못했습니다.",
+    "EMAIL_SMTP_NOT_CONFIGURED": "메일 서버가 설정되어 있지 않습니다.",
+    "EMAIL_ADDRESS_MISSING": "이메일 주소가 없습니다.",
+    "WEB_PUSH_NOT_CONFIGURED": "푸시 알림이 설정되어 있지 않습니다.",
+    "WEB_PUSH_DISABLED": "푸시 알림이 꺼져 있습니다.",
+    "NO_PUSH_SUBSCRIPTION": "이 기기에 푸시 구독이 없습니다.",
+    "INVALID_SUBSCRIPTION": "푸시 구독 정보가 올바르지 않습니다.",
+    "INVALID_SETTING_VALUE": "설정 값이 올바르지 않습니다.",
+    "INVALID_EVENT_REMINDER_DEFAULT": "일정 알림 기본값이 올바르지 않습니다."
+  },
+  "errKind": {
+    "notFound": "찾을 수 없습니다.",
+    "required": "필요한 값이 빠졌습니다.",
+    "invalid": "값이 형식에 맞지 않습니다.",
+    "inUse": "이미 사용 중입니다.",
+    "server": "서버 오류가 발생했습니다.",
+    "request": "요청을 처리하지 못했습니다."
+  },
+  "srv": {
+    "SERVER_ERROR": "서버 오류가 발생했습니다.",
+    "FILE_TOO_LARGE": "파일 크기는 {{mb}}MB를 초과할 수 없습니다.",
+    "AI_REF_FILE_TYPE_UNSUPPORTED": "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다."
   }
 }

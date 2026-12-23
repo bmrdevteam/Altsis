@@ -33,6 +33,7 @@ import {
   canUserSeePost,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 
 import {
   FIELD_REQUIRED,
@@ -356,9 +357,7 @@ export const create = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100), // 최대 100명까지
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });
@@ -694,9 +693,7 @@ export const update = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100),
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });

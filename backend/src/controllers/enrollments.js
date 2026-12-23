@@ -14,6 +14,7 @@ import {
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
@@ -32,6 +33,7 @@ import {
   TIME_DUPLICATED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail, sentence } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.EnrollmentAPI
@@ -275,9 +277,7 @@ const exec = async (req) => {
           ],
           notificationType: "classInvitation",
           schoolId: syllabus.school,
-          category: "수업 초대",
-          title: `${syllabus.classTitle} 수업에 초대되었습니다`,
-          description: `${req.user.userName}님이 ${syllabus.classTitle} 수업에 초대하였습니다.`,
+          ...notices.classInvited({ classTitle: syllabus.classTitle, userName: req.user.userName }),
           relatedEntity: {
             type: "enrollment",
             id: enrollment._id,
@@ -359,12 +359,12 @@ export const enroll = async (req, res) => {
       // 이미 수강 중·정원 초과·시간 겹침 같은 까닭은 그대로 보낸다(화면이 MESSAGE로 옮기고, Alter도 까닭을 말한다).
       // 전에는 모두 "서버 오류"로 보내 화면 초대 실패 목록이 "알 수 없는 에러"만 보였다(#781).
       const status = Number(err.status) || 500;
-      return res.status(status).send({ message: status < 500 && err.message ? err.message : "서버 오류가 발생했습니다." });
+      return res.status(status).send(status < 500 && err.message ? { message: err.message } : sentence("serverError"));
     }
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -445,7 +445,7 @@ export const find = async (req, res) => {
     return res.status(status).send(body);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -517,7 +517,7 @@ export const findEvaluations = async (req, res) => {
     return res.status(403).send({ message: PERMISSION_DENIED });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -631,7 +631,7 @@ export const updateEvaluation = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -674,7 +674,7 @@ export const updateMemo = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -713,7 +713,7 @@ export const hideFromCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -752,7 +752,7 @@ export const showOnCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -854,9 +854,7 @@ export const remove = async (req, res) => {
           toUserList: [studentInfo],
           notificationType: "classCancellation",
           schoolId: enrollment.school,
-          category: "수업 취소",
-          title: `${classTitle} 수업 초대가 취소되었습니다`,
-          description: `${req.user.userName}님이 ${classTitle} 수업 초대를 취소하였습니다.`,
+          ...notices.classInviteCancelled({ classTitle, userName: req.user.userName }),
           relatedEntity: {
             type: "syllabus",
             id: enrollment.syllabus,
@@ -871,6 +869,6 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

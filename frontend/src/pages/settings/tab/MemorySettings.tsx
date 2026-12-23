@@ -3,6 +3,7 @@
  * 본인 것만 보고 고치고 지운다.
  */
 
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -19,8 +20,7 @@ import {
 import SchoolMemorySection from "./SchoolMemorySection";
 import useDraftSwitch from "hooks/useDraftSwitch";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const MAX_CONTENT = 500;
 
