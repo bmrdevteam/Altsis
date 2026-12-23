@@ -121,7 +121,6 @@ import {
   isFormResponseDraft,
   isSyllabusDraft,
   prepKindFromSkill,
-  SKILL_CHIP_HINT,
   SKILL_TONE_KEY,
   alterModeLabel,
   alterModeTitle,
@@ -153,6 +152,9 @@ import {
   type SetupSnapshot,
   type TAlterSetup,
   type TAlterDraftResult,
+  skillChipHint,
+  skillDisplayName,
+  skillName,
 } from "./alterUi";
 import { particle } from "utils/koParticle";
 import { formSaveErrorText } from "./alterUi/formSaveError";
@@ -4178,7 +4180,7 @@ const AlterPanel = ({ onClose }: Props) => {
       .filter((id) => (historySkillCounts.get(id) || 0) > 0)
       .map((id) => ({
         id,
-        label: SKILL_LABEL[id],
+        label: skillName(id),
         count: historySkillCounts.get(id) || 0,
       }));
   }, [historySkillCounts]);
@@ -4310,7 +4312,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   setHistorySkillFilter(chip.id);
                   clearHistorySelection();
                 }}
-                title={SKILL_CHIP_HINT[chip.id]}
+                title={skillChipHint(chip.id)}
               >
                 {chip.label} {chip.count}
               </button>
@@ -4381,7 +4383,7 @@ const AlterPanel = ({ onClose }: Props) => {
             />
           ) : (
             filteredConversations.map((c) => {
-              const skillName = skillLabel(c.lastSkill);
+              const skillTag = skillDisplayName(c.lastSkill);
               const isRenaming = renamingId === c._id;
               const rowWorking = runningConversationId === c._id;
               return (
@@ -4417,14 +4419,14 @@ const AlterPanel = ({ onClose }: Props) => {
                   selectDisabled={rowWorking || historyDeleting}
                   onToggleSelect={() => toggleHistorySelect(c._id)}
                   leading={
-                    skillName ? (
+                    skillTag ? (
                       <span
                         className={`${style.skillTag} ${skillToneClass(
                           c.lastSkill
                         )}`}
-                        aria-label={`스킬 ${skillName}`}
+                        aria-label={`스킬 ${skillTag}`}
                       >
-                        {skillName}
+                        {skillTag}
                       </span>
                     ) : (
                       <span
@@ -4624,7 +4626,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   <span
                     className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
                   >
-                    {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillLabel(msg.skill)}
+                    {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillDisplayName(msg.skill)}
                   </span>
                 ) : null}
                 {msg.schoolContext ? <span className={style.schoolMark} title="학교 관리자가 정한 학교 맥락을 참고한 답">학교 맥락</span> : null}
@@ -4908,9 +4910,9 @@ const AlterPanel = ({ onClose }: Props) => {
                 }`}
                 onClick={() => selectSkill(skill)}
                 disabled={isWorking}
-                title={SKILL_CHIP_HINT[skill]}
+                title={skillChipHint(skill)}
               >
-                {SKILL_LABEL[skill]}
+                {skillName(skill)}
               </button>
             ))}
             {customSkills.length > 0 ? (

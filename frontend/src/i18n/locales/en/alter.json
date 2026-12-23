@@ -186,7 +186,11 @@
     "learning": "Learning info"
   },
   "mode": {
-    "aria": "Conversation mode"
+    "aria": "Conversation mode",
+    "prep": "Write / check",
+    "chat": "Chat",
+    "prepTitle": "Write / check: drafts or checks with the chosen skill. Nothing is saved until you apply it.",
+    "chatTitle": "Chat: ask or hand over work. Changes such as adding events are saved only when you press the confirmation card."
   },
   "tasks": {
     "stopFailed": "Couldn't stop the task.",
@@ -206,7 +210,12 @@
   },
   "prep": {
     "showHint": "Show description",
-    "usageGuide": "How to use"
+    "usageGuide": "How to use",
+    "recheck": "Check again",
+    "rewrite": "Write again",
+    "gradeDraft": "Write grading draft",
+    "searchAgain": "Search again",
+    "writeDraft": "Write draft"
   },
   "save": {
     "recheckFailed": "Couldn't check again.",
@@ -291,7 +300,22 @@
     "conversation": "Conversation"
   },
   "skill": {
-    "image": "Image"
+    "image": "Image",
+    "chat": "Chatbot",
+    "syllabus-draft": "Course",
+    "evaluation-draft": "Evaluation",
+    "archive-draft": "Records",
+    "document-draft": "Document",
+    "document-review": "Document check",
+    "form-response-draft": "Response",
+    "activity-draft": "Activity",
+    "form-draft": "Form",
+    "assessment-grade": "Grading",
+    "search": "Search",
+    "agent": "Agent",
+    "class-review": "Course check",
+    "student-support": "Student support",
+    "admin-brief": "Admin brief"
   },
   "send": {
     "openFormFirst": "Open the form to refine first. To make a new form, choose “Write new”.",
@@ -331,5 +355,70 @@
     "deleteNamed": "This deletes the routine “{{title}}”.",
     "deleteThis": "This deletes this routine.",
     "deleted": "Deleted."
+  },
+  "skillHint": {
+    "chat": "Answers questions using the page data",
+    "syllabus-draft": "Drafts syllabus items",
+    "evaluation-draft": "Drafts course evaluations (mentor evaluation etc.)",
+    "archive-draft": "Drafts student records (behavior, overall comments etc.)",
+    "document-draft": "Writes and refines board document drafts",
+    "document-review": "Checks a document against guidelines",
+    "form-response-draft": "Fills in form response drafts",
+    "activity-draft": "Drafts activity forms (fields and settings)",
+    "form-draft": "Writes and refines timetable, syllabus, and print forms",
+    "assessment-grade": "Fills in grading drafts for assessment responses",
+    "search": "Finds school data you can access and shows tables and stats",
+    "agent": "Looks up your to-dos and product guides to answer",
+    "class-review": "Reviews evaluation progress and schedule for mentored courses and suggests improvements",
+    "student-support": "Reviews one student's records and evaluations and suggests support",
+    "admin-brief": "Gathers pending approvals, submissions, schedule, and to-dos into a list"
+  },
+  "reviewLevel": {
+    "good": "Met",
+    "fair": "Fair",
+    "needs_work": "Needs work",
+    "empty": "Not written"
+  },
+  "docType": {
+    "manual": "Manual / guide",
+    "notice": "Notice",
+    "minutes": "Minutes",
+    "checklist": "Checklist",
+    "table": "Table-based guide",
+    "lesson": "Learning material",
+    "general": "General document"
+  },
+  "activityType": {
+    "survey": "Survey",
+    "quiz": "Quiz",
+    "application": "Application",
+    "checklist": "Checklist",
+    "interactive": "Interactive (learning tool)",
+    "assessment": "Assessment activity",
+    "general": "General activity"
+  },
+  "formKind": {
+    "syllabus": "Syllabus",
+    "print": "Print",
+    "timetable": "Timetable",
+    "other": "Other form"
+  },
+  "apply": {
+    "put": "Apply",
+    "syllabus": "Apply to syllabus",
+    "preview": "Apply to preview",
+    "again": "Apply again",
+    "document": "Apply to document",
+    "form": "Apply to form",
+    "activity": "Apply to activity form",
+    "editor": "Apply to editor",
+    "grading": "Apply to grading"
+  },
+  "toggle": {
+    "restore": "Restore size",
+    "hideCode": "Hide code",
+    "hideSource": "Hide source",
+    "showSource": "Show source",
+    "getPdf": "Download PDF"
   }
 }

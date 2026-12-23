@@ -204,7 +204,8 @@
     "frontend/src/layout/navbar/alterUi/sendFailure.ts",
     "frontend/src/layout/navbar/alterUi/taskApi.ts",
     "frontend/src/layout/navbar/alterUi/useAlterGuidelineLibrary.ts",
-    "frontend/src/layout/navbar/alterUi/usePastResponses.ts"
+    "frontend/src/layout/navbar/alterUi/usePastResponses.ts",
+    "frontend/src/layout/navbar/alterUi/draftLabels.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [

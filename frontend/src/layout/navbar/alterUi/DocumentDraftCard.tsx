@@ -3,7 +3,7 @@ import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
 import { looksLikeRichDraftText } from "./draftPreview";
-import { docTypeLabel } from "./draftUi";
+import { docTypeName } from "./draftLabels";
 import { TAlterDocumentDraftResult } from "./types";
 import { webDocFromDraft } from "./webDoc";
 import { WebDocCard } from "./WebDocCard";
@@ -26,7 +26,7 @@ type Props = {
 const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   const web = webDocFromDraft(draft);
   if (web) return <WebDocCard doc={web} shareable />;
-  const typeLabel = docTypeLabel(draft.docType);
+  const typeLabel = docTypeName(draft.docType);
   const content = draft.content || "";
   const title = draft.title || i18n.t("alter:draft.documentDraft");
   return (

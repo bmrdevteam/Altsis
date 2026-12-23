@@ -5,6 +5,7 @@ import i18n from "i18n";
 import { intlLocale } from "i18n/format";
 import type { TAlterSkillId } from "contexts/alterContext";
 import { SKILL_LABEL } from "./draftUi";
+import { skillDisplayName } from "./draftLabels";
 
 export const formatAlterListTime = (dateString?: string) => {
   if (!dateString) return "";
@@ -36,13 +37,16 @@ export const formatBubbleTime = (dateString?: string) => {
 };
 
 /** 칩이 없는 스킬 이름. 말풍선에 도구 id가 그대로 보이지 않게 한다. */
-const extraSkillLabel = (skill: string) => (skill === "generate_image" ? i18n.t("alter:skill.image") : "");
+/** 저장되는 머리 제목에 쓰는 한국어 이름(화면에는 draftLabels.skillDisplayName). */
+const EXTRA_SKILL_LABEL: Record<string, string> = {
+  generate_image: "이미지",
+};
 
 export const skillLabel = (skill?: string) => {
   if (!skill) return "";
   if (skill === "syllabus-review") return SKILL_LABEL["syllabus-draft"];
   if (skill in SKILL_LABEL) return SKILL_LABEL[skill as TAlterSkillId];
-  return extraSkillLabel(skill) || skill;
+  return EXTRA_SKILL_LABEL[skill] || skill;
 };
 
 export const normalizeSkillId = (skill?: string): TAlterSkillId => {
@@ -61,7 +65,7 @@ export const conversationListTitle = (c: {
   const title = c.title?.trim();
   if (c.titleCustom && title) return title;
   if (title && title !== "새 대화") return title;
-  return c.contextLabel?.trim() || skillLabel(c.lastSkill) || i18n.t("alter:history.conversation");
+  return c.contextLabel?.trim() || skillDisplayName(c.lastSkill) || i18n.t("alter:history.conversation");
 };
 
 /** 목록 줄에 붙일 화면 이름. 제목과 같으면 두 번 쓰지 않는다. */
