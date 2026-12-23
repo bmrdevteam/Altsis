@@ -17,6 +17,7 @@ import {
 import {
   alterScheduleStatusLabel,
   describeAlterRoutine,
+  wallTimeInZone,
 } from "utils/alterScheduleLabel";
 
 /** 서버가 상한을 보내지 않던 예전 응답용 기본값 */
@@ -113,7 +114,7 @@ const RoutineSettings = () => {
 
   const scheduleBody = (): TAlterScheduleInput => {
     const schedule: ScheduleSpec = { kind: form.kind };
-    if (form.kind === "once") schedule.onceAt = new Date(form.onceAt).toISOString();
+    if (form.kind === "once") schedule.onceAt = form.onceAt; // 벽시계 그대로, 서버가 시간대로 바꾼다(#2649)
     else {
       schedule.time = form.time;
       if (form.kind === "weekly") schedule.weekdays = form.weekdays;
@@ -220,9 +221,7 @@ const RoutineSettings = () => {
       kind: row.schedule?.kind || "weekly",
       time: row.schedule?.time || "08:00",
       weekdays: row.schedule?.weekdays?.length ? row.schedule.weekdays : [1],
-      onceAt: row.schedule?.onceAt
-        ? String(row.schedule.onceAt).slice(0, 16)
-        : "",
+      onceAt: wallTimeInZone(row.schedule?.onceAt, row.timezone || "Asia/Seoul"),
       timezone: row.timezone || "Asia/Seoul",
       trigger: row.trigger === "event" ? "event" : "time",
       eventTypes: row.event?.types || [],

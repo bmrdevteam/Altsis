@@ -76,3 +76,15 @@ export const seoulDay = (date) =>
     month: "2-digit",
     day: "2-digit",
   }).format(date instanceof Date ? date : new Date(date));
+
+const WALL_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+/**
+ * 시간대 없는 벽시계 글(날짜·시각 칸 값 「2026-12-30T10:00」)을 그 시간대의 시각으로. 시간대가 붙은 글은 그대로 읽는다.
+ * 설정 화면이 브라우저 시간대로 바꿔 보내 예약 시각이 시간대만큼 어긋났다(#2649).
+ */
+export const wallTextToUtc = (value, timeZone) => {
+  const wall = WALL_RE.exec(String(value || "").trim());
+  if (!wall) return new Date(value);
+  const [, year, month, day, hour, minute] = wall.map(Number);
+  return zonedWallTimeToUtc({ year, month, day, hour, minute, timeZone });
+};

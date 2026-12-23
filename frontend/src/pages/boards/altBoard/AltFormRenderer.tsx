@@ -1307,7 +1307,10 @@ const AltFormRenderer = ({
       }
     }
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    // 빠진 칸이 화면 밖이면 단추가 고장 난 것처럼 보였다: 첫 빈 칸으로 가고 몇 개인지 알린다(#2651)
+    const missed = (form?.fields || []).filter((field) => newErrors[field._id]);
+    if (missed.length) { goQuestion(missed[0]._id); window.alert(t("renderer.error.checkCount", { n: missed.length })); }
+    return !missed.length;
   };
 
   const enterReviewForSubmittedRow = (
@@ -1364,12 +1367,7 @@ const AltFormRenderer = ({
         return;
       }
     }
-    if (!validate()) {
-      if (isServerDraftSlot || editingSubmitted) {
-        window.alert(t("renderer.error.checkRequired"));
-      }
-      return;
-    }
+    if (!validate()) return;
 
     submitLockRef.current = true;
     setIsSubmitting(true);

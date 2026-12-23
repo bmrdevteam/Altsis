@@ -4,6 +4,7 @@
  */
 import { gradeQuizRow } from "./quizGrade.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
+import { optionRenames, optionSnapshot, renameAnswers } from "./optionRename.js";
 
 /** 채점에 쓰는 값만 모은 표시: 바뀌었을 때만 다시 채점한다. */
 export const quizKeySignature = (form) =>
@@ -23,4 +24,13 @@ export const regradeQuizRows = async (Rows, form) => {
   });
   if (ops.length) await Rows.bulkWrite(ops);
   return ops.length;
+};
+
+/** 양식을 고치기 전 상태: 정답 표시와 보기 목록. */
+export const answerKeyBefore = (form) => ({ key: quizKeySignature(form), options: optionSnapshot(form) });
+
+/** 양식 저장 뒤: 고친 보기 글을 낸 응답에 옮기고(#2648), 정답이 바뀐 퀴즈는 다시 채점한다(#2621). */
+export const syncAnswersAfterEdit = async (Rows, form, before) => {
+  await renameAnswers(Rows, form, optionRenames(before.options, form));
+  if (form.settings?.quizMode && quizKeySignature(form) !== before.key) await regradeQuizRows(Rows, form);
 };
