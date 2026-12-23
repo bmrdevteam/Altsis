@@ -201,7 +201,8 @@
     "frontend/src/pages/owner/academies/tab/AlterAudit/turnTraceModel.ts",
     "frontend/src/pages/owner/academies/tab/AlterAudit/AuditRecordRow.tsx",
     "frontend/src/pages/owner/academies/tab/AlterAudit/TurnTraceView.tsx",
-    "frontend/src/pages/owner/academies/tab/AlterAudit/Index.tsx"
+    "frontend/src/pages/owner/academies/tab/AlterAudit/Index.tsx",
+    "frontend/src/pages/owner/platform/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -367,7 +368,9 @@
       "정말 AI 기능을 {{}}하시겠습니까?",
       "테스트 결과 '{{}}'{{}} 사용합니다. 저장하면 이 모델이 적용됩니다.",
       "API 키가 유효합니다.\\n선택한 모델은 사용할 수 없어 {{}} 전환했습니다.\\n저장하면 이 모델이 함께 적용됩니다.",
-      "{{}} {{}} 더 보기 (남은 {{}} {{}})"
+      "{{}} {{}} 더 보기 (남은 {{}} {{}})",
+      "설정됨 · {{}} / {{}}${ saved.from ?",
+      ": \"\" } · 비워 둔 항목은 기존 값을 유지합니다."
     ],
     "소유자 화면 탭의 주소 해시 이름(화면 문구 아님): 키와 이름을 나누고 예전 이름은 pages/owner/academies/ownerTabs.ts로 옮김": [
       "), 아카데미: (",
@@ -390,7 +393,12 @@
       "제공자의 미성년자 관련 가이드라인을 확인하세요.{{}}",
       "현재 등록된 키는{{}}",
       "용입니다. 제공자를 바꾸려면 아래에 새 API 키를 입력해 저장하세요.",
-      "거절 {{}} ·{{}} {{}}"
+      "거절 {{}} ·{{}} {{}}",
+      "자체 API 키를 등록하지 않은 아카데미는 이 키와 모델로 Alter를 씁니다. 아카데미별 사용량은 각 아카데미",
+      "플랜 → CTRL 월 토큰 한도",
+      "로 제한하고, 그 사용량이 과금 기준이 됩니다. 자체 키를 쓰는 아카데미의 사용량은 CTRL에 잡히지 않습니다.",
+      "자체 SMTP를 등록하지 않은 아카데미는 이 서버로 알림 메일을 보냅니다. 보낸 사람 이름은 아카데미 이름으로, 회신 주소는 아카데미 대표 메일로 바뀝니다. 아카데미별 메일 알림 허용은 각 아카데미의",
+      "탭에서 정합니다."
     ],
     "값 둘을 변수 하나로 넘김(owner:plans.decrease, plans.increase의 {{what}}) — 화면 글자는 같음": [
       "{{}}{{}} 줄이기",
