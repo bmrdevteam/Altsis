@@ -283,7 +283,11 @@
     "frontend/src/pages/docs/IssueList.tsx",
     "frontend/src/pages/docs/RequestSheet.tsx",
     "frontend/src/pages/docs/StudentPicker.tsx",
-    "frontend/src/pages/docs/docUi.tsx"
+    "frontend/src/pages/docs/docUi.tsx",
+    "frontend/src/pages/alterApps/SharedAlterApp.tsx",
+    "frontend/src/pages/alterLibrary/Index.tsx",
+    "frontend/src/pages/alterLibrary/libraryFilters.ts",
+    "frontend/src/pages/app/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -540,7 +544,15 @@
       "을 수강생 수보다 작게 변경할 수 없습니다."
     ],
     "조각을 이어 만들던 글을 온전한 문장으로(pages 갈래) — 한국어 화면 글자는 같다": [
-      "{{}}학년 ·"
+      "{{}}학년 ·",
+      "{{}}자 · 스킬 지침 합산 권장{{}} {{}}자"
+    ],
+    "태그 사이에 끊겨 있던 글을 한 문장으로(pages 갈래) — 한국어 화면 글자는 같다": [
+      "목록에서",
+      "홈 화면에 추가",
+      "를 선택합니다.",
+      "또는",
+      "메뉴에서"
     ]
   }
 }

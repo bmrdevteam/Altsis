@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import WebDocFrame from "layout/navbar/alterUi/WebDocFrame";
@@ -21,7 +22,7 @@ const SharedAlterApp = () => {
     sharedAppClient
       .open(appId)
       .then((app) => live && setState({ kind: "ready", app }))
-      .catch((err) => live && setState({ kind: "error", text: sharedAppError(err, "앱을 열지 못했어요.") }));
+      .catch((err) => live && setState({ kind: "error", text: sharedAppError(err, i18n.t("pages:alterApps.openFailed")) }));
     return () => {
       live = false;
     };
@@ -39,15 +40,15 @@ const SharedAlterApp = () => {
     try {
       await sharedAppClient.revoke(app._id);
       setState({ kind: "ready", app: { ...app, revoked: true } });
-      setNotice("링크를 껐어요. 이제 다른 사람은 열 수 없어요.");
+      setNotice(i18n.t("pages:alterApps.linkOff"));
     } catch (err) {
-      setNotice(sharedAppError(err, "링크를 끄지 못했어요."));
+      setNotice(sharedAppError(err, i18n.t("pages:alterApps.linkOffFailed")));
     }
   };
 
-  if (state.kind === "loading") return <div className={style.message}>앱을 여는 중이에요</div>;
+  if (state.kind === "loading") return <div className={style.message}>{i18n.t("pages:alterApps.opening")}</div>;
   if (state.kind === "error" || !app || !doc) {
-    return <div className={style.message}>{state.kind === "error" ? state.text : "앱을 열지 못했어요."}</div>;
+    return <div className={style.message}>{state.kind === "error" ? state.text : i18n.t("pages:alterApps.openFailed")}</div>;
   }
   return (
     <div className={style.page}>
@@ -55,12 +56,12 @@ const SharedAlterApp = () => {
         <div className={style.text}>
           <h1 className={style.title}>{app.title}</h1>
           <span className={style.meta}>
-            {[app.ownerName ? `${app.ownerName} 님이 Alter로 만든 앱` : "Alter로 만든 앱", app.version > 1 ? `${app.version}판` : ""].filter(Boolean).join(" · ")}
+            {[app.ownerName ? i18n.t("pages:alterApps.madeBy", { name: app.ownerName }) : i18n.t("pages:alterApps.made"), app.version > 1 ? i18n.t("pages:alterApps.edition", { n: app.version }) : ""].filter(Boolean).join(" · ")}
           </span>
         </div>
         {app.isOwner && !app.revoked ? (
           <button type="button" className={style.btn} onClick={() => void revoke()}>
-            링크 끄기
+            {i18n.t("pages:alterApps.turnOff")}
           </button>
         ) : null}
       </div>
@@ -70,9 +71,9 @@ const SharedAlterApp = () => {
         </div>
       ) : null}
       {app.revoked ? (
-        <div className={style.message}>꺼진 링크예요. 만든 사람만 이 화면을 볼 수 있어요.</div>
+        <div className={style.message}>{i18n.t("pages:alterApps.offNotice")}</div>
       ) : (
-        <WebDocFrame doc={doc} className={style.frame} onLeave={() => setNotice("앱이 다른 주소로 옮겨 가려 해서 막았어요.")} />
+        <WebDocFrame doc={doc} className={style.frame} onLeave={() => setNotice(i18n.t("pages:alterApps.blockedLeave"))} />
       )}
     </div>
   );
