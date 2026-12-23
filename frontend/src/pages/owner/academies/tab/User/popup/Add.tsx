@@ -26,7 +26,6 @@
  * @version 1.0
  *
  */
-
 import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useState, useEffect, useRef } from "react";
