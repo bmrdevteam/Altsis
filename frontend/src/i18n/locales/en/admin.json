@@ -515,6 +515,8 @@
     "deadline": "Add form deadlines to the calendar",
     "total": "{{n}} in total",
     "filteredPart": " · {{n}} match the filter",
+    "filteredPartOne": " · {{n}} matches the filter",
+    "filteredPartMany": " · {{n}} match the filter",
     "add": "Add board",
     "filter": "Board filter",
     "all": "All",

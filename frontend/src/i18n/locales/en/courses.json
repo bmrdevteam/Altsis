@@ -42,7 +42,9 @@
     "enrolled": "Enrollment status",
     "created": "Courses I opened",
     "mentoring": "Courses I teach",
-    "badgeTitle": "{{n}} courses need attention (awaiting approval or in assessment)"
+    "badgeTitle": "{{n}} courses need attention (awaiting approval or in assessment)",
+    "badgeTitleOne": "{{n}} course needs attention (awaiting approval or in assessment)",
+    "badgeTitleMany": "{{n}} courses need attention (awaiting approval or in assessment)"
   },
   "tab": {
     "syllabus": "Syllabus",
@@ -106,6 +108,8 @@
   },
   "mentoring": {
     "draftFilled": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
+    "draftFilledOne": "Alter's draft filled {{n}} cell. Nothing is saved yet. Check it, then press Save on the row.",
+    "draftFilledMany": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
     "draftNone": "There were no empty cells for Alter's draft. Cells already written were left as they are.",
     "evalCsvFile": "{{title}}_assessment_form.csv",
     "confirmDeleteWithEval": "Really delete it? Assessments will be deleted too.",
@@ -167,7 +171,7 @@
       "withNotes": "Include reasons and memos",
       "getExcel": "Download Excel file",
       "getCsv": "Download CSV file",
-      "count": "{{sessions}} classes · {{students}} students"
+      "count": "Classes: {{sessions}} · Students: {{students}}"
     },
     "note": {
       "confirmClose": "Close without saving the reason and memo?",
@@ -195,6 +199,8 @@
       "download": "Download",
       "times": "{{n}}",
       "people": "{{n}} students",
+      "peopleOne": "{{n}} student",
+      "peopleMany": "{{n}} students",
       "avgRate": "Average attendance",
       "avgRateSub": "Share of recorded classes not absent",
       "late": "Late",
