@@ -10,6 +10,7 @@
  * @typedef {import('../models/School.js').TLink} TLink
  */
 
+import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
 import _ from "lodash";
@@ -428,7 +429,7 @@ export const updateFormArchive = async (req, res) => {
       { new: true }
     );
 
-    return res.status(200).send({ formArchive: school.formArchive });
+    return res.status(200).send({ formArchive: school.formArchive, deletedFormArchive: school.deletedFormArchive || [] }) // 휴지통도 바로 보이게(#2567);
   } catch (err) {
     logger.error(err.message);
     return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
@@ -573,9 +574,7 @@ export const updateBoardCreationPermission = async (req, res) => {
 
 export const updateLinks = async (req, res) => {
   try {
-    if (!("links" in req.body)) {
-      return res.status(400).send({ message: FIELD_REQUIRED("links") });
-    }
+    if (!("links" in req.body)) return res.status(400).send({ message: FIELD_REQUIRED("links") });
     for (let link of req.body.links) {
       for (let field of ["url", "title"]) {
         if (!(field in link)) {
@@ -586,7 +585,7 @@ export const updateLinks = async (req, res) => {
 
     const school = await School(req.user.academyId).findByIdAndUpdate(
       req.params._id,
-      { links: req.body.links },
+      { links: normalizeSchoolLinks(req.body.links) }, // 주소 앞머리 붙이기(#2564)
       { new: true }
     );
     if (!school) {

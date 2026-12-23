@@ -82,6 +82,7 @@ export const AI_FEATURE_LABELS: Record<string, string> = {
   document_draft: "문서 초안",
   document_review: "문서 검토",
   activity_draft: "활동 초안",
+  skill_review: "스킬 결과 점검",
   unknown: "기타",
 };
 

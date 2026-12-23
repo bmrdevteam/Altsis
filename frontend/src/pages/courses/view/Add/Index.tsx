@@ -39,6 +39,7 @@ import Button from "components/button/Button";
 import Input from "components/input/Input";
 
 import EditorParser from "editor/EditorParser";
+import { emptyRequiredMessage, flagEmptyRequiredCells } from "utils/syllabusRequired";
 
 import _ from "lodash";
 import Loading from "components/loading/Loading";
@@ -130,15 +131,8 @@ const CourseAdd = (props: Props) => {
   const pickTime: typeof setCourseTime = (next) => { setCourseTime(next); if (Array.isArray(next)) setCoursePoint(`${next.length}`); };
 
   async function submit() {
-    let filled = true;
-    document
-      .querySelectorAll("div[data-inputRequired=true]")
-      .forEach((node) => {
-        if (node.innerHTML === "" || node.innerHTML === undefined) {
-          filled = false;
-        }
-      });
-    if (filled) {
+    const missing = flagEmptyRequiredCells(); // 빈 필수 칸을 표시하고 그 칸으로(#2559)
+    if (!missing) {
       try {
         const { syllabus } = await SyllabusAPI.CSyllabus({
           data: {
@@ -181,9 +175,7 @@ const CourseAdd = (props: Props) => {
           setCourseTime([]);
         }
       }
-    } else {
-      return alert("강의계획서를 작성해주세요");
-    }
+    } else return alert(emptyRequiredMessage(missing));
   }
 
   useEffect(() => {

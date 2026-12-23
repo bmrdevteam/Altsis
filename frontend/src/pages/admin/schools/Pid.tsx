@@ -44,7 +44,6 @@ import User from "./tab/users/User";
 import Links from "./tab/Links";
 import GoalForm from "./tab/GoalForm";
 import Remove from "./tab/Remove";
-import Notifications from "./tab/Notifications";
 import BoardManagement from "./tab/BoardManagement";
 import SchoolFeatureToggle from "./tab/FeatureSettings";
 import SchoolAISettings from "./tab/AISettings/Index";
@@ -77,7 +76,7 @@ const CannotFindSchool = ({ schoolId }: { schoolId?: string }) => {
         <span
           style={{ cursor: "pointer" }}
           onClick={() => {
-            navigate("/academy/schools/add", { replace: true });
+            navigate("../schools/list", { replace: true }); // 학교 목록의 「+ 학교 추가」로(#2567)
           }}
         >
           학교 추가하기
@@ -195,7 +194,6 @@ const School = (props: Props) => {
                     ),
                     기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
-                    알림: <Notifications />,
                     학부모: (
                       <SchoolFeatureToggle
                         featureKey="parentCoursesEnabled"
@@ -267,7 +265,6 @@ const School = (props: Props) => {
                     ),
                     기록: <Archive key={recordFormKey} school={schoolData._id} />,
                     사용자: <User schoolData={schoolData} />,
-                    알림: <Notifications />,
                     학부모: (
                       <SchoolFeatureToggle
                         featureKey="parentCoursesEnabled"

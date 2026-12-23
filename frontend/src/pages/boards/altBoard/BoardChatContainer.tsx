@@ -7,6 +7,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import BoardChatTab from "./BoardChatTab";
+import { lastBoardChatRoom, useRememberedBoardChatRoom } from "./useBoardChatDraft";
 import BoardChatMemberSidebar from "./BoardChatMemberSidebar";
 import BoardChatDockedSidebar from "./BoardChatDockedSidebar";
 import BoardDMPanel from "./BoardDMPanel";
@@ -95,17 +96,14 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     if (!board._id) return;
     try {
       const suppress = suppressEnterUnreadRef.current;
-      const { rooms: loaded } = await BoardChatAPI.RBoardChatRooms({
-        params: { boardId: board._id },
-      });
-      const next = suppress
-        ? loaded.map((r) => ({ ...r, unreadCount: 0 }))
-        : loaded;
+      const { rooms: loaded } = await BoardChatAPI.RBoardChatRooms({ params: { boardId: board._id } });
+      const next = suppress ? loaded.map((r) => ({ ...r, unreadCount: 0 })) : loaded;
       if (suppress) suppressEnterUnreadRef.current = false;
       setRooms(next);
       setSelectedRoomId((prev) => {
         if (prev && next.some((r) => r._id === prev)) return prev;
         if (initialRoomId && next.some((r) => r._id === initialRoomId)) return initialRoomId;
+        const last = lastBoardChatRoom(board._id); if (last && next.some((r) => r._id === last)) return last; // 보던 방으로(#2584)
         const general = next.find((r) => r.isGeneral);
         return general?._id || next[0]?._id || null;
       });
@@ -280,6 +278,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     setRooms((prev) => prev.map((r) => (r._id === room._id ? room : r)));
   };
 
+  useRememberedBoardChatRoom(board._id, selectedRoomId);
   const selectedRoom = rooms.find((r) => r._id === selectedRoomId) || null;
   const inviteCandidates = members.filter(
     (m) => m.user !== currentUser?._id

@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
-import useLeaveGuard, { leavesPage } from "./useLeaveGuard";
+import useLeaveGuard, { leavesPage, leavesTab } from "./useLeaveGuard";
 
 let dirty = false;
 let go: (to: string) => void = () => {};
@@ -56,4 +56,12 @@ describe("useLeaveGuard", () => {
     expect(leavesPage("/edit#a", "/edit")).toBe(false);
     expect(leavesPage("/list", "/edit")).toBe(true);
   });
+});
+
+test("탭 안 편집 화면은 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2572)", () => {
+  window.history.replaceState(null, "", "/admin/schools/s1#" + encodeURIComponent("목표"));
+  expect(leavesTab({ hash: "대시보드" })).toBe(true);
+  expect(leavesTab({ hash: "목표" })).toBe(false);
+  expect(leavesTab("#" + encodeURIComponent("목표"))).toBe(false);
+  expect(leavesTab("/other")).toBe(true);
 });

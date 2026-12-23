@@ -231,7 +231,16 @@ export const dropRepeatedParagraphs = (text) => {
     if (key.length >= MIN_REPEAT) seen.add(key);
     kept.push(halveRepeated(paragraph));
   }
-  return kept.join("\n\n");
+  return dropEchoedTail(kept).join("\n\n");
+};
+
+/** 마지막 한 줄 문단의 문장이 모두 앞에 이미 있으면 뺀다(#1159: 답 끝줄이 앞에서 한 말을 되풀이). 목록·표 줄은 둔다. */
+const dropEchoedTail = (paragraphs) => {
+  const last = paragraphs[paragraphs.length - 1] || "";
+  if (paragraphs.length < 2 || last.includes("\n") || /^\s*(?:[-*|#>]|\d+[.)])/.test(last)) return paragraphs;
+  const before = keyOf(paragraphs.slice(0, -1).join(" "));
+  const parts = sentences(last.trim()).map(keyOf);
+  return parts.length && parts.every((k) => k.length >= MIN_REPEAT && before.includes(k)) ? paragraphs.slice(0, -1) : paragraphs;
 };
 
 /** 한 문단이 같은 문장 묶음 두 벌이면 한 벌만. */

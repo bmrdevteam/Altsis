@@ -164,3 +164,11 @@ describe("applyMessageEdit", () => {
     expect(next[1]).toBe(list[1]);
   });
 });
+
+test("답장에 답장하면 안의 인용 대신 답장 글을 인용하고, 주소 가운데서 자르지 않는다(#2585)", () => {
+  expect(formatQuotePreview({ content: "> 김하늘[10:00] : 원래 글\n\n고마워요" })).toBe("고마워요");
+  const long = `${"가".repeat(70)} https://example.com/very/long/path/that/goes/on`;
+  const out = formatQuotePreview({ content: long });
+  expect(out.endsWith("…")).toBe(true);
+  expect(out.includes("https://")).toBe(false);
+});

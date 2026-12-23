@@ -41,7 +41,7 @@ import {
 } from "../services/boardChat.js";
 
 import {
-  FIELD_REQUIRED,
+  FIELD_REQUIRED, FIELD_INVALID,
   FIELD_IN_USE,
   PERMISSION_DENIED,
   __NOT_FOUND,
@@ -344,6 +344,7 @@ export const duplicate = async (req, res) => {
         source.coverColor ||
         boardPresetColors[hashStringToIndex(name, boardPresetColors.length)],
       chatEnabled: source.chatEnabled !== false,
+      chatIcon: source.chatIcon, // 채팅 아이콘도 그대로(#2582)
       notificationEvents: source.notificationEvents,
       members: copyGroups(source.members),
       writers: copyGroups(source.writers),
@@ -537,13 +538,14 @@ export const update = async (req, res) => {
     if (req.body.name) board.name = req.body.name;
     if ("description" in req.body) board.description = req.body.description;
     if ("order" in req.body) board.order = req.body.order;
-    if ("contentViewMode" in req.body) {
-      const validModes = ["table", "blog"];
-      if (validModes.includes(req.body.contentViewMode)) {
-        board.contentViewMode = req.body.contentViewMode;
-      }
-    }
+    if (["table", "blog"].includes(req.body.contentViewMode)) board.contentViewMode = req.body.contentViewMode;
     if ("coverColor" in req.body) board.coverColor = req.body.coverColor || undefined;
+    // 「URL 입력」 커버(#2587): 그림 주소는 coverImage에. http(s) 주소만 받는다.
+    if ("coverImage" in req.body) {
+      const url = String(req.body.coverImage || "").trim();
+      if (url && !/^https?:\/\/\S+$/i.test(url)) return res.status(400).send({ message: FIELD_INVALID("coverImage") });
+      board.coverImage = url || undefined;
+    }
     if ("chatIcon" in req.body) board.chatIcon = normalizeBoardChatIcon(req.body.chatIcon);
     if ("notificationEvents" in req.body) {
       board.notificationEvents = req.body.notificationEvents;
@@ -1075,14 +1077,8 @@ export const updateCoverImage = async (req, res) => {
 export const deleteCoverImage = async (req, res) => {
   try {
     const board = await Board(req.user.academyId).findById(req.params._id);
-    if (!board) {
-      return res.status(404).send({ message: __NOT_FOUND("board") });
-    }
-
-    if (!canManageBoard(board, req.user)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
-    }
-
+    if (!board) return res.status(404).send({ message: __NOT_FOUND("board") });
+    if (!canManageBoard(board, req.user)) return res.status(403).send({ message: PERMISSION_DENIED });
     board.coverImage = undefined;
     await board.save();
     return res.status(200).send({});

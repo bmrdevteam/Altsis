@@ -10,6 +10,7 @@
  * | board_1                    |                   |
  * | board_1_createdAt_-1       | COMPOUND          |
  */
+import { DISPLAY_CONDITION_OPERATORS } from "../constants/displayCondition.js";
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 
@@ -108,13 +109,7 @@ const altFormFieldSchema = mongoose.Schema({
           fieldId: String,
           operator: {
             type: String,
-            enum: [
-              "equals",
-              "notEquals",
-              "contains",
-              "isEmpty",
-              "isNotEmpty",
-            ],
+            enum: DISPLAY_CONDITION_OPERATORS, // 화면과 같은 목록(#2586)
           },
           value: mongoose.Schema.Types.Mixed,
         },

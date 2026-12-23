@@ -820,7 +820,7 @@ export const duplicate = async (req, res) => {
       original,
       board,
       req.user,
-      { keepTitle: false, title: req.body?.title }
+      { keepTitle: false, title: req.body?.title, forceDraft: true } // 복제본은 비공개로 만든다(#2582)
     );
 
     return res.status(200).send({ form, sheet });

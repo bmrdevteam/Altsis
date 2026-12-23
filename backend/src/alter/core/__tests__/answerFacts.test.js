@@ -108,3 +108,9 @@ describe("답의 줄인 날짜", () => {
     expect(out).toEqual(["맡은 학생: 모두 30명", "기준: 2026 2학기"]);
   });
 });
+
+test("마지막 줄이 앞의 문장을 되풀이하면 뺀다(#1159)", () => {
+  const body = "통지표의 발급 설정은 아래와 같습니다.\n\n양식 목록에서 그 양식 줄의 「발급」 단추를 누르면 바꿀 수 있습니다.";
+  expect(dropRepeatedParagraphs(`${body}\n\n양식 목록에서 그 양식 줄의 「발급」 단추를 누르면 바꿀 수 있습니다.`)).toBe(body);
+  expect(dropRepeatedParagraphs(`${body}\n\n더 궁금한 점이 있으면 알려 주세요.`)).toBe(`${body}\n\n더 궁금한 점이 있으면 알려 주세요.`);
+});
