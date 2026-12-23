@@ -3,6 +3,7 @@
  * @namespace APIs.AltFormAPI
  * @see TAltForm in {@link Models.AltForm}
  */
+import { quizKeySignature, regradeQuizRows } from "../services/quizRegrade.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
@@ -482,6 +483,7 @@ export const update = async (req, res) => {
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
+    const quizKeyBefore = quizKeySignature(form);
 
     // 삭제된 필드 추적 (data에서 해당 키 제거용)
     const deletedFieldIds = [];
@@ -558,6 +560,7 @@ export const update = async (req, res) => {
     }
 
     await form.save();
+    if (form.settings?.quizMode && quizKeySignature(form) !== quizKeyBefore) await regradeQuizRows(AltSheetRow(req.user.academyId), form); // 정답을 고치면 낸 응답도 다시 채점(#2621)
 
     // Sheet 이름 동기화
     if ("title" in req.body) {
@@ -569,10 +572,7 @@ export const update = async (req, res) => {
 
     // 삭제된 필드의 데이터를 SheetRow에서 제거
     if (deletedFieldIds.length > 0) {
-      const unsetObj = {};
-      for (const fieldId of deletedFieldIds) {
-        unsetObj[`data.${fieldId}`] = "";
-      }
+      const unsetObj = Object.fromEntries(deletedFieldIds.map((fieldId) => [`data.${fieldId}`, ""]));
       await AltSheetRow(req.user.academyId).updateMany(
         { form: form._id },
         { $unset: unsetObj }

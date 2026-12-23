@@ -519,60 +519,8 @@ export const isFieldVisible = (field, data) => {
   return results.every((r) => r); // "and" (default)
 };
 
-/**
- * 퀴즈 자동 채점
- * @param {Object} form - AltForm 문서
- * @param {Object} data - 응답 데이터 (fieldId → value)
- * @returns {{ score: number, total: number, fieldResults: Object }}
- */
-export const gradeQuizRow = (form, data) => {
-  let score = 0;
-  let total = 0;
-  const fieldResults = {};
-
-  const gradableTypes = ["select", "radio", "checkbox", "number", "multiSelect"];
-
-  for (const field of form.fields) {
-    if (field.permission !== "respondent") continue;
-    if (field.correctAnswer === undefined || field.correctAnswer === null)
-      continue;
-    if (field.points === undefined || field.points === 0) continue;
-
-    total += field.points;
-    const fieldId = field._id.toString();
-    const answer = data[fieldId];
-
-    let isCorrect = false;
-
-    if (gradableTypes.includes(field.type)) {
-      if (
-        field.type === "checkbox" ||
-        field.type === "multiSelect"
-      ) {
-        // 배열 비교 (순서 무관)
-        const a = Array.isArray(answer) ? [...answer].sort() : [];
-        const c = Array.isArray(field.correctAnswer)
-          ? [...field.correctAnswer].sort()
-          : [field.correctAnswer];
-        isCorrect = JSON.stringify(a) === JSON.stringify(c);
-      } else if (field.type === "number") {
-        isCorrect =
-          Number(answer) === Number(field.correctAnswer);
-      } else {
-        // select, radio: 문자열 비교
-        isCorrect = String(answer ?? "") === String(field.correctAnswer);
-      }
-    }
-    // text, textarea, file 등은 자동 채점 불가 — isCorrect = false
-
-    if (isCorrect) {
-      score += field.points;
-    }
-    fieldResults[fieldId] = isCorrect;
-  }
-
-  return { score, total, fieldResults };
-};
+// 퀴즈 자동 채점은 services/quizGrade.js 한 곳(#2621).
+export { gradeQuizRow } from "./quizGrade.js";
 
 /**
  * 퀴즈/평가 모드 동시 ON 불가

@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import { answerAfterRemove, answerAfterRename, quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
@@ -696,6 +697,8 @@ const AltFormBuilder = ({
       alert(t("builder.alert.titleRequired"));
       return;
     }
+    const noKey = settings.quizMode && visibility === "public" ? quizAnswerMissing(fields) : []; // 정답 없는 문항은 공개 전에 짚는다(#2621)
+    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return;
     if (
       settings.weekdaySchedule.enabled &&
       canEnableWeekdaySchedule(settings)
@@ -1169,20 +1172,12 @@ const AltFormBuilder = ({
     );
   };
 
-  const updateOption = (
-    fieldIndex: number,
-    optionIndex: number,
-    value: string
-  ) => {
+  // 보기를 고치거나 지우면 정답도 따라간다(#2621: 옛 보기 글이 정답으로 남아 맞은 답이 오답이 됐다)
+  const updateOption = (fieldIndex: number, optionIndex: number, value: string) => {
     setFields((prev) =>
       prev.map((f, i) =>
         i === fieldIndex
-          ? {
-              ...f,
-              options: f.options?.map((o, j) =>
-                j === optionIndex ? value : o
-              ),
-            }
+          ? { ...f, options: f.options?.map((o, j) => (j === optionIndex ? value : o)), correctAnswer: answerAfterRename(f.correctAnswer, f.options?.[optionIndex] ?? "", value) }
           : f
       )
     );
@@ -1192,7 +1187,7 @@ const AltFormBuilder = ({
     setFields((prev) =>
       prev.map((f, i) =>
         i === fieldIndex
-          ? { ...f, options: f.options?.filter((_, j) => j !== optionIndex) }
+          ? { ...f, options: f.options?.filter((_, j) => j !== optionIndex), correctAnswer: answerAfterRemove(f.correctAnswer, f.options?.[optionIndex] ?? "") }
           : f
       )
     );
@@ -1520,9 +1515,7 @@ const AltFormBuilder = ({
               <select
                 className={style.fieldSubPanelSelect}
                 value={field.correctAnswer ?? ""}
-                onChange={(e) =>
-                  updateField(fieldIndex, { correctAnswer: e.target.value })
-                }
+                onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value || undefined })}
               >
                 <option value="">{t("builder.cond.pick")}</option>
                 {field.options?.map((opt, i) => (
@@ -1544,9 +1537,16 @@ const AltFormBuilder = ({
                   })
                 }
               />
+            ) : field.type === "checkbox" ? (
+              <select className={style.fieldSubPanelSelect} value={field.correctAnswer === true ? "true" : field.correctAnswer === false ? "false" : ""} onChange={(e) => updateField(fieldIndex, { correctAnswer: e.target.value ? e.target.value === "true" : undefined })}>
+                <option value="">{t("builder.cond.pick")}</option>
+                <option value="true">{t("builder.quiz.checked")}</option><option value="false">{t("builder.quiz.unchecked")}</option>
+              </select>
             ) : (
               <span className={style.fieldSubPanelHint}>
-                {t("builder.quiz.multiHint")}
+                {(field.options || []).map((opt) => (
+                  <label key={opt}><input type="checkbox" checked={Array.isArray(field.correctAnswer) && field.correctAnswer.includes(opt)} onChange={() => updateField(fieldIndex, { correctAnswer: toggleCorrectOption(field.correctAnswer, opt) })} />{opt}</label>
+                ))}
               </span>
             )}
           </div>

@@ -114,7 +114,10 @@
       "pointsUnit": "pts",
       "answer": "Answer",
       "multiHint": "Checkboxes — mark the answers on the options",
-      "manualHint": "Graded manually (no auto-grading)"
+      "manualHint": "Graded manually (no auto-grading)",
+      "checked": "Checked",
+      "unchecked": "Not checked",
+      "missingConfirm": "These questions have no answer key: {{names}}\nThey won't be graded. Publish anyway?"
     },
     "assess": {
       "title": "Grading",
