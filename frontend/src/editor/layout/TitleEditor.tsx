@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useEffect, useRef, useState } from "react";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
@@ -41,7 +42,7 @@ const TitleEditor = () => {
     if (!next) {
       useEditorStore
         .getState()
-        .showToast("제목은 비워 둘 수 없습니다.", "error");
+        .showToast(i18n.t("editor:form.titleRequired"), "error");
     } else if (next !== title) {
       useEditorStore.getState().setTitle(next);
     }
@@ -81,7 +82,7 @@ const TitleEditor = () => {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={handleKeyDown}
-          aria-label="양식 제목"
+          aria-label={i18n.t("editor:form.titleAria")}
           maxLength={200}
         />
       </div>
@@ -91,7 +92,7 @@ const TitleEditor = () => {
   if (mode !== "edit") {
     return (
       <div className={style.title}>
-        <span>{title || "제목 없음"}</span>
+        <span>{title || i18n.t("editor:form.untitled")}</span>
       </div>
     );
   }
@@ -102,9 +103,9 @@ const TitleEditor = () => {
         type="button"
         className={style.title_button}
         onClick={startEditing}
-        title="제목 바꾸기"
+        title={i18n.t("editor:form.rename")}
       >
-        <span>{title || "제목 없음"}</span>
+        <span>{title || i18n.t("editor:form.untitled")}</span>
       </button>
     </div>
   );

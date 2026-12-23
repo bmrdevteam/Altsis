@@ -1,9 +1,9 @@
+import i18n from "i18n";
 import React, { useState } from "react";
 import style from "../editor.module.scss";
 import { formatChartValue, valueDomain } from "../functions/chartData";
 import {
-  barPath,
-  fitLabel,
+  barPath, fitLabel,
   insideLabelColor,
   labelStride,
   linePath,
@@ -92,7 +92,7 @@ const CartesianChart = ({
       const total = series.reduce((a, s) => a + (s.values[i] ?? 0), 0);
       rows.push({
         color: "",
-        label: "합계",
+        label: i18n.t("editor:chart.total"),
         value: formatChartValue(total, unit),
       });
     }

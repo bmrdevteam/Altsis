@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import _ from "lodash";
 import useAPIv2 from "hooks/useAPIv2";
@@ -65,7 +66,7 @@ export function listDataSources(
   for (const s of catalog.schools) {
     sources.push({
       value: `${s.schoolId}//evaluation`,
-      label: `${s.schoolName} - 평가`,
+      label: i18n.t("editor:data.evaluationOf", { school: s.schoolName }),
     });
     for (const archive of catalog.archiveData[s._id] ?? []) {
       sources.push({

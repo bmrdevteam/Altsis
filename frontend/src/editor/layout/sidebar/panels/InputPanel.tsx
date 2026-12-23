@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import ToggleSwitch from "../../../../components/toggleSwitch/ToggleSwitch";
 import style from "../../../editor.module.scss";
@@ -18,9 +19,9 @@ const InputPanel = () => {
   const blockId = selectedBlock.id;
 
   return (
-    <Menu name="입력">
+    <Menu name={i18n.t("editor:form.input")}>
       <div className={style.item}>
-        <label>이름</label>
+        <label>{i18n.t("editor:panel.name")}</label>
         <input
           type="text"
           value={data?.name ?? ""}
@@ -32,7 +33,7 @@ const InputPanel = () => {
         />
       </div>
       <div className={style.item}>
-        <label>라벨</label>
+        <label>{i18n.t("editor:panel.label")}</label>
         <input
           type="text"
           value={data?.label ?? ""}
@@ -44,7 +45,7 @@ const InputPanel = () => {
         />
       </div>
       <div className={style.item}>
-        <label>응답 예시</label>
+        <label>{i18n.t("editor:panel.placeholder")}</label>
         <input
           type="text"
           value={data?.placeholder ?? ""}
@@ -56,7 +57,7 @@ const InputPanel = () => {
         />
       </div>
       <div className={style.item}>
-        <label>텍스트 크기</label>
+        <label>{i18n.t("editor:panel.textSize")}</label>
         <input
           type="number"
           placeholder=""
@@ -69,7 +70,7 @@ const InputPanel = () => {
         />
       </div>
       <div className={style.item}>
-        <label>필수</label>
+        <label>{i18n.t("editor:panel.required")}</label>
         <ToggleSwitch
           defaultChecked={data?.required}
           onChange={(b: boolean) => {
