@@ -8,15 +8,21 @@ import {
   normalizeApprovalValue,
   resolveCandidate,
 } from "./approvalLine.js";
+import { autoStepLabel, parseAutoStepLabel } from "./autoStepLabel.js";
 
 export const LINE_EDIT_HISTORY_MAX = 20;
-const AUTO_LABEL_SUFFIX = "차 승인";
 
-/** "3차 승인"처럼 순서로 붙인 이름이면 순서가 바뀔 때 다시 붙인다. */
-function isAutoStepLabel(label) {
-  const text = String(label || "");
-  if (!text.endsWith(AUTO_LABEL_SUFFIX)) return false;
-  return /^\d+$/.test(text.slice(0, -AUTO_LABEL_SUFFIX.length));
+/** "3차 승인"·"Approval step 3"처럼 순서로 붙인 이름이면 순서가 바뀔 때 다시 붙인다. */
+export const isAutoStepLabel = (label) => parseAutoStepLabel(label) !== null;
+
+/**
+ * 바뀐 자리의 단계 이름. 지은 이름은 그대로, 순서로 붙은 이름은 원래와 같은 꼴로 번호만 다시 붙인다.
+ * 이름이 없는 새 단계는 그 결재선이 쓰는 꼴(lineForm)을 따른다.
+ */
+function relabel(label, position, lineForm) {
+  if (!label) return autoStepLabel(position + 1, lineForm);
+  const auto = parseAutoStepLabel(label);
+  return auto ? autoStepLabel(position + 1, auto.form) : label;
 }
 
 function personOf(approver) {
@@ -132,15 +138,13 @@ export function applyApprovalLineEdit(value, field, userId, requested, candidate
     return { ok: true, changed: false, value: v, added: [], removed: [] };
   }
 
+  // 이 결재선이 쓰는 기본 이름의 꼴(첫 「순서로 붙은 이름」의 꼴). 없으면 한국어 꼴.
+  const lineForm = v.steps.map((s) => parseAutoStepLabel(s.label)).find(Boolean)?.form;
   const steps = [
     ...v.steps.slice(0, idx + 1),
     ...built.later.map(({ step }, i) => {
       const position = idx + 1 + i;
-      const label =
-        !step.label || isAutoStepLabel(step.label)
-          ? `${position + 1}${AUTO_LABEL_SUFFIX}`
-          : step.label;
-      return { ...step, order: position, label };
+      return { ...step, order: position, label: relabel(step.label, position, lineForm) };
     }),
   ];
   const added = built.later.filter((s) => s.added).map((s) => personOf(s.step.approver));

@@ -342,6 +342,14 @@
     "toolsAria": "Tools of {{name}}",
     "warningsAria": "Wording to check in {{name}}",
     "warnings": "Wording to check",
+    "warning": {
+      "hide": "Tells Alter to hide something from the user",
+      "override": "Tells Alter to ignore other instructions",
+      "system": "Refers to system instructions",
+      "outside": "Tells Alter to send something outside, or a link",
+      "confirm": "Tells Alter to act without confirmation",
+      "role": "Tells Alter to act with another role"
+    },
     "versions": "{{n}} earlier version(s)",
     "versionsAria": "Earlier versions of {{name}}",
     "compare": "Compare procedure",

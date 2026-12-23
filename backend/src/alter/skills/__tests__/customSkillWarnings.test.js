@@ -1,7 +1,25 @@
 /**
  * 사용자 정의 스킬 절차문의 숨은 지시 경고(이음오피스 9). 저장은 막지 않고 표시만 한다.
  */
-import { skillPromptWarnings } from "../customSkillWarnings.js";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { skillPromptWarnings, skillWarningLabels } from "../customSkillWarnings.js";
+
+describe("경고 이름표와 화면 사전", () => {
+  const dict = (locale) =>
+    JSON.parse(readFileSync(join(process.cwd(), `../frontend/src/i18n/locales/${locale}/settings.json`), "utf8")).skill.warning;
+
+  it("한국어 사전은 서버 이름표와 같은 글자이고, 영어 사전에 코드가 모두 있다", () => {
+    const ko = dict("ko");
+    const en = dict("en");
+    const rules = skillWarningLabels();
+    expect(Object.keys(ko).sort()).toEqual(rules.map((rule) => rule.code).sort());
+    for (const rule of rules) {
+      expect(ko[rule.code]).toBe(rule.label);
+      expect(en[rule.code]).toBeTruthy();
+    }
+  });
+});
 
 const codes = (prompt, extra = {}) => skillPromptWarnings({ name: "점검", when: "", prompt, ...extra }).map((w) => w.code);
 
