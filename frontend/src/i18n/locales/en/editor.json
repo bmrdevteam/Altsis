@@ -54,12 +54,18 @@
     "exit": "Exit",
     "fullscreen": "Full screen",
     "charCountAria": "{{n}} characters",
+    "charCountAriaOne": "{{n}} character",
+    "charCountAriaMany": "{{n}} characters",
     "chars": "{{n}} chars",
+    "charsOne": "{{n}} char",
+    "charsMany": "{{n}} chars",
     "outline": "Outline",
     "pageViewTitle": "View at paper (A4) width",
     "page": "Page",
     "print": "Print",
-    "selected": "Selected {{n}} chars"
+    "selected": "Selected {{n}} chars",
+    "selectedOne": "Selected {{n}} char",
+    "selectedMany": "Selected {{n}} chars"
   },
   "find": {
     "find": "Find",
@@ -155,6 +161,8 @@
   },
   "review": {
     "summary": "{{label}} edited {{n}} places",
+    "summaryOne": "{{label}} edited {{n}} place",
+    "summaryMany": "{{label}} edited {{n}} places",
     "revert": "Revert",
     "removed": "Removed ↶",
     "revertHere": "Revert only this"

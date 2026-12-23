@@ -29,7 +29,7 @@ import {
 } from "layout/navbar/chatUi";
 import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { MESSAGE } from "hooks/_message";
+import { MESSAGE, messageFromBody } from "hooks/_message";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
@@ -415,11 +415,7 @@ const FormAiChatField = ({
         if (!res.ok || !data?.attachment?.key || !data?.attachment?.kind) {
           const rawMessage =
             typeof data?.message === "string" ? data.message : "";
-          throw new Error(
-            MESSAGE.get(rawMessage) ||
-              rawMessage ||
-              t("aiChat.attachFailed", { name: file.name })
-          );
+          throw new Error(MESSAGE.get(rawMessage) || messageFromBody(data, t("aiChat.attachFailed", { name: file.name }), res.status));
         }
         const uploaded = data.attachment as TAIChatAttachment;
         setAttachments((prev) =>
@@ -641,7 +637,7 @@ const FormAiChatField = ({
       {disabled ? (
         <p className={style.aiChatNotice}>
           {studentTurns
-            ? t("aiChat.turns", { n: studentTurns })
+            ? t(studentTurns === 1 ? "aiChat.turnsOne" : "aiChat.turnsMany", { n: studentTurns })
             : t("aiChat.noTurns")}
         </p>
       ) : (

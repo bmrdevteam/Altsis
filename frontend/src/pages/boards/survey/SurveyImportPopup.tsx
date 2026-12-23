@@ -142,7 +142,7 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
               </p>
             )}
             <div className={style.importPreviewMeta}>
-              <span>{t("survey.import.count", { n: parsed.survey.questions.length })}</span>
+              <span>{t(parsed.survey.questions.length === 1 ? "survey.import.countOne" : "survey.import.countMany", { n: parsed.survey.questions.length })}</span>
               {parsed.survey.settings.isAnonymous && <span>{t("survey.anonymous")}</span>}
             </div>
             <div className={style.importQuestionList}>

@@ -94,7 +94,7 @@ export const formResponseCard = (
   const firstHeading = entries.length ? firstHeadingFromContent(String(byField[entries[0].fieldId] ?? "")) : "";
   const summary = [
     i18n.t("alter:response.filled", { total, n: entries.length }),
-    kept ? i18n.t("alter:response.kept", { n: kept }) : "",
+    kept ? i18n.t(kept === 1 ? "alter:response.keptOne" : "alter:response.keptMany", { n: kept }) : "",
     applied ? "" : i18n.t("alter:response.notApplied"),
   ]
     .filter(Boolean)
@@ -104,7 +104,7 @@ export const formResponseCard = (
     meta: i18n.t("alter:response.draft"),
     summary,
     checkNote: blanks.length
-      ? i18n.t(blanks.length > 3 ? "alter:response.checkMore" : "alter:response.check", { n: blanks.length, names: blanks.slice(0, 3).join(", ") })
+      ? i18n.t(blanks.length > 3 ? "alter:response.checkMore" : blanks.length === 1 ? "alter:response.checkOne" : "alter:response.checkMany", { n: blanks.length, names: blanks.slice(0, 3).join(", ") })
       : undefined,
     entries,
     sourceText: entries.map((e) => `${e.label}\n${e.text}`).join("\n\n"),

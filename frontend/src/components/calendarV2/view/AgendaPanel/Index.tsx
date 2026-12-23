@@ -25,7 +25,7 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
       <section className={style.today}>
         <div className={style.todayDate}>{i18n.t("common:cal.agenda.today", { date: todayLabel() })}</div>
         <div className={style.todayCount}>
-          {agenda.todayCount > 0 ? i18n.t("common:cal.agenda.count", { n: agenda.todayCount }) : i18n.t("common:cal.agenda.none")}
+          {agenda.todayCount > 0 ? i18n.t(agenda.todayCount === 1 ? "common:cal.agenda.countOne" : "common:cal.agenda.countMany", { n: agenda.todayCount }) : i18n.t("common:cal.agenda.none")}
         </div>
         <div className={style.todaySub}>
           {i18n.t("common:cal.agenda.weekLeft", { n: agenda.remainingThisWeek })}

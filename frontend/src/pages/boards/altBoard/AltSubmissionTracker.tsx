@@ -44,7 +44,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
     if (!status || status.unsubmitted.length === 0) return;
     if (
       !window.confirm(
-        i18n.t("forms:tracker.notifyConfirm", { n: status.unsubmitted.length })
+        i18n.t(status.unsubmitted.length === 1 ? "forms:tracker.notifyConfirmOne" : "forms:tracker.notifyConfirmMany", { n: status.unsubmitted.length })
       )
     )
       return;
@@ -104,7 +104,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
           </div>
           {outside.length > 0 && (
             <div className={style.trackerStats}>
-              {i18n.t("forms:tracker.outside", { n: outside.length, names: outside.map((u) => u.userName || u.userId).join(", ") })}
+              {i18n.t(outside.length === 1 ? "forms:tracker.outsideOne" : "forms:tracker.outsideMany", { n: outside.length, names: outside.map((u) => u.userName || u.userId).join(", ") })}
             </div>
           )}
         </div>
@@ -176,7 +176,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
             >
               {isSending
                 ? i18n.t("forms:tracker.sending")
-                : i18n.t("forms:tracker.notify", { n: status.unsubmitted.length })}
+                : i18n.t(status.unsubmitted.length === 1 ? "forms:tracker.notifyOne" : "forms:tracker.notifyMany", { n: status.unsubmitted.length })}
             </Button>
           </div>
         )}

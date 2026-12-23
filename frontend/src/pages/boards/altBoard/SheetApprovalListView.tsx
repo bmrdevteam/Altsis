@@ -1,6 +1,7 @@
 import { Ref, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
+import { messageFromBody } from "hooks/_message";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatDateTimeWithWeekday } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
@@ -67,7 +68,7 @@ type Props = {
     reason: string
   ) => Promise<{
     succeeded: { rowId: string; row: TAltSheetRow }[];
-    failed: { rowId: string; message: string }[];
+    failed: { rowId: string; message: string; code?: string; params?: Record<string, unknown> }[];
   }>;
   /** 일괄 인쇄 대상으로 체크한 문서 id (본문은 인쇄 때 따로 받는다) */
   onPrintSelectionChange?: (rowIds: string[]) => void;
@@ -317,7 +318,7 @@ const SheetApprovalView = ({
     }
     if (
       !window.confirm(
-        t(`approvalView.bulkConfirm.${status}`, { n: selectedApprovableItems.length })
+        t(`approvalView.bulkConfirm.${status}${selectedApprovableItems.length === 1 ? "One" : "Many"}`, { n: selectedApprovableItems.length })
       )
     ) {
       return;
@@ -337,12 +338,12 @@ const SheetApprovalView = ({
       setBulkReason("");
       await list.refresh();
       if (failed.length === 0) {
-        window.alert(t(`approvalView.bulkDone.${status}`, { n: succeeded.length }));
+        window.alert(t(`approvalView.bulkDone.${status}${succeeded.length === 1 ? "One" : "Many"}`, { n: succeeded.length }));
         return;
       }
       window.alert(
         t("approvalView.bulkPartial", { ok: succeeded.length, fail: failed.length }) +
-          (failed[0]?.message ? `\n${failed[0].message}` : "")
+          (failed[0]?.message ? `\n${messageFromBody(failed[0])}` : "")
       );
     } finally {
       setBusy(false);
@@ -634,8 +635,8 @@ const SheetApprovalView = ({
                           {item.attachmentCount > 0 ? (
                             <span
                               className={style.sheetApprovalAttachMark}
-                              title={t("approvalView.attachments", { n: item.attachmentCount })}
-                              aria-label={t("approvalView.attachments", { n: item.attachmentCount })}
+                              title={t(item.attachmentCount === 1 ? "approvalView.attachmentsOne" : "approvalView.attachmentsMany", { n: item.attachmentCount })}
+                              aria-label={t(item.attachmentCount === 1 ? "approvalView.attachmentsOne" : "approvalView.attachmentsMany", { n: item.attachmentCount })}
                               role="img"
                             >
                               <span aria-hidden>

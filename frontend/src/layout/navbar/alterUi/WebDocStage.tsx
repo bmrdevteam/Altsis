@@ -40,7 +40,7 @@ export const WebDocCode = ({ source }: { source: string }) => {
           </span>
         ))}
       </pre>
-      {hidden ? <div className={style.codeMore}>{i18n.t("alter:web.hiddenLines", { n: hidden.toLocaleString("ko-KR") })}</div> : null}
+      {hidden ? <div className={style.codeMore}>{i18n.t(hidden === 1 ? "alter:web.hiddenLinesOne" : "alter:web.hiddenLinesMany", { n: hidden.toLocaleString("ko-KR") })}</div> : null}
     </>
   );
 };

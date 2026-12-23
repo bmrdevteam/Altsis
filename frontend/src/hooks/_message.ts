@@ -41,10 +41,15 @@ const isCodeShape = (text: string) => /^[A-Z0-9_.]+$/.test(text);
 const isEnglishScreen = () => i18n.language === "en";
 
 type TResponse = { status?: number; message?: unknown; code?: unknown; params?: unknown };
+/** 응답 본문 하나(`{ message, code, params }`)를 읽는다. 일괄 처리 결과의 실패 항목도 같은 꼴이다. */
+function bodyOf(body: unknown, status?: number): TResponse {
+  const data = body && typeof body === "object" ? (body as TResponse) : {};
+  return { status, message: data.message, code: data.code, params: data.params };
+}
 function responseOf(err: unknown): TResponse {
   if (!err || typeof err !== "object") return {};
   const res = (err as { response?: { status?: number; data?: TResponse } }).response;
-  return { status: res?.status, message: res?.data?.message, code: res?.data?.code, params: res?.data?.params };
+  return bodyOf(res?.data, res?.status);
 }
 const textOf = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 
@@ -82,16 +87,27 @@ function englishFor(res: TResponse, message: string, fallback?: string): string 
   return englishForSentence(res, message) ?? fallback ?? i18n.t("common:errKind.request");
 }
 
+function textFor(res: TResponse, fallback?: string): string {
+  const message = textOf(res.message);
+  if (!message) return fallback ?? unknownMessage();
+  return isEnglishScreen() ? englishFor(res, message, fallback) : message;
+}
+
 /**
  * 서버가 보낸 글을 알림창에 그대로 띄우던 자리의 통로.
  * 한국어 화면: 응답의 message 그대로(없으면 fallback, 그것도 없으면 「알 수 없는 에러」).
  * 영어 화면: 코드는 사전·일반 문구로, 문장은 code의 사전 글로. 없으면 fallback 또는 영어 일반 문구.
  */
 export function messageFromResponse(err: unknown, fallback?: string): string {
-  const res = responseOf(err);
-  const message = textOf(res.message);
-  if (!message) return fallback ?? unknownMessage();
-  return isEnglishScreen() ? englishFor(res, message, fallback) : message;
+  return textFor(responseOf(err), fallback);
+}
+
+/**
+ * 응답 본문 하나를 화면 글로. 성공 응답 안의 실패 항목(`failed[]`의 `{ message, code, params }`)이나
+ * fetch로 받은 오류 본문처럼 axios 오류 꼴이 아닌 자리에서 쓴다. 규칙은 messageFromResponse와 같다.
+ */
+export function messageFromBody(body: unknown, fallback?: string, status?: number): string {
+  return textFor(bodyOf(body, status), fallback);
 }
 
 /** `응답의 message || err.message || fallback` 꼴이던 도우미의 통로. 응답에 글이 없으면 err.message를 본다. */

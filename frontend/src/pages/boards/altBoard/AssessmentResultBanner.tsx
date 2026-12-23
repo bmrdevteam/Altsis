@@ -73,7 +73,7 @@ const AssessmentResultBanner = ({ form, assessment }: Props) => {
                         <span key={rid} className={style.assessmentResultLevelChip}>
                           {rubric?.title ? `${rubric.title}: ` : ""}
                           {rg.levelLabel}
-                          {rg.score != null ? i18n.t("forms:misc.result.paren", { n: rg.score }) : ""}
+                          {rg.score != null ? i18n.t(rg.score === 1 ? "forms:misc.result.parenOne" : "forms:misc.result.parenMany", { n: rg.score }) : ""}
                         </span>
                       );
                     })}

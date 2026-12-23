@@ -54,12 +54,18 @@
     "exit": "나가기",
     "fullscreen": "전체 화면",
     "charCountAria": "글자 수 {{n}}",
+    "charCountAriaOne": "글자 수 {{n}}",
+    "charCountAriaMany": "글자 수 {{n}}",
     "chars": "{{n}}자",
+    "charsOne": "{{n}}자",
+    "charsMany": "{{n}}자",
     "outline": "개요",
     "pageViewTitle": "종이(A4) 너비로 보기",
     "page": "쪽",
     "print": "인쇄",
-    "selected": "고름 {{n}}자"
+    "selected": "고름 {{n}}자",
+    "selectedOne": "고름 {{n}}자",
+    "selectedMany": "고름 {{n}}자"
   },
   "find": {
     "find": "찾기",
@@ -155,6 +161,8 @@
   },
   "review": {
     "summary": "{{label}} 수정 {{n}}곳",
+    "summaryOne": "{{label}} 수정 {{n}}곳",
+    "summaryMany": "{{label}} 수정 {{n}}곳",
     "revert": "되돌리기",
     "removed": "지워짐 ↶",
     "revertHere": "이곳만 되돌리기"

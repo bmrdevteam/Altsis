@@ -447,7 +447,7 @@ const QuestionField = ({
               } ${readOnly ? style.readonly : ""}`}
               onClick={() => !readOnly && onAnswer({ value: v })}
               disabled={readOnly}
-              aria-label={t("survey.r.star", { n: v })}
+              aria-label={t(v === 1 ? "survey.r.starOne" : "survey.r.starMany", { n: v })}
               tabIndex={0}
             >
               ★

@@ -929,7 +929,7 @@ const AltSheetView = ({
     if (
       approvalPrintIds.length > 30 &&
       !window.confirm(
-        t("sheet.print.confirmDocs", { n: approvalPrintIds.length })
+        t(approvalPrintIds.length === 1 ? "sheet.print.confirmDocsOne" : "sheet.print.confirmDocsMany", { n: approvalPrintIds.length })
       )
     ) {
       return;
@@ -965,7 +965,7 @@ const AltSheetView = ({
     if (
       batchPrintRows.length > 30 &&
       !window.confirm(
-        t("sheet.print.confirmRows", { n: batchPrintRows.length })
+        t(batchPrintRows.length === 1 ? "sheet.print.confirmRowsOne" : "sheet.print.confirmRowsMany", { n: batchPrintRows.length })
       )
     ) {
       return;
@@ -1513,11 +1513,11 @@ const AltSheetView = ({
     if (dataRows.length === 0) return alert(t("sheet.csv.nothing"));
     try {
       const plan = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows, dryRun: true } });
-      const miss = plan.unmatched?.length ? t("sheet.csv.unmatched", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
-      if (!window.confirm(t("sheet.csv.confirmImport", { n: plan.created, miss }))) return;
+      const miss = plan.unmatched?.length ? t(plan.unmatched.length === 1 ? "sheet.csv.unmatchedOne" : "sheet.csv.unmatchedMany", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
+      if (!window.confirm(t(plan.created === 1 ? "sheet.csv.confirmImportOne" : "sheet.csv.confirmImportMany", { n: plan.created, miss }))) return;
       const { rows: newRows, created } = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows } });
       setRows((prev) => [...prev, ...newRows]);
-      alert(t("sheet.csv.imported", { n: created }));
+      alert(t(created === 1 ? "sheet.csv.importedOne" : "sheet.csv.importedMany", { n: created }));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -2206,12 +2206,12 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {t("sheet.list.itemCount", { n: form.fields.filter((f) => f.type !== "content").length })}
+                            {t((form.fields.filter((f) => f.type !== "content").length) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: form.fields.filter((f) => f.type !== "content").length })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
                               {form.settings.allowMultipleResponses
-                                ? t("sheet.list.responses", { n: form.responseCount })
+                                ? t(form.responseCount === 1 ? "sheet.list.responsesOne" : "sheet.list.responsesMany", { n: form.responseCount })
                                 : t("sheet.list.submitters", { n: form.responseCount })}
                             </span>
                           )}
@@ -2328,7 +2328,7 @@ const AltSheetView = ({
         : "";
     const rowExtra =
       stats.rowCount !== stats.respondentCount
-        ? t("sheet.summary.rows", { n: stats.rowCount })
+        ? t(stats.rowCount === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: stats.rowCount })
         : "";
     return userLabel + filtered + rowExtra;
   };
@@ -2353,7 +2353,7 @@ const AltSheetView = ({
             : "";
         const rowExtra =
           filteredRows.length !== uniqueUsers
-            ? t("sheet.summary.rows", { n: filteredRows.length })
+            ? t(filteredRows.length === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: filteredRows.length })
             : "";
         return userLabel + filtered + rowExtra;
       })();

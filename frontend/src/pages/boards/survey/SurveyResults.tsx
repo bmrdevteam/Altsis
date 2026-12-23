@@ -160,7 +160,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
     <div>
       <div className={style.resultSummaryBar}>
         <span className={style.resultSummaryText}>
-          <Trans t={t} i18nKey="survey.res.total" values={{ n: stats.totalResponses }} components={{ b: <strong /> }} />
+          <Trans t={t} i18nKey={stats.totalResponses === 1 ? "survey.res.totalOne" : "survey.res.totalMany"} values={{ n: stats.totalResponses }} components={{ b: <strong /> }} />
         </span>
         <Button
           type="hover"
@@ -180,7 +180,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
             <div className={style.resultQuestionHeader}>
               <span className={style.resultTitle}>{q.title}</span>
               <span className={style.resultAnswerCount}>
-                {t("survey.res.respondents", { n: qStats.totalAnswers })}
+                {t(qStats.totalAnswers === 1 ? "survey.res.respondentsOne" : "survey.res.respondentsMany", { n: qStats.totalAnswers })}
               </span>
             </div>
 
@@ -209,7 +209,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
             {q.type === "fileUpload" && (
               <div>
                 <div className={style.textResponseCount}>
-                  {t("survey.res.files", { n: qStats.totalFiles || 0 })}
+                  {t((qStats.totalFiles || 0) === 1 ? "survey.res.filesOne" : "survey.res.filesMany", { n: qStats.totalFiles || 0 })}
                 </div>
                 <button
                   type="button"
@@ -306,7 +306,7 @@ const RatingResult = ({ qStats }: { qStats: TSurveyQuestionStats }) => {
               </span>
             ))}
           </div>
-          <span className={style.averageLabel}>{i18n.t("boards:survey.res.respondents", { n: total })}</span>
+          <span className={style.averageLabel}>{i18n.t(total === 1 ? "boards:survey.res.respondentsOne" : "boards:survey.res.respondentsMany", { n: total })}</span>
         </div>
       </div>
       <div className={style.barChartContainer}>
@@ -397,7 +397,7 @@ const TextResult = ({
   return (
     <div>
       <div className={style.textResponseCount}>
-        {i18n.t("boards:survey.res.answers", { n: qStats.totalAnswers })}
+        {i18n.t(qStats.totalAnswers === 1 ? "boards:survey.res.answersOne" : "boards:survey.res.answersMany", { n: qStats.totalAnswers })}
       </div>
 
       {/* 미리보기 (접힌 상태에서 최대 2개) */}

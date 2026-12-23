@@ -179,7 +179,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                 {" "}
                 {t("app.linked", { names: (bundle?.collections || []).map((item: Collection) => item.label || item.name).join(", ") || t("app.noCollections") })}
                 {" · "}
-                {t("app.fileCount", { n: bundle?.assetCount ?? 0 })}
+                {t((bundle?.assetCount ?? 0) === 1 ? "app.fileCountOne" : "app.fileCountMany", { n: bundle?.assetCount ?? 0 })}
               </p>
             <div className={style.templateGrid}>
               {TEMPLATES.map((item) => (
