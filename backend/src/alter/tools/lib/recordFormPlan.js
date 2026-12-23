@@ -4,7 +4,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { recordsLine } from "./recordTallies.js";
+import { filledRecord, recordsLine } from "./recordTallies.js";
 import { otherWorkNote } from "./otherWork.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
@@ -82,14 +82,6 @@ export const loadSchool = async (ctx, schoolId) => {
   return School(ctx.academyId).findById(schoolId).select("formArchive deletedFormArchive").lean();
 };
 
-const filled = (value) => {
-  if (value == null) return false;
-  if (typeof value === "string") return value.trim() !== "";
-  if (Array.isArray(value)) return value.some(filled);
-  if (typeof value === "object") return Object.values(value).some(filled);
-  return true;
-};
-
 /** 이 항목(칸을 주면 그 칸)에 값이 있는 학생 기록 수. 기록은 암호화되어 있어 lean 없이 읽는다. */
 const countRecords = async (ctx, schoolId, itemLabel, fieldLabel = "") => {
   if (ctx.deps?.countRecords) return ctx.deps.countRecords(itemLabel, fieldLabel);
@@ -99,8 +91,8 @@ const countRecords = async (ctx, schoolId, itemLabel, fieldLabel = "") => {
   for (const doc of docs) {
     const entry = doc?.data?.[itemLabel];
     if (!fieldLabel) {
-      if (filled(entry)) count += 1;
-    } else if (Array.isArray(entry) ? entry.some((row) => filled(row?.[fieldLabel])) : filled(entry?.[fieldLabel])) {
+      if (filledRecord(entry)) count += 1;
+    } else if (Array.isArray(entry) ? entry.some((row) => filledRecord(row?.[fieldLabel])) : filledRecord(entry?.[fieldLabel])) {
       count += 1;
     }
   }

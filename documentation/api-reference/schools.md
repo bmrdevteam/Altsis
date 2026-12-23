@@ -309,6 +309,8 @@ PUT /api/schools/:_id/deletedFormArchive/:label/restore
 | `_id` | `string` | 학교 ObjectId |
 | `label` | `string` | 복원할 양식의 라벨 |
 
+완전 삭제를 시작한 양식(`purgingAt`)은 `409 FORM_ARCHIVE_PURGING`으로 거절합니다.
+
 ### 삭제된 양식 영구 삭제
 
 ```
@@ -316,6 +318,8 @@ DELETE /api/schools/:_id/deletedFormArchive/:label
 ```
 
 **권한**: `admin` 또는 `manager`
+
+그 학교 모든 학생의 이 양식 값을 지운 뒤에 양식을 휴지통에서 뺍니다. 중간에 실패하면 양식이 휴지통에 남고, 다시 부르면 이어서 지웁니다. 올린 파일 자체는 저장소에 남습니다.
 
 #### 경로 파라미터
 

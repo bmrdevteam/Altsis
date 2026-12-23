@@ -4,6 +4,7 @@
  * 실시간 보기와 발급본이 같은 자료를 내도록 서버 한 곳(services/docData.js)에서 이 함수들로 만든다.
  */
 import _ from "lodash";
+import { withoutRowIds } from "../services/archiveMerge.js";
 import {
   isStudentEditableField,
   isStudentViewField,
@@ -167,7 +168,7 @@ export const pickArchive = (data, allowed) => {
   return Object.fromEntries(
     Object.keys(source)
       .filter((label) => !allowed || allowed.has(label))
-      .map((label) => [label, source[label]])
+      .map((label) => [label, withoutRowIds(source[label])])
   );
 };
 

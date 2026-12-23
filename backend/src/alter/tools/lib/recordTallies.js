@@ -1,3 +1,5 @@
+import { withoutRowIds } from "../../../services/archiveMerge.js";
+
 const filled = (value) => {
   if (value == null) return false;
   if (typeof value === "string") return value.trim() !== "";
@@ -5,6 +7,9 @@ const filled = (value) => {
   if (typeof value === "object") return Object.values(value).some(filled);
   return true;
 };
+
+/** 기록 값에 글이 하나라도 있는지. 줄 번호는 값이 아니라 빼고 본다. */
+export const filledRecord = (value) => filled(withoutRowIds(value));
 
 /**
  * 항목마다 값이 든 학생 기록 수(목록 보기용, #1488). 목록이 양식 정의만 보여 「몇 건씩 있어?」에 모델이
@@ -16,8 +21,8 @@ const tallyItems = async (ctx, schoolId, items) => {
   const loadDocs = ctx.deps?.loadArchiveDocs || (async () => (await import("../../../models/index.js")).Archive(ctx.academyId).find({ school: schoolId }));
   const docs = await loadDocs(schoolId);
   return items.map((item) => {
-    const values = docs.map((doc) => doc?.data?.[item.label]).filter(filled);
-    const rows = item.dataType === "array" ? values.reduce((sum, value) => sum + (Array.isArray(value) ? value.filter(filled).length : 0), 0) : null;
+    const values = docs.map((doc) => doc?.data?.[item.label]).filter(filledRecord);
+    const rows = item.dataType === "array" ? values.reduce((sum, value) => sum + (Array.isArray(value) ? withoutRowIds(value).filter(filled).length : 0), 0) : null;
     return { students: values.length, rows };
   });
 };

@@ -74,7 +74,7 @@ const plan = async (ctx, data) => {
     const who = matchArchiveStudent(bare, entry.student);
     if (who.row) needed.set(idText(who.row), mine.find((reg) => idText(reg) === idText(who.row)));
   }
-  const values = needed.size ? await loadData(ctx, [...needed.values()], item.label) : new Map();
+  const values = needed.size ? await loadData(ctx, [...needed.values()], item) : new Map();
   const rows = mine.map((reg) => toRow(reg, values.get(idText(reg))));
   const others = found.others.map((reg) => toRow(reg, undefined));
   const { changes, kept, problems, issues, append } = planArchiveSave({ item, rows, entries: data.entries, overwrite: data.overwrite === true, others, selfOnly: scope === "self" });
@@ -161,7 +161,7 @@ const saveStudentRecords = defineTool({
       if (!reg) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 학생 등록이나 권한이 바뀌었습니다. 다시 요청해 주세요.");
       return reg;
     });
-    const values = await loadData(ctx, regs, item.label);
+    const values = await loadData(ctx, regs, item);
     const append = String(item.dataType || "array") === "array";
     const changes = data.entries.map((one) => {
       const current = values.get(String(one.student));
@@ -190,8 +190,8 @@ const saveStudentRecords = defineTool({
     let saved = 0;
     for (const { registration, row, fields } of grouped.values()) {
       try {
-        // 화면처럼 그 학생 기록을 열고(없으면 화면과 같이 만든다) 이 항목 값에 바꾼 칸만 얹어 저장한다.
-        await writeArchiveItem({ api, user: ctx.user, registration, label: item.label, next: (current) => nextArchiveData(item, current, fields, row), forbidden, callController, AlterError });
+        // 화면처럼 그 학생 기록을 열고(없으면 화면과 같이 만든다) 바꾼 칸만 얹어 저장한다.
+        await writeArchiveItem({ api, user: ctx.user, registration, item, base: values.get(registration), next: (current) => nextArchiveData(item, current, fields, row), forbidden, callController, AlterError });
         saved += 1;
       } catch (caught) {
         // 화면이 403이면 양식 권한 길이 없는 것이다(이 학생·이 항목). 칸·값 문제와 섞지 않는다.
@@ -205,7 +205,7 @@ const saveStudentRecords = defineTool({
       summary: `${append ? appendedText(item, changes, labels) : `학생 기록 「${item.label}」 ${labels} 칸에 ${new Set(changes.map((one) => one.registration)).size}명 저장했습니다.`}${scope === "self" ? "" : ` ${SCREEN_PICK}`}`,
       links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label, [...new Set(changes.map((one) => one.registration))]) }],
       refresh: "archives",
-      expect: { label: item.label, append, changes: changes.map(({ registration, label, value, before, row }) => ({ registration, label, value, before, ...(row ? { row } : {}) })) },
+      expect: { label: item.label, dataType: item.dataType, append, changes: changes.map(({ registration, label, value, before, row }) => ({ registration, label, value, before, ...(row ? { row } : {}) })) },
     };
   },
   // 저장 뒤 다시 읽기(#879): 그 학생들 기록을 다시 읽어 칸 값(여러 줄이면 늘어난 줄)을 본다.
@@ -215,7 +215,7 @@ const saveStudentRecords = defineTool({
     const target = await loadTarget(ctx);
     if (target.error) return null;
     const ids = new Set(expect.changes.map((one) => one.registration));
-    const values = await loadData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect.label);
+    const values = await loadData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect);
     const miss = expect.changes.filter((one) => {
       const current = values.get(one.registration);
       if (one.row) return !(Array.isArray(current) && String(current[one.row - 1]?.[one.label] ?? "") === String(one.value));

@@ -50,10 +50,10 @@ const plan = async (ctx, data) => {
   const found = resolveArchiveItem(await loadArchiveTarget(ctx), data.item, ctx.user?._id);
   if (found.error) return found;
   const { item, scope, mine } = found;
-  const values = await loadArchiveData(ctx, mine, item.label);
+  const values = await loadArchiveData(ctx, mine, item);
   const rows = mine.map((reg) => toRow(reg, values.get(idText(reg))));
   const others = found.others.map((reg) => toRow(reg, undefined));
-  return { item, ...planArchiveRemoval({ item, rows, entries: data.entries, others, selfOnly: scope === "self" }) };
+  return { item, values, ...planArchiveRemoval({ item, rows, entries: data.entries, others, selfOnly: scope === "self" }) };
 };
 
 const problemLine = (problems) => (problems.length ? ` 지우지 못하는 것: ${problems.slice(0, 5).join("; ")}${problems.length > 5 ? ` 외 ${problems.length - 5}건` : ""}.` : "");
@@ -105,7 +105,7 @@ const removeStudentRecords = defineTool({
   async commit(ctx, data, { pin } = {}) {
     const result = await plan(ctx, data);
     if (result.error) throw new AlterError(result.code === "NOT_FOUND" ? "NOT_FOUND" : "NO_PERMISSION_PATH", 403, result.error);
-    const { item, changes, problems, append } = result;
+    const { item, values, changes, problems, append } = result;
     // 카드의 학생·줄이 그대로 다시 골라져야 하고, 그 학생들 값이 카드를 만들 때와 같아야 지운다(그새 줄이 늘면 번호가 밀린다).
     if (problems.length || changes.length !== data.entries.length || (pin && archiveRemovalPin(changes) !== pin)) {
       throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 그 학생 기록이 바뀌었습니다. 지금 값을 다시 보고 요청해 주세요.");
@@ -115,7 +115,7 @@ const removeStudentRecords = defineTool({
     let done = 0;
     for (const change of changes) {
       try {
-        await writeArchiveItem({ api, user: ctx.user, registration: change.registration, label: item.label, next: (current) => nextRemovedData(item, current, change), forbidden, callController, AlterError });
+        await writeArchiveItem({ api, user: ctx.user, registration: change.registration, item, base: values.get(change.registration), next: (current) => nextRemovedData(item, current, change), forbidden, callController, AlterError });
         done += 1;
       } catch (caught) {
         const err = caught?.status === 403 ? new AlterError("NO_PERMISSION_PATH", 403, caught.message) : caught;
@@ -127,7 +127,7 @@ const removeStudentRecords = defineTool({
       summary: `학생 기록 「${item.label}」에서 ${done}명 ${append ? "고른 줄을 뺐습니다" : "고른 칸을 비웠습니다"}: ${changes.map((one) => `${one.studentName}(${one.removed.join(", ")})`).join("; ")}`.slice(0, 400),
       links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label) }],
       refresh: "archives",
-      expect: { label: item.label, append, changes: changes.map(({ registration, indexes, fields, before }) => ({ registration, indexes, fields, before })) },
+      expect: { label: item.label, dataType: item.dataType, append, changes: changes.map(({ registration, indexes, fields, before }) => ({ registration, indexes, fields, before })) },
     };
   },
   // 지운 뒤 다시 읽기: 여러 줄이면 줄 수가 줄었는지, 한 줄이면 칸이 비었는지 본다.
@@ -137,7 +137,7 @@ const removeStudentRecords = defineTool({
     const target = await loadArchiveTarget(ctx);
     if (target.error) return null;
     const ids = new Set(expect.changes.map((one) => one.registration));
-    const values = await loadArchiveData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect.label);
+    const values = await loadArchiveData(ctx, target.regs.filter((reg) => ids.has(idText(reg))), expect);
     const miss = expect.changes.filter((one) => {
       const current = values.get(one.registration);
       const before = JSON.parse(one.before || "null");

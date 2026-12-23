@@ -121,6 +121,7 @@ const formArchiveItemSchema = mongoose.Schema(
  * @prop {"undefined"|"view"} authParent="undefined" - 학부모가 자녀의 이 기록을 볼 수 있는지
  * @prop {"undefined"|"viewAndEdit"} authManager="undefined"
  * @prop {Date} deletedAt - 삭제된 시점
+ * @prop {Date} purgingAt - 완전 삭제를 시작한 시점(학생 값을 지우는 중이거나 지우다 멈춤). 있으면 복원하지 못한다
  *
  */
 const deletedFormArchiveItemSchema = mongoose.Schema(
@@ -149,6 +150,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
       default: "undefined",
     },
     deletedAt: { type: Date, default: Date.now },
+    purgingAt: Date,
   },
   { _id: false }
 );
