@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import {
   useParams,
@@ -52,7 +53,7 @@ const UrlContextSync = () => {
           return;
         }
       }
-      alert("잘못된 접근입니다.");
+      alert(i18n.t("common:util.badAccess"));
       navigate("/login", { replace: true });
       return;
     }
@@ -62,7 +63,7 @@ const UrlContextSync = () => {
         s.schoolId === urlSchoolId || String(s.school) === String(urlSchoolId)
     );
     if (!matchedSchool) {
-      alert("해당 학교에 접근 권한이 없습니다.");
+      alert(i18n.t("common:util.noSchoolAccess"));
       if (currentSchool?.schoolId) {
         navigate(`/${currentUser.academyId}/${currentSchool.schoolId}/`, {
           replace: true,
@@ -81,7 +82,7 @@ const UrlContextSync = () => {
     changingRef.current = true;
     void changeSchool(matchedSchool.school)
       .catch(() => {
-        alert("학교 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
+        alert(i18n.t("common:util.schoolLoadFailed"));
       })
       .finally(() => {
         changingRef.current = false;

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 export type AppPlatform = "ios" | "android" | "desktop";
 
 export type AppBrowser =
@@ -75,7 +76,7 @@ export function detectAppInstallContext(
 export function appPlatformLabel(platform: AppPlatform): string {
   if (platform === "ios") return "iPhone / iPad";
   if (platform === "android") return "Android";
-  return "컴퓨터";
+  return i18n.t("common:util.computer");
 }
 
 export function appBrowserLabel(browser: AppBrowser): string {
@@ -84,7 +85,7 @@ export function appBrowserLabel(browser: AppBrowser): string {
   if (browser === "edge") return "Edge";
   if (browser === "samsung") return "Samsung Internet";
   if (browser === "firefox") return "Firefox";
-  return "브라우저";
+  return i18n.t("common:util.browser");
 }
 
 export function readDisplayMode(
