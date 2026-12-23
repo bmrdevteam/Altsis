@@ -65,3 +65,10 @@ test("탭 안 편집 화면은 다른 탭(# 변경)으로 가는 것도 떠나�
   expect(leavesTab("#" + encodeURIComponent("목표"))).toBe(false);
   expect(leavesTab("/other")).toBe(true);
 });
+
+test("설정 화면처럼 ?tab=만 바뀌는 탭 이동도 떠나는 것으로 본다(#2650)", () => {
+  window.history.replaceState(null, "", "/alt/settings?tab=memory");
+  expect(leavesTab({ pathname: "/alt/settings", search: "?tab=skills", hash: "" })).toBe(true);
+  expect(leavesTab("?tab=skills")).toBe(true);
+  expect(leavesTab({ pathname: "/alt/settings", search: "?tab=memory&q=1", hash: "" })).toBe(false);
+});
