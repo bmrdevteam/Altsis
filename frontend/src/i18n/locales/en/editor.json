@@ -412,7 +412,9 @@
     "legend": "Legend",
     "grid": "Grid lines",
     "smooth": "Smooth line",
-    "tableBelow": "Table below"
+    "tableBelow": "Table below",
+    "other": "Other",
+    "sampleItem": "Item {{n}}"
   },
   "form": {
     "clickUpload": "Click to upload an image",
