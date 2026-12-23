@@ -249,3 +249,8 @@ describe("generated snapshot", () => {
     expect(extra).toContain("docs/alt-board-form-manual.md");
   });
 });
+
+test("저장소 기준 상대 경로도 안내 키로 읽는다(#2634)", () => {
+  const allowed = new Set(["user-guide/approval.md", "docs/alt-board-form-manual.md"]);
+  expect(resolveGuideHref("docs/alt-board-form-manual.md", "../documentation/user-guide/approval.md#결재-보기", allowed)).toBe("user-guide/approval.md");
+});

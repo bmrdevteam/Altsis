@@ -2,7 +2,7 @@
 
 글 에디터의 목표는 워드 편집기 수준의 완성도다. 기능 수가 아닌 네 가지 구조로 접근한다.
 
-코딩 규칙은 [`frontend/src/components/markdown/AGENTS.md`](../../frontend/src/components/markdown/AGENTS.md)에 있다.
+코딩 규칙은 저장소의 `frontend/src/components/markdown/AGENTS.md`에 있다.
 
 ## 네 가지 원칙
 
