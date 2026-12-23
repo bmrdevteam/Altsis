@@ -23,7 +23,7 @@
       "maxLength": 60
     },
     "url": {
-      "description": "링크 주소(add, update). https://로 시작",
+      "description": "링크 주소(add, update)",
       "type": "string",
       "maxLength": 500
     },
