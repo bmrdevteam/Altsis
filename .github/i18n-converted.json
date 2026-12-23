@@ -1121,7 +1121,8 @@
       "{{}}#문서"
     ],
     "겹친 템플릿을 온전한 두 문장으로 나눔(common:defaultName.imported·importedN) — utils/formImport.ts": [
-      "{{}} (가져옴${n > 1 ?"
+      "{{}} (가져옴${n > 1 ?",
+      "{{}} (가져옴{{}}` : \"\"})"
     ]
   }
 }
