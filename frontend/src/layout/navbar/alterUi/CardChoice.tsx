@@ -1,7 +1,6 @@
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import { cardChoiceOf, pickCardChoice, usableChoice } from "./cardChoice";
-import { confirmLabel } from "./confirmLabels";
 
 type Props = { cardId: string; choice: unknown };
 
@@ -12,7 +11,7 @@ const CardChoice = ({ cardId, choice }: Props) => {
   if (!shown) return null;
   return (
     <label className={style.confirmDetailNote}>
-      {confirmLabel(shown.label)}{" "}
+      {shown.label}{" "}
       <select
         value={value}
         onChange={(e) => {
@@ -22,7 +21,7 @@ const CardChoice = ({ cardId, choice }: Props) => {
       >
         {shown.options.map((opt) => (
           <option key={opt.key} value={opt.key}>
-            {confirmLabel(opt.label)}
+            {opt.label}
           </option>
         ))}
       </select>

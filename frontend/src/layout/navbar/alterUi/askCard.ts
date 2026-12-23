@@ -1,5 +1,3 @@
-import i18n from "i18n";
-import { DEFAULT_LOCALE } from "i18n/locale";
 import { KIND_LABEL, type TAiTaskKind } from "./aiTask";
 
 /** 에이전트가 되묻는 선택지 카드(ask_user). 대화 안에 문장 + 작은 선택지로 보인다. */
@@ -26,8 +24,6 @@ export type TAlterAskCard = {
 /** 서버 core/decideForMe.js와 같은 글자. 누르면 이 말을 보내고, 그 턴은 다시 묻지 않는다. */
 export const DECIDE_FOR_ME_LABEL = "알아서 정해 줘";
 export const DECIDE_FOR_ME_TEXT = "알아서 정해 주세요";
-/** 단추에 보일 이름. 한국어 화면은 서버와 같은 글자 그대로, 다른 언어 화면만 사전. 누르면 보내는 말(TEXT)은 그대로다. */
-export const decideForMeName = () => (i18n.language === DEFAULT_LOCALE ? DECIDE_FOR_ME_LABEL : i18n.t("alter:ask.decideForMe"));
 
 const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
   const row = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
