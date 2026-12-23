@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import { useBoardChatDraft } from "./useBoardChatDraft";
 import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
@@ -136,23 +137,12 @@ const BoardChatTab = ({
         dataExpand: opts?.dataExpand,
       }),
   });
-  const notice = useBoardChatNotice({
-    boardId: board._id,
-    roomId,
-    room,
-    socket,
-    onRoomUpdated,
-  });
+  const notice = useBoardChatNotice({ boardId: board._id, roomId, room, socket, onRoomUpdated });
   const attach = useBoardChatFileAttach({ boardId: board._id, roomId, setMessages });
   const threads = useBoardChatThreads({ roomId, socket, setMessages });
   const edit = useBoardChatEdit({
-    boardId: board._id,
-    roomId,
-    input: newMessage,
-    setInput: setNewMessage,
-    setMessages,
-    onNoticeChange: notice.setNotice,
-    focusInput: () => setInputFocusNonce((n) => n + 1),
+    boardId: board._id, roomId, input: newMessage, setInput: setNewMessage, setMessages, messages,
+    onNoticeChange: notice.setNotice, focusInput: () => setInputFocusNonce((n) => n + 1),
   });
   const { newBelow, handleScroll: trackScroll, jumpToLatest, flashMessage } =
     useBoardChatScroll({
@@ -164,13 +154,14 @@ const BoardChatTab = ({
       resetKey: roomId,
     });
 
+  const draft = useBoardChatDraft(roomId, newMessage, !!edit.editing); // 방마다 쓰던 글(#2584)
   // Load messages for selected room
   useEffect(() => {
     if (!board._id || !roomId) return;
 
     setIsLoading(true);
     setMessages([]);
-    setNewMessage("");
+    setNewMessage(draft.restore()); // 이 방에서 쓰던 글을 잇는다(#2584)
     setTypingUsers([]);
     setHasMore(true);
     setShowSearch(false);
@@ -340,6 +331,7 @@ const BoardChatTab = ({
   });
 
   const handleReply = (message: TChatMessage) => {
+    if (edit.editing) edit.cancel(); // 고치는 중이면 고치기를 먼저 끝낸다: 답장이 원래 메시지를 바꾸지 않게(#2585)
     const prefix = formatQuotePrefix(
       message.senderName,
       message,
@@ -392,8 +384,11 @@ const BoardChatTab = ({
 
   // 찾기 결과로 옮겨 간다. 아직 안 불러온 옛 메시지면 거기까지 더 불러온다(최대 600개).
   const handleJumpToMessage = async (
-    target: Pick<TChatMessage, "_id" | "createdAt">
-  ) => {
+    found: Pick<TChatMessage, "_id" | "createdAt" | "threadParent">
+  ): Promise<boolean> => {
+    const parentId = found.threadParent; // 찾은 것이 스레드 답글이면 그 글로 가서 스레드를 연다(#2588)
+    if (parentId) return handleJumpToMessage({ _id: parentId, createdAt: messages.find((m) => m._id === parentId)?.createdAt || found.createdAt }).finally(() => threads.open(parentId));
+    const target = found;
     if (flashMessage(target._id)) return true;
     let loaded = messages;
     for (let round = 0; round < 6 && loaded.length > 0; round += 1) {
@@ -701,8 +696,7 @@ const BoardChatTab = ({
           onPaste={attach.onPaste}
           onKeyDown={edit.keyDownWhileEditing(handleSend)}
           placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
-          disabled={busy}
-          sendDisabled={busy || (!newMessage.trim() && !attach.pendingFile)}
+          sendDisabled={busy /* 보내는 동안 입력칸은 그대로 둔다: 끄면 커서가 빠졌다(#2588) */ || (!newMessage.trim() && !attach.pendingFile)}
           sendActive={!!(newMessage.trim() || attach.pendingFile)}
           sendTitle={edit.editing ? "수정" : "전송"}
           focusNonce={inputFocusNonce}

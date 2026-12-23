@@ -124,12 +124,8 @@ const Season = (props: Props) => {
     useState<boolean>(false);
 
   const onClickAddHandler = async () => {
-    if (inputRef.current.year === "") {
-      return alert("학년도를 입력해주세요");
-    }
-    if (inputRef.current.term === "") {
-      return alert("학기를 입력해주세요");
-    }
+    if (inputRef.current.year === "") return alert("학년도를 입력해주세요");
+    if (inputRef.current.term === "") return alert("학기를 입력해주세요");
 
     if (periodBackwards(inputRef.current.period)) return alert(PERIOD_BACKWARDS_MESSAGE);
     try {

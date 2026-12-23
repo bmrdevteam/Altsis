@@ -3921,6 +3921,7 @@ export default function useAPIv2() {
       order?: number;
       contentViewMode?: "table" | "gallery" | "blog";
       coverColor?: string;
+      coverImage?: string;
       notificationEvents?: TBoardNotificationEvents;
       chatEnabled?: boolean; chatIcon?: string;
     };

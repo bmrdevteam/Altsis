@@ -81,6 +81,7 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import SettingsHint from "./SettingsHint";
+import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 
 const ACCESS_GROUP_ITEMS = [
   { id: "manager" as const, label: "관리자" },
@@ -404,6 +405,8 @@ const AltFormBuilder = ({
   const [showTracker, setShowTracker] = useState(false);
   const [currentFormId, setCurrentFormId] = useState(formId);
   const [isDirty, setIsDirty] = useState(false);
+  // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
+  useLeaveGuard(() => isDirty, true, LEAVE_MESSAGE, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(LEAVE_MESSAGE)) && onBack();
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!formId);
   const [restrictMembers, setRestrictMembers] = useState(false);
@@ -3244,7 +3247,7 @@ const AltFormBuilder = ({
       {!isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={onBack}>
+            <button className={style.backBtn} onClick={leaveBuilder}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>
@@ -3263,10 +3266,7 @@ const AltFormBuilder = ({
         <div className={`${style.gfCard} ${style.titleCard}`}>
           {isModernStyle && (
             <div className={style.subPageBackRow}>
-              <button
-                type="button"
-                className={`${style.backBtn} ${style.rendererCardBack}`}
-                onClick={onBack}
+              <button type="button" className={`${style.backBtn} ${style.rendererCardBack}`} onClick={leaveBuilder}
                 title="활동 목록으로"
                 aria-label="활동 목록으로"
               >

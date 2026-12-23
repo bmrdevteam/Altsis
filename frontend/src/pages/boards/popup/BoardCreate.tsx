@@ -19,6 +19,7 @@ import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
 import CourseCoverImageEditor from "pages/courses/view/CourseCoverImageEditor";
+import { saveBoardCover } from "./saveBoardCover";
 import { TBoardContentViewMode, TBoardScope } from "types/board";
 import { getBoardPlaceholderColor } from "utils/boardCoverColor";
 import bStyle from "../boards.module.scss";
@@ -92,21 +93,8 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
         },
       });
 
-      // 이미지 파일이 있으면 업로드
-      if (coverFileRef.current) {
-        const formData = new FormData();
-        formData.append("img", coverFileRef.current);
-        await BoardAPI.UBoardCoverImage({
-          params: { _id: board._id },
-          data: formData,
-        });
-      } else if (coverUrlRef.current) {
-        // URL 이미지인 경우 coverImage로 직접 저장
-        await BoardAPI.UBoard({
-          params: { _id: board._id },
-          data: { coverColor: coverUrlRef.current },
-        });
-      }
+      // 커버 그림(파일·주소)은 관리 창과 같은 저장으로(#2587)
+      await saveBoardCover(BoardAPI, board._id, { file: coverFileRef.current, url: coverUrlRef.current });
 
       alert("보드가 생성되었습니다.");
       setState(false);

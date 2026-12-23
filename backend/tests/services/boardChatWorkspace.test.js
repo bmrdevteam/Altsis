@@ -28,6 +28,7 @@ describe("buildRoomMessageQuery", () => {
     expect(query.content).toEqual({ $regex: "회의\\(3시\\)", $options: "i" });
     expect(query.isDeleted).toEqual({ $ne: true });
     expect(query.messageType).toBe("text");
+    expect("threadParent" in query).toBe(false); // 찾기는 스레드 답글도(#2588)
   });
 });
 
