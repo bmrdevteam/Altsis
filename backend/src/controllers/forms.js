@@ -5,7 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import {
-  FIELD_IN_USE,
+  FIELD_IN_USE, FIELD_INVALID,
   FIELD_REQUIRED,
   PERMISSION_DENIED,
   __NOT_FOUND,
