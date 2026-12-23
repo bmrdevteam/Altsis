@@ -55,14 +55,15 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--primary-color);
+    outline: 2px solid var(--accent-1);
     outline-offset: 2px;
   }
 }
 
 .option_active,
 .option_active:hover {
-  background: var(--primary-color);
+  // 단추(Button)와 같은 바탕·글자 색 짝을 쓴다 — 어두운 테마에서도 글자가 읽힌다.
+  background: var(--btn-color-1);
   color: var(--btn-text-color-1);
   font-weight: 600;
 }
