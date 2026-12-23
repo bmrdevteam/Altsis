@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { SUPPORTED_LOCALES } from "i18n/locale";
 import type { TGoalDisplay } from "./goals";
 
 export type TSchoolFormArchiveField = {
@@ -178,13 +180,35 @@ export type TSchool = {
   aiConfig?: TSchoolAiConfig;
 };
 
-export const authTeacherTextMap: Map<TAuthTeacher, string> = new Map([
-  ["undefined", "미설정"],
-  ["viewAndEditStudents", "모든 학생 조회 및 수정"],
-  ["viewAndEditMyStudents", "담당 학생 조회 및 수정"],
-  ["viewStudents", "모든 학생 조회만"],
-  ["viewMyStudents", "담당 학생 조회만"],
-]);
+/**
+ * 권한 값(저장되는 키)과 화면 이름. 이름은 그릴 때 화면 언어의 사전에서 찾는다.
+ * 표(tableV2)의 고르기 칸은 글자만 주고받으므로, 받은 이름은 authKeyOfLabel로 값으로 되돌린다
+ * (어느 언어의 이름이든 받는다 — 그리는 사이에 화면 언어가 바뀌어도 값을 잃지 않는다).
+ */
+const AUTH_LABEL_KEYS = {
+  undefined: "common:perm.unset",
+  view: "common:perm.view",
+  viewAndEdit: "common:perm.viewAndEdit",
+  viewAndEditStudents: "common:perm.viewAndEditStudents",
+  viewAndEditMyStudents: "common:perm.viewAndEditMyStudents",
+  viewStudents: "common:perm.viewStudents",
+  viewMyStudents: "common:perm.viewMyStudents",
+} as const;
+type TAuthValue = keyof typeof AUTH_LABEL_KEYS;
+
+const authLabel = (value?: string): string =>
+  i18n.t(AUTH_LABEL_KEYS[(value && value in AUTH_LABEL_KEYS ? value : "undefined") as TAuthValue]);
+
+const authKeyOfLabel = <K extends TAuthValue>(values: readonly K[], text: string): K | undefined =>
+  values.find((value) => SUPPORTED_LOCALES.some((lng) => i18n.t(AUTH_LABEL_KEYS[value], { lng }) === text));
+
+export const AUTH_TEACHER_VALUES: readonly TAuthTeacher[] = ["undefined", "viewAndEditStudents", "viewAndEditMyStudents", "viewStudents", "viewMyStudents"];
+export const AUTH_STUDENT_VALUES: readonly TAuthStudent[] = ["undefined", "view", "viewAndEdit"];
+export const AUTH_MANAGER_VALUES: readonly TAuthManager[] = ["undefined", "viewAndEdit"];
+export const AUTH_PARENT_VALUES: readonly TAuthParent[] = ["undefined", "view"];
+
+/** 고르기 칸에 넣을 이름 목록(지금 화면 언어) */
+export const authOptionLabels = (values: readonly TAuthValue[]): string[] => values.map(authLabel);
 
 /**
  * 교사 권한 값의 뜻: 범위(all 그 학기 학생 전부, mine 담임·부담임 학생)와 쓰기 여부.
@@ -210,59 +234,17 @@ export const teacherArchiveAccess = (
     canEdit: false,
   };
 
-export const getAuthTeacherText = (text: TAuthTeacher) => {
-  return authTeacherTextMap.get(text) ?? "미설정";
-};
+export const getAuthTeacherText = (value: TAuthTeacher) => authLabel(value);
+export const getAuthTeacher = (text: string) =>
+  text === "" ? undefined : authKeyOfLabel(AUTH_TEACHER_VALUES, text) ?? "undefined";
 
-const textAuthTeacherMap: Map<string, string> = new Map();
-authTeacherTextMap.forEach((value, key) => textAuthTeacherMap.set(value, key));
+export const getAuthStudentText = (value: TAuthStudent) => authLabel(value);
+export const getAuthStudent = (text: string) =>
+  text === "" ? undefined : authKeyOfLabel(AUTH_STUDENT_VALUES, text) ?? "undefined";
 
-export const getAuthTeacher = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthTeacherMap.get(text) ?? "undefined") as TAuthTeacher;
-};
+export const getAuthManagerText = (value: TAuthManager) => authLabel(value);
+export const getAuthManager = (text: string) =>
+  text === "" ? undefined : authKeyOfLabel(AUTH_MANAGER_VALUES, text) ?? "undefined";
 
-export const authStudentTextMap: Map<TAuthStudent, string> = new Map([
-  ["undefined", "미설정"],
-  ["view", "조회"],
-  ["viewAndEdit", "조회 및 수정"],
-]);
-export const getAuthStudentText = (text: TAuthStudent) => {
-  return authStudentTextMap.get(text) ?? "미설정";
-};
-
-const textAuthStudentMap: Map<string, string> = new Map(
-  Array.from(authStudentTextMap).reverse()
-);
-authStudentTextMap.forEach((value, key) => textAuthStudentMap.set(value, key));
-
-export const getAuthStudent = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthStudentMap.get(text) ?? "undefined") as TAuthStudent;
-};
-
-export const authManagerTextMap: Map<TAuthManager, string> = new Map([
-  ["undefined", "미설정"],
-  ["viewAndEdit", "조회 및 수정"],
-]);
-
-export const getAuthManagerText = (text: TAuthManager) => {
-  return authManagerTextMap.get(text) ?? "미설정";
-};
-
-const textAuthManagerMap: Map<string, string> = new Map();
-authManagerTextMap.forEach((value, key) => textAuthManagerMap.set(value, key));
-
-export const getAuthManager = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthManagerMap.get(text) ?? "undefined") as TAuthManager;
-};
-
-export const authParentTextMap: Map<TAuthParent, string> = new Map([
-  ["undefined", "미설정"],
-  ["view", "조회"],
-]);
-export const getAuthParentText = (text?: TAuthParent) =>
-  (text && authParentTextMap.get(text)) ?? "미설정";
-export const getAuthParent = (text: string): TAuthParent =>
-  text === "조회" ? "view" : "undefined";
+export const getAuthParentText = (value?: TAuthParent) => authLabel(value);
+export const getAuthParent = (text: string): TAuthParent => authKeyOfLabel(AUTH_PARENT_VALUES, text) ?? "undefined";

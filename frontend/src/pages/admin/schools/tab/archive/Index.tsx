@@ -14,10 +14,8 @@ import {
   TSchoolFormArchive,
   TSchoolFormArchiveItem,
   TDeletedSchoolFormArchive,
-  authStudentTextMap,
-  authTeacherTextMap,
-  authManagerTextMap,
-  authParentTextMap,
+  AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES,
+  authOptionLabels,
   getAuthParent,
   getAuthParentText,
   getAuthStudent,
@@ -237,7 +235,7 @@ function Archive(props: Props) {
               textAlign: "center",
               width: "180px",
               type: "select",
-              option: Array.from(authTeacherTextMap.values()),
+              option: authOptionLabels(AUTH_TEACHER_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.studentPerm"),
@@ -247,7 +245,7 @@ function Archive(props: Props) {
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: Array.from(authStudentTextMap.values()),
+              option: authOptionLabels(AUTH_STUDENT_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.parentPerm"),
@@ -257,7 +255,7 @@ function Archive(props: Props) {
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: Array.from(authParentTextMap.values()),
+              option: authOptionLabels(AUTH_PARENT_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.adminPerm"),
@@ -267,7 +265,7 @@ function Archive(props: Props) {
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: Array.from(authManagerTextMap.values()),
+              option: authOptionLabels(AUTH_MANAGER_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.dataType"),

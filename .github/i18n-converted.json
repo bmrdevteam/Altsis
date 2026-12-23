@@ -526,6 +526,13 @@
     "frontend/src/layout/navbar/ChatFileStorage.tsx",
     "frontend/src/layout/navbar/ChatMessageContent.tsx",
     "frontend/src/layout/navbar/Navbar.tsx",
+    "frontend/src/utils/formImport.ts",
+    "frontend/src/utils/formRubricJson.ts",
+    "frontend/src/utils/seasonPeriod.ts",
+    "frontend/src/index.tsx",
+    "frontend/src/types/schools.ts",
+    "frontend/src/utils/alterScheduleLabel.ts",
+    "frontend/src/hooks/useLeaveGuard.ts",
     "frontend/src/layout/navbar/alterUi/answerExport.ts",
     "frontend/src/layout/navbar/alterUi/draftPreview.ts",
     "frontend/src/components/markdown/extensions/mathExtension.ts",
@@ -1103,6 +1110,10 @@
       ": \"\"} 먼저 저장했어요.",
       "이 응답을 여신 뒤에${when ?",
       ": \"\"} 다른 곳에서 먼저 저장됐어요."
+    ],
+    "겹친 템플릿을 온전한 두 문장으로 나눔(common:defaultName.imported·importedN) — utils/formImport.ts": [
+      "{{}} (가져옴${n > 1 ?",
+      "{{}} (가져옴{{}}` : \"\"})"
     ],
     "주소 해시·탭 키(화면 문구 아님): 탭 키 상수로 바꿈(#2687 뒤처리) — pages/courses/courseTabKeys.ts, pages/boards/boardListTabs.ts, pages/admin/schools/schoolTabs.ts, pages/userSearchResult/userSearchTabs.ts, utils/boardTabs.ts. 옛 한글 해시는 legacy로 계속 열림": [
       "/courses#수강 현황",

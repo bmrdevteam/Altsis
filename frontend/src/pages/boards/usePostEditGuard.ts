@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import useLeaveGuard, { LEAVE_MESSAGE } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage } from "hooks/useLeaveGuard";
 import { TBoardMembers } from "types/board";
 import { TPostAttachment, TPostUpdateData } from "types/post";
 import { postConflictMessage, readPostConflict } from "utils/postConflict";
@@ -83,7 +83,7 @@ export default function usePostEditGuard(input: Input) {
       baseRevisionRef.current = revision ?? 0;
     },
     /** 주소가 바뀌지 않는 이동(끼워 쓴 화면의 뒤로) 전에 묻는다. 나가도 되면 true */
-    confirmLeave: () => !isDirty() || window.confirm(LEAVE_MESSAGE),
+    confirmLeave: () => !isDirty() || window.confirm(leaveMessage()),
     /** 새 글을 만들었으니 편집 화면으로 옮길 때 묻지 않는다 */
     markCreated: () => {
       savedRef.current = true;

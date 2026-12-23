@@ -107,7 +107,7 @@ import {
 import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -1058,8 +1058,8 @@ const AltSheetView = ({
   const currentDocRow = useDocViewRow(filteredRows, docIndex, viewMode === "doc", rowLoader);
   // 저장하지 않은 채점·편집이 있으면 응답을 넘기거나 나가기 전에 묻는다(#2612)
   const docDirty = () => viewMode === "doc" && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
-  const confirmLeaveDoc = () => !docDirty() || window.confirm(LEAVE_MESSAGE);
-  useLeaveGuard(docDirty, true, LEAVE_MESSAGE, leavesTab);
+  const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
+  useLeaveGuard(docDirty, true, undefined, leavesTab);
 
   const schoolRole = currentRegistration?.role || null;
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
