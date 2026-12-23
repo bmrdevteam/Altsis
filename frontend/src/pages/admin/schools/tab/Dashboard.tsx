@@ -457,7 +457,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
       <div className={style.storageHero}>
         <span className={style.storageHeroValue}>{formatBytes(totalSize)}</span>
         <span className={style.storageHeroMeta}>
-          {i18n.t("admin:dashboard.objects", { n: formatNumber(totalCount) })}
+          {i18n.t(totalCount === 1 ? "admin:dashboard.objectsOne" : "admin:dashboard.objectsMany", { n: formatNumber(totalCount) })}
         </span>
       </div>
 
