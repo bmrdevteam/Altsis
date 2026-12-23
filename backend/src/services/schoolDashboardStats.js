@@ -5,8 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import { AIUsageLog, Registration, RequestStat, Season, Syllabus } from "../models/index.js";
-import { profileS3, profileBucket } from "../_s3/profileBucket.js";
-import { fileS3, fileBucket } from "../_s3/fileBucket.js";
+import { sumAcademyStorageBytes } from "./academyStorage.js";
 import { TOKENS_PER_ALT } from "./aiUsageQuota.js";
 import {
   aggregateAiDaily,
@@ -144,76 +143,9 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
   // ── 3. S3 Storage Stats (academy-wide) ──
   let storageStats = [];
   if (withStorage) try {
-    const categories = [
-      {
-        name: "프로필 이미지",
-        s3: profileS3,
-        bucket: profileBucket,
-        prefix: `original/${academyId}/`,
-      },
-      {
-        name: "채팅 파일",
-        s3: fileS3,
-        bucket: fileBucket,
-        prefix: `${academyId}/chat/`,
-      },
-      {
-        name: "게시판 첨부파일",
-        s3: fileS3,
-        bucket: fileBucket,
-        prefix: `${academyId}/posts/`,
-      },
-      {
-        name: "설문 파일",
-        s3: fileS3,
-        bucket: fileBucket,
-        prefix: `${academyId}/survey/`,
-      },
-      {
-        name: "기록 파일",
-        s3: fileS3,
-        bucket: fileBucket,
-        prefix: `${academyId}/archive/`,
-      },
-      {
-        name: "AI 참고자료",
-        s3: fileS3,
-        bucket: fileBucket,
-        prefix: `${academyId}/ai-ref/`,
-      },
-    ];
-
-    storageStats = await Promise.all(
-      categories.map(async (cat) => {
-        let totalSize = 0;
-        let count = 0;
-        let ContinuationToken;
-
-        try {
-          do {
-            const response = await cat.s3
-              .listObjectsV2({
-                Bucket: cat.bucket,
-                Prefix: cat.prefix,
-                ContinuationToken,
-              })
-              .promise();
-
-            for (const obj of response.Contents || []) {
-              totalSize += obj.Size;
-              count++;
-            }
-            ContinuationToken = response.NextContinuationToken;
-          } while (ContinuationToken);
-        } catch (err) {
-          logger.warn(
-            `dashboard S3 listing failed (${cat.name}): ${err.message}`
-          );
-        }
-
-        return { name: cat.name, count, totalSize };
-      })
-    );
+    // 관리 > 플랜의 저장 용량과 같은 분류·합계를 쓴다(#2572: 대시보드만 분류 여섯 개로 따로 세어 합계가 달랐다).
+    const { categories } = await sumAcademyStorageBytes(academyId);
+    storageStats = categories.map((c) => ({ name: c.name, count: c.count, totalSize: c.totalBytes }));
   } catch (err) {
     logger.warn(`dashboard storage stats unavailable: ${err.message}`);
   }

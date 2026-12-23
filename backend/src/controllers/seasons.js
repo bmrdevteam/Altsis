@@ -29,7 +29,7 @@ import {
 } from "../services/seasonPermissions.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { listSeasonRegistrationsFor } from "../services/registrationAccess.js";
-import { setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
+import { periodBackwards, setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
 import {
   SeasonService,
   addSeasonPermissionException,
@@ -198,13 +198,9 @@ export const create = async (req, res) => {
     }
     if ("period" in req.body) {
       for (let field of ["start", "end"]) {
-        if (
-          field in req.body.period &&
-          !validate("dateText", req.body.period[field])
-        ) {
-          return res.status(400).send({ message: FIELD_INVALID(field) });
-        }
+        if (field in req.body.period && !validate("dateText", req.body.period[field])) return res.status(400).send({ message: FIELD_INVALID(field) });
       }
+      if (periodBackwards(req.body.period)) return res.status(400).send({ message: FIELD_INVALID("end") }); // 끝이 시작보다 앞섬(#2567)
     }
 
     const admin = req.user;
@@ -650,12 +646,10 @@ export const inactivate = async (req, res) => {
  */
 export const updatePeriod = async (req, res) => {
   try {
-    if ("start" in req.body && !validate("dateText", req.body.start)) {
-      return res.status(400).send({ message: FIELD_INVALID("start") });
+    for (const field of ["start", "end"]) {
+      if (field in req.body && !validate("dateText", req.body[field])) return res.status(400).send({ message: FIELD_INVALID(field) });
     }
-    if ("end" in req.body && !validate("dateText", req.body.end)) {
-      return res.status(400).send({ message: FIELD_INVALID("end") });
-    }
+    if (periodBackwards(req.body)) return res.status(400).send({ message: FIELD_INVALID("end") }); // 끝이 시작보다 앞섬(#2567)
 
     const season = await Season(req.user.academyId).findById(req.params._id);
     if (!season) {

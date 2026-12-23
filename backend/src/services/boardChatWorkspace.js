@@ -14,9 +14,10 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * 스레드 답글은 원글 아래 스레드에서만 보이므로 뺀다.
  */
 export const buildRoomMessageQuery = (roomId, { before, q } = {}) => {
-  const query = { room: roomId, threadParent: null };
-  if (before) query.createdAt = { $lt: new Date(before) };
   const text = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
+  // 방 목록은 스레드 답글을 빼지만, 찾기는 스레드 답글도 찾는다(#2588). 화면은 찾은 답글의 스레드를 연다.
+  const query = text ? { room: roomId } : { room: roomId, threadParent: null };
+  if (before) query.createdAt = { $lt: new Date(before) };
   if (text) {
     query.content = { $regex: escapeRegex(text), $options: "i" };
     query.isDeleted = { $ne: true };

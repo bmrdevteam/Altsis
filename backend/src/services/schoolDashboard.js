@@ -189,7 +189,7 @@ export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
     .slice(0, topN);
 
   const byFeatureList = [...byFeature.values()]
-    .map(withAlts)
+    .map((row) => ({ ...withAlts(row), label: aiFeatureLabel(row.feature) })) // 화면 말은 서버 표 하나로(#2572)
     .sort((a, b) => b.totalTokens - a.totalTokens);
 
   return {
@@ -220,6 +220,7 @@ const AI_FEATURE_LABELS = {
   document_draft: "문서 초안",
   document_review: "문서 검토",
   activity_draft: "활동 초안",
+  skill_review: "스킬 결과 점검",
   unknown: "기타",
 };
 
