@@ -8,6 +8,7 @@
 
 import { NO_CLASH } from "./timeClash.js";
 import { seoulParts } from "./wallTime.js";
+import { rememberJoined, saidOf, saidPartsWithout, sayAs } from "../../core/say.js";
 
 const SHOWN = 3;
 
@@ -41,13 +42,17 @@ export const batchClashLine = (spans = []) => {
     return `「${title}」(${seoulParts(new Date(span.start)).time}~${seoulParts(new Date(span.end)).time})`;
   });
   const rest = spans.length > SHOWN ? ` 외 ${spans.length - SHOWN}건` : "";
-  return ` 이 카드에 함께 담긴 일정과 시간이 겹칩니다: ${shown.join(", ")}${rest}.`;
+  const text = ` 이 카드에 함께 담긴 일정과 시간이 겹칩니다: ${shown.join(", ")}${rest}.`;
+  return sayAs(text, rest ? "say.note.batchClashMore" : "say.note.batchClash", { list: shown.join(", "), ...(rest ? { n: spans.length - SHOWN } : {}) }).text;
 };
 
 const rewrite = (text, line, { trim = false } = {}) => {
   const base = String(text || "");
   const cleared = trim ? base.replace(NO_CLASH.trim(), "").trim() : base.replace(NO_CLASH, "").trimEnd();
-  return trim ? `${cleared}${line}`.trim() : `${cleared}${line}`;
+  const out = trim ? `${cleared}${line}`.trim() : `${cleared}${line}`;
+  // 고쳐 쓴 글의 종류: 원래 조각에서 「겹치는 일정 없음」을 빼고 겹침 조각을 잇는다(글은 위 그대로).
+  rememberJoined(out, saidPartsWithout(base, "say.note.noClash"), saidOf(line));
+  return out;
 };
 
 /**

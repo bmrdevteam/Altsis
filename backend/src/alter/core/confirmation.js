@@ -5,7 +5,7 @@
 
 import { createHash, randomBytes } from "crypto";
 import { choiceNote, publicChoice } from "./cardChoice.js";
-import { cleanSayMap } from "./say.js";
+import { cleanSayMap, saidOf } from "./say.js";
 
 const STAGES = new Set(["propose", "propose_execute", "before_execute", "before_apply"]);
 
@@ -127,7 +127,8 @@ export const cardDetails = (details) => {
       if (!fields.length) return null;
       const title = clip(group?.title, 40);
       const note = clip(group?.note, 400);
-      const i18n = cleanSayMap(group?.i18n, ["title", "note"]);
+      // 주석·제목이 say·sayJoin으로 만든 글이면 그 종류를 알아본다(잘리지 않은 글만 — 잘리면 글이 달라 찾지 못한다).
+      const i18n = cleanSayMap({ title: saidOf(title), note: saidOf(note), ...(group?.i18n || {}) }, ["title", "note"]);
       const tool = TOOL_ID.test(String(group?.tool || "")) ? String(group.tool) : "";
       return { ...(title ? { title } : {}), ...(group?.danger ? { danger: true } : {}), fields, ...(note ? { note } : {}), ...(tool ? { tool } : {}), ...(i18n ? { i18n } : {}) };
     })
@@ -139,7 +140,9 @@ export const publicConfirmation = (record, { title = "", summary = "", summaryLi
   if (!record) return null;
   const table = cardDetails(details);
   // 제목·요약의 종류와 값(다른 언어 화면용). 고르는 칸 주석이 붙은 요약은 글이 달라지므로 싣지 않는다.
-  const said = cleanSayMap(choiceNote(record.payload?.choice) ? { title: i18n?.title } : i18n, ["title", "summary"]);
+  // 도구가 싣지 않았어도 say·sayJoin으로 만든 제목·요약이면 그 종류를 알아본다.
+  const known = { title: saidOf(title), summary: saidOf(summary), ...(i18n || {}) };
+  const said = cleanSayMap(choiceNote(record.payload?.choice) ? { title: known.title } : known, ["title", "summary"]);
   return {
     id: record.id,
     stage: record.stage,

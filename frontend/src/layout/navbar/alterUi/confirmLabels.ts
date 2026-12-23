@@ -17,7 +17,7 @@
 import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
-import { hasHangul, sayText, systemParts, type TSay, type TSystemParts } from "./say";
+import { hasHangul, sayPartial, sayText, systemParts, type TSay, type TSystemParts } from "./say";
 import words from "./serverWords.json";
 
 const has = (table: Record<string, string>, text: string) => Object.prototype.hasOwnProperty.call(table, text);
@@ -83,7 +83,7 @@ export const confirmLabel = (label: string, card?: TCardLike, groupTitle?: strin
 };
 
 /** 항목 값. 서버가 종류를 덧붙인 고정 값(「학교 일정」 등)만 화면 언어로, 그 밖은 사용자 글일 수 있어 그대로. */
-export const confirmValue = (value: string, say?: TSay): string => (korean() ? value : sayText(say) || value);
+export const confirmValue = (value: string, say?: TSay): string => (korean() || sayPartial(say) ? value : sayText(say) || value);
 
 /** 덩이 주석(겹침 같은 사실 문단). 다른 언어 화면에서 옮길 글이 없으면 안내 한 줄과 펼쳐 볼 원문을 돌려준다(감추지 않는다). */
 export const confirmNote = (note: string | undefined | null, say?: TSay): TSystemParts =>

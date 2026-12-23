@@ -14,7 +14,7 @@ import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
 import { alterErrorText } from "./alterError";
-import { hasHangul, koreanScreen, sayText, type TSay } from "./say";
+import { hasHangul, koreanScreen, sayPartial, sayText, type TSay } from "./say";
 
 type P = Record<string, any>;
 
@@ -185,7 +185,7 @@ const resultLine = (say: TSay): string => {
 export const resultOriginal = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null }): string => {
   const says = msg.contentSay;
   if (koreanScreen() || msg.notice?.length || !Array.isArray(says) || !says.some((say) => sayText(say))) return "";
-  return says.some((say) => say?.more === true) && hasHangul(msg.content) ? msg.content : "";
+  return says.some(sayPartial) && hasHangul(msg.content) ? msg.content : "";
 };
 
 /**

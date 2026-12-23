@@ -8,7 +8,10 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SAYINGS } from "../../core/sayings.js";
-import { cleanSay, cleanSayList, saidOf, savedSay, say, sayAs, sayField, sayWith } from "../../core/say.js";
+import { cleanSay, cleanSayList, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith } from "../../core/say.js";
+import { clashLine, NO_CLASH, similarLine } from "../lib/timeClash.js";
+import { withBatchClashes } from "../lib/batchClash.js";
+import { eventLabel } from "../lib/personalEventPlan.js";
 import { UNCHECKED_TEXT, UNCONFIRMED_TEXT } from "../lib/verifySaved.js";
 import { RECHECK_OK_TEXT } from "../writeRecheck.js";
 import { confirmationReply } from "../../skills/confirmationReply.js";
@@ -63,6 +66,66 @@ describe("결과 글이 종류의 글보다 많은 것을 말할 때의 표시(m
   });
 });
 
+describe("이어 만든 글(sayJoin): 틀 문장 + 덧붙는 사실들의 조각 목록", () => {
+  test("글은 조각을 그대로 이은 것이고, 종류는 조각 목록이다(모르는 조각이 있으면 more)", () => {
+    const pieces = [` ${say("say.note.noCategory", { name: "행사" }).text}`, "", ` ${say("say.note.schoolEvent").text}`, NO_CLASH];
+    const text = sayJoin(pieces);
+    expect(text).toBe(" 「행사」 분류가 없어 분류 없이 넣습니다. 학교 일정이라 이 학교 사람 모두의 캘린더에 보입니다. 학교 전체 알림은 보내지 않습니다. 이 시간에 겹치는 다른 일정은 없습니다.");
+    expect(saidOf(text)).toEqual({ parts: [{ key: "say.note.noCategory", params: { name: "행사" } }, { key: "say.note.schoolEvent", params: {} }, { key: "say.note.noClash", params: {} }] });
+    // 이어 만든 글을 다시 이으면 조각은 한 겹으로 펴진다
+    const again = sayJoin([text, " 사용자 글이 섞인 사실."]);
+    expect(again).toBe(`${text} 사용자 글이 섞인 사실.`);
+    expect(saidOf(again)).toMatchObject({ more: true, parts: [{ key: "say.note.noCategory" }, { key: "say.note.schoolEvent" }, { key: "say.note.noClash" }] });
+    expect(saidOf(sayJoin(["아무 종류도 없는 글", "또 하나"]))).toBeUndefined();
+    expect(cleanSay({ parts: [{ key: "say.note.noClash" }, { key: "나쁜 키" }, { parts: [] }] })).toEqual({ parts: [{ key: "say.note.noClash", params: {} }], more: true });
+  });
+
+  test("겹침 문장: 글자는 그대로이고 목록·남은 수가 값으로 실린다", () => {
+    const at = (h) => new Date(`2026-12-24T${h}:00+09:00`);
+    const events = [1, 2, 3, 4].map((n) => ({ title: `회의${n}`, start: at("10:00"), end: at("11:00") }));
+    const list = "「회의1」(10:00~11:00), 「회의2」(10:00~11:00), 「회의3」(10:00~11:00)";
+    expect(clashLine(events)).toBe(` 이 시간과 겹치는 일정: ${list} 외 1건.`);
+    expect(saidOf(clashLine(events))).toEqual({ key: "say.note.clashMore", params: { list, n: 1 } });
+    expect(saidOf(clashLine(events.slice(0, 1)))).toEqual({ key: "say.note.clash", params: { list: "「회의1」(10:00~11:00)" } });
+    expect(similarLine(events, "회의1")).toBe(" 이 가운데 「회의1」은 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.");
+    expect(saidOf(similarLine(events, "회의1"))).toEqual({ key: "say.note.similar", params: { title: "회의1" } });
+  });
+
+  test("함께 담긴 일정끼리 겹치면 주석의 「겹치는 일정 없음」 조각이 겹침 조각으로 바뀐다", () => {
+    const span = (title, from, to) => ({ title, start: new Date(`2026-12-24T${from}:00+09:00`), end: new Date(`2026-12-24T${to}:00+09:00`) });
+    const note = sayJoin([` ${say("say.note.schoolEvent").text}`, NO_CLASH]).trim();
+    const items = [
+      { summary: `개인 일정을 추가합니다.${NO_CLASH}`, card: { fields: [], note }, span: span("가", "10:00", "11:00") },
+      { summary: `개인 일정을 추가합니다.${NO_CLASH}`, card: { fields: [], note }, span: span("나", "10:30", "11:30") },
+    ];
+    const [first] = withBatchClashes(items);
+    expect(first.card.note).toBe("학교 일정이라 이 학교 사람 모두의 캘린더에 보입니다. 학교 전체 알림은 보내지 않습니다. 이 카드에 함께 담긴 일정과 시간이 겹칩니다: 「나」(10:30~11:30).");
+    expect(saidOf(first.card.note)).toEqual({ parts: [{ key: "say.note.schoolEvent", params: {} }, { key: "say.note.batchClash", params: { list: "「나」(10:30~11:30)" } }] });
+  });
+
+  test("일정 날짜 글: 글자는 그대로이고 날짜 값(ISO)이 실린다 — 반복이 붙은 글은 값으로 옮기지 않는다", () => {
+    const timed = { start: new Date("2026-12-24T07:00:00Z"), end: new Date("2026-12-24T08:00:00Z"), isAllDay: false };
+    expect(eventLabel(timed)).toMatch(/12월 24일 \(목\) 16:00 ~ 17:00$/);
+    expect(saidOf(eventLabel(timed))).toEqual({ key: "say.value.timeRange", params: { at: "2026-12-24T07:00:00.000Z", until: "2026-12-24T08:00:00.000Z" } });
+    const allDay = { start: new Date("2026-12-24T00:00:00Z"), end: new Date("2026-12-25T00:00:00Z"), isAllDay: true };
+    expect(saidOf(eventLabel(allDay))).toEqual({ key: "say.value.allDayRange", params: { day: "2026-12-24", dayTo: "2026-12-25" } });
+    expect(saidField({ label: "일시", value: eventLabel(timed), before: "(없음)" }).i18n).toEqual({ value: saidOf(eventLabel(timed)), before: { key: "say.value.none", params: {} } });
+    expect(saidField({ label: "일시", value: `${eventLabel(timed)}, 매주 월` }).i18n).toBeUndefined();
+  });
+
+  test("카드는 say·sayJoin으로 만든 주석·요약의 종류를 알아서 싣는다(글은 그대로)", () => {
+    const note = sayJoin([say("say.note.seriesChanges").text, NO_CLASH]).trim();
+    const [group] = cardDetails([{ fields: [{ label: "일정명", value: "회의" }], note }]);
+    expect(group.note).toBe("반복 전체가 바뀝니다. 이 시간에 겹치는 다른 일정은 없습니다.");
+    expect(group.i18n).toEqual({ note: { parts: [{ key: "say.note.seriesChanges", params: {} }, { key: "say.note.noClash", params: {} }] } });
+    const [danger] = cardDetails([{ danger: true, fields: [{ label: "보드", value: "가" }], note: say("say.note.boardDeleted").text }]);
+    expect(danger.i18n).toEqual({ note: { key: "say.note.boardDeleted", params: {} } });
+    const card = publicConfirmation({ id: "c", stage: "before_execute", skillId: "x", status: "pending", payload: {} }, { title: "일정 삭제", summary: say("say.note.eventDeleted").text });
+    expect(card.summary).toBe("지운 일정은 되살릴 수 없습니다.");
+    expect(card.i18n).toEqual({ summary: { key: "say.note.eventDeleted", params: {} } });
+  });
+});
+
 describe("say: 글은 그대로, 종류와 값은 옆에", () => {
   test("틀에 값을 끼운 한국어 글과 i18n 칸을 준다", () => {
     expect(say("say.display.courses", { n: 3 })).toEqual({ text: "수업 3개", i18n: { key: "say.display.courses", params: { n: 3 } } });
@@ -104,7 +167,10 @@ describe("say: 글은 그대로, 종류와 값은 옆에", () => {
     const title = say("say.title.batchTool", { title: "내 일정 추가", n: 2, tool: "create_calendar_event" });
     const card = publicConfirmation(record, { title: title.text, summary: "요약", i18n: { title: title.i18n } });
     const { i18n, ...rest } = card;
-    expect(rest).toEqual(publicConfirmation(record, { title: "내 일정 추가 2건", summary: "요약" }));
+    // 칸을 싣지 않아도 say로 만든 제목이면 카드가 알아본다(같은 글 = 같은 종류). 글자는 어느 쪽이든 같다.
+    const { i18n: known, ...bare } = publicConfirmation(record, { title: "내 일정 추가 2건", summary: "요약" });
+    expect(rest).toEqual(bare);
+    expect(known).toEqual(i18n);
     expect(i18n).toEqual({ title: { key: "say.title.batchTool", params: { title: "내 일정 추가", n: 2, tool: "create_calendar_event" } } });
   });
 

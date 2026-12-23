@@ -22,7 +22,7 @@ import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
 import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
-import { say, sayAs, sayField } from "../../core/say.js";
+import { saidField, say, sayAs, sayField, sayJoin } from "../../core/say.js";
 
 const DATE = z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.");
 const TIME = z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.");
@@ -134,7 +134,7 @@ const guessedEnd = (ctx, next, after, data) => {
 const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();
 
 /** 같은 시각에 같은 이름의 본인 일정이 이미 있으면 카드에 알린다. 못 읽으면 알리지 않는다. */
-export const DUPLICATE_NOTE = " 같은 시각에 같은 이름의 개인 일정이 이미 있습니다. 한 번 더 넣으려면 카드를 누르세요.";
+export const DUPLICATE_NOTE = ` ${say("say.note.duplicateEvent").text}`;
 
 const hasSameEvent = async (ctx, next) => {
   if (!ctx?.academyId || !ctx?.user?._id) return false;
@@ -155,7 +155,7 @@ const hasSameEvent = async (ctx, next) => {
 };
 
 /** 학교 일정은 학교 사람 모두에게 보인다. 학교 알림은 Alter가 보내지 않는다(학교 전체에 닿는 전송이라 화면에서만). */
-const SCHOOL_NOTE = " 학교 일정이라 이 학교 사람 모두의 캘린더에 보입니다. 학교 전체 알림은 보내지 않습니다.";
+const SCHOOL_NOTE = ` ${say("say.note.schoolEvent").text}`;
 
 /** 이름으로 고른 캘린더. 없으면 null, 못 고르면 { error, summary }. */
 const resolveCalendar = async (ctx, data) => {
@@ -169,7 +169,7 @@ const resolveCalendar = async (ctx, data) => {
 /** calendar를 말했지만 기본 캘린더에 넣을 때 카드에 붙일 말. */
 const defaultCalendarNote = (data, calendar) =>
   data.calendar && !calendar && !isGenericCalendarName(data.calendar)
-    ? ` 「${data.calendar}」 분류가 없어 분류 없이 넣습니다.`
+    ? ` ${say("say.note.noCategory", { name: data.calendar }).text}`
     : "";
 
 /** 반복의 끝 날짜(말하지 않으면 학기 끝)와 요일에 맞춘 첫 날짜를 입력에 채운다. 카드와 저장이 같은 값을 쓴다. */
@@ -256,13 +256,14 @@ const createCalendarEvent = defineTool({
       fields: [
         sayField("구분", school ? say("say.value.schoolEvent") : say("say.value.personalEvent")),
         { label: "일정명", value: next.title },
-        { label: "일시", value: next.when },
+        saidField({ label: "일시", value: next.when }),
         ...(next.repeatText ? [{ label: "반복", value: next.repeatText }] : []),
         ...(next.remindText ? [{ label: "알림", value: next.remindText }] : []),
         ...(calendar ? [{ label: "캘린더", value: calendar.name }] : []),
         ...(String(data.memo || "").trim() ? [{ label: "메모", value: String(data.memo).trim() }] : []),
       ],
-      note: `${defaultCalendarNote(data, calendar)}${after ? after.card : ""}${school ? SCHOOL_NOTE : ""}${duplicate}${clash}`.trim(),
+      // 주석은 사실 조각을 이은 것이다(sayJoin — 글은 그대로, 조각의 종류는 다른 언어 화면이 그린다).
+      note: sayJoin([defaultCalendarNote(data, calendar), after ? after.card : "", school ? SCHOOL_NOTE : "", duplicate, clash]).trim(),
     };
     const notes = [after?.summary, repeated.note, guessedEnd(ctx, next, after, data)].filter(Boolean).join(" ");
     // 코드가 채운 값(학교 시간표 시각, 반복 끝 날짜·첫 회차)이 있으면 카드와 저장이 그 값을 쓴다.

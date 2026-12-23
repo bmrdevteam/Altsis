@@ -494,3 +494,37 @@ describe("영어 화면에서 빠지던 글: 원문 펼치기", () => {
     }
   });
 });
+
+describe("이어 만든 글(조각 목록)과 날짜 값", () => {
+  const note = "학교 일정이라 이 학교 사람 모두의 캘린더에 보입니다. 학교 전체 알림은 보내지 않습니다. 이 시간과 겹치는 일정: 「회의」(10:00~11:00).";
+  const parts = { parts: [{ key: "say.note.schoolEvent", params: {} }, { key: "say.note.clash", params: { list: "「회의」(10:00~11:00)" } }] };
+
+  it("한국어 화면은 서버 글 그대로다", () => {
+    expect(confirmNote(note, parts)).toEqual({ text: note });
+    expect(confirmValue("12월 24일 (목) 16:00 ~ 17:00", { key: "say.value.timeRange", params: { at: "2026-12-24T07:00:00.000Z", until: "2026-12-24T08:00:00.000Z" } })).toBe("12월 24일 (목) 16:00 ~ 17:00");
+  });
+
+  it("영어 화면: 조각을 다 옮기면 그 언어로만, 못 옮긴 조각이 있으면 원문을 함께 둔다", async () => {
+    await i18n.changeLanguage("en");
+    const shown = confirmNote(note, parts);
+    expect(shown.text).toBe(`${i18n.t("alter:say.note.schoolEvent")} ${i18n.t("alter:say.note.clash", { list: "「회의」(10:00~11:00)" })}`);
+    expect(shown.text).toMatch(/Overlaps with: 「회의」/);
+    expect(shown.original).toBeUndefined();
+    // 서버가 표시한 것(more)과 이 화면의 사전에 없는 조각
+    expect(confirmNote(note, { ...parts, more: true })).toEqual({ text: shown.text, original: note });
+    expect(confirmNote(note, { parts: [parts.parts[0], { key: "say.note.fromNewerServer", params: {} }] })).toEqual({ text: i18n.t("alter:say.note.schoolEvent"), original: note });
+    expect(confirmNote(note, { parts: [{ key: "say.note.fromNewerServer" }] })).toEqual({ text: i18n.t("alter:confirm.koreanOnly"), original: note });
+  });
+
+  it("영어 화면: 날짜 값은 그 언어의 날짜로 그리고, 다 옮기지 못하는 값은 서버 글 그대로 둔다", async () => {
+    await i18n.changeLanguage("en");
+    const timed = confirmValue("12월 24일 (목) 16:00 ~ 17:00", { key: "say.value.timeRange", params: { at: "2026-12-24T07:00:00.000Z", until: "2026-12-24T08:00:00.000Z" } });
+    expect(timed).not.toMatch(HANGUL);
+    expect(timed).toMatch(/Dec 24/);
+    expect(timed).not.toMatch(/AM|PM/);
+    const allDay = confirmValue("12월 24일 (목) ~ 12월 25일 (금) 종일", { key: "say.value.allDayRange", params: { day: "2026-12-24", dayTo: "2026-12-25" } });
+    expect(allDay).toMatch(/Thu, Dec 24, 2026 – Fri, Dec 25, 2026, all day/);
+    expect(confirmValue("(없음)", { key: "say.value.none", params: {} })).toBe("(none)");
+    expect(confirmValue("12월 24일, 매주 월", { parts: [{ key: "say.value.allDay", params: { day: "2026-12-24" } }], more: true })).toBe("12월 24일, 매주 월");
+  });
+});
