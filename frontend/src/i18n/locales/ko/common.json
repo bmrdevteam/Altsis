@@ -71,7 +71,8 @@
     "reminders": "리마인더",
     "confirmAll": "일괄 확인",
     "none": "새 알림이 없습니다",
-    "newReminder": "+ 새 리마인더"
+    "newReminder": "+ 새 리마인더",
+    "system": "시스템"
   },
   "login": {
     "chooseAcademy": "입장하실 아카데미 아이디를 입력하세요.",
