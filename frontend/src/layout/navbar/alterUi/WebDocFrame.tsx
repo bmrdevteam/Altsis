@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef } from "react";
 import { useAlterLibs } from "./alterLibs";
 import { WEB_DOC_ALLOW, WEB_DOC_SANDBOX, canRunWebDoc, lockDownHtml, type TWebDoc } from "./webDoc";
@@ -43,7 +44,7 @@ export const WebDocFrame = ({ doc, className, onLeave }: Props) => {
     <iframe
       ref={frameRef}
       className={className}
-      title={`${doc.title} 실행 화면`}
+      title={i18n.t("alter:web.frameTitle", { title: doc.title })}
       srcDoc={srcDoc}
       sandbox={WEB_DOC_SANDBOX}
       allow={WEB_DOC_ALLOW}

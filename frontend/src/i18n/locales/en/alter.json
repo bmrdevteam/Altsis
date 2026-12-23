@@ -124,7 +124,13 @@
   },
   "confirm": {
     "irreversible": "Can't be undone",
-    "irreversibleSuffix": " · Can't be undone"
+    "irreversibleSuffix": " · Can't be undone",
+    "gateway": "The server didn't respond and the conversation has no result, so nothing was done. It may be restarting — press again shortly.",
+    "failed": "Confirmation failed.",
+    "busyLong": "Working on {{name}}. Drafting can take 1–2 minutes. It continues even if you close the window.",
+    "busyLongUnnamed": "Working on your request. Drafting can take 1–2 minutes. It continues even if you close the window.",
+    "busySave": "Saving {{name}}.",
+    "busySaveUnnamed": "Saving your request."
   },
   "draft": {
     "documentDraft": "Document draft",
@@ -145,7 +151,8 @@
       "activity": "Activity"
     },
     "resultFile": "Alter result",
-    "fullscreen": "{{title}} full screen"
+    "fullscreen": "{{title}} full screen",
+    "cell": "Field"
   },
   "destination": {
     "failed": {
@@ -173,7 +180,10 @@
   "guide": {
     "shortcuts": "Shortcuts",
     "pickNamed": "Select {{title}}",
-    "loading": "Loading guidelines..."
+    "loading": "Loading guidelines...",
+    "guideline": "Guideline",
+    "loadFailed": "Couldn't load the skill settings.",
+    "learning": "Learning info"
   },
   "mode": {
     "aria": "Conversation mode"
@@ -210,11 +220,116 @@
     "startedAria": "{{text}}, started with these settings. Show details",
     "thisScreen": "This screen",
     "namedSettings": "{{title}} settings",
-    "justAsk": "Just ask instead"
+    "justAsk": "Just ask instead",
+    "word": {
+      "mode": "Writing mode",
+      "fields": "Fields",
+      "fieldCount": "{{n}} fields"
+    }
   },
   "steps": {
     "working": "Working · {{n}} steps",
     "aria": "Alter task progress",
     "thinking": "Thinking · {{n}} steps"
+  },
+  "web": {
+    "leftStopped": "Stopped because the document tried to go to another address. It can't leave the sandbox.",
+    "codeCopied": "Code copied",
+    "codeCopyFailed": "Couldn't copy the code. Open View code and copy it by hand.",
+    "htmlDone": "HTML file downloaded",
+    "linkCopied": "School link copied. Only people signed in to this school can open it.",
+    "linkNotCopied": "Link created but couldn't be copied: {{url}}",
+    "linkFailed": "Couldn't create the school link. Try again shortly.",
+    "fixNoted": "Added to the input box. Continue with what to fix.",
+    "dismissed": "Discarded web document · {{title}}",
+    "showAgain": "Show again",
+    "openFull": "Open full screen",
+    "viewCode": "View code",
+    "copyCode": "Copy code",
+    "getHtmlFile": "Download as HTML file",
+    "copyLink": "Copy school link",
+    "discard": "Discard this document",
+    "tooBig": "Too large · code only",
+    "running": "Running",
+    "more": "More",
+    "run": "Run",
+    "code": "Code",
+    "over300": "Documents over 300KB can only be viewed as code or downloaded as HTML",
+    "runningAside": "Running in the side pane",
+    "fullscreen": "Full screen",
+    "stop": "Stop",
+    "frameTitle": "{{title}} run view",
+    "codeAria": "Web document code",
+    "hiddenLines": "The last {{n}} lines are too long to show here. Copy code and Download HTML include everything.",
+    "stageAria": "{{title}} web document",
+    "kindSandboxed": "{{kind}} · runs in a sandbox",
+    "viewAria": "View",
+    "stopClose": "Stop and close",
+    "stageNote": "Running in a sandbox · no internet, school data, or sign-in info · click this view before using the keyboard",
+    "rerun": "Run again",
+    "getHtml": "Download HTML",
+    "kindVersion": "Web document · v{{n}}",
+    "kind": "Web document",
+    "version": "v{{n}}"
+  },
+  "draftMenu": {
+    "revise": "Ask for changes",
+    "full": "View full content",
+    "copy": "Copy content",
+    "pdf": "Download as PDF",
+    "markdown": "Download as Markdown",
+    "source": "View source",
+    "discard": "Discard this draft",
+    "undo": "Undo",
+    "fullNamed": "View full content of {{title}}"
+  },
+  "history": {
+    "openMissing": "This conversation was deleted or can't be found. Start a new one or pick another from the list.",
+    "openFailed": "Couldn't load the conversation.",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{n}} days ago",
+    "conversation": "Conversation"
+  },
+  "skill": {
+    "image": "Image"
+  },
+  "send": {
+    "openFormFirst": "Open the form to refine first. To make a new form, choose “Write new”.",
+    "needInput": "Enter information for the draft or attach a file.",
+    "noFormToRefine": "There is no form to refine. Write in the editor or enter a request.",
+    "sayWhatToFix": "Say which part to change and how (e.g. add a contact field).",
+    "lengthOver": "{{n}} / {{max}} chars — over the limit. Send it in parts.",
+    "length": "{{n}} / {{max}} chars",
+    "tooLong": "A message can be up to {{max}} characters. This one is {{n}}. Send it in parts.",
+    "streamCut": "The connection dropped before the answer arrived. The server may have been restarting. Try again shortly.",
+    "timedOut": "No response for {{seconds}} seconds, so the request was stopped. Try again shortly.",
+    "network": "Can't connect to the network. Check your connection and try again.",
+    "aiFailed": "AI processing failed. Try again.",
+    "s401": "You need to sign in. Please sign in again.",
+    "s403": "You don't have permission.",
+    "s404": "The requested feature wasn't found.",
+    "s429": "Too many requests. Try again shortly.",
+    "restarting": "The server is restarting and didn't take the request. Try again shortly.",
+    "s500": "A server error occurred. Try again shortly.",
+    "failed": "The AI request failed.",
+    "retryStep": "The server is restarting; resending in {{seconds}} seconds ({{attempt}}/{{total}})."
+  },
+  "response": {
+    "filled": "{{n}} of {{total}} fields filled",
+    "kept": "{{n}} written fields kept",
+    "notApplied": "Not applied yet",
+    "draft": "Form response draft",
+    "check": "{{n}} fields to check: {{names}}",
+    "checkMore": "{{n}} fields to check: {{names}} and more",
+    "past": "{{n}} past responses"
+  },
+  "schedule": {
+    "routine": "Routine",
+    "save": "Save",
+    "saved": "Saved.",
+    "deleteHeading": "Delete routine",
+    "deleteNamed": "This deletes the routine “{{title}}”.",
+    "deleteThis": "This deletes this routine.",
+    "deleted": "Deleted."
   }
 }

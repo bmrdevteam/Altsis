@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { printArea } from "utils/printArea";
 import { copyAnswer } from "./answerExport";
 import DraftCardActionRow, { buildDraftMenu, DraftPrimaryButton } from "./DraftCardActionRow";
-import { DRAFT_CARD_LABEL, useDraftCardActions } from "./draftCardActions";
+import { draftCardLabel, useDraftCardActions } from "./draftCardActions";
 import DraftResultCard from "./DraftResultCard";
 import { DraftMetaVariant, fullscreenToggleLabel, sourceToggleLabel } from "./draftUi";
 import style from "../Alter.module.scss";
@@ -216,7 +216,7 @@ const DraftPreviewShell = ({
         primary={card.done ? null : primary}
         quick={
           <>
-            <button type="button" className={dc.secondary} onClick={handleCopy}>{DRAFT_CARD_LABEL.copy}</button>
+            <button type="button" className={dc.secondary} onClick={handleCopy}>{draftCardLabel("copy")}</button>
             {showPrint ? <button type="button" className={dc.secondary} onClick={handlePdf}>PDF</button> : null}
             {copiedLine}
           </>
@@ -255,7 +255,7 @@ const DraftPreviewShell = ({
           <>
             {card.done.onUndo ? (
               <button type="button" className={dc.secondary} onClick={card.done.onUndo}>
-                {DRAFT_CARD_LABEL.undo}
+                {draftCardLabel("undo")}
               </button>
             ) : null}
             {copiedLine}
@@ -271,7 +271,7 @@ const DraftPreviewShell = ({
         type="button"
         className={style.fileCardPreview}
         onClick={() => setFullscreen(true)}
-        aria-label={`${title} ${DRAFT_CARD_LABEL.full}`}
+        aria-label={i18n.t("alter:draftMenu.fullNamed", { title })}
       >
         <div className={style.fileCardPreviewInner} aria-hidden>
           {body}

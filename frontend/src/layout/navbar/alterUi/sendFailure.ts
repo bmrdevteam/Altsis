@@ -4,6 +4,7 @@
  * 100건 테스트(1·2차 UI)에서 403·500·네트워크 실패가 나도 대화창에 아무 표시가 없었다.
  * 실패는 말풍선으로 남기고 「다시 시도」를 붙인다. 길이 한도는 서버(alterTurnInput.js)와 같다.
  */
+import i18n from "i18n";
 import { friendlyAlterError } from "./sse";
 
 /** 한 번에 보낼 수 있는 질문 길이. 서버 MAX_ALTER_MESSAGE_CHARS와 같은 값. */
@@ -26,15 +27,15 @@ export const messageLengthNote = (
   if (length < SHOW_COUNT_FROM) return null;
   const over = length > MAX_ALTER_MESSAGE_CHARS;
   const text = over
-    ? `${formatCount(length)} / ${formatCount(MAX_ALTER_MESSAGE_CHARS)}자 — 한도를 넘었습니다. 나눠서 보내 주세요.`
-    : `${formatCount(length)} / ${formatCount(MAX_ALTER_MESSAGE_CHARS)}자`;
+    ? i18n.t("alter:send.lengthOver", { n: formatCount(length), max: formatCount(MAX_ALTER_MESSAGE_CHARS) })
+    : i18n.t("alter:send.length", { n: formatCount(length), max: formatCount(MAX_ALTER_MESSAGE_CHARS) });
   return { text, over };
 };
 
 /** 보내기 전에 막을 길이 오류. 문제가 없으면 빈 문자열. */
 export const messageLengthError = (text: string) =>
   text.length > MAX_ALTER_MESSAGE_CHARS
-    ? `질문은 ${formatCount(MAX_ALTER_MESSAGE_CHARS)}자까지 보낼 수 있습니다. 지금 ${formatCount(text.length)}자입니다. 나눠서 보내 주세요.`
+    ? i18n.t("alter:send.tooLong", { max: formatCount(MAX_ALTER_MESSAGE_CHARS), n: formatCount(text.length) })
     : "";
 
 /**
@@ -49,32 +50,32 @@ export const describeSendFailure = (
 ) => {
   // 연결이 열린 뒤 끊겼으면 모델이 느린 것이 아니다. 서버는 연결 유지 줄을 계속 보낸다(#736).
   if (opts.streamCut) {
-    return "서버와의 연결이 끊겨 답을 받지 못했습니다. 서버가 다시 시작되는 중이었을 수 있습니다. 잠시 후 다시 시도해 주세요.";
+    return i18n.t("alter:send.streamCut");
   }
   if (opts.timedOut) {
     const seconds = Math.round((opts.timeoutMs || FIRST_RESPONSE_TIMEOUT_MS) / 1000);
-    return `${seconds}초 동안 응답이 없어 요청을 중단했습니다. 잠시 후 다시 시도해 주세요.`;
+    return i18n.t("alter:send.timedOut", { seconds });
   }
   const message = String(err?.message || "");
   if (err?.name === "TypeError" && NETWORK_ERROR.test(message)) {
-    return "네트워크에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.";
+    return i18n.t("alter:send.network");
   }
   if (NETWORK_ERROR.test(message)) {
-    return "네트워크에 연결할 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.";
+    return i18n.t("alter:send.network");
   }
-  return friendlyAlterError({ message }, "AI 처리에 실패했습니다. 다시 시도해 주세요.");
+  return friendlyAlterError({ message }, i18n.t("alter:send.aiFailed"));
 };
 
 /** HTTP 상태만 있고 본문이 없을 때의 문구. 401은 세션 만료로 본다. */
 export const statusFailureText = (status: number) => {
-  if (status === 401) return "로그인이 필요합니다. 다시 로그인해 주세요.";
-  if (status === 403) return "권한이 없습니다.";
-  if (status === 404) return "요청한 기능을 찾을 수 없습니다.";
-  if (status === 429) return "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+  if (status === 401) return i18n.t("alter:send.s401");
+  if (status === 403) return i18n.t("alter:send.s403");
+  if (status === 404) return i18n.t("alter:send.s404");
+  if (status === 429) return i18n.t("alter:send.s429");
   if (status === 502 || status === 503 || status === 504)
-    return "서버가 잠시 다시 시작되는 중이라 요청을 받지 못했습니다. 잠시 후 다시 시도해 주세요.";
-  if (status >= 500) return "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
-  return "AI 요청에 실패했습니다.";
+    return i18n.t("alter:send.restarting");
+  if (status >= 500) return i18n.t("alter:send.s500");
+  return i18n.t("alter:send.failed");
 };
 
 /** 다시 보내기 전에 기다리는 시간. 서버가 다시 뜨는 데 보통 몇 초 걸린다. */
@@ -95,7 +96,7 @@ export const GATEWAY_RETRY_DELAYS_MS = [GATEWAY_RETRY_MS, 8000, 16000, 30000];
 export const gatewayRetryStep = (attempt: number, delayMs: number) =>
   attempt <= 1
     ? ""
-    : `서버가 다시 시작되는 중이라 ${Math.round(delayMs / 1000)}초 뒤 다시 보냅니다(${attempt}/${GATEWAY_RETRY_DELAYS_MS.length}).`;
+    : i18n.t("alter:send.retryStep", { seconds: Math.round(delayMs / 1000), attempt, total: GATEWAY_RETRY_DELAYS_MS.length });
 
 /**
  * 앞단(로드밸런서)이 서버 대신 답한 실패인가. 본문이 JSON이면 서버가 직접 답한 오류라 다시 보내지 않는다.

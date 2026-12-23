@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { TAlterFormResponseDraft, TAlterFormResponseSnapshot } from "contexts/alterContext";
 import { isFormResponseWritableType } from "utils/formResponseDraft";
 import { redactImagesForPreview } from "utils/formResponseSlots";
@@ -75,7 +76,7 @@ export const formResponseCard = (
     if (label !== named) {
       const rest = withoutLeadingTitle(shown, label);
       if (rest.trim()) text = rest;
-      else label = fieldTypeLabel(field?.type) || "칸";
+      else label = fieldTypeLabel(field?.type) || i18n.t("alter:draft.cell");
     }
     if (!text.trim()) {
       blanks.push(label);
@@ -87,23 +88,23 @@ export const formResponseCard = (
   // 초안이 건드리지 않았는데 아직 비어 있는 칸도 확인할 칸이다.
   for (const field of snap?.fields || []) {
     if (field.fieldId in byField || !isFormResponseWritableType(field.type)) continue;
-    if (isBlank(snap?.responses?.[field.fieldId])) blanks.push(String(field.label || "").trim() || fieldTypeLabel(field.type) || "칸");
+    if (isBlank(snap?.responses?.[field.fieldId])) blanks.push(String(field.label || "").trim() || fieldTypeLabel(field.type) || i18n.t("alter:draft.cell"));
   }
   const total = entries.length + blanks.length;
   const firstHeading = entries.length ? firstHeadingFromContent(String(byField[entries[0].fieldId] ?? "")) : "";
   const summary = [
-    `${total}칸 중 ${entries.length}칸 채움`,
-    kept ? `이미 쓴 ${kept}칸은 그대로` : "",
-    applied ? "" : "아직 넣지 않음",
+    i18n.t("alter:response.filled", { total, n: entries.length }),
+    kept ? i18n.t("alter:response.kept", { n: kept }) : "",
+    applied ? "" : i18n.t("alter:response.notApplied"),
   ]
     .filter(Boolean)
     .join(" · ");
   return {
-    title: String(snap?.formTitle || "").trim() || firstHeading || "양식 응답 초안",
-    meta: "양식 응답 초안",
+    title: String(snap?.formTitle || "").trim() || firstHeading || i18n.t("alter:response.draft"),
+    meta: i18n.t("alter:response.draft"),
     summary,
     checkNote: blanks.length
-      ? `확인할 칸 ${blanks.length}개: ${blanks.slice(0, 3).join(", ")}${blanks.length > 3 ? " 외" : ""}`
+      ? i18n.t(blanks.length > 3 ? "alter:response.checkMore" : "alter:response.check", { n: blanks.length, names: blanks.slice(0, 3).join(", ") })
       : undefined,
     entries,
     sourceText: entries.map((e) => `${e.label}\n${e.text}`).join("\n\n"),

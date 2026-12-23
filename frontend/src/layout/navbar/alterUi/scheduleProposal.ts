@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 예약 제안 카드. 서버가 붙인 id가 있으면 저장·취소를 id로 하고(서버는 대화에 저장된 제안을 쓴다),
  * 대화를 다시 열어도 status로 저장함·취소함이 그대로 보인다.
@@ -41,13 +42,13 @@ export const scheduleConfirmBody = (season: string | undefined, proposal: TSched
  */
 export const scheduleCardText = (proposal: TScheduleProposal) => {
   if (proposal.action !== "delete") {
-    return { heading: proposal.title || "예약", line: "", confirm: "저장", done: "저장했습니다." };
+    return { heading: proposal.title || i18n.t("alter:schedule.routine"), line: "", confirm: i18n.t("alter:schedule.save"), done: i18n.t("alter:schedule.saved") };
   }
   const title = String(proposal.title || "").trim();
   return {
-    heading: "예약 삭제",
-    line: title ? `「${title}」 예약을 삭제합니다.` : "이 예약을 삭제합니다.",
-    confirm: "삭제",
-    done: "삭제했습니다.",
+    heading: i18n.t("alter:schedule.deleteHeading"),
+    line: title ? i18n.t("alter:schedule.deleteNamed", { title }) : i18n.t("alter:schedule.deleteThis"),
+    confirm: i18n.t("alter:ui.delete"),
+    done: i18n.t("alter:schedule.deleted"),
   };
 };

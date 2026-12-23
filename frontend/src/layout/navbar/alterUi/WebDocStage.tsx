@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import AnswerIcon from "./answerIcons";
@@ -31,7 +32,7 @@ export const WebDocCode = ({ source }: { source: string }) => {
   const { lines, hidden } = codeLines(source);
   return (
     <>
-      <pre className={style.code} aria-label="웹 문서 코드">
+      <pre className={style.code} aria-label={i18n.t("alter:web.codeAria")}>
         {lines.map((line, i) => (
           <span key={i} className={style.codeLine}>
             {line || " "}
@@ -39,7 +40,7 @@ export const WebDocCode = ({ source }: { source: string }) => {
           </span>
         ))}
       </pre>
-      {hidden ? <div className={style.codeMore}>아래 {hidden.toLocaleString("ko-KR")}줄은 길어서 여기 보이지 않아요. 코드 복사·HTML 받기에는 모두 들어 있어요.</div> : null}
+      {hidden ? <div className={style.codeMore}>{i18n.t("alter:web.hiddenLines", { n: hidden.toLocaleString("ko-KR") })}</div> : null}
     </>
   );
 };
@@ -80,29 +81,29 @@ export const WebDocStage = ({ doc, variant, tab, onTab, runKey, onRerun, onCopyC
       style={full ? undefined : place}
       role={full ? "dialog" : "region"}
       aria-modal={full ? true : undefined}
-      aria-label={`${doc.title} 웹 문서`}
+      aria-label={i18n.t("alter:web.stageAria", { title: doc.title })}
     >
       <div className={style.stageHead}>
         <div className={style.text}>
           <span className={style.title}>{doc.title}</span>
-          <span className={style.meta}>{webDocKindLabel(doc)} · 막힌 창에서 실행</span>
+          <span className={style.meta}>{i18n.t("alter:web.kindSandboxed", { kind: webDocKindLabel(doc) })}</span>
         </div>
         {runnable ? (
-          <div className={style.tabs} role="tablist" aria-label="보기">
+          <div className={style.tabs} role="tablist" aria-label={i18n.t("alter:web.viewAria")}>
             <button type="button" role="tab" className={style.tab} aria-selected={shown === "run"} onClick={() => onTab("run")}>
-              실행
+              {i18n.t("alter:web.run")}
             </button>
             <button type="button" role="tab" className={style.tab} aria-selected={shown === "code"} onClick={() => onTab("code")}>
-              코드
+              {i18n.t("alter:web.code")}
             </button>
           </div>
         ) : null}
         {onExpand ? (
-          <button type="button" className={style.iconBtn} onClick={onExpand} aria-label="전체 화면으로 보기" title="전체 화면">
+          <button type="button" className={style.iconBtn} onClick={onExpand} aria-label={i18n.t("alter:web.openFull")} title={i18n.t("alter:web.fullscreen")}>
             <AnswerIcon name="fullscreen" />
           </button>
         ) : null}
-        <button type="button" ref={closeRef} className={style.iconBtn} onClick={onClose} aria-label={full ? "닫기" : "실행 멈추고 닫기"} title="닫기">
+        <button type="button" ref={closeRef} className={style.iconBtn} onClick={onClose} aria-label={full ? i18n.t("alter:ui.close") : i18n.t("alter:web.stopClose")} title={i18n.t("alter:ui.close")}>
           <AnswerIcon name="close" />
         </button>
       </div>
@@ -110,22 +111,22 @@ export const WebDocStage = ({ doc, variant, tab, onTab, runKey, onRerun, onCopyC
         {shown === "run" ? <WebDocFrame key={runKey} doc={doc} className={style.stageFrame} onLeave={onLeave} /> : <WebDocCode source={doc.source} />}
       </div>
       {!full && shown === "run" ? (
-        <div className={style.stageNote}>막힌 창에서 실행 중 · 인터넷, 학교 자료, 로그인 정보를 쓸 수 없어요 · 키보드는 이 화면을 누른 뒤에만 먹어요</div>
+        <div className={style.stageNote}>{i18n.t("alter:web.stageNote")}</div>
       ) : null}
       <div className={style.stageFoot}>
         {runnable ? (
           <button type="button" className={style.btn} onClick={onRerun}>
             <AnswerIcon name="replay" size={18} />
-            다시 실행
+            {i18n.t("alter:web.rerun")}
           </button>
         ) : null}
         <button type="button" className={style.btn} onClick={onCopyCode}>
           <AnswerIcon name="copy" size={18} />
-          코드 복사
+          {i18n.t("alter:web.copyCode")}
         </button>
         <button type="button" className={style.btn} onClick={onDownload}>
           <AnswerIcon name="download" size={18} />
-          HTML 받기
+          {i18n.t("alter:web.getHtml")}
         </button>
       </div>
     </div>,
