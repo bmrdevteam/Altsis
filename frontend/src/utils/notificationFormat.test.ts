@@ -1,4 +1,4 @@
-import { formatNotificationTime, notificationCreatedAt } from "./notificationFormat";
+import { formatEventTime, formatNotificationTime, notificationCreatedAt } from "./notificationFormat";
 
 describe("알림이 생긴 때 (#2573)", () => {
   const now = Date.now();
@@ -16,5 +16,17 @@ describe("알림이 생긴 때 (#2573)", () => {
 
   test("createdAt이 없는 알림만 date로 본다", () => {
     expect(notificationCreatedAt({ date: sevenHoursAgo })).toBe(sevenHoursAgo);
+  });
+});
+
+describe("formatEventTime", () => {
+  // 화면 언어의 Intl로 만들지만 한국어 화면은 전과 같은 글자여야 한다(#2687)
+  test.each([
+    [0, 5, "오전 12:05"],
+    [10, 30, "오전 10:30"],
+    [12, 0, "오후 12:00"],
+    [15, 7, "오후 3:07"],
+  ])("%i시 %i분 → %s", (hour, minute, expected) => {
+    expect(formatEventTime(new Date(2026, 11, 23, hour, minute))).toBe(expected);
   });
 });
