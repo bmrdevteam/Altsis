@@ -20,8 +20,9 @@ export const useBoardTodoCounts = (boardId: string) => {
       .then(({ count }) => setPendingApprovalCount(count))
       .catch(() => setPendingApprovalCount(0));
     if (!currentSchool?._id) return;
-    getSchoolTodosCached(schoolTodosCacheKey(currentSchool._id, seasonId), () =>
-      AltSheetRowAPI.RAltSheetRowSchoolTodos({ query: { school: currentSchool._id, ...(seasonId ? { season: seasonId } : {}) } })
+    const school = currentSchool._id;
+    getSchoolTodosCached(schoolTodosCacheKey(school, seasonId), () =>
+      Promise.resolve().then(() => AltSheetRowAPI.RAltSheetRowSchoolTodos({ query: { school, ...(seasonId ? { season: seasonId } : {}) } }))
     )
       .then(({ items }) => setGradeTodoCount((items || []).filter((item) => item.kind === "grade" && String(item.boardId) === String(boardId)).length))
       .catch(() => setGradeTodoCount(0));
