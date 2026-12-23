@@ -3,6 +3,8 @@
  * 화면 문구가 아니라 내보낸 파일을 다시 가져올 때 맞춰 보는 글자라 화면 언어와 상관없이 한국어로 둔다
  * (CSV를 언어별로 내보내는 일은 따로 한다).
  */
+import i18n from "i18n";
+
 export const CSV_HEADER = {
   no: "#",
   respondent: "응답자",
@@ -11,6 +13,9 @@ export const CSV_HEADER = {
   assessment: "평가상태",
   submittedAt: "제출일",
 } as const;
+
+/** CSV 칸에 적는 상태 글자(승인·반려·확정…)는 어느 계정이 받아도 같게 한국어 사전에서 찾는다 */
+export const csvT = i18n.getFixedT("ko", "forms");
 
 /** 가져올 때 칸 값으로 읽지 않는 머리글 */
 export const isCsvMetaHeader = (header: string): boolean =>
