@@ -2,18 +2,17 @@
  * 턴 기록(#875) 요약. 에이전트 한 턴마다 남은 단계 요약과 적용된 턴 노트 id를 모아
  * 어느 단계가 오래 걸리거나 실패하는지, 어떤 노트가 자주 붙는지 보인다. 소유자 화면에서만 쓴다.
  */
+import i18n from "i18n";
 import { TAlterAuditRecord, TAlterAuditStage } from "types/alterAudits";
 
-/** 턴 결과 코드(백엔드 turnOutcomeCode)를 화면 말로. 모르는 코드는 그대로 보인다. */
-export const OUTCOME_LABELS: Record<string, string> = {
-  TURN_OK: "끝까지 마침",
-  STAGE_FAILED: "단계 실패",
-  STOP_SAME_CALL: "같은 호출 반복으로 멈춤",
-  STOP_ALL_FAILED: "도구가 모두 실패해 멈춤",
-  STOP_STEP_LIMIT: "단계 한도로 멈춤",
-};
+/** 턴 결과 코드(백엔드 turnOutcomeCode). 화면 말은 사전 owner:trace.outcome.*에서 찾고, 모르는 코드는 그대로 보인다. */
+export const OUTCOMES = ["TURN_OK", "STAGE_FAILED", "STOP_SAME_CALL", "STOP_ALL_FAILED", "STOP_STEP_LIMIT"] as const;
+type TOutcome = (typeof OUTCOMES)[number];
 
-export const outcomeLabel = (code?: string) => (code && OUTCOME_LABELS[code]) || code || "-";
+export const outcomeLabel = (code?: string) =>
+  code && (OUTCOMES as readonly string[]).includes(code)
+    ? i18n.t(`owner:trace.outcome.${code as TOutcome}` as const)
+    : code || "-";
 
 export type TStageSummary = {
   name: string;
@@ -104,11 +103,11 @@ export const stageLine = (stages: TAlterAuditStage[] = []) =>
   stages
     .filter((stage) => stage && stage.name && !stage.skipped)
     .map((stage) => {
-      if (stage.error) return `${stage.name} 실패(${stage.error})`;
+      if (stage.error) return i18n.t("owner:trace.stageFailed", { name: stage.name, error: stage.error });
       const calls = Number(stage.modelCalls) || 0;
-      return `${stage.name} ${Number(stage.ms) || 0}ms${calls ? `(모델 ${calls})` : ""}`;
+      return `${stage.name} ${Number(stage.ms) || 0}ms${calls ? i18n.t("owner:trace.modelN", { n: calls }) : ""}`;
     })
     .join(" · ");
 
 /** 밀리초를 읽기 쉬운 말로: 950 → 「950ms」, 1830 → 「1.8초」. */
-export const formatMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)}초` : `${Math.round(ms)}ms`);
+export const formatMs = (ms: number) => (ms >= 1000 ? i18n.t("owner:trace.seconds", { n: (ms / 1000).toFixed(1) }) : `${Math.round(ms)}ms`);
