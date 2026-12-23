@@ -27,7 +27,9 @@ describe("화면 문맥 계약", () => {
   });
 
   test("목록 항목 종류는 화면 모양이 아는 것이다", () => {
-    const kinds = [...quoted(texts.filter((text) => text.includes("getChatSnapshot")), /kind:\s*"([a-z]+)"\s+as const,\s*title:/g)];
+    // 스냅샷 항목을 getChatSnapshot 밖의 파일로 옮겨도 읽는다(보드 활동 항목이 boardAlterContext.ts로 옮겨 이 검사가 0개를 셌다).
+    // 「kind: "…" as const, title:」 모양은 화면 목록 항목에만 쓴다.
+    const kinds = [...quoted(texts, /kind:\s*"([a-z]+)"\s+as const,\s*title:/g)];
     expect(kinds.length).toBeGreaterThan(0);
     for (const kind of kinds) expect(screenItems({ chatSnapshot: { items: [{ kind, title: "가" }] } }, kind)).toHaveLength(1);
   });

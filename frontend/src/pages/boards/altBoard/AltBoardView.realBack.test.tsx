@@ -147,6 +147,16 @@ function clickText(text: string) {
   });
 }
 
+function clickTab(label: string) {
+  const el = Array.from(container.querySelectorAll("div")).find(
+    (node) => node.children.length === 0 && node.textContent === label
+  );
+  if (!el) throw new Error(`tab not found: ${label}`);
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
 function setup(entries: string[]) {
   const router = createMemoryRouter(
     [
@@ -203,5 +213,31 @@ describe("실제 양식 화면에서 뒤로 가기", () => {
     await flush();
     expect(where(router)).toBe("/a/s/boards/b1#activities");
     expect(has("활동 목록")).toBe(true);
+  });
+
+  // #2574: 주소의 form·sheet를 지울 때 해시까지 지워져, 누른 탭 대신 활동 목록으로 돌아갔다.
+  it("양식을 연 채 문서 탭을 누르면 문서 탭이 열리고 form만 지워진다", async () => {
+    const router = setup(["/a/s/boards", "/a/s/boards/b1"]);
+    await flush();
+    clickText("양식 열기");
+    await flush();
+    expect(where(router)).toContain("form=form1");
+
+    clickTab("문서");
+    await flush();
+    expect(where(router)).toBe("/a/s/boards/b1#docs");
+    expect(has("활동 목록")).toBe(false);
+  });
+
+  it("옛 주소로 바로 연 양식에서 문서 탭을 눌러도 문서 탭이 열린다", async () => {
+    const router = setup([
+      "/a/s/boards",
+      `/a/s/boards/b1?form=form1&mode=respond#${encodeURIComponent("활동")}`,
+    ]);
+    await flush();
+    expect(has("별무리학교 결재 시스템")).toBe(true);
+    clickTab("문서");
+    await flush();
+    expect(where(router)).toBe("/a/s/boards/b1#docs");
   });
 });

@@ -24,7 +24,7 @@ import useNotificationNavigation, {
 } from "hooks/useNotificationNavigation";
 import {
   formatEventTime,
-  formatNotificationTime,
+  formatNotificationAge,
   formatTimeUntil,
 } from "utils/notificationFormat";
 import {
@@ -415,7 +415,7 @@ const Notification = () => {
                 )}
               </div>
               <div className={style.time}>
-                {formatNotificationTime(notification.date)}
+                {formatNotificationAge(notification)}
               </div>
               {!navigable && (
                 <div className={style.expandIndicator}>

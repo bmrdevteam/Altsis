@@ -9,7 +9,15 @@
     "frontend/src/pages/boards/BoardsActivityTodos.tsx",
     "frontend/src/pages/boards/BoardListFilterBar.tsx",
     "frontend/src/pages/boards/BoardPid.tsx",
-    "frontend/src/pages/boards/altBoard/AltBoardView.tsx"
+    "frontend/src/pages/boards/altBoard/AltBoardView.tsx",
+    "frontend/src/pages/boards/altBoard/AltFormList.tsx",
+    "frontend/src/pages/boards/altBoard/ActivityListFilterBar.tsx",
+    "frontend/src/pages/boards/altBoard/activityStatusVisual.ts",
+    "frontend/src/pages/boards/altBoard/activityDeadline.ts",
+    "frontend/src/pages/boards/altBoard/AltDocsView.tsx",
+    "frontend/src/pages/boards/altBoard/DocsSidebar.tsx",
+    "frontend/src/pages/boards/altBoard/DocsListFilterBar.tsx",
+    "frontend/src/pages/boards/altBoard/docsFormat.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -23,10 +31,15 @@
       "보드 · {{}}",
       "{{}} 활동 {{}}개${surface ?",
       "비공개",
-      "공개"
+      "공개",
+      "{{}}{{}} · 문서",
+      "보드 문서"
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
+    ],
+    "파일 이름 틀(화면 문구 아님): 이름 없는 문서의 기본 이름은 boards:docs.untitledFile": [
+      "{{}}.md"
     ]
   }
 }

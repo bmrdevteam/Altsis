@@ -7,7 +7,10 @@ import useNotificationNavigation, {
 } from "hooks/useNotificationNavigation";
 import { TNotificationReceived, TNotificationType } from "types/notification";
 import { updateNotificationAppBadge } from "utils/appBadge";
-import { formatNotificationTime } from "utils/notificationFormat";
+import {
+  formatNotificationAge,
+  notificationCreatedAt,
+} from "utils/notificationFormat";
 import {
   emitNotificationsChanged,
   onNotificationsChanged,
@@ -55,7 +58,9 @@ const AgendaNotifications = () => {
       // 최근 것부터
       setItems(
         [...(notifications as TNotificationReceived[])].sort(
-          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          (a, b) =>
+            new Date(notificationCreatedAt(b)).getTime() -
+            new Date(notificationCreatedAt(a)).getTime()
         )
       );
     } catch {
@@ -129,7 +134,7 @@ const AgendaNotifications = () => {
             const meta = [
               notification.category,
               notification.fromUserName,
-              formatNotificationTime(notification.date),
+              formatNotificationAge(notification),
             ]
               .filter(Boolean)
               .join(" · ");

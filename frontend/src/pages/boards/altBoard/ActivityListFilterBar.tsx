@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "../CollapsibleFilterBar";
 import bStyle from "../boards.module.scss";
 import {
   ACTIVITY_CHIP_VISUAL,
+  activityChipLabel,
   TActivityChipKey,
 } from "./activityStatusVisual";
 
@@ -31,13 +33,14 @@ export type TActivityListSort =
   | "closeAt"
   | "openAt";
 
-const SORT_OPTIONS: { value: TActivityListSort; label: string }[] = [
-  { value: "default", label: "기본 정렬" },
-  { value: "title", label: "이름순" },
-  { value: "updatedAt", label: "최근 수정순" },
-  { value: "createdAt", label: "생성일순" },
-  { value: "closeAt", label: "마감 임박순" },
-  { value: "openAt", label: "시작일순" },
+/** 정렬 기준. 이름은 사전(boards:activity.sort.<value>)에서 찾는다. */
+export const ACTIVITY_LIST_SORTS: TActivityListSort[] = [
+  "default",
+  "title",
+  "updatedAt",
+  "createdAt",
+  "closeAt",
+  "openAt",
 ];
 
 const CHIP_TONE_CLASS: Record<string, string> = {
@@ -90,6 +93,7 @@ const ActivityListFilterBar = ({
   onClear,
   open,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const hasAnyFilter = !!keyword.trim() || !!viewFilter;
   const allChip = ACTIVITY_CHIP_VISUAL.all;
 
@@ -103,24 +107,24 @@ const ActivityListFilterBar = ({
           <input
             className={mergeStyle.mergeSearchInput}
             type="search"
-            placeholder="키워드 검색 (제목, 설명)"
+            placeholder={t("activity.searchPlaceholder")}
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
           />
         </div>
         <label className={bStyle.sortSelectWrap}>
-          <span className={bStyle.sortSelectLabel}>정렬</span>
+          <span className={bStyle.sortSelectLabel}>{t("filter.sortLabel")}</span>
           <select
             className={bStyle.sortSelect}
             value={sortBy}
             onChange={(e) =>
               onSortByChange(e.target.value as TActivityListSort)
             }
-            aria-label="활동 정렬"
+            aria-label={t("activity.sortAria")}
           >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {ACTIVITY_LIST_SORTS.map((value) => (
+              <option key={value} value={value}>
+                {t(`activity.sort.${value}`)}
               </option>
             ))}
           </select>
@@ -130,7 +134,7 @@ const ActivityListFilterBar = ({
       <div
         className={bStyle.filterChipRow}
         role="radiogroup"
-        aria-label="활동 보기"
+        aria-label={t("activity.viewAria")}
       >
         <button
           type="button"
@@ -141,7 +145,7 @@ const ActivityListFilterBar = ({
           onClick={() => onViewFilterChange("")}
         >
           <ChipIcon type={allChip.icon} />
-          {allChip.label}
+          {activityChipLabel("all")}
         </button>
         {CHIP_ORDER.map((value) => {
           const chip = ACTIVITY_CHIP_VISUAL[value];
@@ -159,7 +163,7 @@ const ActivityListFilterBar = ({
               onClick={() => onViewFilterChange(value)}
             >
               <ChipIcon type={chip.icon} />
-              {chip.label} {count}
+              {activityChipLabel(value)} {count}
             </button>
           );
         })}
@@ -169,7 +173,7 @@ const ActivityListFilterBar = ({
             className={bStyle.filterChipReset}
             onClick={onClear}
           >
-            초기화
+            {t("filter.reset")}
           </button>
         )}
       </div>
