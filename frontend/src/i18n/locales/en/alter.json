@@ -580,6 +580,12 @@
       "formPrint": "Print",
       "formTimetable": "Timetable",
       "formOther": "Other form"
+    },
+    "count": {
+      "itemCount": "Items: {{n}}",
+      "studentCount": "Students: {{n}}",
+      "guidelineCount": "Guidelines: {{n}}",
+      "pastResponseCount": "Past responses: {{n}}"
     }
   },
   "steps": {
@@ -1177,6 +1183,20 @@
       "formNone": "No matching form",
       "forms": "Matching forms: {{n}}",
       "noScreen": "No screen info"
+    },
+    "result": {
+      "saved": "{{title}}: saved.",
+      "itemFailed": "{{title}}: couldn't save.",
+      "failed": "Couldn't save.",
+      "postEdited": "Updated the post “{{title}}”.",
+      "postMoved": "Moved the post “{{title}}” to the board “{{board}}”.",
+      "postPublished": "Published “{{title}}” on the board “{{board}}”. Board members can see it.",
+      "postDrafted": "Saved “{{title}}” as a private draft on the board “{{board}}”. Members see it once you publish it.",
+      "commented": "Commented on “{{title}}”.",
+      "replied": "Replied on “{{title}}”.",
+      "boardCreated": "Created the board “{{name}}”.",
+      "schoolEventAdded": "Added the school event “{{title}}”.",
+      "personalEventAdded": "Added the personal event “{{title}}”."
     }
   }
 }

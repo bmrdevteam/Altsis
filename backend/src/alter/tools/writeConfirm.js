@@ -26,6 +26,7 @@ import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
 import { batchGroup, batchSummary, batchTitle } from "./lib/batchCard.js";
+import { savedSay } from "../core/say.js";
 
 const writeTools = new Map();
 
@@ -308,7 +309,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
     const unsure = verified.check === "failed" || verified.check === "error";
     const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
-    return { ok: true, text, check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    return { ok: true, text, said: [savedSay(done?.summary, toolName)], check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -348,7 +349,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const shown = results.flatMap((one) => (one.ok && one.shown) || []);
   const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
   const recheck = results.flatMap((one) => (one.ok && one.recheck) || []);
-  return { ok: true, text: lines.join("\n"), ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+  const said = results.map((one, i) => (one.ok ? one.said?.[0] : savedSay("", items[i]?.toolName, false)));
+  return { ok: true, text: lines.join("\n"), said, ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**
@@ -384,7 +386,7 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
   if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
     ok: true,
-    text: done.text || "",
+    text: done.text || "", ...(done.text && done.said ? { said: done.said } : {}), // said: 결과 글의 종류와 값(줄마다 하나, 다른 언어 화면용)
     skillId: record.skillId,
     applied: true,
     // 저장 뒤 다시 읽은 결과(#879). 화면은 failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다.

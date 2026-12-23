@@ -14,6 +14,7 @@ import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
 import { alterErrorText } from "./alterError";
+import { koreanScreen, sayText, type TSay } from "./say";
 
 type P = Record<string, any>;
 
@@ -152,8 +153,19 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
 export const noticeBubble = (...list: TLocalNotice[]) => ({ content: noticeHistory(list), notice: list });
 
 /** 말풍선에 보일 글. 로컬 안내면 화면 언어로, 아니면 저장된 글 그대로(옛 메시지 포함). */
-export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null }): string =>
-  msg.notice?.length ? noticeScreen(msg.notice) : msg.content;
+export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null }): string =>
+  msg.notice?.length ? noticeScreen(msg.notice) : resultScreen(msg.content, msg.contentSay);
+
+/**
+ * 본문이 확인 카드 결과 글(서버가 지은 한국어 문장)일 때 다른 언어 화면에 보일 글. 서버가 줄마다 종류와 값을 준다
+ * (backend core/say.js의 savedSay). 한국어 화면과 종류가 없는 글(Alter의 답·옛 대화)은 본문 그대로다.
+ */
+const resultScreen = (content: string, says?: TSay[] | null): string => {
+  if (koreanScreen() || !Array.isArray(says) || !says.length) return content;
+  const lines = says.map(sayText).filter(Boolean);
+  if (!lines.length) return content;
+  return lines.length === 1 ? lines[0] : lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
+};
 
 /**
  * 대화 머리 제목. 아직 제목이 없는 새 대화는 상태에 `"새 대화"`로 두고(저장 제목과 견주는 값),

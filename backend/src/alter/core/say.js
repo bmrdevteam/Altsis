@@ -49,10 +49,28 @@ export const say = (key, params = {}) => {
   return out;
 };
 
-/** 한국어 글은 따로 만들고(틀과 다를 때) 다른 언어 화면의 종류만 붙인다. */
+/**
+ * 한국어 글은 따로 만들고(조사가 갈리거나 날짜가 끼어 틀과 다를 때) 다른 언어 화면의 종류만 붙인다.
+ * 글은 받은 그대로다. 사전의 ko 글은 그 종류의 대표 문장(「을(를)」)이다.
+ */
 export const sayAs = (text, key, params = {}) => {
   if (typeof SAYINGS[key] !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
-  return { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
+  const out = { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
+  remember(out.text, out.i18n);
+  return out;
+};
+
+/**
+ * 저장 결과 글의 종류와 값(다른 언어 화면용). 도구가 say로 만든 글이면 그 종류, 아니면 「도구 이름: 저장했습니다」 일반 문구.
+ * 화면은 값의 tool(도구 id)로 그 언어의 도구 이름을 끼운다. 결과 글(text)은 바꾸지 않는다.
+ */
+export const savedSay = (summary, tool, ok = true) =>
+  (ok && saidOf(summary)) || cleanSay({ key: ok ? "say.result.saved" : "say.result.itemFailed", params: { tool: String(tool || "") } });
+
+/** 화면에 내보낼 결과 종류 목록(줄마다 하나). 남는 것이 없으면 undefined. */
+export const cleanSayList = (list) => {
+  const out = (Array.isArray(list) ? list : []).slice(0, 8).map(cleanSay).filter(Boolean);
+  return out.length ? out : undefined;
 };
 
 /** say로 만든 글이면 그 종류와 값, 아니면 undefined. */

@@ -56,6 +56,8 @@ export type ChatMessage = {
   setup?: TAlterSetup | null;
   /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 서버가 답과 함께 저장한다. */
   thinking?: string[];
+  /** 본문이 확인 카드 결과 글일 때 서버가 준 종류와 값(줄마다 하나). 다른 언어 화면만 쓴다(localNotice.shownContent). */
+  contentSay?: { key?: unknown; params?: unknown }[];
   /** 이번에 스트림으로 받은 단계 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다(stepView.ts). */
   stepViews?: TThinkingStep[];
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
@@ -81,6 +83,8 @@ export type StoredAlterRow = {
   thinking?: string[];
   /** 줄 옆에 저장된 화면용 정보(서버 thinkingViews). 옛 답에는 없다. */
   thinkingViews?: unknown;
+  /** 본문이 확인 카드 결과 글일 때 그 종류와 값(서버 contentI18n) */
+  contentI18n?: { key?: unknown; params?: unknown }[];
   createdAt?: string;
   setup?: TAlterSetup | null;
   attachments?: Array<{
@@ -124,6 +128,7 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
+    ...(m.role === "assistant" && Array.isArray(m.contentI18n) ? { contentSay: m.contentI18n } : {}),
     thinking: m.role === "assistant" ? storedThinking(m.thinking) : undefined,
     // 서버가 줄 옆에 저장한 화면용 정보(도구 id·상태·종류). 다른 언어 화면이 줄을 그 언어로 그린다. 옛 답에는 없다.
     ...(m.role === "assistant" && storedStepViews(m.thinkingViews) ? { stepViews: storedStepViews(m.thinkingViews) } : {}),

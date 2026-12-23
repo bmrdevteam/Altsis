@@ -17,6 +17,20 @@ export const SAYINGS = {
   "say.value.schoolEvent": "학교 일정",
   "say.value.personalEvent": "개인 일정",
   "say.value.reminder": "리마인더",
+  // 확인 카드를 누른 뒤의 결과 글(도구가 종류를 주지 않았을 때 다른 언어 화면이 쓰는 일반 문구)
+  "say.result.saved": "{{title}}: 저장했습니다.",
+  "say.result.itemFailed": "{{title}}: 저장하지 못했습니다.",
+  "say.result.failed": "저장하지 못했습니다.",
+  // 저장 결과 글(조사·날짜가 끼는 문장은 sayAs로 종류만 붙인다 — 아래는 대표 문장)
+  "say.result.postEdited": "「{{title}}」 글을 고쳤습니다.",
+  "say.result.postMoved": "「{{title}}」 글을 「{{board}}」 보드로 옮겼습니다.",
+  "say.result.postPublished": "「{{board}}」 보드에 「{{title}}」을(를) 공개 글로 올렸습니다. 보드 구성원이 볼 수 있습니다.",
+  "say.result.postDrafted": "「{{board}}」 보드에 「{{title}}」을(를) 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.",
+  "say.result.commented": "「{{title}}」에 댓글을 달았습니다.",
+  "say.result.replied": "「{{title}}」에 답글을 달았습니다.",
+  "say.result.boardCreated": "「{{name}}」을(를) 새 보드로 만들었습니다.",
+  "say.result.schoolEventAdded": "학교 일정 「{{title}}」을(를) 추가했습니다.",
+  "say.result.personalEventAdded": "개인 일정 「{{title}}」을(를) 추가했습니다.",
   // 생각 과정 단계 글
   "say.step.reviewFixed": "검토 · {{n}}곳 고침",
   "say.step.draftProgress": "초안 생성 진행: {{done}}/{{total}}명 완료",

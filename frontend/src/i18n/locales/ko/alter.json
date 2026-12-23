@@ -580,6 +580,12 @@
       "formPrint": "출력",
       "formTimetable": "시간표",
       "formOther": "기타 양식"
+    },
+    "count": {
+      "itemCount": "항목 {{n}}",
+      "studentCount": "학생 {{n}}",
+      "guidelineCount": "지침 {{n}}",
+      "pastResponseCount": "지난 응답 {{n}}건"
     }
   },
   "steps": {
@@ -1177,6 +1183,20 @@
       "formNone": "맞는 양식 없음",
       "forms": "맞는 양식 {{n}}개",
       "noScreen": "화면 정보 없음"
+    },
+    "result": {
+      "saved": "{{title}}: 저장했습니다.",
+      "itemFailed": "{{title}}: 저장하지 못했습니다.",
+      "failed": "저장하지 못했습니다.",
+      "postEdited": "「{{title}}」 글을 고쳤습니다.",
+      "postMoved": "「{{title}}」 글을 「{{board}}」 보드로 옮겼습니다.",
+      "postPublished": "「{{board}}」 보드에 「{{title}}」을(를) 공개 글로 올렸습니다. 보드 구성원이 볼 수 있습니다.",
+      "postDrafted": "「{{board}}」 보드에 「{{title}}」을(를) 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.",
+      "commented": "「{{title}}」에 댓글을 달았습니다.",
+      "replied": "「{{title}}」에 답글을 달았습니다.",
+      "boardCreated": "「{{name}}」을(를) 새 보드로 만들었습니다.",
+      "schoolEventAdded": "학교 일정 「{{title}}」을(를) 추가했습니다.",
+      "personalEventAdded": "개인 일정 「{{title}}」을(를) 추가했습니다."
     }
   }
 }

@@ -6,6 +6,7 @@ import ConfirmationDetails from "./ConfirmationDetails";
 import { confirmLabel, confirmNote, confirmSummary, confirmTitle, confirmValue } from "./confirmLabels";
 import { confirmationBusyLine } from "./confirmationCard";
 import { buildHistoryForSkill } from "./historyForSkill";
+import { shownContent } from "./localNotice";
 import words from "./serverWords.json";
 import { plainSetupWord, setupLineText, setupOptionValue } from "./setupWords";
 import { friendlyAlterError, takeSseEvents } from "./sse";
@@ -158,6 +159,35 @@ describe("서버가 덧붙인 종류와 값(i18n 칸)", () => {
     expect(confirmSummary(said.summary)).toBe(i18n.t("alter:confirm.genericSummary"));
     expect(confirmSummary("")).toBe("");
     expect(confirmSummary("Saved in English.")).toBe("Saved in English.");
+  });
+});
+
+describe("확인 카드 결과 글(contentSay)", () => {
+  const one = { content: "「소풍 안내」 글을 고쳤습니다.", contentSay: [{ key: "say.result.postEdited", params: { title: "소풍 안내" } }] };
+  const many = {
+    content: "1. 개인 일정 「회의」 (12월 24일)을 추가했습니다.\n2. 저장하지 못했습니다. 권한이 없습니다.\n3. 양식을 고쳤습니다.",
+    contentSay: [{ key: "say.result.personalEventAdded", params: { title: "회의" } }, { key: "say.result.itemFailed", params: { tool: "write_post" } }, { key: "say.result.saved", params: { tool: "manage_form" } }],
+  };
+
+  it("한국어 화면과 종류가 없는 글(Alter의 답·옛 대화)은 본문 그대로다", async () => {
+    expect(shownContent(one)).toBe(one.content);
+    expect(shownContent(many)).toBe(many.content);
+    await i18n.changeLanguage("en");
+    expect(shownContent({ content: "네, 정리해 드릴게요." })).toBe("네, 정리해 드릴게요.");
+    expect(shownContent({ content: "네", contentSay: [] })).toBe("네");
+    expect(shownContent({ content: "네", contentSay: [{ key: "say.none" }] })).toBe("네");
+  });
+
+  it("영어 화면은 줄마다 서버가 준 종류로 그린다(사용자 글은 그대로 끼운다)", async () => {
+    await i18n.changeLanguage("en");
+    expect(shownContent(one)).toBe("Updated the post “소풍 안내”.");
+    expect(shownContent(many)).toBe(
+      ["1. Added the personal event “회의”.", `2. ${i18n.t("owner:audit.tool.write_post")}: couldn't save.`, `3. ${i18n.t("owner:audit.tool.manage_form")}: saved.`].join("\n")
+    );
+    // Alter에 가는 기록은 본문 그대로다
+    const history = buildHistoryForSkill([{ id: "u", role: "user" as const, content: "고쳐 줘", skill: "agent" }, { id: "a", role: "assistant" as const, skill: "agent", ...one }, { id: "u2", role: "user" as const, content: "고마워", skill: "agent" }], "agent");
+    expect(JSON.stringify(history)).toContain("「소풍 안내」 글을 고쳤습니다.");
+    expect(JSON.stringify(history)).not.toContain("say.result");
   });
 });
 
@@ -322,7 +352,11 @@ describe("설정 기록의 고정 이름", () => {
   it("영어 화면은 알려진 이름·값만 바꾸고 사용자 글은 그대로 둔다", async () => {
     await i18n.changeLanguage("en");
     for (const name of stored) expect(plainSetupWord(name)).not.toMatch(HANGUL);
-    expect(setupLineText("문서 초안", ["공지", "빈 칸만", "학생 3", "우리 학교 양식"])).toBe("Document draft · Notice · Empty fields only · 학생 3 · 우리 학교 양식");
+    expect(setupLineText("문서 초안", ["공지", "빈 칸만", "학생 3", "우리 학교 양식"])).toBe("Document draft · Notice · Empty fields only · Students: 3 · 우리 학교 양식");
+    // 수가 끼는 조각
+    expect(["항목 4", "학생 12", "지침 2", "지난 응답 3건"].map(plainSetupWord)).toEqual(["Items: 4", "Students: 12", "Guidelines: 2", "Past responses: 3"]);
+    expect(["항목 넷", "학생 3명", "지난 응답 3"].map(plainSetupWord)).toEqual(["항목 넷", "학생 3명", "지난 응답 3"]);
+    expect(setupOptionValue({ key: "targetFields", value: "학생 3" })).toBe("학생 3");
     expect(setupOptionValue({ key: "scope", value: "미작성 행만" })).toBe("Unwritten rows only");
     // 양식 칸 이름 목록은 글자가 같아도 사용자 글이다
     expect(setupOptionValue({ key: "targetFields", value: "학생" })).toBe("학생");
