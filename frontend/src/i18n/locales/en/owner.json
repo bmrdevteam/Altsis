@@ -670,5 +670,49 @@
     "notes": "Applied turn notes",
     "noNotes": "No turn notes applied.",
     "recent": "Recent turns"
+  },
+  "platform": {
+    "ai": {
+      "saveHint": "When saving, the model list is checked with the key. If the selected model is unavailable, an available model is saved instead.",
+      "adjusted": "'{{prev}}' is not available with this key, so '{{model}}' was saved.",
+      "confirmClear": "Delete the default AI key? Academies without their own key will not be able to use Alter.",
+      "desc": "Academies that have not registered their own API key use Alter with this key and model. Usage per academy is limited by each academy's <b>Plan → CTRL monthly token limit</b>, and that usage is the basis for billing. Usage by academies with their own key is not counted in CTRL.",
+      "reload": "Reload models",
+      "clear": "Delete key",
+      "loadFailed": "Could not load models with the saved key. Check the key.",
+      "needNewKey": "Enter a new API key to change provider.",
+      "needKey": "Enter an API key.",
+      "cleared": "Default AI key deleted.",
+      "title": "Default AI model",
+      "keySet": "Default key registered",
+      "noKey": "No default key",
+      "providerAria": "Default AI provider",
+      "registeredKey": "Registered default key",
+      "newKeyOptional": "New API key (only to change)"
+    },
+    "mail": {
+      "confirmClear": "Delete the default mail server? Mail notifications stop for academies without their own SMTP.",
+      "testSent": "Test mail sent to {{to}}.",
+      "desc": "Academies that have not registered their own SMTP send notification mail through this server. The sender name becomes the academy name, and the reply address becomes the academy's main email. Allow mail notifications per academy in each academy's <b>Email</b> tab.",
+      "configuredFrom": "Configured · {{host}} / {{user}} · from {{from}} · empty fields keep their current values.",
+      "configured": "Configured · {{host}} / {{user}} · empty fields keep their current values.",
+      "tlsHint": "Usually on for 465 and off for 587.",
+      "test": "Send test",
+      "cleared": "Default mail server deleted.",
+      "noAddress": "The owner account has no email address. Add one to your profile.",
+      "sendFailed": "Could not send mail. Check the server, account and password.",
+      "title": "Default mail server",
+      "notConfigured": "Not configured yet.",
+      "host": "Host",
+      "port": "Port",
+      "tls": "Secure connection (TLS/SSL)",
+      "account": "Account",
+      "onlyToChange": "Enter only to change",
+      "from": "From address"
+    },
+    "loadFailed": "Could not load settings. Try again later.",
+    "checking": "Checking…",
+    "saving": "Saving…",
+    "title": "Platform defaults"
   }
 }
