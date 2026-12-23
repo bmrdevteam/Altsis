@@ -9,7 +9,6 @@ import { logger } from "../log/logger.js";
 import { DocRequest, Registration, User } from "../models/index.js";
 import {
   applyApprovalAction,
-  approvalNotificationTitle,
   buildApprovalOnSubmit,
   recipientsForFinalApprovalResult,
   validateApprovalSubmit,
@@ -19,6 +18,7 @@ import { candidateMap } from "./workflowCandidates.js";
 import { issueApprovalField } from "./printForms.js";
 import { issueDocument } from "./docIssue.js";
 import { sendAutoNotification } from "./notifications.js";
+import { notices } from "../notices/catalog.js";
 
 const CANDIDATE_LIMIT = 500;
 const PURPOSE_MAX = 200;
@@ -63,9 +63,6 @@ const notify = (args) =>
 
 const personOf = (user) => ({ user: user._id, userId: user.userId, userName: user.userName });
 
-const requestTitle = (request, kind, stepLabel) =>
-  approvalNotificationTitle({ title: request.formTitle }, {}, kind, stepLabel);
-
 /** 결재 요청 알림(첫 결재자·다음 결재자). */
 const notifyApprover = (academyId, request, approver, fromUser) => {
   if (!approver?.userId) return;
@@ -74,9 +71,11 @@ const notifyApprover = (academyId, request, approver, fromUser) => {
     toUserList: [approver],
     notificationType: "altFormApprovalRequest",
     schoolId: request.school,
-    category: "문서",
-    title: `${request.target?.userName || ""} ${request.formTitle} 발급 결재 요청`.trim(),
-    description: request.purpose || "",
+    ...notices.docApprovalRequested({
+      targetName: request.target?.userName,
+      formTitle: request.formTitle,
+      purpose: request.purpose,
+    }),
     relatedEntity: { type: "docRequest", id: request._id },
     fromUser,
     formName: request.formTitle,
@@ -103,12 +102,11 @@ const notifyResult = (academyId, request, fromUser, reason) => {
     toUserList: people,
     notificationType: "altFormApprovalResult",
     schoolId: request.school,
-    category: "문서",
-    title: requestTitle(
-      request,
-      request.approval?.overallStatus === "approved" ? "approved" : "rejected"
-    ),
-    description: reason || "",
+    ...notices.docResult({
+      formTitle: request.formTitle,
+      approved: request.approval?.overallStatus === "approved",
+      reason,
+    }),
     relatedEntity: { type: "docRequest", id: request._id },
     fromUser,
   });

@@ -8,6 +8,7 @@ import {
   sanitizeCollectionName,
   sanitizeFields,
 } from "./altAppPolicy.js";
+import { defaultName } from "../utils/defaultNames.js";
 
 export const ALT_APP_AGENT_RULES = `ALTSIS 웹앱은 altsis-app.json과 index.html로 구성합니다.
 화면은 하나의 HTML 문서이고 window.altsis SDK만 사용합니다.
@@ -35,7 +36,7 @@ export function assertNoSecrets(value, path = "manifest") {
   }
 }
 
-export function validateManifest(manifest) {
+export function validateManifest(manifest, locale) {
   assertNoSecrets(manifest);
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
     const error = new Error("매니페스트가 올바르지 않습니다.");
@@ -82,7 +83,7 @@ export function validateManifest(manifest) {
   });
   return {
     sdkVersion: SDK_VERSION,
-    title: String(manifest.title || "웹앱").slice(0, 120),
+    title: String(manifest.title || defaultName("webApp", locale)).slice(0, 120),
     description: String(manifest.description || "").slice(0, 2000),
     policyTemplate,
     collections: normalized,

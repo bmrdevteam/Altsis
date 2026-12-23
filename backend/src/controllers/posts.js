@@ -33,6 +33,7 @@ import {
   canUserSeePost,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 
 import {
   FIELD_REQUIRED,
@@ -54,6 +55,7 @@ import { boardPostCounts } from "../services/boardPostCounts.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
 import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
 import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
 
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
@@ -355,9 +357,7 @@ export const create = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100), // 최대 100명까지
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });
@@ -693,9 +693,7 @@ export const update = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100),
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });
@@ -1001,7 +999,7 @@ export const duplicate = async (req, res) => {
       authorId: req.user.userId,
       authorName: req.user.userName,
       authorProfile: req.user.profile,
-      title: `${post.title} (복사)`,
+      title: await defaultNameFor(req.user, "copy", { title: post.title }),
       content: post.content || "",
       isActive: true,
       isDraft: true,

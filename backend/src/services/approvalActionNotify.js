@@ -6,8 +6,8 @@ import {
 import {
   collectStoredCirculatees,
   recipientsForFinalApprovalResult,
-  approvalNotificationTitle,
 } from "../utils/approvalLine.js";
+import { notices } from "../notices/catalog.js";
 
 function respondentOf(row) {
   if (!row?._respondent || !row?._respondentId) return null;
@@ -60,13 +60,12 @@ export async function sendApprovalActionNotifications({
         academyId,
         toUserList,
         notificationType: "altFormApprovalResult",
-        category: "승인",
-        title: approvalNotificationTitle(
+        ...notices.approvalResult({
           form,
-          row.data,
-          result.value.overallStatus === "approved" ? "approved" : "rejected"
-        ),
-        description: reason || "",
+          rowData: row.data,
+          approved: result.value.overallStatus === "approved",
+          reason,
+        }),
         relatedEntity: { type: "altSheetRow", id: row._id },
         fromUser,
       });
@@ -84,8 +83,6 @@ export async function sendApprovalActionNotifications({
         const actedStep =
           result.value.steps?.[(result.value.currentStep || 1) - 1];
         const nextStep = result.value.steps?.[result.value.currentStep];
-        const actedLabel = actedStep?.label || "이전 단계";
-        const nextLabel = nextStep?.label || "다음";
         await sendAutoNotification({
           academyId,
           toUserList: [
@@ -96,14 +93,12 @@ export async function sendApprovalActionNotifications({
             },
           ],
           notificationType: "altFormApprovalResult",
-          category: "승인",
-          title: approvalNotificationTitle(
+          ...notices.approvalStepApproved({
             form,
-            row.data,
-            "stepApproved",
-            actedLabel
-          ),
-          description: `다음: 「${nextLabel}」승인 대기`,
+            rowData: row.data,
+            actedLabel: actedStep?.label,
+            nextLabel: nextStep?.label,
+          }),
           relatedEntity: { type: "altSheetRow", id: row._id },
           fromUser,
         });
@@ -118,15 +113,12 @@ export async function sendApprovalActionNotifications({
         "altFormApprovalRequest"
       );
       if (reqNotifEnabled) {
-        const stepLabel =
-          result.value.steps[result.value.currentStep]?.label || "다음";
+        const stepLabel = result.value.steps[result.value.currentStep]?.label;
         await sendAutoNotification({
           academyId,
           toUserList: [result.nextApprover],
           notificationType: "altFormApprovalRequest",
-          category: "승인",
-          title: approvalNotificationTitle(form, row.data, "request"),
-          description: `「${stepLabel}」승인이 필요합니다.`,
+          ...notices.approvalNeeded({ form, rowData: row.data, stepLabel }),
           relatedEntity: { type: "altSheetRow", id: row._id },
           fromUser,
           formName: form.title,
@@ -154,10 +146,10 @@ export async function sendApprovalCancelNotifications({
   if (!result?.ok || !result.cancelled || !row?._id) return;
 
   try {
-    const stepLabel = result.restoredStepLabel || "이전 단계";
+    // 이름이 비면 종류 표가 기본 낱말(「이전 단계」) 문장을 고른다.
+    const stepLabel = result.restoredStepLabel;
     const exclude = [fromUser?.userId];
     const respondent = respondentOf(row);
-    const description = `결재가 「${stepLabel}」단계로 돌아갔습니다.`;
 
     if (result.reopenedFinal) {
       const enabled = await isBoardNotificationEnabled(
@@ -177,13 +169,7 @@ export async function sendApprovalCancelNotifications({
         academyId,
         toUserList,
         notificationType: "altFormApprovalResult",
-        category: "승인",
-        title: approvalNotificationTitle(
-          form,
-          row.data,
-          "approvalReopened"
-        ),
-        description,
+        ...notices.approvalReopened({ form, rowData: row.data, stepLabel }),
         relatedEntity: { type: "altSheetRow", id: row._id },
         fromUser,
       });
@@ -203,14 +189,7 @@ export async function sendApprovalCancelNotifications({
         academyId,
         toUserList: [respondent],
         notificationType: "altFormApprovalResult",
-        category: "승인",
-        title: approvalNotificationTitle(
-          form,
-          row.data,
-          "stepCancelled",
-          stepLabel
-        ),
-        description,
+        ...notices.approvalStepCancelled({ form, rowData: row.data, stepLabel }),
         relatedEntity: { type: "altSheetRow", id: row._id },
         fromUser,
       });
@@ -232,15 +211,12 @@ export async function sendApprovalCancelNotifications({
       "altFormApprovalRequest"
     );
     if (!requestEnabled) return;
-    const nextLabel =
-      result.value?.steps?.[result.value.currentStep + 1]?.label || "다음";
+    const nextLabel = result.value?.steps?.[result.value.currentStep + 1]?.label;
     await sendAutoNotification({
       academyId,
       toUserList: [withdrawn],
       notificationType: "altFormApprovalRequest",
-      category: "승인",
-      title: approvalNotificationTitle(form, row.data, "requestWithdrawn"),
-      description: `「${nextLabel}」승인 요청이 철회되었습니다.`,
+      ...notices.approvalRequestWithdrawn({ form, rowData: row.data, nextLabel }),
       relatedEntity: { type: "altSheetRow", id: row._id },
       fromUser,
     });

@@ -801,5 +801,33 @@
       "running": "Running",
       "none": "None yet"
     }
+  },
+  "errMore": {
+    "BOARD_NOT_ENABLED": "Boards are not turned on for this academy.",
+    "BOARD_CHAT_NOT_ENABLED": "Board chat is not turned on.",
+    "EMAIL_NOTIFY_DISABLED": "Email notifications are not available.",
+    "EMAIL_DISABLED": "Email notifications are turned off.",
+    "EMAIL_SEND_FAILED": "The email could not be sent.",
+    "EMAIL_SMTP_NOT_CONFIGURED": "The mail server is not set up.",
+    "EMAIL_ADDRESS_MISSING": "No email address is on file.",
+    "WEB_PUSH_NOT_CONFIGURED": "Push notifications are not set up.",
+    "WEB_PUSH_DISABLED": "Push notifications are turned off.",
+    "NO_PUSH_SUBSCRIPTION": "This device has no push subscription.",
+    "INVALID_SUBSCRIPTION": "The push subscription is not valid.",
+    "INVALID_SETTING_VALUE": "The setting value is not valid.",
+    "INVALID_EVENT_REMINDER_DEFAULT": "The default event reminder is not valid."
+  },
+  "errKind": {
+    "notFound": "The item could not be found.",
+    "required": "A required value is missing.",
+    "invalid": "A value is not valid.",
+    "inUse": "That value is already in use.",
+    "server": "A server error occurred. Please try again shortly.",
+    "request": "The request could not be completed."
+  },
+  "srv": {
+    "SERVER_ERROR": "A server error occurred. Please try again shortly.",
+    "FILE_TOO_LARGE": "Files cannot be larger than {{mb}} MB.",
+    "AI_REF_FILE_TYPE_UNSUPPORTED": "This file type is not supported. You can upload PDF, DOCX, TXT, or HWP files only."
   }
 }

@@ -95,14 +95,17 @@ const say = (key, params = {}) => {
 /** 사용자가 쓴 글 등 키 없이 그대로 두는 글. */
 const asIs = (text) => ({ text });
 
-const NTH_STEP = /^(\d+)차 승인$/;
+/** 자동으로 붙는 단계 이름의 꼴: 숫자 + 이 글자. 정규식에는 한글을 적지 않고 나머지를 통째로 견준다. */
+const AUTO_STEP_REST = "차 승인";
+const NUMBER_THEN_REST = /^(\d+)(\D+)$/;
 /**
  * 결재 단계 이름이 들어가는 문장. 이름이 없으면 기본 낱말 문장(…Default), 「N차 승인」 꼴이면 …Nth, 그 밖에는 지은 이름을 값으로.
  * `noDefault`인 문장은 이름이 없을 때도 옛 글과 같게 만들고 키만 뺀다.
  */
 const stepSay = (base, label, extra = {}, { noDefault = false } = {}) => {
   if (!label && !noDefault) return say(`${base}Default`, extra);
-  const nth = typeof label === "string" ? NTH_STEP.exec(label) : null;
+  const parts = typeof label === "string" ? NUMBER_THEN_REST.exec(label) : null;
+  const nth = parts && parts[2] === AUTO_STEP_REST ? parts : null;
   return nth ? say(`${base}Nth`, { ...extra, n: nth[1] }) : say(base, { ...extra, step: label });
 };
 

@@ -24,11 +24,7 @@ import {
   sanitizeRecordData,
 } from "./altAppPolicy.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
-import {
-  parseVisitorKey,
-  publicSubjectFromHash,
-  splitPublicToken,
-} from "./altAppToken.js";
+import { parseVisitorKey, publicSubjectFromHash, splitPublicToken } from "./altAppToken.js";
 import { getAppTemplate } from "./altAppTemplates.js";
 import {
   assertAppManager,
@@ -40,6 +36,7 @@ import {
   owns,
 } from "./altAppAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { defaultNameFor } from "./creatorLocale.js";
 
 const STARTER_HTML = `<!DOCTYPE html>
 <html>
@@ -110,7 +107,7 @@ export async function createAppActivity(academyId, user, input) {
     creator: user._id,
     creatorId: user.userId,
     creatorName: user.userName,
-    title: String(input.title || template?.title || "웹앱").slice(0, 120),
+    title: String(input.title || template?.title || (await defaultNameFor(user, "webApp"))).slice(0, 120),
     description: String(input.description || template?.description || "").slice(0, 2000),
     fields: [],
     settings: {

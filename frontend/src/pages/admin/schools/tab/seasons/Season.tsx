@@ -27,6 +27,7 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
@@ -86,7 +87,7 @@ const Season = (props: Props) => {
           props.setSeasonList(seasons);
           setIsLoading(false);
         })
-        .catch((err) => alert(err.response.data.message));
+        .catch((err) => alert(messageFromResponse(err)));
     }
   }, [isLoading]);
 

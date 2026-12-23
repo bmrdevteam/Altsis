@@ -27,6 +27,7 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import React, { useState, useRef, useEffect } from "react";
 
@@ -134,7 +135,7 @@ function Basic(props: Props) {
                   })
                   .catch((err) => {
                     setIsLoading(true);
-                    alert(err.response.data.message);
+                    alert(messageFromResponse(err));
                   });
               }}
             />
@@ -153,7 +154,7 @@ function Basic(props: Props) {
                   })
                   .catch((err) => {
                     setIsLoading(true);
-                    alert(err.response.data.message);
+                    alert(messageFromResponse(err));
                   });
               }}
             />
@@ -224,7 +225,7 @@ function Basic(props: Props) {
                       alert(SUCCESS_MESSAGE);
                     })
                     .catch((err) => {
-                      alert(err.response.data.message);
+                      alert(messageFromResponse(err));
                     });
                 }
               }}
@@ -302,7 +303,7 @@ function Basic(props: Props) {
                       alert(SUCCESS_MESSAGE);
                     })
                     .catch((err) => {
-                      alert(err.response.data.message);
+                      alert(messageFromResponse(err));
                     });
                 },
                 width: "80px",

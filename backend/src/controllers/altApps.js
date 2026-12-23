@@ -33,6 +33,7 @@ import {
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { commitStorage, deleteUploadedObject, uploadSingle } from "./altAppUploadSteps.js";
+import { localeOfUser } from "../services/creatorLocale.js";
 
 function visitorFromRequest(req) {
   return req.get("x-alt-app-visitor") || req.body?.visitorKey || "";
@@ -372,7 +373,7 @@ export const exportApp = async (req, res) => {
 
 export const importJson = async (req, res) => {
   try {
-    const manifest = validateManifest(req.body?.manifest);
+    const manifest = validateManifest(req.body?.manifest, await localeOfUser(req.user));
     const html = validateHtml(req.body?.html);
     const context = await applyPackage(req.user.academyId, req.params.formId, req.user, manifest, html);
     return res.status(200).send({ form: context.form, app: context.app, manifest });
@@ -418,7 +419,7 @@ export const importZipBody = async (req, res) => {
       if (path === "altsis-app.json") manifestText = data.toString("utf8");
       if (path === "index.html") html = data.toString("utf8");
     }
-    const manifest = validateManifest(JSON.parse(manifestText));
+    const manifest = validateManifest(JSON.parse(manifestText), await localeOfUser(req.user));
     const safeHtml = validateHtml(html);
     const context = await applyPackage(
       req.user.academyId,

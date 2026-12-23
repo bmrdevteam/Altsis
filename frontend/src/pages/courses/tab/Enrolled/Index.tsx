@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
@@ -312,7 +313,7 @@ const CourseEnrollment = (props: Props) => {
           setIsLoadingEvaluation(false);
         })
         .catch((err) => {
-          alert(err.response?.data?.message ?? i18n.t("courses:c.error"));
+          alert(messageFromResponse(err, i18n.t("courses:c.error")));
           navigate("/courses");
         });
     }

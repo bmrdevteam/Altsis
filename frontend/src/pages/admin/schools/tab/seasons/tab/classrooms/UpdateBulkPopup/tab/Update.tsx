@@ -27,6 +27,7 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import React from "react";
 
@@ -63,7 +64,7 @@ function Update(props: Props) {
               props.setClassroomList(season.classrooms);
               props.setPopupActive(false);
             })
-            .catch((err) => alert(err.response.data.message));
+            .catch((err) => alert(messageFromResponse(err)));
         }}
         style={{
           borderRadius: "4px",

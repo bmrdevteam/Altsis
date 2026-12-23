@@ -9,6 +9,7 @@ import style from "./chat.module.scss";
 import listStyle from "./chatWindow/chatRoomList.module.scss";
 import { profileSrc } from "utils/avatarFallback";
 import BoardChatTile from "./chatUi/BoardChatTile";
+import { shownLastMessage } from "./chatUi/chatMessageExtras";
 
 type Props = {
   room: TChatRoom;
@@ -181,7 +182,7 @@ const ChatRoomListItem = ({
         {room.type === "group" && room.lastMessage.senderName
           ? `${room.lastMessage.senderName}: `
           : ""}
-        {room.lastMessage.content}
+        {shownLastMessage(room.lastMessage.content)}
       </span>
       {unreadBadge}
     </div>

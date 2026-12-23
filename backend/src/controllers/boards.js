@@ -33,6 +33,7 @@ import {
   nextAltRoleOnRemoveWriter,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { boardAccess } from "../services/boardAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
@@ -52,6 +53,7 @@ import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
 
 /**
  * 수업 연결 보드에 syllabusMeta(수업명·수업 경로)를 붙인다.
@@ -287,7 +289,7 @@ export const duplicate = async (req, res) => {
 
     const name =
       (typeof req.body?.name === "string" && req.body.name.trim()) ||
-      `${source.name} (복사)`;
+      await defaultNameFor(req.user, "copy", { title: source.name });
 
     let baseSlug = name
       .toLowerCase()
@@ -649,9 +651,7 @@ export const addMemberUser = async (req, res) => {
               userName: req.body.userName,
             }],
             notificationType: "boardInvitation",
-            category: "보드",
-            title: `${board.name} 보드에 초대되었습니다`,
-            description: `${req.user.userName}님이 "${board.name}" 보드에 초대했습니다.`,
+            ...notices.boardInvited({ boardName: board.name, userName: req.user.userName }),
             relatedEntity: { type: "board", id: board._id },
             fromUser: req.user,
           });

@@ -11,6 +11,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
 import {
   PERMISSION_VIEW_ROLES,
   getUserRole,
@@ -124,7 +125,7 @@ export const copy = async (req, res) => {
     /* create and save document */
     const form = await Form(req.user.academyId).create({
       type: formToCopy.type,
-      title: `${formToCopy.title}의 사본`,
+      title: await defaultNameFor(req.user, "formCopy", { title: formToCopy.title }),
       data: formToCopy.data,
       userId: req.user.userId,
       userName: req.user.userName,

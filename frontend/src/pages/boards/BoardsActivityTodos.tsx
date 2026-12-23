@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import style from "./altBoard/altBoard.module.scss";
 import Svg from "assets/svg/Svg";
 import Button from "components/button/Button";
@@ -153,7 +154,7 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {item.stepLabel || item.fieldLabel || t("todo.approve")}
+                            {shownStepLabel(item.stepLabel) || item.fieldLabel || t("todo.approve")}
                           </span>
                           <span>{item.boardTitle}</span>
                           {item.respondentName && (
@@ -265,7 +266,7 @@ const BoardsActivityTodos = ({
                             <span
                               className={`${style.formCardBadge} ${style.badgeApproval}`}
                             >
-                              {t("todo.stepWaiting", { step: item.stepLabel })}
+                              {t("todo.stepWaiting", { step: shownStepLabel(item.stepLabel) })}
                             </span>
                           )}
                           <span>{item.boardTitle}</span>

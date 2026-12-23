@@ -18,6 +18,7 @@ import { ADMIN_FORM_TYPE_LABELS, adminFormPath } from "../lib/adminForms.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { pickTarget, targetError } from "../lib/targets.js";
+import { defaultNameFor } from "../../../services/creatorLocale.js";
 
 const NAME_MAX = 80;
 const ACTIONS = ["rename", "copy", "archive", "restore"];
@@ -153,7 +154,7 @@ const plan = async (ctx, data) => {
     return { form, summary: `${label} 「${form.title}」의 이름을 ${quoteWith(next, "으로/로")} 바꿉니다. 본문·권한은 그대로입니다.` };
   }
   if (data.action === "copy") {
-    const copyName = String(data.name || "").trim() || `${form.title}의 사본`;
+    const copyName = String(data.name || "").trim() || (await defaultNameFor(ctx.user, "formCopy", { title: form.title }));
     const twin = sameTitle(await loadForms(ctx), copyName);
     // 남은 단계를 이어 하는 턴에서 그 이름의 양식이 앞 카드가 만든 사본이면 이미 된 일이다(#1177: 복사를 다시 해 같은 이름 오류).
     if (twin && idText(twin) === String(ctx.writeTurn?.planSaved?.id || "")) return { same: true, summary: `「${twin.title}」 사본은 앞 확인 카드에서 이미 만들었습니다. 다시 복사하지 않았습니다.` };

@@ -3,6 +3,7 @@
  * 학교는 지금 학기로 정한다. 다른 선생님이 공유한 스킬은 읽기만 하고 쓸 수 있다.
  */
 
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -33,8 +34,7 @@ import {
 } from "./skillSettingsModel";
 import useDraftSwitch from "hooks/useDraftSwitch";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const warningNotice = () => i18n.t("settings:skill.warningNotice");
 
