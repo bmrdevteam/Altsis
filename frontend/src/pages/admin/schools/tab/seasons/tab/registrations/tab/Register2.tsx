@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { TRegistrationRole } from "types/registrations";
 import { useState, useRef, useEffect } from "react";
 import { isSelectableUser } from "components/userActivation/userActivation";
@@ -165,14 +166,14 @@ function Basic(props: Props) {
   return (
     <>
       <Popup
-        title="사용자 등록"
+        title={i18n.t("admin:seasons.reg.register")}
         setState={props.setPopupActive}
         style={{ maxWidth: "800px" }}
         closeBtn
         contentScroll
         footer={
           <Button type={"ghost"} onClick={registerHandler}>
-            + 학기에 유저 등록
+            {i18n.t("admin:seasons.reg.addToSeason")}
           </Button>
         }
       >
@@ -215,7 +216,7 @@ function Basic(props: Props) {
                     textAlign: "center",
                   },
                   {
-                    text: "이름",
+                    text: i18n.t("admin:c.name"),
                     key: "userName",
                     type: "text",
                     textAlign: "center",
@@ -238,12 +239,12 @@ function Basic(props: Props) {
             <div className={style.row}>
               <Select
                 options={[
-                  { text: "학생", value: "student" },
-                  { text: "선생님", value: "teacher" },
-                  { text: "학부모", value: "parent" },
+                  { text: i18n.t("admin:goals.student"), value: "student" },
+                  { text: i18n.t("admin:ai.teacher"), value: "teacher" },
+                  { text: i18n.t("admin:c.parent"), value: "parent" },
                 ]}
                 appearence="flat"
-                label="역할"
+                label={i18n.t("admin:ai.role")}
                 required
                 onChange={(e: any) => {
                   infoRef.current.role = e;
@@ -254,7 +255,7 @@ function Basic(props: Props) {
             <div className={style.row} style={{ marginTop: "24px" }}>
               <Input
                 appearence="flat"
-                label="학년"
+                label={i18n.t("admin:seasons.reg.grade")}
                 onChange={(e: any) => {
                   infoRef.current.grade = e.target.value;
                 }}
@@ -264,7 +265,7 @@ function Basic(props: Props) {
             <div className={style.row} style={{ marginTop: "24px" }}>
               <Input
                 appearence="flat"
-                label="그룹"
+                label={i18n.t("admin:seasons.reg.group")}
                 onChange={(e: any) => {
                   infoRef.current.group = e.target.value;
                 }}
@@ -279,7 +280,7 @@ function Basic(props: Props) {
                 }}
                 options={teachers}
                 appearence="flat"
-                label="담임 선생님"
+                label={i18n.t("admin:seasons.reg.teacherLong")}
                 onChange={(e: any) => {
                   const {
                     teacher: _teacher,
@@ -300,7 +301,7 @@ function Basic(props: Props) {
                 }}
                 options={teachers}
                 appearence="flat"
-                label="부담임 선생님"
+                label={i18n.t("admin:seasons.reg.subTeacherLong")}
                 onChange={(e: any) => {
                   const {
                     teacher: _teacher,
@@ -320,7 +321,7 @@ function Basic(props: Props) {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="사용자 일괄 등록"
+          title={i18n.t("admin:seasons.reg.bulkRegister")}
           contentScroll
         >
           <div className={style.popup}>
@@ -329,7 +330,7 @@ function Basic(props: Props) {
               <Callout
                 type="error"
                 showIcon
-                title={`저장되지 않은 항목이 ${failedUserList.length}건 있습니다.`}
+                title={i18n.t("admin:seasons.reg.unsavedN", { n: failedUserList.length })}
                 items={failedUserList.map((user) => ({
                   key: user._id,
                   label: user.userId,
@@ -349,7 +350,7 @@ function Basic(props: Props) {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("admin:c.ok")}
                 </Button>
               </div>
             )}

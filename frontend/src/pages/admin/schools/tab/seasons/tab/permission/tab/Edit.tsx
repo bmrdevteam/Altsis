@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useState, useRef, useEffect } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -106,13 +107,7 @@ function Basic(props: Props) {
   return (
     <Popup
       style={{ maxWidth: "600px", width: "100%" }}
-      title={`${
-        props.type === "syllabus"
-          ? "수업 개설"
-          : props.type === "enrollment"
-          ? "수강신청"
-          : "평가"
-      } 권한 설정`}
+      title={i18n.t(`admin:seasons.perm.editTitle.${props.type === "syllabus" || props.type === "enrollment" ? props.type : "evaluation"}` as const)}
       setState={(e: boolean) => {
         props.setIsLoading(true);
         props.setPopupActive(e);
@@ -122,9 +117,9 @@ function Basic(props: Props) {
     >
       {!isLoading ? (
         <div className={style.popup}>
-          <div className={style.title}>역할별 설정</div>
+          <div className={style.title}>{i18n.t("admin:seasons.perm.byRole")}</div>
           <div className={style.row}>
-            <span>선생님</span>
+            <span>{i18n.t("admin:ai.teacher")}</span>
             <ToggleSwitch
               key={"toggleTeacher"}
               defaultChecked={teacher}
@@ -143,7 +138,7 @@ function Basic(props: Props) {
                   });
               }}
             />
-            <span>학생</span>
+            <span>{i18n.t("admin:goals.student")}</span>
             <ToggleSwitch
               key={"toggleStudent"}
               defaultChecked={student}
@@ -165,12 +160,12 @@ function Basic(props: Props) {
           </div>
 
           <div className={style.title} style={{ marginTop: "24px" }}>
-            예외 추가하기
+            {i18n.t("admin:ai.addException")}
           </div>
 
           <div className={style.row}>
             <Autofill
-              placeholder="이름(ID)"
+              placeholder={i18n.t("admin:ai.namePh")}
               style={{ minHeight: "30px" }}
               options={[
                 {
@@ -205,12 +200,12 @@ function Basic(props: Props) {
             <Select
               style={{ minHeight: "30px" }}
               options={[
-                { text: "허용", value: "허용" },
-                { text: "비허용", value: "비허용" },
+                { text: i18n.t("admin:ai.allowed"), value: "allow" },
+                { text: i18n.t("admin:ai.denied"), value: "deny" },
               ]}
               appearence={"flat"}
               onChange={(e: string) => {
-                exceptionRef.current.isAllowed = e === "허용";
+                exceptionRef.current.isAllowed = e === "allow";
               }}
             />
 
@@ -239,12 +234,12 @@ function Basic(props: Props) {
                 boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
               }}
             >
-              추가
+              {i18n.t("admin:forms.addBtn")}
             </Button>
           </div>
 
           <div className={style.title} style={{ marginTop: "24px" }}>
-            예외 목록
+            {i18n.t("admin:ai.exceptions")}
           </div>
 
           <Table
@@ -259,13 +254,13 @@ function Basic(props: Props) {
                 textAlign: "center",
               },
               {
-                text: "역할",
+                text: i18n.t("admin:ai.role"),
                 key: "role",
                 textAlign: "center",
                 type: "status",
                 status: {
-                  teacher: { text: "선생님", color: "blue" },
-                  student: { text: "학생", color: "orange" },
+                  teacher: { text: i18n.t("admin:ai.teacher"), color: "blue" },
+                  student: { text: i18n.t("admin:goals.student"), color: "orange" },
                 },
               },
               {
@@ -275,25 +270,25 @@ function Basic(props: Props) {
                 textAlign: "center",
               },
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
               },
 
               {
-                text: "상태",
+                text: i18n.t("admin:ai.status"),
                 key: "isAllowed",
                 width: "120px",
                 textAlign: "center",
                 type: "status",
                 status: {
-                  false: { text: "비허용", color: "red" },
-                  true: { text: "허용", color: "green" },
+                  false: { text: i18n.t("admin:ai.denied"), color: "red" },
+                  true: { text: i18n.t("admin:ai.allowed"), color: "green" },
                 },
               },
               {
-                text: "삭제",
+                text: i18n.t("admin:c.delete"),
                 key: "delete",
                 type: "button",
                 onClick: (e: any) => {

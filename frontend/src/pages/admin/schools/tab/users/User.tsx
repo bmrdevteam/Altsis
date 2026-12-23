@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState, useRef } from "react";
 
 // style
@@ -104,29 +105,29 @@ const Users = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
               },
               { text: "ID", key: "userId", type: "text", textAlign: "center" },
               {
-                text: "등급",
+                text: i18n.t("admin:c.grade"),
                 // 이 학교에서의 등급(서버 utils/schoolManager.js schoolLevelOf). 계정 등급 auth만 보면
                 // 소속 줄에서 학교 관리자로 지정된 사람이 「멤버」로 보인다.
                 key: "schoolLevel",
                 textAlign: "center",
                 type: "status",
                 status: {
-                  owner: { text: "소유자", color: "red" },
-                  admin: { text: "관리자", color: "red" },
-                  manager: { text: "매니저", color: "purple" },
-                  member: { text: "멤버", color: "gray" },
+                  owner: { text: i18n.t("admin:schools.owner"), color: "red" },
+                  admin: { text: i18n.t("admin:c.admin"), color: "red" },
+                  manager: { text: i18n.t("admin:c.manager"), color: "purple" },
+                  member: { text: i18n.t("admin:c.member"), color: "gray" },
                 },
                 width: "100px",
               },
               {
-                text: "자세히",
+                text: i18n.t("admin:c.detail"),
                 key: "detail",
                 type: "button",
                 onClick: (e: any) => {
@@ -156,12 +157,12 @@ const Users = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": <Basic userData={user} />,
-              "등록 정보": (
+            items={[
+              { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: <Basic userData={user} /> },
+              { key: "registrations", label: i18n.t("admin:schools.regInfo"), element: (
                 <Registrations userData={user} schoolData={props.schoolData} />
-              ),
-            }}
+              ) },
+            ]}
           />
         </Popup>
       )}

@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 // components
@@ -79,10 +80,9 @@ const Index = (props: Props) => {
   }, [isLoading]);
 
   // 권한 칸(N/Y)을 누르면 바꾸기 전에 한 번 묻는다(#2565): 표시처럼 보여 눌러도 되는지 알기 어려웠다.
-  const PERMISSION_LABEL: Record<string, string> = { syllabus: "수업 개설", enrollment: "수강신청", evaluation: "평가" };
   const togglePermission = (e: any, who: "teacher" | "student", on: boolean) => {
-    const name = `${who === "teacher" ? "선생님" : "학생"} ${PERMISSION_LABEL[e.type] ?? ""} 권한`;
-    if (!window.confirm(`${name}을 ${on ? "켤까요" : "끌까요"}?`)) return;
+    const type = e.type as "syllabus" | "enrollment" | "evaluation";
+    if (!window.confirm(i18n.t(`admin:seasons.perm.confirm.${who}.${type}.${on ? "on" : "off"}` as const))) return;
     SeasonAPI.USeasonPermission({ params: { _id: props._id, type: e.type }, data: { [who]: on } })
       .then(() => setIsLoading(true))
       .catch((err) => alert(err.response.data.message));
@@ -99,20 +99,20 @@ const Index = (props: Props) => {
         ]}
         header={[
           {
-            text: "권한",
+            text: i18n.t("admin:seasons.perm.col"),
             key: "type",
             width: "120px",
             textAlign: "center",
             type: "status",
             status: {
-              syllabus: { text: "수업 개설 권한" },
-              enrollment: { text: "수강신청 권한" },
-              evaluation: { text: "평가 권한" },
+              syllabus: { text: i18n.t("admin:seasons.perm.type.syllabus") },
+              enrollment: { text: i18n.t("admin:seasons.perm.type.enrollment") },
+              evaluation: { text: i18n.t("admin:seasons.perm.type.evaluation") },
             },
           },
 
           ...(["teacher", "student"] as const).map((who) => ({
-            text: who === "teacher" ? "선생님" : "학생",
+            text: who === "teacher" ? i18n.t("admin:ai.teacher") : i18n.t("admin:goals.student"),
             key: who,
             width: "52px",
             textAlign: "center" as const,
@@ -123,7 +123,7 @@ const Index = (props: Props) => {
             },
           })),
           {
-            text: "설정",
+            text: i18n.t("admin:seasons.perm.set"),
             key: "detail",
             type: "button",
             onClick: (e: any) => {

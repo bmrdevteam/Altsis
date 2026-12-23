@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useState, useEffect } from "react";
 import _ from "lodash";
 
@@ -56,7 +57,7 @@ function Basic(props: Props) {
 
   return (
     <Popup
-      title="이전 학기 등록 정보 불러오기"
+      title={i18n.t("admin:seasons.reg.loadPrev")}
       setState={props.setPopupActive}
       style={{ maxWidth: "640px", width: "100%" }}
       closeBtn
@@ -76,17 +77,17 @@ function Basic(props: Props) {
               textAlign: "center",
             },
             {
-              text: "학년도",
+              text: i18n.t("admin:seasons.year"),
               key: "year",
               type: "text",
             },
             {
-              text: "학기",
+              text: i18n.t("admin:seasons.term"),
               key: "term",
               type: "text",
             },
             {
-              text: "선택",
+              text: i18n.t("admin:c.select"),
               key: "select",
               type: "button",
               onClick: (e: any) => {

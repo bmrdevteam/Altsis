@@ -26,12 +26,12 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import Table from "components/tableV2/Table";
 import { useEffect, useRef } from "react";
 import { useState } from "react";
 
 import _ from "lodash";
-
 import Register2 from "./tab/Register2";
 import Edit from "./tab/Edit";
 import EditBulk from "./tab/EditBulk";
@@ -91,8 +91,8 @@ const Index = (props: Props) => {
 
   const onClickRemoveHandler = async () => {
     if (_.isEmpty(selectedRegistrations.current)) {
-      alert("선택된 사용자가 없습니다.");
-    } else if (window.confirm(`선택한 ${selectedRegistrations.current.length}명의 학기 등록을 삭제할까요? 되돌릴 수 없습니다.`)) { // #2487
+      alert(i18n.t("admin:users.noneSelected"));
+    } else if (window.confirm(i18n.t("admin:seasons.reg.deleteConfirm", { n: selectedRegistrations.current.length }))) { // #2487
       setStatuePopupActive(true);
       setRatio(0);
       const failedList = [];
@@ -157,7 +157,7 @@ const Index = (props: Props) => {
             style={{ display: "flex", gap: "4px" }}
           >
             <Svg type="userPlus" width="20px" height="20px" />
-            사용자 등록
+            {i18n.t("admin:seasons.reg.register")}
           </div>
           {registrationList?.length === 0 && (
             <div
@@ -168,7 +168,7 @@ const Index = (props: Props) => {
               style={{ display: "flex", gap: "4px" }}
             >
               <Svg type="arrowToBottom" width="20px" height="20px" />
-              이전 학기 등록 정보 불러오기
+              {i18n.t("admin:seasons.reg.loadPrev")}
             </div>
           )}
         </div>
@@ -185,7 +185,7 @@ const Index = (props: Props) => {
             className={style.icon}
             onClick={() => {
               if (_.isEmpty(selectedRegistrations?.current)) {
-                alert("선택된 사용자가 없습니다.");
+                alert(i18n.t("admin:users.noneSelected"));
               } else {
                 setEditBulkPopupActive(true);
               }
@@ -193,7 +193,7 @@ const Index = (props: Props) => {
             style={{ display: "flex", gap: "4px" }}
           >
             <Svg type="edit" width="20px" height="20px" />
-            수정
+            {i18n.t("admin:c.edit")}
           </div>
         </div>
 
@@ -203,23 +203,23 @@ const Index = (props: Props) => {
           style={{ display: "flex", gap: "4px" }}
         >
           <Svg type="trash" width="20px" height="20px" />
-          삭제
+          {i18n.t("admin:c.delete")}
         </div>
       </div>
 
-      <div className={pickerStyle.views} role="group" aria-label="보기">
+      <div className={pickerStyle.views} role="group" aria-label={i18n.t("admin:seasons.reg.viewAria")}>
         {REGISTRATION_VIEWS.map((item) => (
           <button
-            key={item.value}
+            key={item}
             type="button"
-            aria-pressed={view === item.value}
-            className={`${pickerStyle.view} ${view === item.value ? pickerStyle.viewOn : ""}`}
+            aria-pressed={view === item}
+            className={`${pickerStyle.view} ${view === item ? pickerStyle.viewOn : ""}`}
             onClick={() => {
               selectedRegistrations.current = [];
-              setView(item.value);
+              setView(item);
             }}
           >
-            {item.text}
+            {i18n.t(`admin:seasons.reg.view.${item}` as const)}
           </button>
         ))}
       </div>
@@ -258,26 +258,26 @@ const Index = (props: Props) => {
               width: "48px",
             },
             {
-              text: "역할",
+              text: i18n.t("admin:ai.role"),
               key: "role",
               textAlign: "center",
               type: "status",
               status: {
-                teacher: { text: "선생님", color: "blue" },
-                student: { text: "학생", color: "orange" },
-                parent: { text: "학부모", color: "green" },
+                teacher: { text: i18n.t("admin:ai.teacher"), color: "blue" },
+                student: { text: i18n.t("admin:goals.student"), color: "orange" },
+                parent: { text: i18n.t("admin:c.parent"), color: "green" },
               },
               width: "84px",
             },
             {
-              text: "학년",
+              text: i18n.t("admin:seasons.reg.grade"),
               key: "grade",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
             },
             {
-              text: "이름",
+              text: i18n.t("admin:c.name"),
               key: "userName",
               type: "text",
               textAlign: "center",
@@ -292,34 +292,34 @@ const Index = (props: Props) => {
             },
 
             {
-              text: "그룹",
+              text: i18n.t("admin:seasons.reg.group"),
               key: "group",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "담임 선생님",
+              text: i18n.t("admin:seasons.reg.teacherLong"),
               key: "teacherTxt",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre-wrap",
             },
             {
-              text: "부담임 선생님",
+              text: i18n.t("admin:seasons.reg.subTeacherLong"),
               key: "subTeacherTxt",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre-wrap",
             },
             {
-              text: "학부모·자녀",
+              text: i18n.t("admin:seasons.reg.links"),
               key: "linkTxt",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre-wrap",
             },
             {
-              text: "수정",
+              text: i18n.t("admin:c.edit"),
               key: "edit",
               type: "button",
               onClick: (e: any) => {
@@ -373,7 +373,7 @@ const Index = (props: Props) => {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="사용자 일괄 삭제"
+          title={i18n.t("admin:users.remove.title")}
           contentScroll
         >
           <div className={style.popup}>
@@ -382,7 +382,7 @@ const Index = (props: Props) => {
               <Callout
                 type="error"
                 showIcon
-                title={`삭제되지 않은 항목이 ${failedList.length}건 있습니다.`}
+                title={i18n.t("admin:seasons.reg.notDeletedN", { n: failedList.length })}
                 items={failedList.map((row) => ({
                   key: row.userName,
                   label: row.userName,
@@ -402,7 +402,7 @@ const Index = (props: Props) => {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("admin:c.ok")}
                 </Button>
               </div>
             )}

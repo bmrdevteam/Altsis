@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import useApi from "hooks/useApi";
 
@@ -80,26 +81,26 @@ const Index = (props: Props) => {
     const header: TTableHeader[] = [
       {
         type: "text",
-        text: "평가 항목",
+        text: i18n.t("admin:seasons.forms.evalItem"),
         key: "label",
       },
       {
-        text: "유형",
+        text: i18n.t("admin:schools.archive.type"),
         key: "type",
         fontSize: "12px",
         fontWeight: "600",
         type: "status",
         status: {
           input: {
-            text: "텍스트",
+            text: i18n.t("admin:schools.archive.text"),
             color: "#B33F00",
           },
           "input-number": {
-            text: "숫자",
+            text: i18n.t("admin:schools.archive.number"),
             color: "#00B3AD",
           },
           select: {
-            text: "선택 +",
+            text: i18n.t("admin:schools.archive.select"),
             color: "#8657ff",
             onClick: (row: any) => {
               if (props.isLocked) return;
@@ -112,22 +113,22 @@ const Index = (props: Props) => {
         textAlign: "center",
       },
       {
-        text: "평가자",
+        text: i18n.t("admin:seasons.forms.evaluator"),
         key: "authOption",
         fontSize: "12px",
         fontWeight: "600",
         type: "status",
         status: {
           editByTeacher: {
-            text: "선생님",
+            text: i18n.t("admin:ai.teacher"),
             color: "red",
           },
           editByStudent: {
-            text: "학생",
+            text: i18n.t("admin:goals.student"),
             color: "blue",
           },
           editByTeacherAndStudentCanView: {
-            text: "선생님(학생 조회 가능)",
+            text: i18n.t("admin:seasons.forms.teacherVisible"),
             color: "purple",
           },
         },
@@ -135,18 +136,18 @@ const Index = (props: Props) => {
         textAlign: "center",
       },
       {
-        text: "평가단위",
+        text: i18n.t("admin:seasons.forms.unit"),
         key: "combineBy",
         fontSize: "12px",
         fontWeight: "600",
         type: "status",
         status: {
           term: {
-            text: "학기",
+            text: i18n.t("admin:seasons.term"),
             color: "green",
           },
           year: {
-            text: "학년도",
+            text: i18n.t("admin:seasons.year"),
             color: "gray",
           },
         },
@@ -156,7 +157,7 @@ const Index = (props: Props) => {
     ];
     if (!props.isLocked) {
       header.push({
-        text: "수정",
+        text: i18n.t("admin:c.edit"),
         type: "rowEdit",
         fontSize: "12px",
         fontWeight: "600",
@@ -172,12 +173,12 @@ const Index = (props: Props) => {
       {
         type: "text",
         key: "0",
-        text: "옵션",
+        text: i18n.t("admin:schools.archive.option"),
       },
     ];
     if (!props.isLocked) {
       header.push({
-        text: "수정",
+        text: i18n.t("admin:c.edit"),
         type: "rowEdit",
         fontSize: "12px",
         fontWeight: "600",
@@ -245,7 +246,7 @@ const Index = (props: Props) => {
       />
       {ItemOptionPopupActive && selectedItemIdx !== -1 && (
         <Popup
-          title={`${formEvaluation[selectedItemIdx].label} 옵션 설정`}
+          title={i18n.t("admin:seasons.forms.optionTitle", { label: formEvaluation[selectedItemIdx].label })}
           setState={() => {
             setSelectedItemIdx(-1);
             setItemOptionPopupActive(false);

@@ -394,7 +394,9 @@
       "trash": "휴지통 ({{n}})",
       "deletedAt": "삭제일",
       "purge": "완전 삭제"
-    }
+    },
+    "owner": "소유자",
+    "regInfo": "등록 정보"
   },
   "dashboard": {
     "feature": {
@@ -632,5 +634,171 @@
     "noItems": "이 스킬에 연결할 학교 공식 항목이 없습니다. 라이브러리에서 지침·학습정보를 등록해 주세요.",
     "instruction": "지침",
     "knowledge": "학습정보"
+  },
+  "seasons": {
+    "year": "학년도",
+    "term": "학기",
+    "add": {
+      "imported": "가져온 학기",
+      "yearRequired": "학년도를 입력해주세요",
+      "termRequired": "학기를 입력해주세요",
+      "title": "학기 추가",
+      "end": "학기 종료",
+      "copyFrom": "복사할 학기 선택",
+      "copyDesc": "사용자 등록 정보, 교과목, 강의실, 양식, 권한이 복사됩니다.",
+      "noneChosen": "선택된 학기 없음",
+      "choose": "학기 선택",
+      "copyRecurring": "반복 일정도 복사",
+      "copyCalendar": "학교 캘린더도 복사",
+      "skip": "선택하지 않고 진행하기"
+    },
+    "start": "학기 시작",
+    "addNew": "+ 새로운 학기 추가",
+    "startShort": "시작",
+    "endShort": "끝",
+    "tab": {
+      "users": "사용자",
+      "subjects": "교과목",
+      "classrooms": "강의실",
+      "forms": "양식",
+      "permissions": "권한",
+      "ai": "AI 설정"
+    },
+    "ai": {
+      "desc": "이 학기에서 AI 기능을 사용할 수 있도록 활성화합니다. 지침·라이브러리·역할 권한은 학교 설정의 AI 탭에서 관리합니다.",
+      "current": "현재 상태"
+    },
+    "deactivate": "비활성화",
+    "activate": "활성화",
+    "termName": "학기명",
+    "basic": {
+      "renameConfirm": "학년도와 학기명을 수정하시겠습니까?",
+      "end": "학기 끝",
+      "minCredit": "최소 신청 학점",
+      "maxCredit": "최대 신청 학점",
+      "noLimit": "제한 없음",
+      "creditInt": "학점은 0 이상의 정수로 입력해주세요.",
+      "creditOrder": "최소 학점은 최대 학점보다 클 수 없습니다.",
+      "activateWarn": "정말 활성화하시겠습니까? 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.",
+      "activateMissing": "정말 활성화하시겠습니까? 양식({{forms}})이 설정되지 않은 상태입니다. 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.",
+      "activateConfirm": "정말 활성화하시겠습니까?",
+      "deactivateConfirm": "정말 비활성화하시겠습니까?"
+    },
+    "form": {
+      "evaluation": "평가"
+    },
+    "remove": {
+      "confirm": "정말 삭제하시겠습니까? 학기의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
+      "title": "학기 삭제",
+      "desc": "학기의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다."
+    },
+    "bulkByFile": "파일로 일괄 설정",
+    "classroom": {
+      "name": "강의실",
+      "bulkTitle": "강의실 일괄 설정",
+      "help": "1. 양식을 다운받아 강의실을 A2셀부터 입력합니다.",
+      "replaceConfirm": "지금 강의실 목록을 파일의 {{n}}개로 바꿀까요?"
+    },
+    "tabApply": "3. 일괄 설정",
+    "apply": "설정",
+    "reg": {
+      "grade": "학년",
+      "group": "그룹",
+      "teacher": "담임",
+      "subTeacher": "부담임",
+      "removeAria": "{{name}} 빼기",
+      "view": {
+        "all": "전체",
+        "student": "학생",
+        "teacher": "선생님",
+        "parent": "학부모",
+        "cleanup": "정리 대상"
+      },
+      "teacherLong": "담임 선생님",
+      "subTeacherLong": "부담임 선생님",
+      "deleteConfirm": "선택한 {{n}}명의 학기 등록을 삭제할까요? 되돌릴 수 없습니다.",
+      "register": "사용자 등록",
+      "loadPrev": "이전 학기 등록 정보 불러오기",
+      "viewAria": "보기",
+      "links": "학부모·자녀",
+      "notDeletedN": "삭제되지 않은 항목이 {{n}}건 있습니다.",
+      "bulkEdit": "일괄 수정",
+      "bulkEditTitle": "사용자 일괄 수정",
+      "unsavedN": "저장되지 않은 항목이 {{n}}건 있습니다.",
+      "addToSeason": "+ 학기에 유저 등록",
+      "bulkRegister": "사용자 일괄 등록"
+    },
+    "forms": {
+      "evalItem": "평가 항목",
+      "evaluator": "평가자",
+      "teacherVisible": "선생님(학생 조회 가능)",
+      "unit": "평가단위",
+      "optionTitle": "{{label}} 옵션 설정",
+      "pickSyllabus": "강의계획서 양식 선택",
+      "caution": "주의사항",
+      "syllabusCaution": "학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 강의계획서 데이터가 입력되기 전에는 양식을 다시 선택할 수 있습니다.",
+      "pickTimetable": "시간표 양식 선택",
+      "timetableCaution": "학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 시간표 데이터가 입력되기 전에는 양식을 다시 선택할 수 있습니다.",
+      "timetable": "시간표 양식",
+      "timetableLocked": "시간표 데이터가 있어 수정할 수 없습니다.",
+      "syllabus": "강의계획서 양식",
+      "syllabusLocked": "강의계획서 데이터가 있어 수정할 수 없습니다.",
+      "evaluation": "평가 양식",
+      "evaluationLocked": "평가 데이터가 있어 수정할 수 없습니다."
+    },
+    "perm": {
+      "col": "권한",
+      "set": "설정",
+      "confirm": {
+        "teacher": {
+          "syllabus": {
+            "on": "선생님 수업 개설 권한을 켤까요?",
+            "off": "선생님 수업 개설 권한을 끌까요?"
+          },
+          "enrollment": {
+            "on": "선생님 수강신청 권한을 켤까요?",
+            "off": "선생님 수강신청 권한을 끌까요?"
+          },
+          "evaluation": {
+            "on": "선생님 평가 권한을 켤까요?",
+            "off": "선생님 평가 권한을 끌까요?"
+          }
+        },
+        "student": {
+          "syllabus": {
+            "on": "학생 수업 개설 권한을 켤까요?",
+            "off": "학생 수업 개설 권한을 끌까요?"
+          },
+          "enrollment": {
+            "on": "학생 수강신청 권한을 켤까요?",
+            "off": "학생 수강신청 권한을 끌까요?"
+          },
+          "evaluation": {
+            "on": "학생 평가 권한을 켤까요?",
+            "off": "학생 평가 권한을 끌까요?"
+          }
+        }
+      },
+      "type": {
+        "syllabus": "수업 개설 권한",
+        "enrollment": "수강신청 권한",
+        "evaluation": "평가 권한"
+      },
+      "editTitle": {
+        "syllabus": "수업 개설 권한 설정",
+        "enrollment": "수강신청 권한 설정",
+        "evaluation": "평가 권한 설정"
+      },
+      "byRole": "역할별 설정"
+    },
+    "subject": {
+      "lostConfirm": "헤더 칸이 줄어 교과목 값 {{n}}개가 지워집니다. 바꿀까요?",
+      "bulkByFile": "파일로 일괄 수정",
+      "editHeader": "헤더 수정하기",
+      "headerPh": "ex) 교과/과목",
+      "bulkTitle": "교과목 일괄 설정",
+      "replaceConfirm": "지금 교과목 목록을 파일의 {{n}}개로 바꿀까요?",
+      "help": "1. 엑셀을 열어 교과목 헤더를 A1셀부터 입력합니다.\n2. 교과목 항목을 A2셀부터 한 줄에 하나씩 입력합니다."
+    }
   }
 }
