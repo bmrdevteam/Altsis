@@ -23,6 +23,7 @@ import {
   updatePersonalReminder,
 } from "../services/personalReminders.js";
 import { getUpcomingRecurringInstances } from "../services/upcomingRecurrence.js";
+import { fail } from "../messages/sentences.js";
 
 
 /**
@@ -49,7 +50,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -211,7 +212,7 @@ export const findUpcoming = async (req, res) => {
     return res.status(200).send({ reminders });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -229,7 +230,7 @@ export const complete = async (req, res) => {
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -245,7 +246,7 @@ export const reopen = async (req, res) => {
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -265,7 +266,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ reminder });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -283,6 +284,6 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

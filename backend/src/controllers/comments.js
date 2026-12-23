@@ -13,6 +13,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.CommentAPI
@@ -71,7 +72,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ comment });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -109,7 +110,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ comments });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -155,7 +156,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ comment });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -195,9 +196,7 @@ export const findCounts = async (req, res) => {
 
     const postIds = req.query.posts.split(",").filter(Boolean);
     if (postIds.length === 0 || postIds.length > 50) {
-      return res
-        .status(400)
-        .send({ message: "1~50개의 게시글 ID를 입력하세요." });
+      return fail(res, 400, "postIdsRange");
     }
 
     // 볼 수 있는 글의 댓글만 센다. 못 보는 글·지운 글은 0으로 둔다.
@@ -221,7 +220,7 @@ export const findCounts = async (req, res) => {
     return res.status(200).send({ counts: result });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -248,6 +247,6 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
