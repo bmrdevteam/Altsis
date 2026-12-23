@@ -214,5 +214,134 @@
       "custom": "Selected",
       "all": "Everyone"
     }
+  },
+  "manage": {
+    "notif": {
+      "newPost": {
+        "label": "New post",
+        "desc": "Notify members when a post is added"
+      },
+      "boardInvitation": {
+        "label": "Board invitation",
+        "desc": "Notify when a new member is invited"
+      },
+      "altFormApprovalRequest": {
+        "label": "Approval & circulation",
+        "desc": "Notify approvers and readers on submission, and the next approver at each step"
+      },
+      "altFormApprovalResult": {
+        "label": "Approval result",
+        "desc": "Notify the submitter on each step and on final approval or rejection"
+      },
+      "formDeadlineCalendar": {
+        "label": "Form due dates on calendar",
+        "desc": "Add form due dates to members' calendars"
+      }
+    },
+    "nameRequired": "Enter a board name.",
+    "saved": "Saved.",
+    "defaultNoDelete": "The default board cannot be deleted.",
+    "deleteConfirm": "Really delete it? Its posts are deleted too.",
+    "deleted": "Deleted.",
+    "noResults": "No results.",
+    "noUsers": "No users.",
+    "selectAll": "Select all ({{n}})",
+    "group": {
+      "school": "School",
+      "teacher": "Teachers",
+      "student": "Students",
+      "parent": "Parents",
+      "etc": "Others"
+    },
+    "title": "Manage board",
+    "deleting": "Deleting...",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save",
+    "dup": {
+      "title": "Duplicate board",
+      "desc": "Makes a new board with only the forms and docs. It can be linked to a course in another quarter.",
+      "button": "Duplicate"
+    },
+    "link": {
+      "title": "Course link",
+      "linked": "Linked to the course “{{name}}”.",
+      "open": "Open in course",
+      "done": "Linked to the course “{{name}}”.",
+      "none": "Not linked to a course yet. You can link it to one of your courses that has no board.",
+      "button": "Link to course"
+    },
+    "basic": "Basics",
+    "name": "Board name",
+    "namePlaceholder": "Enter a board name",
+    "defaultNameLocked": "The default board's name cannot be changed.",
+    "scope": "Board scope",
+    "scopeSeasonOf": "Season ({{year}} {{term}})",
+    "scopeSeason": "Season",
+    "scopeAll": "All terms",
+    "scopeNote": "The scope cannot be changed after creation. Scope is how long it is used; who can see it is set by members.",
+    "scopeSeasonNote": " Only people registered in that season can be invited or have access.",
+    "desc": "Description (optional)",
+    "descPlaceholder": "Describe the board",
+    "docsView": "Docs list view",
+    "table": "Table",
+    "blog": "Blog",
+    "docsViewNote": "How the Docs tab lists items, for all board members. Table is a card list; Blog is a feed.",
+    "cover": "Cover",
+    "creator": "Created by: {{name}}",
+    "userBoard": " (user board)",
+    "members": "Members",
+    "membersNote": "Invite the people who can access this board.",
+    "memberSearch": "Search name, ID, role, grade, group",
+    "selectedCount": "{{n}} selected",
+    "noMembers": "No members selected.",
+    "writers": "Editors",
+    "writersNote": "Set who can write posts on this board.",
+    "noWriters": "No editors selected.",
+    "pickMembersFirst": "Select members first.",
+    "notifTitle": "Notifications",
+    "notifNote": "Choose which events this board sends notifications for.",
+    "chatTitle": "Chat",
+    "chatNote": "Set up chat for this board.",
+    "chatOn": "Enable chat",
+    "chatOnNote": "Turns on the board's Chat tab"
+  },
+  "create": {
+    "thisSeason": "this season",
+    "noSchool": "No school information.",
+    "noSeason": "No season information, so a season board cannot be created.",
+    "created": "Board created.",
+    "title": "Create board",
+    "creating": "Creating...",
+    "create": "Create",
+    "scopeSeasonOnly": "This season only",
+    "seasonNote": "Only people registered in {{season}} can use it. The scope cannot be changed after creation.",
+    "allNote": "A board that carries on across terms. Who can see it is set by members.",
+    "viewDefault": "The default is Table (card list).",
+    "coverOptional": "Cover (optional)",
+    "coverNote": "If you do not pick a placeholder color, one is chosen from the board name."
+  },
+  "duplicate": {
+    "pickFirst": "Select a course in the list, then press Link.",
+    "noBoard": "No board to link. Close the popup and try again.",
+    "linkIntro": "Links to a course without a board. Only courses you opened or teach are shown, and you can choose another quarter. Linking syncs teacher and student members.",
+    "season": "Season (quarter)",
+    "search": "Search (course, teacher, subject)",
+    "loading": "Loading courses…",
+    "noneForSeason": "No courses to link in this season. (None you opened or teach, or they already have a board)",
+    "noneFiltered": "No courses match.",
+    "pickHint": "Select a course in the list, then press Link.",
+    "linking": "Linking...",
+    "link": "Link",
+    "copyName": "{{name}} (copy)",
+    "copying": "Duplicating...",
+    "copy": "Duplicate",
+    "intro": "Copies only the form structure and docs. Copied forms and docs are saved unpublished. Responses, records, chat and course links are not copied.",
+    "newName": "New board name",
+    "doneTitle": "Duplicated",
+    "later": "Later",
+    "done": "The board <b>{{name}}</b> was created.",
+    "doneNote": "You can link it to a course in another quarter now, or later from Manage board."
   }
 }

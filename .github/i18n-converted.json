@@ -23,14 +23,19 @@
     "frontend/src/pages/boards/altBoard/formBuilderPresets.ts",
     "frontend/src/pages/boards/altBoard/AltFormRenderer.tsx",
     "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx",
-    "frontend/src/pages/boards/altBoard/AltSheetView.tsx"
+    "frontend/src/pages/boards/altBoard/AltSheetView.tsx",
+    "frontend/src/pages/boards/popup/BoardManage.tsx",
+    "frontend/src/pages/boards/popup/BoardCreate.tsx",
+    "frontend/src/pages/boards/popup/BoardDuplicateFlow.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
       "기록",
       "{{}}#활동",
       "{{}}{{}}#보드",
-      "{{}}{{}}#할 일"
+      "{{}}{{}}#할 일",
+      "/courses/mentoring/{{}}#활동",
+      "{{}}#활동"
     ],
     "Alter가 읽는 화면 문맥(화면 문구 아님): pages/boards/altBoard/boardAlterContext.ts로 옮김": [
       ": \"\"}활동",
@@ -87,7 +92,9 @@
       "{{}} 답함",
       "점수: {{}} /{{}} {{}}점",
       "정답:{{}} {{}}",
-      "{{}} 개 항목"
+      "{{}} 개 항목",
+      "생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다. {{}}",
+      "생성자: {{}} {{}}"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",

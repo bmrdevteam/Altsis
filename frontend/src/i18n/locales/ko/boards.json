@@ -214,5 +214,134 @@
       "custom": "지정",
       "all": "전체"
     }
+  },
+  "manage": {
+    "notif": {
+      "newPost": {
+        "label": "새 게시글 알림",
+        "desc": "새 게시글 등록 시 멤버에게 알림"
+      },
+      "boardInvitation": {
+        "label": "보드 초대 알림",
+        "desc": "새 멤버 초대 시 알림"
+      },
+      "altFormApprovalRequest": {
+        "label": "승인·회람 알림",
+        "desc": "양식 제출 시 승인자·회람자, 다음 단계 시 승인자에게 알림"
+      },
+      "altFormApprovalResult": {
+        "label": "승인 결과 알림",
+        "desc": "단계·최종 승인/반려 시 제출자에게 알림"
+      },
+      "formDeadlineCalendar": {
+        "label": "양식 마감 일정 등록",
+        "desc": "양식 마감일을 멤버 캘린더에 등록"
+      }
+    },
+    "nameRequired": "보드 이름을 입력해주세요.",
+    "saved": "저장되었습니다.",
+    "defaultNoDelete": "기본 보드는 삭제할 수 없습니다.",
+    "deleteConfirm": "정말 삭제하시겠습니까? 글도 함께 삭제됩니다.",
+    "deleted": "삭제되었습니다.",
+    "noResults": "검색 결과가 없습니다.",
+    "noUsers": "사용자가 없습니다.",
+    "selectAll": "전체 선택 ({{n}})",
+    "group": {
+      "school": "학교 소속",
+      "teacher": "교사",
+      "student": "학생",
+      "parent": "학부모",
+      "etc": "기타"
+    },
+    "title": "보드 관리",
+    "deleting": "삭제 중...",
+    "delete": "삭제",
+    "cancel": "취소",
+    "saving": "저장 중...",
+    "save": "저장",
+    "dup": {
+      "title": "보드 복제",
+      "desc": "양식·문서만 담은 새 보드를 만듭니다. 다른 쿼터 수업에도 연결할 수 있습니다.",
+      "button": "복제하기"
+    },
+    "link": {
+      "title": "수업 연결",
+      "linked": "「{{name}}」 수업에 연결되어 있습니다.",
+      "open": "수업에서 열기",
+      "done": "「{{name}}」 수업에 연결되었습니다.",
+      "none": "아직 수업에 연결되지 않았습니다. 보드가 없는 담당 수업에 연결할 수 있습니다.",
+      "button": "수업에 연결"
+    },
+    "basic": "기본 정보",
+    "name": "보드 이름",
+    "namePlaceholder": "보드 이름을 입력하세요",
+    "defaultNameLocked": "기본 보드의 이름은 변경할 수 없습니다.",
+    "scope": "보드 범위",
+    "scopeSeasonOf": "시즌 ({{year}} {{term}})",
+    "scopeSeason": "시즌",
+    "scopeAll": "학기 구분 없음",
+    "scopeNote": "생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다.",
+    "scopeSeasonNote": " 해당 시즌 등록자만 초대·접근할 수 있습니다.",
+    "desc": "설명 (선택)",
+    "descPlaceholder": "보드에 대한 설명을 입력하세요",
+    "docsView": "문서 목록 보기",
+    "table": "테이블",
+    "blog": "블로그",
+    "docsViewNote": "문서 탭 목록 형태입니다. 보드 멤버 전체에 적용됩니다. 테이블은 카드형 목록, 블로그는 피드형입니다.",
+    "cover": "커버",
+    "creator": "생성자: {{name}}",
+    "userBoard": " (사용자 보드)",
+    "members": "멤버",
+    "membersNote": "이 보드에 접근할 수 있는 사람을 초대합니다.",
+    "memberSearch": "이름·아이디·역할·학년·그룹 검색",
+    "selectedCount": "{{n}}명 선택됨",
+    "noMembers": "선택된 멤버가 없습니다.",
+    "writers": "작성 권한",
+    "writersNote": "이 보드에 게시글을 작성할 수 있는 사람을 설정합니다.",
+    "noWriters": "선택된 작성자가 없습니다.",
+    "pickMembersFirst": "먼저 멤버를 선택해주세요.",
+    "notifTitle": "알림 설정",
+    "notifNote": "이 보드에서 발송할 알림 이벤트를 설정합니다.",
+    "chatTitle": "채팅 설정",
+    "chatNote": "이 보드의 채팅 기능을 설정합니다.",
+    "chatOn": "채팅 활성화",
+    "chatOnNote": "보드 채팅 탭을 활성화합니다"
+  },
+  "create": {
+    "thisSeason": "이번 시즌",
+    "noSchool": "학교 정보가 없습니다.",
+    "noSeason": "시즌 정보가 없어 시즌 보드를 생성할 수 없습니다.",
+    "created": "보드가 생성되었습니다.",
+    "title": "보드 생성",
+    "creating": "생성 중...",
+    "create": "생성",
+    "scopeSeasonOnly": "이번 시즌만",
+    "seasonNote": "{{season}}에 등록된 구성원만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다.",
+    "allNote": "학기가 바뀌어도 계속 쓰는 보드입니다. 누가 볼 수 있는지는 구성원으로 정합니다.",
+    "viewDefault": "기본값은 테이블(카드형 목록)입니다.",
+    "coverOptional": "커버 (선택)",
+    "coverNote": "플레이스홀더 색상을 고르지 않으면 보드 이름 기준으로 자동 지정됩니다."
+  },
+  "duplicate": {
+    "pickFirst": "연결할 수업을 목록에서 선택한 뒤, 연결을 눌러주세요.",
+    "noBoard": "연결할 보드 정보가 없습니다. 팝업을 닫고 다시 시도해주세요.",
+    "linkIntro": "보드가 없는 수업에 연결합니다. 내가 개설했거나 지도교사인 수업만 보이며, 다른 쿼터도 선택할 수 있습니다. 연결 시 교사·수강생 멤버가 맞춰집니다.",
+    "season": "시즌(쿼터)",
+    "search": "키워드 검색 (수업명, 교사, 교과)",
+    "loading": "수업 목록 불러오는 중…",
+    "noneForSeason": "선택한 시즌에 연결 가능한 수업이 없습니다. (개설·지도교사 수업이 없거나 이미 보드가 있음)",
+    "noneFiltered": "검색 조건에 맞는 수업이 없습니다.",
+    "pickHint": "목록에서 수업을 선택한 뒤 「연결」을 눌러주세요.",
+    "linking": "연결 중...",
+    "link": "연결",
+    "copyName": "{{name}} (복사)",
+    "copying": "복제 중...",
+    "copy": "복제",
+    "intro": "양식 구조와 문서만 복사합니다. 복제된 양식·문서는 비공개로 저장됩니다. 응답·기록·채팅·수업 연결은 복사되지 않습니다.",
+    "newName": "새 보드 이름",
+    "doneTitle": "복제 완료",
+    "later": "나중에",
+    "done": "<b>{{name}}</b> 보드가 만들어졌습니다.",
+    "doneNote": "지금 다른 쿼터 수업에도 연결할 수 있고, 나중에 보드 관리에서도 연결할 수 있습니다."
   }
 }
