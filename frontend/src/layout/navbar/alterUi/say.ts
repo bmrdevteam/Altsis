@@ -6,11 +6,12 @@
  * 사전에 없는 키(옛 화면·새 서버)면 빈 글자를 돌려주고, 부르는 쪽이 다음 규칙으로 넘어간다.
  */
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
 
 /** more: 이 종류의 글이 서버 글의 일부만 옮긴다(다시 읽은 값·까닭이 더 있다). check: 저장 뒤 확인되지 않은 결과. */
-export type TSay = { key?: unknown; params?: unknown; more?: unknown; check?: unknown } | null | undefined;
+export type TSay = { key?: unknown; params?: unknown; more?: unknown; check?: unknown; parts?: unknown } | null | undefined;
 /** 화면에 그릴 글과, 그 글이 서버 글을 다 옮기지 못했을 때 펼쳐 볼 원문(alterUi/OriginalText.tsx). */
 export type TSystemParts = { text: string; original?: string };
 
@@ -20,13 +21,44 @@ export const koreanScreen = () => i18n.language === DEFAULT_LOCALE;
 /** 다른 언어 화면에 그대로 두면 한국어가 보이는 글인가. */
 export const hasHangul = (text: unknown) => HANGUL.test(String(text ?? ""));
 
-export const sayText = (say: TSay): string => {
+/**
+ * 값 이름으로 정한 날짜 칸. 서버가 한국어 날짜 글 옆에 값(ISO)으로 싣고 화면이 그 언어로 그린다.
+ * `at`·`to`: 시각(날짜·요일·시:분), `until`: 끝 시각(시:분만), `day`·`dayTo`: 종일 일정의 날짜(YYYY-MM-DD, UTC 날짜 그대로).
+ * 시각은 24시간으로 적는다(오전·오후 글자는 실행 환경마다 달라 쓰지 않는다).
+ */
+const WHEN = { year: "numeric", month: "short", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+const DATE_PARAMS: Record<string, Intl.DateTimeFormatOptions> = {
+  at: WHEN,
+  to: WHEN,
+  until: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+  day: { year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: "UTC" },
+  dayTo: { year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: "UTC" },
+};
+const shownParams = (params: Record<string, string | number>) => {
+  const out = { ...params };
+  for (const [name, options] of Object.entries(DATE_PARAMS)) {
+    const value = params[name];
+    if (typeof value === "string" && !Number.isNaN(Date.parse(value))) out[name] = new Date(value).toLocaleString(intlLocale(), options);
+  }
+  return out;
+};
+
+const oneText = (say: TSay): string => {
   const key = typeof say?.key === "string" ? `alter:${say.key}` : "";
   if (!key || !i18n.exists(key)) return "";
   const params = (say?.params && typeof say.params === "object" ? say.params : {}) as Record<string, string | number>;
   const tool = typeof params.tool === "string" ? params.tool : "";
-  return i18n.t(key as "alter:say.title.batch", { ...params, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
+  return i18n.t(key as "alter:say.title.batch", { ...shownParams(params), ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
 };
+
+/** 조각 목록(서버 sayJoin)의 조각들. 조각이 아니면 그 하나. */
+const partsOf = (say: TSay): TSay[] => (Array.isArray(say?.parts) ? (say?.parts as TSay[]) : say ? [say] : []);
+
+/** 종류의 글(조각 목록이면 옮긴 조각을 한 칸 띄워 잇는다). 옮길 글이 하나도 없으면 빈 글자. */
+export const sayText = (say: TSay): string => partsOf(say).map(oneText).filter(Boolean).join(" ");
+
+/** 종류의 글이 서버 글을 다 옮기지 못했는가: 서버가 표시했거나(more), 이 화면의 사전에 없는 조각이 있다. */
+export const sayPartial = (say: TSay): boolean => say?.more === true || partsOf(say).some((part) => !oneText(part));
 
 /**
  * 시스템이 만든 고정 글 한 칸을 화면 언어로: 한국어 화면은 글 그대로, 다른 언어 화면은 덧붙인 종류의 글.
@@ -38,6 +70,6 @@ export const systemParts = (text: unknown, say: TSay, fallback: string): TSystem
   const raw = String(text ?? "");
   if (koreanScreen() || !raw) return { text: raw };
   const said = sayText(say);
-  if (said) return say?.more === true ? { text: said, original: raw } : { text: said };
+  if (said) return sayPartial(say) ? { text: said, original: raw } : { text: said };
   return hasHangul(raw) ? { text: fallback, original: raw } : { text: raw };
 };
