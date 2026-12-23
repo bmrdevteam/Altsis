@@ -11,12 +11,7 @@ import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
 import { defaultNameForOwner } from "../services/creatorLocale.js";
-import {
-  FIELD_REQUIRED,
-  FIELD_INVALID,
-  PERMISSION_DENIED,
-  __NOT_FOUND,
-} from "../messages/index.js";
+import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
   registerEventNotification,
   removeEventNotification,
