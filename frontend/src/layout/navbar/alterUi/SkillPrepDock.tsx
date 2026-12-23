@@ -1,10 +1,9 @@
+import { activityFormTypes, documentDocTypes } from "./draftLabels";
 import { Dispatch, SetStateAction } from "react";
 import { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
 import { TFormEvaluation } from "types/seasons";
 import { TSchoolFormArchiveField } from "types/schools";
 import {
-  ACTIVITY_FORM_TYPES,
-  DOCUMENT_DOC_TYPES,
   PrepKind,
 } from "./draftUi";
 import GuidelinePicker from "./GuidelinePicker";
@@ -317,7 +316,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             name="docType"
             value={p.docType}
             onChange={p.setDocType}
-            options={DOCUMENT_DOC_TYPES}
+            options={documentDocTypes()}
           />
         </PrepSection>
         <PrepSection
@@ -524,7 +523,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             name="activityFormType"
             value={p.activityFormType}
             onChange={p.setActivityFormType}
-            options={ACTIVITY_FORM_TYPES}
+            options={activityFormTypes()}
           />
         </PrepSection>
         <PrepSection

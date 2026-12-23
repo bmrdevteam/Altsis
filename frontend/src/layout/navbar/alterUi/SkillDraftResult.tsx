@@ -1,3 +1,4 @@
+import { activityFormTypeName, adminFormTypeName, reviewLevelLabel } from "./draftLabels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TAlterEvaluationRow, TAlterPageContext } from "contexts/alterContext";
 import EditorParser from "editor/EditorParser";
@@ -28,9 +29,6 @@ import {
   looksLikeUuid,
 } from "./draftPreview";
 import {
-  activityFormTypeLabel,
-  adminFormTypeLabel,
-  REVIEW_LEVEL_LABEL,
   reviewLevelToVariant,
   searchCodeToggleLabel,
   searchHasCode,
@@ -520,7 +518,7 @@ const SkillDraftResult = ({
         title="문서 점검 리포트"
         meta={{
           label:
-            REVIEW_LEVEL_LABEL[review.overallLevel] ||
+            reviewLevelLabel(review.overallLevel) ||
             review.overallLevel ||
             "점검",
           variant: reviewLevelToVariant(review.overallLevel),
@@ -549,7 +547,7 @@ const SkillDraftResult = ({
                   reviewLevelToVariant(item.level)
                 )}`}
               >
-                {REVIEW_LEVEL_LABEL[item.level] || item.level || ""}
+                {reviewLevelLabel(item.level) || item.level || ""}
               </span>
             </div>
             {item.comment ? (
@@ -634,7 +632,7 @@ const SkillDraftResult = ({
   }
 
   if (draft && isActivityDraft(draft)) {
-    const formTypeLabel = activityFormTypeLabel(draft.formType);
+    const formTypeLabel = activityFormTypeName(draft.formType);
     const settings = draft.settings || {};
     const modeBits = [
       settings.quizMode ? "퀴즈" : null,
@@ -758,7 +756,7 @@ const SkillDraftResult = ({
   }
 
   if (draft && isFormDraft(draft)) {
-    const typeLabel = adminFormTypeLabel(draft.formType);
+    const typeLabel = adminFormTypeName(draft.formType);
     const isRefine = draft.writeMode === "refine";
     const current = pageContext?.getForm?.();
     const preview = applyFormDraftToBlocks(
