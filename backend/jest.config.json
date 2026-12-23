@@ -5,6 +5,7 @@
     "**/tests/utils/**/*.test.js",
     "**/tests/services/**/*.test.js",
     "**/tests/messages/**/*.test.js",
+    "**/tests/notices/**/*.test.js",
     "**/tests/archives/UArchive.test.js",
     "**/src/alter/**/__tests__/**/*.test.js"
   ],
