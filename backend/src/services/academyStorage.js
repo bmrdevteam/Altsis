@@ -13,22 +13,26 @@ import {
   planError,
 } from "./entitlement.js";
 
+/**
+ * 분류마다 `key`(화면이 이름을 사전에서 찾는 키, frontend owner:plans.cat.<key>)와 한국어 `name`.
+ * `name`은 Alter 학교 대시보드 도구도 읽으므로 바꾸지 않는다.
+ */
 export const FILE_STORAGE_CATEGORIES = [
-  { name: "채팅 파일", prefix: (id) => `${id}/chat/` },
-  { name: "게시판 첨부파일", prefix: (id) => `${id}/posts/` },
-  { name: "공개 웹사이트", prefix: (id) => `${id}/site/` },
-  { name: "설문 파일", prefix: (id) => `${id}/survey/` },
-  { name: "기록 파일", prefix: (id) => `${id}/archive/` },
-  { name: "양식 파일", prefix: (id) => `${id}/forms/` },
-  { name: "AI 참고자료", prefix: (id) => `${id}/ai-ref/` },
-  { name: "AI 라이브러리", prefix: (id) => `${id}/ai-library/` },
-  { name: "Alter 첨부", prefix: (id) => `${id}/alter/` },
-  { name: "웹앱 파일", prefix: (id) => `${id}/apps/` },
+  { key: "chat", name: "채팅 파일", prefix: (id) => `${id}/chat/` },
+  { key: "posts", name: "게시판 첨부파일", prefix: (id) => `${id}/posts/` },
+  { key: "site", name: "공개 웹사이트", prefix: (id) => `${id}/site/` },
+  { key: "survey", name: "설문 파일", prefix: (id) => `${id}/survey/` },
+  { key: "archive", name: "기록 파일", prefix: (id) => `${id}/archive/` },
+  { key: "forms", name: "양식 파일", prefix: (id) => `${id}/forms/` },
+  { key: "aiRef", name: "AI 참고자료", prefix: (id) => `${id}/ai-ref/` },
+  { key: "aiLibrary", name: "AI 라이브러리", prefix: (id) => `${id}/ai-library/` },
+  { key: "alter", name: "Alter 첨부", prefix: (id) => `${id}/alter/` },
+  { key: "apps", name: "웹앱 파일", prefix: (id) => `${id}/apps/` },
 ];
 
 export const PROFILE_STORAGE_CATEGORIES = [
-  { name: "이미지 (프로필·커버)", prefix: (id) => `original/${id}/` },
-  { name: "썸네일", prefix: (id) => `thumb/${id}/` },
+  { key: "images", name: "이미지 (프로필·커버)", prefix: (id) => `original/${id}/` },
+  { key: "thumbs", name: "썸네일", prefix: (id) => `thumb/${id}/` },
 ];
 
 async function sumPrefix(s3, bucket, prefix) {
@@ -65,11 +69,11 @@ export async function sumAcademyStorageBytes(academyId) {
         fileBucket,
         cat.prefix(academyId)
       );
-      categories.push({ name: cat.name, totalBytes: bytes, count });
+      categories.push({ key: cat.key, name: cat.name, totalBytes: bytes, count });
       totalBytes += bytes;
     } catch (err) {
       logger.warn(`storage sum failed (${cat.name}): ${err.message}`);
-      categories.push({ name: cat.name, totalBytes: 0, count: 0 });
+      categories.push({ key: cat.key, name: cat.name, totalBytes: 0, count: 0 });
     }
   }
 
@@ -80,11 +84,11 @@ export async function sumAcademyStorageBytes(academyId) {
         profileBucket,
         cat.prefix(academyId)
       );
-      categories.push({ name: cat.name, totalBytes: bytes, count });
+      categories.push({ key: cat.key, name: cat.name, totalBytes: bytes, count });
       totalBytes += bytes;
     } catch (err) {
       logger.warn(`storage sum failed (${cat.name}): ${err.message}`);
-      categories.push({ name: cat.name, totalBytes: 0, count: 0 });
+      categories.push({ key: cat.key, name: cat.name, totalBytes: 0, count: 0 });
     }
   }
 

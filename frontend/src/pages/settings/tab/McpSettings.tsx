@@ -6,6 +6,7 @@
 import { messageFromResponseOrError } from "hooks/_message";
 import { Trans } from "react-i18next";
 import i18n from "i18n";
+import { alterToolLabel } from "utils/alterToolLabel";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -198,7 +199,7 @@ const McpSettings = () => {
             <p className={style.routine_help}>{i18n.t("settings:mcp.tools")}</p>
             <ul className={style.alter_chips} aria-label={i18n.t("settings:mcp.tools")}>
               {tools.map((tool) => (
-                <li key={tool.name}>{tool.label}</li>
+                <li key={tool.name}>{alterToolLabel(tool.name, tool.label)}</li>
               ))}
             </ul>
           </>

@@ -5,6 +5,7 @@
  */
 import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
+import { alterToolLabel } from "utils/alterToolLabel";
 import UserTextTrans from "i18n/UserTextTrans";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -97,7 +98,7 @@ const OAuthConsent = () => {
             {info.tools.length ? (
               <ul className={style.tools} aria-label={i18n.t("common:oauth.toolsAria")}>
                 {info.tools.map((tool) => (
-                  <li key={tool.name}>{tool.label}</li>
+                  <li key={tool.name}>{alterToolLabel(tool.name, tool.label)}</li>
                 ))}
               </ul>
             ) : null}

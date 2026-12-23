@@ -50,6 +50,9 @@ const RULES = [
   },
 ];
 
+/** 경고 코드와 한국어 이름표. 화면은 다른 언어일 때 코드로 사전(frontend settings:skill.warning.<code>)을 찾는다. */
+export const skillWarningLabels = () => RULES.map(({ code, label }) => ({ code, label }));
+
 const EXCERPT = 60;
 
 const excerptOf = (line, index) => {

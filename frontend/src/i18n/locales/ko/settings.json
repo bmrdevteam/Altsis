@@ -342,6 +342,14 @@
     "toolsAria": "{{name}} 도구",
     "warningsAria": "{{name}} 확인해 볼 말",
     "warnings": "확인해 볼 말",
+    "warning": {
+      "hide": "사용자에게 숨기라는 말",
+      "override": "다른 지시를 무시하라는 말",
+      "system": "시스템 지시를 다루는 말",
+      "outside": "바깥으로 보내라는 말이나 링크",
+      "confirm": "확인 없이 하라는 말",
+      "role": "다른 권한인 척하라는 말"
+    },
     "versions": "이전 판 {{n}}개",
     "versionsAria": "{{name}} 이전 판",
     "compare": "절차 비교",

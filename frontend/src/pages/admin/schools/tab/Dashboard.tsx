@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { storageCategoryLabel } from "utils/storageCategoryLabel";
 import { useEffect, useState } from "react";
 import style from "./dashboard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -16,7 +17,7 @@ import {
 } from "types/dashboard";
 import {
   formatAlt,
-  aiFeatureLabel,
+  aiFeatureName,
   formatBytes,
   formatDate,
   formatDeltaPercent,
@@ -477,7 +478,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
                 style={{
                   width: `${(stat.totalSize / totalSize) * 100}%`,
                 }}
-                title={`${stat.name}: ${formatBytes(stat.totalSize)}`}
+                title={`${storageCategoryLabel(stat.key, stat.name)}: ${formatBytes(stat.totalSize)}`}
               />
             ))}
         </div>
@@ -493,7 +494,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
                 }`}
                 aria-hidden
               />
-              <span className={style.storageName}>{stat.name}</span>
+              <span className={style.storageName}>{storageCategoryLabel(stat.key, stat.name)}</span>
             </div>
             <div className={style.storageBarWrap}>
               <div className={style.barTrack}>
@@ -672,7 +673,7 @@ const AIUsageSection = ({
                 <tr key={f.feature}>
                   <td>
                     <span className={style.aiTopName}>
-                      {f.label || aiFeatureLabel(f.feature)}
+                      {aiFeatureName(f.feature, f.label)}
                     </span>
                   </td>
                   <td>{formatNumber(f.requests)}</td>

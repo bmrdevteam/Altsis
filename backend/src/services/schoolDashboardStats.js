@@ -145,7 +145,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
   if (withStorage) try {
     // 관리 > 플랜의 저장 용량과 같은 분류·합계를 쓴다(#2572: 대시보드만 분류 여섯 개로 따로 세어 합계가 달랐다).
     const { categories } = await sumAcademyStorageBytes(academyId);
-    storageStats = categories.map((c) => ({ name: c.name, count: c.count, totalSize: c.totalBytes }));
+    storageStats = categories.map((c) => ({ key: c.key, name: c.name, count: c.count, totalSize: c.totalBytes }));
   } catch (err) {
     logger.warn(`dashboard storage stats unavailable: ${err.message}`);
   }

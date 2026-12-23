@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { DEFAULT_LOCALE } from "i18n/locale";
 import { TDashboardDelta } from "types/dashboard";
 
 export const formatBytes = (bytes: number): string => {
@@ -92,3 +93,12 @@ export const aiFeatureLabel = (feature: string): string =>
   (AI_FEATURES as readonly string[]).includes(feature)
     ? i18n.t(`admin:dashboard.feature.${feature as TAiFeature}` as const)
     : feature || i18n.t("admin:dashboard.feature.unknown");
+
+/**
+ * 기능별 사용량 줄의 이름. 서버가 붙인 한국어 이름(`label`)은 한국어 화면에서만 그대로 쓰고,
+ * 다른 언어 화면은 기능 값으로 사전을 찾는다(사전에 없는 값이면 서버 이름).
+ */
+export const aiFeatureName = (feature: string, serverLabel?: string): string =>
+  serverLabel && (i18n.language === DEFAULT_LOCALE || !(AI_FEATURES as readonly string[]).includes(feature))
+    ? serverLabel
+    : aiFeatureLabel(feature);
