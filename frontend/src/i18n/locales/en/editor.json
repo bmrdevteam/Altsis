@@ -1,3 +1,233 @@
 {
-  "_ns": "editor"
+  "check": {
+    "block": "Block checkbox",
+    "inline": "Inline checkbox"
+  },
+  "c": {
+    "inlineCode": "Inline code",
+    "codeBlock": "Code block",
+    "pick": "Custom",
+    "none": "None",
+    "save": "Save",
+    "insert": "Insert",
+    "close": "Close",
+    "custom": "Custom",
+    "uploading": "Uploading...",
+    "preview": "Preview",
+    "change": "Change",
+    "left": "Left",
+    "center": "Center",
+    "right": "Right",
+    "delete": "Delete",
+    "edit": "Edit",
+    "open": "Open",
+    "remove": "Remove",
+    "link": "Link",
+    "apply": "Apply",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "bullet": "Bulleted list",
+    "ordered": "Numbered list",
+    "checklist": "Checklist",
+    "callout": "Callout",
+    "divider": "Divider",
+    "canvas": "Canvas",
+    "noResults": "No results",
+    "confirm": "OK",
+    "image": "Image",
+    "math": "Formula",
+    "code": "Code",
+    "table": "Table",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "doc": {
+    "exit": "Exit",
+    "fullscreen": "Full screen",
+    "charCountAria": "{{n}} characters",
+    "chars": "{{n}} chars",
+    "outline": "Outline",
+    "pageViewTitle": "View at paper (A4) width",
+    "page": "Page",
+    "print": "Print",
+    "selected": "Selected {{n}} chars"
+  },
+  "find": {
+    "find": "Find",
+    "replace": "Replace",
+    "prev": "Previous",
+    "next": "Next",
+    "all": "All"
+  },
+  "embed": {
+    "tooLargeKb": "The HTML code is too large ({{kb}}KB). Reduce it to 100KB or less, or upload it as a file.",
+    "title": "Insert HTML",
+    "code": "HTML code",
+    "placeholder": "Paste HTML code...",
+    "tooLarge": "The code is too large. Upload it as a file or shorten it.",
+    "urlHint": "Enter the URL of an HTML file. URLs of uploaded attachments also work."
+  },
+  "heading": {
+    "p": "Body",
+    "h1": "Heading 1",
+    "h2": "Heading 2",
+    "h3": "Heading 3",
+    "h4": "Heading 4",
+    "h5": "Heading 5",
+    "h6": "Heading 6"
+  },
+  "img": {
+    "onlyImage": "Only image files can be selected.",
+    "max20": "The file must be 20MB or smaller.",
+    "insertTitle": "Insert image",
+    "tabUpload": "Upload file",
+    "tabUrl": "Enter URL",
+    "urlHint": "Enter the image URL.",
+    "drop": "Drag an image here or click to choose",
+    "formats": "PNG, JPG, GIF, WebP (up to 20MB)",
+    "tools": "Image tools",
+    "alt": "Alt text",
+    "caption": "Caption"
+  },
+  "lineHeight": {
+    "default": "Default ({{n}})"
+  },
+  "link": {
+    "noUrl": "(No URL)",
+    "remove": "Remove link",
+    "hint": "Enter the URL to link the selected text to."
+  },
+  "md": {
+    "placeholder": "Write something...",
+    "draftBanner": "A saved draft is available ({{ago}})",
+    "restore": "Restore",
+    "wysiwyg": "Rich text editor",
+    "markdown": "Edit Markdown",
+    "dropHere": "Drop files here"
+  },
+  "ago": {
+    "now": "just now",
+    "min": "{{n}}m ago",
+    "hour": "{{n}}h ago",
+    "day": "{{n}}d ago"
+  },
+  "math": {
+    "editTitle": "Edit formula",
+    "insertTitle": "Insert formula",
+    "inline": "Inline",
+    "block": "Block",
+    "editHint": "Edit the LaTeX formula.",
+    "hint": "Enter a LaTeX formula. Inline appears within the sentence; block appears on its own line."
+  },
+  "sc": {
+    "heading": "Heading 1–6",
+    "quote": "Blockquote",
+    "slash": "Slash commands",
+    "exBold": "**text**",
+    "exItalic": "*text*",
+    "exStrike": "~~text~~",
+    "exBullet": "- item",
+    "exOrdered": "1. item",
+    "exQuote": "> quote",
+    "exCode": "`code`",
+    "title": "Typing shortcuts"
+  },
+  "viewer": {
+    "fullView": "Full view",
+    "fullViewOf": "Full view of {{title}}",
+    "embedded": "Embedded page"
+  },
+  "paste": {
+    "aria": "Paste options",
+    "keep": "Keep formatting",
+    "match": "Match document",
+    "plain": "Text only"
+  },
+  "review": {
+    "summary": "{{label}} edited {{n}} places",
+    "revert": "Revert"
+  },
+  "border": {
+    "solid": "Solid",
+    "dashed": "Dashed",
+    "dotted": "Dotted",
+    "double": "Double",
+    "thin": "Thin",
+    "normal": "Normal",
+    "style": "Style",
+    "width": "Width",
+    "color": "Color",
+    "reset": "Reset border"
+  },
+  "font": {
+    "default": "Default",
+    "gothic": "Gothic",
+    "serif": "Serif",
+    "nanumGothic": "Nanum Gothic",
+    "nanumMyeongjo": "Nanum Myeongjo"
+  },
+  "table": {
+    "rowAbove": "Insert row above",
+    "rowBelow": "Insert row below",
+    "colLeft": "Insert column left",
+    "colRight": "Insert column right",
+    "mergeRight": "Merge with cell on the right",
+    "mergeDown": "Merge with cell below",
+    "split": "Split cell",
+    "headerRow": "Toggle header row",
+    "alignTop": "Align top",
+    "alignMiddle": "Align middle",
+    "alignBottom": "Align bottom",
+    "deleteRow": "Delete row",
+    "deleteCol": "Delete column",
+    "deleteTable": "Delete table",
+    "tools": "Table tools",
+    "insert": "Insert table",
+    "pickSize": "Choose size",
+    "border": "Cell border (style, width, color)",
+    "bg": "Cell background",
+    "cellAria": "Row {{row}}, column {{col}}"
+  },
+  "tb": {
+    "fontSizePx": "Font size {{size}}px",
+    "fontSizeMixed": "Mixed font sizes",
+    "fontSize": "Font size",
+    "quote": "Quote",
+    "hr": "Horizontal rule",
+    "shortcuts": "Markdown shortcuts",
+    "mention": "Mention (@)",
+    "heading": "Heading",
+    "lineHeight": "Line height",
+    "font": "Font",
+    "textColor": "Text color",
+    "highlight": "Highlight",
+    "alignLeft": "Align left",
+    "alignCenter": "Align center",
+    "alignRight": "Align right",
+    "alignJustify": "Justify",
+    "indent": "Indent",
+    "outdent": "Outdent",
+    "linkShortcut": "Link (Ctrl/⌘+K)",
+    "check": "Checkbox",
+    "insert": "Insert",
+    "groupText": "Text style (size, line height, font, code, color)",
+    "groupAlign": "Alignment and indent",
+    "groupList": "Lists (bulleted, numbered, checkbox)",
+    "more": "More",
+    "tools": "Editing tools",
+    "tabFormat": "Format"
+  },
+  "word": {
+    "failed": "Couldn't create the file.",
+    "title": "Download as a Word document (.docx)",
+    "busy": "Creating…",
+    "unreachable": "Couldn't reach the server to create the file.",
+    "defaultName": "Document"
+  },
+  "yt": {
+    "invalid": "Not a valid YouTube URL.",
+    "title": "Insert YouTube",
+    "hint": "Enter a YouTube video URL. (Regular videos and Shorts are supported)"
+  }
 }

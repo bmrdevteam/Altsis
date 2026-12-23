@@ -292,7 +292,40 @@
     "frontend/src/pages/oauth/consentSeasons.ts",
     "frontend/src/pages/userSearchResult/UserInfo.tsx",
     "frontend/src/pages/userSearchResult/tab/CoursesTab.tsx",
-    "frontend/src/pages/dev/Classrooms.tsx"
+    "frontend/src/pages/dev/Classrooms.tsx",
+    "frontend/src/components/markdown/CheckDropdown.tsx",
+    "frontend/src/components/markdown/CodeDropdown.tsx",
+    "frontend/src/components/markdown/ColorDropdown.tsx",
+    "frontend/src/components/markdown/DocumentBar.tsx",
+    "frontend/src/components/markdown/EmbedDialog.tsx",
+    "frontend/src/components/markdown/FindPanel.tsx",
+    "frontend/src/components/markdown/FontSizeDropdown.tsx",
+    "frontend/src/components/markdown/HeadingDropdown.tsx",
+    "frontend/src/components/markdown/ImageInsertDialog.tsx",
+    "frontend/src/components/markdown/ImageToolbar.tsx",
+    "frontend/src/components/markdown/LineHeightDropdown.tsx",
+    "frontend/src/components/markdown/LinkBubbleMenu.tsx",
+    "frontend/src/components/markdown/LinkInsertDialog.tsx",
+    "frontend/src/components/markdown/MarkdownEditor.tsx",
+    "frontend/src/components/markdown/MarkdownShortcutsHelp.tsx",
+    "frontend/src/components/markdown/MarkdownViewer.tsx",
+    "frontend/src/components/markdown/MathInsertDialog.tsx",
+    "frontend/src/components/markdown/MentionList.tsx",
+    "frontend/src/components/markdown/SlashCommandList.tsx",
+    "frontend/src/components/markdown/PasteChip.tsx",
+    "frontend/src/components/markdown/ReviewBar.tsx",
+    "frontend/src/components/markdown/SelectionCount.tsx",
+    "frontend/src/components/markdown/tableCellAttributes.ts",
+    "frontend/src/components/markdown/TableBorderDropdown.tsx",
+    "frontend/src/components/markdown/editorFonts.ts",
+    "frontend/src/components/markdown/TableToolbar.tsx",
+    "frontend/src/components/markdown/TipTapToolbar.tsx",
+    "frontend/src/components/markdown/ToolbarContextTabs.tsx",
+    "frontend/src/components/markdown/UndoRedoButtons.tsx",
+    "frontend/src/components/markdown/WordButton.tsx",
+    "frontend/src/components/markdown/YouTubeInsertDialog.tsx",
+    "frontend/src/components/markdown/createMarkdownExtensions.ts",
+    "frontend/src/components/markdown/downloadDocument.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -559,6 +592,9 @@
       "를 선택합니다.",
       "또는",
       "메뉴에서"
+    ],
+    "에디터: 문구만 사전으로 가고 틀(변수 자리·확장자)만 남은 글 — components/markdown, editor": [
+      "{{}}.docx"
     ]
   }
 }

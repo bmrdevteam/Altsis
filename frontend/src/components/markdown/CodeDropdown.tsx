@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import { Editor } from "@tiptap/react";
 import style from "./markdown.module.scss";
@@ -37,7 +38,7 @@ const CodeDropdown = ({ editor, onClose }: Props) => {
           onClose();
         }}
       >
-        인라인 코드
+        {i18n.t("editor:c.inlineCode")}
       </button>
       <button
         type="button"
@@ -49,7 +50,7 @@ const CodeDropdown = ({ editor, onClose }: Props) => {
           onClose();
         }}
       >
-        코드 블록
+        {i18n.t("editor:c.codeBlock")}
       </button>
     </div>
   );

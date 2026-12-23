@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Editor } from "@tiptap/react";
 import { PluginKey } from "@tiptap/pm/state";
 // @ts-expect-error moduleResolution:node doesn't resolve package.json exports
@@ -30,14 +31,14 @@ const LinkBubbleMenu = ({ editor, onEdit }: Props) => {
         onMouseDown={(e) => e.preventDefault()}
       >
         <span className={style.linkBubbleUrl} title={href}>
-          {href || "(URL 없음)"}
+          {href || i18n.t("editor:link.noUrl")}
         </span>
         <button
           type="button"
           className={style.linkBubbleBtn}
           onClick={onEdit}
         >
-          편집
+          {i18n.t("editor:c.edit")}
         </button>
         <button
           type="button"
@@ -47,7 +48,7 @@ const LinkBubbleMenu = ({ editor, onEdit }: Props) => {
           }}
           disabled={!href}
         >
-          열기
+          {i18n.t("editor:c.open")}
         </button>
         <button
           type="button"
@@ -56,7 +57,7 @@ const LinkBubbleMenu = ({ editor, onEdit }: Props) => {
             editor.chain().focus().extendMarkRange("link").unsetLink().run()
           }
         >
-          제거
+          {i18n.t("editor:c.remove")}
         </button>
       </div>
     </BubbleMenu>

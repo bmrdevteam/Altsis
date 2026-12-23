@@ -11,17 +11,17 @@ export type CellStyleAttrs = {
 };
 
 export const BORDER_STYLES = [
-  { value: "solid", label: "실선" },
-  { value: "dashed", label: "파선" },
-  { value: "dotted", label: "점선" },
-  { value: "double", label: "이중선" },
-  { value: "none", label: "없음" },
+  { value: "solid", label: "editor:border.solid" },
+  { value: "dashed", label: "editor:border.dashed" },
+  { value: "dotted", label: "editor:border.dotted" },
+  { value: "double", label: "editor:border.double" },
+  { value: "none", label: "editor:c.none" },
 ] as const;
 
 export const BORDER_WIDTHS = [
-  { value: "1px", label: "얇게" },
-  { value: "2px", label: "보통" },
-  { value: "3px", label: "굵게" },
+  { value: "1px", label: "editor:border.thin" },
+  { value: "2px", label: "editor:border.normal" },
+  { value: "3px", label: "editor:c.bold" },
 ] as const;
 
 const ALLOWED_BORDER_STYLES = new Set(
