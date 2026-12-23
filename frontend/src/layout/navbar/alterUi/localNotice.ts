@@ -13,6 +13,7 @@
 import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
+import { alterErrorText } from "./alterError";
 
 type P = Record<string, any>;
 
@@ -31,7 +32,7 @@ const dest = (p: P) => (p.dest === "activity" ? "Activity" : "Post");
 const boardVars = (p: P, word: (key: string, vars?: P) => string) => ({ board: p.board || word("board") });
 
 const NOTICES = {
-  /** 서버·오류가 준 글 그대로(화면에서 만든 문장이 아님) */
+  /** 서버·오류가 준 글 그대로(화면에서 만든 문장이 아님). 화면 글이 따로 있으면 `shown`(다른 언어 화면의 오류 문구, alterError.ts). */
   text: { ko: (p) => String(p.text || ""), vars: (p) => ({ text: String(p.text || "") }) },
   generated: { ko: () => "응답을 생성했습니다." },
   moving: {
@@ -65,7 +66,12 @@ const NOTICES = {
       `파일 칸이 여럿이라(${(p.labels as string[]).map((label) => `「${label || "파일"}」`).join(", ")}) 첨부를 넣지 않았습니다. 알맞은 칸에 직접 올려 주세요.`,
     vars: (p, word) => ({ fields: (p.labels as string[]).map((label) => word("quoted", { name: label || word("file") })).join(", ") }),
   },
-  attachFailedReason: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: ${p.reason}` },
+  attachFailedReason: {
+    ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: ${p.reason}`,
+    // 까닭은 서버 문장이다. 다른 언어 화면에서 옮길 글이 없으면 「다시 올려 주세요」 줄로 보인다.
+    key: (p) => (alterErrorText({ message: p.reason, code: p.code }, "") ? "attachFailedReason" : "attachFailedRetry"),
+    vars: (p) => ({ name: p.name, reason: alterErrorText({ message: p.reason, code: p.code }, "") }),
+  },
   attachFailedRetry: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: 다시 올려 주세요.` },
   attachFailed: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다. 파일 칸에 직접 올려 주세요.` },
   attachPut: {
@@ -136,7 +142,7 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
       const def = defOf(item);
       if (!def) return "";
       const p = item.params || {};
-      if (item.kind === "text") return def.ko(p);
+      if (item.kind === "text") return String(p.shown ?? def.ko(p));
       const key = def.key ? def.key(p) : item.kind;
       return i18n.t(`alter:local.${key}` as "alter:local.generated", def.vars ? def.vars(p, word) : p);
     })
