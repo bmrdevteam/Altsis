@@ -20,6 +20,8 @@ import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets
 import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
+import { defaultName } from "../../../utils/defaultNames.js";
+import { localeOfUser } from "../../../services/creatorLocale.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -114,7 +116,7 @@ const plan = async (ctx, data) => {
   const base = { ...data, board: idText(board) };
 
   if (data.action === "duplicate") {
-    const name = data.name || `${boardLabel(board)} (복사)`;
+    const name = data.name || defaultName("copy", await localeOfUser(ctx.user), { title: boardLabel(board) });
     const counts = await countContents(ctx, board);
     const groups = GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]).map(([, word]) => word);
     const who = groups.length
