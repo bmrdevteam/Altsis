@@ -5,6 +5,8 @@ import {
   getActivityOpenNav,
   isActivityListUrl,
   removeHiddenActivityParams,
+  ACTIVITY_PARAMS,
+  removeParams,
 } from "./activityHistory";
 
 describe("activityHistory", () => {
@@ -83,5 +85,15 @@ describe("activityHistory", () => {
         false
       );
     });
+  });
+});
+
+describe("removeParams (#2574)", () => {
+  test("있는 파라미터만 지우고, 지운 것이 있을 때만 true", () => {
+    const params = new URLSearchParams("form=f1&mode=respond&mKind=pdf");
+    expect(removeParams(params, ACTIVITY_PARAMS)).toBe(true);
+    expect(params.toString()).toBe("mKind=pdf");
+    expect(removeParams(params, ACTIVITY_PARAMS)).toBe(false);
+    expect(params.toString()).toBe("mKind=pdf");
   });
 });

@@ -11,7 +11,6 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
-import { UTC } from "../utils/date.js";
 
 const userSchema = mongoose.Schema(
   {
@@ -151,8 +150,10 @@ notificationSchema.index({
   createdAt: -1,
 });
 
+// date는 알림이 생긴 실제 시각이다. 예전에는 서버의 벽시계 시각을 UTC인 것처럼 적어,
+// 서버 시간대가 한국이면 9시간 뒤로 저장됐다(#2573). 그렇게 저장된 옛 알림 때문에 화면은 createdAt을 먼저 읽는다.
 notificationSchema.pre("insertMany", function (next, docs) {
-  const date = UTC();
+  const date = new Date();
   for (let doc of docs) {
     doc.date = date;
   }

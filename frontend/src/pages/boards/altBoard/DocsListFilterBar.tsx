@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "../CollapsibleFilterBar";
@@ -17,11 +18,11 @@ const CHIP_TONE_CLASS: Record<string, string> = {
 
 const CHIP_VISUAL: Record<
   Exclude<TDocsViewFilter, "">,
-  { label: string; icon: string; tone: string }
+  { icon: string; tone: string }
 > = {
-  unread: { label: "안 읽음", icon: "time", tone: "Approval" },
-  pinned: { label: "공지", icon: "list", tone: "Optional" },
-  draft: { label: "비공개", icon: "settings", tone: "Draft" },
+  unread: { icon: "time", tone: "Approval" },
+  pinned: { icon: "list", tone: "Optional" },
+  draft: { icon: "settings", tone: "Draft" },
 };
 
 const CHIP_ORDER: Exclude<TDocsViewFilter, "">[] = [
@@ -55,6 +56,7 @@ const DocsListFilterBar = ({
   onClear,
   open,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const hasAnyFilter = !!keyword.trim() || !!viewFilter;
 
   return (
@@ -67,7 +69,7 @@ const DocsListFilterBar = ({
           <input
             className={mergeStyle.mergeSearchInput}
             type="search"
-            placeholder="키워드 검색 (제목, 작성자)"
+            placeholder={t("docs.searchPlaceholder")}
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
           />
@@ -77,7 +79,7 @@ const DocsListFilterBar = ({
       <div
         className={bStyle.filterChipRow}
         role="radiogroup"
-        aria-label="문서 보기"
+        aria-label={t("docs.viewAria")}
       >
         <button
           type="button"
@@ -88,7 +90,7 @@ const DocsListFilterBar = ({
           onClick={() => onViewFilterChange("")}
         >
           <ChipIcon type="list" />
-          전체
+          {t("docs.all")}
         </button>
         {CHIP_ORDER.map((value) => {
           const chip = CHIP_VISUAL[value];
@@ -106,7 +108,7 @@ const DocsListFilterBar = ({
               onClick={() => onViewFilterChange(value)}
             >
               <ChipIcon type={chip.icon} />
-              {chip.label} {count}
+              {t(`docs.chip.${value}`)} {count}
             </button>
           );
         })}
@@ -116,7 +118,7 @@ const DocsListFilterBar = ({
             className={bStyle.filterChipReset}
             onClick={onClear}
           >
-            초기화
+            {t("filter.reset")}
           </button>
         )}
       </div>
