@@ -42,6 +42,7 @@ import aStyle from "pages/boards/altBoard/altBoard.module.scss";
 import bStyle from "pages/boards/boards.module.scss";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import style from "./alterLibrary.module.scss";
+import { composeIsEmpty, plainText, useComposeGuard } from "./composeGuard";
 
 type Panel =
   | { kind: "list" }
@@ -202,7 +203,9 @@ const AlterLibrary = () => {
     return items.find((i) => i._id === panel.itemId) || null;
   }, [panel, items]);
 
+  const guard = useComposeGuard(panel.kind === "compose", { kind: formKind, visibility: formVisibility, title: formTitle, content: formContent, skillTags: formSkillTags }); // 쓴 글 지키기(#2570)
   const openCompose = (item?: TAiLibraryItem) => {
+    guard.open(item ? { kind: item.kind, visibility: item.visibility || "school", title: item.title || "", content: item.content || "", skillTags: (item.skillTags || []) as string[] } : { kind: "learning", visibility: isStaff ? "school" : "personal", title: "", content: "", skillTags: [] });
     if (item) {
       setFormKind(item.kind);
       setFormVisibility(item.visibility || "school");
@@ -220,11 +223,7 @@ const AlterLibrary = () => {
     setPanel({ kind: "compose" });
   };
 
-  const toggleSkill = (id: TAlterSkillId) => {
-    setFormSkillTags((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
+  const toggleSkill = (id: TAlterSkillId) => setFormSkillTags((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const handleSave = async () => {
     try {
@@ -240,6 +239,7 @@ const AlterLibrary = () => {
         skillTags: formSkillTags,
         ...queryBase(),
       };
+      guard.open(null);
       if (panel.kind === "compose" && panel.itemId) {
         const { item } = await AIAPI.UAiLibraryItem({
           params: { itemId: panel.itemId },
@@ -284,7 +284,7 @@ const AlterLibrary = () => {
         query: queryBase(),
         data: form,
       });
-      setItems((prev) => [item, ...prev.filter((i) => i._id !== item._id)]);
+      setItems((prev) => [item, ...prev.filter((i) => i._id !== item._id)]); guard.open(null);
       setPanel({ kind: "view", itemId: item._id });
       if (extractWarning) alert(extractWarning);
     } catch (err) {
@@ -306,21 +306,18 @@ const AlterLibrary = () => {
       setItems((prev) => prev.filter((i) => i._id !== deleteItem._id));
       setDeleteItem(null);
       setPanel({ kind: "list" });
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
+    } catch (err) { ALERT_ERROR(err); }
   };
 
   const handlePromote = async (item: TAiLibraryItem) => {
+    if (!window.confirm(`「${item.title || "제목 없음"}」을 학교 공식으로 바꿀까요? 학교 모든 선생님에게 보입니다.`)) return;
     try {
       const { item: next } = await AIAPI.UAiLibraryItem({
         params: { itemId: item._id },
         data: { visibility: "school", ...queryBase() },
       });
       setItems((prev) => prev.map((it) => (it._id === next._id ? next : it)));
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
+    } catch (err) { ALERT_ERROR(err); }
   };
 
   const handleDownload = async (item: TAiLibraryItem) => {
@@ -330,9 +327,7 @@ const AlterLibrary = () => {
         query: queryBase(),
       });
       window.open(url, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
+    } catch (err) { ALERT_ERROR(err); }
   };
 
   const openItem = (item: TAiLibraryItem) => {
@@ -538,7 +533,7 @@ const AlterLibrary = () => {
             <button
               type="button"
               className={aStyle.backBtn}
-              onClick={() => setPanel({ kind: "list" })}
+              onClick={() => guard.confirmLeave() && setPanel({ kind: "list" })}
               title="취소"
               aria-label="취소"
             >
@@ -553,7 +548,7 @@ const AlterLibrary = () => {
               type="button"
               className={`${bStyle.textBtn} ${bStyle.textBtnActive} ${style.saveBtn}`}
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || composeIsEmpty(formTitle, formContent)}
             >
               {composeIsEdit ? "저장" : "만들기"}
             </button>
@@ -575,7 +570,7 @@ const AlterLibrary = () => {
                       tone="Draft"
                       label="지침"
                       active={formKind === "instruction"}
-                      onClick={() => setFormKind("instruction")}
+                      onClick={() => { setFormKind("instruction"); setFormContent((c) => plainText(c)); }}
                     />
                     <FilterChip
                       icon="file"
@@ -670,6 +665,7 @@ const AlterLibrary = () => {
                     style={{ display: "none" }}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
+                      if (file && formContent.trim() && !window.confirm("쓴 본문 대신 파일 내용으로 항목을 만들까요?")) { e.target.value = ""; return; }
                       if (file) handleUpload(file);
                     }}
                   />

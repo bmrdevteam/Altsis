@@ -12,6 +12,7 @@ import style from "./table.module.scss";
 import { cellInkStyle } from "./cellInk";
 import { isArray, isBoolean, isNumber } from "lodash";
 import { sortRowsBy } from "./naturalSort";
+import { addRowIsBlank } from "./addRowIsBlank";
 import Svg from "assets/svg/Svg";
 import {
   dateFormat,
@@ -954,8 +955,7 @@ const Table = (props: Props) => {
                         className={style.item}
                         key={index}
                         onClick={() => {
-                          // 모든 칸이 비었으면 빈 줄을 저장하지 않는다(#2548)
-                          if (!Object.values(addRowData).some((v) => String(v ?? "").trim())) return;
+                          if (addRowIsBlank(props.header, addRowData)) return; // 글 칸이 모두 비면 더하지 않는다(#2548 #2566)
                           let data: any = [];
                           if (tableData.data.length > 0) {
                             data = [

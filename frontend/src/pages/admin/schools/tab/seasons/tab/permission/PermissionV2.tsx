@@ -78,6 +78,16 @@ const Index = (props: Props) => {
     }
   }, [isLoading]);
 
+  // 권한 칸(N/Y)을 누르면 바꾸기 전에 한 번 묻는다(#2565): 표시처럼 보여 눌러도 되는지 알기 어려웠다.
+  const PERMISSION_LABEL: Record<string, string> = { syllabus: "수업 개설", enrollment: "수강신청", evaluation: "평가" };
+  const togglePermission = (e: any, who: "teacher" | "student", on: boolean) => {
+    const name = `${who === "teacher" ? "선생님" : "학생"} ${PERMISSION_LABEL[e.type] ?? ""} 권한`;
+    if (!window.confirm(`${name}을 ${on ? "켤까요" : "끌까요"}?`)) return;
+    SeasonAPI.USeasonPermission({ params: { _id: props._id, type: e.type }, data: { [who]: on } })
+      .then(() => setIsLoading(true))
+      .catch((err) => alert(err.response.data.message));
+  };
+
   return (
     <div style={{ marginTop: "24px" }}>
       <Table
@@ -101,98 +111,17 @@ const Index = (props: Props) => {
             },
           },
 
-          {
-            text: "선생님",
-            key: "teacher",
+          ...(["teacher", "student"] as const).map((who) => ({
+            text: who === "teacher" ? "선생님" : "학생",
+            key: who,
             width: "52px",
-            textAlign: "center",
-            type: "status",
+            textAlign: "center" as const,
+            type: "status" as const,
             status: {
-              false: {
-                text: "N",
-                color: "red",
-                onClick: (e: any) => {
-                  SeasonAPI.USeasonPermission({
-                    params: { _id: props._id, type: e.type },
-                    data: {
-                      teacher: true,
-                    },
-                  })
-                    .then((res: any) => {
-                      setIsLoading(true);
-                      alert(SUCCESS_MESSAGE);
-                    })
-                    .catch((err) => {
-                      alert(err.response.data.message);
-                    });
-                },
-              },
-              true: {
-                text: "Y",
-                color: "green",
-                onClick: (e: any) => {
-                  SeasonAPI.USeasonPermission({
-                    params: { _id: props._id, type: e.type },
-                    data: {
-                      teacher: false,
-                    },
-                  })
-                    .then((res: any) => {
-                      setIsLoading(true);
-                      alert(SUCCESS_MESSAGE);
-                    })
-                    .catch((err) => {
-                      alert(err.response.data.message);
-                    });
-                },
-              },
+              false: { text: "N", color: "red", onClick: (e: any) => togglePermission(e, who, true) },
+              true: { text: "Y", color: "green", onClick: (e: any) => togglePermission(e, who, false) },
             },
-          },
-          {
-            text: "학생",
-            key: "student",
-            width: "52px",
-            textAlign: "center",
-            type: "status",
-            status: {
-              false: {
-                text: "N",
-                color: "red",
-                onClick: (e: any) => {
-                  SeasonAPI.USeasonPermission({
-                    params: { _id: props._id, type: e.type },
-                    data: {
-                      student: true,
-                    },
-                  })
-                    .then((res: any) => {
-                      setIsLoading(true);
-                      alert(SUCCESS_MESSAGE);
-                    })
-                    .catch((err) => {
-                      alert(err.response.data.message);
-                    });
-                },
-              },
-              true: {
-                text: "Y",
-                color: "green",
-                onClick: (e: any) => {
-                  SeasonAPI.USeasonPermission({
-                    params: { _id: props._id, type: e.type },
-                    data: { student: false },
-                  })
-                    .then((res: any) => {
-                      setIsLoading(true);
-                      alert(SUCCESS_MESSAGE);
-                    })
-                    .catch((err) => {
-                      alert(err.response.data.message);
-                    });
-                },
-              },
-            },
-          },
+          })),
           {
             text: "설정",
             key: "detail",
