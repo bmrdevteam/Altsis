@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TDashboardDelta } from "types/dashboard";
 
 export const formatBytes = (bytes: number): string => {
@@ -63,28 +64,31 @@ export const responseTimeStatus = (
 };
 
 /** AI 사용 기록의 기능 값(`FEATURE_PROFILES`의 feature 등)을 화면 말로. 모르는 값은 그대로. */
-export const AI_FEATURE_LABELS: Record<string, string> = {
-  chat: "Alter 대화",
-  agent: "Alter 에이전트",
-  search: "학사 검색",
-  "alter-web-search": "웹 검색",
-  "alter-image-gen": "이미지 생성",
-  prompt_refine: "프롬프트 다듬기",
-  "form-ai-chat": "양식 AI 대화",
-  form_draft: "양식 초안",
-  form_response_draft: "양식 응답 초안",
-  syllabus_draft: "강의계획서 초안",
-  syllabus_review: "강의계획서 검토",
-  guidelines_template: "작성 지침 템플릿",
-  evaluation_draft: "평가 초안",
-  assessment_grade: "평가 채점",
-  archive_draft: "기록 초안",
-  document_draft: "문서 초안",
-  document_review: "문서 검토",
-  activity_draft: "활동 초안",
-  skill_review: "스킬 결과 점검",
-  unknown: "기타",
-};
+const AI_FEATURES = [
+  "chat",
+  "agent",
+  "search",
+  "alter-web-search",
+  "alter-image-gen",
+  "prompt_refine",
+  "form-ai-chat",
+  "form_draft",
+  "form_response_draft",
+  "syllabus_draft",
+  "syllabus_review",
+  "guidelines_template",
+  "evaluation_draft",
+  "assessment_grade",
+  "archive_draft",
+  "document_draft",
+  "document_review",
+  "activity_draft",
+  "skill_review",
+  "unknown",
+] as const;
+type TAiFeature = (typeof AI_FEATURES)[number];
 
 export const aiFeatureLabel = (feature: string): string =>
-  AI_FEATURE_LABELS[feature] || feature || "기타";
+  (AI_FEATURES as readonly string[]).includes(feature)
+    ? i18n.t(`admin:dashboard.feature.${feature as TAiFeature}` as const)
+    : feature || i18n.t("admin:dashboard.feature.unknown");

@@ -2,6 +2,7 @@
  * 학교 관리 — 알림: 학교 전체에 적용되는 알림 켜고 끄기.
  * 여기서 끄면 아무에게도 가지 않고, 켜면 각자의 설정(설정 > 알림)을 따른다.
  */
+import i18n from "i18n";
 import { useState } from "react";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { useAuth } from "contexts/authContext";
@@ -54,7 +55,7 @@ const Notifications = ({ schoolData, setSchoolData }: Props) => {
         <section
           key={section.title}
           className={`${adminStyle.settingCard} ${style.card}`}
-          aria-label={`${section.title} 알림`}
+          aria-label={i18n.t("admin:schools.notif.aria", { title: section.title })}
         >
           <h3 className={style.title}>{section.title}</h3>
           {section.items.map((item) => (

@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -57,6 +58,8 @@ import Loading from "components/loading/Loading";
 import { TSeason } from "types/seasons";
 import { isSchoolManager } from "utils/schoolManager";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+import UserTextTrans from "i18n/UserTextTrans";
+import { SCHOOL_TAB_HASH } from "./schoolTabs";
 
 type Props = {};
 
@@ -72,15 +75,15 @@ const CannotFindSchool = ({ schoolId }: { schoolId?: string }) => {
       }}
     >
       <div style={{ textAlign: "center" }}>
-        학교<strong>{schoolId}</strong>
-        를 찾을 수 없습니다 <br />
+        <UserTextTrans i18n={i18n} ns="admin" i18nKey="schools.notFound" values={{ schoolId: schoolId ?? "" }} components={{ b: <strong /> }} />
+        <br />
         <span
           style={{ cursor: "pointer" }}
           onClick={() => {
             navigate("../schools/list", { replace: true }); // 학교 목록의 「+ 학교 추가」로(#2567)
           }}
         >
-          학교 추가하기
+          {i18n.t("admin:schools.addTitle")}
         </span>
       </div>
     </div>
@@ -160,14 +163,14 @@ const School = (props: Props) => {
       <div className={style.section}>
         {isModernStyle && schoolData ? (
           <div className={style.hero}>
-            <div className={style.heroEyebrow}>학교 관리</div>
+            <div className={style.heroEyebrow}>{i18n.t("admin:schools.manage")}</div>
             <div className={style.heroTitle}>{schoolData.schoolName}</div>
             <div className={style.heroMeta}>
               <span className={style.heroChip}>ID {schoolData.schoolId}</span>
-              <span className={style.heroChip}>학기 {seasonList.length}개</span>
+              <span className={style.heroChip}>{i18n.t("admin:schools.seasonCount", { n: seasonList.length })}</span>
               {activeSeason && (
                 <span className={style.heroChip}>
-                  활성 학기 {activeSeason.year} {activeSeason.term}
+                  {i18n.t("admin:schools.activeSeason", { year: activeSeason.year, term: activeSeason.term })}
                 </span>
               )}
             </div>
@@ -185,159 +188,159 @@ const School = (props: Props) => {
           <Tab
             items={
               currentUser?.auth === "admin"
-                ? {
-                    학기: (
+                ? [
+                    { key: SCHOOL_TAB_HASH.seasons, label: i18n.t("admin:schools.tab.seasons"), element: (
                       <Season
                         school={schoolData._id}
                         seasonList={seasonList}
                         setSeasonList={setSeasonList}
                       />
-                    ),
-                    기록: <Archive key={recordFormKey} school={schoolData._id} />,
-                    사용자: <User schoolData={schoolData} />,
-                    학부모: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.records, label: i18n.t("admin:schools.tab.records"), element: <Archive key={recordFormKey} school={schoolData._id} /> },
+                    { key: SCHOOL_TAB_HASH.users, label: i18n.t("admin:schools.tab.users"), element: <User schoolData={schoolData} /> },
+                    { key: SCHOOL_TAB_HASH.parents, label: i18n.t("admin:schools.tab.parents"), element: (
                       <SchoolFeatureToggle
                         featureKey="parentCoursesEnabled"
-                        label="수업 목록"
-                        description="학부모에게 수업 목록을 엽니다."
+                        label={i18n.t("admin:schools.parentCourses")}
+                        description={i18n.t("admin:schools.parentCoursesDesc")}
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
-                    알림: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.notifications, label: i18n.t("admin:schools.tab.notifications"), element: (
                       <Notifications
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
+                    ) },
                     ...(schoolData.academyFeatures?.chatEnabled !== false
-                      ? {
-                          채팅: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.chat, label: i18n.t("admin:schools.tab.chat"), element: (
                             <SchoolFeatureToggle
                               featureKey="chatEnabled"
-                              label="채팅 기능 활성화"
-                              description="이 학교에서 실시간 채팅 기능을 활성화합니다."
+                              label={i18n.t("admin:schools.chatOn")}
+                              description={i18n.t("admin:schools.chatOnDesc")}
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                             />
-                          ),
-                        }
-                      : {}),
+                          ) },
+                        ]
+                      : []),
                     ...(schoolData.academyFeatures?.boardEnabled !== false
-                      ? {
-                          보드: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.boards, label: i18n.t("admin:schools.tab.boards"), element: (
                             <BoardManagement
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                             />
-                          ),
-                        }
-                      : {}),
+                          ) },
+                        ]
+                      : []),
                     ...(schoolData.academyFeatures?.aiEnabled !== false
-                      ? {
-                          AI: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.ai, label: i18n.t("admin:schools.tab.ai"), element: (
                             <SchoolAISettings
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                               seasonList={seasonList}
                             />
-                          ),
-                        }
-                      : {}),
-                    링크: (
+                          ) },
+                        ]
+                      : []),
+                    { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
                       <Links
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
-                    목표: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.goals, label: i18n.t("admin:schools.tab.goals"), element: (
                       <GoalForm
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                         seasonList={seasonList}
                       />
-                    ),
-                    대시보드: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.dashboard, label: i18n.t("admin:schools.tab.dashboard"), element: (
                       <Dashboard schoolId={schoolData._id} />
-                    ),
-                    삭제: <Remove schoolData={schoolData} />,
-                  }
-                : {
-                    학기: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.remove, label: i18n.t("admin:schools.tab.remove"), element: <Remove schoolData={schoolData} /> },
+                  ]
+                : [
+                    { key: SCHOOL_TAB_HASH.seasons, label: i18n.t("admin:schools.tab.seasons"), element: (
                       <Season
                         school={schoolData._id}
                         seasonList={seasonList}
                         setSeasonList={setSeasonList}
                       />
-                    ),
-                    기록: <Archive key={recordFormKey} school={schoolData._id} />,
-                    사용자: <User schoolData={schoolData} />,
-                    학부모: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.records, label: i18n.t("admin:schools.tab.records"), element: <Archive key={recordFormKey} school={schoolData._id} /> },
+                    { key: SCHOOL_TAB_HASH.users, label: i18n.t("admin:schools.tab.users"), element: <User schoolData={schoolData} /> },
+                    { key: SCHOOL_TAB_HASH.parents, label: i18n.t("admin:schools.tab.parents"), element: (
                       <SchoolFeatureToggle
                         featureKey="parentCoursesEnabled"
-                        label="수업 목록"
-                        description="학부모에게 수업 목록을 엽니다."
+                        label={i18n.t("admin:schools.parentCourses")}
+                        description={i18n.t("admin:schools.parentCoursesDesc")}
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
-                    알림: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.notifications, label: i18n.t("admin:schools.tab.notifications"), element: (
                       <Notifications
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
+                    ) },
                     ...(schoolData.academyFeatures?.chatEnabled !== false
-                      ? {
-                          채팅: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.chat, label: i18n.t("admin:schools.tab.chat"), element: (
                             <SchoolFeatureToggle
                               featureKey="chatEnabled"
-                              label="채팅 기능 활성화"
-                              description="이 학교에서 실시간 채팅 기능을 활성화합니다."
+                              label={i18n.t("admin:schools.chatOn")}
+                              description={i18n.t("admin:schools.chatOnDesc")}
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                             />
-                          ),
-                        }
-                      : {}),
+                          ) },
+                        ]
+                      : []),
                     ...(schoolData.academyFeatures?.boardEnabled !== false
-                      ? {
-                          보드: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.boards, label: i18n.t("admin:schools.tab.boards"), element: (
                             <BoardManagement
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                             />
-                          ),
-                        }
-                      : {}),
+                          ) },
+                        ]
+                      : []),
                     ...(schoolData.academyFeatures?.aiEnabled !== false
-                      ? {
-                          AI: (
+                      ? [
+                          { key: SCHOOL_TAB_HASH.ai, label: i18n.t("admin:schools.tab.ai"), element: (
                             <SchoolAISettings
                               schoolData={schoolData}
                               setSchoolData={setSchoolData}
                               seasonList={seasonList}
                             />
-                          ),
-                        }
-                      : {}),
-                    링크: (
+                          ) },
+                        ]
+                      : []),
+                    { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
                       <Links
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
-                    ),
-                    목표: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.goals, label: i18n.t("admin:schools.tab.goals"), element: (
                       <GoalForm
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                         seasonList={seasonList}
                       />
-                    ),
-                    대시보드: (
+                    ) },
+                    { key: SCHOOL_TAB_HASH.dashboard, label: i18n.t("admin:schools.tab.dashboard"), element: (
                       <Dashboard schoolId={schoolData._id} />
-                    ),
-                  }
+                    ) },
+                  ]
             }
           />
         )}

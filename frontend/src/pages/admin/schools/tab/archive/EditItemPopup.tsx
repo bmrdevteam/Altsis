@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 import Popup from "components/popup/Popup";
@@ -33,7 +34,7 @@ function Index(props: Props) {
       if (e.length > formArchiveItemFields.length) {
         if (e[e.length - 1].label === "") {
           setIsLoading(true);
-          return alert("라벨을 입력해주세요");
+          return alert(i18n.t("admin:schools.archive.labelRequired"));
         }
       }
       const newFormArchive = _.cloneDeep(props.formArchive);
@@ -104,7 +105,7 @@ function Index(props: Props) {
             props.formArchive[props.itemIdx].dataType === "array"
               ? [
                   {
-                    text: "순서",
+                    text: i18n.t("admin:schools.order"),
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "rowOrder",
@@ -112,23 +113,23 @@ function Index(props: Props) {
                     textAlign: "center",
                   },
                   {
-                    text: "필드명",
+                    text: i18n.t("admin:schools.archive.field"),
                     key: "label",
                     type: "text",
                   },
                   {
-                    text: "유형",
+                    text: i18n.t("admin:schools.archive.type"),
                     key: "type",
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "status",
                     status: {
                       input: {
-                        text: "텍스트",
+                        text: i18n.t("admin:schools.archive.text"),
                         color: "#B33F00",
                       },
                       select: {
-                        text: "선택 +",
+                        text: i18n.t("admin:schools.archive.select"),
                         color: "#8657ff",
                         onClick: (row) => {
                           const idx = _.findIndex(
@@ -142,7 +143,7 @@ function Index(props: Props) {
                         },
                       },
                       "input-number": {
-                        text: "숫자",
+                        text: i18n.t("admin:schools.archive.number"),
                         color: "#00B3AD",
                       },
                     },
@@ -150,21 +151,21 @@ function Index(props: Props) {
                     textAlign: "center",
                   },
                   {
-                    text: "합산",
+                    text: i18n.t("admin:schools.archive.total"),
                     key: "total",
                     textAlign: "center",
                     width: "80px",
                     type: "toggle",
                   },
                   {
-                    text: "누계합산",
+                    text: i18n.t("admin:schools.archive.runningTotal"),
                     key: "runningTotal",
                     textAlign: "center",
                     width: "80px",
                     type: "toggle",
                   },
                   {
-                    text: "수정",
+                    text: i18n.t("admin:c.edit"),
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "rowEdit",
@@ -174,7 +175,7 @@ function Index(props: Props) {
                 ]
               : [
                   {
-                    text: "순서",
+                    text: i18n.t("admin:schools.order"),
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "rowOrder",
@@ -182,27 +183,27 @@ function Index(props: Props) {
                     textAlign: "center",
                   },
                   {
-                    text: "필드명",
+                    text: i18n.t("admin:schools.archive.field"),
                     key: "label",
                     type: "text",
                   },
                   {
-                    text: "유형",
+                    text: i18n.t("admin:schools.archive.type"),
                     key: "type",
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "status",
                     status: {
                       input: {
-                        text: "텍스트",
+                        text: i18n.t("admin:schools.archive.text"),
                         color: "#B33F00",
                       },
                       file: {
-                        text: "파일",
+                        text: i18n.t("admin:schools.archive.file"),
                         color: "#8657ff",
                       },
                       "file-image": {
-                        text: "사진",
+                        text: i18n.t("admin:schools.archive.photo"),
                         color: "#00B3AD",
                       },
                     },
@@ -211,7 +212,7 @@ function Index(props: Props) {
                   },
 
                   {
-                    text: "수정",
+                    text: i18n.t("admin:c.edit"),
                     fontSize: "12px",
                     fontWeight: "600",
                     type: "rowEdit",
@@ -241,7 +242,7 @@ function Index(props: Props) {
             }}
             header={[
               {
-                text: "순서",
+                text: i18n.t("admin:schools.order"),
                 fontSize: "12px",
                 fontWeight: "600",
                 type: "rowOrder",
@@ -249,12 +250,12 @@ function Index(props: Props) {
                 textAlign: "center",
               },
               {
-                text: "옵션",
+                text: i18n.t("admin:schools.archive.option"),
                 key: "0",
                 type: "text",
               },
               {
-                text: "수정",
+                text: i18n.t("admin:c.edit"),
                 fontSize: "12px",
                 fontWeight: "600",
                 type: "rowEdit",
