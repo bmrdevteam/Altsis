@@ -2,6 +2,7 @@
  * 학교 맥락(#878): 학교 관리자가 적고, 이 학교 사용자 모두의 Alter가 참고한다.
  * 관리자가 아니면 읽기만 한다. 학생 이름, 상담·생활지도, 연락처는 서버가 막는다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "style/pages/settings/settings.module.scss";
@@ -36,13 +37,13 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
   useEffect(() => {
     setRows([]);
     setError("");
-    load().catch((err) => setError(err?.message || "학교 맥락을 불러오지 못했습니다."));
+    load().catch((err) => setError(err?.message || i18n.t("settings:schoolMemory.loadFailed")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolId]);
 
   // Alter 확인 카드로 학교 맥락을 저장하면 다시 읽는다(#878).
   useEffect(
-    () => onAlterRefresh("memory", () => void load().catch((err) => setError(err?.message || "학교 맥락을 불러오지 못했습니다."))),
+    () => onAlterRefresh("memory", () => void load().catch((err) => setError(err?.message || i18n.t("settings:schoolMemory.loadFailed")))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schoolId]
   );
@@ -58,7 +59,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
       setContent("");
       await load();
     } catch (err: any) {
-      setError(err?.message || "처리하지 못했습니다.");
+      setError(err?.message || i18n.t("settings:schoolMemory.failed"));
     } finally {
       setBusy(false);
     }
@@ -68,20 +69,20 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
     run(() => (editing ? updateSchoolMemory(schoolId, editing, content) : createSchoolMemory(schoolId, content)));
 
   const remove = (row: TSchoolMemory) => {
-    if (!window.confirm("이 학교 맥락을 지울까요? 이 학교 모든 사용자의 Alter에서 빠집니다.")) return;
+    if (!window.confirm(i18n.t("settings:schoolMemory.confirmErase"))) return;
     void run(() => deleteSchoolMemory(schoolId, row._id));
   };
 
   return (
-    <section aria-label="학교 맥락">
+    <section aria-label={i18n.t("settings:schoolMemory.title")}>
       <div className={style.alter_list_head}>
-        <span className={style.alter_list_title}>학교 맥락{schoolName ? ` · ${schoolName}` : ""}</span>
+        <span className={style.alter_list_title}>{i18n.t("settings:schoolMemory.title")}{schoolName ? ` · ${schoolName}` : ""}</span>
         <span className={style.alter_count}>
           {rows.length}/{limit}
         </span>
       </div>
       <p className={style.routine_help}>
-        학교 관리자가 적고, 이 학교 사용자 모두의 Alter가 답할 때 참고합니다. 쓰인 답에는 「학교 맥락」 표시가 붙습니다.
+        {i18n.t("settings:schoolMemory.help")}
       </p>
       {error ? (
         <p className={style.routine_error} role="alert">
@@ -91,12 +92,12 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
       {canWrite ? (
         <div className={style.routine_card}>
           <label className={style.routine_label}>
-            {editing ? "학교 맥락 고치기" : "새 학교 맥락"}
+            {editing ? i18n.t("settings:schoolMemory.editTitle") : i18n.t("settings:schoolMemory.newTitle")}
             <textarea
               value={content}
               maxLength={MAX_CONTENT}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="이번 주는 중간고사 기간입니다"
+              placeholder={i18n.t("settings:schoolMemory.placeholder")}
               rows={2}
             />
           </label>
@@ -107,21 +108,21 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
               onClick={() => void save()}
               disabled={busy || !content.trim() || (!editing && rows.length >= limit)}
             >
-              저장
+              {i18n.t("settings:act.save")}
             </button>
             {editing ? (
               <button type="button" onClick={() => (setEditing(null), setContent(""))}>
-                취소
+                {i18n.t("settings:act.cancel")}
               </button>
             ) : null}
           </div>
         </div>
       ) : null}
-      <ul className={style.memory_list} aria-label="학교 맥락 목록">
+      <ul className={style.memory_list} aria-label={i18n.t("settings:schoolMemory.listAria")}>
         {rows.map((row) => (
           <li key={row._id} className={`${style.routine_card} ${style.alter_item}`}>
             <div className={style.alter_item_head}>
-              <span className={style.alter_badge}>학교</span>
+              <span className={style.alter_badge}>{i18n.t("settings:schoolMemory.badge")}</span>
               <span className={style.alter_meta}>{memoryExpiryLabel(row.expiresAt)}</span>
             </div>
             <p className={style.alter_item_body}>{row.content}</p>
@@ -131,18 +132,18 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
                   type="button"
                   onClick={() => (setEditing(row._id), setContent(row.content))}
                   disabled={busy}
-                  aria-label={`고치기: ${row.content}`}
+                  aria-label={i18n.t("settings:act.fixAria", { name: row.content })}
                 >
-                  고치기
+                  {i18n.t("settings:act.fix")}
                 </button>
                 <button
                   type="button"
                   className={style.btn_danger}
                   onClick={() => remove(row)}
                   disabled={busy}
-                  aria-label={`지우기: ${row.content}`}
+                  aria-label={i18n.t("settings:act.eraseAria", { name: row.content })}
                 >
-                  지우기
+                  {i18n.t("settings:act.erase")}
                 </button>
               </div>
             ) : null}

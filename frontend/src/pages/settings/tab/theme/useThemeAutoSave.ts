@@ -33,7 +33,7 @@ export function useThemeAutoSave<T extends object>(
       await saveRef.current(data);
       if (mounted.current && !pending.current) setStatus("saved");
     } catch (err) {
-      console.error("[theme] 테마 설정을 저장하지 못했습니다", err);
+      console.error("[theme] failed to save theme settings", err);
       // 그 사이 새 변경이 없으면 실패한 값을 다시 보낼 수 있게 남겨 둔다
       if (!pending.current) pending.current = data;
       if (mounted.current) setStatus("error");

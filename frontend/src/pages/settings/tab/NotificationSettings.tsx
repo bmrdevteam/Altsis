@@ -6,6 +6,7 @@
  * 잠금화면 ON → 위에서 허용한 유형이 인앱과 동일하게 잠금화면에도 표시.
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 
@@ -20,13 +21,13 @@ import Select from "components/select/Select";
 
 import { TNotificationSettings } from "types/notification";
 import { isOffAtSchool } from "utils/schoolNotifications";
-import { SettingItem, TYPE_GROUPS } from "./notificationSettingGroups";
+import { groupTitle, settingDescription, settingLabel, SettingItem, TYPE_GROUPS } from "./notificationSettingGroups";
 
-const REMINDER_TIME_OPTIONS = [
-  { text: "15분 전", value: "15" },
-  { text: "30분 전", value: "30" },
-  { text: "1시간 전", value: "60" },
-  { text: "1일 전", value: "1440" },
+const reminderTimeOptions = () => [
+  { text: i18n.t("settings:notification.reminder.m15"), value: "15" },
+  { text: i18n.t("settings:notification.reminder.m30"), value: "30" },
+  { text: i18n.t("settings:notification.reminder.h1"), value: "60" },
+  { text: i18n.t("settings:notification.reminder.d1"), value: "1440" },
 ];
 
 const DEFAULT_SETTINGS: TNotificationSettings = {
@@ -109,18 +110,18 @@ const NotificationSettings = () => {
       const code = err?.message || err?.response?.data?.message;
       if (code === "PERMISSION_DENIED") {
         alert(
-          "브라우저 알림 권한이 거부되었습니다. 사이트 설정에서 허용해 주세요."
+          i18n.t("settings:notification.push.denied")
         );
       } else if (
         code === "WEB_PUSH_UNSUPPORTED" ||
         code === "SERVICE_WORKER_UNSUPPORTED"
       ) {
         alert(
-          "이 브라우저에서는 잠금화면 알림을 지원하지 않습니다. iOS는 홈 화면에 추가한 뒤 사용해 주세요."
+          i18n.t("settings:notification.push.unsupported")
         );
       } else if (code === "WEB_PUSH_NOT_CONFIGURED") {
         alert(
-          "서버에 Web Push가 아직 설정되지 않았습니다. test-backend 배포와 VAPID Secrets를 확인해 주세요."
+          i18n.t("settings:notification.push.notConfiguredDetail")
         );
       } else {
         ALERT_ERROR(err);
@@ -136,17 +137,17 @@ const NotificationSettings = () => {
     try {
       await sendTestPush();
       alert(
-        "테스트 알림을 보냈습니다. 잠시 후 잠금화면/알림창을 확인해 주세요. 앱을 백그라운드로 두면 확인하기 쉽습니다."
+        i18n.t("settings:notification.push.testSent")
       );
     } catch (err: any) {
       const code = err?.response?.data?.message || err?.message;
       if (code === "WEB_PUSH_NOT_CONFIGURED") {
-        alert("서버에 Web Push가 아직 설정되지 않았습니다.");
+        alert(i18n.t("settings:notification.push.notConfigured"));
       } else if (code === "WEB_PUSH_DISABLED") {
-        alert("잠금화면 알림을 먼저 켜 주세요.");
+        alert(i18n.t("settings:notification.push.turnOnFirst"));
       } else if (code === "NO_PUSH_SUBSCRIPTION") {
         alert(
-          "이 기기의 푸시 구독이 없습니다. 잠금화면 알림을 껐다가 다시 켜 주세요."
+          i18n.t("settings:notification.push.noSubscription")
         );
       } else {
         ALERT_ERROR(err);
@@ -162,19 +163,19 @@ const NotificationSettings = () => {
     try {
       await NotificationAPI.CTestEmail();
       alert(
-        "테스트 메일을 보냈습니다. 프로필 또는 Google 메일함을 확인해 주세요."
+        i18n.t("settings:notification.email.testSent")
       );
     } catch (err: any) {
       const code = err?.response?.data?.message || err?.message;
       if (code === "EMAIL_NOTIFY_DISABLED") {
-        alert("아카데미에서 이메일 알림이 허용되지 않았습니다.");
+        alert(i18n.t("settings:notification.email.notAllowed"));
       } else if (code === "EMAIL_SMTP_NOT_CONFIGURED") {
-        alert("아카데미 관리자가 아직 SMTP를 설정하지 않았습니다.");
+        alert(i18n.t("settings:notification.email.noSmtp"));
       } else if (code === "EMAIL_DISABLED") {
-        alert("이메일 알림을 먼저 켜 주세요.");
+        alert(i18n.t("settings:notification.email.turnOnFirst"));
       } else if (code === "EMAIL_ADDRESS_MISSING") {
         alert(
-          "받을 메일 주소가 없습니다. 프로필 이메일을 넣거나 Google로 로그인해 주세요."
+          i18n.t("settings:notification.email.noAddress")
         );
       } else {
         ALERT_ERROR(err);
@@ -187,11 +188,11 @@ const NotificationSettings = () => {
   const renderToggleRow = (item: SettingItem) => (
     <div key={item.key} className={style.setting_item}>
       <div className={style.info}>
-        <label className={style.label}>{item.label}</label>
+        <label className={style.label}>{settingLabel(item.key)}</label>
         <span className={style.description}>
           {isOffAtSchool(currentSchool, item.key)
-            ? "학교에서 꺼짐"
-            : item.description}
+            ? i18n.t("settings:notification.offAtSchool")
+            : settingDescription(item.key)}
         </span>
       </div>
       <div className={style.controls}>
@@ -209,8 +210,8 @@ const NotificationSettings = () => {
   if (isLoading) {
     return (
       <div className={style.settings_container}>
-        <div className={style.container_title}>알림 설정</div>
-        <div className={style.description}>불러오는 중…</div>
+        <div className={style.container_title}>{i18n.t("settings:notification.title")}</div>
+        <div className={style.description}>{i18n.t("settings:notification.loading")}</div>
       </div>
     );
   }
@@ -218,7 +219,7 @@ const NotificationSettings = () => {
   return (
     <>
       <div className={style.settings_container}>
-        <div className={style.container_title}>알림 설정</div>
+        <div className={style.container_title}>{i18n.t("settings:notification.title")}</div>
         <p
           style={{
             fontSize: 13,
@@ -227,27 +228,21 @@ const NotificationSettings = () => {
             lineHeight: 1.5,
           }}
         >
-          유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다.
-          잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이
-          잠금화면에도 표시됩니다.
+          {i18n.t("settings:notification.intro")}
           {emailFeatureEnabled
-            ? " 이메일 알림은 기본으로 켜져 있으며, 아카데미가 메일로 보내는 유형만 같은 토글로 받습니다."
+            ? i18n.t("settings:notification.introEmail")
             : ""}
         </p>
 
-        <div className={style.container_subtitle}>일반</div>
+        <div className={style.container_subtitle}>{i18n.t("settings:notification.general")}</div>
         <div className={style.group}>
-          {renderToggleRow({
-            key: "soundEnabled",
-            label: "알림음",
-            description: "앱이 열려 있을 때 알림이 도착하면 소리로 알려줍니다",
-          })}
+          {renderToggleRow({ key: "soundEnabled" })}
         </div>
         {sectionDivider}
 
         {TYPE_GROUPS.map((group) => (
-          <div key={group.title}>
-            <div className={style.container_subtitle}>{group.title}</div>
+          <div key={group.id}>
+            <div className={style.container_subtitle}>{groupTitle(group.id)}</div>
             <div className={style.group}>
               {group.items.map((item, idx) => (
                 <div key={item.key}>
@@ -260,18 +255,18 @@ const NotificationSettings = () => {
           </div>
         ))}
 
-        <div className={style.container_subtitle}>리마인더 기본값</div>
+        <div className={style.container_subtitle}>{i18n.t("settings:notification.reminderDefaults")}</div>
         <div className={style.group}>
           <div className={style.setting_item}>
             <div className={style.info}>
-              <label className={style.label}>기본 리마인더 시간</label>
+              <label className={style.label}>{i18n.t("settings:notification.reminderTime")}</label>
               <span className={style.description}>
-                캘린더 일정의 기본 리마인더 알림 시간을 설정합니다
+                {i18n.t("settings:notification.reminderTimeHelp")}
               </span>
             </div>
             <div className={`${style.controls} ${style.controls_centered}`}>
               <Select
-                options={REMINDER_TIME_OPTIONS}
+                options={reminderTimeOptions()}
                 defaultSelectedValue={String(
                   settings.eventReminderDefault ?? 15
                 )}
@@ -285,16 +280,15 @@ const NotificationSettings = () => {
         </div>
         {sectionDivider}
 
-        <div className={style.container_subtitle}>잠금화면 (Web Push)</div>
+        <div className={style.container_subtitle}>{i18n.t("settings:notification.lockScreenSection")}</div>
         <div className={style.group}>
           <div className={style.setting_item}>
             <div className={style.info}>
-              <label className={style.label}>잠금화면 알림</label>
+              <label className={style.label}>{i18n.t("settings:notification.lockScreen")}</label>
               <span className={style.description}>
-                켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도
-                표시됩니다.
+                {i18n.t("settings:notification.lockScreenHelp")}
                 {!pushSupported &&
-                  " (이 브라우저는 미지원이거나, iOS는 홈 화면 추가가 필요합니다.)"}
+                  i18n.t("settings:notification.lockScreenUnsupported")}
               </span>
             </div>
             <div className={style.controls}>
@@ -311,9 +305,9 @@ const NotificationSettings = () => {
               <Divider />
               <div className={style.setting_item}>
                 <div className={style.info}>
-                  <label className={style.label}>테스트 알림</label>
+                  <label className={style.label}>{i18n.t("settings:notification.testPush")}</label>
                   <span className={style.description}>
-                    이 기기로 잠금화면 알림이 오는지 바로 확인할 수 있습니다.
+                    {i18n.t("settings:notification.testPushHelp")}
                   </span>
                 </div>
                 <div className={style.controls}>
@@ -324,7 +318,7 @@ const NotificationSettings = () => {
                     onClick={handleTestPush}
                     className={style.test_push_button}
                   >
-                    {testBusy ? "전송 중…" : "테스트 보내기"}
+                    {testBusy ? i18n.t("settings:notification.sending") : i18n.t("settings:notification.sendTest")}
                   </button>
                 </div>
               </div>
@@ -334,15 +328,13 @@ const NotificationSettings = () => {
         {emailFeatureEnabled && (
           <>
             {sectionDivider}
-            <div className={style.container_subtitle}>이메일</div>
+            <div className={style.container_subtitle}>{i18n.t("settings:notification.emailSection")}</div>
             <div className={style.group}>
               <div className={style.setting_item}>
                 <div className={style.info}>
-                  <label className={style.label}>이메일 알림</label>
+                  <label className={style.label}>{i18n.t("settings:notification.email.label")}</label>
                   <span className={style.description}>
-                    프로필 이메일 또는 Google 메일로 받습니다. 어떤 유형이
-                    메일로 가는지는 아카데미 관리자가 정합니다. 위에서 끈 유형은
-                    메일도 가지 않습니다.
+                    {i18n.t("settings:notification.email.help")}
                   </span>
                 </div>
                 <div className={style.controls}>
@@ -360,9 +352,9 @@ const NotificationSettings = () => {
                   <Divider />
                   <div className={style.setting_item}>
                     <div className={style.info}>
-                      <label className={style.label}>테스트 메일</label>
+                      <label className={style.label}>{i18n.t("settings:notification.email.test")}</label>
                       <span className={style.description}>
-                        내 주소로 테스트 메일이 오는지 바로 확인할 수 있습니다.
+                        {i18n.t("settings:notification.email.testHelp")}
                       </span>
                     </div>
                     <div className={style.controls}>
@@ -373,7 +365,7 @@ const NotificationSettings = () => {
                         onClick={handleTestEmail}
                         className={style.test_push_button}
                       >
-                        {emailTestBusy ? "전송 중…" : "테스트 보내기"}
+                        {emailTestBusy ? i18n.t("settings:notification.sending") : i18n.t("settings:notification.sendTest")}
                       </button>
                     </div>
                   </div>

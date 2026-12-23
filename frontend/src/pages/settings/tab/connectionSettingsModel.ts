@@ -1,3 +1,6 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
+
 /** 구글이 돌려보낸 뒤 주소의 google=… 값(과 드라이브면 service=drive)을 사용자에게 보일 문구로. */
 export function googleReturnMessage(
   value: string | null | undefined,
@@ -5,8 +8,7 @@ export function googleReturnMessage(
 ): { kind: "notice" | "error"; text: string } | null {
   const drive = service === "drive";
   // 어느 서비스인지 모를 때(만료된 요청 등)는 서비스 이름 없이 말한다.
-  const label = drive ? "구글 드라이브" : service === "calendar" ? "구글 캘린더" : "구글";
-  const labelObj = label === "구글" ? "구글 계정을" : `${label}를`;
+  const svc = drive ? "drive" : service === "calendar" ? "calendar" : "generic";
   switch (value) {
     case null:
     case undefined:
@@ -16,32 +18,32 @@ export function googleReturnMessage(
       return {
         kind: "notice",
         text: drive
-          ? "구글 드라이브를 연결했습니다. 「파일 고르기」로 Alter가 읽을 파일을 골라 주세요."
-          : "구글 캘린더를 연결했습니다.",
+          ? i18n.t("settings:conn.back.connectedDrive")
+          : i18n.t("settings:conn.back.connectedCalendar"),
       };
     case "denied":
-      return { kind: "error", text: "구글에서 연결을 허락하지 않아 연결하지 않았습니다." };
+      return { kind: "error", text: i18n.t("settings:conn.back.denied") };
     case "scope":
       return {
         kind: "error",
         text: drive
-          ? "고른 파일 권한에 동의하지 않아 연결하지 않았습니다. 다시 연결하면서 드라이브 권한을 체크해 주세요."
-          : "캘린더 일정 권한에 동의하지 않아 연결하지 않았습니다. 다시 연결하면서 일정 권한을 체크해 주세요.",
+          ? i18n.t("settings:conn.back.scopeDrive")
+          : i18n.t("settings:conn.back.scopeCalendar"),
       };
     case "state":
       return {
         kind: "error",
-        text: "연결 요청이 만료되었거나 이미 쓰였습니다. 다시 연결해 주세요.",
+        text: i18n.t("settings:conn.back.state"),
       };
     case "browser":
       return {
         kind: "error",
-        text: "연결을 시작한 브라우저에서 돌아오지 않아 연결하지 않았습니다. 이 브라우저에서 다시 연결해 주세요.",
+        text: i18n.t("settings:conn.back.browser"),
       };
     case "disabled":
-      return { kind: "error", text: `이 학원은 ${label} 연결이 꺼져 있습니다.` };
+      return { kind: "error", text: i18n.t(`settings:conn.back.disabled.${svc}` as const) };
     default:
-      return { kind: "error", text: `${labelObj} 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.` };
+      return { kind: "error", text: i18n.t(`settings:conn.back.failed.${svc}` as const) };
   }
 }
 
@@ -102,15 +104,15 @@ export function takeGoogleReturn(
 export function driveFileKind(mimeType: string): string {
   switch (mimeType) {
     case "application/vnd.google-apps.document":
-      return "구글 문서";
+      return i18n.t("settings:conn.kind.doc");
     case "application/vnd.google-apps.spreadsheet":
-      return "구글 시트";
+      return i18n.t("settings:conn.kind.sheet");
     case "application/vnd.google-apps.presentation":
-      return "구글 프레젠테이션";
+      return i18n.t("settings:conn.kind.slides");
     default:
-      if (mimeType.startsWith("text/")) return "텍스트";
+      if (mimeType.startsWith("text/")) return i18n.t("settings:conn.kind.text");
       if (mimeType === "application/pdf") return "PDF";
-      return "기타";
+      return i18n.t("settings:conn.kind.other");
   }
 }
 
@@ -121,11 +123,11 @@ export function connectionDetail(input: {
   lastUsedAt?: string | null;
 }): string {
   const day = (value?: string | null) =>
-    value ? new Date(value).toLocaleDateString("ko-KR") : "";
+    value ? new Date(value).toLocaleDateString(intlLocale()) : "";
   const parts = [
-    input.accountEmail ? `계정 ${input.accountEmail}` : "",
-    input.connectedAt ? `연결 ${day(input.connectedAt)}` : "",
-    input.lastUsedAt ? `마지막 사용 ${day(input.lastUsedAt)}` : "",
+    input.accountEmail ? i18n.t("settings:conn.detail.account", { email: input.accountEmail }) : "",
+    input.connectedAt ? i18n.t("settings:conn.detail.connectedAt", { date: day(input.connectedAt) }) : "",
+    input.lastUsedAt ? i18n.t("settings:conn.detail.lastUsed", { date: day(input.lastUsedAt) }) : "",
   ].filter(Boolean);
   return parts.join(" · ");
 }

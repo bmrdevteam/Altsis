@@ -1,6 +1,8 @@
 /**
  * 학교 맥락(#878) 요청. 학교 관리자가 쓰고, 그 학교 사용자가 읽는다. 권한은 서버가 판정한다.
  */
+import i18n from "i18n";
+
 const base = () => `${process.env.REACT_APP_SERVER_URL}/api/ai/alter/school-memories`;
 
 export type TSchoolMemory = {
@@ -20,7 +22,7 @@ const call = async (path: string, schoolId: string, init: RequestInit = {}) => {
     ...init,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.message || "학교 맥락을 처리하지 못했습니다.");
+  if (!res.ok) throw new Error(data?.message || i18n.t("settings:schoolMemory.requestFailed"));
   return data;
 };
 

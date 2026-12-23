@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import {
   TAlterCustomSkill,
   TAlterCustomSkillInput,
@@ -23,7 +25,7 @@ export const emptySkillForm = (): TAlterCustomSkillInput => ({
 });
 
 export const skillVisibilityLabel = (visibility: TAlterCustomSkillVisibility) =>
-  visibility === "school" ? "학교 공식" : visibility === "shared" ? "학교 교사와 공유" : "나만";
+  i18n.t(`settings:skill.visibility.${visibility}` as const);
 
 /** 만들 때 고를 수 있는 공개 범위. 학교 공식은 학교 관리자만. */
 export const creatableVisibilities = (isStaff: boolean): TAlterCustomSkillVisibility[] =>
@@ -31,13 +33,13 @@ export const creatableVisibilities = (isStaff: boolean): TAlterCustomSkillVisibi
 
 /** 저장 전에 화면에서 알려 줄 문제. 없으면 "". 서버가 같은 규칙으로 다시 본다. */
 export const skillFormError = (form: TAlterCustomSkillInput, limits: SkillLimits = DEFAULT_SKILL_LIMITS) => {
-  if (!form.name.trim()) return "스킬 이름을 적어 주세요.";
-  if (form.name.trim().length > limits.name) return `스킬 이름은 ${limits.name}자까지입니다.`;
-  if (form.when.trim().length > limits.when) return `쓰는 때는 ${limits.when}자까지입니다.`;
-  if (!form.prompt.trim()) return "절차를 적어 주세요.";
-  if (form.prompt.trim().length > limits.prompt) return `절차는 ${limits.prompt}자까지입니다.`;
-  if (form.tools.length === 0) return "도구를 하나 이상 고르세요.";
-  if (form.tools.length > limits.tools) return `도구는 ${limits.tools}개까지 고를 수 있습니다.`;
+  if (!form.name.trim()) return i18n.t("settings:skill.error.name");
+  if (form.name.trim().length > limits.name) return i18n.t("settings:skill.error.nameMax", { n: limits.name });
+  if (form.when.trim().length > limits.when) return i18n.t("settings:skill.error.whenMax", { n: limits.when });
+  if (!form.prompt.trim()) return i18n.t("settings:skill.error.prompt");
+  if (form.prompt.trim().length > limits.prompt) return i18n.t("settings:skill.error.promptMax", { n: limits.prompt });
+  if (form.tools.length === 0) return i18n.t("settings:skill.error.tools");
+  if (form.tools.length > limits.tools) return i18n.t("settings:skill.error.toolsMax", { n: limits.tools });
   return "";
 };
 
@@ -107,25 +109,25 @@ export const parseSkillImport = (
   toolNames: string[],
   limits: SkillLimits = DEFAULT_SKILL_LIMITS
 ): SkillImportResult => {
-  if (text.length > SKILL_IMPORT_MAX_BYTES) return { ok: false, error: "파일이 너무 큽니다." };
-  if (toolNames.length === 0) return { ok: false, error: "도구 목록을 아직 불러오지 못했습니다." };
+  if (text.length > SKILL_IMPORT_MAX_BYTES) return { ok: false, error: i18n.t("settings:skill.fileTooBig") };
+  if (toolNames.length === 0) return { ok: false, error: i18n.t("settings:skill.importError.toolsNotLoaded") };
   let data: any;
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, error: "JSON 파일이 아닙니다." };
+    return { ok: false, error: i18n.t("settings:skill.importError.notJson") };
   }
   if (!data || typeof data !== "object" || data.format !== SKILL_EXPORT_FORMAT) {
-    return { ok: false, error: "Alter 스킬 파일이 아닙니다." };
+    return { ok: false, error: i18n.t("settings:skill.importError.notSkill") };
   }
   if (data.version !== SKILL_EXPORT_VERSION) {
-    return { ok: false, error: "이 버전의 스킬 파일은 가져올 수 없습니다." };
+    return { ok: false, error: i18n.t("settings:skill.importError.version") };
   }
   const asText = (value: unknown) => (typeof value === "string" ? value : "");
   const name = cleanLine(asText(data.name));
   const when = cleanLine(asText(data.when));
   const prompt = cleanProcedure(asText(data.prompt));
-  if (!name || !prompt) return { ok: false, error: "스킬 이름이나 절차가 비어 있습니다." };
+  if (!name || !prompt) return { ok: false, error: i18n.t("settings:skill.importError.empty") };
   const raw: unknown[] = Array.isArray(data.tools) ? data.tools : [];
   const tools = Array.from(
     new Set(raw.filter((tool): tool is string => typeof tool === "string" && toolNames.includes(tool)))
@@ -178,31 +180,33 @@ export const skillVersionChanges = (
   toolLabel: (name: string) => string = (name) => name
 ) => {
   const lines: string[] = [];
-  if (version.name !== current.name) lines.push(`이름: ${version.name} → 지금 ${current.name}`);
+  if (version.name !== current.name) lines.push(i18n.t("settings:skill.change.name", { old: version.name, now: current.name }));
+  const none = i18n.t("settings:skill.change.none");
   if ((version.when || "") !== (current.when || "")) {
-    lines.push(`쓰는 때: ${version.when || "(없음)"} → 지금 ${current.when || "(없음)"}`);
+    lines.push(i18n.t("settings:skill.change.when", { old: version.when || none, now: current.when || none }));
   }
   const onlyOld = version.tools.filter((tool) => !current.tools.includes(tool));
   const onlyNow = current.tools.filter((tool) => !version.tools.includes(tool));
-  if (onlyOld.length) lines.push(`이 판에만 있는 도구: ${onlyOld.map(toolLabel).join(", ")}`);
-  if (onlyNow.length) lines.push(`지금만 있는 도구: ${onlyNow.map(toolLabel).join(", ")}`);
+  if (onlyOld.length) lines.push(i18n.t("settings:skill.change.onlyOld", { tools: onlyOld.map(toolLabel).join(", ") }));
+  if (onlyNow.length) lines.push(i18n.t("settings:skill.change.onlyNow", { tools: onlyNow.map(toolLabel).join(", ") }));
   if (version.prompt !== current.prompt) {
     const diff = skillLineDiff(version.prompt, current.prompt);
     const old = diff.filter((line) => line.kind === "old").length;
     const now = diff.filter((line) => line.kind === "now").length;
-    lines.push(`절차: 이 판에만 ${old}줄, 지금만 ${now}줄`);
+    lines.push(i18n.t("settings:skill.change.prompt", { old, now }));
   }
   return lines;
 };
 
 /** 판을 저장한 때와 사람. 날짜를 모르면 사람만. */
 export const skillVersionTitle = (version: TAlterCustomSkillVersion, now: Date = new Date()) => {
-  const by = version.savedByName ? `${version.savedByName} 저장` : "";
-  if (!version.savedAt) return by || "이전 판";
+  const by = version.savedByName ? i18n.t("settings:skill.version.savedBy", { name: version.savedByName }) : "";
+  if (!version.savedAt) return by || i18n.t("settings:skill.version.untitled");
   const at = new Date(version.savedAt);
-  if (Number.isNaN(at.getTime())) return by || "이전 판";
+  if (Number.isNaN(at.getTime())) return by || i18n.t("settings:skill.version.untitled");
   const pad = (n: number) => String(n).padStart(2, "0");
   const time = `${at.getHours()}:${pad(at.getMinutes())}`;
-  const day = at.getFullYear() === now.getFullYear() ? `${at.getMonth() + 1}월 ${at.getDate()}일` : `${at.getFullYear()}년 ${at.getMonth() + 1}월 ${at.getDate()}일`;
+  // 올해면 「12월 3일」, 아니면 「2026년 12월 3일」(영어는 December 3 / December 3, 2026)
+  const day = at.toLocaleDateString(intlLocale(), { year: at.getFullYear() === now.getFullYear() ? undefined : "numeric", month: "long", day: "numeric" });
   return [`${day} ${time}`, by].filter(Boolean).join(" · ");
 };
