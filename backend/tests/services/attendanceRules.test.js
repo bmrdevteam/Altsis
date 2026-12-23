@@ -1,4 +1,5 @@
 import {
+  isInPeriod,
   canManageAttendance,
   classWeekdays,
   isDateString,
@@ -146,5 +147,17 @@ describe("합계와 응답 모양", () => {
       memo: "병원",
       updatedAt: "t",
     });
+  });
+});
+
+describe("isInPeriod (#2556)", () => {
+  test("학기 기간 안의 날짜만 받는다", () => {
+    const period = { start: "2026-09-01", end: "2027-02-28" };
+    expect(isInPeriod("2026-12-23", period)).toBe(true);
+    expect(isInPeriod("0002-12-23", period)).toBe(false);
+    expect(isInPeriod("2027-03-01", period)).toBe(false);
+  });
+  test("기간이 없으면 막지 않는다", () => {
+    expect(isInPeriod("2026-12-23", null)).toBe(true);
   });
 });

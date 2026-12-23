@@ -29,6 +29,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import useLeaveGuard from "hooks/useLeaveGuard";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import style from "style/pages/courses/courseDesign.module.scss";
@@ -108,25 +109,21 @@ const CourseAdd = (props: Props) => {
     onApplyBasics: (b) => { const done = applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }); setInfoRevision((n) => n + 1); return done; }, // 칸들은 defaultValue라 key를 바꿔 새 값으로 다시 그린다(#907)
   });
 
+  // 쓴 내용이 있으면 떠나거나 불러오기로 덮기 전에 묻는다(#2558)
+  const isDirty = () => !createdRef.current && (!!courseTitle || !!courseLimit || courseTime.length > 0 || Object.values(courseMoreInfo.current || {}).some((v) => !!v));
+  const createdRef = useRef(false);
+  useLeaveGuard(isDirty);
   const pasteSyllabus = (syllabus: string) => {
+    if (isDirty() && !window.confirm("써 둔 내용을 불러온 강의계획서로 바꿀까요?")) return;
     SyllabusAPI.RSyllabus({ params: { _id: syllabus } })
       .then(({ syllabus }) => {
         setIsLoading(true);
-        if (
-          currentSeason?.subjects?.data &&
-          _.find(currentSeason?.subjects?.data, (rawData) =>
-            _.isEqual(rawData, syllabus.subject)
-          )
-        ) {
-          setCourseSubject(syllabus.subject);
-        }
+        if (_.find(currentSeason?.subjects?.data ?? [], (rawData) => _.isEqual(rawData, syllabus.subject))) setCourseSubject(syllabus.subject);
 
         setCourseTitle(syllabus.classTitle);
         courseMoreInfo.current = syllabus.info;
       })
-      .then(() => {
-        setTimeout(() => setIsLoading(false), 300);
-      });
+      .then(() => setTimeout(() => setIsLoading(false), 300));
   };
 
   // 학점은 사람이 시간을 고를 때만 시간 수로 채운다(#2553): 저장된 학점을 읽어 올 때도 덮어 학점이 바뀌었다.
@@ -173,6 +170,7 @@ const CourseAdd = (props: Props) => {
         }
 
         alert(SUCCESS_MESSAGE);
+        createdRef.current = true;
         navigate(`/courses/created/${syllabus._id}`, {
           replace: true,
         });
@@ -389,9 +387,7 @@ const CourseAdd = (props: Props) => {
           <Button
             style={{ marginTop: "24px" }}
             type="ghost"
-            onClick={() => {
-              navigate("/courses");
-            }}
+            onClick={() => navigate("/courses")}
           >
             취소
           </Button>

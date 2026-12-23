@@ -20,6 +20,8 @@ export type TAttendanceBook = {
   canEdit: boolean;
   /** 시간표와 학기 기간으로 만든 수업 날짜 "YYYY-MM-DD" */
   sessions: string[];
+  /** 학기 기간(날짜 고르기의 처음·끝, #2556). 예전 서버는 주지 않는다. */
+  period?: { start: string; end: string } | null;
   records: TAttendance[];
 };
 

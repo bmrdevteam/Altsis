@@ -93,6 +93,14 @@ export const canManageAttendance = (user, syllabus) => {
 };
 
 /**
+ * 학기 기간 안의 날짜인가(#2556). 기간이 없으면 막지 않는다. 키보드로 연도를 쓰다 「0002-12-23」처럼 저장되던 것을 서버에서도 막는다.
+ * @param {string} date "YYYY-MM-DD"
+ * @param {{start?: string, end?: string} | null | undefined} period
+ */
+export const isInPeriod = (date, period) =>
+  !isDateString(period?.start) || !isDateString(period?.end) || (date >= period.start && date <= period.end);
+
+/**
  * 출석 한 칸 저장 요청을 확인한다. status가 null이면 그 칸을 지운다.
  * 출석(present)에는 사유를 두지 않는다.
  *
