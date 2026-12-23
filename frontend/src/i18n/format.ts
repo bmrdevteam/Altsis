@@ -35,3 +35,7 @@ export const formatShortDate = (value: Date | string): string =>
     month: "2-digit",
     day: "2-digit",
   });
+
+/** 요일의 짧은 이름(0=일 … 6=토). 한국어는 「월」, 영어는 「Mon」. */
+export const weekdayLabel = (day: number): string =>
+  new Date(2023, 0, 1 + day).toLocaleDateString(intlLocale(), { weekday: "short" });

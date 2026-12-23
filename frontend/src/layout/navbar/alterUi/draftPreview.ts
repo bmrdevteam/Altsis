@@ -1,4 +1,4 @@
-import { FIELD_TYPE_LABELS } from "pages/boards/altBoard/formFieldLabel";
+import { fieldTypeLabel } from "pages/boards/altBoard/formFieldLabel";
 import { TAltFormFieldType } from "types/altForm";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
@@ -51,10 +51,7 @@ export const firstHeadingFromContent = (text: string) => {
   return "";
 };
 
-export const fieldTypeLabel = (type?: string) => {
-  if (!type) return "";
-  return FIELD_TYPE_LABELS[type as TAltFormFieldType] || "";
-};
+export { fieldTypeLabel };
 
 export const previewFieldLabel = (
   fieldId: string,
