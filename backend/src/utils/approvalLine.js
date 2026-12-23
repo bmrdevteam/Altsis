@@ -1,3 +1,4 @@
+import { sentence } from "../messages/sentences.js";
 /**
  * Approval line (결재선) helpers — shared semantics for Alt Form approval fields.
  * Row value v2 shape + legacy v1 { approver, status, reason } normalization.
@@ -716,20 +717,18 @@ export function isApprovalLocked(row, fields) {
  */
 export function applyApprovalAction(value, field, userId, status, reason) {
   const v = normalizeApprovalValue(value, field);
-  if (!v) return { ok: false, message: "승인 데이터가 없습니다." };
-  if (v.overallStatus !== "pending") {
-    return { ok: false, message: "이미 처리된 결재입니다." };
-  }
+  if (!v) return { ok: false, ...sentence("approvalDataMissing") };
+  if (v.overallStatus !== "pending") return { ok: false, ...sentence("approvalAlreadyDone") };
   const idx = v.currentStep;
   const step = v.steps[idx];
   if (!step || step.approver?.userId !== userId) {
-    return { ok: false, message: "현재 결재 권한이 없습니다." };
+    return { ok: false, ...sentence("notCurrentApprover") };
   }
   if (step.status !== "pending") {
-    return { ok: false, message: "이미 처리된 단계입니다." };
+    return { ok: false, ...sentence("approvalStepAlreadyDone") };
   }
   if (status !== "approved" && status !== "rejected") {
-    return { ok: false, message: "잘못된 승인 상태입니다." };
+    return { ok: false, ...sentence("invalidApprovalStatus") };
   }
 
   const now = new Date().toISOString();
@@ -793,9 +792,9 @@ export function applyApprovalAction(value, field, userId, status, reason) {
  */
 export function applyApprovalCancel(value, field, userId) {
   const v = normalizeApprovalValue(value, field);
-  if (!v) return { ok: false, message: "승인 데이터가 없습니다." };
+  if (!v) return { ok: false, ...sentence("approvalDataMissing") };
   if (!canCancelLastApproval(v, userId, field)) {
-    return { ok: false, message: "승인 취소 권한이 없습니다." };
+    return { ok: false, ...sentence("noApprovalCancelPermission") };
   }
   const idx = cancellableStepIndex(v, field);
   const wasFinal = v.overallStatus === "approved";
