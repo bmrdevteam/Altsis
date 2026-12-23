@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
@@ -53,7 +54,7 @@ const Academy = (props: Props) => {
 
     /* validate */
     if (email && !validate("email", email)) {
-      alert("형식에 맞지 않습니다.");
+      alert(i18n.t("owner:invalidFormat"));
       return;
     }
 
@@ -80,7 +81,7 @@ const Academy = (props: Props) => {
 
     /* validate */
     if (tel && !validate("tel", tel)) {
-      alert("형식에 맞지 않습니다.");
+      alert(i18n.t("owner:invalidFormat"));
       return;
     }
 
@@ -102,7 +103,7 @@ const Academy = (props: Props) => {
   };
 
   const onClickActivateHandler = async () => {
-    if (!window.confirm("정말 활성화하시겠습니까?")) return;
+    if (!window.confirm(i18n.t("owner:basic.confirmActivate"))) return;
     try {
       const { academy } = await AcademyAPI.UActivateAcademy({
         params: {
@@ -120,7 +121,7 @@ const Academy = (props: Props) => {
   const onClickInactivateHandler = async () => {
     if (
       !window.confirm(
-        "정말 비활성화하시겠습니까? 아카데미 사용자 로그인이 제한됩니다."
+        i18n.t("owner:basic.confirmDeactivate")
       )
     )
       return;
@@ -158,14 +159,14 @@ const Academy = (props: Props) => {
       >
         <Input
           appearence="flat"
-          label="관리자 ID"
+          label={i18n.t("owner:col.adminId")}
           required
           defaultValue={props.academyData.adminId}
           disabled
         />
         <Input
           appearence="flat"
-          label="관리자 이름"
+          label={i18n.t("owner:col.adminName")}
           required
           defaultValue={props.academyData.adminName}
           disabled
@@ -174,26 +175,26 @@ const Academy = (props: Props) => {
         <div style={{ display: "flex", gap: "12px", alignItems: "end" }}>
           <Input
             appearence="flat"
-            label="이메일"
+            label={i18n.t("owner:col.email")}
             placeholder="ex) asdfasdf@asdf.com"
             defaultValue={props.academyData.email}
             onChange={(e: any) => (academyRef.current.email = e.target.value)}
           />
           <Button type="ghost" onClick={onClickUpdateEmailHandler}>
-            수정
+            {i18n.t("owner:action.edit")}
           </Button>
         </div>
 
         <div style={{ display: "flex", gap: "12px", alignItems: "end" }}>
           <Input
             appearence="flat"
-            label="전화번호"
+            label={i18n.t("owner:col.tel")}
             placeholder="ex) 000-0000-0000"
             defaultValue={props.academyData.tel}
             onChange={(e: any) => (academyRef.current.tel = e.target.value)}
           />
           <Button type="ghost" onClick={onClickUpdateTelHandler}>
-            수정
+            {i18n.t("owner:action.edit")}
           </Button>
         </div>
       </div>
@@ -207,7 +208,7 @@ const Academy = (props: Props) => {
       >
         <Input
           appearence="flat"
-          label="생성 날짜(UTC)"
+          label={i18n.t("owner:col.createdUtc")}
           defaultValue={props.academyData.createdAt}
           disabled
         />
@@ -215,7 +216,7 @@ const Academy = (props: Props) => {
       <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
         <Input
           appearence="flat"
-          label="수정 날짜(UTC)"
+          label={i18n.t("owner:col.updatedUtc")}
           defaultValue={props.academyData.updatedAt}
           disabled
         />
@@ -230,7 +231,7 @@ const Academy = (props: Props) => {
           }}
           onClick={onClickInactivateHandler}
         >
-          {"비활성화"}
+          {i18n.t("owner:action.deactivate")}
         </Button>
       ) : (
         <Button
@@ -241,7 +242,7 @@ const Academy = (props: Props) => {
           }}
           onClick={onClickActivateHandler}
         >
-          {"활성화"}
+          {i18n.t("owner:action.activate")}
         </Button>
       )}
       <LanguageSetting

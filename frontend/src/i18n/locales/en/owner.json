@@ -3,5 +3,142 @@
     "title": "Language",
     "switch": "Language switch",
     "default": "Default language"
+  },
+  "col": {
+    "adminPassword": "Admin password",
+    "email": "Email",
+    "tel": "Phone",
+    "academyId": "Academy ID",
+    "academyName": "Academy name",
+    "adminId": "Admin ID",
+    "adminName": "Admin name",
+    "status": "Status",
+    "detail": "Details",
+    "createdUtc": "Created (UTC)",
+    "updatedUtc": "Updated (UTC)",
+    "schoolId": "School ID",
+    "schoolName": "School name"
+  },
+  "add": {
+    "required": {
+      "academyId": "Enter the academy ID.",
+      "academyName": "Enter the academy name.",
+      "adminId": "Enter the admin ID.",
+      "adminName": "Enter the admin name."
+    },
+    "invalid": {
+      "academyId": "The academy ID is not in a valid format.",
+      "academyName": "The academy name is not in a valid format.",
+      "adminId": "The admin ID is not in a valid format.",
+      "adminName": "The admin name is not in a valid format.",
+      "email": "The email is not in a valid format.",
+      "tel": "The phone number is not in a valid format."
+    },
+    "title": "Create academy",
+    "idHint": "2–20 letters and digits",
+    "nameHint": "2–20 letters, digits and Hangul",
+    "adminIdHint": "4–20 letters and digits",
+    "done": "The academy has been created.",
+    "passwordOnce": "You cannot see the admin password again after closing this window.",
+    "result": "Result"
+  },
+  "action": {
+    "create": "Create",
+    "edit": "Edit",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "delete": "Delete"
+  },
+  "list": {
+    "title": "Academies",
+    "add": "+ Create academy"
+  },
+  "state": {
+    "deactivated": "Inactive",
+    "activated": "Active",
+    "current": "Current status"
+  },
+  "notFound": {
+    "text": "Academy <b>{{id}}</b> was not found.<br/>",
+    "back": "Back to academies"
+  },
+  "tab": {
+    "plans": "Plan",
+    "academy": "Academy",
+    "schools": "Schools",
+    "users": "Users",
+    "chat": "Chat",
+    "boards": "Boards",
+    "site": "Website",
+    "email": "Email",
+    "ai": "AI",
+    "alterAudit": "Alter audit",
+    "backup": "Backup",
+    "remove": "Delete",
+    "seasons": "Seasons",
+    "basic": "Basic info",
+    "subjects": "Subjects",
+    "classrooms": "Classrooms",
+    "forms": "Forms"
+  },
+  "basic": {
+    "confirmDeactivate": "Deactivate this academy? Its users will not be able to sign in.",
+    "confirmActivate": "Activate this academy?"
+  },
+  "invalidFormat": "Invalid format.",
+  "docViewer": {
+    "confirmEditor": "Show posts and form guides in the editor-style view?",
+    "confirmLegacy": "Show posts and form guides in the old view?",
+    "desc": "Posts and form guides look the same as in the editor. If something looks wrong, you can go back to the old view. Users see the change when they reopen the school.",
+    "title": "Post view",
+    "current": "Current view",
+    "editor": "Editor-style view",
+    "legacy": "Old view",
+    "toLegacy": "Back to old view",
+    "toNew": "Switch to new view"
+  },
+  "board": {
+    "confirmOn": "Enable boards?",
+    "confirmOff": "Disable boards?",
+    "desc": "When enabled, academy users can create boards and write posts.",
+    "needShift": "Boards cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
+    "title": "Boards",
+    "turnOff": "Disable boards",
+    "turnOn": "Enable boards"
+  },
+  "chat": {
+    "confirmOn": "Enable chat?",
+    "confirmOff": "Disable chat?",
+    "desc": "When enabled, academy users can message each other in real time.",
+    "needShift": "Chat cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
+    "title": "Chat",
+    "turnOff": "Disable chat",
+    "turnOn": "Enable chat"
+  },
+  "site": {
+    "confirmOn": "Enable the public website?",
+    "confirmOff": "Disable the public website?",
+    "desc": "When enabled, academy admins can upload and edit static website files and publish them. Disabling stops publishing immediately.",
+    "needShift": "The website cannot be turned on because the SHIFT module is off. Turn on SHIFT in the Plan tab first.",
+    "title": "Public website",
+    "turnOff": "Disable website",
+    "turnOn": "Enable website"
+  },
+  "saved": "Saved.",
+  "email": {
+    "confirmOn": "Enable email notifications?",
+    "confirmOff": "Disable email notifications?",
+    "desc": "When allowed, the academy can send through the default mail server in platform settings, or the admin can register their own SMTP. Mail types and user preferences are set in the academy.",
+    "title": "Email notifications",
+    "allowed": "Allowed",
+    "notAllowed": "Not allowed",
+    "turnOff": "Disallow email",
+    "turnOn": "Allow email"
+  },
+  "remove": {
+    "confirm": "Delete this academy? All data in its database is deleted and this cannot be undone.",
+    "step1": "Deactivate the academy in the 'Academy' tab, then click 'Delete'.",
+    "step2": "All data in the academy database is deleted and this cannot be undone.",
+    "title": "Delete academy"
   }
 }

@@ -166,7 +166,19 @@
     "frontend/src/components/calendarV2/view/EventFormPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/EventPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/SettingPopup/Index.tsx",
-    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx"
+    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx",
+    "frontend/src/pages/owner/academies/AddPopup.tsx",
+    "frontend/src/pages/owner/academies/Index.tsx",
+    "frontend/src/pages/owner/academies/Pid.tsx",
+    "frontend/src/pages/owner/academies/School.tsx",
+    "frontend/src/pages/owner/academies/tab/BasicInfo/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/BoardSettings/DocumentViewerSetting.tsx",
+    "frontend/src/pages/owner/academies/tab/BoardSettings/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/ChatSettings/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/SiteSettings/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/EmailSettings/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Remove/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/School/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -311,6 +323,39 @@
     "긴 날짜 글은 사전이 아니라 Intl(i18n/format.ts formatLongDate) — 한국어 글자는 같고 테스트가 지킴": [
       "{{}}년 {{}}월 {{}}주차",
       "{{}}월 {{}}일 {{}}요일"
+    ],
+    "낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔(owner:*) — 화면 글자는 같음": [
+      "아카데미 ID를",
+      "아카데미 ID가",
+      "아카데미 이름을",
+      "아카데미 이름이",
+      "관리자 ID를",
+      "관리자 ID가",
+      "관리자 이름을",
+      "관리자 이름이",
+      "입력해주세요.",
+      "이메일이",
+      "전화번호가",
+      "게시글과 양식 안내문을 {{}}로 그릴까요?",
+      "정말 보드를 {{}}하시겠습니까?",
+      "정말 채팅을 {{}}하시겠습니까?",
+      "정말 이메일 알림을 {{}}하시겠습니까?",
+      "정말 공개 웹사이트 기능을 {{}}하시겠습니까?"
+    ],
+    "소유자 화면 탭의 주소 해시 이름(화면 문구 아님): 키와 이름을 나누고 예전 이름은 pages/owner/academies/ownerTabs.ts로 옮김": [
+      "), 아카데미: (",
+      "), 학교:",
+      ", 사용자:",
+      ", 채팅: (",
+      "), 보드: (",
+      "), 웹사이트: (",
+      "), 이메일: (",
+      "), 백업:",
+      ", 삭제:",
+      "/owner/academies/{{}}#학교"
+    ],
+    "태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침(owner:*) — 화면 글자는 같음": [
+      "를 찾을 수 없습니다"
     ]
   }
 }
