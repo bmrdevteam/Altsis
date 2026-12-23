@@ -520,6 +520,8 @@
     "frontend/src/layout/navbar/alterUi/screenIds.ts",
     "frontend/src/layout/navbar/alterUi/searchVizSnapshot.ts",
     "frontend/src/layout/navbar/alterUi/sharedAppClient.ts",
+    "frontend/src/layout/navbar/alterUi/screenLabel.ts",
+    "frontend/src/layout/navbar/alterUi/formSaveError.ts",
     "frontend/src/layout/navbar/alterUi/starState.ts",
     "frontend/src/layout/navbar/alterUi/turnRecovery.ts",
     "frontend/src/layout/navbar/alterUi/types.ts",
@@ -544,6 +546,9 @@
     "frontend/src/hooks/useLeaveGuard.ts"
   ],
   "allowRemoved": {
+    "조사에 따라 두 문장으로 나눔(alter:local.formDuplicateI·formDuplicateGa). 대화 기록용 한국어 문장은 alterUi/localNotice.ts로 옮김": [
+      "같은 제목의 양식 {{}}{{}} 이미 있어 저장하지 않았습니다. 초안 제목을 바꿔 달라고 하거나(예: \"제목을 ○○로 바꿔 줘\"), 관리자 양식 목록에서 있는 양식을 열어 고쳐 주세요."
+    ],
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
       "기록",
       "{{}}#활동",
