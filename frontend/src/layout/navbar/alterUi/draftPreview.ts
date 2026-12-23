@@ -1,5 +1,4 @@
 import { fieldTypeLabel } from "pages/boards/altBoard/formFieldLabel";
-import { TAltFormFieldType } from "types/altForm";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
 import { TAlterSearchDraftResult } from "./types";
