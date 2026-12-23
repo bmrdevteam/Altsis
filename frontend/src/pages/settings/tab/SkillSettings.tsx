@@ -30,6 +30,7 @@ import {
   sortSkills,
   toggleSkillTool,
 } from "./skillSettingsModel";
+import useDraftSwitch from "hooks/useDraftSwitch";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
@@ -70,10 +71,8 @@ const SkillSettings = () => {
   useEffect(() => {
     // 학기가 바뀌면 이전 학기 목록과 고치던 내용을 비운다.
     setSkills([]);
-    setEditing(null);
-    setForm(emptySkillForm());
-    setError("");
-    setNotice("");
+    reset();
+    setError(""); setNotice("");
     setDenied(false);
     if (isStudentOnly || !seasonId) return;
     let cancelled = false;
@@ -98,9 +97,10 @@ const SkillSettings = () => {
     setError(message);
   };
 
+  const draft = useDraftSwitch(form); // 쓰던 스킬을 묻지 않고 버리지 않는다(#2666)
   const reset = () => {
     setEditing(null);
-    setForm(emptySkillForm());
+    setForm(emptySkillForm()); draft.settle(emptySkillForm());
     setVisibility("personal");
   };
 
@@ -194,10 +194,10 @@ const SkillSettings = () => {
   };
 
   const startEdit = (skill: TAlterCustomSkill) => {
+    if (!draft.canReplace()) return;
     setEditing(skill._id);
-    setForm(formFromSkill(skill));
-    setError("");
-    setNotice("");
+    setForm(formFromSkill(skill)); draft.settle(formFromSkill(skill));
+    setError(""); setNotice("");
   };
 
   // 내보내기는 고칠 수 있는 스킬만. 양식 내보내기처럼 만든 사람·학교 정보는 넣지 않는다.
