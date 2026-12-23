@@ -2692,14 +2692,14 @@ const AltSheetView = ({
             setDateFilters((prev) => ({ ...prev, [key]: range }))
           }
           onClearKeywordAndFieldFilters={clearKeywordAndFieldFilters}
-          columns={columnChips}
+          columns={viewMode === "approval" ? [] : columnChips} // 결재 보기는 목록 안의 정렬 하나만(#2663)
           hiddenColumns={hiddenColumns}
           onToggleColumn={toggleColumnVisibility}
           onShowAllColumns={showAllColumns}
           onClearSearchAndSort={clearSearchAndSort}
           hasSearchOrSort={!!docKeyword.trim() || !!sortConfig}
           open={sheetFilterOpen}
-          sortSlot={
+          sortSlot={viewMode === "approval" ? undefined : (
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
                 {t("sheet.sort.label")}
@@ -2734,7 +2734,7 @@ const AltSheetView = ({
                 <Svg type="caretDown" width="16px" height="16px" />
               </button>
             </div>
-          }
+          )}
         />
       </div>
       )}

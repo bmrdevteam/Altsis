@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
@@ -51,6 +51,11 @@ const ApprovalLineEditor = ({
   const [busy, setBusy] = useState(false);
   const addedCount = useRef(0);
   const currentApprover = approvalData.steps[approvalData.currentStep]?.approver;
+  // 고치기 칸을 연 단계. 그 뒤 승인·취소로 단계가 바뀌면 칸을 닫는다(#2663: 낡은 칸으로 저장해 2차 승인자가 빠짐). 서버도 fromStep으로 거른다.
+  const draftStep = useRef<number | null>(null);
+  useEffect(() => {
+    if (draftStep.current !== null && draftStep.current !== approvalData.currentStep) setDraft(null);
+  }, [approvalData.currentStep]);
 
   const takenIds = useMemo(() => {
     const ids = new Set<string>();
@@ -72,6 +77,7 @@ const ApprovalLineEditor = ({
       setCandidates(
         approvalCandidatesForForm(form, board, board.circulationCandidates ?? [])
       );
+      draftStep.current = approvalData.currentStep;
       setDraft(laterStepsDraft(approvalData));
     } catch (err) {
       ALERT_ERROR(err);
@@ -91,7 +97,7 @@ const ApprovalLineEditor = ({
       const { row: updated } = await AltSheetRowAPI.UAltSheetRow({
         params: { _id: row._id },
         data: {
-          data: { [field._id]: { lineEdit: { steps: lineEditPayload(draft) } } },
+          data: { [field._id]: { lineEdit: { steps: lineEditPayload(draft), fromStep: draftStep.current } } },
         },
       });
       setDraft(null);

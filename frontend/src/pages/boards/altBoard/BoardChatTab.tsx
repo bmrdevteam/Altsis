@@ -508,7 +508,7 @@ const BoardChatTab = ({
     onDelete: handleDeleteMessage,
     onEdit: edit.start,
     onOpenThread: threads.open,
-    onPinNotice: canManageMembers ? notice.pin : undefined,
+    onPinNotice: canManageMembers ? notice.pin : undefined, pinnedId: notice.notice?.message, // 이미 공지인 메시지엔 「공지로 올리기」를 내지 않음(#2665)
     onImageClick: setLightboxUrl,
     onFileDownload: handleFileDownload,
   };
