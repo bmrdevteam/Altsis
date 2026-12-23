@@ -53,6 +53,31 @@ export const formatAggNumber = (n) => {
 };
 
 /**
+ * 한 대상(수업 등)의 인원·정원 칸이 대상마다 같은 값으로 여러 행에 되풀이되면(수강 행에 수업 정원을 붙인 표) 행을 그대로 더하면 안 된다.
+ * 2학년 수강 32행에 수업 student_count를 붙여 더한 「수강 인원 합계 528명」이 답에 반드시 넣을 사실이 됐다(#2646).
+ * 인원·정원 칸(_count·_limit)만 본다: 학점·점수는 행마다 더하는 값이다.
+ */
+const PER_ENTITY = /(_count|_limit)$/i;
+const ENTITY_KEY = /(^id$|_id$|title$|_name$)/i;
+const repeatedPerKey = (cols, rows, column) => {
+  if (!PER_ENTITY.test(column)) return null;
+  for (const key of cols.filter((name) => name !== column && ENTITY_KEY.test(name))) {
+    const byKey = new Map();
+    let consistent = true;
+    for (const row of rows) {
+      const k = row?.[key];
+      const v = parseNumericCell(row?.[column]);
+      if (k == null || v == null) continue;
+      if (byKey.has(String(k)) && byKey.get(String(k)) !== v) { consistent = false; break; }
+      byKey.set(String(k), v);
+    }
+    const filled = rows.filter((row) => row?.[key] != null && parseNumericCell(row?.[column]) != null).length;
+    if (consistent && byKey.size && byKey.size < filled) return { key, keys: byKey.size, sum: [...byKey.values()].reduce((a, b) => a + b, 0) };
+  }
+  return null;
+};
+
+/**
  * @param {Array<string|{key?: string, label?: string}>} columns
  * @param {Array<Record<string, unknown>>} rows
  * @returns {Array<{column: string, count: number, skipped: number, sum: number, avg: number, min: number, max: number}>}
@@ -81,15 +106,18 @@ export const summarizeNumericColumns = (columns, rows) => {
     if (!hinted && ratio < 0.6) continue;
     if (!hinted && looksLikeYears(nums)) continue;
     if (!hinted && looksLikeIds(nums)) continue;
-    const sum = nums.reduce((a, b) => a + b, 0);
+    const repeated = repeatedPerKey(cols, list, column);
+    const sum = repeated ? repeated.sum : nums.reduce((a, b) => a + b, 0);
+    const count = repeated ? repeated.keys : nums.length;
     stats.push({
       column,
-      count: nums.length,
+      count,
       skipped: Math.max(0, nonEmpty - nums.length),
       sum,
-      avg: sum / nums.length,
+      avg: sum / count,
       min: Math.min(...nums),
       max: Math.max(...nums),
+      ...(repeated ? { repeatedBy: repeated.key, rowSum: nums.reduce((a, b) => a + b, 0) } : {}),
     });
   }
   return stats;
@@ -160,7 +188,8 @@ export const formatAggregateNote = (stats, meta = {}) => {
   if (!stats?.length) return "";
   const lines = stats.map((s) => {
     const skip = s.skipped > 0 ? `, 숫자 아님 ${s.skipped}건` : "";
-    return `- "${s.column}": 합=${formatAggNumber(s.sum)}, 유효 ${s.count}건, 평균=${formatAggNumber(s.avg)}, 최소=${formatAggNumber(s.min)}, 최대=${formatAggNumber(s.max)}${skip}`;
+    const per = s.repeatedBy ? ` (같은 ${s.repeatedBy}마다 되풀이된 값이라 서로 다른 ${s.repeatedBy} ${s.count}개로 셈, 행을 그대로 더한 ${formatAggNumber(s.rowSum)}는 쓰지 마세요)` : "";
+    return `- "${s.column}": 합=${formatAggNumber(s.sum)}${per}, 유효 ${s.count}건, 평균=${formatAggNumber(s.avg)}, 최소=${formatAggNumber(s.min)}, 최대=${formatAggNumber(s.max)}${skip}`;
   });
   const n = Number.isFinite(meta.rowCount) ? `${meta.rowCount}행 ` : "";
   const trunc = meta.truncated

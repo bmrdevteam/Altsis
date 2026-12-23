@@ -44,7 +44,7 @@ import {
   FORMS_TABLE,
   POSTS_TABLE,
   REGISTRATIONS_TABLE,
-  SYLLABI_TABLE,
+  SYLLABI_TABLE, syllabusTimeText,
   archiveTableColumns,
   archiveTableDescription,
   archiveTableName,
@@ -215,7 +215,7 @@ const loadSyllabi = async ({ academyId, user, seasonIds, mongoFilter }) => {
   const rows = await Syllabus(academyId)
     .find(query)
     .select(
-      "classTitle subject classroom point limit count user userName teachers season year term schoolName confirmed"
+      "classTitle subject classroom time point limit count user userName teachers season year term schoolName confirmed"
     )
     .limit(SEARCH_TABLE_ROW_CAP)
     .lean();
@@ -224,6 +224,7 @@ const loadSyllabi = async ({ academyId, user, seasonIds, mongoFilter }) => {
     class_title: String(s.classTitle || "").trim(),
     subject: Array.isArray(s.subject) ? s.subject.filter(Boolean).join(" / ") : "",
     classroom: s.classroom || "",
+    time: syllabusTimeText(s.time),
     point: s.point ?? 0,
     student_limit: s.limit ?? 0,
     student_count: s.count ?? 0,
@@ -234,9 +235,7 @@ const loadSyllabi = async ({ academyId, user, seasonIds, mongoFilter }) => {
       .join(", "),
     is_mine: isMineFlag(user?._id, s.user, s.teachers),
     season_id: idStr(s.season),
-    year: s.year || "",
-    term: s.term || "",
-    school_name: s.schoolName || "",
+    year: s.year || "", term: s.term || "", school_name: s.schoolName || "",
   }));
 };
 
