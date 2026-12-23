@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -38,7 +40,7 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
   const handleFileSelect = async (file: File) => {
     if (!onChange) return;
     if (file.size > MAX_FORM_FILE_BYTES) {
-      alert(`${file.name}: 파일 크기는 20MB 이하여야 합니다.`);
+      alert(i18n.t("forms:renderer.error.fileTooLarge", { name: file.name }));
       return;
     }
     setUploading(true);
@@ -106,7 +108,7 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
                   type="button"
                   className={style.fileRemoveBtn}
                   onClick={() => removeItem(i)}
-                  aria-label={`${display} 삭제`}
+                  aria-label={i18n.t("forms:renderer.file.removeAria", { name: display })}
                 >
                   ×
                 </button>
@@ -126,7 +128,7 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
       })}
 
       {editable && uploading && (
-        <div className={style.uploadProgress}>업로드 중...</div>
+        <div className={style.uploadProgress}>{i18n.t("forms:renderer.file.uploading")}</div>
       )}
 
       {editable && !uploading && (
@@ -161,14 +163,11 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
                 fileInputRef.current?.click();
               }
             }}
-            aria-label="파일 업로드"
+            aria-label={i18n.t("forms:renderer.file.uploadAria")}
           >
             <span style={{ fontSize: "20px", opacity: 0.5 }}>📎</span>
             <span style={{ fontSize: "13px", color: "var(--text-color-2)" }}>
-              파일을 드래그하거나{" "}
-              <span style={{ color: "var(--accent-1)", fontWeight: 500 }}>
-                클릭하여 선택
-              </span>
+              <Trans i18n={i18n} ns="forms" i18nKey="renderer.file.drop" components={{ a: <span style={{ color: "var(--accent-1)", fontWeight: 500 }} /> }} />
             </span>
             <span
               style={{
@@ -177,8 +176,8 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
                 opacity: 0.6,
               }}
             >
-              최대 20MB
-              {list.length > 0 && ` · ${list.length}개 첨부됨`}
+              {i18n.t("forms:renderer.file.max")}
+              {list.length > 0 && i18n.t("forms:renderer.file.attached", { n: list.length })}
             </span>
           </div>
           <button
@@ -189,7 +188,7 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
             <span className={style.docLinkAddIcon} aria-hidden>
               🔗
             </span>
-            <span>링크를 클릭하여 첨부</span>
+            <span>{i18n.t("forms:renderer.file.linkOnly")}</span>
           </button>
         </>
       )}

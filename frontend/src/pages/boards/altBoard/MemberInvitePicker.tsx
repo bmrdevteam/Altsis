@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useMemo, useState } from "react";
 import { TMemberUser } from "types/board";
 import { formatMemberIdentity, memberMatchesQuery } from "./memberLabel";
@@ -14,7 +15,7 @@ const MemberInvitePicker = ({
   members,
   selectedIds,
   onChange,
-  emptyText = "초대할 다른 멤버가 없습니다.",
+  emptyText = i18n.t("forms:misc.invite.empty"),
 }: Props) => {
   const [query, setQuery] = useState("");
 
@@ -62,8 +63,8 @@ const MemberInvitePicker = ({
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="이름·아이디·역할·학년·그룹 검색"
-        aria-label="멤버 검색 (이름, 아이디, 역할, 학년, 그룹)"
+        placeholder={i18n.t("forms:misc.invite.search")}
+        aria-label={i18n.t("forms:misc.invite.searchAria")}
       />
       <div className={style.member_picker_toolbar}>
         <label className={style.member_check_item}>
@@ -75,18 +76,18 @@ const MemberInvitePicker = ({
           />
           <span>
             {query.trim()
-              ? `검색 결과 전체 선택 (${filtered.length})`
-              : `전체 선택 (${members.length})`}
+              ? i18n.t("forms:misc.invite.selectFiltered", { n: filtered.length })
+              : i18n.t("forms:misc.invite.selectAll", { n: members.length })}
           </span>
         </label>
         <span className={style.member_selected_count}>
-          {selectedIds.length}명 선택
+          {i18n.t("forms:misc.invite.selected", { n: selectedIds.length })}
         </span>
       </div>
       <div className={style.member_checklist}>
         {filtered.length === 0 ? (
           <div className={style.member_checklist_empty}>
-            검색 결과가 없습니다.
+            {i18n.t("forms:misc.invite.noResults")}
           </div>
         ) : (
           filtered.map((member) => (

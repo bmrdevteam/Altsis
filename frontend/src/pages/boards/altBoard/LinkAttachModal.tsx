@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TFormDocLink } from "types/altForm";
@@ -27,7 +28,7 @@ const LinkAttachModal = ({ onClose, onAdd }: Props) => {
   const handleAdd = async () => {
     const url = sanitizeHttpUrl(urlDraft);
     if (!url) {
-      setUrlError("http:// 또는 https:// 로 시작하는 주소를 입력하세요.");
+      setUrlError(i18n.t("forms:misc.link.badUrl"));
       return;
     }
     const token = addToken.current;
@@ -49,21 +50,21 @@ const LinkAttachModal = ({ onClose, onAdd }: Props) => {
 
   return (
     <Popup
-      title="링크 첨부"
+      title={i18n.t("forms:misc.link.title")}
       setState={close}
       closeBtn
       style={{ maxWidth: "420px", width: "100%" }}
       footer={
         <div className={style.docLinkModalFooter}>
           <Button type="ghost" onClick={close} disabled={adding}>
-            취소
+            {i18n.t("forms:misc.link.cancel")}
           </Button>
           <Button
             onClick={handleAdd}
             disabled={adding || !urlDraft.trim()}
             loading={adding}
           >
-            첨부
+            {i18n.t("forms:misc.link.attach")}
           </Button>
         </div>
       }
@@ -84,13 +85,13 @@ const LinkAttachModal = ({ onClose, onAdd }: Props) => {
               handleAdd();
             }
           }}
-          aria-label="링크 주소"
+          aria-label={i18n.t("forms:misc.link.urlAria")}
           autoFocus
         />
         <input
           className={style.docLinkInput}
           type="text"
-          placeholder="제목 (선택)"
+          placeholder={i18n.t("forms:misc.link.titlePlaceholder")}
           value={titleDraft}
           onChange={(e) => setTitleDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -99,7 +100,7 @@ const LinkAttachModal = ({ onClose, onAdd }: Props) => {
               handleAdd();
             }
           }}
-          aria-label="링크 제목"
+          aria-label={i18n.t("forms:misc.link.titleAria")}
         />
         {urlError && <p className={style.docLinkError}>{urlError}</p>}
       </div>

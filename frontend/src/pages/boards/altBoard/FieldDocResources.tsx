@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TFormDocLink, TFormFileAttachment } from "types/altForm";
@@ -129,7 +130,7 @@ const FieldDocResources = ({
                   </div>
                 )}
                 <div className={style.linkPreviewUrl}>
-                  {loading ? "미리보기 로딩 중..." : linkPreviewHostname(href)}
+                  {loading ? i18n.t("forms:renderer.link.loading") : linkPreviewHostname(href)}
                 </div>
               </div>
             </a>
@@ -138,7 +139,7 @@ const FieldDocResources = ({
                 type="button"
                 className={style.fileRemoveBtn}
                 onClick={() => onRemoveLink?.(i)}
-                aria-label={`${display} 삭제`}
+                aria-label={i18n.t("forms:renderer.file.removeAria", { name: display })}
               >
                 ×
               </button>
@@ -149,7 +150,7 @@ const FieldDocResources = ({
       {editable && (
         <>
           {uploading && (
-            <div className={style.uploadProgress}>업로드 중...</div>
+            <div className={style.uploadProgress}>{i18n.t("forms:renderer.file.uploading")}</div>
           )}
           {!uploading && (
             <div
@@ -181,11 +182,11 @@ const FieldDocResources = ({
                   (e.currentTarget as HTMLDivElement).click();
                 }
               }}
-              aria-label="참고 파일 업로드"
+              aria-label={i18n.t("forms:misc.resource.uploadAria")}
             >
               <span style={{ fontSize: "20px", opacity: 0.5 }}>📎</span>
               <span style={{ fontSize: "13px", color: "var(--text-color-2)" }}>
-                참고 파일을 드래그하거나 클릭하여 첨부
+                {i18n.t("forms:misc.resource.drop")}
               </span>
               <span
                 style={{
@@ -194,7 +195,7 @@ const FieldDocResources = ({
                   opacity: 0.6,
                 }}
               >
-                최대 20MB · CSV, HTML, PDF 등
+                {i18n.t("forms:misc.resource.max")}
               </span>
             </div>
           )}
@@ -206,7 +207,7 @@ const FieldDocResources = ({
             <span className={style.docLinkAddIcon} aria-hidden>
               🔗
             </span>
-            <span>참고 링크를 클릭하여 첨부</span>
+            <span>{i18n.t("forms:misc.resource.linkOnly")}</span>
           </button>
         </>
       )}

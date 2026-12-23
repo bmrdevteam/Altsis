@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
@@ -70,7 +71,7 @@ const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
             if (!cancelled) setTextBody(body);
           } catch {
             if (!cancelled) {
-              setTextError("미리보기를 불러오지 못했습니다. 다운로드로 확인하세요.");
+              setTextError(i18n.t("forms:misc.preview.failed"));
             }
           }
         }
@@ -112,13 +113,13 @@ const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
       footer={
         <div className={style.footer}>
           <Button type="ghost" onClick={handleDownload}>
-            다운로드
+            {i18n.t("forms:misc.preview.download")}
           </Button>
         </div>
       }
     >
       <div className={style.body}>
-        {loading && <p className={style.status}>불러오는 중…</p>}
+        {loading && <p className={style.status}>{i18n.t("forms:misc.preview.loading")}</p>}
         {!loading && kind === "image" && viewUrl && (
           <img
             className={style.image}
@@ -147,7 +148,7 @@ const FilePreviewModal = ({ file, onClose, signUrl }: Props) => {
         {!loading && (kind === "download" || textError) && (
           <p className={style.status}>
             {textError ||
-              "이 파일은 브라우저에서 바로 볼 수 없습니다. 다운로드하세요."}
+              i18n.t("forms:misc.preview.unsupported")}
           </p>
         )}
       </div>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltFormField } from "types/altForm";
@@ -23,7 +24,7 @@ export const formatMonthDay = (raw?: string) =>
     : "";
 
 export const submittedOutlineLabel = (row: Pick<TAltSheetRow, "_submittedAt">) =>
-  `${formatMonthDay(row._submittedAt)} 제출`;
+  i18n.t("forms:misc.mine.submittedAt", { date: formatMonthDay(row._submittedAt) });
 
 export type TOutlineResponse = {
   key: string;
@@ -111,14 +112,14 @@ export default function OutlineMyResponses({
 
   return (
     <div className={style.rendererOutlineGroup}>
-      <div className={style.builderOutlineHeading}>내 응답</div>
+      <div className={style.builderOutlineHeading}>{i18n.t("forms:misc.mine.title")}</div>
       {submitted.length > OUTLINE_SUBMITTED_LIMIT && (
         <input
           type="search"
           className={style.outlineSearchInput}
           value={query}
-          placeholder="제목·내용으로 찾기"
-          aria-label="내 응답 찾기"
+          placeholder={i18n.t("forms:misc.mine.search")}
+          aria-label={i18n.t("forms:misc.mine.searchAria")}
           onChange={(e) => {
             setQuery(e.target.value);
             setShowAll(false);
@@ -127,7 +128,7 @@ export default function OutlineMyResponses({
       )}
       {visible.map(({ item, title }) => renderItem(item, title))}
       {searching && found.length === 0 && (
-        <div className={style.outlineSearchEmpty}>맞는 응답이 없어요</div>
+        <div className={style.outlineSearchEmpty}>{i18n.t("forms:misc.mine.none")}</div>
       )}
       {(hiddenCount > 0 || canCollapse) && (
         <button
@@ -136,8 +137,8 @@ export default function OutlineMyResponses({
           onClick={() => setShowAll((v) => !v)}
         >
           {hiddenCount > 0
-            ? `${searching ? "찾은 응답" : "제출본"} ${hiddenCount}개 더 보기`
-            : "접기"}
+            ? i18n.t(searching ? "forms:misc.mine.moreFound" : "forms:misc.mine.moreSubmitted", { n: hiddenCount })
+            : i18n.t("forms:misc.mine.collapse")}
         </button>
       )}
       {writing.map((item) => renderItem(item))}

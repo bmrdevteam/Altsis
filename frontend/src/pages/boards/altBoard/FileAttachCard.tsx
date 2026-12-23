@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import {
   TFormFileRef,
@@ -54,7 +55,7 @@ const FileAttachCard = ({ file, onPreview, onRemove }: Props) => {
           type="button"
           className={style.fileRemoveBtn}
           onClick={onRemove}
-          aria-label={`${file.originalName} 삭제`}
+          aria-label={i18n.t("forms:renderer.file.removeAria", { name: file.originalName })}
         >
           ×
         </button>

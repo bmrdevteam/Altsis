@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import BoardChatTile from "layout/navbar/chatUi/BoardChatTile";
 import { BOARD_CHAT_ICONS } from "utils/boardChatIcon";
@@ -29,11 +30,11 @@ const BoardChatIconPicker = ({ boardId, boardName, coverColor, coverImage, value
         size={40}
       />
       <div>
-        <div className={style.title}>채팅 아이콘</div>
-        <div className={style.hint}>메시지 목록에 보이는 아이콘이에요. 색은 보드 표지 색을 따라요.</div>
+        <div className={style.title}>{i18n.t("boards:misc.icon.title")}</div>
+        <div className={style.hint}>{i18n.t("boards:misc.icon.hint")}</div>
       </div>
     </div>
-    <div className={style.options} role="radiogroup" aria-label="채팅 아이콘">
+    <div className={style.options} role="radiogroup" aria-label={i18n.t("boards:misc.icon.title")}>
       <button
         type="button"
         role="radio"
@@ -41,7 +42,7 @@ const BoardChatIconPicker = ({ boardId, boardName, coverColor, coverImage, value
         className={`${style.option} ${style.auto} ${!value ? style.selected : ""}`}
         onClick={() => onChange("")}
       >
-        자동
+        {i18n.t("boards:misc.icon.auto")}
       </button>
       {BOARD_CHAT_ICONS.map((icon) => (
         <button
@@ -49,7 +50,7 @@ const BoardChatIconPicker = ({ boardId, boardName, coverColor, coverImage, value
           type="button"
           role="radio"
           aria-checked={value === icon}
-          aria-label={`${icon} 아이콘`}
+          aria-label={i18n.t("boards:misc.icon.aria", { icon })}
           className={`${style.option} ${value === icon ? style.selected : ""}`}
           onClick={() => onChange(icon)}
         >

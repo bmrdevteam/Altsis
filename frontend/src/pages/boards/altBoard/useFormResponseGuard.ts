@@ -1,10 +1,11 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef } from "react";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { TAltSheetRow } from "types/altSheet";
 import { isRowConflict, rowConflictMessage } from "utils/postConflict";
 
-export const FORM_LEAVE_MESSAGE =
-  "제출하거나 저장하지 않은 응답이 있습니다. 이 브라우저에는 임시로 남지만 제출되지는 않습니다. 나가시겠습니까?";
+/** 쓰던 응답을 두고 나갈 때 묻는 말 */
+export const formLeaveMessage = (): string => i18n.t("forms:misc.leave");
 
 type Input = {
   isLoading: boolean;
@@ -65,7 +66,7 @@ export default function useFormResponseGuard({
       stateRef.current.editing &&
       editedRef.current,
     !isLoading,
-    FORM_LEAVE_MESSAGE,
+    formLeaveMessage(),
   );
 
   const remember = (row?: TAltSheetRow | null) => {

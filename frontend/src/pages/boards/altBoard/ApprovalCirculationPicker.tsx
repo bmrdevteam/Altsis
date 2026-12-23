@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { formatApproverLabel, TApprovalApprover } from "utils/approvalLine";
@@ -126,8 +127,8 @@ export function ApprovalUserSearchInput({
   candidates,
   excludeIds,
   disabled,
-  placeholder = "이름 또는 아이디로 검색",
-  ariaLabel = "이름 또는 아이디로 검색",
+  placeholder = i18n.t("forms:builder.approval.search"),
+  ariaLabel = i18n.t("forms:builder.approval.search"),
   onPick,
 }: SearchInputProps) {
   const [query, setQuery] = useState("");
@@ -201,7 +202,7 @@ export function ApprovalUserSearchInput({
             ))
           ) : (
             <div className={style.userSearchEmpty} role="status">
-              검색 결과 없음
+              {i18n.t("forms:misc.picker.noResults")}
             </div>
           )}
         </div>
@@ -231,7 +232,7 @@ export function CirculationUserChips({ users, onRemove }: ChipProps) {
             <button
               type="button"
               className={style.removeBtn}
-              aria-label={`${u.userName || u.userId} 제거`}
+              aria-label={i18n.t("forms:misc.picker.removeAria", { name: u.userName || u.userId })}
               onClick={() => onRemove(u.userId)}
             >
               ×
@@ -256,7 +257,7 @@ const ApprovalCirculationPicker = ({
   candidates,
   disabled,
   onChange,
-  placeholder = "이름 또는 아이디로 검색",
+  placeholder = i18n.t("forms:builder.approval.search"),
 }: Props) => {
   const selectedIds = selected.map((u) => u.userId);
 
@@ -276,7 +277,7 @@ const ApprovalCirculationPicker = ({
           candidates={candidates}
           excludeIds={selectedIds}
           placeholder={placeholder}
-          ariaLabel="회람 대상 검색"
+          ariaLabel={i18n.t("forms:misc.picker.circAria")}
           onPick={(u) =>
             onChange([
               ...selected,

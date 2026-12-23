@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
@@ -194,7 +195,7 @@ export function useApprovalFullRow(
         const found = rows.find((r) => String(r._id) === rowId) || null;
         setRow(found);
         if (!found) {
-          window.alert("문서를 찾을 수 없습니다.");
+          window.alert(i18n.t("forms:misc.docNotFound"));
           setMissing(true);
         }
       })

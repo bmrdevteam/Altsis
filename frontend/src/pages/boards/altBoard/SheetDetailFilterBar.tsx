@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode } from "react";
 import Svg from "assets/svg/Svg";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
@@ -69,7 +70,7 @@ const ChipIcon = ({ type }: { type: string }) => (
 const SheetDetailFilterBar = ({
   keyword,
   onKeywordChange,
-  keywordPlaceholder = "키워드 검색",
+  keywordPlaceholder = i18n.t("forms:misc.detailFilter.keyword"),
   filterFields,
   textFilters,
   onTextFilterChange,
@@ -109,7 +110,7 @@ const SheetDetailFilterBar = ({
         <div
           className={bStyle.filterChipRow}
           role="group"
-          aria-label="표시 항목"
+          aria-label={i18n.t("forms:misc.detailFilter.colsAria")}
         >
           <button
             type="button"
@@ -117,11 +118,11 @@ const SheetDetailFilterBar = ({
               allVisible ? bStyle.filterChipActive : ""
             }`}
             aria-pressed={allVisible}
-            title="모든 항목 표시"
+            title={i18n.t("forms:misc.detailFilter.showAll")}
             onClick={onShowAllColumns}
           >
             <ChipIcon type="list" />
-            전체
+            {i18n.t("forms:misc.detailFilter.all")}
           </button>
           {columns.map((col, index) => {
             const visible = !hiddenColumns.has(col.fieldId);
@@ -136,7 +137,7 @@ const SheetDetailFilterBar = ({
                   visible ? bStyle.filterChipActive : style.sheetColumnChipOff
                 }`}
                 aria-pressed={visible}
-                title={visible ? `${col.label} 숨기기` : `${col.label} 표시`}
+                title={i18n.t(visible ? "forms:misc.detailFilter.hideCol" : "forms:misc.detailFilter.showCol", { name: col.label })}
                 onClick={() => onToggleColumn(col.fieldId)}
               >
                 <ChipIcon type="list" />
@@ -153,7 +154,7 @@ const SheetDetailFilterBar = ({
                 onClearSearchAndSort();
               }}
             >
-              초기화
+              {i18n.t("forms:misc.detailFilter.reset")}
             </button>
           )}
         </div>

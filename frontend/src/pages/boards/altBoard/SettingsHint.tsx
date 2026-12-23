@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./altBoard.module.scss";
@@ -27,7 +28,7 @@ const SettingsHint = ({ text }: Props) => {
       <button
         type="button"
         className={style.settingsHintBtn}
-        aria-label="설명 보기"
+        aria-label={i18n.t("forms:misc.hintAria")}
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
