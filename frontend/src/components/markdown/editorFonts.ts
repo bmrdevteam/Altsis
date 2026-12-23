@@ -1,21 +1,22 @@
+import type { EditorKey } from "./editorKey";
 export const FONT_SIZE_PRESETS = [11, 12, 14, 16, 18, 20, 24, 28, 36] as const;
 export const FONT_SIZE_MIN = 8;
 export const FONT_SIZE_MAX = 72;
 
 export type FontOption = {
   id: string;
-  label: string;
+  label: EditorKey;
   family: string | null;
 };
 
 export const FONT_OPTIONS: FontOption[] = [
-  { id: "default", label: "기본", family: null },
-  { id: "gothic", label: "고딕", family: "'Noto Sans KR', sans-serif" },
-  { id: "serif", label: "명조", family: "'Noto Serif KR', serif" },
-  { id: "nanumGothic", label: "나눔고딕", family: "'Nanum Gothic', sans-serif" },
+  { id: "default", label: "editor:font.default", family: null },
+  { id: "gothic", label: "editor:font.gothic", family: "'Noto Sans KR', sans-serif" },
+  { id: "serif", label: "editor:font.serif", family: "'Noto Serif KR', serif" },
+  { id: "nanumGothic", label: "editor:font.nanumGothic", family: "'Nanum Gothic', sans-serif" },
   {
     id: "nanumMyeongjo",
-    label: "나눔명조",
+    label: "editor:font.nanumMyeongjo",
     family: "'Nanum Myeongjo', serif",
   },
 ];

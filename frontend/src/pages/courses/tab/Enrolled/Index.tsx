@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -46,7 +47,9 @@ import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
 import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard";
-import { courseBoardTabs } from "../courseBoardTabs";
+import { boardBadgeTabName, boardBadgesByKey, courseBoardTabs } from "../courseBoardTabs";
+import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
+import { BOARD_TAB } from "utils/boardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 
 import _ from "lodash";
@@ -103,9 +106,9 @@ const CourseEnrollment = (props: Props) => {
     currentSchool?.academyFeatures?.chatEnabled !== false &&
     altBoard.chatEnabled !== false;
 
-  const activeCourseTab = decodeURI(location.hash || "").replace("#", "");
+  const activeCourseTab = courseTabOfHash(location.hash);
   const isSyllabusPlanTab =
-    !activeCourseTab || activeCourseTab === "계획서";
+    !activeCourseTab || activeCourseTab === COURSE_TAB.syllabus;
   const courseForAlter = syllabusData
     ? { ...enrollmentData, ...syllabusData }
     : enrollmentData;
@@ -119,13 +122,13 @@ const CourseEnrollment = (props: Props) => {
   const { badges: boardTabBadges, markChatRead, refresh: refreshBoardBadges } =
     useAltBoardBadges(altBoard, {
       chatEnabled: isChatEnabled,
-      activeTab: activeCourseTab,
+      activeTab: boardBadgeTabName(activeCourseTab),
     });
 
   useEffect(() => {
-    if (activeCourseTab !== "보드" && activeCourseTab !== "기록") return;
-    if (altBoard || activeCourseTab === "기록") {
-      navigate(`${location.pathname}${location.search}#활동`, { replace: true });
+    if (activeCourseTab !== COURSE_TAB.board && !isLegacyRecordsTab(activeCourseTab)) return;
+    if (altBoard || isLegacyRecordsTab(activeCourseTab)) {
+      navigate(`${location.pathname}${location.search}#${BOARD_TAB.activities}`, { replace: true });
     }
   }, [
     activeCourseTab,
@@ -144,19 +147,19 @@ const CourseEnrollment = (props: Props) => {
       });
     }
     items.push(
-      { label: "강의실", value: enrollmentData?.classroom || "없음" },
+      { label: i18n.t("courses:meta.classroom"), value: enrollmentData?.classroom || i18n.t("courses:c.none") },
       {
-        label: "시간",
+        label: i18n.t("courses:meta.time"),
         value: _.join(
           enrollmentData?.time?.map((timeBlock: any) => timeBlock.label),
           ", "
         ),
       },
-      { label: "학점", value: String(enrollmentData?.point) },
-      { label: "수강정원", value: String(enrollmentData?.limit) },
-      { label: "개설자", value: enrollmentData?.userName },
+      { label: i18n.t("courses:meta.point"), value: String(enrollmentData?.point) },
+      { label: i18n.t("courses:meta.limit"), value: String(enrollmentData?.limit) },
+      { label: i18n.t("courses:meta.owner"), value: enrollmentData?.userName },
       {
-        label: "교사",
+        label: i18n.t("courses:meta.teacher"),
         value: _.join(
           enrollmentData?.teachers?.map((teacher: any) => teacher.userName),
           ", "
@@ -193,7 +196,7 @@ const CourseEnrollment = (props: Props) => {
       EnrollmentAPI.REnrollment({ params: { _id: pid } })
         .then(({ enrollment }) => {
           if (enrollment.season !== currentSeason._id) {
-            navigate("/courses#수강신청%20현황", { replace: true });
+            navigate(courseListPath(COURSE_LIST_TAB.enrolled), { replace: true });
           }
 
           if (
@@ -210,7 +213,7 @@ const CourseEnrollment = (props: Props) => {
           if (_.find(enrollment.teachers, { _id: currentUser._id })) {
             if (
               window.confirm(
-                "담당 중인 수업입니다. 멘토링 페이지로 이동하시겠습니까?"
+                i18n.t("courses:enrolled.goMentoring")
               )
             ) {
               navigate(`../mentoring/${enrollment.syllabus}`, {
@@ -309,7 +312,7 @@ const CourseEnrollment = (props: Props) => {
           setIsLoadingEvaluation(false);
         })
         .catch((err) => {
-          alert(err.response?.data?.message ?? "에러가 발생했습니다.");
+          alert(err.response?.data?.message ?? i18n.t("courses:c.error"));
           navigate("/courses");
         });
     }
@@ -340,7 +343,7 @@ const CourseEnrollment = (props: Props) => {
                 onClick={() => {
                   printPage(enrollmentData?.classTitle);
                 }}
-                title="인쇄"
+                title={i18n.t("courses:c.print")}
               >
                 <Svg type={"print"} />
               </div>
@@ -358,27 +361,27 @@ const CourseEnrollment = (props: Props) => {
         <div style={{ marginTop: "12px" }}>
         <Tab
           align="flex-start"
-          defaultTab="계획서"
-          badges={boardTabBadges}
+          defaultTab={COURSE_TAB.syllabus}
+          badges={boardBadgesByKey(boardTabBadges)}
           onTabChange={(tabKey) => {
-            if (tabKey === "채팅") markChatRead();
-            if (tabKey === "활동" || tabKey === "문서") {
+            if (tabKey === BOARD_TAB.chat) markChatRead();
+            if (tabKey === BOARD_TAB.activities || tabKey === BOARD_TAB.docs) {
               refreshBoardBadges();
             }
           }}
-          items={{
-            계획서: (
+          items={[
+            courseTab(COURSE_TAB.syllabus,
               <>
-                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>계획서</div>
+                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.syllabus")}</div>
                 <ClassInfo />
               </>
             ),
             ...(boardFeatureEnabled && altBoard
               ? courseBoardTabs(altBoard, isChatEnabled)
-              : {}),
-            사용자: (
+              : []),
+            courseTab(COURSE_TAB.users,
               <div style={{ marginTop: "16px" }}>
-                <div className={style.title} style={{ marginBottom: "12px" }}>사용자</div>
+                <div className={style.title} style={{ marginBottom: "12px" }}>{i18n.t("courses:tab.users")}</div>
                 <Table
                   type="object-array"
                   data={enrollments || []}
@@ -391,7 +394,7 @@ const CourseEnrollment = (props: Props) => {
                       textAlign: "center",
                     },
                     {
-                      text: "학년",
+                      text: i18n.t("courses:c.grade"),
                       key: "studentGrade",
                       type: "text",
                       textAlign: "center",
@@ -403,7 +406,7 @@ const CourseEnrollment = (props: Props) => {
                       textAlign: "center",
                     },
                     {
-                      text: "이름",
+                      text: i18n.t("courses:c.name"),
                       key: "studentName",
                       type: "text",
                       textAlign: "center",
@@ -412,13 +415,13 @@ const CourseEnrollment = (props: Props) => {
                 />
               </div>
             ),
-            평가: (
+            courseTab(COURSE_TAB.evaluation,
               <>
-                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>평가</div>
+                <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.evaluation")}</div>
                 {isLoadingEvaluation ? (
                   <Loading height={"calc(100vh - 55px)"} />
                 ) : formEvaluationHeader.length === 0 ? (
-                  <div className={style.empty}>볼 수 있는 평가가 없습니다.</div>
+                  <div className={style.empty}>{i18n.t("courses:enrolled.noEval")}</div>
                 ) : (
                   <div>
                     {currentRegistration?.permissionEvaluationV2 ? (
@@ -428,7 +431,7 @@ const CourseEnrollment = (props: Props) => {
                         header={[
                           ...formEvaluationHeader,
                           {
-                            text: "저장",
+                            text: i18n.t("courses:c.save"),
                             key: "evaluation",
                             onClick: (e: any) => {
                               if (!pid) return;
@@ -476,13 +479,13 @@ const CourseEnrollment = (props: Props) => {
                 )}
               </>
             ),
-          }}
+          ]}
         />
         </div>
         {confirmStatusPopupActive && (
           <Popup
             setState={setConfirmStatusPopupActive}
-            title="승인 상태"
+            title={i18n.t("courses:c.confirmTitle")}
             closeBtn
           >
             <Table
@@ -497,27 +500,27 @@ const CourseEnrollment = (props: Props) => {
                   textAlign: "center",
                 },
                 {
-                  text: "교사 ID",
+                  text: i18n.t("courses:c.teacherId"),
                   key: "userId",
                   type: "text",
                   textAlign: "center",
                 },
                 {
-                  text: "교사 이름",
+                  text: i18n.t("courses:c.teacherName"),
                   key: "userName",
                   type: "text",
                   textAlign: "center",
                 },
 
                 {
-                  text: "상태",
+                  text: i18n.t("courses:c.status"),
                   key: "confirmed",
                   width: "120px",
                   textAlign: "center",
                   type: "status",
                   status: {
-                    false: { text: "미승인", color: "red" },
-                    true: { text: "승인됨", color: "green" },
+                    false: { text: i18n.t("courses:c.notConfirmed"), color: "red" },
+                    true: { text: i18n.t("courses:c.confirmed"), color: "green" },
                   },
                 },
               ]}

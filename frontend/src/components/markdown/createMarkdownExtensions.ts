@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { AnyExtension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
@@ -130,7 +131,7 @@ export const createMarkdownExtensions = (
 ): AnyExtension[] => {
   const {
     editable = true,
-    placeholder = "내용을 입력하세요...",
+    placeholder = i18n.t("editor:md.placeholder"),
     searchMentionUsers,
     getSlashActions,
   } = options;

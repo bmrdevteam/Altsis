@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode } from "react";
 import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
@@ -48,7 +49,7 @@ const CHIP_TONES = [
  * 평가 탭: 검색·필터 → 활동/문서와 동일한 섹션 헤더 → 본문
  */
 const EvaluationToolbar = ({
-  title = "평가",
+  title = i18n.t("courses:tab.evaluation"),
   count,
   keyword,
   onKeywordChange,
@@ -93,7 +94,7 @@ const EvaluationToolbar = ({
                 className={`${bStyle.filterChip} ${bStyle.filterChipToneScheduled}`}
                 onClick={onDownloadCsvTemplate}
               >
-                CSV 양식 다운로드
+                {i18n.t("courses:evalBar.csvTemplate")}
               </button>
             )}
             {onImportFromCsv && (
@@ -102,7 +103,7 @@ const EvaluationToolbar = ({
                 className={`${bStyle.filterChip} ${bStyle.filterChipToneOptional}`}
                 onClick={onImportFromCsv}
               >
-                CSV 가져오기
+                {i18n.t("courses:evalBar.csvImport")}
               </button>
             )}
             {onImportFromBoard && (
@@ -111,7 +112,7 @@ const EvaluationToolbar = ({
                 className={`${bStyle.filterChip} ${bStyle.filterChipToneDirect}`}
                 onClick={onImportFromBoard}
               >
-                활동에서 가져오기
+                {i18n.t("courses:evalBar.boardImport")}
               </button>
             )}
           </div>
@@ -126,10 +127,10 @@ const EvaluationToolbar = ({
                 <input
                   className={mergeStyle.mergeSearchInput}
                   type="search"
-                  placeholder="이름, ID, 학년 검색"
+                  placeholder={i18n.t("courses:evalBar.searchPlaceholder")}
                   value={keyword}
                   onChange={(e) => onKeywordChange(e.target.value)}
-                  aria-label="평가 학생 검색"
+                  aria-label={i18n.t("courses:evalBar.searchAria")}
                 />
               </div>
             </div>
@@ -138,7 +139,7 @@ const EvaluationToolbar = ({
               <div
                 className={bStyle.filterChipRow}
                 role="group"
-                aria-label="평가 항목 보기"
+                aria-label={i18n.t("courses:evalBar.columnsAria")}
               >
                 <button
                   type="button"
@@ -151,7 +152,7 @@ const EvaluationToolbar = ({
                   <span className={bStyle.filterChipIcon} aria-hidden>
                     <Svg type="list" width="12px" height="12px" />
                   </span>
-                  전체
+                  {i18n.t("courses:c.all")}
                 </button>
 
                 {columns.map((col, i) => {
@@ -177,7 +178,7 @@ const EvaluationToolbar = ({
                     className={bStyle.filterChipReset}
                     onClick={onReset}
                   >
-                    초기화
+                    {i18n.t("courses:c.reset")}
                   </button>
                 )}
               </div>

@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 
@@ -83,24 +84,26 @@ const CourseView = (props: Props) => {
           </div>
         )}{" "}
         <div className={style.category}>
-          강의실: {courseData.classroom || "없음"}
+          {i18n.t("courses:view.classroom", { v: courseData.classroom || i18n.t("courses:c.none") })}
         </div>
         <div className={style.category}>
-          시간:{" "}
-          {_.join(
-            courseData.time.map((timeBlock: any) => timeBlock.label),
-            ", "
-          )}
+          {i18n.t("courses:view.time", {
+            v: _.join(
+              courseData.time.map((timeBlock: any) => timeBlock.label),
+              ", "
+            ),
+          })}
         </div>
-        <div className={style.category}>학점: {courseData.point}</div>
-        <div className={style.category}>수강정원: {courseData.limit}</div>
-        <div className={style.category}>개설자: {courseData.userName}</div>
+        <div className={style.category}>{i18n.t("courses:view.point", { v: courseData.point })}</div>
+        <div className={style.category}>{i18n.t("courses:view.limit", { v: courseData.limit })}</div>
+        <div className={style.category}>{i18n.t("courses:view.owner", { v: courseData.userName })}</div>
         <div className={style.category}>
-          교사:{" "}
-          {_.join(
-            courseData.teachers?.map((teacher: any) => teacher.userName),
-            ", "
-          )}
+          {i18n.t("courses:view.teacher", {
+            v: _.join(
+              courseData.teachers?.map((teacher: any) => teacher.userName),
+              ", "
+            ),
+          })}
         </div>
         <div
           className={style.category}
@@ -108,12 +111,15 @@ const CourseView = (props: Props) => {
             setConfirmStatusPopupActive(true);
           }}
         >
-          상태:{" "}
-          {confirmedStatus === "fullyConfirmed"
-            ? "승인됨"
-            : confirmedStatus === "notConfirmed"
-            ? "미승인"
-            : "승인중"}
+          {i18n.t("courses:view.status", {
+            v: i18n.t(
+              confirmedStatus === "fullyConfirmed"
+                ? "courses:c.confirmed"
+                : confirmedStatus === "notConfirmed"
+                ? "courses:c.notConfirmed"
+                : "courses:c.confirming"
+            ),
+          })}
         </div>
       </>
     );
@@ -201,7 +207,7 @@ const CourseView = (props: Props) => {
             <>
               <Divider />
               <div style={{ height: "24px" }}></div>
-              <div className={style.title}>수강생 목록</div>
+              <div className={style.title}>{i18n.t("courses:view.students")}</div>
 
               <Table
                 type="object-array"
@@ -215,7 +221,7 @@ const CourseView = (props: Props) => {
                     textAlign: "center",
                   },
                   {
-                    text: "학년",
+                    text: i18n.t("courses:c.grade"),
                     key: "studentGrade",
                     type: "text",
                     textAlign: "center",
@@ -227,7 +233,7 @@ const CourseView = (props: Props) => {
                     textAlign: "center",
                   },
                   {
-                    text: "이름",
+                    text: i18n.t("courses:c.name"),
                     key: "studentName",
                     type: "text",
                     textAlign: "center",
@@ -240,7 +246,7 @@ const CourseView = (props: Props) => {
           {confirmStatusPopupActive && (
             <Popup
               setState={setConfirmStatusPopupActive}
-              title="승인 상태"
+              title={i18n.t("courses:c.confirmTitle")}
               closeBtn
             >
               <Table
@@ -255,27 +261,27 @@ const CourseView = (props: Props) => {
                     textAlign: "center",
                   },
                   {
-                    text: "교사 ID",
+                    text: i18n.t("courses:c.teacherId"),
                     key: "userId",
                     type: "text",
                     textAlign: "center",
                   },
                   {
-                    text: "교사 이름",
+                    text: i18n.t("courses:c.teacherName"),
                     key: "userName",
                     type: "text",
                     textAlign: "center",
                   },
 
                   {
-                    text: "상태",
+                    text: i18n.t("courses:c.status"),
                     key: "confirmed",
                     width: "120px",
                     textAlign: "center",
                     type: "status",
                     status: {
-                      false: { text: "미승인", color: "red" },
-                      true: { text: "승인됨", color: "green" },
+                      false: { text: i18n.t("courses:c.notConfirmed"), color: "red" },
+                      true: { text: i18n.t("courses:c.confirmed"), color: "green" },
                     },
                   },
                 ]}

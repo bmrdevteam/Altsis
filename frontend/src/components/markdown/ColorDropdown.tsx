@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import style from "./markdown.module.scss";
 
@@ -63,7 +64,7 @@ const ColorDropdown = ({ onSelect, onClose, currentColor, hint }: Props) => {
         ))}
       </div>
       <label className={style.colorPickerRow}>
-        <span>직접 선택</span>
+        <span>{i18n.t("editor:c.pick")}</span>
         <input
           type="color"
           className={style.colorPickerInput}
@@ -77,7 +78,7 @@ const ColorDropdown = ({ onSelect, onClose, currentColor, hint }: Props) => {
         className={style.colorRemoveBtn}
         onClick={() => onSelect(null)}
       >
-        없음
+        {i18n.t("editor:c.none")}
       </button>
       {hint && <p className={style.colorDropdownHint}>{hint}</p>}
     </div>

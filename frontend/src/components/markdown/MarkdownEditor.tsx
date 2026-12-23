@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { getMarkRange } from "@tiptap/core";
@@ -67,12 +68,22 @@ const nestPastedTableAtCursor = (view: EditorView, slice: Slice): boolean => {
   return true;
 };
 
+/** 임시글을 저장한 지 얼마나 됐는지 */
+const draftAgo = (savedAt: number): string => {
+  const mins = Math.floor((Date.now() - savedAt) / 60000);
+  if (mins < 1) return i18n.t("editor:ago.now");
+  if (mins < 60) return i18n.t("editor:ago.min", { n: mins });
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return i18n.t("editor:ago.hour", { n: hours });
+  return i18n.t("editor:ago.day", { n: Math.floor(hours / 24) });
+};
+
 type ViewMode = "wysiwyg" | "split";
 
 const MarkdownEditor = ({
   value,
   onChange,
-  placeholder = "내용을 입력하세요...",
+  placeholder = i18n.t("editor:md.placeholder"),
   minHeight = "300px",
   onImageUpload,
   onFileDrop,
@@ -600,25 +611,14 @@ const MarkdownEditor = ({
       {hasDraft && draftData && (
         <div className={style.draftBanner}>
           <span>
-            저장된 임시글이 있습니다 (
-            {(() => {
-              const mins = Math.floor(
-                (Date.now() - draftData.savedAt) / 60000
-              );
-              if (mins < 1) return "방금 전";
-              if (mins < 60) return `${mins}분 전`;
-              const hours = Math.floor(mins / 60);
-              if (hours < 24) return `${hours}시간 전`;
-              return `${Math.floor(hours / 24)}일 전`;
-            })()}
-            )
+            {i18n.t("editor:md.draftBanner", { ago: draftAgo(draftData.savedAt) })}
           </span>
           <div className={style.draftBannerActions}>
             <button type="button" onClick={handleDraftRestore}>
-              복원
+              {i18n.t("editor:md.restore")}
             </button>
             <button type="button" onClick={dismissDraft}>
-              삭제
+              {i18n.t("editor:c.delete")}
             </button>
           </div>
         </div>
@@ -639,8 +639,8 @@ const MarkdownEditor = ({
           <div className={style.tabs}>
             <button
               type="button"
-              title="일반 에디터"
-              aria-label="일반 에디터"
+              title={i18n.t("editor:md.wysiwyg")}
+              aria-label={i18n.t("editor:md.wysiwyg")}
               className={viewMode === "wysiwyg" ? style.active : ""}
               onClick={() => switchMode("wysiwyg")}
             >
@@ -648,8 +648,8 @@ const MarkdownEditor = ({
             </button>
             <button
               type="button"
-              title="마크다운 편집"
-              aria-label="마크다운 편집"
+              title={i18n.t("editor:md.markdown")}
+              aria-label={i18n.t("editor:md.markdown")}
               className={viewMode === "split" ? style.active : ""}
               onClick={() => switchMode("split")}
             >
@@ -721,7 +721,7 @@ const MarkdownEditor = ({
               onMouseLeave={() => setLinkHover(null)}
             >
               <span className={style.linkBubbleUrl} title={linkHover.href}>
-                {linkHover.href || "(URL 없음)"}
+                {linkHover.href || i18n.t("editor:link.noUrl")}
               </span>
               <button
                 type="button"
@@ -740,7 +740,7 @@ const MarkdownEditor = ({
                   setShowLinkDialog(true);
                 }}
               >
-                편집
+                {i18n.t("editor:c.edit")}
               </button>
               <button
                 type="button"
@@ -757,13 +757,13 @@ const MarkdownEditor = ({
                 }}
                 disabled={!linkHover.href}
               >
-                열기
+                {i18n.t("editor:c.open")}
               </button>
             </div>
           )}
           {isDragging && (
             <div className={style.dropOverlay}>
-              <span>파일을 여기에 놓으세요</span>
+              <span>{i18n.t("editor:md.dropHere")}</span>
             </div>
           )}
         </div>
@@ -831,8 +831,8 @@ const MarkdownEditor = ({
       )}
       {mathDialog && (
         <MathInsertDialog
-          title={mathDialog.kind === "edit" ? "수식 편집" : "수식 삽입"}
-          submitLabel={mathDialog.kind === "edit" ? "적용" : "삽입"}
+          title={i18n.t(mathDialog.kind === "edit" ? "editor:math.editTitle" : "editor:math.insertTitle")}
+          submitLabel={i18n.t(mathDialog.kind === "edit" ? "editor:c.apply" : "editor:c.insert")}
           initialLatex={
             mathDialog.kind === "edit" ? mathDialog.latex : "E = mc^2"
           }

@@ -2,6 +2,7 @@
  * 출석 내려받기 창: 학생별 합계표 또는 날짜별 전체 출석부를 엑셀·CSV로 받는다.
  * 휴대폰에서는 아래에서 올라오고, PC에서는 가운데 뜬다. 파일은 이 기기에서 바로 만든다.
  */
+import i18n from "i18n";
 import { useState } from "react";
 import * as xlsx from "xlsx";
 import {
@@ -29,10 +30,8 @@ type Props = {
 type TKind = "summary" | "dates";
 type TFormat = "xlsx" | "csv";
 
-const KINDS: { value: TKind; title: string; desc: string }[] = [
-  { value: "summary", title: "학생별 합계표", desc: "학생마다 출석·지각·조퇴·결석 횟수와 출석률" },
-  { value: "dates", title: "날짜별 전체 출석부", desc: "학생 × 수업 날짜 표, 종이 출석부 모양" },
-];
+// 이름과 설명은 그릴 때 사전(courses:att.dl.kind.<kind>)에서 찾는다.
+const KINDS: TKind[] = ["summary", "dates"];
 
 const saveSheet = (sheet: TSheet, format: TFormat, name: string) => {
   if (format === "xlsx") {
@@ -63,7 +62,7 @@ const AttendanceDownload = (props: Props) => {
         ? buildSummarySheet(props.rows)
         : buildDateSheet(props.rows, props.dates, withNotes);
     const name = safeFileName(
-      `${props.classTitle || "수업"} 출석 ${kind === "summary" ? "합계" : "날짜별"} ${props.periodText}`
+      i18n.t(kind === "summary" ? "courses:att.dl.fileSummary" : "courses:att.dl.fileDates", { title: props.classTitle || i18n.t("courses:c.course"), period: props.periodText })
     );
     saveSheet(sheet, format, name);
     props.onClose();
@@ -74,44 +73,44 @@ const AttendanceDownload = (props: Props) => {
       <button
         type="button"
         className={sheetStyle.sheetDim}
-        aria-label="닫기"
+        aria-label={i18n.t("courses:c.close")}
         onClick={props.onClose}
       />
-      <div className={sheetStyle.sheet} role="dialog" aria-modal="true" aria-label="출석 내려받기">
+      <div className={sheetStyle.sheet} role="dialog" aria-modal="true" aria-label={i18n.t("courses:att.dl.title")}>
         <div className={sheetStyle.sheetHead}>
-          <b>출석 내려받기</b>
-          <button type="button" className={sheetStyle.sheetClose} aria-label="닫기" onClick={props.onClose}>
+          <b>{i18n.t("courses:att.dl.title")}</b>
+          <button type="button" className={sheetStyle.sheetClose} aria-label={i18n.t("courses:c.close")} onClick={props.onClose}>
             ×
           </button>
         </div>
 
-        <div className={sheetStyle.sheetLabel}>무엇을 받을까요</div>
-        <div role="radiogroup" aria-label="받을 표">
+        <div className={sheetStyle.sheetLabel}>{i18n.t("courses:att.dl.what")}</div>
+        <div role="radiogroup" aria-label={i18n.t("courses:att.dl.whichAria")}>
           {KINDS.map((option) => (
             <button
-              key={option.value}
+              key={option}
               type="button"
               role="radio"
-              aria-checked={kind === option.value}
+              aria-checked={kind === option}
               className={style.option}
-              onClick={() => setKind(option.value)}
+              onClick={() => setKind(option)}
             >
               <span className={style.radio} />
               <span>
-                <b>{option.title}</b>
-                <small>{option.desc}</small>
+                <b>{i18n.t(`courses:att.dl.kind.${option}.title`)}</b>
+                <small>{i18n.t(`courses:att.dl.kind.${option}.desc`)}</small>
               </span>
             </button>
           ))}
         </div>
 
-        <div className={sheetStyle.sheetLabel}>기간</div>
+        <div className={sheetStyle.sheetLabel}>{i18n.t("courses:att.dl.period")}</div>
         <AttendancePeriod value={props.period} onChange={props.onChangePeriod} wide />
 
-        <div className={sheetStyle.sheetLabel}>파일</div>
-        <div className={`${style.seg} ${style.wide}`} role="group" aria-label="파일 형식">
+        <div className={sheetStyle.sheetLabel}>{i18n.t("courses:att.dl.file")}</div>
+        <div className={`${style.seg} ${style.wide}`} role="group" aria-label={i18n.t("courses:att.dl.formatAria")}>
           <button type="button" aria-pressed={format === "xlsx"} onClick={() => setFormat("xlsx")}>
-            엑셀
+            {i18n.t("courses:att.dl.excel")}
           </button>
           <button type="button" aria-pressed={format === "csv"} onClick={() => setFormat("csv")}>
             CSV
@@ -121,7 +120,7 @@ const AttendanceDownload = (props: Props) => {
         {kind === "dates" && (
           <label className={style.check}>
             <input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} />
-            사유·메모도 넣기
+            {i18n.t("courses:att.dl.withNotes")}
           </label>
         )}
 
@@ -131,10 +130,10 @@ const AttendanceDownload = (props: Props) => {
           disabled={!props.rows.length}
           onClick={onDownload}
         >
-          {format === "xlsx" ? "엑셀 파일 받기" : "CSV 파일 받기"}
+          {format === "xlsx" ? i18n.t("courses:att.dl.getExcel") : i18n.t("courses:att.dl.getCsv")}
         </button>
         <div className={style.hint}>
-          수업 {props.dates.length}번 · 학생 {props.rows.length}명
+          {i18n.t("courses:att.dl.count", { sessions: props.dates.length, students: props.rows.length })}
         </div>
       </div>
     </div>

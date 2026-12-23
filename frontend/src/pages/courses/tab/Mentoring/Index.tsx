@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { confirmCancelEnrollment } from "../../confirmCancelEnrollment";
 /**
  * @file Mentoring Course View
@@ -61,7 +62,10 @@ import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
 import useSyllabusAltBoard from "./useSyllabusAltBoard";
 import ImportEvaluationFromBoardPopup from "./ImportEvaluationFromBoardPopup";
 import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
-import { courseBoardTabs } from "../courseBoardTabs";
+import { boardBadgeTabName, boardBadgesByKey, courseBoardTabs } from "../courseBoardTabs";
+import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
+import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
+import { BOARD_TAB } from "utils/boardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 import BoardManagePopup from "pages/boards/popup/BoardManage";
 import BoardDuplicateFlow from "pages/boards/popup/BoardDuplicateFlow";
@@ -173,20 +177,20 @@ const CoursePid = (props: Props) => {
     currentSchool?.academyFeatures?.chatEnabled !== false &&
     altBoard.chatEnabled !== false;
 
-  const activeCourseTab = decodeURI(location.hash || "").replace("#", "");
+  const activeCourseTab = courseTabOfHash(location.hash);
 
   const { badges: boardTabBadges, markChatRead, refresh: refreshBoardBadges } =
     useAltBoardBadges(altBoard, {
       chatEnabled: isChatEnabled,
-      activeTab: activeCourseTab,
+      activeTab: boardBadgeTabName(activeCourseTab),
     });
 
   // 구 해시 #보드·#기록 → 연결 여부에 따라 활동 또는 보드(생성)
   useEffect(() => {
-    if (activeCourseTab !== "보드" && activeCourseTab !== "기록") return;
+    if (activeCourseTab !== COURSE_TAB.board && !isLegacyRecordsTab(activeCourseTab)) return;
     if (isAltBoardLoading) return;
-    if (altBoard || activeCourseTab === "기록") {
-      navigate(`${location.pathname}${location.search}#활동`, { replace: true });
+    if (altBoard || isLegacyRecordsTab(activeCourseTab)) {
+      navigate(`${location.pathname}${location.search}#${BOARD_TAB.activities}`, { replace: true });
     }
   }, [
     activeCourseTab,
@@ -333,8 +337,8 @@ const CoursePid = (props: Props) => {
       isSchoolManager(currentUser, syllabus?.school || currentSchool?._id));
 
   const isSyllabusPlanTab =
-    !activeCourseTab || activeCourseTab === "계획서";
-  const isEvaluationTab = activeCourseTab === "평가";
+    !activeCourseTab || activeCourseTab === COURSE_TAB.syllabus;
+  const isEvaluationTab = activeCourseTab === COURSE_TAB.evaluation;
   const syllabusMatchesPid =
     !!syllabus?._id && String(syllabus._id) === String(pid ?? "");
 
@@ -345,25 +349,19 @@ const CoursePid = (props: Props) => {
   });
 
   // 사용자 탭: 수업 문맥이 없어 Alter가 「일반」으로 보고 「이 수업」을 되물었다(#708).
-  const isUsersTab = activeCourseTab === "사용자";
+  const isUsersTab = activeCourseTab === COURSE_TAB.users;
   useRegisterAlterSnapshot({
     enabled: syllabusMatchesPid && !isLoadingSyllabus && isUsersTab,
     pageType: "course",
-    label: syllabus?.classTitle ? `${syllabus.classTitle} · 사용자` : "수업 · 사용자",
+    label: courseUsersAlterLabel(syllabus?.classTitle),
     classTitle: syllabus?.classTitle || "",
     syllabusId: syllabus?._id || pid || "",
     getChatSnapshot: (): TAlterChatSnapshot => {
       const rows = enrollmentListRef.current || [];
       const shown = rows.slice(0, 40);
       return {
-        summary: `수업 「${syllabus?.classTitle || "수업"}」 수강생 ${rows.length}명${
-          syllabus?.limit ? `(정원 ${syllabus.limit}명)` : ""
-        }`,
-        items: shown.map((row: any) => {
-          const fields: Record<string, string> = {};
-          if (row.studentGrade) fields["학년"] = String(row.studentGrade);
-          return { title: String(row.studentName || "학생"), fields };
-        }),
+        summary: courseUsersAlterSummary(syllabus?.classTitle, rows.length, syllabus?.limit),
+        items: shown.map(courseUserAlterItem),
         isPartial: rows.length > shown.length,
         totalCount: rows.length,
       };
@@ -376,9 +374,7 @@ const CoursePid = (props: Props) => {
       syllabusMatchesPid &&
       !isLoadingSyllabus &&
       isEvaluationTab,
-    label: syllabus?.classTitle
-      ? `${syllabus.classTitle} · 평가`
-      : "평가",
+    label: courseEvaluationAlterLabel(syllabus?.classTitle),
     classTitle: syllabus?.classTitle || "",
     syllabusId: syllabus?._id || pid || "",
     formEvaluation: formEvaluationForAlter,
@@ -409,8 +405,8 @@ const CoursePid = (props: Props) => {
     setEnrollmentList([...result.enrollments]);
     setAlterDraftNotice(
       result.applied > 0
-        ? `Alter 초안 ${result.applied}칸을 채웠습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.`
-        : "Alter 초안을 넣을 빈 칸이 없었습니다. 이미 쓴 칸은 그대로 두었습니다."
+        ? i18n.t("courses:mentoring.draftFilled", { n: result.applied })
+        : i18n.t("courses:mentoring.draftNone")
     );
   }, [
     canEditEvaluation,
@@ -439,7 +435,7 @@ const CoursePid = (props: Props) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${syllabus?.classTitle || "evaluation"}_평가양식.csv`;
+    link.download = i18n.t("courses:mentoring.evalCsvFile", { title: syllabus?.classTitle || "evaluation" });
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -490,22 +486,22 @@ const CoursePid = (props: Props) => {
       });
     }
     items.push(
-      { label: "강의실", value: syllabus.classroom || "없음" },
+      { label: i18n.t("courses:meta.classroom"), value: syllabus.classroom || i18n.t("courses:c.none") },
       {
-        label: "시간",
+        label: i18n.t("courses:meta.time"),
         value: _.join(
           syllabus?.time.map((timeBlock: any) => timeBlock.label),
           ", "
         ),
       },
-      { label: "학점", value: String(syllabus.point) },
+      { label: i18n.t("courses:meta.point"), value: String(syllabus.point) },
       {
-        label: "수강/정원",
+        label: i18n.t("courses:meta.countLimit"),
         value: `${enrollmentList.length}/${syllabus.limit}`,
       },
-      { label: "개설자", value: syllabus.userName },
+      { label: i18n.t("courses:meta.owner"), value: syllabus.userName },
       {
-        label: "교사",
+        label: i18n.t("courses:meta.teacher"),
         value: _.join(
           syllabus.teachers?.map((teacher: any) => teacher.userName),
           ", "
@@ -709,14 +705,14 @@ const CoursePid = (props: Props) => {
         textAlign: "center",
       },
       {
-        text: "학년",
+        text: i18n.t("courses:c.grade"),
         key: "studentGrade",
         type: "text",
         textAlign: "center",
         whiteSpace: "pre",
       },
       {
-        text: "이름",
+        text: i18n.t("courses:c.name"),
         key: "studentName",
         type: "text",
         textAlign: "center",
@@ -736,7 +732,7 @@ const CoursePid = (props: Props) => {
   const evaluationHeader = (): TTableHeader[] => {
     const header: TTableHeader[] = [
       {
-        text: "학년",
+        text: i18n.t("courses:c.grade"),
         key: "studentGrade",
         type: "text",
         textAlign: "center",
@@ -744,7 +740,7 @@ const CoursePid = (props: Props) => {
         width: "72px",
       },
       {
-        text: "이름",
+        text: i18n.t("courses:c.name"),
         key: "studentName",
         type: "text",
         textAlign: "center",
@@ -767,15 +763,15 @@ const CoursePid = (props: Props) => {
     header.push(...visibleFormHeaders);
     if (canEditEvaluation) {
       header.push({
-        text: "저장",
+        text: i18n.t("courses:c.save"),
         key: "isModified",
         width: "72px",
         textAlign: "center",
         type: "status",
         status: {
-          false: { text: "저장", color: "gray" },
+          false: { text: i18n.t("courses:c.save"), color: "gray" },
           true: {
-            text: "저장",
+            text: i18n.t("courses:c.save"),
             color: "red",
             onClick: evaluationAction,
           },
@@ -831,7 +827,7 @@ const CoursePid = (props: Props) => {
                               );
                             }}
                           >
-                            수정
+                            {i18n.t("courses:c.edit")}
                           </Button>
                           <Button
                             type={"ghost"}
@@ -843,17 +839,13 @@ const CoursePid = (props: Props) => {
                             onClick={() => {
                               if (
                                 window.confirm(
-                                  `정말 삭제하시겠습니까?${
-                                    enrollmentList.length > 0
-                                      ? " 평가도 함께 삭제됩니다."
-                                      : ""
-                                  }`
+                                  i18n.t(enrollmentList.length > 0 ? "courses:mentoring.confirmDeleteWithEval" : "courses:c.confirmDelete")
                                 ) === true
                               ) {
                                 SyllabusAPI.DSyllabus({ params: { _id: syllabus._id } })
                                   .then(() => {
                                     alert(SUCCESS_MESSAGE);
-                                    navigate("/courses#담당%20수업");
+                                    navigate(courseListPath(COURSE_LIST_TAB.mentoring));
                                   })
                                   .catch((err) => {
                                     ALERT_ERROR(err);
@@ -863,7 +855,7 @@ const CoursePid = (props: Props) => {
                               }
                             }}
                           >
-                            삭제
+                            {i18n.t("courses:c.delete")}
                           </Button>
                         </>
                       )}
@@ -871,8 +863,8 @@ const CoursePid = (props: Props) => {
                         <div
                           className={`btn ${style.print_btn}`}
                           onClick={() => setShowBoardManagePopup(true)}
-                          title="보드 설정"
-                          aria-label="보드 설정"
+                          title={i18n.t("courses:mentoring.boardSettings")}
+                          aria-label={i18n.t("courses:mentoring.boardSettings")}
                         >
                           <Svg type="settings" width="20px" height="20px" />
                         </div>
@@ -882,7 +874,7 @@ const CoursePid = (props: Props) => {
                         onClick={() => {
                           printPage(syllabus?.classTitle);
                         }}
-                        title="인쇄"
+                        title={i18n.t("courses:c.print")}
                       >
                         <Svg type={"print"} />
                       </div>
@@ -901,18 +893,18 @@ const CoursePid = (props: Props) => {
               <div style={{ marginTop: "12px" }}>
               <Tab
                 align="flex-start"
-                defaultTab="계획서"
-                badges={boardTabBadges}
+                defaultTab={COURSE_TAB.syllabus}
+                badges={boardBadgesByKey(boardTabBadges)}
                 onTabChange={(tabKey) => {
-                  if (tabKey === "채팅") markChatRead();
-                  if (tabKey === "활동" || tabKey === "문서") {
+                  if (tabKey === BOARD_TAB.chat) markChatRead();
+                  if (tabKey === BOARD_TAB.activities || tabKey === BOARD_TAB.docs) {
                     refreshBoardBadges();
                   }
                 }}
-                items={{
-                  계획서: (
+                items={[
+                  courseTab(COURSE_TAB.syllabus,
                     <>
-                      <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>계획서</div>
+                      <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.syllabus")}</div>
                       <EditorParser
                         type="syllabus"
                         auth="view"
@@ -926,8 +918,8 @@ const CoursePid = (props: Props) => {
                     : boardFeatureEnabled &&
                         isMentor &&
                         !isAltBoardLoading
-                      ? {
-                          보드: (
+                      ? [
+                          courseTab(COURSE_TAB.board,
                             <div style={{ marginTop: "16px" }}>
                               <SyllabusBoardCreatePanel
                                 isCreating={isAltBoardCreating}
@@ -935,7 +927,7 @@ const CoursePid = (props: Props) => {
                                   const created = await createBoard();
                                   if (created) {
                                     navigate(
-                                      `${location.pathname}${location.search}#활동`,
+                                      `${location.pathname}${location.search}#${BOARD_TAB.activities}`,
                                       { replace: true }
                                     );
                                   }
@@ -943,9 +935,9 @@ const CoursePid = (props: Props) => {
                               />
                             </div>
                           ),
-                        }
-                      : {}),
-                  사용자: (
+                        ]
+                      : []),
+                  courseTab(COURSE_TAB.users,
                     <UsersTab
                       syllabusId={pid ?? ""} classTitle={syllabus?.classTitle ?? ""}
                       isMentor={isMentor}
@@ -968,8 +960,8 @@ const CoursePid = (props: Props) => {
                     />
                   ),
                   ...(isMentor
-                    ? {
-                        평가: (
+                    ? [
+                        courseTab(COURSE_TAB.evaluation,
                           <div style={{ marginTop: "16px" }}>
                             {alterDraftNotice ? (
                               <div
@@ -986,7 +978,7 @@ const CoursePid = (props: Props) => {
                               </div>
                             ) : null}
                             <EvaluationToolbar
-                              title="평가"
+                              title={i18n.t("courses:tab.evaluation")}
                               count={
                                 !isEnrollmentsLoading
                                   ? filteredEnrollments.length
@@ -1025,7 +1017,7 @@ const CoursePid = (props: Props) => {
                                     fontSize: "14px",
                                   }}
                                 >
-                                  조건에 맞는 학생이 없습니다.
+                                  {i18n.t("courses:mentoring.noMatch")}
                                 </div>
                               ) : (
                                 <div style={{ paddingTop: 12 }}>
@@ -1065,9 +1057,9 @@ const CoursePid = (props: Props) => {
                             </EvaluationToolbar>
                           </div>
                         ),
-                      }
-                    : {}),
-                }}
+                      ]
+                    : []),
+                ]}
               />
               </div>
             </div>
@@ -1079,7 +1071,7 @@ const CoursePid = (props: Props) => {
       {confirmStatusPopupActive && (
         <Popup
           setState={setConfirmStatusPopupActive}
-          title="승인 상태"
+          title={i18n.t("courses:c.confirmTitle")}
           closeBtn
         >
           <MentoringTable
@@ -1095,28 +1087,28 @@ const CoursePid = (props: Props) => {
                 whiteSpace: "pre",
               },
               {
-                text: "교사 ID",
+                text: i18n.t("courses:c.teacherId"),
                 key: "userId",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre",
               },
               {
-                text: "교사 이름",
+                text: i18n.t("courses:c.teacherName"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre",
               },
               {
-                text: "상태",
+                text: i18n.t("courses:c.status"),
                 key: "confirmed",
                 width: "120px",
                 textAlign: "center",
                 type: "status",
                 status: {
                   false: {
-                    text: "미승인",
+                    text: i18n.t("courses:c.notConfirmed"),
                     color: "red",
                     onClick: (e: any) => {
                       if (e._id === currentUser._id) {
@@ -1134,13 +1126,13 @@ const CoursePid = (props: Props) => {
                     },
                   },
                   true: {
-                    text: "승인됨",
+                    text: i18n.t("courses:c.confirmed"),
                     color: "green",
                     onClick: (e: any) => {
                       if (e._id === currentUser._id) {
                         if (syllabus?.count !== 0)
                           alert(
-                            "수강신청한 학생이 있으면 승인을 취소할 수 없습니다."
+                            i18n.t("courses:c.cantCancelConfirm")
                           );
                         else {
                           SyllabusAPI.UCancleConfirmSyllabus({
@@ -1213,7 +1205,7 @@ const CoursePid = (props: Props) => {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="초대 취소"
+          title={i18n.t("courses:users.uninvite")}
           contentScroll
         >
           <div>
@@ -1233,7 +1225,7 @@ const CoursePid = (props: Props) => {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("courses:c.ok")}
                 </Button>
               </div>
             )}

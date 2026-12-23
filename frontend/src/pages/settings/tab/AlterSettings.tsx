@@ -2,26 +2,15 @@
  * 설정 › Alter: 기억·스킬·예약 실행·구글 연결·AI 앱 연결을 한 화면에서 칸으로 나눠 보여 준다.
  * 칸마다 주소(?tab=memory 등)가 따로 있어 바로 열 수 있다.
  */
+import i18n from "i18n";
 import { KeyboardEvent, ReactNode, useRef } from "react";
 import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
 import { ALTER_TABS, AlterTab } from "../settingsTab";
 
-export const ALTER_TAB_LABELS: Record<AlterTab, string> = {
-  memory: "기억",
-  skills: "스킬",
-  routine: "예약 실행",
-  connections: "구글 연결",
-  mcp: "AI 앱 연결",
-};
+export const alterTabLabel = (tab: AlterTab) => i18n.t(`settings:alterTab.${tab}` as const);
 
-const ALTER_TAB_HINTS: Record<AlterTab, string> = {
-  memory: "답할 때 참고할 내 선호와 맥락",
-  skills: "자주 하는 일을 절차로 적어 두기",
-  routine: "정한 때에 Alter가 대신 살펴보기",
-  connections: "내 구글 캘린더·드라이브를 Alter에",
-  mcp: "외부 AI 앱이 Altsis 업무를 읽게",
-};
+const alterTabHint = (tab: AlterTab) => i18n.t(`settings:alterTabHint.${tab}` as const);
 
 type Props = {
   active: AlterTab;
@@ -68,8 +57,7 @@ const AlterSettings = ({ active, onSelect, children }: Props) => {
         <div>
           <h1 className={style.alter_title}>Alter</h1>
           <p className={style.alter_lead}>
-            Altsis 안의 AI 도우미 Alter가 무엇을 기억하고, 어떤 절차로 일하고,
-            어디와 연결될지 정합니다.
+            {i18n.t("settings:alter.lead")}
           </p>
         </div>
       </header>
@@ -77,7 +65,7 @@ const AlterSettings = ({ active, onSelect, children }: Props) => {
       <div
         className={style.alter_tabs}
         role="tablist"
-        aria-label="Alter 설정"
+        aria-label={i18n.t("settings:alter.tabsAria")}
         onKeyDown={onKeyDown}
       >
         {ALTER_TABS.map((tab) => {
@@ -94,13 +82,13 @@ const AlterSettings = ({ active, onSelect, children }: Props) => {
               aria-selected={selected}
               aria-controls="alter-panel"
               tabIndex={selected ? 0 : -1}
-              title={ALTER_TAB_HINTS[tab]}
+              title={alterTabHint(tab)}
               className={`${style.alter_tab} ${
                 selected ? style.alter_tab_active : ""
               }`}
               onClick={() => onSelect(tab)}
             >
-              {ALTER_TAB_LABELS[tab]}
+              {alterTabLabel(tab)}
             </button>
           );
         })}

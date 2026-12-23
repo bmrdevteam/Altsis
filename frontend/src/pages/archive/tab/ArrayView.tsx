@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
@@ -365,7 +366,7 @@ const One = (props: Props) => {
     let arr: any = [];
     if (showName) {
       arr.push({
-        text: "이름",
+        text: i18n.t("pages:archive.col.name"),
         whiteSpace: "pre",
         key: "_id",
         type: "status",
@@ -419,7 +420,7 @@ const One = (props: Props) => {
       }
       if (value.length > full.length) {
         if (archiveList.length === 0) {
-          alert("학생을 먼저 선택해주세요");
+          alert(i18n.t("pages:archive.pickStudentFirst"));
           setIsLoading(true);
           return;
         }
@@ -444,7 +445,7 @@ const One = (props: Props) => {
 
     if (newRows.length > 0) {
       if (archiveList.length === 0) {
-        alert("학생을 먼저 선택해주세요");
+        alert(i18n.t("pages:archive.pickStudentFirst"));
         setIsLoading(true);
         return;
       }
@@ -526,7 +527,7 @@ const One = (props: Props) => {
             void openExcelBulk();
           }}
         >
-          엑셀 파일로 수정
+          {i18n.t("pages:archive.editByExcel")}
         </Button>
       )}
       {canEditItem && archiveList.length !== 0 && hasChanges && (
@@ -544,11 +545,11 @@ const One = (props: Props) => {
             setIsUpdating(true);
           }}
         >
-          {`변경 사항 저장 (${changedCount}명)`}
+          {i18n.t("pages:archive.saveChangesN", { n: changedCount })}
         </Button>
       )}
       {canEditItem && (
-        <div style={{ marginTop: "12px" }}>※ 이름을 선택하지 않고 입력한 값은 모든 사용자에게 일괄로 적용됩니다.</div>
+        <div style={{ marginTop: "12px" }}>{i18n.t("pages:archive.bulkApplyNote")}</div>
       )}
       <div style={{ marginTop: "12px" }}>
         <Table
@@ -556,7 +557,7 @@ const One = (props: Props) => {
           control
           searchValue={keyword}
           onSearchChange={props.onSearchChange}
-          searchPlaceholder="이름, 필드값 검색"
+          searchPlaceholder={i18n.t("pages:archive.searchNameField")}
           onChange={canEditItem ? applyTableChange : undefined}
           type="object-array"
           data={displayedRows}
@@ -569,8 +570,8 @@ const One = (props: Props) => {
           <div>
             <p>
               {isUpdating
-                ? "저장 중입니다."
-                : `저장이 완료되었습니다 (성공: ${savedCount}, 실패: ${updatingLogs.length})`}
+                ? i18n.t("pages:archive.saving")
+                : i18n.t("pages:archive.savedCount", { ok: savedCount, fail: updatingLogs.length })}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -582,7 +583,7 @@ const One = (props: Props) => {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
+                title={i18n.t("pages:archive.unsaved")}
                 description={updatingLogs.join("\n")}
               />
             )}

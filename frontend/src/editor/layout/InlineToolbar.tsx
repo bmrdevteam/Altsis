@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useLayoutEffect, useRef, useState, useEffect } from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
@@ -161,7 +162,7 @@ const InlineToolbar = () => {
             onMouseLeave={btnLeave}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => runRichTextCommand("bold")}
-            title="굵게 (Ctrl+B)"
+            title={i18n.t("editor:inline.bold")}
           >
             <strong>B</strong>
           </button>
@@ -171,7 +172,7 @@ const InlineToolbar = () => {
             onMouseLeave={btnLeave}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => runRichTextCommand("italic")}
-            title="기울임 (Ctrl+I)"
+            title={i18n.t("editor:inline.italic")}
           >
             <em>I</em>
           </button>
@@ -181,7 +182,7 @@ const InlineToolbar = () => {
             onMouseLeave={btnLeave}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => runRichTextCommand("underline")}
-            title="밑줄 (Ctrl+U)"
+            title={i18n.t("editor:inline.underline")}
           >
             <u>U</u>
           </button>
@@ -206,7 +207,7 @@ const InlineToolbar = () => {
         onClick={() => {
           if (blockIndex > 0) moveBlock(blockIndex, blockIndex - 1);
         }}
-        title="위로 이동"
+        title={i18n.t("editor:inline.up")}
       >
         <Svg type="arrowUp" width="14px" height="14px" />
       </button>
@@ -225,7 +226,7 @@ const InlineToolbar = () => {
           if (blockIndex < blocks.length - 1)
             moveBlock(blockIndex, blockIndex + 1);
         }}
-        title="아래로 이동"
+        title={i18n.t("editor:inline.down")}
       >
         <Svg type="arrowDown" width="14px" height="14px" />
       </button>
@@ -234,7 +235,7 @@ const InlineToolbar = () => {
         onMouseEnter={btnHover}
         onMouseLeave={btnLeave}
         onClick={() => duplicateBlock(selectedBlockId)}
-        title="복제"
+        title={i18n.t("editor:c.duplicate")}
       >
         <Svg type="paste" width="14px" height="14px" />
       </button>
@@ -243,7 +244,7 @@ const InlineToolbar = () => {
         onMouseEnter={btnHover}
         onMouseLeave={btnLeave}
         onClick={() => removeBlock(selectedBlockId)}
-        title="삭제"
+        title={i18n.t("editor:c.delete")}
       >
         <Svg type="trash" width="14px" height="14px" />
       </button>

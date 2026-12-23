@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /** 알림·리마인더 시간 표시 (종 메뉴와 일정 패널이 함께 쓴다) */
 
 /**
@@ -19,10 +20,10 @@ export function formatNotificationTime(date: Date | string): string {
   const diffHour = Math.floor(diffMs / 3600000);
   const diffDay = Math.floor(diffMs / 86400000);
 
-  if (diffMin < 1) return "방금";
-  if (diffMin < 60) return `${diffMin}분 전`;
-  if (diffHour < 24) return `${diffHour}시간 전`;
-  if (diffDay < 7) return `${diffDay}일 전`;
+  if (diffMin < 1) return i18n.t("common:rel.justNow");
+  if (diffMin < 60) return i18n.t("common:rel.minAgo", { n: diffMin });
+  if (diffHour < 24) return i18n.t("common:rel.hourAgo", { n: diffHour });
+  if (diffDay < 7) return i18n.t("common:rel.dayAgo", { n: diffDay });
 
   const month = d.getMonth() + 1;
   const day = d.getDate();
@@ -41,33 +42,35 @@ export function formatTimeUntil(date: Date | string): string {
   const d = new Date(date);
   const diffMs = d.getTime() - now.getTime();
 
-  if (diffMs <= 0) return "지금";
+  if (diffMs <= 0) return i18n.t("common:rel.now");
 
   const diffMin = Math.floor(diffMs / 60000);
   const diffHour = Math.floor(diffMs / 3600000);
 
-  if (diffMin < 1) return "1분 이내";
-  if (diffMin < 60) return `${diffMin}분 후`;
+  if (diffMin < 1) return i18n.t("common:rel.within1Min");
+  if (diffMin < 60) return i18n.t("common:rel.inMin", { n: diffMin });
   if (diffHour < 24) {
     const remainMin = diffMin % 60;
-    if (remainMin === 0) return `${diffHour}시간 후`;
-    return `${diffHour}시간 ${remainMin}분 후`;
+    if (remainMin === 0) return i18n.t("common:rel.inHour", { n: diffHour });
+    return i18n.t("common:rel.inHourMin", { h: diffHour, m: remainMin });
   }
 
   const month = d.getMonth() + 1;
   const day = d.getDate();
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${month}/${day} ${ampm} ${h12}:${minute}`;
+  return `${month}/${day} ${clockText(d)}`;
 }
 
+/**
+ * 12시간제 시각. 한국어 「오전 10:30」, 영어 「10:30 AM」.
+ * 오전·오후는 사전에서 찾는다: Intl의 오전·오후 글자는 실행 환경의 ICU에 따라 달라져(「AM 12:05」) 믿을 수 없다.
+ */
+const clockText = (d: Date): string => {
+  const hours = d.getHours();
+  const half = i18n.t(hours < 12 ? "common:cal.time.am" : "common:cal.time.pm");
+  const clock = `${hours % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return i18n.t("common:cal.time.at", { half, clock });
+};
+
 export function formatEventTime(date: Date | string): string {
-  const d = new Date(date);
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${ampm} ${h12}:${minute}`;
+  return clockText(new Date(date));
 }

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import { Editor } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -36,7 +37,7 @@ const ImageToolbar = ({ editor }: Props) => {
     <div
       className={style.toolbarButtons}
       role="toolbar"
-      aria-label="이미지 도구"
+      aria-label={i18n.t("editor:img.tools")}
       onMouseDown={(e) => e.preventDefault()}
     >
       <UndoRedoButtons editor={editor} />
@@ -46,30 +47,30 @@ const ImageToolbar = ({ editor }: Props) => {
         className={`${style.linkBubbleBtn} ${
           (attrs.align || "left") === "left" ? style.linkBubbleBtnActive : ""
         }`}
-        title="왼쪽"
+        title={i18n.t("editor:c.left")}
         onClick={() => updateAttrs({ align: "left" })}
       >
-        왼쪽
+        {i18n.t("editor:c.left")}
       </button>
       <button
         type="button"
         className={`${style.linkBubbleBtn} ${
           attrs.align === "center" ? style.linkBubbleBtnActive : ""
         }`}
-        title="가운데"
+        title={i18n.t("editor:c.center")}
         onClick={() => updateAttrs({ align: "center" })}
       >
-        가운데
+        {i18n.t("editor:c.center")}
       </button>
       <button
         type="button"
         className={`${style.linkBubbleBtn} ${
           attrs.align === "right" ? style.linkBubbleBtnActive : ""
         }`}
-        title="오른쪽"
+        title={i18n.t("editor:c.right")}
         onClick={() => updateAttrs({ align: "right" })}
       >
-        오른쪽
+        {i18n.t("editor:c.right")}
       </button>
       <span className={style.tableBubbleDivider} />
       {editingField ? (
@@ -77,7 +78,7 @@ const ImageToolbar = ({ editor }: Props) => {
           className={style.imageBubbleInput}
           value={fieldDraft}
           autoFocus
-          placeholder={editingField === "alt" ? "대체 텍스트" : "캡션"}
+          placeholder={i18n.t(editingField === "alt" ? "editor:img.alt" : "editor:img.caption")}
           onChange={(e) => setFieldDraft(e.target.value)}
           onMouseDown={(e) => e.stopPropagation()}
           onBlur={commitField}
@@ -112,7 +113,7 @@ const ImageToolbar = ({ editor }: Props) => {
               setEditingField("caption");
             }}
           >
-            캡션
+            {i18n.t("editor:img.caption")}
           </button>
         </>
       )}
@@ -123,7 +124,7 @@ const ImageToolbar = ({ editor }: Props) => {
           editor.chain().focus().deleteSelection().run();
         }}
       >
-        삭제
+        {i18n.t("editor:c.delete")}
       </button>
     </div>
   );

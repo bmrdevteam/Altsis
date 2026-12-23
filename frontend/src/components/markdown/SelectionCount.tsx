@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { selectedTextOf } from "./extensions/selectionShare";
@@ -27,7 +29,7 @@ const SelectionCount = ({ editor }: Props) => {
   if (count === 0) return null;
   return (
     <span className={style.selectionCount}>
-      고름 {count.toLocaleString("ko-KR")}자
+      {i18n.t("editor:doc.selected", { n: count.toLocaleString(intlLocale()) })}
     </span>
   );
 };

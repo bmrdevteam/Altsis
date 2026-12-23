@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 
 type Props = {
@@ -24,12 +25,12 @@ const SyllabusBoardCreatePanel = ({ isCreating, onCreate }: Props) => {
           lineHeight: 1.6,
         }}
       >
-        이 수업에 연결된 보드가 없습니다.
+        {i18n.t("courses:boardPanel.none")}
         <br />
-        보드를 만들면 활동·문서·채팅 탭이 추가됩니다.
+        {i18n.t("courses:boardPanel.hint")}
       </p>
       <Button type="ghost" onClick={onCreate} disabled={isCreating}>
-        {isCreating ? "생성 중..." : "수업 보드 만들기"}
+        {isCreating ? i18n.t("courses:boardPanel.creating") : i18n.t("courses:boardPanel.create")}
       </Button>
     </div>
   );

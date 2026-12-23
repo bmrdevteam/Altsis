@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import Svg from "../../assets/svg/Svg";
@@ -48,9 +49,9 @@ const HeaderButton = ({
 
 function formatSavedAgo(savedAt: number, now: number) {
   const sec = Math.max(0, Math.floor((now - savedAt) / 1000));
-  if (sec < 60) return "방금 전";
+  if (sec < 60) return i18n.t("editor:ago.now");
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}분 전`;
+  if (min < 60) return i18n.t("editor:ago.min", { n: min });
   const d = new Date(savedAt);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
@@ -72,12 +73,12 @@ const SaveStatus = () => {
   let text = "";
   let tone = "";
   if (isSaving) {
-    text = "저장 중…";
+    text = i18n.t("editor:form.saving");
   } else if (isDirty) {
-    text = "저장 안 된 변경 있음";
+    text = i18n.t("editor:form.unsaved");
     tone = style.dirty;
   } else if (lastSavedAt) {
-    text = `저장됨 · ${formatSavedAgo(lastSavedAt, now)}`;
+    text = i18n.t("editor:form.savedAgo", { ago: formatSavedAgo(lastSavedAt, now) });
   }
 
   return (
@@ -123,8 +124,8 @@ const Header = () => {
           type="button"
           className={`${style.header_button} ${style.tool}`}
           onClick={() => navigate(`/admin/forms`)}
-          aria-label="양식 목록으로"
-          title="양식 목록으로"
+          aria-label={i18n.t("editor:form.toList")}
+          title={i18n.t("editor:form.toList")}
         >
           <Svg type={"arrowLeft"} width="20px" height="20px" />
         </button>
@@ -134,27 +135,27 @@ const Header = () => {
 
         <div className={style.header_actions}>
           <HeaderButton
-            label="실행 취소"
+            label={i18n.t("editor:c.undo")}
             shortcut={`${MOD}Z`}
             icon="undo"
             onClick={handleUndo}
             disabled={!canUndo}
           />
           <HeaderButton
-            label="다시 실행"
+            label={i18n.t("editor:c.redo")}
             shortcut={isMac ? "⌘⇧Z" : "Ctrl+Shift+Z"}
             icon="redo"
             onClick={redo}
             disabled={!canRedo}
           />
           <HeaderButton
-            label={mode === "preview" ? "편집으로 돌아가기" : "미리보기"}
+            label={i18n.t(mode === "preview" ? "editor:form.backToEdit" : "editor:c.preview")}
             icon={mode === "preview" ? "edit" : "preview"}
             onClick={toggleMode}
             active={mode === "preview"}
           />
           <HeaderButton
-            label={isSaving ? "저장 중" : "저장"}
+            label={i18n.t(isSaving ? "editor:form.savingShort" : "editor:c.save")}
             shortcut={`${MOD}S`}
             icon="save"
             onClick={() => saveForm(FormAPI)}
@@ -162,13 +163,13 @@ const Header = () => {
             className={`${style.save} ${isDirty ? style.save_dirty : ""}`}
           />
           <HeaderButton
-            label="양식 설정"
+            label={i18n.t("editor:form.settings")}
             icon="settings"
             onClick={() => setSettingsPopupActive(true)}
           />
           {mode === "edit" && (
             <HeaderButton
-              label={sidebarOpen ? "사이드바 닫기" : "사이드바 열기"}
+              label={i18n.t(sidebarOpen ? "editor:form.sidebarClose" : "editor:form.sidebarOpen")}
               shortcut={`${MOD}\\`}
               icon="menu"
               onClick={toggleSidebar}

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TBoard } from "types/board";
 
 /** 보드·수업 메타에서 표시용 시즌 문자열 */
@@ -30,7 +31,7 @@ export const isSchoolOnlyBoard = (board: TBoard): boolean => {
  */
 export const getBoardScopeLabel = (board: TBoard): string => {
   const season = getBoardSeasonLabel(board);
-  if (board.scope === "season") return season || "시즌";
+  if (board.scope === "season") return season || i18n.t("common:util.scopeSeason");
   if ((board.syllabus || board.syllabusMeta) && season) return season;
-  return "학교";
+  return i18n.t("common:util.scopeSchool");
 };

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   TAiLibraryItem,
   TAiLibraryKind,
@@ -32,24 +33,24 @@ export const ALL_SKILLS_TONE: TLibraryChipTone = "All";
 
 export const LIBRARY_SKILL_LABELS: Array<{
   id: TAlterSkillId;
-  label: string;
+  labelKey: `pages:alterLibrary.skill.${"chat" | "syllabus" | "evaluation" | "archive" | "document" | "documentReview" | "formResponse" | "activity" | "form" | "grade" | "search"}`;
   tone: TLibraryChipTone;
 }> = [
-  { id: "chat", label: "챗봇", tone: "Closed" },
-  { id: "syllabus-draft", label: "수업", tone: "Direct" },
-  { id: "evaluation-draft", label: "평가", tone: "Pending" },
-  { id: "archive-draft", label: "기록", tone: "Draft" },
-  { id: "document-draft", label: "문서", tone: "Optional" },
-  { id: "document-review", label: "문서 점검", tone: "Scheduled" },
-  { id: "form-response-draft", label: "응답", tone: "Submitted" },
-  { id: "activity-draft", label: "활동", tone: "Activity" },
-  { id: "form-draft", label: "양식", tone: "Form" },
-  { id: "assessment-grade", label: "채점", tone: "Grade" },
-  { id: "search", label: "검색", tone: "All" },
+  { id: "chat", labelKey: "pages:alterLibrary.skill.chat", tone: "Closed" },
+  { id: "syllabus-draft", labelKey: "pages:alterLibrary.skill.syllabus", tone: "Direct" },
+  { id: "evaluation-draft", labelKey: "pages:alterLibrary.skill.evaluation", tone: "Pending" },
+  { id: "archive-draft", labelKey: "pages:alterLibrary.skill.archive", tone: "Draft" },
+  { id: "document-draft", labelKey: "pages:alterLibrary.skill.document", tone: "Optional" },
+  { id: "document-review", labelKey: "pages:alterLibrary.skill.documentReview", tone: "Scheduled" },
+  { id: "form-response-draft", labelKey: "pages:alterLibrary.skill.formResponse", tone: "Submitted" },
+  { id: "activity-draft", labelKey: "pages:alterLibrary.skill.activity", tone: "Activity" },
+  { id: "form-draft", labelKey: "pages:alterLibrary.skill.form", tone: "Form" },
+  { id: "assessment-grade", labelKey: "pages:alterLibrary.skill.grade", tone: "Grade" },
+  { id: "search", labelKey: "pages:alterLibrary.skill.search", tone: "All" },
 ];
 
 export const skillLabel = (id: string) =>
-  LIBRARY_SKILL_LABELS.find((s) => s.id === id)?.label || id;
+  ((key) => (key ? i18n.t(key) : id))(LIBRARY_SKILL_LABELS.find((s) => s.id === id)?.labelKey);
 
 export const skillTone = (id: string): TLibraryChipTone =>
   LIBRARY_SKILL_LABELS.find((s) => s.id === id)?.tone || "Optional";
@@ -58,13 +59,13 @@ export const isSchoolOfficialItem = (item: TAiLibraryItem) =>
   !item.visibility || item.visibility === "school";
 
 export const visibilityLabel = (item: TAiLibraryItem) => {
-  if (item.visibility === "personal") return "내 자료";
-  if (item.visibility === "shared") return "공유";
-  return "학교";
+  if (item.visibility === "personal") return i18n.t("pages:alterLibrary.vis.personal");
+  if (item.visibility === "shared") return i18n.t("pages:alterLibrary.vis.shared");
+  return i18n.t("pages:alterLibrary.vis.school");
 };
 
 export const kindLabel = (kind: TAiLibraryKind) =>
-  kind === "instruction" ? "지침" : "학습정보";
+  kind === "instruction" ? i18n.t("pages:alterLibrary.kind.instruction") : i18n.t("pages:alterLibrary.kind.learning");
 
 export const filterLibraryItems = (
   items: TAiLibraryItem[],

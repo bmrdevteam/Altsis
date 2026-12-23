@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useState, useRef, useEffect } from "react";
 
 import Input from "components/input/Input";
@@ -29,7 +30,7 @@ const EmailEditPopup = (props: {
   const updateHandler = async () => {
     try {
       if (emailRef.current !== "" && !validate("email", emailRef.current)) {
-        return alert("이메일 형식에 맞지 않습니다.");
+        return alert(i18n.t("settings:user.emailInvalid"));
       }
       const { email } = await UserAPI.UUserEmail({
         params: { uid: currentUser._id },
@@ -47,20 +48,20 @@ const EmailEditPopup = (props: {
 
   return (
     <Popup
-      title="이메일 수정"
+      title={i18n.t("settings:user.editEmail")}
       setState={props.setPopupActive}
       closeBtn
       footer={
         <Button type="ghost" onClick={updateHandler}>
-          수정
+          {i18n.t("settings:user.edit")}
         </Button>
       }
     >
       <div className={style.popup_content}>
         <Input
           appearence="flat"
-          label="이메일"
-          placeholder="이메일을 입력해주세요"
+          label={i18n.t("settings:user.email")}
+          placeholder={i18n.t("settings:user.emailPlaceholder")}
           type="string"
           onChange={(e: any) => {
             emailRef.current = e.target.value;
@@ -89,7 +90,7 @@ const TelEditPopup = (props: {
   const updateHandler = async () => {
     try {
       if (telRef.current !== "" && !validate("tel", telRef.current)) {
-        return alert("전화번호 형식에 맞지 않습니다.");
+        return alert(i18n.t("settings:user.telInvalid"));
       }
       const { tel } = await UserAPI.UUserTel({
         params: { uid: currentUser._id },
@@ -107,20 +108,20 @@ const TelEditPopup = (props: {
 
   return (
     <Popup
-      title="전화번호 수정"
+      title={i18n.t("settings:user.editTel")}
       setState={props.setPopupActive}
       closeBtn
       footer={
         <Button type="ghost" onClick={updateHandler}>
-          수정
+          {i18n.t("settings:user.edit")}
         </Button>
       }
     >
       <div className={style.popup_content}>
         <Input
           appearence="flat"
-          label="전화번호"
-          placeholder="전화번호를 입력해주세요"
+          label={i18n.t("settings:user.tel")}
+          placeholder={i18n.t("settings:user.telPlaceholder")}
           type="string"
           onChange={(e: any) => {
             telRef.current = e.target.value;
@@ -152,11 +153,11 @@ const UserSettings = () => {
   ) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (!e.target.files[0].type.match(correctForm)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("settings:user.fileType"));
       return;
     }
     if (e.target.files[0].size > 2 * 1024 * 1024) {
-      alert("크기가 2MB 이하인 사진만 등록할 수 있습니다.");
+      alert(i18n.t("settings:user.fileSize"));
       return;
     }
 
@@ -174,7 +175,7 @@ const UserSettings = () => {
   return (
     <>
       <div className={style.settings_container}>
-        <div className={style.container_title}>사용자 정보</div>
+        <div className={style.container_title}>{i18n.t("settings:section.user")}</div>
 
         <div className={style.profile_card}>
           <div className={style.profile_card_left}>
@@ -192,7 +193,7 @@ const UserSettings = () => {
                 className={style.profile_overlay}
                 onClick={handleProfileUploadButtonClick}
               >
-                변경
+                {i18n.t("settings:user.change")}
               </div>
               <input
                 type="file"
@@ -211,7 +212,7 @@ const UserSettings = () => {
 
         <div className={style.form_row_end}>
           <Input
-            label="이메일"
+            label={i18n.t("settings:user.email")}
             appearence="flat"
             defaultValue={currentUser.email}
             disabled
@@ -222,12 +223,12 @@ const UserSettings = () => {
               setEmailEditPopupActive(true);
             }}
           >
-            수정
+            {i18n.t("settings:user.edit")}
           </Button>
         </div>
         <div className={style.form_row_end}>
           <Input
-            label="전화번호"
+            label={i18n.t("settings:user.tel")}
             appearence="flat"
             defaultValue={currentUser.tel}
             disabled
@@ -238,7 +239,7 @@ const UserSettings = () => {
               setTelEditPopupActive(true);
             }}
           >
-            수정
+            {i18n.t("settings:user.edit")}
           </Button>
         </div>
 

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Node, mergeAttributes } from "@tiptap/core";
 
 declare module "@tiptap/core" {
@@ -84,7 +85,7 @@ export const InlineCheckbox = Node.create({
       input.setAttribute("data-inline-checkbox", "");
       input.checked = !!node.attrs.checked;
       input.contentEditable = "false";
-      input.title = "클릭하여 체크/해제";
+      input.title = i18n.t("editor:check.toggle");
 
       const onChange = () => {
         if (!editor.isEditable || typeof getPos !== "function") {

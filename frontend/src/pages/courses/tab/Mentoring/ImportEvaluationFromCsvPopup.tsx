@@ -1,6 +1,8 @@
+import i18n from "i18n";
 import { useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { Trans } from "react-i18next";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import { TFormEvaluation } from "types/seasons";
@@ -131,7 +133,7 @@ const ImportEvaluationFromCsvPopup = ({
     reader.onload = (ev) => {
       const text = ev.target?.result as string;
       if (!text) {
-        setParseError("파일을 읽을 수 없습니다.");
+        setParseError(i18n.t("courses:imp.cantRead"));
         return;
       }
 
@@ -141,7 +143,7 @@ const ImportEvaluationFromCsvPopup = ({
       );
       if (rows.length === 0) {
         setParseError(
-          "유효한 행이 없습니다. 첫 행에 ID(또는 studentId) 열이 있는지 확인하세요."
+          i18n.t("courses:imp.noRows")
         );
         return;
       }
@@ -153,11 +155,11 @@ const ImportEvaluationFromCsvPopup = ({
 
   const handleImport = async () => {
     if (parsedRows.length === 0) {
-      alert("CSV 파일을 선택해주세요.");
+      alert(i18n.t("courses:imp.pickCsv"));
       return;
     }
     if (!preview || preview.willFill === 0) {
-      alert("채울 빈 칸이 없습니다.");
+      alert(i18n.t("courses:imp.nothingToFill"));
       return;
     }
 
@@ -174,12 +176,12 @@ const ImportEvaluationFromCsvPopup = ({
       });
       alert(
         [
-          "가져오기 완료",
-          `채움: ${result.filled}`,
-          `기존 유지: ${result.skippedExisting}`,
-          `값 없음: ${result.skippedNoValue}`,
-          `알 수 없는 ID: ${result.skippedUnknownStudent}`,
-          `알 수 없는 열: ${result.skippedUnknownLabel}`,
+          i18n.t("courses:imp.done"),
+          i18n.t("courses:imp.filled", { n: result.filled }),
+          i18n.t("courses:imp.kept", { n: result.skippedExisting }),
+          i18n.t("courses:imp.noValue", { n: result.skippedNoValue }),
+          i18n.t("courses:imp.unknownId", { n: result.skippedUnknownStudent }),
+          i18n.t("courses:imp.unknownColumn", { n: result.skippedUnknownLabel }),
         ].join("\n")
       );
       setState(false);
@@ -193,7 +195,7 @@ const ImportEvaluationFromCsvPopup = ({
 
   return (
     <Popup
-      title="CSV로 평가 가져오기"
+      title={i18n.t("courses:imp.csvTitle")}
       setState={setState}
       closeBtn
       style={{ maxWidth: 560, width: "100%" }}
@@ -201,14 +203,14 @@ const ImportEvaluationFromCsvPopup = ({
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <Button type="ghost" onClick={() => setState(false)} disabled={submitting}>
-            취소
+            {i18n.t("courses:c.cancel")}
           </Button>
           <Button
             type="ghost"
             onClick={handleImport}
             disabled={submitting || !preview || preview.willFill === 0}
           >
-            {submitting ? "가져오는 중..." : "빈 칸만 채우기"}
+            {submitting ? i18n.t("courses:imp.importing") : i18n.t("courses:imp.fillEmpty")}
           </Button>
         </div>
       }
@@ -221,13 +223,12 @@ const ImportEvaluationFromCsvPopup = ({
             marginBottom: 16,
           }}
         >
-          CSV의 평가값을 <strong>비어 있는 칸</strong>에만 넣습니다. 이미 입력된
-          평가는 바뀌지 않습니다. ID 열로 학생을 매칭합니다.
+          <Trans i18n={i18n} ns="courses" i18nKey="imp.csvDesc" components={{ b: <strong /> }} />
         </p>
 
         {editableEvalLabels.length === 0 ? (
           <div style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-            교사 편집이 가능한 평가 항목이 없습니다.
+            {i18n.t("courses:imp.noEditable")}
           </div>
         ) : (
           <>
@@ -243,7 +244,7 @@ const ImportEvaluationFromCsvPopup = ({
               onClick={() => fileInputRef.current?.click()}
               style={{ marginBottom: 12 }}
             >
-              CSV 파일 선택
+              {i18n.t("courses:imp.chooseCsv")}
             </Button>
             {fileName && (
               <div
@@ -253,7 +254,7 @@ const ImportEvaluationFromCsvPopup = ({
                   color: "var(--text-color)",
                 }}
               >
-                선택: {fileName}
+                {i18n.t("courses:imp.chosen", { name: fileName })}
               </div>
             )}
             {parseError && (
@@ -271,20 +272,20 @@ const ImportEvaluationFromCsvPopup = ({
                   padding: "12px 14px",
                 }}
               >
-                <div>매칭된 학생: {preview.matchedRows}명</div>
-                <div>채울 칸(예상): {preview.willFill}</div>
-                <div>기존 유지(예상): {preview.keepExisting}</div>
-                <div>CSV 값 없음: {preview.noValue}</div>
+                <div>{i18n.t("courses:imp.matched", { n: preview.matchedRows })}</div>
+                <div>{i18n.t("courses:imp.willFill", { n: preview.willFill })}</div>
+                <div>{i18n.t("courses:imp.willKeep", { n: preview.keepExisting })}</div>
+                <div>{i18n.t("courses:imp.csvNoValue", { n: preview.noValue })}</div>
                 {preview.unknownIds.length > 0 && (
                   <div style={{ marginTop: 8 }}>
-                    알 수 없는 ID ({preview.unknownIds.length}):{" "}
+                    {i18n.t("courses:imp.unknownIds", { n: preview.unknownIds.length })}{" "}
                     {preview.unknownIds.slice(0, 8).join(", ")}
                     {preview.unknownIds.length > 8 ? "…" : ""}
                   </div>
                 )}
                 {preview.ignoredHeaders.length > 0 && (
                   <div style={{ marginTop: 8 }}>
-                    무시된 열: {preview.ignoredHeaders.join(", ")}
+                    {i18n.t("courses:imp.ignored", { columns: preview.ignoredHeaders.join(", ") })}
                   </div>
                 )}
               </div>

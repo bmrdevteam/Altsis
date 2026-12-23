@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
@@ -25,7 +26,7 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
   const issueId = parsed
     ? getIssueIdFromDbData(dbData, parsed.schoolId)
     : undefined;
-  const alt = file.originalName || "사진";
+  const alt = file.originalName || i18n.t("editor:form.photo");
 
   useEffect(() => {
     if (!parsed || (!archiveId && !issueId) || !file.key) {

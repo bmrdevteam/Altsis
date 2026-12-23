@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { confirmCancelEnrollment } from "./confirmCancelEnrollment";
 /**
  * @file Course EnrollStatus Page
@@ -114,10 +115,10 @@ const CourseEnroll = (props: Props) => {
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else if (!currentRegistration?.permissionEnrollmentV2) {
-      alert("수강신청 권한이 없습니다.");
+      alert(i18n.t("courses:enroll.noPermission"));
       navigate("/courses");
     } else {
       setIsLoadingCourseList(true);
@@ -205,14 +206,14 @@ const CourseEnroll = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>수강 현황</div>
+        <div className={style.title}>{i18n.t("courses:listTab.enrolled")}</div>
         {!isLoadingEnrolledCourseList ? (
           <CourseTable
             data={enrolledCourseList}
             subjectLabels={currentSeason?.subjects?.label ?? []}
             preHeaderList={[
               {
-                text: "취소",
+                text: i18n.t("courses:c.cancel"),
                 key: "cancel",
                 type: "button",
                 onClick: (e: any) => {
@@ -245,9 +246,9 @@ const CourseEnroll = (props: Props) => {
       {isActiveSendingPopup && !isActiveWaitingPopup && (
         <Popup setState={() => {}}>
           <div>
-            <Loading text="요청중" />
+            <Loading text={i18n.t("courses:enroll.sending")} />
             <div style={{ textAlign: "center", marginTop: "12px" }}>
-              요청을 보내는 중입니다
+              {i18n.t("courses:enroll.sendingDesc")}
             </div>
           </div>
         </Popup>
@@ -255,15 +256,14 @@ const CourseEnroll = (props: Props) => {
       {isActiveWaitingPopup && (
         <Popup setState={() => {}}>
           <div>
-            <p>수강신청 대기 중입니다.</p>
+            <p>{i18n.t("courses:enroll.waiting")}</p>
             <Progress
               value={waitingRatio ?? 0}
               style={{ margin: "12px 0px" }}
             />
             <p>
-              앞에 {waitingOrder ?? 0}명, 뒤에 {waitingBehind ?? 0}명의 대기자가
-              있습니다. <br />
-              재접속하시면 대기시간이 더 길어집니다.
+              {i18n.t("courses:enroll.waitCount", { ahead: waitingOrder ?? 0, behind: waitingBehind ?? 0 })} <br />
+              {i18n.t("courses:enroll.waitNote")}
             </p>
           </div>
         </Popup>

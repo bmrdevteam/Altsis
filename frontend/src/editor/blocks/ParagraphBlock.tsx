@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useCallback } from "react";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
@@ -40,7 +41,7 @@ const ParagraphBlock = (props: Props) => {
         externalRevision={externalRevision}
         onChange={handleChange}
         onBlur={handleBlur}
-        placeholder="입력"
+        placeholder={i18n.t("editor:form.input")}
         wrapperStyle={{
           fontSize: data?.fontSize,
           textAlign: data?.textAlign,

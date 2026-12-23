@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import style from "../../editor.module.scss";
 import useEditorStore from "../../store/useEditorStore";
@@ -23,7 +24,7 @@ const InputCell = (props: Props) => {
   const placeholderText =
     cell?.placeholder && cell.placeholder !== " "
       ? cell.placeholder
-      : "입력";
+      : i18n.t("editor:form.input");
 
   return (
     <div
