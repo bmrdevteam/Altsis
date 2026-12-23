@@ -3,6 +3,7 @@
  */
 
 import { messageFromResponseOrError } from "hooks/_message";
+import { shownRoutineSummary } from "./routineSkipSummary";
 import i18n from "i18n";
 import { routineRunTools } from "utils/alterToolLabel";
 import { weekdayLabel } from "i18n/format";
@@ -497,7 +498,7 @@ const RoutineSettings = () => {
           <p className={style.alter_quote}>{row.prompt}</p>
           <p className={style.alter_meta}>
             {i18n.t("settings:routine.lastRun", { status: alterScheduleStatusLabel(row.lastStatus) })}
-            {row.lastResultSummary ? ` — ${row.lastResultSummary}` : ""}
+            {row.lastResultSummary ? ` — ${shownRoutineSummary(row.lastResultSummary)}` : ""}
           </p>
           {recentRuns(row).length ? (
             <ul className={style.alter_runs} aria-label={i18n.t("settings:routine.recentAria", { name: row.title })}>
