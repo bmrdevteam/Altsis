@@ -3,6 +3,8 @@ import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import React, { useRef, useEffect, useMemo, useState } from "react";
 import { autoGrow } from "utils/autoGrow";
+import useLeaveGuard from "hooks/useLeaveGuard";
+import { keepUnsavedEdits } from "../keepUnsavedEdits";
 import style from "style/pages/archive.module.scss";
 
 import Loading from "components/loading/Loading";
@@ -113,17 +115,21 @@ const ObjectView = (props: Props) => {
   useEffect(() => {
     if (isLoading && props.pid) {
       findArchiveList()
-        .then((archiveList) => {
-          setArchiveList(archiveList);
-          archiveListRef.current = archiveList;
-          initialArchiveListRef.current = JSON.parse(JSON.stringify(archiveList));
-          setHasChanges(false);
+        .then((loaded) => {
+          // 같은 기록을 다시 읽으면 저장하지 않은 고침을 남긴다(#2547)
+          const samePid = loadedPidRef.current === props.pid;
+          const kept = samePid ? keepUnsavedEdits(loaded, archiveListRef.current, initialArchiveListRef.current, (r) => String(r.registration)) : { rows: loaded, initial: JSON.parse(JSON.stringify(loaded)) };
+          loadedPidRef.current = props.pid;
+          setArchiveList(kept.rows);
+          archiveListRef.current = kept.rows;
+          initialArchiveListRef.current = kept.initial;
+          checkForChanges();
         })
-        .then(() => {
-          setIsLoading(false);
-        });
+        .then(() => setIsLoading(false));
     }
   }, [isLoading]);
+  const loadedPidRef = useRef<string>("");
+  useLeaveGuard(() => !_.isEqual(archiveListRef.current, initialArchiveListRef.current));
 
   // Alter가 확인 카드로 학생 기록을 저장하면 다시 읽는다. 고치던 칸이 있으면 덮지 않는다(저장할 때 다시 읽힌다).
   useEffect(
@@ -158,12 +164,8 @@ const ObjectView = (props: Props) => {
           setHasChanges(false);
           setRefresh(true);
         })
-        .then(() => {
-          setIsUpdating(false);
-        })
-        .finally(() => {
-          void excelLock.finishSave();
-        });
+        .then(() => { setIsUpdating(false); })
+        .finally(() => { void excelLock.finishSave(); });
     }
   }, [isUpdating]);
 
@@ -297,12 +299,8 @@ const ObjectView = (props: Props) => {
     const formData = new FormData();
     formData.append("file", e.target.files[0]);
     return await FileAPI.CUploadFileArchive({ data: formData })
-      .then((res) => {
-        return res;
-      })
-      .catch((err) => {
-        ALERT_ERROR(err);
-      });
+      .then((res) => { return res; })
+      .catch((err) => { ALERT_ERROR(err); });
   };
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files?.length === 0) return;
@@ -318,12 +316,8 @@ const ObjectView = (props: Props) => {
     const formData = new FormData();
     formData.append("file", e.target.files[0]);
     return await FileAPI.CUploadFileArchive({ data: formData })
-      .then((res) => {
-        return res;
-      })
-      .catch((err) => {
-        ALERT_ERROR(err);
-      });
+      .then((res) => { return res; })
+      .catch((err) => { ALERT_ERROR(err); });
   };
 
   const fieldFileImage = (aIdx: number, label: string, index: number) => {

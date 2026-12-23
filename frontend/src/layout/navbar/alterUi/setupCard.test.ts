@@ -401,16 +401,19 @@ describe("composerAction — 입력창 보내기(버튼·Enter)", () => {
     }
   );
 
-  it("결과 뒤 입력한 글은 초안이 아니라 질문(chat)으로 간다", () => {
+  it("결과 뒤 입력한 글은 고칠 길이 없으면 질문(chat)으로 간다", () => {
     expect(
       composerAction({ ...gate({ hasInput: true }), hasResult: true })
     ).toBe("askChat");
+  });
+
+  it("문서 초안 결과 뒤 입력한 글은 스킬이 그 결과를 다시 다듬는다(#2527)", () => {
     expect(
       composerAction({
         ...gate({ prepKind: "document", writeMode: "create", hasInput: true }),
         hasResult: true,
       })
-    ).toBe("askChat");
+    ).toBe("refineResult");
   });
 
   it("결과 뒤에도 작업 중·사용량 초과면 보내지 않는다", () => {
