@@ -27,7 +27,9 @@
  *
  */
 
+import i18n from "i18n";
 import { parseParentCell } from "../../../parentAccount";
+import { USER_SHEET } from "../userSheetFormat";
 import React, { useState, useRef, useEffect } from "react";
 import * as xlsx from "xlsx";
 import _ from "lodash";
@@ -49,19 +51,18 @@ type Props = {
   invalidUserCntRef: React.MutableRefObject<number>;
 };
 
-const fieldToTextMap = new Map<string, string>([
-  ["userId", "ID"],
-  ["userName", "이름"],
-  ["password", "비밀번호"],
-  ["email", "이메일"],
-  ["tel", "전화번호"],
-  ["googleLoginEmail", "구글 로그인 이메일"],
-]);
-
-const textToFieldMap = new Map<string, string>();
-for (let field of Array.from(fieldToTextMap.keys())) {
-  textToFieldMap.set(fieldToTextMap.get(field) ?? "", field);
-}
+/** 유효성 칸에 적는 까닭의 사전 키. 글은 파일을 검사할 때 찾는다. */
+const INVALID_KEY = {
+  userId: "admin:users.bulk.invalid.userId",
+  userName: "admin:c.name",
+  password: "admin:c.password",
+  email: "admin:c.email",
+  tel: "admin:c.tel",
+  googleLoginEmail: "admin:c.googleEmail",
+  dupId: "admin:users.bulk.invalid.dupId",
+  dupGoogle: "admin:users.bulk.invalid.dupGoogle",
+} as const;
+type InvalidField = keyof typeof INVALID_KEY;
 
 function Upload(props: Props) {
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -81,7 +82,7 @@ function Upload(props: Props) {
       e.target.files[0].type !==
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("admin:users.bulk.badFile"));
       return;
     }
     setSelectedFile(e.target.files[0]);
@@ -103,25 +104,25 @@ function Upload(props: Props) {
       const newUserList: any[] = [];
       for (let _user of res) {
         newUserList.push({
-          userId: _user["ID"]?.toString().trim(),
-          userName: _user["이름"]?.toString().trim(),
-          password: _user["비밀번호"]?.toString().trim(),
+          userId: _user[USER_SHEET.userId]?.toString().trim(),
+          userName: _user[USER_SHEET.userName]?.toString().trim(),
+          password: _user[USER_SHEET.password]?.toString().trim(),
           email:
-            _user["이메일"]?.toString().trim() !== ""
-              ? _user["이메일"]?.toString().trim()
+            _user[USER_SHEET.email]?.toString().trim() !== ""
+              ? _user[USER_SHEET.email]?.toString().trim()
               : undefined,
           tel:
-            _user["전화번호"]?.toString().trim() !== ""
-              ? _user["전화번호"]?.toString().trim()
+            _user[USER_SHEET.tel]?.toString().trim() !== ""
+              ? _user[USER_SHEET.tel]?.toString().trim()
               : undefined,
           snsId: {
             google:
-              _user["구글 로그인 이메일"]?.toString().trim() !== ""
-                ? _user["구글 로그인 이메일"]?.toString().trim()
+              _user[USER_SHEET.google]?.toString().trim() !== ""
+                ? _user[USER_SHEET.google]?.toString().trim()
                 : undefined,
           },
-          isParent: parseParentCell(_user["학부모"]),
-          isParentTxt: parseParentCell(_user["학부모"]) ? "Y" : "",
+          isParent: parseParentCell(_user[USER_SHEET.parent]),
+          isParentTxt: parseParentCell(_user[USER_SHEET.parent]) ? "Y" : "",
         });
       }
 
@@ -158,7 +159,7 @@ function Upload(props: Props) {
 
         /* check duplication */
         if (_.find(exUserIds, (exUserId) => exUserId === user.userId)) {
-          invalidFields.push("ID 중복");
+          invalidFields.push("dupId");
         } else {
           exUserIds.push(user.userId);
         }
@@ -170,7 +171,7 @@ function Upload(props: Props) {
               (exGoogleLoginEmail) => exGoogleLoginEmail === user.snsId.google
             )
           ) {
-            invalidFields.push("구글 로그인 이메일 중복");
+            invalidFields.push("dupGoogle");
           } else {
             exGoogleLoginEmails.push(user.snsId.google);
           }
@@ -178,7 +179,7 @@ function Upload(props: Props) {
 
         if (invalidFields.length !== 0) {
           user.isValid = _.join(
-            invalidFields.map((field) => fieldToTextMap.get(field) ?? field),
+            invalidFields.map((field) => (field in INVALID_KEY ? i18n.t(INVALID_KEY[field as InvalidField]) : field)),
             ", "
           );
           invalidUserCnt += 1;
@@ -221,7 +222,7 @@ function Upload(props: Props) {
             }}
             onClick={handleFileUploadButtonClick}
           >
-            {selectedFile ? "파일 변경" : "파일 선택"}
+            {selectedFile ? i18n.t("admin:users.bulk.changeFile") : i18n.t("admin:users.bulk.chooseFile")}
           </Button>
           <div
             style={{
@@ -233,10 +234,10 @@ function Upload(props: Props) {
             {selectedFile
               ? `${selectedFile.name} / ${
                   props.invalidUserCntRef.current === 0
-                    ? "유효성 검사 통과"
-                    : `수정이 필요한 항목이 ${props.invalidUserCntRef.current}개 있습니다.`
+                    ? i18n.t("admin:users.bulk.valid")
+                    : i18n.t("admin:users.bulk.needFixDot", { n: props.invalidUserCntRef.current })
                 }`
-              : "선택된 파일이 없습니다."}
+              : i18n.t("admin:users.bulk.noFile")}
           </div>
           <input
             type="file"
@@ -269,44 +270,44 @@ function Upload(props: Props) {
               textAlign: "center",
             },
             {
-              text: "이름",
+              text: i18n.t("admin:c.name"),
               key: "userName",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "비밀번호",
+              text: i18n.t("admin:c.password"),
               key: "password",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "이메일",
+              text: i18n.t("admin:c.email"),
               key: "email",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "구글 로그인 이메일",
+              text: i18n.t("admin:c.googleEmail"),
               key: "snsId.google",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "전화번호",
+              text: i18n.t("admin:c.tel"),
               key: "tel",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "학부모",
+              text: i18n.t("admin:c.parent"),
               key: "isParentTxt",
               type: "text",
               textAlign: "center",
             },
 
             {
-              text: "유효성",
+              text: i18n.t("admin:users.bulk.validity"),
               key: "isValid",
               width: "120px",
               textAlign: "center",

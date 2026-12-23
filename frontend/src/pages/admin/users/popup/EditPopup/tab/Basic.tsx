@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useState, useRef, useEffect } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -39,7 +40,7 @@ import Select from "components/select/Select";
 import useAPIV2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { validate } from "functions/functions";
 
-const AUTH_TEXT = { member: "멤버", manager: "매니저", admin: "관리자" } as const;
+const AUTH_KEY = { member: "admin:c.member", manager: "admin:c.manager", admin: "admin:c.admin" } as const;
 
 type Props = {
   user: any;
@@ -58,7 +59,7 @@ function Basic(props: Props) {
     try {
       if (props.user.auth === value) return;
       // 등급은 계정 권한이라 고르는 순간 저장하지 않고 묻는다. 취소하면 고르기 칸을 되돌린다(#2567).
-      if (!window.confirm(`${props.user.userName || "이 사용자"}의 등급을 「${AUTH_TEXT[value]}」(으)로 바꿀까요?`)) return setAuthPickKey((k) => k + 1);
+      if (!window.confirm(i18n.t("admin:users.edit.gradeConfirm", { name: props.user.userName || i18n.t("admin:users.edit.thisUser"), grade: i18n.t(AUTH_KEY[value]) }))) return setAuthPickKey((k) => k + 1);
       const { auth } = await UserAPI.UUserAuth({
         params: { uid: props.user._id },
         data: {
@@ -78,11 +79,11 @@ function Basic(props: Props) {
     try {
       if (props.user.userName === userNameRef.current) return;
       if (userNameRef.current === "") {
-        alert("이름을 입력해주세요.");
+        alert(i18n.t("admin:users.edit.nameRequired"));
         return;
       }
       if (!validate("userName", userNameRef.current)) {
-        alert("이름 형식에 맞지 않습니다.");
+        alert(i18n.t("admin:users.edit.nameInvalid"));
         return;
       }
       const { userName } = await UserAPI.UUserName({
@@ -104,7 +105,7 @@ function Basic(props: Props) {
     try {
       if (props.user.email === emailRef.current) return;
       if (emailRef.current !== "" && !validate("email", emailRef.current)) {
-        alert("이메일 형식에 맞지 않습니다.");
+        alert(i18n.t("admin:users.edit.emailInvalid"));
         return;
       }
       const { email } = await UserAPI.UUserEmail({
@@ -126,7 +127,7 @@ function Basic(props: Props) {
     try {
       if (props.user.tel === telRef.current) return;
       if (telRef.current !== "" && !validate("tel", telRef.current)) {
-        alert("전화번호 형식에 맞지 않습니다.");
+        alert(i18n.t("admin:users.edit.telInvalid"));
         return;
       }
       const { tel } = await UserAPI.UUserTel({
@@ -156,9 +157,9 @@ function Basic(props: Props) {
         <Select
           key={authPickKey}
           appearence="flat"
-          label="등급"
+          label={i18n.t("admin:c.grade")}
           required
-          options={(["member", "manager", "admin"] as const).map((value) => ({ text: AUTH_TEXT[value], value }))}
+          options={(["member", "manager", "admin"] as const).map((value) => ({ text: i18n.t(AUTH_KEY[value]), value }))}
           defaultSelectedValue={props.user.auth}
           onChange={onUpdateAuthHandler}
         />
@@ -173,14 +174,14 @@ function Basic(props: Props) {
       >
         <Input
           appearence="flat"
-          label="이름"
+          label={i18n.t("admin:c.name")}
           defaultValue={props.user.userName ?? ""}
           onChange={(e: any) => {
             userNameRef.current = e.target.value;
           }}
         />
         <Button type="ghost" onClick={onUpdateUserNameHandler}>
-          수정
+          {i18n.t("admin:c.edit")}
         </Button>
       </div>
       <div
@@ -193,14 +194,14 @@ function Basic(props: Props) {
       >
         <Input
           appearence="flat"
-          label="이메일"
+          label={i18n.t("admin:c.email")}
           defaultValue={props.user.email ?? ""}
           onChange={(e: any) => {
             emailRef.current = e.target.value;
           }}
         />
         <Button type="ghost" onClick={onUpdateEmailHandler}>
-          수정
+          {i18n.t("admin:c.edit")}
         </Button>
       </div>
       <div
@@ -213,14 +214,14 @@ function Basic(props: Props) {
       >
         <Input
           appearence="flat"
-          label="전화번호"
+          label={i18n.t("admin:c.tel")}
           defaultValue={props.user.tel ?? ""}
           onChange={(e: any) => {
             telRef.current = e.target.value;
           }}
         />
         <Button type="ghost" onClick={onUpdateTelHandler}>
-          수정
+          {i18n.t("admin:c.edit")}
         </Button>
       </div>
     </div>

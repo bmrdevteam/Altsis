@@ -1,3 +1,105 @@
 {
-  "_ns": "admin"
+  "c": {
+    "grade": "등급",
+    "admin": "관리자",
+    "manager": "매니저",
+    "member": "멤버",
+    "parent": "학부모",
+    "name": "이름",
+    "email": "이메일",
+    "tel": "전화번호",
+    "school": "학교",
+    "detail": "자세히",
+    "schoolName": "학교 이름",
+    "schoolId": "학교 ID",
+    "schoolAdmin": "이 학교 관리자",
+    "delete": "삭제",
+    "register": "등록",
+    "create": "생성",
+    "password": "비밀번호",
+    "googleEmail": "구글 로그인 이메일",
+    "ok": "확인",
+    "select": "선택",
+    "edit": "수정",
+    "cancel": "취소",
+    "help": "도움말",
+    "downloadTemplate": "양식 다운로드",
+    "schools": "소속 학교",
+    "unknownError": "알 수 없는 에러가 발생했습니다",
+    "unsaved": "저장되지 않은 항목이 있습니다."
+  },
+  "users": {
+    "title": "사용자",
+    "noneSelected": "선택된 사용자가 없습니다.",
+    "createTitle": "사용자 생성",
+    "createOne": "+ 단일 사용자 생성",
+    "createBulk": "+ 사용자 일괄 생성",
+    "add": {
+      "idRequired": "ID를 입력해주세요",
+      "idInvalid": "ID가 형식에 맞지 않습니다",
+      "nameRequired": "이름를 입력해주세요",
+      "nameInvalid": "이름이 형식에 맞지 않습니다",
+      "passwordRequired": "비밀번호를 입력해주세요",
+      "passwordInvalid": "비밀번호가 형식에 맞지 않습니다",
+      "emailInvalid": "이메일이 형식에 맞지 않습니다",
+      "telInvalid": "전화번호가 형식에 맞지 않습니다",
+      "googleInvalid": "구글 로그인 이메일이 형식에 맞지 않습니다",
+      "title": "사용자 단일 생성",
+      "idHint": "알파벳, 숫자로 이루어진 길이 4~20의 문자열",
+      "nameHint": "알파벳, 숫자, 한글로 이루어진 길이 2~20의 문자열",
+      "passwordHint": "특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열"
+    },
+    "bulk": {
+      "title": "사용자 일괄 생성",
+      "tabHelp": "1. 양식 다운로드",
+      "tabUpload": "2. 파일 업로드",
+      "tabSchool": "3. 학교 선택",
+      "tabAdd": "4. 생성",
+      "needFix": "수정이 필요한 항목이 {{n}}개 있습니다",
+      "help": "1. 양식을 다운받아 첫 줄 머리글 아래 A2셀부터 사용자 정보를 입력합니다.\n* 필드 순서: ID, 이름, 비밀번호, 이메일, 구글 로그인 이메일, 전화번호 \n\n2. 각 필드는 다음 규칙을 따라야 합니다.\n2-1. ID(필수): 알파벳, 숫자로 이루어진 길이 4~20의 문자열\n2-2. 이름(필수): 알파벳, 숫자, 한글로 이루어진 길이 2~20자의 문자열\n2-3. 비밀번호(필수): 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열\n2-4. 이메일: 이메일 형식 ex) google@gmail.com\n2-5. 전화번호: 전화번호 형식 ex) 010-0000-0000\n3. ID는 고유한 값으로, 중복이 허용되지 않습니다.\n4. ID와 이름은 추후 수정될 수 없습니다.\n5. 구글 로그인 이메일은 고유한 값으로, 중복이 허용되지 않습니다.\n6. 학부모 계정은 학부모 칸에 Y를 적습니다.",
+      "chooseSchool": "등록할 학교를 선택해주세요",
+      "invalid": {
+        "userId": "ID",
+        "dupId": "ID 중복",
+        "dupGoogle": "구글 로그인 이메일 중복"
+      },
+      "badFile": "지원되지 않는 파일 형식입니다.",
+      "changeFile": "파일 변경",
+      "chooseFile": "파일 선택",
+      "valid": "유효성 검사 통과",
+      "needFixDot": "수정이 필요한 항목이 {{n}}개 있습니다.",
+      "noFile": "선택된 파일이 없습니다.",
+      "validity": "유효성"
+    },
+    "edit": {
+      "tabBasic": "기본 정보",
+      "tabLogin": "로그인",
+      "passwordRequired": "비밀번호를 입력하세요",
+      "passwordInvalid": "비밀번호 형식에 맞지 않습니다.",
+      "emailRequired": "이메일을 입력하세요",
+      "localPassword": "로컬 로그인 비밀번호",
+      "reset": "초기화",
+      "currentPassword": "현재 비밀번호",
+      "passwordHint": "특수문자(!@#$%^&*()) 하나 이상 포함하는 8~26자",
+      "google": "구글 로그인",
+      "thisUser": "이 사용자",
+      "gradeConfirm": "{{name}}의 등급을 「{{grade}}」(으)로 바꿀까요?",
+      "nameRequired": "이름을 입력해주세요.",
+      "nameInvalid": "이름 형식에 맞지 않습니다.",
+      "emailInvalid": "이메일 형식에 맞지 않습니다.",
+      "telInvalid": "전화번호 형식에 맞지 않습니다."
+    },
+    "remove": {
+      "noAdmin": "관리자는 삭제할 수 없습니다.",
+      "title": "사용자 일괄 삭제",
+      "failed": "삭제되지 않은 항목이 있습니다."
+    },
+    "schoolBulk": {
+      "noneSelected": "선택된 학교가 없습니다.",
+      "title": "학교 일괄 설정",
+      "desc": "선택된 아카데미 사용자를 학교에 등록하거나 취소할 수 있습니다.",
+      "add": "+ 선택된 학교에 등록",
+      "remove": "+ 선택된 학교 등록 취소"
+    }
+  }
 }
