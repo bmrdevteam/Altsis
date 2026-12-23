@@ -15,15 +15,8 @@ import {
   TSchoolFormArchiveItem,
   TDeletedSchoolFormArchive,
   AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES,
-  authOptionLabels,
-  getAuthParent,
-  getAuthParentText,
-  getAuthStudent,
-  getAuthStudentText,
-  getAuthTeacher,
-  getAuthTeacherText,
-  getAuthManager,
-  getAuthManagerText,
+  authOptions,
+  authValueOf,
 } from "types/schools";
 import _ from "lodash";
 
@@ -33,10 +26,10 @@ type Props = { school: string };
 type parsedItem = {
   label: string;
   dataType: "array" | "object" | "";
-  authTeacherText: string;
-  authStudentText: string;
-  authParentText: string;
-  authManagerText: string;
+  authTeacher: string;
+  authStudent: string;
+  authParent?: string;
+  authManager: string;
 };
 
 type parsedDeletedItem = parsedItem & {
@@ -82,13 +75,10 @@ function Archive(props: Props) {
         newFormArchive.push({
           label: parsedItem.label,
           dataType: parsedItem.dataType !== "" ? parsedItem.dataType : "array",
-          authTeacher:
-            getAuthTeacher(parsedItem.authTeacherText) ?? "undefined",
-          authStudent:
-            getAuthStudent(parsedItem.authStudentText) ?? "undefined",
-          authParent: getAuthParent(parsedItem.authParentText),
-          authManager:
-            getAuthManager(parsedItem.authManagerText) ?? "undefined",
+          authTeacher: authValueOf(AUTH_TEACHER_VALUES, parsedItem.authTeacher),
+          authStudent: authValueOf(AUTH_STUDENT_VALUES, parsedItem.authStudent),
+          authParent: authValueOf(AUTH_PARENT_VALUES, parsedItem.authParent),
+          authManager: authValueOf(AUTH_MANAGER_VALUES, parsedItem.authManager),
           fields: parsedItem.fields ?? [],
         });
       }
@@ -178,10 +168,10 @@ function Archive(props: Props) {
         formArchive.map((formArchiveItem) => {
           return {
             ...formArchiveItem,
-            authTeacherText: getAuthTeacherText(formArchiveItem.authTeacher),
-            authStudentText: getAuthStudentText(formArchiveItem.authStudent),
-            authParentText: getAuthParentText(formArchiveItem.authParent),
-            authManagerText: getAuthManagerText(formArchiveItem.authManager),
+            authTeacher: authValueOf(AUTH_TEACHER_VALUES, formArchiveItem.authTeacher), // 고르기 칸은 값(키)을 주고받는다. 없는 값은 「미설정」으로
+            authStudent: authValueOf(AUTH_STUDENT_VALUES, formArchiveItem.authStudent),
+            authParent: authValueOf(AUTH_PARENT_VALUES, formArchiveItem.authParent),
+            authManager: authValueOf(AUTH_MANAGER_VALUES, formArchiveItem.authManager),
           };
         })
       );
@@ -194,10 +184,6 @@ function Archive(props: Props) {
         deletedFormArchive.map((item) => {
           return {
             ...item,
-            authTeacherText: getAuthTeacherText(item.authTeacher),
-            authStudentText: getAuthStudentText(item.authStudent),
-            authParentText: getAuthParentText(item.authParent),
-            authManagerText: getAuthManagerText(item.authManager),
             deletedAt: new Date(item.deletedAt).toLocaleDateString("ko-KR"),
           };
         })
@@ -229,43 +215,43 @@ function Archive(props: Props) {
             },
             {
               text: i18n.t("admin:schools.archive.teacherPerm"),
-              key: "authTeacherText",
+              key: "authTeacher",
               fontSize: "12px",
               fontWeight: "600",
               textAlign: "center",
               width: "180px",
               type: "select",
-              option: authOptionLabels(AUTH_TEACHER_VALUES),
+              option: authOptions(AUTH_TEACHER_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.studentPerm"),
-              key: "authStudentText",
+              key: "authStudent",
               fontSize: "12px",
               fontWeight: "600",
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: authOptionLabels(AUTH_STUDENT_VALUES),
+              option: authOptions(AUTH_STUDENT_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.parentPerm"),
-              key: "authParentText",
+              key: "authParent",
               fontSize: "12px",
               fontWeight: "600",
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: authOptionLabels(AUTH_PARENT_VALUES),
+              option: authOptions(AUTH_PARENT_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.adminPerm"),
-              key: "authManagerText",
+              key: "authManager",
               fontSize: "12px",
               fontWeight: "600",
               textAlign: "center",
               width: "120px",
               type: "select",
-              option: authOptionLabels(AUTH_MANAGER_VALUES),
+              option: authOptions(AUTH_MANAGER_VALUES),
             },
             {
               text: i18n.t("admin:schools.archive.dataType"),

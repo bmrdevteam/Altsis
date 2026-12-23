@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { BOARD_TAB_LEGACY_NAME } from "utils/boardTabs";
+import { BOARD_TAB, courseBoardTabName } from "utils/boardTabs";
 import { useEffect, useMemo, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -162,7 +162,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
     const board = resolveBoard(tableBoard);
     const coursePath = board.syllabusMeta?.coursePath;
     if (coursePath) {
-      navigate(`${coursePath}#${BOARD_TAB_LEGACY_NAME.activities}`);
+      navigate(`${coursePath}#${courseBoardTabName(BOARD_TAB.activities)}`);
       return;
     }
     navigate(`/boards/${board._id}`);

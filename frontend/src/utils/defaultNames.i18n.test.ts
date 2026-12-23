@@ -13,8 +13,7 @@ import { leaveMessage } from "hooks/useLeaveGuard";
 import { alterScheduleStatusLabel, describeAlterRoutine, describeAlterSchedule } from "./alterScheduleLabel";
 import { ATTENDANCE_STATUS_OPTIONS } from "./attendance";
 import {
-  AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES, AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, authOptionLabels,
-  getAuthManager, getAuthParent, getAuthParentText, getAuthStudent, getAuthStudentText, getAuthTeacher, getAuthTeacherText,
+  AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES, AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, authOptions, authValueOf,
 } from "types/schools";
 
 const theme = (id: string, name: string): CustomTheme => ({ id, name, colors: { ...DEFAULT_THEME_COLORS }, recipe: null });
@@ -70,12 +69,11 @@ describe("한국어 화면: 전과 같은 글자", () => {
   });
 
   test("권한 이름", () => {
-    expect(authOptionLabels(AUTH_TEACHER_VALUES)).toEqual(["미설정", "모든 학생 조회 및 수정", "담당 학생 조회 및 수정", "모든 학생 조회만", "담당 학생 조회만"]);
-    expect(authOptionLabels(AUTH_STUDENT_VALUES)).toEqual(["미설정", "조회", "조회 및 수정"]);
-    expect(authOptionLabels(AUTH_MANAGER_VALUES)).toEqual(["미설정", "조회 및 수정"]);
-    expect(authOptionLabels(AUTH_PARENT_VALUES)).toEqual(["미설정", "조회"]);
-    expect(getAuthParentText(undefined)).toBe("미설정");
-    expect(getAuthTeacherText("nope" as any)).toBe("미설정");
+    const labels = (values: Parameters<typeof authOptions>[0]) => authOptions(values).map((o) => o.label);
+    expect(labels(AUTH_TEACHER_VALUES)).toEqual(["미설정", "모든 학생 조회 및 수정", "담당 학생 조회 및 수정", "모든 학생 조회만", "담당 학생 조회만"]);
+    expect(labels(AUTH_STUDENT_VALUES)).toEqual(["미설정", "조회", "조회 및 수정"]);
+    expect(labels(AUTH_MANAGER_VALUES)).toEqual(["미설정", "조회 및 수정"]);
+    expect(labels(AUTH_PARENT_VALUES)).toEqual(["미설정", "조회"]);
   });
 });
 
@@ -113,18 +111,19 @@ describe("영어 화면: 만드는 순간의 언어로", () => {
     expect(ATTENDANCE_STATUS_OPTIONS.map((o) => o.label)).toEqual(["Present", "Late", "Left early", "Absent"]);
   });
 
-  test("권한: 값은 그대로, 이름만 바뀌고 어느 언어의 이름이든 값으로 되돌린다", () => {
-    for (const value of AUTH_TEACHER_VALUES) {
-      expect(getAuthTeacher(getAuthTeacherText(value))).toBe(value);
-      expect(getAuthTeacher(i18n.t("common:perm." + (value === "undefined" ? "unset" : value), { lng: "ko" } as any) as string)).toBe(value);
-    }
-    for (const value of AUTH_STUDENT_VALUES) expect(getAuthStudent(getAuthStudentText(value))).toBe(value);
-    expect(getAuthStudent("조회 및 수정")).toBe("viewAndEdit");
-    expect(getAuthManager("View and edit")).toBe("viewAndEdit");
-    expect(getAuthParent("조회")).toBe("view");
-    expect(getAuthParent("View")).toBe("view");
-    expect(getAuthParent("")).toBe("undefined");
-    expect(getAuthTeacher("")).toBeUndefined();
-    expect(getAuthTeacher("모르는 이름")).toBe("undefined");
+  test("권한: 고르기 칸은 값(키)을 주고받고 이름만 화면 언어를 따른다", () => {
+    expect(authOptions(AUTH_TEACHER_VALUES).map((o) => o.value)).toEqual([...AUTH_TEACHER_VALUES]);
+    expect(authOptions(AUTH_STUDENT_VALUES)).toEqual([
+      { value: "undefined", label: "Not set" },
+      { value: "view", label: "View" },
+      { value: "viewAndEdit", label: "View and edit" },
+    ]);
+    for (const value of AUTH_TEACHER_VALUES) expect(authValueOf(AUTH_TEACHER_VALUES, value)).toBe(value);
+    expect(authValueOf(AUTH_PARENT_VALUES, "view")).toBe("view");
+    // 빈 칸·없는 값·그 권한에 없는 값은 미설정
+    expect(authValueOf(AUTH_PARENT_VALUES, "")).toBe("undefined");
+    expect(authValueOf(AUTH_PARENT_VALUES, undefined)).toBe("undefined");
+    expect(authValueOf(AUTH_PARENT_VALUES, "viewAndEdit")).toBe("undefined");
+    expect(authValueOf(AUTH_TEACHER_VALUES, "조회")).toBe("undefined");
   });
 });
