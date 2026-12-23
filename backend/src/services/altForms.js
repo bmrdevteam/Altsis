@@ -280,7 +280,8 @@ export const isFormRequiredMode = (form) =>
 export const getRequiredResponseCount = (form) => {
   if (!isFormRequiredMode(form)) return null;
   if (!form?.settings?.allowMultipleResponses) return null;
-  const n = Number(form.settings.requiredResponseCount);
+  // 요일마다면 저장된 값 대신 실제로 열리는 회차 수(#2632: 이미 저장한 활동도 다시 계산된다)
+  const n = Number((isWeekdayScheduleEnabled(form) ? estimateWeekdayOccurrenceCount(form) : null) ?? form.settings.requiredResponseCount);
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.floor(n);
 };

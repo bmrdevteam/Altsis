@@ -573,7 +573,7 @@ const AltFormList = ({
 
   const renderActivityCard = (form: TAltForm) => {
     const effectiveCloseAt = getEffectiveTodoCloseAtLocal(form);
-    const deadlineLabel = getDeadlineRemainingLabel(effectiveCloseAt);
+    const deadlineLabel = form.submittedCurrentOccurrence ? null : getDeadlineRemainingLabel(effectiveCloseAt); // 이번 회차를 냈으면 남은 시간을 띄우지 않는다(#2632)
     const period = getActivityPeriodKind(form);
     const isDirect = !!form.settings.directInputMode;
     const canEditForm = canModifyForm(form);
@@ -584,8 +584,8 @@ const AltFormList = ({
       !!(currentUser?._id && hasLocalComposeDraft(currentUser._id, form._id));
     const hasSubmitted =
       !!form.mySubmitted && form.settings.showOwnResponse !== false;
-    const showMyResponses =
-      !isDirect && hasSubmitted && !!onViewMyResponses;
+    const showMyResponses = // 목표 횟수를 다 채우기 전에도 낸 응답이 있으면 볼 수 있다(#2632)
+      !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses;
     const showSheet = !!onOpenSheet;
     const showManageMenu = canManage;
 
