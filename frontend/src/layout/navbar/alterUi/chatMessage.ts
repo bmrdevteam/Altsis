@@ -12,6 +12,7 @@ import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { storedThinking } from "./ThinkingLine";
+import type { TLocalNotice } from "./localNotice";
 import { aiTaskOf, postAiTaskAnswer, type TAiTask, type TAiTaskAnswer } from "./aiTask";
 
 export type TAlterAttachment = {
@@ -28,6 +29,8 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** 화면이 넣은 로컬 안내의 종류와 값. 있으면 말풍선은 화면 언어로 그리고, 기록(content)은 한국어 그대로다. 서버에 저장하지 않는다. */
+  notice?: TLocalNotice[];
   skill?: string;
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
