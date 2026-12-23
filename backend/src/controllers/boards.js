@@ -54,6 +54,7 @@ import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 수업 연결 보드에 syllabusMeta(수업명·수업 경로)를 붙인다.
@@ -223,9 +224,7 @@ export const create = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("season") });
       }
       if (seasonDoc.school.toString() !== school._id.toString()) {
-        return res.status(400).send({
-          message: "시즌이 해당 학교에 속하지 않습니다.",
-        });
+        return fail(res, 400, "seasonNotInSchool");
       }
       season = seasonDoc._id;
       seasonYear = seasonDoc.year;
@@ -264,7 +263,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -401,7 +400,7 @@ export const duplicate = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -519,7 +518,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ boards: boardsWithMeta });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -543,7 +542,7 @@ export const update = async (req, res) => {
 
     // 기본 게시판은 이름 변경 불가
     if (board.isDefault && req.body.name && req.body.name !== board.name) {
-      return res.status(400).send({ message: "기본 보드의 이름은 변경할 수 없습니다." });
+      return fail(res, 400, "defaultBoardNoRename");
     }
 
     if (req.body.name) board.name = req.body.name;
@@ -567,7 +566,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -607,9 +606,7 @@ export const addMemberUser = async (req, res) => {
         { _id: req.body.user }
       );
       if (!registered) {
-        return res.status(400).send({
-          message: "해당 시즌에 등록된 사용자만 초대할 수 있습니다.",
-        });
+        return fail(res, 400, "inviteSeasonMembersOnly");
       }
     }
 
@@ -681,7 +678,7 @@ export const addMemberUser = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -747,7 +744,7 @@ export const removeMemberUser = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -781,9 +778,7 @@ export const addWriterUser = async (req, res) => {
         { _id: req.body.user }
       );
       if (!registered) {
-        return res.status(400).send({
-          message: "해당 시즌에 등록된 사용자만 초대할 수 있습니다.",
-        });
+        return fail(res, 400, "inviteSeasonMembersOnly");
       }
     }
 
@@ -812,7 +807,7 @@ export const addWriterUser = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -870,7 +865,7 @@ export const removeWriterUser = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -889,12 +884,12 @@ export const leaveBoard = async (req, res) => {
 
     // 기본 보드에서는 탈퇴 불가
     if (board.isDefault) {
-      return res.status(400).send({ message: "기본 보드에서는 탈퇴할 수 없습니다." });
+      return fail(res, 400, "defaultBoardNoLeave");
     }
 
     // 관리자 또는 보드 생성자는 탈퇴 불가
     if (canManageBoard(board, req.user)) {
-      return res.status(400).send({ message: "관리자 또는 보드 생성자는 탈퇴할 수 없습니다." });
+      return fail(res, 400, "boardOwnerNoLeave");
     }
 
     // 멤버에서 제거
@@ -925,7 +920,7 @@ export const leaveBoard = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -947,7 +942,7 @@ export const remove = async (req, res) => {
     }
 
     if (board.isDefault) {
-      return res.status(400).send({ message: "기본 보드는 삭제할 수 없습니다." });
+      return fail(res, 400, "defaultBoardNoDelete");
     }
 
     const academyId = req.user.academyId;
@@ -999,7 +994,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1040,7 +1035,7 @@ export const findMemberList = async (req, res) => {
     return res.status(200).send({ users });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1084,7 +1079,7 @@ export const updateCoverImage = async (req, res) => {
       return res.status(200).send({ coverImage: board.coverImage });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -1111,6 +1106,6 @@ export const deleteCoverImage = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

@@ -1,4 +1,5 @@
 import { FIELD_REQUIRED } from "../messages/index.js";
+import { sentence } from "../messages/sentences.js";
 
 export const BULK_APPROVE_MAX = 50;
 
@@ -15,23 +16,19 @@ export function validateBulkApproveRequest(body) {
 
   const status = body?.status;
   if (status !== "approved" && status !== "rejected") {
-    return { ok: false, status: 400, message: "잘못된 승인 상태입니다." };
+    return { ok: false, status: 400, ...sentence("invalidApprovalStatus") };
   }
 
   const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
   if (status === "rejected" && !reason) {
-    return { ok: false, status: 400, message: "반려 사유를 입력하세요." };
+    return { ok: false, status: 400, ...sentence("rejectReasonRequired") };
   }
 
   if (!Array.isArray(body?.items) || body.items.length === 0) {
-    return { ok: false, status: 400, message: "승인할 항목이 없습니다." };
+    return { ok: false, status: 400, ...sentence("noItemsToApprove") };
   }
   if (body.items.length > BULK_APPROVE_MAX) {
-    return {
-      ok: false,
-      status: 400,
-      message: `한 번에 ${BULK_APPROVE_MAX}건까지 처리할 수 있습니다.`,
-    };
+    return { ok: false, status: 400, ...sentence("bulkApproveMax", { n: BULK_APPROVE_MAX }) };
   }
 
   const items = [];
@@ -43,7 +40,7 @@ export function validateBulkApproveRequest(body) {
       return {
         ok: false,
         status: 400,
-        message: "행과 결재 항목이 필요합니다.",
+        ...sentence("rowAndFieldRequired"),
       };
     }
     const key = `${rowId}:${fieldId}`;
@@ -53,7 +50,7 @@ export function validateBulkApproveRequest(body) {
   }
 
   if (items.length === 0) {
-    return { ok: false, status: 400, message: "승인할 항목이 없습니다." };
+    return { ok: false, status: 400, ...sentence("noItemsToApprove") };
   }
 
   return { ok: true, form, items, status, reason };

@@ -1,4 +1,5 @@
 import { getCirculationConfig } from "./approvalLine.js";
+import { sentence } from "../messages/sentences.js";
 
 const APPROVER_NON_EDITABLE_FIELD_TYPES = new Set([
   "multiDate",
@@ -35,37 +36,37 @@ export function authorizeSheetRowFieldUpdate({
   canCancelThisField,
 }) {
   if (!field) {
-    return { ok: false, message: "존재하지 않는 항목입니다." };
+    return { ok: false, ...sentence("rowItemNotFound") };
   }
 
   if (field.type === "approval") {
     if (value?.lineEdit) {
       if (!isCurrentFieldApprover) {
-        return { ok: false, message: "현재 결재 권한이 없습니다." };
+        return { ok: false, ...sentence("notCurrentApprover") };
       }
       return { ok: true, kind: "approvalLineEdit" };
     }
     if (value?.status === "cancelled") {
       if (!canCancelThisField) {
-        return { ok: false, message: "승인 취소 권한이 없습니다." };
+        return { ok: false, ...sentence("noApprovalCancelPermission") };
       }
       return { ok: true, kind: "approvalCancel" };
     }
     if (value?.status !== "approved" && value?.status !== "rejected") {
-      return { ok: false, message: "잘못된 승인 상태입니다." };
+      return { ok: false, ...sentence("invalidApprovalStatus") };
     }
     if (!isCurrentFieldApprover) {
-      return { ok: false, message: "현재 결재 권한이 없습니다." };
+      return { ok: false, ...sentence("notCurrentApprover") };
     }
     return { ok: true, kind: "approval" };
   }
 
   if (field.type === "circulation") {
     if (!isAdmin && !canApproveAny) {
-      return { ok: false, message: "수정 권한이 없습니다." };
+      return { ok: false, ...sentence("noEditPermission") };
     }
     if (getCirculationConfig(field).mode !== "pick") {
-      return { ok: false, message: "제출된 회람자는 변경할 수 없습니다." };
+      return { ok: false, ...sentence("submittedCirculationNoChange") };
     }
     return { ok: true, kind: "circulation" };
   }
@@ -79,7 +80,7 @@ export function authorizeSheetRowFieldUpdate({
     field.permission !== "respondent" ||
     APPROVER_NON_EDITABLE_FIELD_TYPES.has(field.type)
   ) {
-    return { ok: false, message: "수정 권한이 없습니다." };
+    return { ok: false, ...sentence("noEditPermission") };
   }
 
   return { ok: true, kind: "field" };

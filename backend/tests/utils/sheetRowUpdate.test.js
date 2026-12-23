@@ -13,7 +13,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: false,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "잘못된 승인 상태입니다." });
+    ).toMatchObject({ ok: false, message: "잘못된 승인 상태입니다." });
 
     expect(
       authorizeSheetRowFieldUpdate({
@@ -23,7 +23,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: false,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "현재 결재 권한이 없습니다." });
+    ).toMatchObject({ ok: false, message: "현재 결재 권한이 없습니다." });
 
     expect(
       authorizeSheetRowFieldUpdate({
@@ -44,7 +44,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         isCurrentFieldApprover: false,
         canCancelThisField: false,
       })
-    ).toEqual({ ok: false, message: "승인 취소 권한이 없습니다." });
+    ).toMatchObject({ ok: false, message: "승인 취소 권한이 없습니다." });
 
     expect(
       authorizeSheetRowFieldUpdate({
@@ -99,7 +99,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: true,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "수정 권한이 없습니다." });
+    ).toMatchObject({ ok: false, message: "수정 권한이 없습니다." });
     expect(
       authorizeSheetRowFieldUpdate({
         field: { _id: "file", type: "file", permission: "owner" },
@@ -143,7 +143,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: false,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "수정 권한이 없습니다." });
+    ).toMatchObject({ ok: false, message: "수정 권한이 없습니다." });
     expect(
       authorizeSheetRowFieldUpdate({
         field: fixed,
@@ -152,7 +152,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: true,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "제출된 회람자는 변경할 수 없습니다." });
+    ).toMatchObject({ ok: false, message: "제출된 회람자는 변경할 수 없습니다." });
     expect(
       authorizeSheetRowFieldUpdate({
         field: off,
@@ -161,7 +161,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         canApproveAny: true,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "제출된 회람자는 변경할 수 없습니다." });
+    ).toMatchObject({ ok: false, message: "제출된 회람자는 변경할 수 없습니다." });
   });
 
   test("current approver may edit a simple respondent field and admin may edit known fields", () => {
@@ -197,7 +197,7 @@ describe("authorizeSheetRowFieldUpdate", () => {
         isAdmin: true,
         isCurrentFieldApprover: false,
       })
-    ).toEqual({ ok: false, message: "현재 결재 권한이 없습니다." });
+    ).toMatchObject({ ok: false, message: "현재 결재 권한이 없습니다." });
     expect(
       authorizeSheetRowFieldUpdate({
         ...base,

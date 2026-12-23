@@ -78,7 +78,7 @@ describe("applyApprovalLineEdit", () => {
     for (const userId of ["jo", "lee", "principal", "someone"]) {
       expect(
         applyApprovalLineEdit(valueAtKim(), field, userId, [{ fromIndex: 3 }], candidates)
-      ).toEqual({ ok: false, message: "현재 결재 권한이 없습니다." });
+      ).toMatchObject({ ok: false, message: "현재 결재 권한이 없습니다." });
     }
     const finished = { ...valueAtKim(), overallStatus: "approved", status: "approved" };
     expect(
@@ -90,13 +90,13 @@ describe("applyApprovalLineEdit", () => {
     const value = valueAtKim();
     value.steps[2] = { ...value.steps[2], mode: "fixed" };
     const message = "양식에서 정한 승인자는 빼거나 순서를 바꿀 수 없습니다.";
-    expect(applyApprovalLineEdit(value, field, "kim", [{ fromIndex: 3 }], candidates)).toEqual({
+    expect(applyApprovalLineEdit(value, field, "kim", [{ fromIndex: 3 }], candidates)).toMatchObject({
       ok: false,
       message,
     });
     expect(
       applyApprovalLineEdit(value, field, "kim", [{ fromIndex: 3 }, { fromIndex: 2 }], candidates)
-    ).toEqual({ ok: false, message });
+    ).toMatchObject({ ok: false, message });
     // 고정 단계 사이로 새 사람을 넣는 것은 된다
     const inserted = applyApprovalLineEdit(
       value,
@@ -119,16 +119,16 @@ describe("applyApprovalLineEdit", () => {
     const value = valueAtKim();
     expect(
       applyApprovalLineEdit(value, field, "kim", [{ approver: { userId: "outsider" } }, { fromIndex: 3 }], candidates)
-    ).toEqual({ ok: false, message: "지정할 수 없는 승인자가 있습니다." });
+    ).toMatchObject({ ok: false, message: "지정할 수 없는 승인자가 있습니다." });
     for (const bad of [[{ fromIndex: 0 }], [{ fromIndex: 1 }], [{ fromIndex: 9 }], [{ fromIndex: 3 }, { fromIndex: 3 }]]) {
-      expect(applyApprovalLineEdit(value, field, "kim", bad, candidates)).toEqual({
+      expect(applyApprovalLineEdit(value, field, "kim", bad, candidates)).toMatchObject({
         ok: false,
         message: "결재선을 확인할 수 없습니다.",
       });
     }
     expect(applyApprovalLineEdit(value, field, "kim", "x", candidates).ok).toBe(false);
     const tooMany = Array.from({ length: 49 }, () => ({ approver: { userId: "park" } }));
-    expect(applyApprovalLineEdit(value, field, "kim", tooMany, candidates)).toEqual({
+    expect(applyApprovalLineEdit(value, field, "kim", tooMany, candidates)).toMatchObject({
       ok: false,
       message: "결재선은 50단계까지 지정할 수 있습니다.",
     });

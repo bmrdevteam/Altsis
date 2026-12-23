@@ -10,6 +10,7 @@ import {
   grantsSchoolAffiliationAccess,
 } from "../utils/boardSeasonScope.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { sentence } from "../messages/sentences.js";
 
 export {
   isSeasonScopedBoard,
@@ -819,20 +820,14 @@ export const validatePostPermission = (board, postPermission) => {
 
   const users = postPermission.users;
   if (!Array.isArray(users) || users.length === 0) {
-    return {
-      valid: false,
-      message: "읽기 권한 대상을 한 명 이상 선택해주세요.",
-    };
+    return { valid: false, ...sentence("readTargetRequired") };
   }
 
   // default 보드: 멤버가 학교 전체라 sync 전개 불가 → 형식만 검사
   if (board.isDefault) {
     for (const u of users) {
       if (!u?.userId) {
-        return {
-          valid: false,
-          message: "읽기 권한 대상이 올바르지 않습니다.",
-        };
+        return { valid: false, ...sentence("readTargetInvalid") };
       }
     }
     return { valid: true };
@@ -853,10 +848,7 @@ export const validatePostPermission = (board, postPermission) => {
 
   for (const u of users) {
     if (!u?.userId) {
-      return {
-        valid: false,
-        message: "읽기 권한 대상이 올바르지 않습니다.",
-      };
+      return { valid: false, ...sentence("readTargetInvalid") };
     }
     if (allowedUserIds.has(u.userId)) continue;
 
@@ -864,10 +856,7 @@ export const validatePostPermission = (board, postPermission) => {
     const oid = u.user?.toString?.() || (u.user ? String(u.user) : "");
     if (oid && lookupAltBoardRole(board, oid)) continue;
 
-    return {
-      valid: false,
-      message: "보드 멤버만 읽기 권한 대상으로 지정할 수 있습니다.",
-    };
+    return { valid: false, ...sentence("readTargetMembersOnly") };
   }
 
   return { valid: true };

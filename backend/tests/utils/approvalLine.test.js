@@ -815,11 +815,11 @@ describe("applyApprovalCancel", () => {
       ],
     };
     expect(applyApprovalCancel(rejected, {}, "jo").ok).toBe(false);
-    expect(applyApprovalCancel(midLine, {}, "kim")).toEqual({
+    expect(applyApprovalCancel(midLine, {}, "kim")).toMatchObject({
       ok: false,
       message: "승인 취소 권한이 없습니다.",
     });
-    expect(applyApprovalCancel(null, {}, "jo")).toEqual({
+    expect(applyApprovalCancel(null, {}, "jo")).toMatchObject({
       ok: false,
       message: "승인 데이터가 없습니다.",
     });
