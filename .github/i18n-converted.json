@@ -546,7 +546,8 @@
     "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts",
     "frontend/src/components/tableV2/selectOptions.tsx",
     "frontend/src/pages/boards/altBoard/pointsKeys.ts",
-    "frontend/src/pages/owner/academies/tab/AISettings/keyTestText.ts"
+    "frontend/src/pages/owner/academies/tab/AISettings/keyTestText.ts",
+    "frontend/src/components/calendarV2/syncedDescription.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [

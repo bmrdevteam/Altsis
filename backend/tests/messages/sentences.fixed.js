@@ -186,5 +186,8 @@ export const FIXED = {
   urlHttpsOnly: { params: undefined, ko: "https 주소만 쓸 수 있습니다." },
   urlNoCredentials: { params: undefined, ko: "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요." },
   urlInternal: { params: undefined, ko: "내부망 주소에는 연결할 수 없습니다." },
+  extractEmpty: { params: undefined, ko: "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다." },
+  extractShort: { params: undefined, ko: "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다." },
+  extractTruncated: { params: {"n": 200000}, ko: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다." },
   aiKeyInvalid: { params: undefined, ko: "API 키가 유효하지 않습니다." },
 };

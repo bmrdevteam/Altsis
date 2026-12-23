@@ -2,7 +2,7 @@ import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
-import { formatDateTimeWithWeekday } from "i18n/format";
+import { formatDateTimeWithWeekday, intlLocale } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { formatSpecialAnswer } from "./formSpecialAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
@@ -112,7 +112,7 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
   if (field?.type === "date" && typeof value === "string") {
     const d = new Date(value + "T00:00:00");
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("ko-KR", {
+      return d.toLocaleDateString(intlLocale(), {
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -134,7 +134,7 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
               weekday: "short",
             };
             if (d.getFullYear() !== thisYear) opts.year = "numeric";
-            return d.toLocaleDateString("ko-KR", opts);
+            return d.toLocaleDateString(intlLocale(), opts);
           }
           return v;
         })
@@ -510,7 +510,7 @@ const PendingApprovalsPanel = ({
                         )}
                         {item.submittedAt && (
                           <span>
-                            {new Date(item.submittedAt).toLocaleString("ko-KR", {
+                            {new Date(item.submittedAt).toLocaleString(intlLocale(), {
                               month: "2-digit",
                               day: "2-digit",
                               hour: "2-digit",
@@ -582,7 +582,7 @@ const PendingApprovalsPanel = ({
                         {item.submittedAt && (
                           <span>
                             {new Date(item.submittedAt).toLocaleString(
-                              "ko-KR",
+                              intlLocale(),
                               {
                                 month: "2-digit",
                                 day: "2-digit",

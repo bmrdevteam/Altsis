@@ -241,7 +241,10 @@
     "alterNew": "Alter (new result)",
     "alterOpenWorking": "Open Alter (working)",
     "alterOpenNew": "Open Alter (new result)",
-    "alterOpen": "Open Alter"
+    "alterOpen": "Open Alter",
+    "previewImage": "[Image]",
+    "previewFile": "[File] {{name}}",
+    "previewFileOnly": "[File]"
   },
   "ui": {
     "ai": {
@@ -577,7 +580,8 @@
       "scopeDelete": "This event repeats. What should be deleted?",
       "series": "Whole series",
       "thisOnly": "This date only",
-      "confirmDelete": "Delete this event?"
+      "confirmDelete": "Delete this event?",
+      "roomLine": "Classroom: {{room}}"
     }
   },
   "err": {
@@ -839,7 +843,8 @@
     "INVALID_INPUT": "Check the input and try again.",
     "LIMIT_REACHED": "The limit was reached.",
     "FORBIDDEN": "You don't have permission.",
-    "MEMORY_DUPLICATE": "The same content already exists."
+    "MEMORY_DUPLICATE": "The same content already exists.",
+    "VALIDATION": "Check the input and try again."
   },
   "errKind": {
     "notFound": "The item could not be found.",
@@ -1036,6 +1041,9 @@
     "URL_HTTPS_ONLY": "Only https addresses can be used.",
     "URL_NO_CREDENTIALS": "The address cannot contain account details. Use the token field.",
     "URL_INTERNAL": "Internal network addresses cannot be connected.",
-    "AI_KEY_INVALID": "The API key is not valid."
+    "AI_KEY_INVALID": "The API key is not valid.",
+    "EXTRACT_EMPTY": "No text could be extracted. The file may be a scanned PDF or an unsupported format.",
+    "EXTRACT_SHORT": "Very little text was extracted. A scanned file may need OCR.",
+    "EXTRACT_TRUNCATED": "The text is over the storage limit ({{n}} characters), so only the beginning was saved."
   }
 }

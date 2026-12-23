@@ -361,7 +361,7 @@ const TableCellPanel = () => {
           >
             {FONT_OPTIONS.map((font) => (
               <option key={font.value} value={font.value}>
-                {font.label}
+                {i18n.language === "en" ? font.value : font.label}
               </option>
             ))}
           </select>
