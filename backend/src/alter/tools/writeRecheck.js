@@ -11,6 +11,7 @@ import { loadRecord, noteDispatch, setRecheck } from "../skills/confirmationStor
 import { resolveCommitAccess } from "./lib/commitAccess.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { writeDeps, writeToolOf } from "./writeConfirm.js";
+import { say, sayWith } from "../core/say.js";
 
 /** 다시 확인해 보니 저장한 대로일 때 보이는 문장. */
 export const RECHECK_OK_TEXT = "다시 확인해 보니 저장한 대로 들어가 있어요.";
@@ -54,5 +55,8 @@ export const recheckWrite = async ({ academyId, actorId, user, confirmationId },
   });
   const note = results.find((one) => one.note)?.note;
   const text = check === "ok" ? RECHECK_OK_TEXT : check === "failed" ? checkText({ check, note }).trim() : checkText({ check: "error" }).trim();
-  return { ok: true, recheck: true, check, text, skillId: record.skillId };
+  // 글의 종류(다른 언어 화면용). 무엇이 맞지 않는지(note)는 종류의 글에 없어 more로 표시한다.
+  const kind = check === "ok" ? "say.check.recheckOk" : check === "failed" ? "say.check.unconfirmed" : "say.check.unchecked";
+  const said = [sayWith(say(kind).i18n, { more: check === "failed" && Boolean(note) })];
+  return { ok: true, recheck: true, check, text, said, skillId: record.skillId };
 };

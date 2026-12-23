@@ -33,10 +33,11 @@ import {
 } from "./alterUi/confirmationCard";
 import { confirmSummary, confirmTitle } from "./alterUi/confirmLabels";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
+import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
-import { notice, noticeBubble, noticeScreen, shownContent, shownConversationTitle, type TLocalNotice } from "./alterUi/localNotice";
+import { notice, noticeBubble, noticeScreen, resultOriginal, shownContent, shownConversationTitle, type TLocalNotice } from "./alterUi/localNotice";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
@@ -254,6 +255,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [busyConfirmIds, setBusyConfirmIds] = useState<Set<string>>(() => new Set());
   /** 확인 카드별 실패 문구. 위쪽 오류 줄 대신 카드 안에 보인다. */
   const [confirmErrors, setConfirmErrors] = useState<Record<string, string>>({});
+  const confirmErrorOriginals = useRef<Record<string, string>>({}); // 다른 언어 화면에 옮기지 못한 실패 까닭의 원문(펼쳐 본다)
   /** 다른 화면으로 옮겨 채우기를 기다리는 초안(보드 새 활동·새 글). */
   const [pendingApply, setPendingApply] = useState<TPendingDraftApply | null>(null);
   const [draft, setDraft] = useState("");
@@ -3021,6 +3023,7 @@ const AlterPanel = ({ onClose }: Props) => {
           return true;
         }
       }
+      confirmErrorOriginals.current[card.id] = stalled ? "" : String(err?.original || "");
       setConfirmErrors((prev) => ({
         ...prev,
         [card.id]: stalled
@@ -3138,7 +3141,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string; i18n?: { summary?: { key?: unknown; params?: unknown } } } | null }) => {
     const summary = msg.confirmation?.summary;
     if (!summary) return "";
-    return String(msg.content || "").includes(summary.split("\n")[0]) ? "" : confirmSummary(summary, msg.confirmation?.i18n?.summary);
+    const parts = String(msg.content || "").includes(summary.split("\n")[0]) ? null : confirmSummary(summary, msg.confirmation?.i18n?.summary);
+    return parts?.text ? <WithOriginal parts={parts} /> : "";
   };
 
   const requestBefore = (msgId: string) => {
@@ -4654,7 +4658,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
+                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
               ) : <div className={style.msgText}>{shownContent(msg)}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
@@ -4711,7 +4715,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ) : null}
                 {confirmErrors[msg.confirmation.id] ? (
                   <div className={style.failureBubble} role="alert">
-                    {confirmErrors[msg.confirmation.id]}
+                    {confirmErrors[msg.confirmation.id]}<OriginalText text={confirmErrorOriginals.current[msg.confirmation.id]} />
                   </div>
                 ) : null}
                 <div className={style.inlineButtons}>

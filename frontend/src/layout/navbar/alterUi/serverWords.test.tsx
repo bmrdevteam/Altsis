@@ -1,16 +1,18 @@
 import i18n from "i18n";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
 import { askCardOf, askFactsText, askQuestionText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT } from "./askCard";
 import ConfirmationDetails from "./ConfirmationDetails";
+import { WithOriginal } from "./OriginalText";
+import SaveCheckRow from "./SaveCheckRow";
 import { confirmLabel, confirmNote, confirmSummary, confirmTitle, confirmValue } from "./confirmLabels";
 import { confirmationBusyLine } from "./confirmationCard";
 import { buildHistoryForSkill } from "./historyForSkill";
-import { shownContent } from "./localNotice";
+import { resultOriginal, shownContent } from "./localNotice";
 import words from "./serverWords.json";
 import { plainSetupWord, setupLineText, setupOptionValue } from "./setupWords";
 import { friendlyAlterError, takeSseEvents } from "./sse";
-import { stepLineText, storedStepViews, toolStepView } from "./stepView";
+import { stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, storedThinking, type TThinkingStep } from "./ThinkingLine";
 
 /**
@@ -137,16 +139,18 @@ describe("서버가 덧붙인 종류와 값(i18n 칸)", () => {
     const spy = jest.spyOn(i18n, "t");
     expect(confirmValue("학교 일정", said.details[0].fields[0].i18n?.value)).toBe("학교 일정");
     expect(confirmLabel("리마인더 2", said, undefined, said.details[0].fields[1].i18n?.label)).toBe("리마인더 2");
-    expect(confirmNote(said.details[0].note)).toBe(said.details[0].note);
-    expect(confirmSummary(said.summary)).toBe(said.summary);
+    expect(confirmNote(said.details[0].note)).toEqual({ text: said.details[0].note });
+    expect(confirmSummary(said.summary)).toEqual({ text: said.summary });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
-    render(<ConfirmationDetails details={said.details} card={said} />);
+    const { container } = render(<ConfirmationDetails details={said.details} card={said} />);
     expect(screen.getByText("같은 시간에 다른 일정이 있습니다.")).toBeInTheDocument();
+    // 한국어 화면에는 원문 펼치기가 없다(글이 그대로 보인다)
+    expect(container.querySelector("details")).toBeNull();
     expect(screen.getByRole("rowheader", { name: "리마인더 2" })).toBeInTheDocument();
   });
 
-  it("영어 화면은 덧붙인 칸으로 그리고, 옮길 글이 없는 시스템 글은 보이지 않는다", async () => {
+  it("영어 화면은 덧붙인 칸으로 그리고, 옮길 글이 없는 주석·요약은 사라지지 않는다(원문을 펼쳐 볼 수 있다)", async () => {
     await i18n.changeLanguage("en");
     render(<ConfirmationDetails details={said.details} card={said} />);
     expect(screen.getByRole("rowheader", { name: "Reminder 2" })).toBeInTheDocument();
@@ -154,11 +158,31 @@ describe("서버가 덧붙인 종류와 값(i18n 칸)", () => {
     // 종류가 없는 값은 글자가 같아도 사용자 글이다
     expect(screen.getByText("학교 일정")).toBeInTheDocument();
     expect(screen.getByText("회의 · 3시")).toBeInTheDocument();
-    // 주석(시스템 문장)은 숨기고, 요약은 일반 문구로
-    expect(screen.queryByText("같은 시간에 다른 일정이 있습니다.")).not.toBeInTheDocument();
-    expect(confirmSummary(said.summary)).toBe(i18n.t("alter:confirm.genericSummary"));
-    expect(confirmSummary("")).toBe("");
-    expect(confirmSummary("Saved in English.")).toBe("Saved in English.");
+    // 주석(누르기 전에 봐야 할 사실)은 감추지 않는다: 안내 한 줄 + 접힌 원문(DOM에 있고 펼칠 수 있다)
+    expect(screen.getByText("Details for this change are available in Korean only.")).toBeInTheDocument();
+    const original = screen.getByText("같은 시간에 다른 일정이 있습니다.");
+    const fold = original.closest("details")!;
+    expect(fold).not.toBeNull();
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector("summary")).toHaveTextContent("Show original");
+    fold.open = true;
+    expect(original).toBeVisible();
+    // 요약도 같다: 일반 문구 아래에 원문
+    expect(confirmSummary(said.summary)).toEqual({ text: i18n.t("alter:confirm.genericSummary"), original: said.summary });
+    const view = render(<WithOriginal parts={confirmSummary(said.summary)} />);
+    expect(view.container).toHaveTextContent("Review this change, then confirm.");
+    expect(view.container.querySelector("details [data-original]")).toHaveTextContent(said.summary);
+    expect(confirmSummary("")).toEqual({ text: "" });
+    expect(confirmSummary("Saved in English.")).toEqual({ text: "Saved in English." });
+  });
+
+  it("영어 화면: 종류가 붙은 주석·요약은 그 언어로 그리고 원문 펼치기를 두지 않는다", async () => {
+    await i18n.changeLanguage("en");
+    const say = { key: "say.check.recheckOk", params: {} };
+    expect(confirmNote("다시 확인해 보니 저장한 대로 들어가 있어요.", say)).toEqual({ text: i18n.t("alter:say.check.recheckOk") });
+    expect(confirmSummary("다시 확인해 보니 저장한 대로 들어가 있어요.", say).original).toBeUndefined();
+    // 종류의 글이 서버 글의 일부만 옮기면(more) 원문을 함께 둔다
+    expect(confirmNote("가. 나.", { ...say, more: true })).toEqual({ text: i18n.t("alter:say.check.recheckOk"), original: "가. 나." });
   });
 });
 
@@ -241,7 +265,16 @@ describe("생각 과정 줄", () => {
     // 사전에 없는 도구는 서버 이름표 그대로
     expect(stepLineText("새 도구 완료", { tool: "brand_new_tool", label: "새 도구", status: "done" })).toBe("새 도구: done");
     for (const name of Object.keys(words.stepMessage)) expect(stepLineText(name)).not.toMatch(HANGUL);
-    // 옛 대화의 저장본(글뿐): 옮길 글이 없는 한국어 줄은 보이지 않는다
+    // 목록은 옮길 글이 없는 줄도 감추지 않는다: 결과 한 줄·줄 전체를 원문으로 펼쳐 볼 수 있다
+    expect(fold(stream()).map((item) => stepLineParts(item.text, item.view))).toEqual([
+      { text: `${tool("get_my_courses")}: done`, original: "수업 3개" },
+      { text: `${tool("create_calendar_event")}: confirmation card ready` },
+      { text: `${tool("web_search")}: failed` },
+      { text: "This step is available in Korean only.", original: "검토 · 2곳 고침" },
+      { text: "Reviewing the draft..." },
+    ]);
+    expect(stepLineParts("새 도구: 권한이 없습니다", { tool: "brand_new_tool", label: "새 도구", status: "error", summary: "권한이 없습니다" })).toEqual({ text: "새 도구: failed", original: "권한이 없습니다" });
+    // 옛 대화의 저장본(글뿐): 작업 중 한 줄(글만)에는 한국어가 보이지 않는다
     expect(stepLineText("내 수업: 수업 3개")).toBe("");
     expect(stepLineText("내 수업 확인 중…")).toBe("");
     expect(stepLineText("우리 반 회의 준비 중...")).toBe("");
@@ -283,9 +316,9 @@ describe("생각 과정 줄", () => {
     expect(await screen.findByText(`${i18n.t("owner:audit.tool.get_my_courses")}: Courses: 3`)).toBeInTheDocument();
     expect(screen.getByText("Review · 2 fixed")).toBeInTheDocument();
     again.unmount();
-    // 옛 대화(화면용 정보 없음): 「생각 과정 3단계」 한 줄만 보이고 한국어 줄은 펼쳐지지 않는다
+    // 옛 대화(화면용 정보 없음): 「생각 과정 3단계」 한 줄로 접혀 있고 한국어는 보이지 않는다(펼치면 줄마다 원문을 볼 수 있다)
     render(<ThinkingLine steps={lines} />);
-    expect(screen.getByRole("button")).toBeDisabled();
+    expect(screen.getByRole("button")).toBeEnabled();
     expect(screen.getByRole("button")).toHaveTextContent(i18n.t("alter:steps.thinkingMany", { n: 3 }));
     expect(document.body.textContent).not.toMatch(HANGUL);
   });
@@ -393,5 +426,71 @@ describe("오류 줄", () => {
     // 코드가 없거나 모르는 코드여도 한국어 문장을 그대로 보이지 않는다(12/24 결정). 자리별 문구, 없으면 일반 문구.
     expect(friendlyAlterError({ message: "이번 주 할 일이 없습니다." })).toBe(i18n.t("alter:error.generic"));
     expect(friendlyAlterError({ code: "CONSUMED", message: "이미 사용한 확인입니다. 다시 요청해 주세요." }, "Couldn't finish.")).toBe("Couldn't finish.");
+  });
+});
+
+/**
+ * 영어 화면에서 옮길 글이 없는 서버 글은 **사라지지 않는다**. 확인을 누르는 사람이 판단에 쓰는 사실
+ * (다시 읽은 값·확인되지 않은 까닭·저장하지 못한 까닭·단계의 결과)은 그 언어의 글 옆에 원문을 펼쳐 볼 수 있다.
+ */
+describe("영어 화면에서 빠지던 글: 원문 펼치기", () => {
+  const unsure = {
+    content: "「소풍 안내」 글을 고쳤습니다.\n\n제목: 소풍 안내\n본문: 내일 9시\n\n글이 목록에 없습니다. 다시 읽어 보니 저장된 내용이 확인되지 않았어요. 화면에서 직접 확인해 주세요.",
+    contentSay: [{ key: "say.result.postEdited", params: { title: "소풍 안내" }, more: true, check: "failed" }],
+  };
+  const batch = {
+    content: "1. 「소풍 안내」 글을 고쳤습니다.\n2. 저장하지 못했습니다. 같은 시간에 다른 일정이 있습니다.",
+    contentSay: [{ key: "say.result.postEdited", params: { title: "소풍 안내" } }, { key: "say.result.itemFailed", params: { tool: "create_calendar_event" }, more: true }],
+  };
+
+  it("한국어 화면은 본문 그대로이고 원문 펼치기가 없다", () => {
+    expect(shownContent(unsure)).toBe(unsure.content);
+    expect(resultOriginal(unsure)).toBe("");
+    expect(resultOriginal(batch)).toBe("");
+  });
+
+  it("저장 결과: 확인되지 않은 사실은 그 언어로 잇고, 다시 읽은 값·까닭은 원문으로 펼쳐 볼 수 있다", async () => {
+    await i18n.changeLanguage("en");
+    expect(shownContent(unsure)).toBe(`${i18n.t("alter:say.result.postEdited", { title: "소풍 안내" })} ${i18n.t("alter:say.check.unconfirmed")}`);
+    expect(shownContent(unsure)).toMatch(/couldn't be confirmed/);
+    expect(resultOriginal(unsure)).toBe(unsure.content);
+    // 여러 건: 저장하지 못한 까닭이 일반 문구에서 빠지므로 원문을 둔다
+    expect(resultOriginal(batch)).toBe(batch.content);
+    // 종류의 글이 다 옮긴 결과·Alter의 답에는 두지 않는다
+    expect(resultOriginal({ content: "「소풍 안내」 글을 고쳤습니다.", contentSay: [{ key: "say.result.postEdited", params: { title: "소풍 안내" } }] })).toBe("");
+    expect(resultOriginal({ content: "네, 정리해 드릴게요." })).toBe("");
+    // 다시 읽지 못한 저장
+    expect(shownContent({ content: "가", contentSay: [{ key: "say.result.saved", params: { tool: "manage_form" }, check: "error" }] })).toContain(i18n.t("alter:say.check.unchecked"));
+  });
+
+  it("생각 과정 목록: 옮길 글이 없는 줄도 목록에 남고 원문을 펼칠 수 있다", async () => {
+    await i18n.changeLanguage("en");
+    const steps = ["내 수업: 수업 3개", "글쓰기: 권한이 없습니다"];
+    const views = [{ text: steps[1], view: { tool: "write_post", status: "error" as const, summary: "권한이 없습니다" } }];
+    render(<ThinkingLine steps={steps} views={views} />);
+    fireEvent.click(screen.getByRole("button"));
+    const items = await screen.findAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("This step is available in Korean only.");
+    expect(items[0].querySelector("details [data-original]")).toHaveTextContent("내 수업: 수업 3개");
+    expect(items[1]).toHaveTextContent(`${i18n.t("owner:audit.tool.write_post")}: failed`);
+    expect(items[1].querySelector("details [data-original]")).toHaveTextContent("권한이 없습니다");
+    expect(items[1].querySelector("details")).not.toHaveAttribute("open");
+  });
+
+  it("「다시 확인」 줄: 결과는 그 언어로, 무엇이 맞지 않는지는 원문으로 펼쳐 볼 수 있다", async () => {
+    await i18n.changeLanguage("en");
+    const message = "글이 목록에 없습니다. 다시 읽어 보니 저장된 내용이 확인되지 않았어요. 화면에서 직접 확인해 주세요.";
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, recheck: true, check: "failed", message, said: [{ key: "say.check.unconfirmed", params: {}, more: true }] }) });
+    const before = global.fetch;
+    global.fetch = fetchMock as unknown as typeof fetch;
+    try {
+      const { container } = render(<SaveCheckRow card={{ id: "c1", stage: "before_execute", status: "consumed", saveCheck: "failed" }} onUndo={() => {}} />);
+      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+      expect(await screen.findByText(i18n.t("alter:say.check.unconfirmed"))).toBeInTheDocument();
+      expect(container.querySelector("details [data-original]")).toHaveTextContent(message);
+    } finally {
+      global.fetch = before;
+    }
   });
 });

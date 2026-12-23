@@ -8,6 +8,8 @@ import { useState } from "react";
 import style from "../Alter.module.scss";
 import { redeemConfirmation } from "./confirmationApi";
 import { saveUnconfirmed, type AlterConfirmationCard } from "./confirmationCard";
+import OriginalText from "./OriginalText";
+import { systemParts, type TSystemParts } from "./say";
 
 export const UNDO_REQUEST = "방금 저장한 내용을 저장하기 전으로 되돌려 줘";
 
@@ -21,17 +23,19 @@ type Props = {
 const SaveCheckRow = ({ card, seasonId, disabled, onUndo }: Props) => {
   const [check, setCheck] = useState(card.saveCheck);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  if (!saveUnconfirmed(card.saveCheck) && !note) return null;
+  const [note, setNote] = useState<TSystemParts>({ text: "" });
+  if (!saveUnconfirmed(card.saveCheck) && !note.text) return null;
 
   const recheck = async () => {
     setBusy(true);
     try {
       const data = await redeemConfirmation(card.id, "recheck", seasonId);
       setCheck(data.check);
-      setNote(data.message || "");
+      // 다시 확인한 결과 글. 다른 언어 화면은 종류의 글로, 옮기지 못한 사실(무엇이 맞지 않는지)은 원문을 펼쳐 볼 수 있게 둔다.
+      setNote(systemParts(data.message, data.said?.[0], i18n.t(saveUnconfirmed(data.check) ? "alter:save.unconfirmed" : "alter:save.rechecked")));
     } catch (err) {
-      setNote(err instanceof Error ? err.message : i18n.t("alter:save.recheckFailed"));
+      const failed = err as (Error & { original?: string }) | null;
+      setNote({ text: failed instanceof Error ? failed.message : i18n.t("alter:save.recheckFailed"), ...(failed?.original ? { original: failed.original } : {}) });
     } finally {
       setBusy(false);
     }
@@ -40,7 +44,7 @@ const SaveCheckRow = ({ card, seasonId, disabled, onUndo }: Props) => {
   const unsure = saveUnconfirmed(check);
   return (
     <div className={style.inlineActions} role="status" aria-live="polite">
-      <div className={style.inlineActionsText}>{note || (unsure ? i18n.t("alter:save.unconfirmed") : "")}</div>
+      <div className={style.inlineActionsText}>{note.text || (unsure ? i18n.t("alter:save.unconfirmed") : "")}<OriginalText text={note.original} /></div>
       {unsure ? (
         <div className={style.inlineButtons}>
           <button type="button" className={style.inlineSecondary} disabled={busy || disabled} onClick={() => void recheck()}>

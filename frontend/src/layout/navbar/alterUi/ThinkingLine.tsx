@@ -6,7 +6,8 @@ import i18n from "i18n";
 import { useId, useState } from "react";
 import style from "../Alter.module.scss";
 import { foldLegacyThinking, type TThinkingStep as TStep } from "./thinkingSteps";
-import { stepLineText } from "./stepView";
+import { stepLineParts, stepLineText } from "./stepView";
+import OriginalText from "./OriginalText";
 
 // 화면 패널이 생각 과정 줄을 이 한 곳에서 가져가게 한다.
 export { foldStep, keptSteps, shownSteps } from "./thinkingSteps";
@@ -44,8 +45,8 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
   if (!list.length) return null;
   const viewOf = new Map((views || []).map((item) => [String(item.text || "").trim(), item.view]));
   const shown = (step: string) => stepLineText(step, viewOf.get(step));
-  // 다른 언어 화면에서 옮길 글이 없는 줄(옛 대화의 한국어 저장본)은 빈 글자다. 줄 수는 그대로 세고 목록에서만 뺀다.
-  const lines = list.map(shown).filter(Boolean);
+  // 다른 언어 화면에서 옮길 글이 없는 줄(옛 대화의 한국어 저장본)도 목록에서 빼지 않는다 — 원문을 펼쳐 볼 수 있다.
+  const lines = list.map((step) => stepLineParts(step, viewOf.get(step))).filter((line) => line.text);
   const label = live ? shown(list[list.length - 1]) || i18n.t("alter:stepLine.working") : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
 
   return (
@@ -71,7 +72,7 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
       {open && lines.length ? (
         <ol id={listId} className={style.thinkingList}>
           {lines.map((line, index) => (
-            <li key={`${index}-${line}`}>{line}</li>
+            <li key={`${index}-${line.text}`}>{line.text}<OriginalText text={line.original} /></li>
           ))}
         </ol>
       ) : null}

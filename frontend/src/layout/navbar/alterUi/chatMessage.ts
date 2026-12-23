@@ -57,7 +57,7 @@ export type ChatMessage = {
   /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 서버가 답과 함께 저장한다. */
   thinking?: string[];
   /** 본문이 확인 카드 결과 글일 때 서버가 준 종류와 값(줄마다 하나). 다른 언어 화면만 쓴다(localNotice.shownContent). */
-  contentSay?: { key?: unknown; params?: unknown }[];
+  contentSay?: { key?: unknown; params?: unknown; more?: unknown; check?: unknown }[];
   /** 이번에 스트림으로 받은 단계 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다(stepView.ts). */
   stepViews?: TThinkingStep[];
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */

@@ -53,6 +53,8 @@ describe("저장 확인 다시 하기(#879 Q1 B)", () => {
     const card = await tool.handler(ctx, { title: "회의" });
     const first = await run(card.confirmation.id, "proceed");
     expect(first).toMatchObject({ ok: true, check: "failed" });
+    // 다른 언어 화면용 종류에도 「확인되지 않음」이 실린다(글은 그대로) — 화면이 그 사실을 빠뜨리지 않는다
+    expect(first.said).toEqual([expect.objectContaining({ key: "say.result.saved", check: "failed" })]);
     expect(first.text).toContain(UNCONFIRMED_TEXT);
     expect(confirmationReply(first)).toMatchObject({ check: "failed" });
     const stored = await loadRecord("acad", card.confirmation.id);
@@ -61,7 +63,7 @@ describe("저장 확인 다시 하기(#879 Q1 B)", () => {
     ]);
 
     const again = await run(card.confirmation.id, "recheck");
-    expect(again).toMatchObject({ ok: true, recheck: true, check: "ok", text: RECHECK_OK_TEXT });
+    expect(again).toMatchObject({ ok: true, recheck: true, check: "ok", text: RECHECK_OK_TEXT, said: [{ key: "say.check.recheckOk", params: {} }] });
     expect(confirmationReply(again)).toMatchObject({ check: "ok", recheck: true, message: RECHECK_OK_TEXT });
     // 다시 확인은 저장하지 않는다. 같은 입력과 저장 결과로 verify만 다시 부른다.
     expect(verify).toHaveBeenCalledTimes(2);
@@ -78,7 +80,9 @@ describe("저장 확인 다시 하기(#879 Q1 B)", () => {
     const card = await tool.handler(ctx, { title: "회의" });
     await run(card.confirmation.id, "proceed");
     const again = await run(card.confirmation.id, "recheck");
-    expect(again).toMatchObject({ ok: true, check: "failed" });
+    // 무엇이 맞지 않는지(note)는 종류의 글에 없다 — more로 표시해 화면이 원문을 펼쳐 보이게 한다
+    expect(again).toMatchObject({ ok: true, check: "failed", said: [{ key: "say.check.unconfirmed", params: {}, more: true }] });
+    expect(again.text).toContain("제목이 다릅니다.");
     expect(again.text).toContain("제목이 다릅니다.");
     expect(again.text).toContain(UNCONFIRMED_TEXT);
     expect((await loadRecord("acad", card.confirmation.id)).payload.recheck).toHaveLength(1);
@@ -91,7 +95,7 @@ describe("저장 확인 다시 하기(#879 Q1 B)", () => {
     const card = await tool.handler(ctx, { title: "회의" });
     expect(await run(card.confirmation.id, "proceed")).toMatchObject({ check: "error" });
     const again = await run(card.confirmation.id, "recheck");
-    expect(again).toMatchObject({ ok: true, check: "error", text: UNCHECKED_TEXT });
+    expect(again).toMatchObject({ ok: true, check: "error", text: UNCHECKED_TEXT, said: [{ key: "say.check.unchecked", params: {} }] });
   });
 
   it("확인된 저장은 다시 확인할 것이 없고, 카드를 누른 사람만 다시 확인한다", async () => {

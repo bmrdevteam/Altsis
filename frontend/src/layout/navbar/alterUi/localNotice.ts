@@ -14,7 +14,7 @@ import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
 import { alterErrorText } from "./alterError";
-import { koreanScreen, sayText, type TSay } from "./say";
+import { hasHangul, koreanScreen, sayText, type TSay } from "./say";
 
 type P = Record<string, any>;
 
@@ -166,9 +166,26 @@ export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | n
  */
 const resultScreen = (content: string, says?: TSay[] | null): string => {
   if (koreanScreen() || !Array.isArray(says) || !says.length) return content;
-  const lines = says.map(sayText).filter(Boolean);
+  const lines = says.map(resultLine).filter(Boolean);
   if (!lines.length) return content;
   return lines.length === 1 ? lines[0] : lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
+};
+
+/** 결과 한 줄. 저장 뒤 확인되지 않았으면(say.check) 그 사실을 같은 줄에 잇는다 — 다른 언어 화면에서도 빠지지 않는다. */
+const resultLine = (say: TSay): string => {
+  const line = sayText(say);
+  const check = say?.check === "failed" ? i18n.t("alter:say.check.unconfirmed") : say?.check === "error" ? i18n.t("alter:say.check.unchecked") : "";
+  return line && check ? `${line} ${check}` : line;
+};
+
+/**
+ * 다른 언어 화면의 결과 글이 서버 글을 다 옮기지 못했을 때(다시 읽은 값·확인되지 않은 까닭·저장하지 못한 까닭 — say.more)
+ * 펼쳐 볼 원문. 다 옮겼거나 본문을 그대로 보이는 화면이면 빈 글자.
+ */
+export const resultOriginal = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null }): string => {
+  const says = msg.contentSay;
+  if (koreanScreen() || msg.notice?.length || !Array.isArray(says) || !says.some((say) => sayText(say))) return "";
+  return says.some((say) => say?.more === true) && hasHangul(msg.content) ? msg.content : "";
 };
 
 /**

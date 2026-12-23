@@ -298,7 +298,7 @@ export const postAlterConfirmation = async (req, res) => {
           userId: req.user._id,
           confirmationId: req.params.id,
           status: "consumed",
-          content: outcome.message, contentI18n: [{ key: "say.result.failed", params: {} }], // 종류: 다른 언어 화면용
+          content: outcome.message, contentI18n: [{ key: "say.result.failed", params: {}, more: true }], // 종류: 다른 언어 화면용
         }).catch((err) => logger.error(`alter confirmation persist: ${err.message}`));
       }
       return res.status(CONFIRM_STATUS[outcome.code] || 400).send({
