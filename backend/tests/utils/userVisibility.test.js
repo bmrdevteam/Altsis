@@ -225,7 +225,12 @@ describe("컨트롤러: 사용자 조회 API가 같은 규칙을 쓴다", () => 
       path.resolve(__dirname, "../../../frontend/src/pages/admin/schools/tab/users/User.tsx"),
       "utf8"
     );
-    const column = tab.slice(tab.indexOf('text: "등급"'), tab.indexOf('text: "자세히"'));
+    // 열 이름은 화면 문구 사전으로 옮겨졌다(#2687): 「등급」= admin:c.grade, 「자세히」= admin:c.detail
+    const from = tab.indexOf('text: i18n.t("admin:c.grade")');
+    const to = tab.indexOf('text: i18n.t("admin:c.detail")');
+    expect(from).toBeGreaterThan(-1);
+    expect(to).toBeGreaterThan(from);
+    const column = tab.slice(from, to);
     expect(column).toMatch(/key: "schoolLevel"/);
     expect(column).not.toMatch(/key: "auth"/);
   });
