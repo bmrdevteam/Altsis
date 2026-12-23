@@ -1,5 +1,16 @@
 /** 알림·리마인더 시간 표시 (종 메뉴와 일정 패널이 함께 쓴다) */
 
+/**
+ * 알림이 생긴 때. 서버가 date를 9시간 뒤로 적던 때가 있어(#2573), 늘 맞는 createdAt을 먼저 쓴다.
+ * createdAt이 없는 알림만 date로 본다.
+ */
+export function notificationCreatedAt(notification: {
+  createdAt?: Date | string;
+  date?: Date | string;
+}): Date | string {
+  return notification.createdAt ?? notification.date ?? new Date();
+}
+
 export function formatNotificationTime(date: Date | string): string {
   const now = new Date();
   const d = new Date(date);
@@ -16,6 +27,13 @@ export function formatNotificationTime(date: Date | string): string {
   const month = d.getMonth() + 1;
   const day = d.getDate();
   return `${month}/${day}`;
+}
+
+/** 알림이 얼마나 전에 왔는지(「3시간 전」). 생긴 때는 notificationCreatedAt이 정한다. */
+export function formatNotificationAge(
+  notification: Parameters<typeof notificationCreatedAt>[0]
+): string {
+  return formatNotificationTime(notificationCreatedAt(notification));
 }
 
 export function formatTimeUntil(date: Date | string): string {
