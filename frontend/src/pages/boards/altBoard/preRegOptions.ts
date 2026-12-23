@@ -25,3 +25,12 @@ export const preRegOptionsFor = (fieldId: string, combos: TCombo[], answers: Rec
       : open.some((combo) => fits(combo, value, {}))
   );
 };
+
+/**
+ * 내가 이미 잡은 자리도 고를 수 있는 값에 넣는다(#2684: 남은 자리만 보여 「내 응답」·「수정」에서 고른 교시가 비었다).
+ * 내 응답의 예약 칸 값을 자리 하나로 더한다.
+ */
+export const withMySlot = (combos: TCombo[], dupFieldIds: string[], mine?: Record<string, unknown> | null): TCombo[] => {
+  if (!mine || dupFieldIds.some((id) => blank(mine[id]) || Array.isArray(mine[id]))) return combos;
+  return [...combos, { values: Object.fromEntries(dupFieldIds.map((id) => [id, mine[id]])), availableCount: 1 }];
+};
