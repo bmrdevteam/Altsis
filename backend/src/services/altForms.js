@@ -280,7 +280,8 @@ export const isFormRequiredMode = (form) =>
 export const getRequiredResponseCount = (form) => {
   if (!isFormRequiredMode(form)) return null;
   if (!form?.settings?.allowMultipleResponses) return null;
-  const n = Number(form.settings.requiredResponseCount);
+  // 요일마다면 저장된 값 대신 실제로 열리는 회차 수(#2632: 이미 저장한 활동도 다시 계산된다)
+  const n = Number((isWeekdayScheduleEnabled(form) ? estimateWeekdayOccurrenceCount(form) : null) ?? form.settings.requiredResponseCount);
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.floor(n);
 };
@@ -364,6 +365,7 @@ export const canRespondForm = (form, board, user, now = new Date(), schoolRole =
   if (form.isDraft) {
     return { allowed: false, message: "비공개 양식입니다." };
   }
+  if (form.settings?.directInputMode) return { allowed: false, message: "직접 입력 활동은 응답을 받지 않습니다." }; // 기록에서 행을 넣는다(#2635)
 
   if (form.settings?.openAt && now < new Date(form.settings.openAt)) {
     return { allowed: false, message: "양식이 아직 공개되지 않았습니다." };
@@ -519,60 +521,8 @@ export const isFieldVisible = (field, data) => {
   return results.every((r) => r); // "and" (default)
 };
 
-/**
- * 퀴즈 자동 채점
- * @param {Object} form - AltForm 문서
- * @param {Object} data - 응답 데이터 (fieldId → value)
- * @returns {{ score: number, total: number, fieldResults: Object }}
- */
-export const gradeQuizRow = (form, data) => {
-  let score = 0;
-  let total = 0;
-  const fieldResults = {};
-
-  const gradableTypes = ["select", "radio", "checkbox", "number", "multiSelect"];
-
-  for (const field of form.fields) {
-    if (field.permission !== "respondent") continue;
-    if (field.correctAnswer === undefined || field.correctAnswer === null)
-      continue;
-    if (field.points === undefined || field.points === 0) continue;
-
-    total += field.points;
-    const fieldId = field._id.toString();
-    const answer = data[fieldId];
-
-    let isCorrect = false;
-
-    if (gradableTypes.includes(field.type)) {
-      if (
-        field.type === "checkbox" ||
-        field.type === "multiSelect"
-      ) {
-        // 배열 비교 (순서 무관)
-        const a = Array.isArray(answer) ? [...answer].sort() : [];
-        const c = Array.isArray(field.correctAnswer)
-          ? [...field.correctAnswer].sort()
-          : [field.correctAnswer];
-        isCorrect = JSON.stringify(a) === JSON.stringify(c);
-      } else if (field.type === "number") {
-        isCorrect =
-          Number(answer) === Number(field.correctAnswer);
-      } else {
-        // select, radio: 문자열 비교
-        isCorrect = String(answer ?? "") === String(field.correctAnswer);
-      }
-    }
-    // text, textarea, file 등은 자동 채점 불가 — isCorrect = false
-
-    if (isCorrect) {
-      score += field.points;
-    }
-    fieldResults[fieldId] = isCorrect;
-  }
-
-  return { score, total, fieldResults };
-};
+// 퀴즈 자동 채점은 services/quizGrade.js 한 곳(#2621).
+export { gradeQuizRow } from "./quizGrade.js";
 
 /**
  * 퀴즈/평가 모드 동시 ON 불가
@@ -1109,6 +1059,10 @@ export const buildDupCounterKeys = (dupFields, getDupValue, multiDateDupField) =
     baseEntries.push({ fieldId, value: val });
   }
 
+  // 예약 칸을 모두 비운 응답은 자리를 잡지 않는다(#2624: 빈 값도 한 조합으로 세어, 다른 사람의 빈 응답까지 막았다)
+  const empty = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.every((x) => x === undefined || x === null || x === ""));
+  if (baseEntries.every((e) => empty(e.value)) && (!multiDateDupField || empty(getDupValue(mdId)))) return [];
+
   // 2. base 필드의 Cartesian product 생성 (배열 값 확장)
   const expandEntries = (entries) => {
     if (entries.length === 0) return [{}];
@@ -1301,6 +1255,8 @@ export const listFreeDupOptions = ({
 
 /** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
 export const syncWeekdayRequiredCount = (settings) => {
+  // 직접 입력 활동은 응답을 받지 않으므로 응답에만 쓰는 설정을 끈다(#2635: 필수 응답을 켜도 아무 말이 없었다)
+  if (settings?.directInputMode) Object.assign(settings, { requiredMode: false, allowMultipleResponses: false, allowResubmit: false });
   if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
     settings.requiredResponseCount = undefined;
     return;

@@ -192,8 +192,10 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const activeSheetFormId = embedded ? embeddedSheetFormId : urlSheetId;
 
   /** silent: Alter가 저장한 뒤처럼 목록을 비우지 않고 조용히 다시 읽을 때 */
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadForms = (silent = false) => {
     if (!silent) setIsLoading(true);
+    setLoadFailed(false);
     AltFormAPI.RAltForms({ query: { board: board._id } })
       .then(({ forms: loaded }) => {
         const hiddenIds = new Set(
@@ -206,10 +208,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           removeHiddenActivityParams(params, hiddenIds)
         );
       })
-      .catch(() => {
-        setForms([]);
-        setIsLoading(false);
-      });
+      .catch(() => { setLoadFailed(true); setIsLoading(false); }); // 비어 있는 것과 불러오지 못한 것을 가른다(#2636). 본 목록은 지우지 않는다
   };
 
   const loadDocsUnread = useCallback(() => {
@@ -705,7 +704,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         <AltFormList
           board={board}
           forms={forms}
-          isLoading={isLoading}
+          isLoading={isLoading} loadFailed={loadFailed}
           myRole={myRole}
           canManage={canManage}
           canDeleteAnyRow={canDeleteAnyRow}

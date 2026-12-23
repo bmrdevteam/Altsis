@@ -18,7 +18,6 @@ import {
   isWeekdayScheduleEnabled,
   resolveOccurrenceKey,
   getVisibleRowFields,
-  isFieldVisible,
   gradeQuizRow,
   applyAssessmentOnSubmit,
   filterSheetRowDataForViewer,
@@ -45,7 +44,7 @@ import {
   canOwnerDeleteDraft,
   needsAllowResubmitToEdit,
 } from "../services/sheetRowDraft.js";
-import { assertAiChatRequiredOnSubmit } from "../services/formAiChat.js";
+import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -70,7 +69,6 @@ import {
 } from "../utils/sheetApprovalList.js";
 import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { choiceAnswerError } from "../utils/formChoiceAnswer.js";
-import { validateDocResponseField } from "../utils/docResponseField.js";
 import { findRowConflict } from "../utils/sheetRowConflict.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
@@ -430,27 +428,18 @@ export const create = async (req, res) => {
           message: "결재가 시작되어 수정할 수 없습니다.",
         });
       }
-      // 재제출: 기존 행 업데이트
+      // 재제출: 기존 행 업데이트. 처음 낼 때와 같은 검사를 지난다(#2620, services/responseAnswers.js).
       const previousData = readSheetData(existing.data);
-      const respondentFields = form.fields.filter(
-        (f) => f.permission === "respondent" && f.type !== "content"
-      );
-        for (const field of respondentFields) {
-          if (field.type !== "docResponse") continue;
-          if (!isFieldVisible(field, req.body.data)) continue;
-          const fieldId = field._id.toString();
-          const value =
-            fieldId in req.body.data
-              ? req.body.data[fieldId]
-              : existing.data.get(fieldId);
-          const docError = validateDocResponseField(field, value);
-          if (docError) {
-            return res.status(400).send({ message: docError });
-          }
-        }
+      const respondentFields = respondentFieldsOf(form);
+      const merged = { ...previousData, ...req.body.data };
+      const resubmitted = visibleAnswers(respondentFields, merged);
+      const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id });
+      if (resubmitError) return res.status(400).send({ message: resubmitError });
         for (const field of respondentFields) {
           const fieldId = field._id.toString();
-          if (fieldId in req.body.data) {
+          if (resubmitted[fieldId] === null && field.type !== "approval" && field.type !== "circulation") {
+            existing.data.set(fieldId, null); // 숨은 질문의 답은 비운다
+          } else if (fieldId in req.body.data) {
             const submittedValue = req.body.data[fieldId];
             if (field.type === "approval") {
               const error = validateApprovalSubmit(
@@ -554,118 +543,10 @@ export const create = async (req, res) => {
         return res.status(200).send({ row: existing });
     }
 
-    // respondent 필드만 추출하여 data 구성
-    const respondentFields = form.fields.filter(
-      (f) => f.permission === "respondent" && f.type !== "content"
-    );
-    const data = {};
-    for (const field of respondentFields) {
-      const fieldId = field._id.toString();
-      // 조건부 필드: 숨겨진 필드는 null 저장
-      if (!isFieldVisible(field, req.body.data)) {
-        data[fieldId] = null;
-        continue;
-      }
-      if (fieldId in req.body.data) {
-        data[fieldId] = req.body.data[fieldId];
-      }
-    }
-
-    // 유효성 검사: 보이는 필수 필드 + docResponse 템플릿 수정 여부
-    for (const field of respondentFields) {
-      if (!isFieldVisible(field, req.body.data)) continue;
-      const value = data[field._id.toString()];
-      if (field.type === "docResponse") {
-        const docError = validateDocResponseField(field, value);
-        if (docError) {
-          return res.status(400).send({ message: docError });
-        }
-        continue;
-      }
-      if (field.type === "aiChat") {
-        const targetRowId = req.body.row || null;
-        const aiError = await assertAiChatRequiredOnSubmit({
-          academyId: req.user.academyId,
-          form,
-          row: targetRowId ? { _id: targetRowId } : null,
-          field,
-          visible: true,
-          user: req.user,
-        });
-        if (aiError) {
-          return res.status(400).send({ message: aiError });
-        }
-        continue;
-      }
-      // 승인·회람: 고정 인원은 아래에서 스냅샷한다.
-      if (field.type === "approval" || field.type === "circulation") continue;
-      if (!field.required) continue;
-      if (value === undefined || value === null || value === "") {
-        return res
-          .status(400)
-          .send({ message: `필수 항목을 입력해주세요: ${field.label}` });
-      }
-    }
-
-    // 날짜 필드 제한 검사 (date + multiDate)
-    for (const field of respondentFields) {
-      if (field.type !== "date" && field.type !== "multiDate") continue;
-      if (!isFieldVisible(field, req.body.data)) continue;
-      const rawValue = data[field._id.toString()];
-      if (!rawValue) continue;
-
-      const dates =
-        field.type === "multiDate"
-          ? Array.isArray(rawValue)
-            ? rawValue
-            : [rawValue]
-          : [rawValue];
-
-      const v = field.validation;
-      for (const value of dates) {
-        if (v?.minDate && value < v.minDate) {
-          return res.status(400).send({
-            message: `${field.label}: ${v.minDate} 이후 날짜를 선택해주세요.`,
-          });
-        }
-        if (v?.maxDate && value > v.maxDate) {
-          return res.status(400).send({
-            message: `${field.label}: ${v.maxDate} 이전 날짜를 선택해주세요.`,
-          });
-        }
-        if (v?.allowedDays && v.allowedDays.length < 7) {
-          const day = new Date(value + "T00:00:00").getDay();
-          if (!v.allowedDays.includes(day)) {
-            return res.status(400).send({
-              message: `${field.label}: 해당 요일은 선택할 수 없습니다.`,
-            });
-          }
-        }
-        // 시간 윈도우 검사
-        if (v?.availableFrom && v?.availableUntil) {
-          const now = new Date();
-          const nowMs = now.getTime();
-          const [fH, fM] = v.availableFrom.split(":").map(Number);
-          const [uH, uM] = v.availableUntil.split(":").map(Number);
-          const fDays = v.availableFromDays ?? 1;
-          const uDays = v.availableUntilDays ?? 0;
-
-          const candidate = new Date(value + "T00:00:00");
-          const winStart = new Date(candidate);
-          winStart.setDate(winStart.getDate() - fDays);
-          winStart.setHours(fH, fM, 0, 0);
-          const winEnd = new Date(candidate);
-          winEnd.setDate(winEnd.getDate() + uDays);
-          winEnd.setHours(uH, uM, 0, 0);
-
-          if (nowMs < winStart.getTime() || nowMs > winEnd.getTime()) {
-            return res.status(400).send({
-              message: `${field.label}: 현재 시간에 선택할 수 없는 날짜입니다.`,
-            });
-          }
-        }
-      }
-    }
+    // respondent 필드만 추출하여 data 구성: 숨은 칸은 null, 보이는 칸은 필수·문서 응답·AI 대화·날짜 검사(#2620 공통)
+    const data = visibleAnswers(respondentFieldsOf(form), req.body.data);
+    const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
+    if (firstError) return res.status(400).send({ message: firstError });
 
     const rowData = { ...data };
     for (const field of form.fields) {

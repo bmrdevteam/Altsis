@@ -3,6 +3,8 @@
  * @namespace APIs.AltFormAPI
  * @see TAltForm in {@link Models.AltForm}
  */
+import { quizKeySignature, regradeQuizRows } from "../services/quizRegrade.js";
+import { fullCounterFormIds } from "../services/formCounterFull.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
@@ -137,12 +139,9 @@ const enrichFormsWithListMeta = async (
     (favorites || []).map((f) => f.form.toString())
   );
 
-  const countByForm = new Map(
-    countAgg.map((r) => [r._id.toString(), r.count])
-  );
-  const openedAtByForm = new Map(
-    (opens || []).map((o) => [o.form.toString(), o.lastOpenedAt])
-  );
+  const countByForm = new Map(countAgg.map((r) => [r._id.toString(), r.count]));
+  const openedAtByForm = new Map((opens || []).map((o) => [o.form.toString(), o.lastOpenedAt]));
+  const fullForms = await fullCounterFormIds(AltSheetRow(academyId), forms); // 정원이 찬 활동(#2625)
 
   let unreadAggByForm = new Map();
   if (includeResponseCount && opens?.length > 0) {
@@ -212,6 +211,7 @@ const enrichFormsWithListMeta = async (
       ...plain,
       isFavorited: favoritedFormIds.has(id),
       mySubmitted: hasSubmittedForList(plain, submittedRows),
+      counterFull: fullForms.has(id),
       myResponseCount: submittedRows.length,
       myDraftCount: draftRows.length,
       inOccurrenceWindow: isWeekdayScheduleEnabled(plain)
@@ -482,6 +482,7 @@ export const update = async (req, res) => {
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
+    const quizKeyBefore = quizKeySignature(form);
 
     // 삭제된 필드 추적 (data에서 해당 키 제거용)
     const deletedFieldIds = [];
@@ -558,6 +559,7 @@ export const update = async (req, res) => {
     }
 
     await form.save();
+    if (form.settings?.quizMode && quizKeySignature(form) !== quizKeyBefore) await regradeQuizRows(AltSheetRow(req.user.academyId), form); // 정답을 고치면 낸 응답도 다시 채점(#2621)
 
     // Sheet 이름 동기화
     if ("title" in req.body) {
@@ -569,10 +571,7 @@ export const update = async (req, res) => {
 
     // 삭제된 필드의 데이터를 SheetRow에서 제거
     if (deletedFieldIds.length > 0) {
-      const unsetObj = {};
-      for (const fieldId of deletedFieldIds) {
-        unsetObj[`data.${fieldId}`] = "";
-      }
+      const unsetObj = Object.fromEntries(deletedFieldIds.map((fieldId) => [`data.${fieldId}`, ""]));
       await AltSheetRow(req.user.academyId).updateMany(
         { form: form._id },
         { $unset: unsetObj }

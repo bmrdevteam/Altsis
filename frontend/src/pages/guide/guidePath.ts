@@ -81,7 +81,8 @@ export function guideKeyToUrl(key: string): string {
 
 function candidateKeys(normalized: string): string[] {
   if (!normalized) return ["INDEX.md"];
-  const keys = [normalized];
+  // 저장소 기준 경로(docs/…의 「../documentation/user-guide/…」)도 안내 키로 읽는다(#2634: 매뉴얼의 결재 링크가 안내에 없는 주소였다)
+  const keys = [normalized, ...(normalized.startsWith("documentation/") ? [normalized.slice("documentation/".length)] : [])];
   if (!normalized.toLowerCase().endsWith(".md")) {
     keys.push(`${normalized}.md`);
     keys.push(`${normalized}/README.md`);

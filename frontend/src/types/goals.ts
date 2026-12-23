@@ -78,7 +78,7 @@ export const DEFAULT_GOAL_DISPLAY: TGoalDisplay = {
     enrolled: true,
     created: true,
     mentoring: true,
-    archive: true,
+    archive: false, // 학생 기록 묶음은 교사가 채울 수 없는 목표라 기본은 끔(#2633)
     board: true,
     items: {},
     itemOrder: [],

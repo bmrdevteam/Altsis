@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import useLeaveGuard from "hooks/useLeaveGuard";
+import useLeaveGuard, { LEAVE_MESSAGE } from "hooks/useLeaveGuard";
 import { TAltSheetRow } from "types/altSheet";
 import { isRowConflict, rowConflictMessage } from "utils/postConflict";
 
@@ -73,6 +73,9 @@ export default function useFormResponseGuard({
   };
 
   return {
+    /** 화면 안에서 다른 응답으로 넘어가거나 목록으로 나가기 전에: 고친 것이 있으면 묻는다(#2622). */
+    confirmLeave: () =>
+      !(stateRef.current.editing && editedRef.current) || window.confirm(LEAVE_MESSAGE),
     /** setValue에서 부른다. 응답 문서 칸은 noteUserEdit로 센다. */
     noteChange: (fieldId: string) => {
       if (!docFieldIds.has(fieldId)) editedRef.current = true;
