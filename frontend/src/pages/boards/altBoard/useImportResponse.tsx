@@ -3,6 +3,7 @@
  * 이름과 종류가 같은 빈 칸을 채운다. 칸 맞추기 규칙은 importResponse.ts, 파일 모양은 responseFile.ts에 있다.
  * AltFormRenderer가 큰 파일이라 단추와 고르기 창을 여기 둔다.
  */
+import i18n from "i18n";
 import {
   ChangeEvent,
   Dispatch,
@@ -72,17 +73,17 @@ export const useImportResponse = (
       currentData: data,
     });
     if (matched === 0) {
-      window.alert("이름과 종류가 같은 칸이 없습니다.");
+      window.alert(i18n.t("forms:importResponse.noMatch"));
       return;
     }
     const conflictCount = Object.keys(conflicts).length;
     if (Object.keys(empty).length === 0 && conflictCount === 0) {
-      window.alert("불러올 내용이 없습니다.");
+      window.alert(i18n.t("forms:importResponse.nothing"));
       return;
     }
     const replace =
       conflictCount > 0 &&
-      window.confirm(`이미 쓴 칸 ${conflictCount}개를 바꿀까요?`);
+      window.confirm(i18n.t("forms:importResponse.overwriteConfirm", { n: conflictCount }));
     const filled = { ...empty, ...(replace ? conflicts : {}) };
     if (Object.keys(filled).length === 0) return;
     setData((current) => ({ ...current, ...filled }));
@@ -117,13 +118,13 @@ export const useImportResponse = (
         ? parseResponseFile(await file.text())
         : null;
     if (!parsed) {
-      window.alert("불러올 수 없는 파일입니다.");
+      window.alert(i18n.t("forms:importResponse.badFile"));
       return;
     }
     fill(parsed.fields, parsed.data);
   };
 
-  const LABEL = "내 응답 불러오기";
+  const LABEL = i18n.t("forms:importResponse.label");
   const open = () => setIsOpen(true);
 
   return {
@@ -131,7 +132,7 @@ export const useImportResponse = (
       key: "import",
       icon: "move_to_inbox",
       label: LABEL,
-      shortLabel: "불러오기",
+      shortLabel: i18n.t("forms:importResponse.short"),
       onClick: open,
     },
     button: (show) =>
@@ -145,7 +146,7 @@ export const useImportResponse = (
             title={LABEL}
             onClick={open}
           >
-            불러오기
+            {i18n.t("forms:importResponse.short")}
           </button>
         </div>
       ) : null,
@@ -154,7 +155,7 @@ export const useImportResponse = (
         <Popup
           setState={() => setIsOpen(false)}
           closeBtn
-          title="불러오기"
+          title={i18n.t("forms:importResponse.short")}
           style={{ maxWidth: "640px", width: "100%", height: "560px" }}
         >
           <div className={style.fileRow}>
@@ -163,13 +164,13 @@ export const useImportResponse = (
               className={boardStyle.reviewReuseBtn}
               onClick={() => fileInputRef.current?.click()}
             >
-              파일에서
+              {i18n.t("forms:importResponse.fromFile")}
             </button>
             <input
               ref={fileInputRef}
               type="file"
               accept={`${RESPONSE_FILE_EXTENSION},application/json`}
-              aria-label="응답 파일"
+              aria-label={i18n.t("forms:importResponse.fileAria")}
               hidden
               onChange={readFile}
             />

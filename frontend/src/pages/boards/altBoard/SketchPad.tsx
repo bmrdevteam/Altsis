@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "components/button/Button";
 import style from "./sketchPad.module.scss";
@@ -9,6 +10,8 @@ import {
   canvasToPngBlob,
   hasInk,
   renderStrokesToCanvas,
+  sketchColorLabel,
+  sketchWidthLabel,
   type TSketchStroke,
 } from "./sketchPadModel";
 
@@ -151,8 +154,8 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
   return (
     <div className={style.pad}>
       {!isSignature && (
-        <div className={style.toolbar} role="toolbar" aria-label="그리기 도구">
-          <div className={style.toolGroup} role="group" aria-label="펜 색">
+        <div className={style.toolbar} role="toolbar" aria-label={i18n.t("forms:sketch.tools")}>
+          <div className={style.toolGroup} role="group" aria-label={i18n.t("forms:sketch.colorAria")}>
             {SKETCH_COLORS.map((c) => (
               <button
                 key={c.value}
@@ -161,7 +164,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
                   !erasing && color === c.value ? style.swatchOn : ""
                 }`}
                 style={{ background: c.value }}
-                aria-label={`${c.label} 펜`}
+                aria-label={i18n.t("forms:sketch.pen", { name: sketchColorLabel(c.value) })}
                 aria-pressed={!erasing && color === c.value}
                 onClick={() => {
                   setColor(c.value);
@@ -170,7 +173,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
               />
             ))}
           </div>
-          <div className={style.toolGroup} role="group" aria-label="펜 굵기">
+          <div className={style.toolGroup} role="group" aria-label={i18n.t("forms:sketch.widthAria")}>
             {SKETCH_WIDTHS.map((sw) => (
               <button
                 key={sw.value}
@@ -179,8 +182,8 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
                   !erasing && width === sw.value ? style.toolBtnOn : ""
                 }`}
                 aria-pressed={!erasing && width === sw.value}
-                aria-label={`${sw.label} 펜`}
-                title={sw.label}
+                aria-label={i18n.t("forms:sketch.pen", { name: sketchWidthLabel(sw.value) })}
+                title={sketchWidthLabel(sw.value)}
                 onClick={() => {
                   setWidth(sw.value);
                   setErasing(false);
@@ -201,7 +204,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
               aria-pressed={erasing}
               onClick={() => setErasing((v) => !v)}
             >
-              지우개
+              {i18n.t("forms:sketch.eraser")}
             </button>
             <button
               type="button"
@@ -209,7 +212,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
               onClick={undo}
               disabled={strokeCount === 0}
             >
-              되돌리기
+              {i18n.t("forms:sketch.undo")}
             </button>
           </div>
         </div>
@@ -224,7 +227,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
           ref={canvasRef}
           className={style.canvas}
           role="img"
-          aria-label={isSignature ? "서명 칸" : "그림 칸"}
+          aria-label={isSignature ? i18n.t("forms:sketch.signArea") : i18n.t("forms:sketch.drawArea")}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
@@ -233,7 +236,7 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
         />
         {empty && (
           <span className={style.placeholder} aria-hidden>
-            {isSignature ? "여기에 서명하세요" : "여기에 그려 보세요"}
+            {isSignature ? i18n.t("forms:sketch.signHere") : i18n.t("forms:sketch.drawHere")}
           </span>
         )}
         {isSignature && <span className={style.signLine} aria-hidden />}
@@ -246,16 +249,16 @@ const SketchPad = ({ mode, onSubmit, onCancel, busy = false }: Props) => {
           onClick={clear}
           disabled={empty || busy}
         >
-          모두 지우기
+          {i18n.t("forms:sketch.clear")}
         </button>
         <div className={style.footerActions}>
           {onCancel && (
             <Button type="ghost" onClick={onCancel} disabled={busy}>
-              취소
+              {i18n.t("forms:sketch.cancel")}
             </Button>
           )}
           <Button onClick={submit} disabled={empty || busy}>
-            {busy ? "저장 중..." : isSignature ? "서명 완료" : "그림 저장"}
+            {busy ? i18n.t("forms:sketch.saving") : isSignature ? i18n.t("forms:sketch.signDone") : i18n.t("forms:sketch.saveDrawing")}
           </Button>
         </div>
       </div>

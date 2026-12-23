@@ -1,6 +1,7 @@
 /**
  * AltForm 「요일마다」 회차 창 헬퍼 (Asia/Seoul) — 프론트 미러
  */
+import { occurrenceLabel } from "./occurrenceLabel";
 import type { TAltForm, TAltFormSettings } from "types/altForm";
 
 export const WEEKDAY_SCHEDULE_TZ = "Asia/Seoul";
@@ -391,9 +392,7 @@ export const formatOccurrenceStatusLabel = (
     : getZonedParts(occ.windowStart);
   const endParts = getZonedParts(occ.windowEnd);
   const pad = (n: number) => String(n).padStart(2, "0");
-  const startDow = WEEKDAY_LABELS[startParts.dayOfWeek] || "";
-  const endDow = WEEKDAY_LABELS[endParts.dayOfWeek] || "";
-  return `${occ.index}회차 · ${startDow} ${startParts.month}/${startParts.day} · 마감 ${endDow} ${pad(endParts.hour)}:${pad(endParts.minute)}`;
+  return occurrenceLabel(occ.index, startParts.dayOfWeek, `${startParts.month}/${startParts.day}`, endParts.dayOfWeek, `${pad(endParts.hour)}:${pad(endParts.minute)}`);
 };
 
 export const canEnableWeekdaySchedule = (settings: {

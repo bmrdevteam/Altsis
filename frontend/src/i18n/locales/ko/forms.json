@@ -1026,5 +1026,145 @@
     "allCriteria": "전체 기준 보기",
     "optional": " (선택)",
     "commentPlaceholder": "이 항목에 대한 피드백을 입력하세요"
+  },
+  "combo": {
+    "fillAll": "모든 필드에 값을 입력해주세요.",
+    "confirm": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
+    "created": "{{n}}건이 생성되었습니다.",
+    "title": "조합 생성기",
+    "intro": "사전 등록 필드의 값 조합을 생성하여 Sheet에 빈 행으로 추가합니다.",
+    "count": "({{n}}개)",
+    "apply": "적용",
+    "min": "최소",
+    "max": "최대",
+    "step": "간격:",
+    "valuesPlaceholder": "값1, 값2, 값3 (쉼표로 구분)",
+    "picked": "선택: {{values}}",
+    "andMore": " ... 외 {{n}}개",
+    "total": "{{label}} = <b>{{n}}건</b>",
+    "cancel": "취소",
+    "creating": "생성 중...",
+    "create": "{{n}}건 생성"
+  },
+  "multi": {
+    "filter": {
+      "all": "전체",
+      "checked": "선택됨",
+      "unchecked": "미선택"
+    },
+    "noOptions": "선택지가 없습니다.",
+    "noneChecked": "선택한 항목이 없습니다.",
+    "noneUnchecked": "선택하지 않은 항목이 없습니다.",
+    "noResults": "검색 결과가 없습니다.",
+    "checked": "{{n}}개 선택",
+    "ofTotal": "/ 전체 {{n}}개",
+    "filterAria": "선택 상태 필터",
+    "search": "항목 검색",
+    "searchAria": "체크박스 항목 검색",
+    "selectVisible": "보이는 항목 전체 선택 ({{n}})",
+    "selectAll": "전체 선택 ({{n}})"
+  },
+  "sketch": {
+    "tools": "그리기 도구",
+    "colorAria": "펜 색",
+    "pen": "{{name}} 펜",
+    "widthAria": "펜 굵기",
+    "eraser": "지우개",
+    "undo": "되돌리기",
+    "signArea": "서명 칸",
+    "drawArea": "그림 칸",
+    "signHere": "여기에 서명하세요",
+    "drawHere": "여기에 그려 보세요",
+    "clear": "모두 지우기",
+    "cancel": "취소",
+    "saving": "저장 중...",
+    "signDone": "서명 완료",
+    "saveDrawing": "그림 저장",
+    "color": {
+      "0": "검정",
+      "1": "빨강",
+      "2": "파랑",
+      "3": "초록",
+      "4": "주황"
+    },
+    "width": {
+      "0": "가늘게",
+      "1": "보통",
+      "2": "굵게"
+    },
+    "imageFailed": "이미지를 만들지 못했습니다."
+  },
+  "location": {
+    "contributors": "기여자",
+    "mapFailed": "지도를 불러오지 못했습니다.",
+    "submittedMap": "제출한 위치 지도",
+    "noGeo": "이 브라우저에서는 현재 위치를 쓸 수 없습니다.",
+    "denied": "위치 권한이 꺼져 있습니다. 지도를 눌러 직접 고르세요.",
+    "notFound": "현재 위치를 찾지 못했습니다. 지도를 눌러 직접 고르세요.",
+    "locating": "찾는 중...",
+    "current": "현재 위치",
+    "clear": "위치 지우기",
+    "pickMap": "위치를 고르는 지도. 누른 곳이 응답이 됩니다.",
+    "picked": "고른 위치: {{coords}}",
+    "tapToPick": "지도를 눌러 위치를 고르세요.",
+    "placePlaceholder": "장소 이름 (선택) 예: 본관 앞 화단",
+    "placeAria": "장소 이름"
+  },
+  "image": {
+    "urlFailed": "서명·그림 이미지 주소를 받지 못했습니다.",
+    "submittedSignature": "제출한 서명",
+    "submittedDrawing": "제출한 그림",
+    "loadFailed": "이미지를 불러오지 못했습니다.",
+    "loading": "불러오는 중...",
+    "fileSignature": "서명.png",
+    "fileDrawing": "그림.png",
+    "resign": "다시 서명",
+    "redraw": "다시 그리기",
+    "clearSignature": "서명 지우기",
+    "clearDrawing": "그림 지우기",
+    "sign": "서명하기",
+    "draw": "그리기",
+    "signedAt": "서명함 · {{when}}",
+    "signed": "서명함",
+    "drawingSubmitted": "그림 제출"
+  },
+  "occurrence": {
+    "label": "{{n}}회차 · {{startDow}} {{date}} · 마감 {{endDow}} {{time}}"
+  },
+  "tracker": {
+    "notifyConfirm": "미제출자 {{n}}명에게 알림을 보내시겠습니까?",
+    "notified": "알림이 발송되었습니다.",
+    "title": "제출 현황: {{title}}",
+    "stats": "총 {{total}}명 중 {{done}}명 제출 ({{pct}}%)",
+    "noTargets": "응답 대상이 없습니다",
+    "outside": "응답 대상이 아닌 {{n}}명이 직접 냈습니다: {{names}}",
+    "unsubmitted": "미제출 ({{n}})",
+    "submitted": "제출 ({{n}})",
+    "allDone": "모두 제출했습니다!",
+    "noRespondents": "응답자로 정해진 사람이 없습니다. 보드 구성원이 모두 작성자·관리자이거나 구성원이 없습니다.",
+    "noneYet": "아직 제출자가 없습니다.",
+    "sending": "발송 중...",
+    "notify": "미제출자 {{n}}명에게 알림 보내기"
+  },
+  "progress": {
+    "step": {
+      "waiting": "대기 전",
+      "pending": "대기",
+      "approved": "승인",
+      "rejected": "반려"
+    },
+    "title": "결재 진행 상황",
+    "current": "진행 중",
+    "reason": "의견: {{reason}}"
+  },
+  "importResponse": {
+    "noMatch": "이름과 종류가 같은 칸이 없습니다.",
+    "nothing": "불러올 내용이 없습니다.",
+    "overwriteConfirm": "이미 쓴 칸 {{n}}개를 바꿀까요?",
+    "badFile": "불러올 수 없는 파일입니다.",
+    "label": "내 응답 불러오기",
+    "short": "불러오기",
+    "fromFile": "파일에서",
+    "fileAria": "응답 파일"
   }
 }

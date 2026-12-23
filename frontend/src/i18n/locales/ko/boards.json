@@ -664,5 +664,39 @@
     },
     "mentionAria": "언급할 사람",
     "editFailed": "메시지를 고치지 못했어요. 잠시 뒤 다시 해 주세요."
+  },
+  "blog": {
+    "justNow": "방금 전",
+    "minutesAgo": "{{n}}분 전",
+    "hoursAgo": "{{n}}시간 전",
+    "unread": "안 읽음",
+    "pinned": "[공지]",
+    "collapse": "접기",
+    "more": "더 보기",
+    "surveyMeta": "{{q}}문항 · {{r}}명 응답",
+    "commentCount": "댓글 {{n}}",
+    "commentsLoading": "댓글을 불러오는 중...",
+    "firstComment": "첫 번째 댓글을 작성해보세요.",
+    "replyPlaceholder": "답글을 입력하세요...",
+    "commentPlaceholder": "댓글을 입력하세요...",
+    "empty": "게시글이 없습니다.",
+    "prev": "이전",
+    "next": "다음"
+  },
+  "gallery": {
+    "empty": "보드가 없습니다.",
+    "unpin": "고정 해제",
+    "pin": "상단에 고정",
+    "todo": "할 일 {{n}}건",
+    "courseBoard": "수업 연결 보드",
+    "course": "수업",
+    "user": "사용자",
+    "creator": "생성자 {{name}}",
+    "duplicate": "보드 복제",
+    "manage": "보드 관리",
+    "pinnedAria": "고정 보드",
+    "pinnedCount": "고정 · {{n}}",
+    "listAria": "보드 목록",
+    "allCount": "전체 · {{n}}"
   }
 }

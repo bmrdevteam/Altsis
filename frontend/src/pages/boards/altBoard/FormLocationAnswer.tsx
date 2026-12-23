@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, CircleMarker } from "leaflet";
 import type { TFormLocationAnswer } from "types/altForm";
@@ -14,8 +15,8 @@ import style from "./formLocation.module.scss";
 const DEFAULT_VIEW = { lat: 36.4, lng: 127.8, zoom: 7 };
 const PICKED_ZOOM = 16;
 const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> 기여자';
+const tileAttribution = () =>
+  `&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> ${i18n.t("forms:location.contributors")}`;
 const MARKER_STYLE = {
   radius: 9,
   weight: 3,
@@ -68,7 +69,7 @@ const LocationMap = ({ value, onPick, height, label }: MapProps) => {
         });
         L.tileLayer(TILE_URL, {
           maxZoom: 19,
-          attribution: TILE_ATTRIBUTION,
+          attribution: tileAttribution(),
         }).addTo(map);
         map.on("click", (e) => {
           const pick = onPickRef.current;
@@ -87,7 +88,7 @@ const LocationMap = ({ value, onPick, height, label }: MapProps) => {
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error("지도를 불러오지 못했습니다.", err);
+        console.error(i18n.t("forms:location.mapFailed"), err);
         setLoadError(true);
       });
     return () => {
@@ -129,7 +130,7 @@ const LocationMap = ({ value, onPick, height, label }: MapProps) => {
         aria-label={label}
       />
       {loadError && (
-        <div className={style.mapNotice}>지도를 불러오지 못했습니다.</div>
+        <div className={style.mapNotice}>{i18n.t("forms:location.mapFailed")}</div>
       )}
     </div>
   );
@@ -155,7 +156,7 @@ export const FormLocationAnswerView = ({ value, compact }: ViewProps) => {
   if (compact) return link;
   return (
     <div className={style.wrap}>
-      <LocationMap value={value} height={220} label="제출한 위치 지도" />
+      <LocationMap value={value} height={220} label={i18n.t("forms:location.submittedMap")} />
       {link}
     </div>
   );
@@ -186,7 +187,7 @@ export const FormLocationAnswerField = ({
 
   const useMyLocation = () => {
     if (!navigator.geolocation) {
-      setGeoError("이 브라우저에서는 현재 위치를 쓸 수 없습니다.");
+      setGeoError(i18n.t("forms:location.noGeo"));
       return;
     }
     setLocating(true);
@@ -200,8 +201,8 @@ export const FormLocationAnswerField = ({
         setLocating(false);
         setGeoError(
           err.code === err.PERMISSION_DENIED
-            ? "위치 권한이 꺼져 있습니다. 지도를 눌러 직접 고르세요."
-            : "현재 위치를 찾지 못했습니다. 지도를 눌러 직접 고르세요."
+            ? i18n.t("forms:location.denied")
+            : i18n.t("forms:location.notFound")
         );
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -220,7 +221,7 @@ export const FormLocationAnswerField = ({
           <span className="material-symbols-outlined" aria-hidden>
             my_location
           </span>
-          {locating ? "찾는 중..." : "현재 위치"}
+          {locating ? i18n.t("forms:location.locating") : i18n.t("forms:location.current")}
         </button>
         {answer && (
           <button
@@ -228,7 +229,7 @@ export const FormLocationAnswerField = ({
             className={style.linkBtn}
             onClick={() => onChange(null)}
           >
-            위치 지우기
+            {i18n.t("forms:location.clear")}
           </button>
         )}
       </div>
@@ -236,21 +237,21 @@ export const FormLocationAnswerField = ({
         value={answer}
         onPick={pick}
         height={280}
-        label="위치를 고르는 지도. 누른 곳이 응답이 됩니다."
+        label={i18n.t("forms:location.pickMap")}
       />
       <div className={style.hint} aria-live="polite">
         {geoError ||
           (answer
-            ? `고른 위치: ${formatCoords(answer)}`
-            : "지도를 눌러 위치를 고르세요.")}
+            ? i18n.t("forms:location.picked", { coords: formatCoords(answer) })
+            : i18n.t("forms:location.tapToPick"))}
       </div>
       {answer && (
         <input
           className={style.labelInput}
           type="text"
           maxLength={100}
-          placeholder="장소 이름 (선택) 예: 본관 앞 화단"
-          aria-label="장소 이름"
+          placeholder={i18n.t("forms:location.placePlaceholder")}
+          aria-label={i18n.t("forms:location.placeAria")}
           value={answer.label ?? ""}
           onChange={(e) =>
             onChange({

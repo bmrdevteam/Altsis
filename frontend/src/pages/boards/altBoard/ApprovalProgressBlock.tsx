@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import {
   formatApproverLabel,
@@ -6,12 +7,6 @@ import {
 } from "utils/approvalLine";
 import { CirculationUserChips } from "./ApprovalCirculationPicker";
 
-const STEP_STATUS_LABELS: Record<TApprovalStepRuntime["status"], string> = {
-  waiting: "대기 전",
-  pending: "대기",
-  approved: "승인",
-  rejected: "반려",
-};
 
 const STEP_STATUS_CLASSES: Record<TApprovalStepRuntime["status"], string> = {
   waiting: style.badgeClosed,
@@ -42,13 +37,13 @@ const ApprovalProgressBlock = ({
 
   return (
     <div className={style.approvalProgressSection}>
-      <div className={style.approvalProgressTitle}>결재 진행 상황</div>
+      <div className={style.approvalProgressTitle}>{i18n.t("forms:progress.title")}</div>
       {steps.length > 0 && (
         <ol className={style.approvalStepList}>
           {steps.map((step, index) => {
             const isCurrent =
               index === stepIndex && step.status === "pending";
-            const statusLabel = STEP_STATUS_LABELS[step.status];
+            const statusLabel = i18n.t(`forms:progress.step.${step.status}`);
             const statusClass =
               STEP_STATUS_CLASSES[step.status] || style.badgeClosed;
 
@@ -73,16 +68,16 @@ const ApprovalProgressBlock = ({
                     className={`${style.approvalBadge} ${statusClass} ${style.approvalStepStatus}`}
                   >
                     {step.status === "approved"
-                      ? "승인"
+                      ? i18n.t("forms:progress.step.approved")
                       : step.status === "rejected"
-                        ? "반려"
+                        ? i18n.t("forms:progress.step.rejected")
                         : isCurrent
-                          ? "진행 중"
+                          ? i18n.t("forms:progress.current")
                           : statusLabel}
                   </span>
                   {step.reason && (
                     <div className={style.approvalStepReason}>
-                      의견: {step.reason}
+                      {i18n.t("forms:progress.reason", { reason: step.reason })}
                     </div>
                   )}
                 </div>
@@ -92,11 +87,11 @@ const ApprovalProgressBlock = ({
         </ol>
       )}
       {legacyReason && (
-        <div className={style.approvalStepReason}>의견: {legacyReason}</div>
+        <div className={style.approvalStepReason}>{i18n.t("forms:progress.reason", { reason: legacyReason })}</div>
       )}
       {circUsers.length > 0 && (
         <div className={style.approvalCirculationLine}>
-          <span className={style.approvalCirculationLabel}>회람</span>
+          <span className={style.approvalCirculationLabel}>{i18n.t("forms:builder.circulation.title")}</span>
           <CirculationUserChips users={circUsers} />
         </div>
       )}

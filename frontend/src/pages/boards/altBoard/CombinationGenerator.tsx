@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
@@ -121,13 +123,13 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
   // 생성
   const handleGenerate = async () => {
     if (configs.some((c) => c.values.length === 0)) {
-      alert("모든 필드에 값을 입력해주세요.");
+      alert(i18n.t("forms:combo.fillAll"));
       return;
     }
 
     if (
       !window.confirm(
-        `${totalCombinations}건의 사전 등록 데이터를 생성하시겠습니까?`
+        i18n.t("forms:combo.confirm", { n: totalCombinations })
       )
     )
       return;
@@ -149,7 +151,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
         data: { form: form._id, rows },
       });
 
-      alert(`${rows.length}건이 생성되었습니다.`);
+      alert(i18n.t("forms:combo.created", { n: rows.length }));
       onGenerated();
       onClose();
     } catch (err) {
@@ -171,7 +173,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
       >
         <div className={style.trackerHeader}>
           <span style={{ fontSize: "15px", fontWeight: 600 }}>
-            조합 생성기
+            {i18n.t("forms:combo.title")}
           </span>
           <button className={style.removeBtn} onClick={onClose}>
             ×
@@ -185,7 +187,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
             marginBottom: "16px",
           }}
         >
-          사전 등록 필드의 값 조합을 생성하여 Sheet에 빈 행으로 추가합니다.
+          {i18n.t("forms:combo.intro")}
         </div>
 
         {/* 필드별 값 설정 */}
@@ -204,7 +206,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                     marginLeft: "8px",
                   }}
                 >
-                  ({config.values.length}개)
+                  {i18n.t("forms:combo.count", { n: config.values.length })}
                 </span>
               </div>
 
@@ -273,7 +275,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                     onClick={() => handleDateRange(config.fieldId)}
                     style={{ padding: "4px 8px", fontSize: "12px" }}
                   >
-                    적용
+                    {i18n.t("forms:combo.apply")}
                   </Button>
                 </div>
               )}
@@ -290,7 +292,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                   <input
                     type="number"
                     className={style.fieldInput}
-                    placeholder="최소"
+                    placeholder={i18n.t("forms:combo.min")}
                     style={{ width: "80px" }}
                     value={numberRanges[config.fieldId]?.min ?? ""}
                     onChange={(e) =>
@@ -309,7 +311,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                   <input
                     type="number"
                     className={style.fieldInput}
-                    placeholder="최대"
+                    placeholder={i18n.t("forms:combo.max")}
                     style={{ width: "80px" }}
                     value={numberRanges[config.fieldId]?.max ?? ""}
                     onChange={(e) =>
@@ -325,7 +327,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                     }
                   />
                   <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-                    간격:
+                    {i18n.t("forms:combo.step")}
                   </span>
                   <input
                     type="number"
@@ -349,7 +351,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                     onClick={() => handleNumberRange(config.fieldId)}
                     style={{ padding: "4px 8px", fontSize: "12px" }}
                   >
-                    적용
+                    {i18n.t("forms:combo.apply")}
                   </Button>
                 </div>
               )}
@@ -358,7 +360,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
               {field.type === "text" && (
                 <input
                   className={style.fieldInput}
-                  placeholder="값1, 값2, 값3 (쉼표로 구분)"
+                  placeholder={i18n.t("forms:combo.valuesPlaceholder")}
                   value={config.values.join(", ")}
                   onChange={(e) => handleTextValues(ci, e.target.value)}
                 />
@@ -373,9 +375,9 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
                     marginTop: "4px",
                   }}
                 >
-                  선택: {config.values.slice(0, 10).join(", ")}
+                  {i18n.t("forms:combo.picked", { values: config.values.slice(0, 10).join(", ") })}
                   {config.values.length > 10 &&
-                    ` ... 외 ${config.values.length - 10}개`}
+                    i18n.t("forms:combo.andMore", { n: config.values.length - 10 })}
                 </div>
               )}
             </div>
@@ -385,21 +387,21 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
         {/* 미리보기 */}
         <div className={style.comboPreview}>
           <span>
-            {combinationLabel} = <strong>{totalCombinations}건</strong>
+            <Trans i18n={i18n} ns="forms" i18nKey="combo.total" values={{ label: combinationLabel, n: totalCombinations }} components={{ b: <strong /> }} />
           </span>
         </div>
 
         {/* 생성 버튼 */}
         <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
           <Button type="ghost" onClick={onClose}>
-            취소
+            {i18n.t("forms:combo.cancel")}
           </Button>
           <Button
             type="ghost"
             onClick={handleGenerate}
             disabled={isGenerating || totalCombinations === 0}
           >
-            {isGenerating ? "생성 중..." : `${totalCombinations}건 생성`}
+            {isGenerating ? i18n.t("forms:combo.creating") : i18n.t("forms:combo.create", { n: totalCombinations })}
           </Button>
         </div>
       </div>
