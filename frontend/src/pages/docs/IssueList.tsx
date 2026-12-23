@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 학생 한 명·양식 하나의 발급본과 신청 진행.
  * 발급본은 발급 때 저장한 양식·자료로 그린다(services/docIssue.js). 지금 기록·평가가 바뀌어도 모습이 같다.
@@ -84,11 +85,11 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
   };
 
   const reissue = (issue: TDocIssue) =>
-    window.confirm("지금 자료로 새 판을 발급할까요?") &&
+    window.confirm(i18n.t("pages:docs.reissueConfirm")) &&
     run(async () => setPickedId((await api.CReissue(issue._id))._id));
 
   const revoke = (issue: TDocIssue) => {
-    const reason = window.prompt("취소 사유")?.trim();
+    const reason = window.prompt(i18n.t("pages:docs.cancelReason"))?.trim();
     if (reason) run(() => api.URevokeIssue(issue._id, reason));
   };
 
@@ -96,7 +97,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
   const picked = issues.find((issue) => issue._id === pickedId);
 
   if (issues.length === 0 && requests.length === 0) {
-    return <div className={style.empty}>발급본이 없습니다.</div>;
+    return <div className={style.empty}>{i18n.t("pages:docs.noIssues")}</div>;
   }
 
   return (
@@ -104,7 +105,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
       <div className={style.list}>
         {requests.length > 0 && (
           <>
-            <h2 className={style.groupTitle}>신청 {requests.length}</h2>
+            <h2 className={style.groupTitle}>{i18n.t("pages:docs.requestsN", { n: requests.length })}</h2>
             {requests.map((r) => {
               const bad = r.status === "rejected" || r.status === "failed";
               const mine = r.status === "pending" && r.requester.userId === me && !r.approval.steps.some((s) => s.actedAt);
@@ -123,12 +124,12 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
                     <div className={style.acts}>
                       {mine && (
                         <button className={style.btn} disabled={busy} onClick={() => run(() => api.UDocRequestCancel(r._id))}>
-                          신청 취소
+                          {i18n.t("pages:docs.cancelRequest")}
                         </button>
                       )}
                       {r.status === "failed" && manager && (
                         <button className={style.btn} disabled={busy} onClick={() => run(() => api.CDocRequestIssue(r._id))}>
-                          다시 발급
+                          {i18n.t("pages:docs.issueAgain")}
                         </button>
                       )}
                     </div>
@@ -141,7 +142,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
 
         {issues.length > 0 && (
           <>
-            <h2 className={style.groupTitle}>발급본 {issues.length}</h2>
+            <h2 className={style.groupTitle}>{i18n.t("pages:docs.issuesN", { n: issues.length })}</h2>
             {issues.map((issue) => (
               <button
                 type="button"
@@ -154,9 +155,9 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
                 }}
               >
                 <span className={style.itemText}>
-                  <span className={style.itemMain}>제 {issue.no} 호</span>
+                  <span className={style.itemMain}>{i18n.t("pages:docs.issueNo", { no: issue.no })}</span>
                   <span className={style.itemSub}>
-                    {issue.edition}판 · {shortDate(issue.issuedAt)}
+                    {i18n.t("pages:docs.editionDate", { edition: issue.edition, date: shortDate(issue.issuedAt) })}
                   </span>
                 </span>
                 <IssueTag issue={issue} />
@@ -171,22 +172,22 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
           <>
             <div className={style.detailHead}>
               <button type="button" className={`${style.btn} ${style.back}`} onClick={() => setOpen(false)}>
-                뒤로
+                {i18n.t("pages:docs.back")}
               </button>
               <span className={style.detailTitle}>
-                <b>제 {picked.no} 호</b>
+                <b>{i18n.t("pages:docs.issueNo", { no: picked.no })}</b>
                 <small>
-                  {picked.edition}판 · {shortDate(picked.issuedAt)}
+                  {i18n.t("pages:docs.editionDate", { edition: picked.edition, date: shortDate(picked.issuedAt) })}
                 </small>
               </span>
               {staff && canReissue && picked.status === "issued" && (
                 <button className={style.btn} disabled={busy} onClick={() => reissue(picked)}>
-                  재발급
+                  {i18n.t("pages:docs.reissue")}
                 </button>
               )}
               {manager && picked.status !== "revoked" && (
                 <button className={`${style.btn} ${style.danger}`} disabled={busy} onClick={() => revoke(picked)}>
-                  발급 취소
+                  {i18n.t("pages:docs.revoke")}
                 </button>
               )}
             </div>

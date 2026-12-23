@@ -180,7 +180,13 @@
     "frontend/src/pages/archiveViewer/Index.tsx",
     "frontend/src/pages/archiveViewer/Pid.tsx",
     "frontend/src/pages/archiveViewer/tab/ArrayView.tsx",
-    "frontend/src/pages/archiveViewer/tab/ObjectView.tsx"
+    "frontend/src/pages/archiveViewer/tab/ObjectView.tsx",
+    "frontend/src/pages/docs/ApprovalList.tsx",
+    "frontend/src/pages/docs/DocFormSelector.tsx",
+    "frontend/src/pages/docs/IssueList.tsx",
+    "frontend/src/pages/docs/RequestSheet.tsx",
+    "frontend/src/pages/docs/StudentPicker.tsx",
+    "frontend/src/pages/docs/docUi.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -325,6 +331,9 @@
     "긴 날짜 글은 사전이 아니라 Intl(i18n/format.ts formatLongDate) — 한국어 글자는 같고 테스트가 지킴": [
       "{{}}년 {{}}월 {{}}주차",
       "{{}}월 {{}}일 {{}}요일"
+    ],
+    "조각을 이어 만들던 글을 온전한 문장으로(pages 갈래) — 한국어 화면 글자는 같다": [
+      "{{}}학년 ·"
     ]
   }
 }
