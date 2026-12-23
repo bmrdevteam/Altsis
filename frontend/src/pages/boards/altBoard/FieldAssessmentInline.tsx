@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Dispatch, SetStateAction, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import {
@@ -37,10 +38,10 @@ type Props = {
 };
 
 const methodBadgeLabel = (method: string, rubricCount: number): string => {
-  if (method === "completion") return "자기선언";
-  if (method === "manual_score") return "수동 점수";
-  if (rubricCount > 1) return `루브릭 ${rubricCount}개`;
-  return "루브릭";
+  if (method === "completion") return i18n.t("forms:grade.method.completion");
+  if (method === "manual_score") return i18n.t("forms:grade.method.manual");
+  if (rubricCount > 1) return i18n.t("forms:grade.method.rubrics", { n: rubricCount });
+  return i18n.t("forms:grade.method.rubric");
 };
 
 const FieldAssessmentInline = ({
@@ -84,29 +85,29 @@ const FieldAssessmentInline = ({
             const id = selectedByRubric[r.id];
             const level = (r.levels || []).find((l) => l.id === id);
             return level
-              ? `${level.label}${level.points != null ? ` (${level.points}점)` : ""}`
+              ? level.points != null ? i18n.t("forms:grade.levelPoints", { label: level.label, points: level.points }) : level.label
               : "";
           })
           .filter(Boolean);
-        parts.push(labels.length ? labels.join(", ") : "수준 미선택");
+        parts.push(labels.length ? labels.join(", ") : i18n.t("forms:grade.noLevel"));
       } else if (draft.score != null) {
-        parts.push(`${draft.score} / ${field.points || 0}점`);
+        parts.push(i18n.t("forms:grade.scoreOf", { score: draft.score, max: field.points || 0 }));
       } else {
-        parts.push("점수 미입력");
+        parts.push(i18n.t("forms:grade.noScoreInput"));
       }
-      if (draft.comment?.trim()) parts.push("코멘트 있음");
+      if (draft.comment?.trim()) parts.push(i18n.t("forms:grade.hasComment"));
       return parts.join(" · ");
     }
     if (finalized) {
       const parts: string[] = [];
       if (savedGrade?.score != null && savedGrade?.max != null) {
-        parts.push(`${savedGrade.score}/${savedGrade.max}점`);
+        parts.push(i18n.t("forms:grade.scoreCompact", { score: savedGrade.score, max: savedGrade.max }));
       }
       if (savedGrade?.levelLabel) parts.push(savedGrade.levelLabel);
-      if (savedGrade?.comment?.trim()) parts.push("코멘트 있음");
-      return parts.length ? parts.join(" · ") : "평가 결과";
+      if (savedGrade?.comment?.trim()) parts.push(i18n.t("forms:grade.hasComment"));
+      return parts.length ? parts.join(" · ") : i18n.t("forms:grade.result");
     }
-    return method === "rubric" ? "평가 기준 보기" : "평가 안내";
+    return method === "rubric" ? i18n.t("forms:grade.viewCriteria") : i18n.t("forms:grade.guide");
   }, [
     canManage,
     method,
@@ -124,7 +125,7 @@ const FieldAssessmentInline = ({
   if (!method || method === "none") return null;
   if (isEditingDoc) return null;
 
-  const title = canManage ? "평가 · 채점" : "평가";
+  const title = canManage ? i18n.t("forms:grade.titleGrade") : i18n.t("forms:grade.title");
 
   // 응답자
   if (!canManage) {
@@ -161,7 +162,7 @@ const FieldAssessmentInline = ({
                 rubrics={rubrics}
                 mode="criteria"
                 selectedByRubric={finalized ? selectedByRubric : {}}
-                toggleLabel="평가 기준 상세"
+                toggleLabel={i18n.t("forms:grade.criteriaDetail")}
                 defaultOpen={finalized}
               />
             )}
@@ -169,7 +170,7 @@ const FieldAssessmentInline = ({
               <div className={style.assessmentInlineResult}>
                 {savedGrade?.score != null && savedGrade?.max != null && (
                   <div className={style.assessmentInlineResultScore}>
-                    {savedGrade.score} / {savedGrade.max}점
+                    {i18n.t("forms:grade.scoreOf", { score: savedGrade.score, max: savedGrade.max })}
                   </div>
                 )}
                 {savedGrade?.levelLabel &&
@@ -178,7 +179,7 @@ const FieldAssessmentInline = ({
                   )}
                 {savedGrade?.comment && (
                   <div className={style.assessmentInlineResultComment}>
-                    <span className={style.assessmentCommentLabel}>코멘트</span>
+                    <span className={style.assessmentCommentLabel}>{i18n.t("forms:grade.comment")}</span>
                     {savedGrade.comment}
                   </div>
                 )}
@@ -221,7 +222,7 @@ const FieldAssessmentInline = ({
         <div className={style.assessmentFieldGradeBody}>
           {(method === "manual_score" || method === "completion") && (
             <div className={style.assessmentScoreRow}>
-              <span className={style.assessmentCommentLabel}>점수</span>
+              <span className={style.assessmentCommentLabel}>{i18n.t("forms:grade.score")}</span>
               <input
                 className={style.filterInput}
                 type="number"
@@ -245,14 +246,14 @@ const FieldAssessmentInline = ({
                   }));
                 }}
               />
-              <span>/ {field.points || 0}점</span>
+              <span>{i18n.t("forms:grade.outOf", { max: field.points || 0 })}</span>
             </div>
           )}
 
           {method === "rubric" &&
             (rubrics.length === 0 ? (
               <div className={style.assessmentHint}>
-                연결된 루브릭이 없습니다. 양식 편집에서 루브릭을 선택하세요.
+                {i18n.t("forms:grade.noRubric")}
               </div>
             ) : (
               <FieldRubricPanel
@@ -282,7 +283,7 @@ const FieldAssessmentInline = ({
                     };
                   });
                 }}
-                toggleLabel="전체 기준 보기"
+                toggleLabel={i18n.t("forms:grade.allCriteria")}
               />
             ))}
 
@@ -291,13 +292,13 @@ const FieldAssessmentInline = ({
               className={style.assessmentCommentLabel}
               htmlFor={`grade-comment-${field._id}`}
             >
-              코멘트
-              <span className={style.assessmentCommentOptional}> (선택)</span>
+              {i18n.t("forms:grade.comment")}
+              <span className={style.assessmentCommentOptional}>{i18n.t("forms:grade.optional")}</span>
             </label>
             <textarea
               id={`grade-comment-${field._id}`}
               className={style.assessmentCommentInput}
-              placeholder="이 항목에 대한 피드백을 입력하세요"
+              placeholder={i18n.t("forms:grade.commentPlaceholder")}
               rows={2}
               value={draft.comment || ""}
               onChange={(e) =>

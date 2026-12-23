@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   TAltForm,
   TAltFormField,
@@ -182,11 +183,8 @@ const buildFieldResponseSummary = (
   if (field.type === "approval") {
     const map = new Map<string, { label: string; count: number }>();
     let answerCount = 0;
-    const labels: Record<string, string> = {
-      pending: "결재 진행 중",
-      approved: "최종 승인",
-      rejected: "반려",
-    };
+    const s = "forms:approvalView.status";
+    const labels: Record<string, string> = { pending: i18n.t(`${s}.inProgress`), approved: i18n.t(`${s}.approved`), rejected: i18n.t(`${s}.rejected`) };
     for (const row of rows) {
       const raw = row.data?.[field._id];
       if (isEmptyValue(raw)) continue;
@@ -198,7 +196,7 @@ const buildFieldResponseSummary = (
     }
     return {
       fieldId: field._id,
-      label: field.label || "결재선",
+      label: field.label || i18n.t("forms:approvalView.line"),
       kind: "bars",
       answerCount,
       bars: mapToBars(map, ["approved", "pending", "rejected"]),
@@ -218,7 +216,7 @@ const buildFieldResponseSummary = (
     }
     return {
       fieldId: field._id,
-      label: field.label || "문항",
+      label: field.label || i18n.t("forms:summary.question"),
       kind: "list",
       answerCount,
       texts,
@@ -304,7 +302,7 @@ const buildFieldResponseSummary = (
 
     return {
       fieldId: field._id,
-      label: field.label || "문항",
+      label: field.label || i18n.t("forms:summary.question"),
       kind: "bars",
       answerCount,
       average: numericN > 0 ? numericSum / numericN : undefined,
@@ -325,7 +323,7 @@ const buildFieldResponseSummary = (
   }
   return {
     fieldId: field._id,
-    label: field.label || "문항",
+    label: field.label || i18n.t("forms:summary.question"),
     kind: "list",
     answerCount,
     texts,
@@ -355,7 +353,7 @@ const buildQuizSummary = (rows: TAltSheetRow[]): TQuizSummary | undefined => {
       max = Math.max(max ?? 0, Number(total));
     }
     const key = String(num);
-    bump(map, key, `${num}점`);
+    bump(map, key, i18n.t("forms:summary.points", { n: num }));
   }
   if (n === 0) return undefined;
   return {
@@ -388,7 +386,7 @@ const buildAssessmentOverview = (
       if (score != null && !Number.isNaN(Number(score))) {
         scoreSum += Number(score);
         scoreN += 1;
-        bump(map, String(score), `${score}점`);
+        bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
       }
       if (max != null && !Number.isNaN(Number(max))) {
         maxSum += Number(max);
@@ -440,7 +438,7 @@ const buildFieldAssessmentSummary = (
       const score = Number(grade.score);
       n += 1;
       sum += score;
-      bump(map, String(score), `${score}점`);
+      bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
     }
     return {
       method: "manual_score",
@@ -466,12 +464,12 @@ const buildFieldAssessmentSummary = (
           (rubric.levels || []).find((l) => l.id === levelId)?.label;
         if (!levelId && !levelLabel) continue;
         const key = levelId || levelLabel || "unknown";
-        const label = levelLabel || levelId || "미선택";
+        const label = levelLabel || levelId || i18n.t("forms:summary.unselected");
         bump(map, key, label);
       }
       return {
         rubricId: rubric.id,
-        rubricTitle: rubric.title || "루브릭",
+        rubricTitle: rubric.title || i18n.t("forms:builder.assess.rubric"),
         bars: mapToBars(
           map,
           (rubric.levels || []).map((l) => l.id)
