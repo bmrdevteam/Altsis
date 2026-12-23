@@ -298,8 +298,7 @@ export const postAlterConfirmation = async (req, res) => {
           userId: req.user._id,
           confirmationId: req.params.id,
           status: "consumed",
-          content: outcome.message,
-          contentI18n: [{ key: "say.result.failed", params: {} }],
+          content: outcome.message, contentI18n: [{ key: "say.result.failed", params: {} }], // 종류: 다른 언어 화면용
         }).catch((err) => logger.error(`alter confirmation persist: ${err.message}`));
       }
       return res.status(CONFIRM_STATUS[outcome.code] || 400).send({
@@ -344,8 +343,7 @@ export const postAlterConfirmation = async (req, res) => {
           academyId: req.user.academyId,
           userId: req.user._id,
           confirmationId: req.params.id,
-          content: outcome.text || "",
-          contentI18n: outcome.said,
+          content: outcome.text || "", contentI18n: outcome.said, // said: 결과 글의 종류와 값(다른 언어 화면용)
           // 카드가 초안을 새로 내지 않았으면(일정 저장 등) 같은 답에 있던 초안(문서 등)은 그대로 둔다.
           // null로 덮어 다시 열면 같은 턴에 만든 문서 카드가 사라졌다(#750). 화면도 data.draft || msg.draft로 둔다.
           ...(outcome.draft ? { draft: outcome.draft } : {}),
