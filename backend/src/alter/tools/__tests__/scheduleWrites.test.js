@@ -176,7 +176,8 @@ describe("일정 추가 카드", () => {
     expect(card.card.fields).toEqual([
       { label: "구분", value: "개인 일정", i18n: { value: { key: "say.value.personalEvent", params: {} } } }, // 값의 종류(다른 언어 화면용)
       { label: "일정명", value: "Alter 자동화 테스트 일정" },
-      { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00" },
+      // 날짜 글은 그대로이고, 다른 언어 화면이 그릴 날짜 값(ISO)이 옆에 실린다
+      { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00", i18n: { value: { key: "say.value.timeRange", params: { at: "2099-12-16T07:00:00.000Z", until: "2099-12-16T08:00:00.000Z" } } } },
       { label: "알림", value: "리마인더 30분 전" },
       { label: "캘린더", value: "업무" },
       { label: "메모", value: "장소: 교무실" },

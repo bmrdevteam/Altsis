@@ -10,6 +10,7 @@ import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
 import { ARCHIVE_MANAGER_LEVELS, ARCHIVE_STUDENT_LEVELS, ARCHIVE_TEACHER_LEVELS, archiveTeacherAccess } from "../../../utils/archiveAccessLevels.js";
+import { say } from "../../core/say.js";
 
 export const NAME_MAX = 40;
 export const OPTIONS_MAX = 30;
@@ -230,7 +231,7 @@ export const plan = async (ctx, data) => {
           { label: "지금 있는 곳", value: inList ? "기록 목록" : "휴지통" },
           { label: "함께 지워지는 기록", value: `학생 ${records}명` },
         ],
-        note: "완전 삭제는 되돌릴 수 없습니다. 지운 학생 기록은 복원할 수 없습니다.",
+        note: say("say.note.recordsPurged").text,
       },
     };
   }

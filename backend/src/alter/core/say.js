@@ -4,6 +4,9 @@
  * 한국어 글(text)은 지금까지와 같은 글자로 만들고 그대로 보낸다(Alter·저장·한국어 화면이 읽는 글).
  * 옆에 `i18n: { key, params }`를 덧붙이면 다른 언어 화면이 그 키의 사전 글로 그린다(프런트 alterUi/say.ts).
  * - 카드 조각(제목·요약·항목·주석)은 i18n 칸에 직접 싣는다(core/confirmation.js가 다듬어 내보낸다).
+ * - 여러 문장을 이어 만드는 글(카드 주석·요약 = 틀 문장 + 덧붙는 사실들)은 sayJoin으로 잇는다. 글은 조각을 그대로 이은 것이고,
+ *   옆의 칸은 조각 목록 `{ parts: [{ key, params }], more? }`이다(more: 종류가 없는 조각이 섞여 있다 — 화면이 원문을 펼쳐 보인다).
+ *   카드의 제목·요약·주석은 say·sayJoin으로 만든 글이면 칸을 따로 싣지 않아도 core/confirmation.js가 알아본다.
  * - 생각 과정 줄(단계 글·도구 결과 한 줄)은 글만 넘기면 된다. say로 만든 글은 saidOf가 다시 알아본다
  *   (도구 결과에 칸을 더하지 않으므로 Alter에 가는 결과 글자가 달라지지 않는다).
  */
@@ -13,11 +16,18 @@ const KEY_RE = /^[A-Za-z][A-Za-z0-9_.]{0,79}$/;
 const PARAM_LIMIT = 8;
 const VALUE_LIMIT = 200;
 const REMEMBER_LIMIT = 2000;
+const PARTS_LIMIT = 12;
 
 const fill = (template, params) => template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params?.[name] ?? ""));
 
 /** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */
 export const cleanSay = (value) => {
+  if (Array.isArray(value?.parts)) {
+    // 조각 목록(sayJoin). 조각은 한 겹이다(조각 안의 조각은 없다).
+    const parts = value.parts.filter((part) => !Array.isArray(part?.parts)).slice(0, PARTS_LIMIT).map(cleanSay).filter(Boolean);
+    const cut = parts.length < value.parts.length;
+    return parts.length ? { parts, ...(value.more === true || cut ? { more: true } : {}) } : undefined;
+  }
   const key = String(value?.key || "");
   if (!KEY_RE.test(key)) return undefined;
   const params = {};
@@ -48,7 +58,7 @@ export const say = (key, params = {}) => {
   const template = SAYINGS[key];
   if (typeof template !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
   const out = { text: fill(template, params), i18n: cleanSay({ key, params }) };
-  remember(out.text, out.i18n);
+  remember(out.text.trim(), out.i18n);
   return out;
 };
 
@@ -59,7 +69,7 @@ export const say = (key, params = {}) => {
 export const sayAs = (text, key, params = {}) => {
   if (typeof SAYINGS[key] !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
   const out = { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
-  remember(out.text, out.i18n);
+  remember(out.text.trim(), out.i18n);
   return out;
 };
 
@@ -83,8 +93,48 @@ export const cleanSayList = (list) => {
   return out.length ? out : undefined;
 };
 
-/** say로 만든 글이면 그 종류와 값, 아니면 undefined. */
-export const saidOf = (text) => said.get(String(text ?? "").trim());
+// 값이 끼지 않는 틀은 글이 늘 같다. 기억이 밀려나도(REMEMBER_LIMIT) 알아보게 따로 찾는다.
+const FIXED = new Map(Object.entries(SAYINGS).filter(([, template]) => !template.includes("{{")).map(([key, template]) => [template, { key, params: {} }]));
+
+/** say·sayJoin으로 만든 글이면 그 종류와 값, 아니면 undefined. */
+export const saidOf = (text) => said.get(String(text ?? "").trim()) || FIXED.get(String(text ?? "").trim());
+
+/**
+ * 조각을 이어 한 글로 만든다(틀 문장 + 덧붙는 사실들). 글은 `pieces.join(sep)` 그대로다 — 한국어 글자가 달라지지 않는다.
+ * 조각이 say·sayJoin으로 만든 글이면 그 종류를 조각 목록에 싣고, 아닌 조각(사용자 글이 섞인 사실 등)이 있으면 more로 표시한다.
+ * @param {string[]} pieces 이을 글(빈 글은 건너뛴다)
+ * @returns {string} 이은 글. 그 종류는 saidOf(글)로 찾는다.
+ */
+export const sayJoin = (pieces, sep = "") => {
+  const list = (Array.isArray(pieces) ? pieces : []).map((piece) => String(piece ?? ""));
+  const text = list.join(sep);
+  const parts = [];
+  let more = false;
+  for (const piece of list.filter((one) => one.trim())) {
+    const known = saidOf(piece);
+    if (!known) more = true;
+    else if (known.parts) parts.push(...known.parts), (more = more || known.more === true);
+    else parts.push(known);
+  }
+  const i18n = cleanSay({ parts, more });
+  if (i18n && text.trim()) remember(text.trim(), i18n);
+  return text;
+};
+
+/** 이어 만든 글에서 한 종류의 조각을 뺀 나머지 조각 목록(겹침 문장을 고쳐 쓸 때). 종류를 모르는 글이면 null. */
+export const saidPartsWithout = (text, key) => {
+  const known = saidOf(text);
+  if (!known) return null;
+  return { parts: (known.parts || [known]).filter((part) => part.key !== key), more: known.more === true };
+};
+
+/** 조각 목록 둘을 이은 글의 종류를 기억한다(글은 부르는 쪽이 만든다). 모르는 쪽이 있으면 more. */
+export const rememberJoined = (text, ...sides) => {
+  const parts = sides.flatMap((side) => side?.parts || (side?.key ? [side] : []));
+  const more = sides.some((side) => !side || side.more === true);
+  const i18n = cleanSay({ parts, more });
+  if (i18n && String(text || "").trim()) remember(String(text).trim(), i18n);
+};
 
 const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
 const textOf = (value) => (isSaid(value) ? value.text : value);
@@ -105,6 +155,19 @@ export const sayField = (label, value, before) => {
     ...(before !== undefined ? { before: textOf(before) } : {}),
     ...(Object.keys(i18n).length ? { i18n } : {}),
   };
+};
+
+/**
+ * 시스템이 만든 값(날짜 글·「(없음)」)이 오는 항목: 값·바꾸기 전 값이 say로 만든 글이면 그 종류를 붙인다.
+ * 조각이 다 옮겨지지 않는 글(more)은 붙이지 않는다 — 값은 일부만 그리면 뜻이 달라진다.
+ */
+export const saidField = (field) => {
+  const known = (text) => {
+    const one = saidOf(text);
+    return one && one.more !== true && !one.parts ? one : undefined;
+  };
+  const i18n = { ...(known(field?.value) ? { value: known(field.value) } : {}), ...(known(field?.before) ? { before: known(field.before) } : {}), ...(field?.i18n || {}) };
+  return Object.keys(i18n).length ? { ...field, i18n } : field;
 };
 
 /** 덩이·카드의 i18n 칸(이름 → { key, params })을 다듬는다. 남는 것이 없으면 undefined. */

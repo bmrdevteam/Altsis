@@ -12,9 +12,10 @@ import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulDateTime, seoulParts, seoulStamp } from "./wallTime.js";
 import { eventPhrase } from "./dateEvents.js";
 import { quoteWith } from "../../core/particle.js";
+import { say, sayAs, sayJoin } from "../../core/say.js";
 
 const SHOWN = 3;
-export const NO_CLASH = " 이 시간에 겹치는 다른 일정은 없습니다.";
+export const NO_CLASH = ` ${say("say.note.noClash").text}`;
 
 /** [start,end)가 겹치는 시각 일정. excludeId인 일정(옮기는 그 일정)은 뺀다. */
 export const overlapping = (events = [], { start, end, excludeId = "" } = {}) => {
@@ -47,7 +48,8 @@ export const clashLine = (events = []) => {
     .map((event) => `「${String(event.title || "일정").slice(0, 40)}」(${seoulParts(event.start).time}~${seoulParts(event.end).time})`)
     .join(", ");
   const rest = events.length > SHOWN ? ` 외 ${events.length - SHOWN}건` : "";
-  return ` 이 시간과 겹치는 일정: ${shown}${rest}.`;
+  // 글은 그대로, 종류와 값(목록·남은 수)은 옆에(core/say.js) — 다른 언어 화면이 겹침을 그 언어로 알린다.
+  return sayAs(` 이 시간과 겹치는 일정: ${shown}${rest}.`, rest ? "say.note.clashMore" : "say.note.clash", { list: shown, ...(rest ? { n: events.length - SHOWN } : {}) }).text;
 };
 
 const squash = (text) => String(text || "").replace(/[\s()（）\[\]·,]/g, "");
@@ -65,7 +67,8 @@ export const similarLine = (events = [], title = "") => {
     return other.length >= 2 && (other.includes(mine) || mine.includes(other));
   });
   if (!like) return "";
-  return ` 이 가운데 ${quoteWith(String(like.title).slice(0, 40), "은/는")} 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.`;
+  const text = ` 이 가운데 ${quoteWith(String(like.title).slice(0, 40), "은/는")} 이름이 비슷해 같은 일정일 수 있습니다. 같은 일정이면 새로 넣지 말고 그 일정의 시각을 고치면 됩니다.`;
+  return sayAs(text, "say.note.similar", { title: String(like.title).slice(0, 40) }).text;
 };
 
 const dayOf = (e) => ({
@@ -96,7 +99,7 @@ export const dayEventsLine = (events = [], day = "", shown = []) => {
         .filter(Boolean)
     ),
   ].slice(0, 2);
-  return phrases.length ? ` 이 날 학교 일정: ${phrases.join(", ")}.` : "";
+  return phrases.length ? sayAs(` 이 날 학교 일정: ${phrases.join(", ")}.`, "say.note.dayEvents", { list: phrases.join(", ") }).text : "";
 };
 
 /**
@@ -122,7 +125,7 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
     if (isAllDay) return dayEventsLine(shared, day);
     const hits = overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId });
     // 다 읽었는데 겹치는 일이 없으면 그렇다고 적는다. 본 것과 안 본 것이 카드에서 구분되게(2026-12-11 6번 재측정).
-    return `${clashLine(hits) || NO_CLASH}${similarLine(hits, title)}${dayEventsLine(shared, day, hits)}`;
+    return sayJoin([clashLine(hits) || NO_CLASH, similarLine(hits, title), dayEventsLine(shared, day, hits)]);
   } catch (err) {
     logger.error(`alter time clash: ${err.message}`);
     return "";

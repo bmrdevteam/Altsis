@@ -23,6 +23,7 @@ import { logger } from "../../../log/logger.js";
 import { clashNote } from "../lib/timeClash.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
 import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
+import { saidField, say, sayField, sayJoin } from "../../core/say.js";
 
 export const EVENT_ID_RE = /^[a-f0-9]{24}$/;
 export const NOT_EDITABLE =
@@ -134,16 +135,16 @@ const proposeOccurrence = async (ctx, event, scope, data) => {
   const clash = moved
     ? await clashNote(ctx, { start: next.patch.start, end: next.patch.end, isAllDay: next.patch.isAllDay, excludeId: event._id, title: next.patch.title })
     : "";
-  const keep = "반복 일정에서 이 회차는 빠지고, 바뀐 값으로 일정 한 건이 됩니다. 다른 회차는 그대로입니다.";
+  const keep = say("say.note.occurrenceEdited").text;
   const changed = (before, after) => (before === after ? { value: after } : { value: after || "(비움)", before: before || "(없음)" });
   const card = {
     fields: [
-      { label: "구분", value: `${SCOPE_WORD[scope]} 일정, 이 회차만` },
-      { label: "일정명", ...changed(event.title, next.patch.title) },
-      { label: "일시", ...changed(eventLabel(single), next.after) },
-      { label: "반복", value: eventLabelWithRepeat(event) },
+      sayField("구분", say(scope === "school" ? "say.value.schoolEventOnce" : "say.value.personalEventOnce")),
+      saidField({ label: "일정명", ...changed(event.title, next.patch.title) }),
+      saidField({ label: "일시", ...changed(eventLabel(single), next.after) }),
+      saidField({ label: "반복", value: eventLabelWithRepeat(event) }),
     ],
-    note: `${keep}${clash}`.trim(),
+    note: sayJoin([keep, clash]).trim(),
   };
   const followUp = moved ? notifyFollowUp(event.title, "move") : "";
   return {
@@ -241,13 +242,13 @@ export default defineTool({
     const changed = (before, after) => (before === after ? { value: after } : { value: after || "(비움)", before: before || "(없음)" });
     const card = {
       fields: [
-        { label: "구분", value: `${SCOPE_WORD[scope]} 일정` },
-        { label: "일정명", ...changed(event.title, next.patch.title) },
-        { label: "일시", ...changed(next.before, next.after) },
-        ...(oldMemo || newMemo ? [{ label: "메모", ...changed(oldMemo, newMemo) }] : []),
+        sayField("구분", say(scope === "school" ? "say.value.schoolEvent" : "say.value.personalEvent")),
+        saidField({ label: "일정명", ...changed(event.title, next.patch.title) }),
+        saidField({ label: "일시", ...changed(next.before, next.after) }),
+        ...(oldMemo || newMemo ? [saidField({ label: "메모", ...changed(oldMemo, newMemo) })] : []),
         ...(next.alertAfter !== undefined ? [{ label: "알림", ...changed(next.alertBefore, next.alertAfter) }] : []),
       ],
-      note: `${isRecurring(event) ? "반복 전체가 바뀝니다." : ""}${clash}`.trim(),
+      note: sayJoin([isRecurring(event) ? say("say.note.seriesChanges").text : "", clash]).trim(),
     };
     // 바꾼 뒤 이 일정이 차지할 시간. 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
     const span = {

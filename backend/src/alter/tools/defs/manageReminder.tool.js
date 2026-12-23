@@ -181,7 +181,7 @@ const plan = async (ctx, data) => {
         { label: "구분", value: KIND_LABEL[data.action] },
         ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), `${row.title} · ${seoulLabel(row.reminderTime)}`)),
       ],
-      note: data.action === "delete" ? "지운 리마인더는 되살릴 수 없습니다." : "",
+      note: data.action === "delete" ? say("say.note.reminderDeleted").text : "",
     },
   };
 };

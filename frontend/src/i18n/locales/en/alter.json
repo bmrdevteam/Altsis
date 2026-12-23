@@ -1164,7 +1164,15 @@
     "value": {
       "schoolEvent": "School event",
       "personalEvent": "Personal event",
-      "reminder": "Reminder"
+      "reminder": "Reminder",
+      "allDay": "{{day}}, all day",
+      "allDayRange": "{{day}} – {{dayTo}}, all day",
+      "timeRange": "{{at}} – {{until}}",
+      "atRange": "{{at}} – {{to}}",
+      "schoolEventOnce": "School event, this occurrence only",
+      "personalEventOnce": "Personal event, this occurrence only",
+      "emptied": "(cleared)",
+      "none": "(none)"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1209,6 +1217,32 @@
       "unconfirmed": "Reading it back, the saved content couldn't be confirmed. Please check on the screen.",
       "unchecked": "Couldn't read it back after saving, so the result is unverified. Please check on the screen.",
       "recheckOk": "Checked again — it's saved as written."
+    },
+    "note": {
+      "noClash": "No other events overlap this time.",
+      "clash": "Overlaps with: {{list}}.",
+      "clashMore": "Overlaps with: {{list}} and {{n}} more.",
+      "similar": "Of these, “{{title}}” has a similar name and may be the same event. If it is, edit that event's time instead of adding a new one.",
+      "dayEvents": "School events that day: {{list}}.",
+      "batchClash": "Overlaps with events in this same card: {{list}}.",
+      "batchClashMore": "Overlaps with events in this same card: {{list}} and {{n}} more.",
+      "schoolEvent": "As a school event, it appears on everyone's calendar at this school. No school-wide notification is sent.",
+      "noCategory": "There's no “{{name}}” category, so it's added without one.",
+      "duplicateEvent": "A personal event with the same name already exists at this time. Confirm to add it again anyway.",
+      "occurrenceEdited": "This occurrence leaves the series and becomes a single event with the new values. Other occurrences stay the same.",
+      "seriesChanges": "The whole series changes.",
+      "occurrenceRemoved": "Only this occurrence is removed from the series. Other occurrences stay the same.",
+      "seriesDeleted": "Every occurrence of this recurring event is deleted. Deleted events can't be restored.",
+      "eventDeleted": "Deleted events can't be restored.",
+      "reminderDeleted": "Deleted reminders can't be restored.",
+      "boardDeleted": "Deleting a board also deletes its posts, activities, responses and activity deadline events, and can't be undone. The board chat room is closed.",
+      "courseDeleted": "Deleted courses can't be restored.",
+      "recordsPurged": "Permanent deletion can't be undone. Deleted student records can't be restored.",
+      "startAfterSchool": "The start time is when {{label}} begins in the school timetable.",
+      "startAfterRegular": "The start time is right after {{label}} (ends {{end}}) in the school timetable.",
+      "timeFromTimetable": "The time is {{label}} ({{start}}–{{end}}) from the school timetable.",
+      "reminderAsTodo": "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in the calendar's reminder list and on the notifications screen (the board “To do” list gathers items from forms, approvals and grading automatically).",
+      "reminderTimeChosen": "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time."
     }
   },
   "original": {
