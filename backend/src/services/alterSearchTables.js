@@ -160,12 +160,13 @@ export const REGISTRATIONS_TABLE = {
 
 export const SYLLABI_TABLE = {
   name: "syllabi",
-  description: "수업(강의계획서) 목록. 본문 info는 포함하지 않습니다. 수업별 수강생 수는 student_count입니다.",
+  description: "수업(강의계획서) 목록. 본문 info는 포함하지 않습니다. 수업별 수강생 수는 student_count입니다. 어느 학생·학년이 듣는지는 enrollments(student_grade)입니다.",
   columns: [
     { name: "id", type: "TEXT", comment: "수업 id" },
     { name: "class_title", type: "TEXT", comment: "수업명" },
     { name: "subject", type: "TEXT", comment: "교과" },
     { name: "classroom", type: "TEXT", comment: "강의실" },
+    { name: "time", type: "TEXT", comment: "수업 시간(요일·교시·시각, 예: 화2 09:50~10:35)" },
     { name: "point", type: "REAL", comment: "학점" },
     { name: "student_limit", type: "REAL", comment: "정원" },
     { name: "student_count", type: "REAL", comment: "수강 인원(그 수업 전체, 권한과 무관)" },
@@ -178,6 +179,13 @@ export const SYLLABI_TABLE = {
     { name: "school_name", type: "TEXT", comment: "학교명" },
   ],
 };
+
+/** 수업 시간 칸 글: 「화2 09:50~10:35, 목4 11:25~12:10」. 다른 교사 수업 시간을 물으면 검색이 시간을 못 줬다(#2642). */
+export const syllabusTimeText = (blocks) =>
+  (Array.isArray(blocks) ? blocks : [])
+    .map((b) => [b?.label || `${b?.day || ""}`, b?.start && b?.end ? `${b.start}~${b.end}` : ""].filter(Boolean).join(" "))
+    .filter(Boolean)
+    .join(", ");
 
 export const ENROLLMENTS_TABLE = {
   name: "enrollments",

@@ -1,3 +1,4 @@
+import { syllabusTimeText } from "../../src/services/alterSearchTables.js";
 import {
   formatAggregateNote,
   formatAggNumber,
@@ -177,4 +178,28 @@ describe("alterSearchAgg", () => {
       expect(note).toContain("합계 행 1개");
     });
   });
+});
+
+describe("한 대상의 인원이 행마다 되풀이된 표(#2646)", () => {
+  const rows = [
+    ...Array.from({ length: 17 }, (_, i) => ({ syllabus_id: "s1", student_name: `학생${i}`, point: 3, student_count: 17 })),
+    ...Array.from({ length: 16 }, (_, i) => ({ syllabus_id: "s2", student_name: `학생${i}`, point: 2, student_count: 16 })),
+  ];
+  const cols = ["syllabus_id", "student_name", "point", "student_count"];
+  test("인원 칸은 수업마다 한 번만 더하고, 학점은 행마다 더한다", () => {
+    const stats = summarizeNumericColumns(cols, rows);
+    expect(stats.find((s) => s.column === "student_count")).toMatchObject({ sum: 33, count: 2, repeatedBy: "syllabus_id", rowSum: 17 * 17 + 16 * 16 });
+    expect(stats.find((s) => s.column === "point")).toMatchObject({ sum: 83, count: 33 });
+    expect(formatAggregateNote(stats)).toContain('"student_count": 합=33 (같은 syllabus_id마다 되풀이된 값이라');
+  });
+  test("수업마다 한 줄이면 그대로 더한다", () => {
+    const stats = summarizeNumericColumns(["syllabus_id", "student_count"], [{ syllabus_id: "s1", student_count: 17 }, { syllabus_id: "s2", student_count: 16 }]);
+    expect(stats[0]).toMatchObject({ sum: 33, count: 2 });
+    expect(stats[0].repeatedBy).toBeUndefined();
+  });
+});
+
+test("수업 시간 칸 글(#2642)", () => {
+  expect(syllabusTimeText([{ label: "화2", day: "화", start: "09:50", end: "10:35" }, { label: "목4", day: "목", start: "11:25", end: "12:10" }])).toBe("화2 09:50~10:35, 목4 11:25~12:10");
+  expect(syllabusTimeText(undefined)).toBe("");
 });
