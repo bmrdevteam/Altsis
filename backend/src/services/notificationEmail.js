@@ -347,10 +347,9 @@ export const requireAcademyEmailReady = async (academyId) => {
 };
 
 /**
- * 소유자 기본 SMTP 테스트 발송.
+ * 소유자 기본 SMTP 테스트 발송. 학원이 없어 스위치를 볼 수 없으므로, 언어는 보내는 소유자의 것을 받는다.
  * @param {object} smtp
- * @param {string} toEmail
- * @param {"ko"|"en"} [locale] - 보내는 소유자의 화면 언어(services/creatorLocale.js의 localeOfUser). 없으면 한국어
+ * @param {string} toEmail @param {"ko"|"en"} [locale] - 소유자의 화면 언어(creatorLocale.js의 localeOfUser). 없으면 한국어
  */
 export const sendPlatformTestEmail = async (smtp, toEmail, locale = DEFAULT_LOCALE) => {
   if (!isSmtpConfigured(smtp)) throw new Error("EMAIL_SMTP_NOT_CONFIGURED");

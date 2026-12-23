@@ -382,7 +382,7 @@ const Index = (props: Props) => {
               <Callout
                 type="error"
                 showIcon
-                title={i18n.t("admin:seasons.reg.notDeletedN", { n: failedList.length })}
+                title={i18n.t(failedList.length === 1 ? "admin:seasons.reg.notDeletedNOne" : "admin:seasons.reg.notDeletedNMany", { n: failedList.length })}
                 items={failedList.map((row) => ({
                   key: row.userName,
                   label: row.userName,

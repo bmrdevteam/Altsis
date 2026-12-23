@@ -230,7 +230,7 @@ const SiteAdmin = () => {
         data: form,
       });
       await loadListing("");
-      alert(i18n.t("admin:site.imported", { n: result.imported || 0 }));
+      alert(i18n.t(result.imported === 1 ? "admin:site.importedOne" : "admin:site.importedMany", { n: result.imported || 0 }));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
