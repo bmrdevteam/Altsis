@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { formatLongDate, weekdayLabel } from "i18n/format";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import Svg from "../../assets/svg/Svg";
@@ -21,7 +23,7 @@ import SettingPopup from "./view/SettingPopup/Index";
 import EventFormPopup, {
   EventFormData,
 } from "./view/EventFormPopup/Index";
-import useRegisterAlterCalendar from "hooks/useRegisterAlterCalendar";
+import useRegisterAlterCalendar, { OTHER_CALENDAR_ALTER_LABEL } from "hooks/useRegisterAlterCalendar";
 import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
 import useUnreadNotificationCount from "hooks/useUnreadNotificationCount";
@@ -36,11 +38,9 @@ type Props = {
 
 type Mode = "day" | "week" | "month";
 
-const MODE_OPTIONS: { text: string; value: Mode }[] = [
-  { text: "일", value: "day" },
-  { text: "주", value: "week" },
-  { text: "월", value: "month" },
-];
+const MODES: Mode[] = ["day", "week", "month"];
+/** 보기 이름. 화면 언어를 따르므로 그릴 때 부른다. */
+const modeOptions = () => MODES.map((value) => ({ text: i18n.t(`common:cal.mode.${value}`), value }));
 
 const VISIBILITY_KEY = "calendarVisibility";
 
@@ -130,7 +130,7 @@ const getHeaderLabels = (
         .getDateItemAfter(6)
         .formatText(3)}`;
       return {
-        title: `${year}년 ${month}월 ${weekNum}주차`,
+        title: i18n.t("common:cal.weekTitle", { ym: formatLongDate(new Date(year, month - 1, 1), "ym"), n: weekNum }),
         subTitle: semesterLabel || dateRange,
       };
     }
@@ -205,7 +205,7 @@ const Viewer = memo(
         <WeeklyView
           eventMap={viewerEventMap}
           isMounted={isMounted}
-          dayList={[dateItem.getDayString()]}
+          dayList={[weekdayLabel(dateItem.getDay())]}
           onClickEvent={onClickEventHandler}
           onClickCreate={handleClickCreateWeekly}
           customCategoryColors={customCategoryColors}
@@ -215,7 +215,7 @@ const Viewer = memo(
     }
 
     if (mode === "week") {
-      const allDays = ["일", "월", "화", "수", "목", "금", "토"];
+      const allDays = [0, 1, 2, 3, 4, 5, 6].map(weekdayLabel);
       const filteredDayList =
         visibleDays && visibleDays.length < 7
           ? allDays.filter((_, idx) => visibleDays.includes(idx))
@@ -425,7 +425,7 @@ const Calender = (props: Props) => {
   useRegisterAlterCalendar({
     // readOnly(타인 일정 조회)여도 화면에 로드된 일정은 Alter가 참고할 수 있음
     enabled: true,
-    label: props.alterLabel || (props.userId ? "조회 대상 일정" : "캘린더"),
+    label: props.alterLabel || (props.userId ? OTHER_CALENDAR_ALTER_LABEL : undefined),
     getEvents: () => filterEventsByVisibility(rawEventsRef.current || []),
     getVisibleRange: () =>
       getVisibleViewRange(currentDateRef.current, currentModeRef.current),
@@ -1005,10 +1005,10 @@ const Calender = (props: Props) => {
                       setEventFormDefaults(undefined);
                       setIsEventFormPopupActive(true);
                     }}
-                    title="일정추가"
+                    title={i18n.t("common:cal.addEventTitle")}
                   >
                     <Svg type="plus" width="20px" height="20px" />
-                    <span className={style.modernOnly}>일정 추가</span>
+                    <span className={style.modernOnly}>{i18n.t("common:cal.addEvent")}</span>
                   </div>
                 )}
                 <div className={style.btn}>
@@ -1023,7 +1023,7 @@ const Calender = (props: Props) => {
                     className={style.subBtn}
                     onClick={() => onClickNavHandler({ cmd: "center", mode })}
                   >
-                    오늘
+                    {i18n.t("common:cal.today")}
                   </div>
 
                   <div
@@ -1034,8 +1034,8 @@ const Calender = (props: Props) => {
                   </div>
                 </div>
                 {isModernStyle ? (
-                  <div className={style.segmented} role="group" aria-label="보기">
-                    {MODE_OPTIONS.map((option) => (
+                  <div className={style.segmented} role="group" aria-label={i18n.t("common:cal.viewAria")}>
+                    {modeOptions().map((option) => (
                       <button
                         key={option.value}
                         type="button"
@@ -1050,7 +1050,7 @@ const Calender = (props: Props) => {
                 ) : (
                   <div className={style.selector}>
                     <Select
-                      options={MODE_OPTIONS}
+                      options={modeOptions()}
                       onChange={(val: Mode) => {
                         setMode(val);
                       }}
@@ -1080,16 +1080,16 @@ const Calender = (props: Props) => {
                     aria-pressed={!isAgendaHidden}
                     title={
                       isAgendaHidden
-                        ? "오른쪽 패널 열기 (오늘·알림·리마인더)"
-                        : "오른쪽 패널 닫기"
+                        ? i18n.t("common:cal.panelOpen")
+                        : i18n.t("common:cal.panelClose")
                     }
                   >
                     <Svg type="splitView" width="20px" height="20px" />
-                    <span>패널</span>
+                    <span>{i18n.t("common:cal.panel")}</span>
                     {isAgendaHidden && hiddenUnreadCount > 0 && (
                       <span
                         className={style.agendaToggleBadge}
-                        aria-label={`안 읽은 알림 ${hiddenUnreadCount}개`}
+                        aria-label={i18n.t("common:cal.unreadAria", { n: hiddenUnreadCount })}
                       >
                         {hiddenUnreadCount > 99 ? "99+" : hiddenUnreadCount}
                       </span>

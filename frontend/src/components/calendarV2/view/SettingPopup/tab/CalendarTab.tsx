@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -52,15 +54,8 @@ const saveVisibility = (v: TVisibility) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v));
 };
 
-const systemCategories = [
-  { key: "schoolCalendar", label: "학교 캘린더" },
-  { key: "personalCalendar", label: "개인 캘린더" },
-  { key: "enrollments", label: "수강 수업" },
-  { key: "mentorings", label: "담당 수업" },
-  { key: "memos", label: "메모" },
-];
+const systemCategories = ["schoolCalendar", "personalCalendar", "enrollments", "mentorings", "memos"].map((key) => ({ key }));
 
-const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
 const CalendarTab = (props: Props) => {
   const { currentRegistration, currentSchool, currentUser } = useAuth();
@@ -219,7 +214,7 @@ const CalendarTab = (props: Props) => {
   };
 
   const handleDeleteCalendar = async (id: string) => {
-    if (!window.confirm("이 캘린더를 삭제하시겠습니까?")) return;
+    if (!window.confirm(i18n.t("common:cal.set.confirmDelete"))) return;
     try {
       await UserCalendarAPI.DUserCalendar({ params: { _id: id } });
       loadCalendars();
@@ -283,7 +278,7 @@ const CalendarTab = (props: Props) => {
                 checked={editIsPrivate}
                 onChange={(e) => setEditIsPrivate(e.target.checked)}
               />
-              본인만 보기
+              {i18n.t("common:cal.set.onlyMeView")}
             </label>
           )}
           <Button
@@ -291,14 +286,14 @@ const CalendarTab = (props: Props) => {
             onClick={() => handleUpdateCalendar(cal._id)}
             style={{ fontSize: "12px", padding: "2px 8px" }}
           >
-            저장
+            {i18n.t("common:cal.save")}
           </Button>
           <Button
             type="ghost"
             onClick={() => setEditingId(null)}
             style={{ fontSize: "12px", padding: "2px 8px" }}
           >
-            취소
+            {i18n.t("common:cal.cancel")}
           </Button>
         </div>
       ) : (
@@ -338,7 +333,7 @@ const CalendarTab = (props: Props) => {
                   color: "var(--accent-4)",
                 }}
               >
-                본인만
+                {i18n.t("common:cal.set.onlyMe")}
               </span>
             )}
           </span>
@@ -354,7 +349,7 @@ const CalendarTab = (props: Props) => {
                 }}
                 style={{ fontSize: "11px", padding: "2px 6px" }}
               >
-                수정
+                {i18n.t("common:cal.edit")}
               </Button>
               {!cal.isDefault && (
                 <Button
@@ -366,7 +361,7 @@ const CalendarTab = (props: Props) => {
                     color: "#ea4335",
                   }}
                 >
-                  삭제
+                  {i18n.t("common:cal.delete")}
                 </Button>
               )}
             </>
@@ -395,7 +390,7 @@ const CalendarTab = (props: Props) => {
             color: "var(--accent-3)",
           }}
         >
-          기본 캘린더
+          {i18n.t("common:cal.set.default")}
         </div>
         {filteredCategories.map((cat) => {
           const color = getEffectiveColor(cat.key);
@@ -426,7 +421,7 @@ const CalendarTab = (props: Props) => {
                 style={{ fontSize: "14px", flex: 1, cursor: "pointer" }}
                 onClick={() => toggleVisibility(cat.key)}
               >
-                {cat.label}
+                {i18n.t(`common:cal.source.${cat.key}` as "common:cal.source.memos")}
               </span>
               <ColorPicker
                 value={color}
@@ -451,7 +446,7 @@ const CalendarTab = (props: Props) => {
               alignItems: "center",
             }}
           >
-            학교 캘린더
+            {i18n.t("common:cal.set.school")}
             {canManageSchool && (
               <Button
                 type="ghost"
@@ -462,7 +457,7 @@ const CalendarTab = (props: Props) => {
                 }}
                 style={{ fontSize: "12px", padding: "2px 8px" }}
               >
-                + 추가
+                {i18n.t("common:cal.addPlus")}
               </Button>
             )}
           </div>
@@ -475,7 +470,7 @@ const CalendarTab = (props: Props) => {
                 padding: "4px",
               }}
             >
-              학교 캘린더가 없습니다.
+              {i18n.t("common:cal.set.noSchool")}
             </div>
           )}
         </div>
@@ -494,7 +489,7 @@ const CalendarTab = (props: Props) => {
             alignItems: "center",
           }}
         >
-          사용자 캘린더
+          {i18n.t("common:cal.set.user")}
           {!props.isViewingOther && (
             <Button
               type="ghost"
@@ -505,7 +500,7 @@ const CalendarTab = (props: Props) => {
               }}
               style={{ fontSize: "12px", padding: "2px 8px" }}
             >
-              + 추가
+              {i18n.t("common:cal.addPlus")}
             </Button>
           )}
         </div>
@@ -528,7 +523,7 @@ const CalendarTab = (props: Props) => {
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="캘린더 이름"
+              placeholder={i18n.t("common:cal.set.namePlaceholder")}
               style={{
                 flex: 1,
                 padding: "4px 8px",
@@ -553,7 +548,7 @@ const CalendarTab = (props: Props) => {
                   checked={newIsPrivate}
                   onChange={(e) => setNewIsPrivate(e.target.checked)}
                 />
-                본인만 보기
+                {i18n.t("common:cal.set.onlyMeView")}
               </label>
             )}
             {canManageSchool && (
@@ -572,8 +567,8 @@ const CalendarTab = (props: Props) => {
                   outline: "none",
                 }}
               >
-                <option value="personal">개인</option>
-                <option value="school">학교</option>
+                <option value="personal">{i18n.t("common:cal.set.personal")}</option>
+                <option value="school">{i18n.t("common:cal.set.schoolOpt")}</option>
               </select>
             )}
             <Button
@@ -582,7 +577,7 @@ const CalendarTab = (props: Props) => {
               disabled={!newName.trim()}
               style={{ fontSize: "12px", padding: "2px 8px" }}
             >
-              추가
+              {i18n.t("common:cal.add")}
             </Button>
             <Button
               type="ghost"
@@ -594,7 +589,7 @@ const CalendarTab = (props: Props) => {
               }}
               style={{ fontSize: "12px", padding: "2px 8px" }}
             >
-              취소
+              {i18n.t("common:cal.cancel")}
             </Button>
           </div>
         )}
@@ -607,7 +602,7 @@ const CalendarTab = (props: Props) => {
               padding: "4px",
             }}
           >
-            사용자 캘린더가 없습니다.
+            {i18n.t("common:cal.set.noUser")}
           </div>
         )}
       </div>
@@ -622,10 +617,10 @@ const CalendarTab = (props: Props) => {
             color: "var(--accent-3)",
           }}
         >
-          주간 뷰 표시 요일
+          {i18n.t("common:cal.set.weekDays")}
         </div>
         <div style={{ display: "flex", gap: "4px" }}>
-          {DAY_LABELS.map((label, idx) => (
+          {[0, 1, 2, 3, 4, 5, 6].map(weekdayLabel).map((label, idx) => (
             <button
               key={idx}
               type="button"
@@ -665,7 +660,7 @@ const CalendarTab = (props: Props) => {
             color: "var(--accent-3)",
           }}
         >
-          기준 시간
+          {i18n.t("common:cal.set.baseTime")}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <label
@@ -683,7 +678,7 @@ const CalendarTab = (props: Props) => {
               checked={referenceTime === null}
               onChange={() => handleReferenceTimeChange(null)}
             />
-            현재 시간
+            {i18n.t("common:cal.set.nowTime")}
           </label>
           <label
             style={{
@@ -700,7 +695,7 @@ const CalendarTab = (props: Props) => {
               checked={referenceTime !== null}
               onChange={() => handleReferenceTimeChange("09:00")}
             />
-            고정 시간
+            {i18n.t("common:cal.set.fixedTime")}
           </label>
           {referenceTime !== null && (
             <input

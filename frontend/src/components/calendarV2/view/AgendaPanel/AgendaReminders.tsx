@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import Svg from "assets/svg/Svg";
@@ -32,7 +33,7 @@ const reminderTimeLabel = (raw: string) => {
   tomorrow.setDate(today.getDate() + 1);
   const time = formatEventTime(date);
   if (date.toDateString() === today.toDateString()) return time;
-  if (date.toDateString() === tomorrow.toDateString()) return `내일 ${time}`;
+  if (date.toDateString() === tomorrow.toDateString()) return i18n.t("common:cal.rem.tomorrowAt", { time });
   return `${date.getMonth() + 1}/${date.getDate()} ${time}`;
 };
 
@@ -121,20 +122,20 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
   const hiddenCount = items.length - visible.length;
 
   return (
-    <section className={style.card} aria-label="리마인더">
+    <section className={style.card} aria-label={i18n.t("common:cal.rem.title")}>
       <div className={style.cardHead}>
-        <h2 className={style.cardTitle}>리마인더</h2>
+        <h2 className={style.cardTitle}>{i18n.t("common:cal.rem.title")}</h2>
         <button
           type="button"
           className={style.cardAction}
           onClick={() => navigate("/notifications")}
         >
-          전체
+          {i18n.t("common:cal.rem.all")}
         </button>
       </div>
       {items.length === 0 ? (
         <div className={style.empty}>
-          24시간 안에 다가오는 리마인더가 없어요
+          {i18n.t("common:cal.rem.empty")}
         </div>
       ) : (
         <ul className={style.list}>
@@ -158,8 +159,8 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
                     type="button"
                     className={style.reminderCheck}
                     onClick={() => complete(data._id)}
-                    title="완료"
-                    aria-label={`${data.title} 완료`}
+                    title={i18n.t("common:cal.rem.done")}
+                    aria-label={i18n.t("common:cal.rem.doneAria", { title: data.title })}
                   >
                     <Svg type="check" width="12px" height="12px" />
                   </button>
@@ -180,7 +181,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
                   type="button"
                   className={`${style.reminderRow} ${style.reminderRowButton}`}
                   onClick={() => onSelectDate?.(new Date(data.eventStart))}
-                  title="이 날짜로 이동"
+                  title={i18n.t("common:cal.goDate")}
                 >
                   <span
                     className={style.reminderEventDot}
@@ -190,12 +191,12 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
                     <span className={style.noteTitle}>
                       {data.title}
                       <span className={style.reminderTag}>
-                        일정 {data.minutesBefore}분 전
+                        {i18n.t("common:cal.rem.before", { n: data.minutesBefore })}
                       </span>
                     </span>
                     <span className={style.time}>
-                      {formatEventTime(data.eventStart)} 시작
-                      {data.isRecurring && " · 반복"}
+                      {i18n.t("common:cal.rem.startsAt", { time: formatEventTime(data.eventStart) })}
+                      {data.isRecurring && i18n.t("common:cal.rem.recurring")}
                     </span>
                   </span>
                   {timeLabel}
@@ -211,7 +212,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
           className={style.moreBtn}
           onClick={() => setShowAll((v) => !v)}
         >
-          {hiddenCount > 0 ? `리마인더 ${hiddenCount}개 더 보기` : "접기"}
+          {hiddenCount > 0 ? i18n.t("common:cal.rem.more", { n: hiddenCount }) : i18n.t("common:cal.fold")}
         </button>
       )}
       {isFormOpen ? (
@@ -225,7 +226,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
           <input
             className={style.reminderInput}
             type="text"
-            placeholder="무엇을 알려 드릴까요?"
+            placeholder={i18n.t("common:cal.rem.placeholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
@@ -236,14 +237,14 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              aria-label="날짜"
+              aria-label={i18n.t("common:cal.rem.dateAria")}
             />
             <input
               className={style.reminderInput}
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              aria-label="시각"
+              aria-label={i18n.t("common:cal.rem.timeAria")}
             />
           </div>
           <div className={style.reminderFormActions}>
@@ -252,14 +253,14 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
               className={style.reminderBtn}
               onClick={closeForm}
             >
-              취소
+              {i18n.t("common:cal.cancel")}
             </button>
             <button
               type="submit"
               className={`${style.reminderBtn} ${style.reminderBtnPrimary}`}
               disabled={isSaving || !title.trim() || !date || !time}
             >
-              {isSaving ? "저장 중…" : "저장"}
+              {isSaving ? i18n.t("common:cal.rem.saving") : i18n.t("common:cal.save")}
             </button>
           </div>
         </form>
@@ -273,7 +274,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
           }}
         >
           <Svg type="plus" width="14px" height="14px" />
-          리마인더 추가
+          {i18n.t("common:cal.rem.add")}
         </button>
       )}
     </section>

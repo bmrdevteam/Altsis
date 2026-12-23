@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import { useAuth } from "contexts/authContext";
@@ -109,9 +110,9 @@ const AgendaNotifications = () => {
   const hiddenCount = items.length - visible.length;
 
   return (
-    <section className={style.card} aria-label="알림">
+    <section className={style.card} aria-label={i18n.t("common:cal.noti.title")}>
       <div className={style.cardHead}>
-        <h2 className={style.cardTitle}>알림</h2>
+        <h2 className={style.cardTitle}>{i18n.t("common:cal.noti.title")}</h2>
         {items.length > 0 && (
           <span className={style.countBadge}>{items.length}</span>
         )}
@@ -121,12 +122,12 @@ const AgendaNotifications = () => {
             className={style.cardAction}
             onClick={markAllChecked}
           >
-            모두 읽음
+            {i18n.t("common:cal.noti.readAll")}
           </button>
         )}
       </div>
       {items.length === 0 ? (
-        <div className={style.empty}>새 알림이 없어요</div>
+        <div className={style.empty}>{i18n.t("common:cal.noti.empty")}</div>
       ) : (
         <ul className={style.list}>
           {visible.map((notification) => {
@@ -173,7 +174,7 @@ const AgendaNotifications = () => {
                     type="button"
                     className={style.noteMain}
                     onClick={() => openNotification(notification)}
-                    title="관련 화면으로 이동"
+                    title={i18n.t("common:cal.noti.go")}
                   >
                     {body}
                   </button>
@@ -184,8 +185,8 @@ const AgendaNotifications = () => {
                   type="button"
                   className={style.noteCheck}
                   onClick={() => markChecked(notification._id)}
-                  title="읽음"
-                  aria-label="읽음"
+                  title={i18n.t("common:cal.noti.read")}
+                  aria-label={i18n.t("common:cal.noti.read")}
                 >
                   <Svg type="check" width="14px" height="14px" />
                 </button>
@@ -200,7 +201,7 @@ const AgendaNotifications = () => {
           className={style.moreBtn}
           onClick={() => setShowAll((v) => !v)}
         >
-          {hiddenCount > 0 ? `알림 ${hiddenCount}개 더 보기` : "접기"}
+          {hiddenCount > 0 ? i18n.t("common:cal.noti.more", { n: hiddenCount }) : i18n.t("common:cal.fold")}
         </button>
       )}
     </section>

@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { formatLongDate, weekdayLabel as shortWeekday } from "i18n/format";
 /**
  * Summary of the raw calendar events for the side panel of the new design
  * style: what is on today, what comes next, and how many events are left
@@ -32,7 +34,7 @@ const toItem = (event: any, index: number): AgendaItem | null => {
   }
   return {
     key: `${event._id ?? "event"}-${start.getTime()}-${index}`,
-    title: event.title || "제목 없음",
+    title: event.title || i18n.t("common:cal.untitled"),
     start,
     end,
     isAllDay: !!event.isAllDay,
@@ -79,26 +81,25 @@ export const buildAgenda = (
   };
 };
 
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+export const weekdayLabel = (date: Date) => shortWeekday(date.getDay());
 
-export const weekdayLabel = (date: Date) => WEEKDAYS[date.getDay()];
-
-const timeLabel = (date: Date) => {
+/** 시각을 오전·오후와 시:분으로 나눈다 */
+const clockOf = (date: Date) => {
   const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const half = hours < 12 ? "오전" : "오후";
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${half} ${hour12}:${minutes}`;
+  const half = i18n.t(hours < 12 ? "common:cal.time.am" : "common:cal.time.pm");
+  const clock = `${hours % 12 === 0 ? 12 : hours % 12}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return { half, clock, text: i18n.t("common:cal.time.at", { half, clock }) };
 };
 
 export const agendaTimeLabel = (item: AgendaItem) => {
-  if (item.isAllDay) return "종일";
-  const start = timeLabel(item.start);
-  const end = timeLabel(item.end);
-  const sameHalf = item.start.getHours() < 12 === item.end.getHours() < 12;
-  // "오후 1:00 – 3:00" when both ends share 오전/오후
-  return `${start} – ${sameHalf ? end.slice(3) : end}`;
+  if (item.isAllDay) return i18n.t("common:cal.allDay");
+  const start = clockOf(item.start);
+  const end = clockOf(item.end);
+  // 양 끝이 같은 오전·오후면 한 번만 적는다: 「오후 1:00 – 3:00」
+  return start.half === end.half
+    ? i18n.t("common:cal.time.rangeSame", { half: start.half, start: start.clock, end: end.clock })
+    : i18n.t("common:cal.time.range", { start: start.text, end: end.text });
 };
 
 export const todayLabel = (now: Date = new Date()) =>
-  `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekdayLabel(now)}요일`;
+  formatLongDate(now, "mdw");

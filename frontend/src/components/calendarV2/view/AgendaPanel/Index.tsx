@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   Agenda,
   agendaTimeLabel,
@@ -19,15 +20,15 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
   return (
     <aside
       className={style.panel}
-      aria-label="오늘, 알림, 리마인더와 다가오는 일정"
+      aria-label={i18n.t("common:cal.agenda.aria")}
     >
       <section className={style.today}>
-        <div className={style.todayDate}>오늘 · {todayLabel()}</div>
+        <div className={style.todayDate}>{i18n.t("common:cal.agenda.today", { date: todayLabel() })}</div>
         <div className={style.todayCount}>
-          {agenda.todayCount > 0 ? `일정 ${agenda.todayCount}개` : "일정 없음"}
+          {agenda.todayCount > 0 ? i18n.t("common:cal.agenda.count", { n: agenda.todayCount }) : i18n.t("common:cal.agenda.none")}
         </div>
         <div className={style.todaySub}>
-          이번 주 남은 일정 {agenda.remainingThisWeek}개
+          {i18n.t("common:cal.agenda.weekLeft", { n: agenda.remainingThisWeek })}
         </div>
       </section>
 
@@ -35,9 +36,9 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
       <AgendaReminders onSelectDate={onSelectDate} />
 
       <section className={style.card}>
-        <h2 className={style.cardTitle}>다가오는 일정</h2>
+        <h2 className={style.cardTitle}>{i18n.t("common:cal.agenda.upcoming")}</h2>
         {agenda.upcoming.length === 0 ? (
-          <div className={style.empty}>다가오는 일정이 없어요</div>
+          <div className={style.empty}>{i18n.t("common:cal.agenda.noUpcoming")}</div>
         ) : (
           <ul className={style.list}>
             {agenda.upcoming.map((item) => (
@@ -46,7 +47,7 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
                   type="button"
                   className={style.item}
                   onClick={() => onSelectDate?.(item.start)}
-                  title="이 날짜로 이동"
+                  title={i18n.t("common:cal.goDate")}
                 >
                   <span className={style.date}>
                     <span className={style.weekday}>

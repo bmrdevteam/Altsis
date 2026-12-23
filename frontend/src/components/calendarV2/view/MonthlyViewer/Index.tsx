@@ -1,3 +1,4 @@
+import { weekdayLabel } from "i18n/format";
 import React, { useEffect, useMemo, useRef } from "react";
 import style from "./style.module.scss";
 
@@ -73,13 +74,9 @@ const MonthlyView = (props: Props) => {
   return (
     <div className={style.viewer} ref={scrollRef}>
       <div className={style.days}>
-        <div className={style.day}>일</div>
-        <div className={style.day}>월</div>
-        <div className={style.day}>화</div>
-        <div className={style.day}>수</div>
-        <div className={style.day}>목</div>
-        <div className={style.day}>금</div>
-        <div className={style.day}>토</div>
+        {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+          <div className={style.day} key={day}>{weekdayLabel(day)}</div>
+        ))}
       </div>
       <div className={style.weeks}>
         {weeks.map((weekDates, weekIdx) => {

@@ -7,22 +7,32 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locale";
 
+import koAdmin from "./locales/ko/admin.json";
+import koAlter from "./locales/ko/alter.json";
 import koBoards from "./locales/ko/boards.json";
 import koCommon from "./locales/ko/common.json";
+import koCourses from "./locales/ko/courses.json";
+import koEditor from "./locales/ko/editor.json";
 import koForms from "./locales/ko/forms.json";
 import koOwner from "./locales/ko/owner.json";
+import koPages from "./locales/ko/pages.json";
 import koSettings from "./locales/ko/settings.json";
+import enAdmin from "./locales/en/admin.json";
+import enAlter from "./locales/en/alter.json";
 import enBoards from "./locales/en/boards.json";
 import enCommon from "./locales/en/common.json";
+import enCourses from "./locales/en/courses.json";
+import enEditor from "./locales/en/editor.json";
 import enForms from "./locales/en/forms.json";
 import enOwner from "./locales/en/owner.json";
+import enPages from "./locales/en/pages.json";
 import enSettings from "./locales/en/settings.json";
 
-export const NAMESPACES = ["boards", "common", "forms", "owner", "settings"] as const;
+export const NAMESPACES = ["admin", "alter", "boards", "common", "courses", "editor", "forms", "owner", "pages", "settings"] as const;
 
 export const resources = {
-  ko: { boards: koBoards, common: koCommon, forms: koForms, owner: koOwner, settings: koSettings },
-  en: { boards: enBoards, common: enCommon, forms: enForms, owner: enOwner, settings: enSettings },
+  ko: { admin: koAdmin, alter: koAlter, boards: koBoards, common: koCommon, courses: koCourses, editor: koEditor, forms: koForms, owner: koOwner, pages: koPages, settings: koSettings },
+  en: { admin: enAdmin, alter: enAlter, boards: enBoards, common: enCommon, courses: enCourses, editor: enEditor, forms: enForms, owner: enOwner, pages: enPages, settings: enSettings },
 } as const;
 
 i18n.use(initReactI18next).init({

@@ -14,6 +14,9 @@ type Params = {
 /**
  * 캘린더 화면에서 Navbar Alter chat에 로드된 일정을 등록한다.
  */
+/** 다른 사람의 일정을 볼 때 Alter가 읽는 화면 이름(Alter 문맥은 한국어로 둔다) */
+export const OTHER_CALENDAR_ALTER_LABEL = "조회 대상 일정";
+
 const useRegisterAlterCalendar = (params: Params) => {
   const { registerPageContext } = useAlter();
   const getEventsRef = useRef(params.getEvents);
