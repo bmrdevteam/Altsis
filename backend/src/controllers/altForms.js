@@ -4,6 +4,7 @@
  * @see TAltForm in {@link Models.AltForm}
  */
 import { quizKeySignature, regradeQuizRows } from "../services/quizRegrade.js";
+import { fullCounterFormIds } from "../services/formCounterFull.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
@@ -138,12 +139,9 @@ const enrichFormsWithListMeta = async (
     (favorites || []).map((f) => f.form.toString())
   );
 
-  const countByForm = new Map(
-    countAgg.map((r) => [r._id.toString(), r.count])
-  );
-  const openedAtByForm = new Map(
-    (opens || []).map((o) => [o.form.toString(), o.lastOpenedAt])
-  );
+  const countByForm = new Map(countAgg.map((r) => [r._id.toString(), r.count]));
+  const openedAtByForm = new Map((opens || []).map((o) => [o.form.toString(), o.lastOpenedAt]));
+  const fullForms = await fullCounterFormIds(AltSheetRow(academyId), forms); // 정원이 찬 활동(#2625)
 
   let unreadAggByForm = new Map();
   if (includeResponseCount && opens?.length > 0) {
@@ -213,6 +211,7 @@ const enrichFormsWithListMeta = async (
       ...plain,
       isFavorited: favoritedFormIds.has(id),
       mySubmitted: hasSubmittedForList(plain, submittedRows),
+      counterFull: fullForms.has(id),
       myResponseCount: submittedRows.length,
       myDraftCount: draftRows.length,
       inOccurrenceWindow: isWeekdayScheduleEnabled(plain)

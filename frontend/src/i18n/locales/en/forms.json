@@ -394,7 +394,7 @@
     },
     "counter": {
       "unitMax": " / {{max}}",
-      "unit": " people",
+      "unit": " responses",
       "closed": "Closed",
       "remain": "{{n}} left",
       "aria": "Sign-up status"

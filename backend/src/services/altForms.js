@@ -1057,6 +1057,10 @@ export const buildDupCounterKeys = (dupFields, getDupValue, multiDateDupField) =
     baseEntries.push({ fieldId, value: val });
   }
 
+  // 예약 칸을 모두 비운 응답은 자리를 잡지 않는다(#2624: 빈 값도 한 조합으로 세어, 다른 사람의 빈 응답까지 막았다)
+  const empty = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.every((x) => x === undefined || x === null || x === ""));
+  if (baseEntries.every((e) => empty(e.value)) && (!multiDateDupField || empty(getDupValue(mdId)))) return [];
+
   // 2. base 필드의 Cartesian product 생성 (배열 값 확장)
   const expandEntries = (entries) => {
     if (entries.length === 0) return [{}];

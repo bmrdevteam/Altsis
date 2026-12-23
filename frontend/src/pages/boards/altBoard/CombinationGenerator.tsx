@@ -113,15 +113,10 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
     );
   };
 
-  // 카테시안 곱 계산
-  const totalCombinations = configs.reduce(
-    (acc, c) => acc * Math.max(c.values.length, 1),
-    1
-  );
-
-  const combinationLabel = configs
-    .map((c) => c.values.length || 0)
-    .join(" × ");
+  // 조합 수 × 허용 수량만큼 자리를 만든다(#2624: 빈 칸을 1로 세어 「0 × 2 = 2건」, 허용 수량을 쓰지 않았다)
+  const perCombo = Math.max(1, Number(preRegFields[0]?.duplicateCheck?.allowedCount) || 1);
+  const totalCombinations = configs.reduce((acc, c) => acc * c.values.length, configs.length ? perCombo : 0);
+  const combinationLabel = [...configs.map((c) => c.values.length), ...(perCombo > 1 ? [perCombo] : [])].join(" × ");
 
   // 생성
   const handleGenerate = async () => {
@@ -141,12 +136,12 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
     try {
       // 카테시안 곱 생성
       const combinations = cartesianProduct(configs);
-      const rows = combinations.map((combo) => {
+      const rows = combinations.flatMap((combo) => {
         const data: Record<string, any> = {};
         for (const { fieldId, value } of combo) {
           data[fieldId] = value;
         }
-        return { data };
+        return Array.from({ length: perCombo }, () => ({ data: { ...data } }));
       });
 
       // 벌크 생성 API

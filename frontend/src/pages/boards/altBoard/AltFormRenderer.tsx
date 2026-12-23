@@ -11,6 +11,7 @@ import {
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
+import { preRegOptionsFor } from "./preRegOptions";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -463,23 +464,7 @@ const AltFormRenderer = ({
           }
         }
 
-        // counter 필드 카운트 로드
-        const counterFields = loadedForm.fields.filter(
-          (f: TAltFormField) => f.type === "counter"
-        );
-        if (counterFields.length > 0) {
-          AltSheetRowAPI.RAltSheetRowCount({
-            query: { form: loadedForm._id },
-          })
-            .then(({ count }: { count: number }) => {
-              const counts: Record<string, number> = {};
-              for (const cf of counterFields) {
-                counts[cf._id] = count;
-              }
-              setCounterCounts(counts);
-            })
-            .catch(() => {});
-        }
+        refreshCounterCounts(loadedForm); // counter 필드 카운트 로드
 
         // 사전등록 가용 조합 로드
         const preRegFields = loadedForm.fields.filter(
@@ -1349,6 +1334,14 @@ const AltFormRenderer = ({
     onViewModeChange?.("review");
   };
 
+  const refreshCounterCounts = (target: TAltForm | null) => {
+    const counterFields = (target?.fields || []).filter((f) => f.type === "counter");
+    if (!target || counterFields.length === 0) return;
+    AltSheetRowAPI.RAltSheetRowCount({ query: { form: target._id } })
+      .then(({ count }: { count: number }) => setCounterCounts(Object.fromEntries(counterFields.map((cf) => [cf._id, count]))))
+      .catch(() => {});
+  };
+
   const handleSubmit = async () => {
     if (!form || submitLockRef.current) return;
     const targetRow =
@@ -1441,6 +1434,7 @@ const AltFormRenderer = ({
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
+      refreshCounterCounts(form); // 내거나 거절된 뒤 남은 자리를 다시 읽는다(#2625)
     }
   };
 
@@ -1560,13 +1554,7 @@ const AltFormRenderer = ({
     )
       return field.options || [];
 
-    const available = new Set<string>();
-    for (const combo of availableCombinations) {
-      if (combo.availableCount > 0 && combo.values[field._id] !== undefined) {
-        available.add(String(combo.values[field._id]));
-      }
-    }
-    return Array.from(available);
+    return preRegOptionsFor(field._id, availableCombinations, data as Record<string, unknown>); // 다른 칸에서 고른 값과 맞는 남은 자리만(#2624)
   };
 
   const renderFreeDupChoice = (

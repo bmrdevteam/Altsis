@@ -393,8 +393,8 @@
       "aria": "척도"
     },
     "counter": {
-      "unitMax": " / {{max}}명",
-      "unit": "명",
+      "unitMax": " / {{max}}건",
+      "unit": "건",
       "closed": "마감",
       "remain": "남은 자리 {{n}}",
       "aria": "모집 현황"

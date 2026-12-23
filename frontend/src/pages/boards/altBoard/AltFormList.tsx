@@ -667,13 +667,11 @@ const AltFormList = ({
                   {t("activity.responses")} <strong>{form.responseCount ?? 0}</strong>
                 </span>
               )}
-              {form.mySubmitted &&
-                form.settings.allowMultipleResponses &&
-                getRequiredResponseCount(form) == null &&
-                period === "open" &&
-                !isDirect && (
-                  <span className={style.formCardHint}>{t("activity.canSubmitMore")}</span>
-                )}
+              {form.counterFull && period === "open" ? (
+                <span className={style.formCardHint}>{t("activity.full")}</span>
+              ) : form.mySubmitted && form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null && period === "open" && !isDirect && (
+                <span className={style.formCardHint}>{t("activity.canSubmitMore")}</span>
+              )}
             </div>
           </div>
         </div>
