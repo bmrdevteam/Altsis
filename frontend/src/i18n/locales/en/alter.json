@@ -310,6 +310,14 @@
       "schoolLinks": "Change school links",
       "syllabus": "Syllabus",
       "newCourse": "Open new course"
+    },
+    "error": {
+      "NOT_FOUND": "This confirmation wasn't found.",
+      "FORBIDDEN": "This confirmation belongs to another account.",
+      "CONSUMED": "This confirmation was already used. Ask again.",
+      "EXPIRED": "This confirmation expired. Confirm again.",
+      "STAGE": "This confirmation can't be used at this step.",
+      "INVALID": "Choose Proceed, Apply, or Cancel."
     }
   },
   "draft": {
