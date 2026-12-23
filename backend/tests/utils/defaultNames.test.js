@@ -124,3 +124,12 @@ describe("웹앱 패키지의 이름 없는 매니페스트", () => {
     expect(validateManifest({ ...manifest, title: "예약" }, "en").title).toBe("예약");
   });
 });
+
+describe("defaultNameFor: 만든 사람의 언어로 붙인 이름", () => {
+  test("학원을 읽지 못하는 환경(시험)에서는 한국어", async () => {
+    const { defaultNameFor, defaultNameForOwner } = await import("../../src/services/creatorLocale.js");
+    expect(await defaultNameFor({ academyId: "a", locale: "en" }, "copy", { title: "Quiz" })).toBe("Quiz (복사)");
+    expect(await defaultNameFor(null, "webApp")).toBe("웹앱");
+    expect(await defaultNameForOwner("a", "u1", "memo")).toBe("메모");
+  });
+});
