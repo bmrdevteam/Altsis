@@ -8,16 +8,17 @@
  * -------------------------------------------------------
  */
 
-import { localDateTimeText } from "utils/localDateText";
 import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { postReadAlterLabel, postReadAlterSnapshot } from "./altBoard/boardAlterContext";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
-import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
+
 import style from "style/pages/enrollment.module.scss";
 
 import Button from "components/button/Button";
@@ -75,6 +76,7 @@ const PostPid = ({
   onDuplicate,
   alterContext = false,
 }: PostPidProps = {}) => {
+  const { t } = useTranslation("boards");
   const isSplit = variant === "split";
   const navigate = useAppNavigate();
   const params = useParams<{ boardId: string; postId: string }>();
@@ -194,28 +196,11 @@ const PostPid = ({
   useRegisterAlterSnapshot({
     enabled: (!postIdProp || alterContext) && !!post?._id,
     pageType: "board",
-    label: post?.title ? `보드 글 · ${post.title}` : "보드 글",
+    label: postReadAlterLabel(post?.title),
     boardId: boardId || "",
     boardName: board?.name || "",
     postId: post?._id || "",
-    getChatSnapshot: () =>
-      post
-        ? {
-            summary: `보드 「${board?.name || "보드"}」의 글 「${post.title || "제목 없음"}」${post.isDraft ? "(비공개 초안)" : ""}`,
-            items: [
-              { title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS) } },
-              ...comments.slice(0, 30).map((c) => ({
-                title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
-                fields: {
-                  시각: localDateTimeText(c.createdAt),
-                  내용: String(c.content || "").slice(0, 300),
-                },
-              })),
-            ],
-            isPartial: String(post.content || "").length > ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS || comments.length > 30,
-            totalCount: 1 + comments.length,
-          }
-        : null,
+    getChatSnapshot: () => (post ? postReadAlterSnapshot(board?.name, post, comments) : null),
   });
 
   const isAuthor = currentUser?._id === post?.author;
@@ -387,14 +372,14 @@ const PostPid = ({
   const handleDelete = async () => {
     if (!postId || !post) return;
     if (!post.isDraft) {
-      alert("공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다.");
+      alert(t("postView.deleteNeedsDraft"));
       return;
     }
-    if (!window.confirm("정말 삭제하시겠습니까?")) return;
+    if (!window.confirm(t("postView.deleteConfirm"))) return;
 
     try {
       await PostAPI.DPost({ params: { _id: postId } });
-      alert("삭제되었습니다.");
+      alert(t("postView.deleted"));
       goDocsList();
     } catch (err) {
       ALERT_ERROR(err);
@@ -405,7 +390,7 @@ const PostPid = ({
     if (!postId || !post || post.isDraft) return;
     if (
       !window.confirm(
-        "이 문서를 비공개로 전환할까요? 작성자만 볼 수 있게 됩니다."
+        t("postView.draftConfirm")
       )
     ) {
       return;
@@ -489,7 +474,7 @@ const PostPid = ({
 
   // 댓글 삭제
   const handleDeleteComment = async (commentId: string) => {
-    if (!window.confirm("댓글을 삭제하시겠습니까?")) return;
+    if (!window.confirm(t("postView.commentDeleteConfirm"))) return;
 
     try {
       await CommentAPI.DComment({ params: { _id: commentId } });
@@ -527,33 +512,33 @@ const PostPid = ({
 
   if (!post) {
     if (isSplit) {
-      return <div className={splitStyle.paneLoading}>불러오는 중...</div>;
+      return <div className={splitStyle.paneLoading}>{t("compose.loading")}</div>;
     }
     return (
       <div className={style.section}>
-        <p>게시글을 불러오는 중...</p>
+        <p>{t("postView.loadingPost")}</p>
       </div>
     );
   }
 
   const moreItems: TDocsMenuItem[] = [
     {
-      label: "인쇄 / 미리보기",
+      label: t("postView.print"),
       icon: "print",
       onSelect: () => printArea(contentPrintRef.current),
     },
-    { label: ".md 다운로드", icon: "download", onSelect: downloadMarkdown },
+    { label: t("postView.downloadMd"), icon: "download", onSelect: downloadMarkdown },
   ];
   if (canEdit && onDuplicate && postId) {
     moreItems.push({
-      label: "복제",
+      label: t("postView.duplicate"),
       icon: "copy",
       onSelect: () => onDuplicate(postId),
     });
   }
   if (canEdit && isManager) {
     moreItems.push({
-      label: post.isPinned ? "공지 고정 풀기" : "공지로 고정",
+      label: post.isPinned ? t("postView.unpin") : t("postView.pin"),
       icon: post.isPinned ? "pinOff" : "pin",
       onSelect: handlePin,
     });
@@ -561,8 +546,8 @@ const PostPid = ({
   if (canEdit) {
     moreItems.push(
       post.isDraft
-        ? { label: "삭제", icon: "trash", danger: true, onSelect: handleDelete }
-        : { label: "비공개로", icon: "archive", onSelect: handleSetDraft }
+        ? { label: t("postView.delete"), icon: "trash", danger: true, onSelect: handleDelete }
+        : { label: t("compose.toDraft"), icon: "archive", onSelect: handleSetDraft }
     );
   }
 
@@ -575,10 +560,10 @@ const PostPid = ({
           onClick={goEdit}
         >
           <Svg type="edit" width="15px" height="15px" />
-          수정
+          {t("postView.edit")}
         </button>
       )}
-      <DocsMenu label="더 보기" items={moreItems} />
+      <DocsMenu label={t("postView.more")} items={moreItems} />
     </div>
   );
 
@@ -587,8 +572,8 @@ const PostPid = ({
     <header className={splitStyle.docHead}>
       <div className={splitStyle.docHeadMain}>
         <h2 className={splitStyle.docTitle}>
-          {post.isPinned && <span className={splitStyle.tagPin}>공지</span>}
-          {post.title || "제목 없음"}
+          {post.isPinned && <span className={splitStyle.tagPin}>{t("postView.pinned")}</span>}
+          {post.title || t("compose.untitled")}
         </h2>
         <div className={splitStyle.docMeta}>
           <span
@@ -618,10 +603,10 @@ const PostPid = ({
             className={`${splitStyle.pill} ${
               post.isDraft ? splitStyle.pillDraft : ""
             }`}
-            title="열람 대상 보기"
+            title={t("postView.readersTitle")}
             onClick={() => setShowReadersPopup(true)}
           >
-            {post.isDraft ? "비공개" : "공개"} · {formatPermissionRead(post)}
+            {post.isDraft ? t("compose.draft") : t("compose.public")} · {formatPermissionRead(post)}
           </button>
         </div>
       </div>
@@ -650,7 +635,7 @@ const PostPid = ({
               onClick={goDocsList}
             >
               <Svg type="chevronLeft" width="18px" height="18px" />
-              문서
+              {t("compose.crumb")}
             </button>
             {docActions}
           </div>
@@ -670,9 +655,9 @@ const PostPid = ({
             }}
           >
             {post._mergeStripped &&
-              "미지원 머지 문법(입력 form/input·조건·그룹·집계)이 문서에서 제거된 뒤 표시되었습니다. "}
+              t("postView.mergeStripped")}
             {post._mergeTruncated &&
-              "데이터가 많아 일부 행·출력만 표시되었습니다."}
+              t("postView.mergeTruncated")}
           </div>
         )}
 
@@ -681,7 +666,7 @@ const PostPid = ({
           <MergeStyleFilterBar
             keyword={mergeKeyword}
             onKeywordChange={handleMergeKeywordChange}
-            keywordPlaceholder="키워드 검색 (이름, 강의실, 목적 등)"
+            keywordPlaceholder={t("postView.mergeSearch")}
             textFilters={mergeFilters}
             onTextFilterChange={handleMergeFilterChange}
             dateFilters={mergeDateFilters}
@@ -709,10 +694,7 @@ const PostPid = ({
             <div
               style={{ fontWeight: 500, marginBottom: "10px", fontSize: "14px" }}
             >
-              첨부 (
-              {(post.attachments?.length || 0) +
-                (post.surveys?.length || 0)}
-              )
+              {t("postView.attachCount", { n: (post.attachments?.length || 0) + (post.surveys?.length || 0) })}
             </div>
             <div className={surveyStyle.attachList}>
               {post.attachments?.map((file, idx) => {
@@ -768,7 +750,7 @@ const PostPid = ({
 
                 // 제목 및 메타 정보
                 const displayTitle = isHtmlEmbed
-                  ? file.ogTitle || file.fileName || "HTML 임베드"
+                  ? file.ogTitle || file.fileName || t("compose.htmlEmbed")
                   : isLink
                   ? file.ogTitle || file.url
                   : isYoutube
@@ -780,7 +762,7 @@ const PostPid = ({
                   if (file.ogDescription) {
                     displayMeta = file.ogDescription;
                   } else if (file.embedType === "code") {
-                    displayMeta = `HTML 코드 (${formatFileSize(file.fileSize)})`;
+                    displayMeta = t("compose.htmlCode", { size: formatFileSize(file.fileSize) });
                   } else {
                     displayMeta = file.url || "HTML URL";
                   }
@@ -886,15 +868,14 @@ const PostPid = ({
                   <div className={surveyStyle.attachItemBody}>
                     <div className={surveyStyle.attachItemInfo}>
                       <span className={surveyStyle.attachItemTitle}>
-                        {survey.title || `설문 ${idx + 1}`}
+                        {survey.title || t("postView.surveyN", { n: idx + 1 })}
                       </span>
                       <span className={surveyStyle.attachItemMeta}>
-                        {survey.questions.length}문항 ·{" "}
-                        {survey.responseCount}명 응답
-                        {survey.settings.isAnonymous && " · 익명"}
+                        {t("postView.surveyMeta", { q: survey.questions.length, r: survey.responseCount })}
+                        {survey.settings.isAnonymous && t("postView.anonymous")}
                         {survey.settings.deadline &&
                           new Date() > new Date(survey.settings.deadline) &&
-                          " · 마감됨"}
+                          t("postView.closed")}
                       </span>
                     </div>
                     <div
@@ -949,7 +930,7 @@ const PostPid = ({
           }}
         >
           <h3 className={splitStyle.commentsTitle}>
-            댓글 <span className={splitStyle.docFaint}>{comments.length}</span>
+            <Trans t={t} i18nKey="postView.comments" values={{ n: comments.length }} components={{ s: <span className={splitStyle.docFaint} /> }} />
           </h3>
 
           {/* 댓글 목록 */}
@@ -969,7 +950,7 @@ const PostPid = ({
                 >
                   {comment.depth === 1 && (
                     <div style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "4px" }}>
-                      ↳ {comment.replyTo ? `${comment.replyTo}님 댓글에 단 답글` : "지워진 댓글에 단 답글"}
+                      ↳ {comment.replyTo ? t("postView.replyTo", { name: comment.replyTo }) : t("postView.replyToDeleted")}
                     </div>
                   )}
                   <div
@@ -1041,7 +1022,7 @@ const PostPid = ({
                               setReplyTarget({ _id: parentId, authorName: parent?.authorName || comment.authorName });
                             }}
                           >
-                            답글
+                            {t("postView.reply")}
                           </span>
                         )}
                         {canEditComment && (
@@ -1054,7 +1035,7 @@ const PostPid = ({
                           }}
                           onClick={() => startEditingComment(comment)}
                         >
-                          수정
+                          {t("postView.edit")}
                         </span>
                         <span
                           style={{
@@ -1064,7 +1045,7 @@ const PostPid = ({
                           }}
                           onClick={() => handleDeleteComment(comment._id)}
                         >
-                          삭제
+                          {t("postView.delete")}
                         </span>
                           </>
                         )}
@@ -1087,14 +1068,14 @@ const PostPid = ({
                           onClick={() => handleUpdateComment(comment._id)}
                           style={{ padding: "4px 12px", fontSize: "13px" }}
                         >
-                          저장
+                          {t("compose.save")}
                         </Button>
                         <Button
                           type="hover"
                           onClick={cancelEditingComment}
                           style={{ padding: "4px 12px", fontSize: "13px" }}
                         >
-                          취소
+                          {t("compose.cancel")}
                         </Button>
                       </div>
                     </div>
@@ -1117,9 +1098,9 @@ const PostPid = ({
           {/* 댓글 작성 */}
           {canComment() && replyTarget && (
             <div style={{ fontSize: "13px", color: "var(--text-color-2)", marginBottom: "6px" }}>
-              ↳ {replyTarget.authorName}님 댓글에 답글 다는 중 ·{" "}
+              ↳ {t("postView.replying", { name: replyTarget.authorName })} ·{" "}
               <span style={{ cursor: "pointer", textDecoration: "underline" }} onClick={() => setReplyTarget(null)}>
-                취소
+                {t("compose.cancel")}
               </span>
             </div>
           )}
@@ -1127,8 +1108,8 @@ const PostPid = ({
             <div className={splitStyle.commentForm}>
               <textarea
                 className={splitStyle.commentInput}
-                placeholder={replyTarget ? "답글" : "댓글"}
-                aria-label={replyTarget ? "답글" : "댓글"}
+                placeholder={replyTarget ? t("postView.reply") : t("postView.comment")}
+                aria-label={replyTarget ? t("postView.reply") : t("postView.comment")}
                 rows={1}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
@@ -1139,7 +1120,7 @@ const PostPid = ({
                 onClick={handleSubmitComment}
                 disabled={!newComment.trim()}
               >
-                등록
+                {t("postView.submit")}
               </button>
             </div>
           )}
@@ -1149,7 +1130,7 @@ const PostPid = ({
 
       {showReadersPopup && postId && (
         <UserListPopup
-          title="열람 대상"
+          title={t("postView.readers")}
           setState={setShowReadersPopup}
           fetchUsers={() =>
             PostAPI.RPostReaders({ params: { _id: postId } })
@@ -1198,7 +1179,7 @@ const PostPid = ({
             <span style={{ fontWeight: 500, fontSize: "14px" }}>
               {htmlEmbedPreview.embedType === "url"
                 ? htmlEmbedPreview.url
-                : "HTML 임베드"}
+                : t("compose.htmlEmbed")}
             </span>
             <button
               type="button"

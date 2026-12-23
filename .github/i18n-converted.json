@@ -26,7 +26,9 @@
     "frontend/src/pages/boards/altBoard/AltSheetView.tsx",
     "frontend/src/pages/boards/popup/BoardManage.tsx",
     "frontend/src/pages/boards/popup/BoardCreate.tsx",
-    "frontend/src/pages/boards/popup/BoardDuplicateFlow.tsx"
+    "frontend/src/pages/boards/popup/BoardDuplicateFlow.tsx",
+    "frontend/src/pages/boards/PostCreate.tsx",
+    "frontend/src/pages/boards/PostPid.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -51,7 +53,14 @@
       ": \"\"}{{}} · {{}}",
       "활동 「{{}}」 {{}} — 내가 제출한 응답 {{}}건. 이 화면에서는 응답을 쓰지 않습니다.",
       "응답 기록",
-      ": \"\"}{{}}"
+      ": \"\"}{{}}",
+      "{{}} · 문서",
+      "문서 작성",
+      "보드 글 · {{}}",
+      "보드 글",
+      "보드 「{{}}」의 글 「{{}}」{{}}",
+      "글",
+      "{{}} · {{}}"
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
@@ -94,7 +103,10 @@
       "정답:{{}} {{}}",
       "{{}} 개 항목",
       "생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다. {{}}",
-      "생성자: {{}} {{}}"
+      "생성자: {{}} {{}}",
+      "첨부 ( {{}} )",
+      "{{}}문항 ·{{}} {{}}명 응답 {{}} {{}}",
+      "↳ {{}}님 댓글에 답글 다는 중 ·{{}}"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",

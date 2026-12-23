@@ -12,6 +12,8 @@
 
 import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { postWriteAlterLabel } from "./altBoard/boardAlterContext";
 import { isSelectableUser } from "components/userActivation/userActivation";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -68,6 +70,7 @@ const PostCreate = ({
   importedTitle,
   variant = "page",
 }: PostCreateProps = {}) => {
+  const { t } = useTranslation("boards");
   const isSplit = variant === "split";
   const navigate = useAppNavigate();
   const location = useLocation();
@@ -108,7 +111,7 @@ const PostCreate = ({
 
   useRegisterAlterDocument({
     enabled: !!boardId,
-    label: board?.name ? `${board.name} · 문서` : "문서 작성",
+    label: postWriteAlterLabel(board?.name),
     boardId,
     boardName: board?.name,
     getDocument: () => ({ title, content }),
@@ -312,7 +315,7 @@ const PostCreate = ({
       setCopiedHint(token);
       window.setTimeout(() => setCopiedHint(null), 1500);
     } catch {
-      alert("클립보드 복사에 실패했습니다.");
+      alert(t("compose.clipFailed"));
     }
   };
 
@@ -326,7 +329,7 @@ const PostCreate = ({
       const file = files[i];
 
       if (file.size > 20 * 1024 * 1024) {
-        alert(`${file.name}: 파일 크기는 20MB 이하여야 합니다.`);
+        alert(t("compose.fileTooLarge", { name: file.name }));
         continue;
       }
 
@@ -450,7 +453,7 @@ const PostCreate = ({
     try {
       new URL(url);
     } catch {
-      alert("올바른 URL을 입력해주세요.");
+      alert(t("compose.badUrl"));
       return;
     }
 
@@ -493,7 +496,7 @@ const PostCreate = ({
 
     const videoId = extractYoutubeVideoId(youtubeUrl.trim());
     if (!videoId) {
-      alert("올바른 YouTube URL을 입력해주세요.");
+      alert(t("compose.badYoutube"));
       return;
     }
 
@@ -579,7 +582,7 @@ const PostCreate = ({
           embedType,
           htmlContent: content,
           url: "",
-          fileName: meta.title || "HTML 임베드",
+          fileName: meta.title || t("compose.htmlEmbed"),
           fileSize: size,
           mimeType: "text/html",
           ogTitle: meta.title || undefined,
@@ -633,15 +636,15 @@ const PostCreate = ({
   const handleSubmit = async (visibility: "keep" | "private" | "public") => {
     if (isLoading || loadFailed) return; // 불러온 문서 위에서만 저장한다(#2515)
     if (!title.trim()) {
-      alert("제목을 입력해주세요.");
+      alert(t("compose.titleRequired"));
       return;
     }
     if (!content.trim()) {
-      alert("내용을 입력해주세요.");
+      alert(t("compose.contentRequired"));
       return;
     }
     if (useSpecificPermission && permissionRead.users.length === 0) {
-      alert("읽기 권한 대상을 한 명 이상 선택해주세요.");
+      alert(t("compose.readersRequired"));
       return;
     }
 
@@ -666,12 +669,12 @@ const PostCreate = ({
         }
         setIsDraft(asDraft);
         if (visibility === "public") {
-          alert("공개되었습니다.");
+          alert(t("compose.published"));
           goView(postId);
         } else if (visibility === "private") {
-          alert("비공개로 전환되었습니다.");
+          alert(t("compose.unpublished"));
         } else {
-          alert("저장되었습니다.");
+          alert(t("compose.saved"));
         }
       } else {
         const { post } = await PostAPI.CPost({
@@ -690,10 +693,10 @@ const PostCreate = ({
         editGuard.markCreated();
         setIsDraft(asDraft);
         if (asDraft) {
-          alert("저장되었습니다.");
+          alert(t("compose.saved"));
           goEdit(post._id);
         } else {
-          alert("공개되었습니다.");
+          alert(t("compose.published"));
           goView(post._id);
         }
       }
@@ -742,9 +745,9 @@ const PostCreate = ({
   if (loadFailed) {
     return (
       <div className={isSplit || embedded ? splitStyle.docWrap : style.section}>
-        <p>문서를 불러오지 못했습니다.</p>
+        <p>{t("compose.loadFailed")}</p>
         <button type="button" className={splitStyle.primaryBtn} onClick={() => { setLoadFailed(false); setIsLoading(true); }}>
-          다시 불러오기
+          {t("compose.reload")}
         </button>
       </div>
     );
@@ -772,14 +775,14 @@ const PostCreate = ({
               onClick={goDocsList}
             >
               <Svg type="chevronLeft" width="18px" height="18px" />
-              문서
+              {t("compose.crumb")}
             </button>
           </div>
         )}
         <input
           className={splitStyle.titleInput}
-          placeholder="제목 없음"
-          aria-label="제목"
+          placeholder={t("compose.untitled")}
+          aria-label={t("compose.titleAria")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -789,7 +792,7 @@ const PostCreate = ({
             value={content}
             onChange={setContent}
             onUserEdit={editGuard.markContentEdited}
-            placeholder="마크다운 형식으로 작성할 수 있습니다."
+            placeholder={t("compose.bodyPlaceholder")}
             minHeight="400px"
             onImageUpload={handleEditorImageUpload}
             onFileDrop={(files) => {
@@ -826,7 +829,7 @@ const PostCreate = ({
                 ? [
                     {
                       icon: "copy",
-                      label: "양식·필드 복사",
+                      label: t("compose.tokenCopy"),
                       onClick: () => setShowFieldCopy(true),
                     },
                   ]
@@ -838,7 +841,7 @@ const PostCreate = ({
         {/* 양식·필드 토큰 복사 */}
         {showFieldCopy && (
           <Popup
-            title="양식·필드 복사"
+            title={t("compose.tokenCopy")}
             setState={setShowFieldCopy}
             closeBtn
             contentScroll
@@ -846,7 +849,7 @@ const PostCreate = ({
           >
             <div style={{ padding: "16px 20px", fontSize: "13px", lineHeight: 1.6 }}>
               <p style={{ marginBottom: "12px", color: "var(--text-color-2)", fontSize: "12px" }}>
-                클릭하면 클립보드에 복사됩니다. 문법 설명은 매뉴얼을 참고하세요.
+                {t("compose.tokenHint")}
               </p>
               {copiedHint && (
                 <div
@@ -860,7 +863,7 @@ const PostCreate = ({
                     wordBreak: "break-all",
                   }}
                 >
-                  복사됨: <code>{copiedHint}</code>
+                  <Trans t={t} i18nKey="compose.copied" values={{ token: copiedHint }} components={{ c: <code /> }} />
                 </div>
               )}
               {altForms.map((form) => {
@@ -922,7 +925,7 @@ const PostCreate = ({
                         cursor: "pointer",
                       }}
                       onClick={() => copyMergeToken(sheetToken)}
-                      title="시트 선언 복사"
+                      title={t("compose.sheetDecl")}
                     >
                       {sheetToken}
                     </div>
@@ -940,9 +943,9 @@ const PostCreate = ({
                           background: "var(--background-color-1)",
                           color: "var(--text-color-1)",
                         }}
-                        title="주간 시간표 템플릿 복사"
+                        title={t("compose.timetableTitle")}
                       >
-                        시간표 템플릿 복사
+                        {t("compose.timetable")}
                       </button>
                     )}
                     <div
@@ -967,7 +970,7 @@ const PostCreate = ({
                               cursor: "pointer",
                               color: "var(--text-color-1)",
                             }}
-                            title={`${fieldToken} 복사`}
+                            title={t("compose.tokenCopyTitle", { token: fieldToken })}
                           >
                             {fieldToken}
                           </span>
@@ -975,7 +978,7 @@ const PostCreate = ({
                       })}
                       {mergeFields.length === 0 && (
                         <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-                          복사할 데이터 필드가 없습니다.
+                          {t("compose.noFields")}
                         </span>
                       )}
                     </div>
@@ -1047,7 +1050,7 @@ const PostCreate = ({
 
                 // 제목 및 메타 정보
                 const displayTitle = isHtmlEmbed
-                  ? file.ogTitle || file.fileName || "HTML 임베드"
+                  ? file.ogTitle || file.fileName || t("compose.htmlEmbed")
                   : isLink
                   ? file.ogTitle || file.url
                   : isYoutube
@@ -1059,7 +1062,7 @@ const PostCreate = ({
                   if (file.ogDescription) {
                     displayMeta = file.ogDescription;
                   } else if (file.embedType === "code") {
-                    displayMeta = `HTML 코드 (${formatFileSize(file.fileSize)})`;
+                    displayMeta = t("compose.htmlCode", { size: formatFileSize(file.fileSize) });
                   } else {
                     displayMeta = file.url || "HTML URL";
                   }
@@ -1124,25 +1127,25 @@ const PostCreate = ({
             onDrop={handleDrop}
           >
             <DocsMenu
-              label="붙이기"
+              label={t("compose.attach")}
               align="left"
               placement="up"
               triggerClassName={splitStyle.secondaryBtn}
               trigger={
                 <>
                   <Svg type="upload" width="15px" height="15px" />
-                  {isUploading ? "올리는 중..." : "붙이기"}
+                  {isUploading ? t("compose.uploading") : t("compose.attach")}
                 </>
               }
               items={[
                 {
-                  label: "파일 올리기",
+                  label: t("compose.uploadFile"),
                   icon: "upload",
                   onSelect: () =>
                     !isUploading && fileInputRef.current?.click(),
                 },
                 {
-                  label: "링크",
+                  label: t("compose.link"),
                   icon: "link",
                   onSelect: () => setShowLinkPopup(true),
                 },
@@ -1152,14 +1155,14 @@ const PostCreate = ({
                   onSelect: () => setShowYoutubePopup(true),
                 },
                 {
-                  label: "HTML 삽입",
+                  label: t("compose.htmlInsert"),
                   icon: "htmlEmbed",
                   onSelect: () => setShowHtmlEmbedPopup(true),
                 },
               ]}
             />
             <span className={splitStyle.attachHint}>
-              파일을 여기로 끌어다 놓아도 돼요
+              {t("compose.dropHint")}
             </span>
           </div>
         </div>
@@ -1170,18 +1173,18 @@ const PostCreate = ({
               isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
             }`}
           >
-            ● {isDraft ? "비공개" : "공개"}
+            ● {isDraft ? t("compose.draft") : t("compose.public")}
           </span>
           <button
             type="button"
             className={splitStyle.textBtn}
             onClick={() => setShowPermissionPopup(true)}
           >
-            대상:{" "}
-            {useSpecificPermission
-              ? `지정 ${permissionRead.users.length}명`
-              : "보드 전체"}{" "}
-            ›
+            {t("compose.target", {
+              who: useSpecificPermission
+                ? t("compose.targetCustom", { n: permissionRead.users.length })
+                : t("compose.targetAll"),
+            })}
           </button>
           <span className={splitStyle.composeBarSpacer} />
           <button
@@ -1189,7 +1192,7 @@ const PostCreate = ({
             className={`${splitStyle.textBtn} ${splitStyle.composeCancel}`}
             onClick={goDocsList}
           >
-            취소
+            {t("compose.cancel")}
           </button>
           <button
             type="button"
@@ -1197,7 +1200,7 @@ const PostCreate = ({
             onClick={() => handleSubmit(isDraft ? "keep" : "private")}
             disabled={isSubmitting}
           >
-            {isDraft ? "저장" : "비공개로"}
+            {isDraft ? t("compose.save") : t("compose.toDraft")}
           </button>
           <button
             type="button"
@@ -1205,7 +1208,7 @@ const PostCreate = ({
             onClick={() => handleSubmit(isDraft ? "public" : "keep")}
             disabled={isSubmitting}
           >
-            {isSubmitting ? "처리 중..." : isDraft ? "공개" : "저장"}
+            {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
           </button>
         </div>
       </div>
@@ -1214,7 +1217,7 @@ const PostCreate = ({
       {showPermissionPopup && (
         <Popup
           setState={setShowPermissionPopup}
-          title="대상"
+          title={t("compose.targetTitle")}
           closeBtn
           contentScroll
           style={{ maxWidth: "480px", width: "100%" }}
@@ -1223,7 +1226,7 @@ const PostCreate = ({
               type="ghost"
               onClick={() => setShowPermissionPopup(false)}
             >
-              완료
+              {t("compose.done")}
             </Button>
           }
         >
@@ -1237,7 +1240,7 @@ const PostCreate = ({
               }}
             >
               <label style={{ fontSize: "14px", fontWeight: 500 }}>
-                읽기 권한 지정
+                {t("compose.restrict")}
               </label>
               <ToggleSwitch
                 defaultChecked={useSpecificPermission}
@@ -1260,8 +1263,8 @@ const PostCreate = ({
               }}
             >
               {useSpecificPermission
-                ? "선택한 대상만 이 게시글을 볼 수 있으며 알림을 받습니다."
-                : "보드 멤버 전체가 이 게시글을 볼 수 있으며 알림을 받습니다."}
+                ? t("compose.restrictOn")
+                : t("compose.restrictOff")}
             </p>
 
             {useSpecificPermission && board && (
@@ -1282,11 +1285,11 @@ const PostCreate = ({
                       marginBottom: "6px",
                     }}
                   >
-                    대상 사용자 지정
+                    {t("compose.pickUsers")}
                   </label>
                   <Autofill
                     appearence="flat"
-                    placeholder="이름 또는 아이디로 검색"
+                    placeholder={t("compose.userSearch")}
                     options={getUserOptions()}
                     setState={(val: string) => handleAddUser(val)}
                     resetOnClick
@@ -1344,20 +1347,20 @@ const PostCreate = ({
       {showLinkPopup && (
         <Popup
           setState={setShowLinkPopup}
-          title="링크 추가"
+          title={t("compose.addLink")}
           closeBtn
           style={{ maxWidth: "480px", width: "100%" }}
           footer={
             <div style={{ display: "flex", gap: "8px" }}>
               <Button type="ghost" onClick={() => setShowLinkPopup(false)}>
-                취소
+                {t("compose.cancel")}
               </Button>
               <Button
                 type="ghost"
                 onClick={handleAddLink}
                 disabled={!linkUrl.trim() || isFetchingOg}
               >
-                {isFetchingOg ? "불러오는 중..." : "추가"}
+                {isFetchingOg ? t("compose.loading") : t("compose.add")}
               </Button>
             </div>
           }
@@ -1379,7 +1382,7 @@ const PostCreate = ({
                 marginTop: "8px",
               }}
             >
-              웹 페이지의 제목과 설명이 자동으로 가져와집니다.
+              {t("compose.linkHint")}
             </p>
           </div>
         </Popup>
@@ -1388,20 +1391,20 @@ const PostCreate = ({
       {showYoutubePopup && (
         <Popup
           setState={setShowYoutubePopup}
-          title="YouTube 추가"
+          title={t("compose.addYoutube")}
           closeBtn
           style={{ maxWidth: "480px", width: "100%" }}
           footer={
             <div style={{ display: "flex", gap: "8px" }}>
               <Button type="ghost" onClick={() => setShowYoutubePopup(false)}>
-                취소
+                {t("compose.cancel")}
               </Button>
               <Button
                 type="ghost"
                 onClick={handleAddYoutube}
                 disabled={!youtubeUrl.trim() || isFetchingOg}
               >
-                {isFetchingOg ? "불러오는 중..." : "추가"}
+                {isFetchingOg ? t("compose.loading") : t("compose.add")}
               </Button>
             </div>
           }
@@ -1423,7 +1426,7 @@ const PostCreate = ({
                 marginTop: "8px",
               }}
             >
-              YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)
+              {t("compose.youtubeHint")}
             </p>
           </div>
         </Popup>

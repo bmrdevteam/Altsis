@@ -3,7 +3,9 @@
  * 화면에 보이는 문구가 아니라 Alter가 읽는 글이라 화면 언어와 상관없이 한국어로 둔다
  * (Alter를 화면 언어와 잇는 일은 따로 한다).
  */
+import { localDateTimeText } from "utils/localDateText";
 import { TAltForm } from "types/altForm";
+import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
 import { alterBoardPlace } from "utils/alterBoardPlace";
 
 /** Alter 패널에 보이는 지금 화면 이름. 수업에 끼운 활동 탭은 「수업명 · 활동」. */
@@ -71,3 +73,33 @@ export const sheetAlterLabel = (
   formTitle: string | undefined,
   loaded: boolean
 ): string => (loaded ? `${boardName ? `${boardName} · ` : ""}${formTitle || "응답 기록"}` : "응답 기록");
+
+/** 문서 쓰기 화면의 이름 */
+export const postWriteAlterLabel = (boardName: string | undefined): string =>
+  boardName ? `${boardName} · 문서` : "문서 작성";
+
+/** 글 보기 화면의 이름 */
+export const postReadAlterLabel = (title: string | undefined): string => (title ? `보드 글 · ${title}` : "보드 글");
+
+type TAlterComment = { parentComment?: unknown; authorName?: string; createdAt?: unknown; content?: unknown };
+
+/** 글 보기 화면의 요약: 글 본문과 보이는 댓글 앞 30개 */
+export const postReadAlterSnapshot = (
+  boardName: string | undefined,
+  post: { title?: string; content?: unknown; isDraft?: boolean },
+  comments: TAlterComment[]
+) => ({
+  summary: `보드 「${boardName || "보드"}」의 글 「${post.title || "제목 없음"}」${post.isDraft ? "(비공개 초안)" : ""}`,
+  items: [
+    { title: post.title || "글", fields: { 본문: String(post.content || "").slice(0, ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS) } },
+    ...comments.slice(0, 30).map((c) => ({
+      title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
+      fields: {
+        시각: localDateTimeText(c.createdAt), // 화면과 같은 이 기기 시각(#2629)
+        내용: String(c.content || "").slice(0, 300),
+      },
+    })),
+  ],
+  isPartial: String(post.content || "").length > ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS || comments.length > 30,
+  totalCount: 1 + comments.length,
+});
