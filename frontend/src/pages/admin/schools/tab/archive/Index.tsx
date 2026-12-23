@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 import Table from "components/tableV2/Table";
@@ -28,7 +29,6 @@ import {
 } from "types/schools";
 import _ from "lodash";
 
-const SUCCESS_MESSAGE = "저장되었습니다.";
 
 type Props = { school: string };
 
@@ -76,7 +76,7 @@ function Archive(props: Props) {
       if (e.length > formArchiveParsed.length) {
         if (e[e.length - 1].label === "") {
           setFormArchiveParsed([...formArchiveParsed]);
-          return alert("라벨을 입력해주세요");
+          return alert(i18n.t("admin:schools.archive.labelRequired"));
         }
       }
       for (let _parsedItem of e) {
@@ -102,12 +102,12 @@ function Archive(props: Props) {
           formArchive: newFormArchive,
         },
       });
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
       setFormArchive(formArchive); if (deletedFormArchive) setDeletedFormArchive(deletedFormArchive); // 지운 양식이 휴지통에 바로 보이게(#2567)
     } catch (err: any) {
       if (err?.response?.data?.message === "FORM_LABEL_IN_TRASH") {
         alert(
-          "휴지통에 같은 이름의 기록 양식이 있습니다. 복원하거나 완전 삭제 후 생성해주세요."
+          i18n.t("admin:schools.archive.inTrash")
         );
       } else {
         ALERT_ERROR(err);
@@ -117,7 +117,7 @@ function Archive(props: Props) {
   };
 
   const handleRestore = async (label: string) => {
-    if (!window.confirm(`"${label}" 기록 양식을 복원하시겠습니까?`)) {
+    if (!window.confirm(i18n.t("admin:schools.archive.restoreConfirm", { label }))) {
       return;
     }
     try {
@@ -130,7 +130,7 @@ function Archive(props: Props) {
         });
       setFormArchive(formArchive);
       setDeletedFormArchive(deletedFormArchive);
-      alert("복원되었습니다.");
+      alert(i18n.t("admin:schools.archive.restored"));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -139,7 +139,7 @@ function Archive(props: Props) {
   const handlePermanentDelete = async (label: string) => {
     if (
       !window.confirm(
-        `"${label}" 기록 양식을 완전히 삭제하시겠습니까?\n\n⚠️ 이 작업은 되돌릴 수 없으며, 해당 기록의 모든 학생 데이터도 함께 삭제됩니다.`
+        i18n.t("admin:schools.archive.purgeConfirm", { label })
       )
     ) {
       return;
@@ -152,7 +152,7 @@ function Archive(props: Props) {
         },
       });
       setDeletedFormArchive(deletedFormArchive);
-      alert("완전히 삭제되었습니다.");
+      alert(i18n.t("admin:schools.archive.purged"));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -217,7 +217,7 @@ function Archive(props: Props) {
           onChange={updateFormArchive}
           header={[
             {
-              text: "순서",
+              text: i18n.t("admin:schools.order"),
               fontSize: "12px",
               fontWeight: "600",
               type: "rowOrder",
@@ -225,12 +225,12 @@ function Archive(props: Props) {
               textAlign: "center",
             },
             {
-              text: "이름",
+              text: i18n.t("admin:c.name"),
               key: "label",
               type: "text",
             },
             {
-              text: "선생님 권한",
+              text: i18n.t("admin:schools.archive.teacherPerm"),
               key: "authTeacherText",
               fontSize: "12px",
               fontWeight: "600",
@@ -240,7 +240,7 @@ function Archive(props: Props) {
               option: Array.from(authTeacherTextMap.values()),
             },
             {
-              text: "학생 권한",
+              text: i18n.t("admin:schools.archive.studentPerm"),
               key: "authStudentText",
               fontSize: "12px",
               fontWeight: "600",
@@ -250,7 +250,7 @@ function Archive(props: Props) {
               option: Array.from(authStudentTextMap.values()),
             },
             {
-              text: "학부모 권한",
+              text: i18n.t("admin:schools.archive.parentPerm"),
               key: "authParentText",
               fontSize: "12px",
               fontWeight: "600",
@@ -260,7 +260,7 @@ function Archive(props: Props) {
               option: Array.from(authParentTextMap.values()),
             },
             {
-              text: "관리자 권한",
+              text: i18n.t("admin:schools.archive.adminPerm"),
               key: "authManagerText",
               fontSize: "12px",
               fontWeight: "600",
@@ -270,7 +270,7 @@ function Archive(props: Props) {
               option: Array.from(authManagerTextMap.values()),
             },
             {
-              text: "데이터 형식",
+              text: i18n.t("admin:schools.archive.dataType"),
               key: "dataType",
               fontSize: "12px",
               fontWeight: "600",
@@ -279,18 +279,18 @@ function Archive(props: Props) {
               width: "120px",
               status: {
                 object: {
-                  text: "단일",
+                  text: i18n.t("admin:schools.archive.single"),
                   color: "#3a44b5",
                 },
                 array: {
-                  text: "누적",
+                  text: i18n.t("admin:schools.archive.cumulative"),
                   color: "#c95636",
                 },
               },
             },
 
             {
-              text: "자세히",
+              text: i18n.t("admin:c.detail"),
               type: "button",
               fontSize: "12px",
               fontWeight: "600",
@@ -314,7 +314,7 @@ function Archive(props: Props) {
               width: "80px",
             },
             {
-              text: "수정",
+              text: i18n.t("admin:c.edit"),
               type: "rowEdit",
               fontSize: "12px",
               fontWeight: "600",
@@ -328,20 +328,20 @@ function Archive(props: Props) {
       {deletedFormArchiveParsed.length > 0 && (
         <div style={{ marginTop: "48px" }}>
           <h4 style={{ marginBottom: "16px", color: "#666" }}>
-            휴지통 ({deletedFormArchiveParsed.length})
+            {i18n.t("admin:schools.archive.trash", { n: deletedFormArchiveParsed.length })}
           </h4>
           <Table
             type="object-array"
             data={deletedFormArchiveParsed}
             header={[
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "label",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "삭제일",
+                text: i18n.t("admin:schools.archive.deletedAt"),
                 key: "deletedAt",
                 type: "text",
                 fontSize: "12px",
@@ -350,7 +350,7 @@ function Archive(props: Props) {
                 width: "120px",
               },
               {
-                text: "데이터 형식",
+                text: i18n.t("admin:schools.archive.dataType"),
                 key: "dataType",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -359,17 +359,17 @@ function Archive(props: Props) {
                 width: "120px",
                 status: {
                   object: {
-                    text: "단일",
+                    text: i18n.t("admin:schools.archive.single"),
                     color: "#3a44b5",
                   },
                   array: {
-                    text: "누적",
+                    text: i18n.t("admin:schools.archive.cumulative"),
                     color: "#c95636",
                   },
                 },
               },
               {
-                text: "복원",
+                text: i18n.t("admin:forms.restore"),
                 type: "button",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -386,7 +386,7 @@ function Archive(props: Props) {
                 width: "80px",
               },
               {
-                text: "완전 삭제",
+                text: i18n.t("admin:schools.archive.purge"),
                 type: "button",
                 fontSize: "12px",
                 fontWeight: "600",

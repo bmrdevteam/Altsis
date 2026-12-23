@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { BOARD_TAB_LEGACY_NAME } from "utils/boardTabs";
 import { useEffect, useMemo, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -160,7 +162,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
     const board = resolveBoard(tableBoard);
     const coursePath = board.syllabusMeta?.coursePath;
     if (coursePath) {
-      navigate(`${coursePath}#활동`);
+      navigate(`${coursePath}#${BOARD_TAB_LEGACY_NAME.activities}`);
       return;
     }
     navigate(`/boards/${board._id}`);
@@ -211,8 +213,8 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
   return (
     <SchoolFeatureToggle
       featureKey="boardEnabled"
-      label="보드 기능 활성화"
-      description="이 학교에서 보드 및 게시글 기능을 활성화합니다."
+      label={i18n.t("admin:bm.enable")}
+      description={i18n.t("admin:bm.enableDesc")}
       schoolData={schoolData}
       setSchoolData={setSchoolData}
     >
@@ -235,7 +237,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             color: "var(--text-color)",
           }}
         >
-          보드 생성 권한
+          {i18n.t("admin:bm.createPerm")}
         </div>
         <p
           style={{
@@ -244,14 +246,13 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             marginBottom: "12px",
           }}
         >
-          관리자는 항상 보드를 생성할 수 있습니다. 교사와 학생의 보드 생성
-          권한을 설정합니다.
+          {i18n.t("admin:bm.createPermDesc")}
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {(
             [
-              { key: "teacher" as const, label: "교사", description: "교사가 보드를 생성할 수 있습니다" },
-              { key: "student" as const, label: "학생", description: "학생이 보드를 생성할 수 있습니다" },
+              { key: "teacher" as const, label: i18n.t("admin:goals.teacher"), description: i18n.t("admin:bm.teacherCan") },
+              { key: "student" as const, label: i18n.t("admin:goals.student"), description: i18n.t("admin:bm.studentCan") },
             ]
           ).map((item) => (
             <div
@@ -306,9 +307,9 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
           color: "var(--text-color)",
         }}
       >
-        양식 마감 일정 등록
+        {i18n.t("admin:bm.deadline")}
         <ToggleSwitch
-          ariaLabel="양식 마감 일정 등록"
+          ariaLabel={i18n.t("admin:bm.deadline")}
           checked={
             schoolData.boardNotificationEvents?.formDeadlineCalendar === true
           }
@@ -326,15 +327,13 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         }}
       >
         <div style={{ fontSize: 13, color: "var(--text-color-2)" }}>
-          전체 {boards.length}개
-          {hasActiveFilters
-            ? ` · 필터 결과 ${filteredBoards.length}개`
-            : ""}
+          {i18n.t("admin:bm.total", { n: boards.length })}
+          {hasActiveFilters ? i18n.t("admin:bm.filteredPart", { n: filteredBoards.length }) : ""}
         </div>
         <Button type="ghost" onClick={() => setShowCreatePopup(true)}>
           <>
             <Svg type="plus" width="16px" height="16px" />
-            보드 추가
+            {i18n.t("admin:bm.add")}
           </>
         </Button>
       </div>
@@ -342,7 +341,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
       <div
         className={bStyle.filterChipRow}
         role="group"
-        aria-label="보드 필터"
+        aria-label={i18n.t("admin:bm.filter")}
         style={{ marginBottom: 12 }}
       >
         <button
@@ -358,7 +357,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             setLinkFilter("");
           }}
         >
-          전체
+          {i18n.t("admin:bm.all")}
         </button>
         {filterCounts.official > 0 && (
           <button
@@ -373,7 +372,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               )
             }
           >
-            공식 {filterCounts.official}
+            {i18n.t("admin:bm.chip.official", { n: filterCounts.official })}
           </button>
         )}
         {filterCounts.user > 0 && (
@@ -387,7 +386,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setBoardTypeFilter(boardTypeFilter === "user" ? "" : "user")
             }
           >
-            사용자 {filterCounts.user}
+            {i18n.t("admin:bm.chip.user", { n: filterCounts.user })}
           </button>
         )}
         {filterCounts.table > 0 && (
@@ -401,7 +400,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setViewModeFilter(viewModeFilter === "table" ? "" : "table")
             }
           >
-            테이블 {filterCounts.table}
+            {i18n.t("admin:bm.chip.table", { n: filterCounts.table })}
           </button>
         )}
         {filterCounts.blog > 0 && (
@@ -415,7 +414,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setViewModeFilter(viewModeFilter === "blog" ? "" : "blog")
             }
           >
-            블로그 {filterCounts.blog}
+            {i18n.t("admin:bm.chip.blog", { n: filterCounts.blog })}
           </button>
         )}
         {filterCounts.school > 0 && (
@@ -429,7 +428,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setScopeFilter(scopeFilter === "school" ? "" : "school")
             }
           >
-            학교 {filterCounts.school}
+            {i18n.t("admin:bm.chip.school", { n: filterCounts.school })}
           </button>
         )}
         {filterCounts.season > 0 && (
@@ -443,7 +442,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setScopeFilter(scopeFilter === "season" ? "" : "season")
             }
           >
-            시즌 {filterCounts.season}
+            {i18n.t("admin:bm.chip.season", { n: filterCounts.season })}
           </button>
         )}
         {filterCounts.syllabus > 0 && (
@@ -457,7 +456,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setLinkFilter(linkFilter === "syllabus" ? "" : "syllabus")
             }
           >
-            수업 {filterCounts.syllabus}
+            {i18n.t("admin:bm.chip.syllabus", { n: filterCounts.syllabus })}
           </button>
         )}
         {filterCounts.general > 0 && filterCounts.syllabus > 0 && (
@@ -471,7 +470,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
               setLinkFilter(linkFilter === "general" ? "" : "general")
             }
           >
-            일반 {filterCounts.general}
+            {i18n.t("admin:bm.chip.general", { n: filterCounts.general })}
           </button>
         )}
         {hasActiveFilters && (
@@ -480,7 +479,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             className={bStyle.filterChipReset}
             onClick={clearFilters}
           >
-            초기화
+            {i18n.t("admin:users.edit.reset")}
           </button>
         )}
       </div>
@@ -490,71 +489,71 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         control
         searchValue={boardSearch}
         onSearchChange={setBoardSearch}
-        searchPlaceholder="이름, 설명, 생성자 검색"
+        searchPlaceholder={i18n.t("admin:bm.search")}
         data={filteredBoards.map((board) => ({
           ...board,
           postCountDisplay: board.postCount || 0,
-          boardTypeDisplay: board.boardType === "user" ? "사용자" : "공식",
+          boardTypeDisplay: board.boardType === "user" ? i18n.t("admin:bm.typeUser") : i18n.t("admin:bm.typeOfficial"),
           contentViewModeDisplay:
-            board.contentViewMode === "blog" ? "블로그" : "테이블",
+            board.contentViewMode === "blog" ? i18n.t("admin:bm.blog") : i18n.t("admin:bm.table"),
           creatorDisplay: board.creatorName || "-",
           membersDisplay: board.isDefault
-            ? "전체"
+            ? i18n.t("admin:bm.all")
             : board.members?.users?.length
-              ? `${board.members.users.length}명`
+              ? i18n.t("admin:c.people", { n: board.members.users.length })
               : "-",
           writersDisplay: board.writers?.users?.length
-            ? `${board.writers.users.length}명`
+            ? i18n.t("admin:c.people", { n: board.writers.users.length })
             : "-",
         }))}
         defaultPageBy={50}
         header={[
           {
-            text: "이름",
+            text: i18n.t("admin:c.name"),
             key: "name",
             type: "text",
           },
           {
-            text: "유형",
+            text: i18n.t("admin:bm.type"),
             key: "boardTypeDisplay",
             type: "text",
             width: "80px",
             textAlign: "center",
           },
           {
-            text: "뷰 모드",
+            text: i18n.t("admin:bm.viewMode"),
             key: "contentViewModeDisplay",
             type: "text",
             width: "80px",
             textAlign: "center",
           },
           {
-            text: "생성자",
+            text: i18n.t("admin:bm.creator"),
             key: "creatorDisplay",
             type: "text",
             width: "100px",
           },
           {
-            text: "글 수",
+            text: i18n.t("admin:bm.posts"),
             key: "postCountDisplay",
             type: "text",
             width: "60px",
             textAlign: "center",
           },
           {
-            text: "멤버",
+            text: i18n.t("admin:c.member"),
             key: "membersDisplay",
             type: "text",
             width: "120px",
           },
           {
-            text: "작성 권한",
+            text: i18n.t("admin:bm.writers"),
             key: "writersDisplay",
             type: "text",
             width: "100px",
           },
           {
-            text: "접속",
+            text: i18n.t("admin:bm.open"),
             key: "_id",
             type: "button",
             onClick: (row: TBoard) => handleOpenBoard(row),
@@ -568,7 +567,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
             },
           },
           {
-            text: "관리",
+            text: i18n.t("admin:bm.manage"),
             key: "_id",
             type: "button",
             onClick: (row: TBoard) => handleManageClick(row),
@@ -624,7 +623,7 @@ const CreateBoardPopup = ({
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      alert("보드 이름을 입력해주세요.");
+      alert(i18n.t("admin:bm.nameRequired"));
       return;
     }
 
@@ -639,7 +638,7 @@ const CreateBoardPopup = ({
           contentViewMode,
         },
       });
-      alert("보드가 생성되었습니다.");
+      alert(i18n.t("admin:bm.created"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -652,16 +651,16 @@ const CreateBoardPopup = ({
   return (
     <Popup
       setState={setState}
-      title="보드 생성"
+      title={i18n.t("admin:bm.createTitle")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
       footer={
         <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
           <Button type="ghost" onClick={() => setState(false)}>
-            취소
+            {i18n.t("admin:c.cancel")}
           </Button>
           <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "생성 중..." : "생성"}
+            {isSubmitting ? i18n.t("admin:bm.creating") : i18n.t("admin:c.create")}
           </Button>
         </div>
       }
@@ -669,16 +668,16 @@ const CreateBoardPopup = ({
       <div>
         <div style={{ marginBottom: "16px" }}>
           <Input
-            label="보드 이름"
-            placeholder="보드 이름을 입력하세요"
+            label={i18n.t("admin:bm.name")}
+            placeholder={i18n.t("admin:bm.namePh")}
             onChange={(e: any) => setName(e.target.value)}
             required
           />
         </div>
         <div style={{ marginBottom: "16px" }}>
           <Textarea
-            label="설명 (선택)"
-            placeholder="보드에 대한 설명을 입력하세요"
+            label={i18n.t("admin:bm.desc")}
+            placeholder={i18n.t("admin:bm.descPh")}
             onChange={(e: any) => setDescription(e.target.value)}
           />
         </div>
@@ -691,7 +690,7 @@ const CreateBoardPopup = ({
               marginBottom: "6px",
             }}
           >
-            문서 목록 보기
+            {i18n.t("admin:bm.docsView")}
           </div>
           <div className={bStyle.segmentGroup}>
             <button
@@ -701,7 +700,7 @@ const CreateBoardPopup = ({
               }`}
               onClick={() => setContentViewMode("table")}
             >
-              테이블
+              {i18n.t("admin:bm.table")}
             </button>
             <button
               type="button"
@@ -710,7 +709,7 @@ const CreateBoardPopup = ({
               }`}
               onClick={() => setContentViewMode("blog")}
             >
-              블로그
+              {i18n.t("admin:bm.blog")}
             </button>
           </div>
           <p
@@ -721,7 +720,7 @@ const CreateBoardPopup = ({
               marginBottom: 0,
             }}
           >
-            기본값은 테이블(카드형 목록)입니다.
+            {i18n.t("admin:bm.defaultTable")}
           </p>
         </div>
       </div>
@@ -752,7 +751,7 @@ const ManageBoardPopup = ({
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      alert("보드 이름을 입력해주세요.");
+      alert(i18n.t("admin:bm.nameRequired"));
       return;
     }
 
@@ -768,7 +767,7 @@ const ManageBoardPopup = ({
         },
       });
 
-      alert("저장되었습니다.");
+      alert(i18n.t("admin:email.saved"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -780,11 +779,11 @@ const ManageBoardPopup = ({
 
   const handleDelete = async () => {
     if (board.isDefault) {
-      alert("기본 보드는 삭제할 수 없습니다.");
+      alert(i18n.t("admin:bm.noDeleteDefault"));
       return;
     }
 
-    if (!window.confirm("정말 삭제하시겠습니까? 글도 함께 삭제됩니다.")) {
+    if (!window.confirm(i18n.t("admin:bm.deleteConfirm"))) {
       return;
     }
 
@@ -792,7 +791,7 @@ const ManageBoardPopup = ({
 
     try {
       await BoardAPI.DBoard({ params: { _id: board._id } });
-      alert("삭제되었습니다.");
+      alert(i18n.t("admin:bm.deleted"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -805,7 +804,7 @@ const ManageBoardPopup = ({
   return (
     <Popup
       setState={setState}
-      title="보드 관리"
+      title={i18n.t("admin:bm.manageTitle")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
       footer={
@@ -824,16 +823,16 @@ const ManageBoardPopup = ({
                 disabled={isDeleting}
                 style={{ color: "var(--red)" }}
               >
-                {isDeleting ? "삭제 중..." : "삭제"}
+                {isDeleting ? i18n.t("admin:bm.deleting") : i18n.t("admin:c.delete")}
               </Button>
             )}
           </div>
           <div style={{ display: "flex", gap: "12px" }}>
             <Button type="ghost" onClick={() => setState(false)}>
-              취소
+              {i18n.t("admin:c.cancel")}
             </Button>
             <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
-              {isSubmitting ? "저장 중..." : "저장"}
+              {isSubmitting ? i18n.t("admin:bm.saving") : i18n.t("admin:site.save")}
             </Button>
           </div>
         </div>
@@ -842,8 +841,8 @@ const ManageBoardPopup = ({
       <div>
         <div style={{ marginBottom: "16px" }}>
           <Input
-            label="보드 이름"
-            placeholder="보드 이름을 입력하세요"
+            label={i18n.t("admin:bm.name")}
+            placeholder={i18n.t("admin:bm.namePh")}
             defaultValue={name}
             onChange={(e: any) => setName(e.target.value)}
             required
@@ -857,14 +856,14 @@ const ManageBoardPopup = ({
                 marginTop: "4px",
               }}
             >
-              기본 보드의 이름은 변경할 수 없습니다.
+              {i18n.t("admin:bm.noRenameDefault")}
             </p>
           )}
         </div>
         <div style={{ marginBottom: "16px" }}>
           <Textarea
-            label="설명 (선택)"
-            placeholder="보드에 대한 설명을 입력하세요"
+            label={i18n.t("admin:bm.desc")}
+            placeholder={i18n.t("admin:bm.descPh")}
             defaultValue={description}
             onChange={(e: any) => setDescription(e.target.value)}
           />
@@ -878,7 +877,7 @@ const ManageBoardPopup = ({
               marginBottom: "6px",
             }}
           >
-            문서 목록 보기
+            {i18n.t("admin:bm.docsView")}
           </div>
           <div className={bStyle.segmentGroup}>
             <button
@@ -888,7 +887,7 @@ const ManageBoardPopup = ({
               }`}
               onClick={() => setContentViewMode("table")}
             >
-              테이블
+              {i18n.t("admin:bm.table")}
             </button>
             <button
               type="button"
@@ -897,7 +896,7 @@ const ManageBoardPopup = ({
               }`}
               onClick={() => setContentViewMode("blog")}
             >
-              블로그
+              {i18n.t("admin:bm.blog")}
             </button>
           </div>
           <p
@@ -908,8 +907,7 @@ const ManageBoardPopup = ({
               marginBottom: 0,
             }}
           >
-            문서 탭 목록 형태입니다. 테이블은 카드형 목록, 블로그는
-            피드형입니다.
+            {i18n.t("admin:bm.docsViewDesc")}
           </p>
         </div>
       </div>

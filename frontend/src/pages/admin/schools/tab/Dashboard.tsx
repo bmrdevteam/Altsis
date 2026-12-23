@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "./dashboard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -29,16 +30,9 @@ type Props = {
   schoolId: string;
 };
 
-const PERIODS: { value: TDashboardPeriod; label: string }[] = [
-  { value: 7, label: "7일" },
-  { value: 14, label: "14일" },
-  { value: 30, label: "30일" },
-];
+const PERIODS: TDashboardPeriod[] = [7, 14, 30];
 
-const SCOPES: { value: TDashboardScope; label: string }[] = [
-  { value: "school", label: "이 학교" },
-  { value: "academy", label: "아카데미" },
-];
+const SCOPES: TDashboardScope[] = ["school", "academy"];
 
 const emptyDeltas = (): TDashboardDeltas => ({
   summary: {
@@ -100,39 +94,39 @@ const Dashboard = ({ schoolId }: Props) => {
 
   return (
     <div className={style.dashboardContainer}>
-      <div className={style.toolbar} role="toolbar" aria-label="대시보드 필터">
+      <div className={style.toolbar} role="toolbar" aria-label={i18n.t("admin:dashboard.filterAria")}>
         <div className={style.filterGroup}>
-          <span className={style.filterLabel}>기간</span>
-          <div className={style.segmented} role="group" aria-label="기간 선택">
+          <span className={style.filterLabel}>{i18n.t("admin:dashboard.period")}</span>
+          <div className={style.segmented} role="group" aria-label={i18n.t("admin:dashboard.periodAria")}>
             {PERIODS.map((p) => (
               <button
-                key={p.value}
+                key={p}
                 type="button"
                 className={`${style.segmentBtn} ${
-                  period === p.value ? style.segmentBtnActive : ""
+                  period === p ? style.segmentBtnActive : ""
                 }`}
-                aria-pressed={period === p.value}
-                onClick={() => setPeriod(p.value)}
+                aria-pressed={period === p}
+                onClick={() => setPeriod(p)}
               >
-                {p.label}
+                {i18n.t("admin:dashboard.days", { n: p })}
               </button>
             ))}
           </div>
         </div>
         <div className={style.filterGroup}>
-          <span className={style.filterLabel}>범위</span>
-          <div className={style.segmented} role="group" aria-label="집계 범위(학생·교사·수업 수에만 적용, 접속·저장·AI는 늘 아카데미 전체)">
+          <span className={style.filterLabel}>{i18n.t("admin:dashboard.scopeLabel")}</span>
+          <div className={style.segmented} role="group" aria-label={i18n.t("admin:dashboard.scopeAria")}>
             {SCOPES.map((s) => (
               <button
-                key={s.value}
+                key={s}
                 type="button"
                 className={`${style.segmentBtn} ${
-                  scope === s.value ? style.segmentBtnActive : ""
+                  scope === s ? style.segmentBtnActive : ""
                 }`}
-                aria-pressed={scope === s.value}
-                onClick={() => setScope(s.value)}
+                aria-pressed={scope === s}
+                onClick={() => setScope(s)}
               >
-                {s.label}
+                {i18n.t(`admin:dashboard.scope.${s}` as const)}
               </button>
             ))}
           </div>
@@ -142,7 +136,7 @@ const Dashboard = ({ schoolId }: Props) => {
       {isLoading && <DashboardSkeleton />}
 
       {!isLoading && !dashboard && (
-        <div className={style.emptyMessage}>데이터를 불러올 수 없습니다.</div>
+        <div className={style.emptyMessage}>{i18n.t("admin:dashboard.loadFailed")}</div>
       )}
 
       {!isLoading && dashboard && (
@@ -163,12 +157,12 @@ const Dashboard = ({ schoolId }: Props) => {
             {dashboard.storageStats.length > 0 ? (
               <StorageSection stats={dashboard.storageStats} />
             ) : (
-              <section className={style.section} aria-label="S3 저장 용량">
+              <section className={style.section} aria-label={i18n.t("admin:dashboard.s3")}>
                 <h3 className={style.sectionTitle}>
-                  S3 저장 용량
-                  <span className={style.sectionSubLabel}>아카데미 전체</span>
+                  {i18n.t("admin:dashboard.s3")}
+                  <span className={style.sectionSubLabel}>{i18n.t("admin:dashboard.academyWide")}</span>
                 </h3>
-                <p className={style.emptyInline}>저장 데이터가 없습니다.</p>
+                <p className={style.emptyInline}>{i18n.t("admin:dashboard.noStorage")}</p>
               </section>
             )}
           </div>
@@ -181,7 +175,7 @@ const Dashboard = ({ schoolId }: Props) => {
 
           {dashboard.seasonStats.length > 0 && (
             <section className={style.section}>
-              <h3 className={style.sectionTitle}>학기별 현황</h3>
+              <h3 className={style.sectionTitle}>{i18n.t("admin:dashboard.bySeason")}</h3>
               <SeasonChart seasonStats={dashboard.seasonStats} />
             </section>
           )}
@@ -194,7 +188,7 @@ const Dashboard = ({ schoolId }: Props) => {
 /* ─── Skeleton ─── */
 
 const DashboardSkeleton = () => (
-  <div className={style.skeletonRoot} aria-busy="true" aria-label="로딩 중">
+  <div className={style.skeletonRoot} aria-busy="true" aria-label={i18n.t("admin:dashboard.loading")}>
     <div className={style.summaryGrid}>
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i} className={`${style.summaryCard} ${style.skeletonCard}`}>
@@ -262,33 +256,33 @@ const SummaryCards = ({
     deltaKey: keyof TDashboardDeltas["summary"];
   }[] = [
     {
-      label: "학생",
+      label: i18n.t("admin:goals.student"),
       value: summary.totalStudents,
-      unit: "명",
+      unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "users",
       tone: "toneStudents",
       deltaKey: "totalStudents",
     },
     {
-      label: "교사",
+      label: i18n.t("admin:goals.teacher"),
       value: summary.totalTeachers,
-      unit: "명",
+      unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "user",
       tone: "toneTeachers",
       deltaKey: "totalTeachers",
     },
     {
-      label: "수업",
+      label: i18n.t("admin:dashboard.courses"),
       value: summary.totalCourses,
-      unit: "개",
+      unit: i18n.t("admin:dashboard.unitItems"),
       icon: "bookOpen",
       tone: "toneCourses",
       deltaKey: "totalCourses",
     },
     {
-      label: "수강",
+      label: i18n.t("admin:dashboard.enrollments"),
       value: summary.totalEnrollments,
-      unit: "건",
+      unit: i18n.t("admin:dashboard.unitCases"),
       icon: "list_check",
       tone: "toneEnrollments",
       deltaKey: "totalEnrollments",
@@ -296,14 +290,14 @@ const SummaryCards = ({
   ];
 
   const compareHint =
-    comparedTo === "previousSeason" ? "직전 학기 대비" : undefined;
+    comparedTo === "previousSeason" ? i18n.t("admin:dashboard.vsPrevSeason") : undefined;
 
   return (
     <div
       className={style.summaryGrid}
       role="group"
       aria-label={
-        scope === "academy" ? "아카데미 요약 지표" : "학교 요약 지표"
+        scope === "academy" ? i18n.t("admin:dashboard.academySummary") : i18n.t("admin:dashboard.schoolSummary")
       }
     >
       {cards.map((card) => (
@@ -357,44 +351,44 @@ const TrafficSection = ({
   const rtStatus = responseTimeStatus(avgResponseTime);
 
   return (
-    <section className={style.section} aria-label="API 트래픽">
+    <section className={style.section} aria-label={i18n.t("admin:dashboard.api")}>
       <h3 className={style.sectionTitle}>
-        API 트래픽
+        {i18n.t("admin:dashboard.api")}
         <span className={style.sectionSubLabel}>
-          아카데미 전체 · 최근 {period}일
+          {i18n.t("admin:dashboard.academyRecent", { n: period })}
         </span>
       </h3>
       <div className={style.trafficSummary}>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>총 요청</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.totalRequests")}</span>
           <span className={style.trafficCardValueRow}>
             <span className={style.trafficCardValue}>
               {formatNumber(totalRequests)}
             </span>
             <DeltaBadge
               delta={deltas.requests}
-              hint="직전 동일 기간 대비"
+              hint={i18n.t("admin:dashboard.vsPrev")}
             />
           </span>
         </div>
         <div className={`${style.trafficCard} ${style[`status_${rtStatus}`]}`}>
-          <span className={style.trafficCardLabel}>평균 응답시간</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.avgResponse")}</span>
           <span className={style.trafficCardValueRow}>
             <span className={style.trafficCardValue}>{avgResponseTime}ms</span>
             <DeltaBadge
               delta={deltas.avgResponseTime}
               invert
-              hint="직전 동일 기간 대비 (낮을수록 좋음)"
+              hint={i18n.t("admin:dashboard.vsPrevLower")}
             />
           </span>
         </div>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>데이터 전송량</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.dataOut")}</span>
           <span className={style.trafficCardValueRow}>
             <span className={style.trafficCardValue}>
               {formatBytes(totalDataOut)}
             </span>
-            <DeltaBadge delta={deltas.dataOut} hint="직전 동일 기간 대비" />
+            <DeltaBadge delta={deltas.dataOut} hint={i18n.t("admin:dashboard.vsPrev")} />
           </span>
         </div>
       </div>
@@ -403,7 +397,7 @@ const TrafficSection = ({
         <div
           className={style.columnChart}
           role="img"
-          aria-label={`최근 ${period}일 일별 API 요청 수`}
+          aria-label={i18n.t("admin:dashboard.apiDailyAria", { n: period })}
         >
           {stats.map((stat) => {
             const heightPct = Math.max(
@@ -419,9 +413,7 @@ const TrafficSection = ({
                   <div
                     className={style.columnFill}
                     style={{ height: `${heightPct}%` }}
-                    title={`${formatDate(stat.date)}: ${formatNumber(
-                      stat.requests
-                    )}건 · ${stat.uniqueUsers}명`}
+                    title={i18n.t("admin:dashboard.apiBarTitle", { date: formatDate(stat.date), requests: formatNumber(stat.requests), users: stat.uniqueUsers })}
                   />
                 </div>
                 <span className={style.columnLabel}>
@@ -432,7 +424,7 @@ const TrafficSection = ({
           })}
         </div>
       ) : (
-        <p className={style.emptyInline}>트래픽 데이터가 없습니다.</p>
+        <p className={style.emptyInline}>{i18n.t("admin:dashboard.noTraffic")}</p>
       )}
     </section>
   );
@@ -455,16 +447,16 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
   const maxSize = Math.max(...stats.map((d) => d.totalSize), 1);
 
   return (
-    <section className={style.section} aria-label="S3 저장 용량">
+    <section className={style.section} aria-label={i18n.t("admin:dashboard.s3")}>
       <h3 className={style.sectionTitle}>
-        S3 저장 용량
-        <span className={style.sectionSubLabel}>아카데미 전체</span>
+        {i18n.t("admin:dashboard.s3")}
+        <span className={style.sectionSubLabel}>{i18n.t("admin:dashboard.academyWide")}</span>
       </h3>
 
       <div className={style.storageHero}>
         <span className={style.storageHeroValue}>{formatBytes(totalSize)}</span>
         <span className={style.storageHeroMeta}>
-          {formatNumber(totalCount)}개 객체
+          {i18n.t("admin:dashboard.objects", { n: formatNumber(totalCount) })}
         </span>
       </div>
 
@@ -472,7 +464,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
         <div
           className={style.storageStack}
           role="img"
-          aria-label="카테고리별 저장 용량 비율"
+          aria-label={i18n.t("admin:dashboard.categoryAria")}
         >
           {/* 색은 아래 목록과 같은 순번으로 매긴다(0바이트 항목을 빼도 밀리지 않게, #2572) */}
           {stats
@@ -517,7 +509,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
             </div>
             <div className={style.storageInfo}>
               <span className={style.storageCount}>
-                {formatNumber(stat.count)}개
+                {i18n.t("admin:dashboard.items", { n: formatNumber(stat.count) })}
               </span>
               <span className={style.storageSize}>
                 {formatBytes(stat.totalSize)}
@@ -559,51 +551,51 @@ const AIUsageSection = ({
   const byFeature = (aiUsage.byFeature || []).filter((f) => f.requests > 0);
 
   return (
-    <section className={style.section} aria-label="AI Alt 사용량">
+    <section className={style.section} aria-label={i18n.t("admin:dashboard.ai")}>
       <h3 className={style.sectionTitle}>
-        AI Alt 사용량
+        {i18n.t("admin:dashboard.ai")}
         <span className={style.sectionSubLabel}>
-          아카데미 전체 · 최근 {period}일
+          {i18n.t("admin:dashboard.academyRecent", { n: period })}
         </span>
       </h3>
       <div className={style.aiSummary}>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>기간 요청</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.periodRequests")}</span>
           <span className={style.trafficCardValueRow}>
             <span className={style.trafficCardValue}>
-              {formatNumber(periodRequests)}회
+              {i18n.t("admin:dashboard.times", { n: formatNumber(periodRequests) })}
             </span>
-            <DeltaBadge delta={deltas.requests} hint="직전 동일 기간 대비" />
+            <DeltaBadge delta={deltas.requests} hint={i18n.t("admin:dashboard.vsPrev")} />
           </span>
         </div>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>기간 Alt</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.periodAlt")}</span>
           <span className={style.trafficCardValueRow}>
             <span className={style.trafficCardValue}>
               {formatAlt(periodAlts)}
             </span>
-            <DeltaBadge delta={deltas.totalTokens} hint="직전 동일 기간 대비" />
+            <DeltaBadge delta={deltas.totalTokens} hint={i18n.t("admin:dashboard.vsPrev")} />
           </span>
         </div>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>누적 요청</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.totalReq")}</span>
           <span className={style.trafficCardValue}>
-            {formatNumber(aiUsage.total.requests)}회
+            {i18n.t("admin:dashboard.times", { n: formatNumber(aiUsage.total.requests) })}
           </span>
         </div>
         <div className={style.trafficCard}>
-          <span className={style.trafficCardLabel}>누적 Alt</span>
+          <span className={style.trafficCardLabel}>{i18n.t("admin:dashboard.totalAlt")}</span>
           <span className={style.trafficCardValue}>{formatAlt(totalAlts)}</span>
         </div>
       </div>
       <p className={style.aiCostNote}>
-        1 Alt = {formatNumber(tokensPerAlt)} 토큰 · 한도·사용량과 동일한 단위입니다.
+        {i18n.t("admin:dashboard.altNote", { n: formatNumber(tokensPerAlt) })}
       </p>
       {aiUsage.daily.some((d) => d.totalTokens > 0) ? (
         <div
           className={style.columnChart}
           role="img"
-          aria-label={`최근 ${period}일 일별 AI Alt 사용량`}
+          aria-label={i18n.t("admin:dashboard.aiDailyAria", { n: period })}
         >
           {aiUsage.daily.map((day, i) => {
             const alts = dailyAlts[i];
@@ -620,9 +612,7 @@ const AIUsageSection = ({
                   <div
                     className={`${style.columnFill} ${style.columnFillAi}`}
                     style={{ height: `${heightPct}%` }}
-                    title={`${formatDate(day.date)}: ${formatAlt(alts)} Alt · ${
-                      day.requests
-                    }회`}
+                    title={i18n.t("admin:dashboard.aiBarTitle", { date: formatDate(day.date), alts: formatAlt(alts), requests: day.requests })}
                   />
                 </div>
                 <span className={style.columnLabel}>
@@ -633,16 +623,16 @@ const AIUsageSection = ({
           })}
         </div>
       ) : (
-        <p className={style.emptyInline}>기간 내 AI 사용 기록이 없습니다.</p>
+        <p className={style.emptyInline}>{i18n.t("admin:dashboard.noAi")}</p>
       )}
       {topUsers.length > 0 && (
         <div className={style.aiTopUsers}>
-          <h4 className={style.aiTopUsersTitle}>사용자 Top (기간)</h4>
+          <h4 className={style.aiTopUsersTitle}>{i18n.t("admin:dashboard.topUsers")}</h4>
           <table className={style.aiTopTable}>
             <thead>
               <tr>
-                <th scope="col">사용자</th>
-                <th scope="col">요청</th>
+                <th scope="col">{i18n.t("admin:dashboard.user")}</th>
+                <th scope="col">{i18n.t("admin:dashboard.requests")}</th>
                 <th scope="col">Alt</th>
               </tr>
             </thead>
@@ -667,14 +657,14 @@ const AIUsageSection = ({
       )}
       {byFeature.length > 0 && (
         <div className={style.aiTopUsers}>
-          <h4 className={style.aiTopUsersTitle}>기능별 (기간)</h4>
+          <h4 className={style.aiTopUsersTitle}>{i18n.t("admin:dashboard.byFeature")}</h4>
           <table className={style.aiTopTable}>
             <thead>
               <tr>
-                <th scope="col">기능</th>
-                <th scope="col">요청</th>
+                <th scope="col">{i18n.t("admin:dashboard.feature_")}</th>
+                <th scope="col">{i18n.t("admin:dashboard.requests")}</th>
                 <th scope="col">Alt</th>
-                <th scope="col">비중</th>
+                <th scope="col">{i18n.t("admin:dashboard.share")}</th>
               </tr>
             </thead>
             <tbody>
@@ -723,13 +713,13 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
             <span className={style.barLabel}>
               {season.year} {season.term}
               {season.isActivated && (
-                <span className={style.activeBadge}>활성</span>
+                <span className={style.activeBadge}>{i18n.t("admin:dashboard.active")}</span>
               )}
             </span>
           </div>
           <div className={style.dualBarGroup}>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>학생</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:goals.student")}</span>
               <div className={style.barTrack}>
                 <div
                   className={style.barFill}
@@ -738,10 +728,10 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
                   }}
                 />
               </div>
-              <span className={style.barValue}>{season.studentCount}명</span>
+              <span className={style.barValue}>{i18n.t("admin:c.people", { n: season.studentCount })}</span>
             </div>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>교사</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:goals.teacher")}</span>
               <div className={style.barTrack}>
                 <div
                   className={`${style.barFill} ${style.barFillSecondary}`}
@@ -750,7 +740,7 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
                   }}
                 />
               </div>
-              <span className={style.barValue}>{season.teacherCount}명</span>
+              <span className={style.barValue}>{i18n.t("admin:c.people", { n: season.teacherCount })}</span>
             </div>
           </div>
         </div>

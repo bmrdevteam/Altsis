@@ -59,7 +59,7 @@ import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import FormIssuePopup from "./FormIssuePopup";
 import { sourceFormOf } from "./sourceForm";
-import { FORM_LIST_ALTER_LABEL, FORM_TAB_LEGACY, formTabAlterName, formTabOfHash, newFormTypeOf } from "./formTabs";
+import { FORM_LIST_ALTER_LABEL, FORM_TAB_HASH, formTabAlterName, formTabOfHash, newFormTypeOf } from "./formTabs";
 
 import { freeImportTitle, readImportedForm } from "utils/formImport";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -589,7 +589,7 @@ const Forms = (props: Props) => {
         <Tab
           align={"flex-start"}
           items={[
-              { key: "timetable", label: i18n.t("admin:forms.type.timetable"), legacy: FORM_TAB_LEGACY.timetable, element: (
+              { key: FORM_TAB_HASH.timetable, label: i18n.t("admin:forms.type.timetable"), element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"timetable"} />
@@ -682,7 +682,7 @@ const Forms = (props: Props) => {
                   )}
                 </div>
               ) },
-              { key: "syllabus", label: i18n.t("admin:forms.type.syllabus"), legacy: FORM_TAB_LEGACY.syllabus, element: (
+              { key: FORM_TAB_HASH.syllabus, label: i18n.t("admin:forms.type.syllabus"), element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"syllabus"} />
@@ -776,7 +776,7 @@ const Forms = (props: Props) => {
                 </div>
               ) },
 
-              { key: "print", label: i18n.t("admin:forms.type.print"), legacy: FORM_TAB_LEGACY.print, element: (
+              { key: FORM_TAB_HASH.print, label: i18n.t("admin:forms.type.print"), element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"print"} />
@@ -896,7 +896,7 @@ const Forms = (props: Props) => {
                   )}
                 </div>
               ) },
-              { key: "all", label: i18n.t("admin:forms.tab.all"), legacy: FORM_TAB_LEGACY.all, element: (
+              { key: FORM_TAB_HASH.all, label: i18n.t("admin:forms.tab.all"), element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems />
@@ -989,7 +989,7 @@ const Forms = (props: Props) => {
                   )}
                 </div>
               ) },
-              { key: "archived", label: i18n.t("admin:forms.tab.archived"), legacy: FORM_TAB_LEGACY.archived, element: (
+              { key: FORM_TAB_HASH.archived, label: i18n.t("admin:forms.tab.archived"), element: (
                 <div style={{ marginTop: "24px" }}>
                   {view === "grid" ? (
                     <FormItems type={"archived"} />
