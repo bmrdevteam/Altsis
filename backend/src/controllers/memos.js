@@ -2,6 +2,7 @@ import { logger } from "../log/logger.js";
 import _ from "lodash";
 
 import { Registration } from "../models/index.js";
+import { fail } from "../messages/sentences.js";
 //_____________________________________________________________________________
 
 export const create = async (req, res) => {
@@ -24,7 +25,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ memos: registration.memos });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -59,7 +60,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ memos: registration.memos });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -82,6 +83,6 @@ export const remove = async (req, res) => {
     return res.status(200).send({ memos: registration.memos });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

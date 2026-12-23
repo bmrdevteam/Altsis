@@ -408,7 +408,7 @@ export const applyWeekdayScheduleNormalize = (settings) => {
     }
     return {};
   } catch (err) {
-    return { error: err.message || "요일마다 설정이 올바르지 않습니다." };
+    return { error: err.message || "요일마다 설정이 올바르지 않습니다.", code: err.code };
   }
 };
 

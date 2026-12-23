@@ -997,6 +997,11 @@
     "LABELLED_APPROVERS_REQUIRED": "{{label}}: 승인자를 한 명 이상 선택해주세요.",
     "APPROVAL_FIELD_APPROVERS_REQUIRED": "승인: 승인자를 한 명 이상 선택해주세요.",
     "LABELLED_FIXED_APPROVER_MISSING": "{{label}}: 고정 승인자가 설정되지 않았습니다.",
-    "APPROVAL_FIELD_FIXED_APPROVER_MISSING": "승인: 고정 승인자가 설정되지 않았습니다."
+    "APPROVAL_FIELD_FIXED_APPROVER_MISSING": "승인: 고정 승인자가 설정되지 않았습니다.",
+    "WEEKDAY_SCHEDULE_FORMAT_INVALID": "요일마다 설정 형식이 올바르지 않습니다.",
+    "WEEKDAY_SCHEDULE_DAYS_RANGE": "요일마다: 일수는 0~14여야 합니다.",
+    "WEEKDAY_SCHEDULE_DAY_REQUIRED": "요일마다: 요일을 하나 이상 선택하세요.",
+    "WEEKDAY_SCHEDULE_TIME_FORMAT": "요일마다: 시작·종료 시각은 HH:mm 형식이어야 합니다.",
+    "WEEKDAY_SCHEDULE_END_BEFORE_START": "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다."
   }
 }
