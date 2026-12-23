@@ -414,32 +414,9 @@ export const estimateWeekdayOccurrenceCount = (
   if (!isWeekdayScheduleEnabled(form)) return null;
   const openAt = new Date(settings.openAt!);
   const closeAt = new Date(settings.closeAt!);
-  if (Number.isNaN(openAt.getTime()) || Number.isNaN(closeAt.getTime())) {
-    return null;
-  }
-  if (closeAt < openAt) return null;
-
-  const days = new Set(settings.weekdaySchedule!.daysOfWeek.map(Number));
-  const startParts = getZonedParts(openAt);
-  const endParts = getZonedParts(closeAt);
-  let y = startParts.year;
-  let m = startParts.month;
-  let d = startParts.day;
-  const endKey = endParts.year * 10000 + endParts.month * 100 + endParts.day;
-
-  let count = 0;
-  for (let i = 0; i < 400; i += 1) {
-    const key = y * 10000 + m * 100 + d;
-    if (key > endKey) break;
-    const noon = zonedLocalToUtc(y, m, d, 12, 0);
-    if (days.has(getZonedParts(noon).dayOfWeek)) count += 1;
-    const advanced = new Date(noon.getTime() + 24 * 60 * 60 * 1000);
-    const ap = getZonedParts(advanced);
-    y = ap.year;
-    m = ap.month;
-    d = ap.day;
-  }
-  return count;
+  if (Number.isNaN(openAt.getTime()) || Number.isNaN(closeAt.getTime()) || closeAt < openAt) return null;
+  // 실제로 열리는 회차만 센다(#2632, 서버 services/weekdaySchedule.js와 같은 규칙)
+  return listOccurrences(form).length;
 };
 
 export const defaultWeekdaySchedule = (): TWeekdaySchedule => ({

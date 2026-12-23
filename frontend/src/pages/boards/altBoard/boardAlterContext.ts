@@ -3,6 +3,7 @@
  * 화면에 보이는 문구가 아니라 Alter가 읽는 글이라 화면 언어와 상관없이 한국어로 둔다
  * (Alter를 화면 언어와 잇는 일은 따로 한다).
  */
+import { localDateTimeText } from "utils/localDateText";
 import { TAltForm } from "types/altForm";
 import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
 import { alterBoardPlace } from "utils/alterBoardPlace";
@@ -94,7 +95,7 @@ export const postReadAlterSnapshot = (
     ...comments.slice(0, 30).map((c) => ({
       title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
       fields: {
-        시각: String(c.createdAt || "").slice(0, 16).replace("T", " "),
+        시각: localDateTimeText(c.createdAt), // 화면과 같은 이 기기 시각(#2629)
         내용: String(c.content || "").slice(0, 300),
       },
     })),

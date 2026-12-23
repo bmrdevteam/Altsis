@@ -12,8 +12,8 @@ import {
   subscribeGoalsCacheInvalidation,
 } from "pages/goals/goalsCache";
 import {
-  readSelectedGoalItemIds,
-  resolveSelectedIds,
+  readHiddenGoalItemIds,
+  visibleGoalItemIds,
   subscribeGoalSidebarPrefs,
   TGoalSidebarChip,
 } from "pages/goals/goalSidebarPrefs";
@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   appendEvaluationSummary,
   computeArchiveSummary,
+  BOARD_TOTAL_ITEM_ID,
   computeBoardSummary,
   computeCreatedSummary,
   computeEnrolledSummary,
@@ -323,10 +324,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
     const allIds = allItems
       .map((i) => i.id)
       .filter((id): id is string => !!id);
-    const selected = resolveSelectedIds(
-      allIds,
-      readSelectedGoalItemIds(currentSchool._id, currentUser._id)
-    );
+    const selected = visibleGoalItemIds(allIds, readHiddenGoalItemIds(currentSchool._id, currentUser._id, allIds));
     const selectedSet = new Set(selected);
     const selectedItems = allItems.filter(
       (i) => i.id && selectedSet.has(i.id)
@@ -341,7 +339,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   ]);
 
   const totalRemaining = useMemo(
-    () => chips.reduce((sum, c) => sum + (c.remaining || 0), 0),
+    () => chips.filter((c) => c.id !== BOARD_TOTAL_ITEM_ID || !chips.some((o) => o.kind === "board" && o.id !== BOARD_TOTAL_ITEM_ID)).reduce((sum, c) => sum + (c.remaining || 0), 0), // 합계 줄과 활동 줄을 두 번 세지 않는다(#2633)
     [chips]
   );
 

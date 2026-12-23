@@ -10,6 +10,8 @@ import {
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
+import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
+import { preRegOptionsFor } from "./preRegOptions";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -149,66 +151,6 @@ type Props = {
   /** 문서 보기에서 복사해 온 새 응답 초안 */
   initialReuseData?: Record<string, any> | null;
   initialReuseNotice?: string | null;
-};
-
-type DateInputWithOverlayProps = {
-  value: string;
-  min?: string;
-  max?: string;
-  disabled?: boolean;
-  onChange: (dateStr: string) => void;
-};
-
-const DateInputWithOverlay = ({
-  value,
-  min,
-  max,
-  disabled,
-  onChange,
-}: DateInputWithOverlayProps) => {
-  const [focused, setFocused] = useState(false);
-  const showOverlay = Boolean(value) && !focused;
-  const formattedDate = value
-    ? new Date(value + "T00:00:00").toLocaleDateString(intlLocale(), {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        weekday: "short",
-      })
-    : "";
-
-  return (
-    <div style={{ position: "relative" }}>
-      <input
-        className={`${style.textInput}${
-          showOverlay ? ` ${style.dateInputFilled}` : ""
-        }`}
-        type="date"
-        value={value}
-        min={min}
-        max={max}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-      />
-      {showOverlay && (
-        <span
-          style={{
-            position: "absolute",
-            left: "12px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            pointerEvents: "none",
-            fontSize: "14px",
-            color: "var(--text-color-1)",
-          }}
-        >
-          {formattedDate}
-        </span>
-      )}
-    </div>
-  );
 };
 
 /* ── 시스템 변수 ── */
@@ -522,23 +464,7 @@ const AltFormRenderer = ({
           }
         }
 
-        // counter 필드 카운트 로드
-        const counterFields = loadedForm.fields.filter(
-          (f: TAltFormField) => f.type === "counter"
-        );
-        if (counterFields.length > 0) {
-          AltSheetRowAPI.RAltSheetRowCount({
-            query: { form: loadedForm._id },
-          })
-            .then(({ count }: { count: number }) => {
-              const counts: Record<string, number> = {};
-              for (const cf of counterFields) {
-                counts[cf._id] = count;
-              }
-              setCounterCounts(counts);
-            })
-            .catch(() => {});
-        }
+        refreshCounterCounts(loadedForm); // counter 필드 카운트 로드
 
         // 사전등록 가용 조합 로드
         const preRegFields = loadedForm.fields.filter(
@@ -675,9 +601,9 @@ const AltFormRenderer = ({
     );
   };
 
-  const openWriteSlot = (index: number) => {
-    if (!form) return;
-    const items = buildInProgressDraftList(myRows);
+  const openWriteSlot = (index: number, rows = myRows, asked = false) => {
+    if (!form || (!asked && !responseGuard.confirmLeave())) return; // 다른 응답을 열기 전에 고친 것을 묻는다(#2622). rows: 방금 저장한 목록
+    const items = buildInProgressDraftList(rows);
     const idx = Math.min(Math.max(0, index), items.length - 1);
     const item = items[idx] || { kind: "local" as const };
     skipNextExternalViewMode.current = true;
@@ -701,7 +627,7 @@ const AltFormRenderer = ({
   const startCompose = () => openWriteSlot(0);
 
   const openReview = (index: number) => {
-    if (!form || !canShowSubmitted || !submittedRows.length) return;
+    if (!form || !canShowSubmitted || !submittedRows.length || !responseGuard.confirmLeave()) return;
     const idx = Math.min(Math.max(0, index), submittedRows.length - 1);
     const row = submittedRows[idx];
     skipNextExternalViewMode.current = true;
@@ -845,7 +771,7 @@ const AltFormRenderer = ({
   );
 
   const canSubmit =
-    canRespondAsMember &&
+    canRespondAsMember && !form?.settings.directInputMode && // 직접 입력은 응답을 받지 않는다(#2635)
     !isClosed &&
     !isNotOpen &&
     !outsideWeekdayPeriod &&
@@ -1408,6 +1334,14 @@ const AltFormRenderer = ({
     onViewModeChange?.("review");
   };
 
+  const refreshCounterCounts = (target: TAltForm | null) => {
+    const counterFields = (target?.fields || []).filter((f) => f.type === "counter");
+    if (!target || counterFields.length === 0) return;
+    AltSheetRowAPI.RAltSheetRowCount({ query: { form: target._id } })
+      .then(({ count }: { count: number }) => setCounterCounts(Object.fromEntries(counterFields.map((cf) => [cf._id, count]))))
+      .catch(() => {});
+  };
+
   const handleSubmit = async () => {
     if (!form || submitLockRef.current) return;
     const targetRow =
@@ -1500,6 +1434,7 @@ const AltFormRenderer = ({
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
+      refreshCounterCounts(form); // 내거나 거절된 뒤 남은 자리를 다시 읽는다(#2625)
     }
   };
 
@@ -1529,7 +1464,7 @@ const AltFormRenderer = ({
         ? myRows.map((r) => (r._id === row._id ? row : r))
         : [row, ...myRows];
       setMyRows(merged);
-      startCompose();
+      openWriteSlot(Math.max(0, buildInProgressDraftList(merged).findIndex((it) => it.kind === "row" && it.row._id === row._id)), merged, true); // 방금 저장한 응답을 그대로 연다(#2622)
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -1619,13 +1554,7 @@ const AltFormRenderer = ({
     )
       return field.options || [];
 
-    const available = new Set<string>();
-    for (const combo of availableCombinations) {
-      if (combo.availableCount > 0 && combo.values[field._id] !== undefined) {
-        available.add(String(combo.values[field._id]));
-      }
-    }
-    return Array.from(available);
+    return preRegOptionsFor(field._id, availableCombinations, data as Record<string, unknown>); // 다른 칸에서 고른 값과 맞는 남은 자리만(#2624)
   };
 
   const renderFreeDupChoice = (
@@ -1895,6 +1824,8 @@ const AltFormRenderer = ({
         const isDateDisabled = hasTimeWindow && selectableDates.length === 0;
 
         const handleDateChange = (dateStr: string) => {
+          const outOfRange = dateStr ? dateRangeError(dateStr, v.minDate, v.maxDate) : null;
+          if (outOfRange) return setErrors((p) => ({ ...p, [field._id]: t(outOfRange.key, { date: outOfRange.date }) }));
           if (dateStr && allowedDays && allowedDays.length < 7) {
             const day = new Date(dateStr + "T00:00:00").getDay();
             if (!allowedDays.includes(day)) {
@@ -1989,6 +1920,8 @@ const AltFormRenderer = ({
 
         const handleAddDate = (dateStr: string) => {
           if (!dateStr || selected.includes(dateStr)) return;
+          const outOfRange = dateRangeError(dateStr, mv.minDate, mv.maxDate); // 시작·끝 밖은 넣을 때 그 칸에 알린다(#2623)
+          if (outOfRange) return setErrors((p) => ({ ...p, [field._id]: t(outOfRange.key, { date: outOfRange.date }) }));
           if (mAllowedDays && mAllowedDays.length < 7) {
             const day = new Date(dateStr + "T00:00:00").getDay();
             if (!mAllowedDays.includes(day)) {
@@ -2099,16 +2032,13 @@ const AltFormRenderer = ({
               </div>
             )}
             {!disabled && (
-              <input
-                className={style.textInput}
-                type="date"
+              <CommitDateInput
+                value=""
+                clearOnCommit
                 min={mv.minDate || (mHasWindow && mSelectableDates.length > 0 ? mSelectableDates[0] : "")}
                 max={mv.maxDate || (mHasWindow && mSelectableDates.length > 0 ? mSelectableDates[mSelectableDates.length - 1] : "")}
                 disabled={mHasWindow && mSelectableDates.length === 0}
-                onChange={(e) => {
-                  handleAddDate(e.target.value);
-                  e.target.value = "";
-                }}
+                onCommit={handleAddDate}
               />
             )}
             {mAllowedDays && mAllowedDays.length < 7 && (
@@ -3364,7 +3294,7 @@ const AltFormRenderer = ({
       {!isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={onBack}>
+            <button className={style.backBtn} onClick={() => responseGuard.confirmLeave() && onBack()}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>{form.title}</span>
@@ -3383,7 +3313,7 @@ const AltFormRenderer = ({
             <button
               type="button"
               className={`${style.backBtn} ${style.rendererCardBack}`}
-              onClick={onBack}
+              onClick={() => responseGuard.confirmLeave() && onBack()}
               title={t("builder.header.back")}
               aria-label={t("builder.header.back")}
             >
@@ -3605,7 +3535,7 @@ const AltFormRenderer = ({
                 ? hasLocalBannerContent
                   ? t("renderer.banner.localSaved")
                   : t("renderer.banner.writingNew")
-                : t("renderer.banner.saved")}
+                : composeDirty ? t("renderer.banner.editing") : t("renderer.banner.saved")}
             </strong>
             {isLocalDraftItem && hasLocalBannerContent && lastSavedAt && (
               <span>
