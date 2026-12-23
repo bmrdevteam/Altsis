@@ -34,6 +34,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 보드 조회 + 멤버십 확인 헬퍼
@@ -68,7 +69,7 @@ export const getAIChatSettings = async (req, res) => {
     return res.status(200).send({ enabled });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -103,7 +104,7 @@ export const getAIChatSessions = async (req, res) => {
     return res.status(200).send({ sessions });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -149,7 +150,7 @@ export const getAIChatMessages = async (req, res) => {
     return res.status(200).send({ messages });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -460,6 +461,6 @@ export const sendAIChatMessage = async (req, res) => {
     return res.status(200).send({ messages });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

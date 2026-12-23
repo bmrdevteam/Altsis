@@ -1,5 +1,6 @@
 import { Academy } from "../models/index.js";
 import { assertShiftEnabled, sendPlanError } from "../services/entitlement.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * Middleware to check if chat is enabled for the user's academy
@@ -29,6 +30,6 @@ export const isChatEnabled = async (req, res, next) => {
 
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

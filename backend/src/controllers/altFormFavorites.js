@@ -15,6 +15,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.AltFormFavoriteAPI
@@ -82,7 +83,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ altFormFavorite });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -111,6 +112,6 @@ export const removeByForm = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

@@ -997,6 +997,11 @@
     "LABELLED_APPROVERS_REQUIRED": "{{label}}: select at least one approver.",
     "APPROVAL_FIELD_APPROVERS_REQUIRED": "Approval: select at least one approver.",
     "LABELLED_FIXED_APPROVER_MISSING": "{{label}}: no fixed approver is set.",
-    "APPROVAL_FIELD_FIXED_APPROVER_MISSING": "Approval: no fixed approver is set."
+    "APPROVAL_FIELD_FIXED_APPROVER_MISSING": "Approval: no fixed approver is set.",
+    "WEEKDAY_SCHEDULE_FORMAT_INVALID": "The weekly schedule settings format is invalid.",
+    "WEEKDAY_SCHEDULE_DAYS_RANGE": "Weekly schedule: the number of days must be 0 to 14.",
+    "WEEKDAY_SCHEDULE_DAY_REQUIRED": "Weekly schedule: select at least one day.",
+    "WEEKDAY_SCHEDULE_TIME_FORMAT": "Weekly schedule: start and end times must be in HH:mm format.",
+    "WEEKDAY_SCHEDULE_END_BEFORE_START": "Weekly schedule: the end time must be after the start time."
   }
 }

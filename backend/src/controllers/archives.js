@@ -37,6 +37,7 @@ import {
   releaseArchiveBulkLock,
   renewArchiveBulkLock,
 } from "../services/archiveBulkLock.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.ArchiveAPI
@@ -207,7 +208,7 @@ export const findByRegistration = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -345,7 +346,7 @@ export const updateByRegistration = async (req, res) => {
   } catch (err) {
     if (err instanceof ArchiveBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -390,7 +391,7 @@ function sendBulkLockFailure(res, err) {
     return res.status(503).send({ message: ARCHIVE_BULK_LOCK_UNAVAILABLE });
   }
   logger.error(err?.message || String(err));
-  return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  return fail(res, 500, "serverError");
 }
 
 /**
