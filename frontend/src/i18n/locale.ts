@@ -11,6 +11,12 @@ export const isSupportedLocale = (value: unknown): value is Locale =>
   typeof value === "string" &&
   (SUPPORTED_LOCALES as readonly string[]).includes(value);
 
+/** 학원의 언어 설정 두 칸 (Academy.i18nEnabled, Academy.defaultLocale) */
+export type AcademyLocaleSetting = {
+  i18nEnabled?: boolean;
+  defaultLocale?: string | null;
+};
+
 type ResolveInput = {
   /** 사용자가 고른 언어 (User.locale) */
   userLocale?: string | null;
@@ -34,3 +40,21 @@ export const resolveLocale = ({
   if (isSupportedLocale(defaultLocale)) return defaultLocale;
   return DEFAULT_LOCALE;
 };
+
+type ScreenInput = {
+  /** 로그인한 사용자. 없으면 로그인 전이다. */
+  user?: { locale?: string | null } | null;
+  /** 로그인한 사용자의 학원 설정 */
+  academy?: AcademyLocaleSetting | null;
+  /** 로그인 전에 고른 학원(로그인 화면의 학원). 아직 고르지 않았으면 없다. */
+  guestAcademy?: AcademyLocaleSetting | null;
+};
+
+/**
+ * 지금 화면의 언어. 로그인했으면 위 규칙(사용자 설정 우선)이고,
+ * 로그인 전이면 고른 학원의 기본 언어다(스위치가 꺼졌거나 학원을 고르기 전이면 한국어).
+ */
+export const resolveScreenLocale = ({ user, academy, guestAcademy }: ScreenInput = {}): Locale =>
+  user
+    ? resolveLocale({ userLocale: user.locale, i18nEnabled: academy?.i18nEnabled, defaultLocale: academy?.defaultLocale })
+    : resolveLocale({ i18nEnabled: guestAcademy?.i18nEnabled, defaultLocale: guestAcademy?.defaultLocale });

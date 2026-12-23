@@ -28,6 +28,7 @@
  */
 
 import i18n from "i18n";
+import { useGuestLocale } from "i18n/useGuestLocale";
 import React, { useEffect, useRef, useState } from "react";
 import style from "../style/pages/login.module.scss";
 import axios from "axios";
@@ -38,6 +39,7 @@ import Button from "../components/button/Button";
 type Props = {};
 
 const Register = (props: Props) => {
+  useGuestLocale();
   const usernameRef = useRef<{ value: any }>();
   const emailRef = useRef<{ value: any }>();
   const passwordRef = useRef<{ value: any }>();

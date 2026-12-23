@@ -126,7 +126,8 @@
     "inline": "Inline",
     "block": "Block",
     "editHint": "Edit the LaTeX formula.",
-    "hint": "Enter a LaTeX formula. Inline appears within the sentence; block appears on its own line."
+    "hint": "Enter a LaTeX formula. Inline appears within the sentence; block appears on its own line.",
+    "dblclickEdit": "Double-click to edit"
   },
   "sc": {
     "heading": "Heading 1–6",
@@ -297,7 +298,9 @@
     "resizeTitle": "Drag or use ↑/↓ keys to resize",
     "fullView": "Canvas full view",
     "closeEsc": "Close (ESC)",
-    "closeFullView": "Close full view"
+    "closeFullView": "Close full view",
+    "unknownError": "Unknown error",
+    "reportWithLine": "{{text}} · line {{line}}"
   },
   "cm": {
     "find": "Find",
