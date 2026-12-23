@@ -1,0 +1,20 @@
+{
+  "title": "Settings",
+  "menuLabel": "Settings menu",
+  "guide": "Altsis guide",
+  "section": {
+    "user": "Profile",
+    "social": "Social login",
+    "security": "Security",
+    "notification": "Notifications",
+    "alter": "Alter",
+    "school": "Schools",
+    "theme": "Theme",
+    "language": "Language",
+    "app": "Install app"
+  },
+  "language": {
+    "title": "Language",
+    "label": "Language"
+  }
+}

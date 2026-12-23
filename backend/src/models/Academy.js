@@ -189,6 +189,10 @@ const academySchema = mongoose.Schema(
     sitePublished: { type: Boolean, default: false },
     // 게시글·양식 안내문을 예전 보기(react-markdown)로 그린다. 새 보기에 문제가 있을 때 되돌리는 스위치 (owner)
     legacyDocumentViewer: { type: Boolean, default: false },
+    /** 언어 전환 스위치. 꺼져 있으면 화면은 한국어로만 나온다 (utils/locale.js) */
+    i18nEnabled: { type: Boolean, default: false },
+    /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
+    defaultLocale: { type: String, enum: ["ko", "en"], default: "ko" },
     emailNotifyEnabled: { type: Boolean, default: false },
     emailSmtp: {
       type: emailSmtpSchema,

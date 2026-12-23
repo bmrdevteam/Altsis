@@ -1,6 +1,8 @@
 // 컴포넌트 시험 준비(#876). CRA가 시험마다 먼저 읽는다.
 import "@testing-library/jest-dom";
 import { TextDecoder, TextEncoder } from "util";
+// 화면 문구 사전. 시험의 기본 언어는 한국어다(화면 시험이 한국어 문구를 본다).
+import "./i18n";
 
 // jsdom에 없는 것들. 화면 코드가 부르기만 하므로 빈 동작으로 둔다.
 if (typeof (global as any).TextEncoder === "undefined") (global as any).TextEncoder = TextEncoder;
