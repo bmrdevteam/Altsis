@@ -394,7 +394,9 @@
       "trash": "Trash ({{n}})",
       "deletedAt": "Deleted on",
       "purge": "Delete permanently"
-    }
+    },
+    "owner": "Owner",
+    "regInfo": "Registrations"
   },
   "dashboard": {
     "feature": {
@@ -632,5 +634,171 @@
     "noItems": "There are no official school items to link to this skill. Add instructions or knowledge in the Library.",
     "instruction": "Instruction",
     "knowledge": "Knowledge"
+  },
+  "seasons": {
+    "year": "School year",
+    "term": "Season",
+    "add": {
+      "imported": "Imported season",
+      "yearRequired": "Enter a school year",
+      "termRequired": "Enter a season",
+      "title": "Add season",
+      "end": "Season end",
+      "copyFrom": "Choose a season to copy",
+      "copyDesc": "Registrations, subjects, classrooms, forms and permissions are copied.",
+      "noneChosen": "No season chosen",
+      "choose": "Choose season",
+      "copyRecurring": "Copy recurring events too",
+      "copyCalendar": "Copy the school calendar too",
+      "skip": "Continue without choosing"
+    },
+    "start": "Season start",
+    "addNew": "+ Add a new season",
+    "startShort": "Start",
+    "endShort": "End",
+    "tab": {
+      "users": "Users",
+      "subjects": "Subjects",
+      "classrooms": "Classrooms",
+      "forms": "Forms",
+      "permissions": "Permissions",
+      "ai": "AI settings"
+    },
+    "ai": {
+      "desc": "Turn on AI for this season. Instructions, library and role permissions are managed in the school's AI tab.",
+      "current": "Current status"
+    },
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "termName": "Season name",
+    "basic": {
+      "renameConfirm": "Change the school year and season name?",
+      "end": "Season end",
+      "minCredit": "Minimum credits",
+      "maxCredit": "Maximum credits",
+      "noLimit": "No limit",
+      "creditInt": "Enter credits as a whole number of 0 or more.",
+      "creditOrder": "Minimum credits cannot exceed maximum credits.",
+      "activateWarn": "Really activate? Once evaluation, syllabus or timetable data is entered, those forms cannot be changed.",
+      "activateMissing": "Really activate? Forms ({{forms}}) are not set. Once evaluation, syllabus or timetable data is entered, those forms cannot be changed.",
+      "activateConfirm": "Really activate?",
+      "deactivateConfirm": "Really deactivate?"
+    },
+    "form": {
+      "evaluation": "Evaluation"
+    },
+    "remove": {
+      "confirm": "Really delete? All data in this season will be deleted and this cannot be undone.",
+      "title": "Delete season",
+      "desc": "All data in this season will be deleted and this cannot be undone."
+    },
+    "bulkByFile": "Set in bulk from a file",
+    "classroom": {
+      "name": "Classroom",
+      "bulkTitle": "Set classrooms in bulk",
+      "help": "1. Download the template and enter classrooms from cell A2.",
+      "replaceConfirm": "Replace the current classroom list with the {{n}} in the file?"
+    },
+    "tabApply": "3. Apply",
+    "apply": "Apply",
+    "reg": {
+      "grade": "Grade",
+      "group": "Group",
+      "teacher": "Homeroom teacher",
+      "subTeacher": "Assistant homeroom teacher",
+      "removeAria": "Remove {{name}}",
+      "view": {
+        "all": "All",
+        "student": "Student",
+        "teacher": "Teacher",
+        "parent": "Parent",
+        "cleanup": "To clean up"
+      },
+      "teacherLong": "Homeroom teacher",
+      "subTeacherLong": "Assistant homeroom teacher",
+      "deleteConfirm": "Delete the season registrations of the {{n}} selected? This cannot be undone.",
+      "register": "Register users",
+      "loadPrev": "Load registrations from a previous season",
+      "viewAria": "View",
+      "links": "Parents · children",
+      "notDeletedN": "{{n}} items were not deleted.",
+      "bulkEdit": "Edit in bulk",
+      "bulkEditTitle": "Edit users in bulk",
+      "unsavedN": "{{n}} items were not saved.",
+      "addToSeason": "+ Register users in the season",
+      "bulkRegister": "Register users in bulk"
+    },
+    "forms": {
+      "evalItem": "Evaluation item",
+      "evaluator": "Evaluator",
+      "teacherVisible": "Teacher (visible to students)",
+      "unit": "Evaluation unit",
+      "optionTitle": "{{label}} options",
+      "pickSyllabus": "Choose a syllabus form",
+      "caution": "Note",
+      "syllabusCaution": "Changes to the original form after it is set for the season are not applied to the season's form. You can choose again until syllabus data is entered.",
+      "pickTimetable": "Choose a timetable form",
+      "timetableCaution": "Changes to the original form after it is set for the season are not applied to the season's form. You can choose again until timetable data is entered.",
+      "timetable": "Timetable form",
+      "timetableLocked": "Cannot be changed: timetable data exists.",
+      "syllabus": "Syllabus form",
+      "syllabusLocked": "Cannot be changed: syllabus data exists.",
+      "evaluation": "Evaluation form",
+      "evaluationLocked": "Cannot be changed: evaluation data exists."
+    },
+    "perm": {
+      "col": "Permission",
+      "set": "Set",
+      "confirm": {
+        "teacher": {
+          "syllabus": {
+            "on": "Turn on teachers' course creation permission?",
+            "off": "Turn off teachers' course creation permission?"
+          },
+          "enrollment": {
+            "on": "Turn on teachers' enrollment permission?",
+            "off": "Turn off teachers' enrollment permission?"
+          },
+          "evaluation": {
+            "on": "Turn on teachers' evaluation permission?",
+            "off": "Turn off teachers' evaluation permission?"
+          }
+        },
+        "student": {
+          "syllabus": {
+            "on": "Turn on students' course creation permission?",
+            "off": "Turn off students' course creation permission?"
+          },
+          "enrollment": {
+            "on": "Turn on students' enrollment permission?",
+            "off": "Turn off students' enrollment permission?"
+          },
+          "evaluation": {
+            "on": "Turn on students' evaluation permission?",
+            "off": "Turn off students' evaluation permission?"
+          }
+        }
+      },
+      "type": {
+        "syllabus": "Course creation permission",
+        "enrollment": "Enrollment permission",
+        "evaluation": "Evaluation permission"
+      },
+      "editTitle": {
+        "syllabus": "Course creation permission settings",
+        "enrollment": "Enrollment permission settings",
+        "evaluation": "Evaluation permission settings"
+      },
+      "byRole": "By role"
+    },
+    "subject": {
+      "lostConfirm": "With fewer header columns, {{n}} subject values will be erased. Change?",
+      "bulkByFile": "Edit in bulk from a file",
+      "editHeader": "Edit header",
+      "headerPh": "e.g. 교과/과목",
+      "bulkTitle": "Set subjects in bulk",
+      "replaceConfirm": "Replace the current subject list with the {{n}} in the file?",
+      "help": "1. Open Excel and enter the subject headers from cell A1.\n2. Enter subjects from cell A2, one per row."
+    }
   }
 }
