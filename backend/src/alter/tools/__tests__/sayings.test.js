@@ -8,7 +8,9 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SAYINGS } from "../../core/sayings.js";
-import { cleanSay, cleanSayList, saidOf, savedSay, say, sayAs, sayField } from "../../core/say.js";
+import { cleanSay, cleanSayList, saidOf, savedSay, say, sayAs, sayField, sayWith } from "../../core/say.js";
+import { UNCHECKED_TEXT, UNCONFIRMED_TEXT } from "../lib/verifySaved.js";
+import { RECHECK_OK_TEXT } from "../writeRecheck.js";
 import { confirmationReply } from "../../skills/confirmationReply.js";
 import { cardDetails, publicConfirmation } from "../../core/confirmation.js";
 import { createThinkingLog, thinkingField, withSaid } from "../../core/thinkingSteps.js";
@@ -38,6 +40,26 @@ describe("화면 글 틀(sayings.js)과 프런트 사전", () => {
     const walk = (node, path) => (typeof node === "string" ? keys.push(path) : Object.entries(node).forEach(([name, child]) => walk(child, `${path}.${name}`)));
     walk(ko.say, "say");
     expect(keys.sort()).toEqual(Object.keys(SAYINGS).sort());
+  });
+});
+
+describe("결과 글이 종류의 글보다 많은 것을 말할 때의 표시(more·check)", () => {
+  test("확인 문장의 틀은 verifySaved·writeRecheck의 문장과 같은 글자다", () => {
+    expect(SAYINGS["say.check.unconfirmed"]).toBe(UNCONFIRMED_TEXT);
+    expect(SAYINGS["say.check.unchecked"]).toBe(UNCHECKED_TEXT);
+    expect(SAYINGS["say.check.recheckOk"]).toBe(RECHECK_OK_TEXT);
+  });
+
+  test("sayWith는 종류와 값을 그대로 두고 표시만 붙이며, cleanSay·cleanSayList가 표시를 지킨다", () => {
+    const base = { key: "say.result.postEdited", params: { title: "소풍 안내" } };
+    expect(sayWith(base)).toEqual(base);
+    expect(sayWith(base, { more: true, check: "failed" })).toEqual({ ...base, more: true, check: "failed" });
+    expect(sayWith(base, { check: "ok" })).toEqual(base);
+    expect(cleanSayList([{ ...base, more: true, check: "error" }, { ...base, more: "yes", check: "none" }])).toEqual([{ ...base, more: true, check: "error" }, base]);
+    // 기억해 둔 종류(saidOf)는 표시를 붙여도 바뀌지 않는다
+    const edited = say("say.result.postEdited", { title: "가" });
+    sayWith(savedSay(edited.text, "write_post"), { more: true });
+    expect(saidOf(edited.text)).toEqual({ key: "say.result.postEdited", params: { title: "가" } });
   });
 });
 

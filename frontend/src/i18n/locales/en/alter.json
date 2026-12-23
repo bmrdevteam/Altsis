@@ -319,7 +319,8 @@
       "STAGE": "This confirmation can't be used at this step.",
       "INVALID": "Choose Proceed, Apply, or Cancel."
     },
-    "genericSummary": "Review this change, then confirm."
+    "genericSummary": "Review this change, then confirm.",
+    "koreanOnly": "Details for this change are available in Korean only."
   },
   "draft": {
     "documentDraft": "Document draft",
@@ -503,7 +504,8 @@
     "unconfirmed": "Unconfirmed: couldn't verify that what was saved went in as written.",
     "checking": "Checking…",
     "recheck": "Check again",
-    "undo": "Undo"
+    "undo": "Undo",
+    "rechecked": "Checked again."
   },
   "setup": {
     "settings": "Settings",
@@ -1146,7 +1148,8 @@
       "noSuchTool": "No such tool.",
       "toolFailed": "Couldn't run the tool."
     },
-    "working": "Working…"
+    "working": "Working…",
+    "koreanOnly": "This step is available in Korean only."
   },
   "say": {
     "title": {
@@ -1201,6 +1204,14 @@
     "ask": {
       "whichOne": "Which one do you mean?",
       "matches": "Matches found: {{n}}"
+    },
+    "check": {
+      "unconfirmed": "Reading it back, the saved content couldn't be confirmed. Please check on the screen.",
+      "unchecked": "Couldn't read it back after saving, so the result is unverified. Please check on the screen.",
+      "recheckOk": "Checked again — it's saved as written."
     }
+  },
+  "original": {
+    "show": "Show original"
   }
 }

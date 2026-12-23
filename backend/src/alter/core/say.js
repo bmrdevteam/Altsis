@@ -25,7 +25,10 @@ export const cleanSay = (value) => {
     if (typeof raw === "number" && Number.isFinite(raw)) params[name] = raw;
     else if (typeof raw === "string") params[name] = raw.slice(0, VALUE_LIMIT);
   }
-  return { key, params };
+  // more: 이 종류의 글이 한국어 글의 일부만 옮긴다(다시 읽은 값·까닭이 더 있다) — 화면이 원문을 펼쳐 볼 수 있게 둔다.
+  // check: 저장 뒤 다시 읽어 확인되지 않은 결과 — 화면이 그 사실을 그 언어로 잇는다.
+  const check = value?.check === "failed" || value?.check === "error" ? value.check : "";
+  return { key, params, ...(value?.more === true ? { more: true } : {}), ...(check ? { check } : {}) };
 };
 
 // say로 만든 글 → 그 종류와 값. 같은 글은 같은 종류다(틀이 한 곳이므로). 오래된 것부터 버린다.
@@ -66,6 +69,13 @@ export const sayAs = (text, key, params = {}) => {
  */
 export const savedSay = (summary, tool, ok = true) =>
   (ok && saidOf(summary)) || cleanSay({ key: ok ? "say.result.saved" : "say.result.itemFailed", params: { tool: String(tool || "") } });
+
+/**
+ * 결과 글이 종류의 글보다 많은 것을 말할 때의 표시를 붙인다(글과 종류는 그대로).
+ * more: 다시 읽은 값·확인되지 않은 까닭·저장하지 못한 까닭이 글에 더 있다. check: 확인되지 않은 저장(failed·error).
+ */
+export const sayWith = (said, { more = false, check = "" } = {}) =>
+  cleanSay({ ...said, ...(more ? { more: true } : {}), ...(check ? { check } : {}) });
 
 /** 화면에 내보낼 결과 종류 목록(줄마다 하나). 남는 것이 없으면 undefined. */
 export const cleanSayList = (list) => {

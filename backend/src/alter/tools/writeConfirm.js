@@ -26,7 +26,7 @@ import { coveredByHome, noteSame, turnRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
 import { batchGroup, batchSummary, batchTitle } from "./lib/batchCard.js";
-import { savedSay } from "../core/say.js";
+import { savedSay, sayWith } from "../core/say.js";
 
 const writeTools = new Map();
 
@@ -307,7 +307,9 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
     const unsure = verified.check === "failed" || verified.check === "error";
     const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
-    return { ok: true, text, said: [savedSay(done?.summary, toolName)], check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    // 종류의 글이 옮기지 못하는 것(다시 읽은 값·맞지 않는 까닭)이 글에 있으면 표시한다 — 다른 언어 화면이 원문을 펼쳐 보인다.
+    const said = sayWith(savedSay(done?.summary, toolName), { more: Boolean(readBack || verified.note), check: unsure ? verified.check : "" });
+    return { ok: true, text, said: [said], check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -347,7 +349,7 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const shown = results.flatMap((one) => (one.ok && one.shown) || []);
   const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
   const recheck = results.flatMap((one) => (one.ok && one.recheck) || []);
-  const said = results.map((one, i) => (one.ok ? one.said?.[0] : savedSay("", items[i]?.toolName, false)));
+  const said = results.map((one, i) => (one.ok ? one.said?.[0] : sayWith(savedSay("", items[i]?.toolName, false), { more: Boolean(one.message) })));
   return { ok: true, text: lines.join("\n"), said, ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 

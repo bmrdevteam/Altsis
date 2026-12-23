@@ -9,7 +9,10 @@ import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
 
-export type TSay = { key?: unknown; params?: unknown } | null | undefined;
+/** more: 이 종류의 글이 서버 글의 일부만 옮긴다(다시 읽은 값·까닭이 더 있다). check: 저장 뒤 확인되지 않은 결과. */
+export type TSay = { key?: unknown; params?: unknown; more?: unknown; check?: unknown } | null | undefined;
+/** 화면에 그릴 글과, 그 글이 서버 글을 다 옮기지 못했을 때 펼쳐 볼 원문(alterUi/OriginalText.tsx). */
+export type TSystemParts = { text: string; original?: string };
 
 const HANGUL = /[\uAC00-\uD7A3]/;
 /** 한국어 화면인가. 한국어 화면은 서버 글을 그대로 쓴다(사전을 거치지 않는다). */
@@ -26,12 +29,15 @@ export const sayText = (say: TSay): string => {
 };
 
 /**
- * 시스템이 만든 고정 글 한 칸을 화면 언어로: 한국어 화면은 글 그대로, 다른 언어 화면은 덧붙인 종류의 글,
- * 없으면 한국어가 든 글은 fallback(일반 문구 또는 빈 글자 — 숨김)으로 바꾼다. 한국어가 아닌 글은 그대로.
+ * 시스템이 만든 고정 글 한 칸을 화면 언어로: 한국어 화면은 글 그대로, 다른 언어 화면은 덧붙인 종류의 글.
+ * 옮길 글이 없는 한국어 글은 **감추지 않는다** — 그 언어의 안내 글(fallback)을 보이고 원문을 펼쳐 볼 수 있게 돌려준다.
+ * 종류의 글이 서버 글의 일부만 옮길 때(say.more)도 원문을 함께 돌려준다. 한국어가 아닌 글은 그대로.
  * 사용자 글이 올 수 있는 칸에는 쓰지 않는다.
  */
-export const systemText = (text: unknown, say: TSay, fallback = ""): string => {
+export const systemParts = (text: unknown, say: TSay, fallback: string): TSystemParts => {
   const raw = String(text ?? "");
-  if (koreanScreen()) return raw;
-  return sayText(say) || (hasHangul(raw) ? fallback : raw);
+  if (koreanScreen() || !raw) return { text: raw };
+  const said = sayText(say);
+  if (said) return say?.more === true ? { text: said, original: raw } : { text: said };
+  return hasHangul(raw) ? { text: fallback, original: raw } : { text: raw };
 };
