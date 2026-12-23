@@ -389,5 +389,148 @@
       "savedBy": "{{name}} 저장",
       "untitled": "이전 판"
     }
+  },
+  "notification": {
+    "item": {
+      "soundEnabled": {
+        "label": "알림음",
+        "description": "앱이 열려 있을 때 알림이 도착하면 소리로 알려줍니다"
+      },
+      "classInvitation": {
+        "label": "수업 초대",
+        "description": "수업에 초대되었을 때 알림을 받습니다"
+      },
+      "classCancellation": {
+        "label": "수업 초대 취소",
+        "description": "수업 초대가 취소되었을 때 알림을 받습니다"
+      },
+      "classApproval": {
+        "label": "수업 승인",
+        "description": "수업이 승인되었을 때 알림을 받습니다"
+      },
+      "classApprovalCancel": {
+        "label": "수업 승인 취소",
+        "description": "수업 승인이 취소되었을 때 알림을 받습니다"
+      },
+      "scheduleStart": {
+        "label": "일정 시작",
+        "description": "캘린더 일정이 시작될 때 알림을 받습니다"
+      },
+      "reminder": {
+        "label": "리마인더",
+        "description": "리마인더 시간이 되면 알림을 받습니다"
+      },
+      "newPost": {
+        "label": "새 게시글",
+        "description": "보드에 새 게시글이 등록되었을 때 알림을 받습니다"
+      },
+      "boardInvitation": {
+        "label": "보드 초대",
+        "description": "보드에 초대되었을 때 알림을 받습니다"
+      },
+      "altFormApprovalRequest": {
+        "label": "승인·회람 알림",
+        "description": "승인 요청·문서 회람 시 알림을 받습니다"
+      },
+      "altFormApprovalResult": {
+        "label": "승인 결과",
+        "description": "승인·반려 결과가 나왔을 때 알림을 받습니다"
+      },
+      "chatMessage": {
+        "label": "채팅 메시지",
+        "description": "새 채팅 메시지가 오면 잠금화면 알림을 받습니다 (잠금화면 알림 ON 필요)"
+      }
+    },
+    "group": {
+      "class": "수업",
+      "schedule": "일정 · 리마인더",
+      "board": "보드 · 게시글",
+      "altForm": "Alt 폼",
+      "chat": "채팅"
+    },
+    "reminder": {
+      "m15": "15분 전",
+      "m30": "30분 전",
+      "h1": "1시간 전",
+      "d1": "1일 전"
+    },
+    "push": {
+      "denied": "브라우저 알림 권한이 거부되었습니다. 사이트 설정에서 허용해 주세요.",
+      "unsupported": "이 브라우저에서는 잠금화면 알림을 지원하지 않습니다. iOS는 홈 화면에 추가한 뒤 사용해 주세요.",
+      "notConfiguredDetail": "서버에 Web Push가 아직 설정되지 않았습니다. test-backend 배포와 VAPID Secrets를 확인해 주세요.",
+      "testSent": "테스트 알림을 보냈습니다. 잠시 후 잠금화면/알림창을 확인해 주세요. 앱을 백그라운드로 두면 확인하기 쉽습니다.",
+      "notConfigured": "서버에 Web Push가 아직 설정되지 않았습니다.",
+      "turnOnFirst": "잠금화면 알림을 먼저 켜 주세요.",
+      "noSubscription": "이 기기의 푸시 구독이 없습니다. 잠금화면 알림을 껐다가 다시 켜 주세요."
+    },
+    "email": {
+      "testSent": "테스트 메일을 보냈습니다. 프로필 또는 Google 메일함을 확인해 주세요.",
+      "notAllowed": "아카데미에서 이메일 알림이 허용되지 않았습니다.",
+      "noSmtp": "아카데미 관리자가 아직 SMTP를 설정하지 않았습니다.",
+      "turnOnFirst": "이메일 알림을 먼저 켜 주세요.",
+      "noAddress": "받을 메일 주소가 없습니다. 프로필 이메일을 넣거나 Google로 로그인해 주세요.",
+      "label": "이메일 알림",
+      "help": "프로필 이메일 또는 Google 메일로 받습니다. 어떤 유형이 메일로 가는지는 아카데미 관리자가 정합니다. 위에서 끈 유형은 메일도 가지 않습니다.",
+      "test": "테스트 메일",
+      "testHelp": "내 주소로 테스트 메일이 오는지 바로 확인할 수 있습니다."
+    },
+    "offAtSchool": "학교에서 꺼짐",
+    "title": "알림 설정",
+    "loading": "불러오는 중…",
+    "intro": "유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다. 잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도 표시됩니다.",
+    "introEmail": " 이메일 알림은 기본으로 켜져 있으며, 아카데미가 메일로 보내는 유형만 같은 토글로 받습니다.",
+    "general": "일반",
+    "reminderDefaults": "리마인더 기본값",
+    "reminderTime": "기본 리마인더 시간",
+    "reminderTimeHelp": "캘린더 일정의 기본 리마인더 알림 시간을 설정합니다",
+    "lockScreenSection": "잠금화면 (Web Push)",
+    "lockScreen": "잠금화면 알림",
+    "lockScreenHelp": "켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도 표시됩니다.",
+    "lockScreenUnsupported": " (이 브라우저는 미지원이거나, iOS는 홈 화면 추가가 필요합니다.)",
+    "testPush": "테스트 알림",
+    "testPushHelp": "이 기기로 잠금화면 알림이 오는지 바로 확인할 수 있습니다.",
+    "sending": "전송 중…",
+    "sendTest": "테스트 보내기",
+    "emailSection": "이메일"
+  },
+  "navbar": {
+    "title": "내비게이션 및 사이드바 설정",
+    "season": "학기 설정",
+    "seasonHelp": "내비게이션 바에 보여지는 학기를 편집"
+  },
+  "reset": {
+    "label": "모든 설정 초기화",
+    "help": "모든 설정을 초기로 되돌립니다 (유저 정보제외)",
+    "button": "초기화"
+  },
+  "myCourses": {
+    "aria": "담당 수업",
+    "title": "{{year}} {{term}} 담당 수업"
+  },
+  "social": {
+    "title": "소셜 로그인 연동"
+  },
+  "security": {
+    "title": "보안 설정",
+    "passwordRule": "비밀번호는 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열이어야 합니다.",
+    "resetPassword": "비밀번호 재설정",
+    "currentPassword": "현재 비밀번호",
+    "newPassword": "새로운 비밀번호 입력",
+    "newPasswordPlaceholder": "특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열",
+    "resetPasswordHelp": "계정 비밀번호를 재설정 합니다"
+  },
+  "user": {
+    "emailInvalid": "이메일 형식에 맞지 않습니다.",
+    "editEmail": "이메일 수정",
+    "edit": "수정",
+    "email": "이메일",
+    "emailPlaceholder": "이메일을 입력해주세요",
+    "telInvalid": "전화번호 형식에 맞지 않습니다.",
+    "editTel": "전화번호 수정",
+    "tel": "전화번호",
+    "telPlaceholder": "전화번호를 입력해주세요",
+    "fileType": "지원되지 않는 파일 형식입니다.",
+    "fileSize": "크기가 2MB 이하인 사진만 등록할 수 있습니다.",
+    "change": "변경"
   }
 }

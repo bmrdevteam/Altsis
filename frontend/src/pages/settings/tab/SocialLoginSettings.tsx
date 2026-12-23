@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { useAuth } from "contexts/authContext";
 import style from "style/pages/settings/settings.module.scss";
@@ -7,7 +8,7 @@ const SocialLoginSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>소셜 로그인 연동</div>
+      <div className={style.container_title}>{i18n.t("settings:social.title")}</div>
       <div className={`${style.setting_item} ${style.setting_item_card}`}>
         <div className={style.icon}>
           <Svg type="google" width="26px" height="26px" />

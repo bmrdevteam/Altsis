@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -33,10 +34,10 @@ const MyCourses = () => {
   if (!currentSeason || courses.length === 0) return null;
 
   return (
-    <section className={style.my_courses} aria-label="담당 수업">
+    <section className={style.my_courses} aria-label={i18n.t("settings:myCourses.aria")}>
       <div className={style.my_courses_head}>
         <span className={style.my_courses_title}>
-          {currentSeason.year} {currentSeason.term} 담당 수업
+          {i18n.t("settings:myCourses.title", { year: currentSeason.year, term: currentSeason.term })}
         </span>
         <span className={style.my_courses_count}>{courses.length}</span>
       </div>

@@ -389,5 +389,148 @@
       "savedBy": "Saved by {{name}}",
       "untitled": "Earlier version"
     }
+  },
+  "notification": {
+    "item": {
+      "soundEnabled": {
+        "label": "Notification sound",
+        "description": "Plays a sound when a notification arrives while the app is open"
+      },
+      "classInvitation": {
+        "label": "Course invitation",
+        "description": "Notify me when I'm invited to a course"
+      },
+      "classCancellation": {
+        "label": "Course invitation canceled",
+        "description": "Notify me when a course invitation is canceled"
+      },
+      "classApproval": {
+        "label": "Course approval",
+        "description": "Notify me when a course is approved"
+      },
+      "classApprovalCancel": {
+        "label": "Course approval canceled",
+        "description": "Notify me when a course approval is canceled"
+      },
+      "scheduleStart": {
+        "label": "Event start",
+        "description": "Notify me when a calendar event starts"
+      },
+      "reminder": {
+        "label": "Reminder",
+        "description": "Notify me at the reminder time"
+      },
+      "newPost": {
+        "label": "New post",
+        "description": "Notify me when a new post is added to a board"
+      },
+      "boardInvitation": {
+        "label": "Board invitation",
+        "description": "Notify me when I'm invited to a board"
+      },
+      "altFormApprovalRequest": {
+        "label": "Approval & circulation",
+        "description": "Notify me of approval requests and circulated documents"
+      },
+      "altFormApprovalResult": {
+        "label": "Approval result",
+        "description": "Notify me when a request is approved or rejected"
+      },
+      "chatMessage": {
+        "label": "Chat message",
+        "description": "Get a lock-screen notification for new chat messages (lock-screen notifications must be on)"
+      }
+    },
+    "group": {
+      "class": "Courses",
+      "schedule": "Events · Reminders",
+      "board": "Boards · Posts",
+      "altForm": "Alt Forms",
+      "chat": "Chat"
+    },
+    "reminder": {
+      "m15": "15 minutes before",
+      "m30": "30 minutes before",
+      "h1": "1 hour before",
+      "d1": "1 day before"
+    },
+    "push": {
+      "denied": "Browser notification permission was denied. Please allow it in the site settings.",
+      "unsupported": "This browser doesn't support lock-screen notifications. On iOS, add the app to your Home Screen first.",
+      "notConfiguredDetail": "Web Push isn't set up on the server yet. Check the test-backend deployment and VAPID secrets.",
+      "testSent": "Test notification sent. Check your lock screen or notification center shortly. It's easier to see with the app in the background.",
+      "notConfigured": "Web Push isn't set up on the server yet.",
+      "turnOnFirst": "Turn on lock-screen notifications first.",
+      "noSubscription": "This device has no push subscription. Turn lock-screen notifications off and on again."
+    },
+    "email": {
+      "testSent": "Test email sent. Check your profile or Google mailbox.",
+      "notAllowed": "Email notifications aren't allowed by the academy.",
+      "noSmtp": "The academy admin hasn't set up SMTP yet.",
+      "turnOnFirst": "Turn on email notifications first.",
+      "noAddress": "No email address to send to. Add a profile email or sign in with Google.",
+      "label": "Email notifications",
+      "help": "Sent to your profile email or Google mail. The academy admin decides which types go out by email. Types turned off above are not emailed either.",
+      "test": "Test email",
+      "testHelp": "Check right away whether a test email reaches your address."
+    },
+    "offAtSchool": "Turned off by school",
+    "title": "Notification settings",
+    "loading": "Loading…",
+    "intro": "Per-type settings apply to both in-app and lock-screen notifications. With lock-screen notifications on, the types allowed below also appear on your lock screen, just like bell notifications.",
+    "introEmail": " Email notifications are on by default, and only the types the academy sends by email follow the same toggles.",
+    "general": "General",
+    "reminderDefaults": "Reminder defaults",
+    "reminderTime": "Default reminder time",
+    "reminderTimeHelp": "Sets the default reminder time for calendar events",
+    "lockScreenSection": "Lock screen (Web Push)",
+    "lockScreen": "Lock-screen notifications",
+    "lockScreenHelp": "When on, the notification types allowed above also appear on your lock screen, same as in the app.",
+    "lockScreenUnsupported": " (Not supported in this browser, or on iOS the app must be added to the Home Screen.)",
+    "testPush": "Test notification",
+    "testPushHelp": "Check right away whether lock-screen notifications reach this device.",
+    "sending": "Sending…",
+    "sendTest": "Send test",
+    "emailSection": "Email"
+  },
+  "navbar": {
+    "title": "Navigation and sidebar settings",
+    "season": "Season settings",
+    "seasonHelp": "Edit the seasons shown in the navigation bar"
+  },
+  "reset": {
+    "label": "Reset all settings",
+    "help": "Restores all settings to their defaults (except user info)",
+    "button": "Reset"
+  },
+  "myCourses": {
+    "aria": "My courses",
+    "title": "{{year}} {{term}} · My courses"
+  },
+  "social": {
+    "title": "Social login"
+  },
+  "security": {
+    "title": "Security settings",
+    "passwordRule": "The password must be 8–26 characters long and include at least one special character (!@#$%^&*()).",
+    "resetPassword": "Reset password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "8–26 characters with at least one special character (!@#$%^&*())",
+    "resetPasswordHelp": "Reset your account password"
+  },
+  "user": {
+    "emailInvalid": "That's not a valid email address.",
+    "editEmail": "Edit email",
+    "edit": "Edit",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "telInvalid": "That's not a valid phone number.",
+    "editTel": "Edit phone number",
+    "tel": "Phone number",
+    "telPlaceholder": "Enter your phone number",
+    "fileType": "Unsupported file type.",
+    "fileSize": "Only photos up to 2MB can be uploaded.",
+    "change": "Change"
   }
 }
