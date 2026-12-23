@@ -17,8 +17,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { findActivities, formStamp, pickEditableActivity } from "../lib/editableActivity.js";
 import { editPath } from "./createActivity.tool.js";
-import { defaultName } from "../../../utils/defaultNames.js";
-import { localeOfUser } from "../../../services/creatorLocale.js";
+import { defaultNameFor } from "../../../services/creatorLocale.js";
 
 const input = z
   .object({
@@ -72,7 +71,7 @@ const copyActivity = defineTool({
     if (picked.error) return { error: "NO_ACTIVITY", summary: picked.error };
     const { form, board } = picked.row;
     const name = copyNameOf(ctx, data, form.title);
-    const copyTitle = name || defaultName("copy", await localeOfUser(ctx.user), { title: form.title });
+    const copyTitle = name || (await defaultNameFor(ctx.user, "copy", { title: form.title }));
     const shown = form.isDraft
       ? "비공개로 만들어집니다."
       : "원본이 공개라 복사본도 바로 공개되어 구성원에게 보입니다.";

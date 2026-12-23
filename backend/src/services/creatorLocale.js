@@ -5,6 +5,7 @@
  */
 import { Academy, User } from "../models/index.js";
 import { DEFAULT_LOCALE, resolveLocale } from "../utils/locale.js";
+import { defaultName } from "../utils/defaultNames.js";
 
 const findAcademy = (academyId) =>
   Academy.findOne({ academyId }).select("i18nEnabled defaultLocale").lean();
@@ -45,3 +46,15 @@ export const localesOfUsers = async (academyId, userIds, deps = {}) => {
     return () => DEFAULT_LOCALE;
   }
 };
+
+/**
+ * 이 사람의 화면 언어로 붙인 기본 이름(utils/defaultNames.js의 종류).
+ * @param {{ academyId?: string, locale?: string } | null | undefined} user 만든 사람
+ * @param {string} kind
+ * @param {Record<string, unknown>} [params]
+ */
+export const defaultNameFor = async (user, kind, params) => defaultName(kind, await localeOfUser(user), params);
+
+/** 만든 사람과 주인이 다를 수 있는 것(남의 일정 동기화)은 주인의 언어로 붙인다. */
+export const defaultNameForOwner = async (academyId, userId, kind, params) =>
+  defaultName(kind, (await localesOfUsers(academyId, [userId]))(userId), params);
