@@ -479,7 +479,9 @@
     "dropImage": "🖼 Drop images here or click to attach",
     "dropFile": "📎 Drop files here or click to attach",
     "hint": "Up to {{max}} · 20MB or less",
-    "hintN": "Up to {{max}} · 20MB or less · {{n}} attached"
+    "hintN": "Up to {{max}} · 20MB or less · {{n}} attached",
+    "maxFilesOne": "You can attach up to {{max}} file.",
+    "maxFilesMany": "You can attach up to {{max}} files."
   },
   "filter": {
     "eq": "Equals",

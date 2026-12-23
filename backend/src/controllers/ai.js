@@ -447,8 +447,8 @@ export const testApiKey = async (req, res) => {
       if (err.status === 429) {
         return res.status(200).send({
           valid: true,
-          error:
-            "API 키는 유효하지만 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
+          errorKind: "rateLimit",
+          error: "API 키는 유효하지만 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
         });
       }
       return res.status(200).send(keyTestFailure(err));
@@ -495,7 +495,7 @@ export const listModels = async (req, res) => {
     if (err.status === 401 || err.status === 403) {
       return res
         .status(200)
-        .send({ models: [], error: "API 키가 유효하지 않습니다." });
+        .send({ models: [], error: "API 키가 유효하지 않습니다.", code: "AI_KEY_INVALID" });
     }
     return fail(res, 500, "serverError");
   }

@@ -56,6 +56,7 @@ import { validate } from "../utils/validate.js";
 import { FORM_ARCHIVE_PURGING, purgeArchiveForm } from "../services/archiveFormPurge.js";
 import { sanitizeGoalDisplay } from "../constants/defaultGoalDisplay.js";
 import { fail, sentence } from "../messages/sentences.js";
+import { libraryExtractNotice } from "../services/libraryExtractNotice.js";
 
 const VALID_SKILL_IDS = [
   "chat",
@@ -1040,19 +1041,7 @@ export const uploadAiLibraryItem = async (req, res) => {
         const contentLimit = PROMPT_LIMITS.LIBRARY_CONTENT_CHARS || 200000;
         const content = truncateText(extracted || "", contentLimit);
         const contentLength = content.length;
-        let extractWarning;
-        if (!contentLength) {
-          extractWarning =
-            "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.";
-        } else if (
-          req.file.mimetype === "application/pdf" &&
-          contentLength < 80
-        ) {
-          extractWarning =
-            "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다.";
-        } else if ((extracted || "").length > contentLimit) {
-          extractWarning = `본문이 저장 상한(${contentLimit}자)을 넘어 앞부분만 저장했습니다.`;
-        }
+        const notice = libraryExtractNotice({ extractedLength: (extracted || "").length, contentLength, contentLimit, mimetype: req.file.mimetype });
 
         const item = await createLibraryItemDoc({
           academyId: req.user.academyId,
@@ -1078,7 +1067,7 @@ export const uploadAiLibraryItem = async (req, res) => {
           item,
           aiConfig: school.aiConfig,
           contentLength,
-          extractWarning,
+          ...notice,
         });
       } catch (innerErr) {
         return sendLibraryError(res, innerErr);

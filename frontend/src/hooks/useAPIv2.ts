@@ -5267,7 +5267,7 @@ export default function useAPIv2() {
     return {
       valid: valid as boolean,
       error: error as string | undefined,
-      errorKind: errorKind as "auth" | "model" | "request" | "unknown" | undefined,
+      errorKind: errorKind as "auth" | "model" | "request" | "rateLimit" | "unknown" | undefined,
       suggestedModel: suggestedModel as string | undefined,
       models: (models || []) as { name: string; displayName: string }[],
     };
@@ -5286,13 +5286,13 @@ export default function useAPIv2() {
       provider?: string;
     };
   }) {
-    const { models, error } = await database.C({
+    const { models, error, code } = await database.C({
       location: `ai/models`,
       data: props.data,
     });
     return {
       models: models as { name: string; displayName: string }[],
-      error: error as string | undefined,
+      error: error as string | undefined, code: code as string | undefined,
     };
   }
 
@@ -5626,7 +5626,7 @@ export default function useAPIv2() {
     query: { school: string; season?: string };
     data: FormData;
   }) {
-    const { item, aiConfig, contentLength, extractWarning } = await database.C({
+    const { item, aiConfig, contentLength, extractWarning, extractNotice } = await database.C({
       location: `ai/library/upload${aiLibraryQs(props.query)}`,
       data: props.data,
     });
@@ -5634,7 +5634,7 @@ export default function useAPIv2() {
       item: item as TAiLibraryItem,
       aiConfig: aiConfig as TSchoolAiConfig | undefined,
       contentLength: contentLength as number | undefined,
-      extractWarning: extractWarning as string | undefined,
+      extractWarning: extractWarning as string | undefined, extractNotice: extractNotice as { message: string; code?: string; params?: Record<string, unknown> } | undefined,
     };
   }
 

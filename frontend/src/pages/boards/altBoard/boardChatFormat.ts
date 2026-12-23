@@ -1,4 +1,5 @@
 import { TChatMessage } from "types/chat";
+import { intlLocale } from "i18n/format";
 
 /** 보드 채팅 말풍선의 날짜·시간·묶음 계산 */
 
@@ -9,10 +10,10 @@ export const formatFileSize = (bytes: number): string => {
 };
 
 export const formatTime = (dateStr: string) =>
-  new Date(dateStr).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  new Date(dateStr).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 
 export const formatDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("ko-KR", {
+  new Date(dateStr).toLocaleDateString(intlLocale(), {
     year: "numeric",
     month: "long",
     day: "numeric",

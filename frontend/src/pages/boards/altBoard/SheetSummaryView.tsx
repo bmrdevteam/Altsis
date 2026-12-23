@@ -1,12 +1,10 @@
 import i18n from "i18n";
 import { Ref, useCallback, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
+import { avgOfFinalKey, avgOfKey } from "./pointsKeys";
 import { TAltForm, TAltFormField } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
-import {
-  buildSheetSummary,
-  TSummaryBarItem,
-} from "./sheetSummary";
+import { buildSheetSummary, TSummaryBarItem } from "./sheetSummary";
 import { NO_PRINT_CLASS } from "utils/printArea";
 
 type Props = {
@@ -300,7 +298,7 @@ const SheetSummaryView = ({
             </span>
             <span className={style.sheetSummaryAverageLabel}>
               {summary.quiz.max != null
-                ? i18n.t("forms:summary.avgOf", { max: summary.quiz.max })
+                ? i18n.t(avgOfKey(summary.quiz.max), { max: summary.quiz.max })
                 : i18n.t("forms:summary.avg")}
             </span>
           </div>
@@ -340,7 +338,7 @@ const SheetSummaryView = ({
               </span>
               <span className={style.sheetSummaryAverageLabel}>
                 {summary.assessment.averageMax != null
-                  ? i18n.t("forms:summary.avgOfFinal", { max: summary.assessment.averageMax.toFixed(0) })
+                  ? i18n.t(avgOfFinalKey(summary.assessment.averageMax.toFixed(0)), { max: summary.assessment.averageMax.toFixed(0) })
                   : i18n.t("forms:summary.avgFinal")}
               </span>
             </div>

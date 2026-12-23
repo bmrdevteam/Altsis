@@ -22,6 +22,7 @@ import style from "./Index.module.scss";
 import { PROVIDER_INFO, TProvider } from "./providers";
 import { TPlatformAiAvailability, TSettingSource } from "types/academies";
 import { testSwitchedKey, testUseKey } from "./modelParticle";
+import { keyTestErrorText, modelListErrorText } from "./keyTestText";
 
 type Props = {
   academyData: any;
@@ -292,7 +293,7 @@ const AISettings = (props: Props) => {
 
     setIsTesting(true);
     try {
-      const { valid, error, suggestedModel, models } = await AIAPI.TestAiApiKey(
+      const { valid, error, errorKind, suggestedModel, models } = await AIAPI.TestAiApiKey(
         {
           data: { apiKey: apiKey.trim(), aiModel, provider: aiProvider },
         },
@@ -306,11 +307,10 @@ const AISettings = (props: Props) => {
           setModelNotice(i18n.t(testUseKey(suggestedModel), { model: suggestedModel }));
           alert(i18n.t(testSwitchedKey(suggestedModel), { model: suggestedModel }));
         } else {
-          alert(error ? i18n.t("owner:ai.test.validWith", { error }) : i18n.t("owner:ai.test.valid"));
+          alert(error ? i18n.t("owner:ai.test.validWith", { error: keyTestErrorText(error, errorKind) }) : i18n.t("owner:ai.test.valid"));
         }
       } else {
-        // 서버가 원인별 문구(키 오류/제공자 오류)를 준다. 모든 실패를 키 문제로 단정하지 않는다.
-        alert(error || i18n.t("owner:ai.test.invalid"));
+        alert(keyTestErrorText(error, errorKind) || i18n.t("owner:ai.test.invalid"));
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -365,7 +365,7 @@ const AISettings = (props: Props) => {
         return;
       }
 
-      const { models, error } = await AIAPI.ListAiModels({
+      const { models, error, code } = await AIAPI.ListAiModels({
         data: {
           apiKey: apiKey.trim() || undefined,
           academyId: props.academyData.academyId,
@@ -373,7 +373,7 @@ const AISettings = (props: Props) => {
         },
       });
       if (error) {
-        alert(error);
+        alert(modelListErrorText(error, code));
         return;
       }
       const list = models || [];

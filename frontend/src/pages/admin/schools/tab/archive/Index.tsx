@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useEffect, useState } from "react";
 
 import Table from "components/tableV2/Table";
@@ -11,8 +12,7 @@ import EditItemPopup from "./EditItemPopup";
 import useOpenItemFromUrl from "./useOpenItemFromUrl";
 
 import {
-  TSchoolFormArchive,
-  TSchoolFormArchiveItem,
+  TSchoolFormArchive, TSchoolFormArchiveItem,
   TDeletedSchoolFormArchive,
   AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES,
   authOptions,
@@ -184,7 +184,7 @@ function Archive(props: Props) {
         deletedFormArchive.map((item) => {
           return {
             ...item,
-            deletedAt: new Date(item.deletedAt).toLocaleDateString("ko-KR"),
+            deletedAt: new Date(item.deletedAt).toLocaleDateString(intlLocale()),
           };
         })
       );

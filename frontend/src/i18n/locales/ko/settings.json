@@ -84,7 +84,9 @@
       "remove": "빼기",
       "empty": "아직 고른 파일이 없습니다.",
       "pick": "파일 고르기",
-      "connect": "구글 드라이브 연결"
+      "connect": "구글 드라이브 연결",
+      "fullOne": "고른 파일은 {{n}}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.",
+      "fullMany": "고른 파일은 {{n}}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요."
     },
     "back": {
       "connectedDrive": "구글 드라이브를 연결했습니다. 「파일 고르기」로 Alter가 읽을 파일을 골라 주세요.",
@@ -297,6 +299,14 @@
       "formCaption": "양식으로 좁히기 (고르지 않으면 고른 보드의 모든 양식)",
       "senderCaption": "보낸 사람으로 좁히기 (고르지 않으면 누가 보내든)",
       "senderPlaceholder": "이름 또는 아이디"
+    },
+    "skip": {
+      "aiOff": "AI가 꺼져 있어 건너뛰었습니다.",
+      "usage": "오늘 사용량을 초과해 건너뛰었습니다.",
+      "notTeacher": "선생님이 아니어서 건너뛰었습니다.",
+      "userMissing": "사용자를 찾을 수 없어 건너뛰었습니다.",
+      "seasonMissing": "학기를 찾을 수 없어 건너뛰었습니다.",
+      "conditions": "실행 조건이 맞지 않아 건너뛰었습니다."
     }
   },
   "skill": {
@@ -376,7 +386,9 @@
       "prompt": "절차를 적어 주세요.",
       "promptMax": "절차는 {{n}}자까지입니다.",
       "tools": "도구를 하나 이상 고르세요.",
-      "toolsMax": "도구는 {{n}}개까지 고를 수 있습니다."
+      "toolsMax": "도구는 {{n}}개까지 고를 수 있습니다.",
+      "toolsMaxOne": "도구는 {{n}}개까지 고를 수 있습니다.",
+      "toolsMaxMany": "도구는 {{n}}개까지 고를 수 있습니다."
     },
     "importError": {
       "toolsNotLoaded": "도구 목록을 아직 불러오지 못했습니다.",
@@ -396,7 +408,9 @@
     "version": {
       "savedBy": "{{name}} 저장",
       "untitled": "이전 판"
-    }
+    },
+    "perUserOne": "스킬은 한 사람당 {{n}}개까지 만들 수 있습니다.",
+    "perUserMany": "스킬은 한 사람당 {{n}}개까지 만들 수 있습니다."
   },
   "notification": {
     "item": {

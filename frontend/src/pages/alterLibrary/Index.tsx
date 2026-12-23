@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { messageFromBody } from "hooks/_message";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import { MarkdownEditor, MarkdownViewer } from "components/markdown";
@@ -283,13 +284,13 @@ const AlterLibrary = () => {
       }
       if (seasonId) form.append("season", seasonId);
       form.append("school", schoolMongoId);
-      const { item, extractWarning } = await AIAPI.CAiLibraryUpload({
+      const { item, extractWarning, extractNotice } = await AIAPI.CAiLibraryUpload({
         query: queryBase(),
         data: form,
       });
       setItems((prev) => [item, ...prev.filter((i) => i._id !== item._id)]); guard.open(null);
       setPanel({ kind: "view", itemId: item._id });
-      if (extractWarning) alert(extractWarning);
+      if (extractWarning) alert(messageFromBody(extractNotice ?? { message: extractWarning }));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
