@@ -64,3 +64,10 @@ export const formViewAlterLabel = (
 /** 응답을 쓰지 않는 활동 화면의 요약 */
 export const formViewAlterSummary = (formTitle: string | undefined, isReview: boolean, count: number): string =>
   `활동 「${formTitle || "활동"}」 ${isReview ? "내 응답 보기" : "보기"} — 내가 제출한 응답 ${count}건. 이 화면에서는 응답을 쓰지 않습니다.`;
+
+/** 기록(시트) 화면의 이름 */
+export const sheetAlterLabel = (
+  boardName: string | undefined,
+  formTitle: string | undefined,
+  loaded: boolean
+): string => (loaded ? `${boardName ? `${boardName} · ` : ""}${formTitle || "응답 기록"}` : "응답 기록");
