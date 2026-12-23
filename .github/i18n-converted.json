@@ -244,7 +244,26 @@
     "frontend/src/pages/courses/tab/Mentoring/ImportEvaluationFromCsvPopup.tsx",
     "frontend/src/pages/courses/tab/Mentoring/SyllabusBoardCreatePanel.tsx",
     "frontend/src/pages/courses/tab/Mentoring/UsersTab.tsx",
-    "frontend/src/pages/courses/tab/Mentoring/useSyllabusAltBoard.ts"
+    "frontend/src/pages/courses/tab/Mentoring/useSyllabusAltBoard.ts",
+    "frontend/src/pages/courses/courseListStats.ts",
+    "frontend/src/pages/courses/table/MentoringTable.tsx",
+    "frontend/src/pages/courses/table/structureCourseRows.ts",
+    "frontend/src/pages/courses/useCourseTodos.ts",
+    "frontend/src/pages/courses/view/Add/Index.tsx",
+    "frontend/src/pages/courses/view/CourseCoverImage.tsx",
+    "frontend/src/pages/courses/view/CourseCoverImageEditor.tsx",
+    "frontend/src/pages/courses/view/CourseCoverImagePopup.tsx",
+    "frontend/src/pages/courses/view/CourseMetaInfo.tsx",
+    "frontend/src/pages/courses/view/Edit/Index.tsx",
+    "frontend/src/pages/courses/view/StatusPopup.tsx",
+    "frontend/src/pages/courses/view/ViewPopup.tsx",
+    "frontend/src/pages/courses/view/_components/ClassroomTimePopup.tsx",
+    "frontend/src/pages/courses/view/_components/MentoringTeacherPopup.tsx",
+    "frontend/src/pages/courses/view/_components/PastePopup.tsx",
+    "frontend/src/pages/courses/view/_components/SubjectSelect.tsx",
+    "frontend/src/pages/courses/view/_components/UpdatedEvaluationPopup.tsx",
+    "frontend/src/pages/courses/view/_components/mentorSelection.ts",
+    "frontend/src/pages/courses/view/_components/pasteSyllabusFilter.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -457,7 +476,11 @@
       "{{}} · 사용자",
       "수업 · 사용자",
       "수업 「{{}}」 수강생 {{}}명${ syllabus?.limit ?",
-      "{{}} · 평가"
+      "{{}} · 평가",
+      "수업 개설 · {{}}",
+      "수업 시간",
+      "수업 수정 · {{}}",
+      "수업 수정"
     ],
     "수업 화면의 탭 키·주소 해시(화면 문구 아님): 키와 이름을 나눔(pages/courses/courseTabKeys.ts) — 옛 한글 해시는 legacy로 계속 열림": [
       "/courses#개설%20수업",
@@ -481,7 +504,8 @@
       "다른 날 {{}}",
       "{{}}~{{}}",
       "· 미입력 {{}}",
-      "알 수 없는 ID ({{}}):{{}} {{}} {{}}"
+      "알 수 없는 ID ({{}}):{{}} {{}} {{}}",
+      "교사:{{}} {{}}"
     ],
     "태그가 섞인 문장을 한 문장으로 묶음(Trans) — 화면 글자는 같음(courses)": [
       "남았어요",
@@ -489,7 +513,11 @@
       "비어 있는 칸",
       "에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다.",
       "CSV의 평가값을",
-      "에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다. ID 열로 학생을 매칭합니다."
+      "에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다. ID 열로 학생을 매칭합니다.",
+      "을 변경하면 평가 정보가 변경될 수 있습니다.",
+      "을 변경할 수 없습니다.",
+      "수강 정원",
+      "을 수강생 수보다 작게 변경할 수 없습니다."
     ]
   }
 }

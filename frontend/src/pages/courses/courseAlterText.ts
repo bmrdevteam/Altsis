@@ -40,12 +40,12 @@ export const courseDraftAlterLabel = (mode: "add" | "edit", title: string): stri
 
 /** 수업 개설·수정 화면에서 쓰고 있는 기본 칸 */
 export const courseDraftAlterFields = (draft: {
-  title: unknown;
-  point: unknown;
-  classroom: unknown;
+  title: string;
+  point: string;
+  classroom: string;
   time: { label: string }[];
-  limit: unknown;
-}) => ({
+  limit: string;
+}): Record<string, string> => ({
   수업명: draft.title,
   학점: draft.point,
   "강의실": draft.classroom,

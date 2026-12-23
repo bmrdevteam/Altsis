@@ -284,5 +284,83 @@
     "hint": "Creating a board adds the Activities, Documents and Chat tabs.",
     "creating": "Creating...",
     "create": "Create course board"
+  },
+  "table": {
+    "fold": "Show less",
+    "more": "Show more",
+    "searchOf": "Search {{name}}",
+    "viewAll": "Show all",
+    "view10": "10 per page",
+    "view50": "50 per page",
+    "view100": "100 per page",
+    "view200": "200 per page",
+    "csv": "Download as CSV",
+    "json": "Download as JSON",
+    "add": "Add"
+  },
+  "cover": {
+    "badType": "This file type is not supported.",
+    "tooLarge": "Only photos of 5MB or less can be used.",
+    "upload": "Upload file",
+    "url": "Enter URL",
+    "imageUpload": "Upload image",
+    "apply": "Apply",
+    "placeholderColor": "Placeholder color",
+    "title": "Cover image"
+  },
+  "view": {
+    "classroom": "Room: {{v}}",
+    "time": "Time: {{v}}",
+    "point": "Credits: {{v}}",
+    "limit": "Capacity: {{v}}",
+    "owner": "Created by: {{v}}",
+    "teacher": "Teacher: {{v}}",
+    "status": "Status: {{v}}",
+    "students": "Students"
+  },
+  "draft": {
+    "confirmPaste": "Replace what you have written with the loaded syllabus?",
+    "addTitle": "Open a course",
+    "editTitle": "Edit syllabus",
+    "load": "Load a syllabus",
+    "author": "Author",
+    "pickRoomTime": "Choose room and time",
+    "needSubject": "Enter the subject.",
+    "needTitle": "Enter a title.",
+    "needTeacher": "Select a teacher.",
+    "needTime": "Select a time.",
+    "badPoint": "Enter credits as 0 or a positive number.",
+    "badLimit": "Enter capacity as 0 or a positive number.",
+    "create": "Create",
+    "updated": "Updated.",
+    "warnTitle": "When editing a syllabus that has students",
+    "warnSubject": "Changing the <b>subject</b> may change assessment information.",
+    "warnTime": "The <b>time</b> cannot be changed.",
+    "warnLimit": "<b>Capacity</b> cannot be set below the number of students."
+  },
+  "room": {
+    "released": "Released because {{classroom}} is already in use then: {{times}}",
+    "pick": "Choose room"
+  },
+  "mentorPopup": {
+    "title": "Select teachers"
+  },
+  "paste": {
+    "title": "Choose a syllabus to copy",
+    "scopeAria": "Syllabus scope",
+    "mine": "My syllabuses",
+    "school": "Whole school",
+    "year": "School year",
+    "term": "Season",
+    "search": "Course, creator, subject",
+    "subject": "Subject",
+    "ownerMe": "{{name}} (me)",
+    "me": "Me"
+  },
+  "updatedEval": {
+    "title": "Changed assessment items",
+    "type": "Type",
+    "before": "Before",
+    "after": "After"
   }
 }

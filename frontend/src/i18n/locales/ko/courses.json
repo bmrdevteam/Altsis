@@ -284,5 +284,83 @@
     "hint": "보드를 만들면 활동·문서·채팅 탭이 추가됩니다.",
     "creating": "생성 중...",
     "create": "수업 보드 만들기"
+  },
+  "table": {
+    "fold": "접기",
+    "more": "더보기",
+    "searchOf": "{{name}} 검색",
+    "viewAll": "전체 보기",
+    "view10": "10개씩 보기",
+    "view50": "50개씩 보기",
+    "view100": "100개씩 보기",
+    "view200": "200개씩 보기",
+    "csv": "CSV로 다운로드",
+    "json": "JSON으로 다운로드",
+    "add": "추가"
+  },
+  "cover": {
+    "badType": "지원되지 않는 파일 형식입니다.",
+    "tooLarge": "크기가 5MB 이하인 사진만 등록할 수 있습니다.",
+    "upload": "파일 업로드",
+    "url": "URL 입력",
+    "imageUpload": "이미지 업로드",
+    "apply": "적용",
+    "placeholderColor": "플레이스홀더 색상",
+    "title": "커버 이미지 설정"
+  },
+  "view": {
+    "classroom": "강의실: {{v}}",
+    "time": "시간: {{v}}",
+    "point": "학점: {{v}}",
+    "limit": "수강정원: {{v}}",
+    "owner": "개설자: {{v}}",
+    "teacher": "교사: {{v}}",
+    "status": "상태: {{v}}",
+    "students": "수강생 목록"
+  },
+  "draft": {
+    "confirmPaste": "써 둔 내용을 불러온 강의계획서로 바꿀까요?",
+    "addTitle": "수업 개설",
+    "editTitle": "강의계획서 수정",
+    "load": "강의계획서 불러오기",
+    "author": "작성자",
+    "pickRoomTime": "강의실 및 시간 선택",
+    "needSubject": "교과목을 입력해주세요.",
+    "needTitle": "제목을 입력해주세요.",
+    "needTeacher": "교사를 선택해주세요.",
+    "needTime": "시간을 선택해주세요.",
+    "badPoint": "학점을 0 또는 양수로 입력해주세요.",
+    "badLimit": "수강정원을 0 또는 양수로 입력해주세요.",
+    "create": "생성",
+    "updated": "수정되었습니다.",
+    "warnTitle": "수강생이 있는 강의계획서를 수정하는 경우",
+    "warnSubject": "<b>교과목</b>을 변경하면 평가 정보가 변경될 수 있습니다.",
+    "warnTime": "<b>시간</b>을 변경할 수 없습니다.",
+    "warnLimit": "<b>수강 정원</b>을 수강생 수보다 작게 변경할 수 없습니다."
+  },
+  "room": {
+    "released": "{{classroom}}에서 이미 쓰는 시간이라 풀었어요: {{times}}",
+    "pick": "강의실 선택"
+  },
+  "mentorPopup": {
+    "title": "교사 선택"
+  },
+  "paste": {
+    "title": "복사할 강의계획서 선택",
+    "scopeAria": "강의계획서 범위",
+    "mine": "내 강의계획서",
+    "school": "학교 전체",
+    "year": "학년도",
+    "term": "학기",
+    "search": "수업명, 개설자, 교과목",
+    "subject": "교과목",
+    "ownerMe": "{{name}} (나)",
+    "me": "나"
+  },
+  "updatedEval": {
+    "title": "수정된 평가 항목",
+    "type": "유형",
+    "before": "수정 전",
+    "after": "수정 후"
   }
 }
