@@ -1,3 +1,92 @@
 {
-  "_ns": "pages"
+  "archive": {
+    "title": "Records",
+    "empty": "No records available.",
+    "emptyInfo": "No information available.",
+    "askAdmin": "Please contact your school admin.",
+    "conflict": {
+      "blank": "(blank)",
+      "file": "File",
+      "blankRow": "(empty row)",
+      "rowRemoved": "Row removed",
+      "mine": "Mine",
+      "theirs": "Saved first",
+      "title": "Choose which to keep",
+      "titleOf": "Choose which to keep · {{name}}",
+      "row": "Row"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "badForm": "Invalid form.",
+    "pickStudents": "Select students",
+    "studentsChange": "{{n}} students · Change",
+    "removeOf": "Remove {{name}}",
+    "listViewSettings": "Record list view settings",
+    "searchNameField": "Search name or field value",
+    "search": "Search",
+    "select": "Select",
+    "gradeFilter": "Student grade filter",
+    "searchStudent": "Search name, ID, group, homeroom",
+    "col": {
+      "grade": "Grade",
+      "name": "Name",
+      "group": "Group",
+      "teacher": "Homeroom teacher",
+      "subTeacher": "Assistant homeroom teacher",
+      "edit": "Edit"
+    },
+    "access": {
+      "trashed": "The record form “{{label}}” is in the trash. Restore or permanently delete it from the trash in School admin › Records.",
+      "missing": "The record form “{{label}}” was not found. Check its name in School admin › Records.",
+      "denied": "You don't have access."
+    },
+    "bulk": {
+      "unlocked": "The bulk upload lock was released. Please start again.",
+      "inProgress": "Bulk upload in progress"
+    },
+    "pickStudentFirst": "Select students first",
+    "editByExcel": "Edit with Excel file",
+    "saveChangesN": "Save changes ({{n}})",
+    "saveChanges": "Save changes",
+    "bulkApplyNote": "※ Values entered without selecting a name apply to all users.",
+    "saving": "Saving…",
+    "savedCount": "Saved (success: {{ok}}, failed: {{fail}})",
+    "saved": "Saved.",
+    "saveFailed": "Failed to save.",
+    "unsaved": "Some items were not saved.",
+    "badFileType": "Unsupported file type.",
+    "fileTooBig": "Only files of 5MB or less can be uploaded.",
+    "change": "Change",
+    "delete": "Delete",
+    "upload": "Upload",
+    "excel": {
+      "help1": "Download the <b>template</b>.",
+      "help2": "The first row holds the form fields.",
+      "help3": "The second row describes each field's format.",
+      "help4": "Changes apply from the third row.",
+      "helpDeleteRow": "Delete a row to delete its record.",
+      "helpLock": "Keep this window open while editing the file so others can't save. Closing it releases the lock.",
+      "helpAddRow": "Add a row to add a record.",
+      "helpCopyKey": "Copy the student keys (#_id, #학년, #이름, #ID) along with the new record.",
+      "helpSecondSheet": "If a student's keys are not on the first sheet, find them on the second sheet.",
+      "helpKeyFixed": "Student keys (#_id, #학년, #이름, #ID) can't be edited.",
+      "helpNoFile": "File and photo fields can't be edited with an Excel file.",
+      "pickFile": "Select a file.",
+      "help": "Help",
+      "download": "Download template",
+      "fileChange": "Change file",
+      "fileSelect": "Select file",
+      "noFile": "No file selected.",
+      "create": "Create",
+      "registerInfo": "You can register academy users to the school.",
+      "createUser": "Create user"
+    }
+  },
+  "archiveViewer": {
+    "children": "Children",
+    "noChildren": "No linked children.",
+    "emptyTitle": "No records yet",
+    "emptyDesc": "Anything recorded in ‘{{title}}’ will show up here.",
+    "noResult": "No records match ‘{{keyword}}’"
+  }
 }

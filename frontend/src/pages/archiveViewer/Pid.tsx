@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -32,7 +33,7 @@ const ArchiveField = (props: Props) => {
         !auth ||
         auth === "undefined"
       ) {
-        alert("접근 권한이 없습니다.");
+        alert(i18n.t("pages:archive.access.denied"));
         navigate("/");
         return;
       }

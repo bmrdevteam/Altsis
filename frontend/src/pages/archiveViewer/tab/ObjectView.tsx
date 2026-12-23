@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import { autoGrow } from "utils/autoGrow";
@@ -108,7 +109,7 @@ const One = (props: Props) => {
       setRefresh(true);
     }
     checkForChanges();
-    setUpdatingLogs(saved ? [] : ["저장에 실패했습니다."]);
+    setUpdatingLogs(saved ? [] : [i18n.t("pages:archive.saveFailed")]);
   };
 
   /** 올린 파일을 칸에 넣고 바로 저장한다. 올리지 못했으면(형식·크기) 있던 파일을 그대로 둔다. */
@@ -134,11 +135,11 @@ const One = (props: Props) => {
   ) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (!e.target.files[0].type.match(correntFormFileImage)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
     if (e.target.files[0].size > 5 * 1024 * 1024) {
-      alert("크기가 5MB 이하인 파일만 등록할 수 있습니다.");
+      alert(i18n.t("pages:archive.fileTooBig"));
       return;
     }
 
@@ -156,11 +157,11 @@ const One = (props: Props) => {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (!e.target.files[0].type.match(correctFormFile)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
     if (e.target.files[0].size > 5 * 1024 * 1024) {
-      alert("크기가 5MB 이하인 파일만 등록할 수 있습니다.");
+      alert(i18n.t("pages:archive.fileTooBig"));
       return;
     }
 
@@ -281,7 +282,7 @@ const One = (props: Props) => {
                       fileInput[label].current.click();
                     }}
                   >
-                    변경
+                    {i18n.t("pages:archive.change")}
                   </Button>
                   <input
                     type="file"
@@ -304,7 +305,7 @@ const One = (props: Props) => {
                     setIsUpdating(true);
                   }}
                 >
-                  삭제
+                  {i18n.t("pages:archive.delete")}
                 </Button>
               </div>
             )}
@@ -347,7 +348,7 @@ const One = (props: Props) => {
                     fileInput[label].current.click();
                   }}
                 >
-                  업로드
+                  {i18n.t("pages:archive.upload")}
                 </Button>
                 <input
                   type="file"
@@ -475,7 +476,7 @@ const One = (props: Props) => {
                       fileInput[label].current.click();
                     }}
                   >
-                    변경
+                    {i18n.t("pages:archive.change")}
                   </Button>
                   <input
                     type="file"
@@ -498,7 +499,7 @@ const One = (props: Props) => {
                     setIsUpdating(true);
                   }}
                 >
-                  삭제
+                  {i18n.t("pages:archive.delete")}
                 </Button>
               </div>
             )}
@@ -541,7 +542,7 @@ const One = (props: Props) => {
                     fileInput[label].current.click();
                   }}
                 >
-                  업로드
+                  {i18n.t("pages:archive.upload")}
                 </Button>
                 <input
                   type="file"
@@ -580,7 +581,7 @@ const One = (props: Props) => {
             setIsUpdating(true);
           }}
         >
-          변경 사항 저장
+          {i18n.t("pages:archive.saveChanges")}
         </Button>
       )}
       <div className={style.content} style={{ paddingBottom: "24px" }}>
@@ -606,7 +607,7 @@ const One = (props: Props) => {
         <Popup setState={setIsUpdatePopupActive} contentScroll closeBtn>
           <div>
             <p>
-              {isUpdating ? "저장 중입니다." : `저장이 완료되었습니다.`}
+              {isUpdating ? i18n.t("pages:archive.saving") : i18n.t("pages:archive.saved")}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -618,7 +619,7 @@ const One = (props: Props) => {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
+                title={i18n.t("pages:archive.unsaved")}
                 description={updatingLogs.join("\n")}
               />
             )}
