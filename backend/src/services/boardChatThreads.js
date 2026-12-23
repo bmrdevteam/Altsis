@@ -10,6 +10,7 @@ import { signUrlForView } from "../_s3/fileBucket.js";
 import { serializeReactions } from "./chatMessageExtras.js";
 import { findMentionedParticipants } from "./boardChatWorkspace.js";
 import { sendChatWebPushes } from "./webPush.js";
+import { boardChatPushTitles } from "../notices/boardChatPush.js";
 
 /** 답글 최대 길이 (보내기·고치기와 같다) */
 export const MAX_THREAD_REPLY_LENGTH = 5000;
@@ -114,9 +115,6 @@ export const threadFollowers = (room, involvedUserIds, senderId) => {
   );
 };
 
-const roomLabelOf = (board, room) =>
-  room.isGeneral ? board.name || "보드 채팅" : `${board.name || "보드"} · ${room.name || "팀방"}`;
-
 /**
  * 답글 푸시. 멘션된 사람에게는 "언급", 스레드에 참여한 사람에게는 "스레드 답글" 제목으로 보낸다.
  * 이 방 알림을 끈 사람은 멘션될 때만 받는다. 나머지 방 사람에게는 보내지 않는다.
@@ -124,11 +122,11 @@ const roomLabelOf = (board, room) =>
 export const sendThreadReplyPushes = ({ academyId, board, room, sender, followers, content }) => {
   const mentioned = findMentionedParticipants(content, room.participants, sender._id);
   const mentionedIds = new Set(mentioned.map((p) => String(p.user)));
-  const label = roomLabelOf(board, room);
+  const titles = boardChatPushTitles(board, room, sender);
   const groups = [
-    { title: `${sender.userName}님이 회원님을 언급했어요 · ${label}`, list: mentioned },
+    { title: titles.mention, list: mentioned },
     {
-      title: `${sender.userName}님의 스레드 답글 · ${label}`,
+      title: titles.threadReply,
       list: (followers || []).filter((p) => !mentionedIds.has(String(p.user)) && p.isMuted !== true),
     },
   ];

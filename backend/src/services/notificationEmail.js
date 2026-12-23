@@ -22,7 +22,7 @@ import { getPlatformSettings } from "./platformSettings.js";
 import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
 import { chromeText } from "../notices/chrome.js";
 import { renderNotice } from "../notices/render.js";
-import { resolveLocale } from "../utils/locale.js";
+import { DEFAULT_LOCALE, resolveLocale } from "../utils/locale.js";
 import {
   buildNotificationEmail,
   escapeHtml,
@@ -343,17 +343,18 @@ export const requireAcademyEmailReady = async (academyId) => {
  * 소유자 기본 SMTP 테스트 발송.
  * @param {object} smtp
  * @param {string} toEmail
+ * @param {"ko"|"en"} [locale] - 보내는 소유자의 화면 언어(services/creatorLocale.js의 localeOfUser). 없으면 한국어
  */
-export const sendPlatformTestEmail = async (smtp, toEmail) => {
+export const sendPlatformTestEmail = async (smtp, toEmail, locale = DEFAULT_LOCALE) => {
   if (!isSmtpConfigured(smtp)) throw new Error("EMAIL_SMTP_NOT_CONFIGURED");
   if (!toEmail || !EMAIL_PATTERN.test(toEmail)) {
     throw new Error("EMAIL_ADDRESS_MISSING");
   }
   const built = buildNotificationEmail({
-    title: "[Altsis] 기본 메일 테스트",
-    description:
-      "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
-    category: "테스트",
+    title: chromeText(locale, "mail.platformTestTitle"),
+    description: chromeText(locale, "mail.platformTestBody"),
+    category: chromeText(locale, "mail.testCategory"),
+    locale,
   });
   await sendMail(smtp, { to: toEmail, ...built });
   return { sent: true };
