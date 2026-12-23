@@ -7,6 +7,7 @@
  */
 
 import i18n from "i18n";
+import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import useDatabase from "hooks/useDatabase";
 import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
 import {
@@ -6819,16 +6820,15 @@ export default function useAPIv2() {
       DAltFormFavoriteByForm,
     },
     AltSheetRowAPI: {
-      CAltSheetRow,
+      // 응답·승인·채점을 쓰면 할 일 수를 다시 읽게 알린다(#2663, schoolTodosCache.todosChanged)
+      CAltSheetRow: afterRowWrite(CAltSheetRow),
       CAltSheetRowDraft,
-      RAltSheetRow,
-      RAltSheetRows,
-      RAltSheetRowMy,
-      UAltSheetRow,
-      UAltSheetRowAssessment,
-      DAltSheetRow,
-      CAltSheetRowsBulk,
-      UAltSheetRowsBulkApprove,
+      RAltSheetRow, RAltSheetRows, RAltSheetRowMy,
+      UAltSheetRow: afterRowWrite(UAltSheetRow),
+      UAltSheetRowAssessment: afterRowWrite(UAltSheetRowAssessment),
+      DAltSheetRow: afterRowWrite(DAltSheetRow),
+      CAltSheetRowsBulk: afterRowWrite(CAltSheetRowsBulk),
+      UAltSheetRowsBulkApprove: afterRowWrite(UAltSheetRowsBulkApprove),
       RAltSheetRowSubmissionStatus,
       CAltSheetRowSendReminder,
       RAltSheetRowCount,
