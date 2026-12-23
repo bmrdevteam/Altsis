@@ -663,10 +663,9 @@ const findResetMailer = async (academyId) => {
   if (!academy) return null;
   const { smtp } = resolveAcademySmtp(academy, await getPlatformSettings());
   if (!smtp) return null;
-  return {
-    academyName: academy.academyName,
-    send: (mail) => sendAccountEmail(smtp, mail),
-  };
+  // academy는 받는 사람의 언어를 정하는 데 쓴다(스위치 i18nEnabled·기본 언어).
+  const send = (mail) => sendAccountEmail(smtp, mail);
+  return { academyName: academy.academyName, academy, send };
 };
 
 /**
@@ -690,7 +689,7 @@ export const requestPasswordReset = async (req, res) => {
       userId,
       origin: process.env["URL"]?.trim() || null,
       findUser: (id) =>
-        User(academyId).findOne({ userId: id }).select("_id userName email isActive").lean(),
+        User(academyId).findOne({ userId: id }).select("_id userName email isActive locale").lean(),
       findMailer: () => findResetMailer(academyId),
       store: passwordResetStore,
     });
