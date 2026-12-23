@@ -71,11 +71,47 @@ export const stripComments = (text) => {
       i = end < 0 ? source.length : end + 2;
       continue;
     }
+    if (ch === "/" && startsRegex(out)) {
+      // 정규식 글자(/…/): 안의 따옴표·백틱을 문자열 시작으로 읽지 않게 통째로 넘긴다.
+      const end = regexEnd(source, i);
+      if (end > i) {
+        out += source.slice(i, end);
+        i = end;
+        continue;
+      }
+    }
     if (ch === '"' || ch === "'" || ch === "`") quote = ch;
     out += ch;
     i += 1;
   }
   return out;
+};
+
+/** 여기서 시작하는 `/`가 나눗셈이 아니라 정규식의 시작인가: 앞이 비었거나 연산자·여는 괄호일 때. */
+const startsRegex = (before) => {
+  const prev = before.trimEnd().slice(-1);
+  return prev === "" || "(,=:[!&|?{};+-*%<>~^".includes(prev) || /\breturn$/.test(before.trimEnd());
+};
+
+/** 정규식 글자가 끝나는 자리(닫는 `/`와 플래그 다음). 같은 줄에서 닫히지 않으면 -1. */
+const regexEnd = (source, start) => {
+  let inClass = false;
+  for (let i = start + 1; i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === "\n") return -1;
+    if (ch === "\\") {
+      i += 1;
+      continue;
+    }
+    if (ch === "[") inClass = true;
+    else if (ch === "]") inClass = false;
+    else if (ch === "/" && !inClass) {
+      let end = i + 1;
+      while (/[a-z]/.test(source[end] || "")) end += 1;
+      return end;
+    }
+  }
+  return -1;
 };
 
 const STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
@@ -135,6 +171,18 @@ export const isConvertedSource = (file, paths) =>
  * @param {string[]} [allowRemoved] 일부러 없앤 문구
  */
 export const missingFromDictionary = (removed, dictionaryValues, allowRemoved = []) => {
-  const known = new Set([...dictionaryValues, ...allowRemoved].map(normalizeText));
+  const known = new Set([...dictionaryValues.flatMap(dictionaryForms), ...allowRemoved.map(normalizeText)]);
   return removed.filter((value) => !known.has(value));
+};
+
+/**
+ * 사전의 한 문구가 코드에서 가질 수 있던 모양들.
+ * 사전은 꾸밈 태그와 변수를 한 문장에 담지만(「<b>{{title}}</b> 양식을 삭제할까요?」),
+ * 코드에서는 태그 안팎이 따로 떨어진 글자였다(「양식을 삭제할까요?」). 태그를 떼고, 양 끝의 변수 자리도 뗀 모양까지 같은 문구로 본다.
+ */
+const dictionaryForms = (value) => {
+  const whole = normalizeText(value);
+  const tagless = normalizeText(String(value).replace(/<\/?[a-zA-Z][\w-]*\s*\/?>/g, " "));
+  const trimmed = tagless.replace(/^(\{\{\}\}\s*)+|(\s*\{\{\}\})+$/g, "").trim();
+  return [whole, tagless, trimmed];
 };

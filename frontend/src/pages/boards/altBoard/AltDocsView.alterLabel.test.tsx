@@ -2,6 +2,7 @@
  * #708: 수업 화면의 문서 탭은 Alter 문맥 줄에 「보드」를 섞지 않고 「수업명 · 문서」로 보인다.
  * 보드 화면의 문서 탭은 그대로 「보드 · 보드명 · 문서」다.
  */
+import { MemoryRouter } from "react-router-dom";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import AltDocsView from "./AltDocsView";
@@ -36,7 +37,11 @@ const shown = async (inCourse?: boolean) => {
   summaries.length = 0;
   const root = createRoot(document.createElement("div"));
   await act(async () => {
-    root.render(<AltDocsView board={board} inCourse={inCourse} />);
+    root.render(
+      <MemoryRouter>
+        <AltDocsView board={board} inCourse={inCourse} />
+      </MemoryRouter>
+    );
   });
   act(() => root.unmount());
   return labels[labels.length - 1];

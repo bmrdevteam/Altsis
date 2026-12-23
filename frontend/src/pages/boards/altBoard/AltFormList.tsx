@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "react-i18next";
+import { formatDateTime } from "i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
@@ -15,6 +17,7 @@ import PendingApprovalsPanel from "./PendingApprovalsPanel";
 import { FilterCollapseToggle } from "../CollapsibleFilterBar";
 import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
 import ActivityListFilterBar, {
+  ACTIVITY_LIST_SORTS,
   TActivityListSort,
   TActivityViewCounts,
   TActivityViewFilter,
@@ -94,31 +97,13 @@ const formMatchesStatus = (
   return true;
 };
 
-const formatDateTime = (dateStr: string) =>
-  new Date(dateStr).toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
 const ACTIVITY_LIST_SORT_KEY = "activityListSort";
-const VALID_ACTIVITY_LIST_SORTS: TActivityListSort[] = [
-  "default",
-  "title",
-  "updatedAt",
-  "createdAt",
-  "closeAt",
-  "openAt",
-];
-
 const readStoredActivityListSort = (): TActivityListSort => {
   try {
     const stored = localStorage.getItem(
       ACTIVITY_LIST_SORT_KEY
     ) as TActivityListSort;
-    return VALID_ACTIVITY_LIST_SORTS.includes(stored) ? stored : "default";
+    return ACTIVITY_LIST_SORTS.includes(stored) ? stored : "default";
   } catch {
     return "default";
   }
@@ -164,6 +149,7 @@ const AltFormList = ({
   onPendingApprovalCountChange,
   onGradeTodoCountChange,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { AltFormAPI, AltFormFavoriteAPI, AltSheetRowAPI } = useAPIv2();
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
@@ -479,7 +465,7 @@ const AltFormList = ({
   if (!myRole) {
     return (
       <div className={style.emptyState}>
-        이 보드의 활동에 접근할 권한이 없습니다.
+        {t("activity.noAccess")}
       </div>
     );
   }
@@ -630,14 +616,14 @@ const AltFormList = ({
                 <span
                   className={`${style.formCardBadge} ${style.formCardTypeQuiz}`}
                 >
-                  퀴즈
+                  {t("activity.typeQuiz")}
                 </span>
               )}
               {form.settings.assessmentMode && (
                 <span
                   className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
                 >
-                  평가
+                  {t("activity.typeAssessment")}
                 </span>
               )}
               {renderSubmitBadge(form)}
@@ -651,14 +637,18 @@ const AltFormList = ({
                       onViewDrafts(form._id);
                     }}
                   >
-                    작성 중
+                    {t("activity.writing")}
                   </button>
                 ) : (
-                  <span className={style.formCardHint}>작성 중</span>
+                  <span className={style.formCardHint}>{t("activity.writing")}</span>
                 )
               )}
               {form.settings.openAt && period === "scheduled" && (
-                <span>시작: {formatDateTime(form.settings.openAt)}</span>
+                <span>
+                  {t("activity.startsAt", {
+                    time: formatDateTime(form.settings.openAt),
+                  })}
+                </span>
               )}
               {deadlineLabel && (
                 <span
@@ -675,7 +665,7 @@ const AltFormList = ({
                 <span
                   className={`${style.formCardResponseCount} ${style.modernOnly}`}
                 >
-                  응답 <strong>{form.responseCount ?? 0}</strong>
+                  {t("activity.responses")} <strong>{form.responseCount ?? 0}</strong>
                 </span>
               )}
               {form.mySubmitted &&
@@ -683,7 +673,7 @@ const AltFormList = ({
                 getRequiredResponseCount(form) == null &&
                 period === "open" &&
                 !isDirect && (
-                  <span className={style.formCardHint}>추가 제출 가능</span>
+                  <span className={style.formCardHint}>{t("activity.canSubmitMore")}</span>
                 )}
             </div>
           </div>
@@ -698,8 +688,8 @@ const AltFormList = ({
               e.stopPropagation();
               handleTogglePin(form);
             }}
-            title={pinned ? "고정 해제" : "상단에 고정"}
-            aria-label={pinned ? "고정 해제" : "상단에 고정"}
+            title={pinned ? t("list.unpin") : t("list.pin")}
+            aria-label={pinned ? t("list.unpin") : t("list.pin")}
             aria-pressed={pinned}
           >
             <Svg type="pin" width="16px" height="16px" />
@@ -708,7 +698,7 @@ const AltFormList = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="응답 작성"
+              title={t("activity.respond")}
               onClick={() => onRespondForm(form._id)}
             >
               <Svg type="write" width="20px" height="20px" />
@@ -718,7 +708,7 @@ const AltFormList = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="내 응답 보기"
+              title={t("activity.viewMine")}
               onClick={() => onViewMyResponses?.(form._id)}
             >
               <Svg type="menuBook" width="20px" height="20px" />
@@ -728,7 +718,7 @@ const AltFormList = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="양식 수정"
+              title={t("activity.edit")}
               onClick={() => onFormClick(form)}
             >
               <Svg type="settings" width="20px" height="20px" />
@@ -738,11 +728,13 @@ const AltFormList = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="기록 보기"
+              title={t("activity.records")}
               aria-label={
                 (form.unreadResponseCount ?? 0) > 0
-                  ? `기록 보기, 미확인 응답 ${form.unreadResponseCount}건`
-                  : "기록 보기"
+                  ? t("activity.recordsUnread", {
+                      count: form.unreadResponseCount,
+                    })
+                  : t("activity.records")
               }
               onClick={() => onOpenSheet!(form._id)}
             >
@@ -761,7 +753,7 @@ const AltFormList = ({
               <button
                 type="button"
                 className={style.formCardIconBtn}
-                title="더보기"
+                title={t("activity.more")}
                 onClick={() => {
                   setActionMenu(actionMenu === form._id ? null : form._id);
                 }}
@@ -780,7 +772,7 @@ const AltFormList = ({
                       }}
                     >
                       <Svg type="link" width="16px" height="16px" />
-                      링크 복사
+                      {t("activity.copyLink")}
                     </div>
                   )}
                   <div
@@ -791,7 +783,7 @@ const AltFormList = ({
                     }}
                   >
                     <Svg type="download" width="16px" height="16px" />
-                    다운로드
+                    {t("activity.download")}
                   </div>
                   <div
                     className={style.formActionItem}
@@ -801,7 +793,7 @@ const AltFormList = ({
                     }}
                   >
                     <Svg type="copy" width="16px" height="16px" />
-                    복제
+                    {t("activity.duplicate")}
                   </div>
                   {hasPreRegFields(form) && (
                     <div
@@ -813,7 +805,7 @@ const AltFormList = ({
                       }}
                     >
                       <Svg type="grid" width="16px" height="16px" />
-                      조합 생성
+                      {t("activity.combos")}
                     </div>
                   )}
                   {form.isDraft ? (
@@ -835,7 +827,7 @@ const AltFormList = ({
                         }}
                       >
                         <Svg type="unarchive" width="16px" height="16px" />
-                        공개
+                        {t("activity.publish")}
                       </div>
                       <div
                         className={`${style.formActionItem} ${style.formActionItemDanger}`}
@@ -846,7 +838,7 @@ const AltFormList = ({
                         }}
                       >
                         <Svg type="trash" width="16px" height="16px" />
-                        삭제
+                        {t("activity.delete")}
                       </div>
                     </>
                   ) : (
@@ -867,7 +859,7 @@ const AltFormList = ({
                       }}
                     >
                       <Svg type="archive" width="16px" height="16px" />
-                      비공개로
+                      {t("activity.unpublish")}
                     </div>
                   )}
                 </div>
@@ -899,7 +891,7 @@ const AltFormList = ({
             <div
               key={`grade_${item.formId}`}
               className={`${style.formCard} ${style.formCardInteractive}`}
-              title="채점하기"
+              title={t("todo.grade")}
               onClick={() => onOpenSheet?.(item.formId)}
               role="button"
               tabIndex={0}
@@ -923,12 +915,14 @@ const AltFormList = ({
                     <span
                       className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
                     >
-                      평가
+                      {t("activity.typeAssessment")}
                     </span>
                     <span
                       className={`${style.formCardBadge} ${style.badgePending}`}
                     >
-                      채점 대기{pending > 0 ? ` ${pending}건` : ""}
+                      {pending > 0
+                        ? t("todo.gradePendingCount", { count: pending })
+                        : t("todo.gradePending")}
                     </span>
                   </div>
                 </div>
@@ -952,14 +946,14 @@ const AltFormList = ({
         }}
       />
       {!approvalsSettled ? (
-        <div className={style.emptyState}>불러오는 중...</div>
+        <div className={style.emptyState}>{t("activity.loading")}</div>
       ) : (
       // 「할 일」 칩을 골라도 활동 칸(검색·칩·정렬)은 남겨 다른 칩으로 돌아갈 수 있게 한다.
       // 목록만 숨긴다.
       <section className={style.formSectionPanel}>
         <div className={style.formSectionHeaderStatic}>
           <div className={style.formSectionHeaderMain}>
-            <h3 className={style.formSectionTitle}>활동</h3>
+            <h3 className={style.formSectionTitle}>{t("activity.title")}</h3>
             <span className={style.formSectionCount}>
               {filteredActivityForms.length}
             </span>
@@ -967,21 +961,21 @@ const AltFormList = ({
           {!isModernStyle && (
             <div className={style.formSectionStats}>
               <span>
-                제출완료 <strong>{submitStats.done}</strong>
+                {t("activity.stat.done")} <strong>{submitStats.done}</strong>
               </span>
               {submitStats.scheduled > 0 && (
                 <span>
-                  예정 <strong>{submitStats.scheduled}</strong>
+                  {t("activity.stat.scheduled")} <strong>{submitStats.scheduled}</strong>
                 </span>
               )}
               {canManage && submitStats.closed > 0 && (
                 <span>
-                  마감 <strong>{submitStats.closed}</strong>
+                  {t("activity.stat.closed")} <strong>{submitStats.closed}</strong>
                 </span>
               )}
               {manageStats && (
                 <span>
-                  총 응답 <strong>{manageStats.responseSum}</strong>
+                  {t("activity.stat.total")} <strong>{manageStats.responseSum}</strong>
                 </span>
               )}
             </div>
@@ -1003,14 +997,14 @@ const AltFormList = ({
                   <button
                     type="button"
                     className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-                    title="활동 만들기"
-                    aria-label="활동 만들기"
+                    title={t("activity.create")}
+                    aria-label={t("activity.create")}
                     aria-haspopup="menu"
                     aria-expanded={createMenuOpen}
                     onClick={() => setCreateMenuOpen((open) => !open)}
                   >
                     <Svg type="plus" width="20px" height="20px" />
-                    <span className={style.modernOnly}>활동 만들기</span>
+                    <span className={style.modernOnly}>{t("activity.create")}</span>
                   </button>
                   {createMenuOpen && (
                     <div className={style.formActionMenu} role="menu">
@@ -1024,7 +1018,7 @@ const AltFormList = ({
                         }}
                       >
                         <Svg type="plus" width="16px" height="16px" />
-                        새로 만들기
+                        {t("activity.createNew")}
                       </button>
                       <button
                         type="button"
@@ -1036,7 +1030,7 @@ const AltFormList = ({
                         }}
                       >
                         <Svg type="upload" width="16px" height="16px" />
-                        파일로 만들기 (JSON)
+                        {t("activity.createFromFile")}
                       </button>
                     </div>
                   )}
@@ -1067,8 +1061,8 @@ const AltFormList = ({
           {!showActivity ? null : filteredActivityForms.length === 0 ? (
             <div className={style.emptyState}>
               {hasActivityFilters
-                ? "조건에 맞는 활동이 없습니다."
-                : "활동이 없습니다."}
+                ? t("activity.emptyFiltered")
+                : t("activity.empty")}
             </div>
           ) : (
             <div className={style.formCardList}>
@@ -1085,7 +1079,7 @@ const AltFormList = ({
                     >
                       <Svg type="pin" width="12px" height="12px" />
                     </span>
-                    고정 · {pinnedActivityForms.length}
+                    {t("list.pinned", { count: pinnedActivityForms.length })}
                   </div>
                   {pinnedActivityForms.map(renderActivityCard)}
                 </div>
@@ -1093,8 +1087,8 @@ const AltFormList = ({
               {unpinnedGroups &&
                 (
                   [
-                    ["지금 활동", unpinnedGroups.current],
-                    ["지난 활동", unpinnedGroups.past],
+                    [t("activity.groupCurrent"), unpinnedGroups.current],
+                    [t("activity.groupPast"), unpinnedGroups.past],
                   ] as const
                 ).map(([label, group]) =>
                   group.length > 0 ? (
@@ -1121,7 +1115,7 @@ const AltFormList = ({
                       role="heading"
                       aria-level={4}
                     >
-                      전체 · {unpinnedActivityForms.length}
+                      {t("list.all", { count: unpinnedActivityForms.length })}
                     </div>
                   )}
                   {unpinnedActivityForms.map(renderActivityCard)}
@@ -1143,7 +1137,7 @@ const AltFormList = ({
 
       {deleteForm && (
         <Popup
-          title="양식 삭제"
+          title={t("activity.deleteTitle")}
           setState={(v: boolean) => {
             if (!v && !isDeleting) setDeleteForm(null);
           }}
@@ -1162,7 +1156,7 @@ const AltFormList = ({
                 onClick={() => setDeleteForm(null)}
                 disabled={isDeleting}
               >
-                취소
+                {t("activity.cancel")}
               </Button>
               <Button
                 type="ghost"
@@ -1170,7 +1164,7 @@ const AltFormList = ({
                 disabled={isDeleting}
                 style={{ color: "var(--status-error)" }}
               >
-                {isDeleting ? "삭제 중..." : "삭제"}
+                {isDeleting ? t("activity.deleting") : t("activity.delete")}
               </Button>
             </div>
           }
@@ -1187,13 +1181,17 @@ const AltFormList = ({
                 fontWeight: 600,
               }}
             >
-              경고: 삭제하면 복구할 수 없습니다.
+              {t("activity.deleteWarning")}
             </div>
-            <strong>{deleteForm.title}</strong> 양식을 정말 삭제하시겠습니까?
+            <Trans
+              t={t}
+              i18nKey="activity.deleteConfirm"
+              values={{ title: deleteForm.title }}
+              components={{ b: <strong /> }}
+            />
             <br />
             <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-              연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수
-              없습니다.
+              {t("activity.deleteNote")}
             </span>
           </div>
         </Popup>

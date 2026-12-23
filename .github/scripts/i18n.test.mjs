@@ -96,3 +96,20 @@ test("JSX 본문에 낀 식은 변수 자리로 읽는다", () => {
     []
   );
 });
+
+test("꾸밈 태그와 양 끝 변수는 같은 문구로 본다", () => {
+  const dictionary = ["<b>{{title}}</b> 양식을 정말 삭제하시겠습니까?"];
+  assert.deepEqual(missingFromDictionary(["양식을 정말 삭제하시겠습니까?"], dictionary), []);
+  assert.deepEqual(missingFromDictionary(["양식을 삭제하시겠습니까?"], dictionary), ["양식을 삭제하시겠습니까?"]);
+});
+
+test("정규식 안의 백틱·따옴표를 문자열 시작으로 읽지 않는다", () => {
+  const source = [
+    "const plain = (text) =>",
+    "  text.replace(/[*_~`\\\\]/g, \"\").replace(/\\s+/g, \" \");",
+    "/** 본문 맨 앞의 큰 제목 한 줄: `# 제목` */",
+    "const half = total / 2; // 나눗셈은 정규식이 아니다",
+    "const label = \"제목 없음\";",
+  ].join("\n");
+  assert.deepEqual(koreanStrings(source), ["제목 없음"]);
+});

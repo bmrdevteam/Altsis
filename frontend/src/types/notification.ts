@@ -43,6 +43,8 @@ export type TNotification = {
   title: string;
   description?: string;
   date: Date;
+  /** 알림이 생긴 실제 시각. 시간 표시는 date보다 이것을 먼저 쓴다(utils/notificationFormat.ts) */
+  createdAt?: Date | string;
   notificationType?: TNotificationType;
   relatedEntity?: TRelatedEntity;
   autoDeleteOnCheck?: boolean;
