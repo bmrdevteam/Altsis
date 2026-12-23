@@ -1,4 +1,31 @@
 {
+  "chrome": {
+    "push": {
+      "tapToOpen": "Tap to view this notification.",
+      "chatTitle": "New message",
+      "chatBody": "You have a new chat message.",
+      "groupChat": "Group chat",
+      "testTitle": "Altsis test notification",
+      "testBody": "Lock screen notifications are set up correctly."
+    },
+    "mail": {
+      "school": "School",
+      "board": "Board",
+      "form": "Form",
+      "notice": "Notification",
+      "open": "Open in app",
+      "footer": "This email is an Altsis notification. You can change what you receive in the app settings.",
+      "testTitle": "[Altsis] Email notification test",
+      "testBody": "Academy email notifications are set up correctly. This is a test email.",
+      "testCategory": "Test"
+    },
+    "reset": {
+      "subject": "[{{academyName}}] Reset your password",
+      "intro": "Hi {{userName}}, you can set a new password at the link below.",
+      "link": "Set a new password",
+      "note": "The link works once, for 30 minutes. If you didn't request this, ignore this email."
+    }
+  },
   "cat": {
     "classInvitation": "Course invitation",
     "classCancellation": "Course cancellation",

@@ -1,4 +1,31 @@
 {
+  "chrome": {
+    "push": {
+      "tapToOpen": "알림을 확인하려면 탭하세요.",
+      "chatTitle": "새 메시지",
+      "chatBody": "새 채팅 메시지가 있습니다.",
+      "groupChat": "그룹 채팅",
+      "testTitle": "Altsis 테스트 알림",
+      "testBody": "잠금화면 알림이 정상적으로 설정되었습니다."
+    },
+    "mail": {
+      "school": "학교",
+      "board": "보드",
+      "form": "양식",
+      "notice": "알림",
+      "open": "앱에서 열기",
+      "footer": "이 메일은 Altsis 알림입니다. 수신은 앱 설정에서 바꿀 수 있습니다.",
+      "testTitle": "[Altsis] 이메일 알림 테스트",
+      "testBody": "아카데미 이메일 알림이 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
+      "testCategory": "테스트"
+    },
+    "reset": {
+      "subject": "[{{academyName}}] 비밀번호 다시 정하기",
+      "intro": "{{userName}}님, 아래 주소에서 새 비밀번호를 정할 수 있습니다.",
+      "link": "새 비밀번호 정하기",
+      "note": "주소는 30분 동안 한 번만 쓸 수 있습니다. 요청한 적이 없다면 이 메일을 무시하세요."
+    }
+  },
   "cat": {
     "classInvitation": "수업 초대",
     "classCancellation": "수업 취소",
