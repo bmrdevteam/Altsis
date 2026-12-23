@@ -1,6 +1,8 @@
 import common from "./sentences/common.js";
 import form from "./sentences/form.js";
 import board from "./sentences/board.js";
+import course from "./sentences/course.js";
+import misc from "./sentences/misc.js";
 
 /**
  * 서버가 응답으로 보내는 한국어 문장의 종류 표.
@@ -15,7 +17,7 @@ import board from "./sentences/board.js";
  * (tests/messages/sentences.test.js가 셋이 맞는지 본다). 글자가 조금이라도 다른 문장은 다른 종류다.
  * 값(params)에는 숫자·이름 같은 값만 넣는다. 낱말을 끼워 문장을 만들지 않는다.
  */
-export const SENTENCES = Object.freeze({ ...common, ...form, ...board });
+export const SENTENCES = Object.freeze({ ...common, ...form, ...board, ...course, ...misc });
 const CODES = new Set(Object.values(SENTENCES).map((entry) => entry.code));
 
 /** 응답 본문. `{ message: 한국어 문장, code, params? }` — controllers/altApps.js, routes/alterChatHandlers.js와 같은 모양. */

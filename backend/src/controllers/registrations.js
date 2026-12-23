@@ -20,10 +20,7 @@ import {
   resolveParentEntries,
   syncParentAccountFlag,
 } from "../services/registrations.js";
-import {
-  REGISTRATION_ROLES,
-  normalizeParentIds,
-} from "../services/parentAccess.js";
+import { REGISTRATION_ROLES, normalizeParentIds } from "../services/parentAccess.js";
 import {
   listRegistrationsFor,
   readRegistrationFor,
@@ -34,6 +31,7 @@ import {
   annotateRegistrationsUserActive,
   listInactiveUserIds,
 } from "../services/userActivation.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.RegistrationAPI
@@ -183,7 +181,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ registration });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -269,7 +267,7 @@ export const copyFromSeason = async (req, res) => {
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -333,7 +331,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ registrations });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -428,7 +426,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ registration });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -462,6 +460,6 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
