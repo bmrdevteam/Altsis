@@ -3,6 +3,7 @@
  * 학교 밖 글(외부 도구·웹·구글)뿐 아니라 학교 안에서 다른 사람이 쓴 글(보드 글·응답·화면 글)도 같다.
  */
 import { getTool, listTools, runTool } from "../../registry.js";
+import { asksForWork } from "../../../routing/rules/asksForWork.js";
 import { asksToAct, noteToolRead, noteUntrustedRead, studentDataOutbound, untrustedOnlyWrite } from "../externalGuard.js";
 
 describe("남이 쓴 글만으로 쓰기 막기", () => {
@@ -115,5 +116,14 @@ describe("학생 정보를 읽은 요청은 학교 밖으로 나가지 않는다
     const result = await runTool(getTool("web_search"), ctx, { query: "가학생 집 주소" });
     expect(result.error).toBe("STUDENT_DATA_IN_TURN");
     expect(sent).toBe(false);
+  });
+
+  it("권한을 여닫는 말도 바꾸라는 말이다: 화면을 읽은 턴에도 카드를 막지 않고 계획 카드를 받는다(#2637)", () => {
+    const said = "2026 2학기 학기 권한에서 사랑01 학생만 수강신청을 할 수 있도록 예외로 허용해 줘.";
+    expect(asksToAct(said)).toBe(true);
+    expect(asksForWork(said)).toBe(true);
+    expect(untrustedOnlyWrite({ turnFacts: { untrustedRead: true }, userMessage: said })).toBeNull();
+    for (const one of ["3학년 수강신청 열어 줘", "사랑02 평가 막아 줘", "사랑01 예외 풀어 줘"]) expect(asksForWork(one)).toBe(true);
+    expect(asksForWork("수강신청 권한이 열려 있어?")).toBe(false);
   });
 });
