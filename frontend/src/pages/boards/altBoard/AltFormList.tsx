@@ -34,12 +34,7 @@ import {
 } from "./activityStatusVisual";
 import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
-import {
-  getSchoolTodosCached,
-  invalidateSchoolTodosCache,
-  schoolTodosCacheKey,
-  TSchoolTodoItem,
-} from "../schoolTodosCache";
+import { getSchoolTodosCached, invalidateSchoolTodosCache, schoolTodosCacheKey, TSchoolTodoItem, useTodosVersion } from "../schoolTodosCache";
 import { isFormRespondent } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
 import { withoutBoardAppActivities } from "./boardAppVisibility";
@@ -206,6 +201,7 @@ const AltFormList = ({
 
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
+  const todosVersion = useTodosVersion();
 
   useEffect(() => {
     setApprovalsSettled(false);
@@ -221,8 +217,7 @@ const AltFormList = ({
     }
     let cancelled = false;
     const key = schoolTodosCacheKey(currentSchool._id, currentSeasonId);
-    // 채점 확정 직후 등 캐시가 남아 있으면 빠질 수 있어 보드 진입 시 갱신
-    invalidateSchoolTodosCache(key);
+    invalidateSchoolTodosCache(key); // 보드 진입 때 새로. 그 뒤 승인·채점은 todosChanged가 알린다(#2663)
     getSchoolTodosCached(key, () =>
       AltSheetRowAPI.RAltSheetRowSchoolTodos({
         query: {
@@ -249,7 +244,7 @@ const AltFormList = ({
     return () => {
       cancelled = true;
     };
-  }, [board._id, currentSchool?._id, currentSeasonId]);
+  }, [board._id, currentSchool?._id, currentSeasonId, todosVersion]);
 
   const schoolRole = currentRegistration?.role || null;
 

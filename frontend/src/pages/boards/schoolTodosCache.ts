@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 /**
  * Shared in-flight + short TTL cache for school-todos
  * so Sidebar badge and Boards Index share one request.
@@ -87,4 +89,32 @@ export function invalidateSchoolTodosCache(key?: string) {
     resultCache.clear();
     inflight.clear();
   }
+}
+
+/**
+ * 할 일 수가 바뀌었을 수 있다는 신호(#2663). 응답·승인·반려·채점을 저장하면 useAPIv2가 부른다.
+ * 예전에는 보드 탭 수·사이드바 수가 저마다 처음 열 때만 읽어, 기록에서 승인해도 수가 그대로였다.
+ */
+const TODOS_CHANGED = "altsis:todos-changed";
+export function todosChanged() {
+  invalidateSchoolTodosCache();
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TODOS_CHANGED));
+}
+/** 행을 쓰는 API를 감싼다: 성공하면 todosChanged. */
+export const afterRowWrite =
+  <A extends any[], R>(fn: (...args: A) => Promise<R>) =>
+  async (...args: A): Promise<R> => {
+    const out = await fn(...args);
+    todosChanged();
+    return out;
+  };
+/** 신호가 올 때마다 늘어나는 수. 할 일을 읽는 효과의 의존성에 넣는다. */
+export function useTodosVersion() {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    window.addEventListener(TODOS_CHANGED, bump);
+    return () => window.removeEventListener(TODOS_CHANGED, bump);
+  }, []);
+  return version;
 }
