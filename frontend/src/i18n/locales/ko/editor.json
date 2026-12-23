@@ -412,7 +412,9 @@
     "legend": "범례",
     "grid": "눈금선",
     "smooth": "부드러운 선",
-    "tableBelow": "아래에 표"
+    "tableBelow": "아래에 표",
+    "other": "기타",
+    "sampleItem": "항목 {{n}}"
   },
   "form": {
     "clickUpload": "클릭하여 이미지 업로드",
