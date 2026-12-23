@@ -12,7 +12,8 @@ import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import { useCourseListFilter } from "pages/courses/useCourseListFilter";
 import { useAuth } from "contexts/authContext";
 import Divider from "components/divider/Divider";
-import { computeCreatedSummary } from "utils/computeCourseSummaries";
+import { computeCreatedSummary, withItemIds } from "utils/computeCourseSummaries";
+import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
 import { TEvalChipLabel } from "pages/courses/courseTodosCache";
 type Props = {
   courseList: any[];
@@ -38,7 +39,7 @@ const CoursesMyList = (props: Props) => {
     subjectLabels,
   });
 
-  const summaryItems = computeCreatedSummary(props.courseList);
+  const summaryItems = withItemIds("created", computeCreatedSummary(props.courseList));
   const displayedCourseList = filterCourses(props.courseList);
 
   return (
@@ -47,8 +48,8 @@ const CoursesMyList = (props: Props) => {
         <div className={style.summary_grid}>
           {summaryItems.map((item, i) => (
             <div className={style.summary_item} key={i}>
-              <span className={style.summary_label}>{item.label}</span>
-              <span className={style.summary_value}>{item.value}</span>
+              <span className={style.summary_label}>{goalItemLabel(item.id as string, item.label)}</span>
+              <span className={style.summary_value}>{goalItemValue(item.value)}</span>
             </div>
           ))}
         </div>
