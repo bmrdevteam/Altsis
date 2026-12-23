@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Ref, useCallback, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
@@ -68,7 +69,7 @@ const ChartTypeToggle = ({
   <div
     className={`${style.sheetSummaryChartToggle} ${style.noPrint} ${NO_PRINT_CLASS}`}
     role="group"
-    aria-label="차트 종류"
+    aria-label={i18n.t("forms:summary.chartAria")}
   >
     <button
       type="button"
@@ -78,7 +79,7 @@ const ChartTypeToggle = ({
       aria-pressed={value === "bar"}
       onClick={() => onChange("bar")}
     >
-      막대
+      {i18n.t("forms:summary.bar")}
     </button>
     <button
       type="button"
@@ -88,7 +89,7 @@ const ChartTypeToggle = ({
       aria-pressed={value === "pie"}
       onClick={() => onChange("pie")}
     >
-      원형
+      {i18n.t("forms:summary.pie")}
     </button>
   </div>
 );
@@ -104,7 +105,7 @@ const SummaryChart = ({
 }) => {
   if (bars.length === 0) {
     return (
-      <div className={style.sheetSummaryEmptyHint}>집계할 값이 없습니다.</div>
+      <div className={style.sheetSummaryEmptyHint}>{i18n.t("forms:summary.noValues")}</div>
     );
   }
 
@@ -151,7 +152,7 @@ const SummaryChart = ({
 
   if (chartType === "pie" && pieTotal <= 0) {
     return (
-      <div className={style.sheetSummaryEmptyHint}>집계할 값이 없습니다.</div>
+      <div className={style.sheetSummaryEmptyHint}>{i18n.t("forms:summary.noValues")}</div>
     );
   }
 
@@ -201,7 +202,7 @@ const TextList = ({
 }) => {
   const [open, setOpen] = useState(false);
   if (answerCount === 0) {
-    return <div className={style.sheetSummaryEmptyHint}>응답이 없습니다.</div>;
+    return <div className={style.sheetSummaryEmptyHint}>{i18n.t("forms:summary.noResponses")}</div>;
   }
   return (
     <div className={style.sheetSummaryTextBlock}>
@@ -211,7 +212,7 @@ const TextList = ({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? "응답 숨기기" : `응답 ${answerCount}개 보기`}
+        {open ? i18n.t("forms:summary.hide") : i18n.t("forms:summary.showN", { n: answerCount })}
       </button>
       {open && (
         <ul className={style.sheetSummaryTextList}>
@@ -225,7 +226,7 @@ const TextList = ({
           ))}
           {answerCount > texts.length && (
             <li className={style.sheetSummaryTextMore}>
-              외 {answerCount - texts.length}개…
+              {i18n.t("forms:summary.moreN", { n: answerCount - texts.length })}
             </li>
           )}
         </ul>
@@ -266,7 +267,7 @@ const SheetSummaryView = ({
   };
 
   if (rows.length === 0) {
-    return <div className={style.sheetEmpty}>표시할 응답이 없습니다.</div>;
+    return <div className={style.sheetEmpty}>{i18n.t("forms:sheet.doc.none")}</div>;
   }
 
   return (
@@ -276,16 +277,16 @@ const SheetSummaryView = ({
       ) : null}
 
       <div className={style.sheetSummaryMeta}>
-        전체 응답 {summary.totalRows}개
+        {i18n.t("forms:summary.total", { n: summary.totalRows })}
       </div>
 
       {summary.quiz && (
         <section className={style.sheetSummaryCard}>
           <div className={style.sheetSummaryCardHeader}>
-            <h3 className={style.sheetSummaryCardTitle}>퀴즈 점수</h3>
+            <h3 className={style.sheetSummaryCardTitle}>{i18n.t("forms:summary.quiz")}</h3>
             <div className={style.sheetSummaryCardHeaderRight}>
               <span className={style.sheetSummaryCardCount}>
-                응답 {summary.quiz.answered}개
+                {i18n.t("forms:summary.answers", { n: summary.quiz.answered })}
               </span>
               <ChartTypeToggle
                 value={resolveChartType("quiz", summary.quiz.bars)}
@@ -299,8 +300,8 @@ const SheetSummaryView = ({
             </span>
             <span className={style.sheetSummaryAverageLabel}>
               {summary.quiz.max != null
-                ? `/ ${summary.quiz.max}점 평균`
-                : "점 평균"}
+                ? i18n.t("forms:summary.avgOf", { max: summary.quiz.max })
+                : i18n.t("forms:summary.avg")}
             </span>
           </div>
           <SummaryChart
@@ -314,7 +315,7 @@ const SheetSummaryView = ({
       {summary.assessment && (
         <section className={style.sheetSummaryCard}>
           <div className={style.sheetSummaryCardHeader}>
-            <h3 className={style.sheetSummaryCardTitle}>평가 현황</h3>
+            <h3 className={style.sheetSummaryCardTitle}>{i18n.t("forms:summary.assess")}</h3>
             {summary.assessment.scoreBars.length > 0 && (
               <div className={style.sheetSummaryCardHeaderRight}>
                 <ChartTypeToggle
@@ -328,9 +329,9 @@ const SheetSummaryView = ({
             )}
           </div>
           <div className={style.sheetSummaryStatusRow}>
-            <span>확정 {summary.assessment.finalized}</span>
-            <span>초안 {summary.assessment.draft}</span>
-            <span>미채점 {summary.assessment.ungraded}</span>
+            <span>{i18n.t("forms:summary.finalized", { n: summary.assessment.finalized })}</span>
+            <span>{i18n.t("forms:summary.draft", { n: summary.assessment.draft })}</span>
+            <span>{i18n.t("forms:summary.ungraded", { n: summary.assessment.ungraded })}</span>
           </div>
           {summary.assessment.averageScore != null && (
             <div className={style.sheetSummaryAverage}>
@@ -339,8 +340,8 @@ const SheetSummaryView = ({
               </span>
               <span className={style.sheetSummaryAverageLabel}>
                 {summary.assessment.averageMax != null
-                  ? `/ ${summary.assessment.averageMax.toFixed(0)}점 평균 (확정)`
-                  : "점 평균 (확정)"}
+                  ? i18n.t("forms:summary.avgOfFinal", { max: summary.assessment.averageMax.toFixed(0) })
+                  : i18n.t("forms:summary.avgFinal")}
               </span>
             </div>
           )}
@@ -366,7 +367,7 @@ const SheetSummaryView = ({
               <h3 className={style.sheetSummaryCardTitle}>{field.label}</h3>
               <div className={style.sheetSummaryCardHeaderRight}>
                 <span className={style.sheetSummaryCardCount}>
-                  응답 {field.answerCount}개
+                  {i18n.t("forms:summary.answers", { n: field.answerCount })}
                 </span>
                 {field.kind === "bars" && (
                   <ChartTypeToggle
@@ -382,7 +383,7 @@ const SheetSummaryView = ({
                 <span className={style.sheetSummaryAverageNumber}>
                   {field.average.toFixed(1)}
                 </span>
-                <span className={style.sheetSummaryAverageLabel}>평균</span>
+                <span className={style.sheetSummaryAverageLabel}>{i18n.t("forms:summary.average")}</span>
               </div>
             )}
 
@@ -402,7 +403,7 @@ const SheetSummaryView = ({
 
             {field.assessment && (
               <div className={style.sheetSummaryAssessmentBlock}>
-                <div className={style.sheetSummaryAssessmentTitle}>평가 요약</div>
+                <div className={style.sheetSummaryAssessmentTitle}>{i18n.t("forms:summary.assessSummary")}</div>
                 {field.assessment.method === "manual_score" && (
                   <>
                     {field.assessment.scoreAverage != null && (
@@ -411,7 +412,7 @@ const SheetSummaryView = ({
                           {field.assessment.scoreAverage.toFixed(1)}
                         </span>
                         <span className={style.sheetSummaryAverageLabel}>
-                          점 평균 (확정)
+                          {i18n.t("forms:summary.avgFinal")}
                         </span>
                       </div>
                     )}

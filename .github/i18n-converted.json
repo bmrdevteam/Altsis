@@ -61,7 +61,14 @@
     "frontend/src/pages/boards/altBoard/BoardChatDockedSidebar.tsx",
     "frontend/src/pages/boards/altBoard/useBoardChatNotice.ts",
     "frontend/src/pages/boards/altBoard/useBoardChatEdit.ts",
-    "frontend/src/pages/boards/altBoard/useBoardChatFileAttach.ts"
+    "frontend/src/pages/boards/altBoard/useBoardChatFileAttach.ts",
+    "frontend/src/pages/boards/altBoard/SheetTimetableView.tsx",
+    "frontend/src/pages/boards/altBoard/SheetSummaryView.tsx",
+    "frontend/src/pages/boards/altBoard/sheetSummary.ts",
+    "frontend/src/pages/boards/altBoard/SheetAiChatView.tsx",
+    "frontend/src/pages/boards/altBoard/RecordsListFilterBar.tsx",
+    "frontend/src/pages/boards/altBoard/SheetAssessmentSection.tsx",
+    "frontend/src/pages/boards/altBoard/FieldAssessmentInline.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -145,7 +152,9 @@
       "응답일시:{{}} {{}}",
       "이미지, PDF, 문서 파일 허용 · 최대{{}} {{}} MB · {{}}/ {{}}개",
       "총",
-      "예제 버튼은 새 데이터베이스를 열지 않습니다. 이 앱의 기록과 파일은 남고, 화면과 필요한 기록 묶음만 준비합니다. {{}} 연결됨: {{}} {{}} 파일 {{}}개"
+      "예제 버튼은 새 데이터베이스를 열지 않습니다. 이 앱의 기록과 파일은 남고, 화면과 필요한 기록 묶음만 준비합니다. {{}} 연결됨: {{}} {{}} 파일 {{}}개",
+      ": 초안으로만 저장합니다. 학생에게는 결과가 보이지 않습니다.",
+      ": 학생에게 평가 결과를 공개합니다."
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",
@@ -168,6 +177,10 @@
     ],
     "채팅 메시지에 저장되는 값(화면 문구 아님): pages/boards/altBoard/boardChatFormat.ts IMAGE_MESSAGE_CONTENT로 옮김": [
       "[이미지]"
+    ],
+    "양식에 저장된 항목 이름과 맞춰 보는 글자(화면 문구 아님): pages/boards/altBoard/timetableFieldHints.ts로 옮김": [
+      "이름",
+      "강의실"
     ]
   }
 }

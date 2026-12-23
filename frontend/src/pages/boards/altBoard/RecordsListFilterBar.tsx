@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "../CollapsibleFilterBar";
@@ -28,13 +29,13 @@ const CHIP_TONE_CLASS: Record<string, string> = {
 
 const CHIP_VISUAL: Record<
   Exclude<TRecordsViewFilter, "">,
-  { label: string; icon: string; tone: string }
+  { icon: string; tone: string }
 > = {
-  shared: { label: "공유", icon: "link", tone: "Optional" },
-  quiz: { label: "퀴즈", icon: "check", tone: "Draft" },
-  assessment: { label: "평가", icon: "edit", tone: "Scheduled" },
-  approval: { label: "승인", icon: "list_check", tone: "Approval" },
-  direct: { label: "직접입력", icon: "table", tone: "Direct" },
+  shared: { icon: "link", tone: "Optional" },
+  quiz: { icon: "check", tone: "Draft" },
+  assessment: { icon: "edit", tone: "Scheduled" },
+  approval: { icon: "list_check", tone: "Approval" },
+  direct: { icon: "table", tone: "Direct" },
 };
 
 const CHIP_ORDER: Exclude<TRecordsViewFilter, "">[] = [
@@ -82,7 +83,7 @@ const RecordsListFilterBar = ({
           <input
             className={mergeStyle.mergeSearchInput}
             type="search"
-            placeholder="키워드 검색 (제목, 설명)"
+            placeholder={i18n.t("forms:records.search")}
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
           />
@@ -92,7 +93,7 @@ const RecordsListFilterBar = ({
       <div
         className={bStyle.filterChipRow}
         role="radiogroup"
-        aria-label="기록 보기"
+        aria-label={i18n.t("forms:records.aria")}
       >
         <button
           type="button"
@@ -103,7 +104,7 @@ const RecordsListFilterBar = ({
           onClick={() => onViewFilterChange("")}
         >
           <ChipIcon type="list" />
-          전체
+          {i18n.t("forms:records.all")}
         </button>
         {CHIP_ORDER.map((value) => {
           const chip = CHIP_VISUAL[value];
@@ -121,7 +122,7 @@ const RecordsListFilterBar = ({
               onClick={() => onViewFilterChange(value)}
             >
               <ChipIcon type={chip.icon} />
-              {chip.label} {count}
+              {i18n.t(`forms:records.chip.${value}`)} {count}
             </button>
           );
         })}
@@ -131,7 +132,7 @@ const RecordsListFilterBar = ({
             className={bStyle.filterChipReset}
             onClick={onClear}
           >
-            초기화
+            {i18n.t("forms:records.reset")}
           </button>
         )}
       </div>
