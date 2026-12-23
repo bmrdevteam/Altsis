@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Callout from "components/callout/Callout";
 import useAPIv2 from "hooks/useAPIv2";
@@ -139,7 +140,7 @@ export function useArchiveExcelBulkLock(
           lockIdRef.current = null;
           holdForSaveRef.current = false;
           setHolding(false);
-          alert("일괄 등록 잠금이 풀렸습니다. 다시 시작해 주세요.");
+          alert(i18n.t("pages:archive.bulk.unlocked"));
           onLostRef.current();
         });
     }, RENEW_MS);
@@ -173,7 +174,7 @@ export function ArchiveBulkLockBanner(props: {
     <Callout
       type="warning"
       showIcon
-      title="일괄 등록 중"
+      title={i18n.t("pages:archive.bulk.inProgress")}
       description={archiveBulkLockHeldMessage(props.holderName)}
       style={{ marginTop: "12px" }}
     />

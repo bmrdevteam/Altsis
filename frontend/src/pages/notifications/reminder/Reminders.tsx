@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -13,18 +14,18 @@ function formatTimeUntil(date: Date | string): string {
   const diffMs = d.getTime() - now.getTime();
 
   // 지난 것은 언제였는지 적는다(#2537): 모두 「지금」이라 지난 것과 곧 올 것을 가릴 수 없었다.
-  if (diffMs <= -60000) return `${dateTimeText(d)} 지남`;
-  if (diffMs <= 0) return "지금";
+  if (diffMs <= -60000) return i18n.t("pages:notifications.passed", { time: dateTimeText(d) });
+  if (diffMs <= 0) return i18n.t("pages:notifications.now");
 
   const diffMin = Math.floor(diffMs / 60000);
   const diffHour = Math.floor(diffMs / 3600000);
 
-  if (diffMin < 1) return "1분 이내";
-  if (diffMin < 60) return `${diffMin}분 후`;
+  if (diffMin < 1) return i18n.t("pages:notifications.within1m");
+  if (diffMin < 60) return i18n.t("pages:notifications.inMin", { n: diffMin });
   if (diffHour < 24) {
     const remainMin = diffMin % 60;
-    if (remainMin === 0) return `${diffHour}시간 후`;
-    return `${diffHour}시간 ${remainMin}분 후`;
+    if (remainMin === 0) return i18n.t("pages:notifications.inHour", { h: diffHour });
+    return i18n.t("pages:notifications.inHourMin", { h: diffHour, m: remainMin });
   }
 
   return dateTimeText(d);
@@ -38,9 +39,8 @@ function formatEventTime(date: Date | string): string {
   const d = new Date(date);
   const hour = d.getHours();
   const minute = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hour < 12 ? "오전" : "오후";
-  const h12 = hour % 12 || 12;
-  return `${ampm} ${h12}:${minute}`;
+  const time = `${hour % 12 || 12}:${minute}`;
+  return hour < 12 ? i18n.t("pages:notifications.timeAm", { time }) : i18n.t("pages:notifications.timePm", { time });
 }
 
 const Reminders = () => {
@@ -127,7 +127,7 @@ const Reminders = () => {
     reminderId: string
   ) => {
     e.stopPropagation();
-    if (!window.confirm("리마인더를 삭제할까요?")) return;
+    if (!window.confirm(i18n.t("pages:notifications.deleteConfirm"))) return;
     try {
       await ReminderAPI.DReminder({ params: { _id: reminderId } });
       setUpcomingReminders((prev) =>
@@ -190,12 +190,12 @@ const Reminders = () => {
   return (
     <div className={style.container}>
       <div className={style.header}>
-        <h3 className={style.title}>리마인더</h3>
+        <h3 className={style.title}>{i18n.t("pages:notifications.title")}</h3>
         <button className={style.addBtn} style={{ marginLeft: "auto", marginRight: 8 }} onClick={() => setView(showAll ? "soon" : "all")}>
-          {showAll ? "24시간 이내만" : "전체 보기"}
+          {showAll ? i18n.t("pages:notifications.soonOnly") : i18n.t("pages:notifications.showAll")}
         </button>
         <button className={style.addBtn} style={{ marginRight: 8 }} onClick={() => setView(showDone ? "soon" : "done")}>
-          {showDone ? "완료 닫기" : "완료한 것"}
+          {showDone ? i18n.t("pages:notifications.closeDone") : i18n.t("pages:notifications.showDone")}
         </button>
         {!isReminderFormOpen && (
           <button
@@ -205,7 +205,7 @@ const Reminders = () => {
               setIsReminderFormOpen(true);
             }}
           >
-            + 새 리마인더
+            {i18n.t("pages:notifications.add")}
           </button>
         )}
       </div>
@@ -215,13 +215,13 @@ const Reminders = () => {
           <input
             className={style.input}
             type="text"
-            placeholder="제목"
+            placeholder={i18n.t("pages:notifications.titlePlaceholder")}
             value={reminderTitle}
             onChange={(e) => setReminderTitle(e.target.value)}
           />
           <textarea
             className={style.textarea}
-            placeholder="메모 (선택)"
+            placeholder={i18n.t("pages:notifications.memoPlaceholder")}
             rows={2}
             value={reminderMemo}
             onChange={(e) => setReminderMemo(e.target.value)}
@@ -251,7 +251,7 @@ const Reminders = () => {
                 setReminderTime("");
               }}
             >
-              취소
+              {i18n.t("pages:notifications.cancel")}
             </button>
             <button
               className={`${style.btn} ${style.btnPrimary}`}
@@ -260,7 +260,7 @@ const Reminders = () => {
                 isCreatingReminder || !reminderTitle.trim() || !reminderTime
               }
             >
-              {isCreatingReminder ? "저장 중…" : "저장"}
+              {isCreatingReminder ? i18n.t("pages:notifications.saving") : i18n.t("pages:notifications.save")}
             </button>
           </div>
         </div>
@@ -268,7 +268,7 @@ const Reminders = () => {
 
       <div className={style.list}>
         {upcomingReminders.length === 0 && (
-          <div className={style.empty}>{showDone ? "완료한 리마인더가 없습니다" : showAll ? "끝내지 않은 리마인더가 없습니다" : "24시간 이내 리마인더가 없습니다"}</div>
+          <div className={style.empty}>{showDone ? i18n.t("pages:notifications.emptyDone") : showAll ? i18n.t("pages:notifications.emptyAll") : i18n.t("pages:notifications.emptySoon")}</div>
         )}
         {upcomingReminders.map((reminder, idx) => {
           if (reminder.type === "standalone") {
@@ -291,15 +291,15 @@ const Reminders = () => {
                     <button
                       type="button"
                       onClick={(e) => handleReopenReminder(e, data._id)}
-                      title="완료 되돌리기"
+                      title={i18n.t("pages:notifications.undoDone")}
                       className={style.addBtn}
                     >
-                      되돌리기
+                      {i18n.t("pages:notifications.undo")}
                     </button>
                   ) : (
                     <div
                       onClick={(e) => handleCompleteReminder(e, data._id)}
-                      title="완료"
+                      title={i18n.t("pages:notifications.done")}
                       className={style.actionBtn}
                     >
                       <Svg type="check" width="16px" height="16px" />
@@ -307,7 +307,7 @@ const Reminders = () => {
                   )}
                   <div
                     onClick={(e) => handleDeleteReminder(e, data._id)}
-                    title="삭제"
+                    title={i18n.t("pages:notifications.delete")}
                     className={style.actionBtn}
                   >
                     <Svg type="x" width="16px" height="16px" />
@@ -334,8 +334,8 @@ const Reminders = () => {
                     {data.title}
                   </div>
                   <div className={style.itemMemo}>
-                    {formatEventTime(data.eventStart)} 시작
-                    {data.isRecurring && " (반복)"}
+                    {i18n.t("pages:notifications.startsAt", { time: formatEventTime(data.eventStart) })}
+                    {data.isRecurring && i18n.t("pages:notifications.recurring")}
                   </div>
                   <div className={style.itemTime}>
                     {formatTimeUntil(data.reminderTime)}

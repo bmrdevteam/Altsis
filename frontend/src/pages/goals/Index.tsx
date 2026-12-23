@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Loading from "components/loading/Loading";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -225,7 +226,7 @@ const GoalsDashboard = () => {
     if (d.enrolled !== false) {
       pushIfItems(
         "enrolled",
-        "수강 현황",
+        i18n.t("pages:goals.sec.enrolled"),
         "/courses#수강 현황",
         computeEnrolledSummary({
           courseList: enrolledList,
@@ -240,7 +241,7 @@ const GoalsDashboard = () => {
     if (isTeacher && d.created !== false) {
       pushIfItems(
         "created",
-        "개설 수업",
+        i18n.t("pages:goals.sec.created"),
         "/courses#개설 수업",
         computeCreatedSummary(createdList)
       );
@@ -249,7 +250,7 @@ const GoalsDashboard = () => {
     if (isTeacher && d.mentoring !== false) {
       pushIfItems(
         "mentoring",
-        "담당 수업",
+        i18n.t("pages:goals.sec.mentoring"),
         "/courses#담당 수업",
         appendEvaluationSummary(
           computeMentoringBaseSummary(mentoringList),
@@ -261,7 +262,7 @@ const GoalsDashboard = () => {
     if (d.archive !== false && me.archive) {
       pushIfItems(
         "archive",
-        "기록",
+        i18n.t("pages:goals.sec.archive"),
         "/myArchive",
         computeArchiveSummary(me.archive)
       );
@@ -270,7 +271,7 @@ const GoalsDashboard = () => {
     if (d.board !== false && currentSchool?.boardEnabled !== false) {
       pushIfItems(
         "board",
-        "보드",
+        i18n.t("pages:goals.sec.board"),
         "/boards#할 일",
         computeBoardSummary(me.board)
       );
@@ -323,10 +324,10 @@ const GoalsDashboard = () => {
     return (
       <div className={style.page}>
         <div className={style.header}>
-          <h1 className={style.title}>목표</h1>
+          <h1 className={style.title}>{i18n.t("pages:goals.title")}</h1>
         </div>
         <div className={style.empty}>
-          이 학교에서는 목표 기능을 사용하지 않습니다.
+          {i18n.t("pages:goals.disabled")}
           {showSettings && (
             <button
               type="button"
@@ -335,7 +336,7 @@ const GoalsDashboard = () => {
                 navigate(schoolGoalsSettingsPath(currentSchool._id))
               }
             >
-              학교 설정에서 다시 켜기
+              {i18n.t("pages:goals.enableInSettings")}
             </button>
           )}
         </div>
@@ -349,9 +350,9 @@ const GoalsDashboard = () => {
     return (
       <div className={style.page}>
         <div className={style.header}>
-          <h1 className={style.title}>목표</h1>
+          <h1 className={style.title}>{i18n.t("pages:goals.title")}</h1>
         </div>
-        <div className={style.empty}>등록된 학기가 없습니다.</div>
+        <div className={style.empty}>{i18n.t("pages:goals.noSeason")}</div>
       </div>
     );
   }
@@ -365,22 +366,21 @@ const GoalsDashboard = () => {
     <div className={style.page}>
       {isModernStyle ? (
         <div className={style.hero}>
-          <div className={style.heroEyebrow}>학교 목표</div>
-          <h1 className={style.heroTitle}>목표</h1>
+          <div className={style.heroEyebrow}>{i18n.t("pages:goals.eyebrow")}</div>
+          <h1 className={style.heroTitle}>{i18n.t("pages:goals.title")}</h1>
           <p className={style.heroDescription}>
-            카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당
-            화면으로 이동합니다.
+            {i18n.t("pages:goals.desc")}
           </p>
           <div className={style.heroMeta}>
-            <span className={style.heroChip}>항목 {allItemIds.length}개</span>
+            <span className={style.heroChip}>{i18n.t("pages:goals.itemsN", { n: allItemIds.length })}</span>
             {allItemIds.length > 0 && (
               <span className={style.heroChip}>
-                사이드바 {selectedIds.length}/{allItemIds.length}
+                {i18n.t("pages:goals.sidebarOf", { n: selectedIds.length, total: allItemIds.length })}
               </span>
             )}
             {warningCount > 0 && (
               <span className={`${style.heroChip} ${style.heroChipWarning}`}>
-                확인 필요 {warningCount}
+                {i18n.t("pages:goals.needsCheck", { n: warningCount })}
               </span>
             )}
           </div>
@@ -388,22 +388,21 @@ const GoalsDashboard = () => {
       ) : (
         <>
           <div className={style.header}>
-            <h1 className={style.title}>목표</h1>
+            <h1 className={style.title}>{i18n.t("pages:goals.title")}</h1>
             {allItemIds.length > 0 && (
               <span className={style.selectedCount}>
-                사이드바 {selectedIds.length}/{allItemIds.length}
+                {i18n.t("pages:goals.sidebarOf", { n: selectedIds.length, total: allItemIds.length })}
               </span>
             )}
           </div>
           <p className={style.description}>
-            카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당
-            화면으로 이동합니다.
+            {i18n.t("pages:goals.desc")}
           </p>
         </>
       )}
 
       {sections.length === 0 ? (
-        <div className={style.empty}>표시할 목표 항목이 없습니다.</div>
+        <div className={style.empty}>{i18n.t("pages:goals.empty")}</div>
       ) : (
         sections.map((section) => (
           <section key={section.key} className={style.sectionCard}>
@@ -413,7 +412,7 @@ const GoalsDashboard = () => {
               onClick={() => navigate(section.href)}
             >
               <span className={style.sectionTitleText}>{section.title}</span>
-              <span className={style.sectionLinkHint}>바로가기 →</span>
+              <span className={style.sectionLinkHint}>{i18n.t("pages:goals.shortcut")}</span>
             </button>
             <div className={style.itemGrid}>
               {section.items.map((item) => {
@@ -432,8 +431,8 @@ const GoalsDashboard = () => {
                     aria-pressed={selected}
                     title={
                       selected
-                        ? "사이드바에서 숨기기"
-                        : "사이드바에 표시하기"
+                        ? i18n.t("pages:goals.hide")
+                        : i18n.t("pages:goals.show")
                     }
                   >
                     <div className={style.itemHeader}>
