@@ -16,6 +16,7 @@ import {
   memorySourceLabel,
 } from "./memorySettingsModel";
 import SchoolMemorySection from "./SchoolMemorySection";
+import useDraftSwitch from "hooks/useDraftSwitch";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
@@ -65,10 +66,12 @@ const MemorySettings = () => {
     []
   );
 
+  const draft = useDraftSwitch({ content, kind }); // 쓰던 기억을 묻지 않고 버리지 않는다(#2650)
   const reset = () => {
     setEditing(null);
     setContent("");
     setKind("context");
+    draft.settle({ content: "", kind: "context" });
   };
 
   // 저장은 됐는데 목록을 다시 못 읽은 경우를 저장 실패로 보이지 않게 나눈다(다시 눌러 중복 저장되는 것을 막는다).
@@ -132,9 +135,11 @@ const MemorySettings = () => {
   };
 
   const startEdit = (row: AlterMemory) => {
+    if (!draft.canReplace()) return;
     setEditing(row._id);
     setContent(row.content);
     setKind(row.kind);
+    draft.settle({ content: row.content, kind: row.kind });
   };
 
   if (isStudent) {

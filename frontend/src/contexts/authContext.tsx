@@ -145,15 +145,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }
 
   useEffect(() => {
-    loading &&
+    if (!loading) return;
+    let stopped = false;
+    let tries = 0;
+    const attempt = () =>
       getLoggedInUser()
         .then(() => {
           lastResumeOkAtRef.current = Date.now();
           setLoading(false);
         })
-        .catch(() => {
+        .catch((err) => {
+          // 서버에 닿지 않은 것(배포 중 다시 켜짐 등)은 로그인이 풀린 것이 아니다: 잠시 뒤 다시 묻는다(#2667)
+          if (!stopped && !isSessionAuthFailure(err) && tries < 5) {
+            tries += 1;
+            setTimeout(attempt, 1000 * 2 ** (tries - 1));
+            return;
+          }
           setLoading(false);
         });
+    attempt();
+    return () => {
+      stopped = true;
+    };
   }, [loading]);
 
   useEffect(() => {

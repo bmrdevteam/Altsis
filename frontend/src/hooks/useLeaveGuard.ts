@@ -36,7 +36,7 @@ export default function useLeaveGuard(
   message = LEAVE_MESSAGE,
   leaves: (to: any) => boolean = leavesPage
 ) {
-  const { navigator } = useContext(UNSAFE_NavigationContext) as any;
+  const { navigator } = (useContext(UNSAFE_NavigationContext) as any) || {}; // 라우터 밖(시험)에서도 쓸 수 있게
   const isDirtyRef = useRef(isDirty);
   isDirtyRef.current = isDirty;
   const leavesRef = useRef(leaves);
