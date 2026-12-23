@@ -365,6 +365,7 @@ export const canRespondForm = (form, board, user, now = new Date(), schoolRole =
   if (form.isDraft) {
     return { allowed: false, message: "비공개 양식입니다." };
   }
+  if (form.settings?.directInputMode) return { allowed: false, message: "직접 입력 활동은 응답을 받지 않습니다." }; // 기록에서 행을 넣는다(#2635)
 
   if (form.settings?.openAt && now < new Date(form.settings.openAt)) {
     return { allowed: false, message: "양식이 아직 공개되지 않았습니다." };
@@ -1254,6 +1255,8 @@ export const listFreeDupOptions = ({
 
 /** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
 export const syncWeekdayRequiredCount = (settings) => {
+  // 직접 입력 활동은 응답을 받지 않으므로 응답에만 쓰는 설정을 끈다(#2635: 필수 응답을 켜도 아무 말이 없었다)
+  if (settings?.directInputMode) Object.assign(settings, { requiredMode: false, allowMultipleResponses: false, allowResubmit: false });
   if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
     settings.requiredResponseCount = undefined;
     return;

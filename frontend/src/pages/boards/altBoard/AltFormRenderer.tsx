@@ -771,7 +771,7 @@ const AltFormRenderer = ({
   );
 
   const canSubmit =
-    canRespondAsMember &&
+    canRespondAsMember && !form?.settings.directInputMode && // 직접 입력은 응답을 받지 않는다(#2635)
     !isClosed &&
     !isNotOpen &&
     !outsideWeekdayPeriod &&

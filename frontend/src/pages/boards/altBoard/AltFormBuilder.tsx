@@ -2936,7 +2936,7 @@ const AltFormBuilder = ({
   // 링크·응답하기·제출현황 같은 바로가기 단추
   const shortcutActions = (
     <>
-      {currentFormId && !isDraft && onCopyFormLink && (
+      {currentFormId && !isDraft && onCopyFormLink && !settings.directInputMode && (
         <button
           type="button"
           className={style.formCardIconBtn}
@@ -2946,7 +2946,7 @@ const AltFormBuilder = ({
           <Svg type="link" width="20px" height="20px" />
         </button>
       )}
-      {currentFormId && onRespondForm && !isDraft && (
+      {currentFormId && onRespondForm && !isDraft && !settings.directInputMode && ( // 직접 입력은 응답을 받지 않는다(#2635)
         <button
           type="button"
           className={style.formCardIconBtn}
@@ -4325,8 +4325,8 @@ const AltFormBuilder = ({
                     <div className={style.settingsToggle}>
                       <ToggleSwitch
                         checked={settings.directInputMode}
-                        onChange={(v) =>
-                          setSettings((s) => ({ ...s, directInputMode: v }))
+                        onChange={(v) => // 켜면 응답에만 쓰는 설정을 끈다(#2635)
+                          setSettings((s) => ({ ...s, directInputMode: v, ...(v ? { requiredMode: false, allowMultipleResponses: false, allowResubmit: false } : {}) }))
                         }
                       />
                       <span className={style.settingsToggleText}>
