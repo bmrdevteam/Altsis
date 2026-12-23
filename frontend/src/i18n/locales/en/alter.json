@@ -467,7 +467,7 @@
     "gradeTargets": "Responses to grade",
     "noUngraded": "No ungraded responses.",
     "noResponses": "No responses to select.",
-    "gradeNote": "Applying saves a draft. Students can't see it. Review it, then press “평가 확정”.",
+    "gradeNote": "Applying saves a draft. Students can't see it. Review it, then press “Confirm”.",
     "syllabusGuideHint": "Choose which guidelines from the school AI library to use for this course draft. Click a title to see its content.",
     "syllabusGuideEmpty": "No guidelines to choose. Add “Course” guidelines in the Alter library. The default criteria will be used.",
     "syllabusNote": "Enter or attach information and press “Write draft” to draft every syllabus item. Check the preview, then apply it to the syllabus.",
@@ -491,7 +491,7 @@
     "archiveGuideEmpty": "No guidelines to choose. Add “Records” guidelines in the Alter library. The default criteria will be used.",
     "archiveScopeHint": "With “Fill empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
     "emptyStudentsOnly": "Unwritten students only",
-    "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “변경 사항 저장”.",
+    "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “Save changes”.",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
     "selected": "{{n}} selected",
@@ -1207,7 +1207,12 @@
       "replied": "Replied on “{{title}}”.",
       "boardCreated": "Created the board “{{name}}”.",
       "schoolEventAdded": "Added the school event “{{title}}”.",
-      "personalEventAdded": "Added the personal event “{{title}}”."
+      "personalEventAdded": "Added the personal event “{{title}}”.",
+      "postDeleted": "Deleted “{{title}}”.",
+      "postPinned": "Pinned “{{title}}” to the top of the board list.",
+      "postUnpinned": "Unpinned “{{title}}”.",
+      "commentEdited": "Edited a comment on “{{title}}”.",
+      "commentDeleted": "Deleted a comment on “{{title}}”."
     },
     "ask": {
       "whichOne": "Which one do you mean?",
@@ -1242,7 +1247,23 @@
       "startAfterRegular": "The start time is right after {{label}} (ends {{end}}) in the school timetable.",
       "timeFromTimetable": "The time is {{label}} ({{start}}–{{end}}) from the school timetable.",
       "reminderAsTodo": "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in the calendar's reminder list and on the notifications screen (the board “To do” list gathers items from forms, approvals and grading automatically).",
-      "reminderTimeChosen": "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time."
+      "reminderTimeChosen": "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time.",
+      "postDeleteDraft": "It's a private draft, so it's deleted right away.",
+      "postDeletePublic": "It's published, so it's first made private and then deleted, as on screen (members can no longer see it).",
+      "postOthersKept": "Other posts and activities on the board stay as they are.",
+      "commentPrivate": "This post is still private (only you can see it), so for now only you see this comment; once the post is published, members see it too.",
+      "commentVisible": "Once added, it's visible right away to members who can see this post.",
+      "commentOthersKept": "Other comments and the post stay as they are.",
+      "commentOnlyThis": "The post and other comments stay as they are."
+    },
+    "summary": {
+      "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
+      "postPin": "Pin “{{title}}” to the top of the “{{board}}” board's post list.",
+      "postUnpin": "Unpin “{{title}}” on the “{{board}}” board (it moves down from the top of the list).",
+      "commentAdd": "Comment on “{{title}}” on the “{{board}}” board ({{n}} characters): \"{{content}}\".",
+      "replyAdd": "Reply to {{author}}'s comment “{{parent}}” on “{{title}}” (“{{board}}” board) ({{n}} characters): \"{{content}}\".",
+      "commentEdit": "Change {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board) to: \"{{content}}\".",
+      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board)."
     }
   },
   "original": {
