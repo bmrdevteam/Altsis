@@ -366,7 +366,7 @@ export const updateEmail = async (req, res) => {
   try {
     /* validate */
     if (req.body.email && !validate("email", req.body.email))
-      return res.status(400).send({ message: FIELD_INVALID(email) });
+      return res.status(400).send({ message: FIELD_INVALID("email") });
 
     /* find document */
     const academy = await Academy.findOne({
@@ -411,7 +411,7 @@ export const updateTel = async (req, res) => {
   try {
     /* validate */
     if (req.body.tel && !validate("tel", req.body.tel))
-      return res.status(400).send({ message: FIELD_INVALID(tel) });
+      return res.status(400).send({ message: FIELD_INVALID("tel") });
 
     /* find document */
     const academy = await Academy.findOne({

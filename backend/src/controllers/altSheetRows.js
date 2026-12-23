@@ -543,8 +543,8 @@ export const create = async (req, res) => {
         return res.status(200).send({ row: existing });
     }
 
-    // respondent 필드만 추출하여 data 구성: 숨은 칸은 null, 보이는 칸은 필수·문서 응답·AI 대화·날짜 검사(#2620 공통)
-    const data = visibleAnswers(respondentFieldsOf(form), req.body.data);
+    const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
+    const data = visibleAnswers(respondentFields, req.body.data);
     const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
     if (firstError) return res.status(400).send({ message: firstError });
 
