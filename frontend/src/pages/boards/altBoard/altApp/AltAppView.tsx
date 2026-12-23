@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
@@ -21,36 +22,24 @@ const TEMPLATES = [
   {
     id: "request",
     collection: "requests",
-    title: "신청",
-    text: "화면만 바꾸고, 이 앱의 requests 기록 묶음을 준비합니다.",
-    done: "화면을 신청 예제로 바꿨습니다. 이 앱의 기록과 파일은 그대로이고, requests 기록 묶음을 준비했습니다.",
   },
   {
     id: "booking",
     collection: "bookings",
-    title: "자리 예약",
-    text: "화면만 바꾸고, 이 앱의 bookings 기록 묶음을 준비합니다.",
-    done: "화면을 자리 예약 예제로 바꿨습니다. 이 앱의 기록과 파일은 그대로이고, bookings 기록 묶음을 준비했습니다.",
   },
   {
     id: "chat",
     collection: "messages",
-    title: "채팅",
-    text: "화면만 바꾸고, 이 앱의 messages 기록 묶음을 준비합니다.",
-    done: "화면을 채팅 예제로 바꿨습니다. 이 앱의 기록과 파일은 그대로이고, messages 기록 묶음을 준비했습니다.",
   },
-];
+] as const;
 
-const POLICY_LABEL: Record<string, string> = {
-  submission: "제출함",
-  shared: "공유 목록",
-  dashboard: "현황판",
-};
+const POLICIES = ["submission", "shared", "dashboard"] as const;
 
 const messageOf = (error: unknown, fallback: string) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
 const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
+  const { t } = useTranslation("forms");
   const [tab, setTab] = useState<TabId>("use");
   const [bundle, setBundle] = useState<any>(null);
   const [html, setHtml] = useState("");
@@ -75,7 +64,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
       setActiveCollection((current: string) => current || first);
       return data;
     }).catch((error) => {
-      setMessage(messageOf(error, "앱을 불러오지 못했습니다."));
+      setMessage(messageOf(error, t("app.loadFailed")));
       return null;
     });
 
@@ -86,13 +75,13 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
   const staff = canManage && bundle?.access?.isStaff;
   const tabs: { id: TabId; label: string }[] = staff
     ? [
-        { id: "use", label: "사용" },
-        { id: "screen", label: "화면" },
-        { id: "data", label: "데이터" },
-        { id: "files", label: "파일" },
-        { id: "share", label: "공개" },
+        { id: "use", label: t("app.tab.use") },
+        { id: "screen", label: t("app.tab.screen") },
+        { id: "data", label: t("app.tab.data") },
+        { id: "files", label: t("app.tab.files") },
+        { id: "share", label: t("app.tab.share") },
       ]
-    : [{ id: "use", label: "사용" }];
+    : [{ id: "use", label: t("app.tab.use") }];
 
   const run = async (work: () => Promise<void>, done: string) => {
     setBusy(true);
@@ -102,7 +91,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
       setMessage(done);
       await load();
     } catch (error) {
-      setMessage(messageOf(error, "저장하지 못했습니다."));
+      setMessage(messageOf(error, t("app.saveFailed")));
     } finally {
       setBusy(false);
     }
@@ -117,7 +106,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
 
   useEffect(() => {
     if (tab === "data" && activeCollection) {
-      loadRecords(activeCollection).catch((error) => setMessage(messageOf(error, "기록을 불러오지 못했습니다.")));
+      loadRecords(activeCollection).catch((error) => setMessage(messageOf(error, t("app.recordsFailed"))));
     }
     if (tab === "files") {
       altAppClient.assets(formId).then((result) => setAssets(result.assets || [])).catch(() => setAssets([]));
@@ -131,13 +120,13 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
     <div className={style.page}>
       <header className={style.header}>
         <div className={style.titleBlock}>
-          <button type="button" onClick={onBack}>목록으로</button>
-          <h1 className={style.title}>{bundle?.form?.title || "웹앱"}</h1>
+          <button type="button" onClick={onBack}>{t("app.back")}</button>
+          <h1 className={style.title}>{bundle?.form?.title || t("app.fallback")}</h1>
           <p className={style.meta}>
-            {POLICY_LABEL[bundle?.app?.policyTemplate] || "웹앱"}
+            {POLICIES.includes(bundle?.app?.policyTemplate) ? t(`app.policy.${bundle.app.policyTemplate as (typeof POLICIES)[number]}`) : t("app.fallback")}
             {" · "}
-            {bundle?.form?.isDraft ? "만든 사람에게만 보임" : "보드 멤버에게 보임"}
-            {bundle?.app?.status === "closed" ? " · 마감" : ""}
+            {bundle?.form?.isDraft ? t("app.draftOnly") : t("app.membersVisible")}
+            {bundle?.app?.status === "closed" ? t("app.closedSuffix") : ""}
           </p>
         </div>
         {staff && (
@@ -147,20 +136,20 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
               disabled={busy}
               onClick={() => run(
                 () => altAppClient.update(formId, { memberVisible: !!bundle?.form?.isDraft }),
-                bundle?.form?.isDraft ? "보드 멤버에게 앱을 열었습니다." : "앱을 다시 숨겼습니다."
+                bundle?.form?.isDraft ? t("app.opened") : t("app.hidden")
               )}
             >
-              {bundle?.form?.isDraft ? "멤버에게 공개" : "멤버에게 숨기기"}
+              {bundle?.form?.isDraft ? t("app.publish") : t("app.hide")}
             </Button>
             <Button
               type="ghost"
               disabled={busy}
               onClick={() => run(
                 () => altAppClient.update(formId, { status: bundle?.app?.status === "closed" ? "open" : "closed" }),
-                bundle?.app?.status === "closed" ? "앱을 다시 열었습니다." : "새 기록을 받지 않습니다."
+                bundle?.app?.status === "closed" ? t("app.reopened") : t("app.closedDone")
               )}
             >
-              {bundle?.app?.status === "closed" ? "다시 열기" : "마감"}
+              {bundle?.app?.status === "closed" ? t("app.reopen") : t("app.close")}
             </Button>
           </div>
         )}
@@ -186,11 +175,11 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
           {staff && (
             <>
               <p className={style.meta}>
-                예제 버튼은 새 데이터베이스를 열지 않습니다. 이 앱의 기록과 파일은 남고, 화면과 필요한 기록 묶음만 준비합니다.
+                {t("app.tplNote")}
                 {" "}
-                연결됨: {(bundle?.collections || []).map((item: Collection) => item.label || item.name).join(", ") || "기록 없음"}
+                {t("app.linked", { names: (bundle?.collections || []).map((item: Collection) => item.label || item.name).join(", ") || t("app.noCollections") })}
                 {" · "}
-                파일 {bundle?.assetCount ?? 0}개
+                {t("app.fileCount", { n: bundle?.assetCount ?? 0 })}
               </p>
             <div className={style.templateGrid}>
               {TEMPLATES.map((item) => (
@@ -202,10 +191,10 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                   onClick={() => run(async () => {
                     await altAppClient.applyTemplate(formId, item.id);
                     setActiveCollection(item.collection);
-                  }, item.done)}
+                  }, t(`app.tpl.${item.id}.done`))}
                 >
-                  <strong>{item.title} 예제</strong>
-                  <span>{item.text}</span>
+                  <strong>{t("app.tplExample", { title: t(`app.tpl.${item.id}.title`) })}</strong>
+                  <span>{t(`app.tpl.${item.id}.text`)}</span>
                 </button>
               ))}
             </div>
@@ -221,7 +210,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
           <div className={style.panel}>
             <AltAppFrame html={html} formId={formId} user={user} />
             <div className={style.row}>
-              <Button type="solid" disabled={busy} onClick={() => run(() => altAppClient.update(formId, { html }), "화면을 저장했습니다. 기록은 그대로입니다.")}>화면 저장</Button>
+              <Button type="solid" disabled={busy} onClick={() => run(() => altAppClient.update(formId, { html }), t("app.screenSaved"))}>{t("app.saveScreen")}</Button>
               <Button type="ghost" onClick={async () => {
                 const packed = await altAppClient.exportPackage(formId);
                 const blob = new Blob([JSON.stringify(packed, null, 2)], { type: "application/json" });
@@ -231,11 +220,11 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                 link.download = "altsis-app-package.json";
                 link.click();
                 URL.revokeObjectURL(url);
-              }}>패키지 내보내기</Button>
+              }}>{t("app.export")}</Button>
             </div>
               <label className={style.field}>
-              패키지 가져오기
-              <input aria-label="패키지 가져오기" type="file" accept="application/json,.json" onChange={async (event) => {
+              {t("app.import")}
+              <input aria-label={t("app.import")} type="file" accept="application/json,.json" onChange={async (event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;
@@ -244,10 +233,10 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                   const manifest = packed.manifest || packed;
                   const names = (manifest.collections || []).map((item: Collection) => item.name).filter(Boolean);
                   setPendingImport(packed);
-                  setMessage(`가져오기 전 확인: ${manifest.title || "웹앱"} · 권한 ${manifest.policyTemplate || "submission"} · 기록 ${names.join(", ") || "없음"}. 이 앱의 기존 기록과 파일은 유지됩니다.`);
+                  setMessage(t("app.importCheck", { title: manifest.title || t("app.fallback"), policy: manifest.policyTemplate || "submission", names: names.join(", ") || t("app.none") }));
                 } catch {
                   setPendingImport(null);
-                  setMessage("패키지 파일을 읽지 못했습니다.");
+                  setMessage(t("app.importReadFailed"));
                 }
               }} />
             </label>
@@ -255,7 +244,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
               <Button type="solid" disabled={busy} onClick={() => run(async () => {
                 await altAppClient.importPackage(formId, pendingImport);
                 setPendingImport(null);
-              }, "패키지를 가져왔습니다. 이미 있는 기록과 파일은 유지됩니다.")}>이 내용으로 가져오기</Button>
+              }, t("app.imported"))}>{t("app.importConfirm")}</Button>
             )}
           </div>
         </div>
@@ -265,14 +254,14 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
         <div className={style.panel}>
           <div className={style.card}>
             <div className={style.row}>
-              <label className={style.field}>기록 이름
-                <input aria-label="기록 이름" value={collectionName} onChange={(event) => setCollectionName(event.target.value)} />
+              <label className={style.field}>{t("app.collectionName")}
+                <input aria-label={t("app.collectionName")} value={collectionName} onChange={(event) => setCollectionName(event.target.value)} />
               </label>
-              <label className={style.field}>필드
-                <input aria-label="필드 키" value={fieldKey} onChange={(event) => setFieldKey(event.target.value)} />
+              <label className={style.field}>{t("app.field")}
+                <input aria-label={t("app.fieldKeyAria")} value={fieldKey} onChange={(event) => setFieldKey(event.target.value)} />
               </label>
-              <label className={style.field}>타입
-                <select aria-label="필드 타입" value={fieldType} onChange={(event) => setFieldType(event.target.value)}>
+              <label className={style.field}>{t("app.type")}
+                <select aria-label={t("app.fieldTypeAria")} value={fieldType} onChange={(event) => setFieldType(event.target.value)}>
                   {["string", "number", "boolean", "date", "file", "relation"].map((type) => <option key={type}>{type}</option>)}
                 </select>
               </label>
@@ -281,13 +270,13 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                 const nextFields = [...(current?.fields || []).filter((field: Field) => field.key !== fieldKey), { key: fieldKey, label: fieldKey, type: fieldType, required: false }];
                 await altAppClient.saveCollection(formId, { name: collectionName, label: collectionName, fields: nextFields });
                 setActiveCollection(collectionName);
-              }, "필드를 저장했습니다.")}>필드 저장</Button>
+              }, t("app.fieldSaved"))}>{t("app.saveField")}</Button>
             </div>
           </div>
           <div className={style.row}>
             {(bundle?.collections || []).map((collection: Collection) => (
               <button key={collection.name} type="button" className={`${style.tab} ${activeCollection === collection.name ? style.tabActive : ""}`} onClick={() => {
-                loadRecords(collection.name).catch((error) => setMessage(messageOf(error, "기록을 불러오지 못했습니다.")));
+                loadRecords(collection.name).catch((error) => setMessage(messageOf(error, t("app.recordsFailed"))));
               }}>
                 {collection.label || collection.name}
               </button>
@@ -298,7 +287,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
               <thead>
                 <tr>
                   {fields.map((field) => <th key={field.key}>{field.label || field.key}</th>)}
-                  <th>관리</th>
+                  <th>{t("app.manage")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -309,12 +298,12 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
                       <button type="button" onClick={async () => {
                         await altAppClient.deleteRecord(formId, record._id);
                         setRecords((prev) => prev.filter((item) => item._id !== record._id));
-                      }}>삭제</button>
+                      }}>{t("app.delete")}</button>
                     </td>
                   </tr>
                 ))}
                 {records.length === 0 && (
-                  <tr><td colSpan={Math.max(fields.length, 1) + 1}>아직 기록이 없습니다. 사용 화면에서 추가해 보세요.</td></tr>
+                  <tr><td colSpan={Math.max(fields.length, 1) + 1}>{t("app.noRecords")}</td></tr>
                 )}
               </tbody>
             </table>
@@ -324,77 +313,77 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
 
       {tab === "files" && staff && (
         <div className={style.panel}>
-          <p className={style.meta}>이 앱의 비공개 저장소입니다. 화면에는 주소 대신 파일 id를 넣고, 미리보기는 짧은 서명 주소로 엽니다.</p>
+          <p className={style.meta}>{t("app.storageNote")}</p>
           <label className={style.field}>
-            로고나 첨부 올리기
-            <input aria-label="파일 올리기" type="file" accept="image/*,.pdf" onChange={(event) => {
+            {t("app.upload")}
+            <input aria-label={t("app.uploadAria")} type="file" accept="image/*,.pdf" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (!file) return;
               run(async () => {
                 await altAppClient.upload(formId, file, "asset");
                 setAssetVersion((version) => version + 1);
-              }, "파일을 이 앱 저장소에 저장했습니다. 목록의 id를 화면에서 사용할 수 있습니다.");
+              }, t("app.uploaded"));
             }} />
           </label>
           <ul>
             {assets.map((asset) => (
               <li key={asset._id}>
                 {asset.originalName} · <code>{asset._id}</code>
-                <button type="button" onClick={() => navigator.clipboard.writeText(String(asset._id))}>id 복사</button>
+                <button type="button" onClick={() => navigator.clipboard.writeText(String(asset._id))}>{t("app.copyId")}</button>
                 {String(asset.mimeType || "").startsWith("image/") && (
                   <button type="button" onClick={async () => {
                     try {
                       const signed = await altAppClient.assetUrl(formId, asset._id);
                       const url = signed.url || signed.preSignedUrl;
                       if (!url) {
-                        setMessage("미리보기 주소를 받지 못했습니다.");
+                        setMessage(t("app.previewUrlFailed"));
                         return;
                       }
                       setPreview({ id: asset._id, url });
                       setMessage("");
                     } catch (error) {
-                      setMessage(messageOf(error, "미리보기를 열지 못했습니다."));
+                      setMessage(messageOf(error, t("app.previewFailed")));
                     }
-                  }}>미리보기</button>
+                  }}>{t("app.preview")}</button>
                 )}
                 {preview && preview.id === asset._id && (
-                  <img className={style.preview} src={preview.url} alt={asset.originalName || "올린 이미지"} />
+                  <img className={style.preview} src={preview.url} alt={asset.originalName || t("app.uploadedImage")} />
                 )}
               </li>
             ))}
-            {assets.length === 0 && <li>올린 파일이 없습니다.</li>}
+            {assets.length === 0 && <li>{t("app.noFiles")}</li>}
           </ul>
         </div>
       )}
 
       {tab === "share" && staff && (
         <div className={style.panel}>
-          <p className={style.meta}>외부 링크를 만들면 보드 멤버에게도 앱이 보입니다. 토큰은 만든 직후에만 확인할 수 있습니다.</p>
+          <p className={style.meta}>{t("app.shareNote")}</p>
           <div className={style.row}>
             <Button type="solid" disabled={busy} onClick={() => run(async () => {
               const issued = await altAppClient.createPublicLink(formId, { mode: "submit" });
               setPublicToken(issued.token);
-            }, "제출 링크를 만들었습니다.")}>외부 제출 링크</Button>
+            }, t("app.submitLinkMade"))}>{t("app.submitLink")}</Button>
             <Button type="ghost" disabled={busy} onClick={() => run(async () => {
               const issued = await altAppClient.createPublicLink(formId, { mode: "read" });
               setPublicToken(issued.token);
-            }, "읽기 링크를 만들었습니다.")}>외부 읽기 링크</Button>
+            }, t("app.readLinkMade"))}>{t("app.readLink")}</Button>
           </div>
           {publicUrl && (
             <label className={style.field}>
-              공개 주소
-              <input className={style.linkBox} readOnly value={publicUrl} aria-label="공개 주소" />
-              <Button type="ghost" onClick={() => navigator.clipboard.writeText(publicUrl)}>주소 복사</Button>
+              {t("app.publicUrl")}
+              <input className={style.linkBox} readOnly value={publicUrl} aria-label={t("app.publicUrl")} />
+              <Button type="ghost" onClick={() => navigator.clipboard.writeText(publicUrl)}>{t("app.copyUrl")}</Button>
             </label>
           )}
           <ul>
             {(bundle?.links || []).map((link: any) => (
               <li key={link._id}>
-                {link.mode === "read" ? "읽기" : "제출"} · {link.revokedAt ? "꺼짐" : "켜짐"}
+                {link.mode === "read" ? t("app.modeRead") : t("app.modeSubmit")} · {link.revokedAt ? t("app.off") : t("app.on")}
                 {link.expiresAt ? ` · ${new Date(link.expiresAt).toLocaleString()}` : ""}
                 {!link.revokedAt && (
-                  <button type="button" onClick={() => run(() => altAppClient.revokePublicLink(formId, link._id), "링크를 껐습니다.")}>끄기</button>
+                  <button type="button" onClick={() => run(() => altAppClient.revokePublicLink(formId, link._id), t("app.linkRevoked"))}>{t("app.revoke")}</button>
                 )}
               </li>
             ))}
