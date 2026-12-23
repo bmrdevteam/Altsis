@@ -286,7 +286,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
             </div>
           </div>
 
-          <div className={style.table}>
+          <div className={style.table} style={{ "--attendance-options": ATTENDANCE_STATUS_OPTIONS.length } as React.CSSProperties}>
             <div className={`${style.row} ${style.head}`}>
               <span className={style.center}>No</span>
               <span className={style.center}>학년</span>
