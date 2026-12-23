@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { SURVEY_QUESTION_TYPES } from "./SurveyQuestionEditor";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import style from "./survey.module.scss";
@@ -10,6 +12,7 @@ type Props = {
 };
 
 const SurveyImportPopup = ({ setState, onImport }: Props) => {
+  const { t } = useTranslation("boards");
   const [parsed, setParsed] = useState<TSurveyExportData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -19,7 +22,7 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
 
     const file = files[0];
     if (!file.name.endsWith(".json")) {
-      setError("JSON 파일만 가져올 수 있습니다.");
+      setError(t("survey.import.jsonOnly"));
       return;
     }
 
@@ -28,13 +31,13 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
       try {
         const data = JSON.parse(e.target?.result as string);
         if (!data.version || !data.survey || !data.survey.questions) {
-          setError("유효한 설문 내보내기 파일이 아닙니다.");
+          setError(t("survey.import.invalid"));
           return;
         }
         setParsed(data);
         setError(null);
       } catch {
-        setError("JSON 파일을 파싱할 수 없습니다.");
+        setError(t("survey.import.parseFailed"));
       }
     };
     reader.readAsText(file);
@@ -81,16 +84,16 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
   return (
     <Popup
       setState={setState}
-      title="설문 가져오기"
+      title={t("survey.import.title")}
       closeBtn
       style={{ maxWidth: "520px", width: "100%" }}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
           <Button type="ghost" onClick={() => setState(false)}>
-            취소
+            {t("survey.import.cancel")}
           </Button>
           <Button type="ghost" onClick={handleImport} disabled={!parsed}>
-            가져오기
+            {t("survey.import.button")}
           </Button>
         </div>
       }
@@ -110,17 +113,17 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
             onClick={() => fileInputRef.current?.click()}
           >
             <span className={style.importDropzoneText}>
-              JSON 파일을 선택하세요
+              {t("survey.import.pick")}
             </span>
             <span className={style.importDropzoneHint}>
-              설문 내보내기로 생성된 .json 파일
+              {t("survey.import.pickHint")}
             </span>
           </div>
         ) : (
           <div className={style.importPreview}>
             <div className={style.importPreviewHeader}>
               <span className={style.importPreviewTitle}>
-                {parsed.survey.title || "제목 없음"}
+                {parsed.survey.title || t("survey.import.untitled")}
               </span>
               <button
                 type="button"
@@ -130,7 +133,7 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
                   if (fileInputRef.current) fileInputRef.current.value = "";
                 }}
               >
-                다른 파일
+                {t("survey.import.other")}
               </button>
             </div>
             {parsed.survey.description && (
@@ -139,35 +142,21 @@ const SurveyImportPopup = ({ setState, onImport }: Props) => {
               </p>
             )}
             <div className={style.importPreviewMeta}>
-              <span>{parsed.survey.questions.length}개 질문</span>
-              {parsed.survey.settings.isAnonymous && <span>익명</span>}
+              <span>{t("survey.import.count", { n: parsed.survey.questions.length })}</span>
+              {parsed.survey.settings.isAnonymous && <span>{t("survey.anonymous")}</span>}
             </div>
             <div className={style.importQuestionList}>
               {parsed.survey.questions.map((q, i) => (
                 <div key={i} className={style.importQuestionItem}>
                   <span className={style.importQuestionNum}>{i + 1}</span>
                   <span className={style.importQuestionTitle}>
-                    {q.title || "(제목 없음)"}
+                    {q.title || t("survey.import.untitledQuestion")}
                   </span>
                   <span className={style.importQuestionType}>
-                    {q.type === "singleChoice"
-                      ? "단일 선택"
-                      : q.type === "multipleChoice"
-                      ? "다중 선택"
-                      : q.type === "shortText"
-                      ? "단답형"
-                      : q.type === "longText"
-                      ? "장문형"
-                      : q.type === "rating"
-                      ? "평점"
-                      : q.type === "linearScale"
-                      ? "선형 배율"
-                      : q.type === "dropdown"
-                      ? "드롭다운"
-                      : q.type === "date"
-                      ? "날짜"
-                      : q.type === "fileUpload"
-                      ? "파일 업로드"
+                    {q.type === "multipleChoice"
+                      ? t("survey.import.multipleChoice")
+                      : SURVEY_QUESTION_TYPES.includes(q.type)
+                      ? t(`survey.type.${q.type}`)
                       : q.type}
                   </span>
                 </div>

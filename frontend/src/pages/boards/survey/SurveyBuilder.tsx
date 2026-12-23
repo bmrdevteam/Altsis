@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import style from "./survey.module.scss";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Select from "components/select/Select";
@@ -26,6 +27,7 @@ const DEFAULT_SETTINGS: TSurveySettings = {
 };
 
 const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
+  const { t } = useTranslation("boards");
   const isEnabled = !!survey;
 
   const handleToggle = () => {
@@ -57,8 +59,8 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
       description: "",
       isRequired: false,
       options: [
-        { id: crypto.randomUUID(), text: "옵션 1" },
-        { id: crypto.randomUUID(), text: "옵션 2" },
+        { id: crypto.randomUUID(), text: t("survey.option", { n: 1 }) },
+        { id: crypto.randomUUID(), text: t("survey.option", { n: 2 }) },
       ],
     };
     onChange({ ...survey, questions: [...survey.questions, newQ] });
@@ -70,7 +72,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
     const duplicated: TSurveyQuestion = {
       ...source,
       id: crypto.randomUUID(),
-      title: `${source.title} (복사)`,
+      title: t("survey.copyTitle", { title: source.title }),
       options: source.options?.map((o) => ({
         ...o,
         id: crypto.randomUUID(),
@@ -111,7 +113,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
       {!hideToggle && (
         <div className={style.surveyToggle}>
           <ToggleSwitch checked={isEnabled} onChange={handleToggle} />
-          <span className={style.surveyToggleLabel}>설문 추가</span>
+          <span className={style.surveyToggleLabel}>{t("survey.add")}</span>
         </div>
       )}
 
@@ -120,14 +122,14 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
           {/* 설문 제목 / 설명 */}
           <div className={style.surveyTitleSection}>
             <Input
-              placeholder="설문 제목 (선택사항)"
+              placeholder={t("survey.titlePlaceholder")}
               value={survey.title || ""}
               onChange={(e: any) =>
                 onChange({ ...survey, title: e.target.value })
               }
             />
             <Input
-              placeholder="설문 설명 (선택사항)"
+              placeholder={t("survey.descPlaceholder")}
               value={survey.description || ""}
               onChange={(e: any) =>
                 onChange({ ...survey, description: e.target.value })
@@ -138,7 +140,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
           {/* 설정 패널 */}
           <div className={style.settingsPanel}>
             <div className={style.settingsItem}>
-              <span className={style.settingsLabel}>익명 응답</span>
+              <span className={style.settingsLabel}>{t("survey.anonymousSetting")}</span>
               <div className={style.settingsToggle}>
                 <ToggleSwitch
                   checked={survey.settings.isAnonymous}
@@ -147,17 +149,17 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
                   }
                 />
                 <span className={style.settingsToggleText}>
-                  {survey.settings.isAnonymous ? "익명" : "실명"}
+                  {survey.settings.isAnonymous ? t("survey.anonymous") : t("survey.named")}
                 </span>
               </div>
             </div>
 
             <div className={style.settingsItem}>
-              <span className={style.settingsLabel}>결과 공개</span>
+              <span className={style.settingsLabel}>{t("survey.visibility")}</span>
               <Select
                 options={[
-                  { text: "응답 후 공개", value: "afterResponse" },
-                  { text: "작성자만", value: "creator" },
+                  { text: t("survey.afterResponse"), value: "afterResponse" },
+                  { text: t("survey.creatorOnly"), value: "creator" },
                 ]}
                 defaultSelectedValue={survey.settings.showResults}
                 appearence="flat"
@@ -170,7 +172,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
             </div>
 
             <div className={style.settingsItem}>
-              <span className={style.settingsLabel}>마감일</span>
+              <span className={style.settingsLabel}>{t("survey.deadline")}</span>
               <input
                 type="datetime-local"
                 className={style.settingsDateInput}
@@ -192,7 +194,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
             </div>
 
             <div className={style.settingsItem}>
-              <span className={style.settingsLabel}>응답 수정 허용</span>
+              <span className={style.settingsLabel}>{t("survey.allowEdit")}</span>
               <div className={style.settingsToggle}>
                 <ToggleSwitch
                   checked={survey.settings.allowModify}
@@ -227,7 +229,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
 
           {/* 질문 추가 버튼 */}
           <div className={style.addQuestionBtn} onClick={addQuestion}>
-            + 질문 추가
+            {t("survey.addQuestion")}
           </div>
         </div>
       )}

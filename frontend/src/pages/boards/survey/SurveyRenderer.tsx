@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import style from "./survey.module.scss";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -21,6 +24,7 @@ type Props = {
 type ToastState = { message: string; type: "success" | "error" } | null;
 
 const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
+  const { t } = useTranslation("boards");
   const { SurveyResponseAPI } = useAPIv2();
   const [myResponse, setMyResponse] = useState<TSurveyResponse | null>(null);
   const [answers, setAnswers] = useState<Record<string, TSurveyAnswer>>({});
@@ -79,7 +83,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
       const a = answerList.find((a) => a.questionId === q.id);
       if (q.type === "fileUpload") {
         if (!a?.files?.length) {
-          newErrors[q.id] = "필수 질문입니다. 파일을 업로드해주세요.";
+          newErrors[q.id] = t("survey.r.requiredFile");
         }
       } else {
         if (
@@ -89,7 +93,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
           a.value === "" ||
           (Array.isArray(a.value) && a.value.length === 0)
         ) {
-          newErrors[q.id] = "필수 질문입니다. 답변을 입력해주세요.";
+          newErrors[q.id] = t("survey.r.requiredAnswer");
         }
       }
     }
@@ -112,13 +116,13 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
           data: { answers: answerList },
         });
         setMyResponse(surveyResponse);
-        showToast("응답이 수정되었습니다.");
+        showToast(t("survey.r.edited"));
       } else {
         const { surveyResponse } = await SurveyResponseAPI.CSurveyResponse({
           data: { post: post._id, surveyId, answers: answerList },
         });
         setMyResponse(surveyResponse);
-        showToast("응답이 제출되었습니다.");
+        showToast(t("survey.r.submitted"));
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -129,7 +133,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
 
   if (isLoading) {
     return (
-      <div className={style.noResultsMessage}>설문 로드 중...</div>
+      <div className={style.noResultsMessage}>{t("survey.r.loading")}</div>
     );
   }
 
@@ -154,14 +158,14 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
     <div>
       {/* 상태 표시 */}
       <div className={style.surveyMeta}>
-        {isClosed && <span className={style.closedBadge}>마감됨</span>}
-        {myResponse && <span className={style.submittedBadge}>응답 완료</span>}
+        {isClosed && <span className={style.closedBadge}>{t("survey.r.closed")}</span>}
+        {myResponse && <span className={style.submittedBadge}>{t("survey.r.doneBadge")}</span>}
         {survey.settings.isAnonymous && (
-          <span className={style.anonymousBadge}>익명 설문</span>
+          <span className={style.anonymousBadge}>{t("survey.r.anonymousBadge")}</span>
         )}
         {survey.settings.deadline && !isClosed && (
           <span className={style.deadlineText}>
-            마감: {new Date(survey.settings.deadline).toLocaleString("ko-KR")}
+            {t("survey.r.deadline", { time: new Date(survey.settings.deadline).toLocaleString(intlLocale()) })}
             {getDeadlineRemaining(survey.settings.deadline) && (
               <> ({getDeadlineRemaining(survey.settings.deadline)})</>
             )}
@@ -174,12 +178,9 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
         <div className={style.successBanner}>
           <span className={style.successIcon}>✓</span>
           <div className={style.successText}>
-            <strong>응답이 완료되었습니다</strong>
+            <strong>{t("survey.r.completed")}</strong>
             <span>
-              응답일시:{" "}
-              {new Date(
-                myResponse.updatedAt || myResponse.createdAt
-              ).toLocaleString("ko-KR")}
+              {t("survey.r.respondedAt", { time: new Date(myResponse.updatedAt || myResponse.createdAt).toLocaleString(intlLocale()) })}
             </span>
           </div>
         </div>
@@ -195,7 +196,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
             />
           </div>
           <span className={style.progressText}>
-            {answeredCount}/{totalCount} 질문 응답
+            {t("survey.r.progress", { done: answeredCount, total: totalCount })}
           </span>
         </div>
       )}
@@ -219,10 +220,10 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
         <div className={style.submitArea}>
           <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting
-              ? "처리 중..."
+              ? t("survey.r.processing")
               : myResponse
-              ? "응답 수정"
-              : "응답 제출"}
+              ? t("survey.r.edit")
+              : t("survey.r.submit")}
           </Button>
         </div>
       )}
@@ -253,10 +254,10 @@ const getDeadlineRemaining = (deadline: string): string | null => {
   if (diff <= 0) return null;
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  if (days > 0) return `${days}일 ${hours}시간 남음`;
+  if (days > 0) return i18n.t("boards:survey.r.leftDays", { d: days, h: hours });
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  if (hours > 0) return `${hours}시간 ${minutes}분 남음`;
-  return `${minutes}분 남음`;
+  if (hours > 0) return i18n.t("boards:survey.r.leftHours", { h: hours, m: minutes });
+  return i18n.t("boards:survey.r.leftMinutes", { m: minutes });
 };
 
 /* ─── 개별 질문 렌더러 ─── */
@@ -280,6 +281,7 @@ const QuestionField = ({
   onAnswer,
   postId,
 }: QuestionFieldProps) => {
+  const { t } = useTranslation("boards");
   const { SurveyResponseAPI } = useAPIv2();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -419,7 +421,7 @@ const QuestionField = ({
           value={(answer?.value as string) || ""}
           disabled={readOnly}
           onChange={(e) => onAnswer({ value: e.target.value })}
-          placeholder="답변을 입력하세요"
+          placeholder={t("survey.r.answerPlaceholder")}
         />
       )}
 
@@ -429,13 +431,13 @@ const QuestionField = ({
           value={(answer?.value as string) || ""}
           disabled={readOnly}
           onChange={(e) => onAnswer({ value: e.target.value })}
-          placeholder="답변을 입력하세요"
+          placeholder={t("survey.r.answerPlaceholder")}
           rows={4}
         />
       )}
 
       {question.type === "rating" && (
-        <div className={style.starGroup} role="radiogroup" aria-label="평점">
+        <div className={style.starGroup} role="radiogroup" aria-label={t("survey.type.rating")}>
           {[1, 2, 3, 4, 5].map((v) => (
             <button
               key={v}
@@ -445,7 +447,7 @@ const QuestionField = ({
               } ${readOnly ? style.readonly : ""}`}
               onClick={() => !readOnly && onAnswer({ value: v })}
               disabled={readOnly}
-              aria-label={`${v}점`}
+              aria-label={t("survey.r.star", { n: v })}
               tabIndex={0}
             >
               ★
@@ -488,7 +490,7 @@ const QuestionField = ({
           disabled={readOnly}
           onChange={(e) => onAnswer({ value: e.target.value })}
         >
-          <option value="">선택해주세요</option>
+          <option value="">{t("survey.r.select")}</option>
           {(question.options || []).map((opt) => (
             <option key={opt.id} value={opt.id}>
               {opt.text}
@@ -520,7 +522,7 @@ const QuestionField = ({
                   type="button"
                   className={style.removeBtn}
                   onClick={() => removeFile(f.key)}
-                  aria-label={`${f.fileName} 삭제`}
+                  aria-label={t("survey.r.removeFileAria", { name: f.fileName })}
                 >
                   ×
                 </button>
@@ -529,7 +531,7 @@ const QuestionField = ({
           ))}
 
           {uploading && (
-            <div className={style.uploadProgress}>업로드 중...</div>
+            <div className={style.uploadProgress}>{t("survey.r.uploading")}</div>
           )}
 
           {!readOnly &&
@@ -558,20 +560,18 @@ const QuestionField = ({
                       fileRef.current?.click();
                     }
                   }}
-                  aria-label="파일 업로드"
+                  aria-label={t("survey.type.fileUpload")}
                 >
                   <span className={style.fileDropIcon}>📎</span>
                   <span className={style.fileDropText}>
-                    파일을 드래그하거나{" "}
-                    <span className={style.fileDropBrowse}>클릭하여 선택</span>
+                    <Trans t={t} i18nKey="survey.r.drop" components={{ a: <span className={style.fileDropBrowse} /> }} />
                   </span>
                   <span className={style.fileTypeHint}>
-                    이미지, PDF, 문서 파일 허용 · 최대{" "}
-                    {Math.round(
-                      (question.maxFileSize || 10485760) / 1048576
-                    )}
-                    MB · {(answer?.files?.length || 0)}/
-                    {question.maxFiles || 1}개
+                    {t("survey.r.fileHint", {
+                      mb: Math.round((question.maxFileSize || 10485760) / 1048576),
+                      n: answer?.files?.length || 0,
+                      max: question.maxFiles || 1,
+                    })}
                   </span>
                 </div>
               </>
