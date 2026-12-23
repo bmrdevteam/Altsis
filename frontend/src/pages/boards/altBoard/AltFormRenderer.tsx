@@ -47,6 +47,7 @@ import {
   hasSubmittedCurrentOccurrence,
   hasSubmittedOccurrence,
   isWeekdayScheduleEnabled,
+  WEEKDAY_LABELS,
 } from "./weekdaySchedule";
 import FieldRubricPanel, {
   getFieldRubrics,
@@ -70,6 +71,9 @@ import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import SettingsHint from "./SettingsHint";
+import { Trans, useTranslation } from "react-i18next";
+import { formatDateTimeWithWeekday, intlLocale, weekdayLabel } from "i18n/format";
+import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
 import LinkAttachModal from "./LinkAttachModal";
 import FileAttachCard from "./FileAttachCard";
 import LinkPreviewThumb from "./LinkPreviewThumb";
@@ -165,7 +169,7 @@ const DateInputWithOverlay = ({
   const [focused, setFocused] = useState(false);
   const showOverlay = Boolean(value) && !focused;
   const formattedDate = value
-    ? new Date(value + "T00:00:00").toLocaleDateString("ko-KR", {
+    ? new Date(value + "T00:00:00").toLocaleDateString(intlLocale(), {
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -220,7 +224,7 @@ const getSystemVariableValue = (varId: string): string => {
       return `${h}:${m}`;
     }
     case "_system_day":
-      return ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
+      return WEEKDAY_LABELS[now.getDay()]; // 저장된 조건 값과 견주는 글자라 화면 언어를 따르지 않는다
     default:
       return "";
   }
@@ -333,6 +337,7 @@ const AltFormRenderer = ({
   initialReuseData,
   initialReuseNotice,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltFormAPI, AltSheetRowAPI, ChatAPI, FileAPI, PostAPI } = useAPIv2();
   const { currentSchool, currentRegistration, currentUser, currentSeason } =
     useAuth();
@@ -875,7 +880,7 @@ const AltFormRenderer = ({
     windowOpen &&
     !isApprovalLocked(myRow, form?.fields);
   const submitLabel = (() => {
-    const base = isSubmitted ? "수정 제출" : "제출";
+    const base = isSubmitted ? t("renderer.submit.resubmit") : t("renderer.submit.base");
     if (requiredTarget == null || !canComposeMultiple) return base;
     return `${base} (${submittedRows.length}/${requiredTarget})`;
   })();
@@ -1223,9 +1228,7 @@ const AltFormRenderer = ({
 
   useRegisterAlterFormResponse({
     enabled: alterEnabled,
-    label: form
-      ? `${board.name || ""} · ${form.title}`.trim()
-      : board.name || "양식 응답",
+    label: formResponseAlterLabel(board.name, form?.title, !!form),
     boardId: board._id,
     boardName: board.name,
     formId: form?._id || formId,
@@ -1247,20 +1250,14 @@ const AltFormRenderer = ({
   useRegisterAlterSnapshot({
     enabled: !isLoading && !!form && !alterEnabled,
     pageType: "form-response",
-    label: form
-      ? `${board.name ? `${board.name} · ` : ""}${form.title || "활동"} · ${
-          isReviewMode ? "응답 보기" : "활동"
-        }`
-      : board.name || "활동",
+    label: formViewAlterLabel(board.name, form?.title, !!form, isReviewMode),
     boardId: board._id,
     boardName: board.name,
     formId: form?._id || formId,
     getChatSnapshot: () =>
       form
         ? {
-            summary: `활동 「${form.title || "활동"}」 ${
-              isReviewMode ? "내 응답 보기" : "보기"
-            } — 내가 제출한 응답 ${submittedRows.length}건. 이 화면에서는 응답을 쓰지 않습니다.`,
+            summary: formViewAlterSummary(form.title, isReviewMode, submittedRows.length),
             items: [],
             totalCount: submittedRows.length,
           }
@@ -1280,16 +1277,16 @@ const AltFormRenderer = ({
         const template = (field.content ?? "").trim();
         const answer = String(value ?? field.content ?? "").trim();
         if (field.required && !answer) {
-          newErrors[field._id] = "필수 항목입니다.";
+          newErrors[field._id] = t("renderer.error.required");
           continue;
         }
         if (field.required && template && answer === template) {
-          newErrors[field._id] = "템플릿을 수정한 뒤 제출해 주세요.";
+          newErrors[field._id] = t("renderer.error.template");
           continue;
         }
       } else if (field.type === "aiChat") {
         if (field.required && !isAiChatRequiredMet(value)) {
-          newErrors[field._id] = "AI 챗봇과 한 번 이상 대화해 주세요.";
+          newErrors[field._id] = t("renderer.error.aiChat");
         }
         continue;
       } else if (field.type === "approval") {
@@ -1304,7 +1301,7 @@ const AltFormRenderer = ({
         if (field.required) {
           const list = Array.isArray(value) ? value : [];
           if (!list.some((u: { userId?: string }) => u?.userId)) {
-            newErrors[field._id] = "회람자를 한 명 이상 선택해주세요.";
+            newErrors[field._id] = t("renderer.error.circulation");
           }
         }
         continue;
@@ -1316,27 +1313,27 @@ const AltFormRenderer = ({
               (item) => isFileAnswerFile(item) || isFileAnswerLink(item)
             );
           if (!hasAttachment) {
-            newErrors[field._id] = "파일 또는 링크를 첨부해주세요.";
+            newErrors[field._id] = t("renderer.error.attach");
             continue;
           }
         } else if (field.type === "link") {
           if (!value || !value.url || !value.url.trim()) {
-            newErrors[field._id] = "링크를 입력해주세요.";
+            newErrors[field._id] = t("renderer.error.link");
             continue;
           }
         } else if (isSpecialAnswerFilled(field.type, value) === false) {
           newErrors[field._id] =
             field.type === "signature"
-              ? "서명해 주세요."
+              ? t("renderer.error.signature")
               : field.type === "drawing"
-                ? "그림을 그려 저장해 주세요."
-                : "지도에서 위치를 골라 주세요.";
+                ? t("renderer.error.drawing")
+                : t("renderer.error.location");
           continue;
         } else if (Array.isArray(value) && value.length === 0) {
-          newErrors[field._id] = "필수 항목입니다.";
+          newErrors[field._id] = t("renderer.error.required");
           continue;
         } else if (value === undefined || value === null || value === "") {
-          newErrors[field._id] = "필수 항목입니다.";
+          newErrors[field._id] = t("renderer.error.required");
           continue;
         }
       }
@@ -1345,19 +1342,19 @@ const AltFormRenderer = ({
         field.required &&
         !data[field._id]?.userId
       ) {
-        newErrors[field._id] = "사용자를 선택해주세요.";
+        newErrors[field._id] = t("renderer.error.user");
       }
       // 날짜 필드 제한 검증
       if (field.type === "date" && value) {
         const v = field.validation;
         if (v?.minDate && value < v.minDate) {
-          newErrors[field._id] = `${v.minDate} 이후 날짜를 선택해주세요.`;
+          newErrors[field._id] = t("renderer.error.minDate", { date: v.minDate });
         } else if (v?.maxDate && value > v.maxDate) {
-          newErrors[field._id] = `${v.maxDate} 이전 날짜를 선택해주세요.`;
+          newErrors[field._id] = t("renderer.error.maxDate", { date: v.maxDate });
         } else if (v?.allowedDays && v.allowedDays.length < 7) {
           const day = new Date(value + "T00:00:00").getDay();
           if (!v.allowedDays.includes(day)) {
-            newErrors[field._id] = "해당 요일은 선택할 수 없습니다.";
+            newErrors[field._id] = t("renderer.error.dayNotAllowed");
           }
         }
         // 시간 윈도우 검증
@@ -1378,7 +1375,7 @@ const AltFormRenderer = ({
           winEnd.setHours(uH, uM, 0, 0);
 
           if (nowMs < winStart.getTime() || nowMs > winEnd.getTime()) {
-            newErrors[field._id] = "현재 시간에 선택할 수 없는 날짜입니다.";
+            newErrors[field._id] = t("renderer.error.dateWindow");
           }
         }
       }
@@ -1435,7 +1432,7 @@ const AltFormRenderer = ({
     }
     if (!validate()) {
       if (isServerDraftSlot || editingSubmitted) {
-        window.alert("필수 항목을 확인한 뒤 제출해 주세요.");
+        window.alert(t("renderer.error.checkRequired"));
       }
       return;
     }
@@ -1478,11 +1475,11 @@ const AltFormRenderer = ({
         alert(
           editingDraft
             ? form.settings.assessmentMode
-              ? "과제가 제출되었습니다."
-              : "응답이 제출되었습니다."
+              ? t("renderer.alert.assignSubmitted")
+              : t("renderer.alert.submitted")
             : form.settings.assessmentMode
-              ? "과제가 수정되었습니다."
-              : "응답이 수정되었습니다."
+              ? t("renderer.alert.assignEdited")
+              : t("renderer.alert.edited")
         );
       } else {
         enterReviewForSubmittedRow(
@@ -1493,8 +1490,8 @@ const AltFormRenderer = ({
         if (form.settings.allowMultipleResponses) {
           alert(
             form.settings.assessmentMode
-              ? "과제가 제출되었습니다."
-              : "응답이 제출되었습니다."
+              ? t("renderer.alert.assignSubmitted")
+              : t("renderer.alert.submitted")
           );
         }
       }
@@ -1566,7 +1563,7 @@ const AltFormRenderer = ({
     const isDraft = isDraftSheetRow(row);
     if (!isDraft && !form.settings.allowResubmit) return;
     if (!isDraft && isApprovalLocked(row, form.fields)) return;
-    if (!window.confirm(isDraft ? "이 저장본을 삭제하시겠습니까?" : "이 응답을 삭제하시겠습니까?"))
+    if (!window.confirm(isDraft ? t("renderer.confirm.deleteDraft") : t("renderer.confirm.deleteResponse")))
       return;
 
     try {
@@ -1658,7 +1655,7 @@ const AltFormRenderer = ({
             onChange={(e) => setValue(field._id, e.target.value)}
             disabled={disabled}
           >
-            <option value="">선택하세요</option>
+            <option value="">{t("renderer.input.select")}</option>
             {items.map((item) => (
               <option key={item.value} value={item.value} disabled={item.disabled}>
                 {item.label}
@@ -1714,7 +1711,7 @@ const AltFormRenderer = ({
             className={style.textInput}
             value={value}
             onChange={(e) => setValue(field._id, e.target.value)}
-            placeholder="답변을 입력하세요"
+            placeholder={t("renderer.input.answer")}
             disabled={disabled}
           />
         );
@@ -1725,7 +1722,7 @@ const AltFormRenderer = ({
             className={style.textArea}
             value={value}
             onChange={(e) => setValue(field._id, e.target.value)}
-            placeholder="답변을 입력하세요"
+            placeholder={t("renderer.input.answer")}
             disabled={disabled}
           />
         );
@@ -1812,7 +1809,7 @@ const AltFormRenderer = ({
               value={docValue}
               onChange={(md) => setValue(field._id, md)}
               onUserEdit={responseGuard.noteUserEdit}
-              placeholder="템플릿을 편집하여 응답을 작성하세요."
+              placeholder={t("renderer.input.template")}
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}
             />
@@ -1903,7 +1900,7 @@ const AltFormRenderer = ({
             if (!allowedDays.includes(day)) {
               setErrors((prev) => ({
                 ...prev,
-                [field._id]: "해당 요일은 선택할 수 없습니다.",
+                [field._id]: t("renderer.error.dayNotAllowed"),
               }));
               setValue(field._id, "");
               return;
@@ -1912,7 +1909,7 @@ const AltFormRenderer = ({
           if (hasTimeWindow && !selectableSet.has(dateStr)) {
             setErrors((prev) => ({
               ...prev,
-              [field._id]: "현재 시간에 선택할 수 없는 날짜입니다.",
+              [field._id]: t("renderer.error.dateWindow"),
             }));
             setValue(field._id, "");
             return;
@@ -1936,17 +1933,16 @@ const AltFormRenderer = ({
             />
             {allowedDays && allowedDays.length < 7 && (
               <div style={{ fontSize: "11px", color: "var(--text-color-2)", marginTop: "2px" }}>
-                {["일", "월", "화", "수", "목", "금", "토"]
-                  .filter((_, i) => allowedDays.includes(i))
-                  .join(", ")}
-                요일만 선택 가능
+                {t("renderer.date.daysOnly", {
+                  days: [0, 1, 2, 3, 4, 5, 6].filter((i) => allowedDays.includes(i)).map(weekdayLabel).join(", "),
+                })}
               </div>
             )}
             {hasTimeWindow && (
               <div style={{ fontSize: "11px", color: isDateDisabled ? "var(--status-error)" : "var(--text-color-2)", marginTop: "2px" }}>
                 {isDateDisabled
-                  ? "현재 선택 가능한 날짜가 없습니다."
-                  : `선택 가능: ${selectableDates.join(", ")}`}
+                  ? t("renderer.date.none")
+                  : t("renderer.date.selectable", { dates: selectableDates.join(", ") })}
               </div>
             )}
           </div>
@@ -1996,12 +1992,12 @@ const AltFormRenderer = ({
           if (mAllowedDays && mAllowedDays.length < 7) {
             const day = new Date(dateStr + "T00:00:00").getDay();
             if (!mAllowedDays.includes(day)) {
-              setErrors((p) => ({ ...p, [field._id]: "해당 요일은 선택할 수 없습니다." }));
+              setErrors((p) => ({ ...p, [field._id]: t("renderer.error.dayNotAllowed") }));
               return;
             }
           }
           if (mHasWindow && !mSelectableSet.has(dateStr)) {
-            setErrors((p) => ({ ...p, [field._id]: "현재 시간에 선택할 수 없는 날짜입니다." }));
+            setErrors((p) => ({ ...p, [field._id]: t("renderer.error.dateWindow") }));
             return;
           }
           setErrors((p) => { const n = { ...p }; delete n[field._id]; return n; });
@@ -2033,7 +2029,7 @@ const AltFormRenderer = ({
           return [];
         })();
 
-        const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+        const DAY_LABELS = [0, 1, 2, 3, 4, 5, 6].map(weekdayLabel);
 
         const getDatesForDay = (dayIndex: number) =>
           dayPool.filter((d) => new Date(d + "T00:00:00").getDay() === dayIndex);
@@ -2086,7 +2082,7 @@ const AltFormRenderer = ({
                       background: "var(--background-color-2)", border: "var(--border-default)",
                     }}
                   >
-                    {new Date(d + "T00:00:00").toLocaleDateString("ko-KR", {
+                    {new Date(d + "T00:00:00").toLocaleDateString(intlLocale(), {
                       year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
                     })}
                     {!disabled && (
@@ -2117,15 +2113,16 @@ const AltFormRenderer = ({
             )}
             {mAllowedDays && mAllowedDays.length < 7 && (
               <div style={{ fontSize: "11px", color: "var(--text-color-2)", marginTop: "2px" }}>
-                {["일", "월", "화", "수", "목", "금", "토"].filter((_, i) => mAllowedDays.includes(i)).join(", ")}
-                요일만 선택 가능
+                {t("renderer.date.daysOnly", {
+                  days: [0, 1, 2, 3, 4, 5, 6].filter((i) => mAllowedDays.includes(i)).map(weekdayLabel).join(", "),
+                })}
               </div>
             )}
             {mHasWindow && (
               <div style={{ fontSize: "11px", color: mSelectableDates.length === 0 ? "var(--status-error)" : "var(--text-color-2)", marginTop: "2px" }}>
                 {mSelectableDates.length === 0
-                  ? "현재 선택 가능한 날짜가 없습니다."
-                  : `선택 가능: ${mSelectableDates.join(", ")}`}
+                  ? t("renderer.date.none")
+                  : t("renderer.date.selectable", { dates: mSelectableDates.join(", ") })}
               </div>
             )}
           </div>
@@ -2163,7 +2160,7 @@ const AltFormRenderer = ({
             onChange={(e) => setValue(field._id, e.target.value)}
             disabled={disabled}
           >
-            <option value="">선택하세요</option>
+            <option value="">{t("renderer.input.select")}</option>
             {options.map((opt, i) => {
               const isUnavailable =
                 isPreReg &&
@@ -2178,7 +2175,7 @@ const AltFormRenderer = ({
                   disabled={isUnavailable}
                 >
                   {opt}
-                  {isUnavailable ? " (마감)" : ""}
+                  {isUnavailable ? t("renderer.option.closed") : ""}
                 </option>
               );
             })}
@@ -2226,7 +2223,7 @@ const AltFormRenderer = ({
                   />
                   {opt}
                   {isUnavailable && (
-                    <span className={style.closedTag}>(마감)</span>
+                    <span className={style.closedTag}>{t("renderer.option.closedTag")}</span>
                   )}
                 </label>
               );
@@ -2271,7 +2268,7 @@ const AltFormRenderer = ({
                 disabled ? style.ratingContainerDisabled : ""
               }`}
               role="radiogroup"
-              aria-label={field.label || "별점"}
+              aria-label={field.label || t("renderer.rating.aria")}
             >
               {Array.from({ length: maxStars }, (_, i) => i + 1).map((star) => (
                 <button
@@ -2279,7 +2276,7 @@ const AltFormRenderer = ({
                   type="button"
                   role="radio"
                   aria-checked={star === currentRating}
-                  aria-label={`${star}점`}
+                  aria-label={t("renderer.rating.star", { n: star })}
                   className={`${style.ratingStar} ${
                     star <= currentRating ? style.ratingStarActive : ""
                   }`}
@@ -2289,7 +2286,7 @@ const AltFormRenderer = ({
                     setValue(field._id, star === currentRating ? "" : star)
                   }
                   disabled={disabled}
-                  title={`${star}점`}
+                  title={t("renderer.rating.star", { n: star })}
                 >
                   <span aria-hidden>★</span>
                 </button>
@@ -2305,7 +2302,7 @@ const AltFormRenderer = ({
                 ? `${currentRating} / ${maxStars}`
                 : disabled
                   ? "-"
-                  : "별을 눌러 고르세요"}
+                  : t("renderer.rating.hint")}
             </span>
           </div>
         );
@@ -2327,7 +2324,7 @@ const AltFormRenderer = ({
             <div
               className={style.scaleOptions}
               role="radiogroup"
-              aria-label={field.label || "척도"}
+              aria-label={field.label || t("renderer.scale.aria")}
             >
               {steps.map((n) => (
                 <label
@@ -2375,14 +2372,14 @@ const AltFormRenderer = ({
               <span className={style.counterNumber}>
                 {currentCount}
                 <span className={style.counterUnit}>
-                  {maxCount > 0 ? ` / ${maxCount}명` : "명"}
+                  {maxCount > 0 ? t("renderer.counter.unitMax", { max: maxCount }) : t("renderer.counter.unit")}
                 </span>
               </span>
               {isFull ? (
-                <span className={style.counterClosedBadge}>마감</span>
+                <span className={style.counterClosedBadge}>{t("renderer.counter.closed")}</span>
               ) : maxCount > 0 ? (
                 <span className={style.counterRemain}>
-                  남은 자리 {maxCount - currentCount}
+                  {t("renderer.counter.remain", { n: maxCount - currentCount })}
                 </span>
               ) : null}
             </div>
@@ -2390,7 +2387,7 @@ const AltFormRenderer = ({
               <div
                 className={style.counterBar}
                 role="progressbar"
-                aria-label="모집 현황"
+                aria-label={t("renderer.counter.aria")}
                 aria-valuemin={0}
                 aria-valuemax={maxCount}
                 aria-valuenow={Math.min(currentCount, maxCount)}
@@ -2447,7 +2444,7 @@ const AltFormRenderer = ({
               <>
                 <input
                   className={style.textInput}
-                  placeholder="이름 또는 아이디로 검색"
+                  placeholder={t("builder.approval.search")}
                   value={searchQuery}
                   onChange={(e) =>
                     setUserSearchQuery((p) => ({
@@ -2507,7 +2504,7 @@ const AltFormRenderer = ({
                 <span
                   className={`${style.approvalBadge} ${style.badgeApproved}`}
                 >
-                  결재 생략
+                  {t("renderer.approval.skip")}
                 </span>
               )}
               <ApprovalProgressBlock
@@ -2572,15 +2569,15 @@ const AltFormRenderer = ({
             "fixed" ? (
             currentCirculation.length > 0 ? (
               <div className={style.approvalCirculationLine}>
-                <span className={style.approvalCirculationLabel}>회람</span>
+                <span className={style.approvalCirculationLabel}>{t("builder.circulation.title")}</span>
                 <CirculationUserChips users={currentCirculation} />
               </div>
             ) : null
           ) : (
             <div>
               <div className={style.approvalPickRow}>
-                <span className={style.approvalPickLabel}>회람</span>
-                <SettingsHint text="기본이 있으면 바꿀 수 있고, 비울 수 있습니다." />
+                <span className={style.approvalPickLabel}>{t("builder.circulation.title")}</span>
+                <SettingsHint text={t("renderer.approval.pickHint")} />
               </div>
               <ApprovalCirculationPicker
                 selected={currentCirculation}
@@ -2604,11 +2601,11 @@ const AltFormRenderer = ({
             )}
             {approverGroups.length > 0 && !disabled && (
               <div className={style.approvalPickRow}>
-                <span className={style.approvalPickLabel}>결재선</span>
+                <span className={style.approvalPickLabel}>{t("builder.approval.line")}</span>
                 <div className={style.approvalGroupLoad}>
                   <select
                     defaultValue=""
-                    aria-label="결재 그룹 불러오기"
+                    aria-label={t("renderer.approval.loadGroupAria")}
                     onChange={(e) => {
                       const id = e.target.value;
                       e.target.value = "";
@@ -2616,7 +2613,7 @@ const AltFormRenderer = ({
                       if (group) applyApproverGroup(group);
                     }}
                   >
-                    <option value="">그룹 불러오기</option>
+                    <option value="">{t("renderer.approval.loadGroup")}</option>
                     {approverGroups.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.title}
@@ -2634,13 +2631,13 @@ const AltFormRenderer = ({
                       <span className={style.approvalPickLabel}>
                         {row.label}
                       </span>
-                      <SettingsHint text="양식에서 정해진 결재자입니다." />
+                      <SettingsHint text={t("renderer.approval.fixedHint")} />
                     </div>
                     {row.approver?.userName || row.approver?.userId ? (
                       <CirculationUserChips users={[row.approver]} />
                     ) : (
                       <span className={style.approvalFieldHint}>
-                        고정 승인자 없음
+                        {t("renderer.approval.noFixed")}
                       </span>
                     )}
                   </div>
@@ -2653,9 +2650,9 @@ const AltFormRenderer = ({
                 <div key={row.key} className={style.userSelectContainer}>
                   <div className={style.approvalPickRow}>
                     <span className={style.approvalPickLabel}>
-                      {row.label} 승인자 선택
+                      {t("renderer.approval.pickApprover", { step: row.label })}
                     </span>
-                    <SettingsHint text="기본이 있으면 바꿀 수 있습니다. 비우면 이 단계는 건너뜁니다." />
+                    <SettingsHint text={t("renderer.approval.pickStepHint")} />
                   </div>
                   {selected?.userName ? (
                     <CirculationUserChips
@@ -2675,7 +2672,7 @@ const AltFormRenderer = ({
                       <ApprovalUserSearchInput
                         candidates={pickSearchUsers}
                         disabled={disabled}
-                        ariaLabel={`${row.label} 승인자 검색`}
+                        ariaLabel={t("builder.approval.searchAria", { step: row.label })}
                         onPick={(u) => {
                           const next = {
                             ...currentPicks,
@@ -2688,7 +2685,7 @@ const AltFormRenderer = ({
                           setValue(field._id, buildValueFromPicks(next));
                         }}
                       />
-                      <span className={style.approvalFieldHint}>지정 안 함</span>
+                      <span className={style.approvalFieldHint}>{t("renderer.approval.none")}</span>
                     </>
                   )}
                 </div>
@@ -2725,13 +2722,13 @@ const AltFormRenderer = ({
                 </span>
               )}
               <div className={style.approvalPickRow}>
-                <span className={style.approvalPickLabel}>회람</span>
-                <SettingsHint text="양식에서 정해진 회람자입니다." />
+                <span className={style.approvalPickLabel}>{t("builder.circulation.title")}</span>
+                <SettingsHint text={t("renderer.approval.fixedCircHint")} />
               </div>
               <CirculationUserChips users={selected} />
             </div>
           ) : (
-            <span className={style.approvalFieldHint}>고정 회람자 없음</span>
+            <span className={style.approvalFieldHint}>{t("renderer.approval.noFixedCirc")}</span>
           );
         }
         if (circDef.mode === "off") {
@@ -2745,8 +2742,8 @@ const AltFormRenderer = ({
               </span>
             )}
             <div className={style.approvalPickRow}>
-              <span className={style.approvalPickLabel}>회람</span>
-              <SettingsHint text="기본이 있으면 바꿀 수 있고, 비울 수 있습니다." />
+              <span className={style.approvalPickLabel}>{t("builder.circulation.title")}</span>
+              <SettingsHint text={t("renderer.approval.pickHint")} />
               {(() => {
                 const circGroups = groupsForFieldKind(
                   form?.approvalGroups,
@@ -2756,7 +2753,7 @@ const AltFormRenderer = ({
                   <div className={style.approvalGroupLoad}>
                     <select
                       defaultValue=""
-                      aria-label="회람 그룹 불러오기"
+                      aria-label={t("renderer.approval.loadCircGroupAria")}
                       onChange={(e) => {
                         const id = e.target.value;
                         e.target.value = "";
@@ -2777,7 +2774,7 @@ const AltFormRenderer = ({
                         if (result.applied) setValue(field._id, result.users);
                       }}
                     >
-                      <option value="">그룹 불러오기</option>
+                      <option value="">{t("renderer.approval.loadGroup")}</option>
                       {circGroups.map((g) => (
                         <option key={g.id} value={g.id}>
                           {g.title}
@@ -2804,7 +2801,7 @@ const AltFormRenderer = ({
 
         const handleFileSelect = async (file: File) => {
           if (file.size > 20 * 1024 * 1024) {
-            alert(`${file.name}: 파일 크기는 20MB 이하여야 합니다.`);
+            alert(t("renderer.error.fileTooLarge", { name: file.name }));
             return;
           }
           setUploadingFields((p) => ({ ...p, [field._id]: true }));
@@ -2882,7 +2879,7 @@ const AltFormRenderer = ({
                         type="button"
                         className={style.fileRemoveBtn}
                         onClick={() => removeItem(i)}
-                        aria-label={`${display} 삭제`}
+                        aria-label={t("renderer.file.removeAria", { name: display })}
                       >
                         ×
                       </button>
@@ -2902,7 +2899,7 @@ const AltFormRenderer = ({
             })}
 
             {isUploading && (
-              <div className={style.uploadProgress}>업로드 중...</div>
+              <div className={style.uploadProgress}>{t("renderer.file.uploading")}</div>
             )}
 
             {!disabled && !isUploading && (
@@ -2934,21 +2931,17 @@ const AltFormRenderer = ({
                       fileRefs.current[field._id]?.click();
                     }
                   }}
-                  aria-label="파일 업로드"
+                  aria-label={t("renderer.file.uploadAria")}
                 >
                   <span style={{ fontSize: "20px", opacity: 0.5 }}>📎</span>
                   <span
                     style={{ fontSize: "13px", color: "var(--text-color-2)" }}
                   >
-                    파일을 드래그하거나{" "}
-                    <span
-                      style={{
-                        color: "var(--accent-1)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      클릭하여 선택
-                    </span>
+                    <Trans
+                      t={t}
+                      i18nKey="renderer.file.drop"
+                      components={{ a: <span style={{ color: "var(--accent-1)", fontWeight: 500 }} /> }}
+                    />
                   </span>
                   <span
                     style={{
@@ -2957,8 +2950,8 @@ const AltFormRenderer = ({
                       opacity: 0.6,
                     }}
                   >
-                    최대 20MB
-                    {items.length > 0 && ` · ${items.length}개 첨부됨`}
+                    {t("renderer.file.max")}
+                    {items.length > 0 && t("renderer.file.attached", { n: items.length })}
                   </span>
                 </div>
                 <button
@@ -2969,7 +2962,7 @@ const AltFormRenderer = ({
                   <span className={style.docLinkAddIcon} aria-hidden>
                     🔗
                   </span>
-                  <span>링크를 클릭하여 첨부</span>
+                  <span>{t("renderer.file.linkOnly")}</span>
                 </button>
               </>
             )}
@@ -3051,7 +3044,7 @@ const AltFormRenderer = ({
             <input
               type="text"
               className={style.textInput}
-              placeholder="제목을 입력하세요"
+              placeholder={t("renderer.link.title")}
               value={linkData.title || ""}
               onChange={(e) =>
                 setValue(field._id, {
@@ -3070,7 +3063,7 @@ const AltFormRenderer = ({
               disabled={disabled}
             />
             {isFetching && (
-              <div className={style.linkFetching}>미리보기 로딩 중...</div>
+              <div className={style.linkFetching}>{t("renderer.link.loading")}</div>
             )}
             {!isFetching && linkData.url && (
               <a
@@ -3131,25 +3124,25 @@ const AltFormRenderer = ({
   const saveDraftAction: TRailAction = {
     key: "save",
     icon: "save",
-    label: isSavingDraft ? "저장 중..." : "임시 저장",
-    shortLabel: isSavingDraft ? "저장 중..." : "임시 저장",
+    label: isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft"),
+    shortLabel: isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft"),
     onClick: handleSaveDraft,
     disabled: isSavingDraft || isSubmitting,
   };
   const submitAction: TRailAction = {
     key: "submit",
     icon: "send",
-    label: isSubmitting ? "제출 중..." : submitLabel,
-    shortLabel: isSubmitting ? "제출중" : "제출",
+    label: isSubmitting ? t("renderer.action.submitting") : submitLabel,
+    shortLabel: isSubmitting ? t("renderer.action.submittingShort") : t("renderer.submit.base"),
     onClick: handleSubmit,
     disabled: isSubmitting || isSavingDraft,
     primary: true,
   };
-  const deleteAction = (label = "삭제"): TRailAction => ({
+  const deleteAction = (label = t("renderer.action.delete")): TRailAction => ({
     key: "delete",
     icon: "delete",
     label,
-    shortLabel: "삭제",
+    shortLabel: t("renderer.action.delete"),
     onClick: handleWithdraw,
     disabled: isSubmitting,
   });
@@ -3159,10 +3152,10 @@ const AltFormRenderer = ({
   // 「새로 작성」(브라우저 초안 지우기) 단추의 말: 넓은 화면 작업 막대와 좁은 화면 단추가 같이 쓴다(#2516: 좁은 화면은 첫 누름 뒤에도 「새로 작성」이라 두 번째 누름에 경고 없이 지워졌다).
   const withdrawArmed = isLocalDraftItem && resetArmed;
   const withdrawWords = !isLocalDraftItem
-    ? { title: "저장본 삭제", short: "삭제", icon: "delete" as const }
+    ? { title: t("renderer.action.deleteDraft"), short: t("renderer.action.delete"), icon: "delete" as const }
     : withdrawArmed
-      ? { title: "한 번 더 누르면 초안을 지우고 새로 작성", short: "지우기 확인", icon: "delete" as const }
-      : { title: "새로 작성", short: "새로 작성", icon: "note_add" as const };
+      ? { title: t("renderer.action.resetConfirm"), short: t("renderer.action.resetConfirmShort"), icon: "delete" as const }
+      : { title: t("renderer.action.startOver"), short: t("renderer.action.startOver"), icon: "note_add" as const };
   const railActions: TRailAction[] = [];
   if (actionsInBanner) {
     if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
@@ -3176,8 +3169,8 @@ const AltFormRenderer = ({
     railActions.push({
       key: "cancel",
       icon: "close",
-      label: "취소",
-      shortLabel: "취소",
+      label: t("renderer.action.cancel"),
+      shortLabel: t("renderer.action.cancel"),
       onClick: () => openReview(reviewIndex),
     });
     if (isSubmitted && myRow) railActions.push(deleteAction());
@@ -3187,19 +3180,19 @@ const AltFormRenderer = ({
       railActions.push({
         key: "edit",
         icon: "edit",
-        label: "이 응답 수정",
-        shortLabel: "수정",
+        label: t("renderer.action.edit"),
+        shortLabel: t("renderer.action.editShort"),
         onClick: editCurrentResponse,
         disabled: isSubmitting,
       });
-      railActions.push(deleteAction("이 응답 삭제"));
+      railActions.push(deleteAction(t("renderer.action.deleteResponse")));
     }
     if (canComposeMultiple) {
       railActions.push({
         key: "reuse",
         icon: "content_copy",
-        label: "이 내용으로 새로 작성",
-        shortLabel: "재사용",
+        label: t("renderer.action.reuse"),
+        shortLabel: t("renderer.action.reuseShort"),
         onClick: reuseCurrentResponse,
       });
     }
@@ -3214,14 +3207,7 @@ const AltFormRenderer = ({
   if (isComposeMode && !isSubmitted) railActions.unshift(importer.action);
 
   const reviewSubmittedAt = activeRow?._submittedAt
-    ? new Date(activeRow._submittedAt).toLocaleString("ko-KR", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        weekday: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
+    ? formatDateTimeWithWeekday(activeRow._submittedAt)
     : null;
 
   // 필수 제출 횟수 뱃지 (기본: 머리 줄, 새 디자인: 제목 카드 안 제목 위)
@@ -3233,8 +3219,8 @@ const AltFormRenderer = ({
         }`}
         title={
           multipleQuotaReached
-            ? "목표 제출 횟수를 모두 채웠습니다."
-            : `필수 제출 ${Math.min(submittedRows.length, requiredTarget)}/${requiredTarget}`
+            ? t("renderer.quota.done")
+            : t("renderer.quota.required", { done: Math.min(submittedRows.length, requiredTarget), target: requiredTarget })
         }
       >
         {Math.min(submittedRows.length, requiredTarget)}/{requiredTarget}
@@ -3258,7 +3244,7 @@ const AltFormRenderer = ({
       outlineSubmitted.push({
         key: `submitted-${row._id ?? i}`,
         label: submittedOutlineLabel(row),
-        tag: "제출",
+        tag: t("renderer.outline.submittedTag"),
         tagKind: "done",
         active: isReviewMode && reviewIndex === i,
         onClick: () => openReview(i),
@@ -3271,9 +3257,9 @@ const AltFormRenderer = ({
       key: item.kind === "local" ? "local" : `draft-${item.row._id ?? i}`,
       label:
         item.kind === "local"
-          ? "새 응답"
-          : `${formatMonthDay(item.row._updatedAt)} 임시 저장`,
-      tag: active ? "작성 중" : item.kind === "row" ? "임시 저장" : undefined,
+          ? t("renderer.outline.newResponse")
+          : t("renderer.outline.draftAt", { date: formatMonthDay(item.row._updatedAt) }),
+      tag: active ? t("renderer.outline.writing") : item.kind === "row" ? t("renderer.outline.draft") : undefined,
       tagKind: active ? "writing" : "draft",
       active,
       onClick: () => openWriteSlot(i),
@@ -3291,7 +3277,7 @@ const AltFormRenderer = ({
   const renderOutline = () => (
     <nav
       className={`${style.rendererOutline} ${style.noPrint}`}
-      aria-label="응답 목차"
+      aria-label={t("renderer.outline.aria")}
     >
       <OutlineMyResponses
         submitted={outlineSubmitted}
@@ -3302,17 +3288,18 @@ const AltFormRenderer = ({
       {questionFields.length > 0 && (
         <>
           <div className={style.builderOutlineHeading}>
-            질문 · {questionFields.length}
+            {t("renderer.outline.questions", { n: questionFields.length })}
           </div>
           {requiredQuestions.length > 0 && (
             <div className={style.outlineProgress}>
               <div className={style.outlineProgressText}>
                 <span>
-                  필수{" "}
-                  <strong>
-                    {requiredAnswered} / {requiredQuestions.length}
-                  </strong>{" "}
-                  답함
+                  <Trans
+                    t={t}
+                    i18nKey="renderer.outline.requiredProgress"
+                    values={{ done: requiredAnswered, total: requiredQuestions.length }}
+                    components={{ b: <strong /> }}
+                  />
                 </span>
                 <span>
                   {Math.round(
@@ -3349,16 +3336,16 @@ const AltFormRenderer = ({
                   {questionNumbers.get(field._id)}
                 </span>
                 <span className={style.builderOutlineLabel}>
-                  {field.label?.trim() || "제목 없는 질문"}
+                  {field.label?.trim() || t("renderer.outline.untitled")}
                 </span>
                 {field.required && (
-                  <span className={style.builderOutlineRequired} title="필수" />
+                  <span className={style.builderOutlineRequired} title={t("builder.field.required")} />
                 )}
                 <span
                   className={`${style.outlineCheck} ${
                     answered ? style.outlineCheckDone : ""
                   }`}
-                  title={answered ? "답함" : "아직 답하지 않음"}
+                  title={answered ? t("renderer.outline.answered") : t("renderer.outline.notAnswered")}
                 >
                   {answered && "✓"}
                 </span>
@@ -3397,11 +3384,11 @@ const AltFormRenderer = ({
               type="button"
               className={`${style.backBtn} ${style.rendererCardBack}`}
               onClick={onBack}
-              title="활동 목록으로"
-              aria-label="활동 목록으로"
+              title={t("builder.header.back")}
+              aria-label={t("builder.header.back")}
             >
               <Svg type="chevronLeft" width="18px" height="18px" />
-              활동
+              {t("builder.header.backLabel")}
             </button>
           </div>
         )}
@@ -3425,7 +3412,7 @@ const AltFormRenderer = ({
         <div className={`${style.submitArea} ${style.noPrint} ${style.hideWhenRail}`}>
           {isSubmitted && myRow && (canResubmit || editingSubmitted) && (
               <Button type="ghost" onClick={handleWithdraw}>
-                삭제
+                {t("renderer.action.delete")}
               </Button>
             )}
           {canShowSaveDraft && composeDirty && !actionsInBanner && (
@@ -3434,7 +3421,7 @@ const AltFormRenderer = ({
               onClick={handleSaveDraft}
               disabled={isSavingDraft || isSubmitting}
             >
-              {isSavingDraft ? "저장 중..." : "임시 저장"}
+              {isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft")}
             </Button>
           )}
           {canShowSubmit && !actionsInBanner && (
@@ -3442,7 +3429,7 @@ const AltFormRenderer = ({
               onClick={handleSubmit}
               disabled={isSubmitting || isSavingDraft}
             >
-              {isSubmitting ? "제출 중..." : submitLabel}
+              {isSubmitting ? t("renderer.action.submitting") : submitLabel}
             </Button>
           )}
         </div>
@@ -3457,17 +3444,17 @@ const AltFormRenderer = ({
         <div className={style.rendererMeta}>
           {isClosed && (
             <span className={`${style.formCardBadge} ${style.badgeClosed}`}>
-              마감됨
+              {t("renderer.state.closed")}
             </span>
           )}
           {isNotOpen && (
             <span className={`${style.formCardBadge} ${style.badgeClosed}`}>
-              아직 시작 전
+              {t("renderer.state.notStarted")}
             </span>
           )}
           {!isClosed && !isNotOpen && outsideWeekdayPeriod && (
             <span className={`${style.formCardBadge} ${style.badgeClosed}`}>
-              지금은 제출 기간이 아닙니다
+              {t("renderer.state.outOfWindow")}
             </span>
           )}
           {!isClosed &&
@@ -3475,17 +3462,17 @@ const AltFormRenderer = ({
             submittedThisOccurrence &&
             !multipleQuotaReached && (
               <span className={`${style.formCardBadge} ${style.badgeOpen}`}>
-                이번 회차 제출 완료
+                {t("renderer.state.roundDone")}
               </span>
             )}
           {isComposeMode && isSubmitted && (
             <span className={`${style.formCardBadge} ${style.badgeOpen}`}>
-              응답 완료
+              {t("renderer.state.done")}
             </span>
           )}
           {isReviewMode && (
             <span className={`${style.formCardBadge} ${style.badgeSubmitted}`}>
-              {editingSubmitted ? "수정 중" : "개별 보기"}
+              {editingSubmitted ? t("renderer.state.editing") : t("renderer.state.single")}
             </span>
           )}
         </div>
@@ -3518,7 +3505,7 @@ const AltFormRenderer = ({
                 >
                   <span>{formatOccurrenceStatusLabel(occ)}</span>
                   <span className={style.occurrenceChipStatus}>
-                    {done ? "제출완료" : "남음"}
+                    {done ? t("renderer.occurrence.done") : t("renderer.occurrence.left")}
                   </span>
                 </button>
               );
@@ -3534,14 +3521,15 @@ const AltFormRenderer = ({
             className={style.reviewNavBtn}
             disabled={reviewIndex <= 0}
             onClick={() => goListRow(reviewIndex - 1)}
-            title={isComposeMode ? "이전 저장본" : "이전 응답"}
+            title={isComposeMode ? t("renderer.nav.prevDraft") : t("renderer.nav.prevResponse")}
           >
             <Svg type="chevronLeft" width="18px" height="18px" />
           </button>
           <span className={style.reviewNavCount}>
-            {isComposeMode ? "저장된 문서 " : "내 응답 "}
-            {reviewIndex + 1} /{" "}
-            {(isComposeMode ? inProgressItems : listRows).length}
+            {t(isComposeMode ? "renderer.nav.draftCount" : "renderer.nav.responseCount", {
+              n: reviewIndex + 1,
+              total: (isComposeMode ? inProgressItems : listRows).length,
+            })}
           </span>
           <button
             type="button"
@@ -3551,7 +3539,7 @@ const AltFormRenderer = ({
               (isComposeMode ? inProgressItems : listRows).length - 1
             }
             onClick={() => goListRow(reviewIndex + 1)}
-            title={isComposeMode ? "다음 저장본" : "다음 응답"}
+            title={isComposeMode ? t("renderer.nav.nextDraft") : t("renderer.nav.nextResponse")}
           >
             <Svg type="chevronRight" width="18px" height="18px" />
           </button>
@@ -3568,8 +3556,10 @@ const AltFormRenderer = ({
           <div className={style.quizScoreIcon}>📝</div>
           <div className={style.quizScoreText}>
             <strong>
-              점수: {activeRow.data?._quiz_score ?? 0} /{" "}
-              {activeRow.data?._quiz_total ?? 0}점
+              {t("renderer.quiz.score", {
+                score: activeRow.data?._quiz_score ?? 0,
+                total: activeRow.data?._quiz_total ?? 0,
+              })}
             </strong>
             {activeRow.data?._quiz_total > 0 && (
               <span>
@@ -3600,8 +3590,8 @@ const AltFormRenderer = ({
       {assessmentPending && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
-            <strong>과제가 제출되었습니다.</strong>
-            <span>평가가 확정되면 결과를 확인할 수 있습니다.</span>
+            <strong>{t("renderer.alert.assignSubmitted")}</strong>
+            <span>{t("renderer.assess.pending")}</span>
           </div>
         </div>
       )}
@@ -3613,30 +3603,20 @@ const AltFormRenderer = ({
             <strong>
               {isLocalDraftItem
                 ? hasLocalBannerContent
-                  ? "이 브라우저에 저장됨 — 아직 서버에 올리지 않았습니다."
-                  : "새 응답을 작성 중입니다."
-                : "저장됨 — 아직 제출되지 않았습니다."}
+                  ? t("renderer.banner.localSaved")
+                  : t("renderer.banner.writingNew")
+                : t("renderer.banner.saved")}
             </strong>
             {isLocalDraftItem && hasLocalBannerContent && lastSavedAt && (
               <span>
-                저장됨 ·{" "}
-                {new Date(lastSavedAt).toLocaleTimeString("ko-KR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
+                {t("renderer.banner.savedAt", {
+                  time: new Date(lastSavedAt).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" }),
                 })}
               </span>
             )}
             {activeRow?._updatedAt && (
               <span>
-                저장:{" "}
-                {new Date(activeRow._updatedAt).toLocaleString("ko-KR", {
-                  year: "numeric",
-                  month: "2-digit",
-                  day: "2-digit",
-                  weekday: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {t("renderer.banner.savedOn", { time: formatDateTimeWithWeekday(activeRow._updatedAt) })}
               </span>
             )}
           </div>
@@ -3647,9 +3627,9 @@ const AltFormRenderer = ({
                 className={style.reviewReuseBtn}
                 onClick={handleSaveDraft}
                 disabled={isSavingDraft || isSubmitting}
-                title="임시 저장"
+                title={t("renderer.action.saveDraft")}
               >
-                {isSavingDraft ? "저장 중..." : "임시 저장"}
+                {isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft")}
               </button>
             )}
             {(!isLocalDraftItem || hasLocalBannerContent) && (
@@ -3671,7 +3651,7 @@ const AltFormRenderer = ({
                 disabled={isSubmitting || isSavingDraft}
                 title={submitLabel}
               >
-                {isSubmitting ? "제출 중..." : submitLabel}
+                {isSubmitting ? t("renderer.action.submitting") : submitLabel}
               </button>
             )}
           </div>
@@ -3681,8 +3661,8 @@ const AltFormRenderer = ({
       {isReviewMode && editingSubmitted && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
-            <strong>기존 응답을 수정 중입니다.</strong>
-            {reviewSubmittedAt && <span>제출일: {reviewSubmittedAt}</span>}
+            <strong>{t("renderer.banner.editing")}</strong>
+            {reviewSubmittedAt && <span>{t("renderer.banner.submittedAt", { time: reviewSubmittedAt })}</span>}
           </div>
           <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
             <button
@@ -3690,7 +3670,7 @@ const AltFormRenderer = ({
               className={style.reviewReuseBtn}
               onClick={() => openReview(reviewIndex)}
             >
-              취소
+              {t("renderer.action.cancel")}
             </button>
           </div>
         </div>
@@ -3702,12 +3682,12 @@ const AltFormRenderer = ({
           <div className={style.readonlyBannerText}>
             <strong>
               {canEditReviewRow
-                ? "이 응답을 수정하거나 삭제할 수 있습니다."
+                ? t("renderer.banner.canEdit")
                 : reviewApprovalLocked
-                  ? "결재가 시작되어 수정·삭제할 수 없습니다."
-                  : "응답은 수정할 수 없습니다."}
+                  ? t("renderer.banner.approvalLocked")
+                  : t("renderer.banner.locked")}
             </strong>
-            {reviewSubmittedAt && <span>제출일: {reviewSubmittedAt}</span>}
+            {reviewSubmittedAt && <span>{t("renderer.banner.submittedAt", { time: reviewSubmittedAt })}</span>}
           </div>
           {(canEditReviewRow || canComposeMultiple) && (
             <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
@@ -3717,9 +3697,9 @@ const AltFormRenderer = ({
                   className={style.reviewReuseBtn}
                   onClick={editCurrentResponse}
                   disabled={isSubmitting}
-                  title="이 응답 수정"
+                  title={t("renderer.action.edit")}
                 >
-                  수정
+                  {t("renderer.action.editShort")}
                 </button>
               )}
               {canEditReviewRow && (
@@ -3728,9 +3708,9 @@ const AltFormRenderer = ({
                   className={style.reviewReuseBtn}
                   onClick={handleWithdraw}
                   disabled={isSubmitting}
-                  title="이 응답 삭제"
+                  title={t("renderer.action.deleteResponse")}
                 >
-                  삭제
+                  {t("renderer.action.delete")}
                 </button>
               )}
               {canComposeMultiple && (
@@ -3738,9 +3718,9 @@ const AltFormRenderer = ({
                   type="button"
                   className={style.reviewReuseBtn}
                   onClick={reuseCurrentResponse}
-                  title="이 내용으로 새로 작성"
+                  title={t("renderer.action.reuse")}
                 >
-                  재사용
+                  {t("renderer.action.reuseShort")}
                 </button>
               )}
             </div>
@@ -3760,15 +3740,12 @@ const AltFormRenderer = ({
           <div className={style.successText}>
             <strong>
               {form?.settings.assessmentMode
-                ? "과제가 제출되었습니다."
-                : "응답이 제출되었습니다."}
+                ? t("renderer.alert.assignSubmitted")
+                : t("renderer.alert.submitted")}
             </strong>
             <span>
               {myRow?._submittedAt &&
-                `제출일: ${new Date(myRow._submittedAt).toLocaleString("ko-KR", {
-                  year: "numeric", month: "2-digit", day: "2-digit",
-                  weekday: "short", hour: "2-digit", minute: "2-digit",
-                })}`}
+                t("renderer.banner.submittedAt", { time: formatDateTimeWithWeekday(myRow._submittedAt) })}
             </span>
           </div>
         </div>
@@ -3865,7 +3842,7 @@ const AltFormRenderer = ({
                     field.points > 0 &&
                     form.settings.quizMode && (
                       <span className={style.pointsBadge}>
-                        {field.points}점
+                        {t("renderer.quiz.points", { n: field.points })}
                       </span>
                     )}
                 </div>
@@ -3878,35 +3855,36 @@ const AltFormRenderer = ({
                   field.correctAnswer !== undefined &&
                   field.correctAnswer !== null && (
                     <div className={style.correctAnswerHint}>
-                      정답:{" "}
-                      {Array.isArray(field.correctAnswer)
-                        ? field.correctAnswer.join(", ")
-                        : String(field.correctAnswer)}
+                      {t("renderer.quiz.answer", {
+                        answer: Array.isArray(field.correctAnswer)
+                          ? field.correctAnswer.join(", ")
+                          : String(field.correctAnswer),
+                      })}
                     </div>
                   )}
               </div>
               {assessmentRubrics.length > 0 && (
                 <aside
                   className={style.questionAssessmentAside}
-                  aria-label={`${field.label} 평가 기준`}
+                  aria-label={t("renderer.assess.criteriaAria", { label: field.label })}
                 >
                   <div className={style.questionAssessmentAsideHeader}>
                     <span className={style.questionAssessmentAsideTitle}>
-                      평가 기준
+                      {t("renderer.assess.criteria")}
                     </span>
                     <span
                       className={style.questionAssessmentAsideHint}
-                      title="채점용 안내입니다. 여기에 작성하지 마세요."
+                      title={t("renderer.assess.forGradingHint")}
                     >
                       <Svg type="info-circle" width="12px" height="12px" />
-                      채점용
+                      {t("renderer.assess.forGrading")}
                     </span>
                   </div>
                   <FieldRubricPanel
                     rubrics={assessmentRubrics}
                     mode="criteria"
                     selectedByRubric={assessmentSelected}
-                    toggleLabel="기준 자세히 보기"
+                    toggleLabel={t("renderer.assess.more")}
                   />
                 </aside>
               )}
@@ -3928,7 +3906,7 @@ const AltFormRenderer = ({
                     marginLeft: "8px",
                   }}
                 >
-                  (관리자 입력)
+                  {t("renderer.owner.tag")}
                 </span>
               </div>
               {renderField(field, true)}
@@ -3940,15 +3918,14 @@ const AltFormRenderer = ({
       {/* 양식에서 삭제된 필드의 기존 응답 */}
       {orphanResponses.length > 0 && (
         <div className={style.orphanResponses}>
-          <div className={style.orphanResponsesTitle}>이전 응답</div>
+          <div className={style.orphanResponsesTitle}>{t("renderer.orphan.title")}</div>
           <p className={style.orphanResponsesHint}>
-            양식에서 삭제·변경된 항목의 제출 내용입니다. 시트에는 그대로
-            남아 있습니다.
+            {t("renderer.orphan.hint")}
           </p>
           {orphanResponses.map(([key, val]) => (
             <div key={key} className={style.questionItem}>
               <div className={style.questionLabel}>
-                <span className={style.questionLabelText}>삭제된 항목</span>
+                <span className={style.questionLabelText}>{t("renderer.orphan.deleted")}</span>
                 <span className={style.orphanKey}>{key.slice(0, 8)}…</span>
               </div>
               <div className={style.orphanValue}>
@@ -3964,7 +3941,7 @@ const AltFormRenderer = ({
         <div
           className={`${style.formActionRail} ${style.noPrint}`}
           role="toolbar"
-          aria-label="응답 작업"
+          aria-label={t("renderer.action.aria")}
         >
           {railActions.map((action) => (
             <button

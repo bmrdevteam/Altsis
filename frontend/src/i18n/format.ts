@@ -39,3 +39,14 @@ export const formatShortDate = (value: Date | string): string =>
 /** 요일의 짧은 이름(0=일 … 6=토). 한국어는 「월」, 영어는 「Mon」. */
 export const weekdayLabel = (day: number): string =>
   new Date(2023, 0, 1 + day).toLocaleDateString(intlLocale(), { weekday: "short" });
+
+/** 연·월·일·요일 시:분 (예: 2026. 12. 23. (수) 오전 10:30) */
+export const formatDateTimeWithWeekday = (value: Date | string): string =>
+  new Date(value).toLocaleString(intlLocale(), {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

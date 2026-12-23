@@ -86,3 +86,31 @@ describe("양식 만들기 표의 키는 사전에 있다", () => {
     expect(weekdayLabel(1)).toBe("Mon");
   });
 });
+
+describe("응답 작성 화면이 쓰는 것", () => {
+  test("조건에 쓰는 요일 값은 화면 언어와 상관없이 한국어", async () => {
+    const { WEEKDAY_LABELS } = await import("./weekdaySchedule");
+    await i18n.changeLanguage("en");
+    expect(WEEKDAY_LABELS.join("")).toBe("일월화수목금토");
+  });
+
+  test("Alter 화면 이름과 요약은 전과 같은 글자", async () => {
+    const ctx = await import("./boardAlterContext");
+    expect(ctx.formResponseAlterLabel("과학", "실험 보고", true)).toBe("과학 · 실험 보고");
+    expect(ctx.formResponseAlterLabel(undefined, undefined, false)).toBe("양식 응답");
+    expect(ctx.formViewAlterLabel("과학", "실험 보고", true, true)).toBe("과학 · 실험 보고 · 응답 보기");
+    expect(ctx.formViewAlterLabel(undefined, "", true, false)).toBe("활동 · 활동");
+    expect(ctx.formViewAlterLabel("과학", undefined, false, false)).toBe("과학");
+    expect(ctx.formViewAlterSummary("실험 보고", true, 2)).toBe(
+      "활동 「실험 보고」 내 응답 보기 — 내가 제출한 응답 2건. 이 화면에서는 응답을 쓰지 않습니다."
+    );
+  });
+
+  test("요일까지 적는 날짜는 전과 같은 글자", async () => {
+    const { formatDateTimeWithWeekday } = await import("i18n/format");
+    const at = "2026-12-08T01:30:00.000Z";
+    expect(formatDateTimeWithWeekday(at)).toBe(
+      new Date(at).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit" })
+    );
+  });
+});

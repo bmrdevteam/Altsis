@@ -380,7 +380,7 @@ export const WEEKDAY_LABELS_MON_FIRST: { day: number; label: string }[] = [
   { day: 0, label: "일" },
 ];
 
-const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+export const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export const formatOccurrenceStatusLabel = (
   occ: TWeekdayOccurrence
