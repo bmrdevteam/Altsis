@@ -528,7 +528,13 @@
     "frontend/src/layout/navbar/Navbar.tsx",
     "frontend/src/layout/navbar/alterUi/answerExport.ts",
     "frontend/src/layout/navbar/alterUi/draftPreview.ts",
-    "frontend/src/components/markdown/extensions/mathExtension.ts"
+    "frontend/src/components/markdown/extensions/mathExtension.ts",
+    "frontend/src/pages/goals/Index.tsx",
+    "frontend/src/pages/goals/goalHref.ts",
+    "frontend/src/pages/goals/goalSidebarVisibility.ts",
+    "frontend/src/pages/userSearchResult/Index.tsx",
+    "frontend/src/utils/boardCoursePath.ts",
+    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -1097,6 +1103,15 @@
       ": \"\"} 먼저 저장했어요.",
       "이 응답을 여신 뒤에${when ?",
       ": \"\"} 다른 곳에서 먼저 저장됐어요."
+    ],
+    "주소 해시·탭 키(화면 문구 아님): 탭 키 상수로 바꿈(#2687 뒤처리) — pages/courses/courseTabKeys.ts, pages/boards/boardListTabs.ts, pages/admin/schools/schoolTabs.ts, pages/userSearchResult/userSearchTabs.ts, utils/boardTabs.ts. 옛 한글 해시는 legacy로 계속 열림": [
+      "/courses#수강 현황",
+      "/courses#개설 수업",
+      "/courses#담당 수업",
+      "/boards#할 일",
+      "/admin/schools/{{}}#목표",
+      "), 시간표: wrap(",
+      "{{}}#문서"
     ]
   }
 }

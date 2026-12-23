@@ -10,7 +10,7 @@ type BoardWithCoursePath = Pick<TBoard, "_id"> & {
 /** 수업 연결 보드면 수업 문서 탭, 아니면 보드 문서 탭 */
 export const getBoardDocsListPath = (board: BoardWithCoursePath): string => {
   const coursePath = board.syllabusMeta?.coursePath;
-  if (coursePath) return `${coursePath}#문서`;
+  if (coursePath) return `${coursePath}#${BOARD_TAB.docs}`;
   return boardTabPath(board._id, BOARD_TAB.docs);
 };
 
