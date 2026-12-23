@@ -533,6 +533,22 @@ PUT /api/notifications/settings
 
 `sendAutoNotification` 서비스를 통해 발송되는 자동 알림은 수신자의 알림 설정을 확인하여, 해당 `notificationType`을 비활성화한 사용자에게는 알림이 발송되지 않습니다.
 
+### 학교 전체 알림 설정
+
+학교가 끈 알림은 개인 설정과 상관없이 발송되지 않습니다. `PUT /api/schools/:_id/notificationEvents`(학교 관리자)로 바꾸며, 보낸 칸만 바뀝니다.
+
+```json
+{
+  "notificationEvents": { "classInvitation": false },
+  "boardNotificationEvents": { "newPost": true }
+}
+```
+
+- `notificationEvents`(기본 `true`): `classInvitation`, `classCancellation`, `classApproval`, `classApprovalCancel`, `docApproval`(문서 발급 결재), `schoolEvent`(학교 일정의 학교 전체 알림), `formReminder`(미제출자에게 보내는 제출 요청)
+- `boardNotificationEvents`(기본 `false`, 보드의 `notificationEvents`도 `true`여야 발송): `newPost`, `boardInvitation`, `altFormApprovalRequest`, `altFormApprovalResult`, `formDeadlineCalendar`
+
+판단은 `services/schoolNotifications.js`에 모여 있습니다. 학교 설정을 따르는 알림을 새로 만들면 `schoolNotificationKeyOf`에 더하고 `sendAutoNotification`에 `schoolId`를 넘깁니다.
+
 ---
 
 ## 프론트엔드 API 함수 (useAPIv2)

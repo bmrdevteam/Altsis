@@ -73,6 +73,7 @@ const notifyApprover = (academyId, request, approver, fromUser) => {
     academyId,
     toUserList: [approver],
     notificationType: "altFormApprovalRequest",
+    schoolId: request.school,
     category: "문서",
     title: `${request.target?.userName || ""} ${request.formTitle} 발급 결재 요청`.trim(),
     description: request.purpose || "",
@@ -101,6 +102,7 @@ const notifyResult = (academyId, request, fromUser, reason) => {
     academyId,
     toUserList: people,
     notificationType: "altFormApprovalResult",
+    schoolId: request.school,
     category: "문서",
     title: requestTitle(
       request,

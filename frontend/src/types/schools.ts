@@ -48,6 +48,31 @@ export type TBoardNotificationEventsSchool = {
   formDeadlineCalendar: boolean;
 };
 
+/** 보드가 아닌 학교 전체 알림. 값이 없으면 켜짐 */
+export type TSchoolNotificationEvents = {
+  classInvitation: boolean;
+  classCancellation: boolean;
+  classApproval: boolean;
+  classApprovalCancel: boolean;
+  /** 문서 발급 신청의 결재 요청·결과 */
+  docApproval: boolean;
+  /** 학교 일정에서 「학교 전체 알림」으로 가는 것 */
+  schoolEvent: boolean;
+  /** 활동을 안 낸 사람에게 보내는 것 */
+  formReminder: boolean;
+};
+
+/** 학교 전체 알림 두 묶음(저장 응답) */
+export type TSchoolNotificationGroups = {
+  notificationEvents: TSchoolNotificationEvents;
+  boardNotificationEvents: TBoardNotificationEventsSchool;
+};
+
+/** 바꿀 칸만 담은 저장 요청 */
+export type TSchoolNotificationPatch = {
+  [Group in keyof TSchoolNotificationGroups]?: Partial<TSchoolNotificationGroups[Group]>;
+};
+
 export type TAcademyFeatures = {
   chatEnabled: boolean;
   boardEnabled: boolean;
@@ -147,6 +172,7 @@ export type TSchool = {
     student: boolean;
   };
   boardNotificationEvents?: TBoardNotificationEventsSchool;
+  notificationEvents?: Partial<TSchoolNotificationEvents>;
   academyFeatures?: TAcademyFeatures;
   goalDisplay?: TGoalDisplay;
   aiConfig?: TSchoolAiConfig;

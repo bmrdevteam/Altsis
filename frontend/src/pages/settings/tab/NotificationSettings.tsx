@@ -19,6 +19,7 @@ import Divider from "components/divider/Divider";
 import Select from "components/select/Select";
 
 import { TNotificationSettings } from "types/notification";
+import { isOffAtSchool } from "utils/schoolNotifications";
 
 const REMINDER_TIME_OPTIONS = [
   { text: "15분 전", value: "15" },
@@ -281,7 +282,11 @@ const NotificationSettings = () => {
     <div key={item.key} className={style.setting_item}>
       <div className={style.info}>
         <label className={style.label}>{item.label}</label>
-        <span className={style.description}>{item.description}</span>
+        <span className={style.description}>
+          {isOffAtSchool(currentSchool, item.key)
+            ? "학교에서 꺼짐"
+            : item.description}
+        </span>
       </div>
       <div className={style.controls}>
         <ToggleSwitch

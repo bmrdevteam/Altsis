@@ -19,6 +19,7 @@ const ctx = ({ visible = [{ form: quiz, board }, { form: survey, board }], missi
   ...extra,
   deps: {
     gateTeacher: async () => ({ ok: true }),
+    isSchoolNotificationOn: async () => true,
     readableFormPairs: async ({ includeDrafts }) => ({ visible: includeDrafts ? [...visible, ...drafts] : visible, hiddenClass: [] }),
     missingRespondents: async (_academy, form) => (typeof missing === "function" ? missing(form) : missing),
     ...(extra.deps || {}),
@@ -50,6 +51,14 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
     const hidden = await remindResponses.propose(ctx({ drafts: [{ form: draft, board }] }), { activity: "식물 세포 퀴즈" });
     expect(hidden.summary).toMatch(/비공개 초안이라 학생에게 보이지 않습니다/);
     expect((await remindResponses.propose(ctx(), {})).summary).toMatch(/어느 양식/);
+  });
+
+  test("학교에서 제출 요청 알림을 껐으면 카드를 만들지 않는다", async () => {
+    const isSchoolNotificationOn = jest.fn(async () => false);
+    const off = await remindResponses.propose(ctx({ deps: { isSchoolNotificationOn } }), { activity: "광합성 퀴즈" });
+    expect(off.error).toBe("FORBIDDEN");
+    expect(off.summary).toMatch(/학교에서 제출 요청 알림을 꺼 두어/);
+    expect(isSchoolNotificationOn).toHaveBeenCalledWith("acad", "sch", "formReminder");
   });
 
   test("이름이 없으면 지금 연 활동", async () => {

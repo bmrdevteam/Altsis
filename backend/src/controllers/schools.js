@@ -516,34 +516,6 @@ export const updateFeatureFlags = async (req, res) => {
   }
 };
 
-export const updateBoardNotificationEvents = async (req, res) => {
-  try {
-    if (!("boardNotificationEvents" in req.body)) {
-      return res
-        .status(400)
-        .send({ message: FIELD_REQUIRED("boardNotificationEvents") });
-    }
-
-    const school = await School(req.user.academyId).findByIdAndUpdate(
-      req.params._id,
-      { boardNotificationEvents: req.body.boardNotificationEvents },
-      { new: true }
-    );
-    if (!school) {
-      return res.status(404).send({ message: __NOT_FOUND("school") });
-    }
-
-    return res
-      .status(200)
-      .send({ boardNotificationEvents: school.boardNotificationEvents });
-  } catch (err) {
-    logger.error(err.message);
-    return res
-      .status(500)
-      .send({ message: "서버 오류가 발생했습니다." });
-  }
-};
-
 export const updateBoardCreationPermission = async (req, res) => {
   try {
     if (!("boardCreationPermission" in req.body)) {

@@ -56,6 +56,8 @@ const Index = (props: Props) => {
     currentUser,
     currentSchool?._id
   );
+  /** 학교 관리 「알림」에서 학교 일정을 끈 학교 */
+  const schoolEventOff = currentSchool?.notificationEvents?.schoolEvent === false;
 
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(
@@ -539,7 +541,8 @@ const Index = (props: Props) => {
                 <label className={style.checkbox}>
                   <input
                     type="checkbox"
-                    checked={notifySchool}
+                    checked={notifySchool && !schoolEventOff}
+                    disabled={schoolEventOff}
                     onChange={(e) => setNotifySchool(e.target.checked)}
                   />
                   학교 전체 알림
@@ -552,8 +555,9 @@ const Index = (props: Props) => {
                     lineHeight: 1.4,
                   }}
                 >
-                  켜면 학교 구성원에게도 일정 시작·리마인더가 갈 수 있습니다.
-                  각자 알림 설정을 따릅니다.
+                  {schoolEventOff
+                    ? "학교에서 꺼짐"
+                    : "켜면 학교 구성원에게도 일정 시작·리마인더가 갈 수 있습니다. 각자 알림 설정을 따릅니다."}
                 </div>
               </div>
             )}

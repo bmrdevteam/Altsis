@@ -143,6 +143,11 @@ const remindResponses = defineTool({
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     const { pair, people, missing } = result;
+    // 학교가 이 알림을 꺼 두었으면 눌러도 못 보내는 카드를 만들지 않는다.
+    const schoolOn = ctx.deps?.isSchoolNotificationOn || (await import("../../../services/schoolNotifications.js")).isSchoolNotificationOn;
+    if (!(await schoolOn(ctx.academyId, pair.board.school || ctx.school?._id, "formReminder"))) {
+      return { error: "FORBIDDEN", summary: "학교에서 제출 요청 알림을 꺼 두어 보낼 수 없습니다. 학교 관리자가 학교 관리의 「알림」에서 켤 수 있습니다." };
+    }
     const part = people.length < missing.length ? ` (안 낸 ${missing.length}명 중)` : "";
     return {
       summary:

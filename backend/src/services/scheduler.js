@@ -29,6 +29,7 @@ import {
   syncAllToRedis,
 } from "./schedulerQueue.js";
 import { createNonOverlappingRunner } from "./nonOverlapping.js";
+import { isSchoolNotificationOn } from "./schoolNotifications.js";
 
 let runAlterScheduleTick = () => Promise.resolve();
 
@@ -85,7 +86,7 @@ let schedulerTickRunning = false;
 
 /**
  * 이벤트의 알림 수신자 목록 구성
- * 기본은 생성자만. notifySchool + school scope일 때만 학교 소속 전원 추가.
+ * 기본은 생성자만. notifySchool + school scope이고 학교가 학교 일정 알림을 켜 두었을 때만 학교 소속 전원 추가.
  * @param {string} academyId
  * @param {Object} event - CalendarEvent document
  * @returns {Promise<Array|null>} 수신자 목록 또는 null
@@ -102,7 +103,10 @@ export async function buildRecipientList(academyId, event) {
     },
   ];
 
-  if (shouldExpandRecipientsToSchool(event)) {
+  if (
+    shouldExpandRecipientsToSchool(event) &&
+    (await isSchoolNotificationOn(academyId, event.school, "schoolEvent"))
+  ) {
     const schoolUsers = await User(academyId).find({
       "schools.school": event.school,
       _id: { $ne: user._id },
