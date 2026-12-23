@@ -20,6 +20,7 @@ import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChec
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
 import { proseField } from "../core/webPage.js";
+import { say } from "../core/say.js";
 
 const MIN_REVIEW_CHARS = 80;
 const SOURCE_CHARS = 4000;
@@ -244,7 +245,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
-  emit("step", { message: `검토 · ${result.fixes}곳 고침` });
+  emit("step", { message: say("say.step.reviewFixed", { n: result.fixes }).text });
   return {
     draft: { ...draft, [target.field]: result.content },
     review: {

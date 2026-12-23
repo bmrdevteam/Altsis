@@ -3,6 +3,7 @@
  * 대화 저장(alterConversations.appendAlterTurn)이 답 메시지의 ask로 쓴다.
  */
 import { isAiTaskKind } from "../alter/aiTask/contract.js";
+import { cleanSayMap } from "../alter/core/say.js";
 
 export const normalizeAskCard = (ask) => {
   if (!ask || typeof ask !== "object") return null;
@@ -26,6 +27,8 @@ export const normalizeAskCard = (ask) => {
     id: text(ask.id, 32),
     question,
     ...(facts ? { facts } : {}),
+    // 도구가 만든 카드의 질문·사실 줄 종류(다른 언어 화면용). Alter가 지은 카드에는 없다.
+    ...(cleanSayMap(ask.i18n, ["question", "facts"]) ? { i18n: cleanSayMap(ask.i18n, ["question", "facts"]) } : {}),
     options,
     multiple: ask.multiple === true,
     allowText: ask.allowText !== false,

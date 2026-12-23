@@ -21,6 +21,7 @@ import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
 import { defaultNameFor } from "../../../services/creatorLocale.js";
+import { sayAs } from "../../core/say.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -277,7 +278,7 @@ const manageBoard = defineTool({
       });
       const id = idText(body.board);
       return {
-        summary: `${quoteWith(data.name, "을/를")} 새 보드로 만들었습니다.`,
+        summary: sayAs(`${quoteWith(data.name, "을/를")} 새 보드로 만들었습니다.`, "say.result.boardCreated", { name: data.name }).text,
         links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : [],
         refresh: "boards",
         ...(id ? { expect: { board: id, name: data.name } } : {}),

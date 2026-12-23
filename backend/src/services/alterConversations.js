@@ -3,6 +3,7 @@
  */
 import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
 import { thinkingField } from "../alter/core/thinkingSteps.js";
+import { cleanSayList } from "../alter/core/say.js";
 import { normalizeAskCard } from "./alterAskCard.js";
 import mongoose from "mongoose";
 import { AlterConversation } from "../models/AlterConversation.js";
@@ -664,7 +665,7 @@ export const appendAlterTurn = async ({
   schoolContext, outcome,
   scheduleProposal,
   ask,
-  links, thinking,
+  links, thinking, thinkingItems,
   attachments,
   assistantAttachments,
   setup = null,
@@ -737,7 +738,7 @@ export const appendAlterTurn = async ({
       ...(schoolContext === true ? { schoolContext: true } : {}), ...(outcome?.state ? { outcome: { state: outcome.state, ...(outcome.card ? { card: String(outcome.card).slice(0, 80) } : {}) } } : {}),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       ask: normalizeAskCard(ask),
-      links: normalizeAlterGuideLinks(links), ...thinkingField(thinking),
+      links: normalizeAlterGuideLinks(links), ...thinkingField(thinking, thinkingItems),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });
@@ -809,6 +810,7 @@ export const syncAlterConfirmationMessage = async ({
   confirmationId,
   status,
   content,
+  contentI18n,
   draft,
   review,
   confirmation,
@@ -830,7 +832,12 @@ export const syncAlterConfirmationMessage = async ({
     userId,
     conversationId: msg.conversation,
   });
-  if (content != null) msg.content = String(content);
+  if (content != null) {
+    msg.content = String(content);
+    // 카드 결과로 바꾼 글의 종류와 값(다른 언어 화면용). 글이 비면 본문은 앞의 답 그대로라 싣지 않는다.
+    msg.contentI18n = (String(content) && cleanSayList(contentI18n)) || undefined;
+    if (typeof msg.markModified === "function") msg.markModified("contentI18n");
+  }
   if (draft !== undefined) {
     msg.draft = draft;
     if (typeof msg.markModified === "function") msg.markModified("draft");

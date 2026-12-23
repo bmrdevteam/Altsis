@@ -18,6 +18,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { EVENT_ID_RE, NOT_EDITABLE, SCOPE_WORD } from "./updateMyCalendarEvent.tool.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
 import { readCalendarEvent } from "../lib/savedRead.js";
+import { saidField, say, sayField } from "../../core/say.js";
 
 const input = z
   .object({
@@ -68,14 +69,14 @@ export default defineTool({
       const { event, scope } = found;
       const picked = pickOccurrence(event, data.occurrence);
       if (picked.error) return picked;
-      const keep = "이 회차만 반복에서 빠집니다. 다른 회차는 그대로입니다.";
+      const keep = say("say.note.occurrenceRemoved").text;
       const card = {
         danger: true,
         fields: [
-          { label: "구분", value: `${SCOPE_WORD[scope]} 일정, 이 회차만` },
+          sayField("구분", say(scope === "school" ? "say.value.schoolEventOnce" : "say.value.personalEventOnce")),
           { label: "일정명", value: event.title },
-          { label: "지울 회차", value: picked.label },
-          { label: "반복", value: eventLabelWithRepeat(event) },
+          saidField({ label: "지울 회차", value: picked.label }),
+          saidField({ label: "반복", value: eventLabelWithRepeat(event) }),
         ],
         note: keep,
       };
@@ -95,12 +96,12 @@ export default defineTool({
     const card = {
       danger: true,
       fields: [
-        { label: "구분", value: `${SCOPE_WORD[scope]} 일정` },
+        sayField("구분", say(scope === "school" ? "say.value.schoolEvent" : "say.value.personalEvent")),
         { label: "일정명", value: event.title },
-        { label: "일시", value: eventLabelWithRepeat(event) },
+        saidField({ label: "일시", value: eventLabelWithRepeat(event) }),
         ...(memo ? [{ label: "메모", value: memo }] : []),
       ],
-      note: isRecurring(event) ? "반복 일정의 모든 회차가 지워집니다. 지운 일정은 되살릴 수 없습니다." : "지운 일정은 되살릴 수 없습니다.",
+      note: say(isRecurring(event) ? "say.note.seriesDeleted" : "say.note.eventDeleted").text,
     };
     return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, card, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
   },

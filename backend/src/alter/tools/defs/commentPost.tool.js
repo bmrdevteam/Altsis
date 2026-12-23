@@ -20,6 +20,7 @@ import { chars, chooseReadablePost, ID_RE, idText, loadComments, oneLine, postPa
 import { callController } from "../lib/controllerCall.js";
 import { targetError } from "../lib/targets.js";
 import { isLive, readComment } from "../lib/savedRead.js";
+import { say, sayAs, sayJoin } from "../../core/say.js";
 
 const CONTENT_MAX = 2000;
 
@@ -67,11 +68,13 @@ const planCreate = async (ctx, data) => {
   const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」${twinTail(post)}`;
   const to = parent ? `, ${parent.authorName || "이름 없음"} 댓글 「${oneLine(parent.content, 30)}」에 답글을` : "에 댓글을";
   // 댓글은 초안이 아니다. 글이 비공개면 글과 함께 나만 보고, 글을 공개하면 구성원에게도 보인다(#799).
-  const who = post.isDraft
-    ? "이 글이 아직 비공개(나만 보는 글)라 이 댓글도 지금은 나만 보고, 글을 공개하면 구성원에게 함께 보입니다."
-    : "달면 이 글을 볼 수 있는 구성원에게 바로 보입니다.";
+  const who = say(post.isDraft ? "say.note.commentPrivate" : "say.note.commentVisible").text;
+  // 요약 = 틀 문장 + 누가 보는지(사실). 글은 그대로, 조각의 종류는 옆에(같은 제목 덧말이 붙으면 틀 문장은 원문으로 보인다).
+  const told = { board: boardLabel(entry.board), title: post.title, n: chars(data.content), content: oneLine(data.content, 60) };
+  const head = `${where}${to} 답니다(${chars(data.content)}자): "${oneLine(data.content, 60)}".`;
+  if (!twinTail(post)) sayAs(head, parent ? "say.summary.replyAdd" : "say.summary.commentAdd", parent ? { ...told, author: parent.authorName || "이름 없음", parent: oneLine(parent.content, 30) } : told);
   return {
-    summary: `${where}${to} 답니다(${chars(data.content)}자): "${oneLine(data.content, 60)}". ${who}`,
+    summary: sayJoin([head, who], " "),
     input: { ...data, action: "create", board: idText(entry.board), post: idText(post), ...(parent ? { replyTo: idText(parent) } : {}) },
   };
 };
@@ -89,15 +92,20 @@ const planChange = async (ctx, data) => {
   const { comment, post, entry } = chosen;
   const who = comment.authorName || "이름 없음";
   const where = `「${boardLabel(entry.board)}」 보드 「${post.title}」${twinTail(post)}의 ${who} 댓글 「${oneLine(comment.content, 40)}」`;
+  const told = { board: boardLabel(entry.board), title: post.title, author: who, comment: oneLine(comment.content, 40) };
   if (data.action === "edit") {
     if (squash(comment.content) === squash(data.content)) return { same: true, summary: `${where}: 이미 그 내용입니다. 카드를 만들지 않았습니다.` };
+    const head = `${where} 내용을 다음으로 고칩니다: "${oneLine(data.content, 60)}".`;
+    if (!twinTail(post)) sayAs(head, "say.summary.commentEdit", { ...told, content: oneLine(data.content, 60) });
     return {
-      summary: `${where} 내용을 다음으로 고칩니다: "${oneLine(data.content, 60)}". 다른 댓글과 글은 그대로입니다.`,
+      summary: sayJoin([head, say("say.note.commentOthersKept").text], " "),
       input: { action: "edit", post: idText(post), board: idText(entry.board), comment: idText(comment), content: data.content },
     };
   }
+  const head = `${where} 하나만 지웁니다.`;
+  if (!twinTail(post)) sayAs(head, "say.summary.commentDelete", told);
   return {
-    summary: `${where} 하나만 지웁니다. 글과 다른 댓글은 그대로입니다.`,
+    summary: sayJoin([head, say("say.note.commentOnlyThis").text], " "),
     input: { action: "delete", post: idText(post), board: idText(entry.board), comment: idText(comment) },
   };
 };
@@ -155,7 +163,7 @@ export default defineTool({
         forbidden: "댓글 작성자와 학교 관리자만 댓글을 고치거나 지울 수 있습니다.",
       });
       return {
-        summary: `「${post.title}」의 댓글 하나를 ${edit ? "고쳤습니다" : "지웠습니다"}.`,
+        summary: say(edit ? "say.result.commentEdited" : "say.result.commentDeleted", { title: post.title }).text,
         links,
         refresh: "boards",
         expect: edit ? { id: idText(comment), content: data.content } : { id: idText(comment), gone: true },
@@ -169,7 +177,7 @@ export default defineTool({
     });
     const id = idText(made?.comment);
     return {
-      summary: `「${post.title}」에 ${data.replyTo ? "답글을" : "댓글을"} 달았습니다.`,
+      summary: say(data.replyTo ? "say.result.replied" : "say.result.commented", { title: post.title }).text,
       links,
       refresh: "boards",
       ...(id ? { expect: { id, content: data.content } } : {}),

@@ -11,8 +11,6 @@ const ALLOWED: Record<string, string> = {
   "forms:builder.doc.responseHint": "Alter가 채울 자리를 가리는 판별 낱말 「작성」은 양식에 그 글자로 적어야 한다",
   "alter:prep.responseModeHint": "판별 낱말 「작성」",
   "alter:prep.responseNote": "판별 낱말 「작성」",
-  "alter:prep.gradeNote": "Alter 패널 갈래가 고친다(단추 이름)",
-  "alter:prep.archiveNote": "Alter 패널 갈래가 고친다(단추 이름)",
 };
 
 const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;

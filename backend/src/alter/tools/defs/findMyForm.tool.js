@@ -16,6 +16,7 @@ import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
 import { recordFormElsewhere } from "../lib/recordFormFind.js";
+import { say } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -50,7 +51,7 @@ export default defineTool({
         return remember({
           summary: "무엇을 내는 양식인지 요청에 없습니다.",
           answerGuide: "양식을 나열하지 말고 어떤 신청·기안인지(예: 현장체험학습, 조퇴) 한 문장으로 물으세요.",
-          display: "어떤 양식인지 확인 필요",
+          display: say("say.display.formUnclear").text,
           forms: [],
         });
       }
@@ -65,14 +66,14 @@ export default defineTool({
         const record = filing ? null : await recordFormElsewhere(ctx, query);
         if (record) return remember({ ...record, forms: [] });
         const elsewhere = await adminFormElsewhere(ctx, query);
-        if (elsewhere) return remember({ ...elsewhere, display: "관리자 양식", forms: [] });
+        if (elsewhere) return remember({ ...elsewhere, display: say("say.display.adminForm").text, forms: [] });
         // 학부모·학생에게 안내하는 답을 쓰는 중이면 "담당 선생님께 보드를 열어 달라" 같은 사용자용 길을
         // 그 답장에 섞었다(2026-12-11 하루 평가 2차 5번, 사용자가 담임인데 학부모에게 하듯). 사용자가 직접 내는 요청일 때만 두 길을 준다.
         if (!filing) {
           return remember({
             summary: "보드에 이 일에 맞는 양식이 없습니다.",
             answerGuide: "사용자가 직접 내는 요청이 아니므로 양식·보드 이야기는 답과 답장 초안에 넣지 말고, 규정에 적힌 절차만 말하세요.",
-            display: "맞는 양식 없음",
+            display: say("say.display.formNone").text,
             forms: [],
           });
         }
@@ -81,7 +82,7 @@ export default defineTool({
           summary: "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다.",
           answerGuide:
             "다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안으로 쓰기. 문서 초안은 write_document로 씁니다.",
-          display: "맞는 양식 없음",
+          display: say("say.display.formNone").text,
           forms: [],
         });
       }
@@ -122,7 +123,7 @@ export default defineTool({
       return remember({
         summary,
         answerGuide,
-        display: picked.kind === "one" ? `「${forms[0].form}」` : `맞는 양식 ${forms.length}개`,
+        display: picked.kind === "one" ? `「${forms[0].form}」` : say("say.display.forms", { n: forms.length }).text,
         forms,
         links,
       });

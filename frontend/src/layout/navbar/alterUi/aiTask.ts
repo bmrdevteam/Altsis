@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { alterErrorText } from "./alterError";
 /**
  * AI 작업 요청(2026-12-19 선생님 결정, 시안 「AI 작업 요청」). 화면 코드 없이 값·공유·복사·가져오기만.
  *
@@ -159,7 +160,7 @@ export const postAiTaskAnswer = async (base: string, messageId: string, answer: 
     body: JSON.stringify(typeof answer === "string" ? { text: answer } : answer),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.message || i18n.t("alter:aiTask.answerImportFailed"));
+  if (!res.ok) throw new Error(alterErrorText(data, i18n.t("alter:aiTask.answerImportFailed")));
   return data as { conversationId: string; messages: any[]; answered?: boolean };
 };
 

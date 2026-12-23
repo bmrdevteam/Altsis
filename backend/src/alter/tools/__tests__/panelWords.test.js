@@ -8,6 +8,7 @@
  */
 import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
+import { redeemConfirmation } from "../../core/confirmation.js";
 
 const SRC = join(process.cwd(), "src");
 const FRONT = join(process.cwd(), "../frontend/src");
@@ -31,6 +32,30 @@ const found = (files, patterns) => {
 };
 const missing = (names, table) => names.filter((name) => !Object.prototype.hasOwnProperty.call(table, name));
 
+describe("확인 카드 오류 문구(alter:confirm.error)", () => {
+  test("카드를 누른 응답의 코드마다 사전 글이 있고, ko 글은 서버 문장과 같은 글자다", () => {
+    const ko = dict("ko").confirm.error;
+    const en = dict("en").confirm.error;
+    const day = 24 * 60 * 60 * 1000;
+    const card = { actorId: "u1", expiresAt: new Date(Date.now() + day).toISOString(), stage: "before_execute", status: "pending" };
+    const answers = [
+      redeemConfirmation(null, {}),
+      redeemConfirmation(card, { actorId: "u2" }),
+      redeemConfirmation({ ...card, consumed: true }, { actorId: "u1" }),
+      redeemConfirmation({ ...card, expiresAt: new Date(Date.now() - day).toISOString() }, { actorId: "u1" }),
+      redeemConfirmation(card, { actorId: "u1", action: "apply" }),
+      redeemConfirmation(card, { actorId: "u1", action: "" }),
+    ];
+    expect(answers.map((answer) => answer.code)).toEqual(["NOT_FOUND", "FORBIDDEN", "CONSUMED", "EXPIRED", "STAGE", "INVALID"]);
+    for (const answer of answers) {
+      // STAGE는 서버 문장이 둘이라(반영 전·반영 단계) 사전에는 한 문장으로 둔다.
+      if (answer.code !== "STAGE") expect([answer.code, ko[answer.code]]).toEqual([answer.code, answer.message]);
+      expect(typeof en[answer.code]).toBe("string");
+      expect(HANGUL.test(en[answer.code])).toBe(false);
+    }
+  });
+});
+
 describe("Alter 패널 대응표(serverWords.json)", () => {
   const toolFiles = [...sourceFiles(join(SRC, "alter/tools")), join(SRC, "alter/core/cardChoice.js")];
 
@@ -38,6 +63,8 @@ describe("Alter 패널 대응표(serverWords.json)", () => {
     const labels = found(toolFiles, [
       // { label: "제목", value … } · { label: "일시", ...changed(…) } · { label: "수강생", before … }
       /\blabel:\s*"((?:[^"\\\n]|\\.)*)"\s*,\s*(?:value\b|before\b|\.\.\.)/g,
+      // 값에 종류를 덧붙이는 항목: sayField("구분", say(…))
+      /\bsayField\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
       // boardSettings의 row("보드 이름", …)
       /\brow\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
       // 보드 설정 토글 이름: ["newPost", "newPost", "새 게시글 알림"] · { key: "chat", label: "보드 채팅", on … }

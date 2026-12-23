@@ -81,6 +81,8 @@ export const targetAsk = (ctx, picked) => {
     id: crypto.randomBytes(8).toString("hex"),
     question: `어느 ${choice.what}인지 골라 주세요.`,
     facts: `${said}${choice.what}${particle(choice.what, "이/가")} ${list.length}개입니다.`,
+    // 시스템이 만든 질문·사실 줄의 종류(다른 언어 화면용, core/say.js). 글과 보기 이름은 그대로다.
+    i18n: { question: { key: "say.ask.whichOne", params: {} }, facts: { key: "say.ask.matches", params: { n: list.length } } },
     options,
     multiple: false,
     allowText: true,

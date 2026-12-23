@@ -10,6 +10,7 @@
 import { Season, Syllabus } from "../../../models/index.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
 import { particle } from "../../core/particle.js";
+import { say } from "../../core/say.js";
 
 const AFTER_SCHOOL = /방과\s*후|수업\s*(?:다\s*)?끝나고|수업\s*끝난\s*(?:뒤|후)/;
 
@@ -145,7 +146,7 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
   if (shape?.afterStart) {
     return {
       startTime: shape.afterStart,
-      card: ` 시작 시각은 학교 시간표의 ${shape.afterLabel} 시작입니다.`,
+      card: ` ${say("say.note.startAfterSchool", { label: shape.afterLabel }).text}`,
       summary: `‘방과 후’ 시작 시각을 학교 시간표 양식의 ${shape.afterLabel} 시작인 ${shape.afterStart}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
     };
   }
@@ -153,7 +154,7 @@ export const afterSchoolRedo = async (ctx = {}, { date = "", startTime = "" } = 
     const startTime = plus(shape.regularEnd, 10);
     return {
       startTime,
-      card: ` 시작 시각은 학교 시간표의 ${shape.regularLabel}(${shape.regularEnd} 끝) 다음입니다.`,
+      card: ` ${say("say.note.startAfterRegular", { label: shape.regularLabel, end: shape.regularEnd }).text}`,
       summary: `‘방과 후’는 학교 시간표 양식의 마지막 정규 교시 ${shape.regularLabel}${particle(shape.regularLabel, "이/가")} ${shape.regularEnd}에 끝나므로 시작 시각을 ${startTime}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 시각을 알려 달라고 하세요.`,
     };
   }
@@ -251,7 +252,7 @@ export const schoolTimeFill = async (ctx = {}, data = {}) => {
     startTime: row.start,
     ...(data.endTime ? {} : { endTime: row.end }),
     dropMemo,
-    card: ` 시각은 학교 시간표의 ${row.label}(${row.start}~${row.end})입니다.`,
+    card: ` ${say("say.note.timeFromTimetable", { label: row.label, start: row.start, end: row.end }).text}`,
     summary: `‘${word.text}’ 시각을 학교 시간표 양식의 ${row.label} ${row.start}~${row.end}에 맞췄습니다. 답에서 이 시각을 말하고, 다르면 알려 달라고 하세요.`,
   };
 };

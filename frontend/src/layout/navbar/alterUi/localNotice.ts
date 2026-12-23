@@ -13,6 +13,8 @@
 import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
+import { alterErrorText } from "./alterError";
+import { hasHangul, koreanScreen, sayPartial, sayText, type TSay } from "./say";
 
 type P = Record<string, any>;
 
@@ -31,7 +33,7 @@ const dest = (p: P) => (p.dest === "activity" ? "Activity" : "Post");
 const boardVars = (p: P, word: (key: string, vars?: P) => string) => ({ board: p.board || word("board") });
 
 const NOTICES = {
-  /** 서버·오류가 준 글 그대로(화면에서 만든 문장이 아님) */
+  /** 서버·오류가 준 글 그대로(화면에서 만든 문장이 아님). 화면 글이 따로 있으면 `shown`(다른 언어 화면의 오류 문구, alterError.ts). */
   text: { ko: (p) => String(p.text || ""), vars: (p) => ({ text: String(p.text || "") }) },
   generated: { ko: () => "응답을 생성했습니다." },
   moving: {
@@ -65,7 +67,12 @@ const NOTICES = {
       `파일 칸이 여럿이라(${(p.labels as string[]).map((label) => `「${label || "파일"}」`).join(", ")}) 첨부를 넣지 않았습니다. 알맞은 칸에 직접 올려 주세요.`,
     vars: (p, word) => ({ fields: (p.labels as string[]).map((label) => word("quoted", { name: label || word("file") })).join(", ") }),
   },
-  attachFailedReason: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: ${p.reason}` },
+  attachFailedReason: {
+    ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: ${p.reason}`,
+    // 까닭은 서버 문장이다. 다른 언어 화면에서 옮길 글이 없으면 「다시 올려 주세요」 줄로 보인다.
+    key: (p) => (alterErrorText({ message: p.reason, code: p.code }, "") ? "attachFailedReason" : "attachFailedRetry"),
+    vars: (p) => ({ name: p.name, reason: alterErrorText({ message: p.reason, code: p.code }, "") }),
+  },
   attachFailedRetry: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다: 다시 올려 주세요.` },
   attachFailed: { ko: (p) => `「${p.name}」 첨부를 넣지 못했습니다. 파일 칸에 직접 올려 주세요.` },
   attachPut: {
@@ -136,7 +143,7 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
       const def = defOf(item);
       if (!def) return "";
       const p = item.params || {};
-      if (item.kind === "text") return def.ko(p);
+      if (item.kind === "text") return String(p.shown ?? def.ko(p));
       const key = def.key ? def.key(p) : item.kind;
       return i18n.t(`alter:local.${key}` as "alter:local.generated", def.vars ? def.vars(p, word) : p);
     })
@@ -146,8 +153,40 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
 export const noticeBubble = (...list: TLocalNotice[]) => ({ content: noticeHistory(list), notice: list });
 
 /** 말풍선에 보일 글. 로컬 안내면 화면 언어로, 아니면 저장된 글 그대로(옛 메시지 포함). */
-export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null }): string =>
-  msg.notice?.length ? noticeScreen(msg.notice) : msg.content;
+export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null; ask?: { question?: string; i18n?: { question?: TSay } } | null }): string => {
+  if (msg.notice?.length) return noticeScreen(msg.notice);
+  // 본문이 도구가 만든 되묻기 질문 그대로면(시스템 글) 다른 언어 화면에서는 그 종류의 글로 보인다.
+  if (!koreanScreen() && msg.ask?.question && msg.content.trim() === msg.ask.question.trim() && sayText(msg.ask.i18n?.question)) return sayText(msg.ask.i18n?.question);
+  return resultScreen(msg.content, msg.contentSay);
+};
+
+/**
+ * 본문이 확인 카드 결과 글(서버가 지은 한국어 문장)일 때 다른 언어 화면에 보일 글. 서버가 줄마다 종류와 값을 준다
+ * (backend core/say.js의 savedSay). 한국어 화면과 종류가 없는 글(Alter의 답·옛 대화)은 본문 그대로다.
+ */
+const resultScreen = (content: string, says?: TSay[] | null): string => {
+  if (koreanScreen() || !Array.isArray(says) || !says.length) return content;
+  const lines = says.map(resultLine).filter(Boolean);
+  if (!lines.length) return content;
+  return lines.length === 1 ? lines[0] : lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
+};
+
+/** 결과 한 줄. 저장 뒤 확인되지 않았으면(say.check) 그 사실을 같은 줄에 잇는다 — 다른 언어 화면에서도 빠지지 않는다. */
+const resultLine = (say: TSay): string => {
+  const line = sayText(say);
+  const check = say?.check === "failed" ? i18n.t("alter:say.check.unconfirmed") : say?.check === "error" ? i18n.t("alter:say.check.unchecked") : "";
+  return line && check ? `${line} ${check}` : line;
+};
+
+/**
+ * 다른 언어 화면의 결과 글이 서버 글을 다 옮기지 못했을 때(다시 읽은 값·확인되지 않은 까닭·저장하지 못한 까닭 — say.more)
+ * 펼쳐 볼 원문. 다 옮겼거나 본문을 그대로 보이는 화면이면 빈 글자.
+ */
+export const resultOriginal = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null }): string => {
+  const says = msg.contentSay;
+  if (koreanScreen() || msg.notice?.length || !Array.isArray(says) || !says.some((say) => sayText(say))) return "";
+  return says.some(sayPartial) && hasHangul(msg.content) ? msg.content : "";
+};
 
 /**
  * 대화 머리 제목. 아직 제목이 없는 새 대화는 상태에 `"새 대화"`로 두고(저장 제목과 견주는 값),

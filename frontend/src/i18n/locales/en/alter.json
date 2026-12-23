@@ -310,7 +310,17 @@
       "schoolLinks": "Change school links",
       "syllabus": "Syllabus",
       "newCourse": "Open new course"
-    }
+    },
+    "error": {
+      "NOT_FOUND": "This confirmation wasn't found.",
+      "FORBIDDEN": "This confirmation belongs to another account.",
+      "CONSUMED": "This confirmation was already used. Ask again.",
+      "EXPIRED": "This confirmation expired. Confirm again.",
+      "STAGE": "This confirmation can't be used at this step.",
+      "INVALID": "Choose Proceed, Apply, or Cancel."
+    },
+    "genericSummary": "Review this change, then confirm.",
+    "koreanOnly": "Details for this change are available in Korean only."
   },
   "draft": {
     "documentDraft": "Document draft",
@@ -457,7 +467,7 @@
     "gradeTargets": "Responses to grade",
     "noUngraded": "No ungraded responses.",
     "noResponses": "No responses to select.",
-    "gradeNote": "Applying saves a draft. Students can't see it. Review it, then press “평가 확정”.",
+    "gradeNote": "Applying saves a draft. Students can't see it. Review it, then press “Confirm”.",
     "syllabusGuideHint": "Choose which guidelines from the school AI library to use for this course draft. Click a title to see its content.",
     "syllabusGuideEmpty": "No guidelines to choose. Add “Course” guidelines in the Alter library. The default criteria will be used.",
     "syllabusNote": "Enter or attach information and press “Write draft” to draft every syllabus item. Check the preview, then apply it to the syllabus.",
@@ -481,7 +491,7 @@
     "archiveGuideEmpty": "No guidelines to choose. Add “Records” guidelines in the Alter library. The default criteria will be used.",
     "archiveScopeHint": "With “Fill empty fields only” on, fields that already have content are skipped. A table that looks empty may still be excluded if it has saved values.",
     "emptyStudentsOnly": "Unwritten students only",
-    "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “변경 사항 저장”.",
+    "archiveNote": "Choose guidelines, items, and students, then press “Write draft”. After applying to the preview, save to the database with “Save changes”.",
     "defaultBatch": "Default {{n}}",
     "allMax": "All (max {{max}})",
     "selected": "{{n}} selected",
@@ -494,7 +504,8 @@
     "unconfirmed": "Unconfirmed: couldn't verify that what was saved went in as written.",
     "checking": "Checking…",
     "recheck": "Check again",
-    "undo": "Undo"
+    "undo": "Undo",
+    "rechecked": "Checked again."
   },
   "setup": {
     "settings": "Settings",
@@ -571,6 +582,12 @@
       "formPrint": "Print",
       "formTimetable": "Timetable",
       "formOther": "Other form"
+    },
+    "count": {
+      "itemCount": "Items: {{n}}",
+      "studentCount": "Students: {{n}}",
+      "guidelineCount": "Guidelines: {{n}}",
+      "pastResponseCount": "Past responses: {{n}}"
     }
   },
   "steps": {
@@ -1130,6 +1147,126 @@
       "recheckingFormat": "rechecking the format",
       "noSuchTool": "No such tool.",
       "toolFailed": "Couldn't run the tool."
+    },
+    "working": "Working…",
+    "koreanOnly": "This step is available in Korean only."
+  },
+  "say": {
+    "title": {
+      "batchTool": "{{title}} × {{n}}",
+      "batch": "{{n}} changes"
+    },
+    "label": {
+      "reminderN": "Reminder {{n}}",
+      "teacherDefault": "Teacher default",
+      "studentDefault": "Student default"
+    },
+    "value": {
+      "schoolEvent": "School event",
+      "personalEvent": "Personal event",
+      "reminder": "Reminder",
+      "allDay": "{{day}}, all day",
+      "allDayRange": "{{day}} – {{dayTo}}, all day",
+      "timeRange": "{{at}} – {{until}}",
+      "atRange": "{{at}} – {{to}}",
+      "schoolEventOnce": "School event, this occurrence only",
+      "personalEventOnce": "Personal event, this occurrence only",
+      "emptied": "(cleared)",
+      "none": "(none)"
+    },
+    "step": {
+      "reviewFixed": "Review · {{n}} fixed",
+      "draftProgress": "Drafting: {{done}}/{{total}} students done",
+      "gradeProgress": "Grading drafts: {{done}}/{{total}} students done"
+    },
+    "display": {
+      "courses": "Courses: {{n}}",
+      "coursesNone": "No courses",
+      "coursesTaughtOpened": "Courses I teach: {{n}} · Opened only: {{opened}} (taught by others)",
+      "approvals": "Pending approvals: {{n}}",
+      "approvalsNone": "No pending approvals",
+      "boardActivities": "Board activities: {{n}}",
+      "schoolEventsNone": "No school events",
+      "schoolEvents": "School events: {{n}}",
+      "schoolEventsRoutine": "Events: {{n}} · Recurring routines: {{routine}}",
+      "formUnclear": "Need to confirm which form",
+      "adminForm": "Admin form",
+      "formNone": "No matching form",
+      "forms": "Matching forms: {{n}}",
+      "noScreen": "No screen info"
+    },
+    "result": {
+      "saved": "{{title}}: saved.",
+      "itemFailed": "{{title}}: couldn't save.",
+      "failed": "Couldn't save.",
+      "postEdited": "Updated the post “{{title}}”.",
+      "postMoved": "Moved the post “{{title}}” to the board “{{board}}”.",
+      "postPublished": "Published “{{title}}” on the board “{{board}}”. Board members can see it.",
+      "postDrafted": "Saved “{{title}}” as a private draft on the board “{{board}}”. Members see it once you publish it.",
+      "commented": "Commented on “{{title}}”.",
+      "replied": "Replied on “{{title}}”.",
+      "boardCreated": "Created the board “{{name}}”.",
+      "schoolEventAdded": "Added the school event “{{title}}”.",
+      "personalEventAdded": "Added the personal event “{{title}}”.",
+      "postDeleted": "Deleted “{{title}}”.",
+      "postPinned": "Pinned “{{title}}” to the top of the board list.",
+      "postUnpinned": "Unpinned “{{title}}”.",
+      "commentEdited": "Edited a comment on “{{title}}”.",
+      "commentDeleted": "Deleted a comment on “{{title}}”."
+    },
+    "ask": {
+      "whichOne": "Which one do you mean?",
+      "matches": "Matches found: {{n}}"
+    },
+    "check": {
+      "unconfirmed": "Reading it back, the saved content couldn't be confirmed. Please check on the screen.",
+      "unchecked": "Couldn't read it back after saving, so the result is unverified. Please check on the screen.",
+      "recheckOk": "Checked again — it's saved as written."
+    },
+    "note": {
+      "noClash": "No other events overlap this time.",
+      "clash": "Overlaps with: {{list}}.",
+      "clashMore": "Overlaps with: {{list}} and {{n}} more.",
+      "similar": "Of these, “{{title}}” has a similar name and may be the same event. If it is, edit that event's time instead of adding a new one.",
+      "dayEvents": "School events that day: {{list}}.",
+      "batchClash": "Overlaps with events in this same card: {{list}}.",
+      "batchClashMore": "Overlaps with events in this same card: {{list}} and {{n}} more.",
+      "schoolEvent": "As a school event, it appears on everyone's calendar at this school. No school-wide notification is sent.",
+      "noCategory": "There's no “{{name}}” category, so it's added without one.",
+      "duplicateEvent": "A personal event with the same name already exists at this time. Confirm to add it again anyway.",
+      "occurrenceEdited": "This occurrence leaves the series and becomes a single event with the new values. Other occurrences stay the same.",
+      "seriesChanges": "The whole series changes.",
+      "occurrenceRemoved": "Only this occurrence is removed from the series. Other occurrences stay the same.",
+      "seriesDeleted": "Every occurrence of this recurring event is deleted. Deleted events can't be restored.",
+      "eventDeleted": "Deleted events can't be restored.",
+      "reminderDeleted": "Deleted reminders can't be restored.",
+      "boardDeleted": "Deleting a board also deletes its posts, activities, responses and activity deadline events, and can't be undone. The board chat room is closed.",
+      "courseDeleted": "Deleted courses can't be restored.",
+      "recordsPurged": "Permanent deletion can't be undone. Deleted student records can't be restored.",
+      "startAfterSchool": "The start time is when {{label}} begins in the school timetable.",
+      "startAfterRegular": "The start time is right after {{label}} (ends {{end}}) in the school timetable.",
+      "timeFromTimetable": "The time is {{label}} ({{start}}–{{end}}) from the school timetable.",
+      "reminderAsTodo": "Altsis has no separate to-do list, so this is added as a reminder. You can see it and mark it done in the calendar's reminder list and on the notifications screen (the board “To do” list gathers items from forms, approvals and grading automatically).",
+      "reminderTimeChosen": "You didn't give a time, so one was chosen ({{time}}). Tell me if you'd like a different time.",
+      "postDeleteDraft": "It's a private draft, so it's deleted right away.",
+      "postDeletePublic": "It's published, so it's first made private and then deleted, as on screen (members can no longer see it).",
+      "postOthersKept": "Other posts and activities on the board stay as they are.",
+      "commentPrivate": "This post is still private (only you can see it), so for now only you see this comment; once the post is published, members see it too.",
+      "commentVisible": "Once added, it's visible right away to members who can see this post.",
+      "commentOthersKept": "Other comments and the post stay as they are.",
+      "commentOnlyThis": "The post and other comments stay as they are."
+    },
+    "summary": {
+      "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
+      "postPin": "Pin “{{title}}” to the top of the “{{board}}” board's post list.",
+      "postUnpin": "Unpin “{{title}}” on the “{{board}}” board (it moves down from the top of the list).",
+      "commentAdd": "Comment on “{{title}}” on the “{{board}}” board ({{n}} characters): \"{{content}}\".",
+      "replyAdd": "Reply to {{author}}'s comment “{{parent}}” on “{{title}}” (“{{board}}” board) ({{n}} characters): \"{{content}}\".",
+      "commentEdit": "Change {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board) to: \"{{content}}\".",
+      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board)."
     }
+  },
+  "original": {
+    "show": "Show original"
   }
 }

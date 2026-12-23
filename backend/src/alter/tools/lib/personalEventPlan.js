@@ -6,6 +6,7 @@
 import { eventAlertWords, planAlert } from "./eventAlerts.js";
 import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
 import { isRecurring, planRepeat, repeatLabel } from "./eventRepeat.js";
+import { sayAs } from "../../core/say.js";
 
 export { isRecurring };
 
@@ -15,14 +16,17 @@ const HOUR_MS = 60 * 60 * 1000;
 export const eventLabel = (event) => {
   const start = new Date(event.start);
   const end = new Date(event.end);
+  // 글은 그대로이고, 옆에 날짜 값(ISO)을 실어 다른 언어 화면이 그 언어의 날짜로 그린다(core/say.js sayAs — saidOf(글)로 찾는다).
   if (event.isAllDay) {
     const first = allDayLabel(start);
     const last = allDayLabel(end);
-    return first === last ? `${first} 종일` : `${first} ~ ${last} 종일`;
+    const days = { day: start.toISOString().slice(0, 10), dayTo: end.toISOString().slice(0, 10) };
+    return first === last ? sayAs(`${first} 종일`, "say.value.allDay", { day: days.day }).text : sayAs(`${first} ~ ${last} 종일`, "say.value.allDayRange", days).text;
   }
   // 끝이 다른 날이면(여러 날·자정 넘김) 끝 날짜까지 적어 카드와 저장이 같게 보이게 한다.
   const sameDay = seoulParts(start).date === seoulParts(end).date;
-  return `${seoulLabel(start)} ~ ${sameDay ? seoulParts(end).time : seoulLabel(end)}`;
+  const text = `${seoulLabel(start)} ~ ${sameDay ? seoulParts(end).time : seoulLabel(end)}`;
+  return sayAs(text, sameDay ? "say.value.timeRange" : "say.value.atRange", { at: start.toISOString(), [sameDay ? "until" : "to"]: end.toISOString() }).text;
 };
 
 const CHANGE_KEYS = ["title", "date", "endDate", "startTime", "endTime", "allDay", "memo", "repeat", "remindBefore"];

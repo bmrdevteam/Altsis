@@ -20,6 +20,7 @@ import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, poin
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
+import { say, sayAs } from "../../core/say.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -339,9 +340,13 @@ const writePost = defineTool({
       });
       const id = idText(body.post);
       return {
-        summary: data.publish
-          ? `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 공개 글로 올렸습니다. 보드 구성원이 볼 수 있습니다.`
-          : `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.`,
+        summary: sayAs(
+          data.publish
+            ? `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 공개 글로 올렸습니다. 보드 구성원이 볼 수 있습니다.`
+            : `「${boardLabel(board)}」 보드에 ${quoteWith(data.title, "을/를")} 비공개 초안으로 올렸습니다. 읽어 보고 공개하면 구성원에게 보입니다.`,
+          data.publish ? "say.result.postPublished" : "say.result.postDrafted",
+          { board: boardLabel(board), title: data.title }
+        ).text,
         readBack: savedPostText(body.post?.title ?? data.title, body.post?.content ?? data.content),
         links: id ? [{ kind: "page", title: `「${String(data.title).slice(0, 30)}」 열기`, path: postPath(idText(board), id) }] : [],
         refresh: "boards",
@@ -379,7 +384,7 @@ const writePost = defineTool({
       const done = await movePost(ctx, { post, from: board, to });
       if (!done) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 옮겨졌거나 지워졌습니다. 다시 요청해 주세요.");
       return {
-        summary: `「${post.title}」 글을 「${boardLabel(to)}」 보드로 옮겼습니다.`,
+        summary: say("say.result.postMoved", { title: post.title, board: boardLabel(to) }).text,
         links: open(to),
         refresh: "boards",
         saved: { kind: "post", id: idText(post) }, expect: { board: idText(to) },
@@ -397,7 +402,7 @@ const writePost = defineTool({
     // 고친 뒤 저장된 글을 다시 읽는다. 요청이 수정된 본문을 보여 달라고 했으면 결과에 싣는다(#787).
     const saved = (await loadEditablePosts(ctx, board)).find((one) => idText(one) === idText(post));
     return {
-      summary: `「${title}」 글을 고쳤습니다.`,
+      summary: say("say.result.postEdited", { title }).text,
       readBack: savedPostText(saved?.title ?? title, saved?.content ?? content ?? post.content),
       links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
       refresh: "boards",

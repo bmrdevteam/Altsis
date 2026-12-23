@@ -3,6 +3,7 @@
  * 이어 하기는 따로 없다. 작업의 cardId를 POST /ai/alter 본문 resume에 실어 보내면 서버가 권한·학기·대화를 다시 본다.
  */
 import i18n from "i18n";
+import { alterErrorText } from "./alterError";
 import { stepHead, type TAlterPlanStatus } from "./confirmationApi";
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
@@ -32,7 +33,7 @@ export const cancelTask = async (id: string) => {
     credentials: "include",
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || i18n.t("alter:tasks.stopFailed"));
+  if (!res.ok) throw new Error(alterErrorText(data, i18n.t("alter:tasks.stopFailed")));
   return data;
 };
 
