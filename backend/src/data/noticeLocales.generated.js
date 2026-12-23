@@ -7,6 +7,11 @@ export const NOTICE_LOCALES = {
         "chatTitle": "새 메시지",
         "chatBody": "새 채팅 메시지가 있습니다.",
         "groupChat": "그룹 채팅",
+        "boardChat": "보드 채팅",
+        "board": "보드",
+        "teamRoom": "팀방",
+        "mention": "{{sender}}님이 회원님을 언급했어요 · {{room}}",
+        "threadReply": "{{sender}}님의 스레드 답글 · {{room}}",
         "testTitle": "Altsis 테스트 알림",
         "testBody": "잠금화면 알림이 정상적으로 설정되었습니다."
       },
@@ -19,7 +24,9 @@ export const NOTICE_LOCALES = {
         "footer": "이 메일은 Altsis 알림입니다. 수신은 앱 설정에서 바꿀 수 있습니다.",
         "testTitle": "[Altsis] 이메일 알림 테스트",
         "testBody": "아카데미 이메일 알림이 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
-        "testCategory": "테스트"
+        "testCategory": "테스트",
+        "platformTestTitle": "[Altsis] 기본 메일 테스트",
+        "platformTestBody": "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다."
       },
       "reset": {
         "subject": "[{{academyName}}] 비밀번호 다시 정하기",
@@ -138,6 +145,11 @@ export const NOTICE_LOCALES = {
         "chatTitle": "New message",
         "chatBody": "You have a new chat message.",
         "groupChat": "Group chat",
+        "boardChat": "Board chat",
+        "board": "Board",
+        "teamRoom": "Team room",
+        "mention": "{{sender}} mentioned you · {{room}}",
+        "threadReply": "{{sender}} replied in a thread · {{room}}",
         "testTitle": "Altsis test notification",
         "testBody": "Lock screen notifications are set up correctly."
       },
@@ -150,7 +162,9 @@ export const NOTICE_LOCALES = {
         "footer": "This email is an Altsis notification. You can change what you receive in the app settings.",
         "testTitle": "[Altsis] Email notification test",
         "testBody": "Academy email notifications are set up correctly. This is a test email.",
-        "testCategory": "Test"
+        "testCategory": "Test",
+        "platformTestTitle": "[Altsis] Default mail test",
+        "platformTestBody": "The owner's default mail server is set up correctly. This is a test email."
       },
       "reset": {
         "subject": "[{{academyName}}] Reset your password",
