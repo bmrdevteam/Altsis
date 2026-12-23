@@ -11,6 +11,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { BOARD_TAB, courseBoardTabName } from "utils/boardTabs";
 import { selectableUsers } from "components/userActivation/userActivation";
 import _ from "lodash";
 import { useAuth } from "contexts/authContext";
@@ -88,16 +90,10 @@ const resolveWriters = (board: TBoard): TBoardMembers => {
   };
 };
 
-const NOTIF_LABELS: Record<
-  keyof TBoardNotificationEvents,
-  { label: string; desc: string }
-> = {
-  newPost: { label: "새 게시글 알림", desc: "새 게시글 등록 시 멤버에게 알림" },
-  boardInvitation: { label: "보드 초대 알림", desc: "새 멤버 초대 시 알림" },
-  altFormApprovalRequest: { label: "승인·회람 알림", desc: "양식 제출 시 승인자·회람자, 다음 단계 시 승인자에게 알림" },
-  altFormApprovalResult: { label: "승인 결과 알림", desc: "단계·최종 승인/반려 시 제출자에게 알림" },
-  formDeadlineCalendar: { label: "양식 마감 일정 등록", desc: "양식 마감일을 멤버 캘린더에 등록" },
-};
+/** 알림 설정 줄의 순서. 이름과 설명은 사전(boards:manage.notif)에서 찾는다. */
+const NOTIF_KEYS: (keyof TBoardNotificationEvents)[] = [
+  "newPost", "boardInvitation", "altFormApprovalRequest", "altFormApprovalResult", "formDeadlineCalendar",
+];
 
 const BoardManagePopup = ({
   board,
@@ -105,6 +101,7 @@ const BoardManagePopup = ({
   onSuccess,
   onDuplicateRequest,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentRegistration, currentSeason, currentSchool } = useAuth();
   const { BoardAPI, RegistrationAPI, UserAPI } = useAPIv2();
   const navigate = useAppNavigate();
@@ -346,7 +343,7 @@ const BoardManagePopup = ({
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      alert("보드 이름을 입력해주세요.");
+      alert(t("manage.nameRequired"));
       return;
     }
 
@@ -426,7 +423,7 @@ const BoardManagePopup = ({
         }
       }
 
-      alert("저장되었습니다.");
+      alert(t("manage.saved"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -438,11 +435,11 @@ const BoardManagePopup = ({
 
   const handleDelete = async () => {
     if (board.isDefault) {
-      alert("기본 보드는 삭제할 수 없습니다.");
+      alert(t("manage.defaultNoDelete"));
       return;
     }
 
-    if (!window.confirm("정말 삭제하시겠습니까? 글도 함께 삭제됩니다.")) {
+    if (!window.confirm(t("manage.deleteConfirm"))) {
       return;
     }
 
@@ -450,7 +447,7 @@ const BoardManagePopup = ({
 
     try {
       await BoardAPI.DBoard({ params: { _id: board._id } });
-      alert("삭제되었습니다.");
+      alert(t("manage.deleted"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -533,7 +530,7 @@ const BoardManagePopup = ({
             color: "var(--text-color-2)",
           }}
         >
-          {searchTerm ? "검색 결과가 없습니다." : "사용자가 없습니다."}
+          {searchTerm ? t("manage.noResults") : t("manage.noUsers")}
         </div>
       );
     }
@@ -595,7 +592,7 @@ const BoardManagePopup = ({
               checked={allSelected}
               onChange={(e) => onToggleAll(filtered, e.target.checked)}
             />
-            전체 선택 ({filtered.length})
+            {t("manage.selectAll", { n: filtered.length })}
           </label>
           {filtered.map(renderRow)}
         </>
@@ -618,7 +615,7 @@ const BoardManagePopup = ({
     ) {
       return (
         <>
-          {renderGroupHeader("학교 소속", others)}
+          {renderGroupHeader(t("manage.group.school"), others)}
           {others.map(renderRow)}
         </>
       );
@@ -628,13 +625,13 @@ const BoardManagePopup = ({
       <>
         {teachers.length > 0 && (
           <>
-            {renderGroupHeader("교사", teachers)}
+            {renderGroupHeader(t("manage.group.teacher"), teachers)}
             {teachers.map(renderRow)}
           </>
         )}
         {students.length > 0 && (
           <>
-            {renderGroupHeader("학생", students, {
+            {renderGroupHeader(t("manage.group.student"), students, {
               borderTop:
                 teachers.length > 0
                   ? "1px solid var(--border-color)"
@@ -645,7 +642,7 @@ const BoardManagePopup = ({
         )}
         {parents.length > 0 && (
           <>
-            {renderGroupHeader("학부모", parents, {
+            {renderGroupHeader(t("manage.group.parent"), parents, {
               borderTop:
                 teachers.length > 0 || students.length > 0
                   ? "1px solid var(--border-color)"
@@ -656,7 +653,7 @@ const BoardManagePopup = ({
         )}
         {others.length > 0 && (
           <>
-            {renderGroupHeader("기타", others, {
+            {renderGroupHeader(t("manage.group.etc"), others, {
               borderTop:
                 teachers.length > 0 || students.length > 0 || parents.length > 0
                   ? "1px solid var(--border-color)"
@@ -672,7 +669,7 @@ const BoardManagePopup = ({
   return (
     <Popup
       setState={setState}
-      title="보드 관리"
+      title={t("manage.title")}
       closeBtn
       contentScroll
       style={{ maxWidth: "600px", width: "100%" }}
@@ -692,20 +689,20 @@ const BoardManagePopup = ({
                 disabled={isDeleting}
                 style={{ color: "var(--red)" }}
               >
-                {isDeleting ? "삭제 중..." : "삭제"}
+                {isDeleting ? t("manage.deleting") : t("manage.delete")}
               </Button>
             )}
           </div>
           <div style={{ display: "flex", gap: "12px" }}>
             <Button type="ghost" onClick={() => setState(false)}>
-              취소
+              {t("manage.cancel")}
             </Button>
             <Button
               type="ghost"
               onClick={handleSubmit}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "저장 중..." : "저장"}
+              {isSubmitting ? t("manage.saving") : t("manage.save")}
             </Button>
           </div>
         </div>
@@ -729,7 +726,7 @@ const BoardManagePopup = ({
           >
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                보드 복제
+                {t("manage.dup.title")}
               </div>
               <div
                 style={{
@@ -738,8 +735,7 @@ const BoardManagePopup = ({
                   lineHeight: 1.5,
                 }}
               >
-                양식·문서만 담은 새 보드를 만듭니다. 다른 쿼터 수업에도 연결할
-                수 있습니다.
+                {t("manage.dup.desc")}
               </div>
             </div>
             <Button
@@ -748,7 +744,7 @@ const BoardManagePopup = ({
               disabled={isSubmitting || isDeleting}
               style={{ flexShrink: 0 }}
             >
-              복제하기
+              {t("manage.dup.button")}
             </Button>
           </div>
         )}
@@ -762,7 +758,7 @@ const BoardManagePopup = ({
               fontWeight: 600,
             }}
           >
-            수업 연결
+            {t("manage.link.title")}
           </h4>
           {board.syllabus || board.syllabusMeta ? (
             <p
@@ -772,8 +768,7 @@ const BoardManagePopup = ({
                 lineHeight: 1.5,
               }}
             >
-              「{board.syllabusMeta?.classTitle || board.name}」 수업에 연결되어
-              있습니다.
+              {t("manage.link.linked", { name: board.syllabusMeta?.classTitle || board.name })}
               {board.syllabusMeta?.coursePath && (
                 <>
                   {" "}
@@ -782,10 +777,10 @@ const BoardManagePopup = ({
                     className={bStyle.textBtn}
                     onClick={() => {
                       setState(false);
-                      navigate(`${board.syllabusMeta!.coursePath}#활동`);
+                      navigate(`${board.syllabusMeta!.coursePath}#${courseBoardTabName(BOARD_TAB.activities)}`);
                     }}
                   >
-                    수업에서 열기
+                    {t("manage.link.open")}
                   </button>
                 </>
               )}
@@ -795,10 +790,10 @@ const BoardManagePopup = ({
               boardId={board._id}
               onCancel={() => setShowLinkPicker(false)}
               onLinked={(_b, syllabus) => {
-                alert(`「${syllabus.classTitle}」 수업에 연결되었습니다.`);
+                alert(t("manage.link.done", { name: syllabus.classTitle }));
                 setState(false);
                 onSuccess?.();
-                navigate(`/courses/mentoring/${syllabus._id}#활동`);
+                navigate(`/courses/mentoring/${syllabus._id}#${courseBoardTabName(BOARD_TAB.activities)}`);
               }}
             />
           ) : (
@@ -811,11 +806,10 @@ const BoardManagePopup = ({
                   lineHeight: 1.5,
                 }}
               >
-                아직 수업에 연결되지 않았습니다. 보드가 없는 담당 수업에 연결할
-                수 있습니다.
+                {t("manage.link.none")}
               </p>
               <Button type="ghost" onClick={() => setShowLinkPicker(true)}>
-                수업에 연결
+                {t("manage.link.button")}
               </Button>
             </div>
           )}
@@ -830,12 +824,12 @@ const BoardManagePopup = ({
               fontWeight: 600,
             }}
           >
-            기본 정보
+            {t("manage.basic")}
           </h4>
           <div style={{ marginBottom: "16px" }}>
             <Input
-              label="보드 이름"
-              placeholder="보드 이름을 입력하세요"
+              label={t("manage.name")}
+              placeholder={t("manage.namePlaceholder")}
               defaultValue={name}
               onChange={(e: any) => setName(e.target.value)}
               required
@@ -849,7 +843,7 @@ const BoardManagePopup = ({
                   marginTop: "4px",
                 }}
               >
-                기본 보드의 이름은 변경할 수 없습니다.
+                {t("manage.defaultNameLocked")}
               </p>
             )}
           </div>
@@ -862,7 +856,7 @@ const BoardManagePopup = ({
                 marginBottom: "6px",
               }}
             >
-              보드 범위
+              {t("manage.scope")}
             </div>
             <p
               style={{
@@ -873,9 +867,9 @@ const BoardManagePopup = ({
             >
               {board.scope === "season"
                 ? board.seasonYear && board.seasonTerm
-                  ? `시즌 (${board.seasonYear} ${board.seasonTerm})`
-                  : "시즌"
-                : "학기 구분 없음"}
+                  ? t("manage.scopeSeasonOf", { year: board.seasonYear, term: board.seasonTerm })
+                  : t("manage.scopeSeason")
+                : t("manage.scopeAll")}
             </p>
             <p
               style={{
@@ -885,16 +879,16 @@ const BoardManagePopup = ({
                 marginBottom: 0,
               }}
             >
-              생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다.
+              {t("manage.scopeNote")}
               {board.scope === "season"
-                ? " 해당 시즌 등록자만 초대·접근할 수 있습니다."
+                ? t("manage.scopeSeasonNote")
                 : ""}
             </p>
           </div>
           <div style={{ marginBottom: "16px" }}>
             <Textarea
-              label="설명 (선택)"
-              placeholder="보드에 대한 설명을 입력하세요"
+              label={t("manage.desc")}
+              placeholder={t("manage.descPlaceholder")}
               defaultValue={description}
               onChange={(e: any) => setDescription(e.target.value)}
             />
@@ -908,7 +902,7 @@ const BoardManagePopup = ({
                 marginBottom: "6px",
               }}
             >
-              문서 목록 보기
+              {t("manage.docsView")}
             </div>
             <div className={bStyle.segmentGroup}>
               <button
@@ -918,7 +912,7 @@ const BoardManagePopup = ({
                 }`}
                 onClick={() => setContentViewMode("table")}
               >
-                테이블
+                {t("manage.table")}
               </button>
               <button
                 type="button"
@@ -927,7 +921,7 @@ const BoardManagePopup = ({
                 }`}
                 onClick={() => setContentViewMode("blog")}
               >
-                블로그
+                {t("manage.blog")}
               </button>
             </div>
             <p
@@ -938,8 +932,7 @@ const BoardManagePopup = ({
                 marginBottom: 0,
               }}
             >
-              문서 탭 목록 형태입니다. 보드 멤버 전체에 적용됩니다. 테이블은
-              카드형 목록, 블로그는 피드형입니다.
+              {t("manage.docsViewNote")}
             </p>
           </div>
           <div style={{ marginTop: "16px" }}>
@@ -951,7 +944,7 @@ const BoardManagePopup = ({
                 marginBottom: "6px",
               }}
             >
-              커버
+              {t("manage.cover")}
             </label>
             <CourseCoverImageEditor
               coverImage={board.coverImage}
@@ -983,8 +976,8 @@ const BoardManagePopup = ({
                 color: "var(--text-color-2)",
               }}
             >
-              생성자: {board.creatorName}
-              {board.boardType === "user" && " (사용자 보드)"}
+              {t("manage.creator", { name: board.creatorName })}
+              {board.boardType === "user" && t("manage.userBoard")}
             </div>
           )}
         </div>
@@ -998,7 +991,7 @@ const BoardManagePopup = ({
               fontWeight: 600,
             }}
           >
-            멤버
+            {t("manage.members")}
           </h4>
           <p
             style={{
@@ -1007,12 +1000,12 @@ const BoardManagePopup = ({
               marginBottom: "8px",
             }}
           >
-            이 보드에 접근할 수 있는 사람을 초대합니다.
+            {t("manage.membersNote")}
           </p>
 
           <input
             type="text"
-            placeholder="이름·아이디·역할·학년·그룹 검색"
+            placeholder={t("manage.memberSearch")}
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
             style={{
@@ -1052,8 +1045,8 @@ const BoardManagePopup = ({
             }}
           >
             {members.users.length > 0
-              ? `${members.users.length}명 선택됨`
-              : "선택된 멤버가 없습니다."}
+              ? t("manage.selectedCount", { n: members.users.length })
+              : t("manage.noMembers")}
           </p>
         </div>
 
@@ -1066,7 +1059,7 @@ const BoardManagePopup = ({
               fontWeight: 600,
             }}
           >
-            작성 권한
+            {t("manage.writers")}
           </h4>
           <p
             style={{
@@ -1075,14 +1068,14 @@ const BoardManagePopup = ({
               marginBottom: "8px",
             }}
           >
-            이 보드에 게시글을 작성할 수 있는 사람을 설정합니다.
+            {t("manage.writersNote")}
           </p>
 
           {members.users.length > 0 ? (
             <>
               <input
                 type="text"
-                placeholder="이름·아이디·역할·학년·그룹 검색"
+                placeholder={t("manage.memberSearch")}
                 value={writerSearch}
                 onChange={(e) => setWriterSearch(e.target.value)}
                 style={{
@@ -1121,8 +1114,8 @@ const BoardManagePopup = ({
                 }}
               >
                 {writers.users.length > 0
-                  ? `${writers.users.length}명 선택됨`
-                  : "선택된 작성자가 없습니다."}
+                  ? t("manage.selectedCount", { n: writers.users.length })
+                  : t("manage.noWriters")}
               </p>
             </>
           ) : (
@@ -1132,7 +1125,7 @@ const BoardManagePopup = ({
                 color: "var(--text-color-2)",
               }}
             >
-              먼저 멤버를 선택해주세요.
+              {t("manage.pickMembersFirst")}
             </p>
           )}
         </div>
@@ -1146,7 +1139,7 @@ const BoardManagePopup = ({
               fontWeight: 600,
             }}
           >
-            알림 설정
+            {t("manage.notifTitle")}
           </h4>
           <p
             style={{
@@ -1155,7 +1148,7 @@ const BoardManagePopup = ({
               marginBottom: "12px",
             }}
           >
-            이 보드에서 발송할 알림 이벤트를 설정합니다.
+            {t("manage.notifNote")}
           </p>
           <div
             style={{
@@ -1164,11 +1157,7 @@ const BoardManagePopup = ({
               gap: "10px",
             }}
           >
-            {(
-              Object.keys(NOTIF_LABELS) as Array<
-                keyof TBoardNotificationEvents
-              >
-            ).map((key) => (
+            {NOTIF_KEYS.map((key) => (
               <div
                 key={key}
                 style={{
@@ -1179,7 +1168,7 @@ const BoardManagePopup = ({
               >
                 <div>
                   <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                    {NOTIF_LABELS[key].label}
+                    {t(`manage.notif.${key}.label`)}
                   </div>
                   <div
                     style={{
@@ -1188,7 +1177,7 @@ const BoardManagePopup = ({
                       marginTop: "2px",
                     }}
                   >
-                    {NOTIF_LABELS[key].desc}
+                    {t(`manage.notif.${key}.desc`)}
                   </div>
                 </div>
                 <ToggleSwitch
@@ -1205,9 +1194,9 @@ const BoardManagePopup = ({
         {/* 채팅 설정 */}
         {schoolChatEnabled && (
           <div style={{ marginTop: "24px" }}>
-            <h4 style={{ marginBottom: "4px", fontSize: "14px", fontWeight: 600 }}>채팅 설정</h4>
+            <h4 style={{ marginBottom: "4px", fontSize: "14px", fontWeight: 600 }}>{t("manage.chatTitle")}</h4>
             <p style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "12px" }}>
-              이 보드의 채팅 기능을 설정합니다.
+              {t("manage.chatNote")}
             </p>
             <div
               style={{
@@ -1218,7 +1207,7 @@ const BoardManagePopup = ({
             >
               <div>
                 <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                  채팅 활성화
+                  {t("manage.chatOn")}
                 </div>
                 <div
                   style={{
@@ -1227,7 +1216,7 @@ const BoardManagePopup = ({
                     marginTop: "2px",
                   }}
                 >
-                  보드 채팅 탭을 활성화합니다
+                  {t("manage.chatOnNote")}
                 </div>
               </div>
               <ToggleSwitch checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />

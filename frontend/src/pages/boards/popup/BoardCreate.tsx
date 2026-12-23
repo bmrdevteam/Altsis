@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -29,6 +30,7 @@ type Props = {
 };
 
 const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentSchool, currentSeason, currentRegistration } = useAuth();
   const { BoardAPI } = useAPIv2();
 
@@ -49,7 +51,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
   const seasonLabel =
     currentSeason?.year && currentSeason?.term
       ? `${currentSeason.year} ${currentSeason.term}`
-      : "이번 시즌";
+      : t("create.thisSeason");
 
   // 색상을 직접 고르지 않으면 보드 이름으로 플레이스홀더 색 자동 지정
   useEffect(() => {
@@ -60,17 +62,17 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      alert("보드 이름을 입력해주세요.");
+      alert(t("manage.nameRequired"));
       return;
     }
 
     if (!currentSchool) {
-      alert("학교 정보가 없습니다.");
+      alert(t("create.noSchool"));
       return;
     }
 
     if (scope === "season" && !seasonId) {
-      alert("시즌 정보가 없어 시즌 보드를 생성할 수 없습니다.");
+      alert(t("create.noSeason"));
       return;
     }
 
@@ -108,7 +110,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
         });
       }
 
-      alert("보드가 생성되었습니다.");
+      alert(t("create.created"));
       setState(false);
       onSuccess?.();
     } catch (err) {
@@ -121,7 +123,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
   return (
     <Popup
       setState={setState}
-      title="보드 생성"
+      title={t("create.title")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
       footer={
@@ -129,10 +131,10 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}
         >
           <Button type="ghost" onClick={() => setState(false)}>
-            취소
+            {t("manage.cancel")}
           </Button>
           <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "생성 중..." : "생성"}
+            {isSubmitting ? t("create.creating") : t("create.create")}
           </Button>
         </div>
       }
@@ -140,16 +142,16 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
       <div>
         <div style={{ marginBottom: "16px" }}>
           <Input
-            label="보드 이름"
-            placeholder="보드 이름을 입력하세요"
+            label={t("manage.name")}
+            placeholder={t("manage.namePlaceholder")}
             onChange={(e: any) => setName(e.target.value)}
             required
           />
         </div>
         <div style={{ marginBottom: "16px" }}>
           <Textarea
-            label="설명 (선택)"
-            placeholder="보드에 대한 설명을 입력하세요"
+            label={t("manage.desc")}
+            placeholder={t("manage.descPlaceholder")}
             onChange={(e: any) => setDescription(e.target.value)}
           />
         </div>
@@ -162,7 +164,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               marginBottom: "6px",
             }}
           >
-            보드 범위
+            {t("manage.scope")}
           </div>
           <div className={bStyle.segmentGroup}>
             <button
@@ -172,7 +174,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               }`}
               onClick={() => setScope("school")}
             >
-              학기 구분 없음
+              {t("manage.scopeAll")}
             </button>
             <button
               type="button"
@@ -182,7 +184,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               onClick={() => setScope("season")}
               disabled={!seasonId}
             >
-              이번 시즌만
+              {t("create.scopeSeasonOnly")}
             </button>
           </div>
           <p
@@ -194,8 +196,8 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
             }}
           >
             {scope === "season"
-              ? `${seasonLabel}에 등록된 구성원만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다.`
-              : "학기가 바뀌어도 계속 쓰는 보드입니다. 누가 볼 수 있는지는 구성원으로 정합니다."}
+              ? t("create.seasonNote", { season: seasonLabel })
+              : t("create.allNote")}
           </p>
         </div>
         <div style={{ marginBottom: "16px" }}>
@@ -207,7 +209,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               marginBottom: "6px",
             }}
           >
-            문서 목록 보기
+            {t("manage.docsView")}
           </div>
           <div className={bStyle.segmentGroup}>
             <button
@@ -217,7 +219,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               }`}
               onClick={() => setContentViewMode("table")}
             >
-              테이블
+              {t("manage.table")}
             </button>
             <button
               type="button"
@@ -226,7 +228,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               }`}
               onClick={() => setContentViewMode("blog")}
             >
-              블로그
+              {t("manage.blog")}
             </button>
           </div>
           <p
@@ -237,7 +239,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               marginBottom: 0,
             }}
           >
-            기본값은 테이블(카드형 목록)입니다.
+            {t("create.viewDefault")}
           </p>
         </div>
         <div>
@@ -249,7 +251,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               marginBottom: "6px",
             }}
           >
-            커버 (선택)
+            {t("create.coverOptional")}
           </label>
           <p
             style={{
@@ -258,7 +260,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               margin: "0 0 8px",
             }}
           >
-            플레이스홀더 색상을 고르지 않으면 보드 이름 기준으로 자동 지정됩니다.
+            {t("create.coverNote")}
           </p>
           <CourseCoverImageEditor
             coverColor={coverColor}
