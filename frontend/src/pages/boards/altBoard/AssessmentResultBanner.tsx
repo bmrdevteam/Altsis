@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import {
   TAltForm,
@@ -30,13 +31,13 @@ const AssessmentResultBanner = ({ form, assessment }: Props) => {
     <div className={`${style.quizScoreBanner} ${style.assessmentResultBanner}`}>
       <div className={style.assessmentResultHeader}>
         <div className={style.assessmentResultHeaderTop}>
-          <span className={style.assessmentResultLabel}>평가 결과</span>
+          <span className={style.assessmentResultLabel}>{i18n.t("forms:grade.result")}</span>
           {hasScore && (
             <span className={style.assessmentResultTotal}>
               {assessment.final?.score ?? 0}
               <span className={style.assessmentResultTotalSep}>/</span>
               {assessment.final?.max}
-              <span className={style.assessmentResultTotalUnit}>점</span>
+              <span className={style.assessmentResultTotalUnit}>{i18n.t("forms:builder.quiz.pointsUnit")}</span>
             </span>
           )}
         </div>
@@ -56,11 +57,11 @@ const AssessmentResultBanner = ({ form, assessment }: Props) => {
               <li key={fid} className={style.assessmentResultItem}>
                 <div className={style.assessmentResultItemHead}>
                   <span className={style.assessmentResultItemTitle}>
-                    {field?.label || "항목"}
+                    {field?.label || i18n.t("forms:sheet.col.item")}
                   </span>
                   {g?.score != null && g?.max != null && (
                     <span className={style.assessmentResultItemScore}>
-                      {g.score}/{g.max}점
+                      {i18n.t("forms:grade.scoreCompact", { score: g.score, max: g.max })}
                     </span>
                   )}
                 </div>
@@ -72,7 +73,7 @@ const AssessmentResultBanner = ({ form, assessment }: Props) => {
                         <span key={rid} className={style.assessmentResultLevelChip}>
                           {rubric?.title ? `${rubric.title}: ` : ""}
                           {rg.levelLabel}
-                          {rg.score != null ? ` (${rg.score}점)` : ""}
+                          {rg.score != null ? i18n.t("forms:misc.result.paren", { n: rg.score }) : ""}
                         </span>
                       );
                     })}

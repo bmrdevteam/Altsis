@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode } from "react";
 import Svg from "assets/svg/Svg";
 import bStyle from "./boards.module.scss";
@@ -27,7 +28,7 @@ export const FilterCollapseToggle = ({
   activeClassName,
   iconSize = "18px",
 }: ToggleProps) => {
-  const label = open ? "검색·필터 접기" : "검색·필터";
+  const label = open ? i18n.t("boards:misc.filterBar.collapse") : i18n.t("boards:misc.filterBar.open");
 
   return (
     <button

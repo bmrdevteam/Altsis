@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltFormField, TFormRubric } from "types/altForm";
@@ -54,7 +55,7 @@ const FieldRubricPanel = ({
   selectedByRubric = {},
   onSelectLevel,
   defaultOpen = false,
-  toggleLabel = "평가 기준",
+  toggleLabel = i18n.t("forms:renderer.assess.criteria"),
 }: Props) => {
   const [open, setOpen] = useState(defaultOpen);
 
@@ -78,7 +79,7 @@ const FieldRubricPanel = ({
               <div
                 className={style.assessmentLevelChipRow}
                 role="group"
-                aria-label={`${rubric.title || "루브릭"} 수준`}
+                aria-label={i18n.t("forms:misc.result.levelsAria", { title: rubric.title || i18n.t("forms:builder.assess.rubric") })}
               >
                 {(rubric.levels || []).map((l) => {
                   const active = selectedId === l.id;
@@ -98,7 +99,7 @@ const FieldRubricPanel = ({
                       }
                     >
                       {l.label}
-                      {l.points != null ? ` (${l.points}점)` : ""}
+                      {l.points != null ? i18n.t("forms:misc.result.paren", { n: l.points }) : ""}
                     </button>
                   );
                 })}
@@ -142,11 +143,11 @@ const FieldRubricPanel = ({
                       <div className={style.rubricLevelHead}>
                         <span className={style.rubricLevelLabel}>
                           {l.label}
-                          {l.points != null ? ` (${l.points}점)` : ""}
+                          {l.points != null ? i18n.t("forms:misc.result.paren", { n: l.points }) : ""}
                         </span>
                         {selected && (
                           <span className={style.rubricLevelSelectedBadge}>
-                            선택됨
+                            {i18n.t("forms:multi.filter.checked")}
                           </span>
                         )}
                       </div>

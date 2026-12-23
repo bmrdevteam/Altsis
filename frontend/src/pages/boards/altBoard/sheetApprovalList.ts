@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { TITLE_FIELD_LABEL } from "./timetableFieldHints";
 import { TAltFormField } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import {
@@ -88,7 +90,7 @@ export function approvalRowFieldTitle(
       f.type !== "circulation" &&
       f.type !== "content"
   );
-  const titled = candidates.find((f) => (f.label || "").trim() === "제목");
+  const titled = candidates.find((f) => (f.label || "").trim() === TITLE_FIELD_LABEL);
   if (titled) {
     const text = fieldTextValue(data?.[String(titled._id)]);
     if (text) return text;
@@ -138,7 +140,7 @@ export function approvalRowTitle(
     approvalRowFieldTitle(row.data, fields) ||
     row._respondentName ||
     row._respondentId ||
-    "제목 없음"
+    i18n.t("forms:misc.approvalList.untitled")
   );
 }
 
@@ -284,8 +286,8 @@ export function nextMyTurnItem(
 }
 
 export function formatWaitingLabel(days: number): string {
-  if (days <= 0) return "오늘";
-  return `${days}일 대기`;
+  if (days <= 0) return i18n.t("forms:misc.approvalList.today");
+  return i18n.t("forms:misc.approvalList.waitingDays", { n: days });
 }
 
 const uniqueRowsFromItems = (items: TApprovalListItem[]): TAltSheetRow[] => {

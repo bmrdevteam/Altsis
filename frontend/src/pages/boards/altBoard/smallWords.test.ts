@@ -34,3 +34,33 @@ describe("작은 칸들의 문구 (한국어는 전과 같은 글자)", () => {
     expect(i18n.t("boards:gallery.creator", { name: "김별" })).toBe("생성자 김별");
   });
 });
+
+describe("마지막 작은 파일들 (한국어는 전과 같은 글자)", () => {
+  test("값을 넣는 문장", () => {
+    expect(i18n.t("forms:misc.dup.busy", { option: "1교시" })).toBe("1교시 (사용 중)");
+    expect(i18n.t("forms:misc.dup.pickFirst", { names: "날짜, 교실" })).toBe(
+      "날짜, 교실 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다."
+    );
+    expect(i18n.t("forms:misc.mine.moreFound", { n: 3 })).toBe("찾은 응답 3개 더 보기");
+    expect(i18n.t("forms:misc.mine.moreSubmitted", { n: 3 })).toBe("제출본 3개 더 보기");
+    expect(i18n.t("forms:misc.mine.submittedAt", { date: "12.08." })).toBe("12.08. 제출");
+    expect(i18n.t("forms:misc.result.paren", { n: 3 })).toBe(" (3점)");
+    expect(i18n.t("forms:misc.approvalList.waitingDays", { n: 2 })).toBe("2일 대기");
+    expect(i18n.t("boards:misc.userList.title", { title: "열람 대상", n: 4 })).toBe("열람 대상 (4명)");
+  });
+
+  test("멤버 표시와 검색은 역할 이름까지 전과 같다", async () => {
+    const { formatMemberIdentity, memberMatchesQuery } = await import("./memberLabel");
+    const m = { userName: "김별", userId: "star", role: "student", grade: "2", group: "A" };
+    expect(formatMemberIdentity(m)).toBe("김별(star)[학생/2/A]");
+    expect(formatMemberIdentity({ userName: "이솔", userId: "sol", role: "admin" })).toBe("이솔(sol)");
+    expect(memberMatchesQuery(m, "학생")).toBe(true);
+  });
+
+  test("응답 파일의 기본 이름", async () => {
+    const mod = await import("./responseFile");
+    const names = Object.values(mod).filter((v) => typeof v === "function");
+    expect(names.length).toBeGreaterThan(0);
+    expect(i18n.t("forms:misc.responseFileBase")).toBe("응답");
+  });
+});

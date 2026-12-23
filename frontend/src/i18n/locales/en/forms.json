@@ -1166,5 +1166,94 @@
     "short": "Load",
     "fromFile": "From file",
     "fileAria": "Response file"
+  },
+  "misc": {
+    "dup": {
+      "busy": "{{option}} (taken)",
+      "pickFirst": "Select {{names}} first to pick from what is free.",
+      "checking": "Checking what is available...",
+      "failed": "Could not load what is available.",
+      "pickOther": "Select the other items first to see only what is available.",
+      "noneAtTime": "Nothing can be selected at this time.",
+      "none": "Nothing can be selected."
+    },
+    "resource": {
+      "uploadAria": "Upload reference file",
+      "drop": "Drag a reference file here or click to attach",
+      "max": "Up to 20 MB · CSV, HTML, PDF, etc.",
+      "linkOnly": "Click to attach a reference link"
+    },
+    "link": {
+      "badUrl": "Enter an address starting with http:// or https://.",
+      "title": "Attach link",
+      "cancel": "Cancel",
+      "attach": "Attach",
+      "urlAria": "Link address",
+      "titlePlaceholder": "Title (optional)",
+      "titleAria": "Link title"
+    },
+    "invite": {
+      "empty": "No other members to invite.",
+      "search": "Search name, ID, role, grade, group",
+      "searchAria": "Search members (name, ID, role, grade, group)",
+      "selectFiltered": "Select all results ({{n}})",
+      "selectAll": "Select all ({{n}})",
+      "selected": "{{n}} selected",
+      "noResults": "No results."
+    },
+    "mine": {
+      "submittedAt": "Submitted {{date}}",
+      "title": "My responses",
+      "search": "Search title or content",
+      "searchAria": "Search my responses",
+      "none": "No matching responses",
+      "moreFound": "Show {{n}} more results",
+      "moreSubmitted": "Show {{n}} more submissions",
+      "collapse": "Collapse"
+    },
+    "detailFilter": {
+      "keyword": "Search",
+      "colsAria": "Shown columns",
+      "showAll": "Show all columns",
+      "all": "All",
+      "hideCol": "Hide {{name}}",
+      "showCol": "Show {{name}}",
+      "reset": "Reset"
+    },
+    "picker": {
+      "noResults": "No results",
+      "removeAria": "Remove {{name}}",
+      "circAria": "Search readers"
+    },
+    "publicApp": {
+      "cannotOpen": "Cannot open the app.",
+      "loading": "Loading",
+      "brand": "ALTSIS public app",
+      "readOnly": "This address only lets you view records.",
+      "submitOnly": "This address only lets you add new records."
+    },
+    "result": {
+      "paren": " ({{n}} pts)",
+      "levelsAria": "{{title}} levels",
+      "score": "Score: {{score}}",
+      "overall": "Overall"
+    },
+    "preview": {
+      "failed": "Could not load the preview. Download it to view.",
+      "download": "Download",
+      "loading": "Loading…",
+      "unsupported": "This file cannot be shown in the browser. Download it."
+    },
+    "approvalList": {
+      "untitled": "Untitled",
+      "today": "Today",
+      "waitingDays": "Waiting {{n}}d"
+    },
+    "noChat": "No chat",
+    "reuseDropped": "Approvers and readers who can no longer be assigned were left out.",
+    "hintAria": "Show description",
+    "docNotFound": "Document not found.",
+    "leave": "You have a response that is not submitted or saved. It stays in this browser for now but is not submitted. Leave?",
+    "responseFileBase": "response"
   }
 }

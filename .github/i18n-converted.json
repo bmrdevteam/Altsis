@@ -81,7 +81,32 @@
     "frontend/src/pages/boards/altBoard/AltSubmissionTracker.tsx",
     "frontend/src/pages/boards/altBoard/ApprovalProgressBlock.tsx",
     "frontend/src/pages/boards/altBoard/useImportResponse.tsx",
-    "frontend/src/pages/boards/altBoard/occurrenceLabel.ts"
+    "frontend/src/pages/boards/altBoard/occurrenceLabel.ts",
+    "frontend/src/pages/boards/altBoard/FormFileAnswerList.tsx",
+    "frontend/src/pages/boards/altBoard/freeDupOptions.ts",
+    "frontend/src/pages/boards/altBoard/FieldDocResources.tsx",
+    "frontend/src/pages/boards/altBoard/LinkAttachModal.tsx",
+    "frontend/src/pages/boards/altBoard/MemberInvitePicker.tsx",
+    "frontend/src/pages/boards/altBoard/OutlineMyResponses.tsx",
+    "frontend/src/pages/boards/altBoard/SheetDetailFilterBar.tsx",
+    "frontend/src/pages/boards/altBoard/ApprovalCirculationPicker.tsx",
+    "frontend/src/pages/boards/altBoard/altApp/PublicAltApp.tsx",
+    "frontend/src/pages/boards/altBoard/AssessmentResultBanner.tsx",
+    "frontend/src/pages/boards/altBoard/FieldRubricPanel.tsx",
+    "frontend/src/pages/boards/altBoard/FormAiChatGradeResult.tsx",
+    "frontend/src/pages/boards/popup/BoardChatIconPicker.tsx",
+    "frontend/src/pages/boards/altBoard/FilePreviewModal.tsx",
+    "frontend/src/pages/boards/altBoard/sheetApprovalList.ts",
+    "frontend/src/pages/boards/popup/UserListPopup.tsx",
+    "frontend/src/pages/boards/CollapsibleFilterBar.tsx",
+    "frontend/src/pages/boards/altBoard/formAiChat.ts",
+    "frontend/src/pages/boards/altBoard/memberLabel.ts",
+    "frontend/src/pages/boards/altBoard/reuseResponseDraft.ts",
+    "frontend/src/pages/boards/altBoard/FileAttachCard.tsx",
+    "frontend/src/pages/boards/altBoard/SettingsHint.tsx",
+    "frontend/src/pages/boards/altBoard/responseFile.ts",
+    "frontend/src/pages/boards/altBoard/useApprovalListData.ts",
+    "frontend/src/pages/boards/altBoard/useFormResponseGuard.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -170,7 +195,9 @@
       ": 학생에게 평가 결과를 공개합니다.",
       "{{}} / 전체 {{}}개",
       "{{}}문항 · {{}}명 응답 {{}} {{}}",
-      "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> 기여자"
+      "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> 기여자",
+      "더 이상 지정할 수 없는 승인자·회람자는 제외했습니다.{{}}",
+      "{{}}{{}}"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",
@@ -181,7 +208,8 @@
     "낱말을 끼워 만들던 문장을 경우마다 온전한 문장으로 나눔(forms:approvalView.bulkConfirm/bulkDone/bulkPartial) — 화면 글자는 같음": [
       "{{}}건을 {{}}할까요?",
       "{{}}건을 {{}}했습니다.",
-      "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?"
+      "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?",
+      "{{}} {{}}개 더 보기"
     ],
     "CSV 파일 형식(화면 문구 아님): 설문 결과 CSV의 글자를 pages/boards/survey/surveyCsv.ts로 옮김": [
       "응답자",
@@ -196,7 +224,8 @@
     ],
     "양식에 저장된 항목 이름과 맞춰 보는 글자(화면 문구 아님): pages/boards/altBoard/timetableFieldHints.ts로 옮김": [
       "이름",
-      "강의실"
+      "강의실",
+      "제목"
     ]
   }
 }

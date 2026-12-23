@@ -10,6 +10,7 @@
  * -------------------------------------------------------
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -47,14 +48,14 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
   return (
     <Popup
       setState={setState}
-      title={`${title} (${isLoading ? "..." : users.length}명)`}
+      title={i18n.t("boards:misc.userList.title", { title, n: isLoading ? "..." : users.length })}
       closeBtn
       contentScroll
       style={{ maxWidth: "400px", width: "100%" }}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <Button type="ghost" onClick={() => setState(false)}>
-            닫기
+            {i18n.t("boards:misc.userList.close")}
           </Button>
         </div>
       }
@@ -68,7 +69,7 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
               padding: "20px 0",
             }}
           >
-            로딩 중...
+            {i18n.t("boards:misc.userList.loading")}
           </p>
         ) : users.length === 0 ? (
           <p
@@ -78,7 +79,7 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
               padding: "20px 0",
             }}
           >
-            사용자가 없습니다.
+            {i18n.t("boards:misc.userList.none")}
           </p>
         ) : (
           <div

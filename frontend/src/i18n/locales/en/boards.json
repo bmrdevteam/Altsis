@@ -698,5 +698,23 @@
     "pinnedCount": "Pinned · {{n}}",
     "listAria": "Board list",
     "allCount": "All · {{n}}"
+  },
+  "misc": {
+    "icon": {
+      "title": "Chat icon",
+      "hint": "The icon shown in the message list. Its color follows the board cover.",
+      "auto": "Auto",
+      "aria": "{{icon}} icon"
+    },
+    "userList": {
+      "title": "{{title}} ({{n}})",
+      "close": "Close",
+      "loading": "Loading...",
+      "none": "No users."
+    },
+    "filterBar": {
+      "collapse": "Collapse search & filters",
+      "open": "Search & filters"
+    }
   }
 }

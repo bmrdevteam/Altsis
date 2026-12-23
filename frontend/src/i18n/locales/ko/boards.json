@@ -698,5 +698,23 @@
     "pinnedCount": "고정 · {{n}}",
     "listAria": "보드 목록",
     "allCount": "전체 · {{n}}"
+  },
+  "misc": {
+    "icon": {
+      "title": "채팅 아이콘",
+      "hint": "메시지 목록에 보이는 아이콘이에요. 색은 보드 표지 색을 따라요.",
+      "auto": "자동",
+      "aria": "{{icon}} 아이콘"
+    },
+    "userList": {
+      "title": "{{title}} ({{n}}명)",
+      "close": "닫기",
+      "loading": "로딩 중...",
+      "none": "사용자가 없습니다."
+    },
+    "filterBar": {
+      "collapse": "검색·필터 접기",
+      "open": "검색·필터"
+    }
   }
 }

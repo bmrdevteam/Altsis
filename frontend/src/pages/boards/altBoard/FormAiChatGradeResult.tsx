@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TFormRubric } from "types/altForm";
 import { TAssessmentGradeChatPayload } from "types/aiChat";
@@ -31,7 +32,7 @@ const GradeFieldBlock = ({
           .map((id) => (form.rubrics || []).find((r) => r.id === id))
           .filter(Boolean) as TFormRubric[]);
   const selectedByRubric = selectedLevelsFromDraft(grade, rubrics);
-  const heading = field.label?.trim() || "항목";
+  const heading = field.label?.trim() || i18n.t("forms:sheet.col.item");
   const comment = grade.comment?.trim();
 
   return (
@@ -46,7 +47,7 @@ const GradeFieldBlock = ({
             <div
               className={style.assessmentLevelChipRow}
               role="list"
-              aria-label={`${rubric.title || "루브릭"} 수준`}
+              aria-label={i18n.t("forms:misc.result.levelsAria", { title: rubric.title || i18n.t("forms:builder.assess.rubric") })}
             >
               {(rubric.levels || []).map((level) => {
                 const selected = selectedId === level.id;
@@ -59,7 +60,7 @@ const GradeFieldBlock = ({
                     } ${selected ? style.assessmentLevelChipActive : ""}`}
                   >
                     {level.label}
-                    {level.points != null ? ` (${level.points}점)` : ""}
+                    {level.points != null ? i18n.t("forms:misc.result.paren", { n: level.points }) : ""}
                   </span>
                 );
               })}
@@ -71,7 +72,7 @@ const GradeFieldBlock = ({
         );
       })}
       {grade.score != null && Number.isFinite(Number(grade.score)) ? (
-        <p className={style.aiChatGradeComment}>점수: {grade.score}</p>
+        <p className={style.aiChatGradeComment}>{i18n.t("forms:misc.result.score", { score: grade.score })}</p>
       ) : null}
       {comment ? <p className={style.aiChatGradeComment}>{comment}</p> : null}
     </div>
@@ -106,7 +107,7 @@ const FormAiChatGradeResult = ({ form, payload }: Props) => {
       ))}
       {finalComment ? (
         <div className={style.aiChatGradeField}>
-          <div className={style.assessmentFieldLabel}>총평</div>
+          <div className={style.assessmentFieldLabel}>{i18n.t("forms:misc.result.overall")}</div>
           <p className={style.aiChatGradeComment}>{finalComment}</p>
         </div>
       ) : null}
