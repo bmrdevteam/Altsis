@@ -1197,6 +1197,10 @@
       "boardCreated": "「{{name}}」을(를) 새 보드로 만들었습니다.",
       "schoolEventAdded": "학교 일정 「{{title}}」을(를) 추가했습니다.",
       "personalEventAdded": "개인 일정 「{{title}}」을(를) 추가했습니다."
+    },
+    "ask": {
+      "whichOne": "어느 것인지 골라 주세요.",
+      "matches": "맞는 것이 {{n}}개입니다."
     }
   }
 }

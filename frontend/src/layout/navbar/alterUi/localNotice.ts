@@ -153,8 +153,12 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
 export const noticeBubble = (...list: TLocalNotice[]) => ({ content: noticeHistory(list), notice: list });
 
 /** 말풍선에 보일 글. 로컬 안내면 화면 언어로, 아니면 저장된 글 그대로(옛 메시지 포함). */
-export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null }): string =>
-  msg.notice?.length ? noticeScreen(msg.notice) : resultScreen(msg.content, msg.contentSay);
+export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null; ask?: { question?: string; i18n?: { question?: TSay } } | null }): string => {
+  if (msg.notice?.length) return noticeScreen(msg.notice);
+  // 본문이 도구가 만든 되묻기 질문 그대로면(시스템 글) 다른 언어 화면에서는 그 종류의 글로 보인다.
+  if (!koreanScreen() && msg.ask?.question && msg.content.trim() === msg.ask.question.trim() && sayText(msg.ask.i18n?.question)) return sayText(msg.ask.i18n?.question);
+  return resultScreen(msg.content, msg.contentSay);
+};
 
 /**
  * 본문이 확인 카드 결과 글(서버가 지은 한국어 문장)일 때 다른 언어 화면에 보일 글. 서버가 줄마다 종류와 값을 준다
