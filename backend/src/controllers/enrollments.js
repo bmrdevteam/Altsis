@@ -14,6 +14,7 @@ import {
 import { getIoEnrollment } from "../utils/webSocket.js";
 import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
@@ -275,9 +276,7 @@ const exec = async (req) => {
           ],
           notificationType: "classInvitation",
           schoolId: syllabus.school,
-          category: "수업 초대",
-          title: `${syllabus.classTitle} 수업에 초대되었습니다`,
-          description: `${req.user.userName}님이 ${syllabus.classTitle} 수업에 초대하였습니다.`,
+          ...notices.classInvited({ classTitle: syllabus.classTitle, userName: req.user.userName }),
           relatedEntity: {
             type: "enrollment",
             id: enrollment._id,
@@ -854,9 +853,7 @@ export const remove = async (req, res) => {
           toUserList: [studentInfo],
           notificationType: "classCancellation",
           schoolId: enrollment.school,
-          category: "수업 취소",
-          title: `${classTitle} 수업 초대가 취소되었습니다`,
-          description: `${req.user.userName}님이 ${classTitle} 수업 초대를 취소하였습니다.`,
+          ...notices.classInviteCancelled({ classTitle, userName: req.user.userName }),
           relatedEntity: {
             type: "syllabus",
             id: enrollment.syllabus,

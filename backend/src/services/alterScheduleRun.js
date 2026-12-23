@@ -6,6 +6,7 @@
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { withEventRunPrompt } from "../alter/runners/event/prompt.js";
 import { logger } from "../log/logger.js";
+import { notices } from "../notices/catalog.js";
 import { runWithAlterFlag } from "./alterEvent.js";
 import {
   MAX_ROUTINE_RUNS_PER_DAY,
@@ -120,9 +121,6 @@ export const executeClaimedSchedule = async ({
     // 학생 명단·평가·기록(이나 학생 정보가 있을 수 있는 드라이브 파일)을 읽은 실행은 알림(메일로도 갈 수 있다)에 내용을 싣지 않는다. 내용은 Alter 대화에만 남긴다.
     // 판단은 에이전트가 도구 정의의 studentData 칸으로 낸 readStudentData 하나다. 값을 모르면 학생 정보를 읽은 것으로 본다.
     const readStudents = result.readStudentData !== false;
-    const notifyText = readStudents
-      ? "학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."
-      : truncateSummary(summary, NOTIFY_MAX);
     if (conversationId) {
       try {
         await notify({
@@ -135,9 +133,7 @@ export const executeClaimedSchedule = async ({
             },
           ],
           notificationType: doc.trigger === "event" ? "alterTrigger" : "alterSchedule",
-          category: "Alter",
-          title: doc.title || "예약 실행",
-          description: notifyText,
+          ...notices.alterRun({ title: doc.title, readStudents, summary: readStudents ? "" : truncateSummary(summary, NOTIFY_MAX) }),
           relatedEntity: { type: "alterConversation", id: conversationId },
         });
       } catch (err) {
