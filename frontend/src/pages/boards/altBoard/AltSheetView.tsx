@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { intlLocale } from "i18n/format";
+import { CSV_HEADER, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
+import { sheetAlterLabel } from "./boardAlterContext";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
 import {
@@ -222,6 +226,7 @@ const AltSheetView = ({
   board,
   onReuseDocument,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltFormAPI, AltSheetRowAPI, PostAPI } = useAPIv2();
   const { currentUser, currentRegistration } = useAuth();
   const circulationCandidates = useMemo(
@@ -417,7 +422,7 @@ const AltSheetView = ({
     if (!selectedForm || !sessionId || deletingAiChat) return;
     if (
       !window.confirm(
-        "이 대화를 삭제할까요? 삭제하면 기록에서 다시 볼 수 없습니다."
+        t("sheet.confirm.deleteChat")
       )
     ) {
       return;
@@ -620,54 +625,6 @@ const AltSheetView = ({
     return `${plain.slice(0, max)}…`;
   };
 
-  /** CSV 내보내기용: base64 등 무거운 데이터 제거, 가독 가능한 텍스트 유지 */
-  const sanitizeForCsvExport = (value: string): string => {
-    let text = value;
-
-    // 마크다운 이미지(data URI)
-    text = text.replace(/!\[[^\]]*\]\(data:[^)]+\)/g, "[이미지]");
-    // 마크다운 링크(data URI)
-    text = text.replace(/\[[^\]]*\]\(data:[^)]+\)/g, "[첨부데이터]");
-    // HTML img(data URI)
-    text = text.replace(
-      /<img\b[^>]*\bsrc=["']data:[^"']+["'][^>]*>/gi,
-      "[이미지]"
-    );
-    // HTML table → 탭 구분 텍스트
-    text = text.replace(/<table\b[^>]*>([\s\S]*?)<\/table>/gi, (_, tableHtml) => {
-      const rows: string[] = [];
-      for (const rowMatch of tableHtml.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-        const cells: string[] = [];
-        for (const cellMatch of rowMatch[1].matchAll(
-          /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi
-        )) {
-          cells.push(
-            cellMatch[1]
-              .replace(/<[^>]+>/g, " ")
-              .replace(/[^\S\n]+/g, " ")
-              .trim()
-          );
-        }
-        if (cells.length > 0) rows.push(cells.join("\t"));
-      }
-      return rows.join("\n");
-    });
-    // 남은 HTML 태그 제거(내용은 유지)
-    text = text.replace(/<br\s*\/?>/gi, "\n");
-    text = text.replace(/<\/?(p|div|h[1-6]|li|blockquote)[^>]*>/gi, "\n");
-    text = text.replace(/<[^>]+>/g, "");
-
-    // 노출된 data URI blob
-    text = text.replace(/data:image\/[^;,\s]+;[^,\s"')]+,[^)\s"'>]+/gi, "[이미지]");
-    text = text.replace(/data:[^;,\s]+;[^,\s"')]+,[^)\s"'>]+/gi, "[첨부데이터]");
-
-    // 같은 줄 공백 정리, 과도한 빈 줄만 축소(의도적 줄바꿈은 유지)
-    text = text.replace(/[^\S\n]+/g, " ");
-    text = text.replace(/\n{3,}/g, "\n\n");
-
-    return text.trim();
-  };
-
   const formatCellValue = (value: any, field?: TAltFormField): string => {
     if (value === null || value === undefined) return "";
 
@@ -693,9 +650,9 @@ const AltSheetView = ({
     if (field?.type === "approval" && typeof value === "object") {
       const overall = value.overallStatus || value.status || "";
       const statusLabels: Record<string, string> = {
-        pending: "대기",
-        approved: "승인",
-        rejected: "반려",
+        pending: t("sheet.cell.pending"),
+        approved: t("sheet.cell.approved"),
+        rejected: t("sheet.cell.rejected"),
       };
       if (value.version === 2 && Array.isArray(value.steps)) {
         const parts = value.steps.map(
@@ -720,7 +677,7 @@ const AltSheetView = ({
     if (field?.type === "date" && value) {
       const d = new Date(value + "T00:00:00");
       if (!isNaN(d.getTime())) {
-        return d.toLocaleDateString("ko-KR", {
+        return d.toLocaleDateString(intlLocale(), {
           year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
         });
       }
@@ -738,7 +695,7 @@ const AltSheetView = ({
             if (d.getFullYear() !== thisYear) {
               opts.year = "numeric";
             }
-            return d.toLocaleDateString("ko-KR", opts);
+            return d.toLocaleDateString(intlLocale(), opts);
           }
           return v;
         })
@@ -791,9 +748,9 @@ const AltSheetView = ({
 
   const docKeywordPlaceholder = useMemo(() => {
     const labels = allVisibleFields.slice(0, 3).map((f) => f.label);
-    if (labels.length === 0) return "키워드 검색 (응답자, 내용)";
-    return `키워드 검색 (${labels.join(", ")} 등)`;
-  }, [allVisibleFields]);
+    if (labels.length === 0) return t("sheet.search.default");
+    return t("sheet.search.fields", { labels: labels.join(", ") });
+  }, [allVisibleFields, t]);
 
   const clearKeywordAndFieldFilters = () => {
     setDocKeyword("");
@@ -810,12 +767,12 @@ const AltSheetView = ({
     () => [
       ...allVisibleFields.map((f) => ({
         key: f._id,
-        label: f.label || "항목",
+        label: f.label || t("sheet.col.item"),
         type: f.type,
       })),
-      { key: SUBMITTED_AT_FILTER_KEY, label: "제출일", type: "date" },
+      { key: SUBMITTED_AT_FILTER_KEY, label: t("sheet.col.submittedAt"), type: "date" },
     ],
-    [allVisibleFields]
+    [allVisibleFields, t]
   );
 
   const toggleColumnVisibility = (fieldId: string) => {
@@ -840,28 +797,28 @@ const AltSheetView = ({
 
   const columnChips: TSheetColumnChip[] = useMemo(
     () => [
-      { fieldId: "_formTitle", label: "활동 제목" },
-      { fieldId: "_respondent", label: "응답자" },
+      { fieldId: "_formTitle", label: t("sheet.col.formTitle") },
+      { fieldId: "_respondent", label: t("sheet.col.respondent") },
       ...allVisibleFields.map((f) => ({
         fieldId: f._id,
         label: f.label,
       })),
-      { fieldId: "_submittedAt", label: "제출일" },
+      { fieldId: "_submittedAt", label: t("sheet.col.submittedAt") },
     ],
-    [allVisibleFields]
+    [allVisibleFields, t]
   );
 
   const sortFieldOptions = useMemo(() => {
     const options: { fieldId: string; label: string }[] = [
-      { fieldId: "_respondent", label: "응답자" },
+      { fieldId: "_respondent", label: t("sheet.col.respondent") },
       ...allVisibleFields.map((f) => ({ fieldId: f._id, label: f.label })),
     ];
     if (isQuiz) {
-      options.push({ fieldId: "_quiz_score", label: "점수" });
+      options.push({ fieldId: "_quiz_score", label: t("sheet.col.score") });
     }
-    options.push({ fieldId: "_submittedAt", label: "제출일" });
+    options.push({ fieldId: "_submittedAt", label: t("sheet.col.submittedAt") });
     return options;
-  }, [allVisibleFields, isQuiz]);
+  }, [allVisibleFields, isQuiz, t]);
 
   /** 키워드 검색 적용 */
   const keywordRows = useMemo(() => {
@@ -874,7 +831,7 @@ const AltSheetView = ({
         const submittedRaw = String(row._submittedAt).toLowerCase();
         if (submittedRaw.includes(kw)) return true;
         const submittedLabel = new Date(row._submittedAt)
-          .toLocaleString("ko-KR", {
+          .toLocaleString(intlLocale(), {
             year: "numeric",
             month: "2-digit",
             day: "2-digit",
@@ -962,13 +919,13 @@ const AltSheetView = ({
   /** 결재 보기: 체크한 문서를 본문까지 받아 일괄 인쇄 */
   const handleApprovalBatchPrint = async () => {
     if (approvalPrintIds.length === 0) {
-      window.alert("인쇄할 문서를 선택하세요.");
+      window.alert(t("sheet.print.pickDocs"));
       return;
     }
     if (
       approvalPrintIds.length > 30 &&
       !window.confirm(
-        `선택한 문서 ${approvalPrintIds.length}건을 일괄 인쇄합니다. 계속할까요?`
+        t("sheet.print.confirmDocs", { n: approvalPrintIds.length })
       )
     ) {
       return;
@@ -982,7 +939,7 @@ const AltSheetView = ({
         .map((id) => byId.get(id))
         .filter((r): r is TAltSheetRow => !!r);
       if (ordered.length === 0) {
-        window.alert("인쇄할 응답이 없습니다.");
+        window.alert(t("sheet.print.none"));
         return;
       }
       setApprovalPrintRows(ordered);
@@ -998,13 +955,13 @@ const AltSheetView = ({
       return;
     }
     if (batchPrintRows.length === 0) {
-      window.alert("인쇄할 응답이 없습니다.");
+      window.alert(t("sheet.print.none"));
       return;
     }
     if (
       batchPrintRows.length > 30 &&
       !window.confirm(
-        `필터된 응답 ${batchPrintRows.length}건을 일괄 인쇄합니다. 계속할까요?`
+        t("sheet.print.confirmRows", { n: batchPrintRows.length })
       )
     ) {
       return;
@@ -1179,9 +1136,7 @@ const AltSheetView = ({
   useRegisterAlterSnapshot({
     enabled: !!selectedForm && !inAssessmentGradeMode,
     pageType: "sheet",
-    label: selectedForm
-      ? `${boardName ? `${boardName} · ` : ""}${selectedForm.title || "응답 기록"}`
-      : "응답 기록",
+    label: sheetAlterLabel(boardName, selectedForm?.title, !!selectedForm),
     boardName,
     boardId: board?._id,
     formId: selectedForm?._id,
@@ -1270,11 +1225,11 @@ const AltSheetView = ({
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? row : r)));
       if (opts?.finalize) {
-        alert("평가가 확정되었습니다. 학생이 결과를 볼 수 있습니다.");
+        alert(t("sheet.assess.finalizedAlert"));
       } else if (opts?.unfinalize) {
-        alert("확정이 취소되었습니다. 학생에게는 결과가 숨겨집니다.");
+        alert(t("sheet.assess.unfinalizedAlert"));
       } else {
-        alert("채점이 저장되었습니다. (초안 — 학생에게 아직 공개되지 않습니다)");
+        alert(t("sheet.assess.savedAlert"));
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -1285,8 +1240,8 @@ const AltSheetView = ({
 
   const assessmentStatusOf = (row: TAltSheetRow) => {
     const status = row.data?._assessment?.final?.status;
-    if (status === "finalized") return "확정";
-    if (row.data?._assessment) return "채점 대기";
+    if (status === "finalized") return t("sheet.assess.finalized");
+    if (row.data?._assessment) return t("sheet.assess.pending");
     return "";
   };
 
@@ -1434,7 +1389,7 @@ const AltSheetView = ({
     if (approvalInflight.current.has(inflightKey)) return false;
     if (status === "cancelled") {
       const confirmed = window.confirm(
-        "승인을 취소하면 결재가 방금 승인한 단계로 돌아갑니다."
+        t("sheet.approval.cancelConfirm")
       );
       if (!confirmed) return false;
     }
@@ -1522,11 +1477,11 @@ const AltSheetView = ({
     const csvRows = await rowLoader.fullRowsFor(filteredRows, visibleFields.map((f) => f._id));
     if (!selectedForm || !csvRows?.length) return;
 
-    const headers = ["#", "응답자"];
+    const headers: string[] = [CSV_HEADER.no, CSV_HEADER.respondent];
     for (const field of visibleFields) headers.push(field.label);
-    if (isQuiz) { headers.push("점수"); headers.push("총점"); }
-    if (isAssessment) { headers.push("평가상태"); }
-    headers.push("제출일");
+    if (isQuiz) { headers.push(CSV_HEADER.score); headers.push(CSV_HEADER.total); }
+    if (isAssessment) { headers.push(CSV_HEADER.assessment); }
+    headers.push(CSV_HEADER.submittedAt);
 
     const escapeCsv = (val: string) => {
       if (val.includes(",") || val.includes('"') || val.includes("\n")) {
@@ -1591,7 +1546,7 @@ const AltSheetView = ({
 
       const lines = text.split(/\r?\n/).filter((l) => l.trim());
       if (lines.length < 2) {
-        alert("CSV 파일에 데이터가 없습니다.");
+        alert(t("sheet.csv.empty"));
         return;
       }
 
@@ -1603,7 +1558,7 @@ const AltSheetView = ({
         const obj: Record<string, any> = {};
         for (let j = 0; j < headers.length; j++) {
           const header = headers[j].trim();
-          if (header && header !== "#" && header !== "응답자" && header !== "제출일") {
+          if (header && !isCsvMetaHeader(header)) {
             obj[header] = values[j]?.trim() ?? "";
           }
         }
@@ -1613,7 +1568,7 @@ const AltSheetView = ({
       }
 
       if (dataRows.length === 0) {
-        alert("가져올 데이터가 없습니다.");
+        alert(t("sheet.csv.nothing"));
         return;
       }
 
@@ -1623,7 +1578,7 @@ const AltSheetView = ({
             data: { form: selectedForm._id, rows: dataRows },
           });
         setRows((prev) => [...prev, ...newRows]);
-        alert(`${created}개 행을 가져왔습니다.`);
+        alert(t("sheet.csv.imported", { n: created }));
       } catch (err) {
         ALERT_ERROR(err);
       }
@@ -1729,12 +1684,12 @@ const AltSheetView = ({
           style={{ fontSize: "11px", padding: "1px 6px" }}
         >
           {status === "approved"
-            ? "최종 승인"
+            ? t("sheet.approval.final")
             : status === "rejected"
-              ? "반려"
+              ? t("sheet.approval.rejected")
               : current
-                ? `${current.label} 대기`
-                : "대기"}
+                ? t("sheet.approval.waitingStep", { step: current.label })
+                : t("sheet.approval.waiting")}
         </span>
         {canCancelLastApproval(
           row.data[field._id],
@@ -1754,7 +1709,7 @@ const AltSheetView = ({
                 handleApproval(row._id, field._id, "cancelled");
               }}
             >
-              승인취소
+              {t("sheet.approval.cancel")}
             </button>
           </div>
         )}
@@ -1765,7 +1720,7 @@ const AltSheetView = ({
           >
             <input
               className={style.cellInput}
-              placeholder="사유 (선택)"
+              placeholder={t("sheet.approval.reason")}
               value={approvalReason[`${row._id}_${field._id}`] || ""}
               onChange={(e) =>
                 setApprovalReason((p) => ({
@@ -1788,7 +1743,7 @@ const AltSheetView = ({
                   handleApproval(row._id, field._id, "approved");
                 }}
               >
-                승인
+                {t("sheet.approval.approve")}
               </button>
               <button
                 className={style.approvalActionBtn}
@@ -1801,7 +1756,7 @@ const AltSheetView = ({
                   handleApproval(row._id, field._id, "rejected");
                 }}
               >
-                반려
+                {t("sheet.approval.reject")}
               </button>
             </div>
           </div>
@@ -1968,7 +1923,7 @@ const AltSheetView = ({
                 onChange={(md) =>
                   setDocEditData((p) => ({ ...p, [field._id]: md }))
                 }
-                placeholder="응답 문서를 편집하세요."
+                placeholder={t("sheet.input.docResponse")}
                 minHeight="200px"
                 onImageUpload={handleEditorImageUpload}
               />
@@ -2017,7 +1972,7 @@ const AltSheetView = ({
                 setDocEditData((p) => ({ ...p, [field._id]: e.target.value }))
               }
             >
-              <option value="">선택하세요</option>
+              <option value="">{t("renderer.input.select")}</option>
               {field.options?.map((opt, i) => (
                 <option key={i} value={opt}>{opt}</option>
               ))}
@@ -2152,7 +2107,7 @@ const AltSheetView = ({
       const max = field.validation?.maxStars || 5;
       const n = Math.max(0, Math.min(max, Number(value) || 0));
       return (
-        <span className={style.ratingReadonly} aria-label={`${n} / ${max}점`}>
+        <span className={style.ratingReadonly} aria-label={t("sheet.rating.aria", { n, max })}>
           <span className={style.ratingStarActive} aria-hidden>
             {"★".repeat(n)}
           </span>
@@ -2231,15 +2186,15 @@ const AltSheetView = ({
         <section className={style.formSectionPanel}>
           <div className={style.formSectionHeaderStatic}>
             <div className={style.formSectionHeaderMain}>
-              <h3 className={style.formSectionTitle}>기록</h3>
+              <h3 className={style.formSectionTitle}>{t("sheet.list.title")}</h3>
               <span className={style.formSectionCount}>0</span>
             </div>
           </div>
           <div className={style.formSectionBody}>
             <div className={style.emptyState}>
               {canManage
-                ? "양식을 먼저 생성해주세요."
-                : "공개된 기록이 없습니다."}
+                ? t("sheet.list.needForm")
+                : t("sheet.list.nonePublic")}
             </div>
           </div>
         </section>
@@ -2256,7 +2211,7 @@ const AltSheetView = ({
             className={`${style.formSectionHeaderStatic} ${style.noPrint} ${NO_PRINT_CLASS}`}
           >
             <div className={style.formSectionHeaderMain}>
-              <h3 className={style.formSectionTitle}>기록</h3>
+              <h3 className={style.formSectionTitle}>{t("sheet.list.title")}</h3>
               <span className={style.formSectionCount}>
                 {filteredForms.length}
               </span>
@@ -2264,17 +2219,17 @@ const AltSheetView = ({
             <div className={style.formSectionStats}>
               {sharedCount > 0 && (
                 <span>
-                  공유 <strong>{sharedCount}</strong>
+                  <Trans t={t} i18nKey="sheet.list.shared" values={{ n: sharedCount }} components={{ b: <strong /> }} />
                 </span>
               )}
               <span>
-                총 응답 <strong>{responseSum}</strong>
+                <Trans t={t} i18nKey="sheet.list.total" values={{ n: responseSum }} components={{ b: <strong /> }} />
               </span>
               <button
                 type="button"
                 className={style.formCardIconBtn}
-                title="인쇄"
-                aria-label="인쇄"
+                title={t("sheet.print.one")}
+                aria-label={t("sheet.print.one")}
                 onClick={handleSheetPrint}
               >
                 <Svg type="print" width="18px" height="18px" />
@@ -2302,12 +2257,12 @@ const AltSheetView = ({
                 open={recordsFilterOpen}
               />
             </div>
-            <div className={style.printTitle}>기록</div>
+            <div className={style.printTitle}>{t("sheet.list.title")}</div>
             {filteredForms.length === 0 ? (
               <div className={style.emptyState}>
                 {hasRecordsFilters
-                  ? "조건에 맞는 기록이 없습니다."
-                  : "기록이 없습니다."}
+                  ? t("sheet.list.emptyFiltered")
+                  : t("sheet.list.empty")}
               </div>
             ) : (
               <div className={style.formCardList}>
@@ -2321,7 +2276,7 @@ const AltSheetView = ({
                   <div
                     key={form._id}
                     className={style.formCard}
-                    title="기록 열기"
+                    title={t("sheet.list.open")}
                     onClick={() => openForm(form._id)}
                     role="button"
                     tabIndex={0}
@@ -2347,17 +2302,13 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {
-                              form.fields.filter((f) => f.type !== "content")
-                                .length
-                            }
-                            개 항목
+                            {t("sheet.list.itemCount", { n: form.fields.filter((f) => f.type !== "content").length })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
                               {form.settings.allowMultipleResponses
-                                ? `응답 ${form.responseCount}건`
-                                : `제출 ${form.responseCount}명`}
+                                ? t("sheet.list.responses", { n: form.responseCount })
+                                : t("sheet.list.submitters", { n: form.responseCount })}
                             </span>
                           )}
                           {form.settings.shareResponses && (
@@ -2368,7 +2319,7 @@ const AltSheetView = ({
                                 color: "var(--status-info)",
                               }}
                             >
-                              공유
+                              {t("sheet.list.sharedBadge")}
                             </span>
                           )}
                         </div>
@@ -2380,11 +2331,11 @@ const AltSheetView = ({
                       <button
                         type="button"
                         className={style.formCardIconBtn}
-                        title="테이블 보기"
+                        title={t("sheet.view.table")}
                         aria-label={
                           (form.unreadResponseCount ?? 0) > 0
-                            ? `테이블 보기, 미확인 응답 ${form.unreadResponseCount}건`
-                            : "테이블 보기"
+                            ? t("sheet.view.tableUnread", { n: form.unreadResponseCount })
+                            : t("sheet.view.table")
                         }
                         onClick={(e) => {
                           e.stopPropagation();
@@ -2403,8 +2354,8 @@ const AltSheetView = ({
                       <button
                         type="button"
                         className={style.formCardIconBtn}
-                        title="문서 보기"
-                        aria-label="문서 보기"
+                        title={t("sheet.view.doc")}
+                        aria-label={t("sheet.view.doc")}
                         onClick={(e) => {
                           e.stopPropagation();
                           openForm(form._id, "doc");
@@ -2416,8 +2367,8 @@ const AltSheetView = ({
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title="시간표 보기"
-                          aria-label="시간표 보기"
+                          title={t("sheet.view.timetable")}
+                          aria-label={t("sheet.view.timetable")}
                           onClick={(e) => {
                             e.stopPropagation();
                             openForm(form._id, "timetable");
@@ -2430,8 +2381,8 @@ const AltSheetView = ({
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title="AI 대화 보기"
-                          aria-label="AI 대화 보기"
+                          title={t("sheet.view.aiChat")}
+                          aria-label={t("sheet.view.aiChat")}
                           onClick={(e) => {
                             e.stopPropagation();
                             openForm(form._id, "aiChat");
@@ -2444,7 +2395,7 @@ const AltSheetView = ({
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title="링크 복사"
+                          title={t("sheet.copyLink")}
                           onClick={(e) => {
                             e.stopPropagation();
                             onCopySheetLink(form._id);
@@ -2466,14 +2417,14 @@ const AltSheetView = ({
   }
 
   const approvalSubmissionSummary = (stats: TApprovalListStats) => {
-    const userLabel = `${stats.respondentCount}명 제출`;
+    const userLabel = t("sheet.summary.submitted", { n: stats.respondentCount });
     const filtered =
       stats.rowCount !== stats.totalRowCount
-        ? ` (전체 ${stats.totalRespondentCount}명)`
+        ? t("sheet.summary.ofTotal", { n: stats.totalRespondentCount })
         : "";
     const rowExtra =
       stats.rowCount !== stats.respondentCount
-        ? ` · ${stats.rowCount}개 응답`
+        ? t("sheet.summary.rows", { n: stats.rowCount })
         : "";
     return userLabel + filtered + rowExtra;
   };
@@ -2481,9 +2432,9 @@ const AltSheetView = ({
   const submissionSummary = !needsFullRows
     ? approvalStats
       ? approvalSubmissionSummary(approvalStats)
-      : "로딩 중..."
+      : t("sheet.loading")
     : isLoading
-    ? "로딩 중..."
+    ? t("sheet.loading")
     : (() => {
         const uniqueUsers = new Set(
           filteredRows.map((r) => r._respondent).filter(Boolean)
@@ -2491,14 +2442,14 @@ const AltSheetView = ({
         const totalUniqueUsers = new Set(
           rows.map((r) => r._respondent).filter(Boolean)
         ).size;
-        const userLabel = `${uniqueUsers}명 제출`;
+        const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
           filteredRows.length !== rows.length
-            ? ` (전체 ${totalUniqueUsers}명)`
+            ? t("sheet.summary.ofTotal", { n: totalUniqueUsers })
             : "";
         const rowExtra =
           filteredRows.length !== uniqueUsers
-            ? ` · ${filteredRows.length}개 응답`
+            ? t("sheet.summary.rows", { n: filteredRows.length })
             : "";
         return userLabel + filtered + rowExtra;
       })();
@@ -2511,7 +2462,7 @@ const AltSheetView = ({
           <button
             type="button"
             className={`${style.backBtn} ${style.noPrint} ${NO_PRINT_CLASS}`}
-            title="목록"
+            title={t("sheet.header.list")}
             onClick={() => {
               setSelectedFormId("");
               setRows([]);
@@ -2524,11 +2475,11 @@ const AltSheetView = ({
             }}
           >
             <Svg type="chevronLeft" width="20px" height="20px" />
-            <span className={style.modernOnly}>활동</span>
+            <span className={style.modernOnly}>{t("builder.header.backLabel")}</span>
           </button>
           <div className={style.sheetHeaderTitleWrap}>
             <span className={style.sheetHeaderTitle}>
-              {selectedForm?.title || "기록"}
+              {selectedForm?.title || t("sheet.list.title")}
             </span>
             <span className={style.sheetCount}>{submissionSummary}</span>
           </div>
@@ -2551,8 +2502,8 @@ const AltSheetView = ({
               className={`${style.formCardIconBtn} ${
                 viewModeMenu.active ? style.formCardIconBtnActive : ""
               }`}
-              title="보기 모드"
-              aria-label="보기 모드"
+              title={t("sheet.view.mode")}
+              aria-label={t("sheet.view.mode")}
               aria-expanded={viewModeMenu.active}
               aria-haspopup="menu"
               onClick={() => {
@@ -2593,7 +2544,7 @@ const AltSheetView = ({
                   }}
                 >
                   <Svg type="article" width="16px" height="16px" />
-                  문서 보기
+                  {t("sheet.view.doc")}
                 </button>
                 <button
                   type="button"
@@ -2608,7 +2559,7 @@ const AltSheetView = ({
                   }}
                 >
                   <Svg type="table" width="16px" height="16px" />
-                  테이블 보기
+                  {t("sheet.view.table")}
                 </button>
                 <button
                   type="button"
@@ -2623,7 +2574,7 @@ const AltSheetView = ({
                   }}
                 >
                   <Svg type="analyze" width="16px" height="16px" />
-                  요약 보기
+                  {t("sheet.view.summary")}
                 </button>
                 {supportsApproval && (
                   <button
@@ -2641,7 +2592,7 @@ const AltSheetView = ({
                     }}
                   >
                     <Svg type="list_check" width="16px" height="16px" />
-                    결재 보기
+                    {t("sheet.view.approval")}
                   </button>
                 )}
                 {supportsTimetable && (
@@ -2660,7 +2611,7 @@ const AltSheetView = ({
                     }}
                   >
                     <Svg type="calender" width="16px" height="16px" />
-                    시간표 보기
+                    {t("sheet.view.timetable")}
                   </button>
                 )}
                 {supportsAiChatView && (
@@ -2677,7 +2628,7 @@ const AltSheetView = ({
                     }}
                   >
                     <Svg type="chat" width="16px" height="16px" />
-                    AI 대화 보기
+                    {t("sheet.view.aiChat")}
                   </button>
                 )}
               </div>
@@ -2688,8 +2639,8 @@ const AltSheetView = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="일괄 인쇄"
-              aria-label="일괄 인쇄"
+              title={t("sheet.print.batch")}
+              aria-label={t("sheet.print.batch")}
               onClick={() => {
                 viewModeMenu.setActive(false);
                 handleDocBatchPrint();
@@ -2701,8 +2652,8 @@ const AltSheetView = ({
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="인쇄"
-              aria-label="인쇄"
+              title={t("sheet.print.one")}
+              aria-label={t("sheet.print.one")}
               onClick={() => {
                 viewModeMenu.setActive(false);
                 moreMenu.setActive(false);
@@ -2720,8 +2671,8 @@ const AltSheetView = ({
               className={`${style.formCardIconBtn} ${
                 moreMenu.active ? style.formCardIconBtnActive : ""
               }`}
-              title="더보기"
-              aria-label="더보기"
+              title={t("sheet.more")}
+              aria-label={t("sheet.more")}
               aria-expanded={moreMenu.active}
               aria-haspopup="menu"
               onClick={() => {
@@ -2744,7 +2695,7 @@ const AltSheetView = ({
                     }}
                   >
                     <Svg type="printBatch" width="16px" height="16px" />
-                    일괄 인쇄
+                    {t("sheet.print.batch")}
                   </button>
                 )}
                 {onCopySheetLink && (
@@ -2758,7 +2709,7 @@ const AltSheetView = ({
                     }}
                   >
                     <Svg type="link" width="16px" height="16px" />
-                    링크 복사
+                    {t("sheet.copyLink")}
                   </button>
                 )}
                 {canManageSelected &&
@@ -2775,7 +2726,7 @@ const AltSheetView = ({
                       }}
                     >
                       <Svg type="plus" width="16px" height="16px" />
-                      행 추가
+                      {t("sheet.addRow")}
                     </button>
                     <button
                       type="button"
@@ -2787,7 +2738,7 @@ const AltSheetView = ({
                       }}
                     >
                       <Svg type="download" width="16px" height="16px" />
-                      CSV 다운로드
+                      {t("sheet.csv.download")}
                     </button>
                     <button
                       type="button"
@@ -2799,7 +2750,7 @@ const AltSheetView = ({
                       }}
                     >
                       <Svg type="upload" width="16px" height="16px" />
-                      CSV 업로드
+                      {t("sheet.csv.upload")}
                     </button>
                   </>
                 )}
@@ -2846,7 +2797,7 @@ const AltSheetView = ({
           sortSlot={
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
-                정렬
+                {t("sheet.sort.label")}
               </label>
               <select
                 id="sheet-sort-field"
@@ -2854,7 +2805,7 @@ const AltSheetView = ({
                 value={sortConfig?.fieldId || ""}
                 onChange={(e) => handleSortFieldChange(e.target.value)}
               >
-                <option value="">없음</option>
+                <option value="">{t("sheet.sort.none")}</option>
                 {sortFieldOptions.map((opt) => (
                   <option key={opt.fieldId} value={opt.fieldId}>
                     {opt.label}
@@ -2867,10 +2818,10 @@ const AltSheetView = ({
                   sortConfig?.direction !== "desc" ? style.sheetSortDirAsc : ""
                 }`}
                 title={
-                  sortConfig?.direction === "desc" ? "내림차순" : "오름차순"
+                  sortConfig?.direction === "desc" ? t("sheet.sort.desc") : t("sheet.sort.asc")
                 }
                 aria-label={
-                  sortConfig?.direction === "desc" ? "내림차순" : "오름차순"
+                  sortConfig?.direction === "desc" ? t("sheet.sort.desc") : t("sheet.sort.asc")
                 }
                 disabled={!sortConfig}
                 onClick={toggleSortDirection}
@@ -2887,7 +2838,7 @@ const AltSheetView = ({
           form={selectedForm}
           printRootRef={aiChatPrintRootRef}
           printTitle={
-            showFormTitle ? selectedForm.title || "AI 대화" : undefined
+            showFormTitle ? selectedForm.title || t("sheet.fallback.aiChat") : undefined
           }
           reloadNonce={aiChatReloadNonce}
           onOpenSession={(session, field) =>
@@ -2914,7 +2865,7 @@ const AltSheetView = ({
           currentUserOid={currentUser?._id}
           printRootRef={approvalPrintRootRef}
           printTitle={
-            showFormTitle ? selectedForm.title || "결재" : undefined
+            showFormTitle ? selectedForm.title || t("sheet.fallback.approval") : undefined
           }
           openRowId={approvalOpenRowId}
           onOpenHandled={() => setApprovalOpenRowId(null)}
@@ -2929,7 +2880,7 @@ const AltSheetView = ({
           onReuseDocument={reuseSheetRow}
         />
       ) : !isLoading && rows.length === 0 ? (
-        <div className={style.sheetEmpty}>아직 응답이 없습니다.</div>
+        <div className={style.sheetEmpty}>{t("sheet.empty")}</div>
       ) : !isLoading && viewMode === "timetable" && selectedForm ? (
         <SheetTimetableView
           formId={selectedFormId}
@@ -2943,7 +2894,7 @@ const AltSheetView = ({
           }
           printRootRef={timetablePrintRootRef}
           printTitle={
-            showFormTitle ? selectedForm?.title || "기록" : undefined
+            showFormTitle ? selectedForm?.title || t("sheet.list.title") : undefined
           }
           onOpenRow={(rowId) => {
             const idx = filteredRows.findIndex((r) => r._id === rowId);
@@ -2961,7 +2912,7 @@ const AltSheetView = ({
           canManage={canManageSelected}
           printRootRef={summaryPrintRootRef}
           printTitle={
-            showFormTitle ? selectedForm.title || "요약" : undefined
+            showFormTitle ? selectedForm.title || t("sheet.fallback.summary") : undefined
           }
         />
       ) : !isLoading && viewMode === "doc" ? (
@@ -2969,7 +2920,7 @@ const AltSheetView = ({
         <div className={style.docViewSingle}>
           {filteredRows.length === 0 || !currentDocRow ? (
             <div className={style.sheetEmpty}>
-              {filteredRows.length ? "문서를 불러오는 중..." : "표시할 응답이 없습니다."}
+              {filteredRows.length ? t("sheet.doc.loading") : t("sheet.doc.none")}
             </div>
           ) : (
             <>
@@ -2981,7 +2932,7 @@ const AltSheetView = ({
                   className={style.reviewNavBtn}
                   disabled={docIndex <= 0}
                   onClick={() => setDocIndex((i) => Math.max(0, i - 1))}
-                  title="이전 응답"
+                  title={t("renderer.nav.prevResponse")}
                 >
                   <Svg type="chevronLeft" width="18px" height="18px" />
                 </button>
@@ -2997,7 +2948,7 @@ const AltSheetView = ({
                       Math.min(filteredRows.length - 1, i + 1)
                     )
                   }
-                  title="다음 응답"
+                  title={t("renderer.nav.nextResponse")}
                 >
                   <Svg type="chevronRight" width="18px" height="18px" />
                 </button>
@@ -3012,7 +2963,7 @@ const AltSheetView = ({
               >
                 {showFormTitle && (
                   <div className={style.printTitle}>
-                    {selectedForm?.title || "기록"}
+                    {selectedForm?.title || t("sheet.list.title")}
                   </div>
                 )}
                 <div className={style.docViewCardHeader}>
@@ -3020,7 +2971,7 @@ const AltSheetView = ({
                     {showRespondentCol && (
                       <>
                         <span style={{ fontWeight: 600 }}>
-                          {currentDocRow._respondentName || "응답자"}
+                          {currentDocRow._respondentName || t("sheet.col.respondent")}
                         </span>
                         {currentDocRow._respondentId && (
                           <span
@@ -3052,7 +3003,7 @@ const AltSheetView = ({
                       >
                         {currentDocRow._submittedAt
                           ? new Date(currentDocRow._submittedAt).toLocaleString(
-                              "ko-KR",
+                              intlLocale(),
                               {
                                 year: "numeric",
                                 month: "2-digit",
@@ -3074,9 +3025,9 @@ const AltSheetView = ({
                             type="ghost"
                             onClick={reuseCurrentDocument}
                             style={{ padding: "2px 8px", fontSize: "12px" }}
-                            ariaLabel="이 내용으로 새로 작성"
+                            ariaLabel={t("renderer.action.reuse")}
                           >
-                            재사용
+                            {t("renderer.action.reuseShort")}
                           </Button>
                         )}
                       {canEditRowDoc(currentDocRow) &&
@@ -3086,7 +3037,7 @@ const AltSheetView = ({
                             onClick={() => handleDocEditStart(currentDocRow)}
                             style={{ padding: "2px 8px", fontSize: "12px" }}
                           >
-                            수정
+                            {t("renderer.action.editShort")}
                           </Button>
                         )}
                       {editingRowId === currentDocRow._id && (
@@ -3096,14 +3047,14 @@ const AltSheetView = ({
                             onClick={handleDocEditSave}
                             style={{ padding: "2px 8px", fontSize: "12px" }}
                           >
-                            저장
+                            {t("builder.action.save")}
                           </Button>
                           <Button
                             type="ghost"
                             onClick={() => setEditingRowId(null)}
                             style={{ padding: "2px 8px", fontSize: "12px" }}
                           >
-                            취소
+                            {t("renderer.action.cancel")}
                           </Button>
                         </>
                       )}
@@ -3117,7 +3068,7 @@ const AltSheetView = ({
                             color: "var(--status-error)",
                           }}
                         >
-                          삭제
+                          {t("renderer.action.delete")}
                         </Button>
                       )}
                     </span>
@@ -3128,8 +3079,7 @@ const AltSheetView = ({
                   <div className={style.quizScoreBanner}>
                     <div className={style.quizScoreText}>
                       <strong>
-                        점수: {currentDocRow.data._quiz_score} /{" "}
-                        {currentDocRow.data._quiz_total || 0}점
+                        {t("renderer.quiz.score", { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
                       </strong>
                     </div>
                   </div>
@@ -3152,7 +3102,7 @@ const AltSheetView = ({
                         )}
                         {field.permission === "owner" && (
                           <span className={style.docViewOwnerBadge}>
-                            (관리자)
+                            {t("sheet.col.owner")}
                           </span>
                         )}
                       </div>
@@ -3231,7 +3181,7 @@ const AltSheetView = ({
         <div ref={tablePrintRootRef} className={style.sheetTableWrap}>
           {showFormTitle && (
             <div className={style.printTitle}>
-              {selectedForm?.title || "기록"}
+              {selectedForm?.title || t("sheet.list.title")}
             </div>
           )}
           <table className={style.sheetTable}>
@@ -3258,20 +3208,20 @@ const AltSheetView = ({
             <thead>
               <tr>
                 <th className={style.rowNumCell}>#</th>
-                {showRespondentCol && <th>응답자</th>}
+                {showRespondentCol && <th>{t("sheet.col.respondent")}</th>}
                 {visibleFields.map((f) => (
                   <th key={f._id}>
                     {f.label}
                     {f.permission === "owner" && (
                       <span className={style.sheetColOwnerBadge}>
-                        (관리자)
+                        {t("sheet.col.owner")}
                       </span>
                     )}
                   </th>
                 ))}
-                {isQuiz && <th>점수</th>}
-                {isAssessment && <th>평가</th>}
-                {showSubmittedAtCol && <th>제출일</th>}
+                {isQuiz && <th>{t("sheet.col.score")}</th>}
+                {isAssessment && <th>{t("sheet.col.assessment")}</th>}
+                {showSubmittedAtCol && <th>{t("sheet.col.submittedAt")}</th>}
                 <th className={style.actionCell} />
               </tr>
             </thead>
@@ -3503,7 +3453,7 @@ const AltSheetView = ({
                 {showSubmittedAtCol && (
                 <td>
                   {row._submittedAt
-                    ? new Date(row._submittedAt).toLocaleString("ko-KR", {
+                    ? new Date(row._submittedAt).toLocaleString(intlLocale(), {
                         year: "numeric", month: "2-digit", day: "2-digit",
                         weekday: "short", hour: "2-digit", minute: "2-digit",
                       })
@@ -3515,7 +3465,7 @@ const AltSheetView = ({
                     <button
                       className={style.removeBtn}
                       onClick={() => requestDeleteRow(row)}
-                      title="삭제"
+                      title={t("renderer.action.delete")}
                     >
                       ×
                     </button>
@@ -3548,7 +3498,7 @@ const AltSheetView = ({
               className={style.cellPreviewClose}
               onClick={() => setCellPreview(null)}
             >
-              닫기
+              {t("sheet.close")}
             </button>
           </div>
         </div>
@@ -3556,7 +3506,7 @@ const AltSheetView = ({
 
       {deleteTargetRow && (
         <Popup
-          title="응답 삭제"
+          title={t("sheet.delete.title")}
           setState={(v: boolean) => {
             if (!v && !isDeletingRow) setDeleteTargetRow(null);
           }}
@@ -3575,7 +3525,7 @@ const AltSheetView = ({
                 onClick={() => setDeleteTargetRow(null)}
                 disabled={isDeletingRow}
               >
-                취소
+                {t("renderer.action.cancel")}
               </Button>
               <Button
                 type="ghost"
@@ -3583,16 +3533,20 @@ const AltSheetView = ({
                 disabled={isDeletingRow}
                 style={{ color: "var(--status-error)" }}
               >
-                {isDeletingRow ? "삭제 중..." : "삭제"}
+                {isDeletingRow ? t("builder.delete.deleting") : t("renderer.action.delete")}
               </Button>
             </div>
           }
         >
           <div style={{ padding: "8px 4px", lineHeight: 1.6 }}>
-            <strong>{deleteTargetRow._respondentName || "응답자"}</strong>
-            님의 응답을 삭제하시겠습니까?
+            <Trans
+              t={t}
+              i18nKey="sheet.delete.confirm"
+              values={{ name: deleteTargetRow._respondentName || t("sheet.col.respondent") }}
+              components={{ b: <strong /> }}
+            />
             <br />
-            이 작업은 되돌릴 수 없습니다.
+            {t("sheet.delete.note")}
           </div>
         </Popup>
       )}
@@ -3610,7 +3564,7 @@ const AltSheetView = ({
             <div key={row._id} className={style.docBatchPrintPage}>
               {showFormTitle && (
                 <div className={style.printTitle}>
-                  {selectedForm?.title || "기록"}
+                  {selectedForm?.title || t("sheet.list.title")}
                   {batchPrintRows.length > 1
                     ? ` (${pageIndex + 1}/${batchPrintRows.length})`
                     : ""}
@@ -3621,7 +3575,7 @@ const AltSheetView = ({
                   {showRespondentCol && (
                     <>
                       <span style={{ fontWeight: 600 }}>
-                        {row._respondentName || "응답자"}
+                        {row._respondentName || t("sheet.col.respondent")}
                       </span>
                       {row._respondentId && (
                         <span
@@ -3645,7 +3599,7 @@ const AltSheetView = ({
                     }}
                   >
                     {row._submittedAt
-                      ? new Date(row._submittedAt).toLocaleString("ko-KR", {
+                      ? new Date(row._submittedAt).toLocaleString(intlLocale(), {
                           year: "numeric",
                           month: "2-digit",
                           day: "2-digit",
@@ -3662,8 +3616,7 @@ const AltSheetView = ({
                 <div className={style.quizScoreBanner}>
                   <div className={style.quizScoreText}>
                     <strong>
-                      점수: {row.data._quiz_score} /{" "}
-                      {row.data._quiz_total || 0}점
+                      {t("renderer.quiz.score", { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
                     </strong>
                   </div>
                 </div>
@@ -3679,7 +3632,7 @@ const AltSheetView = ({
                       <span className={style.requiredMark}>*</span>
                     )}
                     {field.permission === "owner" && (
-                      <span className={style.docViewOwnerBadge}>(관리자)</span>
+                      <span className={style.docViewOwnerBadge}>{t("sheet.col.owner")}</span>
                     )}
                   </div>
                   <div className={style.docViewValue}>
@@ -3719,7 +3672,7 @@ const AltSheetView = ({
       {aiChatPreview && selectedForm && (
         <Popup
           setState={() => setAiChatPreview(null)}
-          title={aiChatPreview.field.label || "AI 챗봇"}
+          title={aiChatPreview.field.label || t("fieldType.aiChat")}
           closeBtn
           contentScroll
           footer={
@@ -3729,7 +3682,7 @@ const AltSheetView = ({
                 onClick={() => handleDeleteAiChatSession(previewSessionId)}
                 disabled={deletingAiChat}
               >
-                {deletingAiChat ? "삭제 중" : "대화 삭제"}
+                {deletingAiChat ? t("sheet.chat.deleting") : t("sheet.chat.delete")}
               </Button>
             ) : undefined
           }

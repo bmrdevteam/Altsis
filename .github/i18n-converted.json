@@ -22,7 +22,8 @@
     "frontend/src/pages/boards/altBoard/formFieldLabel.ts",
     "frontend/src/pages/boards/altBoard/formBuilderPresets.ts",
     "frontend/src/pages/boards/altBoard/AltFormRenderer.tsx",
-    "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx"
+    "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx",
+    "frontend/src/pages/boards/altBoard/AltSheetView.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -43,7 +44,9 @@
       "활동 작성",
       "양식 응답",
       ": \"\"}{{}} · {{}}",
-      "활동 「{{}}」 {{}} — 내가 제출한 응답 {{}}건. 이 화면에서는 응답을 쓰지 않습니다."
+      "활동 「{{}}」 {{}} — 내가 제출한 응답 {{}}건. 이 화면에서는 응답을 쓰지 않습니다.",
+      "응답 기록",
+      ": \"\"}{{}}"
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
@@ -83,7 +86,14 @@
       "필수{{}}",
       "{{}} 답함",
       "점수: {{}} /{{}} {{}}점",
-      "정답:{{}} {{}}"
+      "정답:{{}} {{}}",
+      "{{}} 개 항목"
+    ],
+    "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
+      "[이미지]",
+      "[첨부데이터]",
+      "총점",
+      "평가상태"
     ]
   }
 }
