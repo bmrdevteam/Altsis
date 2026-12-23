@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import style from "./chatUi.module.scss";
@@ -49,11 +50,11 @@ const ChatEmojiPicker = ({ anchor, onSelect, onClose }: Props) => {
       className={style.emojiPickerPortal}
       style={{ top, left }}
       role="dialog"
-      aria-label="이모지 선택"
+      aria-label={i18n.t("common:msgr.emojiAria")}
     >
       <Suspense
         fallback={
-          <div className={style.emojiPickerFallback}>이모지를 불러오는 중...</div>
+          <div className={style.emojiPickerFallback}>{i18n.t("common:msgr.emojiLoading")}</div>
         }
       >
         <PickerInner

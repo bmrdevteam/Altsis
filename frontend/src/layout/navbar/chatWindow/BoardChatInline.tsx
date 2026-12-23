@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TBoard } from "types/board";
@@ -39,10 +40,10 @@ const BoardChatInline = ({ boardRoom }: Props) => {
   }, [boardId]);
 
   if (failed) {
-    return <div className={style.board_inline_status}>보드를 불러오지 못했습니다.</div>;
+    return <div className={style.board_inline_status}>{i18n.t("common:msgr.boardLoadFailed")}</div>;
   }
   if (!board) {
-    return <div className={style.board_inline_status}>보드 채팅을 불러오는 중...</div>;
+    return <div className={style.board_inline_status}>{i18n.t("common:msgr.boardChatLoading")}</div>;
   }
   return (
     <div className={style.board_inline}>

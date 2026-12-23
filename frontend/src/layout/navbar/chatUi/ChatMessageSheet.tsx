@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
@@ -60,16 +61,16 @@ const ChatMessageSheet = ({
     hint?: string;
     icon: string;
   }[] = [
-    { key: "reply", label: "답장", action: onReply, icon: "reply" },
-    { key: "thread", label: "스레드로 답글", action: onThread, icon: "forum" },
-    { key: "copy", label: "복사", action: onCopy, icon: "copy" },
-    { key: "edit", label: "수정", action: onEdit, icon: "edit" },
+    { key: "reply", label: i18n.t("common:msgr.reply"), action: onReply, icon: "reply" },
+    { key: "thread", label: i18n.t("common:msgr.thread"), action: onThread, icon: "forum" },
+    { key: "copy", label: i18n.t("common:msgr.copy"), action: onCopy, icon: "copy" },
+    { key: "edit", label: i18n.t("common:msgr.edit"), action: onEdit, icon: "edit" },
     {
       key: "pin",
       icon: "pin",
-      label: "공지로 올리기",
+      label: i18n.t("common:msgr.pin"),
       action: onPinNotice,
-      hint: "관리자만",
+      hint: i18n.t("common:msgr.adminOnly"),
     },
   ];
 
@@ -84,20 +85,20 @@ const ChatMessageSheet = ({
       <div
         className={style.sheet}
         role="menu"
-        aria-label="메시지 메뉴"
+        aria-label={i18n.t("common:msgr.messageMenu")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={style.grabber} aria-hidden />
         {confirmDelete ? (
           <div className={style.confirm}>
-            <p className={style.confirmText}>이 메시지를 삭제할까요?</p>
+            <p className={style.confirmText}>{i18n.t("common:msgr.deleteConfirm")}</p>
             <button
               type="button"
               className={style.item}
               role="menuitem"
               onClick={() => setConfirmDelete(false)}
             >
-              취소
+              {i18n.t("common:msgr.cancel")}
             </button>
             <button
               type="button"
@@ -105,7 +106,7 @@ const ChatMessageSheet = ({
               role="menuitem"
               onClick={run(onDelete)}
             >
-              삭제
+              {i18n.t("common:msgr.delete")}
             </button>
           </div>
         ) : (
@@ -116,7 +117,7 @@ const ChatMessageSheet = ({
                   key={emoji}
                   type="button"
                   className={style.emoji}
-                  aria-label={`${emoji} 리액션`}
+                  aria-label={i18n.t("common:msgr.reactWith", { emoji })}
                   onClick={run(() => onPresetEmoji(emoji))}
                 >
                   {emoji}
@@ -125,7 +126,7 @@ const ChatMessageSheet = ({
               <button
                 type="button"
                 className={style.emoji}
-                aria-label="다른 리액션"
+                aria-label={i18n.t("common:msgr.otherReaction")}
                 onClick={(e) => {
                   const anchor = e.currentTarget.getBoundingClientRect();
                   onClose();
@@ -161,7 +162,7 @@ const ChatMessageSheet = ({
                   onClick={() => setConfirmDelete(true)}
                 >
                   <Svg type="trash" width="20px" height="20px" />
-                  삭제
+                  {i18n.t("common:msgr.delete")}
                 </button>
               ) : null}
             </div>

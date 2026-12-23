@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   ReactNode,
   useEffect,
@@ -70,7 +71,7 @@ const ChatInputBar = ({
   disabled,
   sendDisabled,
   sendActive,
-  sendTitle = "보내기",
+  sendTitle = i18n.t("common:msgr.send"),
   leftSlot,
   showTextarea = true,
   centerHint,
@@ -83,7 +84,7 @@ const ChatInputBar = ({
   onRefine,
   refineDisabled,
   refineActive,
-  refineTitle = "요청 다듬기",
+  refineTitle = i18n.t("common:msgr.refine"),
   composeChannel,
 }: Props) => {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);

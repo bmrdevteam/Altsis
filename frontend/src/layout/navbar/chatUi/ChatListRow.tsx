@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
@@ -109,7 +110,7 @@ const ChatListRow = ({
             checked={selected}
             disabled={selectDisabled}
             onChange={() => onToggleSelect?.()}
-            aria-label={`${title} 선택`}
+            aria-label={i18n.t("common:msgr.selectAria", { title })}
           />
         </label>
       ) : null}
@@ -134,7 +135,7 @@ const ChatListRow = ({
               }}
               onBlur={() => titleEdit.onSubmit()}
               maxLength={40}
-              aria-label="대화 이름"
+              aria-label={i18n.t("common:msgr.nameAria")}
             />
           ) : (
             <span className={style.listTitle}>
@@ -161,7 +162,7 @@ const ChatListRow = ({
           <button
             type="button"
             className={style.listMenuBtn}
-            aria-label="메뉴"
+            aria-label={i18n.t("common:msgr.menu")}
             onClick={() => setMenuOpen((v) => !v)}
           >
             <Svg

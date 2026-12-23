@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode } from "react";
 import style from "./chatUi.module.scss";
 
@@ -34,7 +35,7 @@ const ChatMessageBubble = ({
             {unreadCount > 0 ? (
               <span
                 className={style.unreadCount}
-                aria-label={`안 읽음 ${unreadCount}`}
+                aria-label={i18n.t("common:msgr.unread", { n: unreadCount })}
               >
                 {unreadCount}
               </span>

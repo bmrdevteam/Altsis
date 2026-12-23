@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
@@ -31,7 +32,7 @@ const ChatPanelHeader = ({
   isFullscreen = false,
   onToggleFullscreen,
   onClose,
-  closeTitle = "닫기",
+  closeTitle = i18n.t("common:msgr.close"),
 }: Props) => (
   <div className={style.header}>
     <div className={style.titleArea}>
@@ -41,8 +42,8 @@ const ChatPanelHeader = ({
           className={style.iconBtn}
           onClick={onBack}
           disabled={backDisabled}
-          aria-label="목록으로"
-          title="목록으로"
+          aria-label={i18n.t("common:msgr.toList")}
+          title={i18n.t("common:msgr.toList")}
         >
           <Svg
             type="arrowLeft"
@@ -65,11 +66,11 @@ const ChatPanelHeader = ({
           type="button"
           className={`${style.iconBtn} ${style.labeledBtn}`}
           onClick={onToggleExpand}
-          aria-label={isExpanded ? "작게 보기" : "크게 보기"}
-          title={isExpanded ? "작게 보기" : "크게 보기"}
+          aria-label={isExpanded ? i18n.t("common:msgr.smaller") : i18n.t("common:msgr.larger")}
+          title={isExpanded ? i18n.t("common:msgr.smaller") : i18n.t("common:msgr.larger")}
         >
           <ExpandPanelIcon expanded={isExpanded} />
-          <span className={style.btnLabel}>{isExpanded ? "작게" : "크게"}</span>
+          <span className={style.btnLabel}>{isExpanded ? i18n.t("common:msgr.small") : i18n.t("common:msgr.large")}</span>
         </button>
       )}
       {onToggleFullscreen && (
@@ -77,11 +78,11 @@ const ChatPanelHeader = ({
           type="button"
           className={`${style.iconBtn} ${style.labeledBtn} ${style.fullscreenBtn}`}
           onClick={onToggleFullscreen}
-          aria-label={isFullscreen ? "전체 화면 끝내기" : "전체 화면으로 보기"}
-          title={isFullscreen ? "전체 화면 끝내기" : "전체 화면으로 보기"}
+          aria-label={isFullscreen ? i18n.t("common:msgr.exitFull") : i18n.t("common:msgr.enterFull")}
+          title={isFullscreen ? i18n.t("common:msgr.exitFull") : i18n.t("common:msgr.enterFull")}
         >
           <FullscreenIcon active={isFullscreen} />
-          <span className={style.btnLabel}>{isFullscreen ? "전체 화면 끄기" : "전체 화면"}</span>
+          <span className={style.btnLabel}>{isFullscreen ? i18n.t("common:msgr.fullOff") : i18n.t("common:msgr.full")}</span>
         </button>
       )}
       {onClose && (
@@ -89,7 +90,7 @@ const ChatPanelHeader = ({
           type="button"
           className={style.iconBtn}
           onClick={onClose}
-          aria-label="닫기"
+          aria-label={i18n.t("common:msgr.close")}
           title={closeTitle}
         >
           <Svg type="x" width="16px" height="16px" />

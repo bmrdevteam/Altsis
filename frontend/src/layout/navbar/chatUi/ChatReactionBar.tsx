@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatReaction } from "./chatMessageExtras";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
@@ -40,9 +41,7 @@ const ChatReactionBar = ({
             }`}
             title={names.join(", ")}
             aria-pressed={mine}
-            aria-label={`${group.emoji} ${group.users.length}명${
-              mine ? ", 내 리액션" : ""
-            }`}
+            aria-label={i18n.t(mine ? "common:msgr.reactionMine" : "common:msgr.reactionCount", { emoji: group.emoji, n: group.users.length })}
             onClick={() => onToggle(group.emoji)}
           >
             <span>{group.emoji}</span>
@@ -53,8 +52,8 @@ const ChatReactionBar = ({
       <button
         type="button"
         className={style.reactionAdd}
-        title="리액션 추가"
-        aria-label="리액션 추가"
+        title={i18n.t("common:msgr.addReaction")}
+        aria-label={i18n.t("common:msgr.addReaction")}
         onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
       >
         <Svg type="plus" width="12px" height="12px" />

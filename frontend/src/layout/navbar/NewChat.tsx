@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -81,7 +82,7 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
   return (
     <Popup
       setState={onClose}
-      title="새 메시지"
+      title={i18n.t("common:msgr.newMessage")}
       closeBtn
       style={{ maxWidth: "400px", width: "100%" }}
     >
@@ -90,7 +91,7 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
         <div className={style.search_container}>
           <input
             type="text"
-            placeholder="이름 또는 아이디로 검색..."
+            placeholder={i18n.t("common:msgr.searchUser")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoFocus
@@ -100,10 +101,10 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
         {/* Users List */}
         <div className={style.users_list}>
           {isLoading ? (
-            <div className={style.loading}>검색 중...</div>
+            <div className={style.loading}>{i18n.t("common:msgr.searching")}</div>
           ) : users.length === 0 ? (
             <div className={style.empty}>
-              {searchQuery ? "검색 결과가 없습니다" : "사용자가 없습니다"}
+              {searchQuery ? i18n.t("common:msgr.noResults") : i18n.t("common:msgr.noUsers")}
             </div>
           ) : (
             users.map((user) => (
@@ -135,7 +136,7 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
             disabled={!selectedUser || isCreating}
             onClick={handleCreateChat}
           >
-            {isCreating ? "생성 중..." : "채팅 시작"}
+            {isCreating ? i18n.t("common:msgr.creating") : i18n.t("common:msgr.startChat")}
           </Button>
         </div>
       </div>
