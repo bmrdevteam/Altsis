@@ -35,7 +35,7 @@ import {
   toMyRoomView,
 } from "../services/boardChatWorkspace.js";
 import { dropNoticeOfDeletedMessage } from "../services/boardChatMessageEdit.js";
-import { roomUnreadQuery } from "../services/boardChatThreads.js";
+import { recountThreadAfterDelete, roomUnreadQuery } from "../services/boardChatThreads.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -798,7 +798,7 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
 
     message.isDeleted = true;
     await message.save();
-
+    await recountThreadAfterDelete({ Messages: ChatMessage(req.user.academyId), room, message, emit: (args) => emitChatEvent({ ioChat: getIoChat(), academyId: req.user.academyId, ...args }) });
     await dropNoticeOfDeletedMessage({
       ioChat: getIoChat(),
       academyId: req.user.academyId,
