@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import GuidelinePickRow from "./GuidelinePickRow";
 import { TGuidelineItem } from "./types";
 import style from "../Alter.module.scss";
@@ -21,7 +22,7 @@ const GuidelinePicker = ({
   selectedIds,
   expandedId,
   loading,
-  loadingText = "지침을 불러오는 중...",
+  loadingText = i18n.t("alter:guide.loading"),
   emptyText,
   scroll,
   expandKeyPrefix = "",

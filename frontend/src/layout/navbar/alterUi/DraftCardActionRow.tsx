@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerIcon, { type TAnswerIcon } from "./answerIcons";
@@ -78,7 +79,7 @@ const DraftCardActionRow = ({ title, primary, quick, items, sticky }: Props) => 
         <button
           type="button"
           className={dc.moreBtn}
-          aria-label={`${title} 더 보기`}
+          aria-label={i18n.t("alter:draft.more", { title })}
           aria-haspopup="menu"
           aria-expanded={!!menuAt}
           onClick={openMenu}

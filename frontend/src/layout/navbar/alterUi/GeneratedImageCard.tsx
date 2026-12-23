@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import style from "../Alter.module.scss";
@@ -7,12 +8,12 @@ type Props = { url: string; alt: string };
 /** 내려받을 파일 이름. 파일 이름에 쓸 수 없는 문자는 뺀다. */
 export const imageFileName = (alt: string, url: string) => {
   const ext = (/\.(png|jpe?g|webp|gif)(\?|$)/i.exec(url)?.[1] || "png").toLowerCase();
-  const base = String(alt || "생성된 이미지")
+  const base = String(alt || i18n.t("alter:image.generated"))
     .replace(/[\\/:*?"<>|#&'%]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 60);
-  return `${base || "생성된 이미지"}.${ext}`;
+  return `${base || i18n.t("alter:image.generated")}.${ext}`;
 };
 
 /**
@@ -42,38 +43,38 @@ const GeneratedImageCard = ({ url, alt }: Props) => {
 
   return (
     <div className={style.fileCard}>
-      <button type="button" className={style.imageCardPreview} onClick={() => setOpen(true)} aria-label={`${alt} 크게 보기`}>
+      <button type="button" className={style.imageCardPreview} onClick={() => setOpen(true)} aria-label={i18n.t("alter:image.enlargeNamed", { alt })}>
         <img src={url} alt={alt} className={style.imageCardImg} />
       </button>
       <div className={style.fileCardFooter}>
         <span className={style.fileCardBadge} aria-hidden>
-          이미지
+          {i18n.t("alter:image.badge")}
         </span>
         <div className={style.fileCardText}>
           <div className={style.fileCardTitle}>{alt}</div>
-          <div className={style.fileCardMeta}>새로 만든 그림</div>
+          <div className={style.fileCardMeta}>{i18n.t("alter:image.newlyMade")}</div>
         </div>
       </div>
       <div className={style.draftActions}>
         <button type="button" className={style.applyBtn} onClick={() => setOpen(true)}>
-          크게 보기
+          {i18n.t("alter:image.enlarge")}
         </button>
         <button type="button" className={style.applyBtn} onClick={download}>
-          내려받기
+          {i18n.t("alter:ui.download")}
         </button>
       </div>
       {open && typeof document !== "undefined"
         ? createPortal(
             <div className={style.searchFsRoot}>
-              <button type="button" className={style.searchFsBackdrop} onClick={() => setOpen(false)} aria-label="닫기" />
-              <div className={style.imageFsPanel} role="dialog" aria-modal="true" aria-label={`${alt} 크게 보기`}>
+              <button type="button" className={style.searchFsBackdrop} onClick={() => setOpen(false)} aria-label={i18n.t("alter:ui.close")} />
+              <div className={style.imageFsPanel} role="dialog" aria-modal="true" aria-label={i18n.t("alter:image.enlargeNamed", { alt })}>
                 <img src={url} alt={alt} className={style.imageFsImg} />
                 <div className={style.draftActions}>
                   <button type="button" className={style.applyBtn} onClick={download}>
-                    내려받기
+                    {i18n.t("alter:ui.download")}
                   </button>
                   <button type="button" className={style.applyBtn} onClick={() => setOpen(false)}>
-                    닫기
+                    {i18n.t("alter:ui.close")}
                   </button>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import style from "./AnswerActions.module.scss";
@@ -83,12 +84,12 @@ export const AnswerMenu = ({ at, items, onClose, title }: Props) => {
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className={style.menuLayer}>
-      <button type="button" className={style.menuBackdrop} aria-label="메뉴 닫기" tabIndex={-1} onClick={() => settled() && onClose()} />
+      <button type="button" className={style.menuBackdrop} aria-label={i18n.t("alter:answer.closeMenu")} tabIndex={-1} onClick={() => settled() && onClose()} />
       <div
         ref={menuRef}
         className={style.menu}
         role="menu"
-        aria-label={title ? `${title} 메뉴` : "답 메뉴"}
+        aria-label={title ? i18n.t("alter:answer.namedMenu", { title }) : i18n.t("alter:answer.menu")}
         style={pos ? { left: pos.left, top: pos.top } : { left: at.x, top: at.y, visibility: "hidden" }}
         onKeyDown={onKeyDown}
       >

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import AnswerActions from "./AnswerActions";
@@ -53,7 +54,7 @@ export const AnswerSheet = ({ title, meta, content, copyOnly, autoPrint, childre
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className={style.sheetLayer}>
-      <button type="button" className={style.sheetBackdrop} aria-label="닫기" tabIndex={-1} onClick={onClose} />
+      <button type="button" className={style.sheetBackdrop} aria-label={i18n.t("alter:ui.close")} tabIndex={-1} onClick={onClose} />
       <div className={style.sheet} role="dialog" aria-modal="true" aria-label={title}>
         <div className={style.sheetHandle} aria-hidden />
         <div className={style.sheetHead}>
@@ -64,7 +65,7 @@ export const AnswerSheet = ({ title, meta, content, copyOnly, autoPrint, childre
             <div className={style.sheetTitle}>{title}</div>
             <div className={style.cardMeta}>{meta}</div>
           </div>
-          <button type="button" ref={closeRef} className={style.iconBtn} onClick={onClose} aria-label="닫기">
+          <button type="button" ref={closeRef} className={style.iconBtn} onClick={onClose} aria-label={i18n.t("alter:ui.close")}>
             <AnswerIcon name="close" />
           </button>
         </div>

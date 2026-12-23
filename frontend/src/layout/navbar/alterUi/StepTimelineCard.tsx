@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import AlterCard from "./AlterCard";
 import style from "../Alter.module.scss";
 
@@ -11,8 +12,8 @@ const StepTimelineCard = ({ steps }: Props) => {
   return (
     <AlterCard
       tone="progress"
-      title={`작업 중이에요 · ${steps.length}단계`}
-      ariaLabel="Alter 작업 진행"
+      title={i18n.t("alter:steps.working", { n: steps.length })}
+      ariaLabel={i18n.t("alter:steps.aria")}
       starState="working"
     >
       <ol className={style.steps} aria-live="polite">

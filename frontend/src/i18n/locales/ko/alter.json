@@ -1,3 +1,220 @@
 {
-  "_ns": "alter"
+  "ui": {
+    "close": "닫기",
+    "copy": "복사",
+    "copied": "복사했어요",
+    "copyFailed": "복사하지 못했어요",
+    "cancel": "취소",
+    "delete": "삭제",
+    "confirm": "확인",
+    "send": "보내기",
+    "download": "내려받기",
+    "collapse": "접기",
+    "document": "문서"
+  },
+  "aiTask": {
+    "copiedNoShare": "공유 창이 없어 요청문을 복사했어요. 쓰시는 AI 앱에 붙여 넣어 주세요.",
+    "sendFailed": "보내지 못했어요. 「복사」로 붙여 넣어 주세요.",
+    "copied": "요청문을 복사했어요. 쓰시는 AI 앱에 붙여 넣어 주세요.",
+    "copyFailed": "복사하지 못했어요. 「요청문 보기」에서 직접 골라 복사해 주세요.",
+    "imageReadFailed": "복사한 그림을 읽지 못했어요. 앱에서 그림을 저장한 뒤 골라 주세요.",
+    "imageImportFailed": "그림을 가져오지 못했어요.",
+    "answerReadFailed": "복사해 둔 답변을 읽지 못했어요. 아래 칸에 붙여 넣어 주세요.",
+    "answerImportFailed": "답변을 가져오지 못했어요.",
+    "answered": "답변을 받았어요",
+    "sent": "AI에게 보냈어요",
+    "fileToggle": "누르면 이 파일을 빼거나 다시 넣어요",
+    "fileRemove": "누르면 빼요",
+    "addFile": "+ 파일",
+    "filesToSend": "함께 보낼 파일",
+    "extraNotMasked": "더한 파일 안의 학생 정보는 가리지 않아요.",
+    "importAnswer": "답변 가져오기",
+    "sendTask": "AI 작업 보내기",
+    "pickImage": "그림 고르기",
+    "receivedImage": "받은 그림",
+    "pasteAnswer": "AI 앱의 답변을 붙여 넣어 주세요",
+    "import": "가져오기",
+    "resend": "다시 보내기",
+    "hideRequest": "요청문 접기",
+    "showRequest": "요청문 보기",
+    "name": "AI 작업 요청",
+    "kind": {
+      "document": "문서",
+      "activity": "활동",
+      "response": "응답",
+      "syllabus": "학습계획서",
+      "form": "양식",
+      "image": "그림",
+      "research": "웹 조사"
+    },
+    "formType": {
+      "timetable": "시간표 양식",
+      "syllabus": "학습계획서 양식",
+      "print": "출력 양식"
+    },
+    "newForm": {
+      "timetable": "새 시간표 양식",
+      "syllabus": "새 학습계획서 양식",
+      "print": "새 출력 양식"
+    },
+    "revise": "고치기",
+    "item": {
+      "response": "이 응답 쓰기",
+      "openActivity": "지금 연 활동",
+      "syllabus": "학습계획서 쓰기",
+      "openCourse": "지금 연 수업",
+      "reviseForm": "이 양식 고치기",
+      "reviseScreen": "이 화면 고치기",
+      "openDocActivity": "연 문서·활동",
+      "newDocument": "새 문서",
+      "newActivity": "새 활동",
+      "asFile": "파일로 받아요",
+      "withSources": "출처와 함께"
+    },
+    "chipOnTitle": "다음에 보내는 말은 Alter가 쓰지 않고 AI 작업 요청이 돼요. 누르면 꺼요.",
+    "chipTitle": "쓰시는 AI 앱에 일을 보내고 답변을 가져와요.",
+    "menuTitle": "AI에게 맡길 일",
+    "reviseWithAi": "AI로 고치기"
+  },
+  "answer": {
+    "responsePreview": "응답 미리보기",
+    "openFull": "전체 보기",
+    "selectText": "텍스트 선택",
+    "getXlsx": "엑셀로 받기",
+    "getDocx": "Word로 받기",
+    "savePdf": "PDF로 저장",
+    "menuAria": "답 메뉴: 복사·받기",
+    "copyDownload": "복사·받기",
+    "selectHint": "글을 길게 눌러 고른 뒤 복사하세요.",
+    "done": "끝",
+    "barAria": "답 복사·내려받기",
+    "copyFormatted": "답을 서식 그대로 복사",
+    "insertTitle": "에디터의 고른 자리에 넣기(고른 것이 없으면 커서 자리)",
+    "inserted": "넣었어요",
+    "insert": "넣기",
+    "docxTitle": "Word 문서(.docx)로 받기",
+    "making": "만드는 중…",
+    "xlsxTitle": "표를 엑셀(.xlsx)로 받기",
+    "excel": "엑셀",
+    "printTitle": "인쇄 창에서 「PDF로 저장」을 고르세요",
+    "copyFailedSelect": "복사하지 못했어요. 텍스트 선택으로 직접 골라 복사해 주세요.",
+    "fileMaking": {
+      "docx": "Word 파일을 만드는 중이에요…",
+      "xlsx": "엑셀 파일을 만드는 중이에요…"
+    },
+    "fileDone": {
+      "docx": "Word 파일을 받았어요",
+      "xlsx": "엑셀 파일을 받았어요"
+    },
+    "fileFailed": "파일을 만들지 못했어요.",
+    "closeMenu": "메뉴 닫기",
+    "namedMenu": "{{title}} 메뉴",
+    "menu": "답 메뉴"
+  },
+  "plan": {
+    "task": "할 일",
+    "place": "자리",
+    "sources": "자료",
+    "missing": "빠짐"
+  },
+  "ask": {
+    "multiple": "여러 개 고를 수 있어요",
+    "changePlace": "자리 바꾸기",
+    "typeOwn": "직접 입력"
+  },
+  "confirm": {
+    "irreversible": "되돌릴 수 없음",
+    "irreversibleSuffix": " · 되돌릴 수 없음"
+  },
+  "draft": {
+    "documentDraft": "문서 초안",
+    "refine": "있는 내용 다듬기",
+    "writeNew": "새로 쓰기",
+    "charCount": "{{n}}자",
+    "notSaved": "저장 안 됨 · 받기로 보관",
+    "more": "{{title}} 더 보기",
+    "noRows": "행이 없습니다.",
+    "kind": {
+      "table": "표",
+      "course": "수업",
+      "evaluation": "평가",
+      "record": "기록",
+      "check": "점검",
+      "response": "응답",
+      "form": "양식",
+      "activity": "활동"
+    },
+    "resultFile": "Alter 결과",
+    "fullscreen": "{{title}} 전체 화면"
+  },
+  "destination": {
+    "failed": {
+      "activity": "보드 목록을 불러오지 못했어요. 보드 → 활동에서 「새 활동」을 연 뒤 다시 반영해 주세요.",
+      "document": "보드 목록을 불러오지 못했어요. 보드 → 활동에서 「새 글」을 연 뒤 다시 반영해 주세요."
+    },
+    "finding": "이 초안을 넣을 보드를 찾는 중…",
+    "none": "이 초안을 넣을 수 있는 보드가 없어요. 보드를 먼저 만든 뒤 다시 요청해 주세요.",
+    "where": "넣을 곳:",
+    "boardAria": "초안을 넣을 보드",
+    "pick": "보드를 고르세요",
+    "unnamed": "이름 없는 보드",
+    "go": {
+      "activity": "새 활동으로 이동해 채우기",
+      "document": "새 글로 이동해 채우기"
+    }
+  },
+  "image": {
+    "generated": "생성된 이미지",
+    "enlargeNamed": "{{alt}} 크게 보기",
+    "badge": "이미지",
+    "newlyMade": "새로 만든 그림",
+    "enlarge": "크게 보기"
+  },
+  "guide": {
+    "shortcuts": "바로가기",
+    "pickNamed": "{{title}} 선택",
+    "loading": "지침을 불러오는 중..."
+  },
+  "mode": {
+    "aria": "대화 모드"
+  },
+  "tasks": {
+    "stopFailed": "작업을 그만두지 못했어요.",
+    "open": "진행 중 작업 {{n}}",
+    "multiStep": "여러 단계 작업",
+    "progress": "{{done}}/{{total}} 완료",
+    "next": " · 다음: {{purpose}}",
+    "awaiting": " · 승인 필요: {{purpose}}(확인 카드를 누르면 이어져요)",
+    "viewCard": "카드 보기",
+    "resume": "이어 하기",
+    "stop": "그만두기"
+  },
+  "outcome": {
+    "pendingCard": "아직 저장하지 않았어요. 「{{card}} 진행」을 누르면 반영돼요.",
+    "pending": "아직 저장하지 않았어요. 카드를 누르면 반영돼요.",
+    "unsaved": "이번 요청으로 저장한 것은 없어요."
+  },
+  "prep": {
+    "showHint": "설명 보기",
+    "usageGuide": "이용 안내"
+  },
+  "save": {
+    "recheckFailed": "다시 확인하지 못했어요.",
+    "unconfirmed": "확인 안 됨: 저장한 내용이 그대로 들어갔는지 확인하지 못했어요.",
+    "checking": "확인하는 중…",
+    "recheck": "다시 확인",
+    "undo": "되돌리기"
+  },
+  "setup": {
+    "settings": "설정",
+    "startedAria": "{{text}}, 이 설정으로 시작했어요. 자세히 보기",
+    "thisScreen": "이 화면",
+    "namedSettings": "{{title}} 설정",
+    "justAsk": "그냥 질문할게요"
+  },
+  "steps": {
+    "working": "작업 중이에요 · {{n}}단계",
+    "aria": "Alter 작업 진행",
+    "thinking": "생각 과정 {{n}}단계"
+  }
 }

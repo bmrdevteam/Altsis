@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "../Alter.module.scss";
 
 type Props = {
@@ -28,7 +29,7 @@ const GuidelinePickRow = ({
           type="checkbox"
           checked={checked}
           onChange={onToggleChecked}
-          aria-label={`${title} 선택`}
+          aria-label={i18n.t("alter:guide.pickNamed", { title })}
         />
         <button
           type="button"
