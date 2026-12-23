@@ -117,7 +117,24 @@
     "frontend/src/pages/login/ResetPassword.tsx",
     "frontend/src/pages/Register.tsx",
     "frontend/src/pages/error/404.tsx",
-    "frontend/src/pages/oauth/OAuthConsent.tsx"
+    "frontend/src/pages/oauth/OAuthConsent.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatEmojiPicker.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatInputBar.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatListRow.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatMessageActions.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatMessageBubble.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatMessageSheet.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatPanelHeader.tsx",
+    "frontend/src/layout/navbar/chatUi/ChatReactionBar.tsx",
+    "frontend/src/layout/navbar/chatWindow/BoardChatInline.tsx",
+    "frontend/src/layout/navbar/chatWindow/ChatRoomListPanel.tsx",
+    "frontend/src/layout/navbar/chatWindow/ChatRoomMenu.tsx",
+    "frontend/src/layout/navbar/ChatWindow.tsx",
+    "frontend/src/layout/navbar/ChatRoomListItem.tsx",
+    "frontend/src/layout/navbar/RoomSettings.tsx",
+    "frontend/src/layout/navbar/InviteUsers.tsx",
+    "frontend/src/layout/navbar/NewChat.tsx",
+    "frontend/src/layout/navbar/Alter.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -211,7 +228,8 @@
       "{{}}{{}}",
       "{{}} 시작 {{}}",
       "주소가 바뀌었거나 지워진 페이지일 수 있어요.{{}}",
-      "연결할 학교·학기{{}}"
+      "연결할 학교·학기{{}}",
+      "메시지 {{}}"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",
@@ -223,7 +241,9 @@
       "{{}}건을 {{}}할까요?",
       "{{}}건을 {{}}했습니다.",
       "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?",
-      "{{}} {{}}개 더 보기"
+      "{{}} {{}}개 더 보기",
+      "{{}} {{}}명{{}}",
+      ", 내 리액션"
     ],
     "CSV 파일 형식(화면 문구 아님): 설문 결과 CSV의 글자를 pages/boards/survey/surveyCsv.ts로 옮김": [
       "응답자",

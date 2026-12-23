@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
 import { useCallback, useEffect, useRef, useState, DragEvent, ClipboardEvent } from "react";
 import { Socket } from "socket.io-client";
@@ -393,7 +395,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     const maxSize = isImage ? 10 * 1024 * 1024 : 20 * 1024 * 1024;
 
     if (file.size > maxSize) {
-      alert(`파일 크기는 ${isImage ? "10MB" : "20MB"}를 초과할 수 없습니다.`);
+      alert(i18n.t("common:msgr.fileTooLarge", { max: isImage ? "10MB" : "20MB" }));
       return;
     }
 
@@ -464,7 +466,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   };
 
   const handleLeaveRoom = async () => {
-    if (!room || !window.confirm("정말 채팅방을 나가시겠습니까?")) return;
+    if (!room || !window.confirm(i18n.t("common:msgr.leaveConfirm"))) return;
 
     try {
       await ChatAPI.DChatRoom({ params: { roomId: room._id } });
@@ -566,7 +568,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   };
 
   const handleListLeaveRoom = async (targetRoom: TChatRoom) => {
-    if (!window.confirm("정말 채팅방을 나가시겠습니까?")) return;
+    if (!window.confirm(i18n.t("common:msgr.leaveConfirm"))) return;
     try {
       await ChatAPI.DChatRoom({ params: { roomId: targetRoom._id } });
       onRoomLeft();
@@ -588,14 +590,14 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       const other = r.participants.find(
         (p) => p.user !== currentUser?._id
       );
-      return other?.userName || r?.name || "채팅";
+      return other?.userName || r?.name || i18n.t("common:msgr.chat");
     }
-    return r?.name || "채팅";
+    return r?.name || i18n.t("common:msgr.chat");
   };
 
   const formatMessageTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleTimeString("ko-KR", {
+    return date.toLocaleTimeString(intlLocale(), {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -603,7 +605,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
 
   const formatMessageDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("ko-KR", {
+    return date.toLocaleDateString(intlLocale(), {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -673,7 +675,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     <>
       <div className={style.messages_container}>
         {isLoading ? (
-          <div className={style.loading}>메시지를 불러오는 중...</div>
+          <div className={style.loading}>{i18n.t("common:msgr.loading")}</div>
         ) : messages.length === 0 ? (
           <ChatEmptyState
             icon={
@@ -684,8 +686,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                 style={{ fill: "var(--accent-4, #ccc)" }}
               />
             }
-            title="아직 메시지가 없습니다"
-            subtitle="첫 메시지를 보내보세요!"
+            title={i18n.t("common:msgr.empty")}
+            subtitle={i18n.t("common:msgr.first")}
           />
         ) : (
           messages.map((msg, index) => {
@@ -778,7 +780,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                     >
                       {msg.isDeleted ? (
                         <span className={style.deleted_text}>
-                          삭제된 메시지입니다
+                          {i18n.t("common:msgr.deleted")}
                         </span>
                       ) : (
                         <ChatMessageContent
@@ -810,7 +812,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
             <div className={style.typing_dots}>
               <span /><span /><span />
             </div>
-            {isTyping.userName}님이 입력 중...
+            {i18n.t("common:msgr.typing", { name: isTyping.userName })}
           </div>
         )}
         <div ref={messagesEndRef} />
@@ -839,10 +841,10 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
             )}
             <div className={style.preview_actions}>
               <Button type="ghost" onClick={cancelFilePreview} disabled={isUploading}>
-                취소
+                {i18n.t("common:msgr.cancel")}
               </Button>
               <Button type="ghost" onClick={handleFileUpload} disabled={isUploading}>
-                {isUploading ? "업로드 중..." : "전송"}
+                {isUploading ? i18n.t("common:msgr.uploading") : i18n.t("common:msgr.sendFile")}
               </Button>
             </div>
           </div>
@@ -852,7 +854,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         {isDragging && (
           <div className={style.drag_overlay}>
             <Svg type="upload" width="32px" height="32px" />
-            <span>파일을 여기에 놓으세요</span>
+            <span>{i18n.t("common:msgr.dropHere")}</span>
           </div>
         )}
 
@@ -878,11 +880,11 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
               onChange={setNewMessage}
               onSend={handleSend}
               onKeyDown={edit.keyDownWhileEditing(handleSend)}
-              placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
+              placeholder={edit.editing ? i18n.t("common:msgr.editPlaceholder") : i18n.t("common:msgr.placeholder")}
               disabled={busy}
               sendDisabled={busy || !newMessage.trim()}
               sendActive={!!newMessage.trim()}
-              sendTitle={edit.editing ? "수정" : "전송"}
+              sendTitle={edit.editing ? i18n.t("common:msgr.edit") : i18n.t("common:msgr.sendFile")}
               focusNonce={inputFocusNonce}
               onKeyUp={handleTyping}
               onPaste={handlePaste}
@@ -891,7 +893,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
                   type="button"
                   className={chatUiStyle.slotBtn}
                   onClick={() => fileInputRef.current?.click()}
-                  title="파일 첨부"
+                  title={i18n.t("common:msgr.attach")}
                 >
                   <Svg type="paperclip" width="20px" height="20px" />
                 </button>
@@ -900,7 +902,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
           </div>
         ) : (
           <div className={style.chat_disabled}>
-            채팅이 비활성화되었습니다.
+            {i18n.t("common:msgr.disabled")}
           </div>
         )}
       </div>
@@ -918,7 +920,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
           style={{ fill: "var(--accent-4, #ccc)" }}
         />
       }
-      title="대화를 골라 주세요"
+      title={i18n.t("common:msgr.pickRoom")}
     />
   );
 
@@ -940,8 +942,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       type="button"
       className={chatUiStyle.iconBtn}
       onClick={toggleListCollapsed}
-      aria-label={listCollapsed ? "목록 펼치기" : "목록 접기"}
-      title={listCollapsed ? "목록 펼치기" : "목록 접기"}
+      aria-label={listCollapsed ? i18n.t("common:msgr.expandList") : i18n.t("common:msgr.collapseList")}
+      title={listCollapsed ? i18n.t("common:msgr.expandList") : i18n.t("common:msgr.collapseList")}
     >
       <SidebarIcon collapsed={listCollapsed} />
     </button>
@@ -968,10 +970,10 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     <ChatPanelHeader
       title={
         inConversation && boardRoom
-          ? boardRoom.boardName || boardRoom.name || "보드 채팅"
+          ? boardRoom.boardName || boardRoom.name || i18n.t("common:msgr.boardChat")
           : inConversation
           ? getRoomDisplayName()
-          : split ? "" : "메시지"
+          : split ? "" : i18n.t("common:msgr.title")
       }
       subtitle={
         inConversation && room && !(compact && room.type === "direct")
@@ -1018,8 +1020,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
             type="button"
             className={chatUiStyle.iconBtn}
             onClick={() => goToBoardChat(boardRoom)}
-            aria-label="보드에서 보기"
-            title="보드에서 보기"
+            aria-label={i18n.t("common:msgr.openInBoard")}
+            title={i18n.t("common:msgr.openInBoard")}
           >
             <Svg type="openInNew" width="16px" height="16px" style={{ fill: "var(--accent-1)" }} />
           </button>
@@ -1045,7 +1047,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
             {showSplitList && (
               <div className={style.split_list}>
                 <div className={`${style.split_list_title} ${style.split_list_title_row}`}>
-                  메시지
+                  {i18n.t("common:msgr.title")}
                   {listToggle}
                 </div>
                 {chatListContent}

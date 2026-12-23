@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
@@ -46,7 +47,7 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
   };
 
   const handleRemoveParticipant = async (participantId: string, userName: string) => {
-    if (!window.confirm(`${userName}님을 채팅방에서 내보내시겠습니까?`)) return;
+    if (!window.confirm(i18n.t("common:msgr.kickConfirm", { name: userName }))) return;
 
     setRemovingUserId(participantId);
     try {
@@ -63,19 +64,19 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
   return (
     <Popup
       setState={onClose}
-      title="채팅방 설정"
+      title={i18n.t("common:msgr.roomSettings")}
       closeBtn
       style={{ maxWidth: "400px", width: "100%" }}
     >
       <div className={style.room_settings}>
         {/* Room Name */}
         <div className={style.setting_item}>
-          <div className={style.setting_label}>채팅방 이름</div>
+          <div className={style.setting_label}>{i18n.t("common:msgr.roomName")}</div>
           <input
             type="text"
             value={roomName}
             onChange={(e) => setRoomName(e.target.value)}
-            placeholder="채팅방 이름 입력..."
+            placeholder={i18n.t("common:msgr.roomNamePlaceholder")}
             className={style.setting_input}
           />
         </div>
@@ -84,7 +85,7 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
         <div className={style.setting_item}>
           <div className={style.setting_left}>
             <div className={style.setting_label}>
-              참여자 ({room.participants.length}명)
+              {i18n.t("common:msgr.participants", { n: room.participants.length })}
             </div>
             <div className={style.participants_manage_list}>
               {room.participants.map((participant) => {
@@ -102,14 +103,14 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
                       {participant.userName}
                     </span>
                     {isCreator ? (
-                      <span className={style.creator_badge}>방장</span>
+                      <span className={style.creator_badge}>{i18n.t("common:msgr.owner")}</span>
                     ) : (
                       <button
                         className={style.remove_participant_btn}
                         onClick={() => handleRemoveParticipant(participant.user, participant.userName)}
                         disabled={isRemoving}
                       >
-                        {isRemoving ? "..." : "내보내기"}
+                        {isRemoving ? "..." : i18n.t("common:msgr.kick")}
                       </button>
                     )}
                   </div>
@@ -122,9 +123,9 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
         {/* Allow Invites Toggle */}
         <div className={style.setting_item}>
           <div className={style.setting_left}>
-            <div className={style.setting_label}>사용자 초대 허용</div>
+            <div className={style.setting_label}>{i18n.t("common:msgr.allowInvite")}</div>
             <div className={style.setting_description}>
-              모든 참여자가 새로운 사용자를 초대할 수 있습니다.
+              {i18n.t("common:msgr.allowInviteHint")}
             </div>
           </div>
           <label className={style.toggle}>
@@ -140,9 +141,9 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
         {/* Allow Chat Toggle */}
         <div className={style.setting_item}>
           <div className={style.setting_left}>
-            <div className={style.setting_label}>메시지 전송 허용</div>
+            <div className={style.setting_label}>{i18n.t("common:msgr.allowSend")}</div>
             <div className={style.setting_description}>
-              모든 참여자가 메시지를 보낼 수 있습니다.
+              {i18n.t("common:msgr.allowSendHint")}
             </div>
           </div>
           <label className={style.toggle}>
@@ -158,7 +159,7 @@ const RoomSettings = ({ room, onClose, onUpdated }: Props) => {
         {/* Save Button */}
         <div className={style.action_buttons}>
           <Button type="solid" disabled={isSaving} onClick={handleSave}>
-            {isSaving ? "저장 중..." : "저장"}
+            {isSaving ? i18n.t("common:msgr.saving") : i18n.t("common:msgr.save")}
           </Button>
         </div>
       </div>
