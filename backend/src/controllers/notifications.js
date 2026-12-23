@@ -483,14 +483,14 @@ export const testEmail = async (req, res) => {
 
     const user = await User(req.user.academyId)
       .findById(req.user._id)
-      .select("email snsId")
+      .select("email snsId locale")
       .lean();
     const to = resolveRecipientEmail(user || req.user);
     if (!to) {
       return res.status(400).send({ message: "EMAIL_ADDRESS_MISSING" });
     }
 
-    await sendTestEmailToAddress(req.user.academyId, to);
+    await sendTestEmailToAddress(req.user.academyId, to, user || req.user);
     return res.status(200).send({ sent: true });
   } catch (err) {
     const code = err.message;

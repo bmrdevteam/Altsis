@@ -10,6 +10,7 @@ import { emitDomainEvent } from "../events/domainEvents.js";
 import { ChatMessage, ChatRoom } from "../models/index.js";
 import { getChatIo } from "../utils/chatIoRef.js";
 import { sendChatWebPushes } from "./webPush.js";
+import { chromeText } from "../notices/chrome.js";
 
 export const DIRECT_TEXT_LIMIT = 1000;
 
@@ -62,8 +63,10 @@ export const deliverChatMessage = async ({ academyId, room, sender, message, mes
 
   // 잠금화면 웹 푸시(설정을 켠 수신자). 응답이 늦지 않게 기다리지 않는다.
   if (others.length > 0) {
+    // 이름이 없을 때의 기본 낱말은 받는 사람 언어로(이름이 있으면 언어를 읽지 않는다).
+    const named = room.type === "direct" ? sender.userName : room.name || sender.userName;
     const title =
-      room.type === "direct" ? sender.userName || "새 메시지" : room.name || sender.userName || "그룹 채팅";
+      named || ((locale) => chromeText(locale, room.type === "direct" ? "push.chatTitle" : "push.groupChat"));
     sendChatWebPushes({
       academyId,
       recipients: others.map((person) => ({ user: person.user, userId: person.userId })),
