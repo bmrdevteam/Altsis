@@ -35,6 +35,7 @@ import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
+import { notice, noticeBubble, noticeScreen, shownContent, shownConversationTitle, type TLocalNotice } from "./alterUi/localNotice";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
@@ -70,7 +71,6 @@ import {
   TBoardLike,
   TPendingDraftApply,
   canApplyHere,
-  destinationLabel,
   destinationPath,
   draftDestinationKind,
   isPendingApplyFresh,
@@ -157,8 +157,7 @@ import {
   skillDisplayName,
   skillName,
 } from "./alterUi";
-import { particle } from "utils/koParticle";
-import { formSaveErrorText } from "./alterUi/formSaveError";
+import { formSaveErrorNotice } from "./alterUi/formSaveError";
 import { pastResponsesContext, pastResponsesShown, usePastResponses } from "./alterUi/usePastResponses";
 import { planFormFileAttach } from "./alterUi/formFileAttach";
 import { DraftCardActionsContext, type TDraftCardActions } from "./alterUi/draftCardActions";
@@ -260,6 +259,7 @@ const AlterPanel = ({ onClose }: Props) => {
   // 화면 문맥을 등록하지 않은 화면의 이름(메뉴 이름, 없으면 본문 제목). 배지와 서버에 보내는 화면 이름에 쓴다(#806 #812).
   const navItems = SidebarData(currentUser?.auth, currentRegistration?.role, navTKo) || []; // Alter에 보내는 화면 이름은 한국어
   const navName = navScreenName(location.pathname, navItems);
+  const navNameShown = navScreenName(location.pathname, SidebarData(currentUser?.auth, currentRegistration?.role) || []); // 패널 배지에 그리는 이름은 화면 언어
   const [headingName, setHeadingName] = useState("");
   useEffect(() => {
     setHeadingName("");
@@ -1462,7 +1462,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const meta =
         preset || conversations.find((c) => c._id === id);
       setConversationTitle(
-        conversationListTitle(meta || { title: "대화" })
+        conversationListTitle(meta || {})
       );
       revokeMessagePreviews();
       skipSmoothScrollRef.current = true;
@@ -2108,7 +2108,7 @@ const AlterPanel = ({ onClose }: Props) => {
       pendingAttachments.map((a) => a.name).join(", ") ||
       pageContext?.label?.trim() ||
       skillLabel(skill) ||
-      "대화";
+      i18n.t("alter:history.conversation");
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -2274,7 +2274,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `a-${Date.now()}`,
             role: "assistant",
-            content: result.message || "응답을 생성했습니다.",
+            ...(result.message ? { content: result.message } : noticeBubble(notice("generated"))),
             thinking: keptSteps(thinking),
             skill: result.skill || skill,
             draft: result.draft,
@@ -3062,7 +3062,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `f-move-${Date.now()}`,
             role: "assistant",
-            content: `「${current.boardName}」에서 ${destinationLabel(current.kind)} 화면을 열지 못해 초안을 채우지 못했어요. 이 보드에서 만들 권한이 있는지 확인한 뒤, ${destinationLabel(current.kind)} 화면을 열고 초안의 「반영」을 눌러 주세요.`,
+            ...noticeBubble(notice("moveFailed", { board: current.boardName, dest: current.kind })),
             skill: "agent",
             createdAt: new Date().toISOString(),
           },
@@ -3167,7 +3167,7 @@ const AlterPanel = ({ onClose }: Props) => {
       msgId: msg.id,
       kind,
       boardId: board._id,
-      boardName: board.name || "보드",
+      boardName: board.name || "",
       draft: msg.draft,
       createdAt: Date.now(),
     });
@@ -3176,7 +3176,7 @@ const AlterPanel = ({ onClose }: Props) => {
       {
         id: `a-move-${Date.now()}`,
         role: "assistant",
-        content: `「${board.name || "보드"}」 ${destinationLabel(kind)} 화면으로 이동해 초안을 채울게요.`,
+        ...noticeBubble(notice("moving", { board: board.name || "", dest: kind })),
         skill: msg.skill,
         createdAt: new Date().toISOString(),
       },
@@ -3187,20 +3187,19 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   // 반영 버튼이 넣을 곳이 없으면 아무 반응이 없었다(#814). 실패 까닭을 패널 아래와 대화에 함께 남긴다.
-  const failApply = (text: string) => {
-    setError(text);
+  const failApply = (why: TLocalNotice) => {
+    setError(noticeScreen([why]));
     setMessages((prev) => [
       ...prev,
       {
         id: `a-apply-fail-${Date.now()}`,
         role: "assistant",
-        content: text,
+        ...noticeBubble(why),
         createdAt: new Date().toISOString(),
       },
     ]);
   };
-  const NO_PLACE_HERE =
-    "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요.";
+  const NO_PLACE_HERE = notice("noPlaceHere");
 
   const applyDraft = async (
     msgId: string,
@@ -3224,7 +3223,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `a-applied-${Date.now()}`,
             role: "assistant",
-            content: `초안 ${result.applied}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.`,
+            ...noticeBubble(notice("appliedSyllabus", { n: result.applied })),
             skill: "syllabus-draft",
             createdAt: new Date().toISOString(),
           },
@@ -3248,7 +3247,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `a-applied-${Date.now()}`,
             role: "assistant",
-            content: `초안 ${result.applied}칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요.`,
+            ...noticeBubble(notice("appliedArchive", { n: result.applied })),
             skill: "archive-draft",
             createdAt: new Date().toISOString(),
           },
@@ -3273,8 +3272,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `a-applied-${Date.now()}`,
             role: "assistant",
-            content:
-              "문서 초안을 에디터에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
+            ...noticeBubble(notice("appliedDocument")),
             skill: "document-draft",
             createdAt: new Date().toISOString(),
           },
@@ -3286,7 +3284,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (isFormResponseDraft(draftResult)) {
       if (!pageContext?.applyFormResponseDraft) return failApply(NO_PLACE_HERE);
       // 같은 요청에 첨부한 영수증·증빙은 양식의 파일 칸에도 넣는다(Alter 첨부를 양식 첨부로 복사).
-      const fileNotes: string[] = [];
+      const fileNotes: TLocalNotice[] = [];
       const files: Record<string, TFormFileItem[]> = {};
       const draftIndex = messages.findIndex((m) => m.id === msgId);
       const askMsg = [...messages.slice(0, Math.max(0, draftIndex))]
@@ -3299,7 +3297,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ) as { kind: "text" | "image"; name: string; key?: string }[],
         userText: askMsg?.content,
       });
-      if ("note" in filePlan && filePlan.note) fileNotes.push(filePlan.note);
+      if ("notice" in filePlan && filePlan.notice) fileNotes.push(filePlan.notice);
       if ("fieldId" in filePlan && currentSeason?._id) {
         for (const att of filePlan.attach) {
           try {
@@ -3311,16 +3309,16 @@ const AlterPanel = ({ onClose }: Props) => {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data?.key) {
-              fileNotes.push(`「${att.name}」 첨부를 넣지 못했습니다: ${data?.message || "다시 올려 주세요."}`);
+              fileNotes.push(data?.message ? notice("attachFailedReason", { name: att.name, reason: data.message }) : notice("attachFailedRetry", { name: att.name }));
               continue;
             }
             (files[filePlan.fieldId] = files[filePlan.fieldId] || []).push(data as TFormFileItem);
           } catch {
-            fileNotes.push(`「${att.name}」 첨부를 넣지 못했습니다. 파일 칸에 직접 올려 주세요.`);
+            fileNotes.push(notice("attachFailed", { name: att.name }));
           }
         }
         const put = files[filePlan.fieldId]?.length || 0;
-        if (put) fileNotes.unshift(`첨부 ${put}개를 「${filePlan.fieldLabel}」 칸에 넣었습니다.`);
+        if (put) fileNotes.unshift(notice("attachPut", { n: put, field: filePlan.fieldLabel }));
       }
       const result = pageContext.applyFormResponseDraft({
         byField: draftResult.byField || {},
@@ -3335,7 +3333,7 @@ const AlterPanel = ({ onClose }: Props) => {
             result.skipped
               ? i18n.t("alter:apply.noChange")
               : i18n.t("alter:apply.noResponse")
-          }${fileNotes.length ? ` ${fileNotes.join(" ")}` : ""}`
+          }${fileNotes.length ? ` ${noticeScreen(fileNotes)}` : ""}`
         );
       } else {
         setError("");
@@ -3344,7 +3342,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (fileNotes.length) {
           setMessages((prev) => [
             ...prev,
-            { id: `a-applied-${Date.now()}`, role: "assistant", content: fileNotes.join(" "), skill: "form-response-draft", createdAt: new Date().toISOString() },
+            { id: `a-applied-${Date.now()}`, role: "assistant", ...noticeBubble(...fileNotes), skill: "form-response-draft", createdAt: new Date().toISOString() },
           ]);
         }
       }
@@ -3385,8 +3383,7 @@ const AlterPanel = ({ onClose }: Props) => {
           {
             id: `a-applied-${Date.now()}`,
             role: "assistant",
-            content:
-              "활동 양식 초안을 에디터에 반영했습니다. 양식·설정을 확인·수정한 뒤 저장해 주세요.",
+            ...noticeBubble(notice("appliedActivity")),
             skill: "activity-draft",
             createdAt: new Date().toISOString(),
           },
@@ -3398,9 +3395,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (isFormDraft(draftResult)) {
       // 활동 편집 화면에서 양식 초안을 반영하면 학원 전체에 보이는 관리자 양식이 따로 생길 수 있다. 막고 까닭을 알린다.
       if (pageContext?.pageType === "activity" && !pageContext?.applyFormDraft) {
-        return failApply(
-          "이 초안은 관리자 양식 초안이라 지금 연 활동에는 넣지 않았습니다. 같은 요청을 다시 보내면 이 활동의 초안으로 만듭니다."
-        );
+        return failApply(notice("adminFormNotHere"));
       }
       const confirmationId = (draftResult as { confirmationId?: string }).confirmationId;
       const plan = formApplyPlan(
@@ -3419,14 +3414,12 @@ const AlterPanel = ({ onClose }: Props) => {
           : false
       );
       if (!plan.ok || !confirmationId) {
-        return failApply(
-          plan.ok ? "확인 없이 양식에 반영할 수 없습니다." : plan.message
-        );
+        return failApply(plan.ok ? notice("needConfirm") : plan.notice);
       }
       try {
         await redeemConfirmation(confirmationId, "apply", currentSeason?._id);
       } catch (err: any) {
-        return failApply(err.message || "확인 없이 양식에 반영할 수 없습니다.");
+        return failApply(err.message ? notice("text", { text: err.message }) : notice("needConfirm"));
       }
       setMessages((prev) =>
         prev.map((msg) =>
@@ -3437,7 +3430,7 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       if (plan.target === "editor") {
         if (!pageContext?.applyFormDraft) {
-          return failApply("양식 문서를 연 뒤 초안을 반영할 수 있습니다.");
+          return failApply(notice("openFormFirst"));
         }
         const result = pageContext.applyFormDraft({
           title: draftResult.title,
@@ -3456,10 +3449,7 @@ const AlterPanel = ({ onClose }: Props) => {
             {
               id: `a-applied-${Date.now()}`,
               role: "assistant",
-              content:
-                draftResult.writeMode === "refine"
-                  ? "요청한 부분만 에디터에 반영했습니다. 확인한 뒤 저장해 주세요."
-                  : "양식 초안을 에디터에 반영했습니다. 확인·수정한 뒤 저장해 주세요.",
+              ...noticeBubble(notice(draftResult.writeMode === "refine" ? "appliedFormRefine" : "appliedForm")),
               skill: "form-draft",
               createdAt: new Date().toISOString(),
             },
@@ -3470,7 +3460,7 @@ const AlterPanel = ({ onClose }: Props) => {
       try {
         await FormAPI.CForm({ data: plan.body });
       } catch (err: any) {
-        return failApply(formSaveErrorText(err, plan.body.title));
+        return failApply(formSaveErrorNotice(err, plan.body.title));
       }
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       setError("");
@@ -3479,9 +3469,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content: plan.keptOpen
-            ? `새 양식 「${plan.body.title}」${particle(plan.body.title, "으로/로")} 저장했습니다. 지금 열린 양식은 그대로입니다. 양식 목록에서 새 양식을 열 수 있습니다.`
-            : `양식 「${plan.body.title}」${particle(plan.body.title, "을/를")} 저장했습니다.`,
+          ...noticeBubble(notice(plan.keptOpen ? "savedNewForm" : "savedForm", { title: plan.body.title })),
           skill: "form-draft",
           createdAt: new Date().toISOString(),
         },
@@ -3517,17 +3505,12 @@ const AlterPanel = ({ onClose }: Props) => {
           );
         } else {
           setError("");
-          const skipText =
-            skipped > 0 ? ` (${skipped}명은 건너뜀)` : "";
           setMessages((prev) => [
             ...prev,
             {
               id: `a-applied-${Date.now()}`,
               role: "assistant",
-              content:
-                appliedCount > 1
-                  ? `${appliedCount}명 채점 초안을 저장했습니다${skipText}. 학생에게는 보이지 않습니다. 확인 후 「평가 확정」을 눌러 주세요.`
-                  : `채점 초안을 저장했습니다. 학생에게는 보이지 않습니다. 확인 후 「평가 확정」을 눌러 주세요.`,
+              ...noticeBubble(appliedCount > 1 ? notice("gradeSavedMany", { n: appliedCount, skipped }) : notice("gradeSaved")),
               skill: "assessment-grade",
               createdAt: new Date().toISOString(),
             },
@@ -3559,7 +3542,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content: `${draftResult.classTitle ? `「${draftResult.classTitle}」 ` : ""}평가 화면을 열어 초안을 채웁니다. 채운 행을 확인한 뒤 행별 「저장」을 눌러 주세요.`,
+          ...noticeBubble(notice("evalMoving", { title: draftResult.classTitle || "" })),
           skill: "evaluation-draft",
           createdAt: new Date().toISOString(),
         },
@@ -3576,20 +3559,18 @@ const AlterPanel = ({ onClose }: Props) => {
       setError(i18n.t("alter:apply.noEmpty"));
     } else {
       setError("");
-      let content = `초안 ${result.applied}칸을 평가 표에 반영했습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.`;
+      let done = notice("evalApplied", { n: result.applied });
       const changedIds = result.changedIds || [];
       if (opts.save && pageContext.saveEvaluationRows && changedIds.length) {
         const saved = await pageContext.saveEvaluationRows(changedIds);
-        content = saved.failed
-          ? `초안 ${result.applied}칸을 채우고 ${saved.saved}명을 저장했습니다. ${saved.failed}명은 저장하지 못했습니다. 빨간 「저장」이 남은 행을 다시 눌러 주세요.`
-          : `초안 ${result.applied}칸을 채우고 ${saved.saved}명의 평가를 저장했습니다.`;
+        done = notice(saved.failed ? "evalSavedPartial" : "evalSaved", { n: result.applied, saved: saved.saved, failed: saved.failed });
       }
       setMessages((prev) => [
         ...prev,
         {
           id: `a-applied-${Date.now()}`,
           role: "assistant",
-          content,
+          ...noticeBubble(done),
           skill: "evaluation-draft",
           createdAt: new Date().toISOString(),
         },
@@ -3750,7 +3731,7 @@ const AlterPanel = ({ onClose }: Props) => {
     return i18n.t("alter:data.based", { total });
   })();
 
-  const contextLabel = screenLabel(pageContext, screenName);
+  const contextLabel = screenLabel(pageContext, navNameShown || headingName);
 
   const inSyllabusPrep = showPrep && selectedSkill === "syllabus-draft";
   const inEvalPrep = showPrep && selectedSkill === "evaluation-draft";
@@ -4538,7 +4519,7 @@ const AlterPanel = ({ onClose }: Props) => {
     <>
       <ChatPanelHeader
         {...sizeControls}
-        title={conversationTitle || "새 대화"}
+        title={shownConversationTitle(conversationTitle)}
         leading={<AlterStarIcon size={16} state={starState} />}
         subtitle={viewWorking ? i18n.t("alter:panel.working") : undefined}
         onBack={isFullscreen ? undefined : openHistoryList}
@@ -4659,7 +4640,7 @@ const AlterPanel = ({ onClose }: Props) => {
             ) : null}
             {msg.failure ? (
               <div className={style.failureBubble} role="alert">
-                <span>{msg.content}</span>
+                <span>{shownContent(msg)}</span>
                 <button
                   type="button"
                   className={style.retryButton}
@@ -4671,8 +4652,8 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.ask?.plan ? "" : msg.content} actions={!msg.ask?.plan} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
-              ) : <div className={style.msgText}>{msg.content}</div>
+                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
+              ) : <div className={style.msgText}>{shownContent(msg)}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
               <SkillDraftResult
