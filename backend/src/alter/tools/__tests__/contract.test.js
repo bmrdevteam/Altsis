@@ -587,12 +587,12 @@ describe("alter tool contract", () => {
   });
 
   test("감사 화면의 도구 이름 표가 도구 정의의 label과 같다", () => {
-    const model = readFileSync(
-      join(process.cwd(), "../frontend/src/pages/owner/academies/tab/AlterAudit/alterAuditModel.ts"),
-      "utf8"
-    );
+    // 이름 표는 화면 문구 사전으로 옮겨졌다(#2687): 한국어 사전 owner:audit.tool.<도구 이름>.
+    const names = JSON.parse(
+      readFileSync(join(process.cwd(), "../frontend/src/i18n/locales/ko/owner.json"), "utf8")
+    ).audit.tool;
     for (const tool of tools) {
-      expect(model).toContain(`  ${tool.name}: ${JSON.stringify(tool.label)},`);
+      expect(names[tool.name]).toBe(tool.label);
     }
   });
 });
