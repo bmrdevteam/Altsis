@@ -4,10 +4,9 @@
  * Owner는 아카데미에서 이메일 알림을 쓸 수 있는지만 켠다.
  * 기본 메일 서버는 플랫폼 설정에서, 자체 SMTP·메일 유형은 아카데미 admin이 설정한다.
  */
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-
-const SUCCESS_MESSAGE = "저장되었습니다.";
 
 type Props = {
   academyData: any;
@@ -19,8 +18,7 @@ const EmailSettings = (props: Props) => {
   const emailEnabled = !!props.academyData.emailNotifyEnabled;
 
   const onClickToggleEmailHandler = async () => {
-    const action = emailEnabled ? "비활성화" : "활성화";
-    if (!window.confirm(`정말 이메일 알림을 ${action}하시겠습니까?`)) return;
+    if (!window.confirm(emailEnabled ? i18n.t("owner:email.confirmOff") : i18n.t("owner:email.confirmOn"))) return;
 
     try {
       const { academy } = await AcademyAPI.UAcademyEmailNotifyEnabled({
@@ -31,7 +29,7 @@ const EmailSettings = (props: Props) => {
           emailNotifyEnabled: !props.academyData.emailNotifyEnabled,
         },
       });
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("owner:saved"));
       props.setAcademyData(academy);
     } catch (err) {
       ALERT_ERROR(err);
@@ -49,11 +47,9 @@ const EmailSettings = (props: Props) => {
         }}
       >
         <div>
-          <h3 style={{ marginBottom: "12px" }}>이메일 알림</h3>
+          <h3 style={{ marginBottom: "12px" }}>{i18n.t("owner:email.title")}</h3>
           <p style={{ color: "var(--accent-3)", marginBottom: "24px" }}>
-            허용하면 아카데미는 플랫폼 설정의 기본 메일 서버로 바로 보내거나,
-            관리자가 자체 SMTP를 등록해 쓸 수 있습니다. 메일 유형과 사용자 수신
-            설정은 아카데미에서 정합니다.
+            {i18n.t("owner:email.desc")}
           </p>
 
           <div
@@ -67,7 +63,7 @@ const EmailSettings = (props: Props) => {
             }}
           >
             <div>
-              <div style={{ fontWeight: 500 }}>현재 상태</div>
+              <div style={{ fontWeight: 500 }}>{i18n.t("owner:state.current")}</div>
               <div
                 style={{
                   marginTop: "4px",
@@ -77,8 +73,8 @@ const EmailSettings = (props: Props) => {
                 }}
               >
                 {props.academyData.emailNotifyEnabled
-                  ? "허용됨"
-                  : "허용되지 않음"}
+                  ? i18n.t("owner:email.allowed")
+                  : i18n.t("owner:email.notAllowed")}
               </div>
             </div>
 
@@ -90,7 +86,7 @@ const EmailSettings = (props: Props) => {
               }}
               onClick={onClickToggleEmailHandler}
             >
-              {emailEnabled ? "이메일 알림 비허용" : "이메일 알림 허용"}
+              {emailEnabled ? i18n.t("owner:email.turnOff") : i18n.t("owner:email.turnOn")}
             </Button>
           </div>
         </div>

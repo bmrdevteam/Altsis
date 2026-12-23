@@ -3,5 +3,142 @@
     "title": "언어",
     "switch": "언어 전환",
     "default": "기본 언어"
+  },
+  "col": {
+    "adminPassword": "관리자 비밀번호",
+    "email": "이메일",
+    "tel": "전화번호",
+    "academyId": "아카데미 ID",
+    "academyName": "아카데미 이름",
+    "adminId": "관리자 ID",
+    "adminName": "관리자 이름",
+    "status": "상태",
+    "detail": "자세히",
+    "createdUtc": "생성 날짜(UTC)",
+    "updatedUtc": "수정 날짜(UTC)",
+    "schoolId": "학교 ID",
+    "schoolName": "학교 이름"
+  },
+  "add": {
+    "required": {
+      "academyId": "아카데미 ID를 입력해주세요.",
+      "academyName": "아카데미 이름을 입력해주세요.",
+      "adminId": "관리자 ID를 입력해주세요.",
+      "adminName": "관리자 이름을 입력해주세요."
+    },
+    "invalid": {
+      "academyId": "아카데미 ID가 형식에 맞지 않습니다.",
+      "academyName": "아카데미 이름이 형식에 맞지 않습니다.",
+      "adminId": "관리자 ID가 형식에 맞지 않습니다.",
+      "adminName": "관리자 이름이 형식에 맞지 않습니다.",
+      "email": "이메일이 형식에 맞지 않습니다.",
+      "tel": "전화번호가 형식에 맞지 않습니다."
+    },
+    "title": "아카데미 생성",
+    "idHint": "알파벳과 숫자로 이루어진 2~20자의 문자열",
+    "nameHint": "알파벳, 숫자와 한글로 이루어진 2~20자의 문자열",
+    "adminIdHint": "알파벳과 숫자로 이루어진 4~20자의 문자열",
+    "done": "아카데미 생성이 완료되었습니다.",
+    "passwordOnce": "이 창을 닫은 후에는 관리자 비밀번호를 확인할 수 없습니다.",
+    "result": "결과"
+  },
+  "action": {
+    "create": "생성",
+    "edit": "수정",
+    "deactivate": "비활성화",
+    "activate": "활성화",
+    "delete": "삭제"
+  },
+  "list": {
+    "title": "아카데미 목록",
+    "add": "+ 아카데미 생성"
+  },
+  "state": {
+    "deactivated": "비활성화됨",
+    "activated": "활성화됨",
+    "current": "현재 상태"
+  },
+  "notFound": {
+    "text": "아카데미<b>{{id}}</b>를 찾을 수 없습니다 <br/>",
+    "back": "아카데미 목록으로 돌아가기"
+  },
+  "tab": {
+    "plans": "플랜",
+    "academy": "아카데미",
+    "schools": "학교",
+    "users": "사용자",
+    "chat": "채팅",
+    "boards": "보드",
+    "site": "웹사이트",
+    "email": "이메일",
+    "ai": "AI",
+    "alterAudit": "Alter 감사",
+    "backup": "백업",
+    "remove": "삭제",
+    "seasons": "학기",
+    "basic": "기본 정보",
+    "subjects": "교과목",
+    "classrooms": "강의실",
+    "forms": "양식"
+  },
+  "basic": {
+    "confirmDeactivate": "정말 비활성화하시겠습니까? 아카데미 사용자 로그인이 제한됩니다.",
+    "confirmActivate": "정말 활성화하시겠습니까?"
+  },
+  "invalidFormat": "형식에 맞지 않습니다.",
+  "docViewer": {
+    "confirmEditor": "게시글과 양식 안내문을 편집기와 같은 보기로 그릴까요?",
+    "confirmLegacy": "게시글과 양식 안내문을 예전 보기로 그릴까요?",
+    "desc": "게시글 본문과 양식 안내문은 편집기와 같은 모양으로 보입니다. 표시가 이상하면 예전 보기로 되돌릴 수 있습니다. 사용자는 학교를 다시 열면 바뀐 보기를 봅니다.",
+    "title": "게시글 보기 방식",
+    "current": "현재 보기",
+    "editor": "편집기와 같은 보기",
+    "legacy": "예전 보기",
+    "toLegacy": "예전 보기로 되돌리기",
+    "toNew": "새 보기로 바꾸기"
+  },
+  "board": {
+    "confirmOn": "정말 보드를 활성화하시겠습니까?",
+    "confirmOff": "정말 보드를 비활성화하시겠습니까?",
+    "desc": "보드 기능을 활성화하면 아카데미 사용자들이 보드를 생성하고 게시글을 작성할 수 있습니다.",
+    "needShift": "SHIFT 모듈이 꺼져 있어 보드를 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
+    "title": "보드 기능",
+    "turnOff": "보드 비활성화",
+    "turnOn": "보드 활성화"
+  },
+  "chat": {
+    "confirmOn": "정말 채팅을 활성화하시겠습니까?",
+    "confirmOff": "정말 채팅을 비활성화하시겠습니까?",
+    "desc": "채팅 기능을 활성화하면 아카데미 사용자들이 서로 실시간으로 메시지를 주고받을 수 있습니다.",
+    "needShift": "SHIFT 모듈이 꺼져 있어 채팅을 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
+    "title": "채팅 기능",
+    "turnOff": "채팅 비활성화",
+    "turnOn": "채팅 활성화"
+  },
+  "site": {
+    "confirmOn": "정말 공개 웹사이트 기능을 활성화하시겠습니까?",
+    "confirmOff": "정말 공개 웹사이트 기능을 비활성화하시겠습니까?",
+    "desc": "활성화하면 아카데미 관리자가 정적 웹사이트 파일을 업로드·편집하고 외부에 공개할 수 있습니다. 비활성화하면 게시가 즉시 중단됩니다.",
+    "needShift": "SHIFT 모듈이 꺼져 있어 웹사이트를 켤 수 없습니다. 플랜 탭에서 SHIFT를 먼저 켜 주세요.",
+    "title": "공개 웹사이트",
+    "turnOff": "웹사이트 비활성화",
+    "turnOn": "웹사이트 활성화"
+  },
+  "saved": "저장되었습니다.",
+  "email": {
+    "confirmOn": "정말 이메일 알림을 활성화하시겠습니까?",
+    "confirmOff": "정말 이메일 알림을 비활성화하시겠습니까?",
+    "desc": "허용하면 아카데미는 플랫폼 설정의 기본 메일 서버로 바로 보내거나, 관리자가 자체 SMTP를 등록해 쓸 수 있습니다. 메일 유형과 사용자 수신 설정은 아카데미에서 정합니다.",
+    "title": "이메일 알림",
+    "allowed": "허용됨",
+    "notAllowed": "허용되지 않음",
+    "turnOff": "이메일 알림 비허용",
+    "turnOn": "이메일 알림 허용"
+  },
+  "remove": {
+    "confirm": "정말 삭제하시겠습니까? DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
+    "step1": "'아카데미' 탭에서 아카데미를 비활성화한 후 '삭제' 버튼을 클릭합니다.",
+    "step2": "아카데미 DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다.",
+    "title": "아카데미 삭제"
   }
 }

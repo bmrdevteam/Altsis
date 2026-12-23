@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2 from "hooks/useAPIv2";
@@ -73,7 +74,7 @@ const Academies = (props: Props) => {
       <div className={style.section}>
         <div style={{ display: "flex", gap: "24px" }}>
           <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>아카데미 목록</div>
+            <div className={style.title}>{i18n.t("owner:list.title")}</div>
           </div>
         </div>
         <Divider />
@@ -88,7 +89,7 @@ const Academies = (props: Props) => {
             setAddPopupActive(true);
           }}
         >
-          + 아카데미 생성
+          {i18n.t("owner:list.add")}
         </Button>
         <div style={{ marginTop: "24px" }}>
           <Table
@@ -105,39 +106,39 @@ const Academies = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "아카데미 ID",
+                text: i18n.t("owner:col.academyId"),
                 key: "academyId",
                 type: "text",
               },
               {
-                text: "아카데미 이름",
+                text: i18n.t("owner:col.academyName"),
                 key: "academyName",
                 type: "text",
               },
               {
-                text: "관리자 ID",
+                text: i18n.t("owner:col.adminId"),
                 key: "adminId",
                 type: "text",
               },
               {
-                text: "관리자 이름",
+                text: i18n.t("owner:col.adminName"),
                 key: "adminName",
                 type: "text",
               },
 
               {
-                text: "상태",
+                text: i18n.t("owner:col.status"),
                 key: "isActivated",
                 width: "120px",
                 type: "status",
                 status: {
-                  false: { text: "비활성화됨", color: "red" },
-                  true: { text: "활성화됨", color: "green" },
+                  false: { text: i18n.t("owner:state.deactivated"), color: "red" },
+                  true: { text: i18n.t("owner:state.activated"), color: "green" },
                 },
                 textAlign: "center",
               },
               {
-                text: "자세히",
+                text: i18n.t("owner:col.detail"),
                 key: "detail",
                 type: "button",
                 onClick: (e: any) => {
