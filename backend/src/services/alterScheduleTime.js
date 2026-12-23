@@ -26,8 +26,8 @@ import {
 import { AlterError } from "../alter/core/errors.js";
 import { assertDmOptIn } from "../alter/policy/access.js";
 import {
-  normalizeTimezone,
-  seoulDay,
+  normalizeTimezone, seoulDay,
+  wallTextToUtc,
   zonedParts,
   zonedWallTimeToUtc,
 } from "../alter/core/time.js";
@@ -63,9 +63,9 @@ export {
 };
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-/** Imperatives only. 예약 실행에는 쓰기 도구가 없고 결과는 늘 본인에게 가므로 「정리해서 보내(기)」는 허용(daybrief r2·r3), 남에게·메일·안내 등을 보내는 말만 막음. */
+/** Imperatives only(「제출하지 않은 학생」은 조회, #2649). 예약 실행에는 쓰기 도구가 없고 결과는 늘 본인에게 가므로 「정리해서 보내(기)」는 허용(daybrief r2·r3), 남에게·메일·안내 등을 보내는 말만 막음. */
 const WRITE_INTENT =
-  /(제출|채점|삭제|결재|승인|반려|수정|등록)\s*해|(제출|채점|삭제|결재|승인|반려|수정|등록)하|지워|(?<!나|저|사용자|본인|자신)(?:에게|께|한테)[^.?!\n]{0,20}보내|(?:메일|문자|메시지|공지|쪽지|안내|알림|초대|답장)\s*(?:을|를)?\s*보내|고쳐|\bsubmit\b|\bapprove\b|\bdelete\b|\bgrade\b/i;
+  /(제출|채점|삭제|결재|승인|반려|수정|등록)\s*해|(제출|채점|삭제|결재|승인|반려|수정|등록)하(?!\s*지\s*(?:않|못|마))|지워|(?<!나|저|사용자|본인|자신)(?:에게|께|한테)[^.?!\n]{0,20}보내|(?:메일|문자|메시지|공지|쪽지|안내|알림|초대|답장)\s*(?:을|를)?\s*보내|고쳐|\bsubmit\b|\bapprove\b|\bdelete\b|\bgrade\b/i;
 
 export const READ_ONLY_SCHEDULE_HINT =
   "대신 조회만 하는 내용으로 제안하세요. 예: 매일 9시에 채점할 항목이 있는지 정리.";
@@ -174,13 +174,13 @@ export const assertReadOnlyPrompt = (prompt) => {
   return text;
 };
 
-export const normalizeScheduleInput = (raw = {}) => {
+export const normalizeScheduleInput = (raw = {}, timezone = DEFAULT_TIMEZONE) => {
   const kind = String(raw.kind || "").trim();
   if (kind !== "once" && kind !== "daily" && kind !== "weekly") {
     throw new AlterError("INVALID_INPUT", 400, "반복은 한 번, 매일, 매주 중에서 고르세요.");
   }
   if (kind === "once") {
-    const onceAt = new Date(raw.onceAt);
+    const onceAt = raw.onceAt ? wallTextToUtc(raw.onceAt, timezone) : new Date(NaN); // 벽시계는 예약 시간대로(#2649)
     if (!Number.isFinite(onceAt.getTime())) {
       throw new AlterError("INVALID_INPUT", 400, "한 번 실행할 시각이 필요합니다.");
     }
@@ -249,7 +249,7 @@ const buildEventFields = (raw) => {
 export const buildScheduleFields = (raw, from = new Date()) => {
   if (raw?.trigger === "event") return buildEventFields(raw);
   const timezone = normalizeTimezone(raw?.timezone);
-  const schedule = normalizeScheduleInput(raw?.schedule || raw || {});
+  const schedule = normalizeScheduleInput(raw?.schedule || raw || {}, timezone);
   const spec = { ...schedule, timezone };
   const title = clipText(raw?.title, TITLE_MAX);
   const prompt = assertReadOnlyPrompt(raw?.prompt);

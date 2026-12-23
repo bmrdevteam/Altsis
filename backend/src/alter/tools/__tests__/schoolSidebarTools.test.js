@@ -116,5 +116,9 @@ describe("manage_goal_display", () => {
     const list = await goalTool.propose(ctx, { action: "list", audience: "teacher" });
     expect(list.summary).toContain("개설 수업 보임: 개설 수업, 총 학점(목표 20), 총 수강생");
     expect(list.summary.startsWith("교사 — 수강 현황 보임:")).toBe(true);
+    // #2655: 목표 숫자를 받는 항목과 Alter가 카드로 바꾼다는 것을 함께 준다.
+    expect(list.summary).toMatch(/목표 숫자를 받는 항목: .*총 학점/);
+    expect(list.summary).not.toMatch(/목표 숫자를 받는 항목: [^\n]*노트북 대여/);
+    expect(list.summary).toContain("change로 확인 카드를 만들어 Alter가 저장합니다");
   });
 });

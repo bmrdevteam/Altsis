@@ -1,4 +1,4 @@
-import { assertReadOnlyPrompt } from "../../src/services/alterScheduleTime.js";
+import { normalizeScheduleInput, assertReadOnlyPrompt } from "../../src/services/alterScheduleTime.js";
 
 const ok = (text) => expect(() => assertReadOnlyPrompt(text)).not.toThrow();
 const refused = (text) => expect(() => assertReadOnlyPrompt(text)).toThrow(/조회와 안내만/);
@@ -20,5 +20,18 @@ describe("예약 내용은 조회·안내만 (보내 줘 = 나에게 전해 줘)
     refused("안내 보내기");
     refused("과제 채점해 줘");
     refused("일정 지워 줘");
+  });
+});
+
+describe("예약 시각·조회 말(#2649)", () => {
+  test("「제출하지 않은 학생을 정리해 줘」는 조회다", () => {
+    expect(assertReadOnlyPrompt("과제를 아직 제출하지 않은 학생을 정리해 줘")).toBeTruthy();
+    expect(() => assertReadOnlyPrompt("과제를 대신 제출해 줘")).toThrow();
+  });
+
+  test("「한 번」 시각의 벽시계는 예약 시간대로 읽는다", () => {
+    expect(normalizeScheduleInput({ kind: "once", onceAt: "2026-12-30T10:00" }, "Asia/Seoul").onceAt.toISOString()).toBe("2026-12-30T01:00:00.000Z");
+    expect(normalizeScheduleInput({ kind: "once", onceAt: "2026-12-30T01:00:00.000Z" }, "Asia/Seoul").onceAt.toISOString()).toBe("2026-12-30T01:00:00.000Z");
+    expect(() => normalizeScheduleInput({ kind: "once", onceAt: "" }, "Asia/Seoul")).toThrow("한 번 실행할 시각이 필요합니다.");
   });
 });

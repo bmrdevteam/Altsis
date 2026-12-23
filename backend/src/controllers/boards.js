@@ -329,7 +329,7 @@ export const duplicate = async (req, res) => {
       school: source.school,
       schoolId: source.schoolId,
       schoolName: source.schoolName,
-      scope: "school",
+      ...(source.scope === "season" ? { scope: "season", season: source.season, seasonYear: source.seasonYear, seasonTerm: source.seasonTerm } : { scope: "school" }), // 복제본은 원래 범위를 따른다(#2652)
       name,
       slug,
       description: source.description || "",
