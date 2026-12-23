@@ -10,6 +10,7 @@ import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
 import { RANGE_ERROR, readRangeLabel, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { say } from "../../core/say.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SPAN_MS = 92 * DAY_MS;
@@ -57,9 +58,9 @@ export const calendarSummary = (items = []) => {
 
 /** 화면 단계 문구. */
 export const calendarDisplay = (items = []) => {
-  if (!items.length) return "학교 일정 없음";
+  if (!items.length) return say("say.display.schoolEventsNone").text;
   const { events, routine } = splitCalendar(items);
-  return routine.length ? `행사 ${events.length}건 · 되풀이 일과 ${routine.length}가지` : `학교 일정 ${items.length}건`;
+  return (routine.length ? say("say.display.schoolEventsRoutine", { n: events.length, routine: routine.length }) : say("say.display.schoolEvents", { n: items.length })).text;
 };
 
 export default defineTool({

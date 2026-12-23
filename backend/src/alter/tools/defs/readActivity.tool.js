@@ -16,6 +16,7 @@ import { seoulStamp } from "../lib/wallTime.js";
 import { boardLabel } from "../lib/boardTargets.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { countFormQuestions } from "../../../utils/formQuestions.js";
+import { say } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
@@ -120,7 +121,7 @@ export default defineTool({
       const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${seoulStamp(form.createdAt)}` : ""}`);
       return {
         summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
-        display: `보드 활동 ${onBoard.length}개`,
+        display: say("say.display.boardActivities", { n: onBoard.length }).text,
         activities: [],
         boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: countFormQuestions(form) })),
       };

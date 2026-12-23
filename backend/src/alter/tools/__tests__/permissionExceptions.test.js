@@ -71,7 +71,7 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     const card = await tool.propose(c, { permission: "enrollment", action: "allow", grades: ["3학년"], only: true });
     expect(card.title).toBe("수강신청 권한 예외");
     expect(card.summary).toBe("2026학년도 2학기 수강신청 권한: 2명(김하나, 이둘)을 예외로 허용합니다. 학생 기본값을 닫힘으로 바꿔 대상 밖 2명은 닫힙니다.");
-    expect(card.card.fields).toContainEqual({ label: "학생 기본값", value: "열림 → 닫힘(대상 밖 학생 2명이 닫힘)" });
+    expect(card.card.fields).toContainEqual({ label: "학생 기본값", value: "열림 → 닫힘(대상 밖 학생 2명이 닫힘)", i18n: { label: { key: "say.label.studentDefault", params: {} } } }); // 이름표의 종류(다른 언어 화면용)
     expect(card.card.fields).toContainEqual({ label: "지금과 달라지는 사람", value: "0명(나머지 2명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)" });
     const done = await tool.commit(c, card.input, { pin: card.pin });
     // 예외가 먼저, 기본값이 나중: 그래야 대상이 같이 닫히지 않는다.

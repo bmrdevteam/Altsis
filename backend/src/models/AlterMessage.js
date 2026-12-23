@@ -104,6 +104,8 @@ const alterMessageSchema = mongoose.Schema(
     links: { type: [alterGuideLinkSchema], default: [] },
     /** 생각 과정: 답을 만드는 동안 보인 단계 줄(alter/core/thinkingSteps.js). 다시 열어도 "생각 과정 n단계"를 보인다. */
     thinking: { type: [String], default: undefined },
+    /** 생각 과정 줄의 화면용 정보(선택): [{ text, tool?, status?, summary?, summaryI18n?, i18n? }]. 다른 언어 화면이 줄을 그 언어로 그린다. 없으면(옛 답) 줄 글 그대로. */
+    thinkingViews: { type: mongoose.Schema.Types.Mixed, default: undefined },
     tokenUsage: tokenUsageSchema,
     /**
      * 설정 카드로 시작한 요청의 설정 요약 (user 메시지에만).

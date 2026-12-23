@@ -63,6 +63,8 @@ describe("Alter 패널 대응표(serverWords.json)", () => {
     const labels = found(toolFiles, [
       // { label: "제목", value … } · { label: "일시", ...changed(…) } · { label: "수강생", before … }
       /\blabel:\s*"((?:[^"\\\n]|\\.)*)"\s*,\s*(?:value\b|before\b|\.\.\.)/g,
+      // 값에 종류를 덧붙이는 항목: sayField("구분", say(…))
+      /\bsayField\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
       // boardSettings의 row("보드 이름", …)
       /\brow\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
       // 보드 설정 토글 이름: ["newPost", "newPost", "새 게시글 알림"] · { key: "chat", label: "보드 채팅", on … }

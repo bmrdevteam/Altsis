@@ -3,13 +3,13 @@ import { render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
 import { DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT } from "./askCard";
 import ConfirmationDetails from "./ConfirmationDetails";
-import { confirmLabel, confirmTitle } from "./confirmLabels";
+import { confirmLabel, confirmNote, confirmSummary, confirmTitle, confirmValue } from "./confirmLabels";
 import { confirmationBusyLine } from "./confirmationCard";
 import { buildHistoryForSkill } from "./historyForSkill";
 import words from "./serverWords.json";
 import { plainSetupWord, setupLineText, setupOptionValue } from "./setupWords";
 import { friendlyAlterError, takeSseEvents } from "./sse";
-import { stepLineText, toolStepView } from "./stepView";
+import { stepLineText, storedStepViews, toolStepView } from "./stepView";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, storedThinking, type TThinkingStep } from "./ThinkingLine";
 
 /**
@@ -101,10 +101,63 @@ describe("확인 카드의 이름표·제목", () => {
     expect(confirmTitle("수업 승인 취소")).toBe("Cancel course approval");
     expect(confirmTitle(toolTitle)).toBe(i18n.t("owner:audit.tool.create_calendar_event"));
     expect(confirmTitle(toolTitle)).not.toMatch(HANGUL);
+    // 도구가 지은 이번 일의 이름(대응표에 없는 한국어 제목)은 그 카드·덩이의 도구 이름으로 그린다
     expect(confirmTitle(`${toolTitle} 3건`)).toBe(`${toolTitle} 3건`);
+    expect(confirmTitle("우리 반 권한 예외", { skillId: "manage_permission_exceptions" })).toBe(i18n.t("owner:audit.tool.manage_permission_exceptions"));
+    expect(confirmTitle("글 지우기", { tool: "manage_post" })).toBe(i18n.t("owner:audit.tool.manage_post"));
+    // 서버가 종류를 덧붙인 제목(묶음 카드)
+    expect(confirmTitle(`${toolTitle} 3건`, { skillId: "write_batch", i18n: { title: { key: "say.title.batchTool", params: { title: toolTitle, n: 3, tool: "create_calendar_event" } } } })).toBe(`${i18n.t("owner:audit.tool.create_calendar_event")} × 3`);
+    expect(confirmTitle("변경 2건", { skillId: "write_batch", i18n: { title: { key: "say.title.batch", params: { n: 2 } } } })).toBe("2 changes");
     expect(confirmTitle("우리 반 소풍")).toBe("우리 반 소풍");
     expect(confirmTitle("")).toBe("");
     expect(confirmationBusyLine({ id: "c", stage: "before_execute", skillId: "confirm_course", title: "수업 승인" })).toContain("Approve course");
+  });
+});
+
+describe("서버가 덧붙인 종류와 값(i18n 칸)", () => {
+  const said = {
+    ...card,
+    summary: "내 일정에 「제목」을 넣습니다. 올리면 모두가 봅니다.",
+    details: [
+      {
+        title: "내 일정 추가",
+        tool: "create_calendar_event",
+        note: "같은 시간에 다른 일정이 있습니다.",
+        fields: [
+          { label: "구분", value: "학교 일정", i18n: { value: { key: "say.value.schoolEvent", params: {} } } },
+          { label: "리마인더 2", value: "회의 · 3시", i18n: { label: { key: "say.label.reminderN", params: { n: 2 } } } },
+          { label: "메모", value: "학교 일정" },
+        ],
+      },
+    ],
+  };
+
+  it("한국어 화면은 서버 글 그대로다(사전을 거치지 않는다)", () => {
+    const spy = jest.spyOn(i18n, "t");
+    expect(confirmValue("학교 일정", said.details[0].fields[0].i18n?.value)).toBe("학교 일정");
+    expect(confirmLabel("리마인더 2", said, undefined, said.details[0].fields[1].i18n?.label)).toBe("리마인더 2");
+    expect(confirmNote(said.details[0].note)).toBe(said.details[0].note);
+    expect(confirmSummary(said.summary)).toBe(said.summary);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    render(<ConfirmationDetails details={said.details} card={said} />);
+    expect(screen.getByText("같은 시간에 다른 일정이 있습니다.")).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "리마인더 2" })).toBeInTheDocument();
+  });
+
+  it("영어 화면은 덧붙인 칸으로 그리고, 옮길 글이 없는 시스템 글은 보이지 않는다", async () => {
+    await i18n.changeLanguage("en");
+    render(<ConfirmationDetails details={said.details} card={said} />);
+    expect(screen.getByRole("rowheader", { name: "Reminder 2" })).toBeInTheDocument();
+    expect(screen.getByText("School event")).toBeInTheDocument();
+    // 종류가 없는 값은 글자가 같아도 사용자 글이다
+    expect(screen.getByText("학교 일정")).toBeInTheDocument();
+    expect(screen.getByText("회의 · 3시")).toBeInTheDocument();
+    // 주석(시스템 문장)은 숨기고, 요약은 일반 문구로
+    expect(screen.queryByText("같은 시간에 다른 일정이 있습니다.")).not.toBeInTheDocument();
+    expect(confirmSummary(said.summary)).toBe(i18n.t("alter:confirm.genericSummary"));
+    expect(confirmSummary("")).toBe("");
+    expect(confirmSummary("Saved in English.")).toBe("Saved in English.");
   });
 });
 
@@ -147,10 +200,10 @@ describe("생각 과정 줄", () => {
     const running = stream().filter((event) => event.item?.open).map((event) => stepLineText(event.item!.text, event.item!.view));
     expect(running).toEqual([`${tool("get_my_courses")}: working…`, `${tool("create_calendar_event")}: working…`]);
     expect(fold(stream()).map((item) => stepLineText(item.text, item.view))).toEqual([
-      `${tool("get_my_courses")}: 수업 3개`, // 도구가 지은 결과 글은 그대로
+      `${tool("get_my_courses")}: done`, // 종류가 없는 한국어 결과 글은 보이지 않는다(「완료」 줄)
       `${tool("create_calendar_event")}: confirmation card ready`,
       `${tool("web_search")}: failed`,
-      "검토 · 2곳 고침", // 값이 낀 단계 글은 그대로
+      "", // 종류가 없는 한국어 단계 글은 보이지 않는다
       "Reviewing the draft...",
     ]);
     expect(stepLineText("내 수업 완료", { tool: "get_my_courses", label: "내 수업", status: "done" })).toBe(`${tool("get_my_courses")}: done`);
@@ -158,10 +211,53 @@ describe("생각 과정 줄", () => {
     // 사전에 없는 도구는 서버 이름표 그대로
     expect(stepLineText("새 도구 완료", { tool: "brand_new_tool", label: "새 도구", status: "done" })).toBe("새 도구: done");
     for (const name of Object.keys(words.stepMessage)) expect(stepLineText(name)).not.toMatch(HANGUL);
-    // 대화를 다시 열면 화면용 정보가 없다: 저장된 한국어 줄 그대로
-    expect(stepLineText("내 수업: 수업 3개")).toBe("내 수업: 수업 3개");
-    expect(stepLineText("내 수업 확인 중…")).toBe("내 수업 확인 중…");
-    expect(stepLineText("우리 반 회의 준비 중...")).toBe("우리 반 회의 준비 중...");
+    // 옛 대화의 저장본(글뿐): 옮길 글이 없는 한국어 줄은 보이지 않는다
+    expect(stepLineText("내 수업: 수업 3개")).toBe("");
+    expect(stepLineText("내 수업 확인 중…")).toBe("");
+    expect(stepLineText("우리 반 회의 준비 중...")).toBe("");
+    expect(stepLineText("Fetching https://example.com")).toBe("Fetching https://example.com");
+  });
+
+  it("서버가 덧붙인 종류(summaryI18n·i18n)로 값이 낀 줄을 그린다", async () => {
+    const sse =
+      'event: tool\ndata: {"name":"get_my_courses","label":"내 수업","status":"done","summary":"수업 3개","summaryI18n":{"key":"say.display.courses","params":{"n":3}},"text":"내 수업: 수업 3개"}\n\n' +
+      'event: step\ndata: {"message":"검토 · 2곳 고침","i18n":{"key":"say.step.reviewFixed","params":{"n":2}}}\n\n';
+    const items = fold(takeSseEvents(sse).events);
+    expect(items.map((item) => stepLineText(item.text, item.view))).toEqual(["내 수업: 수업 3개", "검토 · 2곳 고침"]);
+    await i18n.changeLanguage("en");
+    expect(items.map((item) => stepLineText(item.text, item.view))).toEqual([`${i18n.t("owner:audit.tool.get_my_courses")}: Courses: 3`, "Review · 2 fixed"]);
+    // 줄 글(저장·판별하는 값)은 종류가 붙어도 같다
+    expect(keptSteps(items)).toEqual(["내 수업: 수업 3개", "검토 · 2곳 고침"]);
+  });
+
+  it("다시 연 대화: 저장된 화면용 정보(thinkingViews)로 되살리고, 없는 옛 줄은 줄 수만 남는다", async () => {
+    const stored = [
+      { text: "내 수업: 수업 3개", tool: "get_my_courses", status: "done", summary: "수업 3개", summaryI18n: { key: "say.display.courses", params: { n: 3 } } },
+      { text: "웹 검색 실패", tool: "web_search", status: "error" },
+      { text: "검토 · 2곳 고침", i18n: { key: "say.step.reviewFixed", params: { n: 2 } } },
+      { text: "", tool: "x", status: "done" },
+      { text: "모양이 어긋난 줄", tool: "x", status: "어긋남" },
+    ];
+    const views = storedStepViews(stored)!;
+    expect(views.map((row) => row.text)).toEqual(["내 수업: 수업 3개", "웹 검색 실패", "검토 · 2곳 고침"]);
+    expect(storedStepViews(undefined)).toBeUndefined();
+    expect(storedStepViews([])).toBeUndefined();
+    const lines = ["내 수업: 수업 3개", "웹 검색 실패", "검토 · 2곳 고침"];
+    const { unmount } = render(<ThinkingLine steps={lines} views={views} />);
+    screen.getByRole("button").click();
+    expect(await screen.findByText("내 수업: 수업 3개")).toBeInTheDocument();
+    unmount();
+    await i18n.changeLanguage("en");
+    const again = render(<ThinkingLine steps={lines} views={views} />);
+    screen.getByRole("button").click();
+    expect(await screen.findByText(`${i18n.t("owner:audit.tool.get_my_courses")}: Courses: 3`)).toBeInTheDocument();
+    expect(screen.getByText("Review · 2 fixed")).toBeInTheDocument();
+    again.unmount();
+    // 옛 대화(화면용 정보 없음): 「생각 과정 3단계」 한 줄만 보이고 한국어 줄은 펼쳐지지 않는다
+    render(<ThinkingLine steps={lines} />);
+    expect(screen.getByRole("button")).toBeDisabled();
+    expect(screen.getByRole("button")).toHaveTextContent(i18n.t("alter:steps.thinkingMany", { n: 3 }));
+    expect(document.body.textContent).not.toMatch(HANGUL);
   });
 
   it("ThinkingLine은 화면용 정보가 있으면 그것으로, 없으면 저장된 줄로 그린다", async () => {
@@ -170,8 +266,9 @@ describe("생각 과정 줄", () => {
     const { unmount } = render(<ThinkingLine steps={shownSteps(items)} views={items} live />);
     expect(screen.getByText(`${i18n.t("owner:audit.tool.get_my_courses")}: working…`)).toBeInTheDocument();
     unmount();
+    // 화면용 정보가 없는 한국어 줄은 일반 문구로 보인다
     render(<ThinkingLine steps={shownSteps(items)} live />);
-    expect(screen.getByText("내 수업 확인 중…")).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("alter:stepLine.working"))).toBeInTheDocument();
   });
 });
 
@@ -183,7 +280,9 @@ describe("Alter에 가는 기록", () => {
       { id: "a1", role: "assistant" as const, content: "카드를 확인해 주세요.", skill: "agent", thinking: keptSteps(items), confirmation: card },
       { id: "u2", role: "user" as const, content: DECIDE_FOR_ME_TEXT, skill: "agent" },
     ];
-    const withViews = base.map((msg) => (msg.role === "assistant" ? { ...msg, stepViews: items } : msg));
+    // 화면용 정보(stepViews)와 서버가 덧붙인 종류(카드 i18n)가 있어도 기록은 같다
+    const saidCard = { ...card, i18n: { title: { key: "say.title.batch", params: { n: 2 } } }, details: card.details.map((group) => ({ ...group, tool: "create_calendar_event", fields: group.fields.map((field) => ({ ...field, i18n: { value: { key: "say.value.schoolEvent", params: {} } } })) })) };
+    const withViews = base.map((msg) => (msg.role === "assistant" ? { ...msg, stepViews: items, confirmation: saidCard } : msg));
     const before = { agent: buildHistoryForSkill(base, "agent"), chat: buildHistoryForSkill(base, "chat") };
     expect(buildHistoryForSkill(withViews, "agent")).toEqual(before.agent);
     await i18n.changeLanguage("en");

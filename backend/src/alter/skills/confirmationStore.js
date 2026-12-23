@@ -132,7 +132,7 @@ export const noteDispatch = async (entry) => {
   await recordSkillAudit(entry);
 };
 
-export const issueCard = async ({ academyId, ctx, skillId, stage, request, summary, title, payload, summaryLimit, details }) => {
+export const issueCard = async ({ academyId, ctx, skillId, stage, request, summary, title, payload, summaryLimit, details, i18n }) => {
   const record = issueConfirmation({
     skillId,
     stage,
@@ -145,5 +145,5 @@ export const issueCard = async ({ academyId, ctx, skillId, stage, request, summa
   await saveRecord(academyId, record);
   // 계획을 건 카드면 "진행 중 작업" 사본을 만든다(#877).
   if (record.payload?.plan) await syncTask(academyId, record, record.payload.plan);
-  return publicConfirmation(record, { title, summary, details, ...(summaryLimit ? { summaryLimit } : {}) });
+  return publicConfirmation(record, { title, summary, details, ...(i18n ? { i18n } : {}), ...(summaryLimit ? { summaryLimit } : {}) });
 };

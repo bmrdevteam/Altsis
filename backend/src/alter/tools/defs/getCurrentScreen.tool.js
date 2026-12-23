@@ -18,6 +18,7 @@ const CUT_NOTE =
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { screenAdminFormSaved } from "../lib/adminForms.js";
+import { say } from "../../core/say.js";
 
 export default defineTool({
   name: "get_current_screen", mcp: "off", studentData: true, needsScreen: true,
@@ -57,7 +58,7 @@ export default defineTool({
       ...(saved?.links.length ? { links: saved.links } : {}),
       summary: `${summary || "현재 화면 정보가 없습니다."}${numberBlock}${groupBlock}${savedBlock}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
-      display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : "화면 정보 없음",
+      display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : say("say.display.noScreen").text,
       pageType: view.kind !== "general" ? view.kind : String(screen.pageType || "general"),
       pageData: data ? data.slice(0, PAGE_DATA_CHARS) : undefined,
       pageDataTruncated: data && data.length > PAGE_DATA_CHARS ? true : undefined,
