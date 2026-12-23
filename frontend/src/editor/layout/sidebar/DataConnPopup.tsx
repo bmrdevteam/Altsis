@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { repeatRowIndex } from "editor/parser/tableRepeat";
 import Button from "components/button/Button";
@@ -104,7 +105,7 @@ const DataConnPopup = (props: Props) => {
   const renderFieldSelect = (
     current: string,
     onChange: (next: string) => void,
-    emptyLabel = "필드 선택"
+    emptyLabel = i18n.t("editor:data.pickField")
   ) => {
     const options = withCurrentFieldOption(filterFieldOptions, current);
     return (
@@ -114,12 +115,12 @@ const DataConnPopup = (props: Props) => {
         disabled={!repeatBy}
         title={
           repeatBy
-            ? "테이블 반복 설정의 필드"
-            : "먼저 테이블 반복 설정을 선택하세요"
+            ? i18n.t("editor:data.repeatFields")
+            : i18n.t("editor:data.pickRepeatFirst")
         }
       >
         <option value="">
-          {repeatBy ? emptyLabel : "반복 설정 필요"}
+          {repeatBy ? emptyLabel : i18n.t("editor:data.needRepeat")}
         </option>
         {options.map((label) => (
           <option key={label} value={label}>
@@ -140,7 +141,7 @@ const DataConnPopup = (props: Props) => {
     >
       {FILTER_OPERATOR_OPTIONS.map((op) => (
         <option key={op.value} value={op.value}>
-          {op.label}
+          {i18n.t(op.label)}
         </option>
       ))}
     </select>
@@ -259,7 +260,7 @@ const DataConnPopup = (props: Props) => {
         style={{ height: "32px", marginTop: "8px" }}
         onClick={openPopup}
       >
-        데이터 연결
+        {i18n.t("editor:data.connect")}
       </Button>
       {tableBlockMenuPopup && (
         <Popup
@@ -270,7 +271,7 @@ const DataConnPopup = (props: Props) => {
               closePopup();
             }
           }}
-          title="데이터 연결"
+          title={i18n.t("editor:data.connect")}
           contentScroll
           closeBtn
           style={{ width: "800px" }}
@@ -331,14 +332,14 @@ const DataConnPopup = (props: Props) => {
               }}
               type="ghost"
             >
-              저장
+              {i18n.t("editor:c.save")}
             </Button>
           }
         >
           <div className={style.cell_data_conn_popup}>
             <div className={style.content}>
               <div className={style.select_data}>
-                <div className={style.title}>데이터 선택</div>
+                <div className={style.title}>{i18n.t("editor:data.pick")}</div>
                 <Tree>
                   {schools?.map((school: any) => {
                     return (
@@ -347,7 +348,7 @@ const DataConnPopup = (props: Props) => {
                         text={school.schoolName}
                         subItem={[
                           <TreeItem
-                            text="아카이브"
+                            text={i18n.t("editor:data.archive")}
                             key={"archive"}
                             subItem={archiveData[school._id]?.map(
                               (archive: any) => {
@@ -406,7 +407,7 @@ const DataConnPopup = (props: Props) => {
                             )}
                           />,
                           <TreeItem
-                            text="평가"
+                            text={i18n.t("editor:data.evaluation")}
                             key={"evaluation-1"}
                             subItem={[
                               <TreeItem
@@ -537,7 +538,7 @@ const DataConnPopup = (props: Props) => {
               </div>
               <div className={style.divider}></div>
               <div style={{ flex: "1 1 0", overflow: "hidden" }}>
-                <div className={style.title}>데이터 옵션</div>
+                <div className={style.title}>{i18n.t("editor:data.options")}</div>
                 <div
                   style={{
                     borderRadius: "4px",
@@ -551,7 +552,7 @@ const DataConnPopup = (props: Props) => {
                     key={`data-text-${selectedBlockId}-${selectedCellPosition?.row ?? 0}-${selectedCellPosition?.col ?? 0}-${tableBlockMenuPopup}`}
                     ref={textareaRef}
                     suppressContentEditableWarning
-                    placeholder="데이터 입력"
+                    placeholder={i18n.t("editor:data.input")}
                     className={style.text}
                     onKeyDown={(e) => {
                       const selection = window.getSelection();
@@ -665,7 +666,7 @@ const DataConnPopup = (props: Props) => {
                   </div>
                   <div key={`data-conn-options-${formEpoch}`}>
                     <div className={style.item}>
-                      <label>테이블 반복 설정</label>
+                      <label>{i18n.t("editor:data.repeat")}</label>
                       <select
                         name=""
                         id=""
@@ -679,7 +680,7 @@ const DataConnPopup = (props: Props) => {
                         }}
                       >
                         <option key={"none"} value="">
-                          없음
+                          {i18n.t("editor:c.none")}
                         </option>
                         {schools.map((s: any, i: number) => {
                           return archiveData[s._id]?.map(
@@ -702,14 +703,14 @@ const DataConnPopup = (props: Props) => {
                               key={`${s.schoolId}//evaluation`}
                               value={`${s.schoolId}//evaluation`}
                             >
-                              {`${s.schoolName}-평가`}
+                              {i18n.t("editor:data.evaluationOfTight", { school: s.schoolName })}
                             </option>
                           );
                         })}
                       </select>
                     </div>
                     <div className={style.item}>
-                      <label>테이블 반복 시작 행</label>
+                      <label>{i18n.t("editor:data.repeatStart")}</label>
 
                       <select
                         name=""
@@ -724,7 +725,7 @@ const DataConnPopup = (props: Props) => {
                             return (
                               <option key={index} value={index}>
                                 {getCurrentCellIndex().row === index
-                                  ? `${index + 1} - 현재 셀`
+                                  ? i18n.t("editor:data.currentCell", { n: index + 1 })
                                   : index + 1}
                               </option>
                             );
@@ -733,7 +734,7 @@ const DataConnPopup = (props: Props) => {
                       </select>
                     </div>
                     <div className={style.item}>
-                      <label>테이블 최대 행 갯수</label>
+                      <label>{i18n.t("editor:data.maxRows")}</label>
                       <input
                       type="range"
                       min="0"
@@ -755,7 +756,7 @@ const DataConnPopup = (props: Props) => {
                     </div>
                     <div className={style.filters}>
                       <label>
-                        AND 필터
+                        {i18n.t("editor:data.andFilter")}
                       </label>
                       {filters.map((value) => {
                         return (
@@ -779,7 +780,7 @@ const DataConnPopup = (props: Props) => {
                             {operatorNeedsValue(value.operator) && (
                               <input
                                 type="text"
-                                placeholder="값"
+                                placeholder={i18n.t("editor:c.value")}
                                 defaultValue={value.value}
                                 onChange={(e) => {
                                   updateFilterInRef(filtersRef, value.key, {
@@ -817,12 +818,12 @@ const DataConnPopup = (props: Props) => {
                           setFilters(filtersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <div className={style.orfilters}>
                       <label>
-                        OR 필터
+                        {i18n.t("editor:data.orFilter")}
                       </label>
                       {orFilters.map((value) => {
                         return (
@@ -846,7 +847,7 @@ const DataConnPopup = (props: Props) => {
                             {operatorNeedsValue(value.operator) && (
                               <input
                                 type="text"
-                                placeholder="값"
+                                placeholder={i18n.t("editor:c.value")}
                                 defaultValue={value.value}
                                 onChange={(e) => {
                                   updateFilterInRef(orFiltersRef, value.key, {
@@ -885,12 +886,12 @@ const DataConnPopup = (props: Props) => {
                           setOrFilters(orFiltersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <div className={style.cellfilters}>
                       <label>
-                        CELL 필터
+                        {i18n.t("editor:data.cellFilter")}
                       </label>
                       {cellFilters.map((value) => {
                         return (
@@ -918,7 +919,7 @@ const DataConnPopup = (props: Props) => {
                             {operatorNeedsValue(value.operator) && (
                               <input
                                 type="text"
-                                placeholder="값"
+                                placeholder={i18n.t("editor:c.value")}
                                 defaultValue={value.value}
                                 onChange={(e) => {
                                   updateFilterInRef(
@@ -936,7 +937,7 @@ const DataConnPopup = (props: Props) => {
                                 cell: next,
                               });
                               setCellFilters(cellFiltersRef.current.slice());
-                            }, "비울 필드")}
+                            }, i18n.t("editor:data.fieldToClear"))}
                             <span
                               className={style.icon}
                               onClick={() => {
@@ -968,11 +969,11 @@ const DataConnPopup = (props: Props) => {
                           setCellFilters(cellFiltersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                     <label>
-                        정렬
+                        {i18n.t("editor:data.sort")}
                       </label>
                     <div className={style.orders}>
                       {orders.map((value) => {
@@ -986,7 +987,7 @@ const DataConnPopup = (props: Props) => {
                             })}
                             <input
                               type="text"
-                              placeholder="우선순위 '/'로 구분하여 입력"
+                              placeholder={i18n.t("editor:data.priority")}
                               defaultValue={value.priority}
                               onChange={(e) => {
                                 updateFilterInRef(ordersRef, value.key, {
@@ -1002,8 +1003,8 @@ const DataConnPopup = (props: Props) => {
                                 });
                               }}
                             >
-                              <option value="asc">오름차순</option>
-                              <option value="desc">내림차순</option>
+                              <option value="asc">{i18n.t("editor:data.asc")}</option>
+                              <option value="desc">{i18n.t("editor:data.desc")}</option>
                             </select>
                             <span
                               className={style.icon}
@@ -1034,7 +1035,7 @@ const DataConnPopup = (props: Props) => {
                           setOrders(ordersRef.current.slice());
                         }}
                       >
-                        추가
+                        {i18n.t("editor:c.add")}
                       </div>
                     </div>
                   </div>

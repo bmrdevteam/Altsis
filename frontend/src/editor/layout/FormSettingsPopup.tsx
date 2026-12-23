@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import RoleToggles, { FormPermissionRole } from "components/formPermission/RoleToggles";
 import React, { useState, useEffect } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -70,7 +71,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
   const handleCopy = async () => {
     try {
       await FormAPI.CCopyForm({ params: { _id: formId } });
-      alert("복사되었습니다.");
+      alert(i18n.t("editor:form.copied"));
       navigate("/admin/forms");
     } catch (err) {
       ALERT_ERROR(err);
@@ -80,7 +81,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
   const handleArchive = async () => {
     try {
       await FormAPI.UArchiveForm({ params: { _id: formId } });
-      alert("보관되었습니다.");
+      alert(i18n.t("editor:form.archived"));
       navigate("/admin/forms");
     } catch (err) {
       ALERT_ERROR(err);
@@ -91,7 +92,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
     try {
       const { form } = await FormAPI.RForm({ params: { _id: formId } });
       objectDownloadAsJson(form);
-      alert("다운로드되었습니다.");
+      alert(i18n.t("editor:form.downloaded"));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -145,7 +146,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
   return (
     <Popup
       setState={setState}
-      title="양식 설정"
+      title={i18n.t("editor:form.settings")}
       closeBtn
       contentScroll
       style={{ maxWidth: "480px", width: "100%" }}
@@ -175,7 +176,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
                 color: activeTab === "general" ? "var(--accent-1)" : "var(--accent-3)",
               }}
             >
-              일반
+              {i18n.t("editor:form.tabGeneral")}
             </button>
             <button
               onClick={() => setActiveTab("permission")}
@@ -190,7 +191,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
                 color: activeTab === "permission" ? "var(--accent-1)" : "var(--accent-3)",
               }}
             >
-              권한
+              {i18n.t("editor:form.tabPermission")}
             </button>
           </div>
         )}
@@ -199,7 +200,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
           <>
             {/* Title */}
             <div style={{ marginBottom: "24px" }}>
-              <div style={{ fontWeight: 600, marginBottom: "8px" }}>제목</div>
+              <div style={{ fontWeight: 600, marginBottom: "8px" }}>{i18n.t("editor:form.title")}</div>
               <div style={{ display: "flex", gap: "8px" }}>
                 <Input
                   value={localTitle}
@@ -215,13 +216,13 @@ const FormSettingsPopup = ({ setState }: Props) => {
                     border: "1px solid var(--accent-4)",
                   }}
                 >
-                  적용
+                  {i18n.t("editor:c.apply")}
                 </Button>
               </div>
             </div>
 
             {/* Actions */}
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>작업</div>
+            <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("editor:form.actions")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <Button
                 type="ghost"
@@ -234,7 +235,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
                   justifyContent: "flex-start",
                 }}
               >
-                복사
+                {i18n.t("editor:c.copy")}
               </Button>
               <Button
                 type="ghost"
@@ -247,7 +248,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
                   justifyContent: "flex-start",
                 }}
               >
-                보관
+                {i18n.t("editor:form.archive")}
               </Button>
               <Button
                 type="ghost"
@@ -260,7 +261,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
                   justifyContent: "flex-start",
                 }}
               >
-                다운로드
+                {i18n.t("editor:c.download")}
               </Button>
             </div>
           </>
@@ -268,16 +269,16 @@ const FormSettingsPopup = ({ setState }: Props) => {
 
         {activeTab === "permission" && formType === "print" && (
           <>
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>기본 권한</div>
+            <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("editor:form.basePermission")}</div>
 
             <RoleToggles value={permissionView} onToggle={toggleRole} />
 
 
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>예외 사용자</div>
+            <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("editor:form.exceptions")}</div>
             <div style={{ display: "flex", gap: "8px", marginBottom: "16px", alignItems: "center" }}>
               <div style={{ flex: 1 }}>
                 <Autofill
-                  placeholder="사용자 검색"
+                  placeholder={i18n.t("editor:form.searchUser")}
                   style={{ borderRadius: "4px" }}
                   options={availableUsers.map((u: any) => ({
                     text: `${u.userName} / ${u.userId}`,
@@ -296,7 +297,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
             <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
               {permissionView.exceptions.length === 0 && (
                 <div style={{ color: "var(--accent-3)", padding: "8px 0", fontSize: "14px" }}>
-                  예외 사용자가 없습니다.
+                  {i18n.t("editor:form.noExceptions")}
                 </div>
               )}
               {permissionView.exceptions.map((exception) => (
@@ -331,13 +332,13 @@ const FormSettingsPopup = ({ setState }: Props) => {
                         color: "#fff",
                       }}
                     >
-                      {exception.isAllowed ? "허용" : "차단"}
+                      {i18n.t(exception.isAllowed ? "editor:form.allow" : "editor:form.block")}
                     </span>
                     <span
                       onClick={() => removeException(exception.userId)}
                       style={{ cursor: "pointer", color: "var(--accent-3)", fontSize: "14px" }}
                     >
-                      삭제
+                      {i18n.t("editor:c.delete")}
                     </span>
                   </div>
                 </div>

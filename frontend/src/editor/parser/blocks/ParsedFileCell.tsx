@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 // 보드 양식의 첨부 카드·미리보기 창을 그대로 재사용한다
@@ -64,13 +65,13 @@ const ImageThumb = ({
       className={style.thumb}
       onClick={onOpen}
       title={item.originalName}
-      aria-label={`${item.originalName} 크게 보기`}
+      aria-label={i18n.t("editor:fileCell.enlarge", { name: item.originalName })}
     >
       {url ? (
         <img src={url} alt={item.originalName} loading="lazy" />
       ) : (
         <span className={style.thumbStatus}>
-          {failed ? "불러오지 못함" : "불러오는 중…"}
+          {i18n.t(failed ? "editor:fileCell.loadFailed" : "editor:fileCell.loading")}
         </span>
       )}
     </button>
@@ -176,7 +177,7 @@ const ParsedFileCell = ({
                   type="button"
                   className={style.remove}
                   onClick={() => removeAt(index)}
-                  aria-label={`${item.originalName} 삭제`}
+                  aria-label={i18n.t("editor:fileCell.deleteOf", { name: item.originalName })}
                 >
                   ×
                 </button>
@@ -209,7 +210,7 @@ const ParsedFileCell = ({
             className={style.drop}
             role="button"
             tabIndex={0}
-            aria-label={accept === "image" ? "이미지 첨부" : "파일 첨부"}
+            aria-label={i18n.t(accept === "image" ? "editor:fileCell.attachImage" : "editor:fileCell.attachFile")}
             aria-disabled={uploading}
             onClick={() => !uploading && inputRef.current?.click()}
             onKeyDown={(e) => {
@@ -230,11 +231,10 @@ const ParsedFileCell = ({
             }}
           >
             {uploading
-              ? "업로드 중…"
-              : `${accept === "image" ? "🖼 이미지" : "📎 파일"}를 끌어 놓거나 클릭해 첨부`}
+              ? i18n.t("editor:fileCell.uploading")
+              : i18n.t(accept === "image" ? "editor:fileCell.dropImage" : "editor:fileCell.dropFile")}
             <span className={style.hint}>
-              최대 {max}개 · 20MB 이하
-              {items.length > 0 && ` · ${items.length}개 첨부됨`}
+              {i18n.t(items.length > 0 ? "editor:fileCell.hintN" : "editor:fileCell.hint", { max, n: items.length })}
             </span>
           </div>
         </>

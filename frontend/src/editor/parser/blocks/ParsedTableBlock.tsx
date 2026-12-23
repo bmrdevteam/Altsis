@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import _, { isArray, isNumber } from "lodash";
 import React from "react";
@@ -30,11 +31,7 @@ function readByCellKey(store: any, data: { id?: string; name?: string }) {
   return undefined;
 }
 
-function writeByCellId(
-  store: any,
-  data: { id?: string; name?: string },
-  value: any
-) {
+function writeByCellId(store: any, data: { id?: string; name?: string }, value: any) {
   if (!store || !data?.id) return;
   store[data.id] = value;
   // 예전 name 키에 남아 있던 값과 혼선되지 않도록 정리
@@ -304,7 +301,7 @@ const ParsedTableBlock = (props: Props) => {
           <div
             className={`${style.cell} ${style.input}`}
             style={{ textAlign: data.align }}
-            placeholder={data.placeholder ?? "입력"}
+            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
             contentEditable
             onClick={() => {}}
             defaultValue={inputValue}
@@ -332,7 +329,7 @@ const ParsedTableBlock = (props: Props) => {
         return props.auth === "edit" ? (
           <div
             className={`${style.cell} ${style.select}`}
-            placeholder={data.placeholder ?? "입력"}
+            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
           >
             <select
               style={{ textAlign: data.align, fontSize: data.fontSize }}
@@ -353,7 +350,7 @@ const ParsedTableBlock = (props: Props) => {
         ) : (
           <div
             className={`${style.cell} ${style.select}`}
-            placeholder={data.placeholder ?? "입력"}
+            placeholder={data.placeholder ?? i18n.t("editor:form.input")}
           >
             <select
               style={{ textAlign: data.align, fontSize: data.fontSize }}

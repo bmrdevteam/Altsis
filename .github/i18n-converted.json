@@ -206,7 +206,31 @@
     "frontend/src/components/markdown/canvas/CanvasEmbedView.tsx",
     "frontend/src/components/markdown/canvas/EmbedFullscreenOverlay.tsx",
     "frontend/src/components/markdown/extensions/externalEditReview.ts",
-    "frontend/src/components/markdown/extensions/inlineCheckbox.ts"
+    "frontend/src/components/markdown/extensions/inlineCheckbox.ts",
+    "frontend/src/editor/blocks/ChartBlock.tsx",
+    "frontend/src/editor/blocks/ImageBlock.tsx",
+    "frontend/src/editor/blocks/ParagraphBlock.tsx",
+    "frontend/src/editor/blocks/table/FileCell.tsx",
+    "frontend/src/editor/blocks/table/InputCell.tsx",
+    "frontend/src/editor/blocks/table/SelectCell.tsx",
+    "frontend/src/editor/chart/CartesianChart.tsx",
+    "frontend/src/editor/chart/ChartView.tsx",
+    "frontend/src/editor/chart/PieChart.tsx",
+    "frontend/src/editor/chart/RadarChart.tsx",
+    "frontend/src/editor/functions/useDataSourceCatalog.ts",
+    "frontend/src/editor/layout/BlockAddMenu.tsx",
+    "frontend/src/editor/layout/BlockDragHandle.tsx",
+    "frontend/src/editor/layout/FormSettingsPopup.tsx",
+    "frontend/src/editor/layout/Header.tsx",
+    "frontend/src/editor/layout/InlineToolbar.tsx",
+    "frontend/src/editor/layout/TitleEditor.tsx",
+    "frontend/src/editor/parser/blocks/ArchiveImage.tsx",
+    "frontend/src/editor/parser/tableRepeat.ts",
+    "frontend/src/editor/store/useEditorStore.ts",
+    "frontend/src/editor/layout/sidebar/panels/BlockPanel.tsx",
+    "frontend/src/editor/layout/sidebar/panels/ImagePanel.tsx",
+    "frontend/src/editor/layout/sidebar/panels/InputPanel.tsx",
+    "frontend/src/editor/layout/sidebar/panels/ChartPanel.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -356,6 +380,9 @@
       "{{}}.docx"
     ],
     "에디터: 낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔(editor:canvas.consoleOpen/Close(N), canvas.runErrorMore)": [
+      "🖼 이미지 첨부",
+      "📎 파일 첨부",
+      "{{}} (최대 {{}}개)",
       "콘솔 {{}}${logCount ?",
       "(외 {{}}개)"
     ]
