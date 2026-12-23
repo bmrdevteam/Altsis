@@ -56,6 +56,7 @@ import {
   syncRegistrationFormEvaluation,
   syncSeasonYearTerm,
 } from "../services/seasonFormValidation.js";
+import { fail, sentence } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.SeasonAPI
@@ -472,7 +473,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -568,7 +569,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ seasons });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -601,7 +602,7 @@ export const activate = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -632,7 +633,7 @@ export const inactivate = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -676,7 +677,7 @@ export const updatePeriod = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -745,7 +746,7 @@ export const updateCredits = async (req, res) => {
     logger.error(err.message);
     return res
       .status(err.status || 500)
-      .send({ message: err.status ? err.message : "서버 오류가 발생했습니다." });
+      .send(err.status ? { message: err.message } : sentence("serverError"));
   }
 };
 
@@ -813,7 +814,7 @@ export const updateBasic = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -855,7 +856,7 @@ export const updateClassrooms = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -906,7 +907,7 @@ export const updateSubjects = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -939,7 +940,7 @@ export const getFormUsage = async (req, res) => {
     return res.status(200).send({ usage });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -996,7 +997,7 @@ export const updateFormTimetable = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1053,7 +1054,7 @@ export const updateFormSyllabus = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1115,7 +1116,7 @@ export const updateFormEvaluation = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1177,7 +1178,7 @@ export const updatePermission = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1237,7 +1238,7 @@ export const addPermissionException = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1303,7 +1304,7 @@ export const removePermissionException = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1384,7 +1385,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1446,7 +1447,7 @@ export const updateAiSettings = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1481,17 +1482,12 @@ export const uploadAiReference = async (req, res) => {
       try {
         if (err) {
           if (err.code === "LIMIT_FILE_SIZE") {
-            return res
-              .status(400)
-              .send({ message: "파일 크기는 10MB를 초과할 수 없습니다." });
+            return fail(res, 400, "fileTooLarge", { mb: 10 });
           }
           if (err.code === "INVALID_FILE_TYPE") {
-            return res.status(400).send({
-              message:
-                "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다.",
-            });
+            return fail(res, 400, "aiRefFileTypeUnsupported");
           }
-          return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+          return fail(res, 500, "serverError");
         }
 
         if (!req.file) {
@@ -1535,7 +1531,7 @@ export const uploadAiReference = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1565,7 +1561,7 @@ export const downloadAiReference = async (req, res) => {
     return res.status(200).send({ url: preSignedUrl });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1609,6 +1605,6 @@ export const deleteAiReference = async (req, res) => {
     return res.status(200).send({ season });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
