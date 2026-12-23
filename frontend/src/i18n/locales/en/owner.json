@@ -17,7 +17,20 @@
     "createdUtc": "Created (UTC)",
     "updatedUtc": "Updated (UTC)",
     "schoolId": "School ID",
-    "schoolName": "School name"
+    "schoolName": "School name",
+    "year": "School year",
+    "term": "Season",
+    "name": "Name",
+    "grade": "Grade",
+    "userId": "User ID",
+    "userName": "User name",
+    "start": "Start",
+    "end": "End",
+    "download": "Download",
+    "role": "Role",
+    "group": "Group",
+    "auth": "Level",
+    "title": "Title"
   },
   "add": {
     "required": {
@@ -140,5 +153,152 @@
     "step1": "Deactivate the academy in the 'Academy' tab, then click 'Delete'.",
     "step2": "All data in the academy database is deleted and this cannot be undone.",
     "title": "Delete academy"
-  }
+  },
+  "season": {
+    "start": "Season start",
+    "end": "Season end",
+    "classroom": "Classroom",
+    "form": {
+      "evaluation": "Evaluation form",
+      "timetable": "Timetable form",
+      "syllabus": "Syllabus form",
+      "item": "Item",
+      "type": "Type",
+      "text": "Text",
+      "number": "Number",
+      "select": "Select +",
+      "evaluator": "Evaluator",
+      "teacherStudentView": "Teacher (visible to student)",
+      "unit": "Unit"
+    },
+    "homeroom": "Homeroom teacher",
+    "subHomeroom": "Assistant homeroom teacher"
+  },
+  "none": "None",
+  "role": {
+    "teacher": "Teacher",
+    "student": "Student"
+  },
+  "auth": {
+    "admin": "Admin",
+    "manager": "Manager",
+    "member": "Member"
+  },
+  "user": {
+    "noSchool": "*No school",
+    "addSchool": "Add",
+    "add": {
+      "idRequired": "Enter the ID",
+      "idInvalid": "The ID is not in a valid format",
+      "nameRequired": "Enter the name",
+      "nameInvalid": "The name is not in a valid format",
+      "passwordRequired": "Enter the password",
+      "passwordInvalid": "The password is not in a valid format",
+      "emailInvalid": "The email is not in a valid format",
+      "telInvalid": "The phone number is not in a valid format",
+      "snsInvalid": "The Google sign-in email is not in a valid format",
+      "title": "Create user",
+      "schoolAdmin": "Admin of this school",
+      "idHint": "4–20 letters and digits",
+      "nameHint": "2–20 letters, digits and Hangul",
+      "password": "Password",
+      "passwordHint": "8–26 characters with at least one special character (!@#$%^&*())",
+      "googleEmail": "Google sign-in email"
+    },
+    "schools": "Schools"
+  },
+  "backup": {
+    "needArray": "Upload a JSON array.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
+    "model": {
+      "schools": "Schools",
+      "users": "Users",
+      "archives": "Records",
+      "seasons": "Seasons",
+      "registrations": "Registrations",
+      "syllabuses": "Syllabuses",
+      "enrollments": "Enrollments",
+      "forms": "Forms",
+      "notifications": "Notifications"
+    },
+    "option": {
+      "schools": "schools (Schools)",
+      "users": "users (Users)",
+      "archives": "archives (Records)",
+      "seasons": "seasons (Seasons)",
+      "registrations": "registrations (Registrations)",
+      "syllabuses": "syllabuses (Syllabuses)",
+      "enrollments": "enrollments (Enrollments)",
+      "forms": "forms (Forms)",
+      "notifications": "notifications (Notifications)"
+    },
+    "slow": "This may take a while depending on the data size.",
+    "needJson": "Upload a JSON file.",
+    "backup": "+ Backup",
+    "restore": "+ Restore",
+    "confirmDelete": "Delete this backup?",
+    "backupTitle": "Back up academy data",
+    "select": "Select",
+    "modelName": "Model",
+    "note": "Note",
+    "creating": "Creating",
+    "restoreTitle": "Restore academy data",
+    "needFile": "Choose a file.",
+    "pickModel": "Model",
+    "changeFile": "Change file",
+    "pickFile": "Choose file",
+    "noFile": "No file selected.",
+    "restoring": "Restoring",
+    "sizeKb": "Size (KB)"
+  },
+  "plans": {
+    "krw": "₩{{amount}}",
+    "hint": {
+      "alt": "Billed by the number of active user accounts. When on, creating or reactivating accounts beyond the limit is blocked. Deactivate graduated or retired users in user management to exclude them from the count. When off, the limit is not enforced even if set. Unrelated to chat, boards and AI.",
+      "shift": "The boards, chat and public website module. When off, these three features are blocked. Files such as records and profiles can still be uploaded, but a storage limit still applies if set. Turning it on does not turn on boards, chat or the website; turn each on in its own tab.",
+      "ctrl": "The Alter (AI) module. When off, AI is blocked. When on, AI runs on the owner's default model, and the admin may also register their own key. The monthly Alt limit and usage count only the default model (own-key usage is excluded). 1 Alt = 10,000 tokens. Turning it off does not delete existing data."
+    },
+    "decrease": "Decrease by {{what}}",
+    "increase": "Increase by {{what}}",
+    "won": "KRW",
+    "moduleHint": "About the {{name}} module",
+    "turnOff": "Turn off {{name}}",
+    "turnOn": "Turn on {{name}}",
+    "usageOf": "{{name}} usage",
+    "seats": "{{n}} users",
+    "seatsLimit": "/ {{n}} users",
+    "altLimit": "/ {{n}} Alt · this month",
+    "perAlt": "per {{n}} Alt / month",
+    "confirmReset": "Reset this month's CTRL usage counter to 0?",
+    "reset": "Reset usage",
+    "breakdown": "Storage breakdown",
+    "itemCount": "{{n}} items",
+    "fileCount": "{{n}} files",
+    "inUse": "On",
+    "off": "Off",
+    "total": "Total",
+    "guideLabel": "About plans",
+    "guide": "ALT is the number of active user accounts (excluding the owner), SHIFT is the total file storage of the academy, and CTRL is this month's Alter usage (Alt). 1 Alt = 10,000 tokens. Limits can be set in steps of 1, and unit prices can differ per academy. An empty limit is not enforced.",
+    "alt": {
+      "desc": "Active user accounts · inactive (graduated or retired) excluded",
+      "per": "per 100 users",
+      "limit": "Active user limit",
+      "suffix": " users"
+    },
+    "noLimit": "No limit",
+    "shift": {
+      "desc": "Total file storage · gate for boards, chat and website",
+      "per": "per 100 GB",
+      "limit": "Storage limit"
+    },
+    "ctrl": {
+      "ownKey": "Using own API key · only default-model usage is counted",
+      "desc": "Default-model usage this month · 1 Alt = 10,000 tokens",
+      "noLimitMonth": "No limit · this month",
+      "unset": "No limit set · AI unavailable with the default key",
+      "limit": "Monthly Alt limit",
+      "coarse": "10k",
+      "resetAria": "Reset this month's CTRL usage"
+    }
+  },
+  "loading": "Loading..."
 }

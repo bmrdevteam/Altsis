@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useState, useEffect } from "react";
 
 // components
@@ -55,16 +56,16 @@ const Form = (props: Props) => {
       <>
         <div className={style.form} style={{ marginTop: "24px" }}>
           <div className={style.item}>
-            <div className={style.title}>시간표 양식</div>
+            <div className={style.title}>{i18n.t("owner:season.form.timetable")}</div>
 
             <Button type="ghost" disabled>
-              {formTimetable?.title ?? "없음"}
+              {formTimetable?.title ?? i18n.t("owner:none")}
             </Button>
           </div>
           <div className={style.item}>
-            <div className={style.title}>강의계획서 양식</div>
+            <div className={style.title}>{i18n.t("owner:season.form.syllabus")}</div>
             <Button type="ghost" disabled>
-              {formSyllabus?.title ?? "없음"}
+              {formSyllabus?.title ?? i18n.t("owner:none")}
             </Button>
           </div>
         </div>
@@ -80,7 +81,7 @@ const Form = (props: Props) => {
                 alignItems: "center",
               }}
             >
-              평가 양식
+              {i18n.t("owner:season.form.evaluation")}
             </div>
 
             <Table
@@ -89,26 +90,26 @@ const Form = (props: Props) => {
               header={[
                 {
                   type: "text",
-                  text: "평가 항목",
+                  text: i18n.t("owner:season.form.item"),
                   key: "label",
                 },
                 {
-                  text: "유형",
+                  text: i18n.t("owner:season.form.type"),
                   key: "type",
                   fontSize: "12px",
                   fontWeight: "600",
                   type: "status",
                   status: {
                     input: {
-                      text: "텍스트",
+                      text: i18n.t("owner:season.form.text"),
                       color: "#B33F00",
                     },
                     "input-number": {
-                      text: "숫자",
+                      text: i18n.t("owner:season.form.number"),
                       color: "#00B3AD",
                     },
                     select: {
-                      text: "선택 +",
+                      text: i18n.t("owner:season.form.select"),
                       color: "#8657ff",
                     },
                   },
@@ -116,22 +117,22 @@ const Form = (props: Props) => {
                   textAlign: "center",
                 },
                 {
-                  text: "평가자",
+                  text: i18n.t("owner:season.form.evaluator"),
                   key: "authOption",
                   fontSize: "12px",
                   fontWeight: "600",
                   type: "status",
                   status: {
                     editByTeacher: {
-                      text: "선생님",
+                      text: i18n.t("owner:role.teacher"),
                       color: "red",
                     },
                     editByStudent: {
-                      text: "학생",
+                      text: i18n.t("owner:role.student"),
                       color: "blue",
                     },
                     editByTeacherAndStudentCanView: {
-                      text: "선생님(학생 조회 가능)",
+                      text: i18n.t("owner:season.form.teacherStudentView"),
                       color: "purple",
                     },
                   },
@@ -139,18 +140,18 @@ const Form = (props: Props) => {
                   textAlign: "center",
                 },
                 {
-                  text: "평가단위",
+                  text: i18n.t("owner:season.form.unit"),
                   key: "combineBy",
                   fontSize: "12px",
                   fontWeight: "600",
                   type: "status",
                   status: {
                     term: {
-                      text: "학기",
+                      text: i18n.t("owner:col.term"),
                       color: "green",
                     },
                     year: {
-                      text: "학년도",
+                      text: i18n.t("owner:col.year"),
                       color: "gray",
                     },
                   },

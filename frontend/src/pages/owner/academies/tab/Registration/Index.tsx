@@ -27,6 +27,8 @@
  *
  */
 
+import i18n from "i18n";
+import { ownerTab } from "pages/owner/academies/ownerTabs";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -107,22 +109,22 @@ const Registration = (props: Props) => {
             width: "96px",
           },
           {
-            text: "학교 ID",
+            text: i18n.t("owner:col.schoolId"),
             key: "schoolId",
             type: "text",
           },
           {
-            text: "학교 이름",
+            text: i18n.t("owner:col.schoolName"),
             key: "schoolName",
             type: "text",
           },
           {
-            text: "학년도",
+            text: i18n.t("owner:col.year"),
             key: "year",
             type: "text",
           },
           {
-            text: "학기",
+            text: i18n.t("owner:col.term"),
             key: "term",
             type: "text",
           },
@@ -134,14 +136,14 @@ const Registration = (props: Props) => {
             whiteSpace: "pre",
           },
           {
-            text: "이름",
+            text: i18n.t("owner:col.name"),
             key: "userName",
             type: "text",
             textAlign: "center",
             whiteSpace: "pre",
           },
           {
-            text: "학년",
+            text: i18n.t("owner:col.grade"),
             key: "grade",
             type: "text",
             textAlign: "center",
@@ -149,7 +151,7 @@ const Registration = (props: Props) => {
           },
 
           {
-            text: "자세히",
+            text: i18n.t("owner:col.detail"),
             key: "detail",
             type: "button",
             onClick: (e: any) => {
@@ -179,11 +181,7 @@ const Registration = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": (
-                <Basic academyId={academyId} registrationData={doc} />
-              ),
-            }}
+            items={[ownerTab("basic", <Basic academyId={academyId} registrationData={doc} />)]}
             align={"flex-start"}
           />
         </Popup>

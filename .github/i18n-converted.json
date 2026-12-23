@@ -178,7 +178,20 @@
     "frontend/src/pages/owner/academies/tab/SiteSettings/Index.tsx",
     "frontend/src/pages/owner/academies/tab/EmailSettings/Index.tsx",
     "frontend/src/pages/owner/academies/tab/Remove/Index.tsx",
-    "frontend/src/pages/owner/academies/tab/School/Index.tsx"
+    "frontend/src/pages/owner/academies/tab/School/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Registration/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Registration/tab/Basic.tsx",
+    "frontend/src/pages/owner/academies/tab/Season/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Season/tab/Basic.tsx",
+    "frontend/src/pages/owner/academies/tab/Season/tab/Classroom.tsx",
+    "frontend/src/pages/owner/academies/tab/Season/tab/Form.tsx",
+    "frontend/src/pages/owner/academies/tab/Season/tab/User.tsx",
+    "frontend/src/pages/owner/academies/tab/User/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/User/tab/Basic.tsx",
+    "frontend/src/pages/owner/academies/tab/User/popup/Add.tsx",
+    "frontend/src/pages/owner/academies/tab/Backup/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Plans/Index.tsx",
+    "frontend/src/pages/owner/academies/tab/Plans/planPricing.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -352,10 +365,17 @@
       "), 이메일: (",
       "), 백업:",
       ", 삭제:",
-      "/owner/academies/{{}}#학교"
+      "/owner/academies/{{}}#학교",
+      ", 교과목:",
+      ", 강의실:",
+      ", 양식:"
     ],
     "태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침(owner:*) — 화면 글자는 같음": [
       "를 찾을 수 없습니다"
+    ],
+    "값 둘을 변수 하나로 넘김(owner:plans.decrease, plans.increase의 {{what}}) — 화면 글자는 같음": [
+      "{{}}{{}} 줄이기",
+      "{{}}{{}} 늘리기"
     ]
   }
 }
