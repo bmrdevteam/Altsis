@@ -239,5 +239,155 @@
     "alterOpenWorking": "Alter 열기 (작업 진행 중)",
     "alterOpenNew": "Alter 열기 (새 결과)",
     "alterOpen": "Alter 열기"
+  },
+  "ui": {
+    "ai": {
+      "remain": "남은 {{n}}%",
+      "today": "오늘",
+      "exceeded": "한도 초과",
+      "aria": "오늘 AI Alt 사용률"
+    },
+    "colorPick": "색상 선택",
+    "loading": "로딩중",
+    "palette": {
+      "placeholder": "검색...",
+      "recent": "최근 검색",
+      "clear": "지우기",
+      "page": "페이지",
+      "user": "사용자",
+      "post": "게시물",
+      "course": "수업",
+      "searching": "검색 중...",
+      "none": "검색 결과가 없습니다",
+      "move": "이동",
+      "select": "선택",
+      "close": "닫기",
+      "quick": "빠른 이동"
+    },
+    "role": {
+      "student": "학생",
+      "teacher": "교사",
+      "parents": "학부모",
+      "parent": "학부모",
+      "admin": "관리자"
+    },
+    "date": {
+      "filter": "날짜 필터",
+      "today": "오늘",
+      "week": "이번 주",
+      "month": "이번 달",
+      "start": "시작일",
+      "end": "종료일",
+      "reset": "초기화"
+    },
+    "error": {
+      "log": "화면 오류",
+      "title": "이 화면을 그리지 못했습니다.",
+      "desc": "잠시 뒤 새로고침하거나 메뉴에서 다시 열어 주세요. 계속되면 관리자에게 알려 주세요.",
+      "refresh": "새로고침"
+    },
+    "defaultPermission": "기본 권한",
+    "material": {
+      "search": "키워드 검색",
+      "searchAria": "자료 검색",
+      "kindAria": "종류",
+      "deleteConfirm": "이 파일을 삭제하시겠습니까?",
+      "title": "자료",
+      "scopeAria": "범위",
+      "all": "전체",
+      "loading": "불러오는 중...",
+      "none": "자료가 없습니다",
+      "more": "더 보기",
+      "copied": "링크를 복사했습니다",
+      "myResponse": "내 응답",
+      "goTo": "{{where}}(으)로 이동",
+      "copiedShort": "복사됨",
+      "copyLink": "링크 복사",
+      "copyLinkAria": "{{name}} 링크 복사",
+      "export": "내보내기",
+      "exportAria": "{{name}} 내보내기",
+      "delete": "삭제",
+      "deleteAria": "{{name}} 삭제",
+      "kind": {
+        "all": "전체",
+        "response": "내 응답",
+        "file": "파일",
+        "image": "이미지",
+        "pdf": "PDF",
+        "doc": "문서",
+        "sheet": "표",
+        "slide": "발표",
+        "other": "기타"
+      },
+      "home": {
+        "board": "이 보드",
+        "room": "이 채팅방"
+      }
+    },
+    "merge": {
+      "keyword": "키워드 검색",
+      "detail": "세부 필터",
+      "reset": "초기화",
+      "respondent": "응답자",
+      "search": "검색...",
+      "date": "날짜 필터"
+    },
+    "table": {
+      "schoolName": "학교명",
+      "delete": "삭제",
+      "apply": "적용",
+      "filter": "필터",
+      "clear": "지우기",
+      "add": "추가",
+      "csv": "csv 다운로드",
+      "json": "json 다운로드",
+      "searchOf": "{{name}} 검색",
+      "search": "검색",
+      "name": "이름",
+      "courseSearch": "수업명, 과목, 교사, 강의실, 시간 검색",
+      "viewAll": "전체 보기",
+      "view10": "10개씩 보기",
+      "view50": "50개씩 보기",
+      "view100": "100개씩 보기",
+      "view200": "200개씩 보기",
+      "csvDownload": "CSV로 다운로드",
+      "jsonDownload": "JSON으로 다운로드",
+      "deleteConfirm": "정말 삭제하시겠습니까?",
+      "drag": "드래그하여 순서 변경",
+      "dragDisabled": "검색·정렬 중에는 순서를 바꿀 수 없습니다",
+      "tryOther": "다른 낱말로 찾아보세요.",
+      "clearSearch": "검색 지우기"
+    },
+    "time": {
+      "aria": "시간",
+      "ampmAria": "오전 오후",
+      "am": "오전",
+      "pm": "오후",
+      "hour": "시",
+      "minute": "분",
+      "pick": "시간 선택"
+    },
+    "active": {
+      "all": "전체",
+      "active": "활성",
+      "inactive": "비활성",
+      "noneSelected": "선택된 사용자가 없습니다.",
+      "confirmOn": "선택한 {{n}}명을 활성화할까요?\n활성 사용자 수(과금 기준)에 다시 포함됩니다.",
+      "confirmOff": "선택한 {{n}}명을 비활성화할까요?\n로그인할 수 없게 되고 활성 사용자 수(과금 기준)에서 빠집니다. 기록은 남습니다.",
+      "filterAria": "계정 상태 필터",
+      "deactivate": "선택 비활성화",
+      "activate": "선택 활성화",
+      "column": "상태",
+      "skip": {
+        "OWNER": "소유자 계정",
+        "SELF": "본인 계정",
+        "NOT_FOUND": "찾을 수 없는 계정"
+      },
+      "doneOn": "{{n}}명을 활성화했습니다.",
+      "doneOff": "{{n}}명을 비활성화했습니다.",
+      "noneOn": "활성화할 사용자가 없습니다. (이미 활성화된 상태일 수 있습니다)",
+      "noneOff": "비활성화할 사용자가 없습니다. (이미 비활성화된 상태일 수 있습니다)",
+      "skipped": "{{what}} {{n}}명은 바꾸지 않았습니다."
+    }
   }
 }

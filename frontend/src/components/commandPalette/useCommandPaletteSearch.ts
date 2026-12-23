@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -11,12 +12,9 @@ const STORAGE_KEY = "commandPaletteRecent";
 const MAX_RECENT = 5;
 const MAX_RESULTS_PER_CATEGORY = 5;
 
-const roleLabel: Record<string, string> = {
-  student: "학생",
-  teacher: "교사",
-  parents: "학부모",
-  admin: "관리자",
-};
+/** 역할 이름. 화면 언어를 따른다. */
+const roleName = (role: string): string =>
+  role === "student" || role === "teacher" || role === "parents" || role === "admin" ? i18n.t(`common:ui.role.${role}`) : role;
 
 export function getRecentSearches(): RecentItem[] {
   try {
@@ -107,7 +105,7 @@ const useCommandPaletteSearch = (query: string) => {
     if (!currentSeason?.registrations) return [];
 
     return currentSeason.registrations.map((reg) => {
-      const role = reg.role ? roleLabel[reg.role] || reg.role : "";
+      const role = reg.role ? roleName(reg.role) : "";
       const parts = [role, reg.grade, reg.group].filter(Boolean);
 
       return {
@@ -230,7 +228,7 @@ const useCommandPaletteSearch = (query: string) => {
       if (pageItems.length > 0) {
         groups.push({
           category: "page",
-          label: "빠른 이동",
+          label: i18n.t("common:ui.palette.quick"),
           items: pageItems,
         });
       }
@@ -245,7 +243,7 @@ const useCommandPaletteSearch = (query: string) => {
     if (filteredPages.length > 0) {
       groups.push({
         category: "page",
-        label: "페이지",
+        label: i18n.t("common:ui.palette.page"),
         items: filteredPages,
       });
     }
@@ -262,7 +260,7 @@ const useCommandPaletteSearch = (query: string) => {
     if (filteredUsers.length > 0) {
       groups.push({
         category: "user",
-        label: "사용자",
+        label: i18n.t("common:ui.palette.user"),
         items: filteredUsers,
       });
     }
@@ -272,7 +270,7 @@ const useCommandPaletteSearch = (query: string) => {
     if (limitedCourses.length > 0) {
       groups.push({
         category: "course",
-        label: "수업",
+        label: i18n.t("common:ui.palette.course"),
         items: limitedCourses,
       });
     }
@@ -282,7 +280,7 @@ const useCommandPaletteSearch = (query: string) => {
     if (limitedPosts.length > 0) {
       groups.push({
         category: "post",
-        label: "게시물",
+        label: i18n.t("common:ui.palette.post"),
         items: limitedPosts,
       });
     }

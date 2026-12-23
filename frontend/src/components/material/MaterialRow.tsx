@@ -2,6 +2,7 @@
  * 자료 목록의 한 줄(#2386). 보드 활동·문서 탭의 카드 줄과 같은 틀이다:
  * 왼쪽에 유형 아이콘(이미지는 그 그림), 이름, 그 아래에 위치(누르면 그곳으로 간다), 맨 아래에 사람·날짜·크기.
  */
+import i18n from "i18n";
 import { useState } from "react";
 import Svg from "assets/svg/Svg";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
@@ -69,7 +70,7 @@ const MaterialRow = ({
   const thumbnail = thumbnailFailed ? undefined : item.thumbnailUrl;
   const where = locationParts(item, wide).join(" › ");
   const details = [
-    item.kind === "response" ? "내 응답" : item.person,
+    item.kind === "response" ? i18n.t("common:ui.material.myResponse") : item.person,
     formatDate(item.date, item.kind === "response"),
     formatSize(item.size),
   ].filter(Boolean);
@@ -130,7 +131,7 @@ const MaterialRow = ({
             <button
               type="button"
               className={`${style.location} ${style.locationLink}`}
-              title={`${where}(으)로 이동`}
+              title={i18n.t("common:ui.material.goTo", { where })}
               onClick={act(onOpenSource)}
             >
               {place}
@@ -147,8 +148,8 @@ const MaterialRow = ({
             <button
               type="button"
               className={boardStyle.formCardIconBtn}
-              title={copied ? "복사됨" : "링크 복사"}
-              aria-label={`${item.name} 링크 복사`}
+              title={copied ? i18n.t("common:ui.material.copiedShort") : i18n.t("common:ui.material.copyLink")}
+              aria-label={i18n.t("common:ui.material.copyLinkAria", { name: item.name })}
               onClick={act(onCopyLink)}
             >
               <Svg
@@ -162,8 +163,8 @@ const MaterialRow = ({
             <button
               type="button"
               className={boardStyle.formCardIconBtn}
-              title="내보내기"
-              aria-label={`${item.name} 내보내기`}
+              title={i18n.t("common:ui.material.export")}
+              aria-label={i18n.t("common:ui.material.exportAria", { name: item.name })}
               onClick={act(onExport)}
             >
               <Svg type="download" width="20px" height="20px" />
@@ -173,8 +174,8 @@ const MaterialRow = ({
             <button
               type="button"
               className={boardStyle.formCardIconBtn}
-              title="삭제"
-              aria-label={`${item.name} 삭제`}
+              title={i18n.t("common:ui.material.delete")}
+              aria-label={i18n.t("common:ui.material.deleteAria", { name: item.name })}
               onClick={act(onHide)}
             >
               <Svg type="trash" width="20px" height="20px" />

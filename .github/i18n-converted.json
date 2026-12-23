@@ -134,7 +134,25 @@
     "frontend/src/layout/navbar/RoomSettings.tsx",
     "frontend/src/layout/navbar/InviteUsers.tsx",
     "frontend/src/layout/navbar/NewChat.tsx",
-    "frontend/src/layout/navbar/Alter.tsx"
+    "frontend/src/layout/navbar/Alter.tsx",
+    "frontend/src/components/ai/AiUsageBar.tsx",
+    "frontend/src/components/colorPicker/ColorPicker.tsx",
+    "frontend/src/components/loading/Loading.tsx",
+    "frontend/src/components/commandPalette/CommandPalette.tsx",
+    "frontend/src/components/commandPalette/useCommandPaletteSearch.ts",
+    "frontend/src/components/dateRangeFilter/DateRangeFilterDropdown.tsx",
+    "frontend/src/components/errorBoundary/RouteErrorBoundary.tsx",
+    "frontend/src/components/material/MaterialFilterBar.tsx",
+    "frontend/src/components/material/MaterialList.tsx",
+    "frontend/src/components/material/MaterialRow.tsx",
+    "frontend/src/components/material/materialView.ts",
+    "frontend/src/components/mergeFilter/MergeStyleFilterBar.tsx",
+    "frontend/src/components/table/Table.tsx",
+    "frontend/src/components/tableV2/Table.tsx",
+    "frontend/src/components/timePicker/TimePicker.tsx",
+    "frontend/src/components/timePicker/timeValue.ts",
+    "frontend/src/components/userActivation/UserActiveControls.tsx",
+    "frontend/src/components/userActivation/userActivation.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -243,7 +261,11 @@
       "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?",
       "{{}} {{}}개 더 보기",
       "{{}} {{}}명{{}}",
-      ", 내 리액션"
+      ", 내 리액션",
+      "활성화",
+      "비활성화",
+      "{{}}명을 {{}}했습니다.",
+      "{{}}할 사용자가 없습니다. (이미 {{}}된 상태일 수 있습니다)"
     ],
     "CSV 파일 형식(화면 문구 아님): 설문 결과 CSV의 글자를 pages/boards/survey/surveyCsv.ts로 옮김": [
       "응답자",
@@ -260,6 +282,10 @@
       "이름",
       "강의실",
       "제목"
+    ],
+    "코드의 줄 바꿈 표시(\\n)가 사전에서는 진짜 줄 바꿈 — 화면 글자는 같고 테스트가 지킴(common:ui.active.confirmOn/Off)": [
+      "선택한 {{}}명을 활성화할까요?\\n활성 사용자 수(과금 기준)에 다시 포함됩니다.",
+      "선택한 {{}}명을 비활성화할까요?\\n로그인할 수 없게 되고 활성 사용자 수(과금 기준)에서 빠집니다. 기록은 남습니다."
     ]
   }
 }

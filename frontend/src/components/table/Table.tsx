@@ -4,8 +4,8 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useState } from "react";
-
 import useOutsideClick from "hooks/useOutsideClick";
 import Button from "../button/Button";
 import style from "./table.module.scss";
@@ -86,7 +86,7 @@ const TableFilterItem = () => {
   return (
     <div className={style.item}>
       <div onClick={outsideClick.handleOnClick}>
-        <span className={style.emphasis}>학교명</span>
+        <span className={style.emphasis}>{i18n.t("common:ui.table.schoolName")}</span>
         <span>&gt;</span>
         <span className={`${style.emphasis} ${style.number}`}>100</span>
       </div>
@@ -96,7 +96,7 @@ const TableFilterItem = () => {
       {outsideClick.active && (
         <div className={style.filter_editor} ref={outsideClick.RefObject}>
           <div>
-            <span className={style.edit_emphasis}>학교명</span>
+            <span className={style.edit_emphasis}>{i18n.t("common:ui.table.schoolName")}</span>
             <span>&gt;</span>
             <span className={`${style.edit_emphasis} ${style.number}`}>
               100
@@ -111,7 +111,7 @@ const TableFilterItem = () => {
                 borderRadius: "4px",
               }}
             >
-              삭제
+              {i18n.t("common:ui.table.delete")}
             </Button>
             <Button
               type="hover"
@@ -121,7 +121,7 @@ const TableFilterItem = () => {
                 borderRadius: "4px",
               }}
             >
-              적용
+              {i18n.t("common:ui.table.apply")}
             </Button>
           </div>
         </div>
@@ -159,7 +159,7 @@ const TableControls = (props: { selectedItems: any[]; data: any }) => {
         </div> */}
         {/* {outsideClickForFilter.active && (
           <div className={style.filters}>
-            <div>필터</div>
+            <div>{i18n.t("common:ui.table.filter")}</div>
             <div className={style.item}>
               <div className={style.content}>
                 <span style={{ flex: "1 1 0" }}>item1</span>
@@ -180,12 +180,12 @@ const TableControls = (props: { selectedItems: any[]; data: any }) => {
             <div className={style.cons}>
               <div>
                 <Button type="hover" style={{ borderRadius: "4px" }}>
-                  지우기
+                  {i18n.t("common:ui.table.clear")}
                 </Button>
               </div>
               <div>
                 <Button type="hover" style={{ borderRadius: "4px" }}>
-                  추가
+                  {i18n.t("common:ui.table.add")}
                 </Button>
               </div>
             </div>
@@ -207,7 +207,7 @@ const TableControls = (props: { selectedItems: any[]; data: any }) => {
                 objectDownloadAsCSV(props.data);
               }}
             >
-              csv 다운로드
+              {i18n.t("common:ui.table.csv")}
             </div>
             <div
               className={style.item}
@@ -215,7 +215,7 @@ const TableControls = (props: { selectedItems: any[]; data: any }) => {
                 objectDownloadAsJson(props.data);
               }}
             >
-              json 다운로드
+              {i18n.t("common:ui.table.json")}
             </div>
           </div>
         )}
@@ -259,7 +259,7 @@ const TableSearch = ({
         className={style.input}
         type="text"
         value={searchValue}
-        placeholder={searchKeyName ? `${searchKeyName} 검색` : "검색"}
+        placeholder={searchKeyName ? i18n.t("common:ui.table.searchOf", { name: searchKeyName }) : i18n.t("common:ui.table.search")}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             search.addFilterItem({
@@ -297,7 +297,7 @@ const TableSearch = ({
       align: "center",
     },
     { 
-      text: "이름",
+      text: i18n.t("common:ui.table.name"),
       key: "userName",
       type: "string",
       align: "right" 

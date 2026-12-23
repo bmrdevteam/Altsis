@@ -1,6 +1,7 @@
 /**
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
+import i18n from "i18n";
 import { BOARD_TAB } from "utils/boardTabs";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 import {
@@ -24,22 +25,14 @@ export const FILE_TYPES: TMaterialFileType[] = [
   "other",
 ];
 
-export const KIND_LABELS: Record<TKindFilter, string> = {
-  all: "전체",
-  response: "내 응답",
-  file: "파일",
-  image: "이미지",
-  pdf: "PDF",
-  doc: "문서",
-  sheet: "표",
-  slide: "발표",
-  other: "기타",
-};
+/** 주소에서 받는 종류 값 전부 */
+const ALL_KINDS: TKindFilter[] = ["all", "response", "file", ...FILE_TYPES];
 
-export const HOME_LABELS: Record<TMaterialHome["scope"], string> = {
-  board: "이 보드",
-  room: "이 채팅방",
-};
+/** 종류 이름. 화면 언어를 따른다. */
+export const kindLabel = (kind: TKindFilter): string => i18n.t(`common:ui.material.kind.${kind}`);
+
+/** 범위 이름(이 보드 / 이 채팅방) */
+export const homeLabel = (scope: TMaterialHome["scope"]): string => i18n.t(`common:ui.material.home.${scope}`);
 
 /**
  * 고를 수 있는 종류. 파일은 유형별로 고른다. 채팅방에는 파일만 있어 「내 응답」이 없다.
@@ -178,7 +171,7 @@ export const readFilter = (search: string): TMaterialFilter => {
   const kind = params.get(FILTER_PARAMS.kind) as TKindFilter | null;
   return {
     wide: params.get(FILTER_PARAMS.wide) === "all",
-    kind: kind && kind in KIND_LABELS ? kind : "all",
+    kind: kind && ALL_KINDS.includes(kind) ? kind : "all",
     q: params.get(FILTER_PARAMS.q) || "",
   };
 };

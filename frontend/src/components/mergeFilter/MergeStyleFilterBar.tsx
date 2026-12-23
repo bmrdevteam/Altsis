@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import useOutsideClick from "hooks/useOutsideClick";
 import Svg from "assets/svg/Svg";
 import DateRangeFilterDropdown, {
@@ -28,7 +29,7 @@ type Props = {
 const MergeStyleFilterBar = ({
   keyword,
   onKeywordChange,
-  keywordPlaceholder = "키워드 검색",
+  keywordPlaceholder = i18n.t("common:ui.merge.keyword"),
   textFilters,
   onTextFilterChange,
   dateFilters,
@@ -55,7 +56,7 @@ const MergeStyleFilterBar = ({
         <input
           className={style.mergeSearchInput}
           type="search"
-          aria-label="키워드 검색"
+          aria-label={i18n.t("common:ui.merge.keyword")}
           placeholder={keywordPlaceholder}
           value={keyword}
           onChange={(e) => onKeywordChange(e.target.value)}
@@ -68,8 +69,8 @@ const MergeStyleFilterBar = ({
             ? style.mergeFilterBtnActive
             : ""
         }`}
-        title="세부 필터"
-        aria-label="세부 필터"
+        title={i18n.t("common:ui.merge.detail")}
+        aria-label={i18n.t("common:ui.merge.detail")}
         aria-expanded={filterMenu.active}
         onClick={() => filterMenu.setActive(!filterMenu.active)}
       >
@@ -78,23 +79,23 @@ const MergeStyleFilterBar = ({
       {filterMenu.active && (
         <div className={style.mergeFilterPanel}>
           <div className={style.mergeFilterPanelHeader}>
-            <span>세부 필터</span>
+            <span>{i18n.t("common:ui.merge.detail")}</span>
             {hasAnyFilter && (
               <button
                 type="button"
                 className={style.mergeFilterReset}
                 onClick={onClear}
               >
-                초기화
+                {i18n.t("common:ui.merge.reset")}
               </button>
             )}
           </div>
           {showRespondentFilter && (
             <div className={style.mergeFilterRow}>
-              <label className={style.mergeFilterLabel}>응답자</label>
+              <label className={style.mergeFilterLabel}>{i18n.t("common:ui.merge.respondent")}</label>
               <input
                 className={style.mergeFilterFieldInput}
-                placeholder="검색..."
+                placeholder={i18n.t("common:ui.merge.search")}
                 value={textFilters[respondentFilterKey] || ""}
                 onChange={(e) =>
                   onTextFilterChange(respondentFilterKey, e.target.value)
@@ -110,12 +111,12 @@ const MergeStyleFilterBar = ({
                   compact
                   value={dateFilters[field.key] || { from: "", to: "" }}
                   onChange={(range) => onDateFilterChange(field.key, range)}
-                  placeholder="날짜 필터"
+                  placeholder={i18n.t("common:ui.merge.date")}
                 />
               ) : (
                 <input
                   className={style.mergeFilterFieldInput}
-                  placeholder="검색..."
+                  placeholder={i18n.t("common:ui.merge.search")}
                   value={textFilters[field.key] || ""}
                   onChange={(e) =>
                     onTextFilterChange(field.key, e.target.value)

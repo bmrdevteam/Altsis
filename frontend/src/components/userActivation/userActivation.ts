@@ -2,6 +2,7 @@
  * 사용자 계정 활성화 — 화면 공용 순수 함수
  * (관리자 사용자 관리 · 소유자 아카데미 사용자 탭)
  */
+import i18n from "i18n";
 import type { TTableHeader } from "components/tableV2/Table";
 
 export type TActiveFilter = "all" | "active" | "inactive";
@@ -56,25 +57,20 @@ export const withActiveStatus = <T extends TActiveFlag>(user: T) => ({
   activeStatus: isUserActive(user) ? "active" : "inactive",
 });
 
-export const ACTIVE_STATUS_COLUMN: TTableHeader = {
-  text: "상태",
+/** 표의 상태 열. 이름은 화면 언어를 따르므로 그릴 때 부른다. */
+export const activeStatusColumn = (): TTableHeader => ({
+  text: i18n.t("common:ui.active.column"),
   key: "activeStatus",
   type: "status",
   textAlign: "center",
   fontSize: "12px",
   fontWeight: "600",
   status: {
-    active: { text: "활성", color: "green" },
-    inactive: { text: "비활성", color: "gray" },
+    active: { text: i18n.t("common:ui.active.active"), color: "green" },
+    inactive: { text: i18n.t("common:ui.active.inactive"), color: "gray" },
   },
   width: "80px",
-};
-
-const SKIP_LABEL: Record<TActivationSkip["reason"], string> = {
-  OWNER: "소유자 계정",
-  SELF: "본인 계정",
-  NOT_FOUND: "찾을 수 없는 계정",
-};
+});
 
 /** 결과 안내 문구 */
 export const describeActivationResult = (
@@ -82,11 +78,10 @@ export const describeActivationResult = (
   updatedCount: number,
   skipped: TActivationSkip[]
 ) => {
-  const action = isActive ? "활성화" : "비활성화";
   const lines = [
     updatedCount > 0
-      ? `${updatedCount}명을 ${action}했습니다.`
-      : `${action}할 사용자가 없습니다. (이미 ${action}된 상태일 수 있습니다)`,
+      ? i18n.t(isActive ? "common:ui.active.doneOn" : "common:ui.active.doneOff", { n: updatedCount })
+      : i18n.t(isActive ? "common:ui.active.noneOn" : "common:ui.active.noneOff"),
   ];
   const byReason = new Map<string, number>();
   for (const skip of skipped) {
@@ -94,7 +89,7 @@ export const describeActivationResult = (
   }
   byReason.forEach((count, reason) => {
     lines.push(
-      `${SKIP_LABEL[reason as TActivationSkip["reason"]] || reason} ${count}명은 바꾸지 않았습니다.`
+      i18n.t("common:ui.active.skipped", { what: i18n.exists(`common:ui.active.skip.${reason}`) ? i18n.t(`common:ui.active.skip.${reason}` as "common:ui.active.skip.OWNER") : reason, n: count })
     );
   });
   return lines.join("\n");

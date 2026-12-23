@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, {
   DragEvent,
   useCallback,
@@ -464,7 +465,7 @@ const Table = (props: Props) => {
                           type="search"
                           placeholder={
                             props.searchPlaceholder ||
-                            "수업명, 과목, 교사, 강의실, 시간 검색"
+                            i18n.t("common:ui.table.courseSearch")
                           }
                           value={props.searchValue ?? ""}
                           onChange={(e) => {
@@ -474,7 +475,7 @@ const Table = (props: Props) => {
                               pageIndex: 1,
                             }));
                           }}
-                          aria-label="검색"
+                          aria-label={i18n.t("common:ui.table.search")}
                         />
                       </div>
                     ) : !props.hideSearch && props.searchIcon ? (
@@ -485,17 +486,17 @@ const Table = (props: Props) => {
                         <input
                           className={style.search_external}
                           type="search"
-                          placeholder={`${tableData.searchParamName} 검색`}
+                          placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
                           value={tableData.searchParam}
                           onChange={(e) => setSearchParam(e.target.value)}
-                          aria-label="검색"
+                          aria-label={i18n.t("common:ui.table.search")}
                         />
                       </div>
                     ) : !props.hideSearch ? (
                       <input
                         className={style.search}
                         type="text"
-                        placeholder={`${tableData.searchParamName} 검색`}
+                        placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
                         value={tableData.searchParam}
                         onChange={(e) => setSearchParam(e.target.value)}
                       />
@@ -586,11 +587,11 @@ const Table = (props: Props) => {
                           }));
                         }}
                       >
-                        <option value="0">전체 보기</option>
-                        <option value="10">10개씩 보기</option>
-                        <option value="50">50개씩 보기</option>
-                        <option value="100">100개씩 보기</option>
-                        <option value="200">200개씩 보기</option>
+                        <option value="0">{i18n.t("common:ui.table.viewAll")}</option>
+                        <option value="10">{i18n.t("common:ui.table.view10")}</option>
+                        <option value="50">{i18n.t("common:ui.table.view50")}</option>
+                        <option value="100">{i18n.t("common:ui.table.view100")}</option>
+                        <option value="200">{i18n.t("common:ui.table.view200")}</option>
                       </select>
                     </div>
                     <div
@@ -629,7 +630,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              CSV로 다운로드
+                              {i18n.t("common:ui.table.csvDownload")}
                             </div>
                             <div
                               className={style.menu_item}
@@ -657,7 +658,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              JSON으로 다운로드
+                              {i18n.t("common:ui.table.jsonDownload")}
                             </div>
                           </div>
                         ) : (
@@ -1002,7 +1003,7 @@ const Table = (props: Props) => {
                             padding: "4px",
                           }}
                         >
-                          {"추가"}
+                          {i18n.t("common:ui.table.add")}
                         </span>
                       </td>
                     );
@@ -1367,7 +1368,7 @@ const Table = (props: Props) => {
                             key={index}
                             onClick={() => {
                               // 팝업 띄우는 메세지 추가 25.01.06 devgoodway
-                              if (!window.confirm("정말 삭제하시겠습니까?")) {
+                              if (!window.confirm(i18n.t("common:ui.table.deleteConfirm"))) {
                                 return;
                               }
                               setTableData((prev) => {
@@ -1394,7 +1395,7 @@ const Table = (props: Props) => {
                                 padding: "4px",
                               }}
                             >
-                              {"삭제"}
+                              {i18n.t("common:ui.table.delete")}
                             </span>
                           </td>
                         );
@@ -1437,10 +1438,10 @@ const Table = (props: Props) => {
                               draggable={dndEnabled}
                               title={
                                 dndEnabled
-                                  ? "드래그하여 순서 변경"
-                                  : "검색·정렬 중에는 순서를 바꿀 수 없습니다"
+                                  ? i18n.t("common:ui.table.drag")
+                                  : i18n.t("common:ui.table.dragDisabled")
                               }
-                              aria-label="드래그하여 순서 변경"
+                              aria-label={i18n.t("common:ui.table.drag")}
                               onDragStart={(e) =>
                                 handleRowDragStart(e, rowIndex)
                               }
@@ -1501,7 +1502,7 @@ const Table = (props: Props) => {
                 </strong>
                 <span className={style.empty_state_desc}>
                   {viewSearch
-                    ? "다른 낱말로 찾아보세요."
+                    ? i18n.t("common:ui.table.tryOther")
                     : props.emptyState.description}
                 </span>
                 {viewSearch && (
@@ -1510,7 +1511,7 @@ const Table = (props: Props) => {
                     className={style.empty_state_clear}
                     onClick={() => setSearchParam("")}
                   >
-                    검색 지우기
+                    {i18n.t("common:ui.table.clearSearch")}
                   </button>
                 )}
               </td>

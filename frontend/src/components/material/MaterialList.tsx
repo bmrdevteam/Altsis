@@ -3,6 +3,7 @@
  * 보드 「자료」 탭과 채팅 「내 파일」이 함께 쓰고, 범위(여기 / 전체)만 바꾼다.
  * 모양은 보드의 활동·문서 탭과 같은 틀(패널 머리줄, 접히는 필터, 카드 줄)을 쓴다.
  */
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -22,7 +23,7 @@ import { TMaterial } from "types/material";
 import MaterialFilterBar from "./MaterialFilterBar";
 import MaterialRow from "./MaterialRow";
 import {
-  HOME_LABELS,
+  homeLabel,
   TKindFilter,
   TMaterialHome,
   appendMaterials,
@@ -147,7 +148,7 @@ const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
   };
 
   const hide = async (item: TMaterial) => {
-    if (!window.confirm("이 파일을 삭제하시겠습니까?")) return;
+    if (!window.confirm(i18n.t("common:ui.material.deleteConfirm"))) return;
     try {
       await DMaterialFile({ query: { id: item.id } });
       setItems((current) => current.filter((it) => it.id !== item.id));
@@ -185,15 +186,15 @@ const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
 
   return (
     <div className={boardStyle.formList}>
-      <section className={boardStyle.formSectionPanel} aria-label="자료">
+      <section className={boardStyle.formSectionPanel} aria-label={i18n.t("common:ui.material.title")}>
         <div className={boardStyle.formSectionHeaderStatic}>
           <div className={boardStyle.formSectionHeaderMain}>
-            <h3 className={boardStyle.formSectionTitle}>자료</h3>
+            <h3 className={boardStyle.formSectionTitle}>{i18n.t("common:ui.material.title")}</h3>
             <span className={boardStyle.formSectionCount}>
               {countLabel(shown.length, Boolean(nextBefore))}
             </span>
           </div>
-          <div className={style.scope} role="group" aria-label="범위">
+          <div className={style.scope} role="group" aria-label={i18n.t("common:ui.material.scopeAria")}>
             {[false, true].map((all) => (
               <button
                 key={String(all)}
@@ -204,7 +205,7 @@ const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
                 aria-pressed={wide === all}
                 onClick={() => setWide(all)}
               >
-                {all ? "전체" : HOME_LABELS[home.scope]}
+                {all ? i18n.t("common:ui.material.all") : homeLabel(home.scope)}
               </button>
             ))}
           </div>
@@ -230,7 +231,7 @@ const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
           />
           {shown.length === 0 ? (
             <div className={boardStyle.emptyState} role="status">
-              {isLoading ? "불러오는 중..." : "자료가 없습니다"}
+              {isLoading ? i18n.t("common:ui.material.loading") : i18n.t("common:ui.material.none")}
             </div>
           ) : (
             <div className={boardStyle.formCardList}>
@@ -265,14 +266,14 @@ const MaterialList = ({ home, onLeave, onPick, remember }: Props) => {
               disabled={isLoading}
               onClick={() => load(nextBefore)}
             >
-              더 보기
+              {i18n.t("common:ui.material.more")}
             </button>
           )}
         </div>
       </section>
 
       <span className={style.srOnly} role="status">
-        {copiedId ? "링크를 복사했습니다" : ""}
+        {copiedId ? i18n.t("common:ui.material.copied") : ""}
       </span>
       <FilePreviewModal
         file={

@@ -239,5 +239,155 @@
     "alterOpenWorking": "Open Alter (working)",
     "alterOpenNew": "Open Alter (new result)",
     "alterOpen": "Open Alter"
+  },
+  "ui": {
+    "ai": {
+      "remain": "{{n}}% left",
+      "today": "Today",
+      "exceeded": "Over limit",
+      "aria": "Today's AI Alt usage"
+    },
+    "colorPick": "Choose color",
+    "loading": "Loading",
+    "palette": {
+      "placeholder": "Search...",
+      "recent": "Recent searches",
+      "clear": "Clear",
+      "page": "Pages",
+      "user": "Users",
+      "post": "Posts",
+      "course": "Courses",
+      "searching": "Searching...",
+      "none": "No results",
+      "move": "move",
+      "select": "select",
+      "close": "close",
+      "quick": "Quick jump"
+    },
+    "role": {
+      "student": "Student",
+      "teacher": "Teacher",
+      "parents": "Parent",
+      "parent": "Parent",
+      "admin": "Admin"
+    },
+    "date": {
+      "filter": "Date filter",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "start": "Start",
+      "end": "End",
+      "reset": "Reset"
+    },
+    "error": {
+      "log": "Screen error",
+      "title": "This screen could not be shown.",
+      "desc": "Refresh in a moment or open it again from the menu. If it keeps happening, tell an admin.",
+      "refresh": "Refresh"
+    },
+    "defaultPermission": "Default permission",
+    "material": {
+      "search": "Search",
+      "searchAria": "Search materials",
+      "kindAria": "Type",
+      "deleteConfirm": "Delete this file?",
+      "title": "Materials",
+      "scopeAria": "Scope",
+      "all": "All",
+      "loading": "Loading...",
+      "none": "No materials",
+      "more": "More",
+      "copied": "Link copied",
+      "myResponse": "My response",
+      "goTo": "Go to {{where}}",
+      "copiedShort": "Copied",
+      "copyLink": "Copy link",
+      "copyLinkAria": "Copy link to {{name}}",
+      "export": "Export",
+      "exportAria": "Export {{name}}",
+      "delete": "Delete",
+      "deleteAria": "Delete {{name}}",
+      "kind": {
+        "all": "All",
+        "response": "My responses",
+        "file": "Files",
+        "image": "Images",
+        "pdf": "PDF",
+        "doc": "Documents",
+        "sheet": "Sheets",
+        "slide": "Slides",
+        "other": "Other"
+      },
+      "home": {
+        "board": "This board",
+        "room": "This chat"
+      }
+    },
+    "merge": {
+      "keyword": "Search",
+      "detail": "Detailed filters",
+      "reset": "Reset",
+      "respondent": "Respondent",
+      "search": "Search...",
+      "date": "Date filter"
+    },
+    "table": {
+      "schoolName": "School name",
+      "delete": "Delete",
+      "apply": "Apply",
+      "filter": "Filter",
+      "clear": "Clear",
+      "add": "Add",
+      "csv": "Download csv",
+      "json": "Download json",
+      "searchOf": "Search {{name}}",
+      "search": "Search",
+      "name": "Name",
+      "courseSearch": "Search course, subject, teacher, room, time",
+      "viewAll": "Show all",
+      "view10": "10 per page",
+      "view50": "50 per page",
+      "view100": "100 per page",
+      "view200": "200 per page",
+      "csvDownload": "Download as CSV",
+      "jsonDownload": "Download as JSON",
+      "deleteConfirm": "Really delete it?",
+      "drag": "Drag to reorder",
+      "dragDisabled": "Order cannot be changed while searching or sorting",
+      "tryOther": "Try another word.",
+      "clearSearch": "Clear search"
+    },
+    "time": {
+      "aria": "Time",
+      "ampmAria": "AM/PM",
+      "am": "AM",
+      "pm": "PM",
+      "hour": "Hour",
+      "minute": "Minute",
+      "pick": "Choose time"
+    },
+    "active": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive",
+      "noneSelected": "No users selected.",
+      "confirmOn": "Activate the {{n}} selected users?\nThey count again toward active users (the billing basis).",
+      "confirmOff": "Deactivate the {{n}} selected users?\nThey can no longer sign in and stop counting toward active users (the billing basis). Their records remain.",
+      "filterAria": "Account status filter",
+      "deactivate": "Deactivate selected",
+      "activate": "Activate selected",
+      "column": "Status",
+      "skip": {
+        "OWNER": "Owner account",
+        "SELF": "Your own account",
+        "NOT_FOUND": "Account not found"
+      },
+      "doneOn": "Activated {{n}} users.",
+      "doneOff": "Deactivated {{n}} users.",
+      "noneOn": "No users to activate. (They may already be active)",
+      "noneOff": "No users to deactivate. (They may already be inactive)",
+      "skipped": "{{n}} not changed: {{what}}."
+    }
   }
 }

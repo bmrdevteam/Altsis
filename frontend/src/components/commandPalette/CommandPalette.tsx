@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
@@ -128,7 +129,7 @@ const CommandPalette = ({ onClose }: Props) => {
           <Svg type="search" width="18px" height="18px" />
           <input
             ref={inputRef}
-            placeholder="검색..."
+            placeholder={i18n.t("common:ui.palette.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -142,9 +143,9 @@ const CommandPalette = ({ onClose }: Props) => {
           {showRecent && (
             <>
               <div className={style.recentHeader}>
-                <span className={style.recentLabel}>최근 검색</span>
+                <span className={style.recentLabel}>{i18n.t("common:ui.palette.recent")}</span>
                 <span className={style.clearBtn} onClick={handleClearRecent}>
-                  지우기
+                  {i18n.t("common:ui.palette.clear")}
                 </span>
               </div>
               {recentSearches.map((recent, idx) => {
@@ -176,12 +177,12 @@ const CommandPalette = ({ onClose }: Props) => {
                     </div>
                     <span className={style.categoryBadge}>
                       {recent.category === "page"
-                        ? "페이지"
+                        ? i18n.t("common:ui.palette.page")
                         : recent.category === "user"
-                          ? "사용자"
+                          ? i18n.t("common:ui.palette.user")
                           : recent.category === "post"
-                            ? "게시물"
-                            : "수업"}
+                            ? i18n.t("common:ui.palette.post")
+                            : i18n.t("common:ui.palette.course")}
                     </span>
                   </div>
                 );
@@ -224,26 +225,26 @@ const CommandPalette = ({ onClose }: Props) => {
           ))}
 
           {/* Loading state */}
-          {isLoading && <div className={style.loading}>검색 중...</div>}
+          {isLoading && <div className={style.loading}>{i18n.t("common:ui.palette.searching")}</div>}
 
           {/* Empty state */}
           {query.trim() &&
             flatResults.length === 0 &&
             !isLoading && (
-              <div className={style.empty}>검색 결과가 없습니다</div>
+              <div className={style.empty}>{i18n.t("common:ui.palette.none")}</div>
             )}
         </div>
 
         {/* Footer hints */}
         <div className={style.footer}>
           <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> 이동
+            <kbd>↑</kbd> <kbd>↓</kbd> {i18n.t("common:ui.palette.move")}
           </span>
           <span>
-            <kbd>Enter</kbd> 선택
+            <kbd>Enter</kbd> {i18n.t("common:ui.palette.select")}
           </span>
           <span>
-            <kbd>ESC</kbd> 닫기
+            <kbd>ESC</kbd> {i18n.t("common:ui.palette.close")}
           </span>
         </div>
       </div>

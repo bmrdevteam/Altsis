@@ -54,7 +54,7 @@ import Svg from "assets/svg/Svg";
 import Popup from "components/popup/Popup";
 import UserActiveControls from "components/userActivation/UserActiveControls";
 import {
-  ACTIVE_STATUS_COLUMN,
+  activeStatusColumn,
   applyActiveState,
   filterUsersByActive,
   TActiveFilter,
@@ -233,7 +233,7 @@ const Users = (props: Props) => {
                 },
                 width: "100px",
               },
-              ACTIVE_STATUS_COLUMN,
+              activeStatusColumn(),
               {
                 text: "이름",
                 key: "userName",

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TMyAiUsage } from "types/dashboard";
 import { formatAlt } from "pages/admin/schools/tab/dashboardFormat";
 import { getUsageMeter, remainingPercent } from "utils/aiUsageMeter";
@@ -29,16 +30,16 @@ const AiUsageBar = ({ usage }: Props) => {
       <div className={style.usageBarMeta}>
         {/* 새 디자인에서만 보인다 (기존 스타일은 display: none) */}
         {remain != null && (
-          <span className={style.usageBarRemain}>남은 {remain}%</span>
+          <span className={style.usageBarRemain}>{i18n.t("common:ui.ai.remain", { n: remain })}</span>
         )}
-        <span className={style.usageBarLabel}>오늘</span>
+        <span className={style.usageBarLabel}>{i18n.t("common:ui.ai.today")}</span>
         <span className={style.usageBarValue}>
           {meter.limit != null
             ? `${formatAlt(meter.used)} / ${formatAlt(meter.limit)} Alt`
             : `${formatAlt(meter.used)} Alt`}
         </span>
         {meter.exceeded && (
-          <span className={style.usageBarHint}>한도 초과</span>
+          <span className={style.usageBarHint}>{i18n.t("common:ui.ai.exceeded")}</span>
         )}
       </div>
       {meter.ratio != null && (
@@ -48,7 +49,7 @@ const AiUsageBar = ({ usage }: Props) => {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(meter.ratio * 100)}
-          aria-label="오늘 AI Alt 사용률"
+          aria-label={i18n.t("common:ui.ai.aria")}
         >
           <div
             className={style.usageFill}
