@@ -210,7 +210,8 @@
     "frontend/src/pages/settings/tab/ThemeSettings.tsx",
     "frontend/src/pages/settings/tab/theme/CustomThemeEditor.tsx",
     "frontend/src/pages/settings/tab/theme/ThemeMockup.tsx",
-    "frontend/src/pages/settings/tab/theme/useThemeAutoSave.ts"
+    "frontend/src/pages/settings/tab/theme/useThemeAutoSave.ts",
+    "frontend/src/pages/settings/settingsTab.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
