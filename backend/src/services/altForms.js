@@ -3,6 +3,7 @@
  * @namespace Services.AltFormService
  */
 
+import { ungradedFieldLabels, ungradedMessage } from "./assessmentGrade.js";
 import {
   getOccurrenceWindow,
   getOpenOccurrences,
@@ -470,10 +471,11 @@ export const evaluateCondition = (condition, data) => {
         return fieldValue.includes(condition.value);
       }
       return String(fieldValue ?? "").includes(String(condition.value ?? ""));
+    // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586: 빈 값이 「이전」으로 읽혀 질문이 보였다). 화면·서버가 같은 규칙.
     case "before":
-      return String(fieldValue ?? "") < String(condition.value ?? "");
+      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
     case "after":
-      return String(fieldValue ?? "") > String(condition.value ?? "");
+      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
     case "isEmpty":
       return (
         fieldValue === undefined ||
@@ -945,12 +947,8 @@ export const applyAssessmentGradePatch = (
         const max = Number(field.points) || 0;
         next.max = max;
         next.source = method === "completion" ? "completion" : "manual";
-        if (update.score !== undefined && update.score !== null) {
-          const s = Number(update.score);
-          next.score = Number.isFinite(s)
-            ? Math.max(0, Math.min(max, s))
-            : 0;
-        }
+        if (update.score === null || update.score === "") delete next.score; // 지운 점수는 비운다(#2612)
+        else if (update.score !== undefined) next.score = Math.max(0, Math.min(max, Number(update.score) || 0));
       }
 
       if (method === "rubric") {
@@ -1046,6 +1044,8 @@ export const applyAssessmentGradePatch = (
  */
 export const finalizeAssessment = (form, assessment, finalizer) => {
   const recomputed = recomputeAssessmentTotals(form, assessment || {});
+  const ungraded = ungradedFieldLabels(form, recomputed); // 빈 점수로 확정하지 않는다(#2612)
+  if (ungraded.length) return { ok: false, message: ungradedMessage(ungraded) };
   const final = { ...recomputed.final, status: "finalized" };
 
   if (finalizer) {

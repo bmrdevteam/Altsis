@@ -123,6 +123,12 @@ export const requiredSaid = (spec, request) => {
   return { ...spec, questions: questions.map((q, index) => (q.required === true && !said[index] ? { ...q, required: false } : q)) };
 };
 
+/** requiredSaid가 선택으로 돌린 문항을 모델에게 알리는 말(#2610: 카드는 선택인데 답 본문은 모델이 넘긴 「필수」를 적었다). */
+export const requiredNote = (before, after) => {
+  const freed = (after.questions || []).filter((q, i) => q.required === false && before.questions?.[i]?.required === true);
+  return freed.length ? ` ${freed.map((q) => `「${q.label}」`).join("·")}은 필수라고 하지 않아 선택으로 둡니다. 답에서도 선택으로 적으세요.` : "";
+};
+
 const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;
 
 export const activitySpecShape = {
