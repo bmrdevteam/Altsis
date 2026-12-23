@@ -8,6 +8,10 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import i18n from "i18n";
+import UserTextTrans from "i18n/UserTextTrans";
+import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
 import { TBoard, TMemberUser } from "types/board";
 import {
@@ -24,7 +28,7 @@ import {
   TQuizSettings,
 } from "types/altForm";
 import {
-  FIELD_TYPE_LABELS,
+  fieldTypeLabel,
   nextCanvasLabel,
   nextFieldLabel,
 } from "./formFieldLabel";
@@ -81,13 +85,22 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import SettingsHint from "./SettingsHint";
+import {
+  CONDITION_OPERATORS,
+  FIELD_TYPE_GROUPS,
+  FIELD_TYPE_ICONS,
+  SETTINGS_SECTIONS,
+  SYSTEM_VARIABLES,
+  TRubricTemplate,
+  createRubricFromTemplate,
+  defaultOptions,
+  fieldDisplayLabel,
+  rubricSummaryText,
+} from "./formBuilderPresets";
+import { formBuilderAlterLabel } from "./boardAlterContext";
 import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 
-const ACCESS_GROUP_ITEMS = [
-  { id: "manager" as const, label: "관리자" },
-  { id: "teacher" as const, label: "교사" },
-  { id: "student" as const, label: "학생" },
-];
+const ACCESS_GROUP_IDS = ["manager", "teacher", "student"] as const;
 
 const AccessGroupChips = ({
   value,
@@ -98,8 +111,8 @@ const AccessGroupChips = ({
   onToggle: (id: "manager" | "teacher" | "student") => void;
   allowed?: { manager: boolean; teacher: boolean; student: boolean };
 }) => (
-  <div className={style.formAccessGroups} role="group" aria-label="역할">
-    {ACCESS_GROUP_ITEMS.map(({ id, label }) => {
+  <div className={style.formAccessGroups} role="group" aria-label={i18n.t("forms:builder.settings.role")}>
+    {ACCESS_GROUP_IDS.map((id) => {
       const enabled = allowed ? allowed[id] : true;
       const selected = enabled && value[id];
       return (
@@ -113,7 +126,7 @@ const AccessGroupChips = ({
           disabled={!enabled}
           onClick={() => onToggle(id)}
         >
-          {label}
+          {i18n.t(`forms:builder.role.${id}`)}
         </button>
       );
     })}
@@ -130,85 +143,6 @@ type Props = {
   onFormCreated?: (formId: string) => void;
 };
 
-/** 접힌 항목 목록용 Material 아이콘 (유형별 구분) */
-/** 새 디자인 목차의 설정 칸 (설정 탭의 section 순서와 같음) */
-const SETTINGS_SECTIONS = [
-  "기간",
-  "제출·응답",
-  "채점·평가",
-  "결재·회람",
-  "멤버 · 작성 권한",
-  "운영",
-  "공개·열람",
-] as const;
-
-/** 접힌 카드·목차에 쓰는 항목 이름 (비어 있으면 유형별 기본 이름) */
-const fieldDisplayLabel = (field: TAltFormField) =>
-  field.label ||
-  (field.type === "content"
-    ? "(안내 문서)"
-    : field.type === "docResponse"
-      ? "(응답 문서)"
-      : field.type === "aiChat"
-        ? "(AI 챗봇)"
-        : "(이름 없음)");
-
-const FIELD_TYPE_ICONS: Record<TAltFormFieldType, string> = {
-  text: "short_text",
-  textarea: "notes",
-  number: "pin",
-  date: "calendar_today",
-  multiDate: "date_range",
-  time: "schedule",
-  file: "attach_file",
-  select: "arrow_drop_down_circle",
-  multiSelect: "check_box",
-  checkbox: "check_box",
-  radio: "radio_button_checked",
-  userSelect: "person_search",
-  rating: "star",
-  scale: "linear_scale",
-  counter: "exposure_plus_1",
-  approval: "verified_user",
-  circulation: "forward_to_inbox",
-  link: "link",
-  content: "article",
-  docResponse: "edit_note",
-  aiChat: "smart_toy",
-  signature: "signature",
-  drawing: "draw",
-  location: "location_on",
-};
-
-const FIELD_TYPE_GROUPS: { label: string; types: TAltFormFieldType[] }[] = [
-  { label: "텍스트", types: ["text", "textarea", "number"] },
-  { label: "선택", types: ["radio", "select", "multiSelect"] },
-  { label: "날짜/시간", types: ["date", "multiDate", "time"] },
-  { label: "문서", types: ["content", "docResponse", "aiChat"] },
-  { label: "평가 입력", types: ["rating", "scale", "counter"] },
-  { label: "서명·그림·지도", types: ["signature", "drawing", "location"] },
-  {
-    label: "기타",
-    types: ["file", "userSelect", "approval", "circulation", "link"],
-  },
-];
-
-const CONDITION_OPERATOR_LABELS: Record<TDisplayConditionOperator, string> = {
-  equals: "같음",
-  notEquals: "다름",
-  contains: "포함",
-  before: "이전",
-  after: "이후",
-  isEmpty: "비어있음",
-  isNotEmpty: "비어있지 않음",
-};
-
-const SYSTEM_VARIABLES = [
-  { id: "_system_date", label: "현재 날짜" },
-  { id: "_system_time", label: "현재 시간" },
-  { id: "_system_day", label: "현재 요일" },
-] as const;
-
 const createEmptyField = (
   type: TAltFormFieldType = "text",
   existingFields: TAltFormField[] = []
@@ -223,7 +157,7 @@ const createEmptyField = (
   visibleToRespondent: false,
   required: false,
   options: ["select", "multiSelect", "radio"].includes(type)
-    ? ["옵션 1", "옵션 2"]
+    ? defaultOptions()
     : [],
   content:
     type === "content" || type === "docResponse" || type === "aiChat"
@@ -279,51 +213,6 @@ const defaultAssessmentSettings = (): TAssessmentSettings => ({
   finalEvaluation: { mode: "both" },
 });
 
-type TRubricTemplate = "three" | "pass" | "blank";
-
-const createRubricFromTemplate = (template: TRubricTemplate): TFormRubric => {
-  const id = crypto.randomUUID();
-  if (template === "pass") {
-    return {
-      id,
-      title: "통과/미통과",
-      levels: [
-        { id: crypto.randomUUID(), label: "통과", points: 1 },
-        { id: crypto.randomUUID(), label: "미통과", points: 0 },
-      ],
-    };
-  }
-  if (template === "blank") {
-    return {
-      id,
-      title: "새 루브릭",
-      levels: [{ id: crypto.randomUUID(), label: "", description: "", points: undefined }],
-    };
-  }
-  return {
-    id,
-    title: "3단계 평가",
-    levels: [
-      { id: crypto.randomUUID(), label: "우수", description: "", points: 3 },
-      { id: crypto.randomUUID(), label: "보통", description: "", points: 2 },
-      { id: crypto.randomUUID(), label: "미흡", description: "", points: 1 },
-    ],
-  };
-};
-
-const rubricSummaryText = (rubric: TFormRubric): string => {
-  const n = rubric.levels?.length || 0;
-  const pts = (rubric.levels || [])
-    .map((l) => l.points)
-    .filter((p): p is number => p != null && Number.isFinite(Number(p)))
-    .map(Number);
-  if (n === 0) return "수준 없음";
-  if (pts.length === 0) return `${n}수준`;
-  const min = Math.min(...pts);
-  const max = Math.max(...pts);
-  return min === max ? `${n}수준 · ${max}점` : `${n}수준 · ${min}~${max}점`;
-};
-
 const AltFormBuilder = ({
   board,
   formId,
@@ -332,6 +221,7 @@ const AltFormBuilder = ({
   onCopyFormLink,
   onFormCreated,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltFormAPI, PostAPI, FileAPI, BoardAPI } = useAPIv2();
   const { currentSchool, currentSeason, currentUser } = useAuth();
 
@@ -460,7 +350,7 @@ const AltFormBuilder = ({
 
   useRegisterAlterActivity({
     enabled: !isLoading,
-    label: board?.name ? `${board.name} · 활동` : "활동 작성",
+    label: formBuilderAlterLabel(board?.name),
     boardId: board?._id,
     boardName: board?.name,
     formId,
@@ -803,7 +693,7 @@ const AltFormBuilder = ({
    */
   const handleSave = async (visibility: "keep" | "private" | "public") => {
     if (!title.trim()) {
-      alert("제목을 입력해주세요.");
+      alert(t("builder.alert.titleRequired"));
       return;
     }
     if (
@@ -811,12 +701,12 @@ const AltFormBuilder = ({
       canEnableWeekdaySchedule(settings)
     ) {
       if (settings.weekdaySchedule.daysOfWeek.length === 0) {
-        alert("요일마다: 요일을 하나 이상 선택하세요.");
+        alert(t("builder.alert.weekdayPick"));
         return;
       }
       const offset = Number(settings.weekdaySchedule.endDayOffset);
       if (!Number.isInteger(offset) || offset < 0 || offset > 14) {
-        alert("요일마다: 일수는 0~14여야 합니다.");
+        alert(t("builder.alert.weekdayDays"));
         return;
       }
       const [sh, sm] = settings.weekdaySchedule.startTime
@@ -824,11 +714,11 @@ const AltFormBuilder = ({
         .map(Number);
       const [eh, em] = settings.weekdaySchedule.endTime.split(":").map(Number);
       if (!Number.isFinite(sh) || !Number.isFinite(eh)) {
-        alert("요일마다: 시작·종료 시각은 HH:mm 형식이어야 합니다.");
+        alert(t("builder.alert.weekdayTimeFormat"));
         return;
       }
       if (offset === 0 && eh * 60 + em <= sh * 60 + sm) {
-        alert("요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다.");
+        alert(t("builder.alert.weekdayTimeOrder"));
         return;
       }
     }
@@ -945,7 +835,7 @@ const AltFormBuilder = ({
 
   const requestDelete = () => {
     if (!currentFormId || !isDraft) {
-      alert("공개 중인 양식은 비공개로 전환한 뒤 삭제할 수 있습니다.");
+      alert(t("builder.alert.deleteNeedsUnpublish"));
       return;
     }
     setShowDeleteConfirm(true);
@@ -1021,10 +911,10 @@ const AltFormBuilder = ({
   };
 
   const removeField = (index: number) => {
-    const label = fields[index]?.label?.trim() || "이 필드";
+    const label = fields[index]?.label?.trim() || t("builder.alert.thisField");
     if (
       !window.confirm(
-        `「${label}」을(를) 삭제하면 기존 응답에서 해당 답이 양식에 표시되지 않을 수 있습니다. 삭제할까요?`
+        t("builder.alert.fieldDeleteConfirm", { label })
       )
     ) {
       return;
@@ -1212,7 +1102,7 @@ const AltFormBuilder = ({
       setRubrics((prev) => [...prev, ...imported]);
       setExpandedRubricIds(new Set(imported.map((r) => r.id)));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "루브릭을 가져오지 못했습니다.");
+      alert(err instanceof Error ? err.message : t("builder.alert.rubricImportFailed"));
     }
     if (rubricImportRef.current) rubricImportRef.current.value = "";
   };
@@ -1222,7 +1112,7 @@ const AltFormBuilder = ({
     if (!src) return;
     const copied: TFormRubric = {
       id: crypto.randomUUID(),
-      title: `${src.title || "루브릭"} (복사)`,
+      title: t("builder.rubric.copyTitle", { title: src.title || t("builder.rubric.fallbackTitle") }),
       levels: (src.levels || []).map((l) => ({
         id: crypto.randomUUID(),
         label: l.label,
@@ -1271,7 +1161,7 @@ const AltFormBuilder = ({
               ...f,
               options: [
                 ...(f.options || []),
-                `옵션 ${(f.options?.length || 0) + 1}`,
+                t("builder.option", { n: (f.options?.length || 0) + 1 }),
               ],
             }
           : f
@@ -1429,10 +1319,10 @@ const AltFormBuilder = ({
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
         >
-          <option value="">선택</option>
-          {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
-            <option key={d} value={d}>
-              {d}
+          <option value="">{t("builder.cond.pick")}</option>
+          {WEEKDAY_LABELS_MON_FIRST.map(({ day, label }) => (
+            <option key={label} value={label}>
+              {weekdayLabel(day)}
             </option>
           ))}
         </select>
@@ -1443,7 +1333,7 @@ const AltFormBuilder = ({
         className={style.fieldInput}
         style={inputStyle}
         value={cond.value ?? ""}
-        placeholder="값"
+        placeholder={t("builder.cond.value")}
         onChange={(e) => onChange(e.target.value)}
       />
     );
@@ -1476,7 +1366,7 @@ const AltFormBuilder = ({
           }}
         >
           <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-            로직:
+            {t("builder.cond.logic")}
           </span>
           <select
             className={style.selectInput}
@@ -1516,19 +1406,19 @@ const AltFormBuilder = ({
                 });
               }}
             >
-              <option value="">필드 선택</option>
-              <optgroup label="시스템 변수">
+              <option value="">{t("builder.cond.pickField")}</option>
+              <optgroup label={t("builder.cond.systemVars")}>
                 {SYSTEM_VARIABLES.map((sv) => (
                   <option key={sv.id} value={sv.id}>
-                    {sv.label}
+                    {t(`builder.systemVar.${sv.key}`)}
                   </option>
                 ))}
               </optgroup>
               {prevFields.length > 0 && (
-                <optgroup label="양식 필드">
+                <optgroup label={t("builder.cond.formFields")}>
                   {prevFields.map((pf) => (
                     <option key={pf._id} value={pf._id}>
-                      {pf.label || "(이름 없음)"}
+                      {pf.label || t("builder.unnamed.field")}
                     </option>
                   ))}
                 </optgroup>
@@ -1550,9 +1440,9 @@ const AltFormBuilder = ({
                 });
               }}
             >
-              {Object.entries(CONDITION_OPERATOR_LABELS).map(([k, v]) => (
+              {CONDITION_OPERATORS.map((k) => (
                 <option key={k} value={k}>
-                  {v}
+                  {t(`builder.operator.${k}`)}
                 </option>
               ))}
             </select>
@@ -1591,7 +1481,7 @@ const AltFormBuilder = ({
           style={{ padding: "4px 8px", fontSize: "12px" }}
           onClick={() => addCondition(fieldIndex)}
         >
-          + 조건 추가
+          {t("builder.cond.add")}
         </button>
       </div>
     );
@@ -1607,9 +1497,9 @@ const AltFormBuilder = ({
 
     return (
       <div className={style.fieldSubPanel}>
-        <div className={style.fieldSubPanelTitle}>퀴즈 설정</div>
+        <div className={style.fieldSubPanelTitle}>{t("builder.quiz.title")}</div>
         <div className={style.fieldSubPanelRow}>
-          <span className={style.fieldSubPanelRowLabel}>배점</span>
+          <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.points")}</span>
           <div className={style.fieldSubPanelInline}>
             <input
               className={style.fieldSubPanelInput}
@@ -1620,12 +1510,12 @@ const AltFormBuilder = ({
                 updateField(fieldIndex, { points: Number(e.target.value) })
               }
             />
-            <span className={style.fieldSubPanelHint}>점</span>
+            <span className={style.fieldSubPanelHint}>{t("builder.quiz.pointsUnit")}</span>
           </div>
         </div>
         {gradable ? (
           <div className={style.fieldSubPanelRow}>
-            <span className={style.fieldSubPanelRowLabel}>정답</span>
+            <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.answer")}</span>
             {field.type === "select" || field.type === "radio" ? (
               <select
                 className={style.fieldSubPanelSelect}
@@ -1634,7 +1524,7 @@ const AltFormBuilder = ({
                   updateField(fieldIndex, { correctAnswer: e.target.value })
                 }
               >
-                <option value="">선택</option>
+                <option value="">{t("builder.cond.pick")}</option>
                 {field.options?.map((opt, i) => (
                   <option key={i} value={opt}>
                     {opt}
@@ -1656,13 +1546,13 @@ const AltFormBuilder = ({
               />
             ) : (
               <span className={style.fieldSubPanelHint}>
-                체크박스/다중선택 — 옵션으로 정답 지정
+                {t("builder.quiz.multiHint")}
               </span>
             )}
           </div>
         ) : (
           <div className={style.fieldSubPanelHint}>
-            수동 채점 (자동 채점 불가)
+            {t("builder.quiz.manualHint")}
           </div>
         )}
       </div>
@@ -1684,9 +1574,9 @@ const AltFormBuilder = ({
 
     return (
       <div className={style.fieldSubPanel}>
-        <div className={style.fieldSubPanelTitle}>평가 채점</div>
+        <div className={style.fieldSubPanelTitle}>{t("builder.assess.title")}</div>
         <div className={style.fieldSubPanelRow}>
-          <span className={style.fieldSubPanelRowLabel}>방식</span>
+          <span className={style.fieldSubPanelRowLabel}>{t("builder.assess.method")}</span>
           <select
             className={style.fieldSubPanelSelect}
             value={method}
@@ -1699,15 +1589,15 @@ const AltFormBuilder = ({
               });
             }}
           >
-            <option value="none">채점 안 함</option>
-            <option value="completion">자기선언(완료 시 배점)</option>
-            <option value="manual_score">수동 점수</option>
-            <option value="rubric">루브릭</option>
+            <option value="none">{t("builder.assess.none")}</option>
+            <option value="completion">{t("builder.assess.completion")}</option>
+            <option value="manual_score">{t("builder.assess.manual")}</option>
+            <option value="rubric">{t("builder.assess.rubric")}</option>
           </select>
         </div>
         {(method === "completion" || method === "manual_score") && (
           <div className={style.fieldSubPanelRow}>
-            <span className={style.fieldSubPanelRowLabel}>배점</span>
+            <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.points")}</span>
             <div className={style.fieldSubPanelInline}>
               <input
                 className={style.fieldSubPanelInput}
@@ -1718,7 +1608,7 @@ const AltFormBuilder = ({
                   updateField(fieldIndex, { points: Number(e.target.value) })
                 }
               />
-              <span className={style.fieldSubPanelHint}>점</span>
+              <span className={style.fieldSubPanelHint}>{t("builder.quiz.pointsUnit")}</span>
             </div>
           </div>
         )}
@@ -1726,16 +1616,16 @@ const AltFormBuilder = ({
           <div
             className={`${style.fieldSubPanelRow} ${style.fieldSubPanelRowTop}`}
           >
-            <span className={style.fieldSubPanelRowLabel}>루브릭</span>
+            <span className={style.fieldSubPanelRowLabel}>{t("builder.assess.rubric")}</span>
             <div>
               {rubrics.length === 0 ? (
                 <div className={style.fieldSubPanelHint}>
-                  설정 탭에서 양식 루브릭을 먼저 추가하세요.
+                  {t("builder.assess.needRubric")}
                 </div>
               ) : (
                 <>
                   <div className={style.fieldSubPanelHint}>
-                    여러 개 선택 가능 · 점수는 합산됩니다
+                    {t("builder.assess.multiHint")}
                   </div>
                   <div className={style.rubricCheckList}>
                     {rubrics.map((r) => {
@@ -1762,7 +1652,7 @@ const AltFormBuilder = ({
                           />
                           <span>{r.title}</span>
                           <span className={style.rubricCheckMeta}>
-                            {r.levels?.length || 0}수준
+                            {t("builder.rubric.levels", { n: r.levels?.length || 0 })}
                           </span>
                         </label>
                       );
@@ -1775,7 +1665,7 @@ const AltFormBuilder = ({
         )}
         {method === "completion" && (
           <div className={style.fieldSubPanelHint}>
-            체크·입력 등 값이 있으면 배점이 초안으로 반영됩니다.
+            {t("builder.assess.completionHint")}
           </div>
         )}
       </div>
@@ -1784,7 +1674,7 @@ const AltFormBuilder = ({
 
   const uploadContentAttachment = async (fieldIndex: number, file: File) => {
     if (file.size > 20 * 1024 * 1024) {
-      alert(`${file.name}: 파일 크기는 20MB 이하여야 합니다.`);
+      alert(t("builder.alert.fileTooLarge", { name: file.name }));
       return;
     }
     const field = fields[fieldIndex];
@@ -1860,12 +1750,12 @@ const AltFormBuilder = ({
                 marginBottom: "8px",
               }}
             >
-              응답 화면에 표시되는 안내·설명 문서입니다. (메일머지 없음)
+              {t("builder.doc.contentHint")}
             </div>
             <MarkdownEditor
               value={field.content ?? ""}
               onChange={(md) => updateField(fieldIndex, { content: md })}
-              placeholder="마크다운으로 안내문을 작성하세요."
+              placeholder={t("builder.doc.contentPlaceholder")}
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}
             />
@@ -1882,14 +1772,12 @@ const AltFormBuilder = ({
                 marginBottom: "8px",
               }}
             >
-              학생이 이 항목에서만 대화하는 학습 챗봇입니다. 지침과 참고
-              자료를 넣으면 그 범위 안에서 답합니다. 대화는 응답 기록에서
-              확인할 수 있습니다.
+              {t("builder.doc.aiHint")}
             </div>
             <MarkdownEditor
               value={field.content ?? ""}
               onChange={(md) => updateField(fieldIndex, { content: md })}
-              placeholder="챗봇 지침을 마크다운으로 작성하세요."
+              placeholder={t("builder.doc.aiPlaceholder")}
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}
             />
@@ -1906,16 +1794,12 @@ const AltFormBuilder = ({
                 marginBottom: "8px",
               }}
             >
-              응답자에게 미리 채워지는 템플릿입니다. Alter가 채울 자리는{" "}
-              <code>(작성)</code>, <code>(본문 작성)</code>,{" "}
-              <code>(금액 작성)</code>처럼 괄호 안이 「작성」으로 끝나게
-              표시하세요. (호환: <code>(이곳에 입력하세요.)</code>) 표·로고 등
-              골격은 그대로 두고 칸만 바꾸면 됩니다.
+              <Trans t={t} i18nKey="builder.doc.responseHint" components={{ c: <code /> }} />
             </div>
             <MarkdownEditor
               value={field.content ?? ""}
               onChange={(md) => updateField(fieldIndex, { content: md })}
-              placeholder="응답 템플릿을 마크다운으로 작성하세요."
+              placeholder={t("builder.doc.responsePlaceholder")}
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}
             />
@@ -1933,7 +1817,7 @@ const AltFormBuilder = ({
             }}
           >
             <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-              최대 별:
+              {t("builder.rating.max")}
             </span>
             <input
               className={style.fieldInput}
@@ -1969,7 +1853,7 @@ const AltFormBuilder = ({
               <span
                 style={{ fontSize: "12px", color: "var(--text-color-2)" }}
               >
-                최소:
+                {t("builder.scale.min")}
               </span>
               <input
                 className={style.fieldInput}
@@ -1988,7 +1872,7 @@ const AltFormBuilder = ({
               <span
                 style={{ fontSize: "12px", color: "var(--text-color-2)" }}
               >
-                최대:
+                {t("builder.scale.max")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2011,7 +1895,7 @@ const AltFormBuilder = ({
               <input
                 className={style.fieldInput}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
-                placeholder="최소 레이블"
+                placeholder={t("builder.scale.minLabel")}
                 value={field.validation?.minLabel ?? ""}
                 onChange={(e) =>
                   updateField(fieldIndex, {
@@ -2025,7 +1909,7 @@ const AltFormBuilder = ({
               <input
                 className={style.fieldInput}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
-                placeholder="최대 레이블"
+                placeholder={t("builder.scale.maxLabel")}
                 value={field.validation?.maxLabel ?? ""}
                 onChange={(e) =>
                   updateField(fieldIndex, {
@@ -2060,7 +1944,7 @@ const AltFormBuilder = ({
                   minWidth: "50px",
                 }}
               >
-                시작일:
+                {t("builder.date.start")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2083,7 +1967,7 @@ const AltFormBuilder = ({
                   minWidth: "50px",
                 }}
               >
-                종료일:
+                {t("builder.date.end")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2110,11 +1994,10 @@ const AltFormBuilder = ({
                   minWidth: "50px",
                 }}
               >
-                허용 요일:
+                {t("builder.date.allowedDays")}
               </span>
-              {["월", "화", "수", "목", "금", "토", "일"].map(
-                (dayLabel, i) => {
-                  const dayNum = [1, 2, 3, 4, 5, 6, 0][i];
+              {WEEKDAY_LABELS_MON_FIRST.map(
+                ({ day: dayNum }) => {
                   const allowed: number[] =
                     field.validation?.allowedDays ?? [0, 1, 2, 3, 4, 5, 6];
                   const checked = allowed.includes(dayNum);
@@ -2143,7 +2026,7 @@ const AltFormBuilder = ({
                           });
                         }}
                       />
-                      {dayLabel}
+                      {weekdayLabel(dayNum)}
                     </label>
                   );
                 }
@@ -2160,7 +2043,7 @@ const AltFormBuilder = ({
               <span
                 style={{ fontSize: "12px", color: "var(--text-color-2)" }}
               >
-                선택 가능:
+                {t("builder.date.selectable")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2185,7 +2068,7 @@ const AltFormBuilder = ({
               <span
                 style={{ fontSize: "11px", color: "var(--text-color-2)" }}
               >
-                일 전
+                {t("builder.date.daysBefore")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2233,7 +2116,7 @@ const AltFormBuilder = ({
               <span
                 style={{ fontSize: "11px", color: "var(--text-color-2)" }}
               >
-                일 후
+                {t("builder.date.daysAfter")}
               </span>
               <input
                 className={style.fieldInput}
@@ -2261,12 +2144,12 @@ const AltFormBuilder = ({
                 const untilDays = field.validation?.availableUntilDays ?? 0;
                 const fromLabel =
                   fromDays === 0
-                    ? "당일"
+                    ? t("builder.date.sameDay")
                     : fromDays === 1
-                    ? "전날"
-                    : `${fromDays}일 전`;
+                    ? t("builder.date.dayBefore")
+                    : t("builder.date.nDaysBefore", { n: fromDays });
                 const untilLabel =
-                  untilDays === 0 ? "당일" : `${untilDays}일 후`;
+                  untilDays === 0 ? t("builder.date.sameDay") : t("builder.date.nDaysAfter", { n: untilDays });
                 return (
                   <div
                     style={{
@@ -2275,9 +2158,12 @@ const AltFormBuilder = ({
                       fontStyle: "italic",
                     }}
                   >
-                    예: 3/5 선택 → {fromLabel}{" "}
-                    {field.validation.availableFrom} ~ {untilLabel}{" "}
-                    {field.validation.availableUntil}
+                    {t("builder.date.example", {
+                      from: fromLabel,
+                      fromTime: field.validation.availableFrom,
+                      until: untilLabel,
+                      untilTime: field.validation.availableUntil,
+                    })}
                   </div>
                 );
               })()}
@@ -2294,7 +2180,7 @@ const AltFormBuilder = ({
             }}
           >
             <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-              최대 수량:
+              {t("builder.counter.max")}
             </span>
             <input
               className={style.fieldInput}
@@ -2312,14 +2198,14 @@ const AltFormBuilder = ({
               }
             />
             <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-              건
+              {t("builder.counter.unit")}
             </span>
           </div>
         );
       case "approval": {
         const steps = field.approvalLine?.steps?.length
           ? field.approvalLine.steps
-          : [{ order: 0, label: "1차 승인", mode: "pick" as const }];
+          : [{ order: 0, label: t("builder.approval.stepDefault", { n: 1 }), mode: "pick" as const }];
         const candidates = approvalCandidates;
 
         const setSteps = (
@@ -2364,8 +2250,8 @@ const AltFormBuilder = ({
                 color: "var(--text-color-1)",
               }}
             >
-              결재선
-              <SettingsHint text="단계는 이 양식에 저장되며, 복제·JSON 가져오기 시 함께 이동합니다. 「지정」은 기본 승인자를 둘 수 있고 제출자가 바꾸거나 비울 수 있습니다. 비우면 그 단계는 건너뜁니다. 「고정」은 양식에서 정해지고 제출자가 바꾸지 못합니다." />
+              {t("builder.approval.line")}
+              <SettingsHint text={t("builder.approval.lineHint")} />
             </div>
             {steps.map((step, si) => (
               <div
@@ -2395,13 +2281,13 @@ const AltFormBuilder = ({
                       minWidth: "28px",
                     }}
                   >
-                    {si + 1}차
+                    {t("builder.approval.stepNo", { n: si + 1 })}
                   </span>
                   <input
                     className={style.fieldInput}
                     style={{ flex: 1, minWidth: "120px", fontSize: "12px" }}
                     value={step.label}
-                    placeholder="단계 이름"
+                    placeholder={t("builder.approval.stepName")}
                     onChange={(e) => {
                       const next = steps.map((s, i) =>
                         i === si ? { ...s, label: e.target.value } : s
@@ -2421,13 +2307,13 @@ const AltFormBuilder = ({
                       setSteps(next);
                     }}
                   >
-                    <option value="pick">지정(제출 시)</option>
-                    <option value="fixed">고정</option>
+                    <option value="pick">{t("builder.approval.pick")}</option>
+                    <option value="fixed">{t("builder.approval.fixed")}</option>
                   </select>
                   <button
                     type="button"
                     className={style.removeBtn}
-                    title="단계 삭제"
+                    title={t("builder.approval.removeStep")}
                     disabled={steps.length <= 1}
                     onClick={() =>
                       setSteps(steps.filter((_, i) => i !== si))
@@ -2449,11 +2335,15 @@ const AltFormBuilder = ({
                 ) : (
                   <ApprovalUserSearchInput
                     candidates={candidates}
-                    placeholder="이름 또는 아이디로 검색"
+                    placeholder={t("builder.approval.search")}
                     ariaLabel={
                       step.mode === "pick"
-                        ? `${step.label || `${si + 1}차`} 기본 승인자 검색`
-                        : `${step.label || `${si + 1}차`} 승인자 검색`
+                        ? t("builder.approval.searchDefaultAria", {
+                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                          })
+                        : t("builder.approval.searchAria", {
+                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                          })
                     }
                     onPick={(u) => {
                       const next = steps.map((s, i) =>
@@ -2482,13 +2372,13 @@ const AltFormBuilder = ({
                   ...steps,
                   {
                     order: steps.length,
-                    label: `${steps.length + 1}차 승인`,
+                    label: t("builder.approval.stepDefault", { n: steps.length + 1 }),
                     mode: "pick",
                   },
                 ])
               }
             >
-              + 결재 단계 추가
+              {t("builder.approval.addStep")}
             </button>
           </div>
         );
@@ -2521,8 +2411,8 @@ const AltFormBuilder = ({
                 color: "var(--text-color-1)",
               }}
             >
-              회람
-              <SettingsHint text="결재 없이 이 제출 건을 볼 사람입니다. 지정은 기본 회람자를 둘 수 있고 제출자가 바꾸거나 비울 수 있습니다. 고정은 양식에서 정해지고 제출자가 바꾸지 못합니다. 후보는 보드 멤버·작성자·관리자입니다." />
+              {t("builder.circulation.title")}
+              <SettingsHint text={t("builder.circulation.hint")} />
             </div>
             <select
               className={style.selectInput}
@@ -2538,8 +2428,8 @@ const AltFormBuilder = ({
                 });
               }}
             >
-              <option value="pick">지정(제출 시)</option>
-              <option value="fixed">고정</option>
+              <option value="pick">{t("builder.approval.pick")}</option>
+              <option value="fixed">{t("builder.approval.fixed")}</option>
             </select>
             {(circulation.mode === "fixed" || circulation.mode === "pick") && (
               <ApprovalCirculationPicker
@@ -2581,7 +2471,7 @@ const AltFormBuilder = ({
                 }
               }}
             />
-            조건부 표시
+            {t("builder.field.condToggle")}
           </label>
           {renderConditionEditor(fieldIndex)}
         </div>
@@ -2600,7 +2490,7 @@ const AltFormBuilder = ({
                   });
                 }}
               />
-              중복 검사
+              {t("builder.field.dupCheck")}
             </label>
             {field.duplicateCheck?.enabled && (
               <div className={style.fieldSubPanel}>
@@ -2615,10 +2505,10 @@ const AltFormBuilder = ({
                       })
                     }
                   >
-                    <option value="free">자유</option>
-                    <option value="preRegistration">사전 등록</option>
+                    <option value="free">{t("builder.field.free")}</option>
+                    <option value="preRegistration">{t("builder.field.preReg")}</option>
                   </select>
-                  <span className={style.fieldSubPanelHint}>허용 수량</span>
+                  <span className={style.fieldSubPanelHint}>{t("builder.field.allowedCount")}</span>
                   <input
                     className={style.fieldSubPanelInput}
                     type="number"
@@ -2652,7 +2542,7 @@ const AltFormBuilder = ({
         <span
           className={style.dragDots}
           draggable
-          title="드래그하여 순서 변경 · 클릭하여 접기"
+          title={t("builder.field.dragCollapse")}
           onDragStart={(e) => handleFieldDragStart(e, index)}
           onDragEnd={handleFieldDragEnd}
           onClick={(e) => {
@@ -2674,12 +2564,12 @@ const AltFormBuilder = ({
           className={style.gfLabelInput}
           placeholder={
             field.type === "content"
-              ? "안내 문서 제목 (선택)"
+              ? t("builder.field.titleContent")
               : field.type === "docResponse"
-                ? "응답 문서 제목"
+                ? t("builder.field.titleDocResponse")
                 : field.type === "aiChat"
-                  ? "AI 챗봇 제목"
-                  : "질문"
+                  ? t("builder.field.titleAiChat")
+                  : t("builder.field.question")
           }
           value={field.label}
           onChange={(e) => updateField(index, { label: e.target.value })}
@@ -2706,7 +2596,7 @@ const AltFormBuilder = ({
               options:
                 needsOptions(nextType) &&
                 (!field.options || field.options.length === 0)
-                  ? ["옵션 1", "옵션 2"]
+                  ? defaultOptions()
                   : field.options,
               approvalLine:
                 nextType === "approval"
@@ -2725,10 +2615,10 @@ const AltFormBuilder = ({
         >
           {FIELD_TYPE_GROUPS.map((group) => {
             const types = group.types.filter(
-              (t) => t !== "aiChat" || canAddAiChat || field.type === "aiChat"
+              (ft) => ft !== "aiChat" || canAddAiChat || field.type === "aiChat"
             );
             if (
-              group.label === "선택" &&
+              group.id === "choice" &&
               field.type === "checkbox" &&
               !types.includes("checkbox")
             ) {
@@ -2736,10 +2626,10 @@ const AltFormBuilder = ({
             }
             if (types.length === 0) return null;
             return (
-              <optgroup key={group.label} label={group.label}>
-                {types.map((t) => (
-                  <option key={t} value={t}>
-                    {FIELD_TYPE_LABELS[t]}
+              <optgroup key={group.id} label={t(`builder.typeGroup.${group.id}`)}>
+                {types.map((ft) => (
+                  <option key={ft} value={ft}>
+                    {fieldTypeLabel(ft)}
                   </option>
                 ))}
               </optgroup>
@@ -2777,14 +2667,14 @@ const AltFormBuilder = ({
                     e.preventDefault();
                     applyOptionListEdit(index, field._id, applied);
                   }}
-                  placeholder={`옵션 ${oi + 1}`}
+                  placeholder={t("builder.option", { n: oi + 1 })}
                 />
                 <button
                   className={style.removeBtn}
                   onClick={() => removeOption(index, oi)}
                   type="button"
-                  title="옵션 삭제"
-                  aria-label={`옵션 ${oi + 1} 삭제`}
+                  title={t("builder.field.removeOption")}
+                  aria-label={t("builder.field.removeOptionAria", { n: oi + 1 })}
                 >
                   <MI icon="close" size={18} />
                 </button>
@@ -2797,7 +2687,7 @@ const AltFormBuilder = ({
                 onClick={() => addOption(index)}
                 type="button"
               >
-                옵션 추가
+                {t("builder.field.addOption")}
               </button>
             </div>
           </div>
@@ -2819,8 +2709,8 @@ const AltFormBuilder = ({
           }
         >
           {expandedField === field._id
-            ? "▲ 고급 설정 닫기"
-            : "▼ 고급 설정"}
+            ? t("builder.field.advancedClose")
+            : t("builder.field.advancedOpen")}
         </button>
         {expandedField === field._id && renderAdvancedSettings(index)}
       </div>
@@ -2831,7 +2721,7 @@ const AltFormBuilder = ({
           {field.type !== "content" && (
             <>
               <label className={style.requiredToggle}>
-                필수
+                {t("builder.field.required")}
                 <ToggleSwitch
                   checked={field.required}
                   onChange={(v) => updateField(index, { required: v })}
@@ -2852,8 +2742,8 @@ const AltFormBuilder = ({
                   })
                 }
               >
-                <option value="respondent">응답자 입력</option>
-                <option value="owner">관리자 입력</option>
+                <option value="respondent">{t("builder.field.byRespondent")}</option>
+                <option value="owner">{t("builder.field.byOwner")}</option>
               </select>
               {field.permission === "owner" && (
                 <label className={style.fieldCheckbox}>
@@ -2866,14 +2756,14 @@ const AltFormBuilder = ({
                       })
                     }
                   />
-                  응답자에게 공개
+                  {t("builder.field.visibleToRespondent")}
                 </label>
               )}
             </>
           )}
           {field.type === "content" && (
             <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
-              문서 항목 · 응답값으로 저장되지 않음
+              {t("builder.field.docNote")}
             </span>
           )}
         </div>
@@ -2881,14 +2771,14 @@ const AltFormBuilder = ({
           <button
             className={style.iconBtn}
             onClick={() => duplicateField(index)}
-            title="복사"
+            title={t("builder.field.copy")}
           >
             <MI icon="content_copy" size={20} />
           </button>
           <button
             className={`${style.iconBtn} ${style.iconBtnDanger}`}
             onClick={() => removeField(index)}
-            title="삭제"
+            title={t("builder.action.delete")}
           >
             <MI icon="delete" size={20} />
           </button>
@@ -2906,8 +2796,8 @@ const AltFormBuilder = ({
         className={`${style.toolbarBtn} ${style.toolbarBtnPrimary}`}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("text")}
-        title="항목 추가 (단답형)"
-        aria-label="항목 추가"
+        title={t("builder.add.default")}
+        aria-label={t("builder.add.aria")}
       >
         <MI icon="add" size={22} />
       </button>
@@ -2917,7 +2807,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("text")}
-        title="단답형"
+        title={t("fieldType.text")}
       >
         <MI icon="short_text" size={22} />
       </button>
@@ -2926,7 +2816,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("textarea")}
-        title="장문형"
+        title={t("fieldType.textarea")}
       >
         <MI icon="notes" size={22} />
       </button>
@@ -2936,7 +2826,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("radio")}
-        title="객관식"
+        title={t("fieldType.radio")}
       >
         <MI icon="radio_button_checked" size={22} />
       </button>
@@ -2945,7 +2835,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("multiSelect")}
-        title="체크박스"
+        title={t("fieldType.multiSelect")}
       >
         <MI icon="check_box" size={22} />
       </button>
@@ -2954,7 +2844,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("select")}
-        title="드롭다운"
+        title={t("fieldType.select")}
       >
         <MI icon="arrow_drop_down_circle" size={22} />
       </button>
@@ -2964,7 +2854,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("content")}
-        title="안내 문서"
+        title={t("fieldType.content")}
       >
         <MI icon="article" size={22} />
       </button>
@@ -2973,7 +2863,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("docResponse")}
-        title="응답 문서"
+        title={t("fieldType.docResponse")}
       >
         <MI icon="edit_note" size={22} />
       </button>
@@ -2983,7 +2873,7 @@ const AltFormBuilder = ({
           className={style.toolbarBtn}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => addFieldOfType("aiChat")}
-          title="AI 챗봇"
+          title={t("fieldType.aiChat")}
         >
           <MI icon="smart_toy" size={22} />
         </button>
@@ -2993,8 +2883,8 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={addCanvasField}
-        title="캔버스"
-        aria-label="캔버스"
+        title={t("builder.canvas")}
+        aria-label={t("builder.canvas")}
       >
         <MI icon="code_blocks" size={22} />
       </button>
@@ -3003,7 +2893,7 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("date")}
-        title="날짜"
+        title={t("fieldType.date")}
       >
         <MI icon="calendar_today" size={22} />
       </button>
@@ -3013,8 +2903,8 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("signature")}
-        title="서명"
-        aria-label="서명"
+        title={t("fieldType.signature")}
+        aria-label={t("fieldType.signature")}
       >
         <MI icon="signature" size={22} />
       </button>
@@ -3023,8 +2913,8 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("drawing")}
-        title="손그림"
-        aria-label="손그림"
+        title={t("fieldType.drawing")}
+        aria-label={t("fieldType.drawing")}
       >
         <MI icon="draw" size={22} />
       </button>
@@ -3033,8 +2923,8 @@ const AltFormBuilder = ({
         className={style.toolbarBtn}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => addFieldOfType("location")}
-        title="위치(지도)"
-        aria-label="위치(지도)"
+        title={t("builder.add.location")}
+        aria-label={t("builder.add.location")}
       >
         <MI icon="location_on" size={22} />
       </button>
@@ -3050,7 +2940,7 @@ const AltFormBuilder = ({
         <button
           type="button"
           className={style.formCardIconBtn}
-          title="링크 복사"
+          title={t("builder.action.copyLink")}
           onClick={() => onCopyFormLink(currentFormId)}
         >
           <Svg type="link" width="20px" height="20px" />
@@ -3060,7 +2950,7 @@ const AltFormBuilder = ({
         <button
           type="button"
           className={style.formCardIconBtn}
-          title="응답하기"
+          title={t("builder.action.respond")}
           onClick={() => onRespondForm(currentFormId)}
         >
           <Svg type="edit" width="20px" height="20px" />
@@ -3070,7 +2960,7 @@ const AltFormBuilder = ({
         <button
           type="button"
           className={style.formCardIconBtn}
-          title="제출현황"
+          title={t("builder.action.tracker")}
           onClick={() => setShowTracker(true)}
         >
           <Svg type="list_check" width="20px" height="20px" />
@@ -3087,47 +2977,47 @@ const AltFormBuilder = ({
         className={`${style.formCardIconBtn} ${style.builderTextAction} ${
           isDirty ? style.formCardIconBtnDirty : ""
         }`}
-        title={isSaving ? "저장 중..." : "저장"}
+        title={isSaving ? t("builder.action.saving") : t("builder.action.save")}
         onClick={() => handleSave("keep")}
         disabled={isSaving || isDeleting || (!isDirty && !!currentFormId)}
       >
         <Svg type="save" width="20px" height="20px" />
-        <span className={style.builderActionLabel}>저장</span>
+        <span className={style.builderActionLabel}>{t("builder.action.save")}</span>
       </button>
       {isDraft ? (
         <button
           type="button"
           className={`${style.formCardIconBtn} ${style.builderTextAction}`}
-          title={isSaving ? "공개 중..." : "공개"}
+          title={isSaving ? t("builder.action.publishing") : t("builder.action.publish")}
           onClick={() => handleSave("public")}
           disabled={isSaving || isDeleting || !title.trim()}
           style={{ color: "var(--status-success)" }}
         >
           <Svg type="unarchive" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>공개</span>
+          <span className={style.builderActionLabel}>{t("builder.action.publish")}</span>
         </button>
       ) : (
         <button
           type="button"
           className={`${style.formCardIconBtn} ${style.builderTextAction}`}
-          title={isSaving ? "비공개 전환 중..." : "비공개"}
+          title={isSaving ? t("builder.action.unpublishing") : t("builder.action.unpublish")}
           onClick={() => handleSave("private")}
           disabled={isSaving || isDeleting || !title.trim()}
         >
           <Svg type="archive" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>비공개</span>
+          <span className={style.builderActionLabel}>{t("builder.action.unpublish")}</span>
         </button>
       )}
       {currentFormId && isDraft && (
         <button
           type="button"
           className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
-          title="삭제"
+          title={t("builder.action.delete")}
           onClick={requestDelete}
           disabled={isSaving || isDeleting}
         >
           <Svg type="trash" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>삭제</span>
+          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
         </button>
       )}
     </>
@@ -3148,13 +3038,13 @@ const AltFormBuilder = ({
       }`}
       style={extraStyle}
     >
-      {isDraft ? "비공개" : "공개"}
+      {isDraft ? t("builder.status.draft") : t("builder.status.published")}
     </span>
   );
 
   // 새 디자인: 왼쪽 목차 — 누르면 그 항목·설정 칸으로 이동
   const renderOutline = () => (
-    <nav className={style.builderOutline} aria-label="양식 목차">
+    <nav className={style.builderOutline} aria-label={t("builder.outline.aria")}>
       {/* 제목을 누르면 양식·설정 화면 맨 위로 — 질문이 없어도 돌아갈 수 있게 */}
       <button
         type="button"
@@ -3171,7 +3061,7 @@ const AltFormBuilder = ({
           });
         }}
       >
-        양식 · {fields.length}
+        {t("builder.outline.form", { n: fields.length })}
       </button>
       {fields.map((field, index) => (
         <button
@@ -3194,10 +3084,10 @@ const AltFormBuilder = ({
             {fieldDisplayLabel(field)}
           </span>
           {field.required && (
-            <span className={style.builderOutlineRequired} title="필수" />
+            <span className={style.builderOutlineRequired} title={t("builder.field.required")} />
           )}
           <span className={style.builderOutlineType}>
-            {FIELD_TYPE_LABELS[field.type]}
+            {fieldTypeLabel(field.type)}
           </span>
         </button>
       ))}
@@ -3218,7 +3108,7 @@ const AltFormBuilder = ({
           });
         }}
       >
-        설정
+        {t("builder.tab.settings")}
       </button>
       {SETTINGS_SECTIONS.map((name) => (
         <button
@@ -3235,7 +3125,7 @@ const AltFormBuilder = ({
             spyOutlineTo(name);
           }}
         >
-          <span className={style.builderOutlineLabel}>{name}</span>
+          <span className={style.builderOutlineLabel}>{t(`builder.section.${name}`)}</span>
         </button>
       ))}
     </nav>
@@ -3251,7 +3141,7 @@ const AltFormBuilder = ({
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>
-              {title.trim() || "제목 없는 양식"}
+              {title.trim() || t("builder.header.untitled")}
             </span>
             {renderStatusBadge({ marginLeft: 8 })}
           </div>
@@ -3267,31 +3157,31 @@ const AltFormBuilder = ({
           {isModernStyle && (
             <div className={style.subPageBackRow}>
               <button type="button" className={`${style.backBtn} ${style.rendererCardBack}`} onClick={leaveBuilder}
-                title="활동 목록으로"
-                aria-label="활동 목록으로"
+                title={t("builder.header.back")}
+                aria-label={t("builder.header.back")}
               >
                 <Svg type="chevronLeft" width="18px" height="18px" />
-                활동
+                {t("builder.header.backLabel")}
               </button>
             </div>
           )}
           <div className={style.titleCardBody}>
             <span className={style.titleCardEyebrow}>
-              {isModernStyle ? renderStatusBadge() : "양식 정보"}
+              {isModernStyle ? renderStatusBadge() : t("builder.header.info")}
             </span>
             <input
               className={style.gfTitleInput}
-              placeholder="양식 제목"
+              placeholder={t("builder.header.titlePlaceholder")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              aria-label="양식 제목"
+              aria-label={t("builder.header.titlePlaceholder")}
             />
             <input
               className={style.gfDescInput}
-              placeholder="양식 설명 (선택)"
+              placeholder={t("builder.header.descPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              aria-label="양식 설명"
+              aria-label={t("builder.header.descAria")}
             />
           </div>
           {isModernStyle && (
@@ -3308,7 +3198,7 @@ const AltFormBuilder = ({
             }`}
             onClick={() => setBuilderTab("form")}
           >
-            양식
+            {t("builder.tab.form")}
           </button>
           <button
             type="button"
@@ -3317,7 +3207,7 @@ const AltFormBuilder = ({
             }`}
             onClick={() => setBuilderTab("settings")}
           >
-            설정
+            {t("builder.tab.settings")}
           </button>
         </div>
 
@@ -3326,15 +3216,15 @@ const AltFormBuilder = ({
             <div className={style.settingsSections}>
               <section
                 className={style.settingsSection}
-                data-settings-section="기간"
+                data-settings-section="period"
               >
-                <h4 className={style.settingsSectionTitle}>기간</h4>
+                <h4 className={style.settingsSectionTitle}>{t("builder.section.period")}</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsDateGrid}>
                     <div className={style.settingsItem}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>시작일</span>
-                        <SettingsHint text="이 시각 이전에는 제출할 수 없습니다. 비우면 제한 없이 열려 있습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.startAt")}</span>
+                        <SettingsHint text={t("builder.settings.startHint")} />
                       </div>
                       <input
                         type="datetime-local"
@@ -3355,8 +3245,8 @@ const AltFormBuilder = ({
                     </div>
                     <div className={style.settingsItem}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>마감일</span>
-                        <SettingsHint text="이 시각 이후에는 제출할 수 없습니다. 비우면 제한 없이 열려 있습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.dueAt")}</span>
+                        <SettingsHint text={t("builder.settings.dueHint")} />
                       </div>
                       <input
                         type="datetime-local"
@@ -3382,12 +3272,12 @@ const AltFormBuilder = ({
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>요일마다</span>
-                        <SettingsHint text="선택한 출제 요일의 시작 시각에 열리고, N일 뒤 종료 시각까지 제출할 수 있습니다. 회차당 1회이며, 겹치면 회차가 동시에 열립니다. 목표 제출 횟수는 출제일 기준 전체 합계입니다. 필수·복수 응답·시작일·마감일이 필요합니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.weekday")}</span>
+                        <SettingsHint text={t("builder.settings.weekdayHint")} />
                       </div>
                       {!canEnableWeekdaySchedule(settings) && (
                         <p className={style.settingsInlineNote}>
-                          필수 응답, 복수 응답, 시작일, 마감일이 필요합니다.
+                          {t("builder.settings.weekdayNeeds")}
                         </p>
                       )}
                     </div>
@@ -3406,7 +3296,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.weekdaySchedule.enabled ? "사용" : "미사용"}
+                        {settings.weekdaySchedule.enabled ? t("builder.settings.on") : t("builder.settings.off")}
                       </span>
                     </div>
                   </div>
@@ -3415,10 +3305,10 @@ const AltFormBuilder = ({
                       <div className={style.weekdaySchedulePanel}>
                         <div className={style.settingsItem}>
                           <div className={style.settingsLabelRow}>
-                            <span className={style.settingsLabel}>출제 요일</span>
+                            <span className={style.settingsLabel}>{t("builder.settings.weekdayDays")}</span>
                           </div>
                           <div className={style.weekdayChipRow}>
-                            {WEEKDAY_LABELS_MON_FIRST.map(({ day, label }) => {
+                            {WEEKDAY_LABELS_MON_FIRST.map(({ day }) => {
                               const selected =
                                 settings.weekdaySchedule.daysOfWeek.includes(
                                   day
@@ -3450,7 +3340,7 @@ const AltFormBuilder = ({
                                     })
                                   }
                                 >
-                                  {label}
+                                  {weekdayLabel(day)}
                                 </button>
                               );
                             })}
@@ -3460,7 +3350,7 @@ const AltFormBuilder = ({
                           <div className={style.settingsItem}>
                             <div className={style.settingsLabelRow}>
                               <span className={style.settingsLabel}>
-                                시작 시각
+                                {t("builder.settings.startTime")}
                               </span>
                             </div>
                             <input
@@ -3480,7 +3370,7 @@ const AltFormBuilder = ({
                           </div>
                           <div className={style.settingsItem}>
                             <div className={style.settingsLabelRow}>
-                              <span className={style.settingsLabel}>종료</span>
+                              <span className={style.settingsLabel}>{t("builder.settings.end")}</span>
                             </div>
                             <div className={style.weekdayEndRow}>
                               <label className={style.weekdayOffsetField}>
@@ -3493,7 +3383,7 @@ const AltFormBuilder = ({
                                   value={
                                     settings.weekdaySchedule.endDayOffset ?? 0
                                   }
-                                  aria-label="종료까지 일수"
+                                  aria-label={t("builder.settings.endDaysAria")}
                                   onChange={(e) => {
                                     const n = Number(e.target.value);
                                     setSettings((s) => ({
@@ -3510,7 +3400,7 @@ const AltFormBuilder = ({
                                     }));
                                   }}
                                 />
-                                <span>일</span>
+                                <span>{t("builder.settings.dayUnit")}</span>
                               </label>
                               <input
                                 type="time"
@@ -3536,15 +3426,15 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="제출·응답"
+                data-settings-section="submission"
               >
-                <h4 className={style.settingsSectionTitle}>제출·응답</h4>
+                <h4 className={style.settingsSectionTitle}>{t("builder.section.submission")}</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>복수 응답</span>
-                        <SettingsHint text="허용하면 같은 사용자가 여러 번 제출할 수 있고, 기록에 여러 행으로 쌓입니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.multi")}</span>
+                        <SettingsHint text={t("builder.settings.multiHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3558,15 +3448,15 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.allowMultipleResponses ? "허용" : "비허용"}
+                        {settings.allowMultipleResponses ? t("builder.settings.allow") : t("builder.settings.disallow")}
                       </span>
                     </div>
                   </div>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>응답 수정</span>
-                        <SettingsHint text="허용하면 제출한 응답을 수정하거나 삭제할 수 있습니다. 복수 응답과 함께 쓰면 내 응답에서 건별로 적용됩니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.edit")}</span>
+                        <SettingsHint text={t("builder.settings.editHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3577,15 +3467,15 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.allowResubmit ? "허용" : "비허용"}
+                        {settings.allowResubmit ? t("builder.settings.allow") : t("builder.settings.disallow")}
                       </span>
                     </div>
                   </div>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>필수 응답</span>
-                        <SettingsHint text="켜면 미제출로 표시되고 활동 뱃지에 포함됩니다. 복수 응답과 함께 쓰면 목표 횟수를 채울 때까지 n/n으로 표시됩니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.required")}</span>
+                        <SettingsHint text={t("builder.settings.requiredHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3596,7 +3486,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.requiredMode ? "필수" : "선택"}
+                        {settings.requiredMode ? t("builder.field.required") : t("builder.settings.requiredOff")}
                       </span>
                     </div>
                   </div>
@@ -3607,9 +3497,9 @@ const AltFormBuilder = ({
                           <div className={style.settingsNestedText}>
                             <div className={style.settingsLabelRow}>
                               <span className={style.settingsNestedLabel}>
-                                목표 제출 횟수
+                                {t("builder.settings.target")}
                               </span>
-                              <SettingsHint text="목표에 도달하면 추가 제출은 할 수 없습니다. 요일마다를 켜면 기간·요일 기준 예상 회차로 자동 설정됩니다." />
+                              <SettingsHint text={t("builder.settings.targetHint")} />
                             </div>
                           </div>
                           <div className={style.settingsNestedControl}>
@@ -3649,8 +3539,8 @@ const AltFormBuilder = ({
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>내 응답</span>
-                        <SettingsHint text="허용하면 응답자가 제출한 내용을 다시 볼 수 있습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.own")}</span>
+                        <SettingsHint text={t("builder.settings.ownHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3661,7 +3551,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.showOwnResponse ? "허용" : "비허용"}
+                        {settings.showOwnResponse ? t("builder.settings.allow") : t("builder.settings.disallow")}
                       </span>
                     </div>
                   </div>
@@ -3670,15 +3560,15 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="채점·평가"
+                data-settings-section="grading"
               >
-                <h4 className={style.settingsSectionTitle}>채점·평가</h4>
+                <h4 className={style.settingsSectionTitle}>{t("builder.section.grading")}</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>퀴즈 모드</span>
-                        <SettingsHint text="켜면 필드에 배점·정답을 넣을 수 있고, 제출 후 점수가 계산됩니다. 평가 모드와 함께 켤 수 없습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.quiz")}</span>
+                        <SettingsHint text={t("builder.settings.quizHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3693,7 +3583,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.quizMode ? "사용" : "미사용"}
+                        {settings.quizMode ? t("builder.settings.on") : t("builder.settings.off")}
                       </span>
                     </div>
                   </div>
@@ -3702,9 +3592,9 @@ const AltFormBuilder = ({
                       <div className={style.settingsNestedRow}>
                         <div className={style.settingsLabelRow}>
                           <span className={style.settingsNestedLabel}>
-                            점수 공개
+                            {t("builder.settings.scoreReveal")}
                           </span>
-                          <SettingsHint text="응답자에게 점수를 언제 보여줄지 정합니다. 제출 즉시 / 마감 후 / 비공개." />
+                          <SettingsHint text={t("builder.settings.scoreRevealHint")} />
                         </div>
                         <div className={style.settingsNestedControl}>
                           <select
@@ -3721,18 +3611,18 @@ const AltFormBuilder = ({
                               }))
                             }
                           >
-                            <option value="immediately">제출 즉시</option>
-                            <option value="afterDeadline">마감 후</option>
-                            <option value="never">비공개</option>
+                            <option value="immediately">{t("builder.settings.immediately")}</option>
+                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
+                            <option value="never">{t("builder.settings.never")}</option>
                           </select>
                         </div>
                       </div>
                       <div className={style.settingsNestedRow}>
                         <div className={style.settingsLabelRow}>
                           <span className={style.settingsNestedLabel}>
-                            정답 공개
+                            {t("builder.settings.answerReveal")}
                           </span>
-                          <SettingsHint text="응답자에게 정답을 언제 보여줄지 정합니다. 제출 즉시 / 마감 후 / 비공개." />
+                          <SettingsHint text={t("builder.settings.answerRevealHint")} />
                         </div>
                         <div className={style.settingsNestedControl}>
                           <select
@@ -3749,9 +3639,9 @@ const AltFormBuilder = ({
                               }))
                             }
                           >
-                            <option value="immediately">제출 즉시</option>
-                            <option value="afterDeadline">마감 후</option>
-                            <option value="never">비공개</option>
+                            <option value="immediately">{t("builder.settings.immediately")}</option>
+                            <option value="afterDeadline">{t("builder.settings.afterDeadline")}</option>
+                            <option value="never">{t("builder.settings.never")}</option>
                           </select>
                         </div>
                       </div>
@@ -3760,8 +3650,8 @@ const AltFormBuilder = ({
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>평가 모드</span>
-                        <SettingsHint text="학생이 제출한 과제를 항목별·루브릭으로 채점하고, 확정 후 결과를 보여 줍니다. 퀴즈 모드와 함께 켤 수 없습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.assessment")}</span>
+                        <SettingsHint text={t("builder.settings.assessmentHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -3778,7 +3668,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.assessmentMode ? "사용" : "미사용"}
+                        {settings.assessmentMode ? t("builder.settings.on") : t("builder.settings.off")}
                       </span>
                     </div>
                   </div>
@@ -3788,11 +3678,11 @@ const AltFormBuilder = ({
                         <div className={style.settingsRubricsHeader}>
                           <div className={style.settingsRubricsHeaderText}>
                             <span className={style.settingsRubricsTitle}>
-                              양식 루브릭
+                              {t("builder.settings.rubrics")}
                             </span>
                             {rubrics.length === 0 && (
                               <span className={style.settingsRubricsHint}>
-                                템플릿으로 빠르게 만들거나, 빈 루브릭부터 작성하세요.
+                                {t("builder.settings.rubricsIntro")}
                               </span>
                             )}
                           </div>
@@ -3812,7 +3702,7 @@ const AltFormBuilder = ({
                               className={style.settingsRubricsAddBtn}
                               onClick={() => rubricImportRef.current?.click()}
                             >
-                              가져오기
+                              {t("builder.settings.import")}
                             </button>
                             {rubrics.length > 0 && (
                               <button
@@ -3820,7 +3710,7 @@ const AltFormBuilder = ({
                                 className={style.settingsRubricsAddBtn}
                                 onClick={exportRubrics}
                               >
-                                내보내기
+                                {t("builder.settings.export")}
                               </button>
                             )}
                             <button
@@ -3830,7 +3720,7 @@ const AltFormBuilder = ({
                                 setShowRubricTemplates((v) => !v)
                               }
                             >
-                              + 루브릭 추가
+                              {t("builder.settings.addRubric")}
                             </button>
                             {showRubricTemplates && (
                               <div className={style.settingsRubricTemplateMenu}>
@@ -3839,24 +3729,24 @@ const AltFormBuilder = ({
                                   className={style.settingsRubricTemplateItem}
                                   onClick={() => addRubricFromTemplate("three")}
                                 >
-                                  <strong>3단계 평가</strong>
-                                  <span>우수 / 보통 / 미흡 · 3·2·1점</span>
+                                  <strong>{t("builder.rubric.threeTitle")}</strong>
+                                  <span>{t("builder.settings.tplThreeDesc")}</span>
                                 </button>
                                 <button
                                   type="button"
                                   className={style.settingsRubricTemplateItem}
                                   onClick={() => addRubricFromTemplate("pass")}
                                 >
-                                  <strong>통과 / 미통과</strong>
-                                  <span>2단계 · 1·0점</span>
+                                  <strong>{t("builder.settings.tplPassTitle")}</strong>
+                                  <span>{t("builder.settings.tplPassDesc")}</span>
                                 </button>
                                 <button
                                   type="button"
                                   className={style.settingsRubricTemplateItem}
                                   onClick={() => addRubricFromTemplate("blank")}
                                 >
-                                  <strong>빈 루브릭</strong>
-                                  <span>수준을 직접 구성</span>
+                                  <strong>{t("builder.settings.tplBlank")}</strong>
+                                  <span>{t("builder.settings.tplBlankDesc")}</span>
                                 </button>
                               </div>
                             )}
@@ -3897,7 +3787,7 @@ const AltFormBuilder = ({
                                 <button
                                   type="button"
                                   className={style.settingsRubricDragHandle}
-                                  title="드래그하여 순서 변경"
+                                  title={t("builder.field.drag")}
                                   draggable
                                   onDragStart={(e) => {
                                     setRubricDragIndex(ri);
@@ -3919,7 +3809,7 @@ const AltFormBuilder = ({
                                     type="button"
                                     className={style.settingsRubricCollapseBtn}
                                     aria-label={
-                                      expanded ? "접기" : "펼치기"
+                                      expanded ? t("builder.settings.collapse") : t("builder.settings.expand")
                                     }
                                     onClick={() =>
                                       toggleRubricExpanded(rubric.id)
@@ -3956,7 +3846,7 @@ const AltFormBuilder = ({
                                     className={style.settingsRubricGhostBtn}
                                     onClick={() => duplicateRubric(ri)}
                                   >
-                                    복제
+                                    {t("builder.settings.duplicate")}
                                   </button>
                                   <button
                                     type="button"
@@ -3972,7 +3862,7 @@ const AltFormBuilder = ({
                                       });
                                     }}
                                   >
-                                    삭제
+                                    {t("builder.action.delete")}
                                   </button>
                                 </div>
                               </div>
@@ -3983,13 +3873,13 @@ const AltFormBuilder = ({
                                       <tr>
                                         <th className={style.settingsRubricLevelDragCell} />
                                         <th className={style.settingsRubricThLevel}>
-                                          수준
+                                          {t("builder.settings.colLevel")}
                                         </th>
                                         <th className={style.settingsRubricThDesc}>
-                                          설명
+                                          {t("builder.settings.colDesc")}
                                         </th>
                                         <th className={style.settingsRubricThPoints}>
-                                          점수
+                                          {t("builder.settings.colPoints")}
                                         </th>
                                         <th className={style.settingsRubricThActions} />
                                       </tr>
@@ -4053,7 +3943,7 @@ const AltFormBuilder = ({
                                                 className={
                                                   style.settingsRubricDragHandle
                                                 }
-                                                title="드래그하여 순서 변경"
+                                                title={t("builder.field.drag")}
                                                 draggable
                                                 onDragStart={(e) => {
                                                   setLevelDrag({
@@ -4079,7 +3969,7 @@ const AltFormBuilder = ({
                                                 className={
                                                   style.settingsRubricLevelInput
                                                 }
-                                                placeholder="수준"
+                                                placeholder={t("builder.settings.colLevel")}
                                                 value={level.label}
                                                 onChange={(e) => {
                                                   const label = e.target.value;
@@ -4109,7 +3999,7 @@ const AltFormBuilder = ({
                                                 className={
                                                   style.settingsRubricLevelInput
                                                 }
-                                                placeholder="설명 (선택)"
+                                                placeholder={t("builder.settings.descPlaceholder")}
                                                 value={level.description || ""}
                                                 onChange={(e) => {
                                                   const description =
@@ -4141,7 +4031,7 @@ const AltFormBuilder = ({
                                                   style.settingsRubricLevelPoints
                                                 }
                                                 type="number"
-                                                placeholder="점"
+                                                placeholder={t("builder.quiz.pointsUnit")}
                                                 value={level.points ?? ""}
                                                 onChange={(e) => {
                                                   const raw = e.target.value;
@@ -4176,7 +4066,7 @@ const AltFormBuilder = ({
                                                 className={
                                                   style.settingsRubricGhostBtn
                                                 }
-                                                aria-label="수준 삭제"
+                                                aria-label={t("builder.settings.removeLevel")}
                                                 onClick={() =>
                                                   setRubrics((prev) =>
                                                     prev.map((r, i) =>
@@ -4216,7 +4106,7 @@ const AltFormBuilder = ({
                                                   ...r.levels,
                                                   {
                                                     id: crypto.randomUUID(),
-                                                    label: "새 수준",
+                                                    label: t("builder.settings.newLevel"),
                                                     description: "",
                                                     points: 0,
                                                   },
@@ -4226,27 +4116,27 @@ const AltFormBuilder = ({
                                       )
                                     }
                                   >
-                                    + 수준
+                                    {t("builder.settings.addLevel")}
                                   </button>
                                   <div className={style.settingsRubricPreview}>
                                     <div
                                       className={style.settingsRubricPreviewLabel}
                                     >
-                                      채점 미리보기
+                                      {t("builder.settings.preview")}
                                     </div>
                                     <select
                                       className={style.settingsRubricPreviewSelect}
                                       defaultValue=""
-                                      aria-label="채점 미리보기"
+                                      aria-label={t("builder.settings.preview")}
                                     >
                                       <option value="" disabled>
-                                        수준 선택
+                                        {t("builder.settings.pickLevel")}
                                       </option>
                                       {(rubric.levels || []).map((l) => (
                                         <option key={l.id} value={l.id}>
-                                          {l.label || "(이름 없음)"}
+                                          {l.label || t("builder.unnamed.field")}
                                           {l.points != null
-                                            ? ` (${l.points}점)`
+                                            ? t("builder.settings.levelPoints", { points: l.points })
                                             : ""}
                                         </option>
                                       ))}
@@ -4262,7 +4152,7 @@ const AltFormBuilder = ({
                                           }
                                           title={l.description || undefined}
                                         >
-                                          {l.label || "(이름 없음)"}
+                                          {l.label || t("builder.unnamed.field")}
                                           {l.points != null
                                             ? `(${l.points})`
                                             : ""}
@@ -4283,11 +4173,11 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="결재·회람"
+                data-settings-section="approval"
               >
                 <h4 className={style.settingsSectionTitle}>
-                  결재·회람
-                  <SettingsHint text="제출자가 그룹을 불러오면 결재선이 그 단계 이름·사람으로 바뀝니다. 승인 칸에는 작성자·관리자만 들어갑니다. 회람 그룹은 단계 없이 사람만 둡니다." />
+                  {t("builder.section.approval")}
+                  <SettingsHint text={t("builder.settings.approvalHint")} />
                 </h4>
                 <div className={style.settingsSectionBody}>
                   <ApprovalGroupSettings
@@ -4304,11 +4194,11 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="멤버 · 작성 권한"
+                data-settings-section="access"
               >
                 <h4 className={style.settingsSectionTitle}>
-                  멤버 · 작성 권한
-                  <SettingsHint text="지정하지 않으면 보드와 같습니다. 멤버는 제출·할 일, 작성 권한은 기록 전체입니다. 빌더 수정은 양식 작성자·보드 관리자만 가능합니다." />
+                  {t("builder.section.access")}
+                  <SettingsHint text={t("builder.settings.accessHint")} />
                 </h4>
                 <div className={style.settingsSectionBody}>
                   <div
@@ -4318,8 +4208,8 @@ const AltFormBuilder = ({
                   >
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>멤버</span>
-                        <SettingsHint text="켜면 보드 멤버 중에서 이 양식을 제출할 사람을 고릅니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.members")}</span>
+                        <SettingsHint text={t("builder.settings.membersHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -4328,14 +4218,14 @@ const AltFormBuilder = ({
                         onChange={(v) => setRestrictMembers(v)}
                       />
                       <span className={style.settingsToggleText}>
-                        {restrictMembers ? "지정" : "보드와 동일"}
+                        {restrictMembers ? t("builder.settings.custom") : t("builder.settings.sameAsBoard")}
                       </span>
                     </div>
                   </div>
                   {restrictMembers && (
                     <div className={style.formAccessBlock}>
                       <div className={style.formAccessField}>
-                        <span className={style.formAccessSubLabel}>역할</span>
+                        <span className={style.formAccessSubLabel}>{t("builder.settings.role")}</span>
                         <AccessGroupChips
                           value={memberGroups}
                           onToggle={(id) =>
@@ -4347,12 +4237,12 @@ const AltFormBuilder = ({
                         />
                       </div>
                       <div className={style.formAccessField}>
-                        <span className={style.formAccessSubLabel}>사람</span>
+                        <span className={style.formAccessSubLabel}>{t("builder.settings.people")}</span>
                         <MemberInvitePicker
                           members={boardMembers}
                           selectedIds={memberIds}
                           onChange={setMemberIds}
-                          emptyText="보드 멤버가 없습니다."
+                          emptyText={t("builder.settings.noMembers")}
                         />
                       </div>
                     </div>
@@ -4364,8 +4254,8 @@ const AltFormBuilder = ({
                   >
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>작성 권한</span>
-                        <SettingsHint text="켜면 기록 전체를 볼 사람을 고릅니다. 빌더 수정 권한은 바뀌지 않습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.writers")}</span>
+                        <SettingsHint text={t("builder.settings.writersHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -4374,14 +4264,14 @@ const AltFormBuilder = ({
                         onChange={(v) => setRestrictWriters(v)}
                       />
                       <span className={style.settingsToggleText}>
-                        {restrictWriters ? "지정" : "보드와 동일"}
+                        {restrictWriters ? t("builder.settings.custom") : t("builder.settings.sameAsBoard")}
                       </span>
                     </div>
                   </div>
                   {restrictWriters && (
                     <div className={style.formAccessBlock}>
                       <div className={style.formAccessField}>
-                        <span className={style.formAccessSubLabel}>역할</span>
+                        <span className={style.formAccessSubLabel}>{t("builder.settings.role")}</span>
                         <AccessGroupChips
                           value={writerGroups}
                           allowed={restrictMembers ? memberGroups : undefined}
@@ -4394,11 +4284,10 @@ const AltFormBuilder = ({
                         />
                       </div>
                       <div className={style.formAccessField}>
-                        <span className={style.formAccessSubLabel}>사람</span>
+                        <span className={style.formAccessSubLabel}>{t("builder.settings.people")}</span>
                         {restrictMembers && memberIds.length === 0 ? (
                           <p className={style.formAccessEmpty}>
-                            멤버에서 사람을 고르면 여기에서 고를 수 있습니다.
-                            역할만으로도 지정할 수 있습니다.
+                            {t("builder.settings.writersEmpty")}
                           </p>
                         ) : (
                           <MemberInvitePicker
@@ -4411,7 +4300,7 @@ const AltFormBuilder = ({
                             }
                             selectedIds={writerIds}
                             onChange={setWriterIds}
-                            emptyText="보드 멤버가 없습니다."
+                            emptyText={t("builder.settings.noMembers")}
                           />
                         )}
                       </div>
@@ -4422,15 +4311,15 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="운영"
+                data-settings-section="operation"
               >
-                <h4 className={style.settingsSectionTitle}>운영</h4>
+                <h4 className={style.settingsSectionTitle}>{t("builder.section.operation")}</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>직접 입력 모드</span>
-                        <SettingsHint text="응답 화면 제출 대신, 관리자가 기록(시트)에서 직접 행을 넣는 용도입니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.direct")}</span>
+                        <SettingsHint text={t("builder.settings.directHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -4441,7 +4330,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.directInputMode ? "사용" : "미사용"}
+                        {settings.directInputMode ? t("builder.settings.on") : t("builder.settings.off")}
                       </span>
                     </div>
                   </div>
@@ -4450,15 +4339,15 @@ const AltFormBuilder = ({
 
               <section
                 className={style.settingsSection}
-                data-settings-section="공개·열람"
+                data-settings-section="visibility"
               >
-                <h4 className={style.settingsSectionTitle}>공개·열람</h4>
+                <h4 className={style.settingsSectionTitle}>{t("builder.section.visibility")}</h4>
                 <div className={style.settingsSectionBody}>
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
-                        <span className={style.settingsLabel}>결과 공유</span>
-                        <SettingsHint text="공개하면 응답자도 권한 범위 안에서 다른 사람 응답 결과를 볼 수 있습니다." />
+                        <span className={style.settingsLabel}>{t("builder.settings.share")}</span>
+                        <SettingsHint text={t("builder.settings.shareHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -4469,7 +4358,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.shareResponses ? "공개" : "비공개"}
+                        {settings.shareResponses ? t("builder.settings.public") : t("builder.settings.private")}
                       </span>
                     </div>
                   </div>
@@ -4477,9 +4366,9 @@ const AltFormBuilder = ({
                     <div className={style.settingsItemText}>
                       <div className={style.settingsLabelRow}>
                         <span className={style.settingsLabel}>
-                          관리자 필드 공개
+                          {t("builder.settings.ownerFields")}
                         </span>
-                        <SettingsHint text="공개하면 관리자 전용 필드(승인·메모 등)를 응답자도 볼 수 있습니다." />
+                        <SettingsHint text={t("builder.settings.ownerFieldsHint")} />
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
@@ -4490,7 +4379,7 @@ const AltFormBuilder = ({
                         }
                       />
                       <span className={style.settingsToggleText}>
-                        {settings.showOwnerFields ? "공개" : "비공개"}
+                        {settings.showOwnerFields ? t("builder.settings.public") : t("builder.settings.private")}
                       </span>
                     </div>
                   </div>
@@ -4543,7 +4432,7 @@ const AltFormBuilder = ({
                             <span
                               className={style.dragDots}
                               draggable
-                              title="드래그하여 순서 변경"
+                              title={t("builder.field.drag")}
                               onDragStart={(e) =>
                                 handleFieldDragStart(e, index)
                               }
@@ -4575,7 +4464,7 @@ const AltFormBuilder = ({
                             </span>
                           </div>
                           <span className={style.fieldCollapsedType}>
-                            {FIELD_TYPE_LABELS[field.type]}
+                            {fieldTypeLabel(field.type)}
                           </span>
                         </div>
                       )}
@@ -4591,7 +4480,7 @@ const AltFormBuilder = ({
           <div
             className={style.builderSaveBar}
             role="toolbar"
-            aria-label="저장"
+            aria-label={t("builder.action.save")}
           >
             {saveActions}
           </div>
@@ -4607,7 +4496,7 @@ const AltFormBuilder = ({
 
       {showDeleteConfirm && (
         <Popup
-          title="양식 삭제"
+          title={t("builder.delete.title")}
           setState={(v: boolean) => {
             if (!v && !isDeleting) setShowDeleteConfirm(false);
           }}
@@ -4626,7 +4515,7 @@ const AltFormBuilder = ({
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
               >
-                취소
+                {t("builder.delete.cancel")}
               </Button>
               <Button
                 type="ghost"
@@ -4634,7 +4523,7 @@ const AltFormBuilder = ({
                 disabled={isDeleting}
                 style={{ color: "var(--status-error)" }}
               >
-                {isDeleting ? "삭제 중..." : "삭제"}
+                {isDeleting ? t("builder.delete.deleting") : t("builder.action.delete")}
               </Button>
             </div>
           }
@@ -4651,13 +4540,17 @@ const AltFormBuilder = ({
                 fontWeight: 600,
               }}
             >
-              경고: 삭제하면 복구할 수 없습니다.
+              {t("builder.delete.warning")}
             </div>
-            <strong>{title || "양식"}</strong> 양식을 정말 삭제하시겠습니까?
+            <UserTextTrans
+              t={t}
+              i18nKey="builder.delete.confirm"
+              values={{ title: title || t("builder.delete.fallbackTitle") }}
+              components={{ b: <strong /> }}
+            />
             <br />
             <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-              연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수
-              없습니다.
+              {t("builder.delete.note")}
             </span>
           </div>
         </Popup>

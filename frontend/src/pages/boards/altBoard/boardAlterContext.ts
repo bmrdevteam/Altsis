@@ -38,3 +38,7 @@ export const docsAlterLabel = (
   inCourse: boolean
 ): string =>
   boardName ? `${inCourse ? "" : "보드 · "}${boardName} · 문서` : "보드 문서";
+
+/** 양식 만들기 화면의 이름 */
+export const formBuilderAlterLabel = (boardName: string | undefined): string =>
+  boardName ? `${boardName} · 활동` : "활동 작성";
