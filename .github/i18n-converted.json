@@ -191,7 +191,12 @@
     "frontend/src/pages/owner/academies/tab/User/popup/Add.tsx",
     "frontend/src/pages/owner/academies/tab/Backup/Index.tsx",
     "frontend/src/pages/owner/academies/tab/Plans/Index.tsx",
-    "frontend/src/pages/owner/academies/tab/Plans/planPricing.ts"
+    "frontend/src/pages/owner/academies/tab/Plans/planPricing.ts",
+    "frontend/src/pages/owner/academies/tab/AISettings/alterFeatures.ts",
+    "frontend/src/pages/owner/academies/tab/AISettings/providers.ts",
+    "frontend/src/pages/owner/academies/tab/AISettings/externalMcpModel.ts",
+    "frontend/src/pages/owner/academies/tab/AISettings/ExternalMcpServers.tsx",
+    "frontend/src/pages/owner/academies/tab/AISettings/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -353,7 +358,10 @@
       "정말 보드를 {{}}하시겠습니까?",
       "정말 채팅을 {{}}하시겠습니까?",
       "정말 이메일 알림을 {{}}하시겠습니까?",
-      "정말 공개 웹사이트 기능을 {{}}하시겠습니까?"
+      "정말 공개 웹사이트 기능을 {{}}하시겠습니까?",
+      "정말 AI 기능을 {{}}하시겠습니까?",
+      "테스트 결과 '{{}}'{{}} 사용합니다. 저장하면 이 모델이 적용됩니다.",
+      "API 키가 유효합니다.\\n선택한 모델은 사용할 수 없어 {{}} 전환했습니다.\\n저장하면 이 모델이 함께 적용됩니다."
     ],
     "소유자 화면 탭의 주소 해시 이름(화면 문구 아님): 키와 이름을 나누고 예전 이름은 pages/owner/academies/ownerTabs.ts로 옮김": [
       "), 아카데미: (",
@@ -371,11 +379,19 @@
       ", 양식:"
     ],
     "태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침(owner:*) — 화면 글자는 같음": [
-      "를 찾을 수 없습니다"
+      "를 찾을 수 없습니다",
+      "{{}}/ {{}} 켜짐",
+      "제공자의 미성년자 관련 가이드라인을 확인하세요.{{}}",
+      "현재 등록된 키는{{}}",
+      "용입니다. 제공자를 바꾸려면 아래에 새 API 키를 입력해 저장하세요."
     ],
     "값 둘을 변수 하나로 넘김(owner:plans.decrease, plans.increase의 {{what}}) — 화면 글자는 같음": [
       "{{}}{{}} 줄이기",
       "{{}}{{}} 늘리기"
+    ],
+    "줄 바꿈 — 화면 글자는 같음(owner:ai.keySavedChanged, ai.test.validWith)": [
+      "API 키를 저장했습니다.\\n'{{}}'는 이 키에서 사용할 수 없어 '{{}}'로 자동 변경했습니다.",
+      "API 키가 유효합니다.\\n{{}}"
     ]
   }
 }

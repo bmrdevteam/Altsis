@@ -60,7 +60,9 @@
     "edit": "Edit",
     "deactivate": "Deactivate",
     "activate": "Activate",
-    "delete": "Delete"
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "list": {
     "title": "Academies",
@@ -300,5 +302,191 @@
       "resetAria": "Reset this month's CTRL usage"
     }
   },
-  "loading": "Loading..."
+  "loading": "Loading...",
+  "ai": {
+    "feature": {
+      "schedules": {
+        "label": "Scheduled runs",
+        "hint": "Runs Alter schedules made by teachers at the set times and on events. Event schedules need both this and \"Event schedules\" turned on. Off by default.",
+        "confirmOn": "Turn on scheduled runs? Schedules made by teachers run at the set times with the academy AI key.",
+        "confirmOff": "Turn off scheduled runs? Existing schedules are skipped and do not run."
+      },
+      "events": {
+        "label": "Event schedules",
+        "hint": "Runs Alter on collected submissions, posts, approval requests, school events and direct messages. Off by default.",
+        "confirmOn": "Turn on event schedules? Direct message content is passed to the AI only when consent is given for each schedule.",
+        "confirmOff": "Turn off event schedules? Existing schedules no longer receive new events."
+      },
+      "mcp": {
+        "label": "External AI connection (MCP)",
+        "hint": "With a personal access token a teacher creates in settings, an external AI app reads that teacher's to-dos, school calendar, courses, pending approvals, credit rules and product guide. Nothing is saved, and student records, evaluations and rosters are not exported. Off by default.",
+        "confirmOn": "Turn on external AI connection (MCP)? With a personal access token a teacher creates, an external AI app can read that teacher's to-dos, calendar, courses, pending approvals and credit rules. Student records and evaluations are not exported.",
+        "confirmOff": "Turn off external AI connection (MCP)? Existing tokens can no longer read anything."
+      },
+      "student": {
+        "label": "Student mode",
+        "hint": "Opens Alter to student accounts too. It appears only where students are allowed in the school and season AI permissions. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades, evaluations or records. Off by default.",
+        "confirmOn": "Turn on student mode? Students talk with Alter where students are allowed in the school and season AI permissions. Student conversations are sent to the AI provider. Students use only their own personal calendar, reminders and how-to help, and cannot see other people's information, grades or records.",
+        "confirmOff": "Turn off student mode? Alter disappears from student accounts."
+      },
+      "dm": {
+        "label": "Direct messages",
+        "hint": "When a teacher asks, Alter makes a confirmation card for a direct message to one teacher or student registered this season. It is sent in the teacher's name only after the recipient and full text are checked on the card and it is pressed. Not available to student accounts. Off by default.",
+        "confirmOn": "Turn on Alter direct messages? When a teacher asks, Alter makes a confirmation card for a message to someone registered this season, and sends it in the teacher's name when the teacher presses the card.",
+        "confirmOff": "Turn off Alter direct messages? Alter no longer makes message cards."
+      },
+      "gcal": {
+        "label": "Google Calendar",
+        "hint": "When a teacher connects their own Google Calendar under \"External connections\" in settings, Alter also reads those events and adds events after the confirmation card is pressed. It does not invite others or delete events. Not available to student accounts. Off by default.",
+        "confirmOn": "Turn on Google Calendar connection? When a teacher connects their own Google Calendar in settings, Alter reads those events and adds events after the confirmation card is pressed.",
+        "confirmOff": "Turn off Google Calendar connection? Teachers who already connected can no longer read or add Google events in Alter."
+      },
+      "gdrive": {
+        "label": "Google Drive",
+        "hint": "When a teacher connects their own Google Drive under \"External connections\" in settings and picks files, Alter reads only the picked files. It does not browse the whole drive or change files. Not available to student accounts. Off by default.",
+        "confirmOn": "Turn on Google Drive connection? When a teacher connects their own Google Drive in settings and picks files, Alter reads only the picked files.",
+        "confirmOff": "Turn off Google Drive connection? Teachers who already connected can no longer read Drive files in Alter."
+      },
+      "externalMcp": {
+        "label": "External MCP servers",
+        "hint": "Alter calls tools of external MCP servers that the owner registered and allowed, in teacher chats. Not available to student accounts or scheduled runs. Off by default.",
+        "confirmOn": "Turn on external MCP server connection? Alter calls only the allowed tools of the servers allowed below in teacher chats, and the arguments Alter writes go to that server.",
+        "confirmOff": "Turn off external MCP server connection? Alter no longer calls external tools."
+      },
+      "webSearch": {
+        "label": "Web search",
+        "hint": "A public web search tool. Off by default; chats, schedules and events call external search only when it is on. 50 per user per day.",
+        "confirmOn": "Turn on web search? Teachers' public questions go out to the web search of the configured AI provider. Student contact details are removed, but it is off by default.",
+        "confirmOff": "Turn off web search? It is removed from the tool list right away."
+      },
+      "imageGen": {
+        "label": "Image generation",
+        "hint": "Makes one picture, in chat only. Off by default, and not made in schedules or events. 10 per user per day, up to 1024 in size. Real students or people are refused.",
+        "confirmOn": "Turn on image generation? Pictures are made in chat only, not in schedules or events. Real students or people are refused. Off by default.",
+        "confirmOff": "Turn off image generation? It is removed from the tool list right away."
+      }
+    },
+    "provider": {
+      "openaiKeyUrl": "Get an API key from OpenAI Platform",
+      "anthropicKeyUrl": "Get an API key from Anthropic Console",
+      "geminiKeyUrl": "Get an API key from Google AI Studio",
+      "recommended": "Recommended for production",
+      "testOnly": "Development and testing only",
+      "geminiLabel": "Google Gemini (testing)",
+      "geminiNote": "Under Google's terms, the Gemini API cannot be used in services accessed by minors. Use it for testing only."
+    },
+    "notice": {
+      "autoChanged": "'{{prev}}' is not available with this API key, so it was changed to '{{model}}' and saved.",
+      "applied": "Loaded the available models and applied '{{model}}'.",
+      "loadedForKey": "Loaded {{n}} models available with this API key.",
+      "notInList": "'{{prev}}' is not in the list, so '{{model}}' was selected. Save to apply.",
+      "loaded": "Loaded {{n}} available models."
+    },
+    "confirmOn": "Enable AI?",
+    "confirmOff": "Disable AI?",
+    "keySavedChanged": "API key saved.\n'{{prev}}' is not available with this key, so it was changed to '{{model}}'.",
+    "confirmClearKey": "Delete your own API key? The owner's default model will be used again.",
+    "confirmClearKeyNoDefault": "Delete your own API key? There is no owner default model, so Alter will be unavailable.",
+    "test": {
+      "useEul": "The test selected '{{model}}'. Save to apply this model.",
+      "useReul": "The test selected '{{model}}'. Save to apply this model.",
+      "switchedEuro": "The API key is valid.\nThe selected model is unavailable, so it was switched to {{model}}.\nSave to apply this model as well.",
+      "switchedRo": "The API key is valid.\nThe selected model is unavailable, so it was switched to {{model}}.\nSave to apply this model as well.",
+      "validWith": "The API key is valid.\n{{error}}",
+      "invalid": "The API key is not valid.",
+      "valid": "The API key is valid."
+    },
+    "ownerDefaultWith": "Owner default model · {{label}}",
+    "geminiTest": "Gemini (testing)",
+    "featureCount": "{{on}}/{{total}} on",
+    "featureHint": "About {{name}}",
+    "compliance": {
+      "title": "Obligations for protecting minor students",
+      "guides": "Check each provider's guidelines on minors.",
+      "anthropicGuide": "Anthropic guidelines for organizations serving minors",
+      "lead": "The academy is the contracting party for the API key. Guardian consent, ZDR, and privacy policy updates may be required.",
+      "consent": "If students under 14 use AI features, guardian consent is required under the Personal Information Protection Act.",
+      "zdr": "If you use OpenAI and have students under 14, you must apply for Zero Data Retention (ZDR) in your OpenAI account.",
+      "policy": "The academy's privacy policy must list the AI provider under outsourced processing and overseas transfer.",
+      "foot": "Altsis provides AI-use notices, a safety system prompt, and teacher monitoring of student AI conversations by default, supporting the safety requirements of the guidelines above."
+    },
+    "providerKey": "{{provider}} API key",
+    "keyHintEnter": "Enter the API key issued by {{provider}}.",
+    "getKey": "Get key",
+    "providerMismatch": "The registered key is for <b>{{provider}}</b>. To change provider, enter and save a new API key below.",
+    "change": "Change",
+    "newKey": "New API key",
+    "enterKey": "Enter an API key",
+    "modelExample": "e.g. {{model}}",
+    "custom": "Enter manually",
+    "sourceDesc": "With the owner's default model, usage is managed and billed under this academy's monthly CTRL token limit. With your own API key, you pay the provider directly and the CTRL limit does not apply. The per-user daily Alt limit applies in both cases.",
+    "needKey": "Enter an API key.",
+    "keyDeleted": "API key deleted.",
+    "needKeyToTest": "Enter an API key to test.",
+    "needModel": "Enter a model name.",
+    "saveKeyFirst": "Enter and save an API key first.",
+    "noOwnerDefault": "The owner has not registered a default model yet.",
+    "title": "AI",
+    "guideLabel": "About AI",
+    "guideAdmin": "The owner sets the CTRL module on/off and the monthly Alt limit in the plan. You can use the owner's default model or register the academy's own API key.",
+    "guideOwner": "Set the CTRL module on/off and the monthly Alt limit in the Plan tab. Register the default model in platform settings, and the academy's own API key on the academy admin plan page.",
+    "disabled": "AI disabled",
+    "enabled": "AI enabled",
+    "noDefault": "No default model",
+    "ownKey": "Own API key",
+    "noKey": "No API key",
+    "features": "Alter features",
+    "sourceTitle": "AI model to use",
+    "ownerDefault": "Owner default model",
+    "academyRegisters": "The academy registers its own key",
+    "pendingEditor": "Save an API key below to switch to your own key.",
+    "pendingOwner": "The academy admin registers the own API key on the plan page.",
+    "providerTitle": "AI provider",
+    "providerGuideLabel": "About AI providers",
+    "providerGuide": "Choose the AI provider. Because students use this service, OpenAI or Anthropic is recommended for production.",
+    "testTag": "Testing",
+    "keyGuideLabel": "About the API key",
+    "keyHintMasked": "Only part of the registered key is shown. For security, the full key cannot be viewed again.",
+    "key": "API key",
+    "testing": "Testing...",
+    "testBtn": "Test",
+    "modelTitle": "AI model",
+    "modelGuideLabel": "About AI models",
+    "modelGuide": "When you save an API key or open this screen, the models actually available with that key are loaded automatically. If the list has changed, refresh it with 'Reload'.",
+    "modelName": "Model name",
+    "loadingModels": "Loading...",
+    "reload": "Reload",
+    "turnOff": "Disable AI",
+    "turnOn": "Enable AI",
+    "defaultModel": "Default model"
+  },
+  "mcp": {
+    "on": "On",
+    "off": "Off",
+    "toolsAllowed": "{{allowed}} of {{total}} tools allowed",
+    "hasToken": "Has token",
+    "lastError": "Last error: {{error}}",
+    "sensitive": "May be student information; cannot be sent",
+    "required": "Required",
+    "missingRequired": "Required arguments ({{fields}}) are not allowed, so Alter cannot call this tool properly.",
+    "desc": "Only remote MCP servers at public https addresses can be registered. Tools arrive turned off, and Alter calls in teacher chats only those that the server declares read-only and that you allow here. Permission is cleared when a tool's description or arguments change. Arguments are also blocked by default; only the arguments you pick here for each tool leave the school. Arguments that look like student names, contacts or evaluations cannot be picked. Results are treated as external text, and nothing is saved or sent based on external text alone. Requests that read student information and arguments containing student names are not sent either. Tools that write outward, such as sending mail, are not allowed yet. Tokens are stored encrypted and never shown again.",
+    "confirmRemove": "Remove the server '{{name}}'? The saved token is removed too.",
+    "serverAria": "External MCP server {{name}}",
+    "toolsAria": "{{name}} tools",
+    "fieldsAria": "Arguments to send for {{name}}",
+    "add": "Add server",
+    "sync": "Refresh tools",
+    "remove": "Remove",
+    "title": "External MCP servers",
+    "namePlaceholder": "Name (e.g. docs)",
+    "nameAria": "Server name",
+    "urlAria": "Server address",
+    "token": "Token",
+    "tokenPlaceholder": "Token (optional)",
+    "empty": "No servers registered.",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "notReadOnly": " · cannot be allowed (not marked read-only)",
+    "readOnly": " · read-only"
+  }
 }
