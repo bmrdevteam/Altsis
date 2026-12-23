@@ -30,7 +30,6 @@
 import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useState, useEffect, useRef } from "react";
-
 import style from "style/pages/admin/schools.module.scss";
 
 // components
