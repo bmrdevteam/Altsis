@@ -7,6 +7,7 @@ import {
   isWeekdayScheduleEnabled,
   resolveOccurrenceKey,
 } from "./weekdaySchedule.js";
+import { sentence } from "../messages/sentences.js";
 
 /**
  * 저장 시 respondent 필드만 추출. 필수값 검사는 하지 않는다.
@@ -46,12 +47,12 @@ export const checkDraftSaveLimit = (
   }
 
   if (form?.settings?.directInputMode) {
-    return { allowed: false, message: "직접 입력 양식에는 저장할 수 없습니다." };
+    return { allowed: false, ...sentence("directInputNoSave") };
   }
 
   if (!form?.settings?.allowMultipleResponses) {
     if (submittedRows.length > 0) {
-      return { allowed: false, message: "이미 응답하셨습니다." };
+      return { allowed: false, ...sentence("alreadyResponded") };
     }
     if (draftRows.length > 0) {
       return { allowed: true, existingDraft: draftRows[0] };
@@ -64,10 +65,7 @@ export const checkDraftSaveLimit = (
     target != null &&
     submittedRows.length + draftRows.length >= target
   ) {
-    return {
-      allowed: false,
-      message: `목표 제출 횟수(${target}회)를 모두 채웠습니다.`,
-    };
+    return { allowed: false, ...sentence("responseTargetReached", { n: target }) };
   }
   if (isWeekdayScheduleEnabled(form)) {
     const resolved = resolveOccurrenceKey(
@@ -77,7 +75,7 @@ export const checkDraftSaveLimit = (
       submittedRows
     );
     if (resolved.error) {
-      return { allowed: false, message: resolved.error };
+      return { allowed: false, message: resolved.error, code: resolved.code };
     }
     if (resolved.occurrence) {
       const existingForOcc = draftRows.find(

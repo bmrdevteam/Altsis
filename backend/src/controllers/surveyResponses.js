@@ -23,6 +23,7 @@ import {
   INVALID_FILE_TYPE,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail, sentence, bodyOf } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.SurveyResponseAPI
@@ -40,17 +41,17 @@ export const create = async (req, res) => {
 
     // 설문은 그 글을 볼 수 있는 사람만 답한다(보드 접근 + 글 열람 권한).
     const { post, error } = await loadReadablePost(req.user.academyId, req.body.post, req.user);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const survey = findSurveyInPost(post, req.body.surveyId);
     if (!survey || !survey.questions.length) {
-      return res.status(400).send({ message: "해당 설문을 찾을 수 없습니다." });
+      return fail(res, 400, "surveyNotFound");
     }
 
     // 마감일 확인
     if (survey.settings.deadline) {
       if (new Date() > new Date(survey.settings.deadline)) {
-        return res.status(400).send({ message: "설문이 마감되었습니다." });
+        return fail(res, 400, "surveyClosed");
       }
     }
 
@@ -61,13 +62,13 @@ export const create = async (req, res) => {
       respondent: req.user._id,
     });
     if (existing) {
-      return res.status(409).send({ message: "이미 응답하셨습니다." });
+      return fail(res, 409, "alreadyResponded");
     }
 
     // 답변 검증
     const validationError = validateAnswers(survey.questions, req.body.answers, req.user.academyId);
     if (validationError) {
-      return res.status(400).send({ message: validationError });
+      return res.status(400).send(validationError);
     }
 
     const surveyResponse = await SurveyResponse(req.user.academyId).create({
@@ -87,10 +88,10 @@ export const create = async (req, res) => {
     return res.status(200).send({ surveyResponse });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(409).send({ message: "이미 응답하셨습니다." });
+      return fail(res, 409, "alreadyResponded");
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -109,7 +110,7 @@ export const findMy = async (req, res) => {
     }
 
     const { error } = await loadLivePostBoard(req.user.academyId, req.query.post, { lean: true });
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const surveyResponse = await SurveyResponse(req.user.academyId).findOne({
       post: req.query.post,
@@ -127,7 +128,7 @@ export const findMy = async (req, res) => {
     return res.status(200).send({ surveyResponse: null });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -146,11 +147,11 @@ export const findAll = async (req, res) => {
     }
 
     const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.query.post);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const survey = findSurveyInPost(post, req.query.surveyId);
     if (!survey) {
-      return res.status(404).send({ message: "해당 설문을 찾을 수 없습니다." });
+      return fail(res, 404, "surveyNotFound");
     }
 
     // 결과 조회 권한 확인
@@ -184,7 +185,7 @@ export const findAll = async (req, res) => {
     return res.status(200).send({ surveyResponses });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -203,11 +204,11 @@ export const stats = async (req, res) => {
     }
 
     const { post, error } = await loadLivePostBoard(req.user.academyId, req.query.post);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const survey = findSurveyInPost(post, req.query.surveyId);
     if (!survey) {
-      return res.status(404).send({ message: "해당 설문을 찾을 수 없습니다." });
+      return fail(res, 404, "surveyNotFound");
     }
 
     // 결과 조회 권한 확인
@@ -292,7 +293,7 @@ export const stats = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -317,22 +318,22 @@ export const update = async (req, res) => {
     }
 
     const { post, error } = await loadLivePostBoard(req.user.academyId, surveyResponse.post);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const survey = findSurveyInPost(post, surveyResponse.surveyId);
     if (!survey) {
-      return res.status(404).send({ message: "해당 설문을 찾을 수 없습니다." });
+      return fail(res, 404, "surveyNotFound");
     }
 
     // 수정 허용 확인
     if (!survey.settings.allowModify) {
-      return res.status(403).send({ message: "응답 수정이 허용되지 않습니다." });
+      return fail(res, 403, "surveyEditNotAllowed");
     }
 
     // 마감일 확인
     if (survey.settings.deadline) {
       if (new Date() > new Date(survey.settings.deadline)) {
-        return res.status(400).send({ message: "설문이 마감되었습니다." });
+        return fail(res, 400, "surveyClosed");
       }
     }
 
@@ -343,7 +344,7 @@ export const update = async (req, res) => {
 
     const validationError = validateAnswers(survey.questions, req.body.answers, req.user.academyId);
     if (validationError) {
-      return res.status(400).send({ message: validationError });
+      return res.status(400).send(validationError);
     }
 
     surveyResponse.answers = req.body.answers;
@@ -352,7 +353,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ surveyResponse });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -365,11 +366,11 @@ export const update = async (req, res) => {
 export const exportSurvey = async (req, res) => {
   try {
     const { post, error } = await loadLivePostBoard(req.user.academyId, req.params.postId);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const survey = findSurveyInPost(post, req.params.surveyId);
     if (!survey) {
-      return res.status(404).send({ message: "해당 설문을 찾을 수 없습니다." });
+      return fail(res, 404, "surveyNotFound");
     }
 
     const exportData = {
@@ -407,7 +408,7 @@ export const exportSurvey = async (req, res) => {
     return res.status(200).send(exportData);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -446,7 +447,7 @@ export const uploadFile = async (req, res) => {
       });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -479,7 +480,7 @@ export const signFile = async (req, res) => {
     return res.status(200).send({ preSignedUrl, expiryDate });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -488,15 +489,15 @@ export const signFile = async (req, res) => {
 // ============================================================
 
 /**
- * 답변 검증
+ * 답변 검증. 어긋나면 응답 본문 `{ message, code, params? }`, 맞으면 null.
  */
 function validateAnswers(questions, answers, academyId) {
   if (!Array.isArray(answers)) {
-    return "answers는 배열이어야 합니다.";
+    return sentence("answersMustBeArray");
   }
   // 응답 파일은 이 아카데미 설문 경로에 올린 것만 받는다(다른 곳의 파일 키로 링크를 받지 못하게).
   if (foreignAnswerFileKey(academyId, answers) !== null) {
-    return "잘못된 파일 경로입니다.";
+    return sentence("invalidFilePath");
   }
 
   for (const question of questions) {
@@ -504,12 +505,12 @@ function validateAnswers(questions, answers, academyId) {
 
     const answer = answers.find((a) => a.questionId === question.id);
     if (!answer) {
-      return `필수 질문에 답변해주세요: ${question.title}`;
+      return sentence("requiredQuestionUnanswered", { title: question.title });
     }
 
     if (question.type === "fileUpload") {
       if (!answer.files || answer.files.length === 0) {
-        return `필수 질문에 파일을 업로드해주세요: ${question.title}`;
+        return sentence("requiredQuestionNoFile", { title: question.title });
       }
     } else {
       if (
@@ -518,7 +519,7 @@ function validateAnswers(questions, answers, academyId) {
         answer.value === "" ||
         (Array.isArray(answer.value) && answer.value.length === 0)
       ) {
-        return `필수 질문에 답변해주세요: ${question.title}`;
+        return sentence("requiredQuestionUnanswered", { title: question.title });
       }
     }
   }

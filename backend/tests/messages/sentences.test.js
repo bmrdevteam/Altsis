@@ -6,23 +6,14 @@
  */
 import fs from "fs";
 import path from "path";
-import { SENTENCES, sentence, fail } from "../../src/messages/sentences.js";
+import { SENTENCES, sentence, fail, bodyOf, sentenceError } from "../../src/messages/sentences.js";
+import { FIXED } from "./sentences.fixed.js";
 import { wrapWithErrorHandler } from "../../src/utils/errorHandler.js";
 
 const dictionary = (locale) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, `../../../frontend/src/i18n/locales/${locale}/common.json`), "utf8"));
 const fill = (text, params = {}) => text.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params[name]));
 const placeholders = (text) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
-
-/** 종류마다 시험에 쓸 값과 고정한 한국어 글자. 종류를 더하면 여기도 더한다. */
-const FIXED = {
-  serverError: { params: undefined, ko: "서버 오류가 발생했습니다." },
-  fileTooLarge: { params: { mb: 10 }, ko: "파일 크기는 10MB를 초과할 수 없습니다." },
-  aiRefFileTypeUnsupported: {
-    params: undefined,
-    ko: "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다.",
-  },
-};
 
 const fakeRes = () => {
   const out = {};
@@ -86,6 +77,19 @@ describe("서버 문장 종류 표", () => {
 
   test("모르는 종류는 던진다", () => {
     expect(() => sentence("nope")).toThrow();
+  });
+
+  test("bodyOf는 표에 있는 code만 싣는다", () => {
+    expect(bodyOf({ ok: false, status: 400, ...sentence("fileTooLarge", { mb: 10 }) })).toEqual(sentence("fileTooLarge", { mb: 10 }));
+    expect(bodyOf(Object.assign(new Error("x"), { code: "ENOENT" }))).toEqual({ message: "x" });
+    expect(bodyOf({ message: "FORBIDDEN" })).toEqual({ message: "FORBIDDEN" });
+  });
+
+  test("sentenceError는 문장·code·덧붙인 값을 싣는다", () => {
+    const err = sentenceError("fileTooLarge", { mb: 10 }, { status: 400 });
+    expect(err).toBeInstanceOf(Error);
+    expect(err.status).toBe(400);
+    expect(bodyOf(err)).toEqual(sentence("fileTooLarge", { mb: 10 }));
   });
 
   test("errorHandler의 500: message는 그대로, code가 붙는다", async () => {

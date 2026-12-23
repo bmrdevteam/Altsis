@@ -25,11 +25,12 @@ import {
   submitDocRequest,
 } from "../services/docRequests.js";
 import { myTurnQuery } from "../services/docApprovalTodos.js";
+import { fail, bodyOf } from "../messages/sentences.js";
 
 const LIST_LIMIT = 100;
-const fail = (res, err) => {
+const serverFail = (res, err) => {
   logger.error(err?.message || String(err));
-  return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  return fail(res, 500, "serverError");
 };
 const deny = (res) => res.status(403).send({ message: PERMISSION_DENIED });
 
@@ -46,7 +47,7 @@ export const findCandidates = async (req, res) => {
       candidates: [...candidates.values()].map(({ user, userId, userName }) => ({ user, userId, userName })),
     });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -76,7 +77,7 @@ export const find = async (req, res) => {
       .lean();
     return res.status(200).send({ requests: requests.map(requestSummary) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -98,7 +99,7 @@ export const create = async (req, res) => {
     if (!form || form.archived) return res.status(404).send({ message: __NOT_FOUND("form") });
     if (!studentReg) return res.status(404).send({ message: __NOT_FOUND("registration") });
     if (!issueSettings(form).request) {
-      return res.status(403).send({ message: "이 양식은 신청을 받지 않습니다." });
+      return fail(res, 403, "formNoRequests");
     }
     const facts = await docViewerFacts(academyId, req.user, studentReg);
     if (!facts || !(await canViewForm(academyId, req.user, form))) return deny(res);
@@ -114,10 +115,10 @@ export const create = async (req, res) => {
       purpose: req.body.purpose,
       approval: req.body.approval,
     });
-    if (!result.ok) return res.status(result.status).send({ message: result.message });
+    if (!result.ok) return res.status(result.status).send(bodyOf(result));
     return res.status(200).send({ request: requestSummary(result.request) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -163,13 +164,13 @@ export const act = async (req, res) => {
       status,
       reason: req.body?.reason,
     });
-    if (!result.ok) return res.status(result.status).send({ message: result.message });
+    if (!result.ok) return res.status(result.status).send(bodyOf(result));
     return res.status(200).send({
       request: requestSummary(result.request),
       issued: Boolean(result.issue),
     });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -179,10 +180,10 @@ export const cancel = async (req, res) => {
     const request = await loadRequest(req, res);
     if (!request) return undefined;
     const result = await cancelDocRequest({ academyId: req.user.academyId, request, user: req.user });
-    if (!result.ok) return res.status(result.status).send({ message: result.message });
+    if (!result.ok) return res.status(result.status).send(bodyOf(result));
     return res.status(200).send({ request: requestSummary(result.request) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -193,7 +194,7 @@ export const retryIssue = async (req, res) => {
     if (!request) return undefined;
     if (!isSchoolManager(req.user, request.school)) return deny(res);
     if (request.status !== "failed") {
-      return res.status(409).send({ message: "다시 발급할 신청이 아닙니다." });
+      return fail(res, 409, "notReissuable");
     }
     const { form, studentReg } = await loadIssueInputs(req.user.academyId, request);
     if (!form || !studentReg) return res.status(404).send({ message: __NOT_FOUND("form") });
@@ -204,9 +205,9 @@ export const retryIssue = async (req, res) => {
       studentReg,
       issuedBy: req.user,
     });
-    if (!issue) return res.status(500).send({ message: "발급하지 못했습니다." });
+    if (!issue) return fail(res, 500, "issueFailed");
     return res.status(200).send({ request: requestSummary(request) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };

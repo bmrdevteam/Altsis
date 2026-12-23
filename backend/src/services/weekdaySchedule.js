@@ -1,3 +1,4 @@
+import { sentence } from "../messages/sentences.js";
 /**
  * AltForm 「요일마다」 회차 창 헬퍼 (Asia/Seoul)
  */
@@ -353,6 +354,9 @@ export const hasSubmittedCurrentOccurrence = (
  * 제출 대상 회차. 키가 없으면 열린 미제출 중 가장 이른 회차.
  * @returns {{ occurrence?: object, error?: string }}
  */
+/** 거절: `{ error: 한국어 문장, code }` — 문장은 그대로, 종류(code)를 옆에 싣는다. */
+const periodError = (kind) => (({ message, code }) => ({ error: message, code }))(sentence(kind));
+
 export const resolveOccurrenceKey = (
   form,
   now = new Date(),
@@ -362,17 +366,17 @@ export const resolveOccurrenceKey = (
   if (!isWeekdayScheduleEnabled(form)) return {};
   const open = getOpenOccurrences(form, now);
   if (open.length === 0) {
-    return { error: "지금은 제출 기간이 아닙니다." };
+    return periodError("notSubmissionPeriod");
   }
   const key =
     typeof requestedKey === "string" ? requestedKey.trim() : "";
   if (key) {
     const occ = open.find((o) => o.key === key);
     if (!occ) {
-      return { error: "지금은 해당 회차 제출 기간이 아닙니다." };
+      return periodError("notOccurrencePeriod");
     }
     if (hasSubmittedOccurrence(form, myRows, occ)) {
-      return { error: "이번 회차 제출을 이미 완료했습니다." };
+      return periodError("occurrenceAlreadySubmitted");
     }
     return { occurrence: occ };
   }
@@ -380,7 +384,7 @@ export const resolveOccurrenceKey = (
     (occ) => !hasSubmittedOccurrence(form, myRows, occ)
   );
   if (unsubmitted.length === 0) {
-    return { error: "이번 회차 제출을 이미 완료했습니다." };
+    return periodError("occurrenceAlreadySubmitted");
   }
   return { occurrence: unsubmitted[0] };
 };

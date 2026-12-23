@@ -9,6 +9,7 @@ import {
   isSchoolManager,
 } from "../utils/schoolManager.js";
 import { MAX_GROUP_MEMBERS } from "../utils/approvalLine.js";
+import { sentence } from "../messages/sentences.js";
 
 /**
  * 저장된 열람 권한을 읽는다. 값이 없거나 모자라면 기본값으로 채운다(교사만 열림).
@@ -138,15 +139,15 @@ export const issueApprovalField = (form) => ({
  * @returns {{ ok: true, value: object } | { ok: false, message: string }}
  */
 export const sanitizeIssueSettings = (raw) => {
-  if (!raw || typeof raw !== "object") return { ok: false, message: "발급 설정이 없습니다." };
+  if (!raw || typeof raw !== "object") return { ok: false, ...sentence("issueSettingsMissing") };
   const view = ISSUE_VIEWS.includes(raw.view) ? raw.view : null;
-  if (!view) return { ok: false, message: "보기 방식이 올바르지 않습니다." };
+  if (!view) return { ok: false, ...sentence("issueViewInvalid") };
   const request = raw.request === true;
   const direct = raw.direct === true;
 
   const rawSteps = Array.isArray(raw.approvalLine?.steps) ? raw.approvalLine.steps : [];
   if (rawSteps.length > MAX_STEPS) {
-    return { ok: false, message: `결재 단계는 ${MAX_STEPS}개까지 둘 수 있습니다.` };
+    return { ok: false, ...sentence("issueStepsMax", { n: MAX_STEPS }) };
   }
   const steps = [];
   for (let i = 0; i < rawSteps.length; i += 1) {
@@ -155,12 +156,12 @@ export const sanitizeIssueSettings = (raw) => {
     const mode = step.mode === "fixed" ? "fixed" : "pick";
     const approver = mode === "fixed" ? cleanPerson(step.approver) : undefined;
     if (mode === "fixed" && !approver) {
-      return { ok: false, message: `${label}: 결재자를 정해 주세요.` };
+      return { ok: false, ...sentence("issueStepApproverRequired", { label }) };
     }
     steps.push({ order: i, label, mode, ...(approver ? { approver } : {}) });
   }
   if (request && steps.length === 0) {
-    return { ok: false, message: "신청을 켜려면 결재 단계가 하나 이상 있어야 합니다." };
+    return { ok: false, ...sentence("issueRequestNeedsStep") };
   }
 
   const rawCirc = raw.approvalLine?.circulation || {};
@@ -170,10 +171,10 @@ export const sanitizeIssueSettings = (raw) => {
       ? (Array.isArray(rawCirc.users) ? rawCirc.users : []).map(cleanPerson).filter(Boolean)
       : [];
   if (circUsers.length > MAX_GROUP_MEMBERS) {
-    return { ok: false, message: `회람자는 ${MAX_GROUP_MEMBERS}명까지 둘 수 있습니다.` };
+    return { ok: false, ...sentence("issueCirculationMax", { n: MAX_GROUP_MEMBERS }) };
   }
   if (circMode === "fixed" && circUsers.length === 0) {
-    return { ok: false, message: "회람자를 정해 주세요." };
+    return { ok: false, ...sentence("issueCirculationRequired") };
   }
 
   return {

@@ -5,6 +5,7 @@ import { logger } from "../log/logger.js";
 import { __NOT_FOUND } from "../messages/index.js";
 import { Form, User } from "../models/index.js";
 import { issueSettingsPeople, sanitizeIssueSettings } from "../services/printForms.js";
+import { fail, bodyOf } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.FormAPI
@@ -23,11 +24,11 @@ export const updateIssue = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
     if (form.type !== "print") {
-      return res.status(400).send({ message: "출력 양식만 발급을 설정할 수 있습니다." });
+      return fail(res, 400, "issuePrintFormsOnly");
     }
     const checked = sanitizeIssueSettings(req.body);
     if (!checked.ok) {
-      return res.status(400).send({ message: checked.message });
+      return res.status(400).send(bodyOf(checked));
     }
     const people = issueSettingsPeople(checked.value);
     if (people.length > 0) {
@@ -39,7 +40,7 @@ export const updateIssue = async (req, res) => {
       for (const person of people) {
         const user = byId.get(person.userId);
         if (!user) {
-          return res.status(400).send({ message: `찾을 수 없는 사용자: ${person.userId}` });
+          return fail(res, 400, "userNotFoundId", { userId: person.userId });
         }
         person.user = user._id;
         person.userName = user.userName;
@@ -53,6 +54,6 @@ export const updateIssue = async (req, res) => {
     return res.status(200).send({ form: updatedForm });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
