@@ -11,6 +11,13 @@ export const leavesPage = (to: any, currentPath = window.location.pathname) => {
   return pathname !== undefined && pathname !== "" && pathname !== currentPath;
 };
 
+const hashOf = (to: any) => {
+  const raw = typeof to === "string" ? (to.includes("#") ? to.slice(to.indexOf("#")) : "") : to?.hash ?? "";
+  try { return decodeURIComponent(String(raw).replace(/^#/, "")); } catch { return String(raw).replace(/^#/, ""); }
+};
+/** 탭 안의 편집 화면용: 다른 화면뿐 아니라 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2572). */
+export const leavesTab = (to: any) => leavesPage(to) || hashOf(to) !== hashOf(window.location.hash);
+
 /**
  * 저장하지 않은 변경이 있을 때 나가기 전에 묻는다.
  *
@@ -26,11 +33,14 @@ export const leavesPage = (to: any, currentPath = window.location.pathname) => {
 export default function useLeaveGuard(
   isDirty: () => boolean,
   enabled = true,
-  message = LEAVE_MESSAGE
+  message = LEAVE_MESSAGE,
+  leaves: (to: any) => boolean = leavesPage
 ) {
   const { navigator } = useContext(UNSAFE_NavigationContext) as any;
   const isDirtyRef = useRef(isDirty);
   isDirtyRef.current = isDirty;
+  const leavesRef = useRef(leaves);
+  leavesRef.current = leaves;
 
   useEffect(() => {
     if (!enabled) return;
@@ -55,7 +65,7 @@ export default function useLeaveGuard(
     const guard =
       (original: (...args: any[]) => void) =>
       (...args: any[]) => {
-        if (leavesPage(args[0]) && dirty() && !window.confirm(message)) {
+        if (leavesRef.current(args[0]) && dirty() && !window.confirm(message)) {
           return;
         }
         original.apply(navigator, args);

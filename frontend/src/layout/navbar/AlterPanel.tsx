@@ -347,9 +347,9 @@ const AlterPanel = ({ onClose }: Props) => {
     string[]
   >([]);
 
-  const [docWriteMode, setDocWriteMode] = useState<"create" | "refine">(
-    "create"
-  );
+  const [docWriteMode, setDocWriteMode] = useState<"create" | "refine">("create");
+  // 쓰는 방식은 이 값 하나: 넣지 않은 문서 초안이 새로 오면 「다듬기」로 바꾸고, 사람이 바꾸면 그대로 따른다(#2551: 카드는 「새로 작성」, 보낸 것은 다듬기였다).
+  const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
   const [docType, setDocType] = useState("general");
 
   const [formResponseWriteMode, setFormResponseWriteMode] = useState<
@@ -1119,14 +1119,14 @@ const AlterPanel = ({ onClose }: Props) => {
         mimeType,
       }));
     if (skill === "document-draft") {
-      const draftBase = documentDraftBase(messages, appliedDraftIds);
+      const draftBase = docWriteMode === "refine" ? documentDraftBase(messages, appliedDraftIds) : null;
       const current = draftBase || pageContext?.getDocument?.() || { title: "", content: "" };
       return {
         pageType: "document",
         label: pageContext?.label || "",
         boardId: pageContext?.boardId || "",
         boardName: pageContext?.boardName || "",
-        writeMode: draftBase ? "refine" : docWriteMode,
+        writeMode: docWriteMode,
         docType,
         guidelineItemIds: docSelectedGuidelineIds,
         currentTitle: current.title || "",

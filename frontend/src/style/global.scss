@@ -215,3 +215,12 @@ svg {
 .btn:hover {
   background-color: var(--component-color);
 }
+
+/* 강의계획서 표의 필수 칸 표시(#2559, utils/syllabusRequired.ts). 비우고 저장하면 data-missing이 붙는다. */
+div[data-inputrequired="true"] {
+  box-shadow: inset 3px 0 0 var(--accent-3);
+}
+div[data-inputrequired="true"][data-missing="true"]:empty {
+  outline: 2px solid var(--status-error);
+  outline-offset: -2px;
+}

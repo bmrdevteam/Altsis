@@ -22,6 +22,7 @@ import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
 import CourseCoverImageEditor from "pages/courses/view/CourseCoverImageEditor";
+import { saveBoardCover } from "./saveBoardCover";
 
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 
@@ -368,17 +369,7 @@ const BoardManagePopup = ({
       });
 
       // 2. 커버 이미지 처리
-      if (coverRemoved) {
-        await BoardAPI.DBoardCoverImage({ params: { _id: board._id } });
-      }
-      if (coverFileRef.current) {
-        const formData = new FormData();
-        formData.append("img", coverFileRef.current);
-        await BoardAPI.UBoardCoverImage({
-          params: { _id: board._id },
-          data: formData,
-        });
-      }
+      await saveBoardCover(BoardAPI, board._id, { file: coverFileRef.current, url: coverUrlRef.current, removed: coverRemoved }); // 「URL 입력」도 저장(#2587)
 
       // 3. 개별 멤버 동기화
       const prevMemberUserIds = new Set(

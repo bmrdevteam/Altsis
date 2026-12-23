@@ -38,6 +38,7 @@ import _ from "lodash";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import EditorParser from "editor/EditorParser";
+import { requiredCellsFilled } from "utils/syllabusRequired";
 import Loading from "components/loading/Loading";
 import Callout from "components/callout/Callout";
 import MentoringTeacherPopup from "pages/courses/view/_components/MentoringTeacherPopup";
@@ -378,10 +379,7 @@ const CoursePid = (props: Props) => {
             style={{ marginTop: "24px" }}
             type="ghost"
             onClick={() => {
-              function isPositiveInteger(str: string) {
-                const num = Number(str);
-                return Number.isInteger(num) && num >= 0;
-              }
+              const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
               if (!courseSubject || courseSubject.includes("")) {
                 alert("교과목을 입력해주세요.");
               } else if (!courseTitle || courseTitle === "") {
@@ -394,7 +392,7 @@ const CoursePid = (props: Props) => {
                 alert("학점을 0 또는 양수로 입력해주세요.");
               } else if (!isPositiveInteger(courseLimit)) {
                 alert("수강정원을 0 또는 양수로 입력해주세요.");
-              } else
+              } else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
                 update()
                   .then(({ res1, res2 }) => {
                     alert(SUCCESS_MESSAGE);

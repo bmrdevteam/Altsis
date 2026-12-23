@@ -94,7 +94,7 @@ function Archive(props: Props) {
           fields: parsedItem.fields ?? [],
         });
       }
-      const { formArchive } = await SchoolAPI.USchoolFormArchive({
+      const { formArchive, deletedFormArchive } = await SchoolAPI.USchoolFormArchive({
         params: {
           _id: props.school,
         },
@@ -103,7 +103,7 @@ function Archive(props: Props) {
         },
       });
       alert(SUCCESS_MESSAGE);
-      setFormArchive(formArchive);
+      setFormArchive(formArchive); if (deletedFormArchive) setDeletedFormArchive(deletedFormArchive); // 지운 양식이 휴지통에 바로 보이게(#2567)
     } catch (err: any) {
       if (err?.response?.data?.message === "FORM_LABEL_IN_TRASH") {
         alert(

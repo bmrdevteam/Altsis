@@ -87,6 +87,31 @@ const BoardTeamRoomMembersModal = ({
     setIsUpdating(false);
   };
 
+  // 팀방 이름 바꾸기·지우기: 서버에는 있었지만 화면에 단추가 없었다(#2588). 보드 채팅을 관리하는 사람만.
+  const handleRename = async () => {
+    const name = window.prompt("팀방 이름", room?.name || "")?.trim();
+    if (!name || name === room?.name || isUpdating) return;
+    setIsUpdating(true);
+    try {
+      const { room: updated } = await BoardChatAPI.UBoardChatRoom({ params: { boardId: board._id, roomId }, data: { name } });
+      onRoomUpdated?.(updated);
+    } catch {
+      // handled by useAPIv2
+    }
+    setIsUpdating(false);
+  };
+  const handleDeleteRoom = async () => {
+    if (isUpdating || !window.confirm(`「${room?.name || "팀방"}」을 지울까요? 멤버 모두 이 방을 더 볼 수 없습니다.`)) return;
+    setIsUpdating(true);
+    try {
+      await BoardChatAPI.DBoardChatRoom({ params: { boardId: board._id, roomId } });
+      onClose();
+      onLeftRoom?.();
+    } catch {
+      setIsUpdating(false);
+    }
+  };
+
   return (
     <ChatPortal>
       <div
@@ -102,6 +127,16 @@ const BoardTeamRoomMembersModal = ({
           <h3 id="team-room-members-title" className={containerStyle.modal_title}>
             팀방 멤버
           </h3>
+          {canManageMembers && (
+            <div className={containerStyle.modal_actions}>
+              <button type="button" className={containerStyle.modal_btn_secondary} disabled={isUpdating} onClick={handleRename}>
+                이름 바꾸기
+              </button>
+              <button type="button" className={containerStyle.modal_btn_secondary} disabled={isUpdating} onClick={handleDeleteRoom}>
+                방 지우기
+              </button>
+            </div>
+          )}
           <div className={containerStyle.member_checklist}>
             {participants.map((p) => {
               const isSelf = p.user === currentUser?._id;

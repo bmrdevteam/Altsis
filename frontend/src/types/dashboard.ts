@@ -42,6 +42,8 @@ export type TAIUsageTopUser = {
 
 export type TAIUsageByFeature = {
   feature: string;
+  /** 서버가 붙인 화면 말(#2572) */
+  label?: string;
   requests: number;
   totalTokens: number;
   totalAlts: number;

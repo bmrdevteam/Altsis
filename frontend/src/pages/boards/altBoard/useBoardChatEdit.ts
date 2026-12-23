@@ -19,6 +19,8 @@ type Options = {
   focusInput: () => void;
   /** 저장 API를 바꿀 때 (DM·그룹 채팅, 스레드). 없으면 보드 채팅 방 메시지 API */
   save?: TEditSave;
+  /** 지금 보이는 메시지. 고치던 메시지가 지워지면 고치기를 끝낸다(#2585). */
+  messages?: TChatMessage[];
 };
 
 /** 내 글 메시지를 입력칸에서 고치기. 고치는 동안 쓰던 글은 따로 두었다가 끝나면 되돌린다. DM·스레드에서도 save를 넘겨 쓴다. */
@@ -31,6 +33,7 @@ export function useBoardChatEdit({
   onNoticeChange,
   focusInput,
   save,
+  messages,
 }: Options) {
   const { BoardChatAPI } = useAPIv2();
   const [editing, setEditing] = useState<TChatMessage | null>(null);
@@ -42,6 +45,12 @@ export function useBoardChatEdit({
     setEditing(null);
     draftRef.current = "";
   }, [roomId]);
+
+  useEffect(() => {
+    if (!editing || !messages) return;
+    const now = messages.find((m) => m._id === editing._id);
+    if (!now || now.isDeleted) finish();
+  }, [messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (message: TChatMessage) => {
     if (!editing) draftRef.current = input;

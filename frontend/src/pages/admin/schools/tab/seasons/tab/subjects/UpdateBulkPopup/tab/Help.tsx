@@ -40,7 +40,7 @@ import Textarea from "components/textarea/Textarea";
 type Props = {};
 
 const description = `1. 엑셀을 열어 교과목 헤더를 A1셀부터 입력합니다.
-2. 교과목 항목을 B1셀부터 입력합니다.`;
+2. 교과목 항목을 A2셀부터 한 줄에 하나씩 입력합니다.`;
 
 const exampleData = [
   {
