@@ -28,6 +28,7 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
+import { classroomNamesFromRows } from "utils/seasonListFile";
 import * as xlsx from "xlsx";
 
 // components
@@ -56,7 +57,7 @@ function Upload(props: Props) {
       var wb = xlsx.read(fileData, { type: "binary" });
       wb.SheetNames.forEach(function (sheetName) {
         var rowObjList = xlsx.utils.sheet_to_json(wb.Sheets[sheetName]);
-        res.push(...rowObjList.map((obj: any) => obj["강의실"] || ""));
+        res.push(...classroomNamesFromRows(rowObjList as Record<string, unknown>[]));
       });
       setClassroomList(res);
       props.classroomListRef.current = res;

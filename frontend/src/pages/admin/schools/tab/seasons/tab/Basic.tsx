@@ -29,7 +29,7 @@
 import { periodBackwards, PERIOD_BACKWARDS_MESSAGE } from "utils/seasonPeriod";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
 import _ from "lodash";
@@ -68,12 +68,17 @@ function Basic(props: Props) {
     setYear(seasonData.year ?? "");
     setTerm(seasonData.term ?? "");
     setPeriod(seasonData.period || { start: "", end: "" });
-    setMinCredit(
-      seasonData.minCredit ? String(seasonData.minCredit) : ""
-    );
-    setMaxCredit(
-      seasonData.maxCredit ? String(seasonData.maxCredit) : ""
-    );
+    savedCreditsRef.current = {
+      min: seasonData.minCredit ? String(seasonData.minCredit) : "",
+      max: seasonData.maxCredit ? String(seasonData.maxCredit) : "",
+    };
+    resetCredits();
+  };
+
+  const savedCreditsRef = useRef({ min: "", max: "" });
+  const resetCredits = () => {
+    setMinCredit(savedCreditsRef.current.min);
+    setMaxCredit(savedCreditsRef.current.max);
   };
 
   useEffect(() => {
@@ -247,6 +252,7 @@ function Basic(props: Props) {
                   parsedMax < 0
                 ) {
                   alert("학점은 0 이상의 정수로 입력해주세요.");
+                  resetCredits(); // 저장하지 않은 값을 칸에 남기지 않는다(#2563)
                   return;
                 }
                 if (
@@ -255,6 +261,7 @@ function Basic(props: Props) {
                   parsedMin > parsedMax
                 ) {
                   alert("최소 학점은 최대 학점보다 클 수 없습니다.");
+                  resetCredits(); // 저장하지 않은 값을 칸에 남기지 않는다(#2563)
                   return;
                 }
                 SeasonAPI.USeasonCredits({

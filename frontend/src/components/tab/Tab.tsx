@@ -26,7 +26,7 @@
  *
  */
 import { CSSProperties, ReactNode, useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useTheme } from "contexts/themeContext";
@@ -101,6 +101,7 @@ const Tab = (props: {
 
   const items = normalizeTabItems(props.items);
 
+  const clickedRef = useRef<string | null>(null);
   const [activeKey, setActiveKey] = useState<string | undefined>(
     props.dontUsePaths ? items[0]?.key : undefined
   );
@@ -143,7 +144,10 @@ const Tab = (props: {
           );
         } else {
           setActiveKey(key);
+          // 누른 탭으로 주소가 실제로 바뀌었을 때만 알린다(막힌 이동은 알리지 않음)
+          if (clickedRef.current === key) props.onTabChange?.(key);
         }
+        clickedRef.current = null;
       }
     }
   }, [location.hash, location.pathname, location.search]);
@@ -200,17 +204,15 @@ const Tab = (props: {
                     activeKey === value && style.active
                   }`}
                   onClick={() => {
-                    setActiveKey(value);
-                    props.onTabChange?.(value);
-                    !props.dontUsePaths &&
-                      navigate(
-                        {
-                          pathname: location.pathname,
-                          search: location.search,
-                          hash: value,
-                        },
-                        { replace: true }
-                      );
+                    if (props.dontUsePaths) {
+                      setActiveKey(value);
+                      props.onTabChange?.(value);
+                      return;
+                    }
+                    // 주소로 움직이는 탭은 이동만 부르고, 켜진 탭은 바뀐 주소에서 정한다(#2605).
+                    // 떠날지 묻는 창에서 「취소」하면 주소가 그대로라 편집 화면을 건드리지 않는다.
+                    clickedRef.current = value;
+                    navigate({ pathname: location.pathname, search: location.search, hash: value }, { replace: true });
                   }}
                 >
                   {label}

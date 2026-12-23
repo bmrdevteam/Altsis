@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import UserTextTrans from "i18n/UserTextTrans";
 import { intlLocale } from "i18n/format";
-import { CSV_HEADER, csvT, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
+import { CSV_HEADER, csvDateTime, csvT, decodeCsvFile, sanitizeForCsvExport, sheetCsvRows } from "./sheetCsv";
 import { sheetAlterLabel } from "./boardAlterContext";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
@@ -105,6 +105,9 @@ import {
   isWithinFormPeriod,
 } from "./weekdaySchedule";
 import { isDraftSheetRow } from "./sheetRowDraft";
+import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
+import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
+import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -903,6 +906,8 @@ const AltSheetView = ({
           bVal = bVal ?? "";
         }
 
+        // 숫자 항목은 글자로 저장된 답도 크기로 견준다(#2613)
+        if (isNumberField(allVisibleFields.find((f) => f._id === fieldId)) && aVal !== "" && bVal !== "" && Number.isFinite(Number(aVal)) && Number.isFinite(Number(bVal))) { aVal = Number(aVal); bVal = Number(bVal); }
         if (typeof aVal === "number" && typeof bVal === "number") {
           return direction === "asc" ? aVal - bVal : bVal - aVal;
         }
@@ -1040,6 +1045,11 @@ const AltSheetView = ({
     setDocIndex(idx);
   }, [initialRowId, initialEdit, filteredRows, viewMode, selectedFormId]);
 
+  const jumpToRowRef = useRef<string | null>(null);
+  useEffect(() => {
+    const idx = jumpToRowRef.current ? filteredRows.findIndex((r) => String(r._id) === jumpToRowRef.current) : -1;
+    if (idx >= 0) { setDocIndex(idx); jumpToRowRef.current = null; }
+  }, [filteredRows]);
   const currentDocRowId = filteredRows[docIndex]?._id ?? null;
 
   // 문서 보기에서 행·모드 전환 시 편집 모드 종료
@@ -1049,6 +1059,10 @@ const AltSheetView = ({
   }, [currentDocRowId, viewMode]);
 
   const currentDocRow = useDocViewRow(filteredRows, docIndex, viewMode === "doc", rowLoader);
+  // 저장하지 않은 채점·편집이 있으면 응답을 넘기거나 나가기 전에 묻는다(#2612)
+  const docDirty = () => viewMode === "doc" && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
+  const confirmLeaveDoc = () => !docDirty() || window.confirm(LEAVE_MESSAGE);
+  useLeaveGuard(docDirty, true, LEAVE_MESSAGE, leavesTab);
 
   const schoolRole = currentRegistration?.role || null;
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
@@ -1178,34 +1192,7 @@ const AltSheetView = ({
 
   // 문서 행 변경 시 채점 초안 동기화
   useEffect(() => {
-    if (!currentDocRow || !isAssessment) {
-      setGradeDraft({ byField: {}, final: {} });
-      return;
-    }
-    const a = (currentDocRow.data?._assessment || {}) as TAssessmentData;
-    const byField: TGradeDraft["byField"] = {};
-    for (const [fid, g] of Object.entries(a.byField || {})) {
-      const byRubric: Record<string, { levelId?: string; comment?: string }> =
-        {};
-      for (const [rid, rg] of Object.entries(g.byRubric || {})) {
-        byRubric[rid] = {
-          levelId: rg.levelId,
-          comment: rg.comment,
-        };
-      }
-      byField[fid] = {
-        score: g.score,
-        levelId: g.levelId,
-        comment: g.comment,
-        byRubric: Object.keys(byRubric).length ? byRubric : undefined,
-      };
-    }
-    setGradeDraft({
-      byField,
-      final: {
-        comment: a.final?.comment,
-      },
-    });
+    setGradeDraft(currentDocRow && isAssessment ? gradeDraftFromAssessment(currentDocRow.data?._assessment as TAssessmentData) : { byField: {}, final: {} });
   }, [currentDocRowId, isAssessment, currentDocRow?.data?._assessment]);
 
   const saveAssessmentGrade = async (opts?: {
@@ -1218,8 +1205,7 @@ const AltSheetView = ({
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
         params: { _id: currentDocRow._id },
         data: {
-          byField: gradeDraft.byField,
-          final: gradeDraft.final,
+          ...gradePatchFromDraft(gradeDraft, currentDocRow.data?._assessment as TAssessmentData), // 지운 점수는 비움으로(#2612)
           finalize: opts?.finalize,
           unfinalize: opts?.unfinalize,
         },
@@ -1315,25 +1301,17 @@ const AltSheetView = ({
 
   const handleCellSave = async () => {
     if (!editingCell) return;
+    const cell = editingCell;
+    const field = selectedForm?.fields.find((f) => f._id === cell.fieldId);
+    const value = field ? sheetCellSaveValue(field, editValue) : editValue; // 숫자 칸은 수로(#2613)
     try {
-      await AltSheetRowAPI.UAltSheetRow({
-        params: { _id: editingCell.rowId },
-        data: { data: { [editingCell.fieldId]: editValue } },
-      });
-      setRows((prev) =>
-        prev.map((r) =>
-          r._id === editingCell.rowId
-            ? {
-                ...r,
-                data: { ...r.data, [editingCell.fieldId]: editValue },
-              }
-            : r
-        )
-      );
+      await AltSheetRowAPI.UAltSheetRow({ params: { _id: cell.rowId }, data: { data: { [cell.fieldId]: value } } });
+      setRows((prev) => prev.map((r) => (r._id === cell.rowId ? { ...r, data: { ...r.data, [cell.fieldId]: value } } : r)));
     } catch (err) {
       ALERT_ERROR(err);
     }
-    setEditingCell(null);
+    // 저장하는 사이 옆 칸을 열었으면 그 칸은 닫지 않는다(#2613)
+    setEditingCell((now) => (now?.rowId === cell.rowId && now?.fieldId === cell.fieldId ? null : now));
   };
 
   const handleCellKeyDown = (e: React.KeyboardEvent) => {
@@ -1367,6 +1345,7 @@ const AltSheetView = ({
       });
       if (newRows.length > 0) {
         setRows((prev) => [...prev, newRows[0]]);
+        jumpToRowRef.current = String(newRows[0]._id); // 만든 응답으로 옮겨 간다(#2615)
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -1511,14 +1490,7 @@ const AltSheetView = ({
       if (isAssessment) {
         cells.push(assessmentStatusOf(row, csvT));
       }
-      cells.push(
-        row._submittedAt
-          ? new Date(row._submittedAt).toLocaleString("ko-KR", {
-              year: "numeric", month: "2-digit", day: "2-digit",
-              weekday: "short", hour: "2-digit", minute: "2-digit",
-            })
-          : ""
-      );
+      cells.push(row._submittedAt ? csvDateTime(row._submittedAt) : ""); // 다시 올려도 읽히는 「YYYY-MM-DD HH:mm」(#2614)
       lines.push(cells.map(escapeCsv).join(","));
     }
 
@@ -1534,90 +1506,23 @@ const AltSheetView = ({
     URL.revokeObjectURL(url);
   };
 
-  // CSV 업로드
-  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // CSV 업로드: 따옴표를 아는 해석기로 읽고, 응답자·제출일을 잇고, 저장 전에 몇 개인지 묻는다(#2614)
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !selectedForm) return;
     e.target.value = "";
-
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const text = ev.target?.result as string;
-      if (!text) return;
-
-      const lines = text.split(/\r?\n/).filter((l) => l.trim());
-      if (lines.length < 2) {
-        alert(t("sheet.csv.empty"));
-        return;
-      }
-
-      // 헤더 파싱
-      const headers = parseCsvLine(lines[0]);
-      const dataRows: Record<string, any>[] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const values = parseCsvLine(lines[i]);
-        const obj: Record<string, any> = {};
-        for (let j = 0; j < headers.length; j++) {
-          const header = headers[j].trim();
-          if (header && !isCsvMetaHeader(header)) {
-            obj[header] = values[j]?.trim() ?? "";
-          }
-        }
-        if (Object.keys(obj).length > 0) {
-          dataRows.push(obj);
-        }
-      }
-
-      if (dataRows.length === 0) {
-        alert(t("sheet.csv.nothing"));
-        return;
-      }
-
-      try {
-        const { rows: newRows, created } =
-          await AltSheetRowAPI.CAltSheetRowImportCsv({
-            data: { form: selectedForm._id, rows: dataRows },
-          });
-        setRows((prev) => [...prev, ...newRows]);
-        alert(t("sheet.csv.imported", { n: created }));
-      } catch (err) {
-        ALERT_ERROR(err);
-      }
-    };
-    reader.readAsText(file, "utf-8");
-  };
-
-  // CSV 라인 파싱 (쌍따옴표 처리)
-  const parseCsvLine = (line: string): string[] => {
-    const result: string[] = [];
-    let current = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (i + 1 < line.length && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          current += ch;
-        }
-      } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ",") {
-          result.push(current);
-          current = "";
-        } else {
-          current += ch;
-        }
-      }
+    if (!file || !selectedForm) return;
+    const dataRows = sheetCsvRows(decodeCsvFile(await file.arrayBuffer()));
+    if (dataRows.length === 0) return alert(t("sheet.csv.nothing"));
+    try {
+      const plan = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows, dryRun: true } });
+      const miss = plan.unmatched?.length ? t("sheet.csv.unmatched", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
+      if (!window.confirm(t("sheet.csv.confirmImport", { n: plan.created, miss }))) return;
+      const { rows: newRows, created } = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows } });
+      setRows((prev) => [...prev, ...newRows]);
+      alert(t("sheet.csv.imported", { n: created }));
+    } catch (err) {
+      ALERT_ERROR(err);
     }
-    result.push(current);
-    return result;
   };
 
   // 승인 필드인지 + 현재 사용자가 승인자인지 판별
@@ -2932,7 +2837,7 @@ const AltSheetView = ({
                   type="button"
                   className={style.reviewNavBtn}
                   disabled={docIndex <= 0}
-                  onClick={() => setDocIndex((i) => Math.max(0, i - 1))}
+                  onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.max(0, i - 1))}
                   title={t("renderer.nav.prevResponse")}
                 >
                   <Svg type="chevronLeft" width="18px" height="18px" />
@@ -2944,11 +2849,7 @@ const AltSheetView = ({
                   type="button"
                   className={style.reviewNavBtn}
                   disabled={docIndex >= filteredRows.length - 1}
-                  onClick={() =>
-                    setDocIndex((i) =>
-                      Math.min(filteredRows.length - 1, i + 1)
-                    )
-                  }
+                  onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.min(filteredRows.length - 1, i + 1))}
                   title={t("renderer.nav.nextResponse")}
                 >
                   <Svg type="chevronRight" width="18px" height="18px" />
@@ -3426,14 +3327,7 @@ const AltSheetView = ({
                             style={{ resize: "vertical", minHeight: "60px" }}
                           />
                         ) : (
-                          <input
-                            className={style.cellInput}
-                            value={editValue}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            onBlur={handleCellSave}
-                            onKeyDown={handleCellKeyDown}
-                            autoFocus
-                          />
+                          <SheetCellInput field={field} className={style.cellInput} value={editValue} onChange={setEditValue} onBlur={handleCellSave} onKeyDown={handleCellKeyDown} />
                         )
                       ) : (
                         displayValue || ""
