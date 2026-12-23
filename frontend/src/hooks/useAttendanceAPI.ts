@@ -22,6 +22,8 @@ export default function useAttendanceAPI() {
       canEdit: !!data?.canEdit,
       sessions: Array.isArray(data?.sessions) ? data.sessions : [],
       records: Array.isArray(data?.records) ? data.records : [],
+      // 학기 기간: 날짜 고르기의 min·max와 학기 밖 날짜 막기에 쓴다(#2556 재확인: 서버가 보내도 여기서 버렸다)
+      period: data?.period?.start && data?.period?.end ? { start: String(data.period.start), end: String(data.period.end) } : null,
     } as TAttendanceBook;
   }
 
