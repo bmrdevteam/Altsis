@@ -1,15 +1,15 @@
 import { hrefForGoalItem } from "./goalHref";
 
 describe("hrefForGoalItem", () => {
-  test("courses tabs use hash routes", () => {
+  test("courses tabs use hash routes (탭 키 — 옛 한글 해시는 수업 화면이 legacy로 연다)", () => {
     expect(hrefForGoalItem({ sectionKey: "enrolled", label: "x" })).toBe(
-      "/courses#수강 현황"
+      "/courses#enrolled"
     );
     expect(hrefForGoalItem({ sectionKey: "created", label: "x" })).toBe(
-      "/courses#개설 수업"
+      "/courses#created"
     );
     expect(hrefForGoalItem({ sectionKey: "mentoring", label: "x" })).toBe(
-      "/courses#담당 수업"
+      "/courses#mentoring"
     );
   });
 
@@ -30,7 +30,7 @@ describe("hrefForGoalItem", () => {
         itemId: "board:전체 할 일",
         label: "전체 할 일",
       })
-    ).toBe("/boards#할 일");
+    ).toBe("/boards#todos");
     expect(
       hrefForGoalItem({
         sectionKey: "board",

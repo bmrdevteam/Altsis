@@ -19,6 +19,9 @@ import {
   withItemIds,
 } from "utils/computeCourseSummaries";
 import { filterAndApplyTargets } from "./goalItemCatalog";
+import { goalItemLabel, goalItemValue } from "./goalItemLabel";
+import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
+import { BOARD_LIST_TAB } from "pages/boards/boardListTabs";
 import {
   getGoalsCached,
   goalsCacheKey,
@@ -50,12 +53,7 @@ const ratioPct = (item: TSummaryItem) => {
 
 const GoalsDashboard = () => {
   const { GoalAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
-  const {
-    currentSchool,
-    currentSeason,
-    currentRegistration,
-    currentUser,
-  } = useAuth();
+  const { currentSchool, currentSeason, currentRegistration, currentUser } = useAuth();
   const navigate = useAppNavigate();
   const isModernStyle = useTheme().designStyle === "modern";
 
@@ -227,7 +225,7 @@ const GoalsDashboard = () => {
       pushIfItems(
         "enrolled",
         i18n.t("pages:goals.sec.enrolled"),
-        "/courses#수강 현황",
+        courseListPath(COURSE_LIST_TAB.enrolled),
         computeEnrolledSummary({
           courseList: enrolledList,
           formEvaluation: currentSeason?.formEvaluation ?? [],
@@ -242,7 +240,7 @@ const GoalsDashboard = () => {
       pushIfItems(
         "created",
         i18n.t("pages:goals.sec.created"),
-        "/courses#개설 수업",
+        courseListPath(COURSE_LIST_TAB.created),
         computeCreatedSummary(createdList)
       );
     }
@@ -251,7 +249,7 @@ const GoalsDashboard = () => {
       pushIfItems(
         "mentoring",
         i18n.t("pages:goals.sec.mentoring"),
-        "/courses#담당 수업",
+        courseListPath(COURSE_LIST_TAB.mentoring),
         appendEvaluationSummary(
           computeMentoringBaseSummary(mentoringList),
           mentoringEvalCounts
@@ -272,7 +270,7 @@ const GoalsDashboard = () => {
       pushIfItems(
         "board",
         i18n.t("pages:goals.sec.board"),
-        "/boards#할 일",
+        `/boards#${BOARD_LIST_TAB.todos}`,
         computeBoardSummary(me.board)
       );
     }
@@ -436,7 +434,7 @@ const GoalsDashboard = () => {
                     }
                   >
                     <div className={style.itemHeader}>
-                      <span className={style.itemLabel}>{item.label}</span>
+                      <span className={style.itemLabel}>{goalItemLabel(id, item.label)}</span>
                       <span className={style.itemCheck} aria-hidden />
                     </div>
                     {hasBar && item.current != null && item.total != null ? (
@@ -459,7 +457,7 @@ const GoalsDashboard = () => {
                         </div>
                       </>
                     ) : (
-                      <span className={style.itemValue}>{item.value}</span>
+                      <span className={style.itemValue}>{goalItemValue(item.value)}</span>
                     )}
                   </button>
                 );

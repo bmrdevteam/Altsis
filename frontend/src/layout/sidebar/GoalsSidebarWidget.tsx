@@ -6,6 +6,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import _ from "lodash";
 import { filterAndApplyTargets } from "pages/goals/goalItemCatalog";
 import { goalItemKind, hrefForGoalItem } from "pages/goals/goalHref";
+import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
 import { sortByItemOrder } from "pages/goals/goalItemOrder";
 import {
   getGoalsCached,
@@ -96,12 +97,7 @@ const kindClass = (kind: TGoalSidebarChip["kind"]) => {
 
 const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   const { GoalAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
-  const {
-    currentSchool,
-    currentSeason,
-    currentRegistration,
-    currentUser,
-  } = useAuth();
+  const { currentSchool, currentSeason, currentRegistration, currentUser } = useAuth();
   const navigate = useAppNavigate();
   /** 로드된 전체 후보 (선택·순서 적용 전) */
   const [allItems, setAllItems] = useState<TGoalSidebarChip[]>([]);
@@ -460,7 +456,8 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
             const valueText =
               hasBar && c.current != null && c.total != null
                 ? `${c.current}/${c.total}`
-                : c.value;
+                : goalItemValue(c.value);
+            const label = goalItemLabel(c.id, c.label);
             const remaining = c.remaining ?? 0;
             return (
               <button
@@ -471,11 +468,11 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
                   navigate(c.href);
                   onNavigate?.();
                 }}
-                title={`${c.label} ${valueText}`}
+                title={`${label} ${valueText}`}
               >
                 <span className={style.goals_row_main}>
                   <span className={style.goals_row_label_wrap}>
-                    <span className={style.goals_row_label}>{c.label}</span>
+                    <span className={style.goals_row_label}>{label}</span>
                     {remaining > 0 && (
                       <span className={style.goals_row_badge}>{remaining}</span>
                     )}
