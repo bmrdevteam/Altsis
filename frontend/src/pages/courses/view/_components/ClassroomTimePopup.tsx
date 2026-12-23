@@ -64,12 +64,16 @@ type Props = {
   >;
 };
 
+/** 고른 칸의 시간 이름. 처음 받은 칸은 키가 이름이고, 표에서 새로 고른 칸은 키가 칸 id라 값의 label을 쓴다. */
+const timeLabel = (picked: { [key: string]: any }, key: string): string => picked[key]?.label || key;
+
 const Index = (props: Props) => {
   const { currentSeason } = useAuth();
   const { SyllabusAPI } = useAPIv2();
 
   const [classroom, setClassroom] = useState<string>(props.classroom);
   const timeRef = useRef<{ [key: string]: any }>({});
+  const [timetableKey, setTimetableKey] = useState(0); // 시간을 풀면 표를 다시 그려 푼 칸이 남지 않게
 
   const [syllabusList, setSyllabusList] = useState<any[]>([]);
 
@@ -77,26 +81,23 @@ const Index = (props: Props) => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [availableClassrooms, setAvailableClassrooms] = useState<any[]>([]);
 
+  // 강의실을 쓰는 다른 수업들. 지금 고치는 수업은 늘 뺀다: 목록·겹침 두 곳이 같은 기준을 쓴다(#2596: 자기 강의실이 「이미 쓰는 곳」이 됐다).
+  const othersIn = async (room: string) => {
+    const { syllabuses } = await SyllabusAPI.RSyllabuses({ query: { season: currentSeason?._id, classroom: room } });
+    return (syllabuses || []).filter((s: any) => !props.syllabus || String(s._id) !== String(props.syllabus));
+  };
+
   const updateSyllabusList = async () => {
     if (classroom === "") return setSyllabusList([]);
     try {
-      const { syllabuses } = await SyllabusAPI.RSyllabuses({
-        query: {
-          season: currentSeason?._id,
-          classroom,
-        },
-      });
-      if (props.syllabus) {
-        const idx = _.findIndex(syllabuses, { _id: props.syllabus });
-        if (idx !== -1) {
-          syllabuses.splice(idx, 1);
-        }
-      }
+      const syllabuses = await othersIn(classroom);
       // 강의실을 바꾸면 새 강의실에서 이미 쓰는 시간만 풀고 알린다(#2558). 예전에는 고른 시간을 모두 비웠다.
       const taken = new Set(syllabuses.flatMap((s: any) => (s.time || []).map((t: any) => t.label)));
-      const released = Object.keys(timeRef.current).filter((label) => taken.has(label));
-      released.forEach((label) => delete timeRef.current[label]);
-      if (released.length) alert(`${classroom}에서 이미 쓰는 시간이라 풀었어요: ${released.join(", ")}`);
+      // 고른 칸의 키는 시간 이름이 아니라 칸 id일 수 있어 값의 label로 견준다(#2558 재확인).
+      const releasedKeys = Object.keys(timeRef.current).filter((key) => taken.has(timeLabel(timeRef.current, key)));
+      const released = releasedKeys.map((key) => timeLabel(timeRef.current, key));
+      releasedKeys.forEach((key) => delete timeRef.current[key]);
+      if (released.length) { setTimetableKey((k) => k + 1); alert(`${classroom}에서 이미 쓰는 시간이라 풀었어요: ${released.join(", ")}`); }
       setSyllabusList(syllabuses);
     } catch (err) {
       ALERT_ERROR(err);
@@ -141,16 +142,9 @@ const Index = (props: Props) => {
   function getAvailableClassrooms() {
     Promise.all(
       (currentSeason?.classrooms || []).map(async (value) => {
-        const { syllabuses } = await SyllabusAPI.RSyllabuses({
-          query: {
-            season: currentSeason._id,
-            classroom: value,
-          },
-        });
-    
-        const isAvailable = Object.keys(timeRef.current).filter((label) =>
-          Object.keys(syllabusLabelByTime(syllabuses)).includes(label)
-        ).length === 0;
+        const syllabuses = await othersIn(value);
+        const used = syllabusLabelByTime(syllabuses);
+        const isAvailable = !Object.keys(timeRef.current).some((key) => timeLabel(timeRef.current, key) in used);
     
         return isAvailable ? value : null; // 조건에 맞으면 value를 반환, 아니면 null
       })
@@ -208,7 +202,7 @@ const Index = (props: Props) => {
           onChange={(e: any) => {
             setClassroom(e);
           }}
-          defaultSelectedValue={props.classroom}
+          selectedValue={classroom} // 목록이 늦게 와도 지금 강의실이 골라져 있게(#2596)
           label="강의실 선택"
           required
         />
@@ -228,6 +222,7 @@ const Index = (props: Props) => {
       )}
         <div style={{ height: "24px" }}></div>
         <EditorParser
+          key={timetableKey}
           type="timetable"
           auth="edit"
           onChange={(data) => {
