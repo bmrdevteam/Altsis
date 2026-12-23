@@ -6,6 +6,8 @@
 import { CalendarEvent } from "../models/index.js";
 import { resolveFormMemberUsers } from "./altForms.js";
 import { isBoardNotificationEnabled } from "./notifications.js";
+import { defaultName } from "../utils/defaultNames.js";
+import { localesOfUsers } from "./creatorLocale.js";
 
 /**
  * Form 마감일 → CalendarEvent 동기화 (멤버별 개인 일정)
@@ -47,6 +49,9 @@ export async function syncFormCalendar(academyId, form, board, user) {
   const closeAt = new Date(form.settings.closeAt);
   const members = await resolveFormMemberUsers(academyId, form, board);
 
+  // 일정은 구성원마다 하나라, 제목의 「마감」은 그 일정 주인의 화면 언어로 붙인다.
+  const localeOf = await localesOfUsers(academyId, members.map((m) => m.user));
+
   const currentSourceIds = new Set();
   const ops = [];
 
@@ -59,7 +64,7 @@ export async function syncFormCalendar(academyId, form, board, user) {
         filter: { sourceType: "altForm", sourceId },
         update: {
           $set: {
-            title: `${form.title} 마감`,
+            title: defaultName("formDeadline", localeOf(member.user), { title: form.title }),
             description: "",
             start: closeAt,
             end: closeAt,

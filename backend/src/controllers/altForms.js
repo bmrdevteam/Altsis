@@ -11,6 +11,8 @@ import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
+import { defaultName } from "../utils/defaultNames.js";
+import { localeOfUser } from "../services/creatorLocale.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
@@ -769,7 +771,7 @@ export const importForm = async (req, res) => {
       creator: req.user._id,
       creatorId: req.user.userId,
       creatorName: req.user.userName,
-      title: fd.title || "가져온 양식",
+      title: fd.title || defaultName("importedForm", await localeOfUser(req.user)),
       description: fd.description || "",
       fields: importFields,
       rubrics: Array.isArray(fd.rubrics) ? fd.rubrics : [],
