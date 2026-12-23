@@ -7,6 +7,7 @@ import {
   TApprovalLineStepDef,
   uniqueApproverList,
 } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 
 /**
  * 결재·회람 칸을 Alter 응답 초안과 주고받는 모양(#868 #829).
@@ -201,7 +202,7 @@ export const applyPeopleDraft = (
 /** 미리보기 한 줄: 「부장 · 관리자뮤즈」, 「회람 · 관리자뮤즈」 */
 export const formatPeopleDraft = (draft: TPeopleDraft) => {
   const lines = (draft.steps || []).map(
-    (s) => `${s.label || `${s.no}번째 지정 단계`} · ${nameOf(s.approver)}`
+    (s) => `${shownStepLabel(s.label) || `${s.no}번째 지정 단계`} · ${nameOf(s.approver)}`
   );
   const circ = (draft.circulation || []).map(nameOf).filter(Boolean);
   if (circ.length) lines.push(`회람 · ${circ.join(", ")}`);

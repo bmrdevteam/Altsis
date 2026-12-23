@@ -55,6 +55,7 @@ import { boardPostCounts } from "../services/boardPostCounts.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
 import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
 import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
 
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
@@ -998,7 +999,7 @@ export const duplicate = async (req, res) => {
       authorId: req.user.userId,
       authorName: req.user.userName,
       authorProfile: req.user.profile,
-      title: `${post.title} (복사)`,
+      title: await defaultNameFor(req.user, "copy", { title: post.title }),
       content: post.content || "",
       isActive: true,
       isDraft: true,

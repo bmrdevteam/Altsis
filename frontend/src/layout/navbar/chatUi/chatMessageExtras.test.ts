@@ -172,3 +172,22 @@ test("답장에 답장하면 안의 인용 대신 답장 글을 인용하고, �
   expect(out.endsWith("…")).toBe(true);
   expect(out.includes("https://")).toBe(false);
 });
+
+describe("shownLastMessage: 방 목록의 마지막 글 미리보기", () => {
+  const i18n = require("i18n").default;
+  const { shownLastMessage } = require("./chatMessageExtras");
+  afterEach(() => i18n.changeLanguage("ko"));
+
+  test("한국어 화면은 저장된 글 그대로", () => {
+    expect(shownLastMessage("삭제된 메시지")).toBe("삭제된 메시지");
+    expect(shownLastMessage("안녕하세요")).toBe("안녕하세요");
+    expect(shownLastMessage(undefined)).toBe("");
+  });
+
+  test("영어 화면은 지운 글 표시만 사전의 글로", async () => {
+    await i18n.changeLanguage("en");
+    expect(shownLastMessage("삭제된 메시지")).toBe("This message was deleted");
+    expect(shownLastMessage("삭제된 메시지 맞나요?")).toBe("삭제된 메시지 맞나요?");
+    expect(shownLastMessage("hello")).toBe("hello");
+  });
+});
