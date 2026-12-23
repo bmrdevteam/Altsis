@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
@@ -39,7 +40,7 @@ const ChatRoomMenu = ({ room, onPin, onShowStorage, onArchive, onLeave }: Props)
         type="button"
         className={chatUiStyle.iconBtn}
         onClick={() => setOpen(!open)}
-        title="메뉴"
+        title={i18n.t("common:msgr.menu")}
       >
         <Svg type="verticalDots" width="16px" height="16px" style={{ fill: "var(--accent-1, #333)" }} />
       </button>
@@ -47,19 +48,19 @@ const ChatRoomMenu = ({ room, onPin, onShowStorage, onArchive, onLeave }: Props)
         <div className={style.menu_dropdown}>
           <div className={style.menu_item} onClick={pick(onPin)}>
             <Svg type={room.isPinned ? "pinOff" : "pin"} width="16px" height="16px" />
-            <span>{room.isPinned ? "고정 해제" : "고정"}</span>
+            <span>{room.isPinned ? i18n.t("common:msgr.unpin") : i18n.t("common:msgr.pinned")}</span>
           </div>
           <div className={style.menu_item} onClick={pick(onShowStorage)}>
             <Svg type="file" width="16px" height="16px" />
-            <span>내 파일</span>
+            <span>{i18n.t("common:msgr.myFiles")}</span>
           </div>
           <div className={style.menu_item} onClick={pick(onArchive)}>
             <Svg type="archive" width="16px" height="16px" style={{ fill: "var(--accent-2)" }} />
-            <span>보관</span>
+            <span>{i18n.t("common:msgr.toArchive")}</span>
           </div>
           <div className={`${style.menu_item} ${style.danger}`} onClick={pick(onLeave)}>
             <Svg type="logout" width="16px" height="16px" />
-            <span>채팅방 나가기</span>
+            <span>{i18n.t("common:msgr.leave")}</span>
           </div>
         </div>
       )}

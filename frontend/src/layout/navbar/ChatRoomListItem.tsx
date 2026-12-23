@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { TChatRoom } from "types/chat";
 import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
@@ -43,14 +45,14 @@ const ChatRoomListItem = ({
   const displayName = (() => {
     if (room.type === "board") {
       if (room.isGeneral) {
-        return room.boardName || room.name || "전체 채팅";
+        return room.boardName || room.name || i18n.t("common:msgr.general");
       }
-      const boardLabel = room.boardName || "보드";
-      return `${boardLabel} · ${room.name || "팀방"}`;
+      const boardLabel = room.boardName || i18n.t("common:msgr.board");
+      return `${boardLabel} · ${room.name || i18n.t("common:msgr.teamRoom")}`;
     }
     if (room.name) return room.name;
     const others = room.participants.filter((p) => p.userId !== currentUserId);
-    if (others.length === 0) return "채팅";
+    if (others.length === 0) return i18n.t("common:msgr.chat");
     return others.map((p) => p.userName || p.userId).join(", ");
   })();
 
@@ -63,16 +65,16 @@ const ChatRoomListItem = ({
     );
 
     if (diffDays === 0) {
-      return date.toLocaleTimeString("ko-KR", {
+      return date.toLocaleTimeString(intlLocale(), {
         hour: "2-digit",
         minute: "2-digit",
       });
     } else if (diffDays === 1) {
-      return "어제";
+      return i18n.t("common:msgr.yesterday");
     } else if (diffDays < 7) {
-      return `${diffDays}일 전`;
+      return i18n.t("common:msgr.daysAgo", { n: diffDays });
     }
-    return date.toLocaleDateString("ko-KR", {
+    return date.toLocaleDateString(intlLocale(), {
       month: "short",
       day: "numeric",
     });
@@ -155,7 +157,7 @@ const ChatRoomListItem = ({
 
   // 알림을 끈 보드 채팅방: 종 표시, 안 읽은 수는 흐리게 (상단바 합계에는 세지 않는다)
   const mutedMark = room.isMuted ? (
-    <span className={style.muted_icon} title="알림 꺼짐" aria-label="알림 꺼짐">
+    <span className={style.muted_icon} title={i18n.t("common:msgr.muted")} aria-label={i18n.t("common:msgr.muted")}>
       <BellIcon off />
     </span>
   ) : null;
@@ -223,7 +225,7 @@ const ChatRoomListItem = ({
                 ? [
                     {
                       key: "pin",
-                      label: room.isPinned ? "고정 해제" : "고정",
+                      label: room.isPinned ? i18n.t("common:msgr.unpin") : i18n.t("common:msgr.pinned"),
                       icon: (
                         <Svg
                           type={room.isPinned ? "pinOff" : "pin"}
@@ -237,13 +239,13 @@ const ChatRoomListItem = ({
                 : []),
               {
                 key: "files",
-                label: "내 파일",
+                label: i18n.t("common:msgr.myFiles"),
                 icon: <Svg type="file" width="16px" height="16px" />,
                 onClick: () => onShowStorage?.(room),
               },
               {
                 key: "archive",
-                label: isArchived ? "보관 해제" : "보관",
+                label: isArchived ? i18n.t("common:msgr.unarchive") : i18n.t("common:msgr.toArchive"),
                 icon: (
                   <Svg
                     type={isArchived ? "unarchive" : "archive"}
@@ -256,7 +258,7 @@ const ChatRoomListItem = ({
               },
               {
                 key: "leave",
-                label: "채팅방 나가기",
+                label: i18n.t("common:msgr.leave"),
                 danger: true,
                 icon: <Svg type="logout" width="16px" height="16px" />,
                 onClick: () => onLeave?.(room),

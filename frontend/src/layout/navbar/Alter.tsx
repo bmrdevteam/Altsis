@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import { useAlter } from "contexts/alterContext";
 import { canShowAlter } from "pages/boards/altBoard/formAiPermission";
@@ -34,17 +35,17 @@ const Alter = () => {
         onClick={toggle}
         title={
           isWorking
-            ? "Alter (작업 진행 중)"
+            ? i18n.t("common:msgr.alterWorking")
             : hasBackgroundResult
-              ? "Alter (새 결과)"
+              ? i18n.t("common:msgr.alterNew")
               : "Alter"
         }
         aria-label={
           isWorking
-            ? "Alter 열기 (작업 진행 중)"
+            ? i18n.t("common:msgr.alterOpenWorking")
             : hasBackgroundResult
-              ? "Alter 열기 (새 결과)"
-              : "Alter 열기"
+              ? i18n.t("common:msgr.alterOpenNew")
+              : i18n.t("common:msgr.alterOpen")
         }
         aria-expanded={isOpen}
       >

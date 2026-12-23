@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Svg from "assets/svg/Svg";
@@ -146,8 +147,8 @@ const ChatMessageActions = ({
           <button
             type="button"
             className={style.toolbarBtn}
-            title="리액션"
-            aria-label="리액션"
+            title={i18n.t("common:msgr.reaction")}
+            aria-label={i18n.t("common:msgr.reaction")}
             onClick={(e) => {
               e.stopPropagation();
               setMenuAnchor(null);
@@ -156,11 +157,11 @@ const ChatMessageActions = ({
           >
             <Svg type="addReaction" width="16px" height="16px" />
           </button>
-          <button type="button" className={style.toolbarBtn} title="답장" aria-label="답장" onClick={onReply}>
+          <button type="button" className={style.toolbarBtn} title={i18n.t("common:msgr.reply")} aria-label={i18n.t("common:msgr.reply")} onClick={onReply}>
             <Svg type="reply" width="16px" height="16px" />
           </button>
           {onThread ? (
-            <button type="button" className={style.toolbarBtn} title="스레드로 답글" aria-label="스레드로 답글" onClick={onThread}>
+            <button type="button" className={style.toolbarBtn} title={i18n.t("common:msgr.thread")} aria-label={i18n.t("common:msgr.thread")} onClick={onThread}>
               <Svg type="forum" width="16px" height="16px" />
             </button>
           ) : null}
@@ -169,8 +170,8 @@ const ChatMessageActions = ({
       <button
         type="button"
         className={toolbar ? style.toolbarBtn : `${style.actionBtn} ${style.actionBtnReact}`}
-        title="메시지 메뉴"
-        aria-label="메시지 메뉴"
+        title={i18n.t("common:msgr.messageMenu")}
+        aria-label={i18n.t("common:msgr.messageMenu")}
         aria-expanded={!!menuAnchor}
         onClick={(e) => {
           e.stopPropagation();
@@ -204,13 +205,13 @@ const ChatMessageActions = ({
               ref={menuRef}
               className={style.actionMenu}
               role="menu"
-              aria-label="메시지 메뉴"
+              aria-label={i18n.t("common:msgr.messageMenu")}
               style={{ top: menu.top, left: menu.left }}
             >
               {confirmDelete ? (
                 <>
                   <p className={style.actionMenuWarn}>
-                    이 메시지를 삭제할까요?
+                    {i18n.t("common:msgr.deleteConfirm")}
                   </p>
                   <button
                     type="button"
@@ -218,7 +219,7 @@ const ChatMessageActions = ({
                     role="menuitem"
                     onClick={() => setConfirmDelete(false)}
                   >
-                    <Svg type="x" width="16px" height="16px" /> 취소
+                    <Svg type="x" width="16px" height="16px" /> {i18n.t("common:msgr.cancel")}
                   </button>
                   <button
                     type="button"
@@ -229,7 +230,7 @@ const ChatMessageActions = ({
                       onDelete?.();
                     }}
                   >
-                    <Svg type="trash" width="16px" height="16px" /> 삭제
+                    <Svg type="trash" width="16px" height="16px" /> {i18n.t("common:msgr.delete")}
                   </button>
                 </>
               ) : (
@@ -243,7 +244,7 @@ const ChatMessageActions = ({
                       onReply();
                     }}
                   >
-                    <Svg type="reply" width="16px" height="16px" /> 답장
+                    <Svg type="reply" width="16px" height="16px" /> {i18n.t("common:msgr.reply")}
                   </button>
                   {onThread ? (
                     <button
@@ -255,7 +256,7 @@ const ChatMessageActions = ({
                         onThread();
                       }}
                     >
-                      <Svg type="forum" width="16px" height="16px" /> 스레드로 답글
+                      <Svg type="forum" width="16px" height="16px" /> {i18n.t("common:msgr.thread")}
                     </button>
                   ) : null}
                   <button
@@ -267,7 +268,7 @@ const ChatMessageActions = ({
                       setPresetAnchor(e.currentTarget.getBoundingClientRect());
                     }}
                   >
-                    <Svg type="addReaction" width="16px" height="16px" /> 리액션
+                    <Svg type="addReaction" width="16px" height="16px" /> {i18n.t("common:msgr.reaction")}
                   </button>
                   {onEdit ? (
                     <button
@@ -279,7 +280,7 @@ const ChatMessageActions = ({
                         onEdit();
                       }}
                     >
-                      <Svg type="edit" width="16px" height="16px" /> 수정
+                      <Svg type="edit" width="16px" height="16px" /> {i18n.t("common:msgr.edit")}
                     </button>
                   ) : null}
                   {onPinNotice ? (
@@ -292,7 +293,7 @@ const ChatMessageActions = ({
                         onPinNotice();
                       }}
                     >
-                      <Svg type="pin" width="16px" height="16px" /> 공지로 올리기
+                      <Svg type="pin" width="16px" height="16px" /> {i18n.t("common:msgr.pin")}
                     </button>
                   ) : null}
                   {isOwn && onDelete ? (
@@ -302,7 +303,7 @@ const ChatMessageActions = ({
                       role="menuitem"
                       onClick={() => setConfirmDelete(true)}
                     >
-                      <Svg type="trash" width="16px" height="16px" /> 삭제
+                      <Svg type="trash" width="16px" height="16px" /> {i18n.t("common:msgr.delete")}
                     </button>
                   ) : null}
                 </>
@@ -317,7 +318,7 @@ const ChatMessageActions = ({
               ref={presetRef}
               className={style.presetRow}
               role="listbox"
-              aria-label="리액션 선택"
+              aria-label={i18n.t("common:msgr.reactionPick")}
               style={{ top: preset.top, left: preset.left }}
             >
               {PRESET_REACTION_EMOJIS.map((emoji) => (
@@ -337,8 +338,8 @@ const ChatMessageActions = ({
               <button
                 type="button"
                 className={style.presetEmoji}
-                title="다른 이모지"
-                aria-label="다른 이모지"
+                title={i18n.t("common:msgr.otherEmoji")}
+                aria-label={i18n.t("common:msgr.otherEmoji")}
                 onClick={(e) => {
                   onOpenPicker(e.currentTarget.getBoundingClientRect());
                   closeAll();

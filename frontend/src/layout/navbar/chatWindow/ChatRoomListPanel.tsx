@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ReactNode, useState } from "react";
 import { TChatRoom } from "types/chat";
 import Button from "components/button/Button";
@@ -139,7 +140,7 @@ const ChatRoomListPanel = ({
             {!open && hasUnread(list) ? (
               <span
                 className={listStyle.sectionDot}
-                aria-label="안 읽은 대화 있음"
+                aria-label={i18n.t("common:msgr.hasUnread")}
               />
             ) : null}
           </button>
@@ -166,10 +167,10 @@ const ChatRoomListPanel = ({
               style={{ fill: "var(--accent-4, #ccc)" }}
             />
           }
-          title="채팅방이 없습니다"
+          title={i18n.t("common:msgr.noRooms")}
           action={
             <Button type="ghost" onClick={onNewChat}>
-              새 채팅 시작하기
+              {i18n.t("common:msgr.startNew")}
             </Button>
           }
         />
@@ -192,39 +193,39 @@ const ChatRoomListPanel = ({
           type="search"
           value={nameQuery}
           onChange={(e) => setNameQuery(e.target.value)}
-          placeholder="대화 찾기"
-          aria-label="대화 찾기"
+          placeholder={i18n.t("common:msgr.find")}
+          aria-label={i18n.t("common:msgr.find")}
         />
       </div>
       <div className={`${chatUiStyle.listItems} ${listStyle.items}`}>
         {nothingMatches ? (
-          <div className={style.list_no_match}>찾는 이름이 없습니다</div>
+          <div className={style.list_no_match}>{i18n.t("common:msgr.noMatch")}</div>
         ) : (
           <>
             {pinned.length > 0 &&
               section(
                 "pinned",
-                "고정",
+                i18n.t("common:msgr.pinned"),
                 pinned,
                 pinned.map((r) => renderRoom(r, "direct")),
               )}
             {(boards.length > 0 || !query) &&
               section(
                 "board",
-                "보드 채팅",
+                i18n.t("common:msgr.boardChat"),
                 boards,
                 boards.length ? (
                   boards.map((r) => renderRoom(r, "board"))
                 ) : (
                   <div className={listStyle.sectionEmpty}>
-                    보드의 채팅 탭에서 대화를 시작해 보세요
+                    {i18n.t("common:msgr.boardChatHint")}
                   </div>
                 ),
               )}
             {(direct.length > 0 || !query) &&
               section(
                 "direct",
-                "다이렉트 메시지",
+                i18n.t("common:msgr.direct"),
                 direct,
                 <>
                   {direct.map((r) => renderRoom(r, "direct"))}
@@ -237,7 +238,7 @@ const ChatRoomListPanel = ({
                       <span className={listStyle.denseIcon} aria-hidden>
                         <Svg type="userPlus" width="14px" height="14px" />
                       </span>
-                      새 채팅
+                      {i18n.t("common:msgr.newChat")}
                     </button>
                   )}
                 </>,
@@ -245,8 +246,8 @@ const ChatRoomListPanel = ({
                   type="button"
                   className={listStyle.sectionAdd}
                   onClick={onNewChat}
-                  title="새 채팅"
-                  aria-label="새 채팅"
+                  title={i18n.t("common:msgr.newChat")}
+                  aria-label={i18n.t("common:msgr.newChat")}
                 >
                   +
                 </button>,
@@ -254,7 +255,7 @@ const ChatRoomListPanel = ({
             {archived.length > 0 &&
               section(
                 "archived",
-                `보관함 (${archived.length})`,
+                i18n.t("common:msgr.archive", { n: archived.length }),
                 archived,
                 <div className={listStyle.archivedBody}>
                   {archived.map((r) => renderRoom(r, "archived"))}
