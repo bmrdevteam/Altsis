@@ -16,7 +16,7 @@ export const flagEmptyRequiredCells = (root: ParentNode = document) => {
   return empty.length;
 };
 
-export const emptyRequiredMessage = (count: number) => i18n.t("common:util.syllabusRequired", { n: count });
+export const emptyRequiredMessage = (count: number) => i18n.t(count === 1 ? "common:util.syllabusRequiredOne" : "common:util.syllabusRequiredMany", { n: count });
 
 /** 필수 칸이 다 찼으면 true. 비었으면 표시하고 알린다. */
 export const requiredCellsFilled = (root: ParentNode = document) => {

@@ -137,7 +137,7 @@ export default function OutlineMyResponses({
           onClick={() => setShowAll((v) => !v)}
         >
           {hiddenCount > 0
-            ? i18n.t(searching ? "forms:misc.mine.moreFound" : "forms:misc.mine.moreSubmitted", { n: hiddenCount })
+            ? i18n.t(`forms:misc.mine.${searching ? "moreFound" : "moreSubmitted"}${hiddenCount === 1 ? "One" : "Many"}`, { n: hiddenCount })
             : i18n.t("forms:misc.mine.collapse")}
         </button>
       )}

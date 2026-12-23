@@ -60,7 +60,7 @@ const GradeFieldBlock = ({
                     } ${selected ? style.assessmentLevelChipActive : ""}`}
                   >
                     {level.label}
-                    {level.points != null ? i18n.t("forms:misc.result.paren", { n: level.points }) : ""}
+                    {level.points != null ? i18n.t(level.points === 1 ? "forms:misc.result.parenOne" : "forms:misc.result.parenMany", { n: level.points }) : ""}
                   </span>
                 );
               })}

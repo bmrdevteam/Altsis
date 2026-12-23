@@ -212,7 +212,7 @@ const TextList = ({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? i18n.t("forms:summary.hide") : i18n.t("forms:summary.showN", { n: answerCount })}
+        {open ? i18n.t("forms:summary.hide") : i18n.t(answerCount === 1 ? "forms:summary.showNOne" : "forms:summary.showNMany", { n: answerCount })}
       </button>
       {open && (
         <ul className={style.sheetSummaryTextList}>
@@ -277,7 +277,7 @@ const SheetSummaryView = ({
       ) : null}
 
       <div className={style.sheetSummaryMeta}>
-        {i18n.t("forms:summary.total", { n: summary.totalRows })}
+        {i18n.t(summary.totalRows === 1 ? "forms:summary.totalOne" : "forms:summary.totalMany", { n: summary.totalRows })}
       </div>
 
       {summary.quiz && (
@@ -286,7 +286,7 @@ const SheetSummaryView = ({
             <h3 className={style.sheetSummaryCardTitle}>{i18n.t("forms:summary.quiz")}</h3>
             <div className={style.sheetSummaryCardHeaderRight}>
               <span className={style.sheetSummaryCardCount}>
-                {i18n.t("forms:summary.answers", { n: summary.quiz.answered })}
+                {i18n.t(summary.quiz.answered === 1 ? "forms:summary.answersOne" : "forms:summary.answersMany", { n: summary.quiz.answered })}
               </span>
               <ChartTypeToggle
                 value={resolveChartType("quiz", summary.quiz.bars)}
@@ -367,7 +367,7 @@ const SheetSummaryView = ({
               <h3 className={style.sheetSummaryCardTitle}>{field.label}</h3>
               <div className={style.sheetSummaryCardHeaderRight}>
                 <span className={style.sheetSummaryCardCount}>
-                  {i18n.t("forms:summary.answers", { n: field.answerCount })}
+                  {i18n.t(field.answerCount === 1 ? "forms:summary.answersOne" : "forms:summary.answersMany", { n: field.answerCount })}
                 </span>
                 {field.kind === "bars" && (
                   <ChartTypeToggle

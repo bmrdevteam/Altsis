@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { alertErrorText, messageFromError, messageFromResponse, messageFromResponseOrError } from "./_message";
+import { alertErrorText, messageFromBody, messageFromError, messageFromResponse, messageFromResponseOrError } from "./_message";
 
 describe("messageFromError", () => {
   test("maps axios response codes such as ACTIVE_USER_LIMIT", () => {
@@ -121,5 +121,47 @@ describe("messageFromResponse — 서버 응답을 알림창 글로", () => {
       expect(alertErrorText(res(400, { message: "학기가 필요합니다." }))).toBe("The request could not be completed.");
       expect(alertErrorText(res(500, { message: SERVER }))).toBe("A server error occurred. Please try again shortly.");
     });
+  });
+});
+
+describe("messageFromBody — 응답 본문 하나(일괄 처리의 실패 항목 등)를 화면 글로", () => {
+  const NOT_APPROVER = { rowId: "r1", message: "현재 승인 차례가 아닙니다.", code: "NOT_CURRENT_APPROVER" };
+  const TOO_LARGE = { message: "파일 크기는 10MB를 초과할 수 없습니다.", code: "FILE_TOO_LARGE", params: { mb: 10 } };
+  const SERVER = "서버 오류가 발생했습니다.";
+  afterEach(async () => {
+    await i18n.changeLanguage("ko");
+  });
+
+  test("한국어 화면: 서버가 보낸 글 그대로(문장·코드 모두), 없으면 기본 글", () => {
+    expect(messageFromBody(NOT_APPROVER)).toBe("현재 승인 차례가 아닙니다.");
+    expect(messageFromBody(TOO_LARGE)).toBe("파일 크기는 10MB를 초과할 수 없습니다.");
+    expect(messageFromBody({ rowId: "r1", message: "ROW_NOT_FOUND" })).toBe("ROW_NOT_FOUND");
+    expect(messageFromBody({ message: SERVER, code: "SERVER_ERROR" }, "기본 글", 500)).toBe(SERVER);
+    expect(messageFromBody({ message: "학기가 필요합니다." }, "기본 글")).toBe("학기가 필요합니다.");
+    expect(messageFromBody({}, "기본 글")).toBe("기본 글");
+    expect(messageFromBody(undefined, "기본 글")).toBe("기본 글");
+    expect(messageFromBody(null)).toBe("알 수 없는 에러가 발생했습니다.");
+  });
+
+  test("영어 화면: code의 사전 글(값도 끼운다), 코드는 사전·일반 문구, 없으면 기본 글·일반 문구", async () => {
+    await i18n.changeLanguage("en");
+    expect(messageFromBody(TOO_LARGE)).toBe("Files cannot be larger than 10 MB.");
+    expect(messageFromBody(NOT_APPROVER)).toBe(i18n.t("common:srv.NOT_CURRENT_APPROVER"));
+    expect(messageFromBody(NOT_APPROVER)).not.toMatch(/[ㄱ-ㆎ가-힣]/);
+    expect(messageFromBody({ message: "WIDGET_NOT_FOUND" })).toBe("The item could not be found.");
+    expect(messageFromBody({ message: "학기가 필요합니다." })).toBe("The request could not be completed.");
+    expect(messageFromBody({ message: "학기가 필요합니다." }, "Could not save.")).toBe("Could not save.");
+    expect(messageFromBody({ message: SERVER, code: "SERVER_ERROR" })).toBe("A server error occurred. Please try again shortly.");
+    expect(messageFromBody({ message: "저장소에 닿지 못했습니다." }, "Could not save.", 502)).toBe("A server error occurred. Please try again shortly.");
+    expect(messageFromBody({}, "Could not save.")).toBe("Could not save.");
+  });
+
+  test("messageFromResponse와 같은 규칙이다(같은 본문이면 같은 글)", async () => {
+    for (const lang of ["ko", "en"]) {
+      await i18n.changeLanguage(lang);
+      for (const data of [TOO_LARGE, NOT_APPROVER, { message: "USER_NOT_FOUND" }, { message: "학기가 필요합니다." }, {}]) {
+        expect(messageFromBody(data, "기본", 400)).toBe(messageFromResponse({ response: { status: 400, data } }, "기본"));
+      }
+    }
   });
 });

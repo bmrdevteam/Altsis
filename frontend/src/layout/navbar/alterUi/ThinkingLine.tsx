@@ -44,7 +44,7 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
   if (!list.length) return null;
   const viewOf = new Map((views || []).map((item) => [String(item.text || "").trim(), item.view]));
   const shown = (step: string) => stepLineText(step, viewOf.get(step));
-  const label = live ? shown(list[list.length - 1]) : i18n.t("alter:steps.thinking", { n: list.length });
+  const label = live ? shown(list[list.length - 1]) : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
 
   return (
     <div className={style.thinking}>

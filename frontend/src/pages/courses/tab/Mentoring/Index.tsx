@@ -405,7 +405,7 @@ const CoursePid = (props: Props) => {
     setEnrollmentList([...result.enrollments]);
     setAlterDraftNotice(
       result.applied > 0
-        ? i18n.t("courses:mentoring.draftFilled", { n: result.applied })
+        ? i18n.t(result.applied === 1 ? "courses:mentoring.draftFilledOne" : "courses:mentoring.draftFilledMany", { n: result.applied })
         : i18n.t("courses:mentoring.draftNone")
     );
   }, [

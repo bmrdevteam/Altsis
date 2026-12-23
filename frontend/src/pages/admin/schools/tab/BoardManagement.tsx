@@ -328,7 +328,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
       >
         <div style={{ fontSize: 13, color: "var(--text-color-2)" }}>
           {i18n.t("admin:bm.total", { n: boards.length })}
-          {hasActiveFilters ? i18n.t("admin:bm.filteredPart", { n: filteredBoards.length }) : ""}
+          {hasActiveFilters ? i18n.t(filteredBoards.length === 1 ? "admin:bm.filteredPartOne" : "admin:bm.filteredPartMany", { n: filteredBoards.length }) : ""}
         </div>
         <Button type="ghost" onClick={() => setShowCreatePopup(true)}>
           <>

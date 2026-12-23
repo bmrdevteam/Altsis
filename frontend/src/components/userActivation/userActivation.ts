@@ -80,7 +80,7 @@ export const describeActivationResult = (
 ) => {
   const lines = [
     updatedCount > 0
-      ? i18n.t(isActive ? "common:ui.active.doneOn" : "common:ui.active.doneOff", { n: updatedCount })
+      ? i18n.t(`common:ui.active.${isActive ? "doneOn" : "doneOff"}${updatedCount === 1 ? "One" : "Many"}`, { n: updatedCount })
       : i18n.t(isActive ? "common:ui.active.noneOn" : "common:ui.active.noneOff"),
   ];
   const byReason = new Map<string, number>();

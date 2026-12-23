@@ -29,7 +29,7 @@ const SelectionCount = ({ editor }: Props) => {
   if (count === 0) return null;
   return (
     <span className={style.selectionCount}>
-      {i18n.t("editor:doc.selected", { n: count.toLocaleString(intlLocale()) })}
+      {i18n.t(count === 1 ? "editor:doc.selectedOne" : "editor:doc.selectedMany", { n: count.toLocaleString(intlLocale()) })}
     </span>
   );
 };

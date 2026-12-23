@@ -515,6 +515,8 @@
     "deadline": "양식 마감 일정 등록",
     "total": "전체 {{n}}개",
     "filteredPart": " · 필터 결과 {{n}}개",
+    "filteredPartOne": " · 필터 결과 {{n}}개",
+    "filteredPartMany": " · 필터 결과 {{n}}개",
     "add": "보드 추가",
     "filter": "보드 필터",
     "all": "전체",

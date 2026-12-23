@@ -77,7 +77,7 @@ const SurveyViewPopup = ({
             </button>
           </div>
           <span className={style.responseCount}>
-            {t("survey.res.respondents", { n: survey.responseCount })}
+            {t(survey.responseCount === 1 ? "survey.res.respondentsOne" : "survey.res.respondentsMany", { n: survey.responseCount })}
           </span>
         </div>
 

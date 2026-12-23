@@ -85,7 +85,7 @@ const FieldAssessmentInline = ({
             const id = selectedByRubric[r.id];
             const level = (r.levels || []).find((l) => l.id === id);
             return level
-              ? level.points != null ? i18n.t("forms:grade.levelPoints", { label: level.label, points: level.points }) : level.label
+              ? level.points != null ? i18n.t(level.points === 1 ? "forms:grade.levelPointsOne" : "forms:grade.levelPointsMany", { label: level.label, points: level.points }) : level.label
               : "";
           })
           .filter(Boolean);

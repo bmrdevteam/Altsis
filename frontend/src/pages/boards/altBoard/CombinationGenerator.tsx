@@ -129,7 +129,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
 
     if (
       !window.confirm(
-        i18n.t("forms:combo.confirm", { n: totalCombinations })
+        i18n.t(totalCombinations === 1 ? "forms:combo.confirmOne" : "forms:combo.confirmMany", { n: totalCombinations })
       )
     )
       return;
@@ -151,7 +151,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
         data: { form: form._id, rows },
       });
 
-      alert(i18n.t("forms:combo.created", { n: rows.length }));
+      alert(i18n.t(rows.length === 1 ? "forms:combo.createdOne" : "forms:combo.createdMany", { n: rows.length }));
       onGenerated();
       onClose();
     } catch (err) {
