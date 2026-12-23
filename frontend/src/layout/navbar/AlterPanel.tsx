@@ -31,6 +31,7 @@ import {
   confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
+import { confirmTitle } from "./alterUi/confirmLabels";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
@@ -2275,7 +2276,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             ...(result.message ? { content: result.message } : noticeBubble(notice("generated"))),
-            thinking: keptSteps(thinking),
+            thinking: keptSteps(thinking), stepViews: thinking,
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -4636,7 +4637,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   ))
               : null}
             {msg.role === "assistant" && msg.thinking?.length ? (
-              <ThinkingLine steps={msg.thinking} />
+              <ThinkingLine steps={msg.thinking} views={msg.stepViews} />
             ) : null}
             {msg.failure ? (
               <div className={style.failureBubble} role="alert">
@@ -4724,7 +4725,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   >
                     {busyConfirmIds.has(msg.confirmation.id)
                       ? i18n.t("alter:card.running")
-                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: msg.confirmation.title }) : i18n.t("alter:card.runSkill")}
+                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: confirmTitle(msg.confirmation.title) }) : i18n.t("alter:card.runSkill")}
                   </button>
                   <button
                     type="button"
@@ -4864,7 +4865,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {viewWorking && steps.length > 0 && (
           // 사고 과정은 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
           <ChatMessageBubble variant="other" sender="Alter">
-            <ThinkingLine steps={shownSteps(steps)} live />
+            <ThinkingLine steps={shownSteps(steps)} views={steps} live />
           </ChatMessageBubble>
         )}
         <div ref={endRef} />

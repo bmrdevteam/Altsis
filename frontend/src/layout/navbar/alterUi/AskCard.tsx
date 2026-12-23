@@ -2,7 +2,7 @@ import i18n from "i18n";
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import line from "./SetupLine.module.scss";
-import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
+import { askAnswerText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
 import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
 type Props = {
@@ -88,7 +88,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
             disabled={locked}
             onClick={() => !locked && onAnswer(DECIDE_FOR_ME_TEXT)}
           >
-            <span className={style.askOptionLabel}>{DECIDE_FOR_ME_LABEL}</span>
+            <span className={style.askOptionLabel}>{decideForMeName()}</span>
           </button>
         ) : null}
       </div>

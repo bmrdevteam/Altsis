@@ -5,7 +5,8 @@
 import i18n from "i18n";
 import { useId, useState } from "react";
 import style from "../Alter.module.scss";
-import { foldLegacyThinking } from "./thinkingSteps";
+import { foldLegacyThinking, type TThinkingStep as TStep } from "./thinkingSteps";
+import { stepLineText } from "./stepView";
 
 // 화면 패널이 생각 과정 줄을 이 한 곳에서 가져가게 한다.
 export { foldStep, keptSteps, shownSteps } from "./thinkingSteps";
@@ -15,6 +16,8 @@ type Props = {
   steps: string[];
   /** 아직 작업 중인가. 작업 중이면 마지막 단계를 진행 중으로 보인다. */
   live?: boolean;
+  /** 스트림에서 받은 줄의 화면용 정보(도구 id·상태). 있으면 다른 언어 화면에서 도구 줄을 그 언어로 그린다. */
+  views?: TStep[];
 };
 
 /** 같은 문구가 연달아 오면 한 번만 둔다. */
@@ -34,13 +37,14 @@ export const storedThinking = (value: unknown): string[] | undefined => {
   return list.length ? list : undefined;
 };
 
-const ThinkingLine = ({ steps, live = false }: Props) => {
+const ThinkingLine = ({ steps, live = false, views }: Props) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const list = compactSteps(steps);
   if (!list.length) return null;
-  const current = list[list.length - 1];
-  const label = live ? current : i18n.t("alter:steps.thinking", { n: list.length });
+  const viewOf = new Map((views || []).map((item) => [String(item.text || "").trim(), item.view]));
+  const shown = (step: string) => stepLineText(step, viewOf.get(step));
+  const label = live ? shown(list[list.length - 1]) : i18n.t("alter:steps.thinking", { n: list.length });
 
   return (
     <div className={style.thinking}>
@@ -62,7 +66,7 @@ const ThinkingLine = ({ steps, live = false }: Props) => {
       {open ? (
         <ol id={listId} className={style.thinkingList}>
           {list.map((step, index) => (
-            <li key={`${index}-${step}`}>{step}</li>
+            <li key={`${index}-${step}`}>{shown(step)}</li>
           ))}
         </ol>
       ) : null}
