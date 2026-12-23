@@ -1,4 +1,5 @@
 /** Alter chat용 페이지 데이터 스냅샷 유틸: 페이지에 이미 로드된 데이터만 요약·길이 제한해 서버로 보낸다. */
+import { localDateTimeText } from "utils/localDateText";
 import { summarizeFileCellValue } from "editor/functions/fileCell";
 import {
   extractSyllabusChoiceFields,
@@ -630,9 +631,7 @@ export const buildBoardChatSnapshot = (opts: {
     } else {
       body = clipText(String(m.content || ""), cellCap);
     }
-    const time = m.createdAt
-      ? String(m.createdAt).replace("T", " ").slice(0, 16)
-      : "";
+    const time = localDateTimeText(m.createdAt); // 화면과 같은 이 기기의 시각(#2629)
     const title = [m.senderName || "참여자", time].filter(Boolean).join(" · ");
     return {
       title,

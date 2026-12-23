@@ -8,6 +8,7 @@
  * -------------------------------------------------------
  */
 
+import { localDateTimeText } from "utils/localDateText";
 import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -207,7 +208,7 @@ const PostPid = ({
               ...comments.slice(0, 30).map((c) => ({
                 title: `${c.parentComment ? "답글" : "댓글"} · ${c.authorName || "이름 없음"}`,
                 fields: {
-                  시각: String(c.createdAt || "").slice(0, 16).replace("T", " "),
+                  시각: localDateTimeText(c.createdAt),
                   내용: String(c.content || "").slice(0, 300),
                 },
               })),

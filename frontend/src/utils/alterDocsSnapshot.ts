@@ -4,6 +4,7 @@
  * 「전체 20건 중 안 읽음 17건」이라 답했는데 보드에는 39건, 안 읽음 19건이 있었다).
  * 수업 문서 탭(inCourse)은 「수업」으로 부른다(#708).
  */
+import { localDateText } from "utils/localDateText";
 import { alterBoardPlace } from "utils/alterBoardPlace";
 import { TPost } from "types/post";
 
@@ -30,7 +31,7 @@ export const docsChatSnapshot = (
       fields: {
         상태: one.isDraft ? "비공개" : "공개",
         작성자: one.authorName || "",
-        날짜: String(one.createdAt || "").slice(0, 10),
+        날짜: localDateText(one.createdAt),
         조회: String(one.viewCount ?? 0),
         ...(blog && one.content ? { 본문: String(one.content).slice(0, 300) } : {}),
       },
