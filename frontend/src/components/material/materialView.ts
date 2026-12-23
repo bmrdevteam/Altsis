@@ -2,7 +2,6 @@
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
 import { BOARD_TAB } from "utils/boardTabs";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 import {
@@ -127,7 +126,7 @@ export const formatDate = (
       ? {}
       : { year: "numeric" as const };
   return withTime
-    ? date.toLocaleString(intlLocale(), {
+    ? date.toLocaleString("ko-KR", {
         ...year,
         month: "short",
         day: "numeric",
@@ -135,7 +134,7 @@ export const formatDate = (
         minute: "2-digit",
         hour12: false,
       })
-    : date.toLocaleDateString(intlLocale(), {
+    : date.toLocaleDateString("ko-KR", {
         ...year,
         month: "short",
         day: "numeric",

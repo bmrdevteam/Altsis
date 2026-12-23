@@ -19,8 +19,11 @@ import { useTheme } from "contexts/themeContext";
 import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
-import { DocumentView, MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
-import { quizScoreKey, starKey } from "./pointsKeys";
+import {
+  DocumentView,
+  MarkdownEditor,
+  MarkdownWysiwygView,
+} from "components/markdown";
 import {
   formHasCirculationField,
   getApprovalCirculation,
@@ -2273,7 +2276,7 @@ const AltFormRenderer = ({
                   type="button"
                   role="radio"
                   aria-checked={star === currentRating}
-                  aria-label={t(starKey(star), { n: star })}
+                  aria-label={t("renderer.rating.star", { n: star })}
                   className={`${style.ratingStar} ${
                     star <= currentRating ? style.ratingStarActive : ""
                   }`}
@@ -2283,7 +2286,7 @@ const AltFormRenderer = ({
                     setValue(field._id, star === currentRating ? "" : star)
                   }
                   disabled={disabled}
-                  title={t(starKey(star), { n: star })}
+                  title={t("renderer.rating.star", { n: star })}
                 >
                   <span aria-hidden>★</span>
                 </button>
@@ -3558,7 +3561,7 @@ const AltFormRenderer = ({
           <div className={style.quizScoreIcon}>📝</div>
           <div className={style.quizScoreText}>
             <strong>
-              {t(quizScoreKey(activeRow.data?._quiz_total), {
+              {t("renderer.quiz.score", {
                 score: activeRow.data?._quiz_score ?? 0,
                 total: activeRow.data?._quiz_total ?? 0,
               })}

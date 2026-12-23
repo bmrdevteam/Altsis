@@ -40,8 +40,6 @@ export type TConfirmationResult = {
   plan?: TAlterPlanStatus | null;
   /** 저장 뒤 다시 읽은 결과(#879). recheck는 "다시 확인" 응답이다. */
   check?: "ok" | "failed" | "error" | "none";
-  /** 결과 글(message)의 종류와 값(줄마다 하나). 다른 언어 화면이 그 언어로 그린다. */
-  said?: { key?: unknown; params?: unknown }[];
   recheck?: boolean;
 };
 

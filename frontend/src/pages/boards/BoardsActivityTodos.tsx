@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "i18n/format";
 import i18n from "i18n";
 import style from "./altBoard/altBoard.module.scss";
 import Svg from "assets/svg/Svg";
@@ -46,7 +45,7 @@ type Props = {
 
 const formatSubmittedAt = (iso?: string) => {
   if (!iso) return null;
-  return new Date(iso).toLocaleString(intlLocale(), {
+  return new Date(iso).toLocaleString("ko-KR", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

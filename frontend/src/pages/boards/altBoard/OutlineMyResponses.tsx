@@ -1,5 +1,4 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltFormField } from "types/altForm";
@@ -18,7 +17,7 @@ const OUTLINE_SEARCH_LIMIT = 20;
 
 export const formatMonthDay = (raw?: string) =>
   raw
-    ? new Date(raw).toLocaleDateString(intlLocale(), {
+    ? new Date(raw).toLocaleDateString("ko-KR", {
         month: "long",
         day: "numeric",
       })

@@ -8,7 +8,6 @@ import { TAltSheetRow } from "types/altSheet";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { TGradeDraft } from "./FieldAssessmentInline";
 import AssessmentResultBanner from "./AssessmentResultBanner";
-import { scoreOfKey } from "./pointsKeys";
 
 type Props = {
   form: TAltForm;
@@ -74,7 +73,7 @@ const SheetAssessmentSection = ({
           <strong>{i18n.t("forms:grade.total")}</strong>
           {hasScore ? (
             <div className={style.assessmentSummaryScore}>
-              {i18n.t(scoreOfKey(assessment.final?.max), { score: assessment.final?.score ?? 0, max: assessment.final?.max })}
+              {i18n.t("forms:grade.scoreOf", { score: assessment.final?.score ?? 0, max: assessment.final?.max })}
             </div>
           ) : (
             <div className={style.assessmentSummaryMuted}>{i18n.t("forms:grade.noScore")}</div>
