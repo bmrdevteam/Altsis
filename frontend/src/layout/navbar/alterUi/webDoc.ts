@@ -8,6 +8,7 @@
  *   sandbox라 학교 화면의 로그인(쿠키·저장소)과 자료에 손댈 수 없고, CSP라 문서에 든 것을 밖으로 보낼 수 없다.
  * - 너무 큰 문서(WEB_DOC_MAX_BYTES 넘음)는 실행하지 않고 코드 보기·받기만 둔다.
  */
+import i18n from "i18n";
 import {
   buildCanvasSrcDoc,
   parseCanvasContent,
@@ -226,10 +227,10 @@ export const setWebDocDismissed = (id: string, dismissed: boolean) => {
 };
 
 /** 카드 머리줄의 종류 글: 고친 판은 몇 판인지 붙인다. */
-export const webDocKindLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? `웹 문서 · ${doc.version}판` : "웹 문서");
+export const webDocKindLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? i18n.t("alter:web.kindVersion", { n: doc.version }) : i18n.t("alter:web.kind"));
 
 /** 대화 속 카드의 머리줄: 몇 판인지만(처음 판은 아무것도 적지 않는다, 시안 H). */
-export const webDocVersionLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? `${doc.version}판` : "");
+export const webDocVersionLabel = (doc: Pick<TWebDoc, "version">) => (doc.version ? i18n.t("alter:web.version", { n: doc.version }) : "");
 
 /**
  * 휴대폰 폭(이보다 좁은 화면)에서는 대화 안에서 실행하지 않는다(시안 G2·G3).

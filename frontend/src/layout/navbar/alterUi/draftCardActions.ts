@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { createContext, useContext } from "react";
 
 /**
@@ -31,3 +32,6 @@ export const DRAFT_CARD_LABEL = {
   discard: "이 초안 버리기",
   undo: "되돌리기",
 } as const;
+
+/** 화면에 보이는 메뉴 이름(언어에 따라). */
+export const draftCardLabel = (key: keyof typeof DRAFT_CARD_LABEL) => i18n.t(`alter:draftMenu.${key}`);

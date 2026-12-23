@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { TAlterSkillId } from "contexts/alterContext";
 import { TGuidelineItem } from "./types";
@@ -68,7 +69,7 @@ const mapItems = (raw: unknown): TGuidelineItem[] => {
   return raw
     .map((it: { _id?: string; title?: string; content?: string }) => ({
       _id: String(it._id || ""),
-      title: it.title || "지침",
+      title: it.title || i18n.t("alter:guide.guideline"),
       content: it.content || "",
     }))
     .filter((it) => it._id);
@@ -130,7 +131,7 @@ const useAlterGuidelineLibrary = ({
           { credentials: "include" }
         );
         if (!res.ok) {
-          throw new Error("스킬 설정을 불러오지 못했습니다.");
+          throw new Error(i18n.t("alter:guide.loadFailed"));
         }
         const data = await res.json();
         if (cancelled) return;
@@ -159,7 +160,7 @@ const useAlterGuidelineLibrary = ({
           apply("documentReview");
           const learning = mapItems(data.learningItems).map((it) => ({
             ...it,
-            title: it.title || "학습정보",
+            title: it.title || i18n.t("alter:guide.learning"),
           }));
           const learningDefaults = Array.isArray(data.defaultLearningItemIds)
             ? data.defaultLearningItemIds.map(String)

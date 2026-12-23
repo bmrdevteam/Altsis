@@ -1,3 +1,4 @@
+import i18n from "i18n";
 const KEY = "altsis.alterActiveConversation";
 
 export type StoredActiveConversation = {
@@ -101,5 +102,5 @@ export const shouldForgetStoredConversation = (
 /** 대화를 열지 못했을 때 보일 문구. 지워졌거나 내 것이 아닌 대화(404)는 따로 알린다. */
 export const conversationOpenError = (status: number) =>
   status === 404
-    ? "지워졌거나 찾을 수 없는 대화입니다. 새 대화를 시작하거나 목록에서 다른 대화를 골라 주세요."
-    : "대화를 불러오지 못했습니다.";
+    ? i18n.t("alter:history.openMissing")
+    : i18n.t("alter:history.openFailed");

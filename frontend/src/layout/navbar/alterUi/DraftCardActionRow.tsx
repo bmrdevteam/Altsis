@@ -2,7 +2,7 @@ import i18n from "i18n";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
 import AnswerIcon, { type TAnswerIcon } from "./answerIcons";
-import { DRAFT_CARD_LABEL as L, type TDraftCardActions } from "./draftCardActions";
+import { draftCardLabel as L, type TDraftCardActions } from "./draftCardActions";
 import dc from "./DraftCard.module.scss";
 
 /** 카드 안에서 받을 수 있는 것들. 있는 것만 메뉴에 나온다. */
@@ -25,15 +25,15 @@ export const buildDraftMenu = (src: TDraftMenuSource, card: TDraftCardActions = 
   const add = (key: string, label: string, icon: TAnswerIcon, onSelect?: () => void) => {
     if (onSelect) items.push({ key, label, icon: <AnswerIcon name={icon} />, onSelect });
   };
-  add("full", L.full, "open", src.openFull);
-  add("copy", L.copy, "copy", src.copy);
-  add("pdf", L.pdf, "print", src.pdf);
-  add("markdown", L.markdown, "file", src.markdown);
+  add("full", L("full"), "open", src.openFull);
+  add("copy", L("copy"), "copy", src.copy);
+  add("pdf", L("pdf"), "print", src.pdf);
+  add("markdown", L("markdown"), "file", src.markdown);
   for (const item of src.extra || []) add(item.key, item.label, "grid", item.onSelect);
-  add("source", L.source, "code", src.source);
-  add("revise", L.revise, "edit", card.revise);
+  add("source", L("source"), "code", src.source);
+  add("revise", L("revise"), "edit", card.revise);
   if (card.discard) {
-    items.push({ key: "discard", label: L.discard, icon: <AnswerIcon name="trash" />, onSelect: card.discard, divided: items.length > 0, danger: true });
+    items.push({ key: "discard", label: L("discard"), icon: <AnswerIcon name="trash" />, onSelect: card.discard, divided: items.length > 0, danger: true });
   }
   return items;
 };

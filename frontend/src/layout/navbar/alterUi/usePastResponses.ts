@@ -3,13 +3,14 @@
  * 서버(backend services/formResponseExamples.js)가 같은 양식(복제본 포함)에 이 사용자가 낸 제출본만 센다.
  * 계획 카드 한 줄에 「지난 응답 N건」으로 보이고, 설정에서 끄면 초안 요청에 noPastResponses를 붙인다.
  */
+import i18n from "i18n";
 import axios from "axios";
 import { useEffect, useState } from "react";
 
 export type TPastResponses = { count: number; use: boolean; setUse: (use: boolean) => void };
 
 /** 계획 카드 한 줄과 설정의 이름. */
-export const pastResponsesLabel = (count: number) => `지난 응답 ${count}건`;
+export const pastResponsesLabel = (count: number) => i18n.t("alter:response.past", { n: count });
 
 export const usePastResponses = (formId: string): TPastResponses => {
   const [count, setCount] = useState(0);

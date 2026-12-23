@@ -2,6 +2,7 @@
  * 확인 카드 누르기 요청(POST /ai/alter/confirmations/:id). AlterPanel에서 옮겼다(#866 3차).
  * 응답의 plan은 카드에 걸린 남은 단계이고, 화면은 plan.cardId로 다음 단계를 잇는다(useConfirmationResume).
  */
+import i18n from "i18n";
 import type { AlterConfirmationCard } from "./confirmationCard";
 import { cardChoiceOf } from "./cardChoice";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
@@ -60,8 +61,8 @@ export const redeemConfirmation = async (
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // 본문 없는 5xx는 앞단 게이트웨이 응답이다. 화면은 대화 기록에서 결과를 기다린 뒤에도 없을 때만 이 글을 보인다(#753).
-    const gatewayText = "서버가 응답하지 않았고 대화 기록에도 결과가 없어 처리되지 않았어요. 서버가 다시 켜지는 중일 수 있으니 잠시 뒤 다시 눌러 주세요.";
-    const err = new Error(data.message || (res.status >= 500 ? gatewayText : "확인에 실패했습니다.")) as Error & {
+    const gatewayText = i18n.t("alter:confirm.gateway");
+    const err = new Error(data.message || (res.status >= 500 ? gatewayText : i18n.t("alter:confirm.failed"))) as Error & {
       gateway?: boolean;
       spent?: boolean;
     };
