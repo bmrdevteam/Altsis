@@ -27,6 +27,7 @@ import {
   Syllabus,
 } from "../models/index.js";
 import { sendAutoNotification } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import { canManageBoard } from "../services/boards.js";
 import {
@@ -391,9 +392,7 @@ export const confirm = async (req, res) => {
               toUserList: notificationRecipients,
               notificationType: "classApproval",
               schoolId: syllabus.school,
-              category: "수업 승인",
-              title: `${syllabus.classTitle} 수업이 승인되었습니다`,
-              description: `${req.user.userName}님이 ${syllabus.classTitle} 수업을 승인하였습니다.`,
+              ...notices.classApproved({ classTitle: syllabus.classTitle, userName: req.user.userName }),
               relatedEntity: { type: "syllabus", id: syllabus._id },
               fromUser: req.user,
             });
@@ -497,9 +496,7 @@ export const cancelConfirm = async (req, res) => {
               toUserList: notificationRecipients,
               notificationType: "classApprovalCancel",
               schoolId: syllabus.school,
-              category: "수업 승인 취소",
-              title: `${syllabus.classTitle} 수업 승인이 취소되었습니다`,
-              description: `${req.user.userName}님이 ${syllabus.classTitle} 수업 승인을 취소하였습니다.`,
+              ...notices.classApprovalCancelled({ classTitle: syllabus.classTitle, userName: req.user.userName }),
               relatedEntity: { type: "syllabus", id: syllabus._id },
               fromUser: req.user,
             });

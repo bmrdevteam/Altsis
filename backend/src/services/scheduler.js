@@ -18,6 +18,7 @@ import {
 import { conn } from "../_database/mongodb/index.js";
 import { client } from "../_database/redis/index.js";
 import { sendAutoNotification } from "./notifications.js";
+import { notices } from "../notices/catalog.js";
 import { logger } from "../log/logger.js";
 import { isScheduleStartEnabled } from "./calendarEventNotify.js";
 import {
@@ -194,9 +195,7 @@ const processNotifications = async () => {
           academyId,
           toUserList,
           notificationType: "scheduleStart",
-          category: "일정",
-          title: `[일정 시작] ${event.title}`,
-          description: event.description || "일정이 시작되었습니다.",
+          ...notices.scheduleStart({ title: event.title, description: event.description }),
           relatedEntity: {
             type: "calendarEvent",
             id: event._id,
@@ -333,9 +332,7 @@ async function processStandaloneReminder(academyId, reminderId, memberStr) {
         },
       ],
       notificationType: "reminder",
-      category: "리마인더",
-      title: reminder.title,
-      description: reminder.memo || "",
+      ...notices.reminder({ title: reminder.title, memo: reminder.memo }),
       relatedEntity: {
         type: "reminder",
         id: reminder._id,
@@ -412,9 +409,7 @@ async function processEventReminder(
       academyId,
       toUserList,
       notificationType: "reminder",
-      category: "리마인더",
-      title: `[${minutesBefore}분 전] ${event.title}`,
-      description: event.description || "",
+      ...notices.eventReminder({ minutes: minutesBefore, title: event.title, description: event.description }),
       relatedEntity: {
         type: "calendarEvent",
         id: event._id,

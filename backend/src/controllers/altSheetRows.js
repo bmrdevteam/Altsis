@@ -56,6 +56,7 @@ import { boardAccess } from "../services/boardAccess.js";
 import { getSchoolTodosForUser } from "../services/schoolTodos.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 import { isSchoolNotificationOn, SCHOOL_NOTIFICATION_OFF } from "../services/schoolNotifications.js";
 import {
   sendApprovalActionNotifications,
@@ -99,7 +100,6 @@ import {
   isCirculatee,
   isStoredCirculatee,
   normalizeApprovalValue,
-  approvalNotificationTitle,
 } from "../utils/approvalLine.js";
 
 /** 양식 판정에 넘길 「보드 보는 사람」: 학기 확인과 그 학기 역할(services/boardAccess.js). */
@@ -892,9 +892,7 @@ export const create = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: [approver],
               notificationType: "altFormApprovalRequest",
-              category: "승인",
-              title: approvalNotificationTitle(form, rowData, "request"),
-              description: `${req.user.userName}님이 「${approvalData.steps[0].label}」승인을 요청했습니다.`,
+              ...notices.approvalRequestedBy({ form, rowData, userName: req.user.userName, stepLabel: approvalData.steps[0].label }),
               relatedEntity: { type: "altSheetRow", id: row._id },
               fromUser: req.user,
               formName: form.title,
@@ -914,9 +912,7 @@ export const create = async (req, res) => {
             academyId: req.user.academyId,
             toUserList: circulatees,
             notificationType: "altFormApprovalRequest",
-            category: "회람",
-            title: approvalNotificationTitle(form, rowData, "circulation"),
-            description: `${req.user.userName}님이 문서를 회람했습니다.`,
+            ...notices.circulated({ form, rowData, userName: req.user.userName }),
             relatedEntity: { type: "altSheetRow", id: row._id },
             fromUser: req.user,
             formName: form.title,
@@ -1303,9 +1299,7 @@ export const update = async (req, res) => {
             academyId: req.user.academyId,
             toUserList: newCirculatees,
             notificationType: "altFormApprovalRequest",
-            category: "회람",
-            title: approvalNotificationTitle(form, rowData, "circulation"),
-            description: `${req.user.userName}님이 문서를 회람했습니다.`,
+            ...notices.circulated({ form, rowData, userName: req.user.userName }),
             relatedEntity: { type: "altSheetRow", id: row._id },
             fromUser: req.user,
             formName: form.title,
@@ -1672,9 +1666,7 @@ export const sendReminder = async (req, res) => {
       toUserList,
       notificationType: "reminder",
       schoolId: board.school,
-      category: "Alt Board",
-      title: `${form.title} - 응답 요청`,
-      description: `아직 응답하지 않은 양식이 있습니다.`,
+      ...notices.formReminder({ formTitle: form.title }),
       relatedEntity: { type: "altForm", id: form._id },
       fromUser: req.user,
     });
