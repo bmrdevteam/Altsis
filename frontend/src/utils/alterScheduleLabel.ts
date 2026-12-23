@@ -7,6 +7,18 @@ export type TAlterScheduleSpec = {
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
+/** 저장된 시각을 그 예약의 시간대 벽시계로(날짜·시각 칸 값 「2026-12-30T10:00」). 브라우저 시간대로 잘라 9시간 어긋났다(#2649). */
+export const wallTimeInZone = (iso?: string, zone = "Asia/Seoul") => {
+  const at = iso ? new Date(iso) : null;
+  if (!at || Number.isNaN(at.getTime())) return "";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(at)
+      .map((part) => [part.type, part.value])
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+};
+
 export const describeAlterSchedule = (
   schedule?: TAlterScheduleSpec | null,
   timezone?: string

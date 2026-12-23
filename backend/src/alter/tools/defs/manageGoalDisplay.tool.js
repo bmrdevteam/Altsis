@@ -94,7 +94,9 @@ const roleListText = (role, display, sections) => {
     }
     return `${section.title} 보임: ${on.join(", ") || "보이는 항목 없음"}${off.length ? ` (숨긴 항목: ${off.join(", ")})` : ""}`;
   });
-  return `${GOAL_ROLE_LABEL[role]} — ${parts.join(" / ")}`;
+  // 목표 숫자를 받는 항목을 함께 적는다: 「종합의견에 5를 넣는 식」처럼 받지 않는 항목을 예로 들었다(#2655).
+  const targets = sections.flatMap((section) => (roleDisplay[section.key] === false ? [] : section.items.filter((item) => item.allowTarget).map((item) => item.label)));
+  return `${GOAL_ROLE_LABEL[role]} — ${parts.join(" / ")}. 목표 숫자를 받는 항목: ${targets.join(", ") || "없음"}`;
 };
 
 /** 한 역할에 바꿀 것을 적용한다. 그 역할에 없는 섹션이면 skip. */
@@ -141,7 +143,7 @@ const plan = async (ctx, data) => {
   const roles = !data.audience || data.audience === "both" ? GOAL_ROLES : [data.audience];
   const base = { school, display, pin: pinOf(display) };
   if (data.action === "list") {
-    return { ...base, same: true, summary: roles.map((role) => roleListText(role, display, goalSections(role, options))).join("\n") };
+    return { ...base, same: true, summary: `${roles.map((role) => roleListText(role, display, goalSections(role, options))).join("\n")}\n항목을 보이거나 숨기기와 목표 숫자는 이 도구 change로 확인 카드를 만들어 Alter가 저장합니다(새 항목을 만드는 기능은 없음).` }; // 「Alter에서 대신 저장하지 않는다」(#2655)
   }
   const next = { ...display };
   const lines = [];
