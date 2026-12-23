@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { BOARD_TAB, courseBoardTabName } from "utils/boardTabs";
 import { useSearchParams, useLocation } from "react-router-dom";
 import { io, Socket } from "socket.io-client";
 import { TBoard, TMemberUser } from "types/board";
@@ -32,6 +34,7 @@ type Props = {
 const DOCK_MIN_WIDTH = 900;
 
 const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, headerActions }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser, currentRegistration, currentSeason } = useAuth();
   const { BoardAPI, BoardChatAPI } = useAPIv2();
   const [searchParams] = useSearchParams();
@@ -140,7 +143,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
         pathname: location.pathname,
         search: search ? `?${search}` : "",
         // 딥링크는 채팅 탭 전용 — 해시 유실 시 Tab이 계획서/활동으로 가는 것 방지
-        hash: "채팅",
+        hash: courseBoardTabName(BOARD_TAB.chat),
       },
       { replace: true }
     );
@@ -269,8 +272,8 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
       onClick={() =>
         openChatPanel({ boardId: board._id, boardRoomId: selectedRoomId || undefined, fullscreen: true })
       }
-      aria-label="전체 화면으로 보기"
-      title="전체 화면으로 보기"
+      aria-label={t("chat.fullScreen")}
+      title={t("chat.fullScreen")}
     >
       <FullscreenIcon />
     </button>
@@ -320,11 +323,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
           <BoardChatTab
             board={board}
             roomId={selectedRoomId}
-            roomName={
-              selectedRoom.isGeneral
-                ? "전체 채팅"
-                : selectedRoom.name || "팀방"
-            }
+            roomName={selectedRoom.isGeneral ? t("chat.general") : selectedRoom.name || t("chat.teamRoom")}
             isGeneral={!!selectedRoom.isGeneral}
             room={selectedRoom}
             boardMembers={members}
@@ -352,7 +351,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
             }}
           />
         ) : (
-          <div className={style.chat_placeholder}>채팅방을 불러오는 중...</div>
+          <div className={style.chat_placeholder}>{t("chat.roomLoading")}</div>
         )}
       </div>
 

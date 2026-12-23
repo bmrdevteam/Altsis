@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TBoard, TMemberUser } from "types/board";
 import { TChatRoom } from "types/chat";
 import useAPIv2 from "hooks/useAPIv2";
@@ -16,6 +17,7 @@ type Props = {
 
 /** 보드 채팅의 비공개 팀방 만들기 창 */
 const BoardTeamRoomCreateModal = ({ board, candidates, onClose, onCreated }: Props) => {
+  const { t } = useTranslation("boards");
   const { BoardChatAPI } = useAPIv2();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -52,37 +54,37 @@ const BoardTeamRoomCreateModal = ({ board, candidates, onClose, onCreated }: Pro
           aria-labelledby="create-team-room-title"
         >
           <h3 id="create-team-room-title" className={style.modal_title}>
-            팀방 만들기
+            {t("chat.createRoom")}
           </h3>
-          <p className={style.modal_hint}>초대된 멤버만 볼 수 있는 비공개 팀방입니다.</p>
+          <p className={style.modal_hint}>{t("chat.room.hint")}</p>
           <label className={style.modal_label}>
-            이름
+            {t("chat.room.name")}
             <input
               className={style.modal_input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="예: 기획팀"
+              placeholder={t("chat.room.nameExample")}
               autoFocus
               maxLength={40}
             />
           </label>
           <label className={style.modal_label}>
-            설명 (선택)
+            {t("chat.room.desc")}
             <input
               className={style.modal_input}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="이 방의 목적"
+              placeholder={t("chat.room.descPlaceholder")}
               maxLength={120}
             />
           </label>
           <div className={style.modal_label}>
-            초대할 멤버
+            {t("chat.room.invite")}
             <MemberInvitePicker
               members={candidates}
               selectedIds={memberIds}
               onChange={setMemberIds}
-              emptyText="초대할 다른 멤버가 없습니다. (나만 있는 방으로 만들어집니다)"
+              emptyText={t("chat.room.noCandidates")}
             />
           </div>
           <div className={style.modal_actions}>
@@ -92,7 +94,7 @@ const BoardTeamRoomCreateModal = ({ board, candidates, onClose, onCreated }: Pro
               disabled={isCreating}
               onClick={onClose}
             >
-              취소
+              {t("chat.cancel")}
             </button>
             <button
               type="button"
@@ -100,7 +102,7 @@ const BoardTeamRoomCreateModal = ({ board, candidates, onClose, onCreated }: Pro
               disabled={!name.trim() || isCreating}
               onClick={handleCreate}
             >
-              {isCreating ? "만드는 중..." : "만들기"}
+              {isCreating ? t("chat.room.creating") : t("chat.room.create")}
             </button>
           </div>
         </div>

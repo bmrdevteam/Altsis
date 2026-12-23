@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { IMAGE_MESSAGE_CONTENT } from "./boardChatFormat";
 import { Socket } from "socket.io-client";
 import { TChatRoom, TChatMessage } from "types/chat";
 import { useAuth } from "contexts/authContext";
@@ -50,6 +52,7 @@ const BoardDMPanel = ({
   onOpenNav,
   onRoomCreated,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   const { ChatAPI } = useAPIv2();
 
@@ -352,7 +355,7 @@ const BoardDMPanel = ({
         const { message } = await ChatAPI.CChatMessage({
           params: { roomId: activeRoom._id },
           data: {
-            content: isImage ? "[이미지]" : pendingFile.name,
+            content: isImage ? IMAGE_MESSAGE_CONTENT : pendingFile.name,
             messageType: isImage ? "image" : "file",
             attachment,
           },
@@ -414,7 +417,7 @@ const BoardDMPanel = ({
       );
       setActiveDeleteId(null);
     } catch {
-      window.alert("메시지 삭제에 실패했습니다.");
+      window.alert(t("chat.deleteFailed"));
     }
   };
 
@@ -528,7 +531,7 @@ const BoardDMPanel = ({
   if (isLoading) {
     return (
       <div className={style.container} style={containerStyle}>
-        <div className={style.loading}>대화를 불러오는 중...</div>
+        <div className={style.loading}>{t("chat.dmLoading")}</div>
       </div>
     );
   }
@@ -543,7 +546,7 @@ const BoardDMPanel = ({
     >
       {isDragging && (
         <div className={style.drag_overlay}>
-          <span>파일을 여기에 놓으세요</span>
+          <span>{t("chat.dropHere")}</span>
         </div>
       )}
 
@@ -553,8 +556,8 @@ const BoardDMPanel = ({
           type="button"
           className={style.dm_back_btn}
           onClick={onBack}
-          aria-label="그룹 채팅으로"
-          title="그룹 채팅으로"
+          aria-label={t("chat.toGroup")}
+          title={t("chat.toGroup")}
         >
           ←
         </button>
@@ -564,8 +567,8 @@ const BoardDMPanel = ({
             type="button"
             className={style.nav_btn}
             onClick={onOpenNav}
-            aria-label="채팅 목록"
-            title="채팅 목록"
+            aria-label={t("chat.list")}
+            title={t("chat.list")}
           >
             <Svg type="menu" width="18px" height="18px" />
           </button>
@@ -581,7 +584,7 @@ const BoardDMPanel = ({
       >
         {messages.length === 0 ? (
           <div className={style.empty_state}>
-            {partnerName}님과의 대화를 시작하세요!
+            {t("chat.dmStart", { name: partnerName })}
           </div>
         ) : (
           messages.map((msg, idx) => {
@@ -658,7 +661,7 @@ const BoardDMPanel = ({
                         >
                           {msg.isDeleted ? (
                             <span className={style.deleted_text}>
-                              삭제된 메시지입니다
+                              {t("chat.deleted")}
                             </span>
                           ) : (
                             <ChatMessageContent
@@ -744,7 +747,7 @@ const BoardDMPanel = ({
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
         <div className={style.typing_indicator}>
-          {typingUsers.map((u) => u.userName).join(", ")}님이 입력 중...
+          {t("chat.typing", { names: typingUsers.map((u) => u.userName).join(", ") })}
         </div>
       )}
 
@@ -774,14 +777,14 @@ const BoardDMPanel = ({
               onClick={() => setPendingFile(null)}
               disabled={isSending}
             >
-              취소
+              {t("chat.cancel")}
             </button>
             <button
               className={style.preview_send_btn}
               onClick={handleSend}
               disabled={isSending}
             >
-              {isSending ? "업로드 중..." : "전송"}
+              {isSending ? t("chat.uploading") : t("chat.send")}
             </button>
           </div>
         </div>
@@ -805,18 +808,18 @@ const BoardDMPanel = ({
           onSend={handleSend}
           onPaste={handlePaste}
           onKeyDown={edit.keyDownWhileEditing(handleSend)}
-          placeholder={edit.editing ? "고친 메시지를 입력하세요" : `${partnerName}님에게 메시지 보내기...`}
+          placeholder={edit.editing ? t("chat.editPlaceholder") : t("chat.dmPlaceholder", { name: partnerName })}
           disabled={busy}
           sendDisabled={busy || (!newMessage.trim() && !pendingFile)}
           sendActive={!!(newMessage.trim() || pendingFile)}
-          sendTitle={edit.editing ? "수정" : "전송"}
+          sendTitle={edit.editing ? t("chat.edit") : t("chat.send")}
           focusNonce={inputFocusNonce}
           leftSlot={
             <button
               type="button"
               className={chatUiStyle.slotBtn}
               onClick={() => fileInputRef.current?.click()}
-              title="파일 첨부"
+              title={t("chat.attach")}
             >
               <Svg type="paperclip" width="20px" height="20px" />
             </button>

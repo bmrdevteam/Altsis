@@ -1,3 +1,4 @@
+import { IMAGE_MESSAGE_CONTENT } from "./boardChatFormat";
 import { ChangeEvent, ClipboardEvent, Dispatch, DragEvent, SetStateAction, useEffect, useRef, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage } from "types/chat";
@@ -33,7 +34,7 @@ export function useBoardChatFileAttach({ boardId, roomId, setMessages }: Options
       const { message } = await BoardChatAPI.CBoardChatMessage({
         params: { boardId, roomId },
         data: {
-          content: isImage ? "[이미지]" : pendingFile.name,
+          content: isImage ? IMAGE_MESSAGE_CONTENT : pendingFile.name,
           messageType: isImage ? "image" : "file",
           attachment,
         },

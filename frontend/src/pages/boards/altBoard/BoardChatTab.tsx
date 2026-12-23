@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { chatAlterLabel } from "./boardAlterContext";
 import { Socket } from "socket.io-client";
 import { TBoard } from "types/board";
 import { TChatMessage, TChatRoom, TChatParticipant } from "types/chat";
@@ -80,6 +82,7 @@ const BoardChatTab = ({
   onRoomUpdated,
   onLeftRoom,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   // 새 디자인 스타일: 시간을 묶음 마지막 말풍선 옆에 둔다
   const compact = useTheme().designStyle === "modern";
@@ -124,7 +127,7 @@ const BoardChatTab = ({
 
   useRegisterAlterSnapshot({
     pageType: "board-chat",
-    label: `${board.name || "보드"} · ${roomName}`,
+    label: chatAlterLabel(board.name, roomName),
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: (opts) =>
@@ -474,7 +477,7 @@ const BoardChatTab = ({
       );
       setActiveDeleteId(null);
     } catch {
-      window.alert("메시지 삭제에 실패했습니다.");
+      window.alert(t("chat.deleteFailed"));
     }
   };
 
@@ -518,7 +521,7 @@ const BoardChatTab = ({
   if (isLoading) {
     return (
       <div className={style.container} style={{ height: "100%", minHeight: 0, border: "none", borderRadius: 0 }}>
-        <div className={style.loading}>채팅을 불러오는 중...</div>
+        <div className={style.loading}>{t("chat.loading")}</div>
       </div>
     );
   }
@@ -534,11 +537,11 @@ const BoardChatTab = ({
         <span className={style.room_header_title}>
           {roomName}
           {!isGeneral && (
-            <span className={style.room_private_badge}>비공개</span>
+            <span className={style.room_private_badge}>{t("chat.private")}</span>
           )}
           {compact && isGeneral && boardMembers.length > 0 && (
             <span className={style.room_member_count}>
-              멤버 {boardMembers.length}
+              {t("chat.memberCount", { n: boardMembers.length })}
             </span>
           )}
         </span>
@@ -549,7 +552,7 @@ const BoardChatTab = ({
               className={style.room_header_btn}
               onClick={() => setShowMembersModal(true)}
             >
-              멤버 {participants.length}
+              {t("chat.memberCount", { n: participants.length })}
             </button>
           )}
           {room && (
@@ -563,8 +566,8 @@ const BoardChatTab = ({
             type="button"
             className={style.nav_btn}
             onClick={() => setShowSearch((v) => !v)}
-            aria-label="이 방에서 찾기"
-            title="이 방에서 찾기"
+            aria-label={t("chat.searchRoom")}
+            title={t("chat.searchRoom")}
           >
             <Svg type="search" width="18px" height="18px" />
           </button>
@@ -574,8 +577,8 @@ const BoardChatTab = ({
               type="button"
               className={style.nav_btn}
               onClick={onOpenNav}
-              aria-label="채팅 목록"
-              title="채팅 목록"
+              aria-label={t("chat.list")}
+              title={t("chat.list")}
             >
               <Svg type="menu" width="18px" height="18px" />
             </button>
@@ -594,7 +597,7 @@ const BoardChatTab = ({
               _id: target.message,
               createdAt: target.sentAt || new Date(0).toISOString(),
             }).then((found) => {
-              if (!found) window.alert("공지 메시지를 찾지 못했어요.");
+              if (!found) window.alert(t("chat.noticeNotFound"));
             });
           }}
           onUnpin={notice.unpin}
@@ -612,7 +615,7 @@ const BoardChatTab = ({
 
       {attach.isDragging && (
         <div className={style.drag_overlay}>
-          <span>파일을 여기에 놓으세요</span>
+          <span>{t("chat.dropHere")}</span>
         </div>
       )}
 
@@ -626,7 +629,7 @@ const BoardChatTab = ({
       >
         {messages.length === 0 ? (
           <div className={style.empty_state}>
-            첫 메시지를 보내보세요!
+            {t("chat.first")}
           </div>
         ) : (
           messages.map((msg, idx) => (
@@ -651,7 +654,7 @@ const BoardChatTab = ({
       </div>
       {newBelow > 0 && (
         <button type="button" className={ws.new_below_btn} onClick={jumpToLatest}>
-          새 메시지 {newBelow}개 ↓
+          {t("chat.newBelow", { n: newBelow })}
         </button>
       )}
       </div>
@@ -659,7 +662,7 @@ const BoardChatTab = ({
       {/* Typing indicator */}
       {typingUsers.length > 0 && (
         <div className={style.typing_indicator}>
-          {typingUsers.map((u) => u.userName).join(", ")}님이 입력 중...
+          {t("chat.typing", { names: typingUsers.map((u) => u.userName).join(", ") })}
         </div>
       )}
 
@@ -700,24 +703,24 @@ const BoardChatTab = ({
           onSend={handleSend}
           onPaste={attach.onPaste}
           onKeyDown={edit.keyDownWhileEditing(handleSend)}
-          placeholder={edit.editing ? "고친 메시지를 입력하세요" : "메시지를 입력하세요..."}
+          placeholder={edit.editing ? t("chat.editPlaceholder") : t("chat.placeholder")}
           disabled={busy}
           sendDisabled={busy || (!newMessage.trim() && !attach.pendingFile)}
           sendActive={!!(newMessage.trim() || attach.pendingFile)}
-          sendTitle={edit.editing ? "수정" : "전송"}
+          sendTitle={edit.editing ? t("chat.edit") : t("chat.send")}
           focusNonce={inputFocusNonce}
           leftSlot={
             <button
               type="button"
               className={chatUiStyle.slotBtn}
               onClick={() => attach.fileInputRef.current?.click()}
-              title="파일 첨부"
+              title={t("chat.attach")}
             >
               <Svg type="paperclip" width="20px" height="20px" />
             </button>
           }
         />
-        <div className={style.enter_hint} aria-hidden>Enter 보내기 · Shift+Enter 줄 바꿈</div>
+        <div className={style.enter_hint} aria-hidden>{t("chat.enterHint")}</div>
       </div>
 
       {/* Image lightbox */}

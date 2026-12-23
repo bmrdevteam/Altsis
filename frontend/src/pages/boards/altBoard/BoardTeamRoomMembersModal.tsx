@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TBoard } from "types/board";
 import { TChatParticipant, TChatRoom } from "types/chat";
 import { useAuth } from "contexts/authContext";
@@ -36,6 +37,7 @@ const BoardTeamRoomMembersModal = ({
   onRoomUpdated,
   onLeftRoom,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   const { BoardChatAPI } = useAPIv2();
   const [addMemberIds, setAddMemberIds] = useState<string[]>([]);
@@ -67,7 +69,7 @@ const BoardTeamRoomMembersModal = ({
   const handleRemoveParticipant = async (userId: string) => {
     const isSelf = userId === currentUser?._id;
     const ok = window.confirm(
-      isSelf ? "팀방에서 나가시겠습니까?" : "이 멤버를 팀방에서 제거할까요?"
+      isSelf ? t("chat.room.leaveConfirm") : t("chat.room.removeConfirm")
     );
     if (!ok) return;
     setIsUpdating(true);
@@ -100,7 +102,7 @@ const BoardTeamRoomMembersModal = ({
           aria-labelledby="team-room-members-title"
         >
           <h3 id="team-room-members-title" className={containerStyle.modal_title}>
-            팀방 멤버
+            {t("chat.room.members")}
           </h3>
           <div className={containerStyle.member_checklist}>
             {participants.map((p) => {
@@ -117,7 +119,7 @@ const BoardTeamRoomMembersModal = ({
                       disabled={isUpdating}
                       onClick={() => handleRemoveParticipant(p.user)}
                     >
-                      {isSelf ? "나가기" : "제거"}
+                      {isSelf ? t("chat.room.leave") : t("chat.room.remove")}
                     </button>
                   )}
                 </div>
@@ -127,7 +129,7 @@ const BoardTeamRoomMembersModal = ({
 
           {canAdd && (
             <div className={containerStyle.modal_label}>
-              멤버 추가
+              {t("chat.room.addMembers")}
               <MemberInvitePicker
                 members={addableMembers}
                 selectedIds={addMemberIds}
@@ -143,7 +145,7 @@ const BoardTeamRoomMembersModal = ({
               disabled={isUpdating}
               onClick={onClose}
             >
-              닫기
+              {t("chat.close")}
             </button>
             {canAdd && (
               <button
@@ -152,7 +154,7 @@ const BoardTeamRoomMembersModal = ({
                 disabled={!addMemberIds.length || isUpdating}
                 onClick={handleAddMembers}
               >
-                추가
+                {t("chat.room.add")}
               </button>
             )}
           </div>

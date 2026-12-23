@@ -102,3 +102,7 @@ export const postReadAlterSnapshot = (
   isPartial: String(post.content || "").length > ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS || comments.length > 30,
   totalCount: 1 + comments.length,
 });
+
+/** 보드 채팅 화면의 이름 */
+export const chatAlterLabel = (boardName: string | undefined, roomName: string): string =>
+  `${boardName || "보드"} · ${roomName}`;

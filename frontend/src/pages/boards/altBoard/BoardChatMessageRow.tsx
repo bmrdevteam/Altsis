@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatMessage, TChatParticipant } from "types/chat";
 import ChatMessageContent from "layout/navbar/ChatMessageContent";
 import {
@@ -57,7 +58,7 @@ type Props = {
 const copyText = (text: string) => {
   navigator.clipboard
     ?.writeText(text)
-    .catch(() => window.alert("복사하지 못했어요."));
+    .catch(() => window.alert(i18n.t("boards:chat.copyFailed")));
 };
 
 /**
@@ -105,7 +106,7 @@ const BoardChatMessageRow = ({
         {timeHere && unread > 0 ? (
           <span className={chatUiStyle.unreadCount}>{unread}</span>
         ) : null}
-        {edited ? <span className={style.edited_label}>수정됨</span> : null}
+        {edited ? <span className={style.edited_label}>{i18n.t("boards:chat.edited")}</span> : null}
         {timeHere ? (
           <div className={`${style.message_time} ${style.time_value}`}>
             {edited ? "· " : ""}
@@ -125,7 +126,7 @@ const BoardChatMessageRow = ({
         </div>
       )}
       {isFirstUnread && (
-        <div className={ws.unread_divider}>여기서부터 안 읽음</div>
+        <div className={ws.unread_divider}>{i18n.t("boards:chat.unreadFrom")}</div>
       )}
 
       {msg.messageType === "system" ? (
@@ -169,7 +170,7 @@ const BoardChatMessageRow = ({
               >
                 {msg.isDeleted ? (
                   <span className={style.deleted_text}>
-                    삭제된 메시지입니다
+                    {i18n.t("boards:chat.deleted")}
                   </span>
                 ) : (
                   <ChatMessageContent

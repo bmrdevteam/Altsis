@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Socket } from "socket.io-client";
 import { TChatMessage } from "types/chat";
 import { useAuth } from "contexts/authContext";
@@ -44,6 +45,7 @@ const BoardChatThreadPanel = ({
   onReplied,
   onJumpToParent,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   const { BoardChatAPI } = useAPIv2();
   const ThreadAPI = useChatThreadAPI();
@@ -152,7 +154,7 @@ const BoardChatThreadPanel = ({
       scrollToEnd();
     } catch {
       setInput(text);
-      window.alert("답글을 보내지 못했어요. 잠시 뒤 다시 해 주세요.");
+      window.alert(t("chat.thread.sendFailed"));
     } finally {
       setIsSending(false);
     }
@@ -163,7 +165,7 @@ const BoardChatThreadPanel = ({
       await BoardChatAPI.DBoardChatMessage({ params: { boardId, roomId, messageId } });
       setItems((prev) => prev.map((m) => (m._id === messageId ? { ...m, isDeleted: true } : m)));
     } catch {
-      window.alert("메시지 삭제에 실패했습니다.");
+      window.alert(t("chat.deleteFailed"));
     }
   };
 
@@ -203,7 +205,7 @@ const BoardChatThreadPanel = ({
           </div>
           <div className={`${th.text} ${msg.isDeleted ? th.deleted : ""}`}>
             {msg.isDeleted ? (
-              "삭제된 메시지입니다"
+              t("chat.deleted")
             ) : (
               <ChatMessageContent
                 message={msg}
@@ -249,25 +251,25 @@ const BoardChatThreadPanel = ({
   const mentionQuery = activeMentionQuery(input);
 
   return (
-    <aside className={th.panel} aria-label="스레드" data-thread-panel>
+    <aside className={th.panel} aria-label={t("chat.thread.title")} data-thread-panel>
       <div className={th.header}>
-        <span className={th.title}>스레드</span>
+        <span className={th.title}>{t("chat.thread.title")}</span>
         {onJumpToParent && parent ? (
           <button type="button" className={th.header_btn} onClick={onJumpToParent}>
-            원글 보기
+            {t("chat.thread.toParent")}
           </button>
         ) : null}
-        <button type="button" className={th.close} onClick={onClose} aria-label="스레드 닫기" title="스레드 닫기">
+        <button type="button" className={th.close} onClick={onClose} aria-label={t("chat.thread.close")} title={t("chat.thread.close")}>
           <Svg type="x" width="16px" height="16px" />
         </button>
       </div>
       <div className={th.list} onClick={() => setActiveId(null)}>
-        {isLoading ? <div className={th.status}>스레드를 불러오는 중...</div> : null}
-        {loadError ? <div className={th.status}>스레드를 불러오지 못했어요.</div> : null}
+        {isLoading ? <div className={th.status}>{t("chat.thread.loading")}</div> : null}
+        {loadError ? <div className={th.status}>{t("chat.thread.loadFailed")}</div> : null}
         {parent ? renderMessage(parent, true) : null}
         {parent ? (
           <div className={th.divider}>
-            {replies.length ? `답글 ${replies.length}개` : "아직 답글이 없어요. 첫 답글을 남겨 보세요."}
+            {replies.length ? t("chat.thread.count", { n: replies.length }) : t("chat.thread.empty")}
           </div>
         ) : null}
         {replies.map((m) => renderMessage(m, false))}
@@ -293,11 +295,11 @@ const BoardChatThreadPanel = ({
             onChange={setInput}
             onSend={handleSend}
             onKeyDown={edit.keyDownWhileEditing(handleSend)}
-            placeholder={edit.editing ? "고친 메시지를 입력하세요" : "스레드에 답글 달기..."}
+            placeholder={edit.editing ? t("chat.editPlaceholder") : t("chat.thread.placeholder")}
             disabled={busy}
             sendDisabled={busy || !input.trim()}
             sendActive={!!input.trim()}
-            sendTitle={edit.editing ? "수정" : "답글 보내기"}
+            sendTitle={edit.editing ? t("chat.edit") : t("chat.thread.send")}
             focusNonce={focusNonce}
           />
         </div>

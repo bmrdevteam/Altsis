@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage } from "types/chat";
 import { formatDate, formatTime } from "./boardChatFormat";
@@ -14,6 +15,7 @@ type Props = {
 
 /** 방 안 메시지 찾기 (머리글 아래에 열린다) */
 const BoardChatSearchPanel = ({ boardId, roomId, onJump, onClose }: Props) => {
+  const { t } = useTranslation("boards");
   const { BoardChatAPI } = useAPIv2();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TChatMessage[] | null>(null);
@@ -48,7 +50,7 @@ const BoardChatSearchPanel = ({ boardId, roomId, onJump, onClose }: Props) => {
   const handlePick = async (message: TChatMessage) => {
     setNotice("");
     const found = await onJump(message);
-    if (!found) setNotice("이 메시지는 너무 오래되어 대화에서 바로 열 수 없어요.");
+    if (!found) setNotice(t("chat.search.tooOld"));
   };
 
   return (
@@ -69,19 +71,19 @@ const BoardChatSearchPanel = ({ boardId, roomId, onJump, onClose }: Props) => {
           onKeyDown={(e) => {
             if (e.key === "Escape") onClose();
           }}
-          placeholder="이 방에서 메시지 찾기"
-          aria-label="이 방에서 메시지 찾기"
+          placeholder={t("chat.search.placeholder")}
+          aria-label={t("chat.search.placeholder")}
         />
         <button type="submit" disabled={!query.trim() || isSearching}>
-          찾기
+          {t("chat.search.button")}
         </button>
-        <button type="button" onClick={onClose} aria-label="찾기 닫기">
-          닫기
+        <button type="button" onClick={onClose} aria-label={t("chat.search.closeAria")}>
+          {t("chat.close")}
         </button>
       </form>
-      {isSearching && <div className={style.search_status}>찾는 중...</div>}
+      {isSearching && <div className={style.search_status}>{t("chat.search.searching")}</div>}
       {!isSearching && results && results.length === 0 && (
-        <div className={style.search_status}>맞는 메시지가 없어요.</div>
+        <div className={style.search_status}>{t("chat.search.none")}</div>
       )}
       {notice && <div className={style.search_status}>{notice}</div>}
       {!isSearching && results && results.length > 0 && (

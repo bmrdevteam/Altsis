@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { Socket } from "socket.io-client";
 import useAPIv2 from "hooks/useAPIv2";
@@ -57,7 +58,7 @@ export function useBoardChatNotice({
 
   const pin = async (message: TChatMessage) => {
     if (notice && notice.message !== message._id) {
-      if (!window.confirm("지금 공지를 이 메시지로 바꿀까요?")) return;
+      if (!window.confirm(i18n.t("boards:chat.notice.replaceConfirm"))) return;
     }
     try {
       const { notice: pinned } = await BoardChatAPI.UBoardChatRoomNotice({
@@ -66,17 +67,17 @@ export function useBoardChatNotice({
       });
       setNotice(pinned);
     } catch {
-      window.alert("공지로 올리지 못했어요.");
+      window.alert(i18n.t("boards:chat.notice.pinFailed"));
     }
   };
 
   const unpin = async () => {
-    if (!window.confirm("이 공지를 내릴까요? 메시지는 그대로 남아요.")) return;
+    if (!window.confirm(i18n.t("boards:chat.notice.unpinConfirm"))) return;
     try {
       await BoardChatAPI.DBoardChatRoomNotice({ params: { boardId, roomId } });
       setNotice(null);
     } catch {
-      window.alert("공지를 내리지 못했어요.");
+      window.alert(i18n.t("boards:chat.notice.unpinFailed"));
     }
   };
 
