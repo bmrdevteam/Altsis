@@ -23,10 +23,8 @@ import useOutsideClick from "hooks/useOutsideClick";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import {
-  MarkdownEditor,
-  MarkdownWysiwygView,
-} from "components/markdown";
+import { MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
+import { quizScoreKey } from "./pointsKeys";
 import {
   canCancelLastApproval,
   getCirculationConfig,
@@ -3079,7 +3077,7 @@ const AltSheetView = ({
                   <div className={style.quizScoreBanner}>
                     <div className={style.quizScoreText}>
                       <strong>
-                        {t("renderer.quiz.score", { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
+                        {t(quizScoreKey(currentDocRow.data._quiz_total), { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
                       </strong>
                     </div>
                   </div>
@@ -3616,7 +3614,7 @@ const AltSheetView = ({
                 <div className={style.quizScoreBanner}>
                   <div className={style.quizScoreText}>
                     <strong>
-                      {t("renderer.quiz.score", { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
+                      {t(quizScoreKey(row.data._quiz_total), { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
                     </strong>
                   </div>
                 </div>

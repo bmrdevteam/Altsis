@@ -10,7 +10,7 @@ import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
-import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
+import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
@@ -277,7 +277,7 @@ export const create = async (req, res) => {
     syncWeekdayRequiredCount(createSettings);
     const modeErr = validateExclusiveFormModes(createSettings);
     if (modeErr) {
-      return res.status(400).send({ message: modeErr });
+      return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
     }
 
     let fields;
@@ -543,7 +543,7 @@ export const update = async (req, res) => {
       syncWeekdayRequiredCount(form.settings);
       const modeErr = validateExclusiveFormModes(form.settings);
       if (modeErr) {
-        return res.status(400).send({ message: modeErr });
+        return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
       }
       form.markModified("settings");
     }
@@ -708,7 +708,7 @@ export const importForm = async (req, res) => {
     syncWeekdayRequiredCount(importSettings);
     const modeErr = validateExclusiveFormModes(importSettings);
     if (modeErr) {
-      return res.status(400).send({ message: modeErr });
+      return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
     }
     let importFields;
     try {

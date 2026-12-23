@@ -9,15 +9,16 @@ import { EXPORT_FORMATS, fileBaseName, titleFromBlocks } from "../services/markd
 import { blocksToDocx } from "../services/markdownExport/docx.js";
 import { sanitizeDocumentBlocks } from "../services/markdownExport/documentBlocks.js";
 import { contentDisposition } from "./alterAnswerExportHandler.js";
+import { sentence, withFamilyCode } from "../messages/sentences.js";
 
 export const exportDocument = (req, res) => {
   const { blocks: input, title } = req.body || {};
   const blocks = sanitizeDocumentBlocks(input);
   if (!blocks) {
-    return res.status(400).send({ code: "INVALID_INPUT", message: "내려받을 문서 내용을 읽지 못했어요." });
+    return res.status(400).send(withFamilyCode("INVALID_INPUT", "docExportUnreadable"));
   }
   if (!blocks.length) {
-    return res.status(400).send({ code: "INVALID_INPUT", message: "내려받을 내용이 없어요." });
+    return res.status(400).send(withFamilyCode("INVALID_INPUT", "docExportEmpty"));
   }
   try {
     const docTitle = typeof title === "string" ? title.trim().slice(0, 200) : "";
@@ -30,6 +31,6 @@ export const exportDocument = (req, res) => {
     return res.status(200).send(buffer);
   } catch (err) {
     logger.error(`[document export] ${err?.message || err}`);
-    return res.status(500).send({ code: "EXPORT_FAILED", message: "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요." });
+    return res.status(500).send(sentence("exportFailed"));
   }
 };

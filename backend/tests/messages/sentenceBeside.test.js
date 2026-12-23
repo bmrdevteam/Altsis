@@ -1,0 +1,76 @@
+/**
+ * 문자열은 그대로 두고 옆에 문장 종류를 싣는 자리(#2687).
+ * Alter 도구·다른 코드가 그 문자열을 그대로 쓰므로 글자는 바꾸지 않고, 종류 표의 글과 같은지만 지킨다.
+ */
+import { SENTENCES, sentence, sentenceOf, withFamilyCode } from "../../src/messages/sentences.js";
+import { checkPublicHttpsUrl } from "../../src/utils/safeHttp.js";
+import { EXCLUSIVE_FORM_MODES_CODE, validateExclusiveFormModes } from "../../src/services/altForms.js";
+import { exportDocument } from "../../src/routes/documentExportHandler.js";
+import { keyTestFailure } from "../../src/controllers/ai.js";
+
+const byCode = (code) => Object.values(SENTENCES).find((entry) => entry.code === code);
+
+describe("문자열 옆에 싣는 문장 종류", () => {
+  test("주소 확인(safeHttp): error는 전과 같은 글자고 code는 표의 그 문장이다", () => {
+    const cases = [
+      ["", "주소가 비었거나 너무 깁니다."],
+      ["nope", "주소 형식이 올바르지 않습니다."],
+      ["http://mcp.example.com/mcp", "https 주소만 쓸 수 있습니다."],
+      ["https://user:pw@mcp.example.com", "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요."],
+      ["https://127.0.0.1/mcp", "내부망 주소에는 연결할 수 없습니다."],
+      ["https://db.internal/mcp", "내부망 주소에는 연결할 수 없습니다."],
+    ];
+    for (const [url, text] of cases) {
+      const checked = checkPublicHttpsUrl(url);
+      expect(checked.error).toBe(text);
+      expect(byCode(checked.code).ko({})).toBe(text);
+    }
+    expect(checkPublicHttpsUrl("https://mcp.example.com/mcp").code).toBeUndefined();
+  });
+
+  test("퀴즈·평가 모드: 문자열은 그대로, 종류는 표에 있다", () => {
+    const text = validateExclusiveFormModes({ quizMode: true, assessmentMode: true });
+    expect(text).toBe("퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다.");
+    expect(byCode(EXCLUSIVE_FORM_MODES_CODE).ko({})).toBe(text);
+    expect(validateExclusiveFormModes({ quizMode: true })).toBeNull();
+  });
+
+  test("withFamilyCode: 묶음 코드는 code에, 문장 종류는 sentence에", () => {
+    expect(withFamilyCode("INVALID_INPUT", "docExportEmpty")).toEqual({
+      code: "INVALID_INPUT",
+      sentence: "DOC_EXPORT_EMPTY",
+      message: "내려받을 내용이 없어요.",
+    });
+  });
+
+  test("sentenceOf: 표에 있는 종류만 옮긴다", () => {
+    expect(sentenceOf({ sentence: "URL_HTTPS_ONLY" })).toEqual({ sentence: "URL_HTTPS_ONLY" });
+    expect(sentenceOf({ sentence: "NOPE" })).toEqual({});
+    expect(sentenceOf(null)).toEqual({});
+  });
+
+  test("Word 내려받기: message와 code는 전과 같고 sentence가 붙는다", () => {
+    const call = (body) => {
+      const res = { status(code) { this.statusCode = code; return this; }, send(payload) { this.payload = payload; return this; }, setHeader() {} };
+      exportDocument({ body }, res);
+      return res;
+    };
+    expect(call({ blocks: "# 글" })).toMatchObject({
+      statusCode: 400,
+      payload: { code: "INVALID_INPUT", sentence: "DOC_EXPORT_UNREADABLE", message: "내려받을 문서 내용을 읽지 못했어요." },
+    });
+    expect(call({ blocks: [] }).payload).toEqual({ code: "INVALID_INPUT", sentence: "DOC_EXPORT_EMPTY", message: "내려받을 내용이 없어요." });
+    expect(sentence("exportFailed")).toEqual({ code: "EXPORT_FAILED", message: "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요." });
+  });
+
+  test("키 테스트 진단 글은 전과 같은 글자고 종류(errorKind)가 함께 온다", () => {
+    expect(keyTestFailure({ status: 401 })).toEqual({ valid: false, errorKind: "auth", error: "API 키가 유효하지 않거나 권한이 없습니다." });
+    expect(keyTestFailure({ status: 404, apiMessage: "model not found" })).toEqual({
+      valid: true,
+      errorKind: "model",
+      error: "선택한 모델을 이 키로 쓸 수 없습니다. 모델 목록에서 다른 모델을 골라 주세요.\nmodel not found",
+    });
+    expect(keyTestFailure({ status: 400 }).error).toBe("키는 확인됐지만 이 모델이 요청 형식을 거부했습니다. 관리자에게 알려 주세요.");
+    expect(keyTestFailure({}).error).toBe("AI 제공자 응답 오류입니다. 잠시 후 다시 시도해 주세요.");
+  });
+});

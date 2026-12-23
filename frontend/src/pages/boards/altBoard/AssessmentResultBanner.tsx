@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import style from "./altBoard.module.scss";
+import { scoreCompactKey } from "./pointsKeys";
 import {
   TAltForm,
   TAssessmentData,
@@ -61,7 +62,7 @@ const AssessmentResultBanner = ({ form, assessment }: Props) => {
                   </span>
                   {g?.score != null && g?.max != null && (
                     <span className={style.assessmentResultItemScore}>
-                      {i18n.t("forms:grade.scoreCompact", { score: g.score, max: g.max })}
+                      {i18n.t(scoreCompactKey(g.max), { score: g.score, max: g.max })}
                     </span>
                   )}
                 </div>

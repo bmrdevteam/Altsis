@@ -815,7 +815,7 @@
       "lostConfirmMany": "With fewer header columns, {{n}} subject values will be erased. Change?",
       "bulkByFile": "Edit in bulk from a file",
       "editHeader": "Edit header",
-      "headerPh": "e.g. 교과/과목",
+      "headerPh": "e.g. Area/Subject",
       "bulkTitle": "Set subjects in bulk",
       "replaceConfirm": "Replace the current subject list with the {{n}} in the file?",
       "help": "1. Open Excel and enter the subject headers from cell A1.\n2. Enter subjects from cell A2, one per row."
