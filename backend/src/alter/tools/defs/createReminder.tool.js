@@ -10,6 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { reminderNotes } from "../lib/reminderNotes.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+import { say, sayField } from "../../core/say.js";
 
 const input = z
   .object({
@@ -80,7 +81,7 @@ const createReminder = defineTool({
       // 카드의 표(#706).
       card: {
         fields: [
-          { label: "구분", value: "리마인더" },
+          sayField("구분", say("say.value.reminder")),
           { label: "내용", value: next.title },
           { label: "알림 시각", value: next.label },
           ...(memo ? [{ label: "메모", value: memo }] : []),

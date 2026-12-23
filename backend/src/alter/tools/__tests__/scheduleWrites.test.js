@@ -174,7 +174,7 @@ describe("일정 추가 카드", () => {
       calendar: "업무",
     });
     expect(card.card.fields).toEqual([
-      { label: "구분", value: "개인 일정" },
+      { label: "구분", value: "개인 일정", i18n: { value: { key: "say.value.personalEvent", params: {} } } }, // 값의 종류(다른 언어 화면용)
       { label: "일정명", value: "Alter 자동화 테스트 일정" },
       { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00" },
       { label: "알림", value: "리마인더 30분 전" },

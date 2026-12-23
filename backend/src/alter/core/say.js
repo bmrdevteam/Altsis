@@ -1,0 +1,90 @@
+/**
+ * 서버가 만드는 화면 글에 「종류(키)와 값」을 덧붙이는 한 통로. No domain imports.
+ *
+ * 한국어 글(text)은 지금까지와 같은 글자로 만들고 그대로 보낸다(Alter·저장·한국어 화면이 읽는 글).
+ * 옆에 `i18n: { key, params }`를 덧붙이면 다른 언어 화면이 그 키의 사전 글로 그린다(프런트 alterUi/say.ts).
+ * - 카드 조각(제목·요약·항목·주석)은 i18n 칸에 직접 싣는다(core/confirmation.js가 다듬어 내보낸다).
+ * - 생각 과정 줄(단계 글·도구 결과 한 줄)은 글만 넘기면 된다. say로 만든 글은 saidOf가 다시 알아본다
+ *   (도구 결과에 칸을 더하지 않으므로 Alter에 가는 결과 글자가 달라지지 않는다).
+ */
+import { SAYINGS } from "./sayings.js";
+
+const KEY_RE = /^[A-Za-z][A-Za-z0-9_.]{0,79}$/;
+const PARAM_LIMIT = 8;
+const VALUE_LIMIT = 200;
+const REMEMBER_LIMIT = 2000;
+
+const fill = (template, params) => template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params?.[name] ?? ""));
+
+/** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */
+export const cleanSay = (value) => {
+  const key = String(value?.key || "");
+  if (!KEY_RE.test(key)) return undefined;
+  const params = {};
+  for (const [name, raw] of Object.entries(value?.params && typeof value.params === "object" ? value.params : {}).slice(0, PARAM_LIMIT)) {
+    if (typeof raw === "number" && Number.isFinite(raw)) params[name] = raw;
+    else if (typeof raw === "string") params[name] = raw.slice(0, VALUE_LIMIT);
+  }
+  return { key, params };
+};
+
+// say로 만든 글 → 그 종류와 값. 같은 글은 같은 종류다(틀이 한 곳이므로). 오래된 것부터 버린다.
+const said = new Map();
+const remember = (text, i18n) => {
+  said.delete(text);
+  said.set(text, i18n);
+  if (said.size > REMEMBER_LIMIT) said.delete(said.keys().next().value);
+};
+
+/**
+ * @param {string} key sayings.js의 열쇠
+ * @param {Record<string, string | number>} [params] 틀에 끼울 값(사용자 글·수·도구 id)
+ * @returns {{ text: string, i18n: { key: string, params: object } }}
+ */
+export const say = (key, params = {}) => {
+  const template = SAYINGS[key];
+  if (typeof template !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
+  const out = { text: fill(template, params), i18n: cleanSay({ key, params }) };
+  remember(out.text, out.i18n);
+  return out;
+};
+
+/** 한국어 글은 따로 만들고(틀과 다를 때) 다른 언어 화면의 종류만 붙인다. */
+export const sayAs = (text, key, params = {}) => {
+  if (typeof SAYINGS[key] !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
+  return { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
+};
+
+/** say로 만든 글이면 그 종류와 값, 아니면 undefined. */
+export const saidOf = (text) => said.get(String(text ?? "").trim());
+
+const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
+const textOf = (value) => (isSaid(value) ? value.text : value);
+
+/**
+ * 확인 카드 항목 한 줄. 이름표·값·바꾸기 전 값에 say 결과를 넘기면 글과 i18n 칸으로 나눠 싣는다.
+ * 사용자 글(이름·제목·본문)은 글자 그대로 넘긴다.
+ */
+export const sayField = (label, value, before) => {
+  const i18n = {
+    ...(isSaid(label) ? { label: label.i18n } : {}),
+    ...(isSaid(value) ? { value: value.i18n } : {}),
+    ...(isSaid(before) ? { before: before.i18n } : {}),
+  };
+  return {
+    label: textOf(label),
+    value: textOf(value),
+    ...(before !== undefined ? { before: textOf(before) } : {}),
+    ...(Object.keys(i18n).length ? { i18n } : {}),
+  };
+};
+
+/** 덩이·카드의 i18n 칸(이름 → { key, params })을 다듬는다. 남는 것이 없으면 undefined. */
+export const cleanSayMap = (map, names) => {
+  const out = {};
+  for (const name of names) {
+    const one = cleanSay(map?.[name]);
+    if (one) out[name] = one;
+  }
+  return Object.keys(out).length ? out : undefined;
+};

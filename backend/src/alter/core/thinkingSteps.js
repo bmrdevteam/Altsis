@@ -6,6 +6,8 @@
  * 서버가 같은 문구를 만들어 화면에 보내고, 같은 목록을 답과 함께 저장한다.
  */
 
+import { cleanSay, saidOf } from "./say.js";
+
 export const THINKING_MAX_STEPS = 40;
 export const THINKING_MAX_CHARS = 200;
 
@@ -48,9 +50,9 @@ export const normalizeThinking = (steps) => {
 };
 
 /** 생각 과정 줄이 있으면 저장할 필드로, 없으면 아무 필드도 만들지 않는다(예전 메시지와 같은 모양). */
-export const thinkingField = (thinking) => {
+export const thinkingField = (thinking, items) => {
   const steps = normalizeThinking(thinking);
-  return steps.length ? { thinking: steps } : {};
+  return steps.length ? { thinking: steps, ...thinkingViewsField(items, steps) } : {};
 };
 
 /**
@@ -62,10 +64,52 @@ export const stepItem = (event, data) => {
   if (!text) return null;
   if (event === "tool") {
     const name = String(data?.name || data?.label || "").trim();
-    return { text, ...(name ? { key: `tool:${name}` } : {}), ...(data?.status === "running" ? { open: true } : {}) };
+    const view = toolView(data);
+    return { text, ...(name ? { key: `tool:${name}` } : {}), ...(data?.status === "running" ? { open: true } : {}), ...(view ? { view } : {}) };
   }
-  return { text, ...(data?.transient === true ? { transient: true } : {}) };
+  const i18n = cleanSay(data?.i18n);
+  return { text, ...(data?.transient === true ? { transient: true } : {}), ...(i18n ? { view: { i18n } } : {}) };
 };
+
+/**
+ * 이벤트에 다른 언어 화면이 그릴 종류와 값을 붙인다(글은 그대로). core/say.js의 say로 만든 글만 알아본다:
+ * 단계 글은 `i18n`, 도구 결과 한 줄은 `summaryI18n`.
+ */
+export const withSaid = (event, data) => {
+  if (!data || typeof data !== "object") return data;
+  if (event === "step" && !data.i18n && saidOf(data.message)) return { ...data, i18n: saidOf(data.message) };
+  if (event === "tool" && !data.summaryI18n && saidOf(data.summary)) return { ...data, summaryI18n: saidOf(data.summary) };
+  return data;
+};
+
+const TOOL_STATUSES = { running: true, done: true, error: true };
+/** 도구 줄의 화면용 정보(도구 id·상태·결과 한 줄). 저장해 두면 다시 연 대화도 화면 언어로 그린다. */
+const toolView = (data) => {
+  const tool = String(data?.name || "").trim().slice(0, 64);
+  const status = String(data?.status || "");
+  if (!tool || !TOOL_STATUSES[status]) return null;
+  const summary = status === "running" ? "" : String(data?.summary || "").trim().slice(0, THINKING_MAX_CHARS);
+  const summaryI18n = summary ? cleanSay(data?.summaryI18n) : undefined;
+  return { tool, status, ...(summary ? { summary } : {}), ...(summaryI18n ? { summaryI18n } : {}) };
+};
+
+/** 저장할 줄 글(normalizeThinking과 같은 다듬기). */
+const storedLine = (text) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, THINKING_MAX_CHARS);
+
+/**
+ * 저장할 줄 옆에 둘 화면용 정보: [{ text, tool?, status?, summary?, summaryI18n?, i18n? }].
+ * 줄 글(text)로 짝을 찾는다(화면 ThinkingLine과 같은 규칙). 정보가 없는 줄은 싣지 않는다.
+ */
+export function thinkingViewsField(items, thinking) {
+  const kept = new Set(normalizeThinking(thinking));
+  const views = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const text = storedLine(item?.text);
+    if (!item?.view || !kept.has(text) || views.some((one) => one.text === text)) continue;
+    views.push({ text, ...item.view });
+  }
+  return views.length ? { thinkingViews: views } : {};
+}
 
 /**
  * 줄 하나를 더한다. 잠깐 줄은 빼고, 결과 줄은 같은 도구의 진행 중 줄 자리에 놓는다.
@@ -97,5 +141,7 @@ export const createThinkingLog = () => {
     },
     /** 저장할 줄. 잠깐 줄은 남기지 않는다. */
     list: () => normalizeThinking(items.filter((item) => !item.transient).map((item) => item.text)),
+    /** 저장할 줄의 화면용 정보(thinkingViewsField에 넘긴다). */
+    items: () => items.filter((item) => !item.transient),
   };
 };
