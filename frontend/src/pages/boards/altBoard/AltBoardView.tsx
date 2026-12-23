@@ -44,7 +44,7 @@ import {
   isFormRespondent,
 } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
-import { alterBoardPlace } from "utils/alterBoardPlace";
+import { boardActivitySnapshot, boardAlterLabel } from "./boardAlterContext";
 import { boardBadgeTotal, isQuietNewMessage } from "./boardChatWorkspace";
 import {
   getActivityBackNav,
@@ -57,6 +57,7 @@ import { TFormViewMode, urlModeToViewMode, viewModeToUrlMode } from "./reuseResp
 import {
   BOARD_TAB,
   BOARD_TAB_LEGACY_NAME,
+  LEGACY_RECORDS_HASH,
   TAltBoardSurface,
   TBoardTab,
   boardTabOf,
@@ -423,7 +424,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   useEffect(() => {
     if (embedded) return;
     const hash = decodeURIComponent(location.hash.replace("#", ""));
-    if (hash === "기록") return; // 호환 redirect 대기
+    if (hash === LEGACY_RECORDS_HASH) return; // 호환 redirect 대기
     if (!hash || boardTabOf(hash) === BOARD_TAB.activities) return;
     const hasActivityParams =
       searchParams.has("sheet") ||
@@ -599,8 +600,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     copyClipBoard(url).then((result) => {
       setLinkCopiedMessage(
         typeof result === "string"
-          ? "양식 링크가 복사되었습니다."
-          : "링크 복사에 실패했습니다."
+          ? t("view.formLinkCopied")
+          : t("view.linkCopyFailed")
       );
     });
   };
@@ -610,15 +611,15 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     copyClipBoard(url).then((result) => {
       setLinkCopiedMessage(
         typeof result === "string"
-          ? "기록 링크가 복사되었습니다."
-          : "링크 복사에 실패했습니다."
+          ? t("view.sheetLinkCopied")
+          : t("view.linkCopyFailed")
       );
     });
   };
 
   const linkCopiedPopup = linkCopiedMessage ? (
     <Popup
-      title="알림"
+      title={t("view.notice")}
       setState={(v: boolean) => {
         if (!v) setLinkCopiedMessage(null);
       }}
@@ -626,7 +627,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       style={{ maxWidth: "360px", width: "100%" }}
       footer={
         <Button type="ghost" onClick={() => setLinkCopiedMessage(null)}>
-          확인
+          {t("view.confirm")}
         </Button>
       }
     >
@@ -656,23 +657,10 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       !rendererFormId &&
       !activeSheetFormId,
     pageType: "board",
-    label:
-      surface === BOARD_TAB.activities
-        ? `${board.name ? `${board.name} · ` : ""}활동`
-        : board.name
-          ? `보드 · ${board.name}`
-          : "보드",
+    label: boardAlterLabel(board.name, surface === BOARD_TAB.activities),
     boardId: board._id,
     boardName: board.name,
-    getChatSnapshot: () => ({
-      summary: `${alterBoardPlace(board.name, !!surface).place} 활동 ${forms.length}개${surface ? `. ${alterBoardPlace(board.name, true).note}` : ""}`,
-      items: forms.slice(0, 20).map((form) => ({
-        id: form._id, kind: "activity" as const, title: form.title || "활동",
-        fields: { 상태: form.isDraft ? "비공개" : "공개" },
-      })),
-      isPartial: forms.length > 20,
-      totalCount: forms.length,
-    }),
+    getChatSnapshot: () => boardActivitySnapshot(board.name, forms, !!surface),
   });
 
   const rendererMode = embedded
@@ -721,7 +709,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     } else if (activeSheetFormId) {
       content = !myRole ? (
         <div className={style.emptyState}>
-          이 보드의 기록에 접근할 권한이 없습니다.
+          {t("view.noSheetAccess")}
         </div>
       ) : (
         <AltSheetView
@@ -816,13 +804,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   if (surface) {
     if (surface === BOARD_TAB.chat && !isChatEnabled) {
       return (
-        <div className={style.emptyState}>채팅이 비활성화되어 있습니다.</div>
+        <div className={style.emptyState}>{t("view.chatDisabled")}</div>
       );
     }
     return (
       <>
         {tabItems.find((item) => item.key === surface)?.element ?? (
-          <div className={style.emptyState}>표시할 내용이 없습니다.</div>
+          <div className={style.emptyState}>{t("view.empty")}</div>
         )}
         {linkCopiedPopup}
       </>

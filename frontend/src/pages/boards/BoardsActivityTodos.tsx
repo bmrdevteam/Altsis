@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
 import style from "./altBoard/altBoard.module.scss";
 import Svg from "assets/svg/Svg";
 import Button from "components/button/Button";
@@ -57,10 +59,15 @@ const unsubmittedBadgeLabel = (item: TSchoolTodoItem) => {
     item.requiredResponseCount >= 1
   ) {
     const mine = item.myResponseCount ?? 0;
-    return `필수 ${mine}/${item.requiredResponseCount}`;
+    return i18n.t("boards:todo.requiredCount", {
+      done: mine,
+      total: item.requiredResponseCount,
+    });
   }
-  if (item.progress) return `필수 ${item.progress}`;
-  return "미제출";
+  if (item.progress) {
+    return i18n.t("boards:todo.requiredProgress", { progress: item.progress });
+  }
+  return i18n.t("boards:todo.unsubmitted");
 };
 
 const BoardsActivityTodos = ({
@@ -69,10 +76,11 @@ const BoardsActivityTodos = ({
   onOpenTodo,
   onGoToBoards,
 }: Props) => {
+  const { t } = useTranslation("boards");
   if (loading && items.length === 0) {
     return (
       <div className={style.emptyState} style={{ paddingTop: 40 }}>
-        할 일을 불러오는 중…
+        {t("todo.loading")}
       </div>
     );
   }
@@ -89,9 +97,9 @@ const BoardsActivityTodos = ({
           gap: 16,
         }}
       >
-        <div>할 일이 없습니다.</div>
+        <div>{t("todo.empty")}</div>
         <Button type="ghost" onClick={onGoToBoards}>
-          보드 목록 보기
+          {t("todo.goToBoards")}
         </Button>
       </div>
     );
@@ -102,7 +110,7 @@ const BoardsActivityTodos = ({
       <section className={style.formSectionPanel}>
         <div className={style.formSectionHeaderStatic}>
           <div className={style.formSectionHeaderMain}>
-            <h3 className={style.formSectionTitle}>할 일</h3>
+            <h3 className={style.formSectionTitle}>{t("todo.title")}</h3>
             <span className={style.formSectionCount}>{items.length}</span>
           </div>
         </div>
@@ -119,7 +127,7 @@ const BoardsActivityTodos = ({
                   <div
                     key={key}
                     className={style.formCard}
-                    title="결재 검토하기"
+                    title={t("todo.review")}
                     onClick={() => onOpenTodo(item)}
                     role="button"
                     tabIndex={0}
@@ -145,7 +153,7 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {item.stepLabel || item.fieldLabel || "승인"}
+                            {item.stepLabel || item.fieldLabel || t("todo.approve")}
                           </span>
                           <span>{item.boardTitle}</span>
                           {item.respondentName && (
@@ -172,7 +180,7 @@ const BoardsActivityTodos = ({
                   <div
                     key={key}
                     className={style.formCard}
-                    title="채점하기"
+                    title={t("todo.grade")}
                     onClick={() => onOpenTodo(item)}
                     role="button"
                     tabIndex={0}
@@ -198,12 +206,14 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
                           >
-                            평가
+                            {t("todo.assessment")}
                           </span>
                           <span
                             className={`${style.formCardBadge} ${style.badgePending}`}
                           >
-                            채점 대기{pending > 0 ? ` ${pending}건` : ""}
+                            {pending > 0
+                              ? t("todo.gradePendingCount", { count: pending })
+                              : t("todo.gradePending")}
                           </span>
                           <span>{item.boardTitle}</span>
                           {submittedAt && <span>{submittedAt}</span>}
@@ -219,7 +229,7 @@ const BoardsActivityTodos = ({
                   <div
                     key={key}
                     className={style.formCard}
-                    title="승인 진행 확인"
+                    title={t("todo.checkProgress")}
                     onClick={() => onOpenTodo(item)}
                     role="button"
                     tabIndex={0}
@@ -245,14 +255,17 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeOptional}`}
                           >
-                            승인 진행
-                            {item.progress ? ` ${item.progress}` : ""}
+                            {item.progress
+                              ? t("todo.approvalProgressWith", {
+                                  progress: item.progress,
+                                })
+                              : t("todo.approvalProgress")}
                           </span>
                           {item.stepLabel && (
                             <span
                               className={`${style.formCardBadge} ${style.badgeApproval}`}
                             >
-                              {item.stepLabel} 대기
+                              {t("todo.stepWaiting", { step: item.stepLabel })}
                             </span>
                           )}
                           <span>{item.boardTitle}</span>
@@ -278,7 +291,7 @@ const BoardsActivityTodos = ({
                 <div
                   key={key}
                   className={style.formCard}
-                  title="응답 작성"
+                  title={t("todo.respond")}
                   onClick={() => onOpenTodo(item)}
                   role="button"
                   tabIndex={0}
@@ -305,14 +318,14 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.formCardTypeQuiz}`}
                           >
-                            퀴즈
+                            {t("todo.quiz")}
                           </span>
                         )}
                         {item.assessmentMode && (
                           <span
                             className={`${style.formCardBadge} ${style.formCardTypeAssessment}`}
                           >
-                            평가
+                            {t("todo.assessment")}
                           </span>
                         )}
                         <span
