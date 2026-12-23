@@ -661,5 +661,39 @@
     },
     "mentionAria": "People to mention",
     "editFailed": "Could not edit the message. Try again shortly."
+  },
+  "blog": {
+    "justNow": "just now",
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago",
+    "unread": "Unread",
+    "pinned": "[Notice]",
+    "collapse": "Show less",
+    "more": "Show more",
+    "surveyMeta": "{{q}} questions · {{r}} responses",
+    "commentCount": "Comments {{n}}",
+    "commentsLoading": "Loading comments...",
+    "firstComment": "Write the first comment.",
+    "replyPlaceholder": "Write a reply...",
+    "commentPlaceholder": "Write a comment...",
+    "empty": "No posts.",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "gallery": {
+    "empty": "No boards.",
+    "unpin": "Unpin",
+    "pin": "Pin to top",
+    "todo": "{{n}} to-dos",
+    "courseBoard": "Course-linked board",
+    "course": "Course",
+    "user": "User",
+    "creator": "Created by {{name}}",
+    "duplicate": "Duplicate board",
+    "manage": "Manage board",
+    "pinnedAria": "Pinned boards",
+    "pinnedCount": "Pinned · {{n}}",
+    "listAria": "Board list",
+    "allCount": "All · {{n}}"
   }
 }

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import type { TFormImageAnswer } from "types/altForm";
@@ -25,7 +26,7 @@ const useFormImageViewUrl = (answer: TFormImageAnswer | null) => {
       .catch((err) => {
         if (cancelled) return;
         setFailed(true);
-        console.error("서명·그림 이미지 주소를 받지 못했습니다.", err);
+        console.error(i18n.t("forms:image.urlFailed"), err);
       });
     return () => {
       cancelled = true;
@@ -60,12 +61,12 @@ export const FormImageAnswerView = ({ mode, value }: ViewProps) => {
         <img
           className={`${style.answerImage} ${sizeClass}`}
           src={url}
-          alt={mode === "signature" ? "제출한 서명" : "제출한 그림"}
+          alt={mode === "signature" ? i18n.t("forms:image.submittedSignature") : i18n.t("forms:image.submittedDrawing")}
           loading="lazy"
         />
       ) : (
         <span className={style.answerImagePlaceholder}>
-          {failed ? "이미지를 불러오지 못했습니다." : "불러오는 중..."}
+          {failed ? i18n.t("forms:image.loadFailed") : i18n.t("forms:image.loading")}
         </span>
       )}
       {mode === "signature" && (
@@ -82,10 +83,9 @@ type FieldProps = {
   onChange: (next: TFormImageAnswer | null) => void;
 };
 
-const FILE_NAME: Record<TSketchPadMode, string> = {
-  signature: "서명.png",
-  drawing: "그림.png",
-};
+/** 올리는 파일 이름. 만드는 사람의 화면 언어로 붙는다. */
+const fileNameOf = (mode: TSketchPadMode): string =>
+  i18n.t(mode === "signature" ? "forms:image.fileSignature" : "forms:image.fileDrawing");
 
 /** 응답 화면의 서명·손그림 항목: 패드로 그려 양식 첨부로 올린다 */
 export const FormImageAnswerField = ({
@@ -104,7 +104,7 @@ export const FormImageAnswerField = ({
     setUploading(true);
     try {
       const data = new FormData();
-      data.append("file", new File([png], FILE_NAME[mode], { type: "image/png" }));
+      data.append("file", new File([png], fileNameOf(mode), { type: "image/png" }));
       const result = await FileAPI.CUploadFileForm({ data });
       onChange({
         originalName: result.originalName,
@@ -143,14 +143,14 @@ export const FormImageAnswerField = ({
               className={style.linkBtn}
               onClick={() => setEditing(true)}
             >
-              {isSignature ? "다시 서명" : "다시 그리기"}
+              {isSignature ? i18n.t("forms:image.resign") : i18n.t("forms:image.redraw")}
             </button>
             <button
               type="button"
               className={style.linkBtn}
               onClick={() => onChange(null)}
             >
-              {isSignature ? "서명 지우기" : "그림 지우기"}
+              {isSignature ? i18n.t("forms:image.clearSignature") : i18n.t("forms:image.clearDrawing")}
             </button>
           </div>
         )}
@@ -171,7 +171,7 @@ export const FormImageAnswerField = ({
       <span className="material-symbols-outlined" aria-hidden>
         {isSignature ? "signature" : "draw"}
       </span>
-      {isSignature ? "서명하기" : "그리기"}
+      {isSignature ? i18n.t("forms:image.sign") : i18n.t("forms:image.draw")}
     </button>
   );
 };

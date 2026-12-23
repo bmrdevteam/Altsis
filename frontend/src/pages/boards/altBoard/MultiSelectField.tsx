@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import {
@@ -15,20 +16,16 @@ type Props = {
   onChange: (next: string[]) => void;
 };
 
-const CHECK_FILTERS: { id: TCheckFilter; label: string }[] = [
-  { id: "all", label: "전체" },
-  { id: "checked", label: "선택됨" },
-  { id: "unchecked", label: "미선택" },
-];
+const CHECK_FILTERS: TCheckFilter[] = ["all", "checked", "unchecked"];
 
 const emptyListMessage = (
   optionsLength: number,
   checkFilter: TCheckFilter
 ): string => {
-  if (optionsLength === 0) return "선택지가 없습니다.";
-  if (checkFilter === "checked") return "선택한 항목이 없습니다.";
-  if (checkFilter === "unchecked") return "선택하지 않은 항목이 없습니다.";
-  return "검색 결과가 없습니다.";
+  if (optionsLength === 0) return i18n.t("forms:multi.noOptions");
+  if (checkFilter === "checked") return i18n.t("forms:multi.noneChecked");
+  if (checkFilter === "unchecked") return i18n.t("forms:multi.noneUnchecked");
+  return i18n.t("forms:multi.noResults");
 };
 
 const MultiSelectField = ({
@@ -77,33 +74,33 @@ const MultiSelectField = ({
             {collapsed ? "expand_more" : "expand_less"}
           </span>
           <span aria-live="polite">
-            {checkedCount}개 선택
+            {i18n.t("forms:multi.checked", { n: checkedCount })}
             <span className={style.multiSelectHeaderTotal}>
               {" "}
-              / 전체 {options.length}개
+              {i18n.t("forms:multi.ofTotal", { n: options.length })}
             </span>
           </span>
         </button>
         <div
           className={style.multiSelectChipRow}
           role="group"
-          aria-label="선택 상태 필터"
+          aria-label={i18n.t("forms:multi.filterAria")}
         >
-          {CHECK_FILTERS.map((chip) => {
-            const active = checkFilter === chip.id;
+          {CHECK_FILTERS.map((id) => {
+            const active = checkFilter === id;
             return (
               <button
-                key={chip.id}
+                key={id}
                 type="button"
                 className={`${style.multiSelectChip}${
                   active ? ` ${style.multiSelectChipActive}` : ""
                 }`}
                 aria-pressed={active}
-                onClick={() => setCheckFilter(chip.id)}
+                onClick={() => setCheckFilter(id)}
               >
-                {chip.label}
+                {i18n.t(`forms:multi.filter.${id}`)}
                 <span className={style.multiSelectChipCount}>
-                  {filterCounts[chip.id]}
+                  {filterCounts[id]}
                 </span>
               </button>
             );
@@ -118,8 +115,8 @@ const MultiSelectField = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="항목 검색"
-            aria-label="체크박스 항목 검색"
+            placeholder={i18n.t("forms:multi.search")}
+            aria-label={i18n.t("forms:multi.searchAria")}
             autoComplete="off"
           />
           <div className={style.multiSelectToolbar}>
@@ -134,14 +131,14 @@ const MultiSelectField = ({
                 disabled={disabled || visibleOptions.length === 0}
                 aria-label={
                   narrowed
-                    ? `보이는 항목 전체 선택 (${visibleOptions.length})`
-                    : `전체 선택 (${options.length})`
+                    ? i18n.t("forms:multi.selectVisible", { n: visibleOptions.length })
+                    : i18n.t("forms:multi.selectAll", { n: options.length })
                 }
               />
               <span>
                 {narrowed
-                  ? `보이는 항목 전체 선택 (${visibleOptions.length})`
-                  : `전체 선택 (${options.length})`}
+                  ? i18n.t("forms:multi.selectVisible", { n: visibleOptions.length })
+                  : i18n.t("forms:multi.selectAll", { n: options.length })}
               </span>
             </label>
           </div>
