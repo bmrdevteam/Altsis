@@ -11,7 +11,7 @@ import {
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
-import { preRegOptionsFor } from "./preRegOptions";
+import { preRegOptionsFor, withMySlot } from "./preRegOptions";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -1546,13 +1546,10 @@ const AltFormRenderer = ({
 
   /* ── 사전등록 모드: 특정 필드의 가용 옵션 ── */
   const getPreRegOptions = (field: TAltFormField): string[] => {
-    if (
-      !field.duplicateCheck?.enabled ||
-      field.duplicateCheck.mode !== "preRegistration"
-    )
-      return field.options || [];
+    if (!field.duplicateCheck?.enabled || field.duplicateCheck.mode !== "preRegistration") return field.options || [];
 
-    return preRegOptionsFor(field._id, availableCombinations, data as Record<string, unknown>); // 다른 칸에서 고른 값과 맞는 남은 자리만(#2624)
+    const dupIds = (form?.fields || []).filter((f) => f.duplicateCheck?.enabled).map((f) => f._id); // 남은 자리와 내가 잡은 자리(#2624 #2684)
+    return preRegOptionsFor(field._id, withMySlot(availableCombinations, dupIds, activeRow?._respondent ? (activeRow.data as Record<string, unknown>) : null), data as Record<string, unknown>);
   };
 
   const renderFreeDupChoice = (
