@@ -51,7 +51,7 @@ const input = z
             student: z.string().trim().min(1).max(40).describe("학생 이름 또는 학생 아이디(사용자가 말한 그대로)"),
             field: z.string().trim().min(1).max(60).describe("그 기록의 칸 이름"),
             value: z.string().max(VALUE_MAX).describe("넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글"),
-            row: z.number().int().min(1).max(500).optional().describe("여러 줄 기록(상담·관찰처럼 쌓이는 것)의 있는 줄을 고칠 때 그 줄 번호(get_student_records의 줄 번호). 비우면 새 줄을 덧붙임"),
+            row: z.number().int().min(1).max(500).optional().describe("여러 줄 기록(상담·관찰처럼 쌓이는 것)의 있는 줄을 고칠 때 그 줄 번호(get_student_records의 줄 번호). 비우면 새 줄. 고치기와 새 줄을 함께 하면 고칠 칸마다 번호"),
           })
           .strict()
       )

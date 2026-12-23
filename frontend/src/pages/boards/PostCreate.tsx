@@ -33,7 +33,7 @@ import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import usePostEditGuard from "./usePostEditGuard";
-import { readPostPermission } from "./postPermission";
+import { postTargetCheck, readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import { TAltForm } from "types/altForm";
@@ -724,8 +724,9 @@ const PostCreate = ({
 
   const getUserOptions = () => {
     const existingIds = new Set(permissionRead.users.map((u) => u.userId));
+    const canTarget = postTargetCheck(board); // 보드 멤버만(#2668, 서버와 같은 규칙)
     return userList
-      .filter((u: any) => !existingIds.has(u.userId) && isSelectableUser(u))
+      .filter((u: any) => !existingIds.has(u.userId) && isSelectableUser(u) && canTarget(u))
       .map((u: any) => ({
         text: `${u.userName}(${u.userId})`,
         value: JSON.stringify({
@@ -1316,9 +1317,7 @@ const PostCreate = ({
                             fontSize: "13px",
                           }}
                         >
-                          <span>
-                            {u.userName}({u.userId})
-                          </span>
+                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
                           <button
                             onClick={() => handleRemoveUser(u.userId)}
                             style={{

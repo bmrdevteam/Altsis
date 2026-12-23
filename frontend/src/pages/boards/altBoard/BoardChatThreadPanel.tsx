@@ -94,11 +94,16 @@ const BoardChatThreadPanel = ({
         prev.map((m) => (m._id === String(data.messageId) ? { ...m, isDeleted: true } : m))
       );
     };
+    const handleCount = (data: { room: string; parentId: string; threadReplyCount: number }) => {
+      if (String(data.room) === roomId && String(data.parentId) === parentId) setItems((prev) => prev.map((m, i) => (i === 0 ? { ...m, threadReplyCount: data.threadReplyCount } : m)));
+    };
     socket.on("thread_reply", handleReply);
     socket.on("message_deleted", handleDeleted);
+    socket.on("thread_count", handleCount);
     return () => {
       socket.off("thread_reply", handleReply);
       socket.off("message_deleted", handleDeleted);
+      socket.off("thread_count", handleCount);
     };
   }, [socket, roomId, parentId]);
 

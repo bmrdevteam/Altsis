@@ -1238,11 +1238,10 @@ export const update = async (req, res) => {
             field,
             req.user.userId,
             value.lineEdit.steps,
-            approvalCandidates
+            approvalCandidates,
+            value.lineEdit.fromStep
           );
-          if (!result.ok) {
-            return res.status(400).send({ message: result.message });
-          }
+          if (!result.ok) return res.status(result.stale ? 409 : 400).send({ message: result.message });
           row.data.set(key, result.value);
         } else if (authorization.kind === "circulation") {
           const { circulationCandidates } = await loadWorkflowMaps();

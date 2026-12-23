@@ -1780,8 +1780,8 @@ const AltFormRenderer = ({
           const [uH, uM] = availableUntil.split(":").map(Number);
           const results: string[] = [];
 
-          // 현재 시간 기준 ±30일 범위 탐색 (충분한 범위)
-          for (let offset = -30; offset <= 30; offset++) {
+          // 고를 수 있는 날은 오늘에서 뒤로 끝 날 수+1, 앞으로 시작 날 수+1일 안(#2669: 예전 ±30일 상한)
+          for (let offset = -untilDays - 1; offset <= fromDays + 1; offset++) {
             const candidate = new Date(now);
             candidate.setDate(candidate.getDate() + offset);
             candidate.setHours(0, 0, 0, 0);
@@ -1896,7 +1896,7 @@ const AltFormRenderer = ({
           const nowMs = now.getTime();
           const [fH, fM] = mAvailFrom.split(":").map(Number);
           const [uH, uM] = mAvailUntil.split(":").map(Number);
-          for (let off = -30; off <= 30; off++) {
+          for (let off = -mUntilDays - 1; off <= mFromDays + 1; off++) {
             const c = new Date(now);
             c.setDate(c.getDate() + off);
             c.setHours(0, 0, 0, 0);

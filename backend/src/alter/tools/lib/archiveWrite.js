@@ -90,7 +90,7 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     problems.push(text);
     issues.push({ code, text });
   };
-  const seen = new Set();
+  const seen = new Map();
   // 여러 줄 기록에서 한 학생 줄의 칸 하나라도 넣지 못하면 그 학생 줄은 덧붙이지 않는다(#1209). 빠진 칸이 빈 채로 한 줄이 쌓인다.
   const broken = new Set();
   const rowCount = (row) => (Array.isArray(row.data) ? row.data.length : 0);
@@ -124,8 +124,18 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
     }
     // 여러 줄 기록에서 고칠 줄: 번호를 받았거나, 덮어쓰라는데 줄이 하나뿐인 학생.
     const count = append ? rowCount(who.row) : 0;
-    const rowNo = append ? Number(entry.row) || (overwrite && count === 1 ? 1 : 0) : 0;
-    if (append && !entry.row && overwrite && count > 1) {
+    // 줄이 하나라 번호 없이 「고쳐」를 그 줄로 읽는 것은, 같은 학생 칸에 줄 번호를 하나도 적지 않았을 때만(#2677: 「1번째 줄은 고치고 새 줄 더해」의 새 줄 칸이 1번째 줄로 갔다).
+    const guessRow = overwrite && !entries.some((one) => one.row && one.student === entry.student);
+    const rowNo = append ? Number(entry.row) || (guessRow && count === 1 ? 1 : 0) : 0;
+    // 번호 없는 칸에 같은 칸이 두 번 오면 고칠 줄과 새 줄이 섞인 것이다(#2677). 짐작하지 않고 줄 번호를 받는다.
+    const rowless = entries.filter((one) => !one.row && one.student === entry.student).map((one) => one.field);
+    const repeats = append && !entry.row && guessRow && new Set(rowless).size < rowless.length;
+    if (repeats) {
+      if (!seen.has(`mixed|${idText(who.row)}`)) problem("MIXED_ROWS", `${who.row.studentName}: 「${item?.label}」에 같은 칸이 두 번 왔습니다. 있는 줄을 고치는 칸에는 줄 번호(row)를, 새 줄 칸에는 번호 없이 다시 부르세요`);
+      seen.set(`mixed|${idText(who.row)}`, true);
+      continue;
+    }
+    if (append && !entry.row && guessRow && count > 1) {
       problem("AMBIGUOUS_ROW", `${who.row.studentName}: 「${item?.label}」 줄이 ${count}개라 몇 번째 줄을 고칠지 정해야 합니다(get_student_records의 줄 번호를 row에)`);
       continue;
     }
@@ -134,8 +144,12 @@ export const planArchiveSave = ({ item, rows = [], entries = [], overwrite = fal
       continue;
     }
     const key = `${idText(who.row)}|${rowNo || "new"}|${field.label}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (seen.has(key)) {
+      // 같은 칸에 다른 값이 또 오면 말없이 버리지 않는다(#2677: 새 줄의 「시간 1」이 사라짐).
+      if (seen.get(key) !== checked.value) problem("DUPLICATE_FIELD", `${who.row.studentName} ${field.label}: 값이 둘(${seen.get(key)}, ${checked.value})입니다. 하나만 넣었습니다`);
+      continue;
+    }
+    seen.set(key, checked.value);
     if (rowNo) {
       const line = who.row.data[rowNo - 1];
       const before = asText(line && typeof line === "object" ? line[field.label] : "");
