@@ -253,7 +253,7 @@ const FormAiChatField = ({
   }, [disabled, refreshMyUsage]);
 
   useEffect(() => {
-    if (!loadedSessionId || !formId) return;
+    if (!loadedSessionId || !formId) return setMessages([]); // 대화 번호가 없어지면(응답 재사용) 옛 대화를 보이지 않는다(#2664)
     let cancelled = false;
     setLoading(true);
     AltFormAPI.RFormAiChatMessages({
