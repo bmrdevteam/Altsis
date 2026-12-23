@@ -10,6 +10,7 @@ import {
   FIELD_REQUIRED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.BoardFavoriteAPI
@@ -41,7 +42,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ boardFavorites });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -92,7 +93,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ boardFavorite });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -118,7 +119,7 @@ export const remove = async (req, res) => {
 
     // 본인의 즐겨찾기만 삭제 가능
     if (!boardFavorite.user.equals(req.user._id)) {
-      return res.status(403).send({ message: "권한이 없습니다." });
+      return fail(res, 403, "noPermission");
     }
 
     await boardFavorite.deleteOne();
@@ -126,7 +127,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -155,6 +156,6 @@ export const removeByBoard = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

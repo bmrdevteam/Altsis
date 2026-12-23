@@ -10,11 +10,12 @@ import {
   isAdmin,
   isOwAdmin,
 } from "../middleware/auth.js";
+import { sentence } from "../messages/sentences.js";
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15분
   max: 1000, // IP당 최대 1000회 (학교 네트워크 공유 IP 고려)
-  message: { message: "로그인 시도 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
+  message: sentence("loginRateLimited"),
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -22,7 +23,7 @@ const loginLimiter = rateLimit({
 const passwordResetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100, // 학교 네트워크 공유 IP를 고려하되 로그인보다는 좁게
-  message: { message: "요청 횟수를 초과했습니다. 15분 후 다시 시도해주세요." },
+  message: sentence("requestRateLimited"),
   standardHeaders: true,
   legacyHeaders: false,
 });
