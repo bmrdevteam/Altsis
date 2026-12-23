@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { MarkdownViewer } from "components/markdown";
 import normalizeAlterMarkdown from "utils/normalizeAlterMarkdown";
@@ -75,7 +76,7 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
   if (!actions) {
     if (!isDoc || hasFence) return <div ref={bodyRef}>{withDocs ? withCards : viewer(normalized)}</div>;
     return (
-      <DraftPreviewShell title="응답 미리보기" meta={{ label: "문서", variant: "neutral" }} source={<pre>{normalized}</pre>}>
+      <DraftPreviewShell title={i18n.t("alter:answer.responsePreview")} meta={{ label: i18n.t("alter:ui.document"), variant: "neutral" }} source={<pre>{normalized}</pre>}>
         <div ref={bodyRef}>{fullBody}</div>
       </DraftPreviewShell>
     );
@@ -119,15 +120,15 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
 
   const shape = answerShape(normalized);
   const items: TAnswerMenuItem[] = [];
-  if (card) items.push({ key: "open", label: "전체 보기", icon: <AnswerIcon name="open" />, onSelect: () => setSheet("open") });
-  items.push({ key: "copy", label: "복사", icon: <AnswerIcon name="copy" />, onSelect: () => void copy() });
-  if (!card) items.push({ key: "select", label: "텍스트 선택", icon: <AnswerIcon name="select" />, onSelect: startSelecting });
+  if (card) items.push({ key: "open", label: i18n.t("alter:answer.openFull"), icon: <AnswerIcon name="open" />, onSelect: () => setSheet("open") });
+  items.push({ key: "copy", label: i18n.t("alter:ui.copy"), icon: <AnswerIcon name="copy" />, onSelect: () => void copy() });
+  if (!card) items.push({ key: "select", label: i18n.t("alter:answer.selectText"), icon: <AnswerIcon name="select" />, onSelect: startSelecting });
   if (!hasFence) {
     const downloads: TAnswerMenuItem[] = [];
-    if (shape.hasTable) downloads.push({ key: "xlsx", label: "엑셀로 받기", icon: <AnswerIcon name="grid" />, onSelect: () => void download("xlsx") });
+    if (shape.hasTable) downloads.push({ key: "xlsx", label: i18n.t("alter:answer.getXlsx"), icon: <AnswerIcon name="grid" />, onSelect: () => void download("xlsx") });
     if (shape.isDocument) {
-      downloads.push({ key: "docx", label: "Word로 받기", icon: <AnswerIcon name="file" />, onSelect: () => void download("docx") });
-      downloads.push({ key: "pdf", label: "PDF로 저장", icon: <AnswerIcon name="print" />, onSelect: card ? () => setSheet("print") : print });
+      downloads.push({ key: "docx", label: i18n.t("alter:answer.getDocx"), icon: <AnswerIcon name="file" />, onSelect: () => void download("docx") });
+      downloads.push({ key: "pdf", label: i18n.t("alter:answer.savePdf"), icon: <AnswerIcon name="print" />, onSelect: card ? () => setSheet("print") : print });
     }
     if (downloads.length) downloads[0].divided = true;
     items.push(...downloads);
@@ -177,14 +178,14 @@ export const AlterAssistantBody = ({ content, className, actions }: Props) => {
       onContextMenu={onContextMenu}
     >
       {main}
-      <button type="button" className={answerStyle.moreBtn} onClick={onMore} aria-label="답 메뉴: 복사·받기" aria-haspopup="menu" title="복사·받기">
+      <button type="button" className={answerStyle.moreBtn} onClick={onMore} aria-label={i18n.t("alter:answer.menuAria")} aria-haspopup="menu" title={i18n.t("alter:answer.copyDownload")}>
         <AnswerIcon name="more" size={18} />
       </button>
       {selecting ? (
         <div className={answerStyle.selectBar}>
-          <span>글을 길게 눌러 고른 뒤 복사하세요.</span>
+          <span>{i18n.t("alter:answer.selectHint")}</span>
           <button type="button" className={answerStyle.linkBtn} onClick={() => setSelecting(false)}>
-            끝
+            {i18n.t("alter:answer.done")}
           </button>
         </div>
       ) : null}

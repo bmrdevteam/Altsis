@@ -1,9 +1,9 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { copyAnswer, downloadAnswerFile, printAnswer, type TAnswerFileFormat } from "./answerExport";
 
 export type TAnswerNotice = { tone: "info" | "done" | "error"; text: string } | null;
 
-const FORMAT_LABEL: Record<TAnswerFileFormat, string> = { docx: "Word", xlsx: "엑셀" };
 
 /**
  * 답 복사·내려받기·PDF를 한 곳에서. 길게 누른 메뉴와 전체 보기 시트가 같은 동작을 쓴다.
@@ -24,19 +24,19 @@ export const useAnswerActions = (content: string, bodyRef: RefObject<HTMLElement
 
   const copy = useCallback(async () => {
     const ok = await copyAnswer(bodyRef.current, content, { rendered });
-    flash(ok ? { tone: "done", text: "복사했어요" } : { tone: "error", text: "복사하지 못했어요. 텍스트 선택으로 직접 골라 복사해 주세요." });
+    flash(ok ? { tone: "done", text: i18n.t("alter:ui.copied") } : { tone: "error", text: i18n.t("alter:answer.copyFailedSelect") });
     return ok;
   }, [bodyRef, content, rendered, flash]);
 
   const download = useCallback(
     async (format: TAnswerFileFormat) => {
       setBusy(format);
-      flash({ tone: "info", text: `${FORMAT_LABEL[format]} 파일을 만드는 중이에요…` }, 60000);
+      flash({ tone: "info", text: i18n.t(`alter:answer.fileMaking.${format}`) }, 60000);
       try {
         await downloadAnswerFile(content, format);
-        flash({ tone: "done", text: `${FORMAT_LABEL[format]} 파일을 받았어요` });
+        flash({ tone: "done", text: i18n.t(`alter:answer.fileDone.${format}`) });
       } catch (err) {
-        flash({ tone: "error", text: err instanceof Error ? err.message : "파일을 만들지 못했어요." });
+        flash({ tone: "error", text: err instanceof Error ? err.message : i18n.t("alter:answer.fileFailed") });
       } finally {
         setBusy(null);
       }

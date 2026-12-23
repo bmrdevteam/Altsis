@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
@@ -27,20 +28,20 @@ const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
   if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeLabel(draft.docType);
   const content = draft.content || "";
-  const title = draft.title || "문서 초안";
+  const title = draft.title || i18n.t("alter:draft.documentDraft");
   return (
     <DraftPreviewShell
       title={title}
-      kindLabel="문서"
+      kindLabel={i18n.t("alter:ui.document")}
       meta={{
-        label: draft.writeMode === "refine" ? "있는 내용 다듬기" : "새로 쓰기",
+        label: draft.writeMode === "refine" ? i18n.t("alter:draft.refine") : i18n.t("alter:draft.writeNew"),
         variant: "neutral",
       }}
       summary={[
-        typeLabel || "문서",
-        `${content.length.toLocaleString("ko-KR")}자`,
+        typeLabel || i18n.t("alter:ui.document"),
+        i18n.t("alter:draft.charCount", { n: content.length.toLocaleString("ko-KR") }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
-        ...(canApply ? [] : ["저장 안 됨 · 받기로 보관"]),
+        ...(canApply ? [] : [i18n.t("alter:draft.notSaved")]),
       ].join(" · ")}
       download={{ filename: title, text: `# ${title}\n\n${content}\n` }}
       source={<pre>{content}</pre>}

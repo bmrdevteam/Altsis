@@ -5,6 +5,7 @@
  * 바로 false를 돌려준다. 그래서 대화 삭제 메뉴·「선택 삭제」를 눌러도 메뉴만 닫히고 아무 일도 일어나지 않았다.
  * 확인창을 화면 안의 요소로 그려 브라우저 설정과 상관없이 늘 보이게 한다.
  */
+import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import style from "./AskConfirm.module.scss";
@@ -17,7 +18,7 @@ export const useAskConfirm = () => {
 
   /** 확인창을 띄우고 누른 단추로 끝나는 약속. 이미 떠 있던 창은 취소로 닫는다. */
   const ask = useCallback(
-    (message: string, confirmLabel = "삭제") =>
+    (message: string, confirmLabel = i18n.t("alter:ui.delete")) =>
       new Promise<boolean>((resolve) => {
         current.current?.resolve(false);
         const next = { message, confirmLabel, resolve };
@@ -52,14 +53,14 @@ export const useAskConfirm = () => {
             className={style.dialog}
             role="alertdialog"
             aria-modal="true"
-            aria-label="확인"
+            aria-label={i18n.t("alter:ui.confirm")}
             onClick={(event) => event.stopPropagation()}
           >
             <p className={style.message}>{pending.message}</p>
             <div className={style.actions}>
               {/* 실수로 Enter를 눌러도 지워지지 않게 처음 초점은 취소에 둔다. */}
               <button type="button" className={style.cancel} autoFocus onClick={() => close(false)}>
-                취소
+                {i18n.t("alter:ui.cancel")}
               </button>
               <button type="button" className={style.confirm} onClick={() => close(true)}>
                 {pending.confirmLabel}

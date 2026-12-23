@@ -2,10 +2,11 @@
  * AI 작업 요청 카드(시안 「AI 작업 요청」). 보낼 때 단추 하나(「AI 작업 보내기」), 받을 때 단추 하나(「답변 가져오기」).
  * 요청문은 「요청문 보기」로만 펼친다. 함께 갈 파일은 칩으로 보이고 누르면 빼거나 다시 넣는다.
  */
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import style from "./AiTask.module.scss";
 import {
-  AI_TASK_NAME,
+  aiTaskName,
   copyAiTask,
   imageDataUrl,
   readCopiedAnswer,
@@ -71,18 +72,18 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
   const send = async () => {
     const out = await shareAiTask(task, files, extra);
     if (out === "shared" || out === "copied") setSent(true);
-    setNote(out === "copied" ? "공유 창이 없어 요청문을 복사했어요. 쓰시는 AI 앱에 붙여 넣어 주세요." : out === "failed" ? "보내지 못했어요. 「복사」로 붙여 넣어 주세요." : "");
+    setNote(out === "copied" ? i18n.t("alter:aiTask.copiedNoShare") : out === "failed" ? i18n.t("alter:aiTask.sendFailed") : "");
   };
   const copy = async () => {
     const ok = await copyAiTask(task, files);
     if (ok) setSent(true);
-    setNote(ok ? "요청문을 복사했어요. 쓰시는 AI 앱에 붙여 넣어 주세요." : "복사하지 못했어요. 「요청문 보기」에서 직접 골라 복사해 주세요.");
+    setNote(ok ? i18n.t("alter:aiTask.copied") : i18n.t("alter:aiTask.copyFailed"));
   };
   // 그림 일: 복사한 그림을 먼저 읽고, 못 읽으면 「그림 고르기」(앱에서 저장한 그림)를 연다.
   const takeImage = async (blob: Blob | null) => {
     if (!blob) {
       setPickImage(true);
-      setNote("복사한 그림을 읽지 못했어요. 앱에서 그림을 저장한 뒤 골라 주세요.");
+      setNote(i18n.t("alter:aiTask.imageReadFailed"));
       return;
     }
     setBusy(true);
@@ -91,7 +92,7 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
       await onAnswer({ image: await imageDataUrl(blob) });
       setPickImage(false);
     } catch (err: any) {
-      setNote(err?.message || "그림을 가져오지 못했어요.");
+      setNote(err?.message || i18n.t("alter:aiTask.imageImportFailed"));
     } finally {
       setBusy(false);
     }
@@ -99,7 +100,7 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
   const take = async (text: string) => {
     if (!text.trim()) {
       setPaste("");
-      setNote("복사해 둔 답변을 읽지 못했어요. 아래 칸에 붙여 넣어 주세요.");
+      setNote(i18n.t("alter:aiTask.answerReadFailed"));
       return;
     }
     setBusy(true);
@@ -109,7 +110,7 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
       setPaste(null);
     } catch (err: any) {
       setPaste(text);
-      setNote(err?.message || "답변을 가져오지 못했어요.");
+      setNote(err?.message || i18n.t("alter:aiTask.answerImportFailed"));
     } finally {
       setBusy(false);
     }
@@ -117,68 +118,68 @@ const AiTaskCard = ({ task, onAnswer, disabled }: Props) => {
 
   const waiting = sent || answered;
   return (
-    <div className={style.card} aria-label={AI_TASK_NAME}>
-      <span className={style.label}>{answered ? "답변을 받았어요" : waiting ? "AI에게 보냈어요" : AI_TASK_NAME}</span>
-      <span className={style.title}>{task.title || AI_TASK_NAME}</span>
+    <div className={style.card} aria-label={aiTaskName()}>
+      <span className={style.label}>{answered ? i18n.t("alter:aiTask.answered") : waiting ? i18n.t("alter:aiTask.sent") : aiTaskName()}</span>
+      <span className={style.title}>{task.title || aiTaskName()}</span>
       {!waiting ? (
         <div className={style.files}>
           {task.files.map((file) => (
-            <button key={file.name} type="button" className={`${style.file} ${off.includes(file.name) ? style.fileOff : ""}`} aria-pressed={!off.includes(file.name)} title="누르면 이 파일을 빼거나 다시 넣어요" onClick={() => toggle(file.name)}>
+            <button key={file.name} type="button" className={`${style.file} ${off.includes(file.name) ? style.fileOff : ""}`} aria-pressed={!off.includes(file.name)} title={i18n.t("alter:aiTask.fileToggle")} onClick={() => toggle(file.name)}>
               {file.name.replace(/\.txt$/, "")}
             </button>
           ))}
           {extra.map((file) => (
-            <button key={file.name} type="button" className={style.file} title="누르면 빼요" onClick={() => setExtra((prev) => prev.filter((f) => f !== file))}>
+            <button key={file.name} type="button" className={style.file} title={i18n.t("alter:aiTask.fileRemove")} onClick={() => setExtra((prev) => prev.filter((f) => f !== file))}>
               {file.name} ✕
             </button>
           ))}
           <button type="button" className={style.file} onClick={() => picker.current?.click()}>
-            + 파일
+            {i18n.t("alter:aiTask.addFile")}
           </button>
-          <input ref={picker} type="file" multiple hidden aria-label="함께 보낼 파일" onChange={(e) => setExtra((prev) => [...prev, ...Array.from(e.target.files || [])])} />
+          <input ref={picker} type="file" multiple hidden aria-label={i18n.t("alter:aiTask.filesToSend")} onChange={(e) => setExtra((prev) => [...prev, ...Array.from(e.target.files || [])])} />
         </div>
       ) : null}
-      {!waiting && extra.length ? <span className={style.note}>더한 파일 안의 학생 정보는 가리지 않아요.</span> : null}
+      {!waiting && extra.length ? <span className={style.note}>{i18n.t("alter:aiTask.extraNotMasked")}</span> : null}
       {waiting ? (
         <button type="button" className={style.primary} disabled={busy || disabled} onClick={async () => (takesImage(task) ? takeImage(await readCopiedImage()) : take(await readCopiedAnswer()))}>
-          {ICON_IN}답변 가져오기
+          {ICON_IN}{i18n.t("alter:aiTask.importAnswer")}
         </button>
       ) : (
         <button type="button" className={style.primary} disabled={disabled} onClick={() => void send()}>
-          {ICON_OUT}AI 작업 보내기
+          {ICON_OUT}{i18n.t("alter:aiTask.sendTask")}
         </button>
       )}
       {pickImage ? (
         <>
           <button type="button" className={style.primary} disabled={busy || disabled} onClick={() => imagePicker.current?.click()}>
-            그림 고르기
+            {i18n.t("alter:aiTask.pickImage")}
           </button>
-          <input ref={imagePicker} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="받은 그림" onChange={(e) => void takeImage(e.target.files?.[0] || null)} />
+          <input ref={imagePicker} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label={i18n.t("alter:aiTask.receivedImage")} onChange={(e) => void takeImage(e.target.files?.[0] || null)} />
         </>
       ) : null}
       {paste !== null ? (
         <>
           <label className={style.note} htmlFor={`ai-task-paste-${task.code}`}>
-            AI 앱의 답변을 붙여 넣어 주세요
+            {i18n.t("alter:aiTask.pasteAnswer")}
           </label>
           <textarea id={`ai-task-paste-${task.code}`} className={style.paste} value={paste} onChange={(e) => setPaste(e.target.value)} />
           <button type="button" className={style.primary} disabled={busy || !paste.trim()} onClick={() => void take(paste)}>
-            가져오기
+            {i18n.t("alter:aiTask.import")}
           </button>
         </>
       ) : null}
       <div className={style.links}>
         {waiting ? (
           <button type="button" className={style.link} onClick={() => void send()}>
-            다시 보내기
+            {i18n.t("alter:aiTask.resend")}
           </button>
         ) : (
           <button type="button" className={style.link} onClick={() => void copy()}>
-            복사
+            {i18n.t("alter:ui.copy")}
           </button>
         )}
         <button type="button" className={style.link} aria-expanded={showText} onClick={() => setShowText((v) => !v)}>
-          {showText ? "요청문 접기" : "요청문 보기"}
+          {showText ? i18n.t("alter:aiTask.hideRequest") : i18n.t("alter:aiTask.showRequest")}
         </button>
       </div>
       {showText ? <pre className={style.request}>{task.text}</pre> : null}

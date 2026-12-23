@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import {
   normalizeClientGuideLinks,
@@ -16,7 +17,7 @@ const GuideLinkChips = ({ links }: Props) => {
   if (items.length === 0) return null;
 
   return (
-    <div className={style.guideLinkRow} role="group" aria-label="바로가기">
+    <div className={style.guideLinkRow} role="group" aria-label={i18n.t("alter:guide.shortcuts")}>
       {items.map((link) =>
         link.kind === "web" ? (
           <a

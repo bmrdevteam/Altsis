@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "../Alter.module.scss";
 
 export type DraftTableColumn = { key: string; label: string };
@@ -23,7 +24,7 @@ const cellText = (value: unknown, compact: boolean) => {
 const DraftDataTable = ({
   columns,
   rows,
-  emptyText = "행이 없습니다.",
+  emptyText = i18n.t("alter:draft.noRows"),
   compact = true,
   rowKey,
 }: Props) => {

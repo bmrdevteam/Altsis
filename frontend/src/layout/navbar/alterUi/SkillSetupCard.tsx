@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Fragment, ReactNode, useCallback, useEffect, useId, useRef } from "react";
 import usePrefersReducedMotion from "hooks/usePrefersReducedMotion";
 import AlterCard from "./AlterCard";
@@ -6,7 +7,7 @@ import type { AlterStarState } from "./starState";
 import { plainSetupWord, setupLineText } from "./setupWords";
 import style from "../Alter.module.scss";
 import line from "./SetupLine.module.scss";
-import { AI_TASK_NAME } from "./aiTask";
+import { aiTaskName } from "./aiTask";
 
 type LiveProps = {
   readOnly?: false;
@@ -44,13 +45,13 @@ export type SkillSetupCardProps = LiveProps | ReadOnlyProps;
  * 예전에는 메시지 위에 따로 떠 있는 카드라 무엇의 설정인지 잘 안 보였다(시안 E1). 누르면 자세한 설정이 펼쳐진다.
  */
 const ReadOnlySetupCard = ({ setup }: ReadOnlyProps) => {
-  const text = setupLineText(setup.title || "설정", setup.parts || []);
+  const text = setupLineText(setup.title || i18n.t("alter:setup.settings"), setup.parts || []);
   if (!setup.options?.length) {
     return <p className={line.setupLine} data-setup-line="">{text}</p>;
   }
   return (
     <details className={line.setupLine} data-setup-line="">
-      <summary aria-label={`${text}, 이 설정으로 시작했어요. 자세히 보기`}>{text}</summary>
+      <summary aria-label={i18n.t("alter:setup.startedAria", { text })}>{text}</summary>
       <dl className={line.options}>
         {setup.options.map((o) => (
           <Fragment key={`${o.key}-${o.label}`}>
@@ -126,21 +127,21 @@ const LiveSetupCard = ({
   const aiTaskButton =
     onAiTask && canStart ? (
       <button type="button" className={style.alterCardSecondaryBtn} onClick={onAiTask}>
-        {AI_TASK_NAME}
+        {aiTaskName()}
       </button>
     ) : null;
   const toggleProps = { onClick: onToggle, "aria-expanded": expanded, "aria-controls": bodyId };
 
   const summary = short ? null : missing ? (
     <dl className={line.planLines}>
-      <dt>할 일</dt>
+      <dt>{i18n.t("alter:plan.task")}</dt>
       <dd>{setupLineText(title, parts)}</dd>
-      <dt>자리</dt>
-      <dd>{where || "이 화면"}</dd>
-      <dt>빠짐</dt>
+      <dt>{i18n.t("alter:plan.place")}</dt>
+      <dd>{where || i18n.t("alter:setup.thisScreen")}</dd>
+      <dt>{i18n.t("alter:plan.missing")}</dt>
       <dd>
         <button type="button" className={line.planMissing} {...toggleProps}>
-          {blockReason || "설정"}
+          {blockReason || i18n.t("alter:setup.settings")}
         </button>
       </dd>
     </dl>
@@ -161,7 +162,7 @@ const LiveSetupCard = ({
           title
         )
       }
-      ariaLabel={`${title} 설정`}
+      ariaLabel={i18n.t("alter:setup.namedSettings", { title })}
       starState={starState}
       toneClassName={toneClassName}
       sectionRef={setSectionEl}
@@ -176,11 +177,11 @@ const LiveSetupCard = ({
             ) : null}
             {onAskInstead ? (
               <button type="button" className={style.alterCardSecondaryBtn} onClick={onAskInstead}>
-                그냥 질문할게요
+                {i18n.t("alter:setup.justAsk")}
               </button>
             ) : null}
             <button type="button" className={style.alterCardSecondaryBtn} {...toggleProps}>
-              접기
+              {i18n.t("alter:ui.collapse")}
             </button>
             {aiTaskButton}
             {startButton}

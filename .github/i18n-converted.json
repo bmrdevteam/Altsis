@@ -166,7 +166,33 @@
     "frontend/src/components/calendarV2/view/EventFormPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/EventPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/SettingPopup/Index.tsx",
-    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx"
+    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx",
+    "frontend/src/layout/navbar/alterUi/AiTaskCard.tsx",
+    "frontend/src/layout/navbar/alterUi/AiTaskChip.tsx",
+    "frontend/src/layout/navbar/alterUi/AlterAssistantBody.tsx",
+    "frontend/src/layout/navbar/alterUi/AnswerActions.tsx",
+    "frontend/src/layout/navbar/alterUi/AnswerMenu.tsx",
+    "frontend/src/layout/navbar/alterUi/AnswerSheet.tsx",
+    "frontend/src/layout/navbar/alterUi/AskCard.tsx",
+    "frontend/src/layout/navbar/alterUi/ConfirmationDetails.tsx",
+    "frontend/src/layout/navbar/alterUi/DocumentDraftCard.tsx",
+    "frontend/src/layout/navbar/alterUi/DraftCardActionRow.tsx",
+    "frontend/src/layout/navbar/alterUi/DraftDataTable.tsx",
+    "frontend/src/layout/navbar/alterUi/DraftDestinationRow.tsx",
+    "frontend/src/layout/navbar/alterUi/GeneratedImageCard.tsx",
+    "frontend/src/layout/navbar/alterUi/GuideLinkChips.tsx",
+    "frontend/src/layout/navbar/alterUi/GuidelinePickRow.tsx",
+    "frontend/src/layout/navbar/alterUi/GuidelinePicker.tsx",
+    "frontend/src/layout/navbar/alterUi/ModeChip.tsx",
+    "frontend/src/layout/navbar/alterUi/OpenTasksChip.tsx",
+    "frontend/src/layout/navbar/alterUi/OutcomeLine.tsx",
+    "frontend/src/layout/navbar/alterUi/PrepHint.tsx",
+    "frontend/src/layout/navbar/alterUi/PrepHintRow.tsx",
+    "frontend/src/layout/navbar/alterUi/SkillSetupCard.tsx",
+    "frontend/src/layout/navbar/alterUi/StepTimelineCard.tsx",
+    "frontend/src/layout/navbar/alterUi/ThinkingLine.tsx",
+    "frontend/src/layout/navbar/alterUi/useAnswerActions.ts",
+    "frontend/src/layout/navbar/alterUi/useAskConfirm.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -311,6 +337,18 @@
     "긴 날짜 글은 사전이 아니라 Intl(i18n/format.ts formatLongDate) — 한국어 글자는 같고 테스트가 지킴": [
       "{{}}년 {{}}월 {{}}주차",
       "{{}}월 {{}}일 {{}}요일"
+    ],
+    "Alter 화면: 낱말·아이콘을 끼워 만들던 글을 경우별 온전한 문장으로 나눠 alter 사전에 둠 — 한국어 화면 글자는 같음": [
+      "{{}}답변 가져오기",
+      "{{}}AI 작업 보내기",
+      "새 {{}}",
+      "{{}}AI로 고치기",
+      "을/를",
+      "{{}} 이동해 채우기",
+      "보드 목록을 불러오지 못했어요. 보드 → 활동에서 「{{}}」{{}} 연 뒤 다시 반영해 주세요.",
+      "{{}}.{{}}",
+      "{{}} 파일을 만드는 중이에요…",
+      "{{}} 파일을 받았어요"
     ]
   }
 }

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "../Alter.module.scss";
@@ -21,7 +22,7 @@ const PrepHint = ({ text }: { text: string }) => {
       <button
         type="button"
         className={style.prepHintBtn}
-        aria-label="설명 보기"
+        aria-label={i18n.t("alter:prep.showHint")}
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();

@@ -3,6 +3,7 @@
  * "다시 확인"은 저장하지 않고 같은 확인만 다시 돌린다(POST action=recheck).
  * "되돌리기"는 저장하지 않고 대화로 되돌려 달라고 요청한다. 되돌리는 쓰기도 확인 카드를 거친다.
  */
+import i18n from "i18n";
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import { redeemConfirmation } from "./confirmationApi";
@@ -30,7 +31,7 @@ const SaveCheckRow = ({ card, seasonId, disabled, onUndo }: Props) => {
       setCheck(data.check);
       setNote(data.message || "");
     } catch (err) {
-      setNote(err instanceof Error ? err.message : "다시 확인하지 못했어요.");
+      setNote(err instanceof Error ? err.message : i18n.t("alter:save.recheckFailed"));
     } finally {
       setBusy(false);
     }
@@ -39,14 +40,14 @@ const SaveCheckRow = ({ card, seasonId, disabled, onUndo }: Props) => {
   const unsure = saveUnconfirmed(check);
   return (
     <div className={style.inlineActions} role="status" aria-live="polite">
-      <div className={style.inlineActionsText}>{note || (unsure ? "확인 안 됨: 저장한 내용이 그대로 들어갔는지 확인하지 못했어요." : "")}</div>
+      <div className={style.inlineActionsText}>{note || (unsure ? i18n.t("alter:save.unconfirmed") : "")}</div>
       {unsure ? (
         <div className={style.inlineButtons}>
           <button type="button" className={style.inlineSecondary} disabled={busy || disabled} onClick={() => void recheck()}>
-            {busy ? "확인하는 중…" : "다시 확인"}
+            {busy ? i18n.t("alter:save.checking") : i18n.t("alter:save.recheck")}
           </button>
           <button type="button" className={style.inlineSecondary} disabled={busy || disabled} onClick={() => onUndo(UNDO_REQUEST)}>
-            되돌리기
+            {i18n.t("alter:save.undo")}
           </button>
         </div>
       ) : null}

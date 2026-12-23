@@ -2,15 +2,14 @@
  * 지금 화면에서 반영할 수 없는 초안 아래에 붙는 줄.
  * 보드를 고르면 그 보드의 새 활동(또는 새 글) 화면으로 옮겨 초안을 채운다. 저장은 선생님이 누른다.
  */
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import style from "../Alter.module.scss";
 import {
   TBoardLike,
   TDraftDestinationKind,
-  destinationLabel,
   initialBoardId,
 } from "./draftDestination";
-import { particle, withParticle } from "utils/koParticle";
 
 type Props = {
   kind: TDraftDestinationKind;
@@ -51,34 +50,34 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
   if (failed) {
     return (
       <div className={style.destinationRow}>
-        보드 목록을 불러오지 못했어요. 보드 → 활동에서 「{destinationLabel(kind)}」{particle(destinationLabel(kind), "을/를")} 연 뒤 다시 반영해 주세요.
+        {i18n.t(`alter:destination.failed.${kind}`)}
       </div>
     );
   }
   if (!boards) {
-    return <div className={style.destinationRow}>이 초안을 넣을 보드를 찾는 중…</div>;
+    return <div className={style.destinationRow}>{i18n.t("alter:destination.finding")}</div>;
   }
   if (!boards.length) {
     return (
       <div className={style.destinationRow}>
-        이 초안을 넣을 수 있는 보드가 없어요. 보드를 먼저 만든 뒤 다시 요청해 주세요.
+        {i18n.t("alter:destination.none")}
       </div>
     );
   }
 
   return (
     <div className={style.destinationRow}>
-      <span>넣을 곳:</span>
+      <span>{i18n.t("alter:destination.where")}</span>
       <select
-        aria-label="초안을 넣을 보드"
+        aria-label={i18n.t("alter:destination.boardAria")}
         value={boardId}
         onChange={(event) => setBoardId(event.target.value)}
         disabled={disabled}
       >
-        {!boardId && <option value="">보드를 고르세요</option>}
+        {!boardId && <option value="">{i18n.t("alter:destination.pick")}</option>}
         {boards.map((board) => (
           <option key={board._id} value={board._id}>
-            {board.name || "이름 없는 보드"}
+            {board.name || i18n.t("alter:destination.unnamed")}
           </option>
         ))}
       </select>
@@ -88,7 +87,7 @@ const DraftDestinationRow = ({ kind, request, loadBoards, onGo, disabled }: Prop
         disabled={disabled || !selected}
         onClick={() => selected && onGo(selected)}
       >
-        {`${withParticle(destinationLabel(kind), "으로/로")} 이동해 채우기`}
+        {i18n.t(`alter:destination.go.${kind}`)}
       </button>
     </div>
   );

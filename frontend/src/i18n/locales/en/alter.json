@@ -1,3 +1,220 @@
 {
-  "_ns": "alter"
+  "ui": {
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "send": "Send",
+    "download": "Download",
+    "collapse": "Collapse",
+    "document": "Document"
+  },
+  "aiTask": {
+    "copiedNoShare": "No share sheet, so the request was copied. Paste it into your AI app.",
+    "sendFailed": "Couldn't send. Use Copy and paste it instead.",
+    "copied": "Request copied. Paste it into your AI app.",
+    "copyFailed": "Couldn't copy. Open Show request and copy it by hand.",
+    "imageReadFailed": "Couldn't read the copied image. Save it in the app, then choose it.",
+    "imageImportFailed": "Couldn't import the image.",
+    "answerReadFailed": "Couldn't read the copied answer. Paste it in the box below.",
+    "answerImportFailed": "Couldn't import the answer.",
+    "answered": "Answer received",
+    "sent": "Sent to AI",
+    "fileToggle": "Click to leave out or include this file",
+    "fileRemove": "Click to remove",
+    "addFile": "+ File",
+    "filesToSend": "Files to send along",
+    "extraNotMasked": "Student information inside added files is not masked.",
+    "importAnswer": "Import answer",
+    "sendTask": "Send AI task",
+    "pickImage": "Choose image",
+    "receivedImage": "Received image",
+    "pasteAnswer": "Paste the answer from your AI app",
+    "import": "Import",
+    "resend": "Send again",
+    "hideRequest": "Hide request",
+    "showRequest": "Show request",
+    "name": "AI task request",
+    "kind": {
+      "document": "Document",
+      "activity": "Activity",
+      "response": "Response",
+      "syllabus": "Syllabus",
+      "form": "Form",
+      "image": "Image",
+      "research": "Web research"
+    },
+    "formType": {
+      "timetable": "Timetable form",
+      "syllabus": "Syllabus form",
+      "print": "Print form"
+    },
+    "newForm": {
+      "timetable": "New timetable form",
+      "syllabus": "New syllabus form",
+      "print": "New print form"
+    },
+    "revise": "Revise",
+    "item": {
+      "response": "Write this response",
+      "openActivity": "Open activity",
+      "syllabus": "Write syllabus",
+      "openCourse": "Open course",
+      "reviseForm": "Revise this form",
+      "reviseScreen": "Revise this screen",
+      "openDocActivity": "Open document or activity",
+      "newDocument": "New document",
+      "newActivity": "New activity",
+      "asFile": "Delivered as a file",
+      "withSources": "With sources"
+    },
+    "chipOnTitle": "Your next message becomes an AI task request instead of being answered by Alter. Click to turn off.",
+    "chipTitle": "Send work to your AI app and bring the answer back.",
+    "menuTitle": "Work for the AI",
+    "reviseWithAi": "Revise with AI"
+  },
+  "answer": {
+    "responsePreview": "Response preview",
+    "openFull": "Open full view",
+    "selectText": "Select text",
+    "getXlsx": "Download as Excel",
+    "getDocx": "Download as Word",
+    "savePdf": "Save as PDF",
+    "menuAria": "Answer menu: copy and download",
+    "copyDownload": "Copy / download",
+    "selectHint": "Long-press to select text, then copy.",
+    "done": "Done",
+    "barAria": "Copy or download the answer",
+    "copyFormatted": "Copy the answer with its formatting",
+    "insertTitle": "Insert at the editor selection (or at the cursor)",
+    "inserted": "Inserted",
+    "insert": "Insert",
+    "docxTitle": "Download as a Word document (.docx)",
+    "making": "Creating…",
+    "xlsxTitle": "Download the table as Excel (.xlsx)",
+    "excel": "Excel",
+    "printTitle": "Choose “Save as PDF” in the print dialog",
+    "copyFailedSelect": "Couldn't copy. Use Select text and copy it by hand.",
+    "fileMaking": {
+      "docx": "Creating the Word file…",
+      "xlsx": "Creating the Excel file…"
+    },
+    "fileDone": {
+      "docx": "Word file downloaded",
+      "xlsx": "Excel file downloaded"
+    },
+    "fileFailed": "Couldn't create the file.",
+    "closeMenu": "Close menu",
+    "namedMenu": "{{title}} menu",
+    "menu": "Answer menu"
+  },
+  "plan": {
+    "task": "Task",
+    "place": "Place",
+    "sources": "Sources",
+    "missing": "Missing"
+  },
+  "ask": {
+    "multiple": "You can pick more than one",
+    "changePlace": "Change place",
+    "typeOwn": "Type your own"
+  },
+  "confirm": {
+    "irreversible": "Can't be undone",
+    "irreversibleSuffix": " · Can't be undone"
+  },
+  "draft": {
+    "documentDraft": "Document draft",
+    "refine": "Refine existing text",
+    "writeNew": "Write new",
+    "charCount": "{{n}} chars",
+    "notSaved": "Not saved · download to keep",
+    "more": "More for {{title}}",
+    "noRows": "No rows.",
+    "kind": {
+      "table": "Table",
+      "course": "Course",
+      "evaluation": "Grading",
+      "record": "Record",
+      "check": "Check",
+      "response": "Response",
+      "form": "Form",
+      "activity": "Activity"
+    },
+    "resultFile": "Alter result",
+    "fullscreen": "{{title}} full screen"
+  },
+  "destination": {
+    "failed": {
+      "activity": "Couldn't load boards. Open “New activity” under Board → Activities, then apply again.",
+      "document": "Couldn't load boards. Open “New post” under Board → Activities, then apply again."
+    },
+    "finding": "Finding a board for this draft…",
+    "none": "No board can take this draft. Create a board first, then ask again.",
+    "where": "Destination:",
+    "boardAria": "Board for the draft",
+    "pick": "Choose a board",
+    "unnamed": "Untitled board",
+    "go": {
+      "activity": "Go to New activity and fill",
+      "document": "Go to New post and fill"
+    }
+  },
+  "image": {
+    "generated": "Generated image",
+    "enlargeNamed": "Enlarge {{alt}}",
+    "badge": "Image",
+    "newlyMade": "Newly created image",
+    "enlarge": "Enlarge"
+  },
+  "guide": {
+    "shortcuts": "Shortcuts",
+    "pickNamed": "Select {{title}}",
+    "loading": "Loading guidelines..."
+  },
+  "mode": {
+    "aria": "Conversation mode"
+  },
+  "tasks": {
+    "stopFailed": "Couldn't stop the task.",
+    "open": "Tasks in progress {{n}}",
+    "multiStep": "Multi-step task",
+    "progress": "{{done}}/{{total}} done",
+    "next": " · Next: {{purpose}}",
+    "awaiting": " · Needs approval: {{purpose}} (press the confirmation card to continue)",
+    "viewCard": "View card",
+    "resume": "Continue",
+    "stop": "Stop"
+  },
+  "outcome": {
+    "pendingCard": "Not saved yet. Press the “{{card}}” card to apply it.",
+    "pending": "Not saved yet. Press the card to apply it.",
+    "unsaved": "Nothing was saved by this request."
+  },
+  "prep": {
+    "showHint": "Show description",
+    "usageGuide": "How to use"
+  },
+  "save": {
+    "recheckFailed": "Couldn't check again.",
+    "unconfirmed": "Unconfirmed: couldn't verify that what was saved went in as written.",
+    "checking": "Checking…",
+    "recheck": "Check again",
+    "undo": "Undo"
+  },
+  "setup": {
+    "settings": "Settings",
+    "startedAria": "{{text}}, started with these settings. Show details",
+    "thisScreen": "This screen",
+    "namedSettings": "{{title}} settings",
+    "justAsk": "Just ask instead"
+  },
+  "steps": {
+    "working": "Working · {{n}} steps",
+    "aria": "Alter task progress",
+    "thinking": "Thinking · {{n}} steps"
+  }
 }

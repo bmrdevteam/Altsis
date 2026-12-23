@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "../Alter.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
 import CardChoice from "./CardChoice";
@@ -25,10 +26,10 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
           <div className={style.confirmDetailTitle}>
             {details.length > 1 ? `${index + 1}. ` : ""}
             {group.title || ""}
-            {group.danger ? " · 되돌릴 수 없음" : ""}
+            {group.danger ? i18n.t("alter:confirm.irreversibleSuffix") : ""}
           </div>
         ) : group.danger ? (
-          <div className={style.confirmDetailTitle}>되돌릴 수 없음</div>
+          <div className={style.confirmDetailTitle}>{i18n.t("alter:confirm.irreversible")}</div>
         ) : null}
         <table className={style.confirmDetailTable}>
           <tbody>
