@@ -4,6 +4,7 @@
  * - 드라이브: 사용자가 파일 고르기 창에서 고른 파일만 Alter가 읽는다.
  * 토큰은 서버에 암호화해 두고, 화면에는 파일 고르기 창을 열 때만 짧은 토큰이 온다. 학원 소유자가 켜야 쓸 수 있다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Svg from "assets/svg/Svg";
@@ -13,7 +14,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { TGoogleCalendarConnection, TGoogleDriveConnection } from "types/alterConnections";
 import { connectionDetail, driveFileKind, takeGoogleReturn } from "./connectionSettingsModel";
 import { pickGoogleDriveFiles } from "./googleDrivePicker";
-import { particle } from "utils/koParticle";
+import { finalConsonant } from "utils/koParticle";
 
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
@@ -22,7 +23,7 @@ const errorMessage = (err: any, fallback: string) =>
 const ConnectionBadge = ({ connected, known }: { connected: boolean; known: boolean }) =>
   known ? (
     <span className={`${style.alter_badge} ${connected ? style.alter_badge_on : style.alter_badge_off}`}>
-      {connected ? "연결됨" : "연결 안 됨"}
+      {connected ? i18n.t("settings:conn.connected") : i18n.t("settings:conn.notConnected")}
     </span>
   ) : null;
 
@@ -51,7 +52,7 @@ const ConnectionSettings = () => {
     else if (back) setError(back.text);
     if (returned) setSearchParams({ tab: "connections" }, { replace: true });
     if (isStudent) return;
-    load().catch((err) => setError(errorMessage(err, "연결 상태를 불러오지 못했습니다.")));
+    load().catch((err) => setError(errorMessage(err, i18n.t("settings:conn.loadFailed"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent]);
 
@@ -63,22 +64,22 @@ const ConnectionSettings = () => {
       const { url } = await AlterConnectionAPI.CGoogleConnectStart();
       window.location.assign(url);
     } catch (err) {
-      setError(errorMessage(err, "연결을 시작하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.startFailed")));
       setBusy(false);
     }
   };
 
   const disconnect = async () => {
-    if (!window.confirm("구글 캘린더 연결을 끊을까요? Alter가 더 이상 구글 일정을 읽거나 넣지 않습니다.")) return;
+    if (!window.confirm(i18n.t("settings:conn.calendar.confirmOff"))) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await AlterConnectionAPI.DGoogleConnection();
-      setNotice("구글 캘린더 연결을 끊었습니다.");
+      setNotice(i18n.t("settings:conn.calendar.off"));
       await load();
     } catch (err) {
-      setError(errorMessage(err, "연결을 끊지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.disconnectFailed")));
     } finally {
       setBusy(false);
     }
@@ -92,22 +93,22 @@ const ConnectionSettings = () => {
       const { url } = await AlterConnectionAPI.CGoogleDriveConnectStart();
       window.location.assign(url);
     } catch (err) {
-      setError(errorMessage(err, "연결을 시작하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.startFailed")));
       setBusy(false);
     }
   };
 
   const disconnectDrive = async () => {
-    if (!window.confirm("구글 드라이브 연결을 끊을까요? 고른 파일 목록도 지우고, Alter가 더 이상 드라이브 파일을 읽지 않습니다.")) return;
+    if (!window.confirm(i18n.t("settings:conn.drive.confirmOff"))) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await AlterConnectionAPI.DGoogleDriveConnection();
-      setNotice("구글 드라이브 연결을 끊었습니다.");
+      setNotice(i18n.t("settings:conn.drive.off"));
       await load();
     } catch (err) {
-      setError(errorMessage(err, "연결을 끊지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.disconnectFailed")));
     } finally {
       setBusy(false);
     }
@@ -121,7 +122,7 @@ const ConnectionSettings = () => {
     try {
       const room = Math.max(0, drive.fileLimit - drive.files.length);
       if (room === 0) {
-        setError(`고른 파일은 ${drive.fileLimit}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.`);
+        setError(i18n.t("settings:conn.drive.full", { n: drive.fileLimit }));
         return;
       }
       const session = await AlterConnectionAPI.CGoogleDrivePicker();
@@ -131,18 +132,18 @@ const ConnectionSettings = () => {
       setDrive({ ...drive, files: out.files });
       setNotice(
         out.skipped
-          ? `파일 ${out.added}개를 더했습니다. ${out.skipped}개는 열 수 없어 빼었습니다.`
-          : `파일 ${out.added}개를 더했습니다.`,
+          ? i18n.t("settings:conn.drive.addedSkipped", { added: out.added, skipped: out.skipped })
+          : i18n.t("settings:conn.drive.added", { added: out.added }),
       );
     } catch (err) {
-      setError(errorMessage(err, "파일을 고르지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.drive.pickFailed")));
     } finally {
       setBusy(false);
     }
   };
 
   const removeFile = async (fileId: string, name: string) => {
-    if (!drive || !window.confirm(`「${name}」${particle(name, "을/를")} 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.`)) return;
+    if (!drive || !window.confirm(i18n.t(finalConsonant(name) ? "settings:conn.drive.removeConfirmEul" : "settings:conn.drive.removeConfirmReul", { name }))) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -150,7 +151,7 @@ const ConnectionSettings = () => {
       const out = await AlterConnectionAPI.DGoogleDriveFile({ fileId });
       setDrive({ ...drive, files: out.files });
     } catch (err) {
-      setError(errorMessage(err, "파일을 빼지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:conn.drive.removeFailed")));
     } finally {
       setBusy(false);
     }
@@ -159,7 +160,7 @@ const ConnectionSettings = () => {
   if (isStudent) {
     return (
       <div className={style.settings_container}>
-        <p className={style.alter_empty}>구글 연결은 선생님과 학교 관리자만 쓸 수 있습니다.</p>
+        <p className={style.alter_empty}>{i18n.t("settings:conn.teachersOnly")}</p>
       </div>
     );
   }
@@ -170,8 +171,7 @@ const ConnectionSettings = () => {
   return (
     <div className={style.settings_container}>
       <p className={style.alter_intro}>
-        내 구글 캘린더와 구글 드라이브를 Alter에 연결할 수 있습니다. 연결 정보는 서버에 암호화해 두며,
-        언제든 여기서 끊거나 구글 계정 설정에서 권한을 거둘 수 있습니다.
+        {i18n.t("settings:conn.intro")}
       </p>
       {error ? (
         <p className={style.routine_error} role="alert">
@@ -184,26 +184,25 @@ const ConnectionSettings = () => {
         </p>
       ) : null}
 
-      <div className={style.routine_card} aria-label="구글 캘린더">
+      <div className={style.routine_card} aria-label={i18n.t("settings:conn.calendar.name")}>
         <div className={style.alter_item_head}>
           <span className={style.alter_service_icon} aria-hidden>
             <Svg type="eventCalendar" width="20px" height="20px" />
           </span>
-          <strong className={style.alter_item_title}>구글 캘린더</strong>
+          <strong className={style.alter_item_title}>{i18n.t("settings:conn.calendar.name")}</strong>
           <ConnectionBadge connected={!!google?.connected} known={!!google} />
         </div>
         <p className={style.routine_help}>
-          Alter가 구글 일정을 함께 보고 답하고, 확인 카드를 누르면 구글 캘린더에 일정을 넣습니다. 다른
-          사람을 초대하거나 일정을 지우지는 않습니다.
+          {i18n.t("settings:conn.calendar.help")}
         </p>
         {google && !google.enabled ? (
           <p className={style.alter_note} role="note">
-            이 학원은 구글 캘린더 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.
+            {i18n.t("settings:conn.calendar.disabled")}
           </p>
         ) : null}
         {google && google.enabled && !google.configured ? (
           <p className={style.alter_note} role="note">
-            이 서버에는 구글 연결 설정이 없습니다. 운영자에게 문의해 주세요.
+            {i18n.t("settings:conn.calendar.notConfigured")}
           </p>
         ) : null}
         {google?.connected ? (
@@ -217,7 +216,7 @@ const ConnectionSettings = () => {
               onClick={() => void disconnect()}
               disabled={busy}
             >
-              연결 끊기
+              {i18n.t("settings:conn.disconnect")}
             </button>
           ) : (
             <button
@@ -226,33 +225,31 @@ const ConnectionSettings = () => {
               onClick={() => void connect()}
               disabled={busy || !canConnect}
             >
-              구글 캘린더 연결
+              {i18n.t("settings:conn.calendar.connect")}
             </button>
           )}
         </div>
       </div>
 
-      <div className={style.routine_card} aria-label="구글 드라이브">
+      <div className={style.routine_card} aria-label={i18n.t("settings:conn.drive.name")}>
         <div className={style.alter_item_head}>
           <span className={style.alter_service_icon} aria-hidden>
             <Svg type="file" width="20px" height="20px" />
           </span>
-          <strong className={style.alter_item_title}>구글 드라이브</strong>
+          <strong className={style.alter_item_title}>{i18n.t("settings:conn.drive.name")}</strong>
           <ConnectionBadge connected={!!drive?.connected} known={!!drive} />
         </div>
         <p className={style.routine_help}>
-          「파일 고르기」로 고른 파일만 Alter가 읽습니다(최대 {drive?.fileLimit ?? 20}개). 드라이브 전체를
-          보거나, 파일을 고치거나 지우거나 공유하지 않습니다. 구글 문서·시트·프레젠테이션과 텍스트 파일을 읽을 수
-          있습니다.
+          {i18n.t("settings:conn.drive.help", { n: drive?.fileLimit ?? 20 })}
         </p>
         {drive && !drive.enabled ? (
           <p className={style.alter_note} role="note">
-            이 학원은 구글 드라이브 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.
+            {i18n.t("settings:conn.drive.disabled")}
           </p>
         ) : null}
         {drive && drive.enabled && !drive.configured ? (
           <p className={style.alter_note} role="note">
-            이 서버에는 구글 드라이브 연결 설정이 없습니다. 운영자에게 문의해 주세요.
+            {i18n.t("settings:conn.drive.notConfigured")}
           </p>
         ) : null}
         {drive?.connected ? (
@@ -260,28 +257,28 @@ const ConnectionSettings = () => {
         ) : null}
         {drive?.connected ? (
           drive.files.length ? (
-            <ul className={style.alter_files} aria-label="고른 파일">
+            <ul className={style.alter_files} aria-label={i18n.t("settings:conn.drive.filesAria")}>
               {drive.files.map((file) => (
                 <li key={file.fileId}>
                   <span className={style.alter_file_name}>{file.name || file.fileId}</span>
                   <span className={style.alter_meta}>
                     {driveFileKind(file.mimeType)}
-                    {file.readable ? "" : " · Alter가 읽지 못하는 형식"}
+                    {file.readable ? "" : i18n.t("settings:conn.drive.unreadable")}
                   </span>
                   <button
                     type="button"
                     className={`${style.btn_text} ${style.btn_danger}`}
                     onClick={() => void removeFile(file.fileId, file.name || file.fileId)}
                     disabled={busy}
-                    aria-label={`${file.name || file.fileId} 빼기`}
+                    aria-label={i18n.t("settings:conn.drive.removeAria", { name: file.name || file.fileId })}
                   >
-                    빼기
+                    {i18n.t("settings:conn.drive.remove")}
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className={style.alter_empty}>아직 고른 파일이 없습니다.</p>
+            <p className={style.alter_empty}>{i18n.t("settings:conn.drive.empty")}</p>
           )
         ) : null}
         <div className={style.routine_actions}>
@@ -293,7 +290,7 @@ const ConnectionSettings = () => {
                 onClick={() => void pickFiles()}
                 disabled={busy || !drive.enabled}
               >
-                파일 고르기
+                {i18n.t("settings:conn.drive.pick")}
               </button>
               <button
                 type="button"
@@ -301,7 +298,7 @@ const ConnectionSettings = () => {
                 onClick={() => void disconnectDrive()}
                 disabled={busy}
               >
-                연결 끊기
+                {i18n.t("settings:conn.disconnect")}
               </button>
             </>
           ) : (
@@ -311,7 +308,7 @@ const ConnectionSettings = () => {
               onClick={() => void connectDrive()}
               disabled={busy || !canConnectDrive}
             >
-              구글 드라이브 연결
+              {i18n.t("settings:conn.drive.connect")}
             </button>
           )}
         </div>

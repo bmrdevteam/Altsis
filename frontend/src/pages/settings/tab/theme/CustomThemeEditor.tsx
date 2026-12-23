@@ -1,3 +1,4 @@
+import i18n from "../../../../i18n";
 import { useEffect, useMemo, useState } from "react";
 import ColorPicker from "../../../../components/colorPicker/ColorPicker";
 import {
@@ -21,54 +22,52 @@ import { SaveStatus } from "./useThemeAutoSave";
 
 type EditorMode = "simple" | "detail";
 
-const baseOptions: { value: ThemeBase; label: string }[] = [
-  { value: "light", label: "밝게" },
-  { value: "dark", label: "어둡게" },
+const baseOptions = (): { value: ThemeBase; label: string }[] => [
+  { value: "light", label: i18n.t("settings:theme.editor.base.light") },
+  { value: "dark", label: i18n.t("settings:theme.editor.base.dark") },
 ];
 
-const tintOptions: { value: ThemeTint; label: string }[] = [
-  { value: "soft", label: "은은하게" },
-  { value: "normal", label: "보통" },
-  { value: "strong", label: "진하게" },
+const tintOptions = (): { value: ThemeTint; label: string }[] => [
+  { value: "soft", label: i18n.t("settings:theme.editor.tint.soft") },
+  { value: "normal", label: i18n.t("settings:theme.editor.tint.normal") },
+  { value: "strong", label: i18n.t("settings:theme.editor.tint.strong") },
 ];
 
-const detailGroups: {
+const detailGroups = (): {
   title: string;
   fields: { key: keyof CustomThemeColors; label: string; hint: string }[];
-}[] = [
+}[] => [
   {
-    title: "바탕",
+    title: i18n.t("settings:theme.editor.group.surface"),
     fields: [
-      { key: "backgroundColor", label: "배경", hint: "페이지 전체 바탕" },
+      { key: "backgroundColor", label: i18n.t("settings:theme.editor.field.backgroundColor.label"), hint: i18n.t("settings:theme.editor.field.backgroundColor.hint") },
       {
         key: "componentColor",
-        label: "카드·패널",
-        hint: "카드·사이드바·입력칸",
+        label: i18n.t("settings:theme.editor.field.componentColor.label"), hint: i18n.t("settings:theme.editor.field.componentColor.hint"),
       },
     ],
   },
   {
-    title: "글자",
+    title: i18n.t("settings:theme.editor.group.text"),
     fields: [
-      { key: "textColor", label: "글자·아이콘", hint: "제목·본문·메뉴 대부분" },
+      { key: "textColor", label: i18n.t("settings:theme.editor.field.textColor.label"), hint: i18n.t("settings:theme.editor.field.textColor.hint") },
     ],
   },
   {
-    title: "강조",
+    title: i18n.t("settings:theme.editor.group.emphasis"),
     fields: [
-      { key: "primaryColor", label: "주 색상", hint: "버튼·포커스 테두리" },
+      { key: "primaryColor", label: i18n.t("settings:theme.editor.field.primaryColor.label"), hint: i18n.t("settings:theme.editor.field.primaryColor.hint") },
       {
         key: "accentColor",
-        label: "하이라이트",
-        hint: "링크·선택·체크·진행 막대",
+        label: i18n.t("settings:theme.editor.field.accentColor.label"), hint: i18n.t("settings:theme.editor.field.accentColor.hint"),
       },
     ],
   },
   {
-    title: "상태",
+    title: i18n.t("settings:theme.editor.group.status"),
     fields: [
-      { key: "successColor", label: "성공", hint: "완료·성공 표시" },
-      { key: "errorColor", label: "오류", hint: "오류·경고 표시" },
+      { key: "successColor", label: i18n.t("settings:theme.editor.field.successColor.label"), hint: i18n.t("settings:theme.editor.field.successColor.hint") },
+      { key: "errorColor", label: i18n.t("settings:theme.editor.field.errorColor.label"), hint: i18n.t("settings:theme.editor.field.errorColor.hint") },
     ],
   },
 ];
@@ -128,7 +127,7 @@ const CustomThemeEditor = ({
     onChange({ colors: { ...theme.colors, [key]: value }, recipe: null });
 
   return (
-    <section className={themeStyle.customEditor} aria-label="테마 편집">
+    <section className={themeStyle.customEditor} aria-label={i18n.t("settings:theme.editor.aria")}>
       <div className={themeStyle.editorHeader}>
         <input
           className={themeStyle.nameInput}
@@ -143,7 +142,7 @@ const CustomThemeEditor = ({
               e.currentTarget.blur();
             }
           }}
-          aria-label="테마 이름"
+          aria-label={i18n.t("settings:theme.editor.nameAria")}
         />
         <div className={themeStyle.editorTools}>
           <SaveIndicator status={saveStatus} onRetry={onRetrySave} />
@@ -152,18 +151,18 @@ const CustomThemeEditor = ({
             className={themeStyle.ghostBtn}
             onClick={onDuplicate}
             disabled={!canDuplicate}
-            title={canDuplicate ? undefined : "테마를 더 만들 수 없습니다"}
+            title={canDuplicate ? undefined : i18n.t("settings:theme.editor.cannotAdd")}
           >
-            복제
+            {i18n.t("settings:theme.editor.duplicate")}
           </button>
           <button
             type="button"
             className={`${themeStyle.ghostBtn} ${themeStyle.dangerBtn}`}
             onClick={onDelete}
             disabled={!canDelete}
-            title={canDelete ? undefined : "테마는 하나 이상 있어야 합니다"}
+            title={canDelete ? undefined : i18n.t("settings:theme.editor.needOne")}
           >
-            삭제
+            {i18n.t("settings:theme.editor.delete")}
           </button>
         </div>
       </div>
@@ -178,7 +177,7 @@ const CustomThemeEditor = ({
           className={mode === "simple" ? themeStyle.modeTabActive : ""}
           onClick={() => setMode("simple")}
         >
-          간단하게
+          {i18n.t("settings:theme.editor.simple")}
         </button>
         <button
           type="button"
@@ -187,7 +186,7 @@ const CustomThemeEditor = ({
           className={mode === "detail" ? themeStyle.modeTabActive : ""}
           onClick={() => setMode("detail")}
         >
-          세부 조정
+          {i18n.t("settings:theme.editor.detail")}
         </button>
       </div>
 
@@ -195,17 +194,16 @@ const CustomThemeEditor = ({
         <div className={themeStyle.simpleEditor}>
           {!theme.recipe && (
             <p className={themeStyle.roleHint}>
-              세부 조정한 색이 있어요. 여기서 고르면 7가지 색이 다시
-              만들어집니다.
+              {i18n.t("settings:theme.editor.detailNote")}
             </p>
           )}
 
           <div className={themeStyle.stepRow}>
-            <span className={themeStyle.stepLabel}>1. 대표 색</span>
+            <span className={themeStyle.stepLabel}>{i18n.t("settings:theme.editor.step1")}</span>
             <div
               className={themeStyle.swatchRow}
               role="radiogroup"
-              aria-label="대표 색"
+              aria-label={i18n.t("settings:theme.editor.primaryAria")}
             >
               {QUICK_PRIMARY_COLORS.map((c) => (
                 <button
@@ -223,7 +221,7 @@ const CustomThemeEditor = ({
                   onClick={() => regenerate(c, recipe)}
                 />
               ))}
-              <div className={themeStyle.swatchCustom} title="다른 색 고르기">
+              <div className={themeStyle.swatchCustom} title={i18n.t("settings:theme.editor.otherColor")}>
                 <ColorPicker
                   value={theme.colors.primaryColor}
                   onChange={(c) => regenerate(c, recipe)}
@@ -233,10 +231,10 @@ const CustomThemeEditor = ({
           </div>
 
           <div className={themeStyle.stepRow}>
-            <span className={themeStyle.stepLabel}>2. 바탕</span>
+            <span className={themeStyle.stepLabel}>{i18n.t("settings:theme.editor.step2")}</span>
             <Segmented
-              label="바탕 밝기"
-              options={baseOptions}
+              label={i18n.t("settings:theme.editor.baseAria")}
+              options={baseOptions()}
               value={theme.recipe?.base}
               onSelect={(base) =>
                 regenerate(theme.colors.primaryColor, { ...recipe, base })
@@ -245,10 +243,10 @@ const CustomThemeEditor = ({
           </div>
 
           <div className={themeStyle.stepRow}>
-            <span className={themeStyle.stepLabel}>3. 색감</span>
+            <span className={themeStyle.stepLabel}>{i18n.t("settings:theme.editor.step3")}</span>
             <Segmented
-              label="색감 세기"
-              options={tintOptions}
+              label={i18n.t("settings:theme.editor.tintAria")}
+              options={tintOptions()}
               value={theme.recipe?.tint}
               onSelect={(tint) =>
                 regenerate(theme.colors.primaryColor, { ...recipe, tint })
@@ -258,7 +256,7 @@ const CustomThemeEditor = ({
         </div>
       ) : (
         <div className={themeStyle.detailEditor}>
-          {detailGroups.map((group) => (
+          {detailGroups().map((group) => (
             <div key={group.title} className={themeStyle.detailGroup}>
               <div className={themeStyle.detailGroupTitle}>{group.title}</div>
               {group.fields.map((field) => (
@@ -290,8 +288,8 @@ const CustomThemeEditor = ({
         <div className={themeStyle.readabilityHead}>
           <span>
             {failing.length
-              ? `읽기 어려운 곳이 ${failing.length}군데 있어요`
-              : "글자가 잘 읽히는 테마예요"}
+              ? i18n.t("settings:theme.editor.failing", { n: failing.length })
+              : i18n.t("settings:theme.editor.readable")}
           </span>
           {failing.length > 0 && (
             <button
@@ -299,7 +297,7 @@ const CustomThemeEditor = ({
               className={themeStyle.fixBtn}
               onClick={() => onChange({ colors: makeReadable(theme.colors) })}
             >
-              자동으로 고치기
+              {i18n.t("settings:theme.editor.autoFix")}
             </button>
           )}
         </div>
@@ -309,7 +307,7 @@ const CustomThemeEditor = ({
               <span aria-hidden>{c.ok ? "✓" : "!"}</span>
               {c.label}
               <span className={themeStyle.checkRatio}>
-                {c.ratio.toFixed(1)} : 1 (기준 {c.min})
+                {i18n.t("settings:theme.editor.ratio", { ratio: c.ratio.toFixed(1), min: c.min })}
               </span>
             </li>
           ))}
@@ -360,16 +358,16 @@ function SaveIndicator({
   if (status === "error") {
     return (
       <span className={themeStyle.saveError} role="status">
-        저장하지 못했어요
+        {i18n.t("settings:theme.editor.saveFailed")}
         <button type="button" onClick={onRetry}>
-          다시 시도
+          {i18n.t("settings:theme.editor.retry")}
         </button>
       </span>
     );
   }
   return (
     <span className={themeStyle.saveState} role="status">
-      {status === "saving" ? "저장 중…" : "자동 저장됨"}
+      {status === "saving" ? i18n.t("settings:theme.editor.saving") : i18n.t("settings:theme.editor.autoSaved")}
     </span>
   );
 }

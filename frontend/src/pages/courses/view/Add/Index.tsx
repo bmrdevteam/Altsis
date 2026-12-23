@@ -28,6 +28,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -52,6 +53,7 @@ import SubjectSelect from "pages/courses/view/_components/SubjectSelect";
 import CourseCoverImagePopup from "pages/courses/view/CourseCoverImagePopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
+import { courseDraftAlterFields, courseDraftAlterLabel } from "pages/courses/courseAlterText";
 import { applyCourseBasics } from "utils/courseBasicsDraft";
 
 type Props = {};
@@ -91,7 +93,7 @@ const CourseAdd = (props: Props) => {
 
   const [pastePopupActive, setPastePopupActive] = useState<boolean>(false);
   useRegisterAlterSyllabus({
-    label: courseTitle ? `수업 개설 · ${courseTitle}` : "수업 개설",
+    label: courseDraftAlterLabel("add", courseTitle),
     subject: courseSubject,
     classTitle: courseTitle,
     getCurrentInfo: () => courseMoreInfo.current || {},
@@ -99,13 +101,7 @@ const CourseAdd = (props: Props) => {
       courseMoreInfo.current = next;
       setInfoRevision((n) => n + 1);
     },
-    getBasics: () => ({
-      수업명: courseTitle,
-      학점: coursePoint,
-      "강의실": courseClassroom,
-      "수업 시간": courseTime.map((t) => t.label).join(", "),
-      수강정원: courseLimit,
-    }),
+    getBasics: () => courseDraftAlterFields({ title: courseTitle, point: coursePoint, classroom: courseClassroom, time: courseTime, limit: courseLimit }),
     formSyllabus: currentSeason?.formSyllabus,
     onApplyBasics: (b) => { const done = applyCourseBasics(b, { subjects: currentSeason?.subjects?.data, setTitle: setCourseTitle, setSubject: setCourseSubject, setLimit: setCourseLimit }); setInfoRevision((n) => n + 1); return done; }, // 칸들은 defaultValue라 key를 바꿔 새 값으로 다시 그린다(#907)
   });
@@ -115,7 +111,7 @@ const CourseAdd = (props: Props) => {
   const createdRef = useRef(false);
   useLeaveGuard(isDirty);
   const pasteSyllabus = (syllabus: string) => {
-    if (isDirty() && !window.confirm("써 둔 내용을 불러온 강의계획서로 바꿀까요?")) return;
+    if (isDirty() && !window.confirm(i18n.t("courses:draft.confirmPaste"))) return;
     SyllabusAPI.RSyllabus({ params: { _id: syllabus } })
       .then(({ syllabus }) => {
         setIsLoading(true);
@@ -194,7 +190,7 @@ const CourseAdd = (props: Props) => {
     <>
       <div className={style.section}>
         <div className={style.design_form}>
-          <div className={style.title}>수업 개설</div>
+          <div className={style.title}>{i18n.t("courses:draft.addTitle")}</div>
           <div
             style={{
               flex: "auto",
@@ -209,7 +205,7 @@ const CourseAdd = (props: Props) => {
               onClick={() => {
                 setPastePopupActive(true);
               }}
-              title={"강의계획서 불러오기"}
+              title={i18n.t("courses:draft.load")}
               style={{ display: "flex", gap: "4px", cursor: "pointer" }}
             >
               <Svg type="paste" width="20px" height="20px" />
@@ -225,7 +221,7 @@ const CourseAdd = (props: Props) => {
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
             <Input
               key={`title-${infoRevision}`} appearence="flat"
-              label="수업명"
+              label={i18n.t("courses:meta.classTitle")}
               required={true}
               onChange={(e: any) => {
                 setCourseTitle(e.target.value);
@@ -238,7 +234,7 @@ const CourseAdd = (props: Props) => {
             type="ghost"
             onClick={() => setCoverImagePopupActive(true)}
           >
-            커버 이미지 설정
+            {i18n.t("courses:cover.title")}
           </Button>
           <div
             style={{
@@ -250,7 +246,7 @@ const CourseAdd = (props: Props) => {
           >
             <Input
               appearence="flat"
-              label="작성자"
+              label={i18n.t("courses:draft.author")}
               required={true}
               disabled
               defaultValue={`${currentUser?.userName}(${currentUser?.userId})`}
@@ -258,7 +254,7 @@ const CourseAdd = (props: Props) => {
             <Input
               key={"mentor-" + JSON.stringify(courseMentorList)}
               appearence="flat"
-              label="교사"
+              label={i18n.t("courses:meta.teacher")}
               required
               defaultValue={_.join(
                 courseMentorList.map(
@@ -274,7 +270,7 @@ const CourseAdd = (props: Props) => {
                 setMentorSelectPopupActive(true);
               }}
             >
-              수정
+              {i18n.t("courses:c.edit")}
             </Button>
           </div>
 
@@ -285,14 +281,14 @@ const CourseAdd = (props: Props) => {
               setTimeSelectPopupActive(true);
             }}
           >
-            강의실 및 시간 선택
+            {i18n.t("courses:draft.pickRoomTime")}
           </Button>
           <div>
             <div style={{ display: "flex", marginTop: "20px", gap: "24px" }}>
               <Input
                 key={"classroom-" + courseClassroom}
                 appearence="flat"
-                label="강의실"
+                label={i18n.t("courses:meta.classroom")}
                 defaultValue={courseClassroom}
                 required={true}
                 disabled
@@ -306,7 +302,7 @@ const CourseAdd = (props: Props) => {
                   )
                 }
                 appearence="flat"
-                label="시간"
+                label={i18n.t("courses:meta.time")}
                 defaultValue={_.join(
                   courseTime.map((timeBlock) => timeBlock.label),
                   ", "
@@ -318,7 +314,7 @@ const CourseAdd = (props: Props) => {
               <Input
                 type="number"
                 appearence="flat"
-                label="학점"
+                label={i18n.t("courses:meta.point")}
                 required={true}
                 onChange={(e: any) => {
                   setCoursePoint(e.target.value);
@@ -329,7 +325,7 @@ const CourseAdd = (props: Props) => {
               <Input
                 type="number"
                 appearence="flat"
-                label="수강정원"
+                label={i18n.t("courses:meta.limit")}
                 required={true}
                 onChange={(e: any) => {
                   setCourseLimit(e.target.value);
@@ -359,21 +355,21 @@ const CourseAdd = (props: Props) => {
                 return Number.isInteger(num) && num >= 0;
               }
               if (!courseSubject || courseSubject.includes("")) {
-                alert("교과목을 입력해주세요.");
+                alert(i18n.t("courses:draft.needSubject"));
               } else if (!courseTitle || courseTitle === "") {
-                alert("제목을 입력해주세요.");
+                alert(i18n.t("courses:draft.needTitle"));
               } else if (courseMentorList.length === 0) {
-                alert("교사를 선택해주세요.");
+                alert(i18n.t("courses:draft.needTeacher"));
               } else if (courseTime.length === 0) {
-                alert("시간을 선택해주세요.");
+                alert(i18n.t("courses:draft.needTime"));
               } else if (!isPositiveInteger(coursePoint)) {
-                alert("학점을 0 또는 양수로 입력해주세요.");
+                alert(i18n.t("courses:draft.badPoint"));
               } else if (!isPositiveInteger(courseLimit)) {
-                alert("수강정원을 0 또는 양수로 입력해주세요.");
+                alert(i18n.t("courses:draft.badLimit"));
               } else submit();
             }}
           >
-            생성
+            {i18n.t("courses:draft.create")}
           </Button>
 
           <Button
@@ -381,7 +377,7 @@ const CourseAdd = (props: Props) => {
             type="ghost"
             onClick={() => navigate("/courses")}
           >
-            취소
+            {i18n.t("courses:c.cancel")}
           </Button>
         </div>
       </div>

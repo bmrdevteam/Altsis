@@ -2,6 +2,8 @@
  * 선생님 예약 실행. 학생은 만들 수 없다.
  */
 
+import i18n from "i18n";
+import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -33,22 +35,14 @@ type ScheduleSpec = TAlterScheduleSpec;
 type Routine = TAlterSchedule;
 
 const EVENT_OPTIONS = [
-  { value: "approval_requested", label: "결재 요청" },
-  { value: "form_submitted", label: "양식 제출" },
-  { value: "form_posted", label: "양식 게시" },
-  { value: "calendar_created", label: "학교 일정" },
-  { value: "dm_received", label: "1:1 메시지" },
-];
+  { value: "approval_requested" },
+  { value: "form_submitted" },
+  { value: "form_posted" },
+  { value: "calendar_created" },
+  { value: "dm_received" },
+] as const;
 
-const WEEKDAYS = [
-  { value: 1, label: "월" },
-  { value: 2, label: "화" },
-  { value: 3, label: "수" },
-  { value: 4, label: "목" },
-  { value: 5, label: "금" },
-  { value: 6, label: "토" },
-  { value: 0, label: "일" },
-];
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((value) => ({ value }));
 
 const emptyForm = () => ({
   title: "",
@@ -104,7 +98,7 @@ const RoutineSettings = () => {
         if (data.limits) setLimits(data.limits);
       })
       .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "예약을 불러오지 못했습니다."));
+        if (!cancelled) setError(errorMessage(err, i18n.t("settings:routine.loadFailed")));
       });
     return () => {
       cancelled = true;
@@ -159,15 +153,15 @@ const RoutineSettings = () => {
     try {
       if (editing) {
         await AlterScheduleAPI.UAlterSchedule({ params: { id: editing }, data: scheduleBody() });
-        setNotice(rows.find((row) => row._id === editing)?.enabled === false ? "예약을 수정했습니다. 꺼져 있어 켜야 실행됩니다." : "예약을 수정했습니다."); // #2649
+        setNotice(rows.find((row) => row._id === editing)?.enabled === false ? i18n.t("settings:routine.updatedOff") : i18n.t("settings:routine.updated")); // #2649
       } else {
         await AlterScheduleAPI.CAlterSchedule({ data: scheduleBody() });
-        setNotice("예약을 저장했습니다.");
+        setNotice(i18n.t("settings:routine.saved"));
       }
       openForm(emptyForm(), null);
       await load();
     } catch (err) {
-      setError(errorMessage(err, "저장하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:act.saveFailed")));
     } finally {
       setBusy(false);
     }
@@ -180,12 +174,12 @@ const RoutineSettings = () => {
       await AlterScheduleAPI.UAlterSchedule({ params: { id: row._id }, data: { enabled: !row.enabled } });
       await load();
     } catch (err) {
-      setError(errorMessage(err, "상태를 바꾸지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:routine.toggleFailed")));
     }
   };
 
   const remove = async (row: Routine) => {
-    if (!window.confirm(`'${row.title}' 예약을 지울까요?`)) return;
+    if (!window.confirm(i18n.t("settings:routine.confirmDelete", { name: row.title }))) return;
     setError("");
     setNotice("");
     try {
@@ -193,7 +187,7 @@ const RoutineSettings = () => {
       if (editing === row._id) openForm(emptyForm(), null);
       await load();
     } catch (err) {
-      setError(errorMessage(err, "삭제하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:routine.deleteFailed")));
     }
   };
 
@@ -203,10 +197,10 @@ const RoutineSettings = () => {
     setBusy(true);
     try {
       await AlterScheduleAPI.CAlterScheduleRun({ params: { id: row._id }, data: { season: seasonId } });
-      setNotice("지금 실행했습니다. 결과는 알림과 Alter 대화에 남습니다.");
+      setNotice(i18n.t("settings:routine.ran"));
       await load();
     } catch (err) {
-      setError(errorMessage(err, "실행하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("settings:routine.runFailed")));
     } finally {
       setBusy(false);
     }
@@ -236,7 +230,7 @@ const RoutineSettings = () => {
   if (!seasonId) {
     return (
       <div className={style.settings_container}>
-        <p className={style.alter_empty}>학기를 선택한 뒤 예약을 만들 수 있습니다.</p>
+        <p className={style.alter_empty}>{i18n.t("settings:routine.pickSeason")}</p>
       </div>
     );
   }
@@ -251,17 +245,11 @@ const RoutineSettings = () => {
     <div className={style.settings_container}>
       {canManage ? (
         <p className={style.alter_intro}>
-          정한 시각이나 이벤트에 Alter가 선생님 계정으로 읽기만 합니다. 시각 예약은 내 학생 명단·평가·기록도
-          읽을 수 있고, 다른 사람이 보낸 글을 읽는 이벤트 예약은 할 일과 안내만 읽습니다. 결과는 나에게만
-          알립니다. 계정당 {limits.perUser}개까지이고 그중 이벤트 예약은 {limits.eventRoutines}개까지입니다.
-          반복은 최소 1시간이고, 이벤트 예약은 루틴당 하루 {limits.routineRunsPerDay}회, 계정당 하루{" "}
-          {limits.userEventRunsPerDay}회까지입니다.
-          실행에 쓴 토큰은 오늘 사용량에 포함됩니다.
+          {i18n.t("settings:routine.intro", { perUser: limits.perUser, eventRoutines: limits.eventRoutines, routineRuns: limits.routineRunsPerDay, userRuns: limits.userEventRunsPerDay })}
         </p>
       ) : rows.length > 0 ? (
         <p className={style.alter_intro}>
-          예전에 만든 예약은 끄거나 지울 수 있습니다. 새로 만들거나 지금 실행하는
-          것은 선생님만 할 수 있습니다.
+          {i18n.t("settings:routine.introStudent")}
         </p>
       ) : null}
       {error ? (
@@ -276,34 +264,34 @@ const RoutineSettings = () => {
       ) : null}
       {isStudent && rows.length === 0 ? (
         <p className={style.alter_empty}>
-          예약 실행은 선생님만 사용할 수 있습니다.
+          {i18n.t("settings:routine.teachersOnly")}
         </p>
       ) : null}
 
       {canManage ? (
       <div className={style.routine_card}>
         <div className={style.container_subtitle}>
-          {editing ? "예약 수정" : "새 예약"}
+          {editing ? i18n.t("settings:routine.editTitle") : i18n.t("settings:routine.newTitle")}
         </div>
         <label className={style.routine_label}>
-          이름
+          {i18n.t("settings:routine.name")}
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="월요일 할 일"
+            placeholder={i18n.t("settings:routine.namePlaceholder")}
           />
         </label>
         <label className={style.routine_label}>
-          실행할 내용
+          {i18n.t("settings:routine.prompt")}
           <textarea
             value={form.prompt}
             onChange={(e) => setForm({ ...form, prompt: e.target.value })}
-            placeholder="이번 주 할 일을 조회해서 정리해 줘"
+            placeholder={i18n.t("settings:routine.promptPlaceholder")}
             rows={3}
           />
         </label>
         <label className={style.routine_label}>
-          실행
+          {i18n.t("settings:routine.trigger")}
           <select
             value={form.trigger}
             onChange={(e) =>
@@ -313,18 +301,18 @@ const RoutineSettings = () => {
               })
             }
           >
-            <option value="time">시각</option>
-            <option value="event">이벤트</option>
+            <option value="time">{i18n.t("settings:routine.triggerTime")}</option>
+            <option value="event">{i18n.t("settings:routine.triggerEvent")}</option>
           </select>
         </label>
         {!schedulesOn ? (
           <p className={style.alter_note} role="status">
-            예약 실행이 꺼져 있습니다. 학원 소유자가 아카데미 AI 설정에서 켜면 만들고 실행할 수 있습니다.
+            {i18n.t("settings:routine.off")}
           </p>
         ) : null}
         {form.trigger === "event" && !eventsOn ? (
           <p className={style.alter_note} role="note">
-            이벤트 예약은 아카데미 관리자가 설정에서 켜야 저장됩니다.
+            {i18n.t("settings:routine.eventsOff")}
           </p>
         ) : null}
         {form.trigger === "event" ? (
@@ -345,31 +333,30 @@ const RoutineSettings = () => {
                       });
                     }}
                   />
-                  {option.label}
+                  {i18n.t(`settings:routine.event.${option.value}` as const)}
                 </label>
               ))}
             </div>
             <label className={style.routine_label}>
-              모으는 시간
+              {i18n.t("settings:routine.debounce")}
               <select
                 value={String(form.debounceMs)}
                 onChange={(e) => setForm({ ...form, debounceMs: Number(e.target.value) })}
               >
-                <option value={String(5 * 60 * 1000)}>5분</option>
-                <option value={String(15 * 60 * 1000)}>15분</option>
-                <option value={String(60 * 60 * 1000)}>60분</option>
+                <option value={String(5 * 60 * 1000)}>{i18n.t("settings:routine.minutes", { n: 5 })}</option>
+                <option value={String(15 * 60 * 1000)}>{i18n.t("settings:routine.minutes", { n: 15 })}</option>
+                <option value={String(60 * 60 * 1000)}>{i18n.t("settings:routine.minutes", { n: 60 })}</option>
               </select>
             </label>
             {form.eventTypes.includes("calendar_created") ? (
               <p className={style.routine_help}>
-                학교 일정이 새로 등록되면 실행합니다. 개인 일정은 포함하지 않습니다.
+                {i18n.t("settings:routine.calendarHelp")}
               </p>
             ) : null}
             {form.eventTypes.includes("dm_received") ? (
               <>
                 <p className={style.routine_help}>
-                  1:1 메시지 내용은 실행 때 AI 제공자에게 전달됩니다. 그룹 채팅과 보드
-                  채팅은 포함되지 않습니다. 메시지 본문은 예약에 저장하지 않습니다.
+                  {i18n.t("settings:routine.dmHelp")}
                 </p>
                 <label className={style.routine_label}>
                   <input
@@ -377,7 +364,7 @@ const RoutineSettings = () => {
                     checked={form.dmOptIn}
                     onChange={(e) => setForm({ ...form, dmOptIn: e.target.checked })}
                   />
-                  1:1 메시지 내용을 AI에 보내는 데 동의합니다.
+                  {i18n.t("settings:routine.dmConsent")}
                 </label>
               </>
             ) : null}
@@ -397,7 +384,7 @@ const RoutineSettings = () => {
         {form.trigger === "time" ? (
         <>
         <label className={style.routine_label}>
-          반복
+          {i18n.t("settings:routine.repeat")}
           <select
             value={form.kind}
             onChange={(e) =>
@@ -407,14 +394,14 @@ const RoutineSettings = () => {
               })
             }
           >
-            <option value="weekly">매주</option>
-            <option value="daily">매일</option>
-            <option value="once">한 번</option>
+            <option value="weekly">{i18n.t("settings:routine.weekly")}</option>
+            <option value="daily">{i18n.t("settings:routine.daily")}</option>
+            <option value="once">{i18n.t("settings:routine.once")}</option>
           </select>
         </label>
         {form.kind === "once" ? (
           <label className={style.routine_label}>
-            시각
+            {i18n.t("settings:routine.triggerTime")}
             <input
               type="datetime-local"
               value={form.onceAt}
@@ -423,7 +410,7 @@ const RoutineSettings = () => {
           </label>
         ) : (
           <label className={style.routine_label}>
-            시각
+            {i18n.t("settings:routine.triggerTime")}
             <input
               type="time"
               value={form.time}
@@ -446,13 +433,13 @@ const RoutineSettings = () => {
                     setForm({ ...form, weekdays });
                   }}
                 />
-                {day.label}
+                {weekdayLabel(day.value)}
               </label>
             ))}
           </div>
         ) : null}
         <label className={style.routine_label}>
-          시간대
+          {i18n.t("settings:routine.timezone")}
           <input
             value={form.timezone}
             onChange={(e) => setForm({ ...form, timezone: e.target.value })}
@@ -467,14 +454,14 @@ const RoutineSettings = () => {
             onClick={() => void save()}
             disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}
           >
-            저장
+            {i18n.t("settings:act.save")}
           </button>
           {editing ? (
             <button
               type="button"
               onClick={() => openForm(emptyForm(), null)}
             >
-              취소
+              {i18n.t("settings:act.cancel")}
             </button>
           ) : null}
         </div>
@@ -483,7 +470,7 @@ const RoutineSettings = () => {
 
       {rows.length > 0 ? (
         <div className={style.alter_list_head}>
-          <span className={style.alter_list_title}>내 예약</span>
+          <span className={style.alter_list_title}>{i18n.t("settings:routine.mine")}</span>
           <span className={style.alter_count}>
             {rows.length}/{limits.perUser}
           </span>
@@ -503,22 +490,22 @@ const RoutineSettings = () => {
                 row.enabled ? style.alter_badge_on : style.alter_badge_off
               }`}
             >
-              {row.enabled ? "사용 중" : "꺼짐"}
+              {row.enabled ? i18n.t("settings:routine.on") : i18n.t("settings:routine.offBadge")}
             </span>
           </div>
           <p className={style.alter_meta}>{describeAlterRoutine(row)}</p>
           <p className={style.alter_quote}>{row.prompt}</p>
           <p className={style.alter_meta}>
-            마지막 실행: {alterScheduleStatusLabel(row.lastStatus)}
+            {i18n.t("settings:routine.lastRun", { status: alterScheduleStatusLabel(row.lastStatus) })}
             {row.lastResultSummary ? ` — ${row.lastResultSummary}` : ""}
           </p>
           {recentRuns(row).length ? (
-            <ul className={style.alter_runs} aria-label={`${row.title} 최근 실행`}>
+            <ul className={style.alter_runs} aria-label={i18n.t("settings:routine.recentAria", { name: row.title })}>
               {recentRuns(row).map((run, index) => (
                 <li key={`${row._id}-run-${index}`}>
                   {alterScheduleStatusLabel(run.status)}
                   {toolsOf(run).length ? ` · ${toolsOf(run).join(", ")}` : ""}
-                  {run.eventCount ? ` · 이벤트 ${run.eventCount}건` : ""}
+                  {run.eventCount ? i18n.t("settings:routine.eventCount", { n: run.eventCount }) : ""}
                   {run.summary ? ` — ${run.summary}` : ""}
                 </li>
               ))}
@@ -527,19 +514,19 @@ const RoutineSettings = () => {
           <div className={style.routine_actions}>
             {canManage ? (
               <button type="button" onClick={() => startEdit(row)}>
-                수정
+                {i18n.t("settings:routine.edit")}
               </button>
             ) : null}
             <button type="button" onClick={() => void toggle(row)}>
-              {row.enabled ? "끄기" : "켜기"}
+              {row.enabled ? i18n.t("settings:routine.turnOff") : i18n.t("settings:routine.turnOn")}
             </button>
             {canManage ? (
               <button type="button" onClick={() => void runNow(row)} disabled={busy || !schedulesOn}>
-                지금 실행
+                {i18n.t("settings:routine.runNow")}
               </button>
             ) : null}
             <button type="button" className={style.btn_danger} onClick={() => void remove(row)}>
-              삭제
+              {i18n.t("settings:routine.delete")}
             </button>
           </div>
         </div>

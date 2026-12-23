@@ -16,5 +16,650 @@
   "language": {
     "title": "Language",
     "label": "Language"
+  },
+  "alterTab": {
+    "memory": "Memory",
+    "skills": "Skills",
+    "routine": "Scheduled runs",
+    "connections": "Google",
+    "mcp": "AI apps"
+  },
+  "alterTabHint": {
+    "memory": "Preferences and context Alter uses when answering",
+    "skills": "Write down frequent tasks as procedures",
+    "routine": "Have Alter check things at set times",
+    "connections": "Connect my Google Calendar and Drive to Alter",
+    "mcp": "Let outside AI apps read my Altsis work"
+  },
+  "alter": {
+    "lead": "Choose what Alter, the AI assistant in Altsis, remembers, how it works, and what it connects to.",
+    "tabsAria": "Alter settings"
+  },
+  "act": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "fix": "Edit",
+    "erase": "Delete",
+    "fixAria": "Edit: {{name}}",
+    "eraseAria": "Delete: {{name}}",
+    "saveFailed": "Couldn't save.",
+    "eraseFailed": "Couldn't delete.",
+    "reloadFailed": "Couldn't reload the list. Please refresh the page."
+  },
+  "conn": {
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "loadFailed": "Couldn't load the connection status.",
+    "startFailed": "Couldn't start connecting.",
+    "disconnectFailed": "Couldn't disconnect.",
+    "disconnect": "Disconnect",
+    "teachersOnly": "Only teachers and school admins can use Google connections.",
+    "intro": "Connect your Google Calendar and Google Drive to Alter. Connection details are stored encrypted on the server, and you can disconnect here or revoke access in your Google account settings at any time.",
+    "calendar": {
+      "name": "Google Calendar",
+      "confirmOff": "Disconnect Google Calendar? Alter will no longer read or add Google events.",
+      "off": "Google Calendar disconnected.",
+      "help": "Alter reads your Google events when answering and adds events to Google Calendar when you confirm a card. It never invites others or deletes events.",
+      "disabled": "Google Calendar connection is off for this academy. The academy owner can turn it on in AI settings.",
+      "notConfigured": "This server has no Google connection set up. Please contact the operator.",
+      "connect": "Connect Google Calendar"
+    },
+    "drive": {
+      "name": "Google Drive",
+      "confirmOff": "Disconnect Google Drive? Your picked files are cleared too, and Alter will no longer read Drive files.",
+      "off": "Google Drive disconnected.",
+      "full": "You can keep up to {{n}} picked files. Remove files you don't use and pick again.",
+      "added": "Added {{added}} file(s).",
+      "addedSkipped": "Added {{added}} file(s). {{skipped}} couldn't be opened and were left out.",
+      "pickFailed": "Couldn't pick files.",
+      "removeConfirmEul": "Remove “{{name}}” from the list? Alter will no longer read this file.",
+      "removeConfirmReul": "Remove “{{name}}” from the list? Alter will no longer read this file.",
+      "removeFailed": "Couldn't remove the file.",
+      "help": "Alter reads only the files you choose with “Pick files” (up to {{n}}). It never sees your whole Drive, or edits, deletes, or shares files. It can read Google Docs, Sheets, Slides, and text files.",
+      "disabled": "Google Drive connection is off for this academy. The academy owner can turn it on in AI settings.",
+      "notConfigured": "This server has no Google Drive connection set up. Please contact the operator.",
+      "filesAria": "Picked files",
+      "unreadable": " · Format Alter can't read",
+      "removeAria": "Remove {{name}}",
+      "remove": "Remove",
+      "empty": "No files picked yet.",
+      "pick": "Pick files",
+      "connect": "Connect Google Drive"
+    },
+    "back": {
+      "connectedDrive": "Google Drive connected. Use “Pick files” to choose the files Alter can read.",
+      "connectedCalendar": "Google Calendar connected.",
+      "denied": "Not connected because access wasn't allowed on Google.",
+      "scopeDrive": "Not connected because the file permission wasn't granted. Connect again and check the Drive permission.",
+      "scopeCalendar": "Not connected because the calendar permission wasn't granted. Connect again and check the events permission.",
+      "state": "The connection request expired or was already used. Please connect again.",
+      "browser": "Not connected because you returned in a different browser. Please connect again in this browser.",
+      "disabled": {
+        "drive": "Google Drive connection is off for this academy.",
+        "calendar": "Google Calendar connection is off for this academy.",
+        "generic": "Google connection is off for this academy."
+      },
+      "failed": {
+        "drive": "Couldn't connect Google Drive. Please try again shortly.",
+        "calendar": "Couldn't connect Google Calendar. Please try again shortly.",
+        "generic": "Couldn't connect your Google account. Please try again shortly."
+      }
+    },
+    "kind": {
+      "doc": "Google Docs",
+      "sheet": "Google Sheets",
+      "slides": "Google Slides",
+      "text": "Text",
+      "other": "Other"
+    },
+    "detail": {
+      "account": "Account {{email}}",
+      "connectedAt": "Connected {{date}}",
+      "lastUsed": "Last used {{date}}"
+    },
+    "picker": {
+      "loadFailed": "Couldn't load the Google file picker.",
+      "title": "Pick files for Alter to read"
+    }
+  },
+  "mcp": {
+    "loadFailed": "Couldn't load tokens.",
+    "pickSeason": "Pick a season above first.",
+    "defaultName": "MCP connection",
+    "createFailed": "Couldn't create the token.",
+    "revokeConfirm": "Turn off the token '{{name}}'? Apps using it will no longer have access.",
+    "revoked": "Token turned off.",
+    "revokeFailed": "Couldn't turn off the token.",
+    "copied": "Copied.",
+    "copyFailed": "Couldn't copy. Please select and copy it yourself.",
+    "teachersOnly": "Only teachers and school admins can connect AI apps.",
+    "intro": "Lets outside AI apps such as Claude read your Altsis work over MCP. A token reads only with its creator's permissions and the current season, and never saves or submits. Student records, grades, and rosters are not sent, but text you wrote yourself, such as event, board, and form titles, is sent as is. Treat tokens like passwords and turn them off when unused.",
+    "disabled": "Outside AI connections are off for this academy. The academy owner can turn them on in AI settings.",
+    "newToken": "New token",
+    "createdTitle": "Token “{{name}}”",
+    "createdHelp": "Shown only once. You can't see it again after leaving this page, so add it to your app now.",
+    "copyToken": "Copy token",
+    "copyCommand": "Copy Claude Code command",
+    "close": "Close",
+    "byToken": "Connect with a token",
+    "endpoint": "MCP server URL (Streamable HTTP)",
+    "header": "Send the header <code>Authorization: Bearer TOKEN</code> with each request.",
+    "tools": "Read tools",
+    "name": "Name",
+    "namePlaceholder": "Claude on my laptop",
+    "create": "Create token",
+    "limits": "Each person can keep up to {{perUser}} active, and they expire after {{days}} days.",
+    "mine": "My tokens",
+    "empty": "No tokens yet.",
+    "listAria": "Outside AI connection tokens",
+    "revokeAria": "Turn off: {{name}}",
+    "revoke": "Turn off",
+    "status": {
+      "off": "Off",
+      "expired": "Expired",
+      "active": "Active"
+    },
+    "until": "until {{date}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used"
+  },
+  "oauth": {
+    "status": {
+      "connected": "Connected",
+      "revoked": "Disconnected",
+      "expired": "Expired",
+      "lost": "Lost"
+    },
+    "loadFailed": "Couldn't load connected apps.",
+    "confirmOff": "Disconnect '{{name}}'? The app will need to sign in again.",
+    "off": "Disconnected.",
+    "apps": "Connected apps",
+    "byLogin": "Connect by signing in from an app",
+    "help": "Enter the URL below in the Claude app (custom connector) or ChatGPT, and the app opens the Altsis sign-in and consent page. No token to copy. The connection lasts {{days}} days, after which you allow it again.",
+    "empty": "No apps connected yet.",
+    "listAria": "Connected AI apps",
+    "offAria": "Disconnect: {{name}}",
+    "offBtn": "Disconnect"
+  },
+  "memory": {
+    "kind": {
+      "preference": "Preference",
+      "context": "Context"
+    },
+    "source": {
+      "confirmed": "Confirmed in chat",
+      "user": "Saved by me"
+    },
+    "keptUntil": "Kept until {{date}}",
+    "loadFailed": "Couldn't load memories.",
+    "updated": "Memory updated.",
+    "saved": "Memory saved.",
+    "confirmErase": "Delete this memory?",
+    "erased": "Memory deleted.",
+    "confirmEraseAll": "Delete all memories? This can't be undone.",
+    "erasedAll": "All memories deleted.",
+    "teachersOnly": "Only teachers can use Alter memory.",
+    "intro": "Preferences (e.g. answer in tables) and context (e.g. I teach 2nd-year Korean) that Alter uses when answering. Write them here, or say \"remember this\" in chat and confirm the card. Only you can see them, up to {{limit}}. Student names, counseling or guidance details, and contact info are not saved. They are deleted automatically after the next school year ends.",
+    "editTitle": "Edit memory",
+    "newTitle": "New memory",
+    "kindLabel": "Kind",
+    "content": "Content",
+    "placeholder": "Keep answers within three lines",
+    "count": "{{len}}/{{max}} chars · {{n}}/{{limit}} saved",
+    "saved_list": "Saved memories",
+    "eraseAll": "Delete all",
+    "empty": "No saved memories."
+  },
+  "schoolMemory": {
+    "loadFailed": "Couldn't load school context.",
+    "failed": "Couldn't complete that.",
+    "requestFailed": "Couldn't process school context.",
+    "confirmErase": "Delete this school context? It is removed from Alter for everyone at this school.",
+    "title": "School context",
+    "help": "Written by school admins and used by Alter for everyone at this school. Answers that use it are marked “School context”.",
+    "editTitle": "Edit school context",
+    "newTitle": "New school context",
+    "placeholder": "This week is midterm exam week",
+    "listAria": "School context list",
+    "badge": "School"
+  },
+  "routine": {
+    "event": {
+      "approval_requested": "Approval request",
+      "form_submitted": "Form submitted",
+      "form_posted": "Form posted",
+      "calendar_created": "School event",
+      "dm_received": "Direct message"
+    },
+    "loadFailed": "Couldn't load scheduled runs.",
+    "updatedOff": "Schedule updated. It's off, so turn it on to run.",
+    "updated": "Schedule updated.",
+    "saved": "Schedule saved.",
+    "toggleFailed": "Couldn't change the status.",
+    "confirmDelete": "Delete the schedule '{{name}}'?",
+    "deleteFailed": "Couldn't delete.",
+    "ran": "Ran just now. The result appears in notifications and your Alter chat.",
+    "runFailed": "Couldn't run.",
+    "pickSeason": "Select a season to create schedules.",
+    "intro": "At a set time or on an event, Alter reads (never writes) with your teacher account. Timed schedules can also read your student rosters, grades, and records; event schedules, which read text sent by others, read only to-dos and notices. Results are sent only to you. Up to {{perUser}} per account, of which up to {{eventRoutines}} can be event schedules. Repeats are at least 1 hour apart, and event schedules run up to {{routineRuns}} times a day each and {{userRuns}} times a day per account. Tokens used by runs count toward today's usage.",
+    "introStudent": "You can turn off or delete schedules made earlier. Only teachers can create or run them now.",
+    "teachersOnly": "Only teachers can use scheduled runs.",
+    "editTitle": "Edit schedule",
+    "newTitle": "New schedule",
+    "name": "Name",
+    "namePlaceholder": "Monday to-dos",
+    "prompt": "What to run",
+    "promptPlaceholder": "Look up this week's to-dos and summarize them",
+    "trigger": "Trigger",
+    "triggerTime": "Time",
+    "triggerEvent": "Event",
+    "off": "Scheduled runs are off. Once the academy owner turns them on in the academy's AI settings, you can create and run them.",
+    "eventsOff": "Event schedules can be saved only after the academy admin turns them on in settings.",
+    "debounce": "Batching window",
+    "minutes": "{{n}} min",
+    "calendarHelp": "Runs when a new school event is added. Personal events are not included.",
+    "dmHelp": "Direct message content is sent to the AI provider when the schedule runs. Group chats and board chats are not included. Message text is not stored in the schedule.",
+    "dmConsent": "I agree to send direct message content to the AI.",
+    "repeat": "Repeat",
+    "weekly": "Weekly",
+    "daily": "Daily",
+    "once": "Once",
+    "timezone": "Time zone",
+    "mine": "My schedules",
+    "on": "On",
+    "offBadge": "Off",
+    "lastRun": "Last run: {{status}}",
+    "recentAria": "Recent runs of {{name}}",
+    "eventCount": " · {{n}} event(s)",
+    "edit": "Edit",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "runNow": "Run now",
+    "delete": "Delete",
+    "filter": {
+      "hidden": {
+        "board": "{{n}} board(s) not shown in the list are still in the filter.",
+        "form": "{{n}} form(s) not shown in the list are still in the filter.",
+        "sender": "{{n}} sender(s) not shown in the list are still in the filter."
+      },
+      "remove": {
+        "board": "Remove from board filter",
+        "form": "Remove from form filter",
+        "sender": "Remove from sender filter"
+      },
+      "name": {
+        "board": "Board",
+        "form": "Form",
+        "sender": "Sender"
+      },
+      "boardsFailed": "Couldn't load boards.",
+      "boardCaption": "Narrow by board (none selected = approval requests, submissions, and posts on all boards)",
+      "formCaption": "Narrow by form (none selected = all forms on the chosen boards)",
+      "senderCaption": "Narrow by sender (none selected = anyone)",
+      "senderPlaceholder": "Name or ID"
+    }
+  },
+  "skill": {
+    "warningNotice": "Some wording looks like hidden instructions and is flagged in the list. Read it and edit if needed.",
+    "loadFailed": "Couldn't load skills.",
+    "updated": "Skill updated.",
+    "created": "Skill created.",
+    "confirmErase": "Delete the skill '{{name}}'?",
+    "erased": "Skill deleted.",
+    "confirmPromote": "Make '{{name}}' an official school skill?",
+    "promoted": "Made an official school skill.",
+    "promoteFailed": "Couldn't promote.",
+    "confirmRevert": "Revert '{{name}}' to this version? The current content is kept as an earlier version.",
+    "reverted": "Reverted to the earlier version.",
+    "revertFailed": "Couldn't revert.",
+    "fileTooBig": "The file is too large.",
+    "confirmReplaceDraft": "Replace what you were writing in the new skill form with the imported skill?",
+    "readFailed": "Couldn't read the file.",
+    "imported": "Filled the new skill form with “{{name}}”. Read the procedure, then save.",
+    "importDropped": "Left out {{n}} tool(s) that are unavailable at this school or over the limit.",
+    "importTooLong": "Some fields are over the length limit and must be shortened before saving.",
+    "staffOnly": "Only teachers and school admins can create Alter skills.",
+    "pickSeason": "Pick a season above to see that school's skills.",
+    "intro": "Write down frequent tasks as procedures and run them from “My skills” above the Alter input. Skills use only the read tools you choose and never save or submit. Shared skills are available to teachers at this school, and school admins can make them official school skills. Don't include contact info.",
+    "editTitle": "Edit skill",
+    "newTitle": "New skill",
+    "name": "Name",
+    "namePlaceholder": "Weekly wrap-up",
+    "when": "When to use (optional)",
+    "whenPlaceholder": "Friday afternoon, when preparing for next week",
+    "procedure": "Procedure",
+    "procedurePlaceholder": "1. Check this week's to-dos.\n2. Check school events.\n3. Sort by date.",
+    "promptCount": "{{len}}/{{max}} chars",
+    "toolsLabel": "Tools ({{n}}/{{max}})",
+    "visibilityLabel": "Visibility",
+    "import": "Import from file",
+    "fileAria": "Skill file",
+    "perUser": "Each person can create up to {{n}} skills.",
+    "list": "Skills",
+    "empty": "No skills yet.",
+    "listAria": "Alter skills",
+    "mine": "Created by me",
+    "toolsAria": "Tools of {{name}}",
+    "warningsAria": "Wording to check in {{name}}",
+    "warnings": "Wording to check",
+    "versions": "{{n}} earlier version(s)",
+    "versionsAria": "Earlier versions of {{name}}",
+    "compare": "Compare procedure",
+    "diff": {
+      "old": "− then",
+      "now": "+ now ",
+      "same": "  same"
+    },
+    "revertAria": "Revert to this version: {{title}}",
+    "revert": "Revert to this version",
+    "exportAria": "Export: {{name}}",
+    "export": "Export",
+    "promoteAria": "Make official: {{name}}",
+    "promote": "Make official",
+    "visibility": {
+      "school": "School official",
+      "shared": "Shared with school teachers",
+      "personal": "Only me"
+    },
+    "error": {
+      "name": "Enter a skill name.",
+      "nameMax": "The skill name can be up to {{n}} characters.",
+      "whenMax": "“When to use” can be up to {{n}} characters.",
+      "prompt": "Enter the procedure.",
+      "promptMax": "The procedure can be up to {{n}} characters.",
+      "tools": "Pick at least one tool.",
+      "toolsMax": "You can pick up to {{n}} tools."
+    },
+    "importError": {
+      "toolsNotLoaded": "The tool list hasn't loaded yet.",
+      "notJson": "Not a JSON file.",
+      "notSkill": "Not an Alter skill file.",
+      "version": "This version of skill file can't be imported.",
+      "empty": "The skill name or procedure is empty."
+    },
+    "change": {
+      "name": "Name: {{old}} → now {{now}}",
+      "when": "When to use: {{old}} → now {{now}}",
+      "none": "(none)",
+      "onlyOld": "Tools only in this version: {{tools}}",
+      "onlyNow": "Tools only now: {{tools}}",
+      "prompt": "Procedure: {{old}} line(s) only in this version, {{now}} only now"
+    },
+    "version": {
+      "savedBy": "Saved by {{name}}",
+      "untitled": "Earlier version"
+    }
+  },
+  "notification": {
+    "item": {
+      "soundEnabled": {
+        "label": "Notification sound",
+        "description": "Plays a sound when a notification arrives while the app is open"
+      },
+      "classInvitation": {
+        "label": "Course invitation",
+        "description": "Notify me when I'm invited to a course"
+      },
+      "classCancellation": {
+        "label": "Course invitation canceled",
+        "description": "Notify me when a course invitation is canceled"
+      },
+      "classApproval": {
+        "label": "Course approval",
+        "description": "Notify me when a course is approved"
+      },
+      "classApprovalCancel": {
+        "label": "Course approval canceled",
+        "description": "Notify me when a course approval is canceled"
+      },
+      "scheduleStart": {
+        "label": "Event start",
+        "description": "Notify me when a calendar event starts"
+      },
+      "reminder": {
+        "label": "Reminder",
+        "description": "Notify me at the reminder time"
+      },
+      "newPost": {
+        "label": "New post",
+        "description": "Notify me when a new post is added to a board"
+      },
+      "boardInvitation": {
+        "label": "Board invitation",
+        "description": "Notify me when I'm invited to a board"
+      },
+      "altFormApprovalRequest": {
+        "label": "Approval & circulation",
+        "description": "Notify me of approval requests and circulated documents"
+      },
+      "altFormApprovalResult": {
+        "label": "Approval result",
+        "description": "Notify me when a request is approved or rejected"
+      },
+      "chatMessage": {
+        "label": "Chat message",
+        "description": "Get a lock-screen notification for new chat messages (lock-screen notifications must be on)"
+      }
+    },
+    "group": {
+      "class": "Courses",
+      "schedule": "Events · Reminders",
+      "board": "Boards · Posts",
+      "altForm": "Alt Forms",
+      "chat": "Chat"
+    },
+    "reminder": {
+      "m15": "15 minutes before",
+      "m30": "30 minutes before",
+      "h1": "1 hour before",
+      "d1": "1 day before"
+    },
+    "push": {
+      "denied": "Browser notification permission was denied. Please allow it in the site settings.",
+      "unsupported": "This browser doesn't support lock-screen notifications. On iOS, add the app to your Home Screen first.",
+      "notConfiguredDetail": "Web Push isn't set up on the server yet. Check the test-backend deployment and VAPID secrets.",
+      "testSent": "Test notification sent. Check your lock screen or notification center shortly. It's easier to see with the app in the background.",
+      "notConfigured": "Web Push isn't set up on the server yet.",
+      "turnOnFirst": "Turn on lock-screen notifications first.",
+      "noSubscription": "This device has no push subscription. Turn lock-screen notifications off and on again."
+    },
+    "email": {
+      "testSent": "Test email sent. Check your profile or Google mailbox.",
+      "notAllowed": "Email notifications aren't allowed by the academy.",
+      "noSmtp": "The academy admin hasn't set up SMTP yet.",
+      "turnOnFirst": "Turn on email notifications first.",
+      "noAddress": "No email address to send to. Add a profile email or sign in with Google.",
+      "label": "Email notifications",
+      "help": "Sent to your profile email or Google mail. The academy admin decides which types go out by email. Types turned off above are not emailed either.",
+      "test": "Test email",
+      "testHelp": "Check right away whether a test email reaches your address."
+    },
+    "offAtSchool": "Turned off by school",
+    "title": "Notification settings",
+    "loading": "Loading…",
+    "intro": "Per-type settings apply to both in-app and lock-screen notifications. With lock-screen notifications on, the types allowed below also appear on your lock screen, just like bell notifications.",
+    "introEmail": " Email notifications are on by default, and only the types the academy sends by email follow the same toggles.",
+    "general": "General",
+    "reminderDefaults": "Reminder defaults",
+    "reminderTime": "Default reminder time",
+    "reminderTimeHelp": "Sets the default reminder time for calendar events",
+    "lockScreenSection": "Lock screen (Web Push)",
+    "lockScreen": "Lock-screen notifications",
+    "lockScreenHelp": "When on, the notification types allowed above also appear on your lock screen, same as in the app.",
+    "lockScreenUnsupported": " (Not supported in this browser, or on iOS the app must be added to the Home Screen.)",
+    "testPush": "Test notification",
+    "testPushHelp": "Check right away whether lock-screen notifications reach this device.",
+    "sending": "Sending…",
+    "sendTest": "Send test",
+    "emailSection": "Email"
+  },
+  "navbar": {
+    "title": "Navigation and sidebar settings",
+    "season": "Season settings",
+    "seasonHelp": "Edit the seasons shown in the navigation bar"
+  },
+  "reset": {
+    "label": "Reset all settings",
+    "help": "Restores all settings to their defaults (except user info)",
+    "button": "Reset"
+  },
+  "myCourses": {
+    "aria": "My courses",
+    "title": "{{year}} {{term}} · My courses"
+  },
+  "social": {
+    "title": "Social login"
+  },
+  "security": {
+    "title": "Security settings",
+    "passwordRule": "The password must be 8–26 characters long and include at least one special character (!@#$%^&*()).",
+    "resetPassword": "Reset password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "8–26 characters with at least one special character (!@#$%^&*())",
+    "resetPasswordHelp": "Reset your account password"
+  },
+  "user": {
+    "emailInvalid": "That's not a valid email address.",
+    "editEmail": "Edit email",
+    "edit": "Edit",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "telInvalid": "That's not a valid phone number.",
+    "editTel": "Edit phone number",
+    "tel": "Phone number",
+    "telPlaceholder": "Enter your phone number",
+    "fileType": "Unsupported file type.",
+    "fileSize": "Only photos up to 2MB can be uploaded.",
+    "change": "Change"
+  },
+  "theme": {
+    "preset": {
+      "light": {
+        "label": "Light",
+        "description": "Dark text on a light background"
+      },
+      "dark": {
+        "label": "Dark",
+        "description": "Light text on a dark background"
+      },
+      "system": {
+        "label": "System",
+        "description": "Follows your device theme"
+      },
+      "high-contrast": {
+        "label": "High contrast",
+        "description": "Stronger contrast for readability"
+      },
+      "sepia": {
+        "label": "Sepia",
+        "description": "Warm tones that are easier on the eyes"
+      },
+      "warm": {
+        "label": "Warm navy",
+        "description": "Warm paper background with navy"
+      }
+    },
+    "style": {
+      "classic": {
+        "label": "Classic",
+        "description": "The look you've been using"
+      },
+      "modern": {
+        "label": "New design (beta)",
+        "description": "Rounded cards, colored header band, one-line filters"
+      }
+    },
+    "confirmDelete": "Delete the theme “{{name}}”?",
+    "styleTitle": "Style",
+    "styleHint": "The look of the screen. You can choose it separately from the color theme below.",
+    "colorTitle": "Color theme",
+    "mineTitle": "My themes",
+    "mineHint": "Color themes you made yourself. Keep several and switch between them. (Up to {{n}})",
+    "inUse": "In use · edit below",
+    "tapToUse": "Tap to use",
+    "newTheme": "New theme",
+    "fromStarter": "Start from a suggested color",
+    "maxReached": "Up to {{n}}",
+    "starterAria": "New theme starting point",
+    "starterTitle": "What feel do you want to start with?",
+    "starterHint": "Pick one and it's created right away. You can change the colors any time.",
+    "darkBase": "Dark background",
+    "lightBase": "Light background",
+    "editor": {
+      "base": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "tint": {
+        "soft": "Soft",
+        "normal": "Normal",
+        "strong": "Strong"
+      },
+      "group": {
+        "surface": "Background",
+        "text": "Text",
+        "emphasis": "Emphasis",
+        "status": "Status"
+      },
+      "field": {
+        "backgroundColor": {
+          "label": "Background",
+          "hint": "Whole-page background"
+        },
+        "componentColor": {
+          "label": "Cards · Panels",
+          "hint": "Cards, sidebar, inputs"
+        },
+        "textColor": {
+          "label": "Text · Icons",
+          "hint": "Most titles, body text, and menus"
+        },
+        "primaryColor": {
+          "label": "Primary color",
+          "hint": "Buttons, focus outlines"
+        },
+        "accentColor": {
+          "label": "Highlight",
+          "hint": "Links, selection, checks, progress bars"
+        },
+        "successColor": {
+          "label": "Success",
+          "hint": "Done and success marks"
+        },
+        "errorColor": {
+          "label": "Error",
+          "hint": "Error and warning marks"
+        }
+      },
+      "aria": "Edit theme",
+      "nameAria": "Theme name",
+      "cannotAdd": "You can't create more themes",
+      "duplicate": "Duplicate",
+      "needOne": "At least one theme is required",
+      "delete": "Delete",
+      "simple": "Simple",
+      "detail": "Fine-tune",
+      "detailNote": "Some colors were fine-tuned. Choosing here regenerates all 7 colors.",
+      "step1": "1. Main color",
+      "primaryAria": "Main color",
+      "otherColor": "Pick another color",
+      "step2": "2. Background",
+      "baseAria": "Background brightness",
+      "step3": "3. Tint",
+      "tintAria": "Tint strength",
+      "failing": "{{n}} place(s) are hard to read",
+      "readable": "Text is easy to read in this theme",
+      "autoFix": "Fix automatically",
+      "ratio": "{{ratio}} : 1 (min {{min}})",
+      "saveFailed": "Couldn't save",
+      "retry": "Retry",
+      "saving": "Saving…",
+      "autoSaved": "Saved automatically"
+    },
+    "mockup": {
+      "link": "Link",
+      "button": "Button"
+    }
   }
 }

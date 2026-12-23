@@ -3,6 +3,7 @@
  * [학생별 합계 | 날짜별 표] 두 모양으로 보고, 내려받기 창에서 엑셀·CSV로 받는다.
  * 출석률은 적은 수업 중 결석이 아닌 비율이다.
  */
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useAttendanceAPI from "hooks/useAttendanceAPI";
@@ -108,6 +109,8 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
 
   if (isLoading) return <Loading height="200px" />;
 
+  const times = (n: number) => i18n.t("courses:att.sum.times", { n });
+  const people = (n: number) => i18n.t("courses:att.sum.people", { n });
   const tile = (label: string, value: string, sub: string, tone?: TAttendanceStatus) => (
     <div className={style.tile}>
       <div className={style.tileLabel}>{label}</div>
@@ -124,36 +127,36 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
           </svg>
-          내려받기
+          {i18n.t("courses:att.sum.download")}
         </button>
       </div>
 
       <div className={style.tiles}>
-        {tile("수업", `${total.sessions}번`, periodText)}
-        {tile("평균 출석률", total.rate === null ? "-" : `${total.rate}%`, "적은 수업 중 결석 아닌 비율", "present")}
-        {tile("지각", `${total.counts.late}번`, `${total.students.late}명`, "late")}
-        {tile("조퇴", `${total.counts.early}번`, `${total.students.early}명`, "early")}
-        {tile("결석", `${total.counts.absent}번`, `${total.students.absent}명`, "absent")}
+        {tile(i18n.t("courses:att.sum.sessions"), times(total.sessions), periodText)}
+        {tile(i18n.t("courses:att.sum.avgRate"), total.rate === null ? "-" : `${total.rate}%`, i18n.t("courses:att.sum.avgRateSub"), "present")}
+        {tile(i18n.t("courses:att.sum.late"), times(total.counts.late), people(total.students.late), "late")}
+        {tile(i18n.t("courses:att.sum.early"), times(total.counts.early), people(total.students.early), "early")}
+        {tile(i18n.t("courses:att.sum.absent"), times(total.counts.absent), people(total.students.absent), "absent")}
       </div>
 
       <div className={style.shapeRow}>
-        <div className={style.seg} role="group" aria-label="표 모양">
+        <div className={style.seg} role="group" aria-label={i18n.t("courses:att.sum.shapeAria")}>
           <button type="button" aria-pressed={shape === "students"} onClick={() => setShape("students")}>
-            학생별 합계
+            {i18n.t("courses:att.sum.byStudent")}
           </button>
           <button type="button" aria-pressed={shape === "dates"} onClick={() => setShape("dates")}>
-            날짜별 표
+            {i18n.t("courses:att.sum.byDate")}
           </button>
         </div>
         <span className={style.hint}>
-          {shape === "students" ? "출석률 낮은 순 · 학생을 누르면 날짜별 기록" : "○ 출석 △ 지각 ▽ 조퇴 ✕ 결석"}
+          {shape === "students" ? i18n.t("courses:att.sum.hintStudents") : i18n.t("courses:att.sum.legend")}
         </span>
       </div>
 
       {!students.length ? (
-        <div className={style.notice}>아직 수강생이 없어요.</div>
+        <div className={style.notice}>{i18n.t("courses:att.noStudents")}</div>
       ) : !dates.length ? (
-        <div className={style.notice}>이 기간에는 수업이 없어요.</div>
+        <div className={style.notice}>{i18n.t("courses:att.sum.noSessions")}</div>
       ) : shape === "students" ? (
         <div className={style.list}>
           {sorted.map((row) => {
@@ -172,8 +175,8 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
                   <span className={style.who}>
                     <b>{row.student.studentName}</b>
                     <small>
-                      {!row.recorded ? "아직 적은 출석 없음" : parts.length ? parts.join(" · ") : "모두 출석"}
-                      {row.missing > 0 && ` · 미입력 ${row.missing}`}
+                      {!row.recorded ? i18n.t("courses:att.sum.noRecord") : parts.length ? parts.join(" · ") : i18n.t("courses:att.sum.allPresent")}
+                      {row.missing > 0 && ` · ${i18n.t("courses:att.sum.missing", { n: row.missing })}`}
                     </small>
                   </span>
                   <StackBar row={row} />
@@ -183,7 +186,7 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
                 </button>
                 {isOpen && (
                   <div className={style.detail}>
-                    {!row.records.length && <div className={style.hint}>적은 출석이 없어요.</div>}
+                    {!row.records.length && <div className={style.hint}>{i18n.t("courses:att.sum.noRecords")}</div>}
                     {[...row.records].reverse().map((record) => (
                       <div key={record.date} className={style.detailRow}>
                         <span className={style.detailDate}>{formatSessionLabel(record.date)}</span>
@@ -206,11 +209,11 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
           <table className={style.grid}>
             <thead>
               <tr>
-                <th scope="col" className={style.sticky}>이름</th>
+                <th scope="col" className={style.sticky}>{i18n.t("courses:c.name")}</th>
                 {dates.map((date) => (
                   <th key={date} scope="col">{formatSessionLabel(date)}</th>
                 ))}
-                <th scope="col">출석률</th>
+                <th scope="col">{i18n.t("courses:att.sum.rate")}</th>
               </tr>
             </thead>
             <tbody>

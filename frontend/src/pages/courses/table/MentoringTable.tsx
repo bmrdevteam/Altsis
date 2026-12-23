@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { byteLength } from "utils/byteLength";
 import React, {
   useCallback,
@@ -130,7 +131,7 @@ const ClampTextCell = ({
         {text as any}
       </div>
       {showToggle && (
-        <div className={style.clampHint}>{isExpanded ? "접기" : "더보기"}</div>
+        <div className={style.clampHint}>{isExpanded ? i18n.t("courses:table.fold") : i18n.t("courses:table.more")}</div>
       )}
     </td>
   );
@@ -329,7 +330,7 @@ const Table = (props: Props) => {
                     <input
                       className={style.search}
                       type="text"
-                      placeholder={`${tableData.searchParamName} 검색`}
+                      placeholder={i18n.t("courses:table.searchOf", { name: tableData.searchParamName })}
                       value={tableData.searchParam}
                       onChange={(e) => {
                         setTableData((prev) => ({
@@ -432,11 +433,11 @@ const Table = (props: Props) => {
                           }));
                         }}
                       >
-                        <option value="0">전체 보기</option>
-                        <option value="10">10개씩 보기</option>
-                        <option value="50">50개씩 보기</option>
-                        <option value="100">100개씩 보기</option>
-                        <option value="200">200개씩 보기</option>
+                        <option value="0">{i18n.t("courses:table.viewAll")}</option>
+                        <option value="10">{i18n.t("courses:table.view10")}</option>
+                        <option value="50">{i18n.t("courses:table.view50")}</option>
+                        <option value="100">{i18n.t("courses:table.view100")}</option>
+                        <option value="200">{i18n.t("courses:table.view200")}</option>
                       </select>
                     </div>
                     <div
@@ -475,7 +476,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              CSV로 다운로드
+                              {i18n.t("courses:table.csv")}
                             </div>
                             <div
                               className={style.menu_item}
@@ -503,7 +504,7 @@ const Table = (props: Props) => {
                                 );
                               }}
                             >
-                              JSON으로 다운로드
+                              {i18n.t("courses:table.json")}
                             </div>
                           </div>
                         ) : (
@@ -842,7 +843,7 @@ const Table = (props: Props) => {
                             padding: "4px",
                           }}
                         >
-                          {"추가"}
+                          {i18n.t("courses:table.add")}
                         </span>
                       </td>
                     );
@@ -1197,7 +1198,7 @@ const Table = (props: Props) => {
                                 padding: "4px",
                               }}
                             >
-                              {"삭제"}
+                              {i18n.t("courses:c.delete")}
                             </span>
                           </td>
                         );

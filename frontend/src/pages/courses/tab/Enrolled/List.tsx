@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { confirmCancelEnrollment } from "../../confirmCancelEnrollment";
 /**
  * @file Enrolled Course List Page
@@ -16,12 +17,12 @@ import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import { useCourseListFilter } from "pages/courses/useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { computeEnrolledSummary } from "utils/computeCourseSummaries";
-const SUCCESS_MESSAGE = "취소되었습니다.";
+import { TEvalChipLabel } from "pages/courses/courseTodosCache";
 
 type Props = {
   courseList: any[];
   updateCourses?: () => Promise<void> | void;
-  evaluationBySyllabusId?: Record<string, "없음" | "대기" | "평가중" | "완료">;
+  evaluationBySyllabusId?: Record<string, TEvalChipLabel>;
 };
 
 const List = (props: Props) => {
@@ -99,7 +100,7 @@ const List = (props: Props) => {
       </div>
       {isOverMaxCredit && (
         <div className={style.summary_warning}>
-          최대 신청 학점({maxCredit})을 초과했습니다. 일부 수업을 취소해주세요.
+          {i18n.t("courses:enroll.overMax", { max: maxCredit })}
         </div>
       )}
       <Divider />
@@ -111,7 +112,7 @@ const List = (props: Props) => {
         onShowAll={handleShowAll}
         onReset={handleFilterReset}
         totalCount={props.courseList.length}
-        ariaLabel="수강 현황 보기 설정"
+        ariaLabel={i18n.t("courses:filter.enrolledAria")}
       />
       <CourseTable
         data={displayedCourseList}
@@ -123,7 +124,7 @@ const List = (props: Props) => {
           ...(canCancel
             ? [
                 {
-                  text: "취소",
+                  text: i18n.t("courses:c.cancel"),
                   key: "cancel",
                   type: "button" as const,
                   width: "72px",
@@ -138,7 +139,7 @@ const List = (props: Props) => {
                     if (!confirmCancelEnrollment(e.classTitle || e.name)) return;
                     EnrollmentAPI.DEnrollment({ params: { _id: e._id } })
                       .then(() => {
-                        alert(SUCCESS_MESSAGE);
+                        alert(i18n.t("courses:enroll.canceled"));
                         props.updateCourses?.();
                       })
                       .catch((err) => {

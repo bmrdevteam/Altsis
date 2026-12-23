@@ -3,6 +3,7 @@
  * 화면에 보이지 않는 선택이 조건에 남으면 예약이 조용히 멈추므로, 남은 선택 수를 알리고 뺄 수 있게 한다.
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
@@ -38,17 +39,15 @@ const Checks = (props: {
   /** 묶음 이름. caption 이 없으면 화면에는 보이지 않는다. */
   name: string;
   caption?: string;
-  /** 남은 선택을 셀 때 쓰는 말: "보드 2개가", "보낸 사람 1명이" */
-  unit: string;
-  counter?: "개가" | "명이";
+  /** 남은 선택을 알릴 때 고르는 문장(보드·양식·보낸 사람) */
+  kind: "board" | "form" | "sender";
   options: Option[];
   /** 목록을 다 읽었을 때만 보이지 않는 선택을 센다. 읽는 중이나 실패에는 세지 않는다. */
   complete: boolean;
   selected: string[];
   onChange: (ids: string[]) => void;
 }) => {
-  const { name, caption, unit, options, complete, selected, onChange } = props;
-  const counter = props.counter || "개가";
+  const { name, caption, kind, options, complete, selected, onChange } = props;
   const hidden = complete
     ? selected.filter((id) => !options.some((option) => option._id === id))
     : [];
@@ -71,8 +70,7 @@ const Checks = (props: {
       {hidden.length ? (
         <div className={style.routine_actions}>
           <p className={style.routine_help}>
-            목록에 보이지 않는 {unit} {hidden.length}
-            {counter} 조건에 남아 있습니다.
+            {i18n.t(`settings:routine.filter.hidden.${kind}` as const, { n: hidden.length })}
           </p>
           <button
             type="button"
@@ -80,7 +78,7 @@ const Checks = (props: {
               onChange(selected.filter((id) => !hidden.includes(id)))
             }
           >
-            {unit} 조건에서 빼기
+            {i18n.t(`settings:routine.filter.remove.${kind}` as const)}
           </button>
         </div>
       ) : null}
@@ -115,7 +113,7 @@ const RoutineEventFilters = (props: Props) => {
         setBoards(
           (data.boards || []).map((board) => ({
             _id: board._id,
-            label: board.name || "보드",
+            label: board.name || i18n.t("settings:routine.filter.name.board"),
           })),
         );
       })
@@ -141,7 +139,7 @@ const RoutineEventFilters = (props: Props) => {
           .then((data) =>
             (data.forms || []).map((item) => ({
               _id: item._id,
-              label: item.title || "양식",
+              label: item.title || i18n.t("settings:routine.filter.name.form"),
               board,
             })),
           )
@@ -214,13 +212,13 @@ const RoutineEventFilters = (props: Props) => {
   return (
     <>
       {usesBoards && boardsFailed ? (
-        <p className={style.routine_help}>보드 목록을 불러오지 못했습니다.</p>
+        <p className={style.routine_help}>{i18n.t("settings:routine.filter.boardsFailed")}</p>
       ) : null}
       {usesBoards && boards ? (
         <Checks
-          name="보드"
-          caption="보드로 좁히기 (고르지 않으면 모든 보드의 결재 요청·제출·게시)"
-          unit="보드"
+          name={i18n.t("settings:routine.filter.name.board")}
+          caption={i18n.t("settings:routine.filter.boardCaption")}
+          kind="board"
           options={boards}
           complete
           selected={value.boardIds}
@@ -229,9 +227,9 @@ const RoutineEventFilters = (props: Props) => {
       ) : null}
       {usesBoards && forms ? (
         <Checks
-          name="양식"
-          caption="양식으로 좁히기 (고르지 않으면 고른 보드의 모든 양식)"
-          unit="양식"
+          name={i18n.t("settings:routine.filter.name.form")}
+          caption={i18n.t("settings:routine.filter.formCaption")}
+          kind="form"
           options={forms.list.filter((item) =>
             value.boardIds.includes(item.board),
           )}
@@ -243,17 +241,16 @@ const RoutineEventFilters = (props: Props) => {
       {usesSenders ? (
         <>
           <label className={style.routine_label}>
-            보낸 사람으로 좁히기 (고르지 않으면 누가 보내든)
+            {i18n.t("settings:routine.filter.senderCaption")}
             <input
               value={senderQuery}
               onChange={(e) => setSenderQuery(e.target.value)}
-              placeholder="이름 또는 아이디"
+              placeholder={i18n.t("settings:routine.filter.senderPlaceholder")}
             />
           </label>
           <Checks
-            name="보낸 사람"
-            unit="보낸 사람"
-            counter="명이"
+            name={i18n.t("settings:routine.filter.name.sender")}
+            kind="sender"
             options={senderOptions}
             complete={senderSearched}
             selected={value.senderIds}
