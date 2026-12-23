@@ -12,6 +12,8 @@ type Props = {
   today: string;
   datesWithRecords: Set<string>;
   canAddDate: boolean;
+  /** 학기 기간: 「다른 날」은 이 안에서만 고른다(#2556) */
+  period?: { start: string; end: string } | null;
   onSelect: (date: string) => void;
   onAddDate: (date: string) => void;
 };
@@ -28,10 +30,18 @@ const AttendanceDateBar = ({
   today,
   datesWithRecords,
   canAddDate,
+  period,
   onSelect,
   onAddDate,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const commitDate = (input: HTMLInputElement) => {
+    const date = input.value;
+    input.value = "";
+    if (!date || (period && (date < period.start || date > period.end))) return;
+    onAddDate(date);
+    setOpen(false);
+  };
   const listRef = useRef<HTMLDivElement>(null);
   const index = dates.indexOf(selectedDate);
 
@@ -105,14 +115,15 @@ const AttendanceDateBar = ({
             {canAddDate && (
               <label className={style.addDate}>
                 다른 날
+                {/* 키보드로 연도를 쓰는 중에 고르지 않게, Enter나 칸을 벗어날 때 고른다(#2556) */}
                 <input
                   type="date"
-                  value=""
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    onAddDate(e.target.value);
-                    setOpen(false);
+                  min={period?.start}
+                  max={period?.end}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitDate(e.currentTarget);
                   }}
+                  onBlur={(e) => commitDate(e.currentTarget)}
                 />
               </label>
             )}

@@ -109,7 +109,8 @@ const EnrollBulkPopup = (props: Props) => {
       >
         <Table
           data={selectableUsers(
-            currentSeason?.registrations || [],
+            // 수강 초대는 학생만(#2559): 교사·학부모까지 보였다
+            (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student"),
             (reg) => reg.user
           )}
           type="object-array"

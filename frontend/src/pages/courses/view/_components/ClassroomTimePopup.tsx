@@ -92,6 +92,11 @@ const Index = (props: Props) => {
           syllabuses.splice(idx, 1);
         }
       }
+      // 강의실을 바꾸면 새 강의실에서 이미 쓰는 시간만 풀고 알린다(#2558). 예전에는 고른 시간을 모두 비웠다.
+      const taken = new Set(syllabuses.flatMap((s: any) => (s.time || []).map((t: any) => t.label)));
+      const released = Object.keys(timeRef.current).filter((label) => taken.has(label));
+      released.forEach((label) => delete timeRef.current[label]);
+      if (released.length) alert(`${classroom}에서 이미 쓰는 시간이라 풀었어요: ${released.join(", ")}`);
       setSyllabusList(syllabuses);
     } catch (err) {
       ALERT_ERROR(err);
@@ -204,7 +209,7 @@ const Index = (props: Props) => {
             setClassroom(e);
           }}
           defaultSelectedValue={props.classroom}
-          label="강의실 선택 (Strict Mode)"
+          label="강의실 선택"
           required
         />
       ) : (
@@ -216,10 +221,7 @@ const Index = (props: Props) => {
               return { value: val, text: val };
             }),
           ]}
-          onChange={(e: any) => {
-            setClassroom(e);
-            timeRef.current = {};
-          }}
+          onChange={(e: any) => setClassroom(e)}
           defaultSelectedValue={props.classroom}
           label="강의실 선택"
         />

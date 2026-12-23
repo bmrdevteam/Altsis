@@ -11,6 +11,7 @@ import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 
 import _ from "lodash";
+import useLeaveGuard from "hooks/useLeaveGuard";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import {
   ArchiveBulkLockBanner,
@@ -45,6 +46,7 @@ const One = (props: Props) => {
   const [updatingRatio, setUpdatingRatio] = useState<number>(0);
   const [updatingLogs, setUpdatingLogs] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState<boolean>(false);
+  useLeaveGuard(() => !!props.editable && !_.isEqual(archiveDataRef.current, initialArchiveDataRef.current)); // 저장 전에 떠나면 묻는다(#2547)
 
   const fileInput: { [key: string]: any } = {};
 
@@ -62,12 +64,8 @@ const One = (props: Props) => {
           );
           setHasChanges(false);
         })
-        .then(() => {
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          ALERT_ERROR(err);
-        });
+        .then(() => { setIsLoading(false); })
+        .catch((err) => { ALERT_ERROR(err); });
     }
   }, [isLoading]);
 
@@ -133,9 +131,7 @@ const One = (props: Props) => {
   useEffect(() => {
     if (isUpdating && pid) {
       setIsUpdatePopupActive(true);
-      updateArchive().then(() => {
-        setIsUpdating(false);
-      });
+      updateArchive().then(() => { setIsUpdating(false); });
     }
   }, [isUpdating]);
 
