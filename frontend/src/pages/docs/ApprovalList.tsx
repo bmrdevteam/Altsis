@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 내가 결재할 문서 신청. 열면 발급될 모양(양식 항목 모두)을 미리 보고 승인·반려한다.
  * 마지막 승인이면 서버가 바로 발급한다.
@@ -65,7 +66,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
     setBusy(true);
     try {
       const { issued } = await api.UDocRequestApproval(openId, { status, reason: reason.trim() || undefined });
-      if (issued) alert("발급했습니다.");
+      if (issued) alert(i18n.t("pages:docs.issuedAlert"));
       setWide(false);
       await load();
     } catch (err) {
@@ -76,7 +77,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
   };
 
   if (!requests) return <Loading height="200px" />;
-  if (requests.length === 0) return <div className={style.empty}>결재할 신청이 없습니다.</div>;
+  if (requests.length === 0) return <div className={style.empty}>{i18n.t("pages:docs.noApprovals")}</div>;
   const open = requests.find((r) => r._id === openId);
 
   return (
@@ -96,7 +97,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
             <span className={style.itemText}>
               <span className={style.itemMain}>
                 {r.target.userName}
-                {r.target.grade ? ` · ${r.target.grade}학년` : ""}
+                {r.target.grade ? i18n.t("pages:docs.gradeSuffix", { grade: r.target.grade }) : ""}
               </span>
               <span className={style.itemSub}>
                 {r.formTitle}
@@ -113,35 +114,36 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
           <>
             <div className={style.detailHead}>
               <button type="button" className={`${style.btn} ${style.back}`} onClick={() => setWide(false)}>
-                뒤로
+                {i18n.t("pages:docs.back")}
               </button>
               <span className={style.detailTitle}>
                 <b>
                   {open.target.userName} · {open.formTitle}
                 </b>
                 <small>
-                  {open.target.grade ? `${open.target.grade}학년 · ` : ""}
-                  {shortDate(open.createdAt)} 신청
+                  {open.target.grade
+                    ? i18n.t("pages:docs.requestedOnGrade", { grade: open.target.grade, date: shortDate(open.createdAt) })
+                    : i18n.t("pages:docs.requestedOn", { date: shortDate(open.createdAt) })}
                 </small>
               </span>
               {!rejecting && (
                 <>
                   <button className={style.btn} disabled={busy} onClick={() => setRejecting(true)}>
-                    반려
+                    {i18n.t("pages:docs.reject")}
                   </button>
                   <button className={`${style.btn} ${style.primary}`} disabled={busy} onClick={() => act("approved")}>
-                    승인
+                    {i18n.t("pages:docs.approve")}
                   </button>
                 </>
               )}
             </div>
             {rejecting && (
               <div className={`${style.kv} ${style.reject}`}>
-                <label htmlFor="doc-reject-reason">사유</label>
+                <label htmlFor="doc-reject-reason">{i18n.t("pages:docs.reason")}</label>
                 <input
                   id="doc-reject-reason"
                   type="text"
-                  placeholder="필수"
+                  placeholder={i18n.t("pages:docs.required")}
                   maxLength={500}
                   value={reason}
                   autoFocus
@@ -150,14 +152,14 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
                 <span />
                 <div className={style.acts} style={{ justifyContent: "flex-end" }}>
                   <button className={style.btn} onClick={() => setRejecting(false)}>
-                    취소
+                    {i18n.t("pages:docs.cancel")}
                   </button>
                   <button
                     className={`${style.btn} ${style.primary}`}
                     disabled={busy || !reason.trim()}
                     onClick={() => act("rejected")}
                   >
-                    반려
+                    {i18n.t("pages:docs.reject")}
                   </button>
                 </div>
               </div>

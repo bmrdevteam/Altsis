@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import {
   KeyboardEvent,
@@ -218,13 +219,13 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="학생 검색"
+        aria-label={i18n.t("pages:docs.picker.search")}
       >
         <Svg type="search" width="16px" height="16px" />
         <span
           className={`${style.triggerText} ${!triggerLabel ? style.placeholder : ""}`}
         >
-          {triggerLabel || "이름, 학년, 담임으로 검색"}
+          {triggerLabel || i18n.t("pages:docs.picker.hint")}
         </span>
       </div>
 
@@ -234,7 +235,7 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
             <Svg type="search" width="16px" height="16px" />
             <input
               ref={inputRef}
-              placeholder="이름, 학년, 담임으로 검색..."
+              placeholder={i18n.t("pages:docs.picker.placeholder")}
               value={query}
               onCompositionStart={() => {
                 composingRef.current = true;
@@ -258,13 +259,13 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
             {showRecent ? (
               <>
                 <div className={style.recentHeader}>
-                  <span className={style.recentLabel}>최근 검색</span>
+                  <span className={style.recentLabel}>{i18n.t("pages:docs.picker.recent")}</span>
                   <button
                     type="button"
                     className={style.clearBtn}
                     onClick={handleClearRecent}
                   >
-                    지우기
+                    {i18n.t("pages:docs.picker.clear")}
                   </button>
                 </div>
                 {recent.map((item, idx) => (
@@ -284,14 +285,14 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
                         </span>
                       )}
                     </div>
-                    <span className={style.badge}>학생</span>
+                    <span className={style.badge}>{i18n.t("pages:docs.student")}</span>
                   </button>
                 ))}
               </>
             ) : (
               <>
                 {filtered.length > 0 && (
-                  <div className={style.groupHeader}>학생</div>
+                  <div className={style.groupHeader}>{i18n.t("pages:docs.student")}</div>
                 )}
                 {filtered.map((item, idx) => (
                   <button
@@ -310,11 +311,11 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
                         </span>
                       )}
                     </div>
-                    <span className={style.badge}>학생</span>
+                    <span className={style.badge}>{i18n.t("pages:docs.student")}</span>
                   </button>
                 ))}
                 {query.trim() && filtered.length === 0 && (
-                  <div className={style.empty}>검색 결과가 없습니다</div>
+                  <div className={style.empty}>{i18n.t("pages:docs.picker.noResults")}</div>
                 )}
               </>
             )}
@@ -322,13 +323,13 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
 
           <div className={style.footer}>
             <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> 이동
+              <kbd>↑</kbd> <kbd>↓</kbd> {i18n.t("pages:docs.picker.move")}
             </span>
             <span>
-              <kbd>Enter</kbd> 선택
+              <kbd>Enter</kbd> {i18n.t("pages:docs.select")}
             </span>
             <span>
-              <kbd>ESC</kbd> 닫기
+              <kbd>ESC</kbd> {i18n.t("pages:docs.picker.close")}
             </span>
           </div>
         </div>
