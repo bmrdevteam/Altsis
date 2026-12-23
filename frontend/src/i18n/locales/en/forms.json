@@ -393,8 +393,10 @@
     },
     "rating": {
       "aria": "Star rating",
-      "star": "{{n}} of the stars",
-      "hint": "Tap a star to rate"
+      "star": "{{n}} stars",
+      "hint": "Tap a star to rate",
+      "starOne": "{{n}} star",
+      "starMany": "{{n}} stars"
     },
     "scale": {
       "aria": "Scale"
@@ -494,7 +496,9 @@
       "points": "{{n}} pts",
       "pointsOne": "{{n}} pt",
       "pointsMany": "{{n}} pts",
-      "answer": "Answer: {{answer}}"
+      "answer": "Answer: {{answer}}",
+      "scoreOne": "Score: {{score}} / {{total}} pt",
+      "scoreMany": "Score: {{score}} / {{total}} pts"
     },
     "assess": {
       "pending": "You can see the result once grading is confirmed.",
@@ -1019,7 +1023,11 @@
     "points": "{{n}} pts",
     "pointsOne": "{{n}} pt",
     "pointsMany": "{{n}} pts",
-    "unselected": "Not selected"
+    "unselected": "Not selected",
+    "avgOfOne": "/ {{max}} pt average",
+    "avgOfMany": "/ {{max}} pts average",
+    "avgOfFinalOne": "/ {{max}} pt average (confirmed)",
+    "avgOfFinalMany": "/ {{max}} pts average (confirmed)"
   },
   "chatView": {
     "none": "No AI chats yet.",
@@ -1077,7 +1085,13 @@
     "noRubric": "No rubric linked. Choose one in the form editor.",
     "allCriteria": "View all criteria",
     "optional": " (optional)",
-    "commentPlaceholder": "Enter feedback for this item"
+    "commentPlaceholder": "Enter feedback for this item",
+    "scoreOfOne": "{{score}} / {{max}} pt",
+    "scoreOfMany": "{{score}} / {{max}} pts",
+    "scoreCompactOne": "{{score}}/{{max}} pt",
+    "scoreCompactMany": "{{score}}/{{max}} pts",
+    "outOfOne": "/ {{max}} pt",
+    "outOfMany": "/ {{max}} pts"
   },
   "combo": {
     "fillAll": "Enter values for every field.",

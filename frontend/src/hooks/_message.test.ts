@@ -99,6 +99,21 @@ describe("messageFromResponse — 서버 응답을 알림창 글로", () => {
     test("한글이 없는 문장은 그대로", () => {
       expect(messageFromResponse(res(400, { message: "Invalid redirect URI" }))).toBe("Invalid redirect URI");
     });
+    test("묶음 코드(INVALID_INPUT 등)에 문장 종류(sentence)가 붙으면 그 문장의 글", () => {
+      const body = { code: "INVALID_INPUT", sentence: "URL_HTTPS_ONLY", message: "https 주소만 쓸 수 있습니다." };
+      expect(messageFromResponse(res(400, body), "Could not save.")).toBe("Only https addresses can be used.");
+      expect(messageFromBody({ code: "INVALID_INPUT", sentence: "DOC_EXPORT_EMPTY", message: "내려받을 내용이 없어요." }, "Could not download.", 400)).toBe(
+        "There is nothing to download."
+      );
+    });
+    test("묶음 코드만 있으면 그 코드의 글(기본 글보다 먼저)", () => {
+      expect(messageFromBody({ code: "INVALID_INPUT", message: "학교를 골라 주세요." }, "Could not save.", 400)).toBe("Check the input and try again.");
+      expect(messageFromBody({ code: "PERMISSION_DENIED", message: "학교 맥락은 이 학교 관리자만 쓸 수 있습니다." }, "Could not save.", 403)).toBe(
+        "You don't have permission."
+      );
+      expect(messageFromBody({ code: "NOT_FOUND", message: "학교 맥락을 찾을 수 없습니다." }, undefined, 404)).toBe("The item could not be found.");
+      expect(messageFromBody({ code: "LIMIT_REACHED", message: "학교 맥락은 30개까지입니다." }, undefined, 409)).toBe("The limit was reached.");
+    });
     test("도우미 꼴: err.message가 한국어면 기본 글", () => {
       expect(messageFromResponseOrError(new Error("Network Error"), "Could not save.")).toBe("Network Error");
       expect(messageFromResponseOrError(new Error("저장하지 못했습니다."), "Could not save.")).toBe("Could not save.");

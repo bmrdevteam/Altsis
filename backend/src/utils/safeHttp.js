@@ -47,22 +47,22 @@ export const isPublicAddress = (address) => {
   return true;
 };
 
-/** 저장 전에 보는 주소 모양. 통과하면 URL, 아니면 사용자에게 보일 이유. */
+/** 저장 전에 보는 주소 모양. 통과하면 URL, 아니면 사용자에게 보일 이유(error)와 그 문장의 종류(code, messages/sentences/more.js). */
 export const checkPublicHttpsUrl = (raw) => {
   const text = String(raw || "").trim();
-  if (!text || text.length > MAX_URL) return { error: "주소가 비었거나 너무 깁니다." };
+  if (!text || text.length > MAX_URL) return { error: "주소가 비었거나 너무 깁니다.", code: "URL_EMPTY_OR_LONG" };
   let url;
   try {
     url = new URL(text);
   } catch {
-    return { error: "주소 형식이 올바르지 않습니다." };
+    return { error: "주소 형식이 올바르지 않습니다.", code: "URL_MALFORMED" };
   }
-  if (url.protocol !== "https:") return { error: "https 주소만 쓸 수 있습니다." };
-  if (url.username || url.password) return { error: "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요." };
+  if (url.protocol !== "https:") return { error: "https 주소만 쓸 수 있습니다.", code: "URL_HTTPS_ONLY" };
+  if (url.username || url.password) return { error: "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요.", code: "URL_NO_CREDENTIALS" };
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (net.isIP(host) && !isPublicAddress(host)) return { error: "내부망 주소에는 연결할 수 없습니다." };
+  if (net.isIP(host) && !isPublicAddress(host)) return { error: "내부망 주소에는 연결할 수 없습니다.", code: "URL_INTERNAL" };
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) {
-    return { error: "내부망 주소에는 연결할 수 없습니다." };
+    return { error: "내부망 주소에는 연결할 수 없습니다.", code: "URL_INTERNAL" };
   }
   url.hash = "";
   return { url };

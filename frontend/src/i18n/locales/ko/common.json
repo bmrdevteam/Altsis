@@ -835,7 +835,11 @@
     "NO_PUSH_SUBSCRIPTION": "이 기기에 푸시 구독이 없습니다.",
     "INVALID_SUBSCRIPTION": "푸시 구독 정보가 올바르지 않습니다.",
     "INVALID_SETTING_VALUE": "설정 값이 올바르지 않습니다.",
-    "INVALID_EVENT_REMINDER_DEFAULT": "일정 알림 기본값이 올바르지 않습니다."
+    "INVALID_EVENT_REMINDER_DEFAULT": "일정 알림 기본값이 올바르지 않습니다.",
+    "INVALID_INPUT": "입력을 확인해 주세요.",
+    "LIMIT_REACHED": "한도에 도달했습니다.",
+    "FORBIDDEN": "권한이 없습니다.",
+    "MEMORY_DUPLICATE": "같은 내용이 이미 있습니다."
   },
   "errKind": {
     "notFound": "찾을 수 없습니다.",
@@ -1022,6 +1026,16 @@
     "WEEKDAY_SCHEDULE_DAYS_RANGE": "요일마다: 일수는 0~14여야 합니다.",
     "WEEKDAY_SCHEDULE_DAY_REQUIRED": "요일마다: 요일을 하나 이상 선택하세요.",
     "WEEKDAY_SCHEDULE_TIME_FORMAT": "요일마다: 시작·종료 시각은 HH:mm 형식이어야 합니다.",
-    "WEEKDAY_SCHEDULE_END_BEFORE_START": "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다."
+    "WEEKDAY_SCHEDULE_END_BEFORE_START": "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다.",
+    "DOC_EXPORT_UNREADABLE": "내려받을 문서 내용을 읽지 못했어요.",
+    "DOC_EXPORT_EMPTY": "내려받을 내용이 없어요.",
+    "EXPORT_FAILED": "파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요.",
+    "QUIZ_ASSESSMENT_EXCLUSIVE": "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다.",
+    "URL_EMPTY_OR_LONG": "주소가 비었거나 너무 깁니다.",
+    "URL_MALFORMED": "주소 형식이 올바르지 않습니다.",
+    "URL_HTTPS_ONLY": "https 주소만 쓸 수 있습니다.",
+    "URL_NO_CREDENTIALS": "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요.",
+    "URL_INTERNAL": "내부망 주소에는 연결할 수 없습니다.",
+    "AI_KEY_INVALID": "API 키가 유효하지 않습니다."
   }
 }

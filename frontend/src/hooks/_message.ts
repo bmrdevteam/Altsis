@@ -40,11 +40,11 @@ const isCodeShape = (text: string) => /^[A-Z0-9_.]+$/.test(text);
 /** 영어 화면인가. 그 밖(한국어·모르는 값)은 한국어 화면으로 본다. */
 const isEnglishScreen = () => i18n.language === "en";
 
-type TResponse = { status?: number; message?: unknown; code?: unknown; params?: unknown };
+type TResponse = { status?: number; message?: unknown; code?: unknown; sentence?: unknown; params?: unknown };
 /** 응답 본문 하나(`{ message, code, params }`)를 읽는다. 일괄 처리 결과의 실패 항목도 같은 꼴이다. */
 function bodyOf(body: unknown, status?: number): TResponse {
   const data = body && typeof body === "object" ? (body as TResponse) : {};
-  return { status, message: data.message, code: data.code, params: data.params };
+  return { status, message: data.message, code: data.code, sentence: data.sentence, params: data.params };
 }
 function responseOf(err: unknown): TResponse {
   if (!err || typeof err !== "object") return {};
@@ -73,13 +73,22 @@ function englishForCode(code: string): { text: string; exact: boolean } | undefi
   return kind ? { text: i18n.t(kind[1]), exact: false } : undefined;
 }
 
-/** 영어 화면: 문장의 글. 500대·서버 오류 문장은 일반 문구, code가 사전(srv)에 있으면 그 글. 없으면 undefined. */
+const srvText = (value: unknown, params: unknown) => {
+  const code = textOf(value);
+  return code && isCodeShape(code) ? lookup(`common:srv.${code.replace(/\./g, "_")}`, params) : undefined;
+};
+
+/**
+ * 영어 화면: 문장의 글. 500대·서버 오류 문장은 일반 문구. 문장 종류(sentence, 없으면 code)가 사전(srv)에 있으면 그 글.
+ * code가 여러 문장이 함께 쓰는 묶음 코드(INVALID_INPUT·NOT_FOUND 등)면 그 코드의 글(err·errMore·접미사). 없으면 undefined.
+ */
 function englishForSentence(res: TResponse, sentence: string): string | undefined {
   if ((res.status ?? 0) >= 500 || sentence === SERVER_ERROR_SENTENCE) return i18n.t("common:errKind.server");
-  const code = textOf(res.code);
-  const known = code && isCodeShape(code) ? lookup(`common:srv.${code.replace(/\./g, "_")}`, res.params) : undefined;
+  const known = srvText(res.sentence, res.params) ?? srvText(res.code, res.params);
   if (known) return known;
-  return HANGUL.test(sentence) ? undefined : sentence;
+  if (!HANGUL.test(sentence)) return sentence;
+  const family = textOf(res.code);
+  return family && isCodeShape(family) ? englishForCode(family)?.text : undefined;
 }
 
 function englishFor(res: TResponse, message: string, fallback?: string): string {
