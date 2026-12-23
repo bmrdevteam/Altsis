@@ -24,9 +24,10 @@ import {
   subscribeGoalsCacheInvalidation,
 } from "./goalsCache";
 import {
-  readSelectedGoalItemIds,
-  resolveSelectedIds,
-  writeSelectedGoalItemIds,
+  nextHiddenGoalItemIds,
+  readHiddenGoalItemIds,
+  visibleGoalItemIds,
+  writeHiddenGoalItemIds,
 } from "./goalSidebarPrefs";
 import {
   canManageSchoolGoals,
@@ -300,11 +301,7 @@ const GoalsDashboard = () => {
     if (!currentSchool?._id || !currentUser?._id || allItemIds.length === 0) {
       return;
     }
-    const stored = readSelectedGoalItemIds(
-      currentSchool._id,
-      currentUser._id
-    );
-    setSelectedIds(resolveSelectedIds(allItemIds, stored));
+    setSelectedIds(visibleGoalItemIds(allItemIds, readHiddenGoalItemIds(currentSchool._id, currentUser._id, allItemIds)));
   }, [currentSchool?._id, currentUser?._id, allItemIds.join("|")]);
 
   const toggleItem = (id: string) => {
@@ -313,7 +310,8 @@ const GoalsDashboard = () => {
       const next = prev.includes(id)
         ? prev.filter((x) => x !== id)
         : [...prev, id];
-      writeSelectedGoalItemIds(currentSchool._id, currentUser._id, next);
+      const oldHidden = readHiddenGoalItemIds(currentSchool._id, currentUser._id, allItemIds);
+      writeHiddenGoalItemIds(currentSchool._id, currentUser._id, nextHiddenGoalItemIds(oldHidden, allItemIds, next));
       return next;
     });
   };

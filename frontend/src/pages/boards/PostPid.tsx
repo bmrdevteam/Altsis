@@ -18,7 +18,6 @@ import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { ALTER_CHAT_SNAPSHOT_LIMITS } from "utils/alterChatSnapshot";
-
 import style from "style/pages/enrollment.module.scss";
 
 import Button from "components/button/Button";

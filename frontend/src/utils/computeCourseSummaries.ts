@@ -229,6 +229,9 @@ export function aggregateMentoringEvaluationCounts(params: {
  * - 전체 할 일: 이미 한 일 / 총 해야 할 일
  * - 양식: 제출 수 / 제출해야 할 수
  */
+/** 보드 할 일의 합계 줄 id. 활동별 줄과 같은 일이라 배지에서는 한 번만 센다(#2633). */
+export const BOARD_TOTAL_ITEM_ID = "board:전체 할 일";
+
 export function computeBoardSummary(board?: {
   submitted?: number;
   total?: number;
@@ -244,7 +247,7 @@ export function computeBoardSummary(board?: {
   const total = board?.total ?? 0;
   return [
     {
-      id: "board:전체 할 일",
+      id: BOARD_TOTAL_ITEM_ID,
       label: "전체 할 일",
       value: `${submitted}/${total}`,
       current: submitted,
