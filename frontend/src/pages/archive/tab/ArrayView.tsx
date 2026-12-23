@@ -3,6 +3,8 @@ import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import { useRef, useEffect, useMemo, useState } from "react";
+import useLeaveGuard from "hooks/useLeaveGuard";
+import { keepUnsavedEdits } from "../keepUnsavedEdits";
 
 import Loading from "components/loading/Loading";
 import Popup from "components/popup/Popup";
@@ -73,9 +75,7 @@ const One = (props: Props) => {
   const initialArchiveListFlattenedRef = useRef<any[]>([]);
 
   useEffect(() => {
-    if (props.pid) {
-      setIsLoading(true);
-    }
+    if (props.pid) setIsLoading(true);
   }, [props.registrationList, props.pid]);
 
   const findArchiveList = async () => {
@@ -111,7 +111,7 @@ const One = (props: Props) => {
     }
   };
 
-  const updateArchiveListFlattened = (archiveList: any[]) => {
+  const updateArchiveListFlattened = (archiveList: any[], keepEdits = false) => {
     const archiveListFlattened = [];
     const userNameStatus: {
       [key: string]: { text: string; color: string };
@@ -139,11 +139,13 @@ const One = (props: Props) => {
         });
       }
     }
+    // 같은 기록을 다시 읽으면 저장하지 않은 고침을 남긴다(#2547)
+    const kept = keepEdits ? keepUnsavedEdits(archiveListFlattened, archiveListFlattenedRef.current, initialArchiveListFlattenedRef.current, (r: any) => String(r.registration)) : { rows: archiveListFlattened, initial: JSON.parse(JSON.stringify(archiveListFlattened)) };
     setUserNameStatus(userNameStatus);
-    setArchiveListFlattened(archiveListFlattened);
-    archiveListFlattenedRef.current = archiveListFlattened;
-    initialArchiveListFlattenedRef.current = JSON.parse(JSON.stringify(archiveListFlattened));
-    setHasChanges(false);
+    setArchiveListFlattened(kept.rows);
+    archiveListFlattenedRef.current = kept.rows;
+    initialArchiveListFlattenedRef.current = kept.initial;
+    if (keepEdits) checkForChanges(); else setHasChanges(false);
   };
 
   const checkForChanges = () => {
@@ -187,13 +189,14 @@ const One = (props: Props) => {
       findArchiveList()
         .then((archiveList) => {
           setArchiveList(archiveList);
-          updateArchiveListFlattened(archiveList);
+          updateArchiveListFlattened(archiveList, loadedPidRef.current === props.pid);
+          loadedPidRef.current = props.pid;
         })
-        .then(() => {
-          setIsLoading(false);
-        });
+        .then(() => setIsLoading(false));
     }
   }, [isLoading]);
+  const loadedPidRef = useRef<string>("");
+  useLeaveGuard(() => !_.isEqual(archiveListFlattenedRef.current, initialArchiveListFlattenedRef.current));
 
   // Alter가 확인 카드로 학생 기록에 줄을 덧붙이면 다시 읽는다. 고치던 줄이 있으면 덮지 않는다.
   useEffect(
@@ -417,12 +420,8 @@ const One = (props: Props) => {
           setArchiveList(archiveList);
           updateArchiveListFlattened(archiveList);
         })
-        .then(() => {
-          setIsUpdating(false);
-        })
-        .finally(() => {
-          void excelLock.finishSave();
-        });
+        .then(() => { setIsUpdating(false); })
+        .finally(() => { void excelLock.finishSave(); });
     }
   }, [isUpdating]);
 

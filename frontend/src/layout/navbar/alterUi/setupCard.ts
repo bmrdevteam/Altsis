@@ -144,10 +144,14 @@ export const canStartPrep = ({
  * 입력창 보내기(버튼·Enter)가 할 일.
  * - send: 질문 모드의 보통 보내기
  * - startPrep: 설정 카드의 결과가 아직 없을 때 → 카드 주 버튼과 같은 시작
- * - askChat: 이 설정의 결과가 이미 있을 때 → 결과에 대한 질문(chat). 다시 작성은 카드 버튼으로만
+ * - refineResult: 결과가 이미 있고 그 스킬이 앞 결과를 바탕으로 고칠 수 있을 때 → 이어 쓴 말로 스킬이 그 결과를 다시 다듬는다(#2527).
+ *   예전에는 챗봇으로 가 「둘째 문단만 바꿔 줘」가 문서를 고치지 않았다. 지금은 문서 초안(documentDraftBase)만 앞 결과를 바탕으로 한다.
+ * - askChat: 결과가 이미 있고 그 결과를 고치는 길이 없을 때(점검·검색 등) → 결과에 대한 질문(chat)
  * - none: 보낼 수 없음 (빈 입력 등)
  */
-export type ComposerAction = "none" | "send" | "startPrep" | "askChat";
+export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
+
+const REFINES_RESULT = new Set<string>(["document"]);
 
 export const composerAction = (
   input: StartGateInput & { hasResult: boolean }
@@ -158,7 +162,8 @@ export const composerAction = (
     return "none";
   }
   if (!gate.prepKind) return "send";
-  return followUp ? "askChat" : "startPrep";
+  if (!followUp) return "startPrep";
+  return REFINES_RESULT.has(gate.prepKind) ? "refineResult" : "askChat";
 };
 
 /** 시작할 수 없을 때 카드에 보여 줄 이유. 시작할 수 있으면 null */

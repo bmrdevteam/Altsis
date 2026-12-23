@@ -1119,14 +1119,14 @@ const AlterPanel = ({ onClose }: Props) => {
         mimeType,
       }));
     if (skill === "document-draft") {
-      const current = documentDraftBase(messages, appliedDraftIds) ||
-        pageContext?.getDocument?.() || { title: "", content: "" };
+      const draftBase = documentDraftBase(messages, appliedDraftIds);
+      const current = draftBase || pageContext?.getDocument?.() || { title: "", content: "" };
       return {
         pageType: "document",
         label: pageContext?.label || "",
         boardId: pageContext?.boardId || "",
         boardName: pageContext?.boardName || "",
-        writeMode: docWriteMode,
+        writeMode: draftBase ? "refine" : docWriteMode,
         docType,
         guidelineItemIds: docSelectedGuidelineIds,
         currentTitle: current.title || "",
@@ -2610,12 +2610,8 @@ const AlterPanel = ({ onClose }: Props) => {
     setShowPrep(false);
   };
 
-  /** 설정 카드 결과 뒤의 질문: 초안 스킬이 아니라 chat으로 보낸다 (카드는 그대로 둔다) */
-  const askAboutResult = () => {
-    const text = draft.trim();
-    setDraft("");
-    void runSkill("chat", text);
-  };
+  /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서 초안은 스킬이 그 결과를 다시 다듬고(#2527, 바탕은 documentDraftBase), 고칠 길이 없는 결과는 chat 질문. */
+  const sendFollowUp = (skill: "chat" | "document-draft") => { const text = draft.trim(); setDraft(""); void runSkill(skill, text); };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -4966,7 +4962,7 @@ const AlterPanel = ({ onClose }: Props) => {
           onChange={setDraft}
           onSend={() => {
             if (composerNext === "startPrep") { setPlanText(draft.trim() || planText || ""); setDraft(""); setPrepCollapsed(true); } // 보낸 뒤 답으로 계획 카드(시안)
-            else if (composerNext === "askChat") askAboutResult();
+            else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp(composerNext === "askChat" ? "chat" : "document-draft");
             else if (composerNext === "send") sendDraft();
           }}
           onRefine={() => {
