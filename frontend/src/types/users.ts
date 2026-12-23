@@ -21,6 +21,8 @@ export type TUser = {
   deactivatedAt?: string | null;
   /** 학부모 전용 계정. 보드 채팅만 쓰고 일반 채팅·Alter는 쓰지 않는다 */
   isParent?: boolean;
+  /** 화면 언어. 없으면 학원 기본 언어를 따른다 (i18n/locale.ts) */
+  locale?: "ko" | "en";
   academyId: string;
   academyName: string;
 };

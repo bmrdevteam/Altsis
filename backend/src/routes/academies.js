@@ -3,6 +3,7 @@ const router = express.Router();
 import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
+import { updateAcademyLanguage } from "../controllers/language.js";
 import { requireAcademyParamScope } from "../utils/academyScope.js";
 import * as users from "../controllers/users.js";
 import * as schools from "../controllers/schools.js";
@@ -38,6 +39,7 @@ router.put(
   isOwner,
   updateLegacyDocumentViewer
 );
+router.put("/:academyId/language", isOwner, updateAcademyLanguage);
 router.put(
   "/:academyId/email-notify",
   isOwner,

@@ -302,6 +302,8 @@ export const find = async (req, res) => {
             aiEnabled: (academy.aiEnabled ?? false) && plans.ctrl.enabled,
             sitePublishEnabled: (academy.sitePublishEnabled ?? false) && plans.shift.enabled,
             legacyDocumentViewer: academy.legacyDocumentViewer === true,
+            i18nEnabled: academy.i18nEnabled === true,
+            defaultLocale: academy.defaultLocale ?? "ko",
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,

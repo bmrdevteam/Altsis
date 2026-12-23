@@ -1,0 +1,10 @@
+{
+  "note": "화면 문구를 사전(frontend/src/i18n/locales)으로 옮기는 전환이 끝난 경로. 여기 적힌 코드 파일에는 한글 문구를 바로 쓸 수 없다(주석은 된다). 화면을 전환할 때마다 그 경로를 paths에 더한다. allowRemoved는 전환하며 일부러 없앤 문구.",
+  "paths": [
+    "frontend/src/i18n/",
+    "frontend/src/pages/settings/Index.tsx",
+    "frontend/src/pages/settings/tab/LanguageSettings.tsx",
+    "frontend/src/pages/owner/academies/tab/BasicInfo/LanguageSetting.tsx"
+  ],
+  "allowRemoved": []
+}

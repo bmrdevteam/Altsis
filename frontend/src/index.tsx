@@ -7,6 +7,8 @@ import RouterPage from "./routes/RouterPage";
 import { AuthProvider } from "./contexts/authContext";
 import { CookiesProvider } from "react-cookie";
 import { ThemeProvider } from "./contexts/themeContext";
+import "./i18n";
+import I18nSync from "./i18n/I18nSync";
 
 /* config */
 globalThis.SUCCESS_MESSAGE = "성공적으로 처리되었습니다🚀";
@@ -18,6 +20,7 @@ root.render(
   // <React.StrictMode>
   <CookiesProvider>
     <AuthProvider>
+      <I18nSync />
       <ThemeProvider>
         <RouterPage />
       </ThemeProvider>

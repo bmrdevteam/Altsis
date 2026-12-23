@@ -70,6 +70,16 @@ jobs:
         run: |
           node --test .github/scripts/editorColors.test.mjs
           node .github/scripts/check-editor-colors.mjs
+      # 화면 문구 사전: 한국어·영어 사전의 키가 같고, 전환이 끝난 파일에 한글 문구를 바로 쓰지 않으며,
+      # 코드에서 뺀 한글 문구가 한국어 사전에 그대로 있는지(한국어 화면이 조용히 바뀌지 않는지) 본다.
+      - name: 화면 문구 사전 검사
+        if: ${{ !cancelled() }}
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --test .github/scripts/i18n.test.mjs
+          node .github/scripts/check-i18n.mjs
       # lockfile은 Yarn classic(v1) 형식이다. Dockerfile과 같이 packageManager 필드를 빼고 설치한다.
       # setup-node의 yarn 캐시는 packageManager 필드(yarn 3) 때문에 쓸 수 없어, Yarn classic 캐시 폴더를 직접 둔다.
       - uses: actions/cache@v4
