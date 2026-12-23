@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import useLeaveGuard, { LEAVE_MESSAGE } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage } from "hooks/useLeaveGuard";
 
 /**
  * 라이브러리 새 항목·수정 창 지키기(#2570).
@@ -48,6 +48,6 @@ export const useComposeGuard = (active: boolean, current: ComposeSnapshot) => {
       return next.content;
     },
     toLearning: (content: string) => contentForLearning(content, kindMemoRef.current),
-    confirmLeave: () => !dirty() || window.confirm(LEAVE_MESSAGE),
+    confirmLeave: () => !dirty() || window.confirm(leaveMessage()),
   };
 };

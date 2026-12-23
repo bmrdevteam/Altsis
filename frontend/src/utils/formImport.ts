@@ -29,7 +29,7 @@ export const readImportedForm = (
   if (!data.length) {
     return { error: i18n.t("common:formImport.empty") };
   }
-  const title = String(obj.title || "").trim() || "가져온 양식";
+  const title = String(obj.title || "").trim() || i18n.t("common:defaultName.importedForm");
   return { form: { title, type, data } };
 };
 
@@ -38,8 +38,8 @@ export const freeImportTitle = (title: string, type: string, forms: { title?: st
   const taken = new Set(forms.filter((f) => f.type === type).map((f) => String(f.title || "")));
   if (!taken.has(title)) return title;
   for (let n = 1; n < 100; n += 1) {
-    const candidate = `${title} (가져옴${n > 1 ? ` ${n}` : ""})`;
+    const candidate = n > 1 ? i18n.t("common:defaultName.importedN", { title, n }) : i18n.t("common:defaultName.imported", { title });
     if (!taken.has(candidate)) return candidate;
   }
-  return `${title} (가져옴 ${Date.now()})`;
+  return i18n.t("common:defaultName.importedN", { title, n: Date.now() });
 };

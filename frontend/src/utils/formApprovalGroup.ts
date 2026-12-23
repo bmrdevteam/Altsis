@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   TApprovalApprover,
   TApprovalLineStepDef,
@@ -104,7 +105,7 @@ export function sanitizeApprovalGroups(raw: unknown): TApprovalPersonGroup[] {
     }
     out.push({
       id,
-      title: clip(g.title, MAX_GROUP_TITLE_LENGTH) || "그룹",
+      title: clip(g.title, MAX_GROUP_TITLE_LENGTH) || i18n.t("forms:approvalGroup.fallback"),
       kind: asKind(g.kind),
       members,
     });

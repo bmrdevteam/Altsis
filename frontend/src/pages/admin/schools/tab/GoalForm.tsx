@@ -36,7 +36,7 @@ import { BOARD_TOTAL_ITEM_ID } from "utils/computeCourseSummaries";
 import { TSeason } from "types/seasons";
 import SchoolFeatureToggle from "./FeatureSettings";
 import style from "./goalForm.module.scss";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leavesTab } from "hooks/useLeaveGuard";
 
 
 type Props = {
@@ -91,7 +91,7 @@ function GoalForm(props: Props) {
 
   useEffect(() => setDisplay(mergeGoalDisplay(props.schoolData.goalDisplay)), [props.schoolData.goalDisplay]);
   // 저장하지 않은 채 다른 탭·화면으로 가면 묻는다(#2572).
-  useLeaveGuard(() => JSON.stringify(display) !== JSON.stringify(mergeGoalDisplay(props.schoolData.goalDisplay)), true, LEAVE_MESSAGE, leavesTab);
+  useLeaveGuard(() => JSON.stringify(display) !== JSON.stringify(mergeGoalDisplay(props.schoolData.goalDisplay)), true, undefined, leavesTab);
 
   // 학기 평가 라벨 + 학교 alt 양식 목록
   useEffect(() => {

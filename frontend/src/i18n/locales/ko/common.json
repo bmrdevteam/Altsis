@@ -742,5 +742,63 @@
     "noPeriodField": "교시 필드 \"{{label}}\"를 양식에서 찾을 수 없습니다.",
     "dateType": "\"{{label}}\" 필드는 date 또는 multiDate 타입이어야 합니다.",
     "periodType": "\"{{label}}\" 필드는 선택/시간 등 교시로 쓸 수 있는 타입이어야 합니다."
+  },
+  "successMessage": "성공적으로 처리되었습니다🚀",
+  "leaveMessage": "저장하지 않은 변경사항이 있습니다. 저장하지 않고 나가시겠습니까?",
+  "periodBackwards": "끝 날짜가 시작 날짜보다 앞섭니다.",
+  "perm": {
+    "unset": "미설정",
+    "view": "조회",
+    "viewAndEdit": "조회 및 수정",
+    "viewAndEditStudents": "모든 학생 조회 및 수정",
+    "viewAndEditMyStudents": "담당 학생 조회 및 수정",
+    "viewStudents": "모든 학생 조회만",
+    "viewMyStudents": "담당 학생 조회만"
+  },
+  "themeName": {
+    "navy": "별무리 남색",
+    "forest": "숲",
+    "sea": "바다",
+    "sunset": "노을",
+    "lavender": "라벤더",
+    "blossom": "벚꽃",
+    "night": "밤하늘",
+    "ink": "먹",
+    "new": "새 테마",
+    "copy": "{{name}} 사본"
+  },
+  "defaultName": {
+    "importedForm": "가져온 양식",
+    "imported": "{{title}} (가져옴)",
+    "importedN": "{{title}} (가져옴 {{n}})",
+    "rubricOf": "{{name}} 루브릭",
+    "rubricN": "루브릭 {{n}}"
+  },
+  "sched": {
+    "noTime": "시각 없음",
+    "undecided": "시각 미정",
+    "daily": "매일 {{time}} ({{zone}})",
+    "weekly": "매주 {{days}} {{time}} ({{zone}})",
+    "once": "한 번 {{label}} ({{zone}})",
+    "event": {
+      "approval_requested": "결재 요청",
+      "form_submitted": "제출",
+      "form_posted": "양식 게시",
+      "calendar_created": "일정",
+      "dm_received": "1:1 메시지"
+    },
+    "noKind": "종류 없음",
+    "eventLine": "이벤트 · {{names}} · {{minutes}}분 모아서{{filters}}",
+    "filters": " · 조건: {{parts}}",
+    "boards": "보드 {{n}}개",
+    "forms": "양식 {{n}}개",
+    "senders": "보낸 사람 {{n}}명",
+    "status": {
+      "ok": "완료",
+      "skipped": "건너뜀",
+      "error": "실패",
+      "running": "실행 중",
+      "none": "아직 없음"
+    }
   }
 }

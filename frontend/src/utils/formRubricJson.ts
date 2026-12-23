@@ -48,7 +48,7 @@ const exportLevel = (level: TRubricLevel): TFormRubricExportLevel => {
 };
 
 const exportRubric = (rubric: TFormRubric): TFormRubricExportItem => ({
-  title: clip(rubric.title, MAX_RUBRIC_TITLE_LENGTH) || "루브릭",
+  title: clip(rubric.title, MAX_RUBRIC_TITLE_LENGTH) || i18n.t("forms:builder.rubric.fallbackTitle"),
   levels: (rubric.levels || []).map(exportLevel),
 });
 
@@ -63,7 +63,7 @@ export const serializeFormRubricsExport = (
   return {
     kind: FORM_RUBRIC_JSON_KIND,
     version: FORM_RUBRIC_JSON_VERSION,
-    title: name ? `${name} 루브릭` : "루브릭",
+    title: name ? i18n.t("common:defaultName.rubricOf", { name }) : i18n.t("forms:builder.rubric.fallbackTitle"),
     rubrics: (rubrics || []).map(exportRubric),
   };
 };
@@ -106,7 +106,7 @@ const normalizeRubric = (raw: unknown, index: number): TFormRubric | null => {
   if (levels.length === 0) return null;
   return {
     id: crypto.randomUUID(),
-    title: clip(r.title, MAX_RUBRIC_TITLE_LENGTH) || `루브릭 ${index + 1}`,
+    title: clip(r.title, MAX_RUBRIC_TITLE_LENGTH) || i18n.t("common:defaultName.rubricN", { n: index + 1 }),
     levels,
   };
 };
