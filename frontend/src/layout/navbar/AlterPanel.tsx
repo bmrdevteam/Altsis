@@ -31,7 +31,7 @@ import {
   confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
-import { confirmTitle } from "./alterUi/confirmLabels";
+import { confirmSummary, confirmTitle } from "./alterUi/confirmLabels";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
@@ -3135,10 +3135,10 @@ const AlterPanel = ({ onClose }: Props) => {
       discard: () => void answerConfirmation(msg.id, card, "cancel"),
     };
   };
-  const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string } | null }) => {
+  const unshownCardSummary = (msg: { content?: string; confirmation?: { summary?: string; i18n?: { summary?: { key?: unknown; params?: unknown } } } | null }) => {
     const summary = msg.confirmation?.summary;
     if (!summary) return "";
-    return String(msg.content || "").includes(summary.split("\n")[0]) ? "" : summary;
+    return String(msg.content || "").includes(summary.split("\n")[0]) ? "" : confirmSummary(summary, msg.confirmation?.i18n?.summary);
   };
 
   const requestBefore = (msgId: string) => {
@@ -4726,7 +4726,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   >
                     {busyConfirmIds.has(msg.confirmation.id)
                       ? i18n.t("alter:card.running")
-                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: confirmTitle(msg.confirmation.title) }) : i18n.t("alter:card.runSkill")}
+                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: confirmTitle(msg.confirmation.title, msg.confirmation) }) : i18n.t("alter:card.runSkill")}
                   </button>
                   <button
                     type="button"

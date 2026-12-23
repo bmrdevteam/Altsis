@@ -175,6 +175,7 @@ import {
 } from "./aiDrafts/kernel/index.js";
 import { getDraftSkill, registerDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
+import { say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
   SKILL_IDS,
@@ -1634,7 +1635,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
           aiParsedRows.push(...rows);
           doneStudents += rows.length;
           emit("step", {
-            message: `초안 생성 진행: ${doneStudents}/${workRows.length}명 완료`,
+            message: say("say.step.draftProgress", { done: doneStudents, total: workRows.length }).text,
           });
         } else {
           emit("step", {
@@ -2295,7 +2296,7 @@ ${studentBlocks}
             aiParsedRows.push(...rows);
             doneStudents += rows.length;
             emit("step", {
-              message: `초안 생성 진행: ${doneStudents}/${workRows.length}명 완료`,
+              message: say("say.step.draftProgress", { done: doneStudents, total: workRows.length }).text,
             });
           }
         } catch (err) {
@@ -5423,7 +5424,7 @@ ${outputFormat}`;
         if (results[idx]?.ok) {
           const done = results.filter((r) => r?.ok).length;
           emit("step", {
-            message: `채점 초안 진행: ${done}/${workRows.length}명 완료`,
+            message: say("say.step.gradeProgress", { done, total: workRows.length }).text,
           });
         }
       }

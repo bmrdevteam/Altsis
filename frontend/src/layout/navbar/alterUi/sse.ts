@@ -2,7 +2,7 @@ import i18n from "i18n";
 import { friendlyAlterError } from "./alterError";
 import type { TAlterPlanStatus } from "./confirmationApi";
 import type { TThinkingStep } from "./thinkingSteps";
-import { toolStepView } from "./stepView";
+import { messageStepView, toolStepView } from "./stepView";
 
 export { friendlyAlterError };
 
@@ -92,7 +92,8 @@ const parseBlock = (block: string): ParsedSse | null => {
     const data = JSON.parse(dataLine);
     if (eventType === "step") {
       const step = String(data.message || "").trim();
-      return { kind: "step", step, item: { text: step, ...(data.transient === true ? { transient: true } : {}) } };
+      const view = messageStepView(data); // 서버가 덧붙인 종류와 값(다른 언어 화면용). 줄 글은 그대로 둔다.
+      return { kind: "step", step, item: { text: step, ...(data.transient === true ? { transient: true } : {}), ...(view ? { view } : {}) } };
     }
     if (eventType === "conversation") {
       return { kind: "conversation", conversationId: data.conversationId || null };

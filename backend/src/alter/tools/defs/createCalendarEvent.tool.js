@@ -22,6 +22,7 @@ import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
 import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
+import { say, sayField } from "../../core/say.js";
 
 const DATE = z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.");
 const TIME = z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.");
@@ -253,7 +254,7 @@ const createCalendarEvent = defineTool({
     // 카드의 표(#706). 글 요약과 같은 값을 항목으로 나누고, 겹침·학교 일정 같은 사실은 표 아래 한 문단으로 둔다.
     const card = {
       fields: [
-        { label: "구분", value: school ? "학교 일정" : "개인 일정" },
+        sayField("구분", school ? say("say.value.schoolEvent") : say("say.value.personalEvent")),
         { label: "일정명", value: next.title },
         { label: "일시", value: next.when },
         ...(next.repeatText ? [{ label: "반복", value: next.repeatText }] : []),

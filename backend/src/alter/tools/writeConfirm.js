@@ -25,6 +25,7 @@ import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
+import { batchGroup, batchSummary, batchTitle } from "./lib/batchCard.js";
 
 const writeTools = new Map();
 
@@ -36,7 +37,7 @@ export const registerWriteTool = (tool) => {
 export const writeToolOf = (name) => writeTools.get(name) || null;
 
 /** 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다. */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details, i18n }) => {
   // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
@@ -51,6 +52,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     summary,
     title,
     details,
+    ...(i18n ? { i18n } : {}),
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
       kind: "tool",
@@ -91,14 +93,6 @@ export const batchLimit = (count) => CARD_SUMMARY_LIMIT * Math.max(1, count);
 export const WRITE_BATCH = "write_batch";
 
 const sameItem = (a, b) => a.toolName === b.toolName && JSON.stringify(a.input) === JSON.stringify(b.input);
-
-const batchSummary = (items) =>
-  [`${items.length}가지를 함께 저장합니다.`, ...items.map((item, i) => `${i + 1}. ${item.summary}`)].join("\n");
-
-const batchTitle = (items) => {
-  const titles = [...new Set(items.map((item) => item.title))];
-  return titles.length === 1 ? `${titles[0]} ${items.length}건` : `변경 ${items.length}건`;
-};
 
 /** 같은 턴에 먼저 만든 카드는 새 카드에 담겼으니 누를 수 없게 쓴 것으로 바꾼다. */
 const retireCard = async (academyId, id) => {
@@ -184,6 +178,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     title: String(plan.title || "").trim().slice(0, 30) || tool.label || tool.name,
     summary: plan.summary,
     input,
+    // 도구가 정한 제목·요약의 종류와 값(다른 언어 화면용, core/say.js). 글은 위 그대로다.
+    ...(plan.i18n ? { i18n: plan.i18n } : {}),
     ...(plan.pin ? { pin: plan.pin } : {}),
     // 카드에 표로 보일 항목(#706). 도구가 저장할 값으로 만든다. 없으면 카드는 요약 글만 보인다.
     ...(plan.card ? { card: plan.card } : {}),
@@ -218,6 +214,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       input,
       pin: plan.pin,
       ...(plan.card ? { details: [plan.card].flat() } : {}),
+      ...(plan.i18n ? { i18n: plan.i18n } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
@@ -241,11 +238,11 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const confirmation = await issueWriteConfirmation({
     ctx,
     toolName: WRITE_BATCH,
-    title: batchTitle(items),
+    ...batchTitle(items, (name) => writeTools.get(name)?.label),
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
     // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
-    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...[one.card].flat()[0] })) } : {}),
+    ...(shown.every((one) => one.card) ? { details: shown.map(batchGroup) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });

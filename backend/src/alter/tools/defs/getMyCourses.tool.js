@@ -16,6 +16,7 @@ import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
 import { koWeekday, kstToday } from "../../core/koDates.js";
 import { asksRemaining, loadRemainingClassesLine } from "../lib/remainingClasses.js";
 import { asksCoursePlan, coursePlanText, loadSeasonForCourses, syllabusFields } from "../lib/coursePlan.js";
+import { say } from "../../core/say.js";
 
 export { teachesCourse };
 
@@ -422,11 +423,10 @@ export const myCoursesResult = (
   }
   const out = compact({
     summary: summaryParts.join(" "),
-    display: openedOnly.length
-      ? `내가 가르치는 수업 ${items.length}개 · 개설만 한 수업 ${openedOnly.length}개(다른 선생님 수업)`
-      : items.length
-        ? `수업 ${items.length}개`
-        : "수업 없음",
+    display: (openedOnly.length
+      ? say("say.display.coursesTaughtOpened", { n: items.length, opened: openedOnly.length })
+      : say(items.length ? "say.display.courses" : "say.display.coursesNone", { n: items.length })
+    ).text,
     count: items.length,
     courses: items,
     openedOnly: openedOnly.length ? openedOnly : undefined,

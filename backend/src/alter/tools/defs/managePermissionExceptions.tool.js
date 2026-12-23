@@ -24,6 +24,7 @@ import { gradeGroupLabel, inGradeGroup, splitGradeGroup } from "../lib/gradeRost
 import { loadSchoolSeasons, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
 import { nearNames, targetError } from "../lib/targets.js";
 import { replanCheck } from "../lib/verifySaved.js";
+import { say, sayField } from "../../core/say.js";
 
 const MAX_TARGETS = 200;
 const SHOW_NAMES = 8;
@@ -149,7 +150,7 @@ const plan = async (ctx, data) => {
     { label: "대상", value: `${changes.length}명: ${namesText(changes)}` },
     { label: "바뀜", value: data.action === "remove" ? "예외 지움 → 학기 기본값을 따름" : `예외 ${ACTION_LABEL[data.action]}` },
     { label: "지금과 달라지는 사람", value: `${moved.length}명${moved.length < changes.length ? `(나머지 ${changes.length - moved.length}명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)` : ""}` },
-    ...closing.map((role) => ({ label: `${ROLE_LABEL[role]} 기본값`, value: `열림 → 닫힘(대상 밖 ${ROLE_LABEL[role]} ${closedOthers.filter((row) => row.role === role).length}명이 닫힘)` })),
+    ...closing.map((role) => sayField(say(role === "teacher" ? "say.label.teacherDefault" : "say.label.studentDefault"), `열림 → 닫힘(대상 밖 ${ROLE_LABEL[role]} ${closedOthers.filter((row) => row.role === role).length}명이 닫힘)`)),
     ...(skipped.length ? [{ label: "건너뜀", value: `${skipped.length}명: ${namesText(skipped)}(${data.action === "remove" ? "예외 없음" : "이미 같은 예외"})` }] : []),
   ];
   const notes = [

@@ -664,7 +664,7 @@ export const appendAlterTurn = async ({
   schoolContext, outcome,
   scheduleProposal,
   ask,
-  links, thinking,
+  links, thinking, thinkingItems,
   attachments,
   assistantAttachments,
   setup = null,
@@ -737,7 +737,7 @@ export const appendAlterTurn = async ({
       ...(schoolContext === true ? { schoolContext: true } : {}), ...(outcome?.state ? { outcome: { state: outcome.state, ...(outcome.card ? { card: String(outcome.card).slice(0, 80) } : {}) } } : {}),
       scheduleProposal: normalizeScheduleProposal(scheduleProposal),
       ask: normalizeAskCard(ask),
-      links: normalizeAlterGuideLinks(links), ...thinkingField(thinking),
+      links: normalizeAlterGuideLinks(links), ...thinkingField(thinking, thinkingItems),
       attachments: normalizeStoredAttachments(assistantAttachments),
       tokenUsage: tokenUsage || undefined,
     });

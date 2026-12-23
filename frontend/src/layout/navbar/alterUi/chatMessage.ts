@@ -12,6 +12,7 @@ import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
 import { storedThinking, type TThinkingStep } from "./ThinkingLine";
+import { storedStepViews } from "./stepView";
 import type { TLocalNotice } from "./localNotice";
 import { aiTaskOf, postAiTaskAnswer, type TAiTask, type TAiTaskAnswer } from "./aiTask";
 
@@ -78,6 +79,8 @@ export type StoredAlterRow = {
   links?: TAlterGuideLink[];
   /** 생각 과정 단계 줄. 예전 답에는 없다. */
   thinking?: string[];
+  /** 줄 옆에 저장된 화면용 정보(서버 thinkingViews). 옛 답에는 없다. */
+  thinkingViews?: unknown;
   createdAt?: string;
   setup?: TAlterSetup | null;
   attachments?: Array<{
@@ -122,6 +125,8 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     createdAt: m.createdAt,
     // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
     thinking: m.role === "assistant" ? storedThinking(m.thinking) : undefined,
+    // 서버가 줄 옆에 저장한 화면용 정보(도구 id·상태·종류). 다른 언어 화면이 줄을 그 언어로 그린다. 옛 답에는 없다.
+    ...(m.role === "assistant" && storedStepViews(m.thinkingViews) ? { stepViews: storedStepViews(m.thinkingViews) } : {}),
     attachments: attachments.length > 0 ? attachments : undefined,
     // 이전 메시지에는 필드가 없다 → null
     setup: m.role === "user" ? m.setup || null : null,

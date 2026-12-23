@@ -44,7 +44,9 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
   if (!list.length) return null;
   const viewOf = new Map((views || []).map((item) => [String(item.text || "").trim(), item.view]));
   const shown = (step: string) => stepLineText(step, viewOf.get(step));
-  const label = live ? shown(list[list.length - 1]) : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
+  // 다른 언어 화면에서 옮길 글이 없는 줄(옛 대화의 한국어 저장본)은 빈 글자다. 줄 수는 그대로 세고 목록에서만 뺀다.
+  const lines = list.map(shown).filter(Boolean);
+  const label = live ? shown(list[list.length - 1]) || i18n.t("alter:stepLine.working") : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
 
   return (
     <div className={style.thinking}>
@@ -52,6 +54,7 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
         type="button"
         className={style.thinkingLine}
         onClick={() => setOpen((value) => !value)}
+        disabled={!lines.length}
         aria-expanded={open}
         aria-controls={listId}
       >
@@ -59,14 +62,16 @@ const ThinkingLine = ({ steps, live = false, views }: Props) => {
         <span className={style.thinkingText} aria-live={live ? "polite" : undefined}>
           {label}
         </span>
-        <span className={style.thinkingChevron} aria-hidden>
-          {open ? "▾" : "▸"}
-        </span>
+        {lines.length ? (
+          <span className={style.thinkingChevron} aria-hidden>
+            {open ? "▾" : "▸"}
+          </span>
+        ) : null}
       </button>
-      {open ? (
+      {open && lines.length ? (
         <ol id={listId} className={style.thinkingList}>
-          {list.map((step, index) => (
-            <li key={`${index}-${step}`}>{shown(step)}</li>
+          {lines.map((line, index) => (
+            <li key={`${index}-${line}`}>{line}</li>
           ))}
         </ol>
       ) : null}
