@@ -59,3 +59,14 @@ export const boardTabPath = (
   tab: TBoardTab,
   search = ""
 ): string => `/boards/${boardId}${search}#${tab}`;
+
+/** 없어진 탭의 옛 해시(`#양식`, `#기록`). 활동 탭으로 넘긴다. */
+const LEGACY_ACTIVITY_HASHES: readonly string[] = ["양식", "기록"];
+export const LEGACY_RECORDS_HASH = "기록";
+
+export const isLegacyActivityHash = (name: string): boolean =>
+  LEGACY_ACTIVITY_HASHES.includes(name);
+
+/** 수업 화면에서 그 보드 탭을 가리키는 이름(수업 화면의 탭은 아직 옛 이름이 키다). */
+export const courseBoardTabName = (tab: TBoardTab): string =>
+  BOARD_TAB_LEGACY_NAME[tab];

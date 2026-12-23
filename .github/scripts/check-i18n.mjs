@@ -61,6 +61,10 @@ for (const locale of locales.filter((name) => name !== BASE_LOCALE)) {
 
 /* 2) 전환 끝난 파일에는 한글 문구를 바로 쓰지 않는다 */
 const config = readJson(CONFIG);
+// allowRemoved는 { 까닭: [문구…] } 묶음이다(예전 모양인 배열도 받는다).
+const allowRemoved = Array.isArray(config.allowRemoved)
+  ? config.allowRemoved
+  : Object.values(config.allowRemoved || {}).flat();
 const converted = execFileSync("git", ["ls-files", "frontend/src"], { encoding: "utf8" })
   .split("\n")
   .filter((file) => isConvertedSource(file, config.paths));
@@ -97,7 +101,7 @@ if (baseRef) {
     if (before == null) continue;
     compared += 1;
     const removed = removedKoreanStrings(before, fs.readFileSync(file, "utf8"));
-    const missing = missingFromDictionary(removed, dictionaryValues, config.allowRemoved);
+    const missing = missingFromDictionary(removed, dictionaryValues, allowRemoved);
     if (missing.length) {
       errors.push(
         `${file}: 코드에서 뺀 한글 문구가 한국어 사전에 그대로 없습니다 — 한국어 화면이 바뀝니다: ${missing.map((v) => `「${v}」`).join(", ")}\n` +

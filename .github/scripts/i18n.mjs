@@ -79,7 +79,9 @@ export const stripComments = (text) => {
 };
 
 const STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
-const JSX_TEXT = />([^<>{}`"']*[\uAC00-\uD7A3][^<>{}]*)</g;
+// JSX 본문. 사이에 낀 {식}은 변수 자리로 본다: 「고정 · {count}」 ↔ 사전의 「고정 · {{count}}」.
+const JSX_TEXT = />((?:[^<>{}`"']|\{[^{}]*\})*)</g;
+const JSX_EXPRESSION = /\{[^{}]*\}/g;
 
 /** 코드에 바로 쓴 한글 문구(문자열과 JSX 본문). 주석은 세지 않는다. */
 export const koreanStrings = (text) => {
@@ -90,8 +92,8 @@ export const koreanStrings = (text) => {
     if (HANGUL.test(value)) found.push(value);
   }
   for (const match of source.matchAll(JSX_TEXT)) {
-    const value = match[1].trim();
-    if (HANGUL.test(value)) found.push(value);
+    const value = match[1].replace(JSX_EXPRESSION, "{{}}").trim();
+    if (HANGUL.test(value.replace(/\{\{\}\}/g, ""))) found.push(value);
   }
   return found;
 };

@@ -8,7 +8,14 @@
  * -------------------------------------------------------
  */
 
-import { BOARD_TAB, boardTabPath } from "utils/boardTabs";
+import { useTranslation } from "react-i18next";
+import {
+  BOARD_LIST_TAB,
+  BOARD_LIST_TAB_LEGACY_NAME,
+  LEGACY_TODO_HASH,
+  TBoardListTab,
+} from "./boardListTabs";
+import { BOARD_TAB, boardTabPath, courseBoardTabName } from "utils/boardTabs";
 import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -39,7 +46,11 @@ import BoardListFilterBar, {
   TBoardScopeFilter,
   TBoardTypeFilter,
 } from "./BoardListFilterBar";
-import { sortBoardsForList } from "./boardListSort";
+import {
+  readStoredBoardListSort,
+  sortBoardsForList,
+  storeBoardListSort,
+} from "./boardListSort";
 import BoardsActivityTodos, {
   TSchoolTodoItem,
 } from "./BoardsActivityTodos";
@@ -48,26 +59,8 @@ import {
   schoolTodosCacheKey,
 } from "./schoolTodosCache";
 
-const BOARD_LIST_SORT_KEY = "boardListSort";
-const VALID_BOARD_LIST_SORTS: TBoardListSort[] = [
-  "default",
-  "name",
-  "updatedAt",
-  "createdAt",
-  "postCount",
-  "creatorName",
-];
-
-const readStoredBoardListSort = (): TBoardListSort => {
-  try {
-    const stored = localStorage.getItem(BOARD_LIST_SORT_KEY) as TBoardListSort;
-    return VALID_BOARD_LIST_SORTS.includes(stored) ? stored : "default";
-  } catch {
-    return "default";
-  }
-};
-
 const Boards = () => {
+  const { t } = useTranslation("boards");
   const navigate = useAppNavigate();
   const location = useLocation();
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
@@ -191,7 +184,7 @@ const Boards = () => {
   const handleBoardClick = (board: TBoard) => {
     const coursePath = board.syllabusMeta?.coursePath;
     if (coursePath) {
-      navigate(`${coursePath}#활동`);
+      navigate(`${coursePath}#${courseBoardTabName(BOARD_TAB.activities)}`);
       return;
     }
     navigate(`/boards/${board._id}`);
@@ -204,7 +197,7 @@ const Boards = () => {
 
   const handleBoardListSortChange = (value: TBoardListSort) => {
     setBoardListSort(value);
-    localStorage.setItem(BOARD_LIST_SORT_KEY, value);
+    storeBoardListSort(value);
   };
 
   const handleTogglePin = async (board: TBoard) => {
@@ -256,14 +249,14 @@ const Boards = () => {
   };
 
   const handleGoToBoardsTab = () => {
-    navigate(`${location.pathname}${location.search}#보드`, { replace: true });
+    navigate(`${location.pathname}${location.search}#${BOARD_LIST_TAB.boards}`, { replace: true });
   };
 
   // 구 해시 #활동 → #할 일 (목록 페이지 전용)
   useEffect(() => {
     const hash = decodeURI(location.hash || "").replace("#", "");
-    if (hash === "활동") {
-      navigate(`${location.pathname}${location.search}#할 일`, {
+    if (hash === LEGACY_TODO_HASH) {
+      navigate(`${location.pathname}${location.search}#${BOARD_LIST_TAB.todos}`, {
         replace: true,
       });
     }
@@ -364,13 +357,18 @@ const Boards = () => {
   };
 
   const emptyBoardMessage = hasBoardListFilters
-    ? "조건에 맞는 보드가 없습니다."
-    : "보드가 없습니다.";
+    ? t("list.emptyFiltered")
+    : t("list.empty");
 
-  const boardTabKey = "보드";
-  const todoTabKey = "할 일";
   const tabBadges: Record<string, number> = {};
-  if (todos.length > 0) tabBadges[todoTabKey] = todos.length;
+  if (todos.length > 0) tabBadges[BOARD_LIST_TAB.todos] = todos.length;
+  // 키는 주소·비교용, 이름은 사전에서. legacy는 예전 주소의 해시 이름.
+  const listTab = (key: TBoardListTab, element: React.ReactNode) => ({
+    key,
+    label: t(`listTab.${key}`),
+    element,
+    legacy: [BOARD_LIST_TAB_LEGACY_NAME[key]],
+  });
 
   if (boardEnabled === false) {
     return (
@@ -384,7 +382,7 @@ const Boards = () => {
             color: "var(--accent-3)",
           }}
         >
-          보드가 활성화되지 않았습니다.
+          {t("list.disabled")}
         </div>
       </div>
     );
@@ -428,8 +426,8 @@ const Boards = () => {
               {todoCount > 0 && (
                 <span
                   className={bStyle.todoBadge}
-                  title={`할 일 ${todoCount}건`}
-                  aria-label={`할 일 ${todoCount}건`}
+                  title={t("list.todoCount", { count: todoCount })}
+                  aria-label={t("list.todoCount", { count: todoCount })}
                 >
                   {todoCount > 99 ? "99+" : todoCount}
                 </span>
@@ -439,9 +437,9 @@ const Boards = () => {
               {(board.syllabus || board.syllabusMeta) && (
                 <span
                   className={`${aStyle.formCardBadge} ${aStyle.badgePending} ${bStyle.boardCardBadge}`}
-                  title="수업 연결 보드"
+                  title={t("list.courseLinked")}
                 >
-                  수업
+                  {t("list.badgeCourse")}
                 </span>
               )}
               <span
@@ -453,7 +451,7 @@ const Boards = () => {
                 <span
                   className={`${aStyle.formCardBadge} ${aStyle.badgeOptional} ${bStyle.boardCardBadge}`}
                 >
-                  사용자
+                  {t("list.badgeUser")}
                 </span>
               )}
               {board.description && (
@@ -461,7 +459,7 @@ const Boards = () => {
                   {board.description}
                 </span>
               )}
-              <span>생성자 {board.creatorName?.trim() || "-"}</span>
+              <span>{t("list.creator", { name: board.creatorName?.trim() || "-" })}</span>
             </div>
           </div>
         </div>
@@ -475,8 +473,8 @@ const Boards = () => {
               e.stopPropagation();
               handleTogglePin(board);
             }}
-            title={board.isFavorited ? "고정 해제" : "상단에 고정"}
-            aria-label={board.isFavorited ? "고정 해제" : "상단에 고정"}
+            title={board.isFavorited ? t("list.unpin") : t("list.pin")}
+            aria-label={board.isFavorited ? t("list.unpin") : t("list.pin")}
             aria-pressed={!!board.isFavorited}
           >
             <Svg type="pin" width="16px" height="16px" />
@@ -490,7 +488,7 @@ const Boards = () => {
                   e.stopPropagation();
                   handleDuplicateBoard(board);
                 }}
-                title="보드 복제"
+                title={t("list.duplicate")}
               >
                 <Svg type="copy" width="16px" height="16px" />
               </button>
@@ -501,7 +499,7 @@ const Boards = () => {
                   e.stopPropagation();
                   handleManageBoard(board);
                 }}
-                title="보드 관리"
+                title={t("list.manage")}
               >
                 <Svg type="settings" width="16px" height="16px" />
               </button>
@@ -517,7 +515,7 @@ const Boards = () => {
       <section className={aStyle.formSectionPanel}>
         <div className={aStyle.formSectionHeaderStatic}>
           <div className={aStyle.formSectionHeaderMain}>
-            <h3 className={aStyle.formSectionTitle}>보드</h3>
+            <h3 className={aStyle.formSectionTitle}>{t("list.title")}</h3>
             <span className={aStyle.formSectionCount}>
               {displayBoards.length}
             </span>
@@ -528,7 +526,7 @@ const Boards = () => {
                 type="button"
                 className={bStyle.iconBtn}
                 onClick={() => setShowBoardCreatePopup(true)}
-                title="보드 생성"
+                title={t("list.create")}
               >
                 <Svg type="plus" width="18px" height="18px" />
               </button>
@@ -546,7 +544,9 @@ const Boards = () => {
                 )
               }
               title={
-                boardListViewMode === "table" ? "갤러리 보기" : "탭 보기"
+                boardListViewMode === "table"
+                  ? t("list.viewGallery")
+                  : t("list.viewTab")
               }
             >
               <Svg
@@ -577,7 +577,7 @@ const Boards = () => {
             open={filterBarOpen}
           />
           {isLoading ? (
-            <div className={aStyle.emptyState}>불러오는 중…</div>
+            <div className={aStyle.emptyState}>{t("list.loading")}</div>
           ) : boardListViewMode === "table" ? (
             displayBoards.length > 0 ? (
               <div className={aStyle.formCardList}>
@@ -594,7 +594,7 @@ const Boards = () => {
                       >
                         <Svg type="pin" width="12px" height="12px" />
                       </span>
-                      고정 · {pinnedBoards.length}
+                      {t("list.pinned", { count: pinnedBoards.length })}
                     </div>
                     {pinnedBoards.map((board) =>
                       renderBoardListCard(board, true)
@@ -609,7 +609,7 @@ const Boards = () => {
                         role="heading"
                         aria-level={4}
                       >
-                        전체 · {unpinnedBoards.length}
+                        {t("list.all", { count: unpinnedBoards.length })}
                       </div>
                     )}
                     {unpinnedBoards.map((board) =>
@@ -647,16 +647,17 @@ const Boards = () => {
         {!isModernStyle && (
           <div className={bStyle.header}>
             <div className={style.title} style={{ margin: 0 }}>
-              보드
+              {t("list.title")}
             </div>
           </div>
         )}
 
         {/* 기본 탭: 보드 (해시 있으면 해시 우선). 할 일은 나중에 채워진다. */}
         <Tab
-          items={{
-            [boardTabKey]: boardListContent,
-            [todoTabKey]: (
+          items={[
+            listTab(BOARD_LIST_TAB.boards, boardListContent),
+            listTab(
+              BOARD_LIST_TAB.todos,
               <BoardsActivityTodos
                 items={todos}
                 loading={todosLoading}
@@ -664,9 +665,9 @@ const Boards = () => {
                 onGoToBoards={handleGoToBoardsTab}
               />
             ),
-          }}
+          ]}
           align="flex-start"
-          defaultTab={boardTabKey}
+          defaultTab={BOARD_LIST_TAB.boards}
           badges={tabBadges}
         />
       </div>

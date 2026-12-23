@@ -4,7 +4,9 @@ import {
   boardTabOf,
   boardTabOfHash,
   boardTabPath,
+  courseBoardTabName,
   isBoardPath,
+  isLegacyActivityHash,
 } from "./boardTabs";
 
 describe("보드 탭 키", () => {
@@ -43,5 +45,16 @@ describe("보드 탭 키", () => {
     expect(boardTabPath("b1", "activities", "?form=f1&mode=edit")).toBe(
       "/boards/b1?form=f1&mode=edit#activities"
     );
+  });
+
+  test("없어진 탭의 옛 해시는 활동 탭으로 넘길 대상이다", () => {
+    expect(isLegacyActivityHash("양식")).toBe(true);
+    expect(isLegacyActivityHash("기록")).toBe(true);
+    expect(isLegacyActivityHash("활동")).toBe(false);
+  });
+
+  test("수업 화면에서는 옛 이름으로 탭을 가리킨다", () => {
+    expect(courseBoardTabName("activities")).toBe("활동");
+    expect(courseBoardTabName("chat")).toBe("채팅");
   });
 });

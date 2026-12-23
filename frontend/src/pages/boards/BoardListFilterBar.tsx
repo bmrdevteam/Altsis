@@ -1,3 +1,5 @@
+import { BOARD_LIST_SORTS } from "./boardListSort";
+import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import { TBoardLinkFilter, TBoardScope, TBoardType } from "types/board";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
@@ -25,14 +27,6 @@ export type TBoardListFilterCounts = {
   general: number;
 };
 
-const SORT_OPTIONS: { value: TBoardListSort; label: string }[] = [
-  { value: "default", label: "기본 정렬" },
-  { value: "name", label: "이름순" },
-  { value: "updatedAt", label: "최근 활동순" },
-  { value: "createdAt", label: "생성일순" },
-  { value: "postCount", label: "게시글 많은순" },
-  { value: "creatorName", label: "생성자순" },
-];
 
 type Props = {
   keyword: string;
@@ -85,6 +79,7 @@ const BoardListFilterBar = ({
   onClear,
   open,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const hasAnyFilter =
     !!keyword.trim() ||
     hasTodosOnly ||
@@ -105,22 +100,22 @@ const BoardListFilterBar = ({
           <input
             className={mergeStyle.mergeSearchInput}
             type="search"
-            placeholder="키워드 검색 (이름, 설명, 생성자)"
+            placeholder={t("filter.searchPlaceholder")}
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
           />
         </div>
         <label className={bStyle.sortSelectWrap}>
-          <span className={bStyle.sortSelectLabel}>정렬</span>
+          <span className={bStyle.sortSelectLabel}>{t("filter.sortLabel")}</span>
           <select
             className={bStyle.sortSelect}
             value={sortBy}
             onChange={(e) => onSortByChange(e.target.value as TBoardListSort)}
-            aria-label="보드 정렬"
+            aria-label={t("filter.sortAria")}
           >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+            {BOARD_LIST_SORTS.map((value) => (
+              <option key={value} value={value}>
+                {t(`filter.sort.${value}`)}
               </option>
             ))}
           </select>
@@ -130,7 +125,7 @@ const BoardListFilterBar = ({
       <div
         className={bStyle.filterChipRow}
         role="group"
-        aria-label="보드 필터"
+        aria-label={t("filter.filterAria")}
       >
         <button
           type="button"
@@ -146,7 +141,7 @@ const BoardListFilterBar = ({
           }}
         >
           <ChipIcon type="list" />
-          전체
+          {t("filter.all")}
         </button>
 
         {counts.todos > 0 && (
@@ -159,7 +154,7 @@ const BoardListFilterBar = ({
             onClick={() => onHasTodosOnlyChange(!hasTodosOnly)}
           >
             <ChipIcon type="list_check" />
-            할 일 {counts.todos}
+            {t("filter.todos", { count: counts.todos })}
           </button>
         )}
 
@@ -175,7 +170,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="file" />
-            수업 {counts.syllabus}
+            {t("filter.course", { count: counts.syllabus })}
           </button>
         )}
 
@@ -191,7 +186,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="list" />
-            일반 {counts.general}
+            {t("filter.general", { count: counts.general })}
           </button>
         )}
 
@@ -207,7 +202,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="school" />
-            학교 {counts.school}
+            {t("filter.school", { count: counts.school })}
           </button>
         )}
 
@@ -223,7 +218,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="calender" />
-            시즌 {counts.season}
+            {t("filter.season", { count: counts.season })}
           </button>
         )}
 
@@ -241,7 +236,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="check" />
-            공식 {counts.official}
+            {t("filter.official", { count: counts.official })}
           </button>
         )}
 
@@ -257,7 +252,7 @@ const BoardListFilterBar = ({
             }
           >
             <ChipIcon type="user" />
-            사용자 {counts.user}
+            {t("filter.user", { count: counts.user })}
           </button>
         )}
 
@@ -267,7 +262,7 @@ const BoardListFilterBar = ({
             className={bStyle.filterChipReset}
             onClick={onClear}
           >
-            초기화
+            {t("filter.reset")}
           </button>
         )}
       </div>
