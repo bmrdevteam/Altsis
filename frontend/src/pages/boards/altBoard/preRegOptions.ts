@@ -10,11 +10,18 @@ const matches = (picked: unknown, comboValue: unknown) =>
   Array.isArray(picked) ? picked.map(String).includes(String(comboValue)) : String(picked) === String(comboValue);
 
 export const preRegOptionsFor = (fieldId: string, combos: TCombo[], answers: Record<string, unknown>): string[] => {
-  const out = new Set<string>();
-  for (const combo of combos) {
-    if (combo.availableCount <= 0 || combo.values[fieldId] === undefined) continue;
-    const fitsOthers = Object.entries(combo.values).every(([other, v]) => other === fieldId || blank(answers[other]) || matches(answers[other], v));
-    if (fitsOthers) out.add(String(combo.values[fieldId]));
-  }
-  return Array.from(out);
+  const open = combos.filter((combo) => combo.availableCount > 0 && combo.values[fieldId] !== undefined);
+  const values = Array.from(new Set(open.map((combo) => String(combo.values[fieldId]))));
+  const fits = (combo: TCombo, value: string, fixed: Record<string, unknown>) =>
+    String(combo.values[fieldId]) === value &&
+    Object.entries(combo.values).every(([other, v]) =>
+      other === fieldId || (other in fixed ? String(fixed[other]) === String(v) : blank(answers[other]) || matches(answers[other], v))
+    );
+  // 여러 값을 고른 칸(복수 날짜)은 고른 값마다 자리가 있어야 한다: 하나만 맞아도 보여 주어 31일 없는 자리를 골랐다(#2662).
+  const multi = Object.entries(answers).filter(([id, v]) => id !== fieldId && Array.isArray(v) && v.length > 1 && open.some((combo) => combo.values[id] !== undefined));
+  return values.filter((value) =>
+    multi.length
+      ? multi.every(([id, picked]) => (picked as unknown[]).every((one) => open.some((combo) => fits(combo, value, { [id]: one }))))
+      : open.some((combo) => fits(combo, value, {}))
+  );
 };
