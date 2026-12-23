@@ -592,7 +592,7 @@
       "imported": "{{n}}개 행을 가져왔습니다.",
       "download": "CSV 다운로드",
       "upload": "CSV 업로드",
-      "confirmImport": "응답 {{n}}개를 가져올까요?",
+      "confirmImport": "응답 {{n}}개를 가져올까요?{{miss}}",
       "unmatched": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}"
     },
     "input": {

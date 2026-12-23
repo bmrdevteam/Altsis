@@ -1516,7 +1516,7 @@ const AltSheetView = ({
     try {
       const plan = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows, dryRun: true } });
       const miss = plan.unmatched?.length ? t("sheet.csv.unmatched", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
-      if (!window.confirm(t("sheet.csv.confirmImport", { n: plan.created }) + miss)) return;
+      if (!window.confirm(t("sheet.csv.confirmImport", { n: plan.created, miss }))) return;
       const { rows: newRows, created } = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows } });
       setRows((prev) => [...prev, ...newRows]);
       alert(t("sheet.csv.imported", { n: created }));
