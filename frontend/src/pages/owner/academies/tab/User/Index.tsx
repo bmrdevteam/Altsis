@@ -46,7 +46,7 @@ import Add from "./popup/Add";
 import useAPIv2 from "hooks/useAPIv2";
 import UserActiveControls from "components/userActivation/UserActiveControls";
 import {
-  ACTIVE_STATUS_COLUMN,
+  activeStatusColumn,
   applyActiveState,
   filterUsersByActive,
   TActiveFilter,
@@ -200,7 +200,7 @@ const User = (props: Props) => {
               },
               width: "100px",
             },
-            ACTIVE_STATUS_COLUMN,
+            activeStatusColumn(),
             {
               text: "자세히",
               key: "detail",

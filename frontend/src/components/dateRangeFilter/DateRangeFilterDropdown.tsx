@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useOutsideClick from "hooks/useOutsideClick";
 import style from "./dateRangeFilter.module.scss";
@@ -53,7 +54,7 @@ const formatShort = (dateStr: string): string => {
 const DateRangeFilterDropdown = ({
   value,
   onChange,
-  placeholder = "날짜 필터",
+  placeholder = i18n.t("common:ui.date.filter"),
   compact,
 }: Props) => {
   const outsideClick = useOutsideClick();
@@ -86,9 +87,9 @@ const DateRangeFilterDropdown = ({
 
   const displayText = useMemo(() => {
     if (!value.from && !value.to) return placeholder;
-    if (activePreset === "today") return "오늘";
-    if (activePreset === "week") return "이번 주";
-    if (activePreset === "month") return "이번 달";
+    if (activePreset === "today") return i18n.t("common:ui.date.today");
+    if (activePreset === "week") return i18n.t("common:ui.date.week");
+    if (activePreset === "month") return i18n.t("common:ui.date.month");
     if (value.from && value.to)
       return `${formatShort(value.from)}~${formatShort(value.to)}`;
     if (value.from) return `${formatShort(value.from)}~`;
@@ -124,24 +125,24 @@ const DateRangeFilterDropdown = ({
               className={activePreset === "today" ? style.presetActive : ""}
               onClick={() => handlePreset(getToday())}
             >
-              오늘
+              {i18n.t("common:ui.date.today")}
             </button>
             <button
               className={activePreset === "week" ? style.presetActive : ""}
               onClick={() => handlePreset(getThisWeek())}
             >
-              이번 주
+              {i18n.t("common:ui.date.week")}
             </button>
             <button
               className={activePreset === "month" ? style.presetActive : ""}
               onClick={() => handlePreset(getThisMonth())}
             >
-              이번 달
+              {i18n.t("common:ui.date.month")}
             </button>
           </div>
           <div className={style.dateInputs}>
             <label>
-              <span>시작일</span>
+              <span>{i18n.t("common:ui.date.start")}</span>
               <input
                 type="date"
                 value={value.from}
@@ -149,7 +150,7 @@ const DateRangeFilterDropdown = ({
               />
             </label>
             <label>
-              <span>종료일</span>
+              <span>{i18n.t("common:ui.date.end")}</span>
               <input
                 type="date"
                 value={value.to}
@@ -165,7 +166,7 @@ const DateRangeFilterDropdown = ({
                 outsideClick.setActive(false);
               }}
             >
-              초기화
+              {i18n.t("common:ui.date.reset")}
             </button>
           )}
         </div>

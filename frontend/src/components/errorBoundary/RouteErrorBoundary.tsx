@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Component, ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -18,7 +19,7 @@ class Boundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     // 콘솔에 남겨 원인을 찾을 수 있게 한다.
-    console.error("화면 오류", error);
+    console.error(i18n.t("common:ui.error.log"), error);
   }
 
   componentDidUpdate(prev: Props) {
@@ -32,13 +33,13 @@ class Boundary extends Component<Props, State> {
     return (
       <div role="alert" style={{ padding: "48px 24px", textAlign: "center" }}>
         <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>
-          이 화면을 그리지 못했습니다.
+          {i18n.t("common:ui.error.title")}
         </div>
         <div style={{ color: "var(--text-secondary, #666)", marginBottom: 16 }}>
-          잠시 뒤 새로고침하거나 메뉴에서 다시 열어 주세요. 계속되면 관리자에게 알려 주세요.
+          {i18n.t("common:ui.error.desc")}
         </div>
         <button type="button" onClick={() => window.location.reload()}>
-          새로고침
+          {i18n.t("common:ui.error.refresh")}
         </button>
       </div>
     );

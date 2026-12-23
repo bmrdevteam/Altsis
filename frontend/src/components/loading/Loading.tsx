@@ -24,6 +24,7 @@
  * NOTES
  *
  */
+import i18n from "i18n";
 import React from "react";
 import style from "./loading.module.scss";
 
@@ -64,7 +65,7 @@ const Loading = (props: {
   text?: string;
   iconHeight?: string;
 }) => {
-  const text = props.text ?? "로딩중";
+  const text = props.text ?? i18n.t("common:ui.loading");
   return (
     <div
       style={{ height: props.height }}

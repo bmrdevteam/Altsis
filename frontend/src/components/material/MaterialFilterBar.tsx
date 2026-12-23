@@ -2,12 +2,13 @@
  * 자료 목록의 검색·종류 필터(#2386). 문서 탭의 필터(DocsListFilterBar)와 같은 부품을 쓴다.
  * 머리줄의 필터 단추로 펼치고 접는다.
  */
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "pages/boards/CollapsibleFilterBar";
 import bStyle from "pages/boards/boards.module.scss";
 import { KIND_TONES } from "./materialTones";
-import { KIND_LABELS, TKindFilter } from "./materialView";
+import { kindLabel, TKindFilter } from "./materialView";
 
 type Props = {
   open: boolean;
@@ -36,8 +37,8 @@ const MaterialFilterBar = ({
         <input
           className={mergeStyle.mergeSearchInput}
           type="search"
-          placeholder="키워드 검색"
-          aria-label="자료 검색"
+          placeholder={i18n.t("common:ui.material.search")}
+          aria-label={i18n.t("common:ui.material.searchAria")}
           maxLength={100}
           value={keyword}
           onChange={(e) => onKeywordChange(e.target.value)}
@@ -45,7 +46,7 @@ const MaterialFilterBar = ({
       </div>
     </div>
     {kinds.length > 0 && (
-      <div className={bStyle.filterChipRow} role="radiogroup" aria-label="종류">
+      <div className={bStyle.filterChipRow} role="radiogroup" aria-label={i18n.t("common:ui.material.kindAria")}>
         {kinds.map((option) => (
           <button
             key={option}
@@ -56,7 +57,7 @@ const MaterialFilterBar = ({
             aria-pressed={kind === option}
             onClick={() => onKindChange(option)}
           >
-            {KIND_LABELS[option]}
+            {kindLabel(option)}
           </button>
         ))}
       </div>
