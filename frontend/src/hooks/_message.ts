@@ -68,6 +68,7 @@ export const MESSAGE = new Map<string, string>([
   ["LOGIN_REQUIRED", "로그인이 필요합니다. 다시 로그인해 주세요."],
   ["BOARD_CONNECTED_ALREADY", "이미 보드가 연결된 수업입니다."],
   ["SYLLABUS_CONNECTED_ALREADY", "이미 다른 수업에 연결된 보드입니다."],
+  ["SCHOOL_NOTIFICATION_OFF", "학교에서 이 알림을 꺼 두었습니다."],
   ["BOARD_NOT_FOUND", "보드를 찾을 수 없습니다."],
   ["BOARD_REQUIRED", "보드를 선택해주세요."],
   ["TITLE_IN_USE", "제목이 중복됩니다."],

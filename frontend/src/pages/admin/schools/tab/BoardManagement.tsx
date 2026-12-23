@@ -14,7 +14,6 @@ import adminStyle from "style/pages/admin/schools.module.scss";
 import {
   TBoard,
   TBoardContentViewMode,
-  TBoardNotificationEvents,
   TBoardType,
 } from "types/board";
 import { TSchool } from "types/schools";
@@ -37,32 +36,6 @@ const CHIP_TONE_CLASS: Record<string, string> = {
   Scheduled: bStyle.filterChipToneScheduled,
   Direct: bStyle.filterChipToneDirect,
   Pending: bStyle.filterChipTonePending,
-};
-
-const NOTIFICATION_EVENT_LABELS: Record<
-  keyof TBoardNotificationEvents,
-  { label: string; description: string }
-> = {
-  newPost: {
-    label: "새 게시글 알림",
-    description: "보드에 새 게시글이 등록되면 멤버에게 알림",
-  },
-  boardInvitation: {
-    label: "보드 초대 알림",
-    description: "보드에 새 멤버가 초대되면 알림",
-  },
-  altFormApprovalRequest: {
-    label: "승인·회람 알림",
-    description: "양식 제출 시 승인자·회람자, 다음 단계 시 승인자에게 알림",
-  },
-  altFormApprovalResult: {
-    label: "승인 결과 알림",
-    description: "단계·최종 승인/반려 시 제출자에게 알림",
-  },
-  formDeadlineCalendar: {
-    label: "양식 마감 일정 등록",
-    description: "양식 마감일을 멤버 캘린더에 등록",
-  },
 };
 
 type Props = {
@@ -223,28 +196,13 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
     }
   };
 
-  const handleSchoolNotifToggle = async (
-    key: keyof TBoardNotificationEvents,
-    value: boolean
-  ) => {
-    const current = schoolData.boardNotificationEvents || {
-      newPost: false,
-      boardInvitation: false,
-      altFormApprovalRequest: false,
-      altFormApprovalResult: false,
-      formDeadlineCalendar: false,
-    };
-    const updated = { ...current, [key]: value };
-
+  const handleFormDeadlineToggle = async (value: boolean) => {
     try {
-      await SchoolAPI.USchoolBoardNotificationEvents({
+      const saved = await SchoolAPI.USchoolNotificationEvents({
         params: { _id: schoolData._id },
-        data: { boardNotificationEvents: updated },
+        data: { boardNotificationEvents: { formDeadlineCalendar: value } },
       });
-      setSchoolData?.({
-        ...schoolData,
-        boardNotificationEvents: updated,
-      });
+      setSchoolData?.({ ...schoolData, ...saved });
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -331,74 +289,31 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         </div>
       </div>
 
-      {/* 학교 수준 보드 알림 설정 */}
+      {/* 양식 마감 일정 등록. 보드 알림은 「알림」 탭에서 정한다. */}
       <div
         className={adminStyle.settingCard}
         style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           marginBottom: "24px",
           padding: "16px",
           border: "1px solid var(--border-color)",
           borderRadius: "8px",
           backgroundColor: "var(--background-color-2)",
+          fontSize: "14px",
+          fontWeight: 600,
+          color: "var(--text-color)",
         }}
       >
-        <div
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            marginBottom: "12px",
-            color: "var(--text-color)",
-          }}
-        >
-          보드 알림 설정 (학교 전체)
-        </div>
-        <p
-          style={{
-            fontSize: "12px",
-            color: "var(--text-color-2)",
-            marginBottom: "12px",
-          }}
-        >
-          학교 전체에서 비활성화하면 개별 보드 설정과 무관하게 해당 알림이
-          발송되지 않습니다.
-        </p>
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          {(
-            Object.keys(NOTIFICATION_EVENT_LABELS) as Array<
-              keyof TBoardNotificationEvents
-            >
-          ).map((key) => (
-            <div
-              key={key}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                  {NOTIFICATION_EVENT_LABELS[key].label}
-                </div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-color-2)",
-                    marginTop: "2px",
-                  }}
-                >
-                  {NOTIFICATION_EVENT_LABELS[key].description}
-                </div>
-              </div>
-              <ToggleSwitch
-                checked={
-                  schoolData.boardNotificationEvents?.[key] ?? false
-                }
-                onChange={(v) => handleSchoolNotifToggle(key, v)}
-              />
-            </div>
-          ))}
-        </div>
+        양식 마감 일정 등록
+        <ToggleSwitch
+          ariaLabel="양식 마감 일정 등록"
+          checked={
+            schoolData.boardNotificationEvents?.formDeadlineCalendar === true
+          }
+          onChange={handleFormDeadlineToggle}
+        />
       </div>
 
       <div

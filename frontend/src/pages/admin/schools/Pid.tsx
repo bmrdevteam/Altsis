@@ -44,6 +44,7 @@ import User from "./tab/users/User";
 import Links from "./tab/Links";
 import GoalForm from "./tab/GoalForm";
 import Remove from "./tab/Remove";
+import Notifications from "./tab/Notifications";
 import BoardManagement from "./tab/BoardManagement";
 import SchoolFeatureToggle from "./tab/FeatureSettings";
 import SchoolAISettings from "./tab/AISettings/Index";
@@ -203,6 +204,12 @@ const School = (props: Props) => {
                         setSchoolData={setSchoolData}
                       />
                     ),
+                    알림: (
+                      <Notifications
+                        schoolData={schoolData}
+                        setSchoolData={setSchoolData}
+                      />
+                    ),
                     ...(schoolData.academyFeatures?.chatEnabled !== false
                       ? {
                           채팅: (
@@ -270,6 +277,12 @@ const School = (props: Props) => {
                         featureKey="parentCoursesEnabled"
                         label="수업 목록"
                         description="학부모에게 수업 목록을 엽니다."
+                        schoolData={schoolData}
+                        setSchoolData={setSchoolData}
+                      />
+                    ),
+                    알림: (
+                      <Notifications
                         schoolData={schoolData}
                         setSchoolData={setSchoolData}
                       />
