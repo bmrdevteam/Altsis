@@ -57,6 +57,7 @@ type Props = {
   board: TBoard;
   forms: TAltForm[];
   isLoading: boolean;
+  loadFailed?: boolean; // 활동 목록을 불러오지 못함(#2636)
   /** null이면 Alt Board 멤버가 아님 — 목록·통계 비표시 */
   myRole: TAltBoardRole | null;
   canManage: boolean;
@@ -134,6 +135,7 @@ const AltFormList = ({
   board,
   forms,
   isLoading,
+  loadFailed,
   myRole,
   canManage,
   canDeleteAnyRow = false,
@@ -584,8 +586,7 @@ const AltFormList = ({
       !!(currentUser?._id && hasLocalComposeDraft(currentUser._id, form._id));
     const hasSubmitted =
       !!form.mySubmitted && form.settings.showOwnResponse !== false;
-    const showMyResponses = // 목표 횟수를 다 채우기 전에도 낸 응답이 있으면 볼 수 있다(#2632)
-      !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses;
+    const showMyResponses = !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses; // 목표 횟수 전에도 낸 응답은 본다(#2632)
     const showSheet = !!onOpenSheet;
     const showManageMenu = canManage;
 
@@ -1055,11 +1056,11 @@ const AltFormList = ({
             onClear={clearActivityFilters}
             open={showFilterBar}
           />
-          {!showActivity ? null : filteredActivityForms.length === 0 ? (
+          {!showActivity ? null : loadFailed && filteredActivityForms.length === 0 ? (
+            <div className={style.emptyState}>{t("activity.loadFailed")} <button type="button" className={style.formCardIconBtn} onClick={onRefresh}>{t("activity.retry")}</button></div>
+          ) : filteredActivityForms.length === 0 ? (
             <div className={style.emptyState}>
-              {hasActivityFilters
-                ? t("activity.emptyFiltered")
-                : t("activity.empty")}
+              {hasActivityFilters ? t("activity.emptyFiltered") : t("activity.empty")}
             </div>
           ) : (
             <div className={style.formCardList}>
