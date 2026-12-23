@@ -14,6 +14,7 @@ import { cellInkStyle } from "./cellInk";
 import { isArray, isBoolean, isNumber } from "lodash";
 import { sortRowsBy } from "./naturalSort";
 import { addRowIsBlank } from "./addRowIsBlank";
+import { renderSelectOptions, TSelectOption } from "./selectOptions";
 import Svg from "assets/svg/Svg";
 import {
   dateFormat,
@@ -107,9 +108,10 @@ export type TTableHeader = {
     padding?: string;
     border?: boolean;
   };
-  option?: string[];
+  /** Select options: plain strings, or `{ value, label }` when the stored value differs from the shown name */
+  option?: TSelectOption[];
   /** Per-row select options; overrides `option` when provided */
-  optionFromRow?: (row: any) => string[];
+  optionFromRow?: (row: any) => TSelectOption[];
   onClick?: (value: any) => void;
   onBlur?: (value: any) => void;
   render?: (value: any, row: any) => React.ReactNode;
@@ -931,17 +933,7 @@ const Table = (props: Props) => {
                             }));
                           }}
                         >
-                          <option key={`nothing`} value={""}></option>
-                          {(val.optionFromRow
-                            ? val.optionFromRow(addRowData)
-                            : val.option
-                          )?.map((opt, index) => {
-                            return (
-                              <option key={`${opt}-${index}`} value={opt}>
-                                {opt}
-                              </option>
-                            );
-                          })}
+                          {renderSelectOptions(val.optionFromRow ? val.optionFromRow(addRowData) : val.option)}
                         </select>
                       </td>
                     );
@@ -1333,17 +1325,7 @@ const Table = (props: Props) => {
                                 callOnChangeFunc();
                               }}
                             >
-                              <option key={`nothing`} value={""}></option>
-                              {(val.optionFromRow
-                                ? val.optionFromRow(row)
-                                : val.option
-                              )?.map((opt, index) => {
-                                return (
-                                  <option key={`${opt}-${index}`} value={opt}>
-                                    {opt}
-                                  </option>
-                                );
-                              })}
+                              {renderSelectOptions(val.optionFromRow ? val.optionFromRow(row) : val.option)}
                             </select>
                           </td>
                         );
