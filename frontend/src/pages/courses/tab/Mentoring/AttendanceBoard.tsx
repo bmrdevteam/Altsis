@@ -3,9 +3,11 @@
  * 누르는 즉시 저장한다. 같은 상태를 다시 누르면 그 칸을 비운다.
  * 사유·메모는 「사유 적기」 창에서 적는다. 휴대폰에서도 학생마다 한 줄이다(attendance.module.scss).
  */
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useAttendanceAPI from "hooks/useAttendanceAPI";
+import { Trans } from "react-i18next";
 import Loading from "components/loading/Loading";
 import {
   TAttendance,
@@ -193,7 +195,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
     const current = records[keyOf(student, selectedDate)];
     const clearing = current?.status === status;
     // 같은 상태를 다시 누르면 그 칸을 지운다. 적어 둔 사유·메모가 있으면 함께 지워지니 먼저 묻는다(#2557).
-    if (clearing && (current?.reason || current?.memo) && !window.confirm("적어 둔 사유와 메모도 함께 지워집니다. 지울까요?")) return;
+    if (clearing && (current?.reason || current?.memo) && !window.confirm(i18n.t("courses:att.confirmClear"))) return;
     save(student, { status: clearing ? null : status });
   };
 
@@ -243,11 +245,10 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
 
       {!selectedDate ? (
         <div className={style.notice}>
-          시간표나 학기 기간이 없어 수업 날짜를 만들지 못했어요.
-          {canEdit && " 위 달력에서 날짜를 골라 출석을 적을 수 있어요."}
+          {i18n.t(canEdit ? "courses:att.noDatesEdit" : "courses:att.noDates")}
         </div>
       ) : !students.length ? (
-        <div className={style.notice}>아직 수강생이 없어요.</div>
+        <div className={style.notice}>{i18n.t("courses:att.noStudents")}</div>
       ) : (
         <>
           <div className={style.toolbar}>
@@ -270,7 +271,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
                 />
               </span>
               <span>
-                {done}/{students.length}명
+                {i18n.t("courses:att.progress", { done, total: students.length })}
               </span>
               {saveState !== "idle" && (
                 <span
@@ -279,10 +280,10 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
                   }`}
                 >
                   {saveState === "saving"
-                    ? "저장 중…"
+                    ? i18n.t("courses:att.saving")
                     : saveState === "saved"
-                    ? "저장됨"
-                    : "저장하지 못했어요"}
+                    ? i18n.t("courses:att.saved")
+                    : i18n.t("courses:att.saveFailed")}
                 </span>
               )}
             </div>
@@ -291,11 +292,11 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
           <div className={style.table} style={{ "--attendance-options": ATTENDANCE_STATUS_OPTIONS.length } as React.CSSProperties}>
             <div className={`${style.row} ${style.head}`}>
               <span className={style.center}>No</span>
-              <span className={style.center}>학년</span>
-              <span>이름</span>
+              <span className={style.center}>{i18n.t("courses:c.grade")}</span>
+              <span>{i18n.t("courses:c.name")}</span>
               <span>ID</span>
-              <span>출결</span>
-              <span>사유·메모 (메모는 교사만 보여요)</span>
+              <span>{i18n.t("courses:att.statusCol")}</span>
+              <span>{i18n.t("courses:att.noteCol")}</span>
             </div>
             {students.map((row, index) => (
               <AttendanceRow
@@ -313,14 +314,14 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
           {canEdit && unmarked > 0 && (
             <div className={style.footer}>
               <span>
-                <b>{unmarked}명</b> 남았어요
+                <Trans i18n={i18n} ns="courses" i18nKey="att.left" values={{ n: unmarked }} components={{ b: <b /> }} />
               </span>
               <button
                 type="button"
                 className={style.markAll}
                 onClick={onMarkAll}
               >
-                남은 {unmarked}명 출석으로
+                {i18n.t("courses:att.markRest", { n: unmarked })}
               </button>
             </div>
           )}

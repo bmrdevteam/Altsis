@@ -28,6 +28,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import { useAuth } from "contexts/authContext";
 
@@ -100,7 +101,7 @@ const Index = (props: Props) => {
   return (
     <Popup
       setState={props.setPopupActive}
-      title={"교사 선택"}
+      title={i18n.t("courses:mentorPopup.title")}
       closeBtn
       contentScroll
       style={{ width: "900px" }}
@@ -120,7 +121,7 @@ const Index = (props: Props) => {
             props.setPopupActive(false);
           }}
         >
-          선택
+          {i18n.t("courses:c.select")}
         </Button>
       }
     >
@@ -140,13 +141,13 @@ const Index = (props: Props) => {
               width: "48px",
             },
             {
-              text: "선생님 이름",
+              text: i18n.t("courses:bulk.teacherName"),
               key: "userName",
               type: "text",
               textAlign: "center",
             },
             {
-              text: "선생님 ID",
+              text: i18n.t("courses:bulk.teacherId"),
               key: "userId",
               type: "text",
               textAlign: "center",

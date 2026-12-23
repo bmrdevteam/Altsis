@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /** 문서 발급 신청 창: 용도, 고르기 단계의 결재자, 고르기 회람. */
 import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
@@ -60,32 +61,32 @@ const RequestSheet = ({ form, settings, registration, school, targetLabel, onClo
   return (
     <Popup
       setState={onClose}
-      title="신청"
+      title={i18n.t("pages:docs.request")}
       closeBtn
       contentScroll
       style={{ maxWidth: "520px", width: "100%" }}
       footer={
         <div className={style.tools} style={{ margin: 0, justifyContent: "flex-end", width: "100%" }}>
           <button className={style.btn} onClick={onClose}>
-            취소
+            {i18n.t("pages:docs.cancel")}
           </button>
           <button className={`${style.btn} ${style.primary}`} disabled={!ready || busy} onClick={send}>
-            보내기
+            {i18n.t("pages:docs.send")}
           </button>
         </div>
       }
     >
       <div className={style.kv} style={{ padding: "8px 0" }}>
-        <span>문서</span>
+        <span>{i18n.t("pages:docs.doc")}</span>
         <div>
           {form.title}
           {targetLabel ? ` · ${targetLabel}` : ""}
         </div>
-        <label htmlFor="doc-request-purpose">용도</label>
+        <label htmlFor="doc-request-purpose">{i18n.t("pages:docs.purpose")}</label>
         <input
           id="doc-request-purpose"
           type="text"
-          placeholder="선택"
+          placeholder={i18n.t("pages:docs.select")}
           maxLength={200}
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
@@ -105,8 +106,8 @@ const RequestSheet = ({ form, settings, registration, school, targetLabel, onClo
           </PersonRow>
         ))}
         {pickCirculation && (
-          <PersonRow label="회람">
-            <PeoplePick label="회람" value={circulation} candidates={candidates} onChange={setCirculation} />
+          <PersonRow label={i18n.t("pages:docs.circulation")}>
+            <PeoplePick label={i18n.t("pages:docs.circulation")} value={circulation} candidates={candidates} onChange={setCirculation} />
           </PersonRow>
         )}
       </div>

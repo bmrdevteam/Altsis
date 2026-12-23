@@ -1,3 +1,4 @@
+import i18n from "../../../../i18n";
 import { CustomThemeColors } from "../../../../utils/themeGenerator";
 import themeStyle from "../themeSettings.module.scss";
 
@@ -55,14 +56,14 @@ const ThemeMockup = ({ colors, compact = false }: Props) => (
               className={themeStyle.mockupLink}
               style={{ color: colors.accentColor }}
             >
-              링크
+              {i18n.t("settings:theme.mockup.link")}
             </span>
           )}
           <span
             className={themeStyle.mockupChip}
             style={{ backgroundColor: colors.primaryColor, color: "#ffffff" }}
           >
-            {compact ? "" : "버튼"}
+            {compact ? "" : i18n.t("settings:theme.mockup.button")}
           </span>
           <span
             className={themeStyle.mockupDot}

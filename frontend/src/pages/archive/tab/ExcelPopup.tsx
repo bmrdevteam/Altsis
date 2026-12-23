@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import style from "style/pages/archive.module.scss";
@@ -81,7 +83,7 @@ const ExcelPopup = (props: {
       e.target.files[0].type !==
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     ) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
     setSelectedFile(e.target.files[0]);
@@ -192,26 +194,23 @@ const ExcelPopup = (props: {
       return (
         <ol>
           <li>
-            <b>양식</b>을 다운받습니다.
+            <Trans i18n={i18n} ns="pages" i18nKey="archive.excel.help1" components={{ b: <b /> }} />
           </li>
-          <li>첫 번째 행은 양식 필드입니다.</li>
-          <li>두 번째 행은 양식 필드의 형식을 설명합니다.</li>
-          <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
-          <li>행을 삭제하여 기록을 삭제할 수 있습니다.</li>
+          <li>{i18n.t("pages:archive.excel.help2")}</li>
+          <li>{i18n.t("pages:archive.excel.help3")}</li>
+          <li>{i18n.t("pages:archive.excel.help4")}</li>
+          <li>{i18n.t("pages:archive.excel.helpDeleteRow")}</li>
           <li>
-            이 창을 연 채로 파일을 수정해야 다른 사람의 저장이 잠깁니다. 창을
-            닫으면 잠금이 풀립니다.
+            {i18n.t("pages:archive.excel.helpLock")}
           </li>
           <li>
-            행을 추가하여 기록을 추가할 수 있습니다.
+            {i18n.t("pages:archive.excel.helpAddRow")}
             <ul>
               <li>
-                학생 식별키(#_id, #학년, #이름, #ID)를 함께 복사하여 기록을
-                추가해주세요.
+                {i18n.t("pages:archive.excel.helpCopyKey")}
               </li>
               <li>
-                첫 번째 시트에 학생의 식별키가 없는 경우 두 번째 시트에서
-                찾아주세요.
+                {i18n.t("pages:archive.excel.helpSecondSheet")}
               </li>
             </ul>
           </li>
@@ -221,16 +220,15 @@ const ExcelPopup = (props: {
     return (
       <ol>
         <li>
-          <b>양식</b>을 다운받습니다.
+          <Trans i18n={i18n} ns="pages" i18nKey="archive.excel.help1" components={{ b: <b /> }} />
         </li>
-        <li>첫 번째 행은 양식 필드입니다.</li>
-        <li>두 번째 행은 양식 필드의 형식을 설명합니다.</li>
-        <li>수정 사항은 세 번째 행부터 적용됩니다.</li>
-        <li>학생 식별키(#_id, #학년, #이름, #ID)는 수정할 수 없습니다.</li>
-        <li>파일 또는 사진 필드는 엑셀 파일로 수정할 수 없습니다.</li>
+        <li>{i18n.t("pages:archive.excel.help2")}</li>
+        <li>{i18n.t("pages:archive.excel.help3")}</li>
+        <li>{i18n.t("pages:archive.excel.help4")}</li>
+        <li>{i18n.t("pages:archive.excel.helpKeyFixed")}</li>
+        <li>{i18n.t("pages:archive.excel.helpNoFile")}</li>
         <li>
-          이 창을 연 채로 파일을 수정해야 다른 사람의 저장이 잠깁니다. 창을
-          닫으면 잠금이 풀립니다.
+          {i18n.t("pages:archive.excel.helpLock")}
         </li>
       </ol>
     );
@@ -241,14 +239,14 @@ const ExcelPopup = (props: {
         setState={props.setPopupActive}
         style={{ maxWidth: "1000px", width: "100%" }}
         closeBtn
-        title="엑셀 파일로 수정"
+        title={i18n.t("pages:archive.editByExcel")}
         contentScroll
         footer={
           <Button
             type={"ghost"}
             onClick={() => {
               if (!selectedFile) {
-                alert("파일을 선택해주세요.");
+                alert(i18n.t("pages:archive.excel.pickFile"));
               } else if (props.onApply) {
                 props.onApply(data);
               } else {
@@ -263,7 +261,7 @@ const ExcelPopup = (props: {
               boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
             }}
           >
-            수정
+            {i18n.t("pages:archive.col.edit")}
           </Button>
         }
       >
@@ -271,7 +269,7 @@ const ExcelPopup = (props: {
           <Callout
             style={{ marginBottom: "24px" }}
             type={"info"}
-            title={"도움말"}
+            title={i18n.t("pages:archive.excel.help")}
             child={description()}
             showIcon
           />
@@ -288,7 +286,7 @@ const ExcelPopup = (props: {
               width: "120px",
             }}
           >
-            양식 다운로드
+            {i18n.t("pages:archive.excel.download")}
           </Button>
 
           <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
@@ -303,7 +301,7 @@ const ExcelPopup = (props: {
                 }}
                 onClick={handleProfileUploadButtonClick}
               >
-                {selectedFile ? "파일 변경" : "파일 선택"}
+                {selectedFile ? i18n.t("pages:archive.excel.fileChange") : i18n.t("pages:archive.excel.fileSelect")}
               </Button>
               <div
                 style={{
@@ -312,7 +310,7 @@ const ExcelPopup = (props: {
                   color: "gray",
                 }}
               >
-                {selectedFile ? selectedFile.name : "선택된 파일이 없습니다."}
+                {selectedFile ? selectedFile.name : i18n.t("pages:archive.excel.noFile")}
               </div>
 
               <input
@@ -333,14 +331,14 @@ const ExcelPopup = (props: {
       </Popup>
       {isAddPopupActive && (
         <Popup
-          title="생성"
+          title={i18n.t("pages:archive.excel.create")}
           closeBtn
           setState={setIsAddPopupActive}
           style={{ maxWidth: "1000px", width: "100%" }}
         >
           <div className={style.popup}>
             <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
-              아카데미 사용자를 학교에 등록할 수 있습니다.
+              {i18n.t("pages:archive.excel.registerInfo")}
             </div>
             <div style={{ marginTop: "24px" }}>
               <Table
@@ -363,7 +361,7 @@ const ExcelPopup = (props: {
                 marginTop: "24px",
               }}
             >
-              사용자 생성
+              {i18n.t("pages:archive.excel.createUser")}
             </Button>
           </div>
         </Popup>

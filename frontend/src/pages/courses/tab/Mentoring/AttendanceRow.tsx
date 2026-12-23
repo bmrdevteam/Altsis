@@ -2,6 +2,7 @@
  * 출석부 한 학생 줄(D안): 이름 옆에 작은 출석·지각·조퇴·결석 버튼.
  * 출석이 아니면 이름 아래(PC는 오른쪽 칸)에 사유·메모를 짧게 보이고, 누르면 사유 창을 연다.
  */
+import i18n from "i18n";
 import {
   TAttendance,
   TAttendanceStatus,
@@ -40,17 +41,17 @@ const AttendanceRow = ({
 
   let note = null;
   if (!record) {
-    note = <span className={style.pending}>아직 안 골랐어요</span>;
+    note = <span className={style.pending}>{i18n.t("courses:att.row.pending")}</span>;
   } else if (noteRecord && canEdit) {
     note = (
       <button type="button" className={style.noteButton} onClick={onOpenNote}>
         {noteText ? (
           <>
             <span className={style.noteText}>{noteText}</span>
-            <span className={style.link}>고치기</span>
+            <span className={style.link}>{i18n.t("courses:att.row.fix")}</span>
           </>
         ) : (
-          <span className={style.link}>+ 사유 적기</span>
+          <span className={style.link}>{i18n.t("courses:att.row.addReason")}</span>
         )}
       </button>
     );
@@ -73,7 +74,7 @@ const AttendanceRow = ({
       <div
         className={style.seg}
         role="group"
-        aria-label={`${row.studentName ?? ""} 출결`}
+        aria-label={i18n.t("courses:att.row.aria", { name: row.studentName ?? "" })}
       >
         {ATTENDANCE_STATUS_OPTIONS.map((option) => (
           <button

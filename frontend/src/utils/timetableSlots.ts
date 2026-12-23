@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * Timetable slot expansion for Alt Sheet 「시간표 보기」.
  * Keep in sync with backend/src/utils/timetableSlots.js (merge {{#timetable}}).
@@ -169,7 +170,7 @@ export function buildTimetableSlots(
   if (!dateLabel || !periodLabel) {
     return {
       slots: [],
-      error: "timetable에는 date=와 period= 필드 라벨이 필요합니다.",
+      error: i18n.t("common:tt.needLabels"),
       periodOrder: [],
     };
   }
@@ -181,14 +182,14 @@ export function buildTimetableSlots(
   if (!dateField) {
     return {
       slots: [],
-      error: `날짜 필드 "${dateLabel}"를 양식에서 찾을 수 없습니다.`,
+      error: i18n.t("common:tt.noDateField", { label: dateLabel }),
       periodOrder: [],
     };
   }
   if (!periodField) {
     return {
       slots: [],
-      error: `교시 필드 "${periodLabel}"를 양식에서 찾을 수 없습니다.`,
+      error: i18n.t("common:tt.noPeriodField", { label: periodLabel }),
       periodOrder: [],
     };
   }
@@ -196,14 +197,14 @@ export function buildTimetableSlots(
   if (!isDateFieldType(dateField.type)) {
     return {
       slots: [],
-      error: `"${dateLabel}" 필드는 date 또는 multiDate 타입이어야 합니다.`,
+      error: i18n.t("common:tt.dateType", { label: dateLabel }),
       periodOrder: [],
     };
   }
   if (!isPeriodFieldType(periodField.type)) {
     return {
       slots: [],
-      error: `"${periodLabel}" 필드는 선택/시간 등 교시로 쓸 수 있는 타입이어야 합니다.`,
+      error: i18n.t("common:tt.periodType", { label: periodLabel }),
       periodOrder: [],
     };
   }

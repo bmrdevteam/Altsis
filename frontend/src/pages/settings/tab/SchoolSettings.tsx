@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import style from "style/pages/settings/settings.module.scss";
 
@@ -6,7 +7,7 @@ const SchoolSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>등록된 학교</div>
+      <div className={style.container_title}>{i18n.t("settings:section.school")}</div>
       {currentUser.schools?.map((value: any, index: number) => {
         return (
           <div

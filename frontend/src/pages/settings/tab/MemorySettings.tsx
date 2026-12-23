@@ -3,6 +3,7 @@
  * 본인 것만 보고 고치고 지운다.
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "style/pages/settings/settings.module.scss";
@@ -51,7 +52,7 @@ const MemorySettings = () => {
         if (data.limits?.perUser) setLimit(data.limits.perUser);
       })
       .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "기억을 불러오지 못했습니다."));
+        if (!cancelled) setError(errorMessage(err, i18n.t("settings:memory.loadFailed")));
       });
     return () => {
       cancelled = true;
@@ -61,7 +62,7 @@ const MemorySettings = () => {
 
   // Alter 확인 카드로 기억을 저장하면 다시 읽는다(#878).
   useEffect(
-    () => onAlterRefresh("memory", () => void load().catch(() => setError("목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요."))),
+    () => onAlterRefresh("memory", () => void load().catch(() => setError(i18n.t("settings:act.reloadFailed")))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
@@ -90,7 +91,7 @@ const MemorySettings = () => {
     try {
       await load();
     } catch {
-      setError("목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요.");
+      setError(i18n.t("settings:act.reloadFailed"));
     } finally {
       setBusy(false);
     }
@@ -106,31 +107,31 @@ const MemorySettings = () => {
         }
         reset();
       },
-      editing ? "기억을 고쳤습니다." : "기억을 저장했습니다.",
-      "저장하지 못했습니다."
+      editing ? i18n.t("settings:memory.updated") : i18n.t("settings:memory.saved"),
+      i18n.t("settings:act.saveFailed")
     );
 
   const remove = (row: AlterMemory) => {
-    if (!window.confirm("이 기억을 지울까요?")) return;
+    if (!window.confirm(i18n.t("settings:memory.confirmErase"))) return;
     void run(
       async () => {
         await AlterMemoryAPI.DAlterMemory({ params: { id: row._id } });
         if (editing === row._id) reset();
       },
-      "기억을 지웠습니다.",
-      "지우지 못했습니다."
+      i18n.t("settings:memory.erased"),
+      i18n.t("settings:act.eraseFailed")
     );
   };
 
   const removeAll = () => {
-    if (!window.confirm("기억을 모두 지울까요? 되돌릴 수 없습니다.")) return;
+    if (!window.confirm(i18n.t("settings:memory.confirmEraseAll"))) return;
     void run(
       async () => {
         await AlterMemoryAPI.DAlterMemories();
         reset();
       },
-      "기억을 모두 지웠습니다.",
-      "지우지 못했습니다."
+      i18n.t("settings:memory.erasedAll"),
+      i18n.t("settings:act.eraseFailed")
     );
   };
 
@@ -145,7 +146,7 @@ const MemorySettings = () => {
   if (isStudent) {
     return (
       <div className={style.settings_container}>
-        <p className={style.alter_empty}>Alter 기억은 선생님만 사용할 수 있습니다.</p>
+        <p className={style.alter_empty}>{i18n.t("settings:memory.teachersOnly")}</p>
       </div>
     );
   }
@@ -155,10 +156,7 @@ const MemorySettings = () => {
   return (
     <div className={style.settings_container}>
       <p className={style.alter_intro}>
-        Alter가 답할 때 참고할 선호(예: 답은 표로)와 맥락(예: 2학년 국어 담당)입니다. 여기서
-        직접 적거나, 대화에서 &quot;기억해 줘&quot;라고 한 뒤 확인 카드를 눌러 저장합니다. 본인만
-        볼 수 있고 {limit}개까지입니다. 학생 이름, 상담·생활지도 내용, 연락처는 저장하지
-        않습니다. 다음 학년도가 끝나면 자동으로 지워집니다.
+        {i18n.t("settings:memory.intro", { limit })}
       </p>
       {error ? (
         <p className={style.routine_error} role="alert">
@@ -172,27 +170,27 @@ const MemorySettings = () => {
       ) : null}
 
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>{editing ? "기억 고치기" : "새 기억"}</div>
+        <div className={style.container_subtitle}>{editing ? i18n.t("settings:memory.editTitle") : i18n.t("settings:memory.newTitle")}</div>
         <label className={style.routine_label}>
-          종류
+          {i18n.t("settings:memory.kindLabel")}
           <select value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
             <option value="preference">{memoryKindLabel("preference")}</option>
             <option value="context">{memoryKindLabel("context")}</option>
           </select>
         </label>
         <label className={style.routine_label}>
-          내용
+          {i18n.t("settings:memory.content")}
           <textarea
             aria-describedby="memory-count"
             value={content}
             maxLength={MAX_CONTENT}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="답은 세 줄 안으로 정리해 줘"
+            placeholder={i18n.t("settings:memory.placeholder")}
             rows={3}
           />
         </label>
         <p id="memory-count" className={style.routine_help}>
-          {content.length}/{MAX_CONTENT}자 · {rows.length}/{limit}개
+          {i18n.t("settings:memory.count", { len: content.length, max: MAX_CONTENT, n: rows.length, limit })}
         </p>
         <div className={style.routine_actions}>
           <button
@@ -201,18 +199,18 @@ const MemorySettings = () => {
             onClick={() => void save()}
             disabled={busy || !content.trim() || full}
           >
-            저장
+            {i18n.t("settings:act.save")}
           </button>
           {editing ? (
             <button type="button" onClick={reset}>
-              취소
+              {i18n.t("settings:act.cancel")}
             </button>
           ) : null}
         </div>
       </div>
 
       <div className={style.alter_list_head}>
-        <span className={style.alter_list_title}>저장된 기억</span>
+        <span className={style.alter_list_title}>{i18n.t("settings:memory.saved_list")}</span>
         <span className={style.alter_count}>
           {rows.length}/{limit}
         </span>
@@ -223,12 +221,12 @@ const MemorySettings = () => {
             onClick={removeAll}
             disabled={busy}
           >
-            모두 지우기
+            {i18n.t("settings:memory.eraseAll")}
           </button>
         ) : null}
       </div>
-      {rows.length === 0 ? <p className={style.alter_empty}>저장된 기억이 없습니다.</p> : null}
-      <ul className={style.memory_list} aria-label="저장된 기억">
+      {rows.length === 0 ? <p className={style.alter_empty}>{i18n.t("settings:memory.empty")}</p> : null}
+      <ul className={style.memory_list} aria-label={i18n.t("settings:memory.saved_list")}>
         {rows.map((row) => (
           <li
             key={row._id}
@@ -248,18 +246,18 @@ const MemorySettings = () => {
                 type="button"
                 onClick={() => startEdit(row)}
                 disabled={busy}
-                aria-label={`고치기: ${row.content}`}
+                aria-label={i18n.t("settings:act.fixAria", { name: row.content })}
               >
-                고치기
+                {i18n.t("settings:act.fix")}
               </button>
               <button
                 type="button"
                 className={style.btn_danger}
                 onClick={() => remove(row)}
                 disabled={busy}
-                aria-label={`지우기: ${row.content}`}
+                aria-label={i18n.t("settings:act.eraseAria", { name: row.content })}
               >
-                지우기
+                {i18n.t("settings:act.erase")}
               </button>
             </div>
           </li>

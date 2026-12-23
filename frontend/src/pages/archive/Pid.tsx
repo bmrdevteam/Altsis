@@ -1,6 +1,6 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
-
 import _ from "lodash";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
@@ -129,7 +129,7 @@ const ArchiveField = () => {
               reg?.subTeacher === currentUser._id)
         );
       } else if (!(isManager && hasManagerPermission)) {
-        alert("잘못된 양식입니다.");
+        alert(i18n.t("pages:archive.badForm"));
         return navigate("/");
       }
 
@@ -267,7 +267,7 @@ const ArchiveField = () => {
           onClick={openSelectPopup}
         >
           <Svg type="userPlus" width="16px" height="16px" />
-          학생 선택
+          {i18n.t("pages:archive.pickStudents")}
         </button>
       );
     }
@@ -278,7 +278,7 @@ const ArchiveField = () => {
           className={style.student_summary_chip}
           onClick={openSelectPopup}
         >
-          학생 {selectedRegistrationList.length}명 · 변경
+          {i18n.t("pages:archive.studentsChange", { n: selectedRegistrationList.length })}
         </button>
         {selectedRegistrationList.map((registration: any, idx: number) => (
           <span className={style.student_name_chip} key={registration._id}>
@@ -286,7 +286,7 @@ const ArchiveField = () => {
             <button
               type="button"
               className={style.student_name_chip_remove}
-              aria-label={`${registration.userName} 제거`}
+              aria-label={i18n.t("pages:archive.removeOf", { name: registration.userName })}
               onClick={() => removeSelectedStudent(idx)}
             >
               <Svg type="x" width="12px" height="12px" />
@@ -313,7 +313,7 @@ const ArchiveField = () => {
           onShowAll={handleShowAll}
           onReset={handleFilterReset}
           totalCount={selectedRegistrationList.length}
-          ariaLabel="기록 목록 보기 설정"
+          ariaLabel={i18n.t("pages:archive.listViewSettings")}
         />
 
         {isObjectType && (
@@ -324,10 +324,10 @@ const ArchiveField = () => {
             <input
               className={style.search_external}
               type="search"
-              placeholder="이름, 필드값 검색"
+              placeholder={i18n.t("pages:archive.searchNameField")}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              aria-label="검색"
+              aria-label={i18n.t("pages:archive.search")}
             />
           </div>
         )}
@@ -360,7 +360,7 @@ const ArchiveField = () => {
       {selectPopupAtcive && (
         <Popup
           setState={setSelectPopupActive}
-          title="학생 선택"
+          title={i18n.t("pages:archive.pickStudents")}
           closeBtn
           contentScroll
           footer={
@@ -375,7 +375,7 @@ const ArchiveField = () => {
                 setSelectPopupActive(false);
               }}
             >
-              선택
+              {i18n.t("pages:archive.select")}
             </Button>
           }
         >
@@ -387,7 +387,7 @@ const ArchiveField = () => {
             onShowAll={handleShowAllGrades}
             onReset={handlePopupFilterReset}
             totalCount={registrationList.length}
-            ariaLabel="학생 학년 필터"
+            ariaLabel={i18n.t("pages:archive.gradeFilter")}
           />
           <Table
             data={filteredRegistrations}
@@ -396,7 +396,7 @@ const ArchiveField = () => {
             defaultPageBy={50}
             searchValue={popupKeyword}
             onSearchChange={setPopupKeyword}
-            searchPlaceholder="이름, ID, 그룹, 담임 검색"
+            searchPlaceholder={i18n.t("pages:archive.searchStudent")}
             onChange={(value: any[]) => {
               syncChecksFromFiltered(value);
             }}
@@ -408,14 +408,14 @@ const ArchiveField = () => {
                 width: "48px",
               },
               {
-                text: "학년",
+                text: i18n.t("pages:archive.col.grade"),
                 key: "grade",
                 type: "text",
                 textAlign: "center",
                 whiteSpace: "pre",
               },
               {
-                text: "이름",
+                text: i18n.t("pages:archive.col.name"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
@@ -430,19 +430,19 @@ const ArchiveField = () => {
               },
 
               {
-                text: "그룹",
+                text: i18n.t("pages:archive.col.group"),
                 key: "group",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "담임 선생님",
+                text: i18n.t("pages:archive.col.teacher"),
                 key: "teacherName",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "부담임 선생님",
+                text: i18n.t("pages:archive.col.subTeacher"),
                 key: "subTeacherName",
                 type: "text",
                 textAlign: "center",

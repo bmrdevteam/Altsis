@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { TApprovalApprover, TApprovalValueV2 } from "./approvalLine";
 
 /** 결재선 수정 기록 한 건 (서버 approvalLineEdit.js와 같은 모양) */
@@ -112,10 +113,10 @@ const names = (people: TLineEditPerson[]) =>
 /** "김선생님이 결재라인을 바꿨습니다. 추가: 박선생 · 제외: 이선생" */
 export function lineEditSummary(entry: TLineEditEntry): string {
   const who = entry.userName || entry.userId;
-  const parts = [
-    entry.added.length ? `추가: ${names(entry.added)}` : "",
-    entry.removed.length ? `제외: ${names(entry.removed)}` : "",
-  ].filter(Boolean);
-  const detail = parts.length ? parts.join(" · ") : "순서 변경";
-  return `${who}님이 결재라인을 바꿨습니다. ${detail}`;
+  const added = names(entry.added);
+  const removed = names(entry.removed);
+  if (entry.added.length && entry.removed.length) return i18n.t("common:lineEdit.both", { who, added, removed });
+  if (entry.added.length) return i18n.t("common:lineEdit.added", { who, added });
+  if (entry.removed.length) return i18n.t("common:lineEdit.removed", { who, removed });
+  return i18n.t("common:lineEdit.order", { who });
 }

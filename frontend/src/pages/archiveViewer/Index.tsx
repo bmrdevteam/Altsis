@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 
@@ -36,10 +37,10 @@ const Archive = (props: Props) => {
       <div className={style.section}>
         <div style={{ display: "flex", gap: "24px" }}>
           <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>기록</div>
+            <div className={style.title}>{i18n.t("pages:archive.title")}</div>
             <div className={style.description}>
-              조회 가능한 정보가 없습니다. <br />
-              학교 관리자에게 문의해주세요.
+              {i18n.t("pages:archive.emptyInfo")} <br />
+              {i18n.t("pages:archive.askAdmin")}
             </div>
           </div>
         </div>

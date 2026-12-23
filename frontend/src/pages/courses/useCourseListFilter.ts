@@ -2,6 +2,7 @@
  * 수업 목록 공통 검색·컬럼 필터 (수강신청 / 수강현황 / 개설 / 담당 / 전체 목록)
  */
 
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import { defaultHeaderList } from "./table/defaultHeaderList";
 import { TEnrollColumnOption } from "./EnrollFilterBar";
@@ -11,8 +12,8 @@ export function buildCourseColumnOptions(
 ): TEnrollColumnOption[] {
   return [
     ...subjectLabels.map((label) => ({ key: label, text: label })),
-    { key: "classTitle", text: "수업명" },
-    ...defaultHeaderList
+    { key: "classTitle", text: i18n.t("courses:meta.classTitle") },
+    ...defaultHeaderList()
       .filter((h) => !!h.key)
       .map((h) => ({ key: h.key as string, text: h.text })),
   ];

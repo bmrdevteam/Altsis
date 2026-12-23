@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
@@ -126,7 +127,7 @@ const One = (props: Props) => {
     setUpdatingRatio(0);
     const ok = await saveChanges();
     if (ok) setUpdatingRatio(1);
-    setUpdatingLogs(ok ? [] : ["저장에 실패했습니다."]);
+    setUpdatingLogs(ok ? [] : [i18n.t("pages:archive.saveFailed")]);
   };
 
   useEffect(() => {
@@ -167,7 +168,7 @@ const One = (props: Props) => {
             setIsUpdating(true);
           }}
         >
-          변경 사항 저장
+          {i18n.t("pages:archive.saveChanges")}
         </Button>
       )}
       <div style={{ marginTop: "24px" }}>
@@ -181,10 +182,10 @@ const One = (props: Props) => {
           emptyState={
             isModernStyle
               ? {
-                  title: "아직 기록이 없어요",
-                  description: `‘${archiveTitle()}’에 남겨진 내용이 생기면 여기에서 볼 수 있어요.`,
+                  title: i18n.t("pages:archiveViewer.emptyTitle"),
+                  description: i18n.t("pages:archiveViewer.emptyDesc", { title: archiveTitle() }),
                   noResultTitle: (keyword) =>
-                    `‘${keyword}’에 맞는 기록이 없어요`,
+                    i18n.t("pages:archiveViewer.noResult", { keyword }),
                 }
               : undefined
           }
@@ -208,8 +209,8 @@ const One = (props: Props) => {
           <div>
             <p>
               {isUpdating
-                ? "저장 중입니다."
-                : `저장이 완료되었습니다.`}
+                ? i18n.t("pages:archive.saving")
+                : i18n.t("pages:archive.saved")}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -221,7 +222,7 @@ const One = (props: Props) => {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
+                title={i18n.t("pages:archive.unsaved")}
                 description={updatingLogs.join("\n")}
               />
             )}

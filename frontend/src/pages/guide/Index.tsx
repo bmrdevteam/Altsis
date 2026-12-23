@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { MouseEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MarkdownViewer } from "components/markdown";
@@ -123,8 +124,8 @@ const Guide = () => {
         currentUser ? "" : style.guide_page_full
       }`}
     >
-      <nav className={style.toc} aria-label="Altsis 안내 목차">
-        <span className={style.toc_title}>Altsis 안내</span>
+      <nav className={style.toc} aria-label={i18n.t("pages:guide.tocLabel")}>
+        <span className={style.toc_title}>{i18n.t("pages:guide.title")}</span>
         <button
           type="button"
           className={`${style.toc_home} ${
@@ -132,7 +133,7 @@ const Guide = () => {
           }`}
           onClick={() => goTo("INDEX.md")}
         >
-          전체 목차
+          {i18n.t("pages:guide.index")}
         </button>
         {toc.map((section) => (
           <div key={section.key} className={style.toc_section}>
@@ -165,13 +166,13 @@ const Guide = () => {
           <MarkdownViewer content={markdown} className={style.doc} />
         ) : (
           <div className={style.missing}>
-            <p>문서를 찾을 수 없습니다.</p>
+            <p>{i18n.t("pages:guide.notFound")}</p>
             <button
               type="button"
               className={style.missing_btn}
               onClick={() => goTo(fallbackKey)}
             >
-              안내 처음으로
+              {i18n.t("pages:guide.home")}
             </button>
           </div>
         )}

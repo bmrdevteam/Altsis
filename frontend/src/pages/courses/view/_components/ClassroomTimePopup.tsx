@@ -28,6 +28,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 
@@ -97,7 +98,7 @@ const Index = (props: Props) => {
       const releasedKeys = Object.keys(timeRef.current).filter((key) => taken.has(timeLabel(timeRef.current, key)));
       const released = releasedKeys.map((key) => timeLabel(timeRef.current, key));
       releasedKeys.forEach((key) => delete timeRef.current[key]);
-      if (released.length) { setTimetableKey((k) => k + 1); alert(`${classroom}에서 이미 쓰는 시간이라 풀었어요: ${released.join(", ")}`); }
+      if (released.length) { setTimetableKey((k) => k + 1); alert(i18n.t("courses:room.released", { classroom, times: released.join(", ") })); }
       setSyllabusList(syllabuses);
     } catch (err) {
       ALERT_ERROR(err);
@@ -174,7 +175,7 @@ const Index = (props: Props) => {
       <Popup
         contentScroll
         setState={props.setPopupActive}
-        title="강의실 및 시간 선택"
+        title={i18n.t("courses:draft.pickRoomTime")}
         closeBtn
         style={{ width: "900px" }}
         footer={
@@ -186,7 +187,7 @@ const Index = (props: Props) => {
               props.setPopupActive(false);
             }}
           >
-            선택
+            {i18n.t("courses:c.select")}
           </Button>
         }
       >          
@@ -203,7 +204,7 @@ const Index = (props: Props) => {
             setClassroom(e);
           }}
           selectedValue={classroom} // 목록이 늦게 와도 지금 강의실이 골라져 있게(#2596)
-          label="강의실 선택"
+          label={i18n.t("courses:room.pick")}
           required
         />
       ) : (
@@ -217,7 +218,7 @@ const Index = (props: Props) => {
           ]}
           onChange={(e: any) => setClassroom(e)}
           defaultSelectedValue={props.classroom}
-          label="강의실 선택"
+          label={i18n.t("courses:room.pick")}
         />
       )}
         <div style={{ height: "24px" }}></div>
