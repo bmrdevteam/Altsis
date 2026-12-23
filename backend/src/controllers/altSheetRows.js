@@ -45,6 +45,7 @@ import {
   needsAllowResubmitToEdit,
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
+import { releaseSlots } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -687,9 +688,8 @@ export const create = async (req, res) => {
               { new: true }
             );
             if (!emptySlot) {
-              return res.status(409).send({
-                message: `선택한 조합이 이미 마감되었습니다. (${singleDate})`,
-              });
+              await releaseSlots(AltSheetRow(req.user.academyId), claimedSlots, respondentFields); // 앞 날짜에서 잡은 자리도 푼다(#2662)
+              return res.status(409).send({ message: `선택한 조합이 이미 마감되었습니다. (${singleDate})` });
             }
             claimedSlots.push(emptySlot);
           }

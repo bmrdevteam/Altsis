@@ -54,8 +54,7 @@ const planSchema = z
           .object({ purpose: clipped(2, 60), tool: z.string().trim().min(1).max(64), quote: clipped(2, 80) })
           .strict()
       )
-      .min(1)
-      .max(MAX_STEPS),
+      .max(MAX_STEPS), // 빈 배열: 계획 없이 되묻는다(#2671)
     reads: z.array(z.string().trim().min(1).max(64)).max(MAX_READS).default([]),
     // 계획 카드 세 줄(시안 「에이전트 계획」): 할 일·자리·자료. 없으면 단계로 채우거나 그 줄을 뺀다.
     task: clipped(0, 40).optional(),
@@ -91,6 +90,7 @@ export const planSystem = (catalog) =>
     "reads: 저장 도구는 보드·수업·일정·양식 이름으로 대상을 스스로 찾습니다. reads에는 저장 전에 꼭 읽어야 하는 것만 적고, 모르면 빈 배열로 두세요.",
     `steps는 요청에 있는 일만 차례대로, 많아야 ${MAX_STEPS}개. 요청에 없는 일을 더하지 마세요. 저장하는 일은 그 저장 도구가 한 단계입니다.`,
     "저장한 뒤에 하라는 일(보여 주기·옮기기·공개 등)도 그 일을 하는 도구로 따로 한 단계입니다.",
+    "요청이 무언가를 바꾸라면서 같은 말 안에서 아무것도 바꾸지 말라고도 하면(서로 맞지 않음) steps를 빈 배열로 내세요. 계획 없이 사용자에게 되묻습니다.",
     "tool과 reads에는 아래 목록의 이름만 쓰세요. (저장) 표시는 확인 카드를 거쳐 저장하는 도구입니다.",
     "도구 목록:",
     catalog,
@@ -137,6 +137,7 @@ export const planMiss = (text, names) => {
     return "SCHEMA";
   }
   const known = new Set(names);
+  if (Array.isArray(value?.steps) && !value.steps.length) return "NO_STEPS"; // 서로 맞지 않는 요청이라 계획하지 않음(#2671)
   const unknown = (Array.isArray(value?.steps) ? value.steps : []).map((step) => String(step?.tool || "")).find((tool) => tool && !known.has(tool));
   return unknown ? `UNKNOWN_TOOL:${/^[a-z0-9_]{1,64}$/.test(unknown) ? unknown : "?"}` : "SCHEMA";
 };

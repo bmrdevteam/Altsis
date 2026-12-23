@@ -1,4 +1,4 @@
-import { PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -204,4 +204,10 @@ describe("계획 카드 줄(시안 「에이전트 계획」)", () => {
     expect(plan.steps[0].purpose).toHaveLength(60);
     expect(plan.place).toHaveLength(40);
   });
+});
+
+test("바꾸라면서 바꾸지 말라는 요청은 빈 계획: 카드 없이 되묻는다(#2671)", () => {
+  expect(parsePlan('{"steps": [], "reads": []}', ["manage_goal_display"])).toBeNull();
+  expect(planMiss('{"steps": [], "reads": []}', ["manage_goal_display"])).toBe("NO_STEPS");
+  expect(planSystem("목록")).toContain("아무것도 바꾸지 말라고도 하면");
 });

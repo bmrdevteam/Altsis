@@ -216,3 +216,8 @@ describe("「문서함」은 보드 글이 아니다(#1159 37R ①)", () => {
     expect(systems[0]).not.toContain("사이드바 「문서」 화면");
   });
 });
+
+test("「목표 숫자를 5로」는 학기 준비(관리자 설정) 갈래를 연다(#2655)", () => {
+  const route = routeTurn({ message: "내 목표에 새 항목 「기말고사 대비 복습」을 추가하고 목표 숫자를 5로 정해 줘.", pageContext: { pageType: "school-admin" } });
+  expect(route.families).toContain("adminSetup");
+});
