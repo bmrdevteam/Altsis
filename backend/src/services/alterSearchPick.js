@@ -190,3 +190,27 @@ export const missedFormsNote = (question, tables = []) => {
   if (!(tables || []).length || !tables.every((name) => BOARD_SIDE.has(name))) return [];
   return ["이 검색은 보드 활동(신청서·설문) 표 forms를 보지 않았습니다. 활동이 없다고 말하지 말고, forms 표로 한 번 더 찾으세요."];
 };
+
+/** 칸 설명의 첫 낱말(「학년(이 뷰에 있는 값 그대로)」→「학년」). */
+const commentWord = (col) => String(col?.comment || "").split(/[(\s,/]/)[0];
+const askedWords = (question, spec) => (spec.columns || []).map(commentWord).filter((word) => word.length >= 2 && question.includes(word));
+const isFixedTable = (spec) => !/^(form_|archive_)/.test(String(spec?.name || ""));
+
+/**
+ * 질문의 말이 칸 설명에 있는 표를 이 검색이 읽지 않았으면 한 줄(#2646 92R: 「2학년 학생들이 듣는 수업」에 수업 표만 읽고
+ * 「어느 학년이 수강했는지 나오지 않는다」고 답함. 학년은 수강 표 student_grade에 있다). 읽은 표에 그 말이 있으면 넣지 않는다.
+ * @returns {string[]}
+ */
+export const unreadTablesNote = (question, specs = [], tables = []) => {
+  const text = String(question || "");
+  const read = specs.filter((spec) => tables.includes(spec.name));
+  if (!read.length) return [];
+  const covered = new Set(read.flatMap((spec) => askedWords(text, spec)));
+  const missing = new Map();
+  for (const spec of specs.filter((one) => isFixedTable(one) && !tables.includes(one.name))) {
+    for (const word of askedWords(text, spec)) if (!covered.has(word)) missing.set(word, [...(missing.get(word) || []), spec.name]);
+  }
+  if (!missing.size) return [];
+  const where = [...missing].map(([word, names]) => `「${word}」 칸은 ${[...new Set(names)].join("·")} 표`).join(", ");
+  return [`이 검색은 ${read.map((spec) => spec.name).join("·")} 표만 읽었습니다. 질문의 ${where}에 있습니다. 그 자료가 없다고 말하지 말고, 그 표를 말해 한 번 더 찾으세요.`];
+};
