@@ -53,6 +53,8 @@ import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
+import { defaultName } from "../utils/defaultNames.js";
+import { localeOfUser } from "../services/creatorLocale.js";
 
 /**
  * 수업 연결 보드에 syllabusMeta(수업명·수업 경로)를 붙인다.
@@ -288,7 +290,7 @@ export const duplicate = async (req, res) => {
 
     const name =
       (typeof req.body?.name === "string" && req.body.name.trim()) ||
-      `${source.name} (복사)`;
+      defaultName("copy", await localeOfUser(req.user), { title: source.name });
 
     let baseSlug = name
       .toLowerCase()
