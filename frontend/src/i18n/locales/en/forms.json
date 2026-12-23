@@ -333,5 +333,184 @@
       "fallbackTitle": "Untitled",
       "note": "Its responses and records are deleted too. This cannot be undone."
     }
+  },
+  "renderer": {
+    "submit": {
+      "base": "Submit",
+      "resubmit": "Resubmit"
+    },
+    "error": {
+      "required": "This item is required.",
+      "template": "Edit the template before submitting.",
+      "aiChat": "Talk with the AI chatbot at least once.",
+      "circulation": "Select at least one reader.",
+      "attach": "Attach a file or a link.",
+      "link": "Enter a link.",
+      "signature": "Please sign.",
+      "drawing": "Draw and save your drawing.",
+      "location": "Pick a location on the map.",
+      "user": "Select a user.",
+      "minDate": "Select a date on or after {{date}}.",
+      "maxDate": "Select a date on or before {{date}}.",
+      "dayNotAllowed": "That weekday cannot be selected.",
+      "dateWindow": "That date cannot be selected at this time.",
+      "checkRequired": "Check the required items before submitting.",
+      "fileTooLarge": "{{name}}: files must be 20 MB or smaller."
+    },
+    "alert": {
+      "assignSubmitted": "Assignment submitted.",
+      "submitted": "Response submitted.",
+      "assignEdited": "Assignment updated.",
+      "edited": "Response updated."
+    },
+    "confirm": {
+      "deleteDraft": "Delete this saved draft?",
+      "deleteResponse": "Delete this response?"
+    },
+    "input": {
+      "select": "Select",
+      "answer": "Your answer",
+      "template": "Edit the template to write your response."
+    },
+    "date": {
+      "daysOnly": "Only {{days}} can be selected",
+      "none": "No dates can be selected right now.",
+      "selectable": "Selectable: {{dates}}"
+    },
+    "option": {
+      "closed": " (closed)",
+      "closedTag": "(closed)"
+    },
+    "rating": {
+      "aria": "Star rating",
+      "star": "{{n}} of the stars",
+      "hint": "Tap a star to rate"
+    },
+    "scale": {
+      "aria": "Scale"
+    },
+    "counter": {
+      "unitMax": " / {{max}}",
+      "unit": " people",
+      "closed": "Closed",
+      "remain": "{{n}} left",
+      "aria": "Sign-up status"
+    },
+    "approval": {
+      "skip": "Skip approval",
+      "pickHint": "You can change or clear the default.",
+      "loadGroupAria": "Load approval group",
+      "loadGroup": "Load group",
+      "fixedHint": "Approvers set by the form.",
+      "noFixed": "No fixed approver",
+      "pickApprover": "Choose approver for {{step}}",
+      "pickStepHint": "You can change the default. Leave it empty to skip this step.",
+      "none": "Not set",
+      "fixedCircHint": "Readers set by the form.",
+      "noFixedCirc": "No fixed readers",
+      "loadCircGroupAria": "Load circulation group"
+    },
+    "file": {
+      "removeAria": "Remove {{name}}",
+      "uploading": "Uploading...",
+      "uploadAria": "Upload file",
+      "drop": "Drag a file here or <a>click to choose</a>",
+      "max": "Up to 20 MB",
+      "attached": " · {{n}} attached",
+      "linkOnly": "Click Link to attach"
+    },
+    "link": {
+      "title": "Enter a title",
+      "loading": "Loading preview..."
+    },
+    "action": {
+      "saving": "Saving...",
+      "saveDraft": "Save draft",
+      "submitting": "Submitting...",
+      "submittingShort": "Sending",
+      "delete": "Delete",
+      "deleteDraft": "Delete draft",
+      "resetConfirm": "Press again to clear the draft and start over",
+      "resetConfirmShort": "Confirm clear",
+      "startOver": "Start over",
+      "cancel": "Cancel",
+      "edit": "Edit this response",
+      "editShort": "Edit",
+      "deleteResponse": "Delete this response",
+      "reuse": "Start a new one from this",
+      "reuseShort": "Reuse",
+      "aria": "Response actions"
+    },
+    "quota": {
+      "done": "Target submissions reached.",
+      "required": "Required {{done}}/{{target}}"
+    },
+    "outline": {
+      "submittedTag": "Submitted",
+      "newResponse": "New response",
+      "draftAt": "Draft {{date}}",
+      "writing": "Writing",
+      "draft": "Draft",
+      "aria": "Response outline",
+      "questions": "Questions · {{n}}",
+      "requiredProgress": "Required <b>{{done}} / {{total}}</b> answered",
+      "untitled": "Untitled question",
+      "answered": "Answered",
+      "notAnswered": "Not answered yet"
+    },
+    "state": {
+      "closed": "Closed",
+      "notStarted": "Not open yet",
+      "outOfWindow": "Not within the submission period",
+      "roundDone": "This round submitted",
+      "done": "Response complete",
+      "editing": "Editing",
+      "single": "Single view"
+    },
+    "occurrence": {
+      "done": "Submitted",
+      "left": "Remaining"
+    },
+    "nav": {
+      "prevDraft": "Previous draft",
+      "prevResponse": "Previous response",
+      "nextDraft": "Next draft",
+      "nextResponse": "Next response",
+      "draftCount": "Saved draft {{n}} / {{total}}",
+      "responseCount": "My response {{n}} / {{total}}"
+    },
+    "quiz": {
+      "score": "Score: {{score}} / {{total}} pts",
+      "points": "{{n}} pts",
+      "answer": "Answer: {{answer}}"
+    },
+    "assess": {
+      "pending": "You can see the result once grading is confirmed.",
+      "criteriaAria": "Grading criteria for {{label}}",
+      "criteria": "Grading criteria",
+      "forGradingHint": "For grading only. Do not write here.",
+      "forGrading": "For grading",
+      "more": "Show criteria details"
+    },
+    "banner": {
+      "localSaved": "Saved in this browser — not uploaded to the server yet.",
+      "writingNew": "Writing a new response.",
+      "saved": "Saved — not submitted yet.",
+      "savedAt": "Saved · {{time}}",
+      "savedOn": "Saved: {{time}}",
+      "editing": "Editing an existing response.",
+      "submittedAt": "Submitted: {{time}}",
+      "canEdit": "You can edit or delete this response.",
+      "approvalLocked": "Approval has started, so it cannot be edited or deleted.",
+      "locked": "Responses cannot be edited."
+    },
+    "owner": {
+      "tag": "(filled by admin)"
+    },
+    "orphan": {
+      "title": "Earlier answers",
+      "hint": "Submitted content for items removed or changed in the form. It remains in the sheet.",
+      "deleted": "Deleted item"
+    }
   }
 }
