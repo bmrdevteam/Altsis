@@ -1,3 +1,4 @@
+import i18n from "i18n"; import type { EditorKey } from "../editorKey";
 import {
   forwardRef,
   useCallback,
@@ -58,13 +59,13 @@ const MAX_LOGS = 200;
 
 type ConsoleEntry = { id: number; level: CanvasReportLevel; text: string; count: number };
 
-const LEVEL_LABEL: Record<CanvasReportLevel, string> = {
-  log: "로그",
-  info: "정보",
-  warn: "경고",
-  error: "오류",
-  debug: "디버그",
-  network: "통신",
+const LEVEL_LABEL: Record<CanvasReportLevel, EditorKey> = {
+  log: "editor:canvas.level.log",
+  info: "editor:canvas.level.info",
+  warn: "editor:canvas.level.warn",
+  error: "editor:canvas.level.error",
+  debug: "editor:canvas.level.debug",
+  network: "editor:canvas.level.network",
 };
 const KEY_STEP = 20;
 const KEY_STEP_LARGE = 100;
@@ -111,7 +112,7 @@ const CanvasEmbedView = ({
   const isCode = attrs.embedType !== "url";
   const editable = editor.isEditable;
   const editing = editable && isCode && Boolean(attrs.editing);
-  const label = attrs.title?.trim() || (isCode ? "캔버스" : "임베드");
+  const label = attrs.title?.trim() || i18n.t(isCode ? "editor:c.canvas" : "editor:canvas.embed");
   const shownHeight = effectiveCanvasHeight(attrs.height);
   /** 내용에 맞춤(```html-app:auto```): 미리보기가 알려 주는 내용 높이를 따른다. */
   const autoHeight = isCode && isAutoCanvasHeight(attrs.height);
@@ -471,14 +472,14 @@ const CanvasEmbedView = ({
             {editable && isCode && (
               <>
                 <ToolbarButton
-                  label={pendingRun ? "바뀐 코드 실행 (자동 실행 꺼짐)" : "다시 실행"}
+                  label={i18n.t(pendingRun ? "editor:canvas.runChanged" : "editor:canvas.rerun")}
                   className={pendingRun ? "has-pending" : undefined}
                   onClick={run}
                 >
                   <RunIcon />
                 </ToolbarButton>
                 <ToolbarButton
-                  label={editing ? "에디터 끄기" : "에디터 켜기"}
+                  label={i18n.t(editing ? "editor:canvas.editorOff" : "editor:canvas.editorOn")}
                   on={editing}
                   aria-pressed={editing}
                   onClick={() => setEditing(!editing)}
@@ -486,7 +487,7 @@ const CanvasEmbedView = ({
                   <EditIcon />
                 </ToolbarButton>
                 <ToolbarButton
-                  label={`콘솔 ${consoleOpen ? "닫기" : "열기"}${logCount ? ` (${logCount}개)` : ""}`}
+                  label={i18n.t(`editor:canvas.${consoleOpen ? "consoleClose" : "consoleOpen"}${logCount ? "N" : ""}`, { n: logCount })}
                   on={consoleOpen}
                   aria-pressed={consoleOpen}
                   aria-expanded={consoleOpen}
@@ -504,7 +505,7 @@ const CanvasEmbedView = ({
                 </ToolbarButton>
                 {editing && (
                   <ToolbarButton
-                    label={previewVisible ? "미리보기 끄기" : "미리보기 켜기"}
+                    label={i18n.t(previewVisible ? "editor:canvas.previewOff" : "editor:canvas.previewOn")}
                     on={previewVisible}
                     aria-pressed={previewVisible}
                     onClick={() => setPreviewVisible((v) => !v)}
@@ -515,7 +516,7 @@ const CanvasEmbedView = ({
               </>
             )}
             <ToolbarButton
-              label={fullscreen ? "전체화면 닫기" : "전체화면"}
+              label={i18n.t(fullscreen ? "editor:canvas.fullscreenClose" : "editor:canvas.fullscreen")}
               on={fullscreen}
               onClick={toggleFullscreen}
             >
@@ -524,7 +525,7 @@ const CanvasEmbedView = ({
             {editable && (
               <ToolbarButton
                 ref={moreBtnRef}
-                label="캔버스 옵션"
+                label={i18n.t("editor:canvas.options")}
                 on={menuOpen}
                 aria-haspopup="true"
                 aria-expanded={menuOpen}
@@ -540,13 +541,13 @@ const CanvasEmbedView = ({
               ref={menuRef}
               className="embed-menu"
               role="group"
-              aria-label="캔버스 옵션"
+              aria-label={i18n.t("editor:canvas.options")}
               onKeyDown={onMenuKeyDown}
             >
               <div className="embed-menu-section">
-                <div className="embed-menu-label">높이</div>
+                <div className="embed-menu-label">{i18n.t("editor:canvas.height")}</div>
                 <div className="embed-menu-row">
-                  <div className="embed-menu-chips" role="group" aria-label="캔버스 높이 프리셋">
+                  <div className="embed-menu-chips" role="group" aria-label={i18n.t("editor:canvas.heightPresets")}>
                     {CANVAS_HEIGHT_PRESETS.map(({ label: chip, value }) => {
                       const active = !autoHeight && shownHeight === value;
                       return (
@@ -554,7 +555,7 @@ const CanvasEmbedView = ({
                           key={value}
                           type="button"
                           className={`embed-menu-chip${active ? " active" : ""}`}
-                          title={`높이 ${value}px`}
+                          title={i18n.t("editor:canvas.heightPx", { px: value })}
                           aria-pressed={active}
                           onClick={() => updateHeight(value)}
                         >
@@ -566,11 +567,11 @@ const CanvasEmbedView = ({
                       <button
                         type="button"
                         className={`embed-menu-chip${autoHeight ? " active" : ""}`}
-                        title={`내용 높이에 맞춥니다 (최대 ${CANVAS_AUTO_MAX_HEIGHT}px)`}
+                        title={i18n.t("editor:canvas.fitMax", { max: CANVAS_AUTO_MAX_HEIGHT })}
                         aria-pressed={autoHeight}
                         onClick={() => setAttrs({ height: CANVAS_HEIGHT_AUTO })}
                       >
-                        맞춤
+                        {i18n.t("editor:canvas.fit")}
                       </button>
                     )}
                   </div>
@@ -579,7 +580,7 @@ const CanvasEmbedView = ({
                     className="embed-height-input"
                     min={CANVAS_MIN_HEIGHT}
                     step={10}
-                    aria-label="캔버스 높이(px)"
+                    aria-label={i18n.t("editor:canvas.heightInput")}
                     value={heightDraft ?? String(baseHeight)}
                     onChange={(e) => setHeightDraft(e.target.value)}
                     onBlur={commitHeightDraft}
@@ -595,8 +596,8 @@ const CanvasEmbedView = ({
                 {autoHeight && (
                   <div className="embed-menu-hint" role="status">
                     {measured.frozen
-                      ? "내용이 캔버스 높이를 따라 계속 커져서 여기서 멈췄습니다. 100vh 대신 고정 높이를 쓰거나 직접 높이를 정해 주세요."
-                      : `내용 높이에 맞춥니다 (${CANVAS_MIN_HEIGHT}~${CANVAS_AUTO_MAX_HEIGHT}px)`}
+                      ? i18n.t("editor:canvas.frozen")
+                      : i18n.t("editor:canvas.fitRange", { min: CANVAS_MIN_HEIGHT, max: CANVAS_AUTO_MAX_HEIGHT })}
                   </div>
                 )}
               </div>
@@ -607,23 +608,23 @@ const CanvasEmbedView = ({
                     checked={autoRun}
                     onChange={(e) => setAutoRun(e.target.checked)}
                   />
-                  <span>코드 바꾸면 자동 실행</span>
+                  <span>{i18n.t("editor:canvas.autoRun")}</span>
                 </label>
               )}
               <button type="button" className="embed-menu-item" onClick={cloneBelow}>
                 <CopyIcon />
-                <span>아래에 복제</span>
+                <span>{i18n.t("editor:canvas.cloneBelow")}</span>
               </button>
               <div className="embed-menu-divider" role="separator" />
               <button
                 type="button"
                 className="embed-menu-item embed-menu-item-danger"
-                title="⌘/Ctrl+Z로 되돌릴 수 있습니다"
-                aria-label={isCode ? "캔버스 삭제" : "임베드 삭제"}
+                title={i18n.t("editor:canvas.undoHint")}
+                aria-label={i18n.t(isCode ? "editor:canvas.deleteCanvas" : "editor:canvas.deleteEmbed")}
                 onClick={removeCanvas}
               >
                 <DeleteIcon />
-                <span>{isCode ? "캔버스 삭제" : "임베드 삭제"}</span>
+                <span>{i18n.t(isCode ? "editor:canvas.deleteCanvas" : "editor:canvas.deleteEmbed")}</span>
               </button>
             </div>
           )}
@@ -637,8 +638,7 @@ const CanvasEmbedView = ({
             title={errors.join("\n")}
           >
             <span className="embed-error-text">
-              실행 오류: {lastError}
-              {errors.length > 1 ? ` (외 ${errors.length - 1}개)` : ""}
+              {i18n.t(errors.length > 1 ? "editor:canvas.runErrorMore" : "editor:canvas.runError", { error: lastError, n: errors.length - 1 })}
             </span>
             {!consoleOpen && (
               <button
@@ -646,14 +646,14 @@ const CanvasEmbedView = ({
                 className="embed-error-more"
                 onClick={() => setConsoleOpen(true)}
               >
-                콘솔에서 보기
+                {i18n.t("editor:canvas.viewInConsole")}
               </button>
             )}
             <button
               type="button"
               className="embed-error-close"
-              title="오류 알림 닫기"
-              aria-label="오류 알림 닫기"
+              title={i18n.t("editor:canvas.dismissError")}
+              aria-label={i18n.t("editor:canvas.dismissError")}
               onClick={() => setErrorsDismissed(true)}
             >
               ×
@@ -664,21 +664,21 @@ const CanvasEmbedView = ({
         {showConsoleButton && consoleOpen && (
           <div className="embed-console">
             <div className="embed-console-head">
-              <span className="embed-console-title">콘솔</span>
-              <span className="embed-console-hint">console.log 출력·오류·외부 통신 · 다시 실행하면 비워집니다</span>
+              <span className="embed-console-title">{i18n.t("editor:canvas.console")}</span>
+              <span className="embed-console-hint">{i18n.t("editor:canvas.consoleHint")}</span>
               <button
                 type="button"
                 className="embed-console-btn"
                 onClick={() => setLogs([])}
                 disabled={logs.length === 0}
               >
-                지우기
+                {i18n.t("editor:canvas.clear")}
               </button>
               <button
                 type="button"
                 className="embed-console-btn"
-                aria-label="콘솔 닫기"
-                title="콘솔 닫기"
+                aria-label={i18n.t("editor:canvas.consoleClose")}
+                title={i18n.t("editor:canvas.consoleClose")}
                 onClick={() => setConsoleOpen(false)}
               >
                 ×
@@ -688,7 +688,7 @@ const CanvasEmbedView = ({
               ref={consoleListRef}
               className="embed-console-list"
               role="log"
-              aria-label="콘솔 출력"
+              aria-label={i18n.t("editor:canvas.consoleOutput")}
               tabIndex={0}
               onScroll={(e) => {
                 const el = e.currentTarget;
@@ -697,15 +697,15 @@ const CanvasEmbedView = ({
             >
               {logs.length === 0 ? (
                 <div className="embed-console-empty">
-                  아직 출력이 없습니다. 코드에서 console.log(…)를 쓰면 여기에 보입니다.
+                  {i18n.t("editor:canvas.consoleEmpty")}
                 </div>
               ) : (
                 logs.map((entry) => (
                   <div key={entry.id} className={`embed-console-row is-${entry.level}`}>
-                    <span className="embed-console-level">{LEVEL_LABEL[entry.level]}</span>
+                    <span className="embed-console-level">{i18n.t(LEVEL_LABEL[entry.level])}</span>
                     <span className="embed-console-text">{entry.text}</span>
                     {entry.count > 1 && (
-                      <span className="embed-console-count" title={`${entry.count}번 반복`}>
+                      <span className="embed-console-count" title={i18n.t("editor:canvas.repeated", { n: entry.count })}>
                         {entry.count}
                       </span>
                     )}
@@ -752,10 +752,10 @@ const CanvasEmbedView = ({
           role="separator"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label="캔버스 높이 조절"
+          aria-label={i18n.t("editor:canvas.resize")}
           aria-valuemin={CANVAS_MIN_HEIGHT}
           aria-valuenow={baseHeight}
-          title="드래그하거나 ↑/↓ 키로 높이 조절"
+          title={i18n.t("editor:canvas.resizeTitle")}
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
           onPointerUp={(e) => endDrag(e, true)}

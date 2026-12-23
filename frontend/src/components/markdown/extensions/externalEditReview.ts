@@ -8,6 +8,7 @@
  * 어느 변경이 「검토할 변경」인지는 편집기가 알 수 없으므로, 바꾸는 쪽이 바꾸기 직전에
  * announceExternalEdit(이름)로 알린다. 알림 없는 바깥 변경(임시 저장 되살리기, 처음 불러오기)은 검토하지 않는다.
  */
+import i18n from "i18n";
 import { Extension, type Editor } from "@tiptap/core";
 import { dropEditorTrailingParagraph } from "../serializeEditorMarkdown";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -294,9 +295,9 @@ export const ExternalEditReviewExtension = Extension.create({
         ? `${REVIEW_REVERT_CLASS} ${REVIEW_REMOVED_CLASS}`
         : REVIEW_REVERT_CLASS;
       button.contentEditable = "false";
-      button.textContent = removedOnly ? "지워짐 ↶" : "↶";
-      button.title = "이곳만 되돌리기";
-      button.setAttribute("aria-label", "이곳만 되돌리기");
+      button.textContent = removedOnly ? i18n.t("editor:review.removed") : "↶";
+      button.title = i18n.t("editor:review.revertHere");
+      button.setAttribute("aria-label", i18n.t("editor:review.revertHere"));
       // 누를 때 편집기 선택이 풀리지 않게 한다.
       button.addEventListener("mousedown", (event) => event.preventDefault());
       button.addEventListener("click", (event) => {

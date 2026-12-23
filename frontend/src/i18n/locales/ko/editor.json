@@ -1,7 +1,8 @@
 {
   "check": {
     "block": "블록 체크박스",
-    "inline": "인라인 체크박스"
+    "inline": "인라인 체크박스",
+    "toggle": "클릭하여 체크/해제"
   },
   "c": {
     "inlineCode": "인라인 코드",
@@ -40,7 +41,8 @@
     "code": "코드",
     "table": "표",
     "undo": "실행 취소",
-    "redo": "다시 실행"
+    "redo": "다시 실행",
+    "done": "완료"
   },
   "doc": {
     "exit": "나가기",
@@ -146,7 +148,9 @@
   },
   "review": {
     "summary": "{{label}} 수정 {{n}}곳",
-    "revert": "되돌리기"
+    "revert": "되돌리기",
+    "removed": "지워짐 ↶",
+    "revertHere": "이곳만 되돌리기"
   },
   "border": {
     "solid": "실선",
@@ -229,5 +233,92 @@
     "invalid": "유효한 YouTube URL이 아닙니다.",
     "title": "YouTube 삽입",
     "hint": "YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)"
+  },
+  "canvas": {
+    "embedPreview": "HTML 임베드 미리보기",
+    "tooLargeKb": "캔버스가 너무 큽니다 ({{kb}}KB). 100KB 이하로 줄여 주세요.",
+    "titlePlaceholder": "캔버스 제목 (선택)",
+    "titleAria": "캔버스 제목",
+    "doneTitle": "편집 닫기 (변경 내용은 이미 문서에 반영되어 있습니다)",
+    "overLimit": "용량이 100KB를 넘어 변경 내용이 문서에 반영되지 않습니다.",
+    "liveHint": "변경 내용은 문서에 바로 반영됩니다",
+    "level": {
+      "log": "로그",
+      "info": "정보",
+      "warn": "경고",
+      "error": "오류",
+      "debug": "디버그",
+      "network": "통신"
+    },
+    "embed": "임베드",
+    "runChanged": "바뀐 코드 실행 (자동 실행 꺼짐)",
+    "rerun": "다시 실행",
+    "editorOff": "에디터 끄기",
+    "editorOn": "에디터 켜기",
+    "consoleClose": "콘솔 닫기",
+    "consoleOpen": "콘솔 열기",
+    "consoleCloseN": "콘솔 닫기 ({{n}}개)",
+    "consoleOpenN": "콘솔 열기 ({{n}}개)",
+    "previewOff": "미리보기 끄기",
+    "previewOn": "미리보기 켜기",
+    "fullscreenClose": "전체화면 닫기",
+    "fullscreen": "전체화면",
+    "options": "캔버스 옵션",
+    "height": "높이",
+    "heightPresets": "캔버스 높이 프리셋",
+    "heightPx": "높이 {{px}}px",
+    "fitMax": "내용 높이에 맞춥니다 (최대 {{max}}px)",
+    "fit": "맞춤",
+    "heightInput": "캔버스 높이(px)",
+    "frozen": "내용이 캔버스 높이를 따라 계속 커져서 여기서 멈췄습니다. 100vh 대신 고정 높이를 쓰거나 직접 높이를 정해 주세요.",
+    "fitRange": "내용 높이에 맞춥니다 ({{min}}~{{max}}px)",
+    "autoRun": "코드 바꾸면 자동 실행",
+    "cloneBelow": "아래에 복제",
+    "undoHint": "⌘/Ctrl+Z로 되돌릴 수 있습니다",
+    "deleteCanvas": "캔버스 삭제",
+    "deleteEmbed": "임베드 삭제",
+    "runError": "실행 오류: {{error}}",
+    "runErrorMore": "실행 오류: {{error}} (외 {{n}}개)",
+    "viewInConsole": "콘솔에서 보기",
+    "dismissError": "오류 알림 닫기",
+    "console": "콘솔",
+    "consoleHint": "console.log 출력·오류·외부 통신 · 다시 실행하면 비워집니다",
+    "clear": "지우기",
+    "consoleOutput": "콘솔 출력",
+    "consoleEmpty": "아직 출력이 없습니다. 코드에서 console.log(…)를 쓰면 여기에 보입니다.",
+    "repeated": "{{n}}번 반복",
+    "resize": "캔버스 높이 조절",
+    "resizeTitle": "드래그하거나 ↑/↓ 키로 높이 조절",
+    "fullView": "캔버스 전체 보기",
+    "closeEsc": "닫기 (ESC)",
+    "closeFullView": "전체 보기 닫기"
+  },
+  "cm": {
+    "find": "찾기",
+    "replaceWith": "바꿀 내용",
+    "next": "다음",
+    "previous": "이전",
+    "all": "모두 선택",
+    "matchCase": "대소문자 구분",
+    "byWord": "단어 단위",
+    "regexp": "정규식",
+    "replace": "바꾸기",
+    "replaceAll": "모두 바꾸기",
+    "close": "닫기",
+    "currentMatch": "현재 위치",
+    "onLine": "줄",
+    "replacedOnLine": "$번째 줄에서 바꿈",
+    "replacedMatches": "$곳을 바꿈",
+    "goToLine": "줄 번호로 이동",
+    "go": "이동",
+    "foldedLines": "접은 줄",
+    "unfoldedLines": "펼친 줄",
+    "foldedCode": "접힌 코드",
+    "unfold": "펼치기",
+    "foldLine": "접기",
+    "unfoldLine": "펼치기"
+  },
+  "slash": {
+    "inlineCheck": "인라인 체크"
   }
 }

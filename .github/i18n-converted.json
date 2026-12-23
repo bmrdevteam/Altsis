@@ -199,7 +199,14 @@
     "frontend/src/components/markdown/WordButton.tsx",
     "frontend/src/components/markdown/YouTubeInsertDialog.tsx",
     "frontend/src/components/markdown/createMarkdownExtensions.ts",
-    "frontend/src/components/markdown/downloadDocument.ts"
+    "frontend/src/components/markdown/downloadDocument.ts",
+    "frontend/src/components/markdown/canvas/AttachmentEmbedFrame.tsx",
+    "frontend/src/components/markdown/canvas/CanvasCodeEditor.tsx",
+    "frontend/src/components/markdown/canvas/CanvasEditor.tsx",
+    "frontend/src/components/markdown/canvas/CanvasEmbedView.tsx",
+    "frontend/src/components/markdown/canvas/EmbedFullscreenOverlay.tsx",
+    "frontend/src/components/markdown/extensions/externalEditReview.ts",
+    "frontend/src/components/markdown/extensions/inlineCheckbox.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -347,6 +354,10 @@
     ],
     "에디터: 문구만 사전으로 가고 틀(변수 자리·확장자)만 남은 글 — components/markdown, editor": [
       "{{}}.docx"
+    ],
+    "에디터: 낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔(editor:canvas.consoleOpen/Close(N), canvas.runErrorMore)": [
+      "콘솔 {{}}${logCount ?",
+      "(외 {{}}개)"
     ]
   }
 }

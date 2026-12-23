@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Extension } from "@tiptap/core";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
@@ -35,58 +36,58 @@ export const createSlashSuggestion = (
     const actions = getActions();
     const all: SlashCommandItem[] = [
       {
-        title: "제목 1",
+        title: i18n.t("editor:heading.h1"),
         keywords: ["h1", "제목1", "heading"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 1 }).run(),
       },
       {
-        title: "제목 2",
+        title: i18n.t("editor:heading.h2"),
         keywords: ["h2", "제목2"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 2 }).run(),
       },
       {
-        title: "제목 3",
+        title: i18n.t("editor:heading.h3"),
         keywords: ["h3", "제목3"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 3 }).run(),
       },
       {
-        title: "제목 4",
+        title: i18n.t("editor:heading.h4"),
         keywords: ["h4", "제목4"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 4 }).run(),
       },
       {
-        title: "제목 5",
+        title: i18n.t("editor:heading.h5"),
         keywords: ["h5", "제목5"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 5 }).run(),
       },
       {
-        title: "제목 6",
+        title: i18n.t("editor:heading.h6"),
         keywords: ["h6", "제목6"],
         command: () =>
           editor.chain().focus().toggleHeading({ level: 6 }).run(),
       },
       {
-        title: "목록",
+        title: i18n.t("editor:c.bullet"),
         keywords: ["bullet", "목록", "ul"],
         command: () => editor.chain().focus().toggleBulletList().run(),
       },
       {
-        title: "번호 목록",
+        title: i18n.t("editor:c.ordered"),
         keywords: ["ordered", "번호", "ol"],
         command: () => editor.chain().focus().toggleOrderedList().run(),
       },
       {
-        title: "체크리스트",
+        title: i18n.t("editor:c.checklist"),
         keywords: ["todo", "체크리스트", "task"],
         command: () => editor.chain().focus().toggleTaskList().run(),
       },
       {
-        title: "인라인 체크",
+        title: i18n.t("editor:slash.inlineCheck"),
         keywords: ["인라인체크", "checkbox", "체크"],
         command: () =>
           editor
@@ -99,27 +100,27 @@ export const createSlashSuggestion = (
             .run(),
       },
       {
-        title: "인용",
+        title: i18n.t("editor:tb.quote"),
         keywords: ["quote", "인용"],
         command: () => editor.chain().focus().toggleBlockquote().run(),
       },
       {
-        title: "구분선",
+        title: i18n.t("editor:c.divider"),
         keywords: ["hr", "구분선", "가로줄"],
         command: () => editor.chain().focus().setHorizontalRule().run(),
       },
       {
-        title: "표",
+        title: i18n.t("editor:c.table"),
         keywords: ["table", "표"],
         command: () => actions.openTable?.(),
       },
       {
-        title: "코드 블록",
+        title: i18n.t("editor:c.codeBlock"),
         keywords: ["code", "코드"],
         command: () => editor.chain().focus().toggleCodeBlock().run(),
       },
       {
-        title: "이미지",
+        title: i18n.t("editor:c.image"),
         keywords: ["image", "이미지", "img"],
         command: () => actions.openImage?.(),
       },
@@ -129,12 +130,12 @@ export const createSlashSuggestion = (
         command: () => actions.openYouTube?.(),
       },
       {
-        title: "캔버스",
+        title: i18n.t("editor:c.canvas"),
         keywords: ["html", "embed", "임베드", "캔버스", "canvas"],
         command: () => actions.openEmbed?.(),
       },
       {
-        title: "수식",
+        title: i18n.t("editor:c.math"),
         keywords: ["math", "수식", "latex"],
         command: () => actions.openMath?.(),
       },

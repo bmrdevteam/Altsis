@@ -1,7 +1,8 @@
 {
   "check": {
     "block": "Block checkbox",
-    "inline": "Inline checkbox"
+    "inline": "Inline checkbox",
+    "toggle": "Click to check/uncheck"
   },
   "c": {
     "inlineCode": "Inline code",
@@ -40,7 +41,8 @@
     "code": "Code",
     "table": "Table",
     "undo": "Undo",
-    "redo": "Redo"
+    "redo": "Redo",
+    "done": "Done"
   },
   "doc": {
     "exit": "Exit",
@@ -146,7 +148,9 @@
   },
   "review": {
     "summary": "{{label}} edited {{n}} places",
-    "revert": "Revert"
+    "revert": "Revert",
+    "removed": "Removed ↶",
+    "revertHere": "Revert only this"
   },
   "border": {
     "solid": "Solid",
@@ -229,5 +233,92 @@
     "invalid": "Not a valid YouTube URL.",
     "title": "Insert YouTube",
     "hint": "Enter a YouTube video URL. (Regular videos and Shorts are supported)"
+  },
+  "canvas": {
+    "embedPreview": "HTML embed preview",
+    "tooLargeKb": "The canvas is too large ({{kb}}KB). Reduce it to 100KB or less.",
+    "titlePlaceholder": "Canvas title (optional)",
+    "titleAria": "Canvas title",
+    "doneTitle": "Close editing (changes are already in the document)",
+    "overLimit": "Over 100KB, so changes are not applied to the document.",
+    "liveHint": "Changes are applied to the document right away",
+    "level": {
+      "log": "Log",
+      "info": "Info",
+      "warn": "Warn",
+      "error": "Error",
+      "debug": "Debug",
+      "network": "Network"
+    },
+    "embed": "Embed",
+    "runChanged": "Run changed code (auto-run off)",
+    "rerun": "Run again",
+    "editorOff": "Hide editor",
+    "editorOn": "Show editor",
+    "consoleClose": "Close console",
+    "consoleOpen": "Open console",
+    "consoleCloseN": "Close console ({{n}})",
+    "consoleOpenN": "Open console ({{n}})",
+    "previewOff": "Hide preview",
+    "previewOn": "Show preview",
+    "fullscreenClose": "Exit full screen",
+    "fullscreen": "Full screen",
+    "options": "Canvas options",
+    "height": "Height",
+    "heightPresets": "Canvas height presets",
+    "heightPx": "Height {{px}}px",
+    "fitMax": "Fits the content height (up to {{max}}px)",
+    "fit": "Fit",
+    "heightInput": "Canvas height (px)",
+    "frozen": "The content kept growing with the canvas height, so it stopped here. Use a fixed height instead of 100vh, or set the height yourself.",
+    "fitRange": "Fits the content height ({{min}}–{{max}}px)",
+    "autoRun": "Run automatically when code changes",
+    "cloneBelow": "Duplicate below",
+    "undoHint": "You can undo with ⌘/Ctrl+Z",
+    "deleteCanvas": "Delete canvas",
+    "deleteEmbed": "Delete embed",
+    "runError": "Run error: {{error}}",
+    "runErrorMore": "Run error: {{error}} (+{{n}} more)",
+    "viewInConsole": "View in console",
+    "dismissError": "Dismiss error",
+    "console": "Console",
+    "consoleHint": "console.log output, errors, network · cleared on re-run",
+    "clear": "Clear",
+    "consoleOutput": "Console output",
+    "consoleEmpty": "No output yet. Use console.log(…) in your code to see it here.",
+    "repeated": "Repeated {{n}} times",
+    "resize": "Resize canvas height",
+    "resizeTitle": "Drag or use ↑/↓ keys to resize",
+    "fullView": "Canvas full view",
+    "closeEsc": "Close (ESC)",
+    "closeFullView": "Close full view"
+  },
+  "cm": {
+    "find": "Find",
+    "replaceWith": "Replace",
+    "next": "next",
+    "previous": "previous",
+    "all": "all",
+    "matchCase": "match case",
+    "byWord": "by word",
+    "regexp": "regexp",
+    "replace": "replace",
+    "replaceAll": "replace all",
+    "close": "close",
+    "currentMatch": "current match",
+    "onLine": "on line",
+    "replacedOnLine": "replaced match on line $",
+    "replacedMatches": "replaced $ matches",
+    "goToLine": "Go to line",
+    "go": "go",
+    "foldedLines": "Folded lines",
+    "unfoldedLines": "Unfolded lines",
+    "foldedCode": "folded code",
+    "unfold": "unfold",
+    "foldLine": "Fold line",
+    "unfoldLine": "Unfold line"
+  },
+  "slash": {
+    "inlineCheck": "Inline checkbox"
   }
 }
