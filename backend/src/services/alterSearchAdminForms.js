@@ -33,6 +33,9 @@ const onOff = (value) => (value === true ? "켜짐" : "꺼짐");
  * 발급 설정 한 줄(#1159 80R: 도구가 Form.issue를 읽지 않아 「확인할 수 없습니다」라 하고 편집 화면을 열라고 안내함).
  * 모양은 services/printForms.js sanitizeIssueSettings가 저장한 그대로: view·request·direct·approvalLine{steps, circulation}.
  */
+// 바꾸는 곳을 값과 함께 싣는다(#1159 재검증): 열 설명에만 두었더니 답이 「관리자 양식 편집 화면」에서 바꾸라고 했다.
+const ISSUE_WHERE = "바꾸는 곳 양식 목록 그 양식 줄의 「발급」 단추";
+
 export const issueText = (issue) => {
   if (!issue || typeof issue !== "object" || !ISSUE_VIEW[issue.view]) return "";
   const steps = (issue.approvalLine?.steps || []).map((step, index) => {
@@ -47,6 +50,7 @@ export const issueText = (issue) => {
     `바로 발급 ${onOff(issue.direct)}`,
     `결재선 ${steps.length ? steps.join(", ") : "없음"}`,
     `회람 ${circText}`,
+    ISSUE_WHERE,
   ].join(" · ");
 };
 
