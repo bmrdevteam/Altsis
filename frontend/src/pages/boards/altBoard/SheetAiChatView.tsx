@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Ref, useCallback, useEffect, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAIChatSession } from "types/aiChat";
@@ -29,7 +30,7 @@ const formatSessionTime = (dateString?: string) => {
 
 const fallbackField = (session: TAIChatSession): TAltFormField => ({
   _id: String(session.fieldId || session._id),
-  label: "AI 챗봇",
+  label: i18n.t("forms:fieldType.aiChat"),
   type: "aiChat",
   permission: "respondent",
   visibleToRespondent: true,
@@ -85,7 +86,7 @@ const SheetAiChatView = ({
     if (deletingId) return;
     if (
       !window.confirm(
-        "이 대화를 삭제할까요? 삭제하면 기록에서 다시 볼 수 없습니다."
+        i18n.t("forms:sheet.confirm.deleteChat")
       )
     ) {
       return;
@@ -105,11 +106,11 @@ const SheetAiChatView = ({
   };
 
   if (loading) {
-    return <div className={style.sheetEmpty}>대화를 불러오는 중…</div>;
+    return <div className={style.sheetEmpty}>{i18n.t("forms:aiChat.loading")}</div>;
   }
 
   if (sessions.length === 0) {
-    return <div className={style.sheetEmpty}>아직 AI 대화가 없습니다.</div>;
+    return <div className={style.sheetEmpty}>{i18n.t("forms:chatView.none")}</div>;
   }
 
   return (
@@ -129,7 +130,7 @@ const SheetAiChatView = ({
               className={`${style.formCard} ${style.formCardInteractive}`}
               role="button"
               tabIndex={0}
-              title="대화 열기"
+              title={i18n.t("forms:chatView.open")}
               onClick={() => onOpenSession(session, field)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -140,7 +141,7 @@ const SheetAiChatView = ({
             >
               <div className={style.formCardMain}>
                 <div className={style.formCardTitle}>
-                  {session.studentName || "학생"}
+                  {session.studentName || i18n.t("forms:aiChat.student")}
                   {session.studentId ? (
                     <span className={style.formCardMeta}>
                       {" "}
@@ -150,7 +151,7 @@ const SheetAiChatView = ({
                 </div>
                 <div className={style.formCardMeta}>
                   <span>{field.label}</span>
-                  <span>대화 {turns}턴</span>
+                  <span>{i18n.t("forms:aiChat.turns", { n: turns })}</span>
                   {session.lastMessageAt && (
                     <span>{formatSessionTime(session.lastMessageAt)}</span>
                   )}
@@ -158,7 +159,7 @@ const SheetAiChatView = ({
                     <span
                       className={`${style.formCardBadge} ${style.badgeAiChatDeleted}`}
                     >
-                      응답 삭제됨
+                      {i18n.t("forms:chatView.rowDeleted")}
                     </span>
                   )}
                 </div>
@@ -174,8 +175,8 @@ const SheetAiChatView = ({
                 <button
                   type="button"
                   className={`${style.formCardIconBtn} ${style.formCardIconBtnDanger}`}
-                  title="대화 삭제"
-                  aria-label="대화 삭제"
+                  title={i18n.t("forms:sheet.chat.delete")}
+                  aria-label={i18n.t("forms:sheet.chat.delete")}
                   disabled={deletingId === session._id}
                   onClick={(e) => {
                     e.stopPropagation();

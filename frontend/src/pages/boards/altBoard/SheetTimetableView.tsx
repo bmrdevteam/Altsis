@@ -1,3 +1,6 @@
+import i18n from "i18n";
+import { weekdayLabel } from "i18n/format";
+import { NAME_FIELD_LABEL, ROOM_FIELD_LABEL } from "./timetableFieldHints";
 import { Ref, useEffect, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import Svg from "assets/svg/Svg";
@@ -35,15 +38,8 @@ type TTimetablePrefs = {
 /** 칸 내용용 특수 키: 응답자 이름 */
 const CONTENT_RESPONDENT = "__respondent";
 
-const DAY_OPTIONS: { index: number; label: string }[] = [
-  { index: 0, label: "월" },
-  { index: 1, label: "화" },
-  { index: 2, label: "수" },
-  { index: 3, label: "목" },
-  { index: 4, label: "금" },
-  { index: 5, label: "토" },
-  { index: 6, label: "일" },
-];
+/** 월(0)…일(6) 순서의 요일 칸. 이름은 화면 언어를 따른다(weekdayLabel은 0=일). */
+const DAY_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((index) => ({ index, day: (index + 1) % 7 }));
 
 const DEFAULT_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
@@ -112,7 +108,7 @@ const resolveRespondentLabel = (
   fields: TAltFormField[]
 ): string => {
   if (row._respondentName) return String(row._respondentName);
-  const nameField = fields.find((f) => f.label === "이름");
+  const nameField = fields.find((f) => f.label === NAME_FIELD_LABEL);
   if (nameField) {
     const fromName = formatCellValue(row.data?.[nameField._id]);
     if (fromName) return fromName;
@@ -144,7 +140,7 @@ const slotContentLines = (
     seen.add(line);
     lines.push(line);
   }
-  if (lines.length === 0) lines.push("응답");
+  if (lines.length === 0) lines.push(i18n.t("forms:timetable.fallbackLine"));
   return lines;
 };
 
@@ -178,7 +174,7 @@ const getContentFieldOptions = (
       CONTENT_FIELD_TYPES.includes(f.type)
   );
   return [
-    { id: CONTENT_RESPONDENT, label: "응답자" },
+    { id: CONTENT_RESPONDENT, label: i18n.t("forms:sheet.col.respondent") },
     ...formFields.map((f) => ({ id: f._id, label: f.label })),
   ];
 };
@@ -193,15 +189,15 @@ const defaultContentKeys = (
   if (options.some((o) => o.id === CONTENT_RESPONDENT)) {
     picked.push(CONTENT_RESPONDENT);
   } else {
-    const nameId = byLabel("이름");
+    const nameId = byLabel(NAME_FIELD_LABEL);
     if (nameId) picked.push(nameId);
   }
-  const roomId = byLabel("강의실");
+  const roomId = byLabel(ROOM_FIELD_LABEL);
   if (roomId) picked.push(roomId);
   if (picked.length === 0 && options[0]) picked.push(options[0].id);
   if (picked.length === 1) {
     const next = options.find(
-      (o) => !picked.includes(o.id) && o.id !== byLabel("이름")
+      (o) => !picked.includes(o.id) && o.id !== byLabel(NAME_FIELD_LABEL)
     );
     if (next) picked.push(next.id);
   }
@@ -401,7 +397,7 @@ const SheetTimetableView = ({
   if (dateFields.length === 0 || periodFields.length === 0) {
     return (
       <div className={style.sheetEmpty}>
-        시간표 보기를 쓰려면 날짜 필드와 항목(선택·텍스트 등) 필드가 필요합니다.
+        {i18n.t("forms:timetable.needFields")}
       </div>
     );
   }
@@ -413,7 +409,7 @@ const SheetTimetableView = ({
       >
         <div className={style.sheetTimetableToolbarLeft}>
           <label className={style.sheetTimetableField}>
-            <span>날짜</span>
+            <span>{i18n.t("forms:timetable.date")}</span>
             <select
               value={dateFieldId}
               onChange={(e) => {
@@ -429,7 +425,7 @@ const SheetTimetableView = ({
             </select>
           </label>
           <label className={style.sheetTimetableField}>
-            <span>항목</span>
+            <span>{i18n.t("forms:timetable.item")}</span>
             <select
               value={periodFieldId}
               onChange={(e) => {
@@ -454,8 +450,8 @@ const SheetTimetableView = ({
               onClick={() =>
                 weekStart && setWeekStart(shiftWeekStart(weekStart, -1))
               }
-              title="이전 주"
-              aria-label="이전 주"
+              title={i18n.t("forms:timetable.prevWeek")}
+              aria-label={i18n.t("forms:timetable.prevWeek")}
             >
               <Svg type="chevronLeft" width="16px" height="16px" />
             </button>
@@ -464,9 +460,9 @@ const SheetTimetableView = ({
               className={style.sheetTimetableWeekNavBtn}
               disabled={!weekStart}
               onClick={goToToday}
-              title="오늘"
+              title={i18n.t("forms:timetable.today")}
             >
-              오늘
+              {i18n.t("forms:timetable.today")}
             </button>
             <button
               type="button"
@@ -475,8 +471,8 @@ const SheetTimetableView = ({
               onClick={() =>
                 weekStart && setWeekStart(shiftWeekStart(weekStart, 1))
               }
-              title="다음 주"
-              aria-label="다음 주"
+              title={i18n.t("forms:timetable.nextWeek")}
+              aria-label={i18n.t("forms:timetable.nextWeek")}
             >
               <Svg type="chevronRight" width="16px" height="16px" />
             </button>
@@ -491,11 +487,11 @@ const SheetTimetableView = ({
         className={`${style.sheetTimetableOptions} ${style.noPrint} ${NO_PRINT_CLASS}`}
       >
         <div className={style.sheetTimetableOptionGroup}>
-          <span className={style.sheetTimetableOptionLabel}>요일</span>
+          <span className={style.sheetTimetableOptionLabel}>{i18n.t("forms:timetable.days")}</span>
           <div
             className={style.sheetTimetableChipRow}
             role="group"
-            aria-label="요일 선택"
+            aria-label={i18n.t("forms:timetable.daysAria")}
           >
             {DAY_OPTIONS.map((d) => {
               const active = selectedDays.includes(d.index);
@@ -509,18 +505,18 @@ const SheetTimetableView = ({
                   aria-pressed={active}
                   onClick={() => toggleDay(d.index)}
                 >
-                  {d.label}
+                  {weekdayLabel(d.day)}
                 </button>
               );
             })}
           </div>
         </div>
         <div className={style.sheetTimetableOptionGroup}>
-          <span className={style.sheetTimetableOptionLabel}>내용</span>
+          <span className={style.sheetTimetableOptionLabel}>{i18n.t("forms:timetable.content")}</span>
           <div
             className={style.sheetTimetableChipRow}
             role="group"
-            aria-label="칸 내용"
+            aria-label={i18n.t("forms:timetable.contentAria")}
           >
             {contentOptions.map((opt) => {
               const active = contentKeys.includes(opt.id);
@@ -543,11 +539,11 @@ const SheetTimetableView = ({
       </div>
 
       {error ? (
-        <div className={style.sheetEmpty}>시간표: {error}</div>
+        <div className={style.sheetEmpty}>{i18n.t("forms:timetable.error", { error })}</div>
       ) : !gridResult || slots.length === 0 ? (
-        <div className={style.sheetEmpty}>표시할 시간표 데이터가 없습니다.</div>
+        <div className={style.sheetEmpty}>{i18n.t("forms:timetable.noData")}</div>
       ) : gridResult.grid.length === 0 ? (
-        <div className={style.sheetEmpty}>이 주에 표시할 항목이 없습니다.</div>
+        <div className={style.sheetEmpty}>{i18n.t("forms:timetable.noneThisWeek")}</div>
       ) : (
         <div ref={printRootRef} className={style.sheetTimetableWrap}>
           {printTitle ? (
@@ -561,7 +557,7 @@ const SheetTimetableView = ({
           <table className={style.sheetTimetableTable}>
             <thead>
               <tr>
-                <th>{periodField?.label || "항목"}</th>
+                <th>{periodField?.label || i18n.t("forms:timetable.item")}</th>
                 {gridResult.dayCols.map((col) => {
                   const isToday = !!col.date && col.date === todayStr;
                   return (
@@ -605,7 +601,7 @@ const SheetTimetableView = ({
                                 key={`${rowId || si}-${si}`}
                                 type="button"
                                 className={style.sheetTimetableSlot}
-                                title="문서 보기로 열기"
+                                title={i18n.t("forms:timetable.openDoc")}
                                 onClick={() => rowId && onOpenRow(rowId)}
                                 disabled={!rowId}
                               >

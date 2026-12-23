@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { Dispatch, SetStateAction } from "react";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
@@ -35,18 +37,18 @@ const SheetAssessmentSection = ({
     if (finalized && row.data?._assessment) {
       return (
         <div className={style.docSection}>
-          <div className={style.docSectionTitle}>평가</div>
+          <div className={style.docSectionTitle}>{i18n.t("forms:grade.title")}</div>
           <AssessmentResultBanner form={form} assessment={assessment} />
         </div>
       );
     }
     return (
       <div className={style.docSection}>
-        <div className={style.docSectionTitle}>평가</div>
+        <div className={style.docSectionTitle}>{i18n.t("forms:grade.title")}</div>
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>
-            <strong>평가 대기 중</strong>
-            <span>평가가 확정되면 결과를 확인할 수 있습니다.</span>
+            <strong>{i18n.t("forms:grade.waiting")}</strong>
+            <span>{i18n.t("forms:renderer.assess.pending")}</span>
           </div>
         </div>
       </div>
@@ -56,25 +58,25 @@ const SheetAssessmentSection = ({
   return (
     <div className={style.docSection}>
       <div className={style.docSectionHeader}>
-        <div className={style.docSectionTitle}>평가 · 채점</div>
+        <div className={style.docSectionTitle}>{i18n.t("forms:grade.titleGrade")}</div>
         <span
           className={`${style.approvalBadge} ${
             finalized ? style.badgeApproved : style.badgePending
           }`}
         >
-          {finalized ? "확정됨" : "초안"}
+          {finalized ? i18n.t("forms:grade.finalized") : i18n.t("forms:grade.draft")}
         </span>
       </div>
 
       <div className={style.quizScoreBanner}>
         <div className={style.quizScoreText}>
-          <strong>총점</strong>
+          <strong>{i18n.t("forms:grade.total")}</strong>
           {hasScore ? (
             <div className={style.assessmentSummaryScore}>
-              {assessment.final?.score ?? 0} / {assessment.final?.max}점
+              {i18n.t("forms:grade.scoreOf", { score: assessment.final?.score ?? 0, max: assessment.final?.max })}
             </div>
           ) : (
-            <div className={style.assessmentSummaryMuted}>점수 미집계</div>
+            <div className={style.assessmentSummaryMuted}>{i18n.t("forms:grade.noScore")}</div>
           )}
           {assessment.final?.comment && (
             <div className={style.assessmentSummaryComment}>
@@ -86,10 +88,10 @@ const SheetAssessmentSection = ({
 
       <div className={style.assessmentGradePanel}>
         <div className={style.assessmentFinalBlock}>
-          <div className={style.assessmentFieldLabel}>최종 코멘트</div>
+          <div className={style.assessmentFieldLabel}>{i18n.t("forms:grade.finalComment")}</div>
           <input
             className={style.filterInput}
-            placeholder="학생에게 보여줄 코멘트 (선택)"
+            placeholder={i18n.t("forms:grade.finalCommentPlaceholder")}
             style={{ marginTop: 6, width: "100%" }}
             value={gradeDraft.final.comment || ""}
             onChange={(e) =>
@@ -108,10 +110,7 @@ const SheetAssessmentSection = ({
           className={`${style.assessmentSaveBlock} ${style.noPrint} ${NO_PRINT_CLASS}`}
         >
           <div className={style.assessmentHint}>
-            <strong>채점 저장</strong>: 초안으로만 저장합니다. 학생에게는 결과가
-            보이지 않습니다.
-            <br />
-            <strong>평가 확정</strong>: 학생에게 평가 결과를 공개합니다.
+            <Trans i18n={i18n} ns="forms" i18nKey="grade.hint" components={{ b: <strong />, br: <br /> }} />
           </div>
           <div className={style.docSectionActions}>
             <Button
@@ -119,7 +118,7 @@ const SheetAssessmentSection = ({
               onClick={() => onSave()}
               disabled={isSavingGrade}
             >
-              채점 저장
+              {i18n.t("forms:grade.save")}
             </Button>
             {finalized ? (
               <Button
@@ -127,14 +126,14 @@ const SheetAssessmentSection = ({
                 onClick={() => onSave({ unfinalize: true })}
                 disabled={isSavingGrade}
               >
-                확정 취소
+                {i18n.t("forms:grade.unfinalize")}
               </Button>
             ) : (
               <Button
                 onClick={() => onSave({ finalize: true })}
                 disabled={isSavingGrade}
               >
-                평가 확정
+                {i18n.t("forms:grade.finalize")}
               </Button>
             )}
           </div>
