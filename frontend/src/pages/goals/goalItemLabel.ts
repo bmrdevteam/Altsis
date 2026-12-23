@@ -64,7 +64,8 @@ export const goalSectionLabel = (sectionKey: string, title?: string): string => 
 
 /** 요약 값의 단위 글(「3과목」「2학점」) → 사전 키 */
 const UNIT_KEY = { 과목: "courses", 학점: "credits", 시수: "slots", 개: "count", 명: "people", 건: "entries" } as const;
-const UNIT_VALUE = /^(-?\d+(?:\.\d+)?)(과목|학점|시수|개|명|건)$/;
+/** 「숫자 + 단위」 꼴. 단위 글자는 정규식에 적지 않고 위 표에서 찾는다. */
+const NUMBER_THEN_UNIT = /^(-?\d+(?:\.\d+)?)(\D+)$/;
 const WORD_KEY = { 입력됨: "filled", 미입력: "empty" } as const;
 
 /**
@@ -72,8 +73,10 @@ const WORD_KEY = { 입력됨: "filled", 미입력: "empty" } as const;
  * 값 자체는 parseSummaryCurrent가 다시 읽으므로 바꾸지 않고, 그릴 때만 이 함수를 거친다.
  */
 export const goalItemValue = (value: string): string => {
-  const unit = UNIT_VALUE.exec(value);
-  if (unit) return i18n.t(`pages:goals.unit.${UNIT_KEY[unit[2] as keyof typeof UNIT_KEY]}`, { n: unit[1] });
+  const unit = NUMBER_THEN_UNIT.exec(value);
+  if (unit && Object.prototype.hasOwnProperty.call(UNIT_KEY, unit[2])) {
+    return i18n.t(`pages:goals.unit.${UNIT_KEY[unit[2] as keyof typeof UNIT_KEY]}`, { n: unit[1] });
+  }
   if (Object.prototype.hasOwnProperty.call(WORD_KEY, value)) {
     return i18n.t(`pages:goals.value.${WORD_KEY[value as keyof typeof WORD_KEY]}`);
   }
