@@ -188,9 +188,11 @@ describe("알림 종류 표", () => {
 describe("문장 표와 사전", () => {
   const keys = Object.keys(NOTICE_SENTENCES).sort();
 
+  // `chrome` 묶음은 알림 종류가 아니라 푸시·메일 틀의 문구다(notices/chrome.js, chrome.test.js가 본다).
+  const noticeKeys = (dict) => flatKeys(dict).filter((key) => !key.startsWith("chrome.")).sort();
   test("문장 표의 키와 ko·en 사전의 키가 같다", () => {
-    expect(flatKeys(source.ko).sort()).toEqual(keys);
-    expect(flatKeys(source.en).sort()).toEqual(keys);
+    expect(noticeKeys(source.ko)).toEqual(keys);
+    expect(noticeKeys(source.en)).toEqual(keys);
   });
 
   test.each(keys)("%s: ko(params)가 ko 사전을 끼운 글과 같고 en의 값 이름도 같다", (key) => {
