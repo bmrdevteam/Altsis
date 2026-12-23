@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TFormRubric, TRubricLevel } from "types/altForm";
 
 export const FORM_RUBRIC_JSON_KIND = "altsis-form-rubrics";
@@ -73,7 +74,7 @@ const extractRawRubrics = (data: unknown): unknown[] => {
     const rubrics = (data as { rubrics?: unknown }).rubrics;
     if (Array.isArray(rubrics)) return rubrics;
   }
-  throw new Error("루브릭 JSON 형식이 아닙니다.");
+  throw new Error(i18n.t("common:rubricJson.notRubric"));
 };
 
 const normalizeLevel = (raw: unknown): TRubricLevel | null => {
@@ -97,9 +98,7 @@ const normalizeRubric = (raw: unknown, index: number): TFormRubric | null => {
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.levels)) return null;
   if (r.levels.length > MAX_IMPORTED_LEVELS) {
-    throw new Error(
-      `수준은 루브릭당 ${MAX_IMPORTED_LEVELS}개까지 가져올 수 있습니다.`
-    );
+    throw new Error(i18n.t("common:rubricJson.maxLevels", { n: MAX_IMPORTED_LEVELS }));
   }
   const levels = r.levels
     .map(normalizeLevel)
@@ -118,15 +117,13 @@ const normalizeRubric = (raw: unknown, index: number): TFormRubric | null => {
 export const parseFormRubricImport = (data: unknown): TFormRubric[] => {
   const rawList = extractRawRubrics(data);
   if (rawList.length > MAX_IMPORTED_RUBRICS) {
-    throw new Error(
-      `루브릭은 한 번에 ${MAX_IMPORTED_RUBRICS}개까지 가져올 수 있습니다.`
-    );
+    throw new Error(i18n.t("common:rubricJson.maxRubrics", { n: MAX_IMPORTED_RUBRICS }));
   }
   const rubrics = rawList
     .map((item, i) => normalizeRubric(item, i))
     .filter((item): item is TFormRubric => item != null);
   if (rubrics.length === 0) {
-    throw new Error("가져올 루브릭이 없습니다.");
+    throw new Error(i18n.t("common:rubricJson.none"));
   }
   return rubrics;
 };
@@ -136,7 +133,7 @@ export const parseFormRubricImportText = (text: string): TFormRubric[] => {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("JSON 파일이 아닙니다.");
+    throw new Error(i18n.t("common:rubricJson.notJson"));
   }
   return parseFormRubricImport(data);
 };

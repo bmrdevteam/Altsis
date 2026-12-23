@@ -1,3 +1,4 @@
+import i18n from "i18n";
 export interface CustomThemeColors {
   primaryColor: string;
   backgroundColor: string;
@@ -220,31 +221,29 @@ export const TEXT_MIN_CONTRAST = 4.5;
 export const UI_MIN_CONTRAST = 3;
 
 /** 테마가 읽기 편한지 네 군데를 확인한다 */
-export function checkReadability(
-  colors: CustomThemeColors
-): ReadabilityCheck[] {
+export function checkReadability(colors: CustomThemeColors): ReadabilityCheck[] {
   const items: Omit<ReadabilityCheck, "ok">[] = [
     {
       id: "text-background",
-      label: "배경 위 글자",
+      label: i18n.t("common:readable.textOnBackground"),
       ratio: contrastRatio(colors.textColor, colors.backgroundColor),
       min: TEXT_MIN_CONTRAST,
     },
     {
       id: "text-component",
-      label: "카드 위 글자",
+      label: i18n.t("common:readable.textOnCard"),
       ratio: contrastRatio(colors.textColor, colors.componentColor),
       min: TEXT_MIN_CONTRAST,
     },
     {
       id: "accent-background",
-      label: "링크·선택 표시",
+      label: i18n.t("common:readable.accent"),
       ratio: contrastRatio(colors.accentColor, colors.backgroundColor),
       min: UI_MIN_CONTRAST,
     },
     {
       id: "primary-button",
-      label: "주 색상 버튼의 흰 글자",
+      label: i18n.t("common:readable.primaryButton"),
       ratio: contrastRatio(colors.primaryColor, "#ffffff"),
       min: UI_MIN_CONTRAST,
     },

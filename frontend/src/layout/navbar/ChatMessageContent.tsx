@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatMessage } from "types/chat";
 import Svg from "assets/svg/Svg";
 import { splitQuoteContent } from "./chatUi/chatMessageExtras";
@@ -98,7 +99,7 @@ const TextContent = ({
         </span>
       ) : null}
       {body ? <span>{renderWithLinks(body)}</span> : null}
-      {edited ? <span className={style.edited_mark}>(수정됨)</span> : null}
+      {edited ? <span className={style.edited_mark}>{i18n.t("common:util.edited")}</span> : null}
     </span>
   );
 };

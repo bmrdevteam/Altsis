@@ -195,7 +195,23 @@
     "frontend/src/pages/settings/tab/theme/CustomThemeEditor.tsx",
     "frontend/src/pages/settings/tab/theme/ThemeMockup.tsx",
     "frontend/src/pages/settings/tab/theme/useThemeAutoSave.ts",
-    "frontend/src/pages/settings/settingsTab.ts"
+    "frontend/src/pages/settings/settingsTab.ts",
+    "frontend/src/hooks/_message.ts",
+    "frontend/src/utils/notificationFormat.ts",
+    "frontend/src/utils/postConflict.ts",
+    "frontend/src/utils/printArea.ts",
+    "frontend/src/utils/schoolNotifications.ts",
+    "frontend/src/utils/syllabusRequired.ts",
+    "frontend/src/utils/themeGenerator.ts",
+    "frontend/src/utils/attendance.ts",
+    "frontend/src/utils/boardLabels.ts",
+    "frontend/src/utils/appInstallContext.ts",
+    "frontend/src/utils/approvalLineEdit.ts",
+    "frontend/src/routes/RequireAuth.tsx",
+    "frontend/src/routes/UrlContextSync.tsx",
+    "frontend/src/layout/navbar/ChatFileStorage.tsx",
+    "frontend/src/layout/navbar/ChatMessageContent.tsx",
+    "frontend/src/layout/navbar/Navbar.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -383,6 +399,20 @@
       "[theme] 서버 테마 설정을 불러오지 못했습니다",
       "[theme] 화면 모양을 서버에 저장하지 못했습니다",
       "[theme] 테마 설정을 저장하지 못했습니다"
+    ],
+    "낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔(한국어 출력은 같음, 날짜는 Intl) — hooks/_message.ts, utils/approvalLineEdit.ts, utils/postConflict.ts": [
+      "다른 사용자",
+      "추가: {{}}",
+      "제외: {{}}",
+      "순서 변경",
+      "{{}}님이 결재라인을 바꿨습니다. {{}}",
+      "{{}}월 {{}}일 {{}}:{{}}",
+      "{{}} 님이",
+      "다른 사람이",
+      "이 글을 여신 뒤에 {{}}${when ?",
+      ": \"\"} 먼저 저장했어요.",
+      "이 응답을 여신 뒤에${when ?",
+      ": \"\"} 다른 곳에서 먼저 저장됐어요."
     ]
   }
 }
