@@ -16,6 +16,7 @@ import {
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /** 양식 판정에 넘길 「보드 보는 사람」: 학기 확인과 그 학기 역할(services/boardAccess.js). */
 const boardViewerOf = (academyId, board, user) =>
@@ -31,7 +32,7 @@ const sendServiceError = (res, err) => {
     return res.status(err.status).send({ message: err.message });
   }
   logger.error(err.message);
-  return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  return fail(res, 500, "serverError");
 };
 
 /**
@@ -97,9 +98,7 @@ export const sendMessage = async (req, res) => {
       return res.status(400).send({ message: FIELD_REQUIRED("fieldId") });
     }
     if (skill === "assessment-grade" && incomingAttachments.length > 0) {
-      return res
-        .status(400)
-        .send({ message: "피드백에는 파일을 첨부할 수 없습니다." });
+      return fail(res, 400, "feedbackNoAttachment");
     }
     if (
       !String(content || "").trim() &&

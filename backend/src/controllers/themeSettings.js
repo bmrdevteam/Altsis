@@ -11,24 +11,25 @@ import {
   applyCustomThemeUpdate,
   resolveCustomThemes,
 } from "../utils/themeLibrary.js";
+import { fail, sentence } from "../messages/sentences.js";
 
-const THEME_LIST_ERROR_MESSAGES = {
-  INVALID_THEME_LIST: "테마 목록 형식이 올바르지 않습니다.",
-  THEME_LIST_EMPTY: "사용자 정의 테마는 하나 이상 있어야 합니다.",
-  TOO_MANY_THEMES: `사용자 정의 테마는 ${MAX_CUSTOM_THEMES}개까지 만들 수 있습니다.`,
-  INVALID_THEME: "테마 형식이 올바르지 않습니다.",
-  INVALID_THEME_ID: "테마 id가 올바르지 않습니다.",
-  DUPLICATE_THEME_ID: "같은 id의 테마가 두 개 있습니다.",
-  INVALID_THEME_NAME: `테마 이름은 1~${MAX_THEME_NAME_LENGTH}자로 적어 주세요.`,
-  INVALID_THEME_COLORS: "테마 색상 값이 올바르지 않습니다.",
-  ACTIVE_THEME_NOT_FOUND: "선택한 사용자 정의 테마가 없습니다.",
+/** 테마 목록 오류 코드(utils/themeLibrary.js) → 문장 종류와 값. */
+const THEME_LIST_ERROR_KINDS = {
+  INVALID_THEME_LIST: ["themeListInvalid"],
+  THEME_LIST_EMPTY: ["themeListEmpty"],
+  TOO_MANY_THEMES: ["tooManyThemes", { n: MAX_CUSTOM_THEMES }],
+  INVALID_THEME: ["themeFormatInvalid"],
+  INVALID_THEME_ID: ["themeIdInvalid"],
+  DUPLICATE_THEME_ID: ["themeIdDuplicate"],
+  INVALID_THEME_NAME: ["themeNameLength", { n: MAX_THEME_NAME_LENGTH }],
+  INVALID_THEME_COLORS: ["themeColorsInvalid"],
+  ACTIVE_THEME_NOT_FOUND: ["activeThemeNotFound"],
 };
 
-const themeListErrorMessage = (error) =>
-  THEME_LIST_ERROR_MESSAGES[error] ??
-  (error.startsWith("INVALID_COLOR:")
-    ? `유효하지 않은 색상 값입니다: ${error.slice("INVALID_COLOR:".length)}`
-    : "테마 목록을 저장할 수 없습니다.");
+const themeListError = (error) => {
+  const colorKey = error.startsWith("INVALID_COLOR:") ? error.slice("INVALID_COLOR:".length) : null;
+  return sentence(...(THEME_LIST_ERROR_KINDS[error] ?? (colorKey !== null ? ["invalidColorValue", { key: colorKey }] : ["themeListUnsavable"])));
+};
 
 /** 응답 모양을 한곳에서 만든다 (조회·수정 공통) */
 const toResponse = (setting) => {
@@ -80,7 +81,7 @@ export const getSettings = async (req, res) => {
     return res.status(200).send(toResponse(setting));
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -117,7 +118,7 @@ export const updateSettings = async (req, res) => {
     // Update selectedTheme
     if (req.body.selectedTheme) {
       if (!VALID_THEMES.includes(req.body.selectedTheme)) {
-        return res.status(400).send({ message: "유효하지 않은 테마입니다." });
+        return fail(res, 400, "invalidTheme");
       }
       setting.selectedTheme = req.body.selectedTheme;
     }
@@ -125,7 +126,7 @@ export const updateSettings = async (req, res) => {
     // Update designStyle (color theme and style are chosen separately)
     if (req.body.designStyle !== undefined) {
       if (!VALID_DESIGN_STYLES.includes(req.body.designStyle)) {
-        return res.status(400).send({ message: "유효하지 않은 스타일입니다." });
+        return fail(res, 400, "invalidStyle");
       }
       setting.designStyle = req.body.designStyle;
     }
@@ -138,7 +139,7 @@ export const updateSettings = async (req, res) => {
     if (!listResult.ok) {
       return res
         .status(400)
-        .send({ message: themeListErrorMessage(listResult.error) });
+        .send(themeListError(listResult.error));
     }
     const { customThemes, activeCustomThemeId } = listResult;
 
@@ -155,6 +156,6 @@ export const updateSettings = async (req, res) => {
     return res.status(200).send(toResponse(setting));
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

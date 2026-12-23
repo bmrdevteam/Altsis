@@ -25,11 +25,12 @@ import {
   loadPrintForm,
   loadStudentReg,
 } from "../services/docAccess.js";
+import { fail } from "../messages/sentences.js";
 
 const MAX_DIRECT = 50;
-const fail = (res, err) => {
+const serverFail = (res, err) => {
   logger.error(err?.message || String(err));
-  return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+  return fail(res, 500, "serverError");
 };
 
 /** 결재할 신청의 문서 미리 보기: 결재선에 든 사람이면 발급될 모양(양식 항목 모두)을 본다. */
@@ -81,7 +82,7 @@ export const findData = async (req, res) => {
     if (!assembled) return res.status(404).send({ message: __NOT_FOUND("school") });
     return res.status(200).send({ dbData: assembled.dbData });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -123,7 +124,7 @@ export const findIssues = async (req, res) => {
       ),
     });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -155,7 +156,7 @@ export const findIssue = async (req, res) => {
     const { issue } = loaded;
     return res.status(200).send({ issue: issueSummary(issue), render: issue.render || {} });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -170,7 +171,7 @@ export const signIssueFile = async (req, res) => {
     }
     return res.status(200).send({ preSignedUrl: signUrlForView(key) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -185,12 +186,12 @@ export const createIssues = async (req, res) => {
     const regIds = Array.isArray(req.body?.registrations) ? req.body.registrations : [];
     if (regIds.length === 0) return res.status(400).send({ message: FIELD_REQUIRED("registrations") });
     if (regIds.length > MAX_DIRECT) {
-      return res.status(400).send({ message: `한 번에 ${MAX_DIRECT}명까지 발급할 수 있습니다.` });
+      return fail(res, 400, "issueDirectMax", { n: MAX_DIRECT });
     }
     const form = await loadPrintForm(academyId, req.body?.form, { withData: true });
     if (!form || form.archived) return res.status(404).send({ message: __NOT_FOUND("form") });
     if (!issueSettings(form).direct) {
-      return res.status(403).send({ message: "이 양식은 바로 발급이 꺼져 있습니다." });
+      return fail(res, 403, "directIssueOff");
     }
     if (!(await canViewForm(academyId, req.user, form))) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -219,7 +220,7 @@ export const createIssues = async (req, res) => {
     }
     return res.status(200).send({ issues });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -243,7 +244,7 @@ export const reissue = async (req, res) => {
     });
     return res.status(200).send({ issue: issueSummary(next) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
 
@@ -267,9 +268,9 @@ export const revoke = async (req, res) => {
       },
       { new: true, projection: { _ct: 0, _ac: 0 } }
     ).lean();
-    if (!updated) return res.status(409).send({ message: "이미 취소된 발급본입니다." });
+    if (!updated) return fail(res, 409, "issueAlreadyCanceled");
     return res.status(200).send({ issue: issueSummary(updated) });
   } catch (err) {
-    return fail(res, err);
+    return serverFail(res, err);
   }
 };
