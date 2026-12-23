@@ -1,7 +1,7 @@
 import {
   nextCanvasLabel,
   nextFieldLabel,
-  FIELD_TYPE_LABELS,
+  fieldTypeLabel,
 } from "./formFieldLabel";
 
 describe("nextFieldLabel", () => {
@@ -21,15 +21,15 @@ describe("nextFieldLabel", () => {
   });
 
   test("covers all field type labels", () => {
-    expect(FIELD_TYPE_LABELS.docResponse).toBe("응답 문서");
-    expect(FIELD_TYPE_LABELS.approval).toBe("승인");
-    expect(FIELD_TYPE_LABELS.circulation).toBe("회람");
-    expect(FIELD_TYPE_LABELS.aiChat).toBe("AI 챗봇");
-    expect(FIELD_TYPE_LABELS.multiSelect).toBe("체크박스");
-    expect(FIELD_TYPE_LABELS.checkbox).toBe("체크박스");
-    expect(FIELD_TYPE_LABELS.signature).toBe("서명");
-    expect(FIELD_TYPE_LABELS.drawing).toBe("손그림");
-    expect(FIELD_TYPE_LABELS.location).toBe("위치");
+    expect(fieldTypeLabel("docResponse")).toBe("응답 문서");
+    expect(fieldTypeLabel("approval")).toBe("승인");
+    expect(fieldTypeLabel("circulation")).toBe("회람");
+    expect(fieldTypeLabel("aiChat")).toBe("AI 챗봇");
+    expect(fieldTypeLabel("multiSelect")).toBe("체크박스");
+    expect(fieldTypeLabel("checkbox")).toBe("체크박스");
+    expect(fieldTypeLabel("signature")).toBe("서명");
+    expect(fieldTypeLabel("drawing")).toBe("손그림");
+    expect(fieldTypeLabel("location")).toBe("위치");
   });
 });
 

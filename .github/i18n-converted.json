@@ -17,7 +17,10 @@
     "frontend/src/pages/boards/altBoard/AltDocsView.tsx",
     "frontend/src/pages/boards/altBoard/DocsSidebar.tsx",
     "frontend/src/pages/boards/altBoard/DocsListFilterBar.tsx",
-    "frontend/src/pages/boards/altBoard/docsFormat.ts"
+    "frontend/src/pages/boards/altBoard/docsFormat.ts",
+    "frontend/src/pages/boards/altBoard/AltFormBuilder.tsx",
+    "frontend/src/pages/boards/altBoard/formFieldLabel.ts",
+    "frontend/src/pages/boards/altBoard/formBuilderPresets.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -33,13 +36,40 @@
       "비공개",
       "공개",
       "{{}}{{}} · 문서",
-      "보드 문서"
+      "보드 문서",
+      "{{}} · 활동",
+      "활동 작성"
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
     ],
     "파일 이름 틀(화면 문구 아님): 이름 없는 문서의 기본 이름은 boards:docs.untitledFile": [
       "{{}}.md"
+    ],
+    "기본 이름을 번호를 넣는 한 문장으로 바꿈(forms:builder.option, forms:builder.approval.stepDefault) — 화면 글자는 같음": [
+      "옵션 1",
+      "옵션 2",
+      "1차 승인"
+    ],
+    "요일 이름은 사전이 아니라 Intl이 적는다(i18n/format.ts weekdayLabel) — 한국어 결과는 같고 테스트가 지킴": [
+      "월",
+      "화",
+      "수",
+      "목",
+      "금",
+      "토"
+    ],
+    "태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침(forms:builder.doc.responseHint, date.example, approval.search*Aria) — 화면 글자는 같음": [
+      "} 기본 승인자 검색",
+      "} 승인자 검색",
+      "응답자에게 미리 채워지는 템플릿입니다. Alter가 채울 자리는{{}}",
+      "(작성)",
+      "(본문 작성)",
+      "(금액 작성)",
+      "처럼 괄호 안이 「작성」으로 끝나게 표시하세요. (호환:",
+      "(이곳에 입력하세요.)",
+      ") 표·로고 등 골격은 그대로 두고 칸만 바꾸면 됩니다.",
+      "예: 3/5 선택 → {{}}{{}} {{}} ~ {{}}{{}} {{}}"
     ]
   }
 }
