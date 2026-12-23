@@ -100,6 +100,7 @@ import {
 } from "./formBuilderPresets";
 import { formBuilderAlterLabel } from "./boardAlterContext";
 import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import ConditionOptionSelect from "./ConditionOptionSelect";
 
 const ACCESS_GROUP_IDS = ["manager", "teacher", "student"] as const;
 
@@ -1323,15 +1324,9 @@ const AltFormBuilder = ({
         </select>
       );
     }
-    return (
-      <input
-        className={style.fieldInput}
-        style={inputStyle}
-        value={cond.value ?? ""}
-        placeholder={t("builder.cond.value")}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
+    const options = fields.find((f) => f._id === cond.fieldId)?.options;
+    if (options?.length && ["equals", "notEquals", "contains"].includes(cond.operator)) return <ConditionOptionSelect options={options} value={cond.value} onChange={onChange} className={style.selectInput} style={inputStyle} pick={t("builder.cond.pick")} />;
+    return <input className={style.fieldInput} style={inputStyle} value={cond.value ?? ""} placeholder={t("builder.cond.value")} onChange={(e) => onChange(e.target.value)} />;
   };
 
   const renderConditionEditor = (fieldIndex: number) => {
