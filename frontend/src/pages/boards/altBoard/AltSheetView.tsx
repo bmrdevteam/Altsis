@@ -313,11 +313,8 @@ const AltSheetView = ({
   /** 결재 보기: 일괄 인쇄로 체크한 문서 id */
   const [approvalPrintIds, setApprovalPrintIds] = useState<string[]>([]);
   /** 결재 보기: 인쇄 직전에 본문까지 받아 둔 행 */
-  const [approvalPrintRows, setApprovalPrintRows] = useState<TAltSheetRow[]>(
-    []
-  );
-  const [approvalStats, setApprovalStats] =
-    useState<TApprovalListStats | null>(null);
+  const [approvalPrintRows, setApprovalPrintRows] = useState<TAltSheetRow[]>([]);
+  const [approvalStats, setApprovalStats] = useState<TApprovalListStats | null>(null);
   /** 결재 보기 목록을 처음부터 다시 받게 하는 값 */
   const [approvalReloadKey, setApprovalReloadKey] = useState(0);
 
@@ -2540,7 +2537,9 @@ const AltSheetView = ({
               </div>
             )}
           </div>
-
+          {canManageSelected && selectedForm?.settings?.directInputMode && viewMode === "table" && ( // 직접 입력은 「행 추가」를 위에 바로(#2635)
+            <button type="button" className={style.formCardIconBtn} title={t("sheet.addRow")} aria-label={t("sheet.addRow")} onClick={handleAddRow}><Svg type="plus" width="18px" height="18px" /></button>
+          )}
           {viewMode === "approval" ? (
             <button
               type="button"

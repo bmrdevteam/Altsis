@@ -114,7 +114,10 @@
       "pointsUnit": "점",
       "answer": "정답",
       "multiHint": "체크박스/다중선택 — 옵션으로 정답 지정",
-      "manualHint": "수동 채점 (자동 채점 불가)"
+      "manualHint": "수동 채점 (자동 채점 불가)",
+      "checked": "체크함",
+      "unchecked": "체크 안 함",
+      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?"
     },
     "assess": {
       "title": "평가 채점",
@@ -390,8 +393,8 @@
       "aria": "척도"
     },
     "counter": {
-      "unitMax": " / {{max}}명",
-      "unit": "명",
+      "unitMax": " / {{max}}건",
+      "unit": "건",
       "closed": "마감",
       "remain": "남은 자리 {{n}}",
       "aria": "모집 현황"

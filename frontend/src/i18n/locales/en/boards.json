@@ -166,7 +166,10 @@
       "days": "Due in {{count}}d",
       "hours": "Due in {{count}}h",
       "minutes": "Due in {{count}}m"
-    }
+    },
+    "full": "Full",
+    "loadFailed": "Couldn't load activities.",
+    "retry": "Try again"
   },
   "docs": {
     "leaveCompose": "Unsaved changes will be lost. Leave this document?",

@@ -49,8 +49,9 @@ export const writeStoredViewMode = (formId: string, mode: TSheetViewMode) => {
  * 결재 양식은 결재 보기로 연다. 결재 보기는 목록을 50건씩 받지만,
  * 문서·표 보기는 응답 전부를 본문까지 받아(별무리 결재 양식 약 24MB) 휴대폰에서 오래 걸린다.
  */
+/** 직접 입력 활동은 행을 넣는 표로 연다(#2635). 결재 양식은 결재 보기, 나머지는 문서 보기. */
 export const defaultViewMode = (form: TAltForm | undefined): TSheetViewMode =>
-  formSupportsApproval(form) ? "approval" : "doc";
+  form?.settings?.directInputMode ? "table" : formSupportsApproval(form) ? "approval" : "doc";
 
 /**
  * 알림 등에서 응답 하나로 바로 들어올 때의 보기.

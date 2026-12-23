@@ -310,6 +310,8 @@ export type TAltForm = {
   unreadResponseCount?: number;
   /** 목록 API 메타: 제출완료 여부 (필수+복수면 목표 횟수 달성 시) */
   mySubmitted?: boolean;
+  /** 카운터 정원이 찬 활동(#2625) */
+  counterFull?: boolean;
   /** 목록 API 메타: 내 제출 건수 (초안 제외) */
   myResponseCount?: number;
   /** 목록 API 메타: 내 미제출 저장 건수 */

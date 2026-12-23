@@ -109,6 +109,7 @@ const Sidebar = (props: Props) => {
     };
   }, [currentSchool?._id, currentSeasonId]);
 
+  const onGuide = location.pathname === "/guide" || location.pathname.startsWith("/guide/") || location.pathname.split("/")[3] === "guide";
   return (
     <Nav open={sidebarOpen}>
       <NavLogo
@@ -145,8 +146,9 @@ const Sidebar = (props: Props) => {
                     }
                     active={
                       data.path === "/guide"
-                        ? location.pathname === "/guide" ||
-                          location.pathname.startsWith("/guide/")
+                        ? onGuide
+                        : onGuide // 안내를 열면 「일정」(학교 첫 화면)이 켜져 보였다(#2634)
+                        ? false
                         : location.pathname.split("/")[3]
                         ? data.title.includes(location.pathname.split("/")[3]) ||
                           (data.matchPaths?.includes(
