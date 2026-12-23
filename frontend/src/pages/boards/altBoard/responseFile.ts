@@ -5,6 +5,7 @@
  * 파일에는 불러올 수 있는 칸의 이름·종류·값만 담는다. 누가 냈는지, 결재·평가·서명·파일 칸은 담지 않는다.
  * 읽을 때는 남이 만든 파일일 수 있으므로 모양을 모두 확인하고, 확인하지 못한 것은 버린다.
  */
+import i18n from "i18n";
 import { ImportField, isImportable } from "./importResponse";
 
 export const RESPONSE_FILE_KIND = "altsis-response";
@@ -65,7 +66,7 @@ export const responseFileName = (formTitle: string): string => {
     )
     .join("")
     .trim();
-  return `${base || "응답"}${RESPONSE_FILE_EXTENSION}`;
+  return `${base || i18n.t("forms:misc.responseFileBase")}${RESPONSE_FILE_EXTENSION}`;
 };
 
 const parseField = (value: unknown): ImportField | null => {

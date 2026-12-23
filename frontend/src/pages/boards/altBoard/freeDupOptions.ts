@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TAltFormField } from "types/altForm";
 
 export type TFreeDupListState = {
@@ -68,7 +69,7 @@ const choiceItems = (
     items.push({
       value: option,
       disabled: disabled || busy,
-      label: busy ? `${option} (사용 중)` : option,
+      label: busy ? i18n.t("forms:misc.dup.busy", { option }) : option,
     });
   }
   return items;
@@ -123,20 +124,20 @@ export const freeDupChoiceHint = (
   if (blockedByOpenValue(missing, dupFields)) {
     const names = missing
       .filter((sibling) => !isFreeDupChoiceField(sibling, dupFields))
-      .map((sibling) => sibling.label || "항목")
+      .map((sibling) => sibling.label || i18n.t("forms:sheet.col.item"))
       .join(", ");
-    return `${names} 항목을 먼저 선택하면 비어 있는 항목을 고를 수 있습니다.`;
+    return i18n.t("forms:misc.dup.pickFirst", { names });
   }
   if (missing.length > 0) return "";
-  if (!state || !state.settled) return "가능한 항목을 확인하는 중...";
-  if (state.failed) return "가능한 항목을 불러오지 못했습니다.";
+  if (!state || !state.settled) return i18n.t("forms:misc.dup.checking");
+  if (state.failed) return i18n.t("forms:misc.dup.failed");
   if (!state.ready) {
-    return "다른 항목을 먼저 선택하면 가능한 항목만 표시됩니다.";
+    return i18n.t("forms:misc.dup.pickOther");
   }
   if (!shown.some((item) => !item.disabled)) {
     return siblingDupFields(field, dupFields).length > 0
-      ? "이 시간에는 선택할 수 있는 항목이 없습니다."
-      : "선택할 수 있는 항목이 없습니다.";
+      ? i18n.t("forms:misc.dup.noneAtTime")
+      : i18n.t("forms:misc.dup.none");
   }
   return "";
 };

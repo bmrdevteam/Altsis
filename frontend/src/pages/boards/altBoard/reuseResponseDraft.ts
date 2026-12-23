@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TAltFormField } from "types/altForm";
 import {
   getApprovalLineSteps,
@@ -82,7 +83,7 @@ const reuseApprovalValue = (raw: any, field: ReuseField) => {
         i: number
       ) => ({
         order: i,
-        label: s?.label || `${i + 1}차 승인`,
+        label: s?.label || i18n.t("forms:builder.approval.stepDefault", { n: i + 1 }),
         mode: "pick" as const,
         approver: s?.approver,
         status: "waiting" as const,
@@ -408,6 +409,5 @@ export const formatReusedDroppedNotice = (
   const names = Array.from(
     new Set(dropped.map((d) => d.userName || d.userId).filter(Boolean))
   );
-  const suffix = names.length ? ` (${names.join(", ")})` : "";
-  return `더 이상 지정할 수 없는 승인자·회람자는 제외했습니다.${suffix}`;
+  return i18n.t("forms:misc.reuseDropped") + (names.length ? ` (${names.join(", ")})` : "");
 };

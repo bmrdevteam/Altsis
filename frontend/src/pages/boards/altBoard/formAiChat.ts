@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   TAssessmentGradeChatPayload,
   TFormAiChatSummary,
@@ -41,6 +42,6 @@ export const formatAiChatCell = (value: unknown) => {
   if (!summary) return "";
   const n = summary.studentMessageCount || 0;
   const preview = (summary.lastMessagePreview || "").trim();
-  const label = n > 0 ? `대화 ${n}턴` : "대화 없음";
+  const label = n > 0 ? i18n.t("forms:aiChat.turns", { n }) : i18n.t("forms:misc.noChat");
   return preview ? `${label} · ${preview}` : label;
 };

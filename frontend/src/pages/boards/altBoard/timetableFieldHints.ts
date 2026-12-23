@@ -4,3 +4,5 @@
  */
 export const NAME_FIELD_LABEL = "이름";
 export const ROOM_FIELD_LABEL = "강의실";
+/** 결재 목록이 문서 제목으로 삼는 항목 이름 */
+export const TITLE_FIELD_LABEL = "제목";
