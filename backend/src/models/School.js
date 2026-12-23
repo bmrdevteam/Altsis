@@ -287,6 +287,16 @@ const schoolSchema = mongoose.Schema(
         formDeadlineCalendar: false,
       },
     },
+    /* 보드가 아닌 학교 전체 알림(services/schoolNotifications.js). 값이 없으면 켜짐 */
+    notificationEvents: {
+      classInvitation: { type: Boolean, default: true },
+      classCancellation: { type: Boolean, default: true },
+      classApproval: { type: Boolean, default: true },
+      classApprovalCancel: { type: Boolean, default: true },
+      docApproval: { type: Boolean, default: true },
+      schoolEvent: { type: Boolean, default: true },
+      formReminder: { type: Boolean, default: true },
+    },
     goalDisplay: {
       type: goalDisplaySchema,
       default: () => ({ student: {}, teacher: {} }),
