@@ -138,6 +138,101 @@ function holderNameFrom(err: unknown): string | undefined {
 
 const UNKNOWN_MESSAGE = MESSAGE.get("UNKNOWN") ?? "알 수 없는 에러가 발생했습니다.";
 
+/* ── 서버 응답 → 알림창 글 (한 통로) ─────────────────────────────────────────
+ * 서버는 message에 코드(SEASON_NOT_FOUND) 또는 한국어 문장을 보내고, 문장에는 code(+params)를 덧붙인다
+ * (backend/src/messages/sentences.js). 한국어 화면은 전과 같은 글자를 그대로 보이고,
+ * 영어 화면에서만 사전으로 옮긴다. 한국어 원문은 영어 화면에 붙이지 않는다. */
+
+/** 서버와 글자로 맞춘 값(backend/src/messages/sentences.js의 serverError). 화면 문구가 아니라 판별 값이다. */
+const SERVER_ERROR_SENTENCE = "\uC11C\uBC84 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4.";
+const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;
+const isCodeShape = (text: string) => /^[A-Z0-9_.]+$/.test(text);
+/** 영어 화면인가. 그 밖(한국어·모르는 값)은 한국어 화면으로 본다. */
+const isEnglishScreen = () => i18n.language === "en";
+
+type TResponse = { status?: number; message?: unknown; code?: unknown; params?: unknown };
+function responseOf(err: unknown): TResponse {
+  if (!err || typeof err !== "object") return {};
+  const res = (err as { response?: { status?: number; data?: TResponse } }).response;
+  return { status: res?.status, message: res?.data?.message, code: res?.data?.code, params: res?.data?.params };
+}
+const textOf = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
+
+const GENERIC_BY_SUFFIX = [
+  ["NOT_FOUND", "common:errKind.notFound"],
+  ["REQUIRED", "common:errKind.required"],
+  ["INVALID", "common:errKind.invalid"],
+  ["IN_USE", "common:errKind.inUse"],
+] as const;
+
+type TLooseKey = "common:errKind.request";
+const lookup = (key: string, params?: unknown): string | undefined =>
+  i18n.exists(key) ? i18n.t(key as TLooseKey, (params && typeof params === "object" ? params : {}) as Record<string, never>) : undefined;
+
+/** 영어 화면: 코드의 글. 사전(err) → 영어 화면용 덧사전(errMore) → 접미사 일반 문구. 없으면 undefined. */
+function englishForCode(code: string): { text: string; exact: boolean } | undefined {
+  const key = code.replace(/\./g, "_");
+  const exact = lookup(`common:err.${key}`) ?? lookup(`common:errMore.${key}`);
+  if (exact) return { text: exact, exact: true };
+  const kind = GENERIC_BY_SUFFIX.find(([suffix]) => key === suffix || key.endsWith(`_${suffix}`));
+  return kind ? { text: i18n.t(kind[1]), exact: false } : undefined;
+}
+
+/** 영어 화면: 문장의 글. 500대·서버 오류 문장은 일반 문구, code가 사전(srv)에 있으면 그 글. 없으면 undefined. */
+function englishForSentence(res: TResponse, sentence: string): string | undefined {
+  if ((res.status ?? 0) >= 500 || sentence === SERVER_ERROR_SENTENCE) return i18n.t("common:errKind.server");
+  const code = textOf(res.code);
+  const known = code && isCodeShape(code) ? lookup(`common:srv.${code.replace(/\./g, "_")}`, res.params) : undefined;
+  if (known) return known;
+  return HANGUL.test(sentence) ? undefined : sentence;
+}
+
+function englishFor(res: TResponse, message: string, fallback?: string): string {
+  if (isCodeShape(message)) return englishForCode(message)?.text ?? fallback ?? unknownMessage();
+  return englishForSentence(res, message) ?? fallback ?? i18n.t("common:errKind.request");
+}
+
+/**
+ * 서버가 보낸 글을 알림창에 그대로 띄우던 자리의 통로.
+ * 한국어 화면: 응답의 message 그대로(없으면 fallback, 그것도 없으면 「알 수 없는 에러」).
+ * 영어 화면: 코드는 사전·일반 문구로, 문장은 code의 사전 글로. 없으면 fallback 또는 영어 일반 문구.
+ */
+export function messageFromResponse(err: unknown, fallback?: string): string {
+  const res = responseOf(err);
+  const message = textOf(res.message);
+  if (!message) return fallback ?? unknownMessage();
+  return isEnglishScreen() ? englishFor(res, message, fallback) : message;
+}
+
+/** `응답의 message || err.message || fallback` 꼴이던 도우미의 통로. 응답에 글이 없으면 err.message를 본다. */
+export function messageFromResponseOrError(err: unknown, fallback: string): string {
+  if (textOf(responseOf(err).message)) return messageFromResponse(err, fallback);
+  const own = textOf((err as { message?: unknown } | null | undefined)?.message);
+  if (!own) return fallback;
+  return isEnglishScreen() && HANGUL.test(own) ? fallback : own;
+}
+
+/**
+ * ALERT_ERROR(useAPIv2)의 글. 한국어 화면은 예전 그대로다
+ * (아는 코드는 사전 글, 그 밖은 「알 수 없는 에러 + status + message」).
+ * 영어 화면에서는 한국어 문장을 붙이지 않는다.
+ */
+export function alertErrorText(err: any): string {
+  const data = err?.response?.data;
+  if (data?.message === "ARCHIVE_BULK_LOCK_HELD") return archiveBulkLockHeldMessage(data.holderName);
+  if (!data?.message) return unknownMessage();
+  const known = MESSAGE.get(data.message);
+  if (known) return known;
+  const tail = `\n\nstatus: ${err.response.status}\nmessage: ${data.message}`;
+  if (!isEnglishScreen() || typeof data.message !== "string") return unknownMessage() + tail;
+  if (isCodeShape(data.message)) {
+    const found = englishForCode(data.message);
+    if (!found) return unknownMessage() + tail;
+    return found.exact ? found.text : found.text + tail;
+  }
+  return englishForSentence(responseOf(err), data.message) ?? i18n.t("common:errKind.request");
+}
+
 function errorCodeFrom(err: unknown): string | undefined {
   if (typeof err === "string" && err) return err;
   if (!err || typeof err !== "object") return undefined;
