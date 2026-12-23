@@ -55,6 +55,7 @@ import { boardAccess } from "../services/boardAccess.js";
 import { getSchoolTodosForUser } from "../services/schoolTodos.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { isSchoolNotificationOn, SCHOOL_NOTIFICATION_OFF } from "../services/schoolNotifications.js";
 import {
   sendApprovalActionNotifications,
   sendApprovalCancelNotifications,
@@ -1792,10 +1793,15 @@ export const sendReminder = async (req, res) => {
       return res.status(200).send({ sent: 0 });
     }
 
+    if (!(await isSchoolNotificationOn(req.user.academyId, board.school, "formReminder"))) {
+      return res.status(409).send({ message: SCHOOL_NOTIFICATION_OFF });
+    }
+
     await sendAutoNotification({
       academyId: req.user.academyId,
       toUserList,
       notificationType: "reminder",
+      schoolId: board.school,
       category: "Alt Board",
       title: `${form.title} - 응답 요청`,
       description: `아직 응답하지 않은 양식이 있습니다.`,

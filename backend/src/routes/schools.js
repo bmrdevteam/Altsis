@@ -1,6 +1,7 @@
 import express from "express";
 const router = express.Router();
 import * as schools from "../controllers/schools.js";
+import { updateNotificationEvents } from "../controllers/schoolNotifications.js";
 import { isAdManager, isAdmin, isLoggedIn } from "../middleware/auth.js";
 import { requireSchoolManagerParam } from "../middleware/schoolManagerAuth.js";
 import { requireAcademyAlter } from "../middleware/alter.js";
@@ -37,11 +38,12 @@ router.put(
   requireSchoolManagerParam,
   schools.updateBoardCreationPermission
 );
+// 학교 전체 알림. 두 번째 주소는 새로 고치지 않은 옛 화면이 부른다.
 router.put(
-  "/:_id/boardNotificationEvents",
+  ["/:_id/notificationEvents", "/:_id/boardNotificationEvents"],
   isAdManager,
   requireSchoolManagerParam,
-  schools.updateBoardNotificationEvents
+  updateNotificationEvents
 );
 router.put(
   "/:_id/links",
