@@ -1,3 +1,4 @@
+import i18n from "i18n";
 export type FormDraftSendArgs = {
   pageType?: string;
   hasEditorApply?: boolean;
@@ -23,17 +24,17 @@ export const formDraftSendBlock = ({
 }: FormDraftSendArgs): string | null => {
   if (pageType !== "form-editor") return null;
   if (!hasEditorApply && writeMode === "refine") {
-    return "다듬을 양식을 먼저 열어 주세요. 새 양식을 만들려면 「새로 작성」을 고르세요.";
+    return i18n.t("alter:send.openFormFirst");
   }
   if (writeMode === "create" && !hasText && !hasAttachments) {
-    return "초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.";
+    return i18n.t("alter:send.needInput");
   }
   if (writeMode === "refine" && !hasBlocks && !hasText && !hasAttachments) {
-    return "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요.";
+    return i18n.t("alter:send.noFormToRefine");
   }
   // 「해당 부분만 수정」은 어디를 어떻게 고칠지가 있어야 한다(#808).
   if (writeMode === "refine" && !hasText && !hasAttachments) {
-    return "어느 부분을 어떻게 고칠지 적어 주세요(예: 연락처 칸 추가).";
+    return i18n.t("alter:send.sayWhatToFix");
   }
   return null;
 };

@@ -1,8 +1,11 @@
 /**
  * Alter 대화 목록·말풍선의 이름과 시각(AlterPanel에서 옮김: 큰 파일 래칫). 화면 상태를 읽지 않는 글자 계산만.
  */
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import type { TAlterSkillId } from "contexts/alterContext";
 import { SKILL_LABEL } from "./draftUi";
+import { skillDisplayName } from "./draftLabels";
 
 export const formatAlterListTime = (dateString?: string) => {
   if (!dateString) return "";
@@ -12,14 +15,14 @@ export const formatAlterListTime = (dateString?: string) => {
     (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
   );
   if (diffDays === 0) {
-    return date.toLocaleTimeString("ko-KR", {
+    return date.toLocaleTimeString(intlLocale(), {
       hour: "2-digit",
       minute: "2-digit",
     });
   }
-  if (diffDays === 1) return "어제";
-  if (diffDays < 7) return `${diffDays}일 전`;
-  return date.toLocaleDateString("ko-KR", {
+  if (diffDays === 1) return i18n.t("alter:history.yesterday");
+  if (diffDays < 7) return i18n.t("alter:history.daysAgo", { n: diffDays });
+  return date.toLocaleDateString(intlLocale(), {
     month: "short",
     day: "numeric",
   });
@@ -27,13 +30,14 @@ export const formatAlterListTime = (dateString?: string) => {
 
 export const formatBubbleTime = (dateString?: string) => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleTimeString("ko-KR", {
+  return new Date(dateString).toLocaleTimeString(intlLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   });
 };
 
 /** 칩이 없는 스킬 이름. 말풍선에 도구 id가 그대로 보이지 않게 한다. */
+/** 저장되는 머리 제목에 쓰는 한국어 이름(화면에는 draftLabels.skillDisplayName). */
 const EXTRA_SKILL_LABEL: Record<string, string> = {
   generate_image: "이미지",
 };
@@ -61,7 +65,7 @@ export const conversationListTitle = (c: {
   const title = c.title?.trim();
   if (c.titleCustom && title) return title;
   if (title && title !== "새 대화") return title;
-  return c.contextLabel?.trim() || skillLabel(c.lastSkill) || "대화";
+  return c.contextLabel?.trim() || skillDisplayName(c.lastSkill) || i18n.t("alter:history.conversation");
 };
 
 /** 목록 줄에 붙일 화면 이름. 제목과 같으면 두 번 쓰지 않는다. */

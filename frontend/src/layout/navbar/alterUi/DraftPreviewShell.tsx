@@ -1,9 +1,10 @@
+import i18n from "i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { printArea } from "utils/printArea";
 import { copyAnswer } from "./answerExport";
 import DraftCardActionRow, { buildDraftMenu, DraftPrimaryButton } from "./DraftCardActionRow";
-import { DRAFT_CARD_LABEL, useDraftCardActions } from "./draftCardActions";
+import { draftCardLabel, useDraftCardActions } from "./draftCardActions";
 import DraftResultCard from "./DraftResultCard";
 import { DraftMetaVariant, fullscreenToggleLabel, sourceToggleLabel } from "./draftUi";
 import style from "../Alter.module.scss";
@@ -41,20 +42,20 @@ type Props = {
 
 /** 제목으로 파일 카드 아이콘의 종류 이름을 짐작한다. */
 const guessKind = (title: string) => {
-  if (/검색|표/.test(title)) return "표";
-  if (/수업|계획서/.test(title)) return "수업";
-  if (/평가|채점/.test(title)) return "평가";
-  if (/기록/.test(title)) return "기록";
-  if (/점검|리포트/.test(title)) return "점검";
-  if (/응답/.test(title)) return "응답";
-  if (/양식/.test(title)) return "양식";
-  if (/활동/.test(title)) return "활동";
-  return "문서";
+  if (/검색|표/.test(title)) return i18n.t("alter:draft.kind.table");
+  if (/수업|계획서/.test(title)) return i18n.t("alter:draft.kind.course");
+  if (/평가|채점/.test(title)) return i18n.t("alter:draft.kind.evaluation");
+  if (/기록/.test(title)) return i18n.t("alter:draft.kind.record");
+  if (/점검|리포트/.test(title)) return i18n.t("alter:draft.kind.check");
+  if (/응답/.test(title)) return i18n.t("alter:draft.kind.response");
+  if (/양식/.test(title)) return i18n.t("alter:draft.kind.form");
+  if (/활동/.test(title)) return i18n.t("alter:draft.kind.activity");
+  return i18n.t("alter:ui.document");
 };
 
 /** 마크다운 파일 내려받기. 파일 이름의 금지 문자는 뺀다. */
 const downloadMarkdown = (filename: string, text: string) => {
-  const safe = (filename || "Alter 결과").replace(/[\\/:*?"<>|]+/g, " ").trim() || "Alter 결과";
+  const safe = (filename || i18n.t("alter:draft.resultFile")).replace(/[\\/:*?"<>|]+/g, " ").trim() || i18n.t("alter:draft.resultFile");
   const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -137,7 +138,7 @@ const DraftPreviewShell = ({
       const root = printRef.current;
       const text = download?.text || (root ? blockText(root).replace(/\n{3,}/g, "\n\n").trim() : "");
       const ok = await copyAnswer(root, text, { rendered: false });
-      setCopied(ok ? "복사했어요" : "복사하지 못했어요");
+      setCopied(ok ? i18n.t("alter:ui.copied") : i18n.t("alter:ui.copyFailed"));
       window.setTimeout(() => setCopied(""), 2000);
     })();
   };
@@ -215,7 +216,7 @@ const DraftPreviewShell = ({
         primary={card.done ? null : primary}
         quick={
           <>
-            <button type="button" className={dc.secondary} onClick={handleCopy}>{DRAFT_CARD_LABEL.copy}</button>
+            <button type="button" className={dc.secondary} onClick={handleCopy}>{draftCardLabel("copy")}</button>
             {showPrint ? <button type="button" className={dc.secondary} onClick={handlePdf}>PDF</button> : null}
             {copiedLine}
           </>
@@ -254,7 +255,7 @@ const DraftPreviewShell = ({
           <>
             {card.done.onUndo ? (
               <button type="button" className={dc.secondary} onClick={card.done.onUndo}>
-                {DRAFT_CARD_LABEL.undo}
+                {draftCardLabel("undo")}
               </button>
             ) : null}
             {copiedLine}
@@ -270,7 +271,7 @@ const DraftPreviewShell = ({
         type="button"
         className={style.fileCardPreview}
         onClick={() => setFullscreen(true)}
-        aria-label={`${title} ${DRAFT_CARD_LABEL.full}`}
+        aria-label={i18n.t("alter:draftMenu.fullNamed", { title })}
       >
         <div className={style.fileCardPreviewInner} aria-hidden>
           {body}
@@ -308,13 +309,13 @@ const DraftPreviewShell = ({
         type="button"
         className={style.searchFsBackdrop}
         onClick={() => setFullscreen(false)}
-        aria-label="닫기"
+        aria-label={i18n.t("alter:ui.close")}
       />
       <div
         className={style.searchFsPanel}
         role="dialog"
         aria-modal="true"
-        aria-label={fullscreenAriaLabel || `${title} 전체 화면`}
+        aria-label={fullscreenAriaLabel || i18n.t("alter:draft.fullscreen", { title })}
       >
         {fullCard}
       </div>

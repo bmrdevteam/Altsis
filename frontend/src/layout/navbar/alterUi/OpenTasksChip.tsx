@@ -2,6 +2,7 @@
  * "진행 중 작업" 칩(#877 Q3 B). 여러 단계로 나눈 요청 가운데 아직 남은 단계가 있는 것을 보인다.
  * 다른 일을 하거나 대화를 바꿔도 여기서 이어 하거나 그만둘 수 있다. 그만둬도 이미 저장한 것은 그대로다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "../Alter.module.scss";
 import { cancelTask, listOpenTasks, taskProgress, type TAlterTask } from "./taskApi";
@@ -52,14 +53,14 @@ const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
         .then((rows) => setTasks(rows))
         .catch(() => undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "작업을 그만두지 못했어요.");
+      setError(err instanceof Error ? err.message : i18n.t("alter:tasks.stopFailed"));
     }
   };
 
   return (
     <div className={style.taskChipWrap}>
       <button type="button" className={style.skillChip} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        진행 중 작업 {tasks.length}
+        {i18n.t("alter:tasks.open", { n: tasks.length })}
       </button>
       {open ? (
         <ul className={style.taskList}>
@@ -67,11 +68,11 @@ const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
             const { done, total, next, awaiting } = taskProgress(task);
             return (
               <li key={task.id} className={style.taskItem}>
-                <div className={style.taskTitle}>{task.title || "여러 단계 작업"}</div>
+                <div className={style.taskTitle}>{task.title || i18n.t("alter:tasks.multiStep")}</div>
                 <div className={style.taskMeta}>
-                  {done}/{total} 완료
-                  {next ? ` · 다음: ${next.purpose}` : ""}
-                  {awaiting ? ` · 승인 필요: ${awaiting.purpose}(확인 카드를 누르면 이어져요)` : ""}
+                  {i18n.t("alter:tasks.progress", { done, total })}
+                  {next ? i18n.t("alter:tasks.next", { purpose: next.purpose }) : ""}
+                  {awaiting ? i18n.t("alter:tasks.awaiting", { purpose: awaiting.purpose }) : ""}
                 </div>
                 <div className={style.inlineButtons}>
                   <button
@@ -83,10 +84,10 @@ const OpenTasksChip = ({ seasonId, refreshKey, disabled, onResume }: Props) => {
                       onResume(task);
                     }}
                   >
-                    {awaiting ? "카드 보기" : "이어 하기"}
+                    {awaiting ? i18n.t("alter:tasks.viewCard") : i18n.t("alter:tasks.resume")}
                   </button>
                   <button type="button" className={style.inlineSecondary} disabled={disabled} onClick={() => void stop(task)}>
-                    그만두기
+                    {i18n.t("alter:tasks.stop")}
                   </button>
                 </div>
               </li>

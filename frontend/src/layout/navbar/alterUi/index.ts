@@ -13,7 +13,6 @@ export type { SkillPrepDockProps } from "./SkillPrepDock";
 export {
   ACTIVITY_FORM_TYPES,
   DOCUMENT_DOC_TYPES,
-  SKILL_CHIP_HINT,
   SKILL_TONE_KEY,
   alterModeLabel,
   alterModeTitle,
@@ -69,6 +68,7 @@ export { buildHistoryForSkill } from "./historyForSkill";
 export type { HistoryMessageLike } from "./historyForSkill";
 export {
   SETUP_CARD_TITLE,
+  setupCardTitle,
   buildSetupPayload,
   canStartPrep,
   composerAction,
@@ -84,3 +84,4 @@ export { default as SkillSetupCard } from "./SkillSetupCard";
 export { default as StepTimelineCard } from "./StepTimelineCard";
 export { screenIds } from "./screenIds";
 export { ALTER_COMPOSE_CHANNEL } from "./webDoc";
+export { skillChipHint, skillDisplayName, skillName } from "./draftLabels";

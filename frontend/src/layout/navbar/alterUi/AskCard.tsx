@@ -1,8 +1,9 @@
+import i18n from "i18n";
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import line from "./SetupLine.module.scss";
 import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
-import { AI_TASK_NAME, type TAiTaskKind } from "./aiTask";
+import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
 type Props = {
   card: TAlterAskCard;
@@ -50,14 +51,14 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
     <div className={style.askCard} role="group" aria-label={card.question}>
       {card.plan ? (
         <dl className={line.planLines}>
-          <dt>할 일</dt>
+          <dt>{i18n.t("alter:plan.task")}</dt>
           <dd>{card.plan.task}</dd>
-          {card.plan.place ? (<><dt>자리</dt><dd>{card.plan.place}</dd></>) : null}
-          {card.plan.sources ? (<><dt>자료</dt><dd>{card.plan.sources}</dd></>) : null}
+          {card.plan.place ? (<><dt>{i18n.t("alter:plan.place")}</dt><dd>{card.plan.place}</dd></>) : null}
+          {card.plan.sources ? (<><dt>{i18n.t("alter:plan.sources")}</dt><dd>{card.plan.sources}</dd></>) : null}
         </dl>
       ) : null}
       {card.facts ? <div className={style.inlineNote}>{card.facts}</div> : null}
-      {card.multiple && !answered ? <div className={style.inlineNote}>여러 개 고를 수 있어요</div> : null}
+      {card.multiple && !answered ? <div className={style.inlineNote}>{i18n.t("alter:ask.multiple")}</div> : null}
       <div className={style.askOptions}>
         {card.options.map((option) => {
           const on = selected.includes(option.label);
@@ -77,7 +78,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
         })}
         {card.aiTask && onAiTask && !answered ? (
           <button type="button" className={style.askOption} disabled={locked} onClick={() => !locked && card.aiTask && onAiTask(card.aiTask)}>
-            <span className={style.askOptionLabel}>{AI_TASK_NAME}</span>
+            <span className={style.askOptionLabel}>{aiTaskName()}</span>
           </button>
         ) : null}
         {card.decideForMe && !answered ? (
@@ -93,7 +94,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
       </div>
       {card.plan && onChangePlace && !answered ? (
         <button type="button" className={line.planMissing} disabled={locked} onClick={() => !locked && onChangePlace()}>
-          자리 바꾸기
+          {i18n.t("alter:ask.changePlace")}
         </button>
       ) : null}
       {!answered && (card.allowText || card.multiple) ? (
@@ -103,7 +104,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
               className={style.askText}
               value={text}
               disabled={locked}
-              placeholder="직접 입력"
+              placeholder={i18n.t("alter:ask.typeOwn")}
               maxLength={300}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -115,7 +116,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
             />
           ) : null}
           <button type="button" className={style.inlinePrimary} disabled={locked || !answer} onClick={submit}>
-            보내기
+            {i18n.t("alter:ui.send")}
           </button>
         </div>
       ) : null}

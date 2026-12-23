@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { requestCompose } from "layout/navbar/chatUi/composeRequest";
 import { useAuthMaybe } from "contexts/authContext";
@@ -150,17 +151,17 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   };
   const onLeave = () => {
     stop();
-    flash({ tone: "error", text: "문서가 다른 주소로 옮겨 가려 해서 멈췄어요. 막힌 창 밖으로는 나갈 수 없어요." });
+    flash({ tone: "error", text: i18n.t("alter:web.leftStopped") });
   };
   const copyCode = async () => {
     const ok = await copyPlainText(doc.source);
-    flash(ok ? { tone: "done", text: "코드를 복사했어요" } : { tone: "error", text: "코드를 복사하지 못했어요. 코드 보기에서 직접 골라 복사해 주세요." });
+    flash(ok ? { tone: "done", text: i18n.t("alter:web.codeCopied") } : { tone: "error", text: i18n.t("alter:web.codeCopyFailed") });
   };
   // 받은 파일은 Altsis 밖에서도 열리도록 라이브러리를 문서 안에 넣어 둔다(alterLibs.ts).
   const download = async () => {
     const html = await resolveAlterLibs(doc.html);
     saveBlob(new Blob([html], { type: "text/html;charset=utf-8" }), webDocFileName(doc.title));
-    flash({ tone: "done", text: "HTML 파일을 받았어요" });
+    flash({ tone: "done", text: i18n.t("alter:web.htmlDone") });
   };
   // 학교 안 링크(2026-12-19 사용자): 같은 학교에 로그인한 사람이 여는 주소를 만들어 복사한다.
   const school = auth?.currentSchool;
@@ -172,16 +173,16 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
       const ok = await copyPlainText(sharedAppUrl(prefix, _id));
       flash(
         ok
-          ? { tone: "done", text: "학교 안 링크를 복사했어요. 이 학교에 로그인한 사람만 열 수 있어요." }
-          : { tone: "error", text: `링크를 만들었지만 복사하지 못했어요: ${sharedAppUrl(prefix, _id)}` },
+          ? { tone: "done", text: i18n.t("alter:web.linkCopied") }
+          : { tone: "error", text: i18n.t("alter:web.linkNotCopied", { url: sharedAppUrl(prefix, _id) }) },
       );
     } catch (err) {
-      flash({ tone: "error", text: sharedAppError(err, "학교 안 링크를 만들지 못했어요. 잠시 뒤 다시 해 주세요.") });
+      flash({ tone: "error", text: sharedAppError(err, i18n.t("alter:web.linkFailed")) });
     }
   };
   const askFix = () => {
     requestCompose(ALTER_COMPOSE_CHANNEL, `「${doc.title}」에서 고칠 점: `);
-    flash({ tone: "done", text: "입력칸에 적어 두었어요. 고칠 점을 이어 써 주세요." });
+    flash({ tone: "done", text: i18n.t("alter:web.fixNoted") });
   };
   const dismiss = (next: boolean) => {
     if (next) stop();
@@ -192,22 +193,22 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   if (dismissed) {
     return (
       <div className={style.dismissed}>
-        <span>버린 웹 문서 · {doc.title}</span>
+        <span>{i18n.t("alter:web.dismissed", { title: doc.title })}</span>
         <button type="button" className={style.linkBtn} onClick={() => dismiss(false)}>
-          다시 보기
+          {i18n.t("alter:web.showAgain")}
         </button>
       </div>
     );
   }
 
   const items: TAnswerMenuItem[] = [];
-  if (runnable) items.push({ key: "full", label: "전체 화면으로 보기", icon: <AnswerIcon name="fullscreen" />, onSelect: () => openStage("run") });
-  items.push({ key: "code", label: "코드 보기", icon: <AnswerIcon name="code" />, onSelect: () => openStage("code") });
-  items.push({ key: "copy", label: "코드 복사", icon: <AnswerIcon name="copy" />, onSelect: () => void copyCode() });
-  items.push({ key: "download", label: "HTML 파일로 받기", icon: <AnswerIcon name="download" />, onSelect: () => void download() });
-  if (canShare) items.push({ key: "share", label: "학교 안 링크 복사", icon: <AnswerIcon name="link" />, onSelect: () => void share() });
-  items.push({ key: "fix", label: "고쳐 달라고 하기", icon: <AnswerIcon name="edit" />, onSelect: askFix });
-  items.push({ key: "dismiss", label: "이 문서 버리기", icon: <AnswerIcon name="trash" />, onSelect: () => dismiss(true), divided: true, danger: true });
+  if (runnable) items.push({ key: "full", label: i18n.t("alter:web.openFull"), icon: <AnswerIcon name="fullscreen" />, onSelect: () => openStage("run") });
+  items.push({ key: "code", label: i18n.t("alter:web.viewCode"), icon: <AnswerIcon name="code" />, onSelect: () => openStage("code") });
+  items.push({ key: "copy", label: i18n.t("alter:web.copyCode"), icon: <AnswerIcon name="copy" />, onSelect: () => void copyCode() });
+  items.push({ key: "download", label: i18n.t("alter:web.getHtmlFile"), icon: <AnswerIcon name="download" />, onSelect: () => void download() });
+  if (canShare) items.push({ key: "share", label: i18n.t("alter:web.copyLink"), icon: <AnswerIcon name="link" />, onSelect: () => void share() });
+  items.push({ key: "fix", label: i18n.t("alter:draftMenu.revise"), icon: <AnswerIcon name="edit" />, onSelect: askFix });
+  items.push({ key: "dismiss", label: i18n.t("alter:web.discard"), icon: <AnswerIcon name="trash" />, onSelect: () => dismiss(true), divided: true, danger: true });
 
   const onMore = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -217,9 +218,9 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   // 고친 웹 문서는 같은 문서의 새 판으로 보인다(이름이 같고, 저장한 내용도 이어진다: webDocStorage.ts).
   // 글자 수·실행 여부·막힌 창 안내 같은 설명 줄은 두지 않는다(2026-12-19 사용자: 설명이 너무 많음, 시안 H).
   const version = webDocVersionLabel(doc);
-  const meta = !runnable ? [version, "너무 커서 코드만"].filter(Boolean).join(" · ") : mode === "idle" ? version : "실행 중";
+  const meta = !runnable ? [version, i18n.t("alter:web.tooBig")].filter(Boolean).join(" · ") : mode === "idle" ? version : i18n.t("alter:web.running");
   const moreBtn = (
-    <button type="button" className={`${style.btn} ${style.square} ${style.more}`} onClick={onMore} aria-label={`${doc.title} 메뉴`} aria-haspopup="menu" title="더 보기">
+    <button type="button" className={`${style.btn} ${style.square} ${style.more}`} onClick={onMore} aria-label={i18n.t("alter:answer.namedMenu", { title: doc.title })} aria-haspopup="menu" title={i18n.t("alter:web.more")}>
       <AnswerIcon name="more" size={18} />
     </button>
   );
@@ -257,7 +258,7 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
           </span>
           <button type="button" className={`${style.btn} ${style.primary} ${style.runBtn}`} onClick={runnable ? run : () => openStage("code")}>
             <AnswerIcon name={runnable ? "play" : "code"} size={16} />
-            {runnable ? "실행" : "코드"}
+            {runnable ? i18n.t("alter:web.run") : i18n.t("alter:web.code")}
           </button>
           {moreBtn}
         </div>
@@ -282,11 +283,11 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
       </div>
       {!runnable ? (
         <>
-          <div className={style.placeholder}>300KB가 넘는 문서는 코드 보기와 HTML 받기만 할 수 있어요</div>
+          <div className={style.placeholder}>{i18n.t("alter:web.over300")}</div>
           <div className={style.actions}>
             <button type="button" className={`${style.btn} ${style.primary}`} onClick={() => openStage("code")}>
               <AnswerIcon name="code" size={18} />
-              코드 보기
+              {i18n.t("alter:web.viewCode")}
             </button>
           </div>
         </>
@@ -297,7 +298,7 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
           <WebDocPreview doc={doc} variant="card" />
           <button type="button" className={style.runPill}>
             <AnswerIcon name="play" size={16} />
-            실행
+            {i18n.t("alter:web.run")}
           </button>
         </div>
       ) : (
@@ -305,18 +306,18 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
           {mode === "inline" ? (
             <WebDocFrame key={runKey} doc={doc} className={style.inlineFrame} onLeave={onLeave} />
           ) : (
-            <div className={style.placeholder}>옆 칸에서 돌고 있어요</div>
+            <div className={style.placeholder}>{i18n.t("alter:web.runningAside")}</div>
           )}
           <div className={style.actions}>
             {mode === "inline" ? (
               <button type="button" className={style.btn} onClick={() => openStage("run")}>
                 <AnswerIcon name="fullscreen" size={18} />
-                전체 화면
+                {i18n.t("alter:web.fullscreen")}
               </button>
             ) : null}
             <button type="button" className={style.btn} onClick={stop}>
               <AnswerIcon name="stop" size={18} />
-              멈추기
+              {i18n.t("alter:web.stop")}
             </button>
           </div>
         </>

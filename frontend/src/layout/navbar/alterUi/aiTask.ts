@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * AI 작업 요청(2026-12-19 선생님 결정, 시안 「AI 작업 요청」). 화면 코드 없이 값·공유·복사·가져오기만.
  *
@@ -28,8 +29,11 @@ export type TAiTaskMode =
 export const AI_TASK_NAME = "AI 작업 요청";
 /** 계획 카드의 시작 단추(시안). 서버 alter/agent/planReply.js PLAN_GO와 같다. */
 export const PLAN_GO_LABEL = "진행";
-export const KIND_LABEL: Record<TAiTaskKind, string> = { document: "문서", activity: "활동", response: "응답", syllabus: "학습계획서", form: "양식", image: "그림", research: "웹 조사" };
-export const FORM_TYPE_LABEL: Record<TAiTaskFormType, string> = { timetable: "시간표 양식", syllabus: "학습계획서 양식", print: "출력 양식" };
+/** 화면에 보이는 이름(언어에 따라). AI_TASK_NAME은 대화에 남는 값이라 따로 둔다. */
+export const aiTaskName = () => i18n.t("alter:aiTask.name");
+export const KIND_LABEL = { document: "aiTask.kind.document", activity: "aiTask.kind.activity", response: "aiTask.kind.response", syllabus: "aiTask.kind.syllabus", form: "aiTask.kind.form", image: "aiTask.kind.image", research: "aiTask.kind.research" } as const satisfies Record<TAiTaskKind, string>;
+export const FORM_TYPE_LABEL = { timetable: "aiTask.formType.timetable", syllabus: "aiTask.formType.syllabus", print: "aiTask.formType.print" } as const satisfies Record<TAiTaskFormType, string>;
+export const formTypeLabel = (t: TAiTaskFormType) => i18n.t(`alter:${FORM_TYPE_LABEL[t]}`);
 const KINDS = Object.keys(KIND_LABEL) as TAiTaskKind[];
 
 /** 이 일을 보낼 때 쓰는 초안 스킬(화면 문맥을 그 스킬 것으로 싣는다). 없으면 평소 길. */
@@ -74,10 +78,10 @@ export const aiTaskOf = (raw: any): TAiTask | null => {
 /** 칩에 붙는 짧은 이름. */
 export const modeLabel = (mode: TAiTaskMode | null) =>
   !mode
-    ? AI_TASK_NAME
+    ? aiTaskName()
     : mode.revise
-      ? `${AI_TASK_NAME} · 고치기`
-      : `${AI_TASK_NAME} · ${mode.kind === "form" && mode.formType ? FORM_TYPE_LABEL[mode.formType] : KIND_LABEL[mode.kind]}`;
+      ? `${aiTaskName()} · ${i18n.t("alter:aiTask.revise")}`
+      : `${aiTaskName()} · ${mode.kind === "form" && mode.formType ? formTypeLabel(mode.formType) : i18n.t(`alter:${KIND_LABEL[mode.kind]}`)}`;
 
 /** 초안 카드의 초안을 고칠 거리로(문서는 제목·본문, 활동은 활동 그대로, 응답은 칸 값). 다른 초안이면 null. */
 export const reviseFromDraft = (draft: any): TAiTaskMode | null => {
@@ -155,7 +159,7 @@ export const postAiTaskAnswer = async (base: string, messageId: string, answer: 
     body: JSON.stringify(typeof answer === "string" ? { text: answer } : answer),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.message || "답변을 가져오지 못했어요.");
+  if (!res.ok) throw new Error(data?.message || i18n.t("alter:aiTask.answerImportFailed"));
   return data as { conversationId: string; messages: any[]; answered?: boolean };
 };
 

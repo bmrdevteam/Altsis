@@ -2,6 +2,7 @@
  * 인공지능 사고 과정을 한 줄로 보인다(피클 방식).
  * 작업 중에는 지금 단계 한 줄만, 끝난 답에는 "생각 과정 n단계"로 접어 두고 누르면 모아 본다.
  */
+import i18n from "i18n";
 import { useId, useState } from "react";
 import style from "../Alter.module.scss";
 import { foldLegacyThinking } from "./thinkingSteps";
@@ -39,7 +40,7 @@ const ThinkingLine = ({ steps, live = false }: Props) => {
   const list = compactSteps(steps);
   if (!list.length) return null;
   const current = list[list.length - 1];
-  const label = live ? current : `생각 과정 ${list.length}단계`;
+  const label = live ? current : i18n.t("alter:steps.thinking", { n: list.length });
 
   return (
     <div className={style.thinking}>

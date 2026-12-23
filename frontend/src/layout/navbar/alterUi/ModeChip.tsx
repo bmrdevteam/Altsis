@@ -4,6 +4,7 @@
  * 화면 스킬 칩(응답·문서 등)을 켜면 이 칩은 눌리지 않은 꼴이 된다.
  * 목록은 Esc·바깥 누르기로 닫힌다(#2378: 칩을 다시 누르거나 고르기 전엔 닫히지 않았다).
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import type { TAlterSkillId } from "contexts/alterContext";
 import menu from "./AiTask.module.scss";
@@ -58,7 +59,7 @@ const ModeChip = ({ modes, mode, pressed, label, chipClass, onPick, disabled }: 
         {label(shown)} ▾
       </button>
       {open ? (
-        <div className={`${menu.menu} ${menu.modeMenu}`} role="menu" aria-label="대화 모드">
+        <div className={`${menu.menu} ${menu.modeMenu}`} role="menu" aria-label={i18n.t("alter:mode.aria")}>
           {modes.map((one) => (
             <button
               key={one}

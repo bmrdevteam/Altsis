@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TAlterSkillId } from "contexts/alterContext";
 import { formResponseModePart, FormResponseModeField } from "./formResponseMode";
 import {
@@ -74,13 +75,6 @@ export const ACTIVITY_FORM_TYPES: Array<{ id: string; label: string }> = [
   { id: "general", label: "일반 활동" },
 ];
 
-export const REVIEW_LEVEL_LABEL: Record<string, string> = {
-  good: "충족",
-  fair: "보통",
-  needs_work: "보완 필요",
-  empty: "미작성",
-};
-
 export const reviewLevelToVariant = (level?: string): DraftMetaVariant => {
   if (level === "good") return "good";
   if (level === "fair") return "fair";
@@ -112,19 +106,19 @@ export const applyLabelForDraft = (
   applied: boolean
 ): string => {
   const policy = applyPolicyForDraft(draft);
-  if (!policy) return "넣기";
+  if (!policy) return i18n.t("alter:apply.put");
   if (policy === "once") {
-    if (applied) return "넣었어요";
-    if (isSyllabusDraft(draft)) return "계획서에 넣기";
-    return "미리보기에 넣기";
+    if (applied) return i18n.t("alter:answer.inserted");
+    if (isSyllabusDraft(draft)) return i18n.t("alter:apply.syllabus");
+    return i18n.t("alter:apply.preview");
   }
-  if (applied) return "다시 넣기";
-  if (isDocumentDraft(draft)) return "문서에 넣기";
-  if (isFormResponseDraft(draft)) return "양식에 넣기";
-  if (isActivityDraft(draft)) return "활동 양식에 넣기";
-  if (isFormDraft(draft)) return "에디터에 넣기";
-  if (isAssessmentGradeDraft(draft)) return "채점에 넣기";
-  return "넣기";
+  if (applied) return i18n.t("alter:apply.again");
+  if (isDocumentDraft(draft)) return i18n.t("alter:apply.document");
+  if (isFormResponseDraft(draft)) return i18n.t("alter:apply.form");
+  if (isActivityDraft(draft)) return i18n.t("alter:apply.activity");
+  if (isFormDraft(draft)) return i18n.t("alter:apply.editor");
+  if (isAssessmentGradeDraft(draft)) return i18n.t("alter:apply.grading");
+  return i18n.t("alter:apply.put");
 };
 
 export const isApplyDisabled = (
@@ -225,18 +219,18 @@ export const prepPrimaryLabel = (
   prepKind: PrepKind,
   messages: MessageLike[]
 ): string => {
-  if (!prepKind) return "보내기";
+  if (!prepKind) return i18n.t("alter:ui.send");
   const hasResult = hasPrepResult(prepKind, messages);
   if (prepKind === "document-review") {
-    return hasResult ? "다시 점검" : "문서 점검";
+    return hasResult ? i18n.t("alter:prep.recheck") : i18n.t("alter:skill.document-review");
   }
   if (prepKind === "assessment-grade") {
-    return hasResult ? "다시 작성" : "채점 초안 작성";
+    return hasResult ? i18n.t("alter:prep.rewrite") : i18n.t("alter:prep.gradeDraft");
   }
   if (prepKind === "search") {
-    return hasResult ? "다시 검색" : "검색";
+    return hasResult ? i18n.t("alter:prep.searchAgain") : i18n.t("alter:skill.search");
   }
-  return hasResult ? "다시 작성" : "초안 작성";
+  return hasResult ? i18n.t("alter:prep.rewrite") : i18n.t("alter:prep.writeDraft");
 };
 
 export const docTypeLabel = (docType?: string) =>
@@ -256,25 +250,6 @@ export const adminFormTypeLabel = (formType?: string) =>
           formType
           ? "기타 양식"
           : "";
-
-export const SKILL_CHIP_HINT: Record<TAlterSkillId, string> = {
-  chat: "페이지 데이터를 참고해 질문·설명에 답합니다",
-  "syllabus-draft": "학습 계획서 항목 초안을 만듭니다",
-  "evaluation-draft": "수업 평가(멘토평가 등) 초안을 만듭니다",
-  "archive-draft": "학생 기록(행동특성·종합의견 등) 초안을 만듭니다",
-  "document-draft": "보드 문서 초안을 작성·다듬습니다",
-  "document-review": "문서 내용을 지침 기준으로 점검합니다",
-  "form-response-draft": "양식 응답·기안문 초안을 채웁니다",
-  "activity-draft": "활동 양식(필드·설정) 초안을 만듭니다",
-  "form-draft": "시간표·강의계획서·출력 양식 문서를 작성·다듬습니다",
-  "assessment-grade": "평가 활동 응답을 채점 초안으로 채웁니다",
-  search: "권한 있는 학사 데이터를 찾아 표·통계로 보여 줍니다",
-  agent: "내 할 일과 제품 안내를 직접 조회해 답합니다",
-  "class-review":
-    "멘토 수업의 평가 입력 현황과 일정을 보고 다음 수업에서 보완할 점을 제안합니다",
-  "student-support": "학생 한 명의 기록과 평가를 보고 지원 방안을 제안합니다",
-  "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다",
-};
 
 /**
  * Alter.module.scss skillTone* — 스킬마다 고유 색 (일부는 보드 필터 톤과 같음)
@@ -316,14 +291,14 @@ export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
  * 패널 위 모드 표시. 예전 "질문"은 읽기 전용으로 읽혔는데, 그 모드의 Alter도 일정 추가처럼 바꾸는 일을
  * 확인 카드로 준비한다(#716). 무엇이든 맡길 수 있고 바꾸는 일은 카드를 눌러야 저장된다는 뜻으로 "대화"라 부른다.
  */
-export const alterModeLabel = (inPrep: boolean): "대화" | "작성·점검" =>
-  inPrep ? "작성·점검" : "대화";
+export const alterModeLabel = (inPrep: boolean): string =>
+  inPrep ? i18n.t("alter:mode.prep") : i18n.t("alter:mode.chat");
 
 /** 모드 표시에 마우스를 올리면 보이는 설명 */
 export const alterModeTitle = (inPrep: boolean) =>
   inPrep
-    ? "작성·점검: 고른 스킬로 초안을 만들거나 점검합니다. 반영하기 전에는 저장되지 않습니다."
-    : "대화: 묻거나 일을 맡길 수 있습니다. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다.";
+    ? i18n.t("alter:mode.prepTitle")
+    : i18n.t("alter:mode.chatTitle");
 
 /** 접힌 prep dock에 보여줄 짧은 요약 조각 */
 export const buildPrepSummaryParts = (input: {
@@ -421,15 +396,15 @@ export const canActivateRefinePrompt = ({
   !usageLimitExceeded && !isWorking && !isRefining && !attachUploading;
 
 export const fullscreenToggleLabel = (isFullscreen: boolean) =>
-  isFullscreen ? "원래 크기" : "전체 화면";
+  isFullscreen ? i18n.t("alter:toggle.restore") : i18n.t("alter:web.fullscreen");
 
 export const searchCodeToggleLabel = (open: boolean) =>
-  open ? "코드 접기" : "코드 보기";
+  open ? i18n.t("alter:toggle.hideCode") : i18n.t("alter:web.viewCode");
 
 export const sourceToggleLabel = (open: boolean) =>
-  open ? "원문 접기" : "원문 보기";
+  open ? i18n.t("alter:toggle.hideSource") : i18n.t("alter:toggle.showSource");
 
-export const searchPdfLabel = () => "PDF 받기";
+export const searchPdfLabel = () => i18n.t("alter:toggle.getPdf");
 
 export const searchHasCode = (draft?: {
   sql?: string;

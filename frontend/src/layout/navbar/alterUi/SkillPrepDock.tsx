@@ -1,10 +1,10 @@
+import i18n from "i18n";
+import { activityFormTypes, documentDocTypes } from "./draftLabels";
 import { Dispatch, SetStateAction } from "react";
 import { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
 import { TFormEvaluation } from "types/seasons";
 import { TSchoolFormArchiveField } from "types/schools";
 import {
-  ACTIVITY_FORM_TYPES,
-  DOCUMENT_DOC_TYPES,
   PrepKind,
 } from "./draftUi";
 import GuidelinePicker from "./GuidelinePicker";
@@ -199,8 +199,8 @@ const StudentPicker = ({
       <p className={style.prepText}>
         {emptyText ||
           (scopeEmpty
-            ? "채울 빈 칸이 있는 학생이 없습니다."
-            : "선택 가능한 학생이 없습니다.")}
+            ? i18n.t("alter:prep.noEmptyStudents")
+            : i18n.t("alter:prep.noStudents"))}
       </p>
     );
   }
@@ -212,20 +212,17 @@ const StudentPicker = ({
           className={style.prepActionBtn}
           onClick={onSelectDefault}
         >
-          기본 {EVAL_DRAFT_DEFAULT_BATCH}명
+          {i18n.t("alter:prep.defaultBatch", { n: EVAL_DRAFT_DEFAULT_BATCH })}
         </button>
         <button
           type="button"
           className={style.prepActionBtn}
           onClick={onSelectAll}
         >
-          전체
-          {candidates.length > EVAL_DRAFT_MAX
-            ? ` (최대 ${EVAL_DRAFT_MAX})`
-            : ""}
+          {candidates.length > EVAL_DRAFT_MAX ? i18n.t("alter:prep.allMax", { max: EVAL_DRAFT_MAX }) : i18n.t("alter:prep.all")}
         </button>
         <button type="button" className={style.prepActionBtn} onClick={onClear}>
-          선택 해제
+          {i18n.t("alter:prep.clear")}
         </button>
       </div>
       <div className={`${style.refList} ${style.refListScroll}`}>
@@ -246,7 +243,7 @@ const StudentPicker = ({
               />
               <span>
                 {student.studentGrade ? `${student.studentGrade} · ` : ""}
-                {student.studentName || "(이름 없음)"}
+                {student.studentName || i18n.t("alter:prep.noName")}
                 {detail ? (
                   <span className={style.prepMuted}> ({detail})</span>
                 ) : null}
@@ -256,10 +253,9 @@ const StudentPicker = ({
         })}
       </div>
       <p className={style.prepText}>
-        선택 {selectedIds.length}명
         {candidates.length > selectedIds.length
-          ? ` · 후보 ${candidates.length}명`
-          : ""}
+          ? i18n.t("alter:prep.selectedOf", { n: selectedIds.length, total: candidates.length })
+          : i18n.t("alter:prep.selected", { n: selectedIds.length })}
       </p>
     </>
   );
@@ -273,8 +269,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     return (
       <>
         <PrepSection
-          label="학기 범위"
-          hint="현재 학기는 상단에서 고른 학기입니다. 여러 학기가 필요하면 활성 학기 전부를 고르세요. 학년·이름은 질문에 적으면 됩니다."
+          label={i18n.t("alter:prep.seasonScope")}
+          hint={i18n.t("alter:prep.seasonScopeHint")}
         >
           <RadioList
             name="searchSeasonScope"
@@ -285,12 +281,12 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
               p.setSearchSeasonScope(id === "activated" ? "activated" : "current")
             }
             options={[
-              { id: "current", label: "현재 학기" },
-              { id: "activated", label: "활성 학기 전부" },
+              { id: "current", label: i18n.t("alter:prep.currentSeason") },
+              { id: "activated", label: i18n.t("alter:prep.activeSeasons") },
             ]}
           />
         </PrepSection>
-        <PrepHintRow text="수업·수강·평가·기록·양식·캘린더·보드 글 등 권한이 있는 데이터를 찾아 표로 보여 줍니다. 통계나 차트를 요청하면 결과 위에 시각화가 붙습니다." />
+        <PrepHintRow text={i18n.t("alter:prep.searchHint")} />
       </>
     );
   }
@@ -298,38 +294,38 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   if (prepKind === "document") {
     return (
       <>
-        <PrepSection label="작성 모드">
+        <PrepSection label={i18n.t("alter:prep.writeMode")}>
           <RadioList
             name="docWriteMode"
             value={p.docWriteMode}
             onChange={(id) => p.setDocWriteMode(id as "create" | "refine")}
             options={[
-              { id: "create", label: "새로 작성" },
-              { id: "refine", label: "기존 글 다듬기" },
+              { id: "create", label: i18n.t("alter:prep.writeNew") },
+              { id: "refine", label: i18n.t("alter:prep.refineText") },
             ]}
           />
         </PrepSection>
         <PrepSection
-          label="문서 형태"
-          hint="형태에 맞게 제목·목록·표·체크리스트 등 에디터 문법을 활용한 초안을 만듭니다."
+          label={i18n.t("alter:prep.docShape")}
+          hint={i18n.t("alter:prep.docShapeHint")}
         >
           <RadioList
             name="docType"
             value={p.docType}
             onChange={p.setDocType}
-            options={DOCUMENT_DOC_TYPES}
+            options={documentDocTypes()}
           />
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 문서에 쓸 항목을 고릅니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.docGuideHint")}
         >
           <GuidelinePicker
             items={p.docGuidelineItems}
             selectedIds={p.docSelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「문서」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.docGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -342,7 +338,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             }
           />
         </PrepSection>
-        <PrepHintRow text="초안은 에디터 전체를 덮어씁니다. 미리보기 확인 후 「문서에 반영」하고 저장하세요." />
+        <PrepHintRow text={i18n.t("alter:prep.docNote")} />
       </>
     );
   }
@@ -351,8 +347,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     return (
       <>
         <PrepSection
-          label="점검 지침"
-          hint="학교 AI 스킬 설정에서 「문서 점검」에 연결한 지침만 표시됩니다. 선택한 지침을 기준으로 점검합니다."
+          label={i18n.t("alter:prep.reviewGuidelines")}
+          hint={i18n.t("alter:prep.reviewGuideHint")}
         >
           <GuidelinePicker
             items={p.docReviewGuidelineItems}
@@ -360,7 +356,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
             scroll
-            emptyText="연결된 지침이 없습니다. Alter 라이브러리에 지침을 만든 뒤 학교 AI에서 문서 점검에 연결해 주세요. 기본 기준으로 점검합니다."
+            emptyText={i18n.t("alter:prep.reviewGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -374,18 +370,18 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           />
         </PrepSection>
         <PrepSection
-          label="학습정보"
-          hint="학교 AI 스킬 설정에서 「문서 점검」에 연결한 학습정보를 참고 자료로 넣을 수 있습니다."
+          label={i18n.t("alter:guide.learning")}
+          hint={i18n.t("alter:prep.learningHint")}
         >
           <GuidelinePicker
             items={p.docReviewLearningItems}
             selectedIds={p.docReviewSelectedLearningIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            loadingText="학습정보를 불러오는 중..."
+            loadingText={i18n.t("alter:prep.learningLoading")}
             scroll
             expandKeyPrefix="learning-"
-            emptyText="연결된 학습정보가 없습니다. Alter 라이브러리에 학습정보를 만든 뒤 학교 AI에서 문서 점검에 연결해 주세요."
+            emptyText={i18n.t("alter:prep.learningEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -398,7 +394,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             }
           />
         </PrepSection>
-        <PrepHintRow text="현재 화면에 열린 문서 내용을 점검합니다. 결과는 리포트로만 제공되며 문서에 자동 반영되지 않습니다." />
+        <PrepHintRow text={i18n.t("alter:prep.reviewNote")} />
       </>
     );
   }
@@ -407,8 +403,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     return (
       <>
         <PrepSection
-          label="작성 모드"
-          hint="문서형 필드에는 (작성)·(본문 작성)처럼 「작성」으로 끝나는 칸만 채웁니다. 표·수신/경유·로고는 유지됩니다."
+          label={i18n.t("alter:prep.writeMode")}
+          hint={i18n.t("alter:prep.responseModeHint")}
         >
           <RadioList
             name="formResponseWriteMode"
@@ -417,20 +413,20 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
               p.setFormResponseWriteMode(id as "create" | "refine")
             }
             options={[
-              { id: "create", label: "새로 작성" },
+              { id: "create", label: i18n.t("alter:prep.writeNew") },
               {
                 id: "refine",
-                label: "양식에 채우기 / 기존 응답 다듬기",
+                label: i18n.t("alter:prep.fillOrRefine"),
               },
             ]}
           />
         </PrepSection>
         <PrepSection
-          label="작성할 항목"
-          hint="file·안내(content)는 제외됩니다. 기본은 전체 선택입니다."
+          label={i18n.t("alter:prep.targets")}
+          hint={i18n.t("alter:prep.responseTargetsHint")}
         >
           {p.formResponseWritableFields.length === 0 ? (
-            <p className={style.prepText}>작성 가능한 응답 필드가 없습니다.</p>
+            <p className={style.prepText}>{i18n.t("alter:prep.noResponseFields")}</p>
           ) : (
             <div className={style.refList}>
               {p.formResponseWritableFields.map((f) => (
@@ -466,7 +462,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             </div>
           )}
         </PrepSection>
-        <PrepSection label="반영 방식">
+        <PrepSection label={i18n.t("alter:prep.applyMode")}>
           <div className={style.refList}>
             <label className={style.refRow}>
               <input
@@ -474,28 +470,28 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.formResponseFillEmptyOnly}
                 onChange={(e) => p.setFormResponseFillEmptyOnly(e.target.checked)}
               />
-              <span>빈 칸만 채우기</span>
+              <span>{i18n.t("alter:prep.emptyOnly")}</span>
             </label>
             <PastResponsesRow past={p.pastResponses} />
           </div>
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 「응답」지침을 고릅니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.responseGuideHint")}
         >
           <GuidelinePicker
             items={p.formResponseGuidelineItems}
             selectedIds={p.formResponseSelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「응답」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.responseGuideEmpty")}
             onToggleChecked={(id) => p.toggleLabel(id, p.formResponseSelectedGuidelineIds, p.setFormResponseSelectedGuidelineIds)}
             onToggleExpanded={(key) =>
               p.setExpandedGuidelineId((cur) => (cur === key ? null : key))
             }
           />
         </PrepSection>
-        <PrepHintRow text="문서형 필드에는 (작성)·(본문 작성) 칸을 넣어 두세요. AI는 그 칸만 채우고 표·로고는 유지합니다. 미리보기 후 「응답에 반영」하세요." />
+        <PrepHintRow text={i18n.t("alter:prep.responseNote")} />
       </>
     );
   }
@@ -503,7 +499,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   if (prepKind === "activity") {
     return (
       <>
-        <PrepSection label="작성 모드">
+        <PrepSection label={i18n.t("alter:prep.writeMode")}>
           <RadioList
             name="activityWriteMode"
             value={p.activityWriteMode}
@@ -511,32 +507,32 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
               p.setActivityWriteMode(id as "create" | "refine")
             }
             options={[
-              { id: "create", label: "새로 작성" },
-              { id: "refine", label: "기존 양식 다듬기" },
+              { id: "create", label: i18n.t("alter:prep.writeNew") },
+              { id: "refine", label: i18n.t("alter:prep.refineForm") },
             ]}
           />
         </PrepSection>
         <PrepSection
-          label="활동 형태"
-          hint="형태에 맞게 일반 응답 필드·설정을 중심으로 초안을 만듭니다. html-app은 제출이 필요 없는 체험용일 때만 씁니다."
+          label={i18n.t("alter:prep.activityShape")}
+          hint={i18n.t("alter:prep.activityShapeHint")}
         >
           <RadioList
             name="activityFormType"
             value={p.activityFormType}
             onChange={p.setActivityFormType}
-            options={ACTIVITY_FORM_TYPES}
+            options={activityFormTypes()}
           />
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 활동에 쓸 항목을 고릅니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.activityGuideHint")}
         >
           <GuidelinePicker
             items={p.activityGuidelineItems}
             selectedIds={p.activitySelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「활동」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.activityGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -549,7 +545,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             }
           />
         </PrepSection>
-        <PrepHintRow text="초안은 양식 필드·설정을 덮어씁니다. 미리보기 확인 후 「양식에 반영」하고 저장하세요." />
+        <PrepHintRow text={i18n.t("alter:prep.activityNote")} />
       </>
     );
   }
@@ -558,33 +554,33 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     const canApply = !!p.pageContext?.applyFormDraft;
     return (
       <>
-        <PrepSection label="작성 모드">
+        <PrepSection label={i18n.t("alter:prep.writeMode")}>
           <RadioList
             name="formWriteMode"
             value={p.formWriteMode}
             onChange={(id) => p.setFormWriteMode(id as "create" | "refine")}
             options={[
-              { id: "create", label: "새로 작성" },
-              { id: "refine", label: "해당 부분만 수정" },
+              { id: "create", label: i18n.t("alter:prep.writeNew") },
+              { id: "refine", label: i18n.t("alter:prep.partOnly") },
             ]}
           />
         </PrepSection>
         <PrepSection
-          label="양식 유형"
-          hint="현재 열린 문서 유형입니다. 시간표·강의계획서·출력 규칙이 각각 다릅니다."
+          label={i18n.t("alter:prep.formType")}
+          hint={i18n.t("alter:prep.formTypeHint")}
         >
-          <p className={style.prepText}>{p.formTypeLabel || "양식"}</p>
+          <p className={style.prepText}>{p.formTypeLabel || i18n.t("alter:aiTask.kind.form")}</p>
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 양식에 쓸 항목을 고릅니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.formGuideHint")}
         >
           <GuidelinePicker
             items={p.formGuidelineItems}
             selectedIds={p.formSelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「양식」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.formGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -600,8 +596,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
         <PrepHintRow
           text={
             canApply
-              ? "초안은 에디터에만 반영됩니다. 미리보기 확인 후 「에디터에 반영」하고 저장하세요. 다듬기는 요청한 칸만 바꿉니다."
-              : "새로 작성한 초안은 「반영」하면 새 양식으로 저장됩니다. 기존 양식을 다듬으려면 그 양식을 먼저 여세요."
+              ? i18n.t("alter:prep.formNoteEditor")
+              : i18n.t("alter:prep.formNoteNew")
           }
         />
       </>
@@ -612,8 +608,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     return (
       <>
         <PrepSection
-          label="범위"
-          hint="확정된 평가는 목록에 없습니다. 반영하면 초안으로 저장되며 학생에게는 보이지 않습니다."
+          label={i18n.t("alter:prep.scope")}
+          hint={i18n.t("alter:prep.gradeScopeHint")}
         >
           <div className={style.refList}>
             <label className={style.refRow}>
@@ -623,7 +619,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.gradeScope === "empty"}
                 onChange={() => p.setGradeScope("empty")}
               />
-              <span>미채점만</span>
+              <span>{i18n.t("alter:prep.ungradedOnly")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -632,7 +628,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.gradeScope === "all"}
                 onChange={() => p.setGradeScope("all")}
               />
-              <span>전체 응답</span>
+              <span>{i18n.t("alter:prep.allResponses")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -640,13 +636,13 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.gradeFillEmptyOnly}
                 onChange={(e) => p.setGradeFillEmptyOnly(e.target.checked)}
               />
-              <span>이미 채점한 칸은 유지 (빈 칸만 채움)</span>
+              <span>{i18n.t("alter:prep.keepGraded")}</span>
             </label>
           </div>
         </PrepSection>
         <PrepSection
-          label="채점 대상"
-          hint={`한 번에 최대 ${EVAL_DRAFT_MAX}명까지 선택해 초안을 만들 수 있습니다. 나눠서 여러 번 실행할 수 있습니다.`}
+          label={i18n.t("alter:prep.gradeTargets")}
+          hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
         >
           <StudentPicker
             candidates={p.gradeCandidateStudents}
@@ -654,8 +650,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             scopeEmpty={p.gradeScope === "empty"}
             emptyText={
               p.gradeScope === "empty"
-                ? "미채점 응답이 없습니다."
-                : "선택 가능한 응답이 없습니다."
+                ? i18n.t("alter:prep.noUngraded")
+                : i18n.t("alter:prep.noResponses")
             }
             onToggle={p.toggleGradeStudentId}
             onSelectDefault={p.selectDefaultGradeStudentBatch}
@@ -663,7 +659,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onClear={p.clearGradeStudents}
           />
         </PrepSection>
-        <PrepHintRow text="반영하면 초안으로 저장됩니다. 학생에게는 보이지 않습니다. 확인 후 「평가 확정」을 눌러 주세요." />
+        <PrepHintRow text={i18n.t("alter:prep.gradeNote")} />
       </>
     );
   }
@@ -672,8 +668,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
     return (
       <>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 수업 초안에 쓸 항목을 고릅니다. 제목을 누르면 내용을 확인할 수 있습니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.syllabusGuideHint")}
         >
           <GuidelinePicker
             items={p.syllabusGuidelineItems}
@@ -681,7 +677,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
             scroll
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「수업」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.syllabusGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -694,7 +690,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             }
           />
         </PrepSection>
-        <PrepHintRow text="정보를 입력·첨부한 뒤 「초안 작성」을 누르면 학습 계획서 전 항목 초안을 만듭니다. 미리보기 확인 후 「계획서에 반영」하세요." />
+        <PrepHintRow text={i18n.t("alter:prep.syllabusNote")} />
       </>
     );
   }
@@ -702,10 +698,10 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   if (prepKind === "evaluation") {
     return (
       <>
-        <PrepSection label="작성할 항목">
+        <PrepSection label={i18n.t("alter:prep.targets")}>
           {p.teacherEditableFields.length === 0 ? (
             <p className={style.prepText}>
-              교사 편집이 가능한 평가 항목이 없습니다.
+              {i18n.t("alter:prep.noEvalItems")}
             </p>
           ) : (
             <div className={style.refList}>
@@ -732,11 +728,11 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           )}
         </PrepSection>
         <PrepSection
-          label="참고할 항목"
-          hint="자기평가와 기존 멘토평가를 함께 참고하면, 둘을 종합한 새 멘토평가 초안을 만듭니다. 원문은 복사되지 않도록 재작성합니다."
+          label={i18n.t("alter:prep.references")}
+          hint={i18n.t("alter:prep.evalRefHint")}
         >
           {p.allEvalLabels.length === 0 ? (
-            <p className={style.prepText}>참고할 항목이 없습니다.</p>
+            <p className={style.prepText}>{i18n.t("alter:prep.noReferences")}</p>
           ) : (
             <div className={style.refList}>
               {p.allEvalLabels.map((label) => {
@@ -756,7 +752,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                     />
                     <span>
                       {label}
-                      {isTarget ? " (작성 대상·기존 내용)" : ""}
+                      {isTarget ? i18n.t("alter:prep.targetExisting") : ""}
                     </span>
                   </label>
                 );
@@ -765,10 +761,10 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           )}
         </PrepSection>
         <PrepSection
-          label="범위"
+          label={i18n.t("alter:prep.scope")}
           hint={
             !p.evalFillEmptyOnly
-              ? "종합 재작성 모드: 참고 항목을 합쳐 작성 항목을 새로 씁니다. 「빈 칸만 채우기」를 끄면 기존 내용을 덮어씁니다."
+              ? i18n.t("alter:prep.evalScopeHint")
               : undefined
           }
         >
@@ -780,7 +776,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.evalScope === "empty"}
                 onChange={() => p.setEvalScope("empty")}
               />
-              <span>미작성 행만</span>
+              <span>{i18n.t("alter:prep.emptyRowsOnly")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -789,7 +785,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.evalScope === "all"}
                 onChange={() => p.setEvalScope("all")}
               />
-              <span>전체 학생 목록</span>
+              <span>{i18n.t("alter:prep.allStudents")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -797,13 +793,13 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.evalFillEmptyOnly}
                 onChange={(e) => p.setEvalFillEmptyOnly(e.target.checked)}
               />
-              <span>빈 칸만 채우기</span>
+              <span>{i18n.t("alter:prep.emptyOnly")}</span>
             </label>
           </div>
         </PrepSection>
         <PrepSection
-          label="학생 선택"
-          hint={`한 번에 최대 ${EVAL_DRAFT_MAX}명까지 선택해 초안을 만들 수 있습니다. 나눠서 여러 번 실행할 수 있습니다.`}
+          label={i18n.t("alter:prep.pickStudents")}
+          hint={i18n.t("alter:prep.maxStudentsSplit", { max: EVAL_DRAFT_MAX })}
         >
           <StudentPicker
             candidates={p.evalCandidateStudents}
@@ -816,15 +812,15 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           />
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 평가 초안에 쓸 항목을 고릅니다. 제목을 누르면 내용을 확인할 수 있습니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.evalGuideHint")}
         >
           <GuidelinePicker
             items={p.evalGuidelineItems}
             selectedIds={p.evalSelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「평가」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.evalGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -837,7 +833,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             }
           />
         </PrepSection>
-        <PrepHintRow text="참고(자기평가·기존 멘토평가) → 작성(멘토평가)로 종합 초안을 만듭니다. 학생을 고른 뒤 「초안 작성」을 누르세요. 반영 후에도 행별 저장이 필요합니다." />
+        <PrepHintRow text={i18n.t("alter:prep.evalNote")} />
       </>
     );
   }
@@ -845,7 +841,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   if (prepKind === "archive") {
     return (
       <>
-        <PrepSection label="작성 모드">
+        <PrepSection label={i18n.t("alter:prep.writeMode")}>
           <RadioList
             name="archiveWriteMode"
             value={p.archiveWriteMode}
@@ -853,15 +849,15 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
               p.setArchiveWriteMode(id as "perStudent" | "sameText")
             }
             options={[
-              { id: "perStudent", label: "학생별 차별 작성" },
-              { id: "sameText", label: "선택 학생 동일 문구" },
+              { id: "perStudent", label: i18n.t("alter:prep.perStudent") },
+              { id: "sameText", label: i18n.t("alter:prep.sameText") },
             ]}
           />
         </PrepSection>
-        <PrepSection label="작성할 항목">
+        <PrepSection label={i18n.t("alter:prep.targets")}>
           {p.archiveInputFields.length === 0 ? (
             <p className={style.prepText}>
-              텍스트(input) 기록 항목이 없습니다.
+              {i18n.t("alter:prep.noTextItems")}
             </p>
           ) : (
             <div className={style.refList}>
@@ -885,11 +881,11 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           )}
         </PrepSection>
         <PrepSection
-          label="참고할 항목"
-          hint="이미 작성된 기록 내용을 참고해 초안을 만듭니다. 문장을 그대로 복사하지 않고 종합·재작성합니다. 작성 대상 항목의 기존 내용도 여기에 포함하면 이어서 다듬을 수 있습니다."
+          label={i18n.t("alter:prep.references")}
+          hint={i18n.t("alter:prep.archiveRefHint")}
         >
           {p.archiveReferenceFields.length === 0 ? (
-            <p className={style.prepText}>참고할 항목이 없습니다.</p>
+            <p className={style.prepText}>{i18n.t("alter:prep.noReferences")}</p>
           ) : (
             <div className={style.refList}>
               {p.archiveReferenceFields.map((field) => {
@@ -910,7 +906,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                     <span>
                       {field.label}
                       {field.type !== "input" ? ` (${field.type})` : ""}
-                      {isTarget ? " (작성 대상·기존 내용)" : ""}
+                      {isTarget ? i18n.t("alter:prep.targetExisting") : ""}
                     </span>
                   </label>
                 );
@@ -919,15 +915,15 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           )}
         </PrepSection>
         <PrepSection
-          label="작성 지침"
-          hint="학교 AI 라이브러리의 지침 중 이번 작성에 쓸 항목을 고릅니다. 기록 양식마다 다른 지침을 골라 쓸 수 있습니다."
+          label={i18n.t("alter:prep.guidelines")}
+          hint={i18n.t("alter:prep.archiveGuideHint")}
         >
           <GuidelinePicker
             items={p.archiveGuidelineItems}
             selectedIds={p.archiveSelectedGuidelineIds}
             expandedId={p.expandedGuidelineId}
             loading={p.skillSettingsLoading}
-            emptyText="선택 가능한 지침이 없습니다. Alter 라이브러리에서 「기록」 지침을 추가해 주세요. 기본 기준으로 작성합니다."
+            emptyText={i18n.t("alter:prep.archiveGuideEmpty")}
             onToggleChecked={(id) =>
               p.toggleLabel(
                 id,
@@ -941,8 +937,8 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
           />
         </PrepSection>
         <PrepSection
-          label="범위"
-          hint="「빈 칸만 채우기」가 켜져 있으면 이미 내용이 있는 칸은 건너뜁니다. 표가 비어 보여도 저장된 값이 있으면 제외될 수 있습니다."
+          label={i18n.t("alter:prep.scope")}
+          hint={i18n.t("alter:prep.archiveScopeHint")}
         >
           <div className={style.refList}>
             <label className={style.refRow}>
@@ -955,7 +951,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                   p.setArchiveFillEmptyOnly(true);
                 }}
               />
-              <span>미작성 학생만</span>
+              <span>{i18n.t("alter:prep.emptyStudentsOnly")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -964,7 +960,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.archiveScope === "all"}
                 onChange={() => p.setArchiveScope("all")}
               />
-              <span>전체 학생 목록</span>
+              <span>{i18n.t("alter:prep.allStudents")}</span>
             </label>
             <label className={style.refRow}>
               <input
@@ -972,13 +968,13 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
                 checked={p.archiveFillEmptyOnly}
                 onChange={(e) => p.setArchiveFillEmptyOnly(e.target.checked)}
               />
-              <span>빈 칸만 채우기</span>
+              <span>{i18n.t("alter:prep.emptyOnly")}</span>
             </label>
           </div>
         </PrepSection>
         <PrepSection
-          label="학생 선택"
-          hint={`한 번에 최대 ${EVAL_DRAFT_MAX}명까지 선택해 초안을 만들 수 있습니다.`}
+          label={i18n.t("alter:prep.pickStudents")}
+          hint={i18n.t("alter:prep.maxStudents", { max: EVAL_DRAFT_MAX })}
         >
           <StudentPicker
             candidates={p.archiveCandidateStudents}
@@ -990,7 +986,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onClear={p.clearArchiveStudents}
           />
         </PrepSection>
-        <PrepHintRow text="지침·항목·학생을 고른 뒤 「초안 작성」을 누르세요. 미리보기 반영 후 「변경 사항 저장」으로 DB에 저장합니다." />
+        <PrepHintRow text={i18n.t("alter:prep.archiveNote")} />
       </>
     );
   }

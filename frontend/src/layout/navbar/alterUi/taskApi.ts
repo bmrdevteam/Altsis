@@ -2,6 +2,7 @@
  * 진행 중 작업(#877) 요청. 목록(GET /ai/alter/tasks)과 그만두기(POST /ai/alter/tasks/:id/cancel).
  * 이어 하기는 따로 없다. 작업의 cardId를 POST /ai/alter 본문 resume에 실어 보내면 서버가 권한·학기·대화를 다시 본다.
  */
+import i18n from "i18n";
 import { stepHead, type TAlterPlanStatus } from "./confirmationApi";
 
 const alterApiBase = () => `${process.env.REACT_APP_SERVER_URL}/api/ai`;
@@ -31,7 +32,7 @@ export const cancelTask = async (id: string) => {
     credentials: "include",
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || "작업을 그만두지 못했어요.");
+  if (!res.ok) throw new Error(data.message || i18n.t("alter:tasks.stopFailed"));
   return data;
 };
 
