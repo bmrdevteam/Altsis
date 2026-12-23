@@ -20,8 +20,7 @@ import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets
 import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
-import { defaultName } from "../../../utils/defaultNames.js";
-import { localeOfUser } from "../../../services/creatorLocale.js";
+import { defaultNameFor } from "../../../services/creatorLocale.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -116,12 +115,10 @@ const plan = async (ctx, data) => {
   const base = { ...data, board: idText(board) };
 
   if (data.action === "duplicate") {
-    const name = data.name || defaultName("copy", await localeOfUser(ctx.user), { title: boardLabel(board) });
+    const name = data.name || (await defaultNameFor(ctx.user, "copy", { title: boardLabel(board) }));
     const counts = await countContents(ctx, board);
     const groups = GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]).map(([, word]) => word);
-    const who = groups.length
-      ? `구성원은 원본처럼 ${groups.join("·")} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.`
-      : "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.";
+    const who = groups.length ? `구성원은 원본처럼 ${groups.join("·")} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.` : "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.";
     const bring = bringing(data);
     return {
       summary: `「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: ${bringLine(bring, counts)} 나만 관리자이고 ${who}`,

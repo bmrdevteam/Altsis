@@ -10,8 +10,7 @@ import { isParentAccount } from "../services/parentAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
-import { defaultName } from "../utils/defaultNames.js";
-import { localesOfUsers } from "../services/creatorLocale.js";
+import { defaultNameForOwner } from "../services/creatorLocale.js";
 import {
   FIELD_REQUIRED,
   FIELD_INVALID,
@@ -616,8 +615,7 @@ export const syncEnrollments = async (req, res) => {
 
     // 3. Memos
     if (registration.memos && registration.memos.length > 0) {
-      // 이름 없는 메모의 기본 제목은 그 일정 주인의 화면 언어로 붙인다.
-      const memoTitle = defaultName("memo", (await localesOfUsers(req.user.academyId, [syncUserId]))(syncUserId));
+      const memoTitle = await defaultNameForOwner(req.user.academyId, syncUserId, "memo"); // 이름 없는 메모의 제목은 일정 주인의 화면 언어로
       for (const memo of registration.memos) {
         if (!memo.day || !memo.start || !memo.end) continue;
 

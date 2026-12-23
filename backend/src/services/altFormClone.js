@@ -3,8 +3,7 @@ import { AltForm, AltSheet } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppCollection } from "../models/AltAppCollection.js";
 import { sanitizeApprovalGroups } from "../utils/approvalLine.js";
-import { defaultName } from "../utils/defaultNames.js";
-import { localeOfUser } from "./creatorLocale.js";
+import { defaultNameFor } from "./creatorLocale.js";
 
 /**
  * Alt Form 구조만 다른 보드로 복제 (응답/기록 행 없음). 빈 AltSheet 생성.
@@ -101,7 +100,7 @@ export const cloneAltFormToBoard = async (
     creator: user._id,
     creatorId: user.userId,
     creatorName: user.userName,
-    title: named || (keepTitle ? original.title : defaultName("copy", await localeOfUser(user), { title: original.title })),
+    title: named || (keepTitle ? original.title : (await defaultNameFor(user, "copy", { title: original.title }))),
     description: original.description,
     kind: original.kind === "app" ? "app" : "form",
     fields: clonedFields,
