@@ -543,7 +543,8 @@
     "frontend/src/pages/goals/goalSidebarVisibility.ts",
     "frontend/src/pages/userSearchResult/Index.tsx",
     "frontend/src/utils/boardCoursePath.ts",
-    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts"
+    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts",
+    "frontend/src/components/tableV2/selectOptions.tsx"
   ],
   "allowRemoved": {
     "조사에 따라 두 문장으로 나눔(alter:local.formDuplicateI·formDuplicateGa). 대화 기록용 한국어 문장은 alterUi/localNotice.ts로 옮김": [
