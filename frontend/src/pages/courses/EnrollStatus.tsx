@@ -1,3 +1,4 @@
+import { confirmCancelEnrollment } from "./confirmCancelEnrollment";
 /**
  * @file Course EnrollStatus Page
  * @page 수강 현황 페이지
@@ -215,9 +216,9 @@ const CourseEnroll = (props: Props) => {
                 key: "cancel",
                 type: "button",
                 onClick: (e: any) => {
+                  if (!confirmCancelEnrollment(e.classTitle)) return;
                   EnrollmentAPI.DEnrollment({ params: { _id: e.enrollment } })
                     .then(() => {
-                      alert(SUCCESS_MESSAGE);
                       setIsLoadingCourseList(true);
                       setIsLoadingEnrolledCourseList(true);
                     })

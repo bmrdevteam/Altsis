@@ -1,5 +1,6 @@
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
+import { autoGrow } from "utils/autoGrow";
 import style from "style/pages/archive.module.scss";
 import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -188,27 +189,25 @@ const One = (props: Props) => {
       });
   };
 
-  const fieldInput = (label: string, index: number) => {
-    return (
+  const fieldInput = (label: string, index: number) => (
       <div className={style.field} key={index}>
         <div className={style.label}>{label}</div>
         <textarea
           defaultValue={archiveData?.[label] || ""}
           className={style.input}
-          rows={1}
+          rows={1} ref={autoGrow}
           disabled={!props.editable}
           onChange={
             props.editable
               ? (e: any) => {
-                  archiveDataRef.current[label] = e.target.value;
+                  autoGrow(e.target); archiveDataRef.current[label] = e.target.value;
                   checkForChanges();
                 }
               : undefined
           }
         />
       </div>
-    );
-  };
+  );
 
   const fieldFile = (label: string, index: number) => {
     if (props.editable) {

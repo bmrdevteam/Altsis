@@ -1,3 +1,4 @@
+import { confirmCancelEnrollment } from "../../confirmCancelEnrollment";
 /**
  * @file Mentoring Course View
  * @page 멘토링 수업 상세페이지
@@ -520,6 +521,7 @@ const CoursePid = (props: Props) => {
     });
 
     if (enrollmentsToRemove.length === 0) return;
+    if (!confirmCancelEnrollment(enrollmentsToRemove.length)) return;
     setRatio(0);
     setStatusPopupActive(true);
 

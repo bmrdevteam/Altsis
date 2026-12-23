@@ -2,6 +2,7 @@ import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import React, { useRef, useEffect, useMemo, useState } from "react";
+import { autoGrow } from "utils/autoGrow";
 import style from "style/pages/archive.module.scss";
 
 import Loading from "components/loading/Loading";
@@ -261,22 +262,20 @@ const ObjectView = (props: Props) => {
     return [...archiveListRef.current];
   };
 
-  const fieldInput = (aIdx: number, label: string, index: number) => {
-    return (
+  const fieldInput = (aIdx: number, label: string, index: number) => (
       <div className={style.field} key={index}>
         <div className={style.label}>{label}</div>
         <textarea
           defaultValue={archiveListRef.current[aIdx]?.[label] || ""}
           className={style.input}
-          rows={1}
+          rows={1} ref={autoGrow}
           onChange={(e: any) => {
-            archiveListRef.current[aIdx][label] = e.target.value;
+            autoGrow(e.target); archiveListRef.current[aIdx][label] = e.target.value;
             checkForChanges();
           }}
         />
       </div>
-    );
-  };
+  );
 
   const correntFormFileImage = /(jpeg|jpg|webp|png)$/;
   const correctFormFile =

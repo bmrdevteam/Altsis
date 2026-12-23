@@ -1,3 +1,4 @@
+import { confirmCancelEnrollment } from "../../confirmCancelEnrollment";
 /**
  * @file Enrolled Course List Page
  * @page 수업 - 수강 현황(탭)
@@ -134,13 +135,7 @@ const List = (props: Props) => {
                     round: true,
                   },
                   onClick: (e: any) => {
-                    if (
-                      window.confirm(
-                        `'${e.classTitle || e.name || "수업"}' 수강을 취소하시겠습니까?`
-                      ) !== true
-                    ) {
-                      return;
-                    }
+                    if (!confirmCancelEnrollment(e.classTitle || e.name)) return;
                     EnrollmentAPI.DEnrollment({ params: { _id: e._id } })
                       .then(() => {
                         alert(SUCCESS_MESSAGE);
