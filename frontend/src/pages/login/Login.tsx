@@ -28,6 +28,8 @@
  */
 
 import i18n from "i18n";
+import { setGuestAcademy } from "i18n/guestAcademy";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import Button from "components/button/Button";
@@ -59,6 +61,7 @@ const Login = () => {
    * the page id - to check which academy the user wants to login
    */
   const { pid } = useParams<"pid">();
+  useTranslation(); // 학원을 읽어 언어가 바뀌면 다시 그린다
   const [formData, setFormData] = useState<{}>({
     username: "",
     password: "",
@@ -115,6 +118,7 @@ const Login = () => {
       .then(({ academy }) => {
         setAcademyId(academy.academyId);
         setAcademyName(academy.academyName);
+        setGuestAcademy(academy);
         setCookie("academyId", academy.academyId, {
           path: "/",
           expires: date,

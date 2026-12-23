@@ -33,11 +33,11 @@ describe("보드 탭 키", () => {
     expect(boardTabOfHash("#%E0%A4%A")).toBeNull();
   });
 
-  test("보드 화면은 새 키, 수업 화면은 아직 옛 이름을 쓴다", () => {
+  test("보드 화면도 수업 화면도 탭 키를 쓴다", () => {
     expect(isBoardPath("/acad/school/boards/b1")).toBe(true);
     expect(isBoardPath("/acad/school/courses/mentoring/s1")).toBe(false);
     expect(boardTabNameAt("/acad/school/boards/b1", "chat")).toBe("chat");
-    expect(boardTabNameAt("/acad/school/courses/enrolled/e1", "chat")).toBe("채팅");
+    expect(boardTabNameAt("/acad/school/courses/enrolled/e1", "chat")).toBe("chat");
   });
 
   test("보드 탭 주소를 만든다", () => {
@@ -53,8 +53,10 @@ describe("보드 탭 키", () => {
     expect(isLegacyActivityHash("활동")).toBe(false);
   });
 
-  test("수업 화면에서는 옛 이름으로 탭을 가리킨다", () => {
-    expect(courseBoardTabName("activities")).toBe("활동");
-    expect(courseBoardTabName("chat")).toBe("채팅");
+  test("수업 화면에서도 탭 키로 탭을 가리키고, 옛 이름은 계속 같은 탭으로 읽힌다", () => {
+    expect(courseBoardTabName("activities")).toBe("activities");
+    expect(courseBoardTabName("chat")).toBe("chat");
+    expect(boardTabOf("활동")).toBe(courseBoardTabName("activities"));
+    expect(boardTabOf("채팅")).toBe(courseBoardTabName("chat"));
   });
 });

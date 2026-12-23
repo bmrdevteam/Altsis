@@ -183,7 +183,33 @@
     "empty": "표시할 목표 항목이 없습니다.",
     "shortcut": "바로가기 →",
     "hide": "사이드바에서 숨기기",
-    "show": "사이드바에 표시하기"
+    "show": "사이드바에 표시하기",
+    "item": {
+      "courses": "수강 과목",
+      "credits": "총 학점",
+      "max": "최대",
+      "min": "최소",
+      "slots": "주간 수업 시수",
+      "created": "개설 수업",
+      "mentoring": "담당 수업",
+      "students": "총 수강생",
+      "capacity": "총 정원",
+      "confirmed": "승인 완료",
+      "todos": "전체 할 일",
+      "form": "양식"
+    },
+    "unit": {
+      "courses": "{{n}}과목",
+      "credits": "{{n}}학점",
+      "slots": "{{n}}시수",
+      "count": "{{n}}개",
+      "people": "{{n}}명",
+      "entries": "{{n}}건"
+    },
+    "value": {
+      "filled": "입력됨",
+      "empty": "미입력"
+    }
   },
   "alterApps": {
     "openFailed": "앱을 열지 못했어요.",
@@ -367,7 +393,10 @@
     "viewEnrolled": "수강 현황 보기 설정",
     "viewCreated": "개설 수업 보기 설정",
     "viewMentoring": "담당 수업 보기 설정",
-    "pickDocType": "문서 종류 선택"
+    "pickDocType": "문서 종류 선택",
+    "tab": {
+      "schedule": "일정"
+    }
   },
   "classrooms": {
     "title": "강의실 현황",

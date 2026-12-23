@@ -126,7 +126,8 @@
     "inline": "인라인",
     "block": "블록",
     "editHint": "LaTeX 수식을 수정하세요.",
-    "hint": "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다."
+    "hint": "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다.",
+    "dblclickEdit": "더블클릭하여 편집"
   },
   "sc": {
     "heading": "제목 1~6",
@@ -297,7 +298,9 @@
     "resizeTitle": "드래그하거나 ↑/↓ 키로 높이 조절",
     "fullView": "캔버스 전체 보기",
     "closeEsc": "닫기 (ESC)",
-    "closeFullView": "전체 보기 닫기"
+    "closeFullView": "전체 보기 닫기",
+    "unknownError": "알 수 없는 오류",
+    "reportWithLine": "{{text}} · {{line}}번째 줄"
   },
   "cm": {
     "find": "찾기",

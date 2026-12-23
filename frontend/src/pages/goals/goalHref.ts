@@ -3,6 +3,12 @@
  *
  * 기록(archive) 카운트는 본인 Archive 기준이므로 역할과 무관하게 /myArchive 로 이동한다.
  */
+import { BOARD_LIST_TAB } from "pages/boards/boardListTabs";
+import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
+import { BOARD_TOTAL_ITEM_ID } from "utils/computeCourseSummaries";
+
+/** 보드 목록의 할 일 탭 */
+const BOARD_TODOS_PATH = `/boards#${BOARD_LIST_TAB.todos}`;
 
 export type TGoalSectionKey =
   | "enrolled"
@@ -20,13 +26,13 @@ export function hrefForGoalItem(params: {
   const { sectionKey, itemId, label, boardId } = params;
 
   if (sectionKey === "enrolled") {
-    return "/courses#수강 현황";
+    return courseListPath(COURSE_LIST_TAB.enrolled);
   }
   if (sectionKey === "created") {
-    return "/courses#개설 수업";
+    return courseListPath(COURSE_LIST_TAB.created);
   }
   if (sectionKey === "mentoring") {
-    return "/courses#담당 수업";
+    return courseListPath(COURSE_LIST_TAB.mentoring);
   }
   if (sectionKey === "archive") {
     const archiveLabel = itemId?.startsWith("archive:")
@@ -35,13 +41,13 @@ export function hrefForGoalItem(params: {
     return `/myArchive/${encodeURIComponent(archiveLabel)}`;
   }
   if (sectionKey === "board") {
-    if (itemId === "board:전체 할 일") {
-      return "/boards#할 일";
+    if (itemId === BOARD_TOTAL_ITEM_ID) {
+      return BOARD_TODOS_PATH;
     }
     if (boardId) {
       return `/boards/${boardId}`;
     }
-    return "/boards#할 일";
+    return BOARD_TODOS_PATH;
   }
   return "/goals";
 }
