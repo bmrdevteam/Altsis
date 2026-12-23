@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import style from "./style.module.scss";
 import { create } from "zustand";
@@ -195,7 +196,7 @@ const Event = ({
       <div className={style.title}>{data.title ?? i18n.t("common:cal.untitled")}</div>
       {data.location && <div className={style.room}>{data.location}</div>}
       {data.description && (
-        <div className={style.room}>{data.description}</div>
+        <div className={style.room}>{shownEventDescription(data)}</div>
       )}
     </div>
   );

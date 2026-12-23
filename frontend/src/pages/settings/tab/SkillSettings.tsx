@@ -385,7 +385,7 @@ const SkillSettings = () => {
             onChange={(e) => void importSkill(e)}
           />
         </div>
-        <p className={style.routine_help}>{i18n.t("settings:skill.perUser", { n: limits.perUser })}</p>
+        <p className={style.routine_help}>{i18n.t(limits.perUser === 1 ? "settings:skill.perUserOne" : "settings:skill.perUserMany", { n: limits.perUser })}</p>
       </div>
 
       <div className={style.alter_list_head}>

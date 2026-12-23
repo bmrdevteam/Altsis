@@ -66,7 +66,7 @@ export const validateFileCellUpload = (
   options: { accept?: TFileCellAccept; currentCount: number; maxFiles: number },
 ): string | null => {
   if (options.currentCount >= options.maxFiles) {
-    return i18n.t("editor:fileCell.maxFiles", { max: options.maxFiles });
+    return i18n.t(options.maxFiles === 1 ? "editor:fileCell.maxFilesOne" : "editor:fileCell.maxFilesMany", { max: options.maxFiles });
   }
   if (file.size > MAX_FILE_CELL_BYTES) {
     return i18n.t("editor:fileCell.tooBig", { name: file.name });

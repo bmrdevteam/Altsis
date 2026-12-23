@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { describeActivationResult } from "components/userActivation/userActivation";
 import { goalItemValue } from "pages/goals/goalItemLabel";
 import { emptyRequiredMessage } from "utils/syllabusRequired";
+import { avgOfFinalKey, avgOfKey, outOfKey, quizScoreKey, scoreCompactKey, scoreOfKey, starKey } from "pages/boards/altBoard/pointsKeys";
 
 /* 수가 끼는 영어 문구는 …One/…Many 두 키로 가른다. 한국어는 두 키가 같은 글자여야 한다(한국어 화면은 달라지지 않는다). */
 const NAMESPACES = ["admin", "alter", "boards", "common", "courses", "editor", "forms", "notice", "owner", "pages", "settings"];
@@ -53,5 +54,23 @@ describe("단수·복수 키(…One/…Many)", () => {
     expect(goalItemValue("1건")).toBe("1 entry");
     expect(emptyRequiredMessage(1)).toBe("Fill in the 1 required syllabus field.");
     expect(emptyRequiredMessage(0)).toBe("Fill in the 0 required syllabus fields.");
+  });
+
+  test("만점·상한이 1일 수 있는 문구: 한국어는 그대로, 영어는 1일 때 단수", async () => {
+    const score = (max: number) => i18n.t(scoreOfKey(max), { score: 1, max });
+    expect([score(1), score(10)]).toEqual(["1 / 1점", "1 / 10점"]);
+    expect(i18n.t(`forms:${quizScoreKey(1)}`, { score: 1, total: 1 })).toBe("점수: 1 / 1점");
+    expect(i18n.t(`forms:${starKey(1)}`, { n: 1 })).toBe("1점");
+    expect(i18n.t("editor:fileCell.maxFilesOne", { max: 1 })).toBe("최대 1개까지 첨부할 수 있습니다.");
+    await i18n.changeLanguage("en");
+    expect([score(1), score(10)]).toEqual(["1 / 1 pt", "1 / 10 pts"]);
+    expect(i18n.t(scoreCompactKey(1), { score: 0, max: 1 })).toBe("0/1 pt");
+    expect([i18n.t(outOfKey(1), { max: 1 }), i18n.t(outOfKey(5), { max: 5 })]).toEqual(["/ 1 pt", "/ 5 pts"]);
+    expect([i18n.t(avgOfKey(1), { max: 1 }), i18n.t(avgOfFinalKey("1"), { max: "1" })]).toEqual(["/ 1 pt average", "/ 1 pt average (confirmed)"]);
+    expect(i18n.t(`forms:${quizScoreKey(1)}`, { score: 1, total: 1 })).toBe("Score: 1 / 1 pt");
+    expect([i18n.t(`forms:${starKey(1)}`, { n: 1 }), i18n.t(`forms:${starKey(3)}`, { n: 3 })]).toEqual(["1 star", "3 stars"]);
+    expect(i18n.t("editor:fileCell.maxFilesOne", { max: 1 })).toBe("You can attach up to 1 file.");
+    expect(i18n.t("settings:skill.perUserOne", { n: 1 })).toBe("Each person can create up to 1 skill.");
+    expect(i18n.t("common:srv.BULK_APPROVE_MAX", { n: 1 })).toBe("Too many items at once. Maximum: 1.");
   });
 });

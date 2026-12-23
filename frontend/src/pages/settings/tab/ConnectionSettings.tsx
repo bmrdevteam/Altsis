@@ -122,7 +122,7 @@ const ConnectionSettings = () => {
     try {
       const room = Math.max(0, drive.fileLimit - drive.files.length);
       if (room === 0) {
-        setError(i18n.t("settings:conn.drive.full", { n: drive.fileLimit }));
+        setError(i18n.t(drive.fileLimit === 1 ? "settings:conn.drive.fullOne" : "settings:conn.drive.fullMany", { n: drive.fileLimit }));
         return;
       }
       const session = await AlterConnectionAPI.CGoogleDrivePicker();

@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { Dispatch, SetStateAction, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
+import { outOfKey, scoreCompactKey, scoreOfKey } from "./pointsKeys";
 import {
   TAltForm,
   TAltFormField,
@@ -91,7 +92,7 @@ const FieldAssessmentInline = ({
           .filter(Boolean);
         parts.push(labels.length ? labels.join(", ") : i18n.t("forms:grade.noLevel"));
       } else if (draft.score != null) {
-        parts.push(i18n.t("forms:grade.scoreOf", { score: draft.score, max: field.points || 0 }));
+        parts.push(i18n.t(scoreOfKey(field.points), { score: draft.score, max: field.points || 0 }));
       } else {
         parts.push(i18n.t("forms:grade.noScoreInput"));
       }
@@ -101,7 +102,7 @@ const FieldAssessmentInline = ({
     if (finalized) {
       const parts: string[] = [];
       if (savedGrade?.score != null && savedGrade?.max != null) {
-        parts.push(i18n.t("forms:grade.scoreCompact", { score: savedGrade.score, max: savedGrade.max }));
+        parts.push(i18n.t(scoreCompactKey(savedGrade.max), { score: savedGrade.score, max: savedGrade.max }));
       }
       if (savedGrade?.levelLabel) parts.push(savedGrade.levelLabel);
       if (savedGrade?.comment?.trim()) parts.push(i18n.t("forms:grade.hasComment"));
@@ -170,7 +171,7 @@ const FieldAssessmentInline = ({
               <div className={style.assessmentInlineResult}>
                 {savedGrade?.score != null && savedGrade?.max != null && (
                   <div className={style.assessmentInlineResultScore}>
-                    {i18n.t("forms:grade.scoreOf", { score: savedGrade.score, max: savedGrade.max })}
+                    {i18n.t(scoreOfKey(savedGrade.max), { score: savedGrade.score, max: savedGrade.max })}
                   </div>
                 )}
                 {savedGrade?.levelLabel &&
@@ -244,7 +245,7 @@ const FieldAssessmentInline = ({
                   }));
                 }}
               />
-              <span>{i18n.t("forms:grade.outOf", { max: field.points || 0 })}</span>
+              <span>{i18n.t(outOfKey(field.points), { max: field.points || 0 })}</span>
             </div>
           )}
 

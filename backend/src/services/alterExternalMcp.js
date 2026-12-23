@@ -202,7 +202,7 @@ export const addMcpServer = async ({ academyId, user, name, url, token }, deps =
     throw fail("INVALID_INPUT", 400, "이름은 영문 소문자로 시작하는 2~30자(영문 소문자·숫자·-)로 적어 주세요.");
   }
   const checked = checkPublicHttpsUrl(url);
-  if (checked.error) throw fail("INVALID_INPUT", 400, checked.error);
+  if (checked.error) throw Object.assign(fail("INVALID_INPUT", 400, checked.error), { sentence: checked.code });
   const rawToken = String(token || "").trim();
   if (rawToken.length > 2000) throw fail("INVALID_INPUT", 400, "토큰이 너무 깁니다.");
   if (rawToken && !(deps.key === undefined ? secretKey() : deps.key)) {
