@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import Button from "components/button/Button";
@@ -155,11 +156,11 @@ const Login = () => {
   const onLoginSubmit = async () => {
     try {
       if (userIdRef.current.trim() === "") {
-        alert("아이디를 입력해주세요");
+        alert(i18n.t("common:login.idRequired"));
         return;
       }
       if (passwordRef.current.trim() === "") {
-        alert("비밀번호를 입력해주세요");
+        alert(i18n.t("common:login.passwordRequired"));
         return;
       }
       await UserAPI.LoginLocal({
@@ -197,8 +198,8 @@ const Login = () => {
 
             <Input
               invalid={!userIdInputValid}
-              label="아이디"
-              placeholder="아이디 입력"
+              label={i18n.t("common:login.id")}
+              placeholder={i18n.t("common:login.idPlaceholder")}
               onChange={(e: any) => {
                 userIdRef.current = e.target.value;
               }}
@@ -207,8 +208,8 @@ const Login = () => {
             />
             <Input
               invalid={!passwordInputValid}
-              label="비밀번호"
-              placeholder="비밀번호 입력"
+              label={i18n.t("common:login.password")}
+              placeholder={i18n.t("common:login.passwordPlaceholder")}
               onChange={(e: any) => {
                 passwordRef.current = e.target.value;
               }}
@@ -232,11 +233,11 @@ const Login = () => {
                 navigate(`/${academyId}/reset-password`);
               }}
             >
-              비밀번호 찾기
+              {i18n.t("common:login.findPassword")}
             </button>
 
             <Button onClick={onLoginSubmit} style={{ borderRadius: "8px" }}>
-              로그인
+              {i18n.t("common:login.signIn")}
             </Button>
           </div>
           <div style={{ height: "8px" }}></div>
@@ -248,7 +249,7 @@ const Login = () => {
             }}
             style={{ borderRadius: "8px", height: "42px" }}
           >
-            다른 아카데미 선택
+            {i18n.t("common:login.otherAcademy")}
           </Button>
           <div style={{ height: "8px" }}></div>
           <GoogleLoginBtn academyId={academyId} />
@@ -259,8 +260,8 @@ const Login = () => {
             type="button"
             className={style.guide_link}
             onClick={() => navigate("/guide")}
-            title="Altsis 안내"
-            aria-label="Altsis 안내"
+            title={i18n.t("common:login.guide")}
+            aria-label={i18n.t("common:login.guide")}
           >
             <img src={altsisLogo} alt="" width={40} height={35} />
           </button>

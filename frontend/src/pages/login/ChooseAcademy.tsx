@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import { useCookies } from "react-cookie";
@@ -44,11 +45,11 @@ const ChooseAcademy = (props: Props) => {
     <div className={style.section}>
       <div className={style.container}>
         <div className={style.title}>Altsis</div>
-        <div className={style.subtitle}>입장하실 아카데미 아이디를 입력하세요.</div>
+        <div className={style.subtitle}>{i18n.t("common:login.chooseAcademy")}</div>
         <Input
           appearence="flat"
           type="text"
-          placeholder="아카데미 ID"
+          placeholder={i18n.t("common:login.academyId")}
           onChange={(e: any) => {
             formData.current.academyId = e.target.value;
           }}
@@ -71,7 +72,7 @@ const ChooseAcademy = (props: Props) => {
               });
           }}
         >
-          입장
+          {i18n.t("common:login.enter")}
         </Button>
       </div>
       <div className={style.container_logo}>
@@ -80,8 +81,8 @@ const ChooseAcademy = (props: Props) => {
             type="button"
             className={style.guide_link}
             onClick={() => navigate("/guide")}
-            title="Altsis 안내"
-            aria-label="Altsis 안내"
+            title={i18n.t("common:login.guide")}
+            aria-label={i18n.t("common:login.guide")}
           >
             <img src={altsisLogo} alt="" width={40} height={35} />
           </button>

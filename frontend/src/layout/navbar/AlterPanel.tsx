@@ -184,7 +184,7 @@ import {
   withOpenPopup,
   withScreenText,
 } from "utils/alterScreenText";
-import { SidebarData } from "layout/sidebar/SidebarData";
+import { SidebarData, navTKo } from "layout/sidebar/SidebarData";
 
 /** 기본 스냅샷 한도(50)를 넘길 때만 「데이터 확대」뱃지를 노출 */
 const DATA_EXPAND_BADGE_MIN_TOTAL =
@@ -255,7 +255,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [draft, setDraft] = useState("");
   const location = useLocation();
   // 화면 문맥을 등록하지 않은 화면의 이름(메뉴 이름, 없으면 본문 제목). 배지와 서버에 보내는 화면 이름에 쓴다(#806 #812).
-  const navItems = SidebarData(currentUser?.auth, currentRegistration?.role) || [];
+  const navItems = SidebarData(currentUser?.auth, currentRegistration?.role, navTKo) || []; // Alter에 보내는 화면 이름은 한국어
   const navName = navScreenName(location.pathname, navItems);
   const [headingName, setHeadingName] = useState("");
   useEffect(() => {
