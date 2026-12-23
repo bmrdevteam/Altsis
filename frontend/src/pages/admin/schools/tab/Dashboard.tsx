@@ -474,9 +474,9 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
           role="img"
           aria-label="카테고리별 저장 용량 비율"
         >
+          {/* 색은 아래 목록과 같은 순번으로 매긴다(0바이트 항목을 빼도 밀리지 않게, #2572) */}
           {stats
-            .filter((s) => s.totalSize > 0)
-            .map((stat, idx) => (
+            .map((stat, idx) => stat.totalSize > 0 && (
               <div
                 key={stat.name}
                 className={`${style.storageStackSegment} ${
@@ -682,7 +682,7 @@ const AIUsageSection = ({
                 <tr key={f.feature}>
                   <td>
                     <span className={style.aiTopName}>
-                      {aiFeatureLabel(f.feature)}
+                      {f.label || aiFeatureLabel(f.feature)}
                     </span>
                   </td>
                   <td>{formatNumber(f.requests)}</td>

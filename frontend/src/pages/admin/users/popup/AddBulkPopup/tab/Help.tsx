@@ -39,7 +39,7 @@ import Textarea from "components/textarea/Textarea";
 
 type Props = {};
 
-const description = `1. 양식을 다운받아 사용자 정보를 B1셀부터 입력합니다.
+const description = `1. 양식을 다운받아 첫 줄 머리글 아래 A2셀부터 사용자 정보를 입력합니다.
 * 필드 순서: ID, 이름, 비밀번호, 이메일, 구글 로그인 이메일, 전화번호 \n
 2. 각 필드는 다음 규칙을 따라야 합니다.
 2-1. ID(필수): 알파벳, 숫자로 이루어진 길이 4~20의 문자열

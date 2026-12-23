@@ -34,6 +34,7 @@ import { TSchool } from "types/schools";
 import { TSeason } from "types/seasons";
 import SchoolFeatureToggle from "./FeatureSettings";
 import style from "./goalForm.module.scss";
+import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 
 const SUCCESS_MESSAGE = "저장되었습니다.";
 
@@ -87,9 +88,9 @@ function GoalForm(props: Props) {
   } | null>(null);
   const dragFromRef = useRef<{ role: RoleKey; index: number } | null>(null);
 
-  useEffect(() => {
-    setDisplay(mergeGoalDisplay(props.schoolData.goalDisplay));
-  }, [props.schoolData.goalDisplay]);
+  useEffect(() => setDisplay(mergeGoalDisplay(props.schoolData.goalDisplay)), [props.schoolData.goalDisplay]);
+  // 저장하지 않은 채 다른 탭·화면으로 가면 묻는다(#2572).
+  useLeaveGuard(() => JSON.stringify(display) !== JSON.stringify(mergeGoalDisplay(props.schoolData.goalDisplay)), true, LEAVE_MESSAGE, leavesTab);
 
   // 학기 평가 라벨 + 학교 alt 양식 목록
   useEffect(() => {
@@ -241,34 +242,23 @@ function GoalForm(props: Props) {
     });
   };
 
+  // 묶음 스위치는 묶음만 켜고 끈다. 하나씩 골라 둔 항목은 그대로 둔다(#2572).
+  // 다만 묶음 안 항목이 모두 꺼진 채 묶음을 켜면(예전 방식으로 꺼 둔 묶음) 모두 켠다.
   const setSection = (role: RoleKey, key: string, checked: boolean) => {
     setDisplay((prev) => {
       const roleDisplay = { ...prev[role], [key]: checked } as any;
-      const sections = sectionsFor(role);
-      const section = sections.find((s) => s.key === key);
+      const section = sectionsFor(role).find((s) => s.key === key);
       const items: TGoalDisplayItems = { ...(roleDisplay.items || {}) };
-      if (section) {
-        for (const item of section.items) {
-          const prevPref = normalizeGoalItemPref(items[item.id]);
-          if (checked) {
-            if (prevPref.target != null && prevPref.target > 0) {
-              items[item.id] = { enabled: true, target: prevPref.target };
-            } else {
-              delete items[item.id];
-            }
-          } else {
-            items[item.id] = {
-              enabled: false,
-              target: prevPref.target ?? null,
-            };
-          }
+      const allOff = !!section?.items.length && section.items.every((item) => !normalizeGoalItemPref(items[item.id]).enabled);
+      if (checked && allOff) {
+        for (const item of section!.items) {
+          const target = normalizeGoalItemPref(items[item.id]).target;
+          if (target != null && target > 0) items[item.id] = { enabled: true, target };
+          else delete items[item.id];
         }
       }
       roleDisplay.items = items;
-      return {
-        ...prev,
-        [role]: withSyncedOrder(role, roleDisplay, prev),
-      };
+      return { ...prev, [role]: withSyncedOrder(role, roleDisplay, prev) };
     });
   };
 
@@ -648,6 +638,11 @@ function GoalForm(props: Props) {
       setSchoolData={(data) => props.setSchoolData(data)}
     >
       <div className={style.wrap}>
+        <div className={style.actions}>
+          <Button type="ghost" onClick={save} disabled={saving}>
+            {saving ? "저장 중…" : "저장"}
+          </Button>
+        </div>
         <p className={style.description}>
           역할별로 표시할 요약 항목을 켭니다. 목표 숫자를 넣으면 fill bar로
           표시됩니다. 아래 「사이드바 표시 순서」에서 켜진 항목의 배치를
@@ -659,11 +654,6 @@ function GoalForm(props: Props) {
           {renderRole("teacher", "교사", teacherSections)}
         </div>
 
-        <div className={style.actions}>
-          <Button type="ghost" onClick={save} disabled={saving}>
-            {saving ? "저장 중…" : "저장"}
-          </Button>
-        </div>
       </div>
     </SchoolFeatureToggle>
   );

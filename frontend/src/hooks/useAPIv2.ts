@@ -1453,13 +1453,8 @@ export default function useAPIv2() {
       formArchive: TSchoolFormArchive;
     };
   }) {
-    const { formArchive } = await database.U({
-      location: `schools/${props.params._id}/formArchive`,
-      data: props.data,
-    });
-    return {
-      formArchive: formArchive as TSchoolFormArchive,
-    };
+    const { formArchive, deletedFormArchive } = await database.U({ location: `schools/${props.params._id}/formArchive`, data: props.data });
+    return { formArchive: formArchive as TSchoolFormArchive, deletedFormArchive: deletedFormArchive as TDeletedSchoolFormArchive | undefined };
   }
 
   /**

@@ -37,9 +37,13 @@ export const setSeasonActivated = async (academyId, season, on) => {
  * @param {{ start?: string, end?: string }} period
  */
 export const setSeasonPeriod = async (academyId, season, period) => {
+  if (periodBackwards(period)) throw Object.assign(new Error("끝 날짜가 시작 날짜보다 앞섭니다."), { status: 400 });
   season.period = { start: period.start, end: period.end };
   season.markModified("period");
   await season.save();
   await Registration(academyId).updateMany({ season: season._id }, { period: season.period });
   return season;
 };
+
+/** 끝이 시작보다 앞서는 기간인가(#2567). 한쪽이 비면 묻지 않는다. "YYYY-MM-DD"는 글자 비교가 날짜 비교다. */
+export const periodBackwards = (period) => !!(period?.start && period?.end && String(period.end) < String(period.start));
