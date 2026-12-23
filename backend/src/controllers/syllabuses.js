@@ -39,6 +39,7 @@ import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
 import _ from "lodash";
+import { fail } from "../messages/sentences.js";
 
 const isFullyConfirmed = (syllabus) =>
   _.filter(syllabus.teachers, { confirmed: true }).length ===
@@ -193,7 +194,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ syllabus });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -231,7 +232,7 @@ export const findCourseTodos = async (req, res) => {
     return res.status(200).send({ items, count });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -316,7 +317,7 @@ export const find = async (req, res) => {
   } catch (err) {
     if (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   }
 };
@@ -418,7 +419,7 @@ export const confirm = async (req, res) => {
   } catch (err) {
     if (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   }
 };
@@ -526,7 +527,7 @@ export const cancelConfirm = async (req, res) => {
   } catch (err) {
     if (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   }
 };
@@ -764,7 +765,7 @@ export const updateV2 = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -954,7 +955,7 @@ export const updateSubject = async (req, res) => {
     return res.status(200).send({ syllabus, changes });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -997,7 +998,7 @@ export const hideFromCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1040,7 +1041,7 @@ export const showOnCalendar = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1119,7 +1120,7 @@ export const remove = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(err.status || 500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, err.status || 500, "serverError");
   }
 };
 
@@ -1171,7 +1172,7 @@ export const updateCoverImage = async (req, res) => {
       return res.status(200).send({ coverImage: syllabus.coverImage });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -1203,7 +1204,7 @@ export const deleteCoverImage = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1332,7 +1333,7 @@ export const createAltBoard = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1363,7 +1364,7 @@ export const findAltBoard = async (req, res) => {
     return res.status(200).send({ board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1461,7 +1462,7 @@ export const syncAltBoard = async (req, res) => {
     return res.status(200).send({ board, added, removed });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1513,9 +1514,7 @@ export const linkAltBoard = async (req, res) => {
     const syllabusSchool =
       syllabus.school?.toString?.() || String(syllabus.school);
     if (boardSchool !== syllabusSchool) {
-      return res.status(400).send({
-        message: "보드와 수업의 학교가 일치하지 않습니다.",
-      });
+      return fail(res, 400, "boardCourseSchoolMismatch");
     }
     if (
       board.syllabus &&
@@ -1626,7 +1625,7 @@ export const linkAltBoard = async (req, res) => {
     return res.status(200).send({ board, syllabus });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1651,9 +1650,7 @@ export const importEvaluationFromBoard = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
     if (!syllabus.altBoard) {
-      return res.status(400).send({
-        message: "수업에 연결된 보드가 없습니다.",
-      });
+      return fail(res, 400, "courseBoardMissing");
     }
 
     const userOid = req.user._id.toString();
@@ -1693,17 +1690,11 @@ export const importEvaluationFromBoard = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
     if (err.status === 400) {
-      return res.status(400).send({
-        message:
-          err.message === "FORM_BOARD_MISMATCH"
-            ? "선택한 양식이 이 수업 보드에 속하지 않습니다."
-            : err.message === "BOARD_REQUIRED"
-              ? "수업에 연결된 보드가 없습니다."
-              : err.message,
-      });
+      const kind = { FORM_BOARD_MISMATCH: "formNotInCourseBoard", BOARD_REQUIRED: "courseBoardMissing" }[err.message];
+      return kind ? fail(res, 400, kind) : res.status(400).send({ message: err.message });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1758,6 +1749,6 @@ export const importEvaluationFromCsvHandler = async (req, res) => {
     return res.status(200).send(result);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

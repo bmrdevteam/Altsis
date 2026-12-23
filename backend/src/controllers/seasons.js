@@ -56,7 +56,7 @@ import {
   syncRegistrationFormEvaluation,
   syncSeasonYearTerm,
 } from "../services/seasonFormValidation.js";
-import { fail, sentence } from "../messages/sentences.js";
+import { fail, sentence, bodyOf } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.SeasonAPI
@@ -746,7 +746,7 @@ export const updateCredits = async (req, res) => {
     logger.error(err.message);
     return res
       .status(err.status || 500)
-      .send(err.status ? { message: err.message } : sentence("serverError"));
+      .send(err.status ? bodyOf(err) : sentence("serverError"));
   }
 };
 
