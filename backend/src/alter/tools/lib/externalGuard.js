@@ -66,14 +66,32 @@ export const studentDataOutbound = (ctx, didNot) => {
   };
 };
 
+const squashText = (text) => String(text || "").replace(/\s+/g, "");
+/** 입력의 글 값(식별자 꼴 enum·id는 빼고)이 하나 이상 있고 모두 사용자 말에 들어 있는가. */
+export const wordsFromUser = (input, said) => {
+  const values = [];
+  const walk = (value) => {
+    if (typeof value === "string") values.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(input);
+  const texts = values.map(squashText).filter((text) => text.length >= 2 && !/^[a-z_]+$/.test(text) && !/^[0-9a-f]{24}$/i.test(text));
+  const heard = squashText(said);
+  return texts.length > 0 && texts.every((text) => heard.includes(text));
+};
+
 /**
  * 쓰기 카드를 만들기 전에 본다(writeConfirm.proposeWrite). 막으면 도구 결과를, 아니면 null을 돌려준다.
  * 이번 요청은 되묻기 답이면 처음 요청까지 합친 글(taskRequest)이다.
  */
-export const untrustedOnlyWrite = (ctx) => {
+export const untrustedOnlyWrite = (ctx, input = null) => {
   const facts = ctx?.turnFacts;
   if (facts?.untrustedRead !== true && facts?.externalRead !== true) return null;
   if (asksToAct(ctx.taskRequest) || asksToAct(ctx.userMessage)) return null;
+  // 쓰기에 넣은 글(대상 이름·덧붙일 문장)이 모두 사용자의 이번 말에 있으면 남의 글이 시킨 쓰기가 아니다.
+  // 바꾸라는 말 목록이 「허용해」(#2637)·「덧붙여」(#2680)·「완료로 표시해」(#2679)를 놓칠 때마다 막혔다.
+  if (wordsFromUser(input, `${ctx.taskRequest || ""} ${ctx.userMessage || ""}`)) return null;
   const external = facts.externalRead === true;
   const source = external ? "학교 밖에서 읽은 글(외부 도구·웹·구글)" : "다른 사람이 쓴 글(보드 글·양식 응답·기록·화면 글)";
   return {
