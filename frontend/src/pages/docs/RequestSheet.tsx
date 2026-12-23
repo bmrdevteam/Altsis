@@ -5,6 +5,7 @@ import { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { TIssueSettings } from "types/docIssues";
 import { TApprovalApprover } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import { PeoplePick, PersonPick } from "./docUi";
 import style from "./docIssue.module.scss";
 
@@ -91,12 +92,12 @@ const RequestSheet = ({ form, settings, registration, school, targetLabel, onClo
           onChange={(e) => setPurpose(e.target.value)}
         />
         {steps.map((s, i) => (
-          <PersonRow key={i} label={s.label}>
+          <PersonRow key={i} label={shownStepLabel(s.label)}>
             {s.mode === "fixed" ? (
               <div>{s.approver?.userName || ""}</div>
             ) : (
               <PersonPick
-                label={s.label}
+                label={shownStepLabel(s.label)}
                 value={picked[i]}
                 candidates={candidates}
                 onChange={(u) => setPicked((prev) => prev.map((p, j) => (j === i ? u : p)))}

@@ -40,6 +40,7 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   hideFieldLabelsOnPrint,
   sheetFieldLabelClass,
@@ -1674,7 +1675,7 @@ const AltSheetView = ({
               }`}
               style={{ fontSize: "10px", padding: "1px 5px" }}
             >
-              {s.label}
+              {shownStepLabel(s.label)}
               {s.approver ? `·${s.approver.userName}` : ""}
             </span>
           ))}
@@ -1688,7 +1689,7 @@ const AltSheetView = ({
             : status === "rejected"
               ? t("sheet.approval.rejected")
               : current
-                ? t("sheet.approval.waitingStep", { step: current.label })
+                ? t("sheet.approval.waitingStep", { step: shownStepLabel(current.label) })
                 : t("sheet.approval.waiting")}
         </span>
         {canCancelLastApproval(

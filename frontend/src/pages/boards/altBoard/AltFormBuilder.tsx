@@ -75,6 +75,7 @@ import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
 import { sanitizeApprovalGroups } from "utils/formApprovalGroup";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import ApprovalGroupSettings from "./ApprovalGroupSettings";
 import type { TApprovalCirculationMode } from "utils/approvalLine";
 import ApprovalCirculationPicker, {
@@ -2335,10 +2336,10 @@ const AltFormBuilder = ({
                     ariaLabel={
                       step.mode === "pick"
                         ? t("builder.approval.searchDefaultAria", {
-                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                            step: shownStepLabel(step.label) || t("builder.approval.stepNo", { n: si + 1 }),
                           })
                         : t("builder.approval.searchAria", {
-                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                            step: shownStepLabel(step.label) || t("builder.approval.stepNo", { n: si + 1 }),
                           })
                     }
                     onPick={(u) => {
