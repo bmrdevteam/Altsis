@@ -40,6 +40,18 @@ export const formatShortDate = (value: Date | string): string =>
 export const weekdayLabel = (day: number): string =>
   new Date(2023, 0, 1 + day).toLocaleDateString(intlLocale(), { weekday: "short" });
 
+/**
+ * 긴 날짜 글. parts로 어디까지 적을지 고른다.
+ * 한국어: 「2026년」「2026년 12월」「2026년 12월 23일」「2026년 12월 23일 수요일」「12월 23일 수요일」
+ */
+export const formatLongDate = (value: Date, parts: "y" | "ym" | "ymd" | "ymdw" | "mdw"): string =>
+  value.toLocaleDateString(intlLocale(), {
+    year: parts === "mdw" ? undefined : "numeric",
+    month: parts === "y" ? undefined : "long",
+    day: parts === "y" || parts === "ym" ? undefined : "numeric",
+    weekday: parts === "ymdw" || parts === "mdw" ? "long" : undefined,
+  });
+
 /** 연·월·일·요일 시:분 (예: 2026. 12. 23. (수) 오전 10:30) */
 export const formatDateTimeWithWeekday = (value: Date | string): string =>
   new Date(value).toLocaleString(intlLocale(), {

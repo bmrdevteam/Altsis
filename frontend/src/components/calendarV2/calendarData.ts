@@ -1,3 +1,4 @@
+import { formatLongDate } from "i18n/format";
 export type TDay = "일" | "월" | "화" | "수" | "목" | "금" | "토";
 export const DayList: TDay[] = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -110,14 +111,9 @@ export class DateItem {
     return new DateItem({ date });
   }
 
+  /** 날짜 글. 화면 언어를 따른다(한국어: 「2026년 12월 23일 수요일」). */
   formatText(opts: 1 | 2 | 3 | 4) {
-    if (opts === 1) return `${this.yyyy}년`;
-    if (opts === 2) return `${this.yyyy}년 ${this.mm}월`;
-    if (opts === 3) return `${this.yyyy}년 ${this.mm}월 ${this.dd}일`;
-    if (opts === 4)
-      return `${this.yyyy}년 ${this.mm}월 ${this.dd}일 ${
-        DayList[this._date.getDay()]
-      }요일`;
+    return formatLongDate(this._date, (["y", "ym", "ymd", "ymdw"] as const)[opts - 1]);
   }
 }
 

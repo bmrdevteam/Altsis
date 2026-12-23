@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import {
   DateItem,
@@ -33,25 +34,25 @@ const getSourceLink = (
   if (event.sourceType === "enrollment" && event.sourceId) {
     if (readOnly && event.syllabusId) {
       return {
-        label: "학습계획서 보기",
+        label: i18n.t("common:cal.pop.syllabus"),
         url: `/courses/mentoring/${event.syllabusId}`,
       };
     }
     const parts = event.sourceId.split("_");
     const enrollmentId = parts[1];
-    return { label: "수강 수업 보기", url: `/courses/enrolled/${enrollmentId}` };
+    return { label: i18n.t("common:cal.pop.enrolled"), url: `/courses/enrolled/${enrollmentId}` };
   }
   if (event.sourceType === "syllabus" && event.sourceId) {
     const parts = event.sourceId.split("_");
     const syllabusId = parts[1];
-    return { label: "담당 수업 보기", url: `/courses/mentoring/${syllabusId}` };
+    return { label: i18n.t("common:cal.pop.mentoring"), url: `/courses/mentoring/${syllabusId}` };
   }
   // Legacy support via `from` field
   if (event.from === "enrollments" && event.id) {
-    return { label: "수강 수업 보기", url: `/courses/enrolled/${event.id}` };
+    return { label: i18n.t("common:cal.pop.enrolled"), url: `/courses/enrolled/${event.id}` };
   }
   if (event.from === "mentorings" && event.id) {
-    return { label: "담당 수업 보기", url: `/courses/mentoring/${event.id}` };
+    return { label: i18n.t("common:cal.pop.mentoring"), url: `/courses/mentoring/${event.id}` };
   }
   return null;
 };
@@ -69,7 +70,7 @@ const Description = ({
   if (event.sourceType === "enrollment" || event.from === "enrollments") {
     return (
       <div className={style.description}>
-        {"수강 중인 수업입니다."}
+        {i18n.t("common:cal.pop.isEnrolled")}
         {sourceLink && (
           <div
             className={style.svg}
@@ -85,7 +86,7 @@ const Description = ({
   if (event.sourceType === "syllabus" || event.from === "mentorings") {
     return (
       <div className={style.description}>
-        {"담당 수업입니다."}
+        {i18n.t("common:cal.pop.isMentoring")}
         {sourceLink && (
           <div
             className={style.svg}
@@ -99,15 +100,15 @@ const Description = ({
   }
 
   if (event.sourceType === "memo") {
-    return <div className={style.description}>{"메모 일정입니다."}</div>;
+    return <div className={style.description}>{i18n.t("common:cal.pop.isMemo")}</div>;
   }
 
   if (event.from === "schoolCalendar") {
-    return <div className={style.description}>{"학교 캘린더 일정입니다."}</div>;
+    return <div className={style.description}>{i18n.t("common:cal.pop.isSchool")}</div>;
   }
 
   if (event.from === "personalCalendar") {
-    return <div className={style.description}>{"개인 캘린더 일정입니다."}</div>;
+    return <div className={style.description}>{i18n.t("common:cal.pop.isPersonal")}</div>;
   }
 
   return <></>;
@@ -147,8 +148,8 @@ const Index = (props: Props) => {
     if (action !== "delete" || !props.event.eventId || !props.onDelete) return;
     const message =
       applyTo === "this"
-        ? "이 날짜의 회차만 삭제할까요? 다른 회차는 그대로 남습니다."
-        : "반복 일정의 모든 회차를 삭제할까요?";
+        ? i18n.t("common:cal.pop.confirmDeleteThis")
+        : i18n.t("common:cal.pop.confirmDeleteSeries");
     if (!window.confirm(message)) return;
     props.onDelete(
       props.event.eventId,
@@ -191,14 +192,14 @@ const Index = (props: Props) => {
               }}
             >
               <Input
-                label="시작"
+                label={i18n.t("common:cal.form.start")}
                 type="text"
                 appearence="flat"
                 defaultValue={`${props.event.eventStartText || props.event.startTimeText}`}
                 disabled
               />
               <Input
-                label="종료"
+                label={i18n.t("common:cal.form.end")}
                 type="text"
                 appearence="flat"
                 defaultValue={`${props.event.eventEndText || props.event.endTimeText}`}
@@ -216,7 +217,7 @@ const Index = (props: Props) => {
             >
               <Input
                 type="text"
-                label="시간"
+                label={i18n.t("common:cal.pop.time")}
                 appearence="flat"
                 defaultValue={new DateItem({
                   text: props.event.startTimeText,
@@ -254,7 +255,7 @@ const Index = (props: Props) => {
               }}
             >
               <Input
-                label={props.event.type === "custom" ? "장소" : "강의실"}
+                label={props.event.type === "custom" ? i18n.t("common:cal.pop.place") : i18n.t("common:cal.pop.classroom")}
                 type="text"
                 appearence="flat"
                 defaultValue={props.event.location}
@@ -266,7 +267,7 @@ const Index = (props: Props) => {
           {props.event.description && (
             <div className={style.row}>
               <Textarea
-                label="설명"
+                label={i18n.t("common:cal.form.desc")}
                 rows={3}
                 defaultValue={props.event.description}
                 disabled
@@ -280,17 +281,17 @@ const Index = (props: Props) => {
         {canModify && pendingScope && (
           <div className={style.row} style={{ flexDirection: "column", alignItems: "stretch", gap: "8px", marginTop: "4px" }}>
             <div style={{ fontSize: "14px" }}>
-              반복 일정입니다. 어디에 {pendingScope === "edit" ? "수정을" : "삭제를"} 적용할까요?
+              {i18n.t(pendingScope === "edit" ? "common:cal.pop.scopeEdit" : "common:cal.pop.scopeDelete")}
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
               <Button type="ghost" onClick={() => setPendingScope(null)}>
-                취소
+                {i18n.t("common:cal.cancel")}
               </Button>
               <Button type="ghost" onClick={() => applyScope("series")}>
-                반복 전체
+                {i18n.t("common:cal.pop.series")}
               </Button>
               <Button type="ghost" onClick={() => applyScope("this")}>
-                이 날짜만
+                {i18n.t("common:cal.pop.thisOnly")}
               </Button>
             </div>
           </div>
@@ -314,7 +315,7 @@ const Index = (props: Props) => {
                 else props.onEdit(props.event);
               }}
             >
-              수정
+              {i18n.t("common:cal.edit")}
             </Button>
             <Button
               type="ghost"
@@ -324,13 +325,13 @@ const Index = (props: Props) => {
                   setPendingScope("delete");
                   return;
                 }
-                if (window.confirm("이 일정을 삭제하시겠습니까?")) {
+                if (window.confirm(i18n.t("common:cal.pop.confirmDelete"))) {
                   props.onDelete(props.event.eventId);
                 }
               }}
               style={{ color: "#ea4335" }}
             >
-              삭제
+              {i18n.t("common:cal.delete")}
             </Button>
           </div>
         )}

@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
@@ -168,10 +170,10 @@ const Index = (props: Props) => {
 
   const calendarOptions = () => {
     const options: { text: string; value: string }[] = [
-      { text: "개인 캘린더", value: "__personal" },
+      { text: i18n.t("common:cal.source.personalCalendar"), value: "__personal" },
     ];
     if (canManageSchool) {
-      options.push({ text: "학교 캘린더", value: "__school" });
+      options.push({ text: i18n.t("common:cal.source.schoolCalendar"), value: "__school" });
     }
     const schoolCalendars = canManageSchool
       ? userCalendars.filter((c) => c.scope === "school")
@@ -180,7 +182,7 @@ const Index = (props: Props) => {
       (c) => c.scope === "personal"
     );
     for (const cal of schoolCalendars) {
-      options.push({ text: `[학교] ${cal.name}`, value: cal._id });
+      options.push({ text: i18n.t("common:cal.form.schoolCal", { name: cal.name }), value: cal._id });
     }
     for (const cal of personalCalendars) {
       options.push({ text: cal.name, value: cal._id });
@@ -276,12 +278,12 @@ const Index = (props: Props) => {
       contentScroll
       title={
         props.mode !== "edit"
-          ? "일정 추가"
+          ? i18n.t("common:cal.addEvent")
           : props.occurrenceScope === "this"
-          ? "일정 수정 (이 날짜만)"
+          ? i18n.t("common:cal.form.editThis")
           : props.occurrenceScope === "series"
-          ? "일정 수정 (반복 전체)"
-          : "일정 수정"
+          ? i18n.t("common:cal.form.editSeries")
+          : i18n.t("common:cal.form.edit")
       }
       footer={
         <div className={style.footer}>
@@ -289,7 +291,7 @@ const Index = (props: Props) => {
             type="ghost"
             onClick={() => props.setPopupActive(false)}
           >
-            취소
+            {i18n.t("common:cal.cancel")}
           </Button>
           <Button
             type="ghost"
@@ -300,7 +302,7 @@ const Index = (props: Props) => {
               isRecurrenceEndDateInvalid || isEndBeforeStart
             }
           >
-            {props.mode === "edit" ? "수정" : "저장"}
+            {props.mode === "edit" ? i18n.t("common:cal.edit") : i18n.t("common:cal.save")}
           </Button>
         </div>
       }
@@ -308,19 +310,19 @@ const Index = (props: Props) => {
       <div className={style.content}>
         <div className={style.row}>
           <Input
-            label="제목"
+            label={i18n.t("common:cal.form.title")}
             type="text"
             required
             defaultValue={title}
             onChange={(e: any) => setTitle(e.target.value)}
-            placeholder="일정 제목을 입력하세요"
+            placeholder={i18n.t("common:cal.form.titlePlaceholder")}
           />
         </div>
 
         <div className={style.rowInline}>
           <div style={{ flex: 1 }}>
             <Select
-              label="캘린더"
+              label={i18n.t("common:cal.form.calendar")}
               options={calendarOptions()}
               defaultSelectedValue={selectedCalendar}
               onChange={(e: any) => handleCalendarChange(e)}
@@ -333,23 +335,23 @@ const Index = (props: Props) => {
               checked={isAllDay}
               onChange={(e) => setIsAllDay(e.target.checked)}
             />
-            종일
+            {i18n.t("common:cal.allDay")}
           </label>
         </div>
 
         {props.occurrenceScope === "this" ? (
           <div className={style.row} style={{ fontSize: "13px", color: "#666" }}>
-            반복 일정에서 이 날짜의 회차만 바꿉니다. 다른 회차는 그대로입니다.
+            {i18n.t("common:cal.form.thisOnlyNote")}
           </div>
         ) : (
         <div className={style.row}>
           <Select
-            label="반복"
+            label={i18n.t("common:cal.form.repeat")}
             options={[
-              { text: "반복 없음", value: "none" },
-              { text: "매일", value: "daily" },
-              { text: "매주", value: "weekly" },
-              { text: "매월", value: "monthly" },
+              { text: i18n.t("common:cal.form.repeatNone"), value: "none" },
+              { text: i18n.t("common:cal.form.daily"), value: "daily" },
+              { text: i18n.t("common:cal.form.weekly"), value: "weekly" },
+              { text: i18n.t("common:cal.form.monthly"), value: "monthly" },
             ]}
             defaultSelectedValue={recurrenceType}
             onChange={(e: any) => setRecurrenceType(e)}
@@ -360,10 +362,9 @@ const Index = (props: Props) => {
         {recurrenceType === "weekly" ? (
           <div className={style.dateGroup}>
             <div className={style.dateRow}>
-              <span className={style.dateLabel}>요일</span>
+              <span className={style.dateLabel}>{i18n.t("common:cal.form.weekday")}</span>
               <div className={style.dayOfWeekSelector}>
-                {["일", "월", "화", "수", "목", "금", "토"].map(
-                  (dayLabel, idx) => (
+                {[0, 1, 2, 3, 4, 5, 6].map(weekdayLabel).map((dayLabel, idx) => (
                     <button
                       key={idx}
                       type="button"
@@ -387,7 +388,7 @@ const Index = (props: Props) => {
             {!isAllDay && (
               <>
                 <div className={style.dateRow}>
-                  <span className={style.dateLabel}>시작</span>
+                  <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
                   <Input
                     type="time"
                     value={startTime}
@@ -395,7 +396,7 @@ const Index = (props: Props) => {
                   />
                 </div>
                 <div className={style.dateRow}>
-                  <span className={style.dateLabel}>종료</span>
+                  <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
                   <Input
                     type="time"
                     value={endTime}
@@ -408,7 +409,7 @@ const Index = (props: Props) => {
         ) : recurrenceType === "daily" ? (
           <div className={style.dateGroup}>
             <div className={style.dateRow}>
-              <span className={style.dateLabel}>시작</span>
+              <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
               <Input
                 type="date"
                 value={startDate}
@@ -423,7 +424,7 @@ const Index = (props: Props) => {
               )}
             </div>
             <div className={style.dateRow}>
-              <span className={style.dateLabel}>종료</span>
+              <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
               <Input
                 type="date"
                 value={endDate}
@@ -442,7 +443,7 @@ const Index = (props: Props) => {
         ) : (
           <div className={style.dateGroup}>
             <div className={style.dateRow}>
-              <span className={style.dateLabel}>시작</span>
+              <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
               <Input
                 type="date"
                 value={startDate}
@@ -457,7 +458,7 @@ const Index = (props: Props) => {
               )}
             </div>
             <div className={style.dateRow}>
-              <span className={style.dateLabel}>종료</span>
+              <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
               <Input
                 type="date"
                 value={endDate}
@@ -478,12 +479,12 @@ const Index = (props: Props) => {
           <>
             {recurrenceType === "weekly" && (
               <div className={style.row}>
-                <Input label="반복 시작일" type="date" value={startDate} onChange={(e: any) => moveStartDate(e.target.value)} />
+                <Input label={i18n.t("common:cal.form.repeatStart")} type="date" value={startDate} onChange={(e: any) => moveStartDate(e.target.value)} />
               </div>
             )}
             <div className={style.row}>
               <Input
-                label="반복 종료일"
+                label={i18n.t("common:cal.form.repeatEnd")}
                 type="date"
                 value={recurrenceEndDate}
                 onChange={(e: any) => setRecurrenceEndDate(e.target.value)}
@@ -501,7 +502,7 @@ const Index = (props: Props) => {
                   checked={scheduleStartEnabled}
                   onChange={(e) => setScheduleStartEnabled(e.target.checked)}
                 />
-                일정 시작 알림
+                {i18n.t("common:cal.form.startAlert")}
               </label>
             </div>
             <div className={style.rowInline}>
@@ -511,20 +512,20 @@ const Index = (props: Props) => {
                   checked={reminderEnabled}
                   onChange={(e) => setReminderEnabled(e.target.checked)}
                 />
-                리마인더
+                {i18n.t("common:cal.form.reminder")}
               </label>
               {reminderEnabled && (
                 <div style={{ flex: 1 }}>
                   <Select
                     options={[
                       {
-                        text: `기본 설정 (${defaultReminderMinutes}분 전)`,
+                        text: i18n.t("common:cal.form.defaultReminder", { n: defaultReminderMinutes }),
                         value: "default",
                       },
-                      { text: "15분 전", value: "15" },
-                      { text: "30분 전", value: "30" },
-                      { text: "1시간 전", value: "60" },
-                      { text: "1일 전", value: "1440" },
+                      { text: i18n.t("common:cal.form.before15"), value: "15" },
+                      { text: i18n.t("common:cal.form.before30"), value: "30" },
+                      { text: i18n.t("common:cal.form.before60"), value: "60" },
+                      { text: i18n.t("common:cal.form.before1440"), value: "1440" },
                     ]}
                     defaultSelectedValue={String(reminderMinutesBefore)}
                     onChange={(e: any) => {
@@ -545,14 +546,14 @@ const Index = (props: Props) => {
                     disabled={schoolEventOff}
                     onChange={(e) => setNotifySchool(e.target.checked)}
                   />
-                  학교 전체 알림
+                  {i18n.t("common:cal.form.schoolWide")}
                 </label>
                 <div
                   style={{ fontSize: 12, color: "var(--accent-3)", marginTop: 4, lineHeight: 1.4 }}
                 >
                   {schoolEventOff
-                    ? "학교에서 꺼짐"
-                    : "켜면 학교 구성원에게도 일정 시작·리마인더가 갈 수 있습니다. 각자 알림 설정을 따릅니다."}
+                    ? i18n.t("common:cal.form.schoolOff")
+                    : i18n.t("common:cal.form.schoolWideNote")}
                 </div>
               </div>
             )}
@@ -561,11 +562,11 @@ const Index = (props: Props) => {
 
         <div className={style.row}>
           <Textarea
-            label="설명"
+            label={i18n.t("common:cal.form.desc")}
             rows={2}
             defaultValue={description}
             onChange={(e: any) => setDescription(e.target.value)}
-            placeholder="일정 설명 (선택)"
+            placeholder={i18n.t("common:cal.form.descPlaceholder")}
           />
         </div>
       </div>

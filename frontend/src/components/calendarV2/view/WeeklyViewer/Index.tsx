@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import style from "./style.module.scss";
 import { create } from "zustand";
@@ -191,7 +192,7 @@ const Event = ({
         onClickEvent(data);
       }}
     >
-      <div className={style.title}>{data.title ?? "제목 없음"}</div>
+      <div className={style.title}>{data.title ?? i18n.t("common:cal.untitled")}</div>
       {data.location && <div className={style.room}>{data.location}</div>}
       {data.description && (
         <div className={style.room}>{data.description}</div>
@@ -553,7 +554,7 @@ function WeeklyView(props: Props) {
                 onClick={() => props.onClickEvent(span.event)}
               >
                 <div className={style.title}>
-                  {span.event.title ?? "제목 없음"}
+                  {span.event.title ?? i18n.t("common:cal.untitled")}
                 </div>
               </div>
             );

@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { TabItem } from "components/tab/tabItems";
 import Popup from "components/popup/Popup";
 import Tab from "components/tab/Tab";
 
@@ -26,20 +28,32 @@ const Index = (props: Props) => {
   const [isReloadRequired, setIsReloadRequired] = useState<boolean>(false);
 
   const isViewingOther = !!props.userId;
-  const courseItems: Record<string, JSX.Element> = {};
+  const courseItems: TabItem[] = [];
 
   if (currentRegistration?._id) {
     if (currentRegistration?.role === "teacher" || isViewingOther) {
-      courseItems["담당 수업"] = (
+      courseItems.push({
+        key: "tabMentoring",
+        label: i18n.t("common:cal.set.tabMentoring"),
+        element: (
         <MentoringCourseTab setIsReloadRequired={setIsReloadRequired} userId={props.userId} />
-      );
-      courseItems["수강 현황"] = (
+        ),
+      });
+      courseItems.push({
+        key: "tabEnrollStatus",
+        label: i18n.t("common:cal.set.tabEnrollStatus"),
+        element: (
         <EnrolledCourseTab setIsReloadRequired={setIsReloadRequired} userId={props.userId} />
-      );
+        ),
+      });
     } else {
-      courseItems["수강 중인 수업"] = (
+      courseItems.push({
+        key: "tabEnrolled",
+        label: i18n.t("common:cal.set.tabEnrolled"),
+        element: (
         <EnrolledCourseTab setIsReloadRequired={setIsReloadRequired} userId={props.userId} />
-      );
+        ),
+      });
     }
   }
 
@@ -58,13 +72,16 @@ const Index = (props: Props) => {
         maxWidth: "100%",
       }}
       closeBtn
-      title={"캘린더 설정"}
+      title={i18n.t("common:cal.set.title")}
       contentScroll
     >
       <Tab
         dontUsePaths
-        items={{
-          캘린더: (
+        items={[
+          {
+            key: "calendar",
+            label: i18n.t("common:cal.set.tabCalendar"),
+            element: (
             <CalendarTab
               onVisibilityChange={props.onVisibilityChange}
               onSettingsChange={props.onSettingsChange}
@@ -72,9 +89,10 @@ const Index = (props: Props) => {
               isViewingOther={isViewingOther}
               userId={props.userId}
             />
-          ),
+            ),
+          },
           ...courseItems,
-        }}
+        ]}
         align={"flex-start"}
       />
     </Popup>
