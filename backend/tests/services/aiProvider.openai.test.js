@@ -6,6 +6,9 @@ import {
   openaiBodyForUnsupportedParams,
   generateText,
   resetOpenAINoneReasoningEffortCache,
+  AI_PROVIDERS,
+  resolveModel,
+  pickPreferredModel,
 } from "../../src/services/aiProvider.js";
 
 const SAMPLE_TOOL = {
@@ -333,5 +336,20 @@ describe("openai GPT-5 / o-series Chat Completions params", () => {
         { status: 401, apiMessage: "invalid api key" }
       )
     ).toBeNull();
+  });
+});
+
+describe("OpenAI default model", () => {
+  test("defaults to gpt-6-luna when no model is saved", () => {
+    expect(AI_PROVIDERS.openai.defaultModel).toBe("gpt-6-luna");
+    expect(resolveModel("openai", "")).toBe("gpt-6-luna");
+    expect(resolveModel("openai", "gpt-4o")).toBe("gpt-4o");
+  });
+
+  test("suggests gpt-6-luna from the key's list, else falls back", () => {
+    const list = (...names) => names.map((name) => ({ name }));
+    expect(pickPreferredModel(list("gpt-4o", "gpt-4o-mini", "gpt-6-luna"))).toBe("gpt-6-luna");
+    expect(pickPreferredModel(list("gpt-4o", "gpt-4o-mini", "gpt-6-luna"), "gpt-4o")).toBe("gpt-4o");
+    expect(pickPreferredModel(list("gpt-4o", "gpt-4o-mini"))).toBe("gpt-4o-mini");
   });
 });
