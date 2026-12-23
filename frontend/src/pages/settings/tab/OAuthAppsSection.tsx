@@ -2,6 +2,7 @@
  * 설정 「AI 앱 연결」의 연결된 앱: Claude·ChatGPT 같은 앱에서 Altsis 로그인으로 연결한 목록과 끊기.
  * 토큰은 화면에 오지 않는다. 끊으면 그 앱의 접근·리프레시 토큰이 함께 끊긴다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import useOAuthAppsAPI from "hooks/useOAuthAppsAPI";
@@ -27,20 +28,20 @@ const OAuthAppsSection = ({ endpoint }: { endpoint: string }) => {
   };
 
   useEffect(() => {
-    load().catch((err) => setMessage(errorMessage(err, "연결된 앱을 불러오지 못했습니다.")));
+    load().catch((err) => setMessage(errorMessage(err, i18n.t("settings:oauth.loadFailed"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const disconnect = async (app: TAlterOAuthApp) => {
-    if (!window.confirm(`'${app.name}' 연결을 끊을까요? 그 앱은 다시 로그인해야 쓸 수 있습니다.`)) return;
+    if (!window.confirm(i18n.t("settings:oauth.confirmOff", { name: app.name }))) return;
     setBusy(true);
     setMessage("");
     try {
       await DOAuthApp(app._id);
-      setMessage("연결을 끊었습니다.");
+      setMessage(i18n.t("settings:oauth.off"));
       await load();
     } catch (err) {
-      setMessage(errorMessage(err, "연결을 끊지 못했습니다."));
+      setMessage(errorMessage(err, i18n.t("settings:conn.disconnectFailed")));
     } finally {
       setBusy(false);
     }
@@ -49,18 +50,16 @@ const OAuthAppsSection = ({ endpoint }: { endpoint: string }) => {
   const live = apps.filter((app) => app.active).length;
 
   return (
-    <section aria-label="연결된 앱">
+    <section aria-label={i18n.t("settings:oauth.apps")}>
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>앱에서 로그인으로 연결</div>
+        <div className={style.container_subtitle}>{i18n.t("settings:oauth.byLogin")}</div>
         <p className={style.routine_help}>
-          Claude 앱(커스텀 커넥터)이나 ChatGPT에 아래 주소만 넣으면, 앱이 Altsis 로그인·동의 화면을
-          띄웁니다. 토큰을 옮겨 적지 않아도 됩니다. 연결은 {limits.grantDays}일 동안 유지되고, 그 뒤에는
-          다시 허용해야 합니다.
+          {i18n.t("settings:oauth.help", { days: limits.grantDays })}
         </p>
         <code className={style.mcp_code}>{endpoint}</code>
       </div>
       <div className={style.alter_list_head}>
-        <span className={style.alter_list_title}>연결된 앱</span>
+        <span className={style.alter_list_title}>{i18n.t("settings:oauth.apps")}</span>
         <span className={style.alter_count}>
           {live}/{limits.perUser}
         </span>
@@ -70,8 +69,8 @@ const OAuthAppsSection = ({ endpoint }: { endpoint: string }) => {
           {message}
         </p>
       ) : null}
-      {loaded && apps.length === 0 ? <p className={style.alter_empty}>아직 연결한 앱이 없습니다.</p> : null}
-      <ul className={style.memory_list} aria-label="연결된 AI 앱">
+      {loaded && apps.length === 0 ? <p className={style.alter_empty}>{i18n.t("settings:oauth.empty")}</p> : null}
+      <ul className={style.memory_list} aria-label={i18n.t("settings:oauth.listAria")}>
         {apps.map((app) => (
           <li
             key={app._id}
@@ -91,9 +90,9 @@ const OAuthAppsSection = ({ endpoint }: { endpoint: string }) => {
                   className={style.btn_danger}
                   onClick={() => void disconnect(app)}
                   disabled={busy}
-                  aria-label={`끊기: ${app.name}`}
+                  aria-label={i18n.t("settings:oauth.offAria", { name: app.name })}
                 >
-                  끊기
+                  {i18n.t("settings:oauth.offBtn")}
                 </button>
               </div>
             ) : null}

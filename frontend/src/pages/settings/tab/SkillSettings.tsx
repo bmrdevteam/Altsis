@@ -3,6 +3,7 @@
  * 학교는 지금 학기로 정한다. 다른 선생님이 공유한 스킬은 읽기만 하고 쓸 수 있다.
  */
 
+import i18n from "i18n";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -35,7 +36,7 @@ import useDraftSwitch from "hooks/useDraftSwitch";
 const errorMessage = (err: any, fallback: string) =>
   err?.response?.data?.message || err?.message || fallback;
 
-const warningNotice = "숨은 지시로 보이는 말이 있어 목록에 표시했습니다. 읽어 보고 필요하면 고치세요.";
+const warningNotice = () => i18n.t("settings:skill.warningNotice");
 
 const SkillSettings = () => {
   const { currentUser, currentRegistration, currentSeason } = useAuth();
@@ -83,7 +84,7 @@ const SkillSettings = () => {
       .catch((err) => {
         if (cancelled) return;
         if (err?.response?.status === 403) setDenied(true);
-        else setError(errorMessage(err, "스킬을 불러오지 못했습니다."));
+        else setError(errorMessage(err, i18n.t("settings:skill.loadFailed")));
       });
     return () => {
       cancelled = true;
@@ -125,7 +126,7 @@ const SkillSettings = () => {
     try {
       await load();
     } catch {
-      setError("목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요.");
+      setError(i18n.t("settings:act.reloadFailed"));
     } finally {
       setBusy(false);
     }
@@ -137,7 +138,7 @@ const SkillSettings = () => {
       fail(problem);
       return;
     }
-    const saved = editing ? "스킬을 고쳤습니다." : "스킬을 만들었습니다.";
+    const saved = editing ? i18n.t("settings:skill.updated") : i18n.t("settings:skill.created");
     void run(
       async () => {
         const { skill } = editing
@@ -149,36 +150,34 @@ const SkillSettings = () => {
         reset();
         return skill;
       },
-      (skill) => (skill?.warnings?.length ? `${saved} ${warningNotice}` : saved),
-      "저장하지 못했습니다."
+      (skill) => (skill?.warnings?.length ? `${saved} ${warningNotice()}` : saved),
+      i18n.t("settings:act.saveFailed")
     );
   };
 
   const remove = (skill: TAlterCustomSkill) => {
-    if (!window.confirm(`'${skill.name}' 스킬을 지울까요?`)) return;
+    if (!window.confirm(i18n.t("settings:skill.confirmErase", { name: skill.name }))) return;
     void run(
       async () => {
         await AlterSkillAPI.DAlterSkill({ params: { id: skill._id }, query: { season: seasonId } });
         if (editing === skill._id) reset();
       },
-      "스킬을 지웠습니다.",
-      "지우지 못했습니다."
+      i18n.t("settings:skill.erased"),
+      i18n.t("settings:act.eraseFailed")
     );
   };
 
   const promote = (skill: TAlterCustomSkill) => {
-    if (!window.confirm(`'${skill.name}' 스킬을 학교 공식 스킬로 올릴까요?`)) return;
+    if (!window.confirm(i18n.t("settings:skill.confirmPromote", { name: skill.name }))) return;
     void run(
       () => AlterSkillAPI.CAlterSkillPromote({ params: { id: skill._id }, data: { season: seasonId } }),
-      "학교 공식 스킬로 올렸습니다.",
-      "올리지 못했습니다."
+      i18n.t("settings:skill.promoted"),
+      i18n.t("settings:skill.promoteFailed")
     );
   };
 
   const revert = (skill: TAlterCustomSkill, version: TAlterCustomSkillVersion) => {
-    if (!window.confirm(`'${skill.name}' 스킬을 이 판으로 되돌릴까요? 지금 내용은 이전 판으로 남습니다.`)) {
-      return;
-    }
+    if (!window.confirm(i18n.t("settings:skill.confirmRevert", { name: skill.name }))) return;
     void run(
       async () => {
         const { skill: back } = await AlterSkillAPI.CAlterSkillRevert({
@@ -188,8 +187,8 @@ const SkillSettings = () => {
         if (editing === skill._id) reset();
         return back;
       },
-      (back) => (back?.warnings?.length ? `이전 판으로 되돌렸습니다. ${warningNotice}` : "이전 판으로 되돌렸습니다."),
-      "되돌리지 못했습니다."
+      (back) => (back?.warnings?.length ? `${i18n.t("settings:skill.reverted")} ${warningNotice()}` : i18n.t("settings:skill.reverted")),
+      i18n.t("settings:skill.revertFailed")
     );
   };
 
@@ -219,18 +218,18 @@ const SkillSettings = () => {
     event.target.value = "";
     if (!file) return;
     if (file.size > SKILL_IMPORT_MAX_BYTES) {
-      fail("파일이 너무 큽니다.");
+      fail(i18n.t("settings:skill.fileTooBig"));
       return;
     }
     const hasDraft = !editing && (form.name.trim() || form.prompt.trim());
-    if (hasDraft && !window.confirm("새 스킬 칸에 쓰던 내용을 가져온 스킬로 바꿀까요?")) return;
+    if (hasDraft && !window.confirm(i18n.t("settings:skill.confirmReplaceDraft"))) return;
     setError("");
     setNotice("");
     let text = "";
     try {
       text = await file.text();
     } catch {
-      setError("파일을 읽지 못했습니다.");
+      setError(i18n.t("settings:skill.readFailed"));
       return;
     }
     const result = parseSkillImport(
@@ -246,18 +245,18 @@ const SkillSettings = () => {
     setVisibility("personal");
     setForm(result.form);
     setNotice(
-      `새 스킬 칸에 「${result.form.name}」 스킬을 채웠습니다. 절차를 읽어 보고 저장하세요.` +
+      i18n.t("settings:skill.imported", { name: result.form.name }) +
         (result.droppedTools
-          ? ` 이 학교에서 쓸 수 없거나 상한을 넘는 도구 ${result.droppedTools}개는 뺐습니다.`
+          ? ` ${i18n.t("settings:skill.importDropped", { n: result.droppedTools })}`
           : "") +
-        (result.tooLong ? " 글자 수가 넘는 칸이 있어 줄여야 저장됩니다." : "")
+        (result.tooLong ? ` ${i18n.t("settings:skill.importTooLong")}` : "")
     );
   };
 
   if (!allowed) {
     return (
       <div className={style.settings_container}>
-        <p className={style.alter_empty}>Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.</p>
+        <p className={style.alter_empty}>{i18n.t("settings:skill.staffOnly")}</p>
       </div>
     );
   }
@@ -265,7 +264,7 @@ const SkillSettings = () => {
   if (!seasonId) {
     return (
       <div className={style.settings_container}>
-        <p className={style.alter_empty}>위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.</p>
+        <p className={style.alter_empty}>{i18n.t("settings:skill.pickSeason")}</p>
       </div>
     );
   }
@@ -275,9 +274,7 @@ const SkillSettings = () => {
   return (
     <div className={style.settings_container}>
       <p className={style.alter_intro}>
-        자주 하는 일을 절차로 적어 두면 Alter 입력창 위 「내 스킬」에서 골라 실행합니다. 스킬은
-        고른 읽기 도구만 쓰고, 저장·제출은 하지 않습니다. 공유한 스킬은 이 학교 선생님이 함께
-        쓰고, 학교 관리자가 학교 공식 스킬로 올릴 수 있습니다. 연락처는 적지 마세요.
+        {i18n.t("settings:skill.intro")}
       </p>
       {error ? (
         <p className={style.routine_error} role="alert">
@@ -291,42 +288,42 @@ const SkillSettings = () => {
       ) : null}
 
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>{editing ? "스킬 고치기" : "새 스킬"}</div>
+        <div className={style.container_subtitle}>{editing ? i18n.t("settings:skill.editTitle") : i18n.t("settings:skill.newTitle")}</div>
         <label className={style.routine_label}>
-          이름
+          {i18n.t("settings:skill.name")}
           <input
             value={form.name}
             maxLength={limits.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="주간 정리"
+            placeholder={i18n.t("settings:skill.namePlaceholder")}
           />
         </label>
         <label className={style.routine_label}>
-          쓰는 때 (선택)
+          {i18n.t("settings:skill.when")}
           <input
             value={form.when}
             maxLength={limits.when}
             onChange={(e) => setForm({ ...form, when: e.target.value })}
-            placeholder="금요일 오후, 다음 주 준비할 때"
+            placeholder={i18n.t("settings:skill.whenPlaceholder")}
           />
         </label>
         <label className={style.routine_label}>
-          절차
+          {i18n.t("settings:skill.procedure")}
           <textarea
             aria-describedby="skill-prompt-count"
             value={form.prompt}
             maxLength={limits.prompt}
             onChange={(e) => setForm({ ...form, prompt: e.target.value })}
-            placeholder={"1. 이번 주 할 일을 본다.\n2. 학교 일정을 본다.\n3. 날짜순으로 정리한다."}
+            placeholder={i18n.t("settings:skill.procedurePlaceholder")}
             rows={6}
           />
         </label>
         <p id="skill-prompt-count" className={style.routine_help}>
-          {form.prompt.length}/{limits.prompt}자
+          {i18n.t("settings:skill.promptCount", { len: form.prompt.length, max: limits.prompt })}
         </p>
         <div className={style.routine_label}>
           <span id="skill-tools-label">
-            쓸 도구 ({form.tools.length}/{limits.tools})
+            {i18n.t("settings:skill.toolsLabel", { n: form.tools.length, max: limits.tools })}
           </span>
           <div className={style.skill_tools} role="group" aria-labelledby="skill-tools-label">
             {tools.map((tool) => (
@@ -346,7 +343,7 @@ const SkillSettings = () => {
         </div>
         {!editing ? (
           <label className={style.routine_label}>
-            공개 범위
+            {i18n.t("settings:skill.visibilityLabel")}
             <select
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as TAlterCustomSkillVisibility)}
@@ -361,11 +358,11 @@ const SkillSettings = () => {
         ) : null}
         <div className={style.routine_actions}>
           <button type="button" className={style.btn_primary} onClick={save} disabled={busy}>
-            저장
+            {i18n.t("settings:act.save")}
           </button>
           {editing ? (
             <button type="button" onClick={reset}>
-              취소
+              {i18n.t("settings:act.cancel")}
             </button>
           ) : (
             <button
@@ -373,7 +370,7 @@ const SkillSettings = () => {
               onClick={() => importInput.current?.click()}
               disabled={busy || tools.length === 0}
             >
-              파일에서 가져오기
+              {i18n.t("settings:skill.import")}
             </button>
           )}
           <input
@@ -381,19 +378,19 @@ const SkillSettings = () => {
             type="file"
             accept="application/json,.json"
             hidden
-            aria-label="스킬 파일"
+            aria-label={i18n.t("settings:skill.fileAria")}
             onChange={(e) => void importSkill(e)}
           />
         </div>
-        <p className={style.routine_help}>스킬은 한 사람당 {limits.perUser}개까지 만들 수 있습니다.</p>
+        <p className={style.routine_help}>{i18n.t("settings:skill.perUser", { n: limits.perUser })}</p>
       </div>
 
       <div className={style.alter_list_head}>
-        <span className={style.alter_list_title}>스킬 목록</span>
+        <span className={style.alter_list_title}>{i18n.t("settings:skill.list")}</span>
         <span className={style.alter_count}>{skills.length}</span>
       </div>
-      {skills.length === 0 ? <p className={style.alter_empty}>아직 스킬이 없습니다.</p> : null}
-      <ul className={style.memory_list} aria-label="Alter 스킬">
+      {skills.length === 0 ? <p className={style.alter_empty}>{i18n.t("settings:skill.empty")}</p> : null}
+      <ul className={style.memory_list} aria-label={i18n.t("settings:skill.listAria")}>
         {skills.map((skill) => (
           <li
             key={skill._id}
@@ -407,18 +404,18 @@ const SkillSettings = () => {
             </div>
             {skill.when ? <p className={style.alter_meta}>{skill.when}</p> : null}
             {skill.mine || skill.ownerName ? (
-              <p className={style.alter_meta}>{skill.mine ? "내가 만듦" : skill.ownerName}</p>
+              <p className={style.alter_meta}>{skill.mine ? i18n.t("settings:skill.mine") : skill.ownerName}</p>
             ) : null}
             {skill.tools.length ? (
-              <ul className={style.alter_chips} aria-label={`${skill.name} 도구`}>
+              <ul className={style.alter_chips} aria-label={i18n.t("settings:skill.toolsAria", { name: skill.name })}>
                 {skill.tools.map((name) => (
                   <li key={name}>{toolLabel(name)}</li>
                 ))}
               </ul>
             ) : null}
             {skill.warnings?.length ? (
-              <div className={style.routine_notice} role="note" aria-label={`${skill.name} 확인해 볼 말`}>
-                <strong>확인해 볼 말</strong>
+              <div className={style.routine_notice} role="note" aria-label={i18n.t("settings:skill.warningsAria", { name: skill.name })}>
+                <strong>{i18n.t("settings:skill.warnings")}</strong>
                 <ul>
                   {skill.warnings.map((warning) => (
                     <li key={warning.code}>
@@ -430,8 +427,8 @@ const SkillSettings = () => {
             ) : null}
             {skill.canEdit && skill.versions?.length ? (
               <details className={style.alter_meta}>
-                <summary>이전 판 {skill.versions.length}개</summary>
-                <ul aria-label={`${skill.name} 이전 판`}>
+                <summary>{i18n.t("settings:skill.versions", { n: skill.versions.length })}</summary>
+                <ul aria-label={i18n.t("settings:skill.versionsAria", { name: skill.name })}>
                   {skill.versions.map((version) => (
                     <li key={version._id}>
                       <div>{skillVersionTitle(version)}</div>
@@ -442,12 +439,12 @@ const SkillSettings = () => {
                       </ul>
                       {version.prompt !== skill.prompt ? (
                         <details>
-                          <summary>절차 비교</summary>
-                          <pre aria-label="절차 비교">
+                          <summary>{i18n.t("settings:skill.compare")}</summary>
+                          <pre aria-label={i18n.t("settings:skill.compare")}>
                             {skillLineDiff(version.prompt, skill.prompt)
                               .map(
                                 (line) =>
-                                  `${line.kind === "old" ? "− 이 판" : line.kind === "now" ? "+ 지금" : "  같음"} │ ${line.text}`
+                                  `${i18n.t(`settings:skill.diff.${line.kind}` as const)} │ ${line.text}`
                               )
                               .join("\n")}
                           </pre>
@@ -457,9 +454,9 @@ const SkillSettings = () => {
                         type="button"
                         onClick={() => revert(skill, version)}
                         disabled={busy}
-                        aria-label={`이 판으로 되돌리기: ${skillVersionTitle(version)}`}
+                        aria-label={i18n.t("settings:skill.revertAria", { title: skillVersionTitle(version) })}
                       >
-                        이 판으로 되돌리기
+                        {i18n.t("settings:skill.revert")}
                       </button>
                     </li>
                   ))}
@@ -473,25 +470,25 @@ const SkillSettings = () => {
                     type="button"
                     onClick={() => startEdit(skill)}
                     disabled={busy}
-                    aria-label={`고치기: ${skill.name}`}
+                    aria-label={i18n.t("settings:act.fixAria", { name: skill.name })}
                   >
-                    고치기
+                    {i18n.t("settings:act.fix")}
                   </button>
                   <button
                     type="button"
                     onClick={() => exportSkill(skill)}
-                    aria-label={`내보내기: ${skill.name}`}
+                    aria-label={i18n.t("settings:skill.exportAria", { name: skill.name })}
                   >
-                    내보내기
+                    {i18n.t("settings:skill.export")}
                   </button>
                   <button
                     type="button"
                     className={style.btn_danger}
                     onClick={() => remove(skill)}
                     disabled={busy}
-                    aria-label={`지우기: ${skill.name}`}
+                    aria-label={i18n.t("settings:act.eraseAria", { name: skill.name })}
                   >
-                    지우기
+                    {i18n.t("settings:act.erase")}
                   </button>
                 </>
               ) : null}
@@ -500,9 +497,9 @@ const SkillSettings = () => {
                   type="button"
                   onClick={() => promote(skill)}
                   disabled={busy}
-                  aria-label={`학교 공식으로 올리기: ${skill.name}`}
+                  aria-label={i18n.t("settings:skill.promoteAria", { name: skill.name })}
                 >
-                  학교 공식으로 올리기
+                  {i18n.t("settings:skill.promote")}
                 </button>
               ) : null}
             </div>

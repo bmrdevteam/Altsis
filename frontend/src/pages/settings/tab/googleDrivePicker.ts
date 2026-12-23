@@ -2,6 +2,7 @@
  * 구글 파일 고르기 창(Google Picker). 사용자가 고른 파일에만 이 앱의 drive.file 권한이 생긴다.
  * 스크립트는 처음 열 때 한 번만 불러온다.
  */
+import i18n from "i18n";
 import { TGoogleDrivePicker } from "types/alterConnections";
 
 const SCRIPT_ID = "googlePickerScript";
@@ -26,10 +27,10 @@ const loadPickerLibrary = (): Promise<void> => {
     const ready = () => {
       const gapi = (window as any).gapi;
       if (!gapi?.load) {
-        reject(new Error("구글 파일 고르기 창을 불러오지 못했습니다."));
+        reject(new Error(i18n.t("settings:conn.picker.loadFailed")));
         return;
       }
-      gapi.load("picker", { callback: () => resolve(), onerror: () => reject(new Error("구글 파일 고르기 창을 불러오지 못했습니다.")) });
+      gapi.load("picker", { callback: () => resolve(), onerror: () => reject(new Error(i18n.t("settings:conn.picker.loadFailed"))) });
     };
     if ((window as any).gapi?.load) {
       ready();
@@ -40,7 +41,7 @@ const loadPickerLibrary = (): Promise<void> => {
     script.src = SCRIPT_SRC;
     script.async = true;
     script.onload = ready;
-    script.onerror = () => reject(new Error("구글 파일 고르기 창을 불러오지 못했습니다."));
+    script.onerror = () => reject(new Error(i18n.t("settings:conn.picker.loadFailed")));
     document.body.appendChild(script);
   }).catch((err) => {
     loading = null;
@@ -54,7 +55,7 @@ const loadPickerLibrary = (): Promise<void> => {
 export const pickGoogleDriveFiles = async (session: TGoogleDrivePicker, maxItems: number): Promise<string[]> => {
   await loadPickerLibrary();
   const picker = (window as any).google?.picker;
-  if (!picker) throw new Error("구글 파일 고르기 창을 불러오지 못했습니다.");
+  if (!picker) throw new Error(i18n.t("settings:conn.picker.loadFailed"));
   return new Promise<string[]>((resolve) => {
     const view = new picker.DocsView(picker.ViewId.DOCS)
       .setMimeTypes(READABLE_TYPES)
@@ -67,8 +68,8 @@ export const pickGoogleDriveFiles = async (session: TGoogleDrivePicker, maxItems
       .setOAuthToken(session.accessToken)
       .setDeveloperKey(session.apiKey)
       .setAppId(session.appId)
-      .setLocale("ko")
-      .setTitle("Alter가 읽을 파일 고르기")
+      .setLocale(i18n.language)
+      .setTitle(i18n.t("settings:conn.picker.title"))
       .setCallback((data: any) => {
         const action = data?.[picker.Response.ACTION];
         if (action === picker.Action.PICKED) {
