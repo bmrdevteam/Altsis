@@ -1,4 +1,5 @@
 import { isFormFileKey } from "../_s3/formMulter.js";
+import { sentence, bodyOf } from "../messages/sentences.js";
 
 /**
  * 서명·손그림·위치 응답값 검사·정리.
@@ -26,7 +27,7 @@ export const normalizeSpecialAnswer = (type, value, academyId) => {
     return { ok: true, value: null };
   }
   if (!isPlainObject(value)) {
-    return { ok: false, message: "응답 형식이 올바르지 않습니다." };
+    return { ok: false, ...sentence("answerFormatInvalid") };
   }
 
   if (type === "signature" || type === "drawing") {
@@ -37,11 +38,11 @@ export const normalizeSpecialAnswer = (type, value, academyId) => {
       !key.startsWith(`${academyId}/`) ||
       !isFormFileKey(key)
     ) {
-      return { ok: false, message: "이미지 파일이 올바르지 않습니다." };
+      return { ok: false, ...sentence("answerImageInvalid") };
     }
     const mimeType = String(value.mimeType || "image/png").toLowerCase();
     if (!mimeType.startsWith("image/")) {
-      return { ok: false, message: "이미지 파일이 올바르지 않습니다." };
+      return { ok: false, ...sentence("answerImageInvalid") };
     }
     const out = {
       originalName:
@@ -72,7 +73,7 @@ export const normalizeSpecialAnswer = (type, value, academyId) => {
       Math.abs(lat) > 90 ||
       Math.abs(lng) > 180
     ) {
-      return { ok: false, message: "위치 좌표가 올바르지 않습니다." };
+      return { ok: false, ...sentence("answerLocationInvalid") };
     }
     const out = { lat, lng };
     const label = String(value.label ?? "").trim().slice(0, LABEL_MAX);
@@ -88,8 +89,11 @@ export const normalizeSpecialAnswer = (type, value, academyId) => {
  * @param {Array<{_id:any,type:string,label?:string}>} fields
  * @param {Record<string, unknown>|undefined} data
  * @param {string} academyId
- * @returns {string|null} 오류 메시지 (없으면 null)
+ * @returns {{ message: string, code: string, params?: object }|null} 오류(응답 본문). 없으면 null
  */
+/** 항목 이름이 있으면 「이름: 문장」 종류로 보낸다. */
+const WITH_LABEL = { ANSWER_FORMAT_INVALID: "fieldAnswerFormatInvalid", ANSWER_IMAGE_INVALID: "fieldAnswerImageInvalid", ANSWER_LOCATION_INVALID: "fieldAnswerLocationInvalid" };
+
 export const sanitizeSpecialAnswers = (fields, data, academyId) => {
   if (!isPlainObject(data)) return null;
   for (const field of fields || []) {
@@ -97,9 +101,7 @@ export const sanitizeSpecialAnswers = (fields, data, academyId) => {
     const key = String(field._id);
     if (!(key in data)) continue;
     const result = normalizeSpecialAnswer(field.type, data[key], academyId);
-    if (!result.ok) {
-      return field.label ? `${field.label}: ${result.message}` : result.message;
-    }
+    if (!result.ok) return field.label ? sentence(WITH_LABEL[result.code], { label: field.label }) : bodyOf(result);
     data[key] = result.value;
   }
   return null;

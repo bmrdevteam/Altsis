@@ -38,6 +38,7 @@ import {
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { toMyRoomView } from "../services/boardChatWorkspace.js";
 import { roomUnreadQuery } from "../services/boardChatThreads.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.ChatAPI
@@ -71,9 +72,7 @@ export const createRoom = async (req, res) => {
 
     // 그룹 채팅 생성 차단 — 그룹 채팅은 보드 내에서만 사용
     if (type === "group") {
-      return res.status(400).send({
-        message: "그룹 채팅은 보드 내에서만 사용할 수 있습니다.",
-      });
+      return fail(res, 400, "groupChatBoardOnly");
     }
 
     if (!participants || !Array.isArray(participants) || participants.length === 0) {
@@ -149,7 +148,7 @@ export const createRoom = async (req, res) => {
     return res.status(200).send({ room });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -219,7 +218,7 @@ export const findRooms = async (req, res) => {
     return res.status(200).send({ rooms: filtered });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -362,7 +361,7 @@ export const findBoardRooms = async (req, res) => {
     return res.status(200).send({ rooms: roomsWithUnread });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -404,7 +403,7 @@ export const findRoom = async (req, res) => {
     return res.status(200).send({ room });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -476,7 +475,7 @@ export const updateRoom = async (req, res) => {
     return res.status(200).send({ room });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -571,7 +570,7 @@ export const addParticipants = async (req, res) => {
     return res.status(200).send({ room });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -665,7 +664,7 @@ export const removeParticipant = async (req, res) => {
     return res.status(200).send({ room });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -721,7 +720,7 @@ export const deleteRoom = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -776,7 +775,7 @@ export const deleteRoomByCreator = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -896,7 +895,7 @@ export const sendMessage = async (req, res) => {
     return res.status(200).send({ message: messageObj });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -987,7 +986,7 @@ export const deleteMessage = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1063,7 +1062,7 @@ export const findMessages = async (req, res) => {
     return res.status(200).send({ messages: processedMessages.reverse() });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1120,7 +1119,7 @@ export const markAsRead = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1183,7 +1182,7 @@ export const toggleReaction = async (req, res) => {
     return res.status(200).send({ reactions: result.reactions });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1253,7 +1252,7 @@ export const searchUsers = async (req, res) => {
     return res.status(200).send({ users: filteredUsers });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1290,7 +1289,7 @@ export const pinRoom = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1327,7 +1326,7 @@ export const archiveRoom = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1391,7 +1390,7 @@ export const uploadChatFile = async (req, res) => {
             return res.status(409).send({ message: INVALID_FILE_TYPE });
           default:
             logger.error(err.message);
-            return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+            return fail(res, 500, "serverError");
         }
       }
 
@@ -1432,12 +1431,12 @@ export const uploadChatFile = async (req, res) => {
         });
       } catch (err) {
         logger.error(err.message);
-        return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+        return fail(res, 500, "serverError");
       }
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1501,7 +1500,7 @@ export const findMyFiles = async (req, res) => {
     return res.status(200).send({ files: filesWithSignedUrls });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1542,7 +1541,7 @@ export const deleteFile = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1590,6 +1589,6 @@ export const signChatFile = async (req, res) => {
     return res.status(200).send({ preSignedUrl, expiryDate });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

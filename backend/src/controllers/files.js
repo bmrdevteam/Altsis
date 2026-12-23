@@ -10,12 +10,7 @@ import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { archiveSectionHasFileKey } from "../services/archiveFileKey.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
-import {
-  archiveTeacherAccess,
-  managerCanUseArchive,
-  parentCanViewArchive,
-  studentCanViewArchive,
-} from "../utils/archiveAccessLevels.js";
+import { archiveTeacherAccess, managerCanUseArchive, parentCanViewArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
 import {
   FIELD_INVALID,
   FIELD_REQUIRED,
@@ -25,6 +20,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { logger } from "../log/logger.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.FileAPI
@@ -96,7 +92,7 @@ export const uploadArchive = async (req, res) => {
       });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -244,7 +240,7 @@ export const signArchive = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -296,7 +292,7 @@ export const uploadFormFile = async (req, res) => {
       });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -366,7 +362,7 @@ export const signDocument = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -424,6 +420,6 @@ export const signBackup = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

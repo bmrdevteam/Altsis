@@ -19,6 +19,7 @@ import { issueApprovalField } from "./printForms.js";
 import { issueDocument } from "./docIssue.js";
 import { sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
+import { sentence, bodyOf } from "../messages/sentences.js";
 
 const CANDIDATE_LIMIT = 500;
 const PURPOSE_MAX = 200;
@@ -121,10 +122,10 @@ export const submitDocRequest = async ({ academyId, form, studentReg, user, role
   const candidates = await loadDocApprovalCandidates(academyId, studentReg.school);
   const options = { approvalCandidates: candidates, circulationCandidates: candidates };
   const error = validateApprovalSubmit(field, approval || {}, options);
-  if (error) return { ok: false, status: 400, message: error };
+  if (error) return { ok: false, status: 400, ...error };
   const value = buildApprovalOnSubmit(field, approval || {}, options);
   if (!value.steps.length) {
-    return { ok: false, status: 400, message: "결재자를 한 명 이상 정해 주세요." };
+    return { ok: false, status: 400, ...sentence("approverRequired") };
   }
 
   const request = await DocRequest(academyId).create({
@@ -181,10 +182,10 @@ export const issueApprovedRequest = async ({ academyId, request, form, studentRe
  */
 export const actOnDocRequest = async ({ academyId, request, form, studentReg, user, status, reason }) => {
   if (request.status !== "pending") {
-    return { ok: false, status: 409, message: "이미 처리된 신청입니다." };
+    return { ok: false, status: 409, ...sentence("requestAlreadyHandled") };
   }
   if (status === "rejected" && !String(reason || "").trim()) {
-    return { ok: false, status: 400, message: "반려 사유를 적어 주세요." };
+    return { ok: false, status: 400, ...sentence("rejectReasonNeeded") };
   }
   const field = issueApprovalField(form);
   const result = applyApprovalAction(
@@ -194,7 +195,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
     status,
     String(reason || "").trim().slice(0, 500)
   );
-  if (!result.ok) return { ok: false, status: 403, message: result.message };
+  if (!result.ok) return { ok: false, status: 403, ...bodyOf(result) };
 
   const nextStatus = result.value.overallStatus === "rejected" ? "rejected" : "pending";
   const updated = await DocRequest(academyId).findOneAndUpdate(
@@ -207,7 +208,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
     { $set: { approval: result.value, status: nextStatus } },
     { new: true }
   );
-  if (!updated) return { ok: false, status: 409, message: "다른 곳에서 먼저 처리되었습니다." };
+  if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };
 
   if (!result.finished) {
     notifyApprover(academyId, updated, result.nextApprover, user);
@@ -224,17 +225,17 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
 /** 신청자가 결재 시작 전에 취소한다. */
 export const cancelDocRequest = async ({ academyId, request, user }) => {
   if (request.requester?.userId !== user.userId) {
-    return { ok: false, status: 403, message: "신청한 사람만 취소할 수 있습니다." };
+    return { ok: false, status: 403, ...sentence("onlyRequesterCanCancel") };
   }
   if (request.status !== "pending" || approvalTouched(request.approval)) {
-    return { ok: false, status: 409, message: "결재가 시작되어 취소할 수 없습니다." };
+    return { ok: false, status: 409, ...sentence("approvalStartedNoCancel") };
   }
   const updated = await DocRequest(academyId).findOneAndUpdate(
     { _id: request._id, status: "pending", updatedAt: request.updatedAt },
     { $set: { status: "cancelled", cancelledBy: personOf(user) } },
     { new: true }
   );
-  if (!updated) return { ok: false, status: 409, message: "다른 곳에서 먼저 처리되었습니다." };
+  if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };
   return { ok: true, request: updated };
 };
 

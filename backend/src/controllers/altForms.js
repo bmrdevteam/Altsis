@@ -33,6 +33,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail, bodyOf } from "../messages/sentences.js";
 
 const isHttpUrl = (url) => {
   try {
@@ -271,7 +272,7 @@ export const create = async (req, res) => {
     const createSettings = req.body.settings || { allowResubmit: false };
     const wsErr = applyWeekdayScheduleNormalize(createSettings);
     if (wsErr.error) {
-      return res.status(400).send({ message: wsErr.error });
+      return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
     syncWeekdayRequiredCount(createSettings);
     const modeErr = validateExclusiveFormModes(createSettings);
@@ -300,7 +301,7 @@ export const create = async (req, res) => {
       });
     } catch (e) {
       if (e.status) {
-        return res.status(e.status).send({ message: e.message });
+        return res.status(e.status).send(bodyOf(e));
       }
       throw e;
     }
@@ -355,7 +356,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ form, sheet });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -370,7 +371,7 @@ export const find = async (req, res) => {
     /* RAltForm */
     if (req.params._id) {
       const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
-      if (error) return res.status(error.status).send({ message: error.message });
+      if (error) return res.status(error.status).send(bodyOf(error));
 
       const viewer = await boardAccess(req.user.academyId, board, req.user);
       const role = getAltBoardRole(board, req.user, viewer);
@@ -465,7 +466,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ forms: enriched });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -478,7 +479,7 @@ export const find = async (req, res) => {
 export const update = async (req, res) => {
   try {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -517,7 +518,7 @@ export const update = async (req, res) => {
           return res.status(400).send({ message: FIELD_INVALID("attachments") });
         }
         if (e.status) {
-          return res.status(e.status).send({ message: e.message });
+          return res.status(e.status).send(bodyOf(e));
         }
         throw e;
       }
@@ -537,7 +538,7 @@ export const update = async (req, res) => {
       form.settings.responseInterval = undefined;
       const wsErr = applyWeekdayScheduleNormalize(form.settings);
       if (wsErr.error) {
-        return res.status(400).send({ message: wsErr.error });
+        return res.status(400).send({ message: wsErr.error, code: wsErr.code });
       }
       syncWeekdayRequiredCount(form.settings);
       const modeErr = validateExclusiveFormModes(form.settings);
@@ -587,7 +588,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -603,10 +604,10 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     if (err.status && err.status < 500) {
-      return res.status(err.status).send({ message: err.message });
+      return res.status(err.status).send(bodyOf(err));
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -618,7 +619,7 @@ export const remove = async (req, res) => {
 export const exportForm = async (req, res) => {
   try {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
     if (!canModifyForm(form, board, req.user)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -672,7 +673,7 @@ export const exportForm = async (req, res) => {
     return res.status(200).send({ formData: exported });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -702,7 +703,7 @@ export const importForm = async (req, res) => {
     const importSettings = fd.settings || { allowResubmit: false };
     const wsErr = applyWeekdayScheduleNormalize(importSettings);
     if (wsErr.error) {
-      return res.status(400).send({ message: wsErr.error });
+      return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
     syncWeekdayRequiredCount(importSettings);
     const modeErr = validateExclusiveFormModes(importSettings);
@@ -729,7 +730,7 @@ export const importForm = async (req, res) => {
       });
     } catch (e) {
       if (e.status) {
-        return res.status(e.status).send({ message: e.message });
+        return res.status(e.status).send(bodyOf(e));
       }
       throw e;
     }
@@ -774,7 +775,7 @@ export const importForm = async (req, res) => {
     return res.status(200).send({ form, sheet });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -810,7 +811,7 @@ export const duplicate = async (req, res) => {
       });
     } catch (e) {
       if (e.status) {
-        return res.status(e.status).send({ message: e.message });
+        return res.status(e.status).send(bodyOf(e));
       }
       throw e;
     }
@@ -826,7 +827,7 @@ export const duplicate = async (req, res) => {
     return res.status(200).send({ form, sheet });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -838,7 +839,7 @@ export const duplicate = async (req, res) => {
 export const markSheetOpened = async (req, res) => {
   try {
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardAccess(req.user.academyId, board, req.user);
     if (!canViewAllRows(form, board, req.user, viewer)) {
@@ -867,6 +868,6 @@ export const markSheetOpened = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

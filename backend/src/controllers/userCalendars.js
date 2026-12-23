@@ -15,6 +15,7 @@ import {
   canManageSchoolCalendar,
   personalCalendarListFilter,
 } from "../utils/calendarAuth.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.UserCalendarAPI
@@ -51,7 +52,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ userCalendar: calendar });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -85,7 +86,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ userCalendars: calendars });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -126,7 +127,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ userCalendar: calendar });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -145,9 +146,7 @@ export const remove = async (req, res) => {
     }
 
     if (calendar.isDefault) {
-      return res
-        .status(400)
-        .send({ message: "기본 캘린더는 삭제할 수 없습니다." });
+      return fail(res, 400, "defaultCalendarNoDelete");
     }
 
     if (calendar.scope === "school") {
@@ -165,6 +164,6 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

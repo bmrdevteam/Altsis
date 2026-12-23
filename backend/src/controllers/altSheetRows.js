@@ -101,6 +101,7 @@ import {
   isStoredCirculatee,
   normalizeApprovalValue,
 } from "../utils/approvalLine.js";
+import { fail, sentence, bodyOf } from "../messages/sentences.js";
 
 /** 양식 판정에 넘길 「보드 보는 사람」: 학기 확인과 그 학기 역할(services/boardAccess.js). */
 const boardViewerOf = (academyId, board, user) =>
@@ -137,8 +138,7 @@ const dupModels = (academyId) => ({
   Counter: AltFormDupCounter(academyId),
   Row: AltSheetRow(academyId),
 });
-const DUP_TAKEN = "이미 선택된 조합입니다.";
-const DUP_MINE = "이미 같은 조합으로 신청하셨습니다.";
+const dupKind = (mine) => (mine ? "combinationMine" : "combinationTaken"); // 「이미 같은 조합으로 신청」 / 「이미 선택된 조합」
 
 const readSheetData = (data) =>
   data instanceof Map ? Object.fromEntries(data) : { ...(data || {}) };
@@ -169,7 +169,7 @@ export const saveDraft = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
     const specialAnswerError = sanitizeSpecialAnswers(
@@ -178,7 +178,7 @@ export const saveDraft = async (req, res) => {
       req.user.academyId
     );
     if (specialAnswerError) {
-      return res.status(400).send({ message: specialAnswerError });
+      return res.status(400).send(specialAnswerError);
     }
 
     const viewer = await boardViewerOf(
@@ -194,7 +194,7 @@ export const saveDraft = async (req, res) => {
       viewer
     );
     if (!respondCheck.allowed) {
-      return res.status(403).send({ message: respondCheck.message });
+      return res.status(403).send(bodyOf(respondCheck));
     }
 
     const myRows = await AltSheetRow(req.user.academyId)
@@ -214,16 +214,14 @@ export const saveDraft = async (req, res) => {
       }
       const existingFormId = existing.form?._id || existing.form;
       if (String(existingFormId) !== String(form._id)) {
-        return res.status(400).send({ message: "양식이 일치하지 않습니다." });
+        return fail(res, 400, "formMismatch");
       }
       const respondentId = existing._respondent?._id || existing._respondent;
       if (!respondentId || String(respondentId) !== String(req.user._id)) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
       if (!isDraftSheetRow(existing)) {
-        return res.status(400).send({
-          message: "제출된 응답은 저장이 아니라 제출로 수정합니다.",
-        });
+        return fail(res, 400, "submittedResponseNeedsSubmit");
       }
     }
 
@@ -237,7 +235,7 @@ export const saveDraft = async (req, res) => {
       occurrenceKey: requestedOccurrenceKey,
     });
     if (!limitCheck.allowed) {
-      return res.status(409).send({ message: limitCheck.message });
+      return res.status(409).send(bodyOf(limitCheck));
     }
     if (!existing && limitCheck.existingDraft) {
       existing = await AltSheetRow(req.user.academyId).findById(
@@ -261,7 +259,7 @@ export const saveDraft = async (req, res) => {
           submittedRows
         );
         if (resolved.error) {
-          return res.status(403).send({ message: resolved.error });
+          return res.status(403).send({ message: resolved.error, code: resolved.code });
         }
         occurrenceKeyToStamp = resolved.occurrence?.key;
       }
@@ -300,7 +298,7 @@ export const saveDraft = async (req, res) => {
     return res.status(200).send({ row });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -319,7 +317,7 @@ export const create = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     // 서명·손그림·위치: 이 아카데미 양식 첨부·올바른 좌표만 받는다
     const specialAnswerError = sanitizeSpecialAnswers(
@@ -328,7 +326,7 @@ export const create = async (req, res) => {
       req.user.academyId
     );
     if (specialAnswerError) {
-      return res.status(400).send({ message: specialAnswerError });
+      return res.status(400).send(specialAnswerError);
     }
     // 응답 권한 + 공개 기간 확인 (학교 역할 그룹 멤버십 반영)
     const viewer = await boardViewerOf(
@@ -344,7 +342,7 @@ export const create = async (req, res) => {
       viewer
     );
     if (!respondCheck.allowed) {
-      return res.status(403).send({ message: respondCheck.message });
+      return res.status(403).send(bodyOf(respondCheck));
     }
     const hasWorkflowFields = form.fields.some(
       (field) => field.type === "approval" || field.type === "circulation"
@@ -369,7 +367,7 @@ export const create = async (req, res) => {
       }
       const existingFormId = existing.form?._id || existing.form;
       if (String(existingFormId) !== String(form._id)) {
-        return res.status(400).send({ message: "양식이 일치하지 않습니다." });
+        return fail(res, 400, "formMismatch");
       }
       const respondentId = existing._respondent?._id || existing._respondent;
       if (!respondentId || String(respondentId) !== String(req.user._id)) {
@@ -377,7 +375,7 @@ export const create = async (req, res) => {
       }
       promotingDraft = isDraftSheetRow(existing);
       if (needsAllowResubmitToEdit(existing) && !form.settings.allowResubmit) {
-        return res.status(403).send({ message: "응답 수정이 허용되지 않았습니다." });
+        return fail(res, 403, "responseEditNotAllowed");
       }
     } else if (!form.settings.allowMultipleResponses) {
       const mine = await AltSheetRow(req.user.academyId).find({
@@ -390,7 +388,7 @@ export const create = async (req, res) => {
       if (submittedDoc) {
         existing = submittedDoc;
         if (!form.settings.allowResubmit) {
-          return res.status(409).send({ message: "이미 응답하셨습니다." });
+          return fail(res, 409, "alreadyResponded");
         }
       } else if (draftDoc) {
         existing = draftDoc;
@@ -417,7 +415,7 @@ export const create = async (req, res) => {
         requestedOccurrenceKey
       );
       if (!limitCheck.allowed) {
-        return res.status(409).send({ message: limitCheck.message });
+        return res.status(409).send(bodyOf(limitCheck));
       }
     }
 
@@ -425,9 +423,7 @@ export const create = async (req, res) => {
     if (rowConflict) return res.status(409).send(rowConflict);
     if (existing && !promotingDraft) {
       if (isApprovalLocked(existing, form.fields)) {
-        return res.status(403).send({
-          message: "결재가 시작되어 수정할 수 없습니다.",
-        });
+        return fail(res, 403, "approvalStartedNoEdit");
       }
       // 재제출: 기존 행 업데이트. 처음 낼 때와 같은 검사를 지난다(#2620, services/responseAnswers.js).
       const previousData = readSheetData(existing.data);
@@ -435,7 +431,7 @@ export const create = async (req, res) => {
       const merged = { ...previousData, ...req.body.data };
       const resubmitted = visibleAnswers(respondentFields, merged);
       const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id });
-      if (resubmitError) return res.status(400).send({ message: resubmitError });
+      if (resubmitError) return res.status(400).send(resubmitError);
         for (const field of respondentFields) {
           const fieldId = field._id.toString();
           if (resubmitted[fieldId] === null && field.type !== "approval" && field.type !== "circulation") {
@@ -449,7 +445,7 @@ export const create = async (req, res) => {
                 approvalSubmitOptions
               );
               if (error) {
-                return res.status(400).send({ message: error });
+                return res.status(400).send(error);
               }
               existing.data.set(
                 fieldId,
@@ -466,7 +462,7 @@ export const create = async (req, res) => {
                 circulationSubmitOptions
               );
               if (error) {
-                return res.status(400).send({ message: error });
+                return res.status(400).send(error);
               }
               existing.data.set(
                 fieldId,
@@ -505,10 +501,10 @@ export const create = async (req, res) => {
         }
 
         const slotMove = await preRegResubmit({ Rows: AltSheetRow(req.user.academyId), form, existing, previousData, nextData: readSheetData(existing.data), respondentFields }); // 「사전 등록」은 빈 자리로 옮긴다(#2684)
-        if (slotMove?.error) return res.status(409).send({ message: slotMove.error === "MULTI" ? "여러 날짜 예약은 고칠 수 없습니다. 취소하고 다시 예약해 주세요." : DUP_TAKEN });
+        if (slotMove?.error) return fail(res, 409, slotMove.error === "MULTI" ? "multiDateBookingNoEdit" : "combinationTaken");
         if (slotMove?.moved) return res.status(200).send({ row: slotMove.row });
         const moved = await claimMovedDupKeys(dupModels(req.user.academyId), form, previousData, readSheetData(existing.data), { respondentId: req.user._id, rowId: existing._id });
-        if (!moved.ok) return res.status(409).send({ message: moved.mine ? DUP_MINE : DUP_TAKEN });
+        if (!moved.ok) return fail(res, 409, dupKind(moved.mine));
 
         existing._updatedAt = new Date();
         existing.markModified("data");
@@ -540,7 +536,7 @@ export const create = async (req, res) => {
     const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
     const data = visibleAnswers(respondentFields, req.body.data);
     const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
-    if (firstError) return res.status(400).send({ message: firstError });
+    if (firstError) return res.status(400).send(firstError);
 
     const rowData = { ...data };
     for (const field of form.fields) {
@@ -552,7 +548,7 @@ export const create = async (req, res) => {
           approvalSubmitOptions
         );
         if (error) {
-          return res.status(400).send({ message: error });
+          return res.status(400).send(error);
         }
         rowData[fid] = buildApprovalOnSubmit(
           field,
@@ -566,7 +562,7 @@ export const create = async (req, res) => {
           circulationSubmitOptions
         );
         if (error) {
-          return res.status(400).send({ message: error });
+          return res.status(400).send(error);
         }
         rowData[fid] = buildCirculationOnSubmit(
           field,
@@ -586,7 +582,7 @@ export const create = async (req, res) => {
         ...submittedSheetRowFilter(),
       });
       if (currentCount >= maxCount) {
-        return res.status(409).send({ message: "정원이 마감되었습니다." });
+        return fail(res, 409, "capacityFull");
       }
     }
 
@@ -646,7 +642,7 @@ export const create = async (req, res) => {
             _respondent: req.user._id,
           });
           if (mine) {
-            return res.status(409).send({ message: DUP_MINE });
+            return fail(res, 409, "combinationMine");
           }
           const claimedSlots = [];
           for (const singleDate of dates) {
@@ -682,7 +678,7 @@ export const create = async (req, res) => {
             );
             if (!emptySlot) {
               await releaseSlots(AltSheetRow(req.user.academyId), claimedSlots, respondentFields); // 앞 날짜에서 잡은 자리도 푼다(#2662)
-              return res.status(409).send({ message: `선택한 조합이 이미 마감되었습니다. (${singleDate})` });
+              return fail(res, 409, "combinationClosedOn", { date: singleDate });
             }
             claimedSlots.push(emptySlot);
           }
@@ -698,9 +694,7 @@ export const create = async (req, res) => {
           );
           if (!result.ok) {
             const failedDate = JSON.parse(result.failedKey)[mdFieldId];
-            return res.status(409).send({
-              message: `${result.mine ? DUP_MINE : DUP_TAKEN} (${failedDate})`,
-            });
+            return fail(res, 409, `${dupKind(result.mine)}On`, { date: failedDate });
           }
           claimedCounterKeys = result.claimed;
         }
@@ -708,7 +702,7 @@ export const create = async (req, res) => {
         // === 사전 등록 모드 (단일 값) ===
         const dupQuery = buildBaseQuery();
         if (await AltSheetRow(req.user.academyId).exists({ ...dupQuery, _respondent: req.user._id })) {
-          return res.status(409).send({ message: DUP_MINE });
+          return fail(res, 409, "combinationMine");
         }
         const now = new Date();
         const emptySlot = await AltSheetRow(
@@ -736,9 +730,7 @@ export const create = async (req, res) => {
         );
 
         if (!emptySlot) {
-          return res
-            .status(409)
-            .send({ message: "선택한 조합이 이미 마감되었습니다." });
+          return fail(res, 409, "combinationClosed");
         }
 
         // 퀴즈 채점 (사전 등록 모드)
@@ -780,9 +772,7 @@ export const create = async (req, res) => {
           dupModels(req.user.academyId), form._id, keys, allowedCount, dupClaimOptions
         );
         if (!result.ok) {
-          return res
-            .status(409)
-            .send({ message: result.mine ? DUP_MINE : DUP_TAKEN });
+          return fail(res, 409, dupKind(result.mine));
         }
         claimedCounterKeys = result.claimed;
       }
@@ -813,7 +803,7 @@ export const create = async (req, res) => {
         );
         if (resolved.error) {
           await releaseClaimed();
-          return res.status(403).send({ message: resolved.error });
+          return res.status(403).send({ message: resolved.error, code: resolved.code });
         }
         occurrenceKeyToStamp = resolved.occurrence?.key;
       }
@@ -942,10 +932,10 @@ export const create = async (req, res) => {
     return res.status(200).send({ row });
   } catch (err) {
     if (err.code === 11000) {
-      return res.status(409).send({ message: "이미 응답하셨습니다." });
+      return fail(res, 409, "alreadyResponded");
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -980,7 +970,7 @@ export const find = async (req, res) => {
   try {
     const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
-      return res.status(access.error.status).send({ message: access.error.message });
+      return res.status(access.error.status).send(bodyOf(access.error));
     }
 
     const query = { ...access.query };
@@ -996,7 +986,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ rows: filterRowsForViewer(rows, access) });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1019,7 +1009,7 @@ export const findApprovalList = async (req, res) => {
   try {
     const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
-      return res.status(access.error.status).send({ message: access.error.message });
+      return res.status(access.error.status).send(bodyOf(access.error));
     }
     const opts = parseApprovalListQuery(req.query);
     const fields = access.form.fields || [];
@@ -1043,7 +1033,7 @@ export const findApprovalList = async (req, res) => {
     return res.status(200).send(page);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1096,7 +1086,7 @@ export const findMy = async (req, res) => {
     return res.status(200).send({ rows: sorted });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1113,7 +1103,7 @@ export const update = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("row") });
     }
     if (isDraftSheetRow(row)) {
-      return res.status(400).send({ message: "저장본은 채점·승인할 수 없습니다." });
+      return fail(res, 400, "draftNoGradeOrApprove");
     }
 
     const board = await findLiveBoard(req.user.academyId, row.board);
@@ -1127,7 +1117,7 @@ export const update = async (req, res) => {
     }
 
     const specialAnswerError = sanitizeSpecialAnswers(form.fields, req.body.data, req.user.academyId) || choiceAnswerError(form.fields, req.body.data); // 선택지 밖 답 막기(#2613)
-    if (specialAnswerError) return res.status(400).send({ message: specialAnswerError });
+    if (specialAnswerError) return res.status(400).send(specialAnswerError);
 
     const approvalFieldValue = (field) => {
       const fid = field?._id != null ? String(field._id) : "";
@@ -1193,7 +1183,7 @@ export const update = async (req, res) => {
           canCancelThisField,
         });
         if (!authorization.ok) {
-          return res.status(403).send({ message: authorization.message });
+          return res.status(403).send(bodyOf(authorization));
         }
 
         if (authorization.kind === "approval") {
@@ -1205,7 +1195,7 @@ export const update = async (req, res) => {
             value.reason
           );
           if (!result.ok) {
-            return res.status(403).send({ message: result.message });
+            return res.status(403).send(bodyOf(result));
           }
           row.data.set(key, result.value);
           notifications.push({
@@ -1216,7 +1206,7 @@ export const update = async (req, res) => {
         } else if (authorization.kind === "approvalCancel") {
           const result = applyApprovalCancel(prev, field, req.user.userId);
           if (!result.ok) {
-            return res.status(403).send({ message: result.message });
+            return res.status(403).send(bodyOf(result));
           }
           row.data.set(key, result.value);
           notifications.push({ kind: "cancel", result });
@@ -1230,7 +1220,7 @@ export const update = async (req, res) => {
             approvalCandidates,
             value.lineEdit.fromStep
           );
-          if (!result.ok) return res.status(result.stale ? 409 : 400).send({ message: result.message });
+          if (!result.ok) return res.status(result.stale ? 409 : 400).send(bodyOf(result));
           row.data.set(key, result.value);
         } else if (authorization.kind === "circulation") {
           const { circulationCandidates } = await loadWorkflowMaps();
@@ -1238,7 +1228,7 @@ export const update = async (req, res) => {
             candidates: circulationCandidates,
           });
           if (error) {
-            return res.status(400).send({ message: error });
+            return res.status(400).send(error);
           }
           const next = buildCirculationOnSubmit(field, value, {
             candidates: circulationCandidates,
@@ -1316,12 +1306,10 @@ export const update = async (req, res) => {
     });
   } catch (err) {
     if (err?.name === "VersionError") {
-      return res.status(409).send({
-        message: "다른 사용자가 먼저 수정했습니다. 새로고침 후 다시 시도하세요.",
-      });
+      return fail(res, 409, "rowEditConflict");
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1334,11 +1322,11 @@ export const bulkApprove = async (req, res) => {
   try {
     const parsed = validateBulkApproveRequest(req.body);
     if (!parsed.ok) {
-      return res.status(parsed.status).send({ message: parsed.message });
+      return res.status(parsed.status).send(bodyOf(parsed));
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, parsed.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1360,10 +1348,7 @@ export const bulkApprove = async (req, res) => {
           continue;
         }
         if (isDraftSheetRow(row)) {
-          failed.push({
-            rowId: item.rowId,
-            message: "저장본은 채점·승인할 수 없습니다.",
-          });
+          failed.push({ rowId: item.rowId, ...sentence("draftNoGradeOrApprove") });
           continue;
         }
 
@@ -1377,10 +1362,7 @@ export const bulkApprove = async (req, res) => {
 
         const prev = row.data?.get?.(item.fieldId) || row.data?.[item.fieldId];
         if (!isCurrentApprover(prev, req.user.userId, field)) {
-          failed.push({
-            rowId: item.rowId,
-            message: "현재 결재 권한이 없습니다.",
-          });
+          failed.push({ rowId: item.rowId, ...sentence("notCurrentApprover") });
           continue;
         }
 
@@ -1392,7 +1374,7 @@ export const bulkApprove = async (req, res) => {
           parsed.reason
         );
         if (!result.ok) {
-          failed.push({ rowId: item.rowId, message: result.message });
+          failed.push({ rowId: item.rowId, ...bodyOf(result) });
           continue;
         }
 
@@ -1417,25 +1399,18 @@ export const bulkApprove = async (req, res) => {
         });
       } catch (err) {
         if (err?.name === "VersionError") {
-          failed.push({
-            rowId: item.rowId,
-            message:
-              "다른 사용자가 먼저 처리했습니다. 새로고침 후 다시 시도하세요.",
-          });
+          failed.push({ rowId: item.rowId, ...sentence("rowProcessConflict") });
           continue;
         }
         logger.error(err.message);
-        failed.push({
-          rowId: item.rowId,
-          message: "서버 오류가 발생했습니다.",
-        });
+        failed.push({ rowId: item.rowId, ...sentence("serverError") });
       }
     }
 
     return res.status(200).send({ succeeded, failed });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1475,9 +1450,7 @@ export const remove = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
     if (!isAdmin && isApprovalLocked(row, form?.fields)) {
-      return res.status(403).send({
-        message: "결재가 시작되어 삭제할 수 없습니다.",
-      });
+      return fail(res, 403, "approvalStartedNoDelete");
     }
     if (form && !isDraftSheetRow(row)) {
       const dupFields = getDuplicateCheckFields(form);
@@ -1509,7 +1482,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1528,7 +1501,7 @@ export const createBulk = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1558,7 +1531,7 @@ export const createBulk = async (req, res) => {
     return res.status(200).send({ rows, created: rows.length });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1574,7 +1547,7 @@ export const findSubmissionStatus = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1613,7 +1586,7 @@ export const findSubmissionStatus = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1631,7 +1604,7 @@ export const sendReminder = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1674,7 +1647,7 @@ export const sendReminder = async (req, res) => {
     return res.status(200).send({ sent: toUserList.length });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1688,7 +1661,7 @@ export const findCount = async (req, res) => {
     // 응답 수도 응답을 읽는 경로라 목록과 같은 판정을 거친다(양식 구성원·승인자만).
     const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
-      return res.status(access.error.status).send({ message: access.error.message });
+      return res.status(access.error.status).send(bodyOf(access.error));
     }
 
     const count = await AltSheetRow(req.user.academyId).countDocuments({
@@ -1700,7 +1673,7 @@ export const findCount = async (req, res) => {
     return res.status(200).send({ count });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1722,7 +1695,7 @@ export const findAvailableOptions = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.query.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1736,9 +1709,7 @@ export const findAvailableOptions = async (req, res) => {
     const dupFields = getDuplicateCheckFields(form);
     const mode = dupFields[0]?.duplicateCheck?.mode || "free";
     if (dupFields.length === 0 || mode !== "free") {
-      return res.status(400).send({
-        message: "자유 모드 중복 검사에서만 사용할 수 있습니다.",
-      });
+      return fail(res, 400, "freeModeDupCheckOnly");
     }
 
     const targetField = form.fields.find(
@@ -1758,15 +1729,11 @@ export const findAvailableOptions = async (req, res) => {
       try {
         const parsed = JSON.parse(req.query.values);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          return res
-            .status(400)
-            .send({ message: "values 형식이 올바르지 않습니다." });
+          return fail(res, 400, "valuesFormatInvalid");
         }
         values = parsed;
       } catch {
-        return res
-          .status(400)
-          .send({ message: "values 형식이 올바르지 않습니다." });
+        return fail(res, 400, "valuesFormatInvalid");
       }
     }
 
@@ -1814,7 +1781,7 @@ export const findAvailableOptions = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1828,7 +1795,7 @@ export const findAvailableCombinations = async (req, res) => {
     // 조합 수도 다른 응답에서 나오므로 목록과 같은 판정을 거친다(양식 구성원·승인자만).
     const access = await resolveSheetRowListAccess(req.user, req.query.form);
     if (access.error) {
-      return res.status(access.error.status).send({ message: access.error.message });
+      return res.status(access.error.status).send(bodyOf(access.error));
     }
     const { form } = access;
 
@@ -1906,7 +1873,7 @@ export const findAvailableCombinations = async (req, res) => {
     }
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1924,7 +1891,7 @@ export const importCsv = async (req, res) => {
     }
 
     const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const viewer = await boardViewerOf(
       req.user.academyId,
@@ -1943,7 +1910,7 @@ export const importCsv = async (req, res) => {
     return res.status(200).send({ rows, created: rows.length, unmatched });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -2128,7 +2095,7 @@ export const findPendingApprovals = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -2159,7 +2126,7 @@ export const findSchoolTodos = async (req, res) => {
     return res.status(200).send({ items, count });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -2251,7 +2218,7 @@ export const findById = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -2267,7 +2234,7 @@ export const updateAssessment = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("row") });
     }
     if (isDraftSheetRow(row)) {
-      return res.status(400).send({ message: "저장본은 채점할 수 없습니다." });
+      return fail(res, 400, "draftNoGrade");
     }
 
     const form = await AltForm(req.user.academyId).findById(row.form);
@@ -2275,7 +2242,7 @@ export const updateAssessment = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
     if (!form.settings?.assessmentMode) {
-      return res.status(400).send({ message: "평가 모드가 아닌 양식입니다." });
+      return fail(res, 400, "formNotAssessment");
     }
 
     const board = await findLiveBoard(req.user.academyId, row.board);
@@ -2303,7 +2270,7 @@ export const updateAssessment = async (req, res) => {
       };
 
     const scoreError = assessmentScoreError(form, req.body.byField); // 만점 넘는 점수는 말없이 맞추지 않는다(#2612)
-    if (scoreError) return res.status(400).send({ message: scoreError });
+    if (scoreError) return res.status(400).send(scoreError);
     if (req.body.unfinalize) {
       assessment = unfinalizeAssessment(assessment);
       assessment = recomputeAssessmentTotals(form, assessment);
@@ -2319,7 +2286,7 @@ export const updateAssessment = async (req, res) => {
       }
       const result = finalizeAssessment(form, assessment, grader);
       if (!result.ok) {
-        return res.status(400).send({ message: result.message });
+        return res.status(400).send(bodyOf(result));
       }
       assessment = result.assessment;
     } else {
@@ -2339,6 +2306,6 @@ export const updateAssessment = async (req, res) => {
     return res.status(200).send({ row, assessment });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

@@ -16,14 +16,14 @@ describe("처음 내기와 다시 내기가 같은 검사 (#2620)", () => {
   });
   test("보이는 필수 질문이 비면 막는다", async () => {
     const answers = { go: "참가", why: "" };
-    expect(await answerError(form, visibleAnswers(form.fields, answers), { answers })).toContain("이유");
+    expect((await answerError(form, visibleAnswers(form.fields, answers), { answers }))?.message).toContain("이유");
   });
   test("시작일보다 앞선 날짜는 막는다", async () => {
     const answers = { go: "불참", days: ["2026-12-20"] };
-    expect(await answerError(form, visibleAnswers(form.fields, answers), { answers })).toContain("2026-12-28 이후");
+    expect((await answerError(form, visibleAnswers(form.fields, answers), { answers }))?.message).toContain("2026-12-28 이후");
   });
   test("요일 제한", () => {
-    expect(dateRuleError({ label: "날", validation: { allowedDays: [1, 2, 3, 4, 5] } }, "2026-08-02")).toContain("요일");
+    expect(dateRuleError({ label: "날", validation: { allowedDays: [1, 2, 3, 4, 5] } }, "2026-08-02")?.message).toContain("요일");
     expect(dateRuleError({ label: "날", validation: { allowedDays: [1, 2, 3, 4, 5] } }, "2026-08-20")).toBeNull();
   });
 });

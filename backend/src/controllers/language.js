@@ -2,6 +2,7 @@ import { Academy, User } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { isSupportedLocale } from "../utils/locale.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.AcademyAPI
@@ -37,7 +38,7 @@ export const updateAcademyLanguage = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -71,6 +72,6 @@ export const updateMyLocale = async (req, res) => {
     return res.status(200).send({ locale });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

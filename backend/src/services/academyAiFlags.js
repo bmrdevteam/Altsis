@@ -1,3 +1,4 @@
+import { sentence } from "../messages/sentences.js";
 /**
  * Owner-only academy AI toggles. A flag-only body must not flip aiEnabled.
  */
@@ -35,7 +36,7 @@ export const applyAcademyAiFlags = (academy, body = {}, { owner = false } = {}) 
       "alterExternalMcpEnabled" in body ||
       "alterGoogleDriveEnabled" in body
     ) {
-      return { status: 403, message: "권한이 없습니다." };
+      return { status: 403, ...sentence("noPermission") };
     }
     academy.alterEventTriggersEnabled = eventFlag;
     return { ok: true, eventOnly: true };

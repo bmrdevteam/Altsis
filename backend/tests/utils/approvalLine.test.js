@@ -57,9 +57,7 @@ describe("approvalLine submit", () => {
         steps: [{ order: 0, label: "1차 승인", mode: "fixed" }],
       },
     };
-    expect(validateApprovalSubmit(field, undefined)).toBe(
-      "승인: 고정 승인자가 설정되지 않았습니다."
-    );
+    expect(validateApprovalSubmit(field, undefined)).toMatchObject({ message: "승인: 고정 승인자가 설정되지 않았습니다." });
   });
 
   test("fixed approver is kept even when outside pick candidates", () => {
@@ -82,9 +80,7 @@ describe("approvalLine submit", () => {
         steps: [{ order: 0, label: "1차 승인", mode: "pick" }],
       },
     };
-    expect(validateApprovalSubmit(field, undefined)).toBe(
-      "승인: 승인자를 한 명 이상 선택해주세요."
-    );
+    expect(validateApprovalSubmit(field, undefined)).toMatchObject({ message: "승인: 승인자를 한 명 이상 선택해주세요." });
   });
 
   test("optional pick line with no approver auto-approves empty steps", () => {
@@ -153,7 +149,7 @@ describe("approvalLine submit", () => {
       validateApprovalSubmit(field, submitted, {
         approvalCandidates: new Set(["kim"]),
       })
-    ).toBe("승인: 지정할 수 없는 승인자가 있습니다.");
+    ).toMatchObject({ message: "승인: 지정할 수 없는 승인자가 있습니다." });
   });
 
   test("server candidate map canonicalizes submitted approver identity", () => {
@@ -267,7 +263,7 @@ describe("approvalLine submit", () => {
       validateApprovalSubmit(field, submitted, {
         circulationCandidates: new Set(["jo"]),
       })
-    ).toBe("승인: 지정할 수 없는 회람자가 있습니다.");
+    ).toMatchObject({ message: "승인: 지정할 수 없는 회람자가 있습니다." });
 
     const options = {
       circulationCandidates: new Map([["kim", approverB]]),
@@ -339,7 +335,7 @@ describe("approvalLine submit", () => {
         },
         { hasApprovalGroups: true, candidateIds: new Set(["kim"]) }
       )
-    ).toBe("승인: 지정할 수 없는 승인자가 있습니다.");
+    ).toMatchObject({ message: "승인: 지정할 수 없는 승인자가 있습니다." });
   });
 
   test("missing or off circulation ignores submitted list", () => {
@@ -397,13 +393,13 @@ describe("circulation field submit", () => {
       validateCirculationSubmit(field, undefined, {
         candidates: new Set(["kim"]),
       })
-    ).toBe("회람: 현재 보드에 없는 회람자가 설정되어 있습니다.");
+    ).toMatchObject({ message: "회람: 현재 보드에 없는 회람자가 설정되어 있습니다." });
   });
 
   test("required pick with no users is rejected", () => {
     expect(
       validateCirculationSubmit({ ...circField, required: true }, [])
-    ).toBe("회람: 회람자를 한 명 이상 선택해주세요.");
+    ).toMatchObject({ message: "회람: 회람자를 한 명 이상 선택해주세요." });
   });
 
   test("fixed without users is a form error", () => {
@@ -412,7 +408,7 @@ describe("circulation field submit", () => {
         ...circField,
         circulation: { mode: "fixed", users: [] },
       })
-    ).toBe("회람: 고정 회람자가 설정되지 않았습니다.");
+    ).toMatchObject({ message: "회람: 고정 회람자가 설정되지 않았습니다." });
   });
 
   test("pick rejects non-members and uses server-owned identity", () => {
@@ -420,7 +416,7 @@ describe("circulation field submit", () => {
       validateCirculationSubmit(circField, [approver], {
         candidates: new Set(["kim"]),
       })
-    ).toBe("회람: 지정할 수 없는 회람자가 있습니다.");
+    ).toMatchObject({ message: "회람: 지정할 수 없는 회람자가 있습니다." });
 
     const forged = { user: "forged", userId: "kim", userName: "위조 이름" };
     const options = { candidates: new Map([["kim", approverB]]) };
@@ -815,11 +811,11 @@ describe("applyApprovalCancel", () => {
       ],
     };
     expect(applyApprovalCancel(rejected, {}, "jo").ok).toBe(false);
-    expect(applyApprovalCancel(midLine, {}, "kim")).toEqual({
+    expect(applyApprovalCancel(midLine, {}, "kim")).toMatchObject({
       ok: false,
       message: "승인 취소 권한이 없습니다.",
     });
-    expect(applyApprovalCancel(null, {}, "jo")).toEqual({
+    expect(applyApprovalCancel(null, {}, "jo")).toMatchObject({
       ok: false,
       message: "승인 데이터가 없습니다.",
     });

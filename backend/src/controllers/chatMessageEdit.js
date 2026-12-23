@@ -10,6 +10,7 @@ import { getEditError, syncLastMessageWithEdit } from "../services/boardChatMess
 import { emitChatEvent, serializeReactions } from "../services/chatMessageExtras.js";
 import { getIoChat } from "../utils/webSocket.js";
 import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.ChatMessageEditAPI
@@ -75,6 +76,6 @@ export const editChatMessage = async (req, res) => {
     return res.status(200).send({ message: messageObj });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

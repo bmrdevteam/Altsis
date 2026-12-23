@@ -6,6 +6,7 @@ import {
   isParentAccount,
   parentCoursesOpen,
 } from "../services/parentAccess.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 학부모가 속한 학교 모두에서 「수업 목록」이 열려 있는지.
@@ -37,6 +38,6 @@ export const parentGuard = async (req, res, next) => {
     return res.status(403).send({ code: decision.code, message: PERMISSION_DENIED });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

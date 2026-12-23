@@ -9,6 +9,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * GET /goals/me?school=&season=
@@ -35,6 +36,6 @@ export const findMe = async (req, res) => {
     if (err.status === 403) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
