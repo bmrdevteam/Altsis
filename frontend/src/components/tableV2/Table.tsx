@@ -294,20 +294,14 @@ const Table = (props: Props) => {
       if (prev.data === nextData) return prev;
       return { ...prev, data: nextData };
     });
-    if (props.type === "object-array") {
-      setAddRowData(
-        props.header
-          .filter((val) => val.key)
-          .map((h) => {
-            if (h.key) return h.key;
-          })
-          .reduce((acc: any, value) => {
-            acc[`${value}`] = "";
-            return acc;
-          }, {})
-      );
-    }
-  }, [nextData, nextKey, props.type, props.header]);
+  }, [nextData, nextKey]);
+  // 새 줄 칸은 열이 바뀔 때와 「추가」를 눌렀을 때만 비운다(#2548): 다른 줄을 고쳐 표 데이터가 바뀔 때마다 비워 쓰던 글이 지워졌다.
+  const headerKeys = props.header.map((h) => h.key || "").join("\u0000");
+  const emptyAddRow = () => Object.fromEntries(props.header.filter((h) => h.key).map((h) => [h.key, ""]));
+  useEffect(() => {
+    if (props.type === "object-array") setAddRowData(emptyAddRow());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headerKeys, props.type]);
 
   useEffect(() => {
     if (tableSettings.pageBy === 0) return;
@@ -961,6 +955,8 @@ const Table = (props: Props) => {
                         className={style.item}
                         key={index}
                         onClick={() => {
+                          // 모든 칸이 비었으면 빈 줄을 저장하지 않는다(#2548)
+                          if (!Object.values(addRowData).some((v) => String(v ?? "").trim())) return;
                           let data: any = [];
                           if (tableData.data.length > 0) {
                             data = [
@@ -985,12 +981,8 @@ const Table = (props: Props) => {
                             ];
                           }
 
-                          setTableData((prev) => {
-                            return {
-                              ...prev,
-                              data: data,
-                            };
-                          });
+                          setTableData((prev) => ({ ...prev, data }));
+                          setAddRowData(emptyAddRow());
                           callOnChangeFunc(data);
                         }}
                       >

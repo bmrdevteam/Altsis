@@ -9,138 +9,50 @@ type Props = {
   setSubject: React.Dispatch<React.SetStateAction<string[]>>;
 };
 
+/**
+ * 교과·과목 고르기. 고른 값만 상태로 두고 선택지는 교과목 자료에서 그릴 때마다 계산한다(#2555).
+ * 예전에는 첫 그리기 때 한 번만 선택지를 만들어, 주소로 바로 열거나 새로 고쳐 자료가 늦게 오면 목록이 빈 채로 남았다.
+ */
+export const subjectOptions = (rows: string[][], picked: string[], level: number) => [
+  { text: "", value: "" },
+  ...Array.from(
+    new Set(rows.filter((row) => picked.slice(0, level).every((v, i) => row[i] === v)).map((row) => row[level]))
+  ).map((v) => ({ text: v, value: v })),
+];
+
 const SubjectSelect = (props: Props) => {
-  const [data, setData] = useState<{
-    [key: string]: {
-      selectedValue: string;
-      options: { text: string; value: string }[];
-    };
-  }>({});
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const validDefault =
+    !!props.defaultSubject && props.subjectDataList.some((row) => _.isEqual(row, props.defaultSubject));
+  const current = picked ?? (validDefault ? props.defaultSubject! : props.subjectLabelList.map(() => ""));
+  const currentKey = current.join("\u0000");
 
   useEffect(() => {
-    if (
-      props.subjectLabelList.length === 0 ||
-      props.subjectDataList.length === 0
-    )
-      return;
-
-    for (let label of props.subjectLabelList) {
-      data[label] = {
-        selectedValue: "",
-        options: [{ text: "", value: "" }],
-      };
-    }
-
-    data[props.subjectLabelList[0]].options = [
-      {
-        text: "",
-        value: "",
-      },
-      ...Array.from(new Set(props.subjectDataList.map((data) => data[0]))).map(
-        (data) => {
-          return {
-            text: data,
-            value: data,
-          };
-        }
-      ),
-    ];
-
-    if (
-      props.defaultSubject &&
-      _.find(props.subjectDataList, (rawData) =>
-        _.isEqual(rawData, props.defaultSubject)
-      )
-    ) {
-      for (let i = 0; i < props.subjectLabelList.length; i++) {
-        data[props.subjectLabelList[i]].selectedValue = props.defaultSubject[i];
-      }
-      for (let i = 1; i < props.subjectLabelList.length; i++) {
-        data[props.subjectLabelList[i]].options = [
-          { text: "", value: "" },
-          ...Array.from(
-            new Set(
-              _.filter(props.subjectDataList, (rawData) => {
-                for (let j = 0; j < i; j++) {
-                  if (
-                    rawData[j] !== data[props.subjectLabelList[j]].selectedValue
-                  )
-                    return false;
-                }
-                return true;
-              }).map((rawData) => rawData[i])
-            )
-          ).map((label) => {
-            return {
-              text: label,
-              value: label,
-            };
-          }),
-        ];
-      }
-    }
-
-    setData({ ...data });
-    return () => {};
-  }, []);
-
-  useEffect(() => {
-    const subject = props.subjectLabelList.map(
-      (label) => data[label]?.selectedValue ?? ""
-    );
-    props.setSubject(subject);
-    return () => {};
-  }, [data]);
+    props.setSubject(props.subjectLabelList.map((_label, i) => current[i] ?? ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentKey]);
 
   return (
     <div style={{ display: "flex", gap: "24px" }} key="subject-select">
       {props.subjectLabelList.map((label: string, idx: number) => {
+        // 앞 칸을 고르기 전에는 다음 칸에 선택지가 없다(예전과 같음).
+        const options =
+          idx === 0 || current[idx - 1]
+            ? subjectOptions(props.subjectDataList, current, idx)
+            : [{ text: "", value: "" }];
         return (
           <Select
-            key={label + data[label]?.selectedValue}
+            key={label + current[idx] + options.length}
             appearence="flat"
             label={label}
             required
             onChange={(e: string) => {
-              if (!data[label]) return;
-              data[label].selectedValue = e;
-              if (idx + 1 < props.subjectLabelList.length) {
-                data[props.subjectLabelList[idx + 1]] = {
-                  selectedValue: "",
-                  options: [
-                    { text: "", value: "" },
-                    ...Array.from(
-                      new Set(
-                        _.filter(props.subjectDataList, (rawData) => {
-                          for (let i = 0; i <= idx; i++) {
-                            if (
-                              rawData[i] !==
-                              data[props.subjectLabelList[i]].selectedValue
-                            )
-                              return false;
-                          }
-                          return true;
-                        }).map((rawData) => rawData[idx + 1])
-                      )
-                    ).map((label) => {
-                      return {
-                        text: label,
-                        value: label,
-                      };
-                    }),
-                  ],
-                };
-              }
-              for (let i = idx + 2; i < props.subjectLabelList.length; i++) {
-                data[props.subjectLabelList[i]] = {
-                  selectedValue: "",
-                  options: [{ text: "", value: "" }],
-                };
-              }
-              setData({ ...data });
+              const next = props.subjectLabelList.map((_label, i) => (i < idx ? current[i] ?? "" : ""));
+              next[idx] = e;
+              setPicked(next);
             }}
-            options={data[label]?.options ?? []}
-            defaultSelectedValue={data[label]?.selectedValue ?? ""}
+            options={options}
+            defaultSelectedValue={current[idx] ?? ""}
           />
         );
       })}
