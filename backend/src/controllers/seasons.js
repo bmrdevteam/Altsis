@@ -46,7 +46,7 @@ import {
 } from "../services/userActivation.js";
 import { extractText } from "../utils/textExtractor.js";
 import { fileS3, fileBucket, signUrl } from "../_s3/fileBucket.js";
-import { classroomsInputError, subjectsInputError } from "../services/seasonListInput.js";
+import { classroomsInput, classroomsInputError, subjectsInput, subjectsInputError } from "../services/seasonListInput.js";
 import {
   normalizeGuidelines,
   normalizeReferences,
@@ -825,11 +825,12 @@ export const updateBasic = async (req, res) => {
 export const updateClassrooms = async (req, res) => {
   try {
     if (!("classrooms" in req.body)) return res.status(400).send({ message: FIELD_REQUIRED("classrooms") });
-    if (classroomsInputError(req.body.classrooms)) return res.status(400).send({ message: FIELD_INVALID("classrooms") });
+    const classrooms = classroomsInput(req.body.classrooms);
+    if (classroomsInputError(classrooms)) return res.status(400).send({ message: FIELD_INVALID("classrooms") });
 
     const season = await Season(req.user.academyId).findByIdAndUpdate(
       req.params._id,
-      { ["classrooms"]: req.body.classrooms },
+      { ["classrooms"]: classrooms },
       { new: true }
     );
     if (!season) {
@@ -870,17 +871,13 @@ export const updateSubjects = async (req, res) => {
     if (!("data" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("data") });
     }
-    const badSubjects = subjectsInputError(req.body);
+    const subjects = subjectsInput(req.body);
+    const badSubjects = subjectsInputError(subjects);
     if (badSubjects) return res.status(400).send({ message: FIELD_INVALID(badSubjects) });
 
     const season = await Season(req.user.academyId).findByIdAndUpdate(
       req.params._id,
-      {
-        ["subjects"]: {
-          label: req.body.label,
-          data: req.body.data,
-        },
-      },
+      { ["subjects"]: subjects },
       { new: true }
     );
     if (!season) {

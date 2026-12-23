@@ -344,7 +344,7 @@ export const duplicate = async (req, res) => {
         source.coverColor ||
         boardPresetColors[hashStringToIndex(name, boardPresetColors.length)],
       chatEnabled: source.chatEnabled !== false,
-      chatIcon: source.chatIcon, // 채팅 아이콘도 그대로(#2582)
+      chatIcon: source.chatIcon, coverImage: source.coverImage, // 채팅 아이콘·커버 그림도 그대로(#2582 #2587). 커버를 지워도 파일은 남아 같이 써도 된다
       notificationEvents: source.notificationEvents,
       members: copyGroups(source.members),
       writers: copyGroups(source.writers),

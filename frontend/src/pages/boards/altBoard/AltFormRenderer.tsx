@@ -246,10 +246,10 @@ const evaluateCondition = (
       return String(fieldValue ?? "") !== String(condition.value ?? "");
     case "contains":
       return String(fieldValue ?? "").includes(String(condition.value ?? ""));
-    case "before":
-      return String(fieldValue ?? "") < String(condition.value ?? "");
+    case "before": // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586). 서버 services/altForms.js와 같은 규칙
+      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
     case "after":
-      return String(fieldValue ?? "") > String(condition.value ?? "");
+      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
     case "isEmpty":
       return (
         fieldValue === undefined ||

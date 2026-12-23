@@ -28,6 +28,7 @@
  */
 
 import React, { useState, useRef, useEffect } from "react";
+import { subjectsFromRows } from "utils/seasonListFile";
 import * as xlsx from "xlsx";
 
 // components
@@ -64,16 +65,7 @@ function Upload(props: Props) {
         res.push(...rowObjList);
       });
 
-      const _subjectLabelList = Object.keys(res[0]);
-
-      const _subjectDataList = [];
-      for (let row of res) {
-        const data = [];
-        for (let label of _subjectLabelList) {
-          data.push(row[label] ?? "");
-        }
-        _subjectDataList.push(data);
-      }
+      const { label: _subjectLabelList, data: _subjectDataList } = subjectsFromRows(res);
       setSubjectDataList(_subjectDataList);
 
       const _subjectDataHeader = [];

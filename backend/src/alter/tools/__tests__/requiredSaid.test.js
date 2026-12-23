@@ -1,4 +1,4 @@
-import { requiredSaid } from "../lib/activitySpec.js";
+import { requiredNote, requiredSaid } from "../lib/activitySpec.js";
 
 const q = (label, required) => ({ label, type: "text", required });
 const marks = (message, questions) => requiredSaid({ title: "t", questions }, message).questions.map((one) => `${one.label}:${one.required}`).join(" ");
@@ -17,4 +17,11 @@ describe("requiredSaid(#1918)", () => {
     expect(marks("필수 문항 둘로 신청서 만들어 줘", [q("이름", true), q("간식", true)])).toBe("이름:true 간식:true");
     expect(marks("이름과 간식 문항", [q("이름", true), q("간식", true)])).toBe("이름:true 간식:true");
   });
+});
+
+test("선택으로 돌린 문항을 모델에게 알린다 (#2610)", () => {
+  const before = { title: "간식", questions: [{ type: "text", label: "이름", required: true }, { type: "radio", label: "간식", options: ["사과", "바나나"], required: true }] };
+  const after = requiredSaid(before, "질문은 이름(필수 단답)과 간식(객관식, 사과/바나나) 두 개");
+  expect(requiredNote(before, after)).toContain("「간식」은 필수라고 하지 않아 선택");
+  expect(requiredNote(before, before)).toBe("");
 });

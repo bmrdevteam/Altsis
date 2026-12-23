@@ -91,8 +91,8 @@ describe("ChatInputBar focus", () => {
     expect(field()).not.toBe(document.activeElement);
   });
 
-  test("focusNonce moves the cursor to the field for a reply", () => {
-    const value = "> 인용\n\n";
+  test("focusNonce moves the cursor to the end of the field for a reply", () => {
+    const value = "> 인용\n\n쓰던 글";
     view = mount(
       <ChatInputBar
         value={value}

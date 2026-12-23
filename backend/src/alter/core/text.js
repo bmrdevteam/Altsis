@@ -1,4 +1,5 @@
 import { SUMMARY_MAX } from "./limits.js";
+import { CUT, dropCutSentences } from "./cutSentence.js";
 
 export const stripMarkdown = (text) =>
   String(text ?? "")
@@ -256,14 +257,14 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = [], screenUrls = [
     strippedLabels.push(kept);
     return kept;
   });
-  out = out.replace(CODE_URL_RE, (full, url) => (keepHref(trimUrlTail(url)) ? full : ""));
+  out = out.replace(CODE_URL_RE, (full, url) => (keepHref(trimUrlTail(url)) ? full : CUT));
   out = out.replace(BARE_URL_RE, (url) => {
     const core = trimUrlTail(url);
     const tail = url.slice(core.length);
     if (keepHref(core) || !linkLike(core)) return url;
-    return tail;
+    return CUT + tail;
   });
-  out = cleanupStrippedLinkLines(out, strippedLabels);
+  out = cleanupStrippedLinkLines(dropCutSentences(out), strippedLabels);
   return collapseInnerSpaces(out)
     .replace(/[ \t]+([.,!?;:])/g, "$1")
     .replace(/[ \t]+\n/g, "\n")

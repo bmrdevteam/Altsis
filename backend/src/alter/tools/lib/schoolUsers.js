@@ -4,6 +4,7 @@
  * 등급 판정은 policy/schoolUserAccess.js 한 곳이다.
  */
 
+import { REGISTRATION_ROLES } from "../../../services/parentAccess.js";
 import { quoteWith } from "../../core/particle.js";
 import { schoolLevelOf } from "../../policy/schoolUserAccess.js";
 
@@ -13,7 +14,10 @@ const USERS_MAX = 3000;
 const USER_FIELDS = "_id userId userName auth schools.school schools.schoolId schools.schoolName schools.schoolAuth";
 
 export const LEVEL_LABEL = Object.freeze({ owner: "소유자", admin: "아카데미 관리자", manager: "학교 관리자", member: "구성원" });
-export const ROLE_LABEL = Object.freeze({ teacher: "교사", student: "학생", none: "미등록" });
+// 학기 역할은 등록 모델의 역할 목록을 따른다(#2611: 학부모 등록을 「미등록」으로 적었다). 목록에 없는 값만 미등록.
+const REGISTERED_LABEL = { teacher: "교사", student: "학생", parent: "학부모" };
+export const ROLE_LABEL = Object.freeze({ ...Object.fromEntries(REGISTRATION_ROLES.map((role) => [role, REGISTERED_LABEL[role] || role])), none: "미등록" });
+export const SEASON_ROLES = Object.freeze([...REGISTRATION_ROLES, "none"]);
 const LEVEL_RANK = { owner: 0, admin: 1, manager: 2, member: 3 };
 /**
  * 사용자가 말한 등급만 거른다(#1475 41R). 「교사 10명 중 이름에 0이 없는 교사」에 모델이 등급 member를 붙여
@@ -26,7 +30,7 @@ export const levelSaid = (level, message) => {
   return said.includes(String(LEVEL_LABEL[level] || "").split(" ").pop()) || said.toLowerCase().includes(level) ? level : undefined;
 };
 
-const ROLE_RANK = { teacher: 0, student: 1, none: 2 };
+const ROLE_RANK = { teacher: 0, student: 1, parent: 2, none: 3 };
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
@@ -72,7 +76,7 @@ export const schoolUserRows = (users = [], registrations = [], { schoolId, other
       name: String(user.userName || ""),
       id: String(user.userId || ""),
       level: schoolLevelOf(user, schoolId),
-      role: reg?.role === "teacher" || reg?.role === "student" ? reg.role : "none",
+      role: REGISTRATION_ROLES.includes(reg?.role) ? reg.role : "none",
       grade: reg?.role === "student" ? String(reg.grade ?? "") : "",
       group: reg?.role === "student" ? String(reg.group ?? "") : "",
       // 학생 선택 표의 담임·부담임 열과 같은 값(#1245). 이름이 등록에 적혀 있다.
@@ -157,7 +161,7 @@ const LEVEL_SCOPE = { admin: "아카데미 관리자", manager: "학교 관리�
  * 한 문장에 함께 적는다. 학교 전체 계정 수는 범위가 학교 전체일 때만 범위로 쓴다.
  */
 export const scopeLabel = ({ level = "", role = "", season = "", grade = "" } = {}) => {
-  const who = role === "teacher" ? "교사" : role === "student" ? `${grade ? `${gradeLabel(gradeKey(grade))} ` : ""}학생` : role === "none" ? "미등록 사용자" : "";
+  const who = role === "student" ? `${grade ? `${gradeLabel(gradeKey(grade))} ` : ""}학생` : role === "none" ? "미등록 사용자" : ROLE_LABEL[role] || "";
   const rank = LEVEL_SCOPE[level] || "";
   if (!who && !rank) return "학교 사용자";
   const term = role && season ? `${season} ` : "";

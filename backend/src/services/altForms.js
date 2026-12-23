@@ -471,10 +471,11 @@ export const evaluateCondition = (condition, data) => {
         return fieldValue.includes(condition.value);
       }
       return String(fieldValue ?? "").includes(String(condition.value ?? ""));
+    // 아직 고르지 않은 날짜는 앞뒤가 없다(#2586: 빈 값이 「이전」으로 읽혀 질문이 보였다). 화면·서버가 같은 규칙.
     case "before":
-      return String(fieldValue ?? "") < String(condition.value ?? "");
+      return String(fieldValue ?? "") !== "" && String(fieldValue) < String(condition.value ?? "");
     case "after":
-      return String(fieldValue ?? "") > String(condition.value ?? "");
+      return String(fieldValue ?? "") !== "" && String(fieldValue) > String(condition.value ?? "");
     case "isEmpty":
       return (
         fieldValue === undefined ||

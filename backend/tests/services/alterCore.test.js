@@ -285,3 +285,16 @@ describe("stripUnmatchedLinks 형식 안내·예시 주소(#2443)", () => {
     expect(out).not.toContain("evil.test");
   });
 });
+
+describe("지운 주소 자리의 문장 (#2443)", () => {
+  test("주소에 기대던 문장은 통째로 뺀다", () => {
+    const out = stripUnmatchedLinks("https://로 시작하는 주소여야 합니다. 예를 들어 https://www.naver.com 처럼 입력합니다. 앞을 빼도 됩니다.", []);
+    expect(out).toBe("https://로 시작하는 주소여야 합니다. 앞을 빼도 됩니다.");
+  });
+  test("붙은 조사도 같다", () => {
+    expect(stripUnmatchedLinks("자료는 https://example.org/a에서 받으세요. 끝.", [])).toBe("끝.");
+  });
+  test("주소에 기대지 않으면 자리만 지운다", () => {
+    expect(stripUnmatchedLinks("공식 사이트: https://example.org/a 입니다만 바뀔 수 있어요.", [])).not.toContain("example");
+  });
+});
