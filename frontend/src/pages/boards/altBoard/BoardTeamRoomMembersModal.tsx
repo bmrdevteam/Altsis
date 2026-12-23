@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TBoard } from "types/board";
 import { TChatParticipant, TChatRoom } from "types/chat";
 import { useAuth } from "contexts/authContext";
@@ -36,6 +37,7 @@ const BoardTeamRoomMembersModal = ({
   onRoomUpdated,
   onLeftRoom,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   const { BoardChatAPI } = useAPIv2();
   const [addMemberIds, setAddMemberIds] = useState<string[]>([]);
@@ -67,7 +69,7 @@ const BoardTeamRoomMembersModal = ({
   const handleRemoveParticipant = async (userId: string) => {
     const isSelf = userId === currentUser?._id;
     const ok = window.confirm(
-      isSelf ? "팀방에서 나가시겠습니까?" : "이 멤버를 팀방에서 제거할까요?"
+      isSelf ? t("chat.room.leaveConfirm") : t("chat.room.removeConfirm")
     );
     if (!ok) return;
     setIsUpdating(true);
@@ -89,7 +91,7 @@ const BoardTeamRoomMembersModal = ({
 
   // 팀방 이름 바꾸기·지우기: 서버에는 있었지만 화면에 단추가 없었다(#2588). 보드 채팅을 관리하는 사람만.
   const handleRename = async () => {
-    const name = window.prompt("팀방 이름", room?.name || "")?.trim();
+    const name = window.prompt(t("chat.room.namePrompt"), room?.name || "")?.trim();
     if (!name || name === room?.name || isUpdating) return;
     setIsUpdating(true);
     try {
@@ -101,7 +103,7 @@ const BoardTeamRoomMembersModal = ({
     setIsUpdating(false);
   };
   const handleDeleteRoom = async () => {
-    if (isUpdating || !window.confirm(`「${room?.name || "팀방"}」을 지울까요? 멤버 모두 이 방을 더 볼 수 없습니다.`)) return;
+    if (isUpdating || !window.confirm(t("chat.room.deleteConfirm", { name: room?.name || t("chat.teamRoom") }))) return;
     setIsUpdating(true);
     try {
       await BoardChatAPI.DBoardChatRoom({ params: { boardId: board._id, roomId } });
@@ -125,15 +127,15 @@ const BoardTeamRoomMembersModal = ({
           aria-labelledby="team-room-members-title"
         >
           <h3 id="team-room-members-title" className={containerStyle.modal_title}>
-            팀방 멤버
+            {t("chat.room.members")}
           </h3>
           {canManageMembers && (
             <div className={containerStyle.modal_actions}>
               <button type="button" className={containerStyle.modal_btn_secondary} disabled={isUpdating} onClick={handleRename}>
-                이름 바꾸기
+                {t("chat.room.rename")}
               </button>
               <button type="button" className={containerStyle.modal_btn_secondary} disabled={isUpdating} onClick={handleDeleteRoom}>
-                방 지우기
+                {t("chat.room.delete")}
               </button>
             </div>
           )}
@@ -152,7 +154,7 @@ const BoardTeamRoomMembersModal = ({
                       disabled={isUpdating}
                       onClick={() => handleRemoveParticipant(p.user)}
                     >
-                      {isSelf ? "나가기" : "제거"}
+                      {isSelf ? t("chat.room.leave") : t("chat.room.remove")}
                     </button>
                   )}
                 </div>
@@ -162,7 +164,7 @@ const BoardTeamRoomMembersModal = ({
 
           {canAdd && (
             <div className={containerStyle.modal_label}>
-              멤버 추가
+              {t("chat.room.addMembers")}
               <MemberInvitePicker
                 members={addableMembers}
                 selectedIds={addMemberIds}
@@ -178,7 +180,7 @@ const BoardTeamRoomMembersModal = ({
               disabled={isUpdating}
               onClick={onClose}
             >
-              닫기
+              {t("chat.close")}
             </button>
             {canAdd && (
               <button
@@ -187,7 +189,7 @@ const BoardTeamRoomMembersModal = ({
                 disabled={!addMemberIds.length || isUpdating}
                 onClick={handleAddMembers}
               >
-                추가
+                {t("chat.room.add")}
               </button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import style from "./boardChat.module.scss";
 import { formatFileSize } from "./boardChatFormat";
@@ -25,10 +26,10 @@ const BoardChatFilePreview = ({ file, busy, onCancel, onSend }: Props) => (
     )}
     <div className={style.preview_actions}>
       <button className={style.preview_cancel_btn} onClick={onCancel} disabled={busy}>
-        취소
+        {i18n.t("boards:chat.cancel")}
       </button>
       <button className={style.preview_send_btn} onClick={onSend} disabled={busy}>
-        {busy ? "업로드 중..." : "전송"}
+        {busy ? i18n.t("boards:chat.uploading") : i18n.t("boards:chat.send")}
       </button>
     </div>
   </div>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChatWorkspace.module.scss";
 
@@ -27,7 +28,7 @@ const BoardChatMentionSuggest = ({ query, candidates, onPick }: Props) => {
     .slice(0, 6);
   if (list.length === 0) return null;
   return (
-    <div className={style.mention_suggest} role="listbox" aria-label="언급할 사람">
+    <div className={style.mention_suggest} role="listbox" aria-label={i18n.t("boards:chat.mentionAria")}>
       {list.map((c) => (
         <button
           key={c.user}

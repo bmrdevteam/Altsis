@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatRoomNotice } from "types/chat";
 import Svg from "assets/svg/Svg";
 import { formatDate } from "./boardChatFormat";
@@ -17,7 +18,7 @@ const BoardChatNoticeBar = ({ notice, canManage, onOpen, onUnpin }: Props) => {
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className={ws.notice_bar} role="region" aria-label="방 공지">
+    <div className={ws.notice_bar} role="region" aria-label={i18n.t("boards:chat.notice.aria")}>
       <span className={ws.notice_icon} aria-hidden>
         <Svg type="pin" width="16px" height="16px" />
       </span>
@@ -25,7 +26,7 @@ const BoardChatNoticeBar = ({ notice, canManage, onOpen, onUnpin }: Props) => {
         type="button"
         className={ws.notice_body}
         onClick={onOpen}
-        title="공지 메시지로 가기"
+        title={i18n.t("boards:chat.notice.go")}
       >
         <span className={ws.notice_text}>{notice.content}</span>
         {meta ? <span className={ws.notice_meta}>{meta}</span> : null}
@@ -35,8 +36,8 @@ const BoardChatNoticeBar = ({ notice, canManage, onOpen, onUnpin }: Props) => {
           type="button"
           className={ws.notice_unpin}
           onClick={onUnpin}
-          aria-label="공지 내리기"
-          title="공지 내리기"
+          aria-label={i18n.t("boards:chat.notice.unpin")}
+          title={i18n.t("boards:chat.notice.unpin")}
         >
           <Svg type="pinOff" width="16px" height="16px" />
         </button>
