@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
@@ -79,6 +80,12 @@ const Settings = () => {
     ? "alter"
     : activeSection;
 
+  // 좁은 화면에서는 메뉴가 가로로 넘친다. 주소로 바로 연 칸의 메뉴가 화면 밖에 있지 않게 옮긴다.
+  const activeItemRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    activeItemRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeMenu]);
+
   const selectSection = (key: SettingsTab) => {
     if (key === "user") {
       setSearchParams({}, { replace: true });
@@ -108,6 +115,7 @@ const Settings = () => {
             return (
               <button
                 key={section.key}
+                ref={active ? activeItemRef : undefined}
                 className={`${style.sidebar_item} ${
                   active ? style.sidebar_item_active : ""
                 }`}
