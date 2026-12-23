@@ -114,7 +114,7 @@ function buildLaterSteps(v, requested, candidates) {
  * @param {Map<string, object>} candidates - 서버가 정한 승인 후보
  * @returns {{ ok: true, changed: boolean, value: object, added: object[], removed: object[] } | { ok: false, message: string }}
  */
-export function applyApprovalLineEdit(value, field, userId, requested, candidates) {
+export function applyApprovalLineEdit(value, field, userId, requested, candidates, fromStep = null) {
   const v = normalizeApprovalValue(value, field);
   if (!v || !isCurrentApprover(v, userId, field)) {
     return { ok: false, message: "현재 결재 권한이 없습니다." };
@@ -123,6 +123,10 @@ export function applyApprovalLineEdit(value, field, userId, requested, candidate
     return { ok: false, message: "결재선을 확인할 수 없습니다." };
   }
   const idx = v.currentStep;
+  // 고치기 칸을 연 뒤 결재 단계가 바뀌었으면(승인 취소 등) 낡은 칸으로 다음 단계를 덮지 않는다(#2663: 2차 승인자가 빠짐).
+  if (fromStep != null && Number(fromStep) !== idx) {
+    return { ok: false, stale: true, message: "결재 단계가 바뀌었습니다. 다시 열어 고쳐 주세요." };
+  }
   if (idx + 1 + requested.length > MAX_GROUP_MEMBERS) {
     return { ok: false, message: `결재선은 ${MAX_GROUP_MEMBERS}단계까지 지정할 수 있습니다.` };
   }

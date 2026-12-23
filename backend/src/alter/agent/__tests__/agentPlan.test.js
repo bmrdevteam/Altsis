@@ -211,3 +211,13 @@ test("바꾸라면서 바꾸지 말라는 요청은 빈 계획: 카드 없이 �
   expect(planMiss('{"steps": [], "reads": []}', ["manage_goal_display"])).toBe("NO_STEPS");
   expect(planSystem("목록")).toContain("아무것도 바꾸지 말라고도 하면");
 });
+
+test("빈 계획(서로 맞지 않는 요청)이면 이번 턴의 쓰기를 카드 전에 돌려보낸다(#2671)", async () => {
+  const { turnRefusal } = await import("../../tools/lib/resumeGuard.js");
+  const prepared = { mode: "chat", ctx: { pageContext: { pageType: "calendar" }, user: { auth: "teacher" } }, input: { message: "내일 오후 3시에 교과 협의회 일정 잡아줘. 아무것도 바꾸지 마.", history: [] }, provider: {} };
+  const out = await planTurn({ prepared, complete: async () => ({ text: '{"steps":[],"reads":[]}', usage: { totalTokens: 5 } }) });
+  expect(out.miss).toBe("NO_STEPS");
+  expect(out.prepared.ctx.planConflict).toBe(true);
+  expect(turnRefusal(out.prepared.ctx).error).toBe("CONFLICTING_ASK");
+  expect(turnRefusal({})).toBeNull();
+});

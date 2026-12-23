@@ -32,7 +32,7 @@
             "description": "넣을 값. 선택 칸은 선택지 그대로, 글 칸은 고친 전체 글"
           },
           "row": {
-            "description": "여러 줄 기록(상담·관찰처럼 쌓이는 것)의 있는 줄을 고칠 때 그 줄 번호(get_student_records의 줄 번호). 비우면 새 줄을 덧붙임",
+            "description": "여러 줄 기록(상담·관찰처럼 쌓이는 것)의 있는 줄을 고칠 때 그 줄 번호(get_student_records의 줄 번호). 비우면 새 줄. 고치기와 새 줄을 함께 하면 고칠 칸마다 번호",
             "type": "integer",
             "minimum": 1,
             "maximum": 500

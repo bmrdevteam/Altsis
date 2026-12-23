@@ -147,3 +147,16 @@ export const sendThreadReplyPushes = ({ academyId, board, room, sender, follower
     });
   }
 };
+
+/**
+ * 답글을 지운 뒤 원글의 답글 수를 남은 답글로 다시 센다(#2665: 달 때만 늘리고 지울 때 줄이지 않아 「답글 1개」가 남았다).
+ * 지운 사람의 화면(대화방 목록)도 맞도록 방 사람 모두에게 thread_count를 보낸다.
+ * @returns {Promise<number|null>} 새 답글 수, 답글이 아니면 null
+ */
+export const recountThreadAfterDelete = async ({ Messages, emit, room, message }) => {
+  if (!message?.threadParent) return null;
+  const threadReplyCount = await Messages.countDocuments({ threadParent: message.threadParent, isDeleted: { $ne: true } });
+  await Messages.updateOne({ _id: message.threadParent }, { $set: { threadReplyCount } });
+  emit({ participants: room.participants, event: "thread_count", payload: { room: room._id, parentId: message.threadParent, threadReplyCount } });
+  return threadReplyCount;
+};
