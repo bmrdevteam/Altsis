@@ -167,7 +167,7 @@ const School = (props: Props) => {
             <div className={style.heroTitle}>{schoolData.schoolName}</div>
             <div className={style.heroMeta}>
               <span className={style.heroChip}>ID {schoolData.schoolId}</span>
-              <span className={style.heroChip}>{i18n.t("admin:schools.seasonCount", { n: seasonList.length })}</span>
+              <span className={style.heroChip}>{i18n.t(seasonList.length === 1 ? "admin:schools.seasonCountOne" : "admin:schools.seasonCountMany", { n: seasonList.length })}</span>
               {activeSeason && (
                 <span className={style.heroChip}>
                   {i18n.t("admin:schools.activeSeason", { year: activeSeason.year, term: activeSeason.term })}

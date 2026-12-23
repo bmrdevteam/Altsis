@@ -247,7 +247,7 @@ function Basic(props: Props) {
               <Callout
                 type="error"
                 showIcon
-                title={i18n.t("admin:seasons.reg.unsavedN", { n: failedList.length })}
+                title={i18n.t(failedList.length === 1 ? "admin:seasons.reg.unsavedNOne" : "admin:seasons.reg.unsavedNMany", { n: failedList.length })}
                 items={failedList.map((row) => ({
                   key: row.userId,
                   label: row.userName,

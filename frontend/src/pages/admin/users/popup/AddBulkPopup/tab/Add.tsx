@@ -125,7 +125,7 @@ function Add(props: Props) {
             <Callout
               type="error"
               showIcon
-              title={i18n.t("admin:users.bulk.needFix", { n: props.invalidUserCntRef.current })}
+              title={i18n.t(props.invalidUserCntRef.current === 1 ? "admin:users.bulk.needFixOne" : "admin:users.bulk.needFixMany", { n: props.invalidUserCntRef.current })}
             />
           )}
         </div>

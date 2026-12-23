@@ -22,6 +22,7 @@ import {
   resolveRecipientEmail,
   sendPlatformTestEmail,
 } from "../services/notificationEmail.js";
+import { localeOfUser } from "../services/creatorLocale.js";
 
 const SERVER_ERROR = "서버 오류가 발생했습니다.";
 
@@ -191,7 +192,7 @@ export const testEmailSmtp = async (req, res) => {
       return res.status(400).send({ message: "EMAIL_ADDRESS_MISSING" });
     }
     const current = await getPlatformSettings();
-    await sendPlatformTestEmail(current.emailSmtp, to);
+    await sendPlatformTestEmail(current.emailSmtp, to, await localeOfUser(req.user));
     return res.status(200).send({ sent: true, to });
   } catch (err) {
     if (
