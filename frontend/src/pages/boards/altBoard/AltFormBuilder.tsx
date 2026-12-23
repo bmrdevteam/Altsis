@@ -101,6 +101,7 @@ import {
 import { formBuilderAlterLabel } from "./boardAlterContext";
 import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 import ConditionOptionSelect from "./ConditionOptionSelect";
+import DateWindowEditor from "./DateWindowEditor";
 
 const ACCESS_GROUP_IDS = ["manager", "teacher", "student"] as const;
 
@@ -2027,141 +2028,7 @@ const AltFormBuilder = ({
                 }
               )}
             </div>
-            <div
-              style={{
-                display: "flex",
-                gap: "4px",
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
-              <span
-                style={{ fontSize: "12px", color: "var(--text-color-2)" }}
-              >
-                {t("builder.date.selectable")}
-              </span>
-              <input
-                className={style.fieldInput}
-                type="number"
-                min={0}
-                style={{
-                  fontSize: "12px",
-                  padding: "3px 6px",
-                  width: "40px",
-                  textAlign: "center",
-                }}
-                value={field.validation?.availableFromDays ?? 1}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    validation: {
-                      ...field.validation,
-                      availableFromDays: Number(e.target.value),
-                    },
-                  })
-                }
-              />
-              <span
-                style={{ fontSize: "11px", color: "var(--text-color-2)" }}
-              >
-                {t("builder.date.daysBefore")}
-              </span>
-              <input
-                className={style.fieldInput}
-                type="time"
-                style={{
-                  fontSize: "12px",
-                  padding: "3px 6px",
-                  width: "90px",
-                }}
-                value={field.validation?.availableFrom ?? ""}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    validation: {
-                      ...field.validation,
-                      availableFrom: e.target.value,
-                    },
-                  })
-                }
-              />
-              <span
-                style={{ fontSize: "11px", color: "var(--text-color-2)" }}
-              >
-                ~
-              </span>
-              <input
-                className={style.fieldInput}
-                type="number"
-                min={0}
-                style={{
-                  fontSize: "12px",
-                  padding: "3px 6px",
-                  width: "40px",
-                  textAlign: "center",
-                }}
-                value={field.validation?.availableUntilDays ?? 0}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    validation: {
-                      ...field.validation,
-                      availableUntilDays: Number(e.target.value),
-                    },
-                  })
-                }
-              />
-              <span
-                style={{ fontSize: "11px", color: "var(--text-color-2)" }}
-              >
-                {t("builder.date.daysAfter")}
-              </span>
-              <input
-                className={style.fieldInput}
-                type="time"
-                style={{
-                  fontSize: "12px",
-                  padding: "3px 6px",
-                  width: "90px",
-                }}
-                value={field.validation?.availableUntil ?? ""}
-                onChange={(e) =>
-                  updateField(fieldIndex, {
-                    validation: {
-                      ...field.validation,
-                      availableUntil: e.target.value,
-                    },
-                  })
-                }
-              />
-            </div>
-            {field.validation?.availableFrom &&
-              field.validation?.availableUntil &&
-              (() => {
-                const fromDays = field.validation?.availableFromDays ?? 1;
-                const untilDays = field.validation?.availableUntilDays ?? 0;
-                const fromLabel =
-                  fromDays === 0
-                    ? t("builder.date.sameDay")
-                    : fromDays === 1
-                    ? t("builder.date.dayBefore")
-                    : t("builder.date.nDaysBefore", { n: fromDays });
-                const untilLabel =
-                  untilDays === 0 ? t("builder.date.sameDay") : t("builder.date.nDaysAfter", { n: untilDays });
-                return (
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-color-2)",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {t("builder.date.example", {
-                      from: fromLabel,
-                      fromTime: field.validation.availableFrom,
-                      until: untilLabel,
-                      untilTime: field.validation.availableUntil,
-                    })}
-                  </div>
-                );
-              })()}
+            <DateWindowEditor validation={field.validation} inputClass={style.fieldInput} onChange={(validation) => updateField(fieldIndex, { validation: { ...field.validation, ...validation } })} />
           </div>
         );
       case "counter":
