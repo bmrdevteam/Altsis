@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import style from "./survey.module.scss";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
@@ -10,16 +11,9 @@ import {
   TSurveyFileInfo,
 } from "types/survey";
 
-const QUESTION_TYPE_OPTIONS: { text: string; value: TSurveyQuestionType }[] = [
-  { text: "단일 선택", value: "singleChoice" },
-  { text: "복수 선택", value: "multipleChoice" },
-  { text: "단답형", value: "shortText" },
-  { text: "장문형", value: "longText" },
-  { text: "평점", value: "rating" },
-  { text: "선형 배율", value: "linearScale" },
-  { text: "드롭다운", value: "dropdown" },
-  { text: "날짜", value: "date" },
-  { text: "파일 업로드", value: "fileUpload" },
+/** 질문 유형의 순서. 이름은 사전(boards:survey.type)에서 찾는다. */
+export const SURVEY_QUESTION_TYPES: TSurveyQuestionType[] = [
+  "singleChoice", "multipleChoice", "shortText", "longText", "rating", "linearScale", "dropdown", "date", "fileUpload",
 ];
 
 type Props = {
@@ -43,6 +37,7 @@ const SurveyQuestionEditor = ({
   onMoveDown,
   postId,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const { SurveyResponseAPI } = useAPIv2();
   const fileRef = useRef<HTMLInputElement>(null);
   const [showAttachments, setShowAttachments] = useState(
@@ -56,7 +51,7 @@ const SurveyQuestionEditor = ({
   const addOption = () => {
     const newOpt: TSurveyOption = {
       id: crypto.randomUUID(),
-      text: `옵션 ${(question.options?.length || 0) + 1}`,
+      text: t("survey.option", { n: (question.options?.length || 0) + 1 }),
     };
     update({ options: [...(question.options || []), newOpt] });
   };
@@ -115,7 +110,7 @@ const SurveyQuestionEditor = ({
         <span className={style.questionNumber}>Q{index + 1}</span>
         <div className={style.questionTypeSelect}>
           <Select
-            options={QUESTION_TYPE_OPTIONS}
+            options={SURVEY_QUESTION_TYPES.map((value) => ({ text: t(`survey.type.${value}`), value }))}
             defaultSelectedValue={question.type}
             appearence="flat"
             onChange={(value: string) => {
@@ -130,8 +125,8 @@ const SurveyQuestionEditor = ({
                   ? question.options?.length
                     ? question.options
                     : [
-                        { id: crypto.randomUUID(), text: "옵션 1" },
-                        { id: crypto.randomUUID(), text: "옵션 2" },
+                        { id: crypto.randomUUID(), text: t("survey.option", { n: 1 }) },
+                        { id: crypto.randomUUID(), text: t("survey.option", { n: 2 }) },
                       ]
                   : [],
               });
@@ -144,8 +139,8 @@ const SurveyQuestionEditor = ({
               type="button"
               className={style.moveBtn}
               onClick={onMoveUp}
-              title="위로 이동"
-              aria-label="질문 위로 이동"
+              title={t("survey.q.up")}
+              aria-label={t("survey.q.upAria")}
             >
               ↑
             </button>
@@ -155,8 +150,8 @@ const SurveyQuestionEditor = ({
               type="button"
               className={style.moveBtn}
               onClick={onMoveDown}
-              title="아래로 이동"
-              aria-label="질문 아래로 이동"
+              title={t("survey.q.down")}
+              aria-label={t("survey.q.downAria")}
             >
               ↓
             </button>
@@ -165,8 +160,8 @@ const SurveyQuestionEditor = ({
             type="button"
             className={style.duplicateBtn}
             onClick={onDuplicate}
-            title="복제"
-            aria-label="질문 복제"
+            title={t("survey.q.duplicate")}
+            aria-label={t("survey.q.duplicateAria")}
           >
             ⧉
           </button>
@@ -174,8 +169,8 @@ const SurveyQuestionEditor = ({
             type="button"
             className={style.removeBtn}
             onClick={onRemove}
-            title="삭제"
-            aria-label="질문 삭제"
+            title={t("survey.q.delete")}
+            aria-label={t("survey.q.deleteAria")}
           >
             ×
           </button>
@@ -184,12 +179,12 @@ const SurveyQuestionEditor = ({
 
       <div className={style.questionBody}>
         <Input
-          placeholder="질문을 입력하세요"
+          placeholder={t("survey.q.titlePlaceholder")}
           value={question.title}
           onChange={(e: any) => update({ title: e.target.value })}
         />
         <Input
-          placeholder="설명 (선택사항)"
+          placeholder={t("survey.q.descPlaceholder")}
           value={question.description || ""}
           onChange={(e: any) => update({ description: e.target.value })}
         />
@@ -203,14 +198,14 @@ const SurveyQuestionEditor = ({
                   <Input
                     value={opt.text}
                     onChange={(e: any) => updateOption(opt.id, e.target.value)}
-                    placeholder="옵션 텍스트"
+                    placeholder={t("survey.q.optionPlaceholder")}
                   />
                 </div>
                 <button
                   type="button"
                   className={style.removeBtn}
                   onClick={() => removeOption(opt.id)}
-                  aria-label={`옵션 "${opt.text}" 삭제`}
+                  aria-label={t("survey.q.removeOptionAria", { text: opt.text })}
                 >
                   ×
                 </button>
@@ -221,7 +216,7 @@ const SurveyQuestionEditor = ({
               className={style.addOptionBtn}
               onClick={addOption}
             >
-              + 옵션 추가
+              {t("survey.q.addOption")}
             </button>
           </div>
         )}
@@ -230,7 +225,7 @@ const SurveyQuestionEditor = ({
         {question.type === "linearScale" && (
           <div className={style.scaleRow}>
             <div className={style.scaleField}>
-              <span>최솟값</span>
+              <span>{t("survey.q.min")}</span>
               <input
                 type="number"
                 value={question.scaleMin ?? 1}
@@ -238,7 +233,7 @@ const SurveyQuestionEditor = ({
               />
             </div>
             <div className={style.scaleField}>
-              <span>최댓값</span>
+              <span>{t("survey.q.max")}</span>
               <input
                 type="number"
                 value={question.scaleMax ?? 5}
@@ -246,12 +241,12 @@ const SurveyQuestionEditor = ({
               />
             </div>
             <Input
-              placeholder="최솟값 라벨 (예: 매우 불만족)"
+              placeholder={t("survey.q.minLabel")}
               value={question.scaleMinLabel || ""}
               onChange={(e: any) => update({ scaleMinLabel: e.target.value })}
             />
             <Input
-              placeholder="최댓값 라벨 (예: 매우 만족)"
+              placeholder={t("survey.q.maxLabel")}
               value={question.scaleMaxLabel || ""}
               onChange={(e: any) => update({ scaleMaxLabel: e.target.value })}
             />
@@ -262,7 +257,7 @@ const SurveyQuestionEditor = ({
         {question.type === "fileUpload" && (
           <div className={style.scaleRow}>
             <div className={style.scaleField}>
-              <span>최대 파일 수</span>
+              <span>{t("survey.q.maxFiles")}</span>
               <input
                 type="number"
                 value={question.maxFiles ?? 1}
@@ -272,7 +267,7 @@ const SurveyQuestionEditor = ({
               />
             </div>
             <div className={style.scaleField}>
-              <span>최대 크기 (MB)</span>
+              <span>{t("survey.q.maxSize")}</span>
               <input
                 type="number"
                 value={Math.round((question.maxFileSize ?? 10485760) / 1048576)}
@@ -293,7 +288,7 @@ const SurveyQuestionEditor = ({
             className={style.attachmentToggle}
             onClick={() => setShowAttachments(true)}
           >
-            + 참고 파일 첨부
+            {t("survey.q.attach")}
           </button>
         ) : (
           <div className={style.attachmentArea}>
@@ -306,7 +301,7 @@ const SurveyQuestionEditor = ({
                       type="button"
                       className={style.removeBtn}
                       onClick={() => removeAttachment(att.key)}
-                      aria-label={`첨부파일 "${att.fileName}" 삭제`}
+                      aria-label={t("survey.q.removeAttachAria", { name: att.fileName })}
                     >
                       ×
                     </button>
@@ -325,7 +320,7 @@ const SurveyQuestionEditor = ({
               className={style.addOptionBtn}
               onClick={() => fileRef.current?.click()}
             >
-              + 참고 파일 첨부
+              {t("survey.q.attach")}
             </button>
           </div>
         )}
@@ -337,7 +332,7 @@ const SurveyQuestionEditor = ({
             checked={question.isRequired || false}
             onChange={(e) => update({ isRequired: e.target.checked })}
           />
-          필수 응답
+          {t("survey.q.required")}
         </label>
       </div>
     </div>

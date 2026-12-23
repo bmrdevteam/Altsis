@@ -32,7 +32,14 @@
     "frontend/src/pages/boards/altBoard/SheetApprovalListView.tsx",
     "frontend/src/pages/boards/altBoard/PendingApprovalsPanel.tsx",
     "frontend/src/pages/boards/altBoard/SheetApprovalDocSection.tsx",
-    "frontend/src/pages/boards/altBoard/ApprovalLineEditor.tsx"
+    "frontend/src/pages/boards/altBoard/ApprovalLineEditor.tsx",
+    "frontend/src/pages/boards/survey/SurveyBuilder.tsx",
+    "frontend/src/pages/boards/survey/SurveyBuilderPopup.tsx",
+    "frontend/src/pages/boards/survey/SurveyImportPopup.tsx",
+    "frontend/src/pages/boards/survey/SurveyQuestionEditor.tsx",
+    "frontend/src/pages/boards/survey/SurveyRenderer.tsx",
+    "frontend/src/pages/boards/survey/SurveyResults.tsx",
+    "frontend/src/pages/boards/survey/SurveyViewPopup.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -110,7 +117,10 @@
       "생성자: {{}} {{}}",
       "첨부 ( {{}} )",
       "{{}}문항 ·{{}} {{}}명 응답 {{}} {{}}",
-      "↳ {{}}님 댓글에 답글 다는 중 ·{{}}"
+      "↳ {{}}님 댓글에 답글 다는 중 ·{{}}",
+      "응답일시:{{}} {{}}",
+      "이미지, PDF, 문서 파일 허용 · 최대{{}} {{}} MB · {{}}/ {{}}개",
+      "총"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",
@@ -122,6 +132,11 @@
       "{{}}건을 {{}}할까요?",
       "{{}}건을 {{}}했습니다.",
       "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?"
+    ],
+    "CSV 파일 형식(화면 문구 아님): 설문 결과 CSV의 글자를 pages/boards/survey/surveyCsv.ts로 옮김": [
+      "응답자",
+      "응답일시",
+      "설문결과_{{}}_{{}}.csv"
     ]
   }
 }

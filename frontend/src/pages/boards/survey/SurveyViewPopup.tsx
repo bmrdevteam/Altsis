@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import SurveyRenderer from "./SurveyRenderer";
@@ -23,6 +24,7 @@ const SurveyViewPopup = ({
   isAuthor,
   isManager,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const [showResults, setShowResults] = useState(false);
   const survey = post.surveys[surveyIndex];
 
@@ -37,14 +39,14 @@ const SurveyViewPopup = ({
   return (
     <Popup
       setState={setState}
-      title={survey.title || "설문조사"}
+      title={survey.title || t("survey.view.fallbackTitle")}
       closeBtn
       contentScroll
       style={{ maxWidth: "720px", width: "100%" }}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <Button type="ghost" onClick={() => setState(false)}>
-            닫기
+            {t("survey.res.close")}
           </Button>
         </div>
       }
@@ -62,7 +64,7 @@ const SurveyViewPopup = ({
               }`}
               onClick={() => setShowResults(false)}
             >
-              설문 작성
+              {t("survey.view.write")}
             </button>
             <button
               type="button"
@@ -71,11 +73,11 @@ const SurveyViewPopup = ({
               }`}
               onClick={() => setShowResults(true)}
             >
-              결과 보기
+              {t("survey.view.results")}
             </button>
           </div>
           <span className={style.responseCount}>
-            {survey.responseCount}명 응답
+            {t("survey.res.respondents", { n: survey.responseCount })}
           </span>
         </div>
 
