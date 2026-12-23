@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Editor } from "@tiptap/react";
 import { getFindState } from "./extensions/findReplace";
@@ -56,7 +57,7 @@ const FindPanel = ({ editor }: Props) => {
 
   return (
     <div className={style.findAnchor}>
-      <div className={style.findPanel} role="search" aria-label="찾기">
+      <div className={style.findPanel} role="search" aria-label={i18n.t("editor:find.find")}>
         <div className={style.findRow}>
           <input
             ref={queryRef}
@@ -64,8 +65,8 @@ const FindPanel = ({ editor }: Props) => {
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="찾기"
-            aria-label="찾기"
+            placeholder={i18n.t("editor:find.find")}
+            aria-label={i18n.t("editor:find.find")}
           />
           <span className={style.findCount} aria-live="polite">
             {hasMatch ? `${find.index + 1}/${total}` : "0"}
@@ -77,8 +78,8 @@ const FindPanel = ({ editor }: Props) => {
             value={replacement}
             onChange={(event) => setReplacement(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="바꾸기"
-            aria-label="바꾸기"
+            placeholder={i18n.t("editor:find.replace")}
+            aria-label={i18n.t("editor:find.replace")}
           />
         </div>
         <div className={style.findActions}>
@@ -88,7 +89,7 @@ const FindPanel = ({ editor }: Props) => {
             disabled={!hasMatch}
             onClick={() => editor.commands.findPrevious()}
           >
-            이전
+            {i18n.t("editor:find.prev")}
           </button>
           <button
             type="button"
@@ -96,7 +97,7 @@ const FindPanel = ({ editor }: Props) => {
             disabled={!hasMatch}
             onClick={() => editor.commands.findNext()}
           >
-            다음
+            {i18n.t("editor:find.next")}
           </button>
           <button
             type="button"
@@ -106,7 +107,7 @@ const FindPanel = ({ editor }: Props) => {
               editor.chain().replaceMatch(replacement).revealFind().run()
             }
           >
-            바꾸기
+            {i18n.t("editor:find.replace")}
           </button>
           <button
             type="button"
@@ -114,14 +115,14 @@ const FindPanel = ({ editor }: Props) => {
             disabled={!hasMatch}
             onClick={() => editor.commands.replaceAllMatches(replacement)}
           >
-            모두
+            {i18n.t("editor:find.all")}
           </button>
           <button
             type="button"
             className={`${style.toolBtn} ${style.toolBtnPlain}`}
             onClick={close}
           >
-            닫기
+            {i18n.t("editor:c.close")}
           </button>
         </div>
       </div>

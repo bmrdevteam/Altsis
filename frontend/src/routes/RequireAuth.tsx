@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Navigate, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 
@@ -17,7 +18,7 @@ const RequireAuth = ({
   const { academyId: urlAcademyId } = useParams<{ academyId: string }>();
 
   if (currentUser && auth !== undefined && !auth.includes(currentUser.auth)) {
-    alert("잘못된 접근입니다.");
+    alert(i18n.t("common:util.badAccess"));
     if (currentUser.academyId && currentSchool?.schoolId) {
       return (
         <Navigate to={`/${currentUser.academyId}/${currentSchool.schoolId}/`} />

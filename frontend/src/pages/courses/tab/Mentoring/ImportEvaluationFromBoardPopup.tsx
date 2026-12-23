@@ -1,3 +1,4 @@
+import i18n from "i18n"; import { Trans } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -187,7 +188,7 @@ const ImportEvaluationFromBoardPopup = ({
   }, [formId, activeMappings.map((m) => `${m.fieldId}:${m.evaluationLabel}`).join(",")]);
 
   const evalOptions = [
-    { text: "(매핑 안 함)", value: "" },
+    { text: i18n.t("courses:imp.noMapping"), value: "" },
     ...editableEvalLabels.map((label) => ({ text: label, value: label })),
   ];
 
@@ -198,11 +199,11 @@ const ImportEvaluationFromBoardPopup = ({
 
   const handleImport = async () => {
     if (!formId) {
-      alert("양식을 선택해주세요.");
+      alert(i18n.t("courses:imp.pickForm"));
       return;
     }
     if (activeMappings.length === 0) {
-      alert("평가 항목에 매핑된 필드가 없습니다.");
+      alert(i18n.t("courses:imp.noMapped"));
       return;
     }
     setSubmitting(true);
@@ -219,11 +220,11 @@ const ImportEvaluationFromBoardPopup = ({
       });
       alert(
         [
-          `가져오기 완료`,
-          `채움: ${result.filled}`,
-          `기존 유지: ${result.skippedExisting}`,
-          `응답 없음: ${result.skippedNoResponse}`,
-          `값 없음: ${result.skippedNoValue}`,
+          i18n.t("courses:imp.done"),
+          i18n.t("courses:imp.filled", { n: result.filled }),
+          i18n.t("courses:imp.kept", { n: result.skippedExisting }),
+          i18n.t("courses:imp.noResponse", { n: result.skippedNoResponse }),
+          i18n.t("courses:imp.noValue", { n: result.skippedNoValue }),
         ].join("\n")
       );
       setState(false);
@@ -237,7 +238,7 @@ const ImportEvaluationFromBoardPopup = ({
 
   return (
     <Popup
-      title="활동에서 평가 가져오기"
+      title={i18n.t("courses:imp.boardTitle")}
       setState={setState}
       closeBtn
       style={{ maxWidth: 560, width: "100%" }}
@@ -246,7 +247,7 @@ const ImportEvaluationFromBoardPopup = ({
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <Button type="ghost" onClick={() => setState(false)} disabled={submitting}>
-            취소
+            {i18n.t("courses:c.cancel")}
           </Button>
           <Button
             type="ghost"
@@ -258,7 +259,7 @@ const ImportEvaluationFromBoardPopup = ({
               activeMappings.length === 0
             }
           >
-            {submitting ? "가져오는 중..." : "빈 칸만 채우기"}
+            {submitting ? i18n.t("courses:imp.importing") : i18n.t("courses:imp.fillEmpty")}
           </Button>
         </div>
       }
@@ -276,21 +277,18 @@ const ImportEvaluationFromBoardPopup = ({
             marginBottom: 16,
           }}
         >
-          수업 보드 활동 양식의 제출 값을 평가 표의 <strong>비어 있는 칸</strong>
-          에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다.
+          <Trans i18n={i18n} ns="courses" i18nKey="imp.boardDesc" components={{ b: <strong /> }} />
         </p>
 
         {loadingForms ? (
-          <div style={{ color: "var(--text-color-2)" }}>양식 불러오는 중…</div>
+          <div style={{ color: "var(--text-color-2)" }}>{i18n.t("courses:imp.loadingForms")}</div>
         ) : forms.length === 0 ? (
-          <div style={{ color: "var(--text-color-2)" }}>
-            가져올 수 있는 공개 양식이 없습니다.
-          </div>
+          <div style={{ color: "var(--text-color-2)" }}>{i18n.t("courses:imp.noForms")}</div>
         ) : (
           <>
             <div style={{ marginBottom: 16 }}>
               <Select
-                label="활동 양식"
+                label={i18n.t("courses:imp.formLabel")}
                 appearence="flat"
                 options={formOptions}
                 selectedValue={formId}
@@ -300,11 +298,11 @@ const ImportEvaluationFromBoardPopup = ({
 
             {editableEvalLabels.length === 0 ? (
               <div style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-                교사 편집이 가능한 평가 항목이 없습니다.
+                {i18n.t("courses:imp.noEditable")}
               </div>
             ) : mappings.length === 0 ? (
               <div style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-                이 양식에 가져올 수 있는 필드가 없습니다.
+                {i18n.t("courses:imp.noFields")}
               </div>
             ) : (
               <div
@@ -329,8 +327,8 @@ const ImportEvaluationFromBoardPopup = ({
                     borderRadius: "8px 8px 0 0",
                   }}
                 >
-                  <span>양식 필드</span>
-                  <span>평가 항목</span>
+                  <span>{i18n.t("courses:imp.formField")}</span>
+                  <span>{i18n.t("courses:imp.evalItem")}</span>
                 </div>
                 {mappings.map((m, idx) => (
                   <div
@@ -388,13 +386,13 @@ const ImportEvaluationFromBoardPopup = ({
                 }}
               >
                 {previewLoading || !preview ? (
-                  "미리보기 계산 중…"
+                  i18n.t("courses:imp.previewLoading")
                 ) : (
                   <>
-                    <div>채울 칸(예상): {preview.willFill}</div>
-                    <div>기존 유지(예상): {preview.keepExisting}</div>
-                    <div>응답 없음(예상): {preview.noResponse}</div>
-                    <div>값 없음(예상): {preview.noValue}</div>
+                    <div>{i18n.t("courses:imp.willFill", { n: preview.willFill })}</div>
+                    <div>{i18n.t("courses:imp.willKeep", { n: preview.keepExisting })}</div>
+                    <div>{i18n.t("courses:imp.willNoResponse", { n: preview.noResponse })}</div>
+                    <div>{i18n.t("courses:imp.willNoValue", { n: preview.noValue })}</div>
                   </>
                 )}
               </div>

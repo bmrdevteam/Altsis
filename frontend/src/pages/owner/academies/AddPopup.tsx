@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -49,17 +50,17 @@ type TAdmin = TUser & { password: string };
 
 const getInfoText = (academy: TAcademy, admin: TAdmin) => {
   const info = new Map<String, String>([
-    ["아카데미 ID", academy.academyId],
-    ["아카데미 이름", academy.academyName],
-    ["관리자 ID", academy.adminId],
-    ["관리자 이름", academy.adminName],
-    ["관리자 비밀번호", admin.password],
+    [i18n.t("owner:col.academyId"), academy.academyId],
+    [i18n.t("owner:col.academyName"), academy.academyName],
+    [i18n.t("owner:col.adminId"), academy.adminId],
+    [i18n.t("owner:col.adminName"), academy.adminName],
+    [i18n.t("owner:col.adminPassword"), admin.password],
   ]);
   if (academy.email) {
-    info.set("이메일", academy.email);
+    info.set(i18n.t("owner:col.email"), academy.email);
   }
   if (academy.tel) {
-    info.set("전화번호", academy.tel);
+    info.set(i18n.t("owner:col.tel"), academy.tel);
   }
 
   return JSON.stringify(Object.fromEntries(info), null, 2);
@@ -79,35 +80,31 @@ const Academies = (props: Props) => {
 
     // validate required fields
     for (let val of [
-      { field: "academyId", text1: "아카데미 ID를", text2: "아카데미 ID가" },
-      {
-        field: "academyName",
-        text1: "아카데미 이름을",
-        text2: "아카데미 이름이",
-      },
-      { field: "adminId", text1: "관리자 ID를", text2: "관리자 ID가" },
-      { field: "adminName", text1: "관리자 이름을", text2: "관리자 이름이" },
-    ]) {
+      { field: "academyId", required: "owner:add.required.academyId", invalid: "owner:add.invalid.academyId" },
+      { field: "academyName", required: "owner:add.required.academyName", invalid: "owner:add.invalid.academyName" },
+      { field: "adminId", required: "owner:add.required.adminId", invalid: "owner:add.invalid.adminId" },
+      { field: "adminName", required: "owner:add.required.adminName", invalid: "owner:add.invalid.adminName" },
+    ] as const) {
       if (!academyRef.current[val.field]) {
-        alert(val.text1 + " 입력해주세요.");
+        alert(i18n.t(val.required));
         return;
       }
       if (!validate(val.field, academyRef.current[val.field])) {
-        alert(val.text2 + " 형식에 맞지 않습니다.");
+        alert(i18n.t(val.invalid));
         return;
       }
     }
 
     // validate optional fields
     for (let val of [
-      { field: "email", text2: "이메일이" },
-      { field: "tel", text2: "전화번호가" },
-    ]) {
+      { field: "email", invalid: "owner:add.invalid.email" },
+      { field: "tel", invalid: "owner:add.invalid.tel" },
+    ] as const) {
       if (
         academyRef.current[val.field] &&
         !validate(val.field, academyRef.current[val.field])
       ) {
-        alert(val.text2 + " 형식에 맞지 않습니다.");
+        alert(i18n.t(val.invalid));
         return;
       }
     }
@@ -146,7 +143,7 @@ const Academies = (props: Props) => {
       <Popup
         setState={props.setPopupActive}
         closeBtn
-        title={"아카데미 생성"}
+        title={i18n.t("owner:add.title")}
         contentScroll
         style={{ width: "360px" }}
         footer={
@@ -163,7 +160,7 @@ const Academies = (props: Props) => {
               boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
             }}
           >
-            생성
+            {i18n.t("owner:action.create")}
           </Button>
         }
       >
@@ -173,39 +170,39 @@ const Academies = (props: Props) => {
           >
             <Input
               appearence="flat"
-              label="아카데미 ID"
+              label={i18n.t("owner:col.academyId")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyId = e.target.value;
               }}
-              placeholder="알파벳과 숫자로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.idHint")}
             />
             <Input
               appearence="flat"
-              label="아카데미 이름"
+              label={i18n.t("owner:col.academyName")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyName = e.target.value;
               }}
-              placeholder="알파벳, 숫자와 한글로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.nameHint")}
             />
             <Input
               appearence="flat"
-              label="관리자 ID"
+              label={i18n.t("owner:col.adminId")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.adminId = e.target.value;
               }}
-              placeholder="알파벳과 숫자로 이루어진 4~20자의 문자열"
+              placeholder={i18n.t("owner:add.adminIdHint")}
             />
             <Input
               appearence="flat"
-              label="관리자 이름"
+              label={i18n.t("owner:col.adminName")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.adminName = e.target.value;
               }}
-              placeholder="알파벳, 숫자와 한글로 이루어진 2~20자의 문자열"
+              placeholder={i18n.t("owner:add.nameHint")}
             />
             <Input
               appearence="flat"
@@ -234,19 +231,19 @@ const Academies = (props: Props) => {
           }}
           style={{ maxWidth: "1000px", width: "100%" }}
           closeBtn
-          title={"아카데미 생성이 완료되었습니다."}
+          title={i18n.t("owner:add.done")}
         >
           <Callout
             type={"warning"}
             showIcon
-            title={"이 창을 닫은 후에는 관리자 비밀번호를 확인할 수 없습니다."}
+            title={i18n.t("owner:add.passwordOnce")}
           />
           <div style={{ marginTop: "24px" }}>
             <div style={{ display: "flex", gap: "24px" }}>
               <Textarea
                 rows={10}
-                label="결과"
-                placeholder="결과"
+                label={i18n.t("owner:add.result")}
+                placeholder={i18n.t("owner:add.result")}
                 defaultValue={getInfoText(resAcademy, resAdmin)}
               />
             </div>

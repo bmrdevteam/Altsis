@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import Svg from "../../../../assets/svg/Svg";
 import style from "../../../editor.module.scss";
@@ -15,7 +16,7 @@ const BlockPanel = () => {
   const insertIndex = selectedIndex >= 0 ? selectedIndex + 1 : blockCount;
 
   return (
-    <Menu name="블록">
+    <Menu name={i18n.t("editor:block.block")}>
       <div className={style.item}>
         <div className={style.add_block}>
           {ADDABLE_BLOCKS.map((b) => (
@@ -24,8 +25,8 @@ const BlockPanel = () => {
               type="button"
               className={style.option}
               onClick={() => insertBlockAt(b.type, insertIndex)}
-              title={b.label}
-              aria-label={`${b.label} 블록 추가`}
+              title={i18n.t(b.label)}
+              aria-label={i18n.t("editor:block.addOf", { name: i18n.t(b.label) })}
             >
               <Svg type={b.icon} />
             </button>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./courseMetaInfo.module.scss";
 
 export type ConfirmedStatus = "fullyConfirmed" | "semiConfirmed" | "notConfirmed";
@@ -15,11 +16,11 @@ type Props = {
 
 const statusMap: Record<
   ConfirmedStatus,
-  { text: string; className: string }
+  { key: "confirmed" | "confirming" | "notConfirmed"; className: string }
 > = {
-  fullyConfirmed: { text: "승인됨", className: style.status_success },
-  semiConfirmed: { text: "승인중", className: style.status_warning },
-  notConfirmed: { text: "미승인", className: style.status_error },
+  fullyConfirmed: { key: "confirmed", className: style.status_success },
+  semiConfirmed: { key: "confirming", className: style.status_warning },
+  notConfirmed: { key: "notConfirmed", className: style.status_error },
 };
 
 const CourseMetaInfo = ({ items, confirmedStatus, onStatusClick }: Props) => {
@@ -37,9 +38,9 @@ const CourseMetaInfo = ({ items, confirmedStatus, onStatusClick }: Props) => {
         className={`${style.meta_item} ${style.meta_item_status}`}
         onClick={onStatusClick}
       >
-        <span className={style.meta_label}>상태</span>
+        <span className={style.meta_label}>{i18n.t("courses:c.status")}</span>
         <span className={`${style.status_badge} ${status.className}`}>
-          {status.text}
+          {i18n.t(`courses:c.${status.key}`)}
         </span>
       </div>
     </div>

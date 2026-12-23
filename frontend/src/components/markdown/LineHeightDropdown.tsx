@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import style from "./markdown.module.scss";
 import {
@@ -61,7 +62,7 @@ const LineHeightDropdown = ({ current, onSelect, onClose }: Props) => {
         </button>
       ))}
       <label className={style.fontCustomRow}>
-        <span>직접 입력</span>
+        <span>{i18n.t("editor:c.custom")}</span>
         <input
           type="number"
           min={LINE_HEIGHT_MIN}
@@ -87,7 +88,7 @@ const LineHeightDropdown = ({ current, onSelect, onClose }: Props) => {
           onClose();
         }}
       >
-        기본 ({DEFAULT_LINE_HEIGHT})
+        {i18n.t("editor:lineHeight.default", { n: DEFAULT_LINE_HEIGHT })}
       </button>
     </div>
   );

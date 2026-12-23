@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 강의계획서 표의 필수 칸(편집기 표의 data-inputrequired 칸) 다루기(#2559).
  * 수업 개설·수정 화면이 같이 쓴다. 필수 칸은 늘 표시하고(global.scss), 비우고 저장하면 빈 칸을 붉게 하고 첫 칸으로 간다.
@@ -15,7 +16,7 @@ export const flagEmptyRequiredCells = (root: ParentNode = document) => {
   return empty.length;
 };
 
-export const emptyRequiredMessage = (count: number) => `강의계획서의 필수 칸 ${count}개를 채워 주세요.`;
+export const emptyRequiredMessage = (count: number) => i18n.t("common:util.syllabusRequired", { n: count });
 
 /** 필수 칸이 다 찼으면 true. 비었으면 표시하고 알린다. */
 export const requiredCellsFilled = (root: ParentNode = document) => {

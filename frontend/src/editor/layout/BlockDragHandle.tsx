@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
@@ -30,7 +31,7 @@ const BlockDragHandle = ({ blockId, className }: Props) => {
         e.stopPropagation();
         useEditorStore.getState().selectBlock(blockId);
       }}
-      title="끌어서 옮기기 (키보드: ⌘⇧↑/↓)"
+      title={i18n.t("editor:block.drag")}
       aria-hidden="true"
     >
       <Svg type="dragIndicator" width="16px" height="16px" />

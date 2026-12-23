@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useEffect, useState, useRef } from "react";
 import { isArray } from "lodash";
 import Svg from "../../../../assets/svg/Svg";
@@ -8,10 +9,7 @@ import style from "../../../editor.module.scss";
 import useEditorStore from "../../../store/useEditorStore";
 import useGenerateId from "../../../../hooks/useGenerateId";
 import { CellType, TableBlockData, TextAlign } from "../../../types";
-import {
-  FILE_CELL_MAX_LIMIT,
-  resolveFileCellMax,
-} from "../../../functions/fileCell";
+import { FILE_CELL_MAX_LIMIT, resolveFileCellMax } from "../../../functions/fileCell";
 import Menu from "../Menu";
 import SubSection from "../SubSection";
 import DataConnPopup from "../DataConnPopup";
@@ -324,7 +322,7 @@ const TableCellPanel = () => {
       : updateCellProp({ backgroundColor: color });
 
   return (
-    <Menu name="표 / 셀">
+    <Menu name={i18n.t("editor:cell.menu")}>
       {/* Tab bar - only show when cell is selected */}
       {hasCell && (
         <div className={style.tab_bar}>
@@ -332,21 +330,21 @@ const TableCellPanel = () => {
             className={`${style.tab_item} ${activeTab === "table" ? style.active : ""}`}
             onClick={() => setActiveTab("table")}
           >
-            표 전체
+            {i18n.t("editor:cell.wholeTable")}
           </button>
           <button
             className={`${style.tab_item} ${activeTab === "cell" ? style.active : ""}`}
             onClick={() => setActiveTab("cell")}
           >
-            선택 셀
+            {i18n.t("editor:cell.selected")}
           </button>
         </div>
       )}
 
       {/* Shared: 글자 (Font) */}
-      <SubSection label="글자">
+      <SubSection label={i18n.t("editor:panel.text")}>
         <div className={style.grid_item}>
-          <label>폰트</label>
+          <label>{i18n.t("editor:panel.font")}</label>
           <select
             value={currentFontFamily}
             onChange={(e) => setFontFamily(e.target.value)}
@@ -368,7 +366,7 @@ const TableCellPanel = () => {
           </select>
         </div>
         <div className={style.grid_item}>
-          <label>정렬</label>
+          <label>{i18n.t("editor:panel.align")}</label>
           <div className={style.align}>
             <div className={style.align_options}>
               {(["left", "center", "right"] as TextAlign[]).map((a) => (
@@ -392,7 +390,7 @@ const TableCellPanel = () => {
           </div>
         </div>
         <div className={style.grid_item}>
-          <label>굵기</label>
+          <label>{i18n.t("editor:panel.weight")}</label>
           <NumberSelect
             value={currentFontWeight}
             onChange={(v) => setFontWeight(v)}
@@ -403,7 +401,7 @@ const TableCellPanel = () => {
           />
         </div>
         <div className={style.grid_item}>
-          <label>크기</label>
+          <label>{i18n.t("editor:panel.size")}</label>
           <NumberSelect
             value={parseInt(currentFontSize as string) || 14}
             onChange={(v) => setFontSize(`${v}px`)}
@@ -416,7 +414,7 @@ const TableCellPanel = () => {
         {/* Cell-only: header toggle */}
         {!isTable && cell && (
           <div className={style.grid_item}>
-            <label>헤더</label>
+            <label>{i18n.t("editor:cell.header")}</label>
             <ToggleSwitch
               key={cellPos ? `${cellPos.row}-${cellPos.col}` : "none"}
               defaultChecked={cell.isHeader}
@@ -443,9 +441,9 @@ const TableCellPanel = () => {
       </SubSection>
 
       {/* Shared: 선 (Border) */}
-      <SubSection label="선">
+      <SubSection label={i18n.t("editor:cell.line")}>
         <div className={style.grid_item}>
-          <label>스타일</label>
+          <label>{i18n.t("editor:cell.lineStyle")}</label>
           <Select
             onChange={(value: any) => setBorderStyle(value)}
             style={{ fontSize: "12px" }}
@@ -466,7 +464,7 @@ const TableCellPanel = () => {
           />
         </div>
         <div className={style.grid_item}>
-          <label>굵기</label>
+          <label>{i18n.t("editor:panel.weight")}</label>
           <NumberSelect
             value={currentBorderWidth}
             onChange={(v) => setBorderWidth(v)}
@@ -477,7 +475,7 @@ const TableCellPanel = () => {
           />
         </div>
         <div className={style.grid_item}>
-          <label>색상</label>
+          <label>{i18n.t("editor:border.color")}</label>
           <input
             onChange={(e) => {
               if (e.target.value) setBorderColor(e.target.value);
@@ -489,9 +487,9 @@ const TableCellPanel = () => {
       </SubSection>
 
       {/* Shared: 배경 (Background) */}
-      <SubSection label="배경">
+      <SubSection label={i18n.t("editor:cell.bg")}>
         <div className={style.grid_item}>
-          <label>배경색</label>
+          <label>{i18n.t("editor:cell.bgColor")}</label>
           <input
             onChange={(e) => {
               if (e.target.value) setBackgroundColor(e.target.value);
@@ -506,7 +504,7 @@ const TableCellPanel = () => {
               className={`${style.tab_item} ${imageInputMode === "file" ? style.active : ""}`}
               onClick={() => setImageInputMode("file")}
             >
-              파일
+              {i18n.t("editor:c.file")}
             </button>
             <button
               className={`${style.tab_item} ${imageInputMode === "url" ? style.active : ""}`}
@@ -517,7 +515,7 @@ const TableCellPanel = () => {
           </div>
           {imageInputMode === "file" ? (
             <div className={style.grid_item}>
-              <label>이미지</label>
+              <label>{i18n.t("editor:c.image")}</label>
               <div
                 style={{
                   display: "flex",
@@ -533,7 +531,7 @@ const TableCellPanel = () => {
                 }}
                 onClick={() => bgImageFileRef.current?.click()}
               >
-                {(isTable ? data.backgroundImage : cell?.backgroundImage) ? "이미지 변경" : "파일 선택"}
+                {(isTable ? data.backgroundImage : cell?.backgroundImage) ? i18n.t("editor:panel.changeImage") : i18n.t("editor:panel.chooseFile")}
               </div>
               <input
                 ref={bgImageFileRef}
@@ -625,7 +623,7 @@ const TableCellPanel = () => {
                 }
               }}
             >
-              이미지 삭제
+              {i18n.t("editor:cell.removeImage")}
             </Button>
           )}
         </div>
@@ -633,9 +631,9 @@ const TableCellPanel = () => {
 
       {/* Table-only: 표 (Table width) */}
       {isTable && (
-        <SubSection label="표">
+        <SubSection label={i18n.t("editor:c.table")}>
           <div className={style.grid_item}>
-            <label>너비 (%)</label>
+            <label>{i18n.t("editor:cell.widthPct")}</label>
             <NumberSelect
               value={data.width ?? 100}
               onChange={(v) => {
@@ -653,9 +651,9 @@ const TableCellPanel = () => {
       {/* Cell-only: 셀 (Cell ratio) */}
       {!isTable && cell && cellPos && (
         <>
-          <SubSection label="셀">
+          <SubSection label={i18n.t("editor:cell.cell")}>
             <div className={style.grid_item}>
-              <label>비율</label>
+              <label>{i18n.t("editor:cell.ratio")}</label>
               <NumberSelect
                 value={data.columns?.[cellPos.col] ?? 1}
                 onChange={(v) => {
@@ -672,7 +670,7 @@ const TableCellPanel = () => {
             </div>
           </SubSection>
 
-          <SubSection label="행렬">
+          <SubSection label={i18n.t("editor:cell.rowsCols")}>
             <div style={{ display: "flex", gap: "4px" }}>
               <div className={style.grid_item} style={{ flex: "1 1 0" }}>
                 <Svg
@@ -818,9 +816,9 @@ const TableCellPanel = () => {
           </SubSection>
 
           {/* Cell Type Section */}
-          <SubSection label="셀 타입">
+          <SubSection label={i18n.t("editor:cell.typeSection")}>
             <div className={style.grid_item}>
-              <label>타입</label>
+              <label>{i18n.t("editor:cell.type")}</label>
               <select
                 value={cell.type}
                 onChange={(e) =>
@@ -836,14 +834,14 @@ const TableCellPanel = () => {
                   color: "var(--accent-1)",
                 }}
               >
-                <option value="paragraph">텍스트셀</option>
-                <option value="data">데이터셀</option>
-                <option value="time">시간셀</option>
-                <option value="timeRange">시간범위셀</option>
-                <option value="checkbox">체크박스셀</option>
-                <option value="input">입력셀</option>
-                <option value="select">선택셀</option>
-                <option value="file">파일셀</option>
+                <option value="paragraph">{i18n.t("editor:cell.t.paragraph")}</option>
+                <option value="data">{i18n.t("editor:cell.t.data")}</option>
+                <option value="time">{i18n.t("editor:cell.t.time")}</option>
+                <option value="timeRange">{i18n.t("editor:cell.t.timeRange")}</option>
+                <option value="checkbox">{i18n.t("editor:cell.t.checkbox")}</option>
+                <option value="input">{i18n.t("editor:cell.t.input")}</option>
+                <option value="select">{i18n.t("editor:cell.t.select")}</option>
+                <option value="file">{i18n.t("editor:cell.t.file")}</option>
               </select>
             </div>
 
@@ -851,16 +849,16 @@ const TableCellPanel = () => {
             {cell.type === "checkbox" && (
               <>
                 <div className={style.grid_item}>
-                  <label>표시 이름</label>
+                  <label>{i18n.t("editor:cell.displayName")}</label>
                   <input
                     type="text"
                     value={cell.name ?? ""}
-                    placeholder="선택 사항"
+                    placeholder={i18n.t("editor:cell.optional")}
                     onChange={(e) => updateCellProp({ name: e.target.value })}
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>시작 시간</label>
+                  <label>{i18n.t("editor:cell.startTime")}</label>
                   <input
                     type="time"
                     value={cell.timeRangeStart ?? "00:00"}
@@ -870,7 +868,7 @@ const TableCellPanel = () => {
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>끝 시간</label>
+                  <label>{i18n.t("editor:cell.endTime")}</label>
                   <input
                     type="time"
                     value={cell.timeRangeEnd ?? "00:00"}
@@ -886,7 +884,7 @@ const TableCellPanel = () => {
             {cell.type === "timeRange" && (
               <>
                 <div className={style.grid_item}>
-                  <label>시작 시간</label>
+                  <label>{i18n.t("editor:cell.startTime")}</label>
                   <input
                     type="time"
                     value={cell.timeRangeStart ?? "00:00"}
@@ -896,7 +894,7 @@ const TableCellPanel = () => {
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>끝 시간</label>
+                  <label>{i18n.t("editor:cell.endTime")}</label>
                   <input
                     type="time"
                     value={cell.timeRangeEnd ?? "00:00"}
@@ -906,10 +904,10 @@ const TableCellPanel = () => {
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>표시 텍스트</label>
+                  <label>{i18n.t("editor:cell.displayText")}</label>
                   <input
                     type="text"
-                    placeholder="예: 1교시"
+                    placeholder={i18n.t("editor:cell.periodPh")}
                     value={cell.timeRangeDisplayText ?? ""}
                     onChange={(e) =>
                       updateCellProp({ timeRangeDisplayText: e.target.value })
@@ -922,7 +920,7 @@ const TableCellPanel = () => {
             {/* Time type settings */}
             {cell.type === "time" && (
               <div className={style.grid_item}>
-                <label>시간</label>
+                <label>{i18n.t("editor:cell.time")}</label>
                 <input
                   type="time"
                   value={cell.data?.text ?? "00:00"}
@@ -937,16 +935,16 @@ const TableCellPanel = () => {
             {cell.type === "input" && (
               <>
                 <div className={style.grid_item}>
-                  <label>표시 이름</label>
+                  <label>{i18n.t("editor:cell.displayName")}</label>
                   <input
                     type="text"
                     value={cell.name ?? ""}
-                    placeholder="선택 사항"
+                    placeholder={i18n.t("editor:cell.optional")}
                     onChange={(e) => updateCellProp({ name: e.target.value })}
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>응답 예시</label>
+                  <label>{i18n.t("editor:panel.placeholder")}</label>
                   <input
                     type="text"
                     value={cell.placeholder ?? ""}
@@ -956,7 +954,7 @@ const TableCellPanel = () => {
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>필수</label>
+                  <label>{i18n.t("editor:panel.required")}</label>
                   <ToggleSwitch
                     defaultChecked={cell.required}
                     onChange={(e: boolean) => updateCellProp({ required: e })}
@@ -969,16 +967,16 @@ const TableCellPanel = () => {
             {cell.type === "file" && (
               <>
                 <div className={style.grid_item}>
-                  <label>표시 이름</label>
+                  <label>{i18n.t("editor:cell.displayName")}</label>
                   <input
                     type="text"
                     value={cell.name ?? ""}
-                    placeholder="선택 사항"
+                    placeholder={i18n.t("editor:cell.optional")}
                     onChange={(e) => updateCellProp({ name: e.target.value })}
                   />
                 </div>
                 <div className={style.grid_item}>
-                  <label>허용 형식</label>
+                  <label>{i18n.t("editor:cell.accept")}</label>
                   <select
                     value={cell.fileAccept ?? "any"}
                     style={{
@@ -996,12 +994,12 @@ const TableCellPanel = () => {
                       })
                     }
                   >
-                    <option value="any">모든 파일</option>
-                    <option value="image">이미지만</option>
+                    <option value="any">{i18n.t("editor:cell.anyFile")}</option>
+                    <option value="image">{i18n.t("editor:cell.imageOnly")}</option>
                   </select>
                 </div>
                 <div className={style.grid_item}>
-                  <label>최대 개수</label>
+                  <label>{i18n.t("editor:cell.maxCount")}</label>
                   <input
                     type="number"
                     min={1}
@@ -1021,16 +1019,16 @@ const TableCellPanel = () => {
             {cell.type === "select" && (
               <div>
                 <div className={style.grid_item}>
-                  <label>표시 이름</label>
+                  <label>{i18n.t("editor:cell.displayName")}</label>
                   <input
                     type="text"
                     value={cell.name ?? ""}
-                    placeholder="선택 사항"
+                    placeholder={i18n.t("editor:cell.optional")}
                     onChange={(e) => updateCellProp({ name: e.target.value })}
                   />
                 </div>
                 <label style={{ display: "block", marginTop: "8px", marginBottom: "4px", fontSize: "11px", fontWeight: 700, color: "var(--accent-3)" }}>
-                  옵션
+                  {i18n.t("editor:cell.options")}
                 </label>
                 <div className={style.options}>
                   {cell.options?.map((value) => (
@@ -1038,7 +1036,7 @@ const TableCellPanel = () => {
                       <input
                         type="text"
                         value={value.text}
-                        placeholder="필드"
+                        placeholder={i18n.t("editor:chart.field")}
                         style={{ flex: 1 }}
                         onChange={(e) => {
                           const nextText = e.target.value;
@@ -1072,7 +1070,7 @@ const TableCellPanel = () => {
                       <input
                         type="text"
                         value={value.value}
-                        placeholder="값"
+                        placeholder={i18n.t("editor:c.value")}
                         style={{ flex: 1 }}
                         onChange={(e) => {
                           useEditorStore.setState((state) => {
@@ -1149,7 +1147,7 @@ const TableCellPanel = () => {
                     useEditorStore.getState().saveSnapshot();
                   }}
                 >
-                  옵션 추가
+                  {i18n.t("editor:cell.addOption")}
                 </Button>
               </div>
             )}

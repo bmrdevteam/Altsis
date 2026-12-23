@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import type { EditorKey } from "components/markdown/editorKey";
 import React, { useMemo } from "react";
 import Svg from "../../../../assets/svg/Svg";
 import style from "../../../editor.module.scss";
@@ -19,54 +21,51 @@ import {
   operatorNeedsValue,
   withCurrentFieldOption,
 } from "../../../functions/dataConnFilters";
-import {
-  listDataSources,
-  useDataSourceCatalog,
-} from "../../../functions/useDataSourceCatalog";
+import { listDataSources, useDataSourceCatalog } from "../../../functions/useDataSourceCatalog";
 import SubSection from "../SubSection";
 
-const CHART_TYPES: { type: ChartType; label: string }[] = [
-  { type: "bar", label: "세로 막대" },
-  { type: "barHorizontal", label: "가로 막대" },
-  { type: "barStacked", label: "누적 막대" },
-  { type: "line", label: "꺾은선" },
-  { type: "area", label: "영역" },
-  { type: "pie", label: "원" },
-  { type: "donut", label: "도넛" },
-  { type: "radar", label: "방사형" },
+const CHART_TYPES: { type: ChartType; label: EditorKey }[] = [
+  { type: "bar", label: "editor:chart.type.bar" },
+  { type: "barHorizontal", label: "editor:chart.type.barHorizontal" },
+  { type: "barStacked", label: "editor:chart.type.barStacked" },
+  { type: "line", label: "editor:chart.type.line" },
+  { type: "area", label: "editor:chart.type.area" },
+  { type: "pie", label: "editor:chart.type.pie" },
+  { type: "donut", label: "editor:chart.type.donut" },
+  { type: "radar", label: "editor:chart.type.radar" },
 ];
 
-const AGGREGATES: { value: ChartAggregate; label: string }[] = [
-  { value: "avg", label: "평균" },
-  { value: "sum", label: "합계" },
-  { value: "max", label: "최댓값" },
-  { value: "min", label: "최솟값" },
-  { value: "count", label: "개수" },
+const AGGREGATES: { value: ChartAggregate; label: EditorKey }[] = [
+  { value: "avg", label: "editor:chart.agg.avg" },
+  { value: "sum", label: "editor:chart.total" },
+  { value: "max", label: "editor:chart.agg.max" },
+  { value: "min", label: "editor:chart.agg.min" },
+  { value: "count", label: "editor:chart.agg.count" },
 ];
 
-const SORTS: { value: ChartSort; label: string }[] = [
-  { value: "original", label: "데이터 순서" },
-  { value: "label", label: "항목 이름순" },
-  { value: "valueDesc", label: "값 큰 순" },
-  { value: "valueAsc", label: "값 작은 순" },
+const SORTS: { value: ChartSort; label: EditorKey }[] = [
+  { value: "original", label: "editor:chart.sort.original" },
+  { value: "label", label: "editor:chart.sort.label" },
+  { value: "valueDesc", label: "editor:chart.sort.valueDesc" },
+  { value: "valueAsc", label: "editor:chart.sort.valueAsc" },
 ];
 
-const PALETTES: { value: ChartPalette; label: string; steps: number }[] = [
-  { value: "default", label: "여러 색", steps: 4 },
-  { value: "blue", label: "파랑 계열", steps: 4 },
-  { value: "gray", label: "흑백", steps: 4 },
+const PALETTES: { value: ChartPalette; label: EditorKey; steps: number }[] = [
+  { value: "default", label: "editor:chart.palette.default", steps: 4 },
+  { value: "blue", label: "editor:chart.palette.blue", steps: 4 },
+  { value: "gray", label: "editor:chart.palette.gray", steps: 4 },
 ];
 
-const HEIGHTS: { value: ChartHeight; label: string }[] = [
-  { value: "small", label: "작게" },
-  { value: "medium", label: "보통" },
-  { value: "large", label: "크게" },
+const HEIGHTS: { value: ChartHeight; label: EditorKey }[] = [
+  { value: "small", label: "editor:chart.size.small" },
+  { value: "medium", label: "editor:border.normal" },
+  { value: "large", label: "editor:chart.size.large" },
 ];
 
-const VALUE_LABELS: { value: ChartValueLabels; label: string }[] = [
-  { value: "none", label: "없음" },
-  { value: "auto", label: "주요 값" },
-  { value: "all", label: "모두" },
+const VALUE_LABELS: { value: ChartValueLabels; label: EditorKey }[] = [
+  { value: "none", label: "editor:c.none" },
+  { value: "auto", label: "editor:chart.labels.auto" },
+  { value: "all", label: "editor:find.all" },
 ];
 
 const WIDTH_OPTIONS = [25, 30, 40, 50, 60, 70, 75, 100];
@@ -155,7 +154,7 @@ function Segmented<T extends string>({
   label,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: EditorKey }[];
   onChange: (v: T) => void;
   label: string;
 }) {
@@ -170,7 +169,7 @@ function Segmented<T extends string>({
           className={value === o.value ? style.active : undefined}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {i18n.t(o.label)}
         </button>
       ))}
     </div>
@@ -254,11 +253,11 @@ const ChartPanel = () => {
   return (
     <div className={`${style.menu} ${style.chart_panel}`}>
       <div className={style.content}>
-        <SubSection label="그래프 종류">
+        <SubSection label={i18n.t("editor:chart.kind")}>
           <div
             className={style.chart_type_grid}
             role="radiogroup"
-            aria-label="그래프 종류"
+            aria-label={i18n.t("editor:chart.kind")}
           >
             {CHART_TYPES.map((t) => (
               <button
@@ -272,15 +271,15 @@ const ChartPanel = () => {
                 onClick={() => update({ chartType: t.type })}
               >
                 <ChartTypeIcon type={t.type} />
-                <span>{t.label}</span>
+                <span>{i18n.t(t.label)}</span>
               </button>
             ))}
           </div>
         </SubSection>
 
-        <SubSection label="데이터">
+        <SubSection label={i18n.t("editor:chart.data")}>
           <div className={style.grid_item}>
-            <label>출처</label>
+            <label>{i18n.t("editor:chart.source")}</label>
             <select
               value={config.source}
               onChange={(e) =>
@@ -291,9 +290,9 @@ const ChartPanel = () => {
                   filters: [],
                 })
               }
-              aria-label="데이터 출처"
+              aria-label={i18n.t("editor:chart.sourceAria")}
             >
-              <option value="">선택</option>
+              <option value="">{i18n.t("editor:form.select")}</option>
               {withCurrentFieldOption(
                 sources.map((s) => s.value),
                 config.source
@@ -307,33 +306,33 @@ const ChartPanel = () => {
           <div className={style.grid_item}>
             <label>
               {isPie
-                ? "조각"
+                ? i18n.t("editor:chart.slice")
                 : config.chartType === "radar"
-                ? "꼭짓점"
-                : "항목"}
+                ? i18n.t("editor:chart.vertex")
+                : i18n.t("editor:chart.category")}
             </label>
             {fieldSelect(
               config.categoryField,
               (v) => update({ categoryField: v }),
-              "선택 (예: 과목)",
-              "항목으로 쓸 필드"
+              i18n.t("editor:chart.pickCategory"),
+              i18n.t("editor:chart.categoryField")
             )}
           </div>
           {seriesRows.slice(0, maxSeries).map((s, i) => (
             <div key={i} className={style.chart_series_row}>
-              <label>{i === 0 ? "값" : ""}</label>
+              <label>{i === 0 ? i18n.t("editor:c.value") : ""}</label>
               {fieldSelect(
                 s.field,
                 (v) => setSeries(i, { field: v }),
-                "선택 (예: 1학기/점수)",
-                `값 ${i + 1}로 쓸 필드`
+                i18n.t("editor:chart.pickValue"),
+                i18n.t("editor:chart.valueField", { n: i + 1 })
               )}
               {seriesRows.length > 1 ? (
                 <button
                   type="button"
                   className={style.chart_icon_button}
-                  aria-label={`값 ${i + 1} 빼기`}
-                  title="빼기"
+                  aria-label={i18n.t("editor:chart.removeValue", { n: i + 1 })}
+                  title={i18n.t("editor:chart.remove")}
                   onClick={() =>
                     update({ series: seriesRows.filter((_s, j) => j !== i) })
                   }
@@ -347,10 +346,10 @@ const ChartPanel = () => {
                 <input
                   type="text"
                   className={style.chart_series_name}
-                  placeholder={`이름 (기본: ${s.field})`}
+                  placeholder={i18n.t("editor:chart.seriesName", { field: s.field })}
                   value={s.label ?? ""}
                   onChange={(e) => setSeries(i, { label: e.target.value })}
-                  aria-label={`값 ${i + 1} 이름`}
+                  aria-label={i18n.t("editor:chart.valueName", { n: i + 1 })}
                 />
               )}
             </div>
@@ -362,48 +361,48 @@ const ChartPanel = () => {
               disabled={!config.source}
               onClick={() => update({ series: [...seriesRows, { field: "" }] })}
             >
-              + 값 추가 (최대 {maxSeries}개)
+              {i18n.t("editor:chart.addValue", { max: maxSeries })}
             </button>
           )}
           <div className={style.grid_item}>
-            <label>계산</label>
+            <label>{i18n.t("editor:chart.calc")}</label>
             <select
               value={config.aggregate}
               onChange={(e) =>
                 update({ aggregate: e.target.value as ChartAggregate })
               }
-              aria-label="같은 항목끼리 합치는 방법"
-              title="같은 항목이 여러 줄이면 이렇게 합칩니다"
+              aria-label={i18n.t("editor:chart.aggAria")}
+              title={i18n.t("editor:chart.aggTitle")}
             >
               {AGGREGATES.map((a) => (
                 <option key={a.value} value={a.value}>
-                  {a.label}
+                  {i18n.t(a.label)}
                 </option>
               ))}
             </select>
           </div>
           <div className={style.grid_item}>
-            <label>정렬</label>
+            <label>{i18n.t("editor:data.sort")}</label>
             <select
               value={config.sort}
               onChange={(e) => update({ sort: e.target.value as ChartSort })}
-              aria-label="항목 정렬"
+              aria-label={i18n.t("editor:chart.sortAria")}
             >
               {SORTS.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {i18n.t(s.label)}
                 </option>
               ))}
             </select>
           </div>
           {config.filters.map((f, i) => (
             <div key={f.key} className={style.chart_filter_row}>
-              <label>{i === 0 ? "조건" : "그리고"}</label>
+              <label>{i18n.t(i === 0 ? "editor:chart.cond" : "editor:chart.and")}</label>
               {fieldSelect(
                 f.by,
                 (v) => setFilter(i, { by: v }),
-                "필드",
-                `조건 ${i + 1} 필드`
+                i18n.t("editor:chart.field"),
+                i18n.t("editor:chart.condField", { n: i + 1 })
               )}
               <select
                 value={f.operator}
@@ -412,19 +411,19 @@ const ChartPanel = () => {
                     operator: e.target.value as FilterConfig["operator"],
                   })
                 }
-                aria-label={`조건 ${i + 1} 방식`}
+                aria-label={i18n.t("editor:chart.condOp", { n: i + 1 })}
               >
                 {FILTER_OPERATOR_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {i18n.t(o.label)}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
                 className={style.chart_icon_button}
-                aria-label={`조건 ${i + 1} 빼기`}
-                title="빼기"
+                aria-label={i18n.t("editor:chart.condRemove", { n: i + 1 })}
+                title={i18n.t("editor:chart.remove")}
                 onClick={() =>
                   update({ filters: config.filters.filter((_f, j) => j !== i) })
                 }
@@ -435,10 +434,10 @@ const ChartPanel = () => {
                 <input
                   type="text"
                   className={style.chart_series_name}
-                  placeholder="값 (예: 수학)"
+                  placeholder={i18n.t("editor:chart.condValuePh")}
                   value={f.value}
                   onChange={(e) => setFilter(i, { value: e.target.value })}
-                  aria-label={`조건 ${i + 1} 값`}
+                  aria-label={i18n.t("editor:chart.condValue", { n: i + 1 })}
                 />
               )}
             </div>
@@ -461,27 +460,27 @@ const ChartPanel = () => {
               })
             }
           >
-            + 조건 추가
+            {i18n.t("editor:chart.addCond")}
           </button>
         </SubSection>
 
-        <SubSection label="모양">
+        <SubSection label={i18n.t("editor:chart.look")}>
           <div className={style.grid_item}>
-            <label>제목</label>
+            <label>{i18n.t("editor:form.title")}</label>
             <input
               type="text"
               value={config.title ?? ""}
-              placeholder="예: 학기별 성적"
+              placeholder={i18n.t("editor:chart.titlePh")}
               onChange={(e) => update({ title: e.target.value })}
-              aria-label="그래프 제목"
+              aria-label={i18n.t("editor:chart.titleAria")}
             />
           </div>
           <div className={style.grid_item}>
-            <label>색</label>
+            <label>{i18n.t("editor:chart.color")}</label>
             <div
               className={style.chart_palette_row}
               role="radiogroup"
-              aria-label="색"
+              aria-label={i18n.t("editor:chart.color")}
             >
               {PALETTES.map((p) => (
                 <button
@@ -493,7 +492,7 @@ const ChartPanel = () => {
                     config.palette === p.value ? style.active : undefined
                   }
                   onClick={() => update({ palette: p.value })}
-                  title={p.label}
+                  title={i18n.t(p.label)}
                 >
                   <span className={style.chart_palette_swatches}>
                     {Array.from({ length: p.steps }, (_x, i) => (
@@ -508,35 +507,35 @@ const ChartPanel = () => {
                       />
                     ))}
                   </span>
-                  <span>{p.label}</span>
+                  <span>{i18n.t(p.label)}</span>
                 </button>
               ))}
             </div>
           </div>
           <div className={style.grid_item}>
-            <label>높이</label>
+            <label>{i18n.t("editor:canvas.height")}</label>
             <Segmented
-              label="높이"
+              label={i18n.t("editor:canvas.height")}
               value={config.height}
               options={HEIGHTS}
               onChange={(v) => update({ height: v })}
             />
           </div>
           <div className={style.grid_item}>
-            <label>값 표시</label>
+            <label>{i18n.t("editor:chart.valueLabels")}</label>
             <Segmented
-              label="값 표시"
+              label={i18n.t("editor:chart.valueLabels")}
               value={config.valueLabels}
               options={VALUE_LABELS}
               onChange={(v) => update({ valueLabels: v })}
             />
           </div>
           <div className={style.grid_item}>
-            <label>너비</label>
+            <label>{i18n.t("editor:panel.width")}</label>
             <select
               value={config.width ?? 100}
               onChange={(e) => update({ width: parseInt(e.target.value, 10) })}
-              aria-label="너비"
+              aria-label={i18n.t("editor:panel.width")}
             >
               {WIDTH_OPTIONS.map((w) => (
                 <option key={w} value={w}>
@@ -547,10 +546,10 @@ const ChartPanel = () => {
           </div>
           {!isPie && (
             <div className={style.chart_range_row}>
-              <label>범위</label>
+              <label>{i18n.t("editor:chart.range")}</label>
               <input
                 type="number"
-                placeholder="자동"
+                placeholder={i18n.t("editor:chart.auto")}
                 value={config.min ?? ""}
                 onChange={(e) =>
                   update({
@@ -560,12 +559,12 @@ const ChartPanel = () => {
                         : Number(e.target.value),
                   })
                 }
-                aria-label="값 축 최솟값"
+                aria-label={i18n.t("editor:chart.axisMin")}
               />
               <span>~</span>
               <input
                 type="number"
-                placeholder="자동"
+                placeholder={i18n.t("editor:chart.auto")}
                 value={config.max ?? ""}
                 onChange={(e) =>
                   update({
@@ -575,19 +574,19 @@ const ChartPanel = () => {
                         : Number(e.target.value),
                   })
                 }
-                aria-label="값 축 최댓값"
+                aria-label={i18n.t("editor:chart.axisMax")}
               />
             </div>
           )}
           <div className={style.grid_item}>
-            <label>단위</label>
+            <label>{i18n.t("editor:chart.unit")}</label>
             <input
               type="text"
               value={config.unit ?? ""}
-              placeholder="예: 점"
+              placeholder={i18n.t("editor:chart.unitPh")}
               maxLength={6}
               onChange={(e) => update({ unit: e.target.value })}
-              aria-label="값 단위"
+              aria-label={i18n.t("editor:chart.unitAria")}
             />
           </div>
           <div className={style.chart_checks}>
@@ -597,7 +596,7 @@ const ChartPanel = () => {
                 checked={config.showLegend}
                 onChange={(e) => update({ showLegend: e.target.checked })}
               />
-              범례
+              {i18n.t("editor:chart.legend")}
             </label>
             {!isPie && (
               <label>
@@ -606,7 +605,7 @@ const ChartPanel = () => {
                   checked={config.showGrid}
                   onChange={(e) => update({ showGrid: e.target.checked })}
                 />
-                눈금선
+                {i18n.t("editor:chart.grid")}
               </label>
             )}
             {canSmooth && (
@@ -616,7 +615,7 @@ const ChartPanel = () => {
                   checked={config.smooth}
                   onChange={(e) => update({ smooth: e.target.checked })}
                 />
-                부드러운 선
+                {i18n.t("editor:chart.smooth")}
               </label>
             )}
             <label>
@@ -625,7 +624,7 @@ const ChartPanel = () => {
                 checked={config.showTable}
                 onChange={(e) => update({ showTable: e.target.checked })}
               />
-              아래에 표
+              {i18n.t("editor:chart.tableBelow")}
             </label>
           </div>
         </SubSection>

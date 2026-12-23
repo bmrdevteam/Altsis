@@ -28,6 +28,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -44,10 +45,10 @@ const CourseDesign = (props: Props) => {
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else if (!currentRegistration?.permissionSyllabusV2) {
-      alert("수업 개설 권한이 없습니다.");
+      alert(i18n.t("courses:design.noPermission"));
       navigate("/courses");
     }
   }, [currentRegistration]);

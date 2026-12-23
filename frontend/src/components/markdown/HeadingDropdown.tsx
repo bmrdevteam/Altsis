@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import type { EditorKey } from "./editorKey";
 import { useEffect, useRef } from "react";
 import { Editor } from "@tiptap/react";
 import style from "./markdown.module.scss";
@@ -11,17 +13,17 @@ type Props = {
 };
 
 const OPTIONS: {
-  label: string;
+  label: EditorKey;
   value: HeadingValue;
   previewSize: string;
 }[] = [
-  { label: "본문", value: "paragraph", previewSize: "14px" },
-  { label: "제목 1", value: 1, previewSize: "2em" },
-  { label: "제목 2", value: 2, previewSize: "1.5em" },
-  { label: "제목 3", value: 3, previewSize: "1.25em" },
-  { label: "제목 4", value: 4, previewSize: "1.125em" },
-  { label: "제목 5", value: 5, previewSize: "1em" },
-  { label: "제목 6", value: 6, previewSize: "0.875em" },
+  { label: "editor:heading.p", value: "paragraph", previewSize: "14px" },
+  { label: "editor:heading.h1", value: 1, previewSize: "2em" },
+  { label: "editor:heading.h2", value: 2, previewSize: "1.5em" },
+  { label: "editor:heading.h3", value: 3, previewSize: "1.25em" },
+  { label: "editor:heading.h4", value: 4, previewSize: "1.125em" },
+  { label: "editor:heading.h5", value: 5, previewSize: "1em" },
+  { label: "editor:heading.h6", value: 6, previewSize: "0.875em" },
 ];
 
 const HeadingDropdown = ({ editor, onClose }: Props) => {
@@ -65,7 +67,7 @@ const HeadingDropdown = ({ editor, onClose }: Props) => {
           onClick={() => apply(opt.value)}
           style={{ fontSize: `min(${opt.previewSize}, 18px)` }}
         >
-          {opt.label}
+          {i18n.t(opt.label)}
         </button>
       ))}
     </div>

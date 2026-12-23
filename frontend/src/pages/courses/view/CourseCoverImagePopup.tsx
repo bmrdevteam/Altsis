@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
@@ -31,7 +32,7 @@ const CourseCoverImagePopup = ({
   return (
     <Popup
       setState={setPopupActive}
-      title="커버 이미지 설정"
+      title={i18n.t("courses:cover.title")}
       closeBtn
       style={{ maxWidth: "480px", width: "100%" }}
       footer={
@@ -47,7 +48,7 @@ const CourseCoverImagePopup = ({
             setPopupActive(false);
           }}
         >
-          확인
+          {i18n.t("courses:c.ok")}
         </Button>
       }
     >

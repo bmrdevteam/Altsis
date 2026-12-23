@@ -1,3 +1,4 @@
+import i18n from "../../../i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme, ThemeMode } from "../../../contexts/themeContext";
 import { DesignStyle } from "../../../utils/designStyle";
@@ -27,59 +28,17 @@ type ThemeSavePayload = {
   activeCustomThemeId?: string;
 };
 
-const presetOptions: {
-  mode: Exclude<ThemeMode, "custom">;
-  label: string;
-  description: string;
-}[] = [
-  {
-    mode: "light",
-    label: "라이트",
-    description: "밝은 배경에 어두운 텍스트",
-  },
-  {
-    mode: "dark",
-    label: "다크",
-    description: "어두운 배경에 밝은 텍스트",
-  },
-  {
-    mode: "system",
-    label: "시스템",
-    description: "기기의 테마를 따라갑니다",
-  },
-  {
-    mode: "high-contrast",
-    label: "고대비",
-    description: "강한 명암비로 가독성 향상",
-  },
-  {
-    mode: "sepia",
-    label: "세피아",
-    description: "따뜻한 톤으로 눈의 피로 감소",
-  },
-  {
-    mode: "warm",
-    label: "따뜻한 남색",
-    description: "따뜻한 종이색 바탕과 남색",
-  },
+// 이름·설명은 그릴 때 사전(settings:theme.preset.<mode>, theme.style.<value>)에서 찾는다.
+const presetOptions: { mode: Exclude<ThemeMode, "custom"> }[] = [
+  { mode: "light" },
+  { mode: "dark" },
+  { mode: "system" },
+  { mode: "high-contrast" },
+  { mode: "sepia" },
+  { mode: "warm" },
 ];
 
-const styleOptions: {
-  value: DesignStyle;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "classic",
-    label: "기본",
-    description: "지금까지 쓰던 모양",
-  },
-  {
-    value: "modern",
-    label: "새 디자인 (베타)",
-    description: "둥근 카드, 색 머리 띠, 한 줄 필터",
-  },
-];
+const styleOptions: { value: DesignStyle }[] = [{ value: "classic" }, { value: "modern" }];
 
 const ThemeSettings = () => {
   const {
@@ -107,7 +66,7 @@ const ThemeSettings = () => {
       .then((saved) => applySavedTheme(saved, { setTheme, setDesignStyle, setCustomThemes }))
       .catch((err) => {
         // 서버에 닿지 못하면 이 기기에 저장된 값으로 보여 준다
-        console.warn("[theme] 서버 테마 설정을 불러오지 못했습니다", err);
+        console.warn("[theme] failed to load theme settings from the server", err);
       })
       .finally(() => setLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -146,7 +105,7 @@ const ThemeSettings = () => {
       data: { designStyle: value },
     }).catch((err) => {
       // 이 기기에는 이미 저장됨(localStorage)
-      console.warn("[theme] 화면 모양을 서버에 저장하지 못했습니다", err);
+      console.warn("[theme] failed to save the design style to the server", err);
     });
   };
 
@@ -175,7 +134,7 @@ const ThemeSettings = () => {
   };
 
   const handleDelete = () => {
-    if (!window.confirm(`「${activeTheme.name}」 테마를 삭제할까요?`)) return;
+    if (!window.confirm(i18n.t("settings:theme.confirmDelete", { name: activeTheme.name }))) return;
     const next = removeTheme(customThemes, activeTheme.id, activeTheme.id);
     commitThemes(next.themes, next.activeId);
   };
@@ -184,9 +143,9 @@ const ThemeSettings = () => {
 
   return (
     <div className={style.settings_container}>
-      <div className={style.container_title}>스타일</div>
+      <div className={style.container_title}>{i18n.t("settings:theme.styleTitle")}</div>
       <p className={themeStyle.sectionHint}>
-        화면 모양입니다. 아래 색 테마와 따로 고를 수 있어요.
+        {i18n.t("settings:theme.styleHint")}
       </p>
       <div className={themeStyle.themeGrid}>
         {styleOptions.map((opt) => (
@@ -210,15 +169,15 @@ const ThemeSettings = () => {
               </div>
             </div>
             <div className={themeStyle.cardInfo}>
-              <span className={themeStyle.cardLabel}>{opt.label}</span>
-              <span className={themeStyle.cardDesc}>{opt.description}</span>
+              <span className={themeStyle.cardLabel}>{i18n.t(`settings:theme.style.${opt.value}.label` as const)}</span>
+              <span className={themeStyle.cardDesc}>{i18n.t(`settings:theme.style.${opt.value}.description` as const)}</span>
             </div>
           </button>
         ))}
       </div>
 
       <div className={style.container_title} style={{ marginTop: 28 }}>
-        색 테마
+        {i18n.t("settings:theme.colorTitle")}
       </div>
 
       {/* Preset themes */}
@@ -244,19 +203,18 @@ const ThemeSettings = () => {
               </div>
             </div>
             <div className={themeStyle.cardInfo}>
-              <span className={themeStyle.cardLabel}>{opt.label}</span>
-              <span className={themeStyle.cardDesc}>{opt.description}</span>
+              <span className={themeStyle.cardLabel}>{i18n.t(`settings:theme.preset.${opt.mode}.label` as const)}</span>
+              <span className={themeStyle.cardDesc}>{i18n.t(`settings:theme.preset.${opt.mode}.description` as const)}</span>
             </div>
           </button>
         ))}
       </div>
 
       <div className={style.container_title} style={{ marginTop: 28 }}>
-        내 테마
+        {i18n.t("settings:theme.mineTitle")}
       </div>
       <p className={themeStyle.sectionHint}>
-        직접 만든 색 테마입니다. 여러 개 만들어 두고 골라 쓸 수 있어요. (최대{" "}
-        {MAX_CUSTOM_THEMES}개)
+        {i18n.t("settings:theme.mineHint", { n: MAX_CUSTOM_THEMES })}
       </p>
       <div className={themeStyle.themeGrid}>
         {customThemes.map((t) => {
@@ -275,7 +233,7 @@ const ThemeSettings = () => {
               <div className={themeStyle.cardInfo}>
                 <span className={themeStyle.cardLabel}>{t.name}</span>
                 <span className={themeStyle.cardDesc}>
-                  {selected ? "사용 중 · 아래에서 고치기" : "눌러서 사용"}
+                  {selected ? i18n.t("settings:theme.inUse") : i18n.t("settings:theme.tapToUse")}
                 </span>
               </div>
             </button>
@@ -293,11 +251,11 @@ const ThemeSettings = () => {
           <span className={themeStyle.addIcon} aria-hidden>
             +
           </span>
-          <span className={themeStyle.cardLabel}>새 테마</span>
+          <span className={themeStyle.cardLabel}>{i18n.t("settings:theme.newTheme")}</span>
           <span className={themeStyle.cardDesc}>
             {canAddTheme(customThemes)
-              ? "추천 색에서 시작"
-              : `최대 ${MAX_CUSTOM_THEMES}개까지`}
+              ? i18n.t("settings:theme.fromStarter")
+              : i18n.t("settings:theme.maxReached", { n: MAX_CUSTOM_THEMES })}
           </span>
         </button>
       </div>
@@ -305,14 +263,13 @@ const ThemeSettings = () => {
       {showStarters && (
         <section
           className={themeStyle.starterPanel}
-          aria-label="새 테마 시작점"
+          aria-label={i18n.t("settings:theme.starterAria")}
         >
           <div className={themeStyle.editorTitle}>
-            어떤 느낌으로 시작할까요?
+            {i18n.t("settings:theme.starterTitle")}
           </div>
           <p className={themeStyle.roleHint}>
-            하나를 고르면 바로 만들어집니다. 색은 나중에 얼마든지 바꿀 수
-            있어요.
+            {i18n.t("settings:theme.starterHint")}
           </p>
           <div className={themeStyle.themeGrid}>
             {starterPreviews.map(({ starter, colors }) => (
@@ -327,8 +284,8 @@ const ThemeSettings = () => {
                   <span className={themeStyle.cardLabel}>{starter.name}</span>
                   <span className={themeStyle.cardDesc}>
                     {starter.recipe.base === "dark"
-                      ? "어두운 바탕"
-                      : "밝은 바탕"}
+                      ? i18n.t("settings:theme.darkBase")
+                      : i18n.t("settings:theme.lightBase")}
                   </span>
                 </div>
               </button>

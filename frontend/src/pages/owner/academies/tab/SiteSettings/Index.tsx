@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -14,11 +15,7 @@ const SiteSettings = (props: Props) => {
 
   const onClickToggleSiteHandler = async () => {
     if (!canToggle) return;
-    const action = siteEnabled ? "비활성화" : "활성화";
-    if (
-      !window.confirm(`정말 공개 웹사이트 기능을 ${action}하시겠습니까?`)
-    )
-      return;
+    if (!window.confirm(siteEnabled ? i18n.t("owner:site.confirmOff") : i18n.t("owner:site.confirmOn"))) return;
 
     try {
       const { academy } = await AcademyAPI.UAcademySitePublishEnabled({
@@ -47,15 +44,13 @@ const SiteSettings = (props: Props) => {
         }}
       >
         <div>
-          <h3 style={{ marginBottom: "12px" }}>공개 웹사이트</h3>
+          <h3 style={{ marginBottom: "12px" }}>{i18n.t("owner:site.title")}</h3>
           <p style={{ color: "var(--accent-3)", marginBottom: "24px" }}>
-            활성화하면 아카데미 관리자가 정적 웹사이트 파일을 업로드·편집하고
-            외부에 공개할 수 있습니다. 비활성화하면 게시가 즉시 중단됩니다.
+            {i18n.t("owner:site.desc")}
           </p>
           {!shiftEnabled && (
             <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: "16px" }}>
-              SHIFT 모듈이 꺼져 있어 웹사이트를 켤 수 없습니다. 플랜 탭에서
-              SHIFT를 먼저 켜 주세요.
+              {i18n.t("owner:site.needShift")}
             </p>
           )}
 
@@ -70,7 +65,7 @@ const SiteSettings = (props: Props) => {
             }}
           >
             <div>
-              <div style={{ fontWeight: 500 }}>현재 상태</div>
+              <div style={{ fontWeight: 500 }}>{i18n.t("owner:state.current")}</div>
               <div
                 style={{
                   marginTop: "4px",
@@ -80,8 +75,8 @@ const SiteSettings = (props: Props) => {
                 }}
               >
                 {props.academyData.sitePublishEnabled
-                  ? "활성화됨"
-                  : "비활성화됨"}
+                  ? i18n.t("owner:state.activated")
+                  : i18n.t("owner:state.deactivated")}
               </div>
             </div>
 
@@ -94,7 +89,7 @@ const SiteSettings = (props: Props) => {
               }}
               onClick={onClickToggleSiteHandler}
             >
-              {siteEnabled ? "웹사이트 비활성화" : "웹사이트 활성화"}
+              {siteEnabled ? i18n.t("owner:site.turnOff") : i18n.t("owner:site.turnOn")}
             </Button>
           </div>
         </div>

@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -70,7 +71,7 @@ const Backup = (props: Props) => {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (e.target.files[0].type !== "application/json") {
-      alert("JSON 파일을 업로드해주세요.");
+      alert(i18n.t("owner:backup.needJson"));
       return;
     }
     setSelectedFile(e.target.files[0]);
@@ -80,21 +81,7 @@ const Backup = (props: Props) => {
         const data = JSON.parse(e.target.result);
         if (!Array.isArray(data)) {
           alert(
-            `JSON 배열 형식으로 업로드해주세요.
-
-___________________
-example.json
-___________________
-[
-    {
-        _id: "asdfasdfds",
-        userId: "user01",
-    },
-    {
-        _id: "qwerqwer",
-        userId: "user02",
-    })
-]`
+            i18n.t("owner:backup.needArray")
           );
           setSelectedFile(undefined);
         } else {
@@ -149,7 +136,7 @@ ___________________
             boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
           }}
         >
-          {"+ 백업"}
+          {i18n.t("owner:backup.backup")}
         </Button>
         <Button
           type={"ghost"}
@@ -171,7 +158,7 @@ ___________________
             marginTop: "12px",
           }}
         >
-          {"+ 복구"}
+          {i18n.t("owner:backup.restore")}
         </Button>
         <div style={{ marginTop: "24px" }} />
         <Table
@@ -188,14 +175,14 @@ ___________________
               textAlign: "center",
             },
             {
-              text: "제목",
+              text: i18n.t("owner:col.title"),
               key: "title",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
             },
             {
-              text: "자세히",
+              text: i18n.t("owner:col.detail"),
               key: "detail",
               type: "button",
               onClick: (e: any) => {
@@ -217,11 +204,11 @@ ___________________
               },
             },
             {
-              text: "삭제",
+              text: i18n.t("owner:action.delete"),
               key: "remove",
               type: "button",
               onClick: (e: any) => {
-                if (window.confirm("정말 삭제하시겠습니까?") === true) {
+                if (window.confirm(i18n.t("owner:backup.confirmDelete")) === true) {
                   AcademyAPI.DAcademyBackup({
                     params: { academyId },
                     query: { title: e.title },
@@ -256,7 +243,7 @@ ___________________
             width: "100%",
           }}
           closeBtn
-          title={"아카데미 데이터 백업"}
+          title={i18n.t("owner:backup.backupTitle")}
           contentScroll
           footer={
             <Button
@@ -280,7 +267,7 @@ ___________________
                 }
               }}
             >
-              + 백업
+              {i18n.t("owner:backup.backup")}
             </Button>
           }
         >
@@ -290,15 +277,15 @@ ___________________
                 // control
                 type="object-array"
                 data={[
-                  { title: "schools", description: "학교" },
-                  { title: "users", description: "사용자" },
-                  { title: "archives", description: "기록" },
-                  { title: "seasons", description: "학기" },
-                  { title: "registrations", description: "등록 정보" },
-                  { title: "syllabuses", description: "강의계획서" },
-                  { title: "enrollments", description: "수강 정보" },
-                  { title: "forms", description: "양식" },
-                  { title: "notifications", description: "알림" },
+                  { title: "schools", description: i18n.t("owner:backup.model.schools") },
+                  { title: "users", description: i18n.t("owner:backup.model.users") },
+                  { title: "archives", description: i18n.t("owner:backup.model.archives") },
+                  { title: "seasons", description: i18n.t("owner:backup.model.seasons") },
+                  { title: "registrations", description: i18n.t("owner:backup.model.registrations") },
+                  { title: "syllabuses", description: i18n.t("owner:backup.model.syllabuses") },
+                  { title: "enrollments", description: i18n.t("owner:backup.model.enrollments") },
+                  { title: "forms", description: i18n.t("owner:backup.model.forms") },
+                  { title: "notifications", description: i18n.t("owner:backup.model.notifications") },
                 ]}
                 control
                 defaultPageBy={10}
@@ -309,18 +296,18 @@ ___________________
                 }}
                 header={[
                   {
-                    text: "선택",
+                    text: i18n.t("owner:backup.select"),
                     key: "",
                     type: "checkbox",
                   },
                   {
-                    text: "모델명",
+                    text: i18n.t("owner:backup.modelName"),
                     key: "title",
                     type: "text",
                     textAlign: "center",
                   },
                   {
-                    text: "비고",
+                    text: i18n.t("owner:backup.note"),
                     key: "description",
                     type: "text",
                     textAlign: "center",
@@ -330,9 +317,9 @@ ___________________
             </div>
           ) : (
             <div style={{ marginTop: "24px" }}>
-              <Loading text="생성중" />
+              <Loading text={i18n.t("owner:backup.creating")} />
               <div style={{ textAlign: "center", marginTop: "12px" }}>
-                데이터 크기에 따라 시간이 오래 소요될 수 있습니다.
+                {i18n.t("owner:backup.slow")}
               </div>
             </div>
           )}
@@ -348,7 +335,7 @@ ___________________
             width: "100%",
           }}
           closeBtn
-          title={"아카데미 데이터 복구"}
+          title={i18n.t("owner:backup.restoreTitle")}
           contentScroll
           footer={
             <Button
@@ -356,7 +343,7 @@ ___________________
               type={"ghost"}
               onClick={async () => {
                 if (!selectedFile) {
-                  alert("파일을 선택해주세요.");
+                  alert(i18n.t("owner:backup.needFile"));
                 } else {
                   try {
                     setIsRestoring(true);
@@ -378,7 +365,7 @@ ___________________
                 }
               }}
             >
-              + 복구
+              {i18n.t("owner:backup.restore")}
             </Button>
           }
         >
@@ -386,19 +373,19 @@ ___________________
             <div style={{ marginTop: "24px" }}>
               <Select
                 appearence="flat"
-                label={"모델 선택"}
+                label={i18n.t("owner:backup.pickModel")}
                 required
                 setValue={(e: string) => (modelSelectRef.current = [e])}
                 options={[
-                  { text: "schools(학교)", value: "schools" },
-                  { text: "users(사용자)", value: "users" },
-                  { text: "archives(기록)", value: "archives" },
-                  { text: "seasons(학기)", value: "seasons" },
-                  { text: "registrations(등록 정보)", value: "registrations" },
-                  { text: "syllabuses(강의계획서)", value: "syllabuses" },
-                  { text: "enrollments(수강 정보)", value: "enrollments" },
-                  { text: "forms(양식)", value: "forms" },
-                  { text: "notifications(알림)", value: "notifications" },
+                  { text: i18n.t("owner:backup.option.schools"), value: "schools" },
+                  { text: i18n.t("owner:backup.option.users"), value: "users" },
+                  { text: i18n.t("owner:backup.option.archives"), value: "archives" },
+                  { text: i18n.t("owner:backup.option.seasons"), value: "seasons" },
+                  { text: i18n.t("owner:backup.option.registrations"), value: "registrations" },
+                  { text: i18n.t("owner:backup.option.syllabuses"), value: "syllabuses" },
+                  { text: i18n.t("owner:backup.option.enrollments"), value: "enrollments" },
+                  { text: i18n.t("owner:backup.option.forms"), value: "forms" },
+                  { text: i18n.t("owner:backup.option.notifications"), value: "notifications" },
                 ]}
                 defaultSelectedIndex={0}
               />
@@ -414,7 +401,7 @@ ___________________
                     }}
                     onClick={handleProfileUploadButtonClick}
                   >
-                    {selectedFile ? "파일 변경" : "파일 선택"}
+                    {selectedFile ? i18n.t("owner:backup.changeFile") : i18n.t("owner:backup.pickFile")}
                   </Button>
                   <div
                     style={{
@@ -425,7 +412,7 @@ ___________________
                   >
                     {selectedFile
                       ? `${selectedFile.name} (${dataToRestore.length} documents)`
-                      : "선택된 파일이 없습니다."}
+                      : i18n.t("owner:backup.noFile")}
                   </div>
 
                   <input
@@ -454,9 +441,9 @@ ___________________
             </div>
           ) : (
             <div style={{ marginTop: "24px" }}>
-              <Loading text="복구중" />
+              <Loading text={i18n.t("owner:backup.restoring")} />
               <div style={{ textAlign: "center", marginTop: "12px" }}>
-                데이터 크기에 따라 시간이 오래 소요될 수 있습니다.
+                {i18n.t("owner:backup.slow")}
               </div>
             </div>
           )}
@@ -487,19 +474,19 @@ ___________________
                 textAlign: "center",
               },
               {
-                text: "제목",
+                text: i18n.t("owner:col.title"),
                 key: "title",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "크기(KB)",
+                text: i18n.t("owner:backup.sizeKb"),
                 key: "size",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "다운로드",
+                text: i18n.t("owner:col.download"),
                 key: "download",
                 type: "button",
                 onClick: (e: any) => {

@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -42,8 +43,7 @@ const ChatSettings = (props: Props) => {
 
   const onClickToggleChatHandler = async () => {
     if (!canToggle) return;
-    const action = chatEnabled ? "비활성화" : "활성화";
-    if (!window.confirm(`정말 채팅을 ${action}하시겠습니까?`)) return;
+    if (!window.confirm(chatEnabled ? i18n.t("owner:chat.confirmOff") : i18n.t("owner:chat.confirmOn"))) return;
 
     try {
       const { academy } = await AcademyAPI.UAcademyChatEnabled({
@@ -72,15 +72,13 @@ const ChatSettings = (props: Props) => {
         }}
       >
         <div>
-          <h3 style={{ marginBottom: "12px" }}>채팅 기능</h3>
+          <h3 style={{ marginBottom: "12px" }}>{i18n.t("owner:chat.title")}</h3>
           <p style={{ color: "var(--accent-3)", marginBottom: "24px" }}>
-            채팅 기능을 활성화하면 아카데미 사용자들이 서로 실시간으로 메시지를
-            주고받을 수 있습니다.
+            {i18n.t("owner:chat.desc")}
           </p>
           {!shiftEnabled && (
             <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: "16px" }}>
-              SHIFT 모듈이 꺼져 있어 채팅을 켤 수 없습니다. 플랜 탭에서 SHIFT를
-              먼저 켜 주세요.
+              {i18n.t("owner:chat.needShift")}
             </p>
           )}
 
@@ -95,7 +93,7 @@ const ChatSettings = (props: Props) => {
             }}
           >
             <div>
-              <div style={{ fontWeight: 500 }}>현재 상태</div>
+              <div style={{ fontWeight: 500 }}>{i18n.t("owner:state.current")}</div>
               <div
                 style={{
                   marginTop: "4px",
@@ -104,7 +102,7 @@ const ChatSettings = (props: Props) => {
                     : "var(--accent-3)",
                 }}
               >
-                {props.academyData.chatEnabled ? "활성화됨" : "비활성화됨"}
+                {props.academyData.chatEnabled ? i18n.t("owner:state.activated") : i18n.t("owner:state.deactivated")}
               </div>
             </div>
 
@@ -117,7 +115,7 @@ const ChatSettings = (props: Props) => {
               }}
               onClick={onClickToggleChatHandler}
             >
-              {chatEnabled ? "채팅 비활성화" : "채팅 활성화"}
+              {chatEnabled ? i18n.t("owner:chat.turnOff") : i18n.t("owner:chat.turnOn")}
             </Button>
           </div>
         </div>

@@ -2,6 +2,7 @@
  * 학생이 보는 「내 출석」: 상태별 합계와 날짜별 기록(최근 날짜부터).
  * 교사 메모는 서버가 보내지 않는다.
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useAttendanceAPI from "hooks/useAttendanceAPI";
@@ -65,7 +66,7 @@ const MyAttendance = ({ syllabusId }: Props) => {
         ))}
       </div>
       {!newestFirst.length ? (
-        <div className={style.notice}>아직 적힌 출석이 없어요.</div>
+        <div className={style.notice}>{i18n.t("courses:att.mine.none")}</div>
       ) : (
         <div className={style.history}>
           {newestFirst.map((record) => (

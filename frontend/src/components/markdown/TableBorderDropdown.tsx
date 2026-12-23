@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import {
   BORDER_STYLES,
@@ -63,13 +64,13 @@ const TableBorderDropdown = ({
       onMouseDown={(e) => e.preventDefault()}
     >
       <div className={style.tableBorderSection}>
-        <div className={style.tableBorderLabel}>모양</div>
+        <div className={style.tableBorderLabel}>{i18n.t("editor:border.style")}</div>
         <div className={style.tableBorderStyleRow}>
           {BORDER_STYLES.map((item) => (
             <button
               key={item.value}
               type="button"
-              title={item.label}
+              title={i18n.t(item.label)}
               className={`${style.tableBorderStyleBtn} ${
                 currentStyle === item.value ? style.tableBorderStyleBtnActive : ""
               }`}
@@ -83,33 +84,33 @@ const TableBorderDropdown = ({
                   opacity: item.value === "none" ? 0.35 : 1,
                 }}
               />
-              <span>{item.label}</span>
+              <span>{i18n.t(item.label)}</span>
             </button>
           ))}
         </div>
       </div>
 
       <div className={style.tableBorderSection}>
-        <div className={style.tableBorderLabel}>두께</div>
+        <div className={style.tableBorderLabel}>{i18n.t("editor:border.width")}</div>
         <div className={style.tableBorderWidthRow}>
           {BORDER_WIDTHS.map((item) => (
             <button
               key={item.value}
               type="button"
-              title={item.label}
+              title={i18n.t(item.label)}
               className={`${style.tableBorderWidthBtn} ${
                 currentWidth === item.value ? style.tableBorderWidthBtnActive : ""
               }`}
               onClick={() => onChangeWidth(item.value)}
             >
-              {item.label}
+              {i18n.t(item.label)}
             </button>
           ))}
         </div>
       </div>
 
       <div className={style.tableBorderSection}>
-        <div className={style.tableBorderLabel}>색상</div>
+        <div className={style.tableBorderLabel}>{i18n.t("editor:border.color")}</div>
         <div className={style.colorGrid}>
           {PRESET_COLORS.map((color) => (
             <button
@@ -125,7 +126,7 @@ const TableBorderDropdown = ({
           ))}
         </div>
         <label className={style.colorPickerRow}>
-          <span>직접 선택</span>
+          <span>{i18n.t("editor:c.pick")}</span>
           <input
             type="color"
             className={style.colorPickerInput}
@@ -141,7 +142,7 @@ const TableBorderDropdown = ({
         className={style.colorRemoveBtn}
         onClick={onReset}
       >
-        테두리 초기화
+        {i18n.t("editor:border.reset")}
       </button>
     </div>
   );

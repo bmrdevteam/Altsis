@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import { Editor } from "@tiptap/react";
 import style from "./markdown.module.scss";
@@ -37,7 +38,7 @@ const CheckDropdown = ({ editor, onClose }: Props) => {
           onClose();
         }}
       >
-        블록 체크박스
+        {i18n.t("editor:check.block")}
       </button>
       <button
         type="button"
@@ -58,7 +59,7 @@ const CheckDropdown = ({ editor, onClose }: Props) => {
           onClose();
         }}
       >
-        인라인 체크박스
+        {i18n.t("editor:check.inline")}
       </button>
     </div>
   );

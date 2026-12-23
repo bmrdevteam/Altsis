@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { ReactNode, useState } from "react";
 import Svg from "assets/svg/Svg";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -11,29 +13,29 @@ import style from "./app.module.scss";
 
 type GuideKey = "ios" | "android" | "desktop";
 
-const PLATFORM_META: Record<
+const platformMeta = (): Record<
   GuideKey,
   { icon: string; title: string; otherLabel: string; otherHint: string }
-> = {
+> => ({
   ios: {
     icon: "tablet",
     title: "iPhone / iPad",
     otherLabel: "iPhone / iPad",
-    otherHint: "Safari에서 홈 화면에 추가",
+    otherHint: i18n.t("pages:app.hint.ios"),
   },
   android: {
     icon: "phone",
     title: "Android",
     otherLabel: "Android",
-    otherHint: "메뉴에서 앱 설치",
+    otherHint: i18n.t("pages:app.hint.android"),
   },
   desktop: {
     icon: "laptop",
-    title: "컴퓨터",
-    otherLabel: "컴퓨터",
-    otherHint: "Chrome · Edge에서 앱으로 설치",
+    title: i18n.t("pages:app.computer"),
+    otherLabel: i18n.t("pages:app.computer"),
+    otherHint: i18n.t("pages:app.hint.desktop"),
   },
-};
+});
 
 function IconWrap({ type }: { type: string }) {
   return (
@@ -70,13 +72,13 @@ function GuideHeading({
   guideKey: GuideKey;
   current?: boolean;
 }) {
-  const meta = PLATFORM_META[guideKey];
+  const meta = platformMeta()[guideKey];
   return (
     <div className={style.card_head}>
       <IconWrap type={meta.icon} />
       <div>
         <h2>{meta.title}</h2>
-        {current && <span className={style.chip}>지금 이 기기</span>}
+        {current && <span className={style.chip}>{i18n.t("pages:app.thisDevice")}</span>}
       </div>
     </div>
   );
@@ -96,27 +98,22 @@ function IosGuide({
       {showHeading && <GuideHeading guideKey="ios" current={current} />}
       {needsSafari ? (
         <p className={style.card_text}>
-          홈 화면 추가는 Safari에서만 됩니다. Safari로 이 사이트를 연 뒤 공유
-          버튼을 눌러 「홈 화면에 추가」를 선택하세요.
+          {i18n.t("pages:app.ios.needsSafari")}
         </p>
       ) : (
         <Steps
           items={[
             {
               icon: "shareIos",
-              text: "하단(또는 상단)의 공유 버튼을 누릅니다.",
+              text: i18n.t("pages:app.ios.step1"),
             },
             {
               icon: "addToHome",
-              text: (
-                <>
-                  목록에서 <strong>홈 화면에 추가</strong>를 선택합니다.
-                </>
-              ),
+              text: <Trans i18n={i18n} ns="pages" i18nKey="app.ios.step2" components={{ strong: <strong /> }} />,
             },
             {
               icon: "home",
-              text: "추가를 누르면 홈 화면에 Altsis 아이콘이 생깁니다.",
+              text: i18n.t("pages:app.ios.step3"),
             },
           ]}
         />
@@ -144,7 +141,7 @@ function AndroidGuide({
       {canPrompt ? (
         <>
           <p className={style.card_text}>
-            버튼을 누르면 홈 화면에 앱으로 설치할 수 있습니다.
+            {i18n.t("pages:app.android.prompt")}
           </p>
           <div className={style.actions}>
             <button
@@ -154,22 +151,17 @@ function AndroidGuide({
               onClick={onInstall}
             >
               <Svg type="addToHome" width="18px" height="18px" />
-              {busy ? "설치 창을 여는 중…" : "홈 화면에 설치"}
+              {busy ? i18n.t("pages:app.opening") : i18n.t("pages:app.android.install")}
             </button>
           </div>
         </>
       ) : (
         <Steps
           items={[
-            { icon: "menu", text: "브라우저 메뉴(⋮)를 엽니다." },
+            { icon: "menu", text: i18n.t("pages:app.android.step1") },
             {
               icon: "addToHome",
-              text: (
-                <>
-                  <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong>를
-                  선택합니다.
-                </>
-              ),
+              text: <Trans i18n={i18n} ns="pages" i18nKey="app.android.step2" components={{ strong: <strong /> }} />,
             },
           ]}
         />
@@ -197,7 +189,7 @@ function DesktopGuide({
       {canPrompt ? (
         <>
           <p className={style.card_text}>
-            Chrome 또는 Edge에서 시작 메뉴·Dock에 앱으로 설치할 수 있습니다.
+            {i18n.t("pages:app.desktop.prompt")}
           </p>
           <div className={style.actions}>
             <button
@@ -207,7 +199,7 @@ function DesktopGuide({
               onClick={onInstall}
             >
               <Svg type="download" width="18px" height="18px" />
-              {busy ? "설치 창을 여는 중…" : "앱으로 설치"}
+              {busy ? i18n.t("pages:app.opening") : i18n.t("pages:app.desktop.install")}
             </button>
           </div>
         </>
@@ -216,20 +208,15 @@ function DesktopGuide({
           items={[
             {
               icon: "download",
-              text: "Chrome 또는 Edge 주소창 오른쪽의 설치 아이콘을 누르거나,",
+              text: i18n.t("pages:app.desktop.step1"),
             },
             {
               icon: "menu",
-              text: (
-                <>
-                  메뉴에서 <strong>앱 설치</strong> / <strong>앱으로 설치</strong>
-                  를 선택합니다.
-                </>
-              ),
+              text: <Trans i18n={i18n} ns="pages" i18nKey="app.desktop.step2" components={{ strong: <strong /> }} />,
             },
             {
               icon: "home",
-              text: "Safari는 「파일」 또는 공유 메뉴에서 Dock/홈에 추가할 수 있습니다.",
+              text: i18n.t("pages:app.desktop.step3"),
             },
           ]}
         />
@@ -314,11 +301,11 @@ const AppInstallPage = () => {
 
   return (
     <div className={style.page}>
-      <h1 className={style.title}>앱 설치</h1>
+      <h1 className={style.title}>{i18n.t("pages:app.title")}</h1>
       <p className={style.status} aria-live="polite">
         <span className={style.status_device}>
           <Svg
-            type={PLATFORM_META[primary].icon}
+            type={platformMeta()[primary].icon}
             width="18px"
             height="18px"
           />
@@ -330,7 +317,7 @@ const AppInstallPage = () => {
           {install.installed && (
             <Svg type="checkCircle" width="14px" height="14px" />
           )}
-          {install.installed ? "설치됨" : "미설치"}
+          {install.installed ? i18n.t("pages:app.installed") : i18n.t("pages:app.notInstalled")}
         </span>
       </p>
 
@@ -338,11 +325,10 @@ const AppInstallPage = () => {
         <section className={style.card}>
           <div className={style.card_head}>
             <IconWrap type="checkCircle" />
-            <h2>이미 설치되어 있습니다</h2>
+            <h2>{i18n.t("pages:app.alreadyInstalled")}</h2>
           </div>
           <p className={style.card_text}>
-            홈 화면 아이콘으로 열린 상태입니다. 잠금화면 알림은 설정에서 켤 수
-            있습니다.
+            {i18n.t("pages:app.alreadyInstalledDesc")}
           </p>
         </section>
       ) : (
@@ -351,7 +337,7 @@ const AppInstallPage = () => {
             {guideFor(primary, { ...guideProps, current: true, showHeading: true })}
           </section>
           {others.map((key) => {
-            const meta = PLATFORM_META[key];
+            const meta = platformMeta()[key];
             return (
               <details key={key} className={style.other}>
                 <summary>
@@ -376,17 +362,15 @@ const AppInstallPage = () => {
       <section className={style.card}>
         <div className={style.card_head}>
           <IconWrap type="notification" />
-          <h2>잠금화면 알림</h2>
+          <h2>{i18n.t("pages:app.lockNoti")}</h2>
         </div>
         {install.platform === "ios" && !install.installed ? (
           <p className={style.card_text}>
-            iPhone / iPad는 홈 화면에 추가한 뒤, 그 아이콘으로 열고 설정 →
-            알림에서 「잠금화면 알림」을 켜야 합니다.
+            {i18n.t("pages:app.lockNotiIos")}
           </p>
         ) : (
           <p className={style.card_text}>
-            유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다. 이
-            화면에서는 안내만 하고, 스위치는 설정에 있습니다.
+            {i18n.t("pages:app.lockNotiOther")}
           </p>
         )}
         <div className={style.actions}>
@@ -396,7 +380,7 @@ const AppInstallPage = () => {
             onClick={() => navigate("/settings?tab=notification")}
           >
             <Svg type="notification" width="18px" height="18px" />
-            설정에서 알림 켜기
+            {i18n.t("pages:app.openNotiSettings")}
           </button>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Table, { TTableHeader } from "components/tableV2/Table";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { useTheme } from "contexts/themeContext";
@@ -13,13 +14,14 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import {
   courseTodosCacheKey,
   invalidateCourseTodosCache,
+  EVAL_CHIP_KEY,
+  TEvalChipLabel,
 } from "../courseTodosCache";
 import badgeStyle from "../courseTodoBadge.module.scss";
 import { courseColorStyle } from "../view/CourseCoverImage";
 import { isCourseFull } from "../courseListStats";
 import modernStyle from "./courseTableModern.module.scss";
 
-const SUCCESS_MESSAGE = "완료되었습니다.";
 
 type Props = {
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
@@ -42,7 +44,7 @@ type Props = {
   /** When set, only these data column keys are shown (preHeader always kept) */
   visibleKeys?: Set<string>;
   /** syllabusId → 「평가」 칩 라벨. 승인은 상태 열 담당 */
-  evaluationBySyllabusId?: Record<string, "없음" | "대기" | "평가중" | "완료">;
+  evaluationBySyllabusId?: Record<string, TEvalChipLabel>;
 };
 
 /* ─── 새 디자인 스타일(베타)에서만 쓰는 칸 모양 ─── */
@@ -85,7 +87,7 @@ const renderEnrollment = (_value: any, row: any) => {
       <span>
         <b>{count}</b>/{limit || "-"}
       </span>
-      {full && <span className={modernStyle.fullBadge}>마감</span>}
+      {full && <span className={modernStyle.fullBadge}>{i18n.t("courses:enroll.full")}</span>}
     </span>
   );
 };
@@ -156,20 +158,20 @@ const CourseTable = (props: Props) => {
     const postHeaderList = [...(props.postHeaderList ?? [])];
     if (props.showStatus) {
       postHeaderList.push({
-        text: "상태",
+        text: i18n.t("courses:c.status"),
         key: "confirmedStatus",
         width: "72px",
         textAlign: "center",
         type: "status",
         status: {
           notConfirmed: {
-            text: "미승인",
+            text: i18n.t("courses:c.notConfirmed"),
             color: "red",
             onClick: (e) => {
               if (props.isMentor) {
                 SyllabusAPI.UConfirmSyllabus({ params: { _id: e._id } })
                   .then(() => {
-                    alert(SUCCESS_MESSAGE);
+                    alert(i18n.t("courses:c.done"));
                     invalidateTodos();
                     if (props.setIsLoading) {
                       props.setIsLoading(true);
@@ -182,16 +184,16 @@ const CourseTable = (props: Props) => {
             },
           },
           fullyConfirmed: {
-            text: "승인됨",
+            text: i18n.t("courses:c.confirmed"),
             color: "green",
             onClick: (e) => {
               if (props.isMentor) {
                 if (e.count !== 0)
-                  alert("수강신청한 학생이 있으면 승인을 취소할 수 없습니다.");
+                  alert(i18n.t("courses:c.cantCancelConfirm"));
                 else {
                   SyllabusAPI.UCancleConfirmSyllabus({ params: { _id: e._id } })
                     .then(() => {
-                      alert(SUCCESS_MESSAGE);
+                      alert(i18n.t("courses:c.done"));
                       invalidateTodos();
                       if (props.setIsLoading) {
                         props.setIsLoading(true);
@@ -205,7 +207,7 @@ const CourseTable = (props: Props) => {
             },
           },
           semiConfirmed: {
-            text: "승인중",
+            text: i18n.t("courses:c.confirming"),
             color: "purple",
             onClick: (e: any) => {
               setCourseId(e._id);
@@ -216,7 +218,7 @@ const CourseTable = (props: Props) => {
       });
     }
     /*postHeaderList.push({
-      text: "자세히",
+      text: "Details",
       key: "detail",
       type: "button",
       onClick: props.onClickDetail
@@ -240,7 +242,7 @@ const CourseTable = (props: Props) => {
     });*/
 
     const classTitleHeader: TTableHeader = {
-      text: "수업명",
+      text: i18n.t("courses:meta.classTitle"),
       key: "classTitle",
       type: "text",
       textAlign: "center",
@@ -260,7 +262,7 @@ const CourseTable = (props: Props) => {
     const evalMap = props.evaluationBySyllabusId;
     const evaluationHeader: TTableHeader | null = evalMap
       ? {
-          text: "평가",
+          text: i18n.t("courses:tab.evaluation"),
           key: "evaluationTodo",
           type: "text",
           width: "72px",
@@ -269,21 +271,23 @@ const CourseTable = (props: Props) => {
             const syllabusKey = String(row.syllabus || row._id || "");
             const label = evalMap[syllabusKey];
             if (!label) return null;
+            const chip = EVAL_CHIP_KEY[label];
             const toneClass =
-              label === "평가중"
+              chip === "inProgress"
                 ? badgeStyle.evalChipInProgress
-                : label === "완료"
+                : chip === "done"
                   ? badgeStyle.evalChipDone
-                  : label === "없음"
+                  : chip === "none"
                     ? badgeStyle.evalChipNone
                     : badgeStyle.evalChipWaiting;
+            const chipText = chip ? i18n.t(`courses:evalChip.${chip}`) : label;
             return (
               <span
                 className={`${badgeStyle.evalChip} ${toneClass}`}
-                title={`평가 ${label}`}
-                aria-label={`평가 ${label}`}
+                title={i18n.t("courses:evalChip.title", { label: chipText })}
+                aria-label={i18n.t("courses:evalChip.title", { label: chipText })}
               >
-                {label}
+                {chipText}
               </span>
             );
           },
@@ -295,8 +299,8 @@ const CourseTable = (props: Props) => {
       ...subjectLabelHeaderList,
       classTitleHeader,
       ...(isModernStyle
-        ? defaultHeaderList.map(withModernRender)
-        : defaultHeaderList),
+        ? defaultHeaderList().map(withModernRender)
+        : defaultHeaderList()),
       ...(evaluationHeader ? [evaluationHeader] : []),
       ...postHeaderList,
     ].filter((h) => {

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 양식 표의 "파일셀" 헬퍼.
  * 셀 값은 업로드된 양식 첨부 목록(`TFileCellItem[]`)으로 저장된다.
@@ -65,16 +66,16 @@ export const validateFileCellUpload = (
   options: { accept?: TFileCellAccept; currentCount: number; maxFiles: number },
 ): string | null => {
   if (options.currentCount >= options.maxFiles) {
-    return `최대 ${options.maxFiles}개까지 첨부할 수 있습니다.`;
+    return i18n.t("editor:fileCell.maxFiles", { max: options.maxFiles });
   }
   if (file.size > MAX_FILE_CELL_BYTES) {
-    return `${file.name}: 파일 크기는 20MB 이하여야 합니다.`;
+    return i18n.t("editor:fileCell.tooBig", { name: file.name });
   }
   if (
     options.accept === "image" &&
     !isImageFileCellItem({ originalName: file.name, mimeType: file.type })
   ) {
-    return `${file.name}: 이미지 파일(PNG, JPG, WEBP, GIF)만 첨부할 수 있습니다.`;
+    return i18n.t("editor:fileCell.onlyImage", { name: file.name });
   }
   return null;
 };

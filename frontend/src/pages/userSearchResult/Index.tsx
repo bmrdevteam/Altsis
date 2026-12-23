@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * @file User search result page
  *
@@ -288,10 +289,10 @@ const UserSearchResult = (props: Props) => {
       <div className={style.section}>
         <div className={style.container}>
           {userLoading ? (
-            <div className={style.user_not_found_msg}>불러오는 중…</div>
+            <div className={style.user_not_found_msg}>{i18n.t("pages:userSearchResult.loading")}</div>
           ) : !user || !tabItems ? (
             <div className={style.user_not_found_msg}>
-              해당 사용자를 찾지 못했습니다.
+              {i18n.t("pages:userSearchResult.notFound")}
             </div>
           ) : (
             <Tab

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
@@ -23,11 +24,11 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
 
   const handleFileSelect = (file: File) => {
     if (!file.type.startsWith("image/")) {
-      setError("이미지 파일만 선택할 수 있습니다.");
+      setError(i18n.t("editor:img.onlyImage"));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setError("파일 크기는 20MB 이하여야 합니다.");
+      setError(i18n.t("editor:img.max20"));
       return;
     }
     setError("");
@@ -62,7 +63,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
 
   return (
     <Popup
-      title="이미지 삽입"
+      title={i18n.t("editor:img.insertTitle")}
       setState={onClose}
       closeBtn
       style={{ maxWidth: "480px", width: "100%" }}
@@ -75,7 +76,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
             disabled={isDisabled}
             style={isDisabled ? { opacity: 0.5, cursor: "default" } : {}}
           >
-            {isUploading ? "업로드 중..." : "삽입"}
+            {i18n.t(isUploading ? "editor:c.uploading" : "editor:c.insert")}
           </button>
         </div>
       }
@@ -88,7 +89,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
               className={tab === "upload" ? style.active : ""}
               onClick={() => setTab("upload")}
             >
-              파일 업로드
+              {i18n.t("editor:img.tabUpload")}
             </button>
           )}
           <button
@@ -96,7 +97,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
             className={tab === "url" ? style.active : ""}
             onClick={() => setTab("url")}
           >
-            URL 입력
+            {i18n.t("editor:img.tabUrl")}
           </button>
         </div>
 
@@ -117,7 +118,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
             {error ? (
               <p className={style.embedErrorMsg}>{error}</p>
             ) : (
-              <p className={style.embedHint}>이미지 URL을 입력하세요.</p>
+              <p className={style.embedHint}>{i18n.t("editor:img.urlHint")}</p>
             )}
           </div>
         ) : (
@@ -134,7 +135,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
             />
             {previewUrl ? (
               <div className={style.imagePreview}>
-                <img src={previewUrl} alt="미리보기" />
+                <img src={previewUrl} alt={i18n.t("editor:c.preview")} />
                 <div className={style.imagePreviewInfo}>
                   <span>{selectedFile?.name}</span>
                   <button
@@ -146,7 +147,7 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
                   >
-                    변경
+                    {i18n.t("editor:c.change")}
                   </button>
                 </div>
               </div>
@@ -169,9 +170,9 @@ const ImageInsertDialog = ({ onSubmit, onClose, onImageUpload }: Props) => {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Svg type="image" width="32px" height="32px" />
-                <span>이미지를 드래그하거나 클릭하여 선택</span>
+                <span>{i18n.t("editor:img.drop")}</span>
                 <span className={style.embedHint}>
-                  PNG, JPG, GIF, WebP (최대 20MB)
+                  {i18n.t("editor:img.formats")}
                 </span>
               </div>
             )}

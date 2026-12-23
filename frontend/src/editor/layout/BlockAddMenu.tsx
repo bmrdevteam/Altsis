@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import type { EditorKey } from "components/markdown/editorKey";
 import React, { useEffect, useRef, useState } from "react";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
@@ -7,14 +9,14 @@ import { BlockType } from "../types";
 /** Blocks a user can add, in menu order. Shared with the sidebar panel. */
 export const ADDABLE_BLOCKS: {
   type: BlockType;
-  label: string;
+  label: EditorKey;
   icon: string;
 }[] = [
-  { type: "paragraph", label: "텍스트", icon: "text" },
-  { type: "table", label: "표", icon: "table" },
-  { type: "divider", label: "구분선", icon: "minus" },
-  { type: "image", label: "이미지", icon: "image" },
-  { type: "chart", label: "그래프", icon: "analyze" },
+  { type: "paragraph", label: "editor:block.text", icon: "text" },
+  { type: "table", label: "editor:c.table", icon: "table" },
+  { type: "divider", label: "editor:c.divider", icon: "minus" },
+  { type: "image", label: "editor:c.image", icon: "image" },
+  { type: "chart", label: "editor:block.chart", icon: "analyze" },
 ];
 
 /** Add a block at `index` and, for text, put the caret in it. */
@@ -85,13 +87,13 @@ const BlockAddMenu = ({ insertIndex, variant, className }: Props) => {
           variant === "icon" ? style.add_menu_icon : style.add_menu_button
         }
         onClick={() => setOpen((v) => !v)}
-        aria-label="아래에 블록 추가"
+        aria-label={i18n.t("editor:block.addBelow")}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="아래에 블록 추가"
+        title={i18n.t("editor:block.addBelow")}
       >
         <Svg type="plus" width="16px" height="16px" />
-        {variant === "button" && <span>블록 추가</span>}
+        {variant === "button" && <span>{i18n.t("editor:block.add")}</span>}
       </button>
       {open && (
         <div className={style.add_menu_list} role="menu">
@@ -105,7 +107,7 @@ const BlockAddMenu = ({ insertIndex, variant, className }: Props) => {
               autoFocus={i === 0}
             >
               <Svg type={b.icon} width="16px" height="16px" />
-              <span>{b.label}</span>
+              <span>{i18n.t(b.label)}</span>
             </button>
           ))}
         </div>

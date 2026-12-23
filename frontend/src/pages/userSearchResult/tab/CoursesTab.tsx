@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
 
@@ -177,9 +178,9 @@ const Enrollments = (props: {
   }
 
   const summaryItems: { label: string; value: string }[] = [
-    { label: "수강 과목", value: `${totalCourses}과목` },
-    { label: "총 학점", value: `${totalPoint}학점` },
-    { label: "주간 수업 시수", value: `${totalTimeSlots}시수` },
+    { label: i18n.t("pages:userSearchResult.sum.courses"), value: i18n.t("pages:userSearchResult.sum.coursesN", { n: totalCourses }) },
+    { label: i18n.t("pages:userSearchResult.sum.credits"), value: i18n.t("pages:userSearchResult.sum.creditsN", { n: totalPoint }) },
+    { label: i18n.t("pages:userSearchResult.sum.slots"), value: i18n.t("pages:userSearchResult.sum.slotsN", { n: totalTimeSlots }) },
     ...evaluationCounts.map((ec) => ({
       label: ec.label,
       value: `${ec.count}/${totalCourses}`,
@@ -202,7 +203,7 @@ const Enrollments = (props: {
       <CourseListWithFilter
         courseList={props.enrolledCourseList}
         storageKey="userSearch.enrolled"
-        ariaLabel="수강 현황 보기 설정"
+        ariaLabel={i18n.t("pages:userSearchResult.viewEnrolled")}
       />
     </>
   );
@@ -217,7 +218,7 @@ const MyDesgins = (props: { selected: string; createdCourseList: any[] }) => {
     <CourseListWithFilter
       courseList={props.createdCourseList}
       storageKey="userSearch.created"
-      ariaLabel="개설 수업 보기 설정"
+      ariaLabel={i18n.t("pages:userSearchResult.viewCreated")}
     />
   );
 };
@@ -235,7 +236,7 @@ const Mentoring = (props: {
     <CourseListWithFilter
       courseList={props.mentoringCourseList}
       storageKey="userSearch.mentoring"
-      ariaLabel="담당 수업 보기 설정"
+      ariaLabel={i18n.t("pages:userSearchResult.viewMentoring")}
     />
   );
 };

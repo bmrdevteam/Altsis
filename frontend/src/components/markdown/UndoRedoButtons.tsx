@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Editor } from "@tiptap/react";
 import Svg from "assets/svg/Svg";
 import style from "./markdown.module.scss";
@@ -15,8 +16,8 @@ const UndoRedoButtons = ({ editor }: Props) => {
     <>
       <button
         type="button"
-        title="실행 취소"
-        aria-label="실행 취소"
+        title={i18n.t("editor:c.undo")}
+        aria-label={i18n.t("editor:c.undo")}
         disabled={!canUndo}
         onClick={() => editor.chain().focus().undo().run()}
         className={`${style.toolbarBtn} ${
@@ -27,8 +28,8 @@ const UndoRedoButtons = ({ editor }: Props) => {
       </button>
       <button
         type="button"
-        title="다시 실행"
-        aria-label="다시 실행"
+        title={i18n.t("editor:c.redo")}
+        aria-label={i18n.t("editor:c.redo")}
         disabled={!canRedo}
         onClick={() => editor.chain().focus().redo().run()}
         className={`${style.toolbarBtn} ${

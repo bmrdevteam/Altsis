@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import style from "../editor.module.scss";
 import { ChartBlockData, ChartHeight } from "../types";
@@ -107,14 +108,14 @@ const ChartView = ({ data, config, emptyMessage }: Props) => {
       <div ref={boxRef} className={style.chart_box}>
         {empty ? (
           <div className={style.chart_empty} style={{ height: height / 2 }}>
-            {emptyMessage ?? "표시할 데이터가 없습니다."}
+            {emptyMessage ?? i18n.t("editor:chart.empty")}
           </div>
         ) : (
           <svg
             viewBox={`0 0 ${drawWidth} ${height}`}
             className={style.chart_svg}
             role="img"
-            aria-label={`${description} 그래프`}
+            aria-label={i18n.t("editor:chart.aria", { description })}
             onMouseLeave={() => setHover(null)}
           >
             {body()}
@@ -154,7 +155,7 @@ const ChartView = ({ data, config, emptyMessage }: Props) => {
         >
           <thead>
             <tr>
-              <th>{config.categoryField || "항목"}</th>
+              <th>{config.categoryField || i18n.t("editor:chart.category")}</th>
               {shown.series.map((s) => (
                 <th key={s.field}>{s.label}</th>
               ))}

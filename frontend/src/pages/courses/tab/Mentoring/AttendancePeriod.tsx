@@ -1,6 +1,7 @@
 /**
  * 출석 모아보기·내려받기의 기간 고르기: 학기 전체 · 이번 달 · 기간 고르기(시작일~끝일).
  */
+import i18n from "i18n";
 import { TPeriod, monthPeriod } from "utils/attendanceReport";
 import style from "./attendanceSummary.module.scss";
 
@@ -8,11 +9,9 @@ export type TPeriodKind = "all" | "month" | "custom";
 
 export type TPeriodState = { kind: TPeriodKind; custom: TPeriod };
 
-const LABELS: Record<TPeriodKind, string> = {
-  all: "학기 전체",
-  month: "이번 달",
-  custom: "기간 고르기",
-};
+// 이름은 그릴 때 사전(courses:att.period.<kind>)에서 찾는다.
+const KINDS: TPeriodKind[] = ["all", "month", "custom"];
+const kindLabel = (kind: TPeriodKind) => i18n.t(`courses:att.period.${kind}`);
 
 export const periodRange = (state: TPeriodState, today: string): TPeriod =>
   state.kind === "month"
@@ -22,9 +21,9 @@ export const periodRange = (state: TPeriodState, today: string): TPeriod =>
     : { from: "", to: "" };
 
 export const periodLabel = (state: TPeriodState, today: string) => {
-  if (state.kind !== "custom") return LABELS[state.kind];
+  if (state.kind !== "custom") return kindLabel(state.kind);
   const { from, to } = periodRange(state, today);
-  return `${from || "처음"}~${to || "끝"}`;
+  return `${from || i18n.t("courses:att.period.first")}~${to || i18n.t("courses:att.period.last")}`;
 };
 
 type Props = {
@@ -38,16 +37,16 @@ const AttendancePeriod = ({ value, onChange, wide }: Props) => (
     <div
       className={`${style.seg} ${wide ? style.wide : ""}`}
       role="group"
-      aria-label="기간"
+      aria-label={i18n.t("courses:att.dl.period")}
     >
-      {(Object.keys(LABELS) as TPeriodKind[]).map((kind) => (
+      {KINDS.map((kind) => (
         <button
           key={kind}
           type="button"
           aria-pressed={value.kind === kind}
           onClick={() => onChange({ ...value, kind })}
         >
-          {LABELS[kind]}
+          {kindLabel(kind)}
         </button>
       ))}
     </div>
@@ -55,7 +54,7 @@ const AttendancePeriod = ({ value, onChange, wide }: Props) => (
       <div className={style.range}>
         <input
           type="date"
-          aria-label="시작일"
+          aria-label={i18n.t("courses:att.period.from")}
           value={value.custom.from}
           onChange={(e) =>
             onChange({ ...value, custom: { ...value.custom, from: e.target.value } })
@@ -64,7 +63,7 @@ const AttendancePeriod = ({ value, onChange, wide }: Props) => (
         <span>~</span>
         <input
           type="date"
-          aria-label="끝일"
+          aria-label={i18n.t("courses:att.period.to")}
           value={value.custom.to}
           onChange={(e) =>
             onChange({ ...value, custom: { ...value.custom, to: e.target.value } })

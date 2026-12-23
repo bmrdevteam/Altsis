@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import style from "style/pages/admin/schools.module.scss";
 
 // components
@@ -54,7 +55,7 @@ const Classroom = (props: Props) => {
               textAlign: "center",
             },
             {
-              text: "강의실",
+              text: i18n.t("owner:season.classroom"),
               key: "0",
               type: "text",
             },
