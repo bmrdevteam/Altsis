@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import Svg from "assets/svg/Svg";
@@ -25,7 +26,7 @@ const PasswordEditPopup = (props: {
         !validate("password", passwordRef.current)
       ) {
         return alert(
-          "비밀번호는 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열이어야 합니다."
+          i18n.t("settings:security.passwordRule")
         );
       }
 
@@ -46,19 +47,19 @@ const PasswordEditPopup = (props: {
 
   return (
     <Popup
-      title="비밀번호 재설정"
+      title={i18n.t("settings:security.resetPassword")}
       setState={props.setPopupActive}
       closeBtn
       footer={
         <Button type="ghost" onClick={updateHandler}>
-          비밀번호 재설정
+          {i18n.t("settings:security.resetPassword")}
         </Button>
       }
     >
       <div className={style.popup_content_mt}>
         <Input
           appearence="flat"
-          label="현재 비밀번호"
+          label={i18n.t("settings:security.currentPassword")}
           type="password"
           onChange={(e: any) => {
             currentPasswordRef.current = e.target.value;
@@ -68,8 +69,8 @@ const PasswordEditPopup = (props: {
       <div className={style.popup_content_mt}>
         <Input
           appearence="flat"
-          label="새로운 비밀번호 입력"
-          placeholder="특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열"
+          label={i18n.t("settings:security.newPassword")}
+          placeholder={i18n.t("settings:security.newPasswordPlaceholder")}
           type="password"
           onChange={(e: any) => {
             passwordRef.current = e.target.value;
@@ -88,12 +89,12 @@ const SecuritySettings = () => {
   return (
     <>
       <div className={style.settings_container}>
-        <div className={style.container_title}>보안 설정</div>
+        <div className={style.container_title}>{i18n.t("settings:security.title")}</div>
         <div className={style.setting_item}>
           <div className={style.info}>
-            <label className={style.label}>비밀번호 재설정</label>
+            <label className={style.label}>{i18n.t("settings:security.resetPassword")}</label>
             <span className={style.description}>
-              계정 비밀번호를 재설정 합니다
+              {i18n.t("settings:security.resetPasswordHelp")}
             </span>
           </div>
           <div className={`${style.controls} ${style.controls_centered}`}>
