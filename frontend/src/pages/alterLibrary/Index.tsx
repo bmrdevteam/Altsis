@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
@@ -6,6 +7,8 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import { MarkdownEditor, MarkdownViewer } from "components/markdown";
 import Svg from "assets/svg/Svg";
+import UserTextTrans from "i18n/UserTextTrans";
+import { UNTITLED_ITEM_TITLE } from "./libraryDefaults";
 import {
   TAiLibraryItem,
   TAiLibraryKind,
@@ -51,16 +54,16 @@ type Panel =
 
 const FILTERS: Array<{
   id: TLibraryListFilter;
-  label: string;
+  labelKey: `pages:alterLibrary.${"filter.all" | "kind.instruction" | "kind.learning" | "vis.personal" | "vis.shared" | "vis.school"}`;
   icon: string;
   tone: TLibraryChipTone;
 }> = [
-  { id: "all", label: "전체", icon: "list", tone: "All" },
-  { id: "instruction", label: "지침", icon: "edit", tone: "Draft" },
-  { id: "learning", label: "학습정보", icon: "file", tone: "Optional" },
-  { id: "personal", label: "내 자료", icon: "settings", tone: "Direct" },
-  { id: "shared", label: "공유", icon: "link", tone: "Scheduled" },
-  { id: "school", label: "학교", icon: "school", tone: "Submitted" },
+  { id: "all", labelKey: "pages:alterLibrary.filter.all", icon: "list", tone: "All" },
+  { id: "instruction", labelKey: "pages:alterLibrary.kind.instruction", icon: "edit", tone: "Draft" },
+  { id: "learning", labelKey: "pages:alterLibrary.kind.learning", icon: "file", tone: "Optional" },
+  { id: "personal", labelKey: "pages:alterLibrary.vis.personal", icon: "settings", tone: "Direct" },
+  { id: "shared", labelKey: "pages:alterLibrary.vis.shared", icon: "link", tone: "Scheduled" },
+  { id: "school", labelKey: "pages:alterLibrary.vis.school", icon: "school", tone: "Submitted" },
 ];
 
 const CHIP_TONE_CLASS: Record<TLibraryChipTone, string> = {
@@ -234,7 +237,7 @@ const AlterLibrary = () => {
           isStaff || formVisibility !== "school"
             ? formVisibility
             : "personal",
-        title: formTitle.trim() || "제목 없음",
+        title: formTitle.trim() || UNTITLED_ITEM_TITLE,
         content: formContent,
         skillTags: formSkillTags,
         ...queryBase(),
@@ -310,7 +313,7 @@ const AlterLibrary = () => {
   };
 
   const handlePromote = async (item: TAiLibraryItem) => {
-    if (!window.confirm(`「${item.title || "제목 없음"}」을 학교 공식으로 바꿀까요? 학교 모든 선생님에게 보입니다.`)) return;
+    if (!window.confirm(i18n.t("pages:alterLibrary.promoteConfirm", { title: item.title || i18n.t("pages:alterLibrary.untitled") }))) return;
     try {
       const { item: next } = await AIAPI.UAiLibraryItem({
         params: { itemId: item._id },
@@ -350,7 +353,7 @@ const AlterLibrary = () => {
         <span
           className={`${aStyle.formCardBadge} ${BADGE_TONE_CLASS[FILE_BADGE_TONE]}`}
         >
-          파일
+          {i18n.t("pages:alterLibrary.file")}
         </span>
       ) : null}
       {item.skillTags?.length ? (
@@ -366,7 +369,7 @@ const AlterLibrary = () => {
         <span
           className={`${aStyle.formCardBadge} ${BADGE_TONE_CLASS[ALL_SKILLS_TONE]}`}
         >
-          모든 스킬
+          {i18n.t("pages:alterLibrary.allSkills")}
         </span>
       )}
       {item.ownerName || item.ownerId ? (
@@ -386,7 +389,7 @@ const AlterLibrary = () => {
 
   const deletePopup = deleteItem ? (
     <Popup
-      title="항목 삭제"
+      title={i18n.t("pages:alterLibrary.deleteTitle")}
       setState={(v: boolean) => {
         if (!v) setDeleteItem(null);
       }}
@@ -394,12 +397,12 @@ const AlterLibrary = () => {
       style={{ maxWidth: "420px", width: "100%" }}
       footer={
         <Button type="ghost" onClick={handleDelete}>
-          삭제
+          {i18n.t("pages:alterLibrary.delete")}
         </Button>
       }
     >
       <p>
-        <strong>{deleteItem.title || "제목 없음"}</strong>을(를) 삭제할까요?
+        <UserTextTrans i18n={i18n} ns="pages" i18nKey="alterLibrary.deleteConfirm" values={{ title: deleteItem.title || i18n.t("pages:alterLibrary.untitled") }} components={{ strong: <strong /> }} />
       </p>
     </Popup>
   ) : null;
@@ -426,13 +429,13 @@ const AlterLibrary = () => {
               type="button"
               className={aStyle.backBtn}
               onClick={() => setPanel({ kind: "list" })}
-              title="목록"
-              aria-label="목록"
+              title={i18n.t("pages:alterLibrary.list")}
+              aria-label={i18n.t("pages:alterLibrary.list")}
             >
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={aStyle.rendererHeaderTitle}>
-              {viewing.title || "(제목 없음)"}
+              {viewing.title || i18n.t("pages:alterLibrary.untitledParen")}
             </span>
             <span
               className={`${aStyle.formCardBadge} ${kindBadgeClass(
@@ -455,8 +458,8 @@ const AlterLibrary = () => {
                 type="button"
                 className={aStyle.formCardIconBtn}
                 onClick={() => openCompose(viewing)}
-                title="수정"
-                aria-label="수정"
+                title={i18n.t("pages:alterLibrary.edit")}
+                aria-label={i18n.t("pages:alterLibrary.edit")}
               >
                 <Svg type="edit" width="20px" height="20px" />
               </button>
@@ -471,8 +474,8 @@ const AlterLibrary = () => {
                 type="button"
                 className={aStyle.formCardIconBtn}
                 onClick={() => handlePromote(viewing)}
-                title="학교 공식으로 전환"
-                aria-label="학교 공식으로 전환"
+                title={i18n.t("pages:alterLibrary.promote")}
+                aria-label={i18n.t("pages:alterLibrary.promote")}
               >
                 <Svg type="school" width="20px" height="20px" />
               </button>
@@ -482,8 +485,8 @@ const AlterLibrary = () => {
                 type="button"
                 className={aStyle.formCardIconBtn}
                 onClick={() => handleDownload(viewing)}
-                title="파일 다운로드"
-                aria-label="파일 다운로드"
+                title={i18n.t("pages:alterLibrary.download")}
+                aria-label={i18n.t("pages:alterLibrary.download")}
               >
                 <Svg type="download" width="20px" height="20px" />
               </button>
@@ -493,8 +496,8 @@ const AlterLibrary = () => {
                 type="button"
                 className={`${aStyle.formCardIconBtn} ${aStyle.formCardIconBtnDanger}`}
                 onClick={() => setDeleteItem(viewing)}
-                title="삭제"
-                aria-label="삭제"
+                title={i18n.t("pages:alterLibrary.delete")}
+                aria-label={i18n.t("pages:alterLibrary.delete")}
               >
                 <Svg type="trash" width="20px" height="20px" />
               </button>
@@ -515,7 +518,7 @@ const AlterLibrary = () => {
                 </div>
               ) : (
                 <pre className={style.preview}>
-                  {viewing.content?.trim() || "(내용 없음)"}
+                  {viewing.content?.trim() || i18n.t("pages:alterLibrary.noContent")}
                 </pre>
               )}
             </div>
@@ -534,13 +537,13 @@ const AlterLibrary = () => {
               type="button"
               className={aStyle.backBtn}
               onClick={() => guard.confirmLeave() && setPanel({ kind: "list" })}
-              title="취소"
-              aria-label="취소"
+              title={i18n.t("pages:alterLibrary.cancel")}
+              aria-label={i18n.t("pages:alterLibrary.cancel")}
             >
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={aStyle.rendererHeaderTitle}>
-              {composeIsEdit ? "항목 수정" : "새 항목"}
+              {composeIsEdit ? i18n.t("pages:alterLibrary.editItem") : i18n.t("pages:alterLibrary.newItem")}
             </span>
           </div>
           <div className={aStyle.builderHeaderActions}>
@@ -550,7 +553,7 @@ const AlterLibrary = () => {
               onClick={handleSave}
               disabled={saving || composeIsEmpty(formTitle, formContent)}
             >
-              {composeIsEdit ? "저장" : "만들기"}
+              {composeIsEdit ? i18n.t("pages:alterLibrary.save") : i18n.t("pages:alterLibrary.create")}
             </button>
           </div>
         </div>
@@ -559,23 +562,23 @@ const AlterLibrary = () => {
             <div className={style.cardPad}>
               {showInstructionToggle ? (
                 <div className={style.fieldGroup}>
-                  <span className={aStyle.titleCardEyebrow}>유형</span>
+                  <span className={aStyle.titleCardEyebrow}>{i18n.t("pages:alterLibrary.type")}</span>
                   <div
                     className={bStyle.filterChipRow}
                     role="radiogroup"
-                    aria-label="유형"
+                    aria-label={i18n.t("pages:alterLibrary.type")}
                   >
                     <FilterChip
                       icon="edit"
                       tone="Draft"
-                      label="지침"
+                      label={i18n.t("pages:alterLibrary.kind.instruction")}
                       active={formKind === "instruction"}
                       onClick={() => { if (formKind === "instruction") return; setFormKind("instruction"); setFormContent(guard.toInstruction(formContent)); }}
                     />
                     <FilterChip
                       icon="file"
                       tone="Optional"
-                      label="학습정보"
+                      label={i18n.t("pages:alterLibrary.kind.learning")}
                       active={formKind === "learning"}
                       onClick={() => { if (formKind === "learning") return; setFormKind("learning"); setFormContent(guard.toLearning(formContent)); }}
                     />
@@ -583,21 +586,21 @@ const AlterLibrary = () => {
                 </div>
               ) : (
                 <p className={style.hint}>
-                  교사는 학습정보만 등록할 수 있습니다.
+                  {i18n.t("pages:alterLibrary.teacherOnlyLearning")}
                 </p>
               )}
               <div className={style.fieldGroup}>
-                <span className={aStyle.titleCardEyebrow}>공개 범위</span>
+                <span className={aStyle.titleCardEyebrow}>{i18n.t("pages:alterLibrary.scope")}</span>
                 <div
                   className={bStyle.filterChipRow}
                   role="radiogroup"
-                  aria-label="공개 범위"
+                  aria-label={i18n.t("pages:alterLibrary.scope")}
                 >
                   {isStaff ? (
                     <FilterChip
                       icon="school"
                       tone="Submitted"
-                      label="학교 공식"
+                      label={i18n.t("pages:alterLibrary.vis.official")}
                       active={formVisibility === "school"}
                       onClick={() => setFormVisibility("school")}
                     />
@@ -605,14 +608,14 @@ const AlterLibrary = () => {
                   <FilterChip
                     icon="link"
                     tone="Scheduled"
-                    label="공유"
+                    label={i18n.t("pages:alterLibrary.vis.shared")}
                     active={formVisibility === "shared"}
                     onClick={() => setFormVisibility("shared")}
                   />
                   <FilterChip
                     icon="settings"
                     tone="Direct"
-                    label="내 자료"
+                    label={i18n.t("pages:alterLibrary.vis.personal")}
                     active={formVisibility === "personal"}
                     onClick={() => setFormVisibility("personal")}
                   />
@@ -624,16 +627,16 @@ const AlterLibrary = () => {
           <div className={`${aStyle.gfCard} ${aStyle.titleCard}`}>
             <div className={aStyle.titleCardBody}>
               <label className={aStyle.titleCardEyebrow} htmlFor="lib-title">
-                제목
+                {i18n.t("pages:alterLibrary.itemTitle")}
               </label>
               <input
                 id="lib-title"
                 className={aStyle.gfTitleInput}
-                placeholder="제목"
+                placeholder={i18n.t("pages:alterLibrary.itemTitle")}
                 value={formTitle}
                 onChange={(e) => setFormTitle(e.target.value)}
               />
-              <span className={aStyle.titleCardEyebrow}>내용</span>
+              <span className={aStyle.titleCardEyebrow}>{i18n.t("pages:alterLibrary.content")}</span>
               {instructionMode ? (
                 <>
                   <textarea
@@ -641,18 +644,17 @@ const AlterLibrary = () => {
                     value={formContent}
                     onChange={(e) => setFormContent(e.target.value)}
                     maxLength={8000}
-                    placeholder="지침 본문을 작성하세요."
+                    placeholder={i18n.t("pages:alterLibrary.instructionPlaceholder")}
                   />
                   <p className={style.hint}>
-                    {formContent.length.toLocaleString()}자 · 스킬 지침 합산 권장{" "}
-                    {INSTRUCTION_CHAR_HINT.toLocaleString()}자
+                    {i18n.t("pages:alterLibrary.charHint", { n: formContent.length.toLocaleString(), hint: INSTRUCTION_CHAR_HINT.toLocaleString() })}
                   </p>
                 </>
               ) : (
                 <MarkdownEditor
                   value={formContent}
                   onChange={setFormContent}
-                  placeholder="학습정보 본문을 작성하세요."
+                  placeholder={i18n.t("pages:alterLibrary.learningPlaceholder")}
                   minHeight="360px"
                 />
               )}
@@ -665,7 +667,7 @@ const AlterLibrary = () => {
                     style={{ display: "none" }}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file && formContent.trim() && !window.confirm("쓴 본문 대신 파일 내용으로 항목을 만들까요?")) { e.target.value = ""; return; }
+                      if (file && formContent.trim() && !window.confirm(i18n.t("pages:alterLibrary.replaceWithFile"))) { e.target.value = ""; return; }
                       if (file) handleUpload(file);
                     }}
                   />
@@ -676,11 +678,10 @@ const AlterLibrary = () => {
                     disabled={uploading}
                   >
                     <Svg type="upload" width="16px" height="16px" />
-                    {uploading ? "올리는 중…" : "파일로 추가"}
+                    {uploading ? i18n.t("pages:alterLibrary.uploading") : i18n.t("pages:alterLibrary.addFile")}
                   </button>
                   <p className={style.hint}>
-                    PDF, DOCX, TXT, HWP · 최대 10MB. 텍스트를 추출해 학습정보로
-                    저장합니다.
+                    {i18n.t("pages:alterLibrary.fileHint")}
                   </p>
                 </div>
               ) : null}
@@ -690,15 +691,14 @@ const AlterLibrary = () => {
           <div className={aStyle.gfCard}>
             <div className={style.cardPad}>
               <div className={style.fieldGroup}>
-                <span className={aStyle.titleCardEyebrow}>적용 스킬</span>
+                <span className={aStyle.titleCardEyebrow}>{i18n.t("pages:alterLibrary.skills")}</span>
                 <p className={style.hint}>
-                  비우면 모든 스킬에 노출됩니다. 학교 공식 항목은 선택한 스킬에
-                  자동 연결됩니다.
+                  {i18n.t("pages:alterLibrary.skillsHint")}
                 </p>
                 <div
                   className={bStyle.filterChipRow}
                   role="group"
-                  aria-label="적용 스킬"
+                  aria-label={i18n.t("pages:alterLibrary.skills")}
                 >
                   {LIBRARY_SKILL_LABELS.map((s) => {
                     const active = formSkillTags.includes(s.id);
@@ -706,7 +706,7 @@ const AlterLibrary = () => {
                     <FilterChip
                       key={s.id}
                       tone={s.tone}
-                      label={s.label}
+                      label={i18n.t(s.labelKey)}
                       active={active}
                       onClick={() => toggleSkill(s.id)}
                     />
@@ -725,14 +725,14 @@ const AlterLibrary = () => {
     <>
       <div className={bStyle.header}>
         <div className={enroll.title} style={{ margin: 0 }}>
-          Alter 라이브러리
+          {i18n.t("pages:alterLibrary.title")}
         </div>
       </div>
       <div style={{ paddingTop: 20 }}>
         <section className={aStyle.formSectionPanel}>
           <div className={aStyle.formSectionHeaderStatic}>
             <div className={aStyle.formSectionHeaderMain}>
-              <h3 className={aStyle.formSectionTitle}>항목</h3>
+              <h3 className={aStyle.formSectionTitle}>{i18n.t("pages:alterLibrary.items")}</h3>
               <span className={aStyle.formSectionCount}>
                 {displayed.length}
               </span>
@@ -746,8 +746,8 @@ const AlterLibrary = () => {
                 type="button"
                 className={bStyle.iconBtn}
                 onClick={() => openCompose()}
-                title="새 항목"
-                aria-label="새 항목"
+                title={i18n.t("pages:alterLibrary.newItem")}
+                aria-label={i18n.t("pages:alterLibrary.newItem")}
               >
                 <Svg type="plus" width="18px" height="18px" />
               </button>
@@ -756,8 +756,8 @@ const AlterLibrary = () => {
                 className={bStyle.iconBtn}
                 onClick={() => listFileInputRef.current?.click()}
                 disabled={uploading}
-                title="파일로 추가"
-                aria-label="파일로 추가"
+                title={i18n.t("pages:alterLibrary.addFile")}
+                aria-label={i18n.t("pages:alterLibrary.addFile")}
               >
                 <Svg type="upload" width="18px" height="18px" />
               </button>
@@ -780,8 +780,7 @@ const AlterLibrary = () => {
           </div>
           <div className={aStyle.formSectionBody}>
             <p className={style.sectionHint}>
-              지침은 작성 규칙, 학습정보는 참고 자료입니다. 교사는 내 자료·공유
-              학습정보를 올릴 수 있고, 학교 공식 지침은 관리자가 만듭니다.
+              {i18n.t("pages:alterLibrary.sectionHint")}
             </p>
             <CollapsibleFilterBar open={filterBarOpen}>
               <div className={mergeStyle.mergeSearchBar}>
@@ -792,7 +791,7 @@ const AlterLibrary = () => {
                   <input
                     className={mergeStyle.mergeSearchInput}
                     type="search"
-                    placeholder="제목, 작성자 검색"
+                    placeholder={i18n.t("pages:alterLibrary.searchPlaceholder")}
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                   />
@@ -801,7 +800,7 @@ const AlterLibrary = () => {
               <div
                 className={bStyle.filterChipRow}
                 role="radiogroup"
-                aria-label="라이브러리 필터"
+                aria-label={i18n.t("pages:alterLibrary.filterLabel")}
               >
                 {FILTERS.map((f) => {
                   const active =
@@ -819,7 +818,7 @@ const AlterLibrary = () => {
                       onClick={() => setListFilter(f.id)}
                     >
                       <ChipIcon type={f.icon} />
-                      {f.label} {counts[f.id]}
+                      {i18n.t(f.labelKey)} {counts[f.id]}
                     </button>
                   );
                 })}
@@ -832,18 +831,18 @@ const AlterLibrary = () => {
                       setListFilter("all");
                     }}
                   >
-                    초기화
+                    {i18n.t("pages:alterLibrary.reset")}
                   </button>
                 ) : null}
               </div>
             </CollapsibleFilterBar>
             {loading ? (
-              <div className={aStyle.emptyState}>불러오는 중…</div>
+              <div className={aStyle.emptyState}>{i18n.t("pages:alterLibrary.loading")}</div>
             ) : displayed.length === 0 ? (
               <div className={aStyle.emptyState}>
                 {items.length === 0
-                  ? "등록된 항목이 없습니다. 새 항목으로 지침이나 학습정보를 추가하세요."
-                  : "조건에 맞는 항목이 없습니다."}
+                  ? i18n.t("pages:alterLibrary.emptyAll")
+                  : i18n.t("pages:alterLibrary.emptyFiltered")}
               </div>
             ) : (
               <div className={aStyle.formCardList}>
@@ -886,7 +885,7 @@ const AlterLibrary = () => {
                         </div>
                         <div className={aStyle.formCardLeft}>
                           <div className={aStyle.formCardTitle}>
-                            {item.title || "(제목 없음)"}
+                            {item.title || i18n.t("pages:alterLibrary.untitledParen")}
                           </div>
                           {renderMetaBadges(item)}
                         </div>
@@ -896,8 +895,8 @@ const AlterLibrary = () => {
                           <button
                             type="button"
                             className={aStyle.formCardIconBtn}
-                            title="수정"
-                            aria-label="수정"
+                            title={i18n.t("pages:alterLibrary.edit")}
+                            aria-label={i18n.t("pages:alterLibrary.edit")}
                             onClick={(e) => {
                               e.stopPropagation();
                               openCompose(item);
@@ -915,8 +914,8 @@ const AlterLibrary = () => {
                           <button
                             type="button"
                             className={aStyle.formCardIconBtn}
-                            title="학교 공식으로 전환"
-                            aria-label="학교 공식으로 전환"
+                            title={i18n.t("pages:alterLibrary.promote")}
+                            aria-label={i18n.t("pages:alterLibrary.promote")}
                             onClick={(e) => {
                               e.stopPropagation();
                               handlePromote(item);
@@ -929,8 +928,8 @@ const AlterLibrary = () => {
                           <button
                             type="button"
                             className={aStyle.formCardIconBtn}
-                            title="파일 다운로드"
-                            aria-label="파일 다운로드"
+                            title={i18n.t("pages:alterLibrary.download")}
+                            aria-label={i18n.t("pages:alterLibrary.download")}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleDownload(item);
@@ -943,8 +942,8 @@ const AlterLibrary = () => {
                           <button
                             type="button"
                             className={`${aStyle.formCardIconBtn} ${aStyle.formCardIconBtnDanger}`}
-                            title="삭제"
-                            aria-label="삭제"
+                            title={i18n.t("pages:alterLibrary.delete")}
+                            aria-label={i18n.t("pages:alterLibrary.delete")}
                             onClick={(e) => {
                               e.stopPropagation();
                               setDeleteItem(item);

@@ -184,5 +184,124 @@
     "shortcut": "Open →",
     "hide": "Hide from sidebar",
     "show": "Show in sidebar"
+  },
+  "alterApps": {
+    "openFailed": "Couldn't open the app.",
+    "linkOff": "Link turned off. Others can no longer open it.",
+    "linkOffFailed": "Couldn't turn off the link.",
+    "opening": "Opening the app",
+    "madeBy": "Made with Alter by {{name}}",
+    "made": "Made with Alter",
+    "edition": "v{{n}}",
+    "turnOff": "Turn off link",
+    "offNotice": "This link is off. Only the creator can see this screen.",
+    "blockedLeave": "The app tried to go to another address, so it was blocked."
+  },
+  "alterLibrary": {
+    "filter": {
+      "all": "All"
+    },
+    "kind": {
+      "instruction": "Instruction",
+      "learning": "Reference"
+    },
+    "vis": {
+      "personal": "Mine",
+      "shared": "Shared",
+      "school": "School",
+      "official": "School official"
+    },
+    "skill": {
+      "chat": "Chatbot",
+      "syllabus": "Course",
+      "evaluation": "Evaluation",
+      "archive": "Records",
+      "document": "Document",
+      "documentReview": "Document review",
+      "formResponse": "Response",
+      "activity": "Activity",
+      "form": "Form",
+      "grade": "Grading",
+      "search": "Search"
+    },
+    "untitled": "Untitled",
+    "untitledParen": "(Untitled)",
+    "noContent": "(No content)",
+    "promoteConfirm": "Make “{{title}}” school official? All teachers at the school will see it.",
+    "file": "File",
+    "allSkills": "All skills",
+    "deleteTitle": "Delete item",
+    "delete": "Delete",
+    "deleteConfirm": "Delete <strong>{{title}}</strong>?",
+    "list": "List",
+    "edit": "Edit",
+    "promote": "Make school official",
+    "download": "Download file",
+    "cancel": "Cancel",
+    "editItem": "Edit item",
+    "newItem": "New item",
+    "save": "Save",
+    "create": "Create",
+    "type": "Type",
+    "teacherOnlyLearning": "Teachers can add reference items only.",
+    "scope": "Visibility",
+    "itemTitle": "Title",
+    "content": "Content",
+    "instructionPlaceholder": "Write the instruction.",
+    "charHint": "{{n}} chars · recommended total for skill instructions: {{hint}}",
+    "learningPlaceholder": "Write the reference content.",
+    "replaceWithFile": "Create the item from the file instead of the text you wrote?",
+    "uploading": "Uploading…",
+    "addFile": "Add from file",
+    "fileHint": "PDF, DOCX, TXT, HWP · up to 10MB. Text is extracted and saved as a reference item.",
+    "skills": "Skills",
+    "skillsHint": "Leave empty to use with all skills. School official items are linked to the selected skills automatically.",
+    "title": "Alter Library",
+    "items": "Items",
+    "sectionHint": "Instructions are writing rules; references are source material. Teachers can add their own or shared references; admins create school official instructions.",
+    "searchPlaceholder": "Search title or author",
+    "filterLabel": "Library filter",
+    "reset": "Reset",
+    "loading": "Loading…",
+    "emptyAll": "No items yet. Use New item to add an instruction or reference.",
+    "emptyFiltered": "No items match."
+  },
+  "app": {
+    "hint": {
+      "ios": "Add to Home Screen in Safari",
+      "android": "Install app from the menu",
+      "desktop": "Install as an app in Chrome · Edge"
+    },
+    "computer": "Computer",
+    "thisDevice": "This device",
+    "ios": {
+      "needsSafari": "Adding to the Home Screen only works in Safari. Open this site in Safari, tap Share, then choose “Add to Home Screen”.",
+      "step1": "Tap the Share button at the bottom (or top).",
+      "step2": "Choose <strong>Add to Home Screen</strong> from the list.",
+      "step3": "Tap Add and the Altsis icon appears on your Home Screen."
+    },
+    "android": {
+      "prompt": "Tap the button to install it as an app on your Home Screen.",
+      "install": "Install to Home Screen",
+      "step1": "Open the browser menu (⋮).",
+      "step2": "Choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>."
+    },
+    "opening": "Opening the install dialog…",
+    "desktop": {
+      "prompt": "In Chrome or Edge you can install it as an app in the Start menu or Dock.",
+      "install": "Install as app",
+      "step1": "Click the install icon at the right of the Chrome or Edge address bar, or",
+      "step2": "choose <strong>Install app</strong> / <strong>Install as app</strong> from the menu.",
+      "step3": "In Safari, add it to the Dock/Home from the File or Share menu."
+    },
+    "title": "Install app",
+    "installed": "Installed",
+    "notInstalled": "Not installed",
+    "alreadyInstalled": "Already installed",
+    "alreadyInstalledDesc": "You opened it from the Home Screen icon. Turn on lock screen notifications in Settings.",
+    "lockNoti": "Lock screen notifications",
+    "lockNotiIos": "On iPhone / iPad, add it to the Home Screen, open it from that icon, then turn on “Lock screen notifications” in Settings → Notifications.",
+    "lockNotiOther": "Per-type delivery and lock screen notifications are turned on in Settings → Notifications. This screen only guides you; the switches are in Settings.",
+    "openNotiSettings": "Turn on notifications in Settings"
   }
 }
