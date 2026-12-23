@@ -45,7 +45,7 @@ import {
   needsAllowResubmitToEdit,
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
-import { releaseSlots } from "../services/preRegSlots.js";
+import { cancelPreRegSlot, preRegResubmit, releaseSlots } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -504,18 +504,11 @@ export const create = async (req, res) => {
           existing.data.set("_assessment", assessment);
         }
 
-        const moved = await claimMovedDupKeys(
-          dupModels(req.user.academyId),
-          form,
-          previousData,
-          readSheetData(existing.data),
-          { respondentId: req.user._id, rowId: existing._id }
-        );
-        if (!moved.ok) {
-          return res
-            .status(409)
-            .send({ message: moved.mine ? DUP_MINE : DUP_TAKEN });
-        }
+        const slotMove = await preRegResubmit({ Rows: AltSheetRow(req.user.academyId), form, existing, previousData, nextData: readSheetData(existing.data), respondentFields }); // 「사전 등록」은 빈 자리로 옮긴다(#2684)
+        if (slotMove?.error) return res.status(409).send({ message: slotMove.error === "MULTI" ? "여러 날짜 예약은 고칠 수 없습니다. 취소하고 다시 예약해 주세요." : DUP_TAKEN });
+        if (slotMove?.moved) return res.status(200).send({ row: slotMove.row });
+        const moved = await claimMovedDupKeys(dupModels(req.user.academyId), form, previousData, readSheetData(existing.data), { respondentId: req.user._id, rowId: existing._id });
+        if (!moved.ok) return res.status(409).send({ message: moved.mine ? DUP_MINE : DUP_TAKEN });
 
         existing._updatedAt = new Date();
         existing.markModified("data");
@@ -1517,8 +1510,8 @@ export const remove = async (req, res) => {
       }
     }
 
+    if (isOwner && (await cancelPreRegSlot({ Rows: AltSheetRow(req.user.academyId), form, row, respondentFields: respondentFieldsOf(form) }))) return res.status(200).send(); // 예약 취소는 자리를 남긴다(#2684)
     await row.deleteOne();
-
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
