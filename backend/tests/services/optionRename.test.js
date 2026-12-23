@@ -54,3 +54,25 @@ test("다중선택 답의 고친 보기도 바꾼다", async () => {
   expect(await renameAnswers(Rows, after, optionRenames(before, after))).toBe(1);
   expect(Rows.rows[0].data.q2).toEqual(["가", "나나"]);
 });
+
+test("보기를 고치면서 하나 더해도 고침으로 본다, 지운 틈은 짓지 않는다(#2676)", () => {
+  const before = optionSnapshot(form(["서울", "부산", "대구"]));
+  expect([...optionRenames(before, form(["서울", "부산시", "울산", "대구"])).get("q1")]).toEqual([["부산", "부산시"]]);
+  expect([...optionRenames(before, form(["서울", "부산", "대구시", "울산"])).get("q1")]).toEqual([["대구", "대구시"]]);
+  expect(optionRenames(before, form(["서울", "부산시"])).size).toBe(0); // 둘이 하나로: 지움이 섞여 짓지 않음
+});
+
+test("다른 문항의 표시 조건도 새 보기 글을 따라간다(#2676)", async () => {
+  const { renameConditions } = await import("../../src/services/optionRename.js");
+  const old = form(["서울특별시", "부산"]);
+  const before = answerKeyBefore(old);
+  const now = form(["서울시", "부산"]);
+  now.fields.push({ _id: "why", type: "text", displayCondition: { enabled: true, conditions: [{ fieldId: "q1", operator: "equals", value: "서울특별시" }, { fieldId: "q2", operator: "equals", value: "가" }] } });
+  let saved = 0;
+  now.markModified = () => {};
+  now.save = async () => { saved += 1; };
+  await syncAnswersAfterEdit(fakeRows([]), now, before);
+  expect(now.fields[2].displayCondition.conditions.map((c) => c.value)).toEqual(["서울시", "가"]);
+  expect(saved).toBe(1);
+  expect(renameConditions(now, optionRenames(before.options, now))).toBe(0); // 이미 바뀜
+});

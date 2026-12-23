@@ -4,7 +4,7 @@
  */
 import { gradeQuizRow } from "./quizGrade.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
-import { optionRenames, optionSnapshot, renameAnswers } from "./optionRename.js";
+import { optionRenames, optionSnapshot, renameAnswers, renameConditions } from "./optionRename.js";
 
 /** 채점에 쓰는 값만 모은 표시: 바뀌었을 때만 다시 채점한다. */
 export const quizKeySignature = (form) =>
@@ -31,6 +31,11 @@ export const answerKeyBefore = (form) => ({ key: quizKeySignature(form), options
 
 /** 양식 저장 뒤: 고친 보기 글을 낸 응답에 옮기고(#2648), 정답이 바뀐 퀴즈는 다시 채점한다(#2621). */
 export const syncAnswersAfterEdit = async (Rows, form, before) => {
-  await renameAnswers(Rows, form, optionRenames(before.options, form));
+  const renames = optionRenames(before.options, form);
+  if (renameConditions(form, renames)) {
+    form.markModified("fields");
+    await form.save();
+  }
+  await renameAnswers(Rows, form, renames);
   if (form.settings?.quizMode && quizKeySignature(form) !== before.key) await regradeQuizRows(Rows, form);
 };

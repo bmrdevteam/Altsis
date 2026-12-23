@@ -22,7 +22,7 @@ import { untrustedOnlyWrite } from "./lib/externalGuard.js";
 import { attachNextSteps, attachToSameCard, coverByCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
-import { coveredByHome, noteSame, readStepRefusal } from "./lib/resumeGuard.js";
+import { coveredByHome, noteSame, turnRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
 
@@ -116,7 +116,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   if (ctx?.mode && ctx.mode !== "chat") {
     return { summary: "예약·이벤트 실행에서는 저장하지 않습니다.", error: "FORBIDDEN", readOnly: true };
   }
-  if (readStepRefusal(ctx)) return readStepRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177, lib/resumeGuard.js)
+  if (turnRefusal(ctx)) return turnRefusal(ctx); // 이어 하는 턴의 보여 주기 단계(#1177)·서로 맞지 않는 요청(#2671), lib/resumeGuard.js
   const modelInput = splitNextSteps(normalizeModelArgs(rawInput || {}), ctx); // 빈 칸 빼기 #1270, 남은 일 칸(next_steps)
   const parsed = parseLenient(tool.input, modelInput); // 없는 인자·빠져도 되는 칸의 틀린 값만이면 빼고 읽는다(#1927, lib/inputIssue.js)
   if (!parsed.success) return { summary: describeInputIssue(parsed.error), error: "INVALID_INPUT", readOnly: true };
@@ -132,7 +132,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data, ctx?.pageContext); // 보여 달라고만 한 말의 만들기도(#1189)
   if (refused) return refused;
   // 남이 쓴 글(학교 밖 글·보드 글·응답·화면 글)만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
-  const external = untrustedOnlyWrite(ctx);
+  const external = untrustedOnlyWrite(ctx, parsed.data);
   if (external) return external;
   // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
   const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });

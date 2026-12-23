@@ -37,6 +37,11 @@ const valueAtKim = () => ({
 });
 
 describe("applyApprovalLineEdit", () => {
+  test("고치기 칸을 연 뒤 결재 단계가 바뀌었으면 낡은 칸은 받지 않는다(#2663)", () => {
+    const stale = applyApprovalLineEdit(valueAtKim(), field, "kim", [{ fromIndex: 3 }], candidates, 2);
+    expect(stale).toMatchObject({ ok: false, stale: true });
+    expect(applyApprovalLineEdit(valueAtKim(), field, "kim", [{ fromIndex: 3 }], candidates, 1).ok).toBe(true);
+  });
   test("current approver adds an approver before the fixed step and drops a pick step", () => {
     const result = applyApprovalLineEdit(
       valueAtKim(),

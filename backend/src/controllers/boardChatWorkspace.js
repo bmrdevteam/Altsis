@@ -50,8 +50,7 @@ const emitNotice = (req, room) =>
     ioChat: getIoChat(),
     academyId: req.user.academyId,
     participants: room.participants,
-    exceptUserId: req.user._id,
-    event: "room_notice",
+    event: "room_notice", // 고친 사람에게도: 대화방과 스레드 창이 저마다 목록을 가져 한쪽만 바뀌었다(#2665)
     payload: { room: room._id, notice: room.notice || null },
   });
 
@@ -106,8 +105,7 @@ export const editBoardChatRoomMessage = async (req, res) => {
       ioChat: getIoChat(),
       academyId: req.user.academyId,
       participants: room.participants,
-      exceptUserId: req.user._id,
-      event: "message_edited",
+      event: "message_edited", // 고친 사람의 다른 창(스레드·대화방)도 맞게(#2665)
       payload: {
         room: room._id,
         messageId: message._id,
@@ -270,8 +268,7 @@ export const toggleBoardChatRoomReaction = async (req, res) => {
       ioChat: getIoChat(),
       academyId: req.user.academyId,
       participants: room.participants,
-      exceptUserId: req.user._id,
-      event: "message_reaction",
+      event: "message_reaction", // 누른 사람의 다른 창도(#2665)
       payload: {
         room: room._id,
         messageId: message._id,

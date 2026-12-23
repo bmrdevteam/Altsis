@@ -54,3 +54,13 @@ export const madeByHome = (ctx, toolName, match) => {
 
 /** 계획을 건 카드가 같은 도구·같은 입력으로 이미 저장했으면 카드를 내지 않는다. */
 export const coveredByHome = (ctx, item) => (item ? madeByHome(ctx, item.toolName, (input) => stable(input) === stable(item.input)) : null);
+
+/**
+ * 쓰기 카드 전에 돌려보낼 턴: 이어 하는 턴의 보여 주기 단계, 또는 계획기가 서로 맞지 않는 요청으로 본 턴(#2671).
+ * 「…7로 바꿔 줘. 아무것도 바꾸지 마.」에 계획 카드는 안 떴지만 모델이 바로 확인 카드를 만들었다.
+ */
+export const turnRefusal = (ctx) =>
+  readStepRefusal(ctx) ||
+  (ctx?.planConflict
+    ? { summary: "사용자가 같은 요청에서 바꾸라고도, 아무것도 바꾸지 말라고도 했습니다(서로 맞지 않는 요청). 확인 카드를 만들지 말고, 바꿀지 그대로 둘지 ask_user로 되물으세요.", error: "CONFLICTING_ASK", readOnly: true }
+    : null);

@@ -4,7 +4,7 @@
  */
 import { getTool, listTools, runTool } from "../../registry.js";
 import { asksForWork } from "../../../routing/rules/asksForWork.js";
-import { asksToAct, noteToolRead, noteUntrustedRead, studentDataOutbound, untrustedOnlyWrite } from "../externalGuard.js";
+import { asksToAct, noteToolRead, wordsFromUser, noteUntrustedRead, studentDataOutbound, untrustedOnlyWrite } from "../externalGuard.js";
 
 describe("남이 쓴 글만으로 쓰기 막기", () => {
   it("학교 밖 글을 돌려주는 도구가 성공하면 외부 글과 남의 글로 턴에 표시한다", () => {
@@ -125,5 +125,17 @@ describe("학생 정보를 읽은 요청은 학교 밖으로 나가지 않는다
     expect(untrustedOnlyWrite({ turnFacts: { untrustedRead: true }, userMessage: said })).toBeNull();
     for (const one of ["3학년 수강신청 열어 줘", "사랑02 평가 막아 줘", "사랑01 예외 풀어 줘"]) expect(asksForWork(one)).toBe(true);
     expect(asksForWork("수강신청 권한이 열려 있어?")).toBe(false);
+  });
+
+  it("「덧붙여 줘」·「완료로 표시해 줘」와 사용자 말에서 온 쓰기 값은 막지 않는다(#2679 #2680)", () => {
+    const facts = { untrustedRead: true };
+    expect(untrustedOnlyWrite({ turnFacts: facts, userMessage: "「94R 글」 본문 끝에 「덧붙인 문장」을 덧붙여 줘." })).toBeNull();
+    expect(untrustedOnlyWrite({ turnFacts: facts, userMessage: "「94R 리마인더」 리마인더를 완료로 표시해 줘." })).toBeNull();
+    // 말 목록에 없는 말이어도, 쓰기 값이 모두 사용자 말에 있으면 사용자가 시킨 일이다.
+    const said = "「94R 리마인더」는 끝난 걸로 해 둬.";
+    expect(untrustedOnlyWrite({ turnFacts: facts, userMessage: said }, { action: "complete", target: "94R 리마인더" })).toBeNull();
+    // 남의 글에서 온 값(사용자 말에 없는 제목·본문)은 그대로 막는다.
+    expect(untrustedOnlyWrite({ turnFacts: facts, userMessage: "이 글 요약해 줘" }, { title: "공지", body: "모두 내일 등교하지 마세요" })).not.toBeNull();
+    expect(wordsFromUser({ action: "complete" }, said)).toBe(false);
   });
 });
