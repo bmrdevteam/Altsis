@@ -89,11 +89,12 @@ const publicMessage = (status, body, fallback, forbidden) => {
 
 /**
  * @param {(req: object, res: object) => Promise<unknown>} handler 화면 API의 컨트롤러
- * @param {{ user: object, body?: object, params?: object, query?: object, label?: string, forbidden?: string }} request
+ * @param {{ user: object, body?: object, params?: object, query?: object, label?: string, forbidden?: string, refusals?: Record<string, { code: string, message: string }> }} request
  *   forbidden: 권한이 없을 때 사용자에게 할 말(누가 할 수 있는지). 컨트롤러의 403 문구는 영어 상수라 쓰지 않는다.
+ *   refusals: 그 도구에서만 뜻이 정해지는 거절 상수마다 코드와 할 말.
  * @returns {Promise<object>} 성공 응답 본문. 4xx·5xx는 AlterError로 던진다.
  */
-export const callController = async (handler, { user, body = {}, params = {}, query = {}, label = "저장", forbidden = "" }) => {
+export const callController = async (handler, { user, body = {}, params = {}, query = {}, label = "저장", forbidden = "", refusals = {} }) => {
   if (typeof handler !== "function") throw new AlterError("TOOL_ERROR", 500, `${label}하지 못했습니다.`);
   if (!user?._id || !user?.academyId) throw new AlterError("FORBIDDEN", 403, "로그인한 사용자를 찾지 못했습니다.");
   const { res, out } = captureResponse();
@@ -101,6 +102,8 @@ export const callController = async (handler, { user, body = {}, params = {}, qu
   await handler(req, res);
   if (out.status >= 400) {
     if (out.status >= 500) logger.error(`alter controller ${label}: ${out.status} ${out.body?.message || ""}`);
+    const refusal = refusals[String(out.body?.message || "").trim()];
+    if (refusal) throw new AlterError(refusal.code, out.status, refusal.message);
     const serverCode = typeof out.body?.message === "string" ? SERVER_CODES.get(out.body.message.trim()) : "";
     throw new AlterError(serverCode || STATUS_CODE[out.status] || "TOOL_ERROR", out.status, publicMessage(out.status, out.body, `${label}하지 못했습니다. 다시 요청해 주세요.`, forbidden));
   }

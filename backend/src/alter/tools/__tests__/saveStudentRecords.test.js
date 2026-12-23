@@ -272,7 +272,11 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
       {
         step: "save",
         id: "a1".padEnd(24, "0"),
-        body: { registration: regs[0]._id, label: "진로 희망", data: { "집 주소": "행복로", "희망 직업": "수의사", "희망 계열": "자연" } },
+        body: {
+          registration: regs[0]._id,
+          label: "진로 희망",
+          changes: { edited: [{ base: expect.any(Object), values: { "희망 직업": "수의사", "희망 계열": "자연" } }], added: [], removed: [] },
+        },
       },
     ]);
     // 기록 화면은 「학생 선택」에서 고른 학생만 보여(#1484), 링크가 저장한 학생을 골라 연다.
@@ -304,7 +308,7 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     const archiveControllers = {
       findByRegistration: async (req, res) => res.status(200).send({ archive: { _id: "a1".padEnd(24, "0"), data: { 상담기록: [{ 날짜: "2026-11-02", 내용: "진로 상담" }] } } }),
       updateByRegistration: async (req, res) => {
-        saved.push(req.body.data);
+        saved.push(req.body.changes);
         res.status(200).send({});
       },
     };
@@ -313,9 +317,28 @@ describe("save_student_records: 확인 카드를 누르면 학생 기록 화면�
     expect(plan.summary).toMatch(/^학생 기록 「상담기록」의 있는 줄을 고침\(새 줄 아님\): 박구름 1번째 줄\./);
     expect(plan.input.entries).toEqual([{ student: regs[2]._id, field: "내용", value: "진로 상담(보완)", row: 1 }]);
     const done = await saveStudentRecords.commit(run, plan.input, { pin: plan.pin });
-    expect(saved).toEqual([[{ 날짜: "2026-11-02", 내용: "진로 상담(보완)" }]]);
+    expect(saved).toEqual([
+      {
+        edited: [{ rowId: expect.any(String), base: { 날짜: "2026-11-02", 내용: "진로 상담" }, values: { 내용: "진로 상담(보완)" } }],
+        added: [],
+        removed: [],
+      },
+    ]);
     expect(done.summary).toMatch(/^학생 기록 「상담기록」의 있는 줄 1개를 고쳤습니다\(새 줄 아님\): 박구름 1번째 줄\./);
     expect(done.summary).not.toContain("덧붙였습니다");
+  });
+
+  test("누른 사이 다른 사람이 같은 칸을 고쳤으면 덮지 않고 카드가 낡았다고 알린다", async () => {
+    const archiveControllers = {
+      findByRegistration: async (req, res) => res.status(200).send({ archive: { _id: "a1".padEnd(24, "0"), data: {} } }),
+      updateByRegistration: async (req, res) => res.status(409).send({ message: "ARCHIVE_CONFLICT", conflicts: [{ kind: "cell", field: "희망 직업", theirs: "교사" }] }),
+    };
+    const run = ctx({ deps: { archiveControllers } });
+    const plan = await saveStudentRecords.propose(run, { item: "진로 희망", entries: [{ student: "김하늘", field: "희망 직업", value: "수의사" }] });
+    await expect(saveStudentRecords.commit(run, plan.input, { pin: plan.pin })).rejects.toMatchObject({
+      code: "CHANGED_SINCE_CARD",
+      message: "카드를 만든 뒤 다른 사람이 같은 칸을 고쳤습니다. 지금 값을 다시 보고 요청해 주세요.",
+    });
   });
 
   test("저장 뒤 다시 읽기(#879): 한 줄 기록은 칸 값, 여러 줄 기록은 늘어난 줄을 본다", async () => {

@@ -17,6 +17,8 @@ import {
   decideArchiveView,
   registrationOwnsArchive,
 } from "../services/archiveAuthority.js";
+import { editableSection, invalidChange, withoutRowIds } from "../services/archiveMerge.js";
+import { ARCHIVE_CONFLICT, ArchiveBusyError, findOrCreateArchive, saveArchiveItem } from "../services/archiveStore.js";
 import mongoose from "mongoose";
 const ObjectId = mongoose.Types.ObjectId;
 import _ from "lodash";
@@ -48,18 +50,6 @@ import {
  * | :----- | :--------------- | :-------------------------------- |
  * | 404    | ARCHIVE_NOT_FOUND | if archive is not found  |
  */
-
-/** 그 학생·학교 기록을 찾고, 없으면 빈 기록을 만든다. */
-const findOrCreateArchive = async (academyId, reg) =>
-  (await Archive(academyId).findOne({ school: reg.school, user: reg.user })) ??
-  Archive(academyId).create({
-    user: reg.user,
-    userId: reg.userId,
-    userName: reg.userName,
-    school: reg.school,
-    schoolId: reg.schoolId,
-    schoolName: reg.schoolName,
-  });
 
 /**
  * 기록 보기 판정에 쓰는 사실(decideArchiveView의 facts). 학기 교사 등록은 needTeacher(self)가 참일 때만 읽는다.
@@ -164,7 +154,7 @@ export const findByRegistration = async (req, res) => {
         archive: {
           _id: archive._id,
           user: archive.user,
-          data: { [label]: archive.data?.[label] },
+          data: { [label]: editableSection(formArchiveItem, archive.data?.[label]) },
         },
       });
     }
@@ -211,7 +201,7 @@ export const findByRegistration = async (req, res) => {
         data: Object.fromEntries(
           Object.keys(data)
             .filter((label) => viewable.has(label))
-            .map((label) => [label, data[label]])
+            .map((label) => [label, withoutRowIds(data[label])])
         ),
       },
     });
@@ -235,7 +225,8 @@ export const findByRegistration = async (req, res) => {
  * @param {Object} req.body
  * @param {string} req.body.registration - ObjectId of registration
  * @param {string} req.body.label
- * @param {Object[]} req.body.data
+ * @param {Object?} req.body.changes - 바뀐 칸·더한 줄·지운 줄(services/archiveMerge.js)
+ * @param {Object[]?} req.body.data - 항목 전체. changes를 모르는 옛 탭만 보낸다
  *
  * @param {Object} req.user
  *
@@ -245,13 +236,15 @@ export const findByRegistration = async (req, res) => {
  * @param {string} res.archive.user - ObjectId of user
  * @param {Object} res.archive.data
  *
+ * 같은 칸을 다른 사람이 먼저 다르게 저장했으면 저장하지 않고 409 ARCHIVE_CONFLICT와 conflicts를 보낸다.
  */
 export const updateByRegistration = async (req, res) => {
   try {
     if (!ObjectId.isValid(req.params._id)) {
       return res.status(400).send({ message: FIELD_INVALID("_id") });
     }
-    for (let field of ["label", "data", "registration"]) {
+    const { changes } = req.body;
+    for (let field of ["label", changes ? "changes" : "data", "registration"]) {
       if (!(field in req.body)) {
         return res.status(400).send({ message: FIELD_REQUIRED(field) });
       }
@@ -307,6 +300,9 @@ export const updateByRegistration = async (req, res) => {
         : res.status(400).send({});
     }
 
+    const invalid = changes ? invalidChange(formArchiveItem, changes) : null;
+    if (invalid) return res.status(400).send({ message: FIELD_INVALID(invalid) });
+
     let bulkLock = null;
     try {
       bulkLock = await readArchiveBulkLock({
@@ -330,22 +326,24 @@ export const updateByRegistration = async (req, res) => {
       });
     }
 
-    archive.data = {
-      ...archive.data,
-      [req.body.label]: req.body.data,
-    };
-
-    await archive.save();
+    const { archive: saved, conflicts } = await saveArchiveItem({
+      academyId: user.academyId,
+      archive,
+      item: formArchiveItem,
+      changes,
+      data: req.body.data,
+    });
+    if (!saved) return res.status(404).send({ message: __NOT_FOUND("archive") });
+    if (conflicts.length) return res.status(409).send({ message: ARCHIVE_CONFLICT, conflicts });
     return res.status(200).send({
       archive: {
-        _id: archive._id,
-        user: archive.user,
-        data: {
-          [req.body.label]: archive.data[req.body.label],
-        },
+        _id: saved._id,
+        user: saved.user,
+        data: { [req.body.label]: editableSection(formArchiveItem, saved.data[req.body.label]) },
       },
     });
   } catch (err) {
+    if (err instanceof ArchiveBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
   }

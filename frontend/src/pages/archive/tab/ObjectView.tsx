@@ -5,6 +5,8 @@ import React, { useRef, useEffect, useMemo, useState } from "react";
 import { autoGrow } from "utils/autoGrow";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { keepUnsavedEdits } from "../keepUnsavedEdits";
+import { applyExcelObjects, diffObject, keepTyped } from "../archiveChanges";
+import useArchiveSave, { ArchiveSaveTarget } from "../useArchiveSave";
 import style from "style/pages/archive.module.scss";
 
 import Loading from "components/loading/Loading";
@@ -36,6 +38,9 @@ type Props = {
   fieldLabels?: string[];
 };
 
+/** 기록 칸이 아니라 학생 정보인 값 */
+const STUDENT_KEYS = ["registration", "user", "userId", "userName", "grade", "_id"];
+
 const ObjectView = (props: Props) => {
   const { ArchiveAPI, FileAPI } = useAPIv2();
 
@@ -63,7 +68,9 @@ const ObjectView = (props: Props) => {
     }
   );
   const [changedCount, setChangedCount] = useState<number>(0);
+  const [savedCount, setSavedCount] = useState<number>(0);
   const initialArchiveListRef = useRef<any[]>([]);
+  const archiveSave = useArchiveSave(props.pid);
 
   const fileInput: {
     [key: string]: any;
@@ -129,26 +136,38 @@ const ObjectView = (props: Props) => {
     }
   }, [isLoading]);
   const loadedPidRef = useRef<string>("");
-  useLeaveGuard(() => !_.isEqual(archiveListRef.current, initialArchiveListRef.current));
+  /** 바뀐 칸이 있는 학생마다 보낼 변경 하나 */
+  const changedTargets = (): ArchiveSaveTarget[] => {
+    const initial = _.keyBy(initialArchiveListRef.current, "_id");
+    return archiveListRef.current.flatMap((archive: any) => {
+      const changes = diffObject(initial[archive._id], archive, formArchive().fields);
+      return changes
+        ? [
+            {
+              archiveId: archive._id,
+              registration: archive.registration,
+              name: `${archive.userName} (${archive.grade}/${archive.userId})`,
+              changes,
+            },
+          ]
+        : [];
+    });
+  };
+  const changedTargetsRef = useRef(changedTargets);
+  changedTargetsRef.current = changedTargets;
+  useLeaveGuard(() => changedTargets().length > 0);
 
   // Alter가 확인 카드로 학생 기록을 저장하면 다시 읽는다. 고치던 칸이 있으면 덮지 않는다(저장할 때 다시 읽힌다).
   useEffect(
     () =>
       onAlterRefresh("archives", () => {
-        if (_.isEqual(archiveListRef.current, initialArchiveListRef.current)) {
-          setIsLoading(true);
-        }
+        if (changedTargetsRef.current().length === 0) setIsLoading(true);
       }),
     []
   );
 
   const checkForChanges = () => {
-    let count = 0;
-    for (let i = 0; i < archiveListRef.current.length; i++) {
-      if (!_.isEqual(archiveListRef.current[i], initialArchiveListRef.current[i])) {
-        count++;
-      }
-    }
+    const count = changedTargets().length;
     setChangedCount(count);
     setHasChanges(count > 0);
   };
@@ -157,13 +176,6 @@ const ObjectView = (props: Props) => {
     if (isUpdating && props.pid) {
       setIsUpdatePopupActive(true);
       updateArchives()
-        .then((archiveList) => {
-          setArchiveList(archiveList);
-          archiveListRef.current = archiveList;
-          initialArchiveListRef.current = JSON.parse(JSON.stringify(archiveList));
-          setHasChanges(false);
-          setRefresh(true);
-        })
         .then(() => { setIsUpdating(false); })
         .finally(() => { void excelLock.finishSave(); });
     }
@@ -208,60 +220,35 @@ const ObjectView = (props: Props) => {
     onApplied: () => setRefresh(true),
   });
 
-  const updateArchives = async () => {
-    setUpdatingRatio(0);
+  const updateArchives = () => archiveSave.inOrder(async () => {
+    const sent = _.keyBy(_.cloneDeep(archiveListRef.current), "_id");
+    const { saved, failed } = await archiveSave.saveAll(changedTargets(), setUpdatingRatio);
+    setSavedCount(saved.size);
+    setUpdatingLogs(failed);
+    if (failed.length) setIsUpdatePopupActive(true);
 
-    const updatingLogs: string[] = [];
+    // 저장한 학생은 다른 사람의 글까지 합쳐진 값으로 바꾸고, 저장하지 못한 학생은 쓰던 글을 그대로 둔다.
+    const merged = (list: any[]) =>
+      list.map((archive) =>
+        saved.has(archive._id)
+          ? { ...saved.get(archive._id), ..._.pick(archive, STUDENT_KEYS) }
+          : archive
+      );
+    initialArchiveListRef.current = _.cloneDeep(merged(initialArchiveListRef.current));
+    const now: any[] = archiveListRef.current;
+    archiveListRef.current = merged(now).map((archive, i) =>
+      saved.has(archive._id) ? keepTyped(archive, sent[archive._id], now[i], formArchive().fields) : archive
+    );
+    setArchiveList(archiveListRef.current);
+    checkForChanges();
+    setRefresh(true);
+  });
 
-    // Find indices of changed students only
-    const changedIndices: number[] = [];
-    for (let i = 0; i < archiveListRef.current.length; i++) {
-      if (!_.isEqual(archiveListRef.current[i], initialArchiveListRef.current[i])) {
-        changedIndices.push(i);
-      }
-    }
-
-    setChangedCount(changedIndices.length);
-    let processed = 0;
-    for (let i = 0; i < archiveListRef.current.length; i++) {
-      // Skip unchanged students
-      if (!changedIndices.includes(i)) {
-        continue;
-      }
-
-      try {
-        const data: { [key: string]: string | number } = {};
-
-        for (let field of formArchive().fields ?? []) {
-          data[field.label] = archiveListRef.current[i][field.label];
-        }
-
-        await ArchiveAPI.UArchiveByRegistration({
-          params: { _id: archiveListRef.current[i]._id },
-          data: {
-            label: props.pid ?? "",
-            data,
-            registration: archiveListRef.current[i].registration,
-          },
-        });
-      } catch (err) {
-        const code = (err as { response?: { data?: { message?: string } } })
-          ?.response?.data?.message;
-        updatingLogs.push(
-          `${archiveListRef.current[i].userName} (${archiveListRef.current[i].grade}/${archiveListRef.current[i].userId})`
-        );
-        if (code === "ARCHIVE_BULK_LOCK_HELD") {
-          ALERT_ERROR(err);
-          break;
-        }
-      } finally {
-        processed++;
-        setUpdatingRatio(changedIndices.length > 0 ? processed / changedIndices.length : 1);
-      }
-    }
-
-    setUpdatingLogs([...updatingLogs]);
-    return [...archiveListRef.current];
+  /** 올린 파일을 칸에 넣고 바로 저장한다. 올리지 못했으면(형식·크기) 있던 파일을 그대로 둔다. */
+  const saveUploadedFile = (aIdx: number, label: string, file: any) => {
+    if (!file) return;
+    archiveListRef.current[aIdx][label] = file;
+    updateArchives();
   };
 
   const fieldInput = (aIdx: number, label: string, index: number) => (
@@ -354,25 +341,21 @@ const ObjectView = (props: Props) => {
               <img
                 src={archiveListRef.current[aIdx]?.[label]?.preSignedUrl}
                 onError={async (e) => {
-                  e.currentTarget.onerror = null;
-                  const { preSignedUrl, expiryDate } =
-                    await FileAPI.RSignedUrlArchive({
-                      query: {
-                        key: archiveListRef.current[aIdx]?.[label]?.key,
-                        archive: archiveListRef.current[aIdx]?._id,
-                        label: props.pid ?? "",
-                        fieldLabel: label,
-                        fileName:
-                          archiveListRef.current[aIdx]?.[label]?.originalName,
-                      },
-                    });
-
-                  archiveListRef.current[aIdx][label].preSignedUrl =
-                    preSignedUrl;
-
-                  archiveListRef.current[aIdx][label].expiryDate = expiryDate;
-
-                  updateArchives();
+                  // 서명 주소가 지나면 새로 받아 이 사진에만 넣는다. 기록이 바뀐 것이 아니라 저장하지 않는다.
+                  const img = e.currentTarget;
+                  if (img.dataset.renewed) return;
+                  img.dataset.renewed = "true";
+                  const { preSignedUrl } = await FileAPI.RSignedUrlArchive({
+                    query: {
+                      key: archiveListRef.current[aIdx]?.[label]?.key,
+                      archive: archiveListRef.current[aIdx]?._id,
+                      label: props.pid ?? "",
+                      fieldLabel: label,
+                      fileName:
+                        archiveListRef.current[aIdx]?.[label]?.originalName,
+                    },
+                  });
+                  img.src = preSignedUrl;
                 }}
                 alt="profile"
               />
@@ -442,10 +425,7 @@ const ObjectView = (props: Props) => {
                   ref={fileInput[`${aIdx}-${label}`]}
                   style={{ display: "none" }}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    handleFileImageChange(e).then((res) => {
-                      archiveListRef.current[aIdx][label] = res;
-                      updateArchives();
-                    });
+                    handleFileImageChange(e).then((res) => saveUploadedFile(aIdx, label, res));
                   }}
                 />
               </React.Fragment>
@@ -510,10 +490,7 @@ const ObjectView = (props: Props) => {
                 ref={fileInput[`${aIdx}-${label}`]}
                 style={{ display: "none" }}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  handleFileImageChange(e).then((res) => {
-                    archiveListRef.current[aIdx][label] = res;
-                    updateArchives();
-                  });
+                  handleFileImageChange(e).then((res) => saveUploadedFile(aIdx, label, res));
                 }}
               />
             </React.Fragment>
@@ -620,10 +597,7 @@ const ObjectView = (props: Props) => {
                   ref={fileInput[`${aIdx}-${label}`]}
                   style={{ display: "none" }}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    handleFileChange(e).then((res) => {
-                      archiveListRef.current[aIdx][label] = res;
-                      updateArchives();
-                    });
+                    handleFileChange(e).then((res) => saveUploadedFile(aIdx, label, res));
                   }}
                 />
               </React.Fragment>
@@ -688,10 +662,7 @@ const ObjectView = (props: Props) => {
                 ref={fileInput[`${aIdx}-${label}`]}
                 style={{ display: "none" }}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  handleFileChange(e).then((res) => {
-                    archiveListRef.current[aIdx][label] = res;
-                    updateArchives();
-                  });
+                  handleFileChange(e).then((res) => saveUploadedFile(aIdx, label, res));
                 }}
               />
             </React.Fragment>
@@ -820,9 +791,7 @@ const ObjectView = (props: Props) => {
             <p>
               {isUpdating
                 ? "저장 중입니다."
-                : `저장이 완료되었습니다 (성공: ${
-                    changedCount - updatingLogs.length
-                  }, 실패: ${updatingLogs.length})`}
+                : `저장이 완료되었습니다 (성공: ${savedCount}, 실패: ${updatingLogs.length})`}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -841,6 +810,7 @@ const ObjectView = (props: Props) => {
           </div>
         </Popup>
       )}
+      {archiveSave.popup}
       {isExcelPopupActive && (
         <ExcelPopup
           type="object"
@@ -852,7 +822,11 @@ const ObjectView = (props: Props) => {
           }}
           onApply={(rows) => {
             excelLock.holdForSave();
-            archiveListRef.current = rows;
+            archiveListRef.current = applyExcelObjects(
+              rows,
+              initialArchiveListRef.current,
+              formArchive().fields
+            );
             setIsExcelPopupActive(false);
             setIsUpdating(true);
           }}

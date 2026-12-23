@@ -179,7 +179,7 @@ Altsis 학교 정보 시스템의 MongoDB 스키마(Mongoose) 전체 명세입�
 
 ### 서브 도큐먼트: DeletedFormArchiveItem
 
-FormArchiveItem과 동일한 구조에 `deletedAt` 필드가 추가됩니다.
+FormArchiveItem과 동일한 구조에 `deletedAt`(휴지통에 넣은 때)과 `purgingAt`(완전 삭제를 시작한 때) 필드가 추가됩니다.
 
 | 필드 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
