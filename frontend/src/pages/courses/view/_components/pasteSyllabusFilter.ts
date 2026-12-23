@@ -1,3 +1,5 @@
+import i18n from "i18n";
+
 export const PASTE_FILTER_ALL = "__all__";
 
 export type TPasteSyllabusRow = {
@@ -38,7 +40,7 @@ export function toSelectOptions(
 ): { text: string; value: string }[] {
   const list = extra && !values.includes(extra) ? [extra, ...values] : values;
   return [
-    { text: "전체", value: PASTE_FILTER_ALL },
+    { text: i18n.t("courses:c.all"), value: PASTE_FILTER_ALL },
     ...list.map((value) => ({ text: value, value })),
   ];
 }
@@ -74,5 +76,5 @@ export function formatPasteOwnerLabel(
   const name = userName || "";
   if (!currentUserId || !ownerId) return name;
   if (String(ownerId) !== String(currentUserId)) return name;
-  return name ? `${name} (나)` : "나";
+  return name ? i18n.t("courses:paste.ownerMe", { name }) : i18n.t("courses:paste.me");
 }

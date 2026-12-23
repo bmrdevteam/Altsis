@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./courseCoverImageEditor.module.scss";
@@ -55,11 +56,11 @@ const CourseCoverImageEditor = ({
     const file = e.target.files[0];
 
     if (!file.type.match(correctForm)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("courses:cover.badType"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      alert("크기가 5MB 이하인 사진만 등록할 수 있습니다.");
+      alert(i18n.t("courses:cover.tooLarge"));
       return;
     }
 
@@ -96,14 +97,14 @@ const CourseCoverImageEditor = ({
           onClick={() => setTab("file")}
           type="button"
         >
-          파일 업로드
+          {i18n.t("courses:cover.upload")}
         </button>
         <button
           className={`${style.tab} ${tab === "url" ? style.active : ""}`}
           onClick={() => setTab("url")}
           type="button"
         >
-          URL 입력
+          {i18n.t("courses:cover.url")}
         </button>
       </div>
 
@@ -125,7 +126,7 @@ const CourseCoverImageEditor = ({
             onClick={() => fileInput.current?.click()}
           >
             <Svg type="image" width="24px" height="24px" />
-            <span>이미지 업로드</span>
+            <span>{i18n.t("courses:cover.imageUpload")}</span>
           </div>
         ) : (
           <div className={style.url_input_area}>
@@ -144,7 +145,7 @@ const CourseCoverImageEditor = ({
               onClick={handleUrlApply}
               type="button"
             >
-              적용
+              {i18n.t("courses:cover.apply")}
             </button>
           </div>
         )}
@@ -158,7 +159,7 @@ const CourseCoverImageEditor = ({
       </div>
 
       <div className={style.color_section}>
-        <div className={style.color_label}>플레이스홀더 색상</div>
+        <div className={style.color_label}>{i18n.t("courses:cover.placeholderColor")}</div>
         <div className={style.color_picker}>
           {presetColors.map((color) => (
             <div
