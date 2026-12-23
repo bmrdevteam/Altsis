@@ -106,7 +106,18 @@
     "frontend/src/pages/boards/altBoard/SettingsHint.tsx",
     "frontend/src/pages/boards/altBoard/responseFile.ts",
     "frontend/src/pages/boards/altBoard/useApprovalListData.ts",
-    "frontend/src/pages/boards/altBoard/useFormResponseGuard.ts"
+    "frontend/src/pages/boards/altBoard/useFormResponseGuard.ts",
+    "frontend/src/layout/sidebar/SidebarData.tsx",
+    "frontend/src/layout/sidebar/parentNav.tsx",
+    "frontend/src/layout/sidebar/GoalsSidebarWidget.tsx",
+    "frontend/src/layout/sidebar/sidebar.components.tsx",
+    "frontend/src/layout/navbar/Notification.tsx",
+    "frontend/src/pages/login/ChooseAcademy.tsx",
+    "frontend/src/pages/login/Login.tsx",
+    "frontend/src/pages/login/ResetPassword.tsx",
+    "frontend/src/pages/Register.tsx",
+    "frontend/src/pages/error/404.tsx",
+    "frontend/src/pages/oauth/OAuthConsent.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -197,7 +208,10 @@
       "{{}}문항 · {{}}명 응답 {{}} {{}}",
       "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> 기여자",
       "더 이상 지정할 수 없는 승인자·회람자는 제외했습니다.{{}}",
-      "{{}}{{}}"
+      "{{}}{{}}",
+      "{{}} 시작 {{}}",
+      "주소가 바뀌었거나 지워진 페이지일 수 있어요.{{}}",
+      "연결할 학교·학기{{}}"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",

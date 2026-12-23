@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
 import { linkHref } from "utils/schoolLinks";
 import { useAuth } from "contexts/authContext";
@@ -24,7 +25,12 @@ export interface INavSubLink {
   type?: "default" | "link";
 }
 
-export const SidebarData = (auth: string, role?: string): any => {
+/** 메뉴 이름을 찾는 함수. 보통은 화면 언어를 따르고, Alter에 보내는 화면 이름은 한국어로 고정해 넘긴다. */
+export type TNavTranslate = (key: string) => string;
+export const navT: TNavTranslate = (key) => i18n.t(key as "common:nav.guide");
+export const navTKo: TNavTranslate = (key) => i18n.getFixedT("ko")(key as "common:nav.guide");
+
+export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = navT): any => {
   const { currentRegistration, currentSchool, currentUser } = useAuth();
   const schoolMgr = isSchoolManager(currentUser, currentSchool?._id);
 
@@ -32,19 +38,19 @@ export const SidebarData = (auth: string, role?: string): any => {
     return [
       {
         title: "owner",
-        name: "소유자",
+        name: tr("common:nav.owner"),
         path: "/owner/academies",
         icon: <Svg type="school" />,
       },
       {
         title: "platform",
-        name: "플랫폼 설정",
+        name: tr("common:nav.platform"),
         path: "/owner/platform",
         icon: <Svg type="gear" />,
       },
       {
         title: "guide",
-        name: "안내",
+        name: tr("common:nav.guide"),
         path: "/guide",
         icon: <Svg type="article" />,
         matchPaths: ["guide"],
@@ -57,28 +63,28 @@ export const SidebarData = (auth: string, role?: string): any => {
   // 일정·보드는 시즌(Registration) 없이도 노출 (보드 중심 학교)
   data.push({
     title: "schedule",
-    name: "일정",
+    name: tr("common:nav.schedule"),
     path: "/",
     icon: <Svg type="eventCalendar" />,
   });
 
   // 학부모: 수업(학교가 연 경우)·자녀 기록·문서
   if (currentRegistration?.role === "parent") {
-    data.push(...parentNavLinks(currentSchool));
+    data.push(...parentNavLinks(currentSchool, tr));
   }
 
   // 수업·기록·문서는 활성화된 시즌 등록이 있을 때만
   if (currentRegistration && currentRegistration.role !== "parent") {
     data.push({
       title: "courses",
-      name: "수업",
+      name: tr("common:nav.courses"),
       path: "/courses",
       icon: <Svg type="menuBook" />,
       subLink: [
         currentRegistration?.permissionSyllabusV2
           ? {
               title: "design",
-              name: "수업 개설",
+              name: tr("common:nav.courseDesign"),
               path: "/courses/design",
               icon: <Svg type="postAdd" />,
             }
@@ -86,20 +92,20 @@ export const SidebarData = (auth: string, role?: string): any => {
         currentRegistration?.permissionEnrollmentV2
           ? {
               title: "enroll",
-              name: "수강 신청",
+              name: tr("common:nav.enroll"),
               path: "/courses/enroll",
               icon: <Svg type="search" />,
             }
           : undefined,
         {
           title: "list",
-          name: "전체 목록",
+          name: tr("common:nav.courseList"),
           path: "/courses/list",
           icon: <Svg type="list" />,
         },
         {
           title: "classrooms",
-          name: "강의실 현황",
+          name: tr("common:nav.classrooms"),
           path: "/courses/classrooms",
           icon: <Svg type="meetingRoom" />,
         },
@@ -116,7 +122,7 @@ export const SidebarData = (auth: string, role?: string): any => {
         if (formArchive?.length > 0) {
           data.push({
             title: "archive",
-            name: "기록",
+            name: tr("common:nav.records"),
             path: "/archive",
             icon: <Svg type="editNote" />,
             subLink: formArchive.map((val: any) => {
@@ -137,7 +143,7 @@ export const SidebarData = (auth: string, role?: string): any => {
       if (myFormArchive?.length > 0) {
         data.push({
           title: "myArchive",
-          name: "기록",
+          name: tr("common:nav.records"),
           path: "/myArchive",
           icon: <Svg type="editNote" />,
           subLink: myFormArchive.map((val: any) => {
@@ -158,7 +164,7 @@ export const SidebarData = (auth: string, role?: string): any => {
         if (managerFormArchive?.length > 0) {
           data.push({
             title: "archive",
-            name: "기록",
+            name: tr("common:nav.records"),
             path: "/archive",
             icon: <Svg type="editNote" />,
             subLink: managerFormArchive.map((val: any) => {
@@ -175,7 +181,7 @@ export const SidebarData = (auth: string, role?: string): any => {
     }
     data.push({
       title: "docs",
-      name: "문서",
+      name: tr("common:nav.docs"),
       path: "/docs",
       icon: <Svg type="article" />,
     });
@@ -187,7 +193,7 @@ export const SidebarData = (auth: string, role?: string): any => {
   ) {
     data.push({
       title: "boards",
-      name: "보드",
+      name: tr("common:nav.boards"),
       path: "/boards",
       icon: <Svg type="dashboard" />,
       matchPaths: ["boards"],
@@ -197,14 +203,14 @@ export const SidebarData = (auth: string, role?: string): any => {
   if (schoolMgr && auth !== "admin") {
     data.push({
       title: "admin",
-      name: "관리",
+      name: tr("common:nav.manage"),
       path: "/admin/schools/list",
       icon: <Svg type="adminSettings" />,
       matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
-          name: "양식",
+          name: tr("common:nav.forms"),
           path: "/forms",
           icon: <Svg type="description" />,
         },
@@ -213,32 +219,32 @@ export const SidebarData = (auth: string, role?: string): any => {
   } else if (auth === "admin") {
     data.push({
       title: "admin",
-      name: "아카데미 관리자",
+      name: tr("common:nav.academyAdmin"),
       path: "/admin/schools/list",
       icon: <Svg type="adminSettings" />,
       matchPaths: ["admin", "forms"],
       subLink: [
         {
           title: "forms",
-          name: "양식",
+          name: tr("common:nav.forms"),
           path: "/forms",
           icon: <Svg type="description" />,
         },
         {
           title: "users",
-          name: "사용자",
+          name: tr("common:nav.users"),
           path: "/admin/users",
           icon: <Svg type="user" />,
         },
         {
           title: "plans",
-          name: "플랜",
+          name: tr("common:nav.plan"),
           path: "/admin/plans",
           icon: <Svg type="analyze" />,
         },
         {
           title: "backup",
-          name: "백업 및 복구",
+          name: tr("common:nav.backup"),
           path: "/admin/backup",
           icon: <Svg type="save" />,
         },
@@ -246,7 +252,7 @@ export const SidebarData = (auth: string, role?: string): any => {
           ? [
               {
                 title: "site",
-                name: "공개 웹사이트",
+                name: tr("common:nav.website"),
                 path: "/admin/site",
                 icon: <Svg type="code" />,
               },
@@ -256,7 +262,7 @@ export const SidebarData = (auth: string, role?: string): any => {
           ? [
               {
                 title: "email",
-                name: "이메일 알림",
+                name: tr("common:nav.email"),
                 path: "/admin/email",
                 icon: <Svg type="notification" />,
               },
@@ -269,7 +275,7 @@ export const SidebarData = (auth: string, role?: string): any => {
   if (currentSchool?.links && currentSchool.links.length > 0) {
     data.push({
       title: "links",
-      name: "링크",
+      name: tr("common:nav.link"),
       icon: <Svg type="openInNew" />,
       subLink: currentSchool.links.map(
         (link: { title: string; url: string }) => ({

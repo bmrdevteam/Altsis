@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -436,7 +437,7 @@ const Notification = () => {
                   color: "gray",
                   flexShrink: 0,
                 }}
-                title="확인"
+                title={i18n.t("common:notif.confirm")}
               >
                 <Svg type="check" width="14px" height="14px" />
               </div>
@@ -445,7 +446,7 @@ const Notification = () => {
               <div className={style.notificationDetail}>
                 {loadingDescription ? (
                   <div className={style.notificationDetailLoading}>
-                    로딩 중...
+                    {i18n.t("common:notif.loading")}
                   </div>
                 ) : expandedDescription ? (
                   <div className={style.notificationDetailContent}>
@@ -453,12 +454,12 @@ const Notification = () => {
                   </div>
                 ) : (
                   <div className={style.notificationDetailEmpty}>
-                    상세 내용이 없습니다
+                    {i18n.t("common:notif.noDetail")}
                   </div>
                 )}
                 {notification.fromUserName && (
                   <div className={style.notificationDetailMeta}>
-                    보낸 사람: {notification.fromUserName}
+                    {i18n.t("common:notif.from", { name: notification.fromUserName })}
                   </div>
                 )}
               </div>
@@ -472,7 +473,7 @@ const Notification = () => {
   const reminderItems = () => {
     if (upcomingReminders.length === 0) {
       return (
-        <div className={style.emptyState}>24시간 이내 리마인더가 없습니다</div>
+        <div className={style.emptyState}>{i18n.t("common:notif.noReminders")}</div>
       );
     }
 
@@ -493,14 +494,14 @@ const Notification = () => {
             <div className={style.reminderActions}>
               <div
                 onClick={(e) => handleCompleteReminder(e, data._id)}
-                title="완료"
+                title={i18n.t("common:notif.done")}
                 className={style.reminderActionBtn}
               >
                 <Svg type="check" width="14px" height="14px" />
               </div>
               <div
                 onClick={(e) => handleDeleteReminder(e, data._id)}
-                title="삭제"
+                title={i18n.t("common:notif.delete")}
                 className={style.reminderActionBtn}
               >
                 <Svg type="x" width="14px" height="14px" />
@@ -530,8 +531,7 @@ const Notification = () => {
                 {data.title}
               </div>
               <div className={style.reminderMemo}>
-                {formatEventTime(data.eventStart)} 시작
-                {data.isRecurring && " (반복)"}
+                {i18n.t("common:notif.startsAt", { time: formatEventTime(data.eventStart) })}{data.isRecurring && i18n.t("common:notif.recurring")}
               </div>
               <div className={style.reminderTime}>
                 {formatTimeUntil(data.reminderTime)}
@@ -556,13 +556,13 @@ const Notification = () => {
         <input
           className={style.reminderInput}
           type="text"
-          placeholder="제목"
+          placeholder={i18n.t("common:notif.title")}
           value={reminderTitle}
           onChange={(e) => setReminderTitle(e.target.value)}
         />
         <textarea
           className={style.reminderTextarea}
-          placeholder="메모 (선택)"
+          placeholder={i18n.t("common:notif.memo")}
           rows={2}
           value={reminderMemo}
           onChange={(e) => setReminderMemo(e.target.value)}
@@ -592,7 +592,7 @@ const Notification = () => {
               setReminderTime("");
             }}
           >
-            취소
+            {i18n.t("common:notif.cancel")}
           </button>
           <button
             className={`${style.reminderBtn} ${style.reminderBtnPrimary}`}
@@ -601,7 +601,7 @@ const Notification = () => {
               isCreatingReminder || !reminderTitle.trim() || !reminderTime
             }
           >
-            {isCreatingReminder ? "저장 중…" : "저장"}
+            {isCreatingReminder ? i18n.t("common:notif.saving") : i18n.t("common:notif.save")}
           </button>
         </div>
       </div>
@@ -630,7 +630,7 @@ const Notification = () => {
               }`}
               onClick={() => setActiveTab("notifications")}
             >
-              알림
+              {i18n.t("common:notif.tab")}
               {notifications.length > 0 && ` (${notifications.length})`}
             </div>
             <div
@@ -639,7 +639,7 @@ const Notification = () => {
               }`}
               onClick={() => setActiveTab("reminders")}
             >
-              리마인더
+              {i18n.t("common:notif.reminders")}
               {upcomingReminders.length > 0 &&
                 ` (${upcomingReminders.length})`}
             </div>
@@ -662,17 +662,17 @@ const Notification = () => {
                       }
                     }}
                     className={style.tabActionBtn}
-                    title="일괄 확인"
+                    title={i18n.t("common:notif.confirmAll")}
                   >
                     <Svg type="check" width="14px" height="14px" />
-                    일괄 확인
+                    {i18n.t("common:notif.confirmAll")}
                   </div>
                 </div>
               )}
               <div className={style.item_box}>
                 {notificationItems()}
                 {notifications.length === 0 && (
-                  <div className={style.emptyState}>새 알림이 없습니다</div>
+                  <div className={style.emptyState}>{i18n.t("common:notif.none")}</div>
                 )}
               </div>
             </>
@@ -699,7 +699,7 @@ const Notification = () => {
                       setIsReminderFormOpen(true);
                     }}
                   >
-                    + 새 리마인더
+                    {i18n.t("common:notif.newReminder")}
                   </div>
                 )}
               </div>

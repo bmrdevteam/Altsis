@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { ReactElement, useEffect, useState } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./sidebar.module.scss";
@@ -93,7 +94,7 @@ const Search = ({ setSearchRef }: { setSearchRef?: ReactElement }) => {
           //   e.key === "Enter" && console.log("검색");
           // }}
           className={style.search_input}
-          placeholder="검색"
+          placeholder={i18n.t("common:shell.search")}
         />
       </div>
     </div>
@@ -134,7 +135,7 @@ const NavLink = ({
   }, [active]);
 
   const hasTodo = badge != null && badge > 0;
-  const todoLabel = hasTodo ? `할 일 ${badge}건` : undefined;
+  const todoLabel = hasTodo ? i18n.t("common:shell.todo", { n: badge }) : undefined;
   const todoDot = hasTodo ? (
     <span
       className={style.nav_badge_dot}
@@ -268,8 +269,8 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             type="button"
             className={style.profile_img}
             onClick={goToMyInfo}
-            title="내 정보"
-            aria-label="내 정보"
+            title={i18n.t("common:shell.myInfo")}
+            aria-label={i18n.t("common:shell.myInfo")}
           >
             <img
               src={profileSrc(currentUser?.profile, currentUser?.userName, currentUser?._id)}
@@ -285,7 +286,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             <div
               className={style.username}
               onClick={goToMyInfo}
-              title="내 정보"
+              title={i18n.t("common:shell.myInfo")}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -295,7 +296,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
                 }
               }}
             >
-              {currentUser?.userName ?? "로그인"}
+              {currentUser?.userName ?? i18n.t("common:shell.signIn")}
             </div>
             <div className={style.role}> {currentUser?.auth ?? ""}</div>
           </div>
@@ -303,8 +304,8 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             type="button"
             className={style.settings}
             onClick={goToSettings}
-            title="설정"
-            aria-label="설정"
+            title={i18n.t("common:shell.settings")}
+            aria-label={i18n.t("common:shell.settings")}
           >
             <Svg type="gear" width="18px" height="18px" />
           </button>
@@ -313,14 +314,14 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             onClick={() => {
               setLogoutPopupActive(true);
             }}
-            title="로그아웃"
+            title={i18n.t("common:shell.signOut")}
           >
             <Svg type="logout" width="18px" height="18px" />
           </div>
         </div>
       </div>
       {logoutPopupActive && (
-        <Popup setState={setLogoutPopupActive} title="로그아웃" closeBtn>
+        <Popup setState={setLogoutPopupActive} title={i18n.t("common:shell.signOut")} closeBtn>
           <div style={{ margin: "24px 0" }}>
             <Button
               type="ghost"
@@ -339,7 +340,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
                   });
               }}
             >
-              로그아웃
+              {i18n.t("common:shell.signOut")}
             </Button>
           </div>
         </Popup>

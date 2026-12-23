@@ -3,6 +3,8 @@
  * 허용하면 그 앱이 내 권한과 고른 학교·학기로 Altsis 도구를 쓴다(쓰기는 초안만, 저장은 Altsis에서 확인).
  * 토큰은 이 화면을 지나지 않는다.
  */
+import i18n from "i18n";
+import UserTextTrans from "i18n/UserTextTrans";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
@@ -33,7 +35,7 @@ const OAuthConsent = () => {
     forgetConsent();
     RConsent(request)
       .then(setInfo)
-      .catch((err) => setError(errorMessage(err, "연결 요청을 읽지 못했습니다.")));
+      .catch((err) => setError(errorMessage(err, i18n.t("common:oauth.readFailed"))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?._id, request]);
 
@@ -49,39 +51,37 @@ const OAuthConsent = () => {
       const { redirect } = await CConsent({ request, season, approve });
       window.location.assign(redirect);
     } catch (err) {
-      setError(errorMessage(err, "연결하지 못했습니다."));
+      setError(errorMessage(err, i18n.t("common:oauth.connectFailed")));
       setBusy(false);
     }
   };
 
   return (
     <main className={style.page}>
-      <section className={style.card} aria-label="AI 앱 연결 동의">
-        <h1 className={style.title}>AI 앱 연결</h1>
+      <section className={style.card} aria-label={i18n.t("common:oauth.aria")}>
+        <h1 className={style.title}>{i18n.t("common:oauth.title")}</h1>
         {!request ? (
           <p className={style.error} role="alert">
-            연결 요청이 없습니다. 앱에서 연결을 처음부터 다시 시작해 주세요.
+            {i18n.t("common:oauth.noRequest")}
           </p>
         ) : null}
         {info ? (
           <>
             <p className={style.muted}>
-              <span className={style.app}>{info.clientName}</span> 앱이 내 Altsis
-              업무를 읽으려고 합니다.
+              <UserTextTrans i18n={i18n} ns="common" i18nKey="oauth.wants" values={{ app: info.clientName }} components={{ a: <span className={style.app} /> }} />
             </p>
             <div>
-              <p className={style.muted}>허용하면 이곳으로 돌아갑니다</p>
+              <p className={style.muted}>{i18n.t("common:oauth.returnsTo")}</p>
               <div className={style.host}>{info.redirectHost}</div>
             </div>
             {info.loopbackOnly ? (
               <p className={style.warn} role="note">
-                이 컴퓨터에서 실행되는 앱(Claude Code 같은)입니다. 내가 방금 시작한 연결이
-                아니면 거절해 주세요.
+                {i18n.t("common:oauth.loopback")}
               </p>
             ) : null}
             {choices.length > 1 ? (
               <label className={style.muted}>
-                연결할 학교·학기{" "}
+                {i18n.t("common:oauth.pickSeason")}{" "}
                 <select value={season} onChange={(e) => setPicked(e.target.value)} disabled={busy}>
                   {choices.map((one) => (
                     <option key={one.season} value={one.season}>
@@ -92,13 +92,10 @@ const OAuthConsent = () => {
               </label>
             ) : null}
             <p className={style.muted}>
-              {currentUser.userName}
-              {seasonLabel ? ` · ${seasonLabel}` : ""}의 권한으로 읽습니다. 보드 글·활동은 초안만
-              만들고 Altsis에서 확인을 눌러야 저장됩니다. 학생 기록·평가·명단은 내보내지 않습니다.
-              설정 「AI 앱 연결」에서 언제든 끊을 수 있습니다.
+              {i18n.t("common:oauth.scope", { who: `${currentUser.userName}${seasonLabel ? ` · ${seasonLabel}` : ""}` })}
             </p>
             {info.tools.length ? (
-              <ul className={style.tools} aria-label="읽는 도구">
+              <ul className={style.tools} aria-label={i18n.t("common:oauth.toolsAria")}>
                 {info.tools.map((tool) => (
                   <li key={tool.name}>{tool.label}</li>
                 ))}
@@ -106,8 +103,7 @@ const OAuthConsent = () => {
             ) : null}
             {!info.mcpEnabled ? (
               <p className={style.warn} role="note">
-                이 학원은 외부 AI 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켜야 허용할 수
-                있습니다.
+                {i18n.t("common:oauth.disabled")}
               </p>
             ) : null}
           </>
@@ -120,7 +116,7 @@ const OAuthConsent = () => {
         {request ? (
           <div className={style.actions}>
             <button type="button" onClick={() => void decide(false)} disabled={busy || !info}>
-              거절
+              {i18n.t("common:oauth.deny")}
             </button>
             <button
               type="button"
@@ -128,7 +124,7 @@ const OAuthConsent = () => {
               onClick={() => void decide(true)}
               disabled={busy || !info?.mcpEnabled || !season}
             >
-              허용
+              {i18n.t("common:oauth.allow")}
             </button>
           </div>
         ) : null}
