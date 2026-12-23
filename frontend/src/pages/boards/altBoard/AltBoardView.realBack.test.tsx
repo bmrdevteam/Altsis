@@ -174,7 +174,7 @@ describe("실제 양식 화면에서 뒤로 가기", () => {
 
     clickSel('button[aria-label="활동 목록으로"]');
     await flush();
-    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(where(router)).toBe("/a/s/boards/b1#activities");
     expect(has("활동 목록")).toBe(true);
   });
 
@@ -188,7 +188,7 @@ describe("실제 양식 화면에서 뒤로 가기", () => {
 
     clickSel('button[aria-label="활동 목록으로"]');
     await flush();
-    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(where(router)).toBe("/a/s/boards/b1#activities");
     expect(has("활동 목록")).toBe(true);
   });
 
@@ -201,7 +201,7 @@ describe("실제 양식 화면에서 뒤로 가기", () => {
       await router.navigate(-1);
     });
     await flush();
-    expect(where(router)).toBe("/a/s/boards/b1#활동");
+    expect(where(router)).toBe("/a/s/boards/b1#activities");
     expect(has("활동 목록")).toBe(true);
   });
 });

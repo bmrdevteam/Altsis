@@ -1,3 +1,4 @@
+import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
 import { useCallback, useEffect, useRef, useState, DragEvent, ClipboardEvent } from "react";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
@@ -531,7 +532,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     navigate({
       pathname: basePath,
       search: `?boardChatRoom=${encodeURIComponent(selectedRoom._id)}`,
-      hash: "채팅",
+      hash: boardTabNameAt(basePath, BOARD_TAB.chat),
     });
   };
 

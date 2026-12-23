@@ -8,6 +8,7 @@
  * -------------------------------------------------------
  */
 
+import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -95,7 +96,7 @@ const PostPid = ({
     navigate(
       board
         ? getBoardDocsListPath(board)
-        : `/boards/${boardId}#문서`
+        : `/boards/${boardId}#${BOARD_TAB.docs}`
     );
   };
 

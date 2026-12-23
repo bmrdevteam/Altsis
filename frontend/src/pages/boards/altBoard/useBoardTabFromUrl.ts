@@ -1,11 +1,13 @@
 import { MutableRefObject, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-const CHAT_TAB = "채팅";
+import { BOARD_TAB, boardTabOf } from "utils/boardTabs";
+
+const CHAT_TAB = BOARD_TAB.chat;
 
 /**
- * 주소에서 보드 탭 이름을 읽는다.
- * - `#채팅`처럼 해시로 연 탭
+ * 주소에서 보드 탭 키를 읽는다. 옛 이름의 해시(`#채팅`)도 같은 키(`chat`)로 읽는다.
+ * - `#chat`처럼 해시로 연 탭
  * - 해시 없이 `?boardChatRoom=`(알림에서 온 채팅 딥링크)로 연 경우는 채팅 탭
  */
 export const boardTabFromUrl = (hash: string, search: string): string => {
@@ -17,7 +19,7 @@ export const boardTabFromUrl = (hash: string, search: string): string => {
     key = raw;
   }
   if (!key && new URLSearchParams(search).has("boardChatRoom")) return CHAT_TAB;
-  return key;
+  return boardTabOf(key) ?? key;
 };
 
 type Options = {

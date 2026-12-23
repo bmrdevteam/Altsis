@@ -17,6 +17,8 @@ import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { copyClipBoard } from "functions/functions";
 import Tab from "components/tab/Tab";
+import { TabItem } from "components/tab/tabItems";
+import { useTranslation } from "react-i18next";
 import BoardMaterialsTab from "./BoardMaterialsTab";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
@@ -52,7 +54,17 @@ import {
 } from "./activityHistory";
 import { TFormViewMode, urlModeToViewMode, viewModeToUrlMode } from "./reuseResponseDraft";
 
-export type TAltBoardSurface = "활동" | "문서" | "채팅";
+import {
+  BOARD_TAB,
+  BOARD_TAB_LEGACY_NAME,
+  TAltBoardSurface,
+  TBoardTab,
+  boardTabOf,
+  boardTabOfHash,
+} from "utils/boardTabs";
+import { useBoardActivityHash } from "./useBoardActivityHash";
+
+export type { TAltBoardSurface };
 
 type Props = {
   board: TBoard;
@@ -62,6 +74,7 @@ type Props = {
 };
 
 const AltBoardView = ({ board, embedded, surface }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser, currentSchool, currentRegistration } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
   const { AltFormAPI, BoardChatAPI, PostAPI, AltSheetRowAPI } = useAPIv2();
@@ -233,12 +246,12 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   useEffect(() => {
     if (surface) {
       activeTabRef.current = surface;
-      if (surface === "활동") {
+      if (surface === BOARD_TAB.activities) {
         loadForms();
         loadPendingApprovals();
-      } else if (surface === "문서") {
+      } else if (surface === BOARD_TAB.docs) {
         loadDocsUnread();
-      } else if (surface === "채팅") {
+      } else if (surface === BOARD_TAB.chat) {
         openChat();
       }
       return;
@@ -273,7 +286,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       .then(({ rooms }) => {
         if (cancelled) return;
         if (chatReadEpochRef.current !== epochAtStart) return;
-        if (activeTabRef.current === "채팅") {
+        if (activeTabRef.current === BOARD_TAB.chat) {
           setChatUnreadCount(0);
           return;
         }
@@ -296,7 +309,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     });
 
     socket.on("new_message", (data: { boardId?: string; muted?: boolean; message?: { content: string } }) => {
-      if (data.boardId === board._id && activeTabRef.current !== "채팅" && !isQuietNewMessage(data, currentUser?.userName)) {
+      if (data.boardId === board._id && activeTabRef.current !== BOARD_TAB.chat && !isQuietNewMessage(data, currentUser?.userName)) {
         setChatUnreadCount((prev) => prev + 1);
       }
     });
@@ -316,19 +329,21 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const handleTabChange = useCallback((tabKey: string) => {
     activeTabRef.current = tabKey;
     setVisibleTab(tabKey);
-    if (tabKey === "채팅") {
+    if (tabKey === BOARD_TAB.chat) {
       openChat();
     }
-    if (tabKey === "문서") {
+    if (tabKey === BOARD_TAB.docs) {
       loadDocsUnread();
     }
-    if (tabKey === "활동") {
+    if (tabKey === BOARD_TAB.activities) {
       loadForms();
       loadPendingApprovals();
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
   // 알림 링크·새로고침처럼 탭을 누르지 않고 주소로 연 채팅도 누른 것과 같이 처리한다.
-  const urlTabs = isChatEnabled ? ["활동", "문서", "채팅", "자료"] : ["활동", "문서", "자료"];
+  const urlTabs: TBoardTab[] = isChatEnabled
+    ? [BOARD_TAB.activities, BOARD_TAB.docs, BOARD_TAB.chat, BOARD_TAB.materials]
+    : [BOARD_TAB.activities, BOARD_TAB.docs, BOARD_TAB.materials];
   useBoardTabFromUrl({ enabled: !embedded && !surface, tabs: urlTabs, activeTabRef, onTabChange: handleTabChange });
 
   // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
@@ -400,38 +415,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setRendererFormId((prev) => (prev == null ? prev : null));
   }, [embedded, urlFormId]);
 
-  // 구 해시 #양식·#기록 → #활동 호환 (?sheet= 등 search 유지)
-  useEffect(() => {
-    if (embedded) return;
-    const hash = decodeURIComponent(location.hash.replace("#", ""));
-    if (hash === "양식" || hash === "기록") {
-      navigate(`/boards/${board._id}${location.search}#활동`, {
-        replace: true,
-      });
-    }
-  }, [location.hash, location.search, embedded, board._id, navigate]);
-
-  // form/sheet/approval 딥링크는 활동 탭에서만 유효 — 해시가 비면 #활동으로 맞춤
-  useEffect(() => {
-    if (embedded) return;
-    const hasActivityDeepLink =
-      searchParams.has("form") ||
-      searchParams.has("sheet") ||
-      searchParams.has("approval") ||
-      searchParams.has("row") ||
-      searchParams.has("edit");
-    if (!hasActivityDeepLink) return;
-    const hash = decodeURIComponent(location.hash.replace("#", ""));
-    if (hash) return;
-    navigate(`${location.pathname}${location.search}#활동`, { replace: true });
-  }, [
-    embedded,
-    searchParams,
-    location.hash,
-    location.pathname,
-    location.search,
-    navigate,
-  ]);
+  // 옛 해시(#양식·#기록)와 해시 없는 활동 딥링크를 활동 탭 주소로 맞춘다.
+  useBoardActivityHash({ embedded: !!embedded, boardId: board._id });
 
   // 탭 전환 시 활동 전용 파라미터·로컬 상태 정리 (standalone only)
   // 시트/양식은 #활동에서만 유지 — #기록 리다이렉트 이후에 동작
@@ -439,7 +424,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     if (embedded) return;
     const hash = decodeURIComponent(location.hash.replace("#", ""));
     if (hash === "기록") return; // 호환 redirect 대기
-    if (!hash || hash === "활동") return;
+    if (!hash || boardTabOf(hash) === BOARD_TAB.activities) return;
     const hasActivityParams =
       searchParams.has("sheet") ||
       searchParams.has("form") ||
@@ -482,7 +467,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       navigate(-1);
       return;
     }
-    navigate(`/boards/${board._id}#활동`, { replace: true });
+    navigate(`/boards/${board._id}#${BOARD_TAB.activities}`, { replace: true });
   };
 
   // Form builder 열기
@@ -492,7 +477,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(id);
     setRendererFormId(null);
     setEmbeddedSheetFormId(null);
-    navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
+    navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#${BOARD_TAB.activities}`);
   };
 
   // Form renderer 열기 (작성)
@@ -502,7 +487,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#${BOARD_TAB.activities}`);
   };
 
   const handleOpenDrafts = (formId: string) => {
@@ -520,7 +505,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
-    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#활동`);
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#${BOARD_TAB.activities}`);
   };
 
   // 작성 화면을 벗어나면 문서 재사용 초안을 버린다.
@@ -538,7 +523,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("review");
-    navigateActivity(`/boards/${board._id}?form=${formId}&mode=responses#활동`);
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=responses#${BOARD_TAB.activities}`);
   };
 
   const handleRendererViewModeChange = (mode: TFormViewMode) => {
@@ -547,7 +532,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     navigateActivity(
       `/boards/${board._id}?form=${rendererFormId}&mode=${viewModeToUrlMode(
         mode
-      )}#활동`
+      )}#${BOARD_TAB.activities}`
     );
   };
 
@@ -588,7 +573,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       setRendererFormId(null);
       return;
     }
-    navigateActivity(`/boards/${board._id}?sheet=${formId}#활동`);
+    navigateActivity(`/boards/${board._id}?sheet=${formId}#${BOARD_TAB.activities}`);
   };
 
   const consumeSheetEditQuery = useCallback(() => {
@@ -621,7 +606,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   };
 
   const handleCopySheetLink = (formId: string) => {
-    const url = `${window.location.origin}${prefix}/boards/${board._id}?sheet=${formId}#활동`;
+    const url = `${window.location.origin}${prefix}/boards/${board._id}?sheet=${formId}#${BOARD_TAB.activities}`;
     copyClipBoard(url).then((result) => {
       setLinkCopiedMessage(
         typeof result === "string"
@@ -653,8 +638,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   // 문서 탭이 보이는 중인지: 누른 탭, 또는 주소의 #문서로 바로 연 때(탭을 누르지 않으면 visibleTab이 비어 있다).
   const docsShown =
-    visibleTab === "문서" ||
-    (!embedded && !visibleTab && decodeURIComponent(location.hash.replace("#", "")) === "문서");
+    visibleTab === BOARD_TAB.docs ||
+    (!embedded && !visibleTab && boardTabOfHash(location.hash) === BOARD_TAB.docs);
 
   // 보드 목록 화면: Alter 에이전트가 "이 보드"를 지금 연 보드로 고르게 알린다.
   // 활동 작성·응답·기록·채팅·문서 탭은 그 화면이 자기 문맥(보드 id 포함)을 따로 알린다.
@@ -664,15 +649,15 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   useRegisterAlterSnapshot({
     enabled:
       !!board._id &&
-      shownTab !== "채팅" &&
-      shownTab !== "문서" &&
+      shownTab !== BOARD_TAB.chat &&
+      shownTab !== BOARD_TAB.docs &&
       !docsShown &&
       !builderFormId &&
       !rendererFormId &&
       !activeSheetFormId,
     pageType: "board",
     label:
-      surface === "활동"
+      surface === BOARD_TAB.activities
         ? `${board.name ? `${board.name} · ` : ""}활동`
         : board.name
           ? `보드 · ${board.name}`
@@ -709,7 +694,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             setBuilderFormId(id);
             loadForms();
             if (!embedded) {
-              navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#활동`);
+              navigateActivity(`/boards/${board._id}?form=${id}&mode=edit#${BOARD_TAB.activities}`);
             }
           }}
         />
@@ -789,41 +774,54 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     return <div style={{ paddingTop: 20 }}>{content}</div>;
   };
 
-  const tabItems: Record<string, React.ReactNode> = {
-    활동: renderActivityPanel(),
-    문서: (
+  // 키는 주소·비교용(boardTabs.ts), 이름은 사전에서. legacy는 예전 주소의 해시 이름.
+  const tabItem = (key: TBoardTab, element: React.ReactNode): TabItem => ({
+    key,
+    label: t(`tab.${key}`),
+    element,
+    legacy: [BOARD_TAB_LEGACY_NAME[key]],
+  });
+  const tabItems: TabItem[] = [
+    tabItem(BOARD_TAB.activities, renderActivityPanel()),
+    tabItem(
+      BOARD_TAB.docs,
       <div style={{ paddingTop: 20 }}>
         <AltDocsView board={board} onPostsChanged={loadDocsUnread} inCourse={!!surface} />
       </div>
     ),
-  };
+  ];
 
   if (isChatEnabled) {
-    tabItems["채팅"] = (
-      <BoardChatFrame>
-        <BoardChatContainer
-          board={board}
-          onNewMessage={() => {
-            if (activeTabRef.current !== "채팅") {
-              setChatUnreadCount((prev) => prev + 1);
-            }
-          }}
-        />
-      </BoardChatFrame>
+    tabItems.push(
+      tabItem(
+        BOARD_TAB.chat,
+        <BoardChatFrame>
+          <BoardChatContainer
+            board={board}
+            onNewMessage={() => {
+              if (activeTabRef.current !== BOARD_TAB.chat) {
+                setChatUnreadCount((prev) => prev + 1);
+              }
+            }}
+          />
+        </BoardChatFrame>
+      )
     );
   }
 
-  tabItems["자료"] = <BoardMaterialsTab boardId={board._id} />;
+  tabItems.push(
+    tabItem(BOARD_TAB.materials, <BoardMaterialsTab boardId={board._id} />)
+  );
   // 수업 평탄화: 단일 표면만 렌더
   if (surface) {
-    if (surface === "채팅" && !isChatEnabled) {
+    if (surface === BOARD_TAB.chat && !isChatEnabled) {
       return (
         <div className={style.emptyState}>채팅이 비활성화되어 있습니다.</div>
       );
     }
     return (
       <>
-        {tabItems[surface] ?? (
+        {tabItems.find((item) => item.key === surface)?.element ?? (
           <div className={style.emptyState}>표시할 내용이 없습니다.</div>
         )}
         {linkCopiedPopup}
@@ -832,9 +830,9 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   }
 
   const tabBadges: Record<string, number> = {};
-  if (activityBadgeCount > 0) tabBadges["활동"] = activityBadgeCount;
-  if (docsUnreadCount > 0) tabBadges["문서"] = docsUnreadCount;
-  if (isChatEnabled && chatUnreadCount > 0) tabBadges["채팅"] = chatUnreadCount;
+  if (activityBadgeCount > 0) tabBadges[BOARD_TAB.activities] = activityBadgeCount;
+  if (docsUnreadCount > 0) tabBadges[BOARD_TAB.docs] = docsUnreadCount;
+  if (isChatEnabled && chatUnreadCount > 0) tabBadges[BOARD_TAB.chat] = chatUnreadCount;
 
   return (
     <>
@@ -843,7 +841,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         // 새 디자인: 머리 띠 왼쪽 선에 맞춘다 (Tab 기본값)
         align={isModernStyle ? undefined : "center"}
         dontUsePaths={embedded}
-        defaultTab="활동"
+        defaultTab={BOARD_TAB.activities}
         badges={tabBadges}
         onTabChange={handleTabChange}
       />

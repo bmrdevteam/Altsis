@@ -8,7 +8,7 @@ describe("altSheetRowNotificationPath", () => {
         formId: "form1",
         rowId: "row1",
       })
-    ).toBe("/boards/board1?sheet=form1&row=row1#활동");
+    ).toBe("/boards/board1?sheet=form1&row=row1#activities");
   });
 
   test("falls back to approval when formId is missing", () => {
@@ -17,21 +17,21 @@ describe("altSheetRowNotificationPath", () => {
         boardId: "board1",
         rowId: "row1",
       })
-    ).toBe("/boards/board1?approval=row1#활동");
+    ).toBe("/boards/board1?approval=row1#activities");
     expect(
       altSheetRowNotificationPath({
         boardId: "board1",
         formId: "  ",
         rowId: "row1",
       })
-    ).toBe("/boards/board1?approval=row1#활동");
+    ).toBe("/boards/board1?approval=row1#activities");
     expect(
       altSheetRowNotificationPath({
         boardId: "board1",
         formId: null,
         rowId: "row1",
       })
-    ).toBe("/boards/board1?approval=row1#활동");
+    ).toBe("/boards/board1?approval=row1#activities");
   });
 
   test("encodes ids and keeps the activity hash", () => {
@@ -43,8 +43,8 @@ describe("altSheetRowNotificationPath", () => {
     expect(path).toBe(
       `/boards/${encodeURIComponent("b/1")}?sheet=${encodeURIComponent(
         "f&2"
-      )}&row=${encodeURIComponent("r 3")}#활동`
+      )}&row=${encodeURIComponent("r 3")}#activities`
     );
-    expect(path.endsWith("#활동")).toBe(true);
+    expect(path.endsWith("#activities")).toBe(true);
   });
 });

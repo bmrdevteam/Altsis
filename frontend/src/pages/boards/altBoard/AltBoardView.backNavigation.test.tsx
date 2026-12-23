@@ -52,7 +52,9 @@ jest.mock("hooks/useAPIv2", () => {
 
 jest.mock("components/tab/Tab", () => ({
   __esModule: true,
-  default: ({ items }: any) => <div>{items["활동"]}</div>,
+  default: ({ items }: any) => (
+    <div>{items.find((item: any) => item.key === "activities")?.element}</div>
+  ),
 }));
 
 jest.mock("./AltFormList", () => ({
