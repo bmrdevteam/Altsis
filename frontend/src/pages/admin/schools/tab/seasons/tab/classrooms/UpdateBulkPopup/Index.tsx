@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useRef } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -53,24 +54,24 @@ function Basic(props: Props) {
       setState={props.setPopupActive}
       style={{ maxWidth: "680px", width: "100%" }}
       closeBtn
-      title="강의실 일괄 설정"
+      title={i18n.t("admin:seasons.classroom.bulkTitle")}
       contentScroll
     >
       <div className={style.popup}>
         <Tab
           dontUsePaths
-          items={{
-            "1. 양식 다운로드": <Help />,
-            "2. 파일 업로드": <Upload classroomListRef={classroomListRef} />,
-            "3. 일괄 설정": (
+          items={[
+            { key: "help", label: i18n.t("admin:users.bulk.tabHelp"), element: <Help /> },
+            { key: "upload", label: i18n.t("admin:users.bulk.tabUpload"), element: <Upload classroomListRef={classroomListRef} /> },
+            { key: "update", label: i18n.t("admin:seasons.tabApply"), element: (
               <Update
                 _id={props._id}
                 setPopupActive={props.setPopupActive}
                 classroomListRef={classroomListRef}
                 setClassroomList={props.setClassroomList}
               />
-            ),
-          }}
+            ) },
+          ]}
           align={"flex-start"}
         />
       </div>

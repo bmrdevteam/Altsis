@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useRef, useEffect } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -82,23 +83,23 @@ function AddBulk(props: Props) {
       setState={props.setPopupActive}
       style={{ maxWidth: "1000px", width: "100%" }}
       closeBtn
-      title="사용자 일괄 생성"
+      title={i18n.t("admin:users.bulk.title")}
       contentScroll
     >
       <div className={style.popup}>
         <Tab
           dontUsePaths
-          items={{
-            "1. 양식 다운로드": <Help />,
-            "2. 파일 업로드": (
+          items={[
+            { key: "help", label: i18n.t("admin:users.bulk.tabHelp"), element: <Help /> },
+            { key: "upload", label: i18n.t("admin:users.bulk.tabUpload"), element: (
               <Upload
                 exUserList={props.userList}
                 userListRef={userListRef}
                 invalidUserCntRef={invalidUserCntRef}
               />
-            ),
-            "3. 학교 선택": <SelectSchool schoolListRef={schoolListRef} />,
-            "4. 생성": (
+            ) },
+            { key: "school", label: i18n.t("admin:users.bulk.tabSchool"), element: <SelectSchool schoolListRef={schoolListRef} /> },
+            { key: "add", label: i18n.t("admin:users.bulk.tabAdd"), element: (
               <Add
                 userListRef={userListRef}
                 invalidUserCntRef={invalidUserCntRef}
@@ -106,8 +107,8 @@ function AddBulk(props: Props) {
                 setPopupActive={props.setPopupActive}
                 setIsLoading={props.setIsLoading}
               />
-            ),
-          }}
+            ) },
+          ]}
           align={"flex-start"}
         />
       </div>

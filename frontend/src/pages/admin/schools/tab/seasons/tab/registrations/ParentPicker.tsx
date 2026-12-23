@@ -1,6 +1,7 @@
 /**
  * 학생에게 연결할 학부모를 고른다(#2363). 담임 칸과 같은 자리에 쓴다.
  */
+import i18n from "i18n";
 import style from "./parentPicker.module.scss";
 import { ParentOption } from "./parentLinks";
 
@@ -18,7 +19,7 @@ const ParentPicker = ({ options, value, onChange }: Props) => {
   return (
     <div className={style.picker}>
       <label className={style.label} htmlFor="parent-picker-add">
-        학부모
+        {i18n.t("admin:c.parent")}
       </label>
       {value.length > 0 && (
         <ul className={style.chips}>
@@ -30,7 +31,7 @@ const ParentPicker = ({ options, value, onChange }: Props) => {
                 <button
                   type="button"
                   className={style.remove}
-                  aria-label={`${name} 빼기`}
+                  aria-label={i18n.t("admin:seasons.reg.removeAria", { name })}
                   onClick={() => onChange(value.filter((id) => id !== user))}
                 >
                   ×
@@ -49,7 +50,7 @@ const ParentPicker = ({ options, value, onChange }: Props) => {
           if (e.target.value) onChange([...value, e.target.value]);
         }}
       >
-        <option value="">추가</option>
+        <option value="">{i18n.t("admin:forms.addBtn")}</option>
         {rest.map((option) => (
           <option key={option.user} value={option.user}>
             {option.userName}({option.userId})

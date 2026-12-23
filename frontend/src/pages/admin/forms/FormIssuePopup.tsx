@@ -2,6 +2,7 @@
  * 출력 양식의 발급 설정: 보기(발급본만·실시간·둘 다), 신청, 바로 발급, 결재선, 회람.
  * 결재선은 보드 양식 결재선과 같은 꼴(지정·고르기 단계)이다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -70,71 +71,71 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
   return (
     <Popup
       setState={setState}
-      title={`발급 - ${form.title}`}
+      title={i18n.t("admin:forms.issueP.title", { title: form.title })}
       closeBtn
       contentScroll
       style={{ maxWidth: "640px", width: "100%" }}
       footer={
         <div className={style.tools} style={{ margin: 0, justifyContent: "flex-end", width: "100%" }}>
           <button className={`${style.btn} ${style.primary}`} disabled={busy} onClick={save}>
-            저장
+            {i18n.t("admin:site.save")}
           </button>
         </div>
       }
     >
       <div className={style.kv} style={{ padding: "8px 0" }}>
-        <span>보기</span>
+        <span>{i18n.t("admin:forms.issueP.view")}</span>
         <Seg<TIssueView>
-          label="보기"
+          label={i18n.t("admin:forms.issueP.view")}
           value={settings.view}
           options={[
-            ["issued", "발급본만"],
-            ["live", "실시간"],
-            ["both", "둘 다"],
+            ["issued", i18n.t("admin:forms.issueP.issuedOnly")],
+            ["live", i18n.t("admin:forms.issueP.live")],
+            ["both", i18n.t("admin:forms.issueP.both")],
           ]}
           onChange={(view) => setSettings((s) => ({ ...s, view }))}
         />
-        <span>신청</span>
+        <span>{i18n.t("admin:forms.issueP.request")}</span>
         <ToggleSwitch
-          ariaLabel="신청"
+          ariaLabel={i18n.t("admin:forms.issueP.request")}
           checked={settings.request}
           onChange={(request) => {
             setSettings((s) => ({ ...s, request }));
-            if (request && steps.length === 0) setSteps([{ order: 0, label: "담임", mode: "pick" }]);
+            if (request && steps.length === 0) setSteps([{ order: 0, label: i18n.t("admin:forms.issueP.homeroom"), mode: "pick" }]);
           }}
         />
-        <span>바로 발급</span>
+        <span>{i18n.t("admin:forms.issueP.direct")}</span>
         <ToggleSwitch
-          ariaLabel="바로 발급"
+          ariaLabel={i18n.t("admin:forms.issueP.direct")}
           checked={settings.direct}
           onChange={(direct) => setSettings((s) => ({ ...s, direct }))}
         />
         {settings.request && (
           <>
-            <span>결재선</span>
+            <span>{i18n.t("admin:forms.issueP.line")}</span>
             <div>
               <div className={style.steps}>
                 {steps.map((step, i) => (
                   <div className={style.step} key={i}>
                     <b>{i + 1}</b>
                     <input
-                      aria-label={`${i + 1}단계 이름`}
+                      aria-label={i18n.t("admin:forms.issueP.stepName", { n: i + 1 })}
                       value={step.label}
                       maxLength={40}
                       onChange={(e) => patchStep(i, { label: e.target.value })}
                     />
                     <Seg<"fixed" | "pick">
-                      label={`${i + 1}단계 방식`}
+                      label={i18n.t("admin:forms.issueP.stepMode", { n: i + 1 })}
                       value={step.mode}
                       options={[
-                        ["fixed", "지정"],
-                        ["pick", "고르기"],
+                        ["fixed", i18n.t("admin:forms.issueP.fixed")],
+                        ["pick", i18n.t("admin:forms.issueP.pick")],
                       ]}
                       onChange={(mode) => patchStep(i, { mode, approver: mode === "fixed" ? step.approver : undefined })}
                     />
                     <button
                       className={style.btn}
-                      aria-label={`${i + 1}단계 빼기`}
+                      aria-label={i18n.t("admin:forms.issueP.stepRemove", { n: i + 1 })}
                       disabled={steps.length < 2}
                       onClick={() => setSteps(steps.filter((_, j) => j !== i))}
                     >
@@ -143,7 +144,7 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
                     {step.mode === "fixed" && (
                       <div className={style.who}>
                         <PersonPick
-                          label={`${step.label} 결재자`}
+                          label={i18n.t("admin:forms.issueP.approver", { step: step.label })}
                           value={step.approver}
                           candidates={users}
                           onChange={(approver) => patchStep(i, { approver })}
@@ -157,27 +158,27 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
                 <button
                   className={style.btn}
                   disabled={steps.length >= MAX_STEPS}
-                  onClick={() => setSteps([...steps, { order: steps.length, label: `${steps.length + 1}차`, mode: "pick" }])}
+                  onClick={() => setSteps([...steps, { order: steps.length, label: i18n.t("admin:forms.issueP.stepDefault", { n: steps.length + 1 }), mode: "pick" }])}
                 >
-                  단계 추가
+                  {i18n.t("admin:forms.issueP.addStep")}
                 </button>
               </div>
             </div>
-            <span>회람</span>
+            <span>{i18n.t("admin:forms.issueP.circulation")}</span>
             <div>
               <Seg<TApprovalCirculationMode>
-                label="회람"
+                label={i18n.t("admin:forms.issueP.circulation")}
                 value={circulation.mode}
                 options={[
-                  ["off", "없음"],
-                  ["pick", "고르기"],
-                  ["fixed", "지정"],
+                  ["off", i18n.t("admin:forms.issueP.none")],
+                  ["pick", i18n.t("admin:forms.issueP.pick")],
+                  ["fixed", i18n.t("admin:forms.issueP.fixed")],
                 ]}
                 onChange={(mode) => setCirculation(mode)}
               />
               {circulation.mode === "fixed" && (
                 <PeoplePick
-                  label="회람자"
+                  label={i18n.t("admin:forms.issueP.circulators")}
                   value={circulation.users}
                   candidates={users}
                   onChange={(list) => setCirculation("fixed", list)}

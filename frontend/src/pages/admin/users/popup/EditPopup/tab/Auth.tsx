@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -61,11 +62,11 @@ function Auth(props: Props) {
   const updatePasswordHandler = async () => {
     try {
       if (passwordRef.current.trim() === "") {
-        alert("비밀번호를 입력하세요");
+        alert(i18n.t("admin:users.edit.passwordRequired"));
         return;
       }
       if (!validate("password", passwordRef.current)) {
-        alert("비밀번호 형식에 맞지 않습니다.");
+        alert(i18n.t("admin:users.edit.passwordInvalid"));
         return;
       }
       await UserAPI.UUserPassword({
@@ -88,7 +89,7 @@ function Auth(props: Props) {
   const onClickConnectHandler = async () => {
     try {
       if (emailRef.current.trim() === "") {
-        alert("이메일을 입력하세요");
+        alert(i18n.t("admin:users.edit.emailRequired"));
         return;
       }
       const { snsId } = await UserAPI.CGoogleAuth({
@@ -142,7 +143,7 @@ function Auth(props: Props) {
               key="passwordInputDisabled"
               style={{ width: "200px" }}
               appearence="flat"
-              label="로컬 로그인 비밀번호"
+              label={i18n.t("admin:users.edit.localPassword")}
               disabled
               defaultValue="*************"
             />
@@ -150,7 +151,7 @@ function Auth(props: Props) {
               type="ghost"
               onClick={() => setIsPasswordInputActivated(true)}
             >
-              초기화
+              {i18n.t("admin:users.edit.reset")}
             </Button>
           </>
         ) : (
@@ -159,7 +160,7 @@ function Auth(props: Props) {
               <Input
                 key="currentPasswordInput"
                 appearence="flat"
-                label="현재 비밀번호"
+                label={i18n.t("admin:users.edit.currentPassword")}
                 type="password"
                 onChange={(e: any) => {
                   currentPasswordRef.current = e.target.value;
@@ -170,15 +171,15 @@ function Auth(props: Props) {
             <Input
               key="passwordInputEnabled"
               appearence="flat"
-              label="로컬 로그인 비밀번호"
+              label={i18n.t("admin:users.edit.localPassword")}
               onChange={(e: any) => {
                 passwordRef.current = e.target.value;
               }}
               style={{ width: "360px" }}
-              placeholder="특수문자(!@#$%^&*()) 하나 이상 포함하는 8~26자"
+              placeholder={i18n.t("admin:users.edit.passwordHint")}
             />
             <Button type="ghost" onClick={updatePasswordHandler}>
-              수정
+              {i18n.t("admin:c.edit")}
             </Button>
             <Button
               type="ghost"
@@ -188,7 +189,7 @@ function Auth(props: Props) {
                 setIsPasswordInputActivated(false);
               }}
             >
-              취소
+              {i18n.t("admin:c.cancel")}
             </Button>
           </>
         )}
@@ -204,7 +205,7 @@ function Auth(props: Props) {
       >
         <Input
           appearence="flat"
-          label="구글 로그인"
+          label={i18n.t("admin:users.edit.google")}
           defaultValue={props.user.snsId?.google ?? ""}
           onChange={(e: any) => {
             emailRef.current = e.target.value;
@@ -213,11 +214,11 @@ function Auth(props: Props) {
         />
         {!props.user.snsId?.google ? (
           <Button type="ghost" onClick={onClickConnectHandler}>
-            등록
+            {i18n.t("admin:c.register")}
           </Button>
         ) : (
           <Button type="ghost" onClick={onClickDisconnectHandler}>
-            삭제
+            {i18n.t("admin:c.delete")}
           </Button>
         )}
       </div>

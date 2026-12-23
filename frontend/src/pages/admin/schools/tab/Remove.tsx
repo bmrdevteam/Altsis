@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2 from "hooks/useAPIv2";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -46,7 +47,7 @@ const Index = (props: Props) => {
   const onClickRemoveHandler = async () => {
     if (
       !window.confirm(
-        "정말 삭제하시겠습니까? DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다."
+        i18n.t("admin:schools.remove.confirm")
       )
     )
       return;
@@ -94,9 +95,9 @@ const Index = (props: Props) => {
         <Callout
           type={"warning"}
           showIcon
-          title={"학교 삭제"}
+          title={i18n.t("admin:schools.remove.title")}
           description={
-            "DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다."
+            i18n.t("admin:schools.remove.desc")
           }
         />
         <Button
@@ -109,7 +110,7 @@ const Index = (props: Props) => {
           }}
           onClick={onClickRemoveHandler}
         >
-          {"삭제"}
+          {i18n.t("admin:c.delete")}
         </Button>
       </div>
     </div>

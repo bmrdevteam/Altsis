@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import adminStyle from "style/pages/admin/schools.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -103,7 +104,7 @@ const SchoolFeatureToggle = ({
                 marginTop: "4px",
               }}
             >
-              {schoolEnabled ? "활성화됨" : "비활성화됨"}
+              {schoolEnabled ? i18n.t("admin:schools.feature.on") : i18n.t("admin:schools.feature.off")}
             </div>
           </div>
           <ToggleSwitch checked={schoolEnabled} onChange={handleToggle} />

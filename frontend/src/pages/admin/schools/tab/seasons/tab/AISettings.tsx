@@ -1,6 +1,7 @@
 /**
  * @file School Page Tab Item - Season AI Settings (학기 on/off만)
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
@@ -8,8 +9,6 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TAiSettings } from "types/seasons";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import style from "./AISettings.module.scss";
-
-const SUCCESS_MESSAGE = "저장되었습니다.";
 
 type Props = {
   _id: string;
@@ -95,38 +94,37 @@ const AISettings = (props: Props) => {
           });
         }
       }
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     }
   };
 
   if (isLoading) {
-    return <div className={style.loading}>불러오는 중...</div>;
+    return <div className={style.loading}>{i18n.t("admin:ai.loading")}</div>;
   }
 
   return (
     <div className={style.root}>
       <section className={style.section}>
-        <h4 className={style.sectionTitle}>AI 기능 활성화</h4>
+        <h4 className={style.sectionTitle}>{i18n.t("admin:ai.enable")}</h4>
         <p className={style.sectionHint}>
-          이 학기에서 AI 기능을 사용할 수 있도록 활성화합니다. 지침·라이브러리·역할
-          권한은 학교 설정의 AI 탭에서 관리합니다.
+          {i18n.t("admin:seasons.ai.desc")}
         </p>
         <div className={style.statusCard}>
           <div className={style.statusMeta}>
-            <span className={style.statusLabel}>현재 상태</span>
+            <span className={style.statusLabel}>{i18n.t("admin:seasons.ai.current")}</span>
             <span
               className={`${style.statusValue} ${
                 aiSettings.enabled ? style.statusOn : style.statusOff
               }`}
             >
               <span className={style.statusDot} />
-              {aiSettings.enabled ? "활성화됨" : "비활성화됨"}
+              {aiSettings.enabled ? i18n.t("admin:schools.feature.on") : i18n.t("admin:schools.feature.off")}
             </span>
           </div>
           <Button type="ghost" onClick={handleToggleEnabled}>
-            {aiSettings.enabled ? "비활성화" : "활성화"}
+            {aiSettings.enabled ? i18n.t("admin:seasons.deactivate") : i18n.t("admin:seasons.activate")}
           </Button>
         </div>
       </section>

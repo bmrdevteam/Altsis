@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -45,12 +46,12 @@ const AdminPlans = () => {
   return (
     <div className={style.section}>
       <div className={style.titleRow}>
-        <div className={style.title}>플랜</div>
+        <div className={style.title}>{i18n.t("admin:plans.title")}</div>
         <PlanHint
           align="left"
-          label="플랜 안내"
+          label={i18n.t("admin:plans.hintLabel")}
           text={
-            "아카데미 ALT / SHIFT / CTRL 사용량과 Alter API 키를 관리합니다. 1인당 일일 Alt 한도는 각 학교 AI 탭에서 설정합니다.\n\n한도는 소유자가 설정합니다. 키와 모델은 이 페이지 아래에서 관리하세요."
+            i18n.t("admin:plans.hint")
           }
         />
       </div>

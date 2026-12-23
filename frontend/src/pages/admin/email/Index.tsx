@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ChangeEvent, useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -12,8 +13,6 @@ import {
 } from "types/academies";
 import style from "style/pages/admin/schools.module.scss";
 
-const SUCCESS_MESSAGE = "저장되었습니다.";
-
 const DEFAULT_TYPES: TEmailNotifyTypes = {
   classInvitation: true,
   classCancellation: true,
@@ -25,15 +24,15 @@ const DEFAULT_TYPES: TEmailNotifyTypes = {
   reminder: true,
 };
 
-const TYPE_ITEMS: { key: keyof TEmailNotifyTypes; label: string }[] = [
-  { key: "classInvitation", label: "수업 초대" },
-  { key: "classCancellation", label: "수업 초대 취소" },
-  { key: "classApproval", label: "수업 승인" },
-  { key: "classApprovalCancel", label: "수업 승인 취소" },
-  { key: "boardInvitation", label: "보드 초대" },
-  { key: "altFormApprovalRequest", label: "승인·회람 요청" },
-  { key: "altFormApprovalResult", label: "승인 결과" },
-  { key: "reminder", label: "리마인더" },
+const TYPE_ITEMS: { key: keyof TEmailNotifyTypes }[] = [
+  { key: "classInvitation" },
+  { key: "classCancellation" },
+  { key: "classApproval" },
+  { key: "classApprovalCancel" },
+  { key: "boardInvitation" },
+  { key: "altFormApprovalRequest" },
+  { key: "altFormApprovalResult" },
+  { key: "reminder" },
 ];
 
 const AdminEmail = () => {
@@ -119,7 +118,7 @@ const AdminEmail = () => {
       setUser("");
       setPass("");
       setFrom("");
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -130,8 +129,8 @@ const AdminEmail = () => {
   const handleClearSmtp = async () => {
     if (!academyId || saving) return;
     const confirmMessage = data?.platformAvailable
-      ? "저장된 SMTP를 삭제할까요? 삭제하면 소유자 기본 메일 서버로 보냅니다."
-      : "저장된 SMTP를 삭제할까요? 소유자 기본 메일 서버가 없어 이메일 발송이 중단됩니다.";
+      ? i18n.t("admin:email.clearToPlatform")
+      : i18n.t("admin:email.clearStops");
     if (!window.confirm(confirmMessage)) {
       return;
     }
@@ -142,7 +141,7 @@ const AdminEmail = () => {
         data: { clear: true },
       });
       setData(next);
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -160,7 +159,7 @@ const AdminEmail = () => {
     setPendingOwnSmtp(false);
     if (next === data.source) return;
     if (next === "platform" && !data.platformAvailable) {
-      alert("소유자가 아직 기본 메일 서버를 등록하지 않았습니다.");
+      alert(i18n.t("admin:email.noPlatform"));
       return;
     }
     setSwitching(true);
@@ -170,7 +169,7 @@ const AdminEmail = () => {
         data: { source: next },
       });
       setData(updated);
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -190,7 +189,7 @@ const AdminEmail = () => {
       setData((prev) =>
         prev ? { ...prev, emailNotifyTypes } : prev
       );
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -203,15 +202,15 @@ const AdminEmail = () => {
     setTesting(true);
     try {
       await AcademyAPI.CAcademyEmailSmtpTest({ params: { academyId } });
-      alert("테스트 메일을 보냈습니다. 프로필 또는 Google 메일을 확인해 주세요.");
+      alert(i18n.t("admin:email.testSent"));
     } catch (err: any) {
       const code = err?.response?.data?.message || err?.message;
       if (code === "EMAIL_NOTIFY_DISABLED") {
-        alert("소유자가 이메일 알림을 허용하지 않았습니다.");
+        alert(i18n.t("admin:email.notAllowed"));
       } else if (code === "EMAIL_SMTP_NOT_CONFIGURED") {
-        alert("사용할 메일 서버가 없습니다. 자체 SMTP를 저장하거나 소유자에게 기본 메일 서버를 요청해 주세요.");
+        alert(i18n.t("admin:email.noServer"));
       } else if (code === "EMAIL_ADDRESS_MISSING") {
-        alert("프로필 또는 Google 메일 주소가 없습니다.");
+        alert(i18n.t("admin:email.noAddress"));
       } else {
         ALERT_ERROR(err);
       }
@@ -227,9 +226,9 @@ const AdminEmail = () => {
   if (loadError || !data) {
     return (
       <div className={style.section}>
-        <div className={style.title}>이메일 알림</div>
+        <div className={style.title}>{i18n.t("admin:email.title")}</div>
         <p style={{ color: "var(--accent-3)" }}>
-          SMTP 설정을 불러오지 못했습니다. 권한을 확인한 뒤 다시 시도해 주세요.
+          {i18n.t("admin:email.loadFailed")}
         </p>
       </div>
     );
@@ -239,24 +238,21 @@ const AdminEmail = () => {
 
   return (
     <div className={style.section}>
-      <div className={style.title}>이메일 알림</div>
+      <div className={style.title}>{i18n.t("admin:email.title")}</div>
       <p style={{ color: "var(--accent-3)", marginBottom: 24, lineHeight: 1.5 }}>
-        중요 알림을 메일로 보냅니다. 새 게시글·채팅·일정 시작은
-        메일로 보내지 않습니다. 사용자 메일 수신은 기본으로 켜져 있으며 설정에서
-        끌 수 있습니다.
+        {i18n.t("admin:email.intro")}
       </p>
 
       {!featureEnabled && (
         <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: 16 }}>
-          소유자가 아직 이메일 알림을 허용하지 않았습니다. SMTP는 저장할 수
-          있지만 발송은 허용 후에만 됩니다.
+          {i18n.t("admin:email.notAllowedYet")}
         </p>
       )}
 
-      <h3 style={{ margin: "0 0 12px" }}>메일 서버</h3>
+      <h3 style={{ margin: "0 0 12px" }}>{i18n.t("admin:email.server")}</h3>
       <div
         role="radiogroup"
-        aria-label="메일 서버"
+        aria-label={i18n.t("admin:email.server")}
         style={{ display: "grid", gap: 8, maxWidth: 520, marginBottom: 16 }}
       >
         <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
@@ -268,11 +264,11 @@ const AdminEmail = () => {
             onChange={() => handleSelectSource("platform")}
           />
           <span>
-            <span style={{ fontWeight: 500 }}>소유자 기본 메일 서버</span>
+            <span style={{ fontWeight: 500 }}>{i18n.t("admin:email.platform")}</span>
             <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
               {data.platformAvailable
-                ? "별도 설정 없이 바로 쓸 수 있습니다. 보낸 사람 이름은 아카데미 이름, 회신 주소는 아카데미 대표 메일입니다."
-                : "소유자가 아직 기본 메일 서버를 등록하지 않았습니다."}
+                ? i18n.t("admin:email.platformReady")
+                : i18n.t("admin:email.noPlatform")}
             </span>
           </span>
         </label>
@@ -285,9 +281,9 @@ const AdminEmail = () => {
             onChange={() => handleSelectSource("academy")}
           />
           <span>
-            <span style={{ fontWeight: 500 }}>자체 메일 서버 (SMTP)</span>
+            <span style={{ fontWeight: 500 }}>{i18n.t("admin:email.own")}</span>
             <span style={{ display: "block", color: "var(--accent-3)", fontSize: 13 }}>
-              학교 도메인 메일 등 아카데미 계정으로 보냅니다.
+              {i18n.t("admin:email.ownDesc")}
             </span>
           </span>
         </label>
@@ -297,11 +293,11 @@ const AdminEmail = () => {
         <>
         <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
           {data.configured
-            ? `설정됨 · ${data.smtp.host || "호스트"} / ${data.smtp.user || "계정"}`
-            : "아직 설정되지 않았습니다."}
-          {data.smtp.from ? ` · 보낸 사람 ${data.smtp.from}` : ""}
+            ? i18n.t("admin:email.set", { host: data.smtp.host || i18n.t("admin:email.host"), user: data.smtp.user || i18n.t("admin:email.account") })
+            : i18n.t("admin:email.notSet")}
+          {data.smtp.from ? i18n.t("admin:email.fromPart", { from: data.smtp.from }) : ""}
           {data.configured
-            ? " 비워 둔 항목은 기존 값을 유지합니다."
+            ? i18n.t("admin:email.keepNote")
             : ""}
         </p>
 
@@ -314,7 +310,7 @@ const AdminEmail = () => {
           }}
         >
           <Input
-            label="호스트"
+            label={i18n.t("admin:email.host")}
             appearence="flat"
             placeholder={data.smtp.host || "smtp.example.com"}
             value={host}
@@ -323,7 +319,7 @@ const AdminEmail = () => {
             }
           />
           <Input
-            label="포트"
+            label={i18n.t("admin:email.port")}
             appearence="flat"
             type="number"
             value={port}
@@ -339,9 +335,9 @@ const AdminEmail = () => {
             }}
           >
             <div>
-              <div style={{ fontWeight: 500 }}>보안 연결 (TLS/SSL)</div>
+              <div style={{ fontWeight: 500 }}>{i18n.t("admin:email.tls")}</div>
               <div style={{ color: "var(--accent-3)", fontSize: 13 }}>
-                보통 465는 켜고, 587은 끕니다.
+                {i18n.t("admin:email.tlsHint")}
               </div>
             </div>
             <ToggleSwitch
@@ -350,7 +346,7 @@ const AdminEmail = () => {
             />
           </div>
           <Input
-            label="계정"
+            label={i18n.t("admin:email.account")}
             appearence="flat"
             placeholder={data.smtp.user || "user@example.com"}
             value={user}
@@ -359,19 +355,19 @@ const AdminEmail = () => {
             }
           />
           <Input
-            label="비밀번호"
+            label={i18n.t("admin:c.password")}
             appearence="flat"
             type="password"
-            placeholder={data.configured ? "변경할 때만 입력" : ""}
+            placeholder={data.configured ? i18n.t("admin:email.onlyToChange") : ""}
             value={pass}
             onChange={(e: ChangeEvent<HTMLInputElement>) =>
               setPass(e.target.value)
             }
           />
           <Input
-            label="보낸 사람"
+            label={i18n.t("admin:email.from")}
             appearence="flat"
-            placeholder={data.smtp.from || "알림 <noreply@example.com>"}
+            placeholder={data.smtp.from || i18n.t("admin:email.fromExample")}
             value={from}
             onChange={(e: ChangeEvent<HTMLInputElement>) =>
               setFrom(e.target.value)
@@ -389,7 +385,7 @@ const AdminEmail = () => {
           style={{ borderRadius: 4, height: 32 }}
           onClick={handleSaveSmtp}
         >
-          {saving ? "저장 중…" : "SMTP 저장"}
+          {saving ? i18n.t("admin:email.saving") : i18n.t("admin:email.saveSmtp")}
         </Button>
         <Button
           type="ghost"
@@ -397,7 +393,7 @@ const AdminEmail = () => {
           style={{ borderRadius: 4, height: 32 }}
           onClick={handleClearSmtp}
         >
-          SMTP 삭제
+          {i18n.t("admin:email.deleteSmtp")}
         </Button>
         <Button
           type="ghost"
@@ -405,13 +401,13 @@ const AdminEmail = () => {
           style={{ borderRadius: 4, height: 32 }}
           onClick={handleTest}
         >
-          {testing ? "보내는 중…" : "테스트 보내기"}
+          {testing ? i18n.t("admin:email.sending") : i18n.t("admin:email.sendTest")}
         </Button>
       </div>
 
-      <h3 style={{ margin: "0 0 12px" }}>메일로 보낼 유형</h3>
+      <h3 style={{ margin: "0 0 12px" }}>{i18n.t("admin:email.types")}</h3>
       <p style={{ color: "var(--accent-3)", marginBottom: 16 }}>
-        끈 유형은 사용자가 알림을 켜 두어도 메일이 가지 않습니다.
+        {i18n.t("admin:email.typesHint")}
       </p>
       <div style={{ display: "grid", gap: 12, maxWidth: 520, marginBottom: 16 }}>
         {TYPE_ITEMS.map((item) => (
@@ -425,7 +421,7 @@ const AdminEmail = () => {
               borderBottom: "1px solid var(--border-color)",
             }}
           >
-            <span>{item.label}</span>
+            <span>{i18n.t(`admin:email.type.${item.key}` as const)}</span>
             <ToggleSwitch
               checked={types[item.key] !== false}
               onChange={(checked: boolean) =>
@@ -441,7 +437,7 @@ const AdminEmail = () => {
         style={{ borderRadius: 4, height: 32 }}
         onClick={handleSaveTypes}
       >
-        {savingTypes ? "저장 중…" : "유형 저장"}
+        {savingTypes ? i18n.t("admin:email.saving") : i18n.t("admin:email.saveTypes")}
       </Button>
     </div>
   );

@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React from "react";
 
 // components
@@ -52,7 +53,7 @@ function Update(props: Props) {
         disabled={count === 0}
         onClick={() => {
           if (count === 0) return;
-          if (!window.confirm(`지금 강의실 목록을 파일의 ${count}개로 바꿀까요?`)) return;
+          if (!window.confirm(i18n.t("admin:seasons.classroom.replaceConfirm", { n: count }))) return;
           SeasonAPI.USeasonClassrooms({
             params: { _id: props._id },
             data: { classrooms: props.classroomListRef.current },
@@ -70,7 +71,7 @@ function Update(props: Props) {
           boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
         }}
       >
-        설정
+        {i18n.t("admin:seasons.apply")}
       </Button>
     </div>
   );

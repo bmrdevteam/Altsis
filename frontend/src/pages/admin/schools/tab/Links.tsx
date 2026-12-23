@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Table from "components/tableV2/Table";
 import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -65,8 +66,8 @@ function Links(props: Props) {
   return (
     <div className={style.section} style={{ marginTop: "24px" }}>
       <div className={style.description} style={{ marginBottom: "24px" }}>
-        주소 예시: https://www.naver.com
-        {unsaved > 0 ? ` · 빈 칸이 있는 ${unsaved}줄은 저장하지 않았습니다.` : ""}
+        {i18n.t("admin:schools.links.example")}
+        {unsaved > 0 ? i18n.t("admin:schools.links.unsavedPart", { n: unsaved }) : ""}
       </div>
       <Table
         type="object-array"
@@ -83,7 +84,7 @@ function Links(props: Props) {
         }}
         header={[
           {
-            text: "순서",
+            text: i18n.t("admin:schools.order"),
             fontSize: "12px",
             fontWeight: "600",
             type: "rowOrder",
@@ -91,19 +92,19 @@ function Links(props: Props) {
             textAlign: "center",
           },
           {
-            text: "제목",
+            text: i18n.t("admin:c.title"),
             key: "title",
             type: "input",
             textAlign: "center",
           },
           {
-            text: "주소",
+            text: i18n.t("admin:schools.links.url"),
             key: "url",
             type: "input",
             textAlign: "center",
           },
           {
-            text: "수정",
+            text: i18n.t("admin:c.edit"),
             type: "rowEdit",
             fontSize: "12px",
             fontWeight: "600",
