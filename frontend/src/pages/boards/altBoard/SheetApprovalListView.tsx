@@ -1,7 +1,6 @@
 import { Ref, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
-import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatDateTimeWithWeekday } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
@@ -653,7 +652,7 @@ const SheetApprovalView = ({
                         {item.respondentId ? ` (${item.respondentId})` : ""}
                       </td>
                       <td>
-                        {shownStepLabel(item.stepLabel) || "—"}
+                        {item.stepLabel || "—"}
                         {item.currentApproverName
                           ? ` · ${item.currentApproverName}`
                           : ""}
@@ -699,7 +698,7 @@ const SheetApprovalView = ({
           title={`${form.title || t("approvalView.fallbackForm")} · ${
             !popupItem || isReadonlyPopup
               ? t("approvalView.progress")
-              : shownStepLabel(popupItem.stepLabel) || t("approvalView.approve")
+              : popupItem.stepLabel || t("approvalView.approve")
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActiveRowId(null);

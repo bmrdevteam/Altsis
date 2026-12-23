@@ -28,10 +28,6 @@ export type TRelatedEntity = {
   id: string;
 };
 
-/** 서버가 만든 알림 글의 종류와 값. 키는 사전 영역 "notice" 안의 경로다(backend/src/notices/catalog.js). */
-export type TNoticeText = { key: string; params?: Record<string, string | number> };
-export type TNoticeI18n = { category?: TNoticeText; title?: TNoticeText; description?: TNoticeText };
-
 export type TNotification = {
   type: "sent" | "received";
   _id: string;
@@ -46,8 +42,6 @@ export type TNotification = {
   category?: string;
   title: string;
   description?: string;
-  /** 영어 화면에서 사전으로 그릴 때 쓴다. 없으면(옛 알림·사용자가 쓴 글) 저장된 글 그대로 보인다. */
-  i18n?: TNoticeI18n;
   date: Date;
   /** 알림이 생긴 실제 시각. 시간 표시는 date보다 이것을 먼저 쓴다(utils/notificationFormat.ts) */
   createdAt?: Date | string;

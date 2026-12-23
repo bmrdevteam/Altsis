@@ -2,7 +2,6 @@
 import { Fragment } from "react";
 import { TDocIssue, TDocRequest } from "types/docIssues";
 import { TApprovalApprover, TApprovalValueV2 } from "utils/approvalLine";
-import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   ApprovalUserSearchInput,
   CirculationUserChips,
@@ -47,8 +46,8 @@ export function ApprovalChain({ approval }: { approval?: TApprovalValueV2 }) {
         return (
           <Fragment key={i}>
             {i > 0 && <em aria-hidden="true">›</em>}
-            <span className={cls} title={`${shownStepLabel(step.label)}${who}`}>
-              {shownStepLabel(step.label)}
+            <span className={cls} title={`${step.label}${who}`}>
+              {step.label}
             </span>
           </Fragment>
         );

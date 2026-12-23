@@ -1,7 +1,6 @@
 /**
  * Alter 웹 앱 학교 안 링크(backend services/alterSharedApps.js). 같은 학교에 로그인한 사람만 연다.
  */
-import { messageFromResponse } from "hooks/_message";
 import axios from "axios";
 
 const root = () => `${process.env.REACT_APP_SERVER_URL}/api/ai/alter/shared-apps`;
@@ -18,7 +17,10 @@ export type TSharedApp = {
 };
 
 /** 서버가 보낸 한국어 오류 글, 없으면 기본 글. */
-export const sharedAppError = (err: unknown, fallback: string) => messageFromResponse(err, fallback);
+export const sharedAppError = (err: unknown, fallback: string) => {
+  const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  return typeof message === "string" && message.trim() ? message : fallback;
+};
 
 export const sharedAppClient = {
   create: async (data: { school: string; title: string; html: string }) =>

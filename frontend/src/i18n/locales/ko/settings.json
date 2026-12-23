@@ -16,5 +16,658 @@
   "language": {
     "title": "언어",
     "label": "언어"
+  },
+  "alterTab": {
+    "memory": "기억",
+    "skills": "스킬",
+    "routine": "예약 실행",
+    "connections": "구글 연결",
+    "mcp": "AI 앱 연결"
+  },
+  "alterTabHint": {
+    "memory": "답할 때 참고할 내 선호와 맥락",
+    "skills": "자주 하는 일을 절차로 적어 두기",
+    "routine": "정한 때에 Alter가 대신 살펴보기",
+    "connections": "내 구글 캘린더·드라이브를 Alter에",
+    "mcp": "외부 AI 앱이 Altsis 업무를 읽게"
+  },
+  "alter": {
+    "lead": "Altsis 안의 AI 도우미 Alter가 무엇을 기억하고, 어떤 절차로 일하고, 어디와 연결될지 정합니다.",
+    "tabsAria": "Alter 설정"
+  },
+  "act": {
+    "save": "저장",
+    "cancel": "취소",
+    "fix": "고치기",
+    "erase": "지우기",
+    "fixAria": "고치기: {{name}}",
+    "eraseAria": "지우기: {{name}}",
+    "saveFailed": "저장하지 못했습니다.",
+    "eraseFailed": "지우지 못했습니다.",
+    "reloadFailed": "목록을 새로 불러오지 못했습니다. 화면을 새로 고쳐 주세요."
+  },
+  "conn": {
+    "connected": "연결됨",
+    "notConnected": "연결 안 됨",
+    "loadFailed": "연결 상태를 불러오지 못했습니다.",
+    "startFailed": "연결을 시작하지 못했습니다.",
+    "disconnectFailed": "연결을 끊지 못했습니다.",
+    "disconnect": "연결 끊기",
+    "teachersOnly": "구글 연결은 선생님과 학교 관리자만 쓸 수 있습니다.",
+    "intro": "내 구글 캘린더와 구글 드라이브를 Alter에 연결할 수 있습니다. 연결 정보는 서버에 암호화해 두며, 언제든 여기서 끊거나 구글 계정 설정에서 권한을 거둘 수 있습니다.",
+    "calendar": {
+      "name": "구글 캘린더",
+      "confirmOff": "구글 캘린더 연결을 끊을까요? Alter가 더 이상 구글 일정을 읽거나 넣지 않습니다.",
+      "off": "구글 캘린더 연결을 끊었습니다.",
+      "help": "Alter가 구글 일정을 함께 보고 답하고, 확인 카드를 누르면 구글 캘린더에 일정을 넣습니다. 다른 사람을 초대하거나 일정을 지우지는 않습니다.",
+      "disabled": "이 학원은 구글 캘린더 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.",
+      "notConfigured": "이 서버에는 구글 연결 설정이 없습니다. 운영자에게 문의해 주세요.",
+      "connect": "구글 캘린더 연결"
+    },
+    "drive": {
+      "name": "구글 드라이브",
+      "confirmOff": "구글 드라이브 연결을 끊을까요? 고른 파일 목록도 지우고, Alter가 더 이상 드라이브 파일을 읽지 않습니다.",
+      "off": "구글 드라이브 연결을 끊었습니다.",
+      "full": "고른 파일은 {{n}}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.",
+      "added": "파일 {{added}}개를 더했습니다.",
+      "addedSkipped": "파일 {{added}}개를 더했습니다. {{skipped}}개는 열 수 없어 빼었습니다.",
+      "pickFailed": "파일을 고르지 못했습니다.",
+      "removeConfirmEul": "「{{name}}」을 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.",
+      "removeConfirmReul": "「{{name}}」를 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.",
+      "removeFailed": "파일을 빼지 못했습니다.",
+      "help": "「파일 고르기」로 고른 파일만 Alter가 읽습니다(최대 {{n}}개). 드라이브 전체를 보거나, 파일을 고치거나 지우거나 공유하지 않습니다. 구글 문서·시트·프레젠테이션과 텍스트 파일을 읽을 수 있습니다.",
+      "disabled": "이 학원은 구글 드라이브 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.",
+      "notConfigured": "이 서버에는 구글 드라이브 연결 설정이 없습니다. 운영자에게 문의해 주세요.",
+      "filesAria": "고른 파일",
+      "unreadable": " · Alter가 읽지 못하는 형식",
+      "removeAria": "{{name}} 빼기",
+      "remove": "빼기",
+      "empty": "아직 고른 파일이 없습니다.",
+      "pick": "파일 고르기",
+      "connect": "구글 드라이브 연결"
+    },
+    "back": {
+      "connectedDrive": "구글 드라이브를 연결했습니다. 「파일 고르기」로 Alter가 읽을 파일을 골라 주세요.",
+      "connectedCalendar": "구글 캘린더를 연결했습니다.",
+      "denied": "구글에서 연결을 허락하지 않아 연결하지 않았습니다.",
+      "scopeDrive": "고른 파일 권한에 동의하지 않아 연결하지 않았습니다. 다시 연결하면서 드라이브 권한을 체크해 주세요.",
+      "scopeCalendar": "캘린더 일정 권한에 동의하지 않아 연결하지 않았습니다. 다시 연결하면서 일정 권한을 체크해 주세요.",
+      "state": "연결 요청이 만료되었거나 이미 쓰였습니다. 다시 연결해 주세요.",
+      "browser": "연결을 시작한 브라우저에서 돌아오지 않아 연결하지 않았습니다. 이 브라우저에서 다시 연결해 주세요.",
+      "disabled": {
+        "drive": "이 학원은 구글 드라이브 연결이 꺼져 있습니다.",
+        "calendar": "이 학원은 구글 캘린더 연결이 꺼져 있습니다.",
+        "generic": "이 학원은 구글 연결이 꺼져 있습니다."
+      },
+      "failed": {
+        "drive": "구글 드라이브를 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "calendar": "구글 캘린더를 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "generic": "구글 계정을 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
+      }
+    },
+    "kind": {
+      "doc": "구글 문서",
+      "sheet": "구글 시트",
+      "slides": "구글 프레젠테이션",
+      "text": "텍스트",
+      "other": "기타"
+    },
+    "detail": {
+      "account": "계정 {{email}}",
+      "connectedAt": "연결 {{date}}",
+      "lastUsed": "마지막 사용 {{date}}"
+    },
+    "picker": {
+      "loadFailed": "구글 파일 고르기 창을 불러오지 못했습니다.",
+      "title": "Alter가 읽을 파일 고르기"
+    }
+  },
+  "mcp": {
+    "loadFailed": "토큰을 불러오지 못했습니다.",
+    "pickSeason": "위에서 학기를 고른 뒤 만들어 주세요.",
+    "defaultName": "MCP 연결",
+    "createFailed": "토큰을 만들지 못했습니다.",
+    "revokeConfirm": "'{{name}}' 토큰을 끌까요? 이 토큰을 쓰는 앱은 더 이상 조회할 수 없습니다.",
+    "revoked": "토큰을 껐습니다.",
+    "revokeFailed": "토큰을 끄지 못했습니다.",
+    "copied": "복사했습니다.",
+    "copyFailed": "복사하지 못했습니다. 직접 선택해 복사해 주세요.",
+    "teachersOnly": "AI 앱 연결은 선생님과 학교 관리자만 쓸 수 있습니다.",
+    "intro": "Claude 같은 외부 AI 앱이 MCP로 내 Altsis 업무를 읽게 합니다. 토큰은 만든 사람의 권한과 지금 학기로만 조회하고, 저장·제출은 하지 않습니다. 학생 기록·평가·명단은 내보내지 않지만, 일정·보드·양식 제목처럼 직접 적은 글은 그대로 갑니다. 토큰은 비밀번호처럼 다루고, 쓰지 않으면 꺼 주세요.",
+    "disabled": "이 학원은 외부 AI 연결이 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.",
+    "newToken": "새 토큰",
+    "createdTitle": "「{{name}}」 토큰",
+    "createdHelp": "지금 한 번만 보입니다. 이 창을 벗어나면 다시 볼 수 없으니 바로 앱에 넣어 주세요.",
+    "copyToken": "토큰 복사",
+    "copyCommand": "Claude Code 명령 복사",
+    "close": "닫기",
+    "byToken": "토큰으로 연결",
+    "endpoint": "MCP 서버 주소 (Streamable HTTP)",
+    "header": "머리글 <code>Authorization: Bearer 토큰</code>을 함께 보냅니다.",
+    "tools": "읽는 도구",
+    "name": "이름",
+    "namePlaceholder": "내 노트북 Claude",
+    "create": "토큰 만들기",
+    "limits": "한 사람당 {{perUser}}개까지 켜 둘 수 있고, {{days}}일 뒤 만료됩니다.",
+    "mine": "내 토큰",
+    "empty": "아직 만든 토큰이 없습니다.",
+    "listAria": "외부 AI 연결 토큰",
+    "revokeAria": "끄기: {{name}}",
+    "revoke": "끄기",
+    "status": {
+      "off": "끔",
+      "expired": "만료",
+      "active": "사용 중"
+    },
+    "until": "{{date}}까지",
+    "lastUsed": "마지막 사용 {{date}}",
+    "neverUsed": "아직 쓰지 않음"
+  },
+  "oauth": {
+    "status": {
+      "connected": "연결됨",
+      "revoked": "끊음",
+      "expired": "만료",
+      "lost": "끊김"
+    },
+    "loadFailed": "연결된 앱을 불러오지 못했습니다.",
+    "confirmOff": "'{{name}}' 연결을 끊을까요? 그 앱은 다시 로그인해야 쓸 수 있습니다.",
+    "off": "연결을 끊었습니다.",
+    "apps": "연결된 앱",
+    "byLogin": "앱에서 로그인으로 연결",
+    "help": "Claude 앱(커스텀 커넥터)이나 ChatGPT에 아래 주소만 넣으면, 앱이 Altsis 로그인·동의 화면을 띄웁니다. 토큰을 옮겨 적지 않아도 됩니다. 연결은 {{days}}일 동안 유지되고, 그 뒤에는 다시 허용해야 합니다.",
+    "empty": "아직 연결한 앱이 없습니다.",
+    "listAria": "연결된 AI 앱",
+    "offAria": "끊기: {{name}}",
+    "offBtn": "끊기"
+  },
+  "memory": {
+    "kind": {
+      "preference": "선호",
+      "context": "맥락"
+    },
+    "source": {
+      "confirmed": "대화에서 확인",
+      "user": "내가 저장"
+    },
+    "keptUntil": "{{date}}까지 보관",
+    "loadFailed": "기억을 불러오지 못했습니다.",
+    "updated": "기억을 고쳤습니다.",
+    "saved": "기억을 저장했습니다.",
+    "confirmErase": "이 기억을 지울까요?",
+    "erased": "기억을 지웠습니다.",
+    "confirmEraseAll": "기억을 모두 지울까요? 되돌릴 수 없습니다.",
+    "erasedAll": "기억을 모두 지웠습니다.",
+    "teachersOnly": "Alter 기억은 선생님만 사용할 수 있습니다.",
+    "intro": "Alter가 답할 때 참고할 선호(예: 답은 표로)와 맥락(예: 2학년 국어 담당)입니다. 여기서 직접 적거나, 대화에서 \"기억해 줘\"라고 한 뒤 확인 카드를 눌러 저장합니다. 본인만 볼 수 있고 {{limit}}개까지입니다. 학생 이름, 상담·생활지도 내용, 연락처는 저장하지 않습니다. 다음 학년도가 끝나면 자동으로 지워집니다.",
+    "editTitle": "기억 고치기",
+    "newTitle": "새 기억",
+    "kindLabel": "종류",
+    "content": "내용",
+    "placeholder": "답은 세 줄 안으로 정리해 줘",
+    "count": "{{len}}/{{max}}자 · {{n}}/{{limit}}개",
+    "saved_list": "저장된 기억",
+    "eraseAll": "모두 지우기",
+    "empty": "저장된 기억이 없습니다."
+  },
+  "schoolMemory": {
+    "loadFailed": "학교 맥락을 불러오지 못했습니다.",
+    "failed": "처리하지 못했습니다.",
+    "requestFailed": "학교 맥락을 처리하지 못했습니다.",
+    "confirmErase": "이 학교 맥락을 지울까요? 이 학교 모든 사용자의 Alter에서 빠집니다.",
+    "title": "학교 맥락",
+    "help": "학교 관리자가 적고, 이 학교 사용자 모두의 Alter가 답할 때 참고합니다. 쓰인 답에는 「학교 맥락」 표시가 붙습니다.",
+    "editTitle": "학교 맥락 고치기",
+    "newTitle": "새 학교 맥락",
+    "placeholder": "이번 주는 중간고사 기간입니다",
+    "listAria": "학교 맥락 목록",
+    "badge": "학교"
+  },
+  "routine": {
+    "event": {
+      "approval_requested": "결재 요청",
+      "form_submitted": "양식 제출",
+      "form_posted": "양식 게시",
+      "calendar_created": "학교 일정",
+      "dm_received": "1:1 메시지"
+    },
+    "loadFailed": "예약을 불러오지 못했습니다.",
+    "updatedOff": "예약을 수정했습니다. 꺼져 있어 켜야 실행됩니다.",
+    "updated": "예약을 수정했습니다.",
+    "saved": "예약을 저장했습니다.",
+    "toggleFailed": "상태를 바꾸지 못했습니다.",
+    "confirmDelete": "'{{name}}' 예약을 지울까요?",
+    "deleteFailed": "삭제하지 못했습니다.",
+    "ran": "지금 실행했습니다. 결과는 알림과 Alter 대화에 남습니다.",
+    "runFailed": "실행하지 못했습니다.",
+    "pickSeason": "학기를 선택한 뒤 예약을 만들 수 있습니다.",
+    "intro": "정한 시각이나 이벤트에 Alter가 선생님 계정으로 읽기만 합니다. 시각 예약은 내 학생 명단·평가·기록도 읽을 수 있고, 다른 사람이 보낸 글을 읽는 이벤트 예약은 할 일과 안내만 읽습니다. 결과는 나에게만 알립니다. 계정당 {{perUser}}개까지이고 그중 이벤트 예약은 {{eventRoutines}}개까지입니다. 반복은 최소 1시간이고, 이벤트 예약은 루틴당 하루 {{routineRuns}}회, 계정당 하루 {{userRuns}}회까지입니다. 실행에 쓴 토큰은 오늘 사용량에 포함됩니다.",
+    "introStudent": "예전에 만든 예약은 끄거나 지울 수 있습니다. 새로 만들거나 지금 실행하는 것은 선생님만 할 수 있습니다.",
+    "teachersOnly": "예약 실행은 선생님만 사용할 수 있습니다.",
+    "editTitle": "예약 수정",
+    "newTitle": "새 예약",
+    "name": "이름",
+    "namePlaceholder": "월요일 할 일",
+    "prompt": "실행할 내용",
+    "promptPlaceholder": "이번 주 할 일을 조회해서 정리해 줘",
+    "trigger": "실행",
+    "triggerTime": "시각",
+    "triggerEvent": "이벤트",
+    "off": "예약 실행이 꺼져 있습니다. 학원 소유자가 아카데미 AI 설정에서 켜면 만들고 실행할 수 있습니다.",
+    "eventsOff": "이벤트 예약은 아카데미 관리자가 설정에서 켜야 저장됩니다.",
+    "debounce": "모으는 시간",
+    "minutes": "{{n}}분",
+    "calendarHelp": "학교 일정이 새로 등록되면 실행합니다. 개인 일정은 포함하지 않습니다.",
+    "dmHelp": "1:1 메시지 내용은 실행 때 AI 제공자에게 전달됩니다. 그룹 채팅과 보드 채팅은 포함되지 않습니다. 메시지 본문은 예약에 저장하지 않습니다.",
+    "dmConsent": "1:1 메시지 내용을 AI에 보내는 데 동의합니다.",
+    "repeat": "반복",
+    "weekly": "매주",
+    "daily": "매일",
+    "once": "한 번",
+    "timezone": "시간대",
+    "mine": "내 예약",
+    "on": "사용 중",
+    "offBadge": "꺼짐",
+    "lastRun": "마지막 실행: {{status}}",
+    "recentAria": "{{name}} 최근 실행",
+    "eventCount": " · 이벤트 {{n}}건",
+    "edit": "수정",
+    "turnOff": "끄기",
+    "turnOn": "켜기",
+    "runNow": "지금 실행",
+    "delete": "삭제",
+    "filter": {
+      "hidden": {
+        "board": "목록에 보이지 않는 보드 {{n}}개가 조건에 남아 있습니다.",
+        "form": "목록에 보이지 않는 양식 {{n}}개가 조건에 남아 있습니다.",
+        "sender": "목록에 보이지 않는 보낸 사람 {{n}}명이 조건에 남아 있습니다."
+      },
+      "remove": {
+        "board": "보드 조건에서 빼기",
+        "form": "양식 조건에서 빼기",
+        "sender": "보낸 사람 조건에서 빼기"
+      },
+      "name": {
+        "board": "보드",
+        "form": "양식",
+        "sender": "보낸 사람"
+      },
+      "boardsFailed": "보드 목록을 불러오지 못했습니다.",
+      "boardCaption": "보드로 좁히기 (고르지 않으면 모든 보드의 결재 요청·제출·게시)",
+      "formCaption": "양식으로 좁히기 (고르지 않으면 고른 보드의 모든 양식)",
+      "senderCaption": "보낸 사람으로 좁히기 (고르지 않으면 누가 보내든)",
+      "senderPlaceholder": "이름 또는 아이디"
+    }
+  },
+  "skill": {
+    "warningNotice": "숨은 지시로 보이는 말이 있어 목록에 표시했습니다. 읽어 보고 필요하면 고치세요.",
+    "loadFailed": "스킬을 불러오지 못했습니다.",
+    "updated": "스킬을 고쳤습니다.",
+    "created": "스킬을 만들었습니다.",
+    "confirmErase": "'{{name}}' 스킬을 지울까요?",
+    "erased": "스킬을 지웠습니다.",
+    "confirmPromote": "'{{name}}' 스킬을 학교 공식 스킬로 올릴까요?",
+    "promoted": "학교 공식 스킬로 올렸습니다.",
+    "promoteFailed": "올리지 못했습니다.",
+    "confirmRevert": "'{{name}}' 스킬을 이 판으로 되돌릴까요? 지금 내용은 이전 판으로 남습니다.",
+    "reverted": "이전 판으로 되돌렸습니다.",
+    "revertFailed": "되돌리지 못했습니다.",
+    "fileTooBig": "파일이 너무 큽니다.",
+    "confirmReplaceDraft": "새 스킬 칸에 쓰던 내용을 가져온 스킬로 바꿀까요?",
+    "readFailed": "파일을 읽지 못했습니다.",
+    "imported": "새 스킬 칸에 「{{name}}」 스킬을 채웠습니다. 절차를 읽어 보고 저장하세요.",
+    "importDropped": "이 학교에서 쓸 수 없거나 상한을 넘는 도구 {{n}}개는 뺐습니다.",
+    "importTooLong": "글자 수가 넘는 칸이 있어 줄여야 저장됩니다.",
+    "staffOnly": "Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.",
+    "pickSeason": "위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.",
+    "intro": "자주 하는 일을 절차로 적어 두면 Alter 입력창 위 「내 스킬」에서 골라 실행합니다. 스킬은 고른 읽기 도구만 쓰고, 저장·제출은 하지 않습니다. 공유한 스킬은 이 학교 선생님이 함께 쓰고, 학교 관리자가 학교 공식 스킬로 올릴 수 있습니다. 연락처는 적지 마세요.",
+    "editTitle": "스킬 고치기",
+    "newTitle": "새 스킬",
+    "name": "이름",
+    "namePlaceholder": "주간 정리",
+    "when": "쓰는 때 (선택)",
+    "whenPlaceholder": "금요일 오후, 다음 주 준비할 때",
+    "procedure": "절차",
+    "procedurePlaceholder": "1. 이번 주 할 일을 본다.\n2. 학교 일정을 본다.\n3. 날짜순으로 정리한다.",
+    "promptCount": "{{len}}/{{max}}자",
+    "toolsLabel": "쓸 도구 ({{n}}/{{max}})",
+    "visibilityLabel": "공개 범위",
+    "import": "파일에서 가져오기",
+    "fileAria": "스킬 파일",
+    "perUser": "스킬은 한 사람당 {{n}}개까지 만들 수 있습니다.",
+    "list": "스킬 목록",
+    "empty": "아직 스킬이 없습니다.",
+    "listAria": "Alter 스킬",
+    "mine": "내가 만듦",
+    "toolsAria": "{{name}} 도구",
+    "warningsAria": "{{name}} 확인해 볼 말",
+    "warnings": "확인해 볼 말",
+    "warning": {
+      "hide": "사용자에게 숨기라는 말",
+      "override": "다른 지시를 무시하라는 말",
+      "system": "시스템 지시를 다루는 말",
+      "outside": "바깥으로 보내라는 말이나 링크",
+      "confirm": "확인 없이 하라는 말",
+      "role": "다른 권한인 척하라는 말"
+    },
+    "versions": "이전 판 {{n}}개",
+    "versionsAria": "{{name}} 이전 판",
+    "compare": "절차 비교",
+    "diff": {
+      "old": "− 이 판",
+      "now": "+ 지금",
+      "same": "  같음"
+    },
+    "revertAria": "이 판으로 되돌리기: {{title}}",
+    "revert": "이 판으로 되돌리기",
+    "exportAria": "내보내기: {{name}}",
+    "export": "내보내기",
+    "promoteAria": "학교 공식으로 올리기: {{name}}",
+    "promote": "학교 공식으로 올리기",
+    "visibility": {
+      "school": "학교 공식",
+      "shared": "학교 교사와 공유",
+      "personal": "나만"
+    },
+    "error": {
+      "name": "스킬 이름을 적어 주세요.",
+      "nameMax": "스킬 이름은 {{n}}자까지입니다.",
+      "whenMax": "쓰는 때는 {{n}}자까지입니다.",
+      "prompt": "절차를 적어 주세요.",
+      "promptMax": "절차는 {{n}}자까지입니다.",
+      "tools": "도구를 하나 이상 고르세요.",
+      "toolsMax": "도구는 {{n}}개까지 고를 수 있습니다."
+    },
+    "importError": {
+      "toolsNotLoaded": "도구 목록을 아직 불러오지 못했습니다.",
+      "notJson": "JSON 파일이 아닙니다.",
+      "notSkill": "Alter 스킬 파일이 아닙니다.",
+      "version": "이 버전의 스킬 파일은 가져올 수 없습니다.",
+      "empty": "스킬 이름이나 절차가 비어 있습니다."
+    },
+    "change": {
+      "name": "이름: {{old}} → 지금 {{now}}",
+      "when": "쓰는 때: {{old}} → 지금 {{now}}",
+      "none": "(없음)",
+      "onlyOld": "이 판에만 있는 도구: {{tools}}",
+      "onlyNow": "지금만 있는 도구: {{tools}}",
+      "prompt": "절차: 이 판에만 {{old}}줄, 지금만 {{now}}줄"
+    },
+    "version": {
+      "savedBy": "{{name}} 저장",
+      "untitled": "이전 판"
+    }
+  },
+  "notification": {
+    "item": {
+      "soundEnabled": {
+        "label": "알림음",
+        "description": "앱이 열려 있을 때 알림이 도착하면 소리로 알려줍니다"
+      },
+      "classInvitation": {
+        "label": "수업 초대",
+        "description": "수업에 초대되었을 때 알림을 받습니다"
+      },
+      "classCancellation": {
+        "label": "수업 초대 취소",
+        "description": "수업 초대가 취소되었을 때 알림을 받습니다"
+      },
+      "classApproval": {
+        "label": "수업 승인",
+        "description": "수업이 승인되었을 때 알림을 받습니다"
+      },
+      "classApprovalCancel": {
+        "label": "수업 승인 취소",
+        "description": "수업 승인이 취소되었을 때 알림을 받습니다"
+      },
+      "scheduleStart": {
+        "label": "일정 시작",
+        "description": "캘린더 일정이 시작될 때 알림을 받습니다"
+      },
+      "reminder": {
+        "label": "리마인더",
+        "description": "리마인더 시간이 되면 알림을 받습니다"
+      },
+      "newPost": {
+        "label": "새 게시글",
+        "description": "보드에 새 게시글이 등록되었을 때 알림을 받습니다"
+      },
+      "boardInvitation": {
+        "label": "보드 초대",
+        "description": "보드에 초대되었을 때 알림을 받습니다"
+      },
+      "altFormApprovalRequest": {
+        "label": "승인·회람 알림",
+        "description": "승인 요청·문서 회람 시 알림을 받습니다"
+      },
+      "altFormApprovalResult": {
+        "label": "승인 결과",
+        "description": "승인·반려 결과가 나왔을 때 알림을 받습니다"
+      },
+      "chatMessage": {
+        "label": "채팅 메시지",
+        "description": "새 채팅 메시지가 오면 잠금화면 알림을 받습니다 (잠금화면 알림 ON 필요)"
+      }
+    },
+    "group": {
+      "class": "수업",
+      "schedule": "일정 · 리마인더",
+      "board": "보드 · 게시글",
+      "altForm": "Alt 폼",
+      "chat": "채팅"
+    },
+    "reminder": {
+      "m15": "15분 전",
+      "m30": "30분 전",
+      "h1": "1시간 전",
+      "d1": "1일 전"
+    },
+    "push": {
+      "denied": "브라우저 알림 권한이 거부되었습니다. 사이트 설정에서 허용해 주세요.",
+      "unsupported": "이 브라우저에서는 잠금화면 알림을 지원하지 않습니다. iOS는 홈 화면에 추가한 뒤 사용해 주세요.",
+      "notConfiguredDetail": "서버에 Web Push가 아직 설정되지 않았습니다. test-backend 배포와 VAPID Secrets를 확인해 주세요.",
+      "testSent": "테스트 알림을 보냈습니다. 잠시 후 잠금화면/알림창을 확인해 주세요. 앱을 백그라운드로 두면 확인하기 쉽습니다.",
+      "notConfigured": "서버에 Web Push가 아직 설정되지 않았습니다.",
+      "turnOnFirst": "잠금화면 알림을 먼저 켜 주세요.",
+      "noSubscription": "이 기기의 푸시 구독이 없습니다. 잠금화면 알림을 껐다가 다시 켜 주세요."
+    },
+    "email": {
+      "testSent": "테스트 메일을 보냈습니다. 프로필 또는 Google 메일함을 확인해 주세요.",
+      "notAllowed": "아카데미에서 이메일 알림이 허용되지 않았습니다.",
+      "noSmtp": "아카데미 관리자가 아직 SMTP를 설정하지 않았습니다.",
+      "turnOnFirst": "이메일 알림을 먼저 켜 주세요.",
+      "noAddress": "받을 메일 주소가 없습니다. 프로필 이메일을 넣거나 Google로 로그인해 주세요.",
+      "label": "이메일 알림",
+      "help": "프로필 이메일 또는 Google 메일로 받습니다. 어떤 유형이 메일로 가는지는 아카데미 관리자가 정합니다. 위에서 끈 유형은 메일도 가지 않습니다.",
+      "test": "테스트 메일",
+      "testHelp": "내 주소로 테스트 메일이 오는지 바로 확인할 수 있습니다."
+    },
+    "offAtSchool": "학교에서 꺼짐",
+    "title": "알림 설정",
+    "loading": "불러오는 중…",
+    "intro": "유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다. 잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도 표시됩니다.",
+    "introEmail": " 이메일 알림은 기본으로 켜져 있으며, 아카데미가 메일로 보내는 유형만 같은 토글로 받습니다.",
+    "general": "일반",
+    "reminderDefaults": "리마인더 기본값",
+    "reminderTime": "기본 리마인더 시간",
+    "reminderTimeHelp": "캘린더 일정의 기본 리마인더 알림 시간을 설정합니다",
+    "lockScreenSection": "잠금화면 (Web Push)",
+    "lockScreen": "잠금화면 알림",
+    "lockScreenHelp": "켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도 표시됩니다.",
+    "lockScreenUnsupported": " (이 브라우저는 미지원이거나, iOS는 홈 화면 추가가 필요합니다.)",
+    "testPush": "테스트 알림",
+    "testPushHelp": "이 기기로 잠금화면 알림이 오는지 바로 확인할 수 있습니다.",
+    "sending": "전송 중…",
+    "sendTest": "테스트 보내기",
+    "emailSection": "이메일"
+  },
+  "navbar": {
+    "title": "내비게이션 및 사이드바 설정",
+    "season": "학기 설정",
+    "seasonHelp": "내비게이션 바에 보여지는 학기를 편집"
+  },
+  "reset": {
+    "label": "모든 설정 초기화",
+    "help": "모든 설정을 초기로 되돌립니다 (유저 정보제외)",
+    "button": "초기화"
+  },
+  "myCourses": {
+    "aria": "담당 수업",
+    "title": "{{year}} {{term}} 담당 수업"
+  },
+  "social": {
+    "title": "소셜 로그인 연동"
+  },
+  "security": {
+    "title": "보안 설정",
+    "passwordRule": "비밀번호는 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열이어야 합니다.",
+    "resetPassword": "비밀번호 재설정",
+    "currentPassword": "현재 비밀번호",
+    "newPassword": "새로운 비밀번호 입력",
+    "newPasswordPlaceholder": "특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열",
+    "resetPasswordHelp": "계정 비밀번호를 재설정 합니다"
+  },
+  "user": {
+    "emailInvalid": "이메일 형식에 맞지 않습니다.",
+    "editEmail": "이메일 수정",
+    "edit": "수정",
+    "email": "이메일",
+    "emailPlaceholder": "이메일을 입력해주세요",
+    "telInvalid": "전화번호 형식에 맞지 않습니다.",
+    "editTel": "전화번호 수정",
+    "tel": "전화번호",
+    "telPlaceholder": "전화번호를 입력해주세요",
+    "fileType": "지원되지 않는 파일 형식입니다.",
+    "fileSize": "크기가 2MB 이하인 사진만 등록할 수 있습니다.",
+    "change": "변경"
+  },
+  "theme": {
+    "preset": {
+      "light": {
+        "label": "라이트",
+        "description": "밝은 배경에 어두운 텍스트"
+      },
+      "dark": {
+        "label": "다크",
+        "description": "어두운 배경에 밝은 텍스트"
+      },
+      "system": {
+        "label": "시스템",
+        "description": "기기의 테마를 따라갑니다"
+      },
+      "high-contrast": {
+        "label": "고대비",
+        "description": "강한 명암비로 가독성 향상"
+      },
+      "sepia": {
+        "label": "세피아",
+        "description": "따뜻한 톤으로 눈의 피로 감소"
+      },
+      "warm": {
+        "label": "따뜻한 남색",
+        "description": "따뜻한 종이색 바탕과 남색"
+      }
+    },
+    "style": {
+      "classic": {
+        "label": "기본",
+        "description": "지금까지 쓰던 모양"
+      },
+      "modern": {
+        "label": "새 디자인 (베타)",
+        "description": "둥근 카드, 색 머리 띠, 한 줄 필터"
+      }
+    },
+    "confirmDelete": "「{{name}}」 테마를 삭제할까요?",
+    "styleTitle": "스타일",
+    "styleHint": "화면 모양입니다. 아래 색 테마와 따로 고를 수 있어요.",
+    "colorTitle": "색 테마",
+    "mineTitle": "내 테마",
+    "mineHint": "직접 만든 색 테마입니다. 여러 개 만들어 두고 골라 쓸 수 있어요. (최대 {{n}}개)",
+    "inUse": "사용 중 · 아래에서 고치기",
+    "tapToUse": "눌러서 사용",
+    "newTheme": "새 테마",
+    "fromStarter": "추천 색에서 시작",
+    "maxReached": "최대 {{n}}개까지",
+    "starterAria": "새 테마 시작점",
+    "starterTitle": "어떤 느낌으로 시작할까요?",
+    "starterHint": "하나를 고르면 바로 만들어집니다. 색은 나중에 얼마든지 바꿀 수 있어요.",
+    "darkBase": "어두운 바탕",
+    "lightBase": "밝은 바탕",
+    "editor": {
+      "base": {
+        "light": "밝게",
+        "dark": "어둡게"
+      },
+      "tint": {
+        "soft": "은은하게",
+        "normal": "보통",
+        "strong": "진하게"
+      },
+      "group": {
+        "surface": "바탕",
+        "text": "글자",
+        "emphasis": "강조",
+        "status": "상태"
+      },
+      "field": {
+        "backgroundColor": {
+          "label": "배경",
+          "hint": "페이지 전체 바탕"
+        },
+        "componentColor": {
+          "label": "카드·패널",
+          "hint": "카드·사이드바·입력칸"
+        },
+        "textColor": {
+          "label": "글자·아이콘",
+          "hint": "제목·본문·메뉴 대부분"
+        },
+        "primaryColor": {
+          "label": "주 색상",
+          "hint": "버튼·포커스 테두리"
+        },
+        "accentColor": {
+          "label": "하이라이트",
+          "hint": "링크·선택·체크·진행 막대"
+        },
+        "successColor": {
+          "label": "성공",
+          "hint": "완료·성공 표시"
+        },
+        "errorColor": {
+          "label": "오류",
+          "hint": "오류·경고 표시"
+        }
+      },
+      "aria": "테마 편집",
+      "nameAria": "테마 이름",
+      "cannotAdd": "테마를 더 만들 수 없습니다",
+      "duplicate": "복제",
+      "needOne": "테마는 하나 이상 있어야 합니다",
+      "delete": "삭제",
+      "simple": "간단하게",
+      "detail": "세부 조정",
+      "detailNote": "세부 조정한 색이 있어요. 여기서 고르면 7가지 색이 다시 만들어집니다.",
+      "step1": "1. 대표 색",
+      "primaryAria": "대표 색",
+      "otherColor": "다른 색 고르기",
+      "step2": "2. 바탕",
+      "baseAria": "바탕 밝기",
+      "step3": "3. 색감",
+      "tintAria": "색감 세기",
+      "failing": "읽기 어려운 곳이 {{n}}군데 있어요",
+      "readable": "글자가 잘 읽히는 테마예요",
+      "autoFix": "자동으로 고치기",
+      "ratio": "{{ratio}} : 1 (기준 {{min}})",
+      "saveFailed": "저장하지 못했어요",
+      "retry": "다시 시도",
+      "saving": "저장 중…",
+      "autoSaved": "자동 저장됨"
+    },
+    "mockup": {
+      "link": "링크",
+      "button": "버튼"
+    }
   }
 }

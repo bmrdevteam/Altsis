@@ -32,8 +32,6 @@ export type TAcademyPlanUsage = {
   seats: number;
   storageBytes: number;
   storageCategories: Array<{
-    /** 분류 키(화면 이름은 이 키로 사전에서 찾는다). 옛 서버 응답에는 없다. */
-    key?: string;
     name: string;
     totalBytes: number;
     count: number;

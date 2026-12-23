@@ -1,4 +1,3 @@
-import i18n from "i18n";
 import { TChatMessage, TChatParticipant } from "types/chat";
 
 export const PRESET_REACTION_EMOJIS = [
@@ -14,19 +13,6 @@ export const PRESET_REACTION_EMOJIS = [
 ] as const;
 
 export const QUOTE_PREVIEW_MAX = 80;
-
-/** 지운 글이 방의 마지막 글이면 서버가 방 목록 미리보기에 써 두는 글(backend controllers/chats.js·boardChats.js) */
-const DELETED_PREVIEW = "삭제된 메시지";
-
-/**
- * 채팅방 목록의 마지막 글 미리보기. 저장 값은 그대로 두고 그릴 때만 본다:
- * 한국어 화면은 저장된 글 그대로, 다른 언어는 「삭제된 메시지」만 사전의 글로.
- */
-export function shownLastMessage(content?: string | null): string {
-  const text = String(content ?? "");
-  if (text === DELETED_PREVIEW && !(i18n.language || "ko").startsWith("ko")) return i18n.t("common:msgr.deleted");
-  return text;
-}
 
 export type TReactionUser = {
   user: string;

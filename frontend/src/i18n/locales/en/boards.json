@@ -166,7 +166,10 @@
       "days": "Due in {{count}}d",
       "hours": "Due in {{count}}h",
       "minutes": "Due in {{count}}m"
-    }
+    },
+    "full": "Full",
+    "loadFailed": "Couldn't load activities.",
+    "retry": "Try again"
   },
   "docs": {
     "leaveCompose": "Unsaved changes will be lost. Leave this document?",
@@ -399,7 +402,8 @@
     "add": "Add",
     "linkHint": "The page's title and description are fetched automatically.",
     "addYoutube": "Add YouTube",
-    "youtubeHint": "Enter a YouTube video URL. (Videos and Shorts)"
+    "youtubeHint": "Enter a YouTube video URL. (Videos and Shorts)",
+    "notMember": "Not a board member"
   },
   "postView": {
     "deleteNeedsDraft": "Unpublish a published document before deleting it.",

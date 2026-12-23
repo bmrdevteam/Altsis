@@ -1,5 +1,4 @@
 import i18n from "i18n";
-import { shownStepLabel } from "utils/approvalStepLabel";
 import style from "./altBoard.module.scss";
 import {
   formatApproverLabel,
@@ -58,7 +57,7 @@ const ApprovalProgressBlock = ({
                 <span className={style.approvalStepIndex}>{index + 1}</span>
                 <div className={style.approvalStepBody}>
                   <div className={style.approvalStepMain}>
-                    <span className={style.approvalStepLabel}>{shownStepLabel(step.label)}</span>
+                    <span className={style.approvalStepLabel}>{step.label}</span>
                     {step.approver && (
                       <span className={style.approvalStepApprover}>
                         {formatApproverLabel(step.approver)}

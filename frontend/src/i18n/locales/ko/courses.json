@@ -1,0 +1,366 @@
+{
+  "c": {
+    "noSeason": "등록된 학기가 없습니다.",
+    "status": "상태",
+    "confirmed": "승인됨",
+    "notConfirmed": "미승인",
+    "confirming": "승인중",
+    "confirmTitle": "승인 상태",
+    "teacherId": "교사 ID",
+    "teacherName": "교사 이름",
+    "cantCancelConfirm": "수강신청한 학생이 있으면 승인을 취소할 수 없습니다.",
+    "grade": "학년",
+    "name": "이름",
+    "save": "저장",
+    "edit": "수정",
+    "delete": "삭제",
+    "cancel": "취소",
+    "ok": "확인",
+    "print": "인쇄",
+    "none": "없음",
+    "reset": "초기화",
+    "select": "선택",
+    "close": "닫기",
+    "all": "전체",
+    "confirmDelete": "정말 삭제하시겠습니까?",
+    "done": "완료되었습니다.",
+    "error": "에러가 발생했습니다.",
+    "course": "수업"
+  },
+  "meta": {
+    "classTitle": "수업명",
+    "classroom": "강의실",
+    "time": "시간",
+    "point": "학점",
+    "limit": "수강정원",
+    "countLimit": "수강/정원",
+    "owner": "개설자",
+    "teacher": "교사"
+  },
+  "listTab": {
+    "timetable": "시간표",
+    "enrolled": "수강 현황",
+    "created": "개설 수업",
+    "mentoring": "담당 수업",
+    "badgeTitle": "확인할 일이 있는 수업 {{n}}개(승인 대기·평가 중)"
+  },
+  "tab": {
+    "syllabus": "계획서",
+    "users": "사용자",
+    "evaluation": "평가",
+    "board": "보드"
+  },
+  "enroll": {
+    "noPermission": "수강신청 권한이 없습니다.",
+    "creditApplied": "신청 학점",
+    "creditMax": "최대",
+    "creditMin": "최소",
+    "title": "수강 신청",
+    "overMax": "최대 신청 학점({{max}})을 초과했습니다. 일부 수업을 취소해주세요.",
+    "viewAria": "수강신청 보기 설정",
+    "apply": "신청",
+    "dup": "중복",
+    "dupAlert": "중복된 시간표가 있습니다.",
+    "full": "마감",
+    "fullAlert": "정원이 다 찼습니다.",
+    "creditOver": "학점초과",
+    "creditOverAlert": "최대 신청 학점을 초과했습니다.",
+    "sending": "요청중",
+    "sendingDesc": "요청을 보내는 중입니다",
+    "waiting": "수강신청 대기 중입니다.",
+    "waitCount": "앞에 {{ahead}}명, 뒤에 {{behind}}명의 대기자가 있습니다.",
+    "waitNote": "재접속하시면 대기시간이 더 길어집니다.",
+    "canceled": "취소되었습니다.",
+    "cancelMany": "고른 {{n}}명의 수강을 취소할까요?\n써 둔 평가도 함께 지워집니다.",
+    "cancelOne": "'{{title}}' 수강을 취소할까요?\n써 둔 평가도 함께 지워집니다."
+  },
+  "filter": {
+    "all": "전체 {{n}}",
+    "available": "신청 가능 {{n}}",
+    "defaultAria": "수업 목록 보기 설정",
+    "enrolledAria": "수강 현황 보기 설정",
+    "createdAria": "개설 수업 보기 설정",
+    "mentoringAria": "담당 수업 보기 설정",
+    "listAria": "전체 목록 보기 설정"
+  },
+  "list": {
+    "title": "전체 목록"
+  },
+  "design": {
+    "noPermission": "수업 개설 권한이 없습니다."
+  },
+  "created": {
+    "toList": "목록으로 이동",
+    "crumb": "개설한 수업 목록 / {{pid}}"
+  },
+  "enrolled": {
+    "goMentoring": "담당 중인 수업입니다. 멘토링 페이지로 이동하시겠습니까?",
+    "noEval": "볼 수 있는 평가가 없습니다."
+  },
+  "evalChip": {
+    "none": "없음",
+    "waiting": "대기",
+    "inProgress": "평가중",
+    "done": "완료",
+    "title": "평가 {{label}}"
+  },
+  "mentoring": {
+    "draftFilled": "Alter 초안 {{n}}칸을 채웠습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.",
+    "draftNone": "Alter 초안을 넣을 빈 칸이 없었습니다. 이미 쓴 칸은 그대로 두었습니다.",
+    "evalCsvFile": "{{title}}_평가양식.csv",
+    "confirmDeleteWithEval": "정말 삭제하시겠습니까? 평가도 함께 삭제됩니다.",
+    "boardSettings": "보드 설정",
+    "noMatch": "조건에 맞는 학생이 없습니다."
+  },
+  "users": {
+    "uninvite": "초대 취소",
+    "notConfirmed": "수업이 승인되지 않아 학생을 초대할 수 없습니다.",
+    "noPermission": "수업 초대 권한이 없습니다.",
+    "roster": "명단",
+    "attendance": "출석부",
+    "myAttendance": "내 출석",
+    "summary": "모아보기",
+    "syncTitle": "보드 멤버를 현재 수강생과 동기화",
+    "syncing": "동기화 중...",
+    "sync": "수강생 동기화",
+    "invite": "초대",
+    "syncDone": "동기화 완료: {{added}}명 추가, {{removed}}명 제거"
+  },
+  "att": {
+    "confirmClear": "적어 둔 사유와 메모도 함께 지워집니다. 지울까요?",
+    "noDates": "시간표나 학기 기간이 없어 수업 날짜를 만들지 못했어요.",
+    "noDatesEdit": "시간표나 학기 기간이 없어 수업 날짜를 만들지 못했어요. 위 달력에서 날짜를 골라 출석을 적을 수 있어요.",
+    "noStudents": "아직 수강생이 없어요.",
+    "progress": "{{done}}/{{total}}명",
+    "saving": "저장 중…",
+    "saved": "저장됨",
+    "saveFailed": "저장하지 못했어요",
+    "statusCol": "출결",
+    "noteCol": "사유·메모 (메모는 교사만 보여요)",
+    "left": "<b>{{n}}명</b> 남았어요",
+    "markRest": "남은 {{n}}명 출석으로",
+    "prev": "이전 수업",
+    "next": "다음 수업",
+    "pickDate": "날짜 고르기",
+    "today": "오늘",
+    "otherDay": "다른 날",
+    "dl": {
+      "kind": {
+        "summary": {
+          "title": "학생별 합계표",
+          "desc": "학생마다 출석·지각·조퇴·결석 횟수와 출석률"
+        },
+        "dates": {
+          "title": "날짜별 전체 출석부",
+          "desc": "학생 × 수업 날짜 표, 종이 출석부 모양"
+        }
+      },
+      "fileSummary": "{{title}} 출석 합계 {{period}}",
+      "fileDates": "{{title}} 출석 날짜별 {{period}}",
+      "title": "출석 내려받기",
+      "what": "무엇을 받을까요",
+      "whichAria": "받을 표",
+      "period": "기간",
+      "file": "파일",
+      "formatAria": "파일 형식",
+      "excel": "엑셀",
+      "withNotes": "사유·메모도 넣기",
+      "getExcel": "엑셀 파일 받기",
+      "getCsv": "CSV 파일 받기",
+      "count": "수업 {{sessions}}번 · 학생 {{students}}명"
+    },
+    "note": {
+      "confirmClose": "적은 사유와 메모를 저장하지 않고 닫을까요?",
+      "aria": "{{name}} 사유 적기",
+      "reason": "사유",
+      "memo": "메모",
+      "teacherOnly": "교사만 보여요"
+    },
+    "period": {
+      "all": "학기 전체",
+      "month": "이번 달",
+      "custom": "기간 고르기",
+      "first": "처음",
+      "last": "끝",
+      "from": "시작일",
+      "to": "끝일"
+    },
+    "row": {
+      "pending": "아직 안 골랐어요",
+      "fix": "고치기",
+      "addReason": "+ 사유 적기",
+      "aria": "{{name}} 출결"
+    },
+    "sum": {
+      "download": "내려받기",
+      "times": "{{n}}번",
+      "people": "{{n}}명",
+      "avgRate": "평균 출석률",
+      "avgRateSub": "적은 수업 중 결석 아닌 비율",
+      "late": "지각",
+      "early": "조퇴",
+      "absent": "결석",
+      "shapeAria": "표 모양",
+      "byStudent": "학생별 합계",
+      "byDate": "날짜별 표",
+      "hintStudents": "출석률 낮은 순 · 학생을 누르면 날짜별 기록",
+      "legend": "○ 출석 △ 지각 ▽ 조퇴 ✕ 결석",
+      "noSessions": "이 기간에는 수업이 없어요.",
+      "noRecord": "아직 적은 출석 없음",
+      "allPresent": "모두 출석",
+      "missing": "미입력 {{n}}",
+      "noRecords": "적은 출석이 없어요.",
+      "rate": "출석률",
+      "sessions": "수업"
+    },
+    "mine": {
+      "none": "아직 적힌 출석이 없어요."
+    }
+  },
+  "bulk": {
+    "pickFirst": "초대할 학생을 선택해주세요.",
+    "unknownError": "알 수 없는 에러가 발생했습니다.",
+    "pickTitle": "초대할 학생 선택",
+    "invite": "초대하기",
+    "role": "역할",
+    "teacher": "선생님",
+    "student": "학생",
+    "group": "그룹",
+    "teacherId": "선생님 ID",
+    "teacherName": "선생님 이름",
+    "progressTitle": "수강생 초대",
+    "failed": "초대 실패한 학생이 있습니다."
+  },
+  "evalBar": {
+    "csvTemplate": "CSV 양식 다운로드",
+    "csvImport": "CSV 가져오기",
+    "boardImport": "활동에서 가져오기",
+    "searchPlaceholder": "이름, ID, 학년 검색",
+    "searchAria": "평가 학생 검색",
+    "columnsAria": "평가 항목 보기"
+  },
+  "imp": {
+    "noMapping": "(매핑 안 함)",
+    "pickForm": "양식을 선택해주세요.",
+    "noMapped": "평가 항목에 매핑된 필드가 없습니다.",
+    "done": "가져오기 완료",
+    "filled": "채움: {{n}}",
+    "kept": "기존 유지: {{n}}",
+    "noResponse": "응답 없음: {{n}}",
+    "noValue": "값 없음: {{n}}",
+    "unknownId": "알 수 없는 ID: {{n}}",
+    "unknownColumn": "알 수 없는 열: {{n}}",
+    "boardTitle": "활동에서 평가 가져오기",
+    "importing": "가져오는 중...",
+    "fillEmpty": "빈 칸만 채우기",
+    "boardDesc": "수업 보드 활동 양식의 제출 값을 평가 표의 <b>비어 있는 칸</b>에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다.",
+    "loadingForms": "양식 불러오는 중…",
+    "noForms": "가져올 수 있는 공개 양식이 없습니다.",
+    "formLabel": "활동 양식",
+    "noEditable": "교사 편집이 가능한 평가 항목이 없습니다.",
+    "noFields": "이 양식에 가져올 수 있는 필드가 없습니다.",
+    "formField": "양식 필드",
+    "evalItem": "평가 항목",
+    "previewLoading": "미리보기 계산 중…",
+    "willFill": "채울 칸(예상): {{n}}",
+    "willKeep": "기존 유지(예상): {{n}}",
+    "willNoResponse": "응답 없음(예상): {{n}}",
+    "willNoValue": "값 없음(예상): {{n}}",
+    "cantRead": "파일을 읽을 수 없습니다.",
+    "noRows": "유효한 행이 없습니다. 첫 행에 ID(또는 studentId) 열이 있는지 확인하세요.",
+    "pickCsv": "CSV 파일을 선택해주세요.",
+    "nothingToFill": "채울 빈 칸이 없습니다.",
+    "csvTitle": "CSV로 평가 가져오기",
+    "csvDesc": "CSV의 평가값을 <b>비어 있는 칸</b>에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다. ID 열로 학생을 매칭합니다.",
+    "chooseCsv": "CSV 파일 선택",
+    "chosen": "선택: {{name}}",
+    "matched": "매칭된 학생: {{n}}명",
+    "csvNoValue": "CSV 값 없음: {{n}}",
+    "unknownIds": "알 수 없는 ID ({{n}}):",
+    "ignored": "무시된 열: {{columns}}"
+  },
+  "boardPanel": {
+    "none": "이 수업에 연결된 보드가 없습니다.",
+    "hint": "보드를 만들면 활동·문서·채팅 탭이 추가됩니다.",
+    "creating": "생성 중...",
+    "create": "수업 보드 만들기"
+  },
+  "table": {
+    "fold": "접기",
+    "more": "더보기",
+    "searchOf": "{{name}} 검색",
+    "viewAll": "전체 보기",
+    "view10": "10개씩 보기",
+    "view50": "50개씩 보기",
+    "view100": "100개씩 보기",
+    "view200": "200개씩 보기",
+    "csv": "CSV로 다운로드",
+    "json": "JSON으로 다운로드",
+    "add": "추가"
+  },
+  "cover": {
+    "badType": "지원되지 않는 파일 형식입니다.",
+    "tooLarge": "크기가 5MB 이하인 사진만 등록할 수 있습니다.",
+    "upload": "파일 업로드",
+    "url": "URL 입력",
+    "imageUpload": "이미지 업로드",
+    "apply": "적용",
+    "placeholderColor": "플레이스홀더 색상",
+    "title": "커버 이미지 설정"
+  },
+  "view": {
+    "classroom": "강의실: {{v}}",
+    "time": "시간: {{v}}",
+    "point": "학점: {{v}}",
+    "limit": "수강정원: {{v}}",
+    "owner": "개설자: {{v}}",
+    "teacher": "교사: {{v}}",
+    "status": "상태: {{v}}",
+    "students": "수강생 목록"
+  },
+  "draft": {
+    "confirmPaste": "써 둔 내용을 불러온 강의계획서로 바꿀까요?",
+    "addTitle": "수업 개설",
+    "editTitle": "강의계획서 수정",
+    "load": "강의계획서 불러오기",
+    "author": "작성자",
+    "pickRoomTime": "강의실 및 시간 선택",
+    "needSubject": "교과목을 입력해주세요.",
+    "needTitle": "제목을 입력해주세요.",
+    "needTeacher": "교사를 선택해주세요.",
+    "needTime": "시간을 선택해주세요.",
+    "badPoint": "학점을 0 또는 양수로 입력해주세요.",
+    "badLimit": "수강정원을 0 또는 양수로 입력해주세요.",
+    "create": "생성",
+    "updated": "수정되었습니다.",
+    "warnTitle": "수강생이 있는 강의계획서를 수정하는 경우",
+    "warnSubject": "<b>교과목</b>을 변경하면 평가 정보가 변경될 수 있습니다.",
+    "warnTime": "<b>시간</b>을 변경할 수 없습니다.",
+    "warnLimit": "<b>수강 정원</b>을 수강생 수보다 작게 변경할 수 없습니다."
+  },
+  "room": {
+    "released": "{{classroom}}에서 이미 쓰는 시간이라 풀었어요: {{times}}",
+    "pick": "강의실 선택"
+  },
+  "mentorPopup": {
+    "title": "교사 선택"
+  },
+  "paste": {
+    "title": "복사할 강의계획서 선택",
+    "scopeAria": "강의계획서 범위",
+    "mine": "내 강의계획서",
+    "school": "학교 전체",
+    "year": "학년도",
+    "term": "학기",
+    "search": "수업명, 개설자, 교과목",
+    "subject": "교과목",
+    "ownerMe": "{{name}} (나)",
+    "me": "나"
+  },
+  "updatedEval": {
+    "title": "수정된 평가 항목",
+    "type": "유형",
+    "before": "수정 전",
+    "after": "수정 후"
+  }
+}

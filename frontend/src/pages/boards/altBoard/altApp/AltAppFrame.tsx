@@ -1,4 +1,3 @@
-import { messageFromResponse } from "hooks/_message";
 import { useEffect, useMemo, useRef, useState } from "react";
 import i18n from "i18n";
 import { io, Socket } from "socket.io-client";
@@ -49,7 +48,8 @@ const AltAppFrame = ({ html, formId, publicToken, user }: Props) => {
         });
         if (request.method !== "auth.getUser") setStatus(i18n.t("forms:app.frame.connected"));
       } catch (error) {
-        const message = messageFromResponse(error, error instanceof Error ? error.message : i18n.t("forms:app.frame.rejected"));
+        const responseMessage = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        const message = responseMessage || (error instanceof Error ? error.message : i18n.t("forms:app.frame.rejected"));
         setStatus(message);
         postToApp({
           type: ALT_APP_RESPONSE,

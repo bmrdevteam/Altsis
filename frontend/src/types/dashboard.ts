@@ -27,8 +27,6 @@ export type TTrafficStat = {
 };
 
 export type TStorageStat = {
-  /** 분류 키(utils/storageCategoryLabel.ts) */
-  key?: string;
   name: string;
   count: number;
   totalSize: number;

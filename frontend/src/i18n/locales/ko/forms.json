@@ -114,7 +114,10 @@
       "pointsUnit": "점",
       "answer": "정답",
       "multiHint": "체크박스/다중선택 — 옵션으로 정답 지정",
-      "manualHint": "수동 채점 (자동 채점 불가)"
+      "manualHint": "수동 채점 (자동 채점 불가)",
+      "checked": "체크함",
+      "unchecked": "체크 안 함",
+      "missingConfirm": "정답이 없는 문항이 있습니다: {{names}}\n이 문항은 채점하지 않습니다. 공개할까요?"
     },
     "assess": {
       "title": "평가 채점",
@@ -355,6 +358,7 @@
       "dayNotAllowed": "해당 요일은 선택할 수 없습니다.",
       "dateWindow": "현재 시간에 선택할 수 없는 날짜입니다.",
       "checkRequired": "필수 항목을 확인한 뒤 제출해 주세요.",
+      "checkCount": "빠진 항목 {{n}}개를 채운 뒤 제출해 주세요.",
       "fileTooLarge": "{{name}}: 파일 크기는 20MB 이하여야 합니다."
     },
     "alert": {
@@ -390,8 +394,8 @@
       "aria": "척도"
     },
     "counter": {
-      "unitMax": " / {{max}}명",
-      "unit": "명",
+      "unitMax": " / {{max}}건",
+      "unit": "건",
       "closed": "마감",
       "remain": "남은 자리 {{n}}",
       "aria": "모집 현황"
@@ -591,7 +595,9 @@
       "nothing": "가져올 데이터가 없습니다.",
       "imported": "{{n}}개 행을 가져왔습니다.",
       "download": "CSV 다운로드",
-      "upload": "CSV 업로드"
+      "upload": "CSV 업로드",
+      "confirmImport": "응답 {{n}}개를 가져올까요?{{miss}}",
+      "unmatched": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}"
     },
     "input": {
       "docResponse": "응답 문서를 편집하세요."

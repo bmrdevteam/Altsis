@@ -166,7 +166,10 @@
       "days": "마감 {{count}}일 남음",
       "hours": "마감 {{count}}시간 남음",
       "minutes": "마감 {{count}}분 남음"
-    }
+    },
+    "full": "정원 마감",
+    "loadFailed": "활동을 불러오지 못했습니다.",
+    "retry": "다시 시도"
   },
   "docs": {
     "leaveCompose": "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?",
@@ -399,7 +402,8 @@
     "add": "추가",
     "linkHint": "웹 페이지의 제목과 설명이 자동으로 가져와집니다.",
     "addYoutube": "YouTube 추가",
-    "youtubeHint": "YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)"
+    "youtubeHint": "YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)",
+    "notMember": "보드 멤버 아님"
   },
   "postView": {
     "deleteNeedsDraft": "공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다.",

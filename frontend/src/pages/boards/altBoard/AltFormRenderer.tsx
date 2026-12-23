@@ -125,7 +125,6 @@ import MultiSelectField from "./MultiSelectField";
 import { FormImageAnswerField } from "./FormImageAnswer";
 import { FormLocationAnswerField } from "./FormLocationAnswer";
 import { isSpecialAnswerFilled } from "./formSpecialAnswer";
-import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   dupValueFilled,
   freeDupChoiceHint,
@@ -2630,7 +2629,7 @@ const AltFormRenderer = ({
                   <div key={row.key} className={style.userSelectContainer}>
                     <div className={style.approvalPickRow}>
                       <span className={style.approvalPickLabel}>
-                        {shownStepLabel(row.label)}
+                        {row.label}
                       </span>
                       <SettingsHint text={t("renderer.approval.fixedHint")} />
                     </div>
@@ -2651,7 +2650,7 @@ const AltFormRenderer = ({
                 <div key={row.key} className={style.userSelectContainer}>
                   <div className={style.approvalPickRow}>
                     <span className={style.approvalPickLabel}>
-                      {t("renderer.approval.pickApprover", { step: shownStepLabel(row.label) })}
+                      {t("renderer.approval.pickApprover", { step: row.label })}
                     </span>
                     <SettingsHint text={t("renderer.approval.pickStepHint")} />
                   </div>
@@ -2673,7 +2672,7 @@ const AltFormRenderer = ({
                       <ApprovalUserSearchInput
                         candidates={pickSearchUsers}
                         disabled={disabled}
-                        ariaLabel={t("builder.approval.searchAria", { step: shownStepLabel(row.label) })}
+                        ariaLabel={t("builder.approval.searchAria", { step: row.label })}
                         onPick={(u) => {
                           const next = {
                             ...currentPicks,

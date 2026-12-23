@@ -15,7 +15,6 @@ import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
-import { shownStepLabel } from "utils/approvalStepLabel";
 import { TApprovalLine } from "types/altForm";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import { fileAnswerLabel } from "./formDocLink";
@@ -91,7 +90,7 @@ const pendingMatchesKeyword = (item: PendingItem, keyword: string) => {
     pendingItemCardTitle(item).toLowerCase().includes(kw) ||
     (item.respondentName || "").toLowerCase().includes(kw) ||
     (item.respondentId || "").toLowerCase().includes(kw) ||
-    (item.stepLabel || "").toLowerCase().includes(kw) || shownStepLabel(item.stepLabel).toLowerCase().includes(kw) ||
+    (item.stepLabel || "").toLowerCase().includes(kw) ||
     (item.fieldLabel || "").toLowerCase().includes(kw) ||
     (item.currentApproverName || "").toLowerCase().includes(kw) ||
     (item.currentApproverId || "").toLowerCase().includes(kw)
@@ -501,7 +500,7 @@ const PendingApprovalsPanel = ({
                         <span
                           className={`${style.formCardBadge} ${style.badgeApproval}`}
                         >
-                          {shownStepLabel(item.stepLabel) || item.fieldLabel}
+                          {item.stepLabel || item.fieldLabel}
                         </span>
                         {item.respondentName && (
                           <span>
@@ -569,7 +568,7 @@ const PendingApprovalsPanel = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {t("approvalView.waitingStep", { step: shownStepLabel(item.stepLabel) })}
+                            {t("approvalView.waitingStep", { step: item.stepLabel })}
                           </span>
                         )}
                         {item.currentApproverName && (
@@ -611,7 +610,7 @@ const PendingApprovalsPanel = ({
           title={`${pendingItemCardTitle(active)} · ${
             isReadonly
               ? t("approvalView.progress")
-              : shownStepLabel(active.stepLabel) || t("approvalView.approve")
+              : active.stepLabel || t("approvalView.approve")
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActive(null);
@@ -676,11 +675,13 @@ const PendingApprovalsPanel = ({
                 >
                   {isReadonly
                     ? t("approvalView.progress")
-                    : shownStepLabel(active.stepLabel) || active.fieldLabel || t("approvalView.approve")}
+                    : active.stepLabel || active.fieldLabel || t("approvalView.approve")}
                 </span>
                 {isReadonly && active.stepLabel && (
-                  <span className={`${style.formCardBadge} ${style.badgeApproval}`}>
-                    {t("approvalView.waitingStep", { step: shownStepLabel(active.stepLabel) })}
+                  <span
+                    className={`${style.formCardBadge} ${style.badgeApproval}`}
+                  >
+                    {t("approvalView.waitingStep", { step: active.stepLabel })}
                   </span>
                 )}
               </div>
