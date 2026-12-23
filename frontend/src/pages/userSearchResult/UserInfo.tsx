@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { profileSrc } from "utils/avatarFallback";
 import style from "style/pages/userSearchResult/userInfo.module.scss";
 
@@ -5,11 +6,13 @@ type Props = {
   user: any;
 };
 
-const roleInKorean = new Map<string, string>();
-roleInKorean.set("student", "학생");
-roleInKorean.set("teacher", "교사");
-roleInKorean.set("parents", "학부모");
-roleInKorean.set("admin", "관리자");
+const ROLE_KEYS = {
+  student: "pages:userSearchResult.role.student",
+  teacher: "pages:userSearchResult.role.teacher",
+  parents: "pages:userSearchResult.role.parents",
+  admin: "pages:userSearchResult.role.admin",
+} as const;
+const roleName = (role: string) => (role in ROLE_KEYS ? i18n.t(ROLE_KEYS[role as keyof typeof ROLE_KEYS]) : undefined);
 
 const UserInfo = (props: Props) => {
   const { user } = props;
@@ -45,7 +48,7 @@ const UserInfo = (props: Props) => {
               )}
               {user.teacherName && (
                 <span className={style.user_role}>
-                  교사 {user.teacherName} 담당 학생
+                  {i18n.t("pages:userSearchResult.studentOf", { name: user.teacherName })}
                 </span>
               )}
             </>
@@ -55,7 +58,7 @@ const UserInfo = (props: Props) => {
                 <span className={style.user_school}>{user.schoolName}</span>
               )}
               <span className={style.user_role}>
-                {roleInKorean.get(user.role)}
+                {roleName(user.role)}
               </span>
             </>
           )}
