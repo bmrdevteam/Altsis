@@ -537,5 +537,131 @@
     "searchAria": "{{n}}번째 사람 검색",
     "removeStepAria": "{{n}}번째 단계 삭제",
     "addStep": "+ 단계"
+  },
+  "sheet": {
+    "confirm": {
+      "deleteChat": "이 대화를 삭제할까요? 삭제하면 기록에서 다시 볼 수 없습니다."
+    },
+    "cell": {
+      "pending": "대기",
+      "approved": "승인",
+      "rejected": "반려"
+    },
+    "search": {
+      "default": "키워드 검색 (응답자, 내용)",
+      "fields": "키워드 검색 ({{labels}} 등)"
+    },
+    "col": {
+      "item": "항목",
+      "submittedAt": "제출일",
+      "formTitle": "활동 제목",
+      "respondent": "응답자",
+      "score": "점수",
+      "assessment": "평가",
+      "owner": "(관리자)"
+    },
+    "print": {
+      "pickDocs": "인쇄할 문서를 선택하세요.",
+      "confirmDocs": "선택한 문서 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "none": "인쇄할 응답이 없습니다.",
+      "confirmRows": "필터된 응답 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "one": "인쇄",
+      "batch": "일괄 인쇄"
+    },
+    "assess": {
+      "finalizedAlert": "평가가 확정되었습니다. 학생이 결과를 볼 수 있습니다.",
+      "unfinalizedAlert": "확정이 취소되었습니다. 학생에게는 결과가 숨겨집니다.",
+      "savedAlert": "채점이 저장되었습니다. (초안 — 학생에게 아직 공개되지 않습니다)",
+      "finalized": "확정",
+      "pending": "채점 대기"
+    },
+    "approval": {
+      "cancelConfirm": "승인을 취소하면 결재가 방금 승인한 단계로 돌아갑니다.",
+      "final": "최종 승인",
+      "rejected": "반려",
+      "waitingStep": "{{step}} 대기",
+      "waiting": "대기",
+      "cancel": "승인취소",
+      "reason": "사유 (선택)",
+      "approve": "승인",
+      "reject": "반려"
+    },
+    "csv": {
+      "empty": "CSV 파일에 데이터가 없습니다.",
+      "nothing": "가져올 데이터가 없습니다.",
+      "imported": "{{n}}개 행을 가져왔습니다.",
+      "download": "CSV 다운로드",
+      "upload": "CSV 업로드",
+      "confirmImport": "응답 {{n}}개를 가져올까요?",
+      "unmatched": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}"
+    },
+    "input": {
+      "docResponse": "응답 문서를 편집하세요."
+    },
+    "rating": {
+      "aria": "{{n}} / {{max}}점"
+    },
+    "list": {
+      "title": "기록",
+      "needForm": "양식을 먼저 생성해주세요.",
+      "nonePublic": "공개된 기록이 없습니다.",
+      "shared": "공유 <b>{{n}}</b>",
+      "total": "총 응답 <b>{{n}}</b>",
+      "emptyFiltered": "조건에 맞는 기록이 없습니다.",
+      "empty": "기록이 없습니다.",
+      "open": "기록 열기",
+      "itemCount": "{{n}}개 항목",
+      "responses": "응답 {{n}}건",
+      "submitters": "제출 {{n}}명",
+      "sharedBadge": "공유"
+    },
+    "view": {
+      "table": "테이블 보기",
+      "tableUnread": "테이블 보기, 미확인 응답 {{n}}건",
+      "doc": "문서 보기",
+      "timetable": "시간표 보기",
+      "aiChat": "AI 대화 보기",
+      "summary": "요약 보기",
+      "approval": "결재 보기",
+      "mode": "보기 모드"
+    },
+    "copyLink": "링크 복사",
+    "summary": {
+      "submitted": "{{n}}명 제출",
+      "ofTotal": " (전체 {{n}}명)",
+      "rows": " · {{n}}개 응답"
+    },
+    "loading": "로딩 중...",
+    "header": {
+      "list": "목록"
+    },
+    "more": "더보기",
+    "addRow": "행 추가",
+    "sort": {
+      "label": "정렬",
+      "none": "없음",
+      "desc": "내림차순",
+      "asc": "오름차순"
+    },
+    "fallback": {
+      "aiChat": "AI 대화",
+      "approval": "결재",
+      "summary": "요약"
+    },
+    "empty": "아직 응답이 없습니다.",
+    "doc": {
+      "loading": "문서를 불러오는 중...",
+      "none": "표시할 응답이 없습니다."
+    },
+    "close": "닫기",
+    "delete": {
+      "title": "응답 삭제",
+      "confirm": "<b>{{name}}</b>님의 응답을 삭제하시겠습니까?",
+      "note": "이 작업은 되돌릴 수 없습니다."
+    },
+    "chat": {
+      "deleting": "삭제 중",
+      "delete": "대화 삭제"
+    }
   }
 }

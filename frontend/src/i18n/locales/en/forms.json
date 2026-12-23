@@ -537,5 +537,131 @@
     "searchAria": "Search person {{n}}",
     "removeStepAria": "Remove step {{n}}",
     "addStep": "+ Step"
+  },
+  "sheet": {
+    "confirm": {
+      "deleteChat": "Delete this chat? It can no longer be viewed in the records."
+    },
+    "cell": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "search": {
+      "default": "Search (respondent, content)",
+      "fields": "Search ({{labels}}, etc.)"
+    },
+    "col": {
+      "item": "Item",
+      "submittedAt": "Submitted",
+      "formTitle": "Activity title",
+      "respondent": "Respondent",
+      "score": "Score",
+      "assessment": "Assessment",
+      "owner": "(admin)"
+    },
+    "print": {
+      "pickDocs": "Select documents to print.",
+      "confirmDocs": "Print the {{n}} selected documents in one batch. Continue?",
+      "none": "No responses to print.",
+      "confirmRows": "Print the {{n}} filtered responses in one batch. Continue?",
+      "one": "Print",
+      "batch": "Batch print"
+    },
+    "assess": {
+      "finalizedAlert": "Grading confirmed. The student can now see the result.",
+      "unfinalizedAlert": "Confirmation cancelled. The result is hidden from the student.",
+      "savedAlert": "Grading saved. (Draft — not yet visible to the student)",
+      "finalized": "Confirmed",
+      "pending": "To grade"
+    },
+    "approval": {
+      "cancelConfirm": "Cancelling returns the approval to the step you just approved.",
+      "final": "Fully approved",
+      "rejected": "Rejected",
+      "waitingStep": "Waiting: {{step}}",
+      "waiting": "Waiting",
+      "cancel": "Cancel approval",
+      "reason": "Reason (optional)",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "csv": {
+      "empty": "The CSV file has no data.",
+      "nothing": "Nothing to import.",
+      "imported": "Imported {{n}} rows.",
+      "download": "Download CSV",
+      "upload": "Upload CSV",
+      "confirmImport": "Import {{n}} responses?",
+      "unmatched": "\n{{n}} IDs did not match a respondent (imported without one): {{ids}}"
+    },
+    "input": {
+      "docResponse": "Edit the response document."
+    },
+    "rating": {
+      "aria": "{{n}} of {{max}}"
+    },
+    "list": {
+      "title": "Records",
+      "needForm": "Create a form first.",
+      "nonePublic": "No shared records.",
+      "shared": "Shared <b>{{n}}</b>",
+      "total": "Responses <b>{{n}}</b>",
+      "emptyFiltered": "No records match.",
+      "empty": "No records.",
+      "open": "Open records",
+      "itemCount": "{{n}} items",
+      "responses": "{{n}} responses",
+      "submitters": "{{n}} submitted",
+      "sharedBadge": "Shared"
+    },
+    "view": {
+      "table": "Table view",
+      "tableUnread": "Table view, {{n}} unread",
+      "doc": "Document view",
+      "timetable": "Timetable view",
+      "aiChat": "AI chat view",
+      "summary": "Summary view",
+      "approval": "Approval view",
+      "mode": "View mode"
+    },
+    "copyLink": "Copy link",
+    "summary": {
+      "submitted": "{{n}} submitted",
+      "ofTotal": " (of {{n}})",
+      "rows": " · {{n}} responses"
+    },
+    "loading": "Loading...",
+    "header": {
+      "list": "List"
+    },
+    "more": "More",
+    "addRow": "Add row",
+    "sort": {
+      "label": "Sort",
+      "none": "None",
+      "desc": "Descending",
+      "asc": "Ascending"
+    },
+    "fallback": {
+      "aiChat": "AI chat",
+      "approval": "Approval",
+      "summary": "Summary"
+    },
+    "empty": "No responses yet.",
+    "doc": {
+      "loading": "Loading document...",
+      "none": "No responses to show."
+    },
+    "close": "Close",
+    "delete": {
+      "title": "Delete response",
+      "confirm": "Delete <b>{{name}}</b>'s response?",
+      "note": "This cannot be undone."
+    },
+    "chat": {
+      "deleting": "Deleting",
+      "delete": "Delete chat"
+    }
   }
 }
