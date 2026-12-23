@@ -1,0 +1,104 @@
+{
+  "cat": {
+    "classInvitation": "Course invitation",
+    "classCancellation": "Course cancellation",
+    "classApproval": "Course approval",
+    "classApprovalCancel": "Course approval canceled",
+    "board": "Board",
+    "approval": "Approval",
+    "circulation": "Circulation",
+    "document": "Document",
+    "schedule": "Schedule",
+    "reminder": "Reminder"
+  },
+  "class": {
+    "invited": {
+      "title": "You were invited to {{classTitle}}",
+      "description": "{{userName}} invited you to {{classTitle}}."
+    },
+    "inviteCancelled": {
+      "title": "Your invitation to {{classTitle}} was canceled",
+      "description": "{{userName}} canceled your invitation to {{classTitle}}."
+    },
+    "approved": {
+      "title": "{{classTitle}} was approved",
+      "description": "{{userName}} approved {{classTitle}}."
+    },
+    "approvalCancelled": {
+      "title": "Approval of {{classTitle}} was canceled",
+      "description": "{{userName}} canceled the approval of {{classTitle}}."
+    }
+  },
+  "post": {
+    "new": {
+      "title": "[New post] {{title}}",
+      "description": "A new post was added to {{boardName}}."
+    }
+  },
+  "board": {
+    "invited": {
+      "title": "You were invited to the board {{boardName}}",
+      "description": "{{userName}} invited you to the board \"{{boardName}}\"."
+    }
+  },
+  "approval": {
+    "title": {
+      "request": "{{head}} · Approval requested",
+      "circulation": "{{head}} · Circulation",
+      "approved": "{{head}} · Approved",
+      "rejected": "{{head}} · Rejected",
+      "approvalReopened": "{{head}} · Final approval canceled",
+      "requestWithdrawn": "{{head}} · Approval request withdrawn",
+      "stepApproved": "{{head}} · \"{{step}}\" approved",
+      "stepApprovedNth": "{{head}} · Approval step {{n}} approved",
+      "stepApprovedDefault": "{{head}} · Previous step approved",
+      "stepCancelled": "{{head}} · \"{{step}}\" approval canceled",
+      "stepCancelledNth": "{{head}} · Approval step {{n}} canceled",
+      "stepCancelledDefault": "{{head}} · Previous step approval canceled"
+    },
+    "desc": {
+      "requestedBy": "{{userName}} requested your approval for \"{{step}}\".",
+      "requestedByNth": "{{userName}} requested your approval (approval step {{n}}).",
+      "circulated": "{{userName}} circulated a document to you.",
+      "nextWaiting": "Next: waiting for \"{{step}}\"",
+      "nextWaitingNth": "Next: waiting for approval step {{n}}",
+      "nextWaitingDefault": "Next: waiting for the next approval",
+      "needed": "Your approval is needed for \"{{step}}\".",
+      "neededNth": "Your approval is needed (approval step {{n}}).",
+      "neededDefault": "Your approval is needed.",
+      "returned": "The approval went back to \"{{step}}\".",
+      "returnedNth": "The approval went back to approval step {{n}}.",
+      "returnedDefault": "The approval went back to the previous step.",
+      "withdrawn": "The approval request for \"{{step}}\" was withdrawn.",
+      "withdrawnNth": "The request for approval step {{n}} was withdrawn.",
+      "withdrawnDefault": "The next approval request was withdrawn."
+    }
+  },
+  "form": {
+    "reminder": {
+      "title": "{{formTitle}} - Response requested",
+      "description": "You have a form you haven't responded to yet."
+    }
+  },
+  "doc": {
+    "request": {
+      "title": "Approval requested to issue {{formTitle}} for {{userName}}",
+      "titleNoName": "Approval requested to issue {{formTitle}}"
+    }
+  },
+  "schedule": {
+    "start": {
+      "title": "[Starting now] {{title}}",
+      "description": "The event has started."
+    },
+    "reminder": {
+      "title": "[In {{minutes}} min] {{title}}"
+    }
+  },
+  "alter": {
+    "run": {
+      "title": "Scheduled run",
+      "readStudents": "This run read student information, so check the result in the Alter conversation."
+    }
+  }
+}

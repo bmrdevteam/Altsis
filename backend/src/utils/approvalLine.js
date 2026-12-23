@@ -856,7 +856,7 @@ export function applyApprovalCancel(value, field, userId) {
 
 const TITLE_SNIPPET_MAX = 40;
 
-function sanitizeTitleSnippet(value) {
+export function sanitizeTitleSnippet(value) {
   const cleaned = String(value ?? "")
     .replace(/\s+/g, " ")
     .trim();
