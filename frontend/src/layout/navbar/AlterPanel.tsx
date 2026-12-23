@@ -2995,7 +2995,7 @@ const AlterPanel = ({ onClose }: Props) => {
           }
           return {
             ...msg,
-            content: data.message || msg.content,
+            content: data.message || msg.content, ...(data.message ? { contentSay: data.said } : {}),
             draft: data.draft || msg.draft,
             review: data.review || msg.review,
             images: data.images?.length ? data.images : msg.images,

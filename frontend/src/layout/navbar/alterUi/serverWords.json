@@ -139,6 +139,12 @@
     "없는 도구입니다.": "noSuchTool",
     "도구를 실행하지 못했습니다.": "toolFailed"
   },
+  "setupCount": [
+    { "prefix": "항목 ", "suffix": "", "key": "itemCount" },
+    { "prefix": "학생 ", "suffix": "", "key": "studentCount" },
+    { "prefix": "지침 ", "suffix": "", "key": "guidelineCount" },
+    { "prefix": "지난 응답 ", "suffix": "건", "key": "pastResponseCount" }
+  ],
   "setupWord": {
     "검색 준비": "titleSearch",
     "수업 계획 초안": "titleSyllabus",

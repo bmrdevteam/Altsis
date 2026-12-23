@@ -20,6 +20,7 @@ import { chars, chooseReadablePost, ID_RE, idText, loadComments, oneLine, postPa
 import { callController } from "../lib/controllerCall.js";
 import { targetError } from "../lib/targets.js";
 import { isLive, readComment } from "../lib/savedRead.js";
+import { say } from "../../core/say.js";
 
 const CONTENT_MAX = 2000;
 
@@ -169,7 +170,7 @@ export default defineTool({
     });
     const id = idText(made?.comment);
     return {
-      summary: `「${post.title}」에 ${data.replyTo ? "답글을" : "댓글을"} 달았습니다.`,
+      summary: say(data.replyTo ? "say.result.replied" : "say.result.commented", { title: post.title }).text,
       links,
       refresh: "boards",
       ...(id ? { expect: { id, content: data.content } } : {}),

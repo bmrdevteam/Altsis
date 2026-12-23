@@ -8,7 +8,8 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SAYINGS } from "../../core/sayings.js";
-import { cleanSay, saidOf, say, sayAs, sayField } from "../../core/say.js";
+import { cleanSay, cleanSayList, saidOf, savedSay, say, sayAs, sayField } from "../../core/say.js";
+import { confirmationReply } from "../../skills/confirmationReply.js";
 import { cardDetails, publicConfirmation } from "../../core/confirmation.js";
 import { createThinkingLog, thinkingField, withSaid } from "../../core/thinkingSteps.js";
 
@@ -47,6 +48,20 @@ describe("say: 글은 그대로, 종류와 값은 옆에", () => {
     expect(saidOf("수업 3개쯤")).toBeUndefined();
     expect(() => say("say.none")).toThrow();
     expect(sayAs("내 일정 추가 2건", "say.title.batch", { n: 2 })).toEqual({ text: "내 일정 추가 2건", i18n: { key: "say.title.batch", params: { n: 2 } } });
+  });
+
+  test("저장 결과 글: 도구가 종류를 준 글은 그 종류, 아니면 도구 이름의 일반 문구(글은 그대로)", () => {
+    const edited = say("say.result.postEdited", { title: "소풍 안내" });
+    expect(edited.text).toBe("「소풍 안내」 글을 고쳤습니다.");
+    expect(savedSay(edited.text, "write_post")).toEqual({ key: "say.result.postEdited", params: { title: "소풍 안내" } });
+    const added = sayAs("개인 일정 「회의」 (12월 24일 (목) 15:00)을 추가했습니다.", "say.result.personalEventAdded", { title: "회의" });
+    expect(savedSay(added.text, "create_calendar_event")).toEqual({ key: "say.result.personalEventAdded", params: { title: "회의" } });
+    expect(savedSay("도구가 지은 다른 문장입니다.", "manage_form")).toEqual({ key: "say.result.saved", params: { tool: "manage_form" } });
+    expect(savedSay("", "manage_form", false)).toEqual({ key: "say.result.itemFailed", params: { tool: "manage_form" } });
+    expect(cleanSayList([edited.i18n, null, { key: "!" }])).toEqual([edited.i18n]);
+    expect(cleanSayList([])).toBeUndefined();
+    expect(confirmationReply({ text: edited.text, said: [edited.i18n], applied: true })).toMatchObject({ message: edited.text, said: [edited.i18n] });
+    expect(confirmationReply({ text: "x" }).said).toBeUndefined();
   });
 
   test("내보내는 칸은 키 모양과 글자·수 값만 남긴다", () => {
