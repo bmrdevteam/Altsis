@@ -2,6 +2,7 @@
  * 선생님 예약 실행. 학생은 만들 수 없다.
  */
 
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
@@ -62,8 +63,7 @@ const emptyForm = () => ({
   calendarScope: "",
 });
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const RoutineSettings = () => {
   const { currentSeason, currentRegistration, currentSchool } = useAuth();

@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { periodBackwards, periodBackwardsMessage } from "utils/seasonPeriod";
 import Button from "components/button/Button";
@@ -314,7 +315,7 @@ function Basic(props: Props) {
                         props.setIsLoading(true);
                       })
                       .catch((err) => {
-                        alert(err.response.data.message);
+                        alert(messageFromResponse(err));
                       });
                   }
                 } else {
@@ -326,7 +327,7 @@ function Basic(props: Props) {
                         props.setIsLoading(true);
                       })
                       .catch((err) => {
-                        alert(err.response.data.message);
+                        alert(messageFromResponse(err));
                       });
                   }
                 }
@@ -351,7 +352,7 @@ function Basic(props: Props) {
                       props.setIsLoading(true);
                     })
                     .catch((err) => {
-                      alert(err.response.data.message);
+                      alert(messageFromResponse(err));
                     });
                 }
               }}

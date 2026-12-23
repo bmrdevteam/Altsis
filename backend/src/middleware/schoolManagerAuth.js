@@ -7,6 +7,7 @@ import {
 } from "../models/index.js";
 import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 실패 시 403을 보내고 true.
@@ -60,7 +61,7 @@ export const requireSeasonSchoolManager = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -83,7 +84,7 @@ export const requireSeasonSchoolManagerFromBody = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -102,7 +103,7 @@ export const requireFormSchoolManager = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -120,7 +121,7 @@ export const requireRegistrationSchoolManager = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -142,7 +143,7 @@ export const requireRegistrationCreateSchoolManager = async (
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -172,7 +173,7 @@ export const requireRegistrationCopySchoolManager = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -197,6 +198,6 @@ export const requirePostBoardSchoolManager = async (req, res, next) => {
     }
     next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
