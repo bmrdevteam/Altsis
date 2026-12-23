@@ -27,6 +27,7 @@
  *
  */
 
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useState, useEffect, useRef } from "react";
 
@@ -215,7 +216,7 @@ function Add(props: Props) {
           setSchoolList(schools);
         })
         .then(() => setIsLoadingSchools(false))
-        .catch((err: any) => alert(err.response?.data?.message || "Failed to load schools"));
+        .catch((err: any) => alert(messageFromResponse(err, "Failed to load schools")));
     }
   }, [isLoadingSchools]);
 

@@ -2,6 +2,7 @@
  * 설정 「AI 앱 연결」의 연결된 앱: Claude·ChatGPT 같은 앱에서 Altsis 로그인으로 연결한 목록과 끊기.
  * 토큰은 화면에 오지 않는다. 끊으면 그 앱의 접근·리프레시 토큰이 함께 끊긴다.
  */
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -9,8 +10,7 @@ import useOAuthAppsAPI from "hooks/useOAuthAppsAPI";
 import { TAlterOAuthApp } from "types/alterOAuthApps";
 import { oauthAppMeta, oauthAppStatus } from "./mcpSettingsModel";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const OAuthAppsSection = ({ endpoint }: { endpoint: string }) => {
   const { ROAuthApps, DOAuthApp } = useOAuthAppsAPI();

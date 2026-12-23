@@ -1,3 +1,4 @@
+import { messageFromResponse } from "hooks/_message";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
@@ -35,8 +36,7 @@ const TEMPLATES = [
 
 const POLICIES = ["submission", "shared", "dashboard"] as const;
 
-const messageOf = (error: unknown, fallback: string) =>
-  (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+const messageOf = messageFromResponse;
 
 const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
   const { t } = useTranslation("forms");
