@@ -2,6 +2,7 @@ import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
 import _ from "lodash";
+import useLeaveGuard from "hooks/useLeaveGuard";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -47,6 +48,7 @@ const One = (props: Props) => {
   const [updatingRatio, setUpdatingRatio] = useState<number>(0);
   const [updatingLogs, setUpdatingLogs] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState<boolean>(false);
+  useLeaveGuard(() => !!props.editable && !_.isEqual(archiveDataRef.current, initialArchiveDataRef.current)); // 저장 전에 떠나면 묻는다(#2547)
 
   useEffect(() => {
     if (isLoading && currentRegistration && pid) {

@@ -223,7 +223,7 @@ const CoursePid = (props: Props) => {
             <Callout
               style={{ marginBottom: "24px" }}
               type={"warning"}
-              title={"수강생이 있는 강의계획서의 수정하는 경우"}
+              title={"수강생이 있는 강의계획서를 수정하는 경우"}
               child={
                 <ol>
                   <li>

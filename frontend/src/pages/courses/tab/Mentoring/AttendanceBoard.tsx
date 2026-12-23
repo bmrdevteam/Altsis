@@ -9,6 +9,7 @@ import useAttendanceAPI from "hooks/useAttendanceAPI";
 import Loading from "components/loading/Loading";
 import {
   TAttendance,
+  TAttendanceBook,
   TAttendanceReason,
   TAttendanceStatus,
   TAttendanceStudent,
@@ -42,6 +43,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
   const [isLoading, setIsLoading] = useState(true);
   const [canEdit, setCanEdit] = useState(false);
   const [sessions, setSessions] = useState<string[]>([]);
+  const [period, setPeriod] = useState<TAttendanceBook["period"]>(null);
   const [extraDates, setExtraDates] = useState<string[]>([]);
   const [records, setRecords] = useState<Record<string, TAttendance>>({});
   const [selectedDate, setSelectedDate] = useState("");
@@ -64,6 +66,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
         }
         setCanEdit(book.canEdit);
         setSessions(book.sessions);
+        setPeriod(book.period ?? null);
         setRecords(map);
         setSelectedDate(
           pickDefaultSession(
@@ -186,7 +189,10 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
 
   const onPickStatus = (student: string, status: TAttendanceStatus) => {
     const current = records[keyOf(student, selectedDate)];
-    save(student, { status: current?.status === status ? null : status });
+    const clearing = current?.status === status;
+    // 같은 상태를 다시 누르면 그 칸을 지운다. 적어 둔 사유·메모가 있으면 함께 지워지니 먼저 묻는다(#2557).
+    if (clearing && (current?.reason || current?.memo) && !window.confirm("적어 둔 사유와 메모도 함께 지워집니다. 지울까요?")) return;
+    save(student, { status: clearing ? null : status });
   };
 
   const onMarkAll = () => {
@@ -228,6 +234,7 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
         today={todayString()}
         datesWithRecords={datesWithRecords}
         canAddDate={canEdit}
+        period={period}
         onSelect={setSelectedDate}
         onAddDate={onAddDate}
       />

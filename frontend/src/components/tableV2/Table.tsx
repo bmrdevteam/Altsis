@@ -10,7 +10,8 @@ import React, {
 } from "react";
 import style from "./table.module.scss";
 import { cellInkStyle } from "./cellInk";
-import _, { add, isArray, isBoolean, isNumber } from "lodash";
+import { isArray, isBoolean, isNumber } from "lodash";
+import { sortRowsBy } from "./naturalSort";
 import Svg from "assets/svg/Svg";
 import {
   dateFormat,
@@ -242,7 +243,7 @@ const Table = (props: Props) => {
         return text.includes(viewSearch);
       });
     } else if (!viewSearch) {
-      result = _.sortBy(viewData, viewOrderBy);
+      result = sortRowsBy(viewData, viewOrderBy);
     } else {
       result = viewData.filter((val) => {
         const param = val[viewOrderBy];
@@ -261,7 +262,7 @@ const Table = (props: Props) => {
         }
         return false;
       });
-      result = _.sortBy(result, viewOrderBy);
+      result = sortRowsBy(result, viewOrderBy);
     }
 
     if (viewOrder === "asc") result = [...result].reverse();
@@ -760,9 +761,7 @@ const Table = (props: Props) => {
                       }}
                       className={style.item_container}
                       key={index}
-                      onClick={() => {
-                        handleHeaderOnClick(val);
-                      }}
+                      onClick={() => handleHeaderOnClick(val)}
                     >
                       <div className={style.item}>
                         <span className={style.icon}>

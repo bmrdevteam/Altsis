@@ -32,13 +32,19 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
   const [reason, setReason] = useState<TAttendanceReason>(record.reason);
   const [memo, setMemo] = useState(record.memo);
 
+  // 고친 것이 있으면 Esc·바깥 누르기로 닫기 전에 묻는다(#2557). × 단추도 같다.
+  const dirty = status !== record.status || reason !== record.reason || memo.trim() !== (record.memo || "").trim();
+  const closeAsking = () => {
+    if (dirty && !window.confirm("적은 사유와 메모를 저장하지 않고 닫을까요?")) return;
+    onClose();
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeAsking();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
 
   const onSubmit = () => {
     onSave({
@@ -55,7 +61,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
         type="button"
         className={style.sheetDim}
         aria-label="닫기"
-        onClick={onClose}
+        onClick={closeAsking}
       />
       <div
         className={style.sheet}
@@ -71,7 +77,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
             type="button"
             className={style.sheetClose}
             aria-label="닫기"
-            onClick={onClose}
+            onClick={closeAsking}
           >
             ×
           </button>
