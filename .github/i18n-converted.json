@@ -21,7 +21,8 @@
     "frontend/src/pages/boards/altBoard/AltFormBuilder.tsx",
     "frontend/src/pages/boards/altBoard/formFieldLabel.ts",
     "frontend/src/pages/boards/altBoard/formBuilderPresets.ts",
-    "frontend/src/pages/boards/altBoard/AltFormRenderer.tsx"
+    "frontend/src/pages/boards/altBoard/AltFormRenderer.tsx",
+    "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
