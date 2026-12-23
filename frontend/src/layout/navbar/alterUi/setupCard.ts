@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TAlterSkillId } from "contexts/alterContext";
 import type { PrepKind } from "./draftUi";
 import type { TSearchSeasonScope } from "./types";
@@ -63,6 +64,9 @@ export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
   "assessment-grade": "채점 초안",
 };
 
+/** 카드 머리에 보이는 이름(언어에 따라). SETUP_CARD_TITLE은 설정 기록에 저장되는 값이라 그대로 둔다. */
+export const setupCardTitle = (prepKind: ActivePrepKind) => i18n.t(`alter:setupTitle.${prepKind}`);
+
 /** prepKind ↔ 실행 skill (서버가 짝을 검사한다) */
 export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   search: "search",
@@ -83,11 +87,11 @@ export const setupCardIntro = (
   hasResult: boolean,
   primaryLabel: string
 ): string => {
-  if (hasResult) return "설정을 바꿔서 다시 해 볼까요?";
+  if (hasResult) return i18n.t("alter:setup.tryAgain");
   if (prepKind === "search") {
-    return "학기 범위를 확인하고, 찾을 내용을 입력해 주세요.";
+    return i18n.t("alter:setup.searchIntro");
   }
-  return `${SETUP_CARD_TITLE[prepKind]}을 준비했어요. 설정이 맞으면 「${primaryLabel}」을 눌러 주세요.`;
+  return i18n.t(`alter:setupIntro.${prepKind}`, { label: primaryLabel });
 };
 
 /** 입력(요청문 또는 첨부)이 꼭 있어야 시작할 수 있는 prep인지 */
@@ -169,12 +173,12 @@ export const composerAction = (
 /** 시작할 수 없을 때 카드에 보여 줄 이유. 시작할 수 있으면 null */
 export const startBlockReason = (input: StartGateInput): string | null => {
   if (canStartPrep(input)) return null;
-  if (input.usageLimitExceeded) return "오늘 쓸 수 있는 Alt를 모두 썼어요.";
-  if (input.isWorking) return "지금 작업이 끝나면 시작할 수 있어요.";
-  if (input.isRefining) return "요청문을 다듬는 중이에요.";
-  if (input.attachUploading) return "첨부를 올리는 중이에요.";
-  if (input.prepKind === "search") return "찾을 내용을 입력해 주세요.";
-  return "입력창에 요청을 쓰거나 파일을 첨부해 주세요.";
+  if (input.usageLimitExceeded) return i18n.t("alter:setup.block.usage");
+  if (input.isWorking) return i18n.t("alter:setup.block.working");
+  if (input.isRefining) return i18n.t("alter:setup.block.refining");
+  if (input.attachUploading) return i18n.t("alter:setup.block.uploading");
+  if (input.prepKind === "search") return i18n.t("alter:setup.block.search");
+  return i18n.t("alter:setup.block.input");
 };
 
 const clip = (value: string, max: number) => {

@@ -496,7 +496,8 @@
     "frontend/src/layout/navbar/alterUi/taskApi.ts",
     "frontend/src/layout/navbar/alterUi/useAlterGuidelineLibrary.ts",
     "frontend/src/layout/navbar/alterUi/usePastResponses.ts",
-    "frontend/src/layout/navbar/alterUi/draftLabels.ts"
+    "frontend/src/layout/navbar/alterUi/draftLabels.ts",
+    "frontend/src/layout/navbar/alterUi/SkillPrepDock.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -1035,7 +1036,22 @@
       "{{}} 작업 중이에요. 초안을 짓느라 1~2분 걸릴 수 있어요. 창을 닫아도 이어서 합니다.",
       "{{}} 작업을 저장하는 중이에요.",
       "확인할 칸 {{}}개: {{}}{{}}",
-      " 외"
+      " 외",
+      "{{}}을 준비했어요. 설정이 맞으면 「{{}}」을 눌러 주세요.",
+      "기본 {{}}명",
+      " (최대 {{}})",
+      "선택 {{}}명",
+      " · 후보 {{}}명",
+      "{{}} (수업 개설 칸)\\n{{}}",
+      " · 건너뜀 {{}}",
+      "{{}}평가 표에 넣기",
+      "「{{}}」 ",
+      "총평\\n{{}}\\n\\n",
+      " · 반영 예정 {{}}{{}}",
+      "· 반영 예정 {{}}${skip > 0 ?",
+      ": \"\"}평가 표에 넣기",
+      "{{}} · {{}}\\n{{}}\\n{{}}",
+      "{{}}. {{}}"
     ]
   }
 }
