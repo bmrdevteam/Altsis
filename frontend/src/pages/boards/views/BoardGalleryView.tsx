@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { CSSProperties } from "react";
 import Svg from "assets/svg/Svg";
 import { TBoard } from "types/board";
@@ -34,7 +35,7 @@ const BoardGalleryView = ({
   todoCountByBoard,
 }: Props) => {
   if (boards.length === 0) {
-    return <div className={style.empty}>보드가 없습니다.</div>;
+    return <div className={style.empty}>{i18n.t("boards:gallery.empty")}</div>;
   }
 
   const pinnedBoards = boards.filter((b) => b.isFavorited);
@@ -82,8 +83,8 @@ const BoardGalleryView = ({
               e.stopPropagation();
               onTogglePin(board);
             }}
-            title={pinned ? "고정 해제" : "상단에 고정"}
-            aria-label={pinned ? "고정 해제" : "상단에 고정"}
+            title={pinned ? i18n.t("boards:gallery.unpin") : i18n.t("boards:gallery.pin")}
+            aria-label={pinned ? i18n.t("boards:gallery.unpin") : i18n.t("boards:gallery.pin")}
             aria-pressed={pinned}
           >
             <Svg type="pin" width="16px" height="16px" />
@@ -97,8 +98,8 @@ const BoardGalleryView = ({
             {todoCount > 0 && (
               <span
                 className={style.todoBadge}
-                title={`할 일 ${todoCount}건`}
-                aria-label={`할 일 ${todoCount}건`}
+                title={i18n.t("boards:gallery.todo", { n: todoCount })}
+                aria-label={i18n.t("boards:gallery.todo", { n: todoCount })}
               >
                 {todoCount > 99 ? "99+" : todoCount}
               </span>
@@ -106,9 +107,9 @@ const BoardGalleryView = ({
             {(board.syllabus || board.syllabusMeta) && (
               <span
                 className={`${style.badge} ${style.badgeSyllabus}`}
-                title="수업 연결 보드"
+                title={i18n.t("boards:gallery.courseBoard")}
               >
-                수업
+                {i18n.t("boards:gallery.course")}
               </span>
             )}
             <span className={`${style.badge} ${style.badgeUser}`}>
@@ -116,7 +117,7 @@ const BoardGalleryView = ({
             </span>
             {board.boardType === "user" && (
               <span className={`${style.badge} ${style.badgeUser}`}>
-                사용자
+                {i18n.t("boards:gallery.user")}
               </span>
             )}
           </div>
@@ -127,7 +128,7 @@ const BoardGalleryView = ({
 
           <div className={style.cardFooter}>
             <div className={style.cardMeta}>
-              <span>생성자 {board.creatorName?.trim() || "-"}</span>
+              <span>{i18n.t("boards:gallery.creator", { name: board.creatorName?.trim() || "-" })}</span>
             </div>
             {manageable && (onDuplicate || onManage) && (
               <div
@@ -137,7 +138,7 @@ const BoardGalleryView = ({
                 {onDuplicate && (
                   <button
                     type="button"
-                    title="보드 복제"
+                    title={i18n.t("boards:gallery.duplicate")}
                     className={style.iconBtn}
                     onClick={() => onDuplicate(board)}
                   >
@@ -147,7 +148,7 @@ const BoardGalleryView = ({
                 {onManage && (
                   <button
                     type="button"
-                    title="보드 관리"
+                    title={i18n.t("boards:gallery.manage")}
                     className={style.iconBtn}
                     onClick={() => onManage(board)}
                   >
@@ -165,21 +166,21 @@ const BoardGalleryView = ({
   return (
     <div className={style.sections}>
       {pinnedBoards.length > 0 && (
-        <section className={style.section} aria-label="고정 보드">
+        <section className={style.section} aria-label={i18n.t("boards:gallery.pinnedAria")}>
           <div className={style.sectionHeader}>
             <span className={style.sectionHeaderPin} aria-hidden>
               <Svg type="pin" width="12px" height="12px" />
             </span>
-            고정 · {pinnedBoards.length}
+            {i18n.t("boards:gallery.pinnedCount", { n: pinnedBoards.length })}
           </div>
           <div className={style.container}>{pinnedBoards.map(renderCard)}</div>
         </section>
       )}
       {unpinnedBoards.length > 0 && (
-        <section className={style.section} aria-label="보드 목록">
+        <section className={style.section} aria-label={i18n.t("boards:gallery.listAria")}>
           {pinnedBoards.length > 0 && (
             <div className={style.sectionHeader}>
-              전체 · {unpinnedBoards.length}
+              {i18n.t("boards:gallery.allCount", { n: unpinnedBoards.length })}
             </div>
           )}
           <div className={style.container}>

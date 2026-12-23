@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type {
   TFormImageAnswer,
   TFormLocationAnswer,
@@ -75,9 +76,9 @@ export const formatImageAnswer = (
   if (!isFormImageAnswer(value)) return "";
   if (type === "signature") {
     const when = formatKoDateTime(value.signedAt);
-    return when ? `서명함 · ${when}` : "서명함";
+    return when ? i18n.t("forms:image.signedAt", { when }) : i18n.t("forms:image.signed");
   }
-  return "그림 제출";
+  return i18n.t("forms:image.drawingSubmitted");
 };
 
 /** 서명·손그림·위치 항목의 한 줄 표시. 해당 유형이 아니면 null */

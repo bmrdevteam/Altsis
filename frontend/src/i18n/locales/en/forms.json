@@ -1026,5 +1026,145 @@
     "allCriteria": "View all criteria",
     "optional": " (optional)",
     "commentPlaceholder": "Enter feedback for this item"
+  },
+  "combo": {
+    "fillAll": "Enter values for every field.",
+    "confirm": "Create {{n}} pre-registration rows?",
+    "created": "Created {{n}} rows.",
+    "title": "Combination generator",
+    "intro": "Builds combinations of the pre-registration fields' values and adds them to the sheet as empty rows.",
+    "count": "({{n}})",
+    "apply": "Apply",
+    "min": "Min",
+    "max": "Max",
+    "step": "Step:",
+    "valuesPlaceholder": "value1, value2, value3 (comma-separated)",
+    "picked": "Selected: {{values}}",
+    "andMore": " ... and {{n}} more",
+    "total": "{{label}} = <b>{{n}}</b>",
+    "cancel": "Cancel",
+    "creating": "Creating...",
+    "create": "Create {{n}}"
+  },
+  "multi": {
+    "filter": {
+      "all": "All",
+      "checked": "Selected",
+      "unchecked": "Not selected"
+    },
+    "noOptions": "No options.",
+    "noneChecked": "Nothing selected.",
+    "noneUnchecked": "Everything is selected.",
+    "noResults": "No results.",
+    "checked": "{{n}} selected",
+    "ofTotal": "/ {{n}} total",
+    "filterAria": "Selection filter",
+    "search": "Search items",
+    "searchAria": "Search checkbox items",
+    "selectVisible": "Select all shown ({{n}})",
+    "selectAll": "Select all ({{n}})"
+  },
+  "sketch": {
+    "tools": "Drawing tools",
+    "colorAria": "Pen color",
+    "pen": "{{name}} pen",
+    "widthAria": "Pen width",
+    "eraser": "Eraser",
+    "undo": "Undo",
+    "signArea": "Signature area",
+    "drawArea": "Drawing area",
+    "signHere": "Sign here",
+    "drawHere": "Draw here",
+    "clear": "Clear all",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "signDone": "Done signing",
+    "saveDrawing": "Save drawing",
+    "color": {
+      "0": "Black",
+      "1": "Red",
+      "2": "Blue",
+      "3": "Green",
+      "4": "Orange"
+    },
+    "width": {
+      "0": "Thin",
+      "1": "Medium",
+      "2": "Thick"
+    },
+    "imageFailed": "Could not create the image."
+  },
+  "location": {
+    "contributors": "contributors",
+    "mapFailed": "Could not load the map.",
+    "submittedMap": "Map of the submitted location",
+    "noGeo": "This browser cannot use your current location.",
+    "denied": "Location permission is off. Tap the map to choose.",
+    "notFound": "Could not find your location. Tap the map to choose.",
+    "locating": "Locating...",
+    "current": "Current location",
+    "clear": "Clear location",
+    "pickMap": "Map for choosing a location. The spot you tap becomes the answer.",
+    "picked": "Chosen location: {{coords}}",
+    "tapToPick": "Tap the map to choose a location.",
+    "placePlaceholder": "Place name (optional), e.g. flower bed by the main building",
+    "placeAria": "Place name"
+  },
+  "image": {
+    "urlFailed": "Could not get the image address.",
+    "submittedSignature": "Submitted signature",
+    "submittedDrawing": "Submitted drawing",
+    "loadFailed": "Could not load the image.",
+    "loading": "Loading...",
+    "fileSignature": "signature.png",
+    "fileDrawing": "drawing.png",
+    "resign": "Sign again",
+    "redraw": "Draw again",
+    "clearSignature": "Clear signature",
+    "clearDrawing": "Clear drawing",
+    "sign": "Sign",
+    "draw": "Draw",
+    "signedAt": "Signed · {{when}}",
+    "signed": "Signed",
+    "drawingSubmitted": "Drawing submitted"
+  },
+  "occurrence": {
+    "label": "Round {{n}} · {{startDow}} {{date}} · due {{endDow}} {{time}}"
+  },
+  "tracker": {
+    "notifyConfirm": "Send a reminder to {{n}} people who have not submitted?",
+    "notified": "Reminders sent.",
+    "title": "Submissions: {{title}}",
+    "stats": "{{done}} of {{total}} submitted ({{pct}}%)",
+    "noTargets": "No one is set to respond",
+    "outside": "{{n}} people outside the respondents submitted: {{names}}",
+    "unsubmitted": "Not submitted ({{n}})",
+    "submitted": "Submitted ({{n}})",
+    "allDone": "Everyone has submitted!",
+    "noRespondents": "No one is set as a respondent. All board members are editors or admins, or there are no members.",
+    "noneYet": "No submissions yet.",
+    "sending": "Sending...",
+    "notify": "Remind {{n}} who have not submitted"
+  },
+  "progress": {
+    "step": {
+      "waiting": "Not yet",
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "title": "Approval progress",
+    "current": "In progress",
+    "reason": "Comment: {{reason}}"
+  },
+  "importResponse": {
+    "noMatch": "No fields match by name and type.",
+    "nothing": "Nothing to load.",
+    "overwriteConfirm": "Replace {{n}} fields you already filled in?",
+    "badFile": "This file cannot be loaded.",
+    "label": "Load my response",
+    "short": "Load",
+    "fromFile": "From file",
+    "fileAria": "Response file"
   }
 }

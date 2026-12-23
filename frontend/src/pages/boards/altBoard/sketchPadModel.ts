@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 서명·손그림 패드의 순수 로직 (획 저장·되돌리기·그리기).
  * 획을 목록으로 들고 있다가 다시 그려서, 되돌리기와 화면 크기 변화에도 그림이 남는다.
@@ -16,18 +17,20 @@ export type TSketchStroke = {
 
 /** 손그림 펜 색. 저장 이미지(흰 바탕)에 들어가는 내용 색이라 테마 변수를 쓰지 않는다. */
 export const SKETCH_COLORS = [
-  { label: "검정", value: "#1f1f1f" },
-  { label: "빨강", value: "#d93025" },
-  { label: "파랑", value: "#1a73e8" },
-  { label: "초록", value: "#188038" },
-  { label: "주황", value: "#f29900" },
+  { value: "#1f1f1f" },
+  { value: "#d93025" },
+  { value: "#1a73e8" },
+  { value: "#188038" },
+  { value: "#f29900" },
 ] as const;
 
-export const SKETCH_WIDTHS = [
-  { label: "가늘게", value: 2 },
-  { label: "보통", value: 4 },
-  { label: "굵게", value: 8 },
-] as const;
+export const SKETCH_WIDTHS = [{ value: 2 }, { value: 4 }, { value: 8 }] as const;
+
+/** 펜 색·굵기의 이름(화면 읽기 프로그램용). 순서대로 사전(forms:sketch.color/width)에서 찾는다. */
+export const sketchColorLabel = (value: string): string =>
+  i18n.t(`forms:sketch.color.${Math.max(0, SKETCH_COLORS.findIndex((c) => c.value === value)) as 0 | 1 | 2 | 3 | 4}`);
+export const sketchWidthLabel = (value: number): string =>
+  i18n.t(`forms:sketch.width.${Math.max(0, SKETCH_WIDTHS.findIndex((w) => w.value === value)) as 0 | 1 | 2}`);
 
 export const SIGNATURE_PEN = { color: "#1f1f1f", width: 2.5 } as const;
 
@@ -107,6 +110,6 @@ export const canvasToPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error("이미지를 만들지 못했습니다."));
+      else reject(new Error(i18n.t("forms:sketch.imageFailed")));
     }, "image/png");
   });

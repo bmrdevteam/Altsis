@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
@@ -31,11 +33,11 @@ const formatDate = (dateStr: string) => {
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
 
-  if (minutes < 1) return "방금 전";
-  if (minutes < 60) return `${minutes}분 전`;
-  if (hours < 24) return `${hours}시간 전`;
+  if (minutes < 1) return i18n.t("boards:blog.justNow");
+  if (minutes < 60) return i18n.t("boards:blog.minutesAgo", { n: minutes });
+  if (hours < 24) return i18n.t("boards:blog.hoursAgo", { n: hours });
 
-  return date.toLocaleDateString("ko-KR", {
+  return date.toLocaleDateString(intlLocale(), {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -199,14 +201,14 @@ const PostStreamCard = ({
         <span>{post.authorName}</span>
         <span className={style.dot}>·</span>
         <span>{formatDate(post.createdAt)}</span>
-        {post.isUnread && <span className={style.unreadBadge}>안 읽음</span>}
+        {post.isUnread && <span className={style.unreadBadge}>{i18n.t("boards:blog.unread")}</span>}
       </div>
 
       {/* 헤더: 뱃지 + 제목 */}
       <div className={style.cardHeader}>
         <div>
           {post.isPinned && (
-            <span className={style.pinnedBadge}>[공지]</span>
+            <span className={style.pinnedBadge}>{i18n.t("boards:blog.pinned")}</span>
           )}
           <div
             className={style.cardTitle}
@@ -235,7 +237,7 @@ const PostStreamCard = ({
               className={style.expandBtn}
               onClick={() => setIsContentExpanded(!isContentExpanded)}
             >
-              {isContentExpanded ? "접기" : "더 보기"}
+              {isContentExpanded ? i18n.t("boards:blog.collapse") : i18n.t("boards:blog.more")}
             </button>
           )}
         </>
@@ -289,7 +291,7 @@ const PostStreamCard = ({
 
             // 제목/메타
             const displayTitle = isHtmlEmbed
-              ? file.ogTitle || file.fileName || "HTML 임베드"
+              ? file.ogTitle || file.fileName || i18n.t("boards:compose.htmlEmbed")
               : isLink
               ? file.ogTitle || file.url
               : isYoutube
@@ -301,7 +303,7 @@ const PostStreamCard = ({
               if (file.ogDescription) {
                 displayMeta = file.ogDescription;
               } else if (file.embedType === "code") {
-                displayMeta = `HTML 코드 (${formatFileSize(file.fileSize)})`;
+                displayMeta = i18n.t("boards:compose.htmlCode", { size: formatFileSize(file.fileSize) });
               } else {
                 displayMeta = file.url || "HTML URL";
               }
@@ -372,15 +374,14 @@ const PostStreamCard = ({
               <div className={surveyStyle.attachItemBody}>
                 <div className={surveyStyle.attachItemInfo}>
                   <span className={surveyStyle.attachItemTitle}>
-                    {survey.title || `설문 ${idx + 1}`}
+                    {survey.title || i18n.t("boards:postView.surveyN", { n: idx + 1 })}
                   </span>
                   <span className={surveyStyle.attachItemMeta}>
-                    {survey.questions.length}문항 · {survey.responseCount}명
-                    응답
-                    {survey.settings.isAnonymous && " · 익명"}
+                    {i18n.t("boards:blog.surveyMeta", { q: survey.questions.length, r: survey.responseCount })}
+                    {survey.settings.isAnonymous && i18n.t("boards:postView.anonymous")}
                     {survey.settings.deadline &&
                       new Date() > new Date(survey.settings.deadline) &&
-                      " · 마감됨"}
+                      i18n.t("boards:postView.closed")}
                   </span>
                 </div>
               </div>
@@ -397,7 +398,7 @@ const PostStreamCard = ({
         <div className={style.footerLeft}>
           <span className={style.commentToggleBtn}>
             <Svg type="chatBubble" width="14px" height="14px" />
-            댓글 {commentCount}
+            {i18n.t("boards:blog.commentCount", { n: commentCount })}
           </span>
         </div>
       </div>
@@ -411,12 +412,12 @@ const PostStreamCard = ({
             <div className={style.commentList}>
               {isCommentsLoading && (
                 <div className={style.commentLoading}>
-                  댓글을 불러오는 중...
+                  {i18n.t("boards:blog.commentsLoading")}
                 </div>
               )}
               {!isCommentsLoading && comments.length === 0 && (
                 <div className={style.commentLoading}>
-                  첫 번째 댓글을 작성해보세요.
+                  {i18n.t("boards:blog.firstComment")}
                 </div>
               )}
               {threadComments(comments).map((comment) => (
@@ -448,7 +449,7 @@ const PostStreamCard = ({
                     </div>
                     {comment.depth === 1 && (
                       <div className={style.commentDate}>
-                        ↳ {comment.replyTo ? `${comment.replyTo}님 댓글에 단 답글` : "지워진 댓글에 단 답글"}
+                        ↳ {comment.replyTo ? i18n.t("boards:postView.replyTo", { name: comment.replyTo }) : i18n.t("boards:postView.replyToDeleted")}
                       </div>
                     )}
                     <div className={style.commentText}>{comment.content}</div>
@@ -462,7 +463,7 @@ const PostStreamCard = ({
                           setReplyTarget({ _id: parentId, authorName: parent?.authorName || comment.authorName });
                         }}
                       >
-                        답글
+                        {i18n.t("boards:postView.reply")}
                       </span>
                     )}
                   </div>
@@ -473,9 +474,9 @@ const PostStreamCard = ({
             {/* 댓글 입력 */}
             {currentUser && replyTarget && (
               <div className={style.commentDate}>
-                ↳ {replyTarget.authorName}님 댓글에 답글 다는 중 ·{" "}
+                ↳ {i18n.t("boards:postView.replying", { name: replyTarget.authorName })} ·{" "}
                 <span style={{ cursor: "pointer", textDecoration: "underline" }} onClick={() => setReplyTarget(null)}>
-                  취소
+                  {i18n.t("boards:compose.cancel")}
                 </span>
               </div>
             )}
@@ -493,7 +494,7 @@ const PostStreamCard = ({
                 </div>
                 <input
                   className={style.commentInput}
-                  placeholder={replyTarget ? "답글을 입력하세요..." : "댓글을 입력하세요..."}
+                  placeholder={replyTarget ? i18n.t("boards:blog.replyPlaceholder") : i18n.t("boards:blog.commentPlaceholder")}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => {
@@ -558,7 +559,7 @@ const PostStreamCard = ({
             <span style={{ fontWeight: 500, fontSize: "14px" }}>
               {htmlEmbedPreview.embedType === "url"
                 ? htmlEmbedPreview.url
-                : "HTML 임베드"}
+                : i18n.t("boards:compose.htmlEmbed")}
             </span>
             <button
               type="button"
@@ -620,7 +621,7 @@ const PostBlogView = ({ posts, board, onClickPost }: Props) => {
   );
 
   if (posts.length === 0) {
-    return <div className={style.empty}>게시글이 없습니다.</div>;
+    return <div className={style.empty}>{i18n.t("boards:blog.empty")}</div>;
   }
 
   return (
@@ -643,7 +644,7 @@ const PostBlogView = ({ posts, board, onClickPost }: Props) => {
             disabled={page === 0}
             onClick={() => setPage(page - 1)}
           >
-            이전
+            {i18n.t("boards:blog.prev")}
           </button>
           {Array.from({ length: totalPages }, (_, i) => (
             <button
@@ -661,7 +662,7 @@ const PostBlogView = ({ posts, board, onClickPost }: Props) => {
             disabled={page === totalPages - 1}
             onClick={() => setPage(page + 1)}
           >
-            다음
+            {i18n.t("boards:blog.next")}
           </button>
         </div>
       )}

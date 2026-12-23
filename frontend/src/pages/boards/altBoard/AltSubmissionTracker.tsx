@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm } from "types/altForm";
@@ -43,7 +44,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
     if (!status || status.unsubmitted.length === 0) return;
     if (
       !window.confirm(
-        `미제출자 ${status.unsubmitted.length}명에게 알림을 보내시겠습니까?`
+        i18n.t("forms:tracker.notifyConfirm", { n: status.unsubmitted.length })
       )
     )
       return;
@@ -56,7 +57,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
           userIds: status.unsubmitted.map((u) => u.userId),
         },
       });
-      alert("알림이 발송되었습니다.");
+      alert(i18n.t("forms:tracker.notified"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -81,7 +82,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
       >
         <div className={style.trackerHeader}>
           <span style={{ fontSize: "15px", fontWeight: 600 }}>
-            제출 현황: {form.title}
+            {i18n.t("forms:tracker.title", { title: form.title })}
           </span>
           <button className={style.removeBtn} onClick={onClose}>
             ×
@@ -98,12 +99,12 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
           </div>
           <div className={style.trackerStats}>
             {status.total > 0
-              ? `총 ${status.total}명 중 ${status.submitted.length}명 제출 (${submittedPercent}%)`
-              : "응답 대상이 없습니다"}
+              ? i18n.t("forms:tracker.stats", { total: status.total, done: status.submitted.length, pct: submittedPercent })
+              : i18n.t("forms:tracker.noTargets")}
           </div>
           {outside.length > 0 && (
             <div className={style.trackerStats}>
-              응답 대상이 아닌 {outside.length}명이 직접 냈습니다: {outside.map((u) => u.userName || u.userId).join(", ")}
+              {i18n.t("forms:tracker.outside", { n: outside.length, names: outside.map((u) => u.userName || u.userId).join(", ") })}
             </div>
           )}
         </div>
@@ -114,13 +115,13 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
             className={`${style.tab} ${tab === "unsubmitted" ? style.tabActive : ""}`}
             onClick={() => setTab("unsubmitted")}
           >
-            미제출 ({status.unsubmitted.length})
+            {i18n.t("forms:tracker.unsubmitted", { n: status.unsubmitted.length })}
           </button>
           <button
             className={`${style.tab} ${tab === "submitted" ? style.tabActive : ""}`}
             onClick={() => setTab("submitted")}
           >
-            제출 ({status.submitted.length})
+            {i18n.t("forms:tracker.submitted", { n: status.submitted.length })}
           </button>
         </div>
 
@@ -130,8 +131,8 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
             status.unsubmitted.length === 0 ? (
               <div className={style.trackerEmpty}>
                 {status.total > 0
-                  ? "모두 제출했습니다!"
-                  : "응답자로 정해진 사람이 없습니다. 보드 구성원이 모두 작성자·관리자이거나 구성원이 없습니다."}
+                  ? i18n.t("forms:tracker.allDone")
+                  : i18n.t("forms:tracker.noRespondents")}
               </div>
             ) : (
               status.unsubmitted.map((u) => (
@@ -146,7 +147,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
               ))
             )
           ) : status.submitted.length === 0 ? (
-            <div className={style.trackerEmpty}>아직 제출자가 없습니다.</div>
+            <div className={style.trackerEmpty}>{i18n.t("forms:tracker.noneYet")}</div>
           ) : (
             status.submitted.map((u) => (
               <div key={u.userId} className={style.trackerItem}>
@@ -174,8 +175,8 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
               style={{ width: "100%" }}
             >
               {isSending
-                ? "발송 중..."
-                : `미제출자 ${status.unsubmitted.length}명에게 알림 보내기`}
+                ? i18n.t("forms:tracker.sending")
+                : i18n.t("forms:tracker.notify", { n: status.unsubmitted.length })}
             </Button>
           </div>
         )}
