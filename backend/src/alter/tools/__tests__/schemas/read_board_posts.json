@@ -17,7 +17,20 @@
       "maxLength": 120
     },
     "withComments": {
-      "description": "댓글이 달린 글만 볼 때 true",
+      "description": "댓글 달린 글만",
+      "type": "boolean"
+    },
+    "days": {
+      "description": "최근 N일 글만",
+      "type": "number"
+    },
+    "author": {
+      "description": "작성자",
+      "type": "string",
+      "maxLength": 40
+    },
+    "withFiles": {
+      "description": "첨부 있는 글만",
       "type": "boolean"
     }
   },

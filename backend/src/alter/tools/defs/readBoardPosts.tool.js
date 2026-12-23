@@ -52,15 +52,42 @@ export const NO_REACTIONS =
 /** 한 글 본문을 보여 주는 길이. */
 const READ_MAX = 12000;
 const LIST_MAX = 10;
+// 기간·작성자·첨부로 거른 목록(#2645): 최근 10개만 보여 「최근 7일 글」·「관리자피클 글」을 놓쳤다. 거를 때는 이만큼 보고 모두 센다.
+const FILTER_SCAN = 500;
+const FILTER_LIST = 40;
 // "댓글 달린 글"은 최근 글을 이만큼 보고 댓글 수로 거른다.
 const COMMENT_SCAN = 200;
+
+/** 기간·작성자·첨부 조건(#2645). 기간은 지금부터 거꾸로 센 날수, 작성자는 이름이 같은 글, 첨부는 파일이 붙은 글. */
+const postConditions = (args, ctx) => ({
+  ...(args.days > 0 ? { createdAt: { $gte: new Date((ctx.now ? new Date(ctx.now) : new Date()).getTime() - Math.min(Math.ceil(args.days), 366) * 86400000) } } : {}),
+  ...(args.author ? { authorName: new RegExp(`^\\s*${escapeRegex(args.author.trim())}\\s*$`, "i") } : {}),
+  ...(args.withFiles ? { "attachments.key": { $type: "string" } } : {}),
+});
+const conditionWords = (args) =>
+  [args.days > 0 ? `최근 ${Math.min(Math.ceil(args.days), 366)}일 안에 올린` : "", args.author ? `${quoteWith(args.author, "이/가")} 쓴` : "", args.withFiles ? "첨부 파일이 붙은" : ""]
+    .filter(Boolean)
+    .map((one) => `${one} `)
+    .join("");
+/** 작성자로 찾은 글이 없을 때 이 보드의 작성자와 글 수(이름을 잘못 넘겼는지 모델이 보게). */
+const authorsLine = async (ctx, boardIds, scope) => {
+  const counts = new Map();
+  for (const one of visiblePosts(await findPosts(ctx, { board: { $in: boardIds } }, FILTER_SCAN, { newest: true }), scope, ctx)) {
+    const name = one.post.authorName || "이름 없음";
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return counts.size ? `\n글쓴이별 글 수: ${[...counts].sort((a, b) => b[1] - a[1]).map(([name, n]) => `${name} ${n}개`).join(", ")}.` : "";
+};
 
 const input = z
   .object({
     board: z.string().trim().max(80).optional().describe("보드 이름. 비우면 지금 연 보드(없으면 볼 수 있는 모든 보드)"),
     query: z.string().trim().max(80).optional().describe("제목·본문에서 찾을 말. 비우면 최근 글 목록"),
     post: z.string().trim().max(120).optional().describe("본문과 댓글까지 읽을 글의 id(목록에 있음) 또는 제목(일부)"),
-    withComments: z.boolean().optional().describe("댓글이 달린 글만 볼 때 true"),
+    withComments: z.boolean().optional().describe("댓글 달린 글만"),
+    days: z.number().optional().describe("최근 N일 글만"),
+    author: z.string().trim().max(40).optional().describe("작성자"),
+    withFiles: z.boolean().optional().describe("첨부 있는 글만"),
   })
   .strict();
 
@@ -194,29 +221,34 @@ export default defineTool({
       return { summary: picked.error };
     }
 
-    const filter = { board: { $in: boardIds } };
+    const filter = { board: { $in: boardIds }, ...postConditions(args, ctx) };
     if (args.query) {
       const pattern = new RegExp(escapeRegex(args.query.replace(/\s+/g, " ")), "i");
       filter.$or = [{ title: pattern }, { content: pattern }];
     }
-    const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : LIST_MAX * 3, { newest: true }), scope, ctx);
-    const counted = await countComments(ctx, (args.withComments ? scanned : scanned.slice(0, LIST_MAX)).map((one) => one.post._id));
+    const narrowed = Boolean(args.days > 0 || args.author || args.withFiles);
+    const listMax = narrowed ? FILTER_LIST : LIST_MAX;
+    const scanned = visiblePosts(await findPosts(ctx, filter, args.withComments ? COMMENT_SCAN : narrowed ? FILTER_SCAN : LIST_MAX * 3, { newest: true }), scope, ctx);
+    const counted = await countComments(ctx, (args.withComments ? scanned : scanned.slice(0, listMax)).map((one) => one.post._id));
     const withCount = scanned.map((one) => ({ ...one, comments: counted.get(idText(one.post)) ?? 0 }));
-    const picked = (args.withComments ? withCount.filter((one) => one.comments > 0) : withCount).slice(0, LIST_MAX);
+    const matched = args.withComments ? withCount.filter((one) => one.comments > 0) : withCount;
+    const picked = matched.slice(0, listMax);
     const readers = await countReaders(ctx, picked.map((one) => one.post));
     const found = picked.map((one) => ({ ...one, readers }));
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
     // 화면 문서 탭은 최근 20개만 불러온다. 「전체 몇 건·안 읽은 몇 건」은 이 줄로 답한다(#1699).
     const totals = scope.length === 1 ? await countBoardPosts(ctx, scope[0]) : null;
     const totalLine = totals ? `\n이 보드 글 전체 ${totals.total}개, 그중 내가 안 읽은 글 ${totals.unread}개(문서 탭 배지와 같은 셈, 화면 목록에 불러온 글 수와 다를 수 있음).` : "";
-    const what = `${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
+    const what = `${conditionWords(args, ctx)}${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
       // 조사 고정: what은 늘 "글"로 끝난다.
       if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.${totalLine}` }; // 조사 고정
+      if (narrowed) return { summary: `${where}에 ${what}이 없습니다(볼 수 있는 글 전체에서 셈).${totalLine}${args.author ? await authorsLine(ctx, boardIds, scope) : ""}` }; // 조사 고정
       return { summary: `${args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.`}${totalLine}` }; // 조사 고정
     }
-    const head =
-      args.query || args.withComments
+    const head = narrowed
+      ? `${where}에서 ${what} 모두 ${matched.length}개${matched.length >= FILTER_SCAN ? " 이상" : ""}${matched.length > found.length ? `(최신 ${found.length}개만 적음)` : ""}`
+      : args.query || args.withComments
         ? `${where}에서 ${what} ${found.length}개${args.withComments ? `(최근 글 ${scanned.length}개 중)` : ""}`
         : `${where}의 최근 글 ${found.length}개`;
     // 보드 글에는 반응(좋아요·공감) 기능이 없다. 물었으면 「정보 없음」이 아니라 기능이 없다고 말하게 한다(#888).

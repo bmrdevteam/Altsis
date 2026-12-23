@@ -15,6 +15,10 @@ describe("다른 선생님 수업 묻기", () => {
     expect(otherTeacherAsked("teacher01이 맡은 수업", me)).toBe("");
     expect(otherTeacherAsked("이번 주 수업 알려줘", me)).toBe("");
     expect(otherTeacherAsked("오늘 내 수업 몇 교시야?", me)).toBe("");
+    // #2641: 조사와 「맡은」 사이에 「이번 학기」가 끼어도 다른 선생님이다.
+    expect(otherTeacherAsked("선생님02 선생님이 이번 학기 맡은 수업과 수업 시간표를 알려 줘. 아무것도 바꾸지 마.", me)).toBe("선생님02");
+    expect(otherTeacherAsked("내가 이번 학기 맡은 수업 알려줘", me)).toBe("");
+    expect(otherTeacherAsked("우리 반 학생이 듣는 수업", me)).toBe("");
   });
 
   test("get_my_courses는 다른 선생님 수업을 내 수업으로 답하지 않고 학사 데이터 찾기로 넘긴다", async () => {

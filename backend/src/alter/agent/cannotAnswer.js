@@ -27,6 +27,9 @@ const SCOPE_WHO_RE = /(다른\s*학교|타\s*학교|이\s*계정|계정\s*권한
 const SCOPE_NO_RE =
   /(열람|조회|확인|수정|접근|보실|볼|바꿀|읽을|열|가져올)[^.。!?\n]{0,12}수\s*없|(현재|로그인(한|된))\s*[^.。!?\n]{0,20}학교[^.。!?\n]{0,40}만\s*[^.。!?\n]{0,12}수\s*있/;
 
+/** 「볼 수 없습니다」처럼 읽을 수 없다고 한 답(#2641: 도구 없이 다른 선생님 수업을 볼 수 없다고 끝냄). */
+export const saysCannotSee = (text) => SCOPE_NO_RE.test(String(text || ""));
+
 export const looksLikeScopeRefusal = (text) =>
   String(text || "")
     .split(/(?<=[.!?。])\s+|\n/)

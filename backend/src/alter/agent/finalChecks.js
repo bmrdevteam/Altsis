@@ -17,7 +17,7 @@ import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
-import { unusedWriteTools } from "./cannotAnswer.js";
+import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
 import { asksToWrite } from "../routing/rules/intent.js";
 
 /**
@@ -115,7 +115,7 @@ export const FINAL_CHECKS = [
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called }),
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName }),
+        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text) }),
         ...unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
