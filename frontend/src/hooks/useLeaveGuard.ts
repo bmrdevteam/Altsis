@@ -15,8 +15,12 @@ const hashOf = (to: any) => {
   const raw = typeof to === "string" ? (to.includes("#") ? to.slice(to.indexOf("#")) : "") : to?.hash ?? "";
   try { return decodeURIComponent(String(raw).replace(/^#/, "")); } catch { return String(raw).replace(/^#/, ""); }
 };
-/** 탭 안의 편집 화면용: 다른 화면뿐 아니라 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2572). */
-export const leavesTab = (to: any) => leavesPage(to) || hashOf(to) !== hashOf(window.location.hash);
+const tabOf = (to: any) => {
+  const raw = typeof to === "string" ? (to.includes("?") ? to.slice(to.indexOf("?")).split("#")[0] : "") : to?.search ?? "";
+  return new URLSearchParams(raw).get("tab") ?? "";
+};
+/** 탭 안의 편집 화면용: 다른 화면뿐 아니라 다른 탭(# 변경, 설정 화면처럼 ?tab= 변경)으로 가는 것도 떠나는 것으로 본다(#2572 #2650). */
+export const leavesTab = (to: any) => leavesPage(to) || hashOf(to) !== hashOf(window.location.hash) || tabOf(to) !== tabOf(window.location.search);
 
 /**
  * 저장하지 않은 변경이 있을 때 나가기 전에 묻는다.
