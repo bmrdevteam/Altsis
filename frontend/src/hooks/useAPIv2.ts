@@ -50,6 +50,8 @@ import {
   TSchoolAiSkillConfig,
   TAiLibraryItem,
   TAlterSkillId,
+  TSchoolNotificationGroups,
+  TSchoolNotificationPatch,
 } from "types/schools";
 import { TGoalDisplay, TGoalsMe } from "types/goals";
 import {
@@ -1527,19 +1529,15 @@ export default function useAPIv2() {
     };
   }
 
-  async function USchoolBoardNotificationEvents(props: {
+  /** 학교 전체 알림. 보낸 칸만 바뀌고, 두 묶음의 지금 값을 모두 돌려준다. */
+  async function USchoolNotificationEvents(props: {
     params: { _id: string };
-    data: {
-      boardNotificationEvents: TBoardNotificationEvents;
-    };
+    data: TSchoolNotificationPatch;
   }) {
-    const { boardNotificationEvents } = await database.U({
-      location: `schools/${props.params._id}/boardNotificationEvents`,
+    return (await database.U({
+      location: `schools/${props.params._id}/notificationEvents`,
       data: props.data,
-    });
-    return {
-      boardNotificationEvents: boardNotificationEvents as TBoardNotificationEvents,
-    };
+    })) as TSchoolNotificationGroups;
   }
 
   /**
@@ -6495,7 +6493,7 @@ export default function useAPIv2() {
       USchoolGoalDisplay,
       USchoolFeatureFlags,
       USchoolBoardCreationPermission,
-      USchoolBoardNotificationEvents,
+      USchoolNotificationEvents,
       RSchoolAiConfig,
       USchoolAiConfig,
       RSchoolAiLibrary,
