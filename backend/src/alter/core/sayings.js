@@ -21,6 +21,10 @@ export const SAYINGS = {
   "say.result.saved": "{{title}}: 저장했습니다.",
   "say.result.itemFailed": "{{title}}: 저장하지 못했습니다.",
   "say.result.failed": "저장하지 못했습니다.",
+  // 저장 뒤 다시 읽은 결과(tools/lib/verifySaved.js·writeRecheck.js의 문장과 같은 글자)
+  "say.check.unconfirmed": "다시 읽어 보니 저장된 내용이 확인되지 않았어요. 화면에서 직접 확인해 주세요.",
+  "say.check.unchecked": "저장 뒤 다시 읽지 못해 결과를 확인하지 못했어요. 화면에서 직접 확인해 주세요.",
+  "say.check.recheckOk": "다시 확인해 보니 저장한 대로 들어가 있어요.",
   // 저장 결과 글(조사·날짜가 끼는 문장은 sayAs로 종류만 붙인다 — 아래는 대표 문장)
   "say.result.postEdited": "「{{title}}」 글을 고쳤습니다.",
   "say.result.postMoved": "「{{title}}」 글을 「{{board}}」 보드로 옮겼습니다.",

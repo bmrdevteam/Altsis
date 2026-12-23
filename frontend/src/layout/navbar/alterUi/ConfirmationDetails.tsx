@@ -3,6 +3,7 @@ import style from "../Alter.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
 import CardChoice from "./CardChoice";
 import { confirmLabel, confirmNote, confirmTitle, confirmValue } from "./confirmLabels";
+import { WithOriginal } from "./OriginalText";
 
 type Props = {
   details: AlterConfirmationDetail[];
@@ -52,8 +53,8 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
             ))}
           </tbody>
         </table>
-        {group.note && !shownText.includes(group.note) && confirmNote(group.note, group.i18n?.note) ? (
-          <div className={style.confirmDetailNote}>{confirmNote(group.note, group.i18n?.note)}</div>
+        {group.note && !shownText.includes(group.note) ? (
+          <div className={style.confirmDetailNote}><WithOriginal parts={confirmNote(group.note, group.i18n?.note)} /></div>
         ) : null}
       </div>
     ))}

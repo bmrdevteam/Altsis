@@ -4,6 +4,7 @@
  */
 import i18n from "i18n";
 import { alterErrorText } from "./alterError";
+import { hasHangul, koreanScreen } from "./say";
 import type { AlterConfirmationCard } from "./confirmationCard";
 import { cardChoiceOf } from "./cardChoice";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
@@ -43,7 +44,7 @@ export type TConfirmationResult = {
   /** 저장 뒤 다시 읽은 결과(#879). recheck는 "다시 확인" 응답이다. */
   check?: "ok" | "failed" | "error" | "none";
   /** 결과 글(message)의 종류와 값(줄마다 하나). 다른 언어 화면이 그 언어로 그린다. */
-  said?: { key?: unknown; params?: unknown }[];
+  said?: { key?: unknown; params?: unknown; more?: unknown; check?: unknown }[];
   recheck?: boolean;
 };
 
@@ -68,11 +69,14 @@ export const redeemConfirmation = async (
     const err = new Error(alterErrorText(data, res.status >= 500 ? gatewayText : i18n.t("alter:confirm.failed"), "confirm")) as Error & {
       /** 서버가 준 한국어 문장(대화 기록에 남길 때 쓴다) */
       raw?: string;
+      /** 다른 언어 화면에 옮길 글이 없어 자리별 문구로 보인 실패 까닭의 원문(펼쳐 볼 수 있게 한다) */
+      original?: string;
       gateway?: boolean;
       spent?: boolean;
     };
     // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
     err.raw = typeof data.message === "string" ? data.message : undefined;
+    err.original = err.raw && !koreanScreen() && hasHangul(err.raw) && !alterErrorText(data, "", "confirm") ? err.raw : undefined;
     err.gateway = !data.message && res.status >= 500;
     // 앞서 누른 요청이 서버에 닿아 이미 쓰인 카드. 그 결과가 대화에 남는다.
     err.spent = data.code === "CONSUMED";

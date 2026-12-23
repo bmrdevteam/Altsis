@@ -8,13 +8,15 @@
  *   서버가 같은 정보를 줄 옆에 저장하므로(`thinkingViews`) 다시 연 대화도 같은 문장으로 보인다.
  *   결과 한 줄은 서버가 덧붙인 종류(`summaryI18n`)나 대응표로 옮기고, 옮길 글이 없으면 「완료」·「실패」 줄로 보인다.
  * - 다른 언어 화면, 단계 줄: 서버가 덧붙인 종류(`i18n`) → 대응표(serverWords.json의 stepMessage) 순서로.
- * - 옮길 글이 없는 한국어 줄(옛 대화의 저장본 등)은 다른 언어 화면에 보이지 않는다(빈 글자 — 「생각 과정 n단계」로만 남는다).
+ * - 옮길 글이 없는 한국어 줄: 작업 중 한 줄(stepLineText)은 그 언어의 일반 문구로 보인다(단순한 진행 표시).
+ *   끝난 답의 목록(stepLineParts)은 줄을 **감추지 않는다** — 그 언어의 글 옆에 원문을 펼쳐 볼 수 있게 둔다
+ *   (결과 한 줄·실패 까닭은 사용자가 판단에 쓰는 정보다).
  * 서버의 고정 단계 글이 대응표에 다 있는지는 backend/src/alter/tools/__tests__/panelWords.test.js가 지킨다.
  */
 import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
-import { hasHangul, sayText, type TSay } from "./say";
+import { hasHangul, sayText, type TSay, type TSystemParts } from "./say";
 import words from "./serverWords.json";
 
 export type TStepView = {
@@ -73,7 +75,20 @@ const summaryText = (summary: string, say?: TSay) =>
     ? i18n.t(`alter:stepLine.summary.${words.stepSummary[summary as keyof typeof words.stepSummary]}` as "alter:stepLine.summary.checked")
     : hasHangul(summary) ? "" : summary);
 
-/** 화면에 보일 줄. text는 서버가 준(또는 저장된) 한국어 줄, view는 스트림에서 받은 화면용 정보. */
+/**
+ * 목록에 보일 줄과, 그 줄이 서버 글을 다 옮기지 못했을 때 펼쳐 볼 원문.
+ * 도구 줄의 결과 한 줄을 옮기지 못하면 「완료」·「실패」 줄에 결과 글을, 종류를 모르는 한국어 줄은 안내 글에 줄 전체를 붙인다.
+ */
+export const stepLineParts = (text: string, view?: TStepView | null): TSystemParts => {
+  const shown = stepLineText(text, view);
+  if (i18n.language === DEFAULT_LOCALE) return { text: shown };
+  if (!shown) return { text: i18n.t("alter:stepLine.koreanOnly"), original: text };
+  if (view?.i18n && sayText(view.i18n)) return { text: shown };
+  const dropped = view && (view.tool || view.label) && view.summary && !summaryText(view.summary, view.summaryI18n);
+  return dropped ? { text: shown, original: view.summary } : { text: shown };
+};
+
+/** 화면에 보일 줄(글만). text는 서버가 준(또는 저장된) 한국어 줄, view는 스트림에서 받은 화면용 정보. */
 export const stepLineText = (text: string, view?: TStepView | null): string => {
   if (i18n.language === DEFAULT_LOCALE) return text;
   if (view?.i18n && sayText(view.i18n)) return sayText(view.i18n);

@@ -2777,3 +2777,23 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* 다른 언어 화면에서 옮길 글이 없는 서버 글: 감추지 않고 접어 둔다(alterUi/OriginalText.tsx) */
+.originalText {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--accent-3);
+
+  summary {
+    cursor: pointer;
+    width: fit-content;
+    text-decoration: underline;
+  }
+
+  > div {
+    margin-top: 2px;
+    padding-left: 8px;
+    border-left: 2px solid var(--border-default-color);
+    white-space: pre-wrap;
+  }
+}
