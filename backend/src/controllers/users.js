@@ -15,11 +15,7 @@ import { Academy, AlterAccessToken, AlterConnection, AlterCustomSkill, AlterMemo
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { changePassword } from "../services/passwordChange.js";
-import {
-  RESET_LINK_INVALID,
-  confirmPasswordReset as confirmReset,
-  requestPasswordReset as requestReset,
-} from "../services/passwordReset.js";
+import { RESET_LINK_INVALID, confirmPasswordReset as confirmReset, requestPasswordReset as requestReset } from "../services/passwordReset.js";
 import { passwordResetStore } from "../services/passwordResetStore.js";
 import { resolveAcademySmtp, sendAccountEmail } from "../services/notificationEmail.js";
 import { getPlatformSettings } from "../services/platformSettings.js";
