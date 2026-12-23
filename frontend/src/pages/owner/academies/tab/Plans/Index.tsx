@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -34,15 +35,6 @@ type Props = {
   academyData: TAcademy;
   setAcademyData?: React.Dispatch<any>;
   readOnly?: boolean;
-};
-
-const SUCCESS_MESSAGE = "저장되었습니다.";
-
-const PLAN_HINTS = {
-  ALT: "활성 사용자 계정 수로 과금합니다. 켜면 한도를 넘는 계정 생성·재활성화가 막힙니다. 졸업·퇴직한 사용자는 사용자 관리에서 비활성화하면 수에서 빠집니다. 끄면 한도를 넣어도 막지 않습니다. 채팅·보드·AI 기능과는 무관합니다.",
-  SHIFT:
-    "보드·채팅·공개 웹사이트 모듈입니다. 끄면 이 세 기능이 막힙니다. 기록·프로필 같은 파일은 계속 올릴 수 있지만, 용량 한도가 있으면 그 한도는 그대로 적용됩니다. 켠다고 보드/채팅/사이트가 자동으로 켜지지는 않고, 각 탭에서 따로 켭니다.",
-  CTRL: "Alter(AI) 모듈입니다. 끄면 AI가 막힙니다. 켜면 소유자 기본 모델로 AI가 열리고, 관리자가 자체 키를 등록할 수도 있습니다. 월 Alt 한도와 사용량은 기본 모델로 쓴 만큼만 셉니다(자체 키 사용량은 제외). 1 Alt = 10,000 토큰입니다. 꺼도 기존 데이터는 지우지 않습니다.",
 };
 
 export const PlanHint = ({
@@ -161,7 +153,7 @@ const LimitStepper = ({
           type="button"
           className={`${style.stepBtn} ${style.stepBtnCoarse}`}
           onClick={() => onChange(nudgeLimit(value, -coarseStep))}
-          aria-label={`${coarseDownLabel} 줄이기`}
+          aria-label={i18n.t("owner:plans.decrease", { what: coarseDownLabel })}
         >
           −{coarseDownLabel}
         </button>
@@ -169,7 +161,7 @@ const LimitStepper = ({
           type="button"
           className={style.stepBtn}
           onClick={() => onChange(nudgeLimit(value, -fineStep))}
-          aria-label={`${fineStep}${suffix} 줄이기`}
+          aria-label={i18n.t("owner:plans.decrease", { what: `${fineStep}${suffix}` })}
         >
           −
         </button>
@@ -180,7 +172,7 @@ const LimitStepper = ({
             min={0}
             step={1}
             inputMode="numeric"
-            placeholder="없음"
+            placeholder={i18n.t("owner:none")}
             aria-label={label}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -197,7 +189,7 @@ const LimitStepper = ({
           type="button"
           className={style.stepBtn}
           onClick={() => onChange(nudgeLimit(value, fineStep))}
-          aria-label={`${fineStep}${suffix} 늘리기`}
+          aria-label={i18n.t("owner:plans.increase", { what: `${fineStep}${suffix}` })}
         >
           +
         </button>
@@ -205,7 +197,7 @@ const LimitStepper = ({
           type="button"
           className={`${style.stepBtn} ${style.stepBtnCoarse}`}
           onClick={() => onChange(nudgeLimit(value, coarseStep))}
-          aria-label={`${coarseUpLabel} 늘리기`}
+          aria-label={i18n.t("owner:plans.increase", { what: coarseUpLabel })}
         >
           +{coarseUpLabel}
         </button>
@@ -257,7 +249,7 @@ const UnitPriceField = ({
           if (e.key === "Enter") e.currentTarget.blur();
         }}
       />
-      원
+      {i18n.t("owner:plans.won")}
     </label>
   );
 };
@@ -321,15 +313,15 @@ const PlanCard = ({
               enabled ? style.badgeOn : style.badgeOff
             }`}
           >
-            {enabled ? "사용 중" : "꺼짐"}
+            {enabled ? i18n.t("owner:plans.inUse") : i18n.t("owner:plans.off")}
           </span>
-          <PlanHint text={`${description}\n\n${hint}`} label={`${name} 모듈 설명`} />
+          <PlanHint text={`${description}\n\n${hint}`} label={i18n.t("owner:plans.moduleHint", { name })} />
         </div>
         {!readOnly && onEnabledChange && (
           <div className={style.headActions}>
             <ToggleSwitch
               checked={enabled}
-              ariaLabel={`${name} ${enabled ? "끄기" : "켜기"}`}
+              ariaLabel={enabled ? i18n.t("owner:plans.turnOff", { name }) : i18n.t("owner:plans.turnOn", { name })}
               onChange={onEnabledChange}
             />
           </div>
@@ -346,7 +338,7 @@ const PlanCard = ({
             ? { "aria-hidden": true }
             : {
                 role: "progressbar" as const,
-                "aria-label": `${name} 사용량`,
+                "aria-label": i18n.t("owner:plans.usageOf", { name }),
                 "aria-valuemin": 0,
                 "aria-valuemax": 100,
                 "aria-valuenow": barPct,
@@ -378,7 +370,7 @@ const PlanCard = ({
               onChange={(next) => onUnitPriceChange?.(next)}
             />
             <div className={style.priceTotal}>
-              <span className={style.priceLabel}>합계</span>
+              <span className={style.priceLabel}>{i18n.t("owner:plans.total")}</span>
               <span className={style.price}>{formatKrw(totalPrice)}</span>
             </div>
           </div>
@@ -440,7 +432,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
       if (setAcademyData) {
         setAcademyData(result.academy);
       }
-      if (!silent) alert(SUCCESS_MESSAGE);
+      if (!silent) alert(i18n.t("owner:saved"));
       await load();
     } catch (err) {
       ALERT_ERROR(err);
@@ -448,7 +440,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
   };
 
   if (loading || !plans || !usage) {
-    return <div className={style.root}>불러오는 중...</div>;
+    return <div className={style.root}>{i18n.t("owner:loading")}</div>;
   }
 
   const storageCats = (usage.storageCategories || []).filter(
@@ -470,8 +462,8 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         <div className={style.pageHead}>
           <PlanHint
             align="left"
-            label="플랜 안내"
-            text="ALT는 활성 사용자 계정 수(소유자 제외), SHIFT는 아카데미 전체 파일 용량, CTRL은 이번 달 Alter 사용량(Alt)입니다. 1 Alt = 10,000 토큰입니다. 한도는 1 단위로 맞출 수 있고, 단가는 아카데미마다 바꿀 수 있습니다. 한도를 비우면 강제하지 않습니다."
+            label={i18n.t("owner:plans.guideLabel")}
+            text={i18n.t("owner:plans.guide")}
           />
         </div>
       )}
@@ -479,20 +471,20 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         <PlanCard
           name="ALT"
           icon="users"
-          description="활성 사용자 계정 · 비활성(졸업·퇴직) 제외"
-          hint={PLAN_HINTS.ALT}
+          description={i18n.t("owner:plans.alt.desc")}
+          hint={i18n.t("owner:plans.hint.alt")}
           enabled={plans.alt.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) => save({ alt: { enabled: value } }, false)}
-          usedLabel={`${usage.seats.toLocaleString("ko-KR")}명`}
+          usedLabel={i18n.t("owner:plans.seats", { n: usage.seats.toLocaleString("ko-KR") })}
           limitLabel={
             plans.alt.seasonSeatLimit != null
-              ? `/ ${plans.alt.seasonSeatLimit.toLocaleString("ko-KR")}명`
-              : "한도 없음"
+              ? i18n.t("owner:plans.seatsLimit", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
+              : i18n.t("owner:plans.noLimit")
           }
           unlimited={plans.alt.seasonSeatLimit == null}
           ratio={altRatio}
-          unitPriceCaption="100명당"
+          unitPriceCaption={i18n.t("owner:plans.alt.per")}
           unitPrice={altUnitPrice}
           unitPriceFallback={SEAT_UNIT_PRICE}
           onUnitPriceChange={(next) => save({ alt: { unitPrice: next } })}
@@ -501,9 +493,9 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
             priceForLimit(plans.alt.seasonSeatLimit, SEAT_UNIT, altUnitPrice)
           }
           stepper={{
-            label: "활성 사용자 한도",
+            label: i18n.t("owner:plans.alt.limit"),
             value: plans.alt.seasonSeatLimit,
-            suffix: "명",
+            suffix: i18n.t("owner:plans.alt.suffix"),
             fineStep: 1,
             coarseStep: SEAT_UNIT,
             coarseDownLabel: "100",
@@ -514,8 +506,8 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
         <PlanCard
           name="SHIFT"
           icon="archive"
-          description="전체 파일 용량 · 보드/채팅/사이트 게이트"
-          hint={PLAN_HINTS.SHIFT}
+          description={i18n.t("owner:plans.shift.desc")}
+          hint={i18n.t("owner:plans.hint.shift")}
           enabled={plans.shift.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) =>
@@ -525,11 +517,11 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           limitLabel={
             plans.shift.storageLimitBytes != null
               ? `/ ${formatBytes(plans.shift.storageLimitBytes)}`
-              : "한도 없음"
+              : i18n.t("owner:plans.noLimit")
           }
           unlimited={plans.shift.storageLimitBytes == null}
           ratio={usageRatio(usage.storageBytes, plans.shift.storageLimitBytes)}
-          unitPriceCaption="100GB당"
+          unitPriceCaption={i18n.t("owner:plans.shift.per")}
           unitPrice={shiftUnitPrice}
           unitPriceFallback={STORAGE_UNIT_PRICE}
           onUnitPriceChange={(next) => save({ shift: { unitPrice: next } })}
@@ -542,7 +534,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
             )
           }
           stepper={{
-            label: "용량 한도",
+            label: i18n.t("owner:plans.shift.limit"),
             value: shiftGiB,
             suffix: "GB",
             fineStep: 1,
@@ -562,26 +554,24 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           icon="chatBubble"
           description={
             academyData.aiKeySource === "academy"
-              ? "자체 API 키 사용 중 · 기본 모델 사용량만 셉니다"
-              : "이번 달 기본 모델 사용량 · 1 Alt = 10,000 토큰"
+              ? i18n.t("owner:plans.ctrl.ownKey")
+              : i18n.t("owner:plans.ctrl.desc")
           }
-          hint={PLAN_HINTS.CTRL}
+          hint={i18n.t("owner:plans.hint.ctrl")}
           enabled={plans.ctrl.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) => save({ ctrl: { enabled: value } }, false)}
           usedLabel={`${formatAltCount(tokensToAlts(usage.tokens))} Alt`}
           limitLabel={
             plans.ctrl.tokenLimit != null
-              ? `/ ${formatAltCount(
-                  tokensToAltLimit(plans.ctrl.tokenLimit) ?? 0
-                )} Alt · 이번 달`
+              ? i18n.t("owner:plans.altLimit", { n: formatAltCount(tokensToAltLimit(plans.ctrl.tokenLimit) ?? 0) })
               : academyData.aiKeySource === "academy"
-              ? "한도 없음 · 이번 달"
-              : "한도 미설정 · 기본 키로 AI를 쓸 수 없음"
+              ? i18n.t("owner:plans.ctrl.noLimitMonth")
+              : i18n.t("owner:plans.ctrl.unset")
           }
           unlimited={plans.ctrl.tokenLimit == null}
           ratio={usageRatio(usage.tokens, plans.ctrl.tokenLimit)}
-          unitPriceCaption={`월 ${TOKEN_UNIT_ALTS.toLocaleString("ko-KR")} Alt당`}
+          unitPriceCaption={i18n.t("owner:plans.perAlt", { n: TOKEN_UNIT_ALTS.toLocaleString("ko-KR") })}
           unitPrice={ctrlUnitPrice}
           unitPriceFallback={TOKEN_UNIT_PRICE}
           onUnitPriceChange={(next) => save({ ctrl: { unitPrice: next } })}
@@ -590,13 +580,13 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
             priceForLimit(plans.ctrl.tokenLimit, TOKEN_UNIT, ctrlUnitPrice)
           }
           stepper={{
-            label: "월 Alt 한도",
+            label: i18n.t("owner:plans.ctrl.limit"),
             value: tokensToAltLimit(plans.ctrl.tokenLimit),
             suffix: "Alt",
             fineStep: 1,
             coarseStep: TOKEN_UNIT_ALTS,
-            coarseDownLabel: "1만",
-            coarseUpLabel: "1만",
+            coarseDownLabel: i18n.t("owner:plans.ctrl.coarse"),
+            coarseUpLabel: i18n.t("owner:plans.ctrl.coarse"),
             onChange: (next) =>
               save({
                 ctrl: { tokenLimit: next == null ? null : altsToTokens(next) },
@@ -607,31 +597,25 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
               <button
                 type="button"
                 className={style.resetBtn}
-                aria-label="이번 달 CTRL 사용량 리셋"
+                aria-label={i18n.t("owner:plans.ctrl.resetAria")}
                 onClick={() => {
-                  if (
-                    !window.confirm(
-                      "이번 달 CTRL 사용량 카운터를 0으로 되돌릴까요?"
-                    )
-                  ) {
-                    return;
-                  }
+                  if (!window.confirm(i18n.t("owner:plans.confirmReset"))) return;
                   save({ ctrl: { resetUsage: true } }, false);
                 }}
               >
                 <Svg type="refresh" width="14px" height="14px" />
-                사용량 리셋
+                {i18n.t("owner:plans.reset")}
               </button>
             ) : null
           }
         />
       </div>
       {plans.shift.enabled && storageCats.length > 0 && (
-        <section className={style.breakdown} aria-label="파일 용량 내역">
+        <section className={style.breakdown} aria-label={i18n.t("owner:plans.breakdown")}>
           <h3 className={style.breakdownTitle}>
-            파일 용량 내역
+            {i18n.t("owner:plans.breakdown")}
             <span className={style.breakdownMeta}>
-              {storageCats.length}개 항목
+              {i18n.t("owner:plans.itemCount", { n: storageCats.length })}
             </span>
           </h3>
           <ul className={style.catList}>
@@ -651,7 +635,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
                 <span className={style.catSize}>
                   {formatBytes(cat.totalBytes)}
                   <span className={style.catCount}>
-                    {cat.count.toLocaleString("ko-KR")}개
+                    {i18n.t("owner:plans.fileCount", { n: cat.count.toLocaleString("ko-KR") })}
                   </span>
                 </span>
               </li>
