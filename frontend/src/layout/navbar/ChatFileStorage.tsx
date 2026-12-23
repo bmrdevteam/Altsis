@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Popup from "components/popup/Popup";
 import MaterialList from "components/material/MaterialList";
 
@@ -14,7 +15,7 @@ const ChatFileStorage = ({ roomId, onClose }: Props) => (
   <Popup
     setState={onClose}
     closeBtn
-    title="내 파일"
+    title={i18n.t("common:util.myFiles")}
     style={{ maxWidth: "640px", width: "100%", height: "560px" }}
   >
     <MaterialList home={{ scope: "room", roomId }} onLeave={onClose} />

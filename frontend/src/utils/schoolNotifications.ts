@@ -2,6 +2,7 @@
  * 학교 전체 알림 설정(학교 관리 「알림」).
  * 학교가 끈 알림은 아무에게도 가지 않고, 켠 알림은 각자의 설정을 따른다(서버 services/schoolNotifications.js).
  */
+import i18n from "i18n";
 import { TNotificationSettings } from "types/notification";
 import {
   TBoardNotificationEventsSchool,
@@ -29,62 +30,62 @@ export type SchoolNotificationSection = {
   items: SchoolNotificationItem[];
 };
 
-/** 이름은 개인 설정(설정 > 알림)의 같은 항목과 맞춘다. */
+/** 이름은 개인 설정(설정 > 알림)의 같은 항목과 맞춘다. title·label은 읽을 때마다 화면 언어의 사전에서 찾는다. */
 export const SCHOOL_NOTIFICATION_SECTIONS: SchoolNotificationSection[] = [
   {
-    title: "수업",
+    get title() { return i18n.t("common:schoolNoti.course"); },
     items: [
       {
         group: "notificationEvents",
         key: "classInvitation",
-        label: "수업 초대",
+        get label() { return i18n.t("common:schoolNoti.courseInvite"); },
       },
       {
         group: "notificationEvents",
         key: "classCancellation",
-        label: "수업 초대 취소",
+        get label() { return i18n.t("common:schoolNoti.courseInviteCancel"); },
       },
-      { group: "notificationEvents", key: "classApproval", label: "수업 승인" },
+      { group: "notificationEvents", key: "classApproval", get label() { return i18n.t("common:schoolNoti.courseApproval"); } },
       {
         group: "notificationEvents",
         key: "classApprovalCancel",
-        label: "수업 승인 취소",
+        get label() { return i18n.t("common:schoolNoti.courseApprovalCancel"); },
       },
     ],
   },
   {
-    title: "보드",
+    get title() { return i18n.t("common:schoolNoti.board"); },
     boardOnly: true,
     items: [
-      { group: "boardNotificationEvents", key: "newPost", label: "새 게시글" },
+      { group: "boardNotificationEvents", key: "newPost", get label() { return i18n.t("common:schoolNoti.newPost"); } },
       {
         group: "boardNotificationEvents",
         key: "boardInvitation",
-        label: "보드 초대",
+        get label() { return i18n.t("common:schoolNoti.boardInvite"); },
       },
       {
         group: "boardNotificationEvents",
         key: "altFormApprovalRequest",
-        label: "승인·회람",
+        get label() { return i18n.t("common:schoolNoti.approvalRequest"); },
       },
       {
         group: "boardNotificationEvents",
         key: "altFormApprovalResult",
-        label: "승인 결과",
+        get label() { return i18n.t("common:schoolNoti.approvalResult"); },
       },
-      { group: "notificationEvents", key: "formReminder", label: "제출 요청" },
+      { group: "notificationEvents", key: "formReminder", get label() { return i18n.t("common:schoolNoti.formReminder"); } },
     ],
   },
   {
-    title: "문서",
+    get title() { return i18n.t("common:schoolNoti.docs"); },
     items: [
-      { group: "notificationEvents", key: "docApproval", label: "발급 결재" },
+      { group: "notificationEvents", key: "docApproval", get label() { return i18n.t("common:schoolNoti.docApproval"); } },
     ],
   },
   {
-    title: "일정",
+    get title() { return i18n.t("common:schoolNoti.schedule"); },
     items: [
-      { group: "notificationEvents", key: "schoolEvent", label: "학교 일정" },
+      { group: "notificationEvents", key: "schoolEvent", get label() { return i18n.t("common:schoolNoti.schoolEvent"); } },
     ],
   },
 ];
