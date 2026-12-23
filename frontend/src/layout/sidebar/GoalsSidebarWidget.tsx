@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -377,9 +378,9 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
     return null;
   }
 
-  const primaryTitle = mode === "disabled" ? "목표 설정" : "목표";
+  const primaryTitle = mode === "disabled" ? i18n.t("common:shell.goals.setup") : i18n.t("common:shell.goals.title");
   const allTitle =
-    mode === "disabled" ? "학교 설정에서 다시 켜기" : "목표 전체 보기";
+    mode === "disabled" ? i18n.t("common:shell.goals.reEnable") : i18n.t("common:shell.goals.viewAll");
 
   if (!open) {
     return (
@@ -414,14 +415,14 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
           className={style.goals_widget_title}
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
-          title={collapsed ? "목표 펼치기" : "목표 접기"}
+          title={collapsed ? i18n.t("common:shell.goals.expand") : i18n.t("common:shell.goals.collapse")}
         >
           <span className={style.goals_widget_title_left}>
             <Svg type={collapsed ? "chevronRight" : "chevronDown"} />
-            <span>목표</span>
+            <span>{i18n.t("common:shell.goals.title")}</span>
           </span>
           {mode === "disabled" ? (
-            <span className={style.goals_widget_count_muted}>꺼짐</span>
+            <span className={style.goals_widget_count_muted}>{i18n.t("common:shell.goals.off")}</span>
           ) : totalRemaining > 0 ? (
             <span className={style.goals_widget_count}>{totalRemaining}</span>
           ) : (
@@ -442,15 +443,15 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
         <div className={style.goals_empty}>
           <p className={style.goals_empty_text}>
             {mode === "disabled"
-              ? "구성원에게는 보이지 않습니다."
-              : "표시할 항목이 없습니다."}
+              ? i18n.t("common:shell.goals.hidden")
+              : i18n.t("common:shell.goals.empty")}
           </p>
           <button
             type="button"
             className={style.goals_empty_btn}
             onClick={goPrimary}
           >
-            {mode === "disabled" ? "설정에서 다시 켜기" : "항목 고르기"}
+            {mode === "disabled" ? i18n.t("common:shell.goals.reEnableShort") : i18n.t("common:shell.goals.pick")}
           </button>
         </div>
       )}

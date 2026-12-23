@@ -2,6 +2,7 @@
  * 비밀번호 찾기(#2363). 주소에 token이 없으면 메일 요청, 있으면 새 비밀번호 입력.
  * 메일 요청은 아이디가 있든 없든 같은 안내를 보인다(서버도 같은 응답을 보낸다).
  */
+import i18n from "i18n";
 import { useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "components/button/Button";
@@ -26,7 +27,7 @@ const ResetPassword = () => {
 
   const requestMail = async () => {
     if (userIdRef.current.trim() === "") {
-      setNotice("아이디를 입력해주세요.");
+      setNotice(i18n.t("common:login.idRequiredDot"));
       return;
     }
     setBusy(true);
@@ -34,7 +35,7 @@ const ResetPassword = () => {
       await UserAPI.CPasswordReset({
         data: { academyId, userId: userIdRef.current.trim() },
       });
-      setNotice("메일을 보냈습니다.");
+      setNotice(i18n.t("common:login.mailSent"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -44,7 +45,7 @@ const ResetPassword = () => {
 
   const savePassword = async () => {
     if (passwordRef.current !== passwordAgainRef.current) {
-      setNotice("비밀번호가 서로 다릅니다.");
+      setNotice(i18n.t("common:login.passwordMismatch"));
       return;
     }
     setBusy(true);
@@ -52,7 +53,7 @@ const ResetPassword = () => {
       await UserAPI.UPasswordReset({
         data: { academyId, token: token ?? "", password: passwordRef.current },
       });
-      alert("저장되었습니다.");
+      alert(i18n.t("common:login.saved"));
       toLogin();
     } catch (err) {
       ALERT_ERROR(err);
@@ -65,7 +66,7 @@ const ResetPassword = () => {
     <div className={style.section}>
       <div className={style.container}>
         <div className={style.title}>
-          {token ? "새 비밀번호" : "비밀번호 찾기"}
+          {token ? i18n.t("common:login.newPassword") : i18n.t("common:login.findPassword")}
         </div>
         <div style={{ display: "flex", gap: "12px", flexDirection: "column" }}>
           <p className={style.error} role="status">
@@ -74,7 +75,7 @@ const ResetPassword = () => {
           {token ? (
             <>
               <Input
-                label="비밀번호"
+                label={i18n.t("common:login.password")}
                 type="password"
                 required
                 onChange={(e: any) => {
@@ -83,7 +84,7 @@ const ResetPassword = () => {
                 style={{ borderRadius: "8px" }}
               />
               <Input
-                label="한 번 더"
+                label={i18n.t("common:login.again")}
                 type="password"
                 required
                 onChange={(e: any) => {
@@ -96,13 +97,13 @@ const ResetPassword = () => {
                 disabled={busy}
                 style={{ borderRadius: "8px" }}
               >
-                저장
+                {i18n.t("common:login.save")}
               </Button>
             </>
           ) : (
             <>
               <Input
-                label="아이디"
+                label={i18n.t("common:login.id")}
                 required
                 onChange={(e: any) => {
                   userIdRef.current = e.target.value;
@@ -114,7 +115,7 @@ const ResetPassword = () => {
                 disabled={busy}
                 style={{ borderRadius: "8px" }}
               >
-                메일 받기
+                {i18n.t("common:login.getMail")}
               </Button>
             </>
           )}
@@ -125,7 +126,7 @@ const ResetPassword = () => {
           onClick={toLogin}
           style={{ borderRadius: "8px", height: "42px" }}
         >
-          로그인
+          {i18n.t("common:login.signIn")}
         </Button>
       </div>
     </div>

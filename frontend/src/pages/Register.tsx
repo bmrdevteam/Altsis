@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useEffect, useRef, useState } from "react";
 import style from "../style/pages/login.module.scss";
 import axios from "axios";
@@ -98,17 +99,17 @@ const Register = (props: Props) => {
   return (
     <div className={style.section}>
       <div className={style.container}>
-        <h1 className={style.title}>회원가입</h1>
+        <h1 className={style.title}>{i18n.t("common:login.register.title")}</h1>
         <p className={style.error}>{errorMessage}</p>
         <Input
-          placeholder="아이디 입력"
+          placeholder={i18n.t("common:login.idPlaceholder")}
           onChange={(e: React.FormEvent<HTMLInputElement>) => {}}
           required={true}
         />
-        <Input placeholder="이메일 입력" type="email" required />
-        <Input placeholder="패스워드 입력" type="password" required />
-        <Input placeholder="패스워드 제 입력" type="password" required />
-        <Button>회원 가입</Button>
+        <Input placeholder={i18n.t("common:login.register.email")} type="email" required />
+        <Input placeholder={i18n.t("common:login.register.password")} type="password" required />
+        <Input placeholder={i18n.t("common:login.register.passwordAgain")} type="password" required />
+        <Button>{i18n.t("common:login.register.submit")}</Button>
         <div style={{ height: "4px" }}></div>
         {/* <GoogleLoginBtn /> */}
       </div>
