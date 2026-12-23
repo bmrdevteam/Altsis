@@ -147,8 +147,8 @@ export default defineTool({
     let scope = scopeAll;
     const pageBoard = idText(ctx.pageContext?.boardId);
     const here = pageBoard ? scopeAll.filter((entry) => idText(entry.board) === pageBoard) : [];
-    // 사용자가 이름으로 짚은 보드(「나의 보드」)가 없으면 아무 보드나 읽지 않고 고르는 카드를 낸다(saidBoard.js).
-    const said = !(here.length && pointsAtOpenBoard(ctx.userMessage)) && pickBoard(scopeAll.map((entry) => entry.board), args.board, null, { message: ctx.userMessage }).said;
+    // 사용자가 이름으로 짚은 보드(「나의 보드」)가 없으면 고르는 카드(saidBoard.js). 보드를 연 채 모델이 보드를 넘기지 않은 읽기는 묻지 않는다(#2628: 「…가 들어간 보드 문서」).
+    const said = !(here.length && (pointsAtOpenBoard(ctx.userMessage) || !args.board)) && pickBoard(scopeAll.map((entry) => entry.board), args.board, null, { message: ctx.userMessage }).said;
     if (said) return missingBoardAsk(ctx, { phrase: said, candidates: scopeAll.map((entry) => entry.board), what: "볼", allowNew: false });
     // "이 보드"라고 했으면 모델이 앞 대화의 다른 보드 이름을 넘겨도 지금 연 보드를 본다(#888 재시험).
     if (here.length && pointsAtOpenBoard(ctx.userMessage)) {
