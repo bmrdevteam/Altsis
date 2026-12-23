@@ -85,15 +85,14 @@ export const syncLibraryItemToSkills = (
   mode = "create",
   previousTags = []
 ) => {
+  // 공식이 아니게 되면 모든 스킬 연결을 푼다(#2569): 남은 id 하나 때문에 스킬 설정 저장이 통째로 거절됐다.
   if (!isSchoolOfficialVisibility(item?.visibility)) {
-    return false;
+    return item?._id ? unlinkLibraryItemFromSkills(school, item._id) : false;
   }
   const aiConfig = ensureAiConfig(school);
   const itemId = String(item._id);
+  // 적용 스킬을 모두 비우면 아래에서 전에 붙인 스킬의 연결만 푼다(예전에는 바로 끝나 연결이 남았다).
   const tags = parseSkillTags(item.skillTags);
-  if (tags.length === 0) {
-    return false;
-  }
 
   const targetSkills = new Set(tags);
   const prevSkills = new Set(parseSkillTags(previousTags));
