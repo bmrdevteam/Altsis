@@ -3,6 +3,7 @@
  * 허용하면 그 앱이 내 권한과 고른 학교·학기로 Altsis 도구를 쓴다(쓰기는 초안만, 저장은 Altsis에서 확인).
  * 토큰은 이 화면을 지나지 않는다.
  */
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
 import { useEffect, useState } from "react";
@@ -14,8 +15,7 @@ import { TOAuthConsentInfo } from "types/alterOAuthApps";
 import { forgetConsent, rememberConsent } from "./pendingConsent";
 import { consentSeasons } from "./consentSeasons";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const OAuthConsent = () => {
   const { currentUser, currentSeason } = useAuth();
