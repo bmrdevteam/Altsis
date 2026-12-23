@@ -30,7 +30,8 @@ const AttendanceRow = ({
   onPickStatus,
   onOpenNote,
 }: Props) => {
-  const noteRecord = record && record.status !== "present" ? record : undefined;
+  // 출석이어도 메모가 있으면 보이고 고칠 수 있게 한다(#2557)
+  const noteRecord = record && (record.status !== "present" || record.memo) ? record : undefined;
   const noteText = noteRecord
     ? [attendanceReasonLabel(noteRecord.reason), noteRecord.memo]
         .filter(Boolean)
