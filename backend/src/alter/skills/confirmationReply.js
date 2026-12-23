@@ -15,6 +15,8 @@ export const confirmationReply = (outcome = {}) => ({
   ...(outcome.recheck ? { recheck: true } : {}),
   skill: outcome.skillId || null,
   message: outcome.text || "",
+  // 결과 글의 종류와 값(다른 언어 화면용, core/say.js). 없으면 화면은 글 그대로 보인다.
+  ...(outcome.said ? { said: outcome.said } : {}),
   draft: outcome.draft || null,
   review: outcome.review || null,
   images: outcome.images || [],

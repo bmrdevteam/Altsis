@@ -74,6 +74,8 @@ const alterMessageSchema = mongoose.Schema(
       required: true,
     },
     content: { type: String, default: "" },
+    /** 본문이 확인 카드 결과 글일 때 그 종류와 값(선택): [{ key, params }]. 다른 언어 화면이 줄마다 그 언어로 그린다. 없으면 본문 그대로. */
+    contentI18n: { type: mongoose.Schema.Types.Mixed, default: undefined },
     skill: { type: String, default: "chat" },
     /** 유저 메시지 첨부 메타(이미지 S3 key 등). 미리보기는 조회 시 signed URL로 채움 */
     attachments: { type: [alterAttachmentSchema], default: [] },

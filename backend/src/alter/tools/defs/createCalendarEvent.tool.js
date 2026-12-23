@@ -22,7 +22,7 @@ import { loadSeasonEnd } from "../lib/remainingClasses.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { planAlert, REMIND_CHOICES } from "../lib/eventAlerts.js";
 import { readCalendarEvent, sameInstant } from "../lib/savedRead.js";
-import { say, sayField } from "../../core/say.js";
+import { say, sayAs, sayField } from "../../core/say.js";
 
 const DATE = z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.");
 const TIME = z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다.");
@@ -305,7 +305,7 @@ const createCalendarEvent = defineTool({
     // saved: 만든 일정. "추가하고 30일로 옮겨 줘"의 남은 단계가 제목으로 다시 찾지 않고 이 id로 고친다(#866).
     const id = String(out?.calendarEvent?._id || "");
     return {
-      summary: `${next.scope === "school" ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가했습니다.`,
+      summary: sayAs(`${next.scope === "school" ? "학교" : "개인"} 일정 「${next.title}」 (${next.label})을 추가했습니다.`, next.scope === "school" ? "say.result.schoolEventAdded" : "say.result.personalEventAdded", { title: next.title }).text,
       ...(id ? { saved: { kind: "calendar_event", id } } : {}),
     };
   },
