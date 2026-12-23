@@ -39,7 +39,10 @@
     "frontend/src/pages/boards/survey/SurveyQuestionEditor.tsx",
     "frontend/src/pages/boards/survey/SurveyRenderer.tsx",
     "frontend/src/pages/boards/survey/SurveyResults.tsx",
-    "frontend/src/pages/boards/survey/SurveyViewPopup.tsx"
+    "frontend/src/pages/boards/survey/SurveyViewPopup.tsx",
+    "frontend/src/pages/boards/altBoard/altApp/AltAppView.tsx",
+    "frontend/src/pages/boards/altBoard/altApp/AltAppFrame.tsx",
+    "frontend/src/pages/boards/altBoard/FormAiChatField.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -120,7 +123,8 @@
       "↳ {{}}님 댓글에 답글 다는 중 ·{{}}",
       "응답일시:{{}} {{}}",
       "이미지, PDF, 문서 파일 허용 · 최대{{}} {{}} MB · {{}}/ {{}}개",
-      "총"
+      "총",
+      "예제 버튼은 새 데이터베이스를 열지 않습니다. 이 앱의 기록과 파일은 남고, 화면과 필요한 기록 묶음만 준비합니다. {{}} 연결됨: {{}} {{}} 파일 {{}}개"
     ],
     "CSV 파일 형식(화면 문구 아님): 머리글과 대신 적는 표시를 pages/boards/altBoard/sheetCsv.ts로 옮김": [
       "[이미지]",
@@ -137,6 +141,9 @@
       "응답자",
       "응답일시",
       "설문결과_{{}}_{{}}.csv"
+    ],
+    "AI에게 보내는 글(화면 문구 아님): pages/boards/altBoard/formAiChatProtocol.ts로 옮김": [
+      "이 작성 중인 답을 루브릭에 맞게 피드백해 주세요."
     ]
   }
 }
