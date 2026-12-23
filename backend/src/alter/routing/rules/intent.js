@@ -162,7 +162,7 @@ export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || "")
 
 // 학교 데이터를 저장·보내기·만들기·고치라는 동사(tools/lib/externalGuard.js). 「알려 줘」·「요약해 줘」는 넣지 않는다.
 export const CHANGE_VERB_RE =
-  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|잡고|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰|초기화|비워|비우|없애|개설|복제|복사해|교체|되돌|닫아|고정해|고정\S{0,2}\s*풀|해제|게시해|허용|막아|막도록|열어|열도록|예외\S{0,2}\s*풀)|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
+  /(만들|고쳐|고치|바꿔|바꾸|추가|수정|올려|올리|등록|저장|적어|보내|전송|넣|잡아|잡기|잡고|예약|기록|남겨|남기|지워|삭제|취소|옮겨|변경|연장|미뤄|당겨|공지|답장|댓글|달아|공유|초대|채점|승인|반려|기억|설정|켜|꺼|걸어|맞춰|초기화|비워|비우|없애|개설|복제|복사해|교체|되돌|닫아|고정해|고정\S{0,2}\s*풀|해제|게시해|허용|막아|막도록|열어|열도록|예외\S{0,2}\s*풀|덧붙|이어\s*써|완료\S{0,2}\s*(?:표시|처리))|\b(create|add|fix|edit|make|save|post|send|share|schedule|book|delete|cancel|record|remember|update|set|approve)\b/i;
 
 /** 이번 말이 무언가를 쓰거나 저장·보내기·바꾸기를 시키는가. */
 export const asksToChange = (message) => asksToWrite(message) || CHANGE_VERB_RE.test(String(message || ""));

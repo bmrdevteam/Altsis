@@ -8,6 +8,8 @@
  */
 
 /** 어떤 질문에도 넣는 표. 작고, 대부분의 질문이 여기서 끝난다. */
+import { extractWhereClause } from "./alterSearchPushdown.js";
+
 const CORE_TABLES = new Set(["registrations", "syllabi", "enrollments"]);
 
 /** 고정 표 → 질문에 이 낱말이 있으면 넣는다. */
@@ -213,4 +215,20 @@ export const unreadTablesNote = (question, specs = [], tables = []) => {
   if (!missing.size) return [];
   const where = [...missing].map(([word, names]) => `「${word}」 칸은 ${[...new Set(names)].join("·")} 표`).join(", ");
   return [`이 검색은 ${read.map((spec) => spec.name).join("·")} 표만 읽었습니다. 질문의 ${where}에 있습니다. 그 자료가 없다고 말하지 말고, 그 표를 말해 한 번 더 찾으세요.`];
+};
+
+/**
+ * 결과에 나오지 않은 칸으로 거른 조건(#2646 94R: 「student_grade = '2학년'」으로 거른 16명을 두고 「검색 결과에 학년이 나오지 않아
+ * 2학년만 듣는지 확인하지 못했다」고 답함). WHERE의 「칸 = '값'」 가운데 결과 칸에 없는 것을 칸 설명과 함께 적는다.
+ * @returns {string[]}
+ */
+export const hiddenFilterNote = (sql, specs = [], columns = []) => {
+  const where = extractWhereClause(String(sql || ""));
+  if (!where) return [];
+  const shown = new Set((columns || []).map((col) => String(col?.key || col || "").toLowerCase()));
+  const comment = (name) => specs.flatMap((spec) => spec.columns || []).find((col) => col.name === name)?.comment || name;
+  const conds = [...where.matchAll(/(?:\w+\.)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'((?:''|[^'])*)'/g)]
+    .filter(([, name]) => !shown.has(name.toLowerCase()))
+    .map(([, name, value]) => `${comment(name)}(${name}) = ${value.replace(/''/g, "'")}`);
+  return conds.length ? [`이 결과는 ${[...new Set(conds)].join(", ")} 조건으로 거른 행입니다. 결과 칸에 그 열이 없어도 모든 행이 그 조건을 만족합니다.`] : [];
 };

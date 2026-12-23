@@ -15,3 +15,11 @@ test("그 표를 읽었으면 알리지 않는다", () => {
   expect(unreadTablesNote(question, specs, ["syllabi", "enrollments"])).toEqual([]);
   expect(unreadTablesNote("수업 정원이 가장 큰 수업", specs, ["syllabi"])).toEqual([]);
 });
+
+test("결과에 없는 칸으로 거른 조건을 알린다(#2646 94R)", async () => {
+  const { hiddenFilterNote } = await import("../../src/services/alterSearchPick.js");
+  const sql = "SELECT s.class_title, s.point, COUNT(*) AS student_count FROM enrollments e JOIN syllabi s ON s.id = e.syllabus_id WHERE e.student_grade = '2학년' GROUP BY s.class_title";
+  const [note] = hiddenFilterNote(sql, specs, ["class_title", "point", "student_count"]);
+  expect(note).toContain("학년(student_grade) = 2학년 조건으로 거른 행입니다");
+  expect(hiddenFilterNote(sql, specs, ["class_title", "student_grade"])).toEqual([]);
+});
