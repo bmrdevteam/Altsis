@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * @file Classroom view
  * @page 강의실 현황
@@ -101,9 +102,9 @@ const Index = (props: Props) => {
   if (!currentSeason) {
     return (
       <div className={style.section}>
-        <div className={style.title}>강의실 현황</div>
+        <div className={style.title}>{i18n.t("pages:classrooms.title")}</div>
         <div style={{ height: "12px" }}></div>
-        <div>학기 정보를 불러오는 중입니다. 계속 이 화면이면 학기를 골라 주세요.</div>
+        <div>{i18n.t("pages:classrooms.loadingSeason")}</div>
       </div>
     );
   }
@@ -111,7 +112,7 @@ const Index = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>강의실 현황</div>
+        <div className={style.title}>{i18n.t("pages:classrooms.title")}</div>
         <div style={{ height: "12px" }}></div>
         <Select
           appearence="flat"
@@ -125,7 +126,7 @@ const Index = (props: Props) => {
             updateSyllabusList(classroom);
           }}
           defaultSelectedValue={""}
-          label="강의실 선택"
+          label={i18n.t("pages:classrooms.pick")}
           required
         />
         <div style={{ height: "24px" }}></div>

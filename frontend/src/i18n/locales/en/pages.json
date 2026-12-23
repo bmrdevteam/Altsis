@@ -303,5 +303,75 @@
     "lockNotiIos": "On iPhone / iPad, add it to the Home Screen, open it from that icon, then turn on “Lock screen notifications” in Settings → Notifications.",
     "lockNotiOther": "Per-type delivery and lock screen notifications are turned on in Settings → Notifications. This screen only guides you; the switches are in Settings.",
     "openNotiSettings": "Turn on notifications in Settings"
+  },
+  "guide": {
+    "tocLabel": "Altsis guide contents",
+    "title": "Altsis Guide",
+    "index": "All contents",
+    "notFound": "Document not found.",
+    "home": "Back to guide home"
+  },
+  "notifications": {
+    "passed": "{{time}} passed",
+    "now": "Now",
+    "within1m": "Within 1 min",
+    "inMin": "In {{n}} min",
+    "inHour": "In {{h}} hr",
+    "inHourMin": "In {{h}} hr {{m}} min",
+    "timeAm": "{{time}} AM",
+    "timePm": "{{time}} PM",
+    "deleteConfirm": "Delete this reminder?",
+    "title": "Reminders",
+    "soonOnly": "Next 24 hours only",
+    "showAll": "Show all",
+    "closeDone": "Hide completed",
+    "showDone": "Completed",
+    "add": "+ New reminder",
+    "titlePlaceholder": "Title",
+    "memoPlaceholder": "Note (optional)",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "save": "Save",
+    "emptyDone": "No completed reminders",
+    "emptyAll": "No open reminders",
+    "emptySoon": "No reminders in the next 24 hours",
+    "undoDone": "Mark as not done",
+    "undo": "Undo",
+    "done": "Done",
+    "delete": "Delete",
+    "startsAt": "Starts {{time}}",
+    "recurring": " (repeats)"
+  },
+  "oauth": {
+    "school": "School",
+    "pastSeason": "{{label}} (past season)"
+  },
+  "userSearchResult": {
+    "loading": "Loading…",
+    "notFound": "User not found.",
+    "role": {
+      "student": "Student",
+      "teacher": "Teacher",
+      "parents": "Parent",
+      "admin": "Admin"
+    },
+    "studentOf": "Student of teacher {{name}}",
+    "sum": {
+      "courses": "Courses",
+      "credits": "Total credits",
+      "slots": "Weekly periods",
+      "coursesN": "{{n}} courses",
+      "creditsN": "{{n}} credits",
+      "slotsN": "{{n}} periods"
+    },
+    "viewEnrolled": "Enrollment view settings",
+    "viewCreated": "Created courses view settings",
+    "viewMentoring": "Taught courses view settings",
+    "pickDocType": "Select document type"
+  },
+  "classrooms": {
+    "title": "Classroom usage",
+    "loadingSeason": "Loading season info. If this screen stays, select a season.",
+    "pick": "Select classroom"
   }
 }

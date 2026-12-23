@@ -303,5 +303,75 @@
     "lockNotiIos": "iPhone / iPad는 홈 화면에 추가한 뒤, 그 아이콘으로 열고 설정 → 알림에서 「잠금화면 알림」을 켜야 합니다.",
     "lockNotiOther": "유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다. 이 화면에서는 안내만 하고, 스위치는 설정에 있습니다.",
     "openNotiSettings": "설정에서 알림 켜기"
+  },
+  "guide": {
+    "tocLabel": "Altsis 안내 목차",
+    "title": "Altsis 안내",
+    "index": "전체 목차",
+    "notFound": "문서를 찾을 수 없습니다.",
+    "home": "안내 처음으로"
+  },
+  "notifications": {
+    "passed": "{{time}} 지남",
+    "now": "지금",
+    "within1m": "1분 이내",
+    "inMin": "{{n}}분 후",
+    "inHour": "{{h}}시간 후",
+    "inHourMin": "{{h}}시간 {{m}}분 후",
+    "timeAm": "오전 {{time}}",
+    "timePm": "오후 {{time}}",
+    "deleteConfirm": "리마인더를 삭제할까요?",
+    "title": "리마인더",
+    "soonOnly": "24시간 이내만",
+    "showAll": "전체 보기",
+    "closeDone": "완료 닫기",
+    "showDone": "완료한 것",
+    "add": "+ 새 리마인더",
+    "titlePlaceholder": "제목",
+    "memoPlaceholder": "메모 (선택)",
+    "cancel": "취소",
+    "saving": "저장 중…",
+    "save": "저장",
+    "emptyDone": "완료한 리마인더가 없습니다",
+    "emptyAll": "끝내지 않은 리마인더가 없습니다",
+    "emptySoon": "24시간 이내 리마인더가 없습니다",
+    "undoDone": "완료 되돌리기",
+    "undo": "되돌리기",
+    "done": "완료",
+    "delete": "삭제",
+    "startsAt": "{{time}} 시작",
+    "recurring": " (반복)"
+  },
+  "oauth": {
+    "school": "학교",
+    "pastSeason": "{{label}} (지난 학기)"
+  },
+  "userSearchResult": {
+    "loading": "불러오는 중…",
+    "notFound": "해당 사용자를 찾지 못했습니다.",
+    "role": {
+      "student": "학생",
+      "teacher": "교사",
+      "parents": "학부모",
+      "admin": "관리자"
+    },
+    "studentOf": "교사 {{name}} 담당 학생",
+    "sum": {
+      "courses": "수강 과목",
+      "credits": "총 학점",
+      "slots": "주간 수업 시수",
+      "coursesN": "{{n}}과목",
+      "creditsN": "{{n}}학점",
+      "slotsN": "{{n}}시수"
+    },
+    "viewEnrolled": "수강 현황 보기 설정",
+    "viewCreated": "개설 수업 보기 설정",
+    "viewMentoring": "담당 수업 보기 설정",
+    "pickDocType": "문서 종류 선택"
+  },
+  "classrooms": {
+    "title": "강의실 현황",
+    "loadingSeason": "학기 정보를 불러오는 중입니다. 계속 이 화면이면 학기를 골라 주세요.",
+    "pick": "강의실 선택"
   }
 }
