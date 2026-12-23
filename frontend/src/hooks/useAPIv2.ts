@@ -5267,7 +5267,7 @@ export default function useAPIv2() {
     return {
       valid: valid as boolean,
       error: error as string | undefined,
-      errorKind: errorKind as "auth" | "model" | "request" | "unknown" | undefined,
+      errorKind: errorKind as "auth" | "model" | "request" | "rateLimit" | "unknown" | undefined,
       suggestedModel: suggestedModel as string | undefined,
       models: (models || []) as { name: string; displayName: string }[],
     };
@@ -5286,13 +5286,13 @@ export default function useAPIv2() {
       provider?: string;
     };
   }) {
-    const { models, error } = await database.C({
+    const { models, error, code } = await database.C({
       location: `ai/models`,
       data: props.data,
     });
     return {
       models: models as { name: string; displayName: string }[],
-      error: error as string | undefined,
+      error: error as string | undefined, code: code as string | undefined,
     };
   }
 

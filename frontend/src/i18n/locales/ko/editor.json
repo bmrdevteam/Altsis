@@ -479,7 +479,9 @@
     "dropImage": "🖼 이미지를 끌어 놓거나 클릭해 첨부",
     "dropFile": "📎 파일를 끌어 놓거나 클릭해 첨부",
     "hint": "최대 {{max}}개 · 20MB 이하",
-    "hintN": "최대 {{max}}개 · 20MB 이하 · {{n}}개 첨부됨"
+    "hintN": "최대 {{max}}개 · 20MB 이하 · {{n}}개 첨부됨",
+    "maxFilesOne": "최대 {{max}}개까지 첨부할 수 있습니다.",
+    "maxFilesMany": "최대 {{max}}개까지 첨부할 수 있습니다."
   },
   "filter": {
     "eq": "같음",

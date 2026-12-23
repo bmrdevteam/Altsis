@@ -581,6 +581,8 @@ export const gradeQuizRow = (form, data) => {
  * @param {Object} settings
  * @returns {string|null} 오류 메시지 또는 null
  */
+/** validateExclusiveFormModes가 돌려주는 문장의 종류(messages/sentences/more.js의 quizAssessmentExclusive). 응답에 code로 곁들인다. */
+export const EXCLUSIVE_FORM_MODES_CODE = "QUIZ_ASSESSMENT_EXCLUSIVE";
 export const validateExclusiveFormModes = (settings) => {
   if (settings?.quizMode && settings?.assessmentMode) {
     return "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다.";

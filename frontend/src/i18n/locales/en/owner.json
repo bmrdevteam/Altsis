@@ -418,7 +418,14 @@
       "switchedRo": "The API key is valid.\nThe selected model is unavailable, so it was switched to {{model}}.\nSave to apply this model as well.",
       "validWith": "The API key is valid.\n{{error}}",
       "invalid": "The API key is not valid.",
-      "valid": "The API key is valid."
+      "valid": "The API key is valid.",
+      "kind": {
+        "auth": "The API key is not valid or lacks permission.",
+        "model": "The selected model cannot be used with this key. Pick another model from the list.",
+        "request": "The key was verified, but this model rejected the request format. Please tell an administrator.",
+        "rateLimit": "The API key is valid, but the request limit was exceeded. Please try again shortly.",
+        "unknown": "The AI provider returned an error. Please try again shortly."
+      }
     },
     "ownerDefaultWith": "Owner default model · {{label}}",
     "geminiTest": "Gemini (testing)",

@@ -40,7 +40,7 @@ export const skillFormError = (form: TAlterCustomSkillInput, limits: SkillLimits
   if (!form.prompt.trim()) return i18n.t("settings:skill.error.prompt");
   if (form.prompt.trim().length > limits.prompt) return i18n.t("settings:skill.error.promptMax", { n: limits.prompt });
   if (form.tools.length === 0) return i18n.t("settings:skill.error.tools");
-  if (form.tools.length > limits.tools) return i18n.t("settings:skill.error.toolsMax", { n: limits.tools });
+  if (form.tools.length > limits.tools) return i18n.t(limits.tools === 1 ? "settings:skill.error.toolsMaxOne" : "settings:skill.error.toolsMaxMany", { n: limits.tools });
   return "";
 };
 
