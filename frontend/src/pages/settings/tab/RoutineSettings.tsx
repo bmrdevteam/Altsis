@@ -4,6 +4,7 @@
 
 import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
+import { routineRunTools } from "utils/alterToolLabel";
 import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -237,9 +238,8 @@ const RoutineSettings = () => {
 
   const canManage = !isStudent;
   const recentRuns = (row: Routine) => (row.runs || []).slice(-3);
-  /** 실행에 쓴 도구. 서버가 붙인 이름(예: 내 할 일)을 쓰고, 없으면 도구 id. */
-  const toolsOf = (run: TAlterScheduleRun) =>
-    run.toolLabels?.length ? run.toolLabels : run.toolNames || [];
+  /** 실행에 쓴 도구. 한국어 화면은 서버가 붙인 이름(예: 내 할 일), 다른 언어는 도구 id로 찾은 이름. */
+  const toolsOf = (run: TAlterScheduleRun) => routineRunTools(run);
 
   return (
     <div className={style.settings_container}>

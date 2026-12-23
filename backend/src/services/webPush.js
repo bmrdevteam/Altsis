@@ -20,6 +20,7 @@ import {
   runWithConcurrency,
   sendToSubscriptions,
 } from "./webPushSend.js";
+import { chatPushTexts, noticePushTexts, testPushText } from "../notices/pushText.js";
 
 export { getAppBadgeCount };
 
@@ -327,6 +328,8 @@ export const sendWebPushesForNotifications = async ({
   const subsByUser = await loadSubscriptionsByUser(academyId, [
     ...byUserKey.keys(),
   ]);
+  // 제목·본문은 받는 사람의 언어로(언어는 구독이 있는 사람만 묶음 조회 한 번).
+  const textFor = await noticePushTexts(academyId, [...subsByUser.keys()]);
   const sendOne = async ([userKey, notification]) => {
     try {
       const entitySchoolId = await resolveNotificationSchoolId(
@@ -357,12 +360,8 @@ export const sendWebPushesForNotifications = async ({
           `App badge count failed for ${notification.userId}: ${badgeErr.message}`
         );
       }
-      const body =
-        (notification.description && String(notification.description).trim()) ||
-        "알림을 확인하려면 탭하세요.";
       const payload = JSON.stringify({
-        title: notification.title || "Altsis",
-        body,
+        ...textFor(userKey, notification),
         url,
         tag: tagForNotification(notification),
         notificationType: notification.notificationType,
@@ -392,7 +391,7 @@ const recipientKey = (r) => (r.user?._id ? String(r.user._id) : String(r.user));
  * @param {Object} params
  * @param {string} params.academyId
  * @param {Array<{user: *, userId: string}>} params.recipients
- * @param {string} params.title
+ * @param {string|((locale: "ko"|"en") => string)} params.title - 고정 문구가 섞이면 받는 사람 언어를 받아 만드는 함수
  * @param {string} params.body
  * @param {string} [params.roomId]
  * @param {string} [params.boardId] - 보드 채팅이면 보드 딥링크 사용
@@ -441,6 +440,9 @@ export const sendChatWebPushes = async ({
     enabled.map(recipientKey)
   );
 
+  const keysWithSubs = [...subsByUser.keys()];
+  const textFor = await chatPushTexts(academyId, keysWithSubs, { title, body });
+
   let totalSent = 0;
   await runWithConcurrency(enabled, PUSH_CONCURRENCY, async (recipient) => {
     const userKey = recipientKey(recipient);
@@ -466,8 +468,7 @@ export const sendChatWebPushes = async ({
         );
       }
       const payload = JSON.stringify({
-        title: title || "새 메시지",
-        body: (body && String(body).trim()) || "새 채팅 메시지가 있습니다.",
+        ...textFor(userKey),
         url,
         tag: `chatMessage:${boardId ? `board:${boardId}:` : ""}${
           roomId || userKey
@@ -527,8 +528,7 @@ export const sendTestWebPush = async (academyId, user) => {
 
   const badgeCount = await getAppBadgeCount(academyId, user._id);
   const payload = JSON.stringify({
-    title: "Altsis 테스트 알림",
-    body: "잠금화면 알림이 정상적으로 설정되었습니다.",
+    ...(await testPushText(academyId, user)),
     url,
     tag: `test:${Date.now()}`,
     notificationType: "reminder",

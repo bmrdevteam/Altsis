@@ -816,7 +816,7 @@ export const testEmailSmtp = async (req, res) => {
     if (!to) {
       return res.status(400).send({ message: "EMAIL_ADDRESS_MISSING" });
     }
-    await sendTestEmailToAddress(req.params.academyId, to);
+    await sendTestEmailToAddress(req.params.academyId, to, req.user);
     return res.status(200).send({ sent: true });
   } catch (err) {
     const code = err.message;

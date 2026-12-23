@@ -149,6 +149,26 @@ describe("알림 종류 표", () => {
     }
   });
 
+  test("영어 꼴 기본 단계 이름(Approval step N): 저장 글은 그대로이고 키만 …Nth로 붙는다", () => {
+    const label = "Approval step 2";
+    const needed = notices.approvalNeeded({ form, rowData: {}, stepLabel: label });
+    expect(needed.description).toBe("「Approval step 2」승인이 필요합니다.");
+    expect(needed.i18n.description).toEqual(ref("approval.desc.neededNth", { n: "2" }));
+    const approved = notices.approvalStepApproved({ form, rowData: {}, actedLabel: "Approval step 1", nextLabel: label });
+    expect(approved.title).toBe("체험학습 신청서 · 「Approval step 1」승인됨");
+    expect(approved.i18n.title).toEqual(ref("approval.title.stepApprovedNth", { head: "체험학습 신청서", n: "1" }));
+    expect(approved.description).toBe("다음: 「Approval step 2」승인 대기");
+    expect(approved.i18n.description).toEqual(ref("approval.desc.nextWaitingNth", { n: "2" }));
+    // 영어로 그리면 한국어 꼴로 저장된 이름과 같은 글이 된다.
+    const korean = notices.approvalNeeded({ form, rowData: {}, stepLabel: "2차 승인" });
+    expect(fillNotice(lookupNotice("en", needed.i18n.description.key), needed.i18n.description.params)).toBe(
+      fillNotice(lookupNotice("en", korean.i18n.description.key), korean.i18n.description.params)
+    );
+    for (const kind of ["stepApproved", "stepCancelled"]) {
+      expect(approvalTitleSay(form, {}, kind, label).text).toBe(approvalNotificationTitle(form, {}, kind, label));
+    }
+  });
+
   test("결재 제목은 approvalNotificationTitle과 같은 글자다", () => {
     const kinds = ["request", "circulation", "approved", "rejected", "stepApproved", "stepCancelled", "approvalReopened", "requestWithdrawn"];
     const forms = [form, { title: "", fields: [] }, { title: "  " }, null];
@@ -168,9 +188,11 @@ describe("알림 종류 표", () => {
 describe("문장 표와 사전", () => {
   const keys = Object.keys(NOTICE_SENTENCES).sort();
 
+  // `chrome` 묶음은 알림 종류가 아니라 푸시·메일 틀의 문구다(notices/chrome.js, chrome.test.js가 본다).
+  const noticeKeys = (dict) => flatKeys(dict).filter((key) => !key.startsWith("chrome.")).sort();
   test("문장 표의 키와 ko·en 사전의 키가 같다", () => {
-    expect(flatKeys(source.ko).sort()).toEqual(keys);
-    expect(flatKeys(source.en).sort()).toEqual(keys);
+    expect(noticeKeys(source.ko)).toEqual(keys);
+    expect(noticeKeys(source.en)).toEqual(keys);
   });
 
   test.each(keys)("%s: ko(params)가 ko 사전을 끼운 글과 같고 en의 값 이름도 같다", (key) => {

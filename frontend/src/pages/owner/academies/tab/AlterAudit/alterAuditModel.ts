@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
+import { alterToolLabel } from "utils/alterToolLabel";
 import { TAlterAuditRecord } from "types/alterAudits";
 
 /** 판정 값(화면 말은 사전 owner:audit.decision.*에서 찾는다). 모르는 값은 그대로 보인다. */
@@ -55,14 +56,8 @@ export const decisionLabel = (decision?: string) =>
     ? i18n.t(`owner:audit.decision.${decision as TDecision}` as const)
     : decision || "-";
 
-/**
- * Alter 도구 id → 화면 이름. 이름은 사전(owner:audit.tool.<id>)에 두고 백엔드 도구 정의의 label과 같게 둔다.
- * 사전에 없는 id는 그대로 보인다.
- */
-const toolName = (id: string) => {
-  const key = `owner:audit.tool.${id}`;
-  return i18n.exists(key) ? i18n.t(key as "owner:audit.tool.web_search") : id;
-};
+/** Alter 도구 id → 화면 이름(utils/alterToolLabel.ts). 사전에 없는 id는 그대로 보인다. */
+const toolName = (id: string) => alterToolLabel(id);
 
 /** `mcp:<도구>`는 외부 AI 연결로 부른 도구다. */
 export const skillLabel = (skillId?: string) => {

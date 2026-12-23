@@ -81,6 +81,23 @@ describe("academyStorage", () => {
     expect(categories).toHaveLength(
       FILE_STORAGE_CATEGORIES.length + PROFILE_STORAGE_CATEGORIES.length
     );
+    expect(categories[0]).toEqual({ key: "chat", name: FILE_STORAGE_CATEGORIES[0].name, totalBytes: 10, count: 1 });
+  });
+
+  test("분류마다 키가 있고, 화면 사전(owner:plans.cat)의 한국어 값이 서버 이름과 같다", () => {
+    const { readFileSync } = require("fs");
+    const { join } = require("path");
+    const dict = (locale) =>
+      JSON.parse(readFileSync(join(process.cwd(), `../frontend/src/i18n/locales/${locale}/owner.json`), "utf8")).plans.cat;
+    const ko = dict("ko");
+    const en = dict("en");
+    const all = [...FILE_STORAGE_CATEGORIES, ...PROFILE_STORAGE_CATEGORIES];
+    expect(new Set(all.map((cat) => cat.key)).size).toBe(all.length);
+    expect(Object.keys(ko).sort()).toEqual(all.map((cat) => cat.key).sort());
+    for (const cat of all) {
+      expect(ko[cat.key]).toBe(cat.name);
+      expect(en[cat.key]).toBeTruthy();
+    }
   });
 
   test("incrementTokenUsage $inc usedTokens", async () => {

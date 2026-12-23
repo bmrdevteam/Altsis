@@ -4873,7 +4873,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <div className={style.skillDock}>
         <div className={style.skillDockHeader}>
           <div className={style.skillRow}>
-            <ModeChip modes={skillChips.filter((s) => s === "chat" || s === "agent")} mode={selectedSkill} pressed={selectedSkill === "chat" || selectedSkill === "agent"} label={(m) => SKILL_LABEL[m]} chipClass={(m, on) => `${style.skillChip} ${skillToneClass(m)} ${on ? style.active : ""}`} onPick={(m) => (selectedSkill === m ? undefined : selectSkill(m))} disabled={isWorking} />
+            <ModeChip modes={skillChips.filter((s) => s === "chat" || s === "agent")} mode={selectedSkill} pressed={selectedSkill === "chat" || selectedSkill === "agent"} label={skillName} chipClass={(m, on) => `${style.skillChip} ${skillToneClass(m)} ${on ? style.active : ""}`} onPick={(m) => (selectedSkill === m ? undefined : selectSkill(m))} disabled={isWorking} />
             {skillChips.filter((s) => s !== "chat" && s !== "agent").map((skill) => (
               <button
                 key={skill}

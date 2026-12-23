@@ -15,6 +15,8 @@ import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { bumpAuthVersion } from "../utils/authVersion.js";
+import { DEFAULT_LOCALE, resolveLocale } from "../utils/locale.js";
+import { chromeText } from "../notices/chrome.js";
 
 export const RESET_TTL_SECONDS = 30 * 60;
 export const RESET_COOLDOWN_SECONDS = 60;
@@ -41,17 +43,18 @@ const escapeHtml = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-export const buildResetEmail = ({ academyName, userName, link }) => {
-  const title = `[${academyName || "Altsis"}] 비밀번호 다시 정하기`;
+/** @param {{ academyName?: string, userName?: string, link: string, locale?: "ko"|"en" }} input - locale은 받는 사람의 언어 */
+export const buildResetEmail = ({ academyName, userName, link, locale = DEFAULT_LOCALE }) => {
+  const title = chromeText(locale, "reset.subject", { academyName: academyName || "Altsis" });
   const lines = [
-    `${userName || ""}님, 아래 주소에서 새 비밀번호를 정할 수 있습니다.`,
+    chromeText(locale, "reset.intro", { userName: userName || "" }),
     link,
-    "주소는 30분 동안 한 번만 쓸 수 있습니다. 요청한 적이 없다면 이 메일을 무시하세요.",
+    chromeText(locale, "reset.note"),
   ];
   return {
     subject: title,
     text: lines.join("\n\n"),
-    html: `<p>${escapeHtml(lines[0])}</p><p><a href="${escapeHtml(link)}">새 비밀번호 정하기</a></p><p>${escapeHtml(lines[2])}</p>`,
+    html: `<p>${escapeHtml(lines[0])}</p><p><a href="${escapeHtml(link)}">${escapeHtml(chromeText(locale, "reset.link"))}</a></p><p>${escapeHtml(lines[2])}</p>`,
   };
 };
 
@@ -60,8 +63,8 @@ export const buildResetEmail = ({ academyName, userName, link }) => {
  *
  * @param {{
  *   academyId: string, userId: unknown, origin: string|null,
- *   findUser: (userId: string) => Promise<{ _id: unknown, userName?: string, email?: string, isActive?: boolean }|null>,
- *   findMailer: () => Promise<{ academyName?: string, send: (mail: object) => Promise<void> }|null>,
+ *   findUser: (userId: string) => Promise<{ _id: unknown, userName?: string, email?: string, isActive?: boolean, locale?: string }|null>,
+ *   findMailer: () => Promise<{ academyName?: string, academy?: { i18nEnabled?: boolean, defaultLocale?: string }, send: (mail: object) => Promise<void> }|null>,
  *   store: { putIfAbsent: (key: string, value: string, ttl: number) => Promise<boolean>, put: (key: string, value: string, ttl: number) => Promise<void> },
  *   makeToken?: () => string,
  * }} input
@@ -96,6 +99,8 @@ export async function requestPasswordReset({
       academyName: mailer.academyName,
       userName: user.userName,
       link: resetLink(origin, academyId, token),
+      // 찾은 사용자의 언어로(학원 스위치가 꺼져 있으면 한국어).
+      locale: resolveLocale({ user, academy: mailer.academy }),
     }),
   });
   return { sent: true };
