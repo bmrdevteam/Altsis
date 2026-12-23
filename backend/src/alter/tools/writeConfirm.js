@@ -307,8 +307,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
     const unsure = verified.check === "failed" || verified.check === "error";
     const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
-    // 종류의 글이 옮기지 못하는 것(다시 읽은 값·맞지 않는 까닭)이 글에 있으면 표시한다 — 다른 언어 화면이 원문을 펼쳐 보인다.
-    const said = sayWith(savedSay(done?.summary, toolName), { more: Boolean(readBack || verified.note), check: unsure ? verified.check : "" });
+    const said = sayWith(savedSay(done?.summary, toolName), { more: Boolean(readBack || verified.note), check: unsure ? verified.check : "" }); // more: 종류의 글에 없는 것(다시 읽은 값·까닭)이 글에 있다
     return { ok: true, text, said: [said], check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
