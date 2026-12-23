@@ -19,6 +19,7 @@ import {
   describeAlterRoutine,
   wallTimeInZone,
 } from "utils/alterScheduleLabel";
+import useDraftSwitch from "hooks/useDraftSwitch";
 
 /** 서버가 상한을 보내지 않던 예전 응답용 기본값 */
 const DEFAULT_LIMITS: TAlterScheduleLimits = {
@@ -112,6 +113,8 @@ const RoutineSettings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent, seasonId]);
 
+  const draft = useDraftSwitch(form); // 쓰던 예약을 묻지 않고 버리지 않는다(#2649)
+  const openForm = (next: typeof form, id: string | null) => (setForm(next), setEditing(id), draft.settle(next));
   const scheduleBody = (): TAlterScheduleInput => {
     const schedule: ScheduleSpec = { kind: form.kind };
     if (form.kind === "once") schedule.onceAt = form.onceAt; // 벽시계 그대로, 서버가 시간대로 바꾼다(#2649)
@@ -156,13 +159,12 @@ const RoutineSettings = () => {
     try {
       if (editing) {
         await AlterScheduleAPI.UAlterSchedule({ params: { id: editing }, data: scheduleBody() });
-        setNotice("예약을 수정했습니다.");
+        setNotice(rows.find((row) => row._id === editing)?.enabled === false ? "예약을 수정했습니다. 꺼져 있어 켜야 실행됩니다." : "예약을 수정했습니다."); // #2649
       } else {
         await AlterScheduleAPI.CAlterSchedule({ data: scheduleBody() });
         setNotice("예약을 저장했습니다.");
       }
-      setForm(emptyForm());
-      setEditing(null);
+      openForm(emptyForm(), null);
       await load();
     } catch (err) {
       setError(errorMessage(err, "저장하지 못했습니다."));
@@ -188,10 +190,7 @@ const RoutineSettings = () => {
     setNotice("");
     try {
       await AlterScheduleAPI.DAlterSchedule({ params: { id: row._id } });
-      if (editing === row._id) {
-        setEditing(null);
-        setForm(emptyForm());
-      }
+      if (editing === row._id) openForm(emptyForm(), null);
       await load();
     } catch (err) {
       setError(errorMessage(err, "삭제하지 못했습니다."));
@@ -214,8 +213,8 @@ const RoutineSettings = () => {
   };
 
   const startEdit = (row: Routine) => {
-    setEditing(row._id);
-    setForm({
+    if (!draft.canReplace()) return;
+    openForm({
       title: row.title,
       prompt: row.prompt,
       kind: row.schedule?.kind || "weekly",
@@ -231,7 +230,7 @@ const RoutineSettings = () => {
       formIds: row.event?.filters?.formIds || [],
       senderIds: row.event?.filters?.senderUserIds || [],
       calendarScope: row.event?.filters?.calendarScope || "",
-    });
+    }, row._id);
   };
 
   if (!seasonId) {
@@ -473,10 +472,7 @@ const RoutineSettings = () => {
           {editing ? (
             <button
               type="button"
-              onClick={() => {
-                setEditing(null);
-                setForm(emptyForm());
-              }}
+              onClick={() => openForm(emptyForm(), null)}
             >
               취소
             </button>
