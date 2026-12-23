@@ -117,7 +117,7 @@ const UsersTab = (props: Props) => {
               </div>
             ) : (
               <div className={courseStyle.icon} onClick={props.onRemove} style={actionStyle}>
-                <Svg type="user_check" width="24px" height="24px" />
+                <Svg type="userX" width="24px" height="24px" />
                 초대 취소
               </div>
             )}

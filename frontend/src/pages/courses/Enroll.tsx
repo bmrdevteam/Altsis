@@ -1,3 +1,4 @@
+import { confirmCancelEnrollment } from "./confirmCancelEnrollment";
 /**
  * @file Course Enroll Page
  * @page 수강 신청 페이지
@@ -438,15 +439,13 @@ const CourseEnroll = (props: Props) => {
                     text: "취소",
                     color: "red",
                     onClick: (e: any) => {
+                      if (!confirmCancelEnrollment(e.classTitle)) return;
                       EnrollmentAPI.DEnrollment({ params: { _id: e.enrollment } })
                         .then(() => {
-                          alert(SUCCESS_MESSAGE);
                           setIsLoadingCourseList(true);
                           setIsLoadingEnrolledCourseList(true);
                         })
-                        .catch((err) => {
-                          ALERT_ERROR(err);
-                        });
+                        .catch((err) => ALERT_ERROR(err));
                     },
                   },
                   full: {
