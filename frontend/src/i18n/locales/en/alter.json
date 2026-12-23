@@ -1197,6 +1197,10 @@
       "boardCreated": "Created the board “{{name}}”.",
       "schoolEventAdded": "Added the school event “{{title}}”.",
       "personalEventAdded": "Added the personal event “{{title}}”."
+    },
+    "ask": {
+      "whichOne": "Which one do you mean?",
+      "matches": "Matches found: {{n}}"
     }
   }
 }

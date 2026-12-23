@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { KIND_LABEL, type TAiTaskKind } from "./aiTask";
+import { koreanScreen, sayText, type TSay } from "./say";
 
 /** 에이전트가 되묻는 선택지 카드(ask_user). 대화 안에 문장 + 작은 선택지로 보인다. */
 export type TAlterAskCard = {
@@ -11,6 +12,8 @@ export type TAlterAskCard = {
    * 전에는 이 값을 버려 "후보가 17명이라 6명만 보기로 보입니다"가 화면에 나오지 않았다(#796).
    */
   facts?: string;
+  /** 시스템(도구)이 만든 카드의 질문·사실 줄 종류(서버 core/say.js). Alter가 지은 카드에는 없고, 그 글은 그대로 보인다. */
+  i18n?: { question?: TSay; facts?: TSay };
   /** ref: 보기가 가리키는 대상 id. 화면에 보이지 않고, 다음 턴 기록에만 남는다(#772). */
   options: { label: string; description?: string; ref?: string; skill?: string }[];
   multiple?: boolean;
@@ -39,6 +42,10 @@ const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
   return { plan: { task, ...(place ? { place } : {}), ...(sources ? { sources } : {}) } };
 };
 
+/** 카드의 질문·사실 줄. 한국어 화면과 Alter가 지은 카드는 글 그대로, 시스템이 만든 카드는 다른 언어 화면에서 그 종류의 글로. */
+export const askQuestionText = (card: Pick<TAlterAskCard, "question" | "i18n">) => (koreanScreen() ? card.question : sayText(card.i18n?.question) || card.question);
+export const askFactsText = (card: Pick<TAlterAskCard, "facts" | "i18n">) => (koreanScreen() ? card.facts || "" : sayText(card.i18n?.facts) || card.facts || "");
+
 /** 서버가 준 값을 카드 모양으로 확인한다. 모양이 틀리면 카드를 보이지 않는다. */
 export const askCardOf = (value: unknown): TAlterAskCard | null => {
   if (!value || typeof value !== "object") return null;
@@ -65,6 +72,7 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
     ...(raw.id ? { id: String(raw.id) } : {}),
     question,
     ...(facts ? { facts } : {}),
+    ...(raw.i18n && typeof raw.i18n === "object" ? { i18n: raw.i18n as TAlterAskCard["i18n"] } : {}),
     options,
     multiple: raw.multiple === true,
     allowText: raw.allowText !== false,

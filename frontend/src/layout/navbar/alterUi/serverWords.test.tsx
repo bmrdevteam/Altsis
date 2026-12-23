@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
-import { DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT } from "./askCard";
+import { askCardOf, askFactsText, askQuestionText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT } from "./askCard";
 import ConfirmationDetails from "./ConfirmationDetails";
 import { confirmLabel, confirmNote, confirmSummary, confirmTitle, confirmValue } from "./confirmLabels";
 import { confirmationBusyLine } from "./confirmationCard";
@@ -337,6 +337,25 @@ describe("되묻기 카드의 「알아서 정해 줘」", () => {
     // 보기 이름(서버·모델이 지은 글)은 그대로 보이고 그대로 보낸다
     screen.getByRole("button", { name: "우리 반" }).click();
     expect(onAnswer).toHaveBeenLastCalledWith("우리 반");
+  });
+});
+
+describe("도구가 만든 되묻기 카드", () => {
+  const tool = { question: "어느 보드인지 골라 주세요.", facts: "「우리」에 맞는 보드가 2개입니다.", options: [{ label: "우리 반" }, { label: "우리 학년" }], i18n: { question: { key: "say.ask.whichOne", params: {} }, facts: { key: "say.ask.matches", params: { n: 2 } } } };
+  const model = { question: "어느 반 얘기인가요?", facts: "후보가 둘입니다.", options: [{ label: "1반" }, { label: "2반" }] };
+
+  it("한국어 화면은 글 그대로, 영어 화면은 시스템이 만든 질문·사실 줄만 바꾸고 Alter가 지은 카드와 보기는 그대로 둔다", async () => {
+    expect([askQuestionText(tool), askFactsText(tool)]).toEqual([tool.question, tool.facts]);
+    expect(askCardOf(tool)?.i18n).toEqual(tool.i18n);
+    await i18n.changeLanguage("en");
+    expect([askQuestionText(tool), askFactsText(tool)]).toEqual(["Which one do you mean?", "Matches found: 2"]);
+    expect([askQuestionText(model), askFactsText(model)]).toEqual([model.question, model.facts]);
+    // 본문이 그 질문 그대로면 본문도 같은 글로, Alter가 쓴 본문은 그대로
+    expect(shownContent({ content: tool.question, ask: tool })).toBe("Which one do you mean?");
+    expect(shownContent({ content: "보드를 못 골랐어요. 골라 주세요.", ask: tool })).toBe("보드를 못 골랐어요. 골라 주세요.");
+    render(<AskCard card={askCardOf(tool)!} answered={false} onAnswer={jest.fn()} />);
+    expect(screen.getByText("Matches found: 2")).toBeInTheDocument();
+    expect(screen.getByText("우리 반")).toBeInTheDocument();
   });
 });
 
