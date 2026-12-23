@@ -66,6 +66,7 @@ import {
   boardTabOfHash,
 } from "utils/boardTabs";
 import { useBoardActivityHash } from "./useBoardActivityHash";
+import { useBoardTodoCounts } from "./useBoardTodoCounts";
 
 export type { TAltBoardSurface };
 
@@ -80,7 +81,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const { t } = useTranslation("boards");
   const { currentUser, currentSchool, currentRegistration } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
-  const { AltFormAPI, BoardChatAPI, PostAPI, AltSheetRowAPI } = useAPIv2();
+  const { AltFormAPI, BoardChatAPI, PostAPI } = useAPIv2();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const prefix = useAppPrefix();
@@ -118,8 +119,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   // 탭 뱃지
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [docsUnreadCount, setDocsUnreadCount] = useState(0);
-  const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
-  const [gradeTodoCount, setGradeTodoCount] = useState(0);
+  const { pendingApprovalCount, setPendingApprovalCount, gradeTodoCount, setGradeTodoCount, reload: loadPendingApprovals } = useBoardTodoCounts(board._id); // 결재·채점 대기 한곳에서(#2663)
   const activeTabRef = useRef<string>("");
   /** Alter에 "지금 연 보드"를 알릴 때 채팅 탭은 제외(채팅 탭이 따로 알린다). */
   const [visibleTab, setVisibleTab] = useState<string>("");
@@ -217,13 +217,6 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       .catch(() => setDocsUnreadCount(0));
   }, [board._id]);
 
-  const loadPendingApprovals = useCallback(() => {
-    AltSheetRowAPI.RAltSheetRowPendingApprovals({
-      query: { board: board._id },
-    })
-      .then(({ count }) => setPendingApprovalCount(count))
-      .catch(() => setPendingApprovalCount(0));
-  }, [board._id]);
 
   // Alter가 확인 카드로 활동을 만들거나 고치고, 결재를 처리하면 활동 목록과 결재 수를 다시 읽는다.
   const alterRefreshRef = useRef<() => void>(() => {});
