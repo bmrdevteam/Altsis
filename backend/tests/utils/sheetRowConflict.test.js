@@ -33,8 +33,8 @@ describe("양식 응답 동시 수정 감지", () => {
 describe("응답 문서 검사", () => {
   test("필수인데 비었거나 템플릿 그대로면 거부한다", () => {
     const field = { required: true, content: "틀", label: "사유" };
-    expect(validateDocResponseField(field, "")).toContain("필수 항목");
-    expect(validateDocResponseField(field, " 틀 ")).toContain("템플릿");
+    expect(validateDocResponseField(field, "")?.message).toContain("필수 항목");
+    expect(validateDocResponseField(field, " 틀 ")?.message).toContain("템플릿");
     expect(validateDocResponseField(field, "고친 글")).toBeNull();
     expect(validateDocResponseField({ content: "틀" }, "틀")).toBeNull();
   });

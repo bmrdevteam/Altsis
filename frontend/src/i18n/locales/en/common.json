@@ -957,6 +957,25 @@
     "THEME_NAME_LENGTH": "Theme names must be 1 to {{n}} characters.",
     "THEME_COLORS_INVALID": "The theme color values are invalid.",
     "ACTIVE_THEME_NOT_FOUND": "The selected custom theme does not exist.",
-    "THEME_LIST_UNSAVABLE": "The theme list could not be saved."
+    "THEME_LIST_UNSAVABLE": "The theme list could not be saved.",
+    "REQUIRED_FIELD_MISSING": "Please fill in the required field: {{label}}",
+    "DOC_TEMPLATE_UNCHANGED": "Edit the template before submitting: {{label}}",
+    "AI_CHAT_REQUIRED": "Chat with the AI chatbot at least once: {{label}}",
+    "DATE_AFTER_MIN": "{{label}}: choose a date on or after {{date}}.",
+    "DATE_BEFORE_MAX": "{{label}}: choose a date on or before {{date}}.",
+    "DATE_WEEKDAY_NOT_ALLOWED": "{{label}}: that day of the week cannot be selected.",
+    "DATE_NOT_AVAILABLE_NOW": "{{label}}: this date cannot be selected at the current time.",
+    "ANSWER_FORMAT_INVALID": "The answer format is invalid.",
+    "ANSWER_IMAGE_INVALID": "The image file is invalid.",
+    "ANSWER_LOCATION_INVALID": "The location coordinates are invalid.",
+    "FIELD_ANSWER_FORMAT_INVALID": "{{label}}: the answer format is invalid.",
+    "FIELD_ANSWER_IMAGE_INVALID": "{{label}}: the image file is invalid.",
+    "FIELD_ANSWER_LOCATION_INVALID": "{{label}}: the location coordinates are invalid.",
+    "CHOICE_NOT_IN_OPTIONS": "{{label}}: this answer is not one of the choices.",
+    "CHOICE_NOT_IN_OPTIONS_UNNAMED": "This answer is not one of the choices.",
+    "NUMBER_REQUIRED": "{{label}}: enter a number.",
+    "NUMBER_REQUIRED_UNNAMED": "Enter a number.",
+    "SCORE_OUT_OF_RANGE": "The score for \"{{label}}\" must be between 0 and {{max}}.",
+    "SCORE_OUT_OF_RANGE_UNNAMED": "The score must be between 0 and {{max}}."
   }
 }

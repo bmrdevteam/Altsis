@@ -957,6 +957,25 @@
     "THEME_NAME_LENGTH": "테마 이름은 1~{{n}}자로 적어 주세요.",
     "THEME_COLORS_INVALID": "테마 색상 값이 올바르지 않습니다.",
     "ACTIVE_THEME_NOT_FOUND": "선택한 사용자 정의 테마가 없습니다.",
-    "THEME_LIST_UNSAVABLE": "테마 목록을 저장할 수 없습니다."
+    "THEME_LIST_UNSAVABLE": "테마 목록을 저장할 수 없습니다.",
+    "REQUIRED_FIELD_MISSING": "필수 항목을 입력해주세요: {{label}}",
+    "DOC_TEMPLATE_UNCHANGED": "템플릿을 수정한 뒤 제출해 주세요: {{label}}",
+    "AI_CHAT_REQUIRED": "AI 챗봇과 한 번 이상 대화해 주세요: {{label}}",
+    "DATE_AFTER_MIN": "{{label}}: {{date}} 이후 날짜를 선택해주세요.",
+    "DATE_BEFORE_MAX": "{{label}}: {{date}} 이전 날짜를 선택해주세요.",
+    "DATE_WEEKDAY_NOT_ALLOWED": "{{label}}: 해당 요일은 선택할 수 없습니다.",
+    "DATE_NOT_AVAILABLE_NOW": "{{label}}: 현재 시간에 선택할 수 없는 날짜입니다.",
+    "ANSWER_FORMAT_INVALID": "응답 형식이 올바르지 않습니다.",
+    "ANSWER_IMAGE_INVALID": "이미지 파일이 올바르지 않습니다.",
+    "ANSWER_LOCATION_INVALID": "위치 좌표가 올바르지 않습니다.",
+    "FIELD_ANSWER_FORMAT_INVALID": "{{label}}: 응답 형식이 올바르지 않습니다.",
+    "FIELD_ANSWER_IMAGE_INVALID": "{{label}}: 이미지 파일이 올바르지 않습니다.",
+    "FIELD_ANSWER_LOCATION_INVALID": "{{label}}: 위치 좌표가 올바르지 않습니다.",
+    "CHOICE_NOT_IN_OPTIONS": "{{label}}: 선택지에 없는 답입니다.",
+    "CHOICE_NOT_IN_OPTIONS_UNNAMED": "항목: 선택지에 없는 답입니다.",
+    "NUMBER_REQUIRED": "{{label}}: 숫자를 넣어 주세요.",
+    "NUMBER_REQUIRED_UNNAMED": "항목: 숫자를 넣어 주세요.",
+    "SCORE_OUT_OF_RANGE": "「{{label}}」 점수는 0에서 {{max}} 사이로 넣어 주세요.",
+    "SCORE_OUT_OF_RANGE_UNNAMED": "「항목」 점수는 0에서 {{max}} 사이로 넣어 주세요."
   }
 }
