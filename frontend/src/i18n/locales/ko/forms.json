@@ -512,5 +512,30 @@
       "hint": "양식에서 삭제·변경된 항목의 제출 내용입니다. 시트에는 그대로 남아 있습니다.",
       "deleted": "삭제된 항목"
     }
+  },
+  "approvalGroup": {
+    "title": "그룹",
+    "empty": "아직 없습니다. 추가하면 제출자가 불러와 결재선에 넣을 수 있습니다.",
+    "count": "{{n}}개 · 제출 화면에서 불러오면 결재선이 바뀝니다.",
+    "add": "+ 그룹 추가",
+    "newTitle": "새 그룹",
+    "fallback": "그룹",
+    "copyTitle": "{{title}} (복사)",
+    "kind": {
+      "both": "결재·회람",
+      "approver": "결재자",
+      "circulation": "회람"
+    },
+    "summaryPeople": "{{kind}} · {{n}}명",
+    "summarySteps": "{{kind}} · {{n}}단계",
+    "name": "그룹 이름",
+    "kindAria": "그룹 종류",
+    "colStep": "단계",
+    "colName": "이름",
+    "colPeople": "사람",
+    "stepNameAria": "{{n}}번째 단계 이름",
+    "searchAria": "{{n}}번째 사람 검색",
+    "removeStepAria": "{{n}}번째 단계 삭제",
+    "addStep": "+ 단계"
   }
 }

@@ -512,5 +512,30 @@
       "hint": "Submitted content for items removed or changed in the form. It remains in the sheet.",
       "deleted": "Deleted item"
     }
+  },
+  "approvalGroup": {
+    "title": "Groups",
+    "empty": "None yet. Add one so submitters can load it into the approval line.",
+    "count": "{{n}} · loading one on the submit screen replaces the approval line.",
+    "add": "+ Add group",
+    "newTitle": "New group",
+    "fallback": "Group",
+    "copyTitle": "{{title}} (copy)",
+    "kind": {
+      "both": "Approval & circulation",
+      "approver": "Approvers",
+      "circulation": "Circulation"
+    },
+    "summaryPeople": "{{kind}} · {{n}} people",
+    "summarySteps": "{{kind}} · {{n}} steps",
+    "name": "Group name",
+    "kindAria": "Group type",
+    "colStep": "Step",
+    "colName": "Name",
+    "colPeople": "People",
+    "stepNameAria": "Name of step {{n}}",
+    "searchAria": "Search person {{n}}",
+    "removeStepAria": "Remove step {{n}}",
+    "addStep": "+ Step"
   }
 }
