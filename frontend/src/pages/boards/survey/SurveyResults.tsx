@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import i18n from "i18n";
+import { SURVEY_CSV } from "./surveyCsv";
 import style from "./survey.module.scss";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -19,6 +22,7 @@ type Props = {
 };
 
 const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
+  const { t } = useTranslation("boards");
   const { SurveyResponseAPI } = useAPIv2();
   const [stats, setStats] = useState<TSurveyStats | null>(null);
   const [responses, setResponses] = useState<TSurveyResponse[] | null>(null);
@@ -74,18 +78,14 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
     try {
       const allResponses = await loadAllResponses();
       if (!allResponses || allResponses.length === 0) {
-        alert("내보낼 응답이 없습니다.");
+        alert(t("survey.res.nothing"));
         return;
       }
 
-      const headers = [
-        "응답자",
-        "응답일시",
-        ...survey.questions.map((q) => q.title),
-      ];
+      const headers = [SURVEY_CSV.respondent, SURVEY_CSV.respondedAt, ...survey.questions.map((q) => q.title)];
 
       const rows = allResponses.map((r) => {
-        const respondent = r.respondentName || "익명";
+        const respondent = r.respondentName || SURVEY_CSV.anonymous;
         const date = new Date(r.createdAt).toLocaleString("ko-KR");
         const answerCells = survey.questions.map((q) => {
           const a = r.answers.find((a) => a.questionId === q.id);
@@ -130,7 +130,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `설문결과_${survey.title || post.title || "survey"}_${
+      link.download = `${SURVEY_CSV.filePrefix}_${survey.title || post.title || "survey"}_${
         new Date().toISOString().slice(0, 10)
       }.csv`;
       link.click();
@@ -141,15 +141,15 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
   };
 
   if (isLoading) {
-    return <div className={style.noResultsMessage}>결과 로드 중...</div>;
+    return <div className={style.noResultsMessage}>{t("survey.res.loading")}</div>;
   }
 
   if (!canViewResults) {
     return (
       <div className={style.noResultsMessage}>
         {survey.settings.showResults === "afterResponse"
-          ? "설문에 응답하면 결과를 볼 수 있습니다."
-          : "결과는 작성자만 볼 수 있습니다."}
+          ? t("survey.res.afterResponse")
+          : t("survey.res.creatorOnly")}
       </div>
     );
   }
@@ -160,14 +160,14 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
     <div>
       <div className={style.resultSummaryBar}>
         <span className={style.resultSummaryText}>
-          총 <strong>{stats.totalResponses}</strong>명 응답
+          <Trans t={t} i18nKey="survey.res.total" values={{ n: stats.totalResponses }} components={{ b: <strong /> }} />
         </span>
         <Button
           type="hover"
           onClick={handleExportCSV}
           style={{ fontSize: "13px", padding: "5px 12px" }}
         >
-          CSV 내보내기
+          {t("survey.res.exportCsv")}
         </Button>
       </div>
 
@@ -180,7 +180,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
             <div className={style.resultQuestionHeader}>
               <span className={style.resultTitle}>{q.title}</span>
               <span className={style.resultAnswerCount}>
-                {qStats.totalAnswers}명 응답
+                {t("survey.res.respondents", { n: qStats.totalAnswers })}
               </span>
             </div>
 
@@ -209,14 +209,14 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
             {q.type === "fileUpload" && (
               <div>
                 <div className={style.textResponseCount}>
-                  {qStats.totalFiles || 0}개 파일
+                  {t("survey.res.files", { n: qStats.totalFiles || 0 })}
                 </div>
                 <button
                   type="button"
                   className={style.responseToggleBtn}
                   onClick={() => loadTextResponses(q.id)}
                 >
-                  {showTextFor === q.id ? "닫기" : "파일 보기"}
+                  {showTextFor === q.id ? t("survey.res.close") : t("survey.res.viewFiles")}
                 </button>
                 {showTextFor === q.id && responses && (
                   <FileResponseList
@@ -266,7 +266,7 @@ const ChoiceResult = ({
                 {opt.text}
               </span>
               <span className={style.barValue}>
-                {count}명 ({pct}%)
+                {i18n.t("boards:survey.res.countPct", { n: count, pct })}
               </span>
             </div>
             <div className={style.barTrack}>
@@ -306,7 +306,7 @@ const RatingResult = ({ qStats }: { qStats: TSurveyQuestionStats }) => {
               </span>
             ))}
           </div>
-          <span className={style.averageLabel}>{total}명 응답</span>
+          <span className={style.averageLabel}>{i18n.t("boards:survey.res.respondents", { n: total })}</span>
         </div>
       </div>
       <div className={style.barChartContainer}>
@@ -315,9 +315,9 @@ const RatingResult = ({ qStats }: { qStats: TSurveyQuestionStats }) => {
           return (
             <div key={value} className={style.barRow}>
               <div className={style.barRowTop}>
-                <span className={style.barLabel}>{value}점</span>
+                <span className={style.barLabel}>{i18n.t("boards:survey.res.points", { n: value })}</span>
                 <span className={style.barValue}>
-                  {count}명 ({pct}%)
+                  {i18n.t("boards:survey.res.countPct", { n: count, pct })}
                 </span>
               </div>
               <div className={style.barTrack}>
@@ -349,7 +349,7 @@ const ScaleResult = ({
           {(qStats.average || 0).toFixed(1)}
         </span>
         <span className={style.averageLabel}>
-          / {question.scaleMax || 5} ({total}명 응답)
+          {i18n.t("boards:survey.res.scaleOf", { max: question.scaleMax || 5, n: total })}
         </span>
       </div>
       <div className={style.barChartContainer}>
@@ -360,7 +360,7 @@ const ScaleResult = ({
               <div className={style.barRowTop}>
                 <span className={style.barLabel}>{value}</span>
                 <span className={style.barValue}>
-                  {count}명 ({pct}%)
+                  {i18n.t("boards:survey.res.countPct", { n: count, pct })}
                 </span>
               </div>
               <div className={style.barTrack}>
@@ -397,7 +397,7 @@ const TextResult = ({
   return (
     <div>
       <div className={style.textResponseCount}>
-        {qStats.totalAnswers}개 응답
+        {i18n.t("boards:survey.res.answers", { n: qStats.totalAnswers })}
       </div>
 
       {/* 미리보기 (접힌 상태에서 최대 2개) */}
@@ -420,10 +420,10 @@ const TextResult = ({
         onClick={onToggle}
       >
         {isExpanded
-          ? "닫기"
+          ? i18n.t("boards:survey.res.close")
           : filteredResponses && filteredResponses.length > 2
-          ? `전체 응답 보기 (${qStats.totalAnswers}개)`
-          : "응답 보기"}
+          ? i18n.t("boards:survey.res.viewAll", { n: qStats.totalAnswers })
+          : i18n.t("boards:survey.res.view")}
       </button>
 
       {isExpanded && responses && (
