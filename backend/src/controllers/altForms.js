@@ -272,7 +272,7 @@ export const create = async (req, res) => {
     const createSettings = req.body.settings || { allowResubmit: false };
     const wsErr = applyWeekdayScheduleNormalize(createSettings);
     if (wsErr.error) {
-      return res.status(400).send({ message: wsErr.error });
+      return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
     syncWeekdayRequiredCount(createSettings);
     const modeErr = validateExclusiveFormModes(createSettings);
@@ -538,7 +538,7 @@ export const update = async (req, res) => {
       form.settings.responseInterval = undefined;
       const wsErr = applyWeekdayScheduleNormalize(form.settings);
       if (wsErr.error) {
-        return res.status(400).send({ message: wsErr.error });
+        return res.status(400).send({ message: wsErr.error, code: wsErr.code });
       }
       syncWeekdayRequiredCount(form.settings);
       const modeErr = validateExclusiveFormModes(form.settings);
@@ -703,7 +703,7 @@ export const importForm = async (req, res) => {
     const importSettings = fd.settings || { allowResubmit: false };
     const wsErr = applyWeekdayScheduleNormalize(importSettings);
     if (wsErr.error) {
-      return res.status(400).send({ message: wsErr.error });
+      return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
     syncWeekdayRequiredCount(importSettings);
     const modeErr = validateExclusiveFormModes(importSettings);

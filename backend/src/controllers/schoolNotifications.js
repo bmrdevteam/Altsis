@@ -5,6 +5,7 @@ import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js";
 import { School } from "../models/index.js";
 import { parseSchoolNotificationPatch } from "../services/schoolNotifications.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.SchoolAPI
@@ -50,6 +51,6 @@ export const updateNotificationEvents = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
