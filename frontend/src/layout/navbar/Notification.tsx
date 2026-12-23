@@ -18,6 +18,7 @@ import { TUpcomingReminder, TReminder, TEventReminder } from "types/reminder";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { updateNotificationAppBadge } from "utils/appBadge";
 import { syncNotificationTray } from "utils/pushTray";
+import { shownNotification } from "utils/notificationText";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useNotificationSocket } from "./useNotificationSocket";
 import useNotificationNavigation, {
@@ -48,9 +49,7 @@ const Notification = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const openNotificationHandledRef = useRef<string | null>(null);
 
-  const [notifications, setNotifications] = useState<TNotificationReceived[]>(
-    []
-  );
+  const [notifications, setNotifications] = useState<TNotificationReceived[]>([]);
 
   const notificationDivRef = useRef<HTMLDivElement>(null);
 
@@ -287,9 +286,7 @@ const Notification = () => {
         const { notification: full } = await NotificationAPI.RNotification({
           params: { _id: notification._id },
         });
-        setExpandedDescription(
-          (full as TNotificationReceived).description || null
-        );
+        setExpandedDescription(shownNotification(full as TNotificationReceived).description || null);
       } catch {
         setExpandedDescription(null);
       } finally {
@@ -394,7 +391,7 @@ const Notification = () => {
       (notification: TNotificationReceived, idx: number) => {
         const isExpanded = expandedNotificationId === notification._id;
         const navigable = isNavigableNotification(notification);
-
+        const shown = shownNotification(notification);
         return (
           <div
             key={`notificationItem-${idx}`}
@@ -403,16 +400,14 @@ const Notification = () => {
           >
             <div className={style.itemHeader}>
               <div className={style.description}>
-                {notification.category && (
+                {shown.category && (
                   <span className={style.type}>
-                    {isModernStyle
-                      ? notification.category
-                      : `[${notification.category}]`}
+                    {isModernStyle ? shown.category : `[${shown.category}]`}
                   </span>
                 )}
-                {notification.title}
-                {notification.description && (
-                  <div className={style.preview}>{notification.description}</div>
+                {shown.title}
+                {shown.description && (
+                  <div className={style.preview}>{shown.description}</div>
                 )}
               </div>
               <div className={style.time}>
@@ -457,9 +452,9 @@ const Notification = () => {
                     {i18n.t("common:notif.noDetail")}
                   </div>
                 )}
-                {notification.fromUserName && (
+                {shown.fromUserName && (
                   <div className={style.notificationDetailMeta}>
-                    {i18n.t("common:notif.from", { name: notification.fromUserName })}
+                    {i18n.t("common:notif.from", { name: shown.fromUserName })}
                   </div>
                 )}
               </div>
