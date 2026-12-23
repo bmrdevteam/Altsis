@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import {
   EditorView,
@@ -204,32 +205,32 @@ const canvasEditorTheme = EditorView.theme({
   ".cm-completionDetail": { color: "var(--accent-3)", fontStyle: "normal" },
 });
 
-/** CodeMirror 기본 문구(찾기 패널·접기)를 한국어로 */
-const koreanPhrases = EditorState.phrases.of({
-  Find: "찾기",
-  Replace: "바꿀 내용",
-  next: "다음",
-  previous: "이전",
-  all: "모두 선택",
-  "match case": "대소문자 구분",
-  "by word": "단어 단위",
-  regexp: "정규식",
-  replace: "바꾸기",
-  "replace all": "모두 바꾸기",
-  close: "닫기",
-  "current match": "현재 위치",
-  "on line": "줄",
-  "replaced match on line $": "$번째 줄에서 바꿈",
-  "replaced $ matches": "$곳을 바꿈",
-  "Go to line": "줄 번호로 이동",
-  go: "이동",
-  "Folded lines": "접은 줄",
-  "Unfolded lines": "펼친 줄",
+/** CodeMirror 기본 문구(찾기 패널·접기)를 화면 언어로. 편집기를 만들 때 부른다. */
+const localizedPhrases = () => EditorState.phrases.of({
+  Find: i18n.t("editor:cm.find"),
+  Replace: i18n.t("editor:cm.replaceWith"),
+  next: i18n.t("editor:cm.next"),
+  previous: i18n.t("editor:cm.previous"),
+  all: i18n.t("editor:cm.all"),
+  "match case": i18n.t("editor:cm.matchCase"),
+  "by word": i18n.t("editor:cm.byWord"),
+  regexp: i18n.t("editor:cm.regexp"),
+  replace: i18n.t("editor:cm.replace"),
+  "replace all": i18n.t("editor:cm.replaceAll"),
+  close: i18n.t("editor:cm.close"),
+  "current match": i18n.t("editor:cm.currentMatch"),
+  "on line": i18n.t("editor:cm.onLine"),
+  "replaced match on line $": i18n.t("editor:cm.replacedOnLine"),
+  "replaced $ matches": i18n.t("editor:cm.replacedMatches"),
+  "Go to line": i18n.t("editor:cm.goToLine"),
+  go: i18n.t("editor:cm.go"),
+  "Folded lines": i18n.t("editor:cm.foldedLines"),
+  "Unfolded lines": i18n.t("editor:cm.unfoldedLines"),
   to: "~",
-  "folded code": "접힌 코드",
-  unfold: "펼치기",
-  "Fold line": "접기",
-  "Unfold line": "펼치기",
+  "folded code": i18n.t("editor:cm.foldedCode"),
+  unfold: i18n.t("editor:cm.unfold"),
+  "Fold line": i18n.t("editor:cm.foldLine"),
+  "Unfold line": i18n.t("editor:cm.unfoldLine"),
 });
 
 /**
@@ -276,7 +277,7 @@ const CanvasCodeEditor = ({ language, value, onChange, ariaLabel }: Props) => {
           search({ top: true }),
           highlightSelectionMatches(),
           syntaxHighlighting(canvasHighlightStyle),
-          koreanPhrases,
+          localizedPhrases(),
           keymap.of([
             ...closeBracketsKeymap,
             ...completionKeymap,
