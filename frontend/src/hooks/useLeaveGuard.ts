@@ -1,8 +1,9 @@
 import { useContext, useEffect, useRef } from "react";
 import { UNSAFE_NavigationContext } from "react-router-dom";
+import i18n from "i18n";
 
-export const LEAVE_MESSAGE =
-  "저장하지 않은 변경사항이 있습니다. 저장하지 않고 나가시겠습니까?";
+/** 나가기 전에 묻는 글. 부를 때의 화면 언어로 찾는다. */
+export const leaveMessage = (): string => i18n.t("common:leaveMessage");
 
 /** 다른 화면으로 가는 이동인지(같은 주소 안의 ?·# 변경은 제외) */
 export const leavesPage = (to: any, currentPath = window.location.pathname) => {
@@ -37,7 +38,7 @@ export const leavesTab = (to: any) => leavesPage(to) || hashOf(to) !== hashOf(wi
 export default function useLeaveGuard(
   isDirty: () => boolean,
   enabled = true,
-  message = LEAVE_MESSAGE,
+  message?: string,
   leaves: (to: any) => boolean = leavesPage
 ) {
   const { navigator } = (useContext(UNSAFE_NavigationContext) as any) || {}; // 라우터 밖(시험)에서도 쓸 수 있게
@@ -69,7 +70,7 @@ export default function useLeaveGuard(
     const guard =
       (original: (...args: any[]) => void) =>
       (...args: any[]) => {
-        if (leavesRef.current(args[0]) && dirty() && !window.confirm(message)) {
+        if (leavesRef.current(args[0]) && dirty() && !window.confirm(message ?? leaveMessage())) {
           return;
         }
         original.apply(navigator, args);

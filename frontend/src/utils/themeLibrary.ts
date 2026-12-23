@@ -2,6 +2,7 @@
  * 사용자 정의 테마 목록(여러 개)을 다루는 순수 함수 모음.
  * 서버(backend/src/utils/themeLibrary.js)와 같은 규칙을 쓴다.
  */
+import i18n from "i18n";
 import {
   CustomThemeColors,
   ThemeRecipe,
@@ -39,39 +40,30 @@ const COLOR_KEYS = Object.keys(
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 
+/** 추천 팔레트의 id. 이름은 그릴 때·만들 때 화면 언어의 사전에서 찾는다. */
+export type StarterPaletteId = "navy" | "forest" | "sea" | "sunset" | "lavender" | "blossom" | "night" | "ink";
+
 /** 「새 테마」에서 고르는 출발점 */
 export interface StarterPalette {
-  name: string;
+  id: StarterPaletteId;
   primary: string;
   recipe: ThemeRecipe;
 }
 
 export const STARTER_PALETTES: StarterPalette[] = [
-  {
-    name: "별무리 남색",
-    primary: "#313775",
-    recipe: { base: "light", tint: "normal" },
-  },
-  { name: "숲", primary: "#2e7d32", recipe: { base: "light", tint: "normal" } },
-  {
-    name: "바다",
-    primary: "#0277bd",
-    recipe: { base: "light", tint: "normal" },
-  },
-  { name: "노을", primary: "#d9480f", recipe: { base: "light", tint: "soft" } },
-  {
-    name: "라벤더",
-    primary: "#7048e8",
-    recipe: { base: "light", tint: "strong" },
-  },
-  { name: "벚꽃", primary: "#c2255c", recipe: { base: "light", tint: "soft" } },
-  {
-    name: "밤하늘",
-    primary: "#5c7cfa",
-    recipe: { base: "dark", tint: "normal" },
-  },
-  { name: "먹", primary: "#495057", recipe: { base: "dark", tint: "soft" } },
+  { id: "navy", primary: "#313775", recipe: { base: "light", tint: "normal" } },
+  { id: "forest", primary: "#2e7d32", recipe: { base: "light", tint: "normal" } },
+  { id: "sea", primary: "#0277bd", recipe: { base: "light", tint: "normal" } },
+  { id: "sunset", primary: "#d9480f", recipe: { base: "light", tint: "soft" } },
+  { id: "lavender", primary: "#7048e8", recipe: { base: "light", tint: "strong" } },
+  { id: "blossom", primary: "#c2255c", recipe: { base: "light", tint: "soft" } },
+  { id: "night", primary: "#5c7cfa", recipe: { base: "dark", tint: "normal" } },
+  { id: "ink", primary: "#495057", recipe: { base: "dark", tint: "soft" } },
 ];
+
+/** 추천 팔레트의 이름(지금 화면 언어). 새 테마를 만들면 이 이름이 그대로 저장된다. */
+export const starterPaletteName = (starter: Pick<StarterPalette, "id">): string =>
+  i18n.t(`common:themeName.${starter.id}` as const);
 
 /** 간단 설정에서 바로 누르는 대표 색 */
 export const QUICK_PRIMARY_COLORS = [
@@ -164,7 +156,7 @@ export function createThemeId(existing: CustomTheme[]): string {
 
 /** 겹치지 않는 이름 (「숲」이 있으면 「숲 2」) */
 export function uniqueThemeName(base: string, existing: CustomTheme[]): string {
-  const trimmed = base.trim().slice(0, MAX_THEME_NAME_LENGTH - 3) || "새 테마";
+  const trimmed = base.trim().slice(0, MAX_THEME_NAME_LENGTH - 3) || i18n.t("common:themeName.new");
   const names = new Set(existing.map((t) => t.name));
   if (!names.has(trimmed)) return trimmed;
   let n = 2;
@@ -182,7 +174,7 @@ export function themeFromStarter(
 ): CustomTheme {
   return {
     id: createThemeId(existing),
-    name: uniqueThemeName(starter.name, existing),
+    name: uniqueThemeName(starterPaletteName(starter), existing),
     colors: generateThemeColors(starter.primary, starter.recipe),
     recipe: { ...starter.recipe },
   };
@@ -195,7 +187,7 @@ export function duplicateTheme(
 ): CustomTheme {
   return {
     id: createThemeId(existing),
-    name: uniqueThemeName(`${source.name} 사본`, existing),
+    name: uniqueThemeName(i18n.t("common:themeName.copy", { name: source.name }), existing),
     colors: { ...source.colors },
     recipe: source.recipe ? { ...source.recipe } : null,
   };

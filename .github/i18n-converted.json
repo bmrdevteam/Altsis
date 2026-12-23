@@ -534,7 +534,14 @@
     "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts",
     "frontend/src/layout/navbar/alterUi/answerExport.ts",
     "frontend/src/layout/navbar/alterUi/draftPreview.ts",
-    "frontend/src/components/markdown/extensions/mathExtension.ts"
+    "frontend/src/components/markdown/extensions/mathExtension.ts",
+    "frontend/src/utils/formImport.ts",
+    "frontend/src/utils/formRubricJson.ts",
+    "frontend/src/utils/seasonPeriod.ts",
+    "frontend/src/index.tsx",
+    "frontend/src/types/schools.ts",
+    "frontend/src/utils/alterScheduleLabel.ts",
+    "frontend/src/hooks/useLeaveGuard.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -1112,6 +1119,9 @@
       "/admin/schools/{{}}#목표",
       "), 시간표: wrap(",
       "{{}}#문서"
+    ],
+    "겹친 템플릿을 온전한 두 문장으로 나눔(common:defaultName.imported·importedN) — utils/formImport.ts": [
+      "{{}} (가져옴${n > 1 ?"
     ]
   }
 }

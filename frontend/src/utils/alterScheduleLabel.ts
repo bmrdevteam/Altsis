@@ -1,11 +1,12 @@
+import i18n from "i18n";
+import { intlLocale, weekdayLabel } from "i18n/format";
+
 export type TAlterScheduleSpec = {
   kind?: string;
   time?: string;
   weekdays?: number[];
   onceAt?: string;
 };
-
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 저장된 시각을 그 예약의 시간대 벽시계로(날짜·시각 칸 값 「2026-12-30T10:00」). 브라우저 시간대로 잘라 9시간 어긋났다(#2649). */
 export const wallTimeInZone = (iso?: string, zone = "Asia/Seoul") => {
@@ -23,34 +24,33 @@ export const describeAlterSchedule = (
   schedule?: TAlterScheduleSpec | null,
   timezone?: string
 ) => {
-  if (!schedule?.kind) return "시각 없음";
+  if (!schedule?.kind) return i18n.t("common:sched.noTime");
   const zone = timezone || "Asia/Seoul";
-  if (schedule.kind === "daily") return `매일 ${schedule.time || ""} (${zone})`;
+  const time = schedule.time || "";
+  if (schedule.kind === "daily") return i18n.t("common:sched.daily", { time, zone });
   if (schedule.kind === "weekly") {
     const days = (schedule.weekdays || [])
-      .map((day) => WEEKDAY[day] || "")
+      .map((day) => (Number.isInteger(day) && day >= 0 && day <= 6 ? weekdayLabel(day) : ""))
       .filter(Boolean)
       .join(", ");
-    return `매주 ${days} ${schedule.time || ""} (${zone})`;
+    return i18n.t("common:sched.weekly", { days, time, zone });
   }
   if (schedule.kind === "once") {
     const at = schedule.onceAt ? new Date(schedule.onceAt) : null;
     const label =
       at && !Number.isNaN(at.getTime())
-        ? at.toLocaleString("ko-KR", { timeZone: zone })
-        : "시각 미정";
-    return `한 번 ${label} (${zone})`;
+        ? at.toLocaleString(intlLocale(), { timeZone: zone })
+        : i18n.t("common:sched.undecided");
+    return i18n.t("common:sched.once", { label, zone });
   }
-  return "시각 없음";
+  return i18n.t("common:sched.noTime");
 };
 
-const EVENT_LABEL: Record<string, string> = {
-  approval_requested: "결재 요청",
-  form_submitted: "제출",
-  form_posted: "양식 게시",
-  calendar_created: "일정",
-  dm_received: "1:1 메시지",
-};
+const EVENT_TYPES = ["approval_requested", "form_submitted", "form_posted", "calendar_created", "dm_received"] as const;
+type TEventType = (typeof EVENT_TYPES)[number];
+/** 이벤트 종류의 이름(지금 화면 언어). 모르는 종류는 값 그대로. */
+const eventLabel = (type: string) =>
+  (EVENT_TYPES as readonly string[]).includes(type) ? i18n.t(`common:sched.event.${type as TEventType}` as const) : type;
 
 type TRoutineEvent = {
   types?: string[];
@@ -74,13 +74,13 @@ const describeFilters = (event?: TRoutineEvent) => {
   const filters = event?.filters || {};
   const onBoards = types.some((type) => BOARD_EVENT_TYPES.includes(type));
   const parts = [
-    onBoards && filters.boardIds?.length ? `보드 ${filters.boardIds.length}개` : "",
-    onBoards && filters.formIds?.length ? `양식 ${filters.formIds.length}개` : "",
+    onBoards && filters.boardIds?.length ? i18n.t("common:sched.boards", { n: filters.boardIds.length }) : "",
+    onBoards && filters.formIds?.length ? i18n.t("common:sched.forms", { n: filters.formIds.length }) : "",
     types.includes("dm_received") && filters.senderUserIds?.length
-      ? `보낸 사람 ${filters.senderUserIds.length}명`
+      ? i18n.t("common:sched.senders", { n: filters.senderUserIds.length })
       : "",
   ].filter(Boolean);
-  return parts.length ? ` · 조건: ${parts.join(", ")}` : "";
+  return parts.length ? i18n.t("common:sched.filters", { parts: parts.join(", ") }) : "";
 };
 
 export const describeAlterRoutine = (row?: {
@@ -91,18 +91,18 @@ export const describeAlterRoutine = (row?: {
 } | null) => {
   if (row?.trigger === "event") {
     const names = (row.event?.types || [])
-      .map((type) => EVENT_LABEL[type] || type)
+      .map(eventLabel)
       .join(", ");
     const minutes = Math.round((row.event?.debounceMs || 15 * 60 * 1000) / 60000);
-    return `이벤트 · ${names || "종류 없음"} · ${minutes}분 모아서${describeFilters(row.event)}`;
+    return i18n.t("common:sched.eventLine", { names: names || i18n.t("common:sched.noKind"), minutes, filters: describeFilters(row.event) });
   }
   return describeAlterSchedule(row?.schedule, row?.timezone);
 };
 
 export const alterScheduleStatusLabel = (status?: string) => {
-  if (status === "ok") return "완료";
-  if (status === "skipped") return "건너뜀";
-  if (status === "error") return "실패";
-  if (status === "running") return "실행 중";
-  return "아직 없음";
+  if (status === "ok") return i18n.t("common:sched.status.ok");
+  if (status === "skipped") return i18n.t("common:sched.status.skipped");
+  if (status === "error") return i18n.t("common:sched.status.error");
+  if (status === "running") return i18n.t("common:sched.status.running");
+  return i18n.t("common:sched.status.none");
 };
