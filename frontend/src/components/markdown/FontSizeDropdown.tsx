@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import style from "./markdown.module.scss";
 import {
@@ -64,7 +65,7 @@ const FontSizeDropdown = ({ currentPx, onSelect, onClose }: Props) => {
         </button>
       ))}
       <label className={style.fontCustomRow}>
-        <span>직접 입력</span>
+        <span>{i18n.t("editor:c.custom")}</span>
         <input
           type="number"
           min={FONT_SIZE_MIN}
@@ -89,7 +90,7 @@ const FontSizeDropdown = ({ currentPx, onSelect, onClose }: Props) => {
           onClose();
         }}
       >
-        없음
+        {i18n.t("editor:c.none")}
       </button>
     </div>
   );

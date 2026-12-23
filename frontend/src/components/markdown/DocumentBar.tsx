@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
@@ -113,7 +115,7 @@ const DocumentBar = ({
         onClick={onToggleFullscreen}
       >
         {!fullscreen && <DocBarIcon name="expand" />}
-        {fullscreen ? "나가기" : "전체 화면"}
+        {i18n.t(fullscreen ? "editor:doc.exit" : "editor:doc.fullscreen")}
       </button>
       {fullscreen && onSave && (
         <button
@@ -121,7 +123,7 @@ const DocumentBar = ({
           className={`${style.docBtn} ${style.docBtnPrimary}`}
           onClick={onSave}
         >
-          저장
+          {i18n.t("editor:c.save")}
         </button>
       )}
     </>
@@ -145,8 +147,8 @@ const DocumentBar = ({
   return (
     <div className={style.docBar} ref={rootRef}>
       {docTitle}
-      <span className={style.charCount} aria-label={`글자 수 ${characters}`}>
-        {characters.toLocaleString("ko-KR")}자
+      <span className={style.charCount} aria-label={i18n.t("editor:doc.charCountAria", { n: characters })}>
+        {i18n.t("editor:doc.chars", { n: characters.toLocaleString(intlLocale()) })}
       </span>
       <SelectionCount editor={editor} />
       <span className={style.footerSpacer} />
@@ -159,7 +161,7 @@ const DocumentBar = ({
         onClick={() => setOutlineOpen((open) => !open)}
       >
         <DocBarIcon name="outline" />
-        개요
+        {i18n.t("editor:doc.outline")}
       </button>
       <button
         type="button"
@@ -168,16 +170,16 @@ const DocumentBar = ({
         onClick={() => editor.commands.openFind()}
       >
         <DocBarIcon name="find" />
-        찾기
+        {i18n.t("editor:find.find")}
       </button>
       <button
         type="button"
         className={`${style.docBtn} ${style.pageViewBtn}`}
         aria-pressed={pageView}
         onClick={togglePageView}
-        title="종이(A4) 너비로 보기"
+        title={i18n.t("editor:doc.pageViewTitle")}
       >
-        <DocBarIcon name="page" />쪽
+        <DocBarIcon name="page" />{i18n.t("editor:doc.page")}
       </button>
       <button
         type="button"
@@ -191,13 +193,13 @@ const DocumentBar = ({
         }
       >
         <DocBarIcon name="print" />
-        인쇄
+        {i18n.t("editor:doc.print")}
       </button>
       <WordButton editor={editor} title={title} />
       <span className={style.docBarDivider} aria-hidden="true" />
       {exitButtons}
       {outlineOpen && headings.length > 0 && (
-        <nav className={style.outline} aria-label="개요">
+        <nav className={style.outline} aria-label={i18n.t("editor:doc.outline")}>
           {headings.map((item) => (
             <button
               key={`${item.pos}-${item.text}`}

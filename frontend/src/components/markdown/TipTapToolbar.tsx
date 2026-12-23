@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { Editor } from "@tiptap/react";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
@@ -13,10 +14,7 @@ import ToolbarMoreMenu, { type MoreMenuItem } from "./ToolbarMoreMenu";
 import MarkdownShortcutsHelp from "./MarkdownShortcutsHelp";
 import UndoRedoButtons from "./UndoRedoButtons";
 import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
-import {
-  formatToolbarFontSize,
-  resolveSelectionFontSize,
-} from "./selectionFontSize";
+import { formatToolbarFontSize, resolveSelectionFontSize } from "./selectionFontSize";
 import { clampIndent } from "./blockIndent";
 import { clampLineHeight } from "./blockLineHeight";
 import ToolbarGroupPanel from "./ToolbarGroupPanel";
@@ -92,19 +90,19 @@ const TipTapToolbar = ({
       : null;
   const fontSizeTitle =
     selectionFontSize.status === "uniform"
-      ? `글자 크기 ${fontSizeLabel}px`
+      ? i18n.t("editor:tb.fontSizePx", { size: fontSizeLabel })
       : selectionFontSize.status === "mixed"
-        ? "글자 크기가 서로 다릅니다"
-        : "글자 크기";
+        ? i18n.t("editor:tb.fontSizeMixed")
+        : i18n.t("editor:tb.fontSize");
   const currentFontFamily = canonicalFontFamily(textStyle.fontFamily);
   const blockAttrs = editor.isActive("heading")
     ? editor.getAttributes("heading")
     : editor.getAttributes("paragraph");
   const currentLineHeight = clampLineHeight(blockAttrs.lineHeight);
-  const fontLabel =
+  const fontLabel = i18n.t(
     FONT_OPTIONS.find((opt) =>
       opt.family == null ? !currentFontFamily : opt.family === currentFontFamily
-    )?.label ?? "기본";
+    )?.label ?? "editor:font.default");
 
   const close = () => setActiveDropdown(null);
   const closeGroup = () => {
@@ -121,22 +119,22 @@ const TipTapToolbar = ({
       ? [
           {
             icon: "link",
-            label: "링크",
+            label: i18n.t("editor:c.link"),
             onClick: onLinkClick,
             active: editor.isActive("link"),
           },
-          { icon: "image", label: "이미지", onClick: onImageClick },
+          { icon: "image", label: i18n.t("editor:c.image"), onClick: onImageClick },
         ]
       : []),
     {
       icon: "quote",
-      label: "인용",
+      label: i18n.t("editor:tb.quote"),
       onClick: () => editor.chain().focus().toggleBlockquote().run(),
       active: editor.isActive("blockquote"),
     },
     {
       icon: "horizontalRule",
-      label: "가로줄",
+      label: i18n.t("editor:tb.hr"),
       onClick: () => editor.chain().focus().setHorizontalRule().run(),
     },
     {
@@ -146,17 +144,17 @@ const TipTapToolbar = ({
     },
     {
       icon: "htmlEmbed",
-      label: "캔버스",
+      label: i18n.t("editor:c.canvas"),
       onClick: onEmbedClick,
     },
     {
       icon: "math",
-      label: "수식",
+      label: i18n.t("editor:c.math"),
       onClick: onMathClick,
     },
     {
       icon: "keyboard",
-      label: "마크다운 단축 문법",
+      label: i18n.t("editor:tb.shortcuts"),
       onClick: () => setActiveDropdown("shortcuts"),
       skipClose: true,
     },
@@ -164,7 +162,7 @@ const TipTapToolbar = ({
       ? [
           {
             icon: "mention",
-            label: "멘션 (@)",
+            label: i18n.t("editor:tb.mention"),
             onClick: () => editor.chain().focus().insertContent("@").run(),
           },
         ]
@@ -195,7 +193,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="제목"
+        title={i18n.t("editor:tb.heading")}
         onClick={() =>
           setActiveDropdown(activeDropdown === "heading" ? null : "heading")
         }
@@ -253,8 +251,8 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="줄간격"
-        aria-label="줄간격"
+        title={i18n.t("editor:tb.lineHeight")}
+        aria-label={i18n.t("editor:tb.lineHeight")}
         onClick={() =>
           setActiveDropdown(
             activeDropdown === "lineHeight" ? null : "lineHeight"
@@ -286,8 +284,8 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="글꼴"
-        aria-label="글꼴"
+        title={i18n.t("editor:tb.font")}
+        aria-label={i18n.t("editor:tb.font")}
         onClick={() =>
           setActiveDropdown(
             activeDropdown === "fontFamily" ? null : "fontFamily"
@@ -319,19 +317,19 @@ const TipTapToolbar = ({
     <>
       {renderBtn({
         icon: "bold",
-        title: "굵게",
+        title: i18n.t("editor:c.bold"),
         action: () => editor.chain().focus().toggleBold().run(),
         isActive: () => editor.isActive("bold"),
       })}
       {renderBtn({
         icon: "italic",
-        title: "기울임",
+        title: i18n.t("editor:c.italic"),
         action: () => editor.chain().focus().toggleItalic().run(),
         isActive: () => editor.isActive("italic"),
       })}
       {renderBtn({
         icon: "strikethrough",
-        title: "취소선",
+        title: i18n.t("editor:c.strike"),
         action: () => editor.chain().focus().toggleStrike().run(),
         isActive: () => editor.isActive("strike"),
       })}
@@ -342,7 +340,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="코드"
+        title={i18n.t("editor:c.code")}
         onClick={() =>
           setActiveDropdown(activeDropdown === "code" ? null : "code")
         }
@@ -364,7 +362,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="텍스트 색상"
+        title={i18n.t("editor:tb.textColor")}
         onClick={() =>
           setActiveDropdown(activeDropdown === "textColor" ? null : "textColor")
         }
@@ -398,7 +396,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="하이라이트"
+        title={i18n.t("editor:tb.highlight")}
         onClick={() =>
           setActiveDropdown(activeDropdown === "highlight" ? null : "highlight")
         }
@@ -434,36 +432,36 @@ const TipTapToolbar = ({
     <>
       {renderBtn({
         icon: "alignLeft",
-        title: "왼쪽 정렬",
+        title: i18n.t("editor:tb.alignLeft"),
         action: () => editor.chain().focus().setTextAlign("left").run(),
         isActive: () => editor.isActive({ textAlign: "left" }),
       })}
       {renderBtn({
         icon: "alignCenter",
-        title: "가운데 정렬",
+        title: i18n.t("editor:tb.alignCenter"),
         action: () => editor.chain().focus().setTextAlign("center").run(),
         isActive: () => editor.isActive({ textAlign: "center" }),
       })}
       {renderBtn({
         icon: "alignRight",
-        title: "오른쪽 정렬",
+        title: i18n.t("editor:tb.alignRight"),
         action: () => editor.chain().focus().setTextAlign("right").run(),
         isActive: () => editor.isActive({ textAlign: "right" }),
       })}
       {renderBtn({
         icon: "alignJustify",
-        title: "양쪽 정렬",
+        title: i18n.t("editor:tb.alignJustify"),
         action: () => editor.chain().focus().setTextAlign("justify").run(),
         isActive: () => editor.isActive({ textAlign: "justify" }),
       })}
       {renderBtn({
         icon: "indent",
-        title: "들여쓰기",
+        title: i18n.t("editor:tb.indent"),
         action: () => editor.chain().focus().indentBlock().run(),
       })}
       {renderBtn({
         icon: "outdent",
-        title: "내어쓰기",
+        title: i18n.t("editor:tb.outdent"),
         action: () => editor.chain().focus().outdentBlock().run(),
         isDisabled: () => {
           const attrs = editor.isActive("heading")
@@ -479,13 +477,13 @@ const TipTapToolbar = ({
     <>
       {renderBtn({
         icon: "link",
-        title: "링크 (Ctrl/⌘+K)",
+        title: i18n.t("editor:tb.linkShortcut"),
         action: onLinkClick,
         isActive: () => editor.isActive("link"),
       })}
       {renderBtn({
         icon: "image",
-        title: "이미지",
+        title: i18n.t("editor:c.image"),
         action: onImageClick,
       })}
     </>
@@ -495,13 +493,13 @@ const TipTapToolbar = ({
     <>
       {renderBtn({
         icon: "listBullet",
-        title: "목록",
+        title: i18n.t("editor:c.bullet"),
         action: () => editor.chain().focus().toggleBulletList().run(),
         isActive: () => editor.isActive("bulletList"),
       })}
       {renderBtn({
         icon: "listNumber",
-        title: "번호 목록",
+        title: i18n.t("editor:c.ordered"),
         action: () => editor.chain().focus().toggleOrderedList().run(),
         isActive: () => editor.isActive("orderedList"),
       })}
@@ -512,7 +510,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title="체크"
+        title={i18n.t("editor:tb.check")}
         onClick={() =>
           setActiveDropdown(activeDropdown === "check" ? null : "check")
         }
@@ -534,7 +532,7 @@ const TipTapToolbar = ({
     <div className={style.colorBtnWrapper}>
       <button
         type="button"
-        title={compact ? "넣기" : "더보기"}
+        title={i18n.t(compact ? "editor:tb.insert" : "editor:tb.more")}
         onClick={() =>
           setActiveDropdown(
             activeDropdown === "more" || activeDropdown === "shortcuts"
@@ -555,7 +553,7 @@ const TipTapToolbar = ({
         {compact ? (
           <>
             <Svg type="plus" width="16px" height="16px" />
-            <span>넣기</span>
+            <span>{i18n.t("editor:tb.insert")}</span>
             <Svg type="caretDown" width="12px" height="12px" />
           </>
         ) : (
@@ -621,7 +619,7 @@ const TipTapToolbar = ({
         <div className={style.colorBtnWrapper}>
           {groupBtn(
             "text",
-            "글자 모양 (크기, 줄간격, 글꼴, 코드, 색)",
+            i18n.t("editor:tb.groupText"),
             <span className={style.toolbarGroupAa}>Aa</span>
           )}
           {openGroup === "text" && (
@@ -642,7 +640,7 @@ const TipTapToolbar = ({
         <div className={style.colorBtnWrapper}>
           {groupBtn(
             "align",
-            "정렬과 들여쓰기",
+            i18n.t("editor:tb.groupAlign"),
             <Svg type={align} width="18px" height="18px" />
           )}
           {openGroup === "align" && (
@@ -655,7 +653,7 @@ const TipTapToolbar = ({
         <div className={style.colorBtnWrapper}>
           {groupBtn(
             "list",
-            "목록 (글머리, 번호, 체크)",
+            i18n.t("editor:tb.groupList"),
             <Svg type={listIcon} width="18px" height="18px" />,
             inList
           )}

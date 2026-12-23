@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
 import style from "./markdown.module.scss";
@@ -28,7 +29,7 @@ const LinkInsertDialog = ({
 
   return (
     <Popup
-      title="링크"
+      title={i18n.t("editor:c.link")}
       setState={onClose}
       closeBtn
       style={{ maxWidth: "480px", width: "100%" }}
@@ -43,7 +44,7 @@ const LinkInsertDialog = ({
                 onClose();
               }}
             >
-              링크 제거
+              {i18n.t("editor:link.remove")}
             </button>
           )}
           <button
@@ -52,7 +53,7 @@ const LinkInsertDialog = ({
             onClick={handleSubmit}
             disabled={!url.trim()}
           >
-            적용
+            {i18n.t("editor:c.apply")}
           </button>
         </div>
       }
@@ -73,7 +74,7 @@ const LinkInsertDialog = ({
           autoFocus
         />
         <p className={style.embedHint}>
-          선택한 텍스트에 연결할 URL을 입력하세요.
+          {i18n.t("editor:link.hint")}
         </p>
       </div>
     </Popup>

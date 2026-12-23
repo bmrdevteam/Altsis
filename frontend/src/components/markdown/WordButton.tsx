@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import type { Editor } from "@tiptap/react";
 import DocBarIcon from "./docBarIcons";
@@ -17,7 +18,7 @@ const WordButton = ({ editor, title }: Props) => {
     try {
       await downloadDocumentAsWord(editor, title);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "파일을 만들지 못했어요.");
+      setError(err instanceof Error ? err.message : i18n.t("editor:word.failed"));
     } finally {
       setBusy(false);
     }
@@ -35,10 +36,10 @@ const WordButton = ({ editor, title }: Props) => {
         className={style.docBtn}
         disabled={busy}
         onClick={() => void save()}
-        title="Word 문서(.docx)로 받기"
+        title={i18n.t("editor:word.title")}
       >
         <DocBarIcon name="download" />
-        {busy ? "만드는 중…" : "Word"}
+        {busy ? i18n.t("editor:word.busy") : "Word"}
       </button>
     </>
   );

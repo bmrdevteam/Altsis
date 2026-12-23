@@ -1,3 +1,233 @@
 {
-  "_ns": "editor"
+  "check": {
+    "block": "블록 체크박스",
+    "inline": "인라인 체크박스"
+  },
+  "c": {
+    "inlineCode": "인라인 코드",
+    "codeBlock": "코드 블록",
+    "pick": "직접 선택",
+    "none": "없음",
+    "save": "저장",
+    "insert": "삽입",
+    "close": "닫기",
+    "custom": "직접 입력",
+    "uploading": "업로드 중...",
+    "preview": "미리보기",
+    "change": "변경",
+    "left": "왼쪽",
+    "center": "가운데",
+    "right": "오른쪽",
+    "delete": "삭제",
+    "edit": "편집",
+    "open": "열기",
+    "remove": "제거",
+    "link": "링크",
+    "apply": "적용",
+    "bold": "굵게",
+    "italic": "기울임",
+    "strike": "취소선",
+    "bullet": "목록",
+    "ordered": "번호 목록",
+    "checklist": "체크리스트",
+    "callout": "콜아웃",
+    "divider": "구분선",
+    "canvas": "캔버스",
+    "noResults": "검색 결과 없음",
+    "confirm": "확인",
+    "image": "이미지",
+    "math": "수식",
+    "code": "코드",
+    "table": "표",
+    "undo": "실행 취소",
+    "redo": "다시 실행"
+  },
+  "doc": {
+    "exit": "나가기",
+    "fullscreen": "전체 화면",
+    "charCountAria": "글자 수 {{n}}",
+    "chars": "{{n}}자",
+    "outline": "개요",
+    "pageViewTitle": "종이(A4) 너비로 보기",
+    "page": "쪽",
+    "print": "인쇄",
+    "selected": "고름 {{n}}자"
+  },
+  "find": {
+    "find": "찾기",
+    "replace": "바꾸기",
+    "prev": "이전",
+    "next": "다음",
+    "all": "모두"
+  },
+  "embed": {
+    "tooLargeKb": "HTML 코드가 너무 큽니다 ({{kb}}KB). 100KB 이하로 줄이거나 파일로 업로드해 주세요.",
+    "title": "HTML 삽입",
+    "code": "HTML 코드",
+    "placeholder": "HTML 코드를 붙여넣으세요...",
+    "tooLarge": "코드가 너무 큽니다. 파일로 업로드하거나 코드를 줄여주세요.",
+    "urlHint": "HTML 파일의 URL을 입력하세요. 업로드된 첨부파일 URL도 사용 가능합니다."
+  },
+  "heading": {
+    "p": "본문",
+    "h1": "제목 1",
+    "h2": "제목 2",
+    "h3": "제목 3",
+    "h4": "제목 4",
+    "h5": "제목 5",
+    "h6": "제목 6"
+  },
+  "img": {
+    "onlyImage": "이미지 파일만 선택할 수 있습니다.",
+    "max20": "파일 크기는 20MB 이하여야 합니다.",
+    "insertTitle": "이미지 삽입",
+    "tabUpload": "파일 업로드",
+    "tabUrl": "URL 입력",
+    "urlHint": "이미지 URL을 입력하세요.",
+    "drop": "이미지를 드래그하거나 클릭하여 선택",
+    "formats": "PNG, JPG, GIF, WebP (최대 20MB)",
+    "tools": "이미지 도구",
+    "alt": "대체 텍스트",
+    "caption": "캡션"
+  },
+  "lineHeight": {
+    "default": "기본 ({{n}})"
+  },
+  "link": {
+    "noUrl": "(URL 없음)",
+    "remove": "링크 제거",
+    "hint": "선택한 텍스트에 연결할 URL을 입력하세요."
+  },
+  "md": {
+    "placeholder": "내용을 입력하세요...",
+    "draftBanner": "저장된 임시글이 있습니다 ({{ago}})",
+    "restore": "복원",
+    "wysiwyg": "일반 에디터",
+    "markdown": "마크다운 편집",
+    "dropHere": "파일을 여기에 놓으세요"
+  },
+  "ago": {
+    "now": "방금 전",
+    "min": "{{n}}분 전",
+    "hour": "{{n}}시간 전",
+    "day": "{{n}}일 전"
+  },
+  "math": {
+    "editTitle": "수식 편집",
+    "insertTitle": "수식 삽입",
+    "inline": "인라인",
+    "block": "블록",
+    "editHint": "LaTeX 수식을 수정하세요.",
+    "hint": "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다."
+  },
+  "sc": {
+    "heading": "제목 1~6",
+    "quote": "인용문",
+    "slash": "슬래시 명령",
+    "exBold": "**텍스트**",
+    "exItalic": "*텍스트*",
+    "exStrike": "~~텍스트~~",
+    "exBullet": "- 항목",
+    "exOrdered": "1. 항목",
+    "exQuote": "> 인용",
+    "exCode": "`코드`",
+    "title": "타이핑 단축 문법"
+  },
+  "viewer": {
+    "fullView": "전체 보기",
+    "fullViewOf": "{{title}} 전체 보기",
+    "embedded": "임베드된 페이지"
+  },
+  "paste": {
+    "aria": "붙여넣기 방식",
+    "keep": "서식 유지",
+    "match": "문서에 맞춤",
+    "plain": "글자만"
+  },
+  "review": {
+    "summary": "{{label}} 수정 {{n}}곳",
+    "revert": "되돌리기"
+  },
+  "border": {
+    "solid": "실선",
+    "dashed": "파선",
+    "dotted": "점선",
+    "double": "이중선",
+    "thin": "얇게",
+    "normal": "보통",
+    "style": "모양",
+    "width": "두께",
+    "color": "색상",
+    "reset": "테두리 초기화"
+  },
+  "font": {
+    "default": "기본",
+    "gothic": "고딕",
+    "serif": "명조",
+    "nanumGothic": "나눔고딕",
+    "nanumMyeongjo": "나눔명조"
+  },
+  "table": {
+    "rowAbove": "위에 행 추가",
+    "rowBelow": "아래에 행 추가",
+    "colLeft": "왼쪽에 열 추가",
+    "colRight": "오른쪽에 열 추가",
+    "mergeRight": "오른쪽 셀과 병합",
+    "mergeDown": "아래 셀과 병합",
+    "split": "셀 분할",
+    "headerRow": "헤더 행 토글",
+    "alignTop": "위쪽 정렬",
+    "alignMiddle": "세로 가운데",
+    "alignBottom": "아래쪽 정렬",
+    "deleteRow": "행 삭제",
+    "deleteCol": "열 삭제",
+    "deleteTable": "표 삭제",
+    "tools": "표 도구",
+    "insert": "표 삽입",
+    "pickSize": "크기 선택",
+    "border": "셀 테두리 (모양·두께·색상)",
+    "bg": "셀 배경색",
+    "cellAria": "{{row}}행 {{col}}열"
+  },
+  "tb": {
+    "fontSizePx": "글자 크기 {{size}}px",
+    "fontSizeMixed": "글자 크기가 서로 다릅니다",
+    "fontSize": "글자 크기",
+    "quote": "인용",
+    "hr": "가로줄",
+    "shortcuts": "마크다운 단축 문법",
+    "mention": "멘션 (@)",
+    "heading": "제목",
+    "lineHeight": "줄간격",
+    "font": "글꼴",
+    "textColor": "텍스트 색상",
+    "highlight": "하이라이트",
+    "alignLeft": "왼쪽 정렬",
+    "alignCenter": "가운데 정렬",
+    "alignRight": "오른쪽 정렬",
+    "alignJustify": "양쪽 정렬",
+    "indent": "들여쓰기",
+    "outdent": "내어쓰기",
+    "linkShortcut": "링크 (Ctrl/⌘+K)",
+    "check": "체크",
+    "insert": "넣기",
+    "groupText": "글자 모양 (크기, 줄간격, 글꼴, 코드, 색)",
+    "groupAlign": "정렬과 들여쓰기",
+    "groupList": "목록 (글머리, 번호, 체크)",
+    "more": "더보기",
+    "tools": "편집 도구",
+    "tabFormat": "서식"
+  },
+  "word": {
+    "failed": "파일을 만들지 못했어요.",
+    "title": "Word 문서(.docx)로 받기",
+    "busy": "만드는 중…",
+    "unreachable": "서버에 닿지 못해 파일을 만들지 못했어요.",
+    "defaultName": "문서"
+  },
+  "yt": {
+    "invalid": "유효한 YouTube URL이 아닙니다.",
+    "title": "YouTube 삽입",
+    "hint": "YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)"
+  }
 }
