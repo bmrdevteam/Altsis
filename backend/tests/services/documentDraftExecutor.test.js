@@ -73,7 +73,9 @@ describe("② 프롬프트 계약", () => {
     fakeProvider.reply(reply("t", "c"));
     await run({ writeMode: "refine", currentContent: "옛 본문" }, "");
     const prompt = fakeProvider.userText(0);
-    expect(prompt).toContain("역할: 기존 문서를 목적에 맞게 다듬어");
+    expect(prompt).toContain("역할: 기존 문서를 요청대로 고친");
+    expect(prompt).toContain("요청이 가리키는 부분만 고치고"); // 부탁한 곳만(#2595)
+    expect(prompt).toContain("「(선생님이 채움)」"); // 다듬기도 지어내지 않는다(#2595)
     expect(prompt).not.toContain("역할: 요청·자료를 바탕으로 새 문서");
     expect(prompt).toContain("## 교사 요청\n(없음)");
   });
