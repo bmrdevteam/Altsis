@@ -1,5 +1,8 @@
 import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
+import { formatDateTimeWithWeekday } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { formatSpecialAnswer } from "./formSpecialAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
@@ -94,17 +97,7 @@ const pendingMatchesKeyword = (item: PendingItem, keyword: string) => {
   );
 };
 
-const formatSubmittedAt = (iso?: string) => {
-  if (!iso) return null;
-  return new Date(iso).toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+const formatSubmittedAt = (iso?: string) => (iso ? formatDateTimeWithWeekday(iso) : null);
 
 /** 승인 대기 팝업용 — JSON이 아닌 읽기 쉬운 표시 */
 const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
@@ -178,7 +171,7 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
   }
 
   if (Array.isArray(value)) return formatReadableValue(value) || "-";
-  if (typeof value === "boolean") return value ? "예" : "아니오";
+  if (typeof value === "boolean") return i18n.t(value ? "forms:approvalView.yes" : "forms:approvalView.no");
   if (typeof value === "object") {
     return formatReadableValue(value) || "-";
   }
@@ -200,6 +193,7 @@ const PendingApprovalsPanel = ({
   unsubmittedCards,
   unsubmittedCount = 0,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltSheetRowAPI } = useAPIv2();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
@@ -470,7 +464,7 @@ const PendingApprovalsPanel = ({
         >
           <div className={style.formSectionHeaderStatic}>
             <div className={style.formSectionHeaderMain}>
-              <h3 className={style.formSectionTitle}>할 일</h3>
+              <h3 className={style.formSectionTitle}>{t("approvalView.todo")}</h3>
               <span className={style.formSectionCount}>{todoCount}</span>
             </div>
           </div>
@@ -480,7 +474,7 @@ const PendingApprovalsPanel = ({
                 <div
                   key={`approve_${item.rowId}_${item.fieldId}`}
                   className={style.formCard}
-                  title="결재 검토하기"
+                  title={t("approvalView.review")}
                   onClick={() => openItem(item, "approve")}
                   role="button"
                   tabIndex={0}
@@ -539,7 +533,7 @@ const PendingApprovalsPanel = ({
                   <div
                     key={`outgoing_${item.rowId}_${item.fieldId}`}
                     className={style.formCard}
-                    title="승인 진행 확인"
+                    title={t("approvalView.progressCheck")}
                     onClick={() => openItem(item, "outgoing")}
                     role="button"
                     tabIndex={0}
@@ -565,7 +559,7 @@ const PendingApprovalsPanel = ({
                         <span
                           className={`${style.formCardBadge} ${style.badgeOptional}`}
                         >
-                          승인 진행
+                          {t("approvalView.progress")}
                           {stepNum != null && total > 0
                             ? ` ${stepNum}/${total}`
                             : ""}
@@ -574,7 +568,7 @@ const PendingApprovalsPanel = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {item.stepLabel} 대기
+                            {t("approvalView.waitingStep", { step: item.stepLabel })}
                           </span>
                         )}
                         {item.currentApproverName && (
@@ -615,8 +609,8 @@ const PendingApprovalsPanel = ({
         <Popup
           title={`${pendingItemCardTitle(active)} · ${
             isReadonly
-              ? "승인 진행"
-              : active.stepLabel || "승인"
+              ? t("approvalView.progress")
+              : active.stepLabel || t("approvalView.approve")
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActive(null);
@@ -638,7 +632,7 @@ const PendingApprovalsPanel = ({
             >
               {canEditActive && (
                 <Button type="ghost" disabled={busy} onClick={handleEdit}>
-                  수정
+                  {t("approvalView.edit")}
                 </Button>
               )}
               <Button
@@ -646,7 +640,7 @@ const PendingApprovalsPanel = ({
                 disabled={busy}
                 onClick={() => setActive(null)}
               >
-                닫기
+                {t("approvalView.close")}
               </Button>
               {!isReadonly && (
                 <>
@@ -656,7 +650,7 @@ const PendingApprovalsPanel = ({
                     style={{ color: "var(--status-error)" }}
                     onClick={() => handleAction("rejected")}
                   >
-                    반려
+                    {t("approvalView.reject")}
                   </Button>
                   <Button
                     type="ghost"
@@ -664,7 +658,7 @@ const PendingApprovalsPanel = ({
                     style={{ color: "var(--status-success)" }}
                     onClick={() => handleAction("approved")}
                   >
-                    승인
+                    {t("approvalView.approve")}
                   </Button>
                 </>
               )}
@@ -680,14 +674,14 @@ const PendingApprovalsPanel = ({
                   }`}
                 >
                   {isReadonly
-                    ? "승인 진행"
-                    : active.stepLabel || active.fieldLabel || "승인"}
+                    ? t("approvalView.progress")
+                    : active.stepLabel || active.fieldLabel || t("approvalView.approve")}
                 </span>
                 {isReadonly && active.stepLabel && (
                   <span
                     className={`${style.formCardBadge} ${style.badgeApproval}`}
                   >
-                    {active.stepLabel} 대기
+                    {t("approvalView.waitingStep", { step: active.stepLabel })}
                   </span>
                 )}
               </div>
@@ -696,29 +690,27 @@ const PendingApprovalsPanel = ({
                 <div className={style.readonlyBannerText}>
                   {isReadonly ? (
                     <>
-                      <strong>내가 제출한 응답의 승인 진행 상황입니다.</strong>
+                      <strong>{t("approvalView.mineProgress")}</strong>
                       {active.currentApproverName && (
                         <span>
-                          현재 승인자: {active.currentApproverName}
-                          {active.currentApproverId
-                            ? ` (${active.currentApproverId})`
-                            : ""}
+                          {t("approvalView.currentApprover", { name: active.currentApproverName })}
+                          {active.currentApproverId ? ` (${active.currentApproverId})` : ""}
                         </span>
                       )}
                       {activeSubmittedAt && (
-                        <span>제출일: {activeSubmittedAt}</span>
+                        <span>{t("approvalView.submittedAt", { time: activeSubmittedAt })}</span>
                       )}
                     </>
                   ) : (
                     <>
                       <strong>
-                        {active.respondentName || "제출자"}
+                        {active.respondentName || t("approvalView.submitter")}
                         {active.respondentId
                           ? ` (${active.respondentId})`
                           : ""}
                       </strong>
                       {activeSubmittedAt && (
-                        <span>제출일: {activeSubmittedAt}</span>
+                        <span>{t("approvalView.submittedAt", { time: activeSubmittedAt })}</span>
                       )}
                     </>
                   )}
@@ -765,7 +757,7 @@ const PendingApprovalsPanel = ({
                     className={style.approvalReasonLabel}
                     htmlFor="approval-reason"
                   >
-                    의견
+                    {t("approvalView.comment")}
                   </label>
                   <input
                     id="approval-reason"
@@ -773,7 +765,7 @@ const PendingApprovalsPanel = ({
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     disabled={busy}
-                    placeholder="의견을 입력하세요"
+                    placeholder={t("approvalView.commentPlaceholder")}
                   />
                 </div>
               )}
