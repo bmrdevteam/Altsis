@@ -1,4 +1,10 @@
-import { ALTER_TABS, isAlterTab, parseSettingsTab } from "./settingsTab";
+import {
+  ALTER_TABS,
+  isAlterTab,
+  isSettingsMenuVisible,
+  parseSettingsTab,
+  resolveSettingsTab,
+} from "./settingsTab";
 
 describe("parseSettingsTab", () => {
   test("accepts known tabs", () => {
@@ -32,5 +38,25 @@ describe("isAlterTab", () => {
     expect(isAlterTab("")).toBe(false);
     expect(isAlterTab(null)).toBe(false);
     expect(isAlterTab(undefined)).toBe(false);
+  });
+});
+
+describe("언어 칸은 학원 스위치가 켜져 있을 때만", () => {
+  test("꺼진 학원은 메뉴에 없고 주소로도 열리지 않는다", () => {
+    expect(isSettingsMenuVisible("language", { languageEnabled: false })).toBe(false);
+    expect(resolveSettingsTab("language", { languageEnabled: false })).toBe("user");
+  });
+
+  test("켜진 학원은 메뉴에 보이고 열린다", () => {
+    expect(isSettingsMenuVisible("language", { languageEnabled: true })).toBe(true);
+    expect(resolveSettingsTab("language", { languageEnabled: true })).toBe("language");
+  });
+
+  test("다른 칸은 스위치와 상관없다", () => {
+    for (const languageEnabled of [true, false]) {
+      expect(isSettingsMenuVisible("theme", { languageEnabled })).toBe(true);
+      expect(resolveSettingsTab("theme", { languageEnabled })).toBe("theme");
+      expect(resolveSettingsTab(null, { languageEnabled })).toBe("user");
+    }
   });
 });

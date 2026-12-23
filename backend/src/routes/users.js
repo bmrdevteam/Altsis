@@ -2,6 +2,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 const router = express.Router();
 import * as users from "../controllers/users.js";
+import { updateMyLocale } from "../controllers/language.js";
 import {
   isLoggedIn,
   isOwAdManager,
@@ -51,6 +52,7 @@ router.get("/:_id/profile", isLoggedIn, users.findProfile);
 // ___________ Update (by user) _____________
 
 router.put("/profile", isLoggedIn, users.updateProfile);
+router.put("/locale", isLoggedIn, updateMyLocale);
 
 // ___________ Update (by user & admin) _____________
 

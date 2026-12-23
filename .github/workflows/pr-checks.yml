@@ -82,6 +82,16 @@ jobs:
         run: |
           node --test .github/scripts/editorColors.test.mjs
           node .github/scripts/check-editor-colors.mjs
+      # 화면 문구 사전: 한국어·영어 사전의 키가 같고, 전환이 끝난 파일에 한글 문구를 바로 쓰지 않으며,
+      # 코드에서 뺀 한글 문구가 한국어 사전에 그대로 있는지(한국어 화면이 조용히 바뀌지 않는지) 본다.
+      - name: 화면 문구 사전 검사
+        if: ${{ !cancelled() }}
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --test .github/scripts/i18n.test.mjs
+          node .github/scripts/check-i18n.mjs
       # 백엔드 패키지 관리자는 Yarn classic 하나다(packageManager yarn@1 + yarn.lock v1, #2179). 검사는 위 「패키지 관리자 하나」 단계.
       - uses: actions/cache@v4
         if: ${{ !cancelled() }}

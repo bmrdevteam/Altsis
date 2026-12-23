@@ -1,0 +1,20 @@
+{
+  "title": "설정",
+  "menuLabel": "설정 메뉴",
+  "guide": "Altsis 안내",
+  "section": {
+    "user": "사용자 정보",
+    "social": "소셜 로그인",
+    "security": "보안",
+    "notification": "알림",
+    "alter": "Alter",
+    "school": "등록된 학교",
+    "theme": "테마",
+    "language": "언어",
+    "app": "앱 설치"
+  },
+  "language": {
+    "title": "언어",
+    "label": "언어"
+  }
+}

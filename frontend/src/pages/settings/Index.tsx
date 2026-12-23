@@ -1,4 +1,6 @@
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "contexts/authContext";
 import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -6,7 +8,8 @@ import {
   AlterTab,
   DEFAULT_ALTER_TAB,
   isAlterTab,
-  parseSettingsTab,
+  isSettingsMenuVisible,
+  resolveSettingsTab,
   SettingsTab,
 } from "./settingsTab";
 
@@ -16,6 +19,7 @@ import SecuritySettings from "./tab/SecuritySettings";
 import NotificationSettings from "./tab/NotificationSettings";
 import SchoolSettings from "./tab/SchoolSettings";
 import ThemeSettings from "./tab/ThemeSettings";
+import LanguageSettings from "./tab/LanguageSettings";
 import AppInstallPage from "pages/app/Index";
 import AlterSettings from "./tab/AlterSettings";
 import RoutineSettings from "./tab/RoutineSettings";
@@ -26,19 +30,21 @@ import ConnectionSettings from "./tab/ConnectionSettings";
 
 /**
  * 왼쪽 메뉴. 「alter」는 Alter 칸(기억·스킬·예약 실행·구글 연결·AI 앱 연결) 묶음이다.
- * 계정 → Alter → 화면·기기 순으로 둔다.
+ * 계정 → Alter → 화면·기기 순으로 둔다. 이름은 사전(settings:section.<key>)에서 찾는다.
+ * 「language」는 학원의 언어 전환 스위치가 켜져 있을 때만 보인다.
  */
 type MenuKey = Exclude<SettingsTab, AlterTab> | "alter";
 
-const sections: { key: MenuKey; label: string; icon: string }[] = [
-  { key: "user", label: "사용자 정보", icon: "profile" },
-  { key: "social", label: "소셜 로그인", icon: "google" },
-  { key: "security", label: "보안", icon: "gear" },
-  { key: "notification", label: "알림", icon: "notification" },
-  { key: "alter", label: "Alter", icon: "sparkle" },
-  { key: "school", label: "등록된 학교", icon: "school" },
-  { key: "theme", label: "테마", icon: "grid" },
-  { key: "app", label: "앱 설치", icon: "addToHome" },
+const sections: { key: MenuKey; icon: string }[] = [
+  { key: "user", icon: "profile" },
+  { key: "social", icon: "google" },
+  { key: "security", icon: "gear" },
+  { key: "notification", icon: "notification" },
+  { key: "alter", icon: "sparkle" },
+  { key: "school", icon: "school" },
+  { key: "theme", icon: "grid" },
+  { key: "language", icon: "globe" },
+  { key: "app", icon: "addToHome" },
 ];
 
 const sectionComponents: Record<SettingsTab, JSX.Element> = {
@@ -53,13 +59,22 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
   connections: <ConnectionSettings />,
   school: <SchoolSettings />,
   theme: <ThemeSettings />,
+  language: <LanguageSettings />,
   app: <AppInstallPage />,
 };
 
 const Settings = () => {
   const navigate = useAppNavigate();
+  const { t } = useTranslation("settings");
+  const { currentSchool } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeSection = parseSettingsTab(searchParams.get("tab"));
+  const languageEnabled = currentSchool?.academyFeatures?.i18nEnabled === true;
+  const visibleSections = sections.filter((section) =>
+    isSettingsMenuVisible(section.key, { languageEnabled })
+  );
+  const activeSection = resolveSettingsTab(searchParams.get("tab"), {
+    languageEnabled,
+  });
   const activeMenu: MenuKey = isAlterTab(activeSection)
     ? "alter"
     : activeSection;
@@ -85,10 +100,10 @@ const Settings = () => {
     <div className={style.settings_page}>
       <aside className={style.settings_sidebar}>
         <div className={style.sidebar_header}>
-          <span className={style.sidebar_title}>설정</span>
+          <span className={style.sidebar_title}>{t("title")}</span>
         </div>
-        <nav className={style.sidebar_nav} aria-label="설정 메뉴">
-          {sections.map((section) => {
+        <nav className={style.sidebar_nav} aria-label={t("menuLabel")}>
+          {visibleSections.map((section) => {
             const active = activeMenu === section.key;
             return (
               <button
@@ -103,7 +118,9 @@ const Settings = () => {
                 <span className={style.sidebar_icon}>
                   <Svg type={section.icon} width="18px" height="18px" />
                 </span>
-                <span className={style.sidebar_label}>{section.label}</span>
+                <span className={style.sidebar_label}>
+                  {t(`section.${section.key}`)}
+                </span>
               </button>
             );
           })}
@@ -115,7 +132,7 @@ const Settings = () => {
             <span className={style.sidebar_icon}>
               <Svg type="article" width="18px" height="18px" />
             </span>
-            <span className={style.sidebar_label}>Altsis 안내</span>
+            <span className={style.sidebar_label}>{t("guide")}</span>
           </button>
         </nav>
       </aside>

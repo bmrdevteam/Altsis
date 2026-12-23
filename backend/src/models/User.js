@@ -106,6 +106,8 @@ const userSchema = mongoose.Schema(
     isActive: { type: Boolean, default: true },
     deactivatedAt: { type: Date, default: null },
     isParent: { type: Boolean, default: false },
+    /** 화면 언어. 없으면 학원 기본 언어를 따른다 (utils/locale.js) */
+    locale: { type: String, enum: ["ko", "en"] },
     academyId: String,
     academyName: String,
     // deprecated

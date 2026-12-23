@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  compareLocales,
+  flattenKeys,
+  isConvertedSource,
+  koreanStrings,
+  missingFromDictionary,
+  normalizeText,
+  removedKoreanStrings,
+  stripComments,
+} from "./i18n.mjs";
+
+test("사전을 한 줄 키로 편다", () => {
+  assert.deepEqual(flattenKeys({ a: { b: "가", c: { d: "나" } }, e: "다" }), {
+    "a.b": "가",
+    "a.c.d": "나",
+    e: "다",
+  });
+});
+
+test("두 사전의 키와 변수가 같으면 통과", () => {
+  const ko = { title: "설정", count: "{{count}}명" };
+  const en = { title: "Settings", count: "{{count}} people" };
+  assert.deepEqual(compareLocales(ko, en), []);
+});
+
+test("빠진 키와 다른 변수를 잡는다", () => {
+  const errors = compareLocales(
+    { title: "설정", count: "{{count}}명", only: "한국어만" },
+    { title: "Settings", count: "{{n}} people", extra: "English only" },
+    { scope: "settings" }
+  );
+  assert.equal(errors.length, 3);
+  assert.match(errors.join("\n"), /settings:only: en 사전에 없습니다/);
+  assert.match(errors.join("\n"), /settings:count: 변수가 다릅니다/);
+  assert.match(errors.join("\n"), /settings:extra: ko 사전에 없습니다/);
+});
+
+test("주석은 지우고 문자열 안의 // 는 둔다", () => {
+  const source = 'const a = "http://x.kr//경로"; // 한글 주석\n/* 여러 줄\n주석 */ const b = 1;';
+  const stripped = stripComments(source);
+  assert.match(stripped, /http:\/\/x\.kr\/\/경로/);
+  assert.doesNotMatch(stripped, /한글 주석|여러 줄/);
+});
+
+test("코드에 바로 쓴 한글 문구만 찾는다", () => {
+  const source = `
+    // 주석 속 한글
+    const label = "사용자 정보";
+    const count = \`\${n}명\`;
+    return <span aria-label="설정 메뉴">설정</span>;
+    const key = t("settings:title");
+  `;
+  assert.deepEqual(koreanStrings(source).sort(), ["${n}명", "사용자 정보", "설정", "설정 메뉴"].sort());
+});
+
+test("변수 자리와 공백은 같은 것으로 본다", () => {
+  assert.equal(normalizeText("${count}명  등록"), normalizeText("{{count}}명 등록"));
+});
+
+test("뺀 문구는 개수까지 따진다", () => {
+  const before = 'a("삭제"); b("삭제"); c("저장");';
+  assert.deepEqual(removedKoreanStrings(before, 'a("삭제"); c(t("x"));').sort(), ["삭제", "저장"].sort());
+  assert.deepEqual(removedKoreanStrings(before, before), []);
+});
+
+test("뺀 문구가 사전에 그대로 있어야 한다", () => {
+  const removed = ["사용자 정보", "{{}}명", "없앤 문구", "바뀐 문구"];
+  const dictionary = ["사용자 정보", "{{count}}명", "바꾼 문구"];
+  assert.deepEqual(missingFromDictionary(removed, dictionary, ["없앤 문구"]), ["바뀐 문구"]);
+});
+
+test("전환 대상은 적힌 경로의 코드 파일만", () => {
+  const paths = ["frontend/src/i18n/", "frontend/src/pages/settings/Index.tsx"];
+  assert.equal(isConvertedSource("frontend/src/i18n/I18nSync.tsx", paths), true);
+  assert.equal(isConvertedSource("frontend/src/pages/settings/Index.tsx", paths), true);
+  assert.equal(isConvertedSource("frontend/src/i18n/i18n.test.ts", paths), false);
+  assert.equal(isConvertedSource("frontend/src/i18n/locales/ko/common.json", paths), false);
+  assert.equal(isConvertedSource("frontend/src/pages/settings/tab/UserSettings.tsx", paths), false);
+});

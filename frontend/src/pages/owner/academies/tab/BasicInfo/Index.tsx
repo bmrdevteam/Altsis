@@ -33,6 +33,7 @@ import Input from "components/input/Input";
 import useAPIv2 from "hooks/useAPIv2";
 import { validate } from "functions/functions";
 import { ALERT_ERROR } from "hooks/useAPIv2";
+import LanguageSetting from "./LanguageSetting";
 
 type Props = {
   academyData: any;
@@ -243,6 +244,10 @@ const Academy = (props: Props) => {
           {"활성화"}
         </Button>
       )}
+      <LanguageSetting
+        academyData={props.academyData}
+        setAcademyData={props.setAcademyData}
+      />
     </div>
   ) : (
     <></>

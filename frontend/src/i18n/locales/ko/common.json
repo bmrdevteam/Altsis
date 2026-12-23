@@ -1,0 +1,11 @@
+{
+  "action": {
+    "save": "저장",
+    "turnOn": "켜기",
+    "turnOff": "끄기"
+  },
+  "language": {
+    "ko": "한국어",
+    "en": "English"
+  }
+}

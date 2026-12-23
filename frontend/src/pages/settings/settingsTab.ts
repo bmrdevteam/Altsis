@@ -10,6 +10,7 @@ export const SETTINGS_TABS = [
   "connections",
   "school",
   "theme",
+  "language",
   "app",
 ] as const;
 
@@ -22,6 +23,26 @@ export function parseSettingsTab(raw: string | null | undefined): SettingsTab {
     return raw as SettingsTab;
   }
   return "user";
+}
+
+/**
+ * 지금 열 칸. 「language」는 학원의 언어 전환 스위치가 켜져 있을 때만 열린다 —
+ * 꺼진 학원에서는 주소(?tab=language)로 직접 열어도 첫 칸으로 간다.
+ */
+export function resolveSettingsTab(
+  raw: string | null | undefined,
+  { languageEnabled }: { languageEnabled: boolean }
+): SettingsTab {
+  const tab = parseSettingsTab(raw);
+  return tab === "language" && !languageEnabled ? "user" : tab;
+}
+
+/** 메뉴에 보일 칸인가. */
+export function isSettingsMenuVisible(
+  key: string,
+  { languageEnabled }: { languageEnabled: boolean }
+): boolean {
+  return key !== "language" || languageEnabled;
 }
 
 /**

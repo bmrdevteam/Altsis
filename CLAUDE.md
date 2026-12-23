@@ -77,4 +77,5 @@ Socket.IO for chat, notifications, and live updates. Server-side setup in `backe
 - ESLint extends `react-app` in frontend
 - Airbnb style guide as reference
 - Korean UI strings throughout — maintain consistency
+- **화면 문구 사전(i18n)**: 문구는 `frontend/src/i18n/locales/<ko|en>/<영역>.json`에 두고 화면은 `useTranslation()`의 `t("영역:키")`로 찾는다. 전환이 끝난 경로는 `.github/i18n-converted.json`에 적혀 있고, 그 파일에는 한글 문구를 바로 쓸 수 없다(주석은 된다). 화면을 전환할 때는 한국어 문구를 글자 그대로 사전으로 옮기고, 커밋 전에 `node .github/scripts/check-i18n.mjs --base HEAD`로 한국어 화면이 바뀌지 않았는지 확인한다. 언어는 `i18n/locale.ts`의 `resolveLocale`이 정한다(학원 스위치 `i18nEnabled`가 꺼져 있으면 늘 한국어).
 - PRs target the `dev` branch
