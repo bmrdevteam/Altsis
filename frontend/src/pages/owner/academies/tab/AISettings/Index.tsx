@@ -3,6 +3,8 @@
  *
  * @version 1.0
  */
+import { Trans } from "react-i18next";
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
@@ -19,7 +21,7 @@ import {
 import style from "./Index.module.scss";
 import { PROVIDER_INFO, TProvider } from "./providers";
 import { TPlatformAiAvailability, TSettingSource } from "types/academies";
-import { particle, withParticle } from "utils/koParticle";
+import { testSwitchedKey, testUseKey } from "./modelParticle";
 
 type Props = {
   academyData: any;
@@ -35,8 +37,6 @@ type TModelInfo = {
   name: string;
   displayName: string;
 };
-
-const SUCCESS_MESSAGE = "저장되었습니다.";
 
 const AISettings = (props: Props) => {
   const { AcademyAPI, AIAPI } = useAPIv2();
@@ -84,13 +84,11 @@ const AISettings = (props: Props) => {
       const prev = options.previousModel;
       setModelNotice(
         prev && prev !== model
-          ? `이 API 키에서 '${prev}'를 사용할 수 없어 '${model}'로 자동 변경·저장했습니다.`
-          : `사용 가능한 모델 목록을 불러와 '${model}'을(를) 적용했습니다.`,
+          ? i18n.t("owner:ai.notice.autoChanged", { prev, model })
+          : i18n.t("owner:ai.notice.applied", { model }),
       );
     } else if (list.length > 0) {
-      setModelNotice(
-        `이 API 키로 사용 가능한 모델 ${list.length}개를 불러왔습니다.`,
-      );
+      setModelNotice(i18n.t("owner:ai.notice.loadedForKey", { n: list.length }));
     }
   };
 
@@ -184,8 +182,7 @@ const AISettings = (props: Props) => {
   };
 
   const onClickToggleAiHandler = async () => {
-    const action = props.academyData.aiEnabled ? "비활성화" : "활성화";
-    if (!window.confirm(`정말 AI 기능을 ${action}하시겠습니까?`)) return;
+    if (!window.confirm(props.academyData.aiEnabled ? i18n.t("owner:ai.confirmOff") : i18n.t("owner:ai.confirmOn"))) return;
 
     try {
       const { academy } = await AcademyAPI.UAcademyAiEnabled({
@@ -196,7 +193,7 @@ const AISettings = (props: Props) => {
           aiEnabled: !props.academyData.aiEnabled,
         },
       });
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("owner:saved"));
       props.setAcademyData(academy);
     } catch (err) {
       ALERT_ERROR(err);
@@ -205,7 +202,7 @@ const AISettings = (props: Props) => {
 
   const onClickSaveApiKeyHandler = async () => {
     if (!apiKey.trim()) {
-      alert("API 키를 입력해주세요.");
+      alert(i18n.t("owner:ai.needKey"));
       return;
     }
 
@@ -238,11 +235,9 @@ const AISettings = (props: Props) => {
         previousModel,
       });
       if (modelAdjusted && syncedModel && syncedModel !== previousModel) {
-        alert(
-          `API 키를 저장했습니다.\n'${previousModel}'는 이 키에서 사용할 수 없어 '${syncedModel}'로 자동 변경했습니다.`,
-        );
+        alert(i18n.t("owner:ai.keySavedChanged", { prev: previousModel, model: syncedModel }));
       } else {
-        alert(SUCCESS_MESSAGE);
+        alert(i18n.t("owner:saved"));
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -253,8 +248,8 @@ const AISettings = (props: Props) => {
     if (
       !window.confirm(
         platformAi.available
-          ? "자체 API 키를 삭제할까요? 삭제하면 소유자 기본 모델로 돌아갑니다."
-          : "자체 API 키를 삭제할까요? 소유자 기본 모델이 없어 Alter를 쓸 수 없게 됩니다."
+          ? i18n.t("owner:ai.confirmClearKey")
+          : i18n.t("owner:ai.confirmClearKeyNoDefault")
       )
     ) {
       return;
@@ -274,7 +269,7 @@ const AISettings = (props: Props) => {
       setIsEditingApiKey(true);
       setAvailableModels([]);
       setModelNotice(null);
-      alert("API 키를 삭제했습니다.");
+      alert(i18n.t("owner:ai.keyDeleted"));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -291,7 +286,7 @@ const AISettings = (props: Props) => {
 
   const onClickTestApiKeyHandler = async () => {
     if (!apiKey.trim()) {
-      alert("테스트할 API 키를 입력해주세요.");
+      alert(i18n.t("owner:ai.needKeyToTest"));
       return;
     }
 
@@ -308,20 +303,14 @@ const AISettings = (props: Props) => {
         }
         if (suggestedModel && suggestedModel !== aiModel) {
           setAiModel(suggestedModel);
-          setModelNotice(
-            `테스트 결과 '${suggestedModel}'${particle(suggestedModel, "을/를")} 사용합니다. 저장하면 이 모델이 적용됩니다.`,
-          );
-          alert(
-            `API 키가 유효합니다.\n선택한 모델은 사용할 수 없어 ${withParticle(suggestedModel, "으로/로")} 전환했습니다.\n저장하면 이 모델이 함께 적용됩니다.`,
-          );
+          setModelNotice(i18n.t(testUseKey(suggestedModel), { model: suggestedModel }));
+          alert(i18n.t(testSwitchedKey(suggestedModel), { model: suggestedModel }));
         } else {
-          alert(
-            error ? `API 키가 유효합니다.\n${error}` : "API 키가 유효합니다.",
-          );
+          alert(error ? i18n.t("owner:ai.test.validWith", { error }) : i18n.t("owner:ai.test.valid"));
         }
       } else {
         // 서버가 원인별 문구(키 오류/제공자 오류)를 준다. 모든 실패를 키 문제로 단정하지 않는다.
-        alert(error || "API 키가 유효하지 않습니다.");
+        alert(error || i18n.t("owner:ai.test.invalid"));
       }
     } catch (err) {
       ALERT_ERROR(err);
@@ -332,7 +321,7 @@ const AISettings = (props: Props) => {
 
   const onClickSaveModelHandler = async () => {
     if (!aiModel.trim()) {
-      alert("모델명을 입력해주세요.");
+      alert(i18n.t("owner:ai.needModel"));
       return;
     }
 
@@ -346,7 +335,7 @@ const AISettings = (props: Props) => {
         },
       });
       setSavedModel(aiModel.trim());
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("owner:saved"));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -354,7 +343,7 @@ const AISettings = (props: Props) => {
 
   const onClickLoadModelsHandler = async () => {
     if (!apiKey.trim() && !hasApiKey) {
-      alert("먼저 API 키를 입력하고 저장해주세요.");
+      alert(i18n.t("owner:ai.saveKeyFirst"));
       return;
     }
 
@@ -393,11 +382,9 @@ const AISettings = (props: Props) => {
         const currentExists = list.some((m) => m.name === aiModel);
         if (!currentExists) {
           setAiModel(list[0].name);
-          setModelNotice(
-            `'${aiModel}'는 목록에 없어 '${list[0].name}'을(를) 선택했습니다. 저장하면 적용됩니다.`,
-          );
+          setModelNotice(i18n.t("owner:ai.notice.notInList", { prev: aiModel, model: list[0].name }));
         } else {
-          setModelNotice(`사용 가능한 모델 ${list.length}개를 불러왔습니다.`);
+          setModelNotice(i18n.t("owner:ai.notice.loaded", { n: list.length }));
         }
       }
     } catch (err) {
@@ -418,7 +405,7 @@ const AISettings = (props: Props) => {
     setPendingAcademyKey(false);
     if (next === keySource) return;
     if (next === "platform" && !platformAi.available) {
-      alert("소유자가 아직 기본 모델을 등록하지 않았습니다.");
+      alert(i18n.t("owner:ai.noOwnerDefault"));
       return;
     }
     setIsSwitchingSource(true);
@@ -429,7 +416,7 @@ const AISettings = (props: Props) => {
       });
       setKeySource(result.aiKeySource);
       setPlatformAi(result.platformAi);
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("owner:saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -445,21 +432,21 @@ const AISettings = (props: Props) => {
   const platformLabel = platformAi.available
     ? `${
         platformAi.provider ? PROVIDER_INFO[platformAi.provider].shortLabel : ""
-      } · ${platformAi.model || "기본 모델"}`
-    : "소유자가 아직 기본 모델을 등록하지 않았습니다.";
+      } · ${platformAi.model || i18n.t("owner:ai.defaultModel")}`
+    : i18n.t("owner:ai.noOwnerDefault");
 
   return (
     <div className={style.root}>
       <section>
         <div className={style.sectionHead}>
-          <h3 className={style.sectionTitle}>AI 기능</h3>
+          <h3 className={style.sectionTitle}>{i18n.t("owner:ai.title")}</h3>
           <PlanHint
             align="left"
-            label="AI 기능 안내"
+            label={i18n.t("owner:ai.guideLabel")}
             text={
               showKeyEditor
-                ? "CTRL 모듈 on/off와 월 Alt 한도는 소유자가 플랜에서 설정합니다. 소유자 기본 모델을 쓰거나, 아카데미 자체 API 키를 등록해 쓸 수 있습니다."
-                : "CTRL 모듈 on/off와 월 Alt 한도는 플랜 탭에서 설정합니다. 기본 모델은 플랫폼 설정에서, 자체 API 키는 아카데미 관리자 플랜 페이지에서 등록합니다."
+                ? i18n.t("owner:ai.guideAdmin")
+                : i18n.t("owner:ai.guideOwner")
             }
           />
         </div>
@@ -472,7 +459,7 @@ const AISettings = (props: Props) => {
                   props.academyData.aiEnabled ? style.badgeOn : style.badgeOff
                 }`}
               >
-                {props.academyData.aiEnabled ? "AI 활성화" : "AI 비활성화"}
+                {props.academyData.aiEnabled ? i18n.t("owner:ai.enabled") : i18n.t("owner:ai.disabled")}
               </span>
               {keySource === "platform" ? (
                 <span
@@ -481,8 +468,8 @@ const AISettings = (props: Props) => {
                   }`}
                 >
                   {platformAi.available
-                    ? `소유자 기본 모델 · ${platformLabel}`
-                    : "기본 모델 없음"}
+                    ? i18n.t("owner:ai.ownerDefaultWith", { label: platformLabel })
+                    : i18n.t("owner:ai.noDefault")}
                 </span>
               ) : (
                 <>
@@ -491,11 +478,11 @@ const AISettings = (props: Props) => {
                       hasApiKey ? style.badgeOn : style.badgeOff
                     }`}
                   >
-                    {hasApiKey ? "자체 API 키" : "API 키 없음"}
+                    {hasApiKey ? i18n.t("owner:ai.ownKey") : i18n.t("owner:ai.noKey")}
                   </span>
                   {(savedProvider || aiProvider) === "gemini" && (
                     <span className={`${style.badge} ${style.badgeWarn}`}>
-                      Gemini 테스트용
+                      {i18n.t("owner:ai.geminiTest")}
                     </span>
                   )}
                   {hasApiKey && savedProvider && (
@@ -515,16 +502,15 @@ const AISettings = (props: Props) => {
               style={{ borderRadius: "4px", height: "32px" }}
               onClick={onClickToggleAiHandler}
             >
-              {props.academyData.aiEnabled ? "AI 비활성화" : "AI 활성화"}
+              {props.academyData.aiEnabled ? i18n.t("owner:ai.turnOff") : i18n.t("owner:ai.turnOn")}
             </Button>
           )}
         </div>
 
         <div className={style.featureHead}>
-          <span className={style.featureHeadTitle}>Alter 기능</span>
+          <span className={style.featureHeadTitle}>{i18n.t("owner:ai.features")}</span>
           <span className={style.featureCount}>
-            {countEnabledFeatures(props.academyData, features)}/
-            {features.length} 켜짐
+            {i18n.t("owner:ai.featureCount", { on: countEnabledFeatures(props.academyData, features), total: features.length })}
           </span>
         </div>
         <ul className={style.featureGrid}>
@@ -539,10 +525,10 @@ const AISettings = (props: Props) => {
                   <Svg type={feature.icon} width="18px" height="18px" />
                 </span>
                 <span className={style.featureName}>{feature.label}</span>
-                <PlanHint text={feature.hint} label={`${feature.label} 설명`} />
+                <PlanHint text={feature.hint} label={i18n.t("owner:ai.featureHint", { name: feature.label })} />
                 <ToggleSwitch
                   checked={on}
-                  ariaLabel={`${feature.label} ${on ? "끄기" : "켜기"}`}
+                  ariaLabel={on ? i18n.t("owner:plans.turnOff", { name: feature.label }) : i18n.t("owner:plans.turnOn", { name: feature.label })}
                   disabled={savingField === feature.field}
                   onChange={() => onToggleFeature(feature)}
                 />
@@ -564,7 +550,7 @@ const AISettings = (props: Props) => {
         >
           <span className={style.complianceTitle}>
             <Svg type="info-circle" width="16px" height="16px" />
-            미성년 학생 보호 이행사항
+            {i18n.t("owner:ai.compliance.title")}
           </span>
           <span
             className={`${style.chevron} ${
@@ -578,24 +564,20 @@ const AISettings = (props: Props) => {
         {showCompliance && (
           <div className={style.complianceBody}>
             <p className={style.complianceLead}>
-              API 키 계약 당사자는 아카데미입니다. 법정대리인 동의, ZDR,
-              개인정보 처리방침 갱신 등이 필요할 수 있습니다.
+              {i18n.t("owner:ai.compliance.lead")}
             </p>
             <ul>
               <li>
-                만 14세 미만 학생이 AI 기능을 사용하는 경우, 개인정보보호법에
-                따라 법정대리인 동의를 받아야 합니다.
+                {i18n.t("owner:ai.compliance.consent")}
               </li>
               <li>
-                OpenAI를 사용하고 만 14세 미만 학생이 있는 경우, OpenAI 계정에서
-                Zero Data Retention(ZDR)을 신청해야 합니다.
+                {i18n.t("owner:ai.compliance.zdr")}
               </li>
               <li>
-                아카데미의 개인정보 처리방침에 사용하는 AI 제공자를 처리
-                위탁·국외 이전 항목으로 기재해야 합니다.
+                {i18n.t("owner:ai.compliance.policy")}
               </li>
               <li>
-                제공자의 미성년자 관련 가이드라인을 확인하세요.{" "}
+                {i18n.t("owner:ai.compliance.guides")}{" "}
                 <a
                   href="https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance"
                   target="_blank"
@@ -611,30 +593,26 @@ const AISettings = (props: Props) => {
                   rel="noopener noreferrer"
                   className={style.link}
                 >
-                  Anthropic 미성년자 대상 조직 가이드라인
+                  {i18n.t("owner:ai.compliance.anthropicGuide")}
                 </a>
               </li>
             </ul>
             <p className={style.complianceFoot}>
-              Altsis는 AI 사용 고지, 안전 시스템 프롬프트, 교사의 학생 AI 대화
-              모니터링 기능을 기본 제공하여 위 가이드라인의 안전조치 요건 이행을
-              지원합니다.
+              {i18n.t("owner:ai.compliance.foot")}
             </p>
           </div>
         )}
       </section>
 
       <section>
-        <h3 className={style.sectionTitle}>사용할 AI 모델</h3>
+        <h3 className={style.sectionTitle}>{i18n.t("owner:ai.sourceTitle")}</h3>
         <p className={style.sectionDesc}>
-          소유자 기본 모델은 사용량이 이 아카데미의 CTRL 월 토큰 한도로 관리되고
-          과금됩니다. 자체 API 키를 쓰면 요금은 제공자에게 직접 내고 CTRL 한도는
-          적용되지 않습니다. 사용자별 일일 Alt 한도는 두 경우 모두 적용됩니다.
+          {i18n.t("owner:ai.sourceDesc")}
         </p>
         <div
           className={style.providerGrid}
           role="radiogroup"
-          aria-label="사용할 AI 모델"
+          aria-label={i18n.t("owner:ai.sourceTitle")}
         >
           <label
             className={`${style.providerCard} ${
@@ -648,7 +626,7 @@ const AISettings = (props: Props) => {
               disabled={isSwitchingSource}
               onChange={() => onSelectSource("platform")}
             />
-            <span className={style.providerName}>소유자 기본 모델</span>
+            <span className={style.providerName}>{i18n.t("owner:ai.ownerDefault")}</span>
             <span className={style.providerMeta}>{platformLabel}</span>
           </label>
           <label
@@ -663,21 +641,21 @@ const AISettings = (props: Props) => {
               disabled={isSwitchingSource}
               onChange={() => onSelectSource("academy")}
             />
-            <span className={style.providerName}>자체 API 키</span>
+            <span className={style.providerName}>{i18n.t("owner:ai.ownKey")}</span>
             <span className={style.providerMeta}>
               {hasApiKey && savedProvider
                 ? `${PROVIDER_INFO[savedProvider].shortLabel} · ${
                     savedModel || aiModel
                   }`
-                : "아카데미가 직접 키를 등록합니다"}
+                : i18n.t("owner:ai.academyRegisters")}
             </span>
           </label>
         </div>
         {pendingAcademyKey && (
           <p className={style.note}>
             {showKeyEditor
-              ? "아래에서 API 키를 저장하면 자체 키로 전환됩니다."
-              : "자체 API 키는 아카데미 관리자가 플랜 페이지에서 등록합니다."}
+              ? i18n.t("owner:ai.pendingEditor")
+              : i18n.t("owner:ai.pendingOwner")}
           </p>
         )}
       </section>
@@ -686,11 +664,11 @@ const AISettings = (props: Props) => {
         <>
           <section>
             <div className={style.sectionHead}>
-              <h3 className={style.sectionTitle}>AI 제공자</h3>
+              <h3 className={style.sectionTitle}>{i18n.t("owner:ai.providerTitle")}</h3>
               <PlanHint
                 align="left"
-                label="AI 제공자 안내"
-                text="사용할 AI 제공자를 선택하세요. 학생이 쓰는 서비스이므로 운영에서는 OpenAI 또는 Anthropic을 권장합니다."
+                label={i18n.t("owner:ai.providerGuideLabel")}
+                text={i18n.t("owner:ai.providerGuide")}
               />
             </div>
 
@@ -716,7 +694,7 @@ const AISettings = (props: Props) => {
                     </span>
                     <span className={style.providerMeta}>{info.meta}</span>
                     {info.testOnly && (
-                      <span className={style.providerTag}>테스트용</span>
+                      <span className={style.providerTag}>{i18n.t("owner:ai.testTag")}</span>
                     )}
                   </label>
                 );
@@ -731,15 +709,15 @@ const AISettings = (props: Props) => {
           <section>
             <div className={style.sectionHead}>
               <h3 className={style.sectionTitle}>
-                {PROVIDER_INFO[aiProvider].shortLabel} API 키
+                {i18n.t("owner:ai.providerKey", { provider: PROVIDER_INFO[aiProvider].shortLabel })}
               </h3>
               <PlanHint
                 align="left"
-                label="API 키 안내"
+                label={i18n.t("owner:ai.keyGuideLabel")}
                 text={
                   hasApiKey && !isEditingApiKey
-                    ? "등록된 키의 일부만 표시됩니다. 전체 키는 보안을 위해 다시 조회할 수 없습니다."
-                    : `${PROVIDER_INFO[aiProvider].label}에서 발급받은 API 키를 입력해주세요.`
+                    ? i18n.t("owner:ai.keyHintMasked")
+                    : i18n.t("owner:ai.keyHintEnter", { provider: PROVIDER_INFO[aiProvider].label })
                 }
               />
               <a
@@ -749,7 +727,7 @@ const AISettings = (props: Props) => {
                 className={style.headLink}
                 title={PROVIDER_INFO[aiProvider].keyUrlLabel}
               >
-                키 발급
+                {i18n.t("owner:ai.getKey")}
                 <Svg type="openInNew" width="14px" height="14px" />
               </a>
             </div>
@@ -757,10 +735,7 @@ const AISettings = (props: Props) => {
             <div className={style.card}>
               {providerMismatch && (
                 <p className={style.providerMismatch}>
-                  현재 등록된 키는{" "}
-                  <strong>{PROVIDER_INFO[savedProvider!].shortLabel}</strong>
-                  용입니다. 제공자를 바꾸려면 아래에 새 API 키를 입력해
-                  저장하세요.
+                  <Trans i18n={i18n} ns="owner" i18nKey="ai.providerMismatch" values={{ provider: PROVIDER_INFO[savedProvider!].shortLabel }} components={{ b: <strong /> }} />
                 </p>
               )}
 
@@ -788,7 +763,7 @@ const AISettings = (props: Props) => {
                         }}
                       >
                         <Svg type="edit" width="14px" height="14px" />
-                        변경
+                        {i18n.t("owner:ai.change")}
                       </button>
                       <button
                         type="button"
@@ -796,7 +771,7 @@ const AISettings = (props: Props) => {
                         onClick={onClickClearApiKeyHandler}
                       >
                         <Svg type="trash" width="14px" height="14px" />
-                        삭제
+                        {i18n.t("owner:action.delete")}
                       </button>
                     </div>
                   )}
@@ -810,10 +785,8 @@ const AISettings = (props: Props) => {
                       className={style.keyInput}
                       type="password"
                       autoComplete="off"
-                      aria-label={hasApiKey ? "새 API 키" : "API 키"}
-                      placeholder={
-                        hasApiKey ? "새 API 키" : "API 키를 입력하세요"
-                      }
+                      aria-label={hasApiKey ? i18n.t("owner:ai.newKey") : i18n.t("owner:ai.key")}
+                      placeholder={hasApiKey ? i18n.t("owner:ai.newKey") : i18n.t("owner:ai.enterKey")}
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                     />
@@ -822,10 +795,10 @@ const AISettings = (props: Props) => {
                       onClick={onClickTestApiKeyHandler}
                       disabled={isTesting}
                     >
-                      {isTesting ? "테스트 중..." : "테스트"}
+                      {isTesting ? i18n.t("owner:ai.testing") : i18n.t("owner:ai.testBtn")}
                     </Button>
                     <Button type="solid" onClick={onClickSaveApiKeyHandler}>
-                      저장
+                      {i18n.t("owner:action.save")}
                     </Button>
                   </div>
                   {hasApiKey && (
@@ -835,7 +808,7 @@ const AISettings = (props: Props) => {
                         className={style.textBtn}
                         onClick={onClickCancelEditApiKey}
                       >
-                        취소
+                        {i18n.t("owner:action.cancel")}
                       </button>
                     </div>
                   )}
@@ -846,11 +819,11 @@ const AISettings = (props: Props) => {
 
           <section>
             <div className={style.sectionHead}>
-              <h3 className={style.sectionTitle}>AI 모델</h3>
+              <h3 className={style.sectionTitle}>{i18n.t("owner:ai.modelTitle")}</h3>
               <PlanHint
                 align="left"
-                label="AI 모델 안내"
-                text="API 키를 저장하거나 이 화면을 열면 그 키로 실제 쓸 수 있는 모델 목록을 자동으로 불러옵니다. 목록이 바뀌었으면 '다시 불러오기'로 갱신하세요."
+                label={i18n.t("owner:ai.modelGuideLabel")}
+                text={i18n.t("owner:ai.modelGuide")}
               />
             </div>
 
@@ -863,15 +836,15 @@ const AISettings = (props: Props) => {
                 {useCustomModel ? (
                   <input
                     className={style.modelSelect}
-                    aria-label="모델명"
-                    placeholder={`예: ${PROVIDER_INFO[aiProvider].defaultModel}`}
+                    aria-label={i18n.t("owner:ai.modelName")}
+                    placeholder={i18n.t("owner:ai.modelExample", { model: PROVIDER_INFO[aiProvider].defaultModel })}
                     value={aiModel}
                     onChange={(e) => setAiModel(e.target.value)}
                   />
                 ) : (
                   <select
                     className={style.modelSelect}
-                    aria-label="AI 모델"
+                    aria-label={i18n.t("owner:ai.modelTitle")}
                     value={aiModel}
                     onChange={(e) => setAiModel(e.target.value)}
                   >
@@ -887,7 +860,7 @@ const AISettings = (props: Props) => {
                   </select>
                 )}
                 <Button type="solid" onClick={onClickSaveModelHandler}>
-                  저장
+                  {i18n.t("owner:action.save")}
                 </Button>
               </div>
 
@@ -899,7 +872,7 @@ const AISettings = (props: Props) => {
                   disabled={isLoadingModels || (!apiKey.trim() && !hasApiKey)}
                 >
                   <Svg type="refresh" width="14px" height="14px" />
-                  {isLoadingModels ? "조회 중..." : "다시 불러오기"}
+                  {isLoadingModels ? i18n.t("owner:ai.loadingModels") : i18n.t("owner:ai.reload")}
                 </button>
                 <label className={style.checkboxLabel}>
                   <input
@@ -907,7 +880,7 @@ const AISettings = (props: Props) => {
                     checked={useCustomModel}
                     onChange={(e) => setUseCustomModel(e.target.checked)}
                   />
-                  직접 입력
+                  {i18n.t("owner:ai.custom")}
                 </label>
               </div>
             </div>
