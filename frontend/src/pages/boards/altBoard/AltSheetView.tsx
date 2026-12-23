@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { intlLocale } from "i18n/format";
-import { CSV_HEADER, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
+import { CSV_HEADER, csvT, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
 import { sheetAlterLabel } from "./boardAlterContext";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
@@ -625,7 +625,7 @@ const AltSheetView = ({
     return `${plain.slice(0, max)}…`;
   };
 
-  const formatCellValue = (value: any, field?: TAltFormField): string => {
+  const formatCellValue = (value: any, field?: TAltFormField, tr = t): string => {
     if (value === null || value === undefined) return "";
 
     if (field?.type === "aiChat") {
@@ -650,9 +650,9 @@ const AltSheetView = ({
     if (field?.type === "approval" && typeof value === "object") {
       const overall = value.overallStatus || value.status || "";
       const statusLabels: Record<string, string> = {
-        pending: t("sheet.cell.pending"),
-        approved: t("sheet.cell.approved"),
-        rejected: t("sheet.cell.rejected"),
+        pending: tr("sheet.cell.pending"),
+        approved: tr("sheet.cell.approved"),
+        rejected: tr("sheet.cell.rejected"),
       };
       if (value.version === 2 && Array.isArray(value.steps)) {
         const parts = value.steps.map(
@@ -735,7 +735,7 @@ const AltSheetView = ({
     ) {
       return value.join(",");
     }
-    const formatted = formatCellValue(value, field);
+    const formatted = formatCellValue(value, field, csvT); // CSV 값은 화면 언어를 따르지 않는다
     if (
       field?.type === "docResponse" ||
       field?.type === "textarea" ||
@@ -1238,10 +1238,10 @@ const AltSheetView = ({
     }
   };
 
-  const assessmentStatusOf = (row: TAltSheetRow) => {
+  const assessmentStatusOf = (row: TAltSheetRow, tr = t) => {
     const status = row.data?._assessment?.final?.status;
-    if (status === "finalized") return t("sheet.assess.finalized");
-    if (row.data?._assessment) return t("sheet.assess.pending");
+    if (status === "finalized") return tr("sheet.assess.finalized");
+    if (row.data?._assessment) return tr("sheet.assess.pending");
     return "";
   };
 
@@ -1508,7 +1508,7 @@ const AltSheetView = ({
         cells.push(row.data?._quiz_total != null ? String(row.data._quiz_total) : "");
       }
       if (isAssessment) {
-        cells.push(assessmentStatusOf(row));
+        cells.push(assessmentStatusOf(row, csvT));
       }
       cells.push(
         row._submittedAt

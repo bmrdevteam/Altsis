@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { sheetAlterLabel } from "./boardAlterContext";
-import { CSV_HEADER, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
+import { CSV_HEADER, csvT, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
 
 afterEach(async () => {
   await i18n.changeLanguage("ko");
@@ -10,6 +10,12 @@ describe("기록 CSV의 파일 형식", () => {
   test("머리글은 화면 언어와 상관없이 같다 — 내보낸 파일을 다시 가져올 수 있어야 한다", async () => {
     await i18n.changeLanguage("en");
     expect(Object.values(CSV_HEADER)).toEqual(["#", "응답자", "점수", "총점", "평가상태", "제출일"]);
+  });
+
+  test("칸에 적는 상태 글자도 화면 언어와 상관없이 한국어", async () => {
+    await i18n.changeLanguage("en");
+    expect([csvT("sheet.cell.approved"), csvT("sheet.cell.rejected"), csvT("sheet.cell.pending")]).toEqual(["승인", "반려", "대기"]);
+    expect([csvT("sheet.assess.finalized"), csvT("sheet.assess.pending")]).toEqual(["확정", "채점 대기"]);
   });
 
   test("가져올 때 번호·응답자·제출일 칸은 값으로 읽지 않는다", () => {
