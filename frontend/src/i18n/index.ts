@@ -9,18 +9,20 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locale";
 
 import koBoards from "./locales/ko/boards.json";
 import koCommon from "./locales/ko/common.json";
+import koForms from "./locales/ko/forms.json";
 import koOwner from "./locales/ko/owner.json";
 import koSettings from "./locales/ko/settings.json";
 import enBoards from "./locales/en/boards.json";
 import enCommon from "./locales/en/common.json";
+import enForms from "./locales/en/forms.json";
 import enOwner from "./locales/en/owner.json";
 import enSettings from "./locales/en/settings.json";
 
-export const NAMESPACES = ["boards", "common", "owner", "settings"] as const;
+export const NAMESPACES = ["boards", "common", "forms", "owner", "settings"] as const;
 
 export const resources = {
-  ko: { boards: koBoards, common: koCommon, owner: koOwner, settings: koSettings },
-  en: { boards: enBoards, common: enCommon, owner: enOwner, settings: enSettings },
+  ko: { boards: koBoards, common: koCommon, forms: koForms, owner: koOwner, settings: koSettings },
+  en: { boards: enBoards, common: enCommon, forms: enForms, owner: enOwner, settings: enSettings },
 } as const;
 
 i18n.use(initReactI18next).init({
