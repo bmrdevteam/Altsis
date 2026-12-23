@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import commentPost from "../defs/commentPost.tool.js";
 import managePost from "../defs/managePost.tool.js";
+import { saidOf } from "../../core/say.js";
 
 // #822 #823 #827 #831: 댓글 고치기·지우기와 글 삭제·고정이 그 하나만 다루고, 화면과 같은 권한을 따른다.
 const me = new Types.ObjectId();
@@ -43,6 +44,13 @@ describe("댓글 고치기·지우기", () => {
     const run = ctx(teacher, { deps: { commentControllers: { remove: ok(calls, "remove") } } });
     const plan = await commentPost.propose(run, { action: "delete", comment: "[Muse 시험] 시험 댓글" });
     expect(plan.summary).toBe("「[Muse 시험] 게시판」 보드 「[Muse 시험] 게시판 글」의 김선생 댓글 「[Muse 시험] 시험 댓글입니다」 하나만 지웁니다. 글과 다른 댓글은 그대로입니다.");
+    // 글자는 그대로이고, 요약은 「틀 문장 + 사실」 조각 목록으로 실린다(다른 언어 화면용, core/say.js sayJoin)
+    expect(saidOf(plan.summary)).toEqual({
+      parts: [
+        { key: "say.summary.commentDelete", params: { board: "[Muse 시험] 게시판", title: "[Muse 시험] 게시판 글", author: "김선생", comment: "[Muse 시험] 시험 댓글입니다" } },
+        { key: "say.note.commentOnlyThis", params: {} },
+      ],
+    });
     const done = await commentPost.commit(run, plan.input);
     expect(calls).toEqual([["remove", "e".repeat(24), {}]]);
     expect(done.summary).toBe("「[Muse 시험] 게시판 글」의 댓글 하나를 지웠습니다.");
@@ -71,6 +79,7 @@ describe("보드 글 지우기·고정", () => {
     const run = ctx(teacher, { deps: { postControllers: { remove: ok(calls, "remove"), update: ok(calls, "update") } } });
     const plan = await managePost.propose(run, { action: "delete", post: "세번째 공지" });
     expect(plan.summary).toContain("비공개 글이라 바로 지웁니다");
+    expect(saidOf(plan.summary).parts.map((part) => part.key)).toEqual(["say.summary.postDelete", "say.note.postDeleteDraft", "say.note.postOthersKept"]);
     await managePost.commit(run, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["remove", "2".repeat(24), {}]]);
   });
