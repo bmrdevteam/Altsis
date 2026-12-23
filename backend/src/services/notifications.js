@@ -54,6 +54,7 @@ export const isBoardNotificationEnabled = async (
  * @param {string} params.category - 카테고리
  * @param {string} params.title - 제목
  * @param {string} params.description - 내용
+ * @param {Object} [params.i18n] - 글의 종류와 값(notices/catalog.js가 만든다). 저장된 글 옆에 그대로 저장한다
  * @param {Object} params.relatedEntity - 관련 엔티티 {type, id}
  * @param {Object} params.fromUser - 발신자 정보 (선택)
  *
@@ -66,6 +67,7 @@ export const sendAutoNotification = async ({
   category,
   title,
   description,
+  i18n,
   relatedEntity,
   fromUser,
   formName,
@@ -123,6 +125,7 @@ export const sendAutoNotification = async ({
       category,
       title,
       description,
+      ...(i18n && Object.keys(i18n).length > 0 ? { i18n } : {}),
       notificationType,
       relatedEntity,
       autoDeleteOnCheck: true,

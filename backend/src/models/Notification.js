@@ -55,6 +55,20 @@ const relatedEntitySchema = mongoose.Schema(
   { _id: false }
 );
 
+/** 알림 글 한 칸의 사전 키와 값. 키는 사전 영역 "notice" 안의 경로다. */
+const noticeTextSchema = mongoose.Schema(
+  { key: String, params: mongoose.Schema.Types.Mixed },
+  { _id: false }
+);
+const noticeI18nSchema = mongoose.Schema(
+  {
+    category: noticeTextSchema,
+    title: noticeTextSchema,
+    description: noticeTextSchema,
+  },
+  { _id: false }
+);
+
 /**
  * @memberof Models.Notification
  * @typedef TNotification
@@ -77,6 +91,7 @@ const relatedEntitySchema = mongoose.Schema(
  * @prop {string} notificationType - 알림 유형 (direct|classInvitation|classCancellation|classApproval|classApprovalCancel|scheduleStart|newPost)
  * @prop {TRelatedEntity} relatedEntity - 관련 엔티티 정보
  * @prop {boolean} autoDeleteOnCheck - 확인 시 자동 삭제 여부
+ * @prop {{category?: TNoticeText, title?: TNoticeText, description?: TNoticeText}} [i18n] - 서버가 만든 글의 종류와 값(`{ key, params }`). 저장된 글은 한국어 그대로이고, 영어를 쓰는 사람에게 다시 그릴 때만 쓴다(notices/catalog.js). 옛 알림·사용자가 쓴 글에는 없다
  *
  */
 const notificationSchema = mongoose.Schema(
@@ -110,6 +125,8 @@ const notificationSchema = mongoose.Schema(
       required: true,
     },
     description: String,
+    // 서버가 만든 글의 종류와 값(선택). 없으면 저장된 글 그대로 보인다.
+    i18n: { type: noticeI18nSchema, default: undefined },
     date: Date,
 
     // 알림 유형 (자동 알림용)
