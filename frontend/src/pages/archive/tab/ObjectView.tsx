@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
@@ -275,11 +276,11 @@ const ObjectView = (props: Props) => {
   ) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (!e.target.files[0].type.match(correntFormFileImage)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
     if (e.target.files[0].size > 5 * 1024 * 1024) {
-      alert("크기가 5MB 이하인 파일만 등록할 수 있습니다.");
+      alert(i18n.t("pages:archive.fileTooBig"));
       return;
     }
 
@@ -292,11 +293,11 @@ const ObjectView = (props: Props) => {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files?.length === 0) return;
     if (!e.target.files[0].type.match(correctFormFile)) {
-      alert("지원되지 않는 파일 형식입니다.");
+      alert(i18n.t("pages:archive.badFileType"));
       return;
     }
     if (e.target.files[0].size > 5 * 1024 * 1024) {
-      alert("크기가 5MB 이하인 파일만 등록할 수 있습니다.");
+      alert(i18n.t("pages:archive.fileTooBig"));
       return;
     }
 
@@ -417,7 +418,7 @@ const ObjectView = (props: Props) => {
                     fileInput[`${aIdx}-${label}`].current.click();
                   }}
                 >
-                  변경
+                  {i18n.t("pages:archive.change")}
                 </Button>
                 <input
                   className={`fileInput-${aIdx}-${label}`}
@@ -441,7 +442,7 @@ const ObjectView = (props: Props) => {
                   updateArchives();
                 }}
               >
-                삭제
+                {i18n.t("pages:archive.delete")}
               </Button>
             </div>
           </div>
@@ -482,7 +483,7 @@ const ObjectView = (props: Props) => {
                   fileInput[`${aIdx}-${label}`].current.click();
                 }}
               >
-                업로드
+                {i18n.t("pages:archive.upload")}
               </Button>
               <input
                 className={`fileInput-${aIdx}-${label}`}
@@ -589,7 +590,7 @@ const ObjectView = (props: Props) => {
                     fileInput[`${aIdx}-${label}`].current.click();
                   }}
                 >
-                  변경
+                  {i18n.t("pages:archive.change")}
                 </Button>
                 <input
                   className={`fileInput-${aIdx}-${label}`}
@@ -613,7 +614,7 @@ const ObjectView = (props: Props) => {
                   updateArchives();
                 }}
               >
-                삭제
+                {i18n.t("pages:archive.delete")}
               </Button>
             </div>
           </div>
@@ -654,7 +655,7 @@ const ObjectView = (props: Props) => {
                   fileInput[`${aIdx}-${label}`].current.click();
                 }}
               >
-                업로드
+                {i18n.t("pages:archive.upload")}
               </Button>
               <input
                 className={`fileInput-${aIdx}-${label}`}
@@ -717,7 +718,7 @@ const ObjectView = (props: Props) => {
             void openExcelBulk();
           }}
         >
-          엑셀 파일로 수정
+          {i18n.t("pages:archive.editByExcel")}
         </Button>
       )}
       {archiveList.length !== 0 && hasChanges && (
@@ -736,7 +737,7 @@ const ObjectView = (props: Props) => {
               setIsUpdating(true);
             }}
           >
-            {`변경 사항 저장 (${changedCount}명)`}
+            {i18n.t("pages:archive.saveChangesN", { n: changedCount })}
           </Button>
         </div>
       )}
@@ -790,8 +791,8 @@ const ObjectView = (props: Props) => {
           <div>
             <p>
               {isUpdating
-                ? "저장 중입니다."
-                : `저장이 완료되었습니다 (성공: ${savedCount}, 실패: ${updatingLogs.length})`}
+                ? i18n.t("pages:archive.saving")
+                : i18n.t("pages:archive.savedCount", { ok: savedCount, fail: updatingLogs.length })}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -803,7 +804,7 @@ const ObjectView = (props: Props) => {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
+                title={i18n.t("pages:archive.unsaved")}
                 description={updatingLogs.join("\n")}
               />
             )}

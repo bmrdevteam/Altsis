@@ -1,3 +1,92 @@
 {
-  "_ns": "pages"
+  "archive": {
+    "title": "기록",
+    "empty": "조회 가능한 기록이 없습니다.",
+    "emptyInfo": "조회 가능한 정보가 없습니다.",
+    "askAdmin": "학교 관리자에게 문의해주세요.",
+    "conflict": {
+      "blank": "(빈칸)",
+      "file": "파일",
+      "blankRow": "(빈 줄)",
+      "rowRemoved": "줄 지움",
+      "mine": "내 글",
+      "theirs": "먼저 저장된 글",
+      "title": "남길 글 고르기",
+      "titleOf": "남길 글 고르기 · {{name}}",
+      "row": "줄"
+    },
+    "cancel": "취소",
+    "save": "저장",
+    "badForm": "잘못된 양식입니다.",
+    "pickStudents": "학생 선택",
+    "studentsChange": "학생 {{n}}명 · 변경",
+    "removeOf": "{{name}} 제거",
+    "listViewSettings": "기록 목록 보기 설정",
+    "searchNameField": "이름, 필드값 검색",
+    "search": "검색",
+    "select": "선택",
+    "gradeFilter": "학생 학년 필터",
+    "searchStudent": "이름, ID, 그룹, 담임 검색",
+    "col": {
+      "grade": "학년",
+      "name": "이름",
+      "group": "그룹",
+      "teacher": "담임 선생님",
+      "subTeacher": "부담임 선생님",
+      "edit": "수정"
+    },
+    "access": {
+      "trashed": "기록 양식 「{{label}}」은(는) 휴지통에 있습니다. 학교 관리 「기록」 탭의 휴지통에서 복원하거나 완전히 삭제할 수 있습니다.",
+      "missing": "기록 양식 「{{label}}」을(를) 찾지 못했습니다. 학교 관리 「기록」 탭에서 이름을 확인해 주세요.",
+      "denied": "접근 권한이 없습니다."
+    },
+    "bulk": {
+      "unlocked": "일괄 등록 잠금이 풀렸습니다. 다시 시작해 주세요.",
+      "inProgress": "일괄 등록 중"
+    },
+    "pickStudentFirst": "학생을 먼저 선택해주세요",
+    "editByExcel": "엑셀 파일로 수정",
+    "saveChangesN": "변경 사항 저장 ({{n}}명)",
+    "saveChanges": "변경 사항 저장",
+    "bulkApplyNote": "※ 이름을 선택하지 않고 입력한 값은 모든 사용자에게 일괄로 적용됩니다.",
+    "saving": "저장 중입니다.",
+    "savedCount": "저장이 완료되었습니다 (성공: {{ok}}, 실패: {{fail}})",
+    "saved": "저장이 완료되었습니다.",
+    "saveFailed": "저장에 실패했습니다.",
+    "unsaved": "저장되지 않은 항목이 있습니다.",
+    "badFileType": "지원되지 않는 파일 형식입니다.",
+    "fileTooBig": "크기가 5MB 이하인 파일만 등록할 수 있습니다.",
+    "change": "변경",
+    "delete": "삭제",
+    "upload": "업로드",
+    "excel": {
+      "help1": "<b>양식</b>을 다운받습니다.",
+      "help2": "첫 번째 행은 양식 필드입니다.",
+      "help3": "두 번째 행은 양식 필드의 형식을 설명합니다.",
+      "help4": "수정 사항은 세 번째 행부터 적용됩니다.",
+      "helpDeleteRow": "행을 삭제하여 기록을 삭제할 수 있습니다.",
+      "helpLock": "이 창을 연 채로 파일을 수정해야 다른 사람의 저장이 잠깁니다. 창을 닫으면 잠금이 풀립니다.",
+      "helpAddRow": "행을 추가하여 기록을 추가할 수 있습니다.",
+      "helpCopyKey": "학생 식별키(#_id, #학년, #이름, #ID)를 함께 복사하여 기록을 추가해주세요.",
+      "helpSecondSheet": "첫 번째 시트에 학생의 식별키가 없는 경우 두 번째 시트에서 찾아주세요.",
+      "helpKeyFixed": "학생 식별키(#_id, #학년, #이름, #ID)는 수정할 수 없습니다.",
+      "helpNoFile": "파일 또는 사진 필드는 엑셀 파일로 수정할 수 없습니다.",
+      "pickFile": "파일을 선택해주세요.",
+      "help": "도움말",
+      "download": "양식 다운로드",
+      "fileChange": "파일 변경",
+      "fileSelect": "파일 선택",
+      "noFile": "선택된 파일이 없습니다.",
+      "create": "생성",
+      "registerInfo": "아카데미 사용자를 학교에 등록할 수 있습니다.",
+      "createUser": "사용자 생성"
+    }
+  },
+  "archiveViewer": {
+    "children": "자녀",
+    "noChildren": "연결된 자녀가 없습니다.",
+    "emptyTitle": "아직 기록이 없어요",
+    "emptyDesc": "‘{{title}}’에 남겨진 내용이 생기면 여기에서 볼 수 있어요.",
+    "noResult": "‘{{keyword}}’에 맞는 기록이 없어요"
+  }
 }

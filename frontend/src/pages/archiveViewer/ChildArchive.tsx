@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 학부모가 자녀의 기록을 본다(#2363). 보기만 하며, 학교가 학부모 조회를 연 양식만 열린다.
  * 자녀 목록은 학기 조회가 돌려주는 등록 명단이다(학부모에게는 자기 등록과 자녀 등록만 온다).
@@ -36,7 +37,7 @@ const ChildArchive = () => {
     return (
       <div className={style.section}>
         <div className={style.title}>{label}</div>
-        <p role="status">접근 권한이 없습니다.</p>
+        <p role="status">{i18n.t("pages:archive.access.denied")}</p>
       </div>
     );
   }
@@ -45,7 +46,7 @@ const ChildArchive = () => {
     <div className={style.section}>
       <div className={style.title}>{label}</div>
       {children.length > 1 && (
-        <div className={pickerStyle.views} role="group" aria-label="자녀">
+        <div className={pickerStyle.views} role="group" aria-label={i18n.t("pages:archiveViewer.children")}>
           {children.map((child) => (
             <button
               key={child._id}
@@ -59,7 +60,7 @@ const ChildArchive = () => {
           ))}
         </div>
       )}
-      {children.length === 0 && <p role="status">연결된 자녀가 없습니다.</p>}
+      {children.length === 0 && <p role="status">{i18n.t("pages:archiveViewer.noChildren")}</p>}
       {childId &&
         (form.dataType === "object" ? (
           <ObjectView key={childId} registrationId={childId} editable={false} />

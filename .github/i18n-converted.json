@@ -166,7 +166,21 @@
     "frontend/src/components/calendarV2/view/EventFormPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/EventPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/SettingPopup/Index.tsx",
-    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx"
+    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx",
+    "frontend/src/pages/archive/ArchiveConflictPopup.tsx",
+    "frontend/src/pages/archive/Index.tsx",
+    "frontend/src/pages/archive/Pid.tsx",
+    "frontend/src/pages/archive/archiveAccess.tsx",
+    "frontend/src/pages/archive/useArchiveBulkLock.tsx",
+    "frontend/src/pages/archive/archiveColumns.ts",
+    "frontend/src/pages/archive/useArchiveListFilter.ts",
+    "frontend/src/pages/archive/tab/ArrayView.tsx",
+    "frontend/src/pages/archive/tab/ObjectView.tsx",
+    "frontend/src/pages/archiveViewer/ChildArchive.tsx",
+    "frontend/src/pages/archiveViewer/Index.tsx",
+    "frontend/src/pages/archiveViewer/Pid.tsx",
+    "frontend/src/pages/archiveViewer/tab/ArrayView.tsx",
+    "frontend/src/pages/archiveViewer/tab/ObjectView.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
