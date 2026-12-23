@@ -34,10 +34,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { generatePassword } from "../utils/password.js";
-import {
-  canManageAcademy,
-  isWithinAcademyScope,
-} from "../utils/academyScope.js";
+import { canManageAcademy, isWithinAcademyScope } from "../utils/academyScope.js";
 import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { format } from "date-fns";
 import {
@@ -77,6 +74,7 @@ import {
   writePlansToAcademy,
 } from "../services/entitlement.js";
 import { refreshAcademyStorageUsage } from "../services/academyStorage.js";
+import { fail, bodyOf } from "../messages/sentences.js";
 
 /** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
 const canManageAcademySettings = (req, academyId) =>
@@ -178,7 +176,7 @@ export const create = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -257,7 +255,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -296,7 +294,7 @@ export const activate = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -335,7 +333,7 @@ export const inactivate = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -381,7 +379,7 @@ export const updateEmail = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -426,7 +424,7 @@ export const updateTel = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -472,7 +470,7 @@ export const updateChatEnabled = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -518,7 +516,7 @@ export const updateBoardEnabled = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -557,7 +555,7 @@ export const updateSitePublishEnabled = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -583,7 +581,7 @@ export const updateEmailNotifyEnabled = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -658,7 +656,7 @@ export const getEmailSmtp = async (req, res) => {
     return res.status(200).send(await emailSmtpResponse(academy));
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -705,7 +703,7 @@ export const updateEmailSmtp = async (req, res) => {
     return res.status(200).send(await emailSmtpResponse(academy));
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -751,7 +749,7 @@ export const updateEmailSmtpSource = async (req, res) => {
     return res.status(200).send(await emailSmtpResponse(academy));
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -790,7 +788,7 @@ export const updateEmailNotifyTypes = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -870,7 +868,7 @@ export const updateAiEnabled = async (req, res) => {
     const owner = req.user?.auth === "owner";
     const applied = applyAcademyAiFlags(academy, req.body, { owner });
     if (applied.status) {
-      return res.status(applied.status).send({ message: applied.message });
+      return res.status(applied.status).send(bodyOf(applied));
     }
     if (applied.eventOnly) {
       await academy.save();
@@ -885,7 +883,7 @@ export const updateAiEnabled = async (req, res) => {
     return res.status(200).send({ academy });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1027,7 +1025,7 @@ export const updateAiApiKey = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1096,7 +1094,7 @@ export const updateAiKeySource = async (req, res) => {
     return res.status(200).send({ aiKeySource: source, platformAi });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1128,7 +1126,7 @@ export const updateAiModel = async (req, res) => {
     return res.status(200).send({ success: true });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1176,7 +1174,7 @@ export const updateAiUsageLimits = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1243,7 +1241,7 @@ export const getPlans = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1297,7 +1295,7 @@ export const updatePlans = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1350,7 +1348,7 @@ export const checkAiApiKey = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1498,7 +1496,7 @@ export const createBackup = async (req, res) => {
     return res.status(200).send({ logs });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1560,7 +1558,7 @@ export const restoreBackup = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1682,7 +1680,7 @@ export const findBackup = async (req, res) => {
     return res.status(200).send({ backup });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1738,7 +1736,7 @@ export const removeBackup = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1815,7 +1813,7 @@ export const findDocuments = async (req, res) => {
     return res.status(200).send({ documents });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -1853,6 +1851,6 @@ export const remove = async (req, res) => {
     return res.status(200).send({});
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

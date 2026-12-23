@@ -38,6 +38,7 @@ import {
   tryCommitUpload,
   assertAndIncrementStorage,
 } from "../services/academyStorage.js";
+import { fail } from "../messages/sentences.js";
 
 /** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
 function canManageSite(req, academyId) {
@@ -91,7 +92,7 @@ export const getMeta = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -117,7 +118,7 @@ export const updatePublished = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -139,7 +140,7 @@ export const listFiles = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("prefix") });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -162,7 +163,7 @@ export const mkdir = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("path") });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -182,7 +183,7 @@ export const uploadFile = async (req, res) => {
           return res.status(409).send({ message: INVALID_FILE_TYPE });
         default:
           logger.error(err.message);
-          return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+          return fail(res, 500, "serverError");
       }
     }
 
@@ -234,7 +235,7 @@ export const uploadFile = async (req, res) => {
       });
     } catch (e) {
       logger.error(e.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -260,13 +261,13 @@ export const getContent = async (req, res) => {
     return res.status(200).send({ path, content });
   } catch (err) {
     if (err.code === "NoSuchKey") {
-      return res.status(404).send({ message: "파일을 찾을 수 없습니다." });
+      return fail(res, 404, "fileNotFound");
     }
     if (err.code === "INVALID_PATH") {
       return res.status(400).send({ message: FIELD_INVALID("path") });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -333,7 +334,7 @@ export const putContent = async (req, res) => {
       return res.status(409).send({ message: err.code });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -357,10 +358,10 @@ export const moveFile = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("path") });
     }
     if (err.code === "NoSuchKey") {
-      return res.status(404).send({ message: "파일을 찾을 수 없습니다." });
+      return fail(res, 404, "fileNotFound");
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -387,7 +388,7 @@ export const removeFiles = async (req, res) => {
       return res.status(400).send({ message: FIELD_INVALID("path") });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -407,7 +408,7 @@ export const importZip = async (req, res) => {
           return res.status(409).send({ message: INVALID_FILE_TYPE });
         default:
           logger.error(err.message);
-          return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+          return fail(res, 500, "serverError");
       }
     }
 
@@ -442,9 +443,7 @@ export const importZip = async (req, res) => {
 
         // 압축 해제 폭탄: 파일 수·용량 한도를 루프 중 즉시 검사
         if (toUpload.length + 1 > MAX_FILE_COUNT) {
-          return res.status(409).send({
-            message: "파일 개수 한도를 초과합니다.",
-          });
+          return fail(res, 409, "siteFileCountLimit");
         }
 
         const data = entry.getData();
@@ -457,9 +456,7 @@ export const importZip = async (req, res) => {
           plans.shift.storageLimitBytes == null &&
           totalBytes > MAX_TOTAL_BYTES
         ) {
-          return res.status(409).send({
-            message: "용량 한도를 초과합니다.",
-          });
+          return fail(res, 409, "siteStorageLimit");
         }
         toUpload.push({ path: normalized, data });
       }
@@ -496,7 +493,7 @@ export const importZip = async (req, res) => {
         return res.status(409).send({ message: e.code });
       }
       logger.error(e.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -576,19 +573,19 @@ export const servePreview = async (req, res) => {
     const raw = req.params[0] || "";
     const relativePath = resolvePublicRelativePath(raw);
     if (!relativePath || !isAllowedFilePath(relativePath)) {
-      return res.status(404).send({ message: "파일을 찾을 수 없습니다." });
+      return fail(res, 404, "fileNotFound");
     }
 
     try {
       return await streamSiteFile(res, academy.academyId, relativePath);
     } catch (err) {
       if (err.code === "NoSuchKey") {
-        return res.status(404).send({ message: "파일을 찾을 수 없습니다." });
+        return fail(res, 404, "fileNotFound");
       }
       throw err;
     }
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
