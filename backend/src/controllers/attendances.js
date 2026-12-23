@@ -13,6 +13,7 @@ import {
   canManageAttendance,
   isObjectIdString,
   listSessionDates,
+  isInPeriod,
   parseAttendanceInput,
   parseMarkAllInput,
   toAttendanceView,
@@ -38,6 +39,12 @@ const loadSyllabus = (academyId, _id) =>
  * @param {string[]} res.sessions - 시간표와 학기 기간으로 만든 수업 날짜
  * @param {Object[]} res.records - 출석 기록. 학생에게는 메모를 비워 보낸다
  */
+/** 출석 날짜가 그 수업 학기 기간 안인가(#2556). */
+const dateInSeason = async (academyId, syllabus, date) => {
+  const season = await Season(academyId).findById(syllabus.season).select("period").lean();
+  return isInPeriod(date, season?.period);
+};
+
 export const find = async (req, res) => {
   try {
     if (!("syllabus" in req.query)) {
@@ -68,6 +75,7 @@ export const find = async (req, res) => {
     return res.status(200).send({
       canEdit,
       sessions,
+      period: season?.period ? { start: season.period.start, end: season.period.end } : null,
       // 메모는 교사가 적는 기록이라 학생에게는 보내지 않는다.
       records: records.map((record) => {
         const view = toAttendanceView(record);
@@ -135,6 +143,10 @@ export const update = async (req, res) => {
     if (!canManageAttendance(req.user, syllabus)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
+    // 지우기는 학기 밖 날짜도 받는다: 이미 잘못 적힌 칸을 지울 수 있게
+    if (value.status !== null && !(await dateInSeason(academyId, syllabus, value.date))) {
+      return res.status(400).send({ message: FIELD_INVALID("date") });
+    }
     const enrolled = await Enrollment(academyId).exists({
       syllabus: syllabus._id,
       student: value.student,
@@ -185,6 +197,9 @@ export const markAllPresent = async (req, res) => {
     if (!syllabus) return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     if (!canManageAttendance(req.user, syllabus)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    if (!(await dateInSeason(academyId, syllabus, date))) {
+      return res.status(400).send({ message: FIELD_INVALID("date") });
     }
 
     const enrollments = await Enrollment(academyId)
