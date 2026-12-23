@@ -7,6 +7,7 @@ import { checkPublicHttpsUrl } from "../../src/utils/safeHttp.js";
 import { EXCLUSIVE_FORM_MODES_CODE, validateExclusiveFormModes } from "../../src/services/altForms.js";
 import { exportDocument } from "../../src/routes/documentExportHandler.js";
 import { keyTestFailure } from "../../src/controllers/ai.js";
+import { libraryExtractNotice } from "../../src/services/libraryExtractNotice.js";
 
 const byCode = (code) => Object.values(SENTENCES).find((entry) => entry.code === code);
 
@@ -72,5 +73,28 @@ describe("문자열 옆에 싣는 문장 종류", () => {
     });
     expect(keyTestFailure({ status: 400 }).error).toBe("키는 확인됐지만 이 모델이 요청 형식을 거부했습니다. 관리자에게 알려 주세요.");
     expect(keyTestFailure({}).error).toBe("AI 제공자 응답 오류입니다. 잠시 후 다시 시도해 주세요.");
+  });
+});
+
+describe("라이브러리 글 뽑기 알림", () => {
+  const base = { extractedLength: 500, contentLength: 500, contentLimit: 200000, mimetype: "text/plain" };
+
+  test("알릴 것이 없으면 빈 객체", () => {
+    expect(libraryExtractNotice(base)).toEqual({});
+  });
+
+  test("extractWarning은 전과 같은 글자고 extractNotice에 종류가 실린다", () => {
+    expect(libraryExtractNotice({ ...base, extractedLength: 0, contentLength: 0 })).toEqual({
+      extractWarning: "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.",
+      extractNotice: { message: "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.", code: "EXTRACT_EMPTY" },
+    });
+    expect(libraryExtractNotice({ ...base, extractedLength: 40, contentLength: 40, mimetype: "application/pdf" }).extractWarning).toBe(
+      "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다."
+    );
+    expect(libraryExtractNotice({ ...base, extractedLength: 40, contentLength: 40 })).toEqual({});
+    expect(libraryExtractNotice({ ...base, extractedLength: 300000, contentLength: 200000 })).toEqual({
+      extractWarning: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다.",
+      extractNotice: { message: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다.", code: "EXTRACT_TRUNCATED", params: { n: 200000 } },
+    });
   });
 });

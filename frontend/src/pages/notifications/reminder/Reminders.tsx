@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -282,7 +283,7 @@ const Reminders = () => {
                   )}
                   <div className={style.itemTime}>
                     {showDone
-                      ? new Date(data.reminderTime).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
+                      ? new Date(data.reminderTime).toLocaleString(intlLocale(), { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
                       : formatTimeUntil(data.reminderTime)}
                   </div>
                 </div>
