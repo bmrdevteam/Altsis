@@ -402,7 +402,8 @@
     "add": "Add",
     "linkHint": "The page's title and description are fetched automatically.",
     "addYoutube": "Add YouTube",
-    "youtubeHint": "Enter a YouTube video URL. (Videos and Shorts)"
+    "youtubeHint": "Enter a YouTube video URL. (Videos and Shorts)",
+    "notMember": "Not a board member"
   },
   "postView": {
     "deleteNeedsDraft": "Unpublish a published document before deleting it.",

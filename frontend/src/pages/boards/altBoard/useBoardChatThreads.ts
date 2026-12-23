@@ -63,9 +63,16 @@ export function useBoardChatThreads({
         )
       );
     };
+    // 답글을 지우면 서버가 다시 센 수(#2665)
+    const handleCount = (data: { room: string; parentId: string; threadReplyCount: number }) => {
+      if (String(data.room) !== String(roomId)) return;
+      setMessages((prev) => prev.map((m) => (m._id === String(data.parentId) ? { ...m, threadReplyCount: data.threadReplyCount } : m)));
+    };
     socket.on("thread_reply", handleReply);
+    socket.on("thread_count", handleCount);
     return () => {
       socket.off("thread_reply", handleReply);
+      socket.off("thread_count", handleCount);
     };
   }, [socket, roomId, setMessages]);
 

@@ -34,6 +34,8 @@ export type TBoardChatRowActions = {
   onOpenThread: (messageId: string) => void;
   /** 관리자만: 방 공지로 올리기 */
   onPinNotice?: (msg: TChatMessage) => void;
+  /** 지금 방 공지인 메시지 id */
+  pinnedId?: string;
   onImageClick: (url: string) => void;
   onFileDownload: (msg: TChatMessage) => void;
 };
@@ -240,7 +242,7 @@ const BoardChatMessageRow = ({
                     canReact ? () => actions.onOpenThread(msg._id) : undefined
                   }
                   onPinNotice={
-                    actions.onPinNotice && canReact
+                    actions.onPinNotice && canReact && actions.pinnedId !== msg._id
                       ? () => {
                           setActive(null);
                           actions.onPinNotice?.(msg);
