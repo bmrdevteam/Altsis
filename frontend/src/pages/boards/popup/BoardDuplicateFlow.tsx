@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import UserTextTrans from "i18n/UserTextTrans";
+import { BOARD_TAB, courseBoardTabName } from "utils/boardTabs";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -78,6 +81,7 @@ export const BoardLinkSyllabusPicker = ({
   onLinked,
   onCancel,
 }: LinkPickerProps) => {
+  const { t } = useTranslation("boards");
   const { currentSchool, currentRegistration, currentSeason } = useAuth();
   const { SyllabusAPI, SeasonAPI } = useAPIv2();
   const defaultSeasonId =
@@ -133,11 +137,11 @@ export const BoardLinkSyllabusPicker = ({
 
   const handleLink = async () => {
     if (!selectedId) {
-      alert("연결할 수업을 목록에서 선택한 뒤, 연결을 눌러주세요.");
+      alert(t("duplicate.pickFirst"));
       return;
     }
     if (!boardId) {
-      alert("연결할 보드 정보가 없습니다. 팝업을 닫고 다시 시도해주세요.");
+      alert(t("duplicate.noBoard"));
       return;
     }
     setLinking(true);
@@ -166,14 +170,12 @@ export const BoardLinkSyllabusPicker = ({
           lineHeight: 1.5,
         }}
       >
-        보드가 없는 수업에 연결합니다. 내가 개설했거나 지도교사인 수업만
-        보이며, 다른 쿼터도 선택할 수 있습니다. 연결 시 교사·수강생 멤버가
-        맞춰집니다.
+        {t("duplicate.linkIntro")}
       </p>
       {seasonOptions.length > 0 && (
         <div style={{ marginBottom: 12 }}>
           <Select
-            label="시즌(쿼터)"
+            label={t("duplicate.season")}
             appearence="flat"
             options={seasonOptions}
             selectedValue={seasonId}
@@ -190,7 +192,7 @@ export const BoardLinkSyllabusPicker = ({
             <input
               className={mergeStyle.mergeSearchInput}
               type="search"
-              placeholder="키워드 검색 (수업명, 교사, 교과)"
+              placeholder={t("duplicate.search")}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
@@ -199,16 +201,15 @@ export const BoardLinkSyllabusPicker = ({
       )}
       {loading ? (
         <div style={{ padding: 16, color: "var(--text-color-2)" }}>
-          수업 목록 불러오는 중…
+          {t("duplicate.loading")}
         </div>
       ) : items.length === 0 ? (
         <div style={{ padding: 16, color: "var(--text-color-2)" }}>
-          선택한 시즌에 연결 가능한 수업이 없습니다. (개설·지도교사 수업이
-          없거나 이미 보드가 있음)
+          {t("duplicate.noneForSeason")}
         </div>
       ) : filteredItems.length === 0 ? (
         <div style={{ padding: 16, color: "var(--text-color-2)" }}>
-          검색 조건에 맞는 수업이 없습니다.
+          {t("duplicate.noneFiltered")}
         </div>
       ) : (
         <>
@@ -220,7 +221,7 @@ export const BoardLinkSyllabusPicker = ({
                 marginBottom: 8,
               }}
             >
-              목록에서 수업을 선택한 뒤 「연결」을 눌러주세요.
+              {t("duplicate.pickHint")}
             </p>
           )}
           <div
@@ -281,14 +282,14 @@ export const BoardLinkSyllabusPicker = ({
         }}
       >
         <Button type="ghost" onClick={onCancel} disabled={linking}>
-          취소
+          {t("manage.cancel")}
         </Button>
         <Button
           type="ghost"
           onClick={handleLink}
           disabled={linking || filteredItems.length === 0}
         >
-          {linking ? "연결 중..." : "연결"}
+          {linking ? t("duplicate.linking") : t("duplicate.link")}
         </Button>
       </div>
     </div>
@@ -299,16 +300,17 @@ export const BoardLinkSyllabusPicker = ({
  * 보드 복제 → (선택) 수업 연결 플로우
  */
 const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
+  const { t } = useTranslation("boards");
   const { BoardAPI } = useAPIv2();
   const navigate = useAppNavigate();
   const [step, setStep] = useState<Step>("name");
-  const [name, setName] = useState(`${sourceBoard.name} (복사)`);
+  const [name, setName] = useState(() => t("duplicate.copyName", { name: sourceBoard.name }));
   const [submitting, setSubmitting] = useState(false);
   const [cloned, setCloned] = useState<TBoard | null>(null);
 
   const handleDuplicate = async () => {
     if (!name.trim()) {
-      alert("보드 이름을 입력해주세요.");
+      alert(t("manage.nameRequired"));
       return;
     }
     setSubmitting(true);
@@ -335,17 +337,17 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
   if (step === "name") {
     return (
       <Popup
-        title="보드 복제"
+        title={t("manage.dup.title")}
         setState={setState}
         closeBtn
         style={{ maxWidth: 440, width: "100%" }}
         footer={
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
             <Button type="ghost" onClick={() => setState(false)} disabled={submitting}>
-              취소
+              {t("manage.cancel")}
             </Button>
             <Button type="ghost" onClick={handleDuplicate} disabled={submitting}>
-              {submitting ? "복제 중..." : "복제"}
+              {submitting ? t("duplicate.copying") : t("duplicate.copy")}
             </Button>
           </div>
         }
@@ -359,11 +361,10 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
               lineHeight: 1.5,
             }}
           >
-            양식 구조와 문서만 복사합니다. 복제된 양식·문서는 비공개로
-            저장됩니다. 응답·기록·채팅·수업 연결은 복사되지 않습니다.
+            {t("duplicate.intro")}
           </p>
           <Input
-            label="새 보드 이름"
+            label={t("duplicate.newName")}
             appearence="flat"
             defaultValue={name}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -378,7 +379,7 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
   if (step === "done" && cloned) {
     return (
       <Popup
-        title="복제 완료"
+        title={t("duplicate.doneTitle")}
         setState={(open: boolean) => {
           if (!open) finishWithoutLink();
         }}
@@ -387,20 +388,19 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
         footer={
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
             <Button type="ghost" onClick={finishWithoutLink}>
-              나중에
+              {t("duplicate.later")}
             </Button>
             <Button type="ghost" onClick={() => setStep("link")}>
-              수업에 연결
+              {t("manage.link.button")}
             </Button>
           </div>
         }
       >
         <div style={{ padding: "8px 4px", lineHeight: 1.6 }}>
-          <strong>{cloned.name}</strong> 보드가 만들어졌습니다.
+          <UserTextTrans t={t} i18nKey="duplicate.done" values={{ name: cloned.name }} components={{ b: <strong /> }} />
           <br />
           <span style={{ fontSize: 13, color: "var(--text-color-2)" }}>
-            지금 다른 쿼터 수업에도 연결할 수 있고, 나중에 보드 관리에서도
-            연결할 수 있습니다.
+            {t("duplicate.doneNote")}
           </span>
         </div>
       </Popup>
@@ -410,7 +410,7 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
   if (step === "link" && cloned) {
     return (
       <Popup
-        title="수업에 연결"
+        title={t("manage.link.button")}
         setState={(open: boolean) => {
           if (!open) finishWithoutLink();
         }}
@@ -421,10 +421,10 @@ const BoardDuplicateFlow = ({ sourceBoard, setState, onSuccess }: Props) => {
           boardId={cloned._id}
           onCancel={finishWithoutLink}
           onLinked={(board, syllabus) => {
-            alert(`「${syllabus.classTitle}」 수업에 연결되었습니다.`);
+            alert(t("manage.link.done", { name: syllabus.classTitle }));
             setState(false);
             // 수업 화면으로 이동 — 목록 새로고침용 onSuccess는 생략
-            navigate(`/courses/mentoring/${syllabus._id}#활동`);
+            navigate(`/courses/mentoring/${syllabus._id}#${courseBoardTabName(BOARD_TAB.activities)}`);
           }}
         />
       </Popup>
