@@ -55,7 +55,7 @@ type TCourseLists = {
 
 const UserSearchResult = (props: Props) => {
   const { currentRegistration } = useAuth();
-  const { UserAPI, RegistrationAPI, SyllabusAPI } = useAPIv2();
+  const { UserAPI, RegistrationAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
   const location = useLocation();
 
   const params = useParams();
@@ -63,6 +63,12 @@ const UserSearchResult = (props: Props) => {
   const seasonId = currentRegistration?.season
     ? String(currentRegistration.season)
     : "";
+
+  // 교사의 평가 입력 수는 수강 목록이 아니라 평가 조회에서 읽는다(수강 목록은 평가를 싣지 않는다).
+  const evaluationSchoolId =
+    currentRegistration?.role === "teacher" && currentRegistration.school
+      ? String(currentRegistration.school)
+      : "";
 
   const [user, setUser] = useState<TUser>();
   const [userLoading, setUserLoading] = useState(true);
@@ -135,6 +141,7 @@ const UserSearchResult = (props: Props) => {
           { enrollments: enrolled, syllabuses: syllabusesEnrolled },
           { syllabuses: created },
           { syllabuses: mentoring },
+          { enrollments: evaluated },
         ] = await Promise.all([
           SyllabusAPI.RSyllabuses({
             query: { season: seasonId, student: userId },
@@ -145,9 +152,18 @@ const UserSearchResult = (props: Props) => {
           SyllabusAPI.RSyllabuses({
             query: { season: seasonId, teacher: userId },
           }),
+          evaluationSchoolId
+            ? EnrollmentAPI.REnrollmentsWithEvaluation({
+                query: { school: evaluationSchoolId, student: userId },
+              })
+            : { enrollments: [] },
         ]);
 
-        const enrolledList = enrolled ?? [];
+        const evaluationById = _.keyBy(evaluated, "_id");
+        const enrolledList = (enrolled ?? []).map((item: any) => ({
+          ...item,
+          evaluation: evaluationById[item._id]?.evaluation,
+        }));
         for (const syllabus of syllabusesEnrolled ?? []) {
           const idx = _.findIndex(enrolledList, { syllabus: syllabus._id });
           if (idx !== -1) {
@@ -174,7 +190,7 @@ const UserSearchResult = (props: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [seasonId, userId]);
+  }, [seasonId, userId, evaluationSchoolId]);
 
   const tabItems = useMemo(() => {
     if (!currentRegistration?.role || !user) return null;
