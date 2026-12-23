@@ -184,7 +184,22 @@
     "frontend/src/pages/courses/tab/Mentoring/Index.tsx",
     "frontend/src/pages/courses/tab/Mentoring/List.tsx",
     "frontend/src/pages/courses/table/CourseTable.tsx",
-    "frontend/src/pages/courses/table/defaultHeaderList.ts"
+    "frontend/src/pages/courses/table/defaultHeaderList.ts",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceBoard.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceDateBar.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceDownload.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceNoteSheet.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendancePeriod.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceRow.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/AttendanceSummary.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/MyAttendance.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/EnrollBulkPopup.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/EvaluationToolbar.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/ImportEvaluationFromBoardPopup.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/ImportEvaluationFromCsvPopup.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/SyllabusBoardCreatePanel.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/UsersTab.tsx",
+    "frontend/src/pages/courses/tab/Mentoring/useSyllabusAltBoard.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -355,7 +370,24 @@
       "'{{}}' 수강을 취소할까요?\\n써 둔 평가도 함께 지워집니다."
     ],
     "낱말을 끼워 만들던 문장을 경우별 온전한 문장으로 나눔 — 화면 글자는 같음(courses)": [
-      "정말 삭제하시겠습니까?{{}}"
+      "정말 삭제하시겠습니까?{{}}",
+      "위 달력에서 날짜를 골라 출석을 적을 수 있어요.",
+      "시간표나 학기 기간이 없어 수업 날짜를 만들지 못했어요. {{}}",
+      "{{}} 출석 {{}} {{}}"
+    ],
+    "문구와 값·다른 요소가 한 줄에 붙어 있던 것을 문구만 사전으로 — 화면 글자는 같음(courses)": [
+      "다른 날 {{}}",
+      "{{}}~{{}}",
+      "· 미입력 {{}}",
+      "알 수 없는 ID ({{}}):{{}} {{}} {{}}"
+    ],
+    "태그가 섞인 문장을 한 문장으로 묶음(Trans) — 화면 글자는 같음(courses)": [
+      "남았어요",
+      "수업 보드 활동 양식의 제출 값을 평가 표의",
+      "비어 있는 칸",
+      "에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다.",
+      "CSV의 평가값을",
+      "에만 넣습니다. 이미 입력된 평가는 바뀌지 않습니다. ID 열로 학생을 매칭합니다."
     ]
   }
 }

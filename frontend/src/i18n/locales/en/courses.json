@@ -113,6 +113,176 @@
     "noMatch": "No students match."
   },
   "users": {
-    "uninvite": "Remove from course"
+    "uninvite": "Remove from course",
+    "notConfirmed": "Students cannot be invited because the course is not approved.",
+    "noPermission": "You do not have permission to invite to this course.",
+    "roster": "Roster",
+    "attendance": "Register",
+    "myAttendance": "My attendance",
+    "summary": "Summary",
+    "syncTitle": "Sync board members with current students",
+    "syncing": "Syncing...",
+    "sync": "Sync students",
+    "invite": "Invite",
+    "syncDone": "Sync complete: {{added}} added, {{removed}} removed"
+  },
+  "att": {
+    "confirmClear": "The reason and memo you wrote will be cleared too. Clear it?",
+    "noDates": "No class dates could be made because the timetable or season period is missing.",
+    "noDatesEdit": "No class dates could be made because the timetable or season period is missing. Pick a date in the calendar above to take attendance.",
+    "noStudents": "No students yet.",
+    "progress": "{{done}}/{{total}}",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "statusCol": "Attendance",
+    "noteCol": "Reason · Memo (memos are visible to teachers only)",
+    "left": "<b>{{n}}</b> left",
+    "markRest": "Mark remaining {{n}} present",
+    "prev": "Previous class",
+    "next": "Next class",
+    "pickDate": "Pick a date",
+    "today": "Today",
+    "otherDay": "Another day",
+    "dl": {
+      "kind": {
+        "summary": {
+          "title": "Totals by student",
+          "desc": "Present, late, left-early and absent counts and attendance rate per student"
+        },
+        "dates": {
+          "title": "Full register by date",
+          "desc": "Students × class dates, like a paper register"
+        }
+      },
+      "fileSummary": "{{title}} attendance totals {{period}}",
+      "fileDates": "{{title}} attendance by date {{period}}",
+      "title": "Download attendance",
+      "what": "What to download",
+      "whichAria": "Table to download",
+      "period": "Period",
+      "file": "File",
+      "formatAria": "File format",
+      "excel": "Excel",
+      "withNotes": "Include reasons and memos",
+      "getExcel": "Download Excel file",
+      "getCsv": "Download CSV file",
+      "count": "{{sessions}} classes · {{students}} students"
+    },
+    "note": {
+      "confirmClose": "Close without saving the reason and memo?",
+      "aria": "Write a reason for {{name}}",
+      "reason": "Reason",
+      "memo": "Memo",
+      "teacherOnly": "Teachers only"
+    },
+    "period": {
+      "all": "Whole season",
+      "month": "This month",
+      "custom": "Pick a period",
+      "first": "Start",
+      "last": "End",
+      "from": "Start date",
+      "to": "End date"
+    },
+    "row": {
+      "pending": "Not marked yet",
+      "fix": "Edit",
+      "addReason": "+ Add reason",
+      "aria": "Attendance for {{name}}"
+    },
+    "sum": {
+      "download": "Download",
+      "times": "{{n}}",
+      "people": "{{n}} students",
+      "avgRate": "Average attendance",
+      "avgRateSub": "Share of recorded classes not absent",
+      "late": "Late",
+      "early": "Left early",
+      "absent": "Absent",
+      "shapeAria": "Table layout",
+      "byStudent": "Totals by student",
+      "byDate": "By date",
+      "hintStudents": "Lowest attendance first · press a student for records by date",
+      "legend": "○ Present △ Late ▽ Left early ✕ Absent",
+      "noSessions": "No classes in this period.",
+      "noRecord": "No attendance recorded yet",
+      "allPresent": "All present",
+      "missing": "Unmarked {{n}}",
+      "noRecords": "No attendance recorded.",
+      "rate": "Attendance rate",
+      "sessions": "Classes"
+    },
+    "mine": {
+      "none": "No attendance recorded yet."
+    }
+  },
+  "bulk": {
+    "pickFirst": "Select students to invite.",
+    "unknownError": "An unknown error occurred.",
+    "pickTitle": "Select students to invite",
+    "invite": "Invite",
+    "role": "Role",
+    "teacher": "Teacher",
+    "student": "Student",
+    "group": "Group",
+    "teacherId": "Teacher ID",
+    "teacherName": "Teacher name",
+    "progressTitle": "Inviting students",
+    "failed": "Some students could not be invited."
+  },
+  "evalBar": {
+    "csvTemplate": "Download CSV template",
+    "csvImport": "Import CSV",
+    "boardImport": "Import from activities",
+    "searchPlaceholder": "Search name, ID, grade",
+    "searchAria": "Search students in assessment",
+    "columnsAria": "Assessment columns"
+  },
+  "imp": {
+    "noMapping": "(Not mapped)",
+    "pickForm": "Select a form.",
+    "noMapped": "No fields are mapped to assessment items.",
+    "done": "Import complete",
+    "filled": "Filled: {{n}}",
+    "kept": "Kept as is: {{n}}",
+    "noResponse": "No response: {{n}}",
+    "noValue": "No value: {{n}}",
+    "unknownId": "Unknown ID: {{n}}",
+    "unknownColumn": "Unknown column: {{n}}",
+    "boardTitle": "Import assessments from activities",
+    "importing": "Importing...",
+    "fillEmpty": "Fill empty cells only",
+    "boardDesc": "Submitted values from the course board's activity form go only into <b>empty cells</b> of the assessment table. Assessments already entered do not change.",
+    "loadingForms": "Loading forms…",
+    "noForms": "There are no published forms to import from.",
+    "formLabel": "Activity form",
+    "noEditable": "There are no assessment items teachers can edit.",
+    "noFields": "This form has no fields that can be imported.",
+    "formField": "Form field",
+    "evalItem": "Assessment item",
+    "previewLoading": "Calculating preview…",
+    "willFill": "Cells to fill (estimate): {{n}}",
+    "willKeep": "Kept as is (estimate): {{n}}",
+    "willNoResponse": "No response (estimate): {{n}}",
+    "willNoValue": "No value (estimate): {{n}}",
+    "cantRead": "The file could not be read.",
+    "noRows": "No valid rows. Check that the first row has an ID (or studentId) column.",
+    "pickCsv": "Select a CSV file.",
+    "nothingToFill": "There are no empty cells to fill.",
+    "csvTitle": "Import assessments from CSV",
+    "csvDesc": "Assessment values from the CSV go only into <b>empty cells</b>. Assessments already entered do not change. Students are matched by the ID column.",
+    "chooseCsv": "Choose CSV file",
+    "chosen": "Selected: {{name}}",
+    "matched": "Matched students: {{n}}",
+    "csvNoValue": "No CSV value: {{n}}",
+    "unknownIds": "Unknown IDs ({{n}}):",
+    "ignored": "Ignored columns: {{columns}}"
+  },
+  "boardPanel": {
+    "none": "No board is linked to this course.",
+    "hint": "Creating a board adds the Activities, Documents and Chat tabs.",
+    "creating": "Creating...",
+    "create": "Create course board"
   }
 }
