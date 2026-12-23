@@ -122,7 +122,7 @@ const Login = () => {
       })
       .catch((err) => {
         ALERT_ERROR(err);
-        removeCookie("academyId");
+        if (err?.response?.status === 404) removeCookie("academyId"); // 서버에 닿지 않은 때는 아카데미 ID를 지키고, 없는 아카데미일 때만 지운다(#2667)
         navigate(`/login`, { replace: true });
       });
   };
