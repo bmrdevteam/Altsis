@@ -548,12 +548,7 @@ const Index = (props: Props) => {
                   학교 전체 알림
                 </label>
                 <div
-                  style={{
-                    fontSize: 12,
-                    color: "var(--accent-3)",
-                    marginTop: 4,
-                    lineHeight: 1.4,
-                  }}
+                  style={{ fontSize: 12, color: "var(--accent-3)", marginTop: 4, lineHeight: 1.4 }}
                 >
                   {schoolEventOff
                     ? "학교에서 꺼짐"

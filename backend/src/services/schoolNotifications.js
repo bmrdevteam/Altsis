@@ -11,6 +11,7 @@
  */
 import { logger } from "../log/logger.js";
 import { School } from "../models/index.js";
+import { shouldExpandRecipientsToSchool } from "./calendarEventNotify.js";
 
 export const SCHOOL_NOTIFICATION_KEYS = [
   "classInvitation",
@@ -44,7 +45,7 @@ const APPROVAL_TYPES = new Set(["altFormApprovalRequest", "altFormApprovalResult
 /**
  * 이 알림을 다스리는 학교 설정 칸. 없으면(null) 발송 함수가 볼 학교 설정이 없다.
  * 보드 알림은 보드 설정과 함께 부르는 쪽(isBoardNotificationEnabled)이, 학교 일정은 받는 사람을 모을 때
- * (scheduler.js buildRecipientList) 본다.
+ * (notifiesWholeSchool) 본다.
  * @param {string} notificationType
  * @param {string} [entityType] relatedEntity.type
  * @returns {string|null}
@@ -74,6 +75,11 @@ export const isSchoolNotificationOn = async (academyId, schoolId, key) => {
     .lean();
   return school?.notificationEvents?.[key] !== false;
 };
+
+/** 이 일정의 알림이 학교 사람 모두에게 가는지. 학교가 「학교 일정」을 끄면 일정을 만든 사람만 받는다. */
+export const notifiesWholeSchool = async (academyId, event) =>
+  shouldExpandRecipientsToSchool(event) &&
+  (await isSchoolNotificationOn(academyId, event.school, "schoolEvent"));
 
 const GROUPS = {
   notificationEvents: SCHOOL_NOTIFICATION_KEYS,

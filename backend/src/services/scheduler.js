@@ -19,17 +19,14 @@ import { conn } from "../_database/mongodb/index.js";
 import { client } from "../_database/redis/index.js";
 import { sendAutoNotification } from "./notifications.js";
 import { logger } from "../log/logger.js";
-import {
-  isScheduleStartEnabled,
-  shouldExpandRecipientsToSchool,
-} from "./calendarEventNotify.js";
+import { isScheduleStartEnabled } from "./calendarEventNotify.js";
 import {
   registerEventNotification,
   registerEventReminder,
   syncAllToRedis,
 } from "./schedulerQueue.js";
 import { createNonOverlappingRunner } from "./nonOverlapping.js";
-import { isSchoolNotificationOn } from "./schoolNotifications.js";
+import { notifiesWholeSchool } from "./schoolNotifications.js";
 
 let runAlterScheduleTick = () => Promise.resolve();
 
@@ -103,10 +100,7 @@ export async function buildRecipientList(academyId, event) {
     },
   ];
 
-  if (
-    shouldExpandRecipientsToSchool(event) &&
-    (await isSchoolNotificationOn(academyId, event.school, "schoolEvent"))
-  ) {
+  if (await notifiesWholeSchool(academyId, event)) {
     const schoolUsers = await User(academyId).find({
       "schools.school": event.school,
       _id: { $ne: user._id },

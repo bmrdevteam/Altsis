@@ -66,7 +66,6 @@ const SERVER_MESSAGES = new Map([
   ["SEASON_FORM_HAS_DATA", "이 학기에 이미 입력된 내용이 있어 그 양식을 바꿀 수 없습니다."],
   ["REGISTRATION_IN_USE", "이미 이 학기에 등록된 사람입니다(또는 이미 등록이 있는 학기라 복사하지 않았습니다)."],
   ["SEASON_SEAT_LIMIT", "활성 학기 등록 인원이 ALT 좌석 한도에 닿았습니다. 소유자에게 한도 상향을 요청해야 합니다."],
-  ["SCHOOL_NOTIFICATION_OFF", "학교에서 이 알림을 꺼 두어 보낼 수 없습니다. 학교 관리의 「알림」에서 켤 수 있습니다."],
   ["ARCHIVE_BULK_LOCK_HELD", "다른 사람이 엑셀로 이 학생 기록 항목을 한꺼번에 입력하는 중이라 잠겨 있습니다. 끝난 뒤 다시 요청해 주세요."],
 ]);
 

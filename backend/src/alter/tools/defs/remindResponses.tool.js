@@ -110,6 +110,14 @@ const plan = async (ctx, data) => {
   return { pair: found.pair, people: chosen.people, missing };
 };
 
+const SCHOOL_OFF = "학교에서 제출 요청 알림을 꺼 두어 보낼 수 없습니다. 학교 관리자가 학교 관리의 「알림」에서 켤 수 있습니다.";
+
+/** 학교가 이 알림을 꺼 두었는지. 카드를 만들 때와 누를 때 모두 본다. */
+const offAtSchool = async (ctx, pair) => {
+  const isOn = ctx.deps?.isSchoolNotificationOn || (await import("../../../services/schoolNotifications.js")).isSchoolNotificationOn;
+  return !(await isOn(ctx.academyId, pair.board.school || ctx.school?._id, "formReminder"));
+};
+
 const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await import("../../../controllers/altSheetRows.js"));
 
 const remindResponses = defineTool({
@@ -143,11 +151,7 @@ const remindResponses = defineTool({
     const result = await plan(ctx, data);
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     const { pair, people, missing } = result;
-    // 학교가 이 알림을 꺼 두었으면 눌러도 못 보내는 카드를 만들지 않는다.
-    const schoolOn = ctx.deps?.isSchoolNotificationOn || (await import("../../../services/schoolNotifications.js")).isSchoolNotificationOn;
-    if (!(await schoolOn(ctx.academyId, pair.board.school || ctx.school?._id, "formReminder"))) {
-      return { error: "FORBIDDEN", summary: "학교에서 제출 요청 알림을 꺼 두어 보낼 수 없습니다. 학교 관리자가 학교 관리의 「알림」에서 켤 수 있습니다." };
-    }
+    if (await offAtSchool(ctx, pair)) return { error: "FORBIDDEN", summary: SCHOOL_OFF };
     const part = people.length < missing.length ? ` (안 낸 ${missing.length}명 중)` : "";
     return {
       summary:
@@ -169,6 +173,7 @@ const remindResponses = defineTool({
     if (pin && pinOf(formId, result.people) !== pin) {
       throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 미제출 명단이 바뀌었습니다. 다시 요청해 주세요.");
     }
+    if (await offAtSchool(ctx, result.pair)) throw new AlterError("FORBIDDEN", 403, SCHOOL_OFF);
     const api = await controllers(ctx);
     const body = await callController(api.sendReminder, {
       user: ctx.user,

@@ -59,6 +59,10 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
     expect(off.error).toBe("FORBIDDEN");
     expect(off.summary).toMatch(/학교에서 제출 요청 알림을 꺼 두어/);
     expect(isSchoolNotificationOn).toHaveBeenCalledWith("acad", "sch", "formReminder");
+
+    const plan = await remindResponses.propose(ctx(), { activity: "광합성 퀴즈" });
+    const late = ctx({ deps: { isSchoolNotificationOn } });
+    await expect(remindResponses.commit(late, plan.input, { pin: plan.pin })).rejects.toThrow(/학교에서 제출 요청 알림을 꺼 두어/);
   });
 
   test("이름이 없으면 지금 연 활동", async () => {
