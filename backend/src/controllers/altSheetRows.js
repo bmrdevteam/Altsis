@@ -476,7 +476,7 @@ export const create = async (req, res) => {
                 approvalSubmitOptions
               );
               if (error) {
-                return res.status(400).send({ message: error });
+                return res.status(400).send(error);
               }
               existing.data.set(
                 fieldId,
@@ -493,7 +493,7 @@ export const create = async (req, res) => {
                 circulationSubmitOptions
               );
               if (error) {
-                return res.status(400).send({ message: error });
+                return res.status(400).send(error);
               }
               existing.data.set(
                 fieldId,
@@ -694,7 +694,7 @@ export const create = async (req, res) => {
           approvalSubmitOptions
         );
         if (error) {
-          return res.status(400).send({ message: error });
+          return res.status(400).send(error);
         }
         rowData[fid] = buildApprovalOnSubmit(
           field,
@@ -708,7 +708,7 @@ export const create = async (req, res) => {
           circulationSubmitOptions
         );
         if (error) {
-          return res.status(400).send({ message: error });
+          return res.status(400).send(error);
         }
         rowData[fid] = buildCirculationOnSubmit(
           field,
@@ -1397,7 +1397,7 @@ export const update = async (req, res) => {
             candidates: circulationCandidates,
           });
           if (error) {
-            return res.status(400).send({ message: error });
+            return res.status(400).send(error);
           }
           const next = buildCirculationOnSubmit(field, value, {
             candidates: circulationCandidates,
