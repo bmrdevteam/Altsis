@@ -591,7 +591,9 @@
       "nothing": "Nothing to import.",
       "imported": "Imported {{n}} rows.",
       "download": "Download CSV",
-      "upload": "Upload CSV"
+      "upload": "Upload CSV",
+      "confirmImport": "Import {{n}} responses?{{miss}}",
+      "unmatched": "\n{{n}} IDs did not match a respondent (imported without one): {{ids}}"
     },
     "input": {
       "docResponse": "Edit the response document."

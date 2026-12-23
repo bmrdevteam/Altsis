@@ -1,6 +1,6 @@
 /**
  * 학교 사용자 명단 읽기(#1159 P0-2, 학교 관리자): 이 학교 소속 계정의 이름·아이디·등급(아카데미 관리자/학교 관리자/구성원)과
- * 한 학기의 역할(교사·학생·미등록)·학년·반.
+ * 한 학기의 역할(교사·학생·학부모·미등록)·학년·반.
  *
  * 전에는 「우리 학교 관리자 누구야?」「이번 학기에 등록 안 된 선생님 있어?」에 등급과 미등록을 읽을 도구가 없어
  * 학사 검색(등록 표만, 등급 없음)이나 화면 글자로만 답했다. 등급 바꾸기·소속 학교 바꾸기(P0-3) 전에 대상을 정하는 읽기다.
@@ -17,6 +17,7 @@ import { loadSchoolSeasons, loadSeasonRegistrations, pickSeason, seasonLabel } f
 import {
   SCHOOL_USERS_DEFAULT,
   SCHOOL_USERS_LIMIT,
+  SEASON_ROLES,
   loadSchoolUserRows,
   nameCondition,
   sameNames,
@@ -54,13 +55,13 @@ export default defineTool({
   label: "학교 사용자",
   activity: "학교 사용자 명단 읽는 중",
   description:
-    "이 학교 소속 사용자의 이름·아이디·등급(아카데미 관리자/학교 관리자/구성원)과 한 학기의 역할(교사·학생·미등록)·학년·반·담임·부담임(학생, homeroom·subHomeroom)을 읽습니다. 이름·등급·역할로 거를 수 있습니다(「이름에 X가 들어가지 않은·빼고」는 exclude). 학교 관리자만. 연락처·이메일·비밀번호는 없습니다.",
+    "이 학교 소속 사용자의 이름·아이디·등급(아카데미 관리자/학교 관리자/구성원)과 한 학기의 역할(교사·학생·학부모·미등록)·학년·반·담임·부담임(학생, homeroom·subHomeroom)을 읽습니다. 이름·등급·역할로 거를 수 있습니다(「이름에 X가 들어가지 않은·빼고」는 exclude). 학교 관리자만. 연락처·이메일·비밀번호는 없습니다.",
   input: z
     .object({
       query: z.string().trim().max(40).optional().describe("이름 또는 아이디 일부가 들어간 사람만. 비우면 학교 사용자 전체"),
       exclude: z.string().trim().max(40).optional().describe("이름에 이 글자가 들어간 사람은 뺍니다(「X가 들어가지 않은·없는·빼고」)"),
       level: z.enum(["admin", "manager", "member"]).optional().describe("등급으로 거르기: admin 아카데미 관리자, manager 학교 관리자, member 구성원"),
-      seasonRole: z.enum(["teacher", "student", "none"]).optional().describe("학기 역할로 거르기: teacher 교사, student 학생, none 그 학기 미등록"),
+      seasonRole: z.enum(SEASON_ROLES).optional().describe("학기 역할로 거르기(none: 그 학기 미등록)"),
       grade: z.string().trim().max(10).optional().describe("학생의 학년으로 거르기(예: 2). 주면 학생만 봅니다"),
       semester: z.string().trim().max(60).optional().describe("역할·학년·반을 볼 학기 이름, 「지난 학기」, 또는 id. 비우면 지금 학기"),
       limit: z.number().int().min(1).max(SCHOOL_USERS_LIMIT).optional().describe(`최대 몇 명(기본 ${SCHOOL_USERS_DEFAULT})`),

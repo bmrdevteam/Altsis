@@ -192,6 +192,13 @@ describe("등급 판정(policy/schoolUserAccess)", () => {
     expect(rows).toEqual([{ name: "가", id: "a", level: "member", role: "none", grade: "", group: "", homeroom: "", subHomeroom: "" }]);
   });
 
+  test("학부모 등록은 학부모로, 미등록과 섞지 않는다(#2611)", () => {
+    const users = [{ _id: "p1", userId: "parent1", userName: "학부모", auth: "member", schools: [] }];
+    const rows = schoolUserRows(users, [{ user: "p1", role: "parent" }], { schoolId: S1 });
+    expect(rows[0].role).toBe("parent");
+    expect(schoolUserRows(users, [{ user: "p1", role: "parent" }], { schoolId: S1, role: "none" })).toEqual([]);
+  });
+
   test("학년을 주면 그 학년 학생만, 학년별·반별 수는 코드가 센다(6회차 ct-grade2-classes)", async () => {
     const second = await run(manager, { grade: "2" });
     expect(second.total).toBe(1);

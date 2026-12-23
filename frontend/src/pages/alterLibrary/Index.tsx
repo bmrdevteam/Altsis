@@ -42,7 +42,7 @@ import aStyle from "pages/boards/altBoard/altBoard.module.scss";
 import bStyle from "pages/boards/boards.module.scss";
 import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import style from "./alterLibrary.module.scss";
-import { composeIsEmpty, plainText, useComposeGuard } from "./composeGuard";
+import { composeIsEmpty, useComposeGuard } from "./composeGuard";
 
 type Panel =
   | { kind: "list" }
@@ -570,14 +570,14 @@ const AlterLibrary = () => {
                       tone="Draft"
                       label="지침"
                       active={formKind === "instruction"}
-                      onClick={() => { setFormKind("instruction"); setFormContent((c) => plainText(c)); }}
+                      onClick={() => { if (formKind === "instruction") return; setFormKind("instruction"); setFormContent(guard.toInstruction(formContent)); }}
                     />
                     <FilterChip
                       icon="file"
                       tone="Optional"
                       label="학습정보"
                       active={formKind === "learning"}
-                      onClick={() => setFormKind("learning")}
+                      onClick={() => { if (formKind === "learning") return; setFormKind("learning"); setFormContent(guard.toLearning(formContent)); }}
                     />
                   </div>
                 </div>

@@ -155,12 +155,11 @@ const SummaryChart = ({
     );
   }
 
-  const maxCount = Math.max(...bars.map((b) => b.count), 1);
   return (
     <div className={style.sheetSummaryBarChart}>
       {bars.map((bar, i) => {
         const pct = pctOf(bar.count, total);
-        const fillWidth = Math.round((bar.count / maxCount) * 100);
+        const fillWidth = total > 0 ? Math.round((bar.count / total) * 100) : 0; // 전체 중 몫으로 그린다(#2615: 50%가 가득 찬 막대로 보였다)
         return (
           <div key={bar.key} className={style.sheetSummaryBarRow}>
             <div className={style.sheetSummaryBarRowTop}>

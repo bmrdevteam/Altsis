@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { sheetAlterLabel } from "./boardAlterContext";
-import { CSV_HEADER, csvT, isCsvMetaHeader, sanitizeForCsvExport } from "./sheetCsv";
+import { CSV_HEADER, csvT, isCsvMetaHeader, parseCsvText, sanitizeForCsvExport, sheetCsvRows } from "./sheetCsv";
 
 afterEach(async () => {
   await i18n.changeLanguage("ko");
@@ -36,4 +36,10 @@ test("기록 화면의 Alter 이름은 전과 같은 글자", () => {
   expect(sheetAlterLabel("과학", "실험 보고", true)).toBe("과학 · 실험 보고");
   expect(sheetAlterLabel(undefined, "", true)).toBe("응답 기록");
   expect(sheetAlterLabel("과학", undefined, false)).toBe("응답 기록");
+});
+
+test("따옴표 안 줄바꿈은 한 칸이고, 응답자 아이디와 제출일을 읽는다(#2614)", () => {
+  const text = '\uFEFF#,응답자,이름,소감,제출일\r\n1,김하늘(kim),하늘,"첫 줄\n둘째 줄, 쉼표",2026-12-20 09:30\r\n';
+  expect(parseCsvText(text)).toHaveLength(2);
+  expect(sheetCsvRows(text)).toEqual([{ data: { 이름: "하늘", 소감: "첫 줄\n둘째 줄, 쉼표" }, respondentId: "kim", submittedAt: "2026-12-20 09:30" }]);
 });

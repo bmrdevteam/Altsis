@@ -2951,7 +2951,7 @@ const AltFormBuilder = ({
           type="button"
           className={style.formCardIconBtn}
           title={t("builder.action.respond")}
-          onClick={() => onRespondForm(currentFormId)}
+          onClick={() => (!isDirty || window.confirm(LEAVE_MESSAGE)) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
         >
           <Svg type="edit" width="20px" height="20px" />
         </button>

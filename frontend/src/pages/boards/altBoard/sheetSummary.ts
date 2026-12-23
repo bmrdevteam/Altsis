@@ -1,3 +1,4 @@
+import { assessmentHasGrades } from "utils/assessmentProgress";
 import {
   TAltForm,
   TAltFormField,
@@ -292,8 +293,8 @@ const buildFieldResponseSummary = (
       bump(map, key, label);
     }
 
-    // Keep zero-count preferred options for rating/scale/select completeness
-    const bars = mapToBars(map, preferred.length ? preferred : undefined).filter(
+    const byValue = field.type === "number" || field.type === "counter" ? Array.from(map.keys()).sort((a, b) => Number(a) - Number(b)) : undefined; // 숫자는 값 순서(#2615)
+    const bars = mapToBars(map, preferred.length ? preferred : byValue).filter(
       (b) =>
         preferred.length === 0 ||
         b.count > 0 ||
@@ -366,9 +367,7 @@ const buildQuizSummary = (rows: TAltSheetRow[]): TQuizSummary | undefined => {
   };
 };
 
-const buildAssessmentOverview = (
-  rows: TAltSheetRow[]
-): TAssessmentOverview | undefined => {
+const buildAssessmentOverview = (rows: TAltSheetRow[]): TAssessmentOverview | undefined => {
   let finalized = 0;
   let draft = 0;
   let ungraded = 0;
@@ -394,7 +393,7 @@ const buildAssessmentOverview = (
         maxSum += Number(max);
         maxN += 1;
       }
-    } else if (status === "draft" || (assessment && Object.keys(assessment.byField || {}).length > 0)) {
+    } else if (assessmentHasGrades(assessment)) { // 점수 자리만 있으면 미채점(#2615)
       draft += 1;
     } else {
       ungraded += 1;

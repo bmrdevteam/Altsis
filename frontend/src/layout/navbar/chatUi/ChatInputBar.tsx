@@ -127,9 +127,7 @@ const ChatInputBar = ({
     const el = inputRef.current;
     if (!el) return;
     el.focus();
-    const blank = value.indexOf("\n\n");
-    const pos = blank >= 0 ? blank + 2 : value.length;
-    el.setSelectionRange(pos, pos);
+    el.setSelectionRange(value.length, value.length); // 쓰던 글 끝에서 이어 쓴다(#2585: 인용 바로 뒤, 쓰던 글 앞에 놓였다)
     adjustHeight();
   }, [focusNonce]);
 
