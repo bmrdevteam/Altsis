@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import { auditExpiresAt } from "../alter/core/auditRetention.js";
 import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText, neutralizeFences } from "../alter/core/safety.js";
+import { quoteWith } from "../alter/core/particle.js";
 import { AlterMemory, Registration, Season } from "../models/index.js";
 
 export const MEMORY_LIMITS = Object.freeze({ perUser: 50, content: 500, prompt: 2000 });
@@ -15,7 +16,7 @@ export const MEMORY_KINDS = Object.freeze(["preference", "context"]);
 
 /** 상담·생활지도와 민감한 학생 사정. 기억으로 남기지 않는다. */
 const SENSITIVE_RE =
-  /(상담|생활\s*지도|징계|학교\s*폭력|학폭|가정\s*사|가정\s*형편|병력|진단|투약|자해|학대|선도)/;
+  /(상담(?!\s*(?:주간|기간|일정|시간표))|생활\s*지도|징계|학교\s*폭력|학폭|가정\s*사|가정\s*형편|병력|(?<!학습\s*)진단(?!\s*평가)|투약|자해|학대|선도)/; // 「진단평가」·「학습 진단」·「상담 주간」은 학교 일정·업무 말(#2650)
 
 const invalid = (message) => new AlterError("INVALID_INPUT", 400, message);
 
@@ -97,8 +98,9 @@ export const checkMemoryContent = async ({ academyId, content }, deps = {}) => {
     throw invalid(`기억은 ${MEMORY_LIMITS.content}자까지입니다.`);
   }
   const compact = compactForCheck(text);
-  if (SENSITIVE_RE.test(compact)) {
-    throw invalid("상담·생활지도처럼 민감한 내용은 기억으로 저장하지 않습니다.");
+  const sensitive = compact.match(SENSITIVE_RE);
+  if (sensitive) {
+    throw invalid(`${quoteWith(sensitive[0], "이/가")} 들어간 상담·생활지도 같은 민감한 내용은 기억으로 저장하지 않습니다.`); // 어느 말인지 밝힌다(#2650)
   }
   if (looksLikeSecret(text)) {
     throw invalid("비밀번호·API 키 같은 비밀 값은 기억으로 저장하지 않습니다.");
