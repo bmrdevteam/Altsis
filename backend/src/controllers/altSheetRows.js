@@ -178,7 +178,7 @@ export const saveDraft = async (req, res) => {
       req.user.academyId
     );
     if (specialAnswerError) {
-      return res.status(400).send({ message: specialAnswerError });
+      return res.status(400).send(specialAnswerError);
     }
 
     const viewer = await boardViewerOf(
@@ -326,7 +326,7 @@ export const create = async (req, res) => {
       req.user.academyId
     );
     if (specialAnswerError) {
-      return res.status(400).send({ message: specialAnswerError });
+      return res.status(400).send(specialAnswerError);
     }
     // 응답 권한 + 공개 기간 확인 (학교 역할 그룹 멤버십 반영)
     const viewer = await boardViewerOf(
@@ -431,7 +431,7 @@ export const create = async (req, res) => {
       const merged = { ...previousData, ...req.body.data };
       const resubmitted = visibleAnswers(respondentFields, merged);
       const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id });
-      if (resubmitError) return res.status(400).send({ message: resubmitError });
+      if (resubmitError) return res.status(400).send(resubmitError);
         for (const field of respondentFields) {
           const fieldId = field._id.toString();
           if (resubmitted[fieldId] === null && field.type !== "approval" && field.type !== "circulation") {
@@ -536,7 +536,7 @@ export const create = async (req, res) => {
     const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
     const data = visibleAnswers(respondentFields, req.body.data);
     const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
-    if (firstError) return res.status(400).send({ message: firstError });
+    if (firstError) return res.status(400).send(firstError);
 
     const rowData = { ...data };
     for (const field of form.fields) {
@@ -1117,7 +1117,7 @@ export const update = async (req, res) => {
     }
 
     const specialAnswerError = sanitizeSpecialAnswers(form.fields, req.body.data, req.user.academyId) || choiceAnswerError(form.fields, req.body.data); // 선택지 밖 답 막기(#2613)
-    if (specialAnswerError) return res.status(400).send({ message: specialAnswerError });
+    if (specialAnswerError) return res.status(400).send(specialAnswerError);
 
     const approvalFieldValue = (field) => {
       const fid = field?._id != null ? String(field._id) : "";
@@ -2270,7 +2270,7 @@ export const updateAssessment = async (req, res) => {
       };
 
     const scoreError = assessmentScoreError(form, req.body.byField); // 만점 넘는 점수는 말없이 맞추지 않는다(#2612)
-    if (scoreError) return res.status(400).send({ message: scoreError });
+    if (scoreError) return res.status(400).send(scoreError);
     if (req.body.unfinalize) {
       assessment = unfinalizeAssessment(assessment);
       assessment = recomputeAssessmentTotals(form, assessment);

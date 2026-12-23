@@ -124,9 +124,11 @@ describe("sanitizeSpecialAnswers", () => {
 
   test("returns a labelled error for bad values", () => {
     const data = { f3: { originalName: "a", key: "other/forms/x" } };
-    expect(sanitizeSpecialAnswers(fields, data, ACADEMY)).toBe(
-      "서명: 이미지 파일이 올바르지 않습니다."
-    );
+    expect(sanitizeSpecialAnswers(fields, data, ACADEMY)).toEqual({
+      message: "서명: 이미지 파일이 올바르지 않습니다.",
+      code: "FIELD_ANSWER_IMAGE_INVALID",
+      params: { label: "서명" },
+    });
   });
 
   test("ignores missing data", () => {

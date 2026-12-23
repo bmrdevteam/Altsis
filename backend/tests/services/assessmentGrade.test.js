@@ -4,7 +4,7 @@ import { applyAssessmentGradePatch, finalizeAssessment } from "../../src/service
 const form = { fields: [{ _id: "q1", label: "서술", gradingMethod: "manual_score", points: 10 }, { _id: "q2", label: "이름", type: "short" }], rubrics: [] };
 
 test("만점을 넘는 점수는 거절하고, 비움(null)은 오류가 아니다(#2612)", () => {
-  expect(assessmentScoreError(form, { q1: { score: 15 } })).toContain("0에서 10");
+  expect(assessmentScoreError(form, { q1: { score: 15 } }).message).toContain("0에서 10");
   expect(assessmentScoreError(form, { q1: { score: 7 } })).toBe("");
   expect(assessmentScoreError(form, { q1: { score: null } })).toBe("");
 });
