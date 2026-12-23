@@ -7,6 +7,9 @@ import {
   ClipboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
+import { DEFAULT_FEEDBACK_REQUEST, visibleMessageText } from "./formAiChatProtocol";
 import style from "./altBoard.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
 import {
@@ -110,11 +113,6 @@ const collectClipboardFiles = (dt: DataTransfer | null): File[] => {
   return Array.from(byKey.values());
 };
 
-const visibleMessageText = (content: string, attachments?: TAIChatAttachment[]) => {
-  if (!attachments?.length) return content;
-  return content.replace(/\[첨부:\s*[^\]]+\]/g, "").trim();
-};
-
 const revokePreview = (item?: { previewUrl?: string }) => {
   if (item?.previewUrl?.startsWith("blob:")) {
     URL.revokeObjectURL(item.previewUrl);
@@ -164,7 +162,7 @@ const AiChatAttachmentList = ({
             <div className={style.aiChatAttachFileInner}>
               <Svg type="file" width="18px" height="18px" />
               <span className={style.aiChatAttachFileName} title={item.name}>
-                {item.uploading ? `${item.name} (업로드 중…)` : item.name}
+                {item.uploading ? i18n.t("forms:aiChat.uploadingName", { name: item.name }) : item.name}
               </span>
             </div>
           )}
@@ -173,7 +171,7 @@ const AiChatAttachmentList = ({
               type="button"
               className={style.aiChatAttachRemove}
               onClick={() => onRemove(item.localId as string)}
-              aria-label={`${item.name} 제거`}
+              aria-label={i18n.t("forms:aiChat.removeAria", { name: item.name })}
               disabled={item.uploading}
             >
               ×
@@ -200,6 +198,7 @@ const FormAiChatField = ({
   onRowReady,
   onPreview,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltFormAPI, AIAPI } = useAPIv2();
   const [messages, setMessages] = useState<TAIChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -232,8 +231,8 @@ const FormAiChatField = ({
     (field.attachments?.length || 0) + (field.links?.length || 0);
   const hasGuide = !!(field.content?.trim() || resourceCount > 0);
   const guideSummary = [
-    field.content?.trim() ? "지침" : null,
-    resourceCount > 0 ? `자료 ${resourceCount}` : null,
+    field.content?.trim() ? t("aiChat.guide") : null,
+    resourceCount > 0 ? t("aiChat.resources", { n: resourceCount }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -349,20 +348,20 @@ const FormAiChatField = ({
   const handleAttachFiles = async (files: FileList | File[] | null) => {
     if (!files?.length || disabled || sending) return;
     if (isGradeSkill) {
-      setAttachError("피드백에는 파일을 첨부할 수 없습니다.");
+      setAttachError(t("aiChat.noAttachInFeedback"));
       return;
     }
     if (!formId) {
-      setAttachError("양식 정보가 없어 첨부할 수 없습니다.");
+      setAttachError(t("aiChat.noForm"));
       return;
     }
     if (!seasonId) {
-      setAttachError("학기 정보가 없어 첨부할 수 없습니다.");
+      setAttachError(t("aiChat.noSeason"));
       return;
     }
     const remaining = ATTACHMENT_LIMIT - attachments.length;
     if (remaining <= 0) {
-      setAttachError("첨부는 최대 3개까지입니다.");
+      setAttachError(t("aiChat.attachLimit"));
       return;
     }
     const picked = Array.from(files).slice(0, remaining);
@@ -374,12 +373,12 @@ const FormAiChatField = ({
     for (const file of picked) {
       if (!isAcceptedAlterFile(file)) {
         setAttachError(
-          "지원하지 않는 파일입니다. png, jpg, webp, txt, md, csv, pdf, docx만 첨부할 수 있습니다."
+          t("aiChat.unsupported")
         );
         continue;
       }
       if (file.size > ATTACHMENT_MAX_BYTES) {
-        setAttachError(`"${file.name}" 파일이 너무 큽니다. (최대 10MB)`);
+        setAttachError(t("aiChat.tooLarge", { name: file.name }));
         continue;
       }
       const kind = guessAttachKind(file);
@@ -419,7 +418,7 @@ const FormAiChatField = ({
           throw new Error(
             MESSAGE.get(rawMessage) ||
               rawMessage ||
-              `"${file.name}" 첨부에 실패했습니다.`
+              t("aiChat.attachFailed", { name: file.name })
           );
         }
         const uploaded = data.attachment as TAIChatAttachment;
@@ -443,7 +442,7 @@ const FormAiChatField = ({
           prev.filter((item) => item.localId !== placeholder.localId)
         );
         setAttachError(
-          err instanceof Error ? err.message : `"${file.name}" 첨부에 실패했습니다.`
+          err instanceof Error ? err.message : t("aiChat.attachFailed", { name: file.name })
         );
       }
     }
@@ -457,7 +456,7 @@ const FormAiChatField = ({
     if (!files.length) return;
     event.preventDefault();
     if (isGradeSkill) {
-      setAttachError("피드백에는 파일을 첨부할 수 없습니다.");
+      setAttachError(t("aiChat.noAttachInFeedback"));
       return;
     }
     void handleAttachFiles(files);
@@ -480,10 +479,7 @@ const FormAiChatField = ({
         data: {
           fieldId: field._id,
           content:
-            content ||
-            (isGradeSkill
-              ? "이 작성 중인 답을 루브릭에 맞게 피드백해 주세요."
-              : ""),
+            content || (isGradeSkill ? DEFAULT_FEEDBACK_REQUEST : ""),
           ...(sendRowId ? { rowId: sendRowId } : {}),
           ...(seasonId ? { season: seasonId } : {}),
           ...(isGradeSkill ? { skill: "assessment-grade" as const } : {}),
@@ -535,13 +531,13 @@ const FormAiChatField = ({
             onClick={() => setGuideOpen((v) => !v)}
           >
             <span className={style.aiChatGuideToggleMain}>
-              <span className={style.aiChatGuideToggleTitle}>지침 · 자료</span>
+              <span className={style.aiChatGuideToggleTitle}>{t("aiChat.guideTitle")}</span>
               <span className={style.aiChatGuideToggleSummary}>
                 {guideOpen
-                  ? "접기"
+                  ? t("aiChat.collapse")
                   : guideSummary
-                    ? `${guideSummary} · 펼쳐서 보기`
-                    : "펼쳐서 보기"}
+                    ? t("aiChat.expandWith", { summary: guideSummary })
+                    : t("aiChat.expand")}
               </span>
             </span>
             <span className={style.aiChatGuideChevron} aria-hidden>
@@ -564,16 +560,16 @@ const FormAiChatField = ({
       )}
       <div className={style.aiChatLogWrap}>
         <div className={style.aiChatLogBar}>
-          <span className={style.aiChatLogBarTitle}>대화</span>
+          <span className={style.aiChatLogBarTitle}>{t("aiChat.chat")}</span>
           <button
             type="button"
             className={style.aiChatExpandBtn}
             onClick={() => setExpanded((v) => !v)}
             aria-pressed={expanded}
-            aria-label={expanded ? "채팅창 원래 크기" : "채팅창 확대"}
-            title={expanded ? "원래 크기" : "확대"}
+            aria-label={expanded ? t("aiChat.restoreAria") : t("aiChat.enlargeAria")}
+            title={expanded ? t("aiChat.restore") : t("aiChat.enlarge")}
           >
-            {expanded ? "원래 크기" : "확대"}
+            {expanded ? t("aiChat.restore") : t("aiChat.enlarge")}
           </button>
         </div>
         <div
@@ -581,16 +577,16 @@ const FormAiChatField = ({
           ref={logRef}
           role="log"
           aria-live="polite"
-          aria-label={`${field.label || "AI 챗봇"} 대화`}
+          aria-label={t("aiChat.logAria", { label: field.label || t("fieldType.aiChat") })}
         >
           {loading && messages.length === 0 && (
-            <p className={style.aiChatEmpty}>대화를 불러오는 중…</p>
+            <p className={style.aiChatEmpty}>{t("aiChat.loading")}</p>
           )}
           {!loading && messages.length === 0 && (
             <p className={style.aiChatEmpty}>
               {assessmentMode
-                ? "대화로 질문하거나, 피드백으로 작성 중인 답을 루브릭에 맞게 볼 수 있습니다. 대화에는 사진·파일을 첨부할 수 있습니다."
-                : "이 활동의 지침과 자료를 바탕으로 질문해 보세요. 사진·파일을 첨부할 수 있습니다. 대화는 담당 교사가 확인할 수 있습니다."}
+                ? t("aiChat.emptyWithFeedback")
+                : t("aiChat.empty")}
             </p>
           )}
           {messages.map((msg) => {
@@ -605,8 +601,8 @@ const FormAiChatField = ({
               sender={
                 msg.senderType === "student"
                   ? disabled
-                    ? msg.senderName || "학생"
-                    : "나"
+                    ? msg.senderName || t("aiChat.student")
+                    : t("aiChat.me")
                   : "Alter"
               }
               time={formatBubbleTime(msg.createdAt)}
@@ -637,7 +633,7 @@ const FormAiChatField = ({
           })}
           {sending && (
             <ChatMessageBubble variant="other" sender="Alter">
-              답변을 작성하는 중…
+              {t("aiChat.answering")}
             </ChatMessageBubble>
           )}
         </div>
@@ -645,13 +641,13 @@ const FormAiChatField = ({
       {disabled ? (
         <p className={style.aiChatNotice}>
           {studentTurns
-            ? `대화 ${studentTurns}턴`
-            : "아직 대화가 없습니다."}
+            ? t("aiChat.turns", { n: studentTurns })
+            : t("aiChat.noTurns")}
         </p>
       ) : (
         <div className={style.aiChatComposer}>
           {assessmentMode && (
-            <div className={style.aiChatSkillRow} role="group" aria-label="스킬">
+            <div className={style.aiChatSkillRow} role="group" aria-label={t("aiChat.skillAria")}>
               <button
                 type="button"
                 className={`${style.aiChatSkillChip} ${
@@ -660,7 +656,7 @@ const FormAiChatField = ({
                 aria-pressed={skill === "chat"}
                 onClick={() => setSkill("chat")}
               >
-                대화
+                {t("aiChat.chat")}
               </button>
               <button
                 type="button"
@@ -670,7 +666,7 @@ const FormAiChatField = ({
                 aria-pressed={skill === "grade"}
                 onClick={() => setSkill("grade")}
               >
-                피드백
+                {t("aiChat.feedback")}
               </button>
             </div>
           )}
@@ -686,7 +682,7 @@ const FormAiChatField = ({
           )}
           {gradeAttachBlocked && (
             <p className={style.aiChatAttachError} role="alert">
-              피드백에는 파일을 첨부할 수 없습니다. 첨부를 제거한 뒤 보내 주세요.
+              {t("aiChat.feedbackAttachBlock")}
             </p>
           )}
           {attachError && !gradeAttachBlocked ? (
@@ -702,8 +698,8 @@ const FormAiChatField = ({
             onPaste={handlePasteAttach}
             placeholder={
               isGradeSkill
-                ? "피드백을 요청하거나 덧붙일 말을 입력하세요"
-                : "메시지를 입력하세요. 사진·파일은 붙여넣거나 첨부할 수 있습니다"
+                ? t("aiChat.feedbackPlaceholder")
+                : t("aiChat.placeholder")
             }
             disabled={sending || usageLimitExceeded}
             sendDisabled={
@@ -722,12 +718,12 @@ const FormAiChatField = ({
             }
             sendTitle={
               usageLimitExceeded
-                ? "오늘 AI 사용량(Alt) 한도를 초과했습니다"
+                ? t("aiChat.quota")
                 : attachBusy
-                  ? "첨부 업로드가 끝난 뒤 보내 주세요"
+                  ? t("aiChat.waitUpload")
                   : gradeAttachBlocked
-                    ? "피드백에는 파일을 첨부할 수 없습니다"
-                    : "보내기"
+                    ? t("aiChat.noAttachShort")
+                    : t("aiChat.send")
             }
             leftSlot={
               isGradeSkill ? null : (
@@ -752,8 +748,8 @@ const FormAiChatField = ({
                     type="button"
                     className={chatUiStyle.slotBtn}
                     onClick={() => setAttachMenuOpen((open) => !open)}
-                    aria-label="사진·파일 첨부"
-                    title="사진·파일 첨부"
+                    aria-label={t("aiChat.attach")}
+                    title={t("aiChat.attach")}
                     aria-expanded={attachMenuOpen}
                     aria-haspopup="menu"
                     disabled={
@@ -774,7 +770,7 @@ const FormAiChatField = ({
                         onClick={() => imageInputRef.current?.click()}
                       >
                         <Svg type="image" width="18px" height="18px" />
-                        사진
+                        {t("aiChat.photo")}
                       </button>
                       <button
                         type="button"
@@ -783,7 +779,7 @@ const FormAiChatField = ({
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <Svg type="file" width="18px" height="18px" />
-                        파일
+                        {t("aiChat.file")}
                       </button>
                     </div>
                   )}
@@ -805,14 +801,14 @@ const FormAiChatField = ({
             <button
               type="button"
               className={style.aiChatExpandBackdrop}
-              aria-label="채팅창 닫기"
+              aria-label={t("aiChat.closeAria")}
               onClick={() => setExpanded(false)}
             />
             <div
               className={style.aiChatFieldExpanded}
               role="dialog"
               aria-modal="true"
-              aria-label={`${field.label || "학습 챗봇"} 확대`}
+              aria-label={t("aiChat.enlargeLabelAria", { label: field.label || t("aiChat.studyBot") })}
             >
               {fieldUi}
             </div>
