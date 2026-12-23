@@ -27,6 +27,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -45,7 +46,7 @@ const Timetable = (props: Props) => {
 
   useEffect(() => {
     if (!currentRegistration) {
-      alert("등록된 학기가 없습니다.");
+      alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     }
     return () => {};
@@ -97,7 +98,7 @@ const Timetable = (props: Props) => {
               onClick={() => {
                 window.print();
               }}
-              title="인쇄"
+              title={i18n.t("courses:c.print")}
             >
               <Svg type={"print"} />
             </div>

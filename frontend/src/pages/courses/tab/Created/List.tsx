@@ -3,6 +3,7 @@
  * @page 수업 - 개설 수업(탭)
  */
 
+import i18n from "i18n";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/enrollment.module.scss";
 
@@ -12,9 +13,10 @@ import { useCourseListFilter } from "pages/courses/useCourseListFilter";
 import { useAuth } from "contexts/authContext";
 import Divider from "components/divider/Divider";
 import { computeCreatedSummary } from "utils/computeCourseSummaries";
+import { TEvalChipLabel } from "pages/courses/courseTodosCache";
 type Props = {
   courseList: any[];
-  evaluationBySyllabusId?: Record<string, "없음" | "대기" | "평가중" | "완료">;
+  evaluationBySyllabusId?: Record<string, TEvalChipLabel>;
 };
 
 const CoursesMyList = (props: Props) => {
@@ -59,7 +61,7 @@ const CoursesMyList = (props: Props) => {
           onShowAll={handleShowAll}
           onReset={handleFilterReset}
           totalCount={props.courseList.length}
-          ariaLabel="개설 수업 보기 설정"
+          ariaLabel={i18n.t("courses:filter.createdAria")}
         />
         <CourseTable
           data={displayedCourseList}
