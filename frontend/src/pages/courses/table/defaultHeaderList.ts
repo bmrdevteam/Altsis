@@ -1,8 +1,10 @@
+import i18n from "i18n";
 import { TTableHeader } from "components/tableV2/Table";
 
-export const defaultHeaderList: TTableHeader[] = [
+/** 수업 표의 기본 열. 이름은 그릴 때 사전에서 찾는다. */
+export const defaultHeaderList = (): TTableHeader[] => [
   {
-    text: "시간",
+    text: i18n.t("courses:meta.time"),
     key: "timeText",
     type: "text",
     textAlign: "center",
@@ -10,7 +12,7 @@ export const defaultHeaderList: TTableHeader[] = [
     width: "120px",
   },
   {
-    text: "강의실",
+    text: i18n.t("courses:meta.classroom"),
     key: "classroom",
     type: "text",
     textAlign: "center",
@@ -19,7 +21,7 @@ export const defaultHeaderList: TTableHeader[] = [
   },
 
   {
-    text: "학점",
+    text: i18n.t("courses:meta.point"),
     key: "point",
     type: "text",
     textAlign: "center",
@@ -27,7 +29,7 @@ export const defaultHeaderList: TTableHeader[] = [
     width: "60px",
   },
   {
-    text: "수강/정원",
+    text: i18n.t("courses:meta.countLimit"),
     key: "count_limit",
     type: "text",
     textAlign: "center",
@@ -35,7 +37,7 @@ export const defaultHeaderList: TTableHeader[] = [
     width: "80px",
   },
   {
-    text: "개설자",
+    text: i18n.t("courses:meta.owner"),
     key: "userName",
     type: "text",
     textAlign: "center",
@@ -43,7 +45,7 @@ export const defaultHeaderList: TTableHeader[] = [
     width: "80px",
   },
   {
-    text: "교사",
+    text: i18n.t("courses:meta.teacher"),
     key: "mentorText",
     type: "text",
     textAlign: "center",

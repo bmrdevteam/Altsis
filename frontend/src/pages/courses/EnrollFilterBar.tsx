@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "style/pages/enrollment.module.scss";
 
 export type TEnrollColumnOption = {
@@ -42,7 +43,7 @@ const EnrollFilterBar = ({
   onlyAvailable = false,
   onOnlyAvailableChange,
   availableCount = 0,
-  ariaLabel = "수업 목록 보기 설정",
+  ariaLabel = i18n.t("courses:filter.defaultAria"),
 }: Props) => {
   const allColumnsVisible =
     columns.length > 0 && columns.every((c) => visibleKeys.has(c.key));
@@ -68,7 +69,7 @@ const EnrollFilterBar = ({
           aria-pressed={allActive}
           onClick={onShowAll}
         >
-          전체 {totalCount}
+          {i18n.t("courses:filter.all", { n: totalCount })}
         </button>
 
         {showOnlyAvailable && onOnlyAvailableChange && (
@@ -80,7 +81,7 @@ const EnrollFilterBar = ({
             aria-pressed={onlyAvailable}
             onClick={() => onOnlyAvailableChange(!onlyAvailable)}
           >
-            신청 가능 {availableCount}
+            {i18n.t("courses:filter.available", { n: availableCount })}
           </button>
         )}
 
@@ -107,7 +108,7 @@ const EnrollFilterBar = ({
             className={style.enroll_filter_chip_reset}
             onClick={onReset}
           >
-            초기화
+            {i18n.t("courses:c.reset")}
           </button>
         )}
       </div>

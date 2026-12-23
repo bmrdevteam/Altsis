@@ -1,3 +1,118 @@
 {
-  "_ns": "courses"
+  "c": {
+    "noSeason": "You have no registered season.",
+    "status": "Status",
+    "confirmed": "Approved",
+    "notConfirmed": "Not approved",
+    "confirming": "In approval",
+    "confirmTitle": "Approval status",
+    "teacherId": "Teacher ID",
+    "teacherName": "Teacher name",
+    "cantCancelConfirm": "Approval cannot be withdrawn once students have enrolled.",
+    "grade": "Grade",
+    "name": "Name",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "print": "Print",
+    "none": "None",
+    "reset": "Reset",
+    "select": "Select",
+    "close": "Close",
+    "all": "All",
+    "confirmDelete": "Really delete it?",
+    "done": "Done.",
+    "error": "An error occurred.",
+    "course": "Course"
+  },
+  "meta": {
+    "classTitle": "Course",
+    "classroom": "Room",
+    "time": "Time",
+    "point": "Credits",
+    "limit": "Capacity",
+    "countLimit": "Enrolled/Capacity",
+    "owner": "Created by",
+    "teacher": "Teacher"
+  },
+  "listTab": {
+    "timetable": "Timetable",
+    "enrolled": "Enrollment status",
+    "created": "Courses I opened",
+    "mentoring": "Courses I teach",
+    "badgeTitle": "{{n}} courses need attention (awaiting approval or in assessment)"
+  },
+  "tab": {
+    "syllabus": "Syllabus",
+    "users": "Users",
+    "evaluation": "Assessment",
+    "board": "Board"
+  },
+  "enroll": {
+    "noPermission": "You do not have permission to enroll.",
+    "creditApplied": "Credits applied",
+    "creditMax": "Max",
+    "creditMin": "Min",
+    "title": "Enrollment",
+    "overMax": "You are over the maximum credits ({{max}}). Please cancel some courses.",
+    "viewAria": "Enrollment view settings",
+    "apply": "Enroll",
+    "dup": "Clash",
+    "dupAlert": "This clashes with your timetable.",
+    "full": "Full",
+    "fullAlert": "This course is full.",
+    "creditOver": "Over credits",
+    "creditOverAlert": "You are over the maximum credits.",
+    "sending": "Sending",
+    "sendingDesc": "Sending your request",
+    "waiting": "You are in the enrollment queue.",
+    "waitCount": "{{ahead}} ahead of you and {{behind}} behind you.",
+    "waitNote": "Reconnecting will make your wait longer.",
+    "canceled": "Canceled.",
+    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny assessments written will be deleted too.",
+    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny assessments written will be deleted too."
+  },
+  "filter": {
+    "all": "All {{n}}",
+    "available": "Open {{n}}",
+    "defaultAria": "Course list view settings",
+    "enrolledAria": "Enrollment status view settings",
+    "createdAria": "Opened courses view settings",
+    "mentoringAria": "Taught courses view settings",
+    "listAria": "All courses view settings"
+  },
+  "list": {
+    "title": "All courses"
+  },
+  "design": {
+    "noPermission": "You do not have permission to open a course."
+  },
+  "created": {
+    "toList": "Go to list",
+    "crumb": "Courses I opened / {{pid}}"
+  },
+  "enrolled": {
+    "goMentoring": "You teach this course. Go to the teaching page?",
+    "noEval": "No assessments to show."
+  },
+  "evalChip": {
+    "none": "None",
+    "waiting": "Waiting",
+    "inProgress": "Assessing",
+    "done": "Done",
+    "title": "Assessment: {{label}}"
+  },
+  "mentoring": {
+    "draftFilled": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
+    "draftNone": "There were no empty cells for Alter's draft. Cells already written were left as they are.",
+    "evalCsvFile": "{{title}}_assessment_form.csv",
+    "confirmDeleteWithEval": "Really delete it? Assessments will be deleted too.",
+    "boardSettings": "Board settings",
+    "noMatch": "No students match."
+  },
+  "users": {
+    "uninvite": "Remove from course"
+  }
 }
