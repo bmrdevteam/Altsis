@@ -112,3 +112,18 @@ export const dropNoticeOfDeletedMessage = async ({ ioChat, academyId, room, mess
   });
   return true;
 };
+
+/**
+ * 지운 글이 방의 마지막 글이면 목록 미리보기를 「삭제된 메시지」로(#2704). 예전에는 글의 createdAt과 lastMessage.sentAt을 견줬는데
+ * sentAt은 글을 만든 뒤에 찍혀 늘 조금 늦어 맞는 일이 없었다. 고치기(syncLastMessageWithEdit)처럼 마지막 글의 id로 견준다.
+ * 1:1 메신저(chats.js)와 보드 채팅(boardChats.js)이 함께 쓴다. 스레드 답글은 미리보기가 아니다.
+ * @returns {Promise<boolean>} 바꿨으면 true
+ */
+export const syncLastMessageWithDelete = async ({ Messages, room, message }) => {
+  if (!room?.lastMessage || message?.threadParent) return false;
+  const latest = await Messages.findOne({ room: room._id, threadParent: null }).sort({ createdAt: -1, _id: -1 }).select("_id").lean();
+  if (!sameId(message?._id, latest?._id)) return false;
+  room.lastMessage.content = "삭제된 메시지";
+  await room.save();
+  return true;
+};

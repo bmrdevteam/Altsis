@@ -304,16 +304,16 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     }
     if (!room || !newMessage.trim() || busy || !canChat) return;
 
+    // 보내는 동안 입력 칸은 열어 두고(이어 칠 수 있게) 보낼 글은 먼저 비운다. 실패하면 되돌린다(#2705, 보드 채팅 #2588과 같게).
+    const text = newMessage;
+    setNewMessage("");
     setIsSending(true);
     try {
-      const { message } = await ChatAPI.CChatMessage({
-        params: { roomId: room._id },
-        data: { content: newMessage },
-      });
+      const { message } = await ChatAPI.CChatMessage({ params: { roomId: room._id }, data: { content: text } });
       setMessages((prev) => [...prev, message]);
-      setNewMessage("");
       scrollToBottom();
     } catch (err) {
+      setNewMessage((now) => (now.trim() ? now : text));
       ALERT_ERROR(err);
     }
     setIsSending(false);
@@ -881,7 +881,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
               onSend={handleSend}
               onKeyDown={edit.keyDownWhileEditing(handleSend)}
               placeholder={edit.editing ? i18n.t("common:msgr.editPlaceholder") : i18n.t("common:msgr.placeholder")}
-              disabled={busy}
               sendDisabled={busy || !newMessage.trim()}
               sendActive={!!newMessage.trim()}
               sendTitle={edit.editing ? i18n.t("common:msgr.edit") : i18n.t("common:msgr.sendFile")}

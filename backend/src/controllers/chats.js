@@ -38,6 +38,7 @@ import {
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { toMyRoomView } from "../services/boardChatWorkspace.js";
 import { roomUnreadQuery } from "../services/boardChatThreads.js";
+import { syncLastMessageWithDelete } from "../services/boardChatMessageEdit.js";
 
 /**
  * @memberof APIs.ChatAPI
@@ -959,15 +960,7 @@ export const deleteMessage = async (req, res) => {
     message.isDeleted = true;
     await message.save();
 
-    // Update room's lastMessage if this was the last message
-    if (
-      room.lastMessage?.sentAt &&
-      message.createdAt.getTime() >=
-        new Date(room.lastMessage.sentAt).getTime()
-    ) {
-      room.lastMessage.content = "삭제된 메시지";
-      await room.save();
-    }
+    await syncLastMessageWithDelete({ Messages: ChatMessage(req.user.academyId), room, message }); // 마지막 글이면 미리보기도(#2704)
 
     // Emit via Socket.io
     const ioChat = getIoChat();

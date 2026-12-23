@@ -1436,12 +1436,13 @@ const AltFormRenderer = ({
     }
   };
 
-  const handleSaveDraft = async () => {
+  // madeRow: 챗봇이 방금 만든 임시 저장 응답. 쓰던 답을 그 응답에 담고 쓰는 자리를 옮긴다(#2702).
+  const saveDraft = async (madeRow?: TAltSheetRow, dataNow = data) => {
     if (!form) return;
     setIsSavingDraft(true);
     try {
-      const saveData = applyFieldDefaults(form.fields, data);
-      const draftRow = myRow && isDraftSheetRow(myRow) ? myRow : null;
+      const saveData = applyFieldDefaults(form.fields, dataNow);
+      const draftRow = madeRow || (myRow && isDraftSheetRow(myRow) ? myRow : null);
       const saved = await responseGuard.save(draftRow, (extra) =>
         AltSheetRowAPI.CAltSheetRowDraft({
           data: {
@@ -1469,6 +1470,8 @@ const AltFormRenderer = ({
       setIsSavingDraft(false);
     }
   };
+
+  const handleSaveDraft = () => saveDraft();
 
   const handleWithdraw = async () => {
     if (!form) return;
@@ -1697,14 +1700,10 @@ const AltFormRenderer = ({
             onChange={(summary) => setValue(field._id, summary)}
             onRowReady={(row) => {
               setMyRow(row);
-              setMyRows((prev) => {
-                const merged = prev.some((r) => r._id === row._id)
-                  ? prev.map((r) => (r._id === row._id ? row : r))
-                  : [row, ...prev];
-                return sortMyRowsForReview(merged);
-              });
+              setMyRows((prev) => sortMyRowsForReview(prev.some((r) => r._id === row._id) ? prev.map((r) => (r._id === row._id ? row : r)) : [row, ...prev]));
               const next = row.data?.[field._id];
               if (next) setValue(field._id, next);
+              if (!isServerDraftSlot && isDraftSheetRow(row)) void saveDraft(row, next ? { ...data, [field._id]: next } : data); // 「새 응답」에서 만든 대화를 응답과 잇는다(#2702)
             }}
             onPreview={setPreviewFile}
           />
