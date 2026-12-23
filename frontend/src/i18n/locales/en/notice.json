@@ -5,6 +5,11 @@
       "chatTitle": "New message",
       "chatBody": "You have a new chat message.",
       "groupChat": "Group chat",
+      "boardChat": "Board chat",
+      "board": "Board",
+      "teamRoom": "Team room",
+      "mention": "{{sender}} mentioned you · {{room}}",
+      "threadReply": "{{sender}} replied in a thread · {{room}}",
       "testTitle": "Altsis test notification",
       "testBody": "Lock screen notifications are set up correctly."
     },
@@ -17,7 +22,9 @@
       "footer": "This email is an Altsis notification. You can change what you receive in the app settings.",
       "testTitle": "[Altsis] Email notification test",
       "testBody": "Academy email notifications are set up correctly. This is a test email.",
-      "testCategory": "Test"
+      "testCategory": "Test",
+      "platformTestTitle": "[Altsis] Default mail test",
+      "platformTestBody": "The owner's default mail server is set up correctly. This is a test email."
     },
     "reset": {
       "subject": "[{{academyName}}] Reset your password",
