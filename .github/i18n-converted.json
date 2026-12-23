@@ -166,7 +166,20 @@
     "frontend/src/components/calendarV2/view/EventFormPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/EventPopup/Index.tsx",
     "frontend/src/components/calendarV2/view/SettingPopup/Index.tsx",
-    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx"
+    "frontend/src/components/calendarV2/view/MonthlyViewer/Index.tsx",
+    "frontend/src/pages/admin/users/Index.tsx",
+    "frontend/src/pages/admin/users/popup/Add.tsx",
+    "frontend/src/pages/admin/users/popup/AddBulkPopup/Index.tsx",
+    "frontend/src/pages/admin/users/popup/AddBulkPopup/tab/Add.tsx",
+    "frontend/src/pages/admin/users/popup/AddBulkPopup/tab/Help.tsx",
+    "frontend/src/pages/admin/users/popup/AddBulkPopup/tab/SelectSchool.tsx",
+    "frontend/src/pages/admin/users/popup/AddBulkPopup/tab/Upload.tsx",
+    "frontend/src/pages/admin/users/popup/EditPopup/Index.tsx",
+    "frontend/src/pages/admin/users/popup/EditPopup/tab/Auth.tsx",
+    "frontend/src/pages/admin/users/popup/EditPopup/tab/Basic.tsx",
+    "frontend/src/pages/admin/users/popup/EditPopup/tab/Schools.tsx",
+    "frontend/src/pages/admin/users/popup/RemoveBulkPopup/Index.tsx",
+    "frontend/src/pages/admin/users/popup/SchoolBulkPopup/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -311,6 +324,17 @@
     "긴 날짜 글은 사전이 아니라 Intl(i18n/format.ts formatLongDate) — 한국어 글자는 같고 테스트가 지킴": [
       "{{}}년 {{}}월 {{}}주차",
       "{{}}월 {{}}일 {{}}요일"
+    ],
+    "엑셀 파일 형식(화면 문구 아님): 사용자 일괄 생성 양식의 머리글·예시를 pages/admin/users/popup/AddBulkPopup/userSheetFormat.ts로 옮김": [
+      "홍길동",
+      "홍부모"
+    ],
+    "코드의 줄 바꿈 표시(\\n)가 사전에서는 진짜 줄 바꿈 — 화면 글자는 같음(admin:users.bulk.help)": [
+      "1. 양식을 다운받아 첫 줄 머리글 아래 A2셀부터 사용자 정보를 입력합니다. * 필드 순서: ID, 이름, 비밀번호, 이메일, 구글 로그인 이메일, 전화번호 \\n 2. 각 필드는 다음 규칙을 따라야 합니다. 2-1. ID(필수): 알파벳, 숫자로 이루어진 길이 4~20의 문자열 2-2. 이름(필수): 알파벳, 숫자, 한글로 이루어진 길이 2~20자의 문자열 2-3. 비밀번호(필수): 특수문자(!@#$%^&*())가 하나 이상 포함된 길이 8~26의 문자열 2-4. 이메일: 이메일 형식 ex) google@gmail.com 2-5. 전화번호: 전화번호 형식 ex) 010-0000-0000 3. ID는 고유한 값으로, 중복이 허용되지 않습니다. 4. ID와 이름은 추후 수정될 수 없습니다. 5. 구글 로그인 이메일은 고유한 값으로, 중복이 허용되지 않습니다. 6. 학부모 계정은 학부모 칸에 Y를 적습니다."
+    ],
+    "검사기가 코드 조각으로 읽은 것(겹친 템플릿·따옴표 없는 객체 키) — 문구는 사전에 그대로 있음(admin)": [
+      "{{}} / ${ props.invalidUserCntRef.current === 0 ? \"유효성 검사 통과\" :",
+      ", 로그인:"
     ]
   }
 }

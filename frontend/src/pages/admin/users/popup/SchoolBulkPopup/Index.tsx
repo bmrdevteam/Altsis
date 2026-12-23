@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useEffect, useRef, useState } from "react";
 import _ from "lodash";
 
@@ -60,7 +61,7 @@ function Index(props: Props) {
 
   const onClickAddHandler = async () => {
     if (schoolSelectRef.current.length === 0) {
-      return alert("선택된 학교가 없습니다.");
+      return alert(i18n.t("admin:users.schoolBulk.noneSelected"));
     }
 
     const requests = [];
@@ -88,7 +89,7 @@ function Index(props: Props) {
 
   const onClickRemoveHandler = async () => {
     if (schoolSelectRef.current.length === 0) {
-      return alert("선택된 학교가 없습니다.");
+      return alert(i18n.t("admin:users.schoolBulk.noneSelected"));
     }
 
     const requests = [];
@@ -129,7 +130,7 @@ function Index(props: Props) {
   return (
     <>
       <Popup
-        title="학교 일괄 설정"
+        title={i18n.t("admin:users.schoolBulk.title")}
         closeBtn
         setState={props.setPopupActive}
         style={{ maxWidth: "680px", width: "100%" }}
@@ -137,7 +138,7 @@ function Index(props: Props) {
       >
         <div className={style.popup}>
           <div>
-            선택된 아카데미 사용자를 학교에 등록하거나 취소할 수 있습니다.
+            {i18n.t("admin:users.schoolBulk.desc")}
           </div>
           <div style={{ marginTop: "24px" }}>
             <Table
@@ -150,19 +151,19 @@ function Index(props: Props) {
               }}
               header={[
                 {
-                  text: "선택",
+                  text: i18n.t("admin:c.select"),
                   key: "",
                   type: "checkbox",
                   width: "48px",
                 },
                 {
-                  text: "학교 이름",
+                  text: i18n.t("admin:c.schoolName"),
                   key: "schoolName",
                   type: "text",
                   textAlign: "center",
                 },
                 {
-                  text: "학교 ID",
+                  text: i18n.t("admin:c.schoolId"),
                   key: "schoolId",
                   type: "text",
                   textAlign: "center",
@@ -189,7 +190,7 @@ function Index(props: Props) {
                 flex: "auto",
               }}
             >
-              + 선택된 학교에 등록
+              {i18n.t("admin:users.schoolBulk.add")}
             </Button>
             <Button
               type={"ghost"}
@@ -201,7 +202,7 @@ function Index(props: Props) {
                 flex: "auto",
               }}
             >
-              + 선택된 학교 등록 취소
+              {i18n.t("admin:users.schoolBulk.remove")}
             </Button>
           </div>
         </div>
@@ -210,7 +211,7 @@ function Index(props: Props) {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="학교 일괄 설정"
+          title={i18n.t("admin:users.schoolBulk.title")}
           contentScroll
         >
           <div className={style.popup}>
@@ -230,7 +231,7 @@ function Index(props: Props) {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("admin:c.ok")}
                 </Button>
               </div>
             )}

@@ -1,3 +1,105 @@
 {
-  "_ns": "admin"
+  "c": {
+    "grade": "Grade",
+    "admin": "Admin",
+    "manager": "Manager",
+    "member": "Member",
+    "parent": "Parent",
+    "name": "Name",
+    "email": "Email",
+    "tel": "Phone",
+    "school": "School",
+    "detail": "Details",
+    "schoolName": "School name",
+    "schoolId": "School ID",
+    "schoolAdmin": "Admin of this school",
+    "delete": "Delete",
+    "register": "Register",
+    "create": "Create",
+    "password": "Password",
+    "googleEmail": "Google sign-in email",
+    "ok": "OK",
+    "select": "Select",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "help": "Help",
+    "downloadTemplate": "Download template",
+    "schools": "Schools",
+    "unknownError": "An unknown error occurred",
+    "unsaved": "Some items were not saved."
+  },
+  "users": {
+    "title": "Users",
+    "noneSelected": "No users selected.",
+    "createTitle": "Create users",
+    "createOne": "+ Create one user",
+    "createBulk": "+ Create users in bulk",
+    "add": {
+      "idRequired": "Enter an ID",
+      "idInvalid": "The ID format is not valid",
+      "nameRequired": "Enter a name",
+      "nameInvalid": "The name format is not valid",
+      "passwordRequired": "Enter a password",
+      "passwordInvalid": "The password format is not valid",
+      "emailInvalid": "The email format is not valid",
+      "telInvalid": "The phone number format is not valid",
+      "googleInvalid": "The Google sign-in email format is not valid",
+      "title": "Create one user",
+      "idHint": "4–20 letters and digits",
+      "nameHint": "2–20 letters, digits or Hangul",
+      "passwordHint": "8–26 characters with at least one special character (!@#$%^&*())"
+    },
+    "bulk": {
+      "title": "Create users in bulk",
+      "tabHelp": "1. Download template",
+      "tabUpload": "2. Upload file",
+      "tabSchool": "3. Choose schools",
+      "tabAdd": "4. Create",
+      "needFix": "{{n}} items need fixing",
+      "help": "1. Download the template and enter users from cell A2, below the header row.\n* Column order: ID, 이름, 비밀번호, 이메일, 구글 로그인 이메일, 전화번호 \n\n2. Each field must follow these rules.\n2-1. ID (required): 4–20 letters and digits\n2-2. 이름 (name, required): 2–20 letters, digits or Hangul\n2-3. 비밀번호 (password, required): 8–26 characters with at least one special character (!@#$%^&*())\n2-4. 이메일 (email): an email address, e.g. google@gmail.com\n2-5. 전화번호 (phone): a phone number, e.g. 010-0000-0000\n3. IDs are unique; duplicates are not allowed.\n4. The ID and name cannot be changed later.\n5. Google sign-in emails are unique; duplicates are not allowed.\n6. For a parent account, put Y in the 학부모 column.",
+      "chooseSchool": "Choose the schools to register in",
+      "invalid": {
+        "userId": "ID",
+        "dupId": "Duplicate ID",
+        "dupGoogle": "Duplicate Google sign-in email"
+      },
+      "badFile": "This file type is not supported.",
+      "changeFile": "Change file",
+      "chooseFile": "Choose file",
+      "valid": "Validation passed",
+      "needFixDot": "{{n}} items need fixing.",
+      "noFile": "No file selected.",
+      "validity": "Validity"
+    },
+    "edit": {
+      "tabBasic": "Basic info",
+      "tabLogin": "Sign-in",
+      "passwordRequired": "Enter a password",
+      "passwordInvalid": "The password format is not valid.",
+      "emailRequired": "Enter an email",
+      "localPassword": "Local sign-in password",
+      "reset": "Reset",
+      "currentPassword": "Current password",
+      "passwordHint": "8–26 characters with at least one special character (!@#$%^&*())",
+      "google": "Google sign-in",
+      "thisUser": "this user",
+      "gradeConfirm": "Change {{name}}'s grade to “{{grade}}”?",
+      "nameRequired": "Enter a name.",
+      "nameInvalid": "The name format is not valid.",
+      "emailInvalid": "The email format is not valid.",
+      "telInvalid": "The phone number format is not valid."
+    },
+    "remove": {
+      "noAdmin": "Admins cannot be deleted.",
+      "title": "Delete users in bulk",
+      "failed": "Some items were not deleted."
+    },
+    "schoolBulk": {
+      "noneSelected": "No schools selected.",
+      "title": "Set schools in bulk",
+      "desc": "Register the selected academy users in schools, or remove them.",
+      "add": "+ Register in selected schools",
+      "remove": "+ Remove from selected schools"
+    }
+  }
 }
