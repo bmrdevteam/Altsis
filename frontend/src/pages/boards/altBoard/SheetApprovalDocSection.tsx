@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
 import { TAltFormField } from "types/altForm";
@@ -28,9 +30,9 @@ type Props = {
 };
 
 const overallLabel = (status: TApprovalValueV2["overallStatus"]) => {
-  if (status === "approved") return "최종 승인";
-  if (status === "rejected") return "반려";
-  return "결재 진행 중";
+  if (status === "approved") return i18n.t("forms:approvalView.status.approved");
+  if (status === "rejected") return i18n.t("forms:approvalView.status.rejected");
+  return i18n.t("forms:approvalView.status.inProgress");
 };
 
 const SheetApprovalDocSection = ({
@@ -45,6 +47,7 @@ const SheetApprovalDocSection = ({
   actionsDisabled = false,
   onRowUpdated,
 }: Props) => {
+  const { t } = useTranslation("forms");
   // 결재라인을 저장하면 부모가 새 행을 주기 전까지 저장된 값을 보여준다
   const [savedRow, setSavedRow] = useState<TAltSheetRow | null>(null);
   useEffect(() => setSavedRow(null), [row]);
@@ -56,15 +59,15 @@ const SheetApprovalDocSection = ({
     return (
       <div className={style.docSection}>
         <div className={style.docSectionHeader}>
-          <div className={style.docSectionTitle}>{field.label || "결재선"}</div>
+          <div className={style.docSectionTitle}>{field.label || t("approvalView.line")}</div>
           {skippedApproved && (
             <span className={`${style.approvalBadge} ${style.badgeApproved}`}>
-              최종 승인
+              {t("approvalView.status.approved")}
             </span>
           )}
         </div>
         <div className={style.docViewValue}>
-          {skippedApproved ? "결재 생략" : "-"}
+          {skippedApproved ? t("approvalView.skipped") : "-"}
         </div>
         <ApprovalProgressBlock approvalData={approvalData} />
       </div>
@@ -92,7 +95,7 @@ const SheetApprovalDocSection = ({
   return (
     <div className={style.docSection}>
       <div className={style.docSectionHeader}>
-        <div className={style.docSectionTitle}>{field.label || "결재선"}</div>
+        <div className={style.docSectionTitle}>{field.label || t("approvalView.line")}</div>
         <span className={`${style.approvalBadge} ${statusClass}`}>
           {overallLabel(status)}
         </span>
@@ -110,21 +113,21 @@ const SheetApprovalDocSection = ({
           className={`${style.approvalReasonSection} ${style.noPrint} ${NO_PRINT_CLASS}`}
         >
           <label className={style.approvalReasonLabel} htmlFor={`approval-reason-${row._id}-${field._id}`}>
-            의견 (선택)
+            {t("approvalView.commentOptional")}
           </label>
           <input
             id={`approval-reason-${row._id}-${field._id}`}
             className={style.approvalReasonInput}
-            placeholder="승인·반려 사유"
+            placeholder={t("approvalView.reasonPlaceholder")}
             value={reason}
             onChange={(e) => onReasonChange(e.target.value)}
           />
           <div className={style.docSectionActions}>
             <Button type="ghost" onClick={onReject} disabled={actionsDisabled}>
-              반려
+              {t("approvalView.reject")}
             </Button>
             <Button onClick={onApprove} disabled={actionsDisabled}>
-              승인
+              {t("approvalView.approve")}
             </Button>
           </div>
           <ApprovalLineEditor
@@ -145,7 +148,7 @@ const SheetApprovalDocSection = ({
           className={`${style.approvalReasonSection} ${style.noPrint} ${NO_PRINT_CLASS}`}
         >
           <p className={style.approvalCancelHint}>
-            직전 승인을 취소하면 결재가 그 단계로 돌아갑니다.
+            {t("approvalView.cancelHint")}
           </p>
           <div className={style.docSectionActions}>
             <Button
@@ -153,7 +156,7 @@ const SheetApprovalDocSection = ({
               onClick={() => onCancel?.()}
               disabled={actionsDisabled}
             >
-              승인취소
+              {t("approvalView.cancelApproval")}
             </Button>
           </div>
         </div>

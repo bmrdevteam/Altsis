@@ -1,4 +1,7 @@
 import { Ref, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
+import { formatDateTimeWithWeekday } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
 import style from "./altBoard.module.scss";
@@ -75,16 +78,15 @@ type Props = {
 };
 
 const INBOX_CHIPS: {
-  key: TApprovalInboxFilter;
-  label: string;
+  key: Exclude<TApprovalInboxFilter, "all">;
   icon: string;
   tone: string;
 }[] = [
-  { key: "mine", label: "내 결재 대기", icon: "list_check", tone: "Approval" },
-  { key: "pending", label: "진행 중", icon: "time", tone: "Pending" },
-  { key: "approved", label: "최종 승인", icon: "user_check", tone: "Submitted" },
-  { key: "rejected", label: "반려", icon: "error", tone: "Closed" },
-  { key: "mineSubmitted", label: "내가 올린 건", icon: "profile", tone: "Optional" },
+  { key: "mine", icon: "list_check", tone: "Approval" },
+  { key: "pending", icon: "time", tone: "Pending" },
+  { key: "approved", icon: "user_check", tone: "Submitted" },
+  { key: "rejected", icon: "error", tone: "Closed" },
+  { key: "mineSubmitted", icon: "profile", tone: "Optional" },
 ];
 
 const CHIP_TONE_CLASS: Record<string, string> = {
@@ -96,39 +98,14 @@ const CHIP_TONE_CLASS: Record<string, string> = {
   Optional: bStyle.filterChipToneOptional,
 };
 
-const SORT_OPTIONS: { value: TApprovalListSort; label: string }[] = [
-  { value: "submittedDesc", label: "최근 제출순" },
-  { value: "waitingDesc", label: "오래 대기순" },
-  { value: "stepAsc", label: "단계순" },
-];
+const SORT_OPTIONS: TApprovalListSort[] = ["submittedDesc", "waitingDesc", "stepAsc"];
 
-const EMPTY_COPY: Record<TApprovalInboxFilter, string> = {
-  mine: "내 결재 대기가 없습니다.",
-  pending: "진행 중인 결재가 없습니다.",
-  approved: "최종 승인된 문서가 없습니다.",
-  rejected: "반려된 문서가 없습니다.",
-  mineSubmitted: "내가 올린 문서가 없습니다.",
-  all: "표시할 문서가 없습니다.",
-};
+const formatSubmittedAt = (iso?: string) => (iso ? formatDateTimeWithWeekday(iso) : "—");
 
-const formatSubmittedAt = (iso?: string) => {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-const statusLabel = (status: TApprovalListItem["status"]) => {
-  if (status === "approved") return "최종 승인";
-  if (status === "rejected") return "반려";
-  if (status === "pending") return "진행 중";
-  return "—";
-};
+const statusLabel = (status: TApprovalListItem["status"]) =>
+  status === "approved" || status === "rejected" || status === "pending"
+    ? i18n.t(`forms:approvalView.status.${status}`)
+    : "—";
 
 const statusBadgeClass = (status: TApprovalListItem["status"]) => {
   if (status === "approved") return style.badgeApproved;
@@ -158,6 +135,7 @@ const SheetApprovalView = ({
   canReuseDocument = false,
   onReuseDocument,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const [inboxFilter, setInboxFilter] =
     useState<TApprovalInboxFilter>("mine");
   const [listSort, setListSort] =
@@ -309,7 +287,7 @@ const SheetApprovalView = ({
   const handleSingleDecide = async (status: "approved" | "rejected") => {
     if (busy || !activeItem || !activeItem.isMyTurn) return;
     if (status === "rejected" && !popupReason.trim()) {
-      window.alert("반려 사유를 입력하세요.");
+      window.alert(t("approvalView.reasonRequired"));
       return;
     }
     setBusy(true);
@@ -333,13 +311,12 @@ const SheetApprovalView = ({
   const handleBulk = async (status: "approved" | "rejected") => {
     if (busy || selectedApprovableItems.length === 0) return;
     if (status === "rejected" && !bulkReason.trim()) {
-      window.alert("반려 사유를 입력하세요.");
+      window.alert(t("approvalView.reasonRequired"));
       return;
     }
-    const actionLabel = status === "approved" ? "승인" : "반려";
     if (
       !window.confirm(
-        `${selectedApprovableItems.length}건을 ${actionLabel}할까요?`
+        t(`approvalView.bulkConfirm.${status}`, { n: selectedApprovableItems.length })
       )
     ) {
       return;
@@ -359,13 +336,12 @@ const SheetApprovalView = ({
       setBulkReason("");
       await list.refresh();
       if (failed.length === 0) {
-        window.alert(`${succeeded.length}건을 ${actionLabel}했습니다.`);
+        window.alert(t(`approvalView.bulkDone.${status}`, { n: succeeded.length }));
         return;
       }
       window.alert(
-        `${succeeded.length}건 성공, ${failed.length}건 실패${
-          failed[0]?.message ? `\n${failed[0].message}` : ""
-        }`
+        t("approvalView.bulkPartial", { ok: succeeded.length, fail: failed.length }) +
+          (failed[0]?.message ? `\n${failed[0].message}` : "")
       );
     } finally {
       setBusy(false);
@@ -452,7 +428,7 @@ const SheetApprovalView = ({
     return <>{display}</>;
   };
 
-  const emptyMessage = EMPTY_COPY[inboxFilter];
+  const emptyMessage = t(`approvalView.empty.${inboxFilter}`);
   const isReadonlyPopup = !!popupItem && !popupItem.isMyTurn;
 
   return (
@@ -468,7 +444,7 @@ const SheetApprovalView = ({
           <div
             className={bStyle.filterChipRow}
             role="radiogroup"
-            aria-label="결재 상태"
+            aria-label={t("approvalView.statusAria")}
           >
             <button
               type="button"
@@ -481,7 +457,7 @@ const SheetApprovalView = ({
               <span className={bStyle.filterChipIcon} aria-hidden>
                 <Svg type="list" width="12px" height="12px" />
               </span>
-              전체 {counts.all}
+              {t("approvalView.chip.all", { n: counts.all })}
             </button>
             {INBOX_CHIPS.map((chip) => {
               const count = counts[chip.key];
@@ -499,13 +475,13 @@ const SheetApprovalView = ({
                   <span className={bStyle.filterChipIcon} aria-hidden>
                     <Svg type={chip.icon} width="12px" height="12px" />
                   </span>
-                  {chip.label} {count}
+                  {t(`approvalView.chip.${chip.key}`)} {count}
                 </button>
               );
             })}
           </div>
           <label className={style.sheetSortLabel} htmlFor="approval-list-sort">
-            정렬
+            {t("approvalView.sort.label")}
             <select
               id="approval-list-sort"
               className={style.sheetSortSelect}
@@ -515,8 +491,8 @@ const SheetApprovalView = ({
               }
             >
               {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                <option key={opt} value={opt}>
+                  {t(`approvalView.sort.${opt}`)}
                 </option>
               ))}
             </select>
@@ -527,24 +503,24 @@ const SheetApprovalView = ({
           <div
             className={`${style.sheetApprovalBulkBar} ${style.noPrint} ${NO_PRINT_CLASS}`}
             role="region"
-            aria-label="일괄 결재"
+            aria-label={t("approvalView.bulkAria")}
           >
             <span className={style.sheetApprovalBulkCount}>
-              {selectedItems.length}건 선택
+              {t("approvalView.selected", { n: selectedItems.length })}
               {selectedApprovableItems.length > 0 &&
               selectedApprovableItems.length !== selectedItems.length
-                ? ` · 승인 가능 ${selectedApprovableItems.length}건`
+                ? t("approvalView.approvable", { n: selectedApprovableItems.length })
                 : ""}
             </span>
             {selectedApprovableItems.length > 0 && (
               <>
                 <input
                   className={style.approvalReasonInput}
-                  placeholder="의견 (반려 시 필수)"
+                  placeholder={t("approvalView.bulkReason")}
                   value={bulkReason}
                   onChange={(e) => setBulkReason(e.target.value)}
                   disabled={busy}
-                  aria-label="일괄 결재 의견"
+                  aria-label={t("approvalView.bulkReasonAria")}
                 />
                 <div className={style.sheetApprovalBulkActions}>
                   <Button
@@ -553,14 +529,14 @@ const SheetApprovalView = ({
                     disabled={busy}
                     onClick={() => handleBulk("rejected")}
                   >
-                    일괄 반려
+                    {t("approvalView.bulkReject")}
                   </Button>
                   <Button
                     className={style.sheetApprovalBulkButton}
                     disabled={busy}
                     onClick={() => handleBulk("approved")}
                   >
-                    일괄 승인
+                    {t("approvalView.bulkApprove")}
                   </Button>
                 </div>
               </>
@@ -570,16 +546,16 @@ const SheetApprovalView = ({
 
         {list.loading && visibleItems.length === 0 ? (
           <div className={style.sheetEmpty} role="status">
-            로딩 중...
+            {t("approvalView.loading")}
           </div>
         ) : stats?.totalRowCount === 0 ? (
-          <div className={style.sheetEmpty}>아직 응답이 없습니다.</div>
+          <div className={style.sheetEmpty}>{t("approvalView.noResponses")}</div>
         ) : visibleItems.length === 0 ? (
           <div className={style.sheetEmpty}>
             <p className={style.sheetApprovalEmptyCopy}>{emptyMessage}</p>
             {inboxFilter === "mine" && counts.all > 0 && (
               <Button type="ghost" onClick={() => setInboxFilter("all")}>
-                전체 보기
+                {t("approvalView.showAll")}
               </Button>
             )}
           </div>
@@ -587,7 +563,7 @@ const SheetApprovalView = ({
           <div className={style.sheetTableWrap}>
             <table
               className={`${style.sheetTable} ${style.sheetApprovalTable}`}
-              aria-label="결재 목록"
+              aria-label={t("approvalView.listAria")}
             >
               <thead>
                 <tr>
@@ -597,15 +573,15 @@ const SheetApprovalView = ({
                       checked={allVisibleChecked}
                       disabled={visibleItems.length === 0}
                       onChange={toggleSelectAll}
-                      aria-label="목록 전체 선택"
+                      aria-label={t("approvalView.selectAllAria")}
                     />
                   </th>
-                  <th>상태</th>
-                  <th>문서 제목</th>
-                  <th>기안자</th>
-                  <th>현재 단계</th>
-                  <th>대기</th>
-                  <th>제출일시</th>
+                  <th>{t("approvalView.col.status")}</th>
+                  <th>{t("approvalView.col.title")}</th>
+                  <th>{t("approvalView.col.drafter")}</th>
+                  <th>{t("approvalView.col.step")}</th>
+                  <th>{t("approvalView.col.waiting")}</th>
+                  <th>{t("approvalView.col.submittedAt")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -618,7 +594,7 @@ const SheetApprovalView = ({
                       className={`${style.sheetApprovalRow} ${
                         item.isMyTurn ? style.sheetApprovalRowMine : ""
                       }`}
-                      title="결재 화면 열기"
+                      title={t("approvalView.open")}
                       onClick={() => openItem(item)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
@@ -637,7 +613,7 @@ const SheetApprovalView = ({
                           checked={checked}
                           disabled={busy}
                           onChange={() => toggleSelect(item)}
-                          aria-label={`${item.title} 선택`}
+                          aria-label={t("approvalView.selectAria", { title: item.title })}
                         />
                       </td>
                       <td>
@@ -657,8 +633,8 @@ const SheetApprovalView = ({
                           {item.attachmentCount > 0 ? (
                             <span
                               className={style.sheetApprovalAttachMark}
-                              title={`첨부 ${item.attachmentCount}개`}
-                              aria-label={`첨부 ${item.attachmentCount}개`}
+                              title={t("approvalView.attachments", { n: item.attachmentCount })}
+                              aria-label={t("approvalView.attachments", { n: item.attachmentCount })}
                               role="img"
                             >
                               <span aria-hidden>
@@ -708,8 +684,8 @@ const SheetApprovalView = ({
                   onClick={() => list.loadMore()}
                 >
                   {list.loadingMore
-                    ? "불러오는 중..."
-                    : `더 보기 (${visibleItems.length} / ${list.total})`}
+                    ? t("approvalView.loadingMore")
+                    : t("approvalView.more", { shown: visibleItems.length, total: list.total })}
                 </Button>
               </div>
             )}
@@ -719,10 +695,10 @@ const SheetApprovalView = ({
 
       {activeRowId && (
         <Popup
-          title={`${form.title || "결재"} · ${
+          title={`${form.title || t("approvalView.fallbackForm")} · ${
             !popupItem || isReadonlyPopup
-              ? "승인 진행"
-              : popupItem.stepLabel || "승인"
+              ? t("approvalView.progress")
+              : popupItem.stepLabel || t("approvalView.approve")
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActiveRowId(null);
@@ -744,7 +720,7 @@ const SheetApprovalView = ({
                     if (prev) openItem(prev);
                   }}
                 >
-                  이전
+                  {t("approvalView.prev")}
                 </Button>
                 <Button
                   type="ghost"
@@ -758,7 +734,7 @@ const SheetApprovalView = ({
                     if (next) openItem(next);
                   }}
                 >
-                  다음
+                  {t("approvalView.next")}
                 </Button>
               </div>
               <div className={style.sheetApprovalPopupActions}>
@@ -767,9 +743,9 @@ const SheetApprovalView = ({
                     type="ghost"
                     disabled={busy}
                     onClick={() => onReuseDocument(activeItem.row)}
-                    ariaLabel="이 내용으로 새로 작성"
+                    ariaLabel={t("renderer.action.reuse")}
                   >
-                    재사용
+                    {t("renderer.action.reuseShort")}
                   </Button>
                 )}
                 {activeItem &&
@@ -780,7 +756,7 @@ const SheetApprovalView = ({
                       disabled={busy}
                       onClick={() => onEditRow(activeItem.row)}
                     >
-                      수정
+                      {t("approvalView.edit")}
                     </Button>
                   )}
                 <Button
@@ -788,7 +764,7 @@ const SheetApprovalView = ({
                   disabled={busy}
                   onClick={() => setActiveRowId(null)}
                 >
-                  닫기
+                  {t("approvalView.close")}
                 </Button>
               </div>
             </div>
@@ -797,19 +773,19 @@ const SheetApprovalView = ({
           <div className={style.approvalPopupBody}>
             {!activeItem ? (
               <div className={style.sheetEmpty} role="status">
-                문서를 불러오는 중...
+                {t("approvalView.docLoading")}
               </div>
             ) : (
             <div className={style.rendererBody}>
               <div className={style.readonlyBanner}>
                 <div className={style.readonlyBannerText}>
                   <strong>
-                    {activeItem.respondentName || "제출자"}
+                    {activeItem.respondentName || t("approvalView.submitter")}
                     {activeItem.respondentId
                       ? ` (${activeItem.respondentId})`
                       : ""}
                   </strong>
-                  <span>제출일: {formatSubmittedAt(activeItem.submittedAt)}</span>
+                  <span>{t("approvalView.submittedAt", { time: formatSubmittedAt(activeItem.submittedAt) })}</span>
                 </div>
               </div>
 

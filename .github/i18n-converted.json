@@ -28,7 +28,11 @@
     "frontend/src/pages/boards/popup/BoardCreate.tsx",
     "frontend/src/pages/boards/popup/BoardDuplicateFlow.tsx",
     "frontend/src/pages/boards/PostCreate.tsx",
-    "frontend/src/pages/boards/PostPid.tsx"
+    "frontend/src/pages/boards/PostPid.tsx",
+    "frontend/src/pages/boards/altBoard/SheetApprovalListView.tsx",
+    "frontend/src/pages/boards/altBoard/PendingApprovalsPanel.tsx",
+    "frontend/src/pages/boards/altBoard/SheetApprovalDocSection.tsx",
+    "frontend/src/pages/boards/altBoard/ApprovalLineEditor.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -113,6 +117,11 @@
       "[첨부데이터]",
       "총점",
       "평가상태"
+    ],
+    "낱말을 끼워 만들던 문장을 경우마다 온전한 문장으로 나눔(forms:approvalView.bulkConfirm/bulkDone/bulkPartial) — 화면 글자는 같음": [
+      "{{}}건을 {{}}할까요?",
+      "{{}}건을 {{}}했습니다.",
+      "{{}}건 성공, {{}}건 실패${ failed[0]?.message ?"
     ]
   }
 }

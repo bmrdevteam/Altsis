@@ -666,5 +666,113 @@
       "deleting": "Deleting",
       "delete": "Delete chat"
     }
+  },
+  "approvalView": {
+    "chip": {
+      "mine": "Awaiting me",
+      "pending": "In progress",
+      "approved": "Fully approved",
+      "rejected": "Rejected",
+      "mineSubmitted": "Submitted by me",
+      "all": "All {{n}}"
+    },
+    "sort": {
+      "submittedDesc": "Newest first",
+      "waitingDesc": "Longest waiting",
+      "stepAsc": "By step",
+      "label": "Sort"
+    },
+    "empty": {
+      "mine": "Nothing awaiting your approval.",
+      "pending": "No approvals in progress.",
+      "approved": "No fully approved documents.",
+      "rejected": "No rejected documents.",
+      "mineSubmitted": "No documents submitted by you.",
+      "all": "No documents to show."
+    },
+    "status": {
+      "approved": "Fully approved",
+      "rejected": "Rejected",
+      "pending": "In progress",
+      "inProgress": "Approval in progress"
+    },
+    "reasonRequired": "Enter a reason for rejecting.",
+    "bulkConfirm": {
+      "approved": "Approve {{n}} documents?",
+      "rejected": "Reject {{n}} documents?"
+    },
+    "bulkDone": {
+      "approved": "Approved {{n}} documents.",
+      "rejected": "Rejected {{n}} documents."
+    },
+    "bulkPartial": "{{ok}} succeeded, {{fail}} failed",
+    "statusAria": "Approval status",
+    "bulkAria": "Bulk approval",
+    "selected": "{{n}} selected",
+    "approvable": " · {{n}} can be approved",
+    "bulkReason": "Comment (required to reject)",
+    "bulkReasonAria": "Bulk approval comment",
+    "bulkReject": "Reject all",
+    "bulkApprove": "Approve all",
+    "loading": "Loading...",
+    "noResponses": "No responses yet.",
+    "showAll": "Show all",
+    "listAria": "Approval list",
+    "selectAllAria": "Select the whole list",
+    "col": {
+      "status": "Status",
+      "title": "Document",
+      "drafter": "Submitted by",
+      "step": "Current step",
+      "waiting": "Waiting",
+      "submittedAt": "Submitted"
+    },
+    "open": "Open approval",
+    "selectAria": "Select {{title}}",
+    "attachments": "{{n}} attachments",
+    "loadingMore": "Loading...",
+    "more": "More ({{shown}} / {{total}})",
+    "popupTitle": "{{form}} · {{step}}",
+    "fallbackForm": "Approval",
+    "progress": "Approval progress",
+    "approve": "Approve",
+    "reject": "Reject",
+    "prev": "Previous",
+    "next": "Next",
+    "edit": "Edit",
+    "close": "Close",
+    "docLoading": "Loading document...",
+    "submitter": "Submitter",
+    "submittedAt": "Submitted: {{time}}",
+    "yes": "Yes",
+    "no": "No",
+    "todo": "To-do",
+    "review": "Review approval",
+    "progressCheck": "Check approval progress",
+    "waitingStep": "Waiting: {{step}}",
+    "mineProgress": "Approval progress of a response you submitted.",
+    "currentApprover": "Current approver: {{name}}",
+    "comment": "Comment",
+    "commentPlaceholder": "Enter a comment",
+    "line": "Approval line",
+    "skipped": "Approval skipped",
+    "commentOptional": "Comment (optional)",
+    "reasonPlaceholder": "Reason for approving or rejecting",
+    "cancelHint": "Cancelling the last approval returns the approval to that step.",
+    "cancelApproval": "Cancel approval",
+    "editor": {
+      "title": "Edit the next approval line",
+      "hint": "You can change only the steps after yours. Approvers set by the form cannot be removed.",
+      "none": "There is no next step. Approving now completes the approval.",
+      "step": "Step {{n}}",
+      "fixed": "Fixed",
+      "upAria": "Move step {{n}} up",
+      "downAria": "Move step {{n}} down",
+      "removeAria": "Remove {{name}}",
+      "addPlaceholder": "Name or ID of approver to add",
+      "addAria": "Search approver to add",
+      "cancel": "Cancel",
+      "save": "Save approval line"
+    }
   }
 }

@@ -666,5 +666,113 @@
       "deleting": "삭제 중",
       "delete": "대화 삭제"
     }
+  },
+  "approvalView": {
+    "chip": {
+      "mine": "내 결재 대기",
+      "pending": "진행 중",
+      "approved": "최종 승인",
+      "rejected": "반려",
+      "mineSubmitted": "내가 올린 건",
+      "all": "전체 {{n}}"
+    },
+    "sort": {
+      "submittedDesc": "최근 제출순",
+      "waitingDesc": "오래 대기순",
+      "stepAsc": "단계순",
+      "label": "정렬"
+    },
+    "empty": {
+      "mine": "내 결재 대기가 없습니다.",
+      "pending": "진행 중인 결재가 없습니다.",
+      "approved": "최종 승인된 문서가 없습니다.",
+      "rejected": "반려된 문서가 없습니다.",
+      "mineSubmitted": "내가 올린 문서가 없습니다.",
+      "all": "표시할 문서가 없습니다."
+    },
+    "status": {
+      "approved": "최종 승인",
+      "rejected": "반려",
+      "pending": "진행 중",
+      "inProgress": "결재 진행 중"
+    },
+    "reasonRequired": "반려 사유를 입력하세요.",
+    "bulkConfirm": {
+      "approved": "{{n}}건을 승인할까요?",
+      "rejected": "{{n}}건을 반려할까요?"
+    },
+    "bulkDone": {
+      "approved": "{{n}}건을 승인했습니다.",
+      "rejected": "{{n}}건을 반려했습니다."
+    },
+    "bulkPartial": "{{ok}}건 성공, {{fail}}건 실패",
+    "statusAria": "결재 상태",
+    "bulkAria": "일괄 결재",
+    "selected": "{{n}}건 선택",
+    "approvable": " · 승인 가능 {{n}}건",
+    "bulkReason": "의견 (반려 시 필수)",
+    "bulkReasonAria": "일괄 결재 의견",
+    "bulkReject": "일괄 반려",
+    "bulkApprove": "일괄 승인",
+    "loading": "로딩 중...",
+    "noResponses": "아직 응답이 없습니다.",
+    "showAll": "전체 보기",
+    "listAria": "결재 목록",
+    "selectAllAria": "목록 전체 선택",
+    "col": {
+      "status": "상태",
+      "title": "문서 제목",
+      "drafter": "기안자",
+      "step": "현재 단계",
+      "waiting": "대기",
+      "submittedAt": "제출일시"
+    },
+    "open": "결재 화면 열기",
+    "selectAria": "{{title}} 선택",
+    "attachments": "첨부 {{n}}개",
+    "loadingMore": "불러오는 중...",
+    "more": "더 보기 ({{shown}} / {{total}})",
+    "popupTitle": "{{form}} · {{step}}",
+    "fallbackForm": "결재",
+    "progress": "승인 진행",
+    "approve": "승인",
+    "reject": "반려",
+    "prev": "이전",
+    "next": "다음",
+    "edit": "수정",
+    "close": "닫기",
+    "docLoading": "문서를 불러오는 중...",
+    "submitter": "제출자",
+    "submittedAt": "제출일: {{time}}",
+    "yes": "예",
+    "no": "아니오",
+    "todo": "할 일",
+    "review": "결재 검토하기",
+    "progressCheck": "승인 진행 확인",
+    "waitingStep": "{{step}} 대기",
+    "mineProgress": "내가 제출한 응답의 승인 진행 상황입니다.",
+    "currentApprover": "현재 승인자: {{name}}",
+    "comment": "의견",
+    "commentPlaceholder": "의견을 입력하세요",
+    "line": "결재선",
+    "skipped": "결재 생략",
+    "commentOptional": "의견 (선택)",
+    "reasonPlaceholder": "승인·반려 사유",
+    "cancelHint": "직전 승인을 취소하면 결재가 그 단계로 돌아갑니다.",
+    "cancelApproval": "승인취소",
+    "editor": {
+      "title": "다음 결재라인 수정",
+      "hint": "내 다음 단계만 바꿀 수 있습니다. 양식에서 정한 승인자는 뺄 수 없습니다.",
+      "none": "다음 단계가 없습니다. 지금 승인하면 결재가 끝납니다.",
+      "step": "{{n}}단계",
+      "fixed": "고정",
+      "upAria": "{{n}}단계 위로",
+      "downAria": "{{n}}단계 아래로",
+      "removeAria": "{{name}} 빼기",
+      "addPlaceholder": "추가할 승인자 이름 또는 아이디",
+      "addAria": "추가할 승인자 검색",
+      "cancel": "취소",
+      "save": "결재라인 저장"
+    }
   }
 }
