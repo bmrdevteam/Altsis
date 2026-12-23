@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -43,6 +44,7 @@ const ApprovalLineEditor = ({
   disabled = false,
   onSaved,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const { AltSheetRowAPI, AltFormAPI, BoardAPI } = useAPIv2();
   const [draft, setDraft] = useState<TLineEditDraftStep[] | null>(null);
   const [candidates, setCandidates] = useState<TApprovalApprover[]>([]);
@@ -109,7 +111,7 @@ const ApprovalLineEditor = ({
           onClick={startEdit}
           disabled={disabled || busy}
         >
-          다음 결재라인 수정
+          {t("approvalView.editor.title")}
         </Button>
       </div>
     );
@@ -119,29 +121,29 @@ const ApprovalLineEditor = ({
   return (
     <div className={`${style.approvalLineEditor} ${NO_PRINT_CLASS}`}>
       <p className={style.approvalCancelHint}>
-        내 다음 단계만 바꿀 수 있습니다. 양식에서 정한 승인자는 뺄 수 없습니다.
+        {t("approvalView.editor.hint")}
       </p>
       {draft.length === 0 ? (
         <p className={style.approvalLineEditorEmpty}>
-          다음 단계가 없습니다. 지금 승인하면 결재가 끝납니다.
+          {t("approvalView.editor.none")}
         </p>
       ) : (
         <ol className={style.approvalLineEditorList}>
           {draft.map((step, i) => (
             <li key={step.key} className={style.approvalLineEditorItem}>
               <span className={style.approvalLineEditorOrder}>
-                {position + i}단계
+                {t("approvalView.editor.step", { n: position + i })}
               </span>
               <span className={style.approvalLineEditorName}>
                 {formatApproverLabel(step.approver)}
                 {step.fixed && (
-                  <span className={style.approvalLineEditorFixed}>고정</span>
+                  <span className={style.approvalLineEditorFixed}>{t("approvalView.editor.fixed")}</span>
                 )}
               </span>
               <button
                 type="button"
                 className={style.approvalLineEditorBtn}
-                aria-label={`${position + i}단계 위로`}
+                aria-label={t("approvalView.editor.upAria", { n: position + i })}
                 disabled={busy || !canMoveDraftStep(draft, i, -1)}
                 onClick={() => setDraft(moveDraftStep(draft, i, -1))}
               >
@@ -150,7 +152,7 @@ const ApprovalLineEditor = ({
               <button
                 type="button"
                 className={style.approvalLineEditorBtn}
-                aria-label={`${position + i}단계 아래로`}
+                aria-label={t("approvalView.editor.downAria", { n: position + i })}
                 disabled={busy || !canMoveDraftStep(draft, i, 1)}
                 onClick={() => setDraft(moveDraftStep(draft, i, 1))}
               >
@@ -159,7 +161,7 @@ const ApprovalLineEditor = ({
               <button
                 type="button"
                 className={style.approvalLineEditorBtn}
-                aria-label={`${step.approver?.userName || ""} 빼기`}
+                aria-label={t("approvalView.editor.removeAria", { name: step.approver?.userName || "" })}
                 disabled={busy || step.fixed}
                 onClick={() => setDraft(removeDraftStep(draft, i))}
               >
@@ -173,8 +175,8 @@ const ApprovalLineEditor = ({
         candidates={candidates}
         excludeIds={takenIds}
         disabled={busy}
-        placeholder="추가할 승인자 이름 또는 아이디"
-        ariaLabel="추가할 승인자 검색"
+        placeholder={t("approvalView.editor.addPlaceholder")}
+        ariaLabel={t("approvalView.editor.addAria")}
         onPick={(user) => {
           addedCount.current += 1;
           setDraft(addDraftStep(draft, user, `added-${addedCount.current}`));
@@ -182,10 +184,10 @@ const ApprovalLineEditor = ({
       />
       <div className={style.docSectionActions}>
         <Button type="ghost" onClick={() => setDraft(null)} disabled={busy}>
-          취소
+          {t("approvalView.editor.cancel")}
         </Button>
         <Button onClick={save} disabled={busy}>
-          결재라인 저장
+          {t("approvalView.editor.save")}
         </Button>
       </div>
     </div>
