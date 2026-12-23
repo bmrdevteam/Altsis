@@ -3,6 +3,7 @@
  * (오른쪽에서 문서를 읽거나 쓰는 동안에도 다른 문서로 바로 옮겨 갈 수 있게)
  */
 
+import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import { TPost } from "types/post";
 import { TDocsViewCounts, TDocsViewFilter } from "./DocsListFilterBar";
@@ -13,16 +14,11 @@ import style from "./docsSplit.module.scss";
 /** 알약 색은 휴대폰 문서 목록(DocsListFilterBar)·활동 목록과 같은 색을 쓴다 */
 const FILTER_CHIPS: {
   value: Exclude<TDocsViewFilter, "">;
-  label: string;
   toneClass: string;
 }[] = [
-  {
-    value: "unread",
-    label: "안 읽음",
-    toneClass: bStyle.filterChipToneApproval,
-  },
-  { value: "pinned", label: "공지", toneClass: bStyle.filterChipToneOptional },
-  { value: "draft", label: "비공개", toneClass: bStyle.filterChipToneDraft },
+  { value: "unread", toneClass: bStyle.filterChipToneApproval },
+  { value: "pinned", toneClass: bStyle.filterChipToneOptional },
+  { value: "draft", toneClass: bStyle.filterChipToneDraft },
 ];
 
 type Props = {
@@ -65,28 +61,29 @@ const DocsSidebar = ({
   collapsed,
   onToggleCollapsed,
 }: Props) => {
+  const { t } = useTranslation("boards");
   if (collapsed) {
     return (
-      <aside className={style.rail} aria-label="문서 목록 (접힘)">
+      <aside className={style.rail} aria-label={t("docs.listCollapsedAria")}>
         <button
           type="button"
           className={style.iconBtn}
-          title="문서 목록 펴기"
-          aria-label="문서 목록 펴기"
+          title={t("docs.expand")}
+          aria-label={t("docs.expand")}
           aria-expanded={false}
           onClick={onToggleCollapsed}
         >
           <Svg type="chevronRight" width="18px" height="18px" />
         </button>
-        <span className={style.railCount} title={`문서 ${totalCount}개`}>
+        <span className={style.railCount} title={t("docs.countTitle", { count: totalCount })}>
           {totalCount}
         </span>
         {canWrite && (
           <button
             type="button"
             className={`${style.iconBtn} ${style.iconBtnPrimary}`}
-            title="새 문서"
-            aria-label="새 문서"
+            title={t("docs.new")}
+            aria-label={t("docs.new")}
             onClick={onNew}
           >
             <Svg type="plus" width="18px" height="18px" />
@@ -101,21 +98,21 @@ const DocsSidebar = ({
   );
 
   return (
-    <aside className={style.sidebar} aria-label="문서 목록">
+    <aside className={style.sidebar} aria-label={t("docs.listAria")}>
       <div className={style.sidebarHead}>
         <div className={style.sidebarTitleWrap}>
           <button
             type="button"
             className={style.collapseBtn}
-            title="문서 목록 접기"
-            aria-label="문서 목록 접기"
+            title={t("docs.collapse")}
+            aria-label={t("docs.collapse")}
             aria-expanded
             onClick={onToggleCollapsed}
           >
             <Svg type="chevronLeft" width="18px" height="18px" />
           </button>
           <h3 className={style.sidebarTitle}>
-            문서 <span className={style.sidebarCount}>{totalCount}</span>
+            {t("docs.title")} <span className={style.sidebarCount}>{totalCount}</span>
           </h3>
         </div>
         {canWrite && (
@@ -123,14 +120,15 @@ const DocsSidebar = ({
             <button
               type="button"
               className={style.iconBtn}
-              title="마크다운 파일로 문서 만들기 (.md)"
-              aria-label="마크다운 파일로 문서 만들기"
+              title={t("docs.importMd")}
+              aria-label={t("docs.importMdAria")}
               onClick={onImportMarkdown}
             >
               <Svg type="upload" width="18px" height="18px" />
             </button>
             <button type="button" className={style.primaryBtn} onClick={onNew}>
-              <Svg type="plus" width="16px" height="16px" />새 문서
+              <Svg type="plus" width="16px" height="16px" />
+              {t("docs.new")}
             </button>
           </div>
         )}
@@ -140,15 +138,15 @@ const DocsSidebar = ({
         <Svg type="search" width="16px" height="16px" />
         <input
           type="search"
-          placeholder="제목, 작성자 검색"
+          placeholder={t("docs.searchShort")}
           value={keyword}
           onChange={(e) => onKeywordChange(e.target.value)}
-          aria-label="문서 검색"
+          aria-label={t("docs.searchAria")}
         />
       </label>
 
       {visibleChips.length > 0 && (
-        <div className={style.chips} role="radiogroup" aria-label="문서 보기">
+        <div className={style.chips} role="radiogroup" aria-label={t("docs.viewAria")}>
           <button
             type="button"
             className={`${bStyle.filterChip} ${bStyle.filterChipToneAll} ${
@@ -157,7 +155,7 @@ const DocsSidebar = ({
             aria-pressed={filter === ""}
             onClick={() => onFilterChange("")}
           >
-            전체
+            {t("docs.all")}
           </button>
           {visibleChips.map((chip) => (
             <button
@@ -171,7 +169,7 @@ const DocsSidebar = ({
                 onFilterChange(filter === chip.value ? "" : chip.value)
               }
             >
-              {chip.label} {counts[chip.value]}
+              {t(`docs.chip.${chip.value}`)} {counts[chip.value]}
             </button>
           ))}
         </div>
@@ -185,9 +183,9 @@ const DocsSidebar = ({
             </span>
             <span className={style.itemText}>
               <span className={`${style.itemTitle} ${style.itemTitleEmpty}`}>
-                제목 없음
+                {t("docs.untitled")}
               </span>
-              <span className={style.itemMeta}>작성 중 · 비공개</span>
+              <span className={style.itemMeta}>{t("docs.composingMeta")}</span>
             </span>
           </div>
         )}
@@ -215,26 +213,28 @@ const DocsSidebar = ({
               </span>
               <span className={style.itemText}>
                 <span className={style.itemTitle}>
-                  {post.title || "제목 없음"}
-                  {post.isPinned && <span className={style.tagPin}>공지</span>}
+                  {post.title || t("docs.untitled")}
+                  {post.isPinned && (
+                    <span className={style.tagPin}>{t("docs.chip.pinned")}</span>
+                  )}
                   {post.isDraft && (
-                    <span className={style.tagDraft}>비공개</span>
+                    <span className={style.tagDraft}>{t("docs.chip.draft")}</span>
                   )}
                 </span>
                 <span className={style.itemMeta}>
                   {selected && editing
-                    ? "수정 중"
+                    ? t("docs.editing")
                     : [
                         post.authorName,
                         formatShortDate(post.createdAt),
-                        `읽기: ${formatPermissionRead(post)}`,
+                        t("docs.readBy", { who: formatPermissionRead(post) }),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                 </span>
               </span>
               {post.isUnread && (
-                <span className={style.unreadDot} aria-label="안 읽음" />
+                <span className={style.unreadDot} aria-label={t("docs.chip.unread")} />
               )}
             </button>
           );
@@ -242,8 +242,8 @@ const DocsSidebar = ({
         {posts.length === 0 && !composingNew && (
           <p className={style.listEmpty}>
             {totalCount === 0
-              ? "아직 작성된 문서가 없습니다."
-              : "조건에 맞는 문서가 없습니다."}
+              ? t("docs.empty")
+              : t("docs.emptyFiltered")}
           </p>
         )}
       </div>

@@ -31,3 +31,10 @@ export const boardActivitySnapshot = (
   isPartial: forms.length > 20,
   totalCount: forms.length,
 });
+
+/** 문서 탭 목록의 화면 이름. 수업에 끼운 문서 탭은 「수업명 · 문서」(#708). */
+export const docsAlterLabel = (
+  boardName: string | undefined,
+  inCourse: boolean
+): string =>
+  boardName ? `${inCourse ? "" : "보드 · "}${boardName} · 문서` : "보드 문서";

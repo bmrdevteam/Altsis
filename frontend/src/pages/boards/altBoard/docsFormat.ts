@@ -1,40 +1,29 @@
+import i18n from "i18n";
 import { TPost } from "types/post";
 
 /** 문서의 읽기 대상을 짧은 글로 (목록 줄·보기 화면에서 같이 쓴다) */
 export const formatPermissionRead = (post: TPost): string => {
   if (post.permissionRead?.users && post.permissionRead.users.length > 0) {
-    return `지정(${post.permissionRead.users.length}명)`;
+    return i18n.t("boards:docs.perm.selectedCount", {
+      count: post.permissionRead.users.length,
+    });
   }
   if (post.targetAudience) {
     switch (post.targetAudience.type) {
       case "manager":
-        return "관리자";
       case "teacher":
-        return "교사";
       case "student":
-        return "학생";
       case "custom":
-        return "지정";
+        return i18n.t(`boards:docs.perm.${post.targetAudience.type}`);
       default:
-        return "전체";
+        return i18n.t("boards:docs.perm.all");
     }
   }
-  return "전체";
+  return i18n.t("boards:docs.perm.all");
 };
 
-export const formatDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-
-/** 목록 칸처럼 좁은 곳에 쓰는 짧은 날짜 (예: 12. 08.) */
-export const formatShortDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("ko-KR", {
-    month: "2-digit",
-    day: "2-digit",
-  });
+// 날짜는 화면 언어에 맞춰 적는다(i18n/format.ts). 쓰던 곳이 그대로 가져가게 여기서 다시 내보낸다.
+export { formatDate, formatShortDate } from "i18n/format";
 
 /** 제목 비교용: 꾸밈 표시(굵게·링크·태그)와 공백 차이를 없앤 글만 남긴다 */
 const plainHeadingText = (text: string): string =>

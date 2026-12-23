@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -7,6 +8,7 @@ import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
 import { isSchoolManager } from "utils/schoolManager";
 import { useDocsViewHistory } from "./useDocsViewHistory";
+import { docsAlterLabel } from "./boardAlterContext";
 
 import style from "./altBoard.module.scss";
 import Svg from "assets/svg/Svg";
@@ -63,9 +65,8 @@ const useWideEnough = () => {
 
 const LIST_COLLAPSED_KEY = "docsListCollapsed";
 
-const LEAVE_COMPOSE_MESSAGE = "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?";
-
 const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Props) => {
+  const { t } = useTranslation("boards");
   const { currentUser } = useAuth();
   const { PostAPI } = useAPIv2();
 
@@ -126,7 +127,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   useRegisterAlterSnapshot({
     enabled: alterActive && !!board._id && panel.kind !== "view",
     pageType: "board",
-    label: board.name ? `${inCourse ? "" : "보드 · "}${board.name} · 문서` : "보드 문서",
+    label: docsAlterLabel(board.name, !!inCourse),
     boardId: board._id,
     boardName: board.name,
     getChatSnapshot: () => docsChatSnapshot(board.name, posts, { inCourse: !!inCourse, blog: contentViewMode === "blog" }),
@@ -247,7 +248,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${post.title || "문서"}.md`;
+      a.download = `${post.title || t("docs.untitledFile")}.md`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -308,7 +309,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   };
 
   const leaveComposeOk = () =>
-    panel.kind !== "compose" || window.confirm(LEAVE_COMPOSE_MESSAGE);
+    panel.kind !== "compose" || window.confirm(t("docs.leaveCompose"));
 
   if (splitMode) {
     if (isLoading) return null;
@@ -397,10 +398,10 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           </span>
           <strong>
             {posts.length > 0
-              ? "왼쪽에서 문서를 고르세요"
-              : "아직 작성된 문서가 없습니다"}
+              ? t("docs.pickOne")
+              : t("docs.noneYet")}
           </strong>
-          {canWrite() && <span>새 문서는 왼쪽 위 ‘새 문서’로 만들어요.</span>}
+          {canWrite() && <span>{t("docs.newHint")}</span>}
         </div>
       );
     }
@@ -472,22 +473,18 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const pinnedCount = displayPosts.filter((p) => p.isPinned).length;
 
   const emptyMessage =
-    posts.length === 0
-      ? "아직 작성된 문서가 없습니다."
-      : hasDocFilters
-        ? "조건에 맞는 문서가 없습니다."
-        : "아직 작성된 문서가 없습니다.";
+    posts.length > 0 && hasDocFilters ? t("docs.emptyFiltered") : t("docs.empty");
 
   const docsHeader = (
     <div className={style.formSectionHeaderStatic}>
       <div className={style.formSectionHeaderMain}>
-        <h3 className={style.formSectionTitle}>문서</h3>
+        <h3 className={style.formSectionTitle}>{t("docs.title")}</h3>
         <span className={style.formSectionCount}>{displayPosts.length}</span>
       </div>
       <div className={style.formSectionStats}>
         {pinnedCount > 0 && (
           <span>
-            공지 <strong>{pinnedCount}</strong>
+            {t("docs.pinnedStat")} <strong>{pinnedCount}</strong>
           </span>
         )}
       </div>
@@ -505,17 +502,17 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             <button
               type="button"
               className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-              title="새 문서"
-              aria-label="새 문서"
+              title={t("docs.new")}
+              aria-label={t("docs.new")}
               onClick={() => setPanel({ kind: "compose" })}
             >
               <Svg type="plus" width="20px" height="20px" />
-              <span className={style.modernOnly}>새 문서</span>
+              <span className={style.modernOnly}>{t("docs.new")}</span>
             </button>
             <button
               type="button"
               className={style.formCardIconBtn}
-              title="마크다운 파일로 문서 만들기 (.md)"
+              title={t("docs.importMd")}
               onClick={() => mdFileInputRef.current?.click()}
             >
               <Svg type="upload" width="20px" height="20px" />
@@ -547,7 +544,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
 
   const deletePopup = deletePost ? (
     <Popup
-      title="문서 삭제"
+      title={t("docs.deleteTitle")}
       setState={(v: boolean) => {
         if (!v && !isDeleting) setDeletePost(null);
       }}
@@ -566,7 +563,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             onClick={() => setDeletePost(null)}
             disabled={isDeleting}
           >
-            취소
+            {t("activity.cancel")}
           </Button>
           <Button
             type="ghost"
@@ -574,7 +571,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             disabled={isDeleting}
             style={{ color: "var(--status-error)" }}
           >
-            {isDeleting ? "삭제 중..." : "삭제"}
+            {isDeleting ? t("activity.deleting") : t("activity.delete")}
           </Button>
         </div>
       }
@@ -591,14 +588,17 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             fontWeight: 600,
           }}
         >
-          경고: 삭제하면 복구할 수 없습니다.
+          {t("activity.deleteWarning")}
         </div>
-        <strong>{deletePost.title || "문서"}</strong> 문서를 정말
-        삭제하시겠습니까?
+        <Trans
+          t={t}
+          i18nKey="docs.deleteConfirm"
+          values={{ title: deletePost.title || t("docs.untitledFile") }}
+          components={{ b: <strong /> }}
+        />
         <br />
         <span style={{ color: "var(--text-color-2)", fontSize: 13 }}>
-          이 작업은 되돌릴 수 없습니다. 공개 문서는 먼저 비공개로 전환한 뒤
-          삭제할 수 있습니다.
+          {t("docs.deleteNote")}
         </span>
       </div>
     </Popup>
@@ -650,7 +650,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                   <div
                     key={post._id}
                     className={style.formCard}
-                    title="문서 보기"
+                    title={t("docs.view")}
                     onClick={() => handleClickPost(post)}
                     role="button"
                     tabIndex={0}
@@ -675,7 +675,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                             <span
                               className={`${style.formCardBadge} ${style.badgePending}`}
                             >
-                              안 읽음
+                              {t("docs.chip.unread")}
                             </span>
                           )}
                           {post.isPinned && (
@@ -686,19 +686,19 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                                 color: "var(--status-info)",
                               }}
                             >
-                              공지
+                              {t("docs.chip.pinned")}
                             </span>
                           )}
                           {post.isDraft && (
                             <span
                               className={`${style.formCardBadge} ${style.badgePending}`}
                             >
-                              비공개
+                              {t("docs.chip.draft")}
                             </span>
                           )}
                           {post.authorName && <span>{post.authorName}</span>}
                           <span>{formatDate(post.createdAt)}</span>
-                          <span>읽기: {formatPermissionRead(post)}</span>
+                          <span>{t("docs.readBy", { who: formatPermissionRead(post) })}</span>
                         </div>
                       </div>
                     </div>
@@ -707,7 +707,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title="문서 수정"
+                          title={t("docs.edit")}
                           onClick={(e) => {
                             e.stopPropagation();
                             setPanel({ kind: "compose", postId: post._id });
@@ -718,7 +718,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title=".md 다운로드"
+                          title={t("docs.downloadMd")}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDownloadMd(post);
@@ -729,7 +729,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         <button
                           type="button"
                           className={style.formCardIconBtn}
-                          title="복제"
+                          title={t("activity.duplicate")}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDuplicate(post._id);
@@ -741,7 +741,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                           <button
                             type="button"
                             className={`${style.formCardIconBtn} ${style.formCardIconBtnDanger}`}
-                            title="삭제"
+                            title={t("activity.delete")}
                             disabled={isDeleting}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -754,7 +754,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                           <button
                             type="button"
                             className={style.formCardIconBtn}
-                            title="비공개로"
+                            title={t("activity.unpublish")}
                             disabled={isDeleting}
                             onClick={async (e) => {
                               e.stopPropagation();
