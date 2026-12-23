@@ -179,7 +179,11 @@
     "frontend/src/pages/admin/users/popup/EditPopup/tab/Basic.tsx",
     "frontend/src/pages/admin/users/popup/EditPopup/tab/Schools.tsx",
     "frontend/src/pages/admin/users/popup/RemoveBulkPopup/Index.tsx",
-    "frontend/src/pages/admin/users/popup/SchoolBulkPopup/Index.tsx"
+    "frontend/src/pages/admin/users/popup/SchoolBulkPopup/Index.tsx",
+    "frontend/src/pages/admin/Backup.tsx",
+    "frontend/src/pages/admin/email/Index.tsx",
+    "frontend/src/pages/admin/plans/Index.tsx",
+    "frontend/src/pages/admin/site/Index.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -335,6 +339,15 @@
     "검사기가 코드 조각으로 읽은 것(겹친 템플릿·따옴표 없는 객체 키) — 문구는 사전에 그대로 있음(admin)": [
       "{{}} / ${ props.invalidUserCntRef.current === 0 ? \"유효성 검사 통과\" :",
       ", 로그인:"
+    ],
+    "코드의 줄 바꿈 표시(\\n)가 사전에서는 진짜 줄 바꿈 — 화면 글자는 같음(admin)": [
+      "아카데미 ALT / SHIFT / CTRL 사용량과 Alter API 키를 관리합니다. 1인당 일일 Alt 한도는 각 학교 AI 탭에서 설정합니다.\\n\\n한도는 소유자가 설정합니다. 키와 모델은 이 페이지 아래에서 관리하세요."
+    ],
+    "태그·값 사이에서 끊겨 있던 조각을 한 문장으로 합침(admin) — 화면 글자는 같음": [
+      "파일을 업로드하거나 ZIP으로 가져오세요. 공개 진입점은{{}}",
+      "입니다.",
+      "자산은{{}}",
+      "기준 상대 경로로 연결하세요. 예:"
     ]
   }
 }
