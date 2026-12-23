@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /** 인라인 캔버스 최대 용량 (조립된 srcdoc 기준) */
 export const CANVAS_MAX_BYTES = 100 * 1024;
 
@@ -562,13 +563,11 @@ export function parseCanvasReport(data: unknown): CanvasReport | null {
   // 스크롤·준비 신호는 출력이 아니다
   if (["scroll", "ready", "restore", "size"].includes(String(d.kind))) return null;
   const kind = d.kind === "console" || d.kind === "network" ? "console" : "error";
-  const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel)
-    ? (d.level as CanvasReportLevel)
-    : "error";
-  const raw = d.message == null ? (kind === "error" ? "알 수 없는 오류" : "") : String(d.message);
+  const level = REPORT_LEVELS.includes(d.level as CanvasReportLevel) ? (d.level as CanvasReportLevel) : "error";
+  const raw = d.message == null ? (kind === "error" ? i18n.t("editor:canvas.unknownError") : "") : String(d.message);
   const body = raw.length > MAX_REPORT_TEXT ? `${raw.slice(0, MAX_REPORT_TEXT)}…` : raw;
-  const line = Number(d.line) > 0 ? ` · ${Number(d.line)}번째 줄` : "";
-  return { kind, level, text: `${body}${line}` };
+  const line = Number(d.line);
+  return { kind, level, text: line > 0 ? i18n.t("editor:canvas.reportWithLine", { text: body, line }) : body };
 }
 
 /** srcdoc의 <head> 바로 뒤 → <html> 바로 뒤 → <!DOCTYPE> 뒤 → 맨 앞 순으로 끼운다. */

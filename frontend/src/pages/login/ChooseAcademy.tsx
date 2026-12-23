@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { useGuestLocale } from "i18n/useGuestLocale";
 import { useEffect, useRef, useState } from "react";
 import style from "style/pages/login.module.scss";
 import { useCookies } from "react-cookie";
@@ -16,6 +17,7 @@ type Props = {};
 
 const ChooseAcademy = (props: Props) => {
   const navigate = useNavigate();
+  useGuestLocale(null); // 학원을 고르기 전: 한국어
   const [, , removeCookie] = useCookies(["academyId"]);
   const { AcademyAPI, UserAPI } = useAPIv2();
 

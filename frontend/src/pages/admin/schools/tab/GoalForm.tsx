@@ -23,6 +23,7 @@ import {
   syncItemOrder,
 } from "pages/goals/goalItemOrder";
 import { invalidateGoalsCache } from "pages/goals/goalsCache";
+import { goalItemLabel, goalSectionLabel } from "pages/goals/goalItemLabel";
 import {
   DEFAULT_GOAL_DISPLAY,
   mergeGoalDisplay,
@@ -36,7 +37,7 @@ import { BOARD_TOTAL_ITEM_ID } from "utils/computeCourseSummaries";
 import { TSeason } from "types/seasons";
 import SchoolFeatureToggle from "./FeatureSettings";
 import style from "./goalForm.module.scss";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leavesTab } from "hooks/useLeaveGuard";
 
 
 type Props = {
@@ -91,7 +92,7 @@ function GoalForm(props: Props) {
 
   useEffect(() => setDisplay(mergeGoalDisplay(props.schoolData.goalDisplay)), [props.schoolData.goalDisplay]);
   // 저장하지 않은 채 다른 탭·화면으로 가면 묻는다(#2572).
-  useLeaveGuard(() => JSON.stringify(display) !== JSON.stringify(mergeGoalDisplay(props.schoolData.goalDisplay)), true, LEAVE_MESSAGE, leavesTab);
+  useLeaveGuard(() => JSON.stringify(display) !== JSON.stringify(mergeGoalDisplay(props.schoolData.goalDisplay)), true, undefined, leavesTab);
 
   // 학기 평가 라벨 + 학교 alt 양식 목록
   useEffect(() => {
@@ -190,11 +191,11 @@ function GoalForm(props: Props) {
   };
 
   const catalogMeta = useMemo(() => {
-    const map = new Map<string, { label: string; sectionTitle: string }>();
+    const map = new Map<string, { label: string; sectionKey: string; sectionTitle: string }>();
     for (const role of ["student", "teacher"] as const) {
       for (const section of sectionsFor(role)) {
         for (const item of section.items) {
-          map.set(item.id, { label: item.label, sectionTitle: section.title });
+          map.set(item.id, { label: item.label, sectionKey: section.key, sectionTitle: section.title });
         }
       }
     }
@@ -237,8 +238,8 @@ function GoalForm(props: Props) {
       const meta = catalogMeta.get(id);
       return {
         id,
-        label: meta?.label || id,
-        sectionTitle: meta?.sectionTitle || "",
+        label: goalItemLabel(id, meta?.label || id),
+        sectionTitle: meta ? goalSectionLabel(meta.sectionKey, meta.sectionTitle) : "",
       };
     });
   };
@@ -419,7 +420,7 @@ function GoalForm(props: Props) {
       <div key={item.id} className={style.itemRow}>
         <div className={style.itemMain}>
           <div className={style.itemLabelWrap}>
-            <span className={style.itemLabel}>{item.label}</span>
+            <span className={style.itemLabel}>{goalItemLabel(item.id, item.label)}</span>
           </div>
           {showTarget && (
             <label className={style.targetField}>
@@ -567,7 +568,7 @@ function GoalForm(props: Props) {
                 <span className={style.sectionChevron} aria-hidden>
                   {open ? "▾" : "▸"}
                 </span>
-                <span className={style.sectionTitle}>{section.title}</span>
+                <span className={style.sectionTitle}>{goalSectionLabel(section.key, section.title)}</span>
                 <span className={style.sectionCount}>
                   {onCount}/{section.items.length}
                 </span>

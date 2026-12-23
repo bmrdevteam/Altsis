@@ -68,7 +68,7 @@ Socket.IO for chat, notifications, and live updates. Server-side setup in `backe
 - **Syllabus**: Course/lecture plan
 - **Enrollment**: Student participation in a course (includes grades)
 - **AltForm**: Customizable evaluation/record forms
-- **Board**: Discussion boards with permission-based access (UI name: 보드; tabs: 활동, 문서, 채팅, 자료). 보드 화면의 탭은 주소·비교에 키(`activities`·`docs`·`chat`·`materials`, `frontend/src/utils/boardTabs.ts`)를 쓰고 이름은 사전에서 찾는다. 옛 주소의 한글 해시(`#활동`)도 계속 열리므로, 해시를 읽을 때는 `boardTabOf`/`boardTabOfHash`로 둘 다 받는다. 수업 화면에 끼운 보드 탭은 아직 한글 이름이 키다.
+- **Board**: Discussion boards with permission-based access (UI name: 보드; tabs: 활동, 문서, 채팅, 자료). 보드 화면의 탭은 주소·비교에 키(`activities`·`docs`·`chat`·`materials`, `frontend/src/utils/boardTabs.ts`)를 쓰고 이름은 사전에서 찾는다. 옛 주소의 한글 해시(`#활동`)도 계속 열리므로, 해시를 읽을 때는 `boardTabOf`/`boardTabOfHash`로 둘 다 받는다. 수업 화면(`/courses`)과 거기에 끼운 보드 탭도 키를 쓴다(`pages/courses/courseTabKeys.ts`, `pages/courses/tab/courseBoardTabs.tsx`). 새 링크는 키로 만들고(`courseListPath`·`courseBoardTabName`), 옛 한글 해시는 탭의 `legacy`로 계속 열린다.
 - **Goals**: Sidebar progress summary (학교 목표 설정)
 - **CalendarEvent**: Events synced from multiple sources (manual, enrollment, syllabus, memo). Multi-day events use `duration` (total days) and `sequence` (1-based day index). `sourceType` distinguishes origin.
 

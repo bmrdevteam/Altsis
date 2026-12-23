@@ -28,7 +28,7 @@
  */
 
 import i18n from "i18n";
-import { periodBackwards, PERIOD_BACKWARDS_MESSAGE } from "utils/seasonPeriod";
+import { periodBackwards, periodBackwardsMessage } from "utils/seasonPeriod";
 import React, { useEffect, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
@@ -127,7 +127,7 @@ const Season = (props: Props) => {
     if (inputRef.current.year === "") return alert(i18n.t("admin:seasons.add.yearRequired"));
     if (inputRef.current.term === "") return alert(i18n.t("admin:seasons.add.termRequired"));
 
-    if (periodBackwards(inputRef.current.period)) return alert(PERIOD_BACKWARDS_MESSAGE);
+    if (periodBackwards(inputRef.current.period)) return alert(periodBackwardsMessage());
     try {
       // 파일에서 가져온 데이터가 있으면 copyFromData 사용, 아니면 copyFrom 사용
       const useUploadedData = uploadedSeasonData && !selectedSeasonToCopy?._id;

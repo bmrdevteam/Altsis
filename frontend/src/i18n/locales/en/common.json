@@ -742,5 +742,63 @@
     "noPeriodField": "Period field \"{{label}}\" was not found in the form.",
     "dateType": "Field \"{{label}}\" must be of type date or multiDate.",
     "periodType": "Field \"{{label}}\" must be a type usable as a period, such as select or time."
+  },
+  "successMessage": "Done 🚀",
+  "leaveMessage": "You have unsaved changes. Leave without saving?",
+  "periodBackwards": "The end date is before the start date.",
+  "perm": {
+    "unset": "Not set",
+    "view": "View",
+    "viewAndEdit": "View and edit",
+    "viewAndEditStudents": "View and edit all students",
+    "viewAndEditMyStudents": "View and edit my students",
+    "viewStudents": "View all students only",
+    "viewMyStudents": "View my students only"
+  },
+  "themeName": {
+    "navy": "Byeolmuri navy",
+    "forest": "Forest",
+    "sea": "Ocean",
+    "sunset": "Sunset",
+    "lavender": "Lavender",
+    "blossom": "Cherry blossom",
+    "night": "Night sky",
+    "ink": "Ink",
+    "new": "New theme",
+    "copy": "{{name}} copy"
+  },
+  "defaultName": {
+    "importedForm": "Imported form",
+    "imported": "{{title}} (imported)",
+    "importedN": "{{title}} (imported {{n}})",
+    "rubricOf": "{{name}} rubric",
+    "rubricN": "Rubric {{n}}"
+  },
+  "sched": {
+    "noTime": "No time",
+    "undecided": "Time not set",
+    "daily": "Daily {{time}} ({{zone}})",
+    "weekly": "Weekly {{days}} {{time}} ({{zone}})",
+    "once": "Once {{label}} ({{zone}})",
+    "event": {
+      "approval_requested": "Approval request",
+      "form_submitted": "Submission",
+      "form_posted": "Form posted",
+      "calendar_created": "Event",
+      "dm_received": "Direct message"
+    },
+    "noKind": "No type",
+    "eventLine": "Event · {{names}} · batched over {{minutes}} min{{filters}}",
+    "filters": " · Filters: {{parts}}",
+    "boards": "boards {{n}}",
+    "forms": "forms {{n}}",
+    "senders": "senders {{n}}",
+    "status": {
+      "ok": "Done",
+      "skipped": "Skipped",
+      "error": "Failed",
+      "running": "Running",
+      "none": "None yet"
+    }
   }
 }

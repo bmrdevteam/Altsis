@@ -6,6 +6,7 @@
  *   모델이 파일을 만들지 않으므로 파일 내용은 화면의 답과 같다.
  * - PDF: 같은 답 화면을 브라우저 인쇄로 저장한다(utils/printArea). 한글 글꼴을 서버에 싣지 않는다.
  */
+import i18n from "i18n";
 import { printArea } from "utils/printArea";
 
 export type TAnswerFileFormat = "docx" | "xlsx";
@@ -78,13 +79,13 @@ export const answerLayout = (content: string, isHtmlDocument = false): TAnswerLa
   const lead = card && !isHtmlDocument ? leadParagraph(text) : "";
   const found = answerTitle(text);
   // 제목 없는 답은 첫 줄이 곧 제목이다. 그 줄을 이미 말풍선에 남겼으면 카드에는 같은 글을 되풀이하지 않는다.
-  const title = !found || (lead && lead.startsWith(found)) ? "답 전체" : found;
+  const title = !found || (lead && lead.startsWith(found)) ? i18n.t("alter:answer.wholeTitle") : found;
   return { mode: card ? "card" : "inline", lead, title, tableCount };
 };
 
 /** 결과 카드 아래 줄: 종류와 표 수. */
 export const answerCardMeta = (layout: TAnswerLayout) =>
-  layout.tableCount ? `문서 · 표 ${layout.tableCount}개` : "문서";
+  layout.tableCount ? i18n.t("alter:answer.kindDocTables", { n: layout.tableCount }) : i18n.t("alter:answer.kindDoc");
 
 /** 파일·인쇄 제목: 첫 제목, 없으면 첫 줄(서버 titleFromBlocks와 같은 기준). */
 export const answerTitle = (content: string) => {
@@ -130,20 +131,20 @@ export const downloadAnswerFile = async (content: string, format: TAnswerFileFor
       body: JSON.stringify({ content, format }),
     });
   } catch {
-    throw new Error("서버에 닿지 못해 파일을 만들지 못했어요.");
+    throw new Error(i18n.t("alter:answer.unreachable"));
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.message || "파일을 만들지 못했어요.");
+    throw new Error(data?.message || i18n.t("alter:answer.fileFailed"));
   }
   const blob = await res.blob();
-  const name = filenameFromDisposition(res.headers.get("Content-Disposition")) || `${answerTitle(content) || "Alter 답"}.${format}`;
+  const name = filenameFromDisposition(res.headers.get("Content-Disposition")) || `${answerTitle(content) || i18n.t("alter:answer.defaultName")}.${format}`;
   saveBlob(blob, name);
 };
 
 /** 답 화면을 PDF로(인쇄 창에서 「PDF로 저장」). */
 export const printAnswer = (root: HTMLElement | null, content: string) =>
-  printArea(root, { title: answerTitle(content) || "Alter 답" });
+  printArea(root, { title: answerTitle(content) || i18n.t("alter:answer.defaultName") });
 
 /** 복사할 HTML: 화면 조작용 버튼·앱 틀은 뺀다. */
 const copyHtml = (root: HTMLElement) => {

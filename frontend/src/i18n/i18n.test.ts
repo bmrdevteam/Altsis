@@ -1,5 +1,5 @@
 import i18n, { NAMESPACES, resources } from "./index";
-import { DEFAULT_LOCALE, isSupportedLocale, resolveLocale } from "./locale";
+import { DEFAULT_LOCALE, isSupportedLocale, resolveLocale, resolveScreenLocale } from "./locale";
 
 describe("resolveLocale: 누구에게 어떤 언어로 보일지", () => {
   test("스위치가 꺼진 학원은 저장된 값과 상관없이 한국어", () => {
@@ -19,6 +19,33 @@ describe("resolveLocale: 누구에게 어떤 언어로 보일지", () => {
     expect(isSupportedLocale("en")).toBe(true);
     expect(isSupportedLocale("EN")).toBe(false);
     expect(isSupportedLocale(null)).toBe(false);
+  });
+});
+
+describe("resolveScreenLocale: 로그인 전에는 고른 학원의 기본 언어", () => {
+  const english = { i18nEnabled: true, defaultLocale: "en" };
+
+  test("학원을 고르기 전에는 한국어", () => {
+    expect(resolveScreenLocale()).toBe("ko");
+    expect(resolveScreenLocale({ user: null, guestAcademy: null })).toBe("ko");
+  });
+
+  test("고른 학원의 스위치가 켜져 있으면 그 학원의 기본 언어", () => {
+    expect(resolveScreenLocale({ guestAcademy: english })).toBe("en");
+    expect(resolveScreenLocale({ guestAcademy: { i18nEnabled: true, defaultLocale: "ko" } })).toBe("ko");
+    expect(resolveScreenLocale({ guestAcademy: { i18nEnabled: true, defaultLocale: "fr" } })).toBe("ko");
+  });
+
+  test("스위치가 꺼진 학원은 기본 언어가 영어여도 한국어", () => {
+    expect(resolveScreenLocale({ guestAcademy: { i18nEnabled: false, defaultLocale: "en" } })).toBe("ko");
+    expect(resolveScreenLocale({ guestAcademy: { defaultLocale: "en" } })).toBe("ko");
+  });
+
+  test("로그인하면 사용자 언어가 먼저이고, 로그인 전 학원은 보지 않는다", () => {
+    expect(resolveScreenLocale({ user: { locale: "ko" }, academy: english, guestAcademy: english })).toBe("ko");
+    expect(resolveScreenLocale({ user: {}, academy: english })).toBe("en");
+    expect(resolveScreenLocale({ user: { locale: "en" }, academy: { i18nEnabled: false }, guestAcademy: english })).toBe("ko");
+    expect(resolveScreenLocale({ user: { locale: "en" }, guestAcademy: english })).toBe("ko");
   });
 });
 

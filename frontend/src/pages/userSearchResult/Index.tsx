@@ -43,6 +43,14 @@ import style from "style/pages/userSearchResult/userSearchResult.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
 import { TRegistration } from "types/registrations";
 import useRegisterAlterUserSearch from "hooks/useRegisterAlterUserSearch";
+import { TabItem } from "components/tab/tabItems";
+import {
+  USER_SEARCH_TAB,
+  USER_SEARCH_TAB_KO_NAME,
+  USER_SEARCH_TAB_LABEL_KEY,
+  TUserSearchTab,
+  userSearchTabOfHash,
+} from "./userSearchTabs";
 
 type Props = {};
 
@@ -197,7 +205,7 @@ const UserSearchResult = (props: Props) => {
     if (!currentRegistration?.role || !user) return null;
 
     const allowedRoles = ["admin", "teacher", "parents", "student"];
-    if (!allowedRoles.includes(currentRegistration.role)) return {};
+    if (!allowedRoles.includes(currentRegistration.role)) return [];
 
     const courseProps = {
       user,
@@ -210,25 +218,33 @@ const UserSearchResult = (props: Props) => {
       <div className={style.tab_panel}>{panel}</div>
     );
 
-    const items: Record<string, JSX.Element> = {
-      일정: wrap(<ScheduleTab user={user} />),
-      시간표: wrap(<CoursesTab {...courseProps} view="timeTable" />),
-    };
+    // 키는 주소·비교용(userSearchTabs.ts), 이름은 사전에서. legacy는 예전 주소의 해시 이름.
+    const tabItem = (key: TUserSearchTab, panel: JSX.Element): TabItem => ({
+      key,
+      label: i18n.t(USER_SEARCH_TAB_LABEL_KEY[key]),
+      element: wrap(panel),
+      legacy: [USER_SEARCH_TAB_KO_NAME[key]],
+    });
+
+    const items: TabItem[] = [
+      tabItem(USER_SEARCH_TAB.schedule, <ScheduleTab user={user} />),
+      tabItem(USER_SEARCH_TAB.timetable, <CoursesTab {...courseProps} view="timeTable" />),
+    ];
 
     if (coursesLoaded) {
       if (courseLists.enrolled.length > 0) {
-        items["수강 현황"] = wrap(
-          <CoursesTab {...courseProps} view="enrollments" />
+        items.push(
+          tabItem(USER_SEARCH_TAB.enrolled, <CoursesTab {...courseProps} view="enrollments" />)
         );
       }
       if (courseLists.created.length > 0) {
-        items["개설 수업"] = wrap(
-          <CoursesTab {...courseProps} view="myDesgins" />
+        items.push(
+          tabItem(USER_SEARCH_TAB.created, <CoursesTab {...courseProps} view="myDesgins" />)
         );
       }
       if (courseLists.mentoring.length > 0) {
-        items["담당 수업"] = wrap(
-          <CoursesTab {...courseProps} view="mentoring" />
+        items.push(
+          tabItem(USER_SEARCH_TAB.mentoring, <CoursesTab {...courseProps} view="mentoring" />)
         );
       }
     }
@@ -243,13 +259,7 @@ const UserSearchResult = (props: Props) => {
     courseLists.mentoring,
   ]);
 
-  const activeTab = useMemo(() => {
-    const fromHash = decodeURIComponent(
-      (location.hash || "").replace(/^#/, "")
-    ).trim();
-    if (fromHash) return fromHash;
-    return "일정";
-  }, [location.hash]);
+  const activeTab = useMemo(() => userSearchTabOfHash(location.hash), [location.hash]);
 
   const seasonLabel =
     currentRegistration?.year && currentRegistration?.term
@@ -257,8 +267,8 @@ const UserSearchResult = (props: Props) => {
       : "";
 
   const coursesForAlter = useMemo(() => {
-    if (activeTab === "담당 수업") return courseLists.mentoring;
-    if (activeTab === "개설 수업") return courseLists.created;
+    if (activeTab === USER_SEARCH_TAB.mentoring) return courseLists.mentoring;
+    if (activeTab === USER_SEARCH_TAB.created) return courseLists.created;
     // 시간표·수강 현황·기본: 수강 목록(시간표 근거)
     return courseLists.enrolled;
   }, [activeTab, courseLists]);
@@ -266,9 +276,10 @@ const UserSearchResult = (props: Props) => {
   useRegisterAlterUserSearch({
     enabled:
       !!user &&
-      activeTab !== "일정" &&
-      (coursesLoaded || activeTab === "시간표"),
-    tabLabel: activeTab,
+      activeTab !== USER_SEARCH_TAB.schedule &&
+      (coursesLoaded || activeTab === USER_SEARCH_TAB.timetable),
+    // Alter가 읽는 이름은 화면 언어와 무관하게 한국어
+    tabLabel: USER_SEARCH_TAB_KO_NAME[activeTab],
     seasonLabel,
     user: user
       ? {
@@ -281,7 +292,7 @@ const UserSearchResult = (props: Props) => {
         }
       : null,
     getCourses: () => coursesForAlter,
-    includeTimetableSlots: activeTab === "시간표",
+    includeTimetableSlots: activeTab === USER_SEARCH_TAB.timetable,
   });
 
   return (
@@ -296,7 +307,7 @@ const UserSearchResult = (props: Props) => {
             </div>
           ) : (
             <Tab
-              key={`${userId}|${Object.keys(tabItems).join("|")}`}
+              key={`${userId}|${tabItems.map((item) => item.key).join("|")}`}
               headerStart={<UserInfo user={user} />}
               align="flex-end"
               items={tabItems}

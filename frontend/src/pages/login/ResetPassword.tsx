@@ -3,6 +3,7 @@
  * 메일 요청은 아이디가 있든 없든 같은 안내를 보인다(서버도 같은 응답을 보낸다).
  */
 import i18n from "i18n";
+import { useGuestLocale } from "i18n/useGuestLocale";
 import { useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "components/button/Button";
@@ -12,6 +13,7 @@ import style from "style/pages/login.module.scss";
 
 const ResetPassword = () => {
   const { pid: academyId = "" } = useParams<"pid">();
+  useGuestLocale(academyId);
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const navigate = useNavigate();

@@ -29,6 +29,7 @@
  *
  */
 import i18n from "i18n";
+import { useGuestLocale } from "i18n/useGuestLocale";
 import React from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -117,6 +118,7 @@ const NotFoundModern = () => {
 };
 
 const Http404 = (props: Props) => {
+  useGuestLocale();
   const navigate = useAppNavigate();
   const { designStyle } = useTheme();
   if (designStyle === "modern") return <NotFoundModern />;

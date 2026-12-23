@@ -8,6 +8,7 @@ import {
   MAX_CUSTOM_THEMES,
   STARTER_PALETTES,
   StarterPalette,
+  starterPaletteName,
   canAddTheme,
   duplicateTheme,
   removeTheme,
@@ -274,14 +275,14 @@ const ThemeSettings = () => {
           <div className={themeStyle.themeGrid}>
             {starterPreviews.map(({ starter, colors }) => (
               <button
-                key={starter.name}
+                key={starter.id}
                 type="button"
                 className={themeStyle.themeCard}
                 onClick={() => handleCreateFromStarter(starter)}
               >
                 <ThemeMockup colors={colors} compact />
                 <div className={themeStyle.cardInfo}>
-                  <span className={themeStyle.cardLabel}>{starter.name}</span>
+                  <span className={themeStyle.cardLabel}>{starterPaletteName(starter)}</span>
                   <span className={themeStyle.cardDesc}>
                     {starter.recipe.base === "dark"
                       ? i18n.t("settings:theme.darkBase")
