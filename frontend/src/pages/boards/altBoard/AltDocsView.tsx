@@ -1,4 +1,5 @@
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
+import UserTextTrans from "i18n/UserTextTrans";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -109,10 +110,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     if (!board) return false;
     if (isManager) return true;
     if (board.creator && board.creator === currentUser?._id) return true;
-    if (
-      board.writers?.users?.some((u) => u.userId === currentUser?.userId)
-    )
-      return true;
+    if (board.writers?.users?.some((u) => u.userId === currentUser?.userId)) return true;
     const role = board.altBoardRole?.[currentUser?._id || ""];
     if (role === "admin" || role === "writer") return true;
     return false;
@@ -125,7 +123,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
 
   // 문서 탭 목록을 Alter에 알린다(#772). 연 글은 PostPid가 알린다. 수업 문서 탭(inCourse)은 「수업명 · 문서」(#708).
   useRegisterAlterSnapshot({
-    enabled: alterActive && !!board._id && panel.kind !== "view",
+    enabled: alterActive && !!board._id && panel.kind === "list", // 목록이 보일 때만(#2598: 고치기 화면에서도 참이라 돌아와도 다시 올리지 않았다)
     pageType: "board",
     label: docsAlterLabel(board.name, !!inCourse),
     boardId: board._id,
@@ -590,7 +588,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         >
           {t("activity.deleteWarning")}
         </div>
-        <Trans
+        <UserTextTrans
           t={t}
           i18nKey="docs.deleteConfirm"
           values={{ title: deletePost.title || t("docs.untitledFile") }}

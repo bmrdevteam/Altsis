@@ -47,6 +47,8 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
   const [extraDates, setExtraDates] = useState<string[]>([]);
   const [records, setRecords] = useState<Record<string, TAttendance>>({});
   const [selectedDate, setSelectedDate] = useState("");
+  // 날짜를 옮기면 「저장됨」은 그 날짜 일이 아니라 지운다(#2556 재확인). 저장 중이거나 실패는 남긴다.
+  useEffect(() => setSaveState((prev) => (prev === "saved" ? "idle" : prev)), [selectedDate]);
   const [saveState, setSaveState] = useState<TSaveState>("idle");
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const pending = useRef(0);

@@ -1,4 +1,5 @@
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
+import UserTextTrans from "i18n/UserTextTrans";
 import { formatDateTime } from "i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
@@ -472,9 +473,7 @@ const AltFormList = ({
 
   const handleExport = async (formId: string) => {
     try {
-      const { formData } = await AltFormAPI.ExportAltForm({
-        params: { _id: formId },
-      });
+      const { formData } = await AltFormAPI.ExportAltForm({ params: { _id: formId } });
       objectDownloadAsJson(formData);
     } catch (err) {
       ALERT_ERROR(err);
@@ -1183,7 +1182,7 @@ const AltFormList = ({
             >
               {t("activity.deleteWarning")}
             </div>
-            <Trans
+            <UserTextTrans
               t={t}
               i18nKey="activity.deleteConfirm"
               values={{ title: deleteForm.title }}
