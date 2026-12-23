@@ -299,6 +299,14 @@
       "formCaption": "Narrow by form (none selected = all forms on the chosen boards)",
       "senderCaption": "Narrow by sender (none selected = anyone)",
       "senderPlaceholder": "Name or ID"
+    },
+    "skip": {
+      "aiOff": "Skipped because AI is turned off.",
+      "usage": "Skipped because today's usage limit was exceeded.",
+      "notTeacher": "Skipped because the account is not a teacher.",
+      "userMissing": "Skipped because the user could not be found.",
+      "seasonMissing": "Skipped because the season could not be found.",
+      "conditions": "Skipped because the run conditions were not met."
     }
   },
   "skill": {
