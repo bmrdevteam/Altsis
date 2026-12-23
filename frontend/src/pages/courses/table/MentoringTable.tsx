@@ -1,3 +1,4 @@
+import { byteLength } from "utils/byteLength";
 import React, {
   useCallback,
   useEffect,
@@ -748,8 +749,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -876,8 +876,7 @@ const Table = (props: Props) => {
                         {val.byteCalc && (
                           <div className={style.byte_calc}>
                             {
-                              encodeURIComponent(addRowData[`${val.key}`])
-                                .length
+                              byteLength(addRowData[`${val.key}`])
                             }{" "}
                             bytes
                           </div>
@@ -1068,7 +1067,7 @@ const Table = (props: Props) => {
                             ></textarea>
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1113,7 +1112,7 @@ const Table = (props: Props) => {
                             />
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(row[`${val.key}`]).length}{" "}
+                                {byteLength(row[`${val.key}`])}{" "}
                                 bytes
                               </div>
                             )}
@@ -1341,9 +1340,7 @@ const Table = (props: Props) => {
                             {cellText}
                             {val.byteCalc && (
                               <div className={style.byte_calc}>
-                                {encodeURIComponent(
-                                  String(cellText ?? "")
-                                ).length}{" "}
+                                {byteLength(String(cellText ?? ""))}{" "}
                                 bytes
                               </div>
                             )}

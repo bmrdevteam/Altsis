@@ -9,7 +9,7 @@ import style from "./style.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
-import { moveStart, endsBeforeStart } from "./eventFormDates";
+import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
 
 type Props = {
   setPopupActive: (active: boolean) => void;
@@ -216,6 +216,7 @@ const Index = (props: Props) => {
 
   // 시작 날짜 칸은 하나, 옮기면 종료도 같은 날수만큼(#2533 #2538)
   const moveStartDate = moveStart(startDate, setStartDate, setEndDate);
+  const moveStartTime = (next: string) => { const end = endAfterStartTimeMove({ startDate, startTime, endDate, endTime }, next); if (recurrenceType === "none") setEndDate(end.date); setEndTime(end.time); setStartTime(next); };
   const isEndBeforeStart = recurrenceType === "none" && endsBeforeStart({ startDate, startTime, endDate, endTime, isAllDay });
   const handleSave = () => {
     if (!title.trim()) return;
@@ -387,15 +388,15 @@ const Index = (props: Props) => {
                   <span className={style.dateLabel}>시작</span>
                   <Input
                     type="time"
-                    defaultValue={startTime}
-                    onChange={(e: any) => setStartTime(e.target.value)}
+                    value={startTime}
+                    onChange={(e: any) => moveStartTime(e.target.value)}
                   />
                 </div>
                 <div className={style.dateRow}>
                   <span className={style.dateLabel}>종료</span>
                   <Input
                     type="time"
-                    defaultValue={endTime}
+                    value={endTime}
                     onChange={(e: any) => setEndTime(e.target.value)}
                   />
                 </div>
@@ -414,8 +415,8 @@ const Index = (props: Props) => {
               {!isAllDay && (
                 <Input
                   type="time"
-                  defaultValue={startTime}
-                  onChange={(e: any) => setStartTime(e.target.value)}
+                  value={startTime}
+                  onChange={(e: any) => moveStartTime(e.target.value)}
                 />
               )}
             </div>
@@ -430,7 +431,7 @@ const Index = (props: Props) => {
               {!isAllDay && (
                 <Input
                   type="time"
-                  defaultValue={endTime}
+                  value={endTime}
                   onChange={(e: any) => setEndTime(e.target.value)}
                 />
               )}
@@ -448,8 +449,8 @@ const Index = (props: Props) => {
               {!isAllDay && (
                 <Input
                   type="time"
-                  defaultValue={startTime}
-                  onChange={(e: any) => setStartTime(e.target.value)}
+                  value={startTime}
+                  onChange={(e: any) => moveStartTime(e.target.value)}
                 />
               )}
             </div>
@@ -463,7 +464,7 @@ const Index = (props: Props) => {
               {!isAllDay && (
                 <Input
                   type="time"
-                  defaultValue={endTime}
+                  value={endTime}
                   onChange={(e: any) => setEndTime(e.target.value)}
                 />
               )}

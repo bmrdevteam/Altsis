@@ -532,3 +532,12 @@
     visibility: visible;
   }
 }
+
+// 새 줄 칸에 테두리를 둬 어디에 쓰는지 보이게 한다(#2550).
+.table tr[data-alter-add-row] .item.input {
+  textarea,
+  input {
+    border: 1px solid var(--border-default-color);
+    border-radius: 4px;
+  }
+}
