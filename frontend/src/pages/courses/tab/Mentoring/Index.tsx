@@ -62,7 +62,7 @@ import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
 import useSyllabusAltBoard from "./useSyllabusAltBoard";
 import ImportEvaluationFromBoardPopup from "./ImportEvaluationFromBoardPopup";
 import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
-import { boardBadgeTabName, boardBadgesByKey, courseBoardTabs } from "../courseBoardTabs";
+import { courseBoardTabs } from "../courseBoardTabs";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
 import { BOARD_TAB } from "utils/boardTabs";
@@ -182,7 +182,7 @@ const CoursePid = (props: Props) => {
   const { badges: boardTabBadges, markChatRead, refresh: refreshBoardBadges } =
     useAltBoardBadges(altBoard, {
       chatEnabled: isChatEnabled,
-      activeTab: boardBadgeTabName(activeCourseTab),
+      activeTab: activeCourseTab,
     });
 
   // 구 해시 #보드·#기록 → 연결 여부에 따라 활동 또는 보드(생성)
@@ -894,7 +894,7 @@ const CoursePid = (props: Props) => {
               <Tab
                 align="flex-start"
                 defaultTab={COURSE_TAB.syllabus}
-                badges={boardBadgesByKey(boardTabBadges)}
+                badges={boardTabBadges}
                 onTabChange={(tabKey) => {
                   if (tabKey === BOARD_TAB.chat) markChatRead();
                   if (tabKey === BOARD_TAB.activities || tabKey === BOARD_TAB.docs) {
