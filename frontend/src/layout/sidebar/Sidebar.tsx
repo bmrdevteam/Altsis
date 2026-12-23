@@ -18,6 +18,7 @@ import { useLocation } from "react-router-dom";
 import {
   getSchoolTodosCached,
   schoolTodosCacheKey,
+  useTodosVersion,
 } from "pages/boards/schoolTodosCache";
 import {
   courseTodosCacheKey,
@@ -50,6 +51,7 @@ const Sidebar = (props: Props) => {
 
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
+  const todosVersion = useTodosVersion();
 
   // 보드 할 일 뱃지 (사이드바) — school/season 변경 시에만 (pathname마다 재호출하지 않음)
   useEffect(() => {
@@ -80,7 +82,7 @@ const Sidebar = (props: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [currentSchool?._id, currentSeasonId]);
+  }, [currentSchool?._id, currentSeasonId, todosVersion]); // 승인·채점 뒤 다시(#2663)
 
   // 수업 할 일 뱃지 (사이드바)
   useEffect(() => {
