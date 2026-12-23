@@ -73,6 +73,27 @@ export function removeHiddenActivityParams(
   return hidesForm || hidesSheet;
 }
 
+/** 활동 탭의 상세 화면만 쓰는 주소 파라미터. 다른 탭으로 옮기면 지운다. */
+export const ACTIVITY_PARAMS = ["sheet", "form", "mode", "approval", "row", "edit"] as const;
+
+/**
+ * 주소에서 파라미터를 지운다. 지운 것이 있으면 true.
+ * 주소를 고칠 때는 해시와 기록 표시(state)를 지키는 쪽(AltBoardView의 updateLiveSearchParams)과 함께 쓴다 —
+ * react-router의 setSearchParams는 해시를 지워서, 탭이 첫 탭으로 돌아간다(#2574).
+ */
+export function removeParams(
+  params: URLSearchParams,
+  names: readonly string[]
+): boolean {
+  let changed = false;
+  for (const name of names) {
+    if (!params.has(name)) continue;
+    params.delete(name);
+    changed = true;
+  }
+  return changed;
+}
+
 /** 상세 화면에서 목록으로 돌아갈 때: 기록을 되돌릴지("pop"), 바꿔 끼울지("replace") */
 export function getActivityBackNav(currentState: unknown): "pop" | "replace" {
   return cameFromActivityList(currentState) ? "pop" : "replace";

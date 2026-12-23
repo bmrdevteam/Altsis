@@ -47,10 +47,12 @@ import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import { boardActivitySnapshot, boardAlterLabel } from "./boardAlterContext";
 import { boardBadgeTotal, isQuietNewMessage } from "./boardChatWorkspace";
 import {
+  ACTIVITY_PARAMS,
   getActivityBackNav,
   getActivityOpenNav,
   isActivityListUrl,
   removeHiddenActivityParams,
+  removeParams,
 } from "./activityHistory";
 import { TFormViewMode, urlModeToViewMode, viewModeToUrlMode } from "./reuseResponseDraft";
 
@@ -79,7 +81,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const { currentUser, currentSchool, currentRegistration } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
   const { AltFormAPI, BoardChatAPI, PostAPI, AltSheetRowAPI } = useAPIv2();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const location = useLocation();
   const prefix = useAppPrefix();
   const navigate = useAppNavigate();
@@ -350,15 +352,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
   useEffect(() => {
     if (embedded || !searchParams.has("app")) return;
-    setSearchParams(
-      (prev) => {
-        if (!prev.has("app")) return prev;
-        prev.delete("app");
-        return prev;
-      },
-      { replace: true }
-    );
-  }, [embedded, searchParams, setSearchParams]);
+    updateLiveSearchParams((params) => removeParams(params, ["app"]));
+  }, [embedded, searchParams, updateLiveSearchParams]);
 
   // URL → State 동기화: ?form=<id>&mode=<respond|drafts|responses|edit> 처리
   useEffect(() => {
@@ -397,14 +392,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       setRendererFormId(null);
     } else {
       // 잘못된 formId — 파라미터 제거
-      setSearchParams(
-        (prev) => {
-          prev.delete("form");
-          prev.delete("mode");
-          prev.delete("row");
-          return prev;
-        },
-        { replace: true }
+      updateLiveSearchParams((params) =>
+        removeParams(params, ["form", "mode", "row"])
       );
     }
   }, [isLoading, urlFormId, urlMode, forms, canManage, builderFormId]);
@@ -426,31 +415,12 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     const hash = decodeURIComponent(location.hash.replace("#", ""));
     if (hash === LEGACY_RECORDS_HASH) return; // 호환 redirect 대기
     if (!hash || boardTabOf(hash) === BOARD_TAB.activities) return;
-    const hasActivityParams =
-      searchParams.has("sheet") ||
-      searchParams.has("form") ||
-      searchParams.has("mode") ||
-      searchParams.has("approval") ||
-      searchParams.has("row") ||
-      searchParams.has("edit");
-    if (hasActivityParams) {
-      setSearchParams(
-        (prev) => {
-          prev.delete("sheet");
-          prev.delete("form");
-          prev.delete("mode");
-          prev.delete("approval");
-          prev.delete("row");
-          prev.delete("edit");
-          return prev;
-        },
-        { replace: true }
-      );
-    }
+    // 해시(누른 탭)는 그대로 두고 활동 파라미터만 지운다(#2574).
+    updateLiveSearchParams((params) => removeParams(params, ACTIVITY_PARAMS));
     setBuilderFormId((prev) => (prev == null ? prev : null));
     setRendererFormId((prev) => (prev == null ? prev : null));
     setEmbeddedSheetFormId((prev) => (prev == null ? prev : null));
-  }, [location.hash, embedded, searchParams, setSearchParams]);
+  }, [location.hash, embedded, searchParams, updateLiveSearchParams]);
 
   // 상세 화면을 열거나 상세 화면 안에서 주소를 바꾼다 (규칙: activityHistory.ts)
   const navigateActivity = (to: string) => {
