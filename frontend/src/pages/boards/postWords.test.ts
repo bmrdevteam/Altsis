@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { localDateTimeText } from "utils/localDateText";
 import { postReadAlterLabel, postReadAlterSnapshot, postWriteAlterLabel } from "./altBoard/boardAlterContext";
 
 afterEach(async () => {
@@ -28,7 +29,7 @@ describe("글쓰기·글 보기 문구", () => {
     ]);
     expect(snap.summary).toBe("보드 「과학」의 글 「제목 없음」(비공개 초안)");
     expect(snap.items[0]).toEqual({ title: "글", fields: { 본문: "본문" } });
-    expect(snap.items[1]).toEqual({ title: "댓글 · 김별", fields: { 시각: "2026-12-23 10:30", 내용: "좋아요" } });
+    expect(snap.items[1]).toEqual({ title: "댓글 · 김별", fields: { 시각: localDateTimeText("2026-12-23T10:30:00.000Z"), 내용: "좋아요" } });
     expect(snap.items[2].title).toBe("답글 · 이름 없음");
     expect([snap.isPartial, snap.totalCount]).toEqual([false, 3]);
   });
