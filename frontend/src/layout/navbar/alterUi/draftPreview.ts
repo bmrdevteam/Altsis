@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { fieldTypeLabel } from "pages/boards/altBoard/formFieldLabel";
 import { normalizeApprovalValue } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
 import { TAlterSearchDraftResult } from "./types";
 
@@ -164,7 +165,7 @@ export const formatDraftFieldText = (
     const normalized = normalizeApprovalValue(value);
     const steps = normalized?.steps || [];
     const lines = steps.map((step, i) => {
-      const label = String(step.label || i18n.t("alter:draft.approvalStep", { n: i + 1 })).trim();
+      const label = String(shownStepLabel(step.label) || i18n.t("alter:draft.approvalStep", { n: i + 1 })).trim();
       const name = personName(step.approver);
       return name ? `${label} · ${name}` : label;
     });
