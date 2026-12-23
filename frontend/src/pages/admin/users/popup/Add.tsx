@@ -28,7 +28,6 @@
  */
 
 import { useState, useEffect, useRef } from "react";
-
 import style from "style/pages/admin/schools.module.scss";
 
 // components
