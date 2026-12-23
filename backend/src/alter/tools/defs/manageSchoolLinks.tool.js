@@ -24,7 +24,7 @@ const input = z
     action: z.enum(["list", "add", "update", "remove", "move"]).describe("list 보기, add 더하기, update 고치기, remove 지우기, move 순서 바꾸기"),
     link: z.string().trim().max(200).optional().describe("고치거나 지우거나 옮길 링크: 지금 이름, 주소, 또는 순서 번호"),
     title: z.string().trim().max(60).optional().describe("링크 이름(add, update)"),
-    url: z.string().trim().max(500).optional().describe("링크 주소(add, update). https://로 시작"),
+    url: z.string().trim().max(500).optional().describe("링크 주소(add, update)"),
     position: z.number().int().min(1).max(MAX_LINKS).optional().describe("add·move에서 놓을 순서(1이 맨 위). 비우면 맨 끝"),
   })
   .strict();
@@ -35,12 +35,12 @@ const clean = (links = []) => links.map((row) => ({ url: String(row?.url ?? ""),
 const lineOf = (row, index) => `${index + 1}. ${row.title} (${row.url})`;
 const listText = (links) => (links.length ? `학교 링크 ${links.length}개: ${links.map(lineOf).join(" / ")}` : "학교 링크가 없습니다.");
 
-/** 주소: 화면 예시처럼 https:// 주소만. 「www.…」처럼 앞을 뺐으면 https://를 붙인다. */
+/** 주소: 화면(utils/schoolLinks.ts linkHref, #2564)과 같이 「www.…」처럼 앞을 뺐으면 https://를 붙인다. */
 const normalizeUrl = (raw) => {
   const text = String(raw || "").trim();
   if (!text) return { error: "링크 주소(url)를 넣어 다시 부르세요." };
   const full = /^https?:\/\//i.test(text) ? text : /^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(text) ? `https://${text}` : "";
-  if (!full) return { error: `${quoteWith(text, "은/는")} 웹 주소로 읽히지 않습니다. https://로 시작하는 주소를 물어 주세요.` };
+  if (!full) return { error: `${quoteWith(text, "은/는")} 웹 주소로 읽히지 않습니다. www.naver.com 같은 웹 주소를 물어 주세요.` };
   try {
     return { url: new URL(full).toString() };
   } catch {

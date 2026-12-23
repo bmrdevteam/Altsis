@@ -3,6 +3,7 @@
  * @namespace APIs.AltSheetRowAPI
  * @see TAltSheetRow in {@link Models.AltSheetRow}
  */
+import { assessmentScoreError } from "../services/assessmentGrade.js";
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
@@ -67,6 +68,7 @@ import {
   hasFieldFilters,
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
+import { choiceAnswerError } from "../utils/formChoiceAnswer.js";
 import { validateDocResponseField } from "../utils/docResponseField.js";
 import { findRowConflict } from "../utils/sheetRowConflict.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
@@ -81,7 +83,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
-import { coerceFieldValueFromCsv } from "../utils/timetableSlots.js";
+import { sheetCsvDocs } from "../services/sheetCsvImport.js";
 import {
   validateApprovalSubmit,
   buildApprovalOnSubmit,
@@ -1254,14 +1256,8 @@ export const update = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("form") });
     }
 
-    const specialAnswerError = sanitizeSpecialAnswers(
-      form.fields,
-      req.body.data,
-      req.user.academyId
-    );
-    if (specialAnswerError) {
-      return res.status(400).send({ message: specialAnswerError });
-    }
+    const specialAnswerError = sanitizeSpecialAnswers(form.fields, req.body.data, req.user.academyId) || choiceAnswerError(form.fields, req.body.data); // 선택지 밖 답 막기(#2613)
+    if (specialAnswerError) return res.status(400).send({ message: specialAnswerError });
 
     const approvalFieldValue = (field) => {
       const fid = field?._id != null ? String(field._id) : "";
@@ -1385,6 +1381,7 @@ export const update = async (req, res) => {
         }
       }
       row._updatedAt = new Date();
+      if (!row._submittedAt && Object.values(req.body.data).some((v) => v !== null && v !== undefined && v !== "")) row._submittedAt = row._updatedAt; // 빈 행에 값이 들어오면 그때 응답(#2615)
       row.markModified("data");
     }
 
@@ -1684,7 +1681,7 @@ export const createBulk = async (req, res) => {
       _respondentId: r._respondentId || null,
       _respondentName: r._respondentName || null,
       data: r.data || {},
-      _submittedAt: now,
+      _submittedAt: Object.values(r.data || {}).some((v) => v !== null && v !== undefined && v !== "") ? now : null, // 빈 「행 추가」는 채점 대기로 세지 않는다(#2615)
       _updatedAt: now,
       isDraft: false,
     }));
@@ -2073,35 +2070,12 @@ export const importCsv = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    // 라벨 → 필드 매핑 (타입별 CSV 값 정규화)
-    const labelToField = {};
-    for (const field of form.fields) {
-      labelToField[field.label] = field;
-    }
-
-    const now = new Date();
-    const docs = req.body.rows.map((row) => {
-      const data = {};
-      for (const [label, value] of Object.entries(row)) {
-        const field = labelToField[label];
-        if (field) {
-          data[field._id.toString()] = coerceFieldValueFromCsv(value, field);
-        }
-      }
-      return {
-        sheet: form.sheet,
-        form: form._id,
-        board: form.board,
-        data,
-        _submittedAt: now,
-        _updatedAt: now,
-        isDraft: false,
-      };
-    });
-
+    // 응답자·제출일을 잇고 줄을 응답으로(#2614). dryRun이면 저장하지 않고 몇 개·누구를 못 찾았는지만 돌려준다.
+    const { docs, unmatched } = await sheetCsvDocs(form, req.body.rows, (ids) => User(req.user.academyId).find({ userId: { $in: ids } }).select("userId userName").lean());
+    if (req.body.dryRun) return res.status(200).send({ rows: [], created: docs.length, unmatched });
     const rows = await AltSheetRow(req.user.academyId).insertMany(docs);
 
-    return res.status(200).send({ rows, created: rows.length });
+    return res.status(200).send({ rows, created: rows.length, unmatched });
   } catch (err) {
     logger.error(err.message);
     return res.status(500).send({ message: "서버 오류가 발생했습니다." });
@@ -2456,18 +2430,15 @@ export const updateAssessment = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const grader = {
-      user: req.user._id?.toString?.() || String(req.user._id),
-      userId: req.user.userId,
-      userName: req.user.userName,
-    };
-
+    const grader = { user: req.user._id?.toString?.() || String(req.user._id), userId: req.user.userId, userName: req.user.userName };
     let assessment =
       row.data?.get?.("_assessment") || row.data?._assessment || {
         byField: {},
         final: { status: "draft" },
       };
 
+    const scoreError = assessmentScoreError(form, req.body.byField); // 만점 넘는 점수는 말없이 맞추지 않는다(#2612)
+    if (scoreError) return res.status(400).send({ message: scoreError });
     if (req.body.unfinalize) {
       assessment = unfinalizeAssessment(assessment);
       assessment = recomputeAssessmentTotals(form, assessment);
