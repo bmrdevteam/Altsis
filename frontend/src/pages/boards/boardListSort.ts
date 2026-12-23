@@ -1,5 +1,31 @@
 import { TBoard } from "types/board";
-import { TBoardListSort } from "./BoardListFilterBar";
+import type { TBoardListSort } from "./BoardListFilterBar";
+
+/** 정렬 기준. 화면에 보이는 이름은 사전(boards:filter.sort.<value>)에서 찾는다. */
+export const BOARD_LIST_SORTS: TBoardListSort[] = [
+  "default",
+  "name",
+  "updatedAt",
+  "createdAt",
+  "postCount",
+  "creatorName",
+];
+
+const BOARD_LIST_SORT_KEY = "boardListSort";
+
+/** 지난번에 고른 정렬. 저장된 값이 없거나 알 수 없는 값이면 기본 정렬. */
+export const readStoredBoardListSort = (): TBoardListSort => {
+  try {
+    const stored = localStorage.getItem(BOARD_LIST_SORT_KEY) as TBoardListSort;
+    return BOARD_LIST_SORTS.includes(stored) ? stored : "default";
+  } catch {
+    return "default";
+  }
+};
+
+export const storeBoardListSort = (value: TBoardListSort): void => {
+  localStorage.setItem(BOARD_LIST_SORT_KEY, value);
+};
 
 const collator = new Intl.Collator("ko", { sensitivity: "base" });
 

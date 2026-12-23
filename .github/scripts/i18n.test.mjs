@@ -79,3 +79,20 @@ test("전환 대상은 적힌 경로의 코드 파일만", () => {
   assert.equal(isConvertedSource("frontend/src/i18n/locales/ko/common.json", paths), false);
   assert.equal(isConvertedSource("frontend/src/pages/settings/tab/UserSettings.tsx", paths), false);
 });
+
+test("JSX 본문에 낀 식은 변수 자리로 읽는다", () => {
+  const source = `
+    return (
+      <div>
+        <span>생성자 {board.creatorName?.trim() || "-"}</span>
+        <b>고정 · {pinned.length}</b>
+        <i>{t("x")} · {count}</i>
+      </div>
+    );
+  `;
+  assert.deepEqual(koreanStrings(source).sort(), ["고정 · {{}}", "생성자 {{}}"].sort());
+  assert.deepEqual(
+    missingFromDictionary(koreanStrings(source).map(normalizeText), ["생성자 {{name}}", "고정 · {{count}}"]),
+    []
+  );
+});

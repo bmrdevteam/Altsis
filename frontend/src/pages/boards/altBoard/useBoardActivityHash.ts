@@ -1,7 +1,11 @@
 import { useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import { BOARD_TAB, boardTabPath } from "utils/boardTabs";
+import {
+  BOARD_TAB,
+  boardTabPath,
+  isLegacyActivityHash,
+} from "utils/boardTabs";
 
 type Options = {
   /** 다른 화면에 끼운 보드면 주소를 건드리지 않는다 */
@@ -23,7 +27,7 @@ export const useBoardActivityHash = ({ embedded, boardId }: Options) => {
   useEffect(() => {
     if (embedded) return;
     const hash = decodeURIComponent(location.hash.replace("#", ""));
-    if (hash === "양식" || hash === "기록") {
+    if (isLegacyActivityHash(hash)) {
       navigate(boardTabPath(boardId, BOARD_TAB.activities, location.search), {
         replace: true,
       });

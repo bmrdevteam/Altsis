@@ -10,6 +10,7 @@
  * -------------------------------------------------------
  */
 
+import { useTranslation } from "react-i18next";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -34,21 +35,21 @@ import UserListPopup from "./popup/UserListPopup";
 import AltBoardView from "./altBoard/AltBoardView";
 import {
   BOARD_TAB,
-  BOARD_TAB_LEGACY_NAME,
+  LEGACY_RECORDS_HASH,
   TBoardTab,
   boardTabOf,
+  courseBoardTabName,
 } from "utils/boardTabs";
 
 /** 해시가 가리키는 보드 탭. 새 키·옛 이름 둘 다 받고, 레거시 #기록은 활동으로 본다(기록 탭 제거 호환). */
 const normalizeCourseSurface = (hash: string): TBoardTab | null => {
-  if (hash === "기록") return BOARD_TAB.activities;
+  if (hash === LEGACY_RECORDS_HASH) return BOARD_TAB.activities;
   return boardTabOf(hash);
 };
 
-/** 수업 화면에서 그 탭을 가리키는 이름(수업 화면의 탭은 아직 옛 이름이 키다). */
-const courseSurfaceName = (tab: TBoardTab): string => BOARD_TAB_LEGACY_NAME[tab];
 
 const BoardPid = () => {
+  const { t } = useTranslation("boards");
   const navigate = useAppNavigate();
   const location = useLocation();
   const { academyId, schoolId: urlSchoolId, boardId } = useParams<{
@@ -142,7 +143,7 @@ const BoardPid = () => {
     } catch {
       hash = location.hash.replace(/^#/, "");
     }
-    const surface = courseSurfaceName(
+    const surface = courseBoardTabName(
       normalizeCourseSurface(hash) ??
         (searchParams.has("boardChatRoom") ? BOARD_TAB.chat : BOARD_TAB.activities)
     );
@@ -164,10 +165,10 @@ const BoardPid = () => {
 
   const handleLeaveBoard = async () => {
     if (!board) return;
-    if (!window.confirm("이 보드에서 나가시겠습니까?")) return;
+    if (!window.confirm(t("detail.leaveConfirm"))) return;
     try {
       await BoardAPI.DBoardLeave({ params: { _id: board._id } });
-      alert("보드에서 나갔습니다.");
+      alert(t("detail.left"));
       navigate("/boards");
     } catch (err) {
       ALERT_ERROR(err);
@@ -201,9 +202,9 @@ const BoardPid = () => {
       hash = location.hash.replace(/^#/, "");
     }
     const normalized = normalizeCourseSurface(hash);
-    if (normalized) return courseSurfaceName(normalized);
-    if (searchParams.has("boardChatRoom")) return courseSurfaceName(BOARD_TAB.chat);
-    return courseSurfaceName(BOARD_TAB.activities);
+    if (normalized) return courseBoardTabName(normalized);
+    if (searchParams.has("boardChatRoom")) return courseBoardTabName(BOARD_TAB.chat);
+    return courseBoardTabName(BOARD_TAB.activities);
   })();
   const courseRedirectPath =
     board && !shouldStayOnBoard
@@ -230,7 +231,7 @@ const BoardPid = () => {
             <button
               className={bStyle.iconBtn}
               onClick={() => navigate("/boards")}
-              title="보드 목록"
+              title={t("detail.backToList")}
             >
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
@@ -262,8 +263,9 @@ const BoardPid = () => {
               {(board.syllabus || board.syllabusMeta) && (
                 <div className={bStyle.syllabusLinkBanner}>
                   <span>
-                    「{board.syllabusMeta?.classTitle || board.name}」 수업에
-                    연결된 보드입니다.
+                    {t("detail.courseBanner", {
+                      title: board.syllabusMeta?.classTitle || board.name,
+                    })}
                   </span>
                 </div>
               )}
@@ -275,8 +277,8 @@ const BoardPid = () => {
               <button
                 type="button"
                 className={bStyle.iconBtn}
-                title="더보기"
-                aria-label="더보기"
+                title={t("detail.more")}
+                aria-label={t("detail.more")}
                 aria-expanded={headerMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setHeaderMenuOpen((v) => !v)}
@@ -295,7 +297,7 @@ const BoardPid = () => {
                     }}
                   >
                     <Svg type="users" width="16px" height="16px" />
-                    보드 멤버
+                    {t("detail.members")}
                   </button>
                   {canManageBoard(board) && (
                     <button
@@ -308,7 +310,7 @@ const BoardPid = () => {
                       }}
                     >
                       <Svg type="settings" width="16px" height="16px" />
-                      보드 관리
+                      {t("detail.manage")}
                     </button>
                   )}
                   {!canManageBoard(board) && !board.isDefault && (
@@ -322,7 +324,7 @@ const BoardPid = () => {
                       }}
                     >
                       <Svg type="logout" width="16px" height="16px" />
-                      나가기
+                      {t("detail.leave")}
                     </button>
                   )}
                 </div>
@@ -362,7 +364,7 @@ const BoardPid = () => {
 
       {showMemberListPopup && (
         <UserListPopup
-          title="보드 멤버"
+          title={t("detail.members")}
           setState={setShowMemberListPopup}
           fetchUsers={() =>
             BoardAPI.RBoardMemberList({
