@@ -331,13 +331,12 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [hasBackgroundResult, setHasBackgroundResult] = useState(false);
-  const [pageContext, setPageContext] = useState<TAlterPageContext | null>(
-    null
-  );
+  const [pageContext, setPageContext] = useState<TAlterPageContext | null>(null);
   const [pendingConversationId, setPendingConversationId] = useState<
     string | null
   >(null);
-  const pageContextOwnerRef = useRef(0);
+  // 화면 문맥은 쌓아 둔다: 뒤에 올린 화면이 내려가면 아직 떠 있는 앞 화면의 문맥으로 돌아간다(#2598: 고치기 창이 닫히면 보드 문맥이 비었다).
+  const pageContextStackRef = useRef<{ id: number; ctx: TAlterPageContext }[]>([]); const pageContextOwnerRef = useRef(0);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -367,11 +366,11 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   );
   const registerPageContext = useCallback((ctx: TAlterPageContext) => {
     const ownerId = ++pageContextOwnerRef.current;
+    pageContextStackRef.current = [...pageContextStackRef.current, { id: ownerId, ctx }];
     setPageContext(ctx);
     return () => {
-      if (pageContextOwnerRef.current === ownerId) {
-        setPageContext(null);
-      }
+      pageContextStackRef.current = pageContextStackRef.current.filter((entry) => entry.id !== ownerId);
+      setPageContext(pageContextStackRef.current[pageContextStackRef.current.length - 1]?.ctx ?? null);
     };
   }, []);
 
