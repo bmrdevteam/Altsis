@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useCallback, useEffect, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TBoard } from "types/board";
@@ -56,7 +57,7 @@ export const useSyllabusAltBoard = (syllabusId: string | undefined) => {
           params: { _id: syllabusId },
         });
       setAltBoard(board);
-      alert(`동기화 완료: ${added}명 추가, ${removed}명 제거`);
+      alert(i18n.t("courses:users.syncDone", { added, removed }));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {

@@ -3,6 +3,7 @@
  * @page 수업 목록 페이지 (전체 목록)
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
@@ -16,6 +17,7 @@ import EnrollFilterBar from "./EnrollFilterBar";
 import { useCourseListFilter } from "./useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
+import { ALTER_LABEL_COURSE_LIST } from "./courseAlterText";
 
 type Props = {};
 
@@ -59,7 +61,7 @@ const Courses = (props: Props) => {
   useEffect(() => {
     if (isLoading) {
       if (!currentRegistration) {
-        alert("등록된 학기가 없습니다.");
+        alert(i18n.t("courses:c.noSeason"));
         navigate("/");
       } else {
         getCreatedCourseList().then((res: any) => {
@@ -79,7 +81,7 @@ const Courses = (props: Props) => {
 
   useRegisterAlterCourseList({
     enabled: !isLoading,
-    label: "전체 수업 목록",
+    label: ALTER_LABEL_COURSE_LIST,
     seasonLabel,
     getCourses: () => displayedCourseList,
   });
@@ -87,7 +89,7 @@ const Courses = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>전체 목록</div>
+        <div className={style.title}>{i18n.t("courses:list.title")}</div>
         {!isLoading ? (
           <>
             <EnrollFilterBar
@@ -98,7 +100,7 @@ const Courses = (props: Props) => {
               onShowAll={handleShowAll}
               onReset={handleFilterReset}
               totalCount={courseList.length}
-              ariaLabel="전체 목록 보기 설정"
+              ariaLabel={i18n.t("courses:filter.listAria")}
             />
             <CourseTable
               defaultPageBy={50}

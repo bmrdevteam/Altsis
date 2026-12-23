@@ -2,6 +2,7 @@
  * @file Course Paste Popup
  * @page 수업 개설 뷰 - 강의계획서 복사 팝업
  */
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "contexts/authContext";
 
@@ -122,7 +123,7 @@ const Index = (props: Props) => {
   return (
     <Popup
       setState={props.setPopupActive}
-      title={"복사할 강의계획서 선택"}
+      title={i18n.t("courses:paste.title")}
       closeBtn
       contentScroll
       style={{ width: "1080px" }}
@@ -132,7 +133,7 @@ const Index = (props: Props) => {
           <div
             className={style.paste_scope}
             role="radiogroup"
-            aria-label="강의계획서 범위"
+            aria-label={i18n.t("courses:paste.scopeAria")}
           >
             <button
               type="button"
@@ -143,7 +144,7 @@ const Index = (props: Props) => {
               }`}
               onClick={() => handleScopeChange("mine")}
             >
-              내 강의계획서
+              {i18n.t("courses:paste.mine")}
             </button>
             <button
               type="button"
@@ -155,14 +156,14 @@ const Index = (props: Props) => {
               disabled={!canLoadSchool}
               onClick={() => handleScopeChange("school")}
             >
-              학교 전체
+              {i18n.t("courses:paste.school")}
             </button>
           </div>
           <div className={style.paste_filters}>
             <Select
               key={`paste-year-${yearOptions.map((o) => o.value).join("|")}`}
               appearence="flat"
-              label="학년도"
+              label={i18n.t("courses:paste.year")}
               options={yearOptions}
               selectedValue={year || PASTE_FILTER_ALL}
               onChange={(value: string) => {
@@ -174,7 +175,7 @@ const Index = (props: Props) => {
             <Select
               key={`paste-term-${termOptions.map((o) => o.value).join("|")}`}
               appearence="flat"
-              label="학기"
+              label={i18n.t("courses:paste.term")}
               options={termOptions}
               selectedValue={term || PASTE_FILTER_ALL}
               onChange={(value: string) => {
@@ -195,7 +196,7 @@ const Index = (props: Props) => {
             type="object-array"
             searchValue={keyword}
             onSearchChange={setKeyword}
-            searchPlaceholder="수업명, 개설자, 교과목"
+            searchPlaceholder={i18n.t("courses:paste.search")}
             header={[
               {
                 text: "No",
@@ -205,36 +206,36 @@ const Index = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "학년도",
+                text: i18n.t("courses:paste.year"),
                 key: "year",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "학기",
+                text: i18n.t("courses:paste.term"),
                 key: "term",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "교과목",
+                text: i18n.t("courses:paste.subject"),
                 key: "subject_2",
                 type: "text",
               },
               {
-                text: "수업명",
+                text: i18n.t("courses:meta.classTitle"),
                 key: "classTitle",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "개설자",
+                text: i18n.t("courses:meta.owner"),
                 key: "ownerText",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "선택",
+                text: i18n.t("courses:c.select"),
                 key: "select",
                 type: "button",
                 onClick: (e: any) => {

@@ -3,6 +3,7 @@
  * 교사(담당·학교 관리자)는 출석부와 모아보기(합계·내려받기)를, 수강생은 「내 출석」을 본다. 그 밖의 사람은 명단만 본다.
  * 명단 표와 초대·초대 취소·수강생 동기화는 예전과 같다.
  */
+import i18n from "i18n";
 import { useState } from "react";
 import { useAuth } from "contexts/authContext";
 import MentoringTable, { TTableHeader } from "pages/courses/table/MentoringTable";
@@ -48,9 +49,9 @@ const UsersTab = (props: Props) => {
 
   const onInvite = () => {
     if (!props.isConfirmed) {
-      alert("수업이 승인되지 않아 학생을 초대할 수 없습니다.");
+      alert(i18n.t("courses:users.notConfirmed"));
     } else if (!currentRegistration?.permissionEnrollmentV2) {
-      alert("수업 초대 권한이 없습니다.");
+      alert(i18n.t("courses:users.noPermission"));
     } else {
       props.onInvite();
     }
@@ -60,7 +61,7 @@ const UsersTab = (props: Props) => {
     <div style={{ marginTop: "16px" }} className={"enrollments"}>
       <div style={{ display: "flex", alignItems: "center", marginBottom: "12px", gap: "12px" }}>
         <div className={courseStyle.title} style={{ marginBottom: "0", flex: "auto" }}>
-          사용자
+          {i18n.t("courses:tab.users")}
         </div>
         {hasAttendance && (
           <div className={style.switch} role="tablist">
@@ -71,7 +72,7 @@ const UsersTab = (props: Props) => {
               className={!showAttendance ? style.active : ""}
               onClick={() => setView("roster")}
             >
-              명단
+              {i18n.t("courses:users.roster")}
             </button>
             <button
               type="button"
@@ -80,7 +81,7 @@ const UsersTab = (props: Props) => {
               className={showAttendance && !showSummary ? style.active : ""}
               onClick={() => setView("attendance")}
             >
-              {props.isMentor ? "출석부" : "내 출석"}
+              {props.isMentor ? i18n.t("courses:users.attendance") : i18n.t("courses:users.myAttendance")}
             </button>
             {props.isMentor && (
               <button
@@ -90,7 +91,7 @@ const UsersTab = (props: Props) => {
                 className={showSummary ? style.active : ""}
                 onClick={() => setView("summary")}
               >
-                모아보기
+                {i18n.t("courses:users.summary")}
               </button>
             )}
           </div>
@@ -104,21 +105,21 @@ const UsersTab = (props: Props) => {
                   if (!props.isAltBoardSyncing) props.onSyncBoard();
                 }}
                 style={{ ...actionStyle, opacity: props.isAltBoardSyncing ? 0.6 : 1 }}
-                title="보드 멤버를 현재 수강생과 동기화"
+                title={i18n.t("courses:users.syncTitle")}
               >
                 <Svg type="refresh" width="20px" height="20px" />
-                {props.isAltBoardSyncing ? "동기화 중..." : "수강생 동기화"}
+                {props.isAltBoardSyncing ? i18n.t("courses:users.syncing") : i18n.t("courses:users.sync")}
               </div>
             )}
             {!props.isChecked ? (
               <div className={courseStyle.icon} onClick={onInvite} style={actionStyle}>
                 <Svg type="user_check" width="24px" height="24px" />
-                초대
+                {i18n.t("courses:users.invite")}
               </div>
             ) : (
               <div className={courseStyle.icon} onClick={props.onRemove} style={actionStyle}>
                 <Svg type="userX" width="24px" height="24px" />
-                초대 취소
+                {i18n.t("courses:users.uninvite")}
               </div>
             )}
           </div>

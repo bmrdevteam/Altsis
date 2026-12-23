@@ -2,6 +2,7 @@
  * 사유 적기 창(D안). 휴대폰에서는 아래에서 올라오고, PC에서는 가운데 뜬다.
  * 출결·사유·메모를 한꺼번에 고쳐 「저장」을 누를 때 저장한다. 메모는 교사만 본다.
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import {
   TAttendance,
@@ -35,7 +36,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
   // 고친 것이 있으면 Esc·바깥 누르기로 닫기 전에 묻는다(#2557). × 단추도 같다.
   const dirty = status !== record.status || reason !== record.reason || memo.trim() !== (record.memo || "").trim();
   const closeAsking = () => {
-    if (dirty && !window.confirm("적은 사유와 메모를 저장하지 않고 닫을까요?")) return;
+    if (dirty && !window.confirm(i18n.t("courses:att.note.confirmClose"))) return;
     onClose();
   };
   useEffect(() => {
@@ -60,14 +61,14 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
       <button
         type="button"
         className={style.sheetDim}
-        aria-label="닫기"
+        aria-label={i18n.t("courses:c.close")}
         onClick={closeAsking}
       />
       <div
         className={style.sheet}
         role="dialog"
         aria-modal="true"
-        aria-label={`${name} 사유 적기`}
+        aria-label={i18n.t("courses:att.note.aria", { name })}
       >
         <div className={style.sheetHead}>
           <b>
@@ -76,14 +77,14 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
           <button
             type="button"
             className={style.sheetClose}
-            aria-label="닫기"
+            aria-label={i18n.t("courses:c.close")}
             onClick={closeAsking}
           >
             ×
           </button>
         </div>
 
-        <div className={style.sheetLabel}>출결</div>
+        <div className={style.sheetLabel}>{i18n.t("courses:att.statusCol")}</div>
         <div className={style.choiceRow}>
           {ATTENDANCE_STATUS_OPTIONS.map((option) => (
             <button
@@ -102,7 +103,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
 
         {status !== "present" && (
           <>
-            <div className={style.sheetLabel}>사유</div>
+            <div className={style.sheetLabel}>{i18n.t("courses:att.note.reason")}</div>
             <div className={style.choiceRow}>
               {ATTENDANCE_REASON_OPTIONS.map((option) => (
                 <button
@@ -124,7 +125,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
         )}
 
         <label className={style.sheetLabel} htmlFor="attendance-memo">
-          메모 <span className={style.muted}>교사만 보여요</span>
+          {i18n.t("courses:att.note.memo")} <span className={style.muted}>{i18n.t("courses:att.note.teacherOnly")}</span>
         </label>
         <textarea
           id="attendance-memo"
@@ -135,7 +136,7 @@ const AttendanceNoteSheet = ({ name, date, record, onClose, onSave }: Props) => 
         />
 
         <button type="button" className={style.sheetSave} onClick={onSubmit}>
-          저장
+          {i18n.t("courses:c.save")}
         </button>
       </div>
     </div>
