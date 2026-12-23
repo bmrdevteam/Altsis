@@ -31,6 +31,9 @@ export const SAYINGS = {
   "say.result.boardCreated": "「{{name}}」을(를) 새 보드로 만들었습니다.",
   "say.result.schoolEventAdded": "학교 일정 「{{title}}」을(를) 추가했습니다.",
   "say.result.personalEventAdded": "개인 일정 「{{title}}」을(를) 추가했습니다.",
+  // 도구가 만든 되묻기 카드(대상을 고르지 못했을 때). 무엇(보드·양식…)은 한국어 낱말이라 다른 언어 화면은 대표 문장을 쓴다.
+  "say.ask.whichOne": "어느 것인지 골라 주세요.",
+  "say.ask.matches": "맞는 것이 {{n}}개입니다.",
   // 생각 과정 단계 글
   "say.step.reviewFixed": "검토 · {{n}}곳 고침",
   "say.step.draftProgress": "초안 생성 진행: {{done}}/{{total}}명 완료",
