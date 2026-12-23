@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import _ from "lodash";
 import {
   ChartAggregate,
@@ -17,7 +19,7 @@ export const PALETTE_SIZE: Record<ChartPalette, number> = {
   gray: 4,
 };
 
-export const OTHER_CATEGORY = "기타";
+export const otherCategory = (): string => i18n.t("editor:chart.other");
 
 export type ChartRow = Record<string, any>;
 
@@ -206,7 +208,7 @@ export function foldForPie(data: ChartData, maxSlices: number): ChartData {
   const kept = slices.filter((s) => keptNames.has(s.c)); // original order
   const rest = _.sum(slices.filter((s) => !keptNames.has(s.c)).map((s) => s.v));
   return {
-    categories: [...kept.map((s) => s.c), OTHER_CATEGORY],
+    categories: [...kept.map((s) => s.c), otherCategory()],
     series: [{ ...first, values: [...kept.map((s) => s.v), rest] }],
   };
 }
@@ -299,7 +301,7 @@ export function valueDomain(
 
 export function formatChartValue(value: number | null, unit?: string): string {
   if (value === null || !Number.isFinite(value)) return "–";
-  const text = value.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+  const text = value.toLocaleString(intlLocale(), { maximumFractionDigits: 2 });
   return unit ? `${text}${unit}` : text;
 }
 
@@ -310,11 +312,11 @@ export function sampleChartData(config: ChartBlockData): ChartData {
       ? ["2024", "2025", "2026"]
       : config.categoryField === "학년"
       ? ["1", "2", "3"]
-      : ["항목 1", "항목 2", "항목 3", "항목 4", "항목 5"];
+      : [1, 2, 3, 4, 5].map((n) => i18n.t("editor:chart.sampleItem", { n }));
   const seriesConfig = (config.series ?? [])
     .filter((s) => s.field)
     .slice(0, MAX_SERIES);
-  const series = (seriesConfig.length ? seriesConfig : [{ field: "값" }]).map(
+  const series = (seriesConfig.length ? seriesConfig : [{ field: i18n.t("editor:c.value") }]).map(
     (s, si) => ({
       field: s.field,
       label: ("label" in s && s.label) || s.field,

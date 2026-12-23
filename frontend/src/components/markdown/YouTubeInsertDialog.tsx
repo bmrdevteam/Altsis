@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
 import { extractYouTubeId } from "./extensions/youtube";
@@ -17,7 +18,7 @@ const YouTubeInsertDialog = ({ onSubmit, onClose }: Props) => {
     if (!trimmed) return;
     const videoId = extractYouTubeId(trimmed);
     if (!videoId) {
-      setError("유효한 YouTube URL이 아닙니다.");
+      setError(i18n.t("editor:yt.invalid"));
       return;
     }
     onSubmit(`https://www.youtube.com/watch?v=${videoId}`);
@@ -26,7 +27,7 @@ const YouTubeInsertDialog = ({ onSubmit, onClose }: Props) => {
 
   return (
     <Popup
-      title="YouTube 삽입"
+      title={i18n.t("editor:yt.title")}
       setState={onClose}
       closeBtn
       style={{ maxWidth: "480px", width: "100%" }}
@@ -38,7 +39,7 @@ const YouTubeInsertDialog = ({ onSubmit, onClose }: Props) => {
             onClick={handleSubmit}
             disabled={!url.trim()}
           >
-            삽입
+            {i18n.t("editor:c.insert")}
           </button>
         </div>
       }
@@ -65,7 +66,7 @@ const YouTubeInsertDialog = ({ onSubmit, onClose }: Props) => {
           <p className={style.embedErrorMsg}>{error}</p>
         ) : (
           <p className={style.embedHint}>
-            YouTube 영상 URL을 입력하세요. (일반 영상, Shorts 지원)
+            {i18n.t("editor:yt.hint")}
           </p>
         )}
       </div>

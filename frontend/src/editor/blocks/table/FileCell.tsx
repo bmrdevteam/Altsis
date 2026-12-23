@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import style from "../../editor.module.scss";
 import useEditorStore from "../../store/useEditorStore";
@@ -34,7 +35,7 @@ const FileCell = (props: Props) => {
         fontSize: cell?.fontSize,
       }}
     >
-      {isImage ? "🖼 이미지 첨부" : "📎 파일 첨부"} (최대 {max}개)
+      {i18n.t(isImage ? "editor:fileCell.imageMax" : "editor:fileCell.fileMax", { max })}
     </div>
   );
 };

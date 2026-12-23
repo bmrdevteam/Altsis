@@ -3,6 +3,7 @@
  * 블록은 편집기 문서에서 만들고(exportBlocks.ts), 파일은 서버가 만든다(POST /api/files/document-export).
  * 서버는 저장하지 않고 바꿔 주기만 한다.
  */
+import i18n from "i18n";
 import type { Editor } from "@tiptap/core";
 import { documentToBlocks } from "./exportBlocks";
 import { dropEditorTrailingParagraph } from "./serializeEditorMarkdown";
@@ -53,14 +54,14 @@ export const downloadDocumentAsWord = async (
       body: JSON.stringify({ blocks, title }),
     });
   } catch {
-    throw new Error("서버에 닿지 못해 파일을 만들지 못했어요.");
+    throw new Error(i18n.t("editor:word.unreachable"));
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.message || "파일을 만들지 못했어요.");
+    throw new Error(data?.message || i18n.t("editor:word.failed"));
   }
   const name =
     filenameFromDisposition(res.headers.get("Content-Disposition")) ||
-    `${title.trim() || "문서"}.docx`;
+    `${title.trim() || i18n.t("editor:word.defaultName")}.docx`;
   saveBlob(await res.blob(), name);
 };

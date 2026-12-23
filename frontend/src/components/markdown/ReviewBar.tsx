@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { Editor } from "@tiptap/react";
 import { getExternalEditReview } from "./extensions/externalEditReview";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
@@ -17,7 +18,7 @@ const ReviewBar = ({ editor }: Props) => {
   return (
     <div className={style.reviewBar} role="status">
       <span className={style.reviewLabel}>
-        {review.label} 수정 {review.hunks.length}곳
+        {i18n.t("editor:review.summary", { label: review.label, n: review.hunks.length })}
       </span>
       <span className={style.footerSpacer} />
       <button
@@ -25,14 +26,14 @@ const ReviewBar = ({ editor }: Props) => {
         className={style.toolBtn}
         onClick={() => editor.chain().revertExternalEdit().focus().run()}
       >
-        되돌리기
+        {i18n.t("editor:review.revert")}
       </button>
       <button
         type="button"
         className={`${style.toolBtn} ${style.toolBtnPrimary}`}
         onClick={() => editor.chain().acceptExternalEdit().focus().run()}
       >
-        확인
+        {i18n.t("editor:c.confirm")}
       </button>
     </div>
   );

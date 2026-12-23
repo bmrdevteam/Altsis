@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import style from "../markdown.module.scss";
@@ -28,21 +29,21 @@ const EmbedFullscreenOverlay = ({ embedType, content, title, onClose }: Props) =
       className={style.embedFullscreenOverlay}
       role="dialog"
       aria-modal="true"
-      aria-label={title ? `${title} 전체 보기` : "전체 보기"}
+      aria-label={title ? i18n.t("editor:viewer.fullViewOf", { title }) : i18n.t("editor:viewer.fullView")}
       onClick={onClose}
     >
       <iframe
         {...(embedType === "url" ? { src: content } : { srcDoc: lockEmbedDoc(content) })}
         sandbox={CANVAS_IFRAME_SANDBOX}
-        title={title || "캔버스 전체 보기"}
+        title={title || i18n.t("editor:canvas.fullView")}
         onClick={(e) => e.stopPropagation()}
       />
       <button
         type="button"
         className={style.embedFullscreenClose}
         onClick={onClose}
-        title="닫기 (ESC)"
-        aria-label="전체 보기 닫기"
+        title={i18n.t("editor:canvas.closeEsc")}
+        aria-label={i18n.t("editor:canvas.closeFullView")}
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       >

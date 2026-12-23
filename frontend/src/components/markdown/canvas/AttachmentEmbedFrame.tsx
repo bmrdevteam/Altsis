@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { lockEmbedDoc } from "./sandboxCsp";
 
 /**
@@ -10,7 +11,7 @@ export const AttachmentEmbedFrame = ({ embed }: { embed: { embedType?: "code" | 
     style={{ flex: 1, width: "100%", border: "none", backgroundColor: "#fff" }}
     srcDoc={embed.embedType === "code" && embed.htmlContent ? lockEmbedDoc(embed.htmlContent) : undefined}
     src={embed.embedType === "url" ? embed.url : undefined}
-    title="HTML 임베드 미리보기"
+    title={i18n.t("editor:canvas.embedPreview")}
   />
 );
 

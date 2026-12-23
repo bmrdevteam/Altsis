@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   forwardRef,
   useEffect,
@@ -48,7 +49,7 @@ const SlashCommandList = forwardRef((props: Props, ref) => {
   if (!props.items.length) {
     return (
       <div className={style.slashList}>
-        <div className={style.slashEmpty}>검색 결과 없음</div>
+        <div className={style.slashEmpty}>{i18n.t("editor:c.noResults")}</div>
       </div>
     );
   }

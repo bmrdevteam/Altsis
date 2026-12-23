@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import style from "../../editor.module.scss";
 import useEditorStore from "../../store/useEditorStore";
@@ -37,7 +38,7 @@ const SelectCell = (props: Props) => {
         value={cell?.data?.text || ""}
         onChange={handleChange}
       >
-        <option value="">선택</option>
+        <option value="">{i18n.t("editor:form.select")}</option>
         {cell?.options?.map((value) => (
           <option key={value.id} value={value.value}>
             {value.text}

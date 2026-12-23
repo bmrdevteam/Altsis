@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import style from "./markdown.module.scss";
 import type { EditorContext, ToolbarTab } from "./toolbarTab";
 
@@ -11,7 +12,7 @@ const ToolbarContextTabs = ({ context, tab, onChange }: Props) => {
   const showTable = context !== "image";
 
   return (
-    <div className={style.toolTabs} role="tablist" aria-label="편집 도구">
+    <div className={style.toolTabs} role="tablist" aria-label={i18n.t("editor:tb.tools")}>
       <button
         type="button"
         role="tab"
@@ -19,7 +20,7 @@ const ToolbarContextTabs = ({ context, tab, onChange }: Props) => {
         className={tab === "format" ? style.active : ""}
         onClick={() => onChange("format")}
       >
-        서식
+        {i18n.t("editor:tb.tabFormat")}
       </button>
       {showTable && (
         <button
@@ -29,7 +30,7 @@ const ToolbarContextTabs = ({ context, tab, onChange }: Props) => {
           className={tab === "table" ? style.active : ""}
           onClick={() => onChange("table")}
         >
-          표
+          {i18n.t("editor:c.table")}
         </button>
       )}
       {context === "image" && (
@@ -40,7 +41,7 @@ const ToolbarContextTabs = ({ context, tab, onChange }: Props) => {
           className={tab === "image" ? style.active : ""}
           onClick={() => onChange("image")}
         >
-          이미지
+          {i18n.t("editor:c.image")}
         </button>
       )}
     </div>

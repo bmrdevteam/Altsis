@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import useGenerateId from "../../hooks/useGenerateId";
@@ -5,15 +6,7 @@ import { ALERT_ERROR } from "../../hooks/useAPIv2";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
-import {
-  BlockType,
-  CellData,
-  CellPosition,
-  EditorBlock,
-  EditorStore,
-  FormType,
-  TableBlockData,
-} from "../types";
+import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
 
 const generateId = useGenerateId;
 
@@ -183,7 +176,7 @@ const useEditorStore = create<EditorStore>()(
         });
         // 서버 오류가 아니면(내용을 펼치다 난 오류) 「알 수 없는 에러」 대신 실제 까닭을 보인다(#740).
         if (!(err as { response?: unknown })?.response && err instanceof Error) {
-          alert(`양식 내용을 여는 중 오류가 났습니다: ${err.message}`);
+          alert(i18n.t("editor:form.openError", { message: err.message }));
           return;
         }
         ALERT_ERROR(err);
@@ -196,7 +189,7 @@ const useEditorStore = create<EditorStore>()(
 
       const trimmedTitle = title.trim();
       if (!trimmedTitle) {
-        get().showToast("제목을 입력한 뒤 저장해 주세요.", "error");
+        get().showToast(i18n.t("editor:form.titleBeforeSave"), "error");
         return;
       }
 

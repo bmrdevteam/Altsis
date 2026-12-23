@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useState } from "react";
 import style from "../editor.module.scss";
 import { formatChartValue } from "../functions/chartData";
@@ -134,7 +135,7 @@ const PieChart = ({ data, config, width, height, onHover }: ChartBodyProps) => {
               textAnchor="middle"
               className={style.chart_tick}
             >
-              합계
+              {i18n.t("editor:chart.total")}
             </text>
           </g>
         )}

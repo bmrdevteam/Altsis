@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState, useCallback, useMemo, useRef, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -104,8 +105,8 @@ const EmbedFrame = ({
             type="button"
             className={style.embedHeaderBtn}
             onClick={() => setFullscreen(true)}
-            title="전체 보기"
-            aria-label={`${title} 전체 보기`}
+            title={i18n.t("editor:viewer.fullView")}
+            aria-label={i18n.t("editor:viewer.fullViewOf", { title })}
           >
             <FullscreenIcon size={16} />
           </button>
@@ -132,7 +133,7 @@ const HtmlAppEmbed = ({
   html: string;
   height?: number;
 }) => {
-  const title = titleFromHtml(html) || "캔버스";
+  const title = titleFromHtml(html) || i18n.t("editor:c.canvas");
   const frameRef = useRef<HTMLIFrameElement>(null);
   // 화면 근처에 올 때까지 실행을 미룬다 (srcdoc에는 loading="lazy"가 듣지 않는다).
   const near = useNearViewport(frameRef);
@@ -172,7 +173,7 @@ const UrlEmbed = ({ url, height }: { url: string; height?: number }) => {
       <iframe
         src={url}
         sandbox={CANVAS_IFRAME_SANDBOX}
-        title="임베드된 페이지"
+        title={i18n.t("editor:viewer.embedded")}
         loading="lazy"
         style={{ height: `${effectiveCanvasHeight(height)}px` }}
       />

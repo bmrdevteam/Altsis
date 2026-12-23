@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
 import style from "./markdown.module.scss";
@@ -19,8 +20,8 @@ const MathInsertDialog = ({
   initialLatex = "E = mc^2",
   initialMode = "inline",
   lockMode = false,
-  title = "수식 삽입",
-  submitLabel = "삽입",
+  title = i18n.t("editor:math.insertTitle"),
+  submitLabel = i18n.t("editor:c.insert"),
 }: Props) => {
   const [latex, setLatex] = useState(initialLatex);
   const [mode, setMode] = useState<"inline" | "block">(initialMode);
@@ -59,14 +60,14 @@ const MathInsertDialog = ({
               className={mode === "inline" ? style.active : ""}
               onClick={() => setMode("inline")}
             >
-              인라인
+              {i18n.t("editor:math.inline")}
             </button>
             <button
               type="button"
               className={mode === "block" ? style.active : ""}
               onClick={() => setMode("block")}
             >
-              블록
+              {i18n.t("editor:math.block")}
             </button>
           </div>
         )}
@@ -86,8 +87,8 @@ const MathInsertDialog = ({
         />
         <p className={style.embedHint}>
           {lockMode
-            ? "LaTeX 수식을 수정하세요."
-            : "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다."}
+            ? i18n.t("editor:math.editHint")
+            : i18n.t("editor:math.hint")}
         </p>
       </div>
     </Popup>

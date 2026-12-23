@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useRef, useState } from "react";
 import Svg from "../../../../assets/svg/Svg";
 import style from "../../../editor.module.scss";
@@ -37,13 +38,13 @@ const ImagePanel = () => {
   return (
     <div className={style.menu}>
       <div className={style.content}>
-        <SubSection label="이미지">
+        <SubSection label={i18n.t("editor:c.image")}>
           <div className={style.tab_bar} style={{ marginBottom: "8px" }}>
             <button
               className={`${style.tab_item} ${inputMode === "file" ? style.active : ""}`}
               onClick={() => setInputMode("file")}
             >
-              파일
+              {i18n.t("editor:c.file")}
             </button>
             <button
               className={`${style.tab_item} ${inputMode === "url" ? style.active : ""}`}
@@ -54,7 +55,7 @@ const ImagePanel = () => {
           </div>
           {inputMode === "file" ? (
             <div className={style.grid_item}>
-              <label>파일</label>
+              <label>{i18n.t("editor:c.file")}</label>
               <div
                 style={{
                   display: "flex",
@@ -70,7 +71,7 @@ const ImagePanel = () => {
                 }}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {data?.src ? "이미지 변경" : "파일 선택"}
+                {i18n.t(data?.src ? "editor:panel.changeImage" : "editor:panel.chooseFile")}
               </div>
               <input
                 ref={fileInputRef}
@@ -96,7 +97,7 @@ const ImagePanel = () => {
             </div>
           )}
           <div className={style.grid_item}>
-            <label>너비</label>
+            <label>{i18n.t("editor:panel.width")}</label>
             <select
               value={data?.width ?? 100}
               onChange={(e) => {
@@ -124,7 +125,7 @@ const ImagePanel = () => {
             </select>
           </div>
           <div className={style.grid_item}>
-            <label>정렬</label>
+            <label>{i18n.t("editor:panel.align")}</label>
             <div className={style.align}>
               <div className={style.align_options}>
                 {(["left", "center", "right"] as TextAlign[]).map((a) => (
@@ -152,9 +153,9 @@ const ImagePanel = () => {
             </div>
           </div>
         </SubSection>
-        <SubSection label="텍스트">
+        <SubSection label={i18n.t("editor:block.text")}>
           <div className={style.grid_item}>
-            <label>대체</label>
+            <label>{i18n.t("editor:panel.alt")}</label>
             <input
               type="text"
               value={data?.alt ?? ""}
@@ -166,7 +167,7 @@ const ImagePanel = () => {
             />
           </div>
           <div className={style.grid_item}>
-            <label>캡션</label>
+            <label>{i18n.t("editor:img.caption")}</label>
             <input
               type="text"
               value={data?.caption ?? ""}
