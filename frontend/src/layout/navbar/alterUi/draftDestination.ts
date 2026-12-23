@@ -5,6 +5,7 @@
  * 초안 종류에 맞는 화면(보드 새 활동, 보드 새 글)을 고르고, 사용자의 요청 문장에서 보드 이름을 찾는다.
  * 저장은 하지 않는다. 그 화면으로 옮긴 뒤 초안을 채워 두고, 저장은 선생님이 누른다.
  */
+import { BOARD_TAB } from "utils/boardTabs";
 import { isActivityDraft, isDocumentDraft } from "./types";
 
 export type TDraftDestinationKind = "activity" | "document";
@@ -29,7 +30,7 @@ export const canApplyHere = (
 /** 학교 접두어(/:academyId/:schoolId)를 뺀 앱 경로. useAppNavigate가 접두어를 붙인다. */
 export const destinationPath = (kind: TDraftDestinationKind, boardId: string) => {
   const id = encodeURIComponent(boardId);
-  return kind === "activity" ? `/boards/${id}?form=new#활동` : `/boards/${id}/create`;
+  return kind === "activity" ? `/boards/${id}?form=new#${BOARD_TAB.activities}` : `/boards/${id}/create`;
 };
 
 export const destinationLabel = (kind: TDraftDestinationKind) =>

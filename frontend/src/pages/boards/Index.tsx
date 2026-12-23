@@ -8,6 +8,7 @@
  * -------------------------------------------------------
  */
 
+import { BOARD_TAB, boardTabPath } from "utils/boardTabs";
 import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -242,19 +243,16 @@ const Boards = () => {
   const handleOpenTodo = (item: TSchoolTodoItem) => {
     if (item.kind === "approve" || item.kind === "outgoing") {
       const rowId = item.rowId ? encodeURIComponent(String(item.rowId)) : "";
-      navigate(
-        `/boards/${item.boardId}${
-          rowId ? `?approval=${rowId}` : ""
-        }#활동`
-      );
+      const search = rowId ? `?approval=${rowId}` : "";
+      navigate(boardTabPath(String(item.boardId), BOARD_TAB.activities, search));
       return;
     }
     if (item.kind === "grade") {
-      navigate(`/boards/${item.boardId}?sheet=${item.formId}#활동`);
+      navigate(`/boards/${item.boardId}?sheet=${item.formId}#${BOARD_TAB.activities}`);
       return;
     }
     // unsubmitted → 해당 양식 응답 화면
-    navigate(`/boards/${item.boardId}?form=${item.formId}&mode=respond#활동`);
+    navigate(`/boards/${item.boardId}?form=${item.formId}&mode=respond#${BOARD_TAB.activities}`);
   };
 
   const handleGoToBoardsTab = () => {

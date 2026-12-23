@@ -1,6 +1,7 @@
 /**
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
+import { BOARD_TAB } from "utils/boardTabs";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 import {
   TMaterial,
@@ -95,7 +96,7 @@ export const sourcePath = (item: TMaterial): string | null => {
   if (type === "form" && rowId)
     return altSheetRowNotificationPath({ boardId, formId, rowId });
   if (type === "chat" && roomId)
-    return `/boards/${board}?boardChatRoom=${encodeURIComponent(roomId)}#채팅`;
+    return `/boards/${board}?boardChatRoom=${encodeURIComponent(roomId)}#${BOARD_TAB.chat}`;
   return null;
 };
 

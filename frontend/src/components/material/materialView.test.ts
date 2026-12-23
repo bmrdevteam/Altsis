@@ -143,7 +143,7 @@ describe("sourcePath", () => {
           rowId: "w1",
         }),
       ),
-    ).toBe("/boards/b1?sheet=f1&row=w1#활동");
+    ).toBe("/boards/b1?sheet=f1&row=w1#activities");
     expect(
       sourcePath(
         item({
@@ -154,7 +154,7 @@ describe("sourcePath", () => {
           roomId: "r1",
         }),
       ),
-    ).toBe("/boards/b1?boardChatRoom=r1#채팅");
+    ).toBe("/boards/b1?boardChatRoom=r1#chat");
   });
 
   it("has no screen for a chat outside boards", () => {
@@ -177,7 +177,7 @@ describe("sourceLink", () => {
       rowId: "w1",
     });
     expect(sourceLink(response, "https://next.altsis.org", "/bmr/s1")).toBe(
-      "https://next.altsis.org/bmr/s1/boards/b1?sheet=f1&row=w1#활동",
+      "https://next.altsis.org/bmr/s1/boards/b1?sheet=f1&row=w1#activities",
     );
   });
 

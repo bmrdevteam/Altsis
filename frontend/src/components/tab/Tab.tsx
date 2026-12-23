@@ -31,13 +31,24 @@ import { useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useTheme } from "contexts/themeContext";
 import style from "./tab.module.scss";
+import {
+  TabItemsInput,
+  decodeTabHash,
+  matchTabKey,
+  normalizeTabItems,
+  pickDefaultTabKey,
+} from "./tabItems";
+
+/** 보드 채팅 딥링크(?boardChatRoom=)가 여는 탭의 예전 이름. 새 모양 탭은 legacy로 잇는다. */
+const CHAT_TAB_NAME = "채팅";
 
 /**
  * Tab Component
  *
  *
  * @param children children elements are placed in the middle of the tab header and content
- * @param items items are the tab elements {"tabName(displayed name)": element}
+ * @param items the tab elements: {"tabName(displayed name)": element}, or
+ *   [{ key, label, element, legacy }] to keep the address key apart from the displayed name (tabItems.ts)
  * @param align alignment of the header - defaults to center
  *
  * @returns Tab Component
@@ -70,7 +81,7 @@ import style from "./tab.module.scss";
  */
 const Tab = (props: {
   children?: JSX.Element[] | JSX.Element;
-  items: object;
+  items: TabItemsInput;
   align?: "flex-start" | "center" | "flex-end";
   dontUsePaths?: boolean;
   defaultTab?: string;
@@ -88,8 +99,10 @@ const Tab = (props: {
   const location = useLocation();
   const { designStyle } = useTheme();
 
+  const items = normalizeTabItems(props.items);
+
   const [activeKey, setActiveKey] = useState<string | undefined>(
-    props.dontUsePaths ? Object.keys(props.items)[0] : undefined
+    props.dontUsePaths ? items[0]?.key : undefined
   );
 
   /**
@@ -97,24 +110,15 @@ const Tab = (props: {
    */
   useEffect(() => {
     if (!props.dontUsePaths) {
-      const raw = location.hash.replace(/^#/, "");
-      let key = "";
-      try {
-        key = decodeURIComponent(raw);
-      } catch {
-        key = decodeURI(raw);
-      }
+      const key = decodeTabHash(location.hash);
       if (!key) {
-        const keys = Object.keys(props.items);
         const hasBoardChatDeepLink = new URLSearchParams(location.search).has(
           "boardChatRoom"
         );
         // 보드 채팅 딥링크인데 해시가 비면 기본 탭(계획서/활동)으로 가지 않음
         const defaultKey = hasBoardChatDeepLink
-          ? "채팅"
-          : props.defaultTab && keys.includes(props.defaultTab)
-          ? props.defaultTab
-          : keys[0];
+          ? matchTabKey(items, CHAT_TAB_NAME) ?? CHAT_TAB_NAME
+          : pickDefaultTabKey(items, props.defaultTab);
         setActiveKey(defaultKey);
         navigate(
           {
@@ -125,7 +129,21 @@ const Tab = (props: {
           { replace: true }
         );
       } else {
-        setActiveKey(key);
+        const matched = matchTabKey(items, key);
+        if (matched && matched !== key) {
+          // 예전 이름의 해시(이미 나간 링크) → 새 키로 넘긴다. 기록 표시(state)는 그대로 둔다.
+          setActiveKey(matched);
+          navigate(
+            {
+              pathname: location.pathname,
+              search: location.search,
+              hash: matched,
+            },
+            { replace: true, state: location.state }
+          );
+        } else {
+          setActiveKey(key);
+        }
       }
     }
   }, [location.hash, location.pathname, location.search]);
@@ -133,15 +151,9 @@ const Tab = (props: {
   // 해시 탭이 나중에 items에 생기면(예: 보드 로드 후 채팅) 다시 맞춤
   useEffect(() => {
     if (props.dontUsePaths) return;
-    const raw = location.hash.replace(/^#/, "");
-    let key = "";
-    try {
-      key = decodeURIComponent(raw);
-    } catch {
-      key = decodeURI(raw);
-    }
-    if (key && Object.keys(props.items).includes(key) && activeKey !== key) {
-      setActiveKey(key);
+    const matched = matchTabKey(items, decodeTabHash(location.hash));
+    if (matched && activeKey !== matched) {
+      setActiveKey(matched);
     }
   }, [props.items, location.hash, props.dontUsePaths, activeKey]);
 
@@ -180,7 +192,7 @@ const Tab = (props: {
             /**
              * run through the keys in the items prop
              */
-            Object.keys(props.items).map((value, index) => {
+            items.map(({ key: value, label }, index) => {
               return (
                 <div
                   key={index}
@@ -201,7 +213,7 @@ const Tab = (props: {
                       );
                   }}
                 >
-                  {value}
+                  {label}
                   {props.badges?.[value] != null && props.badges[value] > 0 && (
                     <span
                       className={style.tab_badge}
@@ -232,7 +244,7 @@ const Tab = (props: {
           /**
            * display the corresponding item based on the location.hash
            */
-          props.items[activeKey as keyof typeof props.items]
+          items.find((item) => item.key === activeKey)?.element
         }
       </div>
     </div>
