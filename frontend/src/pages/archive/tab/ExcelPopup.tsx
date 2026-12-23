@@ -7,6 +7,7 @@ import Callout from "components/callout/Callout";
 import _ from "lodash";
 import { objectDownloadAsXlxs } from "functions/functions";
 import * as xlsx from "xlsx";
+import { EXCEL_ROW_COLUMN, ROW_ID } from "../archiveChanges";
 
 const ExcelPopup = (props: {
   type: "array" | "object";
@@ -56,6 +57,7 @@ const ExcelPopup = (props: {
               userName: archive.userName,
               userId: archive.userId,
               registration: archive.registration,
+              [ROW_ID]: rowObjList[i][EXCEL_ROW_COLUMN],
             };
             for (let field of props.fields) {
               if (field.type === "file" || field.type === "file-image") {
@@ -114,6 +116,7 @@ const ExcelPopup = (props: {
             "#학년",
             "#이름",
             "#ID",
+            ...(props.type === "array" ? [EXCEL_ROW_COLUMN] : []),
             ...props.fields
               .filter(
                 (field) => field.type !== "file" && field.type !== "file-image"
@@ -128,6 +131,7 @@ const ExcelPopup = (props: {
                 "#학년": a.grade,
                 "#이름": a.userName,
                 "#ID": a.userId,
+                [EXCEL_ROW_COLUMN]: a[ROW_ID],
                 ...a,
               };
             }),

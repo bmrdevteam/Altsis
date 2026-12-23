@@ -53,6 +53,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { validate } from "../utils/validate.js";
+import { FORM_ARCHIVE_PURGING, purgeArchiveForm } from "../services/archiveFormPurge.js";
 import { sanitizeGoalDisplay } from "../constants/defaultGoalDisplay.js";
 
 const VALID_SKILL_IDS = [
@@ -636,6 +637,11 @@ export const restoreFormArchive = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("deletedFormArchive") });
     }
 
+    // 학생 값을 이미 지우기 시작한 양식은 되돌리지 않는다(services/archiveFormPurge.js)
+    if (school.deletedFormArchive[deletedIdx].purgingAt) {
+      return res.status(409).send({ message: FORM_ARCHIVE_PURGING });
+    }
+
     // 현재 formArchive에 같은 라벨이 있는지 확인
     const existingIdx = school.formArchive.findIndex(
       (item) => item.label === label
@@ -688,26 +694,18 @@ export const removeFormArchive = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("school") });
     }
 
-    // 휴지통에서 해당 라벨 찾기
-    const deletedIdx = school.deletedFormArchive.findIndex(
-      (item) => item.label === label
-    );
-    if (deletedIdx === -1) {
+    // 학생 값을 모두 지운 뒤에 휴지통에서 뺀다
+    const purged = await purgeArchiveForm({
+      academyId: req.user.academyId,
+      schoolId: school._id,
+      label,
+    });
+    if (!purged) {
       return res.status(404).send({ message: __NOT_FOUND("deletedFormArchive") });
     }
 
-    // 휴지통에서 삭제
-    school.deletedFormArchive.splice(deletedIdx, 1);
-    await school.save();
-
-    // 해당 학교의 모든 Archive에서 해당 라벨의 데이터 삭제
-    await Archive(req.user.academyId).updateMany(
-      { school: school._id },
-      { $unset: { [`data.${label}`]: "" } }
-    );
-
     return res.status(200).send({
-      deletedFormArchive: school.deletedFormArchive,
+      deletedFormArchive: purged.deletedFormArchive,
     });
   } catch (err) {
     logger.error(err.message);

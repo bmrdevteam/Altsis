@@ -10,6 +10,7 @@
 
 import { quoteWith } from "../../core/particle.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
+import { withoutRowIds } from "../../../services/archiveMerge.js";
 import { nameHas } from "../../core/nameFilter.js";
 import { count, withMustSay } from "../../core/counts.js";
 import { countInPeriod, parsePeriod, periodText } from "./recordPeriod.js";
@@ -139,7 +140,7 @@ export const loadItemRecordCounts = async ({ academyId, schoolId, seasonId, user
   const readable = inScope.filter((reg) => canReadArchiveItem(item, user, registration, reg, schoolRef));
   if (!readable.length) return { error: `${quoteWith(item.label, "을/를")} 볼 수 있는 학생이 없습니다. 볼 권한은 학교 관리자가 기록 양식 항목의 권한에서 정합니다.` };
   const docs = await Archive(academyId).find({ school: schoolId, user: { $in: readable.map((reg) => reg.user) } });
-  const byUser = new Map(docs.map((doc) => [idText(doc.user), doc.data?.[item.label]]));
+  const byUser = new Map(docs.map((doc) => [idText(doc.user), withoutRowIds(doc.data?.[item.label])]));
   const students = readable.map((reg) => ({ name: reg.userName, grade: reg.grade, group: reg.group, homeroom: reg.teacherName || "", ...studentCount(item, byUser.get(idText(reg.user)), period) }));
   return { item, students, scanned: readable.length, scope, ...(period ? { period } : {}) };
 };

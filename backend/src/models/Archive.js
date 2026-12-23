@@ -26,6 +26,9 @@ import { encryptedProjection } from "../utils/encryptedProjection.js";
  * @prop {string} userId - user.userId
  * @prop {string} userName - user.userName
  * @prop {Object} data - ex) {인적사항: {이름: "..."}, 등록정보: [{...}, {...}]}; 암호화되어 저장된다
+ *   여러 줄 기록의 줄에는 줄 번호(services/archiveMerge ROW_ID)가 함께 있다
+ *
+ * 저장은 services/archiveStore.changeArchive로 한다. 읽은 뒤 다른 저장이 있었으면 save가 VersionError를 낸다.
  *
  */
 const archiveSchema = mongoose.Schema(
@@ -38,7 +41,7 @@ const archiveSchema = mongoose.Schema(
     schoolName: String,
     data: { type: Object, default: {} },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 archiveSchema.index(

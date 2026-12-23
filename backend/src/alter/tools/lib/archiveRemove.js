@@ -7,6 +7,7 @@
  */
 
 import crypto from "node:crypto";
+import { withoutRowIds } from "../../../services/archiveMerge.js";
 import { isArrayItem, matchArchiveStudent, writableArchiveFields } from "./archiveWrite.js";
 import { isEmptyValue, matchField } from "./evaluationWrite.js";
 
@@ -36,7 +37,7 @@ const pickRows = (item, list, entry) => {
   if (entry.last) return { indexes: [list.length - 1] };
   const said = String(entry.match || "").trim();
   if (said) {
-    const hits = list.map((row, index) => (archiveRowText(item, row).includes(said) || Object.values(row || {}).some((value) => cellText(value).includes(said)) ? index : -1)).filter((index) => index >= 0);
+    const hits = withoutRowIds(list).map((row, index) => (archiveRowText(item, row).includes(said) || Object.values(row || {}).some((value) => cellText(value).includes(said)) ? index : -1)).filter((index) => index >= 0);
     if (hits.length === 1) return { indexes: hits };
     if (!hits.length) return { problem: ["NO_SUCH_ROW", `「${said}」 글이 든 줄이 없습니다(지금 ${list.length}줄: ${listRows(item, list)})`] };
     return { problem: ["AMBIGUOUS_ROW", `「${said}」 글이 든 줄이 ${hits.length}개입니다. 줄 번호(rows)로 골라야 합니다: ${listRows(item, list)}`] };

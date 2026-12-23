@@ -139,7 +139,7 @@ GET /api/archives?registration=507f1f77bcf86cd799439011&label=인적 사항
 
 ## 학생 기록 수정
 
-학생 기록의 특정 양식 섹션 데이터를 수정합니다. 기존 데이터에 새로운 데이터를 병합(merge)합니다.
+학생 기록의 한 양식 섹션에서 바뀐 칸과 줄만 받아 최신 기록에 얹습니다. 여러 사람이 같은 학생 기록을 함께 저장해도 서로의 글이 남고, 같은 칸을 다르게 쓴 때만 `409 ARCHIVE_CONFLICT`로 두 값을 돌려줍니다.
 
 ```
 PUT /api/archives/:_id
@@ -159,7 +159,19 @@ PUT /api/archives/:_id
 |------|------|------|------|
 | `registration` | `string` | O | 학생 등록(Registration)의 ObjectId |
 | `label` | `string` | O | 수정할 양식 섹션 라벨 |
-| `data` | `object` | O | 수정할 데이터 |
+| `changes` | `object` | O | 바뀐 칸·더한 줄·지운 줄 |
+| `data` | `object` | X | `changes` 없이 섹션 전체를 보내는 옛 방식. 이미 열려 있던 탭을 위해서만 받으며 그 섹션을 통째로 바꿉니다 |
+
+#### changes
+
+| 필드 | 설명 |
+|------|------|
+| `edited` | `[{ rowId, base, values }]`. `values`는 새 값, `base`는 고치기 전에 본 값. 한 줄 기록(`object`)은 `rowId` 없이 하나 |
+| `added` | `[{ rowId, values }]`. `rowId`는 보내는 쪽이 만든 새 번호(영문·숫자·`-`·`_` 8~64자) |
+| `removed` | `[{ rowId, base }]`. `base`는 지우기 전에 본 줄 |
+| `order` | `[rowId]`. 줄 차례를 바꾼 때만 |
+
+지금 값이 `base`와 같으면 새 값을 넣습니다. 여러 줄 기록(`array`)의 줄 번호는 `label`로 조회한 응답의 줄마다 `_rowId`로 들어 있습니다. 합치는 규칙은 `backend/src/services/archiveMerge.js`에 있습니다.
 
 ### 권한 모델
 
@@ -178,11 +190,10 @@ PUT /api/archives/:_id
 {
   "registration": "507f1f77bcf86cd799439011",
   "label": "인적 사항",
-  "data": {
-    "이름": { "value": "홍길동" },
-    "주소": { "value": "서울특별시 서초구" },
-    "성명(부)": { "value": "홍아버지" },
-    "생년월일(부)": { "value": "1975년03월15일" }
+  "changes": {
+    "edited": [
+      { "base": { "주소": "서울특별시 강남구" }, "values": { "주소": "서울특별시 서초구" } }
+    ]
   }
 }
 ```
@@ -212,11 +223,14 @@ PUT /api/archives/:_id
 |-----------|--------|------|
 | `400` | `FIELD_INVALID(_id)` | `_id` 경로 파라미터 ObjectId 형식 오류 |
 | `400` | `FIELD_REQUIRED(label)` | `label` 필드 누락 |
-| `400` | `FIELD_REQUIRED(data)` | `data` 필드 누락 |
+| `400` | `FIELD_REQUIRED(data)` | `changes`와 `data`가 모두 없음 |
+| `400` | `FIELD_INVALID(changes)` | `changes` 모양이 다름. 양식에 없는 칸이면 그 칸 이름 |
 | `400` | `FIELD_REQUIRED(registration)` | `registration` 필드 누락 |
 | `400` | (빈 응답) | 권한 조건에 해당하지 않는 경우 |
 | `403` | `PERMISSION_DENIED` | 해당 양식 섹션에 대한 수정 권한 없음 |
 | `409` | `ARCHIVE_BULK_LOCK_HELD` | 다른 사용자가 이 양식을 일괄 등록 중. `holderName`에 잠근 사람 이름 |
+| `409` | `ARCHIVE_CONFLICT` | 같은 칸을 다른 사람이 먼저 다르게 저장함. `conflicts`에 두 값(`mine`, `theirs`) |
+| `503` | `ARCHIVE_SAVE_BUSY` | 다른 저장과 계속 겹쳐 저장하지 못함 |
 | `503` | `ARCHIVE_BULK_LOCK_UNAVAILABLE` | 잠금 저장소를 확인하지 못함 |
 | `404` | `__NOT_FOUND(archive)` | 기록을 찾을 수 없음 |
 | `404` | `__NOT_FOUND(school)` | 학교를 찾을 수 없음 |

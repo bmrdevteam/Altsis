@@ -5,6 +5,7 @@
  */
 
 import { archiveEditorsText } from "../../../services/archiveAuthority.js";
+import { diffArchiveData, editableSection } from "../../../services/archiveMerge.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { quoteWith } from "../../core/particle.js";
 import { archiveEditScope, inScope, matchArchiveItem, writableArchiveFields } from "./archiveWrite.js";
@@ -107,17 +108,25 @@ export const resolveArchiveItem = (target, said, userId) => {
   return { item, scope, mine, others, target };
 };
 
-/** 그 학생들의 이 항목 기록 값. 기록은 암호화돼 있어 lean 없이 읽는다. */
-export const loadArchiveData = async (ctx, regs, label) => {
-  if (ctx.deps?.loadArchiveData) return ctx.deps.loadArchiveData(regs, label);
+/** 그 학생들의 이 항목 기록 값(여러 줄이면 줄 번호와 함께, 화면이 읽는 것과 같다). 기록은 암호화돼 있어 lean 없이 읽는다. */
+export const loadArchiveData = async (ctx, regs, item) => {
+  const { label } = item;
+  if (ctx.deps?.loadArchiveData) {
+    const given = await ctx.deps.loadArchiveData(regs, label);
+    return new Map([...given].map(([id, value]) => [id, editableSection(item, value)]));
+  }
   const { Archive } = await import("../../../models/index.js");
   const docs = await Archive(ctx.academyId).find({ school: ctx.school?._id, user: { $in: regs.map((reg) => reg.user) } });
-  const byUser = new Map(docs.map((doc) => [idText(doc.user), doc.data?.[label]]));
+  const byUser = new Map(docs.map((doc) => [idText(doc.user), editableSection(item, doc.data?.[label])]));
   return new Map(regs.map((reg) => [idText(reg), byUser.get(idText(reg.user))]));
 };
 
-/** 학생 기록 화면처럼 그 학생 기록을 열고(없으면 만든다) 이 항목 값을 바꿔 저장한다. */
-export const writeArchiveItem = async ({ api, user, registration, label, next, forbidden, callController, AlterError }) => {
+/**
+ * 학생 기록 화면처럼 그 학생 기록을 열고(없으면 만든다) 바꾼 칸과 줄만 보내 저장한다.
+ * base는 카드와 같은지 확인한 값이다. 그 뒤에 다른 사람이 저장한 글은 서버가 합쳐 남기고, 같은 칸이면 저장하지 않고 알린다.
+ */
+export const writeArchiveItem = async ({ api, user, registration, item, base, next, forbidden, callController, AlterError }) => {
+  const { label } = item;
   const opened = await callController(api.findByRegistration, {
     user,
     query: { registration, label },
@@ -129,8 +138,11 @@ export const writeArchiveItem = async ({ api, user, registration, label, next, f
   await callController(api.updateByRegistration, {
     user,
     params: { _id: idText(archive) },
-    body: { registration, label, data: next(archive.data?.[label]) },
+    body: { registration, label, changes: diffArchiveData(item, base, next(base)) },
     label: "학생 기록 저장",
     forbidden,
+    refusals: {
+      ARCHIVE_CONFLICT: { code: "CHANGED_SINCE_CARD", message: "카드를 만든 뒤 다른 사람이 같은 칸을 고쳤습니다. 지금 값을 다시 보고 요청해 주세요." },
+    },
   });
 };

@@ -127,6 +127,8 @@ export const MESSAGE = new Map<string, string>([
     "ARCHIVE_BULK_LOCK_UNAVAILABLE",
     "일괄 등록 잠금을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   ],
+  ["ARCHIVE_SAVE_BUSY", "다른 저장과 겹쳐 저장하지 못했습니다. 다시 저장해 주세요."],
+  ["FORM_ARCHIVE_PURGING", "완전 삭제를 시작한 양식이라 복원할 수 없습니다."],
 ]);
 
 /** 일괄 등록 잠금 안내. holderName이 있으면 그 이름을 넣는다. */

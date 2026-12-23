@@ -240,7 +240,8 @@ const Table = (props: Props) => {
     if (!viewOrderBy) {
       result = viewData.filter((val) => {
         if (!viewSearch) return true;
-        const text = Object.values(val).join("");
+        // 화면에 없는 기록 줄 번호(_rowId)는 찾지 않는다. 숫자나 글자 하나만 쳐도 모든 줄이 걸린다.
+        const text = Object.values({ ...val, _rowId: "" }).join("");
         return text.includes(viewSearch);
       });
     } else if (!viewSearch) {
