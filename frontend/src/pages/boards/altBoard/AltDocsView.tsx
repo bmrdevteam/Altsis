@@ -6,6 +6,7 @@ import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
 import { isSchoolManager } from "utils/schoolManager";
+import { useDocsViewHistory } from "./useDocsViewHistory";
 
 import style from "./altBoard.module.scss";
 import Svg from "assets/svg/Svg";
@@ -268,15 +269,25 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
   };
 
+  // 문서를 열면 기록을 한 칸 쌓아, 뒤로 가기가 문서 목록으로 돌아오게 한다(#2575).
+  const { viewPost, closeToList } = useDocsViewHistory({
+    viewingId: panel.kind === "view" ? panel.postId : null,
+    locked: panel.kind === "compose",
+    showPost: (postId) => setPanel({ kind: "view", postId }),
+    showList: () => setPanel({ kind: "list" }),
+    onBackToList: () => {
+      loadPosts(true);
+      onPostsChanged?.();
+    },
+  });
+
   const backToList = () => {
-    setPanel({ kind: "list" });
+    closeToList();
     loadPosts();
     onPostsChanged?.();
   };
 
-  const handleClickPost = (post: TPost) => {
-    setPanel({ kind: "view", postId: post._id });
-  };
+  const handleClickPost = (post: TPost) => viewPost(post._id);
 
   const handleImportMarkdown = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -312,7 +323,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       setPosts((prev) =>
         prev.map((p) => (p._id === post._id ? { ...p, isUnread: false } : p))
       );
-      setPanel({ kind: "view", postId: post._id });
+      viewPost(post._id);
       onPostsChanged?.();
     };
     const startNew = () => {
@@ -338,7 +349,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           boardId={board._id}
           postId={panel.postId}
           onBack={() => {
-            setPanel({ kind: "list" });
+            closeToList();
             refreshList();
           }}
           onEdit={(id) => setPanel({ kind: "compose", postId: id })}
@@ -364,13 +375,12 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           importedMarkdown={panel.importedMarkdown}
           importedTitle={panel.importedTitle}
           onBack={() => {
-            setPanel(
-              editingId ? { kind: "view", postId: editingId } : { kind: "list" }
-            );
+            if (editingId) viewPost(editingId);
+            else closeToList();
             refreshList();
           }}
           onSaved={(id) => {
-            setPanel({ kind: "view", postId: id });
+            viewPost(id);
             refreshList();
           }}
           onCreated={(id) => {
@@ -451,7 +461,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         importedMarkdown={panel.importedMarkdown}
         importedTitle={panel.importedTitle}
         onBack={backToList}
-        onSaved={(id) => setPanel({ kind: "view", postId: id })}
+        onSaved={viewPost}
         onCreated={(id) => setPanel({ kind: "compose", postId: id })}
       />
     );
