@@ -71,7 +71,8 @@
     "reminders": "Reminders",
     "confirmAll": "Mark all read",
     "none": "No new notifications",
-    "newReminder": "+ New reminder"
+    "newReminder": "+ New reminder",
+    "system": "System"
   },
   "login": {
     "chooseAcademy": "Enter the ID of the academy you want to enter.",

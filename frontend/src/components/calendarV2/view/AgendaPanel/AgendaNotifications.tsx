@@ -16,6 +16,7 @@ import {
   emitNotificationsChanged,
   onNotificationsChanged,
 } from "utils/notificationEvents";
+import { shownNotification } from "utils/notificationText";
 import style from "./style.module.scss";
 
 const EVENT_SOURCE = "agendaPanel";
@@ -132,9 +133,10 @@ const AgendaNotifications = () => {
         <ul className={style.list}>
           {visible.map((notification) => {
             const navigable = isNavigableNotification(notification);
+            const shown = shownNotification(notification);
             const meta = [
-              notification.category,
-              notification.fromUserName,
+              shown.category,
+              shown.fromUserName,
               formatNotificationAge(notification),
             ]
               .filter(Boolean)
@@ -157,10 +159,10 @@ const AgendaNotifications = () => {
                   />
                 </span>
                 <span className={style.body}>
-                  <span className={style.noteTitle}>{notification.title}</span>
-                  {!navigable && notification.description && (
+                  <span className={style.noteTitle}>{shown.title}</span>
+                  {!navigable && shown.description && (
                     <span className={style.notePreview}>
-                      {notification.description}
+                      {shown.description}
                     </span>
                   )}
                   <span className={style.time}>{meta}</span>
