@@ -1,5 +1,6 @@
 import { InputRule, Node } from "@tiptap/core";
 import katex from "katex";
+import i18n from "i18n";
 import { applyMathNodeUpdate } from "./mathNodeUpdate";
 import { setupMathMarkdownIt } from "./mathMarkdownIt";
 import { resolveDollarsInDom } from "../mathDom";
@@ -115,7 +116,7 @@ export const MathInline = Node.create({
       // 읽기 전용 보기(게시글 등)에서는 편집 안내를 띄우지 않는다
       if (editor.isEditable) {
         span.style.cursor = "pointer";
-        span.title = "더블클릭하여 편집";
+        span.title = i18n.t("editor:math.dblclickEdit");
       }
 
       const renderMath = (latex: string) => {
@@ -216,7 +217,7 @@ export const MathBlock = Node.create({
       div.style.padding = "12px 0";
       if (editor.isEditable) {
         div.style.cursor = "pointer";
-        div.title = "더블클릭하여 편집";
+        div.title = i18n.t("editor:math.dblclickEdit");
       }
 
       const renderMath = (latex: string) => {

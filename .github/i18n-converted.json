@@ -531,7 +531,10 @@
     "frontend/src/pages/goals/goalSidebarVisibility.ts",
     "frontend/src/pages/userSearchResult/Index.tsx",
     "frontend/src/utils/boardCoursePath.ts",
-    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts"
+    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts",
+    "frontend/src/layout/navbar/alterUi/answerExport.ts",
+    "frontend/src/layout/navbar/alterUi/draftPreview.ts",
+    "frontend/src/components/markdown/extensions/mathExtension.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
