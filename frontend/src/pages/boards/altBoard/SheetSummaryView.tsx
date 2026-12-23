@@ -4,10 +4,7 @@ import style from "./altBoard.module.scss";
 import { avgOfFinalKey, avgOfKey } from "./pointsKeys";
 import { TAltForm, TAltFormField } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
-import {
-  buildSheetSummary,
-  TSummaryBarItem,
-} from "./sheetSummary";
+import { buildSheetSummary, TSummaryBarItem } from "./sheetSummary";
 import { NO_PRINT_CLASS } from "utils/printArea";
 
 type Props = {

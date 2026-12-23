@@ -1,11 +1,7 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { assessmentHasGrades } from "utils/assessmentProgress";
-import {
-  TAltForm,
-  TAltFormField,
-  TAssessmentData,
-  TFormRubric,
-} from "types/altForm";
+import { TAltForm, TAltFormField, TAssessmentData, TFormRubric } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { getFieldRubrics } from "./FieldRubricPanel";
@@ -127,7 +123,7 @@ const mapToBars = (
 const formatDateLabel = (value: string): string => {
   const d = new Date(`${value}T00:00:00`);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("ko-KR", {
+  return d.toLocaleDateString(intlLocale(), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

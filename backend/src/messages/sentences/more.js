@@ -1,4 +1,4 @@
-/** 서버 문장 종류 — more(내보내기·주소 확인·양식 모드). 쓰는 법과 규칙은 ../sentences.js. 종류를 더하면 프런트 사전 common:srv와 tests/messages/sentences.fixed.js에도 더한다. */
+/** 서버 문장 종류 — more(내보내기·주소 확인·양식 모드·글 뽑기). 쓰는 법과 규칙은 ../sentences.js. 종류를 더하면 프런트 사전 common:srv와 tests/messages/sentences.fixed.js에도 더한다. */
 export default {
   docExportUnreadable: { code: "DOC_EXPORT_UNREADABLE", ko: () => "내려받을 문서 내용을 읽지 못했어요." },
   docExportEmpty: { code: "DOC_EXPORT_EMPTY", ko: () => "내려받을 내용이 없어요." },
@@ -9,5 +9,8 @@ export default {
   urlHttpsOnly: { code: "URL_HTTPS_ONLY", ko: () => "https 주소만 쓸 수 있습니다." },
   urlNoCredentials: { code: "URL_NO_CREDENTIALS", ko: () => "주소에 계정 정보를 넣을 수 없습니다. 토큰 칸을 쓰세요." },
   urlInternal: { code: "URL_INTERNAL", ko: () => "내부망 주소에는 연결할 수 없습니다." },
+  extractEmpty: { code: "EXTRACT_EMPTY", ko: () => "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다." },
+  extractShort: { code: "EXTRACT_SHORT", ko: () => "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다." },
+  extractTruncated: { code: "EXTRACT_TRUNCATED", ko: ({ n }) => `본문이 저장 상한(${n}자)을 넘어 앞부분만 저장했습니다.` },
   aiKeyInvalid: { code: "AI_KEY_INVALID", ko: () => "API 키가 유효하지 않습니다." },
 };
