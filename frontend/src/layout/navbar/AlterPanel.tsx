@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   ClipboardEvent,
   Fragment,
@@ -1297,7 +1298,7 @@ const AlterPanel = ({ onClose }: Props) => {
         `${alterApiBase()}/alter/conversations?${params.toString()}`,
         { credentials: "include" }
       );
-      if (!res.ok) throw new Error("대화 목록을 불러오지 못했습니다.");
+      if (!res.ok) throw new Error(i18n.t("alter:history.listFailed"));
       const data = await res.json();
       // 검색어를 바꾸는 사이 늦게 온 앞 답은 버린다.
       if (request !== historyRequestRef.current) return;
@@ -1309,7 +1310,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return prev.concat(next.filter((c) => !seen.has(c._id)));
       });
     } catch (err: any) {
-      setError(err.message || "대화 목록을 불러오지 못했습니다.");
+      setError(err.message || i18n.t("alter:history.listFailed"));
     } finally {
       if (append) setHistoryLoadingMore(false);
       else setHistoryLoading(false);
@@ -1480,7 +1481,7 @@ const AlterPanel = ({ onClose }: Props) => {
       return "opened";
     } catch (err: any) {
       if (!picksRef.current.isLatest(ticket)) return "superseded";
-      if (!options.quiet) setError(err.message || "대화를 불러오지 못했습니다.");
+      if (!options.quiet) setError(err.message || i18n.t("alter:history.openFailed"));
       return missing ? "missing" : "failed";
     } finally {
       setHistoryLoading(false);
@@ -1562,7 +1563,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (!res.ok) {
-        throw new Error(data.message || "예약을 저장하지 못했습니다.");
+        throw new Error(data.message || i18n.t("alter:panel.routineSaveFailed"));
       }
       setMessages((prev) =>
         prev.map((msg) =>
@@ -1570,7 +1571,7 @@ const AlterPanel = ({ onClose }: Props) => {
         )
       );
     } catch (err: any) {
-      setError(err.message || "예약을 저장하지 못했습니다.");
+      setError(err.message || i18n.t("alter:panel.routineSaveFailed"));
     }
   };
 
@@ -1602,10 +1603,10 @@ const AlterPanel = ({ onClose }: Props) => {
   // 이 화면의 턴과 목록의 「진행 중」(서버 상태)을 함께 본다. 화면 턴만 보면 다른 탭의 진행 중 대화를 지웠다(#1343 21라운드).
   const conversationWorking = (id: string) => (!!id && runningConversationId === id) || conversations.some((c) => c._id === id && c.status === "working");
   const deleteConversation = async (id: string) => {
-    if (conversationWorking(id)) return setError("진행 중인 대화는 삭제할 수 없습니다."); // 까닭을 알리고 지우지 않는다(#1343)
+    if (conversationWorking(id)) return setError(i18n.t("alter:history.workingNoDelete")); // 까닭을 알리고 지우지 않는다(#1343)
     // 메뉴가 항목마다 같은 자리에 있어 한 번 잘못 누르면 대화가 사라졌다(#795). 지우기 전에 한 번 묻는다.
     const title = conversations.find((c) => c._id === id)?.title?.trim();
-    const confirmed = await askConfirm(`${title ? `「${title.slice(0, 40)}」 ` : "이 "}대화를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`);
+    const confirmed = await askConfirm(title ? i18n.t("alter:history.deleteNamed", { title: title.slice(0, 40) }) : i18n.t("alter:history.deleteThis"));
     if (!confirmed) return;
     try {
       const res = await fetch(`${alterApiBase()}/alter/conversations/${id}`, {
@@ -1614,7 +1615,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "대화를 삭제하지 못했습니다.");
+        throw new Error(data.message || i18n.t("alter:history.deleteFailed"));
       }
       setConversations((prev) => prev.filter((c) => c._id !== id));
       setSelectedHistoryIds((prev) => {
@@ -1629,7 +1630,7 @@ const AlterPanel = ({ onClose }: Props) => {
       }
       if (conversationId === id) startNewConversation();
     } catch (err: any) {
-      setError(err.message || "대화를 삭제하지 못했습니다.");
+      setError(err.message || i18n.t("alter:history.deleteFailed"));
     }
   };
 
@@ -1639,10 +1640,10 @@ const AlterPanel = ({ onClose }: Props) => {
     const blocked = unique.filter(conversationWorking);
     const targets = unique.filter((id) => !conversationWorking(id));
     if (targets.length === 0) {
-      setError("진행 중인 대화는 삭제할 수 없습니다.");
+      setError(i18n.t("alter:history.workingNoDelete"));
       return;
     }
-    const confirmed = await askConfirm(`${targets.length === 1 ? "이 대화를" : `선택한 ${targets.length}개 대화를`} 삭제할까요? 삭제하면 되돌릴 수 없습니다.`);
+    const confirmed = await askConfirm(targets.length === 1 ? i18n.t("alter:history.deleteThis") : i18n.t("alter:history.deleteMany", { n: targets.length }));
     if (!confirmed) return;
 
     setHistoryDeleting(true);
@@ -1659,7 +1660,7 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "대화를 삭제하지 못했습니다.");
+        throw new Error(data.message || i18n.t("alter:history.deleteFailed"));
       }
       const deleted: string[] = Array.isArray(data.deleted) ? data.deleted : [];
       const skippedWorking = (
@@ -1677,12 +1678,12 @@ const AlterPanel = ({ onClose }: Props) => {
         setRenameDraft("");
       }
       if (blocked.length > 0 || skippedWorking > 0) {
-        setError("일부 대화는 진행 중이라 삭제하지 않았습니다.");
+        setError(i18n.t("alter:history.someWorking"));
       } else if (deleted.length === 0) {
-        setError("삭제할 수 있는 대화가 없습니다.");
+        setError(i18n.t("alter:history.nothingToDelete"));
       }
     } catch (err: any) {
-      setError(err.message || "대화를 삭제하지 못했습니다.");
+      setError(err.message || i18n.t("alter:history.deleteFailed"));
     } finally {
       setHistoryDeleting(false);
     }
@@ -1725,7 +1726,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "이름을 바꾸지 못했습니다.");
+        throw new Error(data.message || i18n.t("alter:history.renameFailed"));
       }
       const data = await res.json();
       const updated = data.conversation as TAlterConversation | undefined;
@@ -1744,7 +1745,7 @@ const AlterPanel = ({ onClose }: Props) => {
         setConversationTitle(updated?.title || next);
       }
     } catch (err: any) {
-      setError(err.message || "이름을 바꾸지 못했습니다.");
+      setError(err.message || i18n.t("alter:history.renameFailed"));
     }
   };
 
@@ -1776,7 +1777,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const attachmentLabel = (a: TAlterAttachment) => {
     if (a.kind === "image") return a.name;
     const n = (a.text || "").length;
-    return n > 0 ? `${a.name} (${n.toLocaleString()}자)` : a.name;
+    return n > 0 ? i18n.t("alter:attach.chars", { name: a.name, n: n.toLocaleString() }) : a.name;
   };
 
   // A request that is stopped before it is sent keeps what the user typed,
@@ -1796,12 +1797,12 @@ const AlterPanel = ({ onClose }: Props) => {
     planAiTask.current = null;
     if (modeSkill(taskMode) && skill !== modeSkill(taskMode)) return runSkill(modeSkill(taskMode) as TAlterSkillId, userText, { ...opts, aiTask: taskMode }); // 맡긴 일의 화면 문맥을 싣는다
     if (!currentSeason?._id) {
-      blockSend("학기 정보가 없어 Alter를 사용할 수 없습니다.");
+      blockSend(i18n.t("alter:block.noSeason"));
       return;
     }
     const answerTo = taskMode ? null : aiTaskMessageForAnswer(messages, userText);
     // 채팅에 붙인 AI 작업 답은 입력 한도 없이 받는 길로 보낸다(긴 웹 문서).
-    if (answerTo) return void (await takeAiTaskAnswer(answerTo, userText).catch((err) => blockSend(err?.message || "답변을 가져오지 못했어요.")));
+    if (answerTo) return void (await takeAiTaskAnswer(answerTo, userText).catch((err) => blockSend(err?.message || i18n.t("alter:aiTask.answerImportFailed"))));
     const tooLong = messageLengthError(userText);
     if (tooLong) {
       blockSend(tooLong);
@@ -1810,18 +1811,18 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "syllabus-draft") {
       if (pageContext?.pageType !== "syllabus-edit") {
-        blockSend("강의계획서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend(i18n.t("alter:block.syllabusPage"));
         return;
       }
       if (!userText.trim() && sourceAttachments.length === 0) {
-        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend(i18n.t("alter:send.needInput"));
         return;
       }
     }
 
     if (skill === "document-draft") {
       if (pageContext?.pageType !== "document") {
-        blockSend("문서 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend(i18n.t("alter:block.documentPage"));
         return;
       }
       const current = pageContext?.getDocument?.() || {
@@ -1833,7 +1834,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend(i18n.t("alter:send.needInput"));
         return;
       }
       if (
@@ -1843,7 +1844,7 @@ const AlterPanel = ({ onClose }: Props) => {
         sourceAttachments.length === 0
       ) {
         blockSend(
-          "다듬을 본문이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
+          i18n.t("alter:block.noBodyToRefine")
         );
         return;
       }
@@ -1852,7 +1853,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (skill === "document-review") {
       const pageType = pageContext?.pageType;
       if (pageType !== "docs" && pageType !== "document") {
-        blockSend("문서함 또는 보드 문서 화면에서 점검을 실행할 수 있습니다.");
+        blockSend(i18n.t("alter:block.reviewPage"));
         return;
       }
       const reviewDoc =
@@ -1865,8 +1866,8 @@ const AlterPanel = ({ onClose }: Props) => {
       ) {
         blockSend(
           pageType === "docs"
-            ? "점검할 문서가 없습니다. 학생과 양식을 선택한 뒤 다시 시도해 주세요."
-            : "점검할 문서 본문이 없습니다. 에디터에 내용을 쓰거나 파일을 첨부해 주세요."
+            ? i18n.t("alter:block.noDocToReview")
+            : i18n.t("alter:block.noDocBody")
         );
         return;
       }
@@ -1874,7 +1875,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "form-response-draft") {
       if (pageContext?.pageType !== "form-response") {
-        blockSend("양식 응답 화면에서만 응답 초안을 사용할 수 있습니다.");
+        blockSend(i18n.t("alter:block.responsePage"));
         return;
       }
       const current = pageContext?.getFormResponse?.();
@@ -1882,7 +1883,7 @@ const AlterPanel = ({ onClose }: Props) => {
         FORM_RESPONSE_WRITABLE_TYPES.has(String(f.type))
       );
       if (writable.length === 0) {
-        blockSend("작성 가능한 응답 필드가 없습니다.");
+        blockSend(i18n.t("alter:prep.noResponseFields"));
         return;
       }
       const hasAttach = sourceAttachments.some((a) => !a.uploading);
@@ -1891,7 +1892,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         !hasAttach
       ) {
-        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend(i18n.t("alter:send.needInput"));
         return;
       }
       const hasCurrent = writable.some((f) => {
@@ -1914,7 +1915,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim()
       ) {
         blockSend(
-          "다듬을 응답이 없습니다. 필드에 내용을 쓰거나 요청을 입력해 주세요."
+          i18n.t("alter:block.noResponseToRefine")
         );
         return;
       }
@@ -1922,7 +1923,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "activity-draft") {
       if (pageContext?.pageType !== "activity") {
-        blockSend("활동 양식 작성/수정 화면에서 초안을 작성할 수 있습니다.");
+        blockSend(i18n.t("alter:block.activityPage"));
         return;
       }
       const current = pageContext?.getActivity?.() || {
@@ -1938,7 +1939,7 @@ const AlterPanel = ({ onClose }: Props) => {
         !userText.trim() &&
         sourceAttachments.length === 0
       ) {
-        blockSend("초안에 쓸 정보를 입력하거나 파일을 첨부해 주세요.");
+        blockSend(i18n.t("alter:send.needInput"));
         return;
       }
       if (
@@ -1949,7 +1950,7 @@ const AlterPanel = ({ onClose }: Props) => {
         sourceAttachments.length === 0
       ) {
         blockSend(
-          "다듬을 양식이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요."
+          i18n.t("alter:send.noFormToRefine")
         );
         return;
       }
@@ -1974,52 +1975,52 @@ const AlterPanel = ({ onClose }: Props) => {
 
     if (skill === "assessment-grade") {
       if (pageContext?.pageType !== "assessment-grade") {
-        blockSend("평가 기록에서 채점할 수 있습니다.");
+        blockSend(i18n.t("alter:block.gradePage"));
         return;
       }
       const gradeCtx = pageContext?.getAssessmentGradeContext?.();
       if (!gradeCtx?.formId) {
-        blockSend("채점할 양식을 열어 주세요.");
+        blockSend(i18n.t("alter:block.openGradeForm"));
         return;
       }
       if (gradeSelectedIds.length === 0) {
-        blockSend("채점할 응답을 선택해 주세요.");
+        blockSend(i18n.t("alter:block.pickResponse"));
         return;
       }
       if (!(gradeCtx.fields || []).length) {
-        blockSend("채점 대상 항목이 없습니다.");
+        blockSend(i18n.t("alter:block.noGradeItems"));
         return;
       }
     }
 
     if (skill === "evaluation-draft") {
       if (pageContext?.pageType !== "evaluation") {
-        blockSend("수업 평가 화면에서 초안을 작성할 수 있습니다.");
+        blockSend(i18n.t("alter:block.evalPage"));
         return;
       }
       const targets =
         evalTargetLabels.length > 0 ? evalTargetLabels : defaultTargetLabels;
       if (targets.length === 0) {
-        blockSend("작성할 평가 항목을 선택해 주세요.");
+        blockSend(i18n.t("alter:block.pickEvalItems"));
         return;
       }
       if (evalCandidateStudents.length === 0) {
         blockSend(
           evalScope === "empty"
-            ? "채울 빈 칸이 있는 학생이 없습니다."
-            : "초안을 작성할 학생이 없습니다."
+            ? i18n.t("alter:prep.noEmptyStudents")
+            : i18n.t("alter:block.noStudents")
         );
         return;
       }
       if (evalSelectedIds.length === 0) {
-        blockSend("초안을 작성할 학생을 선택해 주세요.");
+        blockSend(i18n.t("alter:block.pickStudents"));
         return;
       }
     }
 
     if (skill === "archive-draft") {
       if (pageContext?.pageType !== "archive") {
-        blockSend("기록 화면에서 초안을 작성할 수 있습니다.");
+        blockSend(i18n.t("alter:block.archivePage"));
         return;
       }
       const targets =
@@ -2027,25 +2028,25 @@ const AlterPanel = ({ onClose }: Props) => {
           ? archiveTargetLabels
           : defaultArchiveTargetLabels;
       if (targets.length === 0) {
-        blockSend("작성할 기록 항목을 선택해 주세요.");
+        blockSend(i18n.t("alter:block.pickArchiveItems"));
         return;
       }
       if (archiveCandidateStudents.length === 0) {
         blockSend(
           archiveScope === "empty"
-            ? "채울 빈 칸이 있는 학생이 없습니다."
-            : "초안을 작성할 학생이 없습니다."
+            ? i18n.t("alter:prep.noEmptyStudents")
+            : i18n.t("alter:block.noStudents")
         );
         return;
       }
       if (archiveSelectedIds.length === 0) {
-        blockSend("초안을 작성할 학생을 선택해 주세요.");
+        blockSend(i18n.t("alter:block.pickStudents"));
         return;
       }
     }
 
     if (attachUploading || sourceAttachments.some((a) => a.uploading)) {
-      blockSend("첨부 업로드가 끝난 뒤 보내 주세요.");
+      blockSend(i18n.t("alter:block.uploading"));
       return;
     }
 
@@ -2089,7 +2090,7 @@ const AlterPanel = ({ onClose }: Props) => {
     showError("");
     showSteps(
       opts.resentAfterCut
-        ? [{ text: "서버가 앞 요청을 끝내지 못해 같은 요청을 한 번 다시 보냈습니다." }]
+        ? [{ text: i18n.t("alter:step.resent") }]
         : []
     );
     if (onScreen()) setJustAnswered(false);
@@ -2338,7 +2339,7 @@ const AlterPanel = ({ onClose }: Props) => {
       refreshMyUsage();
     } catch (err: any) {
       if (err.name === "AbortError" && !timedOut) {
-        if (cancelledByUserRef.current) showError("생성을 중단했습니다.");
+        if (cancelledByUserRef.current) showError(i18n.t("alter:panel.stopped"));
         return;
       }
       if (err.message === "AI_USAGE_LIMIT_EXCEEDED") {
@@ -2353,7 +2354,7 @@ const AlterPanel = ({ onClose }: Props) => {
         showConversation(cutConversationId);
         showSteps((prev) => [
           ...prev,
-          { text: "서버와의 연결이 끊겼습니다. 서버가 이 요청을 끝냈는지 확인하는 중…(최대 2분, 중단 가능)" },
+          { text: i18n.t("alter:step.cut") },
         ]);
         const recovered = await waitForTurnAnswer(
           async () => {
@@ -2369,7 +2370,7 @@ const AlterPanel = ({ onClose }: Props) => {
           { shouldStop: () => cancelledByUserRef.current }
         );
         if (recovered.stopped) {
-          showError("생성을 중단했습니다.");
+          showError(i18n.t("alter:panel.stopped"));
           return;
         }
         const next = cutTurnNext({
@@ -2445,7 +2446,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setDetachedRun(null);
     left.previewUrls.forEach((url) => URL.revokeObjectURL(url));
     if (failed) {
-      setError(`「${left.title}」 작업이 실패했습니다. 그 대화를 열어 다시 요청해 주세요.`);
+      setError(i18n.t("alter:panel.leftFailed", { title: left.title }));
     }
   };
 
@@ -2661,7 +2662,7 @@ const AlterPanel = ({ onClose }: Props) => {
       return;
     }
     if (!currentSeason?._id) {
-      setError("학기 정보가 없어 Alter를 사용할 수 없습니다.");
+      setError(i18n.t("alter:block.noSeason"));
       return;
     }
     setError("");
@@ -2737,19 +2738,19 @@ const AlterPanel = ({ onClose }: Props) => {
         throw new Error(
           friendlyAlterError(
             { code: data.code, message: data.message },
-            "요청문을 다듬지 못했습니다."
+            i18n.t("alter:panel.refineFailed")
           )
         );
       }
       const prompt = String(data.prompt || "").trim();
       if (!prompt) {
-        throw new Error("요청문이 비어 있습니다. 다시 시도해 주세요.");
+        throw new Error(i18n.t("alter:panel.refineEmpty"));
       }
       setDraft(prompt);
       setComposerFocusNonce((n) => n + 1);
       refreshMyUsage();
     } catch (err: any) {
-      setError(err.message || "요청문을 다듬지 못했습니다.");
+      setError(err.message || i18n.t("alter:panel.refineFailed"));
     } finally {
       setIsRefining(false);
     }
@@ -2819,12 +2820,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const handleAttachFiles = async (files: FileList | File[] | null) => {
     if (!files?.length) return;
     if (!currentSeason?._id) {
-      setError("학기 정보가 없어 첨부할 수 없습니다.");
+      setError(i18n.t("alter:attach.noSeason"));
       return;
     }
     const remaining = 3 - sourceAttachments.length;
     if (remaining <= 0) {
-      setError("첨부는 최대 3개까지입니다.");
+      setError(i18n.t("alter:attach.max"));
       if (imageInputRef.current) imageInputRef.current.value = "";
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
@@ -2853,7 +2854,7 @@ const AlterPanel = ({ onClose }: Props) => {
         const file = picked[i];
         const placeholder = placeholders[i];
         if (file.size > 10 * 1024 * 1024) {
-          setError(`"${file.name}" 파일이 너무 큽니다. (최대 10MB)`);
+          setError(i18n.t("alter:attach.tooBig", { name: file.name }));
           setSourceAttachments((prev) =>
             prev.filter((a) => {
               if (a === placeholder || (a.uploading && a.name === file.name && a.previewUrl === placeholder.previewUrl)) {
@@ -2878,7 +2879,7 @@ const AlterPanel = ({ onClose }: Props) => {
           setError(
             friendlyAlterError(
               { code: data.code, message: data.message },
-              `"${file.name}" 첨부에 실패했습니다.`
+              i18n.t("alter:attach.failed", { name: file.name })
             )
           );
           setSourceAttachments((prev) =>
@@ -2932,7 +2933,7 @@ const AlterPanel = ({ onClose }: Props) => {
         );
       }
     } catch {
-      setError("첨부 업로드 중 오류가 발생했습니다.");
+      setError(i18n.t("alter:attach.uploadError"));
       setSourceAttachments((prev) =>
         prev.filter((a) => {
           if (a.uploading) {
@@ -3021,8 +3022,8 @@ const AlterPanel = ({ onClose }: Props) => {
       setConfirmErrors((prev) => ({
         ...prev,
         [card.id]: stalled
-          ? "응답이 오지 않아 멈췄어요. 대화 기록을 확인해 보니 아직 처리되지 않았습니다. 다시 눌러 주세요."
-          : describeSendFailure(err, {}) || "확인에 실패했습니다. 다시 눌러 주세요.",
+          ? i18n.t("alter:card.stalled")
+          : describeSendFailure(err, {}) || i18n.t("alter:card.failedRetry"),
       }));
     } finally {
       window.clearTimeout(stallTimer);
@@ -3080,10 +3081,10 @@ const AlterPanel = ({ onClose }: Props) => {
   const cardHostsApply = (msg: ChatMessage) => !!msg.draft && applyPolicyForDraft(msg.draft) != null;
   const cardApplyLabel = (msg: ChatMessage) =>
     msg.draft && isFormDraft(msg.draft)
-      ? "양식에 넣기"
+      ? i18n.t("alter:apply.form")
       : msg.draft && isEvalDraft(msg.draft) && isEvalDraftPage(msg.draft, pageContext) && pageContext?.saveEvaluationRows
-        ? "넣고 저장하기"
-        : "넣기";
+        ? i18n.t("alter:apply.putAndSave")
+        : i18n.t("alter:apply.put");
   const applyFromCard = (msg: ChatMessage) => {
     if (msg.draft && isFormDraft(msg.draft)) {
       void applyDraft(msg.id, msg.draft);
@@ -3121,8 +3122,8 @@ const AlterPanel = ({ onClose }: Props) => {
         };
     const done = appliedDraftIds.has(msg.id) ? draftDone[msg.id] : undefined;
     if (done) {
-      const kept = done.skipped ? ` · ${done.skipped}칸은 그대로` : "";
-      return { revise, done: { text: `양식에 넣었어요 · ${done.count}칸${kept} · 제출은 양식에서`, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
+      const text = done.skipped ? i18n.t("alter:apply.formDoneKept", { n: done.count, kept: done.skipped }) : i18n.t("alter:apply.formDone", { n: done.count });
+      return { revise, done: { text, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
     }
     const card = msg.confirmation;
     if (!card || confirmationCardState(card) !== "apply" || !cardHostsApply(msg) || !appliesHere(msg)) return { revise };
@@ -3215,7 +3216,7 @@ const AlterPanel = ({ onClose }: Props) => {
       const result = pageContext.applyInfoDraft(values);
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (result.applied === 0) {
-        setError("반영할 초안 내용이 없었습니다.");
+        setError(i18n.t("alter:apply.nothing"));
       } else {
         setError("");
         setMessages((prev) => [
@@ -3239,7 +3240,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (result.applied === 0) {
-        setError("반영할 빈 칸이 없었습니다. 이미 값이 있는 칸은 유지됩니다.");
+        setError(i18n.t("alter:apply.noEmpty"));
       } else {
         setError("");
         setMessages((prev) => [
@@ -3264,7 +3265,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (!result.applied) {
-        setError("반영할 문서 초안이 없었습니다.");
+        setError(i18n.t("alter:apply.noDocument"));
       } else {
         setError("");
         setMessages((prev) => [
@@ -3332,8 +3333,8 @@ const AlterPanel = ({ onClose }: Props) => {
         setError(
           `${
             result.skipped
-              ? "변경된 내용이 없습니다. 이미 같은 값이거나 초안이 비어 있습니다."
-              : "넣을 응답 초안이 없었습니다."
+              ? i18n.t("alter:apply.noChange")
+              : i18n.t("alter:apply.noResponse")
           }${fileNotes.length ? ` ${fileNotes.join(" ")}` : ""}`
         );
       } else {
@@ -3360,11 +3361,8 @@ const AlterPanel = ({ onClose }: Props) => {
       if (
         dropped.length > 0 &&
         !(await askConfirm(
-          `초안을 반영하면 지금 양식의 문항 ${dropped.length}개가 사라집니다: ${dropped
-            .slice(0, 5)
-            .map((label) => `「${label}」`)
-            .join(", ")}${dropped.length > 5 ? " 등" : ""}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?`,
-          "반영"
+          i18n.t(dropped.length > 5 ? "alter:apply.dropConfirmMore" : "alter:apply.dropConfirm", { n: dropped.length, names: dropped.slice(0, 5).map((label) => `「${label}」`).join(", ") }),
+          i18n.t("alter:apply.confirm")
         ))
       ) {
         return;
@@ -3379,7 +3377,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (!result.applied) {
-        setError("반영할 활동 초안이 없었습니다.");
+        setError(i18n.t("alter:apply.noActivity"));
       } else {
         setError("");
         setMessages((prev) => [
@@ -3450,7 +3448,7 @@ const AlterPanel = ({ onClose }: Props) => {
         });
         setAppliedDraftIds((prev) => new Set(prev).add(msgId));
         if (!result.applied) {
-          setError("반영할 양식 초안이 없었습니다.");
+          setError(i18n.t("alter:apply.noForm"));
         } else {
           setError("");
           setMessages((prev) => [
@@ -3515,7 +3513,7 @@ const AlterPanel = ({ onClose }: Props) => {
         const skipped = result.skipped ?? 0;
         if (!result.applied) {
           setError(
-            "반영할 채점 초안이 없거나 이미 확정된 평가입니다."
+            i18n.t("alter:apply.noGrade")
           );
         } else {
           setError("");
@@ -3551,7 +3549,7 @@ const AlterPanel = ({ onClose }: Props) => {
           fillEmptyOnly: draftResult.fillEmptyOnly !== false,
         })
       ) {
-        setError("초안을 평가 화면으로 옮기지 못했습니다. CSV 받기로 내려받아 평가 화면에서 가져와 주세요.");
+        setError(i18n.t("alter:apply.evalMoveFailed"));
         return;
       }
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
@@ -3575,7 +3573,7 @@ const AlterPanel = ({ onClose }: Props) => {
     });
     setAppliedDraftIds((prev) => new Set(prev).add(msgId));
     if (result.applied === 0) {
-      setError("반영할 빈 칸이 없었습니다. 이미 값이 있는 칸은 유지됩니다.");
+      setError(i18n.t("alter:apply.noEmpty"));
     } else {
       setError("");
       let content = `초안 ${result.applied}칸을 평가 표에 반영했습니다. 아직 저장되지 않았습니다. 확인 후 행별 「저장」을 눌러 주세요.`;
@@ -3714,12 +3712,12 @@ const AlterPanel = ({ onClose }: Props) => {
     const { included, total, isPartial } = pageDataHint;
     // 목록형: 포함된 행/전체 행. 문서형(1건·필드만 잘림): 건수만.
     if (isPartial && included < total) {
-      return `페이지 데이터 ${included}/${total}건 참고`;
+      return i18n.t("alter:data.hintOf", { included, total });
     }
     if (isPartial) {
-      return `페이지 데이터 ${total}건 참고 (일부 내용)`;
+      return i18n.t("alter:data.hintPartial", { total });
     }
-    return `페이지 데이터 ${total}건 참고`;
+    return i18n.t("alter:data.hint", { total });
   })();
 
   const showDataExpandBadge =
@@ -3736,20 +3734,20 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const pageDataEmptySubtitle = (() => {
     if (!pageDataHint) {
-      return "Alter에게 묻거나 일을 맡기세요. 일정 추가처럼 바꾸는 일은 확인 카드를 눌러야 저장됩니다.";
+      return i18n.t("alter:panel.emptySubtitle");
     }
     const { included, total, isPartial } = pageDataHint;
     if (isPartial && included < total) {
       return dataExpand
-        ? `지금 연 페이지 데이터 중 ${included}/${total}건만 참고합니다. 더 정확한 답이 필요하면 목록을 필터로 줄여 주세요.`
+        ? i18n.t("alter:data.onlyExpand", { included, total })
         : showDataExpandBadge
-          ? `지금 연 페이지 데이터 중 ${included}/${total}건만 참고합니다. 목록을 필터로 줄이거나 「데이터 확대」를 켤 수 있습니다.`
-          : `지금 연 페이지 데이터 중 ${included}/${total}건만 참고합니다. 목록을 필터로 줄여 주세요.`;
+          ? i18n.t("alter:data.onlyBadge", { included, total })
+          : i18n.t("alter:data.only", { included, total });
     }
     if (isPartial) {
-      return `지금 연 페이지 데이터를 기준으로 답합니다. 긴 내용은 일부만 포함될 수 있습니다.`;
+      return i18n.t("alter:data.basedPartial");
     }
-    return `지금 연 페이지에 불러온 데이터(${total}건)를 기준으로 답합니다.`;
+    return i18n.t("alter:data.based", { total });
   })();
 
   const contextLabel = screenLabel(pageContext, screenName);
@@ -3811,9 +3809,9 @@ const AlterPanel = ({ onClose }: Props) => {
         onClose();
         navigate("/library");
       }}
-      title="라이브러리"
+      title={i18n.t("alter:panel.library")}
     >
-      라이브러리
+      {i18n.t("alter:panel.library")}
     </button>
   ) : null;
 
@@ -4083,8 +4081,8 @@ const AlterPanel = ({ onClose }: Props) => {
         type="button"
         className={chatUiStyle.slotBtn}
         onClick={() => setAttachMenuOpen((v) => !v)}
-        aria-label="첨부"
-        title="사진·파일 첨부"
+        aria-label={i18n.t("alter:attach.attach")}
+        title={i18n.t("alter:attach.photoFile")}
         aria-expanded={attachMenuOpen}
         disabled={attachDisabled}
       >
@@ -4100,7 +4098,7 @@ const AlterPanel = ({ onClose }: Props) => {
             onClick={() => imageInputRef.current?.click()}
           >
             <Svg type="image" width="18px" height="18px" />
-            사진
+            {i18n.t("alter:attach.photo")}
           </button>
           <button
             type="button"
@@ -4110,7 +4108,7 @@ const AlterPanel = ({ onClose }: Props) => {
             onClick={() => fileInputRef.current?.click()}
           >
             <Svg type="file" width="18px" height="18px" />
-            파일
+            {i18n.t("alter:attach.file")}
           </button>
         </div>
       )}
@@ -4135,7 +4133,7 @@ const AlterPanel = ({ onClose }: Props) => {
             <div className={style.msgAttachFileInner}>
               <Svg type="file" width="18px" height="18px" />
               <span className={style.msgAttachFileName} title={a.name}>
-                {a.uploading ? `${a.name} (업로드 중…)` : attachmentLabel(a)}
+                {a.uploading ? i18n.t("alter:attach.uploadingNamed", { name: a.name }) : attachmentLabel(a)}
               </span>
             </div>
           )}
@@ -4144,7 +4142,7 @@ const AlterPanel = ({ onClose }: Props) => {
               type="button"
               className={style.attachChipRemove}
               onClick={() => opts.onRemove?.(index)}
-              aria-label={`${a.name} 제거`}
+              aria-label={i18n.t("alter:attach.remove", { name: a.name })}
               disabled={isWorking || a.uploading}
             >
               ×
@@ -4257,14 +4255,14 @@ const AlterPanel = ({ onClose }: Props) => {
                 disabled={historyDeleting}
                 aria-pressed={historySelectMode}
               >
-                {historySelectMode ? "선택 취소" : "선택"}
+                {historySelectMode ? i18n.t("alter:history.cancelSelect") : i18n.t("alter:history.select")}
               </button>
             ) : null}
             {libraryBtn}
           </>
         }
         onClose={isFullscreen ? undefined : onClose}
-        closeTitle="창만 닫기 (진행 중 작업은 계속됩니다)"
+        closeTitle={i18n.t("alter:panel.closeWindow")}
       />
       <div className={chatUiStyle.listShell}>
         {conversations.length > 0 || historyQuery ? (
@@ -4274,8 +4272,8 @@ const AlterPanel = ({ onClose }: Props) => {
               className={style.historySearchInput}
               value={historyQuery}
               onChange={(e) => setHistoryQuery(e.target.value)}
-              placeholder="대화 찾기 (제목·내용)"
-              aria-label="대화 찾기"
+              placeholder={i18n.t("alter:history.searchPlaceholder")}
+              aria-label={i18n.t("alter:history.search")}
             />
           </div>
         ) : null}
@@ -4283,7 +4281,7 @@ const AlterPanel = ({ onClose }: Props) => {
           <div
             className={style.historyFilterRow}
             role="tablist"
-            aria-label="스킬별 대화 필터"
+            aria-label={i18n.t("alter:history.skillFilter")}
           >
             <button
               type="button"
@@ -4297,7 +4295,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 clearHistorySelection();
               }}
             >
-              전체 {conversations.length}
+              {i18n.t("alter:history.all", { n: conversations.length })}
             </button>
             {historySkillChips.map((chip) => (
               <button
@@ -4332,19 +4330,19 @@ const AlterPanel = ({ onClose }: Props) => {
               />
               <span>
                 {allFilteredSelected
-                  ? "선택 해제"
-                  : `표시 중 ${selectableFilteredIds.length}개 전체 선택`}
+                  ? i18n.t("alter:prep.clear")
+                  : i18n.t("alter:history.selectAllShown", { n: selectableFilteredIds.length })}
               </span>
             </label>
             <span className={style.historySelectCount}>
-              {selectedHistoryIds.size}개 선택
+              {i18n.t("alter:history.selectedCount", { n: selectedHistoryIds.size })}
             </span>
           </div>
         ) : null}
         <div className={chatUiStyle.listItems}>
           {error && <div className={style.error}>{error}</div>}
           {historyLoading ? (
-            <div className={chatUiStyle.loading}>불러오는 중…</div>
+            <div className={chatUiStyle.loading}>{i18n.t("alter:panel.loading")}</div>
           ) : conversations.length === 0 ? (
             <ChatEmptyState
               icon={
@@ -4354,18 +4352,18 @@ const AlterPanel = ({ onClose }: Props) => {
                   aria-hidden
                 />
               }
-              title={historySearch ? `「${historySearch}」와 맞는 대화가 없습니다` : "저장된 대화가 없습니다"}
+              title={historySearch ? i18n.t("alter:history.noMatch", { q: historySearch }) : i18n.t("alter:history.none")}
               subtitle={
                 historySearch
-                  ? "다른 말로 찾아보세요. 제목·화면 이름·대화 내용에서 찾습니다."
-                  : "새 대화를 시작해 Alter와 이야기해 보세요."
+                  ? i18n.t("alter:history.searchEmptyHint")
+                  : i18n.t("alter:history.emptyHint")
               }
               action={
                 <Button
                   type="ghost"
                   onClick={startNewConversation}
                 >
-                  새 대화 시작하기
+                  {i18n.t("alter:history.startNew")}
                 </Button>
               }
             />
@@ -4378,8 +4376,8 @@ const AlterPanel = ({ onClose }: Props) => {
                   aria-hidden
                 />
               }
-              title="이 스킬의 대화가 없습니다"
-              subtitle="다른 뱃지를 고르거나 전체를 확인해 보세요."
+              title={i18n.t("alter:history.noneForSkill")}
+              subtitle={i18n.t("alter:history.noneForSkillHint")}
             />
           ) : (
             filteredConversations.map((c) => {
@@ -4391,7 +4389,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   key={c._id}
                   title={conversationListTitle(c)}
                   count={c.messageCount}
-                  time={`${c.status === "working" ? "진행 중 · " : ""}${formatAlterListTime(c.lastMessageAt)}`}
+                  time={c.status === "working" ? i18n.t("alter:history.workingTime", { time: formatAlterListTime(c.lastMessageAt) }) : formatAlterListTime(c.lastMessageAt)}
                   preview={
                     c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
                       <>
@@ -4424,7 +4422,7 @@ const AlterPanel = ({ onClose }: Props) => {
                         className={`${style.skillTag} ${skillToneClass(
                           c.lastSkill
                         )}`}
-                        aria-label={`스킬 ${skillTag}`}
+                        aria-label={i18n.t("alter:history.skillAria", { name: skillTag })}
                       >
                         {skillTag}
                       </span>
@@ -4453,7 +4451,7 @@ const AlterPanel = ({ onClose }: Props) => {
                       : [
                           {
                             key: "rename",
-                            label: "이름 변경",
+                            label: i18n.t("alter:history.rename"),
                             icon: (
                               <Svg type="edit" width="16px" height="16px" />
                             ),
@@ -4461,7 +4459,7 @@ const AlterPanel = ({ onClose }: Props) => {
                           },
                           {
                             key: "delete",
-                            label: "삭제",
+                            label: i18n.t("alter:ui.delete"),
                             danger: true,
                             icon: (
                               <Svg type="trash" width="16px" height="16px" />
@@ -4491,8 +4489,8 @@ const AlterPanel = ({ onClose }: Props) => {
                 style={{ width: "100%" }}
               >
                 {historyDeleting
-                  ? "삭제 중…"
-                  : `선택 ${selectedHistoryIds.size}개 삭제`}
+                  ? i18n.t("alter:history.deleting")
+                  : i18n.t("alter:history.deleteSelected", { n: selectedHistoryIds.size })}
               </Button>
               {historySkillFilter !== "all" &&
               filteredConversations.length > 0 ? (
@@ -4506,7 +4504,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   disabled={historyDeleting}
                   style={{ width: "100%" }}
                 >
-                  이 뱃지 전체 삭제
+                  {i18n.t("alter:history.deleteBadge")}
                 </Button>
               ) : null}
             </>
@@ -4519,7 +4517,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   disabled={historyLoadingMore}
                   style={{ width: "100%" }}
                 >
-                  {historyLoadingMore ? "불러오는 중…" : "이전 대화 더 보기"}
+                  {historyLoadingMore ? i18n.t("alter:panel.loading") : i18n.t("alter:history.loadMore")}
                 </Button>
               ) : null}
               <Button
@@ -4527,7 +4525,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 onClick={startNewConversation}
                 style={{ width: "100%" }}
               >
-                새 대화
+                {i18n.t("alter:history.newChat")}
               </Button>
             </>
           )}
@@ -4542,7 +4540,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {...sizeControls}
         title={conversationTitle || "새 대화"}
         leading={<AlterStarIcon size={16} state={starState} />}
-        subtitle={viewWorking ? "진행 중" : undefined}
+        subtitle={viewWorking ? i18n.t("alter:panel.working") : undefined}
         onBack={isFullscreen ? undefined : openHistoryList}
         actions={
           <>
@@ -4552,13 +4550,13 @@ const AlterPanel = ({ onClose }: Props) => {
                 className={style.actionBtn}
                 onClick={cancelWorking}
               >
-                중단
+                {i18n.t("alter:panel.stop")}
               </button>
             )}
           </>
         }
         onClose={onClose}
-        closeTitle="창만 닫기 (진행 중 작업은 계속됩니다)"
+        closeTitle={i18n.t("alter:panel.closeWindow")}
       />
 
       <div className={style.contextBar}>
@@ -4566,9 +4564,9 @@ const AlterPanel = ({ onClose }: Props) => {
           {modeLabel}
         </span>
         <span>
-          현재 화면: {contextLabel}
+          {i18n.t("alter:panel.screen", { name: contextLabel })}
           {currentRegistration?.role
-            ? ` · ${currentRegistration.role === "teacher" ? "교사" : currentRegistration.role === "parent" ? "학부모" : "학생"}`
+            ? i18n.t(`alter:panel.role.${currentRegistration.role === "teacher" ? "teacher" : currentRegistration.role === "parent" ? "parent" : "student"}`)
             : ""}
           {pageDataHintText ? ` · ${pageDataHintText}` : ""}
         </span>
@@ -4581,12 +4579,12 @@ const AlterPanel = ({ onClose }: Props) => {
             aria-pressed={dataExpand}
             title={
               dataExpand
-                ? "데이터 확대 적용 중(최대 150건). 목록이 더 많으면 필터로 줄인 뒤 질문하세요."
-                : "더 많은 페이지 데이터를 참고합니다(최대 150건). Alt 사용량이 늘어날 수 있습니다."
+                ? i18n.t("alter:data.expandOn")
+                : i18n.t("alter:data.expandOff")
             }
             onClick={() => setDataExpand((v) => !v)}
           >
-            데이터 확대
+            {i18n.t("alter:data.expand")}
           </button>
         ) : null}
       </div>
@@ -4604,11 +4602,11 @@ const AlterPanel = ({ onClose }: Props) => {
                 style={{ fill: "var(--accent-4, #ccc)" }}
               />
             }
-            title="질문해 보세요"
+            title={i18n.t("alter:panel.askTitle")}
             // Skill 안내는 실제로 고를 Skill 칩이 보일 때만 붙인다(#707: 칩이 없는데 "아래 Skill로"라고 했다).
             subtitle={`${pageDataEmptySubtitle}${
               skillChips.some((skill) => unifySkill(skill) !== "agent")
-                ? " 아래 Skill을 고르면 초안·점검 모드로 바뀝니다."
+                ? i18n.t("alter:panel.skillHint")
                 : ""
             }`}
           />
@@ -4621,15 +4619,15 @@ const AlterPanel = ({ onClose }: Props) => {
             time={formatBubbleTime(msg.createdAt)}
             sender={
               <>
-                {msg.role === "user" ? "나" : "Alter"}
+                {msg.role === "user" ? i18n.t("alter:panel.me") : "Alter"}
                 {msg.skill ? (
                   <span
                     className={`${style.skillTag} ${skillToneClass(msg.skill)}`}
                   >
-                    {msg.customSkill ? `내 스킬 · ${msg.customSkill.name}` : skillDisplayName(msg.skill)}
+                    {msg.customSkill ? i18n.t("alter:panel.mySkillNamed", { name: msg.customSkill.name }) : skillDisplayName(msg.skill)}
                   </span>
                 ) : null}
-                {msg.schoolContext ? <span className={style.schoolMark} title="학교 관리자가 정한 학교 맥락을 참고한 답">학교 맥락</span> : null}
+                {msg.schoolContext ? <span className={style.schoolMark} title={i18n.t("alter:panel.schoolContextTitle")}>{i18n.t("alter:panel.schoolContext")}</span> : null}
               </>
             }
           >
@@ -4640,7 +4638,7 @@ const AlterPanel = ({ onClose }: Props) => {
               ? msg.images
                   .filter((image) => image?.url)
                   .map((image) => (
-                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || "생성된 이미지"} />
+                    <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
                   ))
               : null}
             {msg.role === "assistant" &&
@@ -4652,7 +4650,7 @@ const AlterPanel = ({ onClose }: Props) => {
                     <GeneratedImageCard
                       key={item.previewUrl}
                       url={item.previewUrl as string}
-                      alt={item.name || "생성된 이미지"}
+                      alt={item.name || i18n.t("alter:image.generated")}
                     />
                   ))
               : null}
@@ -4668,7 +4666,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   disabled={isWorking}
                   onClick={() => retryFailed(msg)}
                 >
-                  다시 시도
+                  {i18n.t("alter:panel.retry")}
                 </button>
               </div>
             ) : msg.content ? (
@@ -4744,8 +4742,8 @@ const AlterPanel = ({ onClose }: Props) => {
                     }
                   >
                     {busyConfirmIds.has(msg.confirmation.id)
-                      ? "진행 중…"
-                      : `${msg.confirmation.title || "스킬"} 진행`}
+                      ? i18n.t("alter:card.running")
+                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: msg.confirmation.title }) : i18n.t("alter:card.runSkill")}
                   </button>
                   <button
                     type="button"
@@ -4755,7 +4753,7 @@ const AlterPanel = ({ onClose }: Props) => {
                       void answerConfirmation(msg.id, msg.confirmation!, "cancel")
                     }
                   >
-                    취소
+                    {i18n.t("alter:ui.cancel")}
                   </button>
                 </div>
               </div>
@@ -4778,7 +4776,7 @@ const AlterPanel = ({ onClose }: Props) => {
                       void answerConfirmation(msg.id, msg.confirmation!, "cancel")
                     }
                   >
-                    취소
+                    {i18n.t("alter:ui.cancel")}
                   </button>
                 </div>
               </div>
@@ -4788,7 +4786,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "cancelled" ? (
               // 취소해도 무엇을 취소했는지는 남긴다(#715). 답 본문에 이미 있는 내용이면 다시 쓰지 않는다.
               <div className={style.inlineNote}>
-                {unshownCardSummary(msg) ? "취소해서 아래 내용은 반영되지 않았어요." : "취소했어요."}
+                {unshownCardSummary(msg) ? i18n.t("alter:card.cancelledUnapplied") : i18n.t("alter:card.cancelled")}
                 {unshownCardSummary(msg) ? (
                   <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
                 ) : null}
@@ -4801,7 +4799,7 @@ const AlterPanel = ({ onClose }: Props) => {
             msg.confirmation &&
             confirmationCardState(msg.confirmation) === "expired" ? (
               <div className={style.inlineNote}>
-                확인 시간이 지나 아래 내용은 반영되지 않았어요. 다시 요청해 주세요.
+                {i18n.t("alter:card.expired")}
                 {unshownCardSummary(msg) ? (
                   <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
                 ) : null}
@@ -4842,7 +4840,7 @@ const AlterPanel = ({ onClose }: Props) => {
                       type="button"
                       onClick={() => dismissSchedule(msg.id, msg.scheduleProposal)}
                     >
-                      취소
+                      {i18n.t("alter:ui.cancel")}
                     </button>
                   </div>
                 )}
@@ -4858,7 +4856,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ))}
 
         {inPrep && prepKind && !isWorking && planText !== null && (<>
-          {planText ? <ChatMessageBubble variant="own" sender="나">{planText}</ChatMessageBubble> : null}
+          {planText ? <ChatMessageBubble variant="own" sender={i18n.t("alter:panel.me")}>{planText}</ChatMessageBubble> : null}
           <SkillSetupCard
             title={setupCardTitle(prepKind)}
             intro={setupCardIntro(
@@ -4918,13 +4916,13 @@ const AlterPanel = ({ onClose }: Props) => {
             {customSkills.length > 0 ? (
               <select
                 className={style.skillChip}
-                aria-label="내 스킬"
+                aria-label={i18n.t("alter:panel.mySkill")}
                 value={pickedCustomSkill}
                 disabled={isWorking || isRefining}
                 onFocus={() => void refreshCustomSkills()}
                 onChange={(e) => pickCustomSkill(e.target.value)}
               >
-                <option value="">내 스킬</option>
+                <option value="">{i18n.t("alter:panel.mySkill")}</option>
                 {customSkills.map((row) => <option key={row._id} value={row._id}>{row.name}</option>)}
               </select>
             ) : null}
@@ -4938,10 +4936,10 @@ const AlterPanel = ({ onClose }: Props) => {
         {detachedRun ? (
           <div className={style.runElsewhere} role="status">
             <span className={style.runElsewhereText}>
-              「{detachedRun.title || "새 대화"}」 작업이 진행 중입니다. 끝나면 새 요청을 보낼 수 있습니다.
+              {i18n.t("alter:panel.detached", { title: detachedRun.title || i18n.t("alter:history.newChat") })}
             </span>
             <button type="button" className={style.runElsewhereBtn} onClick={returnToRunningConversation}>
-              돌아가기
+              {i18n.t("alter:panel.back")}
             </button>
           </div>
         ) : null}
@@ -4984,19 +4982,19 @@ const AlterPanel = ({ onClose }: Props) => {
             isRefining,
             attachUploading,
           })}
-          refineTitle={isRefining ? "요청문을 다듬는 중" : "요청 다듬기"}
+          refineTitle={isRefining ? i18n.t("alter:panel.refining") : i18n.t("alter:panel.refine")}
           disabled={
             isWorking || isRefining || attachUploading || usageLimitExceeded
           }
           sendDisabled={composerNext === "none"}
           sendActive={composerNext !== "none"}
-          sendTitle="보내기"
+          sendTitle={i18n.t("alter:ui.send")}
           leftSlot={attachButton}
           focusNonce={composerFocusNonce}
           showTextarea // 모든 모드에서 입력란을 보인다(설정 모드 목록은 inPrep과 같아 늘 참이었다)
           centerHint={undefined}
           // 입력 칸 안내 글(placeholder)은 두지 않는다(2026-12-19 사용자 요청). 읽기 프로그램용 이름만 준다.
-          inputLabel="Alter에게 보낼 말"
+          inputLabel={i18n.t("alter:panel.inputLabel")}
           onPaste={handlePasteAttach}
           onKeyDown={
             composerInPrep
