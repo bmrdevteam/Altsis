@@ -19,6 +19,8 @@ import Divider from "components/divider/Divider";
 import Select from "components/select/Select";
 
 import { TNotificationSettings } from "types/notification";
+import { isOffAtSchool } from "utils/schoolNotifications";
+import { SettingItem, TYPE_GROUPS } from "./notificationSettingGroups";
 
 const REMINDER_TIME_OPTIONS = [
   { text: "15분 전", value: "15" },
@@ -44,101 +46,6 @@ const DEFAULT_SETTINGS: TNotificationSettings = {
   webPushEnabled: false,
   emailEnabled: true,
 };
-
-type SettingItem = {
-  key: keyof TNotificationSettings;
-  label: string;
-  description: string;
-};
-
-type SettingGroup = {
-  title: string;
-  items: SettingItem[];
-};
-
-const TYPE_GROUPS: SettingGroup[] = [
-  {
-    title: "수업",
-    items: [
-      {
-        key: "classInvitation",
-        label: "수업 초대",
-        description: "수업에 초대되었을 때 알림을 받습니다",
-      },
-      {
-        key: "classCancellation",
-        label: "수업 초대 취소",
-        description: "수업 초대가 취소되었을 때 알림을 받습니다",
-      },
-      {
-        key: "classApproval",
-        label: "수업 승인",
-        description: "수업이 승인되었을 때 알림을 받습니다",
-      },
-      {
-        key: "classApprovalCancel",
-        label: "수업 승인 취소",
-        description: "수업 승인이 취소되었을 때 알림을 받습니다",
-      },
-    ],
-  },
-  {
-    title: "일정 · 리마인더",
-    items: [
-      {
-        key: "scheduleStart",
-        label: "일정 시작",
-        description: "캘린더 일정이 시작될 때 알림을 받습니다",
-      },
-      {
-        key: "reminder",
-        label: "리마인더",
-        description: "리마인더 시간이 되면 알림을 받습니다",
-      },
-    ],
-  },
-  {
-    title: "보드 · 게시글",
-    items: [
-      {
-        key: "newPost",
-        label: "새 게시글",
-        description: "보드에 새 게시글이 등록되었을 때 알림을 받습니다",
-      },
-      {
-        key: "boardInvitation",
-        label: "보드 초대",
-        description: "보드에 초대되었을 때 알림을 받습니다",
-      },
-    ],
-  },
-  {
-    title: "Alt 폼",
-    items: [
-      {
-        key: "altFormApprovalRequest",
-        label: "승인·회람 알림",
-        description: "승인 요청·문서 회람 시 알림을 받습니다",
-      },
-      {
-        key: "altFormApprovalResult",
-        label: "승인 결과",
-        description: "승인·반려 결과가 나왔을 때 알림을 받습니다",
-      },
-    ],
-  },
-  {
-    title: "채팅",
-    items: [
-      {
-        key: "chatMessage",
-        label: "채팅 메시지",
-        description:
-          "새 채팅 메시지가 오면 잠금화면 알림을 받습니다 (잠금화면 알림 ON 필요)",
-      },
-    ],
-  },
-];
 
 const NotificationSettings = () => {
   const { NotificationAPI } = useAPIv2();
@@ -281,7 +188,11 @@ const NotificationSettings = () => {
     <div key={item.key} className={style.setting_item}>
       <div className={style.info}>
         <label className={style.label}>{item.label}</label>
-        <span className={style.description}>{item.description}</span>
+        <span className={style.description}>
+          {isOffAtSchool(currentSchool, item.key)
+            ? "학교에서 꺼짐"
+            : item.description}
+        </span>
       </div>
       <div className={style.controls}>
         <ToggleSwitch

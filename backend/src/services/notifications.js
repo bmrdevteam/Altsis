@@ -13,6 +13,10 @@ import {
 import { filterRecipientsBySettings } from "./calendarEventNotify.js";
 import { logger } from "../log/logger.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
+import {
+  isSchoolNotificationOn,
+  schoolNotificationKeyOf,
+} from "./schoolNotifications.js";
 
 /**
  * 학교/보드 수준 알림 이벤트 활성화 여부 확인
@@ -56,6 +60,7 @@ export const isBoardNotificationEnabled = async (
  * @param {string} params.description - 내용
  * @param {Object} params.relatedEntity - 관련 엔티티 {type, id}
  * @param {Object} params.fromUser - 발신자 정보 (선택)
+ * @param {*} params.schoolId - 이 일이 일어난 학교의 _id. 학교 설정을 따르는 알림(schoolNotificationKeyOf)에는 꼭 넘긴다
  *
  * @returns {Promise<Array>} 생성된 알림 목록
  */
@@ -73,9 +78,16 @@ export const sendAutoNotification = async ({
   fromUser,
   formName,
   boardName,
+  schoolId,
 }) => {
   try {
     if (!toUserList?.length) {
+      return [];
+    }
+
+    // 학교에서 끈 알림은 개인 설정과 상관없이 어디로도 보내지 않는다.
+    const schoolKey = schoolNotificationKeyOf(notificationType, relatedEntity?.type);
+    if (schoolKey && !(await isSchoolNotificationOn(academyId, schoolId, schoolKey))) {
       return [];
     }
 
