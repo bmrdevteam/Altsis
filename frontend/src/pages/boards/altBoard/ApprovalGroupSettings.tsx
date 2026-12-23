@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
 import style from "./altBoard.module.scss";
 import {
   createApprovalGroupId,
@@ -22,11 +24,7 @@ type Props = {
   onChange: (next: TApprovalPersonGroup[]) => void;
 };
 
-const KIND_OPTIONS: { value: TApprovalPersonGroupKind; label: string }[] = [
-  { value: "both", label: "결재·회람" },
-  { value: "approver", label: "결재자" },
-  { value: "circulation", label: "회람" },
-];
+const KINDS: TApprovalPersonGroupKind[] = ["both", "approver", "circulation"];
 
 const emptyMember = () => ({
   label: "",
@@ -35,7 +33,7 @@ const emptyMember = () => ({
 
 const emptyGroup = (): TApprovalPersonGroup => ({
   id: createApprovalGroupId(),
-  title: "새 그룹",
+  title: i18n.t("forms:approvalGroup.newTitle"),
   kind: "both",
   members: [emptyMember()],
 });
@@ -48,14 +46,14 @@ const moveItem = <T,>(list: T[], from: number, to: number): T[] => {
 };
 
 const kindLabel = (kind: TApprovalPersonGroupKind) =>
-  KIND_OPTIONS.find((o) => o.value === kind)?.label || "그룹";
+  KINDS.includes(kind) ? i18n.t(`forms:approvalGroup.kind.${kind}`) : i18n.t("forms:approvalGroup.fallback");
 
 const groupSummary = (group: TApprovalPersonGroup) => {
   const people = group.members.filter((m) => m.user?.userId).length;
   if (group.kind === "circulation") {
-    return `${kindLabel(group.kind)} · ${people}명`;
+    return i18n.t("forms:approvalGroup.summaryPeople", { kind: kindLabel(group.kind), n: people });
   }
-  return `${kindLabel(group.kind)} · ${group.members.length}단계`;
+  return i18n.t("forms:approvalGroup.summarySteps", { kind: kindLabel(group.kind), n: group.members.length });
 };
 
 const MI = ({ icon, size = 18 }: { icon: string; size?: number }) => (
@@ -73,6 +71,7 @@ const ApprovalGroupSettings = ({
   circulationCandidates,
   onChange,
 }: Props) => {
+  const { t } = useTranslation("forms");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [groupDrag, setGroupDrag] = useState<number | null>(null);
   const [groupOver, setGroupOver] = useState<number | null>(null);
@@ -96,11 +95,11 @@ const ApprovalGroupSettings = ({
     <div className={style.settingsApprovalGroupsBlock}>
       <div className={style.settingsItemRow}>
         <div className={style.settingsItemText}>
-          <span className={style.settingsLabel}>그룹</span>
+          <span className={style.settingsLabel}>{t("approvalGroup.title")}</span>
           <p className={style.settingsInlineNote}>
             {groups.length === 0
-              ? "아직 없습니다. 추가하면 제출자가 불러와 결재선에 넣을 수 있습니다."
-              : `${groups.length}개 · 제출 화면에서 불러오면 결재선이 바뀝니다.`}
+              ? t("approvalGroup.empty")
+              : t("approvalGroup.count", { n: groups.length })}
           </p>
         </div>
         <button
@@ -113,7 +112,7 @@ const ApprovalGroupSettings = ({
             setExpandedIds(new Set([created.id]));
           }}
         >
-          + 그룹 추가
+          {t("approvalGroup.add")}
         </button>
       </div>
 
@@ -150,7 +149,7 @@ const ApprovalGroupSettings = ({
                   <button
                     type="button"
                     className={style.settingsRubricDragHandle}
-                    title="드래그하여 순서 변경"
+                    title={t("builder.field.drag")}
                     draggable
                     onDragStart={(e) => {
                       setGroupDrag(gi);
@@ -168,7 +167,7 @@ const ApprovalGroupSettings = ({
                     <button
                       type="button"
                       className={style.settingsRubricCollapseBtn}
-                      aria-label={expanded ? "접기" : "펼치기"}
+                      aria-label={expanded ? t("builder.settings.collapse") : t("builder.settings.expand")}
                       onClick={() =>
                         setExpandedIds((prev) => {
                           const next = new Set(prev);
@@ -184,8 +183,8 @@ const ApprovalGroupSettings = ({
                   <input
                     className={style.settingsRubricTitleInput}
                     value={group.title}
-                    placeholder="그룹 이름"
-                    aria-label="그룹 이름"
+                    placeholder={t("approvalGroup.name")}
+                    aria-label={t("approvalGroup.name")}
                     onChange={(e) => updateGroup(gi, { title: e.target.value })}
                     onFocus={() => {
                       if (groups.length > 1) {
@@ -199,7 +198,7 @@ const ApprovalGroupSettings = ({
                   <select
                     className={style.settingsApprovalGroupKind}
                     value={group.kind}
-                    aria-label="그룹 종류"
+                    aria-label={t("approvalGroup.kindAria")}
                     onChange={(e) => {
                       const kind = e.target.value as TApprovalPersonGroupKind;
                       const nextCandidates =
@@ -232,9 +231,9 @@ const ApprovalGroupSettings = ({
                       });
                     }}
                   >
-                    {KIND_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                    {KINDS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {kindLabel(kind)}
                       </option>
                     ))}
                   </select>
@@ -247,7 +246,7 @@ const ApprovalGroupSettings = ({
                         const copied: TApprovalPersonGroup = {
                           ...group,
                           id: createApprovalGroupId(),
-                          title: `${group.title || "그룹"} (복사)`,
+                          title: t("approvalGroup.copyTitle", { title: group.title || t("approvalGroup.fallback") }),
                           members: group.members.map((m) => ({
                             ...m,
                             user: { ...m.user },
@@ -259,7 +258,7 @@ const ApprovalGroupSettings = ({
                         setExpandedIds(new Set([copied.id]));
                       }}
                     >
-                      복제
+                      {t("builder.settings.duplicate")}
                     </button>
                     <button
                       type="button"
@@ -273,7 +272,7 @@ const ApprovalGroupSettings = ({
                         });
                       }}
                     >
-                      삭제
+                      {t("builder.action.delete")}
                     </button>
                   </div>
                 </div>
@@ -302,13 +301,13 @@ const ApprovalGroupSettings = ({
                             <tr>
                               <th className={style.settingsRubricLevelDragCell} />
                               <th className={style.settingsApprovalThStep}>
-                                단계
+                                {t("approvalGroup.colStep")}
                               </th>
                               <th className={style.settingsApprovalThLabel}>
-                                이름
+                                {t("approvalGroup.colName")}
                               </th>
                               <th className={style.settingsApprovalThPerson}>
-                                사람
+                                {t("approvalGroup.colPeople")}
                               </th>
                               <th className={style.settingsRubricThActions} />
                             </tr>
@@ -359,7 +358,7 @@ const ApprovalGroupSettings = ({
                                     <button
                                       type="button"
                                       className={style.settingsRubricDragHandle}
-                                      title="드래그하여 순서 변경"
+                                      title={t("builder.field.drag")}
                                       draggable
                                       onDragStart={(e) => {
                                         setMemberDrag({
@@ -377,14 +376,14 @@ const ApprovalGroupSettings = ({
                                     </button>
                                   </td>
                                   <td className={style.settingsApprovalStepCell}>
-                                    {mi + 1}차
+                                    {t("builder.approval.stepNo", { n: mi + 1 })}
                                   </td>
                                   <td>
                                     <input
                                       className={style.settingsRubricLevelInput}
                                       value={member.label}
-                                      placeholder="단계 이름"
-                                      aria-label={`${mi + 1}번째 단계 이름`}
+                                      placeholder={t("builder.approval.stepName")}
+                                      aria-label={t("approvalGroup.stepNameAria", { n: mi + 1 })}
                                       onChange={(e) => {
                                         const members = group.members.map(
                                           (m, i) =>
@@ -419,8 +418,8 @@ const ApprovalGroupSettings = ({
                                         excludeIds={group.members
                                           .map((m) => m.user.userId)
                                           .filter(Boolean)}
-                                        placeholder="이름 또는 아이디로 검색"
-                                        ariaLabel={`${mi + 1}번째 사람 검색`}
+                                        placeholder={t("builder.approval.search")}
+                                        ariaLabel={t("approvalGroup.searchAria", { n: mi + 1 })}
                                         onPick={(u) => {
                                           const members = group.members.map(
                                             (m, i) =>
@@ -444,8 +443,8 @@ const ApprovalGroupSettings = ({
                                     <button
                                       type="button"
                                       className={style.removeBtn}
-                                      title="단계 삭제"
-                                      aria-label={`${mi + 1}번째 단계 삭제`}
+                                      title={t("builder.approval.removeStep")}
+                                      aria-label={t("approvalGroup.removeStepAria", { n: mi + 1 })}
                                       disabled={group.members.length <= 1}
                                       onClick={() =>
                                         updateGroup(gi, {
@@ -473,7 +472,7 @@ const ApprovalGroupSettings = ({
                               })
                             }
                           >
-                            + 단계
+                            {t("approvalGroup.addStep")}
                           </button>
                         )}
                       </>
