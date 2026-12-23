@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TAltForm } from "types/altForm";
 
 export type TActivityPeriodKind = "open" | "scheduled" | "closed";
@@ -52,7 +53,6 @@ export type TActivityChipVisual = {
   icon: string;
   /** boards.module.scss filterChipTone* 접미사 */
   tone: string;
-  label: string;
 };
 
 export const getActivityPeriodKind = (
@@ -123,20 +123,23 @@ export const ACTIVITY_CHIP_VISUAL: Record<
   TActivityChipKey,
   TActivityChipVisual
 > = {
-  all: { icon: "list", tone: "All", label: "전체" },
-  todo: { icon: "list_check", tone: "Approval", label: "할 일" },
+  all: { icon: "list", tone: "All" },
+  todo: { icon: "list_check", tone: "Approval" },
   // 진행중 칩: info (선택·필수 묶음). 필수 강조는 카드 뱃지「필수」에 맡김
-  open: { icon: "time", tone: "Optional", label: "진행중" },
+  open: { icon: "time", tone: "Optional" },
   submitted: {
     icon: "checkboxChecked",
     tone: "Submitted",
-    label: "제출완료",
   },
-  closed: { icon: "archive", tone: "Closed", label: "마감" },
-  scheduled: { icon: "calender", tone: "Scheduled", label: "예정" },
-  draft: { icon: "settings", tone: "Draft", label: "비공개" },
-  direct: { icon: "table", tone: "Direct", label: "직접입력" },
+  closed: { icon: "archive", tone: "Closed" },
+  scheduled: { icon: "calender", tone: "Scheduled" },
+  draft: { icon: "settings", tone: "Draft" },
+  direct: { icon: "table", tone: "Direct" },
 };
+
+/** 칩·뱃지에 보이는 이름. 사전(boards:activity.chip.<key>)에서 찾는다. */
+export const activityChipLabel = (key: TActivityChipKey): string =>
+  i18n.t(`boards:activity.chip.${key}`);
 
 export const getActivityStatusVisual = (
   form: TAltForm
@@ -146,29 +149,33 @@ export const getActivityBadgeLabel = (form: TAltForm): string => {
   const key = getActivityStatusKey(form);
   switch (key) {
     case "draft":
-      return "비공개";
     case "direct":
-      return "직접입력";
     case "closed":
-      return "마감";
     case "scheduled":
-      return "예정";
+      return activityChipLabel(key);
     case "submitted":
       if (form.settings?.allowMultipleResponses) {
         const mine = form.myResponseCount ?? 0;
         const target = getRequiredResponseCount(form);
-        if (target != null) return `제출 ${mine}/${target}`;
-        return `제출 ${mine}`;
+        if (target != null) {
+          return i18n.t("boards:activity.badge.submittedCount", {
+            done: mine,
+            total: target,
+          });
+        }
+        return i18n.t("boards:activity.badge.submittedN", { done: mine });
       }
-      return "제출완료";
+      return activityChipLabel("submitted");
     case "openOptional":
       if (form.myRespondent === false) return "";
-      return "선택";
+      return i18n.t("boards:activity.badge.optional");
     case "openRequired": {
       const target = getRequiredResponseCount(form);
       const mine = form.myResponseCount ?? 0;
-      if (target != null) return `필수 ${mine}/${target}`;
-      return "미제출";
+      if (target != null) {
+        return i18n.t("boards:todo.requiredCount", { done: mine, total: target });
+      }
+      return i18n.t("boards:todo.unsubmitted");
     }
     default:
       return "";
