@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import style from "./timePicker.module.scss";
@@ -119,17 +120,17 @@ const TimePicker = ({ value, onChange, disabled }: Props) => {
             className={style.panel}
             ref={panelRef}
             role="listbox"
-            aria-label="시간"
+            aria-label={i18n.t("common:ui.time.aria")}
             style={{
               top: panelPos.top,
               left: panelPos.left,
             }}
           >
-            <div className={style.column} role="group" aria-label="오전 오후">
+            <div className={style.column} role="group" aria-label={i18n.t("common:ui.time.ampmAria")}>
               {(
                 [
-                  { key: "am" as const, label: "오전" },
-                  { key: "pm" as const, label: "오후" },
+                  { key: "am" as const, label: i18n.t("common:ui.time.am") },
+                  { key: "pm" as const, label: i18n.t("common:ui.time.pm") },
                 ] as const
               ).map((item) => (
                 <button
@@ -151,7 +152,7 @@ const TimePicker = ({ value, onChange, disabled }: Props) => {
             <div
               className={style.column}
               role="group"
-              aria-label="시"
+              aria-label={i18n.t("common:ui.time.hour")}
               ref={hourColRef}
             >
               {HOURS.map((hour) => (
@@ -175,7 +176,7 @@ const TimePicker = ({ value, onChange, disabled }: Props) => {
             <div
               className={style.column}
               role="group"
-              aria-label="분"
+              aria-label={i18n.t("common:ui.time.minute")}
               ref={minuteColRef}
             >
               {MINUTES.map((minute) => (
@@ -208,7 +209,7 @@ const TimePicker = ({ value, onChange, disabled }: Props) => {
         className={style.trigger}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="시간 선택"
+        aria-label={i18n.t("common:ui.time.pick")}
         disabled={disabled}
         onClick={() => {
           if (disabled) return;

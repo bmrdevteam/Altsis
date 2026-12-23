@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import style from "./colorPicker.module.scss";
@@ -134,7 +135,7 @@ const ColorPicker = ({ label, value, onChange }: Props) => {
                   onChange={(e) => handleNativeChange(e.target.value)}
                   className={style.nativeInput}
                 />
-                <span className={style.nativeLabel}>색상 선택</span>
+                <span className={style.nativeLabel}>{i18n.t("common:ui.colorPick")}</span>
               </label>
               <input
                 type="text"

@@ -4,6 +4,8 @@
  * 졸업·퇴직한 사용자는 비활성화하면 로그인할 수 없고, 새 학기에 등록되지 않으며,
  * ALT 활성 사용자(과금) 수에서 빠진다. 기록은 남는다.
  */
+import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useState } from "react";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -24,11 +26,7 @@ type Props = {
   academyId?: string;
 };
 
-const FILTERS: { key: TActiveFilter; label: string }[] = [
-  { key: "all", label: "전체" },
-  { key: "active", label: "활성" },
-  { key: "inactive", label: "비활성" },
-];
+const FILTERS: TActiveFilter[] = ["all", "active", "inactive"];
 
 const UserActiveControls = ({
   users,
@@ -47,12 +45,12 @@ const UserActiveControls = ({
   const run = async (isActive: boolean) => {
     const selected = getSelected();
     if (selected.length === 0) {
-      alert("선택된 사용자가 없습니다.");
+      alert(i18n.t("common:ui.active.noneSelected"));
       return;
     }
     const message = isActive
-      ? `선택한 ${selected.length}명을 활성화할까요?\n활성 사용자 수(과금 기준)에 다시 포함됩니다.`
-      : `선택한 ${selected.length}명을 비활성화할까요?\n로그인할 수 없게 되고 활성 사용자 수(과금 기준)에서 빠집니다. 기록은 남습니다.`;
+      ? i18n.t("common:ui.active.confirmOn", { n: selected.length })
+      : i18n.t("common:ui.active.confirmOff", { n: selected.length });
     if (!window.confirm(message)) return;
 
     setBusy(true);
@@ -84,8 +82,8 @@ const UserActiveControls = ({
         margin: "0 12px 12px",
       }}
     >
-      <div role="group" aria-label="계정 상태 필터" style={{ display: "flex", gap: 4 }}>
-        {FILTERS.map(({ key, label }) => {
+      <div role="group" aria-label={i18n.t("common:ui.active.filterAria")} style={{ display: "flex", gap: 4 }}>
+        {FILTERS.map((key) => {
           const selected = filter === key;
           return (
             <button
@@ -106,7 +104,7 @@ const UserActiveControls = ({
                   : "var(--background-color)",
               }}
             >
-              {`${label} ${countOf(key).toLocaleString("ko-KR")}`}
+              {`${i18n.t(`common:ui.active.${key}`)} ${countOf(key).toLocaleString(intlLocale())}`}
             </button>
           );
         })}
@@ -118,7 +116,7 @@ const UserActiveControls = ({
           onClick={() => run(false)}
           style={{ borderRadius: 4, height: 32 }}
         >
-          선택 비활성화
+          {i18n.t("common:ui.active.deactivate")}
         </Button>
         <Button
           type="ghost"
@@ -126,7 +124,7 @@ const UserActiveControls = ({
           onClick={() => run(true)}
           style={{ borderRadius: 4, height: 32 }}
         >
-          선택 활성화
+          {i18n.t("common:ui.active.activate")}
         </Button>
       </div>
     </div>

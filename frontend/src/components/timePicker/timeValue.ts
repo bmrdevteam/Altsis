@@ -1,3 +1,4 @@
+import i18n from "i18n";
 export type TParsedTime = {
   ampm: "am" | "pm";
   hour12: number;
@@ -34,7 +35,7 @@ export function formatTimeDisplay(
 ): string {
   const parsed = parseTimeValue(value);
   if (!parsed) return "";
-  const ampmLabel = parsed.ampm === "am" ? "오전" : "오후";
+  const ampmLabel = parsed.ampm === "am" ? i18n.t("common:ui.time.am") : i18n.t("common:ui.time.pm");
   return `${ampmLabel} ${String(parsed.hour12).padStart(2, "0")}:${String(
     parsed.minute
   ).padStart(2, "0")}`;
