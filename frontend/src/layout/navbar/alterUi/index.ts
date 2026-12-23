@@ -68,6 +68,7 @@ export { buildHistoryForSkill } from "./historyForSkill";
 export type { HistoryMessageLike } from "./historyForSkill";
 export {
   SETUP_CARD_TITLE,
+  setupCardTitle,
   buildSetupPayload,
   canStartPrep,
   composerAction,

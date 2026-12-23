@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { activityFormTypeName, adminFormTypeName, reviewLevelLabel } from "./draftLabels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TAlterEvaluationRow, TAlterPageContext } from "contexts/alterContext";
@@ -58,7 +59,7 @@ import {
 } from "./searchVizSnapshot";
 import style from "../Alter.module.scss";
 
-const CSV_LABEL = "표(CSV)로 받기";
+const csvLabel = () => i18n.t("alter:result.csv");
 
 type Props = {
   msgId: string;
@@ -131,8 +132,8 @@ const studentTableRows = (
   });
 
 const studentTableColumns = (targetLabels?: string[]) => [
-  { key: "_grade", label: "학년" },
-  { key: "_name", label: "이름" },
+  { key: "_grade", label: i18n.t("alter:result.grade") },
+  { key: "_name", label: i18n.t("alter:result.name") },
   ...(targetLabels || []).map((label) => ({ key: label, label })),
 ];
 
@@ -184,14 +185,14 @@ ${buildSearchVizSnapshotTailScript(token)}
 
   if (failed) {
     return (
-      <p className={style.draftFieldValue}>시각화를 표시하지 못했습니다.</p>
+      <p className={style.draftFieldValue}>{i18n.t("alter:result.vizFailed")}</p>
     );
   }
   return (
     <iframe
       ref={iframeRef}
       className={style.searchVizFrame}
-      title="검색 시각화"
+      title={i18n.t("alter:result.searchViz")}
       sandbox={CANVAS_IFRAME_SANDBOX}
       srcDoc={srcDoc}
       onError={() => setFailed(true)}
@@ -231,14 +232,14 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
 
   return (
     <DraftPreviewShell
-      title="검색 결과"
+      title={i18n.t("alter:result.searchResult")}
       meta={{
-        label: draft.truncated ? `${count}건 · 일부` : `${count}건`,
+        label: draft.truncated ? i18n.t("alter:result.countPartial", { n: count }) : i18n.t("alter:result.count", { n: count }),
         variant: "neutral",
       }}
       summary={
         draft.truncated
-          ? "표시·저장된 행은 일부입니다. 조건을 좁히면 더 정확히 볼 수 있습니다."
+          ? i18n.t("alter:result.truncatedNote")
           : null
       }
       sourceOpenLabel={searchCodeToggleLabel(false)}
@@ -255,7 +256,7 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
       }
       menu={
         columns.length > 0
-          ? [{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(buildSearchCsv(draft), "alter-search.csv") }]
+          ? [{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(buildSearchCsv(draft), "alter-search.csv") }]
           : undefined
       }
       onPrint={async (root) => {
@@ -264,9 +265,9 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
             Boolean(snapshotUrlRef.current || snapshotFailedRef.current)
           );
         }
-        printArea(root, { title: "검색 결과" });
+        printArea(root, { title: i18n.t("alter:result.searchResult") });
       }}
-      fullscreenAriaLabel="검색 결과 전체 화면"
+      fullscreenAriaLabel={i18n.t("alter:result.searchFullscreen")}
     >
       {({ fullscreen }) => (
         <>
@@ -274,7 +275,7 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
             <img
               className={style.searchVizPrintImg}
               src={snapshotUrl}
-              alt="검색 시각화"
+              alt={i18n.t("alter:result.searchViz")}
             />
           ) : null}
           {draft.vizCode ? (
@@ -323,22 +324,22 @@ const SkillDraftResult = ({
     }
     return (
       <DraftPreviewShell
-        title="수업 초안 미리보기"
+        title={i18n.t("alter:result.syllabusPreview")}
         meta={{
-          label: `${filled.length}/${(draft.items || []).length}항목`,
+          label: i18n.t("alter:result.itemsOf", { n: filled.length, total: (draft.items || []).length }),
           variant: "neutral",
         }}
         summary={
           <>
-            {fill > 0 ? `채울 칸 ${fill}` : null}
+            {fill > 0 ? i18n.t("alter:result.toFill", { n: fill }) : null}
             {fill > 0 && skip > 0 ? " · " : null}
-            {skip > 0 ? `이미 있는 칸 ${skip}` : null}
-            {fill === 0 && skip === 0 ? "미리보기 확인 후 반영하세요" : null}
+            {skip > 0 ? i18n.t("alter:result.alreadyFilled", { n: skip }) : null}
+            {fill === 0 && skip === 0 ? i18n.t("alter:result.checkThenApply") : null}
           </>
         }
         source={
           <pre>
-            {[...Object.entries(draft.basics || {}).map(([k, v]) => `${k} (수업 개설 칸)\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
+            {[...Object.entries(draft.basics || {}).map(([k, v]) => `${i18n.t("alter:result.openField", { name: k })}\n${v}`), ...filled.map((it) => `${it.field}\n${it.value}`)].join("\n\n")}
           </pre>
         }
         actions={
@@ -388,21 +389,21 @@ const SkillDraftResult = ({
     });
     return (
       <DraftPreviewShell
-        title="평가 초안 미리보기"
+        title={i18n.t("alter:result.evalPreview")}
         meta={{
-          label: `${draft.rows?.length || 0}명`,
+          label: i18n.t("alter:result.people", { n: draft.rows?.length || 0 }),
           variant: "neutral",
         }}
         summary={
           <>
-            항목: {(draft.targetLabels || []).join(", ") || "-"}
-            {fillEmptyOnly ? " · 빈 칸만 반영" : " · 덮어쓰기 가능"}
+            {i18n.t("alter:result.items", { names: (draft.targetLabels || []).join(", ") || "-" })}
+            {fillEmptyOnly ? i18n.t("alter:result.emptyOnlyApply") : i18n.t("alter:result.overwritable")}
             {fill > 0 || skip > 0
-              ? ` · 반영 예정 ${fill}${skip > 0 ? ` · 건너뜀 ${skip}` : ""}`
+              ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
               : ""}
           </>
         }
-        menu={draft.csv ? [{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(draft.csv, "evaluation-draft.csv") }] : undefined}
+        menu={draft.csv ? [{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(draft.csv, "evaluation-draft.csv") }] : undefined}
         actions={
           <ApplyDraftButton
             draft={draft}
@@ -411,7 +412,7 @@ const SkillDraftResult = ({
             label={
               onItsPage || applied
                 ? undefined
-                : `${draft.classTitle ? `「${draft.classTitle}」 ` : ""}평가 표에 넣기`
+                : draft.classTitle ? i18n.t("alter:result.toEvalTableNamed", { title: draft.classTitle }) : i18n.t("alter:result.toEvalTable")
             }
             onClick={() => onApply(msgId, draft)}
           />
@@ -461,22 +462,22 @@ const SkillDraftResult = ({
     });
     return (
       <DraftPreviewShell
-        title="기록 초안 미리보기"
+        title={i18n.t("alter:result.archivePreview")}
         meta={{
-          label: `${draft.rows?.length || 0}명`,
+          label: i18n.t("alter:result.people", { n: draft.rows?.length || 0 }),
           variant: "neutral",
         }}
         summary={
           <>
-            항목: {(draft.targetLabels || []).join(", ") || "-"}
-            {draft.writeMode === "sameText" ? " · 동일 문구" : " · 학생별"}
-            {fillEmptyOnly ? " · 빈 칸만 반영" : " · 덮어쓰기 가능"}
+            {i18n.t("alter:result.items", { names: (draft.targetLabels || []).join(", ") || "-" })}
+            {draft.writeMode === "sameText" ? i18n.t("alter:result.sameText") : i18n.t("alter:result.perStudent")}
+            {fillEmptyOnly ? i18n.t("alter:result.emptyOnlyApply") : i18n.t("alter:result.overwritable")}
             {fill > 0 || skip > 0
-              ? ` · 반영 예정 ${fill}${skip > 0 ? ` · 건너뜀 ${skip}` : ""}`
+              ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
               : ""}
           </>
         }
-        menu={[{ key: "csv", label: CSV_LABEL, onSelect: () => downloadCsv(buildCsv(columns, tableRows), "archive-draft.csv") }]}
+        menu={[{ key: "csv", label: csvLabel(), onSelect: () => downloadCsv(buildCsv(columns, tableRows), "archive-draft.csv") }]}
         actions={
           <ApplyDraftButton
             draft={draft}
@@ -515,12 +516,12 @@ const SkillDraftResult = ({
   if (review && Array.isArray(review.items)) {
     return (
       <DraftPreviewShell
-        title="문서 점검 리포트"
+        title={i18n.t("alter:result.reviewReport")}
         meta={{
           label:
             reviewLevelLabel(review.overallLevel) ||
             review.overallLevel ||
-            "점검",
+            i18n.t("alter:draft.kind.check"),
           variant: reviewLevelToVariant(review.overallLevel),
         }}
         summary={review.summary || undefined}
@@ -529,7 +530,7 @@ const SkillDraftResult = ({
             {(review.items || [])
               .map(
                 (item) =>
-                  `${item.field || "항목"} · ${item.level}\n${item.comment || ""}\n${item.quote || ""}`
+                  `${item.field || i18n.t("alter:result.item")} · ${item.level}\n${item.comment || ""}\n${item.quote || ""}`
               )
               .join("\n\n")}
           </pre>
@@ -541,7 +542,7 @@ const SkillDraftResult = ({
             className={style.reviewItem}
           >
             <div className={style.reviewHeader}>
-              <span>{item.field || "항목"}</span>
+              <span>{item.field || i18n.t("alter:result.item")}</span>
               <span
                 className={`${style.levelChip} ${draftMetaVariantClass(
                   reviewLevelToVariant(item.level)
@@ -555,7 +556,7 @@ const SkillDraftResult = ({
             ) : null}
             {item.quote ? (
               <div className={style.reviewQuote}>
-                <span className={style.reviewMetaLabel}>원문</span>
+                <span className={style.reviewMetaLabel}>{i18n.t("alter:result.quote")}</span>
                 {looksLikeRichDraftText(item.quote) ? (
                   <DraftRichBody content={item.quote} />
                 ) : (
@@ -567,7 +568,7 @@ const SkillDraftResult = ({
               <div className={style.reviewExampleBox}>
                 {item.exampleBefore ? (
                   <div className={style.reviewExampleRow}>
-                    <span className={style.reviewMetaLabel}>변경 전</span>
+                    <span className={style.reviewMetaLabel}>{i18n.t("alter:result.before")}</span>
                     {looksLikeRichDraftText(item.exampleBefore) ? (
                       <DraftRichBody content={item.exampleBefore} />
                     ) : (
@@ -577,7 +578,7 @@ const SkillDraftResult = ({
                 ) : null}
                 {item.exampleAfter ? (
                   <div className={style.reviewExampleRow}>
-                    <span className={style.reviewMetaLabel}>변경 후</span>
+                    <span className={style.reviewMetaLabel}>{i18n.t("alter:result.after")}</span>
                     {looksLikeRichDraftText(item.exampleAfter) ? (
                       <DraftRichBody content={item.exampleAfter} />
                     ) : (
@@ -588,7 +589,7 @@ const SkillDraftResult = ({
               </div>
             ) : null}
             {item.suggestion ? (
-              <p className={style.suggestion}>제안: {item.suggestion}</p>
+              <p className={style.suggestion}>{i18n.t("alter:result.suggestion", { text: item.suggestion })}</p>
             ) : null}
           </div>
         ))}
@@ -601,7 +602,7 @@ const SkillDraftResult = ({
     return (
       <DraftPreviewShell
         title={card.title}
-        kindLabel="응답"
+        kindLabel={i18n.t("alter:aiTask.kind.response")}
         meta={{ label: card.meta, variant: "neutral" }}
         summary={card.summary}
         checkNote={card.checkNote}
@@ -635,11 +636,11 @@ const SkillDraftResult = ({
     const formTypeLabel = activityFormTypeName(draft.formType);
     const settings = draft.settings || {};
     const modeBits = [
-      settings.quizMode ? "퀴즈" : null,
-      settings.assessmentMode ? "평가" : null,
-      settings.requiredMode ? "필수 응답" : null,
-      settings.allowMultipleResponses ? "복수 응답" : null,
-      settings.allowResubmit ? "응답 수정" : null,
+      settings.quizMode ? i18n.t("alter:result.quiz") : null,
+      settings.assessmentMode ? i18n.t("alter:skill.evaluation-draft") : null,
+      settings.requiredMode ? i18n.t("alter:result.required") : null,
+      settings.allowMultipleResponses ? i18n.t("alter:result.multiple") : null,
+      settings.allowResubmit ? i18n.t("alter:result.resubmit") : null,
     ].filter(Boolean);
     const access = normalizeActivityDraftAccess(draft.access);
     const memberAccess = formatActivityAccessGroups(access?.members);
@@ -647,16 +648,16 @@ const SkillDraftResult = ({
     const fields = draft.fields || [];
     return (
       <DraftPreviewShell
-        title={draft.title || "활동 초안"}
-        kindLabel="활동"
+        title={draft.title || i18n.t("alter:result.activityDraft")}
+        kindLabel={i18n.t("alter:aiTask.kind.activity")}
         meta={{
-          label: draft.writeMode === "refine" ? "있는 내용 다듬기" : "새로 쓰기",
+          label: draft.writeMode === "refine" ? i18n.t("alter:draft.refine") : i18n.t("alter:draft.writeNew"),
           variant: "neutral",
         }}
         summary={[
-          formTypeLabel || "활동",
-          `문항 ${fields.length}개`,
-          (draft.rubrics || []).length > 0 ? `루브릭 ${(draft.rubrics || []).length}개` : "",
+          formTypeLabel || i18n.t("alter:aiTask.kind.activity"),
+          i18n.t("alter:result.questions", { n: fields.length }),
+          (draft.rubrics || []).length > 0 ? i18n.t("alter:result.rubrics", { n: (draft.rubrics || []).length }) : "",
           modeBits.join(", "),
         ]
           .filter(Boolean)
@@ -666,7 +667,7 @@ const SkillDraftResult = ({
             {fields
               .map(
                 (f) =>
-                  `${f.label || "(제목 없음)"} · ${f.type || ""}\n${
+                  `${f.label || i18n.t("alter:result.untitled")} · ${f.type || ""}\n${
                     Array.isArray(f.options) ? f.options.join(", ") : ""
                   }\n${f.content || ""}`
               )
@@ -697,10 +698,10 @@ const SkillDraftResult = ({
               </span>
             ))}
             {memberAccess ? (
-              <span className={style.skillTag}>멤버: {memberAccess}</span>
+              <span className={style.skillTag}>{i18n.t("alter:result.members", { who: memberAccess })}</span>
             ) : null}
             {writerAccess ? (
-              <span className={style.skillTag}>작성: {writerAccess}</span>
+              <span className={style.skillTag}>{i18n.t("alter:result.writers", { who: writerAccess })}</span>
             ) : null}
           </div>
         ) : null}
@@ -708,13 +709,13 @@ const SkillDraftResult = ({
           {fields.map((f, i) => (
             <div key={`${msgId}-f-${i}`} className={style.draftFieldBlock}>
               <p className={style.draftFieldLabel}>
-                {String(f.label || "(제목 없음)")}
+                {String(f.label || i18n.t("alter:result.untitled"))}
               </p>
               <p className={style.draftFieldValue}>
                 {[
                   fieldTypeLabel(f.type) || f.type,
-                  f.required ? "필수" : null,
-                  f.gradingMethod ? `채점: ${f.gradingMethod}` : null,
+                  f.required ? i18n.t("alter:result.requiredField") : null,
+                  f.gradingMethod ? i18n.t("alter:result.grading", { method: f.gradingMethod }) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -737,12 +738,12 @@ const SkillDraftResult = ({
             {(draft.rubrics || []).map((r, i) => (
               <div key={`${msgId}-r-${i}`} className={style.draftFieldBlock}>
                 <p className={style.draftFieldLabel}>
-                  {r.title || `루브릭 ${i + 1}`}
+                  {r.title || i18n.t("alter:result.rubricN", { n: i + 1 })}
                 </p>
                 <div className={style.draftOptionList}>
                   {(r.levels || []).map((lv, li) => (
                     <span key={`${i}-${li}`} className={style.skillTag}>
-                      {lv.label || "수준"}
+                      {lv.label || i18n.t("alter:result.level")}
                       {lv.points != null ? ` ${lv.points}` : ""}
                     </span>
                   ))}
@@ -775,25 +776,25 @@ const SkillDraftResult = ({
     const blocks = preview.blocks || [];
     return (
       <DraftPreviewShell
-        title="양식 초안 미리보기"
+        title={i18n.t("alter:result.formPreview")}
         meta={{
-          label: isRefine ? "부분 수정" : "새로 쓰기",
+          label: isRefine ? i18n.t("alter:result.partial") : i18n.t("alter:draft.writeNew"),
           variant: "neutral",
         }}
         summary={
           <>
-            제목: {draft.title || preview.title || "-"}
+            {i18n.t("alter:result.title", { title: draft.title || preview.title || "-" })}
             {typeLabel ? ` · ${typeLabel}` : ""}
             {isRefine
-              ? ` · ${(draft.ops || []).length}곳`
-              : ` · 블록 ${blocks.length}개`}
+              ? i18n.t("alter:result.places", { n: (draft.ops || []).length })
+              : i18n.t("alter:result.blocks", { n: blocks.length })}
           </>
         }
         source={
           <pre>
             {isRefine
               ? (draft.ops || [])
-                  .map((op, i) => `${i + 1}. ${String(op.op || "수정")}`)
+                  .map((op, i) => `${i + 1}. ${String(op.op || i18n.t("alter:result.edit"))}`)
                   .join("\n")
               : (draft.blocks || [])
                   .map((b, i) => `${i + 1}. ${String(b.type || "block")}`)
@@ -807,9 +808,9 @@ const SkillDraftResult = ({
             visible
             label={
               !pageContext?.applyFormDraft
-                ? "양식으로 저장"
+                ? i18n.t("alter:result.saveAsForm")
                 : !isRefine && current?.formId && (current?.blocks || []).length > 0
-                  ? "새 양식으로 저장"
+                  ? i18n.t("alter:result.saveAsNewForm")
                   : undefined
             }
             onClick={() => onApply(msgId, draft)}
@@ -825,7 +826,7 @@ const SkillDraftResult = ({
             />
           </div>
         ) : (
-          <p className={style.draftFieldValue}>미리볼 블록이 없습니다.</p>
+          <p className={style.draftFieldValue}>{i18n.t("alter:result.noBlocks")}</p>
         )}
       </DraftPreviewShell>
     );
@@ -863,21 +864,21 @@ const SkillDraftResult = ({
     }
     return (
       <DraftPreviewShell
-        title="채점 초안 미리보기"
+        title={i18n.t("alter:result.gradePreview")}
         meta={{
-          label: draft.fillEmptyOnly ? "빈 칸만" : "덮어쓰기",
+          label: draft.fillEmptyOnly ? i18n.t("alter:result.emptyOnly") : i18n.t("alter:result.overwrite"),
           variant: "neutral",
         }}
         summary={
           batchRows ? (
             <>
-              {batchRows.length}명
+              {i18n.t("alter:result.people", { n: batchRows.length })}
             </>
           ) : (
             <>
-              항목 {fieldEntries.length}개
+              {i18n.t("alter:result.itemCount", { n: fieldEntries.length })}
               {fill > 0 || skip > 0
-                ? ` · 반영 예정 ${fill}${skip > 0 ? ` · 건너뜀 ${skip}` : ""}`
+                ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
                 : ""}
             </>
           )
@@ -898,7 +899,7 @@ const SkillDraftResult = ({
                   .join("\n\n")
               : `${
                   single?.final?.comment
-                    ? `총평\n${single.final.comment}\n\n`
+                    ? `${i18n.t("alter:result.overall")}\n${single.final.comment}\n\n`
                     : ""
                 }${fieldEntries
                   .map(([fid, g]) => `${fid}\n${g.comment || ""}`)
@@ -929,11 +930,11 @@ const SkillDraftResult = ({
               );
               return (
                 <div key={row.rowId} className={style.draftFieldBlock}>
-                  <p className={style.draftFieldLabel}>{name || "응답"}</p>
+                  <p className={style.draftFieldLabel}>{name || i18n.t("alter:aiTask.kind.response")}</p>
                   <div className={style.draftOptionList}>
                     {scores.map((g, idx) => (
                       <span key={`${row.rowId}-${idx}`} className={style.skillTag}>
-                        점수 {g.score}
+                        {i18n.t("alter:result.score", { n: g.score })}
                       </span>
                     ))}
                   </div>
@@ -952,7 +953,7 @@ const SkillDraftResult = ({
           <>
             {single?.final?.comment ? (
               <div className={style.draftFieldBlock}>
-                <p className={style.draftFieldLabel}>총평</p>
+                <p className={style.draftFieldLabel}>{i18n.t("alter:result.overall")}</p>
                 {looksLikeRichDraftText(single.final.comment) ? (
                   <DraftRichBody content={single.final.comment} />
                 ) : (
@@ -967,14 +968,14 @@ const SkillDraftResult = ({
                 const label =
                   rawLabel && !looksLikeUuid(rawLabel)
                     ? rawLabel
-                    : rawLabel || `문항 ${idx + 1}`;
+                    : rawLabel || i18n.t("alter:result.questionN", { n: idx + 1 });
                 const comment = String(g.comment || "").trim();
                 return (
                   <div key={fid} className={style.draftFieldBlock}>
                     <p className={style.draftFieldLabel}>{label}</p>
                     <div className={style.draftOptionList}>
                       {g.score != null ? (
-                        <span className={style.skillTag}>점수 {g.score}</span>
+                        <span className={style.skillTag}>{i18n.t("alter:result.score", { n: g.score })}</span>
                       ) : null}
                       {Object.entries(g.byRubric || {}).map(([rid, rg]) => {
                         const rubric = fieldMeta?.rubrics?.find(
@@ -985,7 +986,7 @@ const SkillDraftResult = ({
                         );
                         return (
                           <span key={rid} className={style.skillTag}>
-                            {lv?.label || rg.levelId || "수준"}
+                            {lv?.label || rg.levelId || i18n.t("alter:result.level")}
                           </span>
                         );
                       })}

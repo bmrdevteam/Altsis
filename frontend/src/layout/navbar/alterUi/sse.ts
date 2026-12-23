@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { TAlterPlanStatus } from "./confirmationApi";
 import type { TThinkingStep } from "./thinkingSteps";
 
@@ -43,41 +44,45 @@ export type AlterSseHandlers = {
   onConversation?: (conversationId: string) => void;
 };
 
-const ERROR_TEXT: Record<string, string> = {
-  AI_NOT_ENABLED: "AI 기능이 활성화되지 않았습니다.",
-  AI_NOT_ENABLED_FOR_SEASON: "이 학기에서 AI 기능이 활성화되지 않았습니다.",
-  AI_API_KEY_NOT_SET: "AI API 키가 설정되지 않았습니다.",
-  AI_NOT_AVAILABLE: "AI 기능을 사용할 수 없습니다.",
-  AI_EMPTY_RESPONSE: "AI가 빈 응답을 반환했습니다. 모델 설정을 확인하거나 다시 시도해주세요.",
-  AI_INVALID_JSON: "AI 응답 형식이 올바르지 않습니다. 다시 시도해 주세요.",
-  AI_MODEL_NOT_FOUND: "AI 모델을 찾을 수 없습니다. 모델 설정을 확인해주세요.",
-  AI_INVALID_API_KEY: "AI API 키가 유효하지 않습니다. 설정을 확인해주세요.",
-  AI_GENERATION_FAILED: "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-  AI_REQUEST_REJECTED: "AI 모델이 이 요청을 받지 않았습니다. 다시 해도 같을 수 있어, 학원 AI 모델을 바꾸거나 관리자에게 알려 주세요.",
-  AI_RATE_LIMITED: "AI 제공자의 사용 한도에 걸렸습니다. 잠시 후 다시 시도해 주세요.",
-  AI_PROVIDER_DOWN: "AI 제공자 쪽에서 오류가 났습니다. 잠시 후 다시 시도해 주세요.",
-  AI_CONTENT_BLOCKED: "안전 정책에 의해 응답이 차단되었습니다.",
-  AI_PERMISSION_DENIED: "AI 사용 권한이 없습니다.",
-  AI_USAGE_LIMIT_EXCEEDED: "오늘 AI 사용량(Alt) 한도를 초과했습니다. 관리자에게 문의해 주세요.",
-  AI_TIMEOUT: "응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.",
-  PERMISSION_DENIED: "권한이 없습니다.",
-  LOGIN_REQUIRED: "로그인이 필요합니다. 다시 로그인해 주세요.",
-  UNAUTHENTICATED: "로그인이 필요합니다. 다시 로그인해 주세요.",
-  FORBIDDEN: "권한이 없습니다.",
-  NOT_FOUND: "찾을 수 없습니다.",
-  SEASON_NOT_FOUND: "학기를 찾을 수 없습니다.",
-  SEASON_REQUIRED: "학기가 필요합니다.",
-  REGISTRATION_NOT_FOUND: "학기 등록을 찾을 수 없습니다.",
-  FILE_REQUIRED: "파일이 필요합니다.",
-  LIMIT_REACHED: "한도에 도달했습니다.",
-  PROVIDER_ERROR: "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-  TOOL_ERROR: "도구 실행에 실패했습니다.",
-  INVALID_INPUT: "입력값을 확인해 주세요.",
-  PLAN_CTRL_REQUIRED: "CTRL 플랜이 꺼져 있어 AI를 사용할 수 없습니다.",
-  PLAN_SHIFT_REQUIRED: "SHIFT 플랜이 꺼져 있어 이 기능을 사용할 수 없습니다.",
-  ACADEMY_NOT_FOUND: "아카데미를 찾을 수 없습니다.",
-  ACADEMY_TOKEN_LIMIT: "아카데미 이번 달 AI 토큰 한도에 도달했습니다. 소유자에게 한도 상향을 요청하세요.",
-  PLATFORM_KEY_LIMIT_REQUIRED: "이 아카데미의 월 AI 한도가 정해지지 않아 AI를 쓸 수 없습니다. 소유자에게 한도 설정을 요청하세요.",
+const ERROR_CODES = [
+  "AI_NOT_ENABLED",
+  "AI_NOT_ENABLED_FOR_SEASON",
+  "AI_API_KEY_NOT_SET",
+  "AI_NOT_AVAILABLE",
+  "AI_EMPTY_RESPONSE",
+  "AI_INVALID_JSON",
+  "AI_MODEL_NOT_FOUND",
+  "AI_INVALID_API_KEY",
+  "AI_GENERATION_FAILED",
+  "AI_REQUEST_REJECTED",
+  "AI_RATE_LIMITED",
+  "AI_PROVIDER_DOWN",
+  "AI_CONTENT_BLOCKED",
+  "AI_PERMISSION_DENIED",
+  "AI_USAGE_LIMIT_EXCEEDED",
+  "AI_TIMEOUT",
+  "PERMISSION_DENIED",
+  "LOGIN_REQUIRED",
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "SEASON_NOT_FOUND",
+  "SEASON_REQUIRED",
+  "REGISTRATION_NOT_FOUND",
+  "FILE_REQUIRED",
+  "LIMIT_REACHED",
+  "PROVIDER_ERROR",
+  "TOOL_ERROR",
+  "INVALID_INPUT",
+  "PLAN_CTRL_REQUIRED",
+  "PLAN_SHIFT_REQUIRED",
+  "ACADEMY_NOT_FOUND",
+  "ACADEMY_TOKEN_LIMIT",
+  "PLATFORM_KEY_LIMIT_REQUIRED",
+] as const;
+const errorText = (code: string) => {
+  const known = ERROR_CODES.find((c) => c === code);
+  return known ? i18n.t(`alter:error.${known}`) : "";
 };
 
 const HANGUL = /[가-힣]/;
@@ -85,12 +90,12 @@ const HANGUL = /[가-힣]/;
 /** Prefer a Korean message. Otherwise map a stable code. */
 export const friendlyAlterError = (
   data?: { code?: string; message?: string } | null,
-  fallback = "AI 처리 중 오류가 발생했습니다."
+  fallback = i18n.t("alter:error.generic")
 ) => {
   const message = String(data?.message || "").trim();
   if (HANGUL.test(message)) return message;
   const code = String(data?.code || "").trim();
-  return ERROR_TEXT[message] || ERROR_TEXT[code] || message || fallback;
+  return errorText(message) || errorText(code) || message || fallback;
 };
 
 const toolStep = (data: {
@@ -216,7 +221,7 @@ export const readAlterSse = async (
   handlers: AlterSseHandlers
 ): Promise<AlterSseDone> => {
   if (!response.ok || !response.body) {
-    throw new Error("AI 요청에 실패했습니다.");
+    throw new Error(i18n.t("alter:send.failed"));
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -246,7 +251,7 @@ export const readAlterSse = async (
           handlers.onConversation?.(conversationId);
         }
       } else if (event.kind === "error") {
-        errMsg = event.error || "AI 처리 중 오류가 발생했습니다.";
+        errMsg = event.error || i18n.t("alter:error.generic");
         if (event.conversationId) conversationId = event.conversationId;
       } else if (event.kind === "done" && event.done) {
         result = event.done;

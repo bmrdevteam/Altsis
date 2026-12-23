@@ -139,7 +139,7 @@ import {
   isDraftPrepSkill,
   hasPrepResult,
   buildHistoryForSkill,
-  SETUP_CARD_TITLE,
+  setupCardTitle,
   buildSetupPayload,
   canStartPrep,
   composerAction,
@@ -4860,7 +4860,7 @@ const AlterPanel = ({ onClose }: Props) => {
         {inPrep && prepKind && !isWorking && planText !== null && (<>
           {planText ? <ChatMessageBubble variant="own" sender="나">{planText}</ChatMessageBubble> : null}
           <SkillSetupCard
-            title={SETUP_CARD_TITLE[prepKind]}
+            title={setupCardTitle(prepKind)}
             intro={setupCardIntro(
               prepKind,
               hasPrepResult(prepKind, messages),
