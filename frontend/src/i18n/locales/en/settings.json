@@ -532,5 +532,134 @@
     "fileType": "Unsupported file type.",
     "fileSize": "Only photos up to 2MB can be uploaded.",
     "change": "Change"
+  },
+  "theme": {
+    "preset": {
+      "light": {
+        "label": "Light",
+        "description": "Dark text on a light background"
+      },
+      "dark": {
+        "label": "Dark",
+        "description": "Light text on a dark background"
+      },
+      "system": {
+        "label": "System",
+        "description": "Follows your device theme"
+      },
+      "high-contrast": {
+        "label": "High contrast",
+        "description": "Stronger contrast for readability"
+      },
+      "sepia": {
+        "label": "Sepia",
+        "description": "Warm tones that are easier on the eyes"
+      },
+      "warm": {
+        "label": "Warm navy",
+        "description": "Warm paper background with navy"
+      }
+    },
+    "style": {
+      "classic": {
+        "label": "Classic",
+        "description": "The look you've been using"
+      },
+      "modern": {
+        "label": "New design (beta)",
+        "description": "Rounded cards, colored header band, one-line filters"
+      }
+    },
+    "confirmDelete": "Delete the theme “{{name}}”?",
+    "styleTitle": "Style",
+    "styleHint": "The look of the screen. You can choose it separately from the color theme below.",
+    "colorTitle": "Color theme",
+    "mineTitle": "My themes",
+    "mineHint": "Color themes you made yourself. Keep several and switch between them. (Up to {{n}})",
+    "inUse": "In use · edit below",
+    "tapToUse": "Tap to use",
+    "newTheme": "New theme",
+    "fromStarter": "Start from a suggested color",
+    "maxReached": "Up to {{n}}",
+    "starterAria": "New theme starting point",
+    "starterTitle": "What feel do you want to start with?",
+    "starterHint": "Pick one and it's created right away. You can change the colors any time.",
+    "darkBase": "Dark background",
+    "lightBase": "Light background",
+    "editor": {
+      "base": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "tint": {
+        "soft": "Soft",
+        "normal": "Normal",
+        "strong": "Strong"
+      },
+      "group": {
+        "surface": "Background",
+        "text": "Text",
+        "emphasis": "Emphasis",
+        "status": "Status"
+      },
+      "field": {
+        "backgroundColor": {
+          "label": "Background",
+          "hint": "Whole-page background"
+        },
+        "componentColor": {
+          "label": "Cards · Panels",
+          "hint": "Cards, sidebar, inputs"
+        },
+        "textColor": {
+          "label": "Text · Icons",
+          "hint": "Most titles, body text, and menus"
+        },
+        "primaryColor": {
+          "label": "Primary color",
+          "hint": "Buttons, focus outlines"
+        },
+        "accentColor": {
+          "label": "Highlight",
+          "hint": "Links, selection, checks, progress bars"
+        },
+        "successColor": {
+          "label": "Success",
+          "hint": "Done and success marks"
+        },
+        "errorColor": {
+          "label": "Error",
+          "hint": "Error and warning marks"
+        }
+      },
+      "aria": "Edit theme",
+      "nameAria": "Theme name",
+      "cannotAdd": "You can't create more themes",
+      "duplicate": "Duplicate",
+      "needOne": "At least one theme is required",
+      "delete": "Delete",
+      "simple": "Simple",
+      "detail": "Fine-tune",
+      "detailNote": "Some colors were fine-tuned. Choosing here regenerates all 7 colors.",
+      "step1": "1. Main color",
+      "primaryAria": "Main color",
+      "otherColor": "Pick another color",
+      "step2": "2. Background",
+      "baseAria": "Background brightness",
+      "step3": "3. Tint",
+      "tintAria": "Tint strength",
+      "failing": "{{n}} place(s) are hard to read",
+      "readable": "Text is easy to read in this theme",
+      "autoFix": "Fix automatically",
+      "ratio": "{{ratio}} : 1 (min {{min}})",
+      "saveFailed": "Couldn't save",
+      "retry": "Retry",
+      "saving": "Saving…",
+      "autoSaved": "Saved automatically"
+    },
+    "mockup": {
+      "link": "Link",
+      "button": "Button"
+    }
   }
 }

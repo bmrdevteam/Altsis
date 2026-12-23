@@ -190,7 +190,11 @@
     "frontend/src/pages/settings/tab/SecuritySettings.tsx",
     "frontend/src/pages/settings/tab/UserSettings.tsx",
     "frontend/src/pages/settings/tab/SocialLoginSettings.tsx",
-    "frontend/src/pages/settings/tab/SchoolSettings.tsx"
+    "frontend/src/pages/settings/tab/SchoolSettings.tsx",
+    "frontend/src/pages/settings/tab/ThemeSettings.tsx",
+    "frontend/src/pages/settings/tab/theme/CustomThemeEditor.tsx",
+    "frontend/src/pages/settings/tab/theme/ThemeMockup.tsx",
+    "frontend/src/pages/settings/tab/theme/useThemeAutoSave.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -358,7 +362,8 @@
       "이전 판으로 되돌렸습니다. {{}}",
       "{{}} │ {{}}",
       "유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다. 잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도 표시됩니다. {{}}",
-      "켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도 표시됩니다. {{}}"
+      "켠 경우, 위에서 허용한 알림 유형이 앱 안과 동일하게 잠금화면에도 표시됩니다. {{}}",
+      "직접 만든 색 테마입니다. 여러 개 만들어 두고 골라 쓸 수 있어요. (최대{{}} {{}}개)"
     ],
     "설정: 이름으로 견주던 상태를 키로 견줌(화면 문구 아님): mcpSettingsModel.tokenState": [
       "{{}} {{}} {{}}"
@@ -372,6 +377,11 @@
     ],
     "설정: 코드의 줄 바꿈 표시(\\n)가 사전에서는 진짜 줄 바꿈 — 화면 글자는 같음(settings:skill.procedurePlaceholder)": [
       "1. 이번 주 할 일을 본다.\\n2. 학교 일정을 본다.\\n3. 날짜순으로 정리한다."
+    ],
+    "설정: 개발자용 console 글(화면 문구 아님) — 영어로 바꿈": [
+      "[theme] 서버 테마 설정을 불러오지 못했습니다",
+      "[theme] 화면 모양을 서버에 저장하지 못했습니다",
+      "[theme] 테마 설정을 저장하지 못했습니다"
     ]
   }
 }
