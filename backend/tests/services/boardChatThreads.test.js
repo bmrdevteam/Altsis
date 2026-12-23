@@ -145,9 +145,9 @@ describe("sendThreadReplyPushes", () => {
     });
     expect(sendChatWebPushes).toHaveBeenCalledTimes(2);
     const [mention, thread] = sendChatWebPushes.mock.calls.map((c) => c[0]);
-    expect(mention.title).toContain("언급");
+    expect(mention.title("ko")).toContain("언급");
     expect(mention.recipients).toEqual([{ user: "u4", userId: "d" }]);
-    expect(thread.title).toBe("김하늘님의 스레드 답글 · 개발팀");
+    expect(thread.title("ko")).toBe("김하늘님의 스레드 답글 · 개발팀");
     expect(thread.recipients).toEqual([{ user: "u2", userId: "b" }]);
   });
 });

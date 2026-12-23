@@ -4,6 +4,7 @@
  */
 import { logger } from "../log/logger.js";
 import { sendChatWebPushes } from "./webPush.js";
+import { boardChatPushTitles } from "../notices/boardChatPush.js";
 
 const MAX_QUERY_LENGTH = 50;
 
@@ -72,6 +73,7 @@ export const toMyRoomView = (roomObj, userId) => {
 /**
  * 보드 채팅 푸시. 멘션된 사람에게는 "언급" 제목으로 따로 보낸다.
  * 이 방 알림을 끈 사람(recipient.isMuted)은 멘션될 때만 받는다.
+ * 제목의 고정 문구는 받는 사람의 언어로 나간다(notices/boardChatPush.js).
  */
 export const sendBoardChatPushes = ({
   academyId,
@@ -83,9 +85,7 @@ export const sendBoardChatPushes = ({
   body,
 }) => {
   if (!recipients?.length) return;
-  const roomLabel = room.isGeneral
-    ? board.name || "보드 채팅"
-    : `${board.name || "보드"} · ${room.name || "팀방"}`;
+  const titles = boardChatPushTitles(board, room, sender);
   const mentioned = new Set(
     findMentionedParticipants(content, room.participants, sender._id).map(
       (p) => String(p.user)
@@ -93,11 +93,11 @@ export const sendBoardChatPushes = ({
   );
   const groups = [
     {
-      title: `${sender.userName}님이 회원님을 언급했어요 · ${roomLabel}`,
+      title: titles.mention,
       list: recipients.filter((r) => mentioned.has(String(r.user))),
     },
     {
-      title: roomLabel,
+      title: titles.room,
       list: recipients.filter(
         (r) => !mentioned.has(String(r.user)) && !r.isMuted
       ),

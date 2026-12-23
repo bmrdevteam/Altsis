@@ -235,7 +235,7 @@ function Upload(props: Props) {
               ? `${selectedFile.name} / ${
                   props.invalidUserCntRef.current === 0
                     ? i18n.t("admin:users.bulk.valid")
-                    : i18n.t("admin:users.bulk.needFixDot", { n: props.invalidUserCntRef.current })
+                    : i18n.t(props.invalidUserCntRef.current === 1 ? "admin:users.bulk.needFixDotOne" : "admin:users.bulk.needFixDotMany", { n: props.invalidUserCntRef.current })
                 }`
               : i18n.t("admin:users.bulk.noFile")}
           </div>

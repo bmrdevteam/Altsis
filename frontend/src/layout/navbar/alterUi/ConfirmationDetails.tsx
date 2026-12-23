@@ -2,6 +2,7 @@ import i18n from "i18n";
 import style from "../Alter.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
 import CardChoice from "./CardChoice";
+import { confirmLabel, confirmTitle } from "./confirmLabels";
 
 type Props = {
   details: AlterConfirmationDetail[];
@@ -25,7 +26,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
         {details.length > 1 || group.title ? (
           <div className={style.confirmDetailTitle}>
             {details.length > 1 ? `${index + 1}. ` : ""}
-            {group.title || ""}
+            {confirmTitle(group.title)}
             {group.danger ? i18n.t("alter:confirm.irreversibleSuffix") : ""}
           </div>
         ) : group.danger ? (
@@ -35,7 +36,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
           <tbody>
             {group.fields.map((field) => (
               <tr key={field.label}>
-                <th scope="row">{field.label}</th>
+                <th scope="row">{confirmLabel(field.label, card, group.title)}</th>
                 <td>
                   {field.before !== undefined ? (
                     <>

@@ -4,7 +4,7 @@ import usePrefersReducedMotion from "hooks/usePrefersReducedMotion";
 import AlterCard from "./AlterCard";
 import type { TAlterSetup } from "./setupCard";
 import type { AlterStarState } from "./starState";
-import { plainSetupWord, setupLineText } from "./setupWords";
+import { plainSetupWord, setupLineText, setupOptionValue } from "./setupWords";
 import style from "../Alter.module.scss";
 import line from "./SetupLine.module.scss";
 import { aiTaskName } from "./aiTask";
@@ -56,7 +56,7 @@ const ReadOnlySetupCard = ({ setup }: ReadOnlyProps) => {
         {setup.options.map((o) => (
           <Fragment key={`${o.key}-${o.label}`}>
             <dt>{plainSetupWord(o.label)}</dt>
-            <dd>{plainSetupWord(o.value)}</dd>
+            <dd>{setupOptionValue(o)}</dd>
           </Fragment>
         ))}
       </dl>

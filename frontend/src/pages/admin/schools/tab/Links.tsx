@@ -67,7 +67,7 @@ function Links(props: Props) {
     <div className={style.section} style={{ marginTop: "24px" }}>
       <div className={style.description} style={{ marginBottom: "24px" }}>
         {i18n.t("admin:schools.links.example")}
-        {unsaved > 0 ? i18n.t("admin:schools.links.unsavedPart", { n: unsaved }) : ""}
+        {unsaved > 0 ? i18n.t(unsaved === 1 ? "admin:schools.links.unsavedPartOne" : "admin:schools.links.unsavedPartMany", { n: unsaved }) : ""}
       </div>
       <Table
         type="object-array"

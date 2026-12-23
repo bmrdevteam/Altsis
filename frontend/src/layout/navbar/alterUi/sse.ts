@@ -1,6 +1,8 @@
 import i18n from "i18n";
+import { DEFAULT_LOCALE } from "i18n/locale";
 import type { TAlterPlanStatus } from "./confirmationApi";
 import type { TThinkingStep } from "./thinkingSteps";
+import { toolStepView } from "./stepView";
 
 export type AlterSseDone = {
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
@@ -87,14 +89,18 @@ const errorText = (code: string) => {
 
 const HANGUL = /[가-힣]/;
 
-/** Prefer a Korean message. Otherwise map a stable code. */
+/**
+ * Prefer a Korean message. Otherwise map a stable code.
+ * 한국어 화면은 서버 문장을 그대로 쓴다. 다른 언어 화면은 아는 코드가 함께 오면 그 코드의 사전 문구를 먼저 쓴다
+ * (서버 문장은 한국어뿐이다). 코드가 없거나 모르는 코드면 서버 문장 그대로.
+ */
 export const friendlyAlterError = (
   data?: { code?: string; message?: string } | null,
   fallback = i18n.t("alter:error.generic")
 ) => {
   const message = String(data?.message || "").trim();
-  if (HANGUL.test(message)) return message;
   const code = String(data?.code || "").trim();
+  if (HANGUL.test(message)) return (i18n.language !== DEFAULT_LOCALE && errorText(code)) || message;
   return errorText(message) || errorText(code) || message || fallback;
 };
 
@@ -150,7 +156,8 @@ const parseBlock = (block: string): ParsedSse | null => {
     if (eventType === "tool") {
       const step = toolStep(data);
       const name = String(data.name || data.label || "").trim();
-      const item = { text: step, ...(name ? { key: `tool:${name}` } : {}), ...(data.status === "running" ? { open: true } : {}) };
+      const view = toolStepView(data); // 화면용 정보. 줄 글(step)은 서버 글 그대로 둔다.
+      const item = { text: step, ...(name ? { key: `tool:${name}` } : {}), ...(data.status === "running" ? { open: true } : {}), ...(view ? { view } : {}) };
       return { kind: "tool", step, item };
     }
     if (eventType === "error") {

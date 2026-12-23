@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { confirmTitle } from "./confirmLabels";
 /** 카드에 표로 보일 항목(#706). before가 있으면 바뀌는 항목이다. */
 export type AlterConfirmationField = { label: string; value: string; before?: string };
 export type AlterConfirmationDetail = {
@@ -84,7 +85,7 @@ export const confirmationWaitTries = (card: AlterConfirmationCard | null | undef
  * 멈춘 것처럼 보였다(#1159 35R). 기다리는 한도(confirmationStallMs)와 같은 기준으로 말한다.
  */
 export const confirmationBusyLine = (card: AlterConfirmationCard | null | undefined) => {
-  const name = String(card?.title || "").trim();
+  const name = confirmTitle(String(card?.title || "").trim());
   const long = confirmationStallMs(card, "proceed") > 60_000;
   if (!name) return long ? i18n.t("alter:confirm.busyLongUnnamed") : i18n.t("alter:confirm.busySaveUnnamed");
   return long ? i18n.t("alter:confirm.busyLong", { name }) : i18n.t("alter:confirm.busySave", { name });

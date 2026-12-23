@@ -22,6 +22,7 @@ import {
 import {
   buildNotificationEmail,
   sendNotificationEmails,
+  sendPlatformTestEmail,
   sendTestEmailToAddress,
 } from "../../src/services/notificationEmail.js";
 import { buildResetEmail, requestPasswordReset } from "../../src/services/passwordReset.js";
@@ -308,6 +309,29 @@ describe("테스트 메일", () => {
     await sendTestEmailToAddress("acad", "a@school.org", { locale: "en" });
     expect(mails[0].subject).toBe("[Altsis] Email notification test");
     expect(mails[0].text).toBe("[Altsis] Email notification test\n\nAcademy email notifications are set up correctly. This is a test email.");
+    expect(mails[0].html).toContain(">Test</td>");
+    expect(mails[0].html).not.toMatch(/[가-힣]/);
+  });
+});
+
+describe("소유자 기본 메일 테스트", () => {
+  const smtp = { host: "smtp.example", user: "u", pass: "p" };
+
+  test("[ko] 언어 없이 부르거나 한국어면 옮기기 전과 같은 메일이다", async () => {
+    await sendPlatformTestEmail(smtp, "a@school.org");
+    await sendPlatformTestEmail(smtp, "a@school.org", "ko");
+    const before = buildNotificationEmail({
+      title: "[Altsis] 기본 메일 테스트",
+      description: "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
+      category: "테스트",
+    });
+    for (const { subject, text, html } of mails) expect({ subject, text, html }).toEqual(before);
+    expect(mails).toHaveLength(2);
+  });
+
+  test("영어 소유자", async () => {
+    await sendPlatformTestEmail(smtp, "a@school.org", "en");
+    expect(mails[0].subject).toBe("[Altsis] Default mail test");
     expect(mails[0].html).toContain(">Test</td>");
     expect(mails[0].html).not.toMatch(/[가-힣]/);
   });
