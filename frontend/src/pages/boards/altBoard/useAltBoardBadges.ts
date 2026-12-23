@@ -12,9 +12,13 @@ import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import { boardBadgeTotal, isQuietNewMessage } from "./boardChatWorkspace";
+import { BOARD_TAB, TBoardTab, boardTabOf } from "utils/boardTabs";
 
 /**
  * 수업 탭 등 외부 Tab에 넘길 보드 뱃지(활동/문서/채팅)
+ *
+ * 지금 탭(activeTab)은 탭 키(utils/boardTabs.ts)로 받고, 배지도 탭 키로 돌려준다.
+ * 옛 한글 이름으로 넘겨도 같은 탭으로 읽는다.
  *
  * 주의: useAPIv2()는 매 렌더마다 새 함수 참조를 만들므로
  * useCallback/useEffect 의존성에 API 객체를 넣지 않는다.
@@ -31,7 +35,8 @@ export const useAltBoardBadges = (
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
   const [gradeTodoCount, setGradeTodoCount] = useState(0);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
-  const activeTabRef = useRef(options?.activeTab || "");
+  const activeTab: TBoardTab | null = boardTabOf(options?.activeTab);
+  const activeTabRef = useRef<TBoardTab | null>(activeTab);
   /** 채팅 탭에서 읽음 처리한 뒤, 늦은 rooms 응답이 뱃지를 다시 올리지 못하게 */
   const chatReadEpochRef = useRef(0);
   const boardId = board?._id;
@@ -39,8 +44,8 @@ export const useAltBoardBadges = (
     currentRegistration?.season || currentSeason?._id || undefined;
 
   useEffect(() => {
-    activeTabRef.current = options?.activeTab || "";
-  }, [options?.activeTab]);
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
 
   const chatEnabled = options?.chatEnabled !== false;
 
@@ -114,13 +119,13 @@ export const useAltBoardBadges = (
     // eslint-disable-next-line react-hooks/exhaustive-deps -- useAPIv2 refs are unstable
   }, [boardId]);
 
-  // 해시로 #채팅 진입 시에도 읽음 처리 (클릭 onTabChange만으론 부족)
+  // 해시로 채팅 탭 진입 시에도 읽음 처리 (클릭 onTabChange만으론 부족)
   useEffect(() => {
     if (!boardId || !chatEnabled) return;
-    if (options?.activeTab === "채팅") {
+    if (activeTab === BOARD_TAB.chat) {
       markChatRead();
     }
-  }, [options?.activeTab, boardId, chatEnabled, markChatRead]);
+  }, [activeTab, boardId, chatEnabled, markChatRead]);
 
   // 채팅 unread: 보드당 1회 + 소켓 (목록 sync는 서버에서 제거)
   useEffect(() => {
@@ -137,7 +142,7 @@ export const useAltBoardBadges = (
         if (cancelled) return;
         // 읽음 처리가 시작된 뒤의 응답은 무시 (레이스)
         if (chatReadEpochRef.current !== epochAtStart) return;
-        if (activeTabRef.current === "채팅") {
+        if (activeTabRef.current === BOARD_TAB.chat) {
           setChatUnreadCount(0);
           return;
         }
@@ -162,7 +167,7 @@ export const useAltBoardBadges = (
 
     socket.on("new_message", (data: { boardId?: string; muted?: boolean; message?: { content: string } }) => {
       if (isQuietNewMessage(data, currentUser?.userName)) return;
-      if (data.boardId === boardId && activeTabRef.current !== "채팅") {
+      if (data.boardId === boardId && activeTabRef.current !== BOARD_TAB.chat) {
         setChatUnreadCount((prev) => prev + 1);
       }
     });
@@ -201,10 +206,11 @@ export const useAltBoardBadges = (
     return unsubmitted + pendingApprovalCount + gradeTodoCount;
   })();
 
+  // 키는 탭 키(TBoardTab)
   const badges: Record<string, number> = {};
-  if (activityBadgeCount > 0) badges["활동"] = activityBadgeCount;
-  if (docsUnreadCount > 0) badges["문서"] = docsUnreadCount;
-  if (chatEnabled && chatUnreadCount > 0) badges["채팅"] = chatUnreadCount;
+  if (activityBadgeCount > 0) badges[BOARD_TAB.activities] = activityBadgeCount;
+  if (docsUnreadCount > 0) badges[BOARD_TAB.docs] = docsUnreadCount;
+  if (chatEnabled && chatUnreadCount > 0) badges[BOARD_TAB.chat] = chatUnreadCount;
 
   return { badges, refresh, markChatRead };
 };
