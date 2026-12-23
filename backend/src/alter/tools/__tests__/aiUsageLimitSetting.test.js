@@ -134,8 +134,12 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
 describe("제품 안내의 사용자 편집 팝업 탭은 앱의 탭과 같다(#966)", () => {
   test("안내 표의 탭 이름이 앱 팝업의 탭과 같고, 비밀번호 초기화 위치가 있다", () => {
     const popup = readFileSync(join(process.cwd(), "../frontend/src/pages/admin/users/popup/EditPopup/Index.tsx"), "utf8");
-    const block = popup.slice(popup.indexOf("items={{"), popup.indexOf("}}", popup.indexOf("items={{")));
-    const appTabs = [...block.matchAll(/^\s*"?([^":\n]+?)"?\s*:\s*</gm)].map((m) => m[1].trim());
+    // 탭 이름은 화면 문구 사전으로 옮겨졌다(#2687): 팝업은 키만 쓰고 이름은 한국어 사전 admin.json에서 찾는다.
+    const words = JSON.parse(readFileSync(join(process.cwd(), "../frontend/src/i18n/locales/ko/admin.json"), "utf8"));
+    const block = popup.slice(popup.indexOf("items={["), popup.indexOf("]}", popup.indexOf("items={[")));
+    const appTabs = [...block.matchAll(/label: i18n\.t\("admin:([\w.]+)"\)/g)].map((m) =>
+      m[1].split(".").reduce((node, part) => node?.[part], words)
+    );
     expect(appTabs).toEqual(["기본 정보", "소속 학교", "로그인"]);
     const guide = GUIDE_DOCS["admin-guide/user-management.md"];
     const table = guide.slice(guide.indexOf("### 사용자 상세 조회"), guide.indexOf("### 비밀번호 초기화"));
