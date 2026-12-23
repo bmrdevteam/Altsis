@@ -358,6 +358,7 @@
       "dayNotAllowed": "That weekday cannot be selected.",
       "dateWindow": "That date cannot be selected at this time.",
       "checkRequired": "Check the required items before submitting.",
+      "checkCount": "Fill in the {{n}} missing item(s) before submitting.",
       "fileTooLarge": "{{name}}: files must be 20 MB or smaller."
     },
     "alert": {
