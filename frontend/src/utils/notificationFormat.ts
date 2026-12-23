@@ -1,5 +1,4 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
 /** 알림·리마인더 시간 표시 (종 메뉴와 일정 패널이 함께 쓴다) */
 
 /**
@@ -61,9 +60,16 @@ export function formatTimeUntil(date: Date | string): string {
   return `${month}/${day} ${clockText(d)}`;
 }
 
-/** 12시간제 시각. 한국어 「오전 10:30」, 영어 「10:30 AM」. */
-const clockText = (d: Date): string =>
-  d.toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit", hour12: true });
+/**
+ * 12시간제 시각. 한국어 「오전 10:30」, 영어 「10:30 AM」.
+ * 오전·오후는 사전에서 찾는다: Intl의 오전·오후 글자는 실행 환경의 ICU에 따라 달라져(「AM 12:05」) 믿을 수 없다.
+ */
+const clockText = (d: Date): string => {
+  const hours = d.getHours();
+  const half = i18n.t(hours < 12 ? "common:cal.time.am" : "common:cal.time.pm");
+  const clock = `${hours % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return i18n.t("common:cal.time.at", { half, clock });
+};
 
 export function formatEventTime(date: Date | string): string {
   return clockText(new Date(date));
