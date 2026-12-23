@@ -6139,14 +6139,9 @@ export default function useAPIv2() {
     };
   }
 
-  async function CAltSheetRowImportCsv(props: {
-    data: { form: string; rows: Record<string, any>[] };
-  }) {
-    const { rows, created } = await database.C({
-      location: "alt-sheet-rows/import-csv",
-      data: props.data,
-    });
-    return { rows: rows as TAltSheetRow[], created: created as number };
+  async function CAltSheetRowImportCsv(props: { data: { form: string; rows: Record<string, any>[]; dryRun?: boolean } }) {
+    const { rows, created, unmatched } = await database.C({ location: "alt-sheet-rows/import-csv", data: props.data });
+    return { rows: rows as TAltSheetRow[], created: created as number, unmatched: (unmatched || []) as string[] };
   }
 
   async function RAltSheetRowPendingApprovals(props: {

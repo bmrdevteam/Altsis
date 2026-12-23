@@ -232,10 +232,8 @@ const FieldAssessmentInline = ({
                 onChange={(e) => {
                   const raw = e.target.value;
                   const parsed = raw === "" ? undefined : Number(raw);
-                  const score =
-                    parsed === undefined || Number.isFinite(parsed)
-                      ? parsed
-                      : draft.score;
+                  // 만점을 넘거나 음수면 받지 않는다. 지운 점수는 저장할 때 비움으로 보낸다(sheetUnsavedWork, #2612)
+                  const score = parsed === undefined || (Number.isFinite(parsed) && parsed >= 0 && parsed <= (field.points || 0)) ? parsed : draft.score;
                   setGradeDraft((p) => ({
                     ...p,
                     byField: {

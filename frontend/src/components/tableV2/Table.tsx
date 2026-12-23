@@ -790,10 +790,10 @@ const Table = (props: Props) => {
             <tr key={"tableAddRow"} data-alter-add-row>
               {props.header.map((val, index) => {
                 switch (val.type) {
+                  case "rowOrder": return <td key={index} className={style.item} />; // 새 줄에는 순서가 없다(#2566: 쓴 값이 남았다)
                   case "checkbox":
                     return (
-                      <td
-                        style={{ textAlign: val.textAlign }}
+                      <td style={{ textAlign: val.textAlign }}
                         className={`${style.item} ${style.checkbox}`}
                         key={index}
                       >

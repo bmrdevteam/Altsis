@@ -543,6 +543,16 @@
 }
 
 
+// 보드 화면이 쓰는 별칭은 모든 스타일에서 뜻이 있게 둔다(#2615: 「기본」 스타일에서 이 이름이 비어
+// 점수 칸·검색 칸 테두리가 없고 안내 글이 쓴 글과 같은 색이었다). 새 디자인도 같은 값을 쓴다.
+:root {
+    --text-color-1: var(--accent-1);
+    --text-color-2: var(--accent-3);
+    --border-color: var(--border-default-color);
+    --background-color-1: var(--background-color);
+    --background-color-2: var(--background-hover-color);
+}
+
 // =============================================
 // MODERN STYLE (beta) — design direction B, shape only
 // Independent of the color theme: set by data-style on :root
