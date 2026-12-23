@@ -3,6 +3,7 @@
  * 단계별 시간·모델 호출·실패, 노트별 빈도, 최근 턴의 흐름을 보인다. 질문 원문은 없다.
  * 보통 감사 기록과 따로 읽어 보통 기록의 최신 한도를 채우지 않는다.
  */
+import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TAlterAuditView } from "types/alterAudits";
@@ -41,13 +42,13 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
   const notes = useMemo(() => summarizeNotes(records, view?.noteWhen), [records, view]);
   const outcomes = useMemo(() => summarizeOutcomes(records), [records]);
 
-  if (loading && !view) return <p className={style.empty}>턴 기록을 불러오는 중…</p>;
+  if (loading && !view) return <p className={style.empty}>{i18n.t("owner:trace.loading")}</p>;
   if (!view) return null;
-  if (records.length === 0) return <p className={style.empty}>이 기간에 남은 턴 기록이 없습니다.</p>;
+  if (records.length === 0) return <p className={style.empty}>{i18n.t("owner:trace.empty")}</p>;
 
   return (
     <>
-      <div className={style.metrics} aria-label="턴 결과">
+      <div className={style.metrics} aria-label={i18n.t("owner:trace.outcomes")}>
         {outcomes.map((one) => (
           <div key={one.code || "none"} className={style.metric}>
             <span className={style.metricLabel}>{one.label}</span>
@@ -57,45 +58,45 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
       </div>
       {view.truncated && (
         <p className={style.note} role="note">
-          턴 기록이 많아 최근 {view.limit}턴만 요약했습니다. 기간을 좁혀 보세요.
+          {i18n.t("owner:trace.truncated", { n: view.limit })}
         </p>
       )}
 
-      <section className={style.panel} aria-label="단계별">
+      <section className={style.panel} aria-label={i18n.t("owner:trace.byStage")}>
         <div className={style.panelHead}>
-          <h4 className={style.subtitle}>단계별</h4>
-          <span className={style.panelMeta}>{records.length.toLocaleString()}턴</span>
+          <h4 className={style.subtitle}>{i18n.t("owner:trace.byStage")}</h4>
+          <span className={style.panelMeta}>{i18n.t("owner:trace.turns", { n: records.length.toLocaleString() })}</span>
         </div>
         <ul className={style.skillList}>
           {stages.map((stage) => (
             <li key={stage.name} className={style.skillRow}>
               <span className={style.skillName}>{stage.name}</span>
               <span className={style.skillCalls}>
-                {stage.turns.toLocaleString()}턴 · 평균 {formatMs(stage.avgMs)} · 최대 {formatMs(stage.maxMs)}
-                {stage.modelCalls ? ` · 모델 ${stage.modelCalls.toLocaleString()}회` : ""}
-                {stage.skipped ? ` · 건너뜀 ${stage.skipped.toLocaleString()}` : ""}
+                {i18n.t("owner:trace.stageStat", { turns: stage.turns.toLocaleString(), avg: formatMs(stage.avgMs), max: formatMs(stage.maxMs) })}
+                {stage.modelCalls ? i18n.t("owner:trace.modelCalls", { n: stage.modelCalls.toLocaleString() }) : ""}
+                {stage.skipped ? i18n.t("owner:trace.skipped", { n: stage.skipped.toLocaleString() }) : ""}
               </span>
               <span className={`${style.skillDeny} ${stage.errors > 0 ? style.deny : ""}`}>
-                실패 {stage.errors.toLocaleString()}
+                {i18n.t("owner:trace.errors", { n: stage.errors.toLocaleString() })}
               </span>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className={style.panel} aria-label="턴 노트">
+      <section className={style.panel} aria-label={i18n.t("owner:trace.notesAria")}>
         <div className={style.panelHead}>
-          <h4 className={style.subtitle}>붙은 턴 노트</h4>
-          <span className={style.panelMeta}>{notes.length}개</span>
+          <h4 className={style.subtitle}>{i18n.t("owner:trace.notes")}</h4>
+          <span className={style.panelMeta}>{i18n.t("owner:audit.count", { n: notes.length })}</span>
         </div>
         {notes.length === 0 ? (
-          <p className={style.empty}>붙은 턴 노트가 없습니다.</p>
+          <p className={style.empty}>{i18n.t("owner:trace.noNotes")}</p>
         ) : (
           <ul className={style.skillList}>
             {notes.map((note) => (
               <li key={note.id} className={style.skillRow} title={note.when || undefined}>
                 <code className={style.skillName}>{note.id}</code>
-                <span className={style.skillCalls}>{note.turns.toLocaleString()}턴</span>
+                <span className={style.skillCalls}>{i18n.t("owner:trace.turns", { n: note.turns.toLocaleString() })}</span>
                 <span className={style.skillDeny}>{note.when}</span>
               </li>
             ))}
@@ -103,9 +104,9 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
         )}
       </section>
 
-      <section className={style.panel} aria-label="최근 턴">
+      <section className={style.panel} aria-label={i18n.t("owner:trace.recent")}>
         <div className={style.panelHead}>
-          <h4 className={style.subtitle}>최근 턴</h4>
+          <h4 className={style.subtitle}>{i18n.t("owner:trace.recent")}</h4>
         </div>
         <ul className={style.recordList}>
           {records.slice(0, visibleCount).map((row, index) => (
@@ -132,7 +133,7 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
         </ul>
         {records.length > visibleCount && (
           <button type="button" className={style.moreBtn} onClick={() => setVisibleCount((count) => count + AUDIT_PAGE_SIZE)}>
-            더 보기 (남은 {(records.length - visibleCount).toLocaleString()}턴)
+            {i18n.t("owner:trace.more", { n: (records.length - visibleCount).toLocaleString() })}
           </button>
         )}
       </section>

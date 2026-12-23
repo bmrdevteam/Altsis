@@ -27,6 +27,8 @@
  *
  */
 
+import i18n from "i18n";
+import { ownerTab } from "pages/owner/academies/ownerTabs";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 // hooks
@@ -182,27 +184,27 @@ const User = (props: Props) => {
               whiteSpace: "pre",
             },
             {
-              text: "이름",
+              text: i18n.t("owner:col.name"),
               key: "userName",
               type: "text",
               textAlign: "center",
               whiteSpace: "pre",
             },
             {
-              text: "등급",
+              text: i18n.t("owner:col.auth"),
               key: "auth",
               textAlign: "center",
               type: "status",
               status: {
-                admin: { text: "관리자", color: "red" },
-                manager: { text: "매니저", color: "purple" },
-                member: { text: "멤버", color: "gray" },
+                admin: { text: i18n.t("owner:auth.admin"), color: "red" },
+                manager: { text: i18n.t("owner:auth.manager"), color: "purple" },
+                member: { text: i18n.t("owner:auth.member"), color: "gray" },
               },
               width: "100px",
             },
             activeStatusColumn(),
             {
-              text: "자세히",
+              text: i18n.t("owner:col.detail"),
               key: "detail",
               type: "button",
               onClick: (e: any) => {
@@ -237,9 +239,7 @@ const User = (props: Props) => {
         >
           <Tab
             dontUsePaths
-            items={{
-              "기본 정보": <Basic userData={doc} />,
-            }}
+            items={[ownerTab("basic", <Basic userData={doc} />)]}
             align={"flex-start"}
           />
         </Popup>

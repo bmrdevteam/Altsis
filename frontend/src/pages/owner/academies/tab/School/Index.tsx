@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -90,17 +91,17 @@ const School = (props: Props) => {
               width: "96px",
             },
             {
-              text: "학교 ID",
+              text: i18n.t("owner:col.schoolId"),
               key: "schoolId",
               type: "text",
             },
             {
-              text: "학교 이름",
+              text: i18n.t("owner:col.schoolName"),
               key: "schoolName",
               type: "text",
             },
             {
-              text: "자세히",
+              text: i18n.t("owner:col.detail"),
               key: "detail",
               type: "button",
               onClick: (e: any) => {

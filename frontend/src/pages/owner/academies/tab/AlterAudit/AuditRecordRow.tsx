@@ -1,10 +1,11 @@
 /** 감사 기록 한 줄. 날짜별 목록과 작업별 목록이 같이 쓴다(#879 Q3). */
+import i18n from "i18n";
 import { TAlterAuditRecord } from "types/alterAudits";
 import { checkLabel, decisionLabel, formatAuditClock, skillLabel } from "./alterAuditModel";
 import style from "./Index.module.scss";
 
 /** 계획을 적은 첫 카드는 0, 이어 한 단계는 계획의 단계 번호다(planRedeem.auditStep). */
-const stepLabel = (stepId: string) => (stepId === "0" ? "처음 요청" : `${stepId}단계`);
+const stepLabel = (stepId: string) => (stepId === "0" ? i18n.t("owner:audit.firstRequest") : i18n.t("owner:audit.step", { n: stepId }));
 
 type Props = {
   row: TAlterAuditRecord;
