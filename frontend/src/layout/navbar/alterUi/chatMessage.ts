@@ -11,7 +11,7 @@ import type { TTurnOutcome } from "./OutcomeLine";
 import type { TAlterSetup } from "./setupCard";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
-import { storedThinking } from "./ThinkingLine";
+import { storedThinking, type TThinkingStep } from "./ThinkingLine";
 import type { TLocalNotice } from "./localNotice";
 import { aiTaskOf, postAiTaskAnswer, type TAiTask, type TAiTaskAnswer } from "./aiTask";
 
@@ -55,6 +55,8 @@ export type ChatMessage = {
   setup?: TAlterSetup | null;
   /** 이 답을 만들며 거친 단계(사고 과정). 접힌 한 줄로 보이고 누르면 펼친다. 서버가 답과 함께 저장한다. */
   thinking?: string[];
+  /** 이번에 스트림으로 받은 단계 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다(stepView.ts). */
+  stepViews?: TThinkingStep[];
   /** 보내기 실패 말풍선. 다시 시도할 때 같은 모드·글로 다시 보낸다. 대화 기록(history)에는 넣지 않는다. */
   failure?: { skill: TAlterSkillId; text: string; userMsgId: string };
 };
