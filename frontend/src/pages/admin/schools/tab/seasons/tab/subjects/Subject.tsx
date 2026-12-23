@@ -78,6 +78,10 @@ const Subjects = (props: Props) => {
   };
 
   const updateSubjectLabels = async () => {
+    // 헤더 칸이 줄면 그 칸의 값이 사라지니 몇 개인지 묻는다(#2565)
+    const nextLen = subjectLabelRef.current.split("/").length;
+    const lost = subjectDataList.reduce((n: number, row: string[]) => n + row.slice(nextLen).filter((v) => `${v ?? ""}`.trim()).length, 0);
+    if (lost > 0 && !window.confirm(`헤더 칸이 줄어 교과목 값 ${lost}개가 지워집니다. 바꿀까요?`)) return;
     try {
       const { season } = await SeasonAPI.USeasonSubjects({
         params: { _id: props._id },

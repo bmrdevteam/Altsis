@@ -100,23 +100,21 @@ function Basic(props: Props) {
         <div className={style.popup}>
           <div className={style.row} style={{ marginTop: "24px" }}>
             <Input
-              key={`year-${year}`}
               style={{ maxHeight: "30px" }}
               type="text"
               label="학년도"
               appearence="flat"
-              defaultValue={year}
+              value={year ?? ""}
               onChange={(e: any) => {
                 setYear(e.target.value);
               }}
             />
             <Input
-              key={`term-${term}`}
               style={{ maxHeight: "30px" }}
               type="text"
               label="학기명"
               appearence="flat"
-              defaultValue={term}
+              value={term ?? ""}
               onChange={(e: any) => {
                 setTerm(e.target.value);
               }}
@@ -208,25 +206,23 @@ function Basic(props: Props) {
           </div>
           <div className={style.row} style={{ marginTop: "24px" }}>
             <Input
-              key={`minCredit-${minCredit}`}
               style={{ maxHeight: "30px" }}
               type="number"
               label="최소 신청 학점"
               appearence="flat"
               placeholder="제한 없음"
-              defaultValue={minCredit}
+              value={minCredit ?? ""}
               onChange={(e: any) => {
                 setMinCredit(e.target.value);
               }}
             />
             <Input
-              key={`maxCredit-${maxCredit}`}
               style={{ maxHeight: "30px" }}
               type="number"
               label="최대 신청 학점"
               appearence="flat"
               placeholder="제한 없음"
-              defaultValue={maxCredit}
+              value={maxCredit ?? ""}
               onChange={(e: any) => {
                 setMaxCredit(e.target.value);
               }}

@@ -42,12 +42,17 @@ type Props = {
 
 function Update(props: Props) {
   const { SeasonAPI } = useAPIv2();
+  // 파일을 읽기 전에는 설정하지 않는다(#2562): 빈 목록을 그대로 보내 지금 강의실이 모두 지워졌다.
+  const count = props.classroomListRef.current.length;
 
   return (
     <div style={{ marginTop: "24px" }}>
       <Button
         type={"ghost"}
+        disabled={count === 0}
         onClick={() => {
+          if (count === 0) return;
+          if (!window.confirm(`지금 강의실 목록을 파일의 ${count}개로 바꿀까요?`)) return;
           SeasonAPI.USeasonClassrooms({
             params: { _id: props._id },
             data: { classrooms: props.classroomListRef.current },
