@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React, { useRef, useState } from "react";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
@@ -71,7 +72,7 @@ const ImageBlock = (props: Props) => {
                   color: inputMode === "file" ? "var(--background-color)" : "var(--accent-3)",
                 }}
               >
-                파일
+                {i18n.t("editor:c.file")}
               </button>
               <button
                 onClick={() => setInputMode("url")}
@@ -103,7 +104,7 @@ const ImageBlock = (props: Props) => {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Svg type="upload" width="20px" height="20px" />
-                  <span>클릭하여 이미지 업로드</span>
+                  <span>{i18n.t("editor:form.clickUpload")}</span>
                 </div>
                 <input
                   ref={fileInputRef}
@@ -143,7 +144,7 @@ const ImageBlock = (props: Props) => {
                     fontWeight: 600,
                   }}
                 >
-                  확인
+                  {i18n.t("editor:c.confirm")}
                 </button>
               </div>
             )}

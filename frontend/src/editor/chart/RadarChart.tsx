@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import style from "../editor.module.scss";
 import { formatChartValue, valueDomain } from "../functions/chartData";
@@ -24,7 +25,7 @@ const RadarChart = ({
         textAnchor="middle"
         className={style.chart_tick}
       >
-        방사형 그래프는 항목이 3개 이상 필요합니다
+        {i18n.t("editor:chart.radarMin")}
       </text>
     );
   }

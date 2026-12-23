@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useState, type MutableRefObject } from "react";
 import style from "../markdown.module.scss";
 import CanvasCodeEditor from "./CanvasCodeEditor";
@@ -99,7 +100,7 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
   const handleSubmit = () => {
     if (isTooLarge) {
       setError(
-        `캔버스가 너무 큽니다 (${(codeSize / 1024).toFixed(1)}KB). 100KB 이하로 줄여 주세요.`
+        i18n.t("editor:canvas.tooLargeKb", { kb: (codeSize / 1024).toFixed(1) })
       );
       return;
     }
@@ -122,17 +123,17 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
           className={style.canvasTitleInput}
           value={title}
           onChange={(e) => handleTitleChange(e.target.value)}
-          placeholder="캔버스 제목 (선택)"
-          aria-label="캔버스 제목"
+          placeholder={i18n.t("editor:canvas.titlePlaceholder")}
+          aria-label={i18n.t("editor:canvas.titleAria")}
         />
         <button
           type="button"
           className={style.canvasEditorDoneBtn}
           onClick={handleSubmit}
           disabled={isTooLarge}
-          title="편집 닫기 (변경 내용은 이미 문서에 반영되어 있습니다)"
+          title={i18n.t("editor:canvas.doneTitle")}
         >
-          완료
+          {i18n.t("editor:c.done")}
         </button>
       </div>
       <div className={style.canvasEditorCode}>
@@ -144,16 +145,16 @@ const CanvasEditor = ({ onSubmit, onLiveChange, draftRef, initial }: Props) => {
             syncDraft(title, next);
             if (error) setError("");
           }}
-          ariaLabel="HTML 코드"
+          ariaLabel={i18n.t("editor:embed.code")}
         />
       </div>
       <div className={style.canvasEditorFooter} aria-live="polite">
         {error || isTooLarge ? (
           <span className={style.embedError}>
-            {error || "용량이 100KB를 넘어 변경 내용이 문서에 반영되지 않습니다."}
+            {error || i18n.t("editor:canvas.overLimit")}
           </span>
         ) : (
-          <span>변경 내용은 문서에 바로 반영됩니다</span>
+          <span>{i18n.t("editor:canvas.liveHint")}</span>
         )}
         <span className={isTooLarge ? style.embedError : undefined}>
           {(codeSize / 1024).toFixed(1)}KB / 100KB

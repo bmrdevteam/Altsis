@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useState, useRef, useEffect } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -178,7 +179,7 @@ function Schools(props: Props) {
         />
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>
-            이 학교 관리자
+            {i18n.t("admin:c.schoolAdmin")}
           </span>
           <ToggleSwitch
             checked={newAsManager}
@@ -186,7 +187,7 @@ function Schools(props: Props) {
           />
         </div>
         <Button type="ghost" onClick={onClickAddHandler}>
-          등록
+          {i18n.t("admin:c.register")}
         </Button>
       </div>
       {!refresh ? (
@@ -203,7 +204,7 @@ function Schools(props: Props) {
                 textAlign: "center",
               },
               {
-                text: "학교 이름",
+                text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -212,7 +213,7 @@ function Schools(props: Props) {
                 type: "text",
               },
               {
-                text: "학교 ID",
+                text: i18n.t("admin:c.schoolId"),
                 key: "schoolId",
                 fontSize: "12px",
                 fontWeight: "600",
@@ -221,14 +222,14 @@ function Schools(props: Props) {
                 type: "text",
               },
               {
-                text: "이 학교 관리자",
+                text: i18n.t("admin:c.schoolAdmin"),
                 key: "isSchoolMgr",
                 type: "toggle",
                 textAlign: "center",
                 width: "120px",
               },
               {
-                text: "삭제",
+                text: i18n.t("admin:c.delete"),
                 key: "delete",
                 type: "button",
                 onClick: (e: any) => {

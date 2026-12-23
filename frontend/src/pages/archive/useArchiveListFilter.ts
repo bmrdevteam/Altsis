@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 기록(아카이브) 목록 공통 검색·컬럼 필터 — 유형(formArchive.fields)별
  */
@@ -12,7 +13,7 @@ export function buildArchiveColumnOptions(
   fields: TSchoolFormArchiveField[] | undefined
 ): TEnrollColumnOption[] {
   return [
-    { key: ARCHIVE_NAME_COLUMN_KEY, text: "이름" },
+    { key: ARCHIVE_NAME_COLUMN_KEY, text: i18n.t("pages:archive.col.name") },
     ...(fields ?? []).map((f) => ({ key: f.label, text: f.label })),
   ];
 }

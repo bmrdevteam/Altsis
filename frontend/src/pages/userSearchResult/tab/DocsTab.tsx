@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import Loading from "components/loading/Loading";
 import Select from "components/select/Select";
@@ -132,7 +133,7 @@ function Docs(props: Props) {
     <>
       <div className={style.section}>
         <div className={style.search}>
-          <div className={style.label}>문서 종류 선택</div>
+          <div className={style.label}>{i18n.t("pages:userSearchResult.pickDocType")}</div>
           <Select
             style={{ borderRadius: "4px" }}
             options={[

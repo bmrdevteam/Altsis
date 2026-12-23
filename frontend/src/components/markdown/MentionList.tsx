@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   forwardRef,
   useEffect,
@@ -57,7 +58,7 @@ const MentionList = forwardRef<any, Props>(({ items, command }, ref) => {
   if (items.length === 0) {
     return (
       <div className={style.mentionList}>
-        <div className={style.mentionEmpty}>검색 결과 없음</div>
+        <div className={style.mentionEmpty}>{i18n.t("editor:c.noResults")}</div>
       </div>
     );
   }

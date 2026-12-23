@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import { useState } from "react";
@@ -38,7 +39,7 @@ const DocFormSelector = (props: Props) => {
   return (
     <Popup
       setState={props.setState}
-      title="문서 관리"
+      title={i18n.t("pages:docs.manage")}
       closeBtn
       contentScroll
       style={{ maxWidth: "480px", width: "100%" }}
@@ -46,7 +47,7 @@ const DocFormSelector = (props: Props) => {
       <div className={style.selectorSearch}>
         <input
           type="text"
-          placeholder="문서 검색..."
+          placeholder={i18n.t("pages:docs.searchDocs")}
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           className={style.selectorInput}
@@ -55,14 +56,14 @@ const DocFormSelector = (props: Props) => {
 
       <div className={style.selectorHeader}>
         <span className={style.selectorCount}>
-          {props.selectedIds.length} / {props.forms.length} 선택됨
+          {i18n.t("pages:docs.selectedOf", { n: props.selectedIds.length, total: props.forms.length })}
         </span>
         <div className={style.selectorActions}>
           <span className={style.selectorActionBtn} onClick={selectAll}>
-            전체 선택
+            {i18n.t("pages:docs.selectAll")}
           </span>
           <span className={style.selectorActionBtn} onClick={deselectAll}>
-            전체 해제
+            {i18n.t("pages:docs.clearAll")}
           </span>
         </div>
       </div>
@@ -100,7 +101,7 @@ const DocFormSelector = (props: Props) => {
           </div>
         ))}
         {filteredForms.length === 0 && (
-          <div className={style.selectorEmpty}>검색 결과가 없습니다.</div>
+          <div className={style.selectorEmpty}>{i18n.t("pages:docs.noResults")}</div>
         )}
       </div>
     </Popup>

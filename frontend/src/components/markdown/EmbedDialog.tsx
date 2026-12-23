@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useState } from "react";
 import Popup from "components/popup/Popup";
 import style from "./markdown.module.scss";
@@ -23,7 +24,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
       if (!htmlCode.trim()) return;
       if (isTooLarge) {
         setError(
-          `HTML 코드가 너무 큽니다 (${(codeSize / 1024).toFixed(1)}KB). 100KB 이하로 줄이거나 파일로 업로드해 주세요.`
+          i18n.t("editor:embed.tooLargeKb", { kb: (codeSize / 1024).toFixed(1) })
         );
         return;
       }
@@ -38,7 +39,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
 
   return (
     <Popup
-      title="HTML 삽입"
+      title={i18n.t("editor:embed.title")}
       setState={onClose}
       closeBtn
       style={{ maxWidth: "640px", width: "100%" }}
@@ -49,7 +50,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
             className={style.embedDialogBtn}
             onClick={handleSubmit}
           >
-            삽입
+            {i18n.t("editor:c.insert")}
           </button>
         </div>
       }
@@ -64,7 +65,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
               setError("");
             }}
           >
-            HTML 코드
+            {i18n.t("editor:embed.code")}
           </button>
           <button
             type="button"
@@ -87,7 +88,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
                 setHtmlCode(e.target.value);
                 if (error) setError("");
               }}
-              placeholder="HTML 코드를 붙여넣으세요..."
+              placeholder={i18n.t("editor:embed.placeholder")}
               rows={12}
             />
             <div className={style.embedInfo}>
@@ -97,7 +98,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
               {(error || isTooLarge) && (
                 <span className={style.embedError}>
                   {error ||
-                    "코드가 너무 큽니다. 파일로 업로드하거나 코드를 줄여주세요."}
+                    i18n.t("editor:embed.tooLarge")}
                 </span>
               )}
             </div>
@@ -119,8 +120,7 @@ const EmbedDialog = ({ onSubmit, onClose }: Props) => {
               <p className={style.embedErrorMsg}>{error}</p>
             ) : (
               <p className={style.embedHint}>
-                HTML 파일의 URL을 입력하세요. 업로드된 첨부파일 URL도 사용
-                가능합니다.
+                {i18n.t("editor:embed.urlHint")}
               </p>
             )}
           </div>

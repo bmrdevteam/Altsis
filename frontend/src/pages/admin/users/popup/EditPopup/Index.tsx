@@ -28,6 +28,7 @@
  */
 
 // components
+import i18n from "i18n";
 import Popup from "components/popup/Popup";
 import Tab from "components/tab/Tab";
 
@@ -51,11 +52,11 @@ function Index(props: Props) {
     >
       <Tab
         dontUsePaths
-        items={{
-          "기본 정보": <Basic user={props.user} setUser={props.setUser} />,
-          "소속 학교": <Schools user={props.user} setUser={props.setUser} />,
-          로그인: <Auth user={props.user} setUser={props.setUser} />,
-        }}
+        items={[
+          { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: <Basic user={props.user} setUser={props.setUser} /> },
+          { key: "schools", label: i18n.t("admin:c.schools"), element: <Schools user={props.user} setUser={props.setUser} /> },
+          { key: "login", label: i18n.t("admin:users.edit.tabLogin"), element: <Auth user={props.user} setUser={props.setUser} /> },
+        ]}
         align={"flex-start"}
       />
     </Popup>

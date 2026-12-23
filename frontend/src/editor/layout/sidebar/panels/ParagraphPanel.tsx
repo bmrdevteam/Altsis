@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import Svg from "../../../../assets/svg/Svg";
 import style from "../../../editor.module.scss";
@@ -105,10 +106,10 @@ const ParagraphPanel = () => {
   const blockId = selectedBlock.id;
 
   return (
-    <Menu name="텍스트">
-      <SubSection label="글자">
+    <Menu name={i18n.t("editor:block.text")}>
+      <SubSection label={i18n.t("editor:panel.text")}>
         <div className={style.grid_item}>
-          <label>폰트</label>
+          <label>{i18n.t("editor:panel.font")}</label>
           <select
             value={data?.fontFamily || "Pretendard"}
             onChange={(e) => {
@@ -134,7 +135,7 @@ const ParagraphPanel = () => {
           </select>
         </div>
         <div className={style.grid_item}>
-          <label>정렬</label>
+          <label>{i18n.t("editor:panel.align")}</label>
           <div className={style.align}>
             <div className={style.align_options}>
               {(["left", "center", "right"] as TextAlign[]).map((a) => (
@@ -162,7 +163,7 @@ const ParagraphPanel = () => {
           </div>
         </div>
         <div className={style.grid_item}>
-          <label>굵기</label>
+          <label>{i18n.t("editor:panel.weight")}</label>
           <NumberSelect
             value={data?.fontWeight ?? 400}
             onChange={(v) => {
@@ -177,7 +178,7 @@ const ParagraphPanel = () => {
           />
         </div>
         <div className={style.grid_item}>
-          <label>크기</label>
+          <label>{i18n.t("editor:panel.size")}</label>
           <NumberSelect
             value={parseInt(data?.fontSize as string) || 14}
             onChange={(v) => {

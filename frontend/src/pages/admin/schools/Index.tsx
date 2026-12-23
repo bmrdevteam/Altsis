@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/admin/schools.module.scss";
@@ -58,16 +59,16 @@ const AddSchoolPopup = (props: {
 
   const onClickHandler = async () => {
     if (inputRef.current.schoolId === "") {
-      return alert("학교 ID를 입력해주세요");
+      return alert(i18n.t("admin:schools.idRequired"));
     }
     if (!validate("schoolId", inputRef.current.schoolId)) {
-      return alert("학교 ID 형식이 맞지 앉습니다");
+      return alert(i18n.t("admin:schools.idInvalid"));
     }
     if (inputRef.current.schoolName === "") {
-      return alert("학교 이름을 입력해주세요");
+      return alert(i18n.t("admin:schools.nameRequired"));
     }
     if (!validate("schoolName", inputRef.current.schoolName)) {
-      return alert("학교 이름 형식이 맞지 앉습니다");
+      return alert(i18n.t("admin:schools.nameInvalid"));
     }
 
     try {
@@ -86,29 +87,29 @@ const AddSchoolPopup = (props: {
   };
 
   return (
-    <Popup setState={props.setPopupActive} closeBtn title={"학교 추가하기"}>
+    <Popup setState={props.setPopupActive} closeBtn title={i18n.t("admin:schools.addTitle")}>
       <div>
         <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
           <Input
             appearence="flat"
-            label="학교 ID"
+            label={i18n.t("admin:c.schoolId")}
             required={true}
             onChange={(e: any) => {
               inputRef.current.schoolId = e.target.value;
             }}
-            placeholder="영문 소문자와 숫자로 이루어진 2~20자의 문자열"
+            placeholder={i18n.t("admin:schools.idHint")}
           />
         </div>
 
         <div style={{ display: "flex", gap: "24px", marginTop: "24px" }}>
           <Input
             appearence="flat"
-            label="학교 이름"
+            label={i18n.t("admin:c.schoolName")}
             required={true}
             onChange={(e: any) => {
               inputRef.current.schoolName = e.target.value;
             }}
-            placeholder="한글로 이루어진 2~20자의 문자열"
+            placeholder={i18n.t("admin:schools.nameHint")}
           />
         </div>
 
@@ -122,7 +123,7 @@ const AddSchoolPopup = (props: {
             marginTop: "24px",
           }}
         >
-          추가
+          {i18n.t("admin:forms.addBtn")}
         </Button>
       </div>
     </Popup>
@@ -151,7 +152,7 @@ const Schools = () => {
       } else if (currentSchool?._id) {
         navigate(`/admin/schools/${currentSchool._id}`);
       } else {
-        alert("가입된 학교가 없습니다.");
+        alert(i18n.t("admin:schools.none"));
         navigate("/");
       }
     }
@@ -163,7 +164,7 @@ const Schools = () => {
       <div className={style.section}>
         <div style={{ display: "flex", gap: "24px" }}>
           <div style={{ flex: "1 1 0" }}>
-            <div className={style.title}>아카데미</div>
+            <div className={style.title}>{i18n.t("admin:schools.academy")}</div>
             <div className={style.description}>
               {currentUser !== undefined ? (
                 `${currentUser.academyName} / ${currentUser.academyId}`
@@ -185,7 +186,7 @@ const Schools = () => {
             setAddPopupActive(true);
           }}
         >
-          + 학교 추가
+          {i18n.t("admin:schools.add")}
         </Button>
         <div style={{ marginTop: "24px" }}>
           <Table
@@ -200,20 +201,20 @@ const Schools = () => {
                 textAlign: "center",
               },
               {
-                text: "학교 이름",
+                text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "학교 ID",
+                text: i18n.t("admin:c.schoolId"),
                 key: "schoolId",
                 type: "text",
                 textAlign: "center",
               },
 
               {
-                text: "자세히",
+                text: i18n.t("admin:c.detail"),
                 key: "detail",
                 type: "button",
                 onClick: (value: any) => {

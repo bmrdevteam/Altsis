@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import DocumentViewerSetting from "./DocumentViewerSetting";
@@ -15,8 +16,7 @@ const BoardSettings = (props: Props) => {
 
   const onClickToggleBoardHandler = async () => {
     if (!canToggle) return;
-    const action = boardEnabled ? "비활성화" : "활성화";
-    if (!window.confirm(`정말 보드를 ${action}하시겠습니까?`)) return;
+    if (!window.confirm(boardEnabled ? i18n.t("owner:board.confirmOff") : i18n.t("owner:board.confirmOn"))) return;
 
     try {
       const { academy } = await AcademyAPI.UAcademyBoardEnabled({
@@ -45,15 +45,13 @@ const BoardSettings = (props: Props) => {
         }}
       >
         <div>
-          <h3 style={{ marginBottom: "12px" }}>보드 기능</h3>
+          <h3 style={{ marginBottom: "12px" }}>{i18n.t("owner:board.title")}</h3>
           <p style={{ color: "var(--accent-3)", marginBottom: "24px" }}>
-            보드 기능을 활성화하면 아카데미 사용자들이 보드를 생성하고 게시글을
-            작성할 수 있습니다.
+            {i18n.t("owner:board.desc")}
           </p>
           {!shiftEnabled && (
             <p style={{ color: "var(--color-r4, #d9534f)", marginBottom: "16px" }}>
-              SHIFT 모듈이 꺼져 있어 보드를 켤 수 없습니다. 플랜 탭에서 SHIFT를
-              먼저 켜 주세요.
+              {i18n.t("owner:board.needShift")}
             </p>
           )}
 
@@ -68,7 +66,7 @@ const BoardSettings = (props: Props) => {
             }}
           >
             <div>
-              <div style={{ fontWeight: 500 }}>현재 상태</div>
+              <div style={{ fontWeight: 500 }}>{i18n.t("owner:state.current")}</div>
               <div
                 style={{
                   marginTop: "4px",
@@ -77,7 +75,7 @@ const BoardSettings = (props: Props) => {
                     : "var(--accent-3)",
                 }}
               >
-                {props.academyData.boardEnabled ? "활성화됨" : "비활성화됨"}
+                {props.academyData.boardEnabled ? i18n.t("owner:state.activated") : i18n.t("owner:state.deactivated")}
               </div>
             </div>
 
@@ -90,7 +88,7 @@ const BoardSettings = (props: Props) => {
               }}
               onClick={onClickToggleBoardHandler}
             >
-              {boardEnabled ? "보드 비활성화" : "보드 활성화"}
+              {boardEnabled ? i18n.t("owner:board.turnOff") : i18n.t("owner:board.turnOn")}
             </Button>
           </div>
         </div>

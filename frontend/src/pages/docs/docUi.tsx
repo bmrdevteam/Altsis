@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /** 문서 화면의 작은 공용 조각: 나눔 단추, 결재 진행, 상태 표시. */
 import { Fragment } from "react";
 import { TDocIssue, TDocRequest } from "types/docIssues";
@@ -56,24 +57,24 @@ export function ApprovalChain({ approval }: { approval?: TApprovalValueV2 }) {
   );
 }
 
-const REQUEST_TAGS: Record<TDocRequest["status"], [string, string]> = {
-  pending: ["결재 중", style.warn],
-  rejected: ["반려", style.bad],
-  issued: ["발급", style.ok],
-  cancelled: ["취소", ""],
-  failed: ["발급 실패", style.bad],
-};
+const REQUEST_TAGS = {
+  pending: ["pages:docs.tag.pending", style.warn],
+  rejected: ["pages:docs.tag.rejected", style.bad],
+  issued: ["pages:docs.tag.issued", style.ok],
+  cancelled: ["pages:docs.tag.cancelled", ""],
+  failed: ["pages:docs.tag.failed", style.bad],
+} as const;
 
 export const RequestTag = ({ status }: { status: TDocRequest["status"] }) => {
-  const [text, cls] = REQUEST_TAGS[status] || [status, ""];
-  return <span className={`${style.tag} ${cls}`}>{text}</span>;
+  const tag = REQUEST_TAGS[status];
+  return <span className={`${style.tag} ${tag?.[1] ?? ""}`}>{tag ? i18n.t(tag[0]) : status}</span>;
 };
 
 export const IssueTag = ({ issue }: { issue: TDocIssue }) => {
-  if (issue.status === "revoked") return <span className={`${style.tag} ${style.bad}`}>취소</span>;
-  if (issue.status === "replaced") return <span className={style.tag}>이전 판</span>;
-  if (issue.changed) return <span className={`${style.tag} ${style.warn}`}>바뀜</span>;
-  return <span className={`${style.tag} ${style.ok}`}>최신</span>;
+  if (issue.status === "revoked") return <span className={`${style.tag} ${style.bad}`}>{i18n.t("pages:docs.tag.cancelled")}</span>;
+  if (issue.status === "replaced") return <span className={style.tag}>{i18n.t("pages:docs.tag.prev")}</span>;
+  if (issue.changed) return <span className={`${style.tag} ${style.warn}`}>{i18n.t("pages:docs.tag.changed")}</span>;
+  return <span className={`${style.tag} ${style.ok}`}>{i18n.t("pages:docs.tag.latest")}</span>;
 };
 
 export const shortDate = (value?: string) => {
@@ -96,7 +97,7 @@ export function PersonPick({ value, candidates, label, onChange }: PersonPickPro
   if (value?.userId) {
     return <CirculationUserChips users={[value]} onRemove={() => onChange(undefined)} />;
   }
-  return <ApprovalUserSearchInput candidates={candidates} ariaLabel={label} placeholder="이름 검색" onPick={onChange} />;
+  return <ApprovalUserSearchInput candidates={candidates} ariaLabel={label} placeholder={i18n.t("pages:docs.searchName")} onPick={onChange} />;
 }
 
 type PeoplePickProps = {
@@ -115,7 +116,7 @@ export function PeoplePick({ value, candidates, label, onChange }: PeoplePickPro
         candidates={candidates}
         excludeIds={value.map((u) => u.userId)}
         ariaLabel={label}
-        placeholder="이름 검색"
+        placeholder={i18n.t("pages:docs.searchName")}
         onPick={(u) => onChange([...value, u])}
       />
     </div>

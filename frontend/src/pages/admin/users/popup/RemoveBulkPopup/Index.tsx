@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useEffect, useState } from "react";
 
 import style from "style/pages/admin/schools.module.scss";
@@ -60,13 +61,13 @@ function RemoveBulk(props: Props) {
 
   const removeBulk = async () => {
     if (props.selectedUserList.length === 0) {
-      alert("선택된 사용자가 없습니다.");
+      alert(i18n.t("admin:users.noneSelected"));
       props.setPopupActive(false);
       return;
     }
 
     if (_.find(props.selectedUserList, (user) => user.auth === "admin")) {
-      alert("관리자는 삭제할 수 없습니다.");
+      alert(i18n.t("admin:users.remove.noAdmin"));
       props.setPopupActive(false);
       return;
     }
@@ -104,7 +105,7 @@ function RemoveBulk(props: Props) {
       setState={props.setPopupActive}
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
-      title="사용자 일괄 삭제"
+      title={i18n.t("admin:users.remove.title")}
       contentScroll
     >
       <div className={style.popup}>
@@ -113,7 +114,7 @@ function RemoveBulk(props: Props) {
           <Callout
             type="error"
             style={{ whiteSpace: "pre" }}
-            title={"삭제되지 않은 항목이 있습니다."}
+            title={i18n.t("admin:users.remove.failed")}
             description={failedUserList
               .map(({ userId, message }) => `${userId}: ${message}`)
               .join("\n")}
@@ -131,7 +132,7 @@ function RemoveBulk(props: Props) {
                 marginTop: "24px",
               }}
             >
-              확인
+              {i18n.t("admin:c.ok")}
             </Button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { Editor } from "@tiptap/react";
 import { useEditorChromeTick } from "./hooks/useEditorChromeTick";
@@ -62,32 +63,32 @@ const TableToolbar = ({
   const editButtons: TableToolButton[] = [
     {
       icon: "tableInsertUp",
-      title: "위에 행 추가",
+      title: i18n.t("editor:table.rowAbove"),
       action: () => editor.chain().focus().addRowBefore().run(),
       disabled: () => !editor.can().addRowBefore(),
     },
     {
       icon: "tableInsertDown",
-      title: "아래에 행 추가",
+      title: i18n.t("editor:table.rowBelow"),
       action: () => editor.chain().focus().addRowAfter().run(),
       disabled: () => !editor.can().addRowAfter(),
     },
     {
       icon: "tableInsertLeft",
-      title: "왼쪽에 열 추가",
+      title: i18n.t("editor:table.colLeft"),
       action: () => editor.chain().focus().addColumnBefore().run(),
       disabled: () => !editor.can().addColumnBefore(),
     },
     {
       icon: "tableInsertRight",
-      title: "오른쪽에 열 추가",
+      title: i18n.t("editor:table.colRight"),
       action: () => editor.chain().focus().addColumnAfter().run(),
       disabled: () => !editor.can().addColumnAfter(),
     },
     { divider: true },
     {
       icon: "tableMergeHorizontal",
-      title: "오른쪽 셀과 병합",
+      title: i18n.t("editor:table.mergeRight"),
       action: () => {
         if (editor.can().mergeCells()) {
           editor.chain().focus().mergeCells().run();
@@ -100,41 +101,41 @@ const TableToolbar = ({
     },
     {
       icon: "tableMergeVertical",
-      title: "아래 셀과 병합",
+      title: i18n.t("editor:table.mergeDown"),
       action: () => mergeAdjacentCells(editor, "down"),
       disabled: () => !canMergeAdjacentCells(editor, "down"),
     },
     {
       icon: "tableSplit",
-      title: "셀 분할",
+      title: i18n.t("editor:table.split"),
       action: () => editor.chain().focus().splitCell().run(),
       disabled: () => !editor.can().splitCell(),
     },
     { divider: true },
     {
       icon: "tableHeaderRow",
-      title: "헤더 행 토글",
+      title: i18n.t("editor:table.headerRow"),
       action: () => editor.chain().focus().toggleHeaderRow().run(),
       disabled: () => !editor.can().toggleHeaderRow(),
     },
     { divider: true },
     {
       icon: "alignTop",
-      title: "위쪽 정렬",
+      title: i18n.t("editor:table.alignTop"),
       action: () =>
         editor.chain().focus().setCellAttribute("verticalAlign", "top").run(),
       isActive: () => vAlign === "top",
     },
     {
       icon: "alignMiddle",
-      title: "세로 가운데",
+      title: i18n.t("editor:table.alignMiddle"),
       action: () =>
         editor.chain().focus().setCellAttribute("verticalAlign", "middle").run(),
       isActive: () => vAlign === "middle",
     },
     {
       icon: "alignBottom",
-      title: "아래쪽 정렬",
+      title: i18n.t("editor:table.alignBottom"),
       action: () =>
         editor.chain().focus().setCellAttribute("verticalAlign", "bottom").run(),
       isActive: () => vAlign === "bottom",
@@ -142,19 +143,19 @@ const TableToolbar = ({
     { divider: true },
     {
       icon: "tableDeleteRow",
-      title: "행 삭제",
+      title: i18n.t("editor:table.deleteRow"),
       action: () => editor.chain().focus().deleteRow().run(),
       disabled: () => !editor.can().deleteRow(),
     },
     {
       icon: "tableDeleteColumn",
-      title: "열 삭제",
+      title: i18n.t("editor:table.deleteCol"),
       action: () => editor.chain().focus().deleteColumn().run(),
       disabled: () => !editor.can().deleteColumn(),
     },
     {
       icon: "delete",
-      title: "표 삭제",
+      title: i18n.t("editor:table.deleteTable"),
       action: () => editor.chain().focus().deleteTable().run(),
       disabled: () => !editor.can().deleteTable(),
     },
@@ -206,7 +207,7 @@ const TableToolbar = ({
     <div
       className={style.toolbarButtons}
       role="toolbar"
-      aria-label="표 도구"
+      aria-label={i18n.t("editor:table.tools")}
       onMouseDown={(e) => e.preventDefault()}
     >
       <UndoRedoButtons editor={editor} />
@@ -214,8 +215,8 @@ const TableToolbar = ({
       <div className={style.colorBtnWrapper} ref={sizeMenuRef}>
         <button
           type="button"
-          title="표 삽입"
-          aria-label="표 삽입"
+          title={i18n.t("editor:table.insert")}
+          aria-label={i18n.t("editor:table.insert")}
           aria-expanded={sizeMenuOpen}
           onClick={() => onSizeMenuOpenChange(!sizeMenuOpen)}
           className={style.toolbarBtn}
@@ -244,7 +245,7 @@ const TableToolbar = ({
                   <button
                     key={`${row}-${col}`}
                     type="button"
-                    aria-label={`${row}행 ${col}열`}
+                    aria-label={i18n.t("editor:table.cellAria", { row, col })}
                     className={
                       active ? style.tableSizeCellOn : style.tableSizeCell
                     }
@@ -260,7 +261,7 @@ const TableToolbar = ({
             <div className={style.tableSizeLabel}>
               {sizeHover.rows > 0
                 ? `${sizeHover.rows} × ${sizeHover.cols}`
-                : "크기 선택"}
+                : i18n.t("editor:table.pickSize")}
             </div>
           </div>
         )}
@@ -289,7 +290,7 @@ const TableToolbar = ({
           <div className={style.colorBtnWrapper}>
             <button
               type="button"
-              title="셀 테두리 (모양·두께·색상)"
+              title={i18n.t("editor:table.border")}
               onClick={() => {
                 setShowBorder(!showBorder);
                 setShowCellColor(false);
@@ -339,7 +340,7 @@ const TableToolbar = ({
           <div className={style.colorBtnWrapper}>
             <button
               type="button"
-              title="셀 배경색"
+              title={i18n.t("editor:table.bg")}
               onClick={() => {
                 setShowCellColor(!showCellColor);
                 setShowBorder(false);

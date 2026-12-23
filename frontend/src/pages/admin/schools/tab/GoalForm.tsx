@@ -2,6 +2,7 @@
  * 학교 관리 — 목표 표시: 역할별 섹션 + 개별 항목 + 목표 숫자 + 표시 순서
  */
 
+import i18n from "i18n";
 import Button from "components/button/Button";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -31,12 +32,12 @@ import {
   TGoalItemPref,
 } from "types/goals";
 import { TSchool } from "types/schools";
+import { BOARD_TOTAL_ITEM_ID } from "utils/computeCourseSummaries";
 import { TSeason } from "types/seasons";
 import SchoolFeatureToggle from "./FeatureSettings";
 import style from "./goalForm.module.scss";
 import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
 
-const SUCCESS_MESSAGE = "저장되었습니다.";
 
 type Props = {
   schoolData: TSchool;
@@ -133,7 +134,7 @@ function GoalForm(props: Props) {
         for (const { forms } of formResults) {
           for (const form of forms || []) {
             if (form?._id) {
-              formMap.set(String(form._id), form.title || "양식");
+              formMap.set(String(form._id), form.title || i18n.t("admin:goals.formFallback"));
             }
           }
         }
@@ -398,7 +399,7 @@ function GoalForm(props: Props) {
       props.setSchoolData({ ...props.schoolData, goalDisplay });
       setDisplay(mergeGoalDisplay(goalDisplay));
       invalidateGoalsCache();
-      alert(SUCCESS_MESSAGE);
+      alert(i18n.t("admin:email.saved"));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -422,13 +423,13 @@ function GoalForm(props: Props) {
           </div>
           {showTarget && (
             <label className={style.targetField}>
-              <span className={style.targetLabel}>목표</span>
+              <span className={style.targetLabel}>{i18n.t("admin:goals.target")}</span>
               <input
                 className={style.targetInput}
                 type="number"
                 min={1}
                 step={1}
-                placeholder="없음"
+                placeholder={i18n.t("admin:goals.none")}
                 disabled={!on}
                 value={
                   pref.target != null && pref.target > 0
@@ -469,14 +470,14 @@ function GoalForm(props: Props) {
             <span className={style.sectionChevron} aria-hidden>
               {open ? "▾" : "▸"}
             </span>
-            <span className={style.orderTitle}>사이드바 표시 순서</span>
+            <span className={style.orderTitle}>{i18n.t("admin:goals.order")}</span>
             <span className={style.sectionCount}>{rows.length}</span>
           </span>
-          <span className={style.orderHint}>드래그로 배치</span>
+          <span className={style.orderHint}>{i18n.t("admin:goals.dragHint")}</span>
         </button>
         {open &&
           (rows.length === 0 ? (
-            <div className={style.emptyHint}>켜진 항목이 없습니다.</div>
+            <div className={style.emptyHint}>{i18n.t("admin:goals.noneOn")}</div>
           ) : (
             <div className={style.orderList}>
               {rows.map((row, index) => {
@@ -539,10 +540,10 @@ function GoalForm(props: Props) {
         const sectionOn = (display[role] as any)[section.key] !== false;
         const isBoard = section.key === "board";
         const primaryItems = isBoard
-          ? section.items.filter((i) => i.id === "board:전체 할 일")
+          ? section.items.filter((i) => i.id === BOARD_TOTAL_ITEM_ID)
           : section.items;
         const formItems = isBoard
-          ? section.items.filter((i) => i.id !== "board:전체 할 일")
+          ? section.items.filter((i) => i.id !== BOARD_TOTAL_ITEM_ID)
           : [];
         const formsExpanded = boardFormsOpen[role];
         const open = isSectionOpen(role, section.key);
@@ -585,7 +586,7 @@ function GoalForm(props: Props) {
             </div>
             {open &&
               (section.items.length === 0 ? (
-                <div className={style.emptyHint}>표시할 항목이 없습니다.</div>
+                <div className={style.emptyHint}>{i18n.t("admin:goals.empty")}</div>
               ) : (
                 <div className={style.itemList}>
                   {primaryItems.map((item) =>
@@ -605,13 +606,13 @@ function GoalForm(props: Props) {
                         aria-expanded={formsExpanded}
                       >
                         <span>
-                          양식별 미제출
+                          {i18n.t("admin:goals.perForm")}
                           <span className={style.collapseCount}>
                             {formItems.length}
                           </span>
                         </span>
                         <span className={style.collapseChevron}>
-                          {formsExpanded ? "접기" : "펼치기"}
+                          {formsExpanded ? i18n.t("admin:goals.fold") : i18n.t("admin:goals.unfold")}
                         </span>
                       </button>
                       {formsExpanded &&
@@ -632,26 +633,24 @@ function GoalForm(props: Props) {
   return (
     <SchoolFeatureToggle
       featureKey="goalsEnabled"
-      label="목표 기능 활성화"
-      description="끄면 구성원 사이드바와 목표 페이지가 숨겨집니다. 다시 쓰려면 이 스위치만 켜면 됩니다."
+      label={i18n.t("admin:goals.enable")}
+      description={i18n.t("admin:goals.enableDesc")}
       schoolData={props.schoolData}
       setSchoolData={(data) => props.setSchoolData(data)}
     >
       <div className={style.wrap}>
         <div className={style.actions}>
           <Button type="ghost" onClick={save} disabled={saving}>
-            {saving ? "저장 중…" : "저장"}
+            {saving ? i18n.t("admin:email.saving") : i18n.t("admin:site.save")}
           </Button>
         </div>
         <p className={style.description}>
-          역할별로 표시할 요약 항목을 켭니다. 목표 숫자를 넣으면 fill bar로
-          표시됩니다. 아래 「사이드바 표시 순서」에서 켜진 항목의 배치를
-          드래그로 조정할 수 있습니다.
+          {i18n.t("admin:goals.desc")}
         </p>
 
         <div className={style.rolesGrid}>
-          {renderRole("student", "학생", studentSections)}
-          {renderRole("teacher", "교사", teacherSections)}
+          {renderRole("student", i18n.t("admin:goals.student"), studentSections)}
+          {renderRole("teacher", i18n.t("admin:goals.teacher"), teacherSections)}
         </div>
 
       </div>

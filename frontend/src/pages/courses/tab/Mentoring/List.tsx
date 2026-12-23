@@ -3,6 +3,7 @@
  * @page 수업 - 담당 수업(탭)
  */
 
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/enrollment.module.scss";
@@ -19,10 +20,11 @@ import {
   appendEvaluationSummary,
   computeMentoringBaseSummary,
 } from "utils/computeCourseSummaries";
+import { TEvalChipLabel } from "pages/courses/courseTodosCache";
 type Props = {
   courseList: any[];
   updateCourses: () => void;
-  evaluationBySyllabusId?: Record<string, "없음" | "대기" | "평가중" | "완료">;
+  evaluationBySyllabusId?: Record<string, TEvalChipLabel>;
 };
 
 const CoursesMentoring = (props: Props) => {
@@ -107,7 +109,7 @@ const CoursesMentoring = (props: Props) => {
           onShowAll={handleShowAll}
           onReset={handleFilterReset}
           totalCount={props.courseList.length}
-          ariaLabel="담당 수업 보기 설정"
+          ariaLabel={i18n.t("courses:filter.mentoringAria")}
         />
         <CourseTable
           data={displayedCourseList}

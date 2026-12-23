@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 // components
@@ -91,7 +92,7 @@ const Form = (props: Props) => {
       <div>
         <div className={style.form} style={{ marginTop: "24px" }}>
           <div className={style.item}>
-            <div className={style.title}>시간표 양식</div>
+            <div className={style.title}>{i18n.t("admin:seasons.forms.timetable")}</div>
 
             <Button
               type="ghost"
@@ -100,16 +101,16 @@ const Form = (props: Props) => {
               }}
               disabled={formUsage.timetable}
             >
-              {formTimetable?.title ?? "선택"}
+              {formTimetable?.title ?? i18n.t("admin:c.select")}
             </Button>
             {formUsage.timetable && (
               <div style={{ marginTop: "8px", fontSize: "12px" }}>
-                시간표 데이터가 있어 수정할 수 없습니다.
+                {i18n.t("admin:seasons.forms.timetableLocked")}
               </div>
             )}
           </div>
           <div className={style.item}>
-            <div className={style.title}>강의계획서 양식</div>
+            <div className={style.title}>{i18n.t("admin:seasons.forms.syllabus")}</div>
             <Button
               type="ghost"
               onClick={() => {
@@ -117,11 +118,11 @@ const Form = (props: Props) => {
               }}
               disabled={formUsage.syllabus}
             >
-              {!isLoading && (formSyllabus?.title ?? "선택")}
+              {!isLoading && (formSyllabus?.title ?? i18n.t("admin:c.select"))}
             </Button>
             {formUsage.syllabus && (
               <div style={{ marginTop: "8px", fontSize: "12px" }}>
-                강의계획서 데이터가 있어 수정할 수 없습니다.
+                {i18n.t("admin:seasons.forms.syllabusLocked")}
               </div>
             )}
           </div>
@@ -137,7 +138,7 @@ const Form = (props: Props) => {
                 alignItems: "center",
               }}
             >
-              평가 양식
+              {i18n.t("admin:seasons.forms.evaluation")}
             </div>
             <EditEvaluationTable
               _id={props._id}
@@ -148,7 +149,7 @@ const Form = (props: Props) => {
             />
             {formUsage.evaluation && (
               <div style={{ marginTop: "8px", fontSize: "12px" }}>
-                평가 데이터가 있어 수정할 수 없습니다.
+                {i18n.t("admin:seasons.forms.evaluationLocked")}
               </div>
             )}
           </div>

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   TSchoolFormArchiveField,
   TSchoolFormArchiveItem,
@@ -42,7 +43,9 @@ export const archiveFieldColumns = (
 
 /** 줄 수정 단추 칸. 고칠 수 있을 때만 붙인다. */
 export const ARCHIVE_ROW_EDIT_COLUMN = {
-  text: "수정",
+  get text() {
+    return i18n.t("pages:archive.col.edit");
+  },
   type: "rowEdit",
   width: "72px",
   textAlign: "center",

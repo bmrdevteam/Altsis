@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import type { EditorKey } from "./editorKey";
 import { createPortal } from "react-dom";
 import style from "./markdown.module.scss";
 import { useToolbarFixedPopup } from "./useToolbarFixedPopup";
@@ -6,20 +8,20 @@ type Props = {
   onClose: () => void;
 };
 
-const ROWS: Array<{ keys: string; desc: string }> = [
-  { keys: "# ~ ######", desc: "제목 1~6" },
-  { keys: "**텍스트**", desc: "굵게" },
-  { keys: "*텍스트*", desc: "기울임" },
-  { keys: "~~텍스트~~", desc: "취소선" },
-  { keys: "- 항목", desc: "목록" },
-  { keys: "1. 항목", desc: "번호 목록" },
-  { keys: "- [ ]", desc: "체크리스트" },
-  { keys: "> 인용", desc: "인용문" },
-  { keys: "> [!NOTE]", desc: "콜아웃" },
-  { keys: "---", desc: "구분선" },
-  { keys: "`코드`", desc: "인라인 코드" },
-  { keys: "```", desc: "코드 블록" },
-  { keys: "/", desc: "슬래시 명령" },
+const ROWS: Array<{ keys: string; keysKey?: EditorKey; desc: EditorKey }> = [
+  { keys: "# ~ ######", desc: "editor:sc.heading" },
+  { keys: "", keysKey: "editor:sc.exBold", desc: "editor:c.bold" },
+  { keys: "", keysKey: "editor:sc.exItalic", desc: "editor:c.italic" },
+  { keys: "", keysKey: "editor:sc.exStrike", desc: "editor:c.strike" },
+  { keys: "", keysKey: "editor:sc.exBullet", desc: "editor:c.bullet" },
+  { keys: "", keysKey: "editor:sc.exOrdered", desc: "editor:c.ordered" },
+  { keys: "- [ ]", desc: "editor:c.checklist" },
+  { keys: "", keysKey: "editor:sc.exQuote", desc: "editor:sc.quote" },
+  { keys: "> [!NOTE]", desc: "editor:c.callout" },
+  { keys: "---", desc: "editor:c.divider" },
+  { keys: "", keysKey: "editor:sc.exCode", desc: "editor:c.inlineCode" },
+  { keys: "```", desc: "editor:c.codeBlock" },
+  { keys: "/", desc: "editor:sc.slash" },
 ];
 
 const MarkdownShortcutsHelp = ({ onClose }: Props) => {
@@ -40,12 +42,12 @@ const MarkdownShortcutsHelp = ({ onClose }: Props) => {
             style={{ top: coords.top, left: coords.left }}
             onMouseDown={(e) => e.preventDefault()}
           >
-            <div className={style.shortcutsHelpTitle}>타이핑 단축 문법</div>
+            <div className={style.shortcutsHelpTitle}>{i18n.t("editor:sc.title")}</div>
             <ul className={style.shortcutsHelpList}>
               {ROWS.map((row) => (
-                <li key={row.keys} className={style.shortcutsHelpRow}>
-                  <code className={style.shortcutsHelpKeys}>{row.keys}</code>
-                  <span className={style.shortcutsHelpDesc}>{row.desc}</span>
+                <li key={row.desc} className={style.shortcutsHelpRow}>
+                  <code className={style.shortcutsHelpKeys}>{row.keysKey ? i18n.t(row.keysKey) : row.keys}</code>
+                  <span className={style.shortcutsHelpDesc}>{i18n.t(row.desc)}</span>
                 </li>
               ))}
             </ul>

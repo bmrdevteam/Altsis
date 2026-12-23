@@ -1,3 +1,5 @@
+import i18n from "i18n";
+
 export const SEAT_UNIT = 100;
 export const SEAT_UNIT_PRICE = 30_000;
 export const GIB_BYTES = 1024 * 1024 * 1024;
@@ -11,7 +13,7 @@ export const TOKEN_UNIT_ALTS = TOKEN_UNIT / TOKENS_PER_ALT;
 export const MAX_UNIT_PRICE = 1_000_000_000;
 
 export const formatKrw = (n: number) =>
-  `${Math.max(0, Math.round(n)).toLocaleString("ko-KR")}원`;
+  i18n.t("owner:plans.krw", { amount: Math.max(0, Math.round(n)).toLocaleString("ko-KR") });
 
 export const tokensToAlts = (tokens: number) => {
   const n = Math.max(0, Number(tokens) || 0);

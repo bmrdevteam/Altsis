@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useState, useEffect, useRef } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
@@ -81,7 +82,7 @@ const Subjects = (props: Props) => {
     // 헤더 칸이 줄면 그 칸의 값이 사라지니 몇 개인지 묻는다(#2565)
     const nextLen = subjectLabelRef.current.split("/").length;
     const lost = subjectDataList.reduce((n: number, row: string[]) => n + row.slice(nextLen).filter((v) => `${v ?? ""}`.trim()).length, 0);
-    if (lost > 0 && !window.confirm(`헤더 칸이 줄어 교과목 값 ${lost}개가 지워집니다. 바꿀까요?`)) return;
+    if (lost > 0 && !window.confirm(i18n.t("admin:seasons.subject.lostConfirm", { n: lost }))) return;
     try {
       const { season } = await SeasonAPI.USeasonSubjects({
         params: { _id: props._id },
@@ -123,11 +124,11 @@ const Subjects = (props: Props) => {
             marginTop: "24px",
           }}
         >
-          파일로 일괄 수정
+          {i18n.t("admin:seasons.subject.bulkByFile")}
         </Button>
 
         <div className={style.title} style={{ marginTop: "24px" }}>
-          헤더 수정하기
+          {i18n.t("admin:seasons.subject.editHeader")}
         </div>
 
         <div className={style.row}>
@@ -137,7 +138,7 @@ const Subjects = (props: Props) => {
               subjectLabelRef.current = e.target.value;
             }}
             appearence={"flat"}
-            placeholder="ex) 교과/과목"
+            placeholder={i18n.t("admin:seasons.subject.headerPh")}
             onKeyDown={(e: any) => {
               if (e.key === "Enter" && subjectLabelRef.current !== "") {
                 updateSubjectLabels();
@@ -157,7 +158,7 @@ const Subjects = (props: Props) => {
               boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
             }}
           >
-            수정
+            {i18n.t("admin:c.edit")}
           </Button>
         </div>
 
@@ -189,7 +190,7 @@ const Subjects = (props: Props) => {
             }}
             header={[
               {
-                text: "순서",
+                text: i18n.t("admin:schools.order"),
                 fontSize: "12px",
                 fontWeight: "600",
                 type: "rowOrder",
@@ -198,7 +199,7 @@ const Subjects = (props: Props) => {
               },
               ...subjectDataHeader,
               {
-                text: "수정",
+                text: i18n.t("admin:c.edit"),
                 type: "rowEdit",
                 fontSize: "12px",
                 fontWeight: "600",

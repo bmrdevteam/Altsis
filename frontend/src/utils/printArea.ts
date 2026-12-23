@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /** body에 붙어 인쇄 시 이 영역만 보이도록 격리 */
 const PRINT_BODY_CLASS = "altsis-printing";
 
@@ -36,7 +37,7 @@ export function printArea(
   options?: PrintAreaOptions
 ): void {
   if (!root) {
-    window.alert("인쇄할 내용이 없습니다.");
+    window.alert(i18n.t("common:util.nothingToPrint"));
     options?.onComplete?.();
     return;
   }

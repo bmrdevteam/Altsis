@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { periodBackwards, PERIOD_BACKWARDS_MESSAGE } from "utils/seasonPeriod";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
@@ -35,6 +36,9 @@ import style from "style/pages/admin/schools.module.scss";
 import _ from "lodash";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
+
+/** 아직 정하지 않은 양식의 이름(사전 키). 글은 물어볼 때 찾는다. */
+type TMissingForm = "admin:forms.type.timetable" | "admin:forms.type.syllabus" | "admin:seasons.form.evaluation";
 
 type Props = {
   _id: string;
@@ -52,7 +56,7 @@ function Basic(props: Props) {
   /* document fields */
   const [isActivated, setIsActivated] = useState<boolean>();
   const [isActivatedFirst, setIsActivatedFirst] = useState<boolean>();
-  const [undefinedForms, setUndefinedForms] = useState<string[]>([]);
+  const [undefinedForms, setUndefinedForms] = useState<TMissingForm[]>([]);
   const [year, setYear] = useState<string>("");
   const [term, setTerm] = useState<string>("");
   const [period, setPeriod] = useState<{ start: string; end: string }>({
@@ -87,10 +91,10 @@ function Basic(props: Props) {
         .then(({ season }) => {
           setSeasonData(season);
           if (!season.isActivatedFirst) {
-            const undefinedForms = [];
-            if (!season.formTimetable) undefinedForms.push("시간표");
-            if (!season.formSyllabus) undefinedForms.push("강의계획서");
-            if (season.formEvaluation.length === 0) undefinedForms.push("평가");
+            const undefinedForms: TMissingForm[] = [];
+            if (!season.formTimetable) undefinedForms.push("admin:forms.type.timetable" as const);
+            if (!season.formSyllabus) undefinedForms.push("admin:forms.type.syllabus" as const);
+            if (season.formEvaluation.length === 0) undefinedForms.push("admin:seasons.form.evaluation" as const);
             setUndefinedForms(undefinedForms);
           }
         })
@@ -107,7 +111,7 @@ function Basic(props: Props) {
             <Input
               style={{ maxHeight: "30px" }}
               type="text"
-              label="학년도"
+              label={i18n.t("admin:seasons.year")}
               appearence="flat"
               value={year ?? ""}
               onChange={(e: any) => {
@@ -117,7 +121,7 @@ function Basic(props: Props) {
             <Input
               style={{ maxHeight: "30px" }}
               type="text"
-              label="학기명"
+              label={i18n.t("admin:seasons.termName")}
               appearence="flat"
               value={term ?? ""}
               onChange={(e: any) => {
@@ -134,7 +138,7 @@ function Basic(props: Props) {
               }}
               onClick={() => {
                 if (
-                  window.confirm("학년도와 학기명을 수정하시겠습니까?") !== true
+                  window.confirm(i18n.t("admin:seasons.basic.renameConfirm")) !== true
                 ) {
                   return;
                 }
@@ -155,14 +159,14 @@ function Basic(props: Props) {
                   });
               }}
             >
-              수정
+              {i18n.t("admin:c.edit")}
             </Button>
           </div>
           <div className={style.row} style={{ marginTop: "24px" }}>
             <Input
               style={{ maxHeight: "30px" }}
               type="date"
-              label="학기 시작"
+              label={i18n.t("admin:seasons.start")}
               appearence="flat"
               defaultValue={period.start}
               onChange={(e: any) => {
@@ -173,7 +177,7 @@ function Basic(props: Props) {
               style={{ maxHeight: "30px" }}
               type="date"
               appearence="flat"
-              label="학기 끝"
+              label={i18n.t("admin:seasons.basic.end")}
               defaultValue={period.end}
               onChange={(e: any) => {
                 setPeriod({ start: period.start, end: e.target.value });
@@ -206,16 +210,16 @@ function Basic(props: Props) {
                   });
               }}
             >
-              수정
+              {i18n.t("admin:c.edit")}
             </Button>
           </div>
           <div className={style.row} style={{ marginTop: "24px" }}>
             <Input
               style={{ maxHeight: "30px" }}
               type="number"
-              label="최소 신청 학점"
+              label={i18n.t("admin:seasons.basic.minCredit")}
               appearence="flat"
-              placeholder="제한 없음"
+              placeholder={i18n.t("admin:seasons.basic.noLimit")}
               value={minCredit ?? ""}
               onChange={(e: any) => {
                 setMinCredit(e.target.value);
@@ -224,9 +228,9 @@ function Basic(props: Props) {
             <Input
               style={{ maxHeight: "30px" }}
               type="number"
-              label="최대 신청 학점"
+              label={i18n.t("admin:seasons.basic.maxCredit")}
               appearence="flat"
-              placeholder="제한 없음"
+              placeholder={i18n.t("admin:seasons.basic.noLimit")}
               value={maxCredit ?? ""}
               onChange={(e: any) => {
                 setMaxCredit(e.target.value);
@@ -251,7 +255,7 @@ function Basic(props: Props) {
                   !Number.isInteger(parsedMax) ||
                   parsedMax < 0
                 ) {
-                  alert("학점은 0 이상의 정수로 입력해주세요.");
+                  alert(i18n.t("admin:seasons.basic.creditInt"));
                   resetCredits(); // 저장하지 않은 값을 칸에 남기지 않는다(#2563)
                   return;
                 }
@@ -260,7 +264,7 @@ function Basic(props: Props) {
                   parsedMin !== 0 &&
                   parsedMin > parsedMax
                 ) {
-                  alert("최소 학점은 최대 학점보다 클 수 없습니다.");
+                  alert(i18n.t("admin:seasons.basic.creditOrder"));
                   resetCredits(); // 저장하지 않은 값을 칸에 남기지 않는다(#2563)
                   return;
                 }
@@ -281,7 +285,7 @@ function Basic(props: Props) {
                   });
               }}
             >
-              수정
+              {i18n.t("admin:c.edit")}
             </Button>
           </div>
           {!isActivated ? (
@@ -297,13 +301,10 @@ function Basic(props: Props) {
                   if (
                     undefinedForms.length === 0
                       ? window.confirm(
-                          "정말 활성화하시겠습니까? 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다."
+                          i18n.t("admin:seasons.basic.activateWarn")
                         )
                       : window.confirm(
-                          `정말 활성화하시겠습니까? 양식(${_.join(
-                            undefinedForms,
-                            ", "
-                          )})이 설정되지 않은 상태입니다. 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.`
+                          i18n.t("admin:seasons.basic.activateMissing", { forms: undefinedForms.map((key) => i18n.t(key)).join(", ") })
                         )
                   ) {
                     SeasonAPI.UActivateSeason({ params: { _id: props._id } })
@@ -317,7 +318,7 @@ function Basic(props: Props) {
                       });
                   }
                 } else {
-                  if (window.confirm("정말 활성화하시겠습니까?") === true) {
+                  if (window.confirm(i18n.t("admin:seasons.basic.activateConfirm")) === true) {
                     SeasonAPI.UActivateSeason({ params: { _id: props._id } })
                       .then(({ season }) => {
                         alert(SUCCESS_MESSAGE);
@@ -331,7 +332,7 @@ function Basic(props: Props) {
                 }
               }}
             >
-              {"활성화"}
+              {i18n.t("admin:seasons.activate")}
             </Button>
           ) : (
             <Button
@@ -342,7 +343,7 @@ function Basic(props: Props) {
                 marginTop: "24px",
               }}
               onClick={() => {
-                if (window.confirm("정말 비활성화하시겠습니까?") === true) {
+                if (window.confirm(i18n.t("admin:seasons.basic.deactivateConfirm")) === true) {
                   SeasonAPI.UInactivateSeason({ params: { _id: props._id } })
                     .then(({ season }) => {
                       alert(SUCCESS_MESSAGE);
@@ -355,7 +356,7 @@ function Basic(props: Props) {
                 }
               }}
             >
-              {"비활성화"}
+              {i18n.t("admin:seasons.deactivate")}
             </Button>
           )}
         </div>

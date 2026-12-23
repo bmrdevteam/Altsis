@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2 from "hooks/useAPIv2";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -43,7 +44,7 @@ const Academy = (props: Props) => {
   const onClickRemoveHandler = async () => {
     if (
       !window.confirm(
-        "정말 삭제하시겠습니까? DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다."
+        i18n.t("owner:remove.confirm")
       )
     )
       return;
@@ -73,18 +74,14 @@ const Academy = (props: Props) => {
         <Callout
           type={"warning"}
           showIcon
-          title={"아카데미 삭제"}
+          title={i18n.t("owner:remove.title")}
           child={
             <ul>
               <li>
-                {
-                  "'아카데미' 탭에서 아카데미를 비활성화한 후 '삭제' 버튼을 클릭합니다."
-                }
+                {i18n.t("owner:remove.step1")}
               </li>
               <li>
-                {
-                  "아카데미 DB의 모든 데이터가 삭제되며 이 작업은 되돌릴 수 없습니다."
-                }
+                {i18n.t("owner:remove.step2")}
               </li>
             </ul>
           }
@@ -100,7 +97,7 @@ const Academy = (props: Props) => {
             }}
             onClick={onClickRemoveHandler}
           >
-            {"삭제"}
+            {i18n.t("owner:action.delete")}
           </Button>
         )}
       </div>

@@ -28,6 +28,7 @@
  */
 
 // components
+import i18n from "i18n";
 import Callout from "components/callout/Callout";
 import Popup from "components/popup/Popup";
 import Table from "components/tableV2/Table";
@@ -62,7 +63,7 @@ const Index = (props: Props) => {
   return (
     <Popup
       style={{ maxWidth: "600px", width: "100%" }}
-      title={`강의계획서 양식 선택`}
+      title={i18n.t("admin:seasons.forms.pickSyllabus")}
       setState={props.setPopupActive}
       closeBtn
       contentScroll
@@ -70,9 +71,9 @@ const Index = (props: Props) => {
       <div style={{ marginBottom: "24px" }}>
         <Callout
           type="warning"
-          title="주의사항"
+          title={i18n.t("admin:seasons.forms.caution")}
           showIcon
-          description="학기에 양식을 등록한 후 원본 양식이 수정되는 경우 학기 양식에는 반영되지 않습니다. 강의계획서 데이터가 입력되기 전에는 양식을 다시 선택할 수 있습니다."
+          description={i18n.t("admin:seasons.forms.syllabusCaution")}
         />
       </div>
 
@@ -81,7 +82,7 @@ const Index = (props: Props) => {
         data={forms}
         header={[
           {
-            text: "선택",
+            text: i18n.t("admin:c.select"),
             key: "select",
             type: "button",
             onClick: (e: any) => {
@@ -107,10 +108,10 @@ const Index = (props: Props) => {
               round: true,
             },
           },
-          { text: "제목", key: "title", type: "text" },
+          { text: i18n.t("admin:c.title"), key: "title", type: "text" },
 
           {
-            text: "자세히",
+            text: i18n.t("admin:c.detail"),
             key: "select",
             type: "button",
             onClick: (e: any) => {

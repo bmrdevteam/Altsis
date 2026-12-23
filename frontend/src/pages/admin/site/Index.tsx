@@ -1,3 +1,5 @@
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "components/button/Button";
 import Loading from "components/loading/Loading";
@@ -148,8 +150,8 @@ const SiteAdmin = () => {
   const onTogglePublish = async () => {
     const next = !published;
     const msg = next
-      ? "사이트를 외부에 공개하시겠습니까?"
-      : "사이트 공개를 중단하시겠습니까?";
+      ? i18n.t("admin:site.confirmPublish")
+      : i18n.t("admin:site.confirmUnpublish");
     if (!window.confirm(msg)) return;
     try {
       const result = await SiteAPI.USitePublished({
@@ -166,14 +168,14 @@ const SiteAdmin = () => {
   const onCopyUrl = async () => {
     try {
       await navigator.clipboard.writeText(publicUrl);
-      alert("공개 URL이 복사되었습니다.");
+      alert(i18n.t("admin:site.urlCopied"));
     } catch {
-      window.prompt("URL을 복사하세요:", publicUrl);
+      window.prompt(i18n.t("admin:site.copyUrl"), publicUrl);
     }
   };
 
   const onMkdir = async () => {
-    const name = window.prompt("새 폴더 이름");
+    const name = window.prompt(i18n.t("admin:site.newFolder"));
     if (!name) return;
     const path = joinSitePath(prefix, name.trim());
     try {
@@ -214,7 +216,7 @@ const SiteAdmin = () => {
     if (!file) return;
     if (
       !window.confirm(
-        "ZIP을 가져오면 같은 경로의 기존 파일을 덮어씁니다. 계속할까요?"
+        i18n.t("admin:site.zipConfirm")
       )
     ) {
       if (zipInput.current) zipInput.current.value = "";
@@ -228,7 +230,7 @@ const SiteAdmin = () => {
         data: form,
       });
       await loadListing("");
-      alert(`${result.imported || 0}개 파일을 가져왔습니다.`);
+      alert(i18n.t("admin:site.imported", { n: result.imported || 0 }));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -238,10 +240,10 @@ const SiteAdmin = () => {
 
   const onRename = async (entry: SiteEntry) => {
     if (entry.type !== "file") {
-      alert("폴더 이름 변경은 지원하지 않습니다. 파일을 사용해 주세요.");
+      alert(i18n.t("admin:site.noFolderRename"));
       return;
     }
-    const nextName = window.prompt("새 파일 이름", entry.name);
+    const nextName = window.prompt(i18n.t("admin:site.newFileName"), entry.name);
     if (!nextName || nextName === entry.name) return;
     const parent = entry.path.includes("/")
       ? entry.path.slice(0, entry.path.lastIndexOf("/"))
@@ -264,8 +266,8 @@ const SiteAdmin = () => {
   const onDelete = async (entry: SiteEntry) => {
     const label =
       entry.type === "folder"
-        ? `폴더 "${entry.name}"와 하위 파일을 삭제할까요?`
-        : `파일 "${entry.name}"을(를) 삭제할까요?`;
+        ? i18n.t("admin:site.deleteFolder", { name: entry.name })
+        : i18n.t("admin:site.deleteFile", { name: entry.name });
     if (!window.confirm(label)) return;
     try {
       await SiteAPI.DSiteFiles({
@@ -288,10 +290,10 @@ const SiteAdmin = () => {
 
   const openEditor = async (path: string) => {
     if (!isSiteTextEditable(path)) {
-      alert("이 파일 형식은 인라인 편집을 지원하지 않습니다.");
+      alert(i18n.t("admin:site.noInline"));
       return;
     }
-    if (editorDirty && !window.confirm("저장하지 않은 변경이 있습니다. 닫을까요?")) {
+    if (editorDirty && !window.confirm(i18n.t("admin:site.closeDirty"))) {
       return;
     }
     try {
@@ -333,10 +335,9 @@ const SiteAdmin = () => {
   if (forbidden || !featureEnabled) {
     return (
       <div className={style.section}>
-        <div className={style.title}>공개 웹사이트</div>
+        <div className={style.title}>{i18n.t("admin:site.title")}</div>
         <div className={style.disabledMsg}>
-          공개 웹사이트 기능이 활성화되지 않았습니다. 소유자에게 권한을
-          요청하세요.
+          {i18n.t("admin:site.disabled")}
         </div>
       </div>
     );
@@ -346,9 +347,9 @@ const SiteAdmin = () => {
     <div className={style.section}>
       <div className={style.header}>
         <div className={style.titleBlock}>
-          <div className={style.title}>공개 웹사이트</div>
+          <div className={style.title}>{i18n.t("admin:site.title")}</div>
           <p className={style.hint}>
-            정적 HTML/CSS/JS 사이트를 관리하고 외부에 공개합니다.
+            {i18n.t("admin:site.intro")}
           </p>
         </div>
         <div className={style.actions}>
@@ -357,15 +358,15 @@ const SiteAdmin = () => {
               published ? style.statusOn : style.statusOff
             }`}
           >
-            {published ? "게시 중" : "비공개"}
+            {published ? i18n.t("admin:site.live") : i18n.t("admin:site.private")}
           </span>
           {published ? (
             <Button type="ghost" style={btnBase} onClick={onTogglePublish}>
-              게시 중단
+              {i18n.t("admin:site.unpublish")}
             </Button>
           ) : (
             <Button style={btnBase} onClick={onTogglePublish}>
-              게시하기
+              {i18n.t("admin:site.publish")}
             </Button>
           )}
           <Button
@@ -375,16 +376,16 @@ const SiteAdmin = () => {
               window.open(published ? publicUrl : previewUrl, "_blank")
             }
           >
-            {published ? "공개 페이지" : "미리보기"}
+            {published ? i18n.t("admin:site.publicPage") : i18n.t("admin:site.preview")}
           </Button>
         </div>
       </div>
 
       <div className={style.publicUrl}>
-        <span className={style.publicUrlLabel}>공개 URL</span>
+        <span className={style.publicUrlLabel}>{i18n.t("admin:site.publicUrl")}</span>
         <span className={style.publicUrlValue}>{publicUrl}</span>
         <Button type="ghost" style={btnSm} onClick={onCopyUrl}>
-          복사
+          {i18n.t("admin:site.copy")}
         </Button>
       </div>
 
@@ -435,10 +436,10 @@ const SiteAdmin = () => {
             </div>
             <div className={style.toolbarActions}>
               <Button type="ghost" style={btnSm} onClick={onMkdir}>
-                + 폴더
+                {i18n.t("admin:site.addFolder")}
               </Button>
               <Button style={btnSm} onClick={() => uploadInput.current?.click()}>
-                업로드
+                {i18n.t("admin:site.upload")}
               </Button>
               <Button
                 type="ghost"
@@ -456,38 +457,35 @@ const SiteAdmin = () => {
                 <div className={style.emptyIcon}>
                   <Svg type="code" width="24px" height="24px" />
                 </div>
-                <div className={style.emptyTitle}>아직 파일이 없습니다</div>
+                <div className={style.emptyTitle}>{i18n.t("admin:site.empty")}</div>
                 <p className={style.emptyText}>
-                  파일을 업로드하거나 ZIP으로 가져오세요. 공개 진입점은{" "}
-                  <code>index.html</code> 입니다.
+                  <Trans i18n={i18n} ns="admin" i18nKey="site.emptyText" components={{ c: <code /> }} />
                 </p>
                 <div className={style.emptyActions}>
                   <Button
                     style={btnBase}
                     onClick={() => uploadInput.current?.click()}
                   >
-                    파일 업로드
+                    {i18n.t("admin:site.uploadFiles")}
                   </Button>
                   <Button
                     type="ghost"
                     style={btnBase}
                     onClick={() => zipInput.current?.click()}
                   >
-                    ZIP 가져오기
+                    {i18n.t("admin:site.importZip")}
                   </Button>
                 </div>
                 <p className={style.pathHint}>
-                  자산은{" "}
-                  <code>/api/sites/{academyId}/public/</code> 기준 상대
-                  경로로 연결하세요. 예: <code>css/style.css</code>
+                  <Trans i18n={i18n} ns="admin" i18nKey="site.pathHint" values={{ academyId }} components={{ c: <code /> }} />
                 </p>
               </div>
             ) : (
               <table className={style.table}>
                 <thead>
                   <tr>
-                    <th>이름</th>
-                    <th>크기</th>
+                    <th>{i18n.t("admin:c.name")}</th>
+                    <th>{i18n.t("admin:site.size")}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -523,7 +521,7 @@ const SiteAdmin = () => {
                             onClick={() => onDelete(folder)}
                             style={btnSm}
                           >
-                            삭제
+                            {i18n.t("admin:c.delete")}
                           </Button>
                         </div>
                       </td>
@@ -558,14 +556,14 @@ const SiteAdmin = () => {
                             onClick={() => onRename(file)}
                             style={btnSm}
                           >
-                            이름변경
+                            {i18n.t("admin:site.rename")}
                           </Button>
                           <Button
                             type="ghost"
                             onClick={() => onDelete(file)}
                             style={btnSm}
                           >
-                            삭제
+                            {i18n.t("admin:c.delete")}
                           </Button>
                         </div>
                       </td>
@@ -586,10 +584,10 @@ const SiteAdmin = () => {
                     <div className={style.editorPath}>{editorPath}</div>
                     <div className={style.editorMeta}>
                       <span className={style.editorHint}>
-                        상대 경로로 자산 링크
+                        {i18n.t("admin:site.relHint")}
                       </span>
                       {editorDirty && (
-                        <span className={style.dirtyBadge}>수정됨</span>
+                        <span className={style.dirtyBadge}>{i18n.t("admin:site.dirty")}</span>
                       )}
                     </div>
                   </div>
@@ -599,7 +597,7 @@ const SiteAdmin = () => {
                       disabled={saving || !editorDirty}
                       onClick={saveEditor}
                     >
-                      저장
+                      {i18n.t("admin:site.save")}
                     </Button>
                     <Button
                       type="ghost"
@@ -607,7 +605,7 @@ const SiteAdmin = () => {
                       onClick={() => {
                         if (
                           editorDirty &&
-                          !window.confirm("저장하지 않은 변경을 버릴까요?")
+                          !window.confirm(i18n.t("admin:site.discard"))
                         )
                           return;
                         setEditorPath(null);
@@ -615,7 +613,7 @@ const SiteAdmin = () => {
                         setEditorDirty(false);
                       }}
                     >
-                      닫기
+                      {i18n.t("admin:site.close")}
                     </Button>
                   </div>
                 </div>
@@ -630,7 +628,7 @@ const SiteAdmin = () => {
                     }}
                   />
                   <p className={style.pathHint}>
-                    예: <code>&lt;link rel=&quot;stylesheet&quot; href=&quot;css/style.css&quot;&gt;</code>
+                    {i18n.t("admin:site.eg")} <code>&lt;link rel=&quot;stylesheet&quot; href=&quot;css/style.css&quot;&gt;</code>
                   </p>
                 </div>
               </div>
@@ -639,10 +637,9 @@ const SiteAdmin = () => {
                 <div className={style.emptyIcon}>
                   <Svg type="code" width="24px" height="24px" />
                 </div>
-                <div className={style.emptyTitle}>파일 편집</div>
+                <div className={style.emptyTitle}>{i18n.t("admin:site.editTitle")}</div>
                 <p className={style.emptyText}>
-                  HTML/CSS/JS 등 텍스트 파일을 선택하면 여기서 편집할 수
-                  있습니다.
+                  {i18n.t("admin:site.editText")}
                 </p>
               </div>
             )}

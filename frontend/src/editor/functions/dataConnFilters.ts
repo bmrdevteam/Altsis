@@ -1,3 +1,4 @@
+import type { EditorKey } from "components/markdown/editorKey";
 import { FilterConfig } from "../types";
 import { TSchool } from "types/schools";
 
@@ -5,13 +6,13 @@ export type FilterOperator = FilterConfig["operator"];
 
 export const FILTER_OPERATOR_OPTIONS: {
   value: FilterOperator;
-  label: string;
+  label: EditorKey;
   needsValue: boolean;
 }[] = [
-  { value: "===", label: "같음", needsValue: true },
-  { value: "!==", label: "다름", needsValue: true },
-  { value: "empty", label: "비어 있음", needsValue: false },
-  { value: "notEmpty", label: "비어 있지 않음", needsValue: false },
+  { value: "===", label: "editor:filter.eq", needsValue: true },
+  { value: "!==", label: "editor:filter.ne", needsValue: true },
+  { value: "empty", label: "editor:filter.empty", needsValue: false },
+  { value: "notEmpty", label: "editor:filter.notEmpty", needsValue: false },
 ];
 
 export function operatorNeedsValue(operator: string | undefined): boolean {

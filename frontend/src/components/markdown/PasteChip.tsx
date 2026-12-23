@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { getPasteRange } from "./extensions/pasteOptions";
@@ -60,7 +61,7 @@ const PasteChip = ({ editor }: Props) => {
       className={style.pasteChip}
       style={position}
       role="group"
-      aria-label="붙여넣기 방식"
+      aria-label={i18n.t("editor:paste.aria")}
       // 단추를 눌러도 편집기의 커서와 선택이 그대로 있게 한다.
       onMouseDown={(event) => event.preventDefault()}
     >
@@ -70,7 +71,7 @@ const PasteChip = ({ editor }: Props) => {
         aria-pressed="true"
         onClick={() => editor.commands.dismissPasteOptions()}
       >
-        서식 유지
+        {i18n.t("editor:paste.keep")}
       </button>
       <button
         type="button"
@@ -78,7 +79,7 @@ const PasteChip = ({ editor }: Props) => {
         aria-pressed="false"
         onClick={() => editor.chain().pasteMatchDocument().focus().run()}
       >
-        문서에 맞춤
+        {i18n.t("editor:paste.match")}
       </button>
       <button
         type="button"
@@ -86,7 +87,7 @@ const PasteChip = ({ editor }: Props) => {
         aria-pressed="false"
         onClick={() => editor.chain().pasteAsPlainText().focus().run()}
       >
-        글자만
+        {i18n.t("editor:paste.plain")}
       </button>
     </div>
   );

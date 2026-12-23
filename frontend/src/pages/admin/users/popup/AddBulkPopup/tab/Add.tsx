@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import React, { useState, useEffect } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
@@ -98,7 +99,7 @@ function Add(props: Props) {
           userId: props.userListRef.current[i].userId,
           message:
             MESSAGE.get(err.response?.data?.message ?? "") ??
-            "알 수 없는 에러가 발생했습니다",
+            i18n.t("admin:c.unknownError"),
         });
       } finally {
         setRatio((i + 1) / props.userListRef.current.length);
@@ -124,7 +125,7 @@ function Add(props: Props) {
             <Callout
               type="error"
               showIcon
-              title={`수정이 필요한 항목이 ${props.invalidUserCntRef.current}개 있습니다`}
+              title={i18n.t("admin:users.bulk.needFix", { n: props.invalidUserCntRef.current })}
             />
           )}
         </div>
@@ -141,7 +142,7 @@ function Add(props: Props) {
               marginTop: "24px",
             }}
           >
-            생성
+            {i18n.t("admin:c.create")}
           </Button>
         </div>
       </div>
@@ -149,7 +150,7 @@ function Add(props: Props) {
         <Popup
           setState={() => {}}
           style={{ maxWidth: "640px", width: "100%" }}
-          title="사용자 일괄 생성"
+          title={i18n.t("admin:users.bulk.title")}
           contentScroll
         >
           <div className={style.popup}>
@@ -158,7 +159,7 @@ function Add(props: Props) {
               <Callout
                 type="error"
                 style={{ whiteSpace: "pre" }}
-                title={"저장되지 않은 항목이 있습니다."}
+                title={i18n.t("admin:c.unsaved")}
                 description={failedUserList
                   .map(({ userId, message }) => `${userId}: ${message}`)
                   .join("\n")}
@@ -179,7 +180,7 @@ function Add(props: Props) {
                     marginTop: "24px",
                   }}
                 >
-                  확인
+                  {i18n.t("admin:c.ok")}
                 </Button>
               </div>
             )}

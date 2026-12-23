@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useRef } from "react";
 import style from "./markdown.module.scss";
 import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
@@ -44,7 +45,7 @@ const FontFamilyDropdown = ({ currentFamily, onSelect, onClose }: Props) => {
               onClose();
             }}
           >
-            {opt.label}
+            {i18n.t(opt.label)}
           </button>
         );
       })}

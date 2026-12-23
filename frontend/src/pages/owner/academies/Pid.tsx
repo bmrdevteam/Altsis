@@ -27,6 +27,9 @@
  *
  */
 
+import { ownerTab } from "./ownerTabs";
+import i18n from "i18n";
+import { Trans } from "react-i18next";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -68,15 +71,14 @@ const CannotFindAcademy = ({ schoolId }: { schoolId?: string }) => {
       }}
     >
       <div style={{ textAlign: "center" }}>
-        아카데미<strong>{schoolId}</strong>
-        를 찾을 수 없습니다 <br />
+        <Trans i18n={i18n} ns="owner" i18nKey="notFound.text" values={{ id: schoolId ?? "" }} components={{ b: <strong />, br: <br /> }} />
         <span
           style={{ cursor: "pointer" }}
           onClick={() => {
             navigate("/owner/academies", { replace: true });
           }}
         >
-          아카데미 목록으로 돌아가기
+          {i18n.t("owner:notFound.back")}
         </span>
       </div>
     </div>
@@ -128,46 +130,46 @@ const Academy = (props: Props) => {
         {!isLoading ? (
           <>
             <Tab
-              items={{
-                플랜: (
+              items={[
+                ownerTab("plans", (
                   <PlansTab
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                아카데미: (
+                )),
+                ownerTab("academy", (
                   <BasicInfo
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                학교: <School />,
-                사용자: <User />,
-                채팅: (
+                )),
+                ownerTab("schools", <School />),
+                ownerTab("users", <User />),
+                ownerTab("chat", (
                   <ChatSettings
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                보드: (
+                )),
+                ownerTab("boards", (
                   <BoardSettings
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                웹사이트: (
+                )),
+                ownerTab("site", (
                   <SiteSettings
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                이메일: (
+                )),
+                ownerTab("email", (
                   <EmailSettings
                     academyData={academyData}
                     setAcademyData={setAcademyData}
                   />
-                ),
-                AI: (
+                )),
+                ownerTab("ai", (
                   <AISettings
                     academyData={academyData}
                     setAcademyData={setAcademyData}
@@ -175,13 +177,13 @@ const Academy = (props: Props) => {
                     showKeyEditor={false}
                     showExternalMcp
                   />
-                ),
-                "Alter 감사": (
+                )),
+                ownerTab("alterAudit", (
                   <AlterAudit academyId={academyData.academyId} isOwner />
-                ),
-                백업: <Backup />,
-                삭제: <Remove academyData={academyData} />,
-              }}
+                )),
+                ownerTab("backup", <Backup />),
+                ownerTab("remove", <Remove academyData={academyData} />),
+              ]}
             />
           </>
         ) : (

@@ -2,6 +2,7 @@
  * 출석부 날짜 고르기(D안): ‹ 이전 수업 · [달력 아이콘 날짜] · 다음 수업 ›.
  * 가운데를 누르면 수업 날짜 목록이 열리고, 교사는 그 아래에서 다른 날을 고를 수 있다.
  */
+import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { formatSessionLabel } from "utils/attendance";
 import style from "./attendance.module.scss";
@@ -61,7 +62,7 @@ const AttendanceDateBar = ({
       <button
         type="button"
         className={style.dateStep}
-        aria-label="이전 수업"
+        aria-label={i18n.t("courses:att.prev")}
         disabled={index <= 0}
         onClick={() => onSelect(dates[index - 1])}
       >
@@ -77,13 +78,13 @@ const AttendanceDateBar = ({
           <rect x="3" y="4" width="18" height="17" rx="2" />
           <path d="M3 9h18M8 2v4M16 2v4" />
         </svg>
-        {selectedDate ? formatSessionLabel(selectedDate) : "날짜 고르기"}
-        {selectedDate === today && <span className={style.todayBadge}>오늘</span>}
+        {selectedDate ? formatSessionLabel(selectedDate) : i18n.t("courses:att.pickDate")}
+        {selectedDate === today && <span className={style.todayBadge}>{i18n.t("courses:att.today")}</span>}
       </button>
       <button
         type="button"
         className={style.dateStep}
-        aria-label="다음 수업"
+        aria-label={i18n.t("courses:att.next")}
         disabled={index < 0 || index >= dates.length - 1}
         onClick={() => onSelect(dates[index + 1])}
       >
@@ -95,7 +96,7 @@ const AttendanceDateBar = ({
           <button
             type="button"
             className={style.dateDim}
-            aria-label="닫기"
+            aria-label={i18n.t("courses:c.close")}
             onClick={() => setOpen(false)}
           />
           <div className={style.datePanel} ref={listRef}>
@@ -108,13 +109,13 @@ const AttendanceDateBar = ({
                 onClick={() => pick(date)}
               >
                 {formatSessionLabel(date)}
-                {date === today && <span className={style.todayBadge}>오늘</span>}
+                {date === today && <span className={style.todayBadge}>{i18n.t("courses:att.today")}</span>}
                 {datesWithRecords.has(date) && <span className={style.dot} />}
               </button>
             ))}
             {canAddDate && (
               <label className={style.addDate}>
-                다른 날
+                {i18n.t("courses:att.otherDay")}
                 {/* 키보드로 연도를 쓰는 중에 고르지 않게, Enter나 칸을 벗어날 때 고른다(#2556) */}
                 <input
                   type="date"

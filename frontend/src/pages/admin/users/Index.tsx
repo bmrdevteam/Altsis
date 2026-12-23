@@ -27,6 +27,7 @@
  *
  */
 
+import i18n from "i18n";
 import { useEffect, useState, useRef } from "react";
 
 // style
@@ -116,7 +117,7 @@ const Users = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        <div className={style.title}>사용자</div>
+        <div className={style.title}>{i18n.t("admin:users.title")}</div>
         <div className={style.description}>
               {currentUser !== undefined ? (
                 `${currentUser.academyName} / ${currentUser.academyId}`
@@ -145,7 +146,7 @@ const Users = (props: Props) => {
               type="ghost"
               onClick={() => {
                 if (userSelectRef.current.length === 0) {
-                  alert("선택된 사용자가 없습니다.");
+                  alert(i18n.t("admin:users.noneSelected"));
                 } else {
                   setSchoolBulkPopupActive(true);
                 }
@@ -160,7 +161,7 @@ const Users = (props: Props) => {
               type="ghost"
               onClick={() => {
                 if (userSelectRef.current.length === 0) {
-                  alert("선택된 사용자가 없습니다.");
+                  alert(i18n.t("admin:users.noneSelected"));
                 } else {
                   setRemoveBulkPopupActive(true);
                 }
@@ -220,22 +221,22 @@ const Users = (props: Props) => {
                 width: "48px",
               },
               {
-                text: "등급",
+                text: i18n.t("admin:c.grade"),
                 key: "auth",
                 textAlign: "center",
                 type: "status",
                 fontSize: "12px",
                 fontWeight: "600",
                 status: {
-                  admin: { text: "관리자", color: "red" },
-                  manager: { text: "매니저", color: "violet" },
-                  member: { text: "멤버", color: "gray" },
+                  admin: { text: i18n.t("admin:c.admin"), color: "red" },
+                  manager: { text: i18n.t("admin:c.manager"), color: "violet" },
+                  member: { text: i18n.t("admin:c.member"), color: "gray" },
                 },
                 width: "100px",
               },
               activeStatusColumn(),
               {
-                text: "이름",
+                text: i18n.t("admin:c.name"),
                 key: "userName",
                 type: "text",
                 textAlign: "center",
@@ -247,26 +248,26 @@ const Users = (props: Props) => {
                 textAlign: "center",
               },
               {
-                text: "이메일",
+                text: i18n.t("admin:c.email"),
                 key: "email",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "전화번호",
+                text: i18n.t("admin:c.tel"),
                 key: "tel",
                 type: "text",
                 textAlign: "center",
               },
               {
-                text: "학교",
+                text: i18n.t("admin:c.school"),
                 key: "schoolsText",
                 textAlign: "center",
                 type: "text",
                 whiteSpace: "pre",
               },
               {
-                text: "자세히",
+                text: i18n.t("admin:c.detail"),
                 type: "button",
                 onClick: (e: any) => {
                   // 필터로 행 순서가 바뀌므로 _id로 찾는다.
@@ -301,7 +302,7 @@ const Users = (props: Props) => {
           setState={setAddSelectPopupActive}
           style={{ maxWidth: "480px", width: "100%" }}
           closeBtn
-          title="사용자 생성"
+          title={i18n.t("admin:users.createTitle")}
           contentScroll
         >
           <div className={style.popup}>
@@ -318,7 +319,7 @@ const Users = (props: Props) => {
                 marginTop: "24px",
               }}
             >
-              + 단일 사용자 생성
+              {i18n.t("admin:users.createOne")}
             </Button>
             <Button
               type={"ghost"}
@@ -333,7 +334,7 @@ const Users = (props: Props) => {
                 marginTop: "24px",
               }}
             >
-              + 사용자 일괄 생성
+              {i18n.t("admin:users.createBulk")}
             </Button>
           </div>
         </Popup>

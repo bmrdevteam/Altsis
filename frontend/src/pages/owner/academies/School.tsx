@@ -27,6 +27,7 @@
  *
  */
 
+import { ownerTab } from "./ownerTabs";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -81,7 +82,7 @@ const School = (props: Props) => {
           <div style={{ flex: "1 1 0" }}>
             <div
               className={style.title}
-              onClick={() => navigate(`/owner/academies/${academyId}#학교`)}
+              onClick={() => navigate(`/owner/academies/${academyId}#schools`)}
             >
               {`${academyId} / ${schoolData?.schoolName}(${schoolData?.schoolId})`}
             </div>
@@ -91,10 +92,7 @@ const School = (props: Props) => {
         {!isLoading ? (
           <>
             <Tab
-              items={{
-                학기: <Season />,
-                사용자: <User />,
-              }}
+              items={[ownerTab("seasons", <Season />), ownerTab("users", <User />)]}
             />
           </>
         ) : (

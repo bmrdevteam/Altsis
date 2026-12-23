@@ -6,13 +6,8 @@ import { TSeasonRegistration } from "types/seasons";
 
 export type RegistrationView = "all" | "student" | "teacher" | "parent" | "cleanup";
 
-export const REGISTRATION_VIEWS: { value: RegistrationView; text: string }[] = [
-  { value: "all", text: "전체" },
-  { value: "student", text: "학생" },
-  { value: "teacher", text: "선생님" },
-  { value: "parent", text: "학부모" },
-  { value: "cleanup", text: "정리 대상" },
-];
+/** 보기 단추. 이름은 사전(admin:seasons.reg.view.<value>)에서 그릴 때 찾는다. */
+export const REGISTRATION_VIEWS: RegistrationView[] = ["all", "student", "teacher", "parent", "cleanup"];
 
 /** 학부모(user _id) → 이 학기에 연결된 자녀 등록 */
 export const childrenByParent = (

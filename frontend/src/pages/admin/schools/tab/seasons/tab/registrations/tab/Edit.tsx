@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import i18n from "i18n";
 import { useState } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
@@ -140,7 +141,7 @@ function Basic(props: Props) {
               });
           }}
         >
-          수정
+          {i18n.t("admin:c.edit")}
         </Button>
       }
     >
@@ -155,13 +156,13 @@ function Basic(props: Props) {
         <div className={style.row}>
           <Select
             options={[
-              { text: "학생", value: "student" },
-              { text: "선생님", value: "teacher" },
-              { text: "학부모", value: "parent" },
+              { text: i18n.t("admin:goals.student"), value: "student" },
+              { text: i18n.t("admin:ai.teacher"), value: "teacher" },
+              { text: i18n.t("admin:c.parent"), value: "parent" },
             ]}
             defaultSelectedValue={role}
             appearence="flat"
-            label="역할"
+            label={i18n.t("admin:ai.role")}
             required
             onChange={(e: any) => {
               setRole(e);
@@ -173,7 +174,7 @@ function Basic(props: Props) {
           <Input
             defaultValue={grade}
             appearence="flat"
-            label="학년"
+            label={i18n.t("admin:seasons.reg.grade")}
             onChange={(e: any) => {
               setGrade(e.target.value);
             }}
@@ -184,7 +185,7 @@ function Basic(props: Props) {
           <Input
             defaultValue={group}
             appearence="flat"
-            label="그룹"
+            label={i18n.t("admin:seasons.reg.group")}
             onChange={(e: any) => {
               setGroup(e.target.value);
             }}
@@ -204,7 +205,7 @@ function Basic(props: Props) {
               teacherName,
             })}
             appearence="flat"
-            label="담임 선생님"
+            label={i18n.t("admin:seasons.reg.teacherLong")}
             onChange={(e: any) => {
               const {
                 teacher: _teacher,
@@ -231,7 +232,7 @@ function Basic(props: Props) {
               teacherName: subTeacherName,
             })}
             appearence="flat"
-            label="부담임 선생님"
+            label={i18n.t("admin:seasons.reg.subTeacherLong")}
             onChange={(e: any) => {
               const {
                 teacher: _teacher,

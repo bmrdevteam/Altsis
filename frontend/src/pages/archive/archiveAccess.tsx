@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TSchool } from "types/schools";
 import style from "style/pages/archive.module.scss";
 
@@ -28,12 +29,12 @@ export const archiveAccess = ({
     if (school?.deletedFormArchive?.some((item) => item.label === label)) {
       return {
         kind: "trashed",
-        message: `기록 양식 「${label}」은(는) 휴지통에 있습니다. 학교 관리 「기록」 탭의 휴지통에서 복원하거나 완전히 삭제할 수 있습니다.`,
+        message: i18n.t("pages:archive.access.trashed", { label }),
       };
     }
     return {
       kind: "missing",
-      message: `기록 양식 「${label}」을(를) 찾지 못했습니다. 학교 관리 「기록」 탭에서 이름을 확인해 주세요.`,
+      message: i18n.t("pages:archive.access.missing", { label }),
     };
   }
   const managerOk = isManager && form.authManager === "viewAndEdit";
@@ -41,7 +42,7 @@ export const archiveAccess = ({
     isTeacher && !!form.authTeacher && form.authTeacher !== "undefined";
   return managerOk || teacherOk
     ? { kind: "ok" }
-    : { kind: "denied", message: "접근 권한이 없습니다." };
+    : { kind: "denied", message: i18n.t("pages:archive.access.denied") };
 };
 
 /** 휴지통으로 옮긴 양식을 연 화면: 경고·이동 없이 제목과 안내만 보인다(#1379). */

@@ -1,3 +1,4 @@
+import i18n from "i18n";
 /**
  * 표 블록의 「반복 시작 행」(#2479). 데이터 연결 창과 문서 그리기가 같은 값을 쓰게 한 곳에서 정한다.
  * 예전에는 값이 없으면 창이 지금 셀의 행을 화면에만 보여 주고, 문서는 숫자 값이 있을 때만 반복해
@@ -36,4 +37,4 @@ export const repeatAfterRowChange = (data: { dataRepeat?: any; table?: any[][] }
 /** 반복 행을 지우려 하면 한 번 묻는다. 지워도 되면 true. */
 export const confirmRemoveRow = (data: { dataRepeat?: any; table?: any[][] } | undefined, row: number) =>
   repeatRowIndex(data?.dataRepeat, data?.table) !== row ||
-  window.confirm("이 행은 데이터를 반복하는 행입니다. 지우면 반복 설정이 풀립니다. 지울까요?");
+  window.confirm(i18n.t("editor:form.confirmRemoveRepeatRow"));

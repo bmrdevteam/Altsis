@@ -6,8 +6,8 @@
  *
  */
 
+import i18n from "i18n";
 import useDatabase from "hooks/useDatabase";
-
 import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
 import {
   TAcademy,
@@ -4871,7 +4871,7 @@ export default function useAPIv2() {
 
     if (!result?.attachment) {
       console.error("[CChatFileUpload] Invalid response:", result);
-      throw new Error("파일 업로드에 실패했습니다.");
+      throw new Error(i18n.t("common:util.uploadFailed"));
     }
 
     return {

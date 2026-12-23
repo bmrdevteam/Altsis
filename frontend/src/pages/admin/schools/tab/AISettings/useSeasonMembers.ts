@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 
@@ -9,7 +10,7 @@ export type TSeasonMember = {
 };
 
 const roleLabel = (role: TSeasonMember["role"]) =>
-  role === "teacher" ? "선생님" : "학생";
+  role === "teacher" ? i18n.t("admin:ai.teacher") : i18n.t("admin:goals.student");
 
 /**
  * AI 권한 예외에 고를 수 있는 사람: 이번 학기에 등록된 선생님·학생 모두(#1198).

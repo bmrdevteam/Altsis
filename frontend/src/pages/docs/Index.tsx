@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import Svg from "assets/svg/Svg";
 import Loading from "components/loading/Loading";
 import Select from "components/select/Select";
@@ -159,7 +160,7 @@ function Docs() {
 
   const issueNow = async () => {
     if (!formData?._id || !rid) return;
-    if (!window.confirm(`${selectedStudentLabel || "이 학생"} · ${formData.title} 발급`)) return;
+    if (!window.confirm(i18n.t("pages:docs.issueConfirm", { student: selectedStudentLabel || i18n.t("pages:docs.thisStudent"), title: formData.title }))) return;
     try {
       await docApi.CDocIssues({ form: formData._id, registrations: [rid], filled: { ...filled.current } });
       setTab("issued");
@@ -170,9 +171,9 @@ function Docs() {
   };
 
   const tabNames: Record<TDocTab, string> = {
-    issued: "발급본",
-    live: "실시간",
-    appr: approvalCount ? `결재 ${approvalCount}` : "결재",
+    issued: i18n.t("pages:docs.tab.issued"),
+    live: i18n.t("pages:docs.tab.live"),
+    appr: approvalCount ? i18n.t("pages:docs.tab.apprN", { n: approvalCount }) : i18n.t("pages:docs.tab.appr"),
   };
   const onPaper = shownTab !== "appr";
   const canRequest = settings.request && !!rid && onPaper && !isParent;
@@ -185,8 +186,8 @@ function Docs() {
     if (shownTab === "appr") {
       return <ApprovalList school={currentSchool.school} paperClassName={style.paper} onCount={setApprovalCount} />;
     }
-    if (printForms.length === 0) return <div className={docStyle.empty}>조회 가능한 문서가 없습니다.</div>;
-    if (!rid) return <div className={docStyle.empty}>학생을 고르세요.</div>;
+    if (printForms.length === 0) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
+    if (!rid) return <div className={docStyle.empty}>{i18n.t("pages:docs.pickStudent")}</div>;
     if (shownTab === "issued") {
       return formData?._id ? (
         <IssueList
@@ -227,10 +228,10 @@ function Docs() {
         {/* 위: 고르기(학생·양식·보기)와 실행 단추. 문서를 내려 읽어도 제자리에 있다. */}
         <div className={style.top}>
           <div className={style.head}>
-            {!onPaper && <b className={style.headTitle}>결재할 신청 {approvalCount}</b>}
+            {!onPaper && <b className={style.headTitle}>{i18n.t("pages:docs.toApprove", { n: approvalCount })}</b>}
             {(staff || isParent) && onPaper && (
               <div className={style.pick}>
-                <span className={style.label}>학생</span>
+                <span className={style.label}>{i18n.t("pages:docs.student")}</span>
                 <StudentPicker
                   students={users}
                   schoolId={currentSchool.schoolId}
@@ -254,7 +255,7 @@ function Docs() {
             )}
             {onPaper && (
               <div className={style.pick}>
-                <span className={style.label}>양식</span>
+                <span className={style.label}>{i18n.t("pages:docs.form")}</span>
                 <div className={style.formPick}>
                   <Select
                     style={{ borderRadius: "4px" }}
@@ -271,7 +272,7 @@ function Docs() {
             {tabs.length > 1 && (
               <div className={style.viewTabs}>
                 <Seg
-                  label="보기"
+                  label={i18n.t("pages:docs.view")}
                   value={shownTab}
                   options={tabs.map(
                     (t) => [t, tabNames[t]] as [TDocTab, string],
@@ -290,7 +291,7 @@ function Docs() {
                 onClick={() => window.print()}
               >
                 <Svg type={"print"} />
-                <span>인쇄</span>
+                <span>{i18n.t("pages:docs.print")}</span>
               </button>
               <button
                 type="button"
@@ -298,7 +299,7 @@ function Docs() {
                 onClick={() => setSelectorPopupActive(true)}
               >
                 <Svg type={"settings"} />
-                <span>문서 관리</span>
+                <span>{i18n.t("pages:docs.manage")}</span>
               </button>
               {canSetUp && (
                 <button
@@ -306,7 +307,7 @@ function Docs() {
                   className={style.actBtn}
                   onClick={() => setIssueSetupOpen(true)}
                 >
-                  발급 설정
+                  {i18n.t("pages:docs.issueSettings")}
                 </button>
               )}
               <span className={style.barSpace} />
@@ -316,7 +317,7 @@ function Docs() {
                   className={`${style.actBtn} ${canIssue ? "" : style.actPrimary}`}
                   onClick={() => setRequestOpen(true)}
                 >
-                  신청
+                  {i18n.t("pages:docs.request")}
                 </button>
               )}
               {canIssue && (
@@ -325,7 +326,7 @@ function Docs() {
                   className={`${style.actBtn} ${style.actPrimary}`}
                   onClick={issueNow}
                 >
-                  발급
+                  {i18n.t("pages:docs.issue")}
                 </button>
               )}
             </div>
