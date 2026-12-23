@@ -106,7 +106,8 @@ const SheetDetailFilterBar = ({
         onClear={onClearKeywordAndFieldFilters}
       />
 
-      <div className={style.sheetFilterChipRow}>
+      {/* 표시 항목·정렬이 없는 보기(결재 보기, #2663)는 줄을 그리지 않는다 */}
+      {(columns.length > 0 || sortSlot) && <div className={style.sheetFilterChipRow}>
         <div
           className={bStyle.filterChipRow}
           role="group"
@@ -159,7 +160,7 @@ const SheetDetailFilterBar = ({
           )}
         </div>
         {sortSlot}
-      </div>
+      </div>}
     </CollapsibleFilterBar>
   );
 };
