@@ -131,4 +131,16 @@ describe("고르는 카드", () => {
     expect(out.ask.options.map((one) => one.label)).toEqual(["Altsis 개발팀"]);
     expect(out.summary).toContain("「나의 보드」");
   });
+
+  test("read_board_posts: 보드를 연 채 보드 이름 없이 읽으면 묻지 않는다(#2628)", async () => {
+    const ctx = {
+      user,
+      academyId: "acad",
+      pageContext: { boardId: DEV._id },
+      userMessage: "제목에 꺾쇠(< >)가 들어간 보드 문서를 찾아 줘. 아무것도 바꾸지 마.",
+      deps: { loadReadableBoards: async () => [{ board: DEV, role: "teacher" }], findPosts: async () => [], countBoardPosts: async () => null },
+    };
+    const out = await readBoardPosts.handler(ctx, { query: "<" });
+    expect(out.ask).toBeUndefined();
+  });
 });

@@ -126,3 +126,8 @@ describe("겹낱말·할 일 말·자료에 없는 말", () => {
     expect(termWeights("학생 기록 어디서 써요", texts).missing).toEqual([]);
   });
 });
+
+test("묻는 낱말 둘이 한 제목에 함께 있으면 그 낱말이 주제 (#2618)", () => {
+  const weights = new Map([["개인", 3.4], ["알림", 2.5], ["설정", 1.6], ["경로", 4.9]]);
+  expect(topicTerms(weights, "알림 설정\n파일 경로\n개인 정보")).toEqual(["알림", "설정"]);
+});

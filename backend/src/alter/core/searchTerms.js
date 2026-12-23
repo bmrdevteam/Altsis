@@ -295,6 +295,13 @@ export const topicTerms = (weights, headings = "") => {
   // 주제가 아니다(2026-12-11: "강의계획서 쓰는 법"의 주제를 "쓰는"으로 잡아 수업 관리 안내를 언급으로만 봄).
   const heads = String(headings || "").toLowerCase();
   if (heads) {
+    // 묻는 낱말 둘 이상이 한 제목에 함께 있으면 그 제목의 낱말이 주제다(#2618: 「개인 알림 설정 메뉴 경로」에서
+    // 드문 「경로」만 주제로 잡아, 「알림 설정」 안내를 지나가는 언급으로 보고 위치를 모른다고 답했다).
+    const together = heads.split("\n").reduce((best, line) => {
+      const inLine = specific.filter(([term]) => line.includes(term));
+      return inLine.length > best.length ? inLine : best;
+    }, []);
+    if (together.length >= 2) return together.map(([term]) => term);
     const named = specific.filter(([term]) => heads.includes(term));
     if (named.length) specific = named;
   }
