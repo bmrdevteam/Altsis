@@ -2,7 +2,10 @@
  * 문자열은 그대로 두고 옆에 문장 종류를 싣는 자리(#2687).
  * Alter 도구·다른 코드가 그 문자열을 그대로 쓰므로 글자는 바꾸지 않고, 종류 표의 글과 같은지만 지킨다.
  */
+import fs from "fs";
+import path from "path";
 import { SENTENCES, sentence, sentenceOf, withFamilyCode } from "../../src/messages/sentences.js";
+import { skipReasonForCode } from "../../src/services/alterScheduleTime.js";
 import { checkPublicHttpsUrl } from "../../src/utils/safeHttp.js";
 import { EXCLUSIVE_FORM_MODES_CODE, validateExclusiveFormModes } from "../../src/services/altForms.js";
 import { exportDocument } from "../../src/routes/documentExportHandler.js";
@@ -96,5 +99,24 @@ describe("라이브러리 글 뽑기 알림", () => {
       extractWarning: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다.",
       extractNotice: { message: "본문이 저장 상한(200000자)을 넘어 앞부분만 저장했습니다.", code: "EXTRACT_TRUNCATED", params: { n: 200000 } },
     });
+  });
+});
+
+describe("예약을 건너뛴 까닭(저장되는 고정 문장)", () => {
+  const front = fs.readFileSync(path.join(__dirname, "../../../frontend/src/pages/settings/tab/routineSkipSummary.ts"), "utf8");
+  const cases = [
+    ["AI_NOT_ENABLED", "", "AI가 꺼져 있어 건너뛰었습니다."],
+    ["AI_NOT_ENABLED_FOR_SEASON", "", "AI가 꺼져 있어 건너뛰었습니다."],
+    ["AI_USAGE_LIMIT_EXCEEDED", "", "오늘 사용량을 초과해 건너뛰었습니다."],
+    ["PERMISSION_DENIED", "", "선생님이 아니어서 건너뛰었습니다."],
+    ["SCHEDULE_USER_MISSING", "", "사용자를 찾을 수 없어 건너뛰었습니다."],
+    ["SCHEDULE_NOT_TEACHER", "", "선생님이 아니어서 건너뛰었습니다."],
+    ["SEASON_NOT_FOUND", "", "학기를 찾을 수 없어 건너뛰었습니다."],
+    ["", "", "실행 조건이 맞지 않아 건너뛰었습니다."],
+  ];
+
+  test.each(cases)("%s: 글자가 그대로고 프런트가 그 글자를 안다", (code, message, text) => {
+    expect(skipReasonForCode(code, message)).toBe(text);
+    expect(front).toContain(`"${text}"`);
   });
 });
