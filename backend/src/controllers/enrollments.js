@@ -657,7 +657,7 @@ export const updateEvaluation = async (req, res) => {
 export const updateMemo = async (req, res) => {
   try {
     if (!("memo" in req.body)) {
-      return re.status(400).send({ message: FIELD_REQUIRED("memo") });
+      return res.status(400).send({ message: FIELD_REQUIRED("memo") });
     }
     const enrollment = await Enrollment(req.user.academyId).findById(
       req.params._id
