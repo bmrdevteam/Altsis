@@ -26,6 +26,7 @@
  * @version 1.0
  *
  */
+import { periodBackwards, PERIOD_BACKWARDS_MESSAGE } from "utils/seasonPeriod";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
 import { useState, useEffect } from "react";
@@ -182,6 +183,7 @@ function Basic(props: Props) {
                 marginTop: "24px",
               }}
               onClick={() => {
+                if (periodBackwards(period)) return alert(PERIOD_BACKWARDS_MESSAGE);
                 SeasonAPI.USeasonPeriod({
                   params: { _id: props._id },
                   data: {

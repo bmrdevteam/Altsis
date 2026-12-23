@@ -42,11 +42,14 @@ export function formatQuotePreview(message: {
     const name = message.attachment?.fileName?.trim();
     return name ? `[파일] ${name}` : "[파일]";
   }
-  const lines = String(message.content || "").split(/\r?\n/);
-  const first = lines.find((line) => line.trim()) || "";
-  const stripped = first.replace(/^>\s?/, "").trim();
+  // 답장에 답장하면 안의 인용이 아니라 답장 글을 인용한다: 「> 」로 시작하는 인용 줄을 모두 건너뛴다(#2585).
+  const { body } = splitQuoteContent(String(message.content || "").replace(/\r\n/g, "\n"));
+  const first = body.split("\n").find((line) => line.trim()) || "";
+  const stripped = first.trim();
   if (stripped.length <= QUOTE_PREVIEW_MAX) return stripped;
-  return `${stripped.slice(0, QUOTE_PREVIEW_MAX)}…`;
+  // 자른 자리가 주소 가운데면 그 주소는 빼고 자른다(잘린 주소가 깨진 링크가 됐다).
+  const cut = stripped.slice(0, QUOTE_PREVIEW_MAX).replace(/https?:\/\/\S*$/, "").trimEnd();
+  return `${cut}…`;
 }
 
 export function formatQuoteTime(createdAt?: string | Date): string {

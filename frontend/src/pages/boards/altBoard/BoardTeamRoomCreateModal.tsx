@@ -61,6 +61,7 @@ const BoardTeamRoomCreateModal = ({ board, candidates, onClose, onCreated }: Pro
               className={style.modal_input}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && handleCreate()} // Enter로 만들기(#2588)
               placeholder="예: 기획팀"
               autoFocus
               maxLength={40}

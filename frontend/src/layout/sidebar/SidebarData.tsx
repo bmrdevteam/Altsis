@@ -1,4 +1,5 @@
 import Svg from "../../assets/svg/Svg";
+import { linkHref } from "utils/schoolLinks";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import { parentNavLinks } from "./parentNav";
@@ -274,7 +275,7 @@ export const SidebarData = (auth: string, role?: string): any => {
         (link: { title: string; url: string }) => ({
           title: `link-${link.title}`,
           name: link.title,
-          path: link.url,
+          path: linkHref(link.url), // 앞머리 없는 주소도 바깥 주소로(#2564)
           icon: <Svg type="openInNew" />,
           type: "link" as const,
         })

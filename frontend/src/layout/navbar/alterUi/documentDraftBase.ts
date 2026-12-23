@@ -9,10 +9,10 @@ import { isDocumentDraft } from "./types";
 export const documentDraftBase = (
   messages: ChatMessage[],
   appliedIds: Set<string>
-): { title: string; content: string } | null => {
+): { id: string; title: string; content: string } | null => {
   const last = [...messages].reverse().find((m) => m.role === "assistant" && m.draft);
   if (!last || appliedIds.has(last.id) || !isDocumentDraft(last.draft)) return null;
   const content = last.draft.content || "";
   if (!content.trim()) return null;
-  return { title: last.draft.title || "", content };
+  return { id: last.id, title: last.draft.title || "", content };
 };

@@ -290,7 +290,9 @@
 
 .row {
   display: grid;
-  grid-template-columns: 40px 56px minmax(80px, 1fr) minmax(80px, 1fr) auto minmax(180px, 1.4fr);
+  /* 출결 칸은 단추 수로 너비를 정한다: auto면 줄마다(머리 줄은 글자 「출결」만) 너비가 달라 머리와 칸이 어긋났다(#2559) */
+  grid-template-columns: 40px 56px minmax(80px, 1fr) minmax(80px, 1fr)
+    calc(var(--attendance-options, 4) * 48px + (var(--attendance-options, 4) - 1) * 4px) minmax(180px, 1.4fr);
   grid-template-areas: "index grade name loginId seg note";
   align-items: center;
   gap: 4px 12px;

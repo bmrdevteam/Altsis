@@ -39,6 +39,8 @@ import Select from "components/select/Select";
 import useAPIV2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { validate } from "functions/functions";
 
+const AUTH_TEXT = { member: "멤버", manager: "매니저", admin: "관리자" } as const;
+
 type Props = {
   user: any;
   setUser: React.Dispatch<any>;
@@ -47,6 +49,7 @@ type Props = {
 function Basic(props: Props) {
   const { UserAPI } = useAPIV2();
   const [refresh, setRefresh] = useState<boolean>(false);
+  const [authPickKey, setAuthPickKey] = useState(0);
   const userNameRef = useRef<string>(props.user.userName ?? "");
   const emailRef = useRef<string>(props.user.email ?? "");
   const telRef = useRef<string>(props.user.tel ?? "");
@@ -54,6 +57,8 @@ function Basic(props: Props) {
   const onUpdateAuthHandler = async (value: "admin" | "member" | "manager") => {
     try {
       if (props.user.auth === value) return;
+      // 등급은 계정 권한이라 고르는 순간 저장하지 않고 묻는다. 취소하면 고르기 칸을 되돌린다(#2567).
+      if (!window.confirm(`${props.user.userName || "이 사용자"}의 등급을 「${AUTH_TEXT[value]}」(으)로 바꿀까요?`)) return setAuthPickKey((k) => k + 1);
       const { auth } = await UserAPI.UUserAuth({
         params: { uid: props.user._id },
         data: {
@@ -149,14 +154,11 @@ function Basic(props: Props) {
     <div className={style.popup}>
       <div style={{ marginTop: "24px" }}>
         <Select
+          key={authPickKey}
           appearence="flat"
           label="등급"
           required
-          options={[
-            { text: "멤버", value: "member" },
-            { text: "매니저", value: "manager" },
-            { text: "관리자", value: "admin" },
-          ]}
+          options={(["member", "manager", "admin"] as const).map((value) => ({ text: AUTH_TEXT[value], value }))}
           defaultSelectedValue={props.user.auth}
           onChange={onUpdateAuthHandler}
         />
