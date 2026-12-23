@@ -20,7 +20,8 @@
     "frontend/src/pages/boards/altBoard/docsFormat.ts",
     "frontend/src/pages/boards/altBoard/AltFormBuilder.tsx",
     "frontend/src/pages/boards/altBoard/formFieldLabel.ts",
-    "frontend/src/pages/boards/altBoard/formBuilderPresets.ts"
+    "frontend/src/pages/boards/altBoard/formBuilderPresets.ts",
+    "frontend/src/pages/boards/altBoard/AltFormRenderer.tsx"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -38,7 +39,10 @@
       "{{}}{{}} · 문서",
       "보드 문서",
       "{{}} · 활동",
-      "활동 작성"
+      "활동 작성",
+      "양식 응답",
+      ": \"\"}{{}} · {{}}",
+      "활동 「{{}}」 {{}} — 내가 제출한 응답 {{}}건. 이 화면에서는 응답을 쓰지 않습니다."
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
@@ -69,7 +73,16 @@
       "처럼 괄호 안이 「작성」으로 끝나게 표시하세요. (호환:",
       "(이곳에 입력하세요.)",
       ") 표·로고 등 골격은 그대로 두고 칸만 바꾸면 됩니다.",
-      "예: 3/5 선택 → {{}}{{}} {{}} ~ {{}}{{}} {{}}"
+      "예: 3/5 선택 → {{}}{{}} {{}} ~ {{}}{{}} {{}}",
+      "저장된 문서",
+      "제출일: {{}})}",
+      "{{}} 요일만 선택 가능",
+      "파일을 드래그하거나{{}}",
+      "클릭하여 선택",
+      "필수{{}}",
+      "{{}} 답함",
+      "점수: {{}} /{{}} {{}}점",
+      "정답:{{}} {{}}"
     ]
   }
 }

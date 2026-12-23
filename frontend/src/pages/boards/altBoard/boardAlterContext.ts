@@ -42,3 +42,25 @@ export const docsAlterLabel = (
 /** 양식 만들기 화면의 이름 */
 export const formBuilderAlterLabel = (boardName: string | undefined): string =>
   boardName ? `${boardName} · 활동` : "활동 작성";
+
+/** 응답 작성 화면의 이름 */
+export const formResponseAlterLabel = (
+  boardName: string | undefined,
+  formTitle: string | undefined,
+  loaded: boolean
+): string => (loaded ? `${boardName || ""} · ${formTitle}`.trim() : boardName || "양식 응답");
+
+/** 응답을 쓰지 않는 활동 화면(응답 보기 등)의 이름 */
+export const formViewAlterLabel = (
+  boardName: string | undefined,
+  formTitle: string | undefined,
+  loaded: boolean,
+  isReview: boolean
+): string =>
+  loaded
+    ? `${boardName ? `${boardName} · ` : ""}${formTitle || "활동"} · ${isReview ? "응답 보기" : "활동"}`
+    : boardName || "활동";
+
+/** 응답을 쓰지 않는 활동 화면의 요약 */
+export const formViewAlterSummary = (formTitle: string | undefined, isReview: boolean, count: number): string =>
+  `활동 「${formTitle || "활동"}」 ${isReview ? "내 응답 보기" : "보기"} — 내가 제출한 응답 ${count}건. 이 화면에서는 응답을 쓰지 않습니다.`;
