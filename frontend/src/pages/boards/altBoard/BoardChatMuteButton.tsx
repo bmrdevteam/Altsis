@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
@@ -42,8 +43,8 @@ const BoardChatMuteButton = ({ boardId, room, onRoomUpdated }: Props) => {
   };
 
   const label = muted
-    ? "이 방 알림 켜기 (지금은 나를 멘션할 때만 알려요)"
-    : "이 방 알림 끄기 (나를 멘션하면 그대로 알려요)";
+    ? i18n.t("boards:chat.mute.on")
+    : i18n.t("boards:chat.mute.off");
   return (
     <button
       type="button"

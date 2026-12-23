@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "i18n";
 import { TBoard } from "types/board";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
@@ -38,7 +40,7 @@ const RoomUnread = ({ room }: { room: TChatRoom }) => {
   return (
     <>
       {room.isMuted && (
-        <span className={ws.muted_icon} title="알림 꺼짐" aria-label="알림 꺼짐">
+        <span className={ws.muted_icon} title={i18n.t("boards:chat.muted")} aria-label={i18n.t("boards:chat.muted")}>
           <BellIcon off />
         </span>
       )}
@@ -69,6 +71,7 @@ const BoardChatMemberSidebar = ({
   docked = false,
   onCollapse,
 }: Props) => {
+  const { t } = useTranslation("boards");
   const [membersCollapsed, setMembersCollapsed] = useState(true);
 
   useEffect(() => {
@@ -102,8 +105,8 @@ const BoardChatMemberSidebar = ({
 
   const getRoleLabel = (member: Member): string | null => {
     const role = board.altBoardRole?.[member.user];
-    if (role === "admin") return "관리자";
-    if (role === "writer") return "작성자";
+    if (role === "admin") return t("chat.role.admin");
+    if (role === "writer") return t("chat.role.writer");
     return null;
   };
 
@@ -115,19 +118,19 @@ const BoardChatMemberSidebar = ({
     <div
       className={docked ? style.nav_docked : style.nav_panel}
       role={docked ? "navigation" : "dialog"}
-      aria-label="채팅 목록"
+      aria-label={t("chat.list")}
       onClick={(e) => e.stopPropagation()}
     >
       {!docked && (
         <div className={style.nav_panel_header}>
-          <span className={style.nav_panel_title}>채팅 목록</span>
+          <span className={style.nav_panel_title}>{t("chat.list")}</span>
           {onClose && (
             <button
               type="button"
               className={style.nav_close_btn}
               onClick={onClose}
-              aria-label="닫기"
-              title="닫기"
+              aria-label={t("chat.close")}
+              title={t("chat.close")}
             >
               <Svg type="x" width="16px" height="16px" />
             </button>
@@ -137,14 +140,14 @@ const BoardChatMemberSidebar = ({
 
       <div className={style.sidebar_section}>
         <div className={style.sidebar_header_row}>
-          <div className={style.sidebar_header}>보드 채팅</div>
+          <div className={style.sidebar_header}>{t("chat.boardChat")}</div>
           {canManageRooms && !docked && (
             <button
               type="button"
               className={style.sidebar_add_btn}
               onClick={onCreateRoom}
-              title="팀방 만들기"
-              aria-label="팀방 만들기"
+              title={t("chat.createRoom")}
+              aria-label={t("chat.createRoom")}
             >
               +
             </button>
@@ -154,8 +157,8 @@ const BoardChatMemberSidebar = ({
               type="button"
               className={style.sidebar_add_btn}
               onClick={onCollapse}
-              title="채팅 목록 접기"
-              aria-label="채팅 목록 접기"
+              title={t("chat.collapseList")}
+              aria-label={t("chat.collapseList")}
             >
               <SidebarIcon />
             </button>
@@ -179,14 +182,14 @@ const BoardChatMemberSidebar = ({
               }
             }}
           >
-            <div className={style.sidebar_avatar}>전</div>
-            <span className={style.sidebar_name}>전체 채팅</span>
+            <div className={style.sidebar_avatar}>{t("chat.generalAvatar")}</div>
+            <span className={style.sidebar_name}>{t("chat.general")}</span>
             <RoomUnread room={generalRoom} />
           </div>
         )}
 
         {teamRooms.length > 0 && (
-          <div className={style.sidebar_subheader}>팀방</div>
+          <div className={style.sidebar_subheader}>{t("chat.teamRooms")}</div>
         )}
 
         {teamRooms.map((room) => (
@@ -210,11 +213,11 @@ const BoardChatMemberSidebar = ({
           >
             <div
               className={`${style.sidebar_avatar} ${style.sidebar_avatar_topic}`}
-              aria-label="비공개"
+              aria-label={t("chat.private")}
             >
-              잠
+              {t("chat.lockAvatar")}
             </div>
-            <span className={style.sidebar_name}>{room.name || "팀방"}</span>
+            <span className={style.sidebar_name}>{room.name || t("chat.teamRoom")}</span>
             <RoomUnread room={room} />
           </div>
         ))}
@@ -225,14 +228,14 @@ const BoardChatMemberSidebar = ({
             className={style.sidebar_create_row}
             onClick={onCreateRoom}
           >
-            + 팀방 만들기
+            {t("chat.addRoom")}
           </button>
         )}
       </div>
 
       <div className={style.sidebar_section}>
         {docked ? (
-          <div className={style.sidebar_header}>멤버 {members.length}</div>
+          <div className={style.sidebar_header}>{t("chat.memberCount", { n: members.length })}</div>
         ) : (
           <button
             type="button"
@@ -240,7 +243,7 @@ const BoardChatMemberSidebar = ({
             onClick={toggleMembersCollapsed}
             aria-expanded={!membersCollapsed}
           >
-            <span>멤버 ({members.length})</span>
+            <span>{t("chat.memberCountParen", { n: members.length })}</span>
             <span className={style.sidebar_chevron}>
               {membersCollapsed ? "▸" : "▾"}
             </span>
@@ -258,7 +261,7 @@ const BoardChatMemberSidebar = ({
                   isDMActive ? style.active : ""
                 }`}
                 onClick={() => onDMClick(member)}
-                title={`${member.userName}에게 메시지`}
+                title={t("chat.messageTo", { name: member.userName })}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {

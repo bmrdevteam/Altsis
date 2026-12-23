@@ -42,7 +42,26 @@
     "frontend/src/pages/boards/survey/SurveyViewPopup.tsx",
     "frontend/src/pages/boards/altBoard/altApp/AltAppView.tsx",
     "frontend/src/pages/boards/altBoard/altApp/AltAppFrame.tsx",
-    "frontend/src/pages/boards/altBoard/FormAiChatField.tsx"
+    "frontend/src/pages/boards/altBoard/FormAiChatField.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatTab.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatMemberSidebar.tsx",
+    "frontend/src/pages/boards/altBoard/BoardDMPanel.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatThreadPanel.tsx",
+    "frontend/src/pages/boards/altBoard/BoardTeamRoomMembersModal.tsx",
+    "frontend/src/pages/boards/altBoard/BoardTeamRoomCreateModal.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatSearchPanel.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatContainer.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatMessageRow.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatEditBanner.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatNoticeBar.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatMuteButton.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatFilePreview.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatMentionSuggest.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatThreadLink.tsx",
+    "frontend/src/pages/boards/altBoard/BoardChatDockedSidebar.tsx",
+    "frontend/src/pages/boards/altBoard/useBoardChatNotice.ts",
+    "frontend/src/pages/boards/altBoard/useBoardChatEdit.ts",
+    "frontend/src/pages/boards/altBoard/useBoardChatFileAttach.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
@@ -51,7 +70,8 @@
       "{{}}{{}}#보드",
       "{{}}{{}}#할 일",
       "/courses/mentoring/{{}}#활동",
-      "{{}}#활동"
+      "{{}}#활동",
+      "채팅"
     ],
     "Alter가 읽는 화면 문맥(화면 문구 아님): pages/boards/altBoard/boardAlterContext.ts로 옮김": [
       ": \"\"}활동",
@@ -74,7 +94,8 @@
       "보드 글",
       "보드 「{{}}」의 글 「{{}}」{{}}",
       "글",
-      "{{}} · {{}}"
+      "{{}} · {{}}",
+      "보드"
     ],
     "한 문장으로 합침: 「채점 대기 {{count}}건」(boards:todo.gradePendingCount)": [
       "{{}}건"
@@ -144,6 +165,9 @@
     ],
     "AI에게 보내는 글(화면 문구 아님): pages/boards/altBoard/formAiChatProtocol.ts로 옮김": [
       "이 작성 중인 답을 루브릭에 맞게 피드백해 주세요."
+    ],
+    "채팅 메시지에 저장되는 값(화면 문구 아님): pages/boards/altBoard/boardChatFormat.ts IMAGE_MESSAGE_CONTENT로 옮김": [
+      "[이미지]"
     ]
   }
 }

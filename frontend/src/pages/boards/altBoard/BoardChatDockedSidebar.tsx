@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { ComponentProps, useState } from "react";
 import { SidebarIcon } from "layout/navbar/chatUi/PanelIcons";
 import BoardChatMemberSidebar from "./BoardChatMemberSidebar";
@@ -43,8 +44,8 @@ const BoardChatDockedSidebar = (props: Props) => {
         type="button"
         className={style.nav_rail_btn}
         onClick={toggle}
-        aria-label="채팅 목록 펼치기"
-        title="채팅 목록 펼치기"
+        aria-label={i18n.t("boards:chat.expandList")}
+        title={i18n.t("boards:chat.expandList")}
       >
         <SidebarIcon collapsed />
       </button>

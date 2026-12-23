@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatMessage, TChatParticipant } from "types/chat";
 import Svg from "assets/svg/Svg";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
@@ -48,7 +49,7 @@ export const BoardChatThreadLink = ({
       ) : (
         <Svg type="forum" width="16px" height="16px" />
       )}
-      <span className={th.thread_link_count}>답글 {message.threadReplyCount}개</span>
+      <span className={th.thread_link_count}>{i18n.t("boards:chat.thread.count", { n: message.threadReplyCount })}</span>
       {message.threadLastReplyAt ? (
         <span className={th.thread_link_time}>{formatTime(message.threadLastReplyAt)}</span>
       ) : null}

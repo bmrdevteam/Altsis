@@ -46,3 +46,6 @@ export const mergeMessages = (current: TChatMessage[], latest: TChatMessage[]) =
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
 };
+
+/** 사진만 보낸 메시지의 본문으로 저장되는 글. 화면 문구가 아니라 저장 값이라 화면 언어를 따르지 않는다. */
+export const IMAGE_MESSAGE_CONTENT = "[이미지]";

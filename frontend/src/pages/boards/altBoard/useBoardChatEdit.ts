@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useRef, useState } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage, TChatRoomNotice } from "types/chat";
@@ -93,7 +94,7 @@ export function useBoardChatEdit({
       finish();
       return true;
     } catch {
-      window.alert("메시지를 고치지 못했어요. 잠시 뒤 다시 해 주세요.");
+      window.alert(i18n.t("boards:chat.editFailed"));
       return false;
     } finally {
       setIsSaving(false);
