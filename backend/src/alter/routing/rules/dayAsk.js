@@ -65,9 +65,18 @@ export const asksDaySummary = (message) => {
  * 없으면 null. 해는 부르는 쪽이 정한다.
  */
 export const saidDaySpan = (message) => {
-  const text = String(message || ""), at = text.search(/\d/); // 「다음 주 12월 …」은 앞말에서 먼저 맞으니 첫 숫자부터 본다
-  const nums = (at < 0 ? "" : DAY_VIEW_RE.exec(text.slice(at))?.groups?.span || "").match(/\d{1,2}/g)?.map(Number) || [];
-  if (nums.length < 3) return null;
-  const [month, day] = nums;
-  return nums.length === 3 ? { month, day, endMonth: month, endDay: nums[2] } : { month, day, endMonth: nums[2], endDay: nums[3] };
+  // 숫자가 시작하는 자리마다 그 자리에서 맞는 기간을 찾는다. 「다음 주 12월 …」은 앞말에서 먼저 맞고,
+  // 「오늘(12월 23일)과 이번 주(12월 21일~27일)」는 첫 날짜가 기간이 아니라 뒤의 기간을 놓쳤다(#2627).
+  const text = String(message || "");
+  for (let at = text.search(/\d/); at >= 0; ) {
+    const found = DAY_VIEW_RE.exec(text.slice(at));
+    const nums = (found?.index === 0 ? found.groups?.span || "" : "").match(/\d{1,2}/g)?.map(Number) || [];
+    if (nums.length >= 3) {
+      const [month, day] = nums;
+      return nums.length === 3 ? { month, day, endMonth: month, endDay: nums[2] } : { month, day, endMonth: nums[2], endDay: nums[3] };
+    }
+    const next = text.slice(at).search(/\D\d/);
+    at = next < 0 ? -1 : at + next + 1;
+  }
+  return null;
 };

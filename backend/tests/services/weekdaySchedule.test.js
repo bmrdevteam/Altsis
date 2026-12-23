@@ -306,3 +306,18 @@ describe("N-day homework weekdaySchedule", () => {
     expect(resolvedMonAgain.error).toMatch(/이번 회차/);
   });
 });
+
+describe("목표 회차 수 (#2632)", () => {
+  test("마감 전에 열리지 못하는 날은 세지 않는다", () => {
+    const form = {
+      settings: {
+        requiredMode: true,
+        allowMultipleResponses: true,
+        openAt: "2026-12-23T05:00:00.000Z", // 12-23(수) 14:00 KST
+        closeAt: "2026-12-24T15:00:00.000Z", // 12-25(금) 0:00 KST
+        weekdaySchedule: { enabled: true, daysOfWeek: [1, 2, 3, 4, 5], startTime: "09:00", endTime: "18:00", endDayOffset: 0 },
+      },
+    };
+    expect(estimateWeekdayOccurrenceCount(form)).toBe(2);
+  });
+});
