@@ -976,6 +976,27 @@
     "NUMBER_REQUIRED": "{{label}}: 숫자를 넣어 주세요.",
     "NUMBER_REQUIRED_UNNAMED": "항목: 숫자를 넣어 주세요.",
     "SCORE_OUT_OF_RANGE": "「{{label}}」 점수는 0에서 {{max}} 사이로 넣어 주세요.",
-    "SCORE_OUT_OF_RANGE_UNNAMED": "「항목」 점수는 0에서 {{max}} 사이로 넣어 주세요."
+    "SCORE_OUT_OF_RANGE_UNNAMED": "「항목」 점수는 0에서 {{max}} 사이로 넣어 주세요.",
+    "LABELLED_FIXED_READERS_MISSING": "{{label}}: 고정 회람자가 설정되지 않았습니다.",
+    "CIRCULATION_FIELD_FIXED_READERS_MISSING": "회람: 고정 회람자가 설정되지 않았습니다.",
+    "LABELLED_READERS_NOT_ON_BOARD": "{{label}}: 현재 보드에 없는 회람자가 설정되어 있습니다.",
+    "APPROVAL_FIELD_READERS_NOT_ON_BOARD": "승인: 현재 보드에 없는 회람자가 설정되어 있습니다.",
+    "CIRCULATION_FIELD_READERS_NOT_ON_BOARD": "회람: 현재 보드에 없는 회람자가 설정되어 있습니다.",
+    "LABELLED_READERS_MAX": "{{label}}: 회람자는 {{n}}명까지 지정할 수 있습니다.",
+    "APPROVAL_FIELD_READERS_MAX": "승인: 회람자는 {{n}}명까지 지정할 수 있습니다.",
+    "CIRCULATION_FIELD_READERS_MAX": "회람: 회람자는 {{n}}명까지 지정할 수 있습니다.",
+    "LABELLED_READERS_NOT_ASSIGNABLE": "{{label}}: 지정할 수 없는 회람자가 있습니다.",
+    "APPROVAL_FIELD_READERS_NOT_ASSIGNABLE": "승인: 지정할 수 없는 회람자가 있습니다.",
+    "CIRCULATION_FIELD_READERS_NOT_ASSIGNABLE": "회람: 지정할 수 없는 회람자가 있습니다.",
+    "LABELLED_READERS_REQUIRED": "{{label}}: 회람자를 한 명 이상 선택해주세요.",
+    "CIRCULATION_FIELD_READERS_REQUIRED": "회람: 회람자를 한 명 이상 선택해주세요.",
+    "LABELLED_LINE_UNVERIFIED": "{{label}}: 결재선을 확인할 수 없습니다.",
+    "APPROVAL_FIELD_LINE_UNVERIFIED": "승인: 결재선을 확인할 수 없습니다.",
+    "LABELLED_APPROVERS_NOT_ASSIGNABLE": "{{label}}: 지정할 수 없는 승인자가 있습니다.",
+    "APPROVAL_FIELD_APPROVERS_NOT_ASSIGNABLE": "승인: 지정할 수 없는 승인자가 있습니다.",
+    "LABELLED_APPROVERS_REQUIRED": "{{label}}: 승인자를 한 명 이상 선택해주세요.",
+    "APPROVAL_FIELD_APPROVERS_REQUIRED": "승인: 승인자를 한 명 이상 선택해주세요.",
+    "LABELLED_FIXED_APPROVER_MISSING": "{{label}}: 고정 승인자가 설정되지 않았습니다.",
+    "APPROVAL_FIELD_FIXED_APPROVER_MISSING": "승인: 고정 승인자가 설정되지 않았습니다."
   }
 }

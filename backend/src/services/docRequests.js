@@ -122,7 +122,7 @@ export const submitDocRequest = async ({ academyId, form, studentReg, user, role
   const candidates = await loadDocApprovalCandidates(academyId, studentReg.school);
   const options = { approvalCandidates: candidates, circulationCandidates: candidates };
   const error = validateApprovalSubmit(field, approval || {}, options);
-  if (error) return { ok: false, status: 400, message: error };
+  if (error) return { ok: false, status: 400, ...error };
   const value = buildApprovalOnSubmit(field, approval || {}, options);
   if (!value.steps.length) {
     return { ok: false, status: 400, ...sentence("approverRequired") };
