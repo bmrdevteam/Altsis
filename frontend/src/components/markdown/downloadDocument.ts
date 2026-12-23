@@ -4,6 +4,7 @@
  * 서버는 저장하지 않고 바꿔 주기만 한다.
  */
 import i18n from "i18n";
+import { messageFromBody } from "hooks/_message";
 import type { Editor } from "@tiptap/core";
 import { documentToBlocks } from "./exportBlocks";
 import { dropEditorTrailingParagraph } from "./serializeEditorMarkdown";
@@ -58,7 +59,7 @@ export const downloadDocumentAsWord = async (
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.message || i18n.t("editor:word.failed"));
+    throw new Error(messageFromBody(data, i18n.t("editor:word.failed"), res.status));
   }
   const name =
     filenameFromDisposition(res.headers.get("Content-Disposition")) ||

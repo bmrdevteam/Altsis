@@ -110,7 +110,7 @@ const AttendanceSummary = ({ syllabusId, classTitle, students }: Props) => {
   if (isLoading) return <Loading height="200px" />;
 
   const times = (n: number) => i18n.t("courses:att.sum.times", { n });
-  const people = (n: number) => i18n.t("courses:att.sum.people", { n });
+  const people = (n: number) => i18n.t(n === 1 ? "courses:att.sum.peopleOne" : "courses:att.sum.peopleMany", { n });
   const tile = (label: string, value: string, sub: string, tone?: TAttendanceStatus) => (
     <div className={style.tile}>
       <div className={style.tileLabel}>{label}</div>

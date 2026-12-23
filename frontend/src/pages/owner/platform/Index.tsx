@@ -55,7 +55,7 @@ const PlatformAiSection = ({
         return;
       }
       setModels(result.models);
-      setNotice(i18n.t("owner:ai.notice.loaded", { n: result.models.length }));
+      setNotice(i18n.t(result.models.length === 1 ? "owner:ai.notice.loadedOne" : "owner:ai.notice.loadedMany", { n: result.models.length }));
     } catch (err) {
       ALERT_ERROR(err);
     } finally {

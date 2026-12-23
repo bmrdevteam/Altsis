@@ -234,7 +234,7 @@ const SearchResultCard = ({ draft }: { draft: TAlterSearchDraftResult }) => {
     <DraftPreviewShell
       title={i18n.t("alter:result.searchResult")}
       meta={{
-        label: draft.truncated ? i18n.t("alter:result.countPartial", { n: count }) : i18n.t("alter:result.count", { n: count }),
+        label: draft.truncated ? i18n.t(count === 1 ? "alter:result.countPartialOne" : "alter:result.countPartialMany", { n: count }) : i18n.t(count === 1 ? "alter:result.countOne" : "alter:result.countMany", { n: count }),
         variant: "neutral",
       }}
       summary={
@@ -391,7 +391,7 @@ const SkillDraftResult = ({
       <DraftPreviewShell
         title={i18n.t("alter:result.evalPreview")}
         meta={{
-          label: i18n.t("alter:result.people", { n: draft.rows?.length || 0 }),
+          label: i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }),
           variant: "neutral",
         }}
         summary={
@@ -464,7 +464,7 @@ const SkillDraftResult = ({
       <DraftPreviewShell
         title={i18n.t("alter:result.archivePreview")}
         meta={{
-          label: i18n.t("alter:result.people", { n: draft.rows?.length || 0 }),
+          label: i18n.t((draft.rows?.length || 0) === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: draft.rows?.length || 0 }),
           variant: "neutral",
         }}
         summary={
@@ -656,8 +656,8 @@ const SkillDraftResult = ({
         }}
         summary={[
           formTypeLabel || i18n.t("alter:aiTask.kind.activity"),
-          i18n.t("alter:result.questions", { n: fields.length }),
-          (draft.rubrics || []).length > 0 ? i18n.t("alter:result.rubrics", { n: (draft.rubrics || []).length }) : "",
+          i18n.t(fields.length === 1 ? "alter:result.questionsOne" : "alter:result.questionsMany", { n: fields.length }),
+          (draft.rubrics || []).length > 0 ? i18n.t(((draft.rubrics || []).length) === 1 ? "alter:result.rubricsOne" : "alter:result.rubricsMany", { n: (draft.rubrics || []).length }) : "",
           modeBits.join(", "),
         ]
           .filter(Boolean)
@@ -786,8 +786,8 @@ const SkillDraftResult = ({
             {i18n.t("alter:result.title", { title: draft.title || preview.title || "-" })}
             {typeLabel ? ` · ${typeLabel}` : ""}
             {isRefine
-              ? i18n.t("alter:result.places", { n: (draft.ops || []).length })
-              : i18n.t("alter:result.blocks", { n: blocks.length })}
+              ? i18n.t(((draft.ops || []).length) === 1 ? "alter:result.placesOne" : "alter:result.placesMany", { n: (draft.ops || []).length })
+              : i18n.t(blocks.length === 1 ? "alter:result.blocksOne" : "alter:result.blocksMany", { n: blocks.length })}
           </>
         }
         source={
@@ -872,11 +872,11 @@ const SkillDraftResult = ({
         summary={
           batchRows ? (
             <>
-              {i18n.t("alter:result.people", { n: batchRows.length })}
+              {i18n.t(batchRows.length === 1 ? "alter:result.peopleOne" : "alter:result.peopleMany", { n: batchRows.length })}
             </>
           ) : (
             <>
-              {i18n.t("alter:result.itemCount", { n: fieldEntries.length })}
+              {i18n.t(fieldEntries.length === 1 ? "alter:result.itemCountOne" : "alter:result.itemCountMany", { n: fieldEntries.length })}
               {fill > 0 || skip > 0
                 ? skip > 0 ? i18n.t("alter:result.plannedSkip", { fill, skip }) : i18n.t("alter:result.planned", { fill })
                 : ""}

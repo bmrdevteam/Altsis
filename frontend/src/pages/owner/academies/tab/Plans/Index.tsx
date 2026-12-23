@@ -477,10 +477,10 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           enabled={plans.alt.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) => save({ alt: { enabled: value } }, false)}
-          usedLabel={i18n.t("owner:plans.seats", { n: usage.seats.toLocaleString("ko-KR") })}
+          usedLabel={i18n.t(usage.seats === 1 ? "owner:plans.seatsOne" : "owner:plans.seatsMany", { n: usage.seats.toLocaleString("ko-KR") })}
           limitLabel={
             plans.alt.seasonSeatLimit != null
-              ? i18n.t("owner:plans.seatsLimit", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
+              ? i18n.t(plans.alt.seasonSeatLimit === 1 ? "owner:plans.seatsLimitOne" : "owner:plans.seatsLimitMany", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
               : i18n.t("owner:plans.noLimit")
           }
           unlimited={plans.alt.seasonSeatLimit == null}

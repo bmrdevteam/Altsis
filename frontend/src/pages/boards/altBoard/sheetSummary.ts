@@ -354,7 +354,7 @@ const buildQuizSummary = (rows: TAltSheetRow[]): TQuizSummary | undefined => {
       max = Math.max(max ?? 0, Number(total));
     }
     const key = String(num);
-    bump(map, key, i18n.t("forms:summary.points", { n: num }));
+    bump(map, key, i18n.t(num === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: num }));
   }
   if (n === 0) return undefined;
   return {
@@ -385,7 +385,7 @@ const buildAssessmentOverview = (rows: TAltSheetRow[]): TAssessmentOverview | un
       if (score != null && !Number.isNaN(Number(score))) {
         scoreSum += Number(score);
         scoreN += 1;
-        bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
+        bump(map, String(score), i18n.t(score === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: score }));
       }
       if (max != null && !Number.isNaN(Number(max))) {
         maxSum += Number(max);
@@ -437,7 +437,7 @@ const buildFieldAssessmentSummary = (
       const score = Number(grade.score);
       n += 1;
       sum += score;
-      bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
+      bump(map, String(score), i18n.t(score === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: score }));
     }
     return {
       method: "manual_score",

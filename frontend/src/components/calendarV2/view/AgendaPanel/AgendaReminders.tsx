@@ -212,7 +212,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
           className={style.moreBtn}
           onClick={() => setShowAll((v) => !v)}
         >
-          {hiddenCount > 0 ? i18n.t("common:cal.rem.more", { n: hiddenCount }) : i18n.t("common:cal.fold")}
+          {hiddenCount > 0 ? i18n.t(hiddenCount === 1 ? "common:cal.rem.moreOne" : "common:cal.rem.moreMany", { n: hiddenCount }) : i18n.t("common:cal.fold")}
         </button>
       )}
       {isFormOpen ? (

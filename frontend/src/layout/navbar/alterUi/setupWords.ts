@@ -32,7 +32,7 @@ export const plainSetupWord = (word: string) => {
   // "필드 4" → "4칸"
   if (text.startsWith(FIELD_COUNT_PREFIX)) {
     const count = text.slice(FIELD_COUNT_PREFIX.length).trim();
-    if (/^\d+$/.test(count)) return i18n.t("alter:setup.word.fieldCount", { n: count });
+    if (/^\d+$/.test(count)) return i18n.t(Number(count) === 1 ? "alter:setup.word.fieldCountOne" : "alter:setup.word.fieldCountMany", { n: count });
   }
   return plain(text) || named(text) || text;
 };

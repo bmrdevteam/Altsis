@@ -151,7 +151,7 @@ const SheetAiChatView = ({
                 </div>
                 <div className={style.formCardMeta}>
                   <span>{field.label}</span>
-                  <span>{i18n.t("forms:aiChat.turns", { n: turns })}</span>
+                  <span>{i18n.t(turns === 1 ? "forms:aiChat.turnsOne" : "forms:aiChat.turnsMany", { n: turns })}</span>
                   {session.lastMessageAt && (
                     <span>{formatSessionTime(session.lastMessageAt)}</span>
                   )}

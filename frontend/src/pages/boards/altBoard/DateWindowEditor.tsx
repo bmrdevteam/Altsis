@@ -34,7 +34,7 @@ const DateWindowEditor = ({ validation, onChange, inputClass }: { validation?: T
           {t("builder.date.example", {
             from: days(v.availableFromDays ?? 1),
             fromTime: v.availableFrom,
-            until: (v.availableUntilDays ?? 0) === 0 ? t("builder.date.sameDay") : t("builder.date.nDaysAfter", { n: v.availableUntilDays }),
+            until: (v.availableUntilDays ?? 0) === 0 ? t("builder.date.sameDay") : t(v.availableUntilDays === 1 ? "builder.date.nDaysAfterOne" : "builder.date.nDaysAfterMany", { n: v.availableUntilDays }),
             untilTime: v.availableUntil,
           })}
         </div>

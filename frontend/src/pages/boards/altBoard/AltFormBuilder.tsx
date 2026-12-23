@@ -1649,7 +1649,7 @@ const AltFormBuilder = ({
                           />
                           <span>{r.title}</span>
                           <span className={style.rubricCheckMeta}>
-                            {t("builder.rubric.levels", { n: r.levels?.length || 0 })}
+                            {t((r.levels?.length || 0) === 1 ? "builder.rubric.levelsOne" : "builder.rubric.levelsMany", { n: r.levels?.length || 0 })}
                           </span>
                         </label>
                       );
@@ -3999,7 +3999,7 @@ const AltFormBuilder = ({
                                         <option key={l.id} value={l.id}>
                                           {l.label || t("builder.unnamed.field")}
                                           {l.points != null
-                                            ? t("builder.settings.levelPoints", { points: l.points })
+                                            ? t(l.points === 1 ? "builder.settings.levelPointsOne" : "builder.settings.levelPointsMany", { points: l.points })
                                             : ""}
                                         </option>
                                       ))}

@@ -203,7 +203,7 @@ const AgendaNotifications = () => {
           className={style.moreBtn}
           onClick={() => setShowAll((v) => !v)}
         >
-          {hiddenCount > 0 ? i18n.t("common:cal.noti.more", { n: hiddenCount }) : i18n.t("common:cal.fold")}
+          {hiddenCount > 0 ? i18n.t(hiddenCount === 1 ? "common:cal.noti.moreOne" : "common:cal.noti.moreMany", { n: hiddenCount }) : i18n.t("common:cal.fold")}
         </button>
       )}
     </section>

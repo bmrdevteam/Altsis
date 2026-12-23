@@ -135,7 +135,7 @@ const NavLink = ({
   }, [active]);
 
   const hasTodo = badge != null && badge > 0;
-  const todoLabel = hasTodo ? i18n.t("common:shell.todo", { n: badge }) : undefined;
+  const todoLabel = hasTodo ? i18n.t(badge === 1 ? "common:shell.todoOne" : "common:shell.todoMany", { n: badge }) : undefined;
   const todoDot = hasTodo ? (
     <span
       className={style.nav_badge_dot}

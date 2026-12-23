@@ -99,7 +99,7 @@ const FieldRubricPanel = ({
                       }
                     >
                       {l.label}
-                      {l.points != null ? i18n.t("forms:misc.result.paren", { n: l.points }) : ""}
+                      {l.points != null ? i18n.t(l.points === 1 ? "forms:misc.result.parenOne" : "forms:misc.result.parenMany", { n: l.points }) : ""}
                     </button>
                   );
                 })}
@@ -143,7 +143,7 @@ const FieldRubricPanel = ({
                       <div className={style.rubricLevelHead}>
                         <span className={style.rubricLevelLabel}>
                           {l.label}
-                          {l.points != null ? i18n.t("forms:misc.result.paren", { n: l.points }) : ""}
+                          {l.points != null ? i18n.t(l.points === 1 ? "forms:misc.result.parenOne" : "forms:misc.result.parenMany", { n: l.points }) : ""}
                         </span>
                         {selected && (
                           <span className={style.rubricLevelSelectedBadge}>

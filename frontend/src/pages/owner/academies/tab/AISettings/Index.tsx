@@ -88,7 +88,7 @@ const AISettings = (props: Props) => {
           : i18n.t("owner:ai.notice.applied", { model }),
       );
     } else if (list.length > 0) {
-      setModelNotice(i18n.t("owner:ai.notice.loadedForKey", { n: list.length }));
+      setModelNotice(i18n.t(list.length === 1 ? "owner:ai.notice.loadedForKeyOne" : "owner:ai.notice.loadedForKeyMany", { n: list.length }));
     }
   };
 
@@ -384,7 +384,7 @@ const AISettings = (props: Props) => {
           setAiModel(list[0].name);
           setModelNotice(i18n.t("owner:ai.notice.notInList", { prev: aiModel, model: list[0].name }));
         } else {
-          setModelNotice(i18n.t("owner:ai.notice.loaded", { n: list.length }));
+          setModelNotice(i18n.t(list.length === 1 ? "owner:ai.notice.loadedOne" : "owner:ai.notice.loadedMany", { n: list.length }));
         }
       }
     } catch (err) {

@@ -49,8 +49,8 @@ const UserActiveControls = ({
       return;
     }
     const message = isActive
-      ? i18n.t("common:ui.active.confirmOn", { n: selected.length })
-      : i18n.t("common:ui.active.confirmOff", { n: selected.length });
+      ? i18n.t(selected.length === 1 ? "common:ui.active.confirmOnOne" : "common:ui.active.confirmOnMany", { n: selected.length })
+      : i18n.t(selected.length === 1 ? "common:ui.active.confirmOffOne" : "common:ui.active.confirmOffMany", { n: selected.length });
     if (!window.confirm(message)) return;
 
     setBusy(true);

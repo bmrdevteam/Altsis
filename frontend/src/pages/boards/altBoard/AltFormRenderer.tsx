@@ -3768,7 +3768,7 @@ const AltFormRenderer = ({
                     field.points > 0 &&
                     form.settings.quizMode && (
                       <span className={style.pointsBadge}>
-                        {t("renderer.quiz.points", { n: field.points })}
+                        {t(field.points === 1 ? "renderer.quiz.pointsOne" : "renderer.quiz.pointsMany", { n: field.points })}
                       </span>
                     )}
                 </div>

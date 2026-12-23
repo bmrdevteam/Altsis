@@ -178,9 +178,9 @@ const Enrollments = (props: {
   }
 
   const summaryItems: { label: string; value: string }[] = [
-    { label: i18n.t("pages:userSearchResult.sum.courses"), value: i18n.t("pages:userSearchResult.sum.coursesN", { n: totalCourses }) },
-    { label: i18n.t("pages:userSearchResult.sum.credits"), value: i18n.t("pages:userSearchResult.sum.creditsN", { n: totalPoint }) },
-    { label: i18n.t("pages:userSearchResult.sum.slots"), value: i18n.t("pages:userSearchResult.sum.slotsN", { n: totalTimeSlots }) },
+    { label: i18n.t("pages:userSearchResult.sum.courses"), value: i18n.t(totalCourses === 1 ? "pages:userSearchResult.sum.coursesNOne" : "pages:userSearchResult.sum.coursesNMany", { n: totalCourses }) },
+    { label: i18n.t("pages:userSearchResult.sum.credits"), value: i18n.t(totalPoint === 1 ? "pages:userSearchResult.sum.creditsNOne" : "pages:userSearchResult.sum.creditsNMany", { n: totalPoint }) },
+    { label: i18n.t("pages:userSearchResult.sum.slots"), value: i18n.t(totalTimeSlots === 1 ? "pages:userSearchResult.sum.slotsNOne" : "pages:userSearchResult.sum.slotsNMany", { n: totalTimeSlots }) },
     ...evaluationCounts.map((ec) => ({
       label: ec.label,
       value: `${ec.count}/${totalCourses}`,

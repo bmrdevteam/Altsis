@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 export type TPastResponses = { count: number; use: boolean; setUse: (use: boolean) => void };
 
 /** 계획 카드 한 줄과 설정의 이름. */
-export const pastResponsesLabel = (count: number) => i18n.t("alter:response.past", { n: count });
+export const pastResponsesLabel = (count: number) => i18n.t(count === 1 ? "alter:response.pastOne" : "alter:response.pastMany", { n: count });
 
 export const usePastResponses = (formId: string): TPastResponses => {
   const [count, setCount] = useState(0);

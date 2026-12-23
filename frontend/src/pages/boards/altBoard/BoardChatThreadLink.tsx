@@ -49,7 +49,7 @@ export const BoardChatThreadLink = ({
       ) : (
         <Svg type="forum" width="16px" height="16px" />
       )}
-      <span className={th.thread_link_count}>{i18n.t("boards:chat.thread.count", { n: message.threadReplyCount })}</span>
+      <span className={th.thread_link_count}>{i18n.t(message.threadReplyCount === 1 ? "boards:chat.thread.countOne" : "boards:chat.thread.countMany", { n: message.threadReplyCount })}</span>
       {message.threadLastReplyAt ? (
         <span className={th.thread_link_time}>{formatTime(message.threadLastReplyAt)}</span>
       ) : null}

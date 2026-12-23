@@ -75,7 +75,7 @@ const WORD_KEY = { 입력됨: "filled", 미입력: "empty" } as const;
 export const goalItemValue = (value: string): string => {
   const unit = NUMBER_THEN_UNIT.exec(value);
   if (unit && Object.prototype.hasOwnProperty.call(UNIT_KEY, unit[2])) {
-    return i18n.t(`pages:goals.unit.${UNIT_KEY[unit[2] as keyof typeof UNIT_KEY]}`, { n: unit[1] });
+    return i18n.t(`pages:goals.unit.${UNIT_KEY[unit[2] as keyof typeof UNIT_KEY]}${Number(unit[1]) === 1 ? "One" : "Many"}`, { n: unit[1] });
   }
   if (Object.prototype.hasOwnProperty.call(WORD_KEY, value)) {
     return i18n.t(`pages:goals.value.${WORD_KEY[value as keyof typeof WORD_KEY]}`);

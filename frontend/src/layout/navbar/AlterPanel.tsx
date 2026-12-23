@@ -1778,7 +1778,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const attachmentLabel = (a: TAlterAttachment) => {
     if (a.kind === "image") return a.name;
     const n = (a.text || "").length;
-    return n > 0 ? i18n.t("alter:attach.chars", { name: a.name, n: n.toLocaleString() }) : a.name;
+    return n > 0 ? i18n.t(n === 1 ? "alter:attach.charsOne" : "alter:attach.charsMany", { name: a.name, n: n.toLocaleString() }) : a.name;
   };
 
   // A request that is stopped before it is sent keeps what the user typed,
@@ -3123,7 +3123,7 @@ const AlterPanel = ({ onClose }: Props) => {
         };
     const done = appliedDraftIds.has(msg.id) ? draftDone[msg.id] : undefined;
     if (done) {
-      const text = done.skipped ? i18n.t("alter:apply.formDoneKept", { n: done.count, kept: done.skipped }) : i18n.t("alter:apply.formDone", { n: done.count });
+      const text = done.skipped ? i18n.t("alter:apply.formDoneKept", { n: done.count, kept: done.skipped }) : i18n.t(done.count === 1 ? "alter:apply.formDoneOne" : "alter:apply.formDoneMany", { n: done.count });
       return { revise, done: { text, onUndo: done.undo ? () => undoDraft(msg.id) : undefined } };
     }
     const card = msg.confirmation;
@@ -3360,7 +3360,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (
         dropped.length > 0 &&
         !(await askConfirm(
-          i18n.t(dropped.length > 5 ? "alter:apply.dropConfirmMore" : "alter:apply.dropConfirm", { n: dropped.length, names: dropped.slice(0, 5).map((label) => `「${label}」`).join(", ") }),
+          i18n.t(dropped.length > 5 ? "alter:apply.dropConfirmMore" : dropped.length === 1 ? "alter:apply.dropConfirmOne" : "alter:apply.dropConfirmMany", { n: dropped.length, names: dropped.slice(0, 5).map((label) => `「${label}」`).join(", ") }),
           i18n.t("alter:apply.confirm")
         ))
       ) {
@@ -3697,9 +3697,9 @@ const AlterPanel = ({ onClose }: Props) => {
       return i18n.t("alter:data.hintOf", { included, total });
     }
     if (isPartial) {
-      return i18n.t("alter:data.hintPartial", { total });
+      return i18n.t(total === 1 ? "alter:data.hintPartialOne" : "alter:data.hintPartialMany", { total });
     }
-    return i18n.t("alter:data.hint", { total });
+    return i18n.t(total === 1 ? "alter:data.hintOne" : "alter:data.hintMany", { total });
   })();
 
   const showDataExpandBadge =
@@ -3729,7 +3729,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (isPartial) {
       return i18n.t("alter:data.basedPartial");
     }
-    return i18n.t("alter:data.based", { total });
+    return i18n.t(total === 1 ? "alter:data.basedOne" : "alter:data.basedMany", { total });
   })();
 
   const contextLabel = screenLabel(pageContext, navNameShown || headingName);

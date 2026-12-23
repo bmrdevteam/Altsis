@@ -370,7 +370,7 @@ const GoalsDashboard = () => {
             {i18n.t("pages:goals.desc")}
           </p>
           <div className={style.heroMeta}>
-            <span className={style.heroChip}>{i18n.t("pages:goals.itemsN", { n: allItemIds.length })}</span>
+            <span className={style.heroChip}>{i18n.t(allItemIds.length === 1 ? "pages:goals.itemsNOne" : "pages:goals.itemsNMany", { n: allItemIds.length })}</span>
             {allItemIds.length > 0 && (
               <span className={style.heroChip}>
                 {i18n.t("pages:goals.sidebarOf", { n: selectedIds.length, total: allItemIds.length })}

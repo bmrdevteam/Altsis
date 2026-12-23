@@ -6068,7 +6068,7 @@ export default function useAPIv2() {
         rowId: string;
         row: TAltSheetRow;
       }[],
-      failed: (failed || []) as { rowId: string; message: string }[],
+      failed: (failed || []) as { rowId: string; message: string; code?: string; params?: Record<string, unknown> }[],
     };
   }
 

@@ -12,7 +12,7 @@ const StepTimelineCard = ({ steps }: Props) => {
   return (
     <AlterCard
       tone="progress"
-      title={i18n.t("alter:steps.working", { n: steps.length })}
+      title={i18n.t(steps.length === 1 ? "alter:steps.workingOne" : "alter:steps.workingMany", { n: steps.length })}
       ariaLabel={i18n.t("alter:steps.aria")}
       starState="working"
     >

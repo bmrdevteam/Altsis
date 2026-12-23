@@ -82,8 +82,10 @@
       "poor": "Needs improvement",
       "noLevels": "No levels",
       "levels": "{{n}} levels",
-      "levelsPoints": "{{n}} levels · {{max}} pts",
-      "levelsRange": "{{n}} levels · {{min}}–{{max}} pts",
+      "levelsOne": "{{n}} level",
+      "levelsMany": "{{n}} levels",
+      "levelsPoints": "Levels: {{n}} · max points: {{max}}",
+      "levelsRange": "Levels: {{n}} · points: {{min}}–{{max}}",
       "fallbackTitle": "Rubric",
       "copyTitle": "{{title}} (copy)"
     },
@@ -158,6 +160,8 @@
       "dayBefore": "the day before",
       "nDaysBefore": "{{n}} days before",
       "nDaysAfter": "{{n}} days after",
+      "nDaysAfterOne": "{{n}} day after",
+      "nDaysAfterMany": "{{n}} days after",
       "example": "e.g. picking 3/5 → {{from}} {{fromTime}} – {{until}} {{untilTime}}"
     },
     "counter": {
@@ -306,6 +310,8 @@
       "preview": "Grading preview",
       "pickLevel": "Select level",
       "levelPoints": " ({{points}} pts)",
+      "levelPointsOne": " ({{points}} pt)",
+      "levelPointsMany": " ({{points}} pts)",
       "approvalHint": "When a submitter loads a group, the approval line takes that group's step names and people. Only editors and admins can be approvers. Circulation groups hold people without steps.",
       "accessHint": "Same as the board unless set. Members can submit and get to-dos; editors see all records. Only the form's author and board admins can edit the builder.",
       "members": "Members",
@@ -486,6 +492,8 @@
     "quiz": {
       "score": "Score: {{score}} / {{total}} pts",
       "points": "{{n}} pts",
+      "pointsOne": "{{n}} pt",
+      "pointsMany": "{{n}} pts",
       "answer": "Answer: {{answer}}"
     },
     "assess": {
@@ -531,7 +539,11 @@
       "circulation": "Circulation"
     },
     "summaryPeople": "{{kind}} · {{n}} people",
+    "summaryPeopleOne": "{{kind}} · {{n}} person",
+    "summaryPeopleMany": "{{kind}} · {{n}} people",
     "summarySteps": "{{kind}} · {{n}} steps",
+    "summaryStepsOne": "{{kind}} · {{n}} step",
+    "summaryStepsMany": "{{kind}} · {{n}} steps",
     "name": "Group name",
     "kindAria": "Group type",
     "colStep": "Step",
@@ -567,8 +579,12 @@
     "print": {
       "pickDocs": "Select documents to print.",
       "confirmDocs": "Print the {{n}} selected documents in one batch. Continue?",
+      "confirmDocsOne": "Print the {{n}} selected document. Continue?",
+      "confirmDocsMany": "Print the {{n}} selected documents in one batch. Continue?",
       "none": "No responses to print.",
       "confirmRows": "Print the {{n}} filtered responses in one batch. Continue?",
+      "confirmRowsOne": "Print the {{n}} filtered response. Continue?",
+      "confirmRowsMany": "Print the {{n}} filtered responses in one batch. Continue?",
       "one": "Print",
       "batch": "Batch print"
     },
@@ -594,10 +610,16 @@
       "empty": "The CSV file has no data.",
       "nothing": "Nothing to import.",
       "imported": "Imported {{n}} rows.",
+      "importedOne": "Imported {{n}} row.",
+      "importedMany": "Imported {{n}} rows.",
       "download": "Download CSV",
       "upload": "Upload CSV",
       "confirmImport": "Import {{n}} responses?{{miss}}",
-      "unmatched": "\n{{n}} IDs did not match a respondent (imported without one): {{ids}}"
+      "confirmImportOne": "Import {{n}} response?{{miss}}",
+      "confirmImportMany": "Import {{n}} responses?{{miss}}",
+      "unmatched": "\n{{n}} IDs did not match a respondent (imported without one): {{ids}}",
+      "unmatchedOne": "\n{{n}} ID did not match a respondent (imported without one): {{ids}}",
+      "unmatchedMany": "\n{{n}} IDs did not match a respondent (imported without one): {{ids}}"
     },
     "input": {
       "docResponse": "Edit the response document."
@@ -615,7 +637,11 @@
       "empty": "No records.",
       "open": "Open records",
       "itemCount": "{{n}} items",
+      "itemCountOne": "{{n}} item",
+      "itemCountMany": "{{n}} items",
       "responses": "{{n}} responses",
+      "responsesOne": "{{n}} response",
+      "responsesMany": "{{n}} responses",
       "submitters": "{{n}} submitted",
       "sharedBadge": "Shared"
     },
@@ -633,7 +659,9 @@
     "summary": {
       "submitted": "{{n}} submitted",
       "ofTotal": " (of {{n}})",
-      "rows": " · {{n}} responses"
+      "rows": " · {{n}} responses",
+      "rowsOne": " · {{n}} response",
+      "rowsMany": " · {{n}} responses"
     },
     "loading": "Loading...",
     "header": {
@@ -700,11 +728,19 @@
     "reasonRequired": "Enter a reason for rejecting.",
     "bulkConfirm": {
       "approved": "Approve {{n}} documents?",
-      "rejected": "Reject {{n}} documents?"
+      "approvedOne": "Approve {{n}} document?",
+      "approvedMany": "Approve {{n}} documents?",
+      "rejected": "Reject {{n}} documents?",
+      "rejectedOne": "Reject {{n}} document?",
+      "rejectedMany": "Reject {{n}} documents?"
     },
     "bulkDone": {
       "approved": "Approved {{n}} documents.",
-      "rejected": "Rejected {{n}} documents."
+      "approvedOne": "Approved {{n}} document.",
+      "approvedMany": "Approved {{n}} documents.",
+      "rejected": "Rejected {{n}} documents.",
+      "rejectedOne": "Rejected {{n}} document.",
+      "rejectedMany": "Rejected {{n}} documents."
     },
     "bulkPartial": "{{ok}} succeeded, {{fail}} failed",
     "statusAria": "Approval status",
@@ -731,6 +767,8 @@
     "open": "Open approval",
     "selectAria": "Select {{title}}",
     "attachments": "{{n}} attachments",
+    "attachmentsOne": "{{n}} attachment",
+    "attachmentsMany": "{{n}} attachments",
     "loadingMore": "Loading...",
     "more": "More ({{shown}} / {{total}})",
     "popupTitle": "{{form}} · {{step}}",
@@ -826,6 +864,8 @@
     "linked": "Linked: {{names}}",
     "noCollections": "no records",
     "fileCount": "{{n}} files",
+    "fileCountOne": "{{n}} file",
+    "fileCountMany": "{{n}} files",
     "tplExample": "{{title}} example",
     "screenSaved": "Saved the screen. Records are unchanged.",
     "saveScreen": "Save screen",
@@ -911,6 +951,8 @@
     "me": "Me",
     "answering": "Writing an answer…",
     "turns": "{{n}} turns",
+    "turnsOne": "{{n}} turn",
+    "turnsMany": "{{n}} turns",
     "noTurns": "No chat yet.",
     "skillAria": "Skills",
     "feedback": "Feedback",
@@ -953,10 +995,16 @@
     "noResponses": "No responses.",
     "hide": "Hide responses",
     "showN": "Show {{n}} responses",
+    "showNOne": "Show {{n}} response",
+    "showNMany": "Show {{n}} responses",
     "moreN": "and {{n}} more…",
     "total": "{{n}} responses in total",
+    "totalOne": "{{n}} response in total",
+    "totalMany": "{{n}} responses in total",
     "quiz": "Quiz score",
     "answers": "{{n}} responses",
+    "answersOne": "{{n}} response",
+    "answersMany": "{{n}} responses",
     "avgOf": "/ {{max}} pts average",
     "avg": "pts average",
     "assess": "Assessment status",
@@ -969,6 +1017,8 @@
     "assessSummary": "Assessment summary",
     "question": "Question",
     "points": "{{n}} pts",
+    "pointsOne": "{{n}} pt",
+    "pointsMany": "{{n}} pts",
     "unselected": "Not selected"
   },
   "chatView": {
@@ -1011,6 +1061,8 @@
       "rubric": "Rubric"
     },
     "levelPoints": "{{label}} ({{points}} pts)",
+    "levelPointsOne": "{{label}} ({{points}} pt)",
+    "levelPointsMany": "{{label}} ({{points}} pts)",
     "noLevel": "No level selected",
     "noScoreInput": "No score entered",
     "hasComment": "Has comment",
@@ -1030,7 +1082,11 @@
   "combo": {
     "fillAll": "Enter values for every field.",
     "confirm": "Create {{n}} pre-registration rows?",
+    "confirmOne": "Create {{n}} pre-registration row?",
+    "confirmMany": "Create {{n}} pre-registration rows?",
     "created": "Created {{n}} rows.",
+    "createdOne": "Created {{n}} row.",
+    "createdMany": "Created {{n}} rows.",
     "title": "Combination generator",
     "intro": "Builds combinations of the pre-registration fields' values and adds them to the sheet as empty rows.",
     "count": "({{n}})",
@@ -1133,18 +1189,24 @@
   },
   "tracker": {
     "notifyConfirm": "Send a reminder to {{n}} people who have not submitted?",
+    "notifyConfirmOne": "Send a reminder to {{n}} person who has not submitted?",
+    "notifyConfirmMany": "Send a reminder to {{n}} people who have not submitted?",
     "notified": "Reminders sent.",
     "title": "Submissions: {{title}}",
     "stats": "{{done}} of {{total}} submitted ({{pct}}%)",
     "noTargets": "No one is set to respond",
     "outside": "{{n}} people outside the respondents submitted: {{names}}",
+    "outsideOne": "{{n}} person outside the respondents submitted: {{names}}",
+    "outsideMany": "{{n}} people outside the respondents submitted: {{names}}",
     "unsubmitted": "Not submitted ({{n}})",
     "submitted": "Submitted ({{n}})",
     "allDone": "Everyone has submitted!",
     "noRespondents": "No one is set as a respondent. All board members are editors or admins, or there are no members.",
     "noneYet": "No submissions yet.",
     "sending": "Sending...",
-    "notify": "Remind {{n}} who have not submitted"
+    "notify": "Remind {{n}} who have not submitted",
+    "notifyOne": "Remind {{n}} who has not submitted",
+    "notifyMany": "Remind {{n}} who have not submitted"
   },
   "progress": {
     "step": {
@@ -1161,6 +1223,8 @@
     "noMatch": "No fields match by name and type.",
     "nothing": "Nothing to load.",
     "overwriteConfirm": "Replace {{n}} fields you already filled in?",
+    "overwriteConfirmOne": "Replace {{n}} field you already filled in?",
+    "overwriteConfirmMany": "Replace {{n}} fields you already filled in?",
     "badFile": "This file cannot be loaded.",
     "label": "Load my response",
     "short": "Load",
@@ -1208,7 +1272,11 @@
       "searchAria": "Search my responses",
       "none": "No matching responses",
       "moreFound": "Show {{n}} more results",
+      "moreFoundOne": "Show {{n}} more result",
+      "moreFoundMany": "Show {{n}} more results",
       "moreSubmitted": "Show {{n}} more submissions",
+      "moreSubmittedOne": "Show {{n}} more submission",
+      "moreSubmittedMany": "Show {{n}} more submissions",
       "collapse": "Collapse"
     },
     "detailFilter": {
@@ -1234,6 +1302,8 @@
     },
     "result": {
       "paren": " ({{n}} pts)",
+      "parenOne": " ({{n}} pt)",
+      "parenMany": " ({{n}} pts)",
       "levelsAria": "{{title}} levels",
       "score": "Score: {{score}}",
       "overall": "Overall"

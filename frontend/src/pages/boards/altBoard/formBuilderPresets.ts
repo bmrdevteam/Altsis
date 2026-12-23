@@ -128,7 +128,7 @@ export const rubricSummaryText = (rubric: TFormRubric): string => {
     .filter((p): p is number => p != null && Number.isFinite(Number(p)))
     .map(Number);
   if (n === 0) return i18n.t("forms:builder.rubric.noLevels");
-  if (pts.length === 0) return i18n.t("forms:builder.rubric.levels", { n });
+  if (pts.length === 0) return i18n.t(n === 1 ? "forms:builder.rubric.levelsOne" : "forms:builder.rubric.levelsMany", { n });
   const min = Math.min(...pts);
   const max = Math.max(...pts);
   return min === max
