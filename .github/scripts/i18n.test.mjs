@@ -113,3 +113,36 @@ test("정규식 안의 백틱·따옴표를 문자열 시작으로 읽지 않는
   ].join("\n");
   assert.deepEqual(koreanStrings(source), ["제목 없음"]);
 });
+
+test("정규식의 백틱 뒤에 템플릿 글자가 와도 짝을 잘못 맞추지 않는다", () => {
+  const source = [
+    "const open = (before.match(/`/g) || []).length % 2 === 1;",
+    "span.title = \"더블클릭하여 편집\";",
+    "span.textContent = `$${latex}$`;",
+    "const url = `${base}/alter/answer-export`;",
+    "const label = layout.tableCount ? `문서 · 표 ${layout.tableCount}개` : \"문서\";",
+  ].join("\n");
+  assert.deepEqual(koreanStrings(source), ["더블클릭하여 편집", "문서 · 표 ${layout.tableCount}개", "문서"]);
+  const after = source.replace("\"더블클릭하여 편집\"", "t(\"editor:math.edit\")");
+  assert.deepEqual(removedKoreanStrings(source, after), ["더블클릭하여 편집"]);
+});
+
+test("달러가 붙은 템플릿과 템플릿 안의 템플릿을 한 덩어리로 읽는다", () => {
+  const source = [
+    "state.write(`$$\\n${node.attrs.latex}\\n$$`);",
+    "const csv = /[\",\\n]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;",
+    "const who = `${name ? `${name} 님` : \"\"} 결재`;",
+    "const tail = \"결재 생략\";",
+  ].join("\n");
+  assert.deepEqual(koreanStrings(source), ["${name ? `${name} 님` : \"\"} 결재", "결재 생략"]);
+});
+
+test("JSX의 닫는 태그와 본문의 따옴표 하나는 정규식·문자열 시작이 아니다", () => {
+  const source = [
+    "return <p><b>{n}</b>{\"한글\"}</p>;",
+    "return <p>Don't // 주석",
+    "  <i title=\"이름\">글</i></p>;",
+  ].join("\n");
+  assert.deepEqual(koreanStrings(source).sort(), ["글", "이름", "한글"].sort());
+  assert.doesNotMatch(stripComments(source), /주석/);
+});

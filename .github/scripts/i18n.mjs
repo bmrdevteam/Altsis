@@ -43,54 +43,126 @@ export const compareLocales = (base, other, { baseName = "ko", otherName = "en",
   return errors;
 };
 
-/** JS/TS 글에서 주석을 지운다. 문자열 안의 //, /* 는 건드리지 않는다. */
-export const stripComments = (text) => {
+/**
+ * JS/TS 글을 조각으로 나눈다: 코드, 주석, 정규식 글자, 문자열.
+ * 문자열과 주석을 같은 걸음에서 읽어야 짝이 어긋나지 않는다 — 정규식 안의 백틱(/`/g)이나
+ * 템플릿 안의 템플릿을 따로 읽으면 그 뒤의 코드 덩어리가 통째로 「문자열」이 된다.
+ * @returns {{ type: "code"|"comment"|"regex"|"string", text: string, value?: string }[]}
+ */
+const lex = (text) => {
   const source = String(text || "");
-  let out = "";
-  let quote = null;
+  const tokens = [];
+  let code = "";
+  let seen = ""; // 주석을 뺀 지금까지의 글(정규식 시작인지 볼 때 쓴다)
+  const flush = () => {
+    if (code) tokens.push({ type: "code", text: code });
+    code = "";
+  };
+  const push = (type, end, at, value) => {
+    flush();
+    const piece = source.slice(at, end);
+    tokens.push(value === undefined ? { type, text: piece } : { type, text: piece, value });
+    if (type !== "comment") seen += piece;
+    return end;
+  };
   for (let i = 0; i < source.length; ) {
     const ch = source[i];
-    if (quote) {
-      if (ch === "\\") {
-        out += source.slice(i, i + 2);
-        i += 2;
-        continue;
-      }
-      if (ch === quote || (ch === "\n" && quote !== "`")) quote = null;
-      out += ch;
-      i += 1;
-      continue;
-    }
     if (ch === "/" && source[i + 1] === "/" && source[i - 1] !== ":") {
       const end = source.indexOf("\n", i);
-      i = end < 0 ? source.length : end;
+      i = push("comment", end < 0 ? source.length : end, i);
       continue;
     }
     if (ch === "/" && source[i + 1] === "*") {
       const end = source.indexOf("*/", i + 2);
-      i = end < 0 ? source.length : end + 2;
+      i = push("comment", end < 0 ? source.length : end + 2, i);
       continue;
     }
-    if (ch === "/" && startsRegex(out)) {
-      // 정규식 글자(/…/): 안의 따옴표·백틱을 문자열 시작으로 읽지 않게 통째로 넘긴다.
+    if (ch === "/" && startsRegex(seen)) {
       const end = regexEnd(source, i);
       if (end > i) {
-        out += source.slice(i, end);
-        i = end;
+        i = push("regex", end, i);
         continue;
       }
     }
-    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
-    out += ch;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      // 닫히지 않은 따옴표(JSX 본문의 Don't 등)는 문자열이 아니라 그냥 글자다.
+      const end = ch === "`" ? templateEnd(source, i) : quoteEnd(source, i);
+      if (end > i) {
+        i = push("string", end, i, source.slice(i + 1, end - 1));
+        continue;
+      }
+    }
+    code += ch;
+    seen += ch;
     i += 1;
   }
-  return out;
+  flush();
+  return tokens;
 };
 
-/** 여기서 시작하는 `/`가 나눗셈이 아니라 정규식의 시작인가: 앞이 비었거나 연산자·여는 괄호일 때. */
+/** JS/TS 글에서 주석을 지운다. 문자열 안의 //, /* 는 건드리지 않는다. */
+export const stripComments = (text) =>
+  lex(text)
+    .filter((token) => token.type !== "comment")
+    .map((token) => token.text)
+    .join("");
+
+/** 따옴표 문자열이 끝나는 자리(닫는 따옴표 다음). 같은 줄에서 닫히지 않으면 -1. */
+const quoteEnd = (source, start) => {
+  const quote = source[start];
+  for (let i = start + 1; i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === "\n") return -1;
+    if (ch === "\\") i += 1;
+    else if (ch === quote) return i + 1;
+  }
+  return -1;
+};
+
+/** 템플릿 글자가 끝나는 자리(닫는 백틱 다음). ${…} 안의 문자열·템플릿은 건너뛴다. 닫히지 않으면 -1. */
+const templateEnd = (source, start) => {
+  for (let i = start + 1; i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === "\\") i += 1;
+    else if (ch === "`") return i + 1;
+    else if (ch === "$" && source[i + 1] === "{") {
+      const end = expressionEnd(source, i + 1);
+      if (end < 0) return -1;
+      i = end - 1;
+    }
+  }
+  return -1;
+};
+
+/** 템플릿의 ${ … } 가 끝나는 자리(닫는 중괄호 다음). start는 여는 중괄호. */
+const expressionEnd = (source, start) => {
+  let depth = 0;
+  for (let i = start; i < source.length; i += 1) {
+    const ch = source[i];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return i + 1;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      const end = ch === "`" ? templateEnd(source, i) : quoteEnd(source, i);
+      if (end > i) i = end - 1;
+    } else if (ch === "/" && startsRegex(source.slice(start + 1, i))) {
+      const end = regexEnd(source, i);
+      if (end > i) i = end - 1;
+    }
+  }
+  return -1;
+};
+
+/**
+ * 여기서 시작하는 `/`가 나눗셈이 아니라 정규식의 시작인가: 앞이 비었거나 연산자·여는 괄호일 때.
+ * `<` 뒤는 JSX의 닫는 태그(</b>)이고, `>` 뒤는 화살표(=>)일 때만 정규식이다(<p>/ 는 본문 글자).
+ */
 const startsRegex = (before) => {
-  const prev = before.trimEnd().slice(-1);
-  return prev === "" || "(,=:[!&|?{};+-*%<>~^".includes(prev) || /\breturn$/.test(before.trimEnd());
+  const head = before.trimEnd();
+  const prev = head.slice(-1);
+  if (prev === ">") return head.endsWith("=>");
+  return prev === "" || "(,=:[!&|?{};+-*%~^".includes(prev) || /\breturn$/.test(head);
 };
 
 /** 정규식 글자가 끝나는 자리(닫는 `/`와 플래그 다음). 같은 줄에서 닫히지 않으면 -1. */
@@ -114,19 +186,18 @@ const regexEnd = (source, start) => {
   return -1;
 };
 
-const STRING = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
 // JSX 본문. 사이에 낀 {식}은 변수 자리로 본다: 「고정 · {count}」 ↔ 사전의 「고정 · {{count}}」.
 const JSX_TEXT = />((?:[^<>{}`"']|\{[^{}]*\})*)</g;
 const JSX_EXPRESSION = /\{[^{}]*\}/g;
 
 /** 코드에 바로 쓴 한글 문구(문자열과 JSX 본문). 주석은 세지 않는다. */
 export const koreanStrings = (text) => {
-  const source = stripComments(text);
+  const tokens = lex(text).filter((token) => token.type !== "comment");
   const found = [];
-  for (const match of source.matchAll(STRING)) {
-    const value = match[1] ?? match[2] ?? match[3] ?? "";
-    if (HANGUL.test(value)) found.push(value);
+  for (const token of tokens) {
+    if (token.type === "string" && HANGUL.test(token.value)) found.push(token.value);
   }
+  const source = tokens.map((token) => token.text).join("");
   for (const match of source.matchAll(JSX_TEXT)) {
     const value = match[1].replace(JSX_EXPRESSION, "{{}}").trim();
     if (HANGUL.test(value.replace(/\{\{\}\}/g, ""))) found.push(value);
