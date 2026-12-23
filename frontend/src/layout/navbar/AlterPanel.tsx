@@ -62,6 +62,7 @@ import {
   unifySkill,
 } from "./alterUi/visibleSkillChips";
 import { friendlyAlterError, readAlterSse } from "./alterUi/sse";
+import { alterErrorText } from "./alterUi/alterError";
 import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRecovery";
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
@@ -1564,7 +1565,7 @@ const AlterPanel = ({ onClose }: Props) => {
         return;
       }
       if (!res.ok) {
-        throw new Error(data.message || i18n.t("alter:panel.routineSaveFailed"));
+        throw new Error(alterErrorText(data, i18n.t("alter:panel.routineSaveFailed")));
       }
       setMessages((prev) =>
         prev.map((msg) =>
@@ -1616,7 +1617,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || i18n.t("alter:history.deleteFailed"));
+        throw new Error(alterErrorText(data, i18n.t("alter:history.deleteFailed")));
       }
       setConversations((prev) => prev.filter((c) => c._id !== id));
       setSelectedHistoryIds((prev) => {
@@ -1661,7 +1662,7 @@ const AlterPanel = ({ onClose }: Props) => {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || i18n.t("alter:history.deleteFailed"));
+        throw new Error(alterErrorText(data, i18n.t("alter:history.deleteFailed")));
       }
       const deleted: string[] = Array.isArray(data.deleted) ? data.deleted : [];
       const skippedWorking = (
@@ -1727,7 +1728,7 @@ const AlterPanel = ({ onClose }: Props) => {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || i18n.t("alter:history.renameFailed"));
+        throw new Error(alterErrorText(data, i18n.t("alter:history.renameFailed")));
       }
       const data = await res.json();
       const updated = data.conversation as TAlterConversation | undefined;
@@ -2300,7 +2301,7 @@ const AlterPanel = ({ onClose }: Props) => {
           }
           throw new Error(
             friendlyAlterError(
-              { code: data.code, message: data.message },
+              { code: data.code, message: data.message, params: data.params },
               statusFailureText(response.status)
             )
           );
@@ -2738,7 +2739,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (!res.ok) {
         throw new Error(
           friendlyAlterError(
-            { code: data.code, message: data.message },
+            { code: data.code, message: data.message, params: data.params },
             i18n.t("alter:panel.refineFailed")
           )
         );
@@ -2879,7 +2880,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (!res.ok) {
           setError(
             friendlyAlterError(
-              { code: data.code, message: data.message },
+              { code: data.code, message: data.message, params: data.params },
               i18n.t("alter:attach.failed", { name: file.name })
             )
           );
@@ -3310,7 +3311,7 @@ const AlterPanel = ({ onClose }: Props) => {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data?.key) {
-              fileNotes.push(data?.message ? notice("attachFailedReason", { name: att.name, reason: data.message }) : notice("attachFailedRetry", { name: att.name }));
+              fileNotes.push(data?.message ? notice("attachFailedReason", { name: att.name, reason: data.message, code: data.code }) : notice("attachFailedRetry", { name: att.name }));
               continue;
             }
             (files[filePlan.fieldId] = files[filePlan.fieldId] || []).push(data as TFormFileItem);
@@ -3420,7 +3421,7 @@ const AlterPanel = ({ onClose }: Props) => {
       try {
         await redeemConfirmation(confirmationId, "apply", currentSeason?._id);
       } catch (err: any) {
-        return failApply(err.message ? notice("text", { text: err.message }) : notice("needConfirm"));
+        return failApply(err.message ? notice("text", { text: err.raw || err.message, shown: err.message }) : notice("needConfirm"));
       }
       setMessages((prev) =>
         prev.map((msg) =>

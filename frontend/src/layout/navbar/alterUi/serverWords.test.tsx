@@ -238,8 +238,8 @@ describe("오류 줄", () => {
     await i18n.changeLanguage("en");
     expect(friendlyAlterError(data)).toBe(i18n.t("alter:error.AI_USAGE_LIMIT_EXCEEDED"));
     expect(friendlyAlterError(data)).not.toMatch(HANGUL);
-    // 코드가 없거나 모르는 코드면 서버 문장을 잃지 않는다
-    expect(friendlyAlterError({ message: "이번 주 할 일이 없습니다." })).toBe("이번 주 할 일이 없습니다.");
-    expect(friendlyAlterError({ code: "CONSUMED", message: "이미 사용한 확인입니다. 다시 요청해 주세요." })).toBe("이미 사용한 확인입니다. 다시 요청해 주세요.");
+    // 코드가 없거나 모르는 코드여도 한국어 문장을 그대로 보이지 않는다(12/24 결정). 자리별 문구, 없으면 일반 문구.
+    expect(friendlyAlterError({ message: "이번 주 할 일이 없습니다." })).toBe(i18n.t("alter:error.generic"));
+    expect(friendlyAlterError({ code: "CONSUMED", message: "이미 사용한 확인입니다. 다시 요청해 주세요." }, "Couldn't finish.")).toBe("Couldn't finish.");
   });
 });

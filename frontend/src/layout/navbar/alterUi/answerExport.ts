@@ -7,6 +7,7 @@
  * - PDF: 같은 답 화면을 브라우저 인쇄로 저장한다(utils/printArea). 한글 글꼴을 서버에 싣지 않는다.
  */
 import i18n from "i18n";
+import { alterErrorText } from "./alterError";
 import { printArea } from "utils/printArea";
 
 export type TAnswerFileFormat = "docx" | "xlsx";
@@ -135,7 +136,7 @@ export const downloadAnswerFile = async (content: string, format: TAnswerFileFor
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.message || i18n.t("alter:answer.fileFailed"));
+    throw new Error(alterErrorText(data, i18n.t("alter:answer.fileFailed")));
   }
   const blob = await res.blob();
   const name = filenameFromDisposition(res.headers.get("Content-Disposition")) || `${answerTitle(content) || i18n.t("alter:answer.defaultName")}.${format}`;

@@ -1,8 +1,10 @@
 import i18n from "i18n";
-import { DEFAULT_LOCALE } from "i18n/locale";
+import { friendlyAlterError } from "./alterError";
 import type { TAlterPlanStatus } from "./confirmationApi";
 import type { TThinkingStep } from "./thinkingSteps";
 import { toolStepView } from "./stepView";
+
+export { friendlyAlterError };
 
 export type AlterSseDone = {
   /** 고른 사용자 정의 스킬로 만든 답이면 그 스킬 id와 이름 */
@@ -44,64 +46,6 @@ export type AlterSseHandlers = {
   onActivity?: () => void;
   /** 서버가 턴을 시작하며 대화 id를 알려 줄 때(새 대화라도 첫 단계 전에 온다). */
   onConversation?: (conversationId: string) => void;
-};
-
-const ERROR_CODES = [
-  "AI_NOT_ENABLED",
-  "AI_NOT_ENABLED_FOR_SEASON",
-  "AI_API_KEY_NOT_SET",
-  "AI_NOT_AVAILABLE",
-  "AI_EMPTY_RESPONSE",
-  "AI_INVALID_JSON",
-  "AI_MODEL_NOT_FOUND",
-  "AI_INVALID_API_KEY",
-  "AI_GENERATION_FAILED",
-  "AI_REQUEST_REJECTED",
-  "AI_RATE_LIMITED",
-  "AI_PROVIDER_DOWN",
-  "AI_CONTENT_BLOCKED",
-  "AI_PERMISSION_DENIED",
-  "AI_USAGE_LIMIT_EXCEEDED",
-  "AI_TIMEOUT",
-  "PERMISSION_DENIED",
-  "LOGIN_REQUIRED",
-  "UNAUTHENTICATED",
-  "FORBIDDEN",
-  "NOT_FOUND",
-  "SEASON_NOT_FOUND",
-  "SEASON_REQUIRED",
-  "REGISTRATION_NOT_FOUND",
-  "FILE_REQUIRED",
-  "LIMIT_REACHED",
-  "PROVIDER_ERROR",
-  "TOOL_ERROR",
-  "INVALID_INPUT",
-  "PLAN_CTRL_REQUIRED",
-  "PLAN_SHIFT_REQUIRED",
-  "ACADEMY_NOT_FOUND",
-  "ACADEMY_TOKEN_LIMIT",
-  "PLATFORM_KEY_LIMIT_REQUIRED",
-] as const;
-const errorText = (code: string) => {
-  const known = ERROR_CODES.find((c) => c === code);
-  return known ? i18n.t(`alter:error.${known}`) : "";
-};
-
-const HANGUL = /[가-힣]/;
-
-/**
- * Prefer a Korean message. Otherwise map a stable code.
- * 한국어 화면은 서버 문장을 그대로 쓴다. 다른 언어 화면은 아는 코드가 함께 오면 그 코드의 사전 문구를 먼저 쓴다
- * (서버 문장은 한국어뿐이다). 코드가 없거나 모르는 코드면 서버 문장 그대로.
- */
-export const friendlyAlterError = (
-  data?: { code?: string; message?: string } | null,
-  fallback = i18n.t("alter:error.generic")
-) => {
-  const message = String(data?.message || "").trim();
-  const code = String(data?.code || "").trim();
-  if (HANGUL.test(message)) return (i18n.language !== DEFAULT_LOCALE && errorText(code)) || message;
-  return errorText(message) || errorText(code) || message || fallback;
 };
 
 const toolStep = (data: {

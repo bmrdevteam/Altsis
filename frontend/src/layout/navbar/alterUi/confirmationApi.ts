@@ -3,6 +3,7 @@
  * 응답의 plan은 카드에 걸린 남은 단계이고, 화면은 plan.cardId로 다음 단계를 잇는다(useConfirmationResume).
  */
 import i18n from "i18n";
+import { alterErrorText } from "./alterError";
 import type { AlterConfirmationCard } from "./confirmationCard";
 import { cardChoiceOf } from "./cardChoice";
 import type { TAlterGuideLink } from "./normalizeGuideLinks";
@@ -62,11 +63,14 @@ export const redeemConfirmation = async (
   if (!res.ok) {
     // 본문 없는 5xx는 앞단 게이트웨이 응답이다. 화면은 대화 기록에서 결과를 기다린 뒤에도 없을 때만 이 글을 보인다(#753).
     const gatewayText = i18n.t("alter:confirm.gateway");
-    const err = new Error(data.message || (res.status >= 500 ? gatewayText : i18n.t("alter:confirm.failed"))) as Error & {
+    const err = new Error(alterErrorText(data, res.status >= 500 ? gatewayText : i18n.t("alter:confirm.failed"), "confirm")) as Error & {
+      /** 서버가 준 한국어 문장(대화 기록에 남길 때 쓴다) */
+      raw?: string;
       gateway?: boolean;
       spent?: boolean;
     };
     // 그림처럼 오래 걸리는 작업은 앞단 게이트웨이가 먼저 끊는다(서버는 끝까지 만든다).
+    err.raw = typeof data.message === "string" ? data.message : undefined;
     err.gateway = !data.message && res.status >= 500;
     // 앞서 누른 요청이 서버에 닿아 이미 쓰인 카드. 그 결과가 대화에 남는다.
     err.spent = data.code === "CONSUMED";
