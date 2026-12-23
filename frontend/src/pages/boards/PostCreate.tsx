@@ -10,6 +10,7 @@
  * -------------------------------------------------------
  */
 
+import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useRef, useState } from "react";
 import { isSelectableUser } from "components/userActivation/userActivation";
 import { useLocation, useParams } from "react-router-dom";
@@ -197,7 +198,7 @@ const PostCreate = ({
     navigate(
       board
         ? getBoardDocsListPath(board)
-        : `/boards/${boardId}#문서`
+        : `/boards/${boardId}#${BOARD_TAB.docs}`
     );
   };
 

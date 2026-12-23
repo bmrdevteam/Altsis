@@ -32,15 +32,21 @@ import BoardManagePopup from "./popup/BoardManage";
 import BoardDuplicateFlow from "./popup/BoardDuplicateFlow";
 import UserListPopup from "./popup/UserListPopup";
 import AltBoardView from "./altBoard/AltBoardView";
+import {
+  BOARD_TAB,
+  BOARD_TAB_LEGACY_NAME,
+  TBoardTab,
+  boardTabOf,
+} from "utils/boardTabs";
 
-const COURSE_SURFACES = new Set(["활동", "문서", "채팅", "자료"]);
-
-/** 레거시 #기록 → 활동 (기록 탭 제거 호환) */
-const normalizeCourseSurface = (hash: string): string | null => {
-  if (hash === "기록") return "활동";
-  if (COURSE_SURFACES.has(hash)) return hash;
-  return null;
+/** 해시가 가리키는 보드 탭. 새 키·옛 이름 둘 다 받고, 레거시 #기록은 활동으로 본다(기록 탭 제거 호환). */
+const normalizeCourseSurface = (hash: string): TBoardTab | null => {
+  if (hash === "기록") return BOARD_TAB.activities;
+  return boardTabOf(hash);
 };
+
+/** 수업 화면에서 그 탭을 가리키는 이름(수업 화면의 탭은 아직 옛 이름이 키다). */
+const courseSurfaceName = (tab: TBoardTab): string => BOARD_TAB_LEGACY_NAME[tab];
 
 const BoardPid = () => {
   const navigate = useAppNavigate();
@@ -136,9 +142,10 @@ const BoardPid = () => {
     } catch {
       hash = location.hash.replace(/^#/, "");
     }
-    const surface =
+    const surface = courseSurfaceName(
       normalizeCourseSurface(hash) ??
-      (searchParams.has("boardChatRoom") ? "채팅" : "활동");
+        (searchParams.has("boardChatRoom") ? BOARD_TAB.chat : BOARD_TAB.activities)
+    );
     const coursePath = getBoardCourseSurfacePath(board, surface);
     if (coursePath) {
       const [pathOnly, hashPart] = coursePath.split("#");
@@ -194,9 +201,9 @@ const BoardPid = () => {
       hash = location.hash.replace(/^#/, "");
     }
     const normalized = normalizeCourseSurface(hash);
-    if (normalized) return normalized;
-    if (searchParams.has("boardChatRoom")) return "채팅";
-    return "활동";
+    if (normalized) return courseSurfaceName(normalized);
+    if (searchParams.has("boardChatRoom")) return courseSurfaceName(BOARD_TAB.chat);
+    return courseSurfaceName(BOARD_TAB.activities);
   })();
   const courseRedirectPath =
     board && !shouldStayOnBoard

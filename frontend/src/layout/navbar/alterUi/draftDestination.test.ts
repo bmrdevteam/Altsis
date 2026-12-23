@@ -30,7 +30,7 @@ describe("draftDestination (2026-12-10 사용 테스트)", () => {
   });
 
   it("보드 새 활동·새 글 경로를 만든다", () => {
-    expect(destinationPath("activity", "b1")).toBe("/boards/b1?form=new#활동");
+    expect(destinationPath("activity", "b1")).toBe("/boards/b1?form=new#activities");
     expect(destinationPath("document", "b1")).toBe("/boards/b1/create");
   });
 

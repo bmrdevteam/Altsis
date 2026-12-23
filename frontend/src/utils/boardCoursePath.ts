@@ -1,4 +1,5 @@
 import { TBoard } from "types/board";
+import { BOARD_TAB, boardTabPath } from "./boardTabs";
 
 type BoardWithCoursePath = Pick<TBoard, "_id"> & {
   syllabusMeta?: {
@@ -10,7 +11,7 @@ type BoardWithCoursePath = Pick<TBoard, "_id"> & {
 export const getBoardDocsListPath = (board: BoardWithCoursePath): string => {
   const coursePath = board.syllabusMeta?.coursePath;
   if (coursePath) return `${coursePath}#문서`;
-  return `/boards/${board._id}#문서`;
+  return boardTabPath(board._id, BOARD_TAB.docs);
 };
 
 /** 수업 연결 보드의 수업 표면 경로. 없으면 null */

@@ -1,3 +1,4 @@
+import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { formatSpecialAnswer } from "./formSpecialAnswer";
@@ -455,10 +456,9 @@ const PendingApprovalsPanel = ({
 
   const handleEdit = () => {
     if (!active) return;
-    const rowId = active.rowId;
-    const formId = active.formId;
+    const { rowId, formId } = active;
     setActive(null);
-    navigate(`/boards/${boardId}?sheet=${formId}&row=${rowId}&edit=1#활동`);
+    navigate(`/boards/${boardId}?sheet=${formId}&row=${rowId}&edit=1#${BOARD_TAB.activities}`);
   };
 
   return (

@@ -1,0 +1,123 @@
+/**
+ * 탭의 주소 해시: 옛 모양(이름이 곧 키)은 전과 같고,
+ * 새 모양(키와 이름 분리)은 예전 이름의 해시를 새 키로 넘긴다.
+ */
+import { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import { RouterProvider, createMemoryRouter } from "react-router-dom";
+import Tab from "./Tab";
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({ currentUser: { academyId: "a" } }),
+}));
+jest.mock("contexts/themeContext", () => ({
+  useTheme: () => ({ designStyle: "modern" }),
+}));
+jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "/a/s" }));
+
+const boardItems = [
+  { key: "activities", label: "Activities", element: <p>activity panel</p>, legacy: ["활동"] },
+  { key: "docs", label: "Docs", element: <p>docs panel</p>, legacy: ["문서"] },
+  { key: "chat", label: "Chat", element: <p>chat panel</p>, legacy: ["채팅"] },
+];
+const courseItems = { 계획서: <p>plan panel</p>, 평가: <p>grade panel</p> };
+
+let root: Root;
+let container: HTMLDivElement;
+
+const setup = (entry: string | { pathname: string; search?: string; hash?: string; state?: unknown }, items: any, props: any = {}) => {
+  const router = createMemoryRouter(
+    [{ path: "*", element: <Tab items={items} {...props} /> }],
+    { initialEntries: [entry] }
+  );
+  act(() => {
+    root.render(<RouterProvider router={router} />);
+  });
+  return router;
+};
+const where = (router: any) =>
+  `${router.state.location.pathname}${router.state.location.search}${decodeURIComponent(router.state.location.hash)}`;
+const text = () => container.textContent || "";
+const clickTab = (label: string) => {
+  const el = Array.from(container.querySelectorAll("div")).find(
+    (node) => node.childNodes.length > 0 && node.firstChild?.nodeType === 3 && node.firstChild.textContent === label
+  ) as HTMLElement;
+  act(() => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+};
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+describe("새 모양: 키와 이름을 나눈 탭", () => {
+  test("이름은 화면에, 키는 주소에 쓴다", () => {
+    const router = setup("/a/s/boards/b1#docs", boardItems);
+    expect(text()).toContain("Activities");
+    expect(text()).toContain("docs panel");
+    expect(where(router)).toBe("/a/s/boards/b1#docs");
+  });
+
+  test("예전 이름의 해시는 새 키로 넘기고, 파라미터와 기록 표시는 그대로 둔다", () => {
+    const router = setup(
+      { pathname: "/a/s/boards/b1", search: "?sheet=f1&row=r1", hash: `#${encodeURIComponent("활동")}`, state: { fromActivityList: true } },
+      boardItems
+    );
+    expect(where(router)).toBe("/a/s/boards/b1?sheet=f1&row=r1#activities");
+    expect(router.state.location.state).toEqual({ fromActivityList: true });
+    expect(text()).toContain("activity panel");
+  });
+
+  test("해시가 없으면 기본 탭(옛 이름으로 지정해도 됨)", () => {
+    const router = setup("/a/s/boards/b1", boardItems, { defaultTab: "문서" });
+    expect(where(router)).toBe("/a/s/boards/b1#docs");
+    expect(text()).toContain("docs panel");
+  });
+
+  test("보드 채팅 딥링크는 해시가 없어도 채팅 탭", () => {
+    const router = setup("/a/s/boards/b1?boardChatRoom=r1", boardItems, { defaultTab: "activities" });
+    expect(where(router)).toBe("/a/s/boards/b1?boardChatRoom=r1#chat");
+    expect(text()).toContain("chat panel");
+  });
+
+  test("탭을 누르면 키로 알리고 주소도 키로 바뀐다", () => {
+    const onTabChange = jest.fn();
+    const router = setup("/a/s/boards/b1#activities", boardItems, { onTabChange, badges: { chat: 3 } });
+    expect(text()).toContain("3");
+    clickTab("Docs");
+    expect(onTabChange).toHaveBeenCalledWith("docs");
+    expect(where(router)).toBe("/a/s/boards/b1#docs");
+    expect(text()).toContain("docs panel");
+  });
+});
+
+describe("옛 모양: 이름이 곧 키인 탭은 전과 같다", () => {
+  test("한글 해시를 그대로 쓴다", () => {
+    const router = setup(`/a/s/courses/c1#${encodeURIComponent("평가")}`, courseItems);
+    expect(where(router)).toBe("/a/s/courses/c1#평가");
+    expect(text()).toContain("grade panel");
+  });
+
+  test("해시가 없으면 첫 탭으로 간다", () => {
+    const router = setup("/a/s/courses/c1", courseItems);
+    expect(where(router)).toBe("/a/s/courses/c1#계획서");
+    expect(text()).toContain("plan panel");
+  });
+
+  test("보드 채팅 딥링크는 「채팅」 탭", () => {
+    const router = setup("/a/s/courses/c1?boardChatRoom=r1", { 계획서: <p>plan</p>, 채팅: <p>chat panel</p> });
+    expect(where(router)).toBe("/a/s/courses/c1?boardChatRoom=r1#채팅");
+    expect(text()).toContain("chat panel");
+  });
+});
