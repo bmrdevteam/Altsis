@@ -5,6 +5,15 @@ import { isSchoolManager } from "utils/schoolManager";
 import { useRef, useEffect, useMemo, useState } from "react";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { keepUnsavedEdits } from "../keepUnsavedEdits";
+import {
+  ROW_ID,
+  diffRows,
+  ensureRowIds,
+  keepTypedRows,
+  matchExcelRows,
+  newRowId,
+} from "../archiveChanges";
+import useArchiveSave, { ArchiveSaveTarget } from "../useArchiveSave";
 
 import Loading from "components/loading/Loading";
 import Popup from "components/popup/Popup";
@@ -72,7 +81,9 @@ const One = (props: Props) => {
     }
   );
   const [changedCount, setChangedCount] = useState<number>(0);
+  const [savedCount, setSavedCount] = useState<number>(0);
   const initialArchiveListFlattenedRef = useRef<any[]>([]);
+  const archiveSave = useArchiveSave(props.pid);
 
   useEffect(() => {
     if (props.pid) setIsLoading(true);
@@ -111,6 +122,22 @@ const One = (props: Props) => {
     }
   };
 
+  /** 표의 한 줄. 학생 정보와 줄의 칸을 한 객체에 펼친다. */
+  const flatRow = (archive: any, row: any) => ({
+    ...row,
+    _id: archive._id,
+    user: archive.user,
+    userId: archive.userId,
+    userName: archive.userName,
+    grade: archive.grade,
+    registration: archive.registration,
+    _archiveRowKey: `${archive._id}:${row[ROW_ID]}`,
+  });
+  const flatRows = (archive: any) =>
+    archive.data.map((row: any) => flatRow(archive, row));
+  const newFlatRow = (archive: any, row: any) =>
+    flatRow(archive, { ...row, [ROW_ID]: newRowId() });
+
   const updateArchiveListFlattened = (archiveList: any[], keepEdits = false) => {
     const archiveListFlattened = [];
     const userNameStatus: {
@@ -126,18 +153,7 @@ const One = (props: Props) => {
         };
       }
 
-      for (let idx = 0; idx < archive.data.length; idx++) {
-        archiveListFlattened.push({
-          ...archive.data[idx],
-          _id: archive._id,
-          user: archive.user,
-          userId: archive.userId,
-          userName: archive.userName,
-          grade: archive.grade,
-          registration: archive.registration,
-          _archiveRowKey: `${archive._id}:${idx}`,
-        });
-      }
+      archiveListFlattened.push(...flatRows(archive));
     }
     // 같은 기록을 다시 읽으면 저장하지 않은 고침을 남긴다(#2547)
     const kept = keepEdits ? keepUnsavedEdits(archiveListFlattened, archiveListFlattenedRef.current, initialArchiveListFlattenedRef.current, (r: any) => String(r.registration)) : { rows: archiveListFlattened, initial: JSON.parse(JSON.stringify(archiveListFlattened)) };
@@ -145,41 +161,34 @@ const One = (props: Props) => {
     setArchiveListFlattened(kept.rows);
     archiveListFlattenedRef.current = kept.rows;
     initialArchiveListFlattenedRef.current = kept.initial;
-    if (keepEdits) checkForChanges(); else setHasChanges(false);
+    if (keepEdits) checkForChanges(archiveList); else setHasChanges(false);
   };
 
-  const checkForChanges = () => {
-    // Build current and initial archive lists for comparison
-    const currentByStudent: { [key: string]: any[] } = {};
-    const initialByStudent: { [key: string]: any[] } = {};
+  /** 바뀐 것이 있는 학생마다 보낼 변경 하나 */
+  const changedTargets = (list = archiveList): ArchiveSaveTarget[] => {
+    const current = _.groupBy(archiveListFlattenedRef.current, "_id");
+    const initial = _.groupBy(initialArchiveListFlattenedRef.current, "_id");
+    return list.flatMap((archive) => {
+      const changes = diffRows(
+        initial[archive._id] ?? [],
+        current[archive._id] ?? [],
+        formArchive().fields
+      );
+      return changes
+        ? [
+            {
+              archiveId: archive._id,
+              registration: archive.registration,
+              name: `${archive.userName} (${archive.grade}/${archive.userId})`,
+              changes,
+            },
+          ]
+        : [];
+    });
+  };
 
-    for (const item of archiveListFlattenedRef.current) {
-      if (!currentByStudent[item._id]) currentByStudent[item._id] = [];
-      const dataItem: { [key: string]: string } = {};
-      for (const field of formArchive().fields ?? []) {
-        dataItem[field.label] = item[field.label];
-      }
-      currentByStudent[item._id].push(dataItem);
-    }
-
-    for (const item of initialArchiveListFlattenedRef.current) {
-      if (!initialByStudent[item._id]) initialByStudent[item._id] = [];
-      const dataItem: { [key: string]: string } = {};
-      for (const field of formArchive().fields ?? []) {
-        dataItem[field.label] = item[field.label];
-      }
-      initialByStudent[item._id].push(dataItem);
-    }
-
-    // Count changed students
-    let count = 0;
-    const allIds = Array.from(new Set([...Object.keys(currentByStudent), ...Object.keys(initialByStudent)]));
-    for (const id of allIds) {
-      if (!_.isEqual(currentByStudent[id] ?? [], initialByStudent[id] ?? [])) {
-        count++;
-      }
-    }
-
+  const checkForChanges = (list = archiveList) => {
+    const count = changedTargets(list).length;
     setChangedCount(count);
     setHasChanges(count > 0);
   };
@@ -196,20 +205,15 @@ const One = (props: Props) => {
     }
   }, [isLoading]);
   const loadedPidRef = useRef<string>("");
-  useLeaveGuard(() => !_.isEqual(archiveListFlattenedRef.current, initialArchiveListFlattenedRef.current));
+  useLeaveGuard(() => changedTargets().length > 0);
+  const changedTargetsRef = useRef(changedTargets);
+  changedTargetsRef.current = changedTargets;
 
   // Alter가 확인 카드로 학생 기록에 줄을 덧붙이면 다시 읽는다. 고치던 줄이 있으면 덮지 않는다.
   useEffect(
     () =>
       onAlterRefresh("archives", () => {
-        if (
-          _.isEqual(
-            archiveListFlattenedRef.current,
-            initialArchiveListFlattenedRef.current
-          )
-        ) {
-          setIsLoading(true);
-        }
+        if (changedTargetsRef.current().length === 0) setIsLoading(true);
       }),
     []
   );
@@ -287,6 +291,7 @@ const One = (props: Props) => {
             (a) => String(a.user ?? "").trim() === key
           ) || {};
         const row: Record<string, any> = {
+          [ROW_ID]: newRowId(),
           _id: meta._id || student._id,
           user: meta.user || student.user,
           userId: meta.userId || student.userId,
@@ -314,112 +319,39 @@ const One = (props: Props) => {
     setArchiveList: applyAlterArchiveRows,
   });
 
-  const updateArchives = async () => {
-    // Build current archive list from flattened data
-    const _archiveList: any[] = archiveList.map((a) => {
-      return {
-        _id: a._id,
-        user: a.user,
-        userId: a.userId,
-        userName: a.userName,
-        grade: a.grade,
-        registration: a.registration,
-        data: [],
-      };
-    });
+  const updateArchives = () => archiveSave.inOrder(async () => {
+    const sent = _.groupBy(_.cloneDeep(archiveListFlattenedRef.current), "_id");
+    const { saved, failed } = await archiveSave.saveAll(changedTargets(), setUpdatingRatio);
+    setSavedCount(saved.size);
+    setUpdatingLogs(failed);
 
-    for (let archiveFlattened of archiveListFlattenedRef.current) {
-      const _aIdx = _.findIndex(
-        _archiveList,
-        (a) => a._id === archiveFlattened._id
-      );
-      if (_aIdx !== -1) {
-        const dataItem: { [key: string]: string } = {};
-        for (let field of formArchive().fields ?? []) {
-          dataItem[field.label] = archiveFlattened[field.label];
-        }
-        _archiveList[_aIdx].data.push(dataItem);
-      }
-    }
-
-    // Build initial archive list from initial flattened data for comparison
-    const _initialArchiveList: any[] = archiveList.map((a) => {
-      return {
-        _id: a._id,
-        data: [],
-      };
-    });
-
-    for (let archiveFlattened of initialArchiveListFlattenedRef.current) {
-      const _aIdx = _.findIndex(
-        _initialArchiveList,
-        (a) => a._id === archiveFlattened._id
-      );
-      if (_aIdx !== -1) {
-        const dataItem: { [key: string]: string } = {};
-        for (let field of formArchive().fields ?? []) {
-          dataItem[field.label] = archiveFlattened[field.label];
-        }
-        _initialArchiveList[_aIdx].data.push(dataItem);
-      }
-    }
-
-    // Find changed students
-    const changedIndices: number[] = [];
-    for (let i = 0; i < _archiveList.length; i++) {
-      if (!_.isEqual(_archiveList[i].data, _initialArchiveList[i]?.data)) {
-        changedIndices.push(i);
-      }
-    }
-
-    setChangedCount(changedIndices.length);
-    setUpdatingRatio(0);
-    const updatingLogs: string[] = [];
-
-    let processed = 0;
-    for (let i = 0; i < _archiveList.length; i++) {
-      // Skip unchanged students
-      if (!changedIndices.includes(i)) {
-        continue;
-      }
-
-      try {
-        await ArchiveAPI.UArchiveByRegistration({
-          params: { _id: _archiveList[i]._id },
-          data: {
-            label: props.pid ?? "",
-            data: _archiveList[i].data,
-            registration: _archiveList[i].registration,
-          },
-        });
-      } catch (err) {
-        const code = (err as { response?: { data?: { message?: string } } })
-          ?.response?.data?.message;
-        updatingLogs.push(
-          `${_archiveList[i].userName} (${_archiveList[i].grade}/${_archiveList[i].userId})`
-        );
-        if (code === "ARCHIVE_BULK_LOCK_HELD") {
-          ALERT_ERROR(err);
-          break;
-        }
-      } finally {
-        processed++;
-        setUpdatingRatio(changedIndices.length > 0 ? processed / changedIndices.length : 1);
-      }
-    }
-
-    setUpdatingLogs([...updatingLogs]);
-    return _archiveList;
-  };
+    // 저장한 학생은 다른 사람의 글까지 합쳐진 값으로 바꾸고, 저장하지 못한 학생은 쓰던 글을 그대로 둔다.
+    const next = archiveList.map((archive) =>
+      saved.has(archive._id)
+        ? { ...archive, data: saved.get(archive._id) ?? [] }
+        : archive
+    );
+    const initial = _.groupBy(initialArchiveListFlattenedRef.current, "_id");
+    const now = _.groupBy(archiveListFlattenedRef.current, "_id");
+    initialArchiveListFlattenedRef.current = _.cloneDeep(
+      next.flatMap((archive) =>
+        saved.has(archive._id) ? flatRows(archive) : initial[archive._id] ?? []
+      )
+    );
+    archiveListFlattenedRef.current = next.flatMap((archive) =>
+      saved.has(archive._id)
+        ? keepTypedRows(flatRows(archive), sent[archive._id] ?? [], now[archive._id] ?? [], formArchive().fields)
+        : now[archive._id] ?? []
+    );
+    setArchiveList(next);
+    setArchiveListFlattened(archiveListFlattenedRef.current);
+    checkForChanges(next);
+  });
 
   useEffect(() => {
     if (isUpdating && props.pid) {
       setIsUpdatePopupActive(true);
       updateArchives()
-        .then((archiveList) => {
-          setArchiveList(archiveList);
-          updateArchiveListFlattened(archiveList);
-        })
         .then(() => { setIsUpdating(false); })
         .finally(() => { void excelLock.finishSave(); });
     }
@@ -466,6 +398,7 @@ const One = (props: Props) => {
   }, [archiveListFlattened, keyword, fieldLabels]);
 
   const applyTableChange = (value: any[]) => {
+    ensureRowIds(value);
     const q = keyword.trim().toLowerCase();
     const full = archiveListFlattenedRef.current;
 
@@ -494,11 +427,7 @@ const One = (props: Props) => {
           const base = value[value.length - 1];
           value.splice(value.length - 1, 1);
           for (let archive of archiveList) {
-            value.push({
-              ...base,
-              _id: archive._id,
-              _archiveRowKey: `${archive._id}:new:${Date.now()}:${Math.random()}`,
-            });
+            value.push(newFlatRow(archive, base));
           }
         }
       }
@@ -523,16 +452,7 @@ const One = (props: Props) => {
       for (const base of newRows) {
         if (base._id === "") {
           for (let archive of archiveList) {
-            next.push({
-              ...base,
-              _id: archive._id,
-              user: archive.user,
-              userId: archive.userId,
-              userName: archive.userName,
-              grade: archive.grade,
-              registration: archive.registration,
-              _archiveRowKey: `${archive._id}:new:${Date.now()}:${Math.random()}`,
-            });
+            next.push(newFlatRow(archive, base));
           }
         } else {
           next.push(base);
@@ -650,9 +570,7 @@ const One = (props: Props) => {
             <p>
               {isUpdating
                 ? "저장 중입니다."
-                : `저장이 완료되었습니다 (성공: ${
-                    changedCount - updatingLogs.length
-                  }, 실패: ${updatingLogs.length})`}
+                : `저장이 완료되었습니다 (성공: ${savedCount}, 실패: ${updatingLogs.length})`}
             </p>
             <Progress
               value={updatingRatio ?? 0}
@@ -671,6 +589,7 @@ const One = (props: Props) => {
           </div>
         </Popup>
       )}
+      {archiveSave.popup}
       {isExcelPopupActive && (
         <ExcelPopup
           type="array"
@@ -682,7 +601,11 @@ const One = (props: Props) => {
           }}
           onApply={(rows) => {
             excelLock.holdForSave();
-            archiveListFlattenedRef.current = rows;
+            archiveListFlattenedRef.current = matchExcelRows(
+              rows,
+              initialArchiveListFlattenedRef.current,
+              formArchive().fields
+            );
             setIsExcelPopupActive(false);
             setIsUpdating(true);
           }}

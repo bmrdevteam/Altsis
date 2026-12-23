@@ -17,6 +17,8 @@ import {
   ArchiveBulkLockBanner,
   useArchiveBulkLockStatus,
 } from "pages/archive/useArchiveBulkLock";
+import { diffObject } from "pages/archive/archiveChanges";
+import useArchiveSave from "pages/archive/useArchiveSave";
 
 type Props = {
   editable?: boolean;
@@ -46,7 +48,10 @@ const One = (props: Props) => {
   const [updatingRatio, setUpdatingRatio] = useState<number>(0);
   const [updatingLogs, setUpdatingLogs] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState<boolean>(false);
-  useLeaveGuard(() => !!props.editable && !_.isEqual(archiveDataRef.current, initialArchiveDataRef.current)); // 저장 전에 떠나면 묻는다(#2547)
+  const archiveSave = useArchiveSave(pid ?? "");
+  const changes = () =>
+    diffObject(initialArchiveDataRef.current, archiveDataRef.current, formArchive().fields);
+  useLeaveGuard(() => !!props.editable && !!changes()); // 저장 전에 떠나면 묻는다(#2547)
 
   const fileInput: { [key: string]: any } = {};
 
@@ -81,51 +86,36 @@ const One = (props: Props) => {
     );
   }
 
-  const checkForChanges = () => {
-    const fields = formArchive().fields ?? [];
-    for (const field of fields) {
-      const current = archiveDataRef.current?.[field.label];
-      const initial = initialArchiveDataRef.current?.[field.label];
-      if (!_.isEqual(current, initial)) {
-        setHasChanges(true);
-        return;
-      }
-    }
-    setHasChanges(false);
-  };
+  const checkForChanges = () => setHasChanges(!!changes());
 
+  /** 바뀐 칸만 저장하고, 다른 사람의 글까지 합쳐진 값으로 바꾼다. 저장하지 못했으면 쓰던 글을 그대로 둔다. */
   const updateArchive = async () => {
     setUpdatingRatio(0);
-    const updatingLogs: string[] = [];
-
-    try {
-      const data: { [key: string]: any } = {};
-      for (let field of formArchive().fields ?? []) {
-        data[field.label] = archiveDataRef.current?.[field.label];
-      }
-
-      const { archive } = await ArchiveAPI.UArchiveByRegistration({
-        params: { _id: archiveId },
-        data: {
-          label: pid ?? "",
-          data,
-          registration: registrationId,
-        },
-      });
-      setArchiveData(archive.data[pid!]);
-      archiveDataRef.current = archive.data[pid!] ?? {};
-      initialArchiveDataRef.current = JSON.parse(
-        JSON.stringify(archive.data[pid!] ?? {})
-      );
-      setHasChanges(false);
+    const changed = changes();
+    const saved = changed
+      ? await archiveSave.saveOne({
+          archiveId,
+          registration: registrationId ?? "",
+          changes: changed,
+        })
+      : { data: archiveDataRef.current };
+    if (saved) {
+      const data = saved.data ?? {};
+      setArchiveData(data);
+      archiveDataRef.current = data;
+      initialArchiveDataRef.current = JSON.parse(JSON.stringify(data));
       setUpdatingRatio(1);
       setRefresh(true);
-    } catch (err) {
-      updatingLogs.push("저장에 실패했습니다.");
-      ALERT_ERROR(err);
     }
+    checkForChanges();
+    setUpdatingLogs(saved ? [] : ["저장에 실패했습니다."]);
+  };
 
-    setUpdatingLogs([...updatingLogs]);
+  /** 올린 파일을 칸에 넣고 바로 저장한다. 올리지 못했으면(형식·크기) 있던 파일을 그대로 둔다. */
+  const saveUploadedFile = (label: string, file: any) => {
+    if (!file) return;
+    archiveDataRef.current[label] = file;
+    setIsUpdating(true);
   };
 
   useEffect(() => {
@@ -298,10 +288,7 @@ const One = (props: Props) => {
                     ref={fileInput[label]}
                     style={{ display: "none" }}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      handleFileChange(e).then((res) => {
-                        archiveDataRef.current[label] = res;
-                        setIsUpdating(true);
-                      });
+                      handleFileChange(e).then((res) => saveUploadedFile(label, res));
                     }}
                   />
                 </React.Fragment>
@@ -367,10 +354,7 @@ const One = (props: Props) => {
                   ref={fileInput[label]}
                   style={{ display: "none" }}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    handleFileChange(e).then((res) => {
-                      archiveDataRef.current[label] = res;
-                      setIsUpdating(true);
-                    });
+                    handleFileChange(e).then((res) => saveUploadedFile(label, res));
                   }}
                 />
               </React.Fragment>
@@ -498,10 +482,7 @@ const One = (props: Props) => {
                     ref={fileInput[label]}
                     style={{ display: "none" }}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                      handleFileImageChange(e).then((res) => {
-                        archiveDataRef.current[label] = res;
-                        setIsUpdating(true);
-                      });
+                      handleFileImageChange(e).then((res) => saveUploadedFile(label, res));
                     }}
                   />
                 </React.Fragment>
@@ -567,10 +548,7 @@ const One = (props: Props) => {
                   ref={fileInput[label]}
                   style={{ display: "none" }}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    handleFileImageChange(e).then((res) => {
-                      archiveDataRef.current[label] = res;
-                      setIsUpdating(true);
-                    });
+                    handleFileImageChange(e).then((res) => saveUploadedFile(label, res));
                   }}
                 />
               </React.Fragment>
@@ -647,6 +625,7 @@ const One = (props: Props) => {
           </div>
         </Popup>
       )}
+      {archiveSave.popup}
     </>
   ) : (
     <Loading height={"calc(100vh - 55px)"} />

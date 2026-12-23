@@ -1,7 +1,6 @@
 import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import { useAuth } from "contexts/authContext";
-import _ from "lodash";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -20,6 +19,8 @@ import {
   ARCHIVE_ROW_EDIT_COLUMN,
   archiveFieldColumns,
 } from "pages/archive/archiveColumns";
+import { diffRows, ensureRowIds, keepTypedRows } from "pages/archive/archiveChanges";
+import useArchiveSave from "pages/archive/useArchiveSave";
 
 type Props = {
   editable?: boolean;
@@ -48,7 +49,10 @@ const One = (props: Props) => {
   const [updatingRatio, setUpdatingRatio] = useState<number>(0);
   const [updatingLogs, setUpdatingLogs] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState<boolean>(false);
-  useLeaveGuard(() => !!props.editable && !_.isEqual(archiveDataRef.current, initialArchiveDataRef.current)); // 저장 전에 떠나면 묻는다(#2547)
+  const archiveSave = useArchiveSave(pid ?? "");
+  const changes = () =>
+    diffRows(initialArchiveDataRef.current, archiveDataRef.current, formArchive().fields);
+  useLeaveGuard(() => !!props.editable && !!changes()); // 저장 전에 떠나면 묻는다(#2547)
 
   useEffect(() => {
     if (isLoading && currentRegistration && pid) {
@@ -96,98 +100,33 @@ const One = (props: Props) => {
     return arr;
   }
 
-  const autoSave = async () => {
-    try {
-      const data: any[] = [];
-      for (let item of archiveDataRef.current) {
-        const dataItem: { [key: string]: string } = {};
-        for (let field of formArchive().fields ?? []) {
-          dataItem[field.label] = item[field.label];
-        }
-        data.push(dataItem);
-      }
+  const checkForChanges = () => setHasChanges(!!changes());
 
-      const { archive } = await ArchiveAPI.UArchiveByRegistration({
-        params: { _id: archiveId },
-        data: {
-          label: pid ?? "",
-          data,
-          registration: registrationId,
-        },
-      });
-      setArchiveData(archive.data[pid!] ?? []);
-      archiveDataRef.current = archive.data[pid!] ?? [];
-      initialArchiveDataRef.current = JSON.parse(
-        JSON.stringify(archive.data[pid!] ?? [])
-      );
-      setHasChanges(false);
-    } catch (err) {
-      ALERT_ERROR(err);
-      setIsLoading(true);
+  /** 바뀐 칸과 줄만 저장하고, 다른 사람의 글까지 합쳐진 값으로 바꾼다. 저장하지 못했으면 쓰던 글을 그대로 둔다. */
+  const saveChanges = () => archiveSave.inOrder(async () => {
+    const changed = changes();
+    if (!changed) return true;
+    const sent = JSON.parse(JSON.stringify(archiveDataRef.current));
+    const saved = await archiveSave.saveOne({
+      archiveId,
+      registration: registrationId ?? "",
+      changes: changed,
+    });
+    if (saved) {
+      const data = saved.data ?? [];
+      initialArchiveDataRef.current = JSON.parse(JSON.stringify(data));
+      archiveDataRef.current = keepTypedRows(data, sent, archiveDataRef.current, formArchive().fields);
+      setArchiveData(archiveDataRef.current);
     }
-  };
-
-  const checkForChanges = () => {
-    const fields = formArchive().fields ?? [];
-
-    // Build current data for comparison
-    const currentData: any[] = [];
-    for (const item of archiveDataRef.current) {
-      const dataItem: { [key: string]: string } = {};
-      for (const field of fields) {
-        dataItem[field.label] = item[field.label];
-      }
-      currentData.push(dataItem);
-    }
-
-    // Build initial data for comparison
-    const initialData: any[] = [];
-    for (const item of initialArchiveDataRef.current) {
-      const dataItem: { [key: string]: string } = {};
-      for (const field of fields) {
-        dataItem[field.label] = item[field.label];
-      }
-      initialData.push(dataItem);
-    }
-
-    setHasChanges(!_.isEqual(currentData, initialData));
-  };
+    checkForChanges();
+    return !!saved;
+  });
 
   const updateArchive = async () => {
     setUpdatingRatio(0);
-    const updatingLogs: string[] = [];
-
-    try {
-      const data: any[] = [];
-      for (let item of archiveDataRef.current) {
-        const dataItem: { [key: string]: string } = {};
-        for (let field of formArchive().fields ?? []) {
-          dataItem[field.label] = item[field.label];
-        }
-        data.push(dataItem);
-      }
-
-      const { archive } = await ArchiveAPI.UArchiveByRegistration({
-        params: { _id: archiveId },
-        data: {
-          label: pid ?? "",
-          data,
-          registration: registrationId,
-        },
-      });
-      setArchiveData(archive.data[pid!] ?? []);
-      archiveDataRef.current = archive.data[pid!] ?? [];
-      initialArchiveDataRef.current = JSON.parse(
-        JSON.stringify(archive.data[pid!] ?? [])
-      );
-      setHasChanges(false);
-      setUpdatingRatio(1);
-    } catch (err) {
-      updatingLogs.push("저장에 실패했습니다.");
-      ALERT_ERROR(err);
-    }
-
-    setUpdatingLogs([...updatingLogs]);
+    const ok = await saveChanges();
+    if (ok) setUpdatingRatio(1);
+    setUpdatingLogs(ok ? [] : ["저장에 실패했습니다."]);
   };
 
   useEffect(() => {
@@ -252,10 +191,10 @@ const One = (props: Props) => {
           {...(props.editable
             ? {
                 onChange: (value: any[]) => {
-                  const prevLength = initialArchiveDataRef.current.length;
-                  archiveDataRef.current = value;
+                  const prevLength = archiveDataRef.current.length;
+                  archiveDataRef.current = ensureRowIds(value);
                   if (value.length !== prevLength) {
-                    autoSave();
+                    void saveChanges();
                   } else {
                     checkForChanges();
                   }
@@ -289,6 +228,7 @@ const One = (props: Props) => {
           </div>
         </Popup>
       )}
+      {archiveSave.popup}
     </>
   ) : (
     <Loading height={"calc(100vh - 55px)"} />

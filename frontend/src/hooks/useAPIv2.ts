@@ -3151,7 +3151,7 @@ export default function useAPIv2() {
    */
   async function UArchiveByRegistration(props: {
     params: { _id: string };
-    data: { label: string; data: object; registration: string };
+    data: { label: string; changes: object; registration: string };
   }) {
     const { archive } = await database.U({
       location: `archives/${props.params._id}`,
