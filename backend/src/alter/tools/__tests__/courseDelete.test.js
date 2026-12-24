@@ -32,6 +32,13 @@ describe("manage_course delete: 수강생 없는 수업 지우기(#1159 42R)", (
     expect((await manageCourse.verify(ctx(), plan.input, done)).ok).toBe(false);
   });
 
+  test("수업 보드가 있으면 카드에 보드가 남고 연결만 풀린다고 알린다(#2755)", async () => {
+    const withBoard = { ...course, altBoard: "b".repeat(24) };
+    const plan = await manageCourse.propose(ctx(withBoard), { course: "42R 국어", action: "delete" });
+    expect(plan.card.note).toContain("수업 보드는 남고 수업 연결만 풀립니다.");
+    expect((await manageCourse.propose(ctx(), { course: "42R 국어", action: "delete" })).card.note).not.toContain("수업 보드");
+  });
+
   test("수강생이 있거나 권한이 없으면 카드 대신 까닭과 화면 위치", async () => {
     const enrolled = await manageCourse.propose(ctx({ ...course, count: 3 }), { course: "42R 국어", action: "delete" });
     expect(enrolled.summary).toMatch(/수강생이 3명 있어 Alter가 카드로 지우지 않습니다/);

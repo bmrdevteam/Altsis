@@ -58,6 +58,7 @@ export const SAYINGS = {
   "say.note.reminderDeleted": "지운 리마인더는 되살릴 수 없습니다.",
   "say.note.boardDeleted": "보드를 지우면 글·활동·응답과 활동 마감 일정이 함께 지워지고 되돌릴 수 없습니다. 보드 채팅방은 닫힙니다.",
   "say.note.courseDeleted": "지운 수업은 되돌릴 수 없습니다.",
+  "say.note.courseBoardKept": "수업 보드는 남고 수업 연결만 풀립니다.",
   "say.note.recordsPurged": "완전 삭제는 되돌릴 수 없습니다. 지운 학생 기록은 복원할 수 없습니다.",
   "say.note.startAfterSchool": "시작 시각은 학교 시간표의 {{label}} 시작입니다.",
   "say.note.startAfterRegular": "시작 시각은 학교 시간표의 {{label}}({{end}} 끝) 다음입니다.",
