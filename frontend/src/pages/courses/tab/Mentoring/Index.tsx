@@ -67,6 +67,7 @@ import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash
 import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
 import { BOARD_TAB } from "utils/boardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
+import { getMyAltBoardRole } from "pages/boards/altBoard/formAccess";
 import BoardManagePopup from "pages/boards/popup/BoardManage";
 import BoardDuplicateFlow from "pages/boards/popup/BoardDuplicateFlow";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -139,9 +140,7 @@ const CoursePid = (props: Props) => {
     setIsEnrollmentsLoading(false);
   }
 
-  const boardFeatureEnabled =
-    currentSchool?.boardEnabled !== false &&
-    currentSchool?.academyFeatures?.boardEnabled !== false;
+  const boardFeatureEnabled = currentSchool?.boardEnabled !== false && currentSchool?.academyFeatures?.boardEnabled !== false;
 
   const {
     altBoard,
@@ -913,7 +912,7 @@ const CoursePid = (props: Props) => {
                       />
                     </>
                   ),
-                  ...(boardFeatureEnabled && altBoard
+                  ...(boardFeatureEnabled && altBoard && (isMentor || canManageAltBoard || getMyAltBoardRole(altBoard, currentUser, currentRegistration?.role)) // 볼 수 있는 보드만 탭으로(#2734)
                     ? courseBoardTabs(altBoard, isChatEnabled)
                     : boardFeatureEnabled &&
                         isMentor &&

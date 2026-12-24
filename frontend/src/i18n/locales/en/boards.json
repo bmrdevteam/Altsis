@@ -682,7 +682,8 @@
       "off": "Turn off notifications for this room (mentions still notify you)"
     },
     "mentionAria": "People to mention",
-    "editFailed": "Could not edit the message. Try again shortly."
+    "editFailed": "Could not edit the message. Try again shortly.",
+    "noAccess": "You can't open this board's chat, or it failed to load."
   },
   "blog": {
     "justNow": "just now",
