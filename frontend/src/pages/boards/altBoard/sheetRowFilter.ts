@@ -1,4 +1,5 @@
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
+import { screenDayKey } from "i18n/schoolTime";
 import { TAltSheetRow } from "types/altSheet";
 
 export const RESPONDENT_FILTER_KEY = "_respondentName";
@@ -18,16 +19,12 @@ export const hasSheetFieldFilters = (
   Object.values(textFilters).some((v) => !!v.trim()) ||
   Object.values(dateFilters).some((r) => !!(r.from || r.to));
 
-const toLocalYmd = (value: string): string | null => {
+/** 필터에 견줄 날짜: 날짜 글은 그대로, 순간은 화면 시각의 날짜 */
+export const toLocalYmd = (value: string): string | null => {
   if (!value) return null;
   if (YMD.test(value)) return value;
   const d = new Date(value);
-  if (!Number.isNaN(d.getTime())) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
+  if (!Number.isNaN(d.getTime())) return screenDayKey(d);
   const prefix = value.slice(0, 10);
   return YMD.test(prefix) ? prefix : null;
 };
