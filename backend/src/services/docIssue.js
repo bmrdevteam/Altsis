@@ -12,6 +12,7 @@ import { DocIssue, DocIssueCounter } from "../models/index.js";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { assembleDocData } from "./docData.js";
 import { archiveFileRefs } from "../utils/docData.js";
+import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
 
 const FILLED_MAX_KEYS = 300;
 const FILLED_MAX_VALUE = 4000;
@@ -34,16 +35,14 @@ export const sanitizeFilled = (raw) => {
   return out;
 };
 
-/** 발급번호 "2026-0001". 학교·연도(서울 시각)마다 원자적으로 하나씩 늘린다. */
+/** 발급번호 "2026-0001". 학교·연도(학교 시간대)마다 원자적으로 하나씩 늘린다. */
 export const formatIssueNo = (year, seq) => `${year}-${String(seq).padStart(4, "0")}`;
 
-const seoulYear = (date = new Date()) =>
-  Number(
-    new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric" }).format(date)
-  );
+/** 발급번호의 연도: 그 순간의 학교 시간대 연도. */
+export const issueYear = (date = new Date(), zone = DEFAULT_TIME_ZONE) => zonedParts(date, zone).year;
 
-export const nextIssueNo = async (academyId, schoolId, date = new Date()) => {
-  const year = seoulYear(date);
+export const nextIssueNo = async (academyId, schoolId, date = new Date(), zone = DEFAULT_TIME_ZONE) => {
+  const year = issueYear(date, zone);
   const counter = await DocIssueCounter(academyId).findOneAndUpdate(
     { school: schoolId, year },
     { $inc: { seq: 1 } },
@@ -126,9 +125,10 @@ const personOf = (user) => ({
  * @param {{ kind: "request"|"direct", request?: unknown }} args.from
  * @param {object} [args.filled] 발급 때 입력 칸 값
  * @param {Function} [args.copy] 시험용 파일 복사
+ * @param {string} [args.zone] 학교 시간대(발급번호의 연도. 없으면 서울)
  * @returns {Promise<object>} DocIssue
  */
-export const issueDocument = async ({ academyId, form, studentReg, issuedBy, from, filled, copy }) => {
+export const issueDocument = async ({ academyId, form, studentReg, issuedBy, from, filled, copy, zone }) => {
   const assembled = await assembleDocData(academyId, studentReg, { kind: "form" });
   if (!assembled) throw new Error("school not found");
   const { dbData, sourceAt, school } = assembled;
@@ -159,7 +159,7 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
     schoolId: school.schoolId,
     form: form._id,
     formTitle: form.title,
-    no: await nextIssueNo(academyId, studentReg.school),
+    no: await nextIssueNo(academyId, studentReg.school, undefined, zone),
     edition: (last?.edition || 0) + 1,
     target: {
       registration: studentReg._id,

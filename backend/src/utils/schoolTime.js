@@ -98,6 +98,25 @@ const toDate = (value) => (value instanceof Date ? value : new Date(value));
  * @throws {RangeError} 날짜나 시간대가 틀렸을 때
  */
 export const zonedParts = (date, zone = DEFAULT_TIME_ZONE) => {
+  const ms = toDate(date).getTime();
+  // 흔한 범위는 기억해 둔 오프셋으로 셈한다(Intl과 같은 값). 그 밖(옛 지방시 등)과 틀린 값은 Intl에 맡긴다.
+  if (!(ms >= FAST_FROM_MS && ms < FAST_TO_MS)) return measureParts(date, zone);
+  const wall = new Date(Math.floor(ms / 1000) * 1000 + offsetMs(ms, zone));
+  return {
+    year: wall.getUTCFullYear(),
+    month: wall.getUTCMonth() + 1,
+    day: wall.getUTCDate(),
+    hour: wall.getUTCHours(),
+    minute: wall.getUTCMinutes(),
+    second: wall.getUTCSeconds(),
+    weekday: wall.getUTCDay(),
+  };
+};
+
+const FAST_FROM_MS = Date.UTC(1900, 0, 1);
+const FAST_TO_MS = Date.UTC(2200, 0, 1);
+
+const measureParts = (date, zone) => {
   const bag = {};
   for (const part of formatterOf(zone).formatToParts(toDate(date))) {
     if (part.type !== "literal") bag[part.type] = part.value;
@@ -123,10 +142,36 @@ export const dayKey = (date, zone = DEFAULT_TIME_ZONE) => {
   return keyOf(parts.year, parts.month, parts.day);
 };
 
-const offsetMs = (ms, zone) => {
-  const parts = zonedParts(new Date(ms), zone);
+const measureOffsetMs = (ms, zone) => {
+  const parts = measureParts(new Date(ms), zone);
   const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
   return wall - Math.floor(ms / 1000) * 1000;
+};
+
+/**
+ * 오프셋 캐시. Intl로 재는 값이 비싸(반복 일정 한 회차에 여러 번) UTC 하루의 양 끝 오프셋을 기억해 둔다.
+ * 양 끝이 같으면 그 하루는 오프셋이 그대로이므로 기억한 값을 쓰고, 다르면(시각이 바뀌는 날) 그 순간을 직접 잰다.
+ * 시간대를 가리지 않는 같은 규칙이다(서울만의 지름길이 아니다).
+ */
+const OFFSET_CACHE_LIMIT = 20000;
+const dayEdgeOffsets = new Map();
+const dayEdgeOffset = (dayIndex, zone) => {
+  let edges = dayEdgeOffsets.get(zone);
+  if (!edges) dayEdgeOffsets.set(zone, (edges = new Map()));
+  let offset = edges.get(dayIndex);
+  if (offset === undefined) {
+    offset = measureOffsetMs(dayIndex * DAY_MS, zone);
+    if (edges.size >= OFFSET_CACHE_LIMIT) edges.clear();
+    edges.set(dayIndex, offset);
+  }
+  return offset;
+};
+
+const offsetMs = (ms, zone) => {
+  const dayIndex = Math.floor(ms / DAY_MS);
+  if (!Number.isFinite(dayIndex) || Math.abs(dayIndex) > 99000000) return measureOffsetMs(ms, zone);
+  const before = dayEdgeOffset(dayIndex, zone);
+  return before === dayEdgeOffset(dayIndex + 1, zone) ? before : measureOffsetMs(ms, zone);
 };
 
 /** 그 순간 그 시간대가 UTC보다 몇 분 앞서는지(서울 540, 뉴욕 겨울 -300). */
@@ -157,11 +202,38 @@ export const wallPartsToUtc = ({ year, month, day, hour = 0, minute = 0, second 
   const guess = Date.UTC(year, month - 1, day, hour, minute, second);
   if (Number.isNaN(guess)) return new Date(NaN);
   // 오프셋은 ±14시간 안이므로 참 순간은 guess의 하루 앞뒤 사이에 있다. 그 양 끝의 오프셋이 후보다.
-  const offsets = [...new Set([offsetMs(guess - DAY_MS, zone), offsetMs(guess + DAY_MS, zone)])];
+  const dayBefore = offsetMs(guess - DAY_MS, zone);
+  const dayAfter = offsetMs(guess + DAY_MS, zone);
+  // 흔한 경우(앞뒤 하루의 오프셋이 같고 그 오프셋이 맞음)는 바로 답한다. 아래 일반 셈과 같은 값이다.
+  if (dayBefore === dayAfter && offsetMs(guess - dayBefore, zone) === dayBefore) return new Date(guess - dayBefore);
+  const offsets = [...new Set([dayBefore, dayAfter])];
   const candidates = offsets.map((offset) => guess - offset);
   const valid = candidates.filter((ms, index) => offsetMs(ms, zone) === offsets[index]);
   if (valid.length > 0) return new Date(Math.min(...valid));
   return new Date(transitionBetween(Math.min(...candidates), Math.max(...candidates), zone));
+};
+
+/**
+ * 그 순간의 학교 벽시계를 UTC 칸에 담은 Date(셈 전용 — 저장하거나 내보내지 않는다).
+ * 「매주 같은 시각」처럼 벽시계 위에서 날·달을 더할 때 `getUTC*`·`setUTC*`로 셈하고 `fromWallClock`으로 되돌린다.
+ * @param {Date|string|number} date
+ * @param {string} [zone]
+ * @returns {Date}
+ */
+export const wallClock = (date, zone = DEFAULT_TIME_ZONE) => {
+  const ms = toDate(date).getTime();
+  return new Date(ms + offsetMs(ms, zone));
+};
+
+/**
+ * `wallClock`의 반대: UTC 칸에 담은 벽시계를 그 시간대의 순간으로(없는 시각은 다음 유효 시각, 겹치는 시각은 앞쪽).
+ * @param {Date} wall
+ * @param {string} [zone]
+ * @returns {Date}
+ */
+export const fromWallClock = (wall, zone = DEFAULT_TIME_ZONE) => {
+  const parts = { year: wall.getUTCFullYear(), month: wall.getUTCMonth() + 1, day: wall.getUTCDate(), hour: wall.getUTCHours(), minute: wall.getUTCMinutes(), second: wall.getUTCSeconds() };
+  return new Date(wallPartsToUtc(parts, zone).getTime() + wall.getUTCMilliseconds());
 };
 
 const parseDateKey = (dateKey) => {

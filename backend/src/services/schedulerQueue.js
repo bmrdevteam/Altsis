@@ -16,6 +16,8 @@ import {
 import { conn } from "../_database/mongodb/index.js";
 import { logger } from "../log/logger.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
+import { schoolTimeZone } from "../utils/schoolTime.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -27,15 +29,16 @@ const REVERSE_INDEX_TTL = 7 * 24 * 60 * 60; // 7일
  * 반복 일정의 다음 발생 시각을 계산
  * @param {Object} event - CalendarEvent document
  * @param {Date} fromTime - 이 시각 이후의 다음 인스턴스를 찾음
+ * @param {string} [zone] - 학교 시간대(없으면 서울)
  * @returns {Date|null} 다음 인스턴스 시작 시각, 없으면 null
  */
-export function getNextRecurringInstance(event, fromTime) {
+export function getNextRecurringInstance(event, fromTime, zone) {
   // 회차는 캘린더 화면과 같은 utils/calendarRecurrence.js로 센다(#2535). 빼낸 회차(exdates, #762)는 건너뛴다.
   const type = event.recurrence?.type;
   if (!type || type === "none") return null;
   const from = new Date(new Date(fromTime).getTime() + 1);
   const horizon = new Date(from.getTime() + NEXT_HORIZON_MS);
-  const span = recurrenceSpans(event, from, horizon).find((s) => s.start > fromTime);
+  const span = recurrenceSpans(event, from, horizon, { zone }).find((s) => s.start > fromTime);
   return span ? span.start : null;
 }
 
@@ -95,8 +98,9 @@ async function removeEntriesByEntityId(academyId, entityId) {
  * 이벤트 시작 알림을 Sorted Set에 등록
  * @param {string} academyId
  * @param {Object} event - CalendarEvent document
+ * @param {{ zone?: string }} [options] zone: 학교 시간대(주지 않으면 반복 일정일 때 학원에서 읽는다)
  */
-export async function registerEventNotification(academyId, event) {
+export async function registerEventNotification(academyId, event, { zone } = {}) {
   try {
     if (!event || event.isAllDay) return;
     if (event.sourceType && event.sourceType !== "manual") return;
@@ -125,7 +129,8 @@ export async function registerEventNotification(academyId, event) {
       );
     } else {
       // 반복: 다음 인스턴스만 등록
-      const nextInstance = getNextRecurringInstance(event, now);
+      const eventZone = zone ?? (await loadSchoolTimeZone(academyId));
+      const nextInstance = getNextRecurringInstance(event, now, eventZone);
       if (!nextInstance) return;
 
       const member = buildMember({
@@ -165,12 +170,9 @@ export async function removeEventNotification(academyId, eventId) {
  * @param {string} academyId
  * @param {Object} event - CalendarEvent document
  * @param {number} [defaultMinutes=15] - 기본 리마인더 시간 (분)
+ * @param {{ zone?: string }} [options] zone: 학교 시간대(주지 않으면 반복 일정일 때 학원에서 읽는다)
  */
-export async function registerEventReminder(
-  academyId,
-  event,
-  defaultMinutes = 15
-) {
+export async function registerEventReminder(academyId, event, defaultMinutes = 15, { zone } = {}) {
   try {
     if (!event || event.isAllDay) return;
     if (!event.reminder?.enabled) return;
@@ -205,7 +207,8 @@ export async function registerEventReminder(
       );
     } else {
       // 반복: 다음 인스턴스의 리마인더 시각 계산
-      const nextInstance = getNextRecurringInstance(event, now);
+      const eventZone = zone ?? (await loadSchoolTimeZone(academyId));
+      const nextInstance = getNextRecurringInstance(event, now, eventZone);
       if (!nextInstance) return;
 
       let reminderTime = new Date(
@@ -214,7 +217,7 @@ export async function registerEventReminder(
 
       // 리마인더 시각이 이미 지났으면 다음 인스턴스로
       if (reminderTime.getTime() <= now.getTime()) {
-        const nextNextInstance = getNextRecurringInstance(event, nextInstance);
+        const nextNextInstance = getNextRecurringInstance(event, nextInstance, eventZone);
         if (!nextNextInstance) return;
         reminderTime = new Date(
           nextNextInstance.getTime() - minutesBefore * 60 * 1000
@@ -338,6 +341,7 @@ export async function syncAllToRedis(academies) {
   for (const academy of academies) {
     const academyId = academy.academyId;
     if (!conn[academyId]) continue;
+    const zone = schoolTimeZone({ academy });
 
     try {
       // 1. 미래 비반복 수동 이벤트
@@ -355,13 +359,13 @@ export async function syncAllToRedis(academies) {
         .lean();
 
       for (const event of futureEvents) {
-        await registerEventNotification(academyId, event);
+        await registerEventNotification(academyId, event, { zone });
         if (event.reminder?.enabled) {
           const setting = await NotificationSetting(academyId).findOne({
             user: event.user,
           });
           const defaultMin = setting?.settings?.eventReminderDefault || 15;
-          await registerEventReminder(academyId, event, defaultMin);
+          await registerEventReminder(academyId, event, defaultMin, { zone });
         }
         eventCount++;
       }
@@ -381,13 +385,13 @@ export async function syncAllToRedis(academies) {
         .lean();
 
       for (const event of recurringEvents) {
-        await registerEventNotification(academyId, event);
+        await registerEventNotification(academyId, event, { zone });
         if (event.reminder?.enabled) {
           const setting = await NotificationSetting(academyId).findOne({
             user: event.user,
           });
           const defaultMin = setting?.settings?.eventReminderDefault || 15;
-          await registerEventReminder(academyId, event, defaultMin);
+          await registerEventReminder(academyId, event, defaultMin, { zone });
         }
         eventCount++;
       }

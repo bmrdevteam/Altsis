@@ -23,23 +23,13 @@ import {
   zonedParts as alterZonedParts,
   zonedWallTimeToUtc as alterWallToUtc,
 } from "../../src/alter/core/time.js";
+// jest 안에서는 프로세스 시간대를 바꿀 수 없다. 여기는 지금 시간대 하나로 돌고, 시간대마다 따로 띄운 확인은 serverZoneGolden.test.js(tests/tz/checkSeoulGolden.mjs)가 한다.
+import { SERVER_ZONES } from "../services/_serverZones.js";
 
-const SERVER_ZONES = ["UTC", "Asia/Seoul", "America/New_York"];
 const NY = "America/New_York";
 const BERLIN = "Europe/Berlin";
 
-describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
-  const before = process.env.TZ;
-
-  beforeAll(() => {
-    process.env.TZ = serverZone;
-  });
-
-  afterAll(() => {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  });
-
+describe.each(SERVER_ZONES)("서버 시간대 %s", () => {
   const iso = (dateKey, time, zone) => wallToUtc(dateKey, time, zone)?.toISOString();
 
   test("그 순간의 학교 날짜·시각·요일을 준다", () => {

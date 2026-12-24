@@ -3,6 +3,7 @@
  * 프론트 sheetApprovalList.ts / sheetRowFilter.ts 와 같은 규칙을 따른다.
  */
 import { isCurrentApprover, normalizeApprovalValue } from "./approvalLine.js";
+import { DEFAULT_TIME_ZONE, dayKey } from "./schoolTime.js";
 
 export const APPROVAL_INBOX_FILTERS = [
   "mine",
@@ -19,14 +20,12 @@ export const APPROVAL_LIST_MAX_LIMIT = 200;
 export const RESPONDENT_FILTER_KEY = "_respondentName";
 export const SUBMITTED_AT_FILTER_KEY = "_submittedAt";
 
-const KST = "Asia/Seoul";
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const TITLE_FIELD_TYPES = new Set(["text", "textarea", "select"]);
 // toLocale*String은 부를 때마다 형식기를 새로 만들어 행마다 부르면 느리다. 같은 옵션의 형식기를 한 번만 만든다.
 const DAY = { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" };
 const KO_DATE = new Intl.DateTimeFormat("ko-KR", { ...DAY, timeZone: "UTC" });
-const KO_SUBMITTED = new Intl.DateTimeFormat("ko-KR", { ...DAY, hour: "2-digit", minute: "2-digit", timeZone: KST });
-const KST_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: KST });
+const submittedFormats = new Map(); // 학교 시간대 → 제출일 형식기
 
 const idOf = (field) => String(field?._id ?? "");
 
@@ -222,7 +221,7 @@ export function cellSearchText(value, field) {
   return readable(value);
 }
 
-function kstYmd(value) {
+function zonedYmd(value, zone) {
   if (!value) return null;
   if (typeof value === "string" && YMD.test(value)) return value;
   const d = value instanceof Date ? value : new Date(value);
@@ -230,24 +229,25 @@ function kstYmd(value) {
     const prefix = String(value).slice(0, 10);
     return YMD.test(prefix) ? prefix : null;
   }
-  return KST_YMD.format(d);
+  return dayKey(d, zone);
 }
 
-function submittedLabel(value) {
+function submittedLabel(value, zone) {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return KO_SUBMITTED.format(d);
+  if (!submittedFormats.has(zone)) submittedFormats.set(zone, new Intl.DateTimeFormat("ko-KR", { ...DAY, hour: "2-digit", minute: "2-digit", timeZone: zone }));
+  return submittedFormats.get(zone).format(d);
 }
 
-/** 상단 키워드 검색: 응답자·제출일·보이는 칸 */
-export function rowMatchesKeyword(row, keyword, fields) {
+/** 상단 키워드 검색: 응답자·제출일(학교 시간대 zone의 날짜·시각)·보이는 칸 */
+export function rowMatchesKeyword(row, keyword, fields, zone = DEFAULT_TIME_ZONE) {
   const kw = (keyword || "").trim().toLowerCase();
   if (!kw) return true;
   if ((row._respondentName || "").toLowerCase().includes(kw)) return true;
   if ((row._respondentId || "").toLowerCase().includes(kw)) return true;
   if (row._submittedAt) {
     if ((toIso(row._submittedAt) || "").toLowerCase().includes(kw)) return true;
-    if (submittedLabel(row._submittedAt).toLowerCase().includes(kw)) return true;
+    if (submittedLabel(row._submittedAt, zone).toLowerCase().includes(kw)) return true;
   }
   for (const field of fields) {
     const value = row.data?.[idOf(field)];
@@ -263,20 +263,20 @@ const ymdInRange = (ymd, range) => {
   return true;
 };
 
-function cellYmdList(value, type) {
+function cellYmdList(value, type, zone) {
   if (value == null || value === "") return [];
   if (type === "multiDate" && Array.isArray(value)) {
     return value.filter((v) => typeof v === "string" && YMD.test(v));
   }
   if (typeof value === "string") {
-    const ymd = kstYmd(value);
+    const ymd = zonedYmd(value, zone);
     return ymd ? [ymd] : [];
   }
   return [];
 }
 
-/** 항목별 텍스트·날짜 필터 (AND) */
-export function rowMatchesFieldFilters(row, textFilters = {}, dateFilters = {}, fields = []) {
+/** 항목별 텍스트·날짜 필터 (AND). 순간은 학교 시간대(zone)의 날짜로 견준다. */
+export function rowMatchesFieldFilters(row, textFilters = {}, dateFilters = {}, fields = [], zone = DEFAULT_TIME_ZONE) {
   for (const [key, raw] of Object.entries(textFilters || {})) {
     const q = String(raw || "").trim().toLowerCase();
     if (!q) continue;
@@ -294,11 +294,11 @@ export function rowMatchesFieldFilters(row, textFilters = {}, dateFilters = {}, 
     if (!range || (!range.from && !range.to)) continue;
     let dates;
     if (key === SUBMITTED_AT_FILTER_KEY) {
-      const ymd = kstYmd(row._submittedAt);
+      const ymd = zonedYmd(row._submittedAt, zone);
       dates = ymd ? [ymd] : [];
     } else {
       const field = fields.find((f) => idOf(f) === key);
-      dates = cellYmdList(row.data?.[key], field?.type);
+      dates = cellYmdList(row.data?.[key], field?.type, zone);
     }
     if (!dates.some((ymd) => ymdInRange(ymd, range))) return false;
   }
@@ -353,10 +353,10 @@ export function parseApprovalListQuery(query = {}) {
  * 결재 목록 한 쪽을 만든다.
  * @param {object[]} rows - 보는 사람 기준으로 data가 걸러진 행 (최신순)
  * @param {object[]} fields - 양식 칸
- * @param {object} opts - parseApprovalListQuery 결과 + userId/userOid
+ * @param {object} opts - parseApprovalListQuery 결과 + userId/userOid + zone(학교 시간대, 없으면 서울)
  */
 export function buildApprovalListPage(rows, fields, opts) {
-  const { inbox, sort, skip, limit, q, textFilters, dateFilters, userId, userOid, longTextHits } = opts;
+  const { inbox, sort, skip, limit, q, textFilters, dateFilters, userId, userOid, longTextHits, zone } = opts;
   const searchFields = fields.filter((f) => f.type !== "content");
   // 긴 글 칸은 DB에서 찾은 행 id(longTextHits)로 맞춘다 (approvalListSearch.js)
   const hitFields = longTextHits?.fields || {};
@@ -375,8 +375,8 @@ export function buildApprovalListPage(rows, fields, opts) {
     q || hasFieldFilters(textFilters, dateFilters)
       ? rows.filter(
           (row) =>
-            (rowMatchesKeyword(row, q, searchFields) || keywordHit(row)) &&
-            rowMatchesFieldFilters(row, shortTextFilters, dateFilters, searchFields) &&
+            (rowMatchesKeyword(row, q, searchFields, zone) || keywordHit(row)) &&
+            rowMatchesFieldFilters(row, shortTextFilters, dateFilters, searchFields, zone) &&
             inHits(row)
         )
       : rows;

@@ -20,6 +20,7 @@ import {
   parseTimetableAttrs,
   weekDates,
 } from "./timetableSlots.js";
+import { DEFAULT_TIME_ZONE, dateOnlyKey, zonedParts } from "./schoolTime.js";
 
 export const MERGE_MAX_ROWS = 2000;
 export const MERGE_MAX_OUTPUT = 1_000_000; // 1MB chars
@@ -63,9 +64,10 @@ export function stripUnsupportedMergeTags(body) {
 }
 
 /**
+ * @param {{ zone?: string }} [options] zone: 학교 시간대(date 파이프의 날짜·시각. 없으면 서울)
  * @returns {{ content: string, truncated: boolean, stripped: boolean }}
  */
-export function renderMerge(body, rows, fields) {
+export function renderMerge(body, rows, fields, { zone = DEFAULT_TIME_ZONE } = {}) {
   const { body: cleaned, stripped } = stripUnsupportedMergeTags(body);
   const labelMap = buildLabelMap(fields || []);
   let activeRows = Array.isArray(rows) ? [...rows] : [];
@@ -88,11 +90,11 @@ export function renderMerge(body, rows, fields) {
   result = result.replace(/\{\{_count\}\}/g, () => String(activeRows.length));
 
   result = processTables(result, activeRows, labelMap);
-  result = processEach(result, activeRows, labelMap);
-  result = processTimetables(result, activeRows, fields || [], labelMap);
+  result = processEach(result, activeRows, labelMap, zone);
+  result = processTimetables(result, activeRows, fields || [], labelMap, zone);
 
   if (activeRows.length > 0) {
-    result = replaceVariables(result, activeRows[0], labelMap);
+    result = replaceVariables(result, activeRows[0], labelMap, undefined, zone);
   }
 
   if (result.length > MERGE_MAX_OUTPUT) {
@@ -170,17 +172,17 @@ function stringifyValue(value) {
   }
 }
 
-function formatDate(value, fmt) {
+/** 날짜는 `dateOnlyKey`로(날짜만 담은 값은 그 날짜 그대로), 시각은 학교 시간대의 벽시계로 쓴다. */
+function formatDate(value, fmt, zone) {
   if (!value) return "";
   const d = new Date(value);
   if (isNaN(d.getTime())) return String(value);
 
-  const y = String(d.getFullYear());
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const h = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  const sec = String(d.getSeconds()).padStart(2, "0");
+  const [y, m, day] = dateOnlyKey(d, zone).split("-");
+  const clock = zonedParts(d, zone);
+  const h = String(clock.hour).padStart(2, "0");
+  const min = String(clock.minute).padStart(2, "0");
+  const sec = String(clock.second).padStart(2, "0");
 
   if (!fmt) return `${y}-${m}-${day}`;
 
@@ -207,7 +209,7 @@ function formatNumber(value, fmt) {
   return num.toLocaleString("ko-KR");
 }
 
-function applyPipe(value, pipeExpr) {
+function applyPipe(value, pipeExpr, zone) {
   const colonIdx = pipeExpr.indexOf(":");
   const name = (
     colonIdx >= 0 ? pipeExpr.substring(0, colonIdx) : pipeExpr
@@ -216,7 +218,7 @@ function applyPipe(value, pipeExpr) {
 
   switch (name) {
     case "date":
-      return formatDate(value, arg);
+      return formatDate(value, arg, zone);
     case "number":
       return formatNumber(value, arg);
     default:
@@ -224,10 +226,10 @@ function applyPipe(value, pipeExpr) {
   }
 }
 
-function applyPipes(value, pipes) {
+function applyPipes(value, pipes, zone) {
   let result = value;
   for (const p of pipes) {
-    result = applyPipe(result, p.trim());
+    result = applyPipe(result, p.trim(), zone);
   }
   return stringifyValue(result);
 }
@@ -364,11 +366,11 @@ function processTables(template, rows, labelMap) {
   });
 }
 
-function processEach(template, rows, labelMap) {
+function processEach(template, rows, labelMap, zone) {
   return template.replace(/\{\{#each\}\}([\s\S]*?)\{\{\/each\}\}/g, (_, inner) => {
     if (rows.length === 0) return "";
     return rows
-      .map((row, idx) => replaceVariables(inner, row, labelMap, idx + 1))
+      .map((row, idx) => replaceVariables(inner, row, labelMap, idx + 1, zone))
       .join("");
   });
 }
@@ -378,7 +380,7 @@ function processEach(template, rows, labelMap) {
  * 칸템플릿
  * {{/timetable}}
  */
-function processTimetables(template, rows, fields, labelMap) {
+function processTimetables(template, rows, fields, labelMap, zone) {
   return template.replace(
     /\{\{#timetable\s+(.+?)\}\}([\s\S]*?)\{\{\/timetable\}\}/g,
     (_, attrStr, cellTemplate) => {
@@ -386,6 +388,7 @@ function processTimetables(template, rows, fields, labelMap) {
       const { slots, error, periodOrder } = buildTimetableSlots(rows, fields, {
         dateLabel: attrs.dateLabel,
         periodLabel: attrs.periodLabel,
+        zone,
       });
       if (error) {
         return `_(시간표: ${error})_`;
@@ -415,7 +418,8 @@ function processTimetables(template, rows, fields, labelMap) {
             dayCols,
             grid,
             cellTemplate.trim(),
-            labelMap
+            labelMap,
+            zone
           );
         })
         .join("\n\n");
@@ -423,7 +427,7 @@ function processTimetables(template, rows, fields, labelMap) {
   );
 }
 
-function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMap) {
+function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMap, zone) {
   const dates = weekDates(weekStart);
   const end = dates[6] || weekStart;
   let md = `**주간 시간표** (${weekStart} ~ ${end})\n\n`;
@@ -437,11 +441,7 @@ function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMa
       if (!slotList.length) return "";
       return slotList
         .map((slot) => {
-          const rendered = replaceVariables(
-            cellTemplate,
-            slot.row,
-            labelMap
-          );
+          const rendered = replaceVariables(cellTemplate, slot.row, labelMap, undefined, zone);
           // markdown table: escape pipes / collapse newlines
           return rendered
             .replace(/\|/g, "\\|")
@@ -458,7 +458,7 @@ function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMa
   return md;
 }
 
-function replaceVariables(template, row, labelMap, index) {
+function replaceVariables(template, row, labelMap, index, zone) {
   return template.replace(/\{\{(.+?)\}\}/g, (match, varExpr) => {
     const parts = varExpr.split("|");
     const varName = parts[0].trim();
@@ -467,7 +467,7 @@ function replaceVariables(template, row, labelMap, index) {
 
     if (varName === "_index") {
       const val = index != null ? String(index) : "";
-      return parts.length > 1 ? applyPipes(val, parts.slice(1)) : val;
+      return parts.length > 1 ? applyPipes(val, parts.slice(1), zone) : val;
     }
 
     const sysVars = [
@@ -478,9 +478,7 @@ function replaceVariables(template, row, labelMap, index) {
     ];
     if (sysVars.includes(varName) || labelMap.has(varName)) {
       const value = getFieldValue(row, varName, labelMap);
-      return parts.length > 1
-        ? applyPipes(value, parts.slice(1))
-        : stringifyValue(value);
+      return parts.length > 1 ? applyPipes(value, parts.slice(1), zone) : stringifyValue(value);
     }
 
     return match;

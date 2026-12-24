@@ -26,6 +26,7 @@ import {
 } from "../services/docRequests.js";
 import { myTurnQuery } from "../services/docApprovalTodos.js";
 import { fail, bodyOf } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 
 const LIST_LIMIT = 100;
 const serverFail = (res, err) => {
@@ -163,6 +164,7 @@ export const act = async (req, res) => {
       user: req.user,
       status,
       reason: req.body?.reason,
+      zone: await requestTimeZone(req),
     });
     if (!result.ok) return res.status(result.status).send(bodyOf(result));
     return res.status(200).send({
@@ -204,6 +206,7 @@ export const retryIssue = async (req, res) => {
       form,
       studentReg,
       issuedBy: req.user,
+      zone: await requestTimeZone(req),
     });
     if (!issue) return fail(res, 500, "issueFailed");
     return res.status(200).send({ request: requestSummary(request) });
