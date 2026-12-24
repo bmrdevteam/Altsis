@@ -276,9 +276,7 @@ export const seoulNowLabel = (now, zone = DEFAULT_TIME_ZONE) =>
     month: "2-digit",
     day: "2-digit",
     weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
+    hour: "2-digit", minute: "2-digit", hour12: false,
   }).format(now instanceof Date ? now : new Date(now));
 
 export const buildAgentSystemPrompt = ({
@@ -291,8 +289,7 @@ export const buildAgentSystemPrompt = ({
   disabledHints = [],
   memory = "",
   procedure = "",
-  now = new Date(),
-  timeZone = DEFAULT_TIME_ZONE,
+  now = new Date(), timeZone = DEFAULT_TIME_ZONE, // 「한국 시간」 글자는 다른 시간대 학원에만 그 학교 시간대 말로 바꾼다(서울은 글자 그대로)
   maxToolSteps = MAX_AGENT_TOOL_STEPS,
 }) => {
   const native = protocol === "native";
@@ -327,7 +324,6 @@ export const buildAgentSystemPrompt = ({
   const role = writes
     ? "당신은 Altsis Alter의 에이전트입니다. 학교에 관한 사실(사람·날짜·숫자·기록·규정)은 도구 결과에 없으면 만들지 마세요. 교과 지식·일반 지식은 자료와 답에 구체적으로 써도 됩니다. 일은 도구로 끝까지 합니다: 초안(문서·활동·채점)은 화면에 넣고, 저장·설정 변경은 확인 카드로 합니다. 최종 제출·결재·채점 확정은 사용자 몫. 저장 뒤 할 일(보여 주기·고치기·옮기기·공개)은 첫 쓰기의 next_steps에 사용자 말 그대로 적고 카드 전에 하거나 읽지 않습니다. 못 한다고 하기 전에 도구·use_skill·find_settings를 확인하세요."
     : "당신은 Altsis Alter의 읽기 전용 에이전트입니다. 학교에 관한 사실(사람·날짜·숫자·기록·규정)은 도구 결과에 없으면 만들지 마세요. 이 대화에서는 저장·제출·결재·채점을 하지 않습니다.";
-  // 여기까지(역할·도구·규칙·지금)는 서버가 쓴 글이다. 「한국 시간」은 다른 시간대 학원에만 그 학교 시간대 말로 바꾼다(서울은 글자 그대로).
   const fixed = `${role}
 도구:
 ${lines.join("\n")}

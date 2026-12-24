@@ -246,8 +246,7 @@ const buildEventFields = (raw, defaultZone) => {
   };
 };
 
-/** @param {string} [defaultZone] 시간대를 적지 않은 새 루틴이 쓸 시간대(학원 시간대). 저장된 루틴은 자기 timezone을 그대로 쓴다. */
-export const buildScheduleFields = (raw, from = new Date(), defaultZone = DEFAULT_TIMEZONE) => {
+export const buildScheduleFields = (raw, from = new Date(), defaultZone = DEFAULT_TIMEZONE) => { // defaultZone: 시간대를 적지 않은 새 루틴이 쓸 학원 시간대(저장된 루틴은 자기 timezone 그대로)
   if (raw?.trigger === "event") return buildEventFields(raw, defaultZone);
   const timezone = normalizeTimezone(raw?.timezone, defaultZone);
   const schedule = normalizeScheduleInput(raw?.schedule || raw || {}, timezone);

@@ -14,7 +14,6 @@ import { particle } from "../../core/particle.js";
 import { blockDay, blockPeriod } from "../lib/timeBlock.js";
 import { loadDayEventsByWeekday, loadWeekDays } from "../lib/dateEvents.js";
 import { koWeekday, kstToday } from "../../core/koDates.js";
-import { zoneOf } from "../../core/time.js";
 import { asksRemaining, loadRemainingClassesLine } from "../lib/remainingClasses.js";
 import { asksCoursePlan, coursePlanText, loadSeasonForCourses, syllabusFields } from "../lib/coursePlan.js";
 import { say } from "../../core/say.js";
@@ -498,7 +497,7 @@ export default defineTool({
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
       const now = ctx.now ? new Date(ctx.now) : new Date();
       // 교시를 묻는 요청에만 그 날짜들의 학교 행사를 읽는다.
-      const dayEvents = askedSlots(userMessage, now, zoneOf(ctx)).length
+      const dayEvents = askedSlots(userMessage, now, ctx.timeZone).length
         ? await loadDayEventsByWeekday(ctx, userMessage, now)
         : new Map();
       // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
@@ -519,7 +518,7 @@ export default defineTool({
         now,
         season
       );
-      const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now, zone: zoneOf(ctx) });
+      const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now, zone: ctx.timeZone });
       const reach = withPlans.length ? "" : ` 이 계정${ctx.user?.userName ? `(${ctx.user.userName})` : ""}이 교사·개설자인 이번 학기 수업은 0개입니다. 내 수업을 물었으면 없다고 답하세요.${manager ? ' 학교 전체 수업은 사용자가 학교 전체를 물을 때만 scope "school"로 보고, 그 수업을 내 수업이라 부르지 마세요.' : ""}`;
       const named = await withNamedSchoolCourses({ result, mine: withPlans, userMessage, loadSchool });
       return reach ? { ...named, summary: `${named.summary}${reach}` } : named;
