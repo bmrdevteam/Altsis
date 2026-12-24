@@ -6,6 +6,7 @@
  * 카드 전에 이 둘을 코드가 먼저 세어 말한다(모델이 카드부터 내고 저장에서 실패하지 않게).
  * 칸은 학기 시간표 양식에서 읽는다(lib/timetableSlots.js).
  */
+import { say, sayAs, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { particle, quoteWith } from "../../core/particle.js";
 import { choiceInfoSelect, peersNote, sameChoicePeers, syllabusSaveFields } from "./syllabusWrite.js";
@@ -74,7 +75,7 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
   if (slots.error) return { error: slots.error };
   const { blocks, kept } = keepUnsaid(syllabus.time || [], slots.blocks, ctx.taskRequest || ctx.userMessage);
   const matched = { blocks };
-  const keptText = kept.length ? `말에 없던 ${slotText(kept)}${particle(slotText(kept), "은/는")} 그대로 둡니다.` : "";
+  const keptText = kept.length ? sayAs(`말에 없던 ${slotText(kept)}${particle(slotText(kept), "은/는")} 그대로 둡니다.`, "say.note.timeKept", { slots: slotText(kept) }).text : "";
   const before = slotText(syllabus.time || []);
   const after = slotText(matched.blocks);
   if (labelsOf(syllabus.time).join("|") === labelsOf(matched.blocks).join("|")) return { error: `「${syllabus.classTitle}」의 수업 시간은 이미 ${after}입니다.` };
@@ -86,7 +87,7 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
   }
   // 같은 교시·같은 수강대상(고르는 칸 값) 수업은 막지 않고 알린다(#1703).
   const peers = peersNote(sameChoicePeers(courses, fields, syllabus.info || {}, matched.blocks, idText(syllabus)));
-  const note = [keptText, syllabus.classroom ? `강의실 「${syllabus.classroom}」 그대로.` : "", peers].filter(Boolean).join(" ");
+  const note = sayJoin([keptText, syllabus.classroom ? say("say.note.classroomKept", { name: syllabus.classroom }).text : "", peers].filter(Boolean), " ");
   return {
     summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.${keptText ? ` ${keptText}` : ""}${peers ? ` ${peers}` : ""}`,
     input: { course: idText(syllabus), action: "time", periods: matched.blocks.map((block) => block.label) },

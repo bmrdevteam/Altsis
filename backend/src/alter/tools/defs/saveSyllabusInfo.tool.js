@@ -8,7 +8,7 @@
  * 어느 칸·값인지, 지금 고칠 수 있는지는 lib/syllabusWrite.js가 정한다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, say } from "../../core/say.js";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { AlterError } from "../../core/errors.js";
@@ -141,7 +141,7 @@ const plan = async (ctx, data) => {
         value: one.choice ? one.shown : one.value,
         before: one.choice ? one.shownBefore : one.before,
       })),
-      note: kept.length ? `이미 쓴 칸 ${kept.length}개(${kept.slice(0, 4).join(", ")})는 그대로 둡니다.` : "",
+      note: kept.length ? say("say.note.syllabusKept", { n: kept.length, list: kept.slice(0, 4).join(", ") }).text : "",
     },
   };
 };

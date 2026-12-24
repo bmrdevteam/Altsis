@@ -8,7 +8,7 @@
  * 승인 취소는 수강생이 한 명이라도 있으면 컨트롤러가 거절(SYLLABUS_ENROLLED_ALREADY)하므로 카드 전에 거른다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, say, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -123,11 +123,10 @@ const plan = async (ctx, data) => {
   });
   const locking = confirm ? targets.filter((course) => !othersLeft(course, ctx.user?._id).length).length : 0;
   const notes = [
-    confirm
-      ? "승인하면 다른 담당 교사와 개설한 사람에게 「수업 승인」 알림이 갑니다."
-      : "승인을 취소하면 다른 담당 교사와 개설한 사람에게 「수업 승인 취소」 알림이 갑니다.",
-    ...(locking ? [`${locking}개 수업은 담당 교사가 모두 승인해 확정됩니다. 확정된 수업은 내용을 고칠 수 없고(고치려면 승인 취소), 수강신청·초대가 열립니다.`] : []),
-    ...(skipped.length ? [`건너뜀: ${skipped.join(", ")}`] : []),
+    // 글자는 전과 같다(core/sayings.js의 틀). 조각마다 종류가 붙어 다른 언어 화면이 그 언어로 그린다.
+    say(confirm ? "say.note.confirmNotifies" : "say.note.unconfirmNotifies").text,
+    ...(locking ? [say("say.note.confirmLocks", { n: locking }).text] : []),
+    ...(skipped.length ? [say("say.note.skipped", { list: skipped.join(", ") }).text] : []),
   ];
   const verb = confirm ? "승인" : "승인 취소";
   return {
@@ -135,7 +134,7 @@ const plan = async (ctx, data) => {
     summary: `내 담당 수업 ${targets.length}개를 ${verb}합니다: ${targets.map(titleOf).join(", ")}.${skipped.length ? ` 건너뜀: ${skipped.join(", ")}.` : ""}`,
     input: { action: data.action, courses: targets.map(idText) },
     pin,
-    card: { fields: fields.slice(0, 12), note: notes.join(" ") },
+    card: { fields: fields.slice(0, 12), note: sayJoin(notes, " ") },
   };
 };
 

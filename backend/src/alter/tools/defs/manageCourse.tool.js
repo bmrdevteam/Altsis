@@ -9,7 +9,7 @@
  * 카드에 들어가는 까닭(이미 수강 중, 정원, 승인 전, 교사 수강신청 권한)은 코드가 먼저 세어 적는다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, say } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -184,7 +184,7 @@ const planInvite = async (ctx, target, course, data) => {
         { label: "초대할 학생", value: names },
         { label: "수강생", value: `${count}명 → ${count + picked.chosen.length}명`, before: `${count}명` },
       ],
-      note: "학생에게 수업 초대 알림이 갑니다.",
+      note: say("say.note.inviteNotifies").text,
     },
   };
 };
@@ -207,7 +207,7 @@ const planEdit = async (ctx, target, course, data) => {
       summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 다른 수업 정보는 그대로입니다.`,
       input: { course: idText(syllabus), action: "limit", limit: data.limit },
       pin: pinOf([idText(syllabus), "limit", before, count]),
-      card: { fields: [{ label: "수강정원", value: limitText(data.limit), before: limitText(before) }], note: `지금 수강생 ${count}명` },
+      card: { fields: [{ label: "수강정원", value: limitText(data.limit), before: limitText(before) }], note: say("say.note.enrolledNow", { n: count }).text },
     };
   }
   if (data.classroom === undefined) return { error: "새 강의실(classroom)을 사용자에게 물으세요." };
@@ -233,7 +233,7 @@ const planRename = (target, syllabus, title) => {
     summary: `「${syllabus.classTitle}」 수업 이름을 ${quoteWith(title, "으로/로")} 바꿉니다(수강생 ${Number(syllabus.count) || 0}명의 수강 신청에도 새 이름이 들어감).${twin ? " 이번 학기에 같은 이름 수업이 이미 있습니다." : ""}`,
     input: { course: idText(syllabus), action: "rename", title },
     pin: pinOf([idText(syllabus), "rename", syllabus.classTitle]),
-    card: { fields: [{ label: "수업 이름", value: title, before: syllabus.classTitle }], ...(twin ? { note: "이번 학기에 같은 이름 수업이 이미 있습니다." } : {}) },
+    card: { fields: [{ label: "수업 이름", value: title, before: syllabus.classTitle }], ...(twin ? { note: say("say.note.sameNameExists").text } : {}) },
   };
 };
 
