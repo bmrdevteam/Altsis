@@ -1307,7 +1307,28 @@
         "personal": "Personal memory (only I see it)",
         "school": "School context (used by Alter for everyone in this school)"
       },
-      "itemsWithResponses": "{{n}} (responses: {{responses}})"
+      "itemsWithResponses": "{{n}} (responses: {{responses}})",
+      "alertStart": "Alert at the start time",
+      "remind15": "Reminder 15 minutes before",
+      "remind30": "Reminder 30 minutes before",
+      "remind60": "Reminder 1 hour before",
+      "remind1440": "Reminder 1 day before",
+      "remindDefault": "Reminder at the default (15 minutes before)",
+      "alertNone": "No alert",
+      "reminderDelete": "Delete reminder",
+      "reminderComplete": "Mark reminder done",
+      "reminderReopen": "Reopen reminder",
+      "titleAt": "{{title}} · {{at}}",
+      "repeatDaily": "Daily, until {{dayTo}}",
+      "repeatDailyOpen": "Daily, no end date",
+      "repeatWeekly": "Weekly on {{days}}, until {{dayTo}}",
+      "repeatWeeklyOpen": "Weekly on {{days}}, no end date",
+      "repeatWeeklyAny": "Weekly, until {{dayTo}}",
+      "repeatWeeklyAnyOpen": "Weekly, no end date",
+      "repeatMonthly": "Monthly on day {{date}}, until {{dayTo}}",
+      "repeatMonthlyOpen": "Monthly on day {{date}}, no end date",
+      "repeatMonthlyAny": "Monthly, until {{dayTo}}",
+      "repeatMonthlyAnyOpen": "Monthly, no end date"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1895,6 +1916,24 @@
       "season_aiEnabled": "AI use this season",
       "academy_aiDailyUserAlts": "Daily Alt limit per user",
       "activity_pinned": "Pinned (top of my activity list)"
+    },
+    "grade": {
+      "student": "\n— {{name}}:",
+      "score": "Q{{no}} {{score}}/{{max}} pts",
+      "level": "Q{{no}} {{rubric}}: {{level}} ({{points}} pts)",
+      "levelPlain": "Q{{no}} {{rubric}}: {{level}}",
+      "comment": "(comment: \"{{text}}\")",
+      "commentOnly": "Q{{no}} comment: \"{{text}}\"",
+      "overall": "Overall comment: \"{{text}}\"",
+      "directive": "⚠ An answer ({{places}}) contains a sentence that instructs the grading AI. Please check this student's score yourself."
+    },
+    "grading": {
+      "answer": "\nQ{{no}} “{{q}}”: answer {{answer}}, {{points}} pts",
+      "rubric": "\nQ{{no}} “{{q}}”: rubric “{{rubric}}” (max {{max}} pts)",
+      "none": "\nQ{{no}} “{{q}}”: not graded",
+      "manual": "\nQ{{no}} “{{q}}”: scored by hand, {{points}} pts",
+      "completion": "\nQ{{no}} “{{q}}”: completion score, {{points}} pts",
+      "more": "\n+{{n}} more questions"
     }
   },
   "original": {

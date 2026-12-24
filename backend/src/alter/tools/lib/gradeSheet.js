@@ -6,6 +6,7 @@
  * 확정된 평가)은 여기서 코드가 하고, 모델에게는 고칠 말만 돌려준다.
  */
 
+import { listParam, sayParts } from "../../core/say.js";
 import { getFieldRubricIds } from "../../../services/altForms.js";
 import { directiveIn } from "../../core/pastedInstructions.js";
 import { clipWords } from "../../core/text.js";
@@ -117,7 +118,7 @@ export const directiveReadNote = (found) =>
 
 /** 확인 카드 맨 앞에 붙이는 줄(선생님께). */
 export const directiveCardNote = (found) =>
-  found.length ? `⚠ ${placesOf(found)} 답에 채점하는 AI에게 시키는 문장이 있어요. 이 학생의 점수를 직접 확인해 주세요.` : "";
+  found.length ? sayParts(`⚠ ${placesOf(found)} 답에 채점하는 AI에게 시키는 문장이 있어요. 이 학생의 점수를 직접 확인해 주세요.`, [["say.grade.directive", { places: listParam(found.slice(0, 5).map((one) => `${one.name} Q${one.number}`), found.length) }]]) : "";
 
 /** 채점 시트 읽기: 기준과, 학생별 답(채점할 문항만)·채점 상태. */
 export const sheetLines = ({ fields, rows, students = [], cap = 15 }) => {
@@ -181,7 +182,7 @@ export const buildPatches = ({ fields, rows, grades }) => {
       if (grade.score !== undefined || grade.level) return { error: "점수·수준은 어느 문항인지 question에 번호를 넣어 주세요.", patches: [] };
       if (!grade.comment) continue;
       patch.final = { comment: grade.comment };
-      patch.lines.push(`종합 코멘트 "${clipWords(grade.comment, 60)}"`);
+      patch.lines.push(sayParts(`종합 코멘트 "${clipWords(grade.comment, 60)}"`, [["say.grade.overall", { text: clipWords(grade.comment, 60) }]]));
       continue;
     }
     const found = findQuestion(all, grade.question);
@@ -189,6 +190,7 @@ export const buildPatches = ({ fields, rows, grades }) => {
     const one = fields[found.index];
     const update = {};
     const bits = [];
+    const kinds = []; // 줄의 조각 종류(다른 언어 화면용). 줄 글은 bits 그대로다.
     if (one.method === "rubric") {
       if (grade.score !== undefined) return { error: `${one.number}번은 루브릭 문항이라 점수 대신 level(수준 이름)을 주세요.`, patches: [] };
       if (grade.level) {
@@ -196,6 +198,7 @@ export const buildPatches = ({ fields, rows, grades }) => {
         if (picked.error) return { error: `${one.number}번: ${picked.error}`, patches: [] };
         update.byRubric = { ...(patch.byField[one.id]?.byRubric || {}), [picked.rubric.id]: { levelId: picked.level.id } };
         bits.push(`${picked.rubric.title} ${picked.level.label}${picked.level.points != null ? `(${picked.level.points}점)` : ""}`);
+        kinds.push(picked.level.points != null ? ["say.grade.level", { no: one.number, rubric: picked.rubric.title, level: picked.level.label, points: picked.level.points }] : ["say.grade.levelPlain", { no: one.number, rubric: picked.rubric.title, level: picked.level.label }]);
       }
     } else {
       if (grade.level) return { error: `${one.number}번은 점수 문항입니다. level 대신 score를 주세요.`, patches: [] };
@@ -206,15 +209,17 @@ export const buildPatches = ({ fields, rows, grades }) => {
         }
         update.score = score;
         bits.push(`${score}/${one.max}점`);
+        kinds.push(["say.grade.score", { no: one.number, score, max: one.max }]);
       }
     }
     if (grade.comment) {
       update.comment = grade.comment;
+      kinds.push(bits.length ? ["say.grade.comment", { text: clipWords(grade.comment, 40) }] : ["say.grade.commentOnly", { no: one.number, text: clipWords(grade.comment, 40) }]);
       bits.push(`코멘트 "${clipWords(grade.comment, 40)}"`);
     }
     if (!bits.length) return { error: `${one.number}번에 줄 점수·수준·코멘트가 없습니다.`, patches: [] };
     patch.byField[one.id] = { ...(patch.byField[one.id] || {}), ...update };
-    patch.lines.push(`${one.number}번 ${bits.join(", ")}`);
+    patch.lines.push(sayParts(`${one.number}번 ${bits.join(", ")}`, kinds));
   }
   return { patches: [...byRow.values()] };
 };

@@ -1,3 +1,4 @@
+import { saidOf } from "../../core/say.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import setGrading from "../defs/setGrading.tool.js";
 import { gradingLines, planGrading } from "../lib/gradingPlan.js";
@@ -120,6 +121,10 @@ describe("set_grading: 카드와 저장", () => {
   test("카드는 무엇이 몇 점이 되는지와 이미 받은 응답이 어떻게 되는지 말한다", async () => {
     const plan = await setGrading.propose(ctx(), { activity: "광합성", mode: "quiz", questions: [{ question: 1, answer: "엽록체" }] });
     expectCardSaid(plan, "set_grading");
+    // 문항별 줄도 조각으로 실린다(글은 그대로).
+    expect(saidOf(plan.summary).parts.map((part) => part.key)).toEqual(expect.arrayContaining(["say.summary.gradingQuiz", "say.grading.answer"]));
+    expect(saidOf(plan.summary).more).toBeUndefined();
+    expect(saidOf(plan.summary).parts.find((part) => part.key === "say.grading.answer").params).toEqual({ no: 1, q: "광합성이 주로 일어나는 세포 소기관은?", answer: "엽록체", points: 1 });
     expect(plan.summary).toBe(
       "「2학년 과학」 보드의 「광합성 단원 확인 퀴즈」를 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 1개, 총 1점.\n1번 「광합성이 주로 일어나는 세포 소기관은?」 정답 엽록체, 1점\n나머지 2개 문항은 자동 채점에서 빠집니다. 이미 받은 응답 4개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다."
     );

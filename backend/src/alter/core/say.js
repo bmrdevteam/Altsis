@@ -17,7 +17,7 @@ const PARAM_LIMIT = 8;
 const VALUE_LIMIT = 200;
 const KEYS_LIMIT = 400;
 const REMEMBER_LIMIT = 2000;
-const PARTS_LIMIT = 12;
+const PARTS_LIMIT = 30; // 채점 카드처럼 줄마다 조각이 붙는 요약(학생 여럿 × 문항)이 넘치지 않게
 
 // 값 가운데 「이름Say」는 고정 낱말의 열쇠다(「켬」·「퀴즈」처럼 값 자리에 오는 시스템 낱말): `{{이름}}` 자리에 그 낱말의 틀을 끼운다.
 // 다른 언어 화면은 같은 열쇠로 그 언어의 낱말을 끼운다(프런트 alterUi/say.ts). 사용자 글은 「이름」으로 그대로 넘긴다.
@@ -230,12 +230,12 @@ export const sayField = (label, value, before) => {
 
 /**
  * 시스템이 만든 값(날짜 글·「(없음)」)이 오는 항목: 값·바꾸기 전 값이 say로 만든 글이면 그 종류를 붙인다.
- * 조각이 다 옮겨지지 않는 글(more)은 붙이지 않는다 — 값은 일부만 그리면 뜻이 달라진다.
+ * 조각이 다 옮겨지지 않는 글(more)은 붙이지 않는다 — 값은 일부만 그리면 뜻이 달라진다. 조각을 다 옮긴 목록(일시 + 반복)은 붙인다.
  */
 export const saidField = (field) => {
   const known = (text) => {
     const one = saidOf(text);
-    return one && one.more !== true && !one.parts ? one : undefined;
+    return one && one.more !== true ? one : undefined;
   };
   const i18n = { ...(known(field?.value) ? { value: known(field.value) } : {}), ...(known(field?.before) ? { before: known(field.before) } : {}), ...(field?.i18n || {}) };
   return Object.keys(i18n).length ? { ...field, i18n } : field;
@@ -249,4 +249,11 @@ export const cleanSayMap = (map, names) => {
     if (one) out[name] = one;
   }
   return Object.keys(out).length ? out : undefined;
+};
+
+/** say·sayParts로 만든 글의 조각 목록([열쇠, 값] — sayParts에 다시 넘길 수 있는 꼴). 종류를 모르는 글이면 [null](옮기지 못한 조각). */
+export const saidPieces = (text) => {
+  const known = saidOf(text);
+  if (!known) return [null];
+  return [...(known.parts || [known]).map((part) => [part.key, part.params]), ...(known.more === true ? [null] : [])];
 };
