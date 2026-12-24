@@ -2,10 +2,15 @@
  * 여러 쓰기를 한 카드에 담을 때의 카드 글(제목·요약·덩이). writeConfirm.js가 쓴다.
  * 글은 한국어 그대로 만들고, 제목에는 다른 언어 화면이 그릴 종류와 값을 덧붙인다(core/say.js).
  */
-import { say, sayAs } from "../../core/say.js";
+import { rememberJoined, saidOf, say, sayAs } from "../../core/say.js";
 
-export const batchSummary = (items) =>
-  [`${items.length}가지를 함께 저장합니다.`, ...items.map((item, i) => `${i + 1}. ${item.summary}`)].join("\n");
+/** 합친 요약. 글자는 전과 같고, 항목 요약마다 그 종류가 있으면 조각 목록으로 잇는다(없는 항목은 원문을 펼쳐 보인다). */
+export const batchSummary = (items) => {
+  const head = say("say.summary.batch", { n: items.length });
+  const text = [head.text, ...items.map((item, i) => `${i + 1}. ${item.summary}`)].join("\n");
+  rememberJoined(text, head.i18n, ...items.map((item) => saidOf(item.summary) || null));
+  return text;
+};
 
 /**
  * 묶음 카드 제목과 그 종류: { title, i18n: { title } }.

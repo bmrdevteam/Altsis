@@ -7,9 +7,17 @@
 // "[확인 카드: 사용자가 눌러 반영함]"과 머리만 흉내 낸 "[확인 카드]" 둘 다.
 export const TAG_HEAD = "[확인 카드";
 
-/** 답 속 카드 결과 줄을 뺀다. 줄 하나가 그 표시뿐이면 줄째 지운다. */
+/**
+ * 되묻기·계획 카드가 보인 보기를 기록에 남기는 줄의 머리(화면 alterUi/askCard.ts askHistoryLine이 앞 답 끝에 붙인다).
+ * 모델이 이 줄도 따라 써서 답 끝에 「[보인 보기] 진행」이 그대로 보였다(#2728). 기록용 표시라 답에 나오면 그 줄의 표시부터 끝까지 뺀다.
+ */
+export const ASK_TAG_HEAD = "[보인 보기]";
+const dropAskTags = (text) =>
+  text.includes(ASK_TAG_HEAD) ? text.split("\n").map((line) => (line.includes(ASK_TAG_HEAD) ? line.slice(0, line.indexOf(ASK_TAG_HEAD)).trimEnd() : line)).join("\n") : text;
+
+/** 답 속 카드 결과 줄과 보인 보기 줄을 뺀다. 줄 하나가 그 표시뿐이면 줄째 지운다. */
 export const dropCardTags = (text) => {
-  let out = String(text || "");
+  let out = dropAskTags(String(text || ""));
   for (let at = out.indexOf(TAG_HEAD); at >= 0; at = out.indexOf(TAG_HEAD, at)) {
     const end = out.indexOf("]", at);
     if (end < 0) break;

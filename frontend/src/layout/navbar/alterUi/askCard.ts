@@ -135,11 +135,21 @@ export const askAnswerText = (selected: string[], text: string): string => {
  * 되묻기 카드가 보인 보기를 모델 기록에 남길 한 줄. 사용자가 고른 답은 보기 이름만 오므로, 보기마다 가리킨
  * 대상(ref)을 함께 적어 둬야 다음 턴이 그 대상을 다시 찾지 않는다(#772: 고른 "댓글이 달린 글"을 제목으로 재검색).
  */
+const ASK_HISTORY_HEAD = "[보인 보기]";
 export const askHistoryLine = (ask: TAlterAskCard | null | undefined): string => {
   if (!ask?.options?.length) return "";
   const items = ask.options.map((o) => (o.ref ? `${o.label}(ref ${o.ref})` : o.label));
-  return `[보인 보기] ${items.join(" / ")}`;
+  return `${ASK_HISTORY_HEAD} ${items.join(" / ")}`;
 };
+
+/**
+ * Alter의 답을 그릴 때 기록용 보기 줄을 뗀다. 이 줄은 모델에 보내는 기록에만 붙는데, 모델이 따라 써서 답 끝에
+ * 「[보인 보기] 진행」이 보인 적이 있다(#2728). 새 답은 서버가 떼고(agent/pendingCard.js), 이미 저장된 답은 여기서 뗀다.
+ */
+export const withoutAskHistory = (content: string): string =>
+  content.includes(ASK_HISTORY_HEAD)
+    ? content.split("\n").map((line) => (line.includes(ASK_HISTORY_HEAD) ? line.slice(0, line.indexOf(ASK_HISTORY_HEAD)).trimEnd() : line)).join("\n").replace(/\n{3,}/g, "\n\n").trim()
+    : content;
 
 /** 이 답 메시지 바로 앞의 사용자 말(넘김 카드의 스킬 칩 보기를 누르면 그 말로 계획 카드를 띄운다). */
 export const askedBefore = (messages: { id: string; role: string; content?: string }[], messageId: string): string => {

@@ -15,16 +15,21 @@ import { SAYINGS } from "./sayings.js";
 const KEY_RE = /^[A-Za-z][A-Za-z0-9_.]{0,79}$/;
 const PARAM_LIMIT = 8;
 const VALUE_LIMIT = 200;
+const KEYS_LIMIT = 400;
 const REMEMBER_LIMIT = 2000;
 const PARTS_LIMIT = 12;
 
 // 값 가운데 「이름Say」는 고정 낱말의 열쇠다(「켬」·「퀴즈」처럼 값 자리에 오는 시스템 낱말): `{{이름}}` 자리에 그 낱말의 틀을 끼운다.
 // 다른 언어 화면은 같은 열쇠로 그 언어의 낱말을 끼운다(프런트 alterUi/say.ts). 사용자 글은 「이름」으로 그대로 넘긴다.
-const fill = (template, params) =>
-  template.replace(/\{\{(\w+)\}\}/g, (_, name) => String((typeof params?.[`${name}Say`] === "string" && SAYINGS[params[`${name}Say`]]) || (params?.[name] ?? "")));
+// 「이름Say」가 { key, params }이면 값이 낀 시스템 글(「12,000 Alt/일」)이고, 「이름Says」는 낱말 열쇠 목록(쉼표로 이은 글자 — 「월, 화」)이다.
+const wordOf = (one) => (typeof one === "string" ? SAYINGS[one] : typeof SAYINGS[one?.key] === "string" ? fill(SAYINGS[one.key], one.params) : undefined);
+const wordsOf = (keys) => (typeof keys === "string" && keys ? keys.split(",").map((key) => SAYINGS[key] ?? "").join(", ") : undefined);
+function fill(template, params) {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(wordOf(params?.[`${name}Say`]) || wordsOf(params?.[`${name}Says`]) || (params?.[name] ?? "")));
+}
 
 /** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */
-export const cleanSay = (value) => {
+export const cleanSay = (value, nested = false) => {
   if (Array.isArray(value?.parts)) {
     // 조각 목록(sayJoin). 조각은 한 겹이다(조각 안의 조각은 없다).
     const parts = value.parts.filter((part) => !Array.isArray(part?.parts)).slice(0, PARTS_LIMIT).map(cleanSay).filter(Boolean);
@@ -36,7 +41,8 @@ export const cleanSay = (value) => {
   const params = {};
   for (const [name, raw] of Object.entries(value?.params && typeof value.params === "object" ? value.params : {}).slice(0, PARAM_LIMIT)) {
     if (typeof raw === "number" && Number.isFinite(raw)) params[name] = raw;
-    else if (typeof raw === "string") params[name] = raw.slice(0, VALUE_LIMIT);
+    else if (typeof raw === "string") params[name] = raw.slice(0, name.endsWith("Says") ? KEYS_LIMIT : VALUE_LIMIT);
+    else if (!nested && name.endsWith("Say") && raw && typeof raw === "object" && cleanSay(raw, true)) params[name] = cleanSay(raw, true);
   }
   // more: 이 종류의 글이 한국어 글의 일부만 옮긴다(다시 읽은 값·까닭이 더 있다) — 화면이 원문을 펼쳐 볼 수 있게 둔다.
   // check: 저장 뒤 다시 읽어 확인되지 않은 결과 — 화면이 그 사실을 그 언어로 잇는다.
@@ -64,7 +70,9 @@ export const say = (key, params = {}) => {
 };
 
 // 값이 한도보다 길면 종류를 싣지 않는다: 잘린 값으로 그리면 다른 언어 화면만 글의 일부를 잃는다. 종류가 없는 글은 화면이 원문을 펼쳐 보인다.
-const fits = (params) => Object.keys(params).length <= PARAM_LIMIT && Object.values(params).every((value) => typeof value !== "string" || value.length <= VALUE_LIMIT);
+const fits = (params) =>
+  Object.keys(params).length <= PARAM_LIMIT &&
+  Object.entries(params).every(([name, value]) => (typeof value === "string" ? value.length <= (name.endsWith("Says") ? KEYS_LIMIT : VALUE_LIMIT) : !value || typeof value !== "object" || fits(value.params || {})));
 const said = (text, key, params) => {
   if (!fits(params)) return { text };
   const out = { text, i18n: cleanSay({ key, params }) };
@@ -85,6 +93,20 @@ export const listParam = (shown, total = shown.length) => `${shown.join(", ")}${
 export const sayWord = (key) => {
   if (!key.startsWith("say.word.") || typeof SAYINGS[key] !== "string") throw new Error(`없는 낱말 열쇠입니다: ${key}`);
   return { text: SAYINGS[key], i18n: cleanSay({ key, params: {} }) };
+};
+
+/**
+ * 값 자리에 오는 짧은 시스템 값(「3명」·「2개」). 글이 짧아 사용자 글과 같을 수 있으므로 기억하지 않는다 — sayField로 칸에 직접 싣는다.
+ */
+export const sayValue = (key, params = {}) => {
+  if (!key.startsWith("say.value.") || typeof SAYINGS[key] !== "string") throw new Error(`없는 값 열쇠입니다: ${key}`);
+  return { text: fill(SAYINGS[key], params), i18n: cleanSay({ key, params }) };
+};
+
+/** 글은 도구가 만든 값 그대로이고(날짜 글 등) 칸에 실을 종류만 붙인다. 기억하지 않는다 — sayField로 칸에 직접 싣는다. */
+export const sayValueAs = (text, key, params = {}) => {
+  if (!key.startsWith("say.value.") || typeof SAYINGS[key] !== "string") throw new Error(`없는 값 열쇠입니다: ${key}`);
+  return { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
 };
 
 /**
@@ -169,7 +191,7 @@ export const openTitle = (name, kind = "open") => say(`say.link.${kind}`, { name
  * @returns {string} 받은 글 그대로
  */
 export const sayParts = (text, pieces) => {
-  const list = (Array.isArray(pieces) ? pieces : []).filter((piece) => piece !== undefined && piece !== false && piece !== "");
+  const list = (Array.isArray(pieces) ? pieces : []).filter((piece) => piece !== undefined && piece !== false && piece !== "" && piece !== 0);
   const parts = [];
   let more = false;
   for (const piece of list) {
@@ -181,6 +203,9 @@ export const sayParts = (text, pieces) => {
   rememberJoined(text, { parts, more });
   return String(text ?? "");
 };
+
+/** 값이 빈 자리는 낱말 열쇠로 바꾼 값 묶음(「비어 있음」·「없음」처럼 빈 값을 말하는 낱말). `{ start: "" }` → `{ startSay: key }`. */
+export const wordIfEmpty = (params, key) => Object.fromEntries(Object.entries(params).map(([name, value]) => (value || value === 0 ? [name, value] : [`${name}Say`, key])));
 
 const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
 const textOf = (value) => (isSaid(value) ? value.text : value);

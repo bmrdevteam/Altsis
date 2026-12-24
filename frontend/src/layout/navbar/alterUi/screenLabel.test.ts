@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { screenLabel } from "./screenLabel";
+import { conversationListTitle, listScreenTag } from "./conversationLabels";
 import { SCREEN_NAME_KEYS, screenNameKey } from "./screenNames";
 import { OTHER_CALENDAR_ALTER_LABEL } from "hooks/useRegisterAlterCalendar";
 import { FORM_LIST_ALTER_LABEL } from "pages/admin/forms/formTabs";
@@ -66,6 +67,13 @@ const givenByScreens = [
   sheetAlterLabel(undefined, undefined, false),
 ];
 
+it("한국어 화면은 값이 낀 이름도 받은 글자 그대로다", () => {
+  for (const label of [docsAlterLabel("우리 반", false), docsAlterLabel("과학", true), postReadAlterLabel("소풍"), courseUsersAlterLabel("물리"), courseEvaluationAlterLabel("물리"), courseDraftAlterLabel("edit", "물리"), "강의계획서 · 물리", formBuilderAlterLabel("우리 반"), formViewAlterLabel("우리 반", "퀴즈", true, true)]) {
+    expect(screenLabel({ label })).toBe(label);
+    expect(listScreenTag({ contextLabel: label, title: "다른 제목" })).toBe(label);
+  }
+});
+
 it("한국어 화면은 화면이 준 이름과 글자 하나 다르지 않다", () => {
   const names = Object.keys(SCREEN_NAME_KEYS);
   for (const name of givenByScreens) expect(names).toContain(name);
@@ -84,10 +92,19 @@ it("영어 화면은 알려진 고정 이름만 바꾸고, 값이 낀 이름·�
     expect(screenLabel({ label: "캘린더", pageType: "calendar" })).toBe("Calendar");
     expect(screenLabel({ label: "문서 작성", pageType: "document" })).toBe("Write document");
     expect(screenLabel({ label: "담당 수업", pageType: "course-list" })).toBe("Courses I teach");
-    // 값이 낀 이름
-    expect(screenLabel({ label: "강의계획서 · 물리", pageType: "syllabus" })).toBe("강의계획서 · 물리");
-    expect(screenLabel({ label: boardAlterLabel("우리 반", false), pageType: "course" })).toBe("보드 · 우리 반");
-    expect(screenLabel({ label: courseDraftAlterLabel("add", "물리"), pageType: "syllabus-edit" })).toBe("수업 개설 · 물리");
+    // 값이 낀 이름: 화면이 붙인 머리말·꼬리말만 바꾸고 사용자 글(보드·수업 이름)은 그대로(#2728)
+    expect(screenLabel({ label: "강의계획서 · 물리", pageType: "syllabus" })).toBe("Syllabus · 물리");
+    expect(screenLabel({ label: boardAlterLabel("우리 반", false), pageType: "course" })).toBe("Board · 우리 반");
+    expect(screenLabel({ label: courseDraftAlterLabel("add", "물리"), pageType: "syllabus-edit" })).toBe("Open course · 물리");
+    expect(screenLabel({ label: docsAlterLabel("우리 반", false), pageType: "docs" })).toBe("Board · 우리 반 · Documents");
+    expect(screenLabel({ label: docsAlterLabel("과학 보드", true), pageType: "docs" })).toBe("과학 보드 · Documents");
+    expect(screenLabel({ label: postReadAlterLabel("소풍 안내") })).toBe("Board post · 소풍 안내");
+    expect(screenLabel({ label: courseUsersAlterLabel("물리") })).toBe("물리 · Users");
+    expect(screenLabel({ label: courseEvaluationAlterLabel("물리") })).toBe("물리 · Evaluation");
+    // 가운데 조각과 표에 없는 조각은 사용자 글이다
+    expect(screenLabel({ label: "우리 반 · 활동 · 단원 퀴즈" })).toBe("우리 반 · 활동 · 단원 퀴즈");
+    expect(listScreenTag({ contextLabel: "시간표·수강 수업", title: "내 수업 알려 줘" })).toBe("Timetable · enrolled courses");
+    expect(conversationListTitle({ contextLabel: "보드 · 우리 반 · 문서", title: "새 대화" })).toBe("Board · 우리 반 · Documents");
     // 학교·안내서가 지은 이름은 글자가 같아도 그대로
     expect(screenLabel({ label: "평가", pageType: "archive" })).toBe("평가");
     expect(screenLabel({ label: "보드", pageType: "guide" })).toBe("보드");
