@@ -73,6 +73,8 @@ export type TAcademy = {
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
   defaultLocale?: "ko" | "en";
+  /** 학교 시간대(IANA 이름). 저장하지 않으면 없다 (소유자) */
+  timezone?: string;
   sitePublished?: boolean;
   emailNotifyEnabled?: boolean;
   aiProvider?: "openai" | "anthropic" | "gemini";
