@@ -2,7 +2,7 @@ import { weekdayLabel } from "i18n/format";
 import React, { useEffect, useMemo, useRef } from "react";
 import style from "./style.module.scss";
 
-import { dateFormat } from "functions/functions";
+import { todayKey } from "../../calendarTime";
 
 import {
   DateItem,
@@ -23,8 +23,7 @@ type Props = {
 const SPAN_HEIGHT = 20;
 
 const MonthlyView = (props: Props) => {
-  const today = new Date();
-  const todayString = dateFormat(today, "YYYY-MM-DD");
+  const todayString = todayKey();
 
   const curMonthStartDateItem = new DateItem({
     fields: {

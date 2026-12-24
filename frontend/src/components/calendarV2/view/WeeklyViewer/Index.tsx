@@ -9,7 +9,8 @@ import {
   resolveEventColor,
   computeSpanningEvents,
 } from "components/calendarV2/calendarData";
-import { generateRandomId, dateFormat } from "functions/functions";
+import { generateRandomId } from "functions/functions";
+import { hoursIntoDay, todayKey } from "../../calendarTime";
 
 interface OverlapGroup {
   events: EventItem[];
@@ -215,8 +216,7 @@ const CurrentTime = () => {
     };
   }, []);
 
-  const today = new Date();
-  const currentTime = today.getHours() + today.getMinutes() / 60;
+  const currentTime = hoursIntoDay();
 
   return (
     <div
@@ -268,7 +268,7 @@ function WeeklyView(props: Props) {
   const { setEvents } = useStore();
   const [eventMapKeys, setEventMapKeys] = useState<string[]>();
 
-  const todayString = dateFormat(new Date(), "YYYY-MM-DD");
+  const todayString = todayKey();
 
   useEffect(() => {
     if (props.eventMap) {

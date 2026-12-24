@@ -6,7 +6,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { TEventReminder, TReminder, TUpcomingReminder } from "types/reminder";
-import { formatEventTime } from "utils/notificationFormat";
+import { formatEventTime, formatReminderWhen, reminderInstant, todayInputValue } from "utils/notificationFormat";
 import {
   emitRemindersChanged,
   onRemindersChanged,
@@ -18,24 +18,6 @@ const EVENT_SOURCE = "agendaPanel";
 const SOON_MS = 30 * 60 * 1000;
 /** 처음에 보여 줄 리마인더 수 */
 const PREVIEW_COUNT = 3;
-
-const dateInputValue = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(date.getDate()).padStart(2, "0")}`;
-
-/** 오늘은 시각만, 내일은 "내일", 그 뒤는 월/일을 붙인다 */
-const reminderTimeLabel = (raw: string) => {
-  const date = new Date(raw);
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const time = formatEventTime(date);
-  if (date.toDateString() === today.toDateString()) return time;
-  if (date.toDateString() === tomorrow.toDateString()) return i18n.t("common:cal.rem.tomorrowAt", { time });
-  return `${date.getMonth() + 1}/${date.getDate()} ${time}`;
-};
 
 type Props = {
   onSelectDate?: (date: Date) => void;
@@ -104,7 +86,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
         data: {
           title: title.trim(),
           memo: "",
-          reminderTime: new Date(`${date}T${time}:00`).toISOString(),
+          reminderTime: reminderInstant(date, time).toISOString(),
         },
       });
       closeForm();
@@ -148,7 +130,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
                   soon ? style.reminderSoon : ""
                 }`}
               >
-                {reminderTimeLabel(reminder.reminderTime)}
+                {formatReminderWhen(reminder.reminderTime)}
               </span>
             );
             if (reminder.type === "standalone") {
@@ -269,7 +251,7 @@ const AgendaReminders = ({ onSelectDate }: Props) => {
           type="button"
           className={style.addBtn}
           onClick={() => {
-            setDate(dateInputValue(new Date()));
+            setDate(todayInputValue());
             setIsFormOpen(true);
           }}
         >

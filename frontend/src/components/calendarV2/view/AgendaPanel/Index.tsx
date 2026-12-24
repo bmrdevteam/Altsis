@@ -2,6 +2,7 @@ import i18n from "i18n";
 import {
   Agenda,
   agendaTimeLabel,
+  dayOfMonth,
   todayLabel,
   weekdayLabel,
 } from "../../calendarAgenda";
@@ -53,7 +54,7 @@ const AgendaPanel = ({ agenda, onSelectDate }: Props) => {
                     <span className={style.weekday}>
                       {weekdayLabel(item.start)}
                     </span>
-                    <span className={style.day}>{item.start.getDate()}</span>
+                    <span className={style.day}>{dayOfMonth(item.start)}</span>
                   </span>
                   <span className={style.body}>
                     <span className={style.title}>

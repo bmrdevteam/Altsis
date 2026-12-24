@@ -5,6 +5,7 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Select from "components/select/Select";
 import Input from "components/input/Input";
 import SurveyQuestionEditor from "./SurveyQuestionEditor";
+import { deadlineFromInput, deadlineInputValue } from "./surveyDeadline";
 import {
   TSurvey,
   TSurveyQuestion,
@@ -176,20 +177,8 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
               <input
                 type="datetime-local"
                 className={style.settingsDateInput}
-                value={
-                  survey.settings.deadline
-                    ? new Date(survey.settings.deadline)
-                        .toISOString()
-                        .slice(0, 16)
-                    : ""
-                }
-                onChange={(e) =>
-                  updateSettings({
-                    deadline: e.target.value
-                      ? new Date(e.target.value).toISOString()
-                      : null,
-                  })
-                }
+                value={deadlineInputValue(survey.settings.deadline)}
+                onChange={(e) => updateSettings({ deadline: deadlineFromInput(e.target.value) })}
               />
             </div>
 

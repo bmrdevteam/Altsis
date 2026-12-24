@@ -1,10 +1,11 @@
 /** 일정 창 날짜 계산(#2533). "YYYY-MM-DD" 문자열끼리 셈한다(시간대와 무관). */
+import { dayKey } from "i18n/schoolTime";
 
 const toDay = (date: string) => {
   const [y, m, d] = date.split("-").map(Number);
   return Date.UTC(y, (m || 1) - 1, d || 1) / 86400000;
 };
-const fromDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+const fromDay = (day: number) => dayKey(day * 86400000, "UTC");
 
 /** 시작 날짜를 옮기면 종료 날짜도 같은 날수만큼 따라간다(일정 길이를 지킨다). */
 export const endAfterStartMove = (oldStart: string, newStart: string, end: string) => {
