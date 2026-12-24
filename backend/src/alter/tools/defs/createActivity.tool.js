@@ -9,7 +9,7 @@
  * 공개가 카드에 빠졌다). 같은 보드의 같은 이름 새 활동을 다시 부르면 카드의 앞 항목을 바꾼다(target, #788).
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
@@ -130,8 +130,13 @@ const createActivity = defineTool({
     const body = activityBody(data);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
     const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
-    const summary =
-      courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish }) + requiredNote(named, data);
+    // 글은 그대로다. 다른 언어 화면용 조각: 틀 문장만 싣고 문항 수·기간·첫 문항(표에 있다)은 싣지 않아 원문을 펼쳐 볼 수 있게 둔다(null).
+    const summary = sayParts(courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish }) + requiredNote(named, data), [
+      picked.board.course && ["say.note.courseBoardCreated", { board: boardLabel(picked.board), n: Number(picked.board.students) || 0 }],
+      [publish ? "say.summary.activityCreatePublic" : "say.summary.activityCreateDraft", { board: boardLabel(picked.board), kindSay: `say.word.kind.${data.kind || "general"}`, title: body.title }],
+      null,
+      [publish ? "say.note.publishVisible" : "say.note.draftOnlyMe"],
+    ]);
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
     const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish }); // 문항·보기·정답을 카드 표로

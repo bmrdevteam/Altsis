@@ -59,7 +59,9 @@ const oneText = (say: TSay): string => {
     if (words.some((word) => !word)) return "";
     wordParams[name.slice(0, list ? -4 : -3)] = words.join(", ");
   }
-  return i18n.t(key as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
+  // 수가 끼는 글의 단수·복수: 사전에 「키One」「키Many」 짝이 있으면 값 n으로 고른다(i18n/pluralKeys.test.ts와 같은 방식, 한국어는 두 글이 같다).
+  const counted = typeof params.n === "number" && i18n.exists(`${key}One`) && i18n.exists(`${key}Many`) ? `${key}${params.n === 1 ? "One" : "Many"}` : key;
+  return i18n.t(counted as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
 };
 
 /** 조각 목록(서버 sayJoin)의 조각들. 조각이 아니면 그 하나. */
