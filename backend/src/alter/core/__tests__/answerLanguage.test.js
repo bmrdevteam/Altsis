@@ -80,8 +80,8 @@ describe("답할 언어를 정하는 곳은 하나다", () => {
   const files = [...sources(ALTER), ...legacy].map((file) => ({ name: path.relative(ALTER, file).split(path.sep).join("/"), text: fs.readFileSync(file, "utf8") }));
   const using = (pattern) => files.filter((file) => pattern.test(file.text)).map((file) => file.name).sort();
 
-  test("답 끝 문장의 언어는 턴 언어를 쓴다(에이전트 턴·칩 초안)", () => {
-    expect(using(/\bturnLanguage\(/)).toEqual(["../services/alterSkillChecks.js", "agent/postProcess/steps.js", "agent/turnLanguage.js"]);
+  test("답 끝 문장과 도구 문맥(ctx.turnLanguage — 안내 검색의 언어판)의 언어는 턴 언어를 쓴다(에이전트 턴·칩 초안)", () => {
+    expect(using(/\bturnLanguage\(/)).toEqual(["../services/alterSkillChecks.js", "agent/postProcess/steps.js", "agent/runAlterAgent.js", "agent/turnLanguage.js"]);
   });
 
   test("옛 판별(replyLanguage·answerLanguageHint)이 남지 않았다", () => {
