@@ -103,6 +103,12 @@ export const sayValue = (key, params = {}) => {
   return { text: fill(SAYINGS[key], params), i18n: cleanSay({ key, params }) };
 };
 
+/** 글은 도구가 만든 값 그대로이고(날짜 글 등) 칸에 실을 종류만 붙인다. 기억하지 않는다 — sayField로 칸에 직접 싣는다. */
+export const sayValueAs = (text, key, params = {}) => {
+  if (!key.startsWith("say.value.") || typeof SAYINGS[key] !== "string") throw new Error(`없는 값 열쇠입니다: ${key}`);
+  return { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
+};
+
 /**
  * 한국어 글은 따로 만들고(조사가 갈리거나 날짜가 끼어 틀과 다를 때) 다른 언어 화면의 종류만 붙인다.
  * 글은 받은 그대로다. 사전의 ko 글은 그 종류의 대표 문장(「을(를)」)이다.
