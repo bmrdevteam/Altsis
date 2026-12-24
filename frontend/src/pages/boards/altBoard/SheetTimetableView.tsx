@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
+import { todayKey } from "i18n/schoolTime";
 import { NAME_FIELD_LABEL, ROOM_FIELD_LABEL } from "./timetableFieldHints";
 import { Ref, useEffect, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
@@ -245,7 +246,7 @@ const SheetTimetableView = ({
   const [contentKeys, setContentKeys] = useState<string[]>([]);
   const [contentInit, setContentInit] = useState(false);
 
-  const todayStr = formatDateOnly(new Date());
+  const todayStr = todayKey();
 
   useEffect(() => {
     if (
@@ -345,7 +346,7 @@ const SheetTimetableView = ({
     ).sort();
     if (weeks[0]) setWeekStart(weeks[0]);
     else {
-      const today = weekStartMonday(formatDateOnly(new Date()));
+      const today = weekStartMonday(todayKey());
       if (today) setWeekStart(today);
     }
   }, [slots, weekStart]);
@@ -370,7 +371,7 @@ const SheetTimetableView = ({
   }, [weekStart]);
 
   const goToToday = () => {
-    const today = weekStartMonday(formatDateOnly(new Date()));
+    const today = weekStartMonday(todayKey());
     if (today) setWeekStart(today);
   };
 

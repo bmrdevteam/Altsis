@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { intlLocale } from "i18n/format";
+import { formatDateWith, formatTimeWith } from "i18n/format";
+import { sameScreenDay } from "i18n/schoolTime";
 import { useTranslation } from "react-i18next";
 import { IMAGE_MESSAGE_CONTENT } from "./boardChatFormat";
 import { Socket } from "socket.io-client";
@@ -484,16 +485,14 @@ const BoardDMPanel = ({
 
   // Helpers
   const formatTime = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString(intlLocale(), {
+    return formatTimeWith(dateStr, {
       hour: "2-digit",
       minute: "2-digit",
     });
   };
 
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(intlLocale(), {
+    return formatDateWith(dateStr, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -501,15 +500,7 @@ const BoardDMPanel = ({
     });
   };
 
-  const isSameDay = (a: string, b: string) => {
-    const da = new Date(a);
-    const db = new Date(b);
-    return (
-      da.getFullYear() === db.getFullYear() &&
-      da.getMonth() === db.getMonth() &&
-      da.getDate() === db.getDate()
-    );
-  };
+  const isSameDay = sameScreenDay;
 
   const isGroupStart = (msg: TChatMessage, prevMsg?: TChatMessage) => {
     if (!prevMsg) return true;

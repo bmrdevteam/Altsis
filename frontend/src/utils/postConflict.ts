@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith } from "i18n/format";
+import { screenClock } from "i18n/schoolTime";
 /** 서버가 게시글 동시 수정을 알릴 때 쓰는 message 값 */
 export const POST_CONFLICT = "POST_CONFLICT";
 
@@ -20,9 +21,7 @@ const formatSavedAt = (updatedAt?: string | null) => {
   if (!updatedAt) return "";
   const d = new Date(updatedAt);
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const day = d.toLocaleDateString(intlLocale(), { month: "long", day: "numeric" });
-  return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatDateWith(d, { month: "long", day: "numeric" })} ${screenClock(d)}`;
 };
 
 /** 덮어쓸지 묻는 확인 창 문구 */

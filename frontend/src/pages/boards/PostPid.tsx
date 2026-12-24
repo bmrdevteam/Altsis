@@ -9,7 +9,7 @@
  */
 
 import { BOARD_TAB } from "utils/boardTabs";
-import { intlLocale } from "i18n/format";
+import { formatDateTime } from "i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { postReadAlterLabel, postReadAlterSnapshot } from "./altBoard/boardAlterContext";
@@ -425,16 +425,7 @@ const PostPid = ({
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleString(intlLocale(), {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const formatDate = formatDateTime;
 
   // 댓글 작성
   const handleSubmitComment = async () => {

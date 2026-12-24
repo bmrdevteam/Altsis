@@ -1,4 +1,5 @@
 import { isArray, isObject } from "lodash";
+import { screenParts } from "i18n/schoolTime";
 import * as xlsx from "xlsx";
 
 /**
@@ -49,17 +50,13 @@ export function validate(type: string, content: string) {
 }
 
 /**
- * Formats a given Date object as a string in the format 'YYYY-MM-DD HH:MM:SS'.
+ * Formats a given Date object as a string in the format 'YYYY-MM-DD HH:MM:SS' (화면 시각: i18n/schoolTime).
  *
  * @param {Date} date - The Date object to format.
  * @return {string} The formatted date string.
  */
 export function dateFormat(date: Date, opts?: "YYYY-MM-DD") {
-  let month = date.getMonth() + 1;
-  let day = date.getDate();
-  let hour = date.getHours();
-  let minute = date.getMinutes();
-  let second = date.getSeconds();
+  const { year, month, day, hour, minute, second } = screenParts(date);
 
   const mm = month >= 10 ? month : "0" + month; // Ensure two digits for month
   const dd = day >= 10 ? day : "0" + day; // Ensure two digits for day
@@ -68,10 +65,10 @@ export function dateFormat(date: Date, opts?: "YYYY-MM-DD") {
   const sec = second >= 10 ? second : "0" + second; // Ensure two digits for second
 
   if (opts === "YYYY-MM-DD") {
-    return date.getFullYear() + "-" + mm + "-" + dd;
+    return year + "-" + mm + "-" + dd;
   }
   return (
-    date.getFullYear() + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + sec
+    year + "-" + mm + "-" + dd + " " + hh + ":" + min + ":" + sec
   );
 }
 

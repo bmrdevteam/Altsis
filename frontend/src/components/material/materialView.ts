@@ -2,7 +2,8 @@
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateTimeWith, formatDateWith } from "i18n/format";
+import { screenParts } from "i18n/schoolTime";
 import { BOARD_TAB } from "utils/boardTabs";
 import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 import {
@@ -123,11 +124,11 @@ export const formatDate = (
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const year =
-    date.getFullYear() === now.getFullYear()
+    screenParts(date).year === screenParts(now).year
       ? {}
       : { year: "numeric" as const };
   return withTime
-    ? date.toLocaleString(intlLocale(), {
+    ? formatDateTimeWith(date, {
         ...year,
         month: "short",
         day: "numeric",
@@ -135,7 +136,7 @@ export const formatDate = (
         minute: "2-digit",
         hour12: false,
       })
-    : date.toLocaleDateString(intlLocale(), {
+    : formatDateWith(date, {
         ...year,
         month: "short",
         day: "numeric",

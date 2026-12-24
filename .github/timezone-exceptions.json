@@ -68,6 +68,22 @@
     "backend/src/alter/tools/lib/timeClash.js": {
       "max": 1,
       "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "frontend/src/components/timetable/TimeTable.tsx": {
+      "max": 13,
+      "reason": "개발용 시험 화면(pages/dev/Test.tsx)에서만 쓰는 옛 시간표다. 「HH:mm」 글을 Date에 setHours로 담았다가 현지 getter로 되읽어 분 차이만 센다 — 담기와 읽기가 상쇄되어 시간대와 무관하고, 학교 화면에 나오지 않아 옮기지 않았다."
+    },
+    "frontend/src/pages/login/Login.tsx": {
+      "max": 1,
+      "reason": "아이디 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다."
+    },
+    "frontend/src/pages/login/ChooseAcademy.tsx": {
+      "max": 1,
+      "reason": "학원 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다. 로그인 전이라 학원 시간대도 아직 모른다."
+    },
+    "frontend/src/utils/timetableSlots.ts": {
+      "max": 3,
+      "reason": "parseDateOnly의 마지막 폴백(자유 꼴 글, 예: 「Aug 12, 2026」)은 new Date(글)로 현지로 읽고 현지 getter로 되읽는다. 둘이 상쇄되어 적힌 날짜가 브라우저 시간대와 무관하게 나온다(서버 utils/timetableSlots.js와 같다). ISO·점 꼴·Date 값은 앞에서 처리한다."
     }
   }
 }

@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { screenDayKey } from "i18n/schoolTime";
 import { TAlterMemory, TAlterMemoryKind } from "types/alterMemories";
 
 export type MemoryKind = TAlterMemoryKind;
@@ -15,6 +16,5 @@ export const memorySourceLabel = (source: string) =>
 export const memoryExpiryLabel = (expiresAt?: string) => {
   const at = expiresAt ? new Date(expiresAt) : null;
   if (!at || Number.isNaN(at.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return i18n.t("settings:memory.keptUntil", { date: `${at.getFullYear()}.${pad(at.getMonth() + 1)}.${pad(at.getDate())}` });
+  return i18n.t("settings:memory.keptUntil", { date: screenDayKey(at).split("-").join(".") });
 };
