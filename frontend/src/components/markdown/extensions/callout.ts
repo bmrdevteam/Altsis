@@ -1,4 +1,5 @@
 /** GitHub Alerts 스타일 콜아웃 — 뷰어에서 마크다운 문법만 렌더 */
+import i18n from "i18n";
 
 export const CALLOUT_TYPES = [
   "NOTE",
@@ -10,14 +11,19 @@ export const CALLOUT_TYPES = [
 
 export type CalloutType = (typeof CALLOUT_TYPES)[number];
 
-/** 접근성용 라벨 (화면에는 아이콘만 표시) */
-export const CALLOUT_LABELS: Record<CalloutType, string> = {
-  NOTE: "참고",
-  TIP: "팁",
-  IMPORTANT: "중요",
-  WARNING: "경고",
-  CAUTION: "주의",
-};
+const CALLOUT_LABEL_KEYS = {
+  NOTE: "editor:callout.note",
+  TIP: "editor:callout.tip",
+  IMPORTANT: "editor:callout.important",
+  WARNING: "editor:callout.warning",
+  CAUTION: "editor:callout.caution",
+} as const;
+
+/**
+ * 접근성용 라벨 (화면에는 아이콘만 표시). 저장되는 글은 `> [!NOTE]`뿐이고 이 이름은 그릴 때 붙으므로
+ * 화면 언어를 따른다.
+ */
+export const calloutLabel = (type: CalloutType): string => i18n.t(CALLOUT_LABEL_KEYS[type]);
 
 /** 16x16 Material-style path (viewBox 0 0 24 24) */
 export const CALLOUT_ICON_PATHS: Record<CalloutType, string> = {
@@ -52,7 +58,7 @@ const escapeHtml = (text: string) =>
     .replace(/"/g, "&quot;");
 
 const calloutIconHtml = (type: CalloutType): string => {
-  const label = CALLOUT_LABELS[type];
+  const label = escapeHtml(calloutLabel(type));
   const path = CALLOUT_ICON_PATHS[type];
   return `<span class="md-callout-icon" aria-label="${label}" title="${label}"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg></span>`;
 };
