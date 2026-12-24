@@ -4,7 +4,8 @@
  */
 
 import { saidOf } from "../../core/say.js";
-import { readLine } from "../../core/sayLine.js";
+import { readLine, shownParts } from "../../core/sayLine.js";
+import { evalLeftPieces, schoolEvalPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -223,7 +224,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
         summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
-        display: readLine([`내 수업 ${found.courses.length}개`, facts[0] ? factLine(facts[0]) : "남은 입력 없음"].join(" · "), "read.evalNone", { n: found.courses.length }),
+        display: facts[0] ? shownParts([`내 수업 ${found.courses.length}개`, factLine(facts[0])].join(" · "), evalLeftPieces(found.courses.length, leftTotals(found.courses))) : readLine([`내 수업 ${found.courses.length}개`, "남은 입력 없음"].join(" · "), "read.evalNone", { n: found.courses.length }),
         ...withMustSay(facts),
         ...cut,
         courses: withCourseTotals(found.courses),
@@ -294,6 +295,6 @@ export default defineTool({
     // 학교 관리자가 맡지 않은 수업을 이름으로 찾았으면(#1179) 결과가 그 사실을 먼저 말한다.
     if (seen.reach !== "school") return out;
     const said = saidOf(out.display); // 「내 수업」 줄의 종류를 「학교 수업」 줄의 종류로
-    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
+    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : said?.parts ? shownParts(String(out.display).replace("내 수업", "학교 수업"), schoolEvalPieces(said.parts)) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
   },
 });

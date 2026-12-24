@@ -1978,7 +1978,75 @@
     "googleEventsMore": "구글 캘린더 일정 {{n}}건(더 있음, 기간을 줄여 다시 보세요)",
     "submission": "제출 {{submitted}}명 · 미제출 {{missing}}명",
     "activitiesRead": "{{list}} 읽음",
-    "seasonSetup": "{{season}} 준비 상태"
+    "seasonSetup": "{{season}} 준비 상태",
+    "todo": {
+      "none": "할 일 없음",
+      "noneMine": "선생님이 할 일 없음",
+      "grade": "채점 양식 {{n}}개",
+      "gradeSubs": "채점 양식 {{n}}개(제출 {{subs}}건)",
+      "approve": "결재 {{n}}건",
+      "unsubmitted": "보드 양식 미제출 {{n}}건",
+      "courseApprove": "수업 수업 확인 {{n}}건",
+      "courseEval": "수업 평가 {{n}}건",
+      "waitOutgoing": "내가 올린 결재 진행 중 {{n}}건",
+      "waitConfirm": "담당 선생님 확인을 기다리는 수업 {{n}}개",
+      "reminders": "내 리마인더 {{n}}건(끝내지 않은 것, 다가오는 것 {{upcoming}}건)",
+      "doneReminders": "완료한 리마인더 {{n}}건",
+      "doneRemindersMore": "완료한 리마인더 {{n}}건 넘게"
+    },
+    "day": {
+      "today": "오늘 {{day}}:",
+      "date": "{{day}}:",
+      "span": "{{day}}~{{dayTo}}:",
+      "classes": "수업 {{n}}개,",
+      "classesOne": "수업 {{n}}개,",
+      "classesMany": "수업 {{n}}개,",
+      "classesFirst": "수업 {{n}}개(첫 수업 {{time}}),",
+      "classesFirstOne": "수업 {{n}}개(첫 수업 {{time}}),",
+      "classesFirstMany": "수업 {{n}}개(첫 수업 {{time}}),",
+      "events": "일정 {{n}}건.",
+      "eventsOne": "일정 {{n}}건.",
+      "eventsMany": "일정 {{n}}건.",
+      "mine": "내가 할 일 {{n}}가지",
+      "ahead": "이후 7일 다가오는 일 {{n}}건",
+      "clashes": "시간 겹침 {{n}}건",
+      "nextWeek": "다음 주 준비로 봄 ·"
+    },
+    "users": {
+      "all": "학교 사용자 {{n}}명",
+      "scoped": "{{scope}} {{n}}명",
+      "scopedIn": "{{season}} {{scope}} {{n}}명",
+      "orMore": "이상",
+      "asOf": "({{season}} 기준):",
+      "asOfNow": "(지금 학기 기준):",
+      "noSeason": "(학기 정보 없음):",
+      "level": {
+        "owner": "소유자 {{n}}명",
+        "admin": "아카데미 관리자 {{n}}명",
+        "manager": "학교 관리자 {{n}}명",
+        "member": "구성원 {{n}}명"
+      },
+      "scope": {
+        "teacher": "교사",
+        "student": "학생",
+        "parent": "학부모",
+        "none": "미등록 사용자",
+        "admin": "아카데미 관리자",
+        "manager": "학교 관리자",
+        "member": "구성원"
+      },
+      "noneMatch": "조건에 맞는 학교 사용자가 없습니다",
+      "noneAtAll": "이 학교에 소속된 사용자가 없습니다"
+    },
+    "eval": {
+      "mine": "내 수업 {{n}}개 ·",
+      "school": "학교 수업 {{n}}개 ·",
+      "leftBoth": "남은 입력: 교사 입력 {{teacher}}개, 학생 입력 {{student}}개",
+      "leftTeacher": "남은 입력: 교사 입력 {{n}}개",
+      "leftStudent": "남은 입력: 학생 입력 {{n}}개"
+    },
+    "recordsNamed": "(이름에 「{{query}}」이(가) 든 항목)",
+    "recordsPartial": "(일부만)"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",

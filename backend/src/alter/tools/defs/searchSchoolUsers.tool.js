@@ -7,6 +7,8 @@
  * 연락처·이메일·구글 연결·비밀번호는 내지 않는다. 사람 이름 명단이라 채팅에만 싣는다.
  */
 
+import { readParts } from "../../core/sayLine.js";
+import { userHeadPieces, userSeasonPiece } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { particle } from "../../core/particle.js";
@@ -34,6 +36,7 @@ import { count, stated, withMustSay } from "../../core/counts.js";
 
 const NOT_MANAGER = "학교 사용자 명단과 등급은 이 학교의 학교 관리자만 볼 수 있습니다. 이 계정으로는 명단을 읽지 않았습니다.";
 const usersPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#사용자`;
+const LEVEL_IDS = Object.fromEntries(Object.entries(LEVEL_LABEL).map(([id, label]) => [label, id]));
 const countText = (counts) =>
   Object.entries(counts)
     .map(([label, n]) => `${label} ${n}명`)
@@ -118,7 +121,8 @@ export default defineTool({
             : "이 학교에 소속된 사용자가 없습니다";
         const facts = [empty, ...(missedFact ? [missedFact] : []), ...(levelFact ? [levelFact] : [])];
         const mustSay = [named ? count({ what: cond, n: 0, of: { what: scope, n: pool.length }, basis: where }) : null, missedCount, levelFact ? stated(levelFact) : null];
-        return { summary: `${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.${levelTail}`, season: season.label || null, total: 0, users: [], ...withMustSay(mustSay) };
+        const emptyPieces = named ? [null] : filtered ? [["read.users.noneMatch"], userSeasonPiece(season.label, season.id)] : [["read.users.noneAtAll"]];
+        return { summary: readParts(`${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.${levelTail}`, empty, emptyPieces), season: season.label || null, total: 0, users: [], ...withMustSay(mustSay) };
       }
       const limit = Math.min(args.limit || SCHOOL_USERS_DEFAULT, SCHOOL_USERS_LIMIT);
       const shown = rows.slice(0, limit);
@@ -128,6 +132,7 @@ export default defineTool({
       const twins = sameNames(rows);
       const cut = rows.length > shown.length;
       const head = named ? `${scope} ${pool.length}명 중 ${cond} ${rows.length}명` : filtered ? `${scope} ${rows.length}명` : `학교 사용자 ${rows.length}명`;
+      const headPieces = userHeadPieces({ named, ...scopeArgs, season: season.label, seasonId: season.id, n: rows.length, partial, levels: counts.level, levelIds: LEVEL_IDS });
       const facts = [
         `${head}${partial ? " 이상" : ""}(${where}): ${countText(counts.level)}`,
         ...(season.id ? [`학기 역할: ${countText(counts.role)}`] : []),
@@ -156,7 +161,7 @@ export default defineTool({
         twins.length ? stated("같은 이름이 여럿", twins.join("; ")) : null,
       ];
       return {
-        summary: `${[...facts, ...(filtered && allNote ? [allNote] : [])].join(". ")}.${levelTail}${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`,
+        summary: readParts(`${[...facts, ...(filtered && allNote ? [allNote] : [])].join(". ")}.${levelTail}${cut ? ` 앞 ${shown.length}명만 users에 있습니다(등급·역할 순).` : ""}`, facts[0], headPieces),
         season: season.label || null,
         total: rows.length,
         count: shown.length,

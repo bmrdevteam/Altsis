@@ -1978,7 +1978,75 @@
     "googleEventsMore": "Google Calendar events: {{n}} (there are more; narrow the period and look again)",
     "submission": "Submitted: {{submitted}} · Not submitted: {{missing}}",
     "activitiesRead": "Read: {{list}}",
-    "seasonSetup": "{{season}}: setup status"
+    "seasonSetup": "{{season}}: setup status",
+    "todo": {
+      "none": "No to-dos.",
+      "noneMine": "Nothing for you to do.",
+      "grade": "Forms to grade: {{n}}.",
+      "gradeSubs": "Forms to grade: {{n}} (submissions: {{subs}}).",
+      "approve": "Approvals: {{n}}.",
+      "unsubmitted": "Board forms not submitted: {{n}}.",
+      "courseApprove": "Courses to confirm: {{n}}.",
+      "courseEval": "Course evaluations: {{n}}.",
+      "waitOutgoing": "Waiting on others, approvals you submitted: {{n}}.",
+      "waitConfirm": "Waiting on others, courses awaiting the teacher's confirmation: {{n}}.",
+      "reminders": "My open reminders: {{n}} (upcoming: {{upcoming}}).",
+      "doneReminders": "Completed reminders: {{n}}.",
+      "doneRemindersMore": "Completed reminders: more than {{n}}."
+    },
+    "day": {
+      "today": "Today, {{day}}:",
+      "date": "{{day}}:",
+      "span": "{{day}} – {{dayTo}}:",
+      "classes": "{{n}} classes,",
+      "classesOne": "{{n}} class,",
+      "classesMany": "{{n}} classes,",
+      "classesFirst": "{{n}} classes (first at {{time}}),",
+      "classesFirstOne": "{{n}} class (at {{time}}),",
+      "classesFirstMany": "{{n}} classes (first at {{time}}),",
+      "events": "{{n}} other events.",
+      "eventsOne": "{{n}} other event.",
+      "eventsMany": "{{n}} other events.",
+      "mine": "To-dos: {{n}}.",
+      "ahead": "Coming up in the next 7 days: {{n}}.",
+      "clashes": "Time conflicts: {{n}}.",
+      "nextWeek": "Looking at next week's prep."
+    },
+    "users": {
+      "all": "School users: {{n}}",
+      "scoped": "{{scope}}: {{n}}",
+      "scopedIn": "{{scope}} in {{season}}: {{n}}",
+      "orMore": "or more",
+      "asOf": "(as of {{season}}).",
+      "asOfNow": "(current season).",
+      "noSeason": "(no season info).",
+      "level": {
+        "owner": "Owners: {{n}}.",
+        "admin": "Academy admins: {{n}}.",
+        "manager": "School admins: {{n}}.",
+        "member": "Members: {{n}}."
+      },
+      "scope": {
+        "teacher": "Teachers",
+        "student": "Students",
+        "parent": "Parents",
+        "none": "Unregistered users",
+        "admin": "Academy admins",
+        "manager": "School admins",
+        "member": "Members"
+      },
+      "noneMatch": "No school users match",
+      "noneAtAll": "No users belong to this school"
+    },
+    "eval": {
+      "mine": "My courses: {{n}}.",
+      "school": "School courses: {{n}}.",
+      "leftBoth": "Left to enter: {{teacher}} by teachers, {{student}} by students.",
+      "leftTeacher": "Left to enter: {{n}} by teachers.",
+      "leftStudent": "Left to enter: {{n}} by students."
+    },
+    "recordsNamed": "(items with “{{query}}” in the name)",
+    "recordsPartial": "(partial)"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",
