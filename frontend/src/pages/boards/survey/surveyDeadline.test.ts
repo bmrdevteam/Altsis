@@ -17,17 +17,27 @@ describe.each(BROWSER_ZONES)("브라우저 시간대 %s", (browserZone) => {
 
   test("(가) 시간대를 저장하지 않은 학원은 전과 같다", () => {
     for (const iso of INSTANTS) {
-      // 설문: 칸에는 UTC 시각이 보였다(전부터 있던 어긋남).
-      expect(deadlineInputValue(iso)).toBe(new Date(iso).toISOString().slice(0, 16));
+      // 설문: 칸에는 브라우저 시각이 보인다(전에는 UTC 시각이라 한국에서 9시간 당겨져 보였다).
+      expect(deadlineInputValue(iso)).toBe(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+      // 다시 저장해도 칸의 시각은 그대로다(서머타임으로 겹치는 한 시간만 순간이 앞쪽으로 간다 — 벽시계는 같다).
+      expect(deadlineInputValue(deadlineFromInput(deadlineInputValue(iso)))).toBe(deadlineInputValue(iso));
       expect(withSchoolZone(formatFullDateTime(iso), iso)).toBe(new Date(iso).toLocaleString("ko-KR"));
     }
     for (const wall of WALLS) {
       expect(deadlineFromInput(wall)).toBe(new Date(wall).toISOString());
+      // 적은 시각 → 저장 → 다시 연 칸: 같은 시각(다시 저장해도 마감이 움직이지 않는다).
+      expect(deadlineInputValue(deadlineFromInput(wall))).toBe(wall);
+      expect(deadlineFromInput(deadlineInputValue(deadlineFromInput(wall)))).toBe(deadlineFromInput(wall));
       expect(fromLocalDatetimeString(wall).toISOString()).toBe(new Date(wall).toISOString());
       expect(toLocalDatetimeString(new Date(wall))).toBe(wall);
     }
     expect(deadlineFromInput("")).toBeNull();
     expect(deadlineInputValue(null)).toBe("");
+    expect(deadlineInputValue("읽을 수 없는 값")).toBe("");
+    // 18:00을 적으면 18:00이 다시 보인다. 저장 값은 브라우저 시각으로 읽은 순간이다.
+    const saved = deadlineFromInput("2026-12-30T18:00");
+    expect(saved).toBe({ UTC: "2026-12-30T18:00:00.000Z", "Asia/Seoul": "2026-12-30T09:00:00.000Z", "America/New_York": "2026-12-30T23:00:00.000Z" }[browserZone]);
+    expect(deadlineInputValue(saved)).toBe("2026-12-30T18:00");
     expect(wallTextWithZone("2026-12-30 18:00")).toBe("2026-12-30 18:00");
     expect(wallTextWithZone("2026-12-30")).toBe("2026-12-30");
   });
