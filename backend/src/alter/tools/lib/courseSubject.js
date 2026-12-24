@@ -32,7 +32,7 @@ export const planSubject = async (ctx, syllabus, said, pinOf) => {
     summary: `「${syllabus.classTitle}」의 교과목을 ${before || "없음"} → ${next}${particle(next, "으로/로")} 바꿉니다. 수업 이름은 그대로입니다.`,
     input: { course: idText(syllabus), action: "subject", subject: next },
     pin: pinOf([idText(syllabus), "subject", String(syllabus.subject || "")]),
-    card: { fields: [{ label: "교과목", value: next, before: before || "없음" }] },
+    card: { fields: [{ label: "수업", value: syllabus.classTitle }, { label: "교과목", value: next, before: before || "없음" }] },
   };
 };
 

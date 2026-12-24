@@ -127,6 +127,8 @@ describe("manage_course: 한 수업에 학생 초대·정원·강의실 (#781 #7
     const run = ctx({ deps: { syllabusControllers } });
     const plan = await manageCourse.propose(run, { course: "과학 탐구", action: "limit", limit: 25 });
     expect(plan.summary).toBe("「과학 탐구」의 수강정원을 3명 → 25명으로 바꿉니다(지금 수강생 2명). 이 카드는 수강정원만 바꿉니다.");
+    // 표의 맨 윗줄은 어느 수업인지다(사용자 결정 12/24: 정원 카드에 수업 이름이 없었다)
+    expect(plan.card.fields.map((field) => [field.label, field.value, field.before])).toEqual([["수업", "과학 탐구", undefined], ["수강정원", "25명", "3명"]]);
     const done = await manageCourse.commit(run, plan.input, { pin: plan.pin });
     expect(calls).toEqual([
       {
