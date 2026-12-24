@@ -8,56 +8,27 @@
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
 import {
-  compareLocales,
   flattenKeys,
   isConvertedSource,
   koreanStrings,
   missingFromDictionary,
   removedKoreanStrings,
 } from "./i18n.mjs";
+import { BASE_LOCALE, dictionaryErrors, readLocales } from "./i18nFill.mjs";
 
 const LOCALES_DIR = "frontend/src/i18n/locales";
-const BASE_LOCALE = "ko";
 const CONFIG = ".github/i18n-converted.json";
 
 const errors = [];
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-/* 1) 사전 일치 */
-const locales = fs
-  .readdirSync(LOCALES_DIR, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
-const namespacesOf = (locale) =>
-  fs
-    .readdirSync(path.join(LOCALES_DIR, locale))
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => name.replace(/\.json$/, ""))
-    .sort();
-const baseNamespaces = namespacesOf(BASE_LOCALE);
-const dictionaryValues = [];
-for (const namespace of baseNamespaces) {
-  const base = readJson(path.join(LOCALES_DIR, BASE_LOCALE, `${namespace}.json`));
-  dictionaryValues.push(...Object.values(flattenKeys(base)));
-  for (const locale of locales.filter((name) => name !== BASE_LOCALE)) {
-    const file = path.join(LOCALES_DIR, locale, `${namespace}.json`);
-    if (!fs.existsSync(file)) {
-      errors.push(`${namespace}: ${locale} 사전 파일이 없습니다(${file}).`);
-      continue;
-    }
-    errors.push(...compareLocales(base, readJson(file), { otherName: locale, scope: namespace }));
-  }
-}
-for (const locale of locales.filter((name) => name !== BASE_LOCALE)) {
-  for (const namespace of namespacesOf(locale)) {
-    if (!baseNamespaces.includes(namespace)) {
-      errors.push(`${namespace}: ${BASE_LOCALE} 사전 파일이 없습니다(${locale}에만 있음).`);
-    }
-  }
-}
+/* 1) 사전 일치 — i18n-fill.mjs --check와 같은 함수다 */
+const byLocale = readLocales(LOCALES_DIR);
+const locales = Object.keys(byLocale);
+const baseNamespaces = Object.keys(byLocale[BASE_LOCALE]);
+const dictionaryValues = baseNamespaces.flatMap((namespace) => Object.values(flattenKeys(byLocale[BASE_LOCALE][namespace])));
+errors.push(...dictionaryErrors(byLocale, LOCALES_DIR));
 
 /* 2) 전환 끝난 파일에는 한글 문구를 바로 쓰지 않는다 */
 const config = readJson(CONFIG);
