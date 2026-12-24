@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { nowParts, screenParts } from "i18n/schoolTime";
+import { nowParts, screenParts, todayKey } from "i18n/schoolTime";
 /**
  * Timetable slot expansion for Alt Sheet 「시간표 보기」.
  * Keep in sync with backend/src/utils/timetableSlots.js (merge {{#timetable}}).
@@ -275,8 +275,8 @@ export function buildWeekGrid(
     ).sort();
     week =
       weeks[0] ||
-      weekStartMonday(formatDateOnly(new Date())) ||
-      formatDateOnly(new Date());
+      weekStartMonday(todayKey()) ||
+      todayKey();
   }
 
   const days =
