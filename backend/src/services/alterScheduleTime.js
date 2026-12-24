@@ -158,18 +158,18 @@ export const assertMinInterval = (spec, from = new Date()) => {
   }
 };
 
-export const assertReadOnlyPrompt = (prompt) => {
+/** 낱말로 본 판정. 영어는 낱말이 조회의 대상으로 나와도 쓰기로 읽는다(「anything to grade」 #2749): 채팅 제안은 판단기가 한 번 더 본다. */
+export const readsAsWrite = (prompt) => WRITE_INTENT.test(String(prompt || ""));
+
+/** judgedReadOnly: 낱말이 막은 제안을 사용자 말만 보는 판단기가 조회로 확인했다(tools/defs/manageSchedule.tool.js만 준다). */
+export const assertReadOnlyPrompt = (prompt, { judgedReadOnly = false } = {}) => {
   const text = String(prompt || "").trim();
   if (!text) throw new AlterError("INVALID_INPUT", 400, "실행할 내용을 입력해 주세요.");
   if (text.length > PROMPT_MAX) {
     throw new AlterError("INVALID_INPUT", 400, `내용은 ${PROMPT_MAX}자 이하로 적어 주세요.`);
   }
-  if (WRITE_INTENT.test(text)) {
-    throw new AlterError(
-      "INVALID_INPUT",
-      400,
-      `예약으로 저장하는 내용은 조회와 안내만 가능합니다. ${READ_ONLY_SCHEDULE_HINT}`
-    );
+  if (!judgedReadOnly && readsAsWrite(text)) {
+    throw new AlterError("INVALID_INPUT", 400, `예약으로 저장하는 내용은 조회와 안내만 가능합니다. ${READ_ONLY_SCHEDULE_HINT}`);
   }
   return text;
 };
@@ -222,10 +222,10 @@ export const normalizeEventSpec = (raw = {}) => {
   return { types, filters, debounceMs, minIntervalMs, dmOptIn };
 };
 
-const buildEventFields = (raw) => {
+const buildEventFields = (raw, checks) => {
   const timezone = normalizeTimezone(raw?.timezone);
   const title = clipText(raw?.title, TITLE_MAX);
-  const prompt = assertReadOnlyPrompt(raw?.prompt);
+  const prompt = assertReadOnlyPrompt(raw?.prompt, checks);
   if (!title) throw new AlterError("INVALID_INPUT", 400, "예약 이름을 입력해 주세요.");
   const event = normalizeEventSpec(raw.event || raw);
   const proposalKey = scheduleIdentityKey({
@@ -246,13 +246,13 @@ const buildEventFields = (raw) => {
   };
 };
 
-export const buildScheduleFields = (raw, from = new Date()) => {
-  if (raw?.trigger === "event") return buildEventFields(raw);
+export const buildScheduleFields = (raw, from = new Date(), checks = {}) => {
+  if (raw?.trigger === "event") return buildEventFields(raw, checks);
   const timezone = normalizeTimezone(raw?.timezone);
   const schedule = normalizeScheduleInput(raw?.schedule || raw || {}, timezone);
   const spec = { ...schedule, timezone };
   const title = clipText(raw?.title, TITLE_MAX);
-  const prompt = assertReadOnlyPrompt(raw?.prompt);
+  const prompt = assertReadOnlyPrompt(raw?.prompt, checks);
   if (!title) throw new AlterError("INVALID_INPUT", 400, "예약 이름을 입력해 주세요.");
   const nextRunAt = computeNextRunAt(spec, from);
   if (!nextRunAt) {

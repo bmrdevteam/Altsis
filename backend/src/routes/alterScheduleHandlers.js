@@ -122,6 +122,8 @@ export const confirm = async (req, res) => {
     const body = req.body || {};
     const proposalId = body.proposalId ? String(body.proposalId) : "";
     let proposal = body.proposal;
+    // 판단기가 조회로 확인했다는 표시는 서버가 대화에 저장한 제안에서만 읽는다. 본문으로 온 제안의 표시는 믿지 않는다(#2749).
+    let judgedReadOnly = false;
     if (proposalId) {
       const found = await findScheduleProposal({
         academyId: req.user.academyId,
@@ -132,8 +134,9 @@ export const confirm = async (req, res) => {
         return res.status(409).send({ code: "PROPOSAL_DONE", message: "이미 처리한 제안입니다." });
       }
       proposal = found.proposal;
+      judgedReadOnly = proposal.readOnlyJudged === true;
     }
-    const schedule = await confirmProposal(req.user.academyId, req.user, { ...body, proposal });
+    const schedule = await confirmProposal(req.user.academyId, req.user, { ...body, proposal }, {}, { judgedReadOnly });
     if (proposalId) {
       await setScheduleProposalStatus({
         academyId: req.user.academyId,

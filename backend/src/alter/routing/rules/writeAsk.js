@@ -35,8 +35,11 @@ export const asksPurge = (message = "") => {
   return PURGE_WORDS.some((word) => flat.includes(word));
 };
 
-/** 되돌릴 수 없는 지우기 카드: 사용자 말에 그 지우기가 있어야 만든다. 모델이 더 큰 대상으로 바꿔 부른 카드를 막는다. */
-const destroysUnasked = (tool, input, message) => {
+/**
+ * 되돌릴 수 없는 지우기 카드: 사용자 말에 그 지우기가 있어야 만든다. 모델이 더 큰 대상으로 바꿔 부른 카드를 막는다.
+ * 낱말로 본 판정이라 다른 언어의 부탁은 놓친다. 놓친 말은 사용자 말만 보는 판단기가 한 번 더 본다(tools/lib/askedJudge.js, #2749).
+ */
+export const destroysUnasked = (tool, input, message) => {
   if (tool?.name === "delete_board") return !asksBoardDelete(message);
   if (tool?.name === "manage_record_form" && input?.action === "purge") return !asksPurge(message);
   return false;
@@ -53,13 +56,17 @@ export const viewsDayOnly = (message) => {
   return rest !== null && !asksToChange(rest);
 };
 
-/** 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null. */
-export const writeAskRefusal = (tool, message, input, pageContext = null) => {
+/**
+ * 카드를 만들기 전에 돌려보낼 까닭(이 도구가 하지 않는 일, 보여 달라고만 한 말의 만들기). 없으면 null.
+ * destroyAsked: 낱말 목록이 놓친 지우기를 판단기가 「사용자가 시켰다」고 확인했다(tools/lib/askedJudge.js askRefusal만 준다).
+ */
+export const writeAskRefusal = (tool, message, input, pageContext = null, { destroyAsked = false } = {}) => {
   const says = unsupportedAsks(tool, message, pageContext);
   if (says.length) return { summary: notForSummary(tool, says), error: "NOT_THIS_TOOL", readOnly: true };
-  if (destroysUnasked(tool, input, message)) {
+  if (!destroyAsked && destroysUnasked(tool, input, message)) {
     return {
-      summary: "사용자 말에 이 지우기(보드 자체 지우기, 기록 항목 완전 삭제)가 없습니다. 되돌릴 수 없는 일이라 카드를 만들지 않았습니다. 요청한 대상(글·댓글·활동 하나, 휴지통 보내기)의 도구를 쓰세요.",
+      // 이 글은 Alter가 읽는다. 시킨 사람이 알아듣게 까닭과 다시 말하는 법을 준다(#2749: 영어 「Delete the board …」가 까닭 없이 거절됐다).
+      summary: "확인 카드를 만들지 않았고 아무것도 지워지지 않았습니다. 사용자의 말에서 이 지우기(보드 자체 지우기, 기록 항목 완전 삭제)를 시킨 부분을 확인하지 못했습니다. 되돌릴 수 없는 일이라 두는 안전장치이고 오류가 아닙니다. 같은 도구를 다시 부르지 마세요. 사용자가 글·댓글·활동 하나나 휴지통 보내기를 부탁했으면 그 대상의 도구를 쓰세요. 사용자가 정말 이 지우기를 부탁했으면 이렇게 알려 주세요: 아직 지워진 것이 없고, 되돌릴 수 없는 일이라 한 번 더 확인이 필요하니, 무엇을 지울지 한 문장으로 다시 말해 주면(대상 이름과 「보드를 지워 줘」·「완전히 삭제해 줘」처럼 할 일) 확인 카드를 만든다고.",
       error: "NOT_ASKED",
       readOnly: true,
     };

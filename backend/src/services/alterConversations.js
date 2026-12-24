@@ -588,6 +588,8 @@ export const normalizeScheduleProposal = (value) => {
   out.prompt = clip(value.prompt, 4000) || "";
   out.timezone = clip(value.timezone, 64) || "";
   out.trigger = value.trigger === "event" ? "event" : "time";
+  // 낱말 판정이 막은 예약 내용을 판단기가 조회로 확인한 제안(tools/defs/manageSchedule.tool.js). 저장할 때 낱말 판정을 다시 하지 않는다(#2749).
+  if (value.readOnlyJudged === true) out.readOnlyJudged = true;
   if (value.schedule && typeof value.schedule === "object") {
     out.schedule = {
       kind: clip(value.schedule.kind, 20),
