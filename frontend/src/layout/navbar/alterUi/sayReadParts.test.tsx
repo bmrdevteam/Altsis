@@ -49,4 +49,15 @@ describe("여러 사실을 이은 결과 줄", () => {
     const said = stepLineText(`학교 사용자: ${line}`, view(line, { parts: [{ key: "read.users.scopedIn", params: { season: "2026학년도 1학기", scopeSay: "read.users.scope.teacher", n: 2 } }, { key: "read.users.asOf", params: { season: "2026학년도 1학기" } }, { key: "read.users.level.manager", params: { n: 1 } }, { key: "read.users.level.member", params: { n: 1 } }] }, "search_school_users"));
     expect(said).toMatch(/Teachers in 2026학년도 1학기: 2 \(as of 2026학년도 1학기\)\. School admins: 1\. Members: 1\.$/);
   });
+
+  test("영어 화면: 강의실 사용(요일 낱말)·감사 로그·응답 정리·보드 글 없음", async () => {
+    await i18n.changeLanguage("en");
+    expect(sayText({ key: "read.roomsBusy", params: { daySay: "read.weekday.mon", period: 1, n: 1, list: "문학탐구실(문학탐구)" } })).toBe("Mon, period 1: 1 room in use: 문학탐구실(문학탐구)");
+    expect(sayText({ parts: [{ key: "read.auditsMine", params: { day: "2026-12-14", n: 13 } }, { key: "read.audit.execute", params: { n: 13 } }, { key: "read.auditsAsOf", params: { time: "18:57" } }, { key: "read.auditsUsers", params: { n: 1 } }] })).toBe("My Alter audit records on Mon, Dec 14, 2026: 13. Executed: 13. (as of 18:57) Users in recent records: 1.");
+    expect(sayText({ parts: [{ key: "read.responses", params: { board: "2학년 과학", form: "광합성 퀴즈", n: 3 } }, { key: "read.draftMark", params: {} }] })).toBe("Responses to “광합성 퀴즈” on the “2학년 과학” board: 3 people (private)");
+    const none = "「과학」 보드에 「김」이 쓴 글이 없습니다(볼 수 있는 글 전체에서 셈)";
+    const parts = stepLineParts(`보드 글: ${none}`, view(none, { parts: [{ key: "read.postsCondNone", params: { board: "과학" } }], more: true }, "read_board_posts"));
+    expect(parts.text).toMatch(/No posts on the “과학” board match the conditions$/);
+    expect(parts.original).toBe(none);
+  });
 });

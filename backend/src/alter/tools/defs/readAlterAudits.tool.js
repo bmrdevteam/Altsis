@@ -5,6 +5,8 @@
  * 날짜는 한국 시각(UTC+9) 하루 단위다.
  */
 
+import { readParts } from "../../core/sayLine.js";
+import { auditPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { viewAlterAudits } from "../../../services/alterAudit.js";
 import { viewAlterConfirmations } from "../../../services/alterConfirmations.js";
@@ -117,6 +119,8 @@ export default defineTool({
     const total = tallied ? tallied.reduce((sum, [, n]) => sum + n, 0) : rows.length;
     const people = new Set(rows.map((row) => row.userName || row.userId).filter(Boolean));
     const countText = Object.entries(counts).map(([label, n]) => `${label} ${n}`).join(", ");
+    const asOf = kstTime(new Date()).slice(6);
+    const byDecision = Object.fromEntries(Object.entries(counts).map(([label, n]) => [Object.keys(DECISIONS).find((id) => DECISIONS[id] === label) || label, n]));
     return {
       range: range.label,
       total,
@@ -124,11 +128,11 @@ export default defineTool({
       rows: rows.slice(0, ROW_CAP).map((row) => auditLine(row, label)),
       ...(total > ROW_CAP ? { more: total - Math.min(rows.length, ROW_CAP) } : {}),
       confirmations: confirm.confirmations,
-      summary: `${
+      summary: readParts(`${
         total
-          ? `${range.label}${args.mine ? " 내" : ""} Alter 감사 기록 ${total}건(${countText}, ${kstTime(new Date()).slice(6)} 기준), 최근 기록의 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다. Alter에게 물을 때마다 그 요청도 기록에 더해져, 앞서 답한 수보다 늘어난 것은 그 사이 쌓인 기록입니다(앞 답이 틀린 것이 아님).`
+          ? `${range.label}${args.mine ? " 내" : ""} Alter 감사 기록 ${total}건(${countText}, ${asOf} 기준), 최근 기록의 사용자 ${people.size}명. 최근 ${Math.min(rows.length, ROW_CAP)}건은 rows에 있습니다. Alter에게 물을 때마다 그 요청도 기록에 더해져, 앞서 답한 수보다 늘어난 것은 그 사이 쌓인 기록입니다(앞 답이 틀린 것이 아님).`
           : `${range.label}에는 Alter 감사 기록이 없습니다.`
-      } ${confirm.line}`,
+      } ${confirm.line}`, total ? `${range.label}${args.mine ? " 내" : ""} Alter 감사 기록 ${total}건(${countText}, ${asOf} 기준), 최근 기록의 사용자 ${people.size}명` : `${range.label}에는 Alter 감사 기록이 없습니다`, total ? auditPieces({ day: range.label.slice(0, 10), days: range.label.length > 10 ? Number(args.days) : 1, mine: Boolean(args.mine), n: total, counts: byDecision, time: asOf, users: people.size }) : [range.label.length > 10 ? null : ["read.auditsNone", { day: range.label }]]),
     };
   },
 });

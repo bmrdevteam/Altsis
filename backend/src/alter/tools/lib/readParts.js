@@ -89,3 +89,34 @@ export const recordPieces = ({ who, n, total = 0, query = "", partial = false })
   query ? ["read.recordsNamed", { query }] : "",
   partial ? ["read.recordsPartial"] : "",
 ];
+
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** 요일 한 글자(월~일) → 요일 낱말 열쇠. 모르는 글자면 "". */
+export const weekdayKey = (day) => {
+  const index = "월화수목금토일".indexOf(String(day || "").slice(0, 1) || "-");
+  return index >= 0 ? `read.weekday.${WEEKDAY_KEYS[index]}` : "";
+};
+
+/** 수업 하나의 평가 현황 줄(「수업: 수강생 n명, 빈 평가가 있는 학생 m명[, 학생이 쓰는 항목이 빈 학생 k명][(목록은 …)]」)의 조각. */
+export const evalCoursePieces = ({ course, n, missing, matched = null, studentMissing = 0, counted = 0, listed = 0 }) => [
+  matched === null ? ["read.evalCourse", { course, n, missing }] : ["read.evalCourseNamed", { course, n, matched, missing }],
+  studentMissing ? ["read.evalStudentEmpty", { n: studentMissing }] : "",
+  counted ? ["read.evalCounted", { n: counted }] : listed ? ["read.evalListed", { n: listed }] : "",
+];
+
+/** 감사 로그 머리 줄(「날짜 [내 ]Alter 감사 기록 n건(판정별 수, 시각 기준), 최근 기록의 사용자 k명」)의 조각. counts: 판정 id → 수. */
+export const auditPieces = ({ day, days = 1, mine = false, n, counts = {}, time, users }) => [
+  days > 1 ? [mine ? "read.auditsSpanMine" : "read.auditsSpan", { day, days, n }] : [mine ? "read.auditsMine" : "read.audits", { day, n }],
+  ...Object.entries(counts).map(([decision, count]) => (AUDIT_DECISIONS.has(decision) ? [`read.audit.${decision}`, { n: count }] : null)),
+  ["read.auditsAsOf", { time }],
+  ["read.auditsUsers", { n: users }],
+];
+const AUDIT_DECISIONS = new Set(["allow", "execute", "propose", "needs_confirmation", "cancel", "deny", "view", "cannot", "partial", "recheck", "apply"]);
+
+/** 보드 글이 없을 때의 줄. 조건(기간·작성자·첨부·댓글)이 붙은 줄은 「조건에 맞는 글이 없습니다」로만 옮긴다(조건 글은 원문에 남는다 — null). */
+export const postsNonePieces = ({ board = "", boards = 0, query = "", cond = false }) => {
+  const all = !board;
+  const where = all ? { n: boards } : { board };
+  if (cond) return [[all ? "read.postsCondNoneAll" : "read.postsCondNone", where], null];
+  return [query ? [all ? "read.postsQueryNoneAll" : "read.postsQueryNone", { ...where, query }] : [all ? "read.postsNoneAll" : "read.postsNone", where]];
+};

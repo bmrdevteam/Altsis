@@ -162,10 +162,12 @@ export default defineTool({
       const followUp = [note.trim(), mineCourses ? "수업 확인은 confirm_course 카드로 승인할 수 있습니다." : "", waitingOnTeachersFollowUp(courseResult?.items)]
         .filter(Boolean)
         .join(" ");
+      // 화면 줄을 따로 주지 않을 때의 요약 첫 문장도 같은 글이라, 여기서 만들어 두면 그 줄에도 종류가 붙는다.
+      const shownHead = (items.length ? say("say.display.approvals", { n: items.length }) : say("say.display.approvalsNone")).text;
       return {
         summary: `${head}${others}`,
         ...(followUp ? { followUp } : {}),
-        ...(note || others || courseNote ? { display: (items.length ? say("say.display.approvals", { n: items.length }) : say("say.display.approvalsNone")).text } : {}),
+        ...(note || others || courseNote ? { display: shownHead } : {}),
         ...(others ? { waitingOnTeachers: waitingCourses(courseResult?.items) } : {}),
         count: items.length,
         truncated: items.length > shown.length,
