@@ -9,7 +9,7 @@ import { createRequire } from "module";
 import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import { Worker } from "worker_threads";
-import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
+import { DEFAULT_TIME_ZONE, dateOnlyKey, zonedParts } from "../utils/schoolTime.js";
 
 export const SEARCH_RESULT_CAP = 10000;
 export const SEARCH_STORE_CAP = 10000;
@@ -24,6 +24,15 @@ export const searchTimeText = (value, zone = DEFAULT_TIME_ZONE) => {
   if (!date || Number.isNaN(date.getTime())) return value ? String(value) : "";
   const p = zonedParts(date, zone);
   return `${p.year}-${two(p.month)}-${two(p.day)} ${two(p.hour)}:${two(p.minute)}`;
+};
+/**
+ * 일정 표의 시작·끝: 시각이 있는 일정은 순간이라 학교 시각으로, 종일 일정은 Date에 담긴 날짜라 날짜만(「2026-12-24」) 적는다.
+ * String(Date)로 적던 때는 서버 OS 시간대에 기댔고 요일부터 적혀 글자 정렬이 시간 순이 아니었다.
+ */
+export const searchEventTimeText = (value, isAllDay, zone = DEFAULT_TIME_ZONE) => {
+  const date = value ? new Date(value) : null;
+  if (!isAllDay || !date || Number.isNaN(date.getTime())) return searchTimeText(value, zone);
+  return dateOnlyKey(date, zone);
 };
 const KOREA_TIME_COLUMN = "시각(한국)";
 /** 칸 설명의 「시각(한국)」을 그 학교 시간대로 적은 판. 서울은 받은 칸 그대로다(모델에 가는 글자가 전과 같다). */
