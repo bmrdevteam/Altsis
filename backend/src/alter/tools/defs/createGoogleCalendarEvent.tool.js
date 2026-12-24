@@ -4,6 +4,7 @@
  * - 참석자 초대는 하지 않는다(다른 사람에게 메일이 가지 않게).
  */
 
+import { sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
@@ -27,10 +28,15 @@ const input = z
   })
   .strict();
 
-const cardSummary = (data, label, accountEmail) => {
+const cardSummary = (data, label, accountEmail, whenSay) => {
   const place = data.location ? ` 장소: ${data.location}` : "";
   const account = accountEmail ? `(${accountEmail})` : "";
-  return `구글 캘린더${account}에 「${data.title}」 (${label}) 일정을 추가합니다.${place}${memoNote(data.memo)}`;
+  // 글자는 전과 같다. 일시는 값(ISO)으로 실어 화면이 그 언어로 그린다. 장소·메모는 사용자 글이라 값 그대로.
+  return sayParts(`구글 캘린더${account}에 「${data.title}」 (${label}) 일정을 추가합니다.${place}${memoNote(data.memo)}`, [
+    whenSay ? [accountEmail ? "say.summary.googleEventAdd" : "say.summary.googleEventAddPlain", { ...(accountEmail ? { account: accountEmail } : {}), title: data.title, whenSay }] : null,
+    data.location && ["say.part.location", { place: data.location }],
+    memoNote(data.memo) && ["say.part.memo", { memo: String(data.memo).trim() }],
+  ]);
 };
 
 const createGoogleCalendarEvent = defineTool({
@@ -62,7 +68,7 @@ const createGoogleCalendarEvent = defineTool({
     if (next.error) return next;
     const account = await activeGoogleAccount({ academyId: ctx.academyId, user: ctx.user });
     if (!account) return { error: "NOT_CONNECTED", summary: NOT_CONNECTED };
-    const summary = cardSummary(data, next.label, account.accountEmail);
+    const summary = cardSummary(data, next.label, account.accountEmail, next.said);
     if (summary.length > CARD_SUMMARY_LIMIT) {
       return { error: "INVALID_INPUT", summary: "내용이 길어 확인 카드에 다 보이지 않습니다. 메모를 줄여 주세요." };
     }
