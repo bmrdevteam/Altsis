@@ -101,6 +101,13 @@ jobs:
         run: |
           node --test .github/scripts/i18n.test.mjs
           node .github/scripts/check-i18n.mjs
+      # 안내 문서 언어판(documentation/en/…): 한국어 문서가 바뀌어 뒤처진 영어 문서를 경고로만 알린다(막지 않는다. 막으려면 --strict).
+      - name: 안내 문서 언어판 뒤처짐 알림
+        if: ${{ !cancelled() }}
+        working-directory: .
+        run: |
+          node --test .github/scripts/guideLocales.test.mjs
+          node .github/scripts/check-guide-locales.mjs
       # 백엔드 패키지 관리자는 Yarn classic 하나다(packageManager yarn@1 + yarn.lock v1, #2179). 검사는 위 「패키지 관리자 하나」 단계.
       - uses: actions/cache@v4
         if: ${{ !cancelled() }}
