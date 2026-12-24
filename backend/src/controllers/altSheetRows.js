@@ -45,6 +45,7 @@ import {
   needsAllowResubmitToEdit,
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 import { cancelPreRegSlot, preRegResubmit, releaseSlots } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
@@ -430,7 +431,7 @@ export const create = async (req, res) => {
       const respondentFields = respondentFieldsOf(form);
       const merged = { ...previousData, ...req.body.data };
       const resubmitted = visibleAnswers(respondentFields, merged);
-      const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id });
+      const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id, zone: await requestTimeZone(req) });
       if (resubmitError) return res.status(400).send(resubmitError);
         for (const field of respondentFields) {
           const fieldId = field._id.toString();
@@ -535,7 +536,7 @@ export const create = async (req, res) => {
 
     const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
     const data = visibleAnswers(respondentFields, req.body.data);
-    const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
+    const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null, zone: await requestTimeZone(req) });
     if (firstError) return res.status(400).send(firstError);
 
     const rowData = { ...data };
@@ -1903,7 +1904,7 @@ export const importCsv = async (req, res) => {
     }
 
     // 응답자·제출일을 잇고 줄을 응답으로(#2614). dryRun이면 저장하지 않고 몇 개·누구를 못 찾았는지만 돌려준다.
-    const { docs, unmatched } = await sheetCsvDocs(form, req.body.rows, (ids) => User(req.user.academyId).find({ userId: { $in: ids } }).select("userId userName").lean());
+    const { docs, unmatched } = await sheetCsvDocs(form, req.body.rows, (ids) => User(req.user.academyId).find({ userId: { $in: ids } }).select("userId userName").lean(), { zone: await requestTimeZone(req) });
     if (req.body.dryRun) return res.status(200).send({ rows: [], created: docs.length, unmatched });
     const rows = await AltSheetRow(req.user.academyId).insertMany(docs);
 

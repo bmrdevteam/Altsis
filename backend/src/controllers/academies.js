@@ -36,7 +36,8 @@ import {
 import { generatePassword } from "../utils/password.js";
 import { canManageAcademy, isWithinAcademyScope } from "../utils/academyScope.js";
 import { fileS3, fileBucket } from "../_s3/fileBucket.js";
-import { format } from "date-fns";
+import { backupStamp } from "../utils/zonedStamp.js";
+import { academyTimeZone } from "../services/academyTimeZone.js";
 import {
   isSmtpConfigured,
   isValidEmailSmtpSource,
@@ -1424,9 +1425,8 @@ export const createBackup = async (req, res) => {
         return res.status(400).send({ message: FIELD_REQUIRED("title") });
       }
     }
-
     const logs = [];
-    const title = format(Date.now(), "yyyy-MM-dd_HH:mm:ss.SSS");
+    const title = backupStamp(Date.now(), await academyTimeZone(req.params.academyId));
     logs.push(`┌ [Backup] ${req.params.academyId}/backup/${title}`);
     logs.push(`├ requested by ${req.user.userId}(${req.params.academyId})`);
 
