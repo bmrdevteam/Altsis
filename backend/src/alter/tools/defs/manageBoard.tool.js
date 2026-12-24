@@ -8,6 +8,7 @@
  * 사람은 이번 학기 등록자 중에서 이름이나 아이디로 찾고, 빼기는 그 보드에 있는 사람 중에서 찾는다.
  */
 
+import { boardPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { canManageBoard } from "../../../services/boards.js";
@@ -64,7 +65,6 @@ const stamp = (board) => {
   return `${idText(board)}:${Number.isFinite(time) ? time : 0}`;
 };
 
-const boardPath = (boardId) => `/boards/${encodeURIComponent(String(boardId))}`;
 
 /** 다룰 보드 하나. 이름이 없으면 지금 연 보드. */
 const chooseBoard = async (ctx, name) => {

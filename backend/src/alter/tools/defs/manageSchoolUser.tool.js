@@ -8,6 +8,7 @@
  * 계정 등급(아카데미 관리자로 올리기)·소속 학교 넣고 빼기·비밀번호는 하지 않는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { listParam, sayParts } from "../../core/say.js";
@@ -35,7 +36,7 @@ const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 const who = (row) => `${row.userName}(${row.userId})`;
 const listText = (items, max = 8) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}명` : items.join(", "));
 const usersApi = async (ctx) => ctx.deps?.userControllers || (await import("../../../controllers/users.js"));
-const usersPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#사용자`;
+const usersPath = (schoolId) => schoolTabPath(schoolId, "사용자");
 const schoolOf = (ctx) => idText(ctx.school?._id || ctx.season?.school || "");
 
 /** 이름·아이디를 사람 하나로. 아이디가 먼저고, 정확히 같은 것만 받는다(비슷한 이름으로 남을 관리자로 만들지 않게). */

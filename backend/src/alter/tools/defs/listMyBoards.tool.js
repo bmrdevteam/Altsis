@@ -5,6 +5,7 @@
  * 보드 이름을 짐작했다. 채팅은 보드 글 읽기(read_board_posts)가 후보 보드 이름을 함께 주므로 MCP에만 싣는다.
  */
 
+import { boardPath } from "../lib/screenPaths.js";
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
@@ -33,7 +34,7 @@ export default defineTool({
         return {
           name: boardLabel(entry.board),
           ...(Number.isFinite(counts?.total) ? { posts: counts.total } : {}),
-          path: `/boards/${encodeURIComponent(idText(entry.board))}`,
+          path: boardPath(entry.board),
         };
       })
     );

@@ -7,6 +7,7 @@
  * pin은 지금 목록이라 카드 뒤 다른 사람이 링크를 바꿨으면 저장하지 않는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -200,7 +201,7 @@ export default defineTool({
     return {
       summary: `${result.did} ${listText(result.next)}`,
       next: result.next,
-      links: [{ kind: "page", title: "학교 관리 「링크」 탭", path: `/admin/schools/${encodeURIComponent(String(result.school._id))}#링크` }],
+      links: [{ kind: "page", title: "학교 관리 「링크」 탭", path: schoolTabPath(result.school, "링크") }],
       refresh: "school",
     };
   },

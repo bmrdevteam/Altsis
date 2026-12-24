@@ -7,6 +7,7 @@
  * 연락처·이메일·구글 연결·비밀번호는 내지 않는다. 사람 이름 명단이라 채팅에만 싣는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { readParts } from "../../core/sayLine.js";
 import { userHeadPieces, userSeasonPiece } from "../lib/readParts.js";
 import { z } from "zod";
@@ -36,7 +37,7 @@ import { targetAsk } from "../lib/targets.js";
 import { count, stated, withMustSay } from "../../core/counts.js";
 
 const NOT_MANAGER = "학교 사용자 명단과 등급은 이 학교의 학교 관리자만 볼 수 있습니다. 이 계정으로는 명단을 읽지 않았습니다.";
-const usersPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#사용자`;
+const usersPath = (schoolId) => schoolTabPath(schoolId, "사용자");
 const LEVEL_IDS = Object.fromEntries(Object.entries(LEVEL_LABEL).map(([id, label]) => [label, id]));
 const countText = (counts) =>
   Object.entries(counts)

@@ -17,7 +17,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { findActivities, formStamp, pickEditableActivity } from "../lib/editableActivity.js";
-import { editPath } from "./createActivity.tool.js";
+import { editPath } from "../lib/screenPaths.js";
 import { defaultNameFor } from "../../../services/creatorLocale.js";
 
 const input = z
