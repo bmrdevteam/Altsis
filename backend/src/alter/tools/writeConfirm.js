@@ -18,7 +18,7 @@ import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { appLinks, resolveCommitAccess } from "./lib/commitAccess.js";
-import { untrustedOnlyWrite } from "./lib/externalGuard.js";
+import { untrustedWriteRefusal } from "./lib/externalGuard.js";
 import { attachNextSteps, attachToSameCard, coverByCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
@@ -127,7 +127,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data, ctx?.pageContext); // 보여 달라고만 한 말의 만들기도(#1189)
   if (refused) return refused;
   // 남이 쓴 글(학교 밖 글·보드 글·응답·화면 글)만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
-  const external = untrustedOnlyWrite(ctx, parsed.data);
+  const external = await untrustedWriteRefusal(tool, ctx, parsed.data);
   if (external) return external;
   // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
   const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });
