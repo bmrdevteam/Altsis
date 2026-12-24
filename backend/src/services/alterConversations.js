@@ -407,7 +407,9 @@ export const listAlterMessages = async ({
     .lean();
   const messages = await withPreviewUrls(await withSpentCards(academyId, rows.reverse()), academyId);
   // status: 답을 만드는 중이면 "working". 연결이 끊긴 화면이 서버가 끝냈는지 볼 때 쓴다.
-  return { messages, status: liveStatus(conversation) };
+  // conversation: 화면이 목록을 받기 전에 대화를 다시 열 때(패널을 새로 그린 뒤) 제목을 채울 값(#2724).
+  const meta = { title: conversation.title, titleCustom: conversation.titleCustom === true, contextLabel: conversation.contextLabel || "", lastSkill: conversation.lastSkill || "" };
+  return { messages, status: liveStatus(conversation), conversation: meta };
 };
 
 export const renameAlterConversation = async ({

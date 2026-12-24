@@ -89,6 +89,13 @@
       "boardPost": "보드 글",
       "sheet": "응답 기록",
       "activity": "활동"
+    },
+    "screenTail": {
+      "docs": "문서",
+      "activity": "활동",
+      "responses": "응답 보기",
+      "users": "사용자",
+      "evaluation": "평가"
     }
   },
   "ui": {
@@ -1192,7 +1199,15 @@
       "moreQuestions": "문항 {{n}}개 더(활동 화면에서 봄)",
       "thisSeasonOnly": "이번 학기만",
       "allSeasons": "학기 구분 없음",
-      "boardPrivate": "구성원을 넣기 전까지 나와 학교 관리자(비공개)"
+      "boardPrivate": "구성원을 넣기 전까지 나와 학교 관리자(비공개)",
+      "plain": "{{value}}",
+      "at": "{{at}}",
+      "wordList": "{{list}}",
+      "onlyShown": "{{shown}}만 보임(숨김: {{hidden}})",
+      "altsPerDay": "{{n}} Alt/일",
+      "people": "{{n}}명",
+      "items": "{{n}}개",
+      "activityOnBoard": "「{{title}}」({{board}})"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1232,7 +1247,9 @@
       "postPinned": "「{{title}}」을(를) 보드 목록 맨 위에 고정했습니다.",
       "postUnpinned": "「{{title}}」을(를) 고정에서 풀었습니다.",
       "commentEdited": "「{{title}}」의 댓글 하나를 고쳤습니다.",
-      "commentDeleted": "「{{title}}」의 댓글 하나를 지웠습니다."
+      "commentDeleted": "「{{title}}」의 댓글 하나를 지웠습니다.",
+      "settingOwn": "{{setting}}을(를) {{value}}(으)로 바꿨습니다.",
+      "settingOf": "{{target}}의 {{setting}}을(를) {{value}}(으)로 바꿨습니다."
     },
     "ask": {
       "whichOne": "어느 것인지 골라 주세요.",
@@ -1311,7 +1328,29 @@
       "enrolledNow": "지금 수강생 {{n}}명",
       "sameNameExists": "이번 학기에 같은 이름 수업이 이미 있습니다.",
       "timeKept": "말에 없던 {{slots}}은(는) 그대로 둡니다.",
-      "classroomKept": "강의실 「{{name}}」 그대로."
+      "classroomKept": "강의실 「{{name}}」 그대로.",
+      "schoolChatOff": "끄면 이 학교에서 채팅을 쓸 수 없습니다.",
+      "schoolBoardOff": "끄면 이 학교에서 보드를 쓸 수 없습니다.",
+      "schoolAiOff": "끄면 이 학교에서 Alter를 쓸 수 없습니다.",
+      "seasonActivates": "이 학기의 모든 등록이 활성화됩니다.",
+      "seasonDeactivates": "비활성이 되면 이 학기의 모든 등록이 비활성화되어 교사·학생이 이 학기를 쓰지 못합니다.",
+      "seasonPeriodShared": "이 학기의 모든 등록에도 같은 기간을 씁니다.",
+      "seasonAiOff": "끄면 이 학기에서 Alter를 쓸 수 없습니다(지금 이 대화도 포함).",
+      "altLimitScope": "아카데미 하나에 하나뿐인 값이라 모든 학교의 모든 사용자에게 적용됩니다.",
+      "altLimitTurnsOn": "꺼져 있던 사용자별 한도 사용도 켭니다.",
+      "customCalendarsKept": "직접 만든 캘린더의 보이기는 그대로 둡니다. 일정 화면 ⚙ → 캘린더 탭에서도 바꿀 수 있습니다.",
+      "activityGoesPrivate": "비공개가 되면 작성자만 보고, 다른 사람의 목록·할 일·마감 일정에서 빠집니다.",
+      "activityGoesPublic": "공개가 되면 보드 구성원에게 보이고 할 일·마감 일정에 들어갑니다.",
+      "permScopeTeachers": "이번 학기 모든 교사에게 적용됩니다.",
+      "permScopeStudents": "이번 학기 모든 학생에게 적용됩니다.",
+      "enrollSelf": "학생이 스스로 수강신청하게 하는 설정이라, 한 학생을 한 수업에 넣는 일은 수업의 수강생 초대로 합니다.",
+      "enrollInvite": "교사가 자기 수업에 수강생을 초대하려면 이 권한이 열려 있어야 합니다.",
+      "permExceptions": "예외로 따로 지정한 {{n}}명은 그대로 둡니다.",
+      "targetOnScreen": "지금 연 화면의 활동입니다.",
+      "targetNewest": "내가 가장 최근에 만든 활동 「{{title}}」입니다.",
+      "targetNewestAt": "내가 가장 최근에 만든 활동 「{{title}}」입니다({{at}} 만듦).",
+      "targetByCalledName": "사용자가 부른 「{{name}}」(으)로 찾았습니다.",
+      "targetScreenInstead": "「{{name}}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1338,7 +1377,9 @@
       "formArchive": "양식 「{{title}}」을(를) 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.",
       "formRestore": "보관된 양식 「{{title}}」을(를) 다시 목록으로 복원합니다.",
       "dmOne": "{{who}}에게 1:1 메시지를 보냅니다.",
-      "dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다."
+      "dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다.",
+      "settingOwn": "{{setting}}: {{before}} → {{after}}.",
+      "settingOf": "{{target}}의 {{setting}}: {{before}} → {{after}}."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1390,7 +1431,55 @@
         "blog": "글 목록"
       },
       "on": "켬",
-      "off": "끔"
+      "off": "끔",
+      "switchOn": "켜짐",
+      "switchOff": "꺼짐",
+      "none": "없음",
+      "opened": "열림",
+      "closed": "닫힘",
+      "active": "활성",
+      "inactive": "비활성",
+      "public": "공개",
+      "private": "비공개",
+      "reveal": {
+        "immediately": "제출하면 바로 공개",
+        "afterDeadline": "마감 뒤 공개",
+        "never": "공개 안 함"
+      },
+      "unknown": "알 수 없음",
+      "allShown": "모두 보임",
+      "limitOff": "꺼짐(한도 없음)",
+      "everyDay": "일~토(매일)",
+      "wholeAcademy": "아카데미 전체",
+      "thisSeason": "이번 학기",
+      "thisSchool": "이 학교",
+      "day": {
+        "0": "일",
+        "1": "월",
+        "2": "화",
+        "3": "수",
+        "4": "목",
+        "5": "금",
+        "6": "토"
+      },
+      "calendar": {
+        "schoolCalendar": "학교 캘린더",
+        "personalCalendar": "개인 캘린더",
+        "enrollments": "수강 수업",
+        "mentorings": "담당 수업",
+        "memos": "메모"
+      },
+      "changed": {
+        "label": "문항 글",
+        "type": "형식",
+        "options": "보기",
+        "answer": "정답",
+        "points": "배점",
+        "required": "필수로",
+        "optional": "선택으로",
+        "content": "안내 글"
+      },
+      "noLimit": "제한 없음"
     },
     "part": {
       "newTitle": "제목을 「{{value}}」(으)로",
@@ -1401,10 +1490,52 @@
       "reordered": "문항 순서를 {{order}} 순으로",
       "questionsAdded": "문항 {{n}}개 더함({{list}})",
       "answers": "{{list}}.",
-      "quoted": "「{{text}}」"
+      "quoted": "「{{text}}」",
+      "questionChanged": "{{n}}번 「{{label}}」 {{what}} 바꿈"
+    },
+    "setting": {
+      "calendar_visibleDays": "일정 주간 보기 표시 요일",
+      "calendar_referenceTime": "일정 주간 보기 기준 시각(처음 보이는 시각)",
+      "calendar_shownCategories": "일정 화면에 보일 캘린더 종류(학교·개인·수강 수업·담당 수업·메모)",
+      "activity_visibility": "활동 공개 여부",
+      "activity_closeAt": "활동 마감 시각",
+      "activity_openAt": "활동 시작(공개) 시각",
+      "activity_allowResubmit": "제출 뒤 응답 수정 허용",
+      "activity_allowMultipleResponses": "여러 번 응답 허용",
+      "activity_shareResponses": "응답 서로 보기(공유)",
+      "activity_showOwnResponse": "제출한 본인 응답 보기",
+      "activity_answerReveal": "퀴즈 정답 공개",
+      "activity_scoreReveal": "퀴즈 점수 공개",
+      "activity_showWrongMarks": "퀴즈 틀린 문항 표시",
+      "season_evaluation_teacher": "평가 권한(교사)",
+      "season_evaluation_student": "평가 권한(학생)",
+      "season_syllabus_teacher": "수업 개설 권한(교사)",
+      "season_syllabus_student": "수업 개설 권한(학생)",
+      "season_enrollment_teacher": "수강신청 권한(교사)",
+      "season_enrollment_student": "수강신청 권한(학생)",
+      "school_chatEnabled": "학교 채팅 기능",
+      "school_boardEnabled": "학교 보드 기능",
+      "school_aiEnabled": "학교 AI 기능",
+      "school_goalsEnabled": "학교 목표 기능",
+      "school_boardCreation_teacher": "보드 만들기 권한(교사)",
+      "school_boardCreation_student": "보드 만들기 권한(학생)",
+      "school_boardNotify_newPost": "보드 새 글 알림",
+      "school_boardNotify_boardInvitation": "보드 초대 알림",
+      "school_boardNotify_approvalRequest": "결재 요청 알림",
+      "school_boardNotify_approvalResult": "결재 결과 알림",
+      "school_boardNotify_formDeadlineCalendar": "활동 마감을 일정에 넣기",
+      "season_activated": "학기 활성화",
+      "season_period_start": "학기 시작일",
+      "season_period_end": "학기 종료일",
+      "season_aiEnabled": "이번 학기 AI 사용",
+      "academy_aiDailyUserAlts": "사용자 일일 Alt 한도",
+      "activity_pinned": "상단 고정(내 활동 목록 맨 위)"
     }
   },
   "original": {
     "show": "원문 보기"
+  },
+  "resume": {
+    "label": "남은 단계 이어 하기 {{n}}/{{total}}: {{purpose}}"
   }
 }

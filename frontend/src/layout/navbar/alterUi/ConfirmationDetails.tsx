@@ -54,7 +54,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
           </tbody>
         </table>
         {group.note && !shownText.includes(group.note) ? (
-          <div className={style.confirmDetailNote}><WithOriginal parts={confirmNote(group.note, group.i18n?.note)} /></div>
+          <div className={style.confirmDetailNote}><WithOriginal parts={confirmNote(group.note, group.i18n?.note)} openWhole /></div>
         ) : null}
       </div>
     ))}

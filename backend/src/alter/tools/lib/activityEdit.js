@@ -7,6 +7,7 @@
  */
 
 import { sayParts } from "../../core/say.js";
+import { SAYINGS } from "../../core/sayings.js";
 import { activityBody, QUESTION_TYPES, specIssue } from "./activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
@@ -113,16 +114,23 @@ const nextOptions = (current, change) => {
   return { list: [...base, ...extra] };
 };
 
-const changeWords = (change) => {
-  const words = [];
-  if (change.label !== undefined) words.push("문항 글");
-  if (change.type !== undefined) words.push("형식");
-  if (change.options !== undefined || change.addOptions !== undefined) words.push("보기");
-  if (change.answer !== undefined) words.push("정답");
-  if (change.points !== undefined) words.push("배점");
-  if (change.required !== undefined) words.push(change.required ? "필수로" : "선택으로");
-  if (change.content !== undefined) words.push("안내 글");
-  return words.join("·");
+// 바뀌는 칸의 낱말 열쇠(say.word.changed.*). 글은 그 낱말을 「·」로 잇는다.
+const changeKeys = (change) =>
+  [
+    change.label !== undefined && "label",
+    change.type !== undefined && "type",
+    (change.options !== undefined || change.addOptions !== undefined) && "options",
+    change.answer !== undefined && "answer",
+    change.points !== undefined && "points",
+    change.required !== undefined && (change.required ? "required" : "optional"),
+    change.content !== undefined && "content",
+  ].filter(Boolean).map((name) => `say.word.changed.${name}`);
+const changeWords = (change) => changeKeys(change).map((key) => SAYINGS[key]).join("·");
+const CHANGE_KEY_OF = Object.fromEntries(Object.keys(SAYINGS).filter((key) => key.startsWith("say.word.changed.")).map((key) => [SAYINGS[key], key]));
+/** 「보기·정답」 → 낱말 열쇠 목록(쉼표). 모르는 낱말이 섞였으면 빈 글자(옮기지 못한 조각). */
+const whatSays = (what) => {
+  const keys = String(what || "").split("·").map((word) => CHANGE_KEY_OF[word]);
+  return keys.length && keys.every(Boolean) ? keys.join(",") : "";
 };
 
 /**
@@ -231,7 +239,7 @@ export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} })
     const value = clipWords(String(plan.description).trim(), 80);
     add(value ? `설명을 ${quoteWith(value, "으로/로")}` : "설명을 비움", value ? ["say.part.newDescription", { value }] : ["say.part.descriptionCleared"]);
   }
-  for (const one of plan.changed) add(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`, null);
+  for (const one of plan.changed) add(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`, whatSays(one.what) ? ["say.part.questionChanged", { n: one.number, label: short(one.label), whatSays: whatSays(one.what) }] : null);
   for (const one of plan.removed) {
     const lost = Number(lostAnswers[one.id]) || 0;
     const at = { n: one.number, label: short(one.label) };

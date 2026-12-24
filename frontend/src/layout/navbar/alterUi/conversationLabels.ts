@@ -1,6 +1,7 @@
 /**
  * Alter 대화 목록·말풍선의 이름과 시각(AlterPanel에서 옮김: 큰 파일 래칫). 화면 상태를 읽지 않는 글자 계산만.
  */
+import { givenScreenName } from "./screenLabel";
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
 import type { TAlterSkillId } from "contexts/alterContext";
@@ -65,11 +66,13 @@ export const conversationListTitle = (c: {
   const title = c.title?.trim();
   if (c.titleCustom && title) return title;
   if (title && title !== "새 대화") return title;
-  return c.contextLabel?.trim() || skillDisplayName(c.lastSkill) || i18n.t("alter:history.conversation");
+  return shownScreen(c.contextLabel) || skillDisplayName(c.lastSkill) || i18n.t("alter:history.conversation");
 };
+// 대화에 저장된 화면 이름(한국어 값)은 그대로 두고, 목록에 그릴 때만 화면 언어로 바꾼다(#2728). 사용자 글이 낀 조각은 그대로다.
+const shownScreen = (label?: string) => (label?.trim() ? givenScreenName(label.trim()) : "");
 
 /** 목록 줄에 붙일 화면 이름. 제목과 같으면 두 번 쓰지 않는다. */
 export const listScreenTag = (c: { contextLabel?: string; title?: string; titleCustom?: boolean }) => {
-  const label = c.contextLabel?.trim() || "";
+  const label = shownScreen(c.contextLabel);
   return label && label !== conversationListTitle(c) ? label : "";
 };

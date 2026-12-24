@@ -9,7 +9,7 @@
  * 카드에 들어가는 까닭(이미 수강 중, 정원, 승인 전, 교사 수강신청 권한)은 코드가 먼저 세어 적는다.
  */
 
-import { openTitle, say } from "../../core/say.js";
+import { openTitle, say, sayField, sayValue, sayWord } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -209,7 +209,7 @@ const planEdit = async (ctx, target, course, data) => {
       summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 이 카드는 수강정원만 바꿉니다.`,
       input: { course: idText(syllabus), action: "limit", limit: data.limit },
       pin: pinOf([idText(syllabus), "limit", before, count]),
-      card: { fields: [{ label: "수강정원", value: limitText(data.limit), before: limitText(before) }], note: say("say.note.enrolledNow", { n: count }).text },
+      card: { fields: [sayField("수강정원", ...[data.limit, before].map((n) => (n > 0 ? sayValue("say.value.people", { n }) : sayWord("say.word.noLimit"))))], note: say("say.note.enrolledNow", { n: count }).text },
     };
   }
   if (data.classroom === undefined) return { error: "새 강의실(classroom)을 사용자에게 물으세요." };
@@ -224,7 +224,7 @@ const planEdit = async (ctx, target, course, data) => {
     summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다.`,
     input: { course: idText(syllabus), action: "classroom", classroom: room.name },
     pin: pinOf([idText(syllabus), "classroom", before]),
-    card: { fields: [{ label: "강의실", value: shown, before: before || "없음" }] },
+    card: { fields: [sayField("강의실", room.name || sayWord("say.word.none"), before || sayWord("say.word.none"))] },
   };
 };
 

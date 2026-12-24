@@ -4,6 +4,7 @@
  * 100건 테스트(1·2차 UI)에서 403·500·네트워크 실패가 나도 대화창에 아무 표시가 없었다.
  * 실패는 말풍선으로 남기고 「다시 시도」를 붙인다. 길이 한도는 서버(alterTurnInput.js)와 같다.
  */
+import { intlLocale } from "i18n/format";
 import i18n from "i18n";
 import { friendlyAlterError } from "./sse";
 
@@ -18,7 +19,7 @@ export const FIRST_RESPONSE_TIMEOUT_MS = 30_000;
 
 const NETWORK_ERROR = /failed to fetch|networkerror|load failed|network request failed/i;
 
-const formatCount = (n: number) => n.toLocaleString("ko-KR");
+const formatCount = (n: number) => n.toLocaleString(intlLocale());
 
 /** 입력창 아래 글자 수 안내. 짧은 글에는 아무것도 보이지 않는다. */
 export const messageLengthNote = (

@@ -1,3 +1,4 @@
+import { intlLocale } from "i18n/format";
 import i18n from "i18n";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -40,7 +41,7 @@ export const WebDocCode = ({ source }: { source: string }) => {
           </span>
         ))}
       </pre>
-      {hidden ? <div className={style.codeMore}>{i18n.t(hidden === 1 ? "alter:web.hiddenLinesOne" : "alter:web.hiddenLinesMany", { n: hidden.toLocaleString("ko-KR") })}</div> : null}
+      {hidden ? <div className={style.codeMore}>{i18n.t(hidden === 1 ? "alter:web.hiddenLinesOne" : "alter:web.hiddenLinesMany", { n: hidden.toLocaleString(intlLocale()) })}</div> : null}
     </>
   );
 };
