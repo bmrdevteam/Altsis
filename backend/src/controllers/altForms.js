@@ -12,8 +12,10 @@ import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, normalizeFormAccess, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
+import { receiveBoardActivity } from "../services/boardActivityTransfer.js";
+import { exportForTransfer } from "../services/templateConverter/index.js";
+import { BOARD_ACTIVITY } from "../constants/templates.js";
 import { syncFormCalendar } from "../services/altFormCalendar.js";
-import { defaultNameFor } from "../services/creatorLocale.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
@@ -616,7 +618,8 @@ export const remove = async (req, res) => {
 /**
  * @memberof APIs.AltFormAPI
  * @function ExportAltForm API
- * @description Alt Form JSON 내보내기 (구조만, 데이터 제외)
+ * @description Alt Form JSON 내보내기 (구조만, 데이터 제외).
+ * 응답과 결재자·회람 대상·결재 그룹 구성원·멤버의 사람 정보는 싣지 않는다(services/templateConverter).
  */
 export const exportForm = async (req, res) => {
   try {
@@ -626,51 +629,8 @@ export const exportForm = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const exported = {
-      title: form.title,
-      description: form.description,
-      fields: form.fields.map((f) => ({
-        label: f.label,
-        type: f.type,
-        permission: f.permission,
-        visibleToRespondent: f.visibleToRespondent,
-        required: f.required,
-        options: f.options,
-        validation: f.validation,
-        content: f.content,
-        order: f.order,
-        displayCondition: f.displayCondition,
-        correctAnswer: f.correctAnswer,
-        points: f.points,
-        gradingMethod: f.gradingMethod,
-        rubricId: f.rubricId,
-        rubricIds: f.rubricIds,
-        duplicateCheck: f.duplicateCheck,
-        approvalLine: f.approvalLine,
-        circulation: f.circulation,
-        attachments: f.attachments,
-        links: f.links,
-      })),
-      rubrics: form.rubrics || [],
-      approvalGroups: form.approvalGroups || [],
-      settings: {
-        allowResubmit: form.settings?.allowResubmit,
-        allowMultipleResponses: form.settings?.allowMultipleResponses,
-        requiredResponseCount: form.settings?.requiredResponseCount,
-        requiredMode: form.settings?.requiredMode,
-        quizMode: form.settings?.quizMode,
-        quizSettings: form.settings?.quizSettings,
-        assessmentMode: form.settings?.assessmentMode,
-        assessmentSettings: form.settings?.assessmentSettings,
-        directInputMode: form.settings?.directInputMode,
-        shareResponses: form.settings?.shareResponses,
-        showOwnerFields: form.settings?.showOwnerFields,
-        showOwnResponse: form.settings?.showOwnResponse,
-        openAt: form.settings?.openAt,
-        closeAt: form.settings?.closeAt,
-        weekdaySchedule: form.settings?.weekdaySchedule,
-      },
-    };
+    // 항목을 옮겨 적는 일은 변환기 한 곳이 한다(복제·올리기·템플릿과 같은 목록). 사람 정보는 싣지 않는다.
+    const exported = exportForTransfer(BOARD_ACTIVITY, form, "file");
 
     return res.status(200).send({ formData: exported });
   } catch (err) {
@@ -682,7 +642,9 @@ export const exportForm = async (req, res) => {
 /**
  * @memberof APIs.AltFormAPI
  * @function ImportAltForm API
- * @description Alt Form JSON 가져오기 (새 Form+Sheet 생성)
+ * @description Alt Form JSON 가져오기 (새 Form+Sheet 생성).
+ * 칸마다 새 id를 붙이고 조건부 표시를 새 id로 잇는다. 파일이 비공개(isDraft)면 비공개로 만든다.
+ * 예전에 받아 둔 파일(칸 id·kind·isDraft 없음)도 그대로 받는다.
  */
 export const importForm = async (req, res) => {
   try {
@@ -701,81 +663,18 @@ export const importForm = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const fd = req.body.formData;
-    const importSettings = fd.settings || { allowResubmit: false };
-    const wsErr = applyWeekdayScheduleNormalize(importSettings);
-    if (wsErr.error) {
-      return res.status(400).send({ message: wsErr.error, code: wsErr.code });
-    }
-    syncWeekdayRequiredCount(importSettings, await requestTimeZone(req));
-    const modeErr = validateExclusiveFormModes(importSettings);
-    if (modeErr) {
-      return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
-    }
-    let importFields;
-    try {
-      importFields = ensureFieldIds(fd.fields, req.user.academyId);
-    } catch (e) {
-      if (e.code === "INVALID_ATTACHMENT_KEY") {
-        return res.status(400).send({ message: FIELD_INVALID("attachments") });
-      }
-      throw e;
-    }
-    try {
-      await assertNewAiChatFieldsAllowed({
-        academyId: req.user.academyId,
-        user: req.user,
-        board,
-        previousFields: [],
-        nextFields: importFields,
-        requestedSeasonId: req.body.season,
-      });
-    } catch (e) {
-      if (e.status) {
-        return res.status(e.status).send(bodyOf(e));
-      }
-      throw e;
-    }
-    const form = await AltForm(req.user.academyId).create({
-      board: board._id,
-      school: board.school,
-      creator: req.user._id,
-      creatorId: req.user.userId,
-      creatorName: req.user.userName,
-      title: fd.title || (await defaultNameFor(req.user, "importedForm")),
-      description: fd.description || "",
-      fields: importFields,
-      rubrics: Array.isArray(fd.rubrics) ? fd.rubrics : [],
-      approvalGroups: sanitizeApprovalGroups(fd.approvalGroups),
-      settings: importSettings,
+    const { form, sheet } = await receiveBoardActivity({
+      academyId: req.user.academyId,
+      board,
+      user: req.user,
+      portable: req.body.formData,
+      zone: await requestTimeZone(req),
+      seasonId: req.body.season,
     });
-
-    const sheet = await AltSheet(req.user.academyId).create({
-      form: form._id,
-      board: board._id,
-      school: board.school,
-      name: form.title,
-    });
-
-    form.sheet = sheet._id;
-    await form.save();
-
-    if (!form.isDraft) {
-      emitDomainEvent("form_posted", {
-        academyId: req.user.academyId,
-        entityType: "altForm",
-        entityId: String(form._id),
-        actorUserId: String(req.user._id),
-        formName: form.title,
-        boardName: board.name,
-        kind: "post",
-        boardId: String(form.board || ""),
-        formId: String(form._id),
-      });
-    }
 
     return res.status(200).send({ form, sheet });
   } catch (err) {
+    if (err.status && err.status < 500 && err.body) return res.status(err.status).send(err.body);
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }
