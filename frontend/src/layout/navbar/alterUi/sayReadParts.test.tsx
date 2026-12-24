@@ -52,7 +52,7 @@ describe("여러 사실을 이은 결과 줄", () => {
 
   test("영어 화면: 강의실 사용(요일 낱말)·감사 로그·응답 정리·보드 글 없음", async () => {
     await i18n.changeLanguage("en");
-    expect(sayText({ key: "read.roomsBusy", params: { daySay: "read.weekday.mon", period: 1, n: 1, list: "문학탐구실(문학탐구)" } })).toBe("Mon, period 1: 1 room in use: 문학탐구실(문학탐구)");
+    expect(sayText({ key: "read.roomsBusy", params: { daySay: "read.weekday.mon", period: 1, n: 1, list: "문학탐구실(문학탐구)" } })).toBe("Mon, period 1: 1 classroom in use: 문학탐구실(문학탐구)");
     expect(sayText({ parts: [{ key: "read.auditsMine", params: { day: "2026-12-14", n: 13 } }, { key: "read.audit.execute", params: { n: 13 } }, { key: "read.auditsAsOf", params: { time: "18:57" } }, { key: "read.auditsUsers", params: { n: 1 } }] })).toBe("My Alter audit records on Mon, Dec 14, 2026: 13. Executed: 13. (as of 18:57) Users in recent records: 1.");
     expect(sayText({ parts: [{ key: "read.responses", params: { board: "2학년 과학", form: "광합성 퀴즈", n: 3 } }, { key: "read.draftMark", params: {} }] })).toBe("Responses to “광합성 퀴즈” on the “2학년 과학” board: 3 people (private)");
     const none = "「과학」 보드에 「김」이 쓴 글이 없습니다(볼 수 있는 글 전체에서 셈)";

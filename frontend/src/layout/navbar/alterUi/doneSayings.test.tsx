@@ -53,8 +53,8 @@ describe("저장 뒤 한 줄 — 한 일의 종류(say.done.*)", () => {
 
   it("수가 1이면 단수 틀을 쓴다(「1 people」「1 course(s)」)", async () => {
     await i18n.changeLanguage("en");
-    expect(sayText({ key: "say.summary.remind", params: { n: 1, title: "Trip", board: "3-1", names: "Kim" } })).toBe("Send a response reminder to 1 person who has not submitted “Trip” (3-1): Kim.");
-    expect(sayText({ key: "say.summary.remind", params: { n: 2, title: "Trip", board: "3-1", names: "Kim, Lee" } })).toContain("2 people who have not");
+    expect(sayText({ key: "say.summary.remind", params: { n: 1, title: "Trip", board: "3-1", names: "Kim" } })).toBe("Send a response reminder to 1 person who hasn't submitted “Trip” (3-1): Kim.");
+    expect(sayText({ key: "say.summary.remind", params: { n: 2, title: "Trip", board: "3-1", names: "Kim, Lee" } })).toContain("2 people who haven't");
     expect(sayText({ key: "say.note.confirmLocks", params: { n: 1 } })).toMatch(/^1 course becomes confirmed/);
     expect(sayText({ key: "say.note.confirmLocks", params: { n: 3 } })).toMatch(/^3 courses become confirmed/);
   });
