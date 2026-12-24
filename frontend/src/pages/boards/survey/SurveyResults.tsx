@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
+import { todayKey } from "i18n/schoolTime";
 import { SURVEY_CSV } from "./surveyCsv";
 import style from "./survey.module.scss";
 import Button from "components/button/Button";
@@ -130,9 +131,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${SURVEY_CSV.filePrefix}_${survey.title || post.title || "survey"}_${
-        new Date().toISOString().slice(0, 10)
-      }.csv`;
+      link.download = `${SURVEY_CSV.filePrefix}_${survey.title || post.title || "survey"}_${todayKey()}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
