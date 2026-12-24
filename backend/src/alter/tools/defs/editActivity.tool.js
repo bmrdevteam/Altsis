@@ -132,7 +132,7 @@ const editActivity = defineTool({
     const where = `「${board?.name || "보드"}」 보드의 「${form.title}」(${form.isDraft ? "비공개" : "공개"})`;
     if (!hasEdit(data)) {
       // 저장된 활동이다(Alter가 만든 활동도 카드를 누를 때 저장됨). 다시 열어 달라는 말에 쓰게 편집 화면 바로가기를 준다(#846).
-      const saved = savedAt(form);
+      const saved = savedAt(form, ctx);
       return {
         read: true,
         summary: `${where} 문항입니다${saved ? `(저장됨, 마지막 저장 ${saved})` : "(저장됨)"}.${String(form._id) === screenId ? SCREEN_NOTE : ""} 편집 화면 바로가기를 함께 줍니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 ${picked.row.again || `「${picked.row.pick}」`}).`,

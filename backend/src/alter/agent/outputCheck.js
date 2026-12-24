@@ -67,12 +67,12 @@ export const plainWords = (text, labels = new Map()) => {
 // 요일을 먼저 맞추고 붙인 뒤 상대 날짜를 푼다(풀어 붙인 날짜는 요일이 맞으므로 다시 건드리지 않는다).
 // relative=false면 적힌 날짜의 요일만 맞추고 상대 날짜 말은 그대로 둔다.
 // 상대 날짜 말에 붙여 쓴 다른 날짜("다음 주 월요일인 12월 21일")를 먼저 맞춘다. 모델이 셈을 틀린 자리다.
-const groundDates = (text, now, dayWords, relative = true) => {
-  const grounded = groundWeekdays(fixRelativeDateMismatch(text, now).text, { now, insertMissing: true }).text;
+const groundDates = (text, now, dayWords, relative = true, zone = undefined) => {
+  const grounded = groundWeekdays(fixRelativeDateMismatch(text, now, zone).text, { now, zone, insertMissing: true }).text;
   if (!relative) return grounded;
-  const ko = anchorRelativeDates(grounded, { now, dayWords }).text;
+  const ko = anchorRelativeDates(grounded, { now, zone, dayWords }).text;
   // 영어 상대 날짜는 나중에 읽히는 문서에서만 붙인다(대화 답은 지금 읽는다).
-  return dayWords ? anchorEnglishRelativeDates(ko, { now, dayWords }).text : ko;
+  return dayWords ? anchorEnglishRelativeDates(ko, { now, zone, dayWords }).text : ko;
 };
 
 /**
@@ -95,8 +95,8 @@ export const keepingNames = (text, names, fix) => {
 };
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
-export const polishAnswer = (text, { now = new Date(), labels, keep = [] } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(plainWords(text, labels), keep, (body) => groundDates(body, now, false))));
+export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [] } = {}) =>
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(plainWords(text, labels), keep, (body) => groundDates(body, now, false, true, zone))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
@@ -125,21 +125,21 @@ export const dropDraftEcho = (answer, draftText) => {
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
  * 그 밖의 문서에서 올해가 아닌 날짜에는 해를 붙인다(core/koDates.yearOnOtherYearDates).
  */
-export const polishDraft = (draft, { now = new Date(), labels, request = "" } = {}) => {
+export const polishDraft = (draft, { now = new Date(), zone = undefined, labels, request = "" } = {}) => {
   const field = proseField(draft);
   if (!field || typeof draft[field] !== "string") return draft;
   const reusable = draft.kind === "activity" || isReusableMaterial({ title: draft.title });
   // 사용자가 해 없이 준 날짜는 가까운 해다. 초안이 다른 해로 적었으면 요일 맞추기 앞에서 고친다.
-  const given = restateGivenYears(plainWords(draft[field], labels), request, now).text;
-  const grounded = groundDates(given, now, true, !reusable);
+  const given = restateGivenYears(plainWords(draft[field], labels), request, now, zone).text;
+  const grounded = groundDates(given, now, true, !reusable, zone);
   // 한 번 쓰고 나중에 읽히는 문서는 해가 바뀌는 날짜에 해를 적는다(여러 번 쓰는 자료·활동은 그대로).
   // 기록(회의록)은 올해 날짜에도 해를 적고 날짜 꼴을 하나로 맞춘다.
   const text = reusable
     ? grounded
     : isDatedRecord({ title: draft.title })
       ? // 기록(회의록)은 담당이 적힌 결정이 있으면 할 일 표도 코드가 지킨다(core/actionItems).
-        withActionTable(recordDates(grounded, now).text)
-      : yearOnOtherYearDates(grounded, now).text;
+        withActionTable(recordDates(grounded, now, zone).text)
+      : yearOnOtherYearDates(grounded, now, zone).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
   const shown = fixCjkEmphasis(text);
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
