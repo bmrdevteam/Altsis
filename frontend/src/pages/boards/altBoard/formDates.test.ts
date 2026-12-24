@@ -137,7 +137,11 @@ describe.each(BROWSER_ZONES)("저장하지 않은 학원 — 브라우저 %s에�
       const iso = now.toISOString();
       expect(toLocalYmd(iso)).toBe(oldLocalYmd(iso));
       expect(clockLabel(iso)).toBe(new Date(iso).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" }));
-      expect(monthDayLabel(iso)).toBe(new Date(iso).toLocaleDateString(intlLocale(), { month: "long", day: "numeric" }));
+      // 달 이름은 짧은 꼴로 적는다. 한국어는 긴 꼴(옮기기 전)과 글자가 같다.
+      expect(monthDayLabel(iso)).toBe(new Date(iso).toLocaleDateString(intlLocale(), { month: "short", day: "numeric" }));
+      expect(new Date(iso).toLocaleDateString("ko-KR", { month: "short", day: "numeric" })).toBe(
+        new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })
+      );
       const stamp = { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" } as const;
       expect(instantLabel(iso, stamp)).toBe(new Date(iso).toLocaleString(intlLocale(), stamp));
     }
@@ -164,7 +168,7 @@ describe.each(BROWSER_ZONES)("시간대를 저장한 학원 — 브라우저 %s"
     setSchoolTimeSetting({ timezone: NY });
     const iso = "2026-12-24T02:05:00.000Z"; // 뉴욕 12/23 21:05
     expect(clockLabel(iso)).toBe(new Date(iso).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit", timeZone: NY }));
-    expect(monthDayLabel(iso)).toBe(new Date(iso).toLocaleDateString(intlLocale(), { month: "long", day: "numeric", timeZone: NY }));
+    expect(monthDayLabel(iso)).toBe(new Date(iso).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: NY }));
     expect(monthDayLabel(iso)).toContain("23");
     expect(toLocalYmd(iso)).toBe("2026-12-23");
     expect(dayKeyBriefLabel("2026-12-23")).toBe(dayKeyBriefLabel("2026-12-23", 2026)); // 올해는 학교 날짜의 해
