@@ -43,6 +43,7 @@ export const sortSchoolTodos = (todos) => {
  * @param {Object} params.user - req.user
  * @param {Date} [params.now]
  * @param {string|null} [params.schoolRole] teacher|student|manager
+ * @param {string} [params.zone] 학원의 시간대(요일마다 회차)
  * @returns {Object[]}
  */
 export const assembleSchoolTodos = ({
@@ -54,6 +55,7 @@ export const assembleSchoolTodos = ({
   user,
   now = new Date(),
   schoolRole = null,
+  zone,
 }) => {
   const formsByBoard = new Map();
   for (const form of forms) {
@@ -203,12 +205,12 @@ export const assembleSchoolTodos = ({
       if (!altRole) continue;
       if (!isFormRequiredMode(form)) continue;
       if (form.settings?.directInputMode) continue;
-      if (!shouldShowUnsubmittedTodo(form, formMyRows, now)) {
+      if (!shouldShowUnsubmittedTodo(form, formMyRows, now, zone)) {
         continue;
       }
 
-      const target = getRequiredResponseCount(form);
-      const effectiveClose = getEffectiveTodoCloseAt(form, now, formMyRows);
+      const target = getRequiredResponseCount(form, zone);
+      const effectiveClose = getEffectiveTodoCloseAt(form, now, formMyRows, zone);
       todos.push({
         kind: "unsubmitted",
         boardId,

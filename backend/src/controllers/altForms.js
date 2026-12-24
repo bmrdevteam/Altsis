@@ -98,7 +98,7 @@ const enrichFormsWithListMeta = async (
   academyId,
   forms,
   userId,
-  { includeResponseCount = false, attachCountsIf } = {}
+  { includeResponseCount = false, attachCountsIf, zone } = {}
 ) => {
   if (!forms?.length) return [];
 
@@ -208,19 +208,19 @@ const enrichFormsWithListMeta = async (
     const mine = myRowsByForm.get(id) || [];
     const { draftRows, submittedRows } = splitSheetRows(mine);
     const now = new Date();
-    const effectiveClose = getEffectiveTodoCloseAt(plain, now, submittedRows);
+    const effectiveClose = getEffectiveTodoCloseAt(plain, now, submittedRows, zone);
     const meta = {
       ...plain,
       isFavorited: favoritedFormIds.has(id),
-      mySubmitted: hasSubmittedForList(plain, submittedRows),
+      mySubmitted: hasSubmittedForList(plain, submittedRows, zone),
       counterFull: fullForms.has(id),
       myResponseCount: submittedRows.length,
       myDraftCount: draftRows.length,
       inOccurrenceWindow: isWeekdayScheduleEnabled(plain)
-        ? isInOccurrenceWindow(plain, now)
+        ? isInOccurrenceWindow(plain, now, zone)
         : undefined,
       submittedCurrentOccurrence: isWeekdayScheduleEnabled(plain)
-        ? hasSubmittedCurrentOccurrence(plain, submittedRows, now)
+        ? hasSubmittedCurrentOccurrence(plain, submittedRows, now, zone)
         : undefined,
       occurrenceCloseAt: effectiveClose
         ? effectiveClose instanceof Date
@@ -274,7 +274,7 @@ export const create = async (req, res) => {
     if (wsErr.error) {
       return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
-    syncWeekdayRequiredCount(createSettings);
+    syncWeekdayRequiredCount(createSettings, await requestTimeZone(req));
     const modeErr = validateExclusiveFormModes(createSettings);
     if (modeErr) {
       return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
@@ -445,7 +445,7 @@ export const find = async (req, res) => {
         req.user.academyId,
         approverForms,
         req.user._id,
-        { includeResponseCount: false }
+        { includeResponseCount: false, zone: await requestTimeZone(req) }
       );
       return res.status(200).send({ forms: enrichedApprover });
     }
@@ -458,6 +458,7 @@ export const find = async (req, res) => {
       visibleForms,
       req.user._id,
       {
+        zone: await requestTimeZone(req),
         includeResponseCount: canSeeAnyCounts,
         attachCountsIf: (form) =>
           canViewAllRows(form, board, req.user, viewer),
@@ -540,7 +541,7 @@ export const update = async (req, res) => {
       if (wsErr.error) {
         return res.status(400).send({ message: wsErr.error, code: wsErr.code });
       }
-      syncWeekdayRequiredCount(form.settings);
+      syncWeekdayRequiredCount(form.settings, await requestTimeZone(req));
       const modeErr = validateExclusiveFormModes(form.settings);
       if (modeErr) {
         return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });
@@ -705,7 +706,7 @@ export const importForm = async (req, res) => {
     if (wsErr.error) {
       return res.status(400).send({ message: wsErr.error, code: wsErr.code });
     }
-    syncWeekdayRequiredCount(importSettings);
+    syncWeekdayRequiredCount(importSettings, await requestTimeZone(req));
     const modeErr = validateExclusiveFormModes(importSettings);
     if (modeErr) {
       return res.status(400).send({ message: modeErr, code: EXCLUSIVE_FORM_MODES_CODE });

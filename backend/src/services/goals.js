@@ -96,6 +96,7 @@ export const getGoalsForUser = async (
         myRows: ctx.myRows,
         user,
         schoolRole: ctx.schoolRole,
+        zone: ctx.timeZone,
       });
       board = {
         submitted: progress.submitted,

@@ -22,7 +22,7 @@ export const loadFilingPairs = async (ctx) => {
     .filter((form) => form.kind !== "app")
     .map((form) => ({ form, board: boards.get(idText(form.board)) }))
     .filter((pair) => pair.board)
-    .map((pair) => ({ ...pair, check: canRespondForm(pair.form, pair.board, ctx.user, now, found?.schoolRole || null) }))
+    .map((pair) => ({ ...pair, check: canRespondForm(pair.form, pair.board, ctx.user, now, found?.schoolRole || null, found?.timeZone) }))
     .filter((pair) => pair.check.allowed || pair.check.message !== "이 양식의 멤버가 아닙니다.");
 };
 
