@@ -91,21 +91,21 @@
     },
     "alert": {
       "titleRequired": "Enter a title.",
-      "weekdayPick": "Weekly schedule: pick at least one day.",
-      "weekdayDays": "Weekly schedule: days must be 0–14.",
-      "weekdayTimeFormat": "Weekly schedule: start and end times must be HH:mm.",
+      "weekdayPick": "Weekly schedule: select at least one day.",
+      "weekdayDays": "Weekly schedule: the number of days must be 0 to 14.",
+      "weekdayTimeFormat": "Weekly schedule: start and end times must be in HH:mm format.",
       "weekdayTimeOrder": "Weekly schedule: the end time must be after the start time.",
       "deleteNeedsUnpublish": "Unpublish a published form before deleting it.",
       "thisField": "this field",
       "fieldDeleteConfirm": "If you delete “{{label}}”, its answers in existing responses may no longer show in the form. Delete it?",
       "rubricImportFailed": "Could not import the rubric.",
-      "fileTooLarge": "{{name}}: files must be 20 MB or smaller."
+      "fileTooLarge": "{{name}}: files must be 20MB or smaller."
     },
     "cond": {
       "pick": "Select",
       "value": "Value",
       "logic": "Logic:",
-      "pickField": "Select field",
+      "pickField": "Choose field",
       "systemVars": "System variables",
       "formFields": "Form fields",
       "add": "+ Add condition"
@@ -119,7 +119,7 @@
       "manualHint": "Graded manually (no auto-grading)",
       "checked": "Checked",
       "unchecked": "Not checked",
-      "missingConfirm": "These questions have no answer key: {{names}}\nThey won't be graded. Publish anyway?"
+      "missingConfirm": "These questions have no answer key: {{names}}\nThey will not be graded. Publish anyway?"
     },
     "assess": {
       "title": "Grading",
@@ -308,7 +308,7 @@
       "newLevel": "New level",
       "addLevel": "+ Level",
       "preview": "Grading preview",
-      "pickLevel": "Select level",
+      "pickLevel": "Choose level",
       "levelPoints": " ({{points}} pts)",
       "levelPointsOne": " ({{points}} pt)",
       "levelPointsMany": " ({{points}} pts)",
@@ -337,7 +337,7 @@
       "title": "Delete form",
       "cancel": "Cancel",
       "deleting": "Deleting...",
-      "warning": "Warning: deletion cannot be undone.",
+      "warning": "Warning: this cannot be undone.",
       "confirm": "Delete the form <b>{{title}}</b>?",
       "fallbackTitle": "Untitled",
       "note": "Its responses and records are deleted too. This cannot be undone."
@@ -367,7 +367,7 @@
       "checkCount": "Fill in the {{n}} missing items before submitting.",
       "checkCountOne": "Fill in the {{n}} missing item before submitting.",
       "checkCountMany": "Fill in the {{n}} missing items before submitting.",
-      "fileTooLarge": "{{name}}: files must be 20 MB or smaller."
+      "fileTooLarge": "{{name}}: files must be 20MB or smaller."
     },
     "alert": {
       "assignSubmitted": "Assignment submitted.",
@@ -429,7 +429,7 @@
       "uploading": "Uploading...",
       "uploadAria": "Upload file",
       "drop": "Drag a file here or <a>click to choose</a>",
-      "max": "Up to 20 MB",
+      "max": "Up to 20MB",
       "attached": " · {{n}} attached",
       "linkOnly": "Click Link to attach"
     },
@@ -565,7 +565,7 @@
       "deleteChat": "Delete this chat? It can no longer be viewed in the records."
     },
     "cell": {
-      "pending": "Pending",
+      "pending": "Waiting",
       "approved": "Approved",
       "rejected": "Rejected"
     },
@@ -596,13 +596,13 @@
     },
     "assess": {
       "finalizedAlert": "Grading confirmed. The student can now see the result.",
-      "unfinalizedAlert": "Confirmation cancelled. The result is hidden from the student.",
+      "unfinalizedAlert": "Confirmation canceled. The result is hidden from the student.",
       "savedAlert": "Grading saved. (Draft — not yet visible to the student)",
       "finalized": "Confirmed",
       "pending": "To grade"
     },
     "approval": {
-      "cancelConfirm": "Cancelling returns the approval to the step you just approved.",
+      "cancelConfirm": "Canceling returns the approval to the step you just approved.",
       "final": "Fully approved",
       "rejected": "Rejected",
       "waitingStep": "Waiting: {{step}}",
@@ -803,7 +803,7 @@
     "skipped": "Approval skipped",
     "commentOptional": "Comment (optional)",
     "reasonPlaceholder": "Reason for approving or rejecting",
-    "cancelHint": "Cancelling the last approval returns the approval to that step.",
+    "cancelHint": "Canceling the last approval returns the approval to that step.",
     "cancelApproval": "Cancel approval",
     "editor": {
       "title": "Edit the next approval line",
@@ -919,7 +919,7 @@
       "connected": "Live",
       "rejected": "The request was rejected.",
       "noApp": "No app.",
-      "noPermission": "No permission.",
+      "noPermission": "You do not have permission.",
       "cannotOpen": "Cannot open the file.",
       "tooLarge": "The file is too large.",
       "unsupported": "Unsupported request.",
@@ -935,10 +935,10 @@
     "resources": "Resources {{n}}",
     "noAttachInFeedback": "Files cannot be attached to feedback.",
     "noForm": "Cannot attach: no form information.",
-    "noSeason": "Cannot attach: no term information.",
+    "noSeason": "Cannot attach: no season information.",
     "attachLimit": "Up to 3 attachments.",
     "unsupported": "Unsupported file. Only png, jpg, webp, txt, md, csv, pdf and docx can be attached.",
-    "tooLarge": "\"{{name}}\" is too large. (Up to 10 MB)",
+    "tooLarge": "\"{{name}}\" is too large. (Up to 10MB)",
     "attachFailed": "Could not attach \"{{name}}\".",
     "guideTitle": "Instructions & resources",
     "collapse": "Collapse",
@@ -1044,7 +1044,7 @@
       "approval": "Approval",
       "direct": "Direct entry"
     },
-    "search": "Search (title, description)",
+    "search": "Search title, description",
     "aria": "Record views",
     "all": "All",
     "reset": "Reset"
@@ -1260,7 +1260,7 @@
     "resource": {
       "uploadAria": "Upload reference file",
       "drop": "Drag a reference file here or click to attach",
-      "max": "Up to 20 MB · CSV, HTML, PDF, etc.",
+      "max": "Up to 20MB · CSV, HTML, PDF, etc.",
       "linkOnly": "Click to attach a reference link"
     },
     "link": {
