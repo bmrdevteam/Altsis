@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { dayKeyLabel, isDayKey } from "./formDates";
 import { assessmentHasGrades } from "utils/assessmentProgress";
 import { TAltForm, TAltFormField, TAssessmentData, TFormRubric } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
@@ -120,16 +120,7 @@ const mapToBars = (
   return items;
 };
 
-const formatDateLabel = (value: string): string => {
-  const d = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(intlLocale(), {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-  });
-};
+const formatDateLabel = (value: string): string => (isDayKey(value) ? dayKeyLabel(value) : value);
 
 const formatDisplayValue = (value: unknown, field: TAltFormField): string => {
   if (isEmptyValue(value)) return "";

@@ -11,6 +11,7 @@ import {
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
+import { clockLabel, dayKeyLabel, dayKeysBetween, dayKeyWeekday, hasDateWindow, isOutsideDateWindow, selectableDayKeys } from "./formDates";
 import { preRegOptionsFor, withMySlot } from "./preRegOptions";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -70,7 +71,7 @@ import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
-import { formatDateTimeWithWeekday, intlLocale, weekdayLabel } from "i18n/format";
+import { formatDateTimeWithWeekday, weekdayLabel } from "i18n/format";
 import { countKey } from "i18n/countKey";
 import { systemVariableValue } from "./systemVariables";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
@@ -1253,32 +1254,12 @@ const AltFormRenderer = ({
         } else if (v?.maxDate && value > v.maxDate) {
           newErrors[field._id] = t("renderer.error.maxDate", { date: v.maxDate });
         } else if (v?.allowedDays && v.allowedDays.length < 7) {
-          const day = new Date(value + "T00:00:00").getDay();
-          if (!v.allowedDays.includes(day)) {
+          if (!v.allowedDays.includes(dayKeyWeekday(value))) {
             newErrors[field._id] = t("renderer.error.dayNotAllowed");
           }
         }
         // 시간 윈도우 검증
-        if (v?.availableFrom && v?.availableUntil) {
-          const now = new Date();
-          const nowMs = now.getTime();
-          const [fH, fM] = v.availableFrom.split(":").map(Number);
-          const [uH, uM] = v.availableUntil.split(":").map(Number);
-          const fDays: number = v.availableFromDays ?? 1;
-          const uDays: number = v.availableUntilDays ?? 0;
-
-          const candidate = new Date(value + "T00:00:00");
-          const winStart = new Date(candidate);
-          winStart.setDate(winStart.getDate() - fDays);
-          winStart.setHours(fH, fM, 0, 0);
-          const winEnd = new Date(candidate);
-          winEnd.setDate(winEnd.getDate() + uDays);
-          winEnd.setHours(uH, uM, 0, 0);
-
-          if (nowMs < winStart.getTime() || nowMs > winEnd.getTime()) {
-            newErrors[field._id] = t("renderer.error.dateWindow");
-          }
-        }
+        if (v && isOutsideDateWindow(value, v)) newErrors[field._id] = t("renderer.error.dateWindow");
       }
     }
     setErrors(newErrors);
@@ -1730,56 +1711,9 @@ const AltFormRenderer = ({
       case "date": {
         const v = field.validation || {};
         const allowedDays: number[] | undefined = v.allowedDays;
-        const availableFrom: string = v.availableFrom || "";
-        const availableUntil: string = v.availableUntil || "";
-        const fromDays: number = v.availableFromDays ?? 1;
-        const untilDays: number = v.availableUntilDays ?? 0;
-        const hasTimeWindow = !!(availableFrom && availableUntil);
-
-        // 시간 윈도우: 현재 시각으로 선택 가능한 날짜 목록 계산
-        const getSelectableDates = (): string[] => {
-          if (!hasTimeWindow) return [];
-          const now = new Date();
-          const nowMs = now.getTime();
-          const toDateStr = (d: Date) => {
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, "0");
-            const dd = String(d.getDate()).padStart(2, "0");
-            return `${y}-${m}-${dd}`;
-          };
-          const [fH, fM] = availableFrom.split(":").map(Number);
-          const [uH, uM] = availableUntil.split(":").map(Number);
-          const results: string[] = [];
-
-          // 고를 수 있는 날은 오늘에서 뒤로 끝 날 수+1, 앞으로 시작 날 수+1일 안(#2669: 예전 ±30일 상한)
-          for (let offset = -untilDays - 1; offset <= fromDays + 1; offset++) {
-            const candidate = new Date(now);
-            candidate.setDate(candidate.getDate() + offset);
-            candidate.setHours(0, 0, 0, 0);
-            const dateStr = toDateStr(candidate);
-
-            // minDate/maxDate 범위 확인
-            if (v.minDate && dateStr < v.minDate) continue;
-            if (v.maxDate && dateStr > v.maxDate) continue;
-
-            // 윈도우 시작: 대상일 - fromDays 일 at fromTime
-            const winStart = new Date(candidate);
-            winStart.setDate(winStart.getDate() - fromDays);
-            winStart.setHours(fH, fM, 0, 0);
-
-            // 윈도우 종료: 대상일 + untilDays 일 at untilTime
-            const winEnd = new Date(candidate);
-            winEnd.setDate(winEnd.getDate() + untilDays);
-            winEnd.setHours(uH, uM, 0, 0);
-
-            if (nowMs >= winStart.getTime() && nowMs <= winEnd.getTime()) {
-              results.push(dateStr);
-            }
-          }
-          return results;
-        };
-
-        const selectableDates = hasTimeWindow ? getSelectableDates() : [];
+        const hasTimeWindow = hasDateWindow(v);
+        // 시간 윈도우: 현재 시각으로 선택 가능한 날짜 목록(formDates.ts — 화면 시각)
+        const selectableDates = selectableDayKeys(v);
         const selectableSet = new Set(selectableDates);
 
         // min/max 적용
@@ -1796,8 +1730,7 @@ const AltFormRenderer = ({
           const outOfRange = dateStr ? dateRangeError(dateStr, v.minDate, v.maxDate) : null;
           if (outOfRange) return setErrors((p) => ({ ...p, [field._id]: t(outOfRange.key, { date: outOfRange.date }) }));
           if (dateStr && allowedDays && allowedDays.length < 7) {
-            const day = new Date(dateStr + "T00:00:00").getDay();
-            if (!allowedDays.includes(day)) {
+            if (!allowedDays.includes(dayKeyWeekday(dateStr))) {
               setErrors((prev) => ({
                 ...prev,
                 [field._id]: t("renderer.error.dayNotAllowed"),
@@ -1852,48 +1785,19 @@ const AltFormRenderer = ({
       case "multiDate": {
         const mv = field.validation || {};
         const mAllowedDays: number[] | undefined = mv.allowedDays;
-        const mAvailFrom: string = mv.availableFrom || "";
-        const mAvailUntil: string = mv.availableUntil || "";
-        const mFromDays: number = mv.availableFromDays ?? 1;
-        const mUntilDays: number = mv.availableUntilDays ?? 0;
-        const mHasWindow = !!(mAvailFrom && mAvailUntil);
+        const mHasWindow = hasDateWindow(mv);
 
         const selected: string[] = Array.isArray(value) ? value : [];
 
         // 시간 윈도우 선택 가능 날짜 계산 (date case와 동일 로직)
-        const mSelectableSet = new Set<string>();
-        if (mHasWindow) {
-          const now = new Date();
-          const nowMs = now.getTime();
-          const [fH, fM] = mAvailFrom.split(":").map(Number);
-          const [uH, uM] = mAvailUntil.split(":").map(Number);
-          for (let off = -mUntilDays - 1; off <= mFromDays + 1; off++) {
-            const c = new Date(now);
-            c.setDate(c.getDate() + off);
-            c.setHours(0, 0, 0, 0);
-            const y = c.getFullYear();
-            const mo = String(c.getMonth() + 1).padStart(2, "0");
-            const dd = String(c.getDate()).padStart(2, "0");
-            const ds = `${y}-${mo}-${dd}`;
-            if (mv.minDate && ds < mv.minDate) continue;
-            if (mv.maxDate && ds > mv.maxDate) continue;
-            const ws = new Date(c);
-            ws.setDate(ws.getDate() - mFromDays);
-            ws.setHours(fH, fM, 0, 0);
-            const we = new Date(c);
-            we.setDate(we.getDate() + mUntilDays);
-            we.setHours(uH, uM, 0, 0);
-            if (nowMs >= ws.getTime() && nowMs <= we.getTime()) mSelectableSet.add(ds);
-          }
-        }
+        const mSelectableSet = new Set<string>(selectableDayKeys(mv));
 
         const handleAddDate = (dateStr: string) => {
           if (!dateStr || selected.includes(dateStr)) return;
           const outOfRange = dateRangeError(dateStr, mv.minDate, mv.maxDate); // 시작·끝 밖은 넣을 때 그 칸에 알린다(#2623)
           if (outOfRange) return setErrors((p) => ({ ...p, [field._id]: t(outOfRange.key, { date: outOfRange.date }) }));
           if (mAllowedDays && mAllowedDays.length < 7) {
-            const day = new Date(dateStr + "T00:00:00").getDay();
-            if (!mAllowedDays.includes(day)) {
+            if (!mAllowedDays.includes(dayKeyWeekday(dateStr))) {
               setErrors((p) => ({ ...p, [field._id]: t("renderer.error.dayNotAllowed") }));
               return;
             }
@@ -1915,26 +1819,13 @@ const AltFormRenderer = ({
         // 요일별 일괄 선택용 날짜 풀 계산
         const dayPool: string[] = (() => {
           if (mHasWindow) return mSelectableDates;
-          if (mv.minDate && mv.maxDate) {
-            const dates: string[] = [];
-            const cur = new Date(mv.minDate + "T00:00:00");
-            const end = new Date(mv.maxDate + "T00:00:00");
-            while (cur <= end) {
-              const y = cur.getFullYear();
-              const mo = String(cur.getMonth() + 1).padStart(2, "0");
-              const dd = String(cur.getDate()).padStart(2, "0");
-              dates.push(`${y}-${mo}-${dd}`);
-              cur.setDate(cur.getDate() + 1);
-            }
-            return dates;
-          }
-          return [];
+          return mv.minDate && mv.maxDate ? dayKeysBetween(mv.minDate, mv.maxDate) : [];
         })();
 
         const DAY_LABELS = [0, 1, 2, 3, 4, 5, 6].map(weekdayLabel);
 
         const getDatesForDay = (dayIndex: number) =>
-          dayPool.filter((d) => new Date(d + "T00:00:00").getDay() === dayIndex);
+          dayPool.filter((d) => dayKeyWeekday(d) === dayIndex);
 
         const handleToggleDay = (dayIndex: number) => {
           const datesForDay = getDatesForDay(dayIndex);
@@ -1984,9 +1875,7 @@ const AltFormRenderer = ({
                       background: "var(--background-color-2)", border: "var(--border-default)",
                     }}
                   >
-                    {new Date(d + "T00:00:00").toLocaleDateString(intlLocale(), {
-                      year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
-                    })}
+                    {dayKeyLabel(d)}
                     {!disabled && (
                       <button
                         type="button" className={style.removeBtn}
@@ -3509,7 +3398,7 @@ const AltFormRenderer = ({
             {isLocalDraftItem && hasLocalBannerContent && lastSavedAt && (
               <span>
                 {t("renderer.banner.savedAt", {
-                  time: new Date(lastSavedAt).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" }),
+                  time: clockLabel(lastSavedAt),
                 })}
               </span>
             )}
