@@ -218,8 +218,7 @@ export const createScheduleForUser = async (
 ) => {
   const seasonId = body?.season || body?.seasonId;
   const { season, timeZone } = await assertScheduleTeacher(academyId, user, seasonId, deps);
-  // 시간대를 적지 않은 새 루틴은 학원 시간대로 만든다(저장하지 않은 학원은 서울 — 전과 같다).
-  const fields = buildScheduleFields(body, new Date(), timeZone);
+  const fields = buildScheduleFields(body, new Date(), timeZone); // 시간대를 적지 않은 새 루틴은 학원 시간대(저장하지 않은 학원은 서울 — 전과 같다)
   await gateScheduleWrite(academyId, user, seasonId, fields, deps);
   const Model = deps.model || AlterSchedule(academyId);
   return insertSchedule(Model, user, fields, createdVia, season);
@@ -305,8 +304,7 @@ export const setScheduleEnabled = async (academyId, user, id, enabled, model, de
   } else if (on) {
     const spec = doc.schedule?.toObject ? doc.schedule.toObject() : { ...(doc.schedule || {}) };
     const next = computeNextRunAt(
-      { ...spec, timezone: doc.timezone || DEFAULT_TIME_ZONE },
-      new Date()
+      { ...spec, timezone: doc.timezone || DEFAULT_TIME_ZONE }, new Date()
     );
     if (!next) {
       throw new AlterError("INVALID_INPUT", 400, "이미 지난 한 번 예약은 다시 켤 수 없습니다.");
