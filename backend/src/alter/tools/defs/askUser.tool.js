@@ -4,6 +4,7 @@
  * 저장하지 않는다.
  */
 
+import { saidOf } from "../../core/say.js";
 import crypto from "crypto";
 import { z } from "zod";
 import { GIVEN_MATERIAL_NO_ASK, givesMaterialToReview } from "../../core/adviceContract.js";
@@ -116,6 +117,8 @@ export default defineTool({
         id: crypto.randomBytes(8).toString("hex"),
         question,
         ...(facts ? { facts } : {}),
+        // 사실 줄이 코드가 지은 후보 수 문장뿐이면 그 종류를 싣는다. 물음과 보기는 Alter가 지은 글이라 그대로다.
+        ...(facts && saidOf(facts) ? { i18n: { facts: saidOf(facts) } } : {}),
         options,
         multiple: rawArgs.multiple === true,
         // 후보가 보기보다 많으면 직접 입력은 꼭 연다.

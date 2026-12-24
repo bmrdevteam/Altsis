@@ -1,4 +1,7 @@
 import i18n from "i18n";
+import { fireEvent, render, screen } from "@testing-library/react";
+import AskCard from "./AskCard";
+import { askAnswerShown, askCardOf, askFactsText, askOptionDesc, askOptionName, askQuestionText } from "./askCard";
 import words from "./serverWords.json";
 import { sayText } from "./say";
 import { stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
@@ -52,5 +55,58 @@ describe("읽기 도구의 결과 한 줄", () => {
     }
     const stored = storedStepViews([{ text: "내 할 일: 할 일 없음", tool: "get_my_todos", status: "done", summary: "할 일 없음" }]);
     expect(stepLineText("내 할 일: 할 일 없음", stored?.[0].view)).toMatch(/No to-dos$/);
+  });
+});
+
+/** 서버 tools/lib/saidBoard.js의 missingBoardAsk가 만드는 카드(말한 보드가 없을 때 고르기). */
+const boardAsk = {
+  id: "a1",
+  question: "「나의 보드」를 찾지 못했어요. 어느 보드에 쓸까요?",
+  facts: "고를 수 있는 보드는 2곳이에요.",
+  i18n: { question: { key: "read.ask.boardMissedWrite", params: { name: "나의 보드" } }, facts: { key: "read.ask.boardCount", params: { n: 2 } } },
+  options: [
+    { label: "과학", ref: "b1" },
+    { label: "새 보드 만들기", description: "「나의 보드」 이름으로 새 보드를 만들어요", i18n: { label: { key: "read.ask.newBoard", params: {} }, description: { key: "read.ask.newBoardDesc", params: { name: "나의 보드" } } } },
+  ],
+  multiple: false,
+  allowText: true,
+};
+
+describe("도구(코드)가 만든 질문 카드", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ko");
+  });
+
+  test("한국어 화면은 서버 글 그대로다", () => {
+    const card = askCardOf(boardAsk)!;
+    expect(askQuestionText(card)).toBe(boardAsk.question);
+    expect(askFactsText(card)).toBe(boardAsk.facts);
+    expect(card.options.map((option) => [askOptionName(card, option), askOptionDesc(option)])).toEqual([["과학", ""], ["새 보드 만들기", "「나의 보드」 이름으로 새 보드를 만들어요"]]);
+    expect(askAnswerShown("새 보드 만들기", card)).toBe("새 보드 만들기");
+  });
+
+  test("영어 화면: 물음·사실 줄·시스템 보기는 영어로, 사용자 자료(보드 이름)는 그대로 — 누르면 보내는 값은 한국어 그대로다", async () => {
+    await i18n.changeLanguage("en");
+    const card = askCardOf(boardAsk)!;
+    expect(askQuestionText(card)).toBe("Couldn't find “나의 보드”. Which board should I write it on?");
+    expect(askFactsText(card)).toBe("Boards you can choose from: 2");
+    const onAnswer = jest.fn();
+    render(<AskCard card={card} answered={false} onAnswer={onAnswer} />);
+    expect(screen.getByText("과학")).toBeInTheDocument();
+    expect(screen.getByText("Creates a new board named “나의 보드”")).toBeInTheDocument();
+    expect(screen.queryByText("새 보드 만들기")).toBeNull();
+    fireEvent.click(screen.getByText("Create a new board"));
+    expect(onAnswer).toHaveBeenCalledWith("새 보드 만들기");
+    // 누른 값으로 생긴 내 말풍선도 화면 이름으로 보인다(기록은 한국어 그대로). 사용자 자료를 고른 말과 직접 쓴 말은 그대로다.
+    expect(askAnswerShown("새 보드 만들기", card)).toBe("Create a new board");
+    expect(askAnswerShown("과학", card)).toBe("과학");
+    expect(askAnswerShown("새 보드 만들기 — 이름은 실험", card)).toBe("새 보드 만들기 — 이름은 실험");
+  });
+
+  test("Alter가 지은 카드(종류 없음)와 모르는 종류는 글 그대로다", async () => {
+    await i18n.changeLanguage("en");
+    const own = askCardOf({ question: "어느 반인가요?", options: [{ label: "1반", description: "담임 반" }, { label: "2반", i18n: { label: { key: "read.ask.none" } } }] })!;
+    expect(askQuestionText(own)).toBe("어느 반인가요?");
+    expect(own.options.map((option) => [askOptionName(own, option), askOptionDesc(option)])).toEqual([["1반", "담임 반"], ["2반", ""]]);
   });
 });

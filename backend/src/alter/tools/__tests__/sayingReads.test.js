@@ -16,6 +16,11 @@ import countScreenRows from "../defs/countScreenRows.tool.js";
 import readBoardPosts from "../defs/readBoardPosts.tool.js";
 import { webAppResult } from "../defs/makeWebApp.tool.js";
 import { schoolCoursesResult } from "../lib/courseReach.js";
+import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
+import { roleAsk } from "../defs/findSettings.tool.js";
+import { filingMaterialGap } from "../lib/filingAsk.js";
+import { candidateAskOf } from "../../agent/candidateCard.js";
+import { normalizeAskCard } from "../../../services/alterAskCard.js";
 
 const FRONT = join(process.cwd(), "../frontend/src");
 const dict = (lng) => JSON.parse(readFileSync(join(FRONT, `i18n/locales/${lng}/alter.json`), "utf8"));
@@ -130,5 +135,71 @@ describe("대표 읽기 도구: 모델에 가는 결과 글은 전과 같고, �
       thinking: ["학교 자료 찾기: 학교 자료 2건"],
       thinkingViews: [{ text: "학교 자료 찾기: 학교 자료 2건", tool: "search_school_library", status: "done", summary: "학교 자료 2건", summaryI18n: { key: "read.libraryHits", params: { n: 2 } } }],
     });
+  });
+});
+
+describe("도구(코드)가 만든 질문 카드: 글과 보내는 값은 한국어 그대로이고, 물음·사실 줄·보기에 종류가 붙는다", () => {
+  const boards = [{ _id: "b1", name: "과학" }, { _id: "b2", name: "국어" }];
+  /** 종류의 틀에 값을 끼운 글(사전의 ko 글과 같은 글자다). */
+  const filled = (kind) => SAYINGS[kind.key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(kind.params[name] ?? ""));
+
+  test("말한 보드가 없을 때 고르는 카드", () => {
+    const { ask } = missingBoardAsk({}, { phrase: "나의 보드", candidates: boards, what: "쓸" });
+    expect(ask.question).toBe("「나의 보드」를 찾지 못했어요. 어느 보드에 쓸까요?");
+    expect(ask.facts).toBe("고를 수 있는 보드는 2곳이에요.");
+    expect(ask.i18n).toEqual({ question: { key: "read.ask.boardMissedWrite", params: { name: "나의 보드" } }, facts: { key: "read.ask.boardCount", params: { n: 2 } } });
+    expect(filled(ask.i18n.facts)).toBe(ask.facts);
+    expect(ask.options).toEqual([
+      { label: "과학", ref: "b1" },
+      { label: "국어", ref: "b2" },
+      { label: "새 보드 만들기", description: "「나의 보드」 이름으로 새 보드를 만들어요", i18n: { label: { key: "read.ask.newBoard", params: {} }, description: { key: "read.ask.newBoardDesc", params: { name: "나의 보드" } } } },
+    ]);
+    expect(filled(ask.options[2].i18n.label)).toBe(ask.options[2].label);
+    expect(filled(ask.options[2].i18n.description)).toBe(ask.options[2].description);
+    // 모르는 동사면 물음의 종류를 싣지 않는다(원문 그대로 보인다)
+    expect(missingBoardAsk({}, { phrase: "가", candidates: boards, what: "올릴" }).ask.i18n).toEqual({ facts: { key: "read.ask.boardCount", params: { n: 2 } } });
+  });
+
+  test("보드를 말하지 않았을 때 고르는 카드", () => {
+    const { ask } = chooseBoardAsk({}, { candidates: boards, what: "만들" });
+    expect(ask.question).toBe("어느 보드에 만들까요?");
+    expect(ask.i18n.question).toEqual({ key: "read.ask.boardWhichMake", params: {} });
+    expect(filled(ask.i18n.question)).toBe(ask.question);
+    expect(chooseBoardAsk({}, { candidates: boards, what: "만들", query: "수학", missed: true }).ask.i18n.question).toEqual({ key: "read.ask.boardMissedMake", params: { name: "수학" } });
+  });
+
+  test("교사·학생 중 누구 것인지 묻는 카드: 보기의 값은 그대로이고 이름·설명에 종류가 붙는다", () => {
+    const ask = roleAsk({ base: "보드 채팅", target: "", teacher: { current: "켬" }, student: { current: "끔" } });
+    expect(ask.question).toBe("교사·학생 중 누구의 보드 채팅인가요?");
+    expect(ask.facts).toBe("지금: 교사 켬, 학생 끔");
+    expect(filled(ask.i18n.question)).toBe(ask.question);
+    expect(filled(ask.i18n.facts)).toBe(ask.facts);
+    expect(ask.options.map((option) => option.label)).toEqual(["교사", "학생", "둘 다"]);
+    for (const option of ask.options) {
+      expect(filled(option.i18n.label)).toBe(option.label);
+      expect(filled(option.i18n.description)).toBe(option.description);
+    }
+  });
+
+  test("양식 재료를 묻는 카드·후보가 많은 카드", () => {
+    const gap = filingMaterialGap({ page: { formTitle: "체험학습 신청", fields: [{ label: "사유" }] }, material: "" });
+    if (gap) {
+      expect(filled(gap.ask.i18n.question)).toBe(gap.ask.question);
+      expect(gap.ask.options[0]).toMatchObject({ label: "견본으로 먼저 써 줘", i18n: { label: { key: "read.ask.sample" } } });
+    }
+    const who = candidateAskOf({ query: "김", total: 9, more: false, options: [{ label: "김가(1)" }, { label: "김나(2)" }] });
+    expect(who.question).toBe("「김」에 맞는 사람이 9명입니다. 누구인가요?");
+    expect(who.facts).toBe("「김」 후보가 9명이라 2명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.");
+    expect(filled(who.i18n.question)).toBe(who.question);
+    expect(filled(who.i18n.facts)).toBe(who.facts);
+  });
+
+  test("저장할 때 보기의 종류가 남고, 모양이 어긋난 종류는 버린다", () => {
+    const { ask } = missingBoardAsk({}, { phrase: "나의 보드", candidates: boards, what: "쓸" });
+    const stored = normalizeAskCard({ ...ask, options: [...ask.options, { label: "가", i18n: { label: { key: "나쁜 키" } } }] });
+    expect(stored.i18n).toEqual(ask.i18n);
+    expect(stored.options[2]).toMatchObject({ label: "새 보드 만들기", i18n: ask.options[2].i18n });
+    expect(stored.options[3].i18n).toBeUndefined();
+    expect(stored.options[0].i18n).toBeUndefined();
   });
 });

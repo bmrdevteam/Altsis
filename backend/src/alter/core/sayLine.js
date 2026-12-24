@@ -6,7 +6,7 @@
  * (core/say.js), 이벤트를 내보내는 자리(core/thinkingSteps.js의 withSaid)가 알아보고 다른 언어 화면용 칸을 붙인다.
  * 틀이 줄과 다르면 아무것도 붙지 않고 줄은 지금처럼 원문으로 보인다 — 종류의 글이 화면 줄과 다른 뜻이 될 수 없다.
  */
-import { say, sayAs } from "./say.js";
+import { cleanSay, say, sayAs } from "./say.js";
 import { safeStepLine } from "./stepText.js";
 
 /**
@@ -32,3 +32,18 @@ export const readLineAs = (summary, key, params = {}, head = "") => {
 
 /** 화면 줄(display)을 도구가 따로 만들 때: 글은 받은 그대로, 종류만 붙인다. */
 export const shownAs = (text, key, params = {}) => sayAs(text, key, params).text;
+
+/**
+ * 질문 카드의 물음·사실 줄·보기처럼 칸에 직접 싣는 종류와 값(글은 도구가 따로 만든다 — 조사가 갈려도 그대로).
+ * 없는 열쇠면 던진다. 값이 한도보다 길면 undefined(화면이 원문을 그대로 보인다).
+ */
+export const kindOf = (key, params = {}) => {
+  say(key, {});
+  return Object.values(params).every((value) => typeof value !== "string" || value.length <= 200) ? cleanSay({ key, params }) : undefined;
+};
+
+/** 칸 이름 → 종류. 종류가 없는 칸(undefined)은 뺀다. 남는 것이 없으면 빈 객체(펼쳐 넣는다). */
+export const kindsOf = (map) => {
+  const out = Object.fromEntries(Object.entries(map).filter(([, kind]) => kind));
+  return Object.keys(out).length ? { i18n: out } : {};
+};
