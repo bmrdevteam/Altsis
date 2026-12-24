@@ -37,6 +37,8 @@ export const alterGuideLinkSchema = mongoose.Schema(
     path: { type: String, default: "" },
     // 바로가기 화면에서 이어 갈 원래 요청(#808). 그 화면의 Alter 입력란에 미리 채운다.
     ask: { type: String, default: undefined },
+    // 이름의 종류와 값(선택, alter/core/say.js): 서버 틀로 만든 이름(「○○ 열기」)을 다른 언어 화면이 그 언어로 그린다. 옮김 없음.
+    i18n: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { _id: false }
 );

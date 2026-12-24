@@ -128,6 +128,12 @@
     "확인 카드 준비하는 중…": "preparingCard",
     "다음 할 일 정리 중…": "nextSteps"
   },
+  "askWord": {
+    "이렇게 할까요?": "planQuestion",
+    "진행": "planGo",
+    "에이전트로 이어서 할까요?": "handoffQuestion",
+    "에이전트로": "handoffGo"
+  },
   "stepSummary": {
     "확인 카드 준비": "cardReady",
     "하지 않음": "notDone",

@@ -1,6 +1,7 @@
 /**
  * 검색된 안내 문서 → 화면/안내 바로가기 (모델이 URL을 만들지 않음)
  */
+import { cleanSay, saidOf } from "../alter/core/say.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 
 /** 안내 문서 키 → /guide?doc= 경로 */
@@ -247,7 +248,8 @@ export const carryAsk = (link, message) => {
 /** 바로가기에 실어 보내는 원래 요청 길이 한도. */
 export const MAX_LINK_ASK = 500;
 
-export const normalizeAlterGuideLinks = (links) => {
+/** screen: 화면에 보낼 목록이면 서버 틀로 만든 이름의 종류를 알아봐 옆에 싣는다. 도구 결과(Alter가 읽는 글)에는 싣지 않는다. */
+export const normalizeAlterGuideLinks = (links, { screen = false } = {}) => {
   const rows = Array.isArray(links) ? links : [];
   const out = [];
   const seen = new Set();
@@ -272,7 +274,9 @@ export const normalizeAlterGuideLinks = (links) => {
     seen.add(id);
     // 화면을 옮겨 이어 갈 요청(#808): 그 화면의 Alter 입력란에 미리 채울 원래 요청. 화면 바로가기에만 둔다.
     const ask = kind === "page" && typeof row?.ask === "string" ? row.ask.trim().slice(0, MAX_LINK_ASK) : "";
-    out.push(ask ? { kind, title, path, ask } : { kind, title, path });
+    // 이름이 서버 틀로 만든 글(「○○ 열기」, core/say.js openTitle)이면 그 종류를 옆에 싣는다(다른 언어 화면용). 잘린 이름은 싣지 않는다.
+    const said = cleanSay(row?.i18n) || (screen && String(row?.title || "").trim() === title ? saidOf(title) : undefined);
+    out.push({ kind, title, path, ...(ask ? { ask } : {}), ...(said && !said.parts ? { i18n: said } : {}) });
     app += 1;
   }
   return out;

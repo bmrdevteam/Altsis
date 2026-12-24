@@ -9,6 +9,7 @@
  * 카드에 들어가는 까닭(이미 수강 중, 정원, 승인 전, 교사 수강신청 권한)은 코드가 먼저 세어 적는다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -318,7 +319,7 @@ const manageCourse = defineTool({
     const syllabus = await loadSyllabus(ctx, course._id);
     if (!syllabus) throw new AlterError("NOT_FOUND", 404, "그 수업을 찾지 못했습니다.");
     // 바로가기 단추 이름은 저장 뒤 이름이다(49R: 이름을 바꾼 뒤에도 옛 이름 「… 열기」가 남음).
-    const linkTo = (title) => ({ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` });
+    const linkTo = (title) => ({ kind: "page", title: openTitle(title), path: `/courses/${mentorOf(syllabus, ctx.user?._id) || target.manager ? "mentoring" : "created"}/${idText(syllabus)}` });
     const link = linkTo(syllabus.classTitle);
     if (data.action === "invite") {
       const ids = (data.students || []).map(String);

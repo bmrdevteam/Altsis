@@ -65,8 +65,15 @@ export const storedStepViews = (value: unknown): { text: string; view: TStepView
   return out.length ? out : undefined;
 };
 
-const toolName = (view: TStepView) =>
-  view.tool === PARSE_TOOL ? i18n.t("alter:stepLine.parseTool") : view.tool ? alterToolLabel(view.tool, view.label) : view.label || i18n.t("alter:stepLine.tool");
+/**
+ * 다른 언어 화면의 도구 이름. 사전(`owner:audit.tool`)에 없는 도구는 속 이름(id — 다시 연 대화의 「open_work: done」, #2728)이나
+ * 한국어 이름표 대신 일반 이름으로 그린다.
+ */
+const toolName = (view: TStepView) => {
+  if (view.tool === PARSE_TOOL) return i18n.t("alter:stepLine.parseTool");
+  const name = view.tool ? alterToolLabel(view.tool, view.label) : view.label || "";
+  return !name || name === view.tool || hasHangul(name) ? i18n.t("alter:stepLine.tool") : name;
+};
 
 /** 결과 한 줄: 덧붙인 종류 → 대응표. 옮길 글이 없는 한국어 줄은 빈 글자(「완료」·「실패」 줄로 보인다). */
 const summaryText = (summary: string, say?: TSay) =>

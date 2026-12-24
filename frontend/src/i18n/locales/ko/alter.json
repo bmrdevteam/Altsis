@@ -220,6 +220,12 @@
     "typeOwn": "직접 입력",
     "decideForMe": "알아서 정해 줘"
   },
+  "askWord": {
+    "planQuestion": "이렇게 할까요?",
+    "planGo": "진행",
+    "handoffQuestion": "에이전트로 이어서 할까요?",
+    "handoffGo": "에이전트로"
+  },
   "confirm": {
     "irreversible": "되돌릴 수 없음",
     "irreversibleSuffix": " · 되돌릴 수 없음",
@@ -400,7 +406,8 @@
   "outcome": {
     "pendingCard": "아직 저장하지 않았어요. 「{{card}} 진행」을 누르면 반영돼요.",
     "pending": "아직 저장하지 않았어요. 카드를 누르면 반영돼요.",
-    "unsaved": "이번 요청으로 저장한 것은 없어요."
+    "unsaved": "이번 요청으로 저장한 것은 없어요.",
+    "pendingButton": "아직 저장하지 않았어요. 「{{button}}」을 누르면 반영돼요."
   },
   "prep": {
     "showHint": "설명 보기",
@@ -1159,7 +1166,8 @@
     "label": {
       "reminderN": "리마인더 {{n}}",
       "teacherDefault": "교사 기본값",
-      "studentDefault": "학생 기본값"
+      "studentDefault": "학생 기본값",
+      "questionN": "문항 {{n}}"
     },
     "value": {
       "schoolEvent": "학교 일정",
@@ -1172,7 +1180,19 @@
       "schoolEventOnce": "학교 일정, 이 회차만",
       "personalEventOnce": "개인 일정, 이 회차만",
       "emptied": "(비움)",
-      "none": "(없음)"
+      "none": "(없음)",
+      "periodBoth": "{{state}} · 시작 {{at}} · 마감 {{to}}",
+      "periodOpen": "{{state}} · 시작 {{at}} · 마감 지정 안 함",
+      "periodClose": "{{state}} · 시작 지정 안 함 · 마감 {{to}}",
+      "periodNone": "{{state}} · 시작 지정 안 함 · 마감 지정 안 함",
+      "question": "[{{type}}{{need}}] {{label}}",
+      "questionOptions": "[{{type}}{{need}}] {{label}} · 보기: {{options}}",
+      "questionAnswer": "[{{type}}{{need}}] {{label}} · 정답: {{answer}}",
+      "questionOptionsAnswer": "[{{type}}{{need}}] {{label}} · 보기: {{options}} · 정답: {{answer}}",
+      "moreQuestions": "문항 {{n}}개 더(활동 화면에서 봄)",
+      "thisSeasonOnly": "이번 학기만",
+      "allSeasons": "학기 구분 없음",
+      "boardPrivate": "구성원을 넣기 전까지 나와 학교 관리자(비공개)"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1264,6 +1284,58 @@
       "replyAdd": "「{{board}}」 보드의 「{{title}}」, {{author}} 댓글 「{{parent}}」에 답글을 답니다({{n}}자): \"{{content}}\".",
       "commentEdit": "「{{board}}」 보드 「{{title}}」의 {{author}} 댓글 「{{comment}}」 내용을 다음으로 고칩니다: \"{{content}}\".",
       "commentDelete": "「{{board}}」 보드 「{{title}}」의 {{author}} 댓글 「{{comment}}」 하나만 지웁니다."
+    },
+    "link": {
+      "open": "「{{name}}」 열기",
+      "openPlain": "열기",
+      "openSyllabus": "「{{name}}」 강의계획서 열기",
+      "openEvaluation": "「{{name}}」 평가 열기",
+      "openStudentRecord": "학생 기록 「{{name}}」 열기",
+      "openRecordItem": "「{{name}}」 기록 항목 열기",
+      "recordTab": "학교 관리 「기록」 탭",
+      "goalsTab": "학교 관리 「목표」 탭",
+      "linksTab": "학교 관리 「링크」 탭",
+      "usersTab": "학교 관리 「사용자」 탭",
+      "seasonsTab": "학교 관리 「학기」 탭",
+      "dashboardTab": "학교 관리 「대시보드」 탭",
+      "aiTab": "학교 관리 「AI」 탭",
+      "library": "Alter 라이브러리",
+      "memory": "설정 › Alter › 기억 열기"
+    },
+    "word": {
+      "kind": {
+        "quiz": "퀴즈",
+        "survey": "설문",
+        "application": "신청",
+        "checklist": "체크리스트",
+        "assessment": "평가 활동",
+        "general": "활동"
+      },
+      "qtype": {
+        "radio": "객관식",
+        "select": "객관식",
+        "multiSelect": "여러 개 고름",
+        "checkbox": "체크",
+        "text": "단답",
+        "textarea": "서술형",
+        "number": "숫자",
+        "date": "날짜",
+        "time": "시간",
+        "rating": "별점",
+        "scale": "척도",
+        "file": "파일",
+        "link": "링크"
+      },
+      "required": "·필수",
+      "optional": "·선택",
+      "publishNow": "바로 공개",
+      "privateDraft": "비공개 초안",
+      "view": {
+        "table": "표",
+        "blog": "글 목록"
+      },
+      "on": "켬",
+      "off": "끔"
     }
   },
   "original": {

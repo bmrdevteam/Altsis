@@ -18,7 +18,10 @@ const VALUE_LIMIT = 200;
 const REMEMBER_LIMIT = 2000;
 const PARTS_LIMIT = 12;
 
-const fill = (template, params) => template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(params?.[name] ?? ""));
+// 값 가운데 「이름Say」는 고정 낱말의 열쇠다(「켬」·「퀴즈」처럼 값 자리에 오는 시스템 낱말): `{{이름}}` 자리에 그 낱말의 틀을 끼운다.
+// 다른 언어 화면은 같은 열쇠로 그 언어의 낱말을 끼운다(프런트 alterUi/say.ts). 사용자 글은 「이름」으로 그대로 넘긴다.
+const fill = (template, params) =>
+  template.replace(/\{\{(\w+)\}\}/g, (_, name) => String((typeof params?.[`${name}Say`] === "string" && SAYINGS[params[`${name}Say`]]) || (params?.[name] ?? "")));
 
 /** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */
 export const cleanSay = (value) => {
@@ -63,6 +66,15 @@ export const say = (key, params = {}) => {
 };
 
 /**
+ * 값 자리에 오는 고정 낱말(「켬」·「표」·「퀴즈」). 글이 짧아 사용자 글과 같을 수 있으므로 기억하지 않는다 —
+ * 종류는 항목 칸에 직접 싣거나(sayField) 다른 틀의 값(`이름Say`)으로 넘긴다.
+ */
+export const sayWord = (key) => {
+  if (!key.startsWith("say.word.") || typeof SAYINGS[key] !== "string") throw new Error(`없는 낱말 열쇠입니다: ${key}`);
+  return { text: SAYINGS[key], i18n: cleanSay({ key, params: {} }) };
+};
+
+/**
  * 한국어 글은 따로 만들고(조사가 갈리거나 날짜가 끼어 틀과 다를 때) 다른 언어 화면의 종류만 붙인다.
  * 글은 받은 그대로다. 사전의 ko 글은 그 종류의 대표 문장(「을(를)」)이다.
  */
@@ -94,7 +106,8 @@ export const cleanSayList = (list) => {
 };
 
 // 값이 끼지 않는 틀은 글이 늘 같다. 기억이 밀려나도(REMEMBER_LIMIT) 알아보게 따로 찾는다.
-const FIXED = new Map(Object.entries(SAYINGS).filter(([, template]) => !template.includes("{{")).map(([key, template]) => [template, { key, params: {} }]));
+// 낱말(say.word.*)은 글이 짧아 사용자 글과 같을 수 있으므로 글로 알아보지 않는다(sayWord로 칸에 직접 싣는다).
+const FIXED = new Map(Object.entries(SAYINGS).filter(([key, template]) => !template.includes("{{") && !key.startsWith("say.word.")).map(([key, template]) => [template, { key, params: {} }]));
 
 /** say·sayJoin으로 만든 글이면 그 종류와 값, 아니면 undefined. */
 export const saidOf = (text) => said.get(String(text ?? "").trim()) || FIXED.get(String(text ?? "").trim());
@@ -135,6 +148,9 @@ export const rememberJoined = (text, ...sides) => {
   const i18n = cleanSay({ parts, more });
   if (i18n && String(text || "").trim()) remember(String(text).trim(), i18n);
 };
+
+/** 바로가기 칩 이름 「○○ 열기」(kind: sayings의 say.link.*). 이름은 30자까지 — 링크 다듬기가 그 종류를 알아본다(saidOf). */
+export const openTitle = (name, kind = "open") => say(`say.link.${kind}`, { name: String(name ?? "").slice(0, 30) }).text;
 
 const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
 const textOf = (value) => (isSaid(value) ? value.text : value);

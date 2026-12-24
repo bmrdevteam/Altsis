@@ -104,6 +104,7 @@ describe("Alter 패널 대응표(serverWords.json)", () => {
       stepMessage: (d) => d.stepLine.message,
       stepSummary: (d) => d.stepLine.summary,
       setupWord: (d) => d.setup.name,
+      askWord: (d) => d.askWord,
     };
     for (const [group, at] of Object.entries(places)) {
       for (const [name, key] of Object.entries(words[group])) {
