@@ -8,7 +8,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { READ_SAYINGS } from "../../core/sayingReads.js";
 import { SAYINGS } from "../../core/sayings.js";
-import { saidOf } from "../../core/say.js";
+import { saidOf, say } from "../../core/say.js";
 import { readLine, readLineAs, shownAs } from "../../core/sayLine.js";
 import { stepText } from "../../core/stepText.js";
 import { createThinkingLog, thinkingField, withSaid } from "../../core/thinkingSteps.js";
@@ -21,6 +21,8 @@ import { roleAsk } from "../defs/findSettings.tool.js";
 import { filingMaterialGap } from "../lib/filingAsk.js";
 import { candidateAskOf } from "../../agent/candidateCard.js";
 import { normalizeAskCard } from "../../../services/alterAskCard.js";
+import { pastedSenderStep } from "../lib/pastedSender.js";
+import { FINAL_CHECKS } from "../../agent/finalChecks.js";
 
 const FRONT = join(process.cwd(), "../frontend/src");
 const dict = (lng) => JSON.parse(readFileSync(join(FRONT, `i18n/locales/${lng}/alter.json`), "utf8"));
@@ -201,5 +203,28 @@ describe("도구(코드)가 만든 질문 카드: 글과 보내는 값은 한국
     expect(stored.options[2]).toMatchObject({ label: "새 보드 만들기", i18n: ask.options[2].i18n });
     expect(stored.options[3].i18n).toBeUndefined();
     expect(stored.options[0].i18n).toBeUndefined();
+  });
+});
+
+describe("생각 과정의 단계 줄(think.*): 글자는 그대로이고 종류가 붙는다", () => {
+  const step = (message) => withSaid("step", { message });
+
+  test("진행 이름표가 틀이면 「이름표 (대기 중… n초)」 줄에 이름표의 종류가 값으로 실린다", () => {
+    const label = saidOf("문서 점검 중");
+    expect(label).toEqual({ key: "think.label.docReview", params: {} });
+    const waiting = say("think.waiting", { labelSay: label, seconds: 8 }).text;
+    expect(waiting).toBe("문서 점검 중 (대기 중… 8초)");
+    expect(step(waiting).i18n).toEqual({ key: "think.waiting", params: { labelSay: label, seconds: 8 } });
+    const chunk = say("think.label.evalChunk", { done: 1, total: 3 });
+    expect(say("think.received", { labelSay: chunk.i18n, chars: 120 }).text).toBe("평가 초안 작성 중 (1/3묶음) (120자 수신)");
+  });
+
+  test("미리 읽기·다시 하기 줄", () => {
+    expect(step(pastedSenderStep("가학생", [])).i18n).toEqual({ key: "think.senderNone", params: { name: "가학생" } });
+    // 상태가 낀 줄은 종류가 없다(원문 그대로 보인다)
+    expect(step(pastedSenderStep("가학생", ["국어: 평가 있음"])).i18n).toBeUndefined();
+    const redo = FINAL_CHECKS.find((one) => one.id === "redo").check("", { pendingRedo: { name: "write_document", label: "문서 작성", next: "" } });
+    expect(redo.step).toBe("문서 작성 다시 하는 중…");
+    expect(step(redo.step).i18n).toEqual({ key: "think.redo", params: { tool: "write_document" } });
   });
 });
