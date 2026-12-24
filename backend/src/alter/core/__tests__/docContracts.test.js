@@ -1,6 +1,6 @@
+import { answerLanguage } from "../answerLanguage.js";
 import {
   pinSchoolName,
-  replyLanguage,
   englishNameLines,
   docSpec,
   contractFor,
@@ -148,10 +148,11 @@ describe("지난 수업 기록 사용", () => {
   });
 });
 
+// 답의 언어는 core/answerLanguage.js 한 곳에서 정한다(#2735).
 describe("#777 영어 문서의 학교·학년 표기와 답 언어", () => {
   test("답 언어는 사용자가 쓴 말", () => {
-    expect(replyLanguage("학부모 안내문을 영어로 작성해줘")).toBe("ko");
-    expect(replyLanguage("Write a notice for parents please")).toBe("en");
+    expect(answerLanguage({ message: "학부모 안내문을 영어로 작성해줘" })).toBe("ko");
+    expect(answerLanguage({ message: "Write a notice for parents please" })).toBe("en");
   });
 
   test("영어 문서면 학교 이름 그대로, 학년은 한국 학년 숫자로", () => {

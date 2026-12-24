@@ -2,24 +2,16 @@
  * runAlterAgent.js 안에 있던 턴 노트 문구(#875에서 옮김, 글자 그대로).
  */
 import { isDocEdit } from "../../core/draftEdit.js";
-import { requestLanguage } from "../../core/docContracts.js";
+import { turnLanguageLine } from "../turnLanguage.js";
 import { quoteWith } from "../../core/particle.js";
 
 /**
  * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
- * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로).
+ * 영어 턴에만 한 줄을 붙인다(한국어 턴의 프롬프트는 그대로). 답할 언어는 agent/turnLanguage.js 한 곳에서 정한다(#2735).
+ * @param {string} message
+ * @param {{ ctx?: object, input?: object }} [turn] 화면 이름·화면 언어·앞선 말(없으면 문장만 본다)
  */
-// 학교 자료의 이름(수업·강의실·보드·사람)은 Altsis에서 찾는 열쇠라 옮기면 못 찾는다
-// (2026-12-11 실측: 강의실 "만나1"을 "Meeting Room 1"로 옮김). 영어 턴에는 이름을 그대로 두라고 함께 알린다.
-const KEEP_NAMES_EN =
-  " Keep names that come from Altsis data (classes, rooms, boards, forms, people) exactly as written, in Korean; add an English gloss in parentheses only if it helps.";
-
-export const languageNote = (message) => {
-  if (requestLanguage(message) !== "en") return "";
-  return /[가-힣]/.test(String(message || ""))
-    ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다."
-    : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
-};
+export const languageNote = (message, turn = {}) => turnLanguageLine({ ctx: turn.ctx, input: { ...turn.input, message } });
 
 /**
  * 앞 문서를 고쳐 달라는 턴의 앞 사실. 저가 모델은 "전개 3은 10분으로"에 문서 전체를 새로 쓰며 다른 단계 시간과
