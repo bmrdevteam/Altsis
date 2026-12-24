@@ -306,6 +306,15 @@ export const schoolZoneLabel = (date: Date | string | number): string => {
   return offsetMinutes(value, saved) === -value.getTimezoneOffset() ? "" : zoneAbbreviation(value, saved);
 };
 
+/**
+ * 「지금 여기」의 날짜·시각. 학원이 시간대를 저장했으면 학교 시간대, 아니면 브라우저의 현지 시각이다.
+ * UTC가 아니다 — 「오늘」을 `toISOString().slice(0, 10)`으로 읽으면 한국 0~9시에 어제가 된다.
+ */
+export const nowParts = (now: Date | string | number = new Date()): ZonedParts => screenParts(now);
+
+/** 「오늘」 「YYYY-MM-DD」. 학원이 시간대를 저장했으면 학교 시간대의 날짜, 아니면 브라우저의 현지 날짜. */
+export const todayKey = (now: Date | string | number = new Date()): string => screenDayKey(now);
+
 const COMMON_TIME_ZONES = [
   "Asia/Seoul", "Asia/Tokyo", "Asia/Shanghai", "Asia/Singapore", "Asia/Manila", "Asia/Bangkok", "Asia/Ho_Chi_Minh",
   "Asia/Jakarta", "Asia/Kolkata", "Asia/Dubai", "Europe/London", "Europe/Paris", "Europe/Berlin", "Africa/Nairobi",
