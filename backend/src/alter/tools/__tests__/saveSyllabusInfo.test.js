@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import saveSyllabusInfo from "../defs/saveSyllabusInfo.tool.js";
 import { saveSyllabusDraft, syllabusDraftToInput } from "../lib/syllabusDraftSave.js";
 import { formForFields, pickSyllabusDraftFields, resolveSyllabusDraftContext } from "../lib/syllabusDraftTarget.js";
@@ -167,6 +168,7 @@ describe("save_syllabus_info: 확인 카드를 누르면 수업 수정 화면과
     };
     const run = ctx({ deps: { syllabusControllers } });
     const plan = await saveSyllabusInfo.propose(run, { course: "과학 A", entries: [{ field: "목표", value: "빛의 굴절을 설명한다." }] });
+    expectCardSaid(plan, "save_syllabus_info");
     const done = await saveSyllabusInfo.commit(run, plan.input, { pin: plan.pin });
     expect(calls).toEqual([
       {

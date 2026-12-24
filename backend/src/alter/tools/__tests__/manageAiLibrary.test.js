@@ -1,6 +1,7 @@
 /**
  * 학교 공식 AI 라이브러리(#1159 P1-6): Alter 라이브러리 화면과 같은 컨트롤러로 저장하고, 카드에 바뀌는 것을 적는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/manageAiLibrary.tool.js";
 
 const manager = { _id: "u1", userId: "boss", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
@@ -104,6 +105,7 @@ describe("manage_ai_library", () => {
     expect(calls).toEqual([["delete", { _id: "s1", itemId: "i1" }]]);
     expect(verified).toEqual({ ok: true });
     const file = await tool.propose(ctx, { action: "delete", item: "교육계획서" });
+    expectCardSaid(file, "manage_ai_library");
     expect(file.card.note).toContain("올린 파일도 함께 지워집니다");
   });
 

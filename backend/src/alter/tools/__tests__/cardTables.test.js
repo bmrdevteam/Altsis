@@ -1,6 +1,7 @@
 /**
  * 확인 카드 표에 누르기 전에 확인할 내용(글 본문, 활동 문항·보기·정답)이 보인다(2026-12-16 기준선).
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import writePost from "../defs/writePost.tool.js";
 import { activityBody, activityCardTable } from "../lib/activitySpec.js";
 
@@ -16,6 +17,7 @@ test("글쓰기 카드 표에 본문이 보인다", async () => {
     deps: { loadWritableBoards: async () => [DEV], loadMyPosts: async () => [] },
   };
   const out = await writePost.propose(ctx, { action: "create", board: "Altsis 개발팀", title: "[측정] 공지", content: "# 안내\n측정용 글입니다." });
+  expectCardSaid(out, "write_post");
   expect(out.card.fields).toEqual([
     { label: "보드", value: "Altsis 개발팀" },
     { label: "제목", value: "[측정] 공지" },

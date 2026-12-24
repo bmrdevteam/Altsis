@@ -1,6 +1,7 @@
 /**
  * 수업 승인·승인 취소(#1159 P0-4): 내가 담당 교사인 수업만, 내 칸만, 화면과 같은 컨트롤러(syllabuses.confirm·cancelConfirm)로.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { saidOf } from "../../core/say.js";
 import tool from "../defs/confirmCourse.tool.js";
 
@@ -43,6 +44,7 @@ describe("confirm_course(#1159 P0-4)", () => {
     const calls = [];
     const c = ctx({ courses, calls });
     const card = await tool.propose(c, { action: "confirm" });
+    expectCardSaid(card, "confirm_course");
     expect(card.title).toBe("수업 승인");
     expect(card.input).toEqual({ action: "confirm", courses: ["c1", "c2"] });
     expect(card.card.fields).toEqual([

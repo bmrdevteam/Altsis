@@ -1527,7 +1527,17 @@
       "seasonListUsed": {
         "classroom": "Courses using this classroom ({{n}}): {{list}}. The classroom name written in those courses stays as before (same as changing it on screen).",
         "subject": "Courses using this subject ({{n}}): {{list}}. The subject name written in those courses stays as before (same as changing it on screen)."
-      }
+      },
+      "postRetitleAlso": "The title also changes: “{{before}}” → “{{after}}”.",
+      "postAudienceAll": "Once published, all board members can see it.",
+      "postAudienceNamed": "Once published, the {{n}} chosen readers can see it.",
+      "postAlertsOn": "New-post notices are on for this board, so the people who can see it are notified.",
+      "postAlertsOff": "New-post notices are off for this board, so no notice is sent.",
+      "postAlertsMaybe": "A new-post notice may be sent, depending on the board's notification settings.",
+      "postGuessedLatest": "No title was given, so my most recently edited post was chosen.",
+      "postUnpublishEffects": "Only you will see it, and read records are cleared, so publishing again shows it as unread to everyone. Comments stay.",
+      "postMoveKeeps": "Comments and view counts move with it, and it disappears from the original board.",
+      "visibilityKept": "Its visibility stays as it is."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1624,7 +1634,15 @@
         "subject": "Rename subjects of {{season}}: {{list}}."
       },
       "googleEventAdd": "Add the event “{{title}}” ({{when}}) to Google Calendar ({{account}}).",
-      "googleEventAddPlain": "Add the event “{{title}}” ({{when}}) to Google Calendar."
+      "googleEventAddPlain": "Add the event “{{title}}” ({{when}}) to Google Calendar.",
+      "postPublish": "Publish the private draft “{{title}}” on the “{{board}}” board.",
+      "postAlreadyPublic": "“{{title}}” on the “{{board}}” board is already public, so its visibility stays as it is.",
+      "postAlreadyDraft": "“{{title}}” on the “{{board}}” board is already a private draft, so it stays as it is.",
+      "postUnpublish": "Make the public post “{{title}}” on the “{{board}}” board private.",
+      "postMoveDraft": "Move the private draft “{{title}}” from the “{{board}}” board to the “{{to}}” board.",
+      "postMovePublic": "Move the public post “{{title}}” from the “{{board}}” board to the “{{to}}” board.",
+      "postEditDraft": "Edit the private draft “{{title}}” on the “{{board}}” board:",
+      "postEditPublic": "Edit the public post “{{title}}” on the “{{board}}” board:"
     },
     "link": {
       "open": "Open “{{name}}”",

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import createActivity, { editPath } from "../defs/createActivity.tool.js";
 import { activityBody, activityCardSummary, specIssue } from "../lib/activitySpec.js";
 import { pickBoard } from "../lib/boardTargets.js";
@@ -128,6 +129,7 @@ describe("create_activity", () => {
     expect(plan.summary).toContain('edit_activity(activity "2학년 과학/흐름 신청")');
     // 다른 보드의 같은 이름이나 다른 이름은 그대로 만든다.
     const elsewhere = await createActivity.propose(ctx({ deps }), { ...spec, board: "3반 담임" });
+    expectCardSaid(elsewhere, "create_activity");
     expect(elsewhere.error).toBeUndefined();
     const other = await createActivity.propose(ctx({ deps }), { ...spec, title: "흐름 신청 2차", board: "2학년 과학" });
     expect(other.error).toBeUndefined();

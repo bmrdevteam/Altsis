@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import manageRegistrations from "../defs/manageRegistrations.tool.js";
 
 // 학기 사용자 등록: 학교에 있는 계정을 정확한 이름으로만 등록하고, 학년·반을 바꿀 때 담임·역할은 그대로 보낸다.
@@ -55,6 +56,7 @@ describe("학기 사용자 등록", () => {
     expect(out.summary).toContain("이 학교에 이 이름·아이디의 계정이 없습니다: 김하");
     expect(out.summary).toContain("먼저 학교 관리자가 계정을 만들어야");
     const byId = await manageRegistrations.propose(ctx(), { action: "add", registerAs: "teacher", people: [{ name: "min02" }] });
+    expectCardSaid(byId, "manage_registrations");
     expect(byId.summary).toContain("교사 1명을 등록합니다: 박민수");
   });
 

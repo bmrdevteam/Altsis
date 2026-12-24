@@ -2,6 +2,7 @@
  * 구글 캘린더 연결과 도구: state 한 번 쓰기, 토큰 암호화 저장, 만료 토큰 새로 받기, 권한 해제, 끊기,
  * 읽기 도구의 모양과 쓰기 도구의 카드. 구글은 fetch를 바꿔 끼워 흉내 낸다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import mongoose from "mongoose";
 import { AlterConnection, Registration, User } from "../../../models/index.js";
 import {
@@ -314,6 +315,7 @@ describe("구글 캘린더 도구", () => {
     const tool = getTool("create_google_calendar_event");
     const data = { title: "학부모 상담", date: "2026-12-10", startTime: "16:00", location: "상담실", memo: "자료 준비" };
     const card = await tool.propose({ academyId: EVAL_ACADEMY, user }, data);
+    expectCardSaid(card, "create_google_calendar_event");
     expect(card.error).toBeUndefined();
     expect(card.summary).toContain("구글 캘린더(teacher@example.test)에 「학부모 상담」");
     expect(card.pin).toBe("sub-teacher");

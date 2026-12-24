@@ -2,6 +2,7 @@
  * 학교 기록 양식 관리(#1159 P0-1): 이 학교 학교 관리자만, 화면과 같은 컨트롤러(schools.updateFormArchive·restoreFormArchive)로.
  * 목록 전체를 바꾸는 저장이라 카드의 지문(pin)이 달라지면 멈추고, 학생 기록이 붙은 이름은 바꾸지 않는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/manageRecordForm.tool.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { chainedPins } from "../lib/batchPins.js";
@@ -140,6 +141,7 @@ describe("manage_record_form(#1159 P0-1)", () => {
     const { ctx, calls, school } = setup();
     const data = { action: "add_item", item: "상담 기록", fields: [{ label: "날짜" }, { label: "내용" }], teacherAccess: "viewAndEditMyStudents" };
     const plan = await tool.propose(ctx, data);
+    expectCardSaid(plan, "manage_record_form");
     expect(plan.summary).toBe("새 기록 항목 「상담 기록」을 만듭니다(누적, 날짜(글), 내용(글); 관리자 없음, 교사 담당 학생 조회·수정, 학생 없음).");
     const done = await tool.commit(ctx, plan.input, { pin: plan.pin });
     expect(calls).toHaveLength(1);

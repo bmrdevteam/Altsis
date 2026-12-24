@@ -2,6 +2,7 @@
  * 학기 권한 예외(#1159 P1): 사람·학년별로 수업 개설·수강신청·평가를 따로 열고 닫는다.
  * 화면(학교 관리 > 학기 > 권한)과 같은 컨트롤러를 부르고, 「그 사람들만」은 예외를 넣은 뒤 역할 기본값을 닫는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/managePermissionExceptions.tool.js";
 
 const manager = { _id: "u1", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
@@ -69,6 +70,7 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     const calls = [];
     const c = ctx(season, calls);
     const card = await tool.propose(c, { permission: "enrollment", action: "allow", grades: ["3학년"], only: true });
+    expectCardSaid(card, "manage_permission_exceptions");
     expect(card.title).toBe("수강신청 권한 예외");
     expect(card.summary).toBe("2026학년도 2학기 수강신청 권한: 2명(김하나, 이둘)을 예외로 허용합니다. 학생 기본값을 닫힘으로 바꿔 대상 밖 2명은 닫힙니다.");
     expect(card.card.fields).toContainEqual({ label: "학생 기본값", value: "열림 → 닫힘(대상 밖 학생 2명이 닫힘)", i18n: { label: { key: "say.label.studentDefault", params: {} }, value: { key: "say.value.defaultCloses", params: { roleSay: "say.word.role.student", n: 2 } } } }); // 이름표의 종류(다른 언어 화면용)
