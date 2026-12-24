@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { formatDateTime } from "i18n/format";
 import type {
   TFormImageAnswer,
   TFormLocationAnswer,
@@ -55,17 +56,11 @@ export const osmViewUrl = (value: TFormLocationAnswer, zoom = 17): string => {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${zoom}/${lat}/${lng}`;
 };
 
-const formatKoDateTime = (iso?: string): string => {
+const formatSignedAt = (iso?: string): string => {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTime(d);
 };
 
 /** 시트·목록 한 줄 표시: 서명은 "서명함 · 시각", 손그림은 "그림 제출" */
@@ -75,7 +70,7 @@ export const formatImageAnswer = (
 ): string => {
   if (!isFormImageAnswer(value)) return "";
   if (type === "signature") {
-    const when = formatKoDateTime(value.signedAt);
+    const when = formatSignedAt(value.signedAt);
     return when ? i18n.t("forms:image.signedAt", { when }) : i18n.t("forms:image.signed");
   }
   return i18n.t("forms:image.drawingSubmitted");

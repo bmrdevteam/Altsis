@@ -5,6 +5,7 @@
  *  2) 전환 끝난 파일: .github/i18n-converted.json에 적힌 경로에는 한글 문구를 바로 쓰지 않는다(주석은 된다).
  *  3) 한국어 그대로: 전환하며 코드에서 뺀 한글 문구는 한국어 사전에 글자 그대로 있어야 한다 —
  *     문구를 사전으로 옮기다 한국어 화면이 조용히 바뀌는 일을 막는다.
+ *  4) 전환 끝난 파일: 날짜·수를 적을 때 로캘을 "ko-KR"·"ko"로 바로 쓰지 않는다(i18n/format.ts를 거친다).
  */
 
 const HANGUL = /[\uAC00-\uD7A3]/;
@@ -226,6 +227,46 @@ export const removedKoreanStrings = (before, after) => {
     else removed.push(value);
   }
   return [...new Set(removed)];
+};
+
+// 날짜·수 표기에 한국어 로캘을 바로 쓴 호출. 정렬(Intl.Collator, localeCompare)은 표기가 아니라 보지 않는다.
+const KO_LOCALE_CALL = /(?:\.toLocale(?:Date|Time)?String|\bIntl\.(?!Collator\b)[A-Za-z]+)\(\s*(["'`])ko(?:-KR)?\1/g;
+/** 그 줄(호출이 시작하는 줄이나 로캘을 적은 줄)의 주석에 이 표시와 까닭이 있으면 허용한다: `// i18n-allow: ko-KR — 까닭` */
+const KO_LOCALE_ALLOW = /i18n-allow:\s*ko-KR\s*\S/;
+
+/**
+ * 날짜·수 표기 로캘을 "ko-KR"·"ko"로 고정한 자리. 화면 언어를 따르지 않아 영어 화면에 한국어 날짜가 섞인다(#2701).
+ * 저장 값·파일 내용·Alter에 가는 글처럼 일부러 한국어로 두는 자리는 그 줄 주석에 허용 표시와 까닭을 적는다.
+ * @returns {{ line: number, code: string }[]} 줄 번호(1부터)와 그 줄의 코드
+ */
+export const koLocaleUses = (text) => {
+  let code = "";
+  let line = 1;
+  const lineAt = []; // code의 글자 자리 → 원래 줄 번호
+  const allowed = new Set();
+  for (const token of lex(text)) {
+    const lines = token.text.split("\n");
+    if (token.type === "comment") {
+      if (KO_LOCALE_ALLOW.test(token.text)) allowed.add(line);
+    } else {
+      let at = line;
+      for (const ch of token.text) {
+        lineAt.push(at);
+        if (ch === "\n") at += 1;
+      }
+      code += token.text;
+    }
+    line += lines.length - 1;
+  }
+  const sourceLines = text.split("\n");
+  const found = [];
+  for (const match of code.matchAll(KO_LOCALE_CALL)) {
+    const start = lineAt[match.index];
+    const end = lineAt[match.index + match[0].length - 1];
+    if (allowed.has(start) || allowed.has(end)) continue;
+    found.push({ line: end, code: stripComments(sourceLines[end - 1] || "").trim() });
+  }
+  return found;
 };
 
 /** 전환 대상 코드 파일인가(시험 파일과 사전 JSON은 뺀다). */

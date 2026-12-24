@@ -1,6 +1,7 @@
 import { messageFromResponse } from "hooks/_message";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { intlLocale } from "i18n/format";
 import Button from "components/button/Button";
 import { altAppClient } from "./altAppClient";
 import AltAppFrame from "./AltAppFrame";
@@ -381,7 +382,7 @@ const AltAppView = ({ formId, canManage, user, onBack }: Props) => {
             {(bundle?.links || []).map((link: any) => (
               <li key={link._id}>
                 {link.mode === "read" ? t("app.modeRead") : t("app.modeSubmit")} · {link.revokedAt ? t("app.off") : t("app.on")}
-                {link.expiresAt ? ` · ${new Date(link.expiresAt).toLocaleString()}` : ""}
+                {link.expiresAt ? ` · ${new Date(link.expiresAt).toLocaleString(intlLocale())}` : ""}
                 {!link.revokedAt && (
                   <button type="button" onClick={() => run(() => altAppClient.revokePublicLink(formId, link._id), t("app.linkRevoked"))}>{t("app.revoke")}</button>
                 )}

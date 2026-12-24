@@ -13,6 +13,11 @@
 
     font-size: 0.875rem;
 
+    /* :root의 word-break: break-word를 되돌린다. 그 값은 단추가 낱말 하나보다 좁아져도 된다고 알려,
+       표 칸·flex 줄에서 단추가 눌리며 영어 글자가 낱말 가운데서 갈라졌다(#2725). 이제 가장 긴 낱말만큼은 지킨다.
+       한글은 전처럼 글자 사이에서 줄이 바뀌고, 띄어 쓰는 글은 낱말 사이에서만 바뀐다. */
+    word-break: normal;
+
     //un selectable
     -webkit-touch-callout: none;
     /* iOS Safari */
