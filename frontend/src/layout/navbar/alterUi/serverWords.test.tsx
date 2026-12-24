@@ -206,7 +206,7 @@ describe("확인 카드 결과 글(contentSay)", () => {
     await i18n.changeLanguage("en");
     expect(shownContent(one)).toBe("Updated the post “소풍 안내”.");
     expect(shownContent(many)).toBe(
-      ["1. Added the personal event “회의”.", `2. ${i18n.t("owner:audit.tool.write_post")}: couldn't save.`, `3. ${i18n.t("owner:audit.tool.manage_form")}: saved.`].join("\n")
+      ["1. Added the personal event “회의”.", `2. ${i18n.t("owner:audit.tool.write_post")}: couldn't save.`, `3. ${i18n.t("owner:audit.tool.manage_form")}: done.`].join("\n")
     );
     // Alter에 가는 기록은 본문 그대로다
     const history = buildHistoryForSkill([{ id: "u", role: "user" as const, content: "고쳐 줘", skill: "agent" }, { id: "a", role: "assistant" as const, skill: "agent", ...one }, { id: "u2", role: "user" as const, content: "고마워", skill: "agent" }], "agent");

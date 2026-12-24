@@ -11,6 +11,7 @@
 import { parseAutoStepLabel } from "../../../utils/autoStepLabel.js";
 import { createHash } from "crypto";
 import { z } from "zod";
+import { responsesLink } from "../lib/boardPaths.js";
 import { logger } from "../../../log/logger.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { AlterError } from "../../core/errors.js";
@@ -37,8 +38,6 @@ const input = z
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 const keyOf = (item) => `${idText(item.rowId)}:${String(item.fieldId)}`;
-const sheetPath = (boardId, formId) =>
-  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}#활동`;
 
 /** 내 차례인 양식 결재 항목(수업 확인은 빼고). */
 const loadPending = async (ctx) => {
@@ -218,7 +217,7 @@ const decideApprovals = defineTool({
       for (const miss of body?.failed || []) {
         failed.push(`${byKey.get(String(miss.rowId))?.respondentName || "한 건"}(${miss.message})`);
       }
-      if (links.length < 3) links.push({ kind: "page", title: `「${String(group.formTitle).slice(0, 30)}」 응답 보기`, path: sheetPath(group.boardId, group.formId) });
+      if (links.length < 3) links.push(responsesLink(group.boardId, group.formId, group.formTitle));
     }
     if (!done) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = VERB[data.decision];
