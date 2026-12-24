@@ -11,6 +11,7 @@ import {
   removedKoreanStrings,
   stripComments,
 } from "./i18n.mjs";
+import { textWidthEm, widerInEnglish } from "./i18nWidth.mjs";
 
 test("사전을 한 줄 키로 편다", () => {
   assert.deepEqual(flattenKeys({ a: { b: "가", c: { d: "나" } }, e: "다" }), {
@@ -195,4 +196,16 @@ test("일부러 한국어로 두는 자리는 그 줄 주석의 허용 표시와
     "const b = d.toLocaleString(\"ko-KR\");",
   ].join("\n");
   assert.deepEqual(koLocaleUses(notAllowed).map((use) => use.line), [1, 3]);
+});
+
+test("영어가 한국어보다 한참 넓은 짧은 문구를 찾는다(보고용 어림)", () => {
+  assert.equal(textWidthEm("자세히"), 3);
+  assert.equal(textWidthEm("{{count}}명"), 2.1); // 변수 자리는 숫자 두 자리로 본다
+  assert.ok(textWidthEm("Details") > 3 && textWidthEm("Details") < 4.5);
+  const ko = { purge: "영구 삭제", save: "저장", detail: "자세히", long: "이 양식을 정말 삭제할까요? 되돌릴 수 없습니다." };
+  const en = { purge: "Delete permanently", save: "Save", detail: "Details", long: "Delete this form? This cannot be undone." };
+  const found = widerInEnglish(ko, en);
+  // 짧은 이름표만 본다: 긴 문장과, 조금만 넓은 문구는 내지 않는다.
+  assert.deepEqual(found.map((row) => row.key), ["purge"]);
+  assert.ok(found[0].word < found[0].enEm);
 });

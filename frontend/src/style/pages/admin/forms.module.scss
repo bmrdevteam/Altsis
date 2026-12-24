@@ -131,7 +131,10 @@
                         top: 8px;
                         right: -1px;
                         background-color: var(--background-color);
-                        width: 80px;
+                        // 긴 이름(영어)은 낱말 가운데서 끊지 않고 메뉴가 글에 맞춰 넓어진다(#2725)
+                        width: max-content;
+                        min-width: 80px;
+                        white-space: nowrap;
                         display: flex;
                         flex-direction: column;
                         border-radius: 4px;
@@ -338,7 +341,7 @@
                 }
 
                 .more .menu {
-                    width: 96px;
+                    min-width: 96px;
                     padding: 4px;
                     border-radius: 10px;
 
