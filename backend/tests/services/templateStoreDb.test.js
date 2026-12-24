@@ -135,6 +135,21 @@ describe("보이는 범위", () => {
     expect((await call(templates.apply, colleague, { params: { _id: String(mine._id) }, body: { board: String(board._id) } })).status).toBe(404);
   });
 
+  test("미리 보기: 보이는 템플릿만 본문과 함께 주고, 사람 정보는 싣지 않는다", async () => {
+    const preview = (user, _id) => call(templates.findOne, user, { params: { _id: String(_id) } });
+    const shared = await Template.findOne({ title: "우리 학교 템플릿" }).lean();
+    const mine = await Template.findOne({ title: "나만 템플릿" }).lean();
+    const seen = await preview(colleague, shared._id);
+    expect(seen.status).toBe(200);
+    expect(seen.body.template).toMatchObject({ title: "우리 학교 템플릿", kind: "boardActivity", scope: "school" });
+    expect(seen.body.template.payload.fields.length).toBeGreaterThan(0);
+    expect(seen.body.template).not.toHaveProperty("localPeople");
+    expect((await preview(teacher, mine._id)).status).toBe(200);
+    expect((await preview(colleague, mine._id)).status).toBe(404);
+    expect((await preview(outsider, shared._id)).status).toBe(404);
+    expect((await preview(teacher, "not-an-id")).status).toBe(404);
+  });
+
   test("다른 학원이 같은 이름으로 저장한 템플릿은 그 학원에만 보인다", async () => {
     const otherBoard = await Board(OTHER_ACADEMY).create({ school: oid(), schoolId: "otherhs", schoolName: "다른학교", name: "[시험] 다른 학원 보드", slug: `other-${oid()}`, creator: outsider._id });
     const otherForm = await AltForm(OTHER_ACADEMY).create({ board: otherBoard._id, school: otherBoard.school, creator: outsider._id, title: "[시험] 다른 학원 활동", fields: [] });
@@ -236,6 +251,7 @@ describe("학원 안 사람 정보(같은 학원에서 다시 쓸 때 되살린�
     expect(JSON.stringify(stored.localPeople)).toContain("sample-teacher-01");
     expect(saved).not.toHaveProperty("localPeople");
     expect(JSON.stringify((await call(templates.find, colleague)).body)).not.toMatch(/localPeople|sample-teacher-0|시험교사0/);
+    expect(JSON.stringify((await call(templates.findOne, colleague, { params: { _id: saved._id } })).body)).not.toMatch(/localPeople|sample-teacher-0|시험교사0/);
     expect(await Template.findById(saved._id).lean()).not.toHaveProperty("localPeople");
   });
 
@@ -313,6 +329,8 @@ describe("관리자 양식 템플릿", () => {
     expect(await listed(teacher)).toEqual([]);
     expect((await call(templates.find, teacher, { query: { kind: "print" } })).body.templates).toEqual([]);
     expect((await call(templates.apply, teacher, { params: { _id: saved._id }, body: { school: String(targetSchool._id) } })).status).toBe(403);
+    expect((await call(templates.findOne, teacher, { params: { _id: saved._id } })).status).toBe(403);
+    expect((await call(templates.findOne, admin, { params: { _id: saved._id } })).body.template.payload).toBeTruthy();
     expect((await call(templates.create, admin, { body: { kind: "syllabus", source: String(form._id) } })).status).toBe(404);
   });
 

@@ -1,0 +1,244 @@
+/* 템플릿 고르기·저장 창(#2786). 색은 CSS 변수만 쓴다. */
+
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 20px;
+  min-height: 320px;
+  max-height: calc(100vh - 220px);
+}
+
+.listPane,
+.previewPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.previewPane {
+  padding-left: 20px;
+  border-left: 1px solid var(--border-color);
+}
+
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 14px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.list,
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-color-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--background-hover-color);
+  }
+}
+
+.itemSelected {
+  background: var(--background-hover-color);
+  box-shadow: inset 3px 0 0 var(--accent-1);
+}
+
+.itemTitle {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.itemMeta {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 8px;
+  color: var(--text-color-2);
+  font-size: 13px;
+}
+
+.previewBar,
+.saveBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.previewActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.previewTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+}
+
+.rowLabel {
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  flex: none;
+  color: var(--text-color-2);
+  font-size: 12px;
+}
+
+.primaryBtn,
+.textBtn,
+.scopeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.primaryBtn {
+  border: none;
+  background: var(--accent-1);
+  color: var(--canvas-color);
+}
+
+.textBtn {
+  border: none;
+  background: none;
+  color: var(--text-color-1);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.dangerBtn {
+  color: var(--status-error);
+}
+
+/* 넓은 화면에서는 목록이 늘 옆에 보이므로 「목록」 단추가 필요 없다 */
+.backBtn {
+  display: none;
+  padding-left: 0;
+}
+
+.saveForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-2);
+}
+
+.scopeGroup {
+  display: flex;
+  gap: 8px;
+}
+
+.scopeBtn {
+  flex: 1 1 0;
+  border: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+}
+
+.scopeBtnOn {
+  border-color: var(--accent-1);
+  box-shadow: inset 0 0 0 1px var(--accent-1);
+  color: var(--accent-1);
+}
+
+/* 좁은 화면: 목록과 미리 보기를 한 번에 하나씩 */
+@media (max-width: 720px) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 240px;
+  }
+
+  .previewPane {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .pickerHasSelection .listPane {
+    display: none;
+  }
+
+  .backBtn {
+    display: inline-flex;
+  }
+}
