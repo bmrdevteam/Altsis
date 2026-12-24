@@ -13,6 +13,7 @@ import { useLocation } from "react-router-dom";
 import style from "style/pages/docs/docs.module.scss";
 import { readIssueSettings } from "types/docIssues";
 import { TRegistration } from "types/registrations";
+import { gradeLabel } from "utils/gradeLabel";
 import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
 import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
@@ -242,7 +243,7 @@ function Docs() {
                     setSelectedStudentLabel(
                       [
                         student?.userName,
-                        student?.grade && `${student.grade}학년`,
+                        gradeLabel(student?.grade),
                         student?.userId,
                       ]
                         .filter(Boolean)

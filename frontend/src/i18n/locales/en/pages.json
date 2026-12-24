@@ -94,6 +94,7 @@
   "docs": {
     "issuedAlert": "Issued.",
     "noApprovals": "No requests to approve.",
+    "grade": "Grade {{grade}}",
     "gradeSuffix": " · Grade {{grade}}",
     "requestedOn": "Requested {{date}}",
     "requestedOnGrade": "Grade {{grade}} · Requested {{date}}",
