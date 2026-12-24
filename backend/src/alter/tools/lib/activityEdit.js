@@ -6,6 +6,7 @@
  * 번호는 모두 고치기 전 목록 기준이다(지우고 더해도 모델이 번호를 다시 세지 않게).
  */
 
+import { sayParts } from "../../core/say.js";
 import { activityBody, QUESTION_TYPES, specIssue } from "./activitySpec.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
@@ -221,24 +222,33 @@ export const planActivityEdit = ({ form, edit }) => {
  */
 export const activityEditSummary = ({ boardName, form, plan, lostAnswers = {} }) => {
   const parts = [];
-  if (plan.title !== undefined) parts.push(`제목을 ${quoteWith(plan.title, "으로/로")}`);
+  // said: 다른 언어 화면용 조각(core/say.js sayParts). 글자는 parts로 전과 같이 만든다. null은 옮길 틀이 없는 조각(원문을 펼쳐 보인다).
+  const said = [["say.summary.activityEdit", { board: boardName, title: form?.title || "활동" }]];
+  const add = (text, piece) => (parts.push(text), said.push(piece));
+  if (plan.title !== undefined) add(`제목을 ${quoteWith(plan.title, "으로/로")}`, ["say.part.newTitle", { value: plan.title }]);
   // 설명 값을 카드에 적는다(#1222 45R: 「설명을 새로」만 보여 무엇으로 바뀌는지 카드에서 볼 수 없었다).
-  if (plan.description !== undefined) parts.push(String(plan.description).trim() ? `설명을 ${quoteWith(clipWords(String(plan.description).trim(), 80), "으로/로")}` : "설명을 비움");
-  for (const one of plan.changed) parts.push(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`);
+  if (plan.description !== undefined) {
+    const value = clipWords(String(plan.description).trim(), 80);
+    add(value ? `설명을 ${quoteWith(value, "으로/로")}` : "설명을 비움", value ? ["say.part.newDescription", { value }] : ["say.part.descriptionCleared"]);
+  }
+  for (const one of plan.changed) add(`${one.number}번 「${short(one.label)}」 ${one.what} 바꿈`, null);
   for (const one of plan.removed) {
     const lost = Number(lostAnswers[one.id]) || 0;
-    parts.push(`${one.number}번 「${short(one.label)}」 지움${lost ? `(이 문항에 받은 응답 ${lost}개도 함께 지워집니다)` : ""}`);
+    const at = { n: one.number, label: short(one.label) };
+    add(`${one.number}번 「${short(one.label)}」 지움${lost ? `(이 문항에 받은 응답 ${lost}개도 함께 지워집니다)` : ""}`, lost ? ["say.part.questionRemovedLost", { ...at, lost }] : ["say.part.questionRemoved", at]);
   }
-  if (plan.reordered) parts.push(`문항 순서를 ${plan.reordered.map((label) => `「${short(label)}」`).join(" → ")} 순으로`);
+  if (plan.reordered) add(`문항 순서를 ${plan.reordered.map((label) => `「${short(label)}」`).join(" → ")} 순으로`, ["say.part.reordered", { order: plan.reordered.map((label) => `“${short(label)}”`).join(" → ") }]);
   if (plan.added.length) {
-    parts.push(`문항 ${plan.added.length}개 더함(${plan.added.map((one) => `${one.number}번 「${short(one.label)}」`).join(", ")})`);
+    add(`문항 ${plan.added.length}개 더함(${plan.added.map((one) => `${one.number}번 「${short(one.label)}」`).join(", ")})`, ["say.part.questionsAdded", { n: plan.added.length, list: plan.added.map((one) => `${one.number} “${short(one.label)}”`).join(", ") }]);
   }
   const count = plan.fields ? countFormQuestions(plan.fields) : 0;
+  if (count) said.push(["say.note.questionCount", { n: count }]);
+  if (!form?.isDraft) said.push(["say.note.editPublic"]);
   const tail = [
     count ? `고친 뒤 문항 ${count}개입니다.` : "",
     form?.isDraft ? "" : "공개 중인 활동이라 저장하면 응답자에게 바로 보입니다.",
   ]
     .filter(Boolean)
     .join(" ");
-  return `「${boardName}」 보드의 ${quoteWith(form?.title || "활동", "을/를")} 고칩니다: ${parts.join(", ")}.${tail ? ` ${tail}` : ""}`;
+  return sayParts(`「${boardName}」 보드의 ${quoteWith(form?.title || "활동", "을/를")} 고칩니다: ${parts.join(", ")}.${tail ? ` ${tail}` : ""}`, said);
 };
