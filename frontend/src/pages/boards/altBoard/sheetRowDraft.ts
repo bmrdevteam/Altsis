@@ -69,6 +69,23 @@ export const buildInProgressDraftList = (
   return list;
 };
 
+/**
+ * 쓰기 화면을 열 때 고를 칸(buildInProgressDraftList의 순번). 고른 초안이 있으면 그 초안,
+ * 「새 응답」 칸에 쓴 글이 없고 서버 초안이 있으면 가장 최근 초안을 연다. 빈 새 응답을 먼저 열면
+ * 챗봇 대화·저장한 초안은 왼쪽 「임시 저장」을 눌러야 보여, 하던 일이 사라진 것처럼 보였다(#2702).
+ */
+export const firstWriteIndex = (
+  drafts: TAltSheetRow[],
+  pickedRowId: string | null | undefined,
+  localHasContent: boolean
+): number => {
+  if (pickedRowId) {
+    const at = drafts.findIndex((r) => String(r._id) === String(pickedRowId));
+    if (at >= 0) return at + 1;
+  }
+  return !localHasContent && drafts.length > 0 ? 1 : 0;
+};
+
 /** 목표 N이 있으면 제출+초안이 N을 넘지 않게. 없으면 제한 없음(음수 아님). */
 export const remainingDraftSlots = (
   form: TAltForm | null | undefined,
