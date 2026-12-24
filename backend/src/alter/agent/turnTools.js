@@ -9,6 +9,7 @@
  * 칩으로 범위가 잠긴 턴은 skillGate가 open_work를 막는다(칩 범위 밖 도구).
  */
 
+import { shownAs } from "../core/sayLine.js";
 import { z } from "zod";
 import { allowListedTool, guardToolExecute } from "../policy/skillGate.js";
 import { workDeps } from "../routing/rules/intent.js";
@@ -76,7 +77,7 @@ export const createWorkOpener = ({ runnable, deps, mode, skillGate, owned }) => 
     const prereads = await loadToolPrereads({ ctx, message: ctx?.userMessage, tools: added });
     return {
       summary: `「${skill.name}」 갈래를 열었습니다. 이제 부를 수 있는 도구: ${names}.${skill.flow ? ` ${skill.flow}` : ""}${prereads ? `\n${prereads}` : ""}`,
-      display: `「${skill.name}」 도구를 열었습니다.`,
+      display: shownAs(`「${skill.name}」 도구를 열었습니다.`, "read.toolsOpened"),
     };
   };
   /**

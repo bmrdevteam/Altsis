@@ -7,7 +7,7 @@ import { readParts, shownParts } from "../../core/sayLine.js";
 import { stepText } from "../../core/stepText.js";
 import { withSaid } from "../../core/thinkingSteps.js";
 import getMyTodos, { todoSummary } from "../defs/getMyTodos.tool.js";
-import { dayHeadPieces, evalLeftPieces, recordPieces, schoolEvalPieces, todoPieces, userHeadPieces } from "../lib/readParts.js";
+import { auditPieces, dayHeadPieces, evalCoursePieces, evalLeftPieces, postsNonePieces, recordPieces, schoolEvalPieces, todoPieces, userHeadPieces, weekdayKey } from "../lib/readParts.js";
 
 const shown = (data, tool) => withSaid("tool", { name: tool.name, status: "done", label: tool.label, summary: stepText(data, tool) });
 const keysOf = (said) => (said?.parts || (said ? [said] : [])).map((part) => part.key);
@@ -111,5 +111,27 @@ describe("수업 평가 훑어보기·학생 기록 줄", () => {
   test("학생 기록: 이름 조건·일부만은 덧붙는 조각이다", () => {
     expect(recordPieces({ who: "김하늘", n: 2 }).filter(Boolean)).toEqual([["read.records", { who: "김하늘", n: 2 }]]);
     expect(recordPieces({ who: "김하늘", n: 2, total: 5, query: "독서", partial: true })).toEqual([["read.recordsOf", { who: "김하늘", n: 2, total: 5 }], ["read.recordsNamed", { query: "독서" }], ["read.recordsPartial"]]);
+  });
+});
+
+describe("조사가 갈리거나 드문 읽기 줄의 조각", () => {
+  test("수업 하나의 평가 현황: 이름 조건·학생 몫·목록 한도는 덧붙는 조각이다", () => {
+    expect(evalCoursePieces({ course: "국어 A", n: 2, missing: 1 }).filter(Boolean)).toEqual([["read.evalCourse", { course: "국어 A", n: 2, missing: 1 }]]);
+    expect(evalCoursePieces({ course: "영어", n: 80, missing: 40, matched: 3, studentMissing: 40, listed: 60 })).toEqual([["read.evalCourseNamed", { course: "영어", n: 80, matched: 3, missing: 40 }], ["read.evalStudentEmpty", { n: 40 }], ["read.evalListed", { n: 60 }]]);
+  });
+
+  test("감사 로그: 판정별 수는 판정 id로, 모르는 판정은 옮기지 않는다", () => {
+    expect(auditPieces({ day: "2026-12-24", mine: true, n: 3, counts: { execute: 2, odd: 1 }, time: "18:57", users: 1 })).toEqual([["read.auditsMine", { day: "2026-12-24", n: 3 }], ["read.audit.execute", { n: 2 }], null, ["read.auditsAsOf", { time: "18:57" }], ["read.auditsUsers", { n: 1 }]]);
+    expect(auditPieces({ day: "2026-12-20", days: 7, n: 3, time: "18:57", users: 1 })[0]).toEqual(["read.auditsSpan", { day: "2026-12-20", days: 7, n: 3 }]);
+  });
+
+  test("보드 글 없음: 조건이 붙은 줄은 일부만 옮긴다(null)", () => {
+    expect(postsNonePieces({ board: "과학" })).toEqual([["read.postsNone", { board: "과학" }]]);
+    expect(postsNonePieces({ boards: 3, query: "기말" })).toEqual([["read.postsQueryNoneAll", { n: 3, query: "기말" }]]);
+    expect(postsNonePieces({ board: "과학", cond: true })).toEqual([["read.postsCondNone", { board: "과학" }], null]);
+  });
+
+  test("요일 한 글자 → 요일 낱말 열쇠", () => {
+    expect([weekdayKey("월"), weekdayKey("일요일"), weekdayKey(""), weekdayKey("x")]).toEqual(["read.weekday.mon", "read.weekday.sun", "", ""]);
   });
 });

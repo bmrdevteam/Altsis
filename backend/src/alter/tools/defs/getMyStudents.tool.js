@@ -145,7 +145,7 @@ export default defineTool({
             : asked
               ? `. 요청한 ${asked.title} 수강생은 ${asked.count}명(relations에 그 수업이 있는 학생)`
               : ""
-        }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`, cut ? "read.studentsOf" : "read.students", cut ? { total, n: students.length } : { n: total }),
+        }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`, cut ? (found?.partial ? "read.studentsOfMore" : "read.studentsOf") : "read.students", cut ? { total, n: students.length } : { n: total }),
         ...(view.table ? { table: view.table } : {}),
         ...withMustSay(view.mustSay),
         count: students.length,
