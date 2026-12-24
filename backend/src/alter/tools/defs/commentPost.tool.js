@@ -20,7 +20,7 @@ import { chars, chooseReadablePost, ID_RE, idText, loadComments, oneLine, postPa
 import { callController } from "../lib/controllerCall.js";
 import { targetError } from "../lib/targets.js";
 import { isLive, readComment } from "../lib/savedRead.js";
-import { say, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
 
 const CONTENT_MAX = 2000;
 
@@ -147,7 +147,7 @@ export default defineTool({
     if (picked.error) throw new AlterError("FORBIDDEN", 403, picked.error);
     const { post, entry } = picked.hit;
     const api = await controllers(ctx);
-    const links = [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }];
+    const links = [{ kind: "page", title: openTitle(post.title), path: postPath(idText(entry.board), idText(post)) }];
     if (data.action === "edit" || data.action === "delete") {
       const { rows } = await loadComments(ctx, post);
       const comment = rows.find((row) => idText(row) === String(data.comment));

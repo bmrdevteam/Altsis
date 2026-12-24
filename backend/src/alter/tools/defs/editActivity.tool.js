@@ -7,6 +7,7 @@
  * 활동 편집 화면이 열려 있으면 화면의 저장 안 한 내용과 엇갈리므로 화면 초안(activity-draft)으로 돌린다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -135,7 +136,7 @@ const editActivity = defineTool({
       return {
         read: true,
         summary: `${where} 문항입니다${saved ? `(저장됨, 마지막 저장 ${saved})` : "(저장됨)"}.${String(form._id) === screenId ? SCREEN_NOTE : ""} 편집 화면 바로가기를 함께 줍니다. 번호는 지금 목록 기준입니다.\n${questionLines(form).join("\n")}\n바꿀 것만 change·remove·add에 담아 edit_activity를 다시 부르세요(activity는 ${picked.row.again || `「${picked.row.pick}」`}).`,
-        links: [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: editPath(board?._id || form.board, form._id) }],
+        links: [{ kind: "page", title: openTitle(form.title), path: editPath(board?._id || form.board, form._id) }],
       };
     }
     const plan = planActivityEdit({ form, edit: data });
@@ -180,7 +181,7 @@ const editActivity = defineTool({
     ].filter(Boolean);
     return {
       summary: `${quoteWith(title, "을/를")} 고쳤습니다${bits.length ? `(문항 ${bits.join(", ")})` : ""}.`,
-      links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: editPath(row.board?._id || row.form.board, row.form._id) }],
+      links: [{ kind: "page", title: openTitle(title), path: editPath(row.board?._id || row.form.board, row.form._id) }],
       expect: { id: String(row.form._id), title, ...(plan.fields ? { fieldCount: plan.fields.length } : {}) },
       refresh: "boards",
     };

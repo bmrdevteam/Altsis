@@ -13,6 +13,7 @@
  *  - 완전 삭제(purge)는 학생 기록까지 지운다. 카드에 지워질 기록 수를 적고 누른 뒤에만 지운다(#1159, 사용자 결정 「둘 다 카드로」).
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -139,7 +140,7 @@ export default defineTool({
     if (result.read || result.same) return { summary: result.summary };
     if (pin && result.pin !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 기록 양식이 바뀌었습니다. 다시 요청해 주세요.");
     const api = await schoolsApi(ctx);
-    const linkTo = (item) => [{ kind: "page", title: item ? `「${item}」 기록 항목 열기` : "학교 관리 「기록」 탭", path: recordTabPath(schoolId, item) }];
+    const linkTo = (item) => [{ kind: "page", title: item ? openTitle(item, "openRecordItem") : "학교 관리 「기록」 탭", path: recordTabPath(schoolId, item) }];
     const links = linkTo();
     if (result.purge) {
       // 목록에 있던 항목은 화면처럼 먼저 휴지통으로 옮긴다(updateFormArchive가 빠진 항목을 휴지통에 넣음). 그다음 휴지통에서 지운다.

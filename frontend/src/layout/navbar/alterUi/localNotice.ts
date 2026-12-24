@@ -14,6 +14,7 @@ import i18n from "i18n";
 import { particle } from "utils/koParticle";
 import { destinationLabel } from "./draftDestination";
 import { alterErrorText } from "./alterError";
+import { askQuestionText } from "./askCard";
 import { hasHangul, koreanScreen, sayPartial, sayText, type TSay } from "./say";
 
 type P = Record<string, any>;
@@ -153,10 +154,10 @@ export const noticeScreen = (list: TLocalNotice[]): string =>
 export const noticeBubble = (...list: TLocalNotice[]) => ({ content: noticeHistory(list), notice: list });
 
 /** 말풍선에 보일 글. 로컬 안내면 화면 언어로, 아니면 저장된 글 그대로(옛 메시지 포함). */
-export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null; ask?: { question?: string; i18n?: { question?: TSay } } | null }): string => {
+export const shownContent = (msg: { content: string; notice?: TLocalNotice[] | null; contentSay?: TSay[] | null; ask?: { id?: string; question?: string; i18n?: { question?: TSay } } | null }): string => {
   if (msg.notice?.length) return noticeScreen(msg.notice);
-  // 본문이 도구가 만든 되묻기 질문 그대로면(시스템 글) 다른 언어 화면에서는 그 종류의 글로 보인다.
-  if (!koreanScreen() && msg.ask?.question && msg.content.trim() === msg.ask.question.trim() && sayText(msg.ask.i18n?.question)) return sayText(msg.ask.i18n?.question);
+  // 본문이 시스템이 만든 되묻기 질문 그대로면(도구의 대상 되묻기·모드 넘김 물음) 다른 언어 화면에서는 그 종류의 글로 보인다.
+  if (!koreanScreen() && msg.ask?.question && msg.content.trim() === msg.ask.question.trim()) return askQuestionText({ ...msg.ask, question: msg.ask.question });
   return resultScreen(msg.content, msg.contentSay);
 };
 

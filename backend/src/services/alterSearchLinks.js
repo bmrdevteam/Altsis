@@ -8,6 +8,7 @@
  * search_school_data가 검색 결과 초안(draft: sql·columns·rows)으로 부른다.
  */
 
+import { openTitle, say } from "../alter/core/say.js";
 import { extractReferencedTables } from "./alterSearchSql.js";
 
 const PAGES = {
@@ -33,7 +34,7 @@ export const searchResultLinks = ({ sql = "", tables, columns = [], rows = [] } 
     const id = String(cell(row, "id") ?? "").trim();
     if (!OBJECT_ID.test(id)) continue;
     const label = String((labelColumn && cell(row, labelColumn)) || "").trim().slice(0, 30);
-    out.push({ kind: "page", title: label ? `「${label}」 열기` : "열기", path: page.path(id) });
+    out.push({ kind: "page", title: label ? openTitle(label) : say("say.link.openPlain").text, path: page.path(id) });
     if (out.length >= MAX_LINKS) break;
   }
   return out;

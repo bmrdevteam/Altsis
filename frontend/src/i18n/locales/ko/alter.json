@@ -220,6 +220,12 @@
     "typeOwn": "직접 입력",
     "decideForMe": "알아서 정해 줘"
   },
+  "askWord": {
+    "planQuestion": "이렇게 할까요?",
+    "planGo": "진행",
+    "handoffQuestion": "에이전트로 이어서 할까요?",
+    "handoffGo": "에이전트로"
+  },
   "confirm": {
     "irreversible": "되돌릴 수 없음",
     "irreversibleSuffix": " · 되돌릴 수 없음",
@@ -400,7 +406,8 @@
   "outcome": {
     "pendingCard": "아직 저장하지 않았어요. 「{{card}} 진행」을 누르면 반영돼요.",
     "pending": "아직 저장하지 않았어요. 카드를 누르면 반영돼요.",
-    "unsaved": "이번 요청으로 저장한 것은 없어요."
+    "unsaved": "이번 요청으로 저장한 것은 없어요.",
+    "pendingButton": "아직 저장하지 않았어요. 「{{button}}」을 누르면 반영돼요."
   },
   "prep": {
     "showHint": "설명 보기",
@@ -1159,7 +1166,8 @@
     "label": {
       "reminderN": "리마인더 {{n}}",
       "teacherDefault": "교사 기본값",
-      "studentDefault": "학생 기본값"
+      "studentDefault": "학생 기본값",
+      "questionN": "문항 {{n}}"
     },
     "value": {
       "schoolEvent": "학교 일정",
@@ -1172,7 +1180,19 @@
       "schoolEventOnce": "학교 일정, 이 회차만",
       "personalEventOnce": "개인 일정, 이 회차만",
       "emptied": "(비움)",
-      "none": "(없음)"
+      "none": "(없음)",
+      "periodBoth": "{{state}} · 시작 {{at}} · 마감 {{to}}",
+      "periodOpen": "{{state}} · 시작 {{at}} · 마감 지정 안 함",
+      "periodClose": "{{state}} · 시작 지정 안 함 · 마감 {{to}}",
+      "periodNone": "{{state}} · 시작 지정 안 함 · 마감 지정 안 함",
+      "question": "[{{type}}{{need}}] {{label}}",
+      "questionOptions": "[{{type}}{{need}}] {{label}} · 보기: {{options}}",
+      "questionAnswer": "[{{type}}{{need}}] {{label}} · 정답: {{answer}}",
+      "questionOptionsAnswer": "[{{type}}{{need}}] {{label}} · 보기: {{options}} · 정답: {{answer}}",
+      "moreQuestions": "문항 {{n}}개 더(활동 화면에서 봄)",
+      "thisSeasonOnly": "이번 학기만",
+      "allSeasons": "학기 구분 없음",
+      "boardPrivate": "구성원을 넣기 전까지 나와 학교 관리자(비공개)"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1254,7 +1274,44 @@
       "commentPrivate": "이 글이 아직 비공개(나만 보는 글)라 이 댓글도 지금은 나만 보고, 글을 공개하면 구성원에게 함께 보입니다.",
       "commentVisible": "달면 이 글을 볼 수 있는 구성원에게 바로 보입니다.",
       "commentOthersKept": "다른 댓글과 글은 그대로입니다.",
-      "commentOnlyThis": "글과 다른 댓글은 그대로입니다."
+      "commentOnlyThis": "글과 다른 댓글은 그대로입니다.",
+      "activityCopyKeeps": "문항·채점 방식·설정은 그대로이고 응답은 옮기지 않습니다.",
+      "copyPrivate": "복사본은 비공개로 만들어집니다.",
+      "copyPublic": "복사본은 원본이 공개라 복사본도 바로 공개되어 구성원에게 보입니다.",
+      "remindTitle": "알림 제목은 「{{title}} - 응답 요청」입니다.",
+      "remindChannels": "앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다.",
+      "rejectReason": "반려 사유: {{reason}}.",
+      "approvalNotifyBoth": "제출한 사람에게 결과 알림이 가고, 다음 결재 단계가 있으면 그 결재자에게 요청 알림이 갑니다.",
+      "approvalNotifyResult": "제출한 사람에게 결과 알림이 갑니다.",
+      "approvalNotifyRequest": "다음 결재 단계가 있으면 그 결재자에게 요청 알림이 갑니다.",
+      "approvalNotifyOff": "이 보드는 결재 알림이 꺼져 있어 알림은 가지 않습니다.",
+      "questionCount": "고친 뒤 문항 {{n}}개입니다.",
+      "editPublic": "공개 중인 활동이라 저장하면 응답자에게 바로 보입니다.",
+      "gradingManualLeft": "나머지 {{n}}개 문항은 자동 채점에서 빠집니다.",
+      "gradingConfirmNeeded": "채점은 평가를 확정해야 학생에게 보입니다.",
+      "gradingExistingQuiz": "이미 받은 응답 {{n}}개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다.",
+      "gradingExistingAssessment": "이미 받은 응답 {{n}}개도 채점할 수 있습니다.",
+      "responseReplace": "이미 낸 내 응답을 이 답으로 바꿉니다.",
+      "responseSeen": "내면 활동 담당자가 응답을 봅니다.",
+      "evalReplaced": "이미 쓴 칸 {{n}}개를 바꿉니다.",
+      "evalKept": "이미 쓴 칸 {{n}}개는 그대로 둡니다.",
+      "evalVisible": "{{labels}}은(는) 학생 화면에 보이는 항목입니다.",
+      "confirmNotifies": "승인하면 다른 담당 교사와 개설한 사람에게 「수업 승인」 알림이 갑니다.",
+      "unconfirmNotifies": "승인을 취소하면 다른 담당 교사와 개설한 사람에게 「수업 승인 취소」 알림이 갑니다.",
+      "confirmLocks": "{{n}}개 수업은 담당 교사가 모두 승인해 확정됩니다. 확정된 수업은 내용을 고칠 수 없고(고치려면 승인 취소), 수강신청·초대가 열립니다.",
+      "skipped": "건너뜀: {{list}}",
+      "moreCells": "이 밖에 {{n}}칸.",
+      "editableAfterOpen": "개설 뒤 수업 「수정」에서 고칠 수 있습니다.",
+      "sameNameCourses": "이번 학기에 같은 이름의 수업이 이미 {{n}}개 있습니다(새로 하나 더 만듭니다).",
+      "teacherBusy": "담당 교사가 같은 시간에 맡은 수업: {{list}}.",
+      "syllabusFromRequest": "요청 글에서 고른 강의계획서 칸: {{list}}.",
+      "opensUnconfirmed": "승인 전으로 개설됩니다. 담당 교사가 모두 승인해야 수강신청·초대가 열립니다.",
+      "syllabusKept": "이미 쓴 칸 {{n}}개({{list}})는 그대로 둡니다.",
+      "inviteNotifies": "학생에게 수업 초대 알림이 갑니다.",
+      "enrolledNow": "지금 수강생 {{n}}명",
+      "sameNameExists": "이번 학기에 같은 이름 수업이 이미 있습니다.",
+      "timeKept": "말에 없던 {{slots}}은(는) 그대로 둡니다.",
+      "classroomKept": "강의실 「{{name}}」 그대로."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1263,7 +1320,88 @@
       "commentAdd": "「{{board}}」 보드의 「{{title}}」에 댓글을 답니다({{n}}자): \"{{content}}\".",
       "replyAdd": "「{{board}}」 보드의 「{{title}}」, {{author}} 댓글 「{{parent}}」에 답글을 답니다({{n}}자): \"{{content}}\".",
       "commentEdit": "「{{board}}」 보드 「{{title}}」의 {{author}} 댓글 「{{comment}}」 내용을 다음으로 고칩니다: \"{{content}}\".",
-      "commentDelete": "「{{board}}」 보드 「{{title}}」의 {{author}} 댓글 「{{comment}}」 하나만 지웁니다."
+      "commentDelete": "「{{board}}」 보드 「{{title}}」의 {{author}} 댓글 「{{comment}}」 하나만 지웁니다.",
+      "activityCopy": "「{{board}}」 보드의 「{{title}}」을(를) 「{{copy}}」(으)로 복제합니다.",
+      "remind": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명에게 응답 요청 알림을 보냅니다: {{names}}.",
+      "remindPart": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명 (안 낸 {{total}}명 중)에게 응답 요청 알림을 보냅니다: {{names}}.",
+      "approvalsApprove": "결재 {{n}}건을 승인합니다: {{list}}.",
+      "approvalsReject": "결재 {{n}}건을 반려합니다: {{list}}.",
+      "activityEdit": "「{{board}}」 보드의 「{{title}}」을(를) 고칩니다:",
+      "gradingNone": "「{{board}}」 보드의 「{{title}}」을(를) 채점 없는 활동으로 바꿉니다(퀴즈·평가 모드 끔). 이미 매긴 점수는 활동에서 보이지 않게 됩니다.",
+      "gradingQuiz": "「{{board}}」 보드의 「{{title}}」을(를) 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 {{n}}개, 총 {{total}}점.",
+      "gradingAssessment": "「{{board}}」 보드의 「{{title}}」을(를) 평가 활동으로 정합니다: 교사가 채점하는 문항 {{n}}개, 만점 {{total}}점.",
+      "gradeDraft": "「{{board}}」 보드의 「{{title}}」 응답 {{n}}명을 채점합니다(초안, 확정은 하지 않음):",
+      "responseSubmit": "「{{board}}」 보드의 활동 「{{title}}」에 내 응답을 냅니다.",
+      "evalSave": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
+      "formRename": "양식 「{{title}}」의 이름을 「{{name}}」(으)로 바꿉니다. 본문·권한은 그대로입니다.",
+      "formCopy": "양식 「{{title}}」을(를) 하나만 복사해 「{{name}}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.",
+      "formArchive": "양식 「{{title}}」을(를) 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.",
+      "formRestore": "보관된 양식 「{{title}}」을(를) 다시 목록으로 복원합니다.",
+      "dmOne": "{{who}}에게 1:1 메시지를 보냅니다.",
+      "dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다."
+    },
+    "link": {
+      "open": "「{{name}}」 열기",
+      "openPlain": "열기",
+      "openSyllabus": "「{{name}}」 강의계획서 열기",
+      "openEvaluation": "「{{name}}」 평가 열기",
+      "openStudentRecord": "학생 기록 「{{name}}」 열기",
+      "openRecordItem": "「{{name}}」 기록 항목 열기",
+      "recordTab": "학교 관리 「기록」 탭",
+      "goalsTab": "학교 관리 「목표」 탭",
+      "linksTab": "학교 관리 「링크」 탭",
+      "usersTab": "학교 관리 「사용자」 탭",
+      "seasonsTab": "학교 관리 「학기」 탭",
+      "dashboardTab": "학교 관리 「대시보드」 탭",
+      "aiTab": "학교 관리 「AI」 탭",
+      "library": "Alter 라이브러리",
+      "memory": "설정 › Alter › 기억 열기"
+    },
+    "word": {
+      "kind": {
+        "quiz": "퀴즈",
+        "survey": "설문",
+        "application": "신청",
+        "checklist": "체크리스트",
+        "assessment": "평가 활동",
+        "general": "활동"
+      },
+      "qtype": {
+        "radio": "객관식",
+        "select": "객관식",
+        "multiSelect": "여러 개 고름",
+        "checkbox": "체크",
+        "text": "단답",
+        "textarea": "서술형",
+        "number": "숫자",
+        "date": "날짜",
+        "time": "시간",
+        "rating": "별점",
+        "scale": "척도",
+        "file": "파일",
+        "link": "링크"
+      },
+      "required": "·필수",
+      "optional": "·선택",
+      "publishNow": "바로 공개",
+      "privateDraft": "비공개 초안",
+      "view": {
+        "table": "표",
+        "blog": "글 목록"
+      },
+      "on": "켬",
+      "off": "끔"
+    },
+    "part": {
+      "newTitle": "제목을 「{{value}}」(으)로",
+      "newDescription": "설명을 「{{value}}」(으)로",
+      "descriptionCleared": "설명을 비움",
+      "questionRemoved": "{{n}}번 「{{label}}」 지움",
+      "questionRemovedLost": "{{n}}번 「{{label}}」 지움(이 문항에 받은 응답 {{lost}}개도 함께 지워집니다)",
+      "reordered": "문항 순서를 {{order}} 순으로",
+      "questionsAdded": "문항 {{n}}개 더함({{list}})",
+      "answers": "{{list}}.",
+      "quoted": "「{{text}}」"
     }
   },
   "original": {

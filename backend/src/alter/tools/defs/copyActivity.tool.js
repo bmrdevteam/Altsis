@@ -7,6 +7,7 @@
  * 카드는 그것을 먼저 말한다.
  */
 
+import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -72,11 +73,10 @@ const copyActivity = defineTool({
     const { form, board } = picked.row;
     const name = copyNameOf(ctx, data, form.title);
     const copyTitle = name || (await defaultNameFor(ctx.user, "copy", { title: form.title }));
-    const shown = form.isDraft
-      ? "비공개로 만들어집니다."
-      : "원본이 공개라 복사본도 바로 공개되어 구성원에게 보입니다.";
+    // 글자는 전과 같다. 조각마다 종류를 붙여 다른 언어 화면이 그 언어로 그린다(core/say.js).
+    const head = sayAs(`「${board?.name || "보드"}」 보드의 ${quoteWith(form.title, "을/를")} ${quoteWith(copyTitle, "으로/로")} 복제합니다.`, "say.summary.activityCopy", { board: board?.name || "보드", title: form.title, copy: copyTitle });
     return {
-      summary: `「${board?.name || "보드"}」 보드의 ${quoteWith(form.title, "을/를")} ${quoteWith(copyTitle, "으로/로")} 복제합니다. 문항·채점 방식·설정은 그대로이고 응답은 옮기지 않습니다. 복사본은 ${shown}`,
+      summary: sayJoin([head.text, say("say.note.activityCopyKeeps").text, say(form.isDraft ? "say.note.copyPrivate" : "say.note.copyPublic").text], " "),
       input: { activity: String(form._id), ...(name ? { name } : {}) },
       pin: formStamp(form),
     };
@@ -101,7 +101,7 @@ const copyActivity = defineTool({
     const boardId = copy.board || row.form.board || row.board?._id;
     return {
       summary: `${quoteWith(title, "을/를")} 만들었습니다(${copy.isDraft === false ? "공개" : "비공개"}).`,
-      links: copy._id ? [{ kind: "page", title: `「${title.slice(0, 30)}」 열기`, path: editPath(boardId, copy._id) }] : [],
+      links: copy._id ? [{ kind: "page", title: openTitle(title), path: editPath(boardId, copy._id) }] : [],
       // saved: 남은 단계(복사본 고치기)가 이 복사본 id로 이어 간다(#1423).
       ...(copy._id ? { expect: { id: String(copy._id) }, saved: { kind: "activity", id: String(copy._id) } } : {}),
       refresh: "boards",

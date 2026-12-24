@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "fs";
+import { join } from "path";
+import { listTools } from "../../tools/registry.js";
 import { runAlterAgent } from "../runAlterAgent.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts, OPEN_WORK } from "../turnTools.js";
 import { routeTurn, workDepsOf } from "../../routing/routeTurn.js";
@@ -220,4 +223,28 @@ describe("「문서함」은 보드 글이 아니다(#1159 37R ①)", () => {
 test("「목표 숫자를 5로」는 학기 준비(관리자 설정) 갈래를 연다(#2655)", () => {
   const route = routeTurn({ message: "내 목표에 새 항목 「기말고사 대비 복습」을 추가하고 목표 숫자를 5로 정해 줘.", pageContext: { pageType: "school-admin" } });
   expect(route.families).toContain("adminSetup");
+});
+
+describe("도구 이름 사전(owner:audit.tool)", () => {
+  test("정의 폴더 밖에서 만드는 도구(open_work)도 도구 이름 사전에 있다(#2728: 다시 연 대화의 생각 과정에 속 이름이 보였다)", () => {
+    // 생각 과정 줄은 도구 id로 사전을 찾는다. 사전에 없으면 영어 화면에 「open_work: done」처럼 속 이름이 보인다
+    // (화면은 그래도 없는 id를 일반 이름으로 그린다 — frontend alterUi/stepView.ts).
+    const dict = (lng) => JSON.parse(readFileSync(join(process.cwd(), `../frontend/src/i18n/locales/${lng}/owner.json`), "utf8")).audit.tool;
+    const walk = (dir) =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? (["__tests__", "eval", "defs"].includes(entry.name) ? [] : walk(join(dir, entry.name))) : entry.name.endsWith(".js") ? [join(dir, entry.name)] : []
+      );
+    // defineTool을 부르는 곳은 정의 폴더와 open_work뿐이다. 새로 생기면 아래 목록과 사전에 더한다.
+    const makers = walk(join(process.cwd(), "src/alter")).filter((file) => /\bdefineTool\(\{/.test(readFileSync(file, "utf8")));
+    expect(makers.map((file) => file.split("/src/alter/")[1]).sort()).toEqual(["agent/turnTools.js"]);
+    const source = readFileSync(join(process.cwd(), "src/alter/agent/turnTools.js"), "utf8");
+    const label = /name: OPEN_WORK,[\s\S]{0,80}?label: "([^"]+)"/.exec(source)?.[1];
+    expect(label).toBeTruthy();
+    expect(dict("ko")[OPEN_WORK]).toBe(label);
+    expect(typeof dict("en")[OPEN_WORK]).toBe("string");
+    for (const tool of [...listTools().map((one) => one.name), OPEN_WORK]) {
+      expect([tool, typeof dict("en")[tool]]).toEqual([tool, "string"]);
+      expect([tool, /[가-힣]/.test(dict("en")[tool])]).toEqual([tool, false]);
+    }
+  });
 });

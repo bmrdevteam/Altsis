@@ -45,6 +45,18 @@ const PLAN_TIMEOUT_MS = 8000;
  * (2026-12-21 측정 skill-agent: 붙여 넣은 공지·양식 요청 3건이 계획없음(SCHEMA)). 앞 80자로도 askedByUser는 사용자 말을 찾는다.
  */
 const clipped = (min, max) => z.string().trim().min(min).transform((value) => value.slice(0, max));
+/**
+ * 화면에 보이는 줄(할 일·자리·자료)은 조용히 자르지 않는다: 넘치면 낱말 사이에서 끊고 줄임표를 붙인다(#2728 「… 30 approva」).
+ * 줄임표까지 max자 안이다. 끊을 빈칸이 앞쪽 절반 안에만 있으면(한 낱말이 긴 글) 글자 수로 끊는다.
+ */
+export const clipShown = (value, max) => {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const head = text.slice(0, max - 1);
+  const space = text[max - 1] === " " ? head.length : head.lastIndexOf(" "); // 낱말이 딱 끝난 자리면 그대로
+  return `${(space >= max / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+};
+const shownLine = (max) => z.string().trim().transform((value) => clipShown(value, max));
 
 const planSchema = z
   .object({
@@ -57,9 +69,9 @@ const planSchema = z
       .max(MAX_STEPS), // 빈 배열: 계획 없이 되묻는다(#2671)
     reads: z.array(z.string().trim().min(1).max(64)).max(MAX_READS).default([]),
     // 계획 카드 세 줄(시안 「에이전트 계획」): 할 일·자리·자료. 없으면 단계로 채우거나 그 줄을 뺀다.
-    task: clipped(0, 40).optional(),
-    place: clipped(0, 40).optional(),
-    sources: clipped(0, 40).optional(),
+    task: shownLine(40).optional(),
+    place: shownLine(40).optional(),
+    sources: shownLine(40).optional(),
   })
   .strict();
 
@@ -176,7 +188,7 @@ export const makePlan = async ({ message, history, pageContext, tools, complete,
 /** 계획 카드의 줄(시안 「에이전트 계획」: 할 일·자리·자료). 할 일이 없으면 단계를 잇고, 자리·자료는 있을 때만. 화면이 질문 글 대신 이 줄을 보인다. */
 export const planRows = (plan) => {
   const mask = (value) => maskSensitiveText(String(value || "")).text.trim();
-  const task = mask(plan.task) || plan.steps.map((step) => mask(step.purpose)).join(", ").slice(0, 60);
+  const task = mask(plan.task) || clipShown(plan.steps.map((step) => mask(step.purpose)).join(", "), 60);
   const place = mask(plan.place);
   const sources = mask(plan.sources);
   return { task, ...(place ? { place } : {}), ...(sources ? { sources } : {}) };

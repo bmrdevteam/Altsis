@@ -1,3 +1,4 @@
+import { saidOf } from "../../core/say.js";
 import decideApprovals from "../defs/decideApprovals.tool.js";
 
 const user = { _id: "u1", academyId: "acad", userId: "t1", userName: "김선생" };
@@ -67,6 +68,10 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
     const items = [item(1), item(2, { formId: "f2", formTitle: "방과후 신청", rowId: "r9" })];
     const plan = await decideApprovals.propose(ctx(items, { pageContext: { formId: "f2" } }), { decision: "approve", all: true });
     expect(plan.summary).toMatch(/^결재 1건을 승인합니다: 「방과후 신청」 담임 단계 홍길동02\./);
+    // 요약 글자는 그대로이고, 다른 언어 화면용 조각(틀 문장 + 알림 사실)이 다 붙는다(목록 값은 낱말 없이)
+    expect(saidOf(plan.summary).more).toBeUndefined();
+    expect(saidOf(plan.summary).parts[0]).toEqual({ key: "say.summary.approvalsApprove", params: { n: 1, list: "“방과후 신청” (담임) 홍길동02" } });
+    expect(saidOf(plan.summary).parts[1].key).toMatch(/^say\.note\.approvalNotify/);
   });
 
   test("누르면 활동별로 화면의 일괄 결재를 부르고, 그사이 목록이 바뀌면 멈춘다", async () => {

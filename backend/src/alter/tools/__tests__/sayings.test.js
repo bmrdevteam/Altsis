@@ -8,7 +8,14 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SAYINGS } from "../../core/sayings.js";
-import { cleanSay, cleanSayList, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith } from "../../core/say.js";
+import { cleanSay, cleanSayList, openTitle, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith, sayWord } from "../../core/say.js";
+import { appLinks } from "../lib/commitAccess.js";
+import { normalizeAlterGuideLinks } from "../../../services/alterGuideLinks.js";
+import { activityBody, activityCardTable } from "../lib/activitySpec.js";
+import { createCard, editCard } from "../lib/boardSettings.js";
+import { activityEditSummary } from "../lib/activityEdit.js";
+import { gradingSummary } from "../lib/gradingPlan.js";
+import { sayParts } from "../../core/say.js";
 import { clashLine, NO_CLASH, similarLine } from "../lib/timeClash.js";
 import { withBatchClashes } from "../lib/batchClash.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
@@ -205,5 +212,106 @@ describe("say: 글은 그대로, 종류와 값은 옆에", () => {
     // 화면용 정보가 없으면 예전과 같은 모양이다
     expect(thinkingField(["가", "나"])).toEqual({ thinking: ["가", "나"] });
     expect(thinkingField([])).toEqual({});
+  });
+});
+
+describe("값 자리의 고정 낱말과 바로가기 이름(#2728)", () => {
+  test("`이름Say` 값은 그 낱말의 틀을 끼우고, 낱말은 글로 알아보지 않는다(사용자 글과 같을 수 있다)", () => {
+    const line = say("say.value.question", { typeSay: "say.word.qtype.text", needSay: "say.word.required", label: "이름" });
+    expect(line.text).toBe("[단답·필수] 이름");
+    expect(line.i18n).toEqual({ key: "say.value.question", params: { typeSay: "say.word.qtype.text", needSay: "say.word.required", label: "이름" } });
+    expect(sayWord("say.word.on")).toEqual({ text: "켬", i18n: { key: "say.word.on", params: {} } });
+    expect(saidOf("켬")).toBeUndefined();
+    expect(saidOf("활동")).toBeUndefined();
+    expect(() => sayWord("say.value.none")).toThrow();
+  });
+
+  test("바로가기 이름은 글자가 그대로이고, 화면에 보내는 목록에만 종류가 붙는다", () => {
+    expect(openTitle("소풍 안내")).toBe("「소풍 안내」 열기");
+    expect(openTitle("가".repeat(40))).toBe(`「${"가".repeat(30)}」 열기`);
+    expect(openTitle("국어", "openSyllabus")).toBe("「국어」 강의계획서 열기");
+    const link = { kind: "page", title: openTitle("소풍 안내"), path: "/boards/b1/posts/p1" };
+    const said = { key: "say.link.open", params: { name: "소풍 안내" } };
+    expect(appLinks([link])).toEqual([{ ...link, i18n: said }]);
+    expect(normalizeAlterGuideLinks([link], { screen: true })).toEqual([{ ...link, i18n: said }]);
+    // 도구 결과(Alter가 읽는 글)에 쓰는 기본 모양은 달라지지 않는다
+    expect(normalizeAlterGuideLinks([link])).toEqual([link]);
+    // 저장할 때(다시 다듬을 때) 붙어 온 종류는 지킨다. 사용자 글 이름(양식 제목)은 종류가 없다
+    expect(normalizeAlterGuideLinks([{ ...link, i18n: said }])).toEqual([{ ...link, i18n: said }]);
+    expect(appLinks([{ kind: "page", title: "가정통신문 양식", path: "/admin/forms/f1" }])).toEqual([{ kind: "page", title: "가정통신문 양식", path: "/admin/forms/f1" }]);
+    expect(appLinks([{ kind: "page", title: "학교 관리 「학기」 탭", path: "/admin/schools/s1" }])[0].i18n).toEqual({ key: "say.link.seasonsTab", params: {} });
+  });
+
+  test("활동 만들기 카드: 글자는 그대로이고 종류·공개 상태·문항 줄에 종류와 값이 붙는다", () => {
+    const spec = { title: "독서 퀴즈", kind: "quiz", closeAt: "2026-12-30 18:00", questions: [{ label: "주인공은?", type: "radio", options: ["철수", "영희"], answer: "철수", required: true }, { label: "느낀 점", type: "textarea" }] };
+    const body = activityBody(spec);
+    const card = activityCardTable({ boardName: "1학년 국어", spec, body, publish: false });
+    const row = (label) => card.fields.find((field) => field.label === label);
+    expect(row("종류")).toEqual({ label: "종류", value: "퀴즈", i18n: { value: { key: "say.word.kind.quiz", params: {} } } });
+    expect(row("제목")).toEqual({ label: "제목", value: "독서 퀴즈" });
+    expect(row("공개·기간").value).toMatch(/^비공개 초안 · 시작 지정 안 함 · 마감 2026/);
+    expect(row("공개·기간").i18n.value).toEqual({ key: "say.value.periodClose", params: { stateSay: "say.word.privateDraft", to: body.settings.closeAt } });
+    expect(row("문항 1").value).toMatch(/^\[객관식·필수\] 주인공은\? · 보기: 철수 \/ 영희 · 정답: /);
+    expect(row("문항 1").i18n.label).toEqual({ key: "say.label.questionN", params: { n: 1 } });
+    expect(row("문항 1").i18n.value.key).toBe("say.value.questionOptionsAnswer");
+    expect(row("문항 1").i18n.value.params).toMatchObject({ typeSay: "say.word.qtype.radio", needSay: "say.word.required", label: "주인공은?", options: "철수 / 영희" });
+    expect(row("문항 2")).toEqual({ label: "문항 2", value: "[서술형] 느낀 점", i18n: { label: { key: "say.label.questionN", params: { n: 2 } }, value: { key: "say.value.question", params: { typeSay: "say.word.qtype.textarea", need: "", label: "느낀 점" } } } });
+  });
+
+  test("보드 만들기·고치기 카드: 시스템 값에는 종류가 붙고 사용자 글(이름·설명)은 그대로다", () => {
+    expect(createCard({ name: "학급 소식", description: "우리 반 이야기", view: "blog" }, true).fields).toEqual([
+      { label: "보드 이름", value: "학급 소식" },
+      { label: "설명", value: "우리 반 이야기" },
+      { label: "기간", value: "이번 학기만", i18n: { value: { key: "say.value.thisSeasonOnly", params: {} } } },
+      { label: "보기", value: "글 목록", i18n: { value: { key: "say.word.view.blog", params: {} } } },
+      { label: "볼 수 있는 사람", value: "구성원을 넣기 전까지 나와 학교 관리자(비공개)", i18n: { value: { key: "say.value.boardPrivate", params: {} } } },
+    ]);
+    expect(createCard({ name: "자료실" }, false).fields.map((field) => field.value)).toEqual(["자료실", "학기 구분 없음", "표", "구성원을 넣기 전까지 나와 학교 관리자(비공개)"]);
+    expect(editCard({ name: "자료실", contentViewMode: "table" }, { description: "" }, [{ label: "보드 채팅", on: false }]).fields).toEqual([
+      { label: "보드", value: "자료실" },
+      { label: "새 설명", value: "(비움)", i18n: { value: { key: "say.value.emptied", params: {} } } },
+      { label: "보드 채팅", value: "끔", i18n: { value: { key: "say.word.off", params: {} } } },
+    ]);
+  });
+});
+
+describe("요약의 조각 목록(sayParts): 글은 도구가 만들고 조각만 붙인다", () => {
+  test("옮길 틀이 없는 조각·값이 긴 조각이 있으면 more로 표시해 화면이 원문을 펼쳐 보인다", () => {
+    const text = sayParts("가를 나로 바꿉니다: 다, 라.", [["say.part.descriptionCleared"], null]);
+    expect(text).toBe("가를 나로 바꿉니다: 다, 라.");
+    expect(saidOf(text)).toEqual({ parts: [{ key: "say.part.descriptionCleared", params: {} }], more: true });
+    sayParts("긴 값", [["say.part.newTitle", { value: "가".repeat(201) }]]);
+    expect(saidOf("긴 값")).toBeUndefined();
+    expect(() => sayParts("없는 열쇠", [["say.part.nope"]])).toThrow();
+    // say·sayAs도 값이 한도보다 길면 종류를 싣지 않는다(잘린 값으로 그리지 않는다)
+    expect(say("say.note.rejectReason", { reason: "가".repeat(201) }).i18n).toBeUndefined();
+  });
+
+  test("활동 고치기 요약: 글자는 그대로이고 틀이 있는 조각은 모두 붙는다", () => {
+    const plan = { title: "새 제목", description: "", changed: [], removed: [{ id: "q2", number: 2, label: "둘째" }], added: [{ number: 3, label: "셋째" }], fields: null };
+    const summary = activityEditSummary({ boardName: "1학년 국어", form: { title: "독서 퀴즈", isDraft: false }, plan, lostAnswers: { q2: 4 } });
+    expect(summary).toBe("「1학년 국어」 보드의 「독서 퀴즈」를 고칩니다: 제목을 「새 제목」으로, 설명을 비움, 2번 「둘째」 지움(이 문항에 받은 응답 4개도 함께 지워집니다), 문항 1개 더함(3번 「셋째」). 공개 중인 활동이라 저장하면 응답자에게 바로 보입니다.");
+    expect(saidOf(summary)).toEqual({
+      parts: [
+        { key: "say.summary.activityEdit", params: { board: "1학년 국어", title: "독서 퀴즈" } },
+        { key: "say.part.newTitle", params: { value: "새 제목" } },
+        { key: "say.part.descriptionCleared", params: {} },
+        { key: "say.part.questionRemovedLost", params: { n: 2, label: "둘째", lost: 4 } },
+        { key: "say.part.questionsAdded", params: { n: 1, list: "3 “셋째”" } },
+        { key: "say.note.editPublic", params: {} },
+      ],
+    });
+    // 문항을 바꾸는 조각은 틀이 없다 — 원문을 펼쳐 보인다(감추지 않는다)
+    const changed = activityEditSummary({ boardName: "보드", form: { title: "활동", isDraft: true }, plan: { changed: [{ number: 1, label: "첫째", what: "보기를" }], removed: [], added: [] } });
+    expect(saidOf(changed).more).toBe(true);
+  });
+
+  test("채점 방식 요약: 틀 문장과 사실 조각이 붙고, 문항별 줄이 있으면 원문을 펼쳐 볼 수 있다", () => {
+    const none = gradingSummary({ boardName: "보드", form: { title: "퀴즈" }, plan: { mode: "none" } });
+    expect(saidOf(none)).toEqual({ parts: [{ key: "say.summary.gradingNone", params: { board: "보드", title: "퀴즈" } }] });
+    const quiz = gradingSummary({ boardName: "보드", form: { title: "퀴즈" }, plan: { mode: "quiz", count: 2, total: 10, manual: 1, lines: ["1번 …"] }, responses: 3 });
+    expect(quiz.split("\n")[0]).toBe("「보드」 보드의 「퀴즈」를 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 2개, 총 10점.");
+    expect(saidOf(quiz).more).toBe(true);
+    expect(saidOf(quiz).parts.map((part) => part.key)).toEqual(["say.summary.gradingQuiz", "say.note.gradingManualLeft", "say.note.gradingExistingQuiz"]);
   });
 });

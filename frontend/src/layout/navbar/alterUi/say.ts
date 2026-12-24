@@ -48,7 +48,14 @@ const oneText = (say: TSay): string => {
   if (!key || !i18n.exists(key)) return "";
   const params = (say?.params && typeof say.params === "object" ? say.params : {}) as Record<string, string | number>;
   const tool = typeof params.tool === "string" ? params.tool : "";
-  return i18n.t(key as "alter:say.title.batch", { ...shownParams(params), ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
+  // 값 가운데 「이름Say」는 고정 낱말의 열쇠다(서버 core/say.js): 「이름」 자리에 이 화면 언어의 낱말을 끼운다. 사전에 없는 낱말이면 옮기지 못한 글이다.
+  const wordParams: Record<string, string> = {};
+  for (const [name, value] of Object.entries(params)) {
+    if (!name.endsWith("Say") || typeof value !== "string") continue;
+    if (!i18n.exists(`alter:${value}`)) return "";
+    wordParams[name.slice(0, -3)] = i18n.t(`alter:${value}` as "alter:say.title.batch");
+  }
+  return i18n.t(key as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
 };
 
 /** 조각 목록(서버 sayJoin)의 조각들. 조각이 아니면 그 하나. */

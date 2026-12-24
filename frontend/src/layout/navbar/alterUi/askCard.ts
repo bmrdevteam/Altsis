@@ -1,7 +1,9 @@
 import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
-import { KIND_LABEL, type TAiTaskKind } from "./aiTask";
-import { koreanScreen, sayText, type TSay } from "./say";
+import { AI_TASK_NAME, aiTaskName, KIND_LABEL, type TAiTaskKind } from "./aiTask";
+import { skillDisplayName } from "./draftLabels";
+import { hasHangul, koreanScreen, sayText, type TSay } from "./say";
+import words from "./serverWords.json";
 
 /** 에이전트가 되묻는 선택지 카드(ask_user). 대화 안에 문장 + 작은 선택지로 보인다. */
 export type TAlterAskCard = {
@@ -42,8 +44,47 @@ const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
   return { plan: { task, ...(place ? { place } : {}), ...(sources ? { sources } : {}) } };
 };
 
+type TAskOption = TAlterAskCard["options"][number];
+type TAskWord = keyof typeof words.askWord;
+const isAskWord = (text: string): text is TAskWord => Object.prototype.hasOwnProperty.call(words.askWord, text);
+const askWord = (text: TAskWord) => i18n.t(`alter:askWord.${words.askWord[text]}` as "alter:askWord.planGo");
+/**
+ * 시스템(코드)이 만든 카드인가: 계획 카드(서버 agent/agentPlan.js `plan-`)와 챗봇의 모드 넘김 카드(routes/alterTurnSkill.js `handoff-`).
+ * 이 카드의 물음과 단추 글은 서버의 고정 글이고 **다음 요청을 읽는 표시**이기도 하다 — 보내고 기록하는 값은 그 글자 그대로 두고,
+ * 다른 언어 화면은 보이는 이름만 대응표(serverWords.json의 askWord)로 바꾼다. Alter가 지은 카드의 글은 건드리지 않는다.
+ */
+const systemAsk = (card: Pick<TAlterAskCard, "id"> | null | undefined) => /^(plan|handoff)-/.test(String(card?.id || ""));
+/** 시스템 카드의 물음: 고정 글로 시작하면 그 글만 화면 언어로(뒤의 단계 글은 Alter가 지은 글이라 그대로). 아니면 빈 글자. */
+const systemQuestion = (card: Pick<TAlterAskCard, "id" | "question">): string => {
+  if (!systemAsk(card)) return "";
+  const head = Object.keys(words.askWord).find((word) => card.question === word || card.question.startsWith(`${word} `) || card.question.startsWith(`${word}\n`));
+  return head && isAskWord(head) ? `${askWord(head)}${card.question.slice(head.length)}` : "";
+};
+
 /** 카드의 질문·사실 줄. 한국어 화면과 Alter가 지은 카드는 글 그대로, 시스템이 만든 카드는 다른 언어 화면에서 그 종류의 글로. */
-export const askQuestionText = (card: Pick<TAlterAskCard, "question" | "i18n">) => (koreanScreen() ? card.question : sayText(card.i18n?.question) || card.question);
+export const askQuestionText = (card: Pick<TAlterAskCard, "id" | "question" | "i18n">) =>
+  koreanScreen() ? card.question : sayText(card.i18n?.question) || systemQuestion(card) || card.question;
+/**
+ * 보기 단추에 보일 이름. **누르면 보내는 값은 option.label 그대로다**(서버가 그 글자로 다음 요청을 읽는다).
+ * 한국어 화면은 서버 글 그대로. 다른 언어 화면은 스킬 칩 보기면 그 스킬 이름, 시스템 카드의 고정 단추면 사전 글.
+ */
+export const askOptionName = (card: Pick<TAlterAskCard, "id">, option: TAskOption): string => {
+  if (koreanScreen()) return option.label;
+  const skill = option.skill ? skillDisplayName(option.skill) : "";
+  if (skill && skill !== option.skill && !hasHangul(skill)) return skill;
+  return systemAsk(card) && isAskWord(option.label) ? askWord(option.label) : option.label;
+};
+/**
+ * 카드의 단추를 눌러 생긴 내 말풍선에 보일 글. 대화와 Alter에 가는 기록에는 누른 값(한국어) 그대로 남고, 그릴 때만 바꾼다.
+ * before는 바로 앞 답의 카드. 직접 쓴 말이나 Alter가 지은 카드의 보기는 그대로다.
+ */
+export const askAnswerShown = (content: string, before: TAlterAskCard | null | undefined): string => {
+  if (koreanScreen() || !before) return content;
+  const said = content.trim();
+  if (said === AI_TASK_NAME && before.aiTask) return aiTaskName();
+  const option = systemAsk(before) ? before.options.find((one) => one.label === said) : undefined;
+  return option ? askOptionName(before, option) : content;
+};
 export const askFactsText = (card: Pick<TAlterAskCard, "facts" | "i18n">) => (koreanScreen() ? card.facts || "" : sayText(card.i18n?.facts) || card.facts || "");
 
 /** 서버가 준 값을 카드 모양으로 확인한다. 모양이 틀리면 카드를 보이지 않는다. */

@@ -1,6 +1,7 @@
 /**
  * 수업 승인·승인 취소(#1159 P0-4): 내가 담당 교사인 수업만, 내 칸만, 화면과 같은 컨트롤러(syllabuses.confirm·cancelConfirm)로.
  */
+import { saidOf } from "../../core/say.js";
 import tool from "../defs/confirmCourse.tool.js";
 
 const me = { _id: "t1", academyId: "acad", userName: "김교사", auth: "member", schools: [{ school: "s1", schoolAuth: "member" }] };
@@ -50,6 +51,8 @@ describe("confirm_course(#1159 P0-4)", () => {
     ]);
     expect(card.card.note).toContain("「수업 승인」 알림");
     expect(card.card.note).toContain("1개 수업은 담당 교사가 모두 승인해 확정");
+    // 주석 글자는 그대로이고 조각마다 종류가 붙는다(다른 언어 화면용)
+    expect(saidOf(card.card.note).parts.slice(0, 2)).toEqual([{ key: "say.note.confirmNotifies", params: {} }, { key: "say.note.confirmLocks", params: { n: 1 } }]);
     const done = await tool.commit(c, card.input, { pin: card.pin });
     expect(calls).toEqual([
       ["confirm", "t1", "c1"],
