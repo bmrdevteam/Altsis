@@ -14,6 +14,8 @@ import {
   unexplainedKorean,
 } from "./i18n.mjs";
 import { textWidthEm, widerInEnglish } from "./i18nWidth.mjs";
+// 영어 사전 채우기(i18n-fill.mjs)의 시험도 이 파일과 함께 돈다 — pr-checks에 줄을 더하지 않으려고 여기서 불러온다.
+import "./i18nFill.test.mjs";
 
 test("사전을 한 줄 키로 편다", () => {
   assert.deepEqual(flattenKeys({ a: { b: "가", c: { d: "나" } }, e: "다" }), {
