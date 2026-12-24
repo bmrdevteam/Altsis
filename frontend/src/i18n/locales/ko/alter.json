@@ -1680,6 +1680,7 @@
       "openEvaluation": "「{{name}}」 평가 열기",
       "openStudentRecord": "학생 기록 「{{name}}」 열기",
       "openRecordItem": "「{{name}}」 기록 항목 열기",
+      "openResponses": "「{{name}}」 응답 보기",
       "recordTab": "학교 관리 「기록」 탭",
       "goalsTab": "학교 관리 「목표」 탭",
       "linksTab": "학교 관리 「링크」 탭",

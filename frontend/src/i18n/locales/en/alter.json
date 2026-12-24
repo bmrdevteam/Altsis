@@ -1355,7 +1355,7 @@
       "noScreen": "No screen info"
     },
     "result": {
-      "saved": "{{title}}: saved.",
+      "saved": "{{title}}: done.",
       "itemFailed": "{{title}}: couldn't save.",
       "failed": "Couldn't save.",
       "postEdited": "Updated the post “{{title}}”.",
@@ -1680,6 +1680,7 @@
       "openEvaluation": "Open evaluations for “{{name}}”",
       "openStudentRecord": "Open student record “{{name}}”",
       "openRecordItem": "Open record item “{{name}}”",
+      "openResponses": "View responses for “{{name}}”",
       "recordTab": "School admin “Records” tab",
       "goalsTab": "School admin “Goals” tab",
       "linksTab": "School admin “Links” tab",

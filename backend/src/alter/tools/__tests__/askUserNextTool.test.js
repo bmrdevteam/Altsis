@@ -62,3 +62,15 @@ describe("ask_user 보기 하나", () => {
   });
 });
 
+
+describe("ask_user 한도를 넘은 글(#2754)", () => {
+  test("물음이 길면 자르지 않고 줄여 다시 쓰게 한다", async () => {
+    const out = await askUser.handler(turn("ask_user"), { question: "The grading tool shows no students left to grade, ".repeat(5), options: [{ label: "A" }, { label: "B" }] });
+    expect(out.ask).toBeUndefined();
+    expect(out.error).toContain("question 200자");
+  });
+  test("보기 설명이 길어도 카드를 만들지 않는다", async () => {
+    const out = await askUser.handler(turn("ask_user"), { question: "Which one?", options: [{ label: "A", description: "x".repeat(130) }, { label: "B" }] });
+    expect(out.error).toContain("description 120자");
+  });
+});
