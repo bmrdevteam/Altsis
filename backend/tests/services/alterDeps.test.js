@@ -28,6 +28,10 @@ const cruise = () =>
     );
   });
 
+// depcruise를 따로 띄워 저장소 전체를 훑는다(혼자 돌 때 약 3초). 워커 둘이 함께 돌면 jest 기본 5초를 넘길 수 있어
+// 이 파일만 넉넉히 준다(2026-12-24: 워커 둘로 바꾼 뒤 가끔 시간 초과로 떨어졌다).
+jest.setTimeout(60000);
+
 describe("alter dependency boundaries", () => {
   afterEach(async () => {
     await rm(probe, { force: true });
