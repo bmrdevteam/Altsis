@@ -3,7 +3,7 @@
  */
 
 import { addDays, eventSpan, spanLabel } from "./dayAgenda.js";
-import { seoulDateTime } from "./wallTime.js";
+import { wallDateTime } from "./wallTime.js";
 import { asksPrep, saidDaySpan, saysThisWeek } from "../../routing/rules/dayAsk.js";
 
 /** YYYY-MM-DD의 요일(0=일). 날짜만 셈하므로 시간대와 상관없다. */
@@ -97,7 +97,7 @@ export const saidSpanDays = (message, today) => {
  */
 export const viewSpan = (args = {}, today, message) => {
   const said = args.shifted ? null : saidSpanDays(message, today);
-  const from = said?.from || (args.date && seoulDateTime(args.date, "00:00") ? args.date : today);
+  const from = said?.from || (args.date && wallDateTime(args.date, "00:00") ? args.date : today);
   const days = said?.days || (Number.isInteger(args.days) ? Math.min(7, Math.max(1, args.days)) : 1);
   return { from, days, said };
 };

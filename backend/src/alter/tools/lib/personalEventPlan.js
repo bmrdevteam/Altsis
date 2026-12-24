@@ -4,7 +4,7 @@
  */
 
 import { eventAlertWords, planAlert } from "./eventAlerts.js";
-import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
+import { allDayDate, allDayLabel, allDayParts, wallDateTime, wallLabel, wallParts } from "./wallTime.js";
 import { isRecurring, planRepeat, repeatLabel } from "./eventRepeat.js";
 import { saidPieces, sayAs, sayParts } from "../../core/say.js";
 
@@ -24,8 +24,8 @@ export const eventLabel = (event, at) => {
     return first === last ? sayAs(`${first} 종일`, "say.value.allDay", { day: days.day }).text : sayAs(`${first} ~ ${last} 종일`, "say.value.allDayRange", days).text;
   }
   // 끝이 다른 날이면(여러 날·자정 넘김) 끝 날짜까지 적어 카드와 저장이 같게 보이게 한다.
-  const sameDay = seoulParts(start, at).date === seoulParts(end, at).date;
-  const text = `${seoulLabel(start, at)} ~ ${sameDay ? seoulParts(end, at).time : seoulLabel(end, at)}`;
+  const sameDay = wallParts(start, at).date === wallParts(end, at).date;
+  const text = `${wallLabel(start, at)} ~ ${sameDay ? wallParts(end, at).time : wallLabel(end, at)}`;
   return sayAs(text, sameDay ? "say.value.timeRange" : "say.value.atRange", { at: start.toISOString(), [sameDay ? "until" : "to"]: end.toISOString() }).text;
 };
 
@@ -60,7 +60,7 @@ export const planEventUpdate = (event, data, at) => {
   const wasAllDay = event.isAllDay === true;
   const oldStart = new Date(event.start);
   const oldEnd = new Date(event.end);
-  const date = data.date ?? (wasAllDay ? allDayParts(oldStart, at) : seoulParts(oldStart, at).date);
+  const date = data.date ?? (wasAllDay ? allDayParts(oldStart, at) : wallParts(oldStart, at).date);
   const allDay = data.allDay === true || (data.allDay === undefined && !data.startTime && !data.endTime && wasAllDay);
   let start;
   let end;
@@ -80,13 +80,13 @@ export const planEventUpdate = (event, data, at) => {
       end = new Date(start.getTime() + span);
     }
   } else {
-    const startTime = data.startTime ?? (wasAllDay ? null : seoulParts(oldStart, at).time);
+    const startTime = data.startTime ?? (wasAllDay ? null : wallParts(oldStart, at).time);
     if (!startTime) return { error: "INVALID_INPUT", summary: "시각이 있는 일정으로 바꾸려면 시작 시각이 필요합니다." };
-    start = seoulDateTime(date, startTime, at);
+    start = wallDateTime(date, startTime, at);
     if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     // 끝 시각을 주지 않으면 원래 길이를 지킨다. 여러 날·자정을 넘는 일정도 그대로 옮겨진다.
-    if (data.endDate !== undefined) end = seoulDateTime(data.endDate, data.endTime ?? (wasAllDay ? startTime : seoulParts(oldEnd, at).time), at);
-    else if (data.endTime) end = seoulDateTime(date, data.endTime, at);
+    if (data.endDate !== undefined) end = wallDateTime(data.endDate, data.endTime ?? (wasAllDay ? startTime : wallParts(oldEnd, at).time), at);
+    else if (data.endTime) end = wallDateTime(date, data.endTime, at);
     else if (!wasAllDay) end = new Date(start.getTime() + Math.max(0, oldEnd - oldStart));
     else end = new Date(start.getTime() + HOUR_MS);
     if (!end || end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };

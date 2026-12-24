@@ -1,7 +1,7 @@
 /**
  * 기간의 끝을 읽는 법과 시각을 보여 주는 법. 서버가 어느 시간대에서 돌든 결과가 같아야 한다.
  */
-import { RANGE_ERROR, seoulRangeEdge, seoulStamp } from "../wallTime.js";
+import { RANGE_ERROR, wallRangeEdge, wallStamp } from "../wallTime.js";
 
 const SERVER_ZONES = ["UTC", "Asia/Seoul", "America/Los_Angeles"];
 
@@ -17,7 +17,7 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (zone) => {
     else process.env.TZ = before;
   });
 
-  const iso = (value, edge) => seoulRangeEdge(value, edge)?.toISOString();
+  const iso = (value, edge) => wallRangeEdge(value, edge)?.toISOString();
 
   test("날짜만 오면 한국 시간 그날 0시부터 그날의 마지막 순간까지다", () => {
     expect(iso("2026-12-12", "start")).toBe("2026-12-11T15:00:00.000Z");
@@ -57,26 +57,26 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (zone) => {
       "2026-12-12T05:00:00.000Zzz",
       "9".repeat(41),
     ]) {
-      expect(seoulRangeEdge(value, "start")).toBeNull();
-      expect(seoulRangeEdge(value, "end")).toBeNull();
+      expect(wallRangeEdge(value, "start")).toBeNull();
+      expect(wallRangeEdge(value, "end")).toBeNull();
     }
   });
 
   test("저장된 시각은 한국 시간 글로, 종일 일정은 날짜만 보여 준다", () => {
-    expect(seoulStamp(new Date("2026-12-12T05:00:00Z"))).toBe("2026-12-12 14:00");
+    expect(wallStamp(new Date("2026-12-12T05:00:00Z"))).toBe("2026-12-12 14:00");
     // UTC로는 전날이지만 한국에서는 다음 날 아침이다.
-    expect(seoulStamp("2026-12-11T23:30:00.000Z")).toBe("2026-12-12 08:30");
-    expect(seoulStamp(new Date("2026-12-12T15:00:00Z"))).toBe("2026-12-13 00:00");
+    expect(wallStamp("2026-12-11T23:30:00.000Z")).toBe("2026-12-12 08:30");
+    expect(wallStamp(new Date("2026-12-12T15:00:00Z"))).toBe("2026-12-13 00:00");
     // 종일 일정은 그 날짜의 UTC 자정에 저장한다.
-    expect(seoulStamp(new Date("2026-12-12T00:00:00Z"), true)).toBe("2026-12-12");
+    expect(wallStamp(new Date("2026-12-12T00:00:00Z"), true)).toBe("2026-12-12");
   });
 
   test("값이 없거나 읽을 수 없으면 시각을 지어내지 않는다", () => {
-    expect(seoulStamp(null)).toBeUndefined();
-    expect(seoulStamp(undefined)).toBeUndefined();
-    expect(seoulStamp("")).toBeUndefined();
-    expect(seoulStamp("언젠가")).toBeUndefined();
-    expect(seoulStamp(null, true)).toBeUndefined();
+    expect(wallStamp(null)).toBeUndefined();
+    expect(wallStamp(undefined)).toBeUndefined();
+    expect(wallStamp("")).toBeUndefined();
+    expect(wallStamp("언젠가")).toBeUndefined();
+    expect(wallStamp(null, true)).toBeUndefined();
   });
 });
 

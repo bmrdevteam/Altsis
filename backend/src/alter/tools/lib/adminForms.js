@@ -11,7 +11,7 @@ import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
 import { canManageAdminForm } from "../../policy/formAdminAccess.js";
 import { count, withMustSay } from "../../core/counts.js";
-import { seoulLabel } from "./wallTime.js";
+import { wallLabel } from "./wallTime.js";
 
 export const ADMIN_FORM_TYPE_LABELS = { timetable: "시간표", syllabus: "강의계획서", print: "출력" };
 
@@ -86,7 +86,7 @@ export const adminFormElsewhere = async (ctx, name) => {
   const listed = forms.slice(0, LIST_MAX).map((f) => `「${f.title}」`);
   const rest = forms.length > listed.length ? ` 외 ${forms.length - listed.length}개` : "";
   // 「이 양식 저장하고 다시 열어줘」(#846 재검증): 저장 상태·마지막 저장 시각을 함께 준다. 화면의 저장 안 한 고침은 화면 「저장」 몫.
-  const saved = one?.savedAt ? ` 저장되어 있고 마지막 저장은 ${seoulLabel(new Date(one.savedAt), ctx)}입니다. 화면에서 아직 저장하지 않은 고침은 Alter가 저장하지 않으니 화면의 「저장」을 누르라고 알리고, 바로가기로 다시 열 수 있다고 하세요.` : "";
+  const saved = one?.savedAt ? ` 저장되어 있고 마지막 저장은 ${wallLabel(new Date(one.savedAt), ctx)}입니다. 화면에서 아직 저장하지 않은 고침은 Alter가 저장하지 않으니 화면의 「저장」을 누르라고 알리고, 바로가기로 다시 열 수 있다고 하세요.` : "";
   const what = one
     ? `${quoteWith(one.title, "은/는")} 보드 활동 아니라 관리자 양식(${ADMIN_FORM_TYPE_LABELS[one.type] || "양식"})입니다.${saved}`
     : `이름이 맞는 관리자 양식이 ${forms.length}개 있습니다(${listed.join(", ")}${rest}). 몇 개인지와 제목은 이 목록 그대로 답하세요.`;
@@ -188,7 +188,7 @@ export const screenAdminFormSaved = async (ctx) => {
   const path = adminFormPath(form.id);
   const pending = fields.저장전고침 ? " 다만 화면에 아직 저장하지 않은 고침이 있어, 그 고침은 화면의 「저장」을 눌러야 저장됩니다." : "";
   return {
-    line: `${quoteWith(form.title.slice(0, 60), "은/는")} 서버에 저장된 관리자 양식입니다. 마지막 저장 ${seoulLabel(new Date(form.savedAt), ctx)}. 다시 열기: ${path}.${pending}`,
+    line: `${quoteWith(form.title.slice(0, 60), "은/는")} 서버에 저장된 관리자 양식입니다. 마지막 저장 ${wallLabel(new Date(form.savedAt), ctx)}. 다시 열기: ${path}.${pending}`,
     links: isSafeAppPath(path) ? [{ kind: "page", title: form.title.slice(0, 40), path }] : [],
   };
 };

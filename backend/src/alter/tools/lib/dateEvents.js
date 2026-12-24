@@ -8,7 +8,7 @@
 import { logger } from "../../../log/logger.js";
 import { koDateLabel, kstToday, mentionedDates } from "../../core/koDates.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulDateTime, seoulStamp, zoneFrom, zoneOpt } from "./wallTime.js";
+import { wallDateTime, wallStamp, zoneFrom, zoneOpt } from "./wallTime.js";
 import { conn } from "../../../_database/mongodb/index.js";
 import { dayKey } from "../../core/time.js";
 
@@ -18,9 +18,9 @@ const SOON_DAYS = 7;
 /** UTC 자정 ms → "2026-12-14". */
 const stampOf = (t) => dayKey(t, "UTC");
 /** 날짜(UTC 자정 ms)에서 days일 뒤 날이 학교 시간대에서 시작하는 순간. */
-const dayStart = (t, days, at) => seoulDateTime(stampOf(t + days * DAY_MS), "00:00", at);
-const eventStartDay = (e, at) => (seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10);
-const eventEndDay = (e, at) => (seoulStamp(e?.end, e?.isAllDay === true, at) || "").slice(0, 10) || eventStartDay(e, at);
+const dayStart = (t, days, at) => wallDateTime(stampOf(t + days * DAY_MS), "00:00", at);
+const eventStartDay = (e, at) => (wallStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10);
+const eventEndDay = (e, at) => (wallStamp(e?.end, e?.isAllDay === true, at) || "").slice(0, 10) || eventStartDay(e, at);
 
 const shortDay = (stamp) => {
   const [, m, d] = String(stamp || "").slice(0, 10).split("-").map(Number);
@@ -30,8 +30,8 @@ const shortDay = (stamp) => {
 /** 행사 한 건: "2학기 기말고사(12월 16일~12월 18일)", 하루짜리 시각 행사는 "교직원 회의(15:30)". */
 export const eventPhrase = (event, at) => {
   const allDay = event?.isAllDay === true;
-  const start = seoulStamp(event?.start, allDay, at);
-  const end = seoulStamp(event?.end, allDay, at);
+  const start = wallStamp(event?.start, allDay, at);
+  const end = wallStamp(event?.end, allDay, at);
   const title = String(event?.title || "").trim().slice(0, 60);
   if (!title || !start) return "";
   const startDay = shortDay(start);
@@ -47,8 +47,8 @@ export const eventPhrase = (event, at) => {
  */
 export const firstWeekdayAfter = (event, at) => {
   const allDay = event?.isAllDay === true;
-  const start = seoulStamp(event?.start, allDay, at).slice(0, 10);
-  const end = seoulStamp(event?.end, allDay, at).slice(0, 10);
+  const start = wallStamp(event?.start, allDay, at).slice(0, 10);
+  const end = wallStamp(event?.end, allDay, at).slice(0, 10);
   if (!start || !end || end === start) return null;
   const [y, m, d] = end.split("-").map(Number);
   if (!y || !m || !d) return null;

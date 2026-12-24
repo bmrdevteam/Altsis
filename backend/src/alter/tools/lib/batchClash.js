@@ -7,7 +7,7 @@
  */
 
 import { NO_CLASH } from "./timeClash.js";
-import { seoulParts } from "./wallTime.js";
+import { wallParts } from "./wallTime.js";
 import { rememberJoined, saidOf, saidPartsWithout, sayAs } from "../../core/say.js";
 
 const SHOWN = 3;
@@ -39,7 +39,7 @@ export const batchClashLine = (spans = [], at = undefined) => {
   if (!spans.length) return "";
   const shown = spans.slice(0, SHOWN).map((span) => {
     const title = String(span.title || "일정").slice(0, 40);
-    return `「${title}」(${seoulParts(new Date(span.start), at).time}~${seoulParts(new Date(span.end), at).time})`;
+    return `「${title}」(${wallParts(new Date(span.start), at).time}~${wallParts(new Date(span.end), at).time})`;
   });
   const rest = spans.length > SHOWN ? ` 외 ${spans.length - SHOWN}건` : "";
   const text = ` 이 카드에 함께 담긴 일정과 시간이 겹칩니다: ${shown.join(", ")}${rest}.`;

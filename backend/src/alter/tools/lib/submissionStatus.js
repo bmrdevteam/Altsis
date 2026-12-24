@@ -16,7 +16,7 @@ import { clip, compact } from "./compact.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
-import { allDayDate, seoulStamp } from "./wallTime.js";
+import { allDayDate, wallStamp } from "./wallTime.js";
 import { koDateLabel } from "../../core/koDates.js";
 import { stated, withMustSay } from "../../core/counts.js";
 
@@ -77,7 +77,7 @@ export const dueFacts = (rows = []) =>
     .slice(0, 3);
 
 const dueParts = (closeAt, at) => {
-  const due = seoulStamp(closeAt, false, at);
+  const due = wallStamp(closeAt, false, at);
   return due ? { due, dueDay: koDateLabel(allDayDate(due.slice(0, 10)).getTime()) } : {};
 };
 

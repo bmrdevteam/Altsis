@@ -8,6 +8,7 @@ import { toPublicAlterError } from "../alter/core/errors.js";
 import { ANSWER_MAX, tooLongText } from "../alter/aiTask/answer.js";
 import { importLine } from "../alter/aiTask/request.js";
 import { logger } from "../log/logger.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 import { ownAssistantMessage, readAiTaskAnswer, recordAnswer } from "../services/alterAiTask.js";
 import { appendAlterTurnOrStartNew, withPreviewUrls } from "../services/alterConversations.js";
 
@@ -22,7 +23,7 @@ export const answer = async (req, res) => {
     if (text.length > ANSWER_MAX) return fail(res, 400, tooLongText(text.length));
     const found = await ownAssistantMessage(req.user.academyId, req.user, req.params.messageId);
     if (!found?.msg?.aiTask) return fail(res, 404, "이 대화에서 AI 작업 요청을 찾지 못했어요.");
-    const read = await readAiTaskAnswer({ academyId: req.user.academyId, user: req.user, task: found.msg.aiTask, text, image, schoolId: found.conv.school, partial: found.msg.aiTaskPartial, replay: found.msg.aiTaskReplay, conversationId: found.msg.conversation });
+    const read = await readAiTaskAnswer({ academyId: req.user.academyId, user: req.user, task: found.msg.aiTask, text, image, schoolId: found.conv.school, partial: found.msg.aiTaskPartial, replay: found.msg.aiTaskReplay, conversationId: found.msg.conversation, timeZone: await requestTimeZone(req) });
     if (read.error) return fail(res, 400, read.error);
     const { result } = read;
     const saved = await appendAlterTurnOrStartNew({

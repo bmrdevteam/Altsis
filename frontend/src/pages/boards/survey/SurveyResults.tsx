@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { todayKey } from "i18n/schoolTime";
-import { SURVEY_CSV } from "./surveyCsv";
+import { SURVEY_CSV, surveyCsvDate } from "./surveyCsv";
 import style from "./survey.module.scss";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -87,7 +87,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
 
       const rows = allResponses.map((r) => {
         const respondent = r.respondentName || SURVEY_CSV.anonymous;
-        const date = new Date(r.createdAt).toLocaleString("ko-KR"); // i18n-allow: ko-KR — CSV 파일 내용(머리글 SURVEY_CSV와 같이 화면 언어를 따르지 않는다)
+        const date = surveyCsvDate(r.createdAt);
         const answerCells = survey.questions.map((q) => {
           const a = r.answers.find((a) => a.questionId === q.id);
           if (!a) return "";

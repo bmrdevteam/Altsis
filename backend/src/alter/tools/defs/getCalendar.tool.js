@@ -9,7 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
-import { rangeError, readRangeLabel, seoulRangeEdge, seoulStamp, zoneOpt } from "../lib/wallTime.js";
+import { rangeError, readRangeLabel, wallRangeEdge, wallStamp, zoneOpt } from "../lib/wallTime.js";
 import { say } from "../../core/say.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,8 +20,8 @@ const REPEAT_LABEL = { daily: "매일", weekly: "매주", monthly: "매달" };
 const project = (at) => (event) =>
   compact({
     title: clip(event?.title, 80),
-    start: seoulStamp(event?.start, event?.isAllDay === true, at),
-    end: seoulStamp(event?.end, event?.isAllDay === true, at),
+    start: wallStamp(event?.start, event?.isAllDay === true, at),
+    end: wallStamp(event?.end, event?.isAllDay === true, at),
     allDay: event?.isAllDay === true ? true : undefined,
     // 되풀이 일정(매일 묵상, 매주 예배)인지 알려 준다. 모르면 모델이 일과와 행사를 한데 늘어놓는다(2026-12-11 측정).
     repeats: REPEAT_LABEL[event?.recurrence?.type],
@@ -83,8 +83,8 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const start = seoulRangeEdge(rawArgs.start, "start", ctx);
-    const end = seoulRangeEdge(rawArgs.end, "end", ctx);
+    const start = wallRangeEdge(rawArgs.start, "start", ctx);
+    const end = wallRangeEdge(rawArgs.end, "end", ctx);
     if (!start || !end || end < start) {
       return { summary: "날짜가 올바르지 않습니다.", error: rangeError(ctx), events: [] };
     }
