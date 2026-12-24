@@ -40,7 +40,7 @@ export default defineTool({
       // 학교가 부르는 이름("수행평가", "2학년 과학")을 안내의 말로 옮긴다. 안내는 모든 학교에 같은 말로 쓰여 있다.
       const school = guideQueryForSchool(query, ctx.season);
       // 답할 언어(agent/turnLanguage.js가 정해 ctx에 싣는다). 그 언어판이 있는 문서만 그 판으로 오고 나머지는 한국어판이다.
-      const locale = ctx.replyLanguage;
+      const locale = ctx.turnLanguage;
       const hits = loadGuide({
         query: school.query,
         auth: ctx.user?.auth,
