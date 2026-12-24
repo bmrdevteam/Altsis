@@ -9,6 +9,7 @@
  * 한 턴에 한 번만 돌려보내므로 기록이 없거나 읽지 못해도 막히지 않는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { contractFor, recordKeywords } from "../../core/docContracts.js";
 import { maskSensitiveText } from "../../core/safety.js";
 import { loadCourseEvaluations } from "./courseEvaluations.js";
@@ -115,5 +116,5 @@ export const classRecordFirst = async (ctx = {}, { title = "" } = {}) => {
       : []),
     "이 기록에 실제로 나온 대상·장소·사례·어려움을 수업 계획안의 도입 자료, 발문, 예상 답, 예시에 구체적으로 넣어 write_document를 다시 부르세요. 기록에 없는 관찰은 지어내지 말고, 학생 이름은 쓰지 않습니다.",
   ].join("\n");
-  return { summary, error: summary, redo: true, display: `지난 수업 기록 ${records.lines.length}건 읽음` };
+  return { summary, error: summary, redo: true, display: readLine(`지난 수업 기록 ${records.lines.length}건 읽음`, "read.classRecords", { n: records.lines.length }) };
 };

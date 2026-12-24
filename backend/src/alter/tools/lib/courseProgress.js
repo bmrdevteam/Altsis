@@ -11,6 +11,7 @@
  * 수업 교사가 올린 최근 글, 평가 표의 활동 기록(판단 칸 제외). 모두 반 단위 사실이고 학생 이름은 넣지 않는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { logger } from "../../../log/logger.js";
 import { conn } from "../../../_database/mongodb/index.js";
 import { AltForm, AltSheetRow, Board, Post, Syllabus } from "../../../models/index.js";
@@ -185,7 +186,7 @@ export const loadCourseProgressNote = async (ctx, message) => {
     const found = board.activities.length + board.posts.length;
     return {
       note,
-      step: `「${title}」 진도 확인: 계획서${plan ? " 있음" : " 없음"}, 최근 활동·글 ${found}개, 수업 기록 ${records.length}건`,
+      step: readLine(`「${title}」 진도 확인: 계획서${plan ? " 있음" : " 없음"}, 최근 활동·글 ${found}개, 수업 기록 ${records.length}건`, plan ? "think.progressPlan" : "think.progressNoPlan", { title, found, records: records.length }),
       records,
     };
   } catch (err) {

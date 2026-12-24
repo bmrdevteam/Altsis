@@ -4,6 +4,7 @@
  * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -138,13 +139,13 @@ export default defineTool({
           ? { mustSay: [count({ what: `${asked.title} 수강생`, n: asked.count })] }
           : studentCountView(found?.counts || [], termOf(ctx.season));
       return {
-        summary: `${reachNote}${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
+        summary: readLine(`${reachNote}${cut ? `학생 ${total}명${found?.partial ? " 이상" : ""} 중 ${students.length}명` : `학생 ${total}명`}${
           narrowed
             ? `. ‘${clipArg(rawArgs.course)}’에 맞는 수업 중 요청한 ${asked.title} 수강생만 보였습니다`
             : asked
               ? `. 요청한 ${asked.title} 수강생은 ${asked.count}명(relations에 그 수업이 있는 학생)`
               : ""
-        }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`,
+        }${view.table ? ". 학년별로 보일 때는 table을 그대로 옮기세요." : ""}`, cut ? "read.studentsOf" : "read.students", cut ? { total, n: students.length } : { n: total }),
         ...(view.table ? { table: view.table } : {}),
         ...withMustSay(view.mustSay),
         count: students.length,

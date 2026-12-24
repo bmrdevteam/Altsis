@@ -7,6 +7,7 @@
  * 묻는 것은 한 번뿐이다. 앞 답이 이 물음(FILING_ASK_TAIL)이면 다시 묻지 않고 「견본으로」라도 쓴다.
  * 바깥 AI(AI 작업 요청)는 자기 앱에서 직접 되묻게 하므로(alter/aiTask/kinds.js) 이 규칙을 싣지 않는다.
  */
+import { kindOf, kindsOf } from "../alter/core/sayLine.js";
 import crypto from "crypto";
 import { FILING_ASK_TAIL, FILING_SAMPLE_OPTION } from "../alter/tools/lib/filingAsk.js";
 import { lastAssistantText } from "../alter/agent/historyText.js";
@@ -78,7 +79,7 @@ export const askFirstReply = (items, formTitle = "") => {
     ask: {
       id: crypto.randomBytes(8).toString("hex"),
       question: text,
-      options: [{ label: FILING_SAMPLE_OPTION, description: "빈칸은 표시해 둡니다" }],
+      options: [{ label: FILING_SAMPLE_OPTION, description: "빈칸은 표시해 둡니다", ...kindsOf({ label: kindOf("read.ask.sample"), description: kindOf("read.ask.sampleDesc") }) }],
       multiple: false,
       allowText: true,
       decideForMe: false,

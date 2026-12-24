@@ -6,6 +6,7 @@
  * 그래서 "내 일정"은 이 도구 하나로 끝나게 한다.
  */
 
+import { shownAs } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
@@ -76,7 +77,8 @@ const countLine = (items) => {
   ]
     .filter(([, count]) => count > 0)
     .map(([label, count]) => `${label} ${count}`);
-  return items.length ? `일정 ${items.length}건(${parts.join(", ")})` : "일정 없음";
+  // 글은 그대로이고, 다른 언어 화면용 종류만 붙인다(없는 갈래도 0으로 싣는다).
+  return items.length ? shownAs(`일정 ${items.length}건(${parts.join(", ")})`, "read.events", { n: items.length, personal: n("personal"), course: n("class"), school: n("school") }) : "일정 없음";
 };
 
 const BY_DAY_MAX = 31;
