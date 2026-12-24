@@ -365,6 +365,8 @@
       "dateWindow": "현재 시간에 선택할 수 없는 날짜입니다.",
       "checkRequired": "필수 항목을 확인한 뒤 제출해 주세요.",
       "checkCount": "빠진 항목 {{n}}개를 채운 뒤 제출해 주세요.",
+      "checkCountOne": "빠진 항목 {{n}}개를 채운 뒤 제출해 주세요.",
+      "checkCountMany": "빠진 항목 {{n}}개를 채운 뒤 제출해 주세요.",
       "fileTooLarge": "{{name}}: 파일 크기는 20MB 이하여야 합니다."
     },
     "alert": {

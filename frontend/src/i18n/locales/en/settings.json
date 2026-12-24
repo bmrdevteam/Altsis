@@ -69,8 +69,12 @@
       "confirmOff": "Disconnect Google Drive? Your picked files are cleared too, and Alter will no longer read Drive files.",
       "off": "Google Drive disconnected.",
       "full": "You can keep up to {{n}} picked files. Remove files you don't use and pick again.",
-      "added": "Added {{added}} file(s).",
-      "addedSkipped": "Added {{added}} file(s). {{skipped}} couldn't be opened and were left out.",
+      "added": "Added {{added}} files.",
+      "addedOne": "Added {{added}} file.",
+      "addedMany": "Added {{added}} files.",
+      "addedSkipped": "Added {{added}} files. {{skipped}} couldn't be opened and were left out.",
+      "addedSkippedOne": "Added {{added}} file. {{skipped}} couldn't be opened and were left out.",
+      "addedSkippedMany": "Added {{added}} files. {{skipped}} couldn't be opened and were left out.",
       "pickFailed": "Couldn't pick files.",
       "removeConfirmEul": "Remove “{{name}}” from the list? Alter will no longer read this file.",
       "removeConfirmReul": "Remove “{{name}}” from the list? Alter will no longer read this file.",
@@ -272,7 +276,9 @@
     "offBadge": "Off",
     "lastRun": "Last run: {{status}}",
     "recentAria": "Recent runs of {{name}}",
-    "eventCount": " · {{n}} event(s)",
+    "eventCount": " · {{n}} events",
+    "eventCountOne": " · {{n}} event",
+    "eventCountMany": " · {{n}} events",
     "edit": "Edit",
     "turnOff": "Turn off",
     "turnOn": "Turn on",
@@ -280,9 +286,15 @@
     "delete": "Delete",
     "filter": {
       "hidden": {
-        "board": "{{n}} board(s) not shown in the list are still in the filter.",
-        "form": "{{n}} form(s) not shown in the list are still in the filter.",
-        "sender": "{{n}} sender(s) not shown in the list are still in the filter."
+        "board": "{{n}} boards not shown in the list are still in the filter.",
+        "boardOne": "{{n}} board not shown in the list is still in the filter.",
+        "boardMany": "{{n}} boards not shown in the list are still in the filter.",
+        "form": "{{n}} forms not shown in the list are still in the filter.",
+        "formOne": "{{n}} form not shown in the list is still in the filter.",
+        "formMany": "{{n}} forms not shown in the list are still in the filter.",
+        "sender": "{{n}} senders not shown in the list are still in the filter.",
+        "senderOne": "{{n}} sender not shown in the list is still in the filter.",
+        "senderMany": "{{n}} senders not shown in the list are still in the filter."
       },
       "remove": {
         "board": "Remove from board filter",
@@ -326,7 +338,9 @@
     "confirmReplaceDraft": "Replace what you were writing in the new skill form with the imported skill?",
     "readFailed": "Couldn't read the file.",
     "imported": "Filled the new skill form with “{{name}}”. Read the procedure, then save.",
-    "importDropped": "Left out {{n}} tool(s) that are unavailable at this school or over the limit.",
+    "importDropped": "Left out {{n}} tools that are unavailable at this school or over the limit.",
+    "importDroppedOne": "Left out {{n}} tool that is unavailable at this school or over the limit.",
+    "importDroppedMany": "Left out {{n}} tools that are unavailable at this school or over the limit.",
     "importTooLong": "Some fields are over the length limit and must be shortened before saving.",
     "staffOnly": "Only teachers and school admins can create Alter skills.",
     "pickSeason": "Pick a season above to see that school's skills.",
@@ -360,7 +374,9 @@
       "confirm": "Tells Alter to act without confirmation",
       "role": "Tells Alter to act with another role"
     },
-    "versions": "{{n}} earlier version(s)",
+    "versions": "{{n}} earlier versions",
+    "versionsOne": "{{n}} earlier version",
+    "versionsMany": "{{n}} earlier versions",
     "versionsAria": "Earlier versions of {{name}}",
     "compare": "Compare procedure",
     "diff": {
@@ -403,7 +419,7 @@
       "none": "(none)",
       "onlyOld": "Tools only in this version: {{tools}}",
       "onlyNow": "Tools only now: {{tools}}",
-      "prompt": "Procedure: {{old}} line(s) only in this version, {{now}} only now"
+      "prompt": "Procedure: lines only in this version: {{old}} · only now: {{now}}"
     },
     "version": {
       "savedBy": "Saved by {{name}}",
@@ -670,7 +686,9 @@
       "baseAria": "Background brightness",
       "step3": "3. Tint",
       "tintAria": "Tint strength",
-      "failing": "{{n}} place(s) are hard to read",
+      "failing": "{{n}} places are hard to read",
+      "failingOne": "{{n}} place is hard to read",
+      "failingMany": "{{n}} places are hard to read",
       "readable": "Text is easy to read in this theme",
       "autoFix": "Fix automatically",
       "ratio": "{{ratio}} : 1 (min {{min}})",
