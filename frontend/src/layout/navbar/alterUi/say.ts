@@ -35,6 +35,12 @@ const DATE_PARAMS: Record<string, Intl.DateTimeFormatOptions> = {
   day: { year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: "UTC" },
   dayTo: { year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: "UTC" },
 };
+// 값이 문장부호로 끝나는데 틀이 바로 뒤에 문장부호를 또 붙이면 겹친다(「Reason for rejection: Please resubmit..」): 값의 것만 남긴다(서버 core/say.js fill과 같다).
+const ENDS = /[.!?。…！？]$/;
+const END_MARK = "\u0001";
+const markEnds = <T extends Record<string, unknown>>(params: T): T =>
+  Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" && ENDS.test(value.trimEnd()) ? `${value.trimEnd()}${END_MARK}` : value])) as T;
+const dropDoubledEnds = (text: string) => text.replace(/\u0001[.!?。]/g, "").split(END_MARK).join("");
 const shownParams = (params: Record<string, string | number>) => {
   const out = { ...params };
   for (const [name, options] of Object.entries(DATE_PARAMS)) {
@@ -64,7 +70,7 @@ const oneText = (say: TSay): string => {
   }
   // 수가 끼는 글의 단수·복수: 사전에 「키One」「키Many」 짝이 있으면 값 n으로 고른다(i18n/pluralKeys.test.ts와 같은 방식, 한국어는 두 글이 같다).
   const counted = typeof params.n === "number" && i18n.exists(`${key}One`) && i18n.exists(`${key}Many`) ? `${key}${params.n === 1 ? "One" : "Many"}` : key;
-  return i18n.t(counted as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
+  return dropDoubledEnds(i18n.t(counted as "alter:say.title.batch", markEnds({ ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) }) as Record<string, never>));
 };
 
 /** 조각 목록(서버 sayJoin)의 조각들. 조각이 아니면 그 하나. */

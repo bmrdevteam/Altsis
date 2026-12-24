@@ -6,7 +6,7 @@
  * - "그 학생들한테 보내 줘"처럼 앞 답을 가리키면, 앞 답에 이름이 나온 사람만 받는 사람으로 인정한다.
  */
 
-import { sayParts } from "../../core/say.js";
+import { listParam, sayDone, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
 import { AlterError } from "../../core/errors.js";
@@ -303,7 +303,7 @@ const sendDirectMessage = defineTool({
       throw new AlterError("NOT_FOUND", 404, "받는 사람이 이번 학기에 없어 보내지 않았습니다.");
     }
     const skipped = missing.length ? ` ${missing.length}명은 이번 학기에 없어 보내지 않았습니다.` : "";
-    return { summary: `${sent.join(", ")}에게 1:1 메시지를 보냈습니다.${skipped} 채팅에서 이어서 볼 수 있습니다.`, expect: { messageIds } };
+    return { summary: sayDone(`${sent.join(", ")}에게 1:1 메시지를 보냈습니다.${skipped} 채팅에서 이어서 볼 수 있습니다.`, "say.done.dmSent", { names: listParam(sent.slice(0, 3), sent.length) }, missing.length > 0), expect: { messageIds } };
   },
   // 저장 뒤 다시 읽기(#879): 보낸 메시지가 모두 채팅방에 남았는지.
   async verify(ctx, data, done) {

@@ -8,9 +8,10 @@
  * 계정 등급(아카데미 관리자로 올리기)·소속 학교 넣고 빼기·비밀번호는 하지 않는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
-import { listParam, sayParts } from "../../core/say.js";
+import { listParam, sayDone, sayParts } from "../../core/say.js";
 import { canChangeSchoolLevel, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -35,7 +36,7 @@ const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 const who = (row) => `${row.userName}(${row.userId})`;
 const listText = (items, max = 8) => (items.length > max ? `${items.slice(0, max).join(", ")} 외 ${items.length - max}명` : items.join(", "));
 const usersApi = async (ctx) => ctx.deps?.userControllers || (await import("../../../controllers/users.js"));
-const usersPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#사용자`;
+const usersPath = (schoolId) => schoolTabPath(schoolId, "사용자");
 const schoolOf = (ctx) => idText(ctx.school?._id || ctx.season?.school || "");
 
 /** 이름·아이디를 사람 하나로. 아이디가 먼저고, 정확히 같은 것만 받는다(비슷한 이름으로 남을 관리자로 만들지 않게). */
@@ -162,7 +163,7 @@ export default defineTool({
     }
     if (!done.length) throw new AlterError("TOOL_ERROR", 400, `저장하지 못했습니다: ${failed.join(", ")}`);
     return {
-      summary: `${done.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정했습니다" : "으로 바꿨습니다"}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`${done.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정했습니다" : "으로 바꿨습니다"}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`, `say.done.schoolLevel.${data.level}`, { n: done.length, list: listParam(done.slice(0, 5), done.length) }, failed.length > 0),
       links: [{ kind: "page", title: "학교 관리 「사용자」 탭", path: usersPath(result.schoolId) }],
       refresh: "schoolUsers",
       expect: { schoolId: result.schoolId, level: data.level, saved },

@@ -8,7 +8,8 @@
  * 승인 취소는 수강생이 한 명이라도 있으면 컨트롤러가 거절(SYLLABUS_ENROLLED_ALREADY)하므로 카드 전에 거른다.
  */
 
-import { openTitle, say, sayField, sayJoin, sayValue } from "../../core/say.js";
+import { coursePath } from "../lib/screenPaths.js";
+import { listParam, openTitle, say, sayDone, sayField, sayJoin, sayValue } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -200,8 +201,8 @@ export default defineTool({
     if (!done.length) throw new AlterError("TOOL_ERROR", 400, `바꾸지 못했습니다: ${failed.join(", ")}`);
     const verb = data.action === "confirm" ? "승인했습니다" : "승인을 취소했습니다";
     return {
-      summary: `${done.map((course) => `「${titleOf(course)}」`).join(", ")} 수업을 ${verb}.${failed.length ? ` 바꾸지 못한 수업: ${failed.join(", ")}.` : ""}`,
-      links: done.slice(0, 3).map((course) => ({ kind: "page", title: openTitle(titleOf(course)), path: `/courses/mentoring/${idText(course)}` })),
+      summary: sayDone(`${done.map((course) => `「${titleOf(course)}」`).join(", ")} 수업을 ${verb}.${failed.length ? ` 바꾸지 못한 수업: ${failed.join(", ")}.` : ""}`, data.action === "confirm" ? "say.done.courseConfirmed" : "say.done.courseUnconfirmed", { n: done.length, names: listParam(done.slice(0, 3).map(titleOf), done.length) }, failed.length > 0),
+      links: done.slice(0, 3).map((course) => ({ kind: "page", title: openTitle(titleOf(course)), path: coursePath("mentoring", course) })),
       refresh: "syllabus",
       expect: { courses: done.map(idText) },
     };

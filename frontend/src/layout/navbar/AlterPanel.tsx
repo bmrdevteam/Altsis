@@ -53,7 +53,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askCardOf, askedBefore, withoutAskHistory } from "./alterUi/askCard";
+import { askAnswerShown, askCardOf, askedBefore, listPreviewShown, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -175,12 +175,8 @@ import {
   customSkillRequestFields,
   keepPickedSkill,
 } from "./alterUi/customSkillPick";
-import {
-  TScheduleProposal,
-  scheduleCardText,
-  scheduleConfirmBody,
-} from "./alterUi/scheduleProposal";
-import { describeAlterRoutine } from "utils/alterScheduleLabel";
+import { TScheduleProposal, scheduleConfirmBody } from "./alterUi/scheduleProposal";
+import ScheduleProposalCard from "./alterUi/ScheduleProposalCard";
 import { createRunView } from "./alterUi/runView";
 import {
   navScreenName,
@@ -4387,7 +4383,7 @@ const AlterPanel = ({ onClose }: Props) => {
                         {listScreenTag(c) && (c.matchPreview || c.lastMessagePreview || c.seasonLabel) ? " · " : null}
                         {c.matchPreview || c.lastMessagePreview ? (
                           <span className={style.listPreviewText}>
-                            {c.matchPreview || c.lastMessagePreview}
+                            {c.matchPreview || listPreviewShown(c.lastMessagePreview)}
                           </span>
                         ) : null}
                         {(c.matchPreview || c.lastMessagePreview) && c.seasonLabel ? " · " : null}
@@ -4789,46 +4785,8 @@ const AlterPanel = ({ onClose }: Props) => {
                 <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
               </div>
             ) : null}
-            {msg.role === "assistant" &&
-            msg.scheduleProposal &&
-            !msg.scheduleDismissed ? (
-              <div className={style.scheduleCard}>
-                <div className={style.scheduleCardTitle}>
-                  {scheduleCardText(msg.scheduleProposal).heading}
-                </div>
-                {msg.scheduleProposal.action === "create" ? (
-                  <>
-                    <div>
-                      {describeAlterRoutine(msg.scheduleProposal)}
-                    </div>
-                    <div className={style.scheduleCardPrompt}>
-                      {msg.scheduleProposal.prompt}
-                    </div>
-                  </>
-                ) : (
-                  <div>{scheduleCardText(msg.scheduleProposal).line}</div>
-                )}
-                {msg.scheduleSaved ? (
-                  <div>{scheduleCardText(msg.scheduleProposal).done}</div>
-                ) : (
-                  <div className={style.scheduleCardActions}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void confirmSchedule(msg.id, msg.scheduleProposal!)
-                      }
-                    >
-                      {scheduleCardText(msg.scheduleProposal).confirm}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => dismissSchedule(msg.id, msg.scheduleProposal)}
-                    >
-                      {i18n.t("alter:ui.cancel")}
-                    </button>
-                  </div>
-                )}
-              </div>
+            {msg.role === "assistant" && msg.scheduleProposal ? (
+              <ScheduleProposalCard proposal={msg.scheduleProposal} saved={msg.scheduleSaved} dismissed={msg.scheduleDismissed} onConfirm={() => void confirmSchedule(msg.id, msg.scheduleProposal!)} onDismiss={() => dismissSchedule(msg.id, msg.scheduleProposal)} />
             ) : null}
             {msg.role === "assistant" ? (
               <AlterGuideLinks links={msg.links} />

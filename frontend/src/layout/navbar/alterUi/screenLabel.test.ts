@@ -68,6 +68,7 @@ const givenByScreens = [
 ];
 
 it("한국어 화면은 값이 낀 이름도 받은 글자 그대로다", () => {
+  expect(screenLabel({ label: "기말 평가 · 2명", pageType: "assessment-grade" })).toBe("기말 평가 · 2명");
   for (const label of [docsAlterLabel("우리 반", false), docsAlterLabel("과학", true), postReadAlterLabel("소풍"), courseUsersAlterLabel("물리"), courseEvaluationAlterLabel("물리"), courseDraftAlterLabel("edit", "물리"), "강의계획서 · 물리", formBuilderAlterLabel("우리 반"), formViewAlterLabel("우리 반", "퀴즈", true, true)]) {
     expect(screenLabel({ label })).toBe(label);
     expect(listScreenTag({ contextLabel: label, title: "다른 제목" })).toBe(label);
@@ -105,6 +106,10 @@ it("영어 화면은 알려진 고정 이름만 바꾸고, 값이 낀 이름·�
     expect(screenLabel({ label: "우리 반 · 활동 · 단원 퀴즈" })).toBe("우리 반 · 활동 · 단원 퀴즈");
     expect(listScreenTag({ contextLabel: "시간표·수강 수업", title: "내 수업 알려 줘" })).toBe("Timetable · enrolled courses");
     expect(conversationListTitle({ contextLabel: "보드 · 우리 반 · 문서", title: "새 대화" })).toBe("Board · 우리 반 · Documents");
+    // 꼬리의 사람 수(채점 화면 「제목 · 2명」)도 화면 언어로 — 수는 단수·복수로
+    expect(screenLabel({ label: "기말 평가 · 2명", pageType: "assessment-grade" })).toBe("기말 평가 · 2 people");
+    expect(screenLabel({ label: "기말 평가 · 1명", pageType: "assessment-grade" })).toBe("기말 평가 · 1 person");
+    expect(screenLabel({ label: "3학년 2명", pageType: "assessment-grade" })).toBe("3학년 2명"); // 조각 전체가 수+명일 때만
     // 학교·안내서가 지은 이름은 글자가 같아도 그대로
     expect(screenLabel({ label: "평가", pageType: "archive" })).toBe("평가");
     expect(screenLabel({ label: "보드", pageType: "guide" })).toBe("보드");

@@ -6,6 +6,7 @@
  * 주소를 묻는 말에 내가 구성원인 보드 이름이 그대로 들어 있으면 그 보드의 바로가기와 주소를 코드가 준다.
  */
 
+import { boardPath } from "./screenPaths.js";
 import { openTitle } from "../../core/say.js";
 import { loadReadableBoards } from "./boardPosts.js";
 import { boardLabel } from "./boardTargets.js";
@@ -41,7 +42,7 @@ export const namedBoardAddresses = async (ctx, message) => {
     })
     .slice(0, MAX);
   if (!named.length) return null;
-  const path = (board) => `/boards/${String(board._id)}`;
+  const path = (board) => boardPath(board._id);
   return {
     links: named.map((board) => ({ kind: "page", title: openTitle(boardLabel(board)), path: path(board) })),
     addresses: named.map((board) => `「${boardLabel(board)}」 보드 주소: ${path(board)}`),

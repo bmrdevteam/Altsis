@@ -8,15 +8,15 @@
  * 내 차례가 아닌 응답은 카드에 오르지 않는다. 수업 확인(내 담당 수업 승인)은 confirm_course가 맡는다.
  */
 
+import { responsesLink } from "../lib/screenPaths.js";
 import { parseAutoStepLabel } from "../../../utils/autoStepLabel.js";
 import { createHash } from "crypto";
 import { z } from "zod";
-import { responsesLink } from "../lib/boardPaths.js";
 import { logger } from "../../../log/logger.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
-import { listParam, say, sayAs, sayJoin } from "../../core/say.js";
+import { listParam, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -217,12 +217,12 @@ const decideApprovals = defineTool({
       for (const miss of body?.failed || []) {
         failed.push(`${byKey.get(String(miss.rowId))?.respondentName || "한 건"}(${miss.message})`);
       }
-      if (links.length < 3) links.push(responsesLink(group.boardId, group.formId, group.formTitle));
+      if (links.length < 3) links.push(responsesLink(group.formTitle, group.boardId, group.formId));
     }
     if (!done) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = VERB[data.decision];
     return {
-      summary: `결재 ${done}건을 ${verb}했습니다.${failed.length ? ` 처리하지 못한 건: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`결재 ${done}건을 ${verb}했습니다.${failed.length ? ` 처리하지 못한 건: ${failed.join(", ")}.` : ""}`, data.decision === "approve" ? "say.done.approvalsApproved" : "say.done.approvalsRejected", { n: done }, failed.length > 0),
       links,
       refresh: "boards",
       expect: { keys: decided },

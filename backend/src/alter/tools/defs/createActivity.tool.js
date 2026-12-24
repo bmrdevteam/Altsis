@@ -9,9 +9,9 @@
  * 공개가 카드에 빠졌다). 같은 보드의 같은 이름 새 활동을 다시 부르면 카드의 앞 항목을 바꾼다(target, #788).
  */
 
+import { editPath } from "../lib/screenPaths.js";
 import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
-import { activityEditPath } from "../lib/boardPaths.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -36,8 +36,6 @@ const input = z
   })
   .strict();
 
-/** 활동을 여는 화면 경로(lib/boardPaths.js). */
-export const editPath = activityEditPath;
 
 const loadTargets = (ctx) => (ctx.deps?.loadActivityTargets || loadActivityTargets)(ctx);
 

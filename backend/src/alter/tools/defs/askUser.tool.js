@@ -4,6 +4,7 @@
  * 저장하지 않는다.
  */
 
+import { clipWords } from "../../core/text.js";
 import { saidOf } from "../../core/say.js";
 import crypto from "crypto";
 import { z } from "zod";
@@ -24,10 +25,24 @@ const option = z
   .strict();
 
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+/**
+ * 한도를 넘은 물음을 보일 수 있게 줄인다: 물음표로 끝나는 마지막 문장(실제 물음)은 지키고, 앞의 상황 설명을 낱말 사이에서 끊어 줄임표를 붙인다.
+ * 물음 문장이 없거나 그 문장만으로 넘치면 낱말 사이에서 끊는다. 말없이 글자 수로 자르지 않는다(#2754).
+ */
+export const fitQuestion = (value, max = LIMITS.question) => {
+  const text = squash(value);
+  if (text.length <= max) return text;
+  const sentences = text.split(/(?<=[.!?。？！])\s+/);
+  const at = sentences.findLastIndex((one) => /[?？]["')\]”’]*$/.test(one));
+  if (at < 0 || sentences[at].length > max) return clipWords(at < 0 ? text : sentences[at], max);
+  const lead = sentences.slice(0, at).join(" ");
+  const room = max - sentences[at].length - 1;
+  return lead && room >= 20 ? `${clipWords(lead, room)} ${sentences[at]}` : sentences[at];
+};
 const LIMITS = { question: 200, label: 60, description: 120 };
 const squash = (value) => String(value || "").replace(/\s+/g, " ").trim();
 /**
- * 물음·보기가 카드 한도를 넘으면 자르지 않고 줄여 다시 쓰게 하는 까닭 문장, 아니면 "".
+ * 물음·보기가 카드 한도를 넘으면 자르지 않고 줄여 다시 쓰게 하는 까닭 문장, 아니면 "". 한 턴에 한 번만 돌려보낸다(handler).
  * 예전에는 말없이 잘라 물음 자체가 빠진 카드가 나갔다(「…shows no students left to grade,」에서 끝남, #2754).
  */
 export const tooLongNote = (args = {}) => {
@@ -101,13 +116,18 @@ export default defineTool({
     // 답을 받아 부를 도구가 이번 턴에 없으면 묻지 않는다. 할 수 없는 일(백업 복원)의 날짜를 먼저 물어 되는 일처럼 보였다(#1197).
     const noTool = missingNextTool(ctx, rawArgs.nextTool);
     if (noTool) return { summary: noTool, error: noTool };
+    // 한도를 넘으면 한 번은 줄여 다시 쓰게 돌려보낸다. 같은 턴에 또 넘치면(또는 턴 기억이 없는 실행이면) 낱말 사이에서 끊어 보인다 —
+    // 물음 문장은 지킨다(fitQuestion). 계속 돌려보내면 카드가 영영 나가지 않고, 말없이 자르면 물음이 빠진다(#2754).
     const long = tooLongNote(rawArgs);
-    if (long) return { summary: long, error: long };
-    const question = clean(rawArgs.question, 200);
+    if (long && ctx?.turnFacts && !ctx.turnFacts.askTooLong) {
+      ctx.turnFacts.askTooLong = true;
+      return { summary: long, error: long };
+    }
+    const question = fitQuestion(rawArgs.question);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({
-        label: clean(item?.label, 60),
-        description: clean(item?.description, 120) || undefined,
+        label: clipWords(item?.label, LIMITS.label),
+        description: clipWords(item?.description, LIMITS.description) || undefined,
         // 보기가 가리키는 대상(글·활동 id). 다음 턴 기록에 "고른 보기 → ref"로 남아 고른 대상을 다시 찾지 않는다(#772).
         ref: clean(item?.ref, 40) || undefined,
       }))

@@ -8,6 +8,7 @@
  * 사람은 이번 학기 등록자 중에서 이름이나 아이디로 찾고, 빼기는 그 보드에 있는 사람 중에서 찾는다.
  */
 
+import { boardPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { canManageBoard } from "../../../services/boards.js";
@@ -21,7 +22,7 @@ import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
 import { defaultNameFor } from "../../../services/creatorLocale.js";
-import { openTitle, sayAs } from "../../core/say.js";
+import { openTitle, sayAs, sayDone } from "../../core/say.js";
 import { createSummarySaid, duplicateSummarySaid, peopleSummarySaid } from "../lib/boardSay.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
@@ -64,7 +65,6 @@ const stamp = (board) => {
   return `${idText(board)}:${Number.isFinite(time) ? time : 0}`;
 };
 
-const boardPath = (boardId) => `/boards/${encodeURIComponent(String(boardId))}`;
 
 /** 다룰 보드 하나. 이름이 없으면 지금 연 보드. */
 const chooseBoard = async (ctx, name) => {
@@ -302,7 +302,7 @@ const manageBoard = defineTool({
       });
       const id = idText(body.board);
       return {
-        summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. ${broughtLine(bringing(data))}`,
+        summary: sayDone(`${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. ${broughtLine(bringing(data))}`, "say.done.boardDuplicated", { name: boardLabel(board), to: data.name }, true),
         links: id ? [{ kind: "page", title: openTitle(data.name), path: boardPath(id) }] : link,
         refresh: "boards",
         ...(id ? { expect: { board: id, name: data.name } } : {}),
@@ -333,7 +333,7 @@ const manageBoard = defineTool({
       ].filter(Boolean);
       const renamed = `「${now}」 보드를 고쳤습니다${done.length ? `(${done.join(", ")})` : ""}.`;
       return {
-        summary: renamed,
+        summary: sayDone(renamed, "say.done.boardEdited", { name: now }, done.length > 0),
         links: [{ kind: "page", title: openTitle(now), path: boardPath(idText(board)) }],
         refresh: "boards",
         expect: { board: idText(board) },
@@ -375,7 +375,7 @@ const manageBoard = defineTool({
     if (!done.length) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = { addMembers: "구성원으로 넣었습니다", removeMembers: "구성원에서 뺐습니다", addWriters: "글쓴이 권한을 주었습니다", removeWriters: "글쓴이 권한을 거두었습니다" }[data.action];
     return {
-      summary: `「${boardLabel(board)}」 보드에서 ${done.length}명을 ${verb}.${failed.length ? ` 처리하지 못한 사람: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`「${boardLabel(board)}」 보드에서 ${done.length}명을 ${verb}.${failed.length ? ` 처리하지 못한 사람: ${failed.join(", ")}.` : ""}`, { addMembers: "say.done.boardMembersAdded", removeMembers: "say.done.boardMembersRemoved", addWriters: "say.done.boardWritersAdded", removeWriters: "say.done.boardWritersRemoved" }[data.action], { name: boardLabel(board), n: done.length }, failed.length > 0),
       links: link,
       refresh: "boards",
       expect: { board: idText(board), users },

@@ -4,6 +4,7 @@
  * 때만 공개(#787). "만들고 공개로 바꿔 줘"의 공개는 이어 하기의 새 카드(#866). 고치기는 내 글(학교 관리자는 공개 글도, #1311)의
  * 제목·본문만. 공개·비공개(publish·unpublish, #773)와 옮기기(move)는 내 글만, 공개는 보드 알림 설정대로 새 글 알림이 간다. */
 
+import { postPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { isBoardWriter } from "../../../services/boards.js";
 import { postBoardSchool } from "../../../services/postEditAccess.js";
@@ -20,7 +21,7 @@ import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, poin
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
-import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -47,7 +48,6 @@ const input = z
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
-const postPath = (boardId, postId) => `/boards/${encodeURIComponent(String(boardId))}/post/${encodeURIComponent(String(postId))}`;
 const stamp = (post) => {
   const time = post?.updatedAt ? new Date(post.updatedAt).getTime() : 0;
   return `${idText(post)}:${Number.isFinite(time) ? time : 0}`;
@@ -370,7 +370,7 @@ const writePost = defineTool({
         forbidden: "이 글의 공개 상태를 바꿀 권한이 없습니다.",
       });
       return {
-        summary: `「${post.title}」 글을 ${toDraft ? "비공개로 바꿨" : "공개했"}습니다.${title ? ` 제목은 「${title}」${particle(title, "으로/로")} 바꿨습니다.` : ""}`,
+        summary: sayDone(`「${post.title}」 글을 ${toDraft ? "비공개로 바꿨" : "공개했"}습니다.${title ? ` 제목은 「${title}」${particle(title, "으로/로")} 바꿨습니다.` : ""}`, toDraft ? "say.done.postMadeDraft" : "say.done.postMadePublic", { title: post.title }, Boolean(title)),
         links: open(board, title || post.title),
         refresh: "boards",
         saved: { kind: "post", id: idText(post) }, expect: { isDraft: toDraft, ...(title ? { title } : {}) },

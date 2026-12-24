@@ -8,6 +8,7 @@
  * 접속·저장 공간·AI 사용량은 아카데미 전체 수치라는 것을 답에 밝힌다(학교 칸이 없는 기록). 저장 공간은 S3를 훑어 느리므로 물을 때만 읽는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { hasAnySchoolManagerRole, isSchoolManager } from "../../../utils/schoolManager.js";
 import { defineTool } from "../defineTool.js";
@@ -132,7 +133,7 @@ export default defineTool({
     return {
       summary: lines.join("\n"),
       ...(topUsers ? { topUsers } : {}),
-      links: [{ kind: "page", title: "학교 관리 「대시보드」 탭", path: `/admin/schools/${encodeURIComponent(schoolId)}#대시보드` }],
+      links: [{ kind: "page", title: "학교 관리 「대시보드」 탭", path: schoolTabPath(schoolId, "대시보드") }],
     };
   },
 });

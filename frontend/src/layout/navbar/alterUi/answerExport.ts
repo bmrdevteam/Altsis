@@ -86,7 +86,7 @@ export const answerLayout = (content: string, isHtmlDocument = false): TAnswerLa
 
 /** 결과 카드 아래 줄: 종류와 표 수. */
 export const answerCardMeta = (layout: TAnswerLayout) =>
-  layout.tableCount ? i18n.t("alter:answer.kindDocTables", { n: layout.tableCount }) : i18n.t("alter:answer.kindDoc");
+  layout.tableCount ? i18n.t(layout.tableCount === 1 ? "alter:answer.kindDocTablesOne" : "alter:answer.kindDocTablesMany", { n: layout.tableCount }) : i18n.t("alter:answer.kindDoc");
 
 /** 파일·인쇄 제목: 첫 제목, 없으면 첫 줄(서버 titleFromBlocks와 같은 기준). */
 export const answerTitle = (content: string) => {

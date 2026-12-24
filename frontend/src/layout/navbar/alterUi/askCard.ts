@@ -88,6 +88,16 @@ export const askAnswerShown = (content: string, before: TAlterAskCard | null | u
   const option = before.options.find((one) => one.label === said && (systemAsk(before) || one.i18n?.label));
   return option ? askOptionName(before, option) : content;
 };
+/**
+ * 대화 목록의 미리보기(마지막 내 말). 시스템 카드의 단추를 누른 말(「진행」「에이전트로」「알아서 정해 주세요」)이면 다른 언어 화면에서
+ * 그 단추의 이름으로 그린다 — 목록에는 앞의 카드가 없어 askAnswerShown이 닿지 않는다. 저장된 값과 그 밖의 글은 그대로다.
+ */
+export const listPreviewShown = (preview: string | undefined): string => {
+  const said = String(preview || "").trim();
+  if (koreanScreen() || !said) return preview || "";
+  if (said === DECIDE_FOR_ME_TEXT) return i18n.t("alter:ask.decideForMe");
+  return isAskWord(said) && !said.endsWith("?") ? askWord(said) : preview || "";
+};
 export const askFactsText = (card: Pick<TAlterAskCard, "facts" | "i18n">) => (koreanScreen() ? card.facts || "" : sayText(card.i18n?.facts) || card.facts || "");
 
 /** 서버가 준 값을 카드 모양으로 확인한다. 모양이 틀리면 카드를 보이지 않는다. */

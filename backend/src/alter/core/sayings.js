@@ -10,6 +10,7 @@ import { CARD_SAYINGS } from "./sayingCards.js";
 import { RECORD_SAYINGS } from "./sayingRecords.js";
 import { SCHOOL_SAYINGS } from "./sayingSchool.js";
 import { READ_SAYINGS } from "./sayingReads.js";
+import { DONE_SAYINGS } from "./sayingDone.js";
 
 export const SAYINGS = {
   // 설정 이름(say.setting.*)과 값 자리의 고정 낱말(say.word.*)은 sayingNames.js에 있다
@@ -18,6 +19,7 @@ export const SAYINGS = {
   ...CARD_SAYINGS,
   ...RECORD_SAYINGS,
   ...SCHOOL_SAYINGS,
+  ...DONE_SAYINGS, // 저장 뒤 한 줄(도구가 실제로 한 일)은 sayingDone.js에 있다
   ...READ_SAYINGS, // 확인 카드 밖의 글(읽기 결과 줄·생각 과정·질문 카드)은 sayingReads.js에 있다
   // 확인 카드 제목
   "say.title.batchTool": "{{title}} {{n}}건",
@@ -162,11 +164,17 @@ export const SAYINGS = {
   "say.note.copyPrivate": "복사본은 비공개로 만들어집니다.",
   "say.note.copyPublic": "복사본은 원본이 공개라 복사본도 바로 공개되어 구성원에게 보입니다.",
   "say.summary.remind": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명에게 응답 요청 알림을 보냅니다: {{names}}.",
+  "say.summary.remindOne": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명에게 응답 요청 알림을 보냅니다: {{names}}.",
+  "say.summary.remindMany": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명에게 응답 요청 알림을 보냅니다: {{names}}.",
   "say.summary.remindPart": "「{{title}}」({{board}})을(를) 아직 내지 않은 {{n}}명 (안 낸 {{total}}명 중)에게 응답 요청 알림을 보냅니다: {{names}}.",
   "say.note.remindTitle": "알림 제목은 「{{title}} - 응답 요청」입니다.",
   "say.note.remindChannels": "앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다.",
   "say.summary.approvalsApprove": "결재 {{n}}건을 승인합니다: {{list}}.",
+  "say.summary.approvalsApproveOne": "결재 {{n}}건을 승인합니다: {{list}}.",
+  "say.summary.approvalsApproveMany": "결재 {{n}}건을 승인합니다: {{list}}.",
   "say.summary.approvalsReject": "결재 {{n}}건을 반려합니다: {{list}}.",
+  "say.summary.approvalsRejectOne": "결재 {{n}}건을 반려합니다: {{list}}.",
+  "say.summary.approvalsRejectMany": "결재 {{n}}건을 반려합니다: {{list}}.",
   "say.note.rejectReason": "반려 사유: {{reason}}.",
   "say.note.approvalNotifyBoth": "제출한 사람에게 결과 알림이 가고, 다음 결재 단계가 있으면 그 결재자에게 요청 알림이 갑니다.",
   "say.note.approvalNotifyResult": "제출한 사람에게 결과 알림이 갑니다.",
@@ -197,6 +205,8 @@ export const SAYINGS = {
   "say.part.answers": "{{list}}.",
   "say.note.responseSeen": "내면 활동 담당자가 응답을 봅니다.",
   "say.summary.evalSave": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
+  "say.summary.evalSaveOne": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
+  "say.summary.evalSaveMany": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
   "say.note.evalReplaced": "이미 쓴 칸 {{n}}개를 바꿉니다.",
   "say.note.evalKept": "이미 쓴 칸 {{n}}개는 그대로 둡니다.",
   "say.note.evalVisible": "{{labels}}은(는) 학생 화면에 보이는 항목입니다.",
@@ -212,16 +222,22 @@ export const SAYINGS = {
   "say.note.confirmNotifies": "승인하면 다른 담당 교사와 개설한 사람에게 「수업 승인」 알림이 갑니다.",
   "say.note.unconfirmNotifies": "승인을 취소하면 다른 담당 교사와 개설한 사람에게 「수업 승인 취소」 알림이 갑니다.",
   "say.note.confirmLocks": "{{n}}개 수업은 담당 교사가 모두 승인해 확정됩니다. 확정된 수업은 내용을 고칠 수 없고(고치려면 승인 취소), 수강신청·초대가 열립니다.",
+  "say.note.confirmLocksOne": "{{n}}개 수업은 담당 교사가 모두 승인해 확정됩니다. 확정된 수업은 내용을 고칠 수 없고(고치려면 승인 취소), 수강신청·초대가 열립니다.",
+  "say.note.confirmLocksMany": "{{n}}개 수업은 담당 교사가 모두 승인해 확정됩니다. 확정된 수업은 내용을 고칠 수 없고(고치려면 승인 취소), 수강신청·초대가 열립니다.",
   "say.note.skipped": "건너뜀: {{list}}",
   "say.note.moreCells": "이 밖에 {{n}}칸.",
   "say.note.editableAfterOpen": "개설 뒤 수업 「수정」에서 고칠 수 있습니다.",
   "say.note.sameNameCourses": "이번 학기에 같은 이름의 수업이 이미 {{n}}개 있습니다(새로 하나 더 만듭니다).",
+  "say.note.sameNameCoursesOne": "이번 학기에 같은 이름의 수업이 이미 {{n}}개 있습니다(새로 하나 더 만듭니다).",
+  "say.note.sameNameCoursesMany": "이번 학기에 같은 이름의 수업이 이미 {{n}}개 있습니다(새로 하나 더 만듭니다).",
   "say.note.teacherBusy": "담당 교사가 같은 시간에 맡은 수업: {{list}}.",
   "say.note.syllabusFromRequest": "요청 글에서 고른 강의계획서 칸: {{list}}.",
   "say.note.opensUnconfirmed": "승인 전으로 개설됩니다. 담당 교사가 모두 승인해야 수강신청·초대가 열립니다.",
   "say.note.syllabusKept": "이미 쓴 칸 {{n}}개({{list}})는 그대로 둡니다.",
   "say.note.inviteNotifies": "학생에게 수업 초대 알림이 갑니다.",
   "say.note.enrolledNow": "지금 수강생 {{n}}명",
+  "say.note.enrolledNowOne": "지금 수강생 {{n}}명",
+  "say.note.enrolledNowMany": "지금 수강생 {{n}}명",
   "say.note.sameNameExists": "이번 학기에 같은 이름 수업이 이미 있습니다.",
   "say.note.timeKept": "말에 없던 {{slots}}은(는) 그대로 둡니다.",
   "say.note.classroomKept": "강의실 「{{name}}」 그대로.",
@@ -251,6 +267,8 @@ export const SAYINGS = {
   "say.note.enrollSelf": "학생이 스스로 수강신청하게 하는 설정이라, 한 학생을 한 수업에 넣는 일은 수업의 수강생 초대로 합니다.",
   "say.note.enrollInvite": "교사가 자기 수업에 수강생을 초대하려면 이 권한이 열려 있어야 합니다.",
   "say.note.permExceptions": "예외로 따로 지정한 {{n}}명은 그대로 둡니다.",
+  "say.note.permExceptionsOne": "예외로 따로 지정한 {{n}}명은 그대로 둡니다.",
+  "say.note.permExceptionsMany": "예외로 따로 지정한 {{n}}명은 그대로 둡니다.",
   "say.note.targetOnScreen": "지금 연 화면의 활동입니다.",
   "say.note.targetNewest": "내가 가장 최근에 만든 활동 「{{title}}」입니다.",
   "say.note.targetNewestAt": "내가 가장 최근에 만든 활동 「{{title}}」입니다({{at}} 만듦).",
@@ -266,7 +284,11 @@ export const SAYINGS = {
   // 확인 카드 요약: 여러 건 묶음·학교 관리자 지정·학기 등록
   "say.summary.batch": "{{n}}가지를 함께 저장합니다.",
   "say.summary.schoolManagerSet": "{{n}}명을 이 학교의 학교 관리자로 지정합니다: {{names}}.",
+  "say.summary.schoolManagerSetOne": "{{n}}명을 이 학교의 학교 관리자로 지정합니다: {{names}}.",
+  "say.summary.schoolManagerSetMany": "{{n}}명을 이 학교의 학교 관리자로 지정합니다: {{names}}.",
   "say.summary.schoolManagerUnset": "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.",
+  "say.summary.schoolManagerUnsetOne": "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.",
+  "say.summary.schoolManagerUnsetMany": "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.",
   "say.note.schoolManagerCan": "이 학교의 학기·등록·양식·보드를 관리하고 학교 사용자 명단을 볼 수 있게 됩니다.",
   "say.note.schoolManagerCannot": "이 학교 관리 화면(학기·등록·양식·보드 관리)을 더 쓰지 못합니다. 학기 등록과 수업은 그대로입니다.",
   "say.note.academyAdminsSkipped": "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.",
@@ -277,6 +299,8 @@ export const SAYINGS = {
   "say.summary.registrationsAssign": "{{season}} 등록 {{n}}명의 학년·반을 바꿉니다: {{list}}.",
   "say.note.roleHomeroomKept": "역할·담임은 그대로입니다.",
   "say.summary.registrationsAdd": "{{season}}에 {{role}} {{n}}명을 등록합니다: {{list}}.",
+  "say.summary.registrationsAddOne": "{{season}}에 {{role}} {{n}}명을 등록합니다: {{list}}.",
+  "say.summary.registrationsAddMany": "{{season}}에 {{role}} {{n}}명을 등록합니다: {{list}}.",
   "say.note.registeredSkipped": "이미 등록된 {{n}}명({{names}})은 건너뜁니다.",
   "say.note.activeSeasonShows": "활성 학기라 바로 이 학기 화면이 보입니다.",
   "say.note.noAccountNoMail": "새 계정을 만들거나 메일을 보내지는 않습니다.",

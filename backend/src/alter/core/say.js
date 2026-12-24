@@ -24,8 +24,13 @@ const PARTS_LIMIT = 30; // 채점 카드처럼 줄마다 조각이 붙는 요약
 // 「이름Say」가 { key, params }이면 값이 낀 시스템 글(「12,000 Alt/일」)이고, 「이름Says」는 낱말 열쇠 목록(쉼표로 이은 글자 — 「월, 화」)이다.
 const wordOf = (one) => (typeof one === "string" ? SAYINGS[one] : typeof SAYINGS[one?.key] === "string" ? fill(SAYINGS[one.key], one.params) : undefined);
 const wordsOf = (keys) => (typeof keys === "string" && keys ? keys.split(",").map((key) => SAYINGS[key] ?? "").join(", ") : undefined);
+// 값이 문장부호로 끝나는데 틀이 바로 뒤에 문장부호를 또 붙이면 겹친다(「반려 사유: 다시 내 주세요..」): 값의 것만 남긴다(화면 쪽 alterUi/say.ts도 같다).
+const ENDS = /[.!?。…！？]$/;
 function fill(template, params) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(wordOf(params?.[`${name}Say`]) || wordsOf(params?.[`${name}Says`]) || (params?.[name] ?? "")));
+  return template.replace(/\{\{(\w+)\}\}([.!?。])?/g, (_, name, end = "") => {
+    const value = String(wordOf(params?.[`${name}Say`]) || wordsOf(params?.[`${name}Says`]) || (params?.[name] ?? ""));
+    return end && ENDS.test(value.trimEnd()) ? value.trimEnd() : `${value}${end}`;
+  });
 }
 
 /** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */
@@ -203,6 +208,23 @@ export const sayParts = (text, pieces) => {
   rememberJoined(text, { parts, more });
   return String(text ?? "");
 };
+
+/**
+ * 저장 뒤 결과 글에 「실제로 한 일」의 종류를 붙인다(say.done.* — core/sayingDone.js). 글은 도구가 지은 한국어 그대로다.
+ * more: 종류의 글에 없는 것(하지 못한 것·건너뛴 것·날짜·목록)이 글에 더 있다 — 화면이 원문을 펼쳐 볼 수 있게 둔다.
+ */
+export const sayDone = (text, key, params = {}, more = false) => sayParts(text, [[key, params], more ? null : undefined]);
+
+/**
+ * 계획의 요약 글(카드)에서 동사만 바꿔 지은 결과 글: 요약 조각(say.summary.X)을 한 일의 짝(say.done.X)으로 바꿔 싣는다.
+ * 짝이 없는 요약 조각은 옮기지 못한 조각이다(more). 덧붙은 사실 조각(say.note.*)은 글에 그대로 있으므로 그대로 싣는다.
+ */
+export const sayDoneFrom = (text, planned) =>
+  sayParts(text, saidPieces(planned).map((piece) => {
+    if (!piece || !piece[0].startsWith("say.summary.")) return piece;
+    const twin = piece[0].replace("say.summary.", "say.done.");
+    return typeof SAYINGS[twin] === "string" ? [twin, piece[1]] : null;
+  }));
 
 /** 값이 빈 자리는 낱말 열쇠로 바꾼 값 묶음(「비어 있음」·「없음」처럼 빈 값을 말하는 낱말). `{ start: "" }` → `{ startSay: key }`. */
 export const wordIfEmpty = (params, key) => Object.fromEntries(Object.entries(params).map(([name, value]) => (value || value === 0 ? [name, value] : [`${name}Say`, key])));

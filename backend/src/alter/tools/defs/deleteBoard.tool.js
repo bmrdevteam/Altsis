@@ -15,7 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { saidField, say, sayField, sayValue, sayValueAs } from "../../core/say.js";
+import { saidField, say, sayDone, sayField, sayValue, sayValueAs } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const loadBoards = (ctx) => (ctx.deps?.loadManagedBoards || ((one) => loadManageableBoards(one, { check: canManageBoard })))(ctx);
@@ -118,7 +118,7 @@ const deleteBoard = defineTool({
     const api = ctx.deps?.boardControllers || (await import("../../../controllers/boards.js"));
     await callController(api.remove, { user: ctx.user, params: { _id: idText(board) }, label: "보드 지우기", forbidden: FORBIDDEN });
     return {
-      summary: `「${boardLabel(board)}」 보드를 지웠습니다(글 ${loss.posts}개, 활동 ${loss.forms}개, 응답 ${loss.responses}건 포함).`,
+      summary: sayDone(`「${boardLabel(board)}」 보드를 지웠습니다(글 ${loss.posts}개, 활동 ${loss.forms}개, 응답 ${loss.responses}건 포함).`, "say.done.boardDeleted", { name: boardLabel(board), posts: loss.posts, forms: loss.forms, responses: loss.responses }),
       refresh: "boards",
       expect: { board: idText(board) },
     };

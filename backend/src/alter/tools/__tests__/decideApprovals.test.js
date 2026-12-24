@@ -98,7 +98,9 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
       { form: "f2", status: "rejected", reason: "날짜를 다시 확인해 주세요", items: [{ rowId: "r3", fieldId: "fa" }] },
     ]);
     expect(done.summary).toBe("결재 2건을 반려했습니다. 처리하지 못한 건: 홍길동02(다른 사용자가 먼저 처리했습니다.).");
-    expect(done.links[0].path).toBe("/boards/b1?sheet=f1#활동"); // 응답 목록 화면(#2750)
+    expect(saidOf(done.summary)).toEqual({ parts: [{ key: "say.done.approvalsRejected", params: { n: 2 } }], more: true }); // 한 일은 반려, 못 한 건이 글에 더 있다
+    expect(done.links[0].path).toBe("/boards/b1?sheet=f1#활동"); // 응답 화면(#2750)
+    expect(saidOf(done.links[0].title)?.key).toBe("say.link.openResponses");
 
     const moved = ctx([item(1), item(2)], { deps: { sheetRowControllers } });
     await expect(decideApprovals.commit(moved, plan.input, { pin: plan.pin })).rejects.toThrow(/결재 목록이 바뀌었습니다/);

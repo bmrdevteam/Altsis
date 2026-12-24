@@ -8,7 +8,7 @@
  * 동시 사용 금지 검사가 화면과 같다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayDone } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -18,7 +18,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { formStamp, findActivities, pickEditableActivity } from "../lib/editableActivity.js";
 import { gradingLines, gradingSummary, planGrading } from "../lib/gradingPlan.js";
-import { editPath } from "./createActivity.tool.js";
+import { editPath } from "../lib/screenPaths.js";
 
 const questionRef = z
   .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(200)])
@@ -161,7 +161,7 @@ const setGrading = defineTool({
           ? `평가 활동으로 정했습니다(채점 ${plan.count}문항, 만점 ${plan.total}점). 학생 답이 들어오면 Alter에게 채점을 맡길 수 있습니다`
           : "채점을 껐습니다";
     return {
-      summary: `${quoteWith(row.form.title, "을/를")} ${done}.`,
+      summary: sayDone(`${quoteWith(row.form.title, "을/를")} ${done}.`, plan.mode === "quiz" ? "say.done.gradingQuiz" : plan.mode === "assessment" ? "say.done.gradingAssessment" : "say.done.gradingOff", { title: row.form.title, count: Number(plan.count) || 0, total: Number(plan.total) || 0 }),
       links: [{ kind: "page", title: openTitle(row.form.title), path: editPath(row.board?._id || row.form.board, row.form._id) }],
       expect: { id: String(row.form._id), mode: plan.mode },
       refresh: "boards",

@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from "crypto";
 import { choiceNote, publicChoice } from "./cardChoice.js";
 import { cleanSayMap, saidOf } from "./say.js";
+import { clipWords } from "./text.js";
 
 const STAGES = new Set(["propose", "propose_execute", "before_execute", "before_apply"]);
 
@@ -114,7 +115,8 @@ export const cardDetails = (details) => {
     .map((group) => {
       const fields = (Array.isArray(group?.fields) ? group.fields : [])
         .map((field) => {
-          const label = clip(field?.label, 20);
+          // 줄 이름은 고정 이름표(20자 안)가 보통이지만 수업·항목 이름이 올 때도 있다: 넘치면 낱말 사이에서 끊고 줄임표를 붙인다(「[Claude test] Book c」).
+          const label = clipWords(field?.label, 20);
           const value = clip(field?.value, 200);
           const hasBefore = field?.before !== undefined && field?.before !== null;
           const before = hasBefore ? clip(field.before, 200) : undefined;

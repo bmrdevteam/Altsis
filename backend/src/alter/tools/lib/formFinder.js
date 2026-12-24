@@ -48,5 +48,4 @@ export const pickFilingForms = (pairs, query) => {
   return { kind: best.length === 1 ? "one" : "many", pairs: best.slice(0, 5) };
 };
 
-/** 양식을 쓰는 화면 경로(lib/boardPaths.js). */
-export { activityRespondPath as respondPath } from "./boardPaths.js";
+export { respondPath } from "./screenPaths.js";

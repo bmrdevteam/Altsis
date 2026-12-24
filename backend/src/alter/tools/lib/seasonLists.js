@@ -148,7 +148,7 @@ export const planSeasonList = async (ctx, data, season, label) => {
       season,
       body: kind === "classroom" ? { classrooms: [...rows, ...adding] } : { label: labels, data: [...rows, ...adding] },
       summary: sayParts(`${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더합니다.${tail}`, [[`say.summary.seasonListAdd.${kind}`, { season: label, n: adding.length, list: listOf(adding.map(rowText)) }], skipped && ["say.note.alreadyThereSkipped", { n: skipped }], [`say.note.seasonListKept.${kind}`, { n: rows.length }]]),
-      did: `${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더했습니다.`,
+      did: sayParts(`${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더했습니다.`, [[`say.done.seasonListAdded.${kind}`, { season: label, n: adding.length, list: listOf(adding.map(rowText)) }]]),
     };
   }
 
@@ -168,7 +168,7 @@ export const planSeasonList = async (ctx, data, season, label) => {
       season,
       body: bodyOf(rows.filter((_, index) => !drop.has(index))),
       summary: sayParts(`${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웁니다. 남는 ${what} ${rows.length - removed.length}개.${useNote(using, kind)}`, [[`say.summary.seasonListRemove.${kind}`, { season: label, n: removed.length, list: listOf(removed.map(rowText)), left: rows.length - removed.length }], usePiece(using, kind)]),
-      did: `${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웠습니다.${useNote(using, kind)}`,
+      did: sayParts(`${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웠습니다.${useNote(using, kind)}`, [[`say.done.seasonListRemoved.${kind}`, { season: label, n: removed.length, list: listOf(removed.map(rowText)) }], usePiece(using, kind)]),
     };
   }
 
@@ -198,6 +198,6 @@ export const planSeasonList = async (ctx, data, season, label) => {
     season,
     body: bodyOf(next),
     summary: sayParts(`${label} ${what} 이름을 바꿉니다: ${lines.join(", ")}.${useNote(using, kind)}`, [[`say.summary.seasonListRename.${kind}`, { season: label, list: lines.join(", ") }], usePiece(using, kind)]),
-    did: `${label} ${what} 이름을 바꿨습니다: ${lines.join(", ")}.${useNote(using, kind)}`,
+    did: sayParts(`${label} ${what} 이름을 바꿨습니다: ${lines.join(", ")}.${useNote(using, kind)}`, [[`say.done.seasonListRenamed.${kind}`, { season: label, list: lines.join(", ") }], usePiece(using, kind)]),
   };
 };
