@@ -65,10 +65,13 @@ const legacy = {
   time: (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleTimeString(intlLocale(), options),
   date: (iso: string, options?: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString(intlLocale(), options),
   dateTime: (iso: string, options?: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(intlLocale(), options),
+  // 날을 가르는 기준만 흐른 24시간에서 달력 날(브라우저 날짜)로 바뀌었다(#2687 「어제」 고침). 글 꼴은 옛 그대로다.
   listTime: (iso: string) => {
     const date = new Date(iso);
-    const diffDays = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
-    if (diffDays === 0) return date.toLocaleTimeString(intlLocale(), HM);
+    const now = new Date();
+    const dayOf = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+    const diffDays = dayOf(now) - dayOf(date);
+    if (diffDays <= 0) return date.toLocaleTimeString(intlLocale(), HM);
     if (diffDays === 1) return i18n.t("alter:history.yesterday");
     if (diffDays < 7) return i18n.t("alter:history.daysAgo", { n: diffDays });
     return date.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });

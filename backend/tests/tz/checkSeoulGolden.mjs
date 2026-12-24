@@ -16,7 +16,7 @@ import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
 import { SUBMITTED_AT_FILTER_KEY, rowMatchesFieldFilters, rowMatchesKeyword } from "../../src/utils/sheetApprovalList.js";
 import { dateRuleError } from "../../src/utils/dateRule.js";
 import { readCsvDate } from "../../src/services/sheetCsvImport.js";
-import { searchTimeColumns, searchTimeText } from "../../src/services/alterSearchSql.js";
+import { searchEventTimeText, searchTimeColumns, searchTimeText } from "../../src/services/alterSearchSql.js";
 import { wallDateTime, wallRangeEdge } from "../../src/alter/tools/lib/wallTime.js";
 import * as st from "../../src/utils/schoolTime.js";
 import * as ws from "../../src/services/weekdaySchedule.js";
@@ -116,6 +116,20 @@ for (const value of searchInstants) {
 }
 const searchColumns = [{ name: "created_at", type: "TEXT", comment: "만든 시각(한국)" }, { name: "title", type: "TEXT", comment: "제목" }];
 same([searchTimeColumns(searchColumns) === searchColumns, searchTimeColumns(searchColumns, "Asia/Seoul") === searchColumns], [true, true], "검색 표 칸 설명(서울은 그대로)");
+
+// 일정 표의 시작·끝(String(Date)로 적어 서버 시간대에 기대던 자리): 서버가 어디서 돌든 같은 글이다. 손으로 적은 기대값이다.
+const SEARCH_EVENT_CASES = [
+  ["2026-12-24T01:00:00.000Z", false, "2026-12-24 10:00", "2026-12-23 20:00"],
+  ["2026-12-24T00:00:00.000Z", false, "2026-12-24 09:00", "2026-12-23 19:00"],
+  ["2026-12-24T00:00:00.000Z", true, "2026-12-24", "2026-12-24"],
+  ["2026-12-23T15:00:00.000Z", true, "2026-12-24", "2026-12-23"],
+  ["2026-12-31T15:30:00.000Z", false, "2027-01-01 00:30", "2026-12-31 10:30"],
+  ["2026-03-08T07:00:00.000Z", false, "2026-03-08 16:00", "2026-03-08 03:00"],
+];
+for (const [at, allDay, seoul, newYork] of SEARCH_EVENT_CASES) {
+  same([searchEventTimeText(new Date(at), allDay), searchEventTimeText(at, allDay, "Asia/Seoul"), searchEventTimeText(new Date(at), allDay, "America/New_York")], [seoul, seoul, newYork], `검색 일정 표 ${at} ${allDay}`);
+}
+same([searchEventTimeText(undefined, true), searchEventTimeText(null, false), searchEventTimeText("틀린 글", true)], ["", "", "틀린 글"], "검색 일정 표 빈 값");
 
 // 기간의 끝(T7: 하루 정리·감사 로그): 「그날 0시 + 24시간 - 1ms」로 세던 것을 「그날의 마지막 순간」으로 — 서울은 같은 순간이다.
 for (let day = "2025-12-28"; day < "2027-01-05"; day = st.addDays(day, 1)) {
