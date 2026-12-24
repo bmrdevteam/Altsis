@@ -213,14 +213,13 @@ export const NO_DAY = [
 
 // 12/15처럼 해 없는 M/D. 분수·점수("3/4 출석", "1/2학기")와 구분하려고 가까운 날짜만 본다.
 export const SHORT_NO_DAY = {
-  re: /(?<![\d./\-:])((\d{1,2})\/(\d{1,2}))(?![\d/%.])(?!\s*\(?\s*[일월화수목금토](?:요일|\)))(?!\s*(?:학기|점|명|개|쪽|페이지|문항|차시|교시|회))/g,
+  re: /(?<![\d./\-:])((\d{1,2})\/(\d{1,2}))(?![\d/%.])(?!\s*\(?\s*[일월화수목금토](?:요일|\)))(?!\s*(?:학기|점|명|개|쪽|페이지|문항|차시|교시|회|건|부|장|권|줄|칸|answered|submitted|responded|graded|done|completed?|students?|people|responses?|answers?|pages?|items?)(?![a-z]))/gi,
   parts: (m) => ({ year: 0, month: Number(m[2]), day: Number(m[3]) }),
-  near: SHORT_NEAR_DAYS,
+  near: SHORT_NEAR_DAYS, counts: true, // counts: 앞말이 세는 말이면 몇 가운데 몇이다(addMissingWeekdays의 앞말 보기)
   // "1/2 남음", "2/2"처럼 분자가 분모보다 크지 않고 분모가 10 이하면 분수다(날짜 1/5도 빠지지만 틀리게 붙이는 것보다 낫다. 같은 수 #2754).
   skip: (m) => Number(m[2]) <= Number(m[3]) && Number(m[3]) <= 10,
-  // 날짜 글이면 그렇지 않다. 같은 글에 요일 붙은 M/D가 이미 있거나("12/9(수)") 바로 뒤에 날짜 토씨·시각이 오면
-  // ("1/10까지", "1/30 10:00") 그 M/D는 날짜다. 이것을 분수·먼 날짜로 보고 두면 한 문서 안에서 어떤 날짜에는
-  // 요일이 있고 어떤 날짜에는 없었다(2026-12-11 4차 측정: 회의록 1/30·1/10만 요일 빠짐).
+  // 날짜 글이면 그렇지 않다. 같은 글에 요일 붙은 M/D가 이미 있거나("12/9(수)") 바로 뒤에 날짜 토씨·시각이 오면("1/10까지", "1/30 10:00")
+  // 그 M/D는 날짜다. 이것을 분수·먼 날짜로 두면 한 문서 안에서 어떤 날짜에만 요일이 빠졌다(2026-12-11 4차 측정: 회의록 1/30·1/10).
   // 분수로 볼지는 바로 뒤 말로만 정한다(요일 붙은 날짜가 있는 글에도 "출석 3/4"는 있을 수 있다).
   dated: (m, whole) => DATE_NEXT.test(whole.slice(m[m.length - 2] + m[0].length)),
   datedText: (whole) => DATED_TEXT.test(whole),
@@ -242,13 +241,14 @@ export const addMissingWeekdays = (text, now = new Date()) => {
   let out = String(text || "");
   let added = 0;
   const today = kstToday(now);
-  for (const { re, parts, near = NEAR_DAYS, skip, dated, datedText, datedNear } of [...NO_DAY, SHORT_NO_DAY]) {
+  for (const { re, parts, near = NEAR_DAYS, skip, dated, datedText, datedNear, counts } of [...NO_DAY, SHORT_NO_DAY]) {
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
       const whole = m[m.length - 1];
-      const before = whole.slice(Math.max(0, offset - 4), offset);
+      // 앞말 보기. [1] 되풀이 말(매년·매월)이면 붙이지 않는다. 그 밖의 맞음은 세는 말이다: 해 없는 M/D(counts)가 그 뒤에 오면 날짜가 아니라 몇 가운데 몇이다(「답 2/2」「제출 12/15」「answered 3/3」 #2754). 뒤에 날짜 말이 오면 날짜다(「제출 12/20까지」).
+      const lead = /(매(?:년|월|해))\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
       const isDated = !!dated?.(m, whole);
-      if (/매(년|월|해)\s*$/.test(before) || (!isDated && skip?.(m))) return m[0];
+      if (lead?.[1] || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length)) return m[0];
       const t = resolveDate(parts(m), today);
       const far = isDated || datedText?.(whole) ? datedNear : near;
