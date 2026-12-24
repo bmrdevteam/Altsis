@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { intlLocale } from "i18n/format";
+import { dayKeyLabel } from "./formDates";
 import style from "./altBoard.module.scss";
 
 /**
@@ -52,7 +52,7 @@ export const DateInputWithOverlay = ({ value, min, max, disabled, onChange }: { 
   const [focused, setFocused] = useState(false);
   const showOverlay = Boolean(value) && !focused;
   const formattedDate = value
-    ? new Date(value + "T00:00:00").toLocaleDateString(intlLocale(), { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" })
+    ? dayKeyLabel(value)
     : "";
   return (
     <div style={{ position: "relative" }}>

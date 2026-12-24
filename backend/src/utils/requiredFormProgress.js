@@ -139,6 +139,7 @@ export const countRequiredFormProgress = ({
   user,
   now = new Date(),
   schoolRole = null,
+  zone,
 }) => {
   const detail = listRequiredFormProgress({
     boards,
@@ -147,6 +148,7 @@ export const countRequiredFormProgress = ({
     user,
     now,
     schoolRole,
+    zone,
   });
   return { submitted: detail.submitted, total: detail.total };
 };
@@ -170,6 +172,7 @@ export const listRequiredFormProgress = ({
   user,
   now = new Date(),
   schoolRole = null,
+  zone,
 }) => {
   const formsByBoard = new Map();
   for (const form of forms) {
@@ -206,12 +209,12 @@ export const listRequiredFormProgress = ({
       const showCheckbox = !!checkboxProgress && isFormOpened(form, now);
 
       if (isFormRequiredMode(form) && isWithinFormPeriod(form, now)) {
-        const done = hasSubmittedForList(form, formMyRows);
+        const done = hasSubmittedForList(form, formMyRows, zone);
         total += 1;
         if (done) submitted += 1;
 
         if (!showCheckbox) {
-          const multiTarget = getRequiredResponseCount(form);
+          const multiTarget = getRequiredResponseCount(form, zone);
           const required = multiTarget != null ? multiTarget : 1;
           formProgressById.set(formId, {
             formId,

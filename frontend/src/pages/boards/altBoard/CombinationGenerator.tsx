@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { Trans } from "react-i18next";
 import { useState } from "react";
 import style from "./altBoard.module.scss";
+import { dayKeysBetween } from "./formDates";
 import { TAltForm, TAltFormField } from "types/altForm";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Button from "components/button/Button";
@@ -81,13 +82,7 @@ const CombinationGenerator = ({ form, onClose, onGenerated }: Props) => {
     const range = dateRanges[fieldId];
     if (!range?.start || !range?.end) return;
 
-    const dates: string[] = [];
-    const current = new Date(range.start);
-    const end = new Date(range.end);
-    while (current <= end) {
-      dates.push(current.toISOString().slice(0, 10));
-      current.setDate(current.getDate() + 1);
-    }
+    const dates = dayKeysBetween(range.start, range.end);
 
     setConfigs((prev) =>
       prev.map((c) =>

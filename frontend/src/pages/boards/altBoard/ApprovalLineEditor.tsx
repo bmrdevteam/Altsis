@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { intlLocale } from "i18n/format";
+import { instantLabel } from "./formDates";
 import { useTranslation } from "react-i18next";
 import style from "./altBoard.module.scss";
 import Button from "components/button/Button";
@@ -212,12 +212,7 @@ export const ApprovalLineEditHistory = ({ value }: { value: unknown }) => {
           {lineEditSummary(entry)}
           {entry.editedAt && (
             <span className={style.approvalLineEditHistoryTime}>
-              {new Date(entry.editedAt).toLocaleString(intlLocale(), {
-                month: "numeric",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {instantLabel(entry.editedAt, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
         </li>
