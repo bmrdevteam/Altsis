@@ -12,6 +12,7 @@ import { directiveIn } from "../../core/pastedInstructions.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
 import { ambiguousCandidates } from "./candidates.js";
+import { zonedParts } from "../../../utils/schoolTime.js";
 
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -88,8 +89,12 @@ export const criteriaLines = (fields) =>
  * 「답이 7인 응답만」을 부탁해도 두 응답이 다 채점되었다(#2753). 읽기 결과에 번호를 싣고 채점은 그 번호로 고른다.
  */
 export const responseRef = (row) => `r${idOf(row).slice(-6)}`;
-const SUBMIT_FMT = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const submitText = (row) => (row?._submittedAt ? SUBMIT_FMT.format(new Date(row._submittedAt)) : "");
+const two = (n) => String(n).padStart(2, "0");
+const submitText = (row, zone) => {
+  if (!row?._submittedAt) return "";
+  const at = zonedParts(row._submittedAt, zone); // 학교 시간대(utils/schoolTime.js)
+  return `${at.month}. ${at.day}. ${two(at.hour)}:${two(at.minute)}`;
+};
 const pickByRef = (rows, ref) => rows.filter((row) => [responseRef(row), idOf(row)].includes(String(ref).trim()));
 
 export const pickRows = (rows, name) => {
