@@ -377,8 +377,8 @@ describe("비밀번호 재설정 메일", () => {
     const expected = {
       to: "ys@example.com",
       subject: "[별무리] Reset your password",
-      text: `Hi 김영수, you can set a new password at the link below.\n\n${LINK}\n\nThe link works once, for 30 minutes. If you didn't request this, ignore this email.`,
-      html: `<p>Hi 김영수, you can set a new password at the link below.</p><p><a href="${LINK}">Set a new password</a></p><p>The link works once, for 30 minutes. If you didn't request this, ignore this email.</p>`,
+      text: `Hi 김영수, you can set a new password at the link below.\n\n${LINK}\n\nThe link works once, for 30 minutes. If you did not request this, ignore this email.`,
+      html: `<p>Hi 김영수, you can set a new password at the link below.</p><p><a href="${LINK}">Set a new password</a></p><p>The link works once, for 30 minutes. If you did not request this, ignore this email.</p>`,
     };
     expect(await send({ locale: "en" }, { i18nEnabled: true })).toEqual(expected);
     expect(await send({}, { i18nEnabled: true, defaultLocale: "en" })).toEqual(expected);
