@@ -96,7 +96,7 @@ it("영어 화면은 알려진 고정 이름만 바꾸고, 값이 낀 이름·�
     // 값이 낀 이름: 화면이 붙인 머리말·꼬리말만 바꾸고 사용자 글(보드·수업 이름)은 그대로(#2728)
     expect(screenLabel({ label: "강의계획서 · 물리", pageType: "syllabus" })).toBe("Syllabus · 물리");
     expect(screenLabel({ label: boardAlterLabel("우리 반", false), pageType: "course" })).toBe("Board · 우리 반");
-    expect(screenLabel({ label: courseDraftAlterLabel("add", "물리"), pageType: "syllabus-edit" })).toBe("Open course · 물리");
+    expect(screenLabel({ label: courseDraftAlterLabel("add", "물리"), pageType: "syllabus-edit" })).toBe("Open a course · 물리");
     expect(screenLabel({ label: docsAlterLabel("우리 반", false), pageType: "docs" })).toBe("Board · 우리 반 · Documents");
     expect(screenLabel({ label: docsAlterLabel("과학 보드", true), pageType: "docs" })).toBe("과학 보드 · Documents");
     expect(screenLabel({ label: postReadAlterLabel("소풍 안내") })).toBe("Board post · 소풍 안내");

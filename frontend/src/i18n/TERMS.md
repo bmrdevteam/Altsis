@@ -12,7 +12,7 @@
 - **마침표는 한국어를 따른다**: 한국어가 마침표로 끝나면 영어도, 없으면 영어도 없다(`아이디를 입력해주세요` → `Enter an ID`). 물음표도 같다.
 - **「…해 주세요」는 명령형으로**(`Enter a name`). `Please`는 「다시 시도해 주세요」(`Please try again.`)처럼 사과가 따르는 자리에만.
 - **실패는 `Could not …`**(「…하지 못했습니다」), 금지는 `cannot`. `Failed to`는 쓰지 않는다.
-- **부정은 줄이지 않고 풀어 쓴다**: `Could not`·`cannot`·`do not`·`is not`·`has not`(`Couldn't`·`can't`·`don't`로 쓰지 않는다). 사전 전체에서 풀어 쓴 꼴이 더 많아 그쪽으로 맞췄다. Alter가 말하는 글(`alter` 영역)만 대화 말투라 줄임꼴이 남아 있다.
+- **부정은 줄이지 않고 풀어 쓴다**: `Could not`·`cannot`·`do not`·`is not`·`has not`(`Couldn't`·`can't`·`don't`로 쓰지 않는다). 사전 전체에서 풀어 쓴 꼴이 더 많아 그쪽으로 맞췄다. 다만 `alter` 영역(Alter가 말하는 글·Alter 패널)은 대화 말투라 줄임꼴(`couldn't`·`can't`·`don't`·`isn't`)을 쓰고, 그 안에서는 풀어 쓴 꼴을 섞지 않는다. 말투만 다르고 용어는 이 표와 같다.
 - **묻는 말**: 「삭제할까요?」 → `Delete …?`(`Are you sure`를 붙이지 않는다). 무엇인지 적지 않은 「정말 삭제하시겠습니까?」는 `Really delete it?`. 되돌릴 수 없으면 `This cannot be undone.`
 - **진행 중**: `Saving…`(줄임표 한 글자). 한국어가 `...`이면 영어도 `...`로 둔다.
 - **이름을 따올 때는 굽은 따옴표**: `“{{name}}”`. 한국어의 「」를 영어에 두지 않는다.
@@ -120,10 +120,10 @@
 |---|---|---|
 | 지침 | Guideline | Alter 라이브러리의 갈래. 여럿은 Guidelines. 양식 챗봇에 적는 지침은 Instructions |
 | 학습정보 | Reference | Alter 라이브러리의 갈래. Knowledge로 쓰지 않는다 |
-| 문서 점검 | Document review | 좁은 탭에서는 Doc review |
+| 문서 점검 | Document review | 좁은 탭에서는 Doc review. 「점검」은 review(Check로 쓰지 않는다. 「확인」이 Check) |
 | 스킬 | Skill | |
 | 라이브러리 | Library | |
-| 예약 | Schedule | 예약 실행은 Scheduled runs |
+| 예약 | Schedule | 예약 실행은 Scheduled runs. Routine으로 쓰지 않는다 |
 | 설정 | Settings | 동사는 Set |
 | 테마 | Theme | |
 | 백업 | Backup | |
