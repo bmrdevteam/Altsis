@@ -7,7 +7,7 @@ import {
   ClipboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { intlLocale } from "i18n/format";
+import { clockLabel } from "./formDates";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { DEFAULT_FEEDBACK_REQUEST, visibleMessageText } from "./formAiChatProtocol";
@@ -122,10 +122,7 @@ const revokePreview = (item?: { previewUrl?: string }) => {
 
 const formatBubbleTime = (dateString?: string) => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleTimeString(intlLocale(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return clockLabel(dateString);
 };
 
 const AiChatAttachmentList = ({

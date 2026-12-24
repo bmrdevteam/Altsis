@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { Trans, useTranslation } from "react-i18next";
 import UserTextTrans from "i18n/UserTextTrans";
-import { intlLocale } from "i18n/format";
+import { formatDateTimeWithWeekday } from "i18n/format";
+import { dayKeyBriefLabel, dayKeyLabel, isDayKey } from "./formDates";
 import { CSV_HEADER, csvDateTime, csvT, decodeCsvFile, sanitizeForCsvExport, sheetCsvRows } from "./sheetCsv";
 import { sheetAlterLabel } from "./boardAlterContext";
 import style from "./altBoard.module.scss";
@@ -674,32 +675,10 @@ const AltSheetView = ({
     const special = formatSpecialAnswer(field?.type, value);
     if (special !== null) return special;
 
-    if (field?.type === "date" && value) {
-      const d = new Date(value + "T00:00:00");
-      if (!isNaN(d.getTime())) {
-        return d.toLocaleDateString(intlLocale(), {
-          year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
-        });
-      }
-    }
+    if (field?.type === "date" && value && isDayKey(value)) return dayKeyLabel(value);
 
     if (field?.type === "multiDate" && Array.isArray(value)) {
-      const thisYear = new Date().getFullYear();
-      return value
-        .map((v: string) => {
-          const d = new Date(v + "T00:00:00");
-          if (!isNaN(d.getTime())) {
-            const opts: Intl.DateTimeFormatOptions = {
-              month: "2-digit", day: "2-digit", weekday: "short",
-            };
-            if (d.getFullYear() !== thisYear) {
-              opts.year = "numeric";
-            }
-            return d.toLocaleDateString(intlLocale(), opts);
-          }
-          return v;
-        })
-        .join(", ");
+      return value.map((v: string) => (isDayKey(v) ? dayKeyBriefLabel(v) : v)).join(", ");
     }
 
     if (field?.type === "link" && typeof value === "object" && value?.url) {
@@ -830,16 +809,7 @@ const AltSheetView = ({
       if (row._submittedAt) {
         const submittedRaw = String(row._submittedAt).toLowerCase();
         if (submittedRaw.includes(kw)) return true;
-        const submittedLabel = new Date(row._submittedAt)
-          .toLocaleString(intlLocale(), {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            weekday: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-          .toLowerCase();
+        const submittedLabel = formatDateTimeWithWeekday(row._submittedAt).toLowerCase();
         if (submittedLabel.includes(kw)) return true;
       }
       for (const field of allVisibleFields) {
@@ -2902,17 +2872,7 @@ const AltSheetView = ({
                         }}
                       >
                         {currentDocRow._submittedAt
-                          ? new Date(currentDocRow._submittedAt).toLocaleString(
-                              intlLocale(),
-                              {
-                                year: "numeric",
-                                month: "2-digit",
-                                day: "2-digit",
-                                weekday: "short",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
-                            )
+                          ? formatDateTimeWithWeekday(currentDocRow._submittedAt)
                           : "-"}
                       </span>
                     )}
@@ -3346,10 +3306,7 @@ const AltSheetView = ({
                 {showSubmittedAtCol && (
                 <td>
                   {row._submittedAt
-                    ? new Date(row._submittedAt).toLocaleString(intlLocale(), {
-                        year: "numeric", month: "2-digit", day: "2-digit",
-                        weekday: "short", hour: "2-digit", minute: "2-digit",
-                      })
+                    ? formatDateTimeWithWeekday(row._submittedAt)
                     : "-"}
                 </td>
                 )}
@@ -3492,14 +3449,7 @@ const AltSheetView = ({
                     }}
                   >
                     {row._submittedAt
-                      ? new Date(row._submittedAt).toLocaleString(intlLocale(), {
-                          year: "numeric",
-                          month: "2-digit",
-                          day: "2-digit",
-                          weekday: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
+                      ? formatDateTimeWithWeekday(row._submittedAt)
                       : "-"}
                   </span>
                 )}

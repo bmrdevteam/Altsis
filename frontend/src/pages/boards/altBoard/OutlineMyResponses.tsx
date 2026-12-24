@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { monthDayLabel } from "./formDates";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltFormField } from "types/altForm";
@@ -17,12 +17,7 @@ const OUTLINE_SUBMITTED_LIMIT = 3;
 const OUTLINE_SEARCH_LIMIT = 20;
 
 export const formatMonthDay = (raw?: string) =>
-  raw
-    ? new Date(raw).toLocaleDateString(intlLocale(), {
-        month: "long",
-        day: "numeric",
-      })
-    : "";
+  raw ? monthDayLabel(raw) : "";
 
 export const submittedOutlineLabel = (row: Pick<TAltSheetRow, "_submittedAt">) =>
   i18n.t("forms:misc.mine.submittedAt", { date: formatMonthDay(row._submittedAt) });

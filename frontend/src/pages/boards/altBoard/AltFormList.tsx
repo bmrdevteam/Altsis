@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import UserTextTrans from "i18n/UserTextTrans";
-import { formatDateTime } from "i18n/format";
+import { formatDateTime, withSchoolZone } from "i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
@@ -641,7 +641,7 @@ const AltFormList = ({
               {form.settings.openAt && period === "scheduled" && (
                 <span>
                   {t("activity.startsAt", {
-                    time: formatDateTime(form.settings.openAt),
+                    time: withSchoolZone(formatDateTime(form.settings.openAt), form.settings.openAt),
                   })}
                 </span>
               )}

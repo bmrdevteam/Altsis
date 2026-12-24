@@ -2,7 +2,8 @@ import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
-import { formatDateTimeWithWeekday, intlLocale } from "i18n/format";
+import { formatDateTimeWithWeekday } from "i18n/format";
+import { dayKeyBriefLabel, dayKeyLabel, instantLabel, isDayKey } from "./formDates";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { formatSpecialAnswer } from "./formSpecialAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
@@ -98,6 +99,7 @@ const pendingMatchesKeyword = (item: PendingItem, keyword: string) => {
   );
 };
 
+const SUBMITTED_STAMP = { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" } as const;
 const formatSubmittedAt = (iso?: string) => (iso ? formatDateTimeWithWeekday(iso) : null);
 
 /** 승인 대기 팝업용 — JSON이 아닌 읽기 쉬운 표시 */
@@ -110,36 +112,11 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
       : "-";
   }
 
-  if (field?.type === "date" && typeof value === "string") {
-    const d = new Date(value + "T00:00:00");
-    if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString(intlLocale(), {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        weekday: "short",
-      });
-    }
-  }
+  if (field?.type === "date" && isDayKey(value)) return dayKeyLabel(value);
 
   if (field?.type === "multiDate" && Array.isArray(value)) {
-    const thisYear = new Date().getFullYear();
     return (
-      value
-        .map((v: string) => {
-          const d = new Date(v + "T00:00:00");
-          if (!isNaN(d.getTime())) {
-            const opts: Intl.DateTimeFormatOptions = {
-              month: "2-digit",
-              day: "2-digit",
-              weekday: "short",
-            };
-            if (d.getFullYear() !== thisYear) opts.year = "numeric";
-            return d.toLocaleDateString(intlLocale(), opts);
-          }
-          return v;
-        })
-        .join(", ") || "-"
+      value.map((v: string) => (isDayKey(v) ? dayKeyBriefLabel(v) : v)).join(", ") || "-"
     );
   }
 
@@ -511,12 +488,7 @@ const PendingApprovalsPanel = ({
                         )}
                         {item.submittedAt && (
                           <span>
-                            {new Date(item.submittedAt).toLocaleString(intlLocale(), {
-                              month: "2-digit",
-                              day: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
+                            {instantLabel(item.submittedAt, SUBMITTED_STAMP)}
                           </span>
                         )}
                       </div>
@@ -582,15 +554,7 @@ const PendingApprovalsPanel = ({
                         )}
                         {item.submittedAt && (
                           <span>
-                            {new Date(item.submittedAt).toLocaleString(
-                              intlLocale(),
-                              {
-                                month: "2-digit",
-                                day: "2-digit",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
-                            )}
+                            {instantLabel(item.submittedAt, SUBMITTED_STAMP)}
                           </span>
                         )}
                       </div>
