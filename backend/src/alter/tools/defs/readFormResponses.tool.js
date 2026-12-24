@@ -98,7 +98,7 @@ export default defineTool({
       const where = `「${board?.name || "보드"}」 보드의 「${form.title}」${form.isDraft ? "(비공개)" : ""}`;
       const whereOf = { board: String(board?.name || "보드"), form: String(form.title) };
       // 「내 응답 고칠 수 있어?」를 설정 값으로 단정하게 응답 수정 규칙을 같이 싣는다(#1159 37R ⑤).
-      const status = `${form.isDraft ? "" : await statusLine(ctx, form, board)}\n${responseEditRule(form).line}`;
+      const status = `${form.isDraft ? "" : await statusLine(ctx, form, board)}\n${responseEditRule(form, undefined, ctx).line}`;
       if (!rows.length) {
         // 응답이 없는 까닭이 비공개면 그 사실을 함께 준다(측정: "응답 없음"만 답해 다음 할 일이 빠졌다).
         const why = form.isDraft ? " 비공개 활동이라 학생에게 아직 보이지 않습니다. 공개는 사용자가 원할 때 change_setting(activity.visibility)으로 합니다." : "";

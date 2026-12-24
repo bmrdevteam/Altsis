@@ -20,6 +20,7 @@ import { courseInMessage, recordLines } from "./classRecordGuard.js";
 import { coursePlanText, loadSeasonForCourses, syllabusFields } from "./coursePlan.js";
 import { loadCourseEvaluations } from "./courseEvaluations.js";
 import { digestResponses } from "./responseDigest.js";
+import { wallParts } from "./wallTime.js";
 
 // 이어 쓰기: 다음 차시를 지난 수업에 잇는 말.
 const PROGRESS_RE =
@@ -46,17 +47,17 @@ const plainText = (html) =>
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-const dayOf = (at) => {
-  const date = at ? new Date(at) : null;
+const dayOf = (value, zone) => {
+  const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
-  const kst = new Date(date.getTime() + 9 * 3600 * 1000);
-  return `${kst.getUTCMonth() + 1}/${kst.getUTCDate()}`;
+  const day = wallParts(date, zone).date;
+  return `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`;
 };
 
 /** 활동 한 줄: 날짜, 이름, 제출 수, 퀴즈 평균과 가장 많이 틀린 문항(문항 이름까지). */
-export const activityProgressLine = ({ form, rows = [], enrolled = 0 }) => {
+export const activityProgressLine = ({ form, rows = [], enrolled = 0, at = undefined }) => {
   const people = new Set(rows.map((row) => String(row?._respondent ?? row?._respondentId ?? ""))).size;
-  const parts = [`${dayOf(form.createdAt) ? `${dayOf(form.createdAt)} ` : ""}「${clipWords(form.title, 40)}」`];
+  const parts = [`${dayOf(form.createdAt, at) ? `${dayOf(form.createdAt, at)} ` : ""}「${clipWords(form.title, 40)}」`];
   parts.push(`제출 ${people}${enrolled ? `/${enrolled}` : ""}명`);
   if (rows.length) {
     const digest = digestResponses({ form, rows: rows.map((row) => ({ ...row, data: row.data || {} })), textCap: 0 });
@@ -81,7 +82,7 @@ export const activityProgressLine = ({ form, rows = [], enrolled = 0 }) => {
  * 진도 사실 글. No DB.
  * @param {{ title: string, plan?: string, activities?: string[], posts?: object[], records?: string[] }} args
  */
-export const courseProgressNote = ({ title, plan = "", activities = [], posts = [], records = [] }) => {
+export const courseProgressNote = ({ title, plan = "", activities = [], posts = [], records = [], at = undefined }) => {
   if (!plan && !activities.length && !posts.length && !records.length) {
     return `「${title}」 진도: 수업계획서·수업 보드 활동·글·평가 표 기록이 모두 비어 있어 지난 수업에서 무엇을 했는지 알 수 없습니다. 자료를 쓸 때 이 점을 한 줄로 밝히고, 지난 시간 내용을 지어내지 마세요.`;
   }
@@ -91,7 +92,7 @@ export const courseProgressNote = ({ title, plan = "", activities = [], posts = 
   if (posts.length) {
     lines.push(
       `- 수업 보드 최근 글(새 것부터): ${posts
-        .map((post) => `${dayOf(post.createdAt) ? `${dayOf(post.createdAt)} ` : ""}「${clipWords(post.title, 40)}」${post.text ? ` ${clipWords(post.text, 100)}` : ""}`)
+        .map((post) => `${dayOf(post.createdAt, at) ? `${dayOf(post.createdAt, at)} ` : ""}「${clipWords(post.title, 40)}」${post.text ? ` ${clipWords(post.text, 100)}` : ""}`)
         .join(" ; ")}`
     );
   }
@@ -103,7 +104,7 @@ export const courseProgressNote = ({ title, plan = "", activities = [], posts = 
 };
 
 /** 수업 보드의 최근 활동·교사 글을 읽는다. */
-const loadBoardProgress = async (academyId, syllabus) => {
+const loadBoardProgress = async (academyId, syllabus, at) => {
   const boards = await Board(academyId)
     .find({ syllabus: syllabus._id, isActive: { $ne: false } })
     .select("_id")
@@ -136,7 +137,7 @@ const loadBoardProgress = async (academyId, syllabus) => {
   const enrolled = Number(syllabus.count) || 0;
   const activities = forms
     .filter((form) => (form.fields || []).some((field) => field.permission !== "owner" && !SKIP.has(field.type)))
-    .map((form) => activityProgressLine({ form, rows: rows.filter((row) => idOf(row.form) === idOf(form)), enrolled }));
+    .map((form) => activityProgressLine({ form, rows: rows.filter((row) => idOf(row.form) === idOf(form)), enrolled, at }));
   return {
     activities,
     posts: posts
@@ -171,7 +172,7 @@ export const loadCourseProgressNote = async (ctx, message) => {
     const season = await loadSeasonForCourses(ctx);
     const plan = coursePlanText(syllabus.info, syllabusFields(season), 500);
     const [board, evaluations] = await Promise.all([
-      loadBoardProgress(ctx.academyId, syllabus),
+      loadBoardProgress(ctx.academyId, syllabus, ctx),
       (ctx.loadCourseEvaluations || loadCourseEvaluations)({
         academyId: ctx.academyId,
         schoolId,
@@ -182,7 +183,7 @@ export const loadCourseProgressNote = async (ctx, message) => {
       }).catch(() => null),
     ]);
     const records = evaluations?.detail ? recordLines(evaluations.students || []) : [];
-    const note = courseProgressNote({ title, plan, activities: board.activities, posts: board.posts, records });
+    const note = courseProgressNote({ title, plan, activities: board.activities, posts: board.posts, records, at: ctx });
     const found = board.activities.length + board.posts.length;
     return {
       note,

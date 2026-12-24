@@ -6,6 +6,7 @@
 import { toPublicAlterError } from "../../core/errors.js";
 import { saidOf } from "../../core/say.js";
 import { resolveAlterContext } from "../../policy/access.js";
+import { schoolTimeZone } from "../../../utils/schoolTime.js";
 
 /** 저장 결과의 바로가기. 앱 안 경로("/"로 시작)만, 네 개까지. 링크 칩과 같은 모양({ kind, title, path })이다. i18n: 이름의 종류와 값(다른 언어 화면용, core/say.js openTitle). */
 export const appLinks = (links) =>
@@ -23,7 +24,8 @@ export const resolveCommitAccess = async ({ academyId, user, seasonId }, deps = 
       // 학생 모드의 쓰기는 게이트가 studentAllowed로 다시 거른다.
       allowStudent: true,
     });
-    return { access };
+    // 저장도 카드를 만든 턴과 같은 학교 시간대로 읽는다(시각 글을 다시 풀 때).
+    return { access, timeZone: schoolTimeZone({ academy: access?.academy }) };
   } catch (err) {
     const status = Number(err?.status) || 500;
     const code = status === 404 ? "NOT_FOUND" : status === 403 ? "FORBIDDEN" : "INVALID";

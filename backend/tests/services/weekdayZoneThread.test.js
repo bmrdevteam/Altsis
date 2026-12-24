@@ -18,7 +18,8 @@ import {
 import { checkDraftSaveLimit } from "../../src/services/sheetRowDraft.js";
 import { assembleSchoolTodos } from "../../src/utils/schoolTodosAssemble.js";
 import { listRequiredFormProgress } from "../../src/utils/requiredFormProgress.js";
-import { contextTimeZone } from "../../src/services/academyTimeZone.js";
+import { zoneOf } from "../../src/alter/core/time.js";
+import { prepareAlterAgentCall } from "../../src/services/alterAgent.js";
 
 const NY = "America/New_York";
 const SEOUL = "Asia/Seoul";
@@ -108,16 +109,13 @@ describe("시간대를 저장한 학원 — 모든 판정이 같은 시간대로
   });
 });
 
-describe("contextTimeZone — req가 없는 문맥(Alter 턴)", () => {
-  test("문맥이 싣고 있으면 그것을, 아니면 한 번만 읽는다", async () => {
-    let reads = 0;
-    const deps = { findAcademy: async () => ((reads += 1), { timezone: NY }) };
-    expect(await contextTimeZone({ timeZone: "Europe/Paris", academyId: "a" }, deps)).toBe("Europe/Paris");
-    const ctx = { academyId: "a" };
-    expect([await contextTimeZone(ctx, deps), await contextTimeZone(ctx, deps)]).toEqual([NY, NY]);
-    expect(reads).toBe(1);
-    expect(await contextTimeZone({ academyId: "b" }, { findAcademy: async () => ({}) })).toBe(SEOUL);
-    expect(await contextTimeZone(undefined, deps)).toBe(SEOUL);
+describe("Alter 턴의 문맥은 학교 시간대를 싣고 시작한다(턴 중에 학원을 다시 읽지 않는다)", () => {
+  const call = (academy) => prepareAlterAgentCall({ academyId: "a", user, academy, message: "오늘 일정" });
+  test("저장한 학원은 그 시간대, 저장하지 않은 학원·빈 문맥은 서울", () => {
+    expect(call({ timezone: NY }).ctx.timeZone).toBe(NY);
+    expect(call({}).ctx.timeZone).toBe(SEOUL);
+    expect(call({ timezone: "KST" }).ctx.timeZone).toBe(SEOUL);
+    expect([zoneOf({ timeZone: NY }), zoneOf({}), zoneOf(undefined)]).toEqual([NY, SEOUL, SEOUL]);
   });
 });
 
@@ -129,8 +127,8 @@ describe("회차를 세는 함수를 부르는 자리는 모두 시간대를 넘
     "hasSubmittedForList", "canRespondForm", "syncWeekdayRequiredCount", "checkDraftSaveLimit", "assembleSchoolTodos",
     "countRequiredFormProgress", "listRequiredFormProgress", "assertFormAiChatUploadAllowed", "ensureFormAiChatDraftRow",
   ];
-  // 까닭이 있어 서울로 남긴 자리. 활동 초안 AI는 프롬프트가 「Asia/Seoul」 시각을 주고 받은 글을 서울로 읽는다 — 글과 함께 T4에서 옮긴다.
-  const LEFT = { "services/aiSkills.js": ["estimateWeekdayOccurrenceCount"] };
+  // 까닭이 있어 서울로 남긴 자리(지금은 없다 — 활동 초안 AI도 프롬프트의 기준 시각과 함께 학교 시간대로 옮겼다).
+  const LEFT = {};
   const srcDir = path.join(__dirname, "..", "..", "src");
   const walk = (dir) =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -165,5 +163,25 @@ describe("회차를 세는 함수를 부르는 자리는 모두 시간대를 넘
     }
     expect(missing).toEqual([]);
     expect(calls).toBeGreaterThan(30); // 훑기가 헛돌지 않는지
+  });
+});
+
+describe("활동 초안 AI·루틴도 학교 시간대를 쓴다", () => {
+  test("초안의 시간대 없는 시각은 학교 시각으로 읽고, 회차 수도 같은 시간대로 센다", async () => {
+    const { normalizeActivityDraft } = await import("../../src/services/aiSkills.js");
+    const parsed = { title: "주간 점검", fields: [{ type: "text", label: "소감" }], settings: { openAt: "2026-12-28T09:00", closeAt: "2026-12-30T18:00" } };
+    expect(normalizeActivityDraft(parsed, { formType: "general", zone: NY }).settings.openAt).toBe("2026-12-28T14:00:00.000Z");
+    expect(normalizeActivityDraft(parsed, { formType: "general" }).settings.openAt).toBe("2026-12-28T00:00:00.000Z");
+  });
+
+  test("시간대를 적지 않은 새 루틴은 학원 시간대, 적었거나 저장된 루틴은 그 시간대 그대로", async () => {
+    const { buildScheduleFields } = await import("../../src/services/alterScheduleTime.js");
+    const raw = { title: "아침 정리", prompt: "오늘 일정 알려 줘", schedule: { kind: "daily", time: "08:00" } };
+    const from = new Date("2026-12-24T16:00:00Z");
+    const inNy = buildScheduleFields(raw, from, NY);
+    expect([inNy.timezone, inNy.nextRunAt.toISOString()]).toEqual([NY, "2026-12-25T13:00:00.000Z"]);
+    const old = buildScheduleFields(raw, from);
+    expect([old.timezone, old.nextRunAt.toISOString()]).toEqual([SEOUL, "2026-12-24T23:00:00.000Z"]);
+    expect(buildScheduleFields({ ...raw, timezone: SEOUL }, from, NY).timezone).toBe(SEOUL);
   });
 });

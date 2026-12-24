@@ -20,6 +20,7 @@ import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdi
 import { quoteWith } from "../../core/particle.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
+import { zoneOf } from "../../core/time.js";
 
 
 const TITLE_MAX = 120;
@@ -138,7 +139,7 @@ export default defineTool({
         .join(" ");
     }
     // 문서 날짜가 주말이면 답에서 짚게 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
-    const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined });
+    const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";

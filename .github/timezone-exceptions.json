@@ -32,6 +32,42 @@
     "backend/src/services/attendanceRules.js": {
       "max": 2,
       "reason": "날짜 글을 UTC로 읽은 Date를 UTC 날짜 글로 되읽는 달력 셈(검증·요일 나열)이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다."
+    },
+    "backend/src/alter/core/limits.js": {
+      "max": 1,
+      "reason": "시간대를 저장하지 않은 학원이 쓰는 기본 시간대 상수(DEFAULT_TIMEZONE)의 정의다. core는 바깥을 가져올 수 없어 여기에 두고 alter/core/time.js·utils/schoolTime.js가 이 값을 다시 내보낸다."
+    },
+    "backend/src/alter/routing/shadowBudget.js": {
+      "max": 1,
+      "reason": "라우터 그림자 판정의 하루 예산은 플랫폼(운영사) 단위로 세는 서울 하루다. Redis 열쇠의 날짜라 화면·모델에 보이지 않고, 학원마다 날이 바뀌는 순간이 다르면 예산 셈이 갈라진다."
+    },
+    "backend/src/services/alterSearchSql.js": {
+      "max": 1,
+      "reason": "통합 검색 표의 시각 칸(searchTimeText)은 아직 서울 시각 글이다. 표를 만드는 길(alterSearchCatalog·alterSearchBoards의 적재 함수 10여 곳)에 시간대를 넘겨야 해 Alter T4에서 남겼다 — 나머지 표시 단계(T6)에서 옮긴다."
+    },
+    "backend/src/alter/tools/lib/dayAgenda.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/eventRepeat.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/googleEvents.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/myClasses.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/personalEventPlan.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/timeClash.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
     }
   }
 }

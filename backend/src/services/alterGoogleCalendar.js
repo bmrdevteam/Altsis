@@ -4,6 +4,7 @@
  * - 범위: 일정 읽기·추가(calendar.events)와 계정 주소 표시(openid email)만.
  * - 학원 스위치(alterGoogleCalendarEnabled)가 꺼져 있으면 연결도 호출도 하지 않는다.
  */
+import { DEFAULT_TIME_ZONE } from "../utils/schoolTime.js";
 import {
   GOOGLE_BROWSER_COOKIE,
   activeGoogleConnection,
@@ -57,7 +58,7 @@ const callCalendar = async (deps, url, init, token) => {
  * 기본 캘린더의 일정(반복 일정은 펼친 하나하나). 글은 사용자가 아닌 사람이 쓴 것일 수 있다.
  * @returns {Promise<{ events: object[], more: boolean }>}
  */
-export const listGoogleCalendarEvents = async ({ academyId, user, timeMin, timeMax, limit = 50, now = new Date() }, deps = {}) => {
+export const listGoogleCalendarEvents = async ({ academyId, user, timeMin, timeMax, limit = 50, now = new Date(), timeZone = DEFAULT_TIME_ZONE }, deps = {}) => {
   const { token, id } = await googleAccessToken({ academyId, user, provider, now }, deps);
   const params = new URLSearchParams({
     timeMin: timeMin.toISOString(),
@@ -65,7 +66,7 @@ export const listGoogleCalendarEvents = async ({ academyId, user, timeMin, timeM
     singleEvents: "true",
     orderBy: "startTime",
     maxResults: String(limit + 1),
-    timeZone: "Asia/Seoul",
+    timeZone, // 구글이 돌려주는 시각의 표기 시간대(순간은 같다). 학교 시간대로 받는다.
   });
   const data = await callCalendar(deps, `${EVENTS_URL}?${params.toString()}`, { method: "GET" }, token);
   await touchGoogleConnection(academyId, id, now);

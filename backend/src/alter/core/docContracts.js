@@ -223,10 +223,10 @@ const closeEnglishLetter = (body, school, signed) => {
  * 회의록 계약의 첫 항목인데 저가 모델이 '오늘'을 옮기지 못하고 줄째 뺐다(2026-12-12 실측).
  * 요청이 회의 날을 말하지 않았으면 지어내지 않는다.
  */
-export const withMeetingDate = ({ text, title = "", request = "", now = new Date() }) => {
+export const withMeetingDate = ({ text, title = "", request = "", now = new Date(), zone = undefined }) => {
   const body = String(text || "");
   if (!isDatedRecord({ title })) return body;
-  const date = meetingDateLabel(request, now);
+  const date = meetingDateLabel(request, now, zone);
   if (!date) return body;
   // 일시 줄이 있는데 값이 비었거나 '정보 없음·미정'이면 그 값만 채운다.
   const DATE_LINE = /^([ \t]*(?:[-*][ \t]*)?(?:\*\*)?[ \t]*(?:일시|날짜|일자|회의[ \t]*일)[ \t]*(?:[:：][ \t]*(?:\*\*)?|(?:\*\*)?[ \t]*[:：]))[ \t]*(.*)$/m;
@@ -615,7 +615,7 @@ const WRITE_ASK = /(써|쓰|작성|만들|짜\s*줘|짜\s*주|준비해|(으로|
  * 쓰기 전에 계약을 알린다. 빠진 항목을 검토가 나중에 채우는 것보다 처음부터 갖춰 쓰는 편이 저가 모델에게 낫다.
  * 교과 내용 문서면 내용을 구체적으로 쓰라고, 학교 사실만 도구에 근거하라고 범위를 나눈다.
  */
-export const docNote = (message, now = new Date()) => {
+export const docNote = (message, now = new Date(), zone = undefined) => {
   const text = String(message || "");
   if (!WRITE_ASK.test(text) || isBriefRequest(text)) return "";
   const contract = contractFor({ request: text });
@@ -623,14 +623,14 @@ export const docNote = (message, now = new Date()) => {
   const parts = contract.parts.filter((part) => !part.fact && (!part.when || part.when.test(text))).map((part) => part.label);
   const lines = [`이번 요청은 ${contract.name}입니다. 사용자가 형식을 정하지 않았으면 다음을 갖춰 씁니다: ${parts.join(", ")}.`];
   // 발행일은 코드가 정한다: 쓰는 날(오늘). 주말이어도 옮기지 않는다(#728).
-  if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now)}${particle(issueDateLabel(now), "으로/로")} 씁니다.`);
+  if (contract.signed) lines.push(`발행일은 ${issueDateLabel(now, zone)}${particle(issueDateLabel(now, zone), "으로/로")} 씁니다.`);
   if (contract.parts.some((part) => part.when === EVENT_ASKED) && EVENT_ASKED.test(text)) {
     lines.push("행사 안내는 보호자가 그날을 준비할 수 있게 씁니다. 사용자가 주지 않은 시각·비용·연락처는 지어내지 않습니다.");
   }
   // 기록 문서는 받은 메모를 옮기는 일이다. 저가 모델이 메모의 맡은 일(버스 예약) 하나를 할 일 표에서 빠뜨렸다(2026-12-12 실측).
   if (contract.record) {
     // 회의 날은 요청의 '오늘'에서 코드가 정한다. 모델이 일시를 빼거나 '정보 없음'으로 적었다(2026-12-12 실측).
-    const day = meetingDateLabel(text, now);
+    const day = meetingDateLabel(text, now, zone);
     if (day) lines.push(`회의 일시는 ${day}입니다(요청의 '${(text.match(/오늘|어제|그저께|그제/) || ["오늘"])[0]}').`);
     lines.push("기록 문서는 사용자가 준 메모를 옮기는 글입니다. 메모의 결정과 맡은 일은 하나도 빼지 않고, 맡은 사람이 있는 일은 모두 할 일 표에 넣습니다(기한이 없으면 '미정'). 메모에 없는 장소·시각은 지어내지 않습니다.");
   }

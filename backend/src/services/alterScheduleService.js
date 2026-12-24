@@ -22,6 +22,7 @@ import {
   computeNextRunAt,
 } from "./alterScheduleTime.js";
 import { AlterError } from "../alter/core/errors.js";
+import { DEFAULT_TIME_ZONE, schoolTimeZone } from "../utils/schoolTime.js";
 
 const claimToken = (now) =>
   `${now.getTime()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -38,7 +39,7 @@ export const assertScheduleTeacher = async (academyId, user, seasonId, deps = {}
     deps,
     requireRole: true,
   });
-  return { season: ctx.season, registration: ctx.registration };
+  return { season: ctx.season, registration: ctx.registration, timeZone: schoolTimeZone({ academy: ctx.academy }) };
 };
 
 const asId = (value) => {
@@ -216,8 +217,8 @@ export const createScheduleForUser = async (
   deps = {}
 ) => {
   const seasonId = body?.season || body?.seasonId;
-  const { season } = await assertScheduleTeacher(academyId, user, seasonId, deps);
-  const fields = buildScheduleFields(body);
+  const { season, timeZone } = await assertScheduleTeacher(academyId, user, seasonId, deps);
+  const fields = buildScheduleFields(body, new Date(), timeZone); // 시간대를 적지 않은 새 루틴은 학원 시간대(저장하지 않은 학원은 서울 — 전과 같다)
   await gateScheduleWrite(academyId, user, seasonId, fields, deps);
   const Model = deps.model || AlterSchedule(academyId);
   return insertSchedule(Model, user, fields, createdVia, season);
@@ -303,8 +304,7 @@ export const setScheduleEnabled = async (academyId, user, id, enabled, model, de
   } else if (on) {
     const spec = doc.schedule?.toObject ? doc.schedule.toObject() : { ...(doc.schedule || {}) };
     const next = computeNextRunAt(
-      { ...spec, timezone: doc.timezone || "Asia/Seoul" },
-      new Date()
+      { ...spec, timezone: doc.timezone || DEFAULT_TIME_ZONE }, new Date()
     );
     if (!next) {
       throw new AlterError("INVALID_INPUT", 400, "이미 지난 한 번 예약은 다시 켤 수 없습니다.");

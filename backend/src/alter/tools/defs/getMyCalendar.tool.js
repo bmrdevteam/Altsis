@@ -12,7 +12,7 @@ import { logger } from "../../../log/logger.js";
 import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
-import { RANGE_ERROR, readRangeLabel, seoulParts, seoulRangeEdge, seoulStamp } from "../lib/wallTime.js";
+import { rangeError, readRangeLabel, seoulParts, seoulRangeEdge, seoulStamp, zoneOpt } from "../lib/wallTime.js";
 import { agendaByDay, byDayLines, daysBetween, hasMultiDay } from "../lib/dayAgenda.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
@@ -32,33 +32,33 @@ const TITLE_SPAN_ERROR = `제목으로 찾는 기간은 ${TITLE_MAX_SPAN_DAYS}�
 const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 
 /** 개인 일정 한 건. 수업에서 동기화된 일정은 kind=class. */
-const projectPersonal = (user) => (event) => {
+const projectPersonal = (user, at) => (event) => {
   const recurring = isRecurring(event);
   return compact({
     id: event?.fromTimetable ? undefined : String(event?._id || ""),
     kind: CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
     title: clip(event?.title, 80),
-    start: seoulStamp(event?.start, event?.isAllDay === true),
-    end: seoulStamp(event?.end, event?.isAllDay === true),
+    start: seoulStamp(event?.start, event?.isAllDay === true, at),
+    end: seoulStamp(event?.end, event?.isAllDay === true, at),
     allDay: event?.isAllDay === true ? true : undefined,
     memo: clip(event?.description, 120) || undefined,
     // "매주 월·수, 2027년 2월 26일 (금)까지": 반복을 고칠 때 지금 값을 모델이 셈하지 않고 읽는다.
-    recurring: recurring ? repeatLabel(event.recurrence, event.start) || event.recurrence.type : undefined,
+    recurring: recurring ? repeatLabel(event.recurrence, event.start, at) || event.recurrence.type : undefined,
     synced: isEditablePersonalEvent(event, user) ? undefined : true,
     sortKey: new Date(event?.start).getTime(),
   });
 };
 
 /** 학교 일정 한 건. 학교 관리자에게만 고치기·지우기용 id를 준다(policy/calendarAccess.js와 같은 판정). */
-const projectSchool = (user, schoolId) => (event) =>
+const projectSchool = (user, schoolId, at) => (event) =>
   compact({
     id: writableEventScope(event, user, schoolId) === "school" ? String(event?._id || "") : undefined,
     kind: "school",
     title: clip(event?.title, 80),
-    start: seoulStamp(event?.start, event?.isAllDay === true),
-    end: seoulStamp(event?.end, event?.isAllDay === true),
+    start: seoulStamp(event?.start, event?.isAllDay === true, at),
+    end: seoulStamp(event?.end, event?.isAllDay === true, at),
     allDay: event?.isAllDay === true ? true : undefined,
-    recurring: isRecurring(event) ? repeatLabel(event.recurrence, event.start) || undefined : undefined,
+    recurring: isRecurring(event) ? repeatLabel(event.recurrence, event.start, at) || undefined : undefined,
     sortKey: new Date(event?.start).getTime(),
   });
 
@@ -118,10 +118,10 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateSelf(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const start = seoulRangeEdge(rawArgs.start, "start");
-    const end = seoulRangeEdge(rawArgs.end, "end");
+    const start = seoulRangeEdge(rawArgs.start, "start", ctx);
+    const end = seoulRangeEdge(rawArgs.end, "end", ctx);
     if (!start || !end || end < start) {
-      return { summary: "날짜가 올바르지 않습니다.", error: RANGE_ERROR, events: [] };
+      return { summary: "날짜가 올바르지 않습니다.", error: rangeError(ctx), events: [] };
     }
     const titled = typeof rawArgs.title === "string" && rawArgs.title.trim() !== "";
     if (end.getTime() - start.getTime() > (titled ? TITLE_MAX_SPAN_MS : MAX_SPAN_MS)) {
@@ -139,7 +139,7 @@ export default defineTool({
       const withSchool = !isStudentCtx(ctx) && !!schoolId;
       const title = typeof rawArgs.title === "string" ? rawArgs.title.trim() : "";
       const seasonId = String(ctx.seasonId || ctx.season?._id || "");
-      const options = { ...(title ? { title } : {}), ...(seasonId ? { seasonId } : {}) };
+      const options = { ...(title ? { title } : {}), ...(seasonId ? { seasonId } : {}), ...zoneOpt(ctx) };
       const [personal, school] = await Promise.all([
         loadPersonal(ctx.academyId, ctx.user._id, start, end, options),
         withSchool ? loadSchool(ctx.academyId, schoolId, start, end, options) : [],
@@ -147,17 +147,17 @@ export default defineTool({
       // 상한에서 끊겼으면 그 사실을 적는다. 끊긴 목록에서 찾는 일정이 안 보인다고 "없다"고 답하지 않게(#802).
       const cut = [personal?.truncated && "개인·수업", school?.truncated && "학교"].filter(Boolean);
       const items = mergeAgenda(
-        (personal || []).map(projectPersonal(ctx.user)),
-        (school || []).map(projectSchool(ctx.user, schoolId))
+        (personal || []).map(projectPersonal(ctx.user, ctx)),
+        (school || []).map(projectSchool(ctx.user, schoolId, ctx))
       );
-      const byDay = calendarByDay(items, seoulParts(start).date, seoulParts(end).date);
+      const byDay = calendarByDay(items, seoulParts(start, ctx).date, seoulParts(end, ctx).date);
       const titleLine = title ? `「${title}」 제목으로 찾은 ` : "";
       const cutLine = cut.length
         ? `. 이 기간 ${cut.join("·")} 일정이 많아 앞쪽 일부만 읽었습니다(뒤쪽 날짜가 빠졌을 수 있음). 찾는 일정이 안 보이면 없다고 하지 말고 기간을 좁히거나 title로 다시 찾으세요`
         : "";
-      const noHit = title && !items.length ? `. ${seoulParts(start).date}~${seoulParts(end).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
+      const noHit = title && !items.length ? `. ${seoulParts(start, ctx).date}~${seoulParts(end, ctx).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
-        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end)} `}${countLine(items)}${cutLine}${noHit}`,
+        summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end, ctx)} `}${countLine(items)}${cutLine}${noHit}`,
         ...(byDay ? { answerGuide: "날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)." } : {}),
         display: countLine(items),
         count: items.length,

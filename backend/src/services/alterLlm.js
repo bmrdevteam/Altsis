@@ -21,6 +21,7 @@ export const renderFenceSystem = (req = {}) => {
     protocol: "fence",
     disabledHints: req.disabledHints || [],
     maxToolSteps: req.maxToolSteps,
+    timeZone: req.timeZone,
   });
   return req.forceFinal ? `${base}\n\n${FORCE_FINAL_NOTE}` : base;
 };

@@ -91,7 +91,7 @@ export default defineTool({
         compact({
           form: clip(pair.form.title, 80),
           board: clip(pair.board.name, 80),
-          created: pair.form.createdAt ? seoulStamp(pair.form.createdAt) : undefined, // 만든 시각: 「최신순」에 쓴다(#1873 74R)
+          created: pair.form.createdAt ? seoulStamp(pair.form.createdAt, false, ctx) : undefined, // 만든 시각: 「최신순」에 쓴다(#1873 74R)
           approval: hasApproval(pair.form) ? true : undefined,
           closed: pair.check.allowed ? undefined : pair.check.message,
         })

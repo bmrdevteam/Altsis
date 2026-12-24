@@ -14,7 +14,7 @@ const SCAN = 80;
  * 앞 40건에서 끊기면 돌려준 배열에 truncated=true를 단다(#802: 12월 일정이 많아 13일 일정이 잘렸는데 "목록에 없다"고 답함).
  * seasonId를 주면 그 학기 수업 시간표에서 캘린더에 복사되지 않은 수업 회차를 함께 넣는다(tools/lib/myClasses.js).
  */
-export const listPersonalCalendarEvents = async (academyId, userId, queryStart, queryEnd, { title, seasonId } = {}) => {
+export const listPersonalCalendarEvents = async (academyId, userId, queryStart, queryEnd, { title, seasonId, timeZone } = {}) => {
   if (!academyId || !userId) return [];
   const events = await CalendarEvent(academyId)
     .find({
@@ -33,11 +33,11 @@ export const listPersonalCalendarEvents = async (academyId, userId, queryStart, 
     .limit(SCAN)
     .lean();
   const classes = seasonId
-    ? await listTimetableClasses(academyId, userId, seasonId, queryStart, queryEnd, { title }).catch(() => [])
+    ? await listTimetableClasses(academyId, userId, seasonId, queryStart, queryEnd, { title, at: timeZone }).catch(() => [])
     : [];
   const expanded = [...classes];
   for (const event of events || []) {
-    expanded.push(...expandSchoolEvent(event, queryStart, queryEnd));
+    expanded.push(...expandSchoolEvent(event, queryStart, queryEnd, timeZone));
     if (expanded.length > MAX_EVENTS + classes.length) break;
   }
   const sorted = expanded.sort((a, b) => a.start - b.start);

@@ -196,9 +196,9 @@ export const specIssue = (spec) => {
   return "";
 };
 
-const iso = (text, edge) => {
+const iso = (text, edge, zone) => {
   if (!text) return "";
-  const value = parseSeoulDateTime(text, edge);
+  const value = parseSeoulDateTime(text, edge, zone);
   return value ? value.toISOString() : "";
 };
 
@@ -209,7 +209,7 @@ const quizPoints = (spec, q) => {
 };
 
 /** 명세 → 활동 저장 API 본문(제목·설명·문항·설정·루브릭). 비공개 초안으로 만든다. */
-export const activityBody = (spec) => {
+export const activityBody = (spec, zone) => {
   const draft = normalizeActivityDraft(
     {
       title: spec.title,
@@ -228,8 +228,8 @@ export const activityBody = (spec) => {
       settings: {
         quizMode: spec.kind === "quiz",
         assessmentMode: spec.kind === "assessment",
-        openAt: iso(spec.openAt, "start"),
-        closeAt: iso(spec.closeAt, "end"),
+        openAt: iso(spec.openAt, "start", zone),
+        closeAt: iso(spec.closeAt, "end", zone),
         allowResubmit: spec.allowResubmit === true,
         allowMultipleResponses: spec.allowMultipleResponses === true,
         shareResponses: spec.shareResponses === true,
@@ -256,14 +256,14 @@ const questionWord = (body) => {
 };
 
 /** 확인 카드 문구. 무엇이 어디에 어떤 상태로 생기는지와, 사용자가 고칠 만한 설정만 적는다. */
-export const activityCardSummary = ({ boardName, spec, body, publish = false }) => {
+export const activityCardSummary = ({ boardName, spec, body, publish = false, at: zone = undefined }) => {
   const kind = KIND_LABEL[spec.kind || "general"];
   const total = body.fields.reduce((sum, field) => sum + (Number(field.points) || 0), 0);
   const bits = [questionWord(body)];
   if (spec.kind === "quiz") bits.push(`자동 채점 ${total}점`);
   if (spec.kind === "assessment") bits.push(`루브릭 ${body.rubrics.length}개`);
-  if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt))}부터`);
-  if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt))} 마감`);
+  if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt), zone)}부터`);
+  if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt), zone)} 마감`);
   const asked = formQuestions(body.fields);
   const first = asked.length ? ` 첫 문항은 「${clipWords(asked[0].label, 60)}」입니다.` : "";
   return publish
@@ -295,9 +295,9 @@ const CARD_ROWS = 12;
  * 퀴즈 정답·설문 구성을 카드에서 확인할 수 없었다(2026-12-16 기준선 activity-parent-survey·activity-reading-quiz).
  * 카드 표는 12줄까지라 넘치는 문항은 마지막 줄에 수만 적는다.
  */
-export const activityCardTable = ({ boardName, spec, body, publish = false }) => {
+export const activityCardTable = ({ boardName, spec, body, publish = false, at: zone = undefined }) => {
   // 공개·마감은 문항과 따로 한 줄에(#1758: 마감이 저장되는데 카드에 없어 누르기 전에 확인할 수 없었다). 말하지 않은 값은 「지정 안 함」.
-  const when = (value) => (value ? seoulLabel(new Date(value)) : "지정 안 함");
+  const when = (value) => (value ? seoulLabel(new Date(value), zone) : "지정 안 함");
   const { openAt, closeAt } = body.settings;
   // 값의 시스템 글(종류·공개 상태·날짜)은 종류와 값을 옆에 싣는다(다른 언어 화면용). 글자는 그대로다.
   const period = sayAs(

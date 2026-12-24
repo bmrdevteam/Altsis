@@ -10,12 +10,13 @@ import { auditPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { viewAlterAudits } from "../../../services/alterAudit.js";
 import { viewAlterConfirmations } from "../../../services/alterConfirmations.js";
-import { confirmationSummary } from "../lib/confirmationLines.js";
+import { confirmationSummary, shortStamp } from "../lib/confirmationLines.js";
+import { wallDateTime, wallParts } from "../lib/wallTime.js";
+import { dayKey } from "../../core/time.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const KST_MS = 9 * 60 * 60 * 1000;
 const ROW_CAP = 40;
 
 const DECISIONS = {
@@ -39,24 +40,22 @@ const FILTERS = {
   unconfirmed: (row) => row.check === "failed" || row.check === "error",
 };
 
-const kstDay = (date) => new Date(date.getTime() + KST_MS).toISOString().slice(0, 10);
-const kstTime = (value) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() + KST_MS).toISOString().slice(5, 16).replace("T", " ");
-};
 
 /** 날짜 범위: day(없으면 오늘)부터 days일. */
-export const auditRange = ({ day, days = 1 } = {}, now = new Date()) => {
-  const start = DAY_RE.test(String(day || "")) ? String(day) : kstDay(now);
-  const from = new Date(`${start}T00:00:00+09:00`);
+export const auditRange = ({ day, days = 1 } = {}, now = new Date(), at = undefined) => {
+  const start = DAY_RE.test(String(day || "")) ? String(day) : wallParts(now, at).date;
+  // 2월 30일처럼 넘치는 날은 전처럼 다음 달로 넘겨 읽는다(달이 틀리면 틀린 날짜).
+  const [y, m, d] = start.split("-").map(Number);
+  const key = m >= 1 && m <= 12 && d >= 1 && d <= 31 ? dayKey(Date.UTC(y, m - 1, d), "UTC") : "";
+  const from = (key && wallDateTime(key, "00:00", at)) || new Date(NaN);
   const to = new Date(from.getTime() + Math.min(Math.max(Number(days) || 1, 1), 31) * 86400000 - 1);
   return { from, to, label: days > 1 ? `${start}부터 ${days}일` : start };
 };
 
 /** 화면 기록 한 줄을 모델에 줄 한 줄로(이름·시각·작업·판정·사유·확인, 질문 원문 없음). 작업은 화면 이름으로(#1924: get_current_screen이 그대로 나옴). */
-export const auditLine = (row, label = (name) => name) =>
+export const auditLine = (row, label = (name) => name, at = undefined) =>
   [
-    kstTime(row.createdAt),
+    shortStamp(row.createdAt, at),
     row.userName || "이름 없음",
     row.role || "",
     label(row.skillId || row.kind || ""),
@@ -90,7 +89,7 @@ export default defineTool({
     if (!["owner", "admin"].includes(String(ctx.user?.auth || ""))) {
       return { error: "Alter 감사 로그는 학원 관리자만 볼 수 있습니다.", summary: "Alter 감사 로그는 학원 관리자만 볼 수 있습니다." };
     }
-    const range = auditRange(args);
+    const range = auditRange(args, new Date(), ctx);
     const view = await (ctx.deps?.viewAlterAudits || viewAlterAudits)({
       user: ctx.user,
       academyId: ctx.academyId,
@@ -103,7 +102,7 @@ export default defineTool({
     });
     // 확인 요청은 감사 로그가 아니라 확인 카드 저장소에서 읽는다(#1098 재검증). 못 읽어도 감사 로그는 답한다.
     const confirm = await (ctx.deps?.viewAlterConfirmations || viewAlterConfirmations)({ academyId: ctx.academyId, from: range.from, to: range.to })
-      .then((view) => confirmationSummary(view, range.label))
+      .then((view) => confirmationSummary(view, range.label, ctx))
       .catch(() => ({ confirmations: { unread: true }, line: "확인 요청 기록은 읽지 못했습니다(없다고 말하지 마세요)." }));
     // 이 도구가 남긴 열람 기록은 세지 않는다.
     const me = String(ctx.user?._id || "");
@@ -119,13 +118,13 @@ export default defineTool({
     const total = tallied ? tallied.reduce((sum, [, n]) => sum + n, 0) : rows.length;
     const people = new Set(rows.map((row) => row.userName || row.userId).filter(Boolean));
     const countText = Object.entries(counts).map(([label, n]) => `${label} ${n}`).join(", ");
-    const asOf = kstTime(new Date()).slice(6);
+    const asOf = shortStamp(new Date(), ctx).slice(6);
     const byDecision = Object.fromEntries(Object.entries(counts).map(([label, n]) => [Object.keys(DECISIONS).find((id) => DECISIONS[id] === label) || label, n]));
     return {
       range: range.label,
       total,
       counts,
-      rows: rows.slice(0, ROW_CAP).map((row) => auditLine(row, label)),
+      rows: rows.slice(0, ROW_CAP).map((row) => auditLine(row, label, ctx)),
       ...(total > ROW_CAP ? { more: total - Math.min(rows.length, ROW_CAP) } : {}),
       confirmations: confirm.confirmations,
       summary: readParts(`${

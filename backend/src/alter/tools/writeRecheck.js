@@ -27,10 +27,10 @@ export const recheckWrite = async ({ academyId, actorId, user, confirmationId },
   const items = Array.isArray(record.payload?.recheck) ? record.payload.recheck : [];
   if (!record.consumed || !items.length) return notFound;
   const seasonId = record.payload?.seasonId || "";
-  const { access, failed } = await resolveCommitAccess({ academyId, user, seasonId }, writeDeps.current || deps);
+  const { access, failed, timeZone } = await resolveCommitAccess({ academyId, user, seasonId }, writeDeps.current || deps);
   if (failed) return failed;
   if (!access?.school?._id) return notFound;
-  const ctx = { academyId, user, seasonId, school: access.school, schoolId: String(access.school._id), mode: "chat" };
+  const ctx = { academyId, user, seasonId, school: access.school, schoolId: String(access.school._id), timeZone, mode: "chat" };
   const results = [];
   for (const item of items) {
     const tool = writeToolOf(item?.toolName);

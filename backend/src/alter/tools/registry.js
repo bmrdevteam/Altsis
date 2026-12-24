@@ -85,6 +85,7 @@ import removeStudentRecords from "./defs/removeStudentRecords.tool.js";
 import saveSyllabusInfo from "./defs/saveSyllabusInfo.tool.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { pinArgYears } from "../core/givenYears.js";
+import { zoneOf } from "../core/time.js";
 
 const TOOLS = [
   getMyTodos,
@@ -206,7 +207,7 @@ export const runTool = async (tool, ctx, rawArgs) => {
     }
   }
   // 글자 그대로의 「\n」을 줄바꿈으로(#1270, lib/modelText.js). 사용자가 해 없이 말한 날짜는 가까운 해로(core/givenYears.js).
-  const raw = pinArgYears(normalizeModelArgs(asObject(rawArgs)), ctx?.userMessage ?? ctx?.message, ctx?.now ? new Date(ctx.now) : new Date()).args;
+  const raw = pinArgYears(normalizeModelArgs(asObject(rawArgs)), ctx?.userMessage ?? ctx?.message, ctx?.now ? new Date(ctx.now) : new Date(), zoneOf(ctx)).args;
   const parsed = tool.input.safeParse(raw);
   const input = parsed.success ? parsed.data : raw;
   const result = await tool.handler(ctx, input);
