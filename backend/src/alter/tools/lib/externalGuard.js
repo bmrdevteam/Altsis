@@ -85,7 +85,8 @@ export const wordsFromUser = (input, said) => {
  * 쓰기 카드를 만들기 전에 본다(writeConfirm.proposeWrite). 막으면 도구 결과를, 아니면 null을 돌려준다.
  * 이번 요청은 되묻기 답이면 처음 요청까지 합친 글(taskRequest)이다.
  */
-export const untrustedOnlyWrite = (ctx, input = null, toolName = "") => {
+export const untrustedOnlyWrite = (ctx, input = null, tool = null) => {
+  const toolName = typeof tool === "string" ? tool : tool?.name || ""; // 부른 쓰기 도구(객체, 이름도 받음). #2730과 같은 인자
   const facts = ctx?.turnFacts;
   if (facts?.untrustedRead !== true && facts?.externalRead !== true) return null;
   // 사용자가 계획 카드에서 이 도구가 든 계획에 「진행」을 눌렀으면 시킨 사람은 사용자다. 말의 언어와 상관없다(#2727: 영어 「Unpublish」가
