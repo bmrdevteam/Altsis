@@ -565,6 +565,13 @@
 .activityFilterBlock {
   margin-bottom: 16px;
 
+  /* 기본 모양: 목록 본문(.formSectionBody)에 위 여백이 없어 검색칸이
+   * 머리 구분선에 붙는다. 필터 블록이 스스로 띄운다.
+   * (stacked는 본문이 아니라 따로 여백을 가진 도구 줄 안에 놓인다) */
+  &:not(.activityFilterBlockStacked) {
+    padding-top: 12px;
+  }
+
   > div:first-of-type {
     margin-bottom: 10px;
   }
@@ -757,6 +764,8 @@
  * 검색 줄 구조가 다른 필터(활동 기록의 응답 보기)는 stacked로 빼서 위아래로 둔다. */
 :global(:root[data-style="modern"]) {
   .activityFilterBlock:not(.activityFilterBlockStacked) {
+    /* 새 디자인은 목록 본문이 위 여백(14px)을 이미 가진다 */
+    padding-top: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
