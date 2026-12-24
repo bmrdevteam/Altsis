@@ -46,6 +46,7 @@ import {
   needsAllowResubmitToEdit,
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 import { cancelPreRegSlot, preRegResubmit, releaseSlots } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
@@ -70,12 +71,12 @@ import {
   hasFieldFilters,
   parseApprovalListQuery,
 } from "../utils/sheetApprovalList.js";
+import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
 import { choiceAnswerError } from "../utils/formChoiceAnswer.js";
 import { findRowConflict } from "../utils/sheetRowConflict.js";
+import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { approvalListProjection, dbSearchedLongTextIds, matchLongTextRowIds } from "../utils/approvalListSearch.js";
 import { anyPendingApprovalCondition, pendingApprovalCondition } from "../utils/approvalPendingQuery.js";
-import { sanitizeSpecialAnswers } from "../utils/formSpecialAnswer.js";
-import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { sheetRowFieldsProjection } from "../utils/sheetRowFields.js";
 import { authorizeSheetRowFieldUpdate } from "../utils/sheetRowUpdate.js";
 import { applyApprovalLineEdit } from "../utils/approvalLineEdit.js";
@@ -1032,6 +1033,7 @@ export const findApprovalList = async (req, res) => {
       longTextHits,
       userId: req.user.userId,
       userOid: req.user._id,
+      zone: await requestTimeZone(req),
     });
     return res.status(200).send(page);
   } catch (err) {
@@ -1906,7 +1908,7 @@ export const importCsv = async (req, res) => {
     }
 
     // 응답자·제출일을 잇고 줄을 응답으로(#2614). dryRun이면 저장하지 않고 몇 개·누구를 못 찾았는지만 돌려준다.
-    const { docs, unmatched } = await sheetCsvDocs(form, req.body.rows, (ids) => User(req.user.academyId).find({ userId: { $in: ids } }).select("userId userName").lean());
+    const { docs, unmatched } = await sheetCsvDocs(form, req.body.rows, (ids) => User(req.user.academyId).find({ userId: { $in: ids } }).select("userId userName").lean(), { zone: await requestTimeZone(req) });
     if (req.body.dryRun) return res.status(200).send({ rows: [], created: docs.length, unmatched });
     const rows = await AltSheetRow(req.user.academyId).insertMany(docs);
 

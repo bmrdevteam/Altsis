@@ -2,8 +2,12 @@
  * Timetable slot expansion for Alt Docs merge {{#timetable}}
  * Expands sheet rows into date × period slots for weekly grid rendering.
  */
+import { DEFAULT_TIME_ZONE, dateOnlyKey, zonedParts } from "./schoolTime.js";
 
 const WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 학교 시간대의 올해(해가 빠진 날짜 글에 채운다). */
+const currentYear = (zone) => zonedParts(new Date(), zone).year;
 
 /**
  * Monday-start week key YYYY-MM-DD (the Monday of that week).
@@ -52,15 +56,14 @@ export function weekdayLabel(dateStr) {
  * Accepts ISO (YYYY-MM-DD), dotted KR (2026. 08. 12. (수)), year-less (08. 12. (수)).
  * @param {unknown} value
  * @param {number} [fallbackYear]
+ * @param {string} [zone] 학교 시간대(Date 값의 날짜, 해가 빠진 글의 올해)
  * @returns {Date|null}
  */
-export function parseDateOnly(value, fallbackYear) {
+export function parseDateOnly(value, fallbackYear, zone = DEFAULT_TIME_ZONE) {
   if (value === null || value === undefined || value === "") return null;
   if (value instanceof Date) {
     if (isNaN(value.getTime())) return null;
-    return new Date(
-      Date.UTC(value.getFullYear(), value.getMonth(), value.getDate())
-    );
+    return new Date(`${dateOnlyKey(value, zone)}T00:00:00.000Z`);
   }
   const s = String(value).trim();
   if (!s) return null;
@@ -82,7 +85,7 @@ export function parseDateOnly(value, fallbackYear) {
     const year =
       fallbackYear != null && !isNaN(fallbackYear)
         ? fallbackYear
-        : new Date().getFullYear();
+        : currentYear(zone);
     return new Date(Date.UTC(year, +m[1] - 1, +m[2]));
   }
 
@@ -92,6 +95,7 @@ export function parseDateOnly(value, fallbackYear) {
     return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   }
 
+  // 자유 꼴의 마지막 폴백. 시간대가 없는 글은 현지로 읽고 현지로 되읽어 적힌 날짜가 그대로 나온다(서버 시간대와 무관).
   const d = new Date(s);
   if (isNaN(d.getTime())) return null;
   return new Date(
@@ -150,25 +154,26 @@ function getRawField(row, fieldId) {
  * Used by CSV import so multiDate/multiSelect round-trip correctly.
  * @param {string} raw
  * @param {{ type?: string }} field
+ * @param {string} [zone] 학교 시간대(해가 빠진 날짜의 올해)
  * @returns {unknown}
  */
-export function coerceFieldValueFromCsv(raw, field) {
+export function coerceFieldValueFromCsv(raw, field, zone = DEFAULT_TIME_ZONE) {
   if (raw === null || raw === undefined) return null;
   const text = String(raw).trim();
   if (text === "") return null;
 
   const type = field?.type;
   if (type === "multiDate") {
-    const yearHint = new Date().getFullYear();
+    const yearHint = currentYear(zone);
     return asArray(text)
       .map((token) => {
-        const d = parseDateOnly(token, yearHint);
+        const d = parseDateOnly(token, yearHint, zone);
         return d ? formatDateOnly(d) : null;
       })
       .filter(Boolean);
   }
   if (type === "date") {
-    const d = parseDateOnly(text, new Date().getFullYear());
+    const d = parseDateOnly(text, currentYear(zone), zone);
     return d ? formatDateOnly(d) : text;
   }
   if (type === "multiSelect" || type === "checkbox") {
@@ -189,7 +194,7 @@ export function coerceFieldValueFromCsv(raw, field) {
 /**
  * @param {object[]} rows
  * @param {object[]} fields AltForm fields
- * @param {{ dateLabel: string, periodLabel: string }} opts
+ * @param {{ dateLabel: string, periodLabel: string, zone?: string }} opts zone: 학교 시간대(없으면 서울)
  * @returns {{ slots: object[], error: string|null, periodOrder: string[] }}
  */
 export function buildTimetableSlots(rows, fields, opts) {
@@ -245,14 +250,15 @@ export function buildTimetableSlots(rows, fields, opts) {
     : [];
   const periodSeen = new Set(periodOrder);
   const slots = [];
-  const yearHint = new Date().getFullYear();
+  const zone = opts?.zone || DEFAULT_TIME_ZONE;
+  const yearHint = currentYear(zone);
 
   for (const row of rows || []) {
     // Prefer an explicit year from any ISO token in the same cell, else calendar year
     const rawDates = asArray(getRawField(row, dateField._id));
     let rowYear = yearHint;
     for (const token of rawDates) {
-      const withYear = parseDateOnly(token, null);
+      const withYear = parseDateOnly(token, null, zone);
       if (withYear && /^\d{4}/.test(String(token).trim())) {
         rowYear = withYear.getUTCFullYear();
         break;
@@ -260,7 +266,7 @@ export function buildTimetableSlots(rows, fields, opts) {
     }
     const dates = rawDates
       .map((v) => {
-        const parsed = parseDateOnly(v, rowYear);
+        const parsed = parseDateOnly(v, rowYear, zone);
         return parsed ? formatDateOnly(parsed) : null;
       })
       .filter(Boolean);

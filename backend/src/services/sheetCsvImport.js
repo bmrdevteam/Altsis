@@ -19,7 +19,7 @@ const readDate = (text) => {
  * @param {(ids: string[]) => Promise<Array<{_id, userId, userName}>>} findUsers
  * @returns {Promise<{ docs: object[], unmatched: string[] }>}
  */
-export const sheetCsvDocs = async (form, rows, findUsers) => {
+export const sheetCsvDocs = async (form, rows, findUsers, { zone } = {}) => {
   const byLabel = new Map((form.fields || []).map((f) => [f.label, f]));
   const ids = [...new Set(rows.map((r) => String(r?.respondentId || "").trim()).filter(Boolean))];
   const users = new Map((ids.length ? await findUsers(ids) : []).map((u) => [u.userId, u]));
@@ -30,7 +30,7 @@ export const sheetCsvDocs = async (form, rows, findUsers) => {
     const data = {};
     for (const [label, value] of Object.entries(cells)) {
       const field = byLabel.get(label);
-      if (field) data[String(field._id)] = coerceFieldValueFromCsv(value, field);
+      if (field) data[String(field._id)] = coerceFieldValueFromCsv(value, field, zone);
     }
     const id = String(row?.respondentId || "").trim();
     const user = id ? users.get(id) : null;

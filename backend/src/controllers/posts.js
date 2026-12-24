@@ -57,6 +57,7 @@ import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.j
 import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
 import { fail, bodyOf } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
@@ -480,7 +481,7 @@ export const find = async (req, res) => {
 
               const postObj = post.toObject();
               postObj._rawContent = postObj.content;
-              const rendered = renderMerge(body, rows, form.fields);
+              const rendered = renderMerge(body, rows, form.fields, { zone: await requestTimeZone(req) });
               postObj.content = rendered.content;
               postObj._mergeApplied = true;
               if (rendered.stripped) postObj._mergeStripped = true;
