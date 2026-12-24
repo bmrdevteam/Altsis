@@ -48,8 +48,9 @@ describe("confirm_course(#1159 P0-4)", () => {
     expect(card.title).toBe("수업 승인");
     expect(card.input).toEqual({ action: "confirm", courses: ["c1", "c2"] });
     expect(card.card.fields).toEqual([
-      { label: "공통국어 A", value: "내 승인 후 이교사 선생님 승인이 남음" },
-      { label: "과학 탐구", value: "내 승인으로 담당 교사 모두 승인 → 수업 확정" },
+      // 값의 글자는 그대로이고, 다른 언어 화면이 그릴 종류가 곁에 실린다(수업 이름은 사용자 자료라 그대로)
+      { label: "공통국어 A", value: "내 승인 후 이교사 선생님 승인이 남음", i18n: { value: { key: "say.value.courseOthersLeft", params: { names: "이교사" } } } },
+      { label: "과학 탐구", value: "내 승인으로 담당 교사 모두 승인 → 수업 확정", i18n: { value: { key: "say.value.courseLocks", params: {} } } },
     ]);
     expect(card.card.note).toContain("「수업 승인」 알림");
     expect(card.card.note).toContain("1개 수업은 담당 교사가 모두 승인해 확정");

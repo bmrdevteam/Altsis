@@ -4,6 +4,7 @@
  * 글은 열람 권한(canUserSeePost)을 통과한 것.
  */
 
+import { readLineAs } from "../../core/sayLine.js";
 import { canUserSeePost } from "../../../services/boards.js";
 import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { withPostVisibilityFields } from "../../../services/postVisibilityFields.js";
@@ -174,11 +175,11 @@ export const pickPost = (found, want, { openId = "", counts = null, withComments
   if (!hits.length) {
     const near = found.slice(0, 6).map((one) => listLine(withCount(one))).join("\n");
     return {
-      error: `${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. 고를 글의 id를 post에 넣거나 query로 본문에서 찾아 보세요.${near ? `\n최근 글:\n${near}` : ""}`,
+      error: readLineAs(`${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. 고를 글의 id를 post에 넣거나 query로 본문에서 찾아 보세요.${near ? `\n최근 글:\n${near}` : ""}`, "read.postTitleNone", { query: String(want).slice(0, 40) }),
     };
   }
   return {
-    error: `제목이 비슷한 글이 ${hits.length}개입니다. 사용자에게 물어 고른 글의 id를 post에 넣어 다시 부르세요(ask_user 보기마다 ref에 그 글의 id):\n${hits.slice(0, 6).map((one) => listLine(withCount(one))).join("\n")}`,
+    error: readLineAs(`제목이 비슷한 글이 ${hits.length}개입니다. 사용자에게 물어 고른 글의 id를 post에 넣어 다시 부르세요(ask_user 보기마다 ref에 그 글의 id):\n${hits.slice(0, 6).map((one) => listLine(withCount(one))).join("\n")}`, "read.postTitleMany", { n: hits.length }),
   };
 };
 

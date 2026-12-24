@@ -486,7 +486,7 @@ export default defineTool({
     const manager = readsSchoolCourses(ctx.user, schoolId);
     const other = otherTeacherAsked(ctx.userMessage ?? ctx.message ?? "", ctx.user);
     if (other && rawArgs.scope !== "school") {
-      const note = `요청은 다른 선생님(${other}) 수업입니다. 이 도구는 내 수업만 읽습니다.`; // 다음 도구는 followUp(MCP에는 없음)
+      const note = `${say("read.otherTeacher", { name: other }).text}. 이 도구는 내 수업만 읽습니다.`; // 다음 도구는 followUp(MCP에는 없음)
       return { summary: note, note, followUp: "search_school_data로 그 선생님 수업을 찾으세요.", count: 0, courses: [] };
     }
     try {

@@ -6,7 +6,7 @@
  * staff board such as 고등 교사팀. Title lookup uses only that set.
  */
 
-import { readLine } from "../../core/sayLine.js";
+import { readLine, readLineAs } from "../../core/sayLine.js";
 import { AltForm, Board, Syllabus, User } from "../../../models/index.js";
 import { canViewAllRows } from "../../../services/altForms.js";
 import { boardAccessJudge } from "../../../services/boardAccess.js";
@@ -322,7 +322,7 @@ export const draftOnly = ({ visible = [] } = {}, query) => {
   if (picked.kind === "none") return notFound();
   const names = [...new Set(picked.pairs.map((pair) => `「${clip(pair.form?.title, 60)}」(${clip(pair.board?.name, 40)})`))].slice(0, 5);
   const text = `${names.join(", ")}${names.length > 1 ? "은 모두" : "은"} 비공개 초안이라 학생에게 보이지 않습니다. 그래서 낸 사람도 안 낸 사람도 없고, 알림을 보낼 대상도 없습니다. 찾지 못했다고 하지 말고 이 사실을 말하세요. 공개는 교사가 정합니다.`;
-  return { summary: text, drafts: names, forms: [] };
+  return { summary: readLineAs(text, names.length > 1 ? "read.draftHiddenAll" : "read.draftHidden", { names: names.join(", ") }), drafts: names, forms: [] };
 };
 
 export const loadSubmissionStatus = async ({

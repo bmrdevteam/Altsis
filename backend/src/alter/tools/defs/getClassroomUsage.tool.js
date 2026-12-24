@@ -5,6 +5,8 @@
  * 빈 강의실은 모델이 셈하지 않고 여기서 코드가 셈한다.
  */
 
+import { readLine } from "../../core/sayLine.js";
+import { weekdayKey } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { Season, Syllabus } from "../../../models/index.js";
@@ -74,7 +76,7 @@ export const classroomUsage = ({ rooms = [], courses = [], day, period, classroo
       slot,
       busy,
       free,
-      summary: `${slot} 사용 중인 강의실 ${busy.length}개: ${busyText}. 비어 있는 강의실 ${free.length}개(학기 강의실 ${all.length}개 중): ${freeText}.`,
+      summary: readLine(`${slot} 사용 중인 강의실 ${busy.length}개: ${busyText}. 비어 있는 강의실 ${free.length}개(학기 강의실 ${all.length}개 중): ${freeText}.`, busy.length ? "read.roomsBusy" : "read.roomsBusyNone", { daySay: weekdayKey(slotDay), period: slotPeriod, ...(busy.length ? { n: busy.length, list: busyText } : {}) }),
     });
   } else {
     const lines = roomRows.map((row) => `${row.room}: ${row.uses.length ? row.uses.join(", ") : "쓰는 수업 없음"}`);

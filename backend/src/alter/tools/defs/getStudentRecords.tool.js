@@ -3,7 +3,8 @@
  * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
-import { readLine } from "../../core/sayLine.js";
+import { readLine, readLineAs, readParts } from "../../core/sayLine.js";
+import { recordPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -100,7 +101,7 @@ export default defineTool({
         const matches = found?.matches || [];
         if (!matches.length) return empty("그 이름의 학생이 이번 학기 이 학교에 없습니다.");
         return empty(
-          `이름이 맞는 학생 ${matches.length}명${found.moreMatches ? "(이상)" : ""}. 한 명을 골라 주세요.`,
+          readLine(`이름이 맞는 학생 ${matches.length}명${found.moreMatches ? "(이상)" : ""}. 한 명을 골라 주세요.`, found.moreMatches ? "read.studentMatchesMore" : "read.studentMatches", { n: matches.length }),
           { matches, ...(found.moreMatches ? { truncated: true } : {}) }
         );
       }
@@ -113,7 +114,7 @@ export default defineTool({
             : "학교 기록 양식이 없습니다.";
           return empty(summary, { student: found.student });
         }
-        return empty(`${who} 학생 기록: ${hiddenFact(found)} 빈 기록이 아니라 권한 문제입니다.`, { student: found.student });
+        return empty(readLineAs(`${who} 학생 기록: ${hiddenFact(found)} 빈 기록이 아니라 권한 문제입니다.`, found.hiddenLabels?.length && found.hiddenItems <= found.hiddenLabels.length ? "read.recordsHiddenNames" : "read.recordsHidden", { who, n: found.hiddenItems || 0, ...(found.hiddenLabels?.length && found.hiddenItems <= found.hiddenLabels.length ? { names: found.hiddenLabels.map((label) => `「${label}」`).join(", ") } : {}) }, `${who} 학생 기록: 이 계정에`), { student: found.student });
       }
       const hidden = found.hiddenItems ? `. ${hiddenFact(found)}` : "";
       const shown =
@@ -121,7 +122,7 @@ export default defineTool({
           ? `볼 수 있는 기록 항목 ${found.readableItems}개 중 ${found.items.length}개`
           : `볼 수 있는 기록 항목 ${found.items.length}개`;
       return {
-        summary: readLine(`${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`, found.items.length < found.readableItems ? "read.recordsOf" : "read.records", { who, n: found.items.length, ...(found.items.length < found.readableItems ? { total: found.readableItems } : {}) }),
+        summary: readParts(`${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`, `${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}`, recordPieces({ who, n: found.items.length, total: found.items.length < found.readableItems ? found.readableItems : 0, query: found.itemQuery, partial: found.partial })),
         ...(found.partial ? { truncated: true } : {}),
         student: found.student,
         items: found.items,
