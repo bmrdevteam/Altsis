@@ -1045,5 +1045,30 @@
     "EXTRACT_EMPTY": "No text could be extracted. The file may be a scanned PDF or an unsupported format.",
     "EXTRACT_SHORT": "Very little text was extracted. A scanned file may need OCR.",
     "EXTRACT_TRUNCATED": "The text is over the storage limit ({{n}} characters), so only the beginning was saved."
+  },
+  "template": {
+    "title": "Templates",
+    "search": "Search by name",
+    "loading": "Loading...",
+    "loadFailed": "Could not load.",
+    "retry": "Try again",
+    "empty": "No templates.",
+    "emptyFiltered": "No matching templates.",
+    "back": "List",
+    "apply": "Apply",
+    "applying": "Applying...",
+    "remove": "Delete",
+    "removeConfirm": "Confirm delete",
+    "removing": "Deleting...",
+    "previewEmpty": "No fields.",
+    "saveTitle": "Save as template",
+    "save": "Save",
+    "saving": "Saving...",
+    "name": "Name",
+    "share": "Share",
+    "scope": {
+      "private": "Only me",
+      "school": "Our school"
+    }
   }
 }

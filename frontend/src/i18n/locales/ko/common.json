@@ -1045,5 +1045,30 @@
     "EXTRACT_EMPTY": "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.",
     "EXTRACT_SHORT": "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다.",
     "EXTRACT_TRUNCATED": "본문이 저장 상한({{n}}자)을 넘어 앞부분만 저장했습니다."
+  },
+  "template": {
+    "title": "템플릿",
+    "search": "이름으로 찾기",
+    "loading": "불러오는 중...",
+    "loadFailed": "불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "empty": "템플릿이 없습니다.",
+    "emptyFiltered": "찾는 템플릿이 없습니다.",
+    "back": "목록",
+    "apply": "적용",
+    "applying": "적용 중...",
+    "remove": "삭제",
+    "removeConfirm": "삭제 확인",
+    "removing": "삭제 중...",
+    "previewEmpty": "칸이 없습니다.",
+    "saveTitle": "템플릿으로 저장",
+    "save": "저장",
+    "saving": "저장 중...",
+    "name": "이름",
+    "share": "공유",
+    "scope": {
+      "private": "나만",
+      "school": "우리 학교"
+    }
   }
 }
