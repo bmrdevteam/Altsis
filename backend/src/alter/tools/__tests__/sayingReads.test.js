@@ -6,7 +6,8 @@
  */
 import { readFileSync } from "fs";
 import { join } from "path";
-import { READ_SAYINGS } from "../../core/sayingReads.js";
+import { READ_SAYINGS as READ_TABLE } from "../../core/sayingReads.js";
+import { koOf } from "../../core/sayingTable.js";
 import { SAYINGS } from "../../core/sayings.js";
 import { saidOf, say } from "../../core/say.js";
 import { readLine, readLineAs, shownAs } from "../../core/sayLine.js";
@@ -22,6 +23,7 @@ import { filingMaterialGap } from "../lib/filingAsk.js";
 import { normalizeAskCard } from "../../../services/alterAskCard.js";
 import { pastedSenderStep } from "../lib/pastedSender.js";
 
+const READ_SAYINGS = koOf(READ_TABLE); // 표의 한국어 틀(열쇠 → 글)
 const FRONT = join(process.cwd(), "../frontend/src");
 const dict = (lng) => JSON.parse(readFileSync(join(FRONT, `i18n/locales/${lng}/alter.json`), "utf8"));
 const words = JSON.parse(readFileSync(join(FRONT, "layout/navbar/alterUi/serverWords.json"), "utf8"));
