@@ -208,6 +208,104 @@ export const dateOnlyKey = (date: Date | string | number, zone: string = schoolT
   return value.getTime() % DAY_MS === 0 ? dayKey(value, "UTC") : dayKey(value, zone);
 };
 
+/*
+ * ── 화면 시각 ──
+ * 화면이 시각을 읽고 만드는 한 곳. 시간대를 저장한 학원은 학교 시각, 저장하지 않은 학원은 브라우저 시각이다
+ * (전과 같은 셈: 현지 getter와 `new Date(년, 월, 일, 시, 분)`). 화면 코드는 조건을 따로 두지 않고 아래만 부른다.
+ */
+
+const NO_PARTS: ZonedParts = { year: NaN, month: NaN, day: NaN, hour: NaN, minute: NaN, second: NaN, weekday: NaN };
+
+/** 그 순간이 화면 시각으로 몇 년 몇 월 며칠 몇 시인지. 틀린 날짜면 모두 NaN. */
+export const screenParts = (date: Date | string | number): ZonedParts => {
+  const value = toDate(date);
+  if (Number.isNaN(value.getTime())) return NO_PARTS;
+  if (saved) return zonedParts(value, saved);
+  return {
+    year: value.getFullYear(),
+    month: value.getMonth() + 1,
+    day: value.getDate(),
+    hour: value.getHours(),
+    minute: value.getMinutes(),
+    second: value.getSeconds(),
+    weekday: value.getDay(),
+  };
+};
+
+/** 그 순간의 화면 날짜 「YYYY-MM-DD」. */
+export const screenDayKey = (date: Date | string | number): string => {
+  const parts = screenParts(date);
+  return keyOf(parts.year, parts.month, parts.day);
+};
+
+/** 그 순간의 화면 시각 「HH:mm」. */
+export const screenClock = (date: Date | string | number): string => {
+  const parts = screenParts(date);
+  return `${pad(parts.hour)}:${pad(parts.minute)}`;
+};
+
+/**
+ * Date에 담긴 「날짜」(종일 일정·반복 종료일·학기 기간)의 화면 날짜.
+ * 저장한 학원은 `dateOnlyKey` 규칙, 저장하지 않은 학원은 전처럼 브라우저 날짜다
+ * (UTC보다 늦은 브라우저에서는 하루 앞 날이 된다 — 전부터 그랬고, 시간대를 저장하면 바로잡힌다).
+ */
+export const screenDateOnlyKey = (date: Date | string | number): string =>
+  saved ? dateOnlyKey(date, saved) : screenDayKey(date);
+
+/** 화면 벽시계 숫자를 순간으로. 월·일이 넘치면(13월, 0일) Date처럼 넘겨 센다. */
+export const screenInstant = (wall: Wall, ms = 0): Date => {
+  if (saved) return new Date(wallPartsToUtc(wall, saved).getTime() + ms);
+  const { year, month, day, hour = 0, minute = 0, second = 0 } = wall;
+  return new Date(year, month - 1, day, hour, minute, second, ms);
+};
+
+/** 그 날짜(「YYYY-MM-DD」)가 화면 시각으로 시작하는 순간. 틀린 글이면 Invalid Date. */
+export const screenDayStart = (dateKey: string): Date => {
+  const day = parseDateKey(dateKey);
+  return day ? screenInstant(day) : new Date(NaN);
+};
+
+const DATETIME_LOCAL_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/;
+
+/** 입력 칸의 벽시계 글(「YYYY-MM-DDTHH:mm」)을 순간으로. 그 꼴이 아니면 Date가 읽는 대로. */
+export const screenTextToInstant = (text: string): Date => {
+  const match = saved ? DATETIME_LOCAL_RE.exec(text) : null;
+  if (!match) return new Date(text);
+  return wallToUtc(match[1], match[2], saved) ?? new Date(NaN);
+};
+
+/** 그 순간을 `datetime-local` 입력 칸의 글(「YYYY-MM-DDTHH:mm」)로. */
+export const screenDatetimeLocal = (date: Date | string | number): string => {
+  const parts = screenParts(date);
+  return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
+};
+
+/** 약어를 Intl이 주지 않는(「GMT+9」로 주는) 시간대의 약어 */
+const ZONE_ABBREVIATIONS: Record<string, string> = { "Asia/Seoul": "KST" };
+
+/** 그 순간 그 시간대의 약어(「KST」「EST」). 약어가 없는 시간대는 「GMT+9」 꼴. */
+export const zoneAbbreviation = (date: Date | string | number, zone: string = schoolTimeZone()): string => {
+  if (ZONE_ABBREVIATIONS[zone]) return ZONE_ABBREVIATIONS[zone];
+  const value = toDate(date);
+  const named = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
+    .formatToParts(value)
+    .find((part) => part.type === "timeZoneName")?.value;
+  if (named) return named;
+  const minutes = offsetMinutes(value, zone);
+  const rest = Math.abs(minutes) % 60;
+  return `GMT${minutes < 0 ? "-" : "+"}${Math.floor(Math.abs(minutes) / 60)}${rest ? `:${pad(rest)}` : ""}`;
+};
+
+/**
+ * 시각 뒤에 붙일 학교 시간대 약어. 학원이 시간대를 저장했고, 보는 사람의 브라우저 시각이 그 순간 학교 시각과 다를 때만 준다.
+ * 그 밖에는 빈 글(화면 글을 늘리지 않는다).
+ */
+export const schoolZoneLabel = (date: Date | string | number): string => {
+  const value = toDate(date);
+  if (!saved || Number.isNaN(value.getTime())) return "";
+  return offsetMinutes(value, saved) === -value.getTimezoneOffset() ? "" : zoneAbbreviation(value, saved);
+};
+
 const COMMON_TIME_ZONES = [
   "Asia/Seoul", "Asia/Tokyo", "Asia/Shanghai", "Asia/Singapore", "Asia/Manila", "Asia/Bangkok", "Asia/Ho_Chi_Minh",
   "Asia/Jakarta", "Asia/Kolkata", "Asia/Dubai", "Europe/London", "Europe/Paris", "Europe/Berlin", "Africa/Nairobi",

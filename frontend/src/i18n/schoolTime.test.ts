@@ -20,6 +20,7 @@ import {
   weekdayOf,
   zonedParts,
 } from "./schoolTime";
+import { BROWSER_ZONES, useBrowserZone } from "./testing/fixtures/browserZone";
 import { getZonedParts, zonedLocalToUtc } from "pages/boards/altBoard/weekdaySchedule";
 
 const NY = "America/New_York";
@@ -27,15 +28,9 @@ const BERLIN = "Europe/Berlin";
 
 afterEach(() => setSchoolTimeSetting(null));
 
-describe.each(["UTC", "Asia/Seoul", "America/New_York"])("브라우저 시간대 %s", (browserZone) => {
-  const before = process.env.TZ;
-  beforeAll(() => {
-    process.env.TZ = browserZone;
-  });
-  afterAll(() => {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  });
+describe.each(BROWSER_ZONES)("브라우저 시간대 %s", (browserZone) => {
+  // process.env.TZ를 바로 바꾸면 jest 안에서는 시각이 바뀌지 않는다(사본이다). 도우미가 진짜 프로세스를 바꾼다.
+  useBrowserZone(browserZone);
 
   const iso = (dateKey: unknown, time: unknown, zone?: string) => wallToUtc(dateKey, time, zone)?.toISOString();
 
