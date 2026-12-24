@@ -4,6 +4,7 @@
  * 서버는 확인 카드의 항목 이름표·제목과 생각 과정의 단계 글을 한국어로 만든다(바꾸지 않는다). 화면은 그리는 자리에서만
  * 「한국어 글 전체 → 사전 키」 대응표(frontend/src/layout/navbar/alterUi/serverWords.json)로 바꾼다.
  * 서버 코드에 새 고정 이름이 생겼는데 대응표에 없으면 영어 화면에 한국어가 그대로 보이므로, 여기서 서버 소스를 읽어 맞춰 본다.
+ * 대응표와 사전의 그 갈래는 낱말 표(core/panelWords.js)에서 만든다(`npm run sync-sayings`) — 빠진 이름은 그 표에 한 줄 더한다.
  * 값이 끼는 이름(`문항 ${n}`)과 사용자·학교가 지은 이름(양식 칸 이름)은 대상이 아니다.
  */
 import { readdirSync, readFileSync } from "fs";
