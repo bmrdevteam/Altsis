@@ -253,18 +253,6 @@ export const stripUnmatchedLinks = (text, links, sourceUrls = [], screenUrls = [
 };
 
 /**
- * 질문 글자로 답의 언어를 짐작해 한 줄로 알려 준다. 한글이 있으면 빈 문자열(기본 한국어).
- * 한국어 절차문·지침·도구 결과에 끌려 영어 질문에 한국어로 답하던 것을 막는다(100건 재테스트 M05).
- */
-export const answerLanguageHint = (message) => {
-  const text = String(message ?? "");
-  if (/[가-힣]/.test(text)) return "";
-  if (/[ぁ-んァ-ン]/.test(text)) return "이번 질문은 일본어입니다. 일본어로 답하세요.";
-  const latin = (text.match(/[A-Za-z]/g) || []).length;
-  return latin >= 8 ? "This question is in English. Answer in English." : "";
-};
-
-/**
  * 답 전체가 글로 쓴 도구 호출 한 줄뿐인가(「search_school_users(query=없는학생99)」, #1481 37R).
  * 모델이 도구를 부르지 않고 호출 모양을 글로 냈고, 도구 이름을 라벨로 바꾸는 손질 뒤 「학교 사용자(query=…)」만 답으로 나갔다.
  * 답이 아니라 형식 오류로 돌려보내 도구를 부르거나 문장으로 답하게 한다.
