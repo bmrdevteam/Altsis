@@ -236,7 +236,7 @@ export const RUNTIME_FIELDS = Object.freeze([
 ]);
 /** 실행 고리에 넘기지 않는 칸(실행·미리 읽기는 아래에서 deps를 묶어 따로 만든다). */
 export const SERVER_ONLY_FIELDS = Object.freeze([
-  "input", "disabledHint", "include", "needsConfirm", "propose", "commit", "verify", "refresh", "handler", "preread", "judgeFacts",
+  "input", "disabledHint", "include", "needsConfirm", "propose", "commit", "verify", "refresh", "handler", "preread", "judgeFacts", "judgeAsk",
   // MCP 내보내기와 학생 정보·화면·외부 글 표시(mcpExposure.js). 고리는 읽지 않고 레지스트리·MCP 서버가 본다.
   "mcp", "studentData", "needsScreen", "external", "mcpRedact", "mcpFixed", "mcpShares",
 ]);

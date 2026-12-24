@@ -32,6 +32,7 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  *   preread?: (ctx: object, message: string) => Promise<string>,
  *   judgeFacts?: (input: object) => { key: string, value: string, about: string }[],
+ *   judgeAsk?: (closed: Record<string, string>) => string,
  *   mcp: "read" | "confirm" | "off",
  *   mcpFixed?: object,
  *   mcpShares?: string,
@@ -135,6 +136,8 @@ export const defineTool = (spec) => {
     // 입력의 자유 글 칸이 실제로 고른 일을 서버 목록에서 풀어 내놓는다(선택, #2727): 「사용자가 시켰는가」 판단(routing/writeJudge.js)에 싣는다.
     // 돌려주는 글은 서버가 정해 둔 글(목록의 이름·정해진 보기)뿐이어야 한다. 입력의 글자를 그대로 돌려주면 읽은 글이 판단에 샌다.
     judgeFacts: typeof spec.judgeFacts === "function" ? spec.judgeFacts : undefined,
+    // 이 도구의 일을 시키는 말이 어떤 꼴인지 적은 고정 글(선택, #2749): 같은 판단에 싣는다. 닫힌 값(보기)만 받아 고른다.
+    judgeAsk: typeof spec.judgeAsk === "function" ? spec.judgeAsk : undefined,
     // 이 도구를 실은 턴 앞에 미리 읽을 학교 자료(agent/toolPrereads.js). 첫 호출이 거절되고 다시 부르는 왕복을 없앤다.
     preread: typeof spec.preread === "function" ? spec.preread : undefined,
     disabledHint: spec.disabledHint,
