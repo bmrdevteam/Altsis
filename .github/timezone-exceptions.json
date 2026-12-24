@@ -41,10 +41,6 @@
       "max": 1,
       "reason": "라우터 그림자 판정의 하루 예산은 플랫폼(운영사) 단위로 세는 서울 하루다. Redis 열쇠의 날짜라 화면·모델에 보이지 않고, 학원마다 날이 바뀌는 순간이 다르면 예산 셈이 갈라진다."
     },
-    "backend/src/services/alterSearchSql.js": {
-      "max": 1,
-      "reason": "통합 검색 표의 시각 칸(searchTimeText)은 아직 서울 시각 글이다. 표를 만드는 길(alterSearchCatalog·alterSearchBoards의 적재 함수 10여 곳)에 시간대를 넘겨야 해 Alter T4에서 남겼다 — 나머지 표시 단계(T6)에서 옮긴다."
-    },
     "backend/src/alter/tools/lib/dayAgenda.js": {
       "max": 1,
       "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
@@ -62,12 +58,32 @@
       "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
     },
     "backend/src/alter/tools/lib/personalEventPlan.js": {
-      "max": 1,
-      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+      "max": 2,
+      "reason": "종일 일정의 날짜(UTC 0시 Date)를 UTC 날짜 글로 되읽어 다른 언어 화면에 넘기는 값이다(시작·끝 두 자리). 순간이 아니라 날짜만 다룬다. UTC 0시가 아닌 값으로 저장된 종일 일정에서는 카드의 한국어 글(학교 날짜)과 이 값이 하루 다를 수 있다 — 서울 학원의 영어 화면이 달라지는 고침이라 문서·내보내기 단계(T7)에서 고치지 않고 보고했다."
     },
     "backend/src/alter/tools/lib/timeClash.js": {
       "max": 1,
       "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/migrations/postVisibilityPublic.js": {
+      "max": 1,
+      "reason": "옛 글과 새 글을 가르는 기준 순간 하나(2026-07-24 0시 한국)를 오프셋이 붙은 ISO 글로 적은 상수다. 시간대가 글에 들어 있어 서버·학교 시간대와 무관하게 같은 순간이고, 이미 돈 이전 작업의 기준이라 바꾸지 않는다."
+    },
+    "frontend/src/components/timetable/TimeTable.tsx": {
+      "max": 13,
+      "reason": "개발용 시험 화면(pages/dev/Test.tsx)에서만 쓰는 옛 시간표다. 「HH:mm」 글을 Date에 setHours로 담았다가 현지 getter로 되읽어 분 차이만 센다 — 담기와 읽기가 상쇄되어 시간대와 무관하고, 학교 화면에 나오지 않아 옮기지 않았다."
+    },
+    "frontend/src/pages/login/Login.tsx": {
+      "max": 1,
+      "reason": "아이디 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다."
+    },
+    "frontend/src/pages/login/ChooseAcademy.tsx": {
+      "max": 1,
+      "reason": "학원 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다. 로그인 전이라 학원 시간대도 아직 모른다."
+    },
+    "frontend/src/utils/timetableSlots.ts": {
+      "max": 3,
+      "reason": "parseDateOnly의 마지막 폴백(자유 꼴 글, 예: 「Aug 12, 2026」)은 new Date(글)로 현지로 읽고 현지 getter로 되읽는다. 둘이 상쇄되어 적힌 날짜가 브라우저 시간대와 무관하게 나온다(서버 utils/timetableSlots.js와 같다). ISO·점 꼴·Date 값은 앞에서 처리한다."
     }
   }
 }

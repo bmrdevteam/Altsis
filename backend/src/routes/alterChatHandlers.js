@@ -8,12 +8,8 @@ import { redeemDispatch } from "../alter/skills/dispatch.js";
 import { confirmationReply } from "../alter/skills/confirmationReply.js";
 import { closeConversationTasks } from "../alter/skills/taskStore.js";
 import { viewAlterAudits } from "../services/alterAudit.js";
-import {
-  SKILL_IDS,
-  assertSeasonAiAccess,
-  resolveSkillPrepSettings,
-  resolveSkillId,
-} from "../services/aiSkills.js";
+import { SKILL_IDS, assertSeasonAiAccess, resolveSkillPrepSettings, resolveSkillId } from "../services/aiSkills.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 import { isStaffAuth } from "../services/aiLibraryAcl.js";
 import {
   listAlterConversations as listAlterConversationsSvc,
@@ -287,7 +283,7 @@ export const postAlterConfirmation = async (req, res) => {
       academyId: req.user.academyId,
       actorId: req.user._id,
       user: req.user,
-      confirmationId: req.params.id,
+      confirmationId: req.params.id, timeZone: await requestTimeZone(req),
       action, choice: typeof req.body?.choice === "string" ? req.body.choice.slice(0, 40) : undefined, // 카드에서 고른 보기(alter/core/cardChoice.js)
     });
     if (!outcome.ok) {

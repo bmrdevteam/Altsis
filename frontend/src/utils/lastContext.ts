@@ -1,3 +1,5 @@
+import { screenDayKey } from "i18n/schoolTime";
+
 const SCHOOL_KEY = "altsis.lastSchool";
 const REG_MAP_KEY = "altsis.lastRegistrationBySchool";
 
@@ -86,12 +88,9 @@ export type TPeriodLike = {
   };
 };
 
-/** YYYY-MM-DD in local time */
+/** YYYY-MM-DD (화면 시각) */
 export function formatDateOnly(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return screenDayKey(date);
 }
 
 /**

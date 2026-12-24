@@ -60,6 +60,8 @@ describe("답할 언어는 문장의 뼈대로 정한다(#2735: 한글 이름이
     expect(languageLine({ reply: "en", doc: "en" })).toMatch(/reply and any document or draft in English/);
     expect(languageLine({ reply: "en", doc: "en" })).toMatch(/quotation marks exactly as written.*do not translate/);
     expect(languageLine({ reply: "en", doc: "ko" })).toMatch(/reply in English.*draft in Korean/);
+    // 되묻는 카드의 물음·보기도 영어로(시험 376). 한국어 턴에는 줄이 없다.
+    for (const doc of ["en", "ko"]) expect(languageLine({ reply: "en", doc })).toMatch(/question card.*option labels.*in English too/);
     expect(languageLine({ reply: "ko", doc: "en" })).toMatch(/본문은 영어로.*답은 한국어/);
     expect(languageLine({ reply: "ja" })).toMatch(/일본어로 답하세요/);
   });

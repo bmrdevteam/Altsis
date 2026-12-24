@@ -13,7 +13,7 @@ import { clip } from "./compact.js";
 import { dayLabel } from "./dayAgenda.js";
 import { workdayFromRows } from "./dayModel.js";
 import { projectFormStatus, readableFormPairs } from "./submissionStatus.js";
-import { seoulParts, seoulStamp } from "./wallTime.js";
+import { wallParts, wallStamp } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OVERDUE_DAYS = 14;
@@ -55,8 +55,8 @@ export const loadReminders = async (ctx, { rangeStart, rangeEnd, now }) => {
     .filter((row) => chosen.has(row))
     .map((row) => ({
       title: clip(row.title, 60),
-      at: seoulStamp(row.reminderTime, false, ctx),
-      day: seoulParts(row.reminderTime, ctx).date,
+      at: wallStamp(row.reminderTime, false, ctx),
+      day: wallParts(row.reminderTime, ctx).date,
       overdue: row.reminderTime < now,
     }));
 };
@@ -99,7 +99,7 @@ export const loadUnreadChats = async (ctx, { now }) => {
       from: clip(room.type === "direct" ? room.lastMessage?.senderName : room.name || room.lastMessage?.senderName, 40) || "이름 없음",
       kind: room.type === "direct" ? "direct" : "group",
       count,
-      lastAt: seoulStamp(room.lastMessage?.sentAt, false, ctx),
+      lastAt: wallStamp(room.lastMessage?.sentAt, false, ctx),
     });
   }
   return out;
@@ -178,7 +178,7 @@ export const loadClosingActivities = async (ctx, { rangeStart, rangeEnd }) => {
   for (const { form, board } of closing) {
     const draft = form.isDraft === true;
     const status = draft ? null : await projectFormStatus(ctx.academyId, form, board, ctx);
-    const stamp = seoulStamp(closeAtOf(form), false, ctx);
+    const stamp = wallStamp(closeAtOf(form), false, ctx);
     out.push({
       title: clip(form.title, 60),
       board: clip(board.name, 40),

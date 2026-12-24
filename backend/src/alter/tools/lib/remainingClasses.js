@@ -12,7 +12,7 @@ import { koDateLabel, kstToday } from "../../core/koDates.js";
 import { particle } from "../../core/particle.js";
 
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulDateTime, seoulStamp, zoneFrom, zoneOpt } from "./wallTime.js";
+import { wallDateTime, wallStamp, zoneFrom, zoneOpt } from "./wallTime.js";
 import { blockDay } from "./timeBlock.js";
 import { conn } from "../../../_database/mongodb/index.js";
 import { dayKey } from "../../core/time.js";
@@ -51,8 +51,8 @@ const tOf = (stamp) => {
   const [y, m, d] = String(stamp || "").slice(0, 10).split("-").map(Number);
   return y && m && d ? Date.UTC(y, m - 1, d) : null;
 };
-const eventStartDay = (e, at) => (seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10);
-const eventEndDay = (e, at) => (seoulStamp(e?.end, e?.isAllDay === true, at) || "").slice(0, 10) || eventStartDay(e, at);
+const eventStartDay = (e, at) => (wallStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10);
+const eventEndDay = (e, at) => (wallStamp(e?.end, e?.isAllDay === true, at) || "").slice(0, 10) || eventStartDay(e, at);
 const titleOf = (e) => String(e?.title || "").trim().slice(0, 40);
 const shortLabel = (t) => koDateLabel(t).replace(/^(\d+)월 (\d+)일/, "$1/$2");
 
@@ -216,7 +216,7 @@ export const loadRemainingClassesLine = async (ctx, courses, message, now = new 
     const events = [];
     const seen = new Set();
     for (let t = today; t <= last; t += CHUNK_DAYS * DAY_MS) {
-      const rows = (await load(ctx.academyId, schoolId, seoulDateTime(stampOf(t), "00:00", ctx), new Date(seoulDateTime(stampOf(t + CHUNK_DAYS * DAY_MS), "00:00", ctx).getTime() - 1), zoneOpt(ctx))) || [];
+      const rows = (await load(ctx.academyId, schoolId, wallDateTime(stampOf(t), "00:00", ctx), new Date(wallDateTime(stampOf(t + CHUNK_DAYS * DAY_MS), "00:00", ctx).getTime() - 1), zoneOpt(ctx))) || [];
       for (const e of rows) {
         const key = `${e?._id || ""}|${titleOf(e)}|${eventStartDay(e, ctx)}`;
         if (seen.has(key)) continue;

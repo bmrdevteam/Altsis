@@ -5,7 +5,7 @@ import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
 import { listDoneReminders, listOpenReminders } from "../../../services/personalReminders.js";
 import { logger } from "../../../log/logger.js";
-import { seoulLabel } from "../lib/wallTime.js";
+import { wallLabel } from "../lib/wallTime.js";
 import { defineTool } from "../defineTool.js";
 import {
   BOARD_ORDER_NOTE,
@@ -81,7 +81,7 @@ const openReminders = async (ctx) => {
     const upcoming = rows.filter((row) => time(row) >= now.getTime()).sort((a, b) => time(a) - time(b));
     const past = rows.filter((row) => time(row) < now.getTime()).sort((a, b) => time(b) - time(a));
     const list = [...upcoming, ...past].slice(0, REMINDER_LIMIT).map((row) => ({
-      id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime, ctx),
+      id: String(row._id), title: row.title, at: wallLabel(row.reminderTime, ctx),
       ...(time(row) < now.getTime() ? { overdue: true } : {}), ...(row.memo ? { memo: row.memo } : {}),
     }));
     return { list, total: rows.length, upcoming: upcoming.length };
@@ -104,7 +104,7 @@ const openLine = ({ list, total, upcoming }) =>
 const doneReminders = async (ctx) => {
   try {
     const rows = await (ctx.deps?.listDoneReminders || listDoneReminders)(ctx.academyId, ctx.user, { limit: REMINDER_LIMIT + 1 });
-    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime, ctx), done: true }));
+    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: wallLabel(row.reminderTime, ctx), done: true }));
   } catch (err) {
     logger.error(`alter agent get_my_todos done reminders: ${err.message}`);
     return [];

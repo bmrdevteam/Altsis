@@ -8,6 +8,7 @@ import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import { routineRunTools } from "utils/alterToolLabel";
 import { weekdayLabel } from "i18n/format";
+import { DEFAULT_TIME_ZONE, schoolTimeZone } from "i18n/schoolTime";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -55,7 +56,7 @@ const emptyForm = () => ({
   time: "08:00",
   weekdays: [1] as number[],
   onceAt: "",
-  timezone: "Asia/Seoul",
+  timezone: schoolTimeZone(),
   trigger: "time" as "time" | "event",
   eventTypes: [] as string[],
   debounceMs: 15 * 60 * 1000,
@@ -124,7 +125,7 @@ const RoutineSettings = () => {
         season: seasonId,
         title: form.title.trim(),
         prompt: form.prompt.trim(),
-        timezone: form.timezone.trim() || "Asia/Seoul",
+        timezone: form.timezone.trim() || schoolTimeZone(),
         trigger: "event",
         event: {
           types: form.eventTypes,
@@ -143,7 +144,7 @@ const RoutineSettings = () => {
       season: seasonId,
       title: form.title.trim(),
       prompt: form.prompt.trim(),
-      timezone: form.timezone.trim() || "Asia/Seoul",
+      timezone: form.timezone.trim() || schoolTimeZone(),
       trigger: "time",
       schedule,
     };
@@ -217,8 +218,8 @@ const RoutineSettings = () => {
       kind: row.schedule?.kind || "weekly",
       time: row.schedule?.time || "08:00",
       weekdays: row.schedule?.weekdays?.length ? row.schedule.weekdays : [1],
-      onceAt: wallTimeInZone(row.schedule?.onceAt, row.timezone || "Asia/Seoul"),
-      timezone: row.timezone || "Asia/Seoul",
+      onceAt: wallTimeInZone(row.schedule?.onceAt, row.timezone || DEFAULT_TIME_ZONE),
+      timezone: row.timezone || DEFAULT_TIME_ZONE,
       trigger: row.trigger === "event" ? "event" : "time",
       eventTypes: row.event?.types || [],
       debounceMs: row.event?.debounceMs || 15 * 60 * 1000,

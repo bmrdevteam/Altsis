@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith } from "i18n/format";
 
 /** 구글이 돌려보낸 뒤 주소의 google=… 값(과 드라이브면 service=drive)을 사용자에게 보일 문구로. */
 export function googleReturnMessage(
@@ -123,7 +123,7 @@ export function connectionDetail(input: {
   lastUsedAt?: string | null;
 }): string {
   const day = (value?: string | null) =>
-    value ? new Date(value).toLocaleDateString(intlLocale()) : "";
+    value ? formatDateWith(value) : "";
   const parts = [
     input.accountEmail ? i18n.t("settings:conn.detail.account", { email: input.accountEmail }) : "",
     input.connectedAt ? i18n.t("settings:conn.detail.connectedAt", { date: day(input.connectedAt) }) : "",

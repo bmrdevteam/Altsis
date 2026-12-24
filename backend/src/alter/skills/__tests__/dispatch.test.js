@@ -489,3 +489,37 @@ describe("일정 넣기와 초안이 함께 든 요청은 모델에 넘긴다 (#
     expect(matchDispatchIntent("12월 17일 학부모 상담 주간 공지 초안 써 줘")).toBe("document-draft");
   });
 });
+
+describe("확인을 누른 뒤의 저장 단계 문맥", () => {
+  beforeEach(() => resetDispatchState());
+
+  const proceed = async (extra) => {
+    const seen = [];
+    registerDispatchExecutor("form-draft", async () => ({ text: "초안입니다.", draft: { kind: "form", title: "시간표" } }));
+    registerDispatchSaver("form-draft", async ({ ctx }) => {
+      seen.push(ctx);
+      return null;
+    });
+    const card = await issueCard({
+      academyId: "eval",
+      ctx: { user: { _id: "admin-1", auth: "admin" } },
+      skillId: "form-draft",
+      stage: "propose",
+      request: "시간표 양식을 만들어줘",
+      summary: "진행할까요?",
+      title: "양식",
+      payload: { request: "시간표 양식을 만들어줘", role: "admin" },
+    });
+    const out = await redeemDispatch({ academyId: "eval", actorId: "admin-1", user: { _id: "admin-1", auth: "admin" }, confirmationId: card.id, action: "proceed", ...extra });
+    expect(out.ok).toBe(true);
+    return seen[0];
+  };
+
+  test("학교 시간대를 받으면 저장 단계 문맥에 싣는다", async () => {
+    expect((await proceed({ timeZone: "America/New_York" })).timeZone).toBe("America/New_York");
+  });
+
+  test("받지 않으면 문맥이 전과 같다(시간대 칸이 없다 = 서울)", async () => {
+    expect("timeZone" in (await proceed({}))).toBe(false);
+  });
+});

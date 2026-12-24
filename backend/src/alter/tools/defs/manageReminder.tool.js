@@ -24,7 +24,7 @@ import {
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
-import { DATE_RE, MEMO_MAX, seoulDateTime, seoulLabel, seoulParts, TIME_RE } from "../lib/wallTime.js";
+import { DATE_RE, MEMO_MAX, wallDateTime, wallLabel, wallParts, TIME_RE } from "../lib/wallTime.js";
 import { saidField, say, sayDone, sayField, sayValueAs } from "../../core/say.js";
 
 const ACTIONS = ["update", "complete", "reopen", "delete"];
@@ -50,7 +50,7 @@ const input = z
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").replace(/[「」'"]/g, "").toLowerCase();
 const afterTo = (word) => `${word}${particle(word, "으로/로")}`;
-const line = (row, at) => `「${row.title}」 ${seoulLabel(row.reminderTime, at)}${row.completed ? "(완료)" : ""}`;
+const line = (row, at) => `「${row.title}」 ${wallLabel(row.reminderTime, at)}${row.completed ? "(완료)" : ""}`;
 const pinOf = (rows) =>
   crypto
     .createHash("sha1")
@@ -93,10 +93,10 @@ export const pickReminders = (open, data, at) => {
 
 /** update의 새 값. 바뀌는 것이 없거나 지난 시각이면 { error }. */
 export const updatePatch = (row, data, now = new Date(), zone = undefined) => {
-  const was = seoulParts(row.reminderTime, zone);
+  const was = wallParts(row.reminderTime, zone);
   const patch = {};
   if (data.date || data.time) {
-    const at = seoulDateTime(data.date || was.date, data.time || was.time, zone);
+    const at = wallDateTime(data.date || was.date, data.time || was.time, zone);
     if (!at) return { error: "없는 날짜입니다." };
     if (at.getTime() <= now.getTime()) return { error: "이미 지난 시각으로는 옮길 수 없습니다." };
     if (!sameInstant(at, row.reminderTime)) patch.reminderTime = at;
@@ -111,7 +111,7 @@ const isoOf = (value) => new Date(value).toJSON() || "";
 const updateFields = (row, patch, at) => [
   sayField("구분", say("say.value.reminderEdit")),
   { label: "내용", value: patch.title ? `${row.title} → ${patch.title}` : row.title },
-  sayField("알림 시각", patch.reminderTime ? sayValueAs(`${seoulLabel(row.reminderTime, at)} → ${seoulLabel(patch.reminderTime, at)}`, "say.value.atChange", { at: isoOf(row.reminderTime), to: isoOf(patch.reminderTime) }) : sayValueAs(seoulLabel(row.reminderTime, at), "say.value.at", { at: isoOf(row.reminderTime) })),
+  sayField("알림 시각", patch.reminderTime ? sayValueAs(`${wallLabel(row.reminderTime, at)} → ${wallLabel(patch.reminderTime, at)}`, "say.value.atChange", { at: isoOf(row.reminderTime), to: isoOf(patch.reminderTime) }) : sayValueAs(wallLabel(row.reminderTime, at), "say.value.at", { at: isoOf(row.reminderTime) })),
   ...(patch.memo !== undefined ? [{ label: "메모", value: `${row.memo || "(없음)"} → ${patch.memo || "(지움)"}` }] : []),
 ];
 
@@ -164,7 +164,7 @@ const plan = async (ctx, data) => {
   if (data.action === "update") {
     const next = updatePatch(rows[0], data, ctx.now ? new Date(ctx.now) : new Date(), ctx);
     if (next.error) return next;
-    const changes = [next.patch.reminderTime ? `알림 시각을 ${afterTo(seoulLabel(next.patch.reminderTime, ctx))}` : "", next.patch.title ? `내용을 ${quoteWith(next.patch.title, "으로/로")}` : "", next.patch.memo !== undefined ? "메모를" : ""].filter(Boolean);
+    const changes = [next.patch.reminderTime ? `알림 시각을 ${afterTo(wallLabel(next.patch.reminderTime, ctx))}` : "", next.patch.title ? `내용을 ${quoteWith(next.patch.title, "으로/로")}` : "", next.patch.memo !== undefined ? "메모를" : ""].filter(Boolean);
     return {
       rows,
       patch: next.patch,
@@ -180,7 +180,7 @@ const plan = async (ctx, data) => {
       ...(data.action === "delete" ? { danger: true } : {}),
       fields: [
         saidField({ label: "구분", value: KIND_LABEL[data.action] }),
-        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), sayValueAs(`${row.title} · ${seoulLabel(row.reminderTime, ctx)}`, "say.value.titleAt", { title: String(row.title || ""), at: new Date(row.reminderTime).toISOString() }))),
+        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), sayValueAs(`${row.title} · ${wallLabel(row.reminderTime, ctx)}`, "say.value.titleAt", { title: String(row.title || ""), at: new Date(row.reminderTime).toISOString() }))),
       ],
       note: data.action === "delete" ? say("say.note.reminderDeleted").text : "",
     },

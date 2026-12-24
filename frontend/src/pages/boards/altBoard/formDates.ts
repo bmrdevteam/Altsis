@@ -116,6 +116,6 @@ export const clockLabel = (instant: Date | string | number): string =>
 export const instantLabel = (instant: Date | string | number, options: Intl.DateTimeFormatOptions): string =>
   new Date(instant).toLocaleString(intlLocale(), { ...options, timeZone: displayTimeZone() });
 
-/** 그 순간의 화면 날짜를 월·일만 적은 글(「12월 23일」) */
+/** 그 순간의 화면 날짜를 월·일만 적은 글(「12월 23일」「Dec 23」). 좁은 목차 칸에 쓰므로 달 이름은 짧게 적는다(한국어는 긴 꼴과 글자가 같다). */
 export const monthDayLabel = (instant: Date | string | number): string =>
-  new Date(instant).toLocaleDateString(intlLocale(), { month: "long", day: "numeric", timeZone: displayTimeZone() });
+  new Date(instant).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: displayTimeZone() });

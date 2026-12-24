@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "i18n/format";
+import { formatDateTimeWith } from "i18n/format";
 import i18n from "i18n";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import style from "./altBoard/altBoard.module.scss";
@@ -47,7 +47,7 @@ type Props = {
 
 const formatSubmittedAt = (iso?: string) => {
   if (!iso) return null;
-  return new Date(iso).toLocaleString(intlLocale(), {
+  return formatDateTimeWith(iso, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

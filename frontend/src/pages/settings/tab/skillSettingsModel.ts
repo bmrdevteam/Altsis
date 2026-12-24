@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith } from "i18n/format";
+import { screenParts } from "i18n/schoolTime";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import {
   TAlterCustomSkill,
@@ -205,10 +206,10 @@ export const skillVersionTitle = (version: TAlterCustomSkillVersion, now: Date =
   if (!version.savedAt) return by || i18n.t("settings:skill.version.untitled");
   const at = new Date(version.savedAt);
   if (Number.isNaN(at.getTime())) return by || i18n.t("settings:skill.version.untitled");
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const time = `${at.getHours()}:${pad(at.getMinutes())}`;
+  const parts = screenParts(at);
+  const time = `${parts.hour}:${String(parts.minute).padStart(2, "0")}`;
   // 올해면 「12월 3일」, 아니면 「2026년 12월 3일」(영어는 December 3 / December 3, 2026)
-  const day = at.toLocaleDateString(intlLocale(), { year: at.getFullYear() === now.getFullYear() ? undefined : "numeric", month: "long", day: "numeric" });
+  const day = formatDateWith(at, { year: parts.year === screenParts(now).year ? undefined : "numeric", month: "long", day: "numeric" });
   return [`${day} ${time}`, by].filter(Boolean).join(" · ");
 };
 

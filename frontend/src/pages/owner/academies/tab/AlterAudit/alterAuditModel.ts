@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateTime, formatDayWith, formatTimeWith } from "i18n/format";
+import { addDays, screenDayKey, screenTextToInstant, todayKey } from "i18n/schoolTime";
 import { alterToolLabel } from "utils/alterToolLabel";
 import { TAlterAuditRecord } from "types/alterAudits";
 
@@ -67,26 +68,25 @@ export const skillLabel = (skillId?: string) => {
   return toolName(id);
 };
 
-/** 날짜 칸(YYYY-MM-DD, 내 시간대)을 API 쿼리로. 빈 값은 보내지 않고, 끝 날짜는 그날 끝까지. */
+/** 그날의 마지막 분(23:59) 뒤로 59.999초 */
+const LAST_MINUTE_MS = 59_999;
+
+/** 날짜 칸(YYYY-MM-DD, 화면 시각)을 API 쿼리로. 빈 값은 보내지 않고, 끝 날짜는 그날 끝까지. */
 export const auditQuery = (input: { academyId?: string; fromDay?: string; toDay?: string }) => {
   const query: { academyId?: string; from?: string; to?: string } = {};
   if (input.academyId) query.academyId = input.academyId;
   const day = /^\d{4}-\d{2}-\d{2}$/;
   if (input.fromDay && day.test(input.fromDay)) {
-    query.from = new Date(`${input.fromDay}T00:00:00`).toISOString();
+    query.from = screenTextToInstant(`${input.fromDay}T00:00`).toISOString();
   }
   if (input.toDay && day.test(input.toDay)) {
-    query.to = new Date(`${input.toDay}T23:59:59.999`).toISOString();
+    query.to = new Date(screenTextToInstant(`${input.toDay}T23:59`).getTime() + LAST_MINUTE_MS).toISOString();
   }
   return query;
 };
 
 /** 오늘 포함 n일 전의 날짜 칸 값. */
-export const dayInput = (daysAgo: number, now = new Date()) => {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+export const dayInput = (daysAgo: number, now = new Date()) => addDays(todayKey(now), -daysAgo) ?? "";
 
 export type TAuditFilter = { decision: string; text: string; kind?: string };
 
@@ -111,13 +111,7 @@ export const percent = (rate: number) => `${Math.round((Number(rate) || 0) * 100
 export const formatAuditTime = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleString(intlLocale(), {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTime(date);
 };
 
 /** 스킬별 호출 수 많은 순. */
@@ -147,12 +141,10 @@ export const matchesPreset = (fromDay: string, toDay: string, days: number, now 
 
 const dayKey = (value: string) => {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return Number.isNaN(date.getTime()) ? "" : screenDayKey(date);
 };
 
-/** 기록을 내 시간대 날짜별로 묶는다(들어온 순서 유지). 시각을 읽을 수 없으면 「날짜 없음」. */
+/** 기록을 화면 시각 날짜별로 묶는다(들어온 순서 유지). 시각을 읽을 수 없으면 「날짜 없음」. */
 export const groupAuditsByDay = (records: TAlterAuditRecord[]) => {
   const groups: Array<{ day: string; rows: TAlterAuditRecord[] }> = [];
   records.forEach((row) => {
@@ -167,14 +159,14 @@ export const groupAuditsByDay = (records: TAlterAuditRecord[]) => {
 export const formatAuditClock = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
+  return formatTimeWith(date, { hour: "2-digit", minute: "2-digit" });
 };
 
 export const formatAuditDay = (day: string) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return day;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.toLocaleDateString(intlLocale(), { month: "long", day: "numeric", weekday: "short" });
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  return formatDayWith(date, { month: "long", day: "numeric", weekday: "short" });
 };
 
 /**

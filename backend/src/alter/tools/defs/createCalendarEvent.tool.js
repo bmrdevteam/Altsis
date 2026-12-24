@@ -12,7 +12,7 @@ import { clashNote } from "../lib/timeClash.js";
 import { schoolTimeFill } from "../lib/afterSchool.js";
 import { lengthWords, saidEndTime } from "../../core/endWords.js";
 import { logger } from "../../../log/logger.js";
-import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulParts, TIME_RE, zoneOpt } from "../lib/wallTime.js";
+import { allDayDate, DATE_RE, MEMO_MAX, memoNote, wallDateTime, wallParts, TIME_RE, zoneOpt } from "../lib/wallTime.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
 import { planRepeat, repeatInput, repeatLabel, weekendDaysOf } from "../lib/eventRepeat.js";
 import { controllerUser, isGenericCalendarName, loadAssignableCalendars, pickCalendar, schoolIdOf } from "../lib/eventAccess.js";
@@ -82,10 +82,10 @@ export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, r
     if (!start || !end) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     isAllDay = true;
   } else {
-    start = seoulDateTime(date, startTime, at);
+    start = wallDateTime(date, startTime, at);
     if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     // 끝 시각이 없으면 하루 일정은 한 시간, 여러 날 일정은 마지막 날 같은 시각까지.
-    end = endTime || lastDate !== date ? seoulDateTime(lastDate, endTime || startTime, at) : new Date(start.getTime() + 60 * 60 * 1000);
+    end = endTime || lastDate !== date ? wallDateTime(lastDate, endTime || startTime, at) : new Date(start.getTime() + 60 * 60 * 1000);
     if (!end) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     if (end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };
   }
@@ -128,7 +128,7 @@ const guessedEnd = (ctx, next, after, data) => {
   if (next.isAllDay || data?.endDate || after?.endTime || saidEndTime(ctx?.userMessage)) return "";
   const minutes = Math.round((next.end.getTime() - next.start.getTime()) / 60000);
   if (minutes <= 0) return "";
-  return `카드에 든 「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${seoulParts(next.end, ctx).time}까지)입니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`; // 「잡았습니다」라 적으면 답이 카드 전에 끝난 일처럼 옮겼다(daybrief r12)
+  return `카드에 든 「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${wallParts(next.end, ctx).time}까지)입니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`; // 「잡았습니다」라 적으면 답이 카드 전에 끝난 일처럼 옮겼다(daybrief r12)
 };
 
 const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();

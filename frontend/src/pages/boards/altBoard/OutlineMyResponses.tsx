@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { screenClock, screenDayKey } from "i18n/schoolTime";
 import { monthDayLabel } from "./formDates";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
@@ -19,8 +20,16 @@ const OUTLINE_SEARCH_LIMIT = 20;
 export const formatMonthDay = (raw?: string) =>
   raw ? monthDayLabel(raw) : "";
 
-export const submittedOutlineLabel = (row: Pick<TAltSheetRow, "_submittedAt">) =>
-  i18n.t("forms:misc.mine.submittedAt", { date: formatMonthDay(row._submittedAt) });
+/** 제출본들의 목차 이름(rows와 같은 순서). 같은 날 낸 것이 둘 이상이면 시:분을 붙여 구별한다. */
+export const submittedOutlineLabels = (rows: Pick<TAltSheetRow, "_submittedAt">[]): string[] => {
+  const days = rows.map((row) => (row._submittedAt ? screenDayKey(row._submittedAt) : ""));
+  const shared = (day: string) => day !== "" && days.indexOf(day) !== days.lastIndexOf(day);
+  return rows.map((row, i) => {
+    const day = formatMonthDay(row._submittedAt);
+    const date = row._submittedAt && shared(days[i]) ? `${day} ${screenClock(row._submittedAt)}` : day;
+    return i18n.t("forms:misc.mine.submittedAt", { date });
+  });
+};
 
 export type TOutlineResponse = {
   key: string;
@@ -50,14 +59,13 @@ export default function OutlineMyResponses({
   const [query, setQuery] = useState("");
 
   // 응답마다 찾을 글과 제목은 한 번만 만든다 (타자마다 다시 만들지 않음)
-  const index = useMemo(
-    () =>
-      submittedRows.map((row) => ({
-        text: responseSearchText(row.data, fields, [submittedOutlineLabel(row)]),
-        title: approvalRowFieldTitle(row.data, fields),
-      })),
-    [submittedRows, fields]
-  );
+  const index = useMemo(() => {
+    const labels = submittedOutlineLabels(submittedRows);
+    return submittedRows.map((row, i) => ({
+      text: responseSearchText(row.data, fields, [labels[i]]),
+      title: approvalRowFieldTitle(row.data, fields),
+    }));
+  }, [submittedRows, fields]);
 
   if (submitted.length + writing.length <= 1) return null;
 

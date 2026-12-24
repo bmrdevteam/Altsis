@@ -70,7 +70,7 @@ const { Board } = await import("../src/models/Board.js");
 const { AltForm } = await import("../src/models/AltForm.js");
 const { AltSheet } = await import("../src/models/AltSheet.js");
 const { Syllabus } = await import("../src/models/Syllabus.js");
-const { seoulParts } = await import("../src/alter/tools/lib/wallTime.js");
+const { wallParts } = await import("../src/alter/tools/lib/wallTime.js");
 
 const ACADEMY_ID = "demo";
 const PASSWORD = "Teacher1!";
@@ -196,8 +196,8 @@ const student = await User(ACADEMY_ID).create({
 // 학기 기간이 없으면 홈 달력의 수업 일정 동기화가 404로 끝난다. 오늘을 낀 기간을 넣는다.
 const DAY_MS = 24 * 60 * 60 * 1000;
 const seasonPeriod = {
-  start: seoulParts(new Date(Date.now() - 90 * DAY_MS)).date,
-  end: seoulParts(new Date(Date.now() + 180 * DAY_MS)).date,
+  start: wallParts(new Date(Date.now() - 90 * DAY_MS)).date,
+  end: wallParts(new Date(Date.now() + 180 * DAY_MS)).date,
 };
 
 const season = await Season(ACADEMY_ID).create({

@@ -67,6 +67,14 @@ describe("모델이 적은 시각은 학교 시각이다", () => {
     expect([range.label, iso(range.from)]).toEqual(["2026-12-24", "2026-12-24T05:00:00.000Z"]);
     expect(auditRange({}, now).label).toBe("2026-12-25");
     expect(iso(auditRange({ day: "2026-02-30" }, now).from)).toBe("2026-03-01T15:00:00.000Z"); // 전처럼 다음 달로 넘겨 읽는다
+    // 기간 끝: 서울은 「시작 + 일수×24시간 - 1ms」와 같고(전과 같다), 서머타임이 바뀌는 날이 낀 학교는 마지막 날의 끝이다.
+    for (const [day, days] of [["2026-12-25", 1], ["2026-03-07", 3], ["2026-10-30", 31], ["2026-02-30", 2], ["2026-12-25", 99], ["2026-12-25", 0]]) {
+      const seoul = auditRange({ day, days }, now);
+      expect(iso(seoul.to)).toBe(iso(new Date(seoul.from.getTime() + Math.min(Math.max(Number(days) || 1, 1), 31) * 86400000 - 1)));
+    }
+    expect(iso(auditRange({ day: "2026-03-07", days: 2 }, now, ny).to)).toBe("2026-03-09T03:59:59.999Z"); // 3/8은 23시간
+    expect(iso(auditRange({ day: "2026-11-01", days: 1 }, now, ny).to)).toBe("2026-11-02T04:59:59.999Z"); // 11/1은 25시간
+    expect(Number.isNaN(auditRange({ day: "2026-13-01" }, now).to.getTime())).toBe(true);
     expect(rangeError(ny)).toBe(RANGE_ERROR.replace("한국 시간", `학교 시간(${NY})`));
     expect(rangeError({})).toBe(RANGE_ERROR);
   });
@@ -124,9 +132,9 @@ describe("저장된 시각은 학교 시각으로 적는다", () => {
 
 describe("시각 헬퍼를 부르는 자리는 모두 문맥(시간대)을 넘긴다", () => {
   // 맨 끝 인자(문맥 또는 시간대 이름)까지의 인자 수. 빠뜨리면 그 자리만 서울로 읽어 한 턴 안에서 시각이 갈린다.
-  const ARITY = { seoulDateTime: 3, wallDateTime: 3, seoulParts: 2, wallParts: 2, seoulRangeEdge: 3, wallRangeEdge: 3, allDayParts: 2, seoulLabel: 2, wallLabel: 2, allDayLabel: 2, seoulStamp: 3, wallStamp: 3, readRangeLabel: 3 };
+  const ARITY = { wallDateTime: 3, wallDateTime: 3, wallParts: 2, wallParts: 2, wallRangeEdge: 3, wallRangeEdge: 3, allDayParts: 2, wallLabel: 2, wallLabel: 2, allDayLabel: 2, wallStamp: 3, wallStamp: 3, readRangeLabel: 3 };
   // 까닭이 있어 시간대 없이 부르는 자리: 날짜 글이 실제 날짜인지만 본다(시간대와 무관).
-  const LEFT = new Set(["alter/tools/lib/dayPrep.js seoulDateTime"]);
+  const LEFT = new Set(["alter/tools/lib/dayPrep.js wallDateTime"]);
   const srcDir = path.join(__dirname, "..", "..", "..");
   const walk = (dir) =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

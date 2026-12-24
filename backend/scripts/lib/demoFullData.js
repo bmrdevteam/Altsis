@@ -22,7 +22,7 @@ import {
   Syllabus,
   User,
 } from "../../src/models/index.js";
-import { seoulDateTime, seoulParts } from "../../src/alter/tools/lib/wallTime.js";
+import { wallDateTime, wallParts } from "../../src/alter/tools/lib/wallTime.js";
 import { buildApprovalOnSubmit } from "../../src/utils/approvalLine.js";
 import { ALL_FEATURE_FLAGS } from "./demoSeedPlan.js";
 
@@ -425,8 +425,8 @@ const seedBoardWork = async ({ academyId, school, teacher, math, students }) => 
 
 /** 한국 시간으로 오늘에서 n일 뒤 h시. 시드를 돌리는 컴퓨터의 시간대와 무관하다. */
 const atHour = (daysFromNow, hour) => {
-  const { date } = seoulParts(new Date(Date.now() + daysFromNow * DAY_MS));
-  return seoulDateTime(date, `${String(hour).padStart(2, "0")}:00`);
+  const { date } = wallParts(new Date(Date.now() + daysFromNow * DAY_MS));
+  return wallDateTime(date, `${String(hour).padStart(2, "0")}:00`);
 };
 
 /** 학교 일정 둘, 김교사 개인 일정 둘. 날짜는 시드한 날 기준이라 「이번 주 일정」에 걸린다. */

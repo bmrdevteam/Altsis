@@ -10,7 +10,7 @@
 
 import { CalendarEvent, Enrollment, Registration, Syllabus } from "../../../models/index.js";
 import { blockDay } from "./timeBlock.js";
-import { allDayParts, seoulDateTime, seoulParts } from "./wallTime.js";
+import { allDayParts, wallDateTime, wallParts } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_INDEX = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
@@ -39,8 +39,8 @@ export const classOccurrences = ({ sources = [], period = {}, queryStart, queryE
   if (!(queryStart instanceof Date) || !(queryEnd instanceof Date)) return [];
   const periodStart = period?.start ? new Date(period.start) : null;
   const periodEnd = period?.end ? new Date(period.end) : null;
-  const firstDay = seoulParts(queryStart, at).date;
-  const lastDay = seoulParts(queryEnd, at).date;
+  const firstDay = wallParts(queryStart, at).date;
+  const lastDay = wallParts(queryEnd, at).date;
   const out = [];
   for (const source of sources) {
     (source.time || []).forEach((block, idx) => {
@@ -51,8 +51,8 @@ export const classOccurrences = ({ sources = [], period = {}, queryStart, queryE
       if (skip.has(sourceId) || day == null || !HM_RE.test(startHm) || !HM_RE.test(endHm)) return;
       for (let date = firstDay; date <= lastDay; date = addDays(date, 1)) {
         if (weekday(date) !== day) continue;
-        const start = seoulDateTime(date, pad(startHm), at);
-        const end = seoulDateTime(date, pad(endHm), at);
+        const start = wallDateTime(date, pad(startHm), at);
+        const end = wallDateTime(date, pad(endHm), at);
         if (!start || !end || end < queryStart || start > queryEnd) continue;
         // 학기 등록 기간은 날짜로 본다(기간 끝날 0시로 저장된 곳이 있어 시각으로 비교하면 마지막 날이 빠진다).
         if (periodStart && date < allDayParts(periodStart, at)) continue;

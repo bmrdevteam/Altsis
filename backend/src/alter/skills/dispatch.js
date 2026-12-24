@@ -309,7 +309,7 @@ export const redeemDispatch = async ({
   user,
   confirmationId,
   action,
-  choice,
+  choice, timeZone,
 } = {}) => {
   // 이미 쓴 카드의 저장을 다시 읽어 본다(#879). 저장하지 않는다.
   if (action === "recheck") return recheckWrite({ academyId, actorId, user, confirmationId });
@@ -345,7 +345,7 @@ export const redeemDispatch = async ({
     user,
     seasonId: record.payload?.seasonId || "",
     pageContext: record.payload?.pageContext || {},
-    school: record.schoolId ? { _id: record.schoolId } : undefined,
+    school: record.schoolId ? { _id: record.schoolId } : undefined, ...(timeZone ? { timeZone } : {}), // 저장 단계가 시각을 학교 시간대로 읽게(없으면 서울)
   };
   const ran = await runExecutor({
     academyId,

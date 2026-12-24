@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { intlLocale, weekdayLabel } from "i18n/format";
+import { DEFAULT_TIME_ZONE } from "i18n/schoolTime";
 
 export type TAlterScheduleSpec = {
   kind?: string;
@@ -9,7 +10,7 @@ export type TAlterScheduleSpec = {
 };
 
 /** 저장된 시각을 그 예약의 시간대 벽시계로(날짜·시각 칸 값 「2026-12-30T10:00」). 브라우저 시간대로 잘라 9시간 어긋났다(#2649). */
-export const wallTimeInZone = (iso?: string, zone = "Asia/Seoul") => {
+export const wallTimeInZone = (iso?: string, zone = DEFAULT_TIME_ZONE) => {
   const at = iso ? new Date(iso) : null;
   if (!at || Number.isNaN(at.getTime())) return "";
   const parts = Object.fromEntries(
@@ -25,7 +26,7 @@ export const describeAlterSchedule = (
   timezone?: string
 ) => {
   if (!schedule?.kind) return i18n.t("common:sched.noTime");
-  const zone = timezone || "Asia/Seoul";
+  const zone = timezone || DEFAULT_TIME_ZONE;
   const time = schedule.time || "";
   if (schedule.kind === "daily") return i18n.t("common:sched.daily", { time, zone });
   if (schedule.kind === "weekly") {

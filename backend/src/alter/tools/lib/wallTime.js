@@ -3,7 +3,7 @@
  * 종일 일정은 캘린더 화면처럼 그 날짜의 UTC 자정으로 둔다.
  *
  * 시간대는 맨 끝 인자 `at`으로 받는다: 도구 문맥(ctx — `ctx.timeZone`을 읽는다)이나 시간대 이름. 주지 않으면 서울이다
- * (시간대를 저장하지 않은 학원과 같은 값). `seoul*` 이름은 서울 고정이던 때의 것으로, 같은 함수를 가리킨다.
+ * (시간대를 저장하지 않은 학원과 같은 값).
  */
 
 import { DEFAULT_TIME_ZONE, addDays, inZoneWords, wallPartsToUtc, zonedParts, zoneOf } from "../../core/time.js";
@@ -37,7 +37,6 @@ export const wallDateTime = (date, time, at) => {
   const [hour, minute] = String(time).split(":").map(Number);
   return wallPartsToUtc({ ...parts, hour, minute }, zoneFrom(at));
 };
-export const seoulDateTime = wallDateTime;
 
 export const allDayDate = (date) => {
   const parts = dateParts(date);
@@ -57,7 +56,6 @@ export const wallLabel = (value, at) => {
   const [year, month, day] = date.split("-").map(Number);
   return `${koreanDay(year, month, day)} ${time}`;
 };
-export const seoulLabel = wallLabel;
 
 /** 종일 일정의 날짜(UTC 자정 Date) → "2026년 12월 16일 (수)". 시각이 있는 일정과 같은 모양으로 적는다. */
 export const allDayLabel = (value, at) => {
@@ -89,7 +87,6 @@ export const wallParts = (value, at) => {
   const p = zonedParts(ms, zoneFrom(at));
   return { date: `${String(p.year).padStart(4, "0")}-${two(p.month)}-${two(p.day)}`, time: `${two(p.hour)}:${two(p.minute)}` };
 };
-export const seoulParts = wallParts;
 
 /**
  * 종일 일정의 날짜. 캘린더 화면(calendarV2 DateItem)이 한국 시간 날짜로 칸을 그리므로 Alter도 한국 시간 날짜로 읽는다.
@@ -139,7 +136,6 @@ export const wallRangeEdge = (value, edge, at) => {
   const date = new Date(`${day}T${time}${seconds || ":00"}${offset}`);
   return Number.isNaN(date.getTime()) ? null : date;
 };
-export const seoulRangeEdge = wallRangeEdge;
 
 /**
  * 저장된 시각을 모델이 읽을 글로. 학교 시각 "YYYY-MM-DD HH:mm", 종일 일정은 날짜만.
@@ -157,7 +153,6 @@ export const wallStamp = (value, allDay = false, at = undefined) => {
   const { date: day, time } = wallParts(date, at);
   return `${day} ${time}`;
 };
-export const seoulStamp = wallStamp;
 
 /**
  * 읽은 기간 「2026-12-21~2026-12-25」(하루면 날짜 하나). 빈 결과에 붙여, 다른 기간을 읽고 「없음」이라 답한 것을

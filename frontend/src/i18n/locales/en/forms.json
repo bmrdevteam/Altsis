@@ -1282,7 +1282,7 @@
       "noResults": "No results."
     },
     "mine": {
-      "submittedAt": "Submitted {{date}}",
+      "submittedAt": "{{date}}",
       "title": "My responses",
       "search": "Search title or content",
       "searchAria": "Search my responses",

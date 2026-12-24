@@ -193,7 +193,7 @@ export const buildAiTaskTurn = async ({ academyId, user, seasonId, mode = {}, me
  * 가져온 답변을 초안으로 읽는다(모델 없음).
  * @returns {{ result: object } | { error: string }}
  */
-export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null, image = "", replay = null, conversationId = "" }, deps = {}) => {
+export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, partial = null, image = "", replay = null, conversationId = "", timeZone }, deps = {}) => {
   const kind = await readKindAnswer({ academyId, user, task, text, image, replay, conversationId }, deps);
   if (kind) return kind;
   const raw = restoreAliases(String(text ?? ""), replay?.aliases); // 바꿔 보낸 사람 이름을 되돌린다
@@ -202,7 +202,7 @@ export const readAiTaskAnswer = async ({ academyId, user, task, text, schoolId, 
     const parsed = parseActivityDraftResponse(cleanAnswer(raw));
     if (!parsed) return { error: "활동 JSON을 찾지 못했어요. 앱의 답변 전체를 복사했는지 봐 주세요." };
     const formType = parsed.settings?.quizMode ? "quiz" : "general";
-    const draft = normalizeActivityDraft(parsed, { formType });
+    const draft = normalizeActivityDraft(parsed, { formType, zone: timeZone }); // 시간대 없는 열림·마감 시각은 학교 시간대로(없으면 서울)
     if (!draft.fields?.length) return { error: "활동 문항을 읽지 못했어요. 앱에 작성 규칙의 모양대로 다시 달라고 해 주세요." };
     const full = { kind: "activity", writeMode: refine ? "refine" : "create", formType, title: draft.title || task.title, description: draft.description, fields: draft.fields, settings: draft.settings, rubrics: draft.rubrics, source: "aiTask" };
     const read = activityRead(full);
