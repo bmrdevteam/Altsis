@@ -7,7 +7,7 @@
  * 파일·서명·결재 같은 칸이 있는 활동은 내지 않고 응답 화면 바로가기를 준다(그 화면에서 응답 초안이 칸을 채운다).
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { canModifyForm } from "../../../services/altForms.js";
 import { AlterError } from "../../core/errors.js";
@@ -101,7 +101,14 @@ export default defineTool({
     if (built.error) return fail(`${lead}: ${built.error}`);
     const replace = prior.kind === "replace" ? " 이미 낸 내 응답을 이 답으로 바꿉니다." : "";
     return {
-      summary: `${lead}에 내 응답을 냅니다.${replace} ${built.lines.join(" / ")}. 내면 활동 담당자가 응답을 봅니다.`,
+      // 글자는 전과 같다. 조각마다 종류를 붙인다(답 줄은 사용자 글이라 값으로). 고른 까닭(note)이 붙으면 원문도 펼쳐 볼 수 있다.
+      summary: sayParts(`${lead}에 내 응답을 냅니다.${replace} ${built.lines.join(" / ")}. 내면 활동 담당자가 응답을 봅니다.`, [
+        ["say.summary.responseSubmit", { board: hit.board.name, title: hit.form.title }],
+        picked.note ? null : undefined,
+        replace ? ["say.note.responseReplace"] : undefined,
+        ["say.part.answers", { list: built.lines.join(" / ") }],
+        ["say.note.responseSeen"],
+      ]),
       input: { activity: idText(hit.form), answers: data.answers },
     };
   },
