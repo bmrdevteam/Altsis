@@ -14,10 +14,10 @@ import { DEFAULT_TIME_ZONE, schoolTimeZone } from "../utils/schoolTime.js";
  * @param {{ findAcademy?: (academyId: string) => Promise<{ timezone?: unknown } | null> }} [deps] 시험용
  * @returns {Promise<string>} IANA 시간대 이름
  */
-export const academyTimeZone = async (
-  academyId,
-  { findAcademy = (id) => Academy.findOne({ academyId: id }).select("timezone").lean() } = {}
-) => {
+// 시험 환경(NODE_ENV=test)에서는 뿌리 DB가 없어 Academy가 빈 객체다(models/Academy.js) — 그때는 저장한 시간대가 없는 것으로 본다.
+const readAcademy = (id) => (typeof Academy.findOne === "function" ? Academy.findOne({ academyId: id }).select("timezone").lean() : null);
+
+export const academyTimeZone = async (academyId, { findAcademy = readAcademy } = {}) => {
   if (!academyId) return DEFAULT_TIME_ZONE;
   return schoolTimeZone({ academy: await findAcademy(academyId) });
 };
