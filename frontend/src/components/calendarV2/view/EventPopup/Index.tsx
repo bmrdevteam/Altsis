@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { shownEventDescription } from "components/calendarV2/syncedDescription";
+import { wallTextWithZone } from "components/calendarV2/calendarTime";
 import { useState } from "react";
 import {
   DateItem,
@@ -196,14 +197,14 @@ const Index = (props: Props) => {
                 label={i18n.t("common:cal.form.start")}
                 type="text"
                 appearence="flat"
-                defaultValue={`${props.event.eventStartText || props.event.startTimeText}`}
+                defaultValue={wallTextWithZone(props.event.eventStartText || props.event.startTimeText)}
                 disabled
               />
               <Input
                 label={i18n.t("common:cal.form.end")}
                 type="text"
                 appearence="flat"
-                defaultValue={`${props.event.eventEndText || props.event.endTimeText}`}
+                defaultValue={wallTextWithZone(props.event.eventEndText || props.event.endTimeText)}
                 disabled
               />
             </div>

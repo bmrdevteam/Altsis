@@ -12,6 +12,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
 import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
+import { textWeekday, todayKey } from "../../calendarTime";
 
 type Props = {
   setPopupActive: (active: boolean) => void;
@@ -61,10 +62,7 @@ const Index = (props: Props) => {
   /** 학교 관리 「알림」에서 학교 일정을 끈 학교 */
   const schoolEventOff = currentSchool?.notificationEvents?.schoolEvent === false;
 
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(
-    today.getMonth() + 1
-  ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const todayStr = todayKey();
 
   const [title, setTitle] = useState(props.defaultValues?.title ?? "");
   const [description, setDescription] = useState(
@@ -147,7 +145,7 @@ const Index = (props: Props) => {
   // Auto-select start date's day when switching to weekly with no days selected
   useEffect(() => {
     if (recurrenceType === "weekly" && daysOfWeek.length === 0) {
-      const dayOfWeek = new Date(startDate).getDay();
+      const dayOfWeek = textWeekday(startDate);
       setDaysOfWeek([dayOfWeek]);
     }
   }, [recurrenceType]);

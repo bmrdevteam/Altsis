@@ -1,3 +1,4 @@
+import { screenDatetimeLocal, screenTextToInstant } from "i18n/schoolTime";
 import {
   TAltFormField,
   TAltFormFieldType,
@@ -93,13 +94,11 @@ const defaultAssessmentSettings = (): TAssessmentSettings => ({
   finalEvaluation: { mode: "both" },
 });
 
-/** 빌더 datetime-local 입력용 (로컬 YYYY-MM-DDTHH:mm) */
-export const toLocalDatetimeString = (date: Date): string => {
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate()
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
+/** 빌더 datetime-local 입력용 (화면 시각 YYYY-MM-DDTHH:mm — 시간대를 저장한 학원은 학교 벽시계) */
+export const toLocalDatetimeString = (date: Date): string => screenDatetimeLocal(date);
+
+/** 빌더 datetime-local 입력 값 → 순간. toLocalDatetimeString의 짝이다(같은 화면 시각으로 읽는다). */
+export const fromLocalDatetimeString = (text: string): Date => screenTextToInstant(text);
 
 /** ISO 등 → datetime-local. 이미 local 형이면 그대로. 파싱 실패 시 빈 문자열 */
 export const toBuilderDatetimeLocal = (raw: unknown): string => {
