@@ -72,6 +72,7 @@ import FieldDocResources from "./FieldDocResources";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, intlLocale, weekdayLabel } from "i18n/format";
+import { countKey } from "i18n/countKey";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
 import LinkAttachModal from "./LinkAttachModal";
 import FileAttachCard from "./FileAttachCard";
@@ -1302,7 +1303,7 @@ const AltFormRenderer = ({
     setErrors(newErrors);
     // 빠진 칸이 화면 밖이면 단추가 고장 난 것처럼 보였다: 첫 빈 칸으로 가고 몇 개인지 알린다(#2651)
     const missed = (form?.fields || []).filter((field) => newErrors[field._id]);
-    if (missed.length) { goQuestion(missed[0]._id); window.alert(t("renderer.error.checkCount", { n: missed.length })); }
+    if (missed.length) { goQuestion(missed[0]._id); window.alert(t(countKey("renderer.error.checkCount", missed.length), { n: missed.length })); }
     return !missed.length;
   };
 

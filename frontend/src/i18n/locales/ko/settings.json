@@ -70,7 +70,11 @@
       "off": "구글 드라이브 연결을 끊었습니다.",
       "full": "고른 파일은 {{n}}개까지 둘 수 있습니다. 쓰지 않는 파일을 빼고 다시 골라 주세요.",
       "added": "파일 {{added}}개를 더했습니다.",
+      "addedOne": "파일 {{added}}개를 더했습니다.",
+      "addedMany": "파일 {{added}}개를 더했습니다.",
       "addedSkipped": "파일 {{added}}개를 더했습니다. {{skipped}}개는 열 수 없어 빼었습니다.",
+      "addedSkippedOne": "파일 {{added}}개를 더했습니다. {{skipped}}개는 열 수 없어 빼었습니다.",
+      "addedSkippedMany": "파일 {{added}}개를 더했습니다. {{skipped}}개는 열 수 없어 빼었습니다.",
       "pickFailed": "파일을 고르지 못했습니다.",
       "removeConfirmEul": "「{{name}}」을 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.",
       "removeConfirmReul": "「{{name}}」를 목록에서 뺄까요? Alter가 이 파일을 더 이상 읽지 않습니다.",
@@ -273,6 +277,8 @@
     "lastRun": "마지막 실행: {{status}}",
     "recentAria": "{{name}} 최근 실행",
     "eventCount": " · 이벤트 {{n}}건",
+    "eventCountOne": " · 이벤트 {{n}}건",
+    "eventCountMany": " · 이벤트 {{n}}건",
     "edit": "수정",
     "turnOff": "끄기",
     "turnOn": "켜기",
@@ -281,8 +287,14 @@
     "filter": {
       "hidden": {
         "board": "목록에 보이지 않는 보드 {{n}}개가 조건에 남아 있습니다.",
+        "boardOne": "목록에 보이지 않는 보드 {{n}}개가 조건에 남아 있습니다.",
+        "boardMany": "목록에 보이지 않는 보드 {{n}}개가 조건에 남아 있습니다.",
         "form": "목록에 보이지 않는 양식 {{n}}개가 조건에 남아 있습니다.",
-        "sender": "목록에 보이지 않는 보낸 사람 {{n}}명이 조건에 남아 있습니다."
+        "formOne": "목록에 보이지 않는 양식 {{n}}개가 조건에 남아 있습니다.",
+        "formMany": "목록에 보이지 않는 양식 {{n}}개가 조건에 남아 있습니다.",
+        "sender": "목록에 보이지 않는 보낸 사람 {{n}}명이 조건에 남아 있습니다.",
+        "senderOne": "목록에 보이지 않는 보낸 사람 {{n}}명이 조건에 남아 있습니다.",
+        "senderMany": "목록에 보이지 않는 보낸 사람 {{n}}명이 조건에 남아 있습니다."
       },
       "remove": {
         "board": "보드 조건에서 빼기",
@@ -327,6 +339,8 @@
     "readFailed": "파일을 읽지 못했습니다.",
     "imported": "새 스킬 칸에 「{{name}}」 스킬을 채웠습니다. 절차를 읽어 보고 저장하세요.",
     "importDropped": "이 학교에서 쓸 수 없거나 상한을 넘는 도구 {{n}}개는 뺐습니다.",
+    "importDroppedOne": "이 학교에서 쓸 수 없거나 상한을 넘는 도구 {{n}}개는 뺐습니다.",
+    "importDroppedMany": "이 학교에서 쓸 수 없거나 상한을 넘는 도구 {{n}}개는 뺐습니다.",
     "importTooLong": "글자 수가 넘는 칸이 있어 줄여야 저장됩니다.",
     "staffOnly": "Alter 스킬은 선생님과 학교 관리자만 만들 수 있습니다.",
     "pickSeason": "위에서 학기를 고르면 그 학교의 스킬을 볼 수 있습니다.",
@@ -361,6 +375,8 @@
       "role": "다른 권한인 척하라는 말"
     },
     "versions": "이전 판 {{n}}개",
+    "versionsOne": "이전 판 {{n}}개",
+    "versionsMany": "이전 판 {{n}}개",
     "versionsAria": "{{name}} 이전 판",
     "compare": "절차 비교",
     "diff": {
@@ -671,6 +687,8 @@
       "step3": "3. 색감",
       "tintAria": "색감 세기",
       "failing": "읽기 어려운 곳이 {{n}}군데 있어요",
+      "failingOne": "읽기 어려운 곳이 {{n}}군데 있어요",
+      "failingMany": "읽기 어려운 곳이 {{n}}군데 있어요",
       "readable": "글자가 잘 읽히는 테마예요",
       "autoFix": "자동으로 고치기",
       "ratio": "{{ratio}} : 1 (기준 {{min}})",
