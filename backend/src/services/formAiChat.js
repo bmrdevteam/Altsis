@@ -847,13 +847,7 @@ export const sendFormAiChatMessage = async ({
     checkQuota: true,
   });
 
-  const row = await ensureFormAiChatDraftRow({
-    academyId,
-    form,
-    user,
-    rowId,
-    zone,
-  });
+  const row = await ensureFormAiChatDraftRow({ academyId, form, user, rowId, zone });
 
   if (isAiChatSendLocked(row, !!form.settings?.allowResubmit)) {
     throwHttp(403, "제출된 응답에서는 대화를 이어갈 수 없습니다.");
