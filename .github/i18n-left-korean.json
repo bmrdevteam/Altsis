@@ -1,0 +1,371 @@
+{
+  "note": "전환 목록(.github/i18n-converted.json의 paths)에 없는 frontend/src 코드 파일에 남은 한글 문자열과 그 까닭. 여기 적히지 않은 한글 문자열은 check-i18n이 막는다 — 화면 문구는 사전으로 옮기고, 저장 값·판별 낱말·파일 내용·Alter에 가는 글만 까닭 묶음에 더한다. 문구 목록이 있는 파일은 그 문구만(공백·변수 자리는 같은 것으로 본다), \"*\"는 파일째(/로 끝나면 폴더째) 봐준다. \"*\"는 화면 문구가 없는 파일에만 쓴다. 한글이 다 빠진 파일은 여기서 지우고 paths에 더한다.",
+  "leftKorean": {
+    "Alter 패널(틀·say 통로로 옮기는 갈래가 따로 본다 — #2728)": {
+      "frontend/src/layout/navbar/alterUi/": "*",
+      "frontend/src/layout/navbar/AlterPanel.tsx": "*"
+    },
+    "저장 값·서버가 주는 값과 맞추는 글자(요일 키, 수업 상태, 서버가 써 두는 미리보기·건너뜀 문장, 「시스템」·「내 테마」·「N차 승인」, 저장된 설명의 「강의실: 」)": {
+      "frontend/src/components/calendarV2/calendarData.ts": [
+        "일",
+        "월",
+        "화",
+        "수",
+        "목",
+        "금",
+        "토",
+        "학교 캘린더",
+        "개인 캘린더",
+        "수강 수업",
+        "담당 수업",
+        "메모",
+        "강의실:",
+        "{{}} {{}} {{}}"
+      ],
+      "frontend/src/hooks/useAPIv2.ts": [
+        "없음",
+        "대기",
+        "평가중",
+        "완료"
+      ],
+      "frontend/src/layout/navbar/chatUi/chatMessageExtras.ts": [
+        "삭제된 메시지",
+        "[이미지]",
+        "[파일]",
+        "[파일] {{}}",
+        "알 수 없음"
+      ],
+      "frontend/src/pages/goals/goalItemLabel.ts": [
+        "수강 과목",
+        "총 학점",
+        "주간 수업 시수",
+        "개설 수업",
+        "담당 수업",
+        "총 수강생",
+        "총 정원",
+        "승인 완료",
+        "전체 할 일",
+        "최대",
+        "최소",
+        "양식"
+      ],
+      "frontend/src/pages/settings/tab/routineSkipSummary.ts": [
+        "AI가 꺼져 있어 건너뛰었습니다.",
+        "오늘 사용량을 초과해 건너뛰었습니다.",
+        "선생님이 아니어서 건너뛰었습니다.",
+        "사용자를 찾을 수 없어 건너뛰었습니다.",
+        "학기를 찾을 수 없어 건너뛰었습니다.",
+        "실행 조건이 맞지 않아 건너뛰었습니다."
+      ],
+      "frontend/src/utils/approvalLine.ts": [
+        "{{}}차 승인",
+        "1차 승인"
+      ],
+      "frontend/src/utils/approvalStepLabel.ts": [
+        "차 승인"
+      ],
+      "frontend/src/utils/formApprovalGroup.ts": [
+        "{{}}차 승인"
+      ],
+      "frontend/src/utils/notificationText.ts": [
+        "시스템"
+      ],
+      "frontend/src/utils/themeLibrary.ts": [
+        "내 테마"
+      ],
+      "frontend/src/utils/timetableSlots.ts": [
+        "일",
+        "월",
+        "화",
+        "수",
+        "목",
+        "금",
+        "토"
+      ]
+    },
+    "개발자 화면·견본·미리보기용 가짜 값": {
+      "frontend/src/components/markdown/__fixtures__/structuralCases.ts": "*",
+      "frontend/src/pages/boards/altBoard/altApp/mockAltsis.ts": "*",
+      "frontend/src/pages/dev/AlterEval.tsx": "*",
+      "frontend/src/pages/dev/E.tsx": "*",
+      "frontend/src/pages/dev/Index.tsx": "*",
+      "frontend/src/pages/dev/RoutingEval.tsx": "*",
+      "frontend/src/pages/dev/Test.tsx": "*",
+      "frontend/src/pages/stylePreview/StylePreview.tsx": "*"
+    },
+    "캔버스 iframe 안에서 도는 글(문서 제목과 오류 알림 스크립트 — 알림 글은 콘솔 줄과 Alter 보고에 그대로 실린다. 영어 화면 콘솔에 한국어가 보임: 사람 결정 필요)": {
+      "frontend/src/components/markdown/canvas/canvasModel.ts": [
+        "캔버스",
+        "<script>(function(){var n=0,M={{}};var P=function(d){n++;if(n>M+1)return;if(n===M+1)d={kind:\"console\",level:\"warn\",message:\"출력이 너무 많아 이후는 표시하지 않습니다.\"};d.type=\"{{}}\";try{parent.postMessage(d,\"*\")}catch(_){}};var f=function(v){if(typeof v===\"string\")return v;if(v instanceof Error)return v.name+\": \"+v.message;if(typeof v===\"function\")return \"ƒ \"+(v.name||\"(익명)\")+\"()\";if(typeof v===\"undefined\")return \"undefined\";try{var j=JSON.stringify(v);if(j!==undefined)return j}catch(_){}return String(v)};[\"log\",\"info\",\"warn\",\"error\",\"debug\"].forEach(function(l){var o=console[l];console[l]=function(){var a=[];for(var i=0;i<arguments.length;i++)a.push(f(arguments[i]));P({kind:\"console\",level:l,message:a.join(\" \")});if(o)return o.apply(console,arguments)}});window.addEventListener(\"error\",function(e){P({kind:\"error\",level:\"error\",message:String(e.message||\"스크립트 오류\"),line:e.lineno||0})});window.addEventListener(\"unhandledrejection\",function(e){var r=e.reason;P({kind:\"error\",level:\"error\",message:\"처리되지 않은 Promise 오류: \"+(r&&r.message?r.message:f(r))})});(function(){var seen={},L={script:\"스크립트\",link:\"스타일·글꼴\",css:\"CSS 리소스\",img:\"이미지\",image:\"이미지\",video:\"동영상\",audio:\"오디오\",iframe:\"iframe\",other:\"기타\"};var N=function(how,u){var a;try{a=new URL(String(u),document.baseURI)}catch(_){return}if(!/^(https?|wss?):$/.test(a.protocol))return;var k=how+\" \"+a.href;if(seen[k])return;seen[k]=1;P({kind:\"network\",level:\"network\",message:how+\" \"+a.href})};if(window.fetch){var of=window.fetch;window.fetch=function(i,o){try{N(\"fetch \"+String((o&&o.method)||(i&&i.method)||\"GET\").toUpperCase(),i&&i.url?i.url:i)}catch(_){}return of.apply(this,arguments)}}if(window.XMLHttpRequest){var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{N(\"XHR \"+String(m).toUpperCase(),u)}catch(_){}return xo.apply(this,arguments)}}var wrap=function(name,label){var C=window[name];if(!C)return;var X=function(u,p){try{N(label,u)}catch(_){}return arguments.length>1?new C(u,p):new C(u)};X.prototype=C.prototype;for(var key in C)try{X[key]=C[key]}catch(_){}[\"CONNECTING\",\"OPEN\",\"CLOSING\",\"CLOSED\"].forEach(function(c){if(c in C)X[c]=C[c]});window[name]=X};wrap(\"WebSocket\",\"WebSocket\");wrap(\"EventSource\",\"EventSource\");if(navigator.sendBeacon){var sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,d){try{N(\"sendBeacon\",u)}catch(_){}return sb(u,d)}}try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){var t=e.initiatorType;if(t===\"fetch\"||t===\"xmlhttprequest\"||t===\"beacon\")return;N(L[t]||t,e.name)})}).observe({type:\"resource\",buffered:true})}catch(_){}})();var S=function(d){d.type=\"{{}}\";try{parent.postMessage(d,\"*\")}catch(_){}};var q=0,W=function(){S({kind:\"scroll\",x:window.scrollX,y:window.scrollY})};window.addEventListener(\"scroll\",function(){if(q)return;q=1;setTimeout(function(){q=0;W()},80)});window.addEventListener(\"pagehide\",W);window.addEventListener(\"message\",function(e){var d=e.data;if(e.source!==parent||!d||d.type!==\"{{}}\"||d.kind!==\"restore\")return;var x=Number(d.x)||0,y=Number(d.y)||0;window.scrollTo(x,y);setTimeout(function(){window.scrollTo(x,y)},60)});window.addEventListener(\"load\",function(){S({kind:\"ready\"})})})();</script>"
+      ]
+    },
+    "1차 전환(#2687)에서 값·판별 낱말·저장되는 기본 값으로 제외한 파일(사전을 쓰지 않는다. 이번에 하나하나 다시 보지는 않았다)": {
+      "frontend/src/components/markdown/exportBlocks.ts": "*",
+      "frontend/src/components/markdown/extensions/callout.ts": "*",
+      "frontend/src/components/markdown/extensions/imageCaption.ts": "*",
+      "frontend/src/components/tab/Tab.tsx": "*",
+      "frontend/src/contexts/themeContext.tsx": "*",
+      "frontend/src/editor/Editor.tsx": "*",
+      "frontend/src/editor/functions/dataConnFilters.ts": "*",
+      "frontend/src/functions/functions.ts": "*",
+      "frontend/src/pages/admin/users/parentAccount.ts": "*",
+      "frontend/src/pages/alterLibrary/libraryDefaults.ts": "*",
+      "frontend/src/pages/boards/altBoard/altApp/altAppBridge.ts": "*",
+      "frontend/src/pages/boards/altBoard/boardChatWorkspace.ts": "*",
+      "frontend/src/pages/boards/altBoard/timetableFieldHints.ts": "*",
+      "frontend/src/pages/boards/altBoard/weekdaySchedule.ts": "*",
+      "frontend/src/pages/courses/courseTodosCache.ts": "*",
+      "frontend/src/pages/courses/groupCourseTodos.ts": "*",
+      "frontend/src/pages/goals/goalItemCatalog.ts": "*",
+      "frontend/src/pages/guide/guidePath.ts": "*",
+      "frontend/src/pages/owner/academies/tab/AISettings/modelParticle.ts": "*",
+      "frontend/src/pages/userSearchResult/tab/ScheduleTab.tsx": "*",
+      "frontend/src/utils/activityDraft.ts": "*",
+      "frontend/src/utils/computeCourseSummaries.ts": "*",
+      "frontend/src/utils/courseBasicsDraft.ts": "*",
+      "frontend/src/utils/formResponseDraft.ts": "*",
+      "frontend/src/utils/formResponsePeople.ts": "*",
+      "frontend/src/utils/formResponseSlots.ts": "*",
+      "frontend/src/utils/koParticle.ts": "*"
+    },
+    "글 편집기의 빗금 명령 검색 낱말(한글로 쳐도 찾게 하는 판별 낱말)": {
+      "frontend/src/components/markdown/extensions/slashCommand.ts": [
+        "제목1",
+        "제목2",
+        "제목3",
+        "제목4",
+        "제목5",
+        "제목6",
+        "목록",
+        "번호",
+        "체크리스트",
+        "인라인체크",
+        "체크",
+        "인용",
+        "구분선",
+        "가로줄",
+        "표",
+        "코드",
+        "이미지",
+        "영상",
+        "비디오",
+        "임베드",
+        "캔버스",
+        "수식"
+      ]
+    },
+    "저장된 데이터 연결 키·기록 칸 이름(「학년도」·「단위수」·「[합산]」 — 양식·기록에 저장된 글자와 맞춘다)": {
+      "frontend/src/editor/functions/chartData.ts": [
+        "학년도",
+        "학년"
+      ],
+      "frontend/src/editor/layout/sidebar/DataConnPopup.tsx": [
+        "{{}}//archive//{{}}//{{}}[누계합산]",
+        "{{}}[누계합산]",
+        "{{}}//archive//{{}}//{{}}[합산]",
+        "{{}}[합산]",
+        "학년도",
+        "{{}}//evaluation//{{}}",
+        "학년",
+        "연도별/{{}}",
+        "{{}}/단위수",
+        "{{}}//evaluation//{{}}/단위수`}",
+        "{{}}/단위수[합산]",
+        "{{}}//evaluation//{{}}/단위수[합산]`}"
+      ],
+      "frontend/src/editor/parser/blocks/ParsedTableBlock.tsx": [
+        "{{}}[누계합산]",
+        "{{}}[합산]",
+        "단위수"
+      ],
+      "frontend/src/pages/userSearchResult/tab/DocsTab.tsx": [
+        "멘토 평가",
+        "멘토평가",
+        "자기 평가",
+        "자기평가",
+        "점수",
+        "평가",
+        "세부능력 및 특기사항",
+        "{{}}/단위수",
+        "{{}}/멘토 평가",
+        "{{}}/점수",
+        "{{}}/평가"
+      ]
+    },
+    "Alter에 가는 글(화면 이름·문맥 요약)": {
+      "frontend/src/editor/functions/fileCell.ts": [
+        "첨부 {{}}개: {{}}"
+      ],
+      "frontend/src/pages/docs/Index.tsx": [
+        "문서 점검"
+      ],
+      "frontend/src/pages/guide/Index.tsx": [
+        "Altsis 안내",
+        "Altsis 안내 — {{}}"
+      ]
+    },
+    "글꼴 이름(고유 이름 — 영어 화면에도 한글로 보임: 용어 결정 필요)": {
+      "frontend/src/editor/layout/sidebar/panels/ParagraphPanel.tsx": [
+        "나눔고딕",
+        "나눔고딕코딩",
+        "고운돋움",
+        "검정한산스",
+        "도현",
+        "주아",
+        "궁서",
+        "해바라기",
+        "나눔명조",
+        "고운바탕",
+        "함렛",
+        "송명",
+        "나눔펜",
+        "나눔브러시",
+        "개구",
+        "하이멜로디",
+        "감자꽃",
+        "푸어스토리",
+        "연성",
+        "스타일리시",
+        "싱글데이",
+        "큐트폰트",
+        "독도",
+        "동해독도",
+        "기랑해랑",
+        "흑백사진"
+      ],
+      "frontend/src/editor/layout/sidebar/panels/TableCellPanel.tsx": [
+        "나눔고딕",
+        "나눔고딕코딩",
+        "고운돋움",
+        "검정한산스",
+        "도현",
+        "주아",
+        "궁서",
+        "해바라기",
+        "나눔명조",
+        "고운바탕",
+        "함렛",
+        "송명",
+        "나눔펜",
+        "나눔브러시",
+        "개구",
+        "하이멜로디",
+        "감자꽃",
+        "푸어스토리",
+        "연성",
+        "스타일리시",
+        "싱글데이",
+        "큐트폰트",
+        "독도",
+        "동해독도",
+        "기랑해랑",
+        "흑백사진"
+      ]
+    },
+    "개발자용 console 글": {
+      "frontend/src/editor/parser/blocks/ParsedFileCell.tsx": [
+        "첨부 이미지 주소를 받지 못했습니다."
+      ]
+    },
+    "Alter에 가는 문맥·화면 이름만 있는 파일": {
+      "frontend/src/hooks/useRegisterAlterActivity.ts": "*",
+      "frontend/src/hooks/useRegisterAlterArchive.ts": "*",
+      "frontend/src/hooks/useRegisterAlterAssessmentGrade.ts": "*",
+      "frontend/src/hooks/useRegisterAlterCalendar.ts": "*",
+      "frontend/src/hooks/useRegisterAlterDocsReview.ts": "*",
+      "frontend/src/hooks/useRegisterAlterDocument.ts": "*",
+      "frontend/src/hooks/useRegisterAlterEvaluation.ts": "*",
+      "frontend/src/hooks/useRegisterAlterForm.ts": "*",
+      "frontend/src/hooks/useRegisterAlterFormResponse.ts": "*",
+      "frontend/src/hooks/useRegisterAlterSyllabus.ts": "*",
+      "frontend/src/hooks/useRegisterAlterSyllabusView.ts": "*",
+      "frontend/src/hooks/useRegisterAlterUserSearch.ts": "*",
+      "frontend/src/pages/boards/altBoard/boardAlterContext.ts": "*",
+      "frontend/src/pages/boards/altBoard/formAiChatProtocol.ts": "*",
+      "frontend/src/pages/courses/courseAlterText.ts": "*",
+      "frontend/src/pages/docs/serializeDocsForReview.ts": "*",
+      "frontend/src/utils/alterActivitySnapshot.ts": "*",
+      "frontend/src/utils/alterBoardPlace.ts": "*",
+      "frontend/src/utils/alterChatSnapshot.ts": "*",
+      "frontend/src/utils/alterDocsSnapshot.ts": "*",
+      "frontend/src/utils/alterFormBlocks.ts": "*",
+      "frontend/src/utils/alterFormList.ts": "*",
+      "frontend/src/utils/alterPendingEvalDraft.ts": "*",
+      "frontend/src/utils/alterScreenText.ts": "*",
+      "frontend/src/utils/syllabusAiFields.ts": "*"
+    },
+    "옛 주소 해시·탭 키로 쓰는 이름(이름표는 사전에서 찾는다)": {
+      "frontend/src/pages/admin/forms/formTabs.ts": "*",
+      "frontend/src/pages/admin/schools/schoolTabs.ts": "*",
+      "frontend/src/pages/boards/boardListTabs.ts": "*",
+      "frontend/src/pages/userSearchResult/userSearchTabs.ts": "*",
+      "frontend/src/utils/boardTabs.ts": "*"
+    },
+    "파일 내용(올리기·내려받기 표의 머리글과 예시)": {
+      "frontend/src/pages/admin/schools/tab/seasons/tab/classrooms/UpdateBulkPopup/classroomSheetFormat.ts": "*",
+      "frontend/src/pages/admin/schools/tab/seasons/tab/subjects/UpdateBulkPopup/subjectSheetFormat.ts": "*",
+      "frontend/src/pages/admin/users/popup/AddBulkPopup/userSheetFormat.ts": "*",
+      "frontend/src/pages/boards/survey/surveyCsv.ts": "*",
+      "frontend/src/utils/attendanceReport.ts": "*",
+      "frontend/src/utils/evaluationCsv.ts": "*",
+      "frontend/src/utils/seasonListFile.ts": "*"
+    },
+    "파일 내용(엑셀·CSV 머리글과 칸 설명)": {
+      "frontend/src/pages/archive/tab/ExcelPopup.tsx": [
+        "문자열",
+        "숫자",
+        "선택({{}})",
+        "#학년",
+        "#이름",
+        "학생 목록"
+      ],
+      "frontend/src/pages/boards/altBoard/boardChatFormat.ts": [
+        "[이미지]"
+      ],
+      "frontend/src/pages/boards/altBoard/sheetCsv.ts": [
+        "응답자",
+        "점수",
+        "총점",
+        "평가상태",
+        "제출일",
+        "[이미지]",
+        "[첨부데이터]"
+      ]
+    },
+    "옛 주소 해시로 쓰인 탭 이름(계속 열려야 한다)": {
+      "frontend/src/pages/courses/courseTabKeys.ts": [
+        "시간표",
+        "수강 현황",
+        "개설 수업",
+        "담당 수업",
+        "계획서",
+        "사용자",
+        "평가",
+        "보드"
+      ],
+      "frontend/src/pages/owner/academies/ownerTabs.ts": [
+        "플랜",
+        "아카데미",
+        "학교",
+        "사용자",
+        "채팅",
+        "보드",
+        "웹사이트",
+        "이메일",
+        "Alter 감사",
+        "백업",
+        "삭제",
+        "학기",
+        "기본 정보",
+        "교과목",
+        "강의실",
+        "양식"
+      ]
+    },
+    "저장된 학년 값의 끝말(「1학년」으로 저장한 학교의 값에서 떼어, 사전 문구에 두 번 붙지 않게 한다)": {
+      "frontend/src/utils/gradeLabel.ts": [
+        "학년"
+      ]
+    }
+  }
+}
