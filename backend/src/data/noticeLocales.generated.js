@@ -170,7 +170,7 @@ export const NOTICE_LOCALES = {
         "subject": "[{{academyName}}] Reset your password",
         "intro": "Hi {{userName}}, you can set a new password at the link below.",
         "link": "Set a new password",
-        "note": "The link works once, for 30 minutes. If you didn't request this, ignore this email."
+        "note": "The link works once, for 30 minutes. If you did not request this, ignore this email."
       }
     },
     "cat": {
@@ -251,7 +251,7 @@ export const NOTICE_LOCALES = {
     "form": {
       "reminder": {
         "title": "{{formTitle}} - Response requested",
-        "description": "You have a form you haven't responded to yet."
+        "description": "You have a form you have not responded to yet."
       }
     },
     "doc": {
