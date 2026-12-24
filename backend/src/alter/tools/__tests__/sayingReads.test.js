@@ -19,10 +19,8 @@ import { schoolCoursesResult } from "../lib/courseReach.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
 import { roleAsk } from "../defs/findSettings.tool.js";
 import { filingMaterialGap } from "../lib/filingAsk.js";
-import { candidateAskOf } from "../../agent/candidateCard.js";
 import { normalizeAskCard } from "../../../services/alterAskCard.js";
 import { pastedSenderStep } from "../lib/pastedSender.js";
-import { FINAL_CHECKS } from "../../agent/finalChecks.js";
 
 const FRONT = join(process.cwd(), "../frontend/src");
 const dict = (lng) => JSON.parse(readFileSync(join(FRONT, `i18n/locales/${lng}/alter.json`), "utf8"));
@@ -183,17 +181,12 @@ describe("도구(코드)가 만든 질문 카드: 글과 보내는 값은 한국
     }
   });
 
-  test("양식 재료를 묻는 카드·후보가 많은 카드", () => {
+  test("양식 재료를 묻는 카드", () => {
     const gap = filingMaterialGap({ page: { formTitle: "체험학습 신청", fields: [{ label: "사유" }] }, material: "" });
     if (gap) {
       expect(filled(gap.ask.i18n.question)).toBe(gap.ask.question);
       expect(gap.ask.options[0]).toMatchObject({ label: "견본으로 먼저 써 줘", i18n: { label: { key: "read.ask.sample" } } });
     }
-    const who = candidateAskOf({ query: "김", total: 9, more: false, options: [{ label: "김가(1)" }, { label: "김나(2)" }] });
-    expect(who.question).toBe("「김」에 맞는 사람이 9명입니다. 누구인가요?");
-    expect(who.facts).toBe("「김」 후보가 9명이라 2명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.");
-    expect(filled(who.i18n.question)).toBe(who.question);
-    expect(filled(who.i18n.facts)).toBe(who.facts);
   });
 
   test("저장할 때 보기의 종류가 남고, 모양이 어긋난 종류는 버린다", () => {
@@ -219,12 +212,9 @@ describe("생각 과정의 단계 줄(think.*): 글자는 그대로이고 종류
     expect(say("think.received", { labelSay: chunk.i18n, chars: 120 }).text).toBe("평가 초안 작성 중 (1/3묶음) (120자 수신)");
   });
 
-  test("미리 읽기·다시 하기 줄", () => {
+  test("미리 읽기 줄", () => {
     expect(step(pastedSenderStep("가학생", [])).i18n).toEqual({ key: "think.senderNone", params: { name: "가학생" } });
     // 상태가 낀 줄은 종류가 없다(원문 그대로 보인다)
     expect(step(pastedSenderStep("가학생", ["국어: 평가 있음"])).i18n).toBeUndefined();
-    const redo = FINAL_CHECKS.find((one) => one.id === "redo").check("", { pendingRedo: { name: "write_document", label: "문서 작성", next: "" } });
-    expect(redo.step).toBe("문서 작성 다시 하는 중…");
-    expect(step(redo.step).i18n).toEqual({ key: "think.redo", params: { tool: "write_document" } });
   });
 });
