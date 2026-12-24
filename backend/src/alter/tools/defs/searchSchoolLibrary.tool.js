@@ -4,6 +4,7 @@
  * 공개 범위는 화면과 같은 visibleListFilter다. 학점 규정만 보는 lookup_credit_rules와 같은 방식이다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { AiLibraryItem } from "../../../models/index.js";
 import { visibleListFilter } from "../../../services/aiLibraryAcl.js";
@@ -53,7 +54,7 @@ export default defineTool({
       const items = await AiLibraryItem(ctx.academyId).find(filter).select("title content").limit(40).lean();
       const hits = rankLibraryHits(items, tokens, { limit: HIT_LIMIT, chars: EXCERPT_CHARS }).map(compact);
       if (!hits.length) return { summary: "맞는 학교 자료가 없습니다.", query, hits: [] };
-      return { summary: `학교 자료 ${hits.length}건`, query, hits };
+      return { summary: readLine(`학교 자료 ${hits.length}건`, "read.libraryHits", { n: hits.length }), query, hits };
     } catch (err) {
       logger.error(`alter search_school_library: ${err.message}`);
       return { summary: "자료를 찾지 못했습니다.", error: "자료를 찾지 못했습니다.", query, hits: [] };

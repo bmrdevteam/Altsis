@@ -1,3 +1,4 @@
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { buildScheduleFields } from "../../../services/alterScheduleTime.js";
 import { defineTool } from "../defineTool.js";
@@ -74,7 +75,7 @@ export default defineTool({
       }
       return {
         summary: `「${found.title}」 예약의 삭제 제안입니다. 삭제는 사용자가 카드에서 합니다.`,
-        display: `「${found.title}」 예약 삭제 제안`,
+        display: readLine(`「${found.title}」 예약 삭제 제안`, "read.scheduleDelete", { title: found.title }),
         saved: false,
         proposal: {
           saved: false,
