@@ -1,4 +1,4 @@
-import askUser, { missingNextTool } from "../defs/askUser.tool.js";
+import askUser, { fitQuestion, missingNextTool } from "../defs/askUser.tool.js";
 
 /**
  * #1197: 할 수 없는 일(백업 복원)의 날짜를 카드로 먼저 물어 되는 일처럼 보였다.
@@ -72,5 +72,33 @@ describe("ask_user 한도를 넘은 글(#2754)", () => {
   test("보기 설명이 길어도 카드를 만들지 않는다", async () => {
     const out = await askUser.handler(turn("ask_user"), { question: "Which one?", options: [{ label: "A", description: "x".repeat(130) }, { label: "B" }] });
     expect(out.error).toContain("description 120자");
+  });
+
+  const LONG = { question: `${"The grading tool shows no students left to grade, but two answers came in after the deadline. ".repeat(3)}Should I grade the late answers too?`, options: [{ label: "Grade them", description: `${"Late answers are graded with the same rubric as the others. ".repeat(3)}Additional notes follow.` }, { label: "Skip" }] };
+
+  test("같은 턴에 또 넘치면 돌려보내지 않고 낱말 사이에서 끊어 보인다 — 물음 문장은 지킨다", async () => {
+    const ctx = turn("ask_user");
+    expect((await askUser.handler(ctx, LONG)).error).toContain("question 200자");
+    const out = await askUser.handler(ctx, LONG);
+    expect(out.error).toBeUndefined();
+    expect(out.ask.question.length).toBeLessThanOrEqual(200);
+    expect(out.ask.question.endsWith("… Should I grade the late answers too?")).toBe(true); // 실제 물음이 남는다
+    expect(out.ask.question.startsWith("The grading tool shows no students left to grade")).toBe(true);
+    const desc = out.ask.options[0].description;
+    expect(desc.length).toBeLessThanOrEqual(120);
+    expect(desc.endsWith("…")).toBe(true);
+    expect(desc).toBe("Late answers are graded with the same rubric as the others. Late answers are graded with the same rubric as the others…"); // 낱말 가운데서 끊지 않는다(「…allowed. Ad」)
+  });
+
+  test("턴 기억이 없는 실행은 돌려보낼 수 없으니 바로 끊어 보인다", async () => {
+    const out = await askUser.handler({ userMessage: "채점해 줘" }, LONG);
+    expect(out.ask.question.endsWith("Should I grade the late answers too?")).toBe(true);
+  });
+
+  test("fitQuestion: 한도 안이면 그대로, 물음 문장이 없으면 낱말 사이에서 끊고, 물음만으로 넘치면 물음을 끊는다", () => {
+    expect(fitQuestion("어느 보드에 올릴까요?")).toBe("어느 보드에 올릴까요?");
+    expect(fitQuestion("가나다 ".repeat(100), 30)).toBe("가나다 가나다 가나다 가나다 가나다 가나다 가나다…");
+    expect(fitQuestion(`${"word ".repeat(60)}?`, 40).endsWith("…")).toBe(true);
+    expect(fitQuestion(`${"상황 설명입니다. ".repeat(30)}어느 것으로 할까요? 덧붙임.`, 60)).toBe("상황 설명입니다. 상황 설명입니다. 상황 설명입니다. 상황 설명입니다. 상황… 어느 것으로 할까요?");
   });
 });
