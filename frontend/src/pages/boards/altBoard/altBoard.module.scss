@@ -7846,7 +7846,7 @@ tbody tr:hover .actionCell {
     border-bottom: var(--border-default);
   }
 
-  .reviewNav {
+  .rendererStack .reviewNav { // 응답 작성 화면만(왼쪽 목차가 대신함). 기록 화면의 넘김 막대는 남긴다(#2703)
     display: none;
   }
 
@@ -7993,7 +7993,7 @@ tbody tr:hover .actionCell {
       display: none;
     }
 
-    .reviewNav {
+    .rendererStack .reviewNav {
       display: flex;
     }
   }

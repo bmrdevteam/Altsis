@@ -1289,7 +1289,7 @@ const PostCreate = ({
                     {t("compose.pickUsers")}
                   </label>
                   <Autofill
-                    appearence="flat"
+                    appearence="flat" inline
                     placeholder={t("compose.userSearch")}
                     options={getUserOptions()}
                     setState={(val: string) => handleAddUser(val)}

@@ -19,6 +19,7 @@ type Props = {
   placeholder?: string;
   /** 안내 글이 없을 때 읽기 프로그램이 읽을 입력 칸 이름 */
   inputLabel?: string;
+  /** 입력 칸까지 막는다(쓸 수 없는 방). 보내는 동안은 sendDisabled만 쓴다: 입력 칸을 막으면 커서가 빠졌다(#2588 #2705). */
   disabled?: boolean;
   sendDisabled?: boolean;
   sendActive?: boolean;
