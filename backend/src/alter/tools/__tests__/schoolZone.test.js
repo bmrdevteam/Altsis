@@ -132,9 +132,9 @@ describe("저장된 시각은 학교 시각으로 적는다", () => {
 
 describe("시각 헬퍼를 부르는 자리는 모두 문맥(시간대)을 넘긴다", () => {
   // 맨 끝 인자(문맥 또는 시간대 이름)까지의 인자 수. 빠뜨리면 그 자리만 서울로 읽어 한 턴 안에서 시각이 갈린다.
-  const ARITY = { seoulDateTime: 3, wallDateTime: 3, seoulParts: 2, wallParts: 2, seoulRangeEdge: 3, wallRangeEdge: 3, allDayParts: 2, seoulLabel: 2, wallLabel: 2, allDayLabel: 2, seoulStamp: 3, wallStamp: 3, readRangeLabel: 3 };
+  const ARITY = { wallDateTime: 3, wallDateTime: 3, wallParts: 2, wallParts: 2, wallRangeEdge: 3, wallRangeEdge: 3, allDayParts: 2, wallLabel: 2, wallLabel: 2, allDayLabel: 2, wallStamp: 3, wallStamp: 3, readRangeLabel: 3 };
   // 까닭이 있어 시간대 없이 부르는 자리: 날짜 글이 실제 날짜인지만 본다(시간대와 무관).
-  const LEFT = new Set(["alter/tools/lib/dayPrep.js seoulDateTime"]);
+  const LEFT = new Set(["alter/tools/lib/dayPrep.js wallDateTime"]);
   const srcDir = path.join(__dirname, "..", "..", "..");
   const walk = (dir) =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

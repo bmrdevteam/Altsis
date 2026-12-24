@@ -1,5 +1,5 @@
 import { clip, compact } from "./compact.js";
-import { seoulParts, seoulStamp } from "./wallTime.js";
+import { wallParts, wallStamp } from "./wallTime.js";
 import { count, stated } from "../../core/counts.js";
 
 const EMPTY_COURSE_TITLE_CAP = 5;
@@ -23,9 +23,9 @@ const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 export const seoulDay = (value, now = new Date(), at = undefined) => {
   const t = timeOf(value);
   if (t == null) return undefined;
-  const [year, month, day] = seoulParts(new Date(t), at).date.split("-").map(Number);
+  const [year, month, day] = wallParts(new Date(t), at).date.split("-").map(Number);
   const weekday = WEEK[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-  const thisYear = Number(seoulParts(now, at).date.slice(0, 4));
+  const thisYear = Number(wallParts(now, at).date.slice(0, 4));
   return `${year !== thisYear ? `${year}년 ` : ""}${month}월 ${day}일(${weekday})`;
 };
 
@@ -105,9 +105,9 @@ export const projectSchoolTodo = (item, at) =>
     // 모델이 "진행 2"처럼 옮겼다(2026-12-11 7차 측정). 뜻을 붙인 말로 바꿔 내보낸다.
     detail: todoDetail(item),
     pending: item?.kind === "grade" ? pendingOf(item) : undefined,
-    due: seoulStamp(item?.closeAt, false, at),
-    submittedAt: seoulStamp(item?.submittedAt, false, at),
-    waitingSince: item?.kind === "grade" ? seoulStamp(item?.oldestSubmittedAt, false, at) : undefined,
+    due: wallStamp(item?.closeAt, false, at),
+    submittedAt: wallStamp(item?.submittedAt, false, at),
+    waitingSince: item?.kind === "grade" ? wallStamp(item?.oldestSubmittedAt, false, at) : undefined,
   });
 
 /**

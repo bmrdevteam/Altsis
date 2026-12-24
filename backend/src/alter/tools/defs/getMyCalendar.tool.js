@@ -12,7 +12,7 @@ import { logger } from "../../../log/logger.js";
 import { isEditablePersonalEvent } from "../../../services/personalPlannerWrites.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
-import { rangeError, readRangeLabel, seoulParts, seoulRangeEdge, seoulStamp, zoneOpt } from "../lib/wallTime.js";
+import { rangeError, readRangeLabel, wallParts, wallRangeEdge, wallStamp, zoneOpt } from "../lib/wallTime.js";
 import { agendaByDay, byDayLines, daysBetween, hasMultiDay } from "../lib/dayAgenda.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
@@ -38,8 +38,8 @@ const projectPersonal = (user, at) => (event) => {
     id: event?.fromTimetable ? undefined : String(event?._id || ""),
     kind: CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
     title: clip(event?.title, 80),
-    start: seoulStamp(event?.start, event?.isAllDay === true, at),
-    end: seoulStamp(event?.end, event?.isAllDay === true, at),
+    start: wallStamp(event?.start, event?.isAllDay === true, at),
+    end: wallStamp(event?.end, event?.isAllDay === true, at),
     allDay: event?.isAllDay === true ? true : undefined,
     memo: clip(event?.description, 120) || undefined,
     // "매주 월·수, 2027년 2월 26일 (금)까지": 반복을 고칠 때 지금 값을 모델이 셈하지 않고 읽는다.
@@ -55,8 +55,8 @@ const projectSchool = (user, schoolId, at) => (event) =>
     id: writableEventScope(event, user, schoolId) === "school" ? String(event?._id || "") : undefined,
     kind: "school",
     title: clip(event?.title, 80),
-    start: seoulStamp(event?.start, event?.isAllDay === true, at),
-    end: seoulStamp(event?.end, event?.isAllDay === true, at),
+    start: wallStamp(event?.start, event?.isAllDay === true, at),
+    end: wallStamp(event?.end, event?.isAllDay === true, at),
     allDay: event?.isAllDay === true ? true : undefined,
     recurring: isRecurring(event) ? repeatLabel(event.recurrence, event.start, at) || undefined : undefined,
     sortKey: new Date(event?.start).getTime(),
@@ -118,8 +118,8 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateSelf(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const start = seoulRangeEdge(rawArgs.start, "start", ctx);
-    const end = seoulRangeEdge(rawArgs.end, "end", ctx);
+    const start = wallRangeEdge(rawArgs.start, "start", ctx);
+    const end = wallRangeEdge(rawArgs.end, "end", ctx);
     if (!start || !end || end < start) {
       return { summary: "날짜가 올바르지 않습니다.", error: rangeError(ctx), events: [] };
     }
@@ -150,12 +150,12 @@ export default defineTool({
         (personal || []).map(projectPersonal(ctx.user, ctx)),
         (school || []).map(projectSchool(ctx.user, schoolId, ctx))
       );
-      const byDay = calendarByDay(items, seoulParts(start, ctx).date, seoulParts(end, ctx).date);
+      const byDay = calendarByDay(items, wallParts(start, ctx).date, wallParts(end, ctx).date);
       const titleLine = title ? `「${title}」 제목으로 찾은 ` : "";
       const cutLine = cut.length
         ? `. 이 기간 ${cut.join("·")} 일정이 많아 앞쪽 일부만 읽었습니다(뒤쪽 날짜가 빠졌을 수 있음). 찾는 일정이 안 보이면 없다고 하지 말고 기간을 좁히거나 title로 다시 찾으세요`
         : "";
-      const noHit = title && !items.length ? `. ${seoulParts(start, ctx).date}~${seoulParts(end, ctx).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
+      const noHit = title && !items.length ? `. ${wallParts(start, ctx).date}~${wallParts(end, ctx).date}에 그 제목의 일정이 없습니다. 날짜를 모르면 기간을 넓혀(제목으로는 ${TITLE_MAX_SPAN_DAYS}일까지) 다시 찾으세요` : "";
       return {
         summary: `${titleLine}${items.length ? "" : `${readRangeLabel(start, end, ctx)} `}${countLine(items)}${cutLine}${noHit}`,
         ...(byDay ? { answerGuide: "날짜별로 보일 때는 byDay를 그대로 따르세요(여러 날 일정은 날마다 다시 적혀 있음)." } : {}),

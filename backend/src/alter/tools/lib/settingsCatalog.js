@@ -20,7 +20,7 @@ import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLif
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
 import { say, sayJoin } from "../../core/say.js";
-import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
+import { DATE_RE, wallDateTime, wallLabel, TIME_RE } from "./wallTime.js";
 import { activityInsteadOfMiss, pointedActivity } from "./activityTarget.js";
 import { originalAmongCopies } from "./copyTitles.js";
 import { ACTIVITY_PIN_SETTING } from "./activityPinSetting.js";
@@ -98,10 +98,10 @@ export const parseSeoulDateTime = (text, edge = "end", at = undefined) => {
   if (!m || !DATE_RE.test(m[1])) return undefined;
   const time = m[2] ? m[2].padStart(5, "0") : edge === "end" ? "23:59" : "00:00";
   if (!TIME_RE.test(time)) return undefined;
-  return seoulDateTime(m[1], time, at) || undefined;
+  return wallDateTime(m[1], time, at) || undefined;
 };
 
-const showDateTime = (value, at) => (value ? seoulLabel(value, at) : "없음");
+const showDateTime = (value, at) => (value ? wallLabel(value, at) : "없음");
 const onOff = (value) => (value ? "켜짐" : "꺼짐");
 
 /* ---------- 대상 찾기 ---------- */

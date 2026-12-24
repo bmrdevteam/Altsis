@@ -15,7 +15,7 @@ import { wantsBoardRead } from "../lib/boardWork.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { projectGoogleEvent } from "../lib/googleEvents.js";
 import { gateTeacher } from "../lib/readGate.js";
-import { DATE_RE, seoulDateTime } from "../lib/wallTime.js";
+import { DATE_RE, wallDateTime } from "../lib/wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 62;
@@ -52,8 +52,8 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const timeMin = seoulDateTime(rawArgs.start, "00:00", ctx);
-    const endDay = seoulDateTime(rawArgs.end, "00:00", ctx);
+    const timeMin = wallDateTime(rawArgs.start, "00:00", ctx);
+    const endDay = wallDateTime(rawArgs.end, "00:00", ctx);
     if (!timeMin || !endDay || endDay < timeMin) return stop("날짜가 올바르지 않습니다.");
     const timeMax = new Date(endDay.getTime() + DAY_MS);
     if (timeMax.getTime() - timeMin.getTime() > MAX_DAYS * DAY_MS) return stop(`기간은 ${MAX_DAYS}일 이내여야 합니다.`);

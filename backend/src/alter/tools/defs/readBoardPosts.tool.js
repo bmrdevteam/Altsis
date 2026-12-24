@@ -19,7 +19,7 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { boardLabel, pickBoard } from "../lib/boardTargets.js";
 import { missingBoardAsk } from "../lib/saidBoard.js";
 import { pointsAtOpenBoard } from "../../routing/rules/pointsAtOpen.js";
-import { seoulLabel } from "../lib/wallTime.js";
+import { wallLabel } from "../lib/wallTime.js";
 import { quotedNames } from "../../core/quotedName.js";
 import {
   audienceLine,
@@ -101,7 +101,7 @@ const readOne = async (ctx, { post, entry }) => {
   const readLine = readerBits(post, await countReaders(ctx, [post]));
   // 댓글은 쓴 사람·시각과 함께 그대로 준다(질문 모으기·답 공지 초안의 근거, #772). 답글은 ↳로 표시.
   const comments = rows.map(
-    (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${seoulLabel(row.createdAt, ctx)}): ${oneLine(row.content, 300)}`
+    (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${wallLabel(row.createdAt, ctx)}): ${oneLine(row.content, 300)}`
   );
   const head = [
     `「${boardLabel(entry.board)}」 보드의 ${post.isDraft ? "비공개 초안" : "글"} 「${post.title}」`,

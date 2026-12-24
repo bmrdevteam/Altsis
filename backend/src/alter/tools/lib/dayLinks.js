@@ -18,7 +18,7 @@
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel } from "./dayAgenda.js";
 import { inFreeBlock, placeInFree } from "./dayModel.js";
 import { clip } from "./compact.js";
-import { seoulParts } from "./wallTime.js";
+import { wallParts } from "./wallTime.js";
 
 export const EXAM_RE = /시험|고사|평가회|수행\s*평가/;
 /** 시험 기간은 학교 일정만(개인 일정 「학부모 상담(시험학생API 학부모)」의 「시험」을 시험 기간으로 읽었다, daybrief r3). */
@@ -42,7 +42,7 @@ export const examClasses = (events = [], exam) => {
 export const dueSoon = (boardItems, from, until, at) =>
   (boardItems || [])
     .filter((item) => item?.kind === "unsubmitted" && item?.closeAt)
-    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt), at).date }))
+    .map((item) => ({ item, day: wallParts(new Date(item.closeAt), at).date }))
     .filter(({ day }) => day >= from && day <= until)
     .map(({ item, day }) => `「${clip(item.formTitle || item.boardTitle, 60)}」 ${dayLabel(day)}`);
 

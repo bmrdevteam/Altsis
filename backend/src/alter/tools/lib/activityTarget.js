@@ -8,7 +8,7 @@
  */
 
 import { AltForm } from "../../../models/index.js";
-import { seoulLabel } from "./wallTime.js";
+import { wallLabel } from "./wallTime.js";
 import { adminFormSettingMiss } from "./adminForms.js";
 import { quoteWith } from "../../core/particle.js";
 import { say, sayAs } from "../../core/say.js";
@@ -98,7 +98,7 @@ export const pointedActivity = async (ctx, target) => {
   if (ID_RE.test(screenId) && (!newest || newest === screenId)) return { text: screenId, note: "지금 연 화면의 활동입니다." };
   // 가리키기만 하고 정할 곳이 없으면 이름으로 찾지 않는다(「이 활동」의 「활동」으로 아무 활동이나 맞지 않게).
   if (!newest) return { text: "" };
-  const made = form.createdAt ? seoulLabel(form.createdAt, ctx) : "";
+  const made = form.createdAt ? wallLabel(form.createdAt, ctx) : "";
   const title = String(form.title || "").slice(0, 40);
   const note = sayAs(`내가 가장 최근에 만든 활동 「${title}」입니다${made ? `(${made} 만듦)` : ""}.`, made ? "say.note.targetNewestAt" : "say.note.targetNewest", made ? { title, at: new Date(form.createdAt).toISOString() } : { title });
   return { text: String(form._id), note: note.text };

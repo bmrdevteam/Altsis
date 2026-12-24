@@ -2,13 +2,13 @@
  * 계약 시험: 학교 일정(get_calendar)과 내 일정(get_my_calendar)은 캘린더 화면과 같은 일정을 본다(모델 없음, 메모리 DB).
  * 화면(frontend components/calendarV2/Calendar.tsx)은 GET /calendar-events?startDate&endDate&school=지금학교 를 부른다.
  * scope를 주지 않으므로 학교 일정과 본인 개인 일정이 함께 온다. 반복 일정은 회차로 펼쳐 온다.
- * 비교 키는 「제목|서울 시각」(tools/lib/wallTime.js seoulStamp, 하루 종일이면 날짜만).
+ * 비교 키는 「제목|서울 시각」(tools/lib/wallTime.js wallStamp, 하루 종일이면 날짜만).
  * get_my_calendar의 수업(kind class)은 시간표에서 만든 것이라 동기화 전에는 화면 캘린더에 없다. 이 시험은 개인·학교만 비교한다.
  * 지금 다른 곳은 knownGaps.js에 적힌 것만 허용한다.
  */
 import { router as calendarRoutes } from "../../../../routes/calendarEvents.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
-import { seoulRangeEdge, seoulStamp } from "../../lib/wallTime.js";
+import { wallRangeEdge, wallStamp } from "../../lib/wallTime.js";
 import { contractTool } from "./contractTool.js";
 import { callScreen } from "./screenRoute.js";
 import { PEOPLE, SCHOOL, seedContractSchool, toolCtx } from "./fixtureSchool.js";
@@ -41,14 +41,14 @@ const screenWeek = async (person) => {
     user: PEOPLE[person],
     academyId: EVAL_ACADEMY,
     query: {
-      startDate: seoulRangeEdge(WEEK.start, "start").toISOString(),
-      endDate: seoulRangeEdge(WEEK.end, "end").toISOString(),
+      startDate: wallRangeEdge(WEEK.start, "start").toISOString(),
+      endDate: wallRangeEdge(WEEK.end, "end").toISOString(),
       school: String(SCHOOL._id),
     },
   });
   expect(out.status).toBe(200);
   const keys = (scope) =>
-    sorted((out.body.calendarEvents || []).filter((e) => e.scope === scope).map((e) => `${e.title}|${seoulStamp(e.start, e.isAllDay === true)}`));
+    sorted((out.body.calendarEvents || []).filter((e) => e.scope === scope).map((e) => `${e.title}|${wallStamp(e.start, e.isAllDay === true)}`));
   return { school: keys("school"), personal: keys("personal") };
 };
 

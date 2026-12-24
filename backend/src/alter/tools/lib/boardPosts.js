@@ -12,7 +12,7 @@ import { quoteWith } from "../../core/particle.js";
 import { boardLabel, isOffList, loadManageableBoards, pickBoard } from "./boardTargets.js";
 import { missingBoardAsk } from "./saidBoard.js";
 import { markTwins } from "./postTwins.js";
-import { seoulLabel } from "./wallTime.js";
+import { wallLabel } from "./wallTime.js";
 
 const COMMENT_MAX = 20;
 export const ID_RE = /^[a-f0-9]{24}$/i;
@@ -22,7 +22,7 @@ export const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCa
 export const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export { postPath } from "./screenPaths.js";
 export const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-export const dayOf = (value, at) => (value ? seoulLabel(value, at).replace(/\s\d{2}:\d{2}$/, "") : "");
+export const dayOf = (value, at) => (value ? wallLabel(value, at).replace(/\s\d{2}:\d{2}$/, "") : "");
 export const oneLine = (text, max) => {
   const line = String(text || "").replace(/[#>*`_]+/g, "").replace(/\s+/g, " ").trim();
   return line.length > max ? `${line.slice(0, max)}…` : line;
@@ -98,7 +98,7 @@ export const findPosts = async (ctx, filter, limit, { newest = false } = {}) => 
 };
 
 /** 글이 올라온 한국 시각 "2026년 12월 13일 (일) 07:20". 같은 날 같은 제목 글을 시각으로 가른다(#888). */
-export const postedAt = (value, at) => (value ? seoulLabel(value, at) : "");
+export const postedAt = (value, at) => (value ? wallLabel(value, at) : "");
 
 export const loadComments = async (ctx, post) => {
   if (ctx.deps?.loadComments) return ctx.deps.loadComments(post);

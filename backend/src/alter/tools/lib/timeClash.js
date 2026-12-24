@@ -9,7 +9,7 @@
 import { logger } from "../../../log/logger.js";
 import { listPersonalCalendarEvents } from "./personalCalendar.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulDateTime, seoulParts, seoulStamp, zoneOpt } from "./wallTime.js";
+import { wallDateTime, wallParts, wallStamp, zoneOpt } from "./wallTime.js";
 import { eventPhrase } from "./dateEvents.js";
 import { quoteWith } from "../../core/particle.js";
 import { say, sayAs, sayJoin } from "../../core/say.js";
@@ -45,7 +45,7 @@ export const clashLine = (events = [], at = undefined) => {
   if (!events.length) return "";
   const shown = events
     .slice(0, SHOWN)
-    .map((event) => `「${String(event.title || "일정").slice(0, 40)}」(${seoulParts(event.start, at).time}~${seoulParts(event.end, at).time})`)
+    .map((event) => `「${String(event.title || "일정").slice(0, 40)}」(${wallParts(event.start, at).time}~${wallParts(event.end, at).time})`)
     .join(", ");
   const rest = events.length > SHOWN ? ` 외 ${events.length - SHOWN}건` : "";
   // 글은 그대로, 종류와 값(목록·남은 수)은 옆에(core/say.js) — 다른 언어 화면이 겹침을 그 언어로 알린다.
@@ -72,8 +72,8 @@ export const similarLine = (events = [], title = "") => {
 };
 
 const dayOf = (e, at) => ({
-  from: (seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
-  to: (seoulStamp(e?.end, e?.isAllDay === true, at) || seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
+  from: (wallStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
+  to: (wallStamp(e?.end, e?.isAllDay === true, at) || wallStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
 });
 
 /**
@@ -120,9 +120,9 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
     const school = ctx.listSchoolEvents || listSchoolCalendarEvents;
     const schoolId = ctx.schoolId || ctx.school?._id;
     // 종일 일정의 start는 그날 UTC 자정이다. 시각 일정은 한국 날짜로 읽는다.
-    const day = isAllDay ? new Date(start).toISOString().slice(0, 10) : seoulParts(start, ctx).date;
-    const dayStart = seoulDateTime(day, "00:00", ctx) || start;
-    const dayEnd = new Date((seoulDateTime(day, "23:59", ctx) || end).getTime() + 59999);
+    const day = isAllDay ? new Date(start).toISOString().slice(0, 10) : wallParts(start, ctx).date;
+    const dayStart = wallDateTime(day, "00:00", ctx) || start;
+    const dayEnd = new Date((wallDateTime(day, "23:59", ctx) || end).getTime() + 59999);
     const [mine, shared] = await Promise.all([
       // 수업 시간표의 수업도 겹침에 든다(캘린더에 복사되지 않았어도, tools/lib/myClasses.js).
       isAllDay ? [] : personal(ctx.academyId, ctx.user._id, start, end, seasonOf(ctx)),
