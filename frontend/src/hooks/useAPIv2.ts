@@ -8,6 +8,7 @@
 
 import i18n from "i18n";
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
+import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
 import useDatabase from "hooks/useDatabase";
 import { alertErrorText } from "./_message";
 import {
@@ -6537,19 +6538,18 @@ export default function useAPIv2() {
       DRegistration,
     },
     SyllabusAPI: {
-      CSyllabus,
+      CSyllabus: afterGoalWrite(CSyllabus),
       RSyllabuses,
       RSyllabusCourseTodos,
       RSyllabus,
-      UConfirmSyllabus,
-      UCancleConfirmSyllabus,
+      UConfirmSyllabus: afterGoalWrite(UConfirmSyllabus),
+      UCancleConfirmSyllabus: afterGoalWrite(UCancleConfirmSyllabus),
       USyllabus,
       USyllabusSubject,
       UHideSyllabusFromCalendar,
       UShowSyllabusOnCalendar,
-      USyllabusCoverImage,
-      DSyllabusCoverImage,
-      DSyllabus,
+      USyllabusCoverImage, DSyllabusCoverImage,
+      DSyllabus: afterGoalWrite(DSyllabus),
       CSyllabusAltBoard,
       RSyllabusAltBoard,
       USyllabusAltBoardSync,
@@ -6558,7 +6558,7 @@ export default function useAPIv2() {
       ImportEvaluationFromCsv,
     },
     EnrollmentAPI: {
-      CEnrollment,
+      CEnrollment: afterGoalWrite(CEnrollment),
       REnrollments,
       REnrollment,
       REnrollmentsWithEvaluation,
@@ -6566,11 +6566,11 @@ export default function useAPIv2() {
       UEnrollmentMemo,
       UHideEnrollmentFromCalendar,
       UShowEnrollmentOnCalendar,
-      DEnrollment,
+      DEnrollment: afterGoalWrite(DEnrollment),
     },
     ArchiveAPI: {
       RArchiveByRegistration,
-      UArchiveByRegistration,
+      UArchiveByRegistration: afterGoalWrite(UArchiveByRegistration),
       RArchiveBulkLock,
       CArchiveBulkLock,
       UArchiveBulkLock,

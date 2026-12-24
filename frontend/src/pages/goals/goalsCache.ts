@@ -64,3 +64,12 @@ export function subscribeGoalsCacheInvalidation(handler: () => void) {
   window.addEventListener(INVALIDATE_EVENT, handler);
   return () => window.removeEventListener(INVALIDATE_EVENT, handler);
 }
+
+/** 목표 수가 바뀌는 쓰기 API를 감싼다: 성공하면 목표를 다시 읽게 알린다(#2733: 학교 설정을 저장할 때만 알려, 기록 저장·수강 신청·수업 개설 뒤에도 옛 수가 보였다). */
+export const afterGoalWrite =
+  <A extends any[], R>(fn: (...args: A) => Promise<R>) =>
+  async (...args: A): Promise<R> => {
+    const out = await fn(...args);
+    invalidateGoalsCache();
+    return out;
+  };
