@@ -11,7 +11,7 @@
  */
 import { askLineFor, reviewDraft, reviewTarget } from "../alter/agent/reviewDraft.js";
 import { calendarLines, issueDateLabel } from "../alter/core/koDates.js";
-import { replyLanguage } from "../alter/core/docContracts.js";
+import { turnLanguage } from "../alter/agent/turnLanguage.js";
 import { seoulNowLabel } from "./alterAgentProtocol.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
 import { mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
@@ -73,7 +73,8 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
     },
   });
   // 초안에 넣을 사실(문의처·신청 방법)이 요청에 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다(에이전트와 같다).
-  const askLine = askLineFor(reviewed.review, { reply: replyLanguage(env.message) });
+  // 묻는 말의 언어도 에이전트 턴과 같은 함수가 정한다(alter/agent/turnLanguage.js, #2735).
+  const askLine = askLineFor(reviewed.review, { reply: turnLanguage({ ctx: { academy: env.academy, user: env.user, pageContext: env.context }, input: { message: env.message } }) });
   const text = askLine && !String(result.text || "").includes(askLine) ? `${String(result.text || "").trim()}\n\n${askLine}`.trim() : result.text;
   return { ...result, text, draft: reviewed.draft, ...(usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {}) };
 };
