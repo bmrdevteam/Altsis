@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { occurrenceDateKey, occurrenceOn, recurrenceSpans } from "../../src/utils/calendarRecurrence.js";
 import { firstWeeklyBlockSpan } from "../../src/services/timetableEventTime.js";
-import { adjustRecurringEventDates, shiftEventByDays } from "../../src/services/seasonCalendarCopy.js";
+import { adjustRecurringEventDates, shiftEventByDays, startWindow, startsWithinDays } from "../../src/services/seasonCalendarCopy.js";
 import { renderMerge } from "../../src/utils/mergeEngine.js";
 import { parseDateOnly } from "../../src/utils/timetableSlots.js";
 import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
@@ -54,6 +54,20 @@ for (const [event, periodStart, periodEnd, expected] of season.adjusted) {
 for (const [event, sourceStart, newStart, start, end] of season.shifted) {
   const out = shiftEventByDays(copy(event), (new Date(newStart).getTime() - new Date(sourceStart).getTime()) / 86400000);
   same([iso(out.start), iso(out.end)], [start, end], `일정 옮기기 ${event._id}`);
+}
+
+// 학기 복사의 기간 경계: 날짜끼리 견준다(마지막 날 저녁·첫날 새벽의 일정이 든다). 기대값은 손으로 적은 표다.
+const boundary = read("services", "seasonCopyBoundary.cases.json");
+for (const [name, zone, event, periodStart, periodEnd, , expected] of boundary.adjust) {
+  const out = adjustRecurringEventDates(copy(event), new Date(periodStart), new Date(periodEnd), zone);
+  same(out ? iso(out.start) : null, expected, `학기 복사 경계 ${name}`);
+}
+for (const [name, zone, event, from, to, , expected] of boundary.within) {
+  const days = from ? { from, to } : { to };
+  same(startsWithinDays(event, days, zone), expected, `기간 안 ${name}`);
+  const window = startWindow(days);
+  const at = Date.parse(event.start);
+  if (expected) same(at <= window.$lte.getTime() && (!window.$gte || at >= window.$gte.getTime()), true, `후보 조건 ${name}`);
 }
 
 const camel = (code) => code.toLowerCase().replace(/_(.)/g, (_, letter) => letter.toUpperCase());
@@ -106,6 +120,18 @@ for (const [zone, wall, expected] of weekday.toUtc) {
 for (const [wall, expected] of weekday.toUtcDefault) same(ws.zonedLocalToUtc(...wall).toISOString(), expected, `회차 벽시계 기본 ${wall}`);
 for (const [args, expected] of weekday.addCal) same(ws.addCalendarDays(...args), expected, `회차 날 더하기 ${args}`);
 for (const [form, expected] of weekday.occurrences) same(copy(ws.listOccurrences(form)), expected, "회차 목록");
+
+// 양식 판정(T5): 회차 창·열린 회차·날짜 칸 제한을 학교 시간대마다. 화면 시험(frontend …/altBoard/formZoneParity.test.ts)이 같은 골든을 견준다.
+const parity = read("services", "formZoneParity.golden.json");
+for (const { zone, form, windows, count, open } of parity.occurrences) {
+  const target = parity.forms[form];
+  same(ws.listOccurrences(target, zone).map((o) => [o.index, o.key, iso(o.windowStart), iso(o.windowEnd), o.dayOfWeek]), windows, `양식 회차 ${zone} ${form}`);
+  same([ws.estimateWeekdayOccurrenceCount(target, zone), parity.nows.map((now) => ws.getOpenOccurrences(target, new Date(now), zone).map((o) => o.key))], [count, open], `양식 열린 회차 ${zone} ${form}`);
+}
+for (const { zone, rule, now, refused } of parity.rules) {
+  const field = { label: "날짜", validation: parity.ruleSet[rule] };
+  same(parity.days.map((day) => (dateRuleError(field, day, new Date(now), zone) ? 1 : 0)).join(""), refused, `양식 날짜 칸 ${zone} ${rule} ${now}`);
+}
 
 // 학교 시간대 헬퍼: 캐시로 셈한 값이 Intl로 바로 잰 값과 같고, 서머타임 규칙이 서버 시간대와 무관하다.
 const ZONES = ["Asia/Seoul", "UTC", "America/New_York", "Europe/Berlin", "Asia/Kolkata", "Pacific/Auckland", "Africa/Casablanca", "Australia/Lord_Howe"];

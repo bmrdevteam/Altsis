@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateTime } from "i18n/format";
 import { Ref, useCallback, useEffect, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAIChatSession } from "types/aiChat";
@@ -20,13 +20,7 @@ type Props = {
 
 const formatSessionTime = (dateString?: string) => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleString(intlLocale(), {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTime(dateString);
 };
 
 const fallbackField = (session: TAIChatSession): TAltFormField => ({

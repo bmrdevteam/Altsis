@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatFullDateTime } from "i18n/format";
 import { useEffect, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltForm } from "types/altForm";
@@ -159,7 +159,7 @@ const AltSubmissionTracker = ({ form, onClose }: Props) => {
                   </span>
                 </span>
                 <span style={{ fontSize: "11px", color: "var(--text-color-2)" }}>
-                  {new Date(u.submittedAt).toLocaleString(intlLocale())}
+                  {formatFullDateTime(u.submittedAt)}
                 </span>
               </div>
             ))

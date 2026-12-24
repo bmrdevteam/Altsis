@@ -5,6 +5,7 @@ import { logger } from "../log/logger.js";
 import { School } from "../models/index.js";
 import { loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
   assertFormAiChatUploadAllowed,
   assertFormAiInfrastructure,
@@ -55,6 +56,7 @@ export const uploadAttachment = async (req, res) => {
       board,
       user: req.user,
       schoolRole: viewer,
+      zone: await requestTimeZone(req),
     });
 
     const season = await resolveSeasonForFormAi(

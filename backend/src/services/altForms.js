@@ -278,13 +278,14 @@ export const isFormRequiredMode = (form) =>
 /**
  * 필수+복수일 때 목표 제출 횟수. 해당이 아니면 null.
  * @param {Object} form
+ * @param {string} [zone] 학원의 시간대(요일마다 회차를 세는 달력). 이 파일의 회차 판정은 모두 같은 zone을 받는다.
  * @returns {number|null}
  */
-export const getRequiredResponseCount = (form) => {
+export const getRequiredResponseCount = (form, zone) => {
   if (!isFormRequiredMode(form)) return null;
   if (!form?.settings?.allowMultipleResponses) return null;
   // 요일마다면 저장된 값 대신 실제로 열리는 회차 수(#2632: 이미 저장한 활동도 다시 계산된다)
-  const n = Number((isWeekdayScheduleEnabled(form) ? estimateWeekdayOccurrenceCount(form) : null) ?? form.settings.requiredResponseCount);
+  const n = Number((isWeekdayScheduleEnabled(form) ? estimateWeekdayOccurrenceCount(form, zone) : null) ?? form.settings.requiredResponseCount);
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.floor(n);
 };
@@ -299,12 +300,13 @@ export const checkMultipleResponseLimit = (
   form,
   myRows = [],
   now = new Date(),
-  occurrenceKey = null
+  occurrenceKey = null,
+  zone
 ) => {
   if (!form?.settings?.allowMultipleResponses) {
     return { allowed: true };
   }
-  const target = getRequiredResponseCount(form);
+  const target = getRequiredResponseCount(form, zone);
   if (target == null) {
     return { allowed: true };
   }
@@ -312,7 +314,7 @@ export const checkMultipleResponseLimit = (
     return { allowed: false, ...sentence("responseTargetReached", { n: target }) };
   }
   if (isWeekdayScheduleEnabled(form)) {
-    const resolved = resolveOccurrenceKey(form, now, occurrenceKey, myRows);
+    const resolved = resolveOccurrenceKey(form, now, occurrenceKey, myRows, zone);
     if (resolved.error) return { allowed: false, message: resolved.error, code: resolved.code };
   }
   return { allowed: true };
@@ -328,9 +330,9 @@ export const checkMultipleResponseLimit = (
  * @param {Array} myRows
  * @returns {boolean}
  */
-export const hasSubmittedForList = (form, myRows = []) => {
+export const hasSubmittedForList = (form, myRows = [], zone) => {
   if (!myRows.length) return false;
-  const target = getRequiredResponseCount(form);
+  const target = getRequiredResponseCount(form, zone);
   if (target != null) {
     return myRows.length >= target;
   }
@@ -342,10 +344,11 @@ export const hasSubmittedForList = (form, myRows = []) => {
 /**
  * 할 일(미제출) 카드 노출 여부
  */
-export const shouldShowUnsubmittedTodo = (form, myRows = [], now = new Date()) =>
+export const shouldShowUnsubmittedTodo = (form, myRows = [], now = new Date(), zone) =>
   shouldShowUnsubmittedTodoCore(form, myRows, now, {
     isFormRequiredMode,
-    hasSubmittedForList,
+    hasSubmittedForList: (f, rows) => hasSubmittedForList(f, rows, zone),
+    zone,
   });
 
 /**
@@ -353,9 +356,10 @@ export const shouldShowUnsubmittedTodo = (form, myRows = [], now = new Date()) =
  * @param {Object} form - AltForm 문서
  * @param {Object} board - Board 문서
  * @param {Object} user - 사용자 객체
+ * @param {string} [zone] 학원의 시간대(요일마다 회차)
  * @returns {{ allowed: boolean, message?: string }}
  */
-export const canRespondForm = (form, board, user, now = new Date(), schoolRole = null) => {
+export const canRespondForm = (form, board, user, now = new Date(), schoolRole = null, zone) => {
   if (!isFormRespondent(form, board, user, schoolRole)) {
     return { allowed: false, ...sentence("notFormMember") };
   }
@@ -373,7 +377,7 @@ export const canRespondForm = (form, board, user, now = new Date(), schoolRole =
   }
 
   if (isWeekdayScheduleEnabled(form)) {
-    if (getOpenOccurrences(form, now).length === 0) {
+    if (getOpenOccurrences(form, now, zone).length === 0) {
       return { allowed: false, ...sentence("notSubmissionPeriod") };
     }
   }
@@ -1274,7 +1278,7 @@ export const listFreeDupOptions = ({
 };
 
 /** 요일마다 필수 회차 수는 서버에서 기간·요일로 산출 (클라이언트 값 신뢰 금지) */
-export const syncWeekdayRequiredCount = (settings) => {
+export const syncWeekdayRequiredCount = (settings, zone) => {
   // 직접 입력 활동은 응답을 받지 않으므로 응답에만 쓰는 설정을 끈다(#2635: 필수 응답을 켜도 아무 말이 없었다)
   if (settings?.directInputMode) Object.assign(settings, { requiredMode: false, allowMultipleResponses: false, allowResubmit: false });
   if (!settings?.requiredMode || !settings?.allowMultipleResponses) {
@@ -1282,7 +1286,7 @@ export const syncWeekdayRequiredCount = (settings) => {
     return;
   }
   if (isWeekdayScheduleEnabled({ settings })) {
-    const est = estimateWeekdayOccurrenceCount({ settings });
+    const est = estimateWeekdayOccurrenceCount({ settings }, zone);
     if (est != null && est >= 1) {
       settings.requiredResponseCount = Math.min(50, Math.floor(est));
       return;

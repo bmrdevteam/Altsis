@@ -37,6 +37,7 @@ import {
 } from "../messages/index.js";
 import { hasSchoolSkillConfig } from "./aiDrafts/kernel/promptPack.js";
 import { sentence } from "../messages/sentences.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 export { hasSchoolSkillConfig };
 
@@ -154,8 +155,9 @@ export const assertFormAiChatUploadAllowed = ({
   user,
   schoolRole = null,
   now = new Date(),
+  zone,
 }) => {
-  const respondCheck = canRespondForm(form, board, user, now, schoolRole);
+  const respondCheck = canRespondForm(form, board, user, now, schoolRole, zone);
   if (!respondCheck.allowed) {
     throwHttp(403, respondCheck.message || PERMISSION_DENIED);
   }
@@ -615,6 +617,7 @@ export const ensureFormAiChatDraftRow = async ({
   form,
   user,
   rowId,
+  zone,
 }) => {
   if (rowId) {
     const existing = await AltSheetRow(academyId).findById(rowId);
@@ -639,7 +642,7 @@ export const ensureFormAiChatDraftRow = async ({
     })
     .lean();
   const { draftRows, submittedRows } = splitSheetRows(myRows);
-  const limitCheck = checkDraftSaveLimit(form, submittedRows, draftRows, {});
+  const limitCheck = checkDraftSaveLimit(form, submittedRows, draftRows, { zone });
   if (!limitCheck.allowed) {
     throwHttp(409, limitCheck.message);
   }
@@ -830,7 +833,8 @@ export const sendFormAiChatMessage = async ({
   const field = findAiChatField(form, fieldId);
   if (!field) throwHttp(404, __NOT_FOUND("field"));
 
-  const respondCheck = canRespondForm(form, board, user, new Date(), schoolRole);
+  const zone = await loadSchoolTimeZone(academyId); // 응답 가능 판정과 초안 회차가 같은 시간대를 쓴다
+  const respondCheck = canRespondForm(form, board, user, new Date(), schoolRole, zone);
   if (!respondCheck.allowed) {
     throwHttp(403, respondCheck.message || PERMISSION_DENIED);
   }
@@ -843,12 +847,7 @@ export const sendFormAiChatMessage = async ({
     checkQuota: true,
   });
 
-  const row = await ensureFormAiChatDraftRow({
-    academyId,
-    form,
-    user,
-    rowId,
-  });
+  const row = await ensureFormAiChatDraftRow({ academyId, form, user, rowId, zone });
 
   if (isAiChatSendLocked(row, !!form.settings?.allowResubmit)) {
     throwHttp(403, "제출된 응답에서는 대화를 이어갈 수 없습니다.");

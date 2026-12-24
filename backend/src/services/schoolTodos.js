@@ -11,6 +11,7 @@ import {
   canBypassSeasonRegistration,
 } from "./boards.js";
 import { canViewAllRows } from "./altForms.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
 import {
   assembleSchoolTodos,
@@ -30,7 +31,7 @@ const PENDING_GRADE_ROWS_LIMIT = 500;
  * @param {Object} school
  * @param {Object} user
  * @param {string|null} currentSeasonId
- * @returns {Promise<{ boards: Object[], forms: Object[], myRows: Object[] }|null>}
+ * @returns {Promise<{ boards: Object[], forms: Object[], myRows: Object[], timeZone: string }|null>} timeZone은 학원의 시간대 — 이 문맥으로 회차를 판정하는 곳(할 일·목표·Alter)이 같이 쓴다
  */
 export const loadAccessibleAltBoardFormsContext = async (
   academyId,
@@ -123,7 +124,7 @@ export const loadAccessibleAltBoardFormsContext = async (
     )
     .lean();
 
-  return { boards: accessibleBoards, forms, myRows, schoolRole: seasonRole };
+  return { boards: accessibleBoards, forms, myRows, schoolRole: seasonRole, timeZone: await loadSchoolTimeZone(academyId) };
 };
 
 /**
@@ -234,6 +235,7 @@ export const getSchoolTodosForUser = async (
     pendingGradeRows,
     user,
     schoolRole: schoolRole || null,
+    zone: ctx.timeZone,
   });
 
   return { items, count: items.length };
@@ -275,5 +277,6 @@ export const getRequiredFormProgressForUser = async (
     myRows: ctx.myRows,
     user,
     schoolRole: ctx.schoolRole,
+    zone: ctx.timeZone,
   });
 };

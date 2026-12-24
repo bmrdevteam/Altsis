@@ -188,12 +188,14 @@ export const saveDraft = async (req, res) => {
       board,
       req.user
     );
+    const zone = await requestTimeZone(req); // 회차 판정은 이 요청 내내 같은 시간대
     const respondCheck = canRespondForm(
       form,
       board,
       req.user,
       new Date(),
-      viewer
+      viewer,
+      zone
     );
     if (!respondCheck.allowed) {
       return res.status(403).send(bodyOf(respondCheck));
@@ -235,6 +237,7 @@ export const saveDraft = async (req, res) => {
       updatingDraftId: existing?._id?.toString?.(),
       now: new Date(),
       occurrenceKey: requestedOccurrenceKey,
+      zone,
     });
     if (!limitCheck.allowed) {
       return res.status(409).send(bodyOf(limitCheck));
@@ -258,7 +261,8 @@ export const saveDraft = async (req, res) => {
           form,
           now,
           requestedOccurrenceKey,
-          submittedRows
+          submittedRows,
+          zone
         );
         if (resolved.error) {
           return res.status(403).send({ message: resolved.error, code: resolved.code });
@@ -336,12 +340,14 @@ export const create = async (req, res) => {
       board,
       req.user
     );
+    const zone = await requestTimeZone(req); // 회차 판정은 이 요청 내내 같은 시간대
     const respondCheck = canRespondForm(
       form,
       board,
       req.user,
       new Date(),
-      viewer
+      viewer,
+      zone
     );
     if (!respondCheck.allowed) {
       return res.status(403).send(bodyOf(respondCheck));
@@ -414,7 +420,8 @@ export const create = async (req, res) => {
         form,
         myRows,
         new Date(),
-        requestedOccurrenceKey
+        requestedOccurrenceKey,
+        zone
       );
       if (!limitCheck.allowed) {
         return res.status(409).send(bodyOf(limitCheck));
@@ -803,7 +810,8 @@ export const create = async (req, res) => {
           typeof req.body.weekdayOccurrenceKey === "string"
             ? req.body.weekdayOccurrenceKey
             : null,
-          submittedForOcc
+          submittedForOcc,
+          zone
         );
         if (resolved.error) {
           await releaseClaimed();
