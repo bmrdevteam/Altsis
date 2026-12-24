@@ -62,12 +62,30 @@ export const isTimeZone = (name) => {
 export const hasSchoolTimeZone = (academy) => isTimeZone(academy?.timezone);
 
 /**
+ * 화면으로 내보낼 칸. 저장한 학원만 `{ timezone }`이고 나머지는 빈 묶음이다(응답이 지금과 같다).
+ * @param {{ timezone?: unknown } | null | undefined} academy
+ * @returns {{ timezone?: string }}
+ */
+export const timeZoneField = (academy) => (hasSchoolTimeZone(academy) ? { timezone: academy.timezone } : {});
+
+/**
  * 이 학교의 시간대. 지금은 학원의 값 하나다 — 학교별 값을 둘 때는 여기에서 먼저 본다.
  * @param {{ academy?: { timezone?: unknown } | null, school?: object | null }} [input]
  * @returns {string}
  */
 export const schoolTimeZone = ({ academy } = {}) =>
   hasSchoolTimeZone(academy) ? academy.timezone : DEFAULT_TIME_ZONE;
+
+/**
+ * 저장 요청에 온 시간대 값을 읽는다. 칸이 없으면 그대로 두고, 빈 값이면 지우고(= 지정 안 함), IANA 이름이면 저장한다.
+ * @param {unknown} raw
+ * @returns {{ kind: "keep" } | { kind: "clear" } | { kind: "set", timezone: string } | { kind: "invalid" }}
+ */
+export const timeZoneChange = (raw) => {
+  if (raw === undefined) return { kind: "keep" };
+  if (raw === null || raw === "") return { kind: "clear" };
+  return isTimeZone(raw) ? { kind: "set", timezone: raw } : { kind: "invalid" };
+};
 
 const toDate = (value) => (value instanceof Date ? value : new Date(value));
 
