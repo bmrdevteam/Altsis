@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { formatDateWith, formatTimeWith } from "i18n/format";
+import { formatListTime } from "i18n/listTime";
 import { TChatRoom } from "types/chat";
 import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
@@ -57,29 +57,11 @@ const ChatRoomListItem = ({
     return others.map((p) => p.userName || p.userId).join(", ");
   })();
 
-  const formatTime = (dateString?: string) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffDays = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
-    );
-
-    if (diffDays === 0) {
-      return formatTimeWith(date, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } else if (diffDays === 1) {
-      return i18n.t("common:msgr.yesterday");
-    } else if (diffDays < 7) {
-      return i18n.t("common:msgr.daysAgo", { n: diffDays });
-    }
-    return formatDateWith(date, {
-      month: "short",
-      day: "numeric",
+  const formatTime = (dateString?: string) =>
+    formatListTime(dateString, {
+      yesterday: () => i18n.t("common:msgr.yesterday"),
+      daysAgo: (n) => i18n.t("common:msgr.daysAgo", { n }),
     });
-  };
 
   const unreadCount = room.unreadCount ?? 0;
 

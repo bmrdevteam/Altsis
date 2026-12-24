@@ -31,7 +31,7 @@ import {
   evalColumnsFromItems,
   pickEvalColumnValues,
 } from "./alterSearchPeek.js";
-import { SEARCH_TABLE_ROW_CAP, searchTimeColumns, searchTimeText } from "./alterSearchSql.js";
+import { SEARCH_TABLE_ROW_CAP, searchEventTimeText, searchTimeColumns, searchTimeText } from "./alterSearchSql.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { withAccountGrade } from "./alterSearchAccountGrade.js";
 import { archiveTeacherAccess, managerCanUseArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
@@ -830,7 +830,7 @@ const countOneFormTable = async ({
   return AltSheetRow(academyId).countDocuments(mergeQueryAnd(q, mongoFilter));
 };
 
-const loadCalendar = async ({ academyId, user, school, mongoFilter }) => {
+const loadCalendar = async ({ academyId, user, school, mongoFilter, zone }) => {
   if (!school?._id) return [];
   const query = mergeQueryAnd(
     {
@@ -850,8 +850,8 @@ const loadCalendar = async ({ academyId, user, school, mongoFilter }) => {
     id: idStr(e._id),
     title: e.title || "",
     description: clip(e.description || "", 200),
-    start: e.start ? String(e.start) : "",
-    end: e.end ? String(e.end) : "",
+    start: searchEventTimeText(e.start, e.isAllDay, zone),
+    end: searchEventTimeText(e.end, e.isAllDay, zone),
     is_all_day: e.isAllDay ? 1 : 0,
     scope: e.scope || "",
     source_type: e.sourceType || "",
@@ -1119,7 +1119,7 @@ export const buildSearchCatalog = async ({
         return mapFormRows(forms, boards, zone);
       }
     ),
-    ...academyTableSpecs(spec, { academyId, user, school }), // 관리자 양식·학원의 학교 표(#1242 #1220)
+    ...academyTableSpecs(spec, { academyId, user, school, zone }), // 관리자 양식·학원의 학교 표(#1242 #1220)
     spec(
       FORM_ROWS_TABLE.name,
       FORM_ROWS_TABLE.description,
@@ -1144,8 +1144,8 @@ export const buildSearchCatalog = async ({
     spec(
       CALENDAR_TABLE.name,
       CALENDAR_TABLE.description,
-      CALENDAR_TABLE.columns,
-      (ctx) => loadCalendar({ academyId, user, school, ...loadCtx(ctx) })
+      searchTimeColumns(CALENDAR_TABLE.columns, zone),
+      (ctx) => loadCalendar({ academyId, user, school, zone, ...loadCtx(ctx) })
     ),
     spec(
       BOARDS_TABLE.name,
