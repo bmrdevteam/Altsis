@@ -1328,7 +1328,10 @@
       "repeatMonthly": "매달 {{date}}일, {{dayTo}}까지",
       "repeatMonthlyOpen": "매달 {{date}}일, 끝 날짜 없음",
       "repeatMonthlyAny": "매달, {{dayTo}}까지",
-      "repeatMonthlyAnyOpen": "매달, 끝 날짜 없음"
+      "repeatMonthlyAnyOpen": "매달, 끝 날짜 없음",
+      "courseUnconfirm": "승인 → 승인 취소(수강생 0명)",
+      "courseOthersLeft": "내 승인 후 {{names}} 선생님 승인이 남음",
+      "courseLocks": "내 승인으로 담당 교사 모두 승인 → 수업 확정"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
