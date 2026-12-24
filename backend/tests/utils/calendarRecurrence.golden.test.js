@@ -6,23 +6,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { occurrenceDateKey, occurrenceOn, recurrenceSpans } from "../../src/utils/calendarRecurrence.js";
+import { SERVER_ZONES, useServerZone } from "../services/_serverZones.js";
 
 const golden = JSON.parse(fs.readFileSync(path.join(__dirname, "__fixtures__", "calendarRecurrence.golden.json"), "utf8"));
-const SERVER_ZONES = ["UTC", "Asia/Seoul", "America/New_York"];
 const NY = "America/New_York";
 const pairs = (spans) => spans.map((span) => [span.start.toISOString(), span.end.toISOString()]);
 const pair = (span) => (span ? [span.start.toISOString(), span.end.toISOString()] : null);
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
-  const before = process.env.TZ;
-  beforeAll(() => {
-    process.env.TZ = serverZone;
-  });
-  afterAll(() => {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  });
+  useServerZone(serverZone);
 
   test("서울: 회차가 골든과 같다(시간대를 주지 않을 때와 서울을 줄 때 모두)", () => {
     expect(golden.cases.length).toBeGreaterThan(200);
