@@ -7,7 +7,7 @@
  * 모드 설정은 코드가 만든다. 받은 응답이 이어지게 문항 _id와 루브릭 id(같은 제목)는 그대로 둔다.
  */
 
-import { sayParts } from "../../core/say.js";
+import { saidPieces, sayParts } from "../../core/say.js";
 import { getFieldRubricIds } from "../../../services/altForms.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
@@ -33,6 +33,8 @@ const newId = () =>
 
 /** "3번 「문항」" 뒤에 조사를 붙인다(받침은 문항 글로 고른다). */
 const at = (index, field, pair = "") => (pair ? `${index + 1}번 ${quoteWith(short(field.label), pair)}` : `${index + 1}번 「${short(field.label)}」`);
+/** 문항 줄의 값(다른 언어 화면용): 번호와 문항 글. */
+const atOf = (index, field) => ({ no: index + 1, q: short(field.label) });
 const answerWord = (answer) => (Array.isArray(answer) ? answer.join(", ") : String(answer));
 const rubricMax = (rubric) => Math.max(0, ...(rubric?.levels || []).map((level) => Number(level.points) || 0));
 
@@ -166,7 +168,7 @@ const quizPlan = ({ form, fields, picks }) => {
     delete next[index].gradingMethod;
     delete next[index].rubricIds;
     delete next[index].rubricId;
-    lines.push(`${at(index, field)} 정답 ${answerWord(answer)}, ${points}점`);
+    lines.push(sayParts(`${at(index, field)} 정답 ${answerWord(answer)}, ${points}점`, [["say.grading.answer", { ...atOf(index, field), answer: answerWord(answer), points }]]));
   }
   const graded = next
     .map((field, index) => ({ field, index }))
@@ -222,16 +224,16 @@ const assessmentPlan = ({ form, fields, picks, data }) => {
       if (linked.error) return { error: linked.error };
       copy.rubricIds = linked.ids;
       const used = rubrics.find((one) => String(one.id) === linked.ids[0]);
-      lines.push(`${at(index, field)} 루브릭 「${used.title}」(최고 ${rubricMax(used)}점)`);
+      lines.push(sayParts(`${at(index, field)} 루브릭 「${used.title}」(최고 ${rubricMax(used)}점)`, [["say.grading.rubric", { ...atOf(index, field), rubric: used.title, max: rubricMax(used) }]]));
     } else {
       delete copy.rubricIds;
       if (method === "none") {
-        lines.push(`${at(index, field)} 채점 안 함`);
+        lines.push(sayParts(`${at(index, field)} 채점 안 함`, [["say.grading.none", atOf(index, field)]]));
       } else {
         const points = change.points !== undefined ? change.points : Number(field.points) > 0 ? Number(field.points) : method === "completion" ? 1 : 0;
         if (!(points > 0)) return { error: `${at(index, field)}의 만점(points)을 적으세요.` };
         copy.points = points;
-        lines.push(`${at(index, field)} ${METHOD_LABEL[method]} ${points}점`);
+        lines.push(sayParts(`${at(index, field)} ${METHOD_LABEL[method]} ${points}점`, [[method === "completion" ? "say.grading.completion" : "say.grading.manual", { ...atOf(index, field), points }]]));
       }
     }
     next[index] = copy;
@@ -292,10 +294,10 @@ export const gradingSummary = ({ boardName, form, plan, responses = 0 }) => {
   const head = quiz
     ? `${where} 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 ${plan.count}개, 총 ${plan.total}점.`
     : `${where} 평가 활동으로 정합니다: 교사가 채점하는 문항 ${plan.count}개, 만점 ${plan.total}점.`;
-  // said: 다른 언어 화면용 조각(core/say.js sayParts). 문항별 줄은 옮길 틀이 없어(null) 화면이 원문을 펼쳐 보인다.
-  const said = [[quiz ? "say.summary.gradingQuiz" : "say.summary.gradingAssessment", { ...at, n: plan.count, total: plan.total }], plan.lines.length ? null : undefined];
   const shown = plan.lines.slice(0, 8);
   const more = plan.lines.length > shown.length ? `\n그 밖에 ${plan.lines.length - shown.length}개 문항` : "";
+  // said: 다른 언어 화면용 조각(core/say.js sayParts). 문항별 줄의 종류는 줄을 만들 때 기억해 둔 것이다(saidPieces).
+  const said = [[quiz ? "say.summary.gradingQuiz" : "say.summary.gradingAssessment", { ...at, n: plan.count, total: plan.total }], ...shown.flatMap(saidPieces), more ? ["say.grading.more", { n: plan.lines.length - shown.length }] : ""];
   const tail = [];
   const note = (text, piece) => (tail.push(text), said.push(piece));
   if (quiz && plan.manual) note(`나머지 ${plan.manual}개 문항은 자동 채점에서 빠집니다.`, ["say.note.gradingManualLeft", { n: plan.manual }]);

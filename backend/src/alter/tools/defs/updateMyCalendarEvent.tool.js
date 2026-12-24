@@ -247,7 +247,7 @@ export default defineTool({
         saidField({ label: "일정명", ...changed(event.title, next.patch.title) }),
         saidField({ label: "일시", ...changed(next.before, next.after) }),
         ...(oldMemo || newMemo ? [saidField({ label: "메모", ...changed(oldMemo, newMemo) })] : []),
-        ...(next.alertAfter !== undefined ? [{ label: "알림", ...changed(next.alertBefore, next.alertAfter) }] : []),
+        ...(next.alertAfter !== undefined ? [saidField({ label: "알림", ...changed(next.alertBefore, next.alertAfter) })] : []),
       ],
       note: sayJoin([isRecurring(event) ? say("say.note.seriesChanges").text : "", clash]).trim(),
     };

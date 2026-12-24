@@ -8,6 +8,8 @@
  */
 
 const MAX = 60;
+/** 도구가 준 화면 줄(display)을 자르는 길이 */
+export const DISPLAY_MAX = 120;
 const INTERNAL = [
   /\|/, // 표 원문
   /[A-Za-z]+[._][A-Za-z]/, // 설정 키·도구 이름(season.enrollment, get_my_courses)
@@ -50,7 +52,7 @@ export const stepText = (data, tool = null) => {
   if (!data || typeof data !== "object") return "";
   // 확인 카드를 만든 결과는 아직 저장 전이다. 비워 두면 화면이 「라벨 완료」로 보여 끝난 줄 안다(#1238).
   if (data.confirmation && !data.error) return "확인 카드 준비";
-  if (typeof data.display === "string" && data.display.trim()) return data.display.trim().slice(0, 120);
+  if (typeof data.display === "string" && data.display.trim()) return data.display.trim().slice(0, DISPLAY_MAX);
   // 도구가 하지 않고 돌아온 결과(카드 안 만듦, 못 찾음)는 "완료"로 보이면 안 된다
   // (2026-12-11 하루 평가: 전송을 거절당한 네 번이 "1:1 메시지 보내기 완료"로 보임).
   // 거절 summary는 모델에게 주는 말("사용자가 …")이라 화면에 옮기지 않는다. 화면 문구가 필요하면 display로.

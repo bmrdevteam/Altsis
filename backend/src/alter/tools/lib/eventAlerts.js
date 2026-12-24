@@ -10,6 +10,8 @@
  * 그래서 카드·저장·화면이 같은 값을 쓰도록 화면의 선택지만 받는다.
  */
 
+import { sayJoin } from "../../core/say.js";
+
 /** 리마인더 선택지(frontend EventFormPopup과 같다). */
 export const REMIND_CHOICES = [15, 30, 60, 1440];
 
@@ -54,5 +56,5 @@ export const eventAlertWords = (event) => {
     const minutes = reminder.useDefault !== false ? 0 : Number(reminder.minutesBefore) || 15;
     parts.push(minutes ? `리마인더 ${choiceWord(minutes)} 전` : "리마인더 기본 설정(15분 전)");
   }
-  return parts.length ? parts.join(", ") : "알림 없음";
+  return parts.length ? sayJoin(parts, ", ") : "알림 없음";
 };

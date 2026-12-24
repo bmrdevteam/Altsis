@@ -205,7 +205,12 @@
     "양식 없음": "formNone",
     "활동 못 찾음": "activityNotFound",
     "이미지를 만들었습니다": "imageMade",
-    "선생님이 할 일 없음": "teacherTodosNone"
+    "선생님이 할 일 없음": "teacherTodosNone",
+    "맡은 학생 없음(담임·부담임 반과 내 수업 기준)": "noStudentsMine",
+    "그 이름의 내 수업이 없습니다": "noCourseNamedMine",
+    "학생 기록 내용은 학생 한 명씩만 봅니다": "recordsOneStudent",
+    "맞는 설정을 찾지 못했습니다": "noSettingFound",
+    "새 양식을 만들지 않았습니다": "noNewForm"
   },
   "setupCount": [
     { "prefix": "항목 ", "suffix": "", "key": "itemCount" },

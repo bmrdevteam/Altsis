@@ -5,6 +5,7 @@
  * 범위와 권한은 보드 할 일과 같은 로더(schoolTodos)와 서버가 제출을 막는 판정(canRespondForm)을 그대로 쓴다.
  */
 
+import { shownAs } from "../../core/sayLine.js";
 import { z } from "zod";
 import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
@@ -123,7 +124,7 @@ export default defineTool({
       return remember({
         summary,
         answerGuide,
-        display: picked.kind === "one" ? `「${forms[0].form}」` : say("say.display.forms", { n: forms.length }).text,
+        display: picked.kind === "one" ? shownAs(`「${forms[0].form}」`, "read.formOne", { title: String(forms[0].form) }) : say("say.display.forms", { n: forms.length }).text,
         forms,
         links,
       });
