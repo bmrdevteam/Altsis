@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { normalizeActivityDraft } from "../../../services/aiSkills.js";
 import { parseSeoulDateTime } from "./settingsCatalog.js";
-import { seoulLabel } from "./wallTime.js";
+import { wallLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
 import { saidField, say, sayAs, sayField, sayWord } from "../../core/say.js";
 import { clipWords } from "../../core/text.js";
@@ -262,8 +262,8 @@ export const activityCardSummary = ({ boardName, spec, body, publish = false, at
   const bits = [questionWord(body)];
   if (spec.kind === "quiz") bits.push(`자동 채점 ${total}점`);
   if (spec.kind === "assessment") bits.push(`루브릭 ${body.rubrics.length}개`);
-  if (body.settings.openAt) bits.push(`${seoulLabel(new Date(body.settings.openAt), zone)}부터`);
-  if (body.settings.closeAt) bits.push(`${seoulLabel(new Date(body.settings.closeAt), zone)} 마감`);
+  if (body.settings.openAt) bits.push(`${wallLabel(new Date(body.settings.openAt), zone)}부터`);
+  if (body.settings.closeAt) bits.push(`${wallLabel(new Date(body.settings.closeAt), zone)} 마감`);
   const asked = formQuestions(body.fields);
   const first = asked.length ? ` 첫 문항은 「${clipWords(asked[0].label, 60)}」입니다.` : "";
   return publish
@@ -297,7 +297,7 @@ const CARD_ROWS = 12;
  */
 export const activityCardTable = ({ boardName, spec, body, publish = false, at: zone = undefined }) => {
   // 공개·마감은 문항과 따로 한 줄에(#1758: 마감이 저장되는데 카드에 없어 누르기 전에 확인할 수 없었다). 말하지 않은 값은 「지정 안 함」.
-  const when = (value) => (value ? seoulLabel(new Date(value), zone) : "지정 안 함");
+  const when = (value) => (value ? wallLabel(new Date(value), zone) : "지정 안 함");
   const { openAt, closeAt } = body.settings;
   // 값의 시스템 글(종류·공개 상태·날짜)은 종류와 값을 옆에 싣는다(다른 언어 화면용). 글자는 그대로다.
   const period = sayAs(

@@ -9,7 +9,7 @@ import { listOpenReminders } from "../../../services/personalReminders.js";
 import { defineTool } from "../defineTool.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { reminderNotes } from "../lib/reminderNotes.js";
-import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
+import { DATE_RE, MEMO_MAX, memoNote, wallDateTime, wallLabel, TIME_RE } from "../lib/wallTime.js";
 import { say, sayAs, sayField, sayJoin, sayValueAs } from "../../core/say.js";
 
 const input = z
@@ -22,12 +22,12 @@ const input = z
   .strict();
 
 const plan = ({ title, date, time, memo }, zone, now = new Date()) => {
-  const at = seoulDateTime(date, time, zone);
+  const at = wallDateTime(date, time, zone);
   if (!at) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
   if (at.getTime() <= now.getTime()) {
     return { error: "INVALID_INPUT", summary: "이미 지난 시각에는 리마인더를 만들 수 없습니다." };
   }
-  return { title, reminderTime: at, memo: memo || "", label: seoulLabel(at, zone) };
+  return { title, reminderTime: at, memo: memo || "", label: wallLabel(at, zone) };
 };
 
 /**
@@ -39,7 +39,7 @@ const sameTitleNote = async (ctx, title) => {
     const open = await (ctx.deps?.listOpenReminders || listOpenReminders)(ctx.academyId, ctx.user);
     const twins = (open || []).filter((row) => String(row.title).trim() === title);
     if (!twins.length) return null;
-    const have = `같은 내용의 리마인더가 이미 있습니다(${twins.slice(0, 3).map((row) => seoulLabel(row.reminderTime, ctx)).join(", ")}).`;
+    const have = `같은 내용의 리마인더가 이미 있습니다(${twins.slice(0, 3).map((row) => wallLabel(row.reminderTime, ctx)).join(", ")}).`;
     return { model: `${have} 그 시각을 바꾸려는 것이면 새로 만들지 말고 manage_reminder로 고치세요.`, card: sayAs(`${have} 그 시각을 바꾸려면 카드를 취소하고 "그 리마인더 시각을 바꿔 줘"라고 말해 주세요.`, twins.length > 1 ? "say.note.reminderTwins" : "say.note.reminderTwin", { at: new Date(twins[0].reminderTime).toJSON() || "", ...(twins.length > 1 ? { n: twins.length } : {}) }).text };
   } catch {
     return null;

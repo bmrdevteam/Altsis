@@ -3,7 +3,7 @@
  */
 
 import { clip, compact } from "./compact.js";
-import { allDayDate, allDayLabel, DATE_RE, seoulDateTime, seoulLabel, seoulStamp, zoneFrom } from "./wallTime.js";
+import { allDayDate, allDayLabel, DATE_RE, wallDateTime, wallLabel, wallStamp, zoneFrom } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,8 +20,8 @@ const lastAllDay = (endDate, startDate) => {
 /** 구글 일정 하나를 모델이 볼 모양으로. 글은 다른 사람이 썼을 수 있다(초대 일정). */
 export const projectGoogleEvent = (event = {}, at = undefined) => {
   const allDay = DATE_RE.test(String(event?.start?.date || ""));
-  const start = allDay ? event.start.date : seoulStamp(event?.start?.dateTime, false, at);
-  const end = allDay ? lastAllDay(event?.end?.date, event.start.date) : seoulStamp(event?.end?.dateTime, false, at);
+  const start = allDay ? event.start.date : wallStamp(event?.start?.dateTime, false, at);
+  const end = allDay ? lastAllDay(event?.end?.date, event.start.date) : wallStamp(event?.end?.dateTime, false, at);
   return compact({
     title: clip(event?.summary, 80) || "(제목 없음)",
     start,
@@ -57,9 +57,9 @@ export const planGoogleEvent = ({ title, date, startTime, endTime, memo, locatio
       said: { key: "say.value.allDay", params: { day: date } }, // 다른 언어 화면이 날짜를 그 언어로 그린다(core/say.js)
     };
   }
-  const start = seoulDateTime(date, startTime, at);
+  const start = wallDateTime(date, startTime, at);
   if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
-  const end = endTime ? seoulDateTime(date, endTime, at) : new Date(start.getTime() + 60 * 60 * 1000);
+  const end = endTime ? wallDateTime(date, endTime, at) : new Date(start.getTime() + 60 * 60 * 1000);
   if (end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };
   return {
     body: {
@@ -68,7 +68,7 @@ export const planGoogleEvent = ({ title, date, startTime, endTime, memo, locatio
       end: { dateTime: end.toISOString(), timeZone: zoneFrom(at) },
       ...extra,
     },
-    label: `${seoulLabel(start, at)} ~ ${endTime || seoulLabel(end, at).slice(-5)}`,
+    label: `${wallLabel(start, at)} ~ ${endTime || wallLabel(end, at).slice(-5)}`,
     said: { key: "say.value.timeRange", params: { at: start.toISOString(), until: end.toISOString() } },
   };
 };

@@ -11,7 +11,7 @@ import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { CHANGED_SINCE_CARD, eventLabelWithRepeat, eventPin, isRecurring, planEventUpdate } from "../lib/personalEventPlan.js";
-import { allDayParts, DATE_RE, MEMO_MAX, memoNote, seoulParts, TIME_RE, zoneFrom } from "../lib/wallTime.js";
+import { allDayParts, DATE_RE, MEMO_MAX, memoNote, wallParts, TIME_RE, zoneFrom } from "../lib/wallTime.js";
 import { planRepeat, repeatInput, weekendDaysOf } from "../lib/eventRepeat.js";
 import { controllerUser, findWritableEvent, notWritableReason } from "../lib/eventAccess.js";
 import { occurrenceOn } from "../../../utils/calendarRecurrence.js";
@@ -110,7 +110,7 @@ const fillRepeatEnd = async (ctx, event, data) => {
       logger.error(`alter update_my_calendar_event season end: ${err.message}`);
     }
   }
-  const first = seoulParts(new Date(event.start), ctx).date;
+  const first = wallParts(new Date(event.start), ctx).date;
   const check = planRepeat({ ...data.repeat, ...(until ? { until } : {}) }, first, "", ctx);
   if (check.error || !until) return { data };
   return {

@@ -11,7 +11,7 @@
 
 import { sayAs } from "../../core/say.js";
 import { z } from "zod";
-import { allDayDate, allDayLabel, allDayParts, DATE_RE, seoulParts, seoulRangeEdge } from "./wallTime.js";
+import { allDayDate, allDayLabel, allDayParts, DATE_RE, wallParts, wallRangeEdge } from "./wallTime.js";
 
 export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // 요일 낱말 열쇠(read.weekday.*)
@@ -55,7 +55,7 @@ export const planRepeat = (repeat, first, seasonEnd = "", at = undefined) => {
   if (until && until < start) {
     return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 첫 날짜보다 이릅니다." };
   }
-  const endDate = until ? seoulRangeEdge(until, "end", at) : null;
+  const endDate = until ? wallRangeEdge(until, "end", at) : null;
   if (until && !endDate) return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 없는 날짜입니다." };
   return {
     first: start,
@@ -73,14 +73,14 @@ export const repeatLabel = (recurrence, start, at) => {
   let named = [];
   if (recurrence.type === "daily") head = "매일";
   else if (recurrence.type === "weekly") {
-    named = days.length ? days : start ? [weekdayOf(seoulParts(new Date(start), at).date)] : [];
+    named = days.length ? days : start ? [weekdayOf(wallParts(new Date(start), at).date)] : [];
     head = named.length ? `매주 ${[...named].sort().map((n) => WEEKDAYS[n]).join("·")}` : "매주";
   } else if (recurrence.type === "monthly") {
-    head = start ? `매달 ${Number(seoulParts(new Date(start), at).date.slice(8))}일` : "매달";
+    head = start ? `매달 ${Number(wallParts(new Date(start), at).date.slice(8))}일` : "매달";
   } else return "";
   // 글은 그대로 두고 종류만 붙인다(다른 언어 화면의 카드 값 — core/say.js sayAs). 요일은 낱말 열쇠, 끝 날짜는 값(YYYY-MM-DD).
   const kind = `say.value.repeat${recurrence.type === "daily" ? "Daily" : recurrence.type === "weekly" ? "Weekly" : "Monthly"}${(recurrence.type === "weekly" && !named.length) || (recurrence.type === "monthly" && !start) ? "Any" : ""}`;
-  const params = recurrence.type === "weekly" && named.length ? { daysSays: [...named].sort().map((n) => `read.weekday.${DAY_KEYS[n]}`).join(",") } : recurrence.type === "monthly" && start ? { date: Number(seoulParts(new Date(start), at).date.slice(8)) } : {};
+  const params = recurrence.type === "weekly" && named.length ? { daysSays: [...named].sort().map((n) => `read.weekday.${DAY_KEYS[n]}`).join(",") } : recurrence.type === "monthly" && start ? { date: Number(wallParts(new Date(start), at).date.slice(8)) } : {};
   if (!recurrence.endDate) return sayAs(`${head}, 끝 날짜 없음`, `${kind}Open`, params).text;
   const lastDay = allDayParts(new Date(recurrence.endDate), at);
   return sayAs(`${head}, ${allDayLabel(allDayDate(lastDay), at)}까지`, kind, { ...params, dayTo: lastDay }).text;
@@ -108,11 +108,11 @@ const occursOn = (recurrence, first, day) => {
  */
 export const weekendDaysOf = ({ start, end, recurrence } = {}, at = undefined) => {
   if (!start) return [];
-  const first = seoulParts(new Date(start), at).date;
+  const first = wallParts(new Date(start), at).date;
   if (allDayDate(first) == null) return [];
   let dates = [];
   if (!isRecurring({ recurrence })) {
-    const last = end ? seoulParts(new Date(end), at).date : first;
+    const last = end ? wallParts(new Date(end), at).date : first;
     dates = [...new Set([first, last])];
   } else {
     const until = recurrence.endDate ? allDayParts(new Date(recurrence.endDate), at) : addDays(first, 365);

@@ -11,7 +11,7 @@ import { listDocApprovalTodos } from "../../../services/docApprovalTodos.js";
 import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
-import { seoulStamp } from "../lib/wallTime.js";
+import { wallStamp } from "../lib/wallTime.js";
 import { say } from "../../core/say.js";
 
 const LIMIT = 20;
@@ -78,7 +78,7 @@ const project = (item, at) => {
       form: clip(item.formTitle, 80),
       step: clip(item.stepLabel, 40),
       respondent: clip(item.respondentName, 40),
-      submittedAt: seoulStamp(item.submittedAt, false, at),
+      submittedAt: wallStamp(item.submittedAt, false, at),
     });
   }
   if (item?.syllabusTitle && !item?.formTitle) {
@@ -96,7 +96,7 @@ const project = (item, at) => {
     field: clip(item.fieldLabel, 40),
     step: clip(item.stepLabel, 40),
     respondent: clip(item.respondentName, 40),
-    submittedAt: seoulStamp(item.submittedAt, false, at),
+    submittedAt: wallStamp(item.submittedAt, false, at),
   });
 };
 
