@@ -1271,7 +1271,10 @@
       "items": "{{n}}",
       "activityOnBoard": "“{{title}}” ({{board}})",
       "atChange": "{{at}} → {{to}}",
-      "reminderEdit": "Edit reminder (no new one is created)"
+      "reminderEdit": "Edit reminder (no new one is created)",
+      "peopleChange": "{{n}} → {{to}}",
+      "peopleOne": "{{n}} person",
+      "peopleMany": "{{n}} people"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1449,7 +1452,23 @@
       "librarySkillsRelinked": "It is linked to newly chosen skills right away and unlinked from removed ones.",
       "libraryEdit": "Edits an official school item in the Alter library.",
       "reminderTwin": "A reminder with the same text already exists ({{at}}). To change its time, cancel this card and ask to change that reminder's time.",
-      "reminderTwins": "{{n}} reminders with the same text already exist (the first at {{at}}). To change a time, cancel this card and ask to change that reminder's time."
+      "reminderTwins": "{{n}} reminders with the same text already exist (the first at {{at}}). To change a time, cancel this card and ask to change that reminder's time.",
+      "alreadyEnrolled": "Already enrolled: {{names}}.",
+      "inviteEffects": "Students get a course invitation notice and, if the course has a board, also join it as members. Only this course changes; the season's enrollment permission stays as it is. A student whose current courses clash with this time is not added.",
+      "samePeers": "Other courses at the same time share a syllabus choice value, so student schedules may clash: {{list}}.",
+      "boardInviteNotifies": "The people added get a board invitation notice.",
+      "boardInviteOff": "Invitation notices are off for this board, so no notice is sent.",
+      "boardRemoveKeeps": "Their writer role is removed too; responses already submitted stay.",
+      "boardWriterStays": "If they are members, they stay as respondents.",
+      "alreadyInSkipped": "Already there, so skipped: {{names}}.",
+      "first80": "There are many people, so only the first 80 are included.",
+      "duplicateKeepsOut": "Responses and comments are not copied. Only you are the manager.",
+      "duplicateGroups": "Members are, as in the original, everyone in: {{groups}}. People added one by one are not copied.",
+      "duplicateOnlyMe": "People added one by one are not copied, so only you are in it for now.",
+      "boardStartsPrivate": "It has no members, so only you and school managers can see it (private).",
+      "courseBoardCreated": "The course board “{{board}}” does not exist yet, so it is created first (course teachers as managers, its {{n}} students as respondents).",
+      "draftOnlyMe": "Until it is published, only you see it.",
+      "publishVisible": "Once published, board members see it and can respond (notices follow the board's notification settings)."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1487,7 +1506,24 @@
       "registrationsAdd": "Register {{n}} people in {{season}} as {{role}}: {{list}}.",
       "seasonCreateEmpty": "Create “{{label}}” as an empty season (inactive, so teachers and students don't see it yet).",
       "seasonCreateCopy": "Create “{{label}}” and copy from {{from}} (inactive, so teachers and students don't see it yet).",
-      "seasonPeriodSet": "Set the period of {{season}}: {{start}} – {{end}} (now {{was}} – {{wasEnd}})."
+      "seasonPeriodSet": "Set the period of {{season}}: {{start}} – {{end}} (now {{was}} – {{wasEnd}}).",
+      "courseInvite": "Invite {{names}} to “{{course}}” as students (enrolled {{n}} → {{to}}, capacity {{limit}}).",
+      "courseLimit": "Change the capacity of “{{course}}”: {{before}} → {{after}} (enrolled now: {{n}}). This card changes only the capacity.",
+      "courseClassroom": "Change the classroom of “{{course}}”: {{before}} → {{after}}.",
+      "courseRename": "Rename the course “{{course}}” to “{{title}}” (the new name also goes into its enrollments; enrolled: {{n}}).",
+      "courseSubject": "Change the subject of “{{course}}”: {{before}} → {{after}}. The course name stays as it is.",
+      "courseDelete": "Delete the course “{{course}}” (0 students). A deleted course cannot be restored.",
+      "courseTime": "Change the class time of “{{course}}”: {{before}} → {{after}} (0 students). This card changes only the class time.",
+      "boardAddMembers": "Add {{n}} to the “{{board}}” board as members: {{names}}.",
+      "boardRemoveMembers": "Remove {{n}} from the “{{board}}” board: {{names}}.",
+      "boardAddWriters": "Give {{n}} on the “{{board}}” board the writer role (create and manage activities): {{names}}.",
+      "boardRemoveWriters": "Take the writer role from {{n}} on the “{{board}}” board: {{names}}.",
+      "boardDuplicate": "Duplicate the “{{board}}” board as “{{name}}”.",
+      "boardCreate": "Create “{{name}}” as a new board ({{scope}}, view: {{view}}).",
+      "activityCreateDraft": "Create “{{title}}” ({{kind}}) on the “{{board}}” board as private.",
+      "activityCreatePublic": "Create “{{title}}” ({{kind}}) on the “{{board}}” board and publish it right away.",
+      "activityPin": "Pin the activity “{{title}}” ({{board}}) to the top of my activity list (an order only I see).",
+      "activityUnpin": "Unpin the activity “{{title}}” ({{board}}) from my activity list (an order only I see)."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1592,7 +1628,12 @@
         "student": "student",
         "teacher": "teacher"
       },
-      "blank": "empty"
+      "blank": "empty",
+      "group": {
+        "manager": "Managers",
+        "teacher": "Teachers",
+        "student": "Students"
+      }
     },
     "part": {
       "newTitle": "Title → “{{value}}”.",
@@ -1604,7 +1645,17 @@
       "questionsAdded": "{{n}} questions added ({{list}}).",
       "answers": "{{list}}.",
       "quoted": "“{{text}}”",
-      "questionChanged": "Q{{n}} “{{label}}” — changed: {{what}}"
+      "questionChanged": "Q{{n}} “{{label}}” — changed: {{what}}",
+      "fromCourse": "They are the students of “{{course}}”.",
+      "fromGroup": "They are the students of {{group}}.",
+      "brought": {
+        "forms": "Activities copied as private: {{n}}.",
+        "posts": "Posts copied as private: {{n}}."
+      },
+      "left": {
+        "forms": "Activities not copied: {{n}}.",
+        "posts": "Posts not copied: {{n}}."
+      }
     },
     "setting": {
       "calendar_visibleDays": "Days shown in the calendar week view",

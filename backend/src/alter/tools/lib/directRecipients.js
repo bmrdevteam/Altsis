@@ -20,6 +20,9 @@ const gradeLabel = (grade) => {
   return text.endsWith("학년") ? text : `${text}학년`;
 };
 
+/** 다른 언어 화면에 싣는 사람 값: 이름과 아이디(역할·학년 낱말 「학생 2학년」은 한국어라 싣지 않는다). */
+export const recipientParam = (row) => `${row?.userName || ""}${row?.userId ? ` (${row.userId})` : ""}`;
+
 export const describeRecipient = (row) =>
   [row.userName, `(${row.userId})`, roleLabel(row.role), gradeLabel(row.grade)]
     .filter(Boolean)

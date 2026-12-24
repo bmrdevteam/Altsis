@@ -21,6 +21,7 @@ import {
   readSyllabusInfoValue,
 } from "../../../services/aiPromptPolicy.js";
 import { quotedNames } from "../../core/quotedName.js";
+import { listParam, sayAs } from "../../core/say.js";
 
 export const SYLLABUS_VALUE_MAX = 6000;
 
@@ -118,7 +119,7 @@ export const sameChoicePeers = (courses = [], fields = [], info = {}, blocks = [
 
 /** sameChoicePeers 결과를 카드 메모 한 문장으로. */
 export const peersNote = (peers = []) =>
-  peers.length ? `같은 시간에 강의계획서 고르는 칸 값이 같은 수업이 있어 학생 시간이 겹칠 수 있습니다: ${peers.slice(0, 3).join(", ")}${peers.length > 3 ? ` 외 ${peers.length - 3}개` : ""}.` : "";
+  peers.length ? sayAs(`같은 시간에 강의계획서 고르는 칸 값이 같은 수업이 있어 학생 시간이 겹칠 수 있습니다: ${peers.slice(0, 3).join(", ")}${peers.length > 3 ? ` 외 ${peers.length - 3}개` : ""}.`, "say.note.samePeers", { list: listParam(peers.slice(0, 3), peers.length) }).text : "";
 
 const isFullyConfirmed = (syllabus) => {
   const teachers = Array.isArray(syllabus?.teachers) ? syllabus.teachers : [];
