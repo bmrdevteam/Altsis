@@ -10,6 +10,8 @@ import {
   hasSchoolTimeZone,
   isTimeZone,
   offsetMinutes,
+  timeZoneChange,
+  timeZoneField,
   schoolTimeZone,
   startOfDayUtc,
   wallPartsToUtc,
@@ -202,6 +204,16 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
 });
 
 describe("학원의 시간대", () => {
+  test("저장 요청: 없으면 그대로, 빈 값이면 지우고, 틀린 이름은 받지 않는다", () => {
+    expect(timeZoneChange(undefined)).toEqual({ kind: "keep" });
+    expect(timeZoneChange("")).toEqual({ kind: "clear" });
+    expect(timeZoneChange(null)).toEqual({ kind: "clear" });
+    expect(timeZoneChange("America/New_York")).toEqual({ kind: "set", timezone: "America/New_York" });
+    for (const raw of ["KST", "+09:00", 540, { $ne: "" }, ["Asia/Seoul"], " Asia/Seoul"]) {
+      expect(timeZoneChange(raw)).toEqual({ kind: "invalid" });
+    }
+  });
+
   test("IANA 지역 이름만 받는다", () => {
     for (const name of ["Asia/Seoul", "America/New_York", "America/Argentina/Buenos_Aires", "UTC", "Europe/Berlin"]) {
       expect(isTimeZone(name)).toBe(true);
@@ -223,5 +235,9 @@ describe("학원의 시간대", () => {
     expect(hasSchoolTimeZone({})).toBe(false);
     expect(hasSchoolTimeZone(null)).toBe(false);
     expect(hasSchoolTimeZone({ timezone: "KST" })).toBe(false);
+    expect(timeZoneField({ timezone: "America/New_York" })).toEqual({ timezone: "America/New_York" });
+    expect(timeZoneField({ timezone: "KST" })).toEqual({});
+    expect(timeZoneField({})).toEqual({});
+    expect(timeZoneField(null)).toEqual({});
   });
 });

@@ -2,28 +2,34 @@ import { Academy, User } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { isSupportedLocale } from "../utils/locale.js";
+import { timeZoneChange } from "../utils/schoolTime.js";
 import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.AcademyAPI
  * @function UAcademyLanguage API
- * @description 학원의 언어 전환 스위치와 기본 언어를 정한다 (owner).
+ * @description 학원의 언어 전환 스위치와 기본 언어, 학교 시간대를 정한다 (owner).
  * 스위치가 꺼진 학원은 언어 전환이 보이지 않고 화면은 한국어로만 나온다.
  *
  * @param {"PUT"} req.method
  * @param {"/academies/:academyId/language"} req.url
  * @param {boolean} [req.body.i18nEnabled]
  * @param {"ko"|"en"} [req.body.defaultLocale]
+ * @param {string|null} [req.body.timezone] IANA 이름. 빈 값이면 칸을 지운다(지정 안 함).
  * @returns {{ academy: TAcademy }}
  */
 export const updateAcademyLanguage = async (req, res) => {
   try {
-    const { i18nEnabled, defaultLocale } = req.body ?? {};
+    const { i18nEnabled, defaultLocale, timezone } = req.body ?? {};
+    const zone = timeZoneChange(timezone);
     if (i18nEnabled !== undefined && typeof i18nEnabled !== "boolean") {
       return res.status(400).send({ message: FIELD_INVALID("i18nEnabled") });
     }
     if (defaultLocale !== undefined && !isSupportedLocale(defaultLocale)) {
       return res.status(400).send({ message: FIELD_INVALID("defaultLocale") });
+    }
+    if (zone.kind === "invalid") {
+      return res.status(400).send({ message: FIELD_INVALID("timezone") });
     }
 
     const academy = await Academy.findOne({ academyId: req.params.academyId });
@@ -33,6 +39,8 @@ export const updateAcademyLanguage = async (req, res) => {
 
     if (i18nEnabled !== undefined) academy.i18nEnabled = i18nEnabled;
     if (defaultLocale !== undefined) academy.defaultLocale = defaultLocale;
+    if (zone.kind === "set") academy.timezone = zone.timezone;
+    if (zone.kind === "clear") academy.timezone = undefined;
     await academy.save();
 
     return res.status(200).send({ academy });
