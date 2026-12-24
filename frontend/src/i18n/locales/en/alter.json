@@ -1328,7 +1328,10 @@
       "repeatMonthly": "Monthly on day {{date}}, until {{dayTo}}",
       "repeatMonthlyOpen": "Monthly on day {{date}}, no end date",
       "repeatMonthlyAny": "Monthly, until {{dayTo}}",
-      "repeatMonthlyAnyOpen": "Monthly, no end date"
+      "repeatMonthlyAnyOpen": "Monthly, no end date",
+      "courseUnconfirm": "Approved → approval withdrawn (0 enrolled students)",
+      "courseOthersLeft": "After my approval, still needs approval from: {{names}}",
+      "courseLocks": "My approval completes all teachers' approvals → course confirmed"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",

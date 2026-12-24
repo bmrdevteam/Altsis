@@ -8,7 +8,7 @@
  * 승인 취소는 수강생이 한 명이라도 있으면 컨트롤러가 거절(SYLLABUS_ENROLLED_ALREADY)하므로 카드 전에 거른다.
  */
 
-import { openTitle, say, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayField, sayJoin, sayValue } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -114,12 +114,9 @@ const plan = async (ctx, data) => {
   const confirm = data.action === "confirm";
   const fields = targets.map((course) => {
     const left = othersLeft(course, ctx.user?._id);
-    const value = !confirm
-      ? "승인 → 승인 취소(수강생 0명)"
-      : left.length
-        ? `내 승인 후 ${left.map((one) => one.userName).join(", ")} 선생님 승인이 남음`
-        : "내 승인으로 담당 교사 모두 승인 → 수업 확정";
-    return { label: titleOf(course), value };
+    // 값의 글자는 전과 같다(core/sayingCards.js의 틀). 수업 이름(이름표)은 사용자 자료라 그대로다.
+    const value = !confirm ? sayValue("say.value.courseUnconfirm") : left.length ? sayValue("say.value.courseOthersLeft", { names: left.map((one) => one.userName).join(", ") }) : sayValue("say.value.courseLocks");
+    return sayField(titleOf(course), value);
   });
   const locking = confirm ? targets.filter((course) => !othersLeft(course, ctx.user?._id).length).length : 0;
   const notes = [
