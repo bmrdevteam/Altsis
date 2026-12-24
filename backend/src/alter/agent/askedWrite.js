@@ -1,0 +1,24 @@
+/**
+ * 이번 턴의 「사용자의 말이 이 저장을 시켰는가」 판단기를 학원 모델에 잇는다(routing/writeJudge.js, #2727).
+ * 남이 쓴 글을 읽은 턴에서 낱말 목록이 놓친 쓰기만 이 판단기를 부른다(tools/lib/externalGuard.js untrustedWriteRefusal).
+ *
+ * 여기서 넘기는 것은 사용자의 말(이번 말·처음 요청·대화 기록의 사용자 줄)과 화면 종류뿐이다. 도구 결과·턴 자료·화면 글은
+ * 이 함수의 인자에 없다: 고리를 돌기 전에 만들고, 고리가 무엇을 읽든 판단기의 입력은 바뀌지 않는다.
+ * 사람이 보는 채팅에서만 만든다. 시험 대본·바꿔 끼운 모델·키 없는 실행은 null(가드는 예전처럼 낱말 목록만 본다).
+ */
+import { createWriteJudge } from "../routing/writeJudge.js";
+
+/**
+ * @param {{ mode: string, provider: object, input: object, request: string, pageContext?: object|null, plain: (req: object) => Promise<{ text: string, usage?: object }|null>, count: (usage: object|null) => void }} args
+ *   plain: llm.plain. count: 이 호출을 턴의 모델 호출·비용에 더한다.
+ * @returns {null | ((tool: object, input: object) => Promise<boolean>)}
+ */
+export const askedWriteFor = ({ mode, provider = {}, input = {}, request = "", pageContext = null, plain, count }) => {
+  if (mode !== "chat" || typeof provider.generate === "function" || provider.adapter || provider.scriptedPlan || !provider.apiKey) return null;
+  const complete = async ({ system, messages, maxTokens }) => {
+    const out = await plain({ provider: provider.id, apiKey: provider.apiKey, model: provider.model, system, messages, temperature: 0, maxTokens });
+    count(out?.usage || null);
+    return out;
+  };
+  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext });
+};
