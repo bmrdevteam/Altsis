@@ -7,6 +7,7 @@
  * 무엇을 지울지는 lib/archiveRemove.js가 정한다: 여러 줄 기록은 줄 번호·마지막 줄·글 일부, 한 줄 기록은 칸 이름.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
@@ -125,7 +126,7 @@ const removeStudentRecords = defineTool({
     }
     return {
       summary: `학생 기록 「${item.label}」에서 ${done}명 ${append ? "고른 줄을 뺐습니다" : "고른 칸을 비웠습니다"}: ${changes.map((one) => `${one.studentName}(${one.removed.join(", ")})`).join("; ")}`.slice(0, 400),
-      links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label) }],
+      links: [{ kind: "page", title: openTitle(item.label, "openStudentRecord"), path: archivePath(item.label) }],
       refresh: "archives",
       expect: { label: item.label, append, changes: changes.map(({ registration, indexes, fields, before }) => ({ registration, indexes, fields, before })) },
     };

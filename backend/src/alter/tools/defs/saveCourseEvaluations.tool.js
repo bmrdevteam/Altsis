@@ -8,6 +8,7 @@
  * 어느 학생·어느 항목·어떤 값인지는 lib/evaluationWrite.js가 정한다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { resolveFormEvaluation } from "../../../utils/evaluationForm.js";
@@ -215,7 +216,7 @@ const saveCourseEvaluations = defineTool({
     const labels = [...new Set(changes.map((one) => one.label))].join("·");
     return {
       summary: `「${target.course.classTitle}」 평가 ${labels} 칸에 ${saved}명 저장했습니다.`,
-      links: [{ kind: "page", title: `「${String(target.course.classTitle).slice(0, 30)}」 평가 열기`, path: evaluationPath(idText(target.course)) }],
+      links: [{ kind: "page", title: openTitle(target.course.classTitle, "openEvaluation"), path: evaluationPath(idText(target.course)) }],
       refresh: "evaluations",
     };
   },

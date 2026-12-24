@@ -21,7 +21,7 @@ import { callController } from "../lib/controllerCall.js";
 import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
 import { defaultNameFor } from "../../../services/creatorLocale.js";
-import { sayAs } from "../../core/say.js";
+import { openTitle, sayAs } from "../../core/say.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -279,7 +279,7 @@ const manageBoard = defineTool({
       const id = idText(body.board);
       return {
         summary: sayAs(`${quoteWith(data.name, "을/를")} 새 보드로 만들었습니다.`, "say.result.boardCreated", { name: data.name }).text,
-        links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : [],
+        links: id ? [{ kind: "page", title: openTitle(data.name), path: boardPath(id) }] : [],
         refresh: "boards",
         ...(id ? { expect: { board: id, name: data.name } } : {}),
       };
@@ -291,7 +291,7 @@ const manageBoard = defineTool({
       throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 보드가 바뀌었습니다. 다시 요청해 주세요.");
     }
     const params = { _id: idText(board) };
-    const link = [{ kind: "page", title: `「${boardLabel(board).slice(0, 30)}」 열기`, path: boardPath(idText(board)) }];
+    const link = [{ kind: "page", title: openTitle(boardLabel(board)), path: boardPath(idText(board)) }];
     if (data.action === "duplicate") {
       const body = await callController(api.duplicate, {
         user: ctx.user,
@@ -303,7 +303,7 @@ const manageBoard = defineTool({
       const id = idText(body.board);
       return {
         summary: `${quoteWith(boardLabel(board), "을/를")} ${quoteWith(data.name, "으로/로")} 복제했습니다. ${broughtLine(bringing(data))}`,
-        links: id ? [{ kind: "page", title: `「${String(data.name).slice(0, 30)}」 열기`, path: boardPath(id) }] : link,
+        links: id ? [{ kind: "page", title: openTitle(data.name), path: boardPath(id) }] : link,
         refresh: "boards",
         ...(id ? { expect: { board: id, name: data.name } } : {}),
       };
@@ -334,7 +334,7 @@ const manageBoard = defineTool({
       const renamed = `「${now}」 보드를 고쳤습니다${done.length ? `(${done.join(", ")})` : ""}.`;
       return {
         summary: renamed,
-        links: [{ kind: "page", title: `「${now.slice(0, 30)}」 열기`, path: boardPath(idText(board)) }],
+        links: [{ kind: "page", title: openTitle(now), path: boardPath(idText(board)) }],
         refresh: "boards",
         expect: { board: idText(board) },
       };

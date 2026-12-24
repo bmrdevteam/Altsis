@@ -8,6 +8,7 @@
  * 글 본문과 댓글은 남이 쓴 글이므로 untrustedOutput이다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { quoteWith } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
@@ -81,7 +82,7 @@ const readOne = async (ctx, { post, entry }) => {
     : "";
   return {
     summary: `${head}\n---\n${shown || "(본문 없음)"}\n---${tail}`,
-    links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
+    links: [{ kind: "page", title: openTitle(post.title), path: postPath(idText(entry.board), idText(post)) }],
   };
 };
 
@@ -192,7 +193,7 @@ export default defineTool({
     return {
       summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${totalLine}${reactions}${readers?.size ? `\n${READ_STATUS_NOTE}` : ""}`,
       ...(found.length === 1
-        ? { links: [{ kind: "page", title: `「${String(found[0].post.title).slice(0, 30)}」 열기`, path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
+        ? { links: [{ kind: "page", title: openTitle(found[0].post.title), path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),
     };
   },

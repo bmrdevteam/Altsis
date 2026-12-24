@@ -4,14 +4,15 @@
  */
 
 import { toPublicAlterError } from "../../core/errors.js";
+import { saidOf } from "../../core/say.js";
 import { resolveAlterContext } from "../../policy/access.js";
 
-/** 저장 결과의 바로가기. 앱 안 경로("/"로 시작)만, 네 개까지. 링크 칩과 같은 모양({ kind, title, path })이다. */
+/** 저장 결과의 바로가기. 앱 안 경로("/"로 시작)만, 네 개까지. 링크 칩과 같은 모양({ kind, title, path })이다. i18n: 이름의 종류와 값(다른 언어 화면용, core/say.js openTitle). */
 export const appLinks = (links) =>
   (Array.isArray(links) ? links : [])
     .filter((link) => link && typeof link.path === "string" && link.path.startsWith("/") && !link.path.startsWith("//"))
     .filter((link) => !link.path.includes("://") && !link.path.includes("\\"))
-    .map((link) => ({ kind: "page", title: String(link.title || "열기").slice(0, 40), path: link.path.slice(0, 300) }))
+    .map((link) => ({ kind: "page", title: String(link.title || "열기").slice(0, 40), path: link.path.slice(0, 300), ...(saidOf(link.title || "열기") ? { i18n: saidOf(link.title || "열기") } : {}) }))
     .slice(0, 4);
 
 export const resolveCommitAccess = async ({ academyId, user, seasonId }, deps = {}) => {

@@ -494,7 +494,7 @@ export const runAgentLoop = async ({
   };
 
   const done = (extra) => {
-    const normalized = normalizeAlterGuideLinks(links);
+    const normalized = normalizeAlterGuideLinks(links, { screen: true });
     // 화면에 그대로 보이는 이 앱의 주소(공개 웹사이트 주소 등)는 답에 남긴다(#968).
     let text = finishSourceNote(stripUnmatchedLinks(extra?.text, normalized, sourceUrls, screenAppUrls(pageNote)), normalized);
     const image = images[0];

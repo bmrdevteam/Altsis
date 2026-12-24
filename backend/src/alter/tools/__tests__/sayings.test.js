@@ -8,7 +8,11 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { SAYINGS } from "../../core/sayings.js";
-import { cleanSay, cleanSayList, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith } from "../../core/say.js";
+import { cleanSay, cleanSayList, openTitle, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith, sayWord } from "../../core/say.js";
+import { appLinks } from "../lib/commitAccess.js";
+import { normalizeAlterGuideLinks } from "../../../services/alterGuideLinks.js";
+import { activityBody, activityCardTable } from "../lib/activitySpec.js";
+import { createCard, editCard } from "../lib/boardSettings.js";
 import { clashLine, NO_CLASH, similarLine } from "../lib/timeClash.js";
 import { withBatchClashes } from "../lib/batchClash.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
@@ -205,5 +209,65 @@ describe("say: 글은 그대로, 종류와 값은 옆에", () => {
     // 화면용 정보가 없으면 예전과 같은 모양이다
     expect(thinkingField(["가", "나"])).toEqual({ thinking: ["가", "나"] });
     expect(thinkingField([])).toEqual({});
+  });
+});
+
+describe("값 자리의 고정 낱말과 바로가기 이름(#2728)", () => {
+  test("`이름Say` 값은 그 낱말의 틀을 끼우고, 낱말은 글로 알아보지 않는다(사용자 글과 같을 수 있다)", () => {
+    const line = say("say.value.question", { typeSay: "say.word.qtype.text", needSay: "say.word.required", label: "이름" });
+    expect(line.text).toBe("[단답·필수] 이름");
+    expect(line.i18n).toEqual({ key: "say.value.question", params: { typeSay: "say.word.qtype.text", needSay: "say.word.required", label: "이름" } });
+    expect(sayWord("say.word.on")).toEqual({ text: "켬", i18n: { key: "say.word.on", params: {} } });
+    expect(saidOf("켬")).toBeUndefined();
+    expect(saidOf("활동")).toBeUndefined();
+    expect(() => sayWord("say.value.none")).toThrow();
+  });
+
+  test("바로가기 이름은 글자가 그대로이고, 화면에 보내는 목록에만 종류가 붙는다", () => {
+    expect(openTitle("소풍 안내")).toBe("「소풍 안내」 열기");
+    expect(openTitle("가".repeat(40))).toBe(`「${"가".repeat(30)}」 열기`);
+    expect(openTitle("국어", "openSyllabus")).toBe("「국어」 강의계획서 열기");
+    const link = { kind: "page", title: openTitle("소풍 안내"), path: "/boards/b1/posts/p1" };
+    const said = { key: "say.link.open", params: { name: "소풍 안내" } };
+    expect(appLinks([link])).toEqual([{ ...link, i18n: said }]);
+    expect(normalizeAlterGuideLinks([link], { screen: true })).toEqual([{ ...link, i18n: said }]);
+    // 도구 결과(Alter가 읽는 글)에 쓰는 기본 모양은 달라지지 않는다
+    expect(normalizeAlterGuideLinks([link])).toEqual([link]);
+    // 저장할 때(다시 다듬을 때) 붙어 온 종류는 지킨다. 사용자 글 이름(양식 제목)은 종류가 없다
+    expect(normalizeAlterGuideLinks([{ ...link, i18n: said }])).toEqual([{ ...link, i18n: said }]);
+    expect(appLinks([{ kind: "page", title: "가정통신문 양식", path: "/admin/forms/f1" }])).toEqual([{ kind: "page", title: "가정통신문 양식", path: "/admin/forms/f1" }]);
+    expect(appLinks([{ kind: "page", title: "학교 관리 「학기」 탭", path: "/admin/schools/s1" }])[0].i18n).toEqual({ key: "say.link.seasonsTab", params: {} });
+  });
+
+  test("활동 만들기 카드: 글자는 그대로이고 종류·공개 상태·문항 줄에 종류와 값이 붙는다", () => {
+    const spec = { title: "독서 퀴즈", kind: "quiz", closeAt: "2026-12-30 18:00", questions: [{ label: "주인공은?", type: "radio", options: ["철수", "영희"], answer: "철수", required: true }, { label: "느낀 점", type: "textarea" }] };
+    const body = activityBody(spec);
+    const card = activityCardTable({ boardName: "1학년 국어", spec, body, publish: false });
+    const row = (label) => card.fields.find((field) => field.label === label);
+    expect(row("종류")).toEqual({ label: "종류", value: "퀴즈", i18n: { value: { key: "say.word.kind.quiz", params: {} } } });
+    expect(row("제목")).toEqual({ label: "제목", value: "독서 퀴즈" });
+    expect(row("공개·기간").value).toMatch(/^비공개 초안 · 시작 지정 안 함 · 마감 2026/);
+    expect(row("공개·기간").i18n.value).toEqual({ key: "say.value.periodClose", params: { stateSay: "say.word.privateDraft", to: body.settings.closeAt } });
+    expect(row("문항 1").value).toMatch(/^\[객관식·필수\] 주인공은\? · 보기: 철수 \/ 영희 · 정답: /);
+    expect(row("문항 1").i18n.label).toEqual({ key: "say.label.questionN", params: { n: 1 } });
+    expect(row("문항 1").i18n.value.key).toBe("say.value.questionOptionsAnswer");
+    expect(row("문항 1").i18n.value.params).toMatchObject({ typeSay: "say.word.qtype.radio", needSay: "say.word.required", label: "주인공은?", options: "철수 / 영희" });
+    expect(row("문항 2")).toEqual({ label: "문항 2", value: "[서술형] 느낀 점", i18n: { label: { key: "say.label.questionN", params: { n: 2 } }, value: { key: "say.value.question", params: { typeSay: "say.word.qtype.textarea", need: "", label: "느낀 점" } } } });
+  });
+
+  test("보드 만들기·고치기 카드: 시스템 값에는 종류가 붙고 사용자 글(이름·설명)은 그대로다", () => {
+    expect(createCard({ name: "학급 소식", description: "우리 반 이야기", view: "blog" }, true).fields).toEqual([
+      { label: "보드 이름", value: "학급 소식" },
+      { label: "설명", value: "우리 반 이야기" },
+      { label: "기간", value: "이번 학기만", i18n: { value: { key: "say.value.thisSeasonOnly", params: {} } } },
+      { label: "보기", value: "글 목록", i18n: { value: { key: "say.word.view.blog", params: {} } } },
+      { label: "볼 수 있는 사람", value: "구성원을 넣기 전까지 나와 학교 관리자(비공개)", i18n: { value: { key: "say.value.boardPrivate", params: {} } } },
+    ]);
+    expect(createCard({ name: "자료실" }, false).fields.map((field) => field.value)).toEqual(["자료실", "학기 구분 없음", "표", "구성원을 넣기 전까지 나와 학교 관리자(비공개)"]);
+    expect(editCard({ name: "자료실", contentViewMode: "table" }, { description: "" }, [{ label: "보드 채팅", on: false }]).fields).toEqual([
+      { label: "보드", value: "자료실" },
+      { label: "새 설명", value: "(비움)", i18n: { value: { key: "say.value.emptied", params: {} } } },
+      { label: "보드 채팅", value: "끔", i18n: { value: { key: "say.word.off", params: {} } } },
+    ]);
   });
 });

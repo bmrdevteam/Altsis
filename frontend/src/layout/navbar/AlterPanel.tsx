@@ -31,7 +31,7 @@ import {
   confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
   saveUnconfirmed,
 } from "./alterUi/confirmationCard";
-import { confirmSummary, confirmTitle } from "./alterUi/confirmLabels";
+import { confirmSummary, runButtonName } from "./alterUi/confirmLabels";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
@@ -42,7 +42,7 @@ import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScree
 import AiTaskCard from "./alterUi/AiTaskCard";
 import AiTaskChip, { AiTaskReviseButton } from "./alterUi/AiTaskChip";
 import ModeChip from "./alterUi/ModeChip";
-import { AI_TASK_NAME, PLAN_GO_LABEL, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
+import { AI_TASK_NAME, planGoName, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { useConfirmationResume } from "./alterUi/useConfirmationResume";
@@ -52,7 +52,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askCardOf, askedBefore } from "./alterUi/askCard";
+import { askAnswerShown, askCardOf, askedBefore } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -4598,7 +4598,7 @@ const AlterPanel = ({ onClose }: Props) => {
             }`}
           />
         )}
-        {messages.map((msg) => (
+        {messages.map((msg, at) => (
           <Fragment key={msg.id}>
           <ChatMessageBubble
             variant={msg.role === "user" ? "own" : "other"}
@@ -4658,8 +4658,8 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
-              ) : <div className={style.msgText}>{shownContent(msg)}</div>
+                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} button={msg.confirmation ? runButtonName(msg.confirmation) : ""} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
+              ) : <div className={style.msgText}>{askAnswerShown(shownContent(msg), messages[at - 1]?.ask)}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
               <SkillDraftResult
@@ -4730,7 +4730,7 @@ const AlterPanel = ({ onClose }: Props) => {
                   >
                     {busyConfirmIds.has(msg.confirmation.id)
                       ? i18n.t("alter:card.running")
-                      : msg.confirmation.title ? i18n.t("alter:card.run", { title: confirmTitle(msg.confirmation.title, msg.confirmation) }) : i18n.t("alter:card.runSkill")}
+                      : runButtonName(msg.confirmation)}
                   </button>
                   <button
                     type="button"
@@ -4849,12 +4849,12 @@ const AlterPanel = ({ onClose }: Props) => {
             intro={setupCardIntro(
               prepKind,
               hasPrepResult(prepKind, messages),
-              PLAN_GO_LABEL
+              planGoName()
             )}
             parts={prepSummaryParts}
             expanded={!prepCollapsed}
             onToggle={() => setPrepCollapsed((v) => !v)}
-            primaryLabel={PLAN_GO_LABEL}
+            primaryLabel={planGoName()}
             onStart={startSuggested}
             canStart={canStart}
             blockReason={startBlockReason(startGate)}

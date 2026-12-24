@@ -62,6 +62,13 @@ export const confirmTitle = (title: string | undefined | null, of?: TTitleSource
   return hasHangul(text) && owner && i18n.exists(`owner:audit.tool.${owner}`) ? alterToolLabel(owner) : text;
 };
 
+/**
+ * 확인 카드의 실행 단추 이름(「일정 추가 진행」·"Run Add event"). 단추와, 그 단추를 누르라는 안내 줄(OutcomeLine.tsx)이
+ * 이 함수 하나를 함께 쓴다 — 안내가 화면에 없는 단추를 말하지 않게(#2728).
+ */
+export const runButtonName = (card: ({ title?: string | null } & NonNullable<TTitleSource>) | null | undefined): string =>
+  card?.title ? i18n.t("alter:card.run", { title: confirmTitle(card.title, card) }) : i18n.t("alter:card.runSkill");
+
 type TCardLike = { skillId?: string; title?: string } | null | undefined;
 
 /** 이 덩이의 이름표가 사용자 글인지(양식 칸 이름 등). 묶음 카드는 덩이 제목이 그 일의 도구 이름이다. */

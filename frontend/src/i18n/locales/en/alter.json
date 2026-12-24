@@ -220,6 +220,12 @@
     "typeOwn": "Type your own",
     "decideForMe": "Decide for me"
   },
+  "askWord": {
+    "planQuestion": "Go ahead with this plan?",
+    "planGo": "Go ahead",
+    "handoffQuestion": "Continue in Agent mode?",
+    "handoffGo": "Use Agent"
+  },
   "confirm": {
     "irreversible": "Can't be undone",
     "irreversibleSuffix": " · Can't be undone",
@@ -400,7 +406,8 @@
   "outcome": {
     "pendingCard": "Not saved yet. Press “Run {{card}}” to apply it.",
     "pending": "Not saved yet. Press the card to apply it.",
-    "unsaved": "Nothing was saved by this request."
+    "unsaved": "Nothing was saved by this request.",
+    "pendingButton": "Not saved yet. Press “{{button}}” to apply it."
   },
   "prep": {
     "showHint": "Show description",
@@ -1159,7 +1166,8 @@
     "label": {
       "reminderN": "Reminder {{n}}",
       "teacherDefault": "Teacher default",
-      "studentDefault": "Student default"
+      "studentDefault": "Student default",
+      "questionN": "Question {{n}}"
     },
     "value": {
       "schoolEvent": "School event",
@@ -1172,7 +1180,19 @@
       "schoolEventOnce": "School event, this occurrence only",
       "personalEventOnce": "Personal event, this occurrence only",
       "emptied": "(cleared)",
-      "none": "(none)"
+      "none": "(none)",
+      "periodBoth": "{{state}} · opens {{at}} · closes {{to}}",
+      "periodOpen": "{{state}} · opens {{at}} · no closing time",
+      "periodClose": "{{state}} · no opening time · closes {{to}}",
+      "periodNone": "{{state}} · no opening time · no closing time",
+      "question": "[{{type}}{{need}}] {{label}}",
+      "questionOptions": "[{{type}}{{need}}] {{label}} · Options: {{options}}",
+      "questionAnswer": "[{{type}}{{need}}] {{label}} · Answer: {{answer}}",
+      "questionOptionsAnswer": "[{{type}}{{need}}] {{label}} · Options: {{options}} · Answer: {{answer}}",
+      "moreQuestions": "{{n}} more questions (see the activity screen)",
+      "thisSeasonOnly": "This season only",
+      "allSeasons": "Not tied to a season",
+      "boardPrivate": "Only you and school admins until members are added (private)"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1264,6 +1284,58 @@
       "replyAdd": "Reply to {{author}}'s comment “{{parent}}” on “{{title}}” (“{{board}}” board) ({{n}} characters): \"{{content}}\".",
       "commentEdit": "Change {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board) to: \"{{content}}\".",
       "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board)."
+    },
+    "link": {
+      "open": "Open “{{name}}”",
+      "openPlain": "Open",
+      "openSyllabus": "Open syllabus for “{{name}}”",
+      "openEvaluation": "Open evaluations for “{{name}}”",
+      "openStudentRecord": "Open student record “{{name}}”",
+      "openRecordItem": "Open record item “{{name}}”",
+      "recordTab": "School admin “Records” tab",
+      "goalsTab": "School admin “Goals” tab",
+      "linksTab": "School admin “Links” tab",
+      "usersTab": "School admin “Users” tab",
+      "seasonsTab": "School admin “Seasons” tab",
+      "dashboardTab": "School admin “Dashboard” tab",
+      "aiTab": "School admin “AI” tab",
+      "library": "Alter library",
+      "memory": "Open Settings › Alter › Memory"
+    },
+    "word": {
+      "kind": {
+        "quiz": "Quiz",
+        "survey": "Survey",
+        "application": "Application",
+        "checklist": "Checklist",
+        "assessment": "Assessment activity",
+        "general": "Activity"
+      },
+      "qtype": {
+        "radio": "Multiple choice",
+        "select": "Multiple choice",
+        "multiSelect": "Multi-select",
+        "checkbox": "Checkbox",
+        "text": "Short answer",
+        "textarea": "Long answer",
+        "number": "Number",
+        "date": "Date",
+        "time": "Time",
+        "rating": "Rating",
+        "scale": "Scale",
+        "file": "File",
+        "link": "Link"
+      },
+      "required": " · required",
+      "optional": " · optional",
+      "publishNow": "Published now",
+      "privateDraft": "Private draft",
+      "view": {
+        "table": "Table",
+        "blog": "Post list"
+      },
+      "on": "On",
+      "off": "Off"
     }
   },
   "original": {

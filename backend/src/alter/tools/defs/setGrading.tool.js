@@ -8,6 +8,7 @@
  * 동시 사용 금지 검사가 화면과 같다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -161,7 +162,7 @@ const setGrading = defineTool({
           : "채점을 껐습니다";
     return {
       summary: `${quoteWith(row.form.title, "을/를")} ${done}.`,
-      links: [{ kind: "page", title: `「${String(row.form.title).slice(0, 30)}」 열기`, path: editPath(row.board?._id || row.form.board, row.form._id) }],
+      links: [{ kind: "page", title: openTitle(row.form.title), path: editPath(row.board?._id || row.form.board, row.form._id) }],
       expect: { id: String(row.form._id), mode: plan.mode },
       refresh: "boards",
     };

@@ -7,6 +7,7 @@
  * 카드는 그것을 먼저 말한다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -101,7 +102,7 @@ const copyActivity = defineTool({
     const boardId = copy.board || row.form.board || row.board?._id;
     return {
       summary: `${quoteWith(title, "을/를")} 만들었습니다(${copy.isDraft === false ? "공개" : "비공개"}).`,
-      links: copy._id ? [{ kind: "page", title: `「${title.slice(0, 30)}」 열기`, path: editPath(boardId, copy._id) }] : [],
+      links: copy._id ? [{ kind: "page", title: openTitle(title), path: editPath(boardId, copy._id) }] : [],
       // saved: 남은 단계(복사본 고치기)가 이 복사본 id로 이어 간다(#1423).
       ...(copy._id ? { expect: { id: String(copy._id) }, saved: { kind: "activity", id: String(copy._id) } } : {}),
       refresh: "boards",

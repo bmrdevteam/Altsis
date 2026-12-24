@@ -8,6 +8,7 @@
  * 승인 취소는 수강생이 한 명이라도 있으면 컨트롤러가 거절(SYLLABUS_ENROLLED_ALREADY)하므로 카드 전에 거른다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -204,7 +205,7 @@ export default defineTool({
     const verb = data.action === "confirm" ? "승인했습니다" : "승인을 취소했습니다";
     return {
       summary: `${done.map((course) => `「${titleOf(course)}」`).join(", ")} 수업을 ${verb}.${failed.length ? ` 바꾸지 못한 수업: ${failed.join(", ")}.` : ""}`,
-      links: done.slice(0, 3).map((course) => ({ kind: "page", title: `「${titleOf(course).slice(0, 30)}」 열기`, path: `/courses/mentoring/${idText(course)}` })),
+      links: done.slice(0, 3).map((course) => ({ kind: "page", title: openTitle(titleOf(course)), path: `/courses/mentoring/${idText(course)}` })),
       refresh: "syllabus",
       expect: { courses: done.map(idText) },
     };

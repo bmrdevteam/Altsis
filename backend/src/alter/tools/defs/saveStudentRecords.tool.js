@@ -11,6 +11,7 @@
  * 어느 항목·학생·칸·값인지는 lib/archiveWrite.js가 정한다.
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
@@ -203,7 +204,7 @@ const saveStudentRecords = defineTool({
     const labels = [...new Set(changes.map((one) => one.label))].join("·");
     return {
       summary: `${append ? appendedText(item, changes, labels) : `학생 기록 「${item.label}」 ${labels} 칸에 ${new Set(changes.map((one) => one.registration)).size}명 저장했습니다.`}${scope === "self" ? "" : ` ${SCREEN_PICK}`}`,
-      links: [{ kind: "page", title: `학생 기록 「${String(item.label).slice(0, 30)}」 열기`, path: archivePath(item.label, [...new Set(changes.map((one) => one.registration))]) }],
+      links: [{ kind: "page", title: openTitle(item.label, "openStudentRecord"), path: archivePath(item.label, [...new Set(changes.map((one) => one.registration))]) }],
       refresh: "archives",
       expect: { label: item.label, append, changes: changes.map(({ registration, label, value, before, row }) => ({ registration, label, value, before, ...(row ? { row } : {}) })) },
     };
