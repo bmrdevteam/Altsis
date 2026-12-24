@@ -22,7 +22,7 @@ import { describeRecipient } from "../lib/directRecipients.js";
 import { resolveAdds, resolveRemoves } from "../lib/boardPeople.js";
 import { defaultNameFor } from "../../../services/creatorLocale.js";
 import { openTitle, sayAs } from "../../core/say.js";
-import { bringing, bringLine, broughtLine, createSummarySaid, duplicateSummarySaid, peopleSummarySaid } from "../lib/boardSay.js";
+import { createSummarySaid, duplicateSummarySaid, peopleSummarySaid } from "../lib/boardSay.js";
 
 const ACTIONS = ["create", "edit", "duplicate", "addMembers", "removeMembers", "addWriters", "removeWriters"];
 const ADDS = new Set(["addMembers", "addWriters"]);
@@ -119,12 +119,11 @@ const plan = async (ctx, data) => {
   if (data.action === "duplicate") {
     const name = data.name || (await defaultNameFor(ctx.user, "copy", { title: boardLabel(board) }));
     const counts = await countContents(ctx, board);
-    const groupKeys = GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]);
-    const groups = groupKeys.map(([, word]) => word);
+    const groups = GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]).map(([, word]) => word);
     const who = groups.length ? `구성원은 원본처럼 ${groups.join("·")} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.` : "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.";
     const bring = bringing(data);
     return {
-      summary: duplicateSummarySaid(`「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: ${bringLine(bring, counts)} 나만 관리자이고 ${who}`, { board: boardLabel(board), name, bring, counts, groups: groupKeys.map(([key]) => key) }),
+      summary: duplicateSummarySaid(`「${boardLabel(board)}」 보드를 ${quoteWith(name, "으로/로")} 복제합니다: ${bringLine(bring, counts)} 나만 관리자이고 ${who}`, { board: boardLabel(board), name, bring, counts, groups: GROUP_LABELS.filter(([key]) => board.members?.groups?.[key]).map(([key]) => key) }),
       input: { ...base, name, bring: [...bring] },
       pin: stamp(board),
     };
@@ -167,8 +166,7 @@ const plan = async (ctx, data) => {
   if (!rows.length) return { error: `넣을 사람이 모두 이미 있습니다.${skippedNote}` };
   let summary, notify;
   if (data.action === "addMembers") {
-    // 알림 서비스는 웹소켓·수강 컨트롤러까지 끌어오므로 카드를 만들 때 늦게 부른다.
-    const check = ctx.deps?.isBoardNotificationEnabled || (await import("../../../services/notifications.js")).isBoardNotificationEnabled;
+    const check = ctx.deps?.isBoardNotificationEnabled || (await import("../../../services/notifications.js")).isBoardNotificationEnabled; // 알림 서비스는 웹소켓·수강 컨트롤러까지 끌어오므로 카드를 만들 때 늦게 부른다.
     notify = await check(ctx.academyId, board.school, board, "boardInvitation");
     summary = `${label}에 ${from}${rows.length}명을 구성원으로 넣습니다: ${nameList(rows)}. ${notify ? "넣은 사람에게 보드 초대 알림이 갑니다." : "이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다."}`;
   } else if (data.action === "removeMembers") {
@@ -210,6 +208,26 @@ const countContents = async (ctx, board) => {
   return { forms, posts };
 };
 const GROUP_LABELS = [["manager", "관리자"], ["teacher", "교사"], ["student", "학생"]];
+
+/** 복제에 옮겨 담을 것(말이 없으면 화면 복제처럼 활동·글 둘 다). */
+const broughtLine = (bring) => {
+  const words = BRING_WORDS.filter(([key]) => bring.has(key)).map(([, word]) => word);
+  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([, word]) => word);
+  return `${words.join("과 ")}${particle(words[words.length - 1], "은/는")} 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다.${left.length ? ` ${left.join("·")}${particle(left[left.length - 1], "은/는")} 옮기지 않았습니다.` : ""}`;
+};
+const bringing = (data) => new Set(data.bring?.length ? data.bring : ["forms", "posts"]);
+const quoteless = (words, pair) => `${words.join("·")}${particle(words[words.length - 1], pair)}`;
+const BRING_WORDS = [["forms", "활동"], ["posts", "글"]];
+/** 카드 문장: 옮기는 것과 빼는 것을 개수로. 옮길 것이 0개면 그 사실을 먼저 말한다(활동만 가져가려는데 활동이 없는 경우, 2026-12-12 햇살중). */
+const bringLine = (bring, counts) => {
+  const taken = BRING_WORDS.filter(([key]) => bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
+  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
+  const empty = BRING_WORDS.filter(([key]) => bring.has(key) && !counts[key]).map(([, word]) => word);
+  const head = empty.length ? `원본에 옮길 ${quoteless(empty, "이/가")} 없어 그 부분은 빈 채로 만들어집니다. ` : "";
+  const keep = `${taken.join("와 ")}${left.length ? "만" : "를 모두"} 비공개로 옮겨 담고`;
+  const drop = left.length ? `, ${quoteless(left, "은/는")} 옮기지 않으며` : "";
+  return `${head}${keep}${drop}, 응답·댓글은 옮기지 않습니다.`;
+};
 
 const controllers = async (ctx) => ctx.deps?.boardControllers || (await import("../../../controllers/boards.js"));
 
