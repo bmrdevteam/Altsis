@@ -110,4 +110,7 @@ export const NAME_SAYINGS = {
   "say.word.role.student": "학생",
   "say.word.role.teacher": "교사",
   "say.word.blank": "비어 있음",
+  "say.word.group.manager": "관리자",
+  "say.word.group.teacher": "교사",
+  "say.word.group.student": "학생",
 };

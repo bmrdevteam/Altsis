@@ -6,11 +6,18 @@
  * 값은 `{{이름}}` 자리에 끼운다. 여기의 글은 화면 글이다 — Alter에 주는 지시·판별 낱말은 두지 않는다.
  */
 import { NAME_SAYINGS } from "./sayingNames.js";
+import { CARD_SAYINGS } from "./sayingCards.js";
+import { RECORD_SAYINGS } from "./sayingRecords.js";
+import { SCHOOL_SAYINGS } from "./sayingSchool.js";
 import { READ_SAYINGS } from "./sayingReads.js";
 
 export const SAYINGS = {
   // 설정 이름(say.setting.*)과 값 자리의 고정 낱말(say.word.*)은 sayingNames.js에 있다
   ...NAME_SAYINGS,
+  // 확인 카드(쓰기 도구)의 요약·주석·값 가운데 뒤에 더한 것은 sayingCards.js에 있다
+  ...CARD_SAYINGS,
+  ...RECORD_SAYINGS,
+  ...SCHOOL_SAYINGS,
   ...READ_SAYINGS, // 확인 카드 밖의 글(읽기 결과 줄·생각 과정·질문 카드)은 sayingReads.js에 있다
   // 확인 카드 제목
   "say.title.batchTool": "{{title}} {{n}}건",

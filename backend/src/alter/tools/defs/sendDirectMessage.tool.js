@@ -14,7 +14,7 @@ import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { describeRecipient, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
+import { describeRecipient, recipientParam, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { readChatMessage } from "../lib/savedRead.js";
 
@@ -270,7 +270,7 @@ const sendDirectMessage = defineTool({
           ? `${unique.map(describeRecipient).join(", ")} ${unique.length}명에게 각각`
           : `${unique.map((row) => row.userName).join(", ")} ${unique.length}명에게 각각`;
     // 글자는 전과 같다. 받는 사람·보낼 글은 값으로 싣는다(보낼 글이 길면 원문을 펼쳐 보인다 — 감추지 않는다).
-    const neutral = unique.length <= 3 ? unique.map(describeRecipient).join(", ") : unique.map((row) => row.userName).join(", ");
+    const neutral = unique.length <= 3 ? unique.map(recipientParam).join(", ") : unique.map((row) => row.userName).join(", "); // 역할·학년 낱말 대신 아이디
     const summary = sayParts(`${who} 1:1 메시지를 보냅니다.\n「${data.message}」`, [unique.length === 1 ? ["say.summary.dmOne", { who: neutral }] : ["say.summary.dmEach", { who: neutral, n: unique.length }], ["say.part.quoted", { text: data.message }]]);
     // 카드에서 잘리면 사용자가 보지 못한 글이 나간다. 그런 카드는 만들지 않는다.
     if (summary.length > CARD_SUMMARY_LIMIT) {

@@ -5,6 +5,7 @@
  */
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
+import { sayParts } from "../../core/say.js";
 import { ACTIVITY_PIN_SETTING } from "./activityPinSetting.js";
 import { findEditableActivities } from "./settingsCatalog.js";
 
@@ -15,6 +16,7 @@ export const isActivityPin = (pin) => String(pin || "").startsWith(PREFIX);
 // 시험은 활동 찾기를 넘긴다(DB 없이).
 const findActivities = (ctx, text) => (ctx.deps?.findPinnableActivities || findEditableActivities)(ctx, text, ACTIVITY_PIN_SETTING.canUse);
 
+const boardName = (row) => String(row.board?.name || row.board?.title || "보드");
 const stampOf = (row, on) => `${PREFIX}${row.id}:${on ? 1 : 0}`;
 
 /** 글 대신 활동 하나를 찾는다. 하나가 아니면 null(글 쪽 오류를 그대로 둔다). */
@@ -35,7 +37,8 @@ export const proposeActivityPin = async (ctx, data) => {
   if (now === on) return { read: true, summary: `${row.label} 활동은 이미 ${on ? "고정되어" : "고정되지 않아"} 있습니다. 카드를 만들지 않았습니다.` };
   const what = on ? "내 활동 목록 맨 위에 고정합니다" : "내 활동 목록 고정에서 풉니다";
   return {
-    summary: `${row.label} 활동을 ${what}(나에게만 보이는 순서).`,
+    // 대상 이름표가 목록이 만든 꼴(「제목」(보드))일 때만 제목·보드를 값으로 싣는다. 아니면 원문을 보인다.
+    summary: sayParts(`${row.label} 활동을 ${what}(나에게만 보이는 순서).`, [`「${row.form?.title}」(${boardName(row)})` === row.label ? [on ? "say.summary.activityPin" : "say.summary.activityUnpin", { title: String(row.form.title), board: boardName(row) }] : null]),
     input: { action: data.action, post: row.id, board: String(row.board._id) },
     pin: stampOf(row, now),
   };
