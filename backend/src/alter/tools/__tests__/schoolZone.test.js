@@ -67,6 +67,14 @@ describe("모델이 적은 시각은 학교 시각이다", () => {
     expect([range.label, iso(range.from)]).toEqual(["2026-12-24", "2026-12-24T05:00:00.000Z"]);
     expect(auditRange({}, now).label).toBe("2026-12-25");
     expect(iso(auditRange({ day: "2026-02-30" }, now).from)).toBe("2026-03-01T15:00:00.000Z"); // 전처럼 다음 달로 넘겨 읽는다
+    // 기간 끝: 서울은 「시작 + 일수×24시간 - 1ms」와 같고(전과 같다), 서머타임이 바뀌는 날이 낀 학교는 마지막 날의 끝이다.
+    for (const [day, days] of [["2026-12-25", 1], ["2026-03-07", 3], ["2026-10-30", 31], ["2026-02-30", 2], ["2026-12-25", 99], ["2026-12-25", 0]]) {
+      const seoul = auditRange({ day, days }, now);
+      expect(iso(seoul.to)).toBe(iso(new Date(seoul.from.getTime() + Math.min(Math.max(Number(days) || 1, 1), 31) * 86400000 - 1)));
+    }
+    expect(iso(auditRange({ day: "2026-03-07", days: 2 }, now, ny).to)).toBe("2026-03-09T03:59:59.999Z"); // 3/8은 23시간
+    expect(iso(auditRange({ day: "2026-11-01", days: 1 }, now, ny).to)).toBe("2026-11-02T04:59:59.999Z"); // 11/1은 25시간
+    expect(Number.isNaN(auditRange({ day: "2026-13-01" }, now).to.getTime())).toBe(true);
     expect(rangeError(ny)).toBe(RANGE_ERROR.replace("한국 시간", `학교 시간(${NY})`));
     expect(rangeError({})).toBe(RANGE_ERROR);
   });
