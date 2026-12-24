@@ -12,6 +12,7 @@ import { viewAlterAudits } from "../../../services/alterAudit.js";
 import { viewAlterConfirmations } from "../../../services/alterConfirmations.js";
 import { confirmationSummary, shortStamp } from "../lib/confirmationLines.js";
 import { wallDateTime, wallParts } from "../lib/wallTime.js";
+import { dayKey } from "../../core/time.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 
@@ -45,7 +46,7 @@ export const auditRange = ({ day, days = 1 } = {}, now = new Date(), at = undefi
   const start = DAY_RE.test(String(day || "")) ? String(day) : wallParts(now, at).date;
   // 2월 30일처럼 넘치는 날은 전처럼 다음 달로 넘겨 읽는다(달이 틀리면 틀린 날짜).
   const [y, m, d] = start.split("-").map(Number);
-  const key = m >= 1 && m <= 12 && d >= 1 && d <= 31 ? new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) : "";
+  const key = m >= 1 && m <= 12 && d >= 1 && d <= 31 ? dayKey(Date.UTC(y, m - 1, d), "UTC") : "";
   const from = (key && wallDateTime(key, "00:00", at)) || new Date(NaN);
   const to = new Date(from.getTime() + Math.min(Math.max(Number(days) || 1, 1), 31) * 86400000 - 1);
   return { from, to, label: days > 1 ? `${start}부터 ${days}일` : start };

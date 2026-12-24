@@ -125,6 +125,7 @@ import {
   zonedLocalToUtc,
 } from "./weekdaySchedule.js";
 import { logger } from "../log/logger.js";
+import { DEFAULT_TIME_ZONE, schoolTimeZone } from "../utils/schoolTime.js";
 /** Set from the route composition root so this file does not import the agent or search. */
 let runRegisteredAgent = null;
 let runRegisteredSearch = null;
@@ -3523,18 +3524,18 @@ const newFieldId = () =>
     ? crypto.randomUUID()
     : `f_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
-/** 프롬프트용 현재 시각 (Asia/Seoul, YYYY-MM-DDTHH:mm) */
-const formatKstDateTimeLocal = (date = new Date()) => {
-  const p = getZonedParts(date);
+/** 프롬프트용 현재 시각 (학교 시간대, YYYY-MM-DDTHH:mm) */
+const formatKstDateTimeLocal = (date = new Date(), zone = DEFAULT_TIME_ZONE) => {
+  const p = getZonedParts(date, zone);
   const pad = (n) => String(n).padStart(2, "0");
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
 };
 
 /**
- * 초안 openAt/closeAt 파싱 → ISO. 타임존 없는 YYYY-MM-DDTHH:mm 은 KST로 해석.
+ * 초안 openAt/closeAt 파싱 → ISO. 타임존 없는 YYYY-MM-DDTHH:mm 은 학교 시각으로 해석(프롬프트의 기준 시각과 같은 시간대).
  * @returns {string}
  */
-const normalizeDraftDateTime = (raw) => {
+const normalizeDraftDateTime = (raw, zone = DEFAULT_TIME_ZONE) => {
   const str = String(raw || "").trim();
   if (!str) return "";
   const localMatch = str.match(
@@ -3546,7 +3547,8 @@ const normalizeDraftDateTime = (raw) => {
       Number(localMatch[2]),
       Number(localMatch[3]),
       Number(localMatch[4]),
-      Number(localMatch[5])
+      Number(localMatch[5]),
+      zone
     );
     return Number.isNaN(d.getTime()) ? "" : d.toISOString();
   }
@@ -3992,8 +3994,8 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
     }
   }
 
-  const openAt = normalizeDraftDateTime(s.openAt);
-  const closeAt = normalizeDraftDateTime(s.closeAt);
+  const openAt = normalizeDraftDateTime(s.openAt, opts.zone);
+  const closeAt = normalizeDraftDateTime(s.closeAt, opts.zone);
 
   let requiredMode = !!s.requiredMode;
   let allowMultipleResponses = !!s.allowMultipleResponses;
@@ -4026,7 +4028,7 @@ export const normalizeActivityDraft = (parsed = {}, opts = {}) => {
         closeAt,
         weekdaySchedule,
       },
-    });
+    }, opts.zone);
     if (est != null && est >= 1) {
       requiredResponseCount = Math.max(1, Math.min(50, est));
     }
@@ -4092,6 +4094,8 @@ export const executeActivityDraftSkill = async ({
 }) => {
   const profile = FEATURE_PROFILES.activityDraft;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
+  // 프롬프트의 기준 시각, 받은 글의 시각 읽기, 회차 수 세기가 모두 이 학교 시간대 하나를 쓴다(저장하지 않은 학원은 서울 — 글자가 전과 같다).
+  const zone = schoolTimeZone({ academy });
 
   emit("step", { message: "활동 양식 작성 준비 중..." });
 
@@ -4185,14 +4189,14 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - permission: respondent(제출자 작성) | owner(관리자 필드). 관리자 전용 항목은 owner.
 - content/docResponse 에 links: [{ "url": "https://...", "title": "선택 제목" }] (http/https만, 최대 10). attachments(파일 키)는 출력하지 마세요 — 교사가 빌더에서 업로드합니다.
 - 양식 멤버·작성 권한은 settings가 아니라 루트 access. "board" 또는 { "groups": ["student"] } (manager|teacher|student). 사람 id/userId는 넣지 마세요. writers 그룹은 members 그룹의 부분집합. 생략 시 새 작성은 보드와 동일, 다듬기는 현재 값 유지.
-- weekdaySchedule.daysOfWeek: 0=일 … 6=토 (월요일=1). startTime/endTime은 HH:mm (Asia/Seoul). endDayOffset은 출제일로부터 며칠 뒤 마감인지(0=당일, 최대 14).
+- weekdaySchedule.daysOfWeek: 0=일 … 6=토 (월요일=1). startTime/endTime은 HH:mm (${zone}). endDayOffset은 출제일로부터 며칠 뒤 마감인지(0=당일, 최대 14).
 - 반복·매주·요일마다 제출 요청:
   · 필드로 회차/주차를 만들지 마세요(예: 「1주차」「제출 요일」 select/radio 금지).
   · openAt·closeAt(기간) + weekdaySchedule.enabled=true 로 설정하세요.
   · 이 경우 requiredMode=true, allowMultipleResponses=true 필수. allowResubmit는 별개(회차 제출을 고치게 하려면 true).
   · 회차 시각이 없으면 startTime="09:00", endTime="23:59", endDayOffset=0.
   · 「매주 월요일 내고 수요일까지」처럼 N일 숙제면 daysOfWeek에 출제일만 넣고 endDayOffset=2.
-  · openAt/closeAt은 ISO 8601 또는 YYYY-MM-DDTHH:mm (KST 의미). 「오늘부터 N주/한달」은 아래 기준 시각으로 계산.
+  · openAt/closeAt은 ISO 8601 또는 YYYY-MM-DDTHH:mm (${zone === DEFAULT_TIME_ZONE ? "KST" : zone} 의미). 「오늘부터 N주/한달」은 아래 기준 시각으로 계산.
   · requiredResponseCount는 대략 넣거나 생략 가능(서버가 기간·요일로 보정).`;
 
   const preferFieldsRule = `필드 우선순위:
@@ -4215,7 +4219,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - 퀴즈/설문/신청은 객관식·단답 등 일반 필드 중심으로 구성하세요.
 - 근거 없는 사실·개인정보·민감정보는 넣지 마세요.`;
 
-  const kstNow = formatKstDateTimeLocal();
+  const kstNow = formatKstDateTimeLocal(new Date(), zone);
 
   const prompt = `당신은 학교 보드 활동(양식) 작성 보조입니다. 교사가 에디터에서 바로 검토·반영할 JSON 초안만 작성합니다.
 
@@ -4237,7 +4241,7 @@ ${
 ## 보드
 ${boardName || "(미지정)"}
 
-## 기준 시각 (Asia/Seoul)
+## 기준 시각 (${zone})
 ${kstNow} (오늘 — 「오늘부터」「이번 주」 등 상대 기간은 이 시각 기준으로 계산)
 
 ## 필드·설정 스키마
@@ -4359,7 +4363,7 @@ ${currentSnapshot}
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    let draft = normalizeActivityDraft(parsed, { formType });
+    let draft = normalizeActivityDraft(parsed, { formType, zone });
     // 설문은 겹치는 문항·섞인 척도를 코드로 세고, 있으면 한 번만 고쳐 쓰게 한다(2026-12-11 실측: 같은 '전반 만족'
     // 문항 두 개). 고친 결과는 문제가 줄고 문항이 줄지 않았을 때만 받는다. 실패하면 처음 초안을 쓴다.
     const repair = activityRepairRequest(draft, formType);
@@ -4382,7 +4386,7 @@ ${currentSnapshot}
         });
         tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
         const fixedParsed = parseActivityDraftResponse(fixed.text || "");
-        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType }) : null;
+        const fixedDraft = fixedParsed ? normalizeActivityDraft(fixedParsed, { formType, zone }) : null;
         if (
           fixedDraft?.fields.length >= draft.fields.length &&
           activityDraftProblems(fixedDraft, formType).length <

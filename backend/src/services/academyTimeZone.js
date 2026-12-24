@@ -7,7 +7,9 @@ import { Academy } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { DEFAULT_TIME_ZONE, schoolTimeZone } from "../utils/schoolTime.js";
 
-const findAcademy = (academyId) => Academy.findOne({ academyId }).select("timezone").lean();
+/** 시험·평가 환경에는 루트 DB가 없어 학원 모델이 빈 객체다(models/Academy.js). 그때는 읽지 않고 서울로 둔다(실패 로그를 쏟지 않는다). */
+const findAcademy = (academyId) =>
+  typeof Academy?.findOne === "function" ? Academy.findOne({ academyId }).select("timezone").lean() : null;
 
 /**
  * @param {string} academyId

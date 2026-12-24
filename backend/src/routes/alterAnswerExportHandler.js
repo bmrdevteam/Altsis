@@ -4,12 +4,12 @@
  * 로그인과 학원 Alter 게이트(ai.js)만 본다. 바꾸는 규칙은 services/markdownExport 한 곳이다.
  */
 import { logger } from "../log/logger.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
+import { dayKey } from "../utils/schoolTime.js";
 import { EXPORT_FORMATS, MAX_EXPORT_CHARS, exportMarkdown } from "../services/markdownExport/index.js";
 
-const todayName = () => {
-  const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  return `Alter 답 ${d.toISOString().slice(0, 10)}`;
-};
+/** 파일 이름의 오늘: 학교 시간대의 날짜. */
+const todayName = (zone) => `Alter 답 ${dayKey(new Date(), zone)}`;
 
 /** RFC 6266: 옛 브라우저용 ASCII 이름과 UTF-8 이름을 함께 준다. */
 export const contentDisposition = (filename) => {
@@ -17,7 +17,7 @@ export const contentDisposition = (filename) => {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 };
 
-export const exportAlterAnswer = (req, res) => {
+export const exportAlterAnswer = async (req, res) => {
   const { content, format, title } = req.body || {};
   if (!Object.prototype.hasOwnProperty.call(EXPORT_FORMATS, format)) {
     return res.status(400).send({ code: "INVALID_INPUT", message: "내려받을 파일 형식을 고르세요(docx, xlsx)." });
@@ -33,7 +33,7 @@ export const exportAlterAnswer = (req, res) => {
       content,
       format,
       title: typeof title === "string" ? title.slice(0, 200) : "",
-      fallbackName: todayName(),
+      fallbackName: todayName(req.user?.academyId ? await requestTimeZone(req) : undefined),
     });
     res.setHeader("Content-Type", file.mime);
     res.setHeader("Content-Disposition", contentDisposition(file.filename));

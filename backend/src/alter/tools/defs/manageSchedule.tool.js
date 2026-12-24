@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildScheduleFields } from "../../../services/alterScheduleTime.js";
 import { defineTool } from "../defineTool.js";
 import { clip } from "../lib/compact.js";
+import { zoneOf } from "../../core/time.js";
 
 const filters = z.object({
   boardIds: z.array(z.string()).optional(),
@@ -101,7 +102,7 @@ export default defineTool({
         trigger: rawArgs.trigger,
         event: rawArgs.event,
         schedule: rawArgs.schedule,
-      });
+      }, new Date(), zoneOf(ctx)); // 시간대를 적지 않은 새 루틴은 학교 시간대
       return {
         summary: "예약 제안입니다. 저장은 사용자가 합니다.",
         display: "예약 제안",

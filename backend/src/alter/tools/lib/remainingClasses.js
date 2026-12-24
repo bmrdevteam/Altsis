@@ -15,6 +15,7 @@ import { listSchoolCalendarEvents } from "./schoolCalendar.js";
 import { seoulDateTime, seoulStamp, zoneFrom, zoneOpt } from "./wallTime.js";
 import { blockDay } from "./timeBlock.js";
 import { conn } from "../../../_database/mongodb/index.js";
+import { dayKey } from "../../core/time.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 200;
@@ -45,7 +46,7 @@ export const asksRemaining = (text = "") => {
   return (REMAIN_RE.test(s) && CLASS_RE.test(s)) || (COUNT_RE.test(s) && SPAN_RE.test(s));
 };
 
-const stampOf = (t) => new Date(t).toISOString().slice(0, 10);
+const stampOf = (t) => dayKey(t, "UTC");
 const tOf = (stamp) => {
   const [y, m, d] = String(stamp || "").slice(0, 10).split("-").map(Number);
   return y && m && d ? Date.UTC(y, m - 1, d) : null;

@@ -6,7 +6,7 @@
  * (시간대를 저장하지 않은 학원과 같은 값). `seoul*` 이름은 서울 고정이던 때의 것으로, 같은 함수를 가리킨다.
  */
 
-import { DEFAULT_TIME_ZONE, inZoneWords, wallPartsToUtc, zonedParts, zoneOf } from "../../core/time.js";
+import { DEFAULT_TIME_ZONE, addDays, inZoneWords, wallPartsToUtc, zonedParts, zoneOf } from "../../core/time.js";
 
 /** 맨 끝 인자를 시간대 이름으로: 이름이면 그대로, 문맥이면 그 학교 시간대, 없으면 서울. */
 export const zoneFrom = (at) => (typeof at === "string" && at ? at : zoneOf(at));
@@ -38,12 +38,6 @@ export const wallDateTime = (date, time, at) => {
   return wallPartsToUtc({ ...parts, hour, minute }, zoneFrom(at));
 };
 export const seoulDateTime = wallDateTime;
-
-/** 달력 날짜에 며칠을 더한다(시간대와 무관). */
-const shiftDay = (date, days) => {
-  const { year, month, day } = dateParts(date);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-};
 
 export const allDayDate = (date) => {
   const parts = dateParts(date);
@@ -132,7 +126,7 @@ export const wallRangeEdge = (value, edge, at) => {
     const day = wallDateTime(text, "00:00", at);
     if (!day) return null;
     // 그날의 마지막 순간은 「다음 날 시작 1ms 전」이다(서머타임으로 하루가 23·25시간인 날도 맞다. 서울은 늘 24시간).
-    return edge === "end" ? new Date(wallDateTime(shiftDay(text, 1), "00:00", at).getTime() - 1) : day;
+    return edge === "end" ? new Date(wallDateTime(addDays(text, 1), "00:00", at).getTime() - 1) : day;
   }
   const stamp = text.match(STAMP_RE);
   if (!stamp) return null;
