@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { Trans, useTranslation } from "react-i18next";
 import UserTextTrans from "i18n/UserTextTrans";
 import { intlLocale } from "i18n/format";
@@ -405,12 +406,11 @@ const AltSheetView = ({
 
   const refreshSheetRows = () => {
     if (!selectedFormId) return;
-    if (viewMode === "approval") {
-      setApprovalReloadKey((k) => k + 1);
-      return;
-    }
+    if (viewMode === "approval") return setApprovalReloadKey((k) => k + 1);
     reloadRows();
   };
+  const alterRowsRef = useRef(refreshSheetRows); alterRowsRef.current = refreshSheetRows; // Alter가 승인·채점하면 열린 응답 표도 다시 읽는다(#2751)
+  useEffect(() => onAlterRefresh("boards", () => alterRowsRef.current()), []);
 
   const previewSessionId =
     aiChatPreview?.sessionId ||
