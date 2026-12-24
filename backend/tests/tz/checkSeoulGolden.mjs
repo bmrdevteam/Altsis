@@ -15,6 +15,7 @@ import { parseDateOnly } from "../../src/utils/timetableSlots.js";
 import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
 import { SUBMITTED_AT_FILTER_KEY, rowMatchesFieldFilters, rowMatchesKeyword } from "../../src/utils/sheetApprovalList.js";
 import { dateRuleError } from "../../src/utils/dateRule.js";
+import { readCsvDate } from "../../src/services/sheetCsvImport.js";
 import * as st from "../../src/utils/schoolTime.js";
 import * as ws from "../../src/services/weekdaySchedule.js";
 
@@ -91,6 +92,11 @@ for (const [value, year, expected] of merge.parses) {
 }
 for (const [at, compact, backup] of read("utils", "zonedStamp.golden.json").stamps) {
   same([compactStamp(new Date(at)), backupStamp(Date.parse(at))], [compact, backup], `파일 이름 시각 ${at}`);
+}
+
+// 기록 CSV의 제출일(T7): 서버 현지 시각으로 읽던 것을 학교 시간대로 — 서울 서버가 읽던 순간과 같다.
+for (const [text, expected] of read("services", "sheetCsvDate.golden.json").cases) {
+  same([iso(readCsvDate(text)), iso(readCsvDate(text, "Asia/Seoul"))], [expected, expected], `CSV 제출일 ${text}`);
 }
 
 // 제출일 검색은 Intl이 적는 글에 기대고 그 글은 Node의 ICU 판마다 다르다 — 얼린 값 대신 서울을 상수로 쓰던 옛 식을 돌려 견준다.
