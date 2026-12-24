@@ -18,7 +18,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { formStamp, findActivities, pickEditableActivity } from "../lib/editableActivity.js";
 import { gradingLines, gradingSummary, planGrading } from "../lib/gradingPlan.js";
-import { editPath } from "./createActivity.tool.js";
+import { editPath } from "../lib/screenPaths.js";
 
 const questionRef = z
   .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(200)])

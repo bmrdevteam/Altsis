@@ -4,6 +4,7 @@
  * 때만 공개(#787). "만들고 공개로 바꿔 줘"의 공개는 이어 하기의 새 카드(#866). 고치기는 내 글(학교 관리자는 공개 글도, #1311)의
  * 제목·본문만. 공개·비공개(publish·unpublish, #773)와 옮기기(move)는 내 글만, 공개는 보드 알림 설정대로 새 글 알림이 간다. */
 
+import { postPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { isBoardWriter } from "../../../services/boards.js";
 import { postBoardSchool } from "../../../services/postEditAccess.js";
@@ -47,7 +48,6 @@ const input = z
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
-const postPath = (boardId, postId) => `/boards/${encodeURIComponent(String(boardId))}/post/${encodeURIComponent(String(postId))}`;
 const stamp = (post) => {
   const time = post?.updatedAt ? new Date(post.updatedAt).getTime() : 0;
   return `${idText(post)}:${Number.isFinite(time) ? time : 0}`;

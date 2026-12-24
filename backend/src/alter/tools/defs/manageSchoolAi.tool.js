@@ -13,6 +13,7 @@
  * 저장한 뒤 요청한 관리자 본인이 Alter를 못 쓰게 되면 카드에 적는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { say, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
@@ -328,7 +329,7 @@ export default defineTool({
     return {
       summary: result.did,
       expect: result.expect,
-      links: [{ kind: "page", title: "학교 관리 「AI」 탭", path: `/admin/schools/${encodeURIComponent(idText(result.school))}#AI` }],
+      links: [{ kind: "page", title: "학교 관리 「AI」 탭", path: schoolTabPath(result.school, "AI") }],
       refresh: "school",
     };
   },

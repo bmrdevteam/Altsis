@@ -131,6 +131,7 @@ export const SAYINGS = {
   "say.link.openEvaluation": "「{{name}}」 평가 열기",
   "say.link.openStudentRecord": "학생 기록 「{{name}}」 열기",
   "say.link.openRecordItem": "「{{name}}」 기록 항목 열기",
+  "say.link.openResponses": "「{{name}}」 응답 보기",
   "say.link.recordTab": "학교 관리 「기록」 탭",
   "say.link.goalsTab": "학교 관리 「목표」 탭",
   "say.link.linksTab": "학교 관리 「링크」 탭",

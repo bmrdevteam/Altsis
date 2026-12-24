@@ -8,6 +8,7 @@
  * pin은 지금 저장된 값이라 카드 뒤 다른 사람이 바꿨으면 저장하지 않는다.
  */
 
+import { schoolTabPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -221,7 +222,7 @@ export default defineTool({
     });
     return {
       summary: `목표 표시를 바꿨습니다: ${result.summary.replace("목표 표시: ", "")}`,
-      links: [{ kind: "page", title: "학교 관리 「목표」 탭", path: `/admin/schools/${encodeURIComponent(String(result.school._id))}#목표` }],
+      links: [{ kind: "page", title: "학교 관리 「목표」 탭", path: schoolTabPath(result.school, "목표") }],
       refresh: "school",
     };
   },
