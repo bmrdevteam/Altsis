@@ -1,7 +1,8 @@
 import { sentence, sentenceError } from "../messages/sentences.js";
 import { DEFAULT_TIME_ZONE, wallPartsToUtc, zonedParts } from "../utils/schoolTime.js";
 /**
- * AltForm 「요일마다」 회차 창 헬퍼 (Asia/Seoul)
+ * AltForm 「요일마다」 회차 창 헬퍼. 요일·시각은 학교 시간대(`zone`, 없으면 서울)의 달력·벽시계다.
+ * 회차를 세는 함수는 모두 마지막 인자로 zone을 받는다(바깥 층이 services/academyTimeZone.js로 풀어 넘긴다).
  */
 
 export const WEEKDAY_SCHEDULE_TZ = DEFAULT_TIME_ZONE;
@@ -56,14 +57,14 @@ export const parseEndDayOffset = (raw) => {
 };
 
 /**
- * KST 달력일 + offset일
+ * 학교 달력일 + offset일
  * @returns {{ year: number, month: number, day: number }}
  */
-export const addCalendarDays = (year, month, day, offset) => {
+export const addCalendarDays = (year, month, day, offset, zone = WEEKDAY_SCHEDULE_TZ) => {
   if (!offset) return { year, month, day };
-  const noon = zonedLocalToUtc(year, month, day, 12, 0);
+  const noon = zonedLocalToUtc(year, month, day, 12, 0, zone);
   const advanced = new Date(noon.getTime() + offset * 24 * 60 * 60 * 1000);
-  const ap = getZonedParts(advanced);
+  const ap = getZonedParts(advanced, zone);
   return { year: ap.year, month: ap.month, day: ap.day };
 };
 
@@ -171,7 +172,7 @@ export const isWeekdayScheduleEnabled = (form) => {
  * 기간 안 출제일마다 회차 목록 (1-based index). 창은 openAt/closeAt으로 자름.
  * @returns {{ index: number, key: string, windowStart: Date, windowEnd: Date, dayOfWeek: number }[]}
  */
-export const listOccurrences = (form) => {
+export const listOccurrences = (form, zone = WEEKDAY_SCHEDULE_TZ) => {
   if (!isWeekdayScheduleEnabled(form)) return [];
   const ws = form.settings.weekdaySchedule;
   const start = parseHhMm(ws.startTime);
@@ -186,8 +187,8 @@ export const listOccurrences = (form) => {
   }
 
   const days = new Set(ws.daysOfWeek.map(Number));
-  const startParts = getZonedParts(openAt);
-  const endParts = getZonedParts(closeAt);
+  const startParts = getZonedParts(openAt, zone);
+  const endParts = getZonedParts(closeAt, zone);
   let y = startParts.year;
   let m = startParts.month;
   let d = startParts.day;
@@ -200,17 +201,18 @@ export const listOccurrences = (form) => {
   for (let i = 0; i < 400; i += 1) {
     const dateKey = y * 10000 + m * 100 + d;
     if (dateKey > endKey) break;
-    const noon = zonedLocalToUtc(y, m, d, 12, 0);
-    const dayOfWeek = getZonedParts(noon).dayOfWeek;
+    const noon = zonedLocalToUtc(y, m, d, 12, 0, zone);
+    const dayOfWeek = getZonedParts(noon, zone).dayOfWeek;
     if (days.has(dayOfWeek)) {
-      const endDate = addCalendarDays(y, m, d, offset);
-      const rawStart = zonedLocalToUtc(y, m, d, start.hours, start.minutes);
+      const endDate = addCalendarDays(y, m, d, offset, zone);
+      const rawStart = zonedLocalToUtc(y, m, d, start.hours, start.minutes, zone);
       const rawEnd = zonedLocalToUtc(
         endDate.year,
         endDate.month,
         endDate.day,
         end.hours,
-        end.minutes
+        end.minutes,
+        zone
       );
       const windowStartMs = Math.max(rawStart.getTime(), openMs);
       const windowEndMs = Math.min(rawEnd.getTime(), closeMs);
@@ -226,7 +228,7 @@ export const listOccurrences = (form) => {
       }
     }
     const advanced = new Date(noon.getTime() + 24 * 60 * 60 * 1000);
-    const ap = getZonedParts(advanced);
+    const ap = getZonedParts(advanced, zone);
     y = ap.year;
     m = ap.month;
     d = ap.day;
@@ -234,9 +236,9 @@ export const listOccurrences = (form) => {
   return result;
 };
 
-export const getOpenOccurrences = (form, now = new Date()) => {
+export const getOpenOccurrences = (form, now = new Date(), zone = WEEKDAY_SCHEDULE_TZ) => {
   const t = now.getTime();
-  return listOccurrences(form).filter(
+  return listOccurrences(form, zone).filter(
     (occ) => t >= occ.windowStart.getTime() && t <= occ.windowEnd.getTime()
   );
 };
@@ -245,14 +247,14 @@ export const getOpenOccurrences = (form, now = new Date()) => {
  * 호환용. 열린 회차 중 가장 이른 것, 없으면 null.
  * @returns {{ windowStart: Date, windowEnd: Date, dayOfWeek: number, key: string, index: number }|null}
  */
-export const getOccurrenceWindow = (form, now = new Date()) => {
-  const open = getOpenOccurrences(form, now);
+export const getOccurrenceWindow = (form, now = new Date(), zone = WEEKDAY_SCHEDULE_TZ) => {
+  const open = getOpenOccurrences(form, now, zone);
   if (open.length === 0) return null;
   return open[0];
 };
 
-export const isInOccurrenceWindow = (form, now = new Date()) =>
-  getOpenOccurrences(form, now).length > 0;
+export const isInOccurrenceWindow = (form, now = new Date(), zone = WEEKDAY_SCHEDULE_TZ) =>
+  getOpenOccurrences(form, now, zone).length > 0;
 
 const rowSubmittedAt = (row) => {
   const raw = row?._submittedAt || row?.createdAt;
@@ -283,9 +285,9 @@ export const rowMatchesOccurrence = (row, occ, allOccurrences = []) => {
   return !inOthers;
 };
 
-export const hasSubmittedOccurrence = (form, myRows = [], occ) => {
+export const hasSubmittedOccurrence = (form, myRows = [], occ, zone = WEEKDAY_SCHEDULE_TZ) => {
   if (!occ) return false;
-  const all = listOccurrences(form);
+  const all = listOccurrences(form, zone);
   return myRows.some((row) => {
     if (row?.isDraft) return false;
     return rowMatchesOccurrence(row, occ, all);
@@ -296,11 +298,12 @@ export const hasSubmittedOccurrence = (form, myRows = [], occ) => {
 export const hasSubmittedCurrentOccurrence = (
   form,
   myRows = [],
-  now = new Date()
+  now = new Date(),
+  zone = WEEKDAY_SCHEDULE_TZ
 ) => {
-  const open = getOpenOccurrences(form, now);
+  const open = getOpenOccurrences(form, now, zone);
   if (open.length === 0) return false;
-  return open.every((occ) => hasSubmittedOccurrence(form, myRows, occ));
+  return open.every((occ) => hasSubmittedOccurrence(form, myRows, occ, zone));
 };
 
 /**
@@ -314,10 +317,11 @@ export const resolveOccurrenceKey = (
   form,
   now = new Date(),
   requestedKey = null,
-  myRows = []
+  myRows = [],
+  zone = WEEKDAY_SCHEDULE_TZ
 ) => {
   if (!isWeekdayScheduleEnabled(form)) return {};
-  const open = getOpenOccurrences(form, now);
+  const open = getOpenOccurrences(form, now, zone);
   if (open.length === 0) {
     return periodError("notSubmissionPeriod");
   }
@@ -328,13 +332,13 @@ export const resolveOccurrenceKey = (
     if (!occ) {
       return periodError("notOccurrencePeriod");
     }
-    if (hasSubmittedOccurrence(form, myRows, occ)) {
+    if (hasSubmittedOccurrence(form, myRows, occ, zone)) {
       return periodError("occurrenceAlreadySubmitted");
     }
     return { occurrence: occ };
   }
   const unsubmitted = open.filter(
-    (occ) => !hasSubmittedOccurrence(form, myRows, occ)
+    (occ) => !hasSubmittedOccurrence(form, myRows, occ, zone)
   );
   if (unsubmitted.length === 0) {
     return periodError("occurrenceAlreadySubmitted");
@@ -360,7 +364,7 @@ export const isWithinFormPeriod = (form, now = new Date()) => {
  * @param {Object} form
  * @param {Array} myRows
  * @param {Date} now
- * @param {{ hasSubmittedForList: Function, isFormRequiredMode: Function }} deps
+ * @param {{ hasSubmittedForList: Function, isFormRequiredMode: Function, zone?: string }} deps
  */
 export const shouldShowUnsubmittedTodo = (
   form,
@@ -371,6 +375,7 @@ export const shouldShowUnsubmittedTodo = (
   const {
     isFormRequiredMode = (f) => f?.settings?.requiredMode === true,
     hasSubmittedForList = (f, rows) => rows.length > 0,
+    zone = WEEKDAY_SCHEDULE_TZ,
   } = deps;
 
   if (!isFormRequiredMode(form)) return false;
@@ -378,8 +383,8 @@ export const shouldShowUnsubmittedTodo = (
   if (!isWithinFormPeriod(form, now)) return false;
 
   if (isWeekdayScheduleEnabled(form)) {
-    if (!isInOccurrenceWindow(form, now)) return false;
-    if (hasSubmittedCurrentOccurrence(form, myRows, now)) return false;
+    if (!isInOccurrenceWindow(form, now, zone)) return false;
+    if (hasSubmittedCurrentOccurrence(form, myRows, now, zone)) return false;
     if (hasSubmittedForList(form, myRows)) return false;
     return true;
   }
@@ -391,12 +396,13 @@ export const shouldShowUnsubmittedTodo = (
 export const getEffectiveTodoCloseAt = (
   form,
   now = new Date(),
-  myRows = []
+  myRows = [],
+  zone = WEEKDAY_SCHEDULE_TZ
 ) => {
   if (isWeekdayScheduleEnabled(form)) {
-    const open = getOpenOccurrences(form, now);
+    const open = getOpenOccurrences(form, now, zone);
     const unsubmitted = open.filter(
-      (occ) => !hasSubmittedOccurrence(form, myRows, occ)
+      (occ) => !hasSubmittedOccurrence(form, myRows, occ, zone)
     );
     if (unsubmitted.length > 0) return unsubmitted[0].windowEnd;
     if (open.length > 0) return open[open.length - 1].windowEnd;
@@ -405,13 +411,13 @@ export const getEffectiveTodoCloseAt = (
 };
 
 /**
- * 기간·요일 기준 예상 회차 수 (힌트용, KST 달력일)
+ * 기간·요일 기준 예상 회차 수 (힌트용, 학교 달력일)
  */
-export const estimateWeekdayOccurrenceCount = (form) => {
+export const estimateWeekdayOccurrenceCount = (form, zone = WEEKDAY_SCHEDULE_TZ) => {
   if (!isWeekdayScheduleEnabled(form)) return null;
   const openAt = new Date(form.settings.openAt);
   const closeAt = new Date(form.settings.closeAt);
   if (Number.isNaN(openAt.getTime()) || Number.isNaN(closeAt.getTime()) || closeAt < openAt) return null;
   // 실제로 열리는 회차만 센다(#2632): 요일만 세면 마감 전에 열리지 못하는 날도 목표에 들어갔다.
-  return listOccurrences(form).length;
+  return listOccurrences(form, zone).length;
 };

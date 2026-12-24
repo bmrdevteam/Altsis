@@ -152,9 +152,10 @@ export const submitDocRequest = async ({ academyId, form, studentReg, user, role
  * 마지막 승인이 끝난 신청을 발급한다. 실패하면 「failed」로 두고 학교 관리자가 다시 발급할 수 있다.
  * @returns {Promise<object|null>} 발급본
  */
-export const issueApprovedRequest = async ({ academyId, request, form, studentReg, issuedBy }) => {
+export const issueApprovedRequest = async ({ academyId, request, form, studentReg, issuedBy, zone }) => {
   try {
     const issue = await issueDocument({
+      zone,
       academyId,
       form,
       studentReg,
@@ -178,9 +179,10 @@ export const issueApprovedRequest = async ({ academyId, request, form, studentRe
 
 /**
  * 현재 결재자의 승인·반려. 같은 신청을 두 사람이 동시에 누르지 못하게, 읽은 때의 결재 단계를 조건으로 바꾼다.
+ * zone은 학교 시간대(마지막 승인으로 발급할 때 발급번호의 연도).
  * @returns {Promise<{ ok: true, request: object, issue?: object|null } | { ok: false, status: number, message: string }>}
  */
-export const actOnDocRequest = async ({ academyId, request, form, studentReg, user, status, reason }) => {
+export const actOnDocRequest = async ({ academyId, request, form, studentReg, user, status, reason, zone }) => {
   if (request.status !== "pending") {
     return { ok: false, status: 409, ...sentence("requestAlreadyHandled") };
   }
@@ -216,7 +218,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
   }
   let issue = null;
   if (result.value.overallStatus === "approved") {
-    issue = await issueApprovedRequest({ academyId, request: updated, form, studentReg, issuedBy: user });
+    issue = await issueApprovedRequest({ academyId, request: updated, form, studentReg, issuedBy: user, zone });
   }
   notifyResult(academyId, updated, user, reason);
   return { ok: true, request: updated, issue };

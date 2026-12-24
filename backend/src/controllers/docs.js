@@ -26,6 +26,7 @@ import {
   loadStudentReg,
 } from "../services/docAccess.js";
 import { fail } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 
 const MAX_DIRECT = 50;
 const serverFail = (res, err) => {
@@ -209,6 +210,7 @@ export const createIssues = async (req, res) => {
     const issues = [];
     for (const studentReg of regs) {
       const issue = await issueDocument({
+        zone: await requestTimeZone(req),
         academyId,
         form,
         studentReg,
@@ -236,6 +238,7 @@ export const reissue = async (req, res) => {
     const allowed = facts.manager || (facts.teacher && issueSettings(form).direct);
     if (!allowed || !facts.studentReg) return res.status(403).send({ message: PERMISSION_DENIED });
     const next = await issueDocument({
+      zone: await requestTimeZone(req),
       academyId,
       form,
       studentReg: facts.studentReg,
