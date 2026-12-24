@@ -6,8 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   addCalendarDays,
+  estimateWeekdayOccurrenceCount,
+  getEffectiveTodoCloseAt,
+  getOpenOccurrences,
   getZonedParts,
+  isInOccurrenceWindow,
   listOccurrences,
+  resolveOccurrenceKey,
+  shouldShowUnsubmittedTodo,
   zonedLocalToUtc,
 } from "../../src/services/weekdaySchedule.js";
 
@@ -68,5 +74,39 @@ describe.each(["UTC", "Asia/Seoul", "America/New_York"])("서버 시간대 %s", 
     for (const [form, expected] of golden.occurrences) {
       expect(JSON.parse(JSON.stringify(listOccurrences(form)))).toEqual(expected);
     }
+  });
+});
+
+describe("회차를 학교 시간대로 센다", () => {
+  const NY = "America/New_York";
+  const form = (openAt, closeAt, schedule) => ({
+    settings: { requiredMode: true, allowMultipleResponses: true, openAt, closeAt, weekdaySchedule: { enabled: true, ...schedule } },
+  });
+  // 뉴욕 3월 첫 두 주(서머타임이 3월 8일에 시작): 매주 월 09:00~17:00
+  const nyForm = form("2026-03-01T05:00:00.000Z", "2026-03-15T03:59:00.000Z", { daysOfWeek: [1], startTime: "09:00", endTime: "17:00", endDayOffset: 0 });
+  const windows = (list) => list.map((occ) => [occ.key, occ.windowStart.toISOString(), occ.windowEnd.toISOString(), occ.dayOfWeek]);
+
+  test("뉴욕: 요일과 시각은 뉴욕 벽시계다(서머타임을 넘어도 09:00)", () => {
+    expect(windows(listOccurrences(nyForm, NY))).toEqual([
+      ["2026-03-02", "2026-03-02T14:00:00.000Z", "2026-03-02T22:00:00.000Z", 1],
+      ["2026-03-09", "2026-03-09T13:00:00.000Z", "2026-03-09T21:00:00.000Z", 1],
+    ]);
+    // 시간대를 주지 않으면 서울이다(예전과 같다).
+    expect(windows(listOccurrences(nyForm))).toEqual(windows(listOccurrences(nyForm, "Asia/Seoul")));
+    expect(windows(listOccurrences(nyForm))[0]).toEqual(["2026-03-02", "2026-03-02T00:00:00.000Z", "2026-03-02T08:00:00.000Z", 1]);
+  });
+
+  test("뉴욕: 열린 회차·제출 대상·마감도 같은 시간대로 본다", () => {
+    const now = new Date("2026-03-09T13:30:00.000Z"); // 뉴욕 월요일 09:30, 서울 월요일 22:30(닫힘)
+    expect(getOpenOccurrences(nyForm, now, NY).map((occ) => occ.key)).toEqual(["2026-03-09"]);
+    expect(getOpenOccurrences(nyForm, now)).toEqual([]);
+    expect(isInOccurrenceWindow(nyForm, now, NY)).toBe(true);
+    expect(resolveOccurrenceKey(nyForm, now, null, [], NY).occurrence.key).toBe("2026-03-09");
+    expect(resolveOccurrenceKey(nyForm, now, null, []).error).toBeTruthy();
+    expect(getEffectiveTodoCloseAt(nyForm, now, [], NY).toISOString()).toBe("2026-03-09T21:00:00.000Z");
+    expect(shouldShowUnsubmittedTodo(nyForm, [], now, { zone: NY })).toBe(true);
+    expect(shouldShowUnsubmittedTodo(nyForm, [], now)).toBe(false);
+    expect(estimateWeekdayOccurrenceCount(nyForm, NY)).toBe(2);
+    expect(addCalendarDays(2026, 3, 7, 2, NY)).toEqual({ year: 2026, month: 3, day: 9 });
   });
 });

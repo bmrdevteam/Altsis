@@ -1030,6 +1030,7 @@ export const findApprovalList = async (req, res) => {
       longTextHits,
       userId: req.user.userId,
       userOid: req.user._id,
+      zone: await requestTimeZone(req),
     });
     return res.status(200).send(page);
   } catch (err) {
