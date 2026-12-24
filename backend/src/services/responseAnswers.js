@@ -12,12 +12,12 @@ import { sentence } from "../messages/sentences.js";
 export const respondentFieldsOf = (form) =>
   (form.fields || []).filter((f) => f.permission === "respondent" && f.type !== "content");
 
-/** 낼 답: 보이는 칸은 받은 값, 숨은 칸은 null. answers는 화면이 보인 전체 답(다시 낼 때는 저장된 값에 받은 값을 얹은 것). */
-export const visibleAnswers = (fields, answers) => {
+/** 낼 답: 보이는 칸은 받은 값, 숨은 칸은 null. answers는 화면이 보인 전체 답(다시 낼 때는 저장된 값에 받은 값을 얹은 것). clock은 자동 값 조건의 기준(altForms.conditionClock). */
+export const visibleAnswers = (fields, answers, clock) => {
   const data = {};
   for (const field of fields) {
     const id = field._id.toString();
-    if (!isFieldVisible(field, answers)) data[id] = null;
+    if (!isFieldVisible(field, answers, clock)) data[id] = null;
     else if (id in answers) data[id] = answers[id];
   }
   return data;
@@ -55,9 +55,9 @@ export const dateRuleError = (field, rawValue, now = new Date()) => {
  * 보이는 칸의 답 검사: 문서 응답, AI 대화 필수, 필수, 날짜 제한. 첫 오류 말(응답 본문 `{ message, code, params }`) 또는 null.
  * 결재·회람 칸은 따로(validateApprovalSubmit) 본다.
  */
-export const answerError = async (form, data, { answers, academyId, user, rowId = null }) => {
+export const answerError = async (form, data, { answers, academyId, user, rowId = null, clock }) => {
   for (const field of respondentFieldsOf(form)) {
-    if (!isFieldVisible(field, answers)) continue;
+    if (!isFieldVisible(field, answers, clock)) continue;
     const value = data[field._id.toString()];
     if (field.type === "docResponse") {
       const docError = validateDocResponseField(field, value);

@@ -9,6 +9,7 @@
  *
  * 지원: Model(academyId).findById(id)[.lean()], .find({ _id: { $in } } | {})[.select()][.limit()][.lean()].
  * find는 _id $in 말고 다른 조건을 보지 않는다(limit도 자르지 않는다).
+ * Academy는 뿌리 DB 모델이라 늘 가짜다: Academy.findOne({ academyId })[.select()][.lean()] — 넣은 학원이 없으면 null(시간대 없음 = 서울).
  * 가짜로 바꾸지 않은 모델은 진짜 모듈에서 꺼낸다. models/index.js는 mongodb 연결과 서로 불러 순환하므로
  * 펼쳐 복사하지 않고 쓸 때 읽는다.
  */
@@ -35,6 +36,10 @@ const fakeModel = (name) => () => ({
   },
 });
 
+const fakeAcademy = {
+  findOne: (query = {}) => lazy((state.docs.Academy || []).find((d) => d.academyId === query.academyId) || null),
+};
+
 export const fakeModels = {
   reset() {
     state.docs = {};
@@ -47,7 +52,7 @@ export const fakeModels = {
 };
 
 export const mockModelsModule = (names) => {
-  const fakes = { __esModule: true };
+  const fakes = { __esModule: true, Academy: fakeAcademy };
   for (const name of names) fakes[name] = fakeModel(name);
   return new Proxy(fakes, {
     // eslint-disable-next-line no-undef

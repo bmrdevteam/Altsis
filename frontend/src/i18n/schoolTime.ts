@@ -208,6 +208,30 @@ export const dateOnlyKey = (date: Date | string | number, zone: string = schoolT
   return value.getTime() % DAY_MS === 0 ? dayKey(value, "UTC") : dayKey(value, zone);
 };
 
+/**
+ * 「지금 여기」의 날짜·시각. 학원이 시간대를 저장했으면 학교 시간대, 아니면 브라우저의 현지 시각이다.
+ * UTC가 아니다 — 「오늘」을 `toISOString().slice(0, 10)`으로 읽으면 한국 0~9시에 어제가 된다.
+ */
+export const nowParts = (now: Date | string | number = new Date()): ZonedParts => {
+  if (saved !== undefined) return zonedParts(now, saved);
+  const local = toDate(now);
+  return {
+    year: local.getFullYear(),
+    month: local.getMonth() + 1,
+    day: local.getDate(),
+    hour: local.getHours(),
+    minute: local.getMinutes(),
+    second: local.getSeconds(),
+    weekday: local.getDay(),
+  };
+};
+
+/** 「오늘」 「YYYY-MM-DD」. 학원이 시간대를 저장했으면 학교 시간대의 날짜, 아니면 브라우저의 현지 날짜. */
+export const todayKey = (now: Date | string | number = new Date()): string => {
+  const parts = nowParts(now);
+  return keyOf(parts.year, parts.month, parts.day);
+};
+
 const COMMON_TIME_ZONES = [
   "Asia/Seoul", "Asia/Tokyo", "Asia/Shanghai", "Asia/Singapore", "Asia/Manila", "Asia/Bangkok", "Asia/Ho_Chi_Minh",
   "Asia/Jakarta", "Asia/Kolkata", "Asia/Dubai", "Europe/London", "Europe/Paris", "Europe/Berlin", "Africa/Nairobi",

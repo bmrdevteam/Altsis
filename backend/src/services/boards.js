@@ -12,6 +12,8 @@ import {
 } from "../utils/boardSeasonScope.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
+import { DEFAULT_TIME_ZONE, dayKey } from "../utils/schoolTime.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 export {
   isSeasonScopedBoard,
@@ -174,24 +176,23 @@ export const getUserRoleInSeason = async (
     return registration?.role || null;
   }
   // 시즌을 정하지 않으면 현재 시즌의 역할을 쓴다. 아무 등록이나 고르면 지난 시즌 역할로 판정될 수 있다.
-  const registrations = await Registration(academyId)
-    .find(query)
-    .select("season role period")
-    .lean();
-  return pickCurrentRegistration(registrations)?.role || null;
+  const [registrations, timeZone] = await Promise.all([
+    Registration(academyId).find(query).select("season role period").lean(),
+    loadSchoolTimeZone(academyId),
+  ]);
+  return pickCurrentRegistration(registrations, new Date(), timeZone)?.role || null;
 };
-
-const todayKey = (now) => now.toISOString().slice(0, 10);
 
 /**
  * 현재 시즌 등록을 고른다. 기간 안의 등록이 먼저이고, 없으면 시작일이 가장 늦은 등록이다.
- * 시작일이 없으면 나중에 만든 등록(_id)이 앞선다.
+ * 시작일이 없으면 나중에 만든 등록(_id)이 앞선다. 「오늘」은 학교 시간대의 날짜다(UTC 날짜가 아니다).
  * @param {Array<{ period?: { start?: string, end?: string }, _id?: * }>} registrations
  * @param {Date} [now]
+ * @param {string} [timeZone] 학원의 시간대(services/academyTimeZone.js)
  */
-export const pickCurrentRegistration = (registrations = [], now = new Date()) => {
+export const pickCurrentRegistration = (registrations = [], now = new Date(), timeZone = DEFAULT_TIME_ZONE) => {
   if (!registrations.length) return null;
-  const today = todayKey(now);
+  const today = dayKey(now, timeZone);
   const inPeriod = (r) => {
     const start = r.period?.start || "";
     const end = r.period?.end || "";
@@ -228,20 +229,17 @@ export const buildSeasonRoleIndex = (registrations = []) => {
  * @param {string} academyId
  * @param {string} schoolId
  * @param {Object} user
+ * @param {string|Promise<string>} [timeZone] 학원의 시간대. 여러 학교를 이어 볼 때는 한 번 읽은 것을 넘긴다.
  * @returns {Promise<{ roleBySeason: Map<string, string>, registeredSeasonIds: Set<string> }>}
  */
-export const loadUserSeasonRoles = async (academyId, schoolId, user) => {
-  const registrations = await Registration(academyId)
-    .find({
-      user: user._id,
-      schoolId,
-      isActivated: true,
-    })
-    .select("season role period")
-    .lean();
+export const loadUserSeasonRoles = async (academyId, schoolId, user, timeZone = loadSchoolTimeZone(academyId)) => {
+  const [registrations, zone] = await Promise.all([
+    Registration(academyId).find({ user: user._id, schoolId, isActivated: true }).select("season role period").lean(),
+    timeZone,
+  ]);
   const index = buildSeasonRoleIndex(registrations);
   // 시즌을 정하지 않은 목록도 상세와 같은 현재 시즌 역할을 쓴다.
-  index.currentRole = pickCurrentRegistration(registrations)?.role || null;
+  index.currentRole = pickCurrentRegistration(registrations, new Date(), zone)?.role || null;
   return index;
 };
 
