@@ -24,6 +24,22 @@ const option = z
   .strict();
 
 const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+const LIMITS = { question: 200, label: 60, description: 120 };
+const squash = (value) => String(value || "").replace(/\s+/g, " ").trim();
+/**
+ * 물음·보기가 카드 한도를 넘으면 자르지 않고 줄여 다시 쓰게 하는 까닭 문장, 아니면 "".
+ * 예전에는 말없이 잘라 물음 자체가 빠진 카드가 나갔다(「…shows no students left to grade,」에서 끝남, #2754).
+ */
+export const tooLongNote = (args = {}) => {
+  const long = [];
+  if (squash(args.question).length > LIMITS.question) long.push(`question ${LIMITS.question}자`);
+  for (const item of Array.isArray(args.options) ? args.options : []) {
+    if (squash(item?.label).length > LIMITS.label) long.push(`보기 label ${LIMITS.label}자`);
+    if (squash(item?.description).length > LIMITS.description) long.push(`보기 description ${LIMITS.description}자`);
+  }
+  if (!long.length) return "";
+  return `카드를 보이지 않았습니다. 글이 한도를 넘었습니다(${[...new Set(long)].join(", ")}). 자르지 말고, 물음은 무엇을 고르는지 한 문장으로 먼저 쓰고 상황 설명은 줄여 같은 도구를 다시 부르세요.`;
+};
 
 // 후보 수 줄은 후보 사실과 같은 곳(lib/candidates.js)에 둔다. 후처리 candidate-card도 같은 줄을 쓴다.
 export { candidatePoolLine };
@@ -85,6 +101,8 @@ export default defineTool({
     // 답을 받아 부를 도구가 이번 턴에 없으면 묻지 않는다. 할 수 없는 일(백업 복원)의 날짜를 먼저 물어 되는 일처럼 보였다(#1197).
     const noTool = missingNextTool(ctx, rawArgs.nextTool);
     if (noTool) return { summary: noTool, error: noTool };
+    const long = tooLongNote(rawArgs);
+    if (long) return { summary: long, error: long };
     const question = clean(rawArgs.question, 200);
     const options = (Array.isArray(rawArgs.options) ? rawArgs.options : [])
       .map((item) => ({

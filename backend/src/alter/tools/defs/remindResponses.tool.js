@@ -12,6 +12,7 @@
 
 import { createHash } from "crypto";
 import { z } from "zod";
+import { responsesLink } from "../lib/boardPaths.js";
 import { logger } from "../../../log/logger.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
@@ -34,8 +35,6 @@ const input = z
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
-const sheetPath = (boardId, formId) =>
-  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}#활동`;
 
 const pinOf = (formId, people) => {
   const keys = people.map((person) => person._id).sort().join(",");
@@ -190,7 +189,7 @@ const remindResponses = defineTool({
     logger.info(`alter remind_responses form=${formId} sent=${sent}`);
     return {
       summary: `${formLabel(result.pair)} 미제출 ${sent}명에게 응답 요청 알림을 보냈습니다. 알림을 끈 사람은 받지 않습니다.`,
-      links: [{ kind: "page", title: `「${String(result.pair.form.title).slice(0, 30)}」 응답 보기`, path: sheetPath(idText(result.pair.board._id), formId) }],
+      links: [responsesLink(idText(result.pair.board._id), formId, result.pair.form.title)],
       refresh: "boards",
     };
   },

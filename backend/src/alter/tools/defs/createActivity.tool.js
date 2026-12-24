@@ -11,6 +11,7 @@
 
 import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
+import { activityEditPath } from "../lib/boardPaths.js";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -35,9 +36,8 @@ const input = z
   })
   .strict();
 
-/** 활동을 여는 화면 경로(학교 접두어는 링크 칩이 붙인다). */
-export const editPath = (boardId, formId) =>
-  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}&mode=edit#활동`;
+/** 활동을 여는 화면 경로(lib/boardPaths.js). */
+export const editPath = activityEditPath;
 
 const loadTargets = (ctx) => (ctx.deps?.loadActivityTargets || loadActivityTargets)(ctx);
 
