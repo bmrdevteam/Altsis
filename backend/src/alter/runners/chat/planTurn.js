@@ -20,6 +20,7 @@ import {
   planToolNames,
   plannableTools,
 } from "../../agent/agentPlan.js";
+import { turnLanguageLine } from "../../agent/turnLanguage.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
@@ -74,7 +75,7 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   const call = complete || defaultComplete(provider);
   if (!call) return null;
   const tools = plannableTools({ baseDeps, skillGate });
-  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call });
+  const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }) });
   // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).
   if (!plan) return { ...(usage ? { usage } : {}), miss: error || "SCHEMA", ...(error === "NO_STEPS" ? { prepared: { ...prepared, ctx: { ...ctx, planConflict: true } } } : {}) };

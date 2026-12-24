@@ -94,6 +94,6 @@ describe("답할 언어를 정하는 곳은 하나다", () => {
 
   test("모델에 가는 언어 줄은 한 곳에서만 만든다", () => {
     expect(using(/(This (request|question) is in English|일본어로 답하세요)/)).toEqual(["core/answerLanguage.js"]);
-    expect(using(/\bturnLanguageLine\(/)).toEqual(["agent/turnNotes/local.js", "runners/skill/run.js"]);
+    expect(using(/\bturnLanguageLine\(/)).toEqual(["agent/turnNotes/local.js", "runners/chat/planTurn.js", "runners/skill/run.js"]);
   });
 });
