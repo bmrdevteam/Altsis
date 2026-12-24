@@ -2,6 +2,7 @@
  * 턴 시작 전에 미리 읽어 두는 자료(#875). 서로 기대지 않으므로 한꺼번에 읽는다.
  * 호출자가 값을 넘기면 그 값을 쓴다(평가·테스트). 진행 문구(step)는 예전 순서대로 돌려준다.
  */
+import { say } from "../core/say.js";
 import { joinSchoolNote, loadMemoryCounts, loadMemoryNote, loadSchoolNote } from "../tools/lib/memoryNote.js";
 import { memoryStoresNote } from "../tools/lib/memoryStores.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
@@ -59,7 +60,7 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));
-  const steps = [sender.step, progress.step, turnImages.length ? `첨부 사진 ${turnImages.length}장을 보고 있습니다...` : ""].filter(
+  const steps = [sender.step, progress.step, turnImages.length ? say("think.photos", { n: turnImages.length }).text : ""].filter(
     Boolean
   );
   // 개수를 읽었으면 두 저장소를 이름·개수와 함께 늘 싣는다(비어도 0개). 못 읽었으면 예전처럼 있는 것만.
