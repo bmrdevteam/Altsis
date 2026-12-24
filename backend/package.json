@@ -15,7 +15,7 @@
     "create-owner:local": "cross-env NODE_ENV=local node scripts/createOwner.js",
     "pretest": "node scripts/syncGuideDocs.js && node scripts/syncNoticeLocales.js",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src",
-    "test": "npm run lint:deps && node --max-old-space-size=4096 ./node_modules/jest/bin/jest.js -c ./jest.config.json --detectOpenHandles --forceExit",
+    "test": "npm run lint:deps && node --max-old-space-size=4096 ./node_modules/jest/bin/jest.js -c ./jest.config.json --maxWorkers=2 --forceExit",
     "tool-schemas": "node scripts/updateToolSchemas.js",
     "alter:eval": "node src/alter/eval/cli.js",
     "eval:scripted": "node src/alter/eval/cli.js",
