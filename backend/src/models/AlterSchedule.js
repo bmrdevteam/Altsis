@@ -4,6 +4,7 @@
 
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
+import { DEFAULT_TIME_ZONE } from "../utils/schoolTime.js";
 
 const runSchema = mongoose.Schema(
   {
@@ -81,7 +82,8 @@ const alterScheduleSchema = mongoose.Schema(
     runDay: { type: String, default: "" },
     runCount: { type: Number, default: 0 },
     consecutiveErrors: { type: Number, default: 0 },
-    timezone: { type: String, default: "Asia/Seoul" },
+    // 루틴마다 자기 시간대를 저장한다. 새 루틴은 서비스가 학원 시간대를 넣고(alterScheduleService), 이 기본값은 칸이 빈 옛 문서용이다.
+    timezone: { type: String, default: DEFAULT_TIME_ZONE },
     enabled: { type: Boolean, default: true },
     nextRunAt: Date,
     lastRunAt: Date,
