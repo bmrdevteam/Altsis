@@ -1,9 +1,10 @@
 import { sentence, sentenceError } from "../messages/sentences.js";
+import { DEFAULT_TIME_ZONE, wallPartsToUtc, zonedParts } from "../utils/schoolTime.js";
 /**
  * AltForm 「요일마다」 회차 창 헬퍼 (Asia/Seoul)
  */
 
-export const WEEKDAY_SCHEDULE_TZ = "Asia/Seoul";
+export const WEEKDAY_SCHEDULE_TZ = DEFAULT_TIME_ZONE;
 
 export const MAX_END_DAY_OFFSET = 14;
 
@@ -22,45 +23,17 @@ export const parseHhMm = (timeStr) => {
 };
 
 /**
+ * 그 순간의 그 시간대 날짜·시각. 셈은 utils/schoolTime.js가 한다(여기는 옛 이름과 모양만 지킨다).
  * @param {Date} date
  * @returns {{ year: number, month: number, day: number, dayOfWeek: number, hour: number, minute: number }}
  */
 export const getZonedParts = (date, timeZone = WEEKDAY_SCHEDULE_TZ) => {
-  const d = date instanceof Date ? date : new Date(date);
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const parts = Object.fromEntries(
-    fmt.formatToParts(d).map((p) => [p.type, p.value])
-  );
-  const weekdayMap = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  };
-  return {
-    year: Number(parts.year),
-    month: Number(parts.month),
-    day: Number(parts.day),
-    dayOfWeek: weekdayMap[parts.weekday],
-    hour: Number(parts.hour),
-    minute: Number(parts.minute),
-  };
+  const { year, month, day, weekday, hour, minute } = zonedParts(date, timeZone);
+  return { year, month, day, dayOfWeek: weekday, hour, minute };
 };
 
 /**
- * KST 벽시계 → UTC Date (해당 로컬 시각의 절대 시점)
+ * 벽시계 → UTC Date (해당 로컬 시각의 절대 시점). 셈은 utils/schoolTime.js가 한다.
  * @param {number} year
  * @param {number} month 1-12
  * @param {number} day
@@ -68,28 +41,8 @@ export const getZonedParts = (date, timeZone = WEEKDAY_SCHEDULE_TZ) => {
  * @param {number} minutes
  * @returns {Date}
  */
-export const zonedLocalToUtc = (
-  year,
-  month,
-  day,
-  hours,
-  minutes,
-  timeZone = WEEKDAY_SCHEDULE_TZ
-) => {
-  const utcGuess = Date.UTC(year, month - 1, day, hours, minutes, 0, 0);
-  const parts = getZonedParts(new Date(utcGuess), timeZone);
-  const asLocalMs = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    0,
-    0
-  );
-  const wantedMs = Date.UTC(year, month - 1, day, hours, minutes, 0, 0);
-  return new Date(utcGuess + (wantedMs - asLocalMs));
-};
+export const zonedLocalToUtc = (year, month, day, hours, minutes, timeZone = WEEKDAY_SCHEDULE_TZ) =>
+  wallPartsToUtc({ year, month, day, hour: hours, minute: minutes }, timeZone);
 
 /**
  * @param {unknown} raw
