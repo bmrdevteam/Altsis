@@ -71,7 +71,7 @@ describe("manage_course time: 수업 시간 바꾸기", () => {
     const plan = await manageCourse.propose(ctx(), { course: "과학", action: "time", periods: ["화 2교시", "월 3교시"] });
     expect(plan.summary).toBe("「과학 탐구」의 수업 시간을 월 1교시 → 월 3교시, 화 2교시로 바꿉니다(수강생 0명). 강의실·정원 등 다른 수업 정보는 그대로입니다.");
     expect(plan.input).toEqual({ course: course._id, action: "time", periods: ["월3", "화2"] });
-    expect(plan.card.fields[0]).toEqual({ label: "수업 시간", value: "월 3교시, 화 2교시", before: "월 1교시" });
+    expect(plan.card.fields).toEqual([{ label: "수업", value: "과학 탐구" }, { label: "수업 시간", value: "월 3교시, 화 2교시", before: "월 1교시" }]);
 
     const calls = [];
     const syllabusControllers = { updateV2: async (req, res) => (calls.push(req.body), res.status(200).send({ syllabus: {} })) };
