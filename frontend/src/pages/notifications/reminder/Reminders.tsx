@@ -1,5 +1,7 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatShortDateTime } from "i18n/format";
+import { screenParts } from "i18n/schoolTime";
+import { monthDay, reminderInstant, todayInputValue } from "utils/notificationFormat";
 import { useEffect, useState } from "react";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -33,13 +35,13 @@ function formatTimeUntil(date: Date | string): string {
 }
 
 function dateTimeText(d: Date): string {
-  return `${d.getMonth() + 1}/${d.getDate()} ${formatEventTime(d)}`;
+  return `${monthDay(d)} ${formatEventTime(d)}`;
 }
 
 function formatEventTime(date: Date | string): string {
-  const d = new Date(date);
-  const hour = d.getHours();
-  const minute = String(d.getMinutes()).padStart(2, "0");
+  const parts = screenParts(date);
+  const hour = parts.hour;
+  const minute = String(parts.minute).padStart(2, "0");
   const time = `${hour % 12 || 12}:${minute}`;
   return hour < 12 ? i18n.t("pages:notifications.timeAm", { time }) : i18n.t("pages:notifications.timePm", { time });
 }
@@ -156,7 +158,7 @@ const Reminders = () => {
     }
 
     setIsCreatingReminder(true);
-    const at = new Date(`${reminderDate}T${reminderTime}:00`);
+    const at = reminderInstant(reminderDate, reminderTime);
     try {
       await ReminderAPI.CReminder({
         data: {
@@ -180,13 +182,7 @@ const Reminders = () => {
     }
   };
 
-  const todayStr = (() => {
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}-${String(today.getDate()).padStart(2, "0")}`;
-  })();
+  const todayStr = todayInputValue();
 
   return (
     <div className={style.container}>
@@ -283,7 +279,7 @@ const Reminders = () => {
                   )}
                   <div className={style.itemTime}>
                     {showDone
-                      ? new Date(data.reminderTime).toLocaleString(intlLocale(), { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
+                      ? formatShortDateTime(data.reminderTime)
                       : formatTimeUntil(data.reminderTime)}
                   </div>
                 </div>
