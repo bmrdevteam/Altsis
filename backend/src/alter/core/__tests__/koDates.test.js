@@ -121,6 +121,19 @@ describe("해 없는 M/D에 요일 붙이기", () => {
     expect(addMissingWeekdays("출석 3/4, 1/2학기, 점수 9/10", FRI).text).toBe("출석 3/4, 1/2학기, 점수 9/10");
   });
 
+  test("앞뒤가 세는 말이면 날짜로 읽지 않는다 — 두 수가 날짜처럼 보여도(「답 12/12」는 12월 12일이 아니다 #2754)", () => {
+    for (const text of ["답 12/12", "제출 12/15", "응답: 12/14", "출석 12/13 확인", "12/15건 처리", "12/14장 인쇄", "answered 12/12", "Responses: 12/15", "12/15 submitted", "12/14 students done"]) {
+      expect(addMissingWeekdays(text, FRI).text).toBe(text);
+    }
+    // 날짜는 그대로 요일이 붙는다: 앞말이 세는 말이 아니거나, 세는 말이어도 뒤에 날짜 말이 온다
+    expect(addMissingWeekdays("다음 회의 12/16", FRI).text).toBe("다음 회의 12/16(수)");
+    expect(addMissingWeekdays("제출 12/15까지", FRI).text).toBe("제출 12/15(화)까지");
+    expect(addMissingWeekdays("제출 12/15 17:00", FRI).text).toBe("제출 12/15(화) 17:00");
+    expect(addMissingWeekdays("submitted by 12/15", FRI).text).toBe("submitted by 12/15(화)");
+    // 해·월·일을 적은 날짜는 앞말과 상관없다
+    expect(addMissingWeekdays("제출 12월 15일", FRI).text).toBe("제출 12월 15일(화)");
+  });
+
   test("날짜 글의 M/D는 분수·먼 날짜로 두지 않는다(2026-12-11 4차 측정: 회의록 1/30·1/10만 요일 빠짐)", () => {
     const minutes = "회의 12/9(수)\n졸업식 1/30 10:00 강당\n앨범 1/10까지 확정\n다음 회의 12/16";
     expect(addMissingWeekdays(minutes, FRI).text).toBe(
