@@ -79,11 +79,18 @@ for (const [at, compact, backup] of read("utils", "zonedStamp.golden.json").stam
   same([compactStamp(new Date(at)), backupStamp(Date.parse(at))], [compact, backup], `파일 이름 시각 ${at}`);
 }
 
+// 제출일 검색은 Intl이 적는 글에 기대고 그 글은 Node의 ICU 판마다 다르다 — 얼린 값 대신 서울을 상수로 쓰던 옛 식을 돌려 견준다.
+const OLD_SUBMITTED_LABEL = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" });
+const oldKeywordMatch = (submittedAt, keyword) => {
+  const date = new Date(submittedAt);
+  const kw = keyword.trim().toLowerCase();
+  return date.toISOString().toLowerCase().includes(kw) || OLD_SUBMITTED_LABEL.format(date).toLowerCase().includes(kw);
+};
 const approval = read("utils", "sheetApprovalDates.golden.json");
 const approvalFields = [{ _id: "d1", label: "날", type: "date" }, { _id: "t1", label: "글", type: "text" }];
 for (const [index, item] of approval.rows.entries()) {
   const row = { _submittedAt: item.asDate ? new Date(item.submittedAt) : item.submittedAt, data: { d1: item.cell } };
-  same(approval.keywords.map((kw) => rowMatchesKeyword({ ...row, data: {} }, kw, [])), item.keyword, `제출일 검색 ${index}`);
+  same(approval.keywords.map((kw) => rowMatchesKeyword({ ...row, data: {} }, kw, [])), approval.keywords.map((kw) => oldKeywordMatch(item.submittedAt, kw)), `제출일 검색 ${index}`);
   same(item.ranges.map((range) => rowMatchesFieldFilters(row, {}, { [SUBMITTED_AT_FILTER_KEY]: range }, approvalFields)), item.submitted, `제출일 필터 ${index}`);
   same(item.cellRanges.map((range) => rowMatchesFieldFilters(row, {}, { d1: range }, approvalFields)), item.cells, `날짜 칸 필터 ${index}`);
 }
