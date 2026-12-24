@@ -86,7 +86,9 @@ const KEEP_NAMES_EN =
 
 // 되묻는 카드(askUser)의 물음과 보기도 답의 일부다. 줄에 「reply」만 있을 때 카드만 한국어로 나갔다
 // (2026-12-25 햇살중 실측: 영어 부탁에 「…정말 지울까요?」 / 「네, 지웁니다」, #2754 시험 376).
-const ASK_CARD_EN = " A question card you show the user is part of the reply: write its question, option labels and descriptions in English too.";
+// 계획 카드(agent/agentPlan.js)의 할 일·자리·단계 글도 같다(영어 부탁에 「시험용 보드 하나 삭제」, 시험 386).
+const ASK_CARD_EN =
+  " A question card or plan card you show the user is part of the reply: write its question, option labels, descriptions and plan text in English too.";
 
 /**
  * 모델에 넘기는 언어 한 줄. 한국어 답·한국어 문서면 빈 문자열(프롬프트가 한국어라 줄이 필요 없다).

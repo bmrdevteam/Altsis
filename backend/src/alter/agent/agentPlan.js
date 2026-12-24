@@ -162,16 +162,17 @@ export const planNeedsCard = (plan, tools) => {
 
 /**
  * 계획 호출 한 번. complete(req) → { text, usage }.
+ * languageNote: 이번 턴의 언어 한 줄(영어 턴에만 있다, agent/turnLanguage.js). 한국어 턴의 계획 프롬프트는 그대로다.
  * @returns {Promise<{ plan: object|null, usage: object|null, error: string|null }>}
  */
-export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS }) => {
+export const makePlan = async ({ message, history, pageContext, tools, complete, timeoutMs = PLAN_TIMEOUT_MS, languageNote = "" }) => {
   let timer;
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve({ timedOut: true }), timeoutMs);
   });
   try {
     const out = await Promise.race([
-      complete({ system: planSystem(planCatalog(tools)), messages: [{ role: "user", content: routerInput({ message, history, pageContext }) }] }),
+      complete({ system: `${planSystem(planCatalog(tools))}${languageNote ? `\n\n${languageNote}` : ""}`, messages: [{ role: "user", content: routerInput({ message, history, pageContext }) }] }),
       timeout,
     ]);
     if (out?.timedOut) return { plan: null, usage: null, error: "TIMEOUT" };
