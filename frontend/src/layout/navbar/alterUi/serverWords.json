@@ -1,5 +1,5 @@
 {
-  "_note": "서버·저장 값의 한국어 고정 이름 → alter 사전 키. 이름은 견주는 값이라 바꾸지 않는다(confirmLabels.ts·stepView.ts·setupWords.ts).",
+  "_note": "서버·저장 값의 한국어 고정 이름 → alter 사전 키. 이름은 견주는 값이라 바꾸지 않는다(confirmLabels.ts·stepView.ts·setupWords.ts). setupCount 밖의 묶음은 backend/src/alter/core/panelWords.js에서 만든다(npm run sync-sayings) — 손으로 고치지 않는다.",
   "confirmLabel": {
     "강의실": "classroom",
     "건너뜀": "skipped",
