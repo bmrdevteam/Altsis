@@ -19,10 +19,8 @@ import {
   weekdayOf,
   zonedParts,
 } from "../../src/utils/schoolTime.js";
-import {
-  zonedParts as alterZonedParts,
-  zonedWallTimeToUtc as alterWallToUtc,
-} from "../../src/alter/core/time.js";
+import * as core from "../../src/alter/core/time.js";
+import * as viaUtils from "../../src/utils/schoolTime.js";
 // jest 안에서는 프로세스 시간대를 바꿀 수 없다. 여기는 지금 시간대 하나로 돌고, 시간대마다 따로 띄운 확인은 serverZoneGolden.test.js(tests/tz/checkSeoulGolden.mjs)가 한다.
 import { SERVER_ZONES } from "../services/_serverZones.js";
 
@@ -158,14 +156,28 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", () => {
     expect(dateOnlyKey(new Date("2026-12-23T20:00:00.000Z"))).toBe("2026-12-24");
   });
 
-  test("alter/core/time.js와 같은 결과다(서머타임 경계만 다르다)", () => {
-    const zones = ["Asia/Seoul", "UTC", NY, BERLIN, "Asia/Kolkata"];
-    for (const zone of zones) {
-      for (let hour = 0; hour < 24 * 400; hour += 7) {
-        const at = new Date(Date.UTC(2026, 0, 1, hour, 17, 41));
-        expect(zonedParts(at, zone)).toEqual(alterZonedParts(at, zone));
-      }
+  test("셈은 한 벌이다: utils/schoolTime.js는 alter/core/time.js의 같은 함수를 다시 내보낸다", () => {
+    for (const name of ["zonedParts", "dayKey", "wallPartsToUtc", "wallToUtc", "wallClock", "fromWallClock", "addDays", "weekdayOf", "startOfDayUtc", "endOfDayUtc", "dateOnlyKey", "offsetMinutes", "isTimeZone"]) {
+      expect(viaUtils[name]).toBe(core[name]);
     }
+    expect(core.zonedWallTimeToUtc({ year: 2026, month: 3, day: 8, hour: 2, minute: 30, timeZone: NY })).toEqual(wallPartsToUtc({ year: 2026, month: 3, day: 8, hour: 2, minute: 30 }, NY));
+  });
+
+  // Alter가 따로 갖고 있던 옛 셈(합치기 전 alter/core/time.js의 zonedWallTimeToUtc). 무엇이 달라졌는지 남겨 둔다.
+  const oldAlterWallToUtc = ({ year, month, day, hour, minute, timeZone }) => {
+    const offsetAt = (ms) => {
+      const p = zonedParts(new Date(ms), timeZone);
+      return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms;
+    };
+    const guess = Date.UTC(year, month - 1, day, hour, minute, 0);
+    const offset = offsetAt(guess);
+    const utc = guess - offset;
+    const again = offsetAt(utc);
+    return new Date(again !== offset ? guess - again : utc);
+  };
+
+  test("합치기 전 Alter의 셈과 같다 — 서머타임 경계 세 자리만 다르다(서울은 모두 같다)", () => {
+    const zones = ["Asia/Seoul", "UTC", NY, BERLIN, "Asia/Kolkata"];
     const edges = { [NY]: ["2026-3-8", "2026-11-1"], [BERLIN]: ["2026-3-29", "2026-10-25"] };
     const differing = [];
     for (const zone of zones) {
@@ -174,8 +186,8 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", () => {
           const wall = { year: 2026, month: 1, day, hour, minute: 30 };
           const date = new Date(Date.UTC(2026, 0, day));
           const key = `${date.getUTCFullYear()}-${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
-          const mine = wallPartsToUtc(wall, zone).toISOString();
-          const theirs = alterWallToUtc({ ...wall, timeZone: zone }).toISOString();
+          const mine = core.zonedWallTimeToUtc({ ...wall, timeZone: zone }).toISOString();
+          const theirs = oldAlterWallToUtc({ ...wall, timeZone: zone }).toISOString();
           if ((edges[zone] || []).includes(key)) {
             if (mine !== theirs) differing.push(`${zone} ${key} ${hour}:30 ${theirs} → ${mine}`);
           } else {
@@ -185,6 +197,7 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", () => {
       }
     }
     // 다른 자리는 없는 시각(한 시간 앞이나 뒤가 아니라 다음 유효 시각)과 UTC 동쪽의 겹치는 시각(뒤쪽이 아니라 앞쪽) 둘뿐이다.
+    // 서울 밖 시간대로 저장된 개인 루틴(AlterSchedule.timezone)의 「매일 02:30」이 이 날에만 이렇게 달라진다.
     expect(differing).toEqual([
       `${NY} 2026-3-8 2:30 2026-03-08T06:30:00.000Z → 2026-03-08T07:00:00.000Z`,
       `${BERLIN} 2026-3-29 2:30 2026-03-29T01:30:00.000Z → 2026-03-29T01:00:00.000Z`,

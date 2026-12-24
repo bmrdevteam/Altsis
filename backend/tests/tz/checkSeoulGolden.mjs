@@ -166,4 +166,38 @@ same([st.endOfDayUtc("2026-03-08", "America/New_York") - st.startOfDayUtc("2026-
 same([st.dateOnlyKey(new Date("2026-12-24T00:00:00.000Z"), "America/New_York"), st.dateOnlyKey(new Date("2026-12-24T00:00:00.001Z"), "America/New_York"), st.dateOnlyKey(new Date("2026-12-23T20:00:00.000Z"))], ["2026-12-24", "2026-12-23", "2026-12-24"], "Date에 담긴 날짜");
 same([st.offsetMinutes(new Date("2026-07-01T00:00:00Z")), st.offsetMinutes(new Date("2026-01-15T14:00:00Z"), "America/New_York"), st.offsetMinutes(new Date("2026-07-15T13:00:00Z"), "America/New_York")], [540, -300, -240], "오프셋");
 
+// Alter의 날짜·시각 함수(도구의 벽시계 읽기·쓰기, 날짜 말 풀이, 루틴 셈): 학교 시간대를 넣기 전에 뜬 서울 골든과 같다.
+// 시간대를 넘기지 않은 호출은 서울이다 — 시간대를 저장하지 않은 학원의 Alter가 한 글자·한 시각도 달라지지 않는 근거.
+const alterModules = {
+  wallTime: await import("../../src/alter/tools/lib/wallTime.js"),
+  koDates: await import("../../src/alter/core/koDates.js"),
+  enDates: await import("../../src/alter/core/enDates.js"),
+  givenYears: await import("../../src/alter/core/givenYears.js"),
+  weekendFacts: await import("../../src/alter/core/weekendFacts.js"),
+  time: await import("../../src/alter/core/time.js"),
+};
+const revive = (value) => {
+  if (!value || typeof value !== "object") return value;
+  if (value.$d) return new Date(value.$d === "Invalid" ? NaN : value.$d);
+  if (value.$u) return undefined;
+  return Array.isArray(value) ? value.map(revive) : Object.fromEntries(Object.entries(value).map(([key, one]) => [key, revive(one)]));
+};
+const freeze = (value) =>
+  JSON.parse(
+    JSON.stringify(value === undefined ? { $u: 1 } : value, function mark(key, one) {
+      if (this[key] instanceof Date) return { $d: iso(this[key]) };
+      return one === undefined ? { $u: 1 } : one;
+    })
+  );
+const alterGolden = JSON.parse(fs.readFileSync(path.join(here, "__fixtures__", "alterSeoul.golden.json"), "utf8"));
+for (const [index, { m, fn, args, out }] of alterGolden.cases.entries()) {
+  let got;
+  try {
+    got = alterModules[m][fn](...revive(args));
+  } catch (err) {
+    got = { $throw: String(err.message) };
+  }
+  same(freeze(got), out, `Alter ${m}.${fn} #${index} ${JSON.stringify(args).slice(0, 120)}`);
+}
+
 console.log(`ok ${compared} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`);
