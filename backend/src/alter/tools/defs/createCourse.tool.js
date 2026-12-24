@@ -12,7 +12,7 @@
  *  - 강의계획서 양식의 필수 칸: 비어 있으면 카드를 만들지 않고 칸 이름을 돌려준다(화면도 필수 칸이 비면 저장하지 않는다).
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, say, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -168,7 +168,7 @@ const syllabusCard = (changes) =>
     ? {
         title: "강의계획서",
         fields: changes.slice(0, CARD_ENTRY_MAX).map((one) => ({ label: one.name, value: one.choice ? one.shown : one.value })),
-        note: `${changes.length > CARD_ENTRY_MAX ? `이 밖에 ${changes.length - CARD_ENTRY_MAX}칸. ` : ""}개설 뒤 수업 「수정」에서 고칠 수 있습니다.`,
+        note: sayJoin([changes.length > CARD_ENTRY_MAX ? say("say.note.moreCells", { n: changes.length - CARD_ENTRY_MAX }).text : "", say("say.note.editableAfterOpen").text].filter(Boolean), " "),
       }
     : null;
 
@@ -216,9 +216,9 @@ const plan = async (ctx, data) => {
   const busy = teacherClashes(courses, teachers, matched.blocks);
   const fromRequest = saved.changes.filter((one) => statedIds.has(one.id));
   const notes = [
-    sameName.length ? `이번 학기에 같은 이름의 수업이 이미 ${sameName.length}개 있습니다(새로 하나 더 만듭니다).` : "",
-    busy.length ? `담당 교사가 같은 시간에 맡은 수업: ${busy.slice(0, 3).join(", ")}.` : "",
-    fromRequest.length ? `요청 글에서 고른 강의계획서 칸: ${fromRequest.map((one) => `${one.name} ${one.shown}`).join(", ")}.` : "",
+    sameName.length ? say("say.note.sameNameCourses", { n: sameName.length }).text : "",
+    busy.length ? say("say.note.teacherBusy", { list: busy.slice(0, 3).join(", ") }).text : "",
+    fromRequest.length ? say("say.note.syllabusFromRequest", { list: fromRequest.map((one) => `${one.name} ${one.shown}`).join(", ") }).text : "",
     peersNote(sameChoicePeers(courses, fields, info, matched.blocks)),
   ].filter(Boolean);
   const entries = saved.changes.map((one) => ({ field: one.id, value: one.choice ? one.shown : one.value }));
@@ -251,7 +251,7 @@ const plan = async (ctx, data) => {
           { label: "수강정원", value: limitText(data.limit) },
           { label: "담당 교사", value: teacherText },
         ],
-        note: ["승인 전으로 개설됩니다. 담당 교사가 모두 승인해야 수강신청·초대가 열립니다.", ...notes].join(" "),
+        note: sayJoin([say("say.note.opensUnconfirmed").text, ...notes], " "),
       },
       syllabusCard(saved.changes),
     ].filter(Boolean),
