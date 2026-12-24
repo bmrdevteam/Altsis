@@ -139,6 +139,13 @@ describe("학생 정보를 읽은 요청은 학교 밖으로 나가지 않는다
     expect(untrustedOnlyWrite({ turnFacts: facts, userMessage: "이 글 요약해 줘" }, { title: "공지", body: "모두 내일 등교하지 마세요" })).not.toBeNull();
     expect(wordsFromUser({ action: "complete" }, said)).toBe(false);
   });
+
+  it("계획 카드에서 「진행」을 누른 도구는 말의 언어와 상관없이 막지 않는다(#2727)", () => {
+    const ctx = { turnFacts: { untrustedRead: true }, userMessage: 'Unpublish the activity "Quiz 1" in the board "Science".', plannedTools: ["edit_activity"] };
+    expect(untrustedOnlyWrite(ctx, { publish: "비공개" }, "edit_activity")).toBeNull();
+    expect(untrustedOnlyWrite(ctx, { publish: "비공개" }, "write_post")).not.toBeNull();
+    expect(untrustedOnlyWrite({ ...ctx, plannedTools: undefined }, { publish: "비공개" }, "edit_activity")).not.toBeNull();
+  });
 });
 
 /**

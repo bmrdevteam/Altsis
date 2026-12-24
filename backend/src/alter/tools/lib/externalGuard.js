@@ -102,8 +102,12 @@ export const wordsFromUser = (input, said, schema = null) => {
  * @param {object|null} [tool] 부른 쓰기 도구. 있으면 입력의 보기 값을 그 스키마로 가린다.
  */
 export const untrustedOnlyWrite = (ctx, input = null, tool = null) => {
+  const toolName = typeof tool === "string" ? tool : tool?.name || ""; // 부른 쓰기 도구(객체, 이름도 받음). #2730과 같은 인자
   const facts = ctx?.turnFacts;
   if (facts?.untrustedRead !== true && facts?.externalRead !== true) return null;
+  // 사용자가 계획 카드에서 이 도구가 든 계획에 「진행」을 눌렀으면 시킨 사람은 사용자다. 말의 언어와 상관없다(#2727: 영어 「Unpublish」가
+  // 바꾸라는 말 목록에 없어 막혔다. 목록은 #2145 #2637 #2679 #2680에서도 같은 자리가 막혔다).
+  if (toolName && Array.isArray(ctx?.plannedTools) && ctx.plannedTools.includes(toolName)) return null;
   if (asksToAct(ctx.taskRequest) || asksToAct(ctx.userMessage)) return null;
   // 쓰기에 넣은 글(대상 이름·덧붙일 문장)이 모두 사용자의 이번 말에 있으면 남의 글이 시킨 쓰기가 아니다.
   // 바꾸라는 말 목록이 「허용해」(#2637)·「덧붙여」(#2680)·「완료로 표시해」(#2679)를 놓칠 때마다 막혔다.
