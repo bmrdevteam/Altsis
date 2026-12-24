@@ -15,11 +15,12 @@ import { activityBody, activityCardTable } from "../lib/activitySpec.js";
 import { createCard, editCard } from "../lib/boardSettings.js";
 import { activityEditSummary } from "../lib/activityEdit.js";
 import { gradingSummary } from "../lib/gradingPlan.js";
-import { sayParts } from "../../core/say.js";
+import { sayParts, wordIfEmpty } from "../../core/say.js";
 import { SETTINGS, CALENDAR_CATEGORIES } from "../lib/settingsCatalog.js";
 import { settingChangeSaid, settingNameKey, settingResultSaid, settingValueSay } from "../lib/settingSay.js";
 import { clashLine, NO_CLASH, similarLine } from "../lib/timeClash.js";
 import { withBatchClashes } from "../lib/batchClash.js";
+import { batchSummary } from "../lib/batchCard.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
 import { UNCHECKED_TEXT, UNCONFIRMED_TEXT } from "../lib/verifySaved.js";
 import { RECHECK_OK_TEXT } from "../writeRecheck.js";
@@ -371,5 +372,21 @@ describe("설정 바꾸기 카드: 설정 이름·값·대상이 종류와 값�
     expect(note.startsWith("이번 학기 모든 학생에게 적용됩니다. 학생이 스스로 수강신청하게 하는 설정이라")).toBe(true);
     expect(saidOf(note)?.more).toBeUndefined();
     expect(saidOf(note).parts.map((part) => part.key)).toEqual(expect.arrayContaining(["say.note.permScopeStudents", "say.note.enrollSelf"]));
+  });
+});
+
+describe("2부: 묶음 카드의 합친 요약과 빈 값 낱말", () => {
+  test("합친 요약: 글자는 전과 같고 항목 요약의 종류를 조각으로 잇는다(모르는 항목이 있으면 more)", () => {
+    const one = say("say.summary.formArchive", { title: "가" }).text;
+    const text = batchSummary([{ summary: one }, { summary: "종류가 없는 요약" }]);
+    expect(text).toBe(`2가지를 함께 저장합니다.\n1. ${one}\n2. 종류가 없는 요약`);
+    expect(saidOf(text)).toEqual({ parts: [{ key: "say.summary.batch", params: { n: 2 } }, { key: "say.summary.formArchive", params: { title: "가" } }], more: true });
+    expect(saidOf(batchSummary([{ summary: one }])).more).toBeUndefined();
+  });
+
+  test("sayParts는 0·false 조각을 건너뛰고, 빈 값은 낱말 열쇠로 싣는다", () => {
+    const text = sayParts("기간 비어 있음 ~ 2027-01-30.", [0, false, ["say.note.seasonPeriod", wordIfEmpty({ start: "", end: "2027-01-30" }, "say.word.blank")]]);
+    expect(saidOf(text)).toEqual({ parts: [{ key: "say.note.seasonPeriod", params: { startSay: "say.word.blank", end: "2027-01-30" } }] });
+    expect(say("say.note.seasonPeriod", saidOf(text).parts[0].params).text).toBe(text);
   });
 });

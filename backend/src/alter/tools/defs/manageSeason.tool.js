@@ -35,11 +35,11 @@ import {
   seasonLabel,
   seasonYearText,
 } from "../lib/seasonSetup.js";
+import { sayParts, wordIfEmpty } from "../../core/say.js";
 import { listText, planSeasonList } from "../lib/seasonLists.js";
 import { pickTarget, targetError } from "../lib/targets.js";
 
-const ITEM_MAX = 60;
-const LIST_MAX = 100;
+const [ITEM_MAX, LIST_MAX] = [60, 100];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const evaluationFields = {
@@ -112,24 +112,24 @@ const planCreate = async (ctx, data, seasons) => {
   if (data.start && data.end && data.start > data.end) return { error: `시작 날짜가 끝 날짜보다 늦습니다(시작 ${data.start}, 끝 ${data.end}).` };
   const period = data.start || data.end ? { ...(data.start ? { start: data.start } : {}), ...(data.end ? { end: data.end } : {}) } : undefined;
   const body = { school: schoolId, year, term, ...(period ? { period } : {}) };
-  const periodLine = period ? ` 기간 ${period.start || "비어 있음"} ~ ${period.end || "비어 있음"}.` : " 기간은 비워 둡니다.";
+  const periodLine = period ? ` 기간 ${period.start || "비어 있음"} ~ ${period.end || "비어 있음"}.` : " 기간은 비워 둡니다."; // said: 다른 언어 화면용 조각(글자는 그대로)
+  const said = [guessed && ["say.note.seasonNameGuessed", { after: seasonLabel(guessed.after) }], period ? ["say.note.seasonPeriod", wordIfEmpty({ start: period.start, end: period.end }, "say.word.blank")] : ["say.note.seasonPeriodBlank"]];
   const pin = `new:${schoolId}:${seasons.length}`;
   if (!data.copyFrom) {
-    return { create: true, body, pin, summary: `${quoteWith(label, "을/를")} 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 교과목·강의실·학기 양식·등록은 비어 있습니다.` };
+    return { create: true, body, pin, summary: sayParts(`${quoteWith(label, "을/를")} 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 교과목·강의실·학기 양식·등록은 비어 있습니다.`, [["say.summary.seasonCreateEmpty", { label }], ...said, ["say.note.seasonStartsEmpty"]]) };
   }
   const source = pickSeason(seasons, data.copyFrom, idText(ctx.season?._id || ctx.seasonId || ""));
   if (source.error) return targetError(ctx, source);
   const from = source.row;
   const { registrations = [] } = await loadSeasonRoster(ctx, from._id);
-  const teachers = registrations.filter((row) => row.role === "teacher").length;
-  const students = registrations.filter((row) => row.role === "student").length;
+  const [teachers, students] = ["teacher", "student"].map((role) => registrations.filter((row) => row.role === role).length);
   const subjects = Array.isArray(from.subjects?.data) ? from.subjects.data.length : 0;
   const rooms = Array.isArray(from.classrooms) ? from.classrooms.length : 0;
   return {
     create: true,
     body: { ...body, copyFrom: idText(from) },
     pin: `${pin}:${stamp(from)}`,
-    summary: `${quoteWith(label, "을/를")} 새로 만들고 ${seasonLabel(from)}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 복사하는 것: 교과목 ${subjects}개, 강의실 ${rooms}개, 학기 양식·평가 항목·권한, 등록 ${registrations.length}명(교사 ${teachers}명, 학생 ${students}명, 학년·반 그대로). 수업·반복 일정은 복사하지 않습니다.`,
+    summary: sayParts(`${quoteWith(label, "을/를")} 새로 만들고 ${seasonLabel(from)}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).${nameNote}${periodLine} 복사하는 것: 교과목 ${subjects}개, 강의실 ${rooms}개, 학기 양식·평가 항목·권한, 등록 ${registrations.length}명(교사 ${teachers}명, 학생 ${students}명, 학년·반 그대로). 수업·반복 일정은 복사하지 않습니다.`, [["say.summary.seasonCreateCopy", { label, from: seasonLabel(from) }], ...said, ["say.note.seasonCopies", { subjects, rooms, n: registrations.length, teachers, students }]]),
   };
 };
 
@@ -276,7 +276,7 @@ const plan = async (ctx, data) => {
   return {
     season,
     body: { start, end },
-    summary: `${label} 기간을 정합니다: ${start} ~ ${end}(지금 ${season.period?.start || "비어 있음"} ~ ${season.period?.end || "비어 있음"}).`,
+    summary: sayParts(`${label} 기간을 정합니다: ${start} ~ ${end}(지금 ${season.period?.start || "비어 있음"} ~ ${season.period?.end || "비어 있음"}).`, [["say.summary.seasonPeriodSet", { season: label, start, end, ...wordIfEmpty({ was: season.period?.start, wasEnd: season.period?.end }, "say.word.blank") }]]),
   };
 };
 
