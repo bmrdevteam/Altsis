@@ -6,6 +6,7 @@
  * staff board such as 고등 교사팀. Title lookup uses only that set.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { AltForm, Board, Syllabus, User } from "../../../models/index.js";
 import { canViewAllRows } from "../../../services/altForms.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
@@ -220,7 +221,7 @@ const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
   const missing = rows.reduce((sum, row) => sum + (row.missingCount || 0), 0);
   return {
-    summary: rows.length ? `제출 ${submitted}명 · 미제출 ${missing}명` : "양식 없음",
+    summary: rows.length ? readLine(`제출 ${submitted}명 · 미제출 ${missing}명`, "read.submission", { submitted, missing }) : "양식 없음",
     forms: rows,
     ...withMustSay([...rows.slice(0, 2).flatMap(submissionCounts), ...dueFacts(rows)]),
   };

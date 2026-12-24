@@ -1217,7 +1217,12 @@
       "repickForSyllabus": "Picking again to edit the syllabus on screen",
       "repickForSyllabusField": "Picking again to edit the syllabus field on screen",
       "readingClassRecordsFirst": "Reading past class records first",
-      "adminFormNoResponses": "Admin forms don't take responses"
+      "adminFormNoResponses": "Admin forms don't take responses",
+      "googleEventsNone": "No Google Calendar events",
+      "formNone": "No form",
+      "activityNotFound": "Couldn't find the activity",
+      "imageMade": "Created the image",
+      "teacherTodosNone": "Nothing for you to do"
     },
     "working": "Working…",
     "koreanOnly": "This step is available in Korean only."
@@ -1721,7 +1726,12 @@
       "whoMore": "More than {{total}} people match. Who is it?",
       "whoOf": "{{total}} people match “{{query}}”. Who is it?",
       "whoMoreOf": "More than {{total}} people match “{{query}}”. Who is it?"
-    }
+    },
+    "googleEvents": "Google Calendar events: {{n}}",
+    "googleEventsMore": "Google Calendar events: {{n}} (there are more; narrow the period and look again)",
+    "submission": "Submitted: {{submitted}} · Not submitted: {{missing}}",
+    "activitiesRead": "Read: {{list}}",
+    "seasonSetup": "{{season}}: setup status"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

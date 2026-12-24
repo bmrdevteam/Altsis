@@ -114,4 +114,10 @@ export const READ_SAYINGS = {
   "think.progressNoPlan": "「{{title}}」 진도 확인: 계획서 없음, 최근 활동·글 {{found}}개, 수업 기록 {{records}}건",
   "think.senderNone": "학생 평가 상태 · {{name}}: 내 수업 명단에 없음",
   "think.redo": "{{title}} 다시 하는 중…",
+  // 읽기 도구의 결과 한 줄(둘째 묶음)
+  "read.googleEvents": "구글 캘린더 일정 {{n}}건",
+  "read.googleEventsMore": "구글 캘린더 일정 {{n}}건(더 있음, 기간을 줄여 다시 보세요)",
+  "read.submission": "제출 {{submitted}}명 · 미제출 {{missing}}명",
+  "read.activitiesRead": "{{list}} 읽음",
+  "read.seasonSetup": "{{season}} 준비 상태",
 };

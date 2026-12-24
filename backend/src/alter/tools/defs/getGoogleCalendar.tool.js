@@ -5,6 +5,7 @@
  * - 초대받은 일정의 글은 다른 사람이 쓴 것이므로 untrustedOutput이다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { listGoogleCalendarEvents } from "../../../services/alterGoogleCalendar.js";
@@ -64,7 +65,7 @@ export default defineTool({
         limit: EVENT_LIMIT,
       });
       const items = (events || []).filter((event) => event?.status !== "cancelled").map(projectGoogleEvent);
-      const label = items.length ? `구글 캘린더 일정 ${items.length}건${more ? "(더 있음, 기간을 줄여 다시 보세요)" : ""}` : "구글 캘린더 일정 없음";
+      const label = items.length ? readLine(`구글 캘린더 일정 ${items.length}건${more ? "(더 있음, 기간을 줄여 다시 보세요)" : ""}`, more ? "read.googleEventsMore" : "read.googleEvents", { n: items.length }) : "구글 캘린더 일정 없음";
       return { summary: label, count: items.length, more: more || undefined, events: items };
     } catch (err) {
       if (String(err?.code || "").startsWith("GOOGLE_")) return stop(err.message);

@@ -3,6 +3,7 @@
  * 빠진 것(gaps)을 코드가 셈해 낸다. 「다음 학기 준비 다 됐어?」「교과목 몇 개 들어가 있어?」에 쓴다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { canManageSeason, canManageSeasons } from "../../policy/seasonAccess.js";
 import { defineTool } from "../defineTool.js";
@@ -60,7 +61,7 @@ export default defineTool({
     const gapLine = setup.gaps.length ? `빠진 것 ${setup.gaps.length}가지: ${setup.gaps.join(" ")}` : "빠진 것 없음.";
     const { gapFacts, ...shown } = setup;
     return {
-      summary: `${setup.season.label} 준비 상태. ${gapLine} ${storedLine}`,
+      summary: readLine(`${setup.season.label} 준비 상태. ${gapLine} ${storedLine}`, "read.seasonSetup", { season: setup.season.label }),
       ...shown,
       seasons: stored,
       ...withMustSay(gapFacts),

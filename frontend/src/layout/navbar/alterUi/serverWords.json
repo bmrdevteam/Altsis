@@ -200,7 +200,12 @@
     "화면의 계획서를 고치려고 다시 고르는 중": "repickForSyllabus",
     "화면의 계획서 칸을 고치려고 다시 고르는 중": "repickForSyllabusField",
     "지난 수업 기록을 먼저 읽는 중": "readingClassRecordsFirst",
-    "관리자 양식은 응답을 받지 않음": "adminFormNoResponses"
+    "관리자 양식은 응답을 받지 않음": "adminFormNoResponses",
+    "구글 캘린더 일정 없음": "googleEventsNone",
+    "양식 없음": "formNone",
+    "활동 못 찾음": "activityNotFound",
+    "이미지를 만들었습니다": "imageMade",
+    "선생님이 할 일 없음": "teacherTodosNone"
   },
   "setupCount": [
     { "prefix": "항목 ", "suffix": "", "key": "itemCount" },
