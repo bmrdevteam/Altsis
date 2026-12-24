@@ -56,6 +56,7 @@ All authenticated frontend routes are prefixed with `/:academyId/:schoolId`. The
 - **Services**: Complex business logic lives in `backend/src/services/` and is reused across controllers.
 - **Middleware**: `auth.js` (session auth), `board.js` (board membership), `chat.js` (chat access), `requestTracker.js` (analytics).
 - **Sessions**: Redis-backed via connect-redis (24h TTL). Auth uses Passport.js with custom + Google OAuth strategies.
+- **Alter 화면 글(한 곳)**: 확인 카드·저장 결과·조회 줄의 문장은 `backend/src/alter/core/saying*.js` 표의 한 줄(`"열쇠": { ko, en }`, 영어가 수로 갈리면 `enOne`도)로 더하고 도구에서 `say("열쇠", 값)`으로 쓴다. 서버가 글자 그대로 보내는 고정 이름(카드 이름표·제목·단계 글)은 `core/panelWords.js`에 한 줄 더한다. 그다음 `cd backend && npm run sync-sayings`로 화면 파일(`alter.json`의 `say`·`read`·`think`·`confirm.label`·`confirm.title`·`stepLine.summary`·`stepLine.message`·`setup.name`·`askWord`, `alterUi/serverWords.json`)을 다시 만들어 함께 커밋한다 — 이 갈래들은 손으로 고치지 않는다(어긋나면 `tools/__tests__/sayingDictionary.test.js`가 떨어진다). 표의 ko는 Alter가 읽는 글이기도 하므로 이미 있는 ko를 고치면 골든·평가가 본다.
 
 ### Real-time
 Socket.IO for chat, notifications, and live updates. Server-side setup in `backend/src/utils/webSocket.js`.
