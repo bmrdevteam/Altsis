@@ -84,6 +84,10 @@ export const answerLanguage = ({ message = "", names = [], screenLocale = null, 
 const KEEP_NAMES_EN =
   " Keep names that come from Altsis data (classes, rooms, boards, forms, people) and any text the user put in quotation marks exactly as written, in Korean; do not translate them. Add an English gloss in parentheses only if it helps.";
 
+// 되묻는 카드(askUser)의 물음과 보기도 답의 일부다. 줄에 「reply」만 있을 때 카드만 한국어로 나갔다
+// (2026-12-25 햇살중 실측: 영어 부탁에 「…정말 지울까요?」 / 「네, 지웁니다」, #2754 시험 376).
+const ASK_CARD_EN = " A question card you show the user is part of the reply: write its question, option labels and descriptions in English too.";
+
 /**
  * 모델에 넘기는 언어 한 줄. 한국어 답·한국어 문서면 빈 문자열(프롬프트가 한국어라 줄이 필요 없다).
  * @param {{ reply: "ko"|"en"|"ja", doc?: "ko"|"en" }} languages reply: 답의 언어, doc: 문서·초안의 언어(없으면 답과 같음)
@@ -92,8 +96,8 @@ export const languageLine = ({ reply, doc } = {}) => {
   if (reply === "ja") return "이번 질문은 일본어입니다. 일본어로 답하세요. Altsis 자료의 이름과 사용자가 따옴표로 준 글은 번역하지 않고 그대로 둡니다.";
   if (reply === "en") {
     return doc === "ko"
-      ? `This request is in English. Write your reply in English, and write the document or draft in Korean as asked.${KEEP_NAMES_EN}`
-      : `This request is in English. Write your reply and any document or draft in English.${KEEP_NAMES_EN}`;
+      ? `This request is in English. Write your reply in English, and write the document or draft in Korean as asked.${ASK_CARD_EN}${KEEP_NAMES_EN}`
+      : `This request is in English. Write your reply and any document or draft in English.${ASK_CARD_EN}${KEEP_NAMES_EN}`;
   }
   return doc === "en" ? "이번 요청은 결과물을 영어로 원합니다. 문서·초안 본문은 영어로 쓰고, 대화 답은 한국어로 씁니다." : "";
 };
