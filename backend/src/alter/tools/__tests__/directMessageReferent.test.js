@@ -2,6 +2,7 @@
  * 앞 답을 가리키는 전송("그 학생들한테 보내 줘")과 여러 명 받는 사람 나누기.
  * 2026-12-11 하루 평가: 빈칸 학생 3명을 답한 뒤 "그 학생들한테 메시지 보내 줘"가 네 번 모두 거절됨.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import sendDirectMessage, {
   askedToSend,
   AUTHOR_NOTE_MESSAGE,

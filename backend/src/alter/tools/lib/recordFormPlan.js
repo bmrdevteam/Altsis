@@ -12,6 +12,7 @@ import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFo
 import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
 import { ARCHIVE_MANAGER_LEVELS, ARCHIVE_STUDENT_LEVELS, ARCHIVE_TEACHER_LEVELS, archiveTeacherAccess } from "../../../utils/archiveAccessLevels.js";
 import { say } from "../../core/say.js";
+import * as said from "./recordFormSay.js";
 
 export const NAME_MAX = 40;
 export const OPTIONS_MAX = 30;
@@ -180,7 +181,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: [...items, item],
       expectLabel: name,
-      summary: `새 기록 항목 ${quoteWith(name, "을/를")} 만듭니다(${DATA_TEXT[item.dataType]}, ${fieldsText(item.fields)}; ${accessText(item)}).${open}${closed}`,
+      summary: said.addItemSaid(`새 기록 항목 ${quoteWith(name, "을/를")} 만듭니다(${DATA_TEXT[item.dataType]}, ${fieldsText(item.fields)}; ${accessText(item)}).${open}${closed}`, item, open, closed),
     };
   }
 
@@ -196,7 +197,7 @@ export const plan = async (ctx, data) => {
       ...base,
       restore: gone.label,
       expectLabel: gone.label,
-      summary: `휴지통의 기록 항목 ${quoteWith(gone.label, "을/를")} 다시 목록으로 복원합니다(${DATA_TEXT[gone.dataType]}, 칸 ${gone.fields.length}개). 이 항목에 남아 있던 학생 기록 ${records}명분이 다시 보입니다.`,
+      summary: said.restoreSaid(`휴지통의 기록 항목 ${quoteWith(gone.label, "을/를")} 다시 목록으로 복원합니다(${DATA_TEXT[gone.dataType]}, 칸 ${gone.fields.length}개). 이 항목에 남아 있던 학생 기록 ${records}명분이 다시 보입니다.`, gone, records),
     };
   }
 
@@ -218,13 +219,11 @@ export const plan = async (ctx, data) => {
       purge: target.label,
       ...(inList ? { next: items.filter((row) => row.label !== target.label) } : {}),
       records,
-      summary: `기록 항목 ${quoteWith(target.label, "을/를")} ${where} 완전히 지웁니다. ${gone} 되돌릴 수 없습니다.`,
+      summary: said.purgeSaid(`기록 항목 ${quoteWith(target.label, "을/를")} ${where} 완전히 지웁니다. ${gone} 되돌릴 수 없습니다.`, target, inList, records),
       card: {
         danger: true,
         fields: [
-          { label: "기록 항목", value: `${target.label}(${DATA_TEXT[target.dataType]}, 칸 ${target.fields.length}개)` },
-          { label: "지금 있는 곳", value: inList ? "기록 목록" : "휴지통" },
-          { label: "함께 지워지는 기록", value: `학생 ${records}명` },
+          ...said.purgeFields(target, inList, records, `${target.label}(${DATA_TEXT[target.dataType]}, 칸 ${target.fields.length}개)`),
         ],
         note: say("say.note.recordsPurged").text,
       },
@@ -245,7 +244,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: items.filter((row) => row.label !== current.label),
       expectGone: current.label,
-      summary: `기록 항목 ${quoteWith(current.label, "을/를")} 휴지통으로 옮깁니다. 이 항목에 기록이 있는 학생 ${records}명의 기록은 지워지지 않지만, 휴지통에 있는 동안 기록 화면에 보이지 않습니다. 복원하면 다시 보이고, 그동안 같은 이름으로 새 항목을 만들 수 없습니다.`,
+      summary: said.archiveSaid(`기록 항목 ${quoteWith(current.label, "을/를")} 휴지통으로 옮깁니다. 이 항목에 기록이 있는 학생 ${records}명의 기록은 지워지지 않지만, 휴지통에 있는 동안 기록 화면에 보이지 않습니다. 복원하면 다시 보이고, 그동안 같은 이름으로 새 항목을 만들 수 없습니다.`, current, records),
     };
   }
 
@@ -267,7 +266,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: replace({ ...current, label: name }),
       expectLabel: name,
-      summary: `기록 항목 「${current.label}」의 이름을 ${quoteWith(name, "으로/로")} 바꿉니다. 이 항목에는 아직 학생 기록이 없습니다. 옛 이름은 휴지통에 남아 다시 쓸 수 없습니다.`,
+      summary: said.renameSaid(`기록 항목 「${current.label}」의 이름을 ${quoteWith(name, "으로/로")} 바꿉니다. 이 항목에는 아직 학생 기록이 없습니다. 옛 이름은 휴지통에 남아 다시 쓸 수 없습니다.`, current, name),
     };
   }
 
@@ -287,24 +286,24 @@ export const plan = async (ctx, data) => {
       return { error: "바꿀 권한(teacherAccess·studentAccess·managerAccess)을 넣어 다시 부르세요.", code: "INVALID_INPUT" };
     }
     if (!changes.length) return { same: true, summary: `${quoteWith(current.label, "은/는")} 이미 그 권한입니다(${accessText(current)}). 카드를 만들지 않았습니다.` };
-    const notes = [];
+    const [notes, sawNotes] = [[], {}];
     if (current.authStudent === "undefined" && nextItem.authStudent !== "undefined") {
       const records = await countRecords(ctx, schoolId, current.label);
-      notes.push(`이 학교 학생에게 자기 기록으로 이 항목이 보이게 됩니다(지금 기록이 있는 학생 ${records}명).`);
+      notes.push(`이 학교 학생에게 자기 기록으로 이 항목이 보이게 됩니다(지금 기록이 있는 학생 ${records}명).`), (sawNotes.willSee = records);
     }
     const teacherNow = archiveTeacherAccess(current);
     const teacherNext = archiveTeacherAccess(nextItem);
     if (teacherNext.scope === "all" && (teacherNow.scope !== "all" || (teacherNext.canEdit && !teacherNow.canEdit))) {
-      notes.push(`그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 ${teacherNext.canEdit ? "보고 고칠" : "볼"} 수 있게 됩니다.`);
+      notes.push(`그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 ${teacherNext.canEdit ? "보고 고칠" : "볼"} 수 있게 됩니다.`), (sawNotes.allTeachers = teacherNext.canEdit ? "edit" : "view");
     }
     const widened = notes.length || (current.authManager === "undefined" && nextItem.authManager !== "undefined");
     const pii = isPiiArchiveLabel(current.label) || current.fields.some((field) => isPiiArchiveLabel(field.label));
-    if (widened && pii) notes.push("주소·연락처 같은 개인정보 칸이 있는 항목입니다.");
+    if (widened && pii) notes.push("주소·연락처 같은 개인정보 칸이 있는 항목입니다."), (sawNotes.pii = true);
     return {
       ...base,
       next: replace(nextItem),
       expectLabel: current.label,
-      summary: `기록 항목 「${current.label}」의 권한을 바꿉니다: ${changes.join(", ")}.${notes.length ? ` ${notes.join(" ")}` : ""}`,
+      summary: said.accessSaid(`기록 항목 「${current.label}」의 권한을 바꿉니다: ${changes.join(", ")}.${notes.length ? ` ${notes.join(" ")}` : ""}`, current, nextItem, sawNotes),
     };
   }
 
@@ -320,7 +319,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: replace({ ...current, fields: [...current.fields, ...added] }),
       expectLabel: current.label,
-      summary: `기록 항목 「${current.label}」에 칸 ${added.length}개를 더합니다: ${fieldsText(added)}. 기존 칸과 학생 기록은 그대로입니다.`,
+      summary: said.addFieldsSaid(`기록 항목 「${current.label}」에 칸 ${added.length}개를 더합니다: ${fieldsText(added)}. 기존 칸과 학생 기록은 그대로입니다.`, current, added),
     };
   }
 
@@ -362,7 +361,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: replace({ ...current, fields: current.fields.map((field) => (field.label === old.label ? nextField : field)) }),
       expectLabel: current.label,
-      summary: `기록 항목 「${current.label}」의 칸 ${withParticle(old.label, "을/를")} 바꿉니다: ${parts.join(", ")}.${kept}`,
+      summary: said.changeFieldSaid(`기록 항목 「${current.label}」의 칸 ${withParticle(old.label, "을/를")} 바꿉니다: ${parts.join(", ")}.${kept}`, current, old, nextField, !renamed && records > 0 ? records : 0),
     };
   }
 
@@ -383,7 +382,7 @@ export const plan = async (ctx, data) => {
       ...base,
       next: replace({ ...current, fields: current.fields.filter((field) => !picked.includes(field.label)) }),
       expectLabel: current.label,
-      summary: `기록 항목 「${current.label}」에서 칸 ${picked.length}개를 뺍니다: ${picked.join(", ")}. 이 칸에 들어 있던 학생 기록 값 ${records}개는 지워지지 않지만 보이지 않게 되고, 같은 이름으로 칸을 다시 만들면 다시 보입니다.`,
+      summary: said.removeFieldsSaid(`기록 항목 「${current.label}」에서 칸 ${picked.length}개를 뺍니다: ${picked.join(", ")}. 이 칸에 들어 있던 학생 기록 값 ${records}개는 지워지지 않지만 보이지 않게 되고, 같은 이름으로 칸을 다시 만들면 다시 보입니다.`, current, picked, records),
     };
   }
 

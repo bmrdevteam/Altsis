@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { Types } from "mongoose";
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
@@ -37,6 +38,7 @@ const ctx = (theForm, extra = {}) => ({
 describe("활동에 내 응답 내기 (#1362)", () => {
   test("지금 연 활동의 단답 칸 하나에 낼 답을 카드에 보인다", async () => {
     const out = await submitFormResponse.propose(ctx(form()), { answers: [{ answer: "파랑0829" }] });
+    expectCardSaid(out, "submit_form_response");
     expect(out.error).toBeUndefined();
     expect(out.summary).toContain("「보드 관리 검증」 보드의 활동 「[Muse 시험] 12월16일 08시 응답점검」");
     expect(out.summary).toContain("1. 좋아하는 색: 파랑0829");

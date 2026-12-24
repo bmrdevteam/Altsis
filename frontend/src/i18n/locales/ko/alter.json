@@ -1230,13 +1230,27 @@
   "say": {
     "title": {
       "batchTool": "{{title}} {{n}}건",
-      "batch": "변경 {{n}}건"
+      "batch": "변경 {{n}}건",
+      "permException": {
+        "syllabus": "수업 개설 권한 예외",
+        "enrollment": "수강신청 권한 예외",
+        "evaluation": "평가 권한 예외"
+      },
+      "memoryRemove": {
+        "personal": "개인 기억 지우기",
+        "school": "학교 맥락 지우기"
+      },
+      "memoryEdit": {
+        "personal": "개인 기억 고치기",
+        "school": "학교 맥락 고치기"
+      }
     },
     "label": {
       "reminderN": "리마인더 {{n}}",
       "teacherDefault": "교사 기본값",
       "studentDefault": "학생 기본값",
-      "questionN": "문항 {{n}}"
+      "questionN": "문항 {{n}}",
+      "studentRow": "{{name}} {{n}}번째 줄"
     },
     "value": {
       "schoolEvent": "학교 일정",
@@ -1271,7 +1285,24 @@
       "items": "{{n}}개",
       "activityOnBoard": "「{{title}}」({{board}})",
       "atChange": "{{at}} → {{to}}",
-      "reminderEdit": "리마인더 고치기(새로 만들지 않음)"
+      "reminderEdit": "리마인더 고치기(새로 만들지 않음)",
+      "peopleChange": "{{n}}명 → {{to}}명",
+      "peopleOne": "{{n}}명",
+      "peopleMany": "{{n}}명",
+      "recordItem": "{{name}}({{data}}, 칸 {{n}}개)",
+      "students": "학생 {{n}}명",
+      "studentsOne": "학생 {{n}}명",
+      "studentsMany": "학생 {{n}}명",
+      "peopleNamed": "{{n}}명: {{names}}",
+      "peopleMovedRest": "{{n}}명(나머지 {{rest}}명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)",
+      "defaultCloses": "열림 → 닫힘(대상 밖 {{role}} {{n}}명이 닫힘)",
+      "skippedNoException": "{{n}}명: {{names}}(예외 없음)",
+      "skippedSameException": "{{n}}명: {{names}}(이미 같은 예외)",
+      "storeLabel": {
+        "personal": "개인 기억(나만 봄)",
+        "school": "학교 맥락(이 학교 사용자 모두의 Alter가 참고)"
+      },
+      "itemsWithResponses": "{{n}}개(응답 {{responses}}건)"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1449,7 +1480,64 @@
       "librarySkillsRelinked": "새로 고른 스킬에는 바로 연결되고, 뺀 스킬에서는 연결이 빠집니다.",
       "libraryEdit": "Alter 라이브러리의 학교 공식 항목을 고칩니다.",
       "reminderTwin": "같은 내용의 리마인더가 이미 있습니다({{at}}). 그 시각을 바꾸려면 카드를 취소하고 \"그 리마인더 시각을 바꿔 줘\"라고 말해 주세요.",
-      "reminderTwins": "같은 내용의 리마인더가 이미 {{n}}개 있습니다({{at}} 등). 그 시각을 바꾸려면 카드를 취소하고 \"그 리마인더 시각을 바꿔 줘\"라고 말해 주세요."
+      "reminderTwins": "같은 내용의 리마인더가 이미 {{n}}개 있습니다({{at}} 등). 그 시각을 바꾸려면 카드를 취소하고 \"그 리마인더 시각을 바꿔 줘\"라고 말해 주세요.",
+      "alreadyEnrolled": "이미 수강 중: {{names}}.",
+      "inviteEffects": "학생에게 수업 초대 알림이 가고, 수업 보드가 있으면 보드 구성원으로도 들어갑니다. 이 수업만 바뀌고 학기 수강신청 권한은 그대로입니다. 이미 듣는 수업과 시간이 겹치면 그 학생은 넣지 않습니다.",
+      "samePeers": "같은 시간에 강의계획서 고르는 칸 값이 같은 수업이 있어 학생 시간이 겹칠 수 있습니다: {{list}}.",
+      "boardInviteNotifies": "넣은 사람에게 보드 초대 알림이 갑니다.",
+      "boardInviteOff": "이 보드는 초대 알림이 꺼져 있어 알림은 가지 않습니다.",
+      "boardRemoveKeeps": "글쓴이 권한도 함께 빠지고, 이미 낸 응답은 남습니다.",
+      "boardWriterStays": "구성원이면 응답자로 남습니다.",
+      "alreadyInSkipped": "{{names}}은(는) 이미 있어 건너뜁니다.",
+      "first80": "사람이 많아 앞 80명만 담았습니다.",
+      "duplicateKeepsOut": "응답·댓글은 옮기지 않습니다. 나만 관리자입니다.",
+      "duplicateGroups": "구성원은 원본처럼 {{groups}} 전체이고, 따로 넣은 사람 명단은 옮기지 않습니다.",
+      "duplicateOnlyMe": "따로 넣은 구성원 명단은 옮기지 않아 아직 나만 있습니다.",
+      "boardStartsPrivate": "구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).",
+      "courseBoardCreated": "「{{board}}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 {{n}}명은 응답자).",
+      "draftOnlyMe": "공개 전에는 나만 봅니다.",
+      "publishVisible": "공개하면 보드 구성원에게 보이고 응답을 받습니다(보드 알림 설정에 따라 알림).",
+      "recordStudentSees": "「{{item}}」은(는) 학생도 보는 기록입니다.",
+      "recordNewRow": "학생마다 새 줄 하나",
+      "recordRowEdited": "번호 적힌 줄은 있는 줄을 고침",
+      "recordStudentSeesOwn": "이 학교 학생에게 자기 기록으로 보입니다.",
+      "recordAccessClosed": "권한은 아직 아무에게도 열지 않았습니다.",
+      "recordsGoToo": "이 항목에 기록이 있는 학생 {{n}}명의 기록이 함께 지워집니다.",
+      "noRecordsIn": "이 항목에 값이 든 학생 기록은 없습니다.",
+      "cannotUndo": "되돌릴 수 없습니다.",
+      "recordStudentsWillSee": "이 학교 학생에게 자기 기록으로 이 항목이 보이게 됩니다(지금 기록이 있는 학생 {{n}}명).",
+      "recordAllTeachersEdit": "그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 보고 고칠 수 있게 됩니다.",
+      "recordAllTeachersView": "그 학기에 교사로 등록된 선생님 모두가 이 학교 학생 전부의 이 항목을 볼 수 있게 됩니다.",
+      "recordHasPii": "주소·연락처 같은 개인정보 칸이 있는 항목입니다.",
+      "recordFieldsKept": "기존 칸과 학생 기록은 그대로입니다.",
+      "fieldValuesKept": "이 칸에 이미 들어 있는 값 {{n}}개는 그대로 남습니다.",
+      "defaultsClose": "{{roles}} 기본값을 닫힘으로 바꿔 대상 밖 {{n}}명은 닫힙니다.",
+      "skippedCount": "건너뜀 {{n}}명.",
+      "exceptionFirst": "예외는 학기 기본값보다 앞섭니다. 기본값을 나중에 바꿔도 예외로 지정한 사람은 그대로입니다.",
+      "exceptionKeptOpen": "대상 밖인데 이미 예외로 허용된 {{n}}명({{names}})은 그대로 열려 있습니다.",
+      "exceptionWhere": "학교 관리 > 「학기」 탭 > 학기 > 「권한」 탭에서도 볼 수 있습니다.",
+      "seasonFormLocked": "이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.",
+      "evalItemsAfter": "바꾼 뒤 항목 {{n}}개: {{list}}.",
+      "evalItemsLock": "평가 입력이 시작되면 다시 바꿀 수 없습니다.",
+      "alreadyThereSkipped": "이미 있는 {{n}}개는 건너뜁니다.",
+      "seasonListKept": {
+        "classroom": "있던 강의실 {{n}}개는 그대로입니다.",
+        "subject": "있던 교과목 {{n}}개는 그대로입니다."
+      },
+      "seasonListUsed": {
+        "classroom": "이 강의실을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 강의실 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음).",
+        "subject": "이 교과목을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 교과목 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음)."
+      },
+      "postRetitleAlso": "제목도 「{{before}}」 → 「{{after}}」(으)로 바꿉니다.",
+      "postAudienceAll": "공개하면 보드 구성원 전체가 볼 수 있습니다.",
+      "postAudienceNamed": "공개하면 지정한 {{n}}명이 볼 수 있습니다.",
+      "postAlertsOn": "이 보드는 새 글 알림이 켜져 있어 볼 수 있는 사람에게 알림이 갑니다.",
+      "postAlertsOff": "이 보드는 새 글 알림이 꺼져 있어 알림은 가지 않습니다.",
+      "postAlertsMaybe": "보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.",
+      "postGuessedLatest": "제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다.",
+      "postUnpublishEffects": "나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.",
+      "postMoveKeeps": "댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.",
+      "visibilityKept": "공개 상태는 그대로입니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1487,7 +1575,74 @@
       "registrationsAdd": "{{season}}에 {{role}} {{n}}명을 등록합니다: {{list}}.",
       "seasonCreateEmpty": "「{{label}}」을(를) 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).",
       "seasonCreateCopy": "「{{label}}」을(를) 새로 만들고 {{from}}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).",
-      "seasonPeriodSet": "{{season}} 기간을 정합니다: {{start}} ~ {{end}}(지금 {{was}} ~ {{wasEnd}})."
+      "seasonPeriodSet": "{{season}} 기간을 정합니다: {{start}} ~ {{end}}(지금 {{was}} ~ {{wasEnd}}).",
+      "courseInvite": "「{{course}}」에 {{names}} 학생을 수강생으로 초대합니다(지금 {{n}}명 → {{to}}명, 정원 {{limit}}).",
+      "courseLimit": "「{{course}}」의 수강정원을 {{before}} → {{after}}(으)로 바꿉니다(지금 수강생 {{n}}명). 이 카드는 수강정원만 바꿉니다.",
+      "courseClassroom": "「{{course}}」의 강의실을 {{before}} → {{after}}(으)로 바꿉니다.",
+      "courseRename": "「{{course}}」 수업 이름을 「{{title}}」(으)로 바꿉니다(수강생 {{n}}명의 수강 신청에도 새 이름이 들어감).",
+      "courseSubject": "「{{course}}」의 교과목을 {{before}} → {{after}}(으)로 바꿉니다. 수업 이름은 그대로입니다.",
+      "courseDelete": "「{{course}}」 수업을 지웁니다(수강생 0명). 지운 수업은 되돌릴 수 없습니다.",
+      "courseTime": "「{{course}}」의 수업 시간을 {{before}} → {{after}}(으)로 바꿉니다(수강생 0명). 이 카드는 수업 시간만 바꿉니다.",
+      "boardAddMembers": "「{{board}}」 보드에 {{n}}명을 구성원으로 넣습니다: {{names}}.",
+      "boardRemoveMembers": "「{{board}}」 보드에서 {{n}}명을 뺍니다: {{names}}.",
+      "boardAddWriters": "「{{board}}」 보드에서 {{n}}명에게 글쓴이 권한(활동 만들기·관리)을 줍니다: {{names}}.",
+      "boardRemoveWriters": "「{{board}}」 보드에서 {{n}}명의 글쓴이 권한을 거둡니다: {{names}}.",
+      "boardDuplicate": "「{{board}}」 보드를 「{{name}}」(으)로 복제합니다.",
+      "boardCreate": "「{{name}}」을(를) 새 보드로 만듭니다({{scope}}, 보기 {{view}}).",
+      "activityCreateDraft": "「{{board}}」 보드에 {{kind}} 「{{title}}」을(를) 비공개로 만듭니다.",
+      "activityCreatePublic": "「{{board}}」 보드에 {{kind}} 「{{title}}」을(를) 만들고 바로 공개합니다.",
+      "activityPin": "「{{title}}」({{board}}) 활동을 내 활동 목록 맨 위에 고정합니다(나에게만 보이는 순서).",
+      "activityUnpin": "「{{title}}」({{board}}) 활동을 내 활동 목록 고정에서 풉니다(나에게만 보이는 순서).",
+      "recordAppend": "학생 기록 「{{item}}」에 {{n}}명 한 줄씩 덧붙임({{labels}}): {{who}}.",
+      "recordSave": "학생 기록 「{{item}}」 {{labels}} 칸에 {{n}}명 저장: {{who}}.",
+      "recordRowsEdit": "학생 기록 「{{item}}」의 있는 줄을 고침(새 줄 아님): {{rows}}.",
+      "recordRowsRemove": "학생 기록 「{{item}}」에서 {{n}}명의 {{rows}}줄을 지웁니다.",
+      "recordCellsClear": "학생 기록 「{{item}}」에서 {{n}}명의 칸 값을 지웁니다.",
+      "recordItemCreate": "새 기록 항목 「{{name}}」을(를) 만듭니다({{data}}).",
+      "recordItemRestore": "휴지통의 기록 항목 「{{name}}」을(를) 다시 목록으로 복원합니다({{data}}, 칸 {{n}}개). 이 항목에 남아 있던 학생 기록 {{records}}명분이 다시 보입니다.",
+      "recordItemPurgeListed": "기록 항목 「{{name}}」을(를) 목록에 있는 항목이라 휴지통으로 옮긴 뒤 곧바로 완전히 지웁니다.",
+      "recordItemPurgeTrashed": "기록 항목 「{{name}}」을(를) 휴지통에서 완전히 지웁니다.",
+      "recordItemArchive": "기록 항목 「{{name}}」을(를) 휴지통으로 옮깁니다. 이 항목에 기록이 있는 학생 {{n}}명의 기록은 지워지지 않지만, 휴지통에 있는 동안 기록 화면에 보이지 않습니다. 복원하면 다시 보이고, 그동안 같은 이름으로 새 항목을 만들 수 없습니다.",
+      "recordItemRename": "기록 항목 「{{item}}」의 이름을 「{{name}}」(으)로 바꿉니다. 이 항목에는 아직 학생 기록이 없습니다. 옛 이름은 휴지통에 남아 다시 쓸 수 없습니다.",
+      "recordAccessChange": "기록 항목 「{{item}}」의 권한을 바꿉니다:",
+      "recordFieldsAdd": "기록 항목 「{{item}}」에 칸 {{n}}개를 더합니다:",
+      "recordFieldChange": "기록 항목 「{{item}}」의 칸 {{field}}을(를) 바꿉니다:",
+      "recordFieldsRemove": "기록 항목 「{{item}}」에서 칸 {{n}}개를 뺍니다: {{names}}. 이 칸에 들어 있던 학생 기록 값 {{records}}개는 지워지지 않지만 보이지 않게 되고, 같은 이름으로 칸을 다시 만들면 다시 보입니다.",
+      "permException": {
+        "allow": "{{season}} {{perm}} 권한: {{n}}명({{names}})을 예외로 허용합니다.",
+        "block": "{{season}} {{perm}} 권한: {{n}}명({{names}})을 예외로 막습니다.",
+        "remove": "{{season}} {{perm}} 권한: {{n}}명({{names}})의 예외를 지웁니다."
+      },
+      "memoryRemove": "{{store}}의 「{{content}}」을(를) 지웁니다(되돌릴 수 없음).",
+      "memoryEdit": "{{store}}의 「{{content}}」을(를) 「{{next}}」(으)로 고칩니다.",
+      "memorySave": "「{{content}}」을(를) Alter {{store}}에 저장합니다.",
+      "seasonForm": {
+        "timetable": "{{season}} 시간표 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}}).",
+        "syllabus": "{{season}} 강의계획서 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}})."
+      },
+      "seasonEvalItems": "{{season}} 평가 항목을 바꿉니다.",
+      "seasonListAdd": {
+        "classroom": "{{season}} 강의실에 {{n}}개({{list}})를 더합니다.",
+        "subject": "{{season}} 교과목에 {{n}}개({{list}})를 더합니다."
+      },
+      "seasonListRemove": {
+        "classroom": "{{season}} 강의실에서 {{n}}개({{list}})를 지웁니다. 남는 강의실 {{left}}개.",
+        "subject": "{{season}} 교과목에서 {{n}}개({{list}})를 지웁니다. 남는 교과목 {{left}}개."
+      },
+      "seasonListRename": {
+        "classroom": "{{season}} 강의실 이름을 바꿉니다: {{list}}.",
+        "subject": "{{season}} 교과목 이름을 바꿉니다: {{list}}."
+      },
+      "googleEventAdd": "구글 캘린더({{account}})에 「{{title}}」 ({{when}}) 일정을 추가합니다.",
+      "googleEventAddPlain": "구글 캘린더에 「{{title}}」 ({{when}}) 일정을 추가합니다.",
+      "postPublish": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 공개합니다.",
+      "postAlreadyPublic": "「{{board}}」 보드의 「{{title}}」은(는) 이미 공개된 글이라 공개 상태는 그대로 둡니다.",
+      "postAlreadyDraft": "「{{board}}」 보드의 「{{title}}」은(는) 이미 비공개 초안이라 그대로 둡니다.",
+      "postUnpublish": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 비공개로 바꿉니다.",
+      "postMoveDraft": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 「{{to}}」 보드로 옮깁니다.",
+      "postMovePublic": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 「{{to}}」 보드로 옮깁니다.",
+      "postEditDraft": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 고칩니다:",
+      "postEditPublic": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 고칩니다:"
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1592,7 +1747,73 @@
         "student": "학생",
         "teacher": "교사"
       },
-      "blank": "비어 있음"
+      "blank": "비어 있음",
+      "group": {
+        "manager": "관리자",
+        "teacher": "교사",
+        "student": "학생"
+      },
+      "recordData": {
+        "array": "누적",
+        "object": "단일"
+      },
+      "ftype": {
+        "input": "글",
+        "input_number": "숫자",
+        "select": "선택",
+        "file": "파일",
+        "file_image": "사진"
+      },
+      "access": {
+        "manager": {
+          "undefined": "없음",
+          "viewAndEdit": "조회·수정"
+        },
+        "teacher": {
+          "undefined": "없음",
+          "viewAndEditStudents": "모든 학생 조회·수정",
+          "viewAndEditMyStudents": "담당 학생 조회·수정",
+          "viewStudents": "모든 학생 조회만",
+          "viewMyStudents": "담당 학생 조회만"
+        },
+        "student": {
+          "undefined": "없음",
+          "view": "자기 기록 조회",
+          "viewAndEdit": "자기 기록 조회·수정"
+        }
+      },
+      "place": {
+        "recordList": "기록 목록",
+        "trash": "휴지통"
+      },
+      "exception": {
+        "allow": "예외 허용",
+        "block": "예외 막음",
+        "remove": "예외 지움 → 학기 기본값을 따름"
+      },
+      "perm": {
+        "syllabus": "수업 개설",
+        "enrollment": "수강신청",
+        "evaluation": "평가"
+      },
+      "store": {
+        "personal": "개인 기억",
+        "school": "학교 맥락"
+      },
+      "skill": {
+        "chat": "챗봇",
+        "syllabus_draft": "수업",
+        "evaluation_draft": "평가",
+        "archive_draft": "기록",
+        "document_draft": "문서",
+        "document_review": "문서 점검",
+        "form_response_draft": "응답",
+        "activity_draft": "활동",
+        "form_draft": "양식",
+        "search": "검색",
+        "assessment_grade": "채점",
+        "agent": "에이전트"
+      }
     },
     "part": {
       "newTitle": "제목을 「{{value}}」(으)로",
@@ -1604,7 +1825,33 @@
       "questionsAdded": "문항 {{n}}개 더함({{list}})",
       "answers": "{{list}}.",
       "quoted": "「{{text}}」",
-      "questionChanged": "{{n}}번 「{{label}}」 {{what}} 바꿈"
+      "questionChanged": "{{n}}번 「{{label}}」 {{what}} 바꿈",
+      "fromCourse": "「{{course}}」 수강생입니다.",
+      "fromGroup": "{{group}} 학생입니다.",
+      "brought": {
+        "forms": "활동 {{n}}개를 비공개로 옮겨 담습니다.",
+        "posts": "글 {{n}}개를 비공개로 옮겨 담습니다."
+      },
+      "left": {
+        "forms": "활동 {{n}}개는 옮기지 않습니다.",
+        "posts": "글 {{n}}개는 옮기지 않습니다."
+      },
+      "recordField": "칸 {{label}}({{type}})",
+      "recordFieldOptions": "칸 {{label}}({{type}}: {{options}})",
+      "recordNoFields": "칸 없음",
+      "recordAccess": "관리자 {{manager}}, 교사 {{teacher}}, 학생 {{student}}",
+      "accessChange": {
+        "manager": "관리자 {{before}} → {{after}}",
+        "teacher": "교사 {{before}} → {{after}}",
+        "student": "학생 {{before}} → {{after}}"
+      },
+      "fieldRenamed": "이름 {{before}} → {{after}}",
+      "fieldType": "종류 {{before}} → {{after}}",
+      "fieldOptions": "선택지 {{options}}",
+      "fieldTotal": "합산 {{state}}",
+      "fieldRunningTotal": "누계합산 {{state}}",
+      "location": "장소: {{place}}",
+      "memo": "메모: {{memo}}."
     },
     "setting": {
       "calendar_visibleDays": "일정 주간 보기 표시 요일",

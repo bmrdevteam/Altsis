@@ -12,6 +12,7 @@ import { particle, quoteWith } from "../../core/particle.js";
 import { choiceInfoSelect, peersNote, sameChoicePeers, syllabusSaveFields } from "./syllabusWrite.js";
 import { matchSlots, readSaidPeriod, roomClashes, slotText, sortBlocks, timetableSlots } from "./timetableSlots.js";
 import { blockDay, blockPeriod } from "./timeBlock.js";
+import { courseField } from "./courseCard.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const labelsOf = (blocks = []) => blocks.map((block) => String(block?.label || "")).sort();
@@ -100,10 +101,10 @@ export const planCourseTime = async (ctx, syllabus, periods) => {
   const peers = peersNote(sameChoicePeers(courses, fields, syllabus.info || {}, matched.blocks, idText(syllabus)));
   const note = sayJoin([keptText, syllabus.classroom ? say("say.note.classroomKept", { name: syllabus.classroom }).text : "", peers].filter(Boolean), " ");
   return {
-    summary: `「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 이 카드는 수업 시간만 바꿉니다.${keptText ? ` ${keptText}` : ""}${peers ? ` ${peers}` : ""}`,
+    summary: sayJoin([sayAs(`「${syllabus.classTitle}」의 수업 시간을 ${before} → ${after}${particle(after, "으로/로")} 바꿉니다(수강생 0명). 이 카드는 수업 시간만 바꿉니다.`, "say.summary.courseTime", { course: syllabus.classTitle, before, after }).text, keptText, peers].filter(Boolean), " "),
     input: { course: idText(syllabus), action: "time", periods: matched.blocks.map((block) => block.label) },
     pin: timePin(syllabus),
-    card: { fields: [{ label: "수업 시간", value: after, before }], note: note || undefined },
+    card: { fields: [courseField(syllabus), { label: "수업 시간", value: after, before }], note: note || undefined },
     blocks: matched.blocks,
   };
 };

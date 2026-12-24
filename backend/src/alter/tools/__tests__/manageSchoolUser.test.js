@@ -1,6 +1,7 @@
 /**
  * 학교 관리자 지정·해제(#1159 P0-3): 아카데미 관리자만, 정확히 같은 이름·아이디만, 화면과 같은 컨트롤러(users.updateSchool)로.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/manageSchoolUser.tool.js";
 import { canChangeSchoolLevel } from "../../policy/schoolUserAccess.js";
 
@@ -62,6 +63,7 @@ describe("manage_school_user(#1159 P0-3)", () => {
     const calls = [];
     const run = ctx(admin, { users, calls });
     const plan = await tool.propose(run, { level: "manager", people: ["김교사"] });
+    expectCardSaid(plan, "manage_school_user");
     expect(plan.summary).toBe(
       "1명을 이 학교의 학교 관리자로 지정합니다: 김교사(kim). 이 학교의 학기·등록·양식·보드를 관리하고 학교 사용자 명단을 볼 수 있게 됩니다."
     );

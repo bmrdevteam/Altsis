@@ -9,7 +9,7 @@
  * 카드에 들어가는 까닭(이미 수강 중, 정원, 승인 전, 교사 수강신청 권한)은 코드가 먼저 세어 적는다.
  */
 
-import { openTitle, say, sayField, sayValue, sayWord } from "../../core/say.js";
+import { openTitle, say, sayAs, sayField, sayParts, sayWord, wordIfEmpty } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -25,6 +25,7 @@ import { planSubject, subjectRow, subjectText } from "../lib/courseSubject.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { classroomClashError, commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
+import { courseField, limitSay, peopleChange, peopleValue } from "../lib/courseCard.js";
 import { commitCourseDelete, planCourseDelete } from "../lib/courseDelete.js";
 import { otherEditsNote } from "../lib/courseEdits.js";
 
@@ -174,16 +175,15 @@ const planInvite = async (ctx, target, course, data) => {
   }
   const names = picked.chosen.map((row) => row.userName).join(", ");
   return {
-    summary:
-      `「${syllabus.classTitle}」에 ${names} 학생을 수강생으로 초대합니다(지금 ${count}명 → ${count + picked.chosen.length}명, 정원 ${limitText(limit)}).${alreadyLine} ` +
-      "학생에게 수업 초대 알림이 가고, 수업 보드가 있으면 보드 구성원으로도 들어갑니다. 이 수업만 바뀌고 학기 수강신청 권한은 그대로입니다. 이미 듣는 수업과 시간이 겹치면 그 학생은 넣지 않습니다.",
+    summary: sayParts(`「${syllabus.classTitle}」에 ${names} 학생을 수강생으로 초대합니다(지금 ${count}명 → ${count + picked.chosen.length}명, 정원 ${limitText(limit)}).${alreadyLine} ${say("say.note.inviteEffects").text}`,
+      [["say.summary.courseInvite", { course: syllabus.classTitle, names, n: count, to: count + picked.chosen.length, limitSay: limitSay(limit) }], picked.already.length && ["say.note.alreadyEnrolled", { names: picked.already.join(", ") }], ["say.note.inviteEffects"]]),
     input: { course: idText(syllabus), action: "invite", students: picked.chosen.map((row) => idText(row._id)) },
     pin: pinOf([idText(syllabus), picked.chosen.map((row) => idText(row._id)).sort()]),
     card: {
       fields: [
         { label: "수업", value: syllabus.classTitle },
         { label: "초대할 학생", value: names },
-        { label: "수강생", value: `${count}명 → ${count + picked.chosen.length}명`, before: `${count}명` },
+        sayField("수강생", peopleChange(`${count}명 → ${count + picked.chosen.length}명`, count, count + picked.chosen.length), peopleValue(count)),
       ],
       note: say("say.note.inviteNotifies").text,
     },
@@ -206,10 +206,10 @@ const planEdit = async (ctx, target, course, data) => {
     if (before === data.limit) return { error: `「${syllabus.classTitle}」의 정원은 이미 ${limitText(before)}입니다.` };
     if (data.limit > 0 && data.limit < count) return { error: `지금 수강생이 ${count}명이라 정원을 ${data.limit}명으로 줄일 수 없습니다(수강생 수 이상이어야 합니다).` };
     return {
-      summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 이 카드는 수강정원만 바꿉니다.`,
+      summary: sayAs(`「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 이 카드는 수강정원만 바꿉니다.`, "say.summary.courseLimit", { course: syllabus.classTitle, beforeSay: limitSay(before), afterSay: limitSay(data.limit), n: count }).text,
       input: { course: idText(syllabus), action: "limit", limit: data.limit },
       pin: pinOf([idText(syllabus), "limit", before, count]),
-      card: { fields: [sayField("수강정원", ...[data.limit, before].map((n) => (n > 0 ? sayValue("say.value.people", { n }) : sayWord("say.word.noLimit"))))], note: say("say.note.enrolledNow", { n: count }).text },
+      card: { fields: [courseField(syllabus), sayField("수강정원", ...[data.limit, before].map((n) => (n > 0 ? peopleValue(n) : sayWord("say.word.noLimit"))))], note: say("say.note.enrolledNow", { n: count }).text },
     };
   }
   if (data.classroom === undefined) return { error: "새 강의실(classroom)을 사용자에게 물으세요." };
@@ -221,10 +221,10 @@ const planEdit = async (ctx, target, course, data) => {
   if (clash) return { error: clash };
   const shown = room.name || "없음";
   return {
-    summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다.`,
+    summary: sayAs(`「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다.`, "say.summary.courseClassroom", { course: syllabus.classTitle, ...wordIfEmpty({ before, after: room.name }, "say.word.none") }).text,
     input: { course: idText(syllabus), action: "classroom", classroom: room.name },
     pin: pinOf([idText(syllabus), "classroom", before]),
-    card: { fields: [sayField("강의실", room.name || sayWord("say.word.none"), before || sayWord("say.word.none"))] },
+    card: { fields: [courseField(syllabus), sayField("강의실", room.name || sayWord("say.word.none"), before || sayWord("say.word.none"))] },
   };
 };
 
@@ -234,7 +234,7 @@ const planRename = (target, syllabus, title) => {
   if (title === syllabus.classTitle) return { error: `수업 이름은 이미 「${title}」입니다.` };
   const twin = target.courses.find((row) => idText(row) !== idText(syllabus) && squash(row.classTitle) === squash(title));
   return {
-    summary: `「${syllabus.classTitle}」 수업 이름을 ${quoteWith(title, "으로/로")} 바꿉니다(수강생 ${Number(syllabus.count) || 0}명의 수강 신청에도 새 이름이 들어감).${twin ? " 이번 학기에 같은 이름 수업이 이미 있습니다." : ""}`,
+    summary: sayParts(`「${syllabus.classTitle}」 수업 이름을 ${quoteWith(title, "으로/로")} 바꿉니다(수강생 ${Number(syllabus.count) || 0}명의 수강 신청에도 새 이름이 들어감).${twin ? " 이번 학기에 같은 이름 수업이 이미 있습니다." : ""}`, [["say.summary.courseRename", { course: syllabus.classTitle, title, n: Number(syllabus.count) || 0 }], twin && ["say.note.sameNameExists"]]),
     input: { course: idText(syllabus), action: "rename", title },
     pin: pinOf([idText(syllabus), "rename", syllabus.classTitle]),
     card: { fields: [{ label: "수업 이름", value: title, before: syllabus.classTitle }], ...(twin ? { note: say("say.note.sameNameExists").text } : {}) },

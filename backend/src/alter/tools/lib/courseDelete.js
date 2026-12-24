@@ -9,6 +9,8 @@ import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
 import { callController } from "./controllerCall.js";
 import { say } from "../../core/say.js";
+import { peopleValue } from "./courseCard.js";
+import { sayField } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const countOf = (syllabus) => Number(syllabus?.count) || 0;
@@ -37,10 +39,10 @@ export const planCourseDelete = (target, syllabus, userId = "") => {
     };
   }
   return {
-    summary: `「${syllabus.classTitle}」 수업을 지웁니다(수강생 0명). 지운 수업은 되돌릴 수 없습니다.`,
+    summary: say("say.summary.courseDelete", { course: syllabus.classTitle }).text,
     input: { course: idText(syllabus), action: "delete" },
     pin: deletePin(syllabus),
-    card: { fields: [{ label: "지울 수업", value: syllabus.classTitle }, { label: "수강생", value: "0명" }], note: say("say.note.courseDeleted").text },
+    card: { fields: [{ label: "지울 수업", value: syllabus.classTitle }, sayField("수강생", peopleValue(0))], note: say("say.note.courseDeleted").text },
   };
 };
 

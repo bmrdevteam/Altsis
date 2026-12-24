@@ -1,6 +1,7 @@
 /**
  * 학교 링크·목표 표시(#1159 P1 9): 학교 관리 「링크」·「목표」 탭과 같은 컨트롤러로 저장하고, 카드에 바뀌는 것을 적는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { mergeGoalDisplay } from "../../../constants/defaultGoalDisplay.js";
 import goalTool from "../defs/manageGoalDisplay.tool.js";
 import linksTool from "../defs/manageSchoolLinks.tool.js";
@@ -77,6 +78,7 @@ describe("manage_school_links", () => {
     const data = school();
     const { ctx, calls } = setup(data);
     const card = await linksTool.propose(ctx, { action: "update", link: "급식", title: "오늘 급식" });
+    expectCardSaid(card, "manage_school_links");
     data.links.push({ title: "새로", url: "https://c.example.kr/" });
     await expect(linksTool.commit(ctx, card.input, { pin: card.pin })).rejects.toMatchObject({ status: 409 });
     expect(calls).toEqual([]);
@@ -102,6 +104,7 @@ describe("manage_goal_display", () => {
     const { ctx, calls } = setup(data);
     const { card } = await run(goalTool, ctx, { action: "change", section: "개설 수업", items: ["총 학점"], target: 20 });
     expect(card.summary).toBe("목표 표시: 교사 · 개설 수업 > 총 학점: 목표 없음 → 목표 20.");
+    expectCardSaid(card, "manage_goal_display");
     expect(calls[0][2].teacher.items["created:총 학점"]).toEqual({ enabled: true, target: 20 });
     const refused = await goalTool.propose(ctx, { action: "change", items: ["노트북 대여"], target: 5 });
     expect(refused.summary).toContain("목표 숫자를 받지 않습니다");

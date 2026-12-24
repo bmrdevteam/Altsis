@@ -1,6 +1,7 @@
 /**
  * 새 수업 개설(#1159 P1-11): 화면과 같은 controllers/syllabuses.create로, 교과목·교시·강의실·필수 칸은 코드가 먼저 맞춘다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/createCourse.tool.js";
 
 const me = { _id: "t1", academyId: "acad", userName: "김교사", auth: "member", schools: [{ school: "s1", schoolAuth: "member" }] };
@@ -66,6 +67,7 @@ describe("create_course(#1159 P1-11)", () => {
     const calls = [];
     const c = ctx({ calls });
     const card = await tool.propose(c, ASK);
+    expectCardSaid(card, "create_course");
     expect(card.error).toBeUndefined();
     expect(card.title).toBe("새 수업 개설");
     expect(card.summary).toContain("과학 / 통합과학");

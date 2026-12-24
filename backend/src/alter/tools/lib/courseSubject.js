@@ -6,6 +6,8 @@
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
 import { subjectOnList } from "./seasonLists.js";
+import { sayAs, sayField, sayWord, wordIfEmpty } from "../../core/say.js";
+import { courseField } from "./courseCard.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
@@ -29,10 +31,10 @@ export const planSubject = async (ctx, syllabus, said, pinOf) => {
   const before = subjectText(syllabus.subject);
   if (squash(next) === squash(before)) return { error: `「${syllabus.classTitle}」의 교과목은 이미 ${next}입니다.` };
   return {
-    summary: `「${syllabus.classTitle}」의 교과목을 ${before || "없음"} → ${next}${particle(next, "으로/로")} 바꿉니다. 수업 이름은 그대로입니다.`,
+    summary: sayAs(`「${syllabus.classTitle}」의 교과목을 ${before || "없음"} → ${next}${particle(next, "으로/로")} 바꿉니다. 수업 이름은 그대로입니다.`, "say.summary.courseSubject", { course: syllabus.classTitle, ...wordIfEmpty({ before }, "say.word.none"), after: next }).text,
     input: { course: idText(syllabus), action: "subject", subject: next },
     pin: pinOf([idText(syllabus), "subject", String(syllabus.subject || "")]),
-    card: { fields: [{ label: "교과목", value: next, before: before || "없음" }] },
+    card: { fields: [courseField(syllabus), sayField("교과목", next, before || sayWord("say.word.none"))] },
   };
 };
 
