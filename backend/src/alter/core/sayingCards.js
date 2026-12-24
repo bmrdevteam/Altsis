@@ -68,7 +68,8 @@ export const CARD_SAYINGS = {
   "say.note.visibilityKept": { ko: "공개 상태는 그대로입니다.", en: "Its visibility stays as it is." },
   // 채점 카드의 학생별·문항별 줄(줄 글은 도구가 만들고 종류만 곁에 붙는다 — sayParts·saidPieces)
   "say.grade.student": { ko: "- {{name}}:", en: "\n— {{name}}:" },
-  "say.grade.score": { ko: "{{no}}번 {{score}}/{{max}}점", en: "Q{{no}} {{score}}/{{max}} pts" },
+  "say.grade.score": { ko: "{{no}}번 {{score}}/{{max}}점",
+    en: "Q{{no}} {{score}}/{{max}} pts" },
   "say.grade.level": { ko: "{{no}}번 {{rubric}} {{level}}({{points}}점)", en: "Q{{no}} {{rubric}}: {{level}} ({{points}} pts)" },
   "say.grade.levelPlain": { ko: "{{no}}번 {{rubric}} {{level}}", en: "Q{{no}} {{rubric}}: {{level}}" },
   "say.grade.comment": { ko: "코멘트 \"{{text}}\"", en: "(comment: \"{{text}}\")" },

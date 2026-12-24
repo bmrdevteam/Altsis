@@ -111,8 +111,10 @@ export const SAYING_TABLE = {
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },
   // 생각 과정 단계 글
   "say.step.reviewFixed": { ko: "검토 · {{n}}곳 고침", en: "Review · {{n}} fixed" },
-  "say.step.draftProgress": { ko: "초안 생성 진행: {{done}}/{{total}}명 완료", en: "Drafting: {{done}}/{{total}} students done" },
-  "say.step.gradeProgress": { ko: "채점 초안 진행: {{done}}/{{total}}명 완료", en: "Grading drafts: {{done}}/{{total}} students done" },
+  "say.step.draftProgress": { ko: "초안 생성 진행: {{done}}/{{total}}명 완료",
+    en: "Drafting: {{done}}/{{total}} students done" },
+  "say.step.gradeProgress": { ko: "채점 초안 진행: {{done}}/{{total}}명 완료",
+    en: "Grading drafts: {{done}}/{{total}} students done" },
   // 도구 결과 한 줄(생각 과정의 「도구 이름: …」)
   "say.display.courses": { ko: "수업 {{n}}개", en: "Courses: {{n}}" },
   "say.display.coursesNone": { ko: "수업 없음", en: "No courses" },
