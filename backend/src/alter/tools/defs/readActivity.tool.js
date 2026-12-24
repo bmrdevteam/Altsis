@@ -6,6 +6,7 @@
  * 읽기는 볼 수 있는 활동(lib/activityPairs.js, 활동 탭과 같은 규칙 #1724)에서 고른다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -126,7 +127,7 @@ export default defineTool({
         boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: countFormQuestions(form) })),
       };
     }
-    const display = read.length ? `${read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ")} 읽음` : "활동 못 찾음";
+    const display = read.length ? readLine(`${read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ")} 읽음`, "read.activitiesRead", { list: read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ") }) : "활동 못 찾음";
     return {
       summary: [read.length ? `활동 ${read.length}개의 문항·설정을 읽었습니다.` : "", ...problems].filter(Boolean).join("\n"),
       display,

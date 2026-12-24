@@ -1217,7 +1217,12 @@
       "repickForSyllabus": "화면의 계획서를 고치려고 다시 고르는 중",
       "repickForSyllabusField": "화면의 계획서 칸을 고치려고 다시 고르는 중",
       "readingClassRecordsFirst": "지난 수업 기록을 먼저 읽는 중",
-      "adminFormNoResponses": "관리자 양식은 응답을 받지 않음"
+      "adminFormNoResponses": "관리자 양식은 응답을 받지 않음",
+      "googleEventsNone": "구글 캘린더 일정 없음",
+      "formNone": "양식 없음",
+      "activityNotFound": "활동 못 찾음",
+      "imageMade": "이미지를 만들었습니다",
+      "teacherTodosNone": "선생님이 할 일 없음"
     },
     "working": "작업 중…",
     "koreanOnly": "이 단계의 내용은 한국어로만 제공됩니다."
@@ -1721,7 +1726,12 @@
       "whoMore": "맞는 사람이 {{total}}명이 넘습니다. 누구인가요?",
       "whoOf": "「{{query}}」에 맞는 사람이 {{total}}명입니다. 누구인가요?",
       "whoMoreOf": "「{{query}}」에 맞는 사람이 {{total}}명이 넘습니다. 누구인가요?"
-    }
+    },
+    "googleEvents": "구글 캘린더 일정 {{n}}건",
+    "googleEventsMore": "구글 캘린더 일정 {{n}}건(더 있음, 기간을 줄여 다시 보세요)",
+    "submission": "제출 {{submitted}}명 · 미제출 {{missing}}명",
+    "activitiesRead": "{{list}} 읽음",
+    "seasonSetup": "{{season}} 준비 상태"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",
