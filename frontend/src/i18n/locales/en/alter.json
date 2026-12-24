@@ -1168,13 +1168,27 @@
   "say": {
     "title": {
       "batchTool": "{{title}} × {{n}}",
-      "batch": "{{n}} changes"
+      "batch": "{{n}} changes",
+      "permException": {
+        "syllabus": "Course opening permission exceptions",
+        "enrollment": "Enrollment permission exceptions",
+        "evaluation": "Evaluation permission exceptions"
+      },
+      "memoryRemove": {
+        "personal": "Delete personal memory",
+        "school": "Delete school context"
+      },
+      "memoryEdit": {
+        "personal": "Edit personal memory",
+        "school": "Edit school context"
+      }
     },
     "label": {
       "reminderN": "Reminder {{n}}",
       "teacherDefault": "Teacher default",
       "studentDefault": "Student default",
-      "questionN": "Question {{n}}"
+      "questionN": "Question {{n}}",
+      "studentRow": "{{name}}, row {{n}}"
     },
     "value": {
       "schoolEvent": "School event",
@@ -1212,7 +1226,20 @@
       "reminderEdit": "Edit reminder (no new one is created)",
       "peopleChange": "{{n}} → {{to}}",
       "peopleOne": "{{n}} person",
-      "peopleMany": "{{n}} people"
+      "peopleMany": "{{n}} people",
+      "recordItem": "{{name}} ({{data}}, fields: {{n}})",
+      "students": "{{n}} students",
+      "studentsOne": "{{n}} student",
+      "studentsMany": "{{n}} students",
+      "peopleNamed": "{{n}}: {{names}}",
+      "peopleMovedRest": "{{n}} (the other {{rest}} already have this value and stay so even if the default changes)",
+      "defaultCloses": "Open → Closed (closes for {{n}} outside the target; role: {{role}})",
+      "skippedNoException": "{{n}}: {{names}} (no exception set)",
+      "skippedSameException": "{{n}}: {{names}} (same exception already set)",
+      "storeLabel": {
+        "personal": "Personal memory (only I see it)",
+        "school": "School context (used by Alter for everyone in this school)"
+      }
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1406,7 +1433,26 @@
       "boardStartsPrivate": "It has no members, so only you and school managers can see it (private).",
       "courseBoardCreated": "The course board “{{board}}” does not exist yet, so it is created first (course teachers as managers, its {{n}} students as respondents).",
       "draftOnlyMe": "Until it is published, only you see it.",
-      "publishVisible": "Once published, board members see it and can respond (notices follow the board's notification settings)."
+      "publishVisible": "Once published, board members see it and can respond (notices follow the board's notification settings).",
+      "recordStudentSees": "Students can also see the record “{{item}}”.",
+      "recordNewRow": "One new row per student.",
+      "recordRowEdited": "Numbered rows edit an existing row.",
+      "recordStudentSeesOwn": "Students of this school see it as their own record.",
+      "recordAccessClosed": "Access is not open to anyone yet.",
+      "recordsGoToo": "The records in this item are deleted with it (students with records: {{n}}).",
+      "noRecordsIn": "No student has a filled record in this item.",
+      "cannotUndo": "This cannot be undone.",
+      "recordStudentsWillSee": "Students of this school will see this item as their own record (students with records now: {{n}}).",
+      "recordAllTeachersEdit": "Every teacher registered in the season will be able to view and edit this item for all students of this school.",
+      "recordAllTeachersView": "Every teacher registered in the season will be able to view this item for all students of this school.",
+      "recordHasPii": "This item has personal-information fields such as address or contact.",
+      "recordFieldsKept": "Existing fields and student records stay as they are.",
+      "fieldValuesKept": "Values already in this field stay ({{n}}).",
+      "defaultsClose": "The default for {{roles}} changes to closed, so it closes for those outside the target ({{n}}).",
+      "skippedCount": "Skipped: {{n}}.",
+      "exceptionFirst": "Exceptions come before the season default. Changing the default later does not change the people set as exceptions.",
+      "exceptionKeptOpen": "People outside the target who are already allowed as exceptions stay open ({{n}}): {{names}}.",
+      "exceptionWhere": "You can also see this under School admin > Seasons > the season > Permissions."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1461,7 +1507,30 @@
       "activityCreateDraft": "Create “{{title}}” ({{kind}}) on the “{{board}}” board as private.",
       "activityCreatePublic": "Create “{{title}}” ({{kind}}) on the “{{board}}” board and publish it right away.",
       "activityPin": "Pin the activity “{{title}}” ({{board}}) to the top of my activity list (an order only I see).",
-      "activityUnpin": "Unpin the activity “{{title}}” ({{board}}) from my activity list (an order only I see)."
+      "activityUnpin": "Unpin the activity “{{title}}” ({{board}}) from my activity list (an order only I see).",
+      "recordAppend": "Add one row each to the student record “{{item}}” ({{labels}}) for {{n}}: {{who}}.",
+      "recordSave": "Save {{labels}} in the student record “{{item}}” for {{n}}: {{who}}.",
+      "recordRowsEdit": "Edit existing rows of the student record “{{item}}” (not new rows): {{rows}}.",
+      "recordRowsRemove": "Remove {{rows}} row(s) from the student record “{{item}}” ({{n}} student(s)).",
+      "recordCellsClear": "Clear field values in the student record “{{item}}” ({{n}} student(s)).",
+      "recordItemCreate": "Create the new record item “{{name}}” ({{data}}).",
+      "recordItemRestore": "Restore the record item “{{name}}” from the trash to the list ({{data}}, fields: {{n}}). Its remaining student records show again (students: {{records}}).",
+      "recordItemPurgeListed": "Permanently delete the record item “{{name}}” (it is on the list, so it is moved to the trash and deleted right away).",
+      "recordItemPurgeTrashed": "Permanently delete the record item “{{name}}” from the trash.",
+      "recordItemArchive": "Move the record item “{{name}}” to the trash. Its student records (students with records: {{n}}) are not deleted, but they do not show on the record screen while it is in the trash. Restoring shows them again; until then, no new item can use the same name.",
+      "recordItemRename": "Rename the record item “{{item}}” to “{{name}}”. It has no student records yet. The old name stays in the trash and cannot be reused.",
+      "recordAccessChange": "Change access to the record item “{{item}}”:",
+      "recordFieldsAdd": "Add fields to the record item “{{item}}” ({{n}}):",
+      "recordFieldChange": "Change the field “{{field}}” of the record item “{{item}}”:",
+      "recordFieldsRemove": "Remove fields from the record item “{{item}}” ({{n}}): {{names}}. Student record values in them ({{records}}) are not deleted but stop showing; they show again if a field with the same name is created.",
+      "permException": {
+        "allow": "{{season}}, {{perm}} permission: allow as exceptions ({{n}}): {{names}}.",
+        "block": "{{season}}, {{perm}} permission: block as exceptions ({{n}}): {{names}}.",
+        "remove": "{{season}}, {{perm}} permission: remove the exceptions ({{n}}): {{names}}."
+      },
+      "memoryRemove": "Delete “{{content}}” from {{store}} (cannot be undone).",
+      "memoryEdit": "Change “{{content}}” in {{store}} to “{{next}}”.",
+      "memorySave": "Save “{{content}}” to Alter's {{store}}."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1571,6 +1640,53 @@
         "manager": "Managers",
         "teacher": "Teachers",
         "student": "Students"
+      },
+      "recordData": {
+        "array": "multi-row",
+        "object": "single"
+      },
+      "ftype": {
+        "input": "text",
+        "input_number": "number",
+        "select": "choice",
+        "file": "file",
+        "file_image": "photo"
+      },
+      "access": {
+        "manager": {
+          "undefined": "none",
+          "viewAndEdit": "view and edit"
+        },
+        "teacher": {
+          "undefined": "none",
+          "viewAndEditStudents": "view and edit all students",
+          "viewAndEditMyStudents": "view and edit own students",
+          "viewStudents": "view all students only",
+          "viewMyStudents": "view own students only"
+        },
+        "student": {
+          "undefined": "none",
+          "view": "view own record",
+          "viewAndEdit": "view and edit own record"
+        }
+      },
+      "place": {
+        "recordList": "Record list",
+        "trash": "Trash"
+      },
+      "exception": {
+        "allow": "Allow as exception",
+        "block": "Block as exception",
+        "remove": "Exception removed → follows the season default"
+      },
+      "perm": {
+        "syllabus": "Course opening",
+        "enrollment": "Enrollment",
+        "evaluation": "Evaluation"
+      },
+      "store": {
+        "personal": "Personal memory",
+        "school": "School context"
       }
     },
     "part": {
@@ -1593,7 +1709,21 @@
       "left": {
         "forms": "Activities not copied: {{n}}.",
         "posts": "Posts not copied: {{n}}."
-      }
+      },
+      "recordField": "Field “{{label}}” ({{type}}).",
+      "recordFieldOptions": "Field “{{label}}” ({{type}}: {{options}}).",
+      "recordNoFields": "No fields.",
+      "recordAccess": "Access — managers: {{manager}}; teachers: {{teacher}}; students: {{student}}.",
+      "accessChange": {
+        "manager": "Managers: {{before}} → {{after}}.",
+        "teacher": "Teachers: {{before}} → {{after}}.",
+        "student": "Students: {{before}} → {{after}}."
+      },
+      "fieldRenamed": "Name: {{before}} → {{after}}.",
+      "fieldType": "Type: {{before}} → {{after}}.",
+      "fieldOptions": "Options: {{options}}.",
+      "fieldTotal": "Total: {{state}}.",
+      "fieldRunningTotal": "Running total: {{state}}."
     },
     "setting": {
       "calendar_visibleDays": "Days shown in the calendar week view",

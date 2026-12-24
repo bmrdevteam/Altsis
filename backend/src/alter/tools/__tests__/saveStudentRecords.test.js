@@ -169,7 +169,7 @@ describe("학생 기록 칸 값 정하기(lib/archiveWrite)", () => {
     const rows = [asRow(regs[0], [{ 날짜: "12-16", 내용: "수업에 적극적으로 참여함" }]), asRow(regs[1], [{ 날짜: "12-01", 내용: "가" }, { 날짜: "12-02", 내용: "나" }])];
     const one = planArchiveSave({ item: counsel, rows, entries: [{ student: "김하늘", field: "내용", value: "발표도 잘함" }], overwrite: true });
     expect(one.changes).toEqual([{ registration: regs[0]._id, studentName: "김하늘", label: "내용", value: "발표도 잘함", before: "수업에 적극적으로 참여함", row: 1 }]);
-    expect(archiveSaveCard(one)).toEqual({ fields: [{ label: "김하늘 1번째 줄", value: "발표도 잘함", before: "수업에 적극적으로 참여함" }], note: "번호 적힌 줄은 있는 줄을 고침" });
+    expect(archiveSaveCard(one)).toEqual({ fields: [{ label: "김하늘 1번째 줄", value: "발표도 잘함", before: "수업에 적극적으로 참여함", i18n: { label: { key: "say.label.studentRow", params: { name: "김하늘", n: 1 } } } }], note: "번호 적힌 줄은 있는 줄을 고침" });
     expect(nextArchiveData(counsel, rows[0].data, { 내용: "발표도 잘함" }, 1)).toEqual([{ 날짜: "12-16", 내용: "발표도 잘함" }]);
     // 줄이 여럿이면 고르지 않고 되묻는다. 번호를 주면 그 줄만.
     const many = planArchiveSave({ item: counsel, rows, entries: [{ student: "이바다", field: "내용", value: "다" }], overwrite: true });

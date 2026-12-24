@@ -7,7 +7,7 @@
  * 무엇을 지울지는 lib/archiveRemove.js가 정한다: 여러 줄 기록은 줄 번호·마지막 줄·글 일부, 한 줄 기록은 칸 이름.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { particle } from "../../core/particle.js";
@@ -94,7 +94,7 @@ const removeStudentRecords = defineTool({
     }
     const what = append ? `${changes.reduce((sum, one) => sum + one.indexes.length, 0)}줄` : "칸 값";
     return {
-      summary: `학생 기록 「${item.label}」에서 ${changes.length}명의 ${what}${particle(what, "을/를")} 지웁니다. 지운 값은 되살릴 수 없습니다.${problemLine(problems)}`.slice(0, 400),
+      summary: sayParts(`학생 기록 「${item.label}」에서 ${changes.length}명의 ${what}${particle(what, "을/를")} 지웁니다. 지운 값은 되살릴 수 없습니다.${problemLine(problems)}`.slice(0, 400), [append ? ["say.summary.recordRowsRemove", { item: item.label, n: changes.length, rows: changes.reduce((sum, one) => sum + one.indexes.length, 0) }] : ["say.summary.recordCellsClear", { item: item.label, n: changes.length }], ["say.note.removedValuesGone"], problems.length ? null : false]),
       input: {
         item: item.label,
         entries: changes.map((one) => ({ student: one.registration, ...(append ? { rows: one.indexes.map((index) => index + 1) } : { fields: one.fields }) })),

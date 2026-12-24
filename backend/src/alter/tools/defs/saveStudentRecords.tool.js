@@ -11,7 +11,7 @@
  * 어느 항목·학생·칸·값인지는 lib/archiveWrite.js가 정한다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
@@ -88,7 +88,7 @@ const plan = async (ctx, data) => {
     return { error: `학생 기록 「${item.label}」에 저장할 칸이 없습니다. ${keptLine}${problemLine}`.trim(), code: issueCode(issues, kept.length ? "ALREADY_FILLED" : "NO_CHANGE") };
   }
   return {
-    summary: `${archiveSaveSummary({ item, changes, kept, append })}${problemLine}`.slice(0, 300),
+    summary: sayJoin([archiveSaveSummary({ item, changes, kept, append }), problemLine]).slice(0, 300), // 넣지 못하는 것(사용자 글이 섞인 까닭)은 원문으로 펼쳐 본다
     input: {
       item: item.label,
       entries: changes.map((one) => ({ student: one.registration, field: one.label, value: one.value, ...(one.row ? { row: one.row } : {}) })),
