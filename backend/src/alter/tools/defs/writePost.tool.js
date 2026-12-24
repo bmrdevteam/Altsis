@@ -20,7 +20,7 @@ import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, poin
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
-import { say, sayAs } from "../../core/say.js";
+import { openTitle, say, sayAs } from "../../core/say.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -348,7 +348,7 @@ const writePost = defineTool({
           { board: boardLabel(board), title: data.title }
         ).text,
         readBack: savedPostText(body.post?.title ?? data.title, body.post?.content ?? data.content),
-        links: id ? [{ kind: "page", title: `「${String(data.title).slice(0, 30)}」 열기`, path: postPath(idText(board), id) }] : [],
+        links: id ? [{ kind: "page", title: openTitle(data.title), path: postPath(idText(board), id) }] : [],
         refresh: "boards",
         // 남은 단계(#866)는 이 id로 잇는다. expect는 다시 읽기(#879)가 견줄 값.
         ...(id ? { saved: { kind: "post", id } } : {}), expect: { title: data.title, isDraft: !data.publish },
@@ -359,7 +359,7 @@ const writePost = defineTool({
     if (!post) throw new AlterError("FORBIDDEN", 403, "고칠 글을 찾지 못했습니다. 지워졌거나 고칠 수 없는 글입니다.");
     if (pin && stamp(post) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 글이 바뀌었습니다. 다시 요청해 주세요.");
     const open = (where, title = post.title) => [
-      { kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(where), idText(post)) },
+      { kind: "page", title: openTitle(title), path: postPath(idText(where), idText(post)) },
     ];
     if (data.action === "publish" || data.action === "unpublish") {
       const toDraft = data.action === "unpublish";
@@ -404,7 +404,7 @@ const writePost = defineTool({
     return {
       summary: say("say.result.postEdited", { title }).text,
       readBack: savedPostText(saved?.title ?? title, saved?.content ?? content ?? post.content),
-      links: [{ kind: "page", title: `「${String(title).slice(0, 30)}」 열기`, path: postPath(idText(board), idText(post)) }],
+      links: [{ kind: "page", title: openTitle(title), path: postPath(idText(board), idText(post)) }],
       refresh: "boards",
       saved: { kind: "post", id: idText(post) }, expect: { title },
     };

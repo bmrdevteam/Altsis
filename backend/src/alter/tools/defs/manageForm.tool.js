@@ -8,6 +8,7 @@
  * 대상은 tools/lib/targets.js 하나로 고른다(이름·id·지금 연 양식 화면).
  */
 
+import { openTitle, sayAs, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { formMeansActivity } from "../../core/formScreen.js";
@@ -151,7 +152,7 @@ const plan = async (ctx, data) => {
     if (squash(next) === squash(form.title)) return { same: true, summary: `${quoteWith(form.title, "은/는")} 이미 그 이름입니다. 카드를 만들지 않았습니다.` };
     const twin = sameTitle(await loadForms(ctx), next, idText(form));
     if (twin) return { error: `같은 이름의 양식 ${quoteWith(twin.title, "이/가")} 이미 있습니다. 다른 이름을 사용자에게 물으세요.` };
-    return { form, summary: `${label} 「${form.title}」의 이름을 ${quoteWith(next, "으로/로")} 바꿉니다. 본문·권한은 그대로입니다.` };
+    return { form, summary: sayAs(`${label} 「${form.title}」의 이름을 ${quoteWith(next, "으로/로")} 바꿉니다. 본문·권한은 그대로입니다.`, "say.summary.formRename", { title: form.title, name: next }).text };
   }
   if (data.action === "copy") {
     const copyName = String(data.name || "").trim() || (await defaultNameFor(ctx.user, "formCopy", { title: form.title }));
@@ -159,14 +160,14 @@ const plan = async (ctx, data) => {
     // 남은 단계를 이어 하는 턴에서 그 이름의 양식이 앞 카드가 만든 사본이면 이미 된 일이다(#1177: 복사를 다시 해 같은 이름 오류).
     if (twin && idText(twin) === String(ctx.writeTurn?.planSaved?.id || "")) return { same: true, summary: `「${twin.title}」 사본은 앞 확인 카드에서 이미 만들었습니다. 다시 복사하지 않았습니다.` };
     if (twin) return { error: `사본 이름 ${quoteWith(copyName, "과/와")} 같은 양식이 이미 있습니다. 사본 이름을 name에 다르게 넣거나 사용자에게 물으세요.` };
-    return { form, summary: `${label} ${quoteWith(form.title, "을/를")} 하나만 복사해 「${copyName}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.` };
+    return { form, summary: sayAs(`${label} ${quoteWith(form.title, "을/를")} 하나만 복사해 「${copyName}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.`, "say.summary.formCopy", { title: form.title, name: copyName }).text };
   }
   if (data.action === "archive") {
     if (form.archived) return { same: true, summary: `${quoteWith(form.title, "은/는")} 이미 보관된 양식입니다. 카드를 만들지 않았습니다.` };
-    return { form, summary: `${label} ${quoteWith(form.title, "을/를")} 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.` };
+    return { form, summary: sayAs(`${label} ${quoteWith(form.title, "을/를")} 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.`, "say.summary.formArchive", { title: form.title }).text };
   }
   if (!form.archived) return { same: true, summary: `${quoteWith(form.title, "은/는")} 보관된 양식이 아닙니다. 카드를 만들지 않았습니다.` };
-  return { form, summary: `보관된 ${label} ${quoteWith(form.title, "을/를")} 다시 목록으로 복원합니다.` };
+  return { form, summary: sayAs(`보관된 ${label} ${quoteWith(form.title, "을/를")} 다시 목록으로 복원합니다.`, "say.summary.formRestore", { title: form.title }).text };
 };
 
 export default defineTool({
@@ -201,7 +202,7 @@ export default defineTool({
     if (result.same) return { read: true, same: true, summary: result.summary };
     const skipped = data.action === "copy" ? skippedOnCopy(data) : "";
     return {
-      summary: skipped ? `${result.summary} ${skipped}` : result.summary,
+      summary: skipped ? sayJoin([result.summary, skipped], " ") : result.summary, // 덧붙는 사실(옮기지 않는 것)은 원문으로 펼쳐 보인다
       input: { ...data, form: idText(result.form) },
       pin: stamp(result.form),
       // 같은 양식 복사를 다시 부르면(사본 이름을 고쳐) 카드의 앞 복사 항목을 바꾼다(#1183).
@@ -217,7 +218,7 @@ export default defineTool({
     const api = await formsApi(ctx);
     const call = (fn, body, label) =>
       callController(fn, { user: ctx.user, params: { _id: idText(full) }, body, label, forbidden: "관리자 양식은 학교 관리자만 바꿀 수 있습니다." });
-    const open = (form) => [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: adminFormPath(idText(form)) }];
+    const open = (form) => [{ kind: "page", title: openTitle(form.title), path: adminFormPath(idText(form)) }];
     if (data.action === "rename") {
       const out = await call(api.update, { title: data.name, data: full.data || [] }, "양식 이름 바꾸기");
       const form = out?.form || { ...full, title: data.name };

@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { storageCategoryLabel } from "utils/storageCategoryLabel";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
@@ -477,10 +478,10 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           enabled={plans.alt.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) => save({ alt: { enabled: value } }, false)}
-          usedLabel={i18n.t(usage.seats === 1 ? "owner:plans.seatsOne" : "owner:plans.seatsMany", { n: usage.seats.toLocaleString("ko-KR") })}
+          usedLabel={i18n.t(usage.seats === 1 ? "owner:plans.seatsOne" : "owner:plans.seatsMany", { n: usage.seats.toLocaleString(intlLocale()) })}
           limitLabel={
             plans.alt.seasonSeatLimit != null
-              ? i18n.t(plans.alt.seasonSeatLimit === 1 ? "owner:plans.seatsLimitOne" : "owner:plans.seatsLimitMany", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
+              ? i18n.t(plans.alt.seasonSeatLimit === 1 ? "owner:plans.seatsLimitOne" : "owner:plans.seatsLimitMany", { n: plans.alt.seasonSeatLimit.toLocaleString(intlLocale()) })
               : i18n.t("owner:plans.noLimit")
           }
           unlimited={plans.alt.seasonSeatLimit == null}
@@ -572,7 +573,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           }
           unlimited={plans.ctrl.tokenLimit == null}
           ratio={usageRatio(usage.tokens, plans.ctrl.tokenLimit)}
-          unitPriceCaption={i18n.t("owner:plans.perAlt", { n: TOKEN_UNIT_ALTS.toLocaleString("ko-KR") })}
+          unitPriceCaption={i18n.t("owner:plans.perAlt", { n: TOKEN_UNIT_ALTS.toLocaleString(intlLocale()) })}
           unitPrice={ctrlUnitPrice}
           unitPriceFallback={TOKEN_UNIT_PRICE}
           onUnitPriceChange={(next) => save({ ctrl: { unitPrice: next } })}
@@ -636,7 +637,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
                 <span className={style.catSize}>
                   {formatBytes(cat.totalBytes)}
                   <span className={style.catCount}>
-                    {i18n.t(cat.count === 1 ? "owner:plans.fileCountOne" : "owner:plans.fileCountMany", { n: cat.count.toLocaleString("ko-KR") })}
+                    {i18n.t(cat.count === 1 ? "owner:plans.fileCountOne" : "owner:plans.fileCountMany", { n: cat.count.toLocaleString(intlLocale()) })}
                   </span>
                 </span>
               </li>

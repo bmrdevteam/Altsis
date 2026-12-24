@@ -86,7 +86,7 @@ const SurveyResults = ({ post, survey, surveyId, canViewResults }: Props) => {
 
       const rows = allResponses.map((r) => {
         const respondent = r.respondentName || SURVEY_CSV.anonymous;
-        const date = new Date(r.createdAt).toLocaleString("ko-KR");
+        const date = new Date(r.createdAt).toLocaleString("ko-KR"); // i18n-allow: ko-KR — CSV 파일 내용(머리글 SURVEY_CSV와 같이 화면 언어를 따르지 않는다)
         const answerCells = survey.questions.map((q) => {
           const a = r.answers.find((a) => a.questionId === q.id);
           if (!a) return "";

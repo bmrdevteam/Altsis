@@ -220,6 +220,12 @@
     "typeOwn": "Type your own",
     "decideForMe": "Decide for me"
   },
+  "askWord": {
+    "planQuestion": "Go ahead with this plan?",
+    "planGo": "Go ahead",
+    "handoffQuestion": "Continue in Agent mode?",
+    "handoffGo": "Use Agent"
+  },
   "confirm": {
     "irreversible": "Can't be undone",
     "irreversibleSuffix": " · Can't be undone",
@@ -400,7 +406,8 @@
   "outcome": {
     "pendingCard": "Not saved yet. Press “Run {{card}}” to apply it.",
     "pending": "Not saved yet. Press the card to apply it.",
-    "unsaved": "Nothing was saved by this request."
+    "unsaved": "Nothing was saved by this request.",
+    "pendingButton": "Not saved yet. Press “{{button}}” to apply it."
   },
   "prep": {
     "showHint": "Show description",
@@ -1159,7 +1166,8 @@
     "label": {
       "reminderN": "Reminder {{n}}",
       "teacherDefault": "Teacher default",
-      "studentDefault": "Student default"
+      "studentDefault": "Student default",
+      "questionN": "Question {{n}}"
     },
     "value": {
       "schoolEvent": "School event",
@@ -1172,7 +1180,19 @@
       "schoolEventOnce": "School event, this occurrence only",
       "personalEventOnce": "Personal event, this occurrence only",
       "emptied": "(cleared)",
-      "none": "(none)"
+      "none": "(none)",
+      "periodBoth": "{{state}} · opens {{at}} · closes {{to}}",
+      "periodOpen": "{{state}} · opens {{at}} · no closing time",
+      "periodClose": "{{state}} · no opening time · closes {{to}}",
+      "periodNone": "{{state}} · no opening time · no closing time",
+      "question": "[{{type}}{{need}}] {{label}}",
+      "questionOptions": "[{{type}}{{need}}] {{label}} · Options: {{options}}",
+      "questionAnswer": "[{{type}}{{need}}] {{label}} · Answer: {{answer}}",
+      "questionOptionsAnswer": "[{{type}}{{need}}] {{label}} · Options: {{options}} · Answer: {{answer}}",
+      "moreQuestions": "{{n}} more questions (see the activity screen)",
+      "thisSeasonOnly": "This season only",
+      "allSeasons": "Not tied to a season",
+      "boardPrivate": "Only you and school admins until members are added (private)"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1254,7 +1274,44 @@
       "commentPrivate": "This post is still private (only you can see it), so for now only you see this comment; once the post is published, members see it too.",
       "commentVisible": "Once added, it's visible right away to members who can see this post.",
       "commentOthersKept": "Other comments and the post stay as they are.",
-      "commentOnlyThis": "The post and other comments stay as they are."
+      "commentOnlyThis": "The post and other comments stay as they are.",
+      "activityCopyKeeps": "Questions, grading and settings are kept; responses are not copied.",
+      "copyPrivate": "The copy is created as private.",
+      "copyPublic": "The original is public, so the copy is public right away and visible to members.",
+      "remindTitle": "The notification is titled “{{title}} - Response request”.",
+      "remindChannels": "It goes as an in-app notification, and by push or email depending on academy settings. People who turned notifications off do not get it.",
+      "rejectReason": "Reason for rejection: {{reason}}.",
+      "approvalNotifyBoth": "The submitter is notified of the result, and the next approver, if any, gets a request notification.",
+      "approvalNotifyResult": "The submitter is notified of the result.",
+      "approvalNotifyRequest": "The next approver, if any, gets a request notification.",
+      "approvalNotifyOff": "Approval notifications are off for this board, so no notification is sent.",
+      "questionCount": "{{n}} questions after the edit.",
+      "editPublic": "The activity is public, so respondents see the change as soon as it is saved.",
+      "gradingManualLeft": "The other {{n}} questions are left out of auto-grading.",
+      "gradingConfirmNeeded": "Students see the grading only after the evaluation is finalized.",
+      "gradingExistingQuiz": "The {{n}} responses already received are not auto-graded; scoring starts with responses submitted from now on.",
+      "gradingExistingAssessment": "The {{n}} responses already received can be graded too.",
+      "responseReplace": "This replaces the response I already submitted.",
+      "responseSeen": "Once submitted, the activity owner can see the response.",
+      "evalReplaced": "{{n}} already-filled cells will be replaced.",
+      "evalKept": "{{n}} already-filled cells are left as they are.",
+      "evalVisible": "{{labels}} is shown on the student screen.",
+      "confirmNotifies": "Approving sends a “Course approved” notification to the other teachers in charge and to the person who opened the course.",
+      "unconfirmNotifies": "Withdrawing approval sends a “Course approval withdrawn” notification to the other teachers in charge and to the person who opened the course.",
+      "confirmLocks": "{{n}} course(s) become confirmed because every teacher in charge has approved. A confirmed course cannot be edited (withdraw approval to edit), and enrollment and invitations open.",
+      "skipped": "Skipped: {{list}}",
+      "moreCells": "{{n}} more fields.",
+      "editableAfterOpen": "You can change them under “Edit” on the course after it is opened.",
+      "sameNameCourses": "This season already has {{n}} course(s) with the same name (one more will be created).",
+      "teacherBusy": "Courses the teacher already has at the same time: {{list}}.",
+      "syllabusFromRequest": "Syllabus fields chosen from your request: {{list}}.",
+      "opensUnconfirmed": "The course opens as unapproved. Enrollment and invitations open once every teacher in charge approves.",
+      "syllabusKept": "{{n}} already-filled fields ({{list}}) are left as they are.",
+      "inviteNotifies": "Students get a course invitation notification.",
+      "enrolledNow": "{{n}} students enrolled now",
+      "sameNameExists": "This season already has a course with the same name.",
+      "timeKept": "{{slots}}, which you did not mention, stays as it is.",
+      "classroomKept": "Classroom “{{name}}” stays the same."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1263,7 +1320,88 @@
       "commentAdd": "Comment on “{{title}}” on the “{{board}}” board ({{n}} characters): \"{{content}}\".",
       "replyAdd": "Reply to {{author}}'s comment “{{parent}}” on “{{title}}” (“{{board}}” board) ({{n}} characters): \"{{content}}\".",
       "commentEdit": "Change {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board) to: \"{{content}}\".",
-      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board)."
+      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board).",
+      "activityCopy": "Copy “{{title}}” on the “{{board}}” board as “{{copy}}”.",
+      "remind": "Send a response reminder to {{n}} people who have not submitted “{{title}}” ({{board}}): {{names}}.",
+      "remindPart": "Send a response reminder to {{n}} of the {{total}} people who have not submitted “{{title}}” ({{board}}): {{names}}.",
+      "approvalsApprove": "Approve {{n}} approval request(s): {{list}}.",
+      "approvalsReject": "Reject {{n}} approval request(s): {{list}}.",
+      "activityEdit": "Edit “{{title}}” on the “{{board}}” board:",
+      "gradingNone": "Turn “{{title}}” on the “{{board}}” board into an ungraded activity (quiz and assessment modes off). Scores already given will no longer show in the activity.",
+      "gradingQuiz": "Set “{{title}}” on the “{{board}}” board as a quiz: {{n}} auto-graded questions, {{total}} points in total.",
+      "gradingAssessment": "Set “{{title}}” on the “{{board}}” board as an assessment activity: {{n}} teacher-graded questions, {{total}} points maximum.",
+      "gradeDraft": "Grade {{n}} responses to “{{title}}” on the “{{board}}” board (draft only, not finalized):",
+      "responseSubmit": "Submit my response to the activity “{{title}}” on the “{{board}}” board.",
+      "evalSave": "Save “{{course}}” evaluations in {{labels}} for {{n}} students: {{list}}.",
+      "formRename": "Rename the form “{{title}}” to “{{name}}”. Its content and permissions stay the same.",
+      "formCopy": "Copy only the form “{{title}}” to create the form “{{name}}”. The original stays as it is; boards and other forms are not touched.",
+      "formArchive": "Archive the form “{{title}}”. It moves to “Archived” in the list, is not deleted, and can be restored.",
+      "formRestore": "Restore the archived form “{{title}}” to the list.",
+      "dmOne": "Send a direct message to {{who}}.",
+      "dmEach": "Send a separate direct message to each of {{n}} people: {{who}}."
+    },
+    "link": {
+      "open": "Open “{{name}}”",
+      "openPlain": "Open",
+      "openSyllabus": "Open syllabus for “{{name}}”",
+      "openEvaluation": "Open evaluations for “{{name}}”",
+      "openStudentRecord": "Open student record “{{name}}”",
+      "openRecordItem": "Open record item “{{name}}”",
+      "recordTab": "School admin “Records” tab",
+      "goalsTab": "School admin “Goals” tab",
+      "linksTab": "School admin “Links” tab",
+      "usersTab": "School admin “Users” tab",
+      "seasonsTab": "School admin “Seasons” tab",
+      "dashboardTab": "School admin “Dashboard” tab",
+      "aiTab": "School admin “AI” tab",
+      "library": "Alter library",
+      "memory": "Open Settings › Alter › Memory"
+    },
+    "word": {
+      "kind": {
+        "quiz": "Quiz",
+        "survey": "Survey",
+        "application": "Application",
+        "checklist": "Checklist",
+        "assessment": "Assessment activity",
+        "general": "Activity"
+      },
+      "qtype": {
+        "radio": "Multiple choice",
+        "select": "Multiple choice",
+        "multiSelect": "Multi-select",
+        "checkbox": "Checkbox",
+        "text": "Short answer",
+        "textarea": "Long answer",
+        "number": "Number",
+        "date": "Date",
+        "time": "Time",
+        "rating": "Rating",
+        "scale": "Scale",
+        "file": "File",
+        "link": "Link"
+      },
+      "required": " · required",
+      "optional": " · optional",
+      "publishNow": "Published now",
+      "privateDraft": "Private draft",
+      "view": {
+        "table": "Table",
+        "blog": "Post list"
+      },
+      "on": "On",
+      "off": "Off"
+    },
+    "part": {
+      "newTitle": "Title → “{{value}}”.",
+      "newDescription": "Description → “{{value}}”.",
+      "descriptionCleared": "Description cleared.",
+      "questionRemoved": "Question {{n}} “{{label}}” removed.",
+      "questionRemovedLost": "Question {{n}} “{{label}}” removed (its {{lost}} received answers are deleted too).",
+      "reordered": "Question order → {{order}}.",
+      "questionsAdded": "{{n}} questions added ({{list}}).",
+      "answers": "{{list}}.",
+      "quoted": "“{{text}}”"
     }
   },
   "original": {

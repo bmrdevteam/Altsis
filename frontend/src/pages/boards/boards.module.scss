@@ -1,8 +1,10 @@
 /* ─── Board list & detail shared styles ─── */
 
-/* Page wrapper — tinted background so cards stand out */
+/* 화면 바탕은 기본색 그대로 둔다 — 카드가 저마다 테두리를 가진다.
+ * (예전 회색 바탕은 기본 모양에서 값이 비어 보이지 않았는데, #2615에서
+ * --background-color-2가 모든 스타일에 뜻을 갖게 되자 실제로 깔려 탭 줄만 희게 떠 보였다) */
 .page {
-  background: var(--background-color-2);
+  background: transparent;
 }
 
 /* Page header: title + toolbar */
@@ -565,6 +567,13 @@
 .activityFilterBlock {
   margin-bottom: 16px;
 
+  /* 기본 모양: 목록 본문(.formSectionBody)에 위 여백이 없어 검색칸이
+   * 머리 구분선에 붙는다. 필터 블록이 스스로 띄운다.
+   * (stacked는 본문이 아니라 따로 여백을 가진 도구 줄 안에 놓인다) */
+  &:not(.activityFilterBlockStacked) {
+    padding-top: 12px;
+  }
+
   > div:first-of-type {
     margin-bottom: 10px;
   }
@@ -688,7 +697,6 @@
 :global(:root[data-style="modern"]) {
   /* Cards carry their own border, so the page keeps the base color */
   .page {
-    background: transparent;
     /* 보드 안의 카드는 모두 같은 바탕색을 쓴다. 목록 카드는 --canvas-color, 편집·응답·문서 카드는
      * --card-bg(= 테마 배경색)를 써서, 배경이 흰색이 아닌 테마에서는 화면마다 카드 색이 달랐다. */
     --card-bg: var(--canvas-color);
@@ -757,6 +765,8 @@
  * 검색 줄 구조가 다른 필터(활동 기록의 응답 보기)는 stacked로 빼서 위아래로 둔다. */
 :global(:root[data-style="modern"]) {
   .activityFilterBlock:not(.activityFilterBlockStacked) {
+    /* 새 디자인은 목록 본문이 위 여백(14px)을 이미 가진다 */
+    padding-top: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

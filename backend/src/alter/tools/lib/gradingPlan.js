@@ -7,6 +7,7 @@
  * 모드 설정은 코드가 만든다. 받은 응답이 이어지게 문항 _id와 루브릭 id(같은 제목)는 그대로 둔다.
  */
 
+import { sayParts } from "../../core/say.js";
 import { getFieldRubricIds } from "../../../services/altForms.js";
 import { quoteWith } from "../../core/particle.js";
 import { clipWords } from "../../core/text.js";
@@ -283,24 +284,27 @@ export const planGrading = ({ form, data }) => {
 /** 확인 카드 문구: 어느 활동이 어떤 채점이 되는지, 이미 받은 응답은 어떻게 되는지. */
 export const gradingSummary = ({ boardName, form, plan, responses = 0 }) => {
   const where = `「${boardName}」 보드의 ${quoteWith(form.title, "을/를")}`;
+  const at = { board: boardName, title: form.title };
   if (plan.mode === "none") {
-    return `${where} 채점 없는 활동으로 바꿉니다(퀴즈·평가 모드 끔). 이미 매긴 점수는 활동에서 보이지 않게 됩니다.`;
+    return sayParts(`${where} 채점 없는 활동으로 바꿉니다(퀴즈·평가 모드 끔). 이미 매긴 점수는 활동에서 보이지 않게 됩니다.`, [["say.summary.gradingNone", at]]);
   }
-  const head =
-    plan.mode === "quiz"
-      ? `${where} 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 ${plan.count}개, 총 ${plan.total}점.`
-      : `${where} 평가 활동으로 정합니다: 교사가 채점하는 문항 ${plan.count}개, 만점 ${plan.total}점.`;
+  const quiz = plan.mode === "quiz";
+  const head = quiz
+    ? `${where} 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 ${plan.count}개, 총 ${plan.total}점.`
+    : `${where} 평가 활동으로 정합니다: 교사가 채점하는 문항 ${plan.count}개, 만점 ${plan.total}점.`;
+  // said: 다른 언어 화면용 조각(core/say.js sayParts). 문항별 줄은 옮길 틀이 없어(null) 화면이 원문을 펼쳐 보인다.
+  const said = [[quiz ? "say.summary.gradingQuiz" : "say.summary.gradingAssessment", { ...at, n: plan.count, total: plan.total }], plan.lines.length ? null : undefined];
   const shown = plan.lines.slice(0, 8);
   const more = plan.lines.length > shown.length ? `\n그 밖에 ${plan.lines.length - shown.length}개 문항` : "";
   const tail = [];
-  if (plan.mode === "quiz" && plan.manual) tail.push(`나머지 ${plan.manual}개 문항은 자동 채점에서 빠집니다.`);
-  if (plan.mode === "assessment") tail.push("채점은 평가를 확정해야 학생에게 보입니다.");
+  const note = (text, piece) => (tail.push(text), said.push(piece));
+  if (quiz && plan.manual) note(`나머지 ${plan.manual}개 문항은 자동 채점에서 빠집니다.`, ["say.note.gradingManualLeft", { n: plan.manual }]);
+  if (plan.mode === "assessment") note("채점은 평가를 확정해야 학생에게 보입니다.", ["say.note.gradingConfirmNeeded"]);
   if (responses > 0) {
-    tail.push(
-      plan.mode === "quiz"
-        ? `이미 받은 응답 ${responses}개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다.`
-        : `이미 받은 응답 ${responses}개도 채점할 수 있습니다.`
+    note(
+      quiz ? `이미 받은 응답 ${responses}개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다.` : `이미 받은 응답 ${responses}개도 채점할 수 있습니다.`,
+      [quiz ? "say.note.gradingExistingQuiz" : "say.note.gradingExistingAssessment", { n: responses }]
     );
   }
-  return [head, shown.join("\n") + more, tail.join(" ")].filter(Boolean).join("\n");
+  return sayParts([head, shown.join("\n") + more, tail.join(" ")].filter(Boolean).join("\n"), said);
 };

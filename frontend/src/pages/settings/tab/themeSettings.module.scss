@@ -507,7 +507,8 @@
 }
 
 .stepLabel {
-  width: 72px;
+  min-width: 72px; // 긴 이름(영어)은 글에 맞춰 넓어진다 — 낱말 가운데서 끊지 않는다(#2725)
+  white-space: nowrap;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 600;

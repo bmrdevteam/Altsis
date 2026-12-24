@@ -12,6 +12,7 @@ import { normalizeActivityDraft } from "../../../services/aiSkills.js";
 import { parseSeoulDateTime } from "./settingsCatalog.js";
 import { seoulLabel } from "./wallTime.js";
 import { quoteWith } from "../../core/particle.js";
+import { saidField, say, sayAs, sayField, sayWord } from "../../core/say.js";
 import { clipWords } from "../../core/text.js";
 import { countFormQuestions, formQuestions } from "../../../utils/formQuestions.js";
 import { sentenceAbout, withoutQuoted, withoutQuotedExcept } from "../../core/quotedName.js";
@@ -297,18 +298,25 @@ const CARD_ROWS = 12;
 export const activityCardTable = ({ boardName, spec, body, publish = false }) => {
   // 공개·마감은 문항과 따로 한 줄에(#1758: 마감이 저장되는데 카드에 없어 누르기 전에 확인할 수 없었다). 말하지 않은 값은 「지정 안 함」.
   const when = (value) => (value ? seoulLabel(new Date(value)) : "지정 안 함");
+  const { openAt, closeAt } = body.settings;
+  // 값의 시스템 글(종류·공개 상태·날짜)은 종류와 값을 옆에 싣는다(다른 언어 화면용). 글자는 그대로다.
+  const period = sayAs(
+    `${publish ? "바로 공개" : "비공개 초안"} · 시작 ${when(openAt)} · 마감 ${when(closeAt)}`,
+    `say.value.period${openAt && closeAt ? "Both" : openAt ? "Open" : closeAt ? "Close" : "None"}`,
+    { stateSay: publish ? "say.word.publishNow" : "say.word.privateDraft", ...(openAt ? { at: new Date(openAt).toISOString() } : {}), ...(closeAt ? { to: new Date(closeAt).toISOString() } : {}) }
+  );
   const head = [
     { label: "보드", value: boardName },
-    { label: "종류", value: KIND_LABEL[spec.kind || "general"] },
+    sayField("종류", sayWord(`say.word.kind.${spec.kind || "general"}`)),
     { label: "제목", value: body.title },
-    { label: "공개·기간", value: `${publish ? "바로 공개" : "비공개 초안"} · 시작 ${when(body.settings.openAt)} · 마감 ${when(body.settings.closeAt)}` },
+    sayField("공개·기간", period),
   ];
   const asked = questionLines(spec, body);
   const room = CARD_ROWS - head.length;
   const shown = asked.length > room ? asked.slice(0, room - 1) : asked;
-  const rows = shown.map((line, index) => ({ label: `문항 ${index + 1}`, value: line }));
+  const rows = shown.map((line, index) => saidField(sayField(say("say.label.questionN", { n: index + 1 }), line)));
   const rest = asked.length - shown.length;
-  return { fields: [...head, ...rows, ...(rest > 0 ? [{ label: "그 밖", value: `문항 ${rest}개 더(활동 화면에서 봄)` }] : [])] };
+  return { fields: [...head, ...rows, ...(rest > 0 ? [sayField("그 밖", say("say.value.moreQuestions", { n: rest }))] : [])] };
 };
 
 /** 문항마다 한 줄: [유형·필수] 문항 · 보기 · 정답. 카드 표와 보드를 묻는 답의 초안이 같은 줄을 쓴다. */
@@ -321,7 +329,16 @@ const questionLines = (spec, body) => {
     const options = Array.isArray(field.options) && field.options.length ? ` · 보기: ${field.options.map(optionText).join(" / ")}` : "";
     const answer = field.correctAnswer !== undefined && field.correctAnswer !== "" ? ` · 정답: ${answerText(field.correctAnswer)}` : "";
     const need = required === true ? "·필수" : required === false ? "·선택" : "";
-    return `[${TYPE_LABEL[field.type] || field.type}${need}] ${field.label}${options}${answer}`;
+    const line = `[${TYPE_LABEL[field.type] || field.type}${need}] ${field.label}${options}${answer}`;
+    if (!TYPE_LABEL[field.type]) return line;
+    // 줄의 종류와 값(다른 언어 화면용): 유형·필수는 낱말 열쇠로, 문항·보기·정답은 사용자 글 그대로.
+    return sayAs(line, `say.value.question${options ? "Options" : ""}${answer ? "Answer" : ""}`, {
+      typeSay: `say.word.qtype.${field.type}`,
+      ...(required === true ? { needSay: "say.word.required" } : required === false ? { needSay: "say.word.optional" } : { need: "" }),
+      label: String(field.label ?? ""),
+      ...(options ? { options: field.options.map(optionText).join(" / ") } : {}),
+      ...(answer ? { answer: answerText(field.correctAnswer) } : {}),
+    }).text;
   });
 };
 

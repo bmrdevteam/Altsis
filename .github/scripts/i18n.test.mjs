@@ -4,12 +4,14 @@ import {
   compareLocales,
   flattenKeys,
   isConvertedSource,
+  koLocaleUses,
   koreanStrings,
   missingFromDictionary,
   normalizeText,
   removedKoreanStrings,
   stripComments,
 } from "./i18n.mjs";
+import { textWidthEm, widerInEnglish } from "./i18nWidth.mjs";
 
 test("사전을 한 줄 키로 편다", () => {
   assert.deepEqual(flattenKeys({ a: { b: "가", c: { d: "나" } }, e: "다" }), {
@@ -145,4 +147,65 @@ test("JSX의 닫는 태그와 본문의 따옴표 하나는 정규식·문자열
   ].join("\n");
   assert.deepEqual(koreanStrings(source).sort(), ["글", "이름", "한글"].sort());
   assert.doesNotMatch(stripComments(source), /주석/);
+});
+
+test("날짜·수 표기 로캘을 한국어로 고정한 자리를 잡는다", () => {
+  const source = [
+    "const a = d.toLocaleString(\"ko-KR\");",
+    "const b = d.toLocaleDateString('ko-KR', { month: \"long\" });",
+    "const c = d.toLocaleTimeString(`ko`, opts);",
+    "const f = new Intl.DateTimeFormat(\"ko-KR\", opts);",
+    "const n = Intl.NumberFormat(\"ko\").format(1);",
+    "const m = d.toLocaleString(",
+    "  \"ko-KR\",",
+    "  { hour: \"2-digit\" }",
+    ");",
+  ].join("\n");
+  assert.deepEqual(koLocaleUses(source).map((use) => use.line), [1, 2, 3, 4, 5, 7]);
+  assert.equal(koLocaleUses(source)[0].code, "const a = d.toLocaleString(\"ko-KR\");");
+});
+
+test("화면 언어를 따르는 호출, 정렬, 주석, 다른 뜻의 \"ko\"는 잡지 않는다", () => {
+  const source = [
+    "d.toLocaleString(intlLocale(), opts);",
+    "n.toLocaleString();",
+    "d.toLocaleDateString(\"en-US\");",
+    "const collator = new Intl.Collator(\"ko\", { numeric: true });",
+    "names.sort((a, b) => a.localeCompare(b, \"ko\"));",
+    "// d.toLocaleString(\"ko-KR\")",
+    "const INTL_LOCALE = { ko: \"ko-KR\", en: \"en-US\" };",
+    "if ((i18n.language || \"ko\").startsWith(\"ko\")) return text;",
+    "const text = \"d.toLocaleString(\";",
+  ].join("\n");
+  assert.deepEqual(koLocaleUses(source), []);
+});
+
+test("일부러 한국어로 두는 자리는 그 줄 주석의 허용 표시와 까닭으로 넘어간다", () => {
+  const allowed = [
+    "const date = d.toLocaleString(\"ko-KR\"); // i18n-allow: ko-KR — CSV 파일 내용",
+    "return d.toLocaleTimeString(\"ko-KR\", { // i18n-allow: ko-KR — 저장되는 인용 줄",
+    "  hour: \"2-digit\",",
+    "});",
+    "const s = `${n.toLocaleString(\"ko-KR\")}자`; /* i18n-allow: ko-KR — Alter에 가는 글 */",
+  ].join("\n");
+  assert.deepEqual(koLocaleUses(allowed), []);
+  // 까닭이 없거나 다른 줄에 적은 표시는 허용이 아니다.
+  const notAllowed = [
+    "const a = d.toLocaleString(\"ko-KR\"); // i18n-allow: ko-KR",
+    "// i18n-allow: ko-KR — 윗줄에 적음",
+    "const b = d.toLocaleString(\"ko-KR\");",
+  ].join("\n");
+  assert.deepEqual(koLocaleUses(notAllowed).map((use) => use.line), [1, 3]);
+});
+
+test("영어가 한국어보다 한참 넓은 짧은 문구를 찾는다(보고용 어림)", () => {
+  assert.equal(textWidthEm("자세히"), 3);
+  assert.equal(textWidthEm("{{count}}명"), 2.1); // 변수 자리는 숫자 두 자리로 본다
+  assert.ok(textWidthEm("Details") > 3 && textWidthEm("Details") < 4.5);
+  const ko = { purge: "영구 삭제", save: "저장", detail: "자세히", long: "이 양식을 정말 삭제할까요? 되돌릴 수 없습니다." };
+  const en = { purge: "Delete permanently", save: "Save", detail: "Details", long: "Delete this form? This cannot be undone." };
+  const found = widerInEnglish(ko, en);
+  // 짧은 이름표만 본다: 긴 문장과, 조금만 넓은 문구는 내지 않는다.
+  assert.deepEqual(found.map((row) => row.key), ["purge"]);
+  assert.ok(found[0].word < found[0].enEm);
 });

@@ -1,4 +1,4 @@
-import { planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
+import { clipShown, planMiss, planSystem, PLAN_AI_TASK, PLAN_CORE_TOOLS, PLAN_GO, PLAN_QUESTION, parsePlan, planAiTaskFrom, planCardResult, planGoFrom, planGoNote, planGoSplit, planGoTools, planStepsAfterCard, planNeedsCard, planRows, planToolNames, withPlanUsage } from "../agentPlan.js";
 import { planTurn, wantsPlan } from "../../runners/chat/planTurn.js";
 import { assistantHistory } from "../../eval/live/historyLine.js";
 
@@ -203,6 +203,20 @@ describe("계획 카드 줄(시안 「에이전트 계획」)", () => {
     expect(plan.steps[0].quote).toHaveLength(80);
     expect(plan.steps[0].purpose).toHaveLength(60);
     expect(plan.place).toHaveLength(40);
+  });
+
+  test("보이는 줄은 낱말 중간에서 조용히 자르지 않는다: 낱말 사이에서 끊고 줄임표를 붙인다(#2728 「… 30 approva」)", () => {
+    const place = "Staff room board · document for the December 30 approval meeting";
+    const plan = parsePlan(out({ task: "Write the approval notice for the staff meeting next week", place, sources: "가".repeat(60) }), names);
+    expect(plan.place).toBe("Staff room board · document for the…");
+    expect(plan.task).toBe("Write the approval notice for the staff…");
+    expect(plan.sources).toBe(`${"가".repeat(39)}…`);
+    expect(clipShown("3학년 보드 · 문서", 40)).toBe("3학년 보드 · 문서");
+    for (const line of [plan.task, plan.place, plan.sources]) expect(line.length).toBeLessThanOrEqual(40);
+    // 할 일 줄이 없어 단계를 이은 줄도 같다
+    const long = parsePlan(JSON.stringify({ steps: ["첫", "둘", "셋"].map((n) => ({ purpose: `${n}째 주 상담 안내 공지를 보드에 올리기`, tool: "write_document", quote: "다음 주 상담 안내 공지 써 줘" })), reads: [] }), names);
+    expect(planRows(long).task.endsWith("…")).toBe(true);
+    expect(planRows(long).task.length).toBeLessThanOrEqual(60);
   });
 });
 

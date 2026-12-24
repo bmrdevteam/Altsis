@@ -8,6 +8,7 @@
  * 확정된 평가는 고르지 않는다: 화면 패치는 확정을 풀어 버리므로 확정 해제는 교사가 화면에서 한다.
  */
 
+import { sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
@@ -155,7 +156,8 @@ const plan = async (ctx, data) => {
   const lines = built.patches.map((patch) => `- ${patch.name}: ${patch.lines.join(" · ")}`);
   const warn = directiveCardNote(directiveAnswers({ fields, rows: built.patches.map((patch) => patch.row) }));
   return {
-    summary: `${warn ? `${warn}\n` : ""}${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`,
+    // 글자는 전과 같다. 틀 문장만 종류를 붙이고, 학생별 줄·경고는 원문을 펼쳐 보인다(core/say.js sayParts).
+    summary: sayParts(`${warn ? `${warn}\n` : ""}${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`, [["say.summary.gradeDraft", { board: sheet.board?.name || "보드", title: form.title, n: built.patches.length }], null]),
     input: { ...data, activity: idText(form), students: undefined },
     patches: built.patches,
   };

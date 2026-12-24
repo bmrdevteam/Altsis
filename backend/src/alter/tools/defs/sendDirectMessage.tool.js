@@ -6,6 +6,7 @@
  * - "그 학생들한테 보내 줘"처럼 앞 답을 가리키면, 앞 답에 이름이 나온 사람만 받는 사람으로 인정한다.
  */
 
+import { sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { CARD_SUMMARY_LIMIT } from "../../core/confirmation.js";
 import { AlterError } from "../../core/errors.js";
@@ -268,7 +269,9 @@ const sendDirectMessage = defineTool({
         : unique.length <= 3
           ? `${unique.map(describeRecipient).join(", ")} ${unique.length}명에게 각각`
           : `${unique.map((row) => row.userName).join(", ")} ${unique.length}명에게 각각`;
-    const summary = `${who} 1:1 메시지를 보냅니다.\n「${data.message}」`;
+    // 글자는 전과 같다. 받는 사람·보낼 글은 값으로 싣는다(보낼 글이 길면 원문을 펼쳐 보인다 — 감추지 않는다).
+    const neutral = unique.length <= 3 ? unique.map(describeRecipient).join(", ") : unique.map((row) => row.userName).join(", ");
+    const summary = sayParts(`${who} 1:1 메시지를 보냅니다.\n「${data.message}」`, [unique.length === 1 ? ["say.summary.dmOne", { who: neutral }] : ["say.summary.dmEach", { who: neutral, n: unique.length }], ["say.part.quoted", { text: data.message }]]);
     // 카드에서 잘리면 사용자가 보지 못한 글이 나간다. 그런 카드는 만들지 않는다.
     if (summary.length > CARD_SUMMARY_LIMIT) {
       return { error: "INVALID_INPUT", summary: "받는 사람이나 메시지가 길어 확인 카드에 다 보이지 않습니다. 나눠서 보내거나 더 짧게 줄여 주세요." };

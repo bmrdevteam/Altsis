@@ -262,8 +262,8 @@ describe("생각 과정 줄", () => {
     ]);
     expect(stepLineText("내 수업 완료", { tool: "get_my_courses", label: "내 수업", status: "done" })).toBe(`${tool("get_my_courses")}: done`);
     expect(stepLineText("도구 형식: 형식을 다시 확인하는 중", { tool: "_parse", label: "도구 형식", status: "error", summary: "형식을 다시 확인하는 중" })).toBe("Tool format: rechecking the format");
-    // 사전에 없는 도구는 서버 이름표 그대로
-    expect(stepLineText("새 도구 완료", { tool: "brand_new_tool", label: "새 도구", status: "done" })).toBe("새 도구: done");
+    // 사전에 없는 도구는 한국어 이름표·속 이름 대신 일반 이름(12/24 결정: 영어 화면에 한국어가 섞이지 않게, #2728)
+    expect(stepLineText("새 도구 완료", { tool: "brand_new_tool", label: "새 도구", status: "done" })).toBe("Tool: done");
     for (const name of Object.keys(words.stepMessage)) expect(stepLineText(name)).not.toMatch(HANGUL);
     // 목록은 옮길 글이 없는 줄도 감추지 않는다: 결과 한 줄·줄 전체를 원문으로 펼쳐 볼 수 있다
     expect(fold(stream()).map((item) => stepLineParts(item.text, item.view))).toEqual([
@@ -273,7 +273,7 @@ describe("생각 과정 줄", () => {
       { text: "This step is available in Korean only.", original: "검토 · 2곳 고침" },
       { text: "Reviewing the draft..." },
     ]);
-    expect(stepLineParts("새 도구: 권한이 없습니다", { tool: "brand_new_tool", label: "새 도구", status: "error", summary: "권한이 없습니다" })).toEqual({ text: "새 도구: failed", original: "권한이 없습니다" });
+    expect(stepLineParts("새 도구: 권한이 없습니다", { tool: "brand_new_tool", label: "새 도구", status: "error", summary: "권한이 없습니다" })).toEqual({ text: "Tool: failed", original: "권한이 없습니다" });
     // 옛 대화의 저장본(글뿐): 작업 중 한 줄(글만)에는 한국어가 보이지 않는다
     expect(stepLineText("내 수업: 수업 3개")).toBe("");
     expect(stepLineText("내 수업 확인 중…")).toBe("");

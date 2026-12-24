@@ -78,7 +78,7 @@ export function formatQuoteTime(createdAt?: string | Date): string {
   if (!createdAt) return "";
   const date = createdAt instanceof Date ? createdAt : new Date(createdAt);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString("ko-KR", {
+  return date.toLocaleTimeString("ko-KR", { // i18n-allow: ko-KR — 인용 줄(「> 이름[시각] : …」)에 담겨 글 내용으로 저장된다. 화면 언어를 따르면 같은 방의 인용 모양이 사람마다 달라진다.
     hour: "2-digit",
     minute: "2-digit",
   });

@@ -225,7 +225,7 @@ export const screenHeading = (root: Element, hash = "") => {
  * @param root 본문 영역(기본 #content)
  */
 const cutNote = (length: number) =>
-  `화면 글자 ${length.toLocaleString("ko-KR")}자 중 앞 ${SCREEN_TEXT_CHARS.toLocaleString("ko-KR")}자만 실었습니다. 표의 뒤쪽 행은 들어오지 않았을 수 있으니, 개수는 들어온 행만 세어 「읽은 행 기준」이라고 밝히고 들어오지 않은 행은 없다고 단정하지 마세요.`;
+  `화면 글자 ${length.toLocaleString("ko-KR")}자 중 앞 ${SCREEN_TEXT_CHARS.toLocaleString("ko-KR")}자만 실었습니다. 표의 뒤쪽 행은 들어오지 않았을 수 있으니, 개수는 들어온 행만 세어 「읽은 행 기준」이라고 밝히고 들어오지 않은 행은 없다고 단정하지 마세요.`; // i18n-allow: ko-KR — Alter에 가는 글
 
 export const readScreenSnapshot = (
   root: Element | null = typeof document !== "undefined"

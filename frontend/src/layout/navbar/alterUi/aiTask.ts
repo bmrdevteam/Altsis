@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterErrorText } from "./alterError";
 /**
  * AI 작업 요청(2026-12-19 선생님 결정, 시안 「AI 작업 요청」). 화면 코드 없이 값·공유·복사·가져오기만.
@@ -30,6 +31,8 @@ export type TAiTaskMode =
 export const AI_TASK_NAME = "AI 작업 요청";
 /** 계획 카드의 시작 단추(시안). 서버 alter/agent/planReply.js PLAN_GO와 같다. */
 export const PLAN_GO_LABEL = "진행";
+/** 계획 카드 시작 단추에 보일 이름. 한국어 화면은 서버와 같은 글자 그대로, 다른 언어 화면만 사전. */
+export const planGoName = () => (i18n.language === DEFAULT_LOCALE ? PLAN_GO_LABEL : i18n.t("alter:askWord.planGo"));
 /** 화면에 보이는 이름(언어에 따라). AI_TASK_NAME은 대화에 남는 값이라 따로 둔다. */
 export const aiTaskName = () => i18n.t("alter:aiTask.name");
 export const KIND_LABEL = { document: "aiTask.kind.document", activity: "aiTask.kind.activity", response: "aiTask.kind.response", syllabus: "aiTask.kind.syllabus", form: "aiTask.kind.form", image: "aiTask.kind.image", research: "aiTask.kind.research" } as const satisfies Record<TAiTaskKind, string>;
