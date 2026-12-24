@@ -33,6 +33,14 @@ export const closedFields = (schema, input) => {
     .map((key) => ({ key, value: String(input[key]), about: String(shape[key]?.description || innerOf(shape[key])?.description || "") }));
 };
 
+/** 입력 맨 위 칸 가운데 보기가 아닌 값을 채운 칸의 이름(스키마에 있는 칸만). 값은 돌려주지 않는다: 이름은 코드가 정한 글이다. */
+export const filledFreeKeys = (schema, input) => {
+  const shape = innerOf(schema)?.shape;
+  if (!shape || !input || typeof input !== "object") return [];
+  const empty = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+  return Object.keys(shape).filter((key) => !empty(input[key]) && !isClosedValue(shape[key], input[key]));
+};
+
 /** 입력 안의 글 값 가운데 보기가 아닌 것(자유 글) 전부. 스키마를 모르는 자리의 글은 자유 글로 본다. */
 export const freeTexts = (schema, value, found = []) => {
   const one = innerOf(schema);
