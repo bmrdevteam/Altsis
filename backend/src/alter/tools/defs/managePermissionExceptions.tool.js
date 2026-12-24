@@ -24,7 +24,7 @@ import { gradeGroupLabel, inGradeGroup, splitGradeGroup } from "../lib/gradeRost
 import { loadSchoolSeasons, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
 import { nearNames, targetError } from "../lib/targets.js";
 import { replanCheck } from "../lib/verifySaved.js";
-import { say, sayField } from "../../core/say.js";
+import { listParam, say, sayAs, sayField, sayJoin, sayParts, sayValue, sayValueAs, sayWord } from "../../core/say.js";
 
 const MAX_TARGETS = 200;
 const SHOW_NAMES = 8;
@@ -54,6 +54,7 @@ const namesText = (rows) =>
   rows.length > SHOW_NAMES
     ? `${rows.slice(0, SHOW_NAMES).map((row) => row.userName).join(", ")} 외 ${rows.length - SHOW_NAMES}명`
     : rows.map((row) => row.userName).join(", ");
+const namesParam = (rows) => listParam(rows.slice(0, SHOW_NAMES).map((row) => row.userName), rows.length);
 const whoLine = (row) =>
   `${row.userName}(${row.userId}, ${ROLE_LABEL[row.role] || row.role}${row.role === "student" ? ` ${gradeGroupLabel(row.grade, row.group)}`.trimEnd() : ""})`;
 
@@ -147,16 +148,16 @@ const plan = async (ctx, data) => {
   const moved = changes.filter((row) => nowOf(row) !== afterOf(row));
   const verb = data.action === "remove" ? "의 예외를 지웁니다" : `을 예외로 ${VERB[data.action][0]}`; // 「…을 예외를」 겹친 조사(#1159 37R)
   const fields = [
-    { label: "대상", value: `${changes.length}명: ${namesText(changes)}` },
-    { label: "바뀜", value: data.action === "remove" ? "예외 지움 → 학기 기본값을 따름" : `예외 ${ACTION_LABEL[data.action]}` },
-    { label: "지금과 달라지는 사람", value: `${moved.length}명${moved.length < changes.length ? `(나머지 ${changes.length - moved.length}명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)` : ""}` },
-    ...closing.map((role) => sayField(say(role === "teacher" ? "say.label.teacherDefault" : "say.label.studentDefault"), `열림 → 닫힘(대상 밖 ${ROLE_LABEL[role]} ${closedOthers.filter((row) => row.role === role).length}명이 닫힘)`)),
-    ...(skipped.length ? [{ label: "건너뜀", value: `${skipped.length}명: ${namesText(skipped)}(${data.action === "remove" ? "예외 없음" : "이미 같은 예외"})` }] : []),
+    sayField("대상", sayValueAs(`${changes.length}명: ${namesText(changes)}`, "say.value.peopleNamed", { n: changes.length, names: namesParam(changes) })),
+    sayField("바뀜", sayWord(`say.word.exception.${data.action}`)),
+    sayField("지금과 달라지는 사람", moved.length < changes.length ? sayValueAs(`${moved.length}명(나머지 ${changes.length - moved.length}명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)`, "say.value.peopleMovedRest", { n: moved.length, rest: changes.length - moved.length }) : sayValue("say.value.people", { n: moved.length })),
+    ...closing.map((role) => sayField(say(role === "teacher" ? "say.label.teacherDefault" : "say.label.studentDefault"), sayValueAs(`열림 → 닫힘(대상 밖 ${ROLE_LABEL[role]} ${closedOthers.filter((row) => row.role === role).length}명이 닫힘)`, "say.value.defaultCloses", { roleSay: `say.word.role.${role}`, n: closedOthers.filter((row) => row.role === role).length }))),
+    ...(skipped.length ? [sayField("건너뜀", sayValueAs(`${skipped.length}명: ${namesText(skipped)}(${data.action === "remove" ? "예외 없음" : "이미 같은 예외"})`, data.action === "remove" ? "say.value.skippedNoException" : "say.value.skippedSameException", { n: skipped.length, names: namesParam(skipped) }))] : []),
   ];
   const notes = [
-    "예외는 학기 기본값보다 앞섭니다. 기본값을 나중에 바꿔도 예외로 지정한 사람은 그대로입니다.",
-    ...(keptAllowed.length ? [`대상 밖인데 이미 예외로 허용된 ${keptAllowed.length}명(${namesText(keptAllowed)})은 그대로 열려 있습니다.`] : []),
-    "학교 관리 > 「학기」 탭 > 학기 > 「권한」 탭에서도 볼 수 있습니다.",
+    say("say.note.exceptionFirst").text,
+    ...(keptAllowed.length ? [sayAs(`대상 밖인데 이미 예외로 허용된 ${keptAllowed.length}명(${namesText(keptAllowed)})은 그대로 열려 있습니다.`, "say.note.exceptionKeptOpen", { n: keptAllowed.length, names: namesParam(keptAllowed) }).text] : []),
+    say("say.note.exceptionWhere").text,
   ];
   const pin = pinOf([
     idText(season),
@@ -169,11 +170,11 @@ const plan = async (ctx, data) => {
     season,
     changes,
     closing,
-    title: `${label} 권한 예외`,
-    summary: `${where} 권한: ${changes.length}명(${namesText(changes)})${verb}.${closing.length ? ` ${closing.map((role) => ROLE_LABEL[role]).join("·")} 기본값을 닫힘으로 바꿔 대상 밖 ${closedOthers.length}명은 닫힙니다.` : ""}${skipped.length ? ` 건너뜀 ${skipped.length}명.` : ""}`,
+    title: sayAs(`${label} 권한 예외`, `say.title.permException.${data.permission}`).text,
+    summary: sayParts(`${where} 권한: ${changes.length}명(${namesText(changes)})${verb}.${closing.length ? ` ${closing.map((role) => ROLE_LABEL[role]).join("·")} 기본값을 닫힘으로 바꿔 대상 밖 ${closedOthers.length}명은 닫힙니다.` : ""}${skipped.length ? ` 건너뜀 ${skipped.length}명.` : ""}`, [[`say.summary.permException.${data.action}`, { season: seasonLabel(season), permSay: `say.word.perm.${data.permission}`, n: changes.length, names: namesParam(changes) }], closing.length && ["say.note.defaultsClose", { rolesSays: closing.map((role) => `say.word.role.${role}`).join(","), n: closedOthers.length }], skipped.length && ["say.note.skippedCount", { n: skipped.length }]]),
     input: { ...data, semester: idText(season) },
     pin,
-    card: { fields: fields.slice(0, 12), note: notes.join(" ") },
+    card: { fields: fields.slice(0, 12), note: sayJoin(notes, " ") },
   };
 };
 

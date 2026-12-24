@@ -11,6 +11,7 @@ import { canWriteSchoolMemory, deleteSchoolMemory, listSchoolMemories, updateSch
 import { schoolOf, storeName } from "./memoryStores.js";
 import { quoteWith } from "../../core/particle.js";
 import { AlterError } from "../../core/errors.js";
+import { sayAs, sayField, sayWord } from "../../core/say.js";
 
 const squash = (text) => String(text || "").replace(/[「」'"]/g, "").replace(/\s+/g, "").toLowerCase();
 
@@ -49,20 +50,24 @@ export const proposeMemoryEdit = async (ctx, data, store) => {
     };
   }
   const old = picked.one;
+  // 저장소 이름이 정한 낱말일 때만 종류를 붙인다(글자는 그대로).
+  const storeKey = `say.word.store.${store === "school" ? "school" : "personal"}`;
+  const whereSaid = sayWord(storeKey).text === where ? sayWord(storeKey) : where;
+  const titled = (text, kind) => (whereSaid === where ? text : sayAs(text, `say.title.${kind}.${store === "school" ? "school" : "personal"}`).text);
   if (data.action === "remove") {
     return {
-      title: `${where} 지우기`,
-      summary: `${where}의 ${quoteWith(clip(old.content), "을/를")} 지웁니다(되돌릴 수 없음).`,
+      title: titled(`${where} 지우기`, "memoryRemove"),
+      summary: sayAs(`${where}의 ${quoteWith(clip(old.content), "을/를")} 지웁니다(되돌릴 수 없음).`, "say.summary.memoryRemove", { storeSay: storeKey, content: clip(old.content) }).text,
       input: { ...data, store, target: old.content },
-      card: { fields: [{ label: "지울 곳", value: where }, { label: "지울 내용", value: old.content }] },
+      card: { fields: [sayField("지울 곳", whereSaid), { label: "지울 내용", value: old.content }] },
     };
   }
   const text = await checkMemoryContent({ academyId: ctx.academyId, content: data.content || "" });
   return {
-    title: `${where} 고치기`,
-    summary: `${where}의 ${quoteWith(clip(old.content), "을/를")} ${quoteWith(clip(text), "으로/로")} 고칩니다.`,
+    title: titled(`${where} 고치기`, "memoryEdit"),
+    summary: sayAs(`${where}의 ${quoteWith(clip(old.content), "을/를")} ${quoteWith(clip(text), "으로/로")} 고칩니다.`, "say.summary.memoryEdit", { storeSay: storeKey, content: clip(old.content), next: clip(text) }).text,
     input: { ...data, store, target: old.content, content: text },
-    card: { fields: [{ label: "고칠 곳", value: where }, { label: "지금", value: old.content }, { label: "바꿀 내용", value: text }] },
+    card: { fields: [sayField("고칠 곳", whereSaid), { label: "지금", value: old.content }, { label: "바꿀 내용", value: text }] },
   };
 };
 

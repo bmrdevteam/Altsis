@@ -8,7 +8,7 @@
  * 어느 학생·어느 항목·어떤 값인지는 lib/evaluationWrite.js가 정한다.
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { resolveFormEvaluation } from "../../../utils/evaluationForm.js";
@@ -133,7 +133,7 @@ const plan = async (ctx, data) => {
     return { error: `「${course.classTitle}」 평가에 저장할 칸이 없습니다. ${problems.length ? "" : keptLine}${problemLine}`.trim() };
   }
   return {
-    summary: `${fromTable ? `${ctx.pastedTable.source}에서 읽음. ` : ""}${saveSummary({ classTitle: course.classTitle, form, changes, kept })}${problemLine}`.slice(0, 300),
+    summary: sayJoin([fromTable ? `${ctx.pastedTable.source}에서 읽음. ` : "", saveSummary({ classTitle: course.classTitle, form, changes, kept }), problemLine]).slice(0, 300),
     input: {
       course: idText(course),
       entries: changes.map((one) => ({ student: one.enrollment, label: one.label, value: one.value })),

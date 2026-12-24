@@ -21,6 +21,7 @@ import { asksToChange, isQuestionOrComplaint } from "../../routing/rules/intent.
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
+import { sayAs, sayField, sayValueAs } from "../../core/say.js";
 import { pickStore, saysMemory, schoolOf, STORE_LABEL, STORES, storeName, withoutStoreWords } from "../lib/memoryStores.js";
 import { commitMemoryEdit, proposeMemoryEdit } from "../lib/memoryEdit.js";
 
@@ -120,9 +121,9 @@ const remember = defineTool({
         await assertMemoryRoom({ academyId: ctx.academyId, userId: ctx.user?._id });
       }
       return {
-        summary: `「${text}」${particle(text, "을/를")} Alter ${storeName(store)}에 저장합니다.`,
+        summary: sayAs(`「${text}」${particle(text, "을/를")} Alter ${storeName(store)}에 저장합니다.`, "say.summary.memorySave", { content: text, storeSay: `say.word.store.${store === "school" ? "school" : "personal"}` }).text,
         input: { ...data, store, content: text },
-        card: { fields: [{ label: "저장할 곳", value: STORE_LABEL[store] }, { label: "내용", value: text }] },
+        card: { fields: [sayField("저장할 곳", sayValueAs(STORE_LABEL[store], `say.value.storeLabel.${store === "school" ? "school" : "personal"}`)), { label: "내용", value: text }] },
       };
     } catch (err) {
       return refusal(err);

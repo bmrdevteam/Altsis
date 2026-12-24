@@ -301,7 +301,7 @@ describe("manage_record_form(#1159 P0-1)", () => {
     const { ctx, calls, school } = setup();
     const plan = await tool.propose(ctx, { action: "purge", item: "독서" });
     expect(plan.summary).toBe("기록 항목 「독서」를 휴지통에서 완전히 지웁니다. 이 항목에 기록이 있는 학생 4명의 기록이 함께 지워집니다. 되돌릴 수 없습니다.");
-    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 기록", value: "학생 4명" }]) });
+    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 기록", value: "학생 4명", i18n: { value: { key: "say.value.students", params: { n: 4 } } } }]) });
     expect(calls).toEqual([]);
     const done = await tool.commit(ctx, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["purge", "m1", { _id: S1, label: encodeURIComponent("독서") }]]);

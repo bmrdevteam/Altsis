@@ -71,8 +71,8 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     const card = await tool.propose(c, { permission: "enrollment", action: "allow", grades: ["3학년"], only: true });
     expect(card.title).toBe("수강신청 권한 예외");
     expect(card.summary).toBe("2026학년도 2학기 수강신청 권한: 2명(김하나, 이둘)을 예외로 허용합니다. 학생 기본값을 닫힘으로 바꿔 대상 밖 2명은 닫힙니다.");
-    expect(card.card.fields).toContainEqual({ label: "학생 기본값", value: "열림 → 닫힘(대상 밖 학생 2명이 닫힘)", i18n: { label: { key: "say.label.studentDefault", params: {} } } }); // 이름표의 종류(다른 언어 화면용)
-    expect(card.card.fields).toContainEqual({ label: "지금과 달라지는 사람", value: "0명(나머지 2명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)" });
+    expect(card.card.fields).toContainEqual({ label: "학생 기본값", value: "열림 → 닫힘(대상 밖 학생 2명이 닫힘)", i18n: { label: { key: "say.label.studentDefault", params: {} }, value: { key: "say.value.defaultCloses", params: { roleSay: "say.word.role.student", n: 2 } } } }); // 이름표의 종류(다른 언어 화면용)
+    expect(card.card.fields).toContainEqual(expect.objectContaining({ label: "지금과 달라지는 사람", value: "0명(나머지 2명은 지금 값과 같고 기본값이 바뀌어도 그대로 둠)" }));
     const done = await tool.commit(c, card.input, { pin: card.pin });
     // 예외가 먼저, 기본값이 나중: 그래야 대상이 같이 닫히지 않는다.
     expect(calls).toEqual([
@@ -92,7 +92,7 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     expect(out.summary).toContain("「김하나」 이름이 여럿입니다: 김하나(kim1, 학생 3학년 1반), 김하나(kim2, 학생 1학년 1반)");
     const card = await tool.propose(ctx(season), { permission: "enrollment", action: "block", people: ["kim2"] });
     expect(card.summary).toContain("1명(김하나)을 예외로 막습니다");
-    expect(card.card.fields).toContainEqual({ label: "지금과 달라지는 사람", value: "1명" });
+    expect(card.card.fields).toContainEqual(expect.objectContaining({ label: "지금과 달라지는 사람", value: "1명" }));
   });
 
   test("이미 같은 예외면 카드를 만들지 않고, 없는 사람은 비슷한 이름을 알려 준다", async () => {
@@ -109,8 +109,8 @@ describe("manage_permission_exceptions(#1159 P1)", () => {
     const calls = [];
     const c = ctx(season, calls);
     const card = await tool.propose(c, { permission: "enrollment", action: "remove", people: ["박셋", "이둘"] });
-    expect(card.card.fields[0]).toEqual({ label: "대상", value: "1명: 박셋" });
-    expect(card.card.fields).toContainEqual({ label: "건너뜀", value: "1명: 이둘(예외 없음)" });
+    expect(card.card.fields[0]).toEqual({ label: "대상", value: "1명: 박셋", i18n: { value: { key: "say.value.peopleNamed", params: { n: 1, names: "박셋" } } } });
+    expect(card.card.fields).toContainEqual(expect.objectContaining({ label: "건너뜀", value: "1명: 이둘(예외 없음)" }));
     // 「1명(박셋)을 예외를 지웠습니다」처럼 조사가 겹치지 않는다(#1159 37R).
     expect(card.summary).toContain("1명(박셋)의 예외를 지웁니다");
     const done = await tool.commit(c, card.input, { pin: card.pin });

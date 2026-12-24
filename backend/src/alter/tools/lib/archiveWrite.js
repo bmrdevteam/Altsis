@@ -18,6 +18,7 @@ import crypto from "node:crypto";
 import { archiveEditScope, isHomeroomOf } from "../../../services/archiveAuthority.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
 import { quoteWith } from "../../core/particle.js";
+import { listParam, sayAs, sayJoin, sayParts } from "../../core/say.js";
 import { pickTargetLabels } from "./evaluationDraftTarget.js";
 import { isEmptyValue, matchField, matchStudent, normalizeValue } from "./evaluationWrite.js";
 
@@ -200,6 +201,7 @@ const names = (list, max = 5) => {
 };
 
 /** 여러 줄 기록에서 고치는 줄 이름(#1484): "사랑01 1번째 줄". */
+const namesParam = (list, max = 5) => listParam([...new Set(list)].slice(0, max), new Set(list).size);
 const rowText = (one) => `${one.studentName} ${one.row}번째 줄`;
 
 /** 확인 카드 글(300자 안). 어느 기록 어느 칸에 누구에게, 덮어쓰는지·덧붙이는지·있는 줄을 고치는지, 학생에게 보이는지. */
@@ -216,19 +218,23 @@ export const archiveSaveSummary = ({ item, changes, kept = [], append = false })
   const replaced = changes.filter((one) => !append && !isEmptyValue(one.before)).length;
   const seen = item?.authStudent === "view" || item?.authStudent === "viewAndEdit";
   const title = `「${item?.label}」`;
-  const editLine = edits.length ? `학생 기록 ${title}의 있는 줄을 고침(새 줄 아님): ${names(edits.map(rowText))}.` : "";
+  // 글자는 전과 같다. 문장마다 종류와 값을 붙여 잇는다(이름 목록 값은 「가, 나 +2」 꼴 — 낱말이 섞이지 않게).
+  const label = String(item?.label || "");
+  const whoParam = short ? listParam(changes.slice(0, 8).map((one) => `${one.studentName} ${one.value}`), changes.length) : namesParam(added.map((one) => one.studentName));
+  const editLine = edits.length ? sayAs(`학생 기록 ${title}의 있는 줄을 고침(새 줄 아님): ${names(edits.map(rowText))}.`, "say.summary.recordRowsEdit", { item: label, rows: namesParam(edits.map((one) => `${one.studentName} #${one.row}`)) }).text : "";
   const parts = [
     append
       ? added.length
-        ? `학생 기록 ${title}에 ${students}명 한 줄씩 덧붙임(${labels.join("·")}): ${who}.`
+        ? sayAs(`학생 기록 ${title}에 ${students}명 한 줄씩 덧붙임(${labels.join("·")}): ${who}.`, "say.summary.recordAppend", { item: label, n: students, labels: labels.join(", "), who: whoParam }).text
         : ""
-      : `학생 기록 ${title} ${labels.join("·")} 칸에 ${students}명 저장: ${who}.`,
+      : sayAs(`학생 기록 ${title} ${labels.join("·")} 칸에 ${students}명 저장: ${who}.`, "say.summary.recordSave", { item: label, n: students, labels: labels.join(", "), who: whoParam }).text,
     editLine,
-    replaced ? `이미 쓴 칸 ${replaced}개를 바꿉니다.` : "",
-    kept.length ? `이미 쓴 칸 ${kept.length}개는 그대로 둡니다.` : "",
-    seen ? `${quoteWith(String(item?.label || ""), "은/는")} 학생도 보는 기록입니다.` : "",
+    replaced ? sayAs(`이미 쓴 칸 ${replaced}개를 바꿉니다.`, "say.note.evalReplaced", { n: replaced }).text : "",
+    kept.length ? sayAs(`이미 쓴 칸 ${kept.length}개는 그대로 둡니다.`, "say.note.evalKept", { n: kept.length }).text : "",
+    seen ? sayAs(`${quoteWith(label, "은/는")} 학생도 보는 기록입니다.`, "say.note.recordStudentSees", { item: label }).text : "",
   ];
-  return parts.filter(Boolean).join(" ").slice(0, 300);
+  const text = sayJoin(parts.filter(Boolean), " ");
+  return text.length > 300 ? text.slice(0, 300) : text;
 };
 
 const CARD_ROWS = 12;
@@ -242,20 +248,20 @@ export const archiveSaveCard = ({ changes = [], append = false }) => {
   for (const one of changes) {
     // 여러 줄 기록에서 있는 줄을 고치면 그 줄이 카드 한 줄이다(#1484). 전 값도 보인다.
     const key = `${one.registration}|${one.row || ""}`;
-    if (!byStudent.has(key)) byStudent.set(key, { name: one.row ? rowText(one) : one.studentName, list: [] });
+    if (!byStudent.has(key)) byStudent.set(key, { name: one.row ? rowText(one) : one.studentName, list: [], ...(one.row ? { i18n: { label: { key: "say.label.studentRow", params: { name: one.studentName, n: one.row } } } } : {}) });
     byStudent.get(key).list.push(one);
   }
   const single = new Set(changes.map((one) => one.label)).size === 1;
   const text = (list, key) => list.map((one) => (single ? one[key] : `${one.label} ${one[key] || "(빈칸)"}`)).join(" · ");
   const students = [...byStudent.values()];
-  const fields = students.slice(0, CARD_ROWS).map(({ name, list }) => {
+  const fields = students.slice(0, CARD_ROWS).map(({ name, list, i18n }) => {
     const replaced = list.some((one) => (one.row || !append) && !isEmptyValue(one.before));
-    return { label: name, value: text(list, "value"), ...(replaced ? { before: text(list, "before") } : {}) };
+    return { label: name, value: text(list, "value"), ...(replaced ? { before: text(list, "before") } : {}), ...(i18n ? { i18n } : {}) };
   });
   const more = students.length > CARD_ROWS ? `외 ${students.length - CARD_ROWS}명은 카드 글에 이름만 보입니다.` : "";
   const added = changes.some((one) => !one.row);
   const edited = changes.some((one) => one.row);
   const how = append ? [added ? "학생마다 새 줄 하나" : "", edited ? "번호 적힌 줄은 있는 줄을 고침" : ""].filter(Boolean).join(", ") : "";
-  const note = [how, more].filter(Boolean).join(". ");
+  const note = sayParts([how, more].filter(Boolean).join(". "), [append && added && ["say.note.recordNewRow"], append && edited && ["say.note.recordRowEdited"], more && ["say.note.moreStudentsNamed", { n: students.length - CARD_ROWS }]]);
   return { fields, ...(note ? { note } : {}) };
 };
