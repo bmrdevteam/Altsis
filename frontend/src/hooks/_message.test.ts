@@ -80,7 +80,7 @@ describe("messageFromResponse — 서버 응답을 알림창 글로", () => {
       expect(messageFromResponse(res(400, { message: "SOMETHING_ODD" }), "Could not save.")).toBe("Could not save.");
     });
     test("문장 + code 있음: 사전(srv)의 글, 값도 끼운다", () => {
-      expect(messageFromResponse(res(400, TOO_LARGE))).toBe("Files cannot be larger than 10 MB.");
+      expect(messageFromResponse(res(400, TOO_LARGE))).toBe("Files cannot be larger than 10MB.");
     });
     test("문장 + code 없음(또는 사전에 없는 code): 영어 일반 문구만", () => {
       expect(messageFromResponse(res(400, { message: "학기가 필요합니다." }))).toBe("The request could not be completed.");
@@ -109,7 +109,7 @@ describe("messageFromResponse — 서버 응답을 알림창 글로", () => {
     test("묶음 코드만 있으면 그 코드의 글(기본 글보다 먼저)", () => {
       expect(messageFromBody({ code: "INVALID_INPUT", message: "학교를 골라 주세요." }, "Could not save.", 400)).toBe("Check the input and try again.");
       expect(messageFromBody({ code: "PERMISSION_DENIED", message: "학교 맥락은 이 학교 관리자만 쓸 수 있습니다." }, "Could not save.", 403)).toBe(
-        "You don't have permission."
+        "You do not have permission."
       );
       expect(messageFromBody({ code: "NOT_FOUND", message: "학교 맥락을 찾을 수 없습니다." }, undefined, 404)).toBe("The item could not be found.");
       expect(messageFromBody({ code: "LIMIT_REACHED", message: "학교 맥락은 30개까지입니다." }, undefined, 409)).toBe("The limit was reached.");
@@ -128,7 +128,7 @@ describe("messageFromResponse — 서버 응답을 알림창 글로", () => {
       expect(alertErrorText(res(400, { message: "SOMETHING_ODD" }))).toBe(
         "An unknown error occurred.\n\nstatus: 400\nmessage: SOMETHING_ODD"
       );
-      expect(alertErrorText(res(400, TOO_LARGE))).toBe("Files cannot be larger than 10 MB.");
+      expect(alertErrorText(res(400, TOO_LARGE))).toBe("Files cannot be larger than 10MB.");
       for (const data of [{ message: SERVER }, { message: "학기가 필요합니다." }, { message: "학기가 필요합니다.", code: "X_Y" }]) {
         noHangul(alertErrorText(res(400, data)));
         noHangul(alertErrorText(res(500, data)));
@@ -160,7 +160,7 @@ describe("messageFromBody — 응답 본문 하나(일괄 처리의 실패 항�
 
   test("영어 화면: code의 사전 글(값도 끼운다), 코드는 사전·일반 문구, 없으면 기본 글·일반 문구", async () => {
     await i18n.changeLanguage("en");
-    expect(messageFromBody(TOO_LARGE)).toBe("Files cannot be larger than 10 MB.");
+    expect(messageFromBody(TOO_LARGE)).toBe("Files cannot be larger than 10MB.");
     expect(messageFromBody(NOT_APPROVER)).toBe(i18n.t("common:srv.NOT_CURRENT_APPROVER"));
     expect(messageFromBody(NOT_APPROVER)).not.toMatch(/[ㄱ-ㆎ가-힣]/);
     expect(messageFromBody({ message: "WIDGET_NOT_FOUND" })).toBe("The item could not be found.");

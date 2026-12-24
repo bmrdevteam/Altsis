@@ -87,15 +87,15 @@
   "view": {
     "formLinkCopied": "Form link copied.",
     "sheetLinkCopied": "Record link copied.",
-    "linkCopyFailed": "Couldn't copy the link.",
+    "linkCopyFailed": "Could not copy the link.",
     "notice": "Notice",
     "confirm": "OK",
-    "noSheetAccess": "You don't have access to this board's records.",
+    "noSheetAccess": "You do not have access to this board's records.",
     "chatDisabled": "Chat is turned off.",
     "empty": "Nothing to show."
   },
   "activity": {
-    "noAccess": "You don't have access to this board's activities.",
+    "noAccess": "You do not have access to this board's activities.",
     "typeQuiz": "Quiz",
     "typeAssessment": "Assessment",
     "writing": "Drafting",
@@ -133,9 +133,9 @@
     "deleteTitle": "Delete form",
     "cancel": "Cancel",
     "deleting": "Deleting...",
-    "deleteWarning": "Warning: this can't be undone.",
+    "deleteWarning": "Warning: this cannot be undone.",
     "deleteConfirm": "Delete the form <b>{{title}}</b>?",
-    "deleteNote": "Its responses and records are deleted too. This can't be undone.",
+    "deleteNote": "Its responses and records are deleted too. This cannot be undone.",
     "chip": {
       "all": "All",
       "todo": "To-do",
@@ -168,7 +168,7 @@
       "minutes": "Due in {{count}}m"
     },
     "full": "Full",
-    "loadFailed": "Couldn't load activities.",
+    "loadFailed": "Could not load activities.",
     "retry": "Try again"
   },
   "docs": {
@@ -186,7 +186,7 @@
     "importMdAria": "Create from a Markdown file",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
-    "deleteNote": "This can't be undone. A published document must be unpublished before it can be deleted.",
+    "deleteNote": "This cannot be undone. A published document must be unpublished before it can be deleted.",
     "view": "Open document",
     "readBy": "Readers: {{who}}",
     "edit": "Edit document",
@@ -277,14 +277,14 @@
       "none": "Not linked to a course yet. You can link it to one of your courses that has no board.",
       "button": "Link to course"
     },
-    "basic": "Basics",
+    "basic": "Basic info",
     "name": "Board name",
     "namePlaceholder": "Enter a board name",
-    "defaultNameLocked": "The default board's name cannot be changed.",
+    "defaultNameLocked": "The default board cannot be renamed.",
     "scope": "Board scope",
     "scopeSeasonOf": "Season ({{year}} {{term}})",
     "scopeSeason": "Season",
-    "scopeAll": "All terms",
+    "scopeAll": "All seasons",
     "scopeNote": "The scope cannot be changed after creation. Scope is how long it is used; who can see it is set by members.",
     "scopeSeasonNote": " Only people registered in that season can be invited or have access.",
     "desc": "Description (optional)",
@@ -322,7 +322,7 @@
     "create": "Create",
     "scopeSeasonOnly": "This season only",
     "seasonNote": "Only people registered in {{season}} can use it. The scope cannot be changed after creation.",
-    "allNote": "A board that carries on across terms. Who can see it is set by members.",
+    "allNote": "A board that carries on across seasons. Who can see it is set by members.",
     "viewDefault": "The default is Table (card list).",
     "coverOptional": "Cover (optional)",
     "coverNote": "If you do not pick a placeholder color, one is chosen from the board name."
@@ -351,7 +351,7 @@
   },
   "compose": {
     "clipFailed": "Could not copy to the clipboard.",
-    "fileTooLarge": "{{name}}: files must be 20 MB or smaller.",
+    "fileTooLarge": "{{name}}: files must be 20MB or smaller.",
     "badUrl": "Enter a valid URL.",
     "badYoutube": "Enter a valid YouTube URL.",
     "htmlEmbed": "HTML embed",
@@ -426,7 +426,7 @@
     "readersTitle": "View readers",
     "mergeStripped": "Unsupported merge syntax (form/input, conditions, groups, aggregates) was removed before display. ",
     "mergeTruncated": "There is a lot of data, so only some rows are shown.",
-    "mergeSearch": "Search (name, room, purpose, etc.)",
+    "mergeSearch": "Search (name, classroom, purpose, etc.)",
     "attachCount": "Attachments ({{n}})",
     "surveyN": "Survey {{n}}",
     "surveyMeta": "Questions: {{q}} · Responses: {{r}}",
@@ -539,7 +539,7 @@
       "uploading": "Uploading...",
       "uploadAria": "Upload file",
       "drop": "Drag a file here or <a>click to choose</a>",
-      "fileHint": "Images, PDFs and documents · up to {{mb}} MB · {{n}}/{{max}}"
+      "fileHint": "Images, PDFs and documents · up to {{mb}}MB · {{n}}/{{max}}"
     },
     "res": {
       "nothing": "No responses to export.",
@@ -683,7 +683,7 @@
     },
     "mentionAria": "People to mention",
     "editFailed": "Could not edit the message. Try again shortly.",
-    "noAccess": "You can't open this board's chat, or it failed to load."
+    "noAccess": "You cannot open this board's chat, or it could not be loaded."
   },
   "blog": {
     "justNow": "just now",
@@ -691,7 +691,7 @@
     "hoursAgo": "{{n}}h ago",
     "unread": "Unread",
     "pinned": "[Notice]",
-    "collapse": "Show less",
+    "collapse": "Collapse",
     "more": "Show more",
     "surveyMeta": "Questions: {{q}} · Responses: {{r}}",
     "commentCount": "Comments {{n}}",
