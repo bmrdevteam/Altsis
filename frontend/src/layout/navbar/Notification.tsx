@@ -28,6 +28,8 @@ import {
   formatEventTime,
   formatNotificationAge,
   formatTimeUntil,
+  reminderInstant,
+  todayInputValue,
 } from "utils/notificationFormat";
 import {
   emitNotificationsChanged,
@@ -367,7 +369,7 @@ const Notification = () => {
         data: {
           title: reminderTitle,
           memo: reminderMemo,
-          reminderTime: new Date(`${reminderDate}T${reminderTime}:00`).toISOString(),
+          reminderTime: reminderInstant(reminderDate, reminderTime).toISOString(),
         },
       });
       // 폼 초기화
@@ -541,10 +543,7 @@ const Notification = () => {
   const reminderForm = () => {
     if (!isReminderFormOpen) return null;
 
-    const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(
-      today.getMonth() + 1
-    ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const todayStr = todayInputValue();
 
     return (
       <div className={style.reminderForm}>
@@ -683,14 +682,7 @@ const Notification = () => {
                   <div
                     className={style.addReminderBtn}
                     onClick={() => {
-                      const today = new Date();
-                      const todayStr = `${today.getFullYear()}-${String(
-                        today.getMonth() + 1
-                      ).padStart(2, "0")}-${String(today.getDate()).padStart(
-                        2,
-                        "0"
-                      )}`;
-                      setReminderDate(todayStr);
+                      setReminderDate(todayInputValue());
                       setIsReminderFormOpen(true);
                     }}
                   >

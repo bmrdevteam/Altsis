@@ -65,7 +65,7 @@ import {
   MAX_END_DAY_OFFSET,
   type TWeekdaySchedule,
 } from "./weekdaySchedule";
-import { toLocalDatetimeString } from "utils/activityDraft";
+import { fromLocalDatetimeString, toLocalDatetimeString } from "utils/activityDraft";
 import {
   parseFormRubricImportText,
   serializeFormRubricsExport,
@@ -667,10 +667,10 @@ const AltFormBuilder = ({
       requiredMode: settings.requiredMode,
       allowMultipleResponses: settings.allowMultipleResponses,
       openAt: settings.openAt
-        ? new Date(settings.openAt).toISOString()
+        ? fromLocalDatetimeString(settings.openAt).toISOString()
         : undefined,
       closeAt: settings.closeAt
-        ? new Date(settings.closeAt).toISOString()
+        ? fromLocalDatetimeString(settings.closeAt).toISOString()
         : undefined,
       weekdaySchedule: settings.weekdaySchedule,
     });
@@ -747,8 +747,8 @@ const AltFormBuilder = ({
             settings.requiredMode && settings.allowMultipleResponses
               ? Math.max(1, Math.floor(settings.requiredResponseCount) || 1)
               : undefined,
-          openAt: settings.openAt ? new Date(settings.openAt).toISOString() : undefined,
-          closeAt: settings.closeAt ? new Date(settings.closeAt).toISOString() : undefined,
+          openAt: settings.openAt ? fromLocalDatetimeString(settings.openAt).toISOString() : undefined,
+          closeAt: settings.closeAt ? fromLocalDatetimeString(settings.closeAt).toISOString() : undefined,
           weekdaySchedule:
             settings.weekdaySchedule.enabled &&
             canEnableWeekdaySchedule(settings)

@@ -1,6 +1,9 @@
-import { formatLongDate } from "i18n/format";
-export type TDay = "일" | "월" | "화" | "수" | "목" | "금" | "토";
-export const DayList: TDay[] = ["일", "월", "화", "수", "목", "금", "토"];
+import { dayKey } from "i18n/schoolTime";
+import { instantClock } from "./calendarTime";
+import { DateItem, DayList, TDay } from "./dateItem";
+
+export { DateItem, DayList };
+export type { TDay };
 
 export type Type = "custom" | "course";
 export type FromCustom = "schoolCalendar" | "personalCalendar";
@@ -27,102 +30,7 @@ export type TRawCourseCalendar = TRawCalendar & {
   courses: any[];
 };
 
-export class DateItem {
-  public _date: Date;
-  public yyyy: number;
-  public mm: number;
-  public dd: number;
-  public text: string;
-
-  constructor(props: {
-    date?: Date;
-    fields?: { yyyy: number; mm: number; dd: number };
-    text?: string;
-  }) {
-    if (props.date) {
-      this._date = new Date(
-        props.date.getFullYear(),
-        props.date.getMonth(),
-        props.date.getDate()
-      );
-    } else if (props.fields) {
-      this._date = new Date(
-        props.fields.yyyy,
-        props.fields.mm - 1,
-        props.fields.dd
-      );
-    } else if (props.text) {
-      this._date = new Date(props.text);
-    } else {
-      this._date = new Date();
-    }
-
-    this.yyyy = this._date.getFullYear();
-    this.mm = this._date.getMonth() + 1;
-    this.dd = this._date.getDate();
-
-    this.text =
-      this.yyyy +
-      "-" +
-      (this.mm >= 10 ? this.mm : "0" + this.mm) +
-      "-" +
-      (this.dd >= 10 ? this.dd : "0" + this.dd);
-  }
-
-  getDay() {
-    return this._date.getDay();
-  }
-
-  getDayString() {
-    return DayList[this._date.getDay()];
-  }
-
-  getDaysBetween(dateItem: DateItem) {
-    const ONE_DAY = 1000 * 60 * 60 * 24;
-
-    const date1_ms = this._date.getTime();
-    const date2_ms = dateItem._date.getTime();
-    const difference_ms = Math.abs(date1_ms - date2_ms);
-
-    return Math.round(difference_ms / ONE_DAY);
-  }
-
-  getDateItemsBetween(_dateItem: DateItem) {
-    const dateItems: DateItem[] = [];
-    for (
-      let dateItem = new DateItem({ date: this._date });
-      dateItem.text <= _dateItem.text;
-      dateItem = dateItem.getDateItemAfter(1)
-    ) {
-      dateItems.push(dateItem);
-    }
-    return dateItems;
-  }
-
-  getDateItemAfter(days: number) {
-    const date = new Date(this._date);
-    date.setDate(date.getDate() + days);
-    return new DateItem({ date });
-  }
-
-  getDateItemBefore(days: number) {
-    const date = new Date(this._date);
-    date.setDate(date.getDate() - days);
-    return new DateItem({ date });
-  }
-
-  /** 날짜 글. 화면 언어를 따른다(한국어: 「2026년 12월 23일 수요일」). */
-  formatText(opts: 1 | 2 | 3 | 4) {
-    return formatLongDate(this._date, (["y", "ym", "ymd", "ymdw"] as const)[opts - 1]);
-  }
-}
-
-const getHHMM = (dateStr: string) => {
-  const d = new Date(dateStr);
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
-};
+const getHHMM = (dateStr: string) => instantClock(dateStr);
 
 export const DEFAULT_CATEGORY_COLORS: Record<string, string> = {
   schoolCalendar: "#b7c6dd",
@@ -319,7 +227,7 @@ export class Calendar {
         calendarId: event.calendarId,
         recurrenceType: event.recurrence?.type || "none",
         recurrenceEndDate: event.recurrence?.endDate
-          ? new Date(event.recurrence.endDate).toISOString().split("T")[0]
+          ? dayKey(event.recurrence.endDate, "UTC")
           : undefined,
         recurrenceDays: event.recurrence?.days || [],
         reminder: event.reminder,
@@ -329,8 +237,11 @@ export class Calendar {
 
       const startDate = new Date(event.start);
       const endDate = new Date(event.end);
-      const startText = new DateItem({ date: startDate }).text;
-      const endText = new DateItem({ date: endDate }).text;
+      // 종일 일정은 Date에 담긴 날짜로, 시각이 있는 일정은 순간으로 읽는다.
+      const startDateItem = new DateItem(event.isAllDay ? { allDay: startDate } : { date: startDate });
+      const endDateItem = new DateItem(event.isAllDay ? { allDay: endDate } : { date: endDate });
+      const startText = startDateItem.text;
+      const endText = endDateItem.text;
       const whole = event.isAllDay
         ? { eventStartText: startText, eventEndText: endText, eventIsAllday: true }
         : {
@@ -340,8 +251,6 @@ export class Calendar {
           };
 
       if (event.isAllDay) {
-        const startDateItem = new DateItem({ date: startDate });
-        const endDateItem = new DateItem({ date: endDate });
         const dateItems = startDateItem.getDateItemsBetween(endDateItem);
 
         for (let i = 0; i < dateItems.length; i++) {
@@ -366,8 +275,6 @@ export class Calendar {
           });
         }
       } else {
-        const startDateItem = new DateItem({ date: startDate });
-        const endDateItem = new DateItem({ date: endDate });
         const dateItems = startDateItem.getDateItemsBetween(endDateItem);
 
         if (dateItems.length === 1) {
@@ -587,7 +494,7 @@ export class Calendar {
   };
 
   getFullMonthlyEventMap = (dateItem: DateItem) => {
-    const startDateItem = dateItem.getDateItemBefore(dateItem.getDay());
+    const startDateItem = dateItem.getDateItemBefore(dateItem.weekday());
 
     const _endDateItem = new DateItem({
       fields: {
@@ -597,7 +504,7 @@ export class Calendar {
       },
     });
     const endDateItem = _endDateItem.getDateItemAfter(
-      6 - _endDateItem.getDay()
+      6 - _endDateItem.weekday()
     );
 
     return this.getEventMap(startDateItem, endDateItem);
