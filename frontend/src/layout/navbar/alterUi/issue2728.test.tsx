@@ -312,3 +312,17 @@ describe("다시 본 #2728: 카드만 보고 무엇이 바뀌는지 안다", () 
     expect(askHistoryLine(planCard)).toMatch(/^\[보인 보기\] 진행\(ref /);
   });
 });
+
+describe("확인 카드의 남은 요약·주석·값(2부)", () => {
+  it("영어 화면: 학기 등록·학기 만들기·학교 관리자 지정 요약과 리마인더 값에 한글 시스템 글이 없다(이름은 값 그대로)", async () => {
+    await en();
+    const add = { parts: [{ key: "say.summary.registrationsAdd", params: { season: "2027 Spring", roleSay: "say.word.role.student", n: 2, list: "Kim, Lee" } }, { key: "say.note.noAccountNoMail", params: {} }] };
+    expect(confirmSummary("원문", add)).toEqual({ text: "Register 2 people in 2027 Spring as student: Kim, Lee. No new accounts are created and no email is sent." });
+    const period = { parts: [{ key: "say.summary.seasonCreateEmpty", params: { label: "2027 Spring" } }, { key: "say.note.seasonPeriod", params: { startSay: "say.word.blank", end: "2027-07-20" } }, { key: "say.note.seasonStartsEmpty", params: {} }] };
+    expect(confirmSummary("원문", period).text).toBe("Create “2027 Spring” as an empty season (inactive, so teachers and students don't see it yet). Period: empty – 2027-07-20. Subjects, classrooms, season forms, and registrations start empty.");
+    const changed = confirmValue("12월 30일 (수) 09:00 → 12월 31일 (목) 09:00", { key: "say.value.atChange", params: { at: "2026-12-30T00:00:00.000Z", to: "2026-12-31T00:00:00.000Z" } });
+    expect(changed).toMatch(/2026.* → .*2026/);
+    expect(changed).not.toMatch(HANGUL);
+    expect(confirmSummary("2가지를 함께 저장합니다.\n1. 가\n2. 나", { parts: [{ key: "say.summary.batch", params: { n: 2 } }], more: true })).toEqual({ text: "Saving 2 changes together.", original: "2가지를 함께 저장합니다.\n1. 가\n2. 나" });
+  });
+});

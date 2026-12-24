@@ -10,7 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { reminderNotes } from "../lib/reminderNotes.js";
 import { DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulLabel, TIME_RE } from "../lib/wallTime.js";
-import { say, sayField, sayJoin } from "../../core/say.js";
+import { say, sayAs, sayField, sayJoin, sayValueAs } from "../../core/say.js";
 
 const input = z
   .object({
@@ -40,7 +40,7 @@ const sameTitleNote = async (ctx, title) => {
     const twins = (open || []).filter((row) => String(row.title).trim() === title);
     if (!twins.length) return null;
     const have = `같은 내용의 리마인더가 이미 있습니다(${twins.slice(0, 3).map((row) => seoulLabel(row.reminderTime)).join(", ")}).`;
-    return { model: `${have} 그 시각을 바꾸려는 것이면 새로 만들지 말고 manage_reminder로 고치세요.`, card: `${have} 그 시각을 바꾸려면 카드를 취소하고 "그 리마인더 시각을 바꿔 줘"라고 말해 주세요.` };
+    return { model: `${have} 그 시각을 바꾸려는 것이면 새로 만들지 말고 manage_reminder로 고치세요.`, card: sayAs(`${have} 그 시각을 바꾸려면 카드를 취소하고 "그 리마인더 시각을 바꿔 줘"라고 말해 주세요.`, twins.length > 1 ? "say.note.reminderTwins" : "say.note.reminderTwin", { at: new Date(twins[0].reminderTime).toJSON() || "", ...(twins.length > 1 ? { n: twins.length } : {}) }).text };
   } catch {
     return null;
   }
@@ -83,7 +83,7 @@ const createReminder = defineTool({
         fields: [
           sayField("구분", say("say.value.reminder")),
           { label: "내용", value: next.title },
-          { label: "알림 시각", value: next.label },
+          sayField("알림 시각", sayValueAs(next.label, "say.value.at", { at: next.reminderTime.toISOString() })),
           ...(memo ? [{ label: "메모", value: memo }] : []),
         ],
         note: sayJoin([reminderNotes(_ctx, data.time).trim(), twin?.card].filter(Boolean), " "),

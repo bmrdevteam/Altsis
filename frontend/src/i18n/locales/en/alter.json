@@ -1207,7 +1207,9 @@
       "altsPerDay": "{{n}} Alt/day",
       "people": "{{n}} people",
       "items": "{{n}}",
-      "activityOnBoard": "“{{title}}” ({{board}})"
+      "activityOnBoard": "“{{title}}” ({{board}})",
+      "atChange": "{{at}} → {{to}}",
+      "reminderEdit": "Edit reminder (no new one is created)"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1365,7 +1367,27 @@
       "seasonPeriod": "Period: {{start}} – {{end}}.",
       "seasonPeriodBlank": "The period is left empty.",
       "seasonStartsEmpty": "Subjects, classrooms, season forms, and registrations start empty.",
-      "seasonCopies": "Copied: {{subjects}} subjects, {{rooms}} classrooms, season forms, evaluation items, permissions, and {{n}} registrations ({{teachers}} teachers, {{students}} students, same grade/class). Courses and recurring events are not copied."
+      "seasonCopies": "Copied: {{subjects}} subjects, {{rooms}} classrooms, season forms, evaluation items, permissions, and {{n}} registrations ({{teachers}} teachers, {{students}} students, same grade/class). Courses and recurring events are not copied.",
+      "recordRowsRemoved": "The selected rows are removed from the records.",
+      "recordCellsCleared": "The selected fields are cleared.",
+      "removedValuesGone": "Removed values cannot be restored.",
+      "moreStudentsNamed": "{{n}} more students appear by name only in the card text.",
+      "schoolLinksScope": "School links appear in the sidebar for everyone in this school. Saved to the same place as School admin > Links.",
+      "goalDisplayScope": "Goal display is what students and teachers of this school see under Goals in the sidebar. Saved to the same place as School admin > Goals.",
+      "skillLibraryLinked": "Linked official school guidelines and learning info are used as Alter writing guidance when people in this school use the {{label}} skill. Saved to the same place as the skill settings under School admin > AI.",
+      "schoolAiEmptyFollowsSeason": "School AI settings are empty now, so Alter permissions follow the season's AI permissions. Saving this card makes them follow this school's settings instead.",
+      "schoolAiLocksSelf": "If saved as is, you (the requesting manager) will also lose access to Alter.",
+      "studentModeNeeded": "Students can chat with Alter only when student mode is on in the academy plan.",
+      "schoolAiPermissionScope": "Saved to the same place as the permission settings under School admin > AI. Per-person exceptions take precedence over role defaults.",
+      "librarySavedOfficial": "Saved to the Alter library as an official school item. An official school item with skill tags is linked to those skills as soon as it is saved and is used as Alter writing guidance and reference.",
+      "libraryOfficialLocked": "Once official, teachers can't edit it; only school managers can. An official school item with skill tags is linked to those skills as soon as it is saved and is used as Alter writing guidance and reference.",
+      "libraryDeletedWithFile": "Deleting cannot be undone. It is also removed from linked skills and the uploaded file is deleted.",
+      "libraryDeleted": "Deleting cannot be undone. It is also removed from linked skills and from search sources.",
+      "libraryFileKept": "This item was uploaded as a file. Changing the text leaves the uploaded file as it is.",
+      "librarySkillsRelinked": "It is linked to newly chosen skills right away and unlinked from removed ones.",
+      "libraryEdit": "Edits an official school item in the Alter library.",
+      "reminderTwin": "A reminder with the same text already exists ({{at}}). To change its time, cancel this card and ask to change that reminder's time.",
+      "reminderTwins": "{{n}} reminders with the same text already exist (the first at {{at}}). To change a time, cancel this card and ask to change that reminder's time."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",

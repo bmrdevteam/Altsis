@@ -9,6 +9,7 @@
  * 지우면 스킬 연결과 검색 조각, 올린 파일까지 함께 지워진다(deleteLibraryItemDoc). 되살릴 수 없어 카드에 적는다.
  */
 
+import { sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -225,7 +226,7 @@ const plan = async (ctx, data) => {
     title: "학교 AI 자료 고치기",
     summary: `학교 공식 항목 ${quoted(item)}의 ${withParticle(changes.map((one) => one.label).join("·"), "을/를")} 고칩니다.`,
     did: `${quoted(item)}의 ${withParticle(changes.map((one) => one.label).join("·"), "을/를")} 고쳤습니다.`,
-    card: { fields: [{ label: "학교", value: schoolName }, { label: "항목", value: quoted(item) }, ...changes], note: notes.join(" ") || "Alter 라이브러리의 학교 공식 항목을 고칩니다." },
+    card: { fields: [{ label: "학교", value: schoolName }, { label: "항목", value: quoted(item) }, ...changes], note: sayJoin(notes, " ") || "Alter 라이브러리의 학교 공식 항목을 고칩니다." },
   };
 };
 
