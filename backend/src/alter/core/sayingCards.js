@@ -105,4 +105,8 @@ export const CARD_SAYINGS = {
   "say.value.repeatMonthlyOpen": "매달 {{date}}일, 끝 날짜 없음",
   "say.value.repeatMonthlyAny": "매달, {{dayTo}}까지",
   "say.value.repeatMonthlyAnyOpen": "매달, 끝 날짜 없음",
+  // 수업 승인 카드의 값
+  "say.value.courseUnconfirm": "승인 → 승인 취소(수강생 0명)",
+  "say.value.courseOthersLeft": "내 승인 후 {{names}} 선생님 승인이 남음",
+  "say.value.courseLocks": "내 승인으로 담당 교사 모두 승인 → 수업 확정",
 };
