@@ -10,6 +10,7 @@ import * as templates from "../controllers/templates.js";
 
 router.post("/", isLoggedIn, templates.create);
 router.get("/", isLoggedIn, templates.find);
+router.get("/:_id", isLoggedIn, templates.findOne);
 router.post("/:_id/apply", isLoggedIn, templates.apply);
 router.delete("/:_id", isLoggedIn, templates.remove);
 
