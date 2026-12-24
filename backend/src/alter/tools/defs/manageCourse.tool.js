@@ -24,7 +24,7 @@ import { roomOnList } from "../lib/seasonLists.js";
 import { planSubject, subjectRow, subjectText } from "../lib/courseSubject.js";
 import { syllabusEditBlock } from "../lib/syllabusWrite.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
-import { classroomClashError, commitBlocks, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
+import { classroomClashError, commitBlocks, courseField, planCourseTime, sameTime, timePin } from "../lib/courseTime.js";
 import { commitCourseDelete, planCourseDelete } from "../lib/courseDelete.js";
 import { otherEditsNote } from "../lib/courseEdits.js";
 
@@ -209,7 +209,7 @@ const planEdit = async (ctx, target, course, data) => {
       summary: `「${syllabus.classTitle}」의 수강정원을 ${limitText(before)} → ${limitText(data.limit)}${particle(limitText(data.limit), "으로/로")} 바꿉니다(지금 수강생 ${count}명). 이 카드는 수강정원만 바꿉니다.`,
       input: { course: idText(syllabus), action: "limit", limit: data.limit },
       pin: pinOf([idText(syllabus), "limit", before, count]),
-      card: { fields: [sayField("수강정원", ...[data.limit, before].map((n) => (n > 0 ? sayValue("say.value.people", { n }) : sayWord("say.word.noLimit"))))], note: say("say.note.enrolledNow", { n: count }).text },
+      card: { fields: [courseField(syllabus), sayField("수강정원", ...[data.limit, before].map((n) => (n > 0 ? sayValue("say.value.people", { n }) : sayWord("say.word.noLimit"))))], note: say("say.note.enrolledNow", { n: count }).text },
     };
   }
   if (data.classroom === undefined) return { error: "새 강의실(classroom)을 사용자에게 물으세요." };
@@ -224,7 +224,7 @@ const planEdit = async (ctx, target, course, data) => {
     summary: `「${syllabus.classTitle}」의 강의실을 ${before || "없음"} → ${shown}${particle(shown, "으로/로")} 바꿉니다.`,
     input: { course: idText(syllabus), action: "classroom", classroom: room.name },
     pin: pinOf([idText(syllabus), "classroom", before]),
-    card: { fields: [sayField("강의실", room.name || sayWord("say.word.none"), before || sayWord("say.word.none"))] },
+    card: { fields: [courseField(syllabus), sayField("강의실", room.name || sayWord("say.word.none"), before || sayWord("say.word.none"))] },
   };
 };
 
