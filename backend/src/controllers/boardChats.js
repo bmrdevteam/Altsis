@@ -34,7 +34,7 @@ import {
   sendBoardChatPushes,
   toMyRoomView,
 } from "../services/boardChatWorkspace.js";
-import { dropNoticeOfDeletedMessage } from "../services/boardChatMessageEdit.js";
+import { dropNoticeOfDeletedMessage, syncLastMessageWithDelete } from "../services/boardChatMessageEdit.js";
 import { recountThreadAfterDelete, roomUnreadQuery } from "../services/boardChatThreads.js";
 import {
   emitChatEvent,
@@ -807,14 +807,7 @@ export const deleteBoardChatRoomMessage = async (req, res) => {
       message,
     });
 
-    if (
-      !message.threadParent &&
-      room.lastMessage?.sentAt &&
-      message.createdAt.getTime() >= new Date(room.lastMessage.sentAt).getTime()
-    ) {
-      room.lastMessage.content = "삭제된 메시지";
-      await room.save();
-    }
+    await syncLastMessageWithDelete({ Messages: ChatMessage(req.user.academyId), room, message }); // 마지막 글이면 미리보기도(#2704)
 
     const ioChat = getIoChat();
     if (ioChat) {

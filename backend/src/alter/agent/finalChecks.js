@@ -10,6 +10,7 @@
  * 되돌림은 모델에게 한 번 더 쓰게 하는 것이지 답 뒤에 코드가 문장을 붙이는 것이 아니다. 확실한 사실은
  * 도구 결과·카드가 먼저 싣고(턴 앞 사실, 도구 요약), 여기서는 그래도 빠진 경우만 잡는다.
  */
+import { shownAs } from "../core/sayLine.js";
 import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
 import { cutOffCall, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
 import { factsLeftOutNote } from "../core/answerFacts.js";
@@ -94,7 +95,7 @@ export const FINAL_CHECKS = [
       turn.pendingRedo && !quiet(turn)
         ? {
             tag: "_redo",
-            step: `${turn.pendingRedo.label} 다시 하는 중…`,
+            step: shownAs(`${turn.pendingRedo.label} 다시 하는 중…`, "think.redo", { tool: turn.pendingRedo.name }), // 화면이 도구 id로 그 언어의 도구 이름을 끼운다
             payload: { error: redoNote(turn.pendingRedo.name, turn.pendingRedo.label, turn.pendingRedo.next) },
           }
         : null,

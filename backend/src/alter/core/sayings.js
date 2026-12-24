@@ -9,6 +9,7 @@ import { NAME_SAYINGS } from "./sayingNames.js";
 import { CARD_SAYINGS } from "./sayingCards.js";
 import { RECORD_SAYINGS } from "./sayingRecords.js";
 import { SCHOOL_SAYINGS } from "./sayingSchool.js";
+import { READ_SAYINGS } from "./sayingReads.js";
 
 export const SAYINGS = {
   // 설정 이름(say.setting.*)과 값 자리의 고정 낱말(say.word.*)은 sayingNames.js에 있다
@@ -17,6 +18,7 @@ export const SAYINGS = {
   ...CARD_SAYINGS,
   ...RECORD_SAYINGS,
   ...SCHOOL_SAYINGS,
+  ...READ_SAYINGS, // 확인 카드 밖의 글(읽기 결과 줄·생각 과정·질문 카드)은 sayingReads.js에 있다
   // 확인 카드 제목
   "say.title.batchTool": "{{title}} {{n}}건",
   "say.title.batch": "변경 {{n}}건",

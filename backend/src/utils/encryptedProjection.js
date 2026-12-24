@@ -29,4 +29,24 @@ export const encryptedProjection = (schema, { encryptedFields }) => {
       this.select({ _ct: 0, _ac: 0 });
     }
   });
+  // lean() 조회는 문서를 만들지 않아 encrypt 플러그인이 풀지 않는다. 암호문(_ct)만 오고 암호화 칸은 비어,
+  // 기록이 있는데 0으로 셌다(#2733 목표의 기록 수). 호출하는 곳마다 lean을 빼라고 외우게 하지 않고 여기서 푼다.
+  schema.post(/^find/, function (result) {
+    if (!this.mongooseOptions?.().lean) return;
+    decryptLeanResult(result, schema.methods.decryptSync);
+  });
+};
+
+/**
+ * lean 결과(하나·배열·null)의 암호문을 풀어 원래 칸에 넣고 _ct·_ac를 뺀다. decrypt는 encrypt 플러그인의 decryptSync.
+ * 인증(_ac 확인)은 lean 조회가 원래 하지 않던 것이라 여기서도 하지 않는다.
+ */
+export const decryptLeanResult = (result, decrypt) => {
+  if (typeof decrypt !== "function") return;
+  for (const raw of Array.isArray(result) ? result : [result]) {
+    if (!raw || typeof raw !== "object" || !raw._ct) continue;
+    decrypt.call(raw);
+    delete raw._ct;
+    delete raw._ac;
+  }
 };

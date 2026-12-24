@@ -65,7 +65,8 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
     const split = planGoSplit(go.planned, tools);
     const writeTurn = { issued: false, planSteps: planStepsAfterCard(split.later) };
     return {
-      prepared: { ...prepared, ctx: { ...ctx, message: go.request }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(split), writeTurn } },
+      // plannedTools: 사용자가 계획 카드에서 「진행」을 누른 도구. 계획은 사용자 말만 읽고 짰으니, 읽은 글이 시킨 쓰기가 아니다(#2727, externalGuard).
+      prepared: { ...prepared, ctx: { ...ctx, message: go.request, plannedTools: go.tools }, input: { ...input, message: go.request, history: go.before, planNote: planGoNote(split), writeTurn } },
       tools,
     };
   }

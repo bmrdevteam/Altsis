@@ -7,6 +7,7 @@
  * 코드가 평가 현황을 읽어 사실 한 줄로 준다(날짜 말의 학교 일정을 턴 앞에 주는 것과 같은 방식).
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { logger } from "../../../log/logger.js";
 import { conn } from "../../../_database/mongodb/index.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
@@ -37,7 +38,7 @@ export const pastedSenderLine = (name, states = []) => {
 
 /** 생각 과정에 보일 짧은 한 줄. 사용자가 무엇을 확인했는지 보고, 턴 앞 사실이 실제로 붙었는지도 알 수 있게. */
 export const pastedSenderStep = (name, states = []) =>
-  name ? `학생 평가 상태 · ${name}: ${states.length ? states.join(" / ") : "내 수업 명단에 없음"}` : "";
+  name ? readLine(`학생 평가 상태 · ${name}: ${states.length ? states.join(" / ") : "내 수업 명단에 없음"}`, "think.senderNone", { name }) : "";
 
 /**
  * @returns {Promise<{ note: string, step: string }>}

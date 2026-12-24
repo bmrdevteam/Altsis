@@ -3,6 +3,7 @@
  * what the model wrote after contact data is stripped.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { WEB_QUERY_MAX, WEB_SEARCH_DAILY_LIMIT } from "../../core/limits.js";
 import { maskSensitiveText } from "../../core/safety.js";
@@ -168,7 +169,7 @@ export default defineTool({
         summary: unverified
           ? withUnverifiedSource(answer)
           : titles
-            ? `검색 결과: ${titles}`
+            ? readLine(`검색 결과: ${titles}`, "read.webResults", { titles })
             : "해당하는 공개 검색 결과가 없습니다.",
         ...(answer ? { answer } : {}),
         results,

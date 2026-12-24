@@ -17,7 +17,8 @@ export type TAlterAskCard = {
   /** 시스템(도구)이 만든 카드의 질문·사실 줄 종류(서버 core/say.js). Alter가 지은 카드에는 없고, 그 글은 그대로 보인다. */
   i18n?: { question?: TSay; facts?: TSay };
   /** ref: 보기가 가리키는 대상 id. 화면에 보이지 않고, 다음 턴 기록에만 남는다(#772). */
-  options: { label: string; description?: string; ref?: string; skill?: string }[];
+  /** i18n: 도구가 만든 보기의 이름·설명 종류. 화면 이름만 바꾸고, 누르면 보내는 값은 label 그대로다. */
+  options: { label: string; description?: string; ref?: string; skill?: string; i18n?: { label?: TSay; description?: TSay } }[];
   multiple?: boolean;
   allowText?: boolean;
   /** "알아서 정해 줘" 버튼을 함께 보인다(서버 core/decideForMe.js). */
@@ -72,8 +73,10 @@ export const askOptionName = (card: Pick<TAlterAskCard, "id">, option: TAskOptio
   if (koreanScreen()) return option.label;
   const skill = option.skill ? skillDisplayName(option.skill) : "";
   if (skill && skill !== option.skill && !hasHangul(skill)) return skill;
-  return systemAsk(card) && isAskWord(option.label) ? askWord(option.label) : option.label;
+  return sayText(option.i18n?.label) || (systemAsk(card) && isAskWord(option.label) ? askWord(option.label) : option.label);
 };
+/** 보기 설명. 도구가 종류를 붙인 설명만 다른 언어 화면에서 그 글로, 그 밖(Alter가 지은 설명·사용자 자료)은 그대로. */
+export const askOptionDesc = (option: TAskOption): string => (koreanScreen() ? option.description || "" : sayText(option.i18n?.description) || option.description || "");
 /**
  * 카드의 단추를 눌러 생긴 내 말풍선에 보일 글. 대화와 Alter에 가는 기록에는 누른 값(한국어) 그대로 남고, 그릴 때만 바꾼다.
  * before는 바로 앞 답의 카드. 직접 쓴 말이나 Alter가 지은 카드의 보기는 그대로다.
@@ -82,7 +85,7 @@ export const askAnswerShown = (content: string, before: TAlterAskCard | null | u
   if (koreanScreen() || !before) return content;
   const said = content.trim();
   if (said === AI_TASK_NAME && before.aiTask) return aiTaskName();
-  const option = systemAsk(before) ? before.options.find((one) => one.label === said) : undefined;
+  const option = before.options.find((one) => one.label === said && (systemAsk(before) || one.i18n?.label));
   return option ? askOptionName(before, option) : content;
 };
 export const askFactsText = (card: Pick<TAlterAskCard, "facts" | "i18n">) => (koreanScreen() ? card.facts || "" : sayText(card.i18n?.facts) || card.facts || "");
@@ -100,11 +103,12 @@ export const askCardOf = (value: unknown): TAlterAskCard | null => {
       const ref = String(row.ref || "").trim();
       // 챗봇 넘김 카드의 스킬 칩 보기(서버 routes/alterTurnSkill.js screenSkillOffer): 누르면 그 칩의 계획 카드를 띄운다.
       const skill = /^[a-z][a-z-]{1,40}$/.test(String(row.skill || "")) ? String(row.skill) : "";
+      const said = row.i18n && typeof row.i18n === "object" ? (row.i18n as TAskOption["i18n"]) : undefined;
       return label
-        ? { label, ...(description ? { description } : {}), ...(ref ? { ref } : {}), ...(skill ? { skill } : {}) }
+        ? { label, ...(description ? { description } : {}), ...(ref ? { ref } : {}), ...(skill ? { skill } : {}), ...(said ? { i18n: said } : {}) }
         : null;
     })
-    .filter((item): item is { label: string; description?: string; ref?: string; skill?: string } => !!item)
+    .filter((item): item is TAskOption => !!item)
     .slice(0, 6);
   // 보기 하나도 카드가 된다(응답 초안의 「견본으로 먼저 써 줘」, 챗봇의 「에이전트로」).
   if (!question || options.length < 1) return null;

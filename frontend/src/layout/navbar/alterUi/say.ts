@@ -45,9 +45,12 @@ const shownParams = (params: Record<string, string | number>) => {
 };
 
 const oneText = (say: TSay): string => {
-  const key = typeof say?.key === "string" ? `alter:${say.key}` : "";
-  if (!key || !i18n.exists(key)) return "";
+  const base = typeof say?.key === "string" ? `alter:${say.key}` : "";
+  if (!base || !i18n.exists(base)) return "";
   const params = (say?.params && typeof say.params === "object" ? say.params : {}) as Record<string, string | number>;
+  // 수(n)가 끼는 틀에 …One/…Many 짝이 있으면 수로 고른다(영어의 단수·복수. 한국어는 세 키가 같은 글자다 — i18n/pluralKeys.test.ts).
+  const plural = typeof params.n === "number" ? `${base}${params.n === 1 ? "One" : "Many"}` : "";
+  const key = plural && i18n.exists(plural) ? plural : base;
   const tool = typeof params.tool === "string" ? params.tool : "";
   // 값 가운데 「이름Say」는 고정 낱말의 열쇠(또는 값이 낀 시스템 글 { key, params })이고, 「이름Says」는 낱말 열쇠 목록이다(서버 core/say.js):
   // 「이름」 자리에 이 화면 언어의 글을 끼운다. 사전에 없는 낱말이 있으면 옮기지 못한 글이다.
