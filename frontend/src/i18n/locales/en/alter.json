@@ -1336,7 +1336,12 @@
       "repeatMonthlyAnyOpen": "Monthly, no end date",
       "courseUnconfirm": "Approved → approval withdrawn (0 enrolled students)",
       "courseOthersLeft": "After my approval, still needs approval from: {{names}}",
-      "courseLocks": "My approval completes all teachers' approvals → course confirmed"
+      "courseLocks": "My approval completes all teachers' approvals → course confirmed",
+      "noLinks": "No links",
+      "skillItemsLink": "Link: {{titles}}",
+      "skillItemsUnlink": "Unlink: {{titles}}",
+      "noLinkedItems": "No linked items",
+      "libraryPromote": "Teacher-shared → Official school item"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1582,7 +1587,8 @@
       "postGuessedLatest": "No title was given, so my most recently edited post was chosen.",
       "postUnpublishEffects": "Only you will see it, and read records are cleared, so publishing again shows it as unread to everyone. Comments stay.",
       "postMoveKeeps": "Comments and view counts move with it, and it disappears from the original board.",
-      "visibilityKept": "Its visibility stays as it is."
+      "visibilityKept": "Its visibility stays as it is.",
+      "aiExceptionSkipped": "Unchanged: {{names}}."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1701,7 +1707,22 @@
       "postMoveDraft": "Move the private draft “{{title}}” from the “{{board}}” board to the “{{to}}” board.",
       "postMovePublic": "Move the public post “{{title}}” from the “{{board}}” board to the “{{to}}” board.",
       "postEditDraft": "Edit the private draft “{{title}}” on the “{{board}}” board:",
-      "postEditPublic": "Edit the public post “{{title}}” on the “{{board}}” board:"
+      "postEditPublic": "Edit the public post “{{title}}” on the “{{board}}” board:",
+      "linkAdd": "Add the link “{{title}}” ({{url}}) at position {{at}}.",
+      "linkRemove": "Delete link {{at}}, “{{title}}” ({{url}}).",
+      "linkMove": "Move the link “{{title}}” from position {{from}} to {{at}}.",
+      "linkEdit": "Change link {{at}} from “{{was}}” ({{wasUrl}}) to “{{title}}” ({{url}}).",
+      "skillItemsLink": "Link to the {{label}} skill: {{titles}}.",
+      "skillItemsUnlink": "Unlink from the {{label}} skill: {{titles}}.",
+      "aiRoleDefault": {
+        "allowed": "Change the AI default for the {{role}} role to allowed.",
+        "blocked": "Change the AI default for the {{role}} role to not allowed."
+      },
+      "aiExceptionRemove": "Remove the AI exception for {{names}} (they follow the role default).",
+      "aiException": {
+        "allowed": "Set an AI exception for {{names}}: allowed.",
+        "blocked": "Set an AI exception for {{names}}: not allowed."
+      }
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1873,6 +1894,10 @@
         "search": "Search",
         "assessment_grade": "Grading",
         "agent": "Agent"
+      },
+      "libKind": {
+        "instruction": "Guideline",
+        "learning": "Learning material"
       }
     },
     "part": {
