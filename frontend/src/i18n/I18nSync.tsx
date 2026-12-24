@@ -4,6 +4,7 @@ import { useAlterOptional } from "contexts/alterContext";
 import i18n from "./index";
 import { useGuestAcademy } from "./guestAcademy";
 import { resolveScreenLocale } from "./locale";
+import { displayTimeZone, setSchoolTimeSetting } from "./schoolTime";
 
 const subscribe = (listener: () => void) => {
   i18n.on("languageChanged", listener);
@@ -13,7 +14,7 @@ const appliedLocale = () => i18n.language;
 
 /**
  * 화면 언어를 바꾸는 한 곳. 로그인한 사용자와 학원 설정(로그인 전에는 고른 학원의 기본 언어)에 맞춰
- * 사전의 언어와 <html lang>을 맞추고, 안쪽 화면을 그 언어로 새로 그린다.
+ * 사전의 언어와 <html lang>을 맞추고, 안쪽 화면을 그 언어로 새로 그린다. 학원이 저장한 학교 시간대(schoolTime.ts)도 여기서 넣는다.
  *
  * 화면은 대부분 `i18n.t()`를 바로 부른다 — 언어가 바뀐 것을 스스로 알지 못하고, 한 번 계산해 둔 글
  * (useMemo·state)도 남는다. 그래서 언어가 실제로 바뀔 때 안쪽을 새로 마운트한다(언어가 같으면 그대로 둔다).
@@ -31,6 +32,9 @@ const I18nSync = ({ children }: { children?: ReactNode }) => {
     guestAcademy,
   });
   const applied = useSyncExternalStore(subscribe, appliedLocale);
+  // 학교 시간대도 여기서 맞춘다. 안쪽 화면이 그릴 때 읽으므로 그리기 전에 넣는다(같은 값을 다시 넣어도 달라지지 않는다).
+  setSchoolTimeSetting(auth?.currentUser ? auth.currentSchool?.academyFeatures : null);
+  const zone = displayTimeZone();
   const hold = alterWorking && Boolean(auth?.currentUser);
   const pending = applied !== locale && !hold;
 
@@ -43,7 +47,8 @@ const I18nSync = ({ children }: { children?: ReactNode }) => {
   }, [applied]);
 
   if (pending) return null;
-  return <Fragment key={applied}>{children}</Fragment>;
+  // 시간대를 저장한 학원은 시간대가 바뀔 때도 새로 그린다(계산해 둔 시각 글이 남지 않게). 저장하지 않은 학원은 전과 같다.
+  return <Fragment key={zone ? `${applied}@${zone}` : applied}>{children}</Fragment>;
 };
 
 export default I18nSync;
