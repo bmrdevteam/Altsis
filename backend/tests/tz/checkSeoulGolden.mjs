@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { occurrenceDateKey, occurrenceOn, recurrenceSpans } from "../../src/utils/calendarRecurrence.js";
 import { firstWeeklyBlockSpan } from "../../src/services/timetableEventTime.js";
-import { adjustRecurringEventDates, shiftEventByDays } from "../../src/services/seasonCalendarCopy.js";
+import { adjustRecurringEventDates, shiftEventByDays, startWindow, startsWithinDays } from "../../src/services/seasonCalendarCopy.js";
 import { renderMerge } from "../../src/utils/mergeEngine.js";
 import { parseDateOnly } from "../../src/utils/timetableSlots.js";
 import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
@@ -54,6 +54,20 @@ for (const [event, periodStart, periodEnd, expected] of season.adjusted) {
 for (const [event, sourceStart, newStart, start, end] of season.shifted) {
   const out = shiftEventByDays(copy(event), (new Date(newStart).getTime() - new Date(sourceStart).getTime()) / 86400000);
   same([iso(out.start), iso(out.end)], [start, end], `일정 옮기기 ${event._id}`);
+}
+
+// 학기 복사의 기간 경계: 날짜끼리 견준다(마지막 날 저녁·첫날 새벽의 일정이 든다). 기대값은 손으로 적은 표다.
+const boundary = read("services", "seasonCopyBoundary.cases.json");
+for (const [name, zone, event, periodStart, periodEnd, , expected] of boundary.adjust) {
+  const out = adjustRecurringEventDates(copy(event), new Date(periodStart), new Date(periodEnd), zone);
+  same(out ? iso(out.start) : null, expected, `학기 복사 경계 ${name}`);
+}
+for (const [name, zone, event, from, to, , expected] of boundary.within) {
+  const days = from ? { from, to } : { to };
+  same(startsWithinDays(event, days, zone), expected, `기간 안 ${name}`);
+  const window = startWindow(days);
+  const at = Date.parse(event.start);
+  if (expected) same(at <= window.$lte.getTime() && (!window.$gte || at >= window.$gte.getTime()), true, `후보 조건 ${name}`);
 }
 
 const camel = (code) => code.toLowerCase().replace(/_(.)/g, (_, letter) => letter.toUpperCase());
