@@ -111,10 +111,10 @@
   "backup": {
     "needJson": "Upload a JSON file.",
     "needArray": "Upload a JSON array.\n\n___________________\nexample.json\n___________________\n[\n    {\n        _id: \"asdfasdfds\",\n        userId: \"user01\",\n    },\n    {\n        _id: \"qwerqwer\",\n        userId: \"user02\",\n    })\n]",
-    "title": "Backup and restore",
-    "backup": "+ Back up",
+    "title": "Backup & restore",
+    "backup": "+ Backup",
     "restore": "+ Restore",
-    "confirmDelete": "Delete this?",
+    "confirmDelete": "Really delete it?",
     "backupTitle": "Back up academy data",
     "model": "Model",
     "note": "Note",
@@ -367,7 +367,7 @@
       "aria": "{{title}} notifications"
     },
     "remove": {
-      "confirm": "Really delete? All data in the DB will be deleted and this cannot be undone.",
+      "confirm": "Really delete it? All data in the DB will be deleted and this cannot be undone.",
       "title": "Delete school",
       "desc": "All data in the DB will be deleted and this cannot be undone."
     },
@@ -512,7 +512,7 @@
     "createPermDesc": "Admins can always create boards. Choose whether teachers and students can.",
     "teacherCan": "Teachers can create boards",
     "studentCan": "Students can create boards",
-    "deadline": "Add form deadlines to the calendar",
+    "deadline": "Form due dates on calendar",
     "total": "{{n}} in total",
     "filteredPart": " · {{n}} match the filter",
     "filteredPartOne": " · {{n}} matches the filter",
@@ -530,7 +530,7 @@
     "creator": "Creator",
     "posts": "Posts",
     "members": "Members",
-    "writers": "Can write",
+    "writers": "Editors",
     "open": "Open",
     "manage": "Manage",
     "nameRequired": "Enter a board name.",
@@ -540,11 +540,11 @@
     "name": "Board name",
     "namePh": "Enter a board name",
     "desc": "Description (optional)",
-    "descPh": "Describe this board",
-    "docsView": "Document list view",
+    "descPh": "Describe the board",
+    "docsView": "Docs list view",
     "defaultTable": "The default is Table (card list).",
     "noDeleteDefault": "The default board cannot be deleted.",
-    "deleteConfirm": "Really delete? Its posts are deleted too.",
+    "deleteConfirm": "Really delete it? Its posts are deleted too.",
     "deleted": "Deleted.",
     "manageTitle": "Manage board",
     "deleting": "Deleting...",
@@ -566,7 +566,7 @@
     "skill": {
       "chat": {
         "label": "Chatbot",
-        "hint": "Choose the library items for the Alter chatbot. Up to 8 knowledge items per conversation are included directly, in part; for long PDFs (such as the education plan), the sections relevant to the question are searched and added. Checked items are not included in full on every turn."
+        "hint": "Choose the library items for the Alter chatbot. Up to 8 reference items per conversation are included directly, in part; for long PDFs (such as the education plan), the sections relevant to the question are searched and added. Checked items are not included in full on every turn."
       },
       "syllabus-draft": {
         "label": "Course",
@@ -602,7 +602,7 @@
       },
       "search": {
         "label": "Search",
-        "hint": "Choose the library items for permitted school data search (SQL). Instructions can guide the query scope and wording rules."
+        "hint": "Choose the library items for permitted school data search (SQL). Guidelines can guide the query scope and wording rules."
       }
     },
     "noAcademy": "Could not find the academy.",
@@ -632,22 +632,22 @@
       "intro": "The academy is the contracting party for the API key. Guardian consent, ZDR, privacy policy updates and so on may be required.",
       "fold": "Collapse ▲",
       "unfold": "Expand ▼",
-      "consent": "If students under 14 use AI, guardian consent is required under the Personal Information Protection Act.",
+      "consent": "If students under 14 use AI features, guardian consent is required under the Personal Information Protection Act.",
       "zdr": "If you use OpenAI and have students under 14, request Zero Data Retention (ZDR) on your OpenAI account.",
-      "policy": "List the AI providers you use in the academy's privacy policy under processing entrustment and overseas transfer.",
-      "guides": "Check each provider's guidance on minors.",
+      "policy": "List the AI providers you use in the academy's privacy policy under outsourced processing and overseas transfer.",
+      "guides": "Check each provider's guidelines on minors.",
       "anthropic": "Anthropic guidelines for organizations serving minors",
       "foot": "Altsis provides AI-use notices, a safety system prompt and teacher monitoring of student AI chats by default, to help meet the safety requirements in these guidelines."
     },
     "library": "Library",
-    "libraryDesc": "Instructions and knowledge are created and edited on the Alter Library page. Only official school items can be linked in the skill settings below.",
+    "libraryDesc": "Guidelines and references are created and edited on the Alter Library page. Only official school items can be linked in the skill settings below.",
     "openLibrary": "Open Library",
     "skills": "Skill settings",
-    "skillsDesc": "Link official school instructions and knowledge to each skill. Items are added in the Alter Library. Only official items checked here, or tagged with the skill, appear in Alter's writing guidance.",
+    "skillsDesc": "Link official school guidelines and references to each skill. Items are added in the Alter Library. Only official items checked here, or tagged with the skill, appear in Alter's writing guidance.",
     "itemsLabel": "Library items to apply",
-    "noItems": "There are no official school items to link to this skill. Add instructions or knowledge in the Library.",
-    "instruction": "Instruction",
-    "knowledge": "Knowledge"
+    "noItems": "There are no official school items to link to this skill. Add guidelines or references in the Library.",
+    "instruction": "Guideline",
+    "knowledge": "Reference"
   },
   "seasons": {
     "year": "School year",
@@ -679,7 +679,7 @@
       "ai": "AI settings"
     },
     "ai": {
-      "desc": "Turn on AI for this season. Instructions, library and role permissions are managed in the school's AI tab.",
+      "desc": "Turn on AI for this season. Guidelines, library and role permissions are managed in the school's AI tab.",
       "current": "Current status"
     },
     "deactivate": "Deactivate",
@@ -702,7 +702,7 @@
       "evaluation": "Evaluation"
     },
     "remove": {
-      "confirm": "Really delete? All data in this season will be deleted and this cannot be undone.",
+      "confirm": "Really delete it? All data in this season will be deleted and this cannot be undone.",
       "title": "Delete season",
       "desc": "All data in this season will be deleted and this cannot be undone."
     },
@@ -770,8 +770,8 @@
       "confirm": {
         "teacher": {
           "syllabus": {
-            "on": "Turn on teachers' course creation permission?",
-            "off": "Turn off teachers' course creation permission?"
+            "on": "Turn on teachers' course opening permission?",
+            "off": "Turn off teachers' course opening permission?"
           },
           "enrollment": {
             "on": "Turn on teachers' enrollment permission?",
@@ -784,8 +784,8 @@
         },
         "student": {
           "syllabus": {
-            "on": "Turn on students' course creation permission?",
-            "off": "Turn off students' course creation permission?"
+            "on": "Turn on students' course opening permission?",
+            "off": "Turn off students' course opening permission?"
           },
           "enrollment": {
             "on": "Turn on students' enrollment permission?",
@@ -798,12 +798,12 @@
         }
       },
       "type": {
-        "syllabus": "Course creation permission",
+        "syllabus": "Course opening permission",
         "enrollment": "Enrollment permission",
         "evaluation": "Evaluation permission"
       },
       "editTitle": {
-        "syllabus": "Course creation permission settings",
+        "syllabus": "Course opening permission settings",
         "enrollment": "Enrollment permission settings",
         "evaluation": "Evaluation permission settings"
       },
