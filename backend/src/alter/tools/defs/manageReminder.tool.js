@@ -25,7 +25,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { DATE_RE, MEMO_MAX, seoulDateTime, seoulLabel, seoulParts, TIME_RE } from "../lib/wallTime.js";
-import { say, sayField } from "../../core/say.js";
+import { say, sayField, sayValueAs } from "../../core/say.js";
 
 const ACTIONS = ["update", "complete", "reopen", "delete"];
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -107,10 +107,11 @@ export const updatePatch = (row, data, now = new Date()) => {
   return { patch };
 };
 
+const isoOf = (value) => new Date(value).toJSON() || "";
 const updateFields = (row, patch) => [
-  { label: "구분", value: "리마인더 고치기(새로 만들지 않음)" },
+  sayField("구분", say("say.value.reminderEdit")),
   { label: "내용", value: patch.title ? `${row.title} → ${patch.title}` : row.title },
-  { label: "알림 시각", value: patch.reminderTime ? `${seoulLabel(row.reminderTime)} → ${seoulLabel(patch.reminderTime)}` : seoulLabel(row.reminderTime) },
+  sayField("알림 시각", patch.reminderTime ? sayValueAs(`${seoulLabel(row.reminderTime)} → ${seoulLabel(patch.reminderTime)}`, "say.value.atChange", { at: isoOf(row.reminderTime), to: isoOf(patch.reminderTime) }) : sayValueAs(seoulLabel(row.reminderTime), "say.value.at", { at: isoOf(row.reminderTime) })),
   ...(patch.memo !== undefined ? [{ label: "메모", value: `${row.memo || "(없음)"} → ${patch.memo || "(지움)"}` }] : []),
 ];
 

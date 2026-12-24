@@ -6,6 +6,7 @@
  * 한 줄 기록은 칸 이름으로 고른다. 어느 줄인지 모르면 지우지 않고 그 학생의 줄을 번호와 함께 돌려준다.
  */
 
+import { say, sayJoin } from "../../core/say.js";
 import crypto from "node:crypto";
 import { isArrayItem, matchArchiveStudent, writableArchiveFields } from "./archiveWrite.js";
 import { isEmptyValue, matchField } from "./evaluationWrite.js";
@@ -137,10 +138,10 @@ const CARD_ROWS = 12;
 /** 확인 카드: 학생마다 지울 줄·칸과 지금 값. 지우기는 되돌릴 수 없어 위험 표시를 단다. */
 export const archiveRemovalCard = ({ changes = [], append = false }) => {
   const fields = changes.slice(0, CARD_ROWS).map((one) => ({ label: one.studentName, value: one.removed.join(" / ").slice(0, 300) }));
-  const more = changes.length > CARD_ROWS ? ` 외 ${changes.length - CARD_ROWS}명은 카드 글에 이름만 보입니다.` : "";
+  const more = changes.length > CARD_ROWS ? ` ${say("say.note.moreStudentsNamed", { n: changes.length - CARD_ROWS }).text}` : "";
   return {
     danger: true,
     fields,
-    note: `${append ? "고른 줄을 기록에서 뺍니다." : "고른 칸을 빈칸으로 만듭니다."} 지운 값은 되살릴 수 없습니다.${more}`,
+    note: sayJoin([append ? "고른 줄을 기록에서 뺍니다." : "고른 칸을 빈칸으로 만듭니다.", " 지운 값은 되살릴 수 없습니다.", more]),
   };
 };
