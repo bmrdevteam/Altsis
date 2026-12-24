@@ -33,6 +33,7 @@ import {
 } from "./alterUi/confirmationCard";
 import { confirmSummary, runButtonName } from "./alterUi/confirmLabels";
 import ConfirmationDetails from "./alterUi/ConfirmationDetails";
+import ClosedCardSummary from "./alterUi/ClosedCardSummary";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import SaveCheckRow from "./alterUi/SaveCheckRow";
 import AskCard from "./alterUi/AskCard";
@@ -4774,9 +4775,7 @@ const AlterPanel = ({ onClose }: Props) => {
               // 취소해도 무엇을 취소했는지는 남긴다(#715). 답 본문에 이미 있는 내용이면 다시 쓰지 않는다.
               <div className={style.inlineNote}>
                 {unshownCardSummary(msg) ? i18n.t("alter:card.cancelledUnapplied") : i18n.t("alter:card.cancelled")}
-                {unshownCardSummary(msg) ? (
-                  <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
-                ) : null}
+                <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
               </div>
             ) : null}
             {msg.role === "assistant" && msg.confirmation && confirmationCardState(msg.confirmation) === "consumed" ? (
@@ -4787,9 +4786,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "expired" ? (
               <div className={style.inlineNote}>
                 {i18n.t("alter:card.expired")}
-                {unshownCardSummary(msg) ? (
-                  <div className={style.inlineNoteDetail}>{unshownCardSummary(msg)}</div>
-                ) : null}
+                <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
               </div>
             ) : null}
             {msg.role === "assistant" &&
