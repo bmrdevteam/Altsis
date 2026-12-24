@@ -1239,7 +1239,8 @@
       "storeLabel": {
         "personal": "Personal memory (only I see it)",
         "school": "School context (used by Alter for everyone in this school)"
-      }
+      },
+      "itemsWithResponses": "{{n}} (responses: {{responses}})"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1452,7 +1453,19 @@
       "skippedCount": "Skipped: {{n}}.",
       "exceptionFirst": "Exceptions come before the season default. Changing the default later does not change the people set as exceptions.",
       "exceptionKeptOpen": "People outside the target who are already allowed as exceptions stay open ({{n}}): {{names}}.",
-      "exceptionWhere": "You can also see this under School admin > Seasons > the season > Permissions."
+      "exceptionWhere": "You can also see this under School admin > Seasons > the season > Permissions.",
+      "seasonFormLocked": "If this season already has entered content, the server does not change it.",
+      "evalItemsAfter": "Items after the change ({{n}}): {{list}}.",
+      "evalItemsLock": "Once evaluation entry starts, they cannot be changed again.",
+      "alreadyThereSkipped": "Already there, so skipped: {{n}}.",
+      "seasonListKept": {
+        "classroom": "The existing classrooms stay as they are ({{n}}).",
+        "subject": "The existing subjects stay as they are ({{n}})."
+      },
+      "seasonListUsed": {
+        "classroom": "Courses using this classroom ({{n}}): {{list}}. The classroom name written in those courses stays as before (same as changing it on screen).",
+        "subject": "Courses using this subject ({{n}}): {{list}}. The subject name written in those courses stays as before (same as changing it on screen)."
+      }
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1530,7 +1543,26 @@
       },
       "memoryRemove": "Delete “{{content}}” from {{store}} (cannot be undone).",
       "memoryEdit": "Change “{{content}}” in {{store}} to “{{next}}”.",
-      "memorySave": "Save “{{content}}” to Alter's {{store}}."
+      "memorySave": "Save “{{content}}” to Alter's {{store}}.",
+      "seasonForm": {
+        "timetable": "Set the timetable form of {{season}} to “{{title}}” (now: {{was}}).",
+        "syllabus": "Set the syllabus form of {{season}} to “{{title}}” (now: {{was}})."
+      },
+      "seasonEvalItems": "Change the evaluation items of {{season}}.",
+      "seasonListAdd": {
+        "classroom": "Add classrooms to {{season}} ({{n}}): {{list}}.",
+        "subject": "Add subjects to {{season}} ({{n}}): {{list}}."
+      },
+      "seasonListRemove": {
+        "classroom": "Delete classrooms from {{season}} ({{n}}): {{list}}. Classrooms left: {{left}}.",
+        "subject": "Delete subjects from {{season}} ({{n}}): {{list}}. Subjects left: {{left}}."
+      },
+      "seasonListRename": {
+        "classroom": "Rename classrooms of {{season}}: {{list}}.",
+        "subject": "Rename subjects of {{season}}: {{list}}."
+      },
+      "googleEventAdd": "Add the event “{{title}}” ({{when}}) to Google Calendar ({{account}}).",
+      "googleEventAddPlain": "Add the event “{{title}}” ({{when}}) to Google Calendar."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1687,6 +1719,20 @@
       "store": {
         "personal": "Personal memory",
         "school": "School context"
+      },
+      "skill": {
+        "chat": "Chatbot",
+        "syllabus_draft": "Course",
+        "evaluation_draft": "Evaluation",
+        "archive_draft": "Records",
+        "document_draft": "Document",
+        "document_review": "Document review",
+        "form_response_draft": "Response",
+        "activity_draft": "Activity",
+        "form_draft": "Form",
+        "search": "Search",
+        "assessment_grade": "Grading",
+        "agent": "Agent"
       }
     },
     "part": {
@@ -1723,7 +1769,9 @@
       "fieldType": "Type: {{before}} → {{after}}.",
       "fieldOptions": "Options: {{options}}.",
       "fieldTotal": "Total: {{state}}.",
-      "fieldRunningTotal": "Running total: {{state}}."
+      "fieldRunningTotal": "Running total: {{state}}.",
+      "location": "Location: {{place}}.",
+      "memo": "Memo: {{memo}}."
     },
     "setting": {
       "calendar_visibleDays": "Days shown in the calendar week view",

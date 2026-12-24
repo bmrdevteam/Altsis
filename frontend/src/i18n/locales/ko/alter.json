@@ -1239,7 +1239,8 @@
       "storeLabel": {
         "personal": "개인 기억(나만 봄)",
         "school": "학교 맥락(이 학교 사용자 모두의 Alter가 참고)"
-      }
+      },
+      "itemsWithResponses": "{{n}}개(응답 {{responses}}건)"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1452,7 +1453,19 @@
       "skippedCount": "건너뜀 {{n}}명.",
       "exceptionFirst": "예외는 학기 기본값보다 앞섭니다. 기본값을 나중에 바꿔도 예외로 지정한 사람은 그대로입니다.",
       "exceptionKeptOpen": "대상 밖인데 이미 예외로 허용된 {{n}}명({{names}})은 그대로 열려 있습니다.",
-      "exceptionWhere": "학교 관리 > 「학기」 탭 > 학기 > 「권한」 탭에서도 볼 수 있습니다."
+      "exceptionWhere": "학교 관리 > 「학기」 탭 > 학기 > 「권한」 탭에서도 볼 수 있습니다.",
+      "seasonFormLocked": "이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.",
+      "evalItemsAfter": "바꾼 뒤 항목 {{n}}개: {{list}}.",
+      "evalItemsLock": "평가 입력이 시작되면 다시 바꿀 수 없습니다.",
+      "alreadyThereSkipped": "이미 있는 {{n}}개는 건너뜁니다.",
+      "seasonListKept": {
+        "classroom": "있던 강의실 {{n}}개는 그대로입니다.",
+        "subject": "있던 교과목 {{n}}개는 그대로입니다."
+      },
+      "seasonListUsed": {
+        "classroom": "이 강의실을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 강의실 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음).",
+        "subject": "이 교과목을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 교과목 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음)."
+      }
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1530,7 +1543,26 @@
       },
       "memoryRemove": "{{store}}의 「{{content}}」을(를) 지웁니다(되돌릴 수 없음).",
       "memoryEdit": "{{store}}의 「{{content}}」을(를) 「{{next}}」(으)로 고칩니다.",
-      "memorySave": "「{{content}}」을(를) Alter {{store}}에 저장합니다."
+      "memorySave": "「{{content}}」을(를) Alter {{store}}에 저장합니다.",
+      "seasonForm": {
+        "timetable": "{{season}} 시간표 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}}).",
+        "syllabus": "{{season}} 강의계획서 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}})."
+      },
+      "seasonEvalItems": "{{season}} 평가 항목을 바꿉니다.",
+      "seasonListAdd": {
+        "classroom": "{{season}} 강의실에 {{n}}개({{list}})를 더합니다.",
+        "subject": "{{season}} 교과목에 {{n}}개({{list}})를 더합니다."
+      },
+      "seasonListRemove": {
+        "classroom": "{{season}} 강의실에서 {{n}}개({{list}})를 지웁니다. 남는 강의실 {{left}}개.",
+        "subject": "{{season}} 교과목에서 {{n}}개({{list}})를 지웁니다. 남는 교과목 {{left}}개."
+      },
+      "seasonListRename": {
+        "classroom": "{{season}} 강의실 이름을 바꿉니다: {{list}}.",
+        "subject": "{{season}} 교과목 이름을 바꿉니다: {{list}}."
+      },
+      "googleEventAdd": "구글 캘린더({{account}})에 「{{title}}」 ({{when}}) 일정을 추가합니다.",
+      "googleEventAddPlain": "구글 캘린더에 「{{title}}」 ({{when}}) 일정을 추가합니다."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1687,6 +1719,20 @@
       "store": {
         "personal": "개인 기억",
         "school": "학교 맥락"
+      },
+      "skill": {
+        "chat": "챗봇",
+        "syllabus_draft": "수업",
+        "evaluation_draft": "평가",
+        "archive_draft": "기록",
+        "document_draft": "문서",
+        "document_review": "문서 점검",
+        "form_response_draft": "응답",
+        "activity_draft": "활동",
+        "form_draft": "양식",
+        "search": "검색",
+        "assessment_grade": "채점",
+        "agent": "에이전트"
       }
     },
     "part": {
@@ -1723,7 +1769,9 @@
       "fieldType": "종류 {{before}} → {{after}}",
       "fieldOptions": "선택지 {{options}}",
       "fieldTotal": "합산 {{state}}",
-      "fieldRunningTotal": "누계합산 {{state}}"
+      "fieldRunningTotal": "누계합산 {{state}}",
+      "location": "장소: {{place}}",
+      "memo": "메모: {{memo}}."
     },
     "setting": {
       "calendar_visibleDays": "일정 주간 보기 표시 요일",

@@ -12,7 +12,8 @@
  *  - 강의계획서 양식의 필수 칸: 비어 있으면 카드를 만들지 않고 칸 이름을 돌려준다(화면도 필수 칸이 비면 저장하지 않는다).
  */
 
-import { openTitle, say, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayField, sayJoin, sayWord } from "../../core/say.js";
+import { peopleValue } from "../lib/courseCard.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -247,8 +248,8 @@ const plan = async (ctx, data) => {
           { label: "수업", value: title },
           { label: "교과목", value: subjectText },
           { label: "수업 시간", value: `${time} (${point}학점)` },
-          { label: "강의실", value: room.name || "없음" },
-          { label: "수강정원", value: limitText(data.limit) },
+          sayField("강의실", room.name || sayWord("say.word.none")),
+          sayField("수강정원", Number(data.limit) > 0 && limitText(data.limit) === `${data.limit}명` ? peopleValue(data.limit) : limitText(data.limit) === sayWord("say.word.noLimit").text ? sayWord("say.word.noLimit") : limitText(data.limit)),
           { label: "담당 교사", value: teacherText },
         ],
         note: sayJoin([say("say.note.opensUnconfirmed").text, ...notes], " "),

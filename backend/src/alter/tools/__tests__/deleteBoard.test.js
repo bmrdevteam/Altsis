@@ -38,7 +38,7 @@ describe("보드 지우기", () => {
     const { ctx, calls } = setup();
     const plan = await deleteBoard.propose(ctx, { board: "24R 보드" });
     expect(plan.summary).toBe("「[피클 시험] 24R 보드」 보드를 지웁니다. 설명은 비어 있습니다. 글 3개와 활동 2개(응답 7건)가 함께 지워집니다. 되돌릴 수 없습니다.");
-    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 활동", value: "2개(응답 7건)" }]) });
+    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([expect.objectContaining({ label: "함께 지워지는 활동", value: "2개(응답 7건)" })]) });
     expect(plan.input).toEqual({ board: BOARD });
     expect(calls).toEqual([]);
     const done = await deleteBoard.commit(ctx, plan.input, { pin: plan.pin });

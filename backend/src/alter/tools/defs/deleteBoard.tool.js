@@ -15,7 +15,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { boardLabel, loadManageableBoards, pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
-import { saidField, say } from "../../core/say.js";
+import { saidField, say, sayField, sayValue, sayValueAs } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 const loadBoards = (ctx) => (ctx.deps?.loadManagedBoards || ((one) => loadManageableBoards(one, { check: canManageBoard })))(ctx);
@@ -100,8 +100,8 @@ const deleteBoard = defineTool({
         fields: [
           { label: "보드", value: name },
           saidField({ label: "설명", value: board.description || "(없음)" }),
-          { label: "함께 지워지는 글", value: `${loss.posts}개` },
-          { label: "함께 지워지는 활동", value: `${loss.forms}개(응답 ${loss.responses}건)` },
+          sayField("함께 지워지는 글", sayValue("say.value.items", { n: loss.posts })),
+          sayField("함께 지워지는 활동", sayValueAs(`${loss.forms}개(응답 ${loss.responses}건)`, "say.value.itemsWithResponses", { n: loss.forms, responses: loss.responses })),
         ],
         note: say("say.note.boardDeleted").text,
       },

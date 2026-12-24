@@ -8,6 +8,7 @@
  */
 
 import { quoteWith } from "../../core/particle.js";
+import { listParam, sayParts } from "../../core/say.js";
 
 // 둘 다 받침으로 끝나 조사가 정해져 있다.
 const WORDS = {
@@ -108,6 +109,9 @@ const usedBy = (courses, kind, row) =>
     kind === "classroom" ? squash(course.classroom) === rowKey(row) : rowKey(Array.isArray(course.subject) ? course.subject : [course.subject]) === rowKey(row)
   );
 
+// 다른 언어 화면용 조각(글은 그대로): 목록 값은 「가, 나 +2」 꼴, 쓰는 수업 주석.
+const listOf = (items, max = SHOW) => listParam(items.slice(0, max), items.length);
+const usePiece = (courses, kind) => courses.length && [`say.note.seasonListUsed.${kind}`, { n: courses.length, list: listOf(courses.map((course) => String(course.classTitle || "")).filter(Boolean), 5) }];
 const useNote = (courses, kind) => {
   if (!courses.length) return "";
   const { name: what, ul } = WORDS[kind];
@@ -143,7 +147,7 @@ export const planSeasonList = async (ctx, data, season, label) => {
     return {
       season,
       body: kind === "classroom" ? { classrooms: [...rows, ...adding] } : { label: labels, data: [...rows, ...adding] },
-      summary: `${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더합니다.${tail}`,
+      summary: sayParts(`${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더합니다.${tail}`, [[`say.summary.seasonListAdd.${kind}`, { season: label, n: adding.length, list: listOf(adding.map(rowText)) }], skipped && ["say.note.alreadyThereSkipped", { n: skipped }], [`say.note.seasonListKept.${kind}`, { n: rows.length }]]),
       did: `${label} ${what}에 ${adding.length}개(${listText(adding.map(rowText))})를 더했습니다.`,
     };
   }
@@ -163,7 +167,7 @@ export const planSeasonList = async (ctx, data, season, label) => {
     return {
       season,
       body: bodyOf(rows.filter((_, index) => !drop.has(index))),
-      summary: `${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웁니다. 남는 ${what} ${rows.length - removed.length}개.${useNote(using, kind)}`,
+      summary: sayParts(`${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웁니다. 남는 ${what} ${rows.length - removed.length}개.${useNote(using, kind)}`, [[`say.summary.seasonListRemove.${kind}`, { season: label, n: removed.length, list: listOf(removed.map(rowText)), left: rows.length - removed.length }], usePiece(using, kind)]),
       did: `${label} ${what}에서 ${removed.length}개(${listText(removed.map(rowText))})를 지웠습니다.${useNote(using, kind)}`,
     };
   }
@@ -193,7 +197,7 @@ export const planSeasonList = async (ctx, data, season, label) => {
   return {
     season,
     body: bodyOf(next),
-    summary: `${label} ${what} 이름을 바꿉니다: ${lines.join(", ")}.${useNote(using, kind)}`,
+    summary: sayParts(`${label} ${what} 이름을 바꿉니다: ${lines.join(", ")}.${useNote(using, kind)}`, [[`say.summary.seasonListRename.${kind}`, { season: label, list: lines.join(", ") }], usePiece(using, kind)]),
     did: `${label} ${what} 이름을 바꿨습니다: ${lines.join(", ")}.${useNote(using, kind)}`,
   };
 };
