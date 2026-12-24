@@ -353,7 +353,7 @@ export const confirmProposal = async (academyId, user, body, deps = {}, checks =
     schedule: proposal.schedule,
     trigger: proposal.trigger,
     event: proposal.event,
-  }, undefined, { judgedReadOnly: checks.judgedReadOnly === true });
+  }, undefined, undefined, { judgedReadOnly: checks.judgedReadOnly === true }); // 제안에 시간대가 이미 적혀 있다
   await gateScheduleWrite(academyId, user, seasonId, fields, deps);
   return insertSchedule(Model, user, fields, "agent", season);
 };
