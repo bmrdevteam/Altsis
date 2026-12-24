@@ -1,6 +1,8 @@
 import i18n from "i18n";
+import { listPreviewShown } from "./askCard";
 import { resultOriginal, shownContent } from "./localNotice";
 import { guideLinkName } from "./normalizeGuideLinks";
+import { sayText } from "./say";
 
 /**
  * 저장 뒤 한 줄은 서버가 실제로 한 일의 종류로 그린다(#2750). 전에는 종류가 없는 결과가 「도구 이름: saved.」로 떨어져
@@ -39,5 +41,32 @@ describe("저장 뒤 한 줄 — 한 일의 종류(say.done.*)", () => {
     expect(guideLinkName(link)).toBe(link.title);
     await i18n.changeLanguage("en");
     expect(guideLinkName(link)).toBe("View responses for “현장체험학습”");
+  });
+
+  it("값이 문장부호로 끝나면 틀의 마침표를 겹쳐 붙이지 않는다(반려 카드 「…resubmit..」)", async () => {
+    await i18n.changeLanguage("en");
+    expect(sayText({ key: "say.note.rejectReason", params: { reason: "Please resubmit." } })).toBe("Reason for rejection: Please resubmit.");
+    expect(sayText({ key: "say.note.rejectReason", params: { reason: "Please resubmit" } })).toBe("Reason for rejection: Please resubmit.");
+    expect(sayText({ key: "say.note.rejectReason", params: { reason: "Is this the right date?" } })).toBe("Reason for rejection: Is this the right date?");
+    expect(sayText({ key: "say.link.open", params: { name: "Notice." } })).toBe("Open “Notice.”");
+  });
+
+  it("수가 1이면 단수 틀을 쓴다(「1 people」「1 course(s)」)", async () => {
+    await i18n.changeLanguage("en");
+    expect(sayText({ key: "say.summary.remind", params: { n: 1, title: "Trip", board: "3-1", names: "Kim" } })).toBe("Send a response reminder to 1 person who has not submitted “Trip” (3-1): Kim.");
+    expect(sayText({ key: "say.summary.remind", params: { n: 2, title: "Trip", board: "3-1", names: "Kim, Lee" } })).toContain("2 people who have not");
+    expect(sayText({ key: "say.note.confirmLocks", params: { n: 1 } })).toMatch(/^1 course becomes confirmed/);
+    expect(sayText({ key: "say.note.confirmLocks", params: { n: 3 } })).toMatch(/^3 courses become confirmed/);
+  });
+
+  it("대화 목록의 미리보기: 누른 단추의 서버 글은 영어 화면에서 그 단추 이름으로, 그 밖의 글은 그대로", async () => {
+    expect(listPreviewShown("진행")).toBe("진행");
+    await i18n.changeLanguage("en");
+    expect(listPreviewShown("진행")).toBe(i18n.t("alter:askWord.planGo"));
+    expect(listPreviewShown("에이전트로")).toBe(i18n.t("alter:askWord.handoffGo"));
+    expect(listPreviewShown("알아서 정해 주세요")).toBe(i18n.t("alter:ask.decideForMe"));
+    expect(listPreviewShown("진행 상황 알려 줘")).toBe("진행 상황 알려 줘");
+    expect(listPreviewShown("이렇게 할까요?")).toBe("이렇게 할까요?"); // 물음은 단추가 아니다
+    expect(listPreviewShown(undefined)).toBe("");
   });
 });

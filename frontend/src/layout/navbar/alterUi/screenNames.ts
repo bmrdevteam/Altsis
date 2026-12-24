@@ -62,13 +62,20 @@ const TAIL_KEYS = { 문서: "docs", 활동: "activity", "응답 보기": "respon
 const SEP = " · ";
 const own = <T extends object>(table: T, name: string): name is keyof T & string => Object.prototype.hasOwnProperty.call(table, name);
 
-export type TScreenNamePiece = { text: string } | { name: (typeof HEAD_KEYS)[keyof typeof HEAD_KEYS] } | { tail: (typeof TAIL_KEYS)[keyof typeof TAIL_KEYS] };
+/** 꼬리말이 사람 수(「2명」 — 채점 화면이 「제목 · 2명」으로 준다)면 그 수, 아니면 null. */
+const PEOPLE = "명";
+const peopleCount = (text: string): number | null => (text.endsWith(PEOPLE) && /^\d+$/.test(text.slice(0, -PEOPLE.length)) ? Number(text.slice(0, -PEOPLE.length)) : null);
+
+export type TScreenNamePiece = { text: string } | { name: (typeof HEAD_KEYS)[keyof typeof HEAD_KEYS] } | { tail: (typeof TAIL_KEYS)[keyof typeof TAIL_KEYS] } | { people: number };
 /** 값이 낀 이름을 조각으로: 머리말·꼬리말은 사전 키, 나머지는 글 그대로. 조각이 하나뿐이거나 바꿀 조각이 없으면 null. */
 export const screenNamePieces = (label: string, pageType?: string): TScreenNamePiece[] | null => {
   const parts = label.split(SEP);
   if (parts.length < 2 || (pageType && USER_NAMED_PAGE_TYPES.has(pageType))) return null;
   const last = parts.length - 1;
-  const pieces: TScreenNamePiece[] = parts.map((text, i) => (i === 0 && own(HEAD_KEYS, text) ? { name: HEAD_KEYS[text] } : i === last && own(TAIL_KEYS, text) ? { tail: TAIL_KEYS[text] } : { text }));
+  const pieces: TScreenNamePiece[] = parts.map((text, i) => {
+    const people = i === last ? peopleCount(text) : null;
+    return i === 0 && own(HEAD_KEYS, text) ? { name: HEAD_KEYS[text] } : i === last && own(TAIL_KEYS, text) ? { tail: TAIL_KEYS[text] } : people !== null ? { people } : { text };
+  });
   return pieces.some((piece) => !("text" in piece)) ? pieces : null;
 };
 export const SCREEN_NAME_SEP = SEP;

@@ -96,8 +96,8 @@ describe("단수·복수 키(…One/…Many)", () => {
     expect(i18n.t("settings:skill.change.prompt", { old: 1, now: 2 })).toBe("Procedure: lines only in this version: 1 · only now: 2");
   });
 
-  test("영어 사전에 「(s)」로 얼버무린 문구가 없다(Alter 영역은 따로 본다)", () => {
-    const left = NAMESPACES.filter((ns) => ns !== "alter").flatMap((ns) => [...bundle("en", ns)].filter(([key, value]) => /\w\(s\)/.test(value) && !(ns === "owner" && key.startsWith("audit.tool"))).map(([key]) => `${ns}:${key}`));
+  test("영어 사전에 「(s)」로 얼버무린 문구가 없다(Alter 영역 포함)", () => {
+    const left = NAMESPACES.flatMap((ns) => [...bundle("en", ns)].filter(([key, value]) => /\w\(s\)/.test(value) && !(ns === "owner" && key.startsWith("audit.tool"))).map(([key]) => `${ns}:${key}`));
     expect(left).toEqual([]);
   });
 });
