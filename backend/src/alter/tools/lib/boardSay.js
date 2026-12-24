@@ -1,33 +1,10 @@
 /**
  * manage_board 확인 카드 요약(표가 없는 카드: 복제·사람 넣고 빼기, 표가 있는 만들기)의 「종류와 값」(다른 언어 화면용).
  * 한국어 글은 도구가 지금까지와 같은 글자로 만들어 넘기고, 여기는 옆에 싣는 조각 목록만 붙인다(core/say.js sayParts).
- * 복제 문장의 한국어 조각(옮겨 담는 것·빼는 것)도 여기서 만든다.
  * 사람 이름은 사용자 글이라 값 그대로 싣고, 역할·학년 덧말(「학생 2학년」) 대신 아이디를 붙인다(낱말이 섞이지 않게).
  */
 import { listParam, sayParts } from "../../core/say.js";
 import { recipientParam } from "./directRecipients.js";
-import { particle } from "../../core/particle.js";
-
-/** 복제에 옮겨 담을 것(말이 없으면 화면 복제처럼 활동·글 둘 다). */
-export const broughtLine = (bring) => {
-  const words = BRING_WORDS.filter(([key]) => bring.has(key)).map(([, word]) => word);
-  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([, word]) => word);
-  return `${words.join("과 ")}${particle(words[words.length - 1], "은/는")} 비공개로 담겨 있어, 확인한 뒤 공개하면 됩니다.${left.length ? ` ${left.join("·")}${particle(left[left.length - 1], "은/는")} 옮기지 않았습니다.` : ""}`;
-};
-export const bringing = (data) => new Set(data.bring?.length ? data.bring : ["forms", "posts"]);
-const quoteless = (words, pair) => `${words.join("·")}${particle(words[words.length - 1], pair)}`;
-const BRING_WORDS = [["forms", "활동"], ["posts", "글"]];
-/** 카드 문장: 옮기는 것과 빼는 것을 개수로. 옮길 것이 0개면 그 사실을 먼저 말한다(활동만 가져가려는데 활동이 없는 경우, 2026-12-12 햇살중). */
-export const bringLine = (bring, counts) => {
-  const taken = BRING_WORDS.filter(([key]) => bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
-  const left = BRING_WORDS.filter(([key]) => !bring.has(key)).map(([key, word]) => `${word} ${counts[key]}개`);
-  const empty = BRING_WORDS.filter(([key]) => bring.has(key) && !counts[key]).map(([, word]) => word);
-  const head = empty.length ? `원본에 옮길 ${quoteless(empty, "이/가")} 없어 그 부분은 빈 채로 만들어집니다. ` : "";
-  const keep = `${taken.join("와 ")}${left.length ? "만" : "를 모두"} 비공개로 옮겨 담고`;
-  const drop = left.length ? `, ${quoteless(left, "은/는")} 옮기지 않으며` : "";
-  return `${head}${keep}${drop}, 응답·댓글은 옮기지 않습니다.`;
-};
-
 
 const HEAD = { addMembers: "boardAddMembers", removeMembers: "boardRemoveMembers", addWriters: "boardAddWriters", removeWriters: "boardRemoveWriters" };
 const TAIL = { removeMembers: "say.note.boardRemoveKeeps", removeWriters: "say.note.boardWriterStays" };
