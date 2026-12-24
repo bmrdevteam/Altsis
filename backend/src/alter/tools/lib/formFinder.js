@@ -48,6 +48,5 @@ export const pickFilingForms = (pairs, query) => {
   return { kind: best.length === 1 ? "one" : "many", pairs: best.slice(0, 5) };
 };
 
-/** 양식을 쓰는 화면 경로(학교 접두어는 링크 칩이 붙인다). */
-export const respondPath = (boardId, formId) =>
-  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}&mode=respond#활동`;
+/** 양식을 쓰는 화면 경로(lib/boardPaths.js). */
+export { activityRespondPath as respondPath } from "./boardPaths.js";

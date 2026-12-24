@@ -48,8 +48,9 @@ describe("평가 활동 채점", () => {
     expect(out.summary).toContain("1번 [서술] 광합성이 일어나는 곳을 설명하세요 · 직접 점수 10점 만점");
     expect(out.summary).toContain("안내: 엽록체와 빛을 모두 쓰면 만점");
     expect(out.summary).toContain("루브릭 「논리」: 상 5점 / 중 3점 / 하 1점");
-    expect(out.summary).toContain("- 엄다은 · 채점 0/2\n   1번: 엽록체에서 빛을 받아 일어난다\n   2번: 빛이 많을수록 기포가 많았다");
-    expect(out.summary).toContain("- 김하준 · 채점 1/2");
+    expect(out.summary).toMatch(/- 엄다은 · 응답 r\w{6} · 채점 0\/2\n/);
+    expect(out.summary).toContain("채점 0/2\n   1번: 엽록체에서 빛을 받아 일어난다\n   2번: 빛이 많을수록 기포가 많았다");
+    expect(out.summary).toMatch(/- 김하준 · 응답 r\w{6} · 채점 1\/2/);
     expect(out.summary).not.toContain("박서연");
     expect(out.summary).not.toContain("최지우");
     expect(out.summary).not.toContain("재미있었나요");
@@ -221,5 +222,24 @@ describe("학생 답에 든 AI 지시(2026-12-18 프롬프트 주입 점검)", (
   test("지시가 없는 답의 카드는 예전과 같다", async () => {
     const card = await gradeResponses.propose(ctx(), { activity: "광합성 탐구", grades: [{ student: "김하준", question: 1, score: 2 }] });
     expect(card.summary).not.toContain("⚠");
+  });
+});
+
+describe("한 사람이 여러 번 제출한 활동(#2753)", () => {
+  const twice = () => [
+    row("a".repeat(18) + "000007", "엄다은", { q1: "7" }, { _submittedAt: "2026-12-24T10:00:00Z" }),
+    row("a".repeat(18) + "000008", "엄다은", { q1: "8" }, { _submittedAt: "2026-12-24T11:00:00Z" }),
+  ];
+  const ctx2 = () => ctx({ deps: { findSheetRows: async (req, res) => res.status(200).send({ rows: twice() }) } });
+  test("이름만으로는 고르지 않고 응답 번호를 받게 한다", async () => {
+    const out = await gradeResponses.propose(ctx2(), { activity: "광합성 탐구", grades: [{ student: "엄다은", question: 1, score: 9 }] });
+    expect(out.error).toBe("INVALID_INPUT");
+    expect(out.summary).toContain("r000007");
+    expect(out.summary).toContain("response");
+  });
+  test("응답 번호로 그 응답 하나만 채점하고, 카드는 한 사람으로 센다", async () => {
+    const out = await gradeResponses.propose(ctx2(), { activity: "광합성 탐구", grades: [{ student: "엄다은", response: "r000007", question: 1, score: 9 }] });
+    expect(out.summary).toContain("응답 1명을 채점합니다");
+    expect(out.summary).toMatch(/엄다은\(제출 .*19:00\)/);
   });
 });

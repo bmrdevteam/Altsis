@@ -40,6 +40,7 @@ import { listStudentCoursesFor } from "../services/enrollmentQueries.js";
 import { hasSubject } from "../services/evaluationSiblings.js";
 import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { deleteSyllabus } from "../services/syllabusDelete.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
 import _ from "lodash";
 import { fail } from "../messages/sentences.js";
@@ -1057,10 +1058,7 @@ export const showOnCalendar = async (req, res) => {
 export const remove = async (req, res) => {
   try {
     const user = req.user;
-
-    const syllabus = await Syllabus(req.user.academyId).findById(
-      req.params._id
-    );
+    const syllabus = await Syllabus(req.user.academyId).findById(req.params._id);
     if (!syllabus) {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
@@ -1089,7 +1087,7 @@ export const remove = async (req, res) => {
         });
       }
 
-      await syllabus.delete();
+      await deleteSyllabus(user.academyId, syllabus); // 수업 보드 연결도 푼다(#2755)
       return res.status(200).send({});
     }
 
@@ -1099,7 +1097,7 @@ export const remove = async (req, res) => {
         syllabus: syllabus._id,
       });
 
-      await syllabus.delete();
+      await deleteSyllabus(user.academyId, syllabus); // 수업 보드 연결도 푼다(#2755)
       return res.status(200).send({});
     }
 
