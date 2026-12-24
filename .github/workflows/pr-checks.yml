@@ -63,6 +63,15 @@ jobs:
         run: |
           node --test .github/scripts/koreanRegex.test.mjs
           node .github/scripts/check-korean-regex.mjs
+      # 학교 시간대: 서울을 박아 쓴 자리와 서버·브라우저 시간대에 기대는 자리가 파일마다 늘지 못하게 센다(CLAUDE.md 「시간대」).
+      - name: 시간대 래칫
+        if: ${{ !cancelled() }}
+        working-directory: .
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node --test .github/scripts/timeZone.test.mjs
+          node .github/scripts/check-timezone.mjs
       # 에디터 틀의 색은 CSS 변수만 쓴다. 바로 쓴 색(#hex, rgb())이 파일마다 늘지 못하게 센다.
       - name: 에디터 색 래칫
         if: ${{ !cancelled() }}
