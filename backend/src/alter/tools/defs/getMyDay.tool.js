@@ -6,6 +6,9 @@
  * ③ 조언이 없고 ④ 여러 날 시험의 가운데 날을 빠뜨렸다. 이음과 날짜는 저가 모델에게 맡기지 않는다.
  */
 
+import { sayJoin } from "../../core/say.js";
+import { shownParts } from "../../core/sayLine.js";
+import { dayHeadPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
@@ -137,7 +140,7 @@ const getMyDay = defineTool({
         ...next,
         weekShift: ended,
         summary: `${ended} 답 첫 줄에서 이 점을 말하고, 끝난 수업을 준비할 것으로 나열하지 마세요. 지난 수업에 남은 일(평가 입력 등)은 checklist에 있는 것만 '남은 일'로 따로 말하세요. ${next.summary}`,
-        display: `다음 주 준비로 봄 · ${next.display || ""}`.trim(),
+        display: sayJoin(["다음 주 준비로 봄 · ", next.display || ""]).trim(),
         mustSay: [stated("이번 주 수업은 끝남", `준비는 다음 주(${dayLabel(shiftTo)}~) 기준`), ...(next.mustSay || [])],
       };
     }
@@ -294,7 +297,7 @@ const getMyDay = defineTool({
           plan?.firstLine || (!links.length && plan?.noneLine) ? " 마지막 한 줄은 firstStep을 그대로(다른 말로 바꾸지 말 것)." : links.length ? " 마지막 한 줄은 firstStep을 먼저 하라고 권하는 말로(왜인지 한 마디)." : ""
         }${prepStep ? " 끝에 가장 가까운 수업의 다음 차시 지도안을 써 드릴지 한 줄로 물으세요." : ""}`,
         brief,
-        display: head,
+        display: shownParts(head, dayHeadPieces({ from, to, days, today, classes, first: firstClass ? String(firstClass.start).slice(11, 16) : "", events: inRange.length - classes, mine: mineCount, ahead: aheadLines.length, clashes: clashes.length })),
         schedule,
         ...(prep.lines.length ? { classPrep: prep.lines } : {}),
         mine,

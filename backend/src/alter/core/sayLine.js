@@ -6,8 +6,8 @@
  * (core/say.js), 이벤트를 내보내는 자리(core/thinkingSteps.js의 withSaid)가 알아보고 다른 언어 화면용 칸을 붙인다.
  * 틀이 줄과 다르면 아무것도 붙지 않고 줄은 지금처럼 원문으로 보인다 — 종류의 글이 화면 줄과 다른 뜻이 될 수 없다.
  */
-import { cleanSay, say, sayAs } from "./say.js";
-import { safeStepLine } from "./stepText.js";
+import { cleanSay, say, sayAs, sayParts } from "./say.js";
+import { DISPLAY_MAX, safeStepLine } from "./stepText.js";
 
 /**
  * @param {string} summary 도구 결과 글(받은 그대로 돌려준다)
@@ -46,4 +46,22 @@ export const kindOf = (key, params = {}) => {
 export const kindsOf = (map) => {
   const out = Object.fromEntries(Object.entries(map).filter(([, kind]) => kind));
   return Object.keys(out).length ? { i18n: out } : {};
+};
+
+/**
+ * 여러 사실을 이은 화면 줄(display): 글은 받은 그대로, 조각 목록만 붙인다(조각은 sayParts의 [열쇠, 값] 또는 null).
+ * 화면은 줄을 DISPLAY_MAX에서 자르므로(stepText) 잘린 글도 같은 조각 목록으로 알아본다.
+ */
+export const shownParts = (text, pieces) => {
+  const shown = String(text ?? "").trim();
+  sayParts(shown, pieces);
+  if (shown.length > DISPLAY_MAX) sayParts(shown.slice(0, DISPLAY_MAX), pieces);
+  return text;
+};
+
+/** 결과 글의 첫 문장(화면 줄)이 line과 같은 글자일 때만 그 줄에 조각 목록을 붙인다. 결과 글은 받은 그대로 돌려준다. */
+export const readParts = (summary, line, pieces) => {
+  const shown = String(line ?? "").trim();
+  if (shown && safeStepLine(summary) === shown) sayParts(shown, pieces);
+  return summary;
 };

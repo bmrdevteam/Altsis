@@ -1,4 +1,5 @@
-import { readLine } from "../../core/sayLine.js";
+import { shownParts } from "../../core/sayLine.js";
+import { todoPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
@@ -172,7 +173,7 @@ export default defineTool({
       const mine = `${openLine(reminders)}${doneLine(done)}`;
       return {
         summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
-        display: readLine(`${todoSummary(boardItems, courseItems)}${mine}`, "read.todosNoneReminders", { n: reminders.total, upcoming: reminders.upcoming }),
+        display: shownParts(`${todoSummary(boardItems, courseItems)}${mine}`, todoPieces(boardItems, courseItems, reminders, done.length, REMINDER_LIMIT)),
         ...(reminders.list.length ? { reminders: reminders.list } : {}),
         ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT), followUp: "완료한 리마인더 지우기·되돌리기는 manage_reminder" } : {}),
         ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
