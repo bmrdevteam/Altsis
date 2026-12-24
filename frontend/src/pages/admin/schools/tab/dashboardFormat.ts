@@ -30,8 +30,9 @@ export const tokensToAlts = (tokens: number, tokensPerAlt = 10000): number => {
 };
 
 export const formatDate = (dateStr: string): string => {
-  const d = new Date(dateStr + "T00:00:00");
-  return `${d.getMonth() + 1}/${d.getDate()}`;
+  // 통계의 날짜 열쇠(「YYYY-MM-DD」)를 글자 그대로 「월/일」로 적는다. 달력 날짜라 시간대를 입히지 않는다.
+  const [, month, day] = dateStr.split("-");
+  return `${Number(month)}/${Number(day)}`;
 };
 
 export type DeltaTone = "up" | "down" | "flat" | "none";

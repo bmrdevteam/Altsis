@@ -1,5 +1,6 @@
 import { TChatMessage } from "types/chat";
-import { intlLocale } from "i18n/format";
+import { formatDateWith, formatTimeWith } from "i18n/format";
+import { sameScreenDay } from "i18n/schoolTime";
 
 /** 보드 채팅 말풍선의 날짜·시간·묶음 계산 */
 
@@ -10,25 +11,17 @@ export const formatFileSize = (bytes: number): string => {
 };
 
 export const formatTime = (dateStr: string) =>
-  new Date(dateStr).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
+  formatTimeWith(dateStr, { hour: "2-digit", minute: "2-digit" });
 
 export const formatDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString(intlLocale(), {
+  formatDateWith(dateStr, {
     year: "numeric",
     month: "long",
     day: "numeric",
     weekday: "short",
   });
 
-export const isSameDay = (a: string, b: string) => {
-  const da = new Date(a);
-  const db = new Date(b);
-  return (
-    da.getFullYear() === db.getFullYear() &&
-    da.getMonth() === db.getMonth() &&
-    da.getDate() === db.getDate()
-  );
-};
+export const isSameDay = (a: string, b: string) => sameScreenDay(a, b);
 
 /** 같은 사람이 2분 안에 이어 보낸 메시지는 한 묶음 */
 export const isGroupStart = (msg: TChatMessage, prevMsg?: TChatMessage) => {

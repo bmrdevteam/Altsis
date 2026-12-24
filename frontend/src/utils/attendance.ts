@@ -3,6 +3,7 @@
  */
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
+import { todayKey } from "i18n/schoolTime";
 import {
   TAttendance,
   TAttendanceReason,
@@ -45,13 +46,8 @@ export const formatSessionLabel = (date: string) => {
   return `${weekdayLabel(weekday)} ${month}/${day}`;
 };
 
-/** 이 기기 시각 기준 오늘 "YYYY-MM-DD" */
-export const todayString = (now: Date = new Date()) => {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
-    now.getDate()
-  )}`;
-};
+/** 화면 시각 기준 오늘 "YYYY-MM-DD" */
+export const todayString = (now: Date = new Date()) => todayKey(now);
 
 /** 시간표로 만든 수업 날짜와 기록이 있는 날짜를 합쳐 오름차순으로 */
 export const mergeSessionDates = (

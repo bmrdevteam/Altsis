@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatLongDate } from "i18n/format";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
@@ -37,11 +37,7 @@ const formatDate = (dateStr: string) => {
   if (minutes < 60) return i18n.t("boards:blog.minutesAgo", { n: minutes });
   if (hours < 24) return i18n.t("boards:blog.hoursAgo", { n: hours });
 
-  return date.toLocaleDateString(intlLocale(), {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  return formatLongDate(date, "ymd");
 };
 
 const formatFileSize = (bytes: number) => {

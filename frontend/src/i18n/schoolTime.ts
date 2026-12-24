@@ -244,6 +244,12 @@ export const screenClock = (date: Date | string | number): string => {
   return `${pad(parts.hour)}:${pad(parts.minute)}`;
 };
 
+/** 두 순간이 화면 시각으로 같은 날인지. 읽을 수 없는 날짜가 끼면 아니다. */
+export const sameScreenDay = (a: Date | string | number, b: Date | string | number): boolean => {
+  const [left, right] = [screenParts(a), screenParts(b)];
+  return left.year === right.year && left.month === right.month && left.day === right.day;
+};
+
 /**
  * Date에 담긴 「날짜」(종일 일정·반복 종료일·학기 기간)의 화면 날짜.
  * 저장한 학원은 `dateOnlyKey` 규칙, 저장하지 않은 학원은 전처럼 브라우저 날짜다
