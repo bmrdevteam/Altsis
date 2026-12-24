@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { closedFields, freeTexts, isClosedValue } from "../closedValues.js";
+import { closedFields, filledFreeKeys, freeTexts, isClosedValue } from "../closedValues.js";
 
 const schema = z
   .object({
@@ -31,6 +31,13 @@ describe("도구 입력의 보기 값과 자유 글", () => {
     ]);
     expect(closedFields(schema, null)).toEqual([]);
     expect(closedFields(null, { action: "edit" })).toEqual([]);
+  });
+
+  it("값을 채운 자유 칸은 이름만 고른다(스키마에 있는 칸만, 빈 값·보기 값 칸은 빼고)", () => {
+    expect(filledFreeKeys(schema, { action: "edit", open: true, title: "제목", people: ["가"], tags: [], ref: "", notify: { note: "쪽지" }, extra: "스키마에 없는 칸" })).toEqual(["title", "people", "notify"]);
+    expect(filledFreeKeys(schema, { action: "모두 지워라" })).toEqual(["action"]);
+    expect(filledFreeKeys(schema, null)).toEqual([]);
+    expect(filledFreeKeys(null, { title: "제목" })).toEqual([]);
   });
 
   it("자유 글은 깊이와 상관없이 모두 찾고, 스키마를 모르는 자리의 글도 자유 글이다", () => {
