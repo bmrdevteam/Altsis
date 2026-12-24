@@ -30,7 +30,10 @@ const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const NOT_A_STEP = new Set(["defer_steps", "ask_user", "use_skill"]);
 
 const oneLine = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
+// 따옴표는 꼴(곧은·굽은·낫표)이 달라도, 모델이 옮기며 빼도 같은 말이다(#2727: 사용자의 “…”를 모델이 "…"·'…'로 옮기면 어긋났다).
+// 글자는 그대로 견준다: 사용자 말에 없는 낱말은 여전히 맞지 않는다.
+const QUOTE_MARKS = /["'`´“”„‟‘’‚‛«»「」『』＂＇]/g;
+const squash = (value) => String(value ?? "").replace(/\s+/g, "").replace(QUOTE_MARKS, "").toLowerCase();
 
 /** 한 단계의 모양. 도구 정의의 zod 입력과 같고, 여기서 다시 본다(계획을 만드는 쪽이 도구 하나만은 아니다). */
 const validStep = (step) =>
@@ -55,7 +58,7 @@ export const ownWords = ({ userMessage = "", taskRequest = "" } = {}) => {
   return [own, first !== message ? first : ""].filter(Boolean).join("\n");
 };
 
-/** quote가 사용자 자신의 말 안에 있는가. 띄어쓰기와 대소문자는 보지 않는다. */
+/** quote가 사용자 자신의 말 안에 있는가. 띄어쓰기·대소문자·따옴표 꼴은 보지 않는다. */
 export const askedByUser = (quote, own) => {
   const needle = squash(quote);
   return needle.length >= 2 && squash(own).includes(needle);
