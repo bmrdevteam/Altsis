@@ -549,13 +549,6 @@
     "frontend/src/pages/owner/academies/tab/AISettings/keyTestText.ts",
     "frontend/src/components/calendarV2/syncedDescription.ts"
   ],
-  "koLocaleAllowed": {
-    "수 표기(세 자리 쉼표)만이라 두 언어의 결과가 같다. Alter 화면 갈래가 같은 때에 고치는 파일이라 #2701에서는 건드리지 않았다 — intlLocale()로 바꾸면 이 줄을 지운다": [
-      "frontend/src/layout/navbar/alterUi/DocumentDraftCard.tsx",
-      "frontend/src/layout/navbar/alterUi/WebDocStage.tsx",
-      "frontend/src/layout/navbar/alterUi/sendFailure.ts"
-    ]
-  },
   "allowRemoved": {
     "조사에 따라 두 문장으로 나눔(alter:local.formDuplicateI·formDuplicateGa). 대화 기록용 한국어 문장은 alterUi/localNotice.ts로 옮김": [
       "같은 제목의 양식 {{}}{{}} 이미 있어 저장하지 않았습니다. 초안 제목을 바꿔 달라고 하거나(예: \"제목을 ○○로 바꿔 줘\"), 관리자 양식 목록에서 있는 양식을 열어 고쳐 주세요."

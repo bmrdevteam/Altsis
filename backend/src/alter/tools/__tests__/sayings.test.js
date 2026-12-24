@@ -16,6 +16,8 @@ import { createCard, editCard } from "../lib/boardSettings.js";
 import { activityEditSummary } from "../lib/activityEdit.js";
 import { gradingSummary } from "../lib/gradingPlan.js";
 import { sayParts } from "../../core/say.js";
+import { SETTINGS, CALENDAR_CATEGORIES } from "../lib/settingsCatalog.js";
+import { settingChangeSaid, settingNameKey, settingResultSaid, settingValueSay } from "../lib/settingSay.js";
 import { clashLine, NO_CLASH, similarLine } from "../lib/timeClash.js";
 import { withBatchClashes } from "../lib/batchClash.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
@@ -301,9 +303,12 @@ describe("요약의 조각 목록(sayParts): 글은 도구가 만들고 조각�
         { key: "say.note.editPublic", params: {} },
       ],
     });
-    // 문항을 바꾸는 조각은 틀이 없다 — 원문을 펼쳐 보인다(감추지 않는다)
-    const changed = activityEditSummary({ boardName: "보드", form: { title: "활동", isDraft: true }, plan: { changed: [{ number: 1, label: "첫째", what: "보기를" }], removed: [], added: [] } });
-    expect(saidOf(changed).more).toBe(true);
+    // 문항을 바꾸는 조각: 어느 문항의 어느 칸이 바뀌는지 낱말 목록으로 싣는다(#2728). 모르는 낱말이면 원문을 펼쳐 보인다(감추지 않는다)
+    const changed = activityEditSummary({ boardName: "보드", form: { title: "활동", isDraft: true }, plan: { changed: [{ number: 1, label: "첫째", what: "보기·필수로" }], removed: [], added: [] } });
+    expect(changed).toBe("「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기·필수로 바꿈.");
+    expect(saidOf(changed)).toEqual({ parts: [{ key: "say.summary.activityEdit", params: { board: "보드", title: "활동" } }, { key: "say.part.questionChanged", params: { n: 1, label: "첫째", whatSays: "say.word.changed.options,say.word.changed.required" } }] });
+    const odd = activityEditSummary({ boardName: "보드", form: { title: "활동", isDraft: true }, plan: { changed: [{ number: 1, label: "첫째", what: "보기를" }], removed: [], added: [] } });
+    expect(saidOf(odd).more).toBe(true);
   });
 
   test("채점 방식 요약: 틀 문장과 사실 조각이 붙고, 문항별 줄이 있으면 원문을 펼쳐 볼 수 있다", () => {
@@ -313,5 +318,58 @@ describe("요약의 조각 목록(sayParts): 글은 도구가 만들고 조각�
     expect(quiz.split("\n")[0]).toBe("「보드」 보드의 「퀴즈」를 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 2개, 총 10점.");
     expect(saidOf(quiz).more).toBe(true);
     expect(saidOf(quiz).parts.map((part) => part.key)).toEqual(["say.summary.gradingQuiz", "say.note.gradingManualLeft", "say.note.gradingExistingQuiz"]);
+  });
+});
+
+describe("설정 바꾸기 카드: 설정 이름·값·대상이 종류와 값으로 실린다(#2728)", () => {
+  const setting = (id) => SETTINGS.find((one) => one.id === id);
+  test("목록의 모든 설정 이름이 사전(say.setting.*)과 같은 글자이고, 캘린더 종류 낱말도 같다", () => {
+    for (const one of SETTINGS) expect([one.id, SAYINGS[settingNameKey(one.id)]]).toEqual([one.id, one.label]);
+    expect(Object.keys(SAYINGS).filter((key) => key.startsWith("say.setting.")).length).toBe(SETTINGS.length);
+    for (const one of CALENDAR_CATEGORIES) expect(SAYINGS[`say.word.calendar.${one.key}`]).toBe(one.label);
+  });
+
+  test("값: 정해진 보기는 낱말, 요일·종류·시각·한도는 값이 낀 틀이고 한국어 틀을 끼우면 show()와 같은 뜻의 글이다", () => {
+    expect(settingValueSay(setting("activity.allowResubmit"), true)).toBe("say.word.switchOn");
+    expect(settingValueSay(setting("season.enrollment.student"), false)).toBe("say.word.closed");
+    expect(settingValueSay(setting("activity.answerReveal"), "never")).toBe("say.word.reveal.never");
+    expect(settingValueSay(setting("activity.closeAt"), null)).toBe("say.word.none");
+    expect(settingValueSay(setting("activity.closeAt"), new Date("2026-12-20T09:00:00Z"))).toEqual({ key: "say.value.at", params: { at: "2026-12-20T09:00:00.000Z" } });
+    expect(settingValueSay(setting("calendar.visibleDays"), [1, 2, 3, 4, 5]).params.listSays).toBe("say.word.day.1,say.word.day.2,say.word.day.3,say.word.day.4,say.word.day.5");
+    expect(settingValueSay(setting("calendar.visibleDays"), [0, 1, 2, 3, 4, 5, 6])).toBe("say.word.everyDay");
+    expect(settingValueSay(setting("calendar.referenceTime"), "09:00")).toEqual({ key: "say.value.plain", params: { value: "09:00" } });
+    const shown = settingValueSay(setting("calendar.shownCategories"), ["enrollments", "mentorings"]);
+    expect(say(shown.key, shown.params).text).toBe(setting("calendar.shownCategories").show(["enrollments", "mentorings"]));
+    const alts = settingValueSay(setting("academy.aiDailyUserAlts"), { enabled: true, dailyUserAlts: 12000 });
+    expect(say(alts.key, alts.params).text).toBe("12,000 Alt/일");
+    expect(settingValueSay(setting("academy.aiDailyUserAlts"), { enabled: false })).toBe("say.word.limitOff");
+  });
+
+  test("카드 요약: 글자는 받은 그대로이고, 틀에 값을 끼운 글도 같다. 주석은 조각으로 이어진다", () => {
+    const one = setting("activity.visibility");
+    const target = { kind: "activity", id: "a", label: "「단원 퀴즈」(1학년 3반)" };
+    const text = "「단원 퀴즈」(1학년 3반)의 활동 공개 여부: 비공개 → 공개.";
+    expect(settingChangeSaid(text, one, target, "private", "public")).toBe(text);
+    const known = saidOf(text);
+    expect(known).toEqual({ key: "say.summary.settingOf", params: { settingSay: "say.setting.activity_visibility", target: "「단원 퀴즈」(1학년 3반)", beforeSay: "say.word.private", afterSay: "say.word.public" } });
+    expect(say(known.key, known.params).text).toBe(text);
+    const whole = sayJoin([text, " 지금 연 화면의 활동입니다.", ` ${one.note({}, target, "public")}`]);
+    expect(saidOf(whole)).toEqual({ parts: [known, { key: "say.note.targetOnScreen", params: {} }, { key: "say.note.activityGoesPublic", params: {} }] });
+    // 본인 설정은 대상을 적지 않는다. 값이 낀 틀은 cleanSay를 지나도 남는다
+    const days = settingChangeSaid("일정 주간 보기 표시 요일: 일~토(매일) → 월~금.", setting("calendar.visibleDays"), { kind: "self", label: "내 설정" }, undefined, [1, 2, 3, 4, 5]);
+    expect(saidOf(days).key).toBe("say.summary.settingOwn");
+    expect(cleanSay(saidOf(days)).params.afterSay.params.listSays).toContain("say.word.day.5");
+    expect(saidOf(settingResultSaid("아카데미 전체의 사용자 일일 Alt 한도를 꺼짐(한도 없음)으로 바꿨습니다.", setting("academy.aiDailyUserAlts"), { kind: "academy", label: "아카데미 전체" }, { enabled: false }))).toEqual({
+      key: "say.result.settingOf",
+      params: { settingSay: "say.setting.academy_aiDailyUserAlts", targetSay: "say.word.wholeAcademy", valueSay: "say.word.limitOff" },
+    });
+  });
+
+  test("학기 권한 주석은 지금까지와 같은 글자이고 조각마다 종류가 있다", () => {
+    const one = setting("season.enrollment.student");
+    const note = one.note({}, { season: { permissionEnrollmentV2: { exceptions: [1, 2] } } });
+    expect(note.startsWith("이번 학기 모든 학생에게 적용됩니다. 학생이 스스로 수강신청하게 하는 설정이라")).toBe(true);
+    expect(saidOf(note)?.more).toBeUndefined();
+    expect(saidOf(note).parts.map((part) => part.key)).toEqual(expect.arrayContaining(["say.note.permScopeStudents", "say.note.enrollSelf"]));
   });
 });

@@ -158,17 +158,17 @@ describe("서버가 덧붙인 종류와 값(i18n 칸)", () => {
     // 종류가 없는 값은 글자가 같아도 사용자 글이다
     expect(screen.getByText("학교 일정")).toBeInTheDocument();
     expect(screen.getByText("회의 · 3시")).toBeInTheDocument();
-    // 주석(누르기 전에 봐야 할 사실)은 감추지 않는다: 안내 한 줄 + 접힌 원문(DOM에 있고 펼칠 수 있다)
+    // 주석(누르기 전에 봐야 할 사실)은 감추지 않는다: 안내 한 줄 + 원문. 옮긴 글이 하나도 없는 카드 주석은 처음부터 펼쳐 둔다(#2728 —
+    // 무엇을 바꾸는지 모른 채 누르지 않게. 번역이 붙으면 사라지는 임시 상태)
     expect(screen.getByText("Details for this change are available in Korean only.")).toBeInTheDocument();
     const original = screen.getByText("같은 시간에 다른 일정이 있습니다.");
     const fold = original.closest("details")!;
     expect(fold).not.toBeNull();
-    expect(fold.open).toBe(false);
+    expect(fold.open).toBe(true);
     expect(fold.querySelector("summary")).toHaveTextContent("Show original");
-    fold.open = true;
     expect(original).toBeVisible();
     // 요약도 같다: 일반 문구 아래에 원문
-    expect(confirmSummary(said.summary)).toEqual({ text: i18n.t("alter:confirm.genericSummary"), original: said.summary });
+    expect(confirmSummary(said.summary)).toEqual({ text: i18n.t("alter:confirm.genericSummary"), original: said.summary, open: true });
     const view = render(<WithOriginal parts={confirmSummary(said.summary)} />);
     expect(view.container).toHaveTextContent("Review this change, then confirm.");
     expect(view.container.querySelector("details [data-original]")).toHaveTextContent(said.summary);
@@ -513,7 +513,7 @@ describe("이어 만든 글(조각 목록)과 날짜 값", () => {
     // 서버가 표시한 것(more)과 이 화면의 사전에 없는 조각
     expect(confirmNote(note, { ...parts, more: true })).toEqual({ text: shown.text, original: note });
     expect(confirmNote(note, { parts: [parts.parts[0], { key: "say.note.fromNewerServer", params: {} }] })).toEqual({ text: i18n.t("alter:say.note.schoolEvent"), original: note });
-    expect(confirmNote(note, { parts: [{ key: "say.note.fromNewerServer" }] })).toEqual({ text: i18n.t("alter:confirm.koreanOnly"), original: note });
+    expect(confirmNote(note, { parts: [{ key: "say.note.fromNewerServer" }] })).toEqual({ text: i18n.t("alter:confirm.koreanOnly"), original: note, open: true });
   });
 
   it("영어 화면: 날짜 값은 그 언어의 날짜로 그리고, 다 옮기지 못하는 값은 서버 글 그대로 둔다", async () => {

@@ -5,7 +5,9 @@
  * pages/courses/courseAlterText.ts, pages/boards/altBoard/boardAlterContext.ts 등). 여기서는 패널의
  * 「현재 화면」 배지를 **그리는 자리에서만** 알려진 이름을 화면 언어로 바꾼다(screenLabel.ts).
  *
- * - 이름 전체가 아래 표와 같을 때만 바꾼다. 「보드 · 우리 반」「강의계획서 · 제목」처럼 값이 끼는 이름은 그대로 둔다.
+ * - 이름 전체가 아래 표와 같으면 그 이름으로 바꾼다.
+ * - 「보드 · 우리 반 · 문서」「강의계획서 · 제목」처럼 값이 끼는 이름은 「 · 」로 나눠, 화면이 붙인 머리말(첫 조각)과
+ *   꼬리말(마지막 조각)만 바꾼다(#2728). 가운데 조각과, 표에 없는 조각은 사용자 글(보드·수업·활동 이름)이라 그대로 둔다.
  * - 학교·안내서가 지은 이름만 오는 화면(기록 양식 이름, 안내 문서 제목)은 글자가 같아도 바꾸지 않는다.
  * - 한국어 화면의 글은 받은 이름과 같은 글자다(screenLabel.test.ts가 이름마다 맞춰 본다).
  *
@@ -52,3 +54,21 @@ export const screenNameKey = (
   (!pageType || !USER_NAMED_PAGE_TYPES.has(pageType)) && Object.prototype.hasOwnProperty.call(SCREEN_NAME_KEYS, label)
     ? SCREEN_NAME_KEYS[label as keyof typeof SCREEN_NAME_KEYS]
     : null;
+
+/** 값이 낀 이름의 머리말(첫 조각) → `alter:local.screenName.` 키. 화면이 이름 앞에 붙이는 고정 낱말이다. */
+const HEAD_KEYS = { 보드: "board", "보드 글": "boardPost", 강의계획서: "syllabus", "수업 개설": "addCourse", "수업 수정": "editCourse" } as const;
+/** 값이 낀 이름의 꼬리말(마지막 조각) → `alter:local.screenTail.` 키. 화면이 이름 뒤에 붙이는 탭·종류 낱말이다. */
+const TAIL_KEYS = { 문서: "docs", 활동: "activity", "응답 보기": "responses", 사용자: "users", 평가: "evaluation" } as const;
+const SEP = " · ";
+const own = <T extends object>(table: T, name: string): name is keyof T & string => Object.prototype.hasOwnProperty.call(table, name);
+
+export type TScreenNamePiece = { text: string } | { name: (typeof HEAD_KEYS)[keyof typeof HEAD_KEYS] } | { tail: (typeof TAIL_KEYS)[keyof typeof TAIL_KEYS] };
+/** 값이 낀 이름을 조각으로: 머리말·꼬리말은 사전 키, 나머지는 글 그대로. 조각이 하나뿐이거나 바꿀 조각이 없으면 null. */
+export const screenNamePieces = (label: string, pageType?: string): TScreenNamePiece[] | null => {
+  const parts = label.split(SEP);
+  if (parts.length < 2 || (pageType && USER_NAMED_PAGE_TYPES.has(pageType))) return null;
+  const last = parts.length - 1;
+  const pieces: TScreenNamePiece[] = parts.map((text, i) => (i === 0 && own(HEAD_KEYS, text) ? { name: HEAD_KEYS[text] } : i === last && own(TAIL_KEYS, text) ? { tail: TAIL_KEYS[text] } : { text }));
+  return pieces.some((piece) => !("text" in piece)) ? pieces : null;
+};
+export const SCREEN_NAME_SEP = SEP;
