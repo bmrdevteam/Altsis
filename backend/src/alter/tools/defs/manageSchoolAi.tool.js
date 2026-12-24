@@ -14,7 +14,7 @@
  */
 
 import { schoolTabPath } from "../lib/screenPaths.js";
-import { say, sayJoin } from "../../core/say.js";
+import { listParam, say, sayDone, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -186,7 +186,7 @@ const plan = async (ctx, data) => {
       expect: { skill: data.skill, libraryItemIds: next },
       title: "학교 AI 스킬 자료 바꾸기",
       summary: `${label} 스킬에 ${titles} 항목을 ${verb.now}.`,
-      did: `${label} 스킬에 ${titles} 항목을 ${verb.done}.`,
+      did: sayDone(`${label} 스킬에 ${titles} 항목을 ${verb.done}.`, data.action === "link" ? "say.done.skillItemsLinked" : "say.done.skillItemsUnlinked", { ...skillWordOf(data.skill, label), titles: listParam(resolved.rows.slice(0, 3).map((item) => item.title), resolved.rows.length) }),
       card: {
         fields: [
           { label: "학교", value: schoolName },
@@ -209,7 +209,7 @@ const plan = async (ctx, data) => {
     next[data.audience] = data.allowed;
     const kept = permission.exceptions.filter((ex) => ex.isAllowed !== data.allowed).length;
     what = `${label} 역할 기본값을 ${allowText(permission[data.audience])} → ${allowTo(data.allowed)} 바꿉니다.${kept ? ` 반대로 지정한 예외 ${kept}명은 그대로입니다.` : ""}`;
-    did = `${label} 역할 기본값을 ${allowTo(data.allowed)} 바꿨습니다.`;
+    did = sayDone(`${label} 역할 기본값을 ${allowTo(data.allowed)} 바꿨습니다.`, `say.done.aiRoleDefault.${data.allowed ? "allowed" : "blocked"}`, { roleSay: `say.word.role.${data.audience}` });
   } else {
     const seasonId = idText(ctx.season?._id || ctx.seasonId);
     if (!seasonId) return { error: "예외로 지정할 사람은 이번 학기 등록에서 찾습니다. 학기를 고른 화면에서 다시 요청해 달라고 하세요." };
@@ -229,7 +229,7 @@ const plan = async (ctx, data) => {
       }
       if (!changed.length) return { ...base, same: true, summary: `${withParticle(namesText(skipped), "은/는")} AI 예외에 없습니다. ${permissionText(permission)}` };
       what = `${namesText(changed)}의 AI 예외를 지웁니다(역할 기본값을 따름).${skipped.length ? ` 예외에 없던 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`;
-      did = `${namesText(changed)}의 AI 예외를 지웠습니다.`;
+      did = sayDone(`${namesText(changed)}의 AI 예외를 지웠습니다.`, "say.done.aiExceptionRemoved", { names: listParam(changed.slice(0, SHOW_NAMES).map((row) => row.userName), changed.length) });
     } else {
       if (typeof data.allowed !== "boolean") return { error: "set_people에는 allowed(true 허용·false 비허용)를 넣어 다시 부르세요." };
       for (const row of resolved.rows) {
@@ -245,7 +245,7 @@ const plan = async (ctx, data) => {
       }
       if (!changed.length) return { ...base, same: true, summary: `${withParticle(namesText(skipped), "은/는")} 이미 AI 예외 ${allowText(data.allowed)}입니다.` };
       what = `${withParticle(changed.map(whoLine).join(", "), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정합니다.${skipped.length ? ` 이미 ${allowText(data.allowed)}인 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`;
-      did = `${withParticle(namesText(changed), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정했습니다.`;
+      did = sayDone(`${withParticle(namesText(changed), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정했습니다.`, `say.done.aiException.${data.allowed ? "allowed" : "blocked"}`, { names: listParam(changed.slice(0, SHOW_NAMES).map((row) => row.userName), changed.length) });
     }
   }
   const notes = [];

@@ -13,7 +13,7 @@
  *  - 완전 삭제(purge)는 학생 기록까지 지운다. 카드에 지워질 기록 수를 적고 누른 뒤에만 지운다(#1159, 사용자 결정 「둘 다 카드로」).
  */
 
-import { openTitle } from "../../core/say.js";
+import { openTitle, sayDone, sayDoneFrom } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
@@ -154,7 +154,7 @@ export default defineTool({
         params: { _id: schoolId, label: encodeURIComponent(result.purge) },
       });
       return {
-        summary: `기록 항목 ${quoteWith(result.purge, "을/를")} 완전히 지웠습니다(학생 ${result.records}명의 기록 포함).`,
+        summary: sayDone(`기록 항목 ${quoteWith(result.purge, "을/를")} 완전히 지웠습니다(학생 ${result.records}명의 기록 포함).`, "say.done.recordItemPurged", { item: result.purge, n: Number(result.records) || 0 }),
         links,
         refresh: "recordForm",
         expect: { schoolId, purged: result.purge },
@@ -169,7 +169,7 @@ export default defineTool({
         params: { _id: schoolId, label: encodeURIComponent(result.restore) },
       });
       return {
-        summary: `기록 항목 ${quoteWith(result.restore, "을/를")} 휴지통에서 복원했습니다.`,
+        summary: sayDone(`기록 항목 ${quoteWith(result.restore, "을/를")} 휴지통에서 복원했습니다.`, "say.done.recordItemRestored", { item: result.restore }),
         links: linkTo(result.restore),
         refresh: "recordForm",
         expect: { schoolId, restored: result.restore },
@@ -183,7 +183,7 @@ export default defineTool({
       body: { formArchive: result.next },
     });
     return {
-      summary: pastTense(result.summary),
+      summary: sayDoneFrom(pastTense(result.summary), result.summary),
       links: linkTo(result.expectLabel),
       refresh: "recordForm",
       expect: { schoolId, items: cleanList(result.next) },

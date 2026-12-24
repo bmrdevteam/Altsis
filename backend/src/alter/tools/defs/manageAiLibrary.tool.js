@@ -9,7 +9,7 @@
  * 지우면 스킬 연결과 검색 조각, 올린 파일까지 함께 지워진다(deleteLibraryItemDoc). 되살릴 수 없어 카드에 적는다.
  */
 
-import { sayJoin } from "../../core/say.js";
+import { sayDone, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -119,7 +119,7 @@ const plan = async (ctx, data) => {
       summary: tags.length
         ? `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만들고, 저장하면 ${skillsText(tags)} 스킬에 바로 연결됩니다(연결을 따로 부르지 않음).`
         : `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만듭니다(${skillsText(tags)}).`,
-      did: `학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만들었습니다.`,
+      did: sayDone(`학교 공식 ${KIND_LABELS[kind]} ${quoteWith(data.title, "을/를")} 만들었습니다.`, `say.done.libraryCreated.${kind}`, { title: data.title }),
       card: {
         fields: [
           { label: "학교", value: schoolName },
@@ -149,7 +149,7 @@ const plan = async (ctx, data) => {
       itemId: idText(item),
       title: "학교 공식으로 올리기",
       summary: `교사 공유 항목 ${quotedWith(item, "을/를")} 학교 공식 항목으로 올립니다.`,
-      did: `${quotedWith(item, "을/를")} 학교 공식 항목으로 올렸습니다.`,
+      did: sayDone(`${quotedWith(item, "을/를")} 학교 공식 항목으로 올렸습니다.`, "say.done.libraryPromoted", { title: item.title }),
       card: {
         fields: [
           { label: "학교", value: schoolName },
@@ -177,7 +177,7 @@ const plan = async (ctx, data) => {
       remove: true,
       title: "학교 AI 자료 지우기",
       summary: `학교 공식 항목 ${quotedWith(item, "을/를")} 지웁니다.`,
-      did: `학교 공식 항목 ${quotedWith(item, "을/를")} 지웠습니다.`,
+      did: sayDone(`학교 공식 항목 ${quotedWith(item, "을/를")} 지웠습니다.`, "say.done.libraryDeleted", { title: item.title }),
       card: {
         fields: [
           { label: "학교", value: schoolName },
@@ -225,7 +225,7 @@ const plan = async (ctx, data) => {
     body,
     title: "학교 AI 자료 고치기",
     summary: `학교 공식 항목 ${quoted(item)}의 ${withParticle(changes.map((one) => one.label).join("·"), "을/를")} 고칩니다.`,
-    did: `${quoted(item)}의 ${withParticle(changes.map((one) => one.label).join("·"), "을/를")} 고쳤습니다.`,
+    did: sayDone(`${quoted(item)}의 ${withParticle(changes.map((one) => one.label).join("·"), "을/를")} 고쳤습니다.`, "say.done.libraryEdited", { title: item.title }, true),
     card: { fields: [{ label: "학교", value: schoolName }, { label: "항목", value: quoted(item) }, ...changes], note: sayJoin(notes, " ") || "Alter 라이브러리의 학교 공식 항목을 고칩니다." },
   };
 };

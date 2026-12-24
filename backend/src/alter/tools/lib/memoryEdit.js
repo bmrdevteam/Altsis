@@ -11,7 +11,7 @@ import { canWriteSchoolMemory, deleteSchoolMemory, listSchoolMemories, updateSch
 import { schoolOf, storeName } from "./memoryStores.js";
 import { quoteWith } from "../../core/particle.js";
 import { AlterError } from "../../core/errors.js";
-import { sayAs, sayField, sayWord } from "../../core/say.js";
+import { sayAs, sayDone, sayField, sayWord } from "../../core/say.js";
 
 const squash = (text) => String(text || "").replace(/[「」'"]/g, "").replace(/\s+/g, "").toLowerCase();
 
@@ -84,11 +84,11 @@ export const commitMemoryEdit = async (ctx, data) => {
   if (data.action === "remove") {
     if (data.store === "school") await deleteSchoolMemory({ ...base, user: ctx.user, schoolId: schoolOf(ctx) });
     else await deleteMemory({ ...base, userId: ctx.user?._id });
-    return { summary: `${where}에서 ${quoteWith(clip(data.target), "을/를")} 지웠습니다.`, expect: { id, removed: true, store: data.store } };
+    return { summary: sayDone(`${where}에서 ${quoteWith(clip(data.target), "을/를")} 지웠습니다.`, "say.done.memoryRemoved", { storeSay: `say.word.store.${data.store === "school" ? "school" : "personal"}`, content: clip(data.target) }), expect: { id, removed: true, store: data.store } };
   }
   const saved =
     data.store === "school"
       ? await updateSchoolMemory({ ...base, user: ctx.user, schoolId: schoolOf(ctx), content: data.content })
       : await updateMemory({ ...base, userId: ctx.user?._id, content: data.content });
-  return { summary: `${where}의 항목을 ${quoteWith(clip(saved.content), "으로/로")} 고쳤습니다.`, expect: { id, content: saved.content, store: data.store } };
+  return { summary: sayDone(`${where}의 항목을 ${quoteWith(clip(saved.content), "으로/로")} 고쳤습니다.`, "say.done.memoryEdited", { storeSay: `say.word.store.${data.store === "school" ? "school" : "personal"}`, content: clip(saved.content) }), expect: { id, content: saved.content, store: data.store } };
 };
