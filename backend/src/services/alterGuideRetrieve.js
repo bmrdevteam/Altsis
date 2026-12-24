@@ -1,13 +1,10 @@
 /**
  * Alter chat: 공식 안내 문서 인메모리 검색
  */
-import { GUIDE_DOCS } from "../data/guideDocs.generated.js";
+import * as guideBundle from "../data/guideDocs.generated.js";
 import { chunkText, buildSearchQuery } from "./aiLibraryChunks.js";
 import { PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { termWeights, weightOf } from "../alter/core/searchTerms.js";
-
-/** @type {Record<string, string>} */
-const DOCS = GUIDE_DOCS || {};
 
 const TITLE_RE = /^#\s+(.+)$/m;
 
@@ -21,27 +18,6 @@ export const titleFromGuideMarkdown = (markdown, fallback = "Altsis 안내") => 
   if (!m) return fallback;
   const title = m[1].replace(/⚪/g, "").replace(/\s+/g, " ").trim();
   return title || fallback;
-};
-
-/**
- * @param {string} [auth]
- * @returns {string[]}
- */
-export const guideKeysForAuth = (auth, opts = {}) => {
-  const keys = Object.keys(DOCS);
-  const allow = (prefixes) =>
-    keys.filter((k) => prefixes.some((p) => k === p || k.startsWith(p)));
-  if (auth === "owner") {
-    return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
-  }
-  const schoolMgr =
-    typeof opts.isSchoolManager === "boolean"
-      ? opts.isSchoolManager
-      : auth === "admin" || auth === "manager";
-  if (auth === "admin" || schoolMgr) {
-    return allow(["INDEX.md", "user-guide/", "admin-guide/"]);
-  }
-  return allow(["INDEX.md", "user-guide/"]);
 };
 
 /** 한국어 메뉴·기능어 → 문서 키 가산 */
@@ -109,138 +85,204 @@ export const sectionForChunk = (raw, piece) => {
   return { text, starts: [] };
 };
 
-/** @type {Map<string, Array<{ key: string, title: string, index: number, text: string, section: { text: string, starts: number[] } }>>} */
-const corpusCache = new Map();
-
-const corpusForKeys = (keys) => {
-  const cacheKey = keys.slice().sort().join("|");
-  const cached = corpusCache.get(cacheKey);
-  if (cached) return cached;
-  const chunks = [];
-  for (const key of keys) {
-    const raw = DOCS[key];
-    if (!raw) continue;
-    const title = titleFromGuideMarkdown(raw, key);
-    const pieces = chunkText(raw);
-    pieces.forEach((text, index) => {
-      chunks.push({ key, title, index, text, section: sectionForChunk(raw, text) });
-    });
+/**
+ * 문서마다 한 판만 남긴다(같은 절이 두 언어로 거듭 나오지 않게): 가장 높은 점수가 나온 판, 같으면 답할 언어의 판.
+ * rows는 점수순이라 문서마다 처음 만난 줄이 그 문서의 최고점이다.
+ */
+const oneVariantPerDoc = (rows, locale) => {
+  const best = new Map();
+  for (const row of rows) {
+    const top = best.get(row.key);
+    if (!top || (row.score === top.score && row.lang === locale && top.lang !== locale)) best.set(row.key, row);
   }
-  corpusCache.set(cacheKey, chunks);
-  return chunks;
-};
-
-const tokenScore = (haystack, tokens, weights) => {
-  if (!tokens.length) return 0;
-  const lower = String(haystack || "").toLowerCase();
-  let n = 0;
-  for (const t of tokens) {
-    if (lower.includes(t)) n += weightOf(weights, t);
-  }
-  return n;
-};
-
-/** @type {Map<string, string[]>} 권한별 안내 문서의 ## 절 목록(낱말 무게용) */
-const sectionCache = new Map();
-
-const sectionsForKeys = (keys) => {
-  const cacheKey = keys.slice().sort().join("|");
-  const cached = sectionCache.get(cacheKey);
-  if (cached) return cached;
-  const sections = [];
-  for (const key of keys) {
-    const raw = DOCS[key];
-    if (!raw) continue;
-    for (const part of String(raw).split(/\n(?=## )/)) if (part.trim()) sections.push(part);
-  }
-  sectionCache.set(cacheKey, sections);
-  return sections;
+  return rows.filter((row) => best.get(row.key).lang === row.lang);
 };
 
 /**
- * 검색어 낱말마다 무게. 볼 수 있는 안내 문서의 절 가운데 그 낱말이 드물수록 크다.
- * 찾기와 발췌 고르기가 같은 무게를 쓰게 내보낸다.
- * @returns {Map<string, number>}
+ * 안내 문서 묶음 하나의 검색. 묶음을 받아 만들기 때문에 시험은 작은 묶음으로 같은 길을 돈다.
+ *
+ * 언어판: 한국어 턴(locale 없음·"ko")은 한국어 문서만 본다 — 전과 같은 셈이다.
+ * 다른 언어 턴은 그 언어판이 있는 문서에 한해 두 판을 함께 찾고(영어 질문은 영어판에, 한국어로 쓴 검색어는 한국어판에 걸린다),
+ * 문서마다 더 잘 맞은 판 하나만 준다(같으면 그 언어판). 그 언어판이 없는 문서는 한국어판 그대로다.
+ * @param {{ docs?: Record<string, string>, localized?: Record<string, Record<string, string>> }} bundle
  */
-export const guideTermWeights = ({ query = "", auth, isSchoolManager: schoolMgr } = {}) => {
-  const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
-  return termWeights(query, sectionsForKeys(keys));
-};
+export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
+  /** @type {Record<string, string>} */
+  const DOCS = docs || {};
+  const hasLocale = (locale) => Boolean(locale && locale !== "ko" && localized?.[locale] && Object.keys(localized[locale]).length);
+  /** 이 문서에서 이번 턴이 볼 판들. 답할 언어의 판이 앞이다. */
+  const variantsOf = (key, locale) => {
+    const own = hasLocale(locale) ? localized[locale][key] : undefined;
+    return own ? [{ lang: locale, raw: own }, { lang: "ko", raw: DOCS[key] }] : [{ lang: "ko", raw: DOCS[key] }];
+  };
+  const cacheKeyOf = (keys, locale) => `${hasLocale(locale) ? locale : "ko"}|${keys.slice().sort().join("|")}`;
 
-const headingCache = new Map();
-/** 볼 수 있는 안내의 제목·소제목 글 전체(줄마다 하나). 기능 이름이 나오는 곳이라 주제 낱말을 고를 때 쓴다. */
-export const guideHeadings = ({ auth, isSchoolManager: schoolMgr } = {}) => {
-  const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
-  const cacheKey = keys.slice().sort().join("|");
-  if (headingCache.has(cacheKey)) return headingCache.get(cacheKey);
-  const lines = [];
-  for (const key of keys) {
-    for (const line of String(DOCS[key] || "").split("\n")) {
-      const match = line.trim().match(/^#{1,6}\s+(.+)$/);
-      if (match && !/^목차$/.test(match[1].trim())) lines.push(match[1].trim());
+  /**
+   * @param {string} [auth]
+   * @returns {string[]}
+   */
+  const guideKeysForAuth = (auth, opts = {}) => {
+    const keys = Object.keys(DOCS);
+    const allow = (prefixes) =>
+      keys.filter((k) => prefixes.some((p) => k === p || k.startsWith(p)));
+    if (auth === "owner") {
+      return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
     }
-  }
-  const text = lines.join("\n");
-  headingCache.set(cacheKey, text);
-  return text;
+    const schoolMgr =
+      typeof opts.isSchoolManager === "boolean"
+        ? opts.isSchoolManager
+        : auth === "admin" || auth === "manager";
+    if (auth === "admin" || schoolMgr) {
+      return allow(["INDEX.md", "user-guide/", "admin-guide/"]);
+    }
+    return allow(["INDEX.md", "user-guide/"]);
+  };
+
+  /** @type {Map<string, Array<{ key: string, title: string, index: number, text: string, section: { text: string, starts: number[] } }>>} */
+  const corpusCache = new Map();
+
+  const corpusForKeys = (keys, locale) => {
+    const cacheKey = cacheKeyOf(keys, locale);
+    const cached = corpusCache.get(cacheKey);
+    if (cached) return cached;
+    const chunks = [];
+    for (const key of keys) {
+      for (const { lang, raw } of variantsOf(key, locale)) {
+        if (!raw) continue;
+        const title = titleFromGuideMarkdown(raw, key);
+        const pieces = chunkText(raw);
+        pieces.forEach((text, index) => {
+          chunks.push({ key, lang, title, index, text, section: sectionForChunk(raw, text) });
+        });
+      }
+    }
+    corpusCache.set(cacheKey, chunks);
+    return chunks;
+  };
+
+  const tokenScore = (haystack, tokens, weights) => {
+    if (!tokens.length) return 0;
+    const lower = String(haystack || "").toLowerCase();
+    let n = 0;
+    for (const t of tokens) {
+      if (lower.includes(t)) n += weightOf(weights, t);
+    }
+    return n;
+  };
+
+  /** @type {Map<string, string[]>} 권한별 안내 문서의 ## 절 목록(낱말 무게용) */
+  const sectionCache = new Map();
+
+  const sectionsForKeys = (keys, locale) => {
+    const cacheKey = cacheKeyOf(keys, locale);
+    const cached = sectionCache.get(cacheKey);
+    if (cached) return cached;
+    const sections = [];
+    for (const key of keys) {
+      for (const { raw } of variantsOf(key, locale)) {
+        if (!raw) continue;
+        for (const part of String(raw).split(/\n(?=## )/)) if (part.trim()) sections.push(part);
+      }
+    }
+    sectionCache.set(cacheKey, sections);
+    return sections;
+  };
+
+  /**
+   * 검색어 낱말마다 무게. 볼 수 있는 안내 문서의 절 가운데 그 낱말이 드물수록 크다.
+   * 찾기와 발췌 고르기가 같은 무게를 쓰게 내보낸다.
+   * @returns {Map<string, number>}
+   */
+  const guideTermWeights = ({ query = "", auth, isSchoolManager: schoolMgr, locale } = {}) => {
+    const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+    return termWeights(query, sectionsForKeys(keys, locale));
+  };
+
+  const headingCache = new Map();
+  /** 볼 수 있는 안내의 제목·소제목 글 전체(줄마다 하나). 기능 이름이 나오는 곳이라 주제 낱말을 고를 때 쓴다. */
+  const guideHeadings = ({ auth, isSchoolManager: schoolMgr, locale } = {}) => {
+    const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+    const cacheKey = cacheKeyOf(keys, locale);
+    if (headingCache.has(cacheKey)) return headingCache.get(cacheKey);
+    const lines = [];
+    for (const key of keys) {
+      for (const { raw } of variantsOf(key, locale)) {
+        for (const line of String(raw || "").split("\n")) {
+          const match = line.trim().match(/^#{1,6}\s+(.+)$/);
+          if (match && !/^목차$/.test(match[1].trim())) lines.push(match[1].trim());
+        }
+      }
+    }
+    const text = lines.join("\n");
+    headingCache.set(cacheKey, text);
+    return text;
+  };
+
+  /**
+   * @param {{ query?: string, auth?: string, limit?: number, perDoc?: number, wholeSections?: boolean, locale?: string }} [opts]
+   *   locale: 답할 언어. 그 언어판이 있는 문서는 그 판을, 없는 문서는 한국어판을 준다(위 「언어판」). 없거나 "ko"면 한국어판만.
+   *   wholeSections: 고른 조각을 그것이 걸친 ## 절 전체로 넓혀 준다(발췌를 따로 고르는 Alter 도구용).
+   *   끄면 조각 그대로라 본문을 프롬프트에 통째로 넣는 곳의 길이가 늘지 않는다.
+   * @returns {Array<{ key: string, title: string, content: string, index: number }>}
+   */
+  const retrieveAlterGuide = ({
+    query = "",
+    auth,
+    isSchoolManager: schoolMgr,
+    limit,
+    perDoc,
+    wholeSections = false,
+    locale,
+  } = {}) => {
+    const topK = limit ?? PROMPT_LIMITS.CHAT_RETRIEVE_CHUNK_LIMIT ?? 6;
+    const maxPerDoc = perDoc ?? PROMPT_LIMITS.CHAT_RETRIEVE_PER_DOC ?? 3;
+    const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
+    if (keys.length === 0) return [];
+
+    // 낱말 줄기("초안을"→"초안")로 찾고, 드문 낱말에 무게를 더 준다.
+    const weights = termWeights(buildSearchQuery(query), sectionsForKeys(keys, locale));
+    const tokens = [...weights.keys()];
+    const boostKeys = new Set(hintedKeys(query).filter((k) => keys.includes(k)));
+    const chunks = corpusForKeys(keys, locale);
+
+    const scored = [];
+    for (const chunk of chunks) {
+      let score = tokenScore(chunk.text, tokens, weights);
+      score += tokenScore(`${chunk.title} ${chunk.key}`.toLowerCase(), tokens, weights) * 2;
+      if (boostKeys.has(chunk.key)) score += 8;
+      if (score <= 0) continue;
+      scored.push({ ...chunk, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score || a.index - b.index);
+    const rows = hasLocale(locale) ? oneVariantPerDoc(scored, locale) : scored;
+
+    const perDocCount = new Map();
+    const covered = new Set();
+    const picked = [];
+    for (const row of rows) {
+      const starts = wholeSections ? row.section.starts.map((start) => `${row.key}:${start}`) : [];
+      if (starts.length && starts.every((start) => covered.has(start))) continue;
+      const n = perDocCount.get(row.key) || 0;
+      if (n >= maxPerDoc) continue;
+      perDocCount.set(row.key, n + 1);
+      starts.forEach((start) => covered.add(start));
+      picked.push({
+        key: row.key,
+        title: `${row.title} · 조각 ${row.index + 1}`,
+        content: truncateText(
+          (wholeSections && row.section.text) || row.text || "",
+          PROMPT_LIMITS.CHAT_REFERENCE_CHARS || 4000
+        ),
+        index: row.index,
+      });
+      if (picked.length >= topK) break;
+    }
+    return picked;
+  };
+
+  return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide };
 };
 
-/**
- * @param {{ query?: string, auth?: string, limit?: number, perDoc?: number, wholeSections?: boolean }} [opts]
- *   wholeSections: 고른 조각을 그것이 걸친 ## 절 전체로 넓혀 준다(발췌를 따로 고르는 Alter 도구용).
- *   끄면 조각 그대로라 본문을 프롬프트에 통째로 넣는 곳의 길이가 늘지 않는다.
- * @returns {Array<{ key: string, title: string, content: string, index: number }>}
- */
-export const retrieveAlterGuide = ({
-  query = "",
-  auth,
-  isSchoolManager: schoolMgr,
-  limit,
-  perDoc,
-  wholeSections = false,
-} = {}) => {
-  const topK = limit ?? PROMPT_LIMITS.CHAT_RETRIEVE_CHUNK_LIMIT ?? 6;
-  const maxPerDoc = perDoc ?? PROMPT_LIMITS.CHAT_RETRIEVE_PER_DOC ?? 3;
-  const keys = guideKeysForAuth(auth, { isSchoolManager: schoolMgr });
-  if (keys.length === 0) return [];
-
-  // 낱말 줄기("초안을"→"초안")로 찾고, 드문 낱말에 무게를 더 준다.
-  const weights = termWeights(buildSearchQuery(query), sectionsForKeys(keys));
-  const tokens = [...weights.keys()];
-  const boostKeys = new Set(hintedKeys(query).filter((k) => keys.includes(k)));
-  const chunks = corpusForKeys(keys);
-
-  const scored = [];
-  for (const chunk of chunks) {
-    let score = tokenScore(chunk.text, tokens, weights);
-    score += tokenScore(`${chunk.title} ${chunk.key}`.toLowerCase(), tokens, weights) * 2;
-    if (boostKeys.has(chunk.key)) score += 8;
-    if (score <= 0) continue;
-    scored.push({ ...chunk, score });
-  }
-
-  scored.sort((a, b) => b.score - a.score || a.index - b.index);
-
-  const perDocCount = new Map();
-  const covered = new Set();
-  const picked = [];
-  for (const row of scored) {
-    const starts = wholeSections ? row.section.starts.map((start) => `${row.key}:${start}`) : [];
-    if (starts.length && starts.every((start) => covered.has(start))) continue;
-    const n = perDocCount.get(row.key) || 0;
-    if (n >= maxPerDoc) continue;
-    perDocCount.set(row.key, n + 1);
-    starts.forEach((start) => covered.add(start));
-    picked.push({
-      key: row.key,
-      title: `${row.title} · 조각 ${row.index + 1}`,
-      content: truncateText(
-        (wholeSections && row.section.text) || row.text || "",
-        PROMPT_LIMITS.CHAT_REFERENCE_CHARS || 4000
-      ),
-      index: row.index,
-    });
-    if (picked.length >= topK) break;
-  }
-  return picked;
-};
+const shipped = createGuideSearch({ docs: guideBundle.GUIDE_DOCS, localized: guideBundle.GUIDE_DOCS_BY_LOCALE });
+export const { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide } = shipped;

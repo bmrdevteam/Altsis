@@ -8,7 +8,8 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
-import { GUIDE_DOCS } from "./guideDocs.generated";
+import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
+import { guideDocsFor } from "./guideLocale";
 import {
   allowedGuideSet,
   defaultGuidePath,
@@ -30,32 +31,37 @@ const Guide = () => {
   const location = useLocation();
   const bodyRef = useRef<HTMLDivElement>(null);
   const { currentUser } = useAuth();
+  // 화면 언어의 문서(그 언어판이 없는 문서는 한국어). 언어가 바뀌면 화면 전체가 새로 마운트된다(i18n/I18nSync.tsx).
+  const docs = useMemo(
+    () => guideDocsFor(i18n.language, GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE),
+    []
+  );
 
   const guideBase = guideBaseFromPathname(location.pathname);
   const fallbackKey = defaultGuidePath(currentUser?.auth);
   const queried = docKeyFromSearch(location.search, ALLOWED);
   const requestedKey = queried.present ? queried.key : fallbackKey;
   const docKey =
-    requestedKey && GUIDE_DOCS[requestedKey] ? requestedKey : null;
+    requestedKey && docs[requestedKey] ? requestedKey : null;
 
   const toc = useMemo(
-    () => parseGuideToc(GUIDE_DOCS["INDEX.md"] || "", ALLOWED),
-    []
+    () => parseGuideToc(docs["INDEX.md"] || "", ALLOWED),
+    [docs]
   );
 
   const markdown = useMemo(() => {
     if (!docKey) return "";
     return rewriteGuideMarkdownLinks(
-      GUIDE_DOCS[docKey],
+      docs[docKey],
       docKey,
       ALLOWED,
       guideBase
     );
-  }, [docKey, guideBase]);
+  }, [docs, docKey, guideBase]);
 
   const pageTitle = useMemo(
-    () => guideDocTitle(GUIDE_DOCS[docKey || ""] || "", "Altsis 안내"),
-    [docKey]
+    () => guideDocTitle(docs[docKey || ""] || "", "Altsis 안내"),
+    [docs, docKey]
   );
 
   useRegisterAlterSnapshot({

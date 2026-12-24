@@ -1,51 +1,23 @@
 /**
  * Bundles documentation/*.md (and INDEX-linked docs/*.md) into a TS manifest.
  * Run from frontend via prestart / prebuild / pretest.
+ * 묶음 규칙(다른 언어판의 자리·짝·머리 줄)은 guideDocsBundle.js 한 곳에 있다.
  */
 const fs = require("fs");
 const path = require("path");
+const { SCREEN_EXTRA_DOCS, collectGuideDocs } = require("./guideDocsBundle");
 
 const repoRoot = path.resolve(__dirname, "../..");
-const documentationDir = path.join(repoRoot, "documentation");
 const outFile = path.join(
   __dirname,
   "../src/pages/guide/guideDocs.generated.ts"
 );
 
-const EXTRA_DOCS = [
-  "docs/alt-board-form-manual.md",
-  "docs/reservation-feature-design.md",
-];
-
-function walkMarkdown(dir, baseDir, acc) {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walkMarkdown(abs, baseDir, acc);
-      continue;
-    }
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".md")) continue;
-    const rel = path.relative(baseDir, abs).split(path.sep).join("/");
-    acc[rel] = fs.readFileSync(abs, "utf8");
-  }
-}
-
 function main() {
-  if (!fs.existsSync(documentationDir)) {
-    throw new Error(`documentation/ not found at ${documentationDir}`);
-  }
-
-  const docs = {};
-  walkMarkdown(documentationDir, documentationDir, docs);
-
-  for (const rel of EXTRA_DOCS) {
-    const abs = path.join(repoRoot, rel);
-    if (!fs.existsSync(abs)) {
-      throw new Error(`extra guide file missing: ${rel}`);
-    }
-    docs[rel] = fs.readFileSync(abs, "utf8");
-  }
+  const { docs, localized } = collectGuideDocs({
+    repoRoot,
+    extraDocs: SCREEN_EXTRA_DOCS,
+  });
 
   const keys = Object.keys(docs).sort();
   if (!docs["INDEX.md"]) {
@@ -60,9 +32,15 @@ function main() {
     null,
     2
   )};\n`;
+  // 다른 언어판이 있는 문서만 담긴다(없으면 화면이 한국어 문서를 보인다 — guideLocale.ts).
+  const localizedBody = `\nexport const GUIDE_DOCS_BY_LOCALE: Record<string, Record<string, string>> = ${JSON.stringify(
+    localized,
+    null,
+    2
+  )};\n`;
 
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, banner + body, "utf8");
+  fs.writeFileSync(outFile, banner + body + localizedBody, "utf8");
   process.stdout.write(
     `syncGuideDocs: wrote ${keys.length} files to ${path.relative(
       repoRoot,
