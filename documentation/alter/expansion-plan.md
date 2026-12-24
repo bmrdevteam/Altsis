@@ -332,7 +332,7 @@ PR을 준비하며 고친 것: 예약 실행이 알림·리마인더 틱을 붙�
 - eval 70~71(호출, 학생 정보를 읽은 턴의 거절).
 - 외부 연결 구조(#880, 2026-12-14 사용자 결정: 추천안대로).
   - 보낼 인자: 기본 차단. 도구마다 소유자가 고른 인자만 보내고, 그 밖의 인자가 있으면 부르지 않는다(`MCP_FIELD_NOT_ALLOWED`). 학생 이름·연락처·생일·성적·평가·기록처럼 보이는 인자 이름은 고를 수 없다(`services/alterExternalTools.js`). 프롬프트 목록에도 허용 인자만 넣는다. 도구 지문이 바뀌면 허용 인자도 풀린다.
-  - 외부 응답: 외부 MCP·웹 검색·구글 캘린더·드라이브 결과는 모두 untrusted다. 이 도구가 성공한 턴(`turnFacts.externalRead`)에 사용자가 저장·보내기를 말하지 않았으면 쓰기 카드를 만들지 않는다(`tools/lib/externalGuard.js`, `EXTERNAL_ONLY_WRITE`). 지시 같은 문장 거르기는 보조다.
+  - 외부 응답: 외부 MCP·웹 검색·구글 캘린더·드라이브 결과는 모두 untrusted다. 이 도구가 성공한 턴(`turnFacts.externalRead`)에 사용자가 저장·보내기를 말하지 않았으면 쓰기 카드를 만들지 않는다(`tools/lib/externalGuard.js`, `EXTERNAL_ONLY_WRITE`). 「말했는가」는 바꾸라는 말 목록 → 쓰기의 자유 글 값이 모두 사용자 말에서 왔는가(보기 값은 스키마로 가림, `core/closedValues.js`) → 사용자 말·도구의 고정 글·보기 값만 받는 판단기(`routing/writeJudge.js`, 읽은 글은 넣지 않음, #2727) 차례로 본다. 스키마에서는 자유 글인 칸이 실제로 고르는 일(`change_setting`의 `setting`·`value`)은 도구가 서버 목록에서 풀어 이름·정해진 보기만 판단에 내놓는다(도구 정의의 `judgeFacts`, `tools/lib/settingJudgeFacts.js`). 모델이 쓴 글자·자유 값·대상 이름은 싣지 않는다. 지시 같은 문장 거르기는 보조다.
   - 외부 쓰기(메일 보내기 등): 아직 열지 않는다. 열 때는 확인 카드에 받는 곳과 보내는 내용 전체를 보여 주고, 학원 스위치(`alterExternalWriteEnabled`)가 켜진 학원에서만 연다. 지금은 `EXTERNAL_WRITE` 자리만 있다.
   - 학교 공용 연결: 서버 등록과 토큰은 운영 소유자만 다루고 ENCKEY_S로 감싸 저장하며 화면에 다시 보여 주지 않는다(지금 구조 그대로).
 

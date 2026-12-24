@@ -46,7 +46,6 @@ import {
   hasSubmittedCurrentOccurrence,
   hasSubmittedOccurrence,
   isWeekdayScheduleEnabled,
-  WEEKDAY_LABELS,
 } from "./weekdaySchedule";
 import FieldRubricPanel, {
   getFieldRubrics,
@@ -73,6 +72,7 @@ import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
 import { formatDateTimeWithWeekday, intlLocale, weekdayLabel } from "i18n/format";
 import { countKey } from "i18n/countKey";
+import { systemVariableValue } from "./systemVariables";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
 import LinkAttachModal from "./LinkAttachModal";
 import FileAttachCard from "./FileAttachCard";
@@ -153,25 +153,6 @@ type Props = {
   initialReuseNotice?: string | null;
 };
 
-/* ── 시스템 변수 ── */
-
-const getSystemVariableValue = (varId: string): string => {
-  const now = new Date();
-  switch (varId) {
-    case "_system_date":
-      return now.toISOString().slice(0, 10); // "YYYY-MM-DD"
-    case "_system_time": {
-      const h = String(now.getHours()).padStart(2, "0");
-      const m = String(now.getMinutes()).padStart(2, "0");
-      return `${h}:${m}`;
-    }
-    case "_system_day":
-      return WEEKDAY_LABELS[now.getDay()]; // 저장된 조건 값과 견주는 글자라 화면 언어를 따르지 않는다
-    default:
-      return "";
-  }
-};
-
 /* ── 조건부 필드 평가 유틸 ── */
 
 const evaluateCondition = (
@@ -179,7 +160,7 @@ const evaluateCondition = (
   data: Record<string, any>
 ): boolean => {
   const fieldValue = condition.fieldId.startsWith("_system_")
-    ? getSystemVariableValue(condition.fieldId)
+    ? systemVariableValue(condition.fieldId)
     : data[condition.fieldId];
   switch (condition.operator) {
     case "equals":

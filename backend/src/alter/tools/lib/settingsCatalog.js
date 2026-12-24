@@ -307,6 +307,7 @@ const quizSetting = (key, extra) => ({
 const REVEAL_LABELS = { immediately: "제출하면 바로 공개", afterDeadline: "마감 뒤 공개", never: "공개 안 함" };
 const revealValue = {
   valueHint: "바로, 마감 뒤, 공개 안 함 중 하나",
+  choices: Object.keys(REVEAL_LABELS), // 정해진 보기(lib/settingJudgeFacts.js)
   parse: (text) => {
     const t = String(text).replace(/\s+/g, "");
     if (/^(immediately|바로|즉시|제출하면바로|제출즉시|제출하자마자|바로공개|즉시공개|항상)/.test(t)) return { value: "immediately" };
@@ -655,6 +656,7 @@ export const SETTINGS = [
     target: "activity",
     aliases: ["공개", "비공개", "숨기기", "감추기", "보이기", "게시"],
     valueHint: "공개 또는 비공개",
+    choices: ["public", "private"],
     parse: (text) => {
       const raw = String(text || "").replace(/\s+/g, "");
       // 「공개 상태로」「공개로 전환」처럼 말해도 알아듣는다(#1447). 비공개를 먼저 본다(「공개」가 들어 있음).

@@ -23,6 +23,8 @@ import { resolveAltBoardRole } from "./boards.js";
 import { boardViewer } from "./boardViewer.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
+import { DEFAULT_TIME_ZONE, dayKey, zonedParts } from "../utils/schoolTime.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 export {
   isWeekdayScheduleEnabled,
@@ -425,32 +427,51 @@ export const getVisibleFields = (fields, role) => {
 };
 
 /**
- * 조건부 필드 표시 - 조건 평가
- * @param {Object} condition - { fieldId, operator, value }
- * @param {Object} data - 현재 응답 데이터 (fieldId → value)
- * @returns {boolean}
+ * 자동 값(오늘 날짜·지금 시각·요일). 셋 다 학교 시간대의 같은 순간에서 읽는다 — 화면(AltFormRenderer)과 같은 값이어야 한다.
+ * @param {string} varId
+ * @param {{ now?: Date, timeZone?: string }} [clock] 조건을 보는 순간과 학원의 시간대(conditionClock)
  */
-const getSystemVariableValue = (varId) => {
-  const now = new Date();
+const getSystemVariableValue = (varId, { now = new Date(), timeZone = DEFAULT_TIME_ZONE } = {}) => {
   switch (varId) {
     case "_system_date":
-      return now.toISOString().slice(0, 10);
+      return dayKey(now, timeZone);
     case "_system_time": {
-      const h = String(now.getHours()).padStart(2, "0");
-      const m = String(now.getMinutes()).padStart(2, "0");
-      return `${h}:${m}`;
+      const { hour, minute } = zonedParts(now, timeZone);
+      return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
     }
     case "_system_day":
-      return ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
+      return ["일", "월", "화", "수", "목", "금", "토"][zonedParts(now, timeZone).weekday];
     default:
       return "";
   }
 };
 
-export const evaluateCondition = (condition, data) => {
+const usesSystemVariable = (form) =>
+  (form?.fields || []).some((field) =>
+    (field.displayCondition?.conditions || []).some((c) => c.fieldId?.toString().startsWith("_system_"))
+  );
+
+/**
+ * 이 양식의 조건을 볼 때 쓸 시계. 자동 값을 쓰는 조건이 있는 양식만 학원의 시간대를 읽는다(요청마다 한 번).
+ * @param {string} academyId
+ * @param {Object} form
+ * @param {Date} [now]
+ * @returns {Promise<{ now: Date, timeZone?: string }>}
+ */
+export const conditionClock = async (academyId, form, now = new Date()) =>
+  usesSystemVariable(form) ? { now, timeZone: await loadSchoolTimeZone(academyId) } : { now };
+
+/**
+ * 조건부 필드 표시 - 조건 평가
+ * @param {Object} condition - { fieldId, operator, value }
+ * @param {Object} data - 현재 응답 데이터 (fieldId → value)
+ * @param {{ now?: Date, timeZone?: string }} [clock] - 자동 값의 기준(conditionClock)
+ * @returns {boolean}
+ */
+export const evaluateCondition = (condition, data, clock) => {
   const fieldId = condition.fieldId?.toString();
   const fieldValue = fieldId?.startsWith("_system_")
-    ? getSystemVariableValue(fieldId)
+    ? getSystemVariableValue(fieldId, clock)
     : data[fieldId];
 
   switch (condition.operator) {
@@ -497,9 +518,10 @@ export const evaluateCondition = (condition, data) => {
  * 필드의 표시 조건을 평가하여 필드가 보이는지 판단
  * @param {Object} field - AltForm field (displayCondition 포함)
  * @param {Object} data - 현재 응답 데이터
+ * @param {{ now?: Date, timeZone?: string }} [clock] - 자동 값의 기준(conditionClock)
  * @returns {boolean} true면 필드 표시
  */
-export const isFieldVisible = (field, data) => {
+export const isFieldVisible = (field, data, clock) => {
   if (!field.displayCondition?.enabled) return true;
   if (
     !field.displayCondition.conditions ||
@@ -508,7 +530,7 @@ export const isFieldVisible = (field, data) => {
     return true;
 
   const results = field.displayCondition.conditions.map((c) =>
-    evaluateCondition(c, data)
+    evaluateCondition(c, data, clock)
   );
 
   if (field.displayCondition.logic === "or") {

@@ -9,6 +9,7 @@ import { particle } from "../../core/particle.js";
 import { defineTool } from "../defineTool.js";
 import { boardScoped, boardTwinLine, boardTwinOf, resolveTarget, sameValue } from "../lib/settingsCatalog.js";
 import { settingFromArg } from "../lib/settingsCandidates.js";
+import { settingJudgeFacts } from "../lib/settingJudgeFacts.js";
 import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { sayJoin } from "../../core/say.js";
 import { settingChangeSaid, settingResultSaid } from "../lib/settingSay.js";
@@ -72,6 +73,7 @@ export default defineTool({
     "change_setting의 value는 사람 말 그대로(월~금, 비공개, 2026-12-20 18:00, 열기). 누구 권한인지·어느 활동인지 모르면 ask_user로 묻습니다.",
   ],
   include: () => true,
+  judgeFacts: settingJudgeFacts,
   async propose(ctx, data) {
     // "이 보드 채팅 꺼 줘"로 학교 전체 설정 카드를 만들지 않는다(누를 때가 아니라 카드를 만들 때 본다).
     const asked = settingFromArg(data.setting);

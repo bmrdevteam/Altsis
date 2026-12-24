@@ -31,6 +31,7 @@ const NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
  *   commit?: (ctx: object, input: object) => Promise<{ summary: string }>,
  *   verify?: (ctx: object, input: object, done: object) => Promise<{ ok: boolean, note?: string }>,
  *   preread?: (ctx: object, message: string) => Promise<string>,
+ *   judgeFacts?: (input: object) => { key: string, value: string, about: string }[],
  *   mcp: "read" | "confirm" | "off",
  *   mcpFixed?: object,
  *   mcpShares?: string,
@@ -131,6 +132,9 @@ export const defineTool = (spec) => {
     // 이 읽기 도구만 비었는지 말할 수 있는 저장소 이름(#1489). 이 도구를 부르지 않고 「리마인더 없음」이라 답하면 되돌린다(core/unbackedLookup.js).
     // 턴 앞 미리 읽기(preread)가 있는 쓰기 도구도 그 저장소를 읽는다: 미리 읽은 턴은 그 저장소를 본 것으로 센다(되돌림 대상은 읽기 도구만).
     stores: (readOnly || typeof spec.preread === "function") && Array.isArray(spec.stores) ? spec.stores.map((word) => String(word).replace(/\s+/g, "")).filter(Boolean) : [],
+    // 입력의 자유 글 칸이 실제로 고른 일을 서버 목록에서 풀어 내놓는다(선택, #2727): 「사용자가 시켰는가」 판단(routing/writeJudge.js)에 싣는다.
+    // 돌려주는 글은 서버가 정해 둔 글(목록의 이름·정해진 보기)뿐이어야 한다. 입력의 글자를 그대로 돌려주면 읽은 글이 판단에 샌다.
+    judgeFacts: typeof spec.judgeFacts === "function" ? spec.judgeFacts : undefined,
     // 이 도구를 실은 턴 앞에 미리 읽을 학교 자료(agent/toolPrereads.js). 첫 호출이 거절되고 다시 부르는 왕복을 없앤다.
     preread: typeof spec.preread === "function" ? spec.preread : undefined,
     disabledHint: spec.disabledHint,

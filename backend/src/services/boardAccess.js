@@ -21,6 +21,7 @@ import {
   loadUserSeasonRoles,
   resolveBoardSeasonRole,
 } from "./boards.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 const NO_ACCESS = Object.freeze({ allowed: false, role: null, canRead: false, canWrite: false });
 
@@ -39,9 +40,13 @@ const judge = (board, user, { roleBySeason, registeredSeasonIds, currentRole }) 
  */
 export const boardAccessJudge = (academyId, user) => {
   const bySchool = new Map();
+  let timeZone; // 학원의 시간대는 학교가 여럿이어도 한 번만 읽는다
   return async (board) => {
     const schoolId = String(board?.schoolId || "");
-    if (!bySchool.has(schoolId)) bySchool.set(schoolId, loadUserSeasonRoles(academyId, board.schoolId, user));
+    if (!bySchool.has(schoolId)) {
+      timeZone ??= loadSchoolTimeZone(academyId);
+      bySchool.set(schoolId, loadUserSeasonRoles(academyId, board.schoolId, user, timeZone));
+    }
     return judge(board, user, await bySchool.get(schoolId));
   };
 };
