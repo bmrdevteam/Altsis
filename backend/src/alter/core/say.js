@@ -185,7 +185,7 @@ export const openTitle = (name, kind = "open") => say(`say.link.${kind}`, { name
  * @returns {string} 받은 글 그대로
  */
 export const sayParts = (text, pieces) => {
-  const list = (Array.isArray(pieces) ? pieces : []).filter((piece) => piece !== undefined && piece !== false && piece !== "");
+  const list = (Array.isArray(pieces) ? pieces : []).filter((piece) => piece !== undefined && piece !== false && piece !== "" && piece !== 0);
   const parts = [];
   let more = false;
   for (const piece of list) {
@@ -197,6 +197,9 @@ export const sayParts = (text, pieces) => {
   rememberJoined(text, { parts, more });
   return String(text ?? "");
 };
+
+/** 값이 빈 자리는 낱말 열쇠로 바꾼 값 묶음(「비어 있음」·「없음」처럼 빈 값을 말하는 낱말). `{ start: "" }` → `{ startSay: key }`. */
+export const wordIfEmpty = (params, key) => Object.fromEntries(Object.entries(params).map(([name, value]) => (value || value === 0 ? [name, value] : [`${name}Say`, key])));
 
 const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
 const textOf = (value) => (isSaid(value) ? value.text : value);

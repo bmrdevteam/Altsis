@@ -1350,7 +1350,22 @@
       "targetNewest": "내가 가장 최근에 만든 활동 「{{title}}」입니다.",
       "targetNewestAt": "내가 가장 최근에 만든 활동 「{{title}}」입니다({{at}} 만듦).",
       "targetByCalledName": "사용자가 부른 「{{name}}」(으)로 찾았습니다.",
-      "targetScreenInstead": "「{{name}}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다."
+      "targetScreenInstead": "「{{name}}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다.",
+      "schoolManagerCan": "이 학교의 학기·등록·양식·보드를 관리하고 학교 사용자 명단을 볼 수 있게 됩니다.",
+      "schoolManagerCannot": "이 학교 관리 화면(학기·등록·양식·보드 관리)을 더 쓰지 못합니다. 학기 등록과 수업은 그대로입니다.",
+      "academyAdminsSkipped": "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.",
+      "alreadyManagerSkipped": "이미 학교 관리자라 건너뜁니다: {{names}}.",
+      "alreadyMemberSkipped": "이미 구성원이라 건너뜁니다: {{names}}.",
+      "activeSeasonVisible": "활성 학기라 바로 교사·학생에게 보입니다.",
+      "roleHomeroomKept": "역할·담임은 그대로입니다.",
+      "registeredSkipped": "이미 등록된 {{n}}명({{names}})은 건너뜁니다.",
+      "activeSeasonShows": "활성 학기라 바로 이 학기 화면이 보입니다.",
+      "noAccountNoMail": "새 계정을 만들거나 메일을 보내지는 않습니다.",
+      "seasonNameGuessed": "학년도·학기 이름은 마지막 학기({{after}}) 다음으로 정했습니다.",
+      "seasonPeriod": "기간 {{start}} ~ {{end}}.",
+      "seasonPeriodBlank": "기간은 비워 둡니다.",
+      "seasonStartsEmpty": "교과목·강의실·학기 양식·등록은 비어 있습니다.",
+      "seasonCopies": "복사하는 것: 교과목 {{subjects}}개, 강의실 {{rooms}}개, 학기 양식·평가 항목·권한, 등록 {{n}}명(교사 {{teachers}}명, 학생 {{students}}명, 학년·반 그대로). 수업·반복 일정은 복사하지 않습니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1379,7 +1394,16 @@
       "dmOne": "{{who}}에게 1:1 메시지를 보냅니다.",
       "dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다.",
       "settingOwn": "{{setting}}: {{before}} → {{after}}.",
-      "settingOf": "{{target}}의 {{setting}}: {{before}} → {{after}}."
+      "settingOf": "{{target}}의 {{setting}}: {{before}} → {{after}}.",
+      "batch": "{{n}}가지를 함께 저장합니다.",
+      "schoolManagerSet": "{{n}}명을 이 학교의 학교 관리자로 지정합니다: {{names}}.",
+      "schoolManagerUnset": "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.",
+      "registrationsCopy": "{{from}}의 등록 {{n}}명(교사 {{teachers}}명, 학생 {{students}}명)을 학년·반·담임 그대로 {{season}}에 복사합니다.",
+      "registrationsAssign": "{{season}} 등록 {{n}}명의 학년·반을 바꿉니다: {{list}}.",
+      "registrationsAdd": "{{season}}에 {{role}} {{n}}명을 등록합니다: {{list}}.",
+      "seasonCreateEmpty": "「{{label}}」을(를) 빈 학기로 새로 만듭니다(비활성이라 교사·학생에게는 아직 보이지 않음).",
+      "seasonCreateCopy": "「{{label}}」을(를) 새로 만들고 {{from}}에서 복사합니다(비활성이라 교사·학생에게는 아직 보이지 않음).",
+      "seasonPeriodSet": "{{season}} 기간을 정합니다: {{start}} ~ {{end}}(지금 {{was}} ~ {{wasEnd}})."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1479,7 +1503,12 @@
         "optional": "선택으로",
         "content": "안내 글"
       },
-      "noLimit": "제한 없음"
+      "noLimit": "제한 없음",
+      "role": {
+        "student": "학생",
+        "teacher": "교사"
+      },
+      "blank": "비어 있음"
     },
     "part": {
       "newTitle": "제목을 「{{value}}」(으)로",
