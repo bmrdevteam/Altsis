@@ -1290,7 +1290,12 @@
       "gradingManualLeft": "나머지 {{n}}개 문항은 자동 채점에서 빠집니다.",
       "gradingConfirmNeeded": "채점은 평가를 확정해야 학생에게 보입니다.",
       "gradingExistingQuiz": "이미 받은 응답 {{n}}개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다.",
-      "gradingExistingAssessment": "이미 받은 응답 {{n}}개도 채점할 수 있습니다."
+      "gradingExistingAssessment": "이미 받은 응답 {{n}}개도 채점할 수 있습니다.",
+      "responseReplace": "이미 낸 내 응답을 이 답으로 바꿉니다.",
+      "responseSeen": "내면 활동 담당자가 응답을 봅니다.",
+      "evalReplaced": "이미 쓴 칸 {{n}}개를 바꿉니다.",
+      "evalKept": "이미 쓴 칸 {{n}}개는 그대로 둡니다.",
+      "evalVisible": "{{labels}}은(는) 학생 화면에 보이는 항목입니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1308,7 +1313,16 @@
       "activityEdit": "「{{board}}」 보드의 「{{title}}」을(를) 고칩니다:",
       "gradingNone": "「{{board}}」 보드의 「{{title}}」을(를) 채점 없는 활동으로 바꿉니다(퀴즈·평가 모드 끔). 이미 매긴 점수는 활동에서 보이지 않게 됩니다.",
       "gradingQuiz": "「{{board}}」 보드의 「{{title}}」을(를) 퀴즈로 정합니다: 정답으로 자동 채점하는 문항 {{n}}개, 총 {{total}}점.",
-      "gradingAssessment": "「{{board}}」 보드의 「{{title}}」을(를) 평가 활동으로 정합니다: 교사가 채점하는 문항 {{n}}개, 만점 {{total}}점."
+      "gradingAssessment": "「{{board}}」 보드의 「{{title}}」을(를) 평가 활동으로 정합니다: 교사가 채점하는 문항 {{n}}개, 만점 {{total}}점.",
+      "gradeDraft": "「{{board}}」 보드의 「{{title}}」 응답 {{n}}명을 채점합니다(초안, 확정은 하지 않음):",
+      "responseSubmit": "「{{board}}」 보드의 활동 「{{title}}」에 내 응답을 냅니다.",
+      "evalSave": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
+      "formRename": "양식 「{{title}}」의 이름을 「{{name}}」(으)로 바꿉니다. 본문·권한은 그대로입니다.",
+      "formCopy": "양식 「{{title}}」을(를) 하나만 복사해 「{{name}}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.",
+      "formArchive": "양식 「{{title}}」을(를) 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.",
+      "formRestore": "보관된 양식 「{{title}}」을(를) 다시 목록으로 복원합니다.",
+      "dmOne": "{{who}}에게 1:1 메시지를 보냅니다.",
+      "dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1369,7 +1383,9 @@
       "questionRemoved": "{{n}}번 「{{label}}」 지움",
       "questionRemovedLost": "{{n}}번 「{{label}}」 지움(이 문항에 받은 응답 {{lost}}개도 함께 지워집니다)",
       "reordered": "문항 순서를 {{order}} 순으로",
-      "questionsAdded": "문항 {{n}}개 더함({{list}})"
+      "questionsAdded": "문항 {{n}}개 더함({{list}})",
+      "answers": "{{list}}.",
+      "quoted": "「{{text}}」"
     }
   },
   "original": {
