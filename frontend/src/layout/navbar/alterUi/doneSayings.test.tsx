@@ -40,7 +40,7 @@ describe("저장 뒤 한 줄 — 한 일의 종류(say.done.*)", () => {
     const link = { title: "「현장체험학습」 응답 보기", i18n: { key: "say.link.openResponses", params: { name: "현장체험학습" } } };
     expect(guideLinkName(link)).toBe(link.title);
     await i18n.changeLanguage("en");
-    expect(guideLinkName(link)).toBe("View responses to “현장체험학습”");
+    expect(guideLinkName(link)).toBe("View responses for “현장체험학습”");
   });
 
   it("값이 문장부호로 끝나면 틀의 마침표를 겹쳐 붙이지 않는다(반려 카드 「…resubmit..」)", async () => {
