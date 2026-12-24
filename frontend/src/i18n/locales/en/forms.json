@@ -364,7 +364,9 @@
       "dayNotAllowed": "That weekday cannot be selected.",
       "dateWindow": "That date cannot be selected at this time.",
       "checkRequired": "Check the required items before submitting.",
-      "checkCount": "Fill in the {{n}} missing item(s) before submitting.",
+      "checkCount": "Fill in the {{n}} missing items before submitting.",
+      "checkCountOne": "Fill in the {{n}} missing item before submitting.",
+      "checkCountMany": "Fill in the {{n}} missing items before submitting.",
       "fileTooLarge": "{{name}}: files must be 20 MB or smaller."
     },
     "alert": {
@@ -890,7 +892,7 @@
     "manage": "Manage",
     "delete": "Delete",
     "noRecords": "No records yet. Add some from the Use tab.",
-    "upload": "Upload a logo or attachment",
+    "upload": "Upload logo or attachment",
     "uploadAria": "Upload file",
     "uploaded": "Saved the file to this app's storage. Use the id from the list in the screen.",
     "copyId": "Copy id",
