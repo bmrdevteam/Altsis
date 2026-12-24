@@ -9,10 +9,12 @@
  * 9시 뒤 일정은 끝 날짜 당일 회차가 빠진다. "12월 20일까지"는 그날을 넣는다는 말이므로 그날 끝까지로 저장한다.
  */
 
+import { sayAs } from "../../core/say.js";
 import { z } from "zod";
 import { allDayDate, allDayLabel, DATE_RE, seoulParts, seoulRangeEdge } from "./wallTime.js";
 
 export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // 요일 낱말 열쇠(read.weekday.*)
 export const isRecurring = (event) => !!event?.recurrence?.type && event.recurrence.type !== "none";
 
 const TYPE = { day: "daily", week: "weekly", month: "monthly" };
@@ -68,16 +70,20 @@ export const repeatLabel = (recurrence, start) => {
   if (!isRecurring({ recurrence })) return "";
   const days = Array.isArray(recurrence.days) ? recurrence.days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : [];
   let head = "";
+  let named = [];
   if (recurrence.type === "daily") head = "매일";
   else if (recurrence.type === "weekly") {
-    const named = days.length ? days : start ? [new Date(new Date(start).getTime() + 9 * 60 * 60 * 1000).getUTCDay()] : [];
+    named = days.length ? days : start ? [new Date(new Date(start).getTime() + 9 * 60 * 60 * 1000).getUTCDay()] : [];
     head = named.length ? `매주 ${[...named].sort().map((n) => WEEKDAYS[n]).join("·")}` : "매주";
   } else if (recurrence.type === "monthly") {
     head = start ? `매달 ${Number(seoulParts(new Date(start)).date.slice(8))}일` : "매달";
   } else return "";
-  if (!recurrence.endDate) return `${head}, 끝 날짜 없음`;
-  const last = allDayDate(seoulParts(new Date(recurrence.endDate)).date);
-  return `${head}, ${allDayLabel(last)}까지`;
+  // 글은 그대로 두고 종류만 붙인다(다른 언어 화면의 카드 값 — core/say.js sayAs). 요일은 낱말 열쇠, 끝 날짜는 값(YYYY-MM-DD).
+  const kind = `say.value.repeat${recurrence.type === "daily" ? "Daily" : recurrence.type === "weekly" ? "Weekly" : "Monthly"}${(recurrence.type === "weekly" && !named.length) || (recurrence.type === "monthly" && !start) ? "Any" : ""}`;
+  const params = recurrence.type === "weekly" && named.length ? { daysSays: [...named].sort().map((n) => `read.weekday.${DAY_KEYS[n]}`).join(",") } : recurrence.type === "monthly" && start ? { date: Number(seoulParts(new Date(start)).date.slice(8)) } : {};
+  if (!recurrence.endDate) return sayAs(`${head}, 끝 날짜 없음`, `${kind}Open`, params).text;
+  const lastDay = seoulParts(new Date(recurrence.endDate)).date;
+  return sayAs(`${head}, ${allDayLabel(allDayDate(lastDay))}까지`, kind, { ...params, dayTo: lastDay }).text;
 };
 
 const OCCURRENCE_DAY_LIMIT = 400;

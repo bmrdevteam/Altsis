@@ -16,7 +16,7 @@
 import i18n from "i18n";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
-import { hasHangul, sayText, type TSay, type TSystemParts } from "./say";
+import { hasHangul, sayPartial, sayText, type TSay, type TSystemParts } from "./say";
 import words from "./serverWords.json";
 
 export type TStepView = {
@@ -90,9 +90,11 @@ export const stepLineParts = (text: string, view?: TStepView | null): TSystemPar
   const shown = stepLineText(text, view);
   if (i18n.language === DEFAULT_LOCALE) return { text: shown };
   if (!shown) return { text: i18n.t("alter:stepLine.koreanOnly"), original: text };
-  if (view?.i18n && sayText(view.i18n)) return { text: shown };
-  const dropped = view && (view.tool || view.label) && view.summary && !summaryText(view.summary, view.summaryI18n);
-  return dropped ? { text: shown, original: view.summary } : { text: shown };
+  if (view?.i18n && sayText(view.i18n)) return sayPartial(view.i18n) ? { text: shown, original: text } : { text: shown };
+  // 결과 한 줄을 옮기지 못했거나 조각 가운데 일부만 옮겼으면(sayPartial) 결과 글을 펼쳐 볼 수 있게 둔다.
+  const summary = view && (view.tool || view.label) && view.summary ? view.summary : "";
+  const dropped = summary && (!summaryText(summary, view?.summaryI18n) || (sayText(view?.summaryI18n) && sayPartial(view?.summaryI18n)));
+  return dropped ? { text: shown, original: summary } : { text: shown };
 };
 
 /** 화면에 보일 줄(글만). text는 서버가 준(또는 저장된) 한국어 줄, view는 스트림에서 받은 화면용 정보. */

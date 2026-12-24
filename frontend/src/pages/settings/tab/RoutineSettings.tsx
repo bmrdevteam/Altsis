@@ -5,6 +5,7 @@
 import { messageFromResponseOrError } from "hooks/_message";
 import { shownRoutineSummary } from "./routineSkipSummary";
 import i18n from "i18n";
+import { countKey } from "i18n/countKey";
 import { routineRunTools } from "utils/alterToolLabel";
 import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
@@ -506,7 +507,7 @@ const RoutineSettings = () => {
                 <li key={`${row._id}-run-${index}`}>
                   {alterScheduleStatusLabel(run.status)}
                   {toolsOf(run).length ? ` · ${toolsOf(run).join(", ")}` : ""}
-                  {run.eventCount ? i18n.t("settings:routine.eventCount", { n: run.eventCount }) : ""}
+                  {run.eventCount ? i18n.t(countKey("settings:routine.eventCount", run.eventCount), { n: run.eventCount }) : ""}
                   {run.summary ? ` — ${run.summary}` : ""}
                 </li>
               ))}

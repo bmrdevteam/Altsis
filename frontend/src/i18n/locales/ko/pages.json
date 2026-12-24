@@ -94,6 +94,7 @@
   "docs": {
     "issuedAlert": "발급했습니다.",
     "noApprovals": "결재할 신청이 없습니다.",
+    "grade": "{{grade}}학년",
     "gradeSuffix": " · {{grade}}학년",
     "requestedOn": "{{date}} 신청",
     "requestedOnGrade": "{{grade}}학년 · {{date}} 신청",

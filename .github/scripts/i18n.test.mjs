@@ -6,10 +6,12 @@ import {
   isConvertedSource,
   koLocaleUses,
   koreanStrings,
+  leftKoreanRules,
   missingFromDictionary,
   normalizeText,
   removedKoreanStrings,
   stripComments,
+  unexplainedKorean,
 } from "./i18n.mjs";
 import { textWidthEm, widerInEnglish } from "./i18nWidth.mjs";
 
@@ -208,4 +210,28 @@ test("영어가 한국어보다 한참 넓은 짧은 문구를 찾는다(보고�
   // 짧은 이름표만 본다: 긴 문장과, 조금만 넓은 문구는 내지 않는다.
   assert.deepEqual(found.map((row) => row.key), ["purge"]);
   assert.ok(found[0].word < found[0].enEm);
+});
+
+test("전환 목록에 없는 파일: 적어 둔 값은 넘어가고, 새로 끼운 한글 문구(템플릿 글자 안 포함)는 잡는다", () => {
+  const rules = leftKoreanRules({
+    "Alter에 가는 화면 이름": { "frontend/src/pages/docs/Index.tsx": ["문서 점검"] },
+    "저장 값": { "frontend/src/utils/approvalLine.ts": ["${i + 1}차 승인"] },
+  });
+  // #2687 뒤처리: 화면 문구는 다 옮겼지만 값 하나가 남아 목록에 못 든 파일에, 템플릿 글자로 붙인 「학년」이 검사 없이 남아 있었다.
+  const source = 'const label = formData?.title || "문서 점검";\nconst who = [student?.userName, student?.grade && `${student.grade}학년`].join(" · ");';
+  assert.deepEqual(unexplainedKorean("frontend/src/pages/docs/Index.tsx", koreanStrings(source), rules), { listed: true, extra: ["{{}}학년"] });
+  assert.deepEqual(unexplainedKorean("frontend/src/pages/docs/Index.tsx", koreanStrings('const label = t || "문서 점검";'), rules), { listed: true, extra: [] });
+  // 변수 이름과 공백이 달라도 같은 문구다.
+  assert.deepEqual(unexplainedKorean("frontend/src/utils/approvalLine.ts", ["${index + 1}차  승인"], rules).extra, []);
+});
+
+test("전환 목록에 없는 파일: 표에 없는 파일은 한글 문구가 하나만 있어도 잡고, 파일째·폴더째 허용은 넘어간다", () => {
+  const rules = leftKoreanRules({
+    "Alter 문맥": { "frontend/src/utils/alterScreenText.ts": "*", "frontend/src/layout/navbar/alterUi/": "*" },
+  });
+  assert.deepEqual(unexplainedKorean("frontend/src/pages/new/Index.tsx", ["저장", "저장"], rules), { listed: false, extra: ["저장"] });
+  assert.deepEqual(unexplainedKorean("frontend/src/utils/alterScreenText.ts", ["아무 글"], rules), { listed: true, extra: [] });
+  assert.deepEqual(unexplainedKorean("frontend/src/layout/navbar/alterUi/say.ts", ["아무 글"], rules), { listed: true, extra: [] });
+  assert.deepEqual(unexplainedKorean("frontend/src/layout/navbar/AlterPanel.tsx", ["새 대화"], rules).listed, false);
+  assert.deepEqual(leftKoreanRules(undefined), { files: new Map(), folders: [] });
 });

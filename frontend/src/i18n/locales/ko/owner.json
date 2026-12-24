@@ -4,6 +4,10 @@
     "switch": "언어 전환",
     "default": "기본 언어"
   },
+  "timezone": {
+    "label": "시간대",
+    "none": "지정 안 함"
+  },
   "col": {
     "adminPassword": "관리자 비밀번호",
     "email": "이메일",

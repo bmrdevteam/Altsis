@@ -8,7 +8,8 @@
  * 글 본문과 댓글은 남이 쓴 글이므로 untrustedOutput이다.
  */
 
-import { readLine as lineSaid } from "../../core/sayLine.js";
+import { readLine as lineSaid, readLineAs, readParts } from "../../core/sayLine.js";
+import { postsNonePieces } from "../lib/readParts.js";
 import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { quoteWith } from "../../core/particle.js";
@@ -191,7 +192,7 @@ export default defineTool({
       if (!picked.board) {
         const names = boardNames(scopeAll);
         const why = picked.missed ? `${quoteWith(args.board.slice(0, 40), "이/가")} 들어간 보드가 없습니다.` : "어느 보드인지 사용자에게 물으세요.";
-        return { summary: `${why} 볼 수 있는 보드: ${names}.` };
+        return { summary: picked.missed ? readLineAs(`${why} 볼 수 있는 보드: ${names}.`, "read.boardNoMatch", { query: args.board.slice(0, 40) }) : `${why} 볼 수 있는 보드: ${names}.` };
       }
       scope = scopeAll.filter((entry) => idText(entry.board) === idText(picked.board));
     } else if (here.length && !args.query) {
@@ -244,9 +245,10 @@ export default defineTool({
     const what = `${conditionWords(args, ctx)}${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
       // 조사 고정: what은 늘 "글"로 끝난다.
-      if (args.withComments) return { summary: `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.${totalLine}` }; // 조사 고정
-      if (narrowed) return { summary: `${where}에 ${what}이 없습니다(볼 수 있는 글 전체에서 셈).${totalLine}${args.author ? await authorsLine(ctx, boardIds, scope) : ""}` }; // 조사 고정
-      return { summary: `${args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.`}${totalLine}` }; // 조사 고정
+      const noneOf = { board: scope.length === 1 ? boardLabel(scope[0].board) : "", boards: scope.length, query: args.query || "" };
+      if (args.withComments) return { summary: readParts(`${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다.${totalLine}`, `${where}의 최근 글 ${scanned.length}개 중 ${what}이 없습니다`, postsNonePieces({ ...noneOf, cond: true })) }; // 조사 고정
+      if (narrowed) { const text = `${where}에 ${what}이 없습니다(볼 수 있는 글 전체에서 셈).${totalLine}${args.author ? await authorsLine(ctx, boardIds, scope) : ""}`; return { summary: readParts(text, `${where}에 ${what}이 없습니다(볼 수 있는 글 전체에서 셈)`, postsNonePieces({ ...noneOf, cond: true })) }; } // 조사 고정
+      return { summary: readParts(`${args.query ? `${where}에서 ${what}을 찾지 못했습니다.` : `${where}에 글이 없습니다.`}${totalLine}`, args.query ? `${where}에서 ${what}을 찾지 못했습니다` : `${where}에 글이 없습니다`, postsNonePieces(noneOf)) }; // 조사 고정
     }
     const head = narrowed
       ? `${where}에서 ${what} 모두 ${matched.length}개${matched.length >= FILTER_SCAN ? " 이상" : ""}${matched.length > found.length ? `(최신 ${found.length}개만 적음)` : ""}`

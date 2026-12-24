@@ -4,7 +4,10 @@
  * (tools/__tests__/sayingReads.test.js). 결과 한 줄의 틀은 화면에 보이는 줄(core/stepText.js의 첫 문장, 끝 마침표 없음)이다 —
  * Alter·MCP에 가는 결과 글은 도구가 따로 만들고 바꾸지 않는다(core/sayLine.js). No domain imports.
  */
+import { READ_PART_SAYINGS } from "./sayingReadParts.js";
+
 export const READ_SAYINGS = {
+  ...READ_PART_SAYINGS, // 여러 사실을 이은 줄의 조각(sayingReadParts.js)
   // 읽기 도구의 결과 한 줄(화면 줄). 값이 끼지 않는 줄은 프런트 대응표(serverWords.json의 stepSummary)에 있다
   "read.students": "학생 {{n}}명",
   "read.studentsOf": "학생 {{total}}명 중 {{n}}명",

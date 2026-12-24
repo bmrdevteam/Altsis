@@ -4,6 +4,10 @@
     "switch": "Language switch",
     "default": "Default language"
   },
+  "timezone": {
+    "label": "Time zone",
+    "none": "Not set"
+  },
   "col": {
     "adminPassword": "Admin password",
     "email": "Email",

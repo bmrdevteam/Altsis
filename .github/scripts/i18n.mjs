@@ -229,6 +229,40 @@ export const removedKoreanStrings = (before, after) => {
   return [...new Set(removed)];
 };
 
+/**
+ * 전환 목록(paths)에 없는 파일에 남겨도 되는 한글 문자열 표를 읽는다.
+ * @param {Record<string, Record<string, string[] | "*">>} groups { 까닭: { 경로: [문구…] | "*" } }.
+ *   "*"는 파일째(경로가 /로 끝나면 폴더째) 봐준다 — 화면 문구가 없는 파일(Alter 문맥·파일 형식·개발 화면)에만 쓴다.
+ * @returns {{ files: Map<string, Set<string> | "*">, folders: string[] }}
+ */
+export const leftKoreanRules = (groups) => {
+  const files = new Map();
+  const folders = [];
+  for (const group of Object.values(groups || {})) {
+    for (const [target, strings] of Object.entries(group)) {
+      if (target.endsWith("/")) folders.push(target);
+      else files.set(target, strings === "*" ? "*" : new Set(strings.map(normalizeText)));
+    }
+  }
+  return { files, folders };
+};
+
+/**
+ * 전환 목록에 없는 파일의 한글 문자열 가운데 까닭이 적히지 않은 것.
+ * 화면 문구를 사전으로 옮긴 파일에 값(저장 값·판별 낱말)이 남아 목록에 못 들어가면, 그 틈으로 새 한글 문구가 검사 없이 들어온다
+ * (pages/docs/Index.tsx의 「${student.grade}학년」). 그래서 남은 문자열을 하나하나 적어 두고, 적히지 않은 것은 막는다.
+ * @param {string} file
+ * @param {string[]} strings koreanStrings의 결과
+ * @param {ReturnType<typeof leftKoreanRules>} rules
+ * @returns {{ listed: boolean, extra: string[] }} listed: 표에 있는 파일인가, extra: 적히지 않은 문구
+ */
+export const unexplainedKorean = (file, strings, rules) => {
+  const own = rules.files.get(file);
+  if (own === "*" || (!own && rules.folders.some((folder) => file.startsWith(folder)))) return { listed: true, extra: [] };
+  if (!own) return { listed: false, extra: [...new Set(strings.map(normalizeText))] };
+  return { listed: true, extra: [...new Set(strings.map(normalizeText).filter((value) => !own.has(value)))] };
+};
+
 // 날짜·수 표기에 한국어 로캘을 바로 쓴 호출. 정렬(Intl.Collator, localeCompare)은 표기가 아니라 보지 않는다.
 const KO_LOCALE_CALL = /(?:\.toLocale(?:Date|Time)?String|\bIntl\.(?!Collator\b)[A-Za-z]+)\(\s*(["'`])ko(?:-KR)?\1/g;
 /** 그 줄(호출이 시작하는 줄이나 로캘을 적은 줄)의 주석에 이 표시와 까닭이 있으면 허용한다: `// i18n-allow: ko-KR — 까닭` */

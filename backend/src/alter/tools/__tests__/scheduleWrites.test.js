@@ -179,7 +179,7 @@ describe("일정 추가 카드", () => {
       { label: "일정명", value: "Alter 자동화 테스트 일정" },
       // 날짜 글은 그대로이고, 다른 언어 화면이 그릴 날짜 값(ISO)이 옆에 실린다
       { label: "일시", value: "2099년 12월 16일 (수) 16:00 ~ 17:00", i18n: { value: { key: "say.value.timeRange", params: { at: "2099-12-16T07:00:00.000Z", until: "2099-12-16T08:00:00.000Z" } } } },
-      { label: "알림", value: "리마인더 30분 전" },
+      { label: "알림", value: "리마인더 30분 전", i18n: { value: { key: "say.value.remind30", params: {} } } }, // 화면 선택지 값의 종류
       { label: "캘린더", value: "업무" },
       { label: "메모", value: "장소: 교무실" },
     ]);
@@ -201,7 +201,7 @@ describe("일정 알림은 화면의 두 알림과 같은 값으로 저장한다
     expect(next.scheduleStart).toEqual({ enabled: true });
     expect(next.reminder).toEqual({ enabled: false });
     const card = await propose(baseCtx(teacher), { ...at, remindBefore: 0 });
-    expect(card.card.fields).toContainEqual({ label: "알림", value: "일정 시작 알림(시작 시각)" });
+    expect(card.card.fields).toContainEqual({ label: "알림", value: "일정 시작 알림(시작 시각)", i18n: { value: { key: "say.value.alertStart", params: {} } } });
   });
 
   it("리마인더는 화면 선택지(15·30·60·1440분)만 받고, 다른 분은 고를 수 있는 값을 돌려준다", () => {

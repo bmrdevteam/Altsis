@@ -90,6 +90,8 @@ export type TAcademyFeatures = {
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
   defaultLocale?: "ko" | "en";
+  /** 학교 시간대(IANA 이름). 학원이 저장했을 때만 온다 (i18n/schoolTime.ts) */
+  timezone?: string;
 };
 
 export type TAlterSkillId =
