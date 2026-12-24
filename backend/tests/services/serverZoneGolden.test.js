@@ -10,6 +10,6 @@ const script = path.join(__dirname, "..", "tz", "checkSeoulGolden.mjs");
 describe("서울 골든 — 서버 프로세스 시간대와 무관", () => {
   test.each(["UTC", "Asia/Seoul", "America/New_York", "Pacific/Auckland"])("TZ=%s", (zone) => {
     const out = execFileSync(process.execPath, [script], { env: { ...process.env, TZ: zone, NODE_ENV: "test" }, encoding: "utf8" });
-    expect(out).toMatch(new RegExp(`^ok \\d{4,} \\(${zone}\\)`));
+    expect(out).toMatch(new RegExp(`^ok \\d{5,} \\(${zone}\\)`));
   });
 });

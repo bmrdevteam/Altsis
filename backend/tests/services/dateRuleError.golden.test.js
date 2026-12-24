@@ -3,7 +3,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { dateRuleError } from "../../src/services/responseAnswers.js";
+import { answerError, dateRuleError } from "../../src/services/responseAnswers.js";
 import { SERVER_ZONES, useServerZone } from "./_serverZones.js";
 
 const golden = JSON.parse(fs.readFileSync(path.join(__dirname, "__fixtures__", "dateRuleError.golden.json"), "utf8"));
@@ -45,5 +45,17 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
       expect(codeOf({ allowedDays: [1, 2, 3, 4, 5] }, "2026-08-02", "2026-08-01T00:00:00Z", zone)).toBe("dateWeekdayNotAllowed");
       expect(codeOf({ allowedDays: [1, 2, 3, 4, 5] }, "2026-08-20", "2026-08-01T00:00:00Z", zone)).toBeNull();
     }
+  });
+});
+
+describe("답 검사는 조건과 같은 시계(clock)로 날짜 제한을 본다", () => {
+  const form = { fields: [{ _id: "d1", label: "날", type: "date", permission: "respondent", validation: { availableFrom: "08:00", availableUntil: "17:00" } }] };
+  const check = async (clock) => (await answerError(form, { d1: "2026-12-24" }, { answers: { d1: "2026-12-24" }, clock }))?.code ?? null;
+
+  test("clock의 시각과 시간대를 쓴다", async () => {
+    const now = new Date("2026-12-24T22:00:00Z"); // 뉴욕 17:00(열림), 서울 12월 25일 07:00(닫힘)
+    expect(await check({ now, timeZone: "America/New_York" })).toBeNull();
+    expect(await check({ now, timeZone: "Asia/Seoul" })).toBe("DATE_NOT_AVAILABLE_NOW");
+    expect(await check({ now })).toBe("DATE_NOT_AVAILABLE_NOW"); // 시간대가 없고 학원도 모르면 서울
   });
 });
