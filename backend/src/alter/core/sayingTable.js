@@ -3,6 +3,7 @@
  *
  * 문장 하나는 표의 한 줄이다: `"열쇠": { ko: "한국어 틀", en: "영어 틀" }`. 수(`{{n}}`)에 따라 영어가 갈리면
  * `enOne`(n이 1일 때의 글)을 더한다 — en은 그 밖의 수에 쓰는 글이다.
+ * 한 줄에 적되, ko와 en에 모두 「/」가 있으면 en을 다음 줄로 내린다(한국어 정규식 래칫이 한 줄의 `/…/`를 정규식으로 센다).
  * - 서버는 ko만 쓴다(core/sayings.js의 SAYINGS). Alter·저장·한국어 화면이 읽는 글은 ko 틀로 만든 글 그대로다.
  * - 화면 사전(frontend/src/i18n/locales/<ko|en>/alter.json의 say·read·think)은 이 표에서 만든다:
  *   `npm run sync-sayings`(backend/scripts/syncSayings.js). 사전의 그 세 갈래는 손으로 고치지 않는다.
