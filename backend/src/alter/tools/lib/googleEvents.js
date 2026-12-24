@@ -55,6 +55,7 @@ export const planGoogleEvent = ({ title, date, startTime, endTime, memo, locatio
     return {
       body: { summary: title, start: { date }, end: { date: ymd(new Date(day.getTime() + DAY_MS)) }, ...extra },
       label: `${allDayLabel(day)} 종일`,
+      said: { key: "say.value.allDay", params: { day: date } }, // 다른 언어 화면이 날짜를 그 언어로 그린다(core/say.js)
     };
   }
   const start = seoulDateTime(date, startTime);
@@ -69,5 +70,6 @@ export const planGoogleEvent = ({ title, date, startTime, endTime, memo, locatio
       ...extra,
     },
     label: `${seoulLabel(start)} ~ ${endTime || seoulLabel(end).slice(-5)}`,
+    said: { key: "say.value.timeRange", params: { at: start.toISOString(), until: end.toISOString() } },
   };
 };

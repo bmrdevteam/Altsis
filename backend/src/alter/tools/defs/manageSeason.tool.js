@@ -35,7 +35,7 @@ import {
   seasonLabel,
   seasonYearText,
 } from "../lib/seasonSetup.js";
-import { sayParts, wordIfEmpty } from "../../core/say.js";
+import { listParam, sayParts, wordIfEmpty } from "../../core/say.js";
 import { listText, planSeasonList } from "../lib/seasonLists.js";
 import { pickTarget, targetError } from "../lib/targets.js";
 
@@ -158,7 +158,7 @@ const planForm = async (ctx, data, season) => {
     season,
     body: { form: idText(form) },
     formPin: idText(form),
-    summary: `${label} ${FORM_LABEL[type]} 양식을 ${quoteWith(form.title, "으로/로")} 지정합니다(지금 ${nowTitle}). 이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.`,
+    summary: sayParts(`${label} ${FORM_LABEL[type]} 양식을 ${quoteWith(form.title, "으로/로")} 지정합니다(지금 ${nowTitle}). 이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.`, [[`say.summary.seasonForm.${type}`, { season: label, title: form.title, ...wordIfEmpty({ was: now?.title || "" }, "say.word.none") }], ["say.note.seasonFormLocked"]]),
   };
 };
 
@@ -250,7 +250,7 @@ const planEvaluation = async (ctx, data, season, seasons = [season]) => {
   return {
     season,
     body: { formEvaluation: items },
-    summary: `${label} 평가 항목을 바꿉니다. ${lines.join("; ")}. 바꾼 뒤 항목 ${items.length}개: ${listText(items.map((item) => item.label), 12)}. 평가 입력이 시작되면 다시 바꿀 수 없습니다.`,
+    summary: sayParts(`${label} 평가 항목을 바꿉니다. ${lines.join("; ")}. 바꾼 뒤 항목 ${items.length}개: ${listText(items.map((item) => item.label), 12)}. 평가 입력이 시작되면 다시 바꿀 수 없습니다.`, [["say.summary.seasonEvalItems", { season: label }], null, ["say.note.evalItemsAfter", { n: items.length, list: listParam(items.slice(0, 12).map((item) => item.label), items.length) }], ["say.note.evalItemsLock"]]),
   };
 };
 

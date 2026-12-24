@@ -16,3 +16,6 @@ export const SCHOOL_AI_SKILL_LABELS = {
 };
 
 export const LIBRARY_SKILL_LABELS = { ...SCHOOL_AI_SKILL_LABELS, "assessment-grade": "채점", agent: "에이전트" };
+
+/** 틀에 끼울 스킬 이름 값: 정해진 스킬이면 낱말 열쇠(다른 언어 화면이 그 언어 이름으로 그린다), 아니면 글자 그대로. */
+export const skillWordOf = (skill, label) => (LIBRARY_SKILL_LABELS[skill] === label ? { labelSay: `say.word.skill.${String(skill).replace(/-/g, "_")}` } : { label });

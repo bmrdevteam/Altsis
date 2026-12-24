@@ -8,6 +8,7 @@
  * 내 차례가 아닌 응답은 카드에 오르지 않는다. 수업 확인(내 담당 수업 승인)은 confirm_course가 맡는다.
  */
 
+import { parseAutoStepLabel } from "../../../utils/autoStepLabel.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
@@ -143,7 +144,7 @@ const plan = async (ctx, data) => {
   // 글자는 전과 같다. 다른 언어 화면용 목록 값은 낱말이 섞이지 않게 「“양식” 단계 이름, 이름 +2」 꼴로 싣는다.
   const list = groups.map((group) => {
     const steps = [...new Set(group.items.map((item) => item.stepLabel).filter(Boolean))];
-    return `“${group.formTitle}”${steps.length === 1 ? ` (${steps[0]})` : ""} ${listParam(group.items.slice(0, 8).map((item) => item.respondentName || "?"), group.items.length)}`;
+    return `“${group.formTitle}”${steps.length === 1 ? ` (${parseAutoStepLabel(steps[0]) ? `#${parseAutoStepLabel(steps[0]).n}` : steps[0]})` : ""} ${listParam(group.items.slice(0, 8).map((item) => item.respondentName || "?"), group.items.length)}`;
   });
   const head = sayAs(`결재 ${chosen.items.length}건을 ${verb}합니다: ${lines.join(" / ")}.`, data.decision === "reject" ? "say.summary.approvalsReject" : "say.summary.approvalsApprove", { n: chosen.items.length, list: list.join(" / ") });
   return {

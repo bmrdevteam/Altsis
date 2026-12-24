@@ -23,7 +23,7 @@ import { defineTool } from "../defineTool.js";
 import { readPreread } from "../lib/readPreread.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { SCHOOL_AI_SKILL_LABELS } from "../lib/aiSkillLabels.js";
+import { SCHOOL_AI_SKILL_LABELS, skillWordOf } from "../lib/aiSkillLabels.js";
 import { loadAiSchool as loadSchool, schoolAiGate } from "../lib/schoolAiAccess.js";
 import { loadSeasonRegistrations } from "../lib/seasonSetup.js";
 import { nearNames } from "../lib/targets.js";
@@ -193,7 +193,7 @@ const plan = async (ctx, data) => {
           { label: "바뀜", value: `${titles} ${verb.now}` },
           { label: "바뀐 뒤", value: after.length ? after.join(", ") : "연결 항목 없음" },
         ],
-        note: say("say.note.skillLibraryLinked", { label }).text,
+        note: say("say.note.skillLibraryLinked", skillWordOf(data.skill, label)).text,
       },
     };
   }
