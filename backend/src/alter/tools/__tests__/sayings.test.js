@@ -2,12 +2,13 @@
  * 서버가 값을 끼워 만드는 화면 글(core/say.js·sayings.js)과 프런트 사전(alter:say.*)의 계약.
  *
  * 한국어 글은 서버 틀로 만들어 그대로 보내고(Alter·저장·한국어 화면), 다른 언어 화면은 덧붙인 키로 사전을 찾는다.
- * 사전 원본은 프런트다. 틀이 ko 사전과 한 글자라도 다르면 한국어 화면과 다른 언어 화면의 뜻이 어긋나고,
- * en 키가 없으면 영어 화면에 한국어가 그대로 보인다.
+ * 원본은 서버의 문장 표다(사전의 say·read·think 갈래는 `npm run sync-sayings`가 만든다 — sayingDictionary.test.js).
+ * 틀이 ko 사전과 한 글자라도 다르면 한국어 화면과 다른 언어 화면의 뜻이 어긋나고, en 키가 없으면 영어 화면에 한국어가 그대로 보인다.
  */
 import { readFileSync } from "fs";
 import { join } from "path";
-import { SAYINGS } from "../../core/sayings.js";
+import { SAYINGS, SAYING_TABLE } from "../../core/sayings.js";
+import { sayingDictionary } from "../../core/sayingTable.js";
 import { cleanSay, cleanSayList, openTitle, saidField, saidOf, savedSay, say, sayAs, sayField, sayJoin, sayWith, sayWord } from "../../core/say.js";
 import { appLinks } from "../lib/commitAccess.js";
 import { normalizeAlterGuideLinks } from "../../../services/alterGuideLinks.js";
@@ -52,7 +53,8 @@ describe("화면 글 틀(sayings.js)과 프런트 사전", () => {
     const keys = [];
     const walk = (node, path) => (typeof node === "string" ? keys.push(path) : Object.entries(node).forEach(([name, child]) => walk(child, `${path}.${name}`)));
     walk(ko.say, "say");
-    expect(keys.sort()).toEqual(Object.keys(SAYINGS).filter((key) => key.startsWith("say.")).sort()); // read.*·think.*는 sayingReads.test.js가 본다
+    // 표가 내는 열쇠(수로 갈리는 줄의 …One·…Many 짝 포함)와 같다. read.*·think.*는 sayingReads.test.js가 본다
+    expect(keys.sort()).toEqual(Object.keys(sayingDictionary(SAYING_TABLE).ko).filter((key) => key.startsWith("say.")).sort());
   });
 });
 
