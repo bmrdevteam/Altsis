@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { countKey } from "i18n/countKey";
 import { describeActivationResult } from "components/userActivation/userActivation";
 import { goalItemValue } from "pages/goals/goalItemLabel";
 import { emptyRequiredMessage } from "utils/syllabusRequired";
@@ -33,7 +34,7 @@ describe("단수·복수 키(…One/…Many)", () => {
         expect(en.has(key) && en.has(many)).toBe(true);
       }
     }
-    expect(pairs).toBeGreaterThan(90);
+    expect(pairs).toBeGreaterThan(100);
   });
 
   test("한국어 화면은 수와 상관없이 전과 같은 글자", () => {
@@ -72,5 +73,31 @@ describe("단수·복수 키(…One/…Many)", () => {
     expect(i18n.t("editor:fileCell.maxFilesOne", { max: 1 })).toBe("You can attach up to 1 file.");
     expect(i18n.t("settings:skill.perUserOne", { n: 1 })).toBe("Each person can create up to 1 skill.");
     expect(i18n.t("common:srv.BULK_APPROVE_MAX", { n: 1 })).toBe("Too many items at once. Maximum: 1.");
+  });
+
+  test("countKey: 1이면 …One, 그 밖은 …Many — 한국어는 같은 글자, 영어는 「(s)」 없이", async () => {
+    expect([countKey("settings:skill.versions", 1), countKey("settings:skill.versions", "1"), countKey("settings:skill.versions", 0), countKey("settings:skill.versions", 2)]).toEqual([
+      "settings:skill.versionsOne",
+      "settings:skill.versionsOne",
+      "settings:skill.versionsMany",
+      "settings:skill.versionsMany",
+    ]);
+    const said = () => [1, 3].map((n) => [i18n.t(countKey("settings:conn.drive.added", n), { added: n }), i18n.t(countKey("settings:theme.editor.failing", n), { n }), i18n.t(countKey("forms:renderer.error.checkCount", n), { n })]);
+    expect(said()).toEqual([
+      ["파일 1개를 더했습니다.", "읽기 어려운 곳이 1군데 있어요", "빠진 항목 1개를 채운 뒤 제출해 주세요."],
+      ["파일 3개를 더했습니다.", "읽기 어려운 곳이 3군데 있어요", "빠진 항목 3개를 채운 뒤 제출해 주세요."],
+    ]);
+    await i18n.changeLanguage("en");
+    expect(said()).toEqual([
+      ["Added 1 file.", "1 place is hard to read", "Fill in the 1 missing item before submitting."],
+      ["Added 3 files.", "3 places are hard to read", "Fill in the 3 missing items before submitting."],
+    ]);
+    expect(i18n.t(countKey("settings:routine.filter.hidden.sender", 1), { n: 1 })).toBe("1 sender not shown in the list is still in the filter.");
+    expect(i18n.t("settings:skill.change.prompt", { old: 1, now: 2 })).toBe("Procedure: lines only in this version: 1 · only now: 2");
+  });
+
+  test("영어 사전에 「(s)」로 얼버무린 문구가 없다(Alter 영역은 따로 본다)", () => {
+    const left = NAMESPACES.filter((ns) => ns !== "alter").flatMap((ns) => [...bundle("en", ns)].filter(([key, value]) => /\w\(s\)/.test(value) && !(ns === "owner" && key.startsWith("audit.tool"))).map(([key]) => `${ns}:${key}`));
+    expect(left).toEqual([]);
   });
 });

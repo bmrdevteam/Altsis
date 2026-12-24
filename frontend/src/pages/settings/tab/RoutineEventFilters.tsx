@@ -4,6 +4,7 @@
  */
 
 import i18n from "i18n";
+import { countKey } from "i18n/countKey";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
@@ -70,7 +71,7 @@ const Checks = (props: {
       {hidden.length ? (
         <div className={style.routine_actions}>
           <p className={style.routine_help}>
-            {i18n.t(`settings:routine.filter.hidden.${kind}` as const, { n: hidden.length })}
+            {i18n.t(countKey(`settings:routine.filter.hidden.${kind}` as const, hidden.length), { n: hidden.length })}
           </p>
           <button
             type="button"

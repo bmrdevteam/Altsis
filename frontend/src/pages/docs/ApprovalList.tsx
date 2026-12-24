@@ -9,6 +9,7 @@ import Loading from "components/loading/Loading";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { TDocRequest } from "types/docIssues";
+import { gradeValue } from "utils/gradeLabel";
 import { ApprovalChain, shortDate } from "./docUi";
 import style from "./docIssue.module.scss";
 
@@ -97,7 +98,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
             <span className={style.itemText}>
               <span className={style.itemMain}>
                 {r.target.userName}
-                {r.target.grade ? i18n.t("pages:docs.gradeSuffix", { grade: r.target.grade }) : ""}
+                {r.target.grade ? i18n.t("pages:docs.gradeSuffix", { grade: gradeValue(r.target.grade) }) : ""}
               </span>
               <span className={style.itemSub}>
                 {r.formTitle}
@@ -122,7 +123,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
                 </b>
                 <small>
                   {open.target.grade
-                    ? i18n.t("pages:docs.requestedOnGrade", { grade: open.target.grade, date: shortDate(open.createdAt) })
+                    ? i18n.t("pages:docs.requestedOnGrade", { grade: gradeValue(open.target.grade), date: shortDate(open.createdAt) })
                     : i18n.t("pages:docs.requestedOn", { date: shortDate(open.createdAt) })}
                 </small>
               </span>
