@@ -204,17 +204,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         setForms(withoutBoardAppActivities(loaded));
         setIsLoading(false);
         if (embedded || hiddenIds.size === 0) return;
-        updateLiveSearchParams((params) =>
-          removeHiddenActivityParams(params, hiddenIds)
-        );
+        updateLiveSearchParams((params) => removeHiddenActivityParams(params, hiddenIds));
       })
       .catch(() => { setLoadFailed(true); setIsLoading(false); }); // 비어 있는 것과 불러오지 못한 것을 가른다(#2636). 본 목록은 지우지 않는다
   };
 
   const loadDocsUnread = useCallback(() => {
-    PostAPI.RPostUnreadCount({ query: { board: board._id } })
-      .then(({ count }) => setDocsUnreadCount(count))
-      .catch(() => setDocsUnreadCount(0));
+    PostAPI.RPostUnreadCount({ query: { board: board._id } }).then(({ count }) => setDocsUnreadCount(count)).catch(() => setDocsUnreadCount(0));
   }, [board._id]);
 
 
@@ -390,11 +386,14 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [isLoading, urlFormId, urlMode, forms, canManage, builderFormId]);
 
-  // 뒤로 단추 등으로 주소에서 ?form= 이 빠지면 열려 있던 양식 화면을 닫는다.
+  // 뒤로 단추 등으로 주소에서 ?form= 이 빠지면 열려 있던 양식 화면을 닫고, 닫힌 화면에서 바꾼 것(공개·이름)을 목록이 다시 읽는다.
+  // 「활동」 단추로 돌아올 때만 읽어, 브라우저 뒤로 가기로 오면 옛 공개 상태가 보였다(#2752).
   useEffect(() => {
-    if (embedded || urlFormId) return;
-    setBuilderFormId((prev) => (prev == null ? prev : null));
-    setRendererFormId((prev) => (prev == null ? prev : null));
+    if (embedded || urlFormId || (builderFormId == null && rendererFormId == null)) return;
+    setBuilderFormId(null);
+    setRendererFormId(null);
+    loadForms(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 주소가 바뀔 때만
   }, [embedded, urlFormId]);
 
   // 옛 해시(#양식·#기록)와 해시 없는 활동 딥링크를 활동 탭 주소로 맞춘다.

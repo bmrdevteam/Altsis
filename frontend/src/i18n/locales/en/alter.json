@@ -1355,7 +1355,7 @@
       "noScreen": "No screen info"
     },
     "result": {
-      "saved": "{{title}}: saved.",
+      "saved": "{{title}}: done.",
       "itemFailed": "{{title}}: couldn't save.",
       "failed": "Couldn't save.",
       "postEdited": "Updated the post “{{title}}”.",
@@ -1403,6 +1403,7 @@
       "reminderDeleted": "Deleted reminders can't be restored.",
       "boardDeleted": "Deleting a board also deletes its posts, activities, responses and activity deadline events, and can't be undone. The board chat room is closed.",
       "courseDeleted": "Deleted courses can't be restored.",
+      "courseBoardKept": "The course board stays; only its link to the course is removed.",
       "recordsPurged": "Permanent deletion can't be undone. Deleted student records can't be restored.",
       "startAfterSchool": "The start time is when {{label}} begins in the school timetable.",
       "startAfterRegular": "The start time is right after {{label}} (ends {{end}}) in the school timetable.",
@@ -1680,6 +1681,7 @@
       "openEvaluation": "Open evaluations for “{{name}}”",
       "openStudentRecord": "Open student record “{{name}}”",
       "openRecordItem": "Open record item “{{name}}”",
+      "openResponses": "View responses for “{{name}}”",
       "recordTab": "School admin “Records” tab",
       "goalsTab": "School admin “Goals” tab",
       "linksTab": "School admin “Links” tab",

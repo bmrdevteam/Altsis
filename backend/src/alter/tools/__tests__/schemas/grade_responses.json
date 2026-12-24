@@ -29,6 +29,10 @@
             "maxLength": 40,
             "description": "학생 이름"
           },
+          "response": {
+            "type": "string",
+            "maxLength": 30
+          },
           "question": {
             "description": "문항 번호. 비우면 comment가 종합 코멘트",
             "anyOf": [
