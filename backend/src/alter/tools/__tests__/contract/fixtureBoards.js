@@ -129,7 +129,7 @@ export const seedContractBoards = async () => {
         field("가장 좋았던 책", "radio", { options: ["어린 왕자", "모모"], required: true }),
         field("한 줄 감상", "text"),
       ],
-      settings: { allowResubmit: false, closeAt: new Date("2026-12-24T14:59:00.000Z") },
+      settings: { allowResubmit: false, closeAt: new Date("2099-12-24T14:59:00.000Z") }, // 마감이 있지만 아직 열린 설문 — 가까운 날짜를 적으면 그날이 지난 뒤 시험이 뒤집힌다(2026-12-24에 그랬다)
     }),
     form(FORMS.draft, "lit", teacher, { isDraft: true, fields: [field("작가는?", "radio", { options: ["생텍쥐페리", "엔데"] })] }),
     form(FORMS.app, "lit", teacher, { kind: "app", fields: [] }),
