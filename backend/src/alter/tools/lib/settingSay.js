@@ -14,7 +14,7 @@ const WORDS = Object.fromEntries(
     (name) => [SAYINGS[`say.word.${name}`], `say.word.${name}`]
   )
 );
-const HANGUL = /[가-힣]/;
+const HANGUL = /\p{Script=Hangul}/u; // 옮길 수 없는 값(한글이 든 값)인지만 본다 — 뜻을 가르는 판별이 아니다
 const CALENDAR_KEYS = ["schoolCalendar", "personalCalendar", "enrollments", "mentorings", "memos"];
 
 /** 값 하나의 종류: 낱말 열쇠(글자), 값이 낀 틀({ key, params }), 옮길 수 없으면 null. */
