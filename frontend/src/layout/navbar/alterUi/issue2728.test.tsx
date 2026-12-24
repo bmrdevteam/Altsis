@@ -243,7 +243,7 @@ describe("확인 카드 요약의 조각 목록(활동·응답·결재)", () => 
 
   it("영어 화면: 조각이 다 옮겨지면 영어로만(이름은 값 그대로), 옮기지 못한 조각이 있으면 원문을 펼쳐 볼 수 있다", async () => {
     await en();
-    expect(confirmSummary(copy, copySay)).toEqual({ text: "Copy “독서 퀴즈” on the “1학년 국어” board as “독서 퀴즈 (복사)”. Questions, grading and settings are kept; responses are not copied. The copy is created as private." });
+    expect(confirmSummary(copy, copySay)).toEqual({ text: "Copy “독서 퀴즈” on the “1학년 국어” board as “독서 퀴즈 (복사)”. Questions, grading and settings are kept; responses aren't copied. The copy is created as private." });
     expect(confirmSummary(approve, approveSay)).toEqual({ text: "Approve 3 approval requests: “현장체험 신청서” (담임) 홍길동01, 홍길동02 +1. The submitter is notified of the result." });
     const shown = confirmSummary("「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈.", edit);
     expect(shown).toEqual({ text: "Edit “활동” on the “보드” board:", original: "「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈." });

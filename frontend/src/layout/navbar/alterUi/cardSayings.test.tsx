@@ -59,7 +59,7 @@ describe("확인 카드의 종류와 값(영어 화면)", () => {
     const note = confirmNote("원문", { key: "say.note.skillLibraryLinked", params: { labelSay: "say.word.skill.syllabus_draft" } });
     expect(note.original).toBeUndefined();
     expect(note.text).toContain("the Course skill");
-    expect(confirmValue("독서(누적, 칸 1개)", { key: "say.value.recordItem", params: { name: "독서", dataSay: "say.word.recordData.array", n: 1 } })).toBe("독서 (multi-row, fields: 1)");
+    expect(confirmValue("독서(누적, 칸 1개)", { key: "say.value.recordItem", params: { name: "독서", dataSay: "say.word.recordData.array", n: 1 } })).toBe("독서 (cumulative, fields: 1)");
     expect(confirmLabel("김하늘 1번째 줄", { skillId: "save_student_records" }, undefined, { key: "say.label.studentRow", params: { name: "김하늘", n: 1 } })).toBe("김하늘, row 1");
   });
 });

@@ -27,7 +27,7 @@ describe("카드의 시스템 값과 채점 줄", () => {
     expect(both).toMatch(/Weekly on Mon, Wed, until Tue, Jun 30, 2099$/);
     expect(HANGUL.test(both)).toBe(false);
     expect(confirmValue("리마인더 30분 전", { key: "say.value.remind30", params: {} })).toBe("Reminder 30 minutes before");
-    expect(confirmValue("일정 시작 알림(시작 시각), 리마인더 1시간 전", { parts: [{ key: "say.value.alertStart", params: {} }, { key: "say.value.remind60", params: {} }] })).toBe("Alert at the start time Reminder 1 hour before");
+    expect(confirmValue("일정 시작 알림(시작 시각), 리마인더 1시간 전", { parts: [{ key: "say.value.alertStart", params: {} }, { key: "say.value.remind60", params: {} }] })).toBe("Notify at start (start time) Reminder 1 hour before");
     expect(confirmValue("리마인더 지우기", { key: "say.value.reminderDelete", params: {} })).toBe("Delete reminder");
     // 일부만 옮긴 값은 원문 그대로 둔다(값은 일부만 그리면 뜻이 달라진다)
     expect(confirmValue("매주 월, 메모", { parts: [repeat], more: true })).toBe("매주 월, 메모");
