@@ -1,6 +1,6 @@
 {
   "c": {
-    "noSeason": "You have no registered season.",
+    "noSeason": "No registered season.",
     "status": "Status",
     "confirmed": "Approved",
     "notConfirmed": "Not approved",
@@ -29,7 +29,7 @@
   },
   "meta": {
     "classTitle": "Course",
-    "classroom": "Room",
+    "classroom": "Classroom",
     "time": "Time",
     "point": "Credits",
     "limit": "Capacity",
@@ -42,14 +42,14 @@
     "enrolled": "Enrollment status",
     "created": "Courses I opened",
     "mentoring": "Courses I teach",
-    "badgeTitle": "{{n}} courses need attention (awaiting approval or in assessment)",
-    "badgeTitleOne": "{{n}} course needs attention (awaiting approval or in assessment)",
-    "badgeTitleMany": "{{n}} courses need attention (awaiting approval or in assessment)"
+    "badgeTitle": "{{n}} courses need attention (awaiting approval or in evaluation)",
+    "badgeTitleOne": "{{n}} course needs attention (awaiting approval or in evaluation)",
+    "badgeTitleMany": "{{n}} courses need attention (awaiting approval or in evaluation)"
   },
   "tab": {
     "syllabus": "Syllabus",
     "users": "Users",
-    "evaluation": "Assessment",
+    "evaluation": "Evaluation",
     "board": "Board"
   },
   "enroll": {
@@ -73,8 +73,8 @@
     "waitCount": "{{ahead}} ahead of you and {{behind}} behind you.",
     "waitNote": "Reconnecting will make your wait longer.",
     "canceled": "Canceled.",
-    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny assessments written will be deleted too.",
-    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny assessments written will be deleted too."
+    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny evaluations written will be deleted too.",
+    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny evaluations written will be deleted too."
   },
   "filter": {
     "all": "All {{n}}",
@@ -97,22 +97,22 @@
   },
   "enrolled": {
     "goMentoring": "You teach this course. Go to the teaching page?",
-    "noEval": "No assessments to show."
+    "noEval": "No evaluations to show."
   },
   "evalChip": {
     "none": "None",
     "waiting": "Waiting",
-    "inProgress": "Assessing",
+    "inProgress": "Evaluating",
     "done": "Done",
-    "title": "Assessment: {{label}}"
+    "title": "Evaluation: {{label}}"
   },
   "mentoring": {
     "draftFilled": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
     "draftFilledOne": "Alter's draft filled {{n}} cell. Nothing is saved yet. Check it, then press Save on the row.",
     "draftFilledMany": "Alter's draft filled {{n}} cells. Nothing is saved yet. Check them, then press Save on each row.",
     "draftNone": "There were no empty cells for Alter's draft. Cells already written were left as they are.",
-    "evalCsvFile": "{{title}}_assessment_form.csv",
-    "confirmDeleteWithEval": "Really delete it? Assessments will be deleted too.",
+    "evalCsvFile": "{{title}}_evaluation_form.csv",
+    "confirmDeleteWithEval": "Really delete it? Evaluations will be deleted too.",
     "boardSettings": "Board settings",
     "noMatch": "No students match."
   },
@@ -226,7 +226,7 @@
   "bulk": {
     "pickFirst": "Select students to invite.",
     "unknownError": "An unknown error occurred.",
-    "pickTitle": "Select students to invite",
+    "pickTitle": "Choose students to invite",
     "invite": "Invite",
     "role": "Role",
     "teacher": "Teacher",
@@ -242,13 +242,13 @@
     "csvImport": "Import CSV",
     "boardImport": "Import from activities",
     "searchPlaceholder": "Search name, ID, grade",
-    "searchAria": "Search students in assessment",
-    "columnsAria": "Assessment columns"
+    "searchAria": "Search students in evaluation",
+    "columnsAria": "Evaluation columns"
   },
   "imp": {
     "noMapping": "(Not mapped)",
     "pickForm": "Select a form.",
-    "noMapped": "No fields are mapped to assessment items.",
+    "noMapped": "No fields are mapped to evaluation items.",
     "done": "Import complete",
     "filled": "Filled: {{n}}",
     "kept": "Kept as is: {{n}}",
@@ -256,17 +256,17 @@
     "noValue": "No value: {{n}}",
     "unknownId": "Unknown ID: {{n}}",
     "unknownColumn": "Unknown column: {{n}}",
-    "boardTitle": "Import assessments from activities",
+    "boardTitle": "Import evaluations from activities",
     "importing": "Importing...",
     "fillEmpty": "Fill empty cells only",
-    "boardDesc": "Submitted values from the course board's activity form go only into <b>empty cells</b> of the assessment table. Assessments already entered do not change.",
+    "boardDesc": "Submitted values from the course board's activity form go only into <b>empty cells</b> of the evaluation table. Evaluations already entered do not change.",
     "loadingForms": "Loading forms…",
     "noForms": "There are no published forms to import from.",
     "formLabel": "Activity form",
-    "noEditable": "There are no assessment items teachers can edit.",
+    "noEditable": "No evaluation items can be edited by teachers.",
     "noFields": "This form has no fields that can be imported.",
     "formField": "Form field",
-    "evalItem": "Assessment item",
+    "evalItem": "Evaluation item",
     "previewLoading": "Calculating preview…",
     "willFill": "Cells to fill (estimate): {{n}}",
     "willKeep": "Kept as is (estimate): {{n}}",
@@ -276,8 +276,8 @@
     "noRows": "No valid rows. Check that the first row has an ID (or studentId) column.",
     "pickCsv": "Select a CSV file.",
     "nothingToFill": "There are no empty cells to fill.",
-    "csvTitle": "Import assessments from CSV",
-    "csvDesc": "Assessment values from the CSV go only into <b>empty cells</b>. Assessments already entered do not change. Students are matched by the ID column.",
+    "csvTitle": "Import evaluations from CSV",
+    "csvDesc": "Evaluation values from the CSV go only into <b>empty cells</b>. Evaluations already entered do not change. Students are matched by the ID column.",
     "chooseCsv": "Choose CSV file",
     "chosen": "Selected: {{name}}",
     "matched": "Matched students: {{n}}",
@@ -292,7 +292,7 @@
     "create": "Create course board"
   },
   "table": {
-    "fold": "Show less",
+    "fold": "Collapse",
     "more": "Show more",
     "searchOf": "Search {{name}}",
     "viewAll": "Show all",
@@ -315,7 +315,7 @@
     "title": "Cover image"
   },
   "view": {
-    "classroom": "Room: {{v}}",
+    "classroom": "Classroom: {{v}}",
     "time": "Time: {{v}}",
     "point": "Credits: {{v}}",
     "limit": "Capacity: {{v}}",
@@ -330,7 +330,7 @@
     "editTitle": "Edit syllabus",
     "load": "Load a syllabus",
     "author": "Author",
-    "pickRoomTime": "Choose room and time",
+    "pickRoomTime": "Choose classroom and time",
     "needSubject": "Enter the subject.",
     "needTitle": "Enter a title.",
     "needTeacher": "Select a teacher.",
@@ -340,16 +340,16 @@
     "create": "Create",
     "updated": "Updated.",
     "warnTitle": "When editing a syllabus that has students",
-    "warnSubject": "Changing the <b>subject</b> may change assessment information.",
+    "warnSubject": "Changing the <b>subject</b> may change evaluation information.",
     "warnTime": "The <b>time</b> cannot be changed.",
     "warnLimit": "<b>Capacity</b> cannot be set below the number of students."
   },
   "room": {
     "released": "Released because {{classroom}} is already in use then: {{times}}",
-    "pick": "Choose room"
+    "pick": "Choose classroom"
   },
   "mentorPopup": {
-    "title": "Select teachers"
+    "title": "Choose teachers"
   },
   "paste": {
     "title": "Choose a syllabus to copy",
@@ -364,7 +364,7 @@
     "me": "Me"
   },
   "updatedEval": {
-    "title": "Changed assessment items",
+    "title": "Changed evaluation items",
     "type": "Type",
     "before": "Before",
     "after": "After"

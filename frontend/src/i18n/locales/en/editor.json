@@ -238,16 +238,16 @@
     "tabFormat": "Format"
   },
   "word": {
-    "failed": "Couldn't create the file.",
+    "failed": "Could not create the file.",
     "title": "Download as a Word document (.docx)",
     "busy": "Creating…",
-    "unreachable": "Couldn't reach the server to create the file.",
+    "unreachable": "Could not reach the server to create the file.",
     "defaultName": "Document"
   },
   "yt": {
     "invalid": "Not a valid YouTube URL.",
     "title": "Insert YouTube",
-    "hint": "Enter a YouTube video URL. (Regular videos and Shorts are supported)"
+    "hint": "Enter a YouTube video URL. (Videos and Shorts)"
   },
   "canvas": {
     "embedPreview": "HTML embed preview",
@@ -469,7 +469,7 @@
     "savingShort": "Saving",
     "sidebarClose": "Close sidebar",
     "sidebarOpen": "Open sidebar",
-    "titleRequired": "The title can't be empty.",
+    "titleRequired": "The title cannot be empty.",
     "titleAria": "Form title",
     "untitled": "Untitled",
     "rename": "Rename",
@@ -482,10 +482,10 @@
     "imageMax": "🖼 Attach images (up to {{max}})",
     "fileMax": "📎 Attach files (up to {{max}})",
     "maxFiles": "You can attach up to {{max}} files.",
-    "tooBig": "{{name}}: the file must be 20MB or smaller.",
+    "tooBig": "{{name}}: files must be 20MB or smaller.",
     "onlyImage": "{{name}}: only image files (PNG, JPG, WEBP, GIF) can be attached.",
     "enlarge": "Enlarge {{name}}",
-    "loadFailed": "Couldn't load",
+    "loadFailed": "Could not load",
     "loading": "Loading…",
     "deleteOf": "Delete {{name}}",
     "attachImage": "Attach image",

@@ -7,10 +7,10 @@ export const SCHOOL_SAYINGS = {
   // 학기 관리: 양식 지정·평가 항목·강의실·교과목
   "say.summary.seasonForm.timetable": { ko: "{{season}} 시간표 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}}).", en: "Set the timetable form of {{season}} to “{{title}}” (now: {{was}})." },
   "say.summary.seasonForm.syllabus": { ko: "{{season}} 강의계획서 양식을 「{{title}}」(으)로 지정합니다(지금 {{was}}).", en: "Set the syllabus form of {{season}} to “{{title}}” (now: {{was}})." },
-  "say.note.seasonFormLocked": { ko: "이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.", en: "If this season already has entered content, the server does not change it." },
+  "say.note.seasonFormLocked": { ko: "이 학기에 이미 입력된 내용이 있으면 서버가 바꾸지 않습니다.", en: "If this season already has entered content, the server doesn't change it." },
   "say.summary.seasonEvalItems": { ko: "{{season}} 평가 항목을 바꿉니다.", en: "Change the evaluation items of {{season}}." },
   "say.note.evalItemsAfter": { ko: "바꾼 뒤 항목 {{n}}개: {{list}}.", en: "Items after the change ({{n}}): {{list}}." },
-  "say.note.evalItemsLock": { ko: "평가 입력이 시작되면 다시 바꿀 수 없습니다.", en: "Once evaluation entry starts, they cannot be changed again." },
+  "say.note.evalItemsLock": { ko: "평가 입력이 시작되면 다시 바꿀 수 없습니다.", en: "Once evaluation entry starts, they can't be changed again." },
   "say.summary.seasonListAdd.classroom": { ko: "{{season}} 강의실에 {{n}}개({{list}})를 더합니다.", en: "Add classrooms to {{season}} ({{n}}): {{list}}." },
   "say.summary.seasonListAdd.subject": { ko: "{{season}} 교과목에 {{n}}개({{list}})를 더합니다.", en: "Add subjects to {{season}} ({{n}}): {{list}}." },
   "say.note.alreadyThereSkipped": { ko: "이미 있는 {{n}}개는 건너뜁니다.", en: "Already there, so skipped: {{n}}." },
@@ -47,5 +47,5 @@ export const SCHOOL_SAYINGS = {
   "say.note.aiExceptionSkipped": { ko: "{{names}}은(는) 그대로입니다.", en: "Unchanged: {{names}}." },
   "say.value.libraryPromote": { ko: "교사 공유 → 학교 공식", en: "Teacher-shared → Official school item" },
   "say.word.libKind.instruction": { ko: "지침", en: "Guideline" },
-  "say.word.libKind.learning": { ko: "학습정보", en: "Learning material" },
+  "say.word.libKind.learning": { ko: "학습정보", en: "Reference" },
 };
