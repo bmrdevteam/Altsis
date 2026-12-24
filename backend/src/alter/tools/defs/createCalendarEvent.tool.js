@@ -12,7 +12,7 @@ import { clashNote } from "../lib/timeClash.js";
 import { schoolTimeFill } from "../lib/afterSchool.js";
 import { lengthWords, saidEndTime } from "../../core/endWords.js";
 import { logger } from "../../../log/logger.js";
-import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulParts, TIME_RE } from "../lib/wallTime.js";
+import { allDayDate, DATE_RE, MEMO_MAX, memoNote, seoulDateTime, seoulParts, TIME_RE, zoneOpt } from "../lib/wallTime.js";
 import { eventLabel } from "../lib/personalEventPlan.js";
 import { planRepeat, repeatInput, repeatLabel, weekendDaysOf } from "../lib/eventRepeat.js";
 import { controllerUser, isGenericCalendarName, loadAssignableCalendars, pickCalendar, schoolIdOf } from "../lib/eventAccess.js";
@@ -66,7 +66,7 @@ export const keepSchoolEventAsked = (input, userMessage) => {
   return rest;
 };
 
-export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, remindBefore, schoolEvent }) => {
+export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, remindBefore, schoolEvent }, at) => {
   if (endDate && endDate < date) return { error: "INVALID_INPUT", summary: "마지막 날이 첫날보다 이릅니다." };
   const lastDate = endDate || date;
   if (repeat && lastDate !== date) {
@@ -82,23 +82,23 @@ export const plan = ({ title, date, endDate, startTime, endTime, memo, repeat, r
     if (!start || !end) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     isAllDay = true;
   } else {
-    start = seoulDateTime(date, startTime);
+    start = seoulDateTime(date, startTime, at);
     if (!start) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     // 끝 시각이 없으면 하루 일정은 한 시간, 여러 날 일정은 마지막 날 같은 시각까지.
-    end = endTime || lastDate !== date ? seoulDateTime(lastDate, endTime || startTime) : new Date(start.getTime() + 60 * 60 * 1000);
+    end = endTime || lastDate !== date ? seoulDateTime(lastDate, endTime || startTime, at) : new Date(start.getTime() + 60 * 60 * 1000);
     if (!end) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
     if (end <= start) return { error: "INVALID_INPUT", summary: "끝 시각이 시작 시각보다 늦어야 합니다." };
   }
   let recurrence = null;
   if (repeat) {
-    const rule = planRepeat(repeat, date);
+    const rule = planRepeat(repeat, date, "", at);
     if (rule.error) return rule;
     recurrence = rule.recurrence;
   }
   const alert = planAlert(remindBefore, isAllDay);
   if (alert?.error) return alert;
-  const label = eventLabel({ start, end, isAllDay });
-  const repeatText = recurrence ? repeatLabel(recurrence, start) : "";
+  const label = eventLabel({ start, end, isAllDay }, at);
+  const repeatText = recurrence ? repeatLabel(recurrence, start, at) : "";
   return {
     title,
     start,
@@ -128,7 +128,7 @@ const guessedEnd = (ctx, next, after, data) => {
   if (next.isAllDay || data?.endDate || after?.endTime || saidEndTime(ctx?.userMessage)) return "";
   const minutes = Math.round((next.end.getTime() - next.start.getTime()) / 60000);
   if (minutes <= 0) return "";
-  return `카드에 든 「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${seoulParts(next.end).time}까지)입니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`; // 「잡았습니다」라 적으면 답이 카드 전에 끝난 일처럼 옮겼다(daybrief r12)
+  return `카드에 든 「${next.title}」 끝 시각은 사용자가 말하지 않아 ${lengthWords(minutes)}(${seoulParts(next.end, ctx).time}까지)입니다. 답에서 이 길이를 말하고, 다르면 끝 시각을 알려 달라고 하세요.`; // 「잡았습니다」라 적으면 답이 카드 전에 끝난 일처럼 옮겼다(daybrief r12)
 };
 
 const sameTitle = (a, b) => String(a || "").replace(/\s+/g, " ").trim() === String(b || "").replace(/\s+/g, " ").trim();
@@ -140,7 +140,7 @@ const hasSameEvent = async (ctx, next) => {
   if (!ctx?.academyId || !ctx?.user?._id) return false;
   try {
     const load = ctx.listPersonalEvents || listPersonalCalendarEvents;
-    const events = await load(ctx.academyId, ctx.user._id, next.start, next.end);
+    const events = await load(ctx.academyId, ctx.user._id, next.start, next.end, zoneOpt(ctx));
     return (events || []).some(
       (event) =>
         sameTitle(event.title, next.title) &&
@@ -183,7 +183,7 @@ const fillRepeat = async (ctx, data) => {
       logger.error(`alter create_calendar_event season end: ${err.message}`);
     }
   }
-  const rule = planRepeat(data.repeat, data.date, seasonEnd);
+  const rule = planRepeat(data.repeat, data.date, seasonEnd, ctx);
   if (rule.error) return rule;
   const repeat = { ...data.repeat, ...(rule.until ? { until: rule.until } : {}) };
   const notes = [];
@@ -223,7 +223,7 @@ const createCalendarEvent = defineTool({
   include: (deps) => wantsBoardWork(deps, "schedule"),
   async propose(ctx, input) {
     let data = keepSchoolEventAsked(input, ctx.userMessage ?? ctx.message);
-    const first = plan(data);
+    const first = plan(data, ctx);
     if (first.error) return first;
     if (data.schoolEvent && !canWriteSchoolCalendar(ctx.user, schoolIdOf(ctx))) {
       return { error: "FORBIDDEN", summary: "학교 일정은 학교 관리자만 넣을 수 있습니다. 개인 일정으로 넣을지 사용자에게 물으세요." };
@@ -242,7 +242,7 @@ const createCalendarEvent = defineTool({
     data = repeated.data;
     const calendar = await resolveCalendar(ctx, data);
     if (calendar?.error) return calendar;
-    const next = plan(data);
+    const next = plan(data, ctx);
     if (next.error) return next;
     const school = next.scope === "school";
     // 학교 일정은 내 개인 일정과 겹쳐 같은 것이 아니므로 같은 이름 확인은 개인 일정만 본다.
@@ -270,13 +270,13 @@ const createCalendarEvent = defineTool({
     // 요청에 없던 학교 일정을 뺐을 때도 그렇다. 빼지 않으면 카드는 「개인 일정」인데 모델 입력대로 학교 일정에 저장됐다(#866 재검증).
     const changed = Boolean(after || data.repeat || input.schoolEvent !== data.schoolEvent);
     // 주말 확인은 카드 글이 아니라 저장할 회차로 한다(반복 끝 날짜는 회차가 아니다).
-    const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence });
+    const weekendDays = weekendDaysOf({ start: next.start, end: next.end, recurrence: next.recurrence }, ctx);
     // 저장 뒤 차지할 시간(반복 일정은 첫 회차). 함께 담은 카드에서 항목끼리 겹치는지 본다(#763).
     const span = { start: next.start, end: next.end, isAllDay: next.isAllDay === true, title: next.title };
     return { summary, card, weekendDays, span, ...(changed ? { input: data } : {}), ...(notes ? { followUp: notes } : {}) };
   },
   async commit(ctx, data) {
-    const next = plan(data);
+    const next = plan(data, ctx);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
     const schoolId = schoolIdOf(ctx);
     if (!schoolId) throw new AlterError("NOT_FOUND", 404, "학교를 찾을 수 없어 일정을 만들지 못했습니다.");
@@ -314,7 +314,7 @@ const createCalendarEvent = defineTool({
   async verify(ctx, data, done) {
     const event = await readCalendarEvent(ctx.academyId, done?.saved?.id);
     if (!event) return { ok: false, note: "만든 일정이 캘린더에 없습니다." };
-    const next = plan(data);
+    const next = plan(data, ctx);
     if (next.error) return null;
     if (event.title !== next.title) return { ok: false, note: "저장된 일정 제목이 요청과 다릅니다." };
     if (!sameInstant(event.start, next.start)) return { ok: false, note: "저장된 일정 시각이 요청과 다릅니다." };

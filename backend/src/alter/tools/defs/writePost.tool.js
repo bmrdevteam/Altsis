@@ -22,6 +22,7 @@ import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
 import { openTitle, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
+import { wallParts } from "../lib/wallTime.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -74,12 +75,11 @@ const chooseBoard = async (ctx, name, opts) => {
 // 같은 제목 내 글 찾기(#720)는 내 글만 본다.
 const loadMyPosts = async (ctx, board) => (await loadEditablePosts(ctx, board)).filter((post) => isMyPost(ctx, post));
 
-const monthDay = (value) => {
+const monthDay = (value, at) => {
   const time = value ? new Date(value) : null;
   if (!time || Number.isNaN(time.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric" }).formatToParts(time);
-  const pick = (type) => parts.find((part) => part.type === type)?.value || "";
-  return `${pick("month")}월 ${pick("day")}일`;
+  const day = wallParts(time, at).date;
+  return `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`;
 };
 
 /** 같은 보드에 같은 제목의 내 글이 있으면 카드에 밝힌다(#720: 같은 글이 하나 더 생김). 새로 쓸지 고칠지는 사용자가 정한다. */
@@ -95,7 +95,7 @@ const sameTitlePost = async (ctx, board, data) => {
   if (!twin) return { card: "" };
   const state = twin.isDraft ? "비공개 초안" : "공개된 글";
   const body = squash(twin.content) === squash(data.content) ? "본문도 같습니다" : "본문은 다릅니다";
-  const when = monthDay(twin.updatedAt);
+  const when = monthDay(twin.updatedAt, ctx);
   const open = idText(twin) === String(ctx.pageContext?.postId || "") ? " 지금 연 글입니다." : "";
   return {
     card: ` 이 보드에 같은 제목으로 쓴 내 글이 이미 있습니다(${state}, ${when ? `마지막 수정 ${when}, ` : ""}${body}).${open} 누르면 같은 제목의 글이 하나 더 생깁니다.`,

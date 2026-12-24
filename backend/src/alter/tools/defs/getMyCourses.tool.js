@@ -215,10 +215,10 @@ const RELATIVE_DAYS = { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 };
  * 요청에 나온 "화요일 5교시", "목 3교시", "내일 5교시" 같은 칸. 같은 칸은 한 번만.
  * 오늘·내일·모레·글피는 now(한국 시각)로 요일을 푼다.
  */
-export const askedSlots = (text = "", now = new Date()) => {
+export const askedSlots = (text = "", now = new Date(), zone = undefined) => {
   const out = [];
   const seen = new Set();
-  const today = kstToday(now);
+  const today = kstToday(now, zone);
   const anchored = String(text || "").replace(
     RELATIVE_DAY_RE,
     (word) => `${koWeekday(today + RELATIVE_DAYS[word] * 24 * 60 * 60 * 1000)}요일`
@@ -344,7 +344,7 @@ export const blockMoveFacts = (slots = [], taught = [], dayEvents = new Map(), w
  */
 export const myCoursesResult = (
   courses = [],
-  { userMessage = "", dayEvents = new Map(), weekDays = [], remaining = "", now = new Date() } = {}
+  { userMessage = "", dayEvents = new Map(), weekDays = [], remaining = "", now = new Date(), zone = undefined } = {}
 ) => {
   const all = orderCourses(courses || []);
   const items = all.filter((c) => c?.teaches !== false).map(({ teaches, teachers, ...rest }) => rest);
@@ -401,7 +401,7 @@ export const myCoursesResult = (
         : `같은 요일·교시에 걸친 수업 없음(코드로 맞춤, 전체 ${all.length}개 기준).`
     );
   }
-  const asked = askedSlots(userMessage, now);
+  const asked = askedSlots(userMessage, now, zone);
   const slots = slotFacts(
     asked,
     all.filter((c) => c?.teaches !== false),
@@ -497,7 +497,7 @@ export default defineTool({
       const userMessage = ctx.userMessage ?? ctx.message ?? "";
       const now = ctx.now ? new Date(ctx.now) : new Date();
       // 교시를 묻는 요청에만 그 날짜들의 학교 행사를 읽는다.
-      const dayEvents = askedSlots(userMessage, now).length
+      const dayEvents = askedSlots(userMessage, now, ctx.timeZone).length
         ? await loadDayEventsByWeekday(ctx, userMessage, now)
         : new Map();
       // 요청한 날에 행사가 있을 때만 그 주의 다른 날을 더 읽는다.
@@ -518,7 +518,7 @@ export default defineTool({
         now,
         season
       );
-      const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now });
+      const result = myCoursesResult(withPlans, { userMessage, dayEvents, weekDays, remaining, now, zone: ctx.timeZone });
       const reach = withPlans.length ? "" : ` 이 계정${ctx.user?.userName ? `(${ctx.user.userName})` : ""}이 교사·개설자인 이번 학기 수업은 0개입니다. 내 수업을 물었으면 없다고 답하세요.${manager ? ' 학교 전체 수업은 사용자가 학교 전체를 물을 때만 scope "school"로 보고, 그 수업을 내 수업이라 부르지 마세요.' : ""}`;
       const named = await withNamedSchoolCourses({ result, mine: withPlans, userMessage, loadSchool });
       return reach ? { ...named, summary: `${named.summary}${reach}` } : named;

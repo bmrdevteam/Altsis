@@ -35,11 +35,11 @@ export const batchOverlaps = (items = []) =>
   });
 
 /** 겹치는 항목을 적는 한 문장. 없으면 "". */
-export const batchClashLine = (spans = []) => {
+export const batchClashLine = (spans = [], at = undefined) => {
   if (!spans.length) return "";
   const shown = spans.slice(0, SHOWN).map((span) => {
     const title = String(span.title || "일정").slice(0, 40);
-    return `「${title}」(${seoulParts(new Date(span.start)).time}~${seoulParts(new Date(span.end)).time})`;
+    return `「${title}」(${seoulParts(new Date(span.start), at).time}~${seoulParts(new Date(span.end), at).time})`;
   });
   const rest = spans.length > SHOWN ? ` 외 ${spans.length - SHOWN}건` : "";
   const text = ` 이 카드에 함께 담긴 일정과 시간이 겹칩니다: ${shown.join(", ")}${rest}.`;
@@ -59,10 +59,10 @@ const rewrite = (text, line, { trim = false } = {}) => {
  * 카드에 보일 항목. 겹치는 항목이 있으면 "겹치는 다른 일정은 없습니다"를 빼고 겹침 문장을 붙인다.
  * 원래 항목은 바꾸지 않는다(다음 쓰기를 합칠 때 다시 계산한다).
  */
-export const withBatchClashes = (items = []) => {
+export const withBatchClashes = (items = [], at = undefined) => {
   const overlaps = batchOverlaps(items);
   return items.map((item, i) => {
-    const line = batchClashLine(overlaps[i]);
+    const line = batchClashLine(overlaps[i], at);
     if (!line) return item;
     return {
       ...item,

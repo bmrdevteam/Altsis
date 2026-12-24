@@ -22,6 +22,7 @@ const promptVerdict = async (ctx, tool, args) => {
   if (!readsAsWrite(args.prompt)) return "reads";
   return (await judgeSays(ctx, tool, args, "routine")) ? "judged" : "writes";
 };
+import { zoneOf } from "../../core/time.js";
 
 const filters = z.object({
   boardIds: z.array(z.string()).optional(),
@@ -122,7 +123,7 @@ const manageSchedule = defineTool({
         trigger: rawArgs.trigger,
         event: rawArgs.event,
         schedule: rawArgs.schedule,
-      }, undefined, { judgedReadOnly: verdict === "judged" });
+      }, new Date(), zoneOf(ctx), { judgedReadOnly: verdict === "judged" }); // 시간대를 적지 않은 새 루틴은 학교 시간대
       return {
         summary: "예약 제안입니다. 저장은 사용자가 합니다.",
         display: "예약 제안",

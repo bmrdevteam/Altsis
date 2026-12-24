@@ -6,8 +6,8 @@
  * 나중에 읽히는 문서라 읽는 날에 따라 뜻이 바뀐다. 뜻이 흔들리는 "next Friday"(이번 주냐 다음 주냐)는 건드리지 않는다.
  * 한 주는 월요일에 시작하고, 날짜는 한국 시간으로 센다.
  */
+import { kstToday } from "./koDates.js";
 
-const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const MONTHS = [
@@ -25,10 +25,6 @@ const MONTHS = [
   "December",
 ];
 
-const kstToday = (now) => {
-  const d = new Date(now.getTime() + KST_MS);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-};
 const mondayOf = (today) => today - ((new Date(today).getUTCDay() + 6) % 7) * DAY_MS;
 const enDay = (t) => `${MONTHS[new Date(t).getUTCMonth()]} ${new Date(t).getUTCDate()}`;
 
@@ -43,10 +39,10 @@ const DAY_GROUP = `(${DAYS.join("|")})`;
  * @param {{ now?: Date, dayWords?: boolean }} [options] dayWords면 "today·tomorrow"도 붙인다.
  * @returns {{ text: string, added: number }}
  */
-export const anchorEnglishRelativeDates = (text, { now = new Date(), dayWords = false } = {}) => {
+export const anchorEnglishRelativeDates = (text, { now = new Date(), zone = undefined, dayWords = false } = {}) => {
   let out = String(text || "");
   if (!/[A-Za-z]/.test(out)) return { text: out, added: 0 };
-  const today = kstToday(now);
+  const today = kstToday(now, zone);
   const monday = mondayOf(today);
   const seen = new Set();
   let added = 0;

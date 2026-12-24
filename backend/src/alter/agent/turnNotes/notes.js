@@ -94,7 +94,7 @@ export const TURN_NOTES = [
   { id: "season-period", when: "학기 날짜를 물음", text: (t) => seasonPeriodNote(t.message, t.ctx.season) },
   // 학교 이름·학교 ID를 물으면 학교 설정 값(#913).
   { id: "school-info", when: "학교 이름·ID를 물음", text: (t) => schoolInfoNote(t.message, t.ctx.school) },
-  { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now) },
+  { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now, t.timeZone) },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },

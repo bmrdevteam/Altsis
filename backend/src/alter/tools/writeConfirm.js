@@ -130,7 +130,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const external = await untrustedWriteRefusal(tool, ctx, parsed.data);
   if (external) return external;
   // 카드 날짜가 주말이면 그 사실을 카드와 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
-  const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now });
+  const plan = withWeekendFact(await tool.propose(ctx, parsed.data), { message: ctx?.userMessage, now: ctx?.now, zone: ctx?.timeZone });
   noteSame(ctx, plan);
   // 고칠 곳을 고르려고 먼저 보는 읽기(예: 활동 문항 목록). 카드도 오류도 아니다. offer는 사용자의 목표로 가는 다음 할 일이다. 실행 고리가 답에서 빠졌는지 본다(alterAgentProtocol).
   const offer = plan?.offer?.tool && plan?.offer?.text ? { offer: plan.offer } : {};
@@ -225,7 +225,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   if (replaced < 0) coverByCard(ctx, item); // 앞 쓰기가 남은 일로 적은 이 일은 이제 카드가 한다(#1916). 겹친 일정은 각 항목에 적는다(#763).
-  const shown = withBatchClashes(items);
+  const shown = withBatchClashes(items, ctx);
   const summary = batchSummary(shown);
   if (summary.length > batchLimit(items.length)) {
     return {
@@ -255,7 +255,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
 };
 
 /** 쓰기 하나를 실행한다. 역할·플래그 판정과 입력 검증을 도구마다 다시 본다. */
-const commitOne = async ({ academyId, user, seasonId, access, toolName, input, pin, request = "" }) => {
+const commitOne = async ({ academyId, user, seasonId, access, timeZone, toolName, input, pin, request = "" }) => {
   const tool = writeTools.get(toolName);
   if (!tool) return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
   // 목록을 만들 때와 같은 역할·플래그 판정을 실행 직전에 다시 본다.
@@ -287,7 +287,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     seasonId,
     school: access?.school || null,
     schoolId: String(access.school._id),
-    mode: "chat",
+    mode: "chat", timeZone,
   };
   try {
     const done = await tool.commit(ctx, parsed.data, { pin });
@@ -329,9 +329,9 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
     return { ok: false, code: "NOT_FOUND", message: "실행할 작업을 찾을 수 없습니다." };
   }
   const seasonId = record.payload?.seasonId || "";
-  const { access, failed } = await resolveCommitAccess({ academyId, user, seasonId }, deps);
+  const { access, failed, timeZone } = await resolveCommitAccess({ academyId, user, seasonId }, deps);
   if (failed) return failed;
-  const base = { academyId, user, seasonId, access };
+  const base = { academyId, user, seasonId, access, timeZone };
   if (!items) {
     return commitOne({ ...base, request: record.request, toolName: record.skillId, input: record.payload?.input, pin: record.payload?.pin });
   }

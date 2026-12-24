@@ -9,7 +9,7 @@
 import { logger } from "../../../log/logger.js";
 import { listPersonalCalendarEvents } from "./personalCalendar.js";
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulDateTime, seoulParts, seoulStamp } from "./wallTime.js";
+import { seoulDateTime, seoulParts, seoulStamp, zoneOpt } from "./wallTime.js";
 import { eventPhrase } from "./dateEvents.js";
 import { quoteWith } from "../../core/particle.js";
 import { say, sayAs, sayJoin } from "../../core/say.js";
@@ -41,11 +41,11 @@ export const overlapping = (events = [], { start, end, excludeId = "" } = {}) =>
 };
 
 /** 카드에 붙일 한 문장. 겹치는 일이 없으면 "". */
-export const clashLine = (events = []) => {
+export const clashLine = (events = [], at = undefined) => {
   if (!events.length) return "";
   const shown = events
     .slice(0, SHOWN)
-    .map((event) => `「${String(event.title || "일정").slice(0, 40)}」(${seoulParts(event.start).time}~${seoulParts(event.end).time})`)
+    .map((event) => `「${String(event.title || "일정").slice(0, 40)}」(${seoulParts(event.start, at).time}~${seoulParts(event.end, at).time})`)
     .join(", ");
   const rest = events.length > SHOWN ? ` 외 ${events.length - SHOWN}건` : "";
   // 글은 그대로, 종류와 값(목록·남은 수)은 옆에(core/say.js) — 다른 언어 화면이 겹침을 그 언어로 알린다.
@@ -71,9 +71,9 @@ export const similarLine = (events = [], title = "") => {
   return sayAs(text, "say.note.similar", { title: String(like.title).slice(0, 40) }).text;
 };
 
-const dayOf = (e) => ({
-  from: (seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
-  to: (seoulStamp(e?.end, e?.isAllDay === true) || seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10),
+const dayOf = (e, at) => ({
+  from: (seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
+  to: (seoulStamp(e?.end, e?.isAllDay === true, at) || seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10),
 });
 
 /**
@@ -84,7 +84,7 @@ const dayOf = (e) => ({
  * @param {string} day "YYYY-MM-DD"
  * @param {object[]} shown 이미 겹침 문장에 나온 일정(되풀이하지 않는다)
  */
-export const dayEventsLine = (events = [], day = "", shown = []) => {
+export const dayEventsLine = (events = [], day = "", shown = [], at = undefined) => {
   if (!day) return "";
   const skip = new Set(shown);
   const phrases = [
@@ -92,10 +92,10 @@ export const dayEventsLine = (events = [], day = "", shown = []) => {
       (events || [])
         .filter((e) => e && !skip.has(e) && (!e.recurrence?.type || e.recurrence.type === "none"))
         .filter((e) => {
-          const { from, to } = dayOf(e);
+          const { from, to } = dayOf(e, at);
           return from && from <= day && to >= day && (e.isAllDay === true || from !== to);
         })
-        .map((e) => eventPhrase(e).slice(0, 40))
+        .map((e) => eventPhrase(e, at).slice(0, 40))
         .filter(Boolean)
     ),
   ].slice(0, 2);
@@ -110,7 +110,7 @@ export const dayEventsLine = (events = [], day = "", shown = []) => {
  */
 const seasonOf = (ctx) => {
   const seasonId = String(ctx.seasonId || ctx.season?._id || "");
-  return seasonId ? { seasonId } : {};
+  return { ...(seasonId ? { seasonId } : {}), ...zoneOpt(ctx) };
 };
 
 export const clashNote = async (ctx = {}, { start, end, isAllDay = false, excludeId = "", title = "" } = {}) => {
@@ -120,18 +120,18 @@ export const clashNote = async (ctx = {}, { start, end, isAllDay = false, exclud
     const school = ctx.listSchoolEvents || listSchoolCalendarEvents;
     const schoolId = ctx.schoolId || ctx.school?._id;
     // 종일 일정의 start는 그날 UTC 자정이다. 시각 일정은 한국 날짜로 읽는다.
-    const day = isAllDay ? new Date(start).toISOString().slice(0, 10) : seoulParts(start).date;
-    const dayStart = seoulDateTime(day, "00:00") || start;
-    const dayEnd = new Date((seoulDateTime(day, "23:59") || end).getTime() + 59999);
+    const day = isAllDay ? new Date(start).toISOString().slice(0, 10) : seoulParts(start, ctx).date;
+    const dayStart = seoulDateTime(day, "00:00", ctx) || start;
+    const dayEnd = new Date((seoulDateTime(day, "23:59", ctx) || end).getTime() + 59999);
     const [mine, shared] = await Promise.all([
       // 수업 시간표의 수업도 겹침에 든다(캘린더에 복사되지 않았어도, tools/lib/myClasses.js).
       isAllDay ? [] : personal(ctx.academyId, ctx.user._id, start, end, seasonOf(ctx)),
-      schoolId ? school(ctx.academyId, schoolId, dayStart, dayEnd) : [],
+      schoolId ? school(ctx.academyId, schoolId, dayStart, dayEnd, zoneOpt(ctx)) : [],
     ]);
-    if (isAllDay) return dayEventsLine(shared, day);
+    if (isAllDay) return dayEventsLine(shared, day, [], ctx);
     const hits = overlapping([...(mine || []), ...(shared || [])], { start, end, excludeId });
     // 다 읽었는데 겹치는 일이 없으면 그렇다고 적는다. 본 것과 안 본 것이 카드에서 구분되게(2026-12-11 6번 재측정).
-    return sayJoin([clashLine(hits) || NO_CLASH, similarLine(hits, title), dayEventsLine(shared, day, hits)]);
+    return sayJoin([clashLine(hits, ctx) || NO_CLASH, similarLine(hits, title), dayEventsLine(shared, day, hits, ctx)]);
   } catch (err) {
     logger.error(`alter time clash: ${err.message}`);
     return "";

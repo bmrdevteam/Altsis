@@ -24,7 +24,7 @@ import { particle } from "../../core/particle.js";
 import { studentOf } from "../lib/sharedAppointment.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
-import { DATE_RE, seoulDateTime, seoulParts, seoulStamp } from "../lib/wallTime.js";
+import { DATE_RE, seoulDateTime, seoulParts, seoulStamp, zoneOpt } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
 import { dayLinks, dueSoon, EXAM_RE, examClasses, freeDues, isExamEvent, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
@@ -68,11 +68,11 @@ const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
 const MEETING_RE = /상담|면담/;
 const UNREAD_LABEL = { reminders: "리마인더", chats: "메시지", notices: "알림", closing: "활동 마감" };
 
-const project = (kind) => (event) => ({
+const project = (kind, at) => (event) => ({
   kind: kind === "school" ? "school" : CLASS_SOURCES.has(event?.sourceType) ? "class" : "personal",
   title: clip(event?.title, 80),
-  start: seoulStamp(event?.start, event?.isAllDay === true),
-  end: seoulStamp(event?.end, event?.isAllDay === true),
+  start: seoulStamp(event?.start, event?.isAllDay === true, at),
+  end: seoulStamp(event?.end, event?.isAllDay === true, at),
   allDay: event?.isAllDay === true,
   sortKey: new Date(event?.start).getTime(),
 });
@@ -116,7 +116,7 @@ const getMyDay = defineTool({
     if (!ctx.academyId || !ctx.user?._id || !ctx.school) {
       return { summary: "사용자 정보가 없습니다.", error: "사용자 정보가 없습니다." };
     }
-    const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date()).date;
+    const today = seoulParts(ctx.now ? new Date(ctx.now) : new Date(), ctx).date;
     const message = ctx.userMessage ?? ctx.message ?? "";
     const { from, days, said } = viewSpan(rawArgs, today, message);
     const calendarStart = rawArgs.shifted || said ? "" : calendarWeekShift({ from, days, today, message });
@@ -146,8 +146,8 @@ const getMyDay = defineTool({
     }
     const to = addDays(from, days - 1);
     const until = addDays(to, AHEAD_DAYS);
-    const rangeStart = seoulDateTime(from, "00:00");
-    const rangeEnd = new Date(seoulDateTime(until, "00:00").getTime() + DAY_MS - 1);
+    const rangeStart = seoulDateTime(from, "00:00", ctx);
+    const rangeEnd = new Date(seoulDateTime(until, "00:00", ctx).getTime() + DAY_MS - 1);
     const seasonId = String(ctx.seasonId || ctx.season?._id || "");
     const loadPersonal = ctx.listPersonalEvents || listPersonalCalendarEvents;
     const loadSchool = ctx.listSchoolEvents || listSchoolCalendarEvents;
@@ -156,13 +156,13 @@ const getMyDay = defineTool({
     const loadEvals = ctx.loadCourseEvaluations || loadCourseEvaluations;
     try {
       const [personal, school, schoolTodos, courseTodos] = await Promise.all([
-        loadPersonal(ctx.academyId, ctx.user._id, rangeStart, rangeEnd, seasonId ? { seasonId } : {}),
-        loadSchool(ctx.academyId, ctx.school._id, rangeStart, rangeEnd),
+        loadPersonal(ctx.academyId, ctx.user._id, rangeStart, rangeEnd, { ...(seasonId ? { seasonId } : {}), ...zoneOpt(ctx) }),
+        loadSchool(ctx.academyId, ctx.school._id, rangeStart, rangeEnd, zoneOpt(ctx)),
         loadSchoolTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
         loadCourseTodos(ctx.academyId, ctx.school, ctx.user, seasonId || null),
       ]);
       const events = dedupe(
-        [...(personal || []).map(project("personal")), ...(school || []).map(project("school"))].sort(
+        [...(personal || []).map(project("personal", ctx)), ...(school || []).map(project("school", ctx))].sort(
           (a, b) => (a.sortKey || 0) - (b.sortKey || 0)
         )
       ).map(({ sortKey, ...rest }) => rest);
@@ -182,7 +182,7 @@ const getMyDay = defineTool({
 
       const orderedBoard = orderSchoolTodos(schoolTodos?.items || []);
       const courseItems = partitionCourseTodos(courseTodos?.items || []).todos.map(projectCourseTodo);
-      const lines = todoLines(orderedBoard, courseItems, ctx.now ? new Date(ctx.now) : new Date());
+      const lines = todoLines(orderedBoard, courseItems, ctx.now ? new Date(ctx.now) : new Date(), ctx);
       const mine = lines.length ? lines.map((line, i) => `${i + 1}. ${line}`).join("\n") : "선생님이 할 일 없음";
       const mineCount = lines.length;
       const waiting = waitingLine(orderedBoard, courseItems);
@@ -201,7 +201,7 @@ const getMyDay = defineTool({
         gapLines = evaluationGapLines(found?.courses || []);
         notStarted = notStartedLabels(found?.courses || []);
       }
-      const dueLines = dueSoon(schoolTodos?.items || [], from, until);
+      const dueLines = dueSoon(schoolTodos?.items || [], from, until, ctx);
       const aheadLines = ahead.slice(0, AHEAD_LIMIT).map((item) => `${spanLabel(item)} ${item.title}${item.kind === "school" ? "(학교)" : ""}`);
       // 상담 제목에 학생 이름이 있으면 그 학생의 내 수업 평가 빈칸을 읽어 '상담 전 준비'에 잇는다.
       const meetingEvent = [...inRange, ...ahead].find((item) => MEETING_RE.test(item?.title || ""));
@@ -217,8 +217,8 @@ const getMyDay = defineTool({
       const [extras, workday] = await Promise.all([
         loadDayExtras(ctx, {
           rangeStart,
-          rangeEnd: new Date(seoulDateTime(to, "00:00").getTime() + DAY_MS - 1),
-          closingEnd: new Date(seoulDateTime(addDays(to, 1), "00:00").getTime() + DAY_MS - 1),
+          rangeEnd: new Date(seoulDateTime(to, "00:00", ctx).getTime() + DAY_MS - 1),
+          closingEnd: new Date(seoulDateTime(addDays(to, 1), "00:00", ctx).getTime() + DAY_MS - 1),
           now,
           inbox: isToday && days === 1,
         }),
@@ -241,7 +241,7 @@ const getMyDay = defineTool({
       const clashRows = aheadFrom <= to ? findClashes(inRange, aheadFrom, to) : [];
       const clashes = clashRows.map((c) => c.line);
       const passed = from < today ? `${dayLabel(from)}부터 ${dayLabel(addDays(today, -1) < to ? addDays(today, -1) : to)}까지는 지난 날이라 겹침·바쁜 날 셈에서 뺐습니다. 지난 일정을 할 일로 권하지 마세요.` : "";
-      const nowMinutes = isToday ? Number(seoulParts(now).time.slice(0, 2)) * 60 + Number(seoulParts(now).time.slice(3, 5)) : null;
+      const nowMinutes = isToday ? Number(seoulParts(now, ctx).time.slice(0, 2)) * 60 + Number(seoulParts(now, ctx).time.slice(3, 5)) : null;
       const blocks = days === 1 ? freeBlocks(inRange, from, { workday, nowMinutes }) : [];
       const busiest =
         days > 1 && aheadFrom <= to ? busiestDay(dayLoads(agendaByDay(inRange, aheadFrom, to), inRange)) : null;
@@ -254,7 +254,7 @@ const getMyDay = defineTool({
         closingLines: closingLines(urgentClosing(extras.closing, today), today),
         overdueLines,
         directLines,
-        approvalLines: todoLines(orderedBoard.filter((item) => item?.kind === "approve"), [], now),
+        approvalLines: todoLines(orderedBoard.filter((item) => item?.kind === "approve"), [], now, ctx),
         free: blocks.length ? { blocks, tasks: lines } : null,
       });
 
@@ -286,7 +286,7 @@ const getMyDay = defineTool({
       const examLine = aheadLines[ahead.slice(0, AHEAD_LIMIT).findIndex(isExamEvent)]; // 없으면 [-1]은 undefined
       const facts = examLine && !inRange.some(isExamEvent) && (!String(message).trim() || asksDaySummary(message) || EXAM_RE.test(message)) /* 말 없는 정리·정리·시험을 물을 때만 */ ? [stated("다가오는 일", examLine)] : [];
       // 먼저 할 한 가지는 정리·조언 모두 dayPlan(늦어도 언제까지 차례)이 고르고, 조언을 물으면 답 꼴도 그 2~3개 차례다.
-      const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
+      const plan = !prepStep ? dayPlan({ nowStamp: seoulStamp(now, false, ctx), today, from, to, events, clashes: clashRows, reminders: extras.reminders, closing: (days === 1 ? urgentClosing(extras.closing, today) : extras.closing.filter(needsCare)), todos: lines, blocks, freeOnly: asksFreeTimeUse(message) }) : null;
       const lead = weekLeadNote({ message, days, shifted: rawArgs.shifted, period, turnFacts: ctx.turnFacts });
       if (asksDayAdvice(message) && plan?.steps.length) return keepAdvice(ctx.turnFacts, plan, adviceAnswer({ lead, head, plan, freeTime, busiest: busiest?.line, passed, notRead, mustSay: withMustSay(plan.ahead && EXAM_RE.test(message) ? [stated("다가오는 시험", plan.ahead)] : []) })); // 조언은 시험을 물었을 때만 시험이 꼭 말할 사실(r5: 「뭐부터」에 시험 주간을 끼워 넣는 되돌림)
       const brief = keepBrief(ctx.turnFacts, dayBrief({ schedule, days, checklist, reminders, inbox, ahead: aheadLines, classPrep: prep.lines, prepFirst: Boolean(prepStep), nextSchoolDay, busiest: busiest?.line }), plan, links.length ? null : ahead.map((item) => item.title).filter((title) => !inRange.some((item) => item.title === title)));

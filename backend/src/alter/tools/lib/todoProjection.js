@@ -20,12 +20,12 @@ const COURSE_KIND = {
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 저장된 시각 → 한국 날짜 "11월 25일(수)". 올해가 아니면 해를 붙인다. 값이 없으면 undefined. */
-export const seoulDay = (value, now = new Date()) => {
+export const seoulDay = (value, now = new Date(), at = undefined) => {
   const t = timeOf(value);
   if (t == null) return undefined;
-  const [year, month, day] = seoulParts(new Date(t)).date.split("-").map(Number);
+  const [year, month, day] = seoulParts(new Date(t), at).date.split("-").map(Number);
   const weekday = WEEK[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-  const thisYear = Number(seoulParts(now).date.slice(0, 4));
+  const thisYear = Number(seoulParts(now, at).date.slice(0, 4));
   return `${year !== thisYear ? `${year}년 ` : ""}${month}월 ${day}일(${weekday})`;
 };
 
@@ -33,17 +33,17 @@ export const seoulDay = (value, now = new Date()) => {
  * 보드 할 일이 언제부터·언제까지인지 한 마디. 급한 차례의 근거라 답에 함께 가야 한다.
  * 9차 측정: "마감이 가까운 보드 채점"이라 했지만 채점 할 일에는 마감이 없고, 날짜가 답에 없어 근거를 확인할 수 없었다.
  */
-export const todoWhen = (item, now = new Date()) => {
+export const todoWhen = (item, now = new Date(), at = undefined) => {
   if (item?.kind === "unsubmitted") {
-    const day = seoulDay(item?.closeAt, now);
+    const day = seoulDay(item?.closeAt, now, at);
     return day ? `마감 ${day}` : undefined;
   }
   if (item?.kind === "grade") {
-    const day = seoulDay(item?.oldestSubmittedAt ?? item?.submittedAt, now);
+    const day = seoulDay(item?.oldestSubmittedAt ?? item?.submittedAt, now, at);
     return day ? `${day} 제출부터 기다림` : undefined;
   }
   if (item?.kind === "approve" || item?.kind === "outgoing") {
-    const day = seoulDay(item?.submittedAt, now);
+    const day = seoulDay(item?.submittedAt, now, at);
     return day ? `${day} 올라옴` : undefined;
   }
   return undefined;
@@ -72,13 +72,13 @@ export const todoDetail = (item) => {
  * 답이 꼭 전해야 할 보드 할 일 사실: 채점 대기의 보드·양식과 건수(차례대로 최대 3개).
  * 6차에는 "우주정거장 — 프로젝트 쿼터 보고서(4건)"처럼 있던 이름과 건수가 7차에는 "보드 2건"으로 뭉개졌다.
  */
-export const boardTodoFacts = (items = [], now = new Date()) => {
+export const boardTodoFacts = (items = [], now = new Date(), at = undefined) => {
   const grades = (items || []).filter((item) => item?.kind === "grade");
   const lines = grades
     .map((item) => {
       const where = [clip(item?.boardTitle, 40), clip(item?.formTitle, 60)].filter(Boolean).join(" — ");
       const detail = todoDetail(item);
-      const when = todoWhen(item, now);
+      const when = todoWhen(item, now, at);
       return where && detail ? stated(where, `${detail}${when ? `, ${when}` : ""}`) : null;
     })
     .filter(Boolean);
@@ -90,7 +90,7 @@ export const boardTodoFacts = (items = [], now = new Date()) => {
   return [...head, ...lines].slice(0, 3);
 };
 
-export const projectSchoolTodo = (item) =>
+export const projectSchoolTodo = (item, at) =>
   compact({
     source: "board",
     kind: item?.kind,
@@ -105,9 +105,9 @@ export const projectSchoolTodo = (item) =>
     // 모델이 "진행 2"처럼 옮겼다(2026-12-11 7차 측정). 뜻을 붙인 말로 바꿔 내보낸다.
     detail: todoDetail(item),
     pending: item?.kind === "grade" ? pendingOf(item) : undefined,
-    due: seoulStamp(item?.closeAt),
-    submittedAt: seoulStamp(item?.submittedAt),
-    waitingSince: item?.kind === "grade" ? seoulStamp(item?.oldestSubmittedAt) : undefined,
+    due: seoulStamp(item?.closeAt, false, at),
+    submittedAt: seoulStamp(item?.submittedAt, false, at),
+    waitingSince: item?.kind === "grade" ? seoulStamp(item?.oldestSubmittedAt, false, at) : undefined,
   });
 
 /**
@@ -236,7 +236,7 @@ const COURSE_EVAL_CAP = 6;
  * @param {object[]} orderedBoard orderSchoolTodos로 늘어놓은 보드 할 일(원래 값)
  * @param {object[]} courseItems projectCourseTodo로 투영한 수업 할 일
  */
-export const todoLines = (orderedBoard = [], courseItems = [], now = new Date()) => {
+export const todoLines = (orderedBoard = [], courseItems = [], now = new Date(), at = undefined) => {
   const lines = [];
   for (const item of orderedBoard || []) {
     if (isWaitingOnOthers(item)) continue;
@@ -247,7 +247,7 @@ export const todoLines = (orderedBoard = [], courseItems = [], now = new Date())
       .map((x) => `「${x}」`)
       .join(" ");
     const detail = todoDetail(item);
-    const when = todoWhen(item, now);
+    const when = todoWhen(item, now, at);
     const tail = [detail, when].filter(Boolean).join(", ");
     lines.push(`${label}: ${where || "보드 양식"}${tail ? ` ${tail}` : ""}`);
   }
@@ -266,8 +266,8 @@ export const todoLines = (orderedBoard = [], courseItems = [], now = new Date())
   return lines;
 };
 
-export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new Date()) => {
-  const lines = todoLines(orderedBoard, courseItems, now);
+export const orderedTodoList = (orderedBoard = [], courseItems = [], now = new Date(), at = undefined) => {
+  const lines = todoLines(orderedBoard, courseItems, now, at);
   if (lines.length < 2) return "";
   return lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
 };

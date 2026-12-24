@@ -123,7 +123,7 @@ describe("저장: 판단기가 열었다는 표시는 서버가 저장한 제안
 
   test("표시가 없으면 저장할 때도 낱말 판정이 막는다(설정 화면·본문으로 온 제안)", () => {
     expect(() => buildScheduleFields({ title: "t", prompt: english, schedule: daily })).toThrow(/조회와 안내만/);
-    expect(buildScheduleFields({ title: "t", prompt: english, schedule: daily }, undefined, { judgedReadOnly: true }).prompt).toBe(english);
+    expect(buildScheduleFields({ title: "t", prompt: english, schedule: daily }, undefined, undefined, { judgedReadOnly: true }).prompt).toBe(english);
     // 내용 칸에 표시를 섞어 보내도(화면 요청의 본문) 듣지 않는다.
     expect(() => buildScheduleFields({ title: "t", prompt: english, schedule: daily, judgedReadOnly: true, readOnlyJudged: true, checks: { judgedReadOnly: true } })).toThrow(/조회와 안내만/);
   });

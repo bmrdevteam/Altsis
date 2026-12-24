@@ -34,6 +34,7 @@ import { withModelRetry } from "../core/modelRetry.js";
 import { heardText, lastAssistantText } from "./historyText.js";
 import { turnDataFor } from "./turnData.js";
 import { askedWriteFor } from "./askedWrite.js";
+import { zoneOf } from "../core/time.js";
 
 
 
@@ -195,6 +196,7 @@ export const runAlterAgent = async ({
         procedure: turn.procedure,
         disabledHints: turn.disabledHints,
         maxToolSteps: turn.maxToolSteps,
+        timeZone: zoneOf(ctx),
         temperature: provider.temperature,
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
@@ -227,7 +229,7 @@ export const runAlterAgent = async ({
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
   const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc, ctx }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
-  const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
+  const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date(), zoneOf(ctx));
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({
     message: input.message,
@@ -251,7 +253,7 @@ export const runAlterAgent = async ({
     pastedTable,
     priorDoc,
     turnDocNote,
-    now: input.now instanceof Date ? input.now : new Date(),
+    now: input.now instanceof Date ? input.now : new Date(), timeZone: zoneOf(ctx),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
     aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", // 미리 읽은 사실(#1380 #1381 #1261)
   });

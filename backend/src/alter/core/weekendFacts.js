@@ -14,10 +14,10 @@ const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
  * (2026-12-12 측정: "매주 월요일, 1월 31일(일)까지" 카드의 반복 끝 날짜를 주말 일정으로 짚었다).
  * @param {{ message?: string, texts?: string[], days?: Array<{ t: number, label: string }>, now?: Date }} input
  */
-export const weekendNote = ({ message = "", texts = [], days, now = new Date() } = {}) => {
+export const weekendNote = ({ message = "", texts = [], days, now = new Date(), zone = undefined } = {}) => {
   if ([message, ...texts].some((text) => WEEKEND_WORDS.test(String(text || "")))) return "";
-  const seen = new Set([kstToday(now), ...mentionedDates(message, now).filter((t) => t <= kstToday(now))]);
-  const found = Array.isArray(days) ? days : texts.flatMap((text) => weekendDates(text, now));
+  const seen = new Set([kstToday(now, zone), ...mentionedDates(message, now, zone).filter((t) => t <= kstToday(now, zone))]);
+  const found = Array.isArray(days) ? days : texts.flatMap((text) => weekendDates(text, now, zone));
   const labels = [];
   for (const { t, label } of found) {
     if (seen.has(t)) continue;
@@ -29,13 +29,14 @@ export const weekendNote = ({ message = "", texts = [], days, now = new Date() }
 };
 
 /** 쓰기 카드 계획(propose 결과)에 주말 사실을 싣는다. 카드 요약과 표 아래 문단에 같이 적는다. */
-export const withWeekendFact = (plan, { message = "", now } = {}) => {
+export const withWeekendFact = (plan, { message = "", now, zone } = {}) => {
   if (!plan || plan.error || plan.read || plan.redo || typeof plan.summary !== "string") return plan;
   const note = weekendNote({
     message,
     texts: [plan.summary],
     ...(Array.isArray(plan.weekendDays) ? { days: plan.weekendDays } : {}),
     ...(now ? { now: new Date(now) } : {}),
+    zone,
   });
   if (!note) return plan;
   const card = plan.card ? { card: { ...plan.card, note: `${plan.card.note || ""} ${note}`.trim() } } : {};

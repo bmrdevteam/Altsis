@@ -222,8 +222,8 @@ export const normalizeEventSpec = (raw = {}) => {
   return { types, filters, debounceMs, minIntervalMs, dmOptIn };
 };
 
-const buildEventFields = (raw, checks) => {
-  const timezone = normalizeTimezone(raw?.timezone);
+const buildEventFields = (raw, defaultZone, checks) => {
+  const timezone = normalizeTimezone(raw?.timezone, defaultZone);
   const title = clipText(raw?.title, TITLE_MAX);
   const prompt = assertReadOnlyPrompt(raw?.prompt, checks);
   if (!title) throw new AlterError("INVALID_INPUT", 400, "예약 이름을 입력해 주세요.");
@@ -246,9 +246,9 @@ const buildEventFields = (raw, checks) => {
   };
 };
 
-export const buildScheduleFields = (raw, from = new Date(), checks = {}) => {
-  if (raw?.trigger === "event") return buildEventFields(raw, checks);
-  const timezone = normalizeTimezone(raw?.timezone);
+export const buildScheduleFields = (raw, from = new Date(), defaultZone = DEFAULT_TIMEZONE, checks = {}) => { // defaultZone: 시간대를 적지 않은 새 루틴이 쓸 학원 시간대(저장된 루틴은 자기 timezone 그대로)
+  if (raw?.trigger === "event") return buildEventFields(raw, defaultZone, checks);
+  const timezone = normalizeTimezone(raw?.timezone, defaultZone);
   const schedule = normalizeScheduleInput(raw?.schedule || raw || {}, timezone);
   const spec = { ...schedule, timezone };
   const title = clipText(raw?.title, TITLE_MAX);

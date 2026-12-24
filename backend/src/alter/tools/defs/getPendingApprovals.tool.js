@@ -70,7 +70,7 @@ const clamp = (value) => {
   return Math.max(1, Math.min(LIMIT, Math.floor(n)));
 };
 
-const project = (item) => {
+const project = (item, at) => {
   if (item?.source === "doc") {
     return compact({
       source: "doc",
@@ -78,7 +78,7 @@ const project = (item) => {
       form: clip(item.formTitle, 80),
       step: clip(item.stepLabel, 40),
       respondent: clip(item.respondentName, 40),
-      submittedAt: seoulStamp(item.submittedAt),
+      submittedAt: seoulStamp(item.submittedAt, false, at),
     });
   }
   if (item?.syllabusTitle && !item?.formTitle) {
@@ -96,7 +96,7 @@ const project = (item) => {
     field: clip(item.fieldLabel, 40),
     step: clip(item.stepLabel, 40),
     respondent: clip(item.respondentName, 40),
-    submittedAt: seoulStamp(item.submittedAt),
+    submittedAt: seoulStamp(item.submittedAt, false, at),
   });
 };
 
@@ -148,7 +148,7 @@ export default defineTool({
         .concat((schoolResult?.items || []).filter((item) => item?.kind === "approve"))
         .concat(docItems)
         .concat((courseResult?.items || []).filter((item) => item?.kind === "approve"))
-        .map(project);
+        .map((item) => project(item, ctx));
       const shown = items.slice(0, limit);
       const note = judgementNote(shown, ctx.userMessage ?? ctx.message ?? "");
       const others = waitingOnTeachersNote(courseResult?.items);

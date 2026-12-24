@@ -10,6 +10,7 @@ import { groundedChoice } from "./targets.js";
 import { screenItems } from "../../core/screenContext.js";
 import { findEditableActivities } from "./settingsCatalog.js";
 import { countFormQuestions } from "../../../utils/formQuestions.js";
+import { wallParts } from "./wallTime.js";
 
 export const findActivities = (ctx, target) => (ctx.deps?.findEditableActivities || findEditableActivities)(ctx, target);
 
@@ -17,17 +18,13 @@ const ID_RE = /^[a-f0-9]{24}$/i;
 
 const askedCount = countFormQuestions;
 
-/** 마지막 저장 시각을 서울 시각 「12월 12일 22:21」 꼴로. 없으면 "". */
-export const savedAt = (form) => {
+/** 마지막 저장 시각을 학교 시각 「12월 12일 22:21」 꼴로. 없으면 "". */
+export const savedAt = (form, at) => {
   const time = form?.updatedAt || form?.createdAt;
   const date = time ? new Date(time) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-      .formatToParts(date)
-      .map((part) => [part.type, part.value])
-  );
-  return `${parts.month}월 ${parts.day}일 ${parts.hour}:${parts.minute}`;
+  const { date: day, time: clock } = wallParts(date, at);
+  return `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일 ${clock}`;
 };
 
 /** 활동 id와 마지막 저장 시각. 카드를 만든 뒤 활동이 바뀌었으면 저장하지 않는다. */
@@ -59,7 +56,7 @@ export const pickEditableActivity = async (ctx, target, { tool = "" } = {}) => {
     const picks = rows.map((row) => row.pick);
     const twins = picks.some((pick, index) => picks.indexOf(pick) !== index);
     const lines = rows.slice(0, 5).map((row, index) => {
-      const facts = [row.state, `문항 ${askedCount(row.form)}개`, savedAt(row.form) ? `마지막 저장 ${savedAt(row.form)}` : ""].filter(Boolean);
+      const facts = [row.state, `문항 ${askedCount(row.form)}개`, savedAt(row.form, ctx) ? `마지막 저장 ${savedAt(row.form, ctx)}` : ""].filter(Boolean);
       return `${index + 1}) 「${row.pick}」(${facts.join(", ")})${twins ? `: activity "${row.id}"` : ""}`;
     });
     return {
