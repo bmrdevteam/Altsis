@@ -50,7 +50,7 @@ const input = z
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").replace(/[「」'"]/g, "").toLowerCase();
 const afterTo = (word) => `${word}${particle(word, "으로/로")}`;
-const line = (row) => `「${row.title}」 ${seoulLabel(row.reminderTime)}${row.completed ? "(완료)" : ""}`;
+const line = (row, at) => `「${row.title}」 ${seoulLabel(row.reminderTime, at)}${row.completed ? "(완료)" : ""}`;
 const pinOf = (rows) =>
   crypto
     .createHash("sha1")
@@ -68,7 +68,7 @@ const loadPool = async (ctx, action) => {
 const loadOne = (ctx, id) => (ctx.deps?.findOwnReminder || findOwnReminder)(ctx.academyId, ctx.user, id);
 
 /** 이름이나 id로 끝내지 않은 본인 리마인더를 고른다. @returns {{ rows } | { error }} */
-export const pickReminders = (open, data) => {
+export const pickReminders = (open, data, at) => {
   const ask = String(data.reminder || "").trim();
   const kind = POOL_WORD[data.action] ?? "끝내지 않은";
   const kindAnd = kind ? `${kind} ` : "";
@@ -86,17 +86,17 @@ export const pickReminders = (open, data) => {
   if (rows.length === 1 || (data.all && data.action !== "update")) {
     return rows.length > MANY_MAX ? { error: `맞는 리마인더가 ${rows.length}개라 한 번에 ${MANY_MAX}개까지만 다룹니다. 더 좁혀 주세요.` } : { rows };
   }
-  const list = rows.slice(0, MANY_MAX).map((row) => `${line(row)}(id ${idText(row)})`).join(", ");
+  const list = rows.slice(0, MANY_MAX).map((row) => `${line(row, at)}(id ${idText(row)})`).join(", ");
   const how = data.action === "update" ? "고칠 것 하나의 id를 reminder에 넣어 다시 부르세요" : "하나면 그 id를, 사용자가 모두라고 했으면 all: true로 다시 부르세요";
   return { error: `이름이 맞는 리마인더가 ${rows.length}개입니다: ${list}. 어느 것인지 사용자 말로 정해지지 않으면 물으세요. ${how}.` };
 };
 
 /** update의 새 값. 바뀌는 것이 없거나 지난 시각이면 { error }. */
-export const updatePatch = (row, data, now = new Date()) => {
-  const was = seoulParts(row.reminderTime);
+export const updatePatch = (row, data, now = new Date(), zone = undefined) => {
+  const was = seoulParts(row.reminderTime, zone);
   const patch = {};
   if (data.date || data.time) {
-    const at = seoulDateTime(data.date || was.date, data.time || was.time);
+    const at = seoulDateTime(data.date || was.date, data.time || was.time, zone);
     if (!at) return { error: "없는 날짜입니다." };
     if (at.getTime() <= now.getTime()) return { error: "이미 지난 시각으로는 옮길 수 없습니다." };
     if (!sameInstant(at, row.reminderTime)) patch.reminderTime = at;
@@ -108,10 +108,10 @@ export const updatePatch = (row, data, now = new Date()) => {
 };
 
 const isoOf = (value) => new Date(value).toJSON() || "";
-const updateFields = (row, patch) => [
+const updateFields = (row, patch, at) => [
   sayField("구분", say("say.value.reminderEdit")),
   { label: "내용", value: patch.title ? `${row.title} → ${patch.title}` : row.title },
-  sayField("알림 시각", patch.reminderTime ? sayValueAs(`${seoulLabel(row.reminderTime)} → ${seoulLabel(patch.reminderTime)}`, "say.value.atChange", { at: isoOf(row.reminderTime), to: isoOf(patch.reminderTime) }) : sayValueAs(seoulLabel(row.reminderTime), "say.value.at", { at: isoOf(row.reminderTime) })),
+  sayField("알림 시각", patch.reminderTime ? sayValueAs(`${seoulLabel(row.reminderTime, at)} → ${seoulLabel(patch.reminderTime, at)}`, "say.value.atChange", { at: isoOf(row.reminderTime), to: isoOf(patch.reminderTime) }) : sayValueAs(seoulLabel(row.reminderTime, at), "say.value.at", { at: isoOf(row.reminderTime) })),
   ...(patch.memo !== undefined ? [{ label: "메모", value: `${row.memo || "(없음)"} → ${patch.memo || "(지움)"}` }] : []),
 ];
 
@@ -141,7 +141,7 @@ export const reminderPreread = async (ctx, message) => {
     const key = squash(name);
     if (!key) continue;
     const rows = all.filter((one) => squash(one.title) === key || squash(one.title).includes(key));
-    if (rows.length) found.push(...rows.slice(0, PREREAD_ROWS).map((row) => `${line(row)}(id ${idText(row)})`));
+    if (rows.length) found.push(...rows.slice(0, PREREAD_ROWS).map((row) => `${line(row, ctx)}(id ${idText(row)})`));
     else missing.push(name);
   }
   if (!found.length && !missing.length) return "";
@@ -158,21 +158,21 @@ export const reminderPreread = async (ctx, message) => {
 };
 
 const plan = async (ctx, data) => {
-  const picked = pickReminders(await loadPool(ctx, data.action), data);
+  const picked = pickReminders(await loadPool(ctx, data.action), data, ctx);
   if (picked.error) return picked;
   const { rows } = picked;
   if (data.action === "update") {
-    const next = updatePatch(rows[0], data, ctx.now ? new Date(ctx.now) : new Date());
+    const next = updatePatch(rows[0], data, ctx.now ? new Date(ctx.now) : new Date(), ctx);
     if (next.error) return next;
-    const changes = [next.patch.reminderTime ? `알림 시각을 ${afterTo(seoulLabel(next.patch.reminderTime))}` : "", next.patch.title ? `내용을 ${quoteWith(next.patch.title, "으로/로")}` : "", next.patch.memo !== undefined ? "메모를" : ""].filter(Boolean);
+    const changes = [next.patch.reminderTime ? `알림 시각을 ${afterTo(seoulLabel(next.patch.reminderTime, ctx))}` : "", next.patch.title ? `내용을 ${quoteWith(next.patch.title, "으로/로")}` : "", next.patch.memo !== undefined ? "메모를" : ""].filter(Boolean);
     return {
       rows,
       patch: next.patch,
-      summary: `리마인더 ${line(rows[0])}의 ${changes.join(", ")} 고칩니다. 새 리마인더를 만들지 않고 이 리마인더를 고칩니다.`,
-      card: { fields: updateFields(rows[0], next.patch) },
+      summary: `리마인더 ${line(rows[0], ctx)}의 ${changes.join(", ")} 고칩니다. 새 리마인더를 만들지 않고 이 리마인더를 고칩니다.`,
+      card: { fields: updateFields(rows[0], next.patch, ctx) },
     };
   }
-  const what = rows.length === 1 ? `리마인더 ${line(rows[0])}` : `리마인더 ${rows.length}건(${rows.map(line).join(", ")})`;
+  const what = rows.length === 1 ? `리마인더 ${line(rows[0], ctx)}` : `리마인더 ${rows.length}건(${rows.map((row) => line(row, ctx)).join(", ")})`;
   return {
     rows,
     summary: `${what}${particle(what, "을/를")}${WILL_WORD[data.action]}`,
@@ -180,7 +180,7 @@ const plan = async (ctx, data) => {
       ...(data.action === "delete" ? { danger: true } : {}),
       fields: [
         saidField({ label: "구분", value: KIND_LABEL[data.action] }),
-        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), sayValueAs(`${row.title} · ${seoulLabel(row.reminderTime)}`, "say.value.titleAt", { title: String(row.title || ""), at: new Date(row.reminderTime).toISOString() }))),
+        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), sayValueAs(`${row.title} · ${seoulLabel(row.reminderTime, ctx)}`, "say.value.titleAt", { title: String(row.title || ""), at: new Date(row.reminderTime).toISOString() }))),
       ],
       note: data.action === "delete" ? say("say.note.reminderDeleted").text : "",
     },
@@ -232,12 +232,12 @@ const manageReminder = defineTool({
     if (pin && pinOf(rows) !== pin) throw new AlterError("CHANGED_SINCE_CARD", 409, "카드를 만든 뒤 리마인더가 바뀌었습니다. 다시 요청해 주세요.");
     const one = { academyId: ctx.academyId, user: ctx.user };
     if (data.action === "update") {
-      const next = updatePatch(rows[0], data, ctx.now ? new Date(ctx.now) : new Date());
+      const next = updatePatch(rows[0], data, ctx.now ? new Date(ctx.now) : new Date(), ctx);
       if (next.error) throw new AlterError("INVALID_INPUT", 400, next.error);
       const saved = await (ctx.deps?.updatePersonalReminder || updatePersonalReminder)({ ...one, id: ids[0], patch: next.patch });
       if (!saved) throw new AlterError("NOT_FOUND", 404, "리마인더를 찾지 못했습니다.");
       return {
-        summary: sayDone(`리마인더를 ${afterTo(line(saved))} ${DONE_WORD.update}`, "say.done.reminderUpdated", { title: saved.title }, true),
+        summary: sayDone(`리마인더를 ${afterTo(line(saved, ctx))} ${DONE_WORD.update}`, "say.done.reminderUpdated", { title: saved.title }, true),
         refresh: "reminders",
         saved: { kind: "reminder", id: ids[0] },
         expect: { action: "update", ids, title: saved.title, at: saved.reminderTime },
@@ -249,7 +249,7 @@ const manageReminder = defineTool({
       reopen: ctx.deps?.reopenPersonalReminder || reopenPersonalReminder,
     }[data.action];
     for (const id of ids) await run({ ...one, id });
-    const what = rows.length === 1 ? `리마인더 ${line(rows[0])}` : `리마인더 ${rows.length}건`;
+    const what = rows.length === 1 ? `리마인더 ${line(rows[0], ctx)}` : `리마인더 ${rows.length}건`;
     return { summary: sayDone(`${what}${particle(what, "을/를")} ${DONE_WORD[data.action]}`, `say.done.${rows.length === 1 ? "reminder" : "reminders"}.${data.action}`, rows.length === 1 ? { title: rows[0].title } : { n: rows.length }, rows.length === 1), refresh: "reminders", expect: { action: data.action, ids } };
   },
   // 저장 뒤 다시 읽기(#879).

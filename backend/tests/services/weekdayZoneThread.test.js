@@ -18,7 +18,8 @@ import {
 import { checkDraftSaveLimit } from "../../src/services/sheetRowDraft.js";
 import { assembleSchoolTodos } from "../../src/utils/schoolTodosAssemble.js";
 import { listRequiredFormProgress } from "../../src/utils/requiredFormProgress.js";
-import { contextTimeZone } from "../../src/services/academyTimeZone.js";
+import { zoneOf } from "../../src/alter/core/time.js";
+import { prepareAlterAgentCall } from "../../src/services/alterAgent.js";
 
 const NY = "America/New_York";
 const SEOUL = "Asia/Seoul";
@@ -108,16 +109,13 @@ describe("시간대를 저장한 학원 — 모든 판정이 같은 시간대로
   });
 });
 
-describe("contextTimeZone — req가 없는 문맥(Alter 턴)", () => {
-  test("문맥이 싣고 있으면 그것을, 아니면 한 번만 읽는다", async () => {
-    let reads = 0;
-    const deps = { findAcademy: async () => ((reads += 1), { timezone: NY }) };
-    expect(await contextTimeZone({ timeZone: "Europe/Paris", academyId: "a" }, deps)).toBe("Europe/Paris");
-    const ctx = { academyId: "a" };
-    expect([await contextTimeZone(ctx, deps), await contextTimeZone(ctx, deps)]).toEqual([NY, NY]);
-    expect(reads).toBe(1);
-    expect(await contextTimeZone({ academyId: "b" }, { findAcademy: async () => ({}) })).toBe(SEOUL);
-    expect(await contextTimeZone(undefined, deps)).toBe(SEOUL);
+describe("Alter 턴의 문맥은 학교 시간대를 싣고 시작한다(턴 중에 학원을 다시 읽지 않는다)", () => {
+  const call = (academy) => prepareAlterAgentCall({ academyId: "a", user, academy, message: "오늘 일정" });
+  test("저장한 학원은 그 시간대, 저장하지 않은 학원·빈 문맥은 서울", () => {
+    expect(call({ timezone: NY }).ctx.timeZone).toBe(NY);
+    expect(call({}).ctx.timeZone).toBe(SEOUL);
+    expect(call({ timezone: "KST" }).ctx.timeZone).toBe(SEOUL);
+    expect([zoneOf({ timeZone: NY }), zoneOf({}), zoneOf(undefined)]).toEqual([NY, SEOUL, SEOUL]);
   });
 });
 

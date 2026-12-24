@@ -61,14 +61,14 @@ export const choosePost = async (ctx, board, query, { action = "" } = {}) => {
   const posts = await loadEditablePosts(ctx, board);
   const found = findPost(ctx, board, posts, query, action);
   // 같은 제목 글이 있으면 카드가 어느 글인지 밝히게 표시해 둔다(#2146, lib/postTwins.js).
-  if (found.post) markTwins(found.post, posts, ctx.pageContext?.postId);
+  if (found.post) markTwins(found.post, posts, ctx.pageContext?.postId, ctx);
   if (!found.post || idText(found.post) === String(ctx.pageContext?.postId || "")) return found;
   const scope = SCOPES[action] ? posts.filter((post) => SCOPES[action](ctx, post)) : posts.filter((post) => isMyPost(ctx, post));
   const loose = groundedChoice(scope, found.post, {
     what: "글", nameOf: (post) => post.title, idOf: idText, again: "write_post의 post에 그 글 id를 넣어", missing: asNewPost(action),
     said: ctx.decideForMe ? "" : `${ctx.userMessage ?? ""} ${ctx.taskRequest ?? ""}`.trim(), seen: ctx.priorAnswer || "",
   });
-  if (loose?.post) markTwins(loose.post, posts, ctx.pageContext?.postId);
+  if (loose?.post) markTwins(loose.post, posts, ctx.pageContext?.postId, ctx);
   return loose || found;
 };
 

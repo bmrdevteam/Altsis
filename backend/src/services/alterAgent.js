@@ -16,6 +16,7 @@ import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
 import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES } from "../alter/core/limits.js";
 import { hasDocMark } from "../alter/core/draftEdit.js";
+import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const PAGE_SOURCE_CHARS = 2000;
 
@@ -131,6 +132,8 @@ export const prepareAlterAgentCall = ({
       academyId,
       user,
       academy,
+      // 학교 시간대. 이 턴의 날짜 풀이·도구·프롬프트가 모두 이 값 하나를 쓴다(저장하지 않은 학원은 서울).
+      timeZone: schoolTimeZone({ academy }),
       school,
       season,
       seasonId: String(season?._id || context.seasonId || ""),

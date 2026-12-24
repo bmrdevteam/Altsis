@@ -8,7 +8,7 @@
 
 import { Academy, AltForm, Board, School, Season } from "../../../models/index.js";
 import { applyWeekdayScheduleNormalize, canModifyForm, syncWeekdayRequiredCount, validateExclusiveFormModes } from "../../../services/altForms.js";
-import { contextTimeZone } from "../../../services/academyTimeZone.js";
+import { zoneOf } from "../../core/time.js";
 import { canManageAiUsageLimits, normalizeAiUsageLimits, readAiUsageLimits } from "../../../services/aiUsageLimits.js";
 import { getOrCreateCalendarSetting } from "../../../services/calendarSettings.js";
 import {
@@ -91,17 +91,17 @@ export const parseBoolean = (text) => {
 };
 
 /** "2026-12-20 18:00", "2026-12-20"(그날 끝 또는 시작), "없음" → Date | null(없앰). 모르면 undefined. */
-export const parseSeoulDateTime = (text, edge = "end") => {
+export const parseSeoulDateTime = (text, edge = "end", at = undefined) => {
   const raw = String(text || "").trim();
   if (NONE_RE.test(raw)) return null;
   const m = raw.match(/^(\d{4}-\d{2}-\d{2})(?:[ T]+(\d{1,2}:\d{2}))?$/);
   if (!m || !DATE_RE.test(m[1])) return undefined;
   const time = m[2] ? m[2].padStart(5, "0") : edge === "end" ? "23:59" : "00:00";
   if (!TIME_RE.test(time)) return undefined;
-  return seoulDateTime(m[1], time) || undefined;
+  return seoulDateTime(m[1], time, at) || undefined;
 };
 
-const showDateTime = (value) => (value ? seoulLabel(value) : "없음");
+const showDateTime = (value, at) => (value ? seoulLabel(value, at) : "없음");
 const onOff = (value) => (value ? "켜짐" : "꺼짐");
 
 /* ---------- 대상 찾기 ---------- */
@@ -244,7 +244,7 @@ const saveActivity = async (ctx, target, mutate) => {
     const wsErr = applyWeekdayScheduleNormalize(form.settings);
     if (wsErr?.error) throw Object.assign(new Error(wsErr.error), { userMessage: wsErr.error });
     // 요일 반복 활동의 필수 회차 수는 기간·복수 응답에 따라 서버가 다시 센다(활동 화면과 같다).
-    syncWeekdayRequiredCount(form.settings, await contextTimeZone(ctx));
+    syncWeekdayRequiredCount(form.settings, zoneOf(ctx));
     const modeErr = validateExclusiveFormModes(form.settings);
     if (modeErr) throw Object.assign(new Error(modeErr), { userMessage: modeErr });
     const { openAt, closeAt } = form.settings;
@@ -677,8 +677,8 @@ export const SETTINGS = [
     label: "활동 마감 시각",
     aliases: ["마감", "마감일", "마감시각", "기한", "연장", "닫는시각"],
     valueHint: "YYYY-MM-DD HH:mm(날짜만 주면 그날 23:59) 또는 없음",
-    parse: (text) => {
-      const v = parseSeoulDateTime(text, "end");
+    parse: (text, at) => {
+      const v = parseSeoulDateTime(text, "end", at);
       return v === undefined ? { error: "마감은 2026-12-20 18:00처럼 알려 주세요." } : { value: v };
     },
     show: showDateTime,
@@ -689,8 +689,8 @@ export const SETTINGS = [
     label: "활동 시작(공개) 시각",
     aliases: ["시작", "시작일", "여는시각", "오픈", "열리는시각"],
     valueHint: "YYYY-MM-DD HH:mm(날짜만 주면 그날 00:00) 또는 없음",
-    parse: (text) => {
-      const v = parseSeoulDateTime(text, "start");
+    parse: (text, at) => {
+      const v = parseSeoulDateTime(text, "start", at);
       return v === undefined ? { error: "시작은 2026-12-14 09:00처럼 알려 주세요." } : { value: v };
     },
     show: showDateTime,

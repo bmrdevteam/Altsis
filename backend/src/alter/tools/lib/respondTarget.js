@@ -10,7 +10,7 @@
 import { AltForm, AltSheetRow, Board } from "../../../models/index.js";
 import { canRespondForm } from "../../../services/altForms.js";
 import { boardAccess } from "../../../services/boardAccess.js";
-import { contextTimeZone } from "../../../services/academyTimeZone.js";
+import { zoneOf } from "../../core/time.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { pointedActivity } from "./activityTarget.js";
@@ -50,7 +50,7 @@ const withCheck = async (ctx, form) => {
   if (!board || board.isActive === false) return null;
   const viewer = await db.viewer(board).catch(() => null);
   const now = ctx.now instanceof Date ? ctx.now : new Date();
-  const check = canRespondForm(form, board, ctx.user, now, viewer, await contextTimeZone(ctx));
+  const check = canRespondForm(form, board, ctx.user, now, viewer, zoneOf(ctx));
   if (!check.allowed && check.message === NOT_MEMBER) return null;
   return { form, board, check };
 };

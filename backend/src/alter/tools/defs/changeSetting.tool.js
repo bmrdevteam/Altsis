@@ -21,7 +21,7 @@ const pinOf = (setting, target, current) => `${setting.id}|${target.id}|${JSON.s
 const plan = async (ctx, data) => {
   const setting = settingFromArg(data.setting);
   if (!setting) return { error: "NOT_FOUND", summary: "없는 설정입니다. find_settings로 설정 id를 찾으세요." };
-  const parsed = setting.parse(data.value);
+  const parsed = setting.parse(data.value, ctx);
   if (parsed.error) return { error: "INVALID_INPUT", summary: parsed.error };
   const resolved = await resolveTarget(setting, ctx, data.target);
   if (resolved.candidates) {
@@ -84,13 +84,13 @@ export default defineTool({
     if (p.error) return p;
     const { setting, target, current, next } = p;
     if (sameValue(setting, current, next)) {
-      return { error: "INVALID_INPUT", summary: `${target.label} ${setting.label}${particle(setting.label, "은/는")} 이미 ${setting.show(next)}입니다.` };
+      return { error: "INVALID_INPUT", summary: `${target.label} ${setting.label}${particle(setting.label, "은/는")} 이미 ${setting.show(next, ctx)}입니다.` };
     }
     const note = typeof setting.note === "function" ? setting.note(ctx, target, next) : "";
     const where = target.kind === "self" ? "" : `${target.label}의 `;
     return {
       // 글자는 그대로다. 다른 언어 화면이 무엇을 무엇으로 바꾸는지 그리게 종류(설정 이름·값·대상)를 붙인다(#2728).
-      summary: sayJoin([settingChangeSaid(`${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.`, setting, target, current, next), target.note ? ` ${target.note}` : "", note ? ` ${note}` : ""]),
+      summary: sayJoin([settingChangeSaid(`${where}${setting.label}: ${setting.show(current, ctx)} → ${setting.show(next, ctx)}.`, setting, target, current, next), target.note ? ` ${target.note}` : "", note ? ` ${note}` : ""]),
       pin: pinOf(setting, target, current),
       // 「방금 만든 활동」으로 정한 활동은 누를 때 다시 정하지 않게 id로 적는다(#1317).
       ...(target.kind === "activity" && data.target !== target.id ? { input: { ...data, target: target.id } } : {}),
@@ -108,7 +108,7 @@ export default defineTool({
       throw err;
     }
     const where = target.kind === "self" ? "" : `${target.label}의 `;
-    const shown = setting.show(next);
+    const shown = setting.show(next, ctx);
     return {
       summary: settingResultSaid(`${where}${setting.label}${particle(setting.label, "을/를")} ${shown}${particle(shown, "으로/로")} 바꿨습니다.`, setting, target, next),
       refresh: setting.refresh || "",
@@ -119,6 +119,6 @@ export default defineTool({
     const p = await plan(ctx, data);
     if (p.error) return null;
     if (sameValue(p.setting, p.current, p.next)) return { ok: true };
-    return { ok: false, note: `${p.setting.label}${particle(p.setting.label, "이/가")} 아직 ${p.setting.show(p.current)}입니다.` };
+    return { ok: false, note: `${p.setting.label}${particle(p.setting.label, "이/가")} 아직 ${p.setting.show(p.current, ctx)}입니다.` };
   },
 });

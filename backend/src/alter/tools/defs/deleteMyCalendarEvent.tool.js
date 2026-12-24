@@ -12,7 +12,7 @@ import { defineTool } from "../defineTool.js";
 import { CHANGED_SINCE_CARD, eventLabel, eventLabelWithRepeat, eventPin, isRecurring } from "../lib/personalEventPlan.js";
 import { controllerUser, findWritableEvent, notWritableReason } from "../lib/eventAccess.js";
 import { occurrenceOn } from "../../../utils/calendarRecurrence.js";
-import { DATE_RE } from "../lib/wallTime.js";
+import { DATE_RE, zoneFrom } from "../lib/wallTime.js";
 import { callController } from "../lib/controllerCall.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { EVENT_ID_RE, NOT_EDITABLE, SCOPE_WORD } from "./updateMyCalendarEvent.tool.js";
@@ -28,15 +28,15 @@ const input = z
   .strict();
 
 /** 한 회차만 지울 때 그 회차. 반복이 아니거나 그날 회차가 없으면 { error, summary }. */
-const pickOccurrence = (event, occurrence) => {
+const pickOccurrence = (event, occurrence, at) => {
   if (!isRecurring(event)) return { error: "INVALID_INPUT", summary: "반복 일정이 아니어서 occurrence를 쓸 수 없습니다. occurrence 없이 지우세요." };
-  const span = occurrenceOn(event, occurrence);
+  const span = occurrenceOn(event, occurrence, { zone: zoneFrom(at) });
   if (!span) return { error: "INVALID_INPUT", summary: "그 날짜에는 이 반복 일정의 회차가 없습니다. get_my_calendar로 회차 날짜를 확인하세요." };
-  return { span, label: eventLabel({ start: span.start, end: span.end, isAllDay: event.isAllDay }) };
+  return { span, label: eventLabel({ start: span.start, end: span.end, isAllDay: event.isAllDay }, at) };
 };
 
-const target = (event, scope) =>
-  `${SCOPE_WORD[scope]} ${isRecurring(event) ? "반복 일정 전체 " : "일정 "}「${event.title}」 (${eventLabelWithRepeat(event)})`;
+const target = (event, scope, at) =>
+  `${SCOPE_WORD[scope]} ${isRecurring(event) ? "반복 일정 전체 " : "일정 "}「${event.title}」 (${eventLabelWithRepeat(event, at)})`;
 
 export default defineTool({
   name: "delete_my_calendar_event", mcp: "off",
@@ -67,7 +67,7 @@ export default defineTool({
     if (!found) return { error: "NOT_FOUND", summary: (await notWritableReason(ctx, data.id)) || NOT_EDITABLE };
     if (data.occurrence) {
       const { event, scope } = found;
-      const picked = pickOccurrence(event, data.occurrence);
+      const picked = pickOccurrence(event, data.occurrence, ctx);
       if (picked.error) return picked;
       const keep = say("say.note.occurrenceRemoved").text;
       const card = {
@@ -76,7 +76,7 @@ export default defineTool({
           sayField("구분", say(scope === "school" ? "say.value.schoolEventOnce" : "say.value.personalEventOnce")),
           { label: "일정명", value: event.title },
           saidField({ label: "지울 회차", value: picked.label }),
-          saidField({ label: "반복", value: eventLabelWithRepeat(event) }),
+          saidField({ label: "반복", value: eventLabelWithRepeat(event, ctx) }),
         ],
         note: keep,
       };
@@ -84,11 +84,11 @@ export default defineTool({
       return {
         summary: `${SCOPE_WORD[scope]} 반복 일정 「${event.title}」의 ${picked.label} 회차만 지웁니다. ${keep}`,
         card,
-        pin: eventPin(event),
+        pin: eventPin(event, ctx),
         ...(followUp ? { followUp } : {}),
       };
     }
-    const what = target(found.event, found.scope);
+    const what = target(found.event, found.scope, ctx);
     const followUp = notifyFollowUp(found.event.title, "cancel");
     const { event, scope } = found;
     const memo = String(event.description || "").trim();
@@ -98,20 +98,20 @@ export default defineTool({
       fields: [
         sayField("구분", say(scope === "school" ? "say.value.schoolEvent" : "say.value.personalEvent")),
         { label: "일정명", value: event.title },
-        saidField({ label: "일시", value: eventLabelWithRepeat(event) }),
+        saidField({ label: "일시", value: eventLabelWithRepeat(event, ctx) }),
         ...(memo ? [{ label: "메모", value: memo }] : []),
       ],
       note: say(isRecurring(event) ? "say.note.seriesDeleted" : "say.note.eventDeleted").text,
     };
-    return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, card, pin: eventPin(event), ...(followUp ? { followUp } : {}) };
+    return { summary: `${what}${particle(what, "을/를")} 지웁니다.`, card, pin: eventPin(event, ctx), ...(followUp ? { followUp } : {}) };
   },
   async commit(ctx, data, { pin } = {}) {
     const found = await findWritableEvent(ctx, data.id);
     if (!found) throw new AlterError("NOT_FOUND", 404, "일정을 찾을 수 없거나 지울 수 없는 일정입니다.");
-    if (pin && pin !== eventPin(found.event)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
+    if (pin && pin !== eventPin(found.event, ctx)) throw new AlterError("INVALID_INPUT", 409, CHANGED_SINCE_CARD);
     const { remove } = await import("../../../controllers/calendarEvents.js");
     if (data.occurrence) {
-      const picked = pickOccurrence(found.event, data.occurrence);
+      const picked = pickOccurrence(found.event, data.occurrence, ctx);
       if (picked.error) throw new AlterError("INVALID_INPUT", 400, picked.summary);
       await callController(remove, {
         user: controllerUser(ctx),
@@ -122,7 +122,7 @@ export default defineTool({
       });
       return { summary: sayDone(`${SCOPE_WORD[found.scope]} 반복 일정 「${found.event.title}」의 ${picked.label} 회차를 지웠습니다. 다른 회차는 그대로입니다.`, "say.done.eventOccurrenceDeleted", { title: found.event.title }, true) };
     }
-    const what = target(found.event, found.scope);
+    const what = target(found.event, found.scope, ctx);
     await callController(remove, {
       user: controllerUser(ctx),
       params: { _id: String(found.event._id) },

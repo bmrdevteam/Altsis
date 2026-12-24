@@ -123,7 +123,7 @@ export default defineTool({
         const blocked = typeof setting.check === "function" ? setting.check(ctx, resolved.target) : "";
         if (blocked) row.note = [row.note, blocked].filter(Boolean).join(" ");
         try {
-          row.current = setting.show(await setting.read(ctx, resolved.target));
+          row.current = setting.show(await setting.read(ctx, resolved.target), ctx);
         } catch {
           row.current = "읽지 못함";
         }

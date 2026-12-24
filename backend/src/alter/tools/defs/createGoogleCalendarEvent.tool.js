@@ -64,7 +64,7 @@ const createGoogleCalendarEvent = defineTool({
   ],
   include: (deps = {}) => deps.alterGoogleCalendarEnabled === true && chatOnly(deps) && wantsBoardWork(deps, "schedule"),
   async propose(ctx, data) {
-    const next = planGoogleEvent(data);
+    const next = planGoogleEvent(data, ctx);
     if (next.error) return next;
     const account = await activeGoogleAccount({ academyId: ctx.academyId, user: ctx.user });
     if (!account) return { error: "NOT_CONNECTED", summary: NOT_CONNECTED };
@@ -76,7 +76,7 @@ const createGoogleCalendarEvent = defineTool({
     return { summary, pin: account.googleSub };
   },
   async commit(ctx, data, { pin } = {}) {
-    const next = planGoogleEvent(data);
+    const next = planGoogleEvent(data, ctx);
     if (next.error) throw new AlterError("INVALID_INPUT", 400, next.summary);
     const insert = ctx.insertGoogleEvent || insertGoogleCalendarEvent;
     await insert({ academyId: ctx.academyId, user: ctx.user, event: next.body, expectedSub: String(pin ?? "") });

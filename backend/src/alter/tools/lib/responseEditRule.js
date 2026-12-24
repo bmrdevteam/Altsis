@@ -10,7 +10,7 @@
 import { seoulLabel } from "./wallTime.js";
 
 /** @returns {{ canEdit: boolean, line: string }} */
-export const responseEditRule = (form, now = new Date()) => {
+export const responseEditRule = (form, now = new Date(), at = undefined) => {
   const settings = form?.settings || {};
   const closeAt = settings.closeAt ? new Date(settings.closeAt) : null;
   const closed = Boolean(closeAt && !Number.isNaN(closeAt.getTime()) && closeAt <= now);
@@ -18,7 +18,7 @@ export const responseEditRule = (form, now = new Date()) => {
   const canEdit = allowed && !closed;
   const rule = allowed ? "낸 응답 수정 허용" : "낸 응답 수정 꺼짐";
   const more = settings.allowMultipleResponses ? ", 여러 번 내기 허용" : "";
-  const deadline = closeAt ? (closed ? `, 마감 지남(${seoulLabel(closeAt)})` : `, 마감 ${seoulLabel(closeAt)}`) : "";
+  const deadline = closeAt ? (closed ? `, 마감 지남(${seoulLabel(closeAt, at)})` : `, 마감 ${seoulLabel(closeAt, at)}`) : "";
   const verdict = canEdit ? "지금 낸 응답을 고칠 수 있습니다" : `지금 낸 응답을 고칠 수 없습니다(${closed && allowed ? "마감이 지남" : "활동 설정에서 응답 수정이 꺼짐"})`;
   return { canEdit, line: `응답 수정(활동 설정): ${rule}${more}${deadline} → ${verdict}.` };
 };
