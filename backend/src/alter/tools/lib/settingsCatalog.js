@@ -7,12 +7,8 @@
  */
 
 import { Academy, AltForm, Board, School, Season } from "../../../models/index.js";
-import {
-  applyWeekdayScheduleNormalize,
-  canModifyForm,
-  syncWeekdayRequiredCount,
-  validateExclusiveFormModes,
-} from "../../../services/altForms.js";
+import { applyWeekdayScheduleNormalize, canModifyForm, syncWeekdayRequiredCount, validateExclusiveFormModes } from "../../../services/altForms.js";
+import { contextTimeZone } from "../../../services/academyTimeZone.js";
 import { canManageAiUsageLimits, normalizeAiUsageLimits, readAiUsageLimits } from "../../../services/aiUsageLimits.js";
 import { getOrCreateCalendarSetting } from "../../../services/calendarSettings.js";
 import {
@@ -247,7 +243,7 @@ const saveActivity = async (ctx, target, mutate) => {
     const wsErr = applyWeekdayScheduleNormalize(form.settings);
     if (wsErr?.error) throw Object.assign(new Error(wsErr.error), { userMessage: wsErr.error });
     // 요일 반복 활동의 필수 회차 수는 기간·복수 응답에 따라 서버가 다시 센다(활동 화면과 같다).
-    syncWeekdayRequiredCount(form.settings);
+    syncWeekdayRequiredCount(form.settings, await contextTimeZone(ctx));
     const modeErr = validateExclusiveFormModes(form.settings);
     if (modeErr) throw Object.assign(new Error(modeErr), { userMessage: modeErr });
     const { openAt, closeAt } = form.settings;

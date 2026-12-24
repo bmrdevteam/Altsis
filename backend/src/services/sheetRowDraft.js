@@ -41,7 +41,7 @@ export const checkDraftSaveLimit = (
   form,
   submittedRows = [],
   draftRows = [],
-  { updatingDraftId, now = new Date(), occurrenceKey = null } = {}
+  { updatingDraftId, now = new Date(), occurrenceKey = null, zone } = {}
 ) => {
   if (updatingDraftId) {
     return { allowed: true };
@@ -61,7 +61,7 @@ export const checkDraftSaveLimit = (
     return { allowed: true };
   }
 
-  const target = getRequiredResponseCount(form);
+  const target = getRequiredResponseCount(form, zone);
   if (
     target != null &&
     submittedRows.length + draftRows.length >= target
@@ -73,7 +73,8 @@ export const checkDraftSaveLimit = (
       form,
       now,
       occurrenceKey,
-      submittedRows
+      submittedRows,
+      zone
     );
     if (resolved.error) {
       return { allowed: false, message: resolved.error, code: resolved.code };
