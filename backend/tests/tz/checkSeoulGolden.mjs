@@ -107,6 +107,18 @@ for (const [wall, expected] of weekday.toUtcDefault) same(ws.zonedLocalToUtc(...
 for (const [args, expected] of weekday.addCal) same(ws.addCalendarDays(...args), expected, `회차 날 더하기 ${args}`);
 for (const [form, expected] of weekday.occurrences) same(copy(ws.listOccurrences(form)), expected, "회차 목록");
 
+// 양식 판정(T5): 회차 창·열린 회차·날짜 칸 제한을 학교 시간대마다. 화면 시험(frontend …/altBoard/formZoneParity.test.ts)이 같은 골든을 견준다.
+const parity = read("services", "formZoneParity.golden.json");
+for (const { zone, form, windows, count, open } of parity.occurrences) {
+  const target = parity.forms[form];
+  same(ws.listOccurrences(target, zone).map((o) => [o.index, o.key, iso(o.windowStart), iso(o.windowEnd), o.dayOfWeek]), windows, `양식 회차 ${zone} ${form}`);
+  same([ws.estimateWeekdayOccurrenceCount(target, zone), parity.nows.map((now) => ws.getOpenOccurrences(target, new Date(now), zone).map((o) => o.key))], [count, open], `양식 열린 회차 ${zone} ${form}`);
+}
+for (const { zone, rule, now, refused } of parity.rules) {
+  const field = { label: "날짜", validation: parity.ruleSet[rule] };
+  same(parity.days.map((day) => (dateRuleError(field, day, new Date(now), zone) ? 1 : 0)).join(""), refused, `양식 날짜 칸 ${zone} ${rule} ${now}`);
+}
+
 // 학교 시간대 헬퍼: 캐시로 셈한 값이 Intl로 바로 잰 값과 같고, 서머타임 규칙이 서버 시간대와 무관하다.
 const ZONES = ["Asia/Seoul", "UTC", "America/New_York", "Europe/Berlin", "Asia/Kolkata", "Pacific/Auckland", "Africa/Casablanca", "Australia/Lord_Howe"];
 const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
