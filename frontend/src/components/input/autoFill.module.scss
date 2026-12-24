@@ -145,3 +145,8 @@
         }
     }
 }
+
+// 창 안에서 목록이 창 높이에 들어가게(#2706)
+.optionsInline {
+    position: static !important;
+}
