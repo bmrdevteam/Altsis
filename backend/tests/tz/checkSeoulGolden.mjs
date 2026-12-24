@@ -15,6 +15,8 @@ import { parseDateOnly } from "../../src/utils/timetableSlots.js";
 import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
 import { SUBMITTED_AT_FILTER_KEY, rowMatchesFieldFilters, rowMatchesKeyword } from "../../src/utils/sheetApprovalList.js";
 import { dateRuleError } from "../../src/utils/dateRule.js";
+import * as st from "../../src/utils/schoolTime.js";
+import * as ws from "../../src/services/weekdaySchedule.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (dir, name) => JSON.parse(fs.readFileSync(path.join(here, "..", dir, "__fixtures__", name), "utf8"));
@@ -85,5 +87,50 @@ for (const [index, item] of approval.rows.entries()) {
   same(item.ranges.map((range) => rowMatchesFieldFilters(row, {}, { [SUBMITTED_AT_FILTER_KEY]: range }, approvalFields)), item.submitted, `제출일 필터 ${index}`);
   same(item.cellRanges.map((range) => rowMatchesFieldFilters(row, {}, { d1: range }, approvalFields)), item.cells, `날짜 칸 필터 ${index}`);
 }
+
+// 요일 회차 헬퍼(T0 골든). 옛 구현이 틀렸던 서머타임 네 날은 견주지 않는다(weekdayScheduleTime.golden.test.js와 같다).
+const weekday = read("services", "weekdayScheduleTime.golden.json");
+const OLD_WAS_WRONG = new Set(["America/New_York 2026-3-8", "America/New_York 2026-11-1", "Europe/Berlin 2026-3-29", "Europe/Berlin 2026-10-25"]);
+for (const [zone, ms, expected] of weekday.parts) same(ws.getZonedParts(new Date(ms), zone), expected, `회차 parts ${zone} ${ms}`);
+for (const [ms, expected, fromText] of weekday.defaults) same([ws.getZonedParts(new Date(ms)), ws.getZonedParts(new Date(ms).toISOString())], [expected, fromText], `회차 parts 기본 ${ms}`);
+for (const [zone, wall, expected] of weekday.toUtc) {
+  if (!OLD_WAS_WRONG.has(`${zone} ${wall[0]}-${wall[1]}-${wall[2]}`)) same(ws.zonedLocalToUtc(...wall, zone).toISOString(), expected, `회차 벽시계 ${zone} ${wall}`);
+}
+for (const [wall, expected] of weekday.toUtcDefault) same(ws.zonedLocalToUtc(...wall).toISOString(), expected, `회차 벽시계 기본 ${wall}`);
+for (const [args, expected] of weekday.addCal) same(ws.addCalendarDays(...args), expected, `회차 날 더하기 ${args}`);
+for (const [form, expected] of weekday.occurrences) same(copy(ws.listOccurrences(form)), expected, "회차 목록");
+
+// 학교 시간대 헬퍼: 캐시로 셈한 값이 Intl로 바로 잰 값과 같고, 서머타임 규칙이 서버 시간대와 무관하다.
+const ZONES = ["Asia/Seoul", "UTC", "America/New_York", "Europe/Berlin", "Asia/Kolkata", "Pacific/Auckland", "Africa/Casablanca", "Australia/Lord_Howe"];
+const WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+for (const zone of ZONES) {
+  const direct = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hourCycle: "h23" });
+  for (let hour = 0; hour < 24 * 800; hour += 5) {
+    const at = new Date(Date.UTC(2025, 6, 1, hour, 17, 41, 500));
+    const bag = Object.fromEntries(direct.formatToParts(at).map((part) => [part.type, part.value]));
+    const expected = { year: +bag.year, month: +bag.month, day: +bag.day, hour: +bag.hour % 24, minute: +bag.minute, second: +bag.second, weekday: WEEKDAYS[bag.weekday] };
+    same(st.zonedParts(at, zone), expected, `zonedParts ${zone} ${at.toISOString()}`);
+  }
+  for (let day = 0; day < 800; day += 1) {
+    for (const time of ["00:00", "01:30", "02:30", "03:00", "12:15", "23:59"]) {
+      const dateKey = st.addDays("2025-07-01", day);
+      const utc = st.wallToUtc(dateKey, time, zone);
+      const back = st.zonedParts(utc, zone);
+      const wall = `${st.dayKey(utc, zone)} ${String(back.hour).padStart(2, "0")}:${String(back.minute).padStart(2, "0")}`;
+      // 되읽으면 같은 벽시계이거나(유효한 시각), 없는 시각이라 더 늦은 다음 유효 시각이다.
+      compared += 1;
+      assert.ok(wall >= `${dateKey} ${time}`, `벽시계 되읽기 ${zone} ${dateKey} ${time} → ${wall}`);
+      if (zone === "Asia/Seoul" || zone === "UTC" || zone === "Asia/Kolkata") assert.equal(wall, `${dateKey} ${time}`);
+    }
+  }
+}
+const wallIso = (dateKey, time, zone) => st.wallToUtc(dateKey, time, zone).toISOString();
+same(wallIso("2026-03-08", "02:30", "Asia/Seoul"), "2026-03-07T17:30:00.000Z", "서울 고정 +9");
+same(["01:59", "02:30", "03:00", "03:30"].map((time) => wallIso("2026-03-08", time, "America/New_York")), ["2026-03-08T06:59:00.000Z", "2026-03-08T07:00:00.000Z", "2026-03-08T07:00:00.000Z", "2026-03-08T07:30:00.000Z"], "뉴욕 없는 시각");
+same(["01:00", "01:30", "02:00"].map((time) => wallIso("2026-11-01", time, "America/New_York")), ["2026-11-01T05:00:00.000Z", "2026-11-01T05:30:00.000Z", "2026-11-01T07:00:00.000Z"], "뉴욕 겹치는 시각");
+same([wallIso("2026-03-29", "02:30", "Europe/Berlin"), wallIso("2026-10-25", "02:30", "Europe/Berlin")], ["2026-03-29T01:00:00.000Z", "2026-10-25T00:30:00.000Z"], "베를린");
+same([st.endOfDayUtc("2026-03-08", "America/New_York") - st.startOfDayUtc("2026-03-08", "America/New_York") + 1, st.endOfDayUtc("2026-11-01", "America/New_York") - st.startOfDayUtc("2026-11-01", "America/New_York") + 1], [23 * 3600000, 25 * 3600000], "하루 길이");
+same([st.dateOnlyKey(new Date("2026-12-24T00:00:00.000Z"), "America/New_York"), st.dateOnlyKey(new Date("2026-12-24T00:00:00.001Z"), "America/New_York"), st.dateOnlyKey(new Date("2026-12-23T20:00:00.000Z"))], ["2026-12-24", "2026-12-23", "2026-12-24"], "Date에 담긴 날짜");
+same([st.offsetMinutes(new Date("2026-07-01T00:00:00Z")), st.offsetMinutes(new Date("2026-01-15T14:00:00Z"), "America/New_York"), st.offsetMinutes(new Date("2026-07-15T13:00:00Z"), "America/New_York")], [540, -300, -240], "오프셋");
 
 console.log(`ok ${compared} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`);

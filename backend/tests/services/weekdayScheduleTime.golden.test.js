@@ -16,6 +16,8 @@ import {
   shouldShowUnsubmittedTodo,
   zonedLocalToUtc,
 } from "../../src/services/weekdaySchedule.js";
+// jest 안에서는 프로세스 시간대를 바꿀 수 없다. 여기는 지금 시간대 하나로 돌고, 시간대마다 따로 띄운 확인은 serverZoneGolden.test.js(tests/tz/checkSeoulGolden.mjs)가 한다.
+import { SERVER_ZONES } from "./_serverZones.js";
 
 const golden = JSON.parse(
   fs.readFileSync(path.join(__dirname, "__fixtures__", "weekdayScheduleTime.golden.json"), "utf8")
@@ -32,18 +34,7 @@ const OLD_WAS_WRONG = new Set([
   "Europe/Berlin 2026-10-25",
 ]);
 
-describe.each(["UTC", "Asia/Seoul", "America/New_York"])("서버 시간대 %s", (serverZone) => {
-  const before = process.env.TZ;
-
-  beforeAll(() => {
-    process.env.TZ = serverZone;
-  });
-
-  afterAll(() => {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  });
-
+describe.each(SERVER_ZONES)("서버 시간대 %s", () => {
   test("getZonedParts는 모든 시간대에서 그대로다", () => {
     for (const [zone, ms, expected] of golden.parts) {
       expect([zone, ms, getZonedParts(new Date(ms), zone)]).toEqual([zone, ms, expected]);
