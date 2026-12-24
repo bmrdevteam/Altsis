@@ -1,5 +1,6 @@
 import { useAppNavigate } from "hooks/useAppNavigate";
 import {
+  guideLinkName,
   normalizeClientGuideLinks,
   type TAlterGuideLink,
 } from "./normalizeGuideLinks";
@@ -41,7 +42,7 @@ const GuideLinkChips = ({ links }: Props) => {
               navigate(link.path);
             }}
           >
-            {link.title}
+            {guideLinkName(link)}
           </button>
         )
       )}

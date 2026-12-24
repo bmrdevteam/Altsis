@@ -59,6 +59,7 @@ describe("namedBoardAddresses", () => {
     const result = await runAgentLoop({ tools: [], serverCtx: {}, userMessage: "Altsis 개발팀 보드 주소 알려 줘.", generate, seed });
     expect(turn).toBe(2);
     expect(result.text).toContain("/boards/6b1dcd3a1d00a5b4e41ed198");
-    expect(result.links[0]).toEqual({ kind: "page", title: "「Altsis 개발팀」 열기", path: "/boards/6b1dcd3a1d00a5b4e41ed198" });
+    // 화면에 보내는 바로가기: 글자는 그대로이고 이름의 종류가 옆에 붙는다(다른 언어 화면용, #2728)
+    expect(result.links[0]).toEqual({ kind: "page", title: "「Altsis 개발팀」 열기", path: "/boards/6b1dcd3a1d00a5b4e41ed198", i18n: { key: "say.link.open", params: { name: "Altsis 개발팀" } } });
   });
 });

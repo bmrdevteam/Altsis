@@ -8,6 +8,7 @@
  * 대상은 tools/lib/targets.js 하나로 고른다(이름·id·지금 연 양식 화면).
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { formMeansActivity } from "../../core/formScreen.js";
@@ -217,7 +218,7 @@ export default defineTool({
     const api = await formsApi(ctx);
     const call = (fn, body, label) =>
       callController(fn, { user: ctx.user, params: { _id: idText(full) }, body, label, forbidden: "관리자 양식은 학교 관리자만 바꿀 수 있습니다." });
-    const open = (form) => [{ kind: "page", title: `「${String(form.title).slice(0, 30)}」 열기`, path: adminFormPath(idText(form)) }];
+    const open = (form) => [{ kind: "page", title: openTitle(form.title), path: adminFormPath(idText(form)) }];
     if (data.action === "rename") {
       const out = await call(api.update, { title: data.name, data: full.data || [] }, "양식 이름 바꾸기");
       const form = out?.form || { ...full, title: data.name };

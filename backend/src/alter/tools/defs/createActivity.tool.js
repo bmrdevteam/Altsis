@@ -9,6 +9,7 @@
  * 공개가 카드에 빠졌다). 같은 보드의 같은 이름 새 활동을 다시 부르면 카드의 앞 항목을 바꾼다(target, #788).
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
@@ -173,7 +174,7 @@ const createActivity = defineTool({
     const asked = countFormQuestions(body.fields);
     return {
       summary: `${picked.board.course ? `「${boardLabel(picked.board)}」 수업 보드를 만들고, ` : `「${boardLabel(picked.board)}」 보드에 `}${quoteWith(body.title, "을/를")} ${data.publish ? `만들고 공개했습니다(문항 ${asked}개). 보드 구성원이 응답할 수 있습니다.` : `비공개로 만들었습니다(문항 ${asked}개). 열어서 확인한 뒤 공개하면 보드 구성원에게 보입니다.`}`,
-      ...(formId ? { links: [{ kind: "page", title: `「${body.title.slice(0, 30)}」 열기`, path: editPath(boardId, formId) }] } : {}),
+      ...(formId ? { links: [{ kind: "page", title: openTitle(body.title), path: editPath(boardId, formId) }] } : {}),
       ...(formId ? { expect: { id: formId, title: body.title, fieldCount: body.fields.length, ...(data.publish ? { isDraft: false } : {}) } } : {}),
       refresh: "boards",
     };

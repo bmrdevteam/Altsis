@@ -19,7 +19,7 @@ import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
 import { isLive, readPost } from "../lib/savedRead.js";
 import { commitActivityPin, isActivityPin, proposeActivityPin } from "../lib/activityPinPost.js";
-import { say, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
 
 const input = z
   .object({
@@ -111,7 +111,7 @@ export default defineTool({
       summary: pinOn
         ? sayAs(`${quoteWith(post.title, "을/를")} 보드 목록 맨 위에 고정했습니다.`, "say.result.postPinned", { title: post.title }).text
         : sayAs(`${quoteWith(post.title, "을/를")} 고정에서 풀었습니다.`, "say.result.postUnpinned", { title: post.title }).text,
-      links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
+      links: [{ kind: "page", title: openTitle(post.title), path: postPath(idText(entry.board), idText(post)) }],
       refresh: "boards",
       expect: { id: idText(post), isPinned: pinOn },
     };

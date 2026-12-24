@@ -7,6 +7,7 @@
  * 파일·서명·결재 같은 칸이 있는 활동은 내지 않고 응답 화면 바로가기를 준다(그 화면에서 응답 초안이 칸을 채운다).
  */
 
+import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { canModifyForm } from "../../../services/altForms.js";
 import { AlterError } from "../../core/errors.js";
@@ -121,7 +122,7 @@ export default defineTool({
     const id = idText(made?.row);
     return {
       summary: `「${hit.form.title}」에 내 응답을 냈습니다: ${built.lines.join(" / ")}.`,
-      links: [{ ...screenLink(hit), title: `「${String(hit.form.title).slice(0, 30)}」 열기`, continues: undefined }],
+      links: [{ ...screenLink(hit), title: openTitle(hit.form.title), continues: undefined }],
       refresh: "boards",
       ...(id ? { expect: { id, data: built.data } } : {}),
     };
