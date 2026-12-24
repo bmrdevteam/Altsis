@@ -16,7 +16,7 @@ import { logger } from "../../../log/logger.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
-import { listParam, say, sayAs, sayJoin } from "../../core/say.js";
+import { listParam, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -222,7 +222,7 @@ const decideApprovals = defineTool({
     if (!done) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = VERB[data.decision];
     return {
-      summary: `결재 ${done}건을 ${verb}했습니다.${failed.length ? ` 처리하지 못한 건: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`결재 ${done}건을 ${verb}했습니다.${failed.length ? ` 처리하지 못한 건: ${failed.join(", ")}.` : ""}`, data.decision === "approve" ? "say.done.approvalsApproved" : "say.done.approvalsRejected", { n: done }, failed.length > 0),
       links,
       refresh: "boards",
       expect: { keys: decided },

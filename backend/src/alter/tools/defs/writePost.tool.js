@@ -21,7 +21,7 @@ import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, poin
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
-import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -370,7 +370,7 @@ const writePost = defineTool({
         forbidden: "이 글의 공개 상태를 바꿀 권한이 없습니다.",
       });
       return {
-        summary: `「${post.title}」 글을 ${toDraft ? "비공개로 바꿨" : "공개했"}습니다.${title ? ` 제목은 「${title}」${particle(title, "으로/로")} 바꿨습니다.` : ""}`,
+        summary: sayDone(`「${post.title}」 글을 ${toDraft ? "비공개로 바꿨" : "공개했"}습니다.${title ? ` 제목은 「${title}」${particle(title, "으로/로")} 바꿨습니다.` : ""}`, toDraft ? "say.done.postMadeDraft" : "say.done.postMadePublic", { title: post.title }, Boolean(title)),
         links: open(board, title || post.title),
         refresh: "boards",
         saved: { kind: "post", id: idText(post) }, expect: { isDraft: toDraft, ...(title ? { title } : {}) },

@@ -62,6 +62,7 @@ describe("confirm_course(#1159 P0-4)", () => {
       ["confirm", "t1", "c2"],
     ]);
     expect(done.summary).toBe("「공통국어 A」, 「과학 탐구」 수업을 승인했습니다.");
+    expect(saidOf(done.summary)).toEqual({ parts: [{ key: "say.done.courseConfirmed", params: { n: 2, names: "공통국어 A, 과학 탐구" } }] });
     expect(done.refresh).toBe("syllabus");
     expect(await tool.verify(c, card.input, done)).toEqual({ ok: true });
     // 다른 교사의 칸은 그대로다.
@@ -92,8 +93,11 @@ describe("confirm_course(#1159 P0-4)", () => {
     expect(card.title).toBe("수업 승인 취소");
     expect(card.input.courses).toEqual(["c4"]);
     expect(card.summary).toContain("건너뜀: 미술(수강생 12명이 있어 승인 취소 불가)");
-    await tool.commit(c, card.input, { pin: card.pin });
+    const done = await tool.commit(c, card.input, { pin: card.pin });
     expect(calls).toEqual([["cancel", "t1", "c4"]]);
+    // 한 일은 승인 취소다 — 영어 화면이 「Approve course: saved.」로 그리지 않게 종류가 붙는다(#2750)
+    expect(done.summary).toBe("「음악」 수업을 승인을 취소했습니다.");
+    expect(saidOf(done.summary)).toEqual({ parts: [{ key: "say.done.courseUnconfirmed", params: { n: 1, names: "음악" } }] });
   });
 
   test("카드 뒤에 수강생이 생기거나 상태가 바뀌면 저장하지 않는다", async () => {

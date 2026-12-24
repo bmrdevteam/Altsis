@@ -8,9 +8,8 @@
  * 정원 초과·시간 겹침·강의실 겹침·승인 전 수업·권한 규칙과 초대 알림이 화면과 같다.
  * 카드에 들어가는 까닭(이미 수강 중, 정원, 승인 전, 교사 수강신청 권한)은 코드가 먼저 세어 적는다.
  */
-
 import { coursePath } from "../lib/screenPaths.js";
-import { openTitle, say, sayAs, sayField, sayParts, sayWord, wordIfEmpty } from "../../core/say.js";
+import { listParam, openTitle, say, sayAs, sayDone, sayField, sayParts, sayWord, wordIfEmpty } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -267,7 +266,7 @@ const commitTime = async (ctx, syllabus, data, pin, link) => {
     label: "수업 시간 바꾸기",
     forbidden: "이 수업 정보를 고칠 권한이 없습니다. 강의계획서 권한은 학교 관리자가 정합니다.",
   });
-  return { summary: `「${syllabus.classTitle}」의 수업 시간을 바꿨습니다.`, links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+  return { summary: sayDone(`「${syllabus.classTitle}」의 수업 시간을 바꿨습니다.`, "say.done.courseTimeChanged", { course: syllabus.classTitle }), links: [link], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
 };
 
 const manageCourse = defineTool({
@@ -352,7 +351,7 @@ const manageCourse = defineTool({
       }
       if (!done.length) throw new AlterError("TOOL_ERROR", 400, `초대하지 못했습니다: ${failed.join(", ")}`);
       return {
-        summary: `「${syllabus.classTitle}」에 ${done.join(", ")} 학생을 수강생으로 초대했습니다.${failed.length ? ` 넣지 못한 학생: ${failed.join(", ")}.` : ""}`,
+        summary: sayDone(`「${syllabus.classTitle}」에 ${done.join(", ")} 학생을 수강생으로 초대했습니다.${failed.length ? ` 넣지 못한 학생: ${failed.join(", ")}.` : ""}`, "say.done.courseInvited", { course: syllabus.classTitle, names: listParam(done.slice(0, 5), done.length) }, failed.length > 0),
         links: [link],
         refresh: "syllabus",
         expect: { syllabus: idText(syllabus), users },
@@ -376,7 +375,7 @@ const manageCourse = defineTool({
     });
     const shown = data.action === "limit" ? limitText(data.limit) : data[edit.arg] || "없음";
     const to = data.action === "rename" ? quoteWith(shown, "으로/로") : `${shown}${particle(shown, "으로/로")}`;
-    return { summary: `「${syllabus.classTitle}」의 ${edit.label}${particle(edit.label, "을/를")} ${to} 바꿨습니다.`, links: [linkTo(body.classTitle)], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
+    return { summary: sayDone(`「${syllabus.classTitle}」의 ${edit.label}${particle(edit.label, "을/를")} ${to} 바꿨습니다.`, `say.done.courseField.${data.action === "limit" && !(Number(data.limit) > 0) ? "limitNone" : data.action}`, { course: syllabus.classTitle, ...wordIfEmpty({ to: data.action === "limit" ? Number(data.limit) || 0 : String(data[edit.arg] || "") }, "say.word.none") }), links: [linkTo(body.classTitle)], refresh: "syllabus", expect: { syllabus: idText(syllabus) } };
   },
   // 저장 뒤 다시 읽기(#879): 수업을 다시 읽어 수강생·정원·강의실이 요청대로인지 본다.
   async verify(ctx, data, done) {

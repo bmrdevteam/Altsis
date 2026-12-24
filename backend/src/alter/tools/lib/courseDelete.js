@@ -8,7 +8,7 @@ import { createHash } from "crypto";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
 import { callController } from "./controllerCall.js";
-import { say } from "../../core/say.js";
+import { say, sayDone } from "../../core/say.js";
 import { peopleValue } from "./courseCard.js";
 import { sayField } from "../../core/say.js";
 
@@ -57,5 +57,5 @@ export const commitCourseDelete = async (ctx, syllabus, pin, api) => {
     label: "수업 지우기",
     forbidden: "이 수업을 지울 권한이 없습니다. 개설자나 멘토, 학교 관리자만 지울 수 있습니다.",
   });
-  return { summary: `「${syllabus.classTitle}」 수업을 지웠습니다.`, refresh: "syllabus", expect: { syllabus: idText(syllabus), deleted: true } };
+  return { summary: sayDone(`「${syllabus.classTitle}」 수업을 지웠습니다.`, "say.done.courseDeleted", { course: syllabus.classTitle }), refresh: "syllabus", expect: { syllabus: idText(syllabus), deleted: true } };
 };
