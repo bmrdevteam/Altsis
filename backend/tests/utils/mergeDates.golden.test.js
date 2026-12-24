@@ -6,7 +6,7 @@ import path from "node:path";
 import { renderMerge } from "../../src/utils/mergeEngine.js";
 import { coerceFieldValueFromCsv, parseDateOnly } from "../../src/utils/timetableSlots.js";
 import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
-import { SERVER_ZONES, useServerZone } from "../services/_serverZones.js";
+import { IS_SEOUL_SERVER, SERVER_ZONES, useServerZone } from "../services/_serverZones.js";
 
 const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, "__fixtures__", name), "utf8"));
 const golden = read("mergeDates.golden.json");
@@ -24,7 +24,7 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
   test("서울: date 파이프가 골든과 같다", () => {
     let compared = 0;
     for (const [body, rows, expected] of golden.merges) {
-      if (serverZone !== "Asia/Seoul" && !zoneFree(rows[0].data.f1)) continue;
+      if (!IS_SEOUL_SERVER && !zoneFree(rows[0].data.f1)) continue;
       compared += 1;
       expect(renderMerge(body, rows, fields).content).toBe(expected);
       expect(renderMerge(body, rows, fields, { zone: "Asia/Seoul" }).content).toBe(expected);
@@ -35,7 +35,7 @@ describe.each(SERVER_ZONES)("서버 시간대 %s", (serverZone) => {
   test("서울: 날짜 읽기가 골든과 같다", () => {
     let compared = 0;
     for (const [value, year, expected] of golden.parses) {
-      if (serverZone !== "Asia/Seoul" && offsetText(value)) continue;
+      if (!IS_SEOUL_SERVER && offsetText(value)) continue;
       compared += 1;
       const input = typeof value === "object" && value ? new Date(value.$date) : value;
       expect([value, parseDateOnly(input, year)?.toISOString() ?? null]).toEqual([value, expected]);

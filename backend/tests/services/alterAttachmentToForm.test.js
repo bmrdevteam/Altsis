@@ -9,7 +9,7 @@ const deps = (over = {}) => {
     head: async () => ({ size: 1234, contentType: "image/jpeg" }),
     copy: async (from, to) => calls.push(["copy", from, to]),
     chargeStorage: async (bytes) => calls.push(["charge", bytes]),
-    now: new Date(2026, 11, 12, 9, 5, 7),
+    now: new Date("2026-12-12T00:05:07.000Z"), // 서울 09:05:07 — 경로의 시각은 학교 시간대(없으면 서울)
     ...over,
   };
 };
