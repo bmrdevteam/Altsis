@@ -1350,7 +1350,22 @@
       "targetNewest": "This is the activity you created most recently, “{{title}}”.",
       "targetNewestAt": "This is the activity you created most recently, “{{title}}” (created {{at}}).",
       "targetByCalledName": "Found by the name you used, “{{name}}”.",
-      "targetScreenInstead": "Nothing matched the name “{{name}}”, so the activity on the open screen was used."
+      "targetScreenInstead": "Nothing matched the name “{{name}}”, so the activity on the open screen was used.",
+      "schoolManagerCan": "They will be able to manage this school's seasons, registrations, forms, and boards and see its user list.",
+      "schoolManagerCannot": "They can no longer use this school's admin screens (seasons, registrations, forms, boards). Their registrations and courses stay as they are.",
+      "academyAdminsSkipped": "Academy admins manage every school, so their school level is not changed: {{names}}.",
+      "alreadyManagerSkipped": "Already school managers, skipped: {{names}}.",
+      "alreadyMemberSkipped": "Already members, skipped: {{names}}.",
+      "activeSeasonVisible": "The season is active, so teachers and students see it right away.",
+      "roleHomeroomKept": "Role and homeroom teacher stay as they are.",
+      "registeredSkipped": "{{n}} already registered ({{names}}) are skipped.",
+      "activeSeasonShows": "The season is active, so they see this season's screens right away.",
+      "noAccountNoMail": "No new accounts are created and no email is sent.",
+      "seasonNameGuessed": "The year and term name follow the last season ({{after}}).",
+      "seasonPeriod": "Period: {{start}} – {{end}}.",
+      "seasonPeriodBlank": "The period is left empty.",
+      "seasonStartsEmpty": "Subjects, classrooms, season forms, and registrations start empty.",
+      "seasonCopies": "Copied: {{subjects}} subjects, {{rooms}} classrooms, season forms, evaluation items, permissions, and {{n}} registrations ({{teachers}} teachers, {{students}} students, same grade/class). Courses and recurring events are not copied."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1379,7 +1394,16 @@
       "dmOne": "Send a direct message to {{who}}.",
       "dmEach": "Send a separate direct message to each of {{n}} people: {{who}}.",
       "settingOwn": "{{setting}}: {{before}} → {{after}}.",
-      "settingOf": "{{setting}} for {{target}}: {{before}} → {{after}}."
+      "settingOf": "{{setting}} for {{target}}: {{before}} → {{after}}.",
+      "batch": "Saving {{n}} changes together.",
+      "schoolManagerSet": "Make {{n}} people school managers of this school: {{names}}.",
+      "schoolManagerUnset": "Change {{n}} people to members of this school (removing school manager): {{names}}.",
+      "registrationsCopy": "Copy {{n}} registrations ({{teachers}} teachers, {{students}} students) from {{from}} to {{season}}, keeping grade, class, and homeroom teacher.",
+      "registrationsAssign": "Change grade/class for {{n}} registrations in {{season}}: {{list}}.",
+      "registrationsAdd": "Register {{n}} people in {{season}} as {{role}}: {{list}}.",
+      "seasonCreateEmpty": "Create “{{label}}” as an empty season (inactive, so teachers and students don't see it yet).",
+      "seasonCreateCopy": "Create “{{label}}” and copy from {{from}} (inactive, so teachers and students don't see it yet).",
+      "seasonPeriodSet": "Set the period of {{season}}: {{start}} – {{end}} (now {{was}} – {{wasEnd}})."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1479,7 +1503,12 @@
         "optional": "now optional",
         "content": "guide text"
       },
-      "noLimit": "No limit"
+      "noLimit": "No limit",
+      "role": {
+        "student": "student",
+        "teacher": "teacher"
+      },
+      "blank": "empty"
     },
     "part": {
       "newTitle": "Title → “{{value}}”.",

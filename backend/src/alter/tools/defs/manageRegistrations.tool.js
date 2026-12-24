@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { listParam, sayParts } from "../../core/say.js";
 import { canManageSeason, canManageSeasons } from "../../policy/seasonAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -113,7 +114,10 @@ const plan = async (ctx, data) => {
       season,
       body: { fromSeason: idText(from.row), toSeason: idText(season) },
       pin: `${idText(season)}:0:${source.length}`,
-      summary: `${seasonLabel(from.row)}의 등록 ${source.length}명(교사 ${teachers}명, 학생 ${source.length - teachers}명)을 학년·반·담임 그대로 ${label}에 복사합니다.${season.isActivated ? " 활성 학기라 바로 교사·학생에게 보입니다." : ""}`,
+      summary: sayParts(`${seasonLabel(from.row)}의 등록 ${source.length}명(교사 ${teachers}명, 학생 ${source.length - teachers}명)을 학년·반·담임 그대로 ${label}에 복사합니다.${season.isActivated ? " 활성 학기라 바로 교사·학생에게 보입니다." : ""}`, [
+        ["say.summary.registrationsCopy", { from: seasonLabel(from.row), n: source.length, teachers, students: source.length - teachers, season: label }],
+        season.isActivated && ["say.note.activeSeasonVisible"],
+      ]),
     };
   }
 
@@ -139,7 +143,7 @@ const plan = async (ctx, data) => {
       season,
       changes,
       pin: changes.map(({ row }) => `${idText(row)}:${timeOf(row)}`).join(","),
-      summary: `${label} 등록 ${changes.length}명의 학년·반을 바꿉니다: ${listText(lines)}. 역할·담임은 그대로입니다.`,
+      summary: sayParts(`${label} 등록 ${changes.length}명의 학년·반을 바꿉니다: ${listText(lines)}. 역할·담임은 그대로입니다.`, [["say.summary.registrationsAssign", { season: label, n: changes.length, list: listParam(lines.slice(0, 8), lines.length) }], ["say.note.roleHomeroomKept"]]),
     };
   }
 
@@ -166,7 +170,12 @@ const plan = async (ctx, data) => {
     adding,
     role,
     pin: `${idText(season)}:${registrations.length}`,
-    summary: `${label}에 ${ROLE_LABEL[role]} ${adding.length}명을 등록합니다: ${listText(lines)}.${skipped.length ? ` 이미 등록된 ${skipped.length}명(${listText(skipped)})은 건너뜁니다.` : ""}${season.isActivated ? " 활성 학기라 바로 이 학기 화면이 보입니다." : ""} 새 계정을 만들거나 메일을 보내지는 않습니다.`,
+    summary: sayParts(`${label}에 ${ROLE_LABEL[role]} ${adding.length}명을 등록합니다: ${listText(lines)}.${skipped.length ? ` 이미 등록된 ${skipped.length}명(${listText(skipped)})은 건너뜁니다.` : ""}${season.isActivated ? " 활성 학기라 바로 이 학기 화면이 보입니다." : ""} 새 계정을 만들거나 메일을 보내지는 않습니다.`, [
+      ["say.summary.registrationsAdd", { season: label, roleSay: `say.word.role.${role}`, n: adding.length, list: listParam(lines.slice(0, 8), lines.length) }],
+      skipped.length && ["say.note.registeredSkipped", { n: skipped.length, names: listParam(skipped.slice(0, 8), skipped.length) }],
+      season.isActivated && ["say.note.activeSeasonShows"],
+      ["say.note.noAccountNoMail"],
+    ]),
   };
 };
 

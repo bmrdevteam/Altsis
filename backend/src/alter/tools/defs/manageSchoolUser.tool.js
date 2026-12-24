@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
+import { listParam, sayParts } from "../../core/say.js";
 import { canChangeSchoolLevel, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -89,7 +90,13 @@ const plan = async (ctx, data) => {
     schoolId,
     changes,
     pin: changes.map(({ row, from }) => `${idText(row)}:${from}`).join(","),
-    summary: `${changes.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정합니다" : "으로 바꿉니다(학교 관리자 해제)"}: ${names}. ${effect}${notes.length ? ` ${notes.join(" ")}` : ""}`,
+    // 글자는 그대로다. 다른 언어 화면용 조각(누구를 무엇으로)을 붙인다(#2728).
+    summary: sayParts(`${changes.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정합니다" : "으로 바꿉니다(학교 관리자 해제)"}: ${names}. ${effect}${notes.length ? ` ${notes.join(" ")}` : ""}`, [
+      [data.level === "manager" ? "say.summary.schoolManagerSet" : "say.summary.schoolManagerUnset", { n: changes.length, names: listParam(changes.slice(0, 8).map(({ row }) => who(row)), changes.length) }],
+      [data.level === "manager" ? "say.note.schoolManagerCan" : "say.note.schoolManagerCannot"],
+      academyWide.length && ["say.note.academyAdminsSkipped", { names: listParam(academyWide.slice(0, 8), academyWide.length) }],
+      same.length && [data.level === "manager" ? "say.note.alreadyManagerSkipped" : "say.note.alreadyMemberSkipped", { names: listParam(same.slice(0, 8), same.length) }],
+    ]),
   };
 };
 
