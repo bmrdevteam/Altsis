@@ -24,8 +24,13 @@ const PARTS_LIMIT = 30; // 채점 카드처럼 줄마다 조각이 붙는 요약
 // 「이름Say」가 { key, params }이면 값이 낀 시스템 글(「12,000 Alt/일」)이고, 「이름Says」는 낱말 열쇠 목록(쉼표로 이은 글자 — 「월, 화」)이다.
 const wordOf = (one) => (typeof one === "string" ? SAYINGS[one] : typeof SAYINGS[one?.key] === "string" ? fill(SAYINGS[one.key], one.params) : undefined);
 const wordsOf = (keys) => (typeof keys === "string" && keys ? keys.split(",").map((key) => SAYINGS[key] ?? "").join(", ") : undefined);
+// 값이 문장부호로 끝나는데 틀이 바로 뒤에 문장부호를 또 붙이면 겹친다(「반려 사유: 다시 내 주세요..」): 값의 것만 남긴다(화면 쪽 alterUi/say.ts도 같다).
+const ENDS = /[.!?。…！？]$/;
 function fill(template, params) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, name) => String(wordOf(params?.[`${name}Say`]) || wordsOf(params?.[`${name}Says`]) || (params?.[name] ?? "")));
+  return template.replace(/\{\{(\w+)\}\}([.!?。])?/g, (_, name, end = "") => {
+    const value = String(wordOf(params?.[`${name}Say`]) || wordsOf(params?.[`${name}Says`]) || (params?.[name] ?? ""));
+    return end && ENDS.test(value.trimEnd()) ? value.trimEnd() : `${value}${end}`;
+  });
 }
 
 /** 화면에 내보낼 수 있는 i18n 칸만 남긴다(키 모양, 글자·수 값만). 아니면 undefined. */

@@ -43,6 +43,8 @@ export const CARD_SAYINGS = {
   "say.note.boardStartsPrivate": "구성원이 없어 나와 학교 관리자만 볼 수 있습니다(비공개).",
   // 확인 카드 요약: 활동 만들기·활동 고정
   "say.note.courseBoardCreated": "「{{board}}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 {{n}}명은 응답자).",
+  "say.note.courseBoardCreatedOne": "「{{board}}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 {{n}}명은 응답자).",
+  "say.note.courseBoardCreatedMany": "「{{board}}」 수업 보드가 아직 없어 먼저 만듭니다(수업 담당 교사는 관리자, 수강생 {{n}}명은 응답자).",
   "say.summary.activityCreateDraft": "「{{board}}」 보드에 {{kind}} 「{{title}}」을(를) 비공개로 만듭니다.",
   "say.summary.activityCreatePublic": "「{{board}}」 보드에 {{kind}} 「{{title}}」을(를) 만들고 바로 공개합니다.",
   "say.note.draftOnlyMe": "공개 전에는 나만 봅니다.",

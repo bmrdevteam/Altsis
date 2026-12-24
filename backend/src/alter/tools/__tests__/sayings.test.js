@@ -390,3 +390,22 @@ describe("2부: 묶음 카드의 합친 요약과 빈 값 낱말", () => {
     expect(say("say.note.seasonPeriod", saidOf(text).parts[0].params).text).toBe(text);
   });
 });
+
+describe("값이 문장부호로 끝나면 틀의 문장부호를 겹쳐 붙이지 않는다(#2749 시험: 반려 카드의 마침표 두 개)", () => {
+  test("값의 문장부호만 남는다. 값이 문장부호로 끝나지 않으면 전과 같다", () => {
+    expect(say("say.note.rejectReason", { reason: "날짜를 다시 확인해 주세요" }).text).toBe("반려 사유: 날짜를 다시 확인해 주세요.");
+    expect(say("say.note.rejectReason", { reason: "날짜를 다시 확인해 주세요." }).text).toBe("반려 사유: 날짜를 다시 확인해 주세요.");
+    expect(say("say.note.rejectReason", { reason: "이 날짜가 맞나요?" }).text).toBe("반려 사유: 이 날짜가 맞나요?");
+    // 값은 그대로 싣는다(화면이 같은 규칙으로 그린다)
+    expect(say("say.note.rejectReason", { reason: "다시 내 주세요." }).i18n.params.reason).toBe("다시 내 주세요.");
+    // 문장부호가 바로 뒤따르지 않는 자리는 건드리지 않는다
+    expect(say("say.link.open", { name: "공지." }).text).toBe("「공지.」 열기");
+  });
+});
+
+describe("확인 카드의 줄 이름이 길면 낱말 사이에서 끊고 줄임표를 붙인다(「[Claude test] Book c」)", () => {
+  test("20자 안은 그대로, 넘치면 줄임표", () => {
+    const [group] = cardDetails([{ fields: [{ label: "[Claude test] Book club", value: "가" }, { label: "수강정원", value: "나" }, { label: "가".repeat(30), value: "다" }] }]);
+    expect(group.fields.map((field) => field.label)).toEqual(["[Claude test] Book…", "수강정원", `${"가".repeat(19)}…`]);
+  });
+});
