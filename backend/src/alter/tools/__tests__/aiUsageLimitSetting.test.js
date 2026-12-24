@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { Academy } from "../../../models/index.js";
@@ -71,6 +72,7 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     const ctx = ctxFor("manager");
     const data = { setting: "academy.aiDailyUserAlts", value: "12,000" };
     const card = await withAcademy(academy, () => changeSetting.propose(ctx, data));
+    expectCardSaid(card, "change_setting");
     expect(card.error).toBeUndefined();
     expect(card.summary).toContain("10,000 Alt/일 → 12,000 Alt/일");
     expect(card.summary).toContain("모든 학교의 모든 사용자");

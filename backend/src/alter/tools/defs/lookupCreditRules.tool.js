@@ -2,6 +2,7 @@
  * Read-only credit-rule lookup from the school library the teacher can see.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { AiLibraryItem } from "../../../models/index.js";
 import { visibleListFilter } from "../../../services/aiLibraryAcl.js";
@@ -83,7 +84,7 @@ export default defineTool({
       );
       if (!hits.length) return empty(query);
       const facts = creditFacts(hits);
-      return { summary: `규정 ${hits.length}건`, query, hits, ...withMustSay(facts) };
+      return { summary: readLine(`규정 ${hits.length}건`, "read.creditRules", { n: hits.length }), query, hits, ...withMustSay(facts) };
     } catch (err) {
       logger.error(`alter lookup_credit_rules: ${err.message}`);
       return { summary: "규정을 찾지 못했습니다.", error: "규정을 찾지 못했습니다.", query, hits: [] };

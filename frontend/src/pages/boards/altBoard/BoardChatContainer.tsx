@@ -95,8 +95,10 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     setRooms((prev) => prev.map((r) => ({ ...r, unreadCount: 0 })));
   }, []);
 
+  const [roomsFailed, setRoomsFailed] = useState(false);
   const loadRooms = useCallback(async () => {
     if (!board._id) return;
+    setRoomsFailed(false);
     try {
       const suppress = suppressEnterUnreadRef.current;
       const { rooms: loaded } = await BoardChatAPI.RBoardChatRooms({ params: { boardId: board._id } });
@@ -111,7 +113,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
         return general?._id || next[0]?._id || null;
       });
     } catch {
-      // error handled by useAPIv2
+      setRoomsFailed(true); // 알림은 useAPIv2가 띄운다. 「불러오는 중」에 머물지 않게(#2734)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- useAPIv2 refs are unstable
   }, [board._id]);
@@ -350,7 +352,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
             }}
           />
         ) : (
-          <div className={style.chat_placeholder}>{t("chat.roomLoading")}</div>
+          <div className={style.chat_placeholder}>{roomsFailed ? t("chat.noAccess") : t("chat.roomLoading")}</div>
         )}
       </div>
 

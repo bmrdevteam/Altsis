@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { invalidateGoalsCache } from "pages/goals/goalsCache";
 
 /**
  * Shared in-flight + short TTL cache for school-todos
@@ -98,6 +99,7 @@ export function invalidateSchoolTodosCache(key?: string) {
 const TODOS_CHANGED = "altsis:todos-changed";
 export function todosChanged() {
   invalidateSchoolTodosCache();
+  invalidateGoalsCache(); // 목표의 필수 응답 진행도 같은 쓰기로 바뀐다(#2733)
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TODOS_CHANGED));
 }
 /** 행을 쓰는 API를 감싼다: 성공하면 todosChanged. */

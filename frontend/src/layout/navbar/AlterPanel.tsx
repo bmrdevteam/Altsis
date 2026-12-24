@@ -45,14 +45,14 @@ import ModeChip from "./alterUi/ModeChip";
 import { AI_TASK_NAME, planGoName, aiTaskMessageForAnswer, aiTaskOf, modeSkill, planAiTaskMode, reviseFromScreen, type TAiTaskMode } from "./alterUi/aiTask";
 import { notifyAlterRefresh } from "./alterUi/alterRefresh";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
-import { useConfirmationResume } from "./alterUi/useConfirmationResume";
+import { resumeLabelShown, useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { useAskConfirm } from "./alterUi/useAskConfirm";
 import { useTaskResume } from "./alterUi/useTaskResume";
 import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askCardOf, askedBefore } from "./alterUi/askCard";
+import { askAnswerShown, askCardOf, askedBefore, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -1463,8 +1463,8 @@ const AlterPanel = ({ onClose }: Props) => {
       if (!picksRef.current.isLatest(ticket)) return "superseded";
       const rows = (data.messages || []) as StoredAlterRow[];
       setConversationId(id);
-      const meta =
-        preset || conversations.find((c) => c._id === id);
+      // 목록을 아직 받지 않았으면(언어를 바꿔 패널을 새로 그린 뒤) 응답에 실린 대화 정보로 제목을 채운다(#2724).
+      const meta = preset || conversations.find((c) => c._id === id) || data.conversation;
       setConversationTitle(
         conversationListTitle(meta || {})
       );
@@ -3142,7 +3142,7 @@ const AlterPanel = ({ onClose }: Props) => {
     const summary = msg.confirmation?.summary;
     if (!summary) return "";
     const parts = String(msg.content || "").includes(summary.split("\n")[0]) ? null : confirmSummary(summary, msg.confirmation?.i18n?.summary);
-    return parts?.text ? <WithOriginal parts={parts} /> : "";
+    return parts?.text ? <WithOriginal parts={parts} openWhole /> : "";
   };
 
   const requestBefore = (msgId: string) => {
@@ -4658,8 +4658,8 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : msg.content ? (
               msg.role === "assistant" ? (
-                <><AlterAssistantBody content={msg.ask?.plan ? "" : shownContent(msg)} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} button={msg.confirmation ? runButtonName(msg.confirmation) : ""} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
-              ) : <div className={style.msgText}>{askAnswerShown(shownContent(msg), messages[at - 1]?.ask)}</div>
+                <><AlterAssistantBody content={msg.ask?.plan ? "" : withoutAskHistory(shownContent(msg))} actions={!msg.ask?.plan} /><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} cardPending={!!msg.confirmation && confirmationCardState(msg.confirmation) === "pending"} button={msg.confirmation ? runButtonName(msg.confirmation) : ""} />{msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}</>
+              ) : <div className={style.msgText}>{resumeLabelShown(askAnswerShown(shownContent(msg), messages[at - 1]?.ask))}</div>
             ) : null}
             <DraftCardActionsContext.Provider value={draftCardFor(msg)}>
               <SkillDraftResult

@@ -1,3 +1,4 @@
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { resolveAlterContext } from "../../policy/access.js";
 import { defineTool } from "../defineTool.js";
@@ -20,8 +21,8 @@ const projectEvent = (evt) => {
 const summaryFor = (events) => {
   if (!events.length) return "이벤트 없음";
   const deleted = events.filter((evt) => evt.unavailable === true).length;
-  if (!deleted) return `이벤트 ${events.length}건`;
-  return `이벤트 ${events.length}건. 삭제되어 본문이 없는 항목 ${deleted}건. 제목만 말하세요.`;
+  if (!deleted) return readLine(`이벤트 ${events.length}건`, "read.triggerEvents", { n: events.length });
+  return readLine(`이벤트 ${events.length}건. 삭제되어 본문이 없는 항목 ${deleted}건. 제목만 말하세요.`, "read.triggerEvents", { n: events.length });
 };
 
 export default defineTool({

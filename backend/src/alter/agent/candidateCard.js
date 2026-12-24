@@ -3,6 +3,8 @@
  * 그록 재검증(12/13): "「홍길동」에 해당하는 학생이 20명 있어 … 정확한 이름을 알려 주세요"만 오고
  * 고를 카드도, 직접 입력 칸도 없었다. 지침만으로는 모델이 카드를 빼먹으므로 도구가 남긴 후보 사실로 코드가 만든다.
  */
+import { saidOf } from "../core/say.js";
+import { kindOf, kindsOf } from "../core/sayLine.js";
 import crypto from "crypto";
 import { decidesForMe } from "../core/decideForMe.js";
 import { candidatePoolLine } from "../tools/lib/candidates.js";
@@ -25,6 +27,7 @@ export const candidateAskOf = (pool) => {
     id: crypto.randomBytes(8).toString("hex"),
     question,
     ...(facts ? { facts } : {}),
+    ...kindsOf({ question: kindOf(`read.ask.who${pool.more ? "More" : ""}${query ? "Of" : ""}`, { total, ...(query ? { query } : {}) }), facts: saidOf(facts) }),
     options,
     multiple: false,
     // 보기 밖 사람은 이름(번호)을 직접 적는다.

@@ -13,7 +13,8 @@ import { alterToolLabel } from "utils/alterToolLabel";
 /** more: 이 종류의 글이 서버 글의 일부만 옮긴다(다시 읽은 값·까닭이 더 있다). check: 저장 뒤 확인되지 않은 결과. */
 export type TSay = { key?: unknown; params?: unknown; more?: unknown; check?: unknown; parts?: unknown } | null | undefined;
 /** 화면에 그릴 글과, 그 글이 서버 글을 다 옮기지 못했을 때 펼쳐 볼 원문(alterUi/OriginalText.tsx). */
-export type TSystemParts = { text: string; original?: string };
+/** open: 옮긴 글이 하나도 없어 화면 글이 안내뿐이다 — 확인 카드는 원문을 처음부터 펼쳐 보인다(무엇을 바꾸는지 모른 채 누르지 않게). */
+export type TSystemParts = { text: string; original?: string; open?: boolean };
 
 const HANGUL = /[\uAC00-\uD7A3]/;
 /** 한국어 화면인가. 한국어 화면은 서버 글을 그대로 쓴다(사전을 거치지 않는다). */
@@ -44,18 +45,26 @@ const shownParams = (params: Record<string, string | number>) => {
 };
 
 const oneText = (say: TSay): string => {
-  const key = typeof say?.key === "string" ? `alter:${say.key}` : "";
-  if (!key || !i18n.exists(key)) return "";
+  const base = typeof say?.key === "string" ? `alter:${say.key}` : "";
+  if (!base || !i18n.exists(base)) return "";
   const params = (say?.params && typeof say.params === "object" ? say.params : {}) as Record<string, string | number>;
+  // 수(n)가 끼는 틀에 …One/…Many 짝이 있으면 수로 고른다(영어의 단수·복수. 한국어는 세 키가 같은 글자다 — i18n/pluralKeys.test.ts).
+  const plural = typeof params.n === "number" ? `${base}${params.n === 1 ? "One" : "Many"}` : "";
+  const key = plural && i18n.exists(plural) ? plural : base;
   const tool = typeof params.tool === "string" ? params.tool : "";
-  // 값 가운데 「이름Say」는 고정 낱말의 열쇠다(서버 core/say.js): 「이름」 자리에 이 화면 언어의 낱말을 끼운다. 사전에 없는 낱말이면 옮기지 못한 글이다.
+  // 값 가운데 「이름Say」는 고정 낱말의 열쇠(또는 값이 낀 시스템 글 { key, params })이고, 「이름Says」는 낱말 열쇠 목록이다(서버 core/say.js):
+  // 「이름」 자리에 이 화면 언어의 글을 끼운다. 사전에 없는 낱말이 있으면 옮기지 못한 글이다.
   const wordParams: Record<string, string> = {};
-  for (const [name, value] of Object.entries(params)) {
-    if (!name.endsWith("Say") || typeof value !== "string") continue;
-    if (!i18n.exists(`alter:${value}`)) return "";
-    wordParams[name.slice(0, -3)] = i18n.t(`alter:${value}` as "alter:say.title.batch");
+  for (const [name, value] of Object.entries(params as Record<string, unknown>)) {
+    const list = name.endsWith("Says") && typeof value === "string";
+    if (!list && !name.endsWith("Say")) continue;
+    const words = list ? (value as string).split(",").map((key) => oneText({ key })) : [typeof value === "string" ? oneText({ key: value }) : oneText(value as TSay)];
+    if (words.some((word) => !word)) return "";
+    wordParams[name.slice(0, list ? -4 : -3)] = words.join(", ");
   }
-  return i18n.t(key as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
+  // 수가 끼는 글의 단수·복수: 사전에 「키One」「키Many」 짝이 있으면 값 n으로 고른다(i18n/pluralKeys.test.ts와 같은 방식, 한국어는 두 글이 같다).
+  const counted = typeof params.n === "number" && i18n.exists(`${key}One`) && i18n.exists(`${key}Many`) ? `${key}${params.n === 1 ? "One" : "Many"}` : key;
+  return i18n.t(counted as "alter:say.title.batch", { ...shownParams(params), ...wordParams, ...(tool ? { title: alterToolLabel(tool) } : {}) } as Record<string, never>);
 };
 
 /** 조각 목록(서버 sayJoin)의 조각들. 조각이 아니면 그 하나. */
@@ -78,5 +87,5 @@ export const systemParts = (text: unknown, say: TSay, fallback: string): TSystem
   if (koreanScreen() || !raw) return { text: raw };
   const said = sayText(say);
   if (said) return sayPartial(say) ? { text: said, original: raw } : { text: said };
-  return hasHangul(raw) ? { text: fallback, original: raw } : { text: raw };
+  return hasHangul(raw) ? { text: fallback, original: raw, open: true } : { text: raw };
 };

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import manageCourse from "../defs/manageCourse.tool.js";
 
 const T1 = "t1";
@@ -17,6 +18,7 @@ const ctx = (syllabus = course, extra = {}, target = {}) => ({
 describe("manage_course delete: 수강생 없는 수업 지우기(#1159 42R)", () => {
   test("카드는 지울 수업과 수강생 0명을 보이고, 저장은 수업 화면 「삭제」와 같은 remove를 부른다", async () => {
     const plan = await manageCourse.propose(ctx(), { course: "42R 국어", action: "delete" });
+    expectCardSaid(plan, "manage_course");
     expect(plan.summary).toBe("「[피클 시험] 42R 국어」 수업을 지웁니다(수강생 0명). 지운 수업은 되돌릴 수 없습니다.");
     expect(plan.input).toEqual({ course: course._id, action: "delete" });
     expect(plan.card.fields[0]).toEqual({ label: "지울 수업", value: course.classTitle });

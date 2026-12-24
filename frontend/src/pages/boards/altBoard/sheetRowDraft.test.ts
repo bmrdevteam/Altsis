@@ -3,6 +3,7 @@ import {
   buildInProgressDraftList,
   canCreateAdditionalDraft,
   canSubmitReviewDraft,
+  firstWriteIndex,
   isDraftSheetRow,
   remainingDraftSlots,
   sortDraftRows,
@@ -156,5 +157,21 @@ describe("canSubmitReviewDraft", () => {
         quotaReached: true,
       })
     ).toBe(false);
+  });
+});
+
+describe("firstWriteIndex (#2702)", () => {
+  const drafts = [row("d1"), row("d2")];
+  it("새 응답 칸이 비고 서버 초안이 있으면 가장 최근 초안을 연다", () => {
+    expect(firstWriteIndex(drafts, null, false)).toBe(1);
+  });
+  it("새 응답 칸에 쓴 글이 있으면 새 응답을 연다", () => {
+    expect(firstWriteIndex(drafts, null, true)).toBe(0);
+  });
+  it("초안이 없으면 새 응답", () => {
+    expect(firstWriteIndex([], null, false)).toBe(0);
+  });
+  it("고른 초안이 있으면 그 초안", () => {
+    expect(firstWriteIndex(drafts, "d2", true)).toBe(2);
   });
 });

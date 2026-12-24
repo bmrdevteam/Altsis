@@ -13,6 +13,7 @@
  * 저장한 뒤 요청한 관리자 본인이 Alter를 못 쓰게 되면 카드에 적는다.
  */
 
+import { say, sayJoin } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -22,7 +23,7 @@ import { defineTool } from "../defineTool.js";
 import { readPreread } from "../lib/readPreread.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
-import { SCHOOL_AI_SKILL_LABELS } from "../lib/aiSkillLabels.js";
+import { SCHOOL_AI_SKILL_LABELS, skillWordOf } from "../lib/aiSkillLabels.js";
 import { loadAiSchool as loadSchool, schoolAiGate } from "../lib/schoolAiAccess.js";
 import { loadSeasonRegistrations } from "../lib/seasonSetup.js";
 import { nearNames } from "../lib/targets.js";
@@ -192,7 +193,7 @@ const plan = async (ctx, data) => {
           { label: "바뀜", value: `${titles} ${verb.now}` },
           { label: "바뀐 뒤", value: after.length ? after.join(", ") : "연결 항목 없음" },
         ],
-        note: `연결한 학교 공식 지침·학습정보는 이 학교 사람이 ${label} 스킬을 쓸 때 Alter 작성 지침으로 들어갑니다. 학교 관리 > 「AI」 탭의 스킬 설정과 같은 곳에 저장합니다.`,
+        note: say("say.note.skillLibraryLinked", skillWordOf(data.skill, label)).text,
       },
     };
   }
@@ -264,7 +265,7 @@ const plan = async (ctx, data) => {
         { label: "바뀜", value: what },
         { label: "바뀐 뒤", value: permissionText(next) },
       ],
-      note: notes.join(" "),
+      note: sayJoin(notes, " "),
     },
   };
 };

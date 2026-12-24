@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { Types } from "mongoose";
 import commentPost from "../defs/commentPost.tool.js";
 import managePost from "../defs/managePost.tool.js";
@@ -43,6 +44,7 @@ describe("댓글 고치기·지우기", () => {
     const calls = [];
     const run = ctx(teacher, { deps: { commentControllers: { remove: ok(calls, "remove") } } });
     const plan = await commentPost.propose(run, { action: "delete", comment: "[Muse 시험] 시험 댓글" });
+    expectCardSaid(plan, "comment_post");
     expect(plan.summary).toBe("「[Muse 시험] 게시판」 보드 「[Muse 시험] 게시판 글」의 김선생 댓글 「[Muse 시험] 시험 댓글입니다」 하나만 지웁니다. 글과 다른 댓글은 그대로입니다.");
     // 글자는 그대로이고, 요약은 「틀 문장 + 사실」 조각 목록으로 실린다(다른 언어 화면용, core/say.js sayJoin)
     expect(saidOf(plan.summary)).toEqual({

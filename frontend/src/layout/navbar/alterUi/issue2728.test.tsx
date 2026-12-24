@@ -2,7 +2,9 @@ import i18n from "i18n";
 import { fireEvent, render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
 import { AI_TASK_NAME, PLAN_GO_LABEL, planGoName } from "./aiTask";
-import { askAnswerShown, askCardOf, askHistoryLine, askOptionName, askQuestionText, type TAlterAskCard } from "./askCard";
+import { askAnswerShown, askCardOf, askHistoryLine, askOptionName, askQuestionText, withoutAskHistory, type TAlterAskCard } from "./askCard";
+import { resumeLabel, resumeLabelShown } from "./useConfirmationResume";
+import { WithOriginal } from "./OriginalText";
 import { confirmLabel, confirmSummary, confirmValue, runButtonName } from "./confirmLabels";
 import GuideLinkChips from "./GuideLinkChips";
 import { buildHistoryForSkill } from "./historyForSkill";
@@ -245,5 +247,82 @@ describe("확인 카드 요약의 조각 목록(활동·응답·결재)", () => 
     expect(confirmSummary(approve, approveSay)).toEqual({ text: "Approve 3 approval request(s): “현장체험 신청서” (담임) 홍길동01, 홍길동02 +1. The submitter is notified of the result." });
     const shown = confirmSummary("「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈.", edit);
     expect(shown).toEqual({ text: "Edit “활동” on the “보드” board:", original: "「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈." });
+  });
+});
+
+describe("다시 본 #2728: 카드만 보고 무엇이 바뀌는지 안다", () => {
+  const setting = "「단원 퀴즈」(1학년 3반)의 활동 공개 여부: 비공개 → 공개. 공개가 되면 보드 구성원에게 보이고 할 일·마감 일정에 들어갑니다.";
+  const settingSay = {
+    parts: [
+      { key: "say.summary.settingOf", params: { settingSay: "say.setting.activity_visibility", targetSay: { key: "say.value.activityOnBoard", params: { title: "단원 퀴즈", board: "1학년 3반" } }, beforeSay: "say.word.private", afterSay: "say.word.public" } },
+      { key: "say.note.activityGoesPublic", params: {} },
+    ],
+  };
+  const days = { key: "say.summary.settingOwn", params: { settingSay: "say.setting.calendar_visibleDays", beforeSay: "say.word.everyDay", afterSay: { key: "say.value.wordList", params: { listSays: "say.word.day.1,say.word.day.2" } } } };
+  const edit = { parts: [{ key: "say.summary.activityEdit", params: { board: "보드", title: "활동" } }, { key: "say.part.questionChanged", params: { n: 2, label: "둘째", whatSays: "say.word.changed.options,say.word.changed.required" } }, { key: "say.note.questionCount", params: { n: 3 } }] };
+
+  it("한국어 화면은 서버 글 그대로다", () => {
+    expect(confirmSummary(setting, settingSay)).toEqual({ text: setting });
+  });
+
+  it("영어 화면: 설정 바꾸기 카드가 설정 이름·대상·값을 영어로 말한다(대상 이름은 값 그대로)", async () => {
+    await en();
+    expect(confirmSummary(setting, settingSay)).toEqual({ text: "Activity visibility for “단원 퀴즈” (1학년 3반): Private → Public. Once public, board members see it and it appears in to-dos and deadline events." });
+    expect(confirmSummary("일정 주간 보기 표시 요일: 일~토(매일) → 월, 화.", days)).toEqual({ text: "Days shown in the calendar week view: Sun–Sat (every day) → Mon, Tue." });
+    // 사전에 없는 낱말이 끼면 그 조각은 옮기지 못한 글이다(원문을 펼쳐 볼 수 있다)
+    expect(confirmSummary("가: 나 → 다.", { key: "say.summary.settingOwn", params: { settingSay: "say.setting.unknown_one", beforeSay: "say.word.on", afterSay: "say.word.off" } }).original).toBe("가: 나 → 다.");
+  });
+
+  it("영어 화면: 활동 고치기 카드가 어느 문항의 어느 칸이 바뀌는지 말한다", async () => {
+    await en();
+    expect(confirmSummary("「보드」 보드의 「활동」을 고칩니다: 2번 「둘째」 보기·필수로 바꿈. 고친 뒤 문항 3개입니다.", edit)).toEqual({ text: "Edit “활동” on the “보드” board: Q2 “둘째” — changed: options, now required 3 questions after the edit." });
+  });
+
+  it("옮긴 글이 하나도 없는 요약은 원문을 처음부터 펼쳐 보이고, 일부라도 옮긴 요약은 접어 둔다", async () => {
+    await en();
+    const whole = confirmSummary("학생 3명의 기록을 지웁니다.", undefined);
+    expect(whole.open).toBe(true);
+    const { container, rerender } = render(<WithOriginal parts={whole} openWhole />);
+    expect(container.querySelector("details")).toHaveAttribute("open");
+    rerender(<WithOriginal parts={confirmSummary("가: 나 → 다. 덧붙는 글", { parts: [days], more: true })} openWhole />);
+    expect(container.querySelector("details")).not.toHaveAttribute("open");
+  });
+
+  it("실행 단추 이름에 「Run」이 겹치지 않는다: 영어 도구 이름은 「Run 」으로 시작하지 않는다", async () => {
+    await en();
+    const tools = (i18n.getResourceBundle("en", "owner")?.audit?.tool || {}) as Record<string, string>;
+    expect(Object.values(tools).filter((name) => /^run\b/i.test(name))).toEqual([]);
+    expect(runButtonName({ title: "수업 운영", skillId: "manage_course" })).toBe("Run Course operations");
+    expect(confirmValue("3명", { key: "say.value.people", params: { n: 3 } })).toBe("3 people");
+    expect(confirmValue("제한 없음", { key: "say.word.noLimit", params: {} })).toBe("No limit");
+  });
+
+  it("이어 하기 말풍선: 기록은 한국어 그대로, 영어 화면은 머리말만 영어(단계 글은 Alter의 글 그대로)", async () => {
+    const label = resumeLabel("공지 글을 올립니다", 1, 2);
+    expect(label).toBe("남은 단계 이어 하기 1/2: 공지 글을 올립니다");
+    expect(resumeLabelShown(label)).toBe(label);
+    await en();
+    expect(resumeLabelShown(label)).toBe("Continuing step 1/2: 공지 글을 올립니다");
+    expect(resumeLabelShown("남은 단계 이어 하기는 어떻게 해?")).toBe("남은 단계 이어 하기는 어떻게 해?");
+  });
+
+  it("답에 따라 쓴 기록용 보기 줄(「[보인 보기] 진행」)은 그리지 않는다. 기록에 붙이는 줄은 그대로다", () => {
+    expect(withoutAskHistory("이렇게 하겠습니다.\n\n[보인 보기] 진행")).toBe("이렇게 하겠습니다.");
+    expect(withoutAskHistory("그대로인 답")).toBe("그대로인 답");
+    expect(askHistoryLine(planCard)).toMatch(/^\[보인 보기\] 진행\(ref /);
+  });
+});
+
+describe("확인 카드의 남은 요약·주석·값(2부)", () => {
+  it("영어 화면: 학기 등록·학기 만들기·학교 관리자 지정 요약과 리마인더 값에 한글 시스템 글이 없다(이름은 값 그대로)", async () => {
+    await en();
+    const add = { parts: [{ key: "say.summary.registrationsAdd", params: { season: "2027 Spring", roleSay: "say.word.role.student", n: 2, list: "Kim, Lee" } }, { key: "say.note.noAccountNoMail", params: {} }] };
+    expect(confirmSummary("원문", add)).toEqual({ text: "Register 2 people in 2027 Spring as student: Kim, Lee. No new accounts are created and no email is sent." });
+    const period = { parts: [{ key: "say.summary.seasonCreateEmpty", params: { label: "2027 Spring" } }, { key: "say.note.seasonPeriod", params: { startSay: "say.word.blank", end: "2027-07-20" } }, { key: "say.note.seasonStartsEmpty", params: {} }] };
+    expect(confirmSummary("원문", period).text).toBe("Create “2027 Spring” as an empty season (inactive, so teachers and students don't see it yet). Period: empty – 2027-07-20. Subjects, classrooms, season forms, and registrations start empty.");
+    const changed = confirmValue("12월 30일 (수) 09:00 → 12월 31일 (목) 09:00", { key: "say.value.atChange", params: { at: "2026-12-30T00:00:00.000Z", to: "2026-12-31T00:00:00.000Z" } });
+    expect(changed).toMatch(/2026.* → .*2026/);
+    expect(changed).not.toMatch(HANGUL);
+    expect(confirmSummary("2가지를 함께 저장합니다.\n1. 가\n2. 나", { parts: [{ key: "say.summary.batch", params: { n: 2 } }], more: true })).toEqual({ text: "Saving 2 changes together.", original: "2가지를 함께 저장합니다.\n1. 가\n2. 나" });
   });
 });

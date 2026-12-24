@@ -2,6 +2,7 @@
  * 학교 기록 양식 관리(#1159 P0-1): 이 학교 학교 관리자만, 화면과 같은 컨트롤러(schools.updateFormArchive·restoreFormArchive)로.
  * 목록 전체를 바꾸는 저장이라 카드의 지문(pin)이 달라지면 멈추고, 학생 기록이 붙은 이름은 바꾸지 않는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/manageRecordForm.tool.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { chainedPins } from "../lib/batchPins.js";
@@ -140,6 +141,7 @@ describe("manage_record_form(#1159 P0-1)", () => {
     const { ctx, calls, school } = setup();
     const data = { action: "add_item", item: "상담 기록", fields: [{ label: "날짜" }, { label: "내용" }], teacherAccess: "viewAndEditMyStudents" };
     const plan = await tool.propose(ctx, data);
+    expectCardSaid(plan, "manage_record_form");
     expect(plan.summary).toBe("새 기록 항목 「상담 기록」을 만듭니다(누적, 날짜(글), 내용(글); 관리자 없음, 교사 담당 학생 조회·수정, 학생 없음).");
     const done = await tool.commit(ctx, plan.input, { pin: plan.pin });
     expect(calls).toHaveLength(1);
@@ -302,7 +304,7 @@ describe("manage_record_form(#1159 P0-1)", () => {
     const { ctx, calls, school } = setup();
     const plan = await tool.propose(ctx, { action: "purge", item: "독서" });
     expect(plan.summary).toBe("기록 항목 「독서」를 휴지통에서 완전히 지웁니다. 이 항목에 기록이 있는 학생 4명의 기록이 함께 지워집니다. 되돌릴 수 없습니다.");
-    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 기록", value: "학생 4명" }]) });
+    expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([{ label: "함께 지워지는 기록", value: "학생 4명", i18n: { value: { key: "say.value.students", params: { n: 4 } } } }]) });
     expect(calls).toEqual([]);
     const done = await tool.commit(ctx, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["purge", "m1", { _id: S1, label: encodeURIComponent("독서") }]]);

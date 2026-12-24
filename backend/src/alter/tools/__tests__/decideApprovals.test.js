@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { saidOf } from "../../core/say.js";
 import decideApprovals from "../defs/decideApprovals.tool.js";
 
@@ -40,6 +41,7 @@ describe("결재 처리: 내 차례 결재를 승인·반려", () => {
   test("사람 이름으로 고르고, 단계·알림을 카드에 적는다", async () => {
     const items = [item(1), item(2), item(3)];
     const plan = await decideApprovals.propose(ctx(items), { decision: "approve", people: ["홍길동01", "홍길동03"] });
+    expectCardSaid(plan, "decide_approvals");
     expect(plan.summary).toBe(
       "결재 2건을 승인합니다: 「현장체험 신청서」 담임 단계 홍길동01, 홍길동03. 이 보드는 결재 알림이 꺼져 있어 알림은 가지 않습니다."
     );

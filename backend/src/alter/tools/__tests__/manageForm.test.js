@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { saidOf } from "../../core/say.js";
 import manageForm from "../defs/manageForm.tool.js";
 
@@ -29,6 +30,7 @@ describe("관리자 양식 다루기", () => {
     const calls = [];
     const run = ctx(manager, { deps: { formControllers: { update: ok(calls, "update", { form: { _id: "a".repeat(24), title: "[Muse 시험] 신청 양식 2" } }) } } });
     const plan = await manageForm.propose(run, { action: "rename", form: "Muse 시험 신청 양식", name: "[Muse 시험] 신청 양식 2" });
+    expectCardSaid(plan, "manage_form");
     expect(plan.summary).toBe("시간표 양식 「Muse 시험 신청 양식」의 이름을 「[Muse 시험] 신청 양식 2」로 바꿉니다. 본문·권한은 그대로입니다.");
     // 요약 글자는 그대로이고 종류와 값이 붙는다(다른 언어 화면용)
     expect(saidOf(plan.summary)).toEqual({ key: "say.summary.formRename", params: { title: "Muse 시험 신청 양식", name: "[Muse 시험] 신청 양식 2" } });

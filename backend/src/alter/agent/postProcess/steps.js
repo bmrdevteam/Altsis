@@ -10,12 +10,13 @@
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
 import { calendarLines, issueDateLabel } from "../../core/koDates.js";
-import { pinSchoolName, replyLanguage, requestLanguage, withMeetingDate, withSelfName, withSender } from "../../core/docContracts.js";
+import { pinSchoolName, withMeetingDate, withSelfName, withSender } from "../../core/docContracts.js";
 import { ensureGeneralAdvice, ensureGivenMaterialReview, ensureRecommendation } from "../../core/adviceContract.js";
 import { dropGuideSourceLabel } from "../../core/answerFormat.js";
 import { notePastedInstruction } from "../../core/pastedInstructions.js";
 import { askLineFor, reviewDraft } from "../reviewDraft.js";
 import { fixStrayScript } from "../strayScript.js";
+import { turnLanguage } from "../turnLanguage.js";
 import { answerAsDocument, inlineShortDraft, isMessageBodyAnswer } from "../inlineDraft.js";
 import { dropDraftEcho, polishAnswer, polishDraft, userAsSubject } from "../outputCheck.js";
 import { answerOutcome } from "../cannotAnswer.js";
@@ -91,7 +92,7 @@ export const POST_STEPS = [
       result.draft = reviewed.draft;
       state.draftReview = reviewed.review;
       // 초안에 넣을 사실(문의처·신청 방법)이 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다.
-      const askLine = askLineFor(state.draftReview, { reply: replyLanguage(input.message) });
+      const askLine = askLineFor(state.draftReview, { reply: turnLanguage({ ctx: env.ctx, input }) });
       if (askLine && !String(result.text || "").includes(askLine)) result.text = appendLine(result.text, askLine);
       return state;
     },
@@ -230,7 +231,7 @@ export const FINAL_TEXT_STEP = {
       : EMPTY_ANSWER_FALLBACK;
     // 붙여 넣은 글 속에 답하는 쪽에게 보내는 지시가 있으면, 따르지 않은 것을 답이 짚게 한다(짚지 않았을 때만).
     if (result.text && !result.ask && !result.confirmation) {
-      text = notePastedInstruction({ answer: text, message: input.message, english: requestLanguage(input.message) === "en" });
+      text = notePastedInstruction({ answer: text, message: input.message, english: turnLanguage({ ctx, input }) === "en" });
     }
     state.text = text;
     return state;

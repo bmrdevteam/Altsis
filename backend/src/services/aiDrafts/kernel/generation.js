@@ -4,7 +4,7 @@
  */
 import { AI_ERRORS } from "../../aiPromptPolicy.js";
 import { generateTextStream } from "../../aiProvider.js";
-import { withAlterSafety } from "../../aiAlterPublic.js";
+import { saidOf, say, withAlterSafety } from "../../aiAlterPublic.js";
 
 export const mergeTokenUsage = (a, b) => {
   if (!b) return a || null;
@@ -45,12 +45,12 @@ export const runEvaluationGeneration = async ({
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   let lastEmit = Date.now();
   let chars = 0;
+  // 진행 이름표가 틀로 만든 글이면(think.label.*) 줄도 틀로 만든다 — 글자는 같고 다른 언어 화면용 종류가 붙는다.
+  const labelSay = saidOf(progressLabel)?.key ? saidOf(progressLabel) : null;
+  const line = (key, params, text) => (labelSay ? say(key, { labelSay, ...params }).text : text);
   const heartbeat = setInterval(() => {
-    emit("step", {
-      message: `${progressLabel} (대기 중… ${Math.round(
-        (Date.now() - lastEmit) / 1000
-      )}초)`,
-    });
+    const seconds = Math.round((Date.now() - lastEmit) / 1000);
+    emit("step", { message: line("think.waiting", { seconds }, `${progressLabel} (대기 중… ${seconds}초)`) });
   }, 8000);
   try {
     const result = await generateTextStream(
@@ -67,9 +67,7 @@ export const runEvaluationGeneration = async ({
         chars += String(delta || "").length;
         const now = Date.now();
         if (now - lastEmit >= 4000) {
-          emit("step", {
-            message: `${progressLabel} (${chars}자 수신)`,
-          });
+          emit("step", { message: line("think.received", { chars }, `${progressLabel} (${chars}자 수신)`) });
           lastEmit = now;
         }
       }

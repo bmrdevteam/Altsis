@@ -1,3 +1,4 @@
+import { intlLocale } from "i18n/format";
 import i18n from "i18n";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
@@ -39,7 +40,7 @@ const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
       }}
       summary={[
         typeLabel || i18n.t("alter:ui.document"),
-        i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString("ko-KR") }),
+        i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString(intlLocale()) }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
         ...(canApply ? [] : [i18n.t("alter:draft.notSaved")]),
       ].join(" · ")}

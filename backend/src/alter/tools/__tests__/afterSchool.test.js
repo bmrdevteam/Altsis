@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { afterSchoolRedo, lastClassOn, dayShapeFromForm, pickTimeWord, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
@@ -121,6 +122,7 @@ describe("방과 후 시각을 채운 카드(2026-12-12: 되돌린 모델이 시
       deps: { loadSeasonCourses: async () => [], loadTimetableForm: async () => boardingForm },
     };
     const out = await createCalendarEvent.propose(ctx, { title: "2학년 과학 보충수업", date: "2026-12-16" });
+    expectCardSaid(out, "create_calendar_event");
     expect(out.error).toBeUndefined();
     expect(out.input).toMatchObject({ date: "2026-12-16", startTime: "16:30" });
     expect(out.summary).toContain("16:30");

@@ -2,6 +2,7 @@
  * save_student_records의 권한 판정과 까닭 코드(#1149 2단계).
  * 학생 본인 경로, 양식에 있지만 내 길이 없는 항목, 잠김과 화면 403을 칸·값 문제와 다른 코드로 돌려주는지 본다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import saveStudentRecords from "../defs/saveStudentRecords.tool.js";
 
 const intro = { label: "자기소개", dataType: "object", fields: [{ label: "소개", type: "input" }], authStudent: "viewAndEdit" };
@@ -35,6 +36,7 @@ describe("save_student_records: 학생 본인과 까닭 코드", () => {
   test("양식이 학생에게 연 자기 기록은 학생 본인이 카드를 만들고 저장한다", async () => {
     const run = studentCtx({ archiveControllers: controllers(200) });
     const plan = await saveStudentRecords.propose(run, { item: "자기소개", entries: [{ student: "김하늘", field: "소개", value: "축구를 좋아합니다" }] });
+    expectCardSaid(plan, "save_student_records");
     expect(plan.error).toBeUndefined();
     expect(plan.input.entries).toEqual([{ student: me._id, field: "소개", value: "축구를 좋아합니다" }]);
     const done = await saveStudentRecords.commit(run, plan.input, { pin: plan.pin });

@@ -1,6 +1,7 @@
 /**
  * 학기 강의실·교과목 지우기·이름 바꾸기(#1159 P1 10): 화면처럼 목록 전체를 저장하고, 그 강의실·교과목을 쓰는 수업 수를 카드에 적는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import manageSeason from "../defs/manageSeason.tool.js";
 
 const manager = { _id: "u1", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
@@ -42,6 +43,7 @@ describe("학기 강의실·교과목 지우기·이름 바꾸기", () => {
   test("강의실 지우기: 남는 목록 전체를 저장하고, 그 강의실을 쓰는 수업은 예전 이름이 남는다고 적는다", async () => {
     const { ctx, calls } = setup();
     const plan = await manageSeason.propose(ctx, { action: "remove_classrooms", classrooms: ["과학실"] });
+    expectCardSaid(plan, "manage_season");
     expect(plan.summary).toBe(
       "2026학년도 2학기 강의실에서 1개(과학실)를 지웁니다. 남는 강의실 2개. 이 강의실을 쓰는 수업 1개: 「물리 실험」. 그 수업에 적힌 강의실 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음)."
     );

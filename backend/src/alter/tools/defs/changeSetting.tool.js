@@ -11,6 +11,8 @@ import { boardScoped, boardTwinLine, boardTwinOf, resolveTarget, sameValue } fro
 import { settingFromArg } from "../lib/settingsCandidates.js";
 import { settingJudgeFacts } from "../lib/settingJudgeFacts.js";
 import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
+import { sayJoin } from "../../core/say.js";
+import { settingChangeSaid, settingResultSaid } from "../lib/settingSay.js";
 
 const CHANGED = "카드를 만든 뒤 설정이 바뀌었습니다. 다시 요청해 주세요.";
 
@@ -87,7 +89,8 @@ export default defineTool({
     const note = typeof setting.note === "function" ? setting.note(ctx, target, next) : "";
     const where = target.kind === "self" ? "" : `${target.label}의 `;
     return {
-      summary: `${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.${target.note ? ` ${target.note}` : ""}${note ? ` ${note}` : ""}`,
+      // 글자는 그대로다. 다른 언어 화면이 무엇을 무엇으로 바꾸는지 그리게 종류(설정 이름·값·대상)를 붙인다(#2728).
+      summary: sayJoin([settingChangeSaid(`${where}${setting.label}: ${setting.show(current)} → ${setting.show(next)}.`, setting, target, current, next), target.note ? ` ${target.note}` : "", note ? ` ${note}` : ""]),
       pin: pinOf(setting, target, current),
       // 「방금 만든 활동」으로 정한 활동은 누를 때 다시 정하지 않게 id로 적는다(#1317).
       ...(target.kind === "activity" && data.target !== target.id ? { input: { ...data, target: target.id } } : {}),
@@ -107,7 +110,7 @@ export default defineTool({
     const where = target.kind === "self" ? "" : `${target.label}의 `;
     const shown = setting.show(next);
     return {
-      summary: `${where}${setting.label}${particle(setting.label, "을/를")} ${shown}${particle(shown, "으로/로")} 바꿨습니다.`,
+      summary: settingResultSaid(`${where}${setting.label}${particle(setting.label, "을/를")} ${shown}${particle(shown, "으로/로")} 바꿨습니다.`, setting, target, next),
       refresh: setting.refresh || "",
     };
   },

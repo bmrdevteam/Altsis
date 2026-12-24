@@ -17,6 +17,8 @@ type Props = {
   setValue?: any;
   setState?: React.Dispatch<React.SetStateAction<any>>;
   appearence?: "flat";
+  /** 목록을 띄우지 않고 칸 아래 자리에 넣는다. 넘친 곳을 자르는 창 안에서 쓴다(#2706: 찾은 사람이 창 아래에 가려 보이지 않음). */
+  inline?: boolean;
   resetOnClick?: boolean;
   onChange?: (value: string | number) => void;
   onEdit?: any;
@@ -160,7 +162,7 @@ const Autofill = (props: Props) => {
 
       {showOptions && (
         <div
-          className={style.options}
+          className={`${style.options} ${props.inline ? style.optionsInline : ""}`}
           style={{
             borderTop: "none",
             borderRadius: props.style?.borderRadius,

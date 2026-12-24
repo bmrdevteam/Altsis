@@ -10,7 +10,7 @@ import { guardAlterAgent, prepareAlterAgentCall } from "../../../services/alterA
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { getCapability } from "../../skills/catalog.js";
 import { resolveSkillForTurn, toolsForSkill } from "../../skills/registry.js";
-import { answerLanguageHint } from "../../core/text.js";
+import { turnLanguageLine } from "../../agent/turnLanguage.js";
 
 /** 스킬 절차는 한국어로 적혀 있다. 답은 사용자가 질문한 언어로 쓰게 한다. */
 export const SKILL_ANSWER_LANGUAGE =
@@ -90,8 +90,8 @@ export const prepareGatedTurn = (args = {}) => {
         : {
             ...prepared.input,
             // 절차문·학교 지침이 한국어라 영어 요청에도 한국어로 답했다(100건 재테스트 R06·M05).
-            // 답의 언어 줄은 학교 지침 뒤 맨 끝에 둔다.
-            guidelines: [skill.prompt, prior, SKILL_ANSWER_LANGUAGE, answerLanguageHint(prepared.input.message)]
+            // 답의 언어 줄은 학교 지침 뒤 맨 끝에 둔다. 언어는 턴 안내와 같은 함수가 정한다(agent/turnLanguage.js).
+            guidelines: [skill.prompt, prior, SKILL_ANSWER_LANGUAGE, turnLanguageLine(prepared)]
               .filter(Boolean)
               .join("\n\n"),
           },

@@ -3,6 +3,7 @@
  * ask_user 보기는 6개까지라, 후보가 그보다 많으면 몇 명만 버튼으로 내면 나머지를 고를 길이 없다.
  * 그래서 후보를 (많아도 30명까지) 다 적고, 6명이 넘으면 버튼 대신 정확한 이름을 적어 달라고 묻게 한다.
  */
+import { shownAs } from "../../core/sayLine.js";
 
 export const ASK_BUTTON_LIMIT = 6;
 export const CANDIDATE_LIST_LIMIT = 30;
@@ -55,6 +56,7 @@ export const candidatePoolLine = (pool, optionCount) => {
   if (!pool || (total <= optionCount && !pool.more)) return "";
   const who = pool.query ? `「${cleanLine(pool.query, 30)}」 후보` : "후보";
   const count = pool.more ? `${total}명이 넘어` : `${total}명이라`;
-  return `${who}가 ${count} ${optionCount}명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.`; // 조사 고정: 「후보」 뒤
+  // 글은 그대로이고 종류만 기억해 둔다(카드를 만드는 쪽이 saidOf로 찾아 사실 줄 칸에 싣는다).
+  return shownAs(`${who}가 ${count} ${optionCount}명만 보기로 보입니다. 다른 사람은 이름과 번호를 직접 입력해 주세요.`, `read.ask.poolCut${pool.more ? "More" : ""}${pool.query ? "Of" : ""}`, { total, n: optionCount, ...(pool.query ? { query: cleanLine(pool.query, 30) } : {}) }); // 조사 고정: 「후보」 뒤
 };
 

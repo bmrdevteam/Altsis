@@ -19,7 +19,7 @@ import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
 import { isLive, readPost } from "../lib/savedRead.js";
 import { commitActivityPin, isActivityPin, proposeActivityPin } from "../lib/activityPinPost.js";
-import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, say, sayAs, sayParts, sayJoin } from "../../core/say.js";
 
 const input = z
   .object({
@@ -36,8 +36,8 @@ const plan = async (ctx, data) => {
   if (picked.error) return { error: picked.error, ask: picked.ask, missing: true };
   const { post, entry } = picked.hit;
   const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")}`;
-  // 요약의 틀 문장: 글은 그대로, 종류와 값은 옆에. 같은 제목이 여럿이라 덧말(twinTail)이 붙으면 종류를 붙이지 않는다(화면이 원문을 보인다).
-  const head = (text, key) => (twinTail(post) ? text : sayAs(text, key, { board: boardLabel(entry.board), title: post.title }).text);
+  // 요약의 틀 문장: 글은 그대로, 종류와 값은 옆에. 같은 제목이 여럿이라 덧말(twinTail)이 붙으면 틀 문장만 싣고 덧말은 원문으로 펼쳐 본다(more).
+  const head = (text, key) => (twinTail(post) ? sayParts(text, [[key, { board: boardLabel(entry.board), title: post.title }], null]) : sayAs(text, key, { board: boardLabel(entry.board), title: post.title }).text);
   if (data.action === "delete") {
     if (!canDeletePost(ctx.user, post, entry.board)) return { error: "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다. 이 글은 지울 수 없습니다." };
     const steps = say(post.isDraft ? "say.note.postDeleteDraft" : "say.note.postDeletePublic").text;

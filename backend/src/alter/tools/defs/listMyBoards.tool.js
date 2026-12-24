@@ -5,6 +5,7 @@
  * 보드 이름을 짐작했다. 채팅은 보드 글 읽기(read_board_posts)가 후보 보드 이름을 함께 주므로 MCP에만 싣는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { boardLabel, isOffList } from "../lib/boardTargets.js";
@@ -38,7 +39,7 @@ export default defineTool({
     );
     const more = scope.length > shown.length ? ` 외 ${scope.length - shown.length}개` : "";
     return {
-      summary: `볼 수 있는 보드 ${scope.length}개: ${boards.map((board) => `「${board.name}」`).join(", ")}${more}.`,
+      summary: readLine(`볼 수 있는 보드 ${scope.length}개: ${boards.map((board) => `「${board.name}」`).join(", ")}${more}.`, "read.boards", { n: scope.length, list: `${boards.map((board) => `「${board.name}」`).join(", ")}${more}` }),
       count: scope.length,
       boards,
     };

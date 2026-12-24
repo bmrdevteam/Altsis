@@ -4,6 +4,8 @@
  * 한 계획은 단계 수만큼만 잇고, 같은 단계를 두 번 보내지 않는다.
  */
 import { useCallback, useEffect, useRef } from "react";
+import i18n from "i18n";
+import { DEFAULT_LOCALE } from "i18n/locale";
 import { stepHead, type TAlterPlanStatus } from "./confirmationApi";
 
 export type TResumeRun = (label: string, cardId: string) => void;
@@ -18,7 +20,21 @@ export const nextResumeStep = (plan?: TAlterPlanStatus | null) => {
 };
 
 /** 말풍선에 보일 글. 서버는 이 글을 쓰지 않고 카드에 저장된 단계로 턴을 만든다. */
-export const resumeLabel = (purpose: string, n: number, total: number) => `남은 단계 이어 하기 ${n}/${total}: ${purpose}`;
+const RESUME_HEAD = "남은 단계 이어 하기 ";
+export const resumeLabel = (purpose: string, n: number, total: number) => `${RESUME_HEAD}${n}/${total}: ${purpose}`;
+
+/**
+ * 이어 하기 말풍선을 그릴 때의 글. 대화 기록(서버 core/stepResume.js resumeLabel과 같은 글자)은 그대로 두고, 다른 언어 화면에서
+ * 머리말만 사전 글로 바꾼다. 뒤의 단계 글은 Alter가 지은 글이라 그대로다. 이 꼴이 아닌 글은 그대로 돌려준다.
+ */
+export const resumeLabelShown = (content: string): string => {
+  if (i18n.language === DEFAULT_LOCALE || !content.startsWith(RESUME_HEAD)) return content;
+  const rest = content.slice(RESUME_HEAD.length);
+  const at = rest.indexOf(": ");
+  const [n, total] = (at > 0 ? rest.slice(0, at) : "").split("/").map(Number);
+  if (!Number.isInteger(n) || !Number.isInteger(total) || n < 1 || total < n) return content;
+  return i18n.t("alter:resume.label", { n, total, purpose: rest.slice(at + 2) });
+};
 
 export const useConfirmationResume = (run: TResumeRun) => {
   const runRef = useRef(run);

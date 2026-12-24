@@ -23,6 +23,7 @@ import {
 import { setSeasonActivated, setSeasonPeriod } from "../../../services/seasonLifecycle.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { particle, quoteWith } from "../../core/particle.js";
+import { say, sayJoin } from "../../core/say.js";
 import { DATE_RE, seoulDateTime, seoulLabel, TIME_RE } from "./wallTime.js";
 import { activityInsteadOfMiss, pointedActivity } from "./activityTarget.js";
 import { originalAmongCopies } from "./copyTitles.js";
@@ -233,7 +234,7 @@ export const resolveTarget = async (setting, ctx, targetText) => {
     if (!rows.length && !rows.blocked) [rows, pointed.note] = await activityInsteadOfMiss(ctx, pointed.text, find).then((one) => [one.rows, one.note || pointed.note]);
     if (!rows.length) return { error: activityMissLine(pointed.text, rows.blocked), forbidden: Boolean(rows.blocked) };
     if (rows.length > 1) return { candidates: rows.slice(0, 5) };
-    return { target: pointed.note ? { ...rows[0], note: [pointed.note, rows[0].note].filter(Boolean).join(" ") } : rows[0] };
+    return { target: pointed.note ? { ...rows[0], note: sayJoin([pointed.note, rows[0].note].filter(Boolean), " ") } : rows[0] };
   }
   return { error: "대상을 알 수 없는 설정입니다." };
 };
@@ -346,7 +347,7 @@ const seasonPermissionSetting = (type, role) => ({
           ? " 학생이 스스로 수강신청하게 하는 설정이라, 한 학생을 한 수업에 넣는 일은 수업의 수강생 초대로 합니다."
           : " 교사가 자기 수업에 수강생을 초대하려면 이 권한이 열려 있어야 합니다."
         : "";
-    return `${scope}${hint}${n ? ` 예외로 따로 지정한 ${n}명은 그대로 둡니다.` : ""}`;
+    return sayJoin([scope, hint, n ? ` ${say("say.note.permExceptions", { n }).text}` : ""]);
   },
   apply: (ctx, t, value) =>
     applySeasonPermission(ctx.academyId, t.season, getSeasonPermissionField(type), { [role]: value }),
@@ -518,7 +519,7 @@ const AI_USAGE_LIMIT_SETTING = {
   note: (ctx, t, value) => {
     const scope = "아카데미 하나에 하나뿐인 값이라 모든 학교의 모든 사용자에게 적용됩니다.";
     const was = readAiUsageLimits(t.academy);
-    return value.enabled && !was.enabled ? `${scope} 꺼져 있던 사용자별 한도 사용도 켭니다.` : scope;
+    return value.enabled && !was.enabled ? sayJoin([scope, " 꺼져 있던 사용자별 한도 사용도 켭니다."]) : scope;
   },
   apply: async (ctx, t, value) => {
     const was = readAiUsageLimits(t.academy);

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import copyActivity, { copyNameOf } from "../defs/copyActivity.tool.js";
 import editActivity from "../defs/editActivity.tool.js";
 import useSkill, { otherActivityText } from "../defs/useSkill.tool.js";
@@ -49,6 +50,7 @@ describe("#1353 복사본 이름", () => {
   test("카드와 저장이 그 이름을 쓴다", async () => {
     const said = ctx({ userMessage: "'체험학습 설문'을 복사해서 이름은 '체험학습 설문 2차'로 해 줘" });
     const plan = await copyActivity.propose(said, { activity: "체험학습 설문" });
+    expectCardSaid(plan, "copy_activity");
     expect(plan.summary).toContain("「체험학습 설문 2차」로 복제합니다");
     expect(plan.input).toEqual({ activity: ORIGINAL, name: "체험학습 설문 2차" });
     const bodies = [];
@@ -83,6 +85,7 @@ describe("#1353 연 원본이 아닌 활동 고치기", () => {
 
   test("편집 화면에서도 이름으로 가리킨 다른 활동은 edit_activity가 카드를 낸다", async () => {
     const plan = await editActivity.propose(onEditor(), { activity: "체험학습 설문 2차", order: [3, 1] });
+    expectCardSaid(plan, "edit_activity");
     expect(plan.error).toBeUndefined();
     expect(plan.input.activity).toBe(COPY);
     const screen = await editActivity.propose(onEditor(), { activity: "체험학습 설문", order: [3, 1] });

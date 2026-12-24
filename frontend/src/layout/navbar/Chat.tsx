@@ -163,6 +163,11 @@ const Chat = () => {
       loadRooms();
     });
 
+    // 다른 사람이 지운 글이 마지막 글이면 미리보기가 바뀐다(#2704)
+    newSocket.on("message_deleted", () => {
+      loadRooms();
+    });
+
     newSocket.on("participant_removed", () => {
       loadRooms();
     });
