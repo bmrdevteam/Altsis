@@ -3,6 +3,8 @@
  * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
+import { saidOf } from "../../core/say.js";
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -204,7 +206,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     const cut = found.partial === true ? { truncated: true } : {};
     if (found.byStudent) {
       return {
-        summary: `「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`,
+        summary: readLine(`「${found.studentQuery}」 학생이 듣는 내 멘토 수업 ${found.courses.length}개의 평가 현황`, "read.evalByStudent", { student: found.studentQuery, n: found.courses.length }),
         ...cut,
         courses: withCourseTotals(found.courses),
       };
@@ -221,7 +223,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
         summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
-        display: [`내 수업 ${found.courses.length}개`, facts[0] ? factLine(facts[0]) : "남은 입력 없음"].join(" · "),
+        display: readLine([`내 수업 ${found.courses.length}개`, facts[0] ? factLine(facts[0]) : "남은 입력 없음"].join(" · "), "read.evalNone", { n: found.courses.length }),
         ...withMustSay(facts),
         ...cut,
         courses: withCourseTotals(found.courses),
@@ -246,13 +248,13 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     const roster = rosterLine(found.otherGrades);
     const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
     return {
-      summary: `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
+      summary: readLine(`${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
         found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
       }${listed}${
         items.length
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
-      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`,
+      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`, "read.evalCourse", { course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount }),
       ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,
@@ -291,6 +293,7 @@ export default defineTool({
     const out = await evaluationsResult(ctx, rawArgs, seen);
     // 학교 관리자가 맡지 않은 수업을 이름으로 찾았으면(#1179) 결과가 그 사실을 먼저 말한다.
     if (seen.reach !== "school") return out;
-    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: String(out.display).replace("내 수업", "학교 수업") } : {}) };
+    const said = saidOf(out.display); // 「내 수업」 줄의 종류를 「학교 수업」 줄의 종류로
+    return { ...out, summary: `${SCHOOL_REACH_NOTE} ${out.summary}`, ...(out.display ? { display: said?.key === "read.evalNone" ? readLine(String(out.display).replace("내 수업", "학교 수업"), "read.evalSchoolNone", said.params) : String(out.display).replace("내 수업", "학교 수업") } : {}) };
   },
 });

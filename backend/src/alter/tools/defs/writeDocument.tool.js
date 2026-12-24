@@ -6,6 +6,7 @@
  * 기본 문서를 쓰는 도구가 없어서였다. 저장하지 않으므로 확인 카드가 필요 없다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -164,7 +165,7 @@ export default defineTool({
     }
     return {
       summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}${weekendLine}`,
-      display: `「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`,
+      display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
     };
   },

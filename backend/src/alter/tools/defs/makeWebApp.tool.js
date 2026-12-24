@@ -5,6 +5,7 @@
  * 그때는 문서 도구 하나가 본문 모양으로 웹 문서인지 짐작했다. 앱은 이 도구, 글은 문서 도구로 나눈다(core/webApp.js).
  * 저장하지 않으므로 확인 카드가 없다. 화면은 실행 카드(누를 때만 막힌 창에서 실행)를 낸다.
  */
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -28,7 +29,7 @@ const priorAppNote = (app) =>
 /** 웹 앱 초안과 결과 요약. 고치기 도구도 같은 꼴로 돌려준다. */
 export const webAppResult = ({ title, html, version, writeMode, verb, adopted = [] }) => ({
   summary: `「${title}」 웹 앱(HTML ${html.length.toLocaleString("ko-KR")}자)을 ${verb}. 사용자는 카드에서 실행하기를 눌러 막힌 창에서 실행하고, 코드 보기·HTML 받기를 씁니다. PDF·마크다운 받기는 없습니다.${adopted.length ? ` 바깥 CDN 주소를 Altsis 라이브러리 태그(${adopted.map((name) => WEB_LIBS[name].tag).join(" ")})로 바꿨습니다. 다음에도 이 태그를 쓰세요.` : ""}${outsideFiles(html).length ? " 이 앱의 바깥 파일·통신(fetch·API)은 막힌 창에서 실패합니다. 답에서 연동됐다고 말하지 말고 그 부분은 동작하지 않는다고 알리세요." : ""}`,
-  display: `「${title}」 웹 앱 ${version > 1 ? `${version}판 ` : ""}HTML ${html.length.toLocaleString("ko-KR")}자`,
+  display: readLine(`「${title}」 웹 앱 ${version > 1 ? `${version}판 ` : ""}HTML ${html.length.toLocaleString("ko-KR")}자`, version > 1 ? "read.webAppVersion" : "read.webApp", { title, chars: html.length.toLocaleString("ko-KR"), ...(version > 1 ? { version } : {}) }),
   draft: { kind: "document", title, content: html, docType: WEB_DOC_TYPE, writeMode, ...(version > 1 ? { version } : {}) },
 });
 

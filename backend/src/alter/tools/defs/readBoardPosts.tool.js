@@ -8,6 +8,7 @@
  * 글 본문과 댓글은 남이 쓴 글이므로 untrustedOutput이다.
  */
 
+import { readLine as lineSaid } from "../../core/sayLine.js";
 import { openTitle } from "../../core/say.js";
 import { z } from "zod";
 import { quoteWith } from "../../core/particle.js";
@@ -81,7 +82,7 @@ const readOne = async (ctx, { post, entry }) => {
     ? `\n댓글${count > rows.length ? `(최근 ${rows.length}개)` : ""}:\n${comments.join("\n")}`
     : "";
   return {
-    summary: `${head}\n---\n${shown || "(본문 없음)"}\n---${tail}`,
+    summary: lineSaid(`${head}\n---\n${shown || "(본문 없음)"}\n---${tail}`, post.isDraft ? "read.postDraft" : "read.post", { board: boardLabel(entry.board), title: post.title }),
     links: [{ kind: "page", title: openTitle(post.title), path: postPath(idText(entry.board), idText(post)) }],
   };
 };

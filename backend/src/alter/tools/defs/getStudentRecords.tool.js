@@ -3,6 +3,7 @@
  * 학생 정보가 나가므로 채팅과 본인 시간 예약에서만 쓴다. 다른 사람 글을 읽는 이벤트 예약에는 주지 않는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -120,7 +121,7 @@ export default defineTool({
           ? `볼 수 있는 기록 항목 ${found.readableItems}개 중 ${found.items.length}개`
           : `볼 수 있는 기록 항목 ${found.items.length}개`;
       return {
-        summary: `${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`,
+        summary: readLine(`${who}: ${found.itemQuery ? `이름에 ${quoteWith(found.itemQuery, "이/가")} 든 ` : ""}${shown}${found.partial ? "(일부만)" : ""}${hidden}`, found.items.length < found.readableItems ? "read.recordsOf" : "read.records", { who, n: found.items.length, ...(found.items.length < found.readableItems ? { total: found.readableItems } : {}) }),
         ...(found.partial ? { truncated: true } : {}),
         student: found.student,
         items: found.items,

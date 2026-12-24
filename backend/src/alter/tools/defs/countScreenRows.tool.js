@@ -6,6 +6,7 @@
  * 겹치는 조건은 모델이 칸 이름과 값만 고르고 세는 일은 이 도구가 한다. 화면이 보낸 항목만 읽고 서버에서 새로 불러오지 않는다.
  */
 
+import { shownAs } from "../../core/sayLine.js";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -112,7 +113,7 @@ export default defineTool({
     const more = out.hits.length > NAMES_MAX ? ` 외 ${out.hits.length - NAMES_MAX}${unit}` : "";
     return {
       summary: `${scope} 조건(${cond})이 모두 맞는 항목 ${out.hits.length}${unit}${listed.length ? `: ${listed.join(", ")}${more}` : ""}. 코드가 센 수이니 이 수로 답하세요.`,
-      display: `조건 맞는 항목 ${out.hits.length}${unit}`,
+      display: shownAs(`조건 맞는 항목 ${out.hits.length}${unit}`, "read.rowsHit", { n: out.hits.length }),
       count: out.hits.length,
       // 세는 말을 안 받았으면 답이 「2명」「2개」 어느 쪽으로 말해도 맞게 숫자만 본다(r11 #1661 뒤: 「2개」로 적어 「2명」 답을 다시 쓰게 해 4.19 Alt).
       ...withMustSay([count({ what: `조건(${cond})에 맞는 항목`, n: out.hits.length, unit: args.unit || "", names: out.hits.map((hit) => hit.title).filter(Boolean) })]),

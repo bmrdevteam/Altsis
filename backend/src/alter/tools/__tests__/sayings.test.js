@@ -52,7 +52,7 @@ describe("화면 글 틀(sayings.js)과 프런트 사전", () => {
     const keys = [];
     const walk = (node, path) => (typeof node === "string" ? keys.push(path) : Object.entries(node).forEach(([name, child]) => walk(child, `${path}.${name}`)));
     walk(ko.say, "say");
-    expect(keys.sort()).toEqual(Object.keys(SAYINGS).sort());
+    expect(keys.sort()).toEqual(Object.keys(SAYINGS).filter((key) => key.startsWith("say.")).sort()); // read.*·think.*는 sayingReads.test.js가 본다
   });
 });
 

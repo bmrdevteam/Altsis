@@ -3,6 +3,7 @@
  * 챗봇을 에이전트로 합치면서(2026-12-10) 화면이 보낸 페이지 데이터(목록·항목)와 함께 보낸 글도 읽는다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { buildAlterChatPageContext, buildAlterChatPageData } from "../../../services/alterCorePrompt.js";
 import { screenAppUrls } from "../../core/text.js";
@@ -58,7 +59,7 @@ export default defineTool({
       ...(saved?.links.length ? { links: saved.links } : {}),
       summary: `${summary || "현재 화면 정보가 없습니다."}${numberBlock}${groupBlock}${savedBlock}${data && data.length > PAGE_DATA_CHARS ? `\n${CUT_NOTE}` : ""}`,
       // summary는 모델용 마크다운이라 화면 단계에는 짧은 말을 따로 준다.
-      display: summary ? `${String(screen.label || screen.boardName || "현재 화면").slice(0, 40)} 읽음` : say("say.display.noScreen").text,
+      display: summary ? (screen.label || screen.boardName ? readLine(`${String(screen.label || screen.boardName).slice(0, 40)} 읽음`, "read.screen", { name: String(screen.label || screen.boardName).slice(0, 40) }) : "현재 화면 읽음") : say("say.display.noScreen").text,
       pageType: view.kind !== "general" ? view.kind : String(screen.pageType || "general"),
       pageData: data ? data.slice(0, PAGE_DATA_CHARS) : undefined,
       pageDataTruncated: data && data.length > PAGE_DATA_CHARS ? true : undefined,

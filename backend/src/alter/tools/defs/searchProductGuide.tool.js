@@ -1,3 +1,4 @@
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { retrieveAlterGuide, guideHeadings, guideTermWeights, hintedKeys } from "../../../services/alterGuideRetrieve.js";
 import { topicTerms } from "../../core/searchTerms.js";
@@ -101,7 +102,7 @@ export default defineTool({
       const found = !projected.length ? "안내 없음" : onlyMentions ? "이 기능을 다룬 안내 없음" : `안내 ${projected.length}건`;
       return {
         // 생각 과정에는 무엇을 찾았는지도 보인다. 찾은 말이 빗나가면 사용자도(측정하는 사람도) 그걸 보고 고칠 수 있다.
-        display: `‘${clip(query.replace(/\s+/g, " "), 30)}’ 찾음: ${found}`,
+        display: readLine(`‘${clip(query.replace(/\s+/g, " "), 30)}’ 찾음: ${found}`, !projected.length ? "read.guideNone" : onlyMentions ? "read.guideOff" : "read.guide", { query: clip(query.replace(/\s+/g, " "), 30), ...(projected.length && !onlyMentions ? { n: projected.length } : {}) }),
         summary: [
           found,
           courseLink ? `바로가기(코드로 찾음): ${courseLink.title} 탭으로 바로 가는 버튼이 답 아래에 붙습니다.` : "",

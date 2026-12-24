@@ -11,6 +11,7 @@
  *    수강 명부·평가는 여전히 그 수업 교사와 학교 관리자만이다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { Enrollment, Syllabus } from "../../../models/index.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { squashName } from "../../core/nameFilter.js";
@@ -74,7 +75,7 @@ export const schoolCoursesResult = (courses = [], limit = SCHOOL_COURSES_MAX, { 
   const own = `이 중 ${account}의 수업(교사·개설자)은 ${mine}개입니다(코드가 셈, mine: true인 줄). mine이 없는 수업은 teachers 이름이 이 계정 이름과 비슷해 보여도 다른 사람 수업이니 내 수업·담당 수업이라 부르지 마세요.`;
   return {
     summary: `이 학교 이번 학기 전체 수업 ${rows.length}개(수업 > 전체 목록과 같음. 내 수업만이 아님).${cut} ${own} 수업마다 teachers·when·room·enrolled(그 수업 전체 수강 인원)를 보이고, 날짜를 물으면 when의 요일로 그 날짜에 있는 수업을 고르세요.`,
-    display: `학교 전체 수업 ${rows.length}개`,
+    display: readLine(`학교 전체 수업 ${rows.length}개`, "read.schoolCourses", { n: rows.length }),
     count: rows.length,
     courses: rows,
     // 내 수업 수를 답이 지킬 수로 낸다(core/counts). 요약만 주었더니 기준선 4회차에 학교 전체 7개 중 3개를

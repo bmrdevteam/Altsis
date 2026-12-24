@@ -6,6 +6,7 @@
  * - 파일 글은 다른 사람이 쓴 것일 수 있으므로 untrustedOutput이다.
  */
 
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { particle } from "../../core/particle.js";
@@ -76,7 +77,7 @@ export default defineTool({
       if (!query) {
         // 목록을 본 모델이 이름이 비슷한 파일 중 하나를 몰래 골라 읽지 않게, 결과 글에 할 일을 적는다.
         return {
-          summary: `고른 구글 드라이브 파일 ${files.length}개. ${PICK_ONE_HINT}`,
+          summary: readLine(`고른 구글 드라이브 파일 ${files.length}개. ${PICK_ONE_HINT}`, "read.drivePicked", { n: files.length }),
           count: files.length,
           files: files.map(brief),
         };
@@ -95,7 +96,7 @@ export default defineTool({
         const names = found.slice(0, 5).map((file) => `「${file.name}」`).join(", ");
         return {
           summary: `「${asked}」${particle(asked, "과/와")} 맞는 파일이 ${found.length}개입니다: ${names}. 아직 읽지 않았습니다. 사용자에게 어느 파일인지(둘 다인지) 물어보고, 답을 받은 뒤에 읽으세요.`,
-          display: `맞는 파일 ${found.length}개`,
+          display: readLine(`맞는 파일 ${found.length}개`, "read.driveMatches", { n: found.length }),
           ambiguous: true,
           files: found.map(brief),
         };
@@ -103,7 +104,7 @@ export default defineTool({
       reading = String(found[0].name || "");
       const out = await readFile({ academyId: ctx.academyId, user: ctx.user, fileId: found[0].fileId }, deps);
       return {
-        summary: `구글 드라이브 「${out.name}」${out.truncated ? " (앞부분만)" : ""}`,
+        summary: readLine(`구글 드라이브 「${out.name}」${out.truncated ? " (앞부분만)" : ""}`, out.truncated ? "read.driveFileCut" : "read.driveFile", { name: out.name }),
         file: { fileId: out.fileId, name: out.name, type: out.mimeType },
         text: out.text,
         truncated: out.truncated || undefined,

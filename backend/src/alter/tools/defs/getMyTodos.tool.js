@@ -1,3 +1,4 @@
+import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { getCourseTodosForUser } from "../../../services/schoolCourseTodos.js";
@@ -171,7 +172,7 @@ export default defineTool({
       const mine = `${openLine(reminders)}${doneLine(done)}`;
       return {
         summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
-        display: `${todoSummary(boardItems, courseItems)}${mine}`,
+        display: readLine(`${todoSummary(boardItems, courseItems)}${mine}`, "read.todosNoneReminders", { n: reminders.total, upcoming: reminders.upcoming }),
         ...(reminders.list.length ? { reminders: reminders.list } : {}),
         ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT) } : {}),
         ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
