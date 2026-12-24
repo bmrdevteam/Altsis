@@ -13,6 +13,7 @@
  * material을 받지 않은 길(규칙이 바로 넘긴 턴, 화면 칩)은 화면에 재료가 없으면 바로 만들지 않고 모델 고리로 보내
  * 같은 material 계약을 지나게 한다(filingNeedsJudge, 2026-12-18 사용자 「남은 두 길도 고쳐」).
  */
+import { kindOf, kindsOf } from "../../core/sayLine.js";
 import crypto from "crypto";
 import { describeDocResponseSlotsForPrompt } from "../../../services/formResponseSlots.js";
 import { isFormResponseWritableType } from "../../../services/formResponseDraft.js";
@@ -140,7 +141,8 @@ export const filingMaterialGap = ({ page = {}, material, priorAnswer = "" } = {}
       id: crypto.randomBytes(8).toString("hex"),
       question,
       ...(facts ? { facts } : {}),
-      options: [{ label: FILING_SAMPLE_OPTION, description: "빈칸은 표시해 둡니다" }],
+      ...kindsOf({ question: title ? kindOf("read.ask.filingOf", { title }) : kindOf("read.ask.filing"), facts: facts ? kindOf("read.ask.filingFields", { names: names.join(", ") }) : undefined }),
+      options: [{ label: FILING_SAMPLE_OPTION, description: "빈칸은 표시해 둡니다", ...kindsOf({ label: kindOf("read.ask.sample"), description: kindOf("read.ask.sampleDesc") }) }],
       multiple: false,
       allowText: true,
       decideForMe: false,

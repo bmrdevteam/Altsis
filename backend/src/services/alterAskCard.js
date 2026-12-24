@@ -17,6 +17,8 @@ export const normalizeAskCard = (ask) => {
       ref: text(item?.ref, 3000) || undefined,
       // 챗봇 넘김 카드의 스킬 칩 보기(routes/alterTurnSkill.js screenSkillOffer): 누르면 그 칩으로 계획 카드를 띄운다.
       skill: /^[a-z][a-z-]{1,40}$/.test(String(item?.skill || "")) ? String(item.skill) : undefined,
+      // 도구가 만든 보기의 이름·설명 종류(다른 언어 화면용). 누르면 보내는 값은 label 그대로다.
+      i18n: cleanSayMap(item?.i18n, ["label", "description"]),
     }))
     .filter((item) => item.label)
     .slice(0, 6);

@@ -3,6 +3,7 @@
  * 읽기만 한다. 바꾸는 것은 change_setting(확인 카드)이다.
  */
 
+import { kindOf, kindsOf } from "../../core/sayLine.js";
 import crypto from "crypto";
 import { z } from "zod";
 import { defineTool } from "../defineTool.js";
@@ -43,10 +44,12 @@ export const roleAsk = (pair) => ({
   id: crypto.randomBytes(8).toString("hex"),
   question: `교사·학생 중 누구의 ${pair.base}인가요?`,
   facts: `지금${pair.target ? `(${pair.target})` : ""}: 교사 ${pair.teacher.current}, 학생 ${pair.student.current}`,
+  // 물음·사실 줄·보기의 종류(다른 언어 화면용). 누르면 보내는 값은 「교사」·「학생」·「둘 다」 그대로다.
+  ...kindsOf({ question: kindOf("read.ask.roleWhose", { name: pair.base }), facts: kindOf(pair.target ? "read.ask.roleFactsOf" : "read.ask.roleFacts", { teacher: pair.teacher.current, student: pair.student.current, ...(pair.target ? { target: pair.target } : {}) }) }),
   options: [
-    { label: "교사", description: `지금 ${pair.teacher.current}` },
-    { label: "학생", description: `지금 ${pair.student.current}` },
-    { label: "둘 다", description: "교사부터 확인 카드를 만들어요" },
+    { label: "교사", description: `지금 ${pair.teacher.current}`, ...kindsOf({ label: kindOf("read.ask.roleTeacher"), description: kindOf("read.ask.nowValue", { value: pair.teacher.current }) }) },
+    { label: "학생", description: `지금 ${pair.student.current}`, ...kindsOf({ label: kindOf("read.ask.roleStudent"), description: kindOf("read.ask.nowValue", { value: pair.student.current }) }) },
+    { label: "둘 다", description: "교사부터 확인 카드를 만들어요", ...kindsOf({ label: kindOf("read.ask.roleBoth"), description: kindOf("read.ask.roleBothDesc") }) },
   ],
   multiple: false,
   allowText: false,
@@ -170,9 +173,11 @@ export default defineTool({
             ask: {
               id: crypto.randomBytes(8).toString("hex"),
               question: "같은 이름의 활동이 여럿입니다. 어느 활동인가요?",
+              ...kindsOf({ question: kindOf("read.ask.sameActivity") }),
               options: pickRows.slice(0, 6).map((c) => ({
                 label: c.pick,
                 description: `지금 ${c.state}`,
+                ...kindsOf({ description: kindOf("read.ask.nowValue", { value: c.state }) }),
               })),
               multiple: false,
               allowText: false,
