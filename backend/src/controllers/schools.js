@@ -26,6 +26,7 @@ import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { schoolAiLibraryMulter } from "../_s3/aiRefMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { normalizePlans } from "../services/entitlement.js";
+import { timeZoneField } from "../utils/schoolTime.js";
 import { extractText } from "../utils/textExtractor.js";
 import {
   normalizeGuidelines,
@@ -306,6 +307,8 @@ export const find = async (req, res) => {
             legacyDocumentViewer: academy.legacyDocumentViewer === true,
             i18nEnabled: academy.i18nEnabled === true,
             defaultLocale: academy.defaultLocale ?? "ko",
+            // 시간대를 저장한 학원만 싣는다. 없으면 화면은 지금처럼 브라우저 시각이다.
+            ...timeZoneField(academy),
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
