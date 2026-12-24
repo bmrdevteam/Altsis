@@ -3,7 +3,8 @@
  * 모델이 시켰다고 해도 그 말이 사용자 자신의 말에 없으면 시킨 것이 아니다.
  */
 import { getTool } from "../../tools/registry.js";
-import { closedChoices, createWriteJudge, judgeSystem, parseJudge, unshownKeys } from "../writeJudge.js";
+import { z } from "zod";
+import { closedChoices, createWriteJudge, judgeOutcome, judgeSystem, parseJudge, unshownKeys } from "../writeJudge.js";
 
 const reply = (asked, quote = "") => ({ text: JSON.stringify({ asked, quote }) });
 
@@ -202,5 +203,54 @@ describe("근거 말(quote) 견주기: 꼴만 다른 것은 같고, 사용자 �
     expect(seen[0]).toContain("[이메일]");
     const other = createWriteJudge({ message: said, complete: async () => reply(true, "Send the notice to [연락처]") });
     expect(await other(getTool("change_setting"), { setting: "activity.visibility", value: "비공개" })).toBe(false);
+  });
+});
+
+describe("도구가 적어 둔 「이 도구를 시키는 말」(judgeAsk)과 판단이 정해진 자리(#2749 2차)", () => {
+  const input = z.object({ action: z.enum(["save", "remove"]).optional(), content: z.string().optional() });
+  const toolWith = (judgeAsk) => ({ name: "t", description: "d", input, judgeAsk });
+
+  it("도구에는 닫힌 값만 넘어가고, 자유 글 값은 넘어가지도 실리지도 않는다", () => {
+    const got = [];
+    const tool = toolWith((closed) => (got.push(closed), `고정 설명 ${closed.action || "save"}`));
+    const data = { action: "remove", content: "FREE-TEXT-FROM-READ" };
+    const system = judgeSystem(tool, closedChoices(tool, data), unshownKeys(tool, data));
+    expect(got).toEqual([{ action: "remove" }]);
+    expect(system).toContain("이 도구를 시키는 말(서버가 정해 둔 설명. 1을 볼 때 이 일도 저장되는 일로 봅니다): 고정 설명 remove");
+    expect(system).not.toContain("FREE-TEXT-FROM-READ");
+  });
+
+  it("고정 설명이 없거나 도구가 던지면 판단 글은 그 줄 없이 전과 같다. 긴 글은 자른다", () => {
+    const plain = judgeSystem({ name: "t", description: "d", input }, []);
+    expect(plain).not.toContain("이 도구를 시키는 말");
+    expect(judgeSystem(toolWith(() => { throw new Error("x"); }), [])).toBe(plain);
+    expect(judgeSystem(toolWith(() => ""), [])).toBe(plain);
+    expect(judgeSystem(toolWith(() => "가".repeat(5000)), []).length).toBeLessThan(plain.length + 800);
+  });
+
+  it("판단이 어디서 정해졌는지 꼬리표로 알린다. asked만 열고, 꼬리표에는 사용자 글·모델 글이 없다", async () => {
+    const said = "Keep in mind that I prefer morning meetings.";
+    expect(judgeOutcome('{"asked": true, "quote": "Keep in mind that"}', said)).toBe("asked");
+    expect(judgeOutcome('{"asked": true, "quote": "remember this forever"}', said)).toBe("quote_miss");
+    expect(judgeOutcome('{"asked": false, "quote": ""}', said)).toBe("not_asked");
+    expect(judgeOutcome("no json", said)).toBe("shape");
+    const answers = [
+      [async () => ({ text: '{"asked": true, "quote": "Keep in mind that"}' }), "asked", true],
+      [async () => ({ text: '{"asked": true, "quote": "SECRET-MODEL-TEXT"}' }), "quote_miss", false],
+      [async () => ({ text: '{"asked": false, "quote": ""}' }), "not_asked", false],
+      [async () => null, "shape", false],
+      [async () => { throw new Error("network"); }, "error", false],
+      [() => new Promise(() => {}), "timeout", false],
+    ];
+    for (const [complete, why, opens] of answers) {
+      const rows = [];
+      const judge = createWriteJudge({ complete, message: said, timeoutMs: 10, onVerdict: (row) => rows.push(row) });
+      expect([why, await judge(toolWith(null), { content: "x" })]).toEqual([why, opens]);
+      expect(rows).toEqual([{ tool: "t", ask: "write", why, ms: expect.any(Number) }]);
+      expect(JSON.stringify(rows)).not.toContain("morning");
+    }
+    // 기록이 던져도 판단은 그대로다.
+    const noisy = createWriteJudge({ complete: answers[0][0], message: said, onVerdict: () => { throw new Error("log"); } });
+    expect(await noisy(toolWith(null), {})).toBe(true);
   });
 });
