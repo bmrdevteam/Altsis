@@ -125,6 +125,7 @@
 
 .findActions {
   display: flex;
+  flex-wrap: wrap; // 단추 이름이 길어(영어) 한 줄에 안 들어가면 창 밖으로 나가지 않고 다음 줄로 넘긴다(#2725)
   justify-content: flex-end;
   gap: 4px;
 }

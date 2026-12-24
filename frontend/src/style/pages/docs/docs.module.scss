@@ -239,7 +239,7 @@
 
     .label {
         flex: none;
-        width: 32px;
+        min-width: 32px; // 긴 이름(영어)은 글에 맞춰 넓어진다(#2725)
         font-size: 13px;
         font-weight: 500;
         color: var(--accent-3);
