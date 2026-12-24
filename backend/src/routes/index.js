@@ -31,6 +31,7 @@ import { router as seasons } from "./seasons.js";
 import { router as sites } from "./sites.js";
 import { router as surveyResponses } from "./surveyResponses.js";
 import { router as syllabuses } from "./syllabuses.js";
+import { router as templates } from "./templates.js";
 import { router as users } from "./users.js";
 
 import { router as files } from "./files.js";
@@ -168,6 +169,7 @@ export const routers = [
   { label: "sites", routes: sites },
   { label: "survey-responses", routes: surveyResponses },
   { label: "syllabuses", routes: syllabuses },
+  { label: "templates", routes: templates },
   { label: "users", routes: users },
   { label: "files", routes: files },
   { label: "memos", routes: memos },

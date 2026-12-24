@@ -11,7 +11,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
-import { defaultNameFor } from "../services/creatorLocale.js";
+import { copyAdminForm } from "../services/adminFormTransfer.js";
 import {
   PERMISSION_VIEW_ROLES,
   getUserRole,
@@ -97,8 +97,9 @@ export const create = async (req, res) => {
 /**
  * @memberof APIs.FormAPI
  * @function CCopyForm API
- * @description 양식 복사 생성 API
- * @version 2.0.0
+ * @description 양식 복사 생성 API. 변환기(services/templateConverter)를 거쳐 종류·이름·본문만 옮긴다:
+ * 본문의 화면 내부 정보 키를 지우고 자료 연결 경로의 옛 `/` 표기를 `//` 표기로 바꾼다.
+ * @version 2.1.0
  *
  * @param {Object} req
  *
@@ -124,13 +125,7 @@ export const copy = async (req, res) => {
     }
 
     /* create and save document */
-    const form = await Form(req.user.academyId).create({
-      type: formToCopy.type,
-      title: await defaultNameFor(req.user, "formCopy", { title: formToCopy.title }),
-      data: formToCopy.data,
-      userId: req.user.userId,
-      userName: req.user.userName,
-    });
+    const form = await copyAdminForm(req.user.academyId, formToCopy, req.user);
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
