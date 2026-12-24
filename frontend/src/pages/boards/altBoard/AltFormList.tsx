@@ -13,6 +13,9 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import CombinationGenerator from "./CombinationGenerator";
+import ActivityCreateMenu from "./ActivityCreateMenu";
+import ActivityTemplateDialogs from "./ActivityTemplateDialogs";
+import { TTemplatePeople } from "types/template";
 import PendingApprovalsPanel from "./PendingApprovalsPanel";
 import { FilterCollapseToggle } from "../CollapsibleFilterBar";
 import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
@@ -70,6 +73,10 @@ type Props = {
   onCreateForm: () => void;
   onRefresh: () => void;
   onCopyFormLink?: (formId: string) => void;
+  /** 템플릿을 적용해 비공개 활동이 생겼다(#2786). people.missing은 되살리지 못한 결재자·회람 대상 자리 수 */
+  onTemplateApplied?: (form: TAltForm, people?: TTemplatePeople) => void;
+  /** 한 줄 알림(템플릿으로 저장함) */
+  onNotice?: (message: string) => void;
   /** 알림 딥링크: 승인 대기 행 자동 열기 */
   openApprovalRowId?: string | null;
   /** 승인 대기 건수 변경 시 탭 뱃지 동기화 */
@@ -145,6 +152,8 @@ const AltFormList = ({
   onCreateForm,
   onRefresh,
   onCopyFormLink,
+  onTemplateApplied,
+  onNotice,
   openApprovalRowId,
   onPendingApprovalCountChange,
   onGradeTodoCountChange,
@@ -179,27 +188,8 @@ const AltFormList = ({
   });
   const [gradeTodos, setGradeTodos] = useState<TSchoolTodoItem[]>([]);
   const importRef = useRef<HTMLInputElement>(null);
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
-  const createMenuRef = useRef<HTMLDivElement>(null);
-
-  // 활동 만들기 메뉴: 바깥을 누르거나 Esc를 누르면 닫는다
-  useEffect(() => {
-    if (!createMenuOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!createMenuRef.current?.contains(e.target as Node)) {
-        setCreateMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCreateMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [createMenuOpen]);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [templateSource, setTemplateSource] = useState<TAltForm | null>(null);
 
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
@@ -795,6 +785,19 @@ const AltFormList = ({
                     <Svg type="copy" width="16px" height="16px" />
                     {t("activity.duplicate")}
                   </div>
+                  {canEditForm && (
+                    <div
+                      className={style.formActionItem}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTemplateSource(form);
+                        setActionMenu(null);
+                      }}
+                    >
+                      <Svg type="save" width="16px" height="16px" />
+                      {t("activity.saveAsTemplate")}
+                    </div>
+                  )}
                   {hasPreRegFields(form) && (
                     <div
                       className={style.formActionItem}
@@ -992,49 +995,12 @@ const AltFormList = ({
             )}
             {canManage && (
               <>
-                {/* 새로 만들기와 파일(JSON)로 만들기를 한 단추의 메뉴로 묶는다 */}
-                <div className={style.formCreateMenuWrap} ref={createMenuRef}>
-                  <button
-                    type="button"
-                    className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
-                    title={t("activity.create")}
-                    aria-label={t("activity.create")}
-                    aria-haspopup="menu"
-                    aria-expanded={createMenuOpen}
-                    onClick={() => setCreateMenuOpen((open) => !open)}
-                  >
-                    <Svg type="plus" width="20px" height="20px" />
-                    <span className={style.modernOnly}>{t("activity.create")}</span>
-                  </button>
-                  {createMenuOpen && (
-                    <div className={style.formActionMenu} role="menu">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={style.formActionItem}
-                        onClick={() => {
-                          setCreateMenuOpen(false);
-                          onCreateForm();
-                        }}
-                      >
-                        <Svg type="plus" width="16px" height="16px" />
-                        {t("activity.createNew")}
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={style.formActionItem}
-                        onClick={() => {
-                          setCreateMenuOpen(false);
-                          importRef.current?.click();
-                        }}
-                      >
-                        <Svg type="upload" width="16px" height="16px" />
-                        {t("activity.createFromFile")}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                {/* 새로 만들기·템플릿·파일(JSON)로 만들기를 한 단추의 메뉴로 묶는다 */}
+                <ActivityCreateMenu
+                  onCreateNew={onCreateForm}
+                  onPickTemplate={() => setTemplatePickerOpen(true)}
+                  onPickFile={() => importRef.current?.click()}
+                />
                 <input
                   ref={importRef}
                   type="file"
@@ -1134,6 +1100,17 @@ const AltFormList = ({
           onGenerated={onRefresh}
         />
       )}
+
+      <ActivityTemplateDialogs
+        boardId={board._id}
+        seasonId={currentSeasonId}
+        pickerOpen={templatePickerOpen}
+        onClosePicker={() => setTemplatePickerOpen(false)}
+        saveSource={templateSource}
+        onCloseSave={() => setTemplateSource(null)}
+        onApplied={(form, people) => (onTemplateApplied ? onTemplateApplied(form, people) : onRefresh())}
+        onSaved={() => onNotice?.(t("activity.templateSaved"))}
+      />
 
       {deleteForm && (
         <Popup

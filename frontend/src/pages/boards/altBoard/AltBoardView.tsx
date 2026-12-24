@@ -721,6 +721,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
             loadPendingApprovals();
           }}
           onCopyFormLink={handleCopyFormLink}
+          onNotice={setLinkCopiedMessage}
+          onTemplateApplied={(form, people) => {
+            // 적용한 활동은 비공개다. 편집 화면으로 가고, 되살리지 못한 결재자·회람 대상이 있으면 한 줄로 알린다(#2786).
+            loadForms();
+            handleOpenBuilder(form._id);
+            if (people?.missing) setLinkCopiedMessage(t("activity.templatePeopleMissing", { count: people.missing }));
+          }}
           openApprovalRowId={urlApprovalRowId}
           onPendingApprovalCountChange={setPendingApprovalCount}
           onGradeTodoCountChange={setGradeTodoCount}
