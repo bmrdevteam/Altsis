@@ -24,10 +24,10 @@ export const markTruncated = (rows, truncated) => (truncated ? Object.assign(row
  * 반복이 아니면 그대로, 반복이면 기간 안 회차로 펼친다(상한 있음).
  * 화면 API와 같은 함수(utils/calendarRecurrence.js)를 써서 "매주 월·수"처럼 요일이 여럿인 반복도 화면과 같게 펼친다.
  */
-export const expandSchoolEvent = (event, queryStart, queryEnd) =>
-  recurrenceSpans(event, queryStart, queryEnd, { max: MAX_EVENTS }).map(({ start, end }) => ({ ...event, start, end }));
+export const expandSchoolEvent = (event, queryStart, queryEnd, timeZone) =>
+  recurrenceSpans(event, queryStart, queryEnd, { max: MAX_EVENTS, zone: timeZone }).map(({ start, end }) => ({ ...event, start, end }));
 
-export const listSchoolCalendarEvents = async (academyId, schoolId, queryStart, queryEnd, { title } = {}) => {
+export const listSchoolCalendarEvents = async (academyId, schoolId, queryStart, queryEnd, { title, timeZone } = {}) => {
   if (!academyId || !schoolId) return [];
   const events = await CalendarEvent(academyId)
     .find({
@@ -58,7 +58,7 @@ export const listSchoolCalendarEvents = async (academyId, schoolId, queryStart, 
     .lean();
   const expanded = [];
   for (const event of events || []) {
-    expanded.push(...expandSchoolEvent(event, queryStart, queryEnd));
+    expanded.push(...expandSchoolEvent(event, queryStart, queryEnd, timeZone));
     if (expanded.length > MAX_EVENTS) break;
   }
   return markTruncated(expanded.slice(0, MAX_EVENTS), expanded.length > MAX_EVENTS || (events || []).length >= SCAN);

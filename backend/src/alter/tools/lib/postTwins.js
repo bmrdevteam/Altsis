@@ -15,11 +15,11 @@ const lead = (text) => {
 };
 
 /** 고른 글(chosen)과 같은 제목의 다른 글이 posts에 있으면 구분 꼬리를 표시해 둔다. */
-export const markTwins = (chosen, posts, openId = "") => {
+export const markTwins = (chosen, posts, openId = "", zone = undefined) => {
   if (!chosen?.title) return;
   const same = (posts || []).filter((post) => squash(post?.title) === squash(chosen.title) && idText(post) !== idText(chosen));
   if (!same.length) return;
-  const at = chosen.createdAt ? seoulParts(new Date(chosen.createdAt)) : null;
+  const at = chosen.createdAt ? seoulParts(new Date(chosen.createdAt), zone) : null;
   const when = at ? `${Number(at.date.slice(5, 7))}월 ${Number(at.date.slice(8, 10))}일 ${at.time} 올림` : "";
   const body = lead(chosen.content);
   const bits = [idText(chosen) === String(openId || "") ? "지금 연 글" : "", when, body ? `본문 「${body}」` : ""].filter(Boolean);

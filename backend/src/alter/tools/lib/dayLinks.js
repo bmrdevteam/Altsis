@@ -39,10 +39,10 @@ export const examClasses = (events = [], exam) => {
 };
 
 /** 보드 미제출 할 일 중 기간 안에 마감이 있는 것: "「양식」 12월 15일(화)". */
-export const dueSoon = (boardItems, from, until) =>
+export const dueSoon = (boardItems, from, until, at) =>
   (boardItems || [])
     .filter((item) => item?.kind === "unsubmitted" && item?.closeAt)
-    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt)).date }))
+    .map((item) => ({ item, day: seoulParts(new Date(item.closeAt), at).date }))
     .filter(({ day }) => day >= from && day <= until)
     .map(({ item, day }) => `「${clip(item.formTitle || item.boardTitle, 60)}」 ${dayLabel(day)}`);
 

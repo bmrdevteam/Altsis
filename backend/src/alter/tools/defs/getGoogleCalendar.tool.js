@@ -6,6 +6,7 @@
  */
 
 import { readLine } from "../../core/sayLine.js";
+import { zoneOf } from "../../core/time.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { listGoogleCalendarEvents } from "../../../services/alterGoogleCalendar.js";
@@ -51,8 +52,8 @@ export default defineTool({
   async handler(ctx, rawArgs = {}) {
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, events: [] };
-    const timeMin = seoulDateTime(rawArgs.start, "00:00");
-    const endDay = seoulDateTime(rawArgs.end, "00:00");
+    const timeMin = seoulDateTime(rawArgs.start, "00:00", ctx);
+    const endDay = seoulDateTime(rawArgs.end, "00:00", ctx);
     if (!timeMin || !endDay || endDay < timeMin) return stop("날짜가 올바르지 않습니다.");
     const timeMax = new Date(endDay.getTime() + DAY_MS);
     if (timeMax.getTime() - timeMin.getTime() > MAX_DAYS * DAY_MS) return stop(`기간은 ${MAX_DAYS}일 이내여야 합니다.`);
@@ -61,11 +62,12 @@ export default defineTool({
       const { events, more } = await load({
         academyId: ctx.academyId,
         user: ctx.user,
+        timeZone: zoneOf(ctx),
         timeMin,
         timeMax,
         limit: EVENT_LIMIT,
       });
-      const items = (events || []).filter((event) => event?.status !== "cancelled").map(projectGoogleEvent);
+      const items = (events || []).filter((event) => event?.status !== "cancelled").map((event) => projectGoogleEvent(event, ctx));
       const label = items.length ? readLine(`구글 캘린더 일정 ${items.length}건${more ? "(더 있음, 기간을 줄여 다시 보세요)" : ""}`, more ? "read.googleEventsMore" : "read.googleEvents", { n: items.length }) : "구글 캘린더 일정 없음";
       return { summary: label, count: items.length, more: more || undefined, events: items };
     } catch (err) {

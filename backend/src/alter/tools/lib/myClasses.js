@@ -10,7 +10,7 @@
 
 import { CalendarEvent, Enrollment, Registration, Syllabus } from "../../../models/index.js";
 import { blockDay } from "./timeBlock.js";
-import { seoulDateTime, seoulParts } from "./wallTime.js";
+import { allDayParts, seoulDateTime, seoulParts } from "./wallTime.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_INDEX = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
@@ -35,12 +35,12 @@ const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
  *   skip: 이미 캘린더에 복사본이 있는 sourceId(`syllabus_<id>_<idx>`).
  * @returns {object[]} 개인 일정과 같은 모양(title·start·end·sourceType·sourceId·description).
  */
-export const classOccurrences = ({ sources = [], period = {}, queryStart, queryEnd, skip = new Set() }) => {
+export const classOccurrences = ({ sources = [], period = {}, queryStart, queryEnd, skip = new Set(), at = undefined }) => {
   if (!(queryStart instanceof Date) || !(queryEnd instanceof Date)) return [];
   const periodStart = period?.start ? new Date(period.start) : null;
   const periodEnd = period?.end ? new Date(period.end) : null;
-  const firstDay = seoulParts(queryStart).date;
-  const lastDay = seoulParts(queryEnd).date;
+  const firstDay = seoulParts(queryStart, at).date;
+  const lastDay = seoulParts(queryEnd, at).date;
   const out = [];
   for (const source of sources) {
     (source.time || []).forEach((block, idx) => {
@@ -51,12 +51,12 @@ export const classOccurrences = ({ sources = [], period = {}, queryStart, queryE
       if (skip.has(sourceId) || day == null || !HM_RE.test(startHm) || !HM_RE.test(endHm)) return;
       for (let date = firstDay; date <= lastDay; date = addDays(date, 1)) {
         if (weekday(date) !== day) continue;
-        const start = seoulDateTime(date, pad(startHm));
-        const end = seoulDateTime(date, pad(endHm));
+        const start = seoulDateTime(date, pad(startHm), at);
+        const end = seoulDateTime(date, pad(endHm), at);
         if (!start || !end || end < queryStart || start > queryEnd) continue;
         // 학기 등록 기간은 날짜로 본다(기간 끝날 0시로 저장된 곳이 있어 시각으로 비교하면 마지막 날이 빠진다).
-        if (periodStart && date < seoulParts(periodStart).date) continue;
-        if (periodEnd && date > seoulParts(periodEnd).date) continue;
+        if (periodStart && date < allDayParts(periodStart, at)) continue;
+        if (periodEnd && date > allDayParts(periodEnd, at)) continue;
         out.push({
           _id: `${sourceId}_${date}`,
           sourceType: source.sourceType,
@@ -82,7 +82,7 @@ export const titleMatches = (title, wanted) => !wanted || squash(title).includes
  * 이번 학기 내 수업(담당 수업·수강 수업) 중 캘린더에 복사본이 없는 시간을 기간 회차로 읽는다.
  * 화면이 숨긴 수업(isHiddenFromCalendar)은 넣지 않는다(syncEnrollments와 같은 규칙).
  */
-export const listTimetableClasses = async (academyId, userId, seasonId, queryStart, queryEnd, { title } = {}) => {
+export const listTimetableClasses = async (academyId, userId, seasonId, queryStart, queryEnd, { title, at } = {}) => {
   if (!academyId || !userId || !seasonId) return [];
   const registration = await Registration(academyId).findOne({ season: seasonId, user: userId }).select("role period").lean();
   if (!registration) return [];
@@ -107,5 +107,5 @@ export const listTimetableClasses = async (academyId, userId, seasonId, querySta
       .filter((s) => !(s.teachers || []).find((t) => String(t?._id) === String(userId))?.isHiddenFromCalendar)
       .map((s) => ({ sourceType: "syllabus", id: String(s._id), title: s.classTitle, classroom: s.classroom, time: s.time })),
   ].filter((source) => titleMatches(source.title, title));
-  return classOccurrences({ sources, period: registration.period, queryStart, queryEnd, skip });
+  return classOccurrences({ sources, period: registration.period, queryStart, queryEnd, skip, at });
 };

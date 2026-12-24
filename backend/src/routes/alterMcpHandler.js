@@ -19,6 +19,7 @@ import { recordAlterAudit } from "../services/alterAudit.js";
 import { Registration } from "../models/index.js";
 import { appendAlterTurn } from "../services/alterConversations.js";
 import { proposesOverMcp } from "../alter/tools/mcpExposure.js";
+import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const WINDOW_MS = 60 * 1000;
 export const MCP_REQUESTS_PER_MINUTE = 60;
@@ -134,6 +135,7 @@ export const createMcpHandler = (deps = {}) => {
           academyId: auth.academyId,
           user: auth.user,
           academy,
+          timeZone: schoolTimeZone({ academy }),
           school: access.school,
           season: access.season,
           seasonId: String(access.season?._id || auth.seasonId),

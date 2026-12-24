@@ -108,7 +108,7 @@ const createActivity = defineTool({
     const picked = pickBoard(boards, data.board, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
     if (picked.error) return { error: "NO_BOARD", summary: picked.error };
     // 보드를 묻더라도 문항은 이미 있다: 초안을 답에 먼저 보이고 놓을 보드만 묻는다(lib/activitySpec.js activityDraftText).
-    const lead = activityDraftText(data, activityBody(data));
+    const lead = activityDraftText(data, activityBody(data, ctx));
     if (picked.said) {
       const { ask, summary } = missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "만들", lead });
       return { error: "NEEDS_BOARD", summary, ...(ask ? { ask } : {}) };
@@ -125,11 +125,11 @@ const createActivity = defineTool({
     const twin = await sameTitleOnBoard(ctx, picked.board, data.title);
     // 이어 하는 턴이 앞 카드가 만든 같은 이름 활동을 다시 만들려 하면 그 단계는 이미 된 것이다(#1194 41R: 「같은 이름 활동이 이미」로 멈춤).
     if (twin) return madeByHome(ctx, "create_activity", (input) => input.title === data.title) || { error: "SAME_TITLE", summary: sameTitleNote(twin), redo: true, redoWith: "edit_activity", readOnly: true };
-    const body = activityBody(data);
+    const body = activityBody(data, ctx);
     // 공개는 모델이 아니라 사용자 말이 정한다: 이 활동에 대한 말이 공개하라고 할 때만(#1485). 카드가 그것을 적는다.
     const publish = asksToPublishNew(wordsAbout(request, data.title, "공개"), ctx);
     // 글은 그대로다. 다른 언어 화면용 조각: 틀 문장만 싣고 문항 수·기간·첫 문항(표에 있다)은 싣지 않아 원문을 펼쳐 볼 수 있게 둔다(null).
-    const summary = sayParts(courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish }) + requiredNote(named, data), [
+    const summary = sayParts(courseBoardNote(picked.board) + activityCardSummary({ boardName: boardLabel(picked.board), spec: data, body, publish, at: ctx }) + requiredNote(named, data), [
       picked.board.course && ["say.note.courseBoardCreated", { board: boardLabel(picked.board), n: Number(picked.board.students) || 0 }],
       [publish ? "say.summary.activityCreatePublic" : "say.summary.activityCreateDraft", { board: boardLabel(picked.board), kindSay: `say.word.kind.${data.kind || "general"}`, title: body.title }],
       null,
@@ -137,7 +137,7 @@ const createActivity = defineTool({
     ]);
     // 누를 때는 이름이 아니라 고른 보드로 다시 찾는다(그사이 이름이 바뀌거나 같은 이름이 생겨도 같은 보드).
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
-    const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish }); // 문항·보기·정답을 카드 표로
+    const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish, at: ctx }); // 문항·보기·정답을 카드 표로
     // 초안이 된 까닭은 모델에게만(카드에 싣지 않음).
     return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target, ...withFollowUp(draftInsteadNote(data.publish, publish, request)) };
   },
@@ -163,7 +163,7 @@ const createActivity = defineTool({
       boardId = String(made?.board?._id || "");
       if (!boardId) throw new AlterError("BOARD_NOT_CREATED", 500, "수업 보드를 만들지 못했습니다. 다시 요청해 주세요.");
     }
-    const body = { ...activityBody(data), board: boardId, ...(data.publish ? { isDraft: false } : {}) };
+    const body = { ...activityBody(data, ctx), board: boardId, ...(data.publish ? { isDraft: false } : {}) };
     if (ctx.seasonId) body.season = String(ctx.seasonId);
     // 활동 컨트롤러는 알림·웹소켓까지 불러와 무겁다. 저장할 때만 불러온다(settingsCatalog와 같다).
     const create = ctx.deps?.createForm || (await import("../../../controllers/altForms.js")).create;

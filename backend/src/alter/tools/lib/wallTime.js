@@ -6,11 +6,14 @@
  * (시간대를 저장하지 않은 학원과 같은 값). `seoul*` 이름은 서울 고정이던 때의 것으로, 같은 함수를 가리킨다.
  */
 
-import { inZoneWords, wallPartsToUtc, zonedParts, zoneOf } from "../../core/time.js";
+import { DEFAULT_TIME_ZONE, inZoneWords, wallPartsToUtc, zonedParts, zoneOf } from "../../core/time.js";
 
 /** 맨 끝 인자를 시간대 이름으로: 이름이면 그대로, 문맥이면 그 학교 시간대, 없으면 서울. */
-const zoneFrom = (at) => (typeof at === "string" && at ? at : zoneOf(at));
+export const zoneFrom = (at) => (typeof at === "string" && at ? at : zoneOf(at));
+/** 일정을 읽는 함수에 넘기는 선택 칸. 서울이면 빈 묶음이라 호출이 전과 같다(읽는 쪽 기본이 서울). */
+export const zoneOpt = (at) => (zoneFrom(at) === DEFAULT_TIME_ZONE ? {} : { timeZone: zoneFrom(at) });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -99,7 +102,11 @@ export const seoulParts = wallParts;
  * 캘린더·Alter가 만드는 종일 일정은 UTC 자정이라 어느 쪽으로 읽어도 같은 날이다. 다른 경로로 저장돼 끝이 UTC 15시 뒤인
  * 일정(예: 그날 23:59:59Z)은 UTC로 읽으면 화면보다 하루 앞서 끝났다(#901: 화면은 기말고사 12/16~12/19, Alter는 12/16~12/18).
  */
-export const allDayParts = (value, at) => wallParts(value, at).date;
+export const allDayParts = (value, at) => {
+  const zone = zoneFrom(at);
+  // UTC 0시 정각이면 날짜만 담은 값이라 UTC 날짜로 읽는다(서울에서는 어차피 같은 날이다). 그 밖은 학교 시각의 날짜.
+  return zone !== DEFAULT_TIME_ZONE && Number(value) % DAY_MS === 0 ? wallParts(value, "UTC").date : wallParts(value, zone).date;
+};
 
 /** 기간을 읽지 못했을 때 모델에게 돌려줄 말. 다시 부를 때 맞는 모양을 알려 준다. */
 export const RANGE_ERROR =

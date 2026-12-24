@@ -16,8 +16,8 @@ import { clip, compact } from "./compact.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
-import { seoulStamp } from "./wallTime.js";
-import { koDateLabel, kstToday } from "../../core/koDates.js";
+import { allDayDate, seoulStamp } from "./wallTime.js";
+import { koDateLabel } from "../../core/koDates.js";
 import { stated, withMustSay } from "../../core/counts.js";
 
 const NAME_CAP = 12;
@@ -76,12 +76,12 @@ export const dueFacts = (rows = []) =>
     .map((row) => stated(`「${row.form}」 마감`, row.dueDay))
     .slice(0, 3);
 
-const dueParts = (closeAt) => {
-  const due = seoulStamp(closeAt);
-  return due ? { due, dueDay: koDateLabel(kstToday(new Date(closeAt))) } : {};
+const dueParts = (closeAt, at) => {
+  const due = seoulStamp(closeAt, false, at);
+  return due ? { due, dueDay: koDateLabel(allDayDate(due.slice(0, 10)).getTime()) } : {};
 };
 
-export const projectFormStatus = async (academyId, form, board) => {
+export const projectFormStatus = async (academyId, form, board, at) => {
   const { ids, submitted, outside, missingIds } = await tallySubmissions(academyId, form, board);
   const others = new Map([...outside].map(([key, row]) => [key, row._respondentName || ""]));
   let missingSource = [];
@@ -101,7 +101,7 @@ export const projectFormStatus = async (academyId, form, board) => {
   return compact({
     form: clip(form.title, 80),
     board: clip(board.name, 80),
-    ...dueParts(form.settings?.closeAt),
+    ...dueParts(form.settings?.closeAt, at),
     total: ids.length,
     submittedCount: submitted.size,
     missingCount: missingIds.length,

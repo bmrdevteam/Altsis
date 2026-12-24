@@ -81,7 +81,7 @@ const openReminders = async (ctx) => {
     const upcoming = rows.filter((row) => time(row) >= now.getTime()).sort((a, b) => time(a) - time(b));
     const past = rows.filter((row) => time(row) < now.getTime()).sort((a, b) => time(b) - time(a));
     const list = [...upcoming, ...past].slice(0, REMINDER_LIMIT).map((row) => ({
-      id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime),
+      id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime, ctx),
       ...(time(row) < now.getTime() ? { overdue: true } : {}), ...(row.memo ? { memo: row.memo } : {}),
     }));
     return { list, total: rows.length, upcoming: upcoming.length };
@@ -104,7 +104,7 @@ const openLine = ({ list, total, upcoming }) =>
 const doneReminders = async (ctx) => {
   try {
     const rows = await (ctx.deps?.listDoneReminders || listDoneReminders)(ctx.academyId, ctx.user, { limit: REMINDER_LIMIT + 1 });
-    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime), done: true }));
+    return (rows || []).map((row) => ({ id: String(row._id), title: row.title, at: seoulLabel(row.reminderTime, ctx), done: true }));
   } catch (err) {
     logger.error(`alter agent get_my_todos done reminders: ${err.message}`);
     return [];
@@ -159,7 +159,7 @@ export default defineTool({
         doneReminders(ctx),
       ]);
       const orderedBoard = orderSchoolTodos(schoolResult?.items || []);
-      const boardItems = orderedBoard.map(projectSchoolTodo);
+      const boardItems = orderedBoard.map((item) => projectSchoolTodo(item, ctx));
       const courseSplit = partitionCourseTodos(courseResult?.items || []);
       const courseItems = courseSplit.todos.map(projectCourseTodo);
       // 범위는 순서만 정한다. 범위로 목록을 빼면 모델이 뺀 쪽을 '범위 밖'이라 답했다(2026-12-11 실측: 수업 점검에서
@@ -169,14 +169,14 @@ export default defineTool({
       const items = listed.slice(0, limit);
       const emptyCourses = courseSplit.count ? { count: courseSplit.count } : undefined;
       const todoNow = ctx.now ? new Date(ctx.now) : new Date();
-      const ordered = orderedTodoList(orderedBoard, courseItems, todoNow);
+      const ordered = orderedTodoList(orderedBoard, courseItems, todoNow, ctx);
       const mine = `${openLine(reminders)}${doneLine(done)}`;
       return {
         summary: `${todoSummary(boardItems, courseItems)}${mine}${boardItems.length > 1 ? `. ${BOARD_ORDER_NOTE}` : ""}`,
         display: shownParts(`${todoSummary(boardItems, courseItems)}${mine}`, todoPieces(boardItems, courseItems, reminders, done.length, REMINDER_LIMIT)),
         ...(reminders.list.length ? { reminders: reminders.list } : {}),
         ...(done.length ? { doneReminders: done.slice(0, REMINDER_LIMIT), followUp: "완료한 리마인더 지우기·되돌리기는 manage_reminder" } : {}),
-        ...withMustSay(boardTodoFacts(orderedBoard, todoNow)),
+        ...withMustSay(boardTodoFacts(orderedBoard, todoNow, ctx)),
         ...(ordered ? { ordered } : {}),
         scope,
         boardCount: boardItems.length,

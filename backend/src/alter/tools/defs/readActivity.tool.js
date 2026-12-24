@@ -21,13 +21,13 @@ import { say } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 
-const settingLines = (form) => {
+const settingLines = (form, at) => {
   const s = form.settings || {};
   return [
     form.isDraft ? "비공개(작성자만 봄)" : "공개",
-    form.createdAt ? `만든 시각 ${seoulStamp(form.createdAt)}` : "", // 「최신순·시각」을 물으면 「정보 없음」이었다(#1873)
-    s.openAt ? `시작 ${seoulStamp(s.openAt)}` : "",
-    s.closeAt ? `마감 ${seoulStamp(s.closeAt)}` : "마감 없음",
+    form.createdAt ? `만든 시각 ${seoulStamp(form.createdAt, false, at)}` : "", // 「최신순·시각」을 물으면 「정보 없음」이었다(#1873)
+    s.openAt ? `시작 ${seoulStamp(s.openAt, false, at)}` : "",
+    s.closeAt ? `마감 ${seoulStamp(s.closeAt, false, at)}` : "마감 없음",
     // 끈 설정도 적는다: 켠 것만 적어 「응답 수정 허용 여부」를 물으면 「정보 없음」이라 답했다(#1964). 이름은 양식 설정 화면 그대로.
     s.allowResubmit ? "제출 뒤 응답 수정·삭제 허용" : "제출 뒤 응답 수정·삭제 비허용",
     s.allowMultipleResponses ? "여러 번 응답 허용" : "여러 번 응답 비허용",
@@ -36,11 +36,11 @@ const settingLines = (form) => {
 };
 
 /** 활동 하나를 모델이 비교할 수 있는 모양으로. */
-const activityView = ({ form, board }) => ({
+const activityView = ({ form, board }, at) => ({
   id: idText(form),
   title: form.title,
   board: board ? boardLabel(board) : "",
-  settings: settingLines(form),
+  settings: settingLines(form, at),
   ...(form.description ? { description: String(form.description).slice(0, 600) } : {}),
   questionCount: countFormQuestions(form),
   questions: questionLines(form),
@@ -74,7 +74,7 @@ const preread = async (ctx, message) => {
   // 아무것도 읽지 못한 채 「확인하지 못했다」고 답했다(#1521 47R). 같은 이름은 모두 읽고 id·보드로 가른다(이름당 3개까지).
   const groups = names.map((name) => visible.filter((pair) => squash(pair.form.title) === name).slice(0, 3)).filter((hits) => hits.length);
   if (!groups.length) return "";
-  const lines = groups.flatMap((hits) => hits.map((hit) => `${viewLine(activityView(hit))}${hits.length > 1 ? ` (같은 이름 ${hits.length}개 중 하나, id ${idText(hit.form)})` : ""}`));
+  const lines = groups.flatMap((hits) => hits.map((hit) => `${viewLine(activityView(hit, ctx))}${hits.length > 1 ? ` (같은 이름 ${hits.length}개 중 하나, id ${idText(hit.form)})` : ""}`));
   return [
     "[활동 문항·설정(코드가 턴 앞에 미리 읽음)]",
     ...lines,
@@ -112,14 +112,14 @@ export default defineTool({
         openId: idText(ctx.pageContext?.formId),
         again: "read_activity activities에 그 활동 id를 넣어",
       });
-      if (picked.row) read.push(activityView(picked.row));
+      if (picked.row) read.push(activityView(picked.row, ctx));
       else problems.push(picked.error);
     }
     // 하나도 못 찾았고 보드를 연 화면이면 그 보드 활동 목록을 준다(#1724: 「이 보드의 비공개 활동 제목과 문항 수」를 이름 없이 물음).
     const boardId = idText(ctx.pageContext?.boardId);
     const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId).slice(0, 20) : [];
     if (onBoard.length) {
-      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${seoulStamp(form.createdAt)}` : ""}`);
+      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${seoulStamp(form.createdAt, false, ctx)}` : ""}`);
       return {
         summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
         display: say("say.display.boardActivities", { n: onBoard.length }).text,

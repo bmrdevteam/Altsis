@@ -27,6 +27,7 @@ import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
 import { batchGroup, batchSummary, batchTitle } from "./lib/batchCard.js";
 import { savedSay, sayWith } from "../core/say.js";
+import { schoolTimeZone } from "../../utils/schoolTime.js";
 
 const writeTools = new Map();
 
@@ -225,7 +226,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   if (replaced < 0) coverByCard(ctx, item); // 앞 쓰기가 남은 일로 적은 이 일은 이제 카드가 한다(#1916). 겹친 일정은 각 항목에 적는다(#763).
-  const shown = withBatchClashes(items);
+  const shown = withBatchClashes(items, ctx);
   const summary = batchSummary(shown);
   if (summary.length > batchLimit(items.length)) {
     return {
@@ -287,6 +288,7 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     seasonId,
     school: access?.school || null,
     schoolId: String(access.school._id),
+    timeZone: schoolTimeZone({ academy: access.academy }),
     mode: "chat",
   };
   try {

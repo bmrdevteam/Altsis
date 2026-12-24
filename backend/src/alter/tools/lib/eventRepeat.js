@@ -11,7 +11,7 @@
 
 import { sayAs } from "../../core/say.js";
 import { z } from "zod";
-import { allDayDate, allDayLabel, DATE_RE, seoulParts, seoulRangeEdge } from "./wallTime.js";
+import { allDayDate, allDayLabel, allDayParts, DATE_RE, seoulParts, seoulRangeEdge } from "./wallTime.js";
 
 export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // 요일 낱말 열쇠(read.weekday.*)
@@ -39,7 +39,7 @@ const addDays = (date, n) => new Date(allDayDate(date).getTime() + n * DAY_MS).t
  * @returns {{ first: string, until: string, moved: boolean, recurrence: { type: string, days: number[], endDate?: Date } } | { error: string, summary: string }}
  *   first: 요일이 맞지 않으면 그 뒤 첫 맞는 날로 옮긴 첫 날짜. until: 저장한 끝 날짜(없으면 "").
  */
-export const planRepeat = (repeat, first, seasonEnd = "") => {
+export const planRepeat = (repeat, first, seasonEnd = "", at = undefined) => {
   const type = TYPE[repeat?.every];
   if (!type || allDayDate(first) == null) return { error: "INVALID_INPUT", summary: "반복을 읽지 못했습니다." };
   let days = [];
@@ -55,7 +55,7 @@ export const planRepeat = (repeat, first, seasonEnd = "") => {
   if (until && until < start) {
     return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 첫 날짜보다 이릅니다." };
   }
-  const endDate = until ? seoulRangeEdge(until, "end") : null;
+  const endDate = until ? seoulRangeEdge(until, "end", at) : null;
   if (until && !endDate) return { error: "INVALID_INPUT", summary: "반복 끝 날짜가 없는 날짜입니다." };
   return {
     first: start,
@@ -66,24 +66,24 @@ export const planRepeat = (repeat, first, seasonEnd = "") => {
 };
 
 /** "매주 월·수, 2027년 2월 26일 (금)까지". 저장된 recurrence(또는 planRepeat 결과)를 같은 말로 적는다. */
-export const repeatLabel = (recurrence, start) => {
+export const repeatLabel = (recurrence, start, at) => {
   if (!isRecurring({ recurrence })) return "";
   const days = Array.isArray(recurrence.days) ? recurrence.days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : [];
   let head = "";
   let named = [];
   if (recurrence.type === "daily") head = "매일";
   else if (recurrence.type === "weekly") {
-    named = days.length ? days : start ? [new Date(new Date(start).getTime() + 9 * 60 * 60 * 1000).getUTCDay()] : [];
+    named = days.length ? days : start ? [weekdayOf(seoulParts(new Date(start), at).date)] : [];
     head = named.length ? `매주 ${[...named].sort().map((n) => WEEKDAYS[n]).join("·")}` : "매주";
   } else if (recurrence.type === "monthly") {
-    head = start ? `매달 ${Number(seoulParts(new Date(start)).date.slice(8))}일` : "매달";
+    head = start ? `매달 ${Number(seoulParts(new Date(start), at).date.slice(8))}일` : "매달";
   } else return "";
   // 글은 그대로 두고 종류만 붙인다(다른 언어 화면의 카드 값 — core/say.js sayAs). 요일은 낱말 열쇠, 끝 날짜는 값(YYYY-MM-DD).
   const kind = `say.value.repeat${recurrence.type === "daily" ? "Daily" : recurrence.type === "weekly" ? "Weekly" : "Monthly"}${(recurrence.type === "weekly" && !named.length) || (recurrence.type === "monthly" && !start) ? "Any" : ""}`;
-  const params = recurrence.type === "weekly" && named.length ? { daysSays: [...named].sort().map((n) => `read.weekday.${DAY_KEYS[n]}`).join(",") } : recurrence.type === "monthly" && start ? { date: Number(seoulParts(new Date(start)).date.slice(8)) } : {};
+  const params = recurrence.type === "weekly" && named.length ? { daysSays: [...named].sort().map((n) => `read.weekday.${DAY_KEYS[n]}`).join(",") } : recurrence.type === "monthly" && start ? { date: Number(seoulParts(new Date(start), at).date.slice(8)) } : {};
   if (!recurrence.endDate) return sayAs(`${head}, 끝 날짜 없음`, `${kind}Open`, params).text;
-  const lastDay = seoulParts(new Date(recurrence.endDate)).date;
-  return sayAs(`${head}, ${allDayLabel(allDayDate(lastDay))}까지`, kind, { ...params, dayTo: lastDay }).text;
+  const lastDay = allDayParts(new Date(recurrence.endDate), at);
+  return sayAs(`${head}, ${allDayLabel(allDayDate(lastDay), at)}까지`, kind, { ...params, dayTo: lastDay }).text;
 };
 
 const OCCURRENCE_DAY_LIMIT = 400;
@@ -106,16 +106,16 @@ const occursOn = (recurrence, first, day) => {
  * 쓰기 도구가 저장할 값으로 회차를 직접 센다. t는 그날 UTC 자정(core/koDates.weekendDates와 같은 꼴).
  * @param {{ start?: Date|string, end?: Date|string, recurrence?: object|null }} event
  */
-export const weekendDaysOf = ({ start, end, recurrence } = {}) => {
+export const weekendDaysOf = ({ start, end, recurrence } = {}, at = undefined) => {
   if (!start) return [];
-  const first = seoulParts(new Date(start)).date;
+  const first = seoulParts(new Date(start), at).date;
   if (allDayDate(first) == null) return [];
   let dates = [];
   if (!isRecurring({ recurrence })) {
-    const last = end ? seoulParts(new Date(end)).date : first;
+    const last = end ? seoulParts(new Date(end), at).date : first;
     dates = [...new Set([first, last])];
   } else {
-    const until = recurrence.endDate ? seoulParts(new Date(recurrence.endDate)).date : addDays(first, 365);
+    const until = recurrence.endDate ? allDayParts(new Date(recurrence.endDate), at) : addDays(first, 365);
     for (let i = 0, day = first; i < OCCURRENCE_DAY_LIMIT && day <= until; i += 1, day = addDays(day, 1)) {
       if (occursOn(recurrence, first, day)) dates.push(day);
     }
@@ -124,7 +124,7 @@ export const weekendDaysOf = ({ start, end, recurrence } = {}) => {
     .filter((day) => [0, 6].includes(weekdayOf(day)))
     .slice(0, WEEKEND_LABEL_CAP)
     .map((day) => {
-      const at = allDayDate(day);
-      return { t: at.getTime(), label: `${at.getUTCMonth() + 1}월 ${at.getUTCDate()}일(${WEEKDAYS[at.getUTCDay()]})` };
+      const date = allDayDate(day);
+      return { t: date.getTime(), label: `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일(${WEEKDAYS[date.getUTCDay()]})` };
     });
 };

@@ -101,11 +101,11 @@ const readOne = async (ctx, { post, entry }) => {
   const readLine = readerBits(post, await countReaders(ctx, [post]));
   // 댓글은 쓴 사람·시각과 함께 그대로 준다(질문 모으기·답 공지 초안의 근거, #772). 답글은 ↳로 표시.
   const comments = rows.map(
-    (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${seoulLabel(row.createdAt)}): ${oneLine(row.content, 300)}`
+    (row) => `- ${row.parentComment ? "↳ " : ""}${row.authorName || "이름 없음"}(${seoulLabel(row.createdAt, ctx)}): ${oneLine(row.content, 300)}`
   );
   const head = [
     `「${boardLabel(entry.board)}」 보드의 ${post.isDraft ? "비공개 초안" : "글"} 「${post.title}」`,
-    `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt)} · 본문 ${chars(body)}자 · 댓글 ${count}개 · 조회 ${Number(post.viewCount) || 0}회`,
+    `${post.authorName || "작성자 모름"} · ${dayOf(post.createdAt, ctx)} · 본문 ${chars(body)}자 · 댓글 ${count}개 · 조회 ${Number(post.viewCount) || 0}회`,
     `${audienceLine(post)}.${readLine ? ` ${readLine}(누가 읽었는지 이름은 알려 주지 않음).` : ""}`,
   ].join("\n");
   const tail = count
@@ -215,7 +215,7 @@ export default defineTool({
       const counts = args.withComments
         ? await countComments(ctx, found.map((one) => one.post._id))
         : await titleHitCounts(ctx, found, want);
-      const picked = pickPost(found, want, { openId: idText(ctx.pageContext?.postId), counts, withComments: args.withComments === true });
+      const picked = pickPost(found, want, { at: ctx, openId: idText(ctx.pageContext?.postId), counts, withComments: args.withComments === true });
       if (picked.hit) return readOne(ctx, picked.hit);
       if (args.withComments && counts) {
         const commented = found.filter((one) => (counts.get(idText(one.post)) ?? 0) > 0);
@@ -258,7 +258,7 @@ export default defineTool({
     // 보드 글에는 반응(좋아요·공감) 기능이 없다. 물었으면 「정보 없음」이 아니라 기능이 없다고 말하게 한다(#888).
     const reactions = REACTION_RE.test(String(ctx.userMessage ?? ctx.message ?? "")) ? `\n${NO_REACTIONS}` : "";
     return {
-      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query)).join("\n")}${totalLine}${reactions}${readers?.size ? `\n${READ_STATUS_NOTE}` : ""}`,
+      summary: `${head}, 올린 시각 최신순(고정 글도 날짜순에 섞음, 본문·댓글까지 읽으려면 post에 그 글의 id):\n${found.map((one) => listLine(one, args.query, ctx)).join("\n")}${totalLine}${reactions}${readers?.size ? `\n${READ_STATUS_NOTE}` : ""}`,
       ...(found.length === 1
         ? { links: [{ kind: "page", title: openTitle(found[0].post.title), path: postPath(idText(found[0].entry.board), idText(found[0].post)) }] }
         : {}),

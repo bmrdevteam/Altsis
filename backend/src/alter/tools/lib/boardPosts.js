@@ -22,7 +22,7 @@ export const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCa
 export const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export { postPath } from "./screenPaths.js";
 export const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-export const dayOf = (value) => (value ? seoulLabel(value).replace(/\s\d{2}:\d{2}$/, "") : "");
+export const dayOf = (value, at) => (value ? seoulLabel(value, at).replace(/\s\d{2}:\d{2}$/, "") : "");
 export const oneLine = (text, max) => {
   const line = String(text || "").replace(/[#>*`_]+/g, "").replace(/\s+/g, " ").trim();
   return line.length > max ? `${line.slice(0, max)}…` : line;
@@ -98,7 +98,7 @@ export const findPosts = async (ctx, filter, limit, { newest = false } = {}) => 
 };
 
 /** 글이 올라온 한국 시각 "2026년 12월 13일 (일) 07:20". 같은 날 같은 제목 글을 시각으로 가른다(#888). */
-export const postedAt = (value) => (value ? seoulLabel(value) : "");
+export const postedAt = (value, at) => (value ? seoulLabel(value, at) : "");
 
 export const loadComments = async (ctx, post) => {
   if (ctx.deps?.loadComments) return ctx.deps.loadComments(post);
@@ -135,8 +135,8 @@ export const countComments = async (ctx, postIds = []) => {
   return new Map(rows.map((row) => [idText(row._id), Number(row.n) || 0]));
 };
 
-export const listLine = ({ post, entry, comments, readers }, query) => {
-  const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", postedAt(post.createdAt)];
+export const listLine = ({ post, entry, comments, readers }, query, at) => {
+  const bits = [`「${post.title}」`, boardLabel(entry.board), post.authorName || "", postedAt(post.createdAt, at)];
   if (post.isDraft) bits.push("비공개 초안");
   if (post.isPinned) bits.push("고정");
   // 센 경우에만 적는다(0개도 적어 "댓글 없음"이 사실로 남게).
@@ -158,7 +158,7 @@ export const listLine = ({ post, entry, comments, readers }, query) => {
  * @param {string} want 제목(일부)
  * @param {{ openId?: string, counts?: Map<string, number>, withComments?: boolean }} [options]
  */
-export const pickPost = (found, want, { openId = "", counts = null, withComments = false } = {}) => {
+export const pickPost = (found, want, { openId = "", counts = null, withComments = false, at = undefined } = {}) => {
   const text = squash(want);
   const exact = found.filter(({ post }) => squash(post.title) === text);
   let hits = exact.length ? exact : found.filter(({ post }) => squash(post.title).includes(text));
@@ -173,7 +173,7 @@ export const pickPost = (found, want, { openId = "", counts = null, withComments
   }
   if (hits.length === 1) return { hit: hits[0] };
   if (!hits.length) {
-    const near = found.slice(0, 6).map((one) => listLine(withCount(one))).join("\n");
+    const near = found.slice(0, 6).map((one) => listLine(withCount(one), undefined, at)).join("\n");
     return {
       error: readLineAs(`${quoteWith(String(want).slice(0, 40), "이/가")} 제목에 들어간 글을 찾지 못했습니다. 고를 글의 id를 post에 넣거나 query로 본문에서 찾아 보세요.${near ? `\n최근 글:\n${near}` : ""}`, "read.postTitleNone", { query: String(want).slice(0, 40) }),
     };
@@ -237,11 +237,11 @@ export const chooseReadablePost = async (ctx, { post: wanted, board }, { what = 
   const found = visiblePosts(await findPosts(ctx, byId ? { _id: want, board: { $in: boardIds } } : { board: { $in: boardIds } }, byId ? 1 : 200), scope, ctx);
   const openId = idText(ctx.pageContext?.postId);
   if (byId && !found.length) return { error: "그 글을 찾지 못했거나 볼 권한이 없습니다." };
-  const picked = byId ? { hit: found[0] } : pickPost(found, want, { openId, counts: await titleHitCounts(ctx, found, want) });
+  const picked = byId ? { hit: found[0] } : pickPost(found, want, { at: ctx, openId, counts: await titleHitCounts(ctx, found, want) });
   if (!picked.hit) return picked;
   // 같은 제목 글이 있으면 카드가 어느 글인지 밝히게 표시해 둔다(#2146, lib/postTwins.js).
   const { post, entry } = picked.hit;
   const kin = byId ? visiblePosts(await findPosts(ctx, { board: entry.board._id, title: post.title }, 10), scope, ctx) : found;
-  markTwins(post, kin.map((one) => one.post), openId);
+  markTwins(post, kin.map((one) => one.post), openId, ctx);
   return picked;
 };
