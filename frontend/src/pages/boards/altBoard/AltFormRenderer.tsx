@@ -109,6 +109,7 @@ import {
   canCreateAdditionalDraft,
   canSubmitReviewDraft,
   isDraftSheetRow,
+  firstWriteIndex,
   sortDraftRows,
   sortMyRowsForReview,
   sortSubmittedRows,
@@ -429,13 +430,7 @@ const AltFormRenderer = ({
           setData(applyFieldDefaults(loadedForm.fields, row?.data || {}));
         } else {
           const writeItems = buildInProgressDraftList(loadedRows);
-          let writeIdx = 0;
-          if (initialReviewRowId) {
-            const di = drafts.findIndex(
-              (r) => String(r._id) === String(initialReviewRowId)
-            );
-            if (di >= 0) writeIdx = di + 1;
-          }
+          const writeIdx = firstWriteIndex(drafts, initialReviewRowId, hasLocalComposeDraft(currentUser?._id, loadedForm._id));
           const item = writeItems[writeIdx] || writeItems[0];
           setViewMode("compose");
           setReviewIndex(writeIdx);

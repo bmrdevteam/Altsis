@@ -9,6 +9,7 @@
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import i18n from "i18n";
 import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
+import { afterChatDelete } from "utils/chatRoomsReload"; // 지운 뒤 목록 미리보기(#2704)
 import useDatabase from "hooks/useDatabase";
 import { alertErrorText } from "./_message";
 import {
@@ -4778,9 +4779,7 @@ export default function useAPIv2() {
    * @version 1.0.0
    * @auth user
    */
-  async function DChatMessage(props: {
-    params: { roomId: string; messageId: string };
-  }) {
+  async function DChatMessage(props: { params: { roomId: string; messageId: string } }) {
     return await database.D({
       location: `chats/rooms/${props.params.roomId}/messages/${props.params.messageId}`,
     });
@@ -6691,7 +6690,7 @@ export default function useAPIv2() {
       RChatMessages,
       CChatMessage,
       UChatMessageReaction,
-      DChatMessage,
+      DChatMessage: afterChatDelete(DChatMessage),
       UChatRoomRead,
       UChatRoomPin,
       UChatRoomArchive,
@@ -6710,7 +6709,7 @@ export default function useAPIv2() {
       CBoardChatMessage,
       UBoardChatMessageReaction,
       UBoardChatMessage,
-      DBoardChatMessage,
+      DBoardChatMessage: afterChatDelete(DBoardChatMessage),
       UBoardChatRoomNotice,
       DBoardChatRoomNotice,
       UBoardChatRoomMute,
