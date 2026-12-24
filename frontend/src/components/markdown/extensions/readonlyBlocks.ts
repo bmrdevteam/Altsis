@@ -6,7 +6,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { createGithubSlugger } from "../headingSlug";
 import {
   CALLOUT_ICON_PATHS,
-  CALLOUT_LABELS,
+  calloutLabel,
   normalizeCalloutType,
 } from "./callout";
 
@@ -45,7 +45,7 @@ export const ReadonlyCallout = Node.create({
 
   renderHTML({ node, HTMLAttributes }) {
     const type = normalizeCalloutType(node.attrs.type);
-    const label = CALLOUT_LABELS[type];
+    const label = calloutLabel(type);
     return [
       "div",
       mergeAttributes(HTMLAttributes, {

@@ -308,7 +308,22 @@
     "closeEsc": "Close (ESC)",
     "closeFullView": "Close full view",
     "unknownError": "Unknown error",
-    "reportWithLine": "{{text}} · line {{line}}"
+    "reportWithLine": "{{text}} · line {{line}}",
+    "frame": {
+      "tooMany": "Too much output. The rest is not shown.",
+      "anonymous": "(anonymous)",
+      "scriptError": "Script error",
+      "unhandled": "Unhandled promise rejection: {{message}}",
+      "res": {
+        "script": "Script",
+        "link": "Style/font",
+        "css": "CSS resource",
+        "img": "Image",
+        "video": "Video",
+        "audio": "Audio",
+        "other": "Other"
+      }
+    }
   },
   "cm": {
     "find": "Find",
@@ -586,5 +601,12 @@
     "maxCount": "Maximum count",
     "options": "Options",
     "addOption": "Add option"
+  },
+  "callout": {
+    "note": "Note",
+    "tip": "Tip",
+    "important": "Important",
+    "warning": "Warning",
+    "caution": "Caution"
   }
 }

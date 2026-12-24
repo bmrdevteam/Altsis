@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import {
   applyCanvasTitle,
   attrsFromPayload,
@@ -522,6 +523,41 @@ describe("미리보기 보고 스크립트", () => {
     expect(r.posted).toHaveLength(CANVAS_MAX_REPORTS + 1);
     expect(r.posted[CANVAS_MAX_REPORTS]).toMatchObject({ level: "warn" });
     expect(String(r.posted[CANVAS_MAX_REPORTS].message)).toContain("너무 많아");
+  });
+});
+
+describe("보고 스크립트의 알림 글은 화면 언어를 따른다", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ko");
+  });
+
+  it("한국어 화면에서는 전과 같은 글자", () => {
+    const r = runReporter();
+    r.listeners.error({ lineno: 2 });
+    r.listeners.unhandledrejection({ reason: { message: "$& 실패" } });
+    r.console.log(function () {});
+    expect(r.posted.map((p) => p.message)).toEqual([
+      "스크립트 오류",
+      "처리되지 않은 Promise 오류: $& 실패",
+      "ƒ (익명)()",
+    ]);
+    const out = injectCanvasErrorReporter("<p></p>");
+    expect(out).toContain(
+      'L={"script":"스크립트","link":"스타일·글꼴","css":"CSS 리소스","img":"이미지","image":"이미지","video":"동영상","audio":"오디오","iframe":"iframe","other":"기타"};'
+    );
+    expect(out.split("\n")).toHaveLength(1);
+  });
+
+  it("영어 화면에서는 영어로, 한글이 섞이지 않는다", async () => {
+    await i18n.changeLanguage("en");
+    const r = runReporter();
+    r.listeners.error({ lineno: 2 });
+    r.listeners.unhandledrejection({ reason: "boom" });
+    for (let i = 0; i < CANVAS_MAX_REPORTS; i += 1) r.console.log(i);
+    expect(r.posted[0].message).toBe("Script error");
+    expect(r.posted[1].message).toBe("Unhandled promise rejection: boom");
+    expect(r.posted[CANVAS_MAX_REPORTS].message).toBe("Too much output. The rest is not shown.");
+    expect(injectCanvasErrorReporter("<p></p>")).not.toMatch(/[가-힣]/);
   });
 });
 
