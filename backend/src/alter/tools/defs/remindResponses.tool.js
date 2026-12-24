@@ -15,6 +15,7 @@ import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
+import { listParam, say, sayAs, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -145,11 +146,15 @@ const remindResponses = defineTool({
     if (result.error) return { error: "INVALID_INPUT", summary: result.error };
     const { pair, people, missing } = result;
     const part = people.length < missing.length ? ` (안 낸 ${missing.length}명 중)` : "";
+    const title = String(pair.form?.title || "").slice(0, 60);
+    // 글자는 전과 같다. 조각마다 종류를 붙여 다른 언어 화면이 그 언어로 그린다(이름 목록 값은 「가, 나 +2」 꼴).
+    const head = sayAs(
+      `${formLabel(pair)}${particle(pair.form?.title, "을/를")} 아직 내지 않은 ${people.length}명${part}에게 응답 요청 알림을 보냅니다: ${names(people)}.`,
+      part ? "say.summary.remindPart" : "say.summary.remind",
+      { title, board: String(pair.board?.name || "").slice(0, 40), n: people.length, ...(part ? { total: missing.length } : {}), names: listParam(people.slice(0, 10).map((person) => person.userName || "?"), people.length) }
+    );
     return {
-      summary:
-        `${formLabel(pair)}${particle(pair.form?.title, "을/를")} 아직 내지 않은 ${people.length}명${part}에게 응답 요청 알림을 보냅니다: ${names(people)}. ` +
-        `알림 제목은 「${String(pair.form.title).slice(0, 60)} - 응답 요청」입니다. ` +
-        "앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다.",
+      summary: sayJoin([head.text, say("say.note.remindTitle", { title: String(pair.form.title).slice(0, 60) }).text, say("say.note.remindChannels").text], " "),
       input: { ...data, activity: data.activity || String(pair.form.title) },
       pin: pinOf(idText(pair.form._id), people),
     };

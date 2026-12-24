@@ -14,6 +14,7 @@ import { logger } from "../../../log/logger.js";
 import { getSchoolTodosForUser } from "../../../services/schoolTodos.js";
 import { AlterError } from "../../core/errors.js";
 import { quoteWith } from "../../core/particle.js";
+import { listParam, say, sayAs, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -119,10 +120,7 @@ const notifyNote = async (ctx, groups) => {
       result = result || (await check(ctx.academyId, board.school, board, "altFormApprovalResult"));
       request = request || (await check(ctx.academyId, board.school, board, "altFormApprovalRequest"));
     }
-    if (result && request) return " 제출한 사람에게 결과 알림이 가고, 다음 결재 단계가 있으면 그 결재자에게 요청 알림이 갑니다.";
-    if (result) return " 제출한 사람에게 결과 알림이 갑니다.";
-    if (request) return " 다음 결재 단계가 있으면 그 결재자에게 요청 알림이 갑니다.";
-    return " 이 보드는 결재 알림이 꺼져 있어 알림은 가지 않습니다.";
+    return ` ${say(`say.note.approvalNotify${result && request ? "Both" : result ? "Result" : request ? "Request" : "Off"}`).text}`;
   } catch (err) {
     logger.error(`alter decide_approvals notify check: ${err.message}`);
     return "";
@@ -141,9 +139,15 @@ const plan = async (ctx, data) => {
     return `「${group.formTitle}」${step} ${names(group.items)}`;
   });
   const verb = VERB[data.decision];
-  const reasonNote = data.decision === "reject" ? ` 반려 사유: ${String(data.reason).slice(0, 120)}.` : "";
+  const reasonNote = data.decision === "reject" ? ` ${say("say.note.rejectReason", { reason: String(data.reason).slice(0, 120) }).text}` : "";
+  // 글자는 전과 같다. 다른 언어 화면용 목록 값은 낱말이 섞이지 않게 「“양식” 단계 이름, 이름 +2」 꼴로 싣는다.
+  const list = groups.map((group) => {
+    const steps = [...new Set(group.items.map((item) => item.stepLabel).filter(Boolean))];
+    return `“${group.formTitle}”${steps.length === 1 ? ` (${steps[0]})` : ""} ${listParam(group.items.slice(0, 8).map((item) => item.respondentName || "?"), group.items.length)}`;
+  });
+  const head = sayAs(`결재 ${chosen.items.length}건을 ${verb}합니다: ${lines.join(" / ")}.`, data.decision === "reject" ? "say.summary.approvalsReject" : "say.summary.approvalsApprove", { n: chosen.items.length, list: list.join(" / ") });
   return {
-    summary: `결재 ${chosen.items.length}건을 ${verb}합니다: ${lines.join(" / ")}.${reasonNote}${await notifyNote(ctx, groups)}`,
+    summary: sayJoin([head.text, reasonNote, await notifyNote(ctx, groups)]),
     input: { ...data },
     pin: pinOf(chosen.items),
   };

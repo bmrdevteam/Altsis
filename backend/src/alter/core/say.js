@@ -45,11 +45,11 @@ export const cleanSay = (value) => {
 };
 
 // say로 만든 글 → 그 종류와 값. 같은 글은 같은 종류다(틀이 한 곳이므로). 오래된 것부터 버린다.
-const said = new Map();
+const saidTexts = new Map();
 const remember = (text, i18n) => {
-  said.delete(text);
-  said.set(text, i18n);
-  if (said.size > REMEMBER_LIMIT) said.delete(said.keys().next().value);
+  saidTexts.delete(text);
+  saidTexts.set(text, i18n);
+  if (saidTexts.size > REMEMBER_LIMIT) saidTexts.delete(saidTexts.keys().next().value);
 };
 
 /**
@@ -60,10 +60,23 @@ const remember = (text, i18n) => {
 export const say = (key, params = {}) => {
   const template = SAYINGS[key];
   if (typeof template !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
-  const out = { text: fill(template, params), i18n: cleanSay({ key, params }) };
+  return said(fill(template, params), key, params);
+};
+
+// 값이 한도보다 길면 종류를 싣지 않는다: 잘린 값으로 그리면 다른 언어 화면만 글의 일부를 잃는다. 종류가 없는 글은 화면이 원문을 펼쳐 보인다.
+const fits = (params) => Object.keys(params).length <= PARAM_LIMIT && Object.values(params).every((value) => typeof value !== "string" || value.length <= VALUE_LIMIT);
+const said = (text, key, params) => {
+  if (!fits(params)) return { text };
+  const out = { text, i18n: cleanSay({ key, params }) };
   remember(out.text.trim(), out.i18n);
   return out;
 };
+
+/**
+ * 다른 언어 화면에 끼울 이름 목록 값(「가, 나 +2」). 한국어 글의 「외 2명」처럼 낱말이 섞이지 않게 수만 적는다.
+ * 글(text)은 도구가 따로 만든다 — 이것은 sayAs의 값으로만 쓴다.
+ */
+export const listParam = (shown, total = shown.length) => `${shown.join(", ")}${total > shown.length ? ` +${total - shown.length}` : ""}`;
 
 /**
  * 값 자리에 오는 고정 낱말(「켬」·「표」·「퀴즈」). 글이 짧아 사용자 글과 같을 수 있으므로 기억하지 않는다 —
@@ -80,9 +93,7 @@ export const sayWord = (key) => {
  */
 export const sayAs = (text, key, params = {}) => {
   if (typeof SAYINGS[key] !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
-  const out = { text: String(text ?? ""), i18n: cleanSay({ key, params }) };
-  remember(out.text.trim(), out.i18n);
-  return out;
+  return said(String(text ?? ""), key, params);
 };
 
 /**
@@ -110,7 +121,7 @@ export const cleanSayList = (list) => {
 const FIXED = new Map(Object.entries(SAYINGS).filter(([key, template]) => !template.includes("{{") && !key.startsWith("say.word.")).map(([key, template]) => [template, { key, params: {} }]));
 
 /** say·sayJoin으로 만든 글이면 그 종류와 값, 아니면 undefined. */
-export const saidOf = (text) => said.get(String(text ?? "").trim()) || FIXED.get(String(text ?? "").trim());
+export const saidOf = (text) => saidTexts.get(String(text ?? "").trim()) || FIXED.get(String(text ?? "").trim());
 
 /**
  * 조각을 이어 한 글로 만든다(틀 문장 + 덧붙는 사실들). 글은 `pieces.join(sep)` 그대로다 — 한국어 글자가 달라지지 않는다.
@@ -151,6 +162,25 @@ export const rememberJoined = (text, ...sides) => {
 
 /** 바로가기 칩 이름 「○○ 열기」(kind: sayings의 say.link.*). 이름은 30자까지 — 링크 다듬기가 그 종류를 알아본다(saidOf). */
 export const openTitle = (name, kind = "open") => say(`say.link.${kind}`, { name: String(name ?? "").slice(0, 30) }).text;
+
+/**
+ * 글은 도구가 만들고(조사·쉼표로 잇는 한국어 꼴 그대로), 다른 언어 화면용 조각 목록만 붙인다.
+ * 조각은 [열쇠, 값] 또는 null(옮길 틀이 없는 조각 — 화면이 원문을 펼쳐 보인다). 값이 한도보다 긴 조각도 옮기지 못한 조각이다.
+ * @returns {string} 받은 글 그대로
+ */
+export const sayParts = (text, pieces) => {
+  const list = (Array.isArray(pieces) ? pieces : []).filter((piece) => piece !== undefined && piece !== false && piece !== "");
+  const parts = [];
+  let more = false;
+  for (const piece of list) {
+    const [key, params = {}] = Array.isArray(piece) ? piece : [];
+    if (key && typeof SAYINGS[key] !== "string") throw new Error(`없는 화면 글 열쇠입니다: ${key}`);
+    if (key && fits(params)) parts.push({ key, params });
+    else more = true;
+  }
+  rememberJoined(text, { parts, more });
+  return String(text ?? "");
+};
 
 const isSaid = (value) => Boolean(value && typeof value === "object" && typeof value.text === "string" && value.i18n);
 const textOf = (value) => (isSaid(value) ? value.text : value);

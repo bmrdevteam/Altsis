@@ -1,3 +1,4 @@
+import { saidOf } from "../../core/say.js";
 import remindResponses from "../defs/remindResponses.tool.js";
 import { BOARD_WORK_FAMILIES } from "../../routing/rules/intent.js";
 
@@ -38,6 +39,10 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
   test("일부만 고르면 명단 안에서만, 없는 이름은 막는다", async () => {
     const plan = await remindResponses.propose(ctx(), { activity: "광합성 퀴즈", people: ["이바다"] });
     expect(plan.summary).toMatch(/내지 않은 1명 \(안 낸 3명 중\)에게 응답 요청 알림을 보냅니다: 이바다\./);
+    // 요약 글자는 그대로이고, 다른 언어 화면용 조각이 다 붙는다
+    expect(saidOf(plan.summary).more).toBeUndefined();
+    expect(saidOf(plan.summary).parts.map((part) => part.key)).toEqual(["say.summary.remindPart", "say.note.remindTitle", "say.note.remindChannels"]);
+    expect(saidOf(plan.summary).parts[0].params).toMatchObject({ n: 1, total: 3, names: "이바다" });
     const miss = await remindResponses.propose(ctx(), { activity: "광합성 퀴즈", people: ["최해"] });
     expect(miss.error).toBe("INVALID_INPUT");
     expect(miss.summary).toMatch(/「최해」는 안 낸 사람 명단에 없습니다\. 안 낸 사람: 김하늘, 이바다, 박구름/);

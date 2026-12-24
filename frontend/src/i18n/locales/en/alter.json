@@ -1274,7 +1274,23 @@
       "commentPrivate": "This post is still private (only you can see it), so for now only you see this comment; once the post is published, members see it too.",
       "commentVisible": "Once added, it's visible right away to members who can see this post.",
       "commentOthersKept": "Other comments and the post stay as they are.",
-      "commentOnlyThis": "The post and other comments stay as they are."
+      "commentOnlyThis": "The post and other comments stay as they are.",
+      "activityCopyKeeps": "Questions, grading and settings are kept; responses are not copied.",
+      "copyPrivate": "The copy is created as private.",
+      "copyPublic": "The original is public, so the copy is public right away and visible to members.",
+      "remindTitle": "The notification is titled “{{title}} - Response request”.",
+      "remindChannels": "It goes as an in-app notification, and by push or email depending on academy settings. People who turned notifications off do not get it.",
+      "rejectReason": "Reason for rejection: {{reason}}.",
+      "approvalNotifyBoth": "The submitter is notified of the result, and the next approver, if any, gets a request notification.",
+      "approvalNotifyResult": "The submitter is notified of the result.",
+      "approvalNotifyRequest": "The next approver, if any, gets a request notification.",
+      "approvalNotifyOff": "Approval notifications are off for this board, so no notification is sent.",
+      "questionCount": "{{n}} questions after the edit.",
+      "editPublic": "The activity is public, so respondents see the change as soon as it is saved.",
+      "gradingManualLeft": "The other {{n}} questions are left out of auto-grading.",
+      "gradingConfirmNeeded": "Students see the grading only after the evaluation is finalized.",
+      "gradingExistingQuiz": "The {{n}} responses already received are not auto-graded; scoring starts with responses submitted from now on.",
+      "gradingExistingAssessment": "The {{n}} responses already received can be graded too."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1283,7 +1299,16 @@
       "commentAdd": "Comment on “{{title}}” on the “{{board}}” board ({{n}} characters): \"{{content}}\".",
       "replyAdd": "Reply to {{author}}'s comment “{{parent}}” on “{{title}}” (“{{board}}” board) ({{n}} characters): \"{{content}}\".",
       "commentEdit": "Change {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board) to: \"{{content}}\".",
-      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board)."
+      "commentDelete": "Delete only {{author}}'s comment “{{comment}}” on “{{title}}” (“{{board}}” board).",
+      "activityCopy": "Copy “{{title}}” on the “{{board}}” board as “{{copy}}”.",
+      "remind": "Send a response reminder to {{n}} people who have not submitted “{{title}}” ({{board}}): {{names}}.",
+      "remindPart": "Send a response reminder to {{n}} of the {{total}} people who have not submitted “{{title}}” ({{board}}): {{names}}.",
+      "approvalsApprove": "Approve {{n}} approval request(s): {{list}}.",
+      "approvalsReject": "Reject {{n}} approval request(s): {{list}}.",
+      "activityEdit": "Edit “{{title}}” on the “{{board}}” board:",
+      "gradingNone": "Turn “{{title}}” on the “{{board}}” board into an ungraded activity (quiz and assessment modes off). Scores already given will no longer show in the activity.",
+      "gradingQuiz": "Set “{{title}}” on the “{{board}}” board as a quiz: {{n}} auto-graded questions, {{total}} points in total.",
+      "gradingAssessment": "Set “{{title}}” on the “{{board}}” board as an assessment activity: {{n}} teacher-graded questions, {{total}} points maximum."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1336,6 +1361,15 @@
       },
       "on": "On",
       "off": "Off"
+    },
+    "part": {
+      "newTitle": "Title → “{{value}}”.",
+      "newDescription": "Description → “{{value}}”.",
+      "descriptionCleared": "Description cleared.",
+      "questionRemoved": "Question {{n}} “{{label}}” removed.",
+      "questionRemovedLost": "Question {{n}} “{{label}}” removed (its {{lost}} received answers are deleted too).",
+      "reordered": "Question order → {{order}}.",
+      "questionsAdded": "{{n}} questions added ({{list}})."
     }
   },
   "original": {

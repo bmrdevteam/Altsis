@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import AskCard from "./AskCard";
 import { AI_TASK_NAME, PLAN_GO_LABEL, planGoName } from "./aiTask";
 import { askAnswerShown, askCardOf, askHistoryLine, askOptionName, askQuestionText, type TAlterAskCard } from "./askCard";
-import { confirmLabel, confirmValue, runButtonName } from "./confirmLabels";
+import { confirmLabel, confirmSummary, confirmValue, runButtonName } from "./confirmLabels";
 import GuideLinkChips from "./GuideLinkChips";
 import { buildHistoryForSkill } from "./historyForSkill";
 import { shownContent } from "./localNotice";
@@ -224,5 +224,26 @@ describe("6) 계획 카드의 줄 값은 서버가 줄임표를 붙여 보낸 �
     expect(card.plan?.place).toBe(place);
     render(<AskCard card={card} answered={false} onAnswer={jest.fn()} />);
     expect(screen.getByText(place)).toBeTruthy();
+  });
+});
+
+describe("확인 카드 요약의 조각 목록(활동·응답·결재)", () => {
+  const copy = "「1학년 국어」 보드의 「독서 퀴즈」를 「독서 퀴즈 (복사)」로 복제합니다. 문항·채점 방식·설정은 그대로이고 응답은 옮기지 않습니다. 복사본은 비공개로 만들어집니다.";
+  const copySay = { parts: [{ key: "say.summary.activityCopy", params: { board: "1학년 국어", title: "독서 퀴즈", copy: "독서 퀴즈 (복사)" } }, { key: "say.note.activityCopyKeeps", params: {} }, { key: "say.note.copyPrivate", params: {} }] };
+  const approve = "결재 3건을 승인합니다: 「현장체험 신청서」 담임 단계 홍길동01, 홍길동02 외 1명. 제출한 사람에게 결과 알림이 갑니다.";
+  const approveSay = { parts: [{ key: "say.summary.approvalsApprove", params: { n: 3, list: "“현장체험 신청서” (담임) 홍길동01, 홍길동02 +1" } }, { key: "say.note.approvalNotifyResult", params: {} }] };
+  const edit = { parts: [{ key: "say.summary.activityEdit", params: { board: "보드", title: "활동" } }], more: true };
+
+  it("한국어 화면은 서버 글 그대로이고 원문 펼치기가 없다", () => {
+    expect(confirmSummary(copy, copySay)).toEqual({ text: copy });
+    expect(confirmSummary(approve, approveSay)).toEqual({ text: approve });
+  });
+
+  it("영어 화면: 조각이 다 옮겨지면 영어로만(이름은 값 그대로), 옮기지 못한 조각이 있으면 원문을 펼쳐 볼 수 있다", async () => {
+    await en();
+    expect(confirmSummary(copy, copySay)).toEqual({ text: "Copy “독서 퀴즈” on the “1학년 국어” board as “독서 퀴즈 (복사)”. Questions, grading and settings are kept; responses are not copied. The copy is created as private." });
+    expect(confirmSummary(approve, approveSay)).toEqual({ text: "Approve 3 approval request(s): “현장체험 신청서” (담임) 홍길동01, 홍길동02 +1. The submitter is notified of the result." });
+    const shown = confirmSummary("「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈.", edit);
+    expect(shown).toEqual({ text: "Edit “활동” on the “보드” board:", original: "「보드」 보드의 「활동」을 고칩니다: 1번 「첫째」 보기를 바꿈." });
   });
 });
