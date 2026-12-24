@@ -1,5 +1,7 @@
 import i18n from "i18n";
 import { formatLongDate, weekdayLabel as shortWeekday } from "i18n/format";
+import { screenParts } from "i18n/schoolTime";
+import { allDaySpan, dayStartAfter, dayStartInstant, instantDayKey } from "./calendarTime";
 /**
  * Summary of the raw calendar events for the side panel of the new design
  * style: what is on today, what comes next, and how many events are left
@@ -21,19 +23,19 @@ export type Agenda = {
   upcoming: AgendaItem[];
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+/** 그 순간이 든 날이 화면 시각으로 시작하는 순간 */
+const startOfDay = (date: Date) => dayStartInstant(instantDayKey(date));
 
 const toItem = (event: any, index: number): AgendaItem | null => {
-  const start = new Date(event?.start);
-  const end = new Date(event?.end ?? event?.start);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  const savedStart = new Date(event?.start);
+  const savedEnd = new Date(event?.end ?? event?.start);
+  if (Number.isNaN(savedStart.getTime()) || Number.isNaN(savedEnd.getTime())) {
     return null;
   }
+  // 종일 일정은 날짜로 저장된다. 그 날짜들의 화면 시각 구간으로 바꿔 두면 아래는 순간만 다루면 된다.
+  const { start, end } = event.isAllDay ? allDaySpan(savedStart, savedEnd) : { start: savedStart, end: savedEnd };
   return {
-    key: `${event._id ?? "event"}-${start.getTime()}-${index}`,
+    key: `${event._id ?? "event"}-${savedStart.getTime()}-${index}`,
     title: event.title || i18n.t("common:cal.untitled"),
     start,
     end,
@@ -57,10 +59,11 @@ export const buildAgenda = (
     .map(toItem)
     .filter((item): item is AgendaItem => item !== null);
 
-  const todayStart = startOfDay(now).getTime();
-  const tomorrowStart = todayStart + DAY_MS;
+  const today = startOfDay(now);
+  const todayStart = today.getTime();
+  const tomorrowStart = dayStartAfter(today, 1).getTime();
   // Weeks run Sunday to Saturday, as in the weekly view.
-  const nextWeekStart = todayStart + (7 - now.getDay()) * DAY_MS;
+  const nextWeekStart = dayStartAfter(today, 7 - screenParts(now).weekday).getTime();
 
   const todayCount = items.filter(
     (item) =>
@@ -81,13 +84,16 @@ export const buildAgenda = (
   };
 };
 
-export const weekdayLabel = (date: Date) => shortWeekday(date.getDay());
+export const weekdayLabel = (date: Date) => shortWeekday(screenParts(date).weekday);
+
+/** 그 순간의 화면 날짜(일) */
+export const dayOfMonth = (date: Date) => screenParts(date).day;
 
 /** 시각을 오전·오후와 시:분으로 나눈다 */
 const clockOf = (date: Date) => {
-  const hours = date.getHours();
+  const { hour: hours, minute } = screenParts(date);
   const half = i18n.t(hours < 12 ? "common:cal.time.am" : "common:cal.time.pm");
-  const clock = `${hours % 12 === 0 ? 12 : hours % 12}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const clock = `${hours % 12 === 0 ? 12 : hours % 12}:${String(minute).padStart(2, "0")}`;
   return { half, clock, text: i18n.t("common:cal.time.at", { half, clock }) };
 };
 

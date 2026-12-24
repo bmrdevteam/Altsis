@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatFullDateTime, withSchoolZone } from "i18n/format";
 import style from "./survey.module.scss";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -165,7 +165,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
         )}
         {survey.settings.deadline && !isClosed && (
           <span className={style.deadlineText}>
-            {t("survey.r.deadline", { time: new Date(survey.settings.deadline).toLocaleString(intlLocale()) })}
+            {t("survey.r.deadline", { time: withSchoolZone(formatFullDateTime(survey.settings.deadline), survey.settings.deadline) })}
             {getDeadlineRemaining(survey.settings.deadline) && (
               <> ({getDeadlineRemaining(survey.settings.deadline)})</>
             )}
@@ -180,7 +180,7 @@ const SurveyRenderer = ({ post, survey, surveyId, currentUserId }: Props) => {
           <div className={style.successText}>
             <strong>{t("survey.r.completed")}</strong>
             <span>
-              {t("survey.r.respondedAt", { time: new Date(myResponse.updatedAt || myResponse.createdAt).toLocaleString(intlLocale()) })}
+              {t("survey.r.respondedAt", { time: formatFullDateTime(myResponse.updatedAt || myResponse.createdAt) })}
             </span>
           </div>
         </div>

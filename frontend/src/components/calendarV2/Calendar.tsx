@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { formatLongDate, weekdayLabel } from "i18n/format";
+import { formatLongDay, weekdayLabel } from "i18n/format";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import Svg from "../../assets/svg/Svg";
@@ -28,6 +28,7 @@ import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
 import useUnreadNotificationCount from "hooks/useUnreadNotificationCount";
 import { Agenda, buildAgenda } from "./calendarAgenda";
+import { allDayKey, daysApart, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange, wallInstant } from "./calendarTime";
 
 type Props = {
   userId?: string;
@@ -85,10 +86,8 @@ const syncHiddenCalendars = (
 
 const formatPeriod = (period?: { start?: string; end?: string }): string => {
   if (!period?.start || !period?.end) return "";
-  const fmt = (d: string) => {
-    const date = new Date(d);
-    return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
-  };
+  // 학기 기간은 날짜다(Date에 담긴 날짜).
+  const fmt = (d: string) => allDayKey(d).split("-").map(Number).join(".");
   return `(${fmt(period.start)} ~ ${fmt(period.end)})`;
 };
 
@@ -119,18 +118,15 @@ const getHeaderLabels = (
         fields: { yyyy: year, mm: month, dd: 1 },
       });
       const firstSunday = firstOfMonth.getDateItemBefore(
-        firstOfMonth.getDay()
+        firstOfMonth.weekday()
       );
-      const diffMs =
-        dateItem._date.getTime() - firstSunday._date.getTime();
-      const weekNum =
-        Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000)) + 1;
+      const weekNum = Math.floor(daysApart(firstSunday.text, dateItem.text) / 7) + 1;
 
       const dateRange = `${dateItem.formatText(3)} ~ ${dateItem
         .getDateItemAfter(6)
         .formatText(3)}`;
       return {
-        title: i18n.t("common:cal.weekTitle", { ym: formatLongDate(new Date(year, month - 1, 1), "ym"), n: weekNum }),
+        title: i18n.t("common:cal.weekTitle", { ym: formatLongDay({ year, month, day: 1 }, "ym"), n: weekNum }),
         subTitle: semesterLabel || dateRange,
       };
     }
@@ -189,8 +185,7 @@ const Viewer = memo(
         // Filter out hidden days
         const filtered = new Map<string, EventItem[]>();
         Array.from(fullMap.entries()).forEach(([dateStr, events]) => {
-          const day = new Date(dateStr).getDay();
-          if (visibleDays.includes(day)) {
+          if (visibleDays.includes(textWeekday(dateStr))) {
             filtered.set(dateStr, events);
           }
         });
@@ -205,7 +200,7 @@ const Viewer = memo(
         <WeeklyView
           eventMap={viewerEventMap}
           isMounted={isMounted}
-          dayList={[weekdayLabel(dateItem.getDay())]}
+          dayList={[weekdayLabel(dateItem.weekday())]}
           onClickEvent={onClickEventHandler}
           onClickCreate={handleClickCreateWeekly}
           customCategoryColors={customCategoryColors}
@@ -313,7 +308,7 @@ const Calender = (props: Props) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isMounted, setIsMounted] = useState(true);
 
-  const today = new DateItem({ date: new Date() });
+  const today = new DateItem({});
   const [dateItem, setDateItem] = useState<DateItem>(today);
 
   // Cache for avoiding redundant fetches
@@ -366,61 +361,8 @@ const Calender = (props: Props) => {
     });
   };
 
-  const getVisibleViewRange = (
-    targetDate: DateItem,
-    viewMode: Mode
-  ): { start: string; end: string } => {
-    switch (viewMode) {
-      case "day": {
-        const dayStart = new Date(
-          targetDate.yyyy,
-          targetDate.mm - 1,
-          targetDate.dd,
-          0,
-          0,
-          0,
-          0
-        );
-        const dayEnd = new Date(
-          targetDate.yyyy,
-          targetDate.mm - 1,
-          targetDate.dd,
-          23,
-          59,
-          59,
-          999
-        );
-        return { start: dayStart.toISOString(), end: dayEnd.toISOString() };
-      }
-      case "week": {
-        const weekEnd = targetDate.getDateItemAfter(6);
-        const start = new Date(
-          targetDate.yyyy,
-          targetDate.mm - 1,
-          targetDate.dd,
-          0,
-          0,
-          0,
-          0
-        );
-        const end = new Date(
-          weekEnd.yyyy,
-          weekEnd.mm - 1,
-          weekEnd.dd,
-          23,
-          59,
-          59,
-          999
-        );
-        return { start: start.toISOString(), end: end.toISOString() };
-      }
-      case "month": {
-        const start = new Date(targetDate.yyyy, targetDate.mm - 1, 1, 0, 0, 0, 0);
-        const end = new Date(targetDate.yyyy, targetDate.mm, 0, 23, 59, 59, 999);
-        return { start: start.toISOString(), end: end.toISOString() };
-      }
-    }
-  };
+  const getVisibleViewRange = (targetDate: DateItem, viewMode: Mode) =>
+    visibleRange(targetDate, viewMode, targetDate.getDateItemAfter(6));
 
   useRegisterAlterCalendar({
     // readOnly(타인 일정 조회)여도 화면에 로드된 일정은 Alter가 참고할 수 있음
@@ -431,31 +373,11 @@ const Calender = (props: Props) => {
       getVisibleViewRange(currentDateRef.current, currentModeRef.current),
   });
 
-  const getQueryRange = (
-    targetDate: DateItem,
-    viewMode: Mode
-  ): { start: Date; end: Date } => {
-    switch (viewMode) {
-      case "day":
-        // Fetch current ±1 month for quick day navigation
-        return {
-          start: new Date(targetDate.yyyy, targetDate.mm - 2, 1),
-          end: new Date(targetDate.yyyy, targetDate.mm + 1, 0),
-        };
-      case "week":
-        // Fetch ±5 weeks buffer for quick week navigation
-        return {
-          start: targetDate.getDateItemBefore(35)._date,
-          end: targetDate.getDateItemAfter(41)._date,
-        };
-      case "month":
-        // Fetch current ±1 month for month navigation
-        return {
-          start: new Date(targetDate.yyyy, targetDate.mm - 2, 1),
-          end: new Date(targetDate.yyyy, targetDate.mm + 1, 0),
-        };
-    }
-  };
+  const getQueryRange = (targetDate: DateItem, viewMode: Mode) =>
+    queryRange(targetDate, viewMode, {
+      from: targetDate.getDateItemBefore(35),
+      to: targetDate.getDateItemAfter(41),
+    });
 
   const buildCalendarFromEvents = (
     rawEvents: any[],
@@ -582,10 +504,10 @@ const Calender = (props: Props) => {
     try {
       const startDateTime = formData.isAllDay
         ? new Date(formData.startDate).toISOString()
-        : new Date(`${formData.startDate}T${formData.startTime}`).toISOString();
+        : wallInstant(formData.startDate, formData.startTime).toISOString();
       const endDateTime = formData.isAllDay
         ? new Date(formData.endDate).toISOString()
-        : new Date(`${formData.endDate}T${formData.endTime}`).toISOString();
+        : wallInstant(formData.endDate, formData.endTime).toISOString();
 
       if (eventFormMode === "edit" && editingEventId && editingOccurrence?.applyTo === "this") {
         // 반복 일정의 이 날짜만: 서버가 그 회차를 반복에서 빼고 일정 한 건으로 둔다(#762).
@@ -792,7 +714,7 @@ const Calender = (props: Props) => {
           fields: {
             yyyy: today.yyyy,
             mm: today.mm,
-            dd: today.dd - today.getDay(),
+            dd: today.dd - today.weekday(),
           },
         });
       } else if (navProps.cmd === "left") {
@@ -918,7 +840,7 @@ const Calender = (props: Props) => {
         setDateItem(today);
       }
     } else if (mode === "week") {
-      setDateItem(today.getDateItemBefore(today.getDay()));
+      setDateItem(today.getDateItemBefore(today.weekday()));
     } else if (mode === "month") {
       setDateItem(
         new DateItem({
@@ -935,9 +857,8 @@ const Calender = (props: Props) => {
   useEffect(() => {
     if (!agendaVisible) return;
     let cancelled = false;
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(from.getTime() + 15 * 24 * 60 * 60 * 1000);
+    const from = dayStartInstant(todayKey());
+    const to = dayStartAfter(from, 15);
     CalendarEventAPI.RCalendarEvents({
       query: {
         startDate: from.toISOString(),
@@ -962,7 +883,7 @@ const Calender = (props: Props) => {
     const target = new DateItem({ date });
     let _date = target;
     if (mode === "week") {
-      _date = target.getDateItemBefore(target.getDay());
+      _date = target.getDateItemBefore(target.weekday());
     } else if (mode === "month") {
       _date = new DateItem({
         fields: { yyyy: target.yyyy, mm: target.mm, dd: 1 },
