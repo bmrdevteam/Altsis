@@ -13,6 +13,7 @@
 import crypto from "node:crypto";
 import { isStudentViewField, isTeacherEditableField } from "../../../utils/evaluationForm.js";
 import { particle } from "../../core/particle.js";
+import { listParam, sayParts } from "../../core/say.js";
 import { pickTargetLabels } from "./evaluationDraftTarget.js";
 
 export const VALUE_MAX = 3000;
@@ -168,5 +169,15 @@ export const saveSummary = ({ classTitle, form, changes, kept = [] }) => {
     kept.length ? `이미 쓴 칸 ${kept.length}개는 그대로 둡니다.` : "",
     visible.length ? `${visible.join("·")}${particle(visible[visible.length - 1], "은/는")} 학생 화면에 보이는 항목입니다.` : "",
   ];
-  return parts.filter(Boolean).join(" ").slice(0, 300);
+  const text = parts.filter(Boolean).join(" ");
+  if (text.length > 300) return text.slice(0, 300); // 잘린 글에는 종류를 붙이지 않는다(화면이 원문을 보인다)
+  // 글자는 전과 같다. 다른 언어 화면용 조각(이름 목록 값은 「가 값, 나 값 +2」 꼴).
+  const short = changes.every((one) => one.value.length <= 12);
+  const list = listParam(changes.slice(0, 8).map((one) => (short ? `${one.studentName} ${one.value}` : one.studentName)), short ? changes.length : new Set(changes.map((one) => one.studentName)).size);
+  return sayParts(text, [
+    ["say.summary.evalSave", { course: classTitle, labels: labels.join("·"), n: students, list }],
+    replaced ? ["say.note.evalReplaced", { n: replaced }] : undefined,
+    kept.length ? ["say.note.evalKept", { n: kept.length }] : undefined,
+    visible.length ? ["say.note.evalVisible", { labels: visible.join("·") }] : undefined,
+  ]);
 };

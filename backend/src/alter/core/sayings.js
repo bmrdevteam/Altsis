@@ -203,4 +203,22 @@ export const SAYINGS = {
   "say.note.gradingConfirmNeeded": "채점은 평가를 확정해야 학생에게 보입니다.",
   "say.note.gradingExistingQuiz": "이미 받은 응답 {{n}}개는 자동 채점되지 않고, 이제부터 내는 응답부터 점수가 매겨집니다.",
   "say.note.gradingExistingAssessment": "이미 받은 응답 {{n}}개도 채점할 수 있습니다.",
+  // 확인 카드 요약의 조각: 응답 채점·응답 제출·수업 평가 저장
+  "say.summary.gradeDraft": "「{{board}}」 보드의 「{{title}}」 응답 {{n}}명을 채점합니다(초안, 확정은 하지 않음):",
+  "say.summary.responseSubmit": "「{{board}}」 보드의 활동 「{{title}}」에 내 응답을 냅니다.",
+  "say.note.responseReplace": "이미 낸 내 응답을 이 답으로 바꿉니다.",
+  "say.part.answers": "{{list}}.",
+  "say.note.responseSeen": "내면 활동 담당자가 응답을 봅니다.",
+  "say.summary.evalSave": "「{{course}}」 평가 {{labels}} 칸에 {{n}}명 저장: {{list}}.",
+  "say.note.evalReplaced": "이미 쓴 칸 {{n}}개를 바꿉니다.",
+  "say.note.evalKept": "이미 쓴 칸 {{n}}개는 그대로 둡니다.",
+  "say.note.evalVisible": "{{labels}}은(는) 학생 화면에 보이는 항목입니다.",
+  // 확인 카드 요약: 양식 관리·1:1 메시지
+  "say.summary.formRename": "양식 「{{title}}」의 이름을 「{{name}}」(으)로 바꿉니다. 본문·권한은 그대로입니다.",
+  "say.summary.formCopy": "양식 「{{title}}」을(를) 하나만 복사해 「{{name}}」 양식을 만듭니다. 원본은 그대로이고, 보드나 다른 양식은 건드리지 않습니다.",
+  "say.summary.formArchive": "양식 「{{title}}」을(를) 보관합니다. 목록의 「보관됨」으로 옮겨지고 지워지지 않으며 다시 복원할 수 있습니다.",
+  "say.summary.formRestore": "보관된 양식 「{{title}}」을(를) 다시 목록으로 복원합니다.",
+  "say.summary.dmOne": "{{who}}에게 1:1 메시지를 보냅니다.",
+  "say.summary.dmEach": "{{who}} {{n}}명에게 각각 1:1 메시지를 보냅니다.",
+  "say.part.quoted": "「{{text}}」",
 };

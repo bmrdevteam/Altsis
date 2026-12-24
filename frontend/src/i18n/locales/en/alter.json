@@ -1290,7 +1290,12 @@
       "gradingManualLeft": "The other {{n}} questions are left out of auto-grading.",
       "gradingConfirmNeeded": "Students see the grading only after the evaluation is finalized.",
       "gradingExistingQuiz": "The {{n}} responses already received are not auto-graded; scoring starts with responses submitted from now on.",
-      "gradingExistingAssessment": "The {{n}} responses already received can be graded too."
+      "gradingExistingAssessment": "The {{n}} responses already received can be graded too.",
+      "responseReplace": "This replaces the response I already submitted.",
+      "responseSeen": "Once submitted, the activity owner can see the response.",
+      "evalReplaced": "{{n}} already-filled cells will be replaced.",
+      "evalKept": "{{n}} already-filled cells are left as they are.",
+      "evalVisible": "{{labels}} is shown on the student screen."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1308,7 +1313,16 @@
       "activityEdit": "Edit “{{title}}” on the “{{board}}” board:",
       "gradingNone": "Turn “{{title}}” on the “{{board}}” board into an ungraded activity (quiz and assessment modes off). Scores already given will no longer show in the activity.",
       "gradingQuiz": "Set “{{title}}” on the “{{board}}” board as a quiz: {{n}} auto-graded questions, {{total}} points in total.",
-      "gradingAssessment": "Set “{{title}}” on the “{{board}}” board as an assessment activity: {{n}} teacher-graded questions, {{total}} points maximum."
+      "gradingAssessment": "Set “{{title}}” on the “{{board}}” board as an assessment activity: {{n}} teacher-graded questions, {{total}} points maximum.",
+      "gradeDraft": "Grade {{n}} responses to “{{title}}” on the “{{board}}” board (draft only, not finalized):",
+      "responseSubmit": "Submit my response to the activity “{{title}}” on the “{{board}}” board.",
+      "evalSave": "Save “{{course}}” evaluations in {{labels}} for {{n}} students: {{list}}.",
+      "formRename": "Rename the form “{{title}}” to “{{name}}”. Its content and permissions stay the same.",
+      "formCopy": "Copy only the form “{{title}}” to create the form “{{name}}”. The original stays as it is; boards and other forms are not touched.",
+      "formArchive": "Archive the form “{{title}}”. It moves to “Archived” in the list, is not deleted, and can be restored.",
+      "formRestore": "Restore the archived form “{{title}}” to the list.",
+      "dmOne": "Send a direct message to {{who}}.",
+      "dmEach": "Send a separate direct message to each of {{n}} people: {{who}}."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1369,7 +1383,9 @@
       "questionRemoved": "Question {{n}} “{{label}}” removed.",
       "questionRemovedLost": "Question {{n}} “{{label}}” removed (its {{lost}} received answers are deleted too).",
       "reordered": "Question order → {{order}}.",
-      "questionsAdded": "{{n}} questions added ({{list}})."
+      "questionsAdded": "{{n}} questions added ({{list}}).",
+      "answers": "{{list}}.",
+      "quoted": "“{{text}}”"
     }
   },
   "original": {
