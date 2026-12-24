@@ -24,7 +24,7 @@ import { gradeGroupLabel, inGradeGroup, splitGradeGroup } from "../lib/gradeRost
 import { loadSchoolSeasons, loadSeasonRegistrations, pickSeason, seasonAdminPath, seasonLabel } from "../lib/seasonSetup.js";
 import { nearNames, targetError } from "../lib/targets.js";
 import { replanCheck } from "../lib/verifySaved.js";
-import { listParam, say, sayAs, sayField, sayJoin, sayParts, sayValue, sayValueAs, sayWord } from "../../core/say.js";
+import { listParam, say, sayAs, sayDone, sayField, sayJoin, sayParts, sayValue, sayValueAs, sayWord } from "../../core/say.js";
 
 const MAX_TARGETS = 200;
 const SHOW_NAMES = 8;
@@ -244,7 +244,7 @@ export default defineTool({
     const label = SEASON_PERMISSION_LABELS[data.permission];
     const verb = data.action === "remove" ? "의 예외를 지웠습니다" : `을 예외로 ${VERB[data.action][1]}`;
     return {
-      summary: `${seasonLabel(result.season)} ${label} 권한: ${done.length}명(${namesText(done)})${verb}.${closed.length ? ` ${closed.join("·")} 기본값을 닫았습니다.` : ""}${failed.length ? ` 저장하지 못한 사람: ${failed.join(", ")}.${result.closing.length ? " 그래서 기본값은 바꾸지 않았습니다." : ""}` : ""}`,
+      summary: sayDone(`${seasonLabel(result.season)} ${label} 권한: ${done.length}명(${namesText(done)})${verb}.${closed.length ? ` ${closed.join("·")} 기본값을 닫았습니다.` : ""}${failed.length ? ` 저장하지 못한 사람: ${failed.join(", ")}.${result.closing.length ? " 그래서 기본값은 바꾸지 않았습니다." : ""}` : ""}`, `say.done.permException.${data.action}`, { season: seasonLabel(result.season), permSay: `say.word.perm.${data.permission}`, n: done.length, names: namesParam(done) }, closed.length > 0 || failed.length > 0),
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(result.season.school) }],
       refresh: "season",
     };

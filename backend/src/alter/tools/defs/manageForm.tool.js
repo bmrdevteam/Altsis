@@ -8,7 +8,7 @@
  * 대상은 tools/lib/targets.js 하나로 고른다(이름·id·지금 연 양식 화면).
  */
 
-import { openTitle, sayAs, sayJoin } from "../../core/say.js";
+import { openTitle, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { formMeansActivity } from "../../core/formScreen.js";
@@ -222,7 +222,7 @@ export default defineTool({
     if (data.action === "rename") {
       const out = await call(api.update, { title: data.name, data: full.data || [] }, "양식 이름 바꾸기");
       const form = out?.form || { ...full, title: data.name };
-      return { summary: `양식 이름을 ${quoteWith(form.title, "으로/로")} 바꿨습니다.`, links: open(form), refresh: "forms", expect: { id: idText(full), title: data.name } };
+      return { summary: sayDone(`양식 이름을 ${quoteWith(form.title, "으로/로")} 바꿨습니다.`, "say.done.formRenamed", { name: form.title }), links: open(form), refresh: "forms", expect: { id: idText(full), title: data.name } };
     }
     if (data.action === "copy") {
       const out = await call(api.copy, {}, "양식 복사");
@@ -239,7 +239,7 @@ export default defineTool({
       }
       const copyTitle = copy.title || `${full.title}의 사본`;
       return {
-        summary: `${quoteWith(full.title, "을/를")} 복사해 「${copyTitle}」 양식을 만들었습니다. 원본 ${quoteWith(full.title, "은/는")} 그대로입니다.`,
+        summary: sayDone(`${quoteWith(full.title, "을/를")} 복사해 「${copyTitle}」 양식을 만들었습니다. 원본 ${quoteWith(full.title, "은/는")} 그대로입니다.`, "say.done.formCopied", { title: full.title, copy: copyTitle }),
         // 요청이 사본 제목을 보여 달라고 했으면 결과에 싣는다(#1177). 관리자 양식에는 따로 설명 칸이 없다.
         readBack: `사본 제목: 「${copyTitle}」${skippedOnCopy(data, true) ? `\n${skippedOnCopy(data, true)}` : ""}`,
         links: copy._id ? open(copy) : [],
@@ -251,10 +251,10 @@ export default defineTool({
     }
     if (data.action === "archive") {
       await call(api.archive, {}, "양식 보관");
-      return { summary: `${quoteWith(full.title, "을/를")} 보관했습니다. 목록의 「보관됨」에서 다시 복원할 수 있습니다.`, refresh: "forms", expect: { id: idText(full), archived: true } };
+      return { summary: sayDone(`${quoteWith(full.title, "을/를")} 보관했습니다. 목록의 「보관됨」에서 다시 복원할 수 있습니다.`, "say.done.formArchived", { title: full.title }), refresh: "forms", expect: { id: idText(full), archived: true } };
     }
     await call(api.restore, {}, "양식 복원");
-    return { summary: `${quoteWith(full.title, "을/를")} 복원했습니다.`, links: open(full), refresh: "forms", expect: { id: idText(full), archived: false } };
+    return { summary: sayDone(`${quoteWith(full.title, "을/를")} 복원했습니다.`, "say.done.formRestored", { title: full.title }), links: open(full), refresh: "forms", expect: { id: idText(full), archived: false } };
   },
   // 저장 뒤 다시 읽기(#879): 양식을 다시 읽어 이름·보관 상태·사본이 요청대로인지 본다.
   async verify(ctx, data, done) {

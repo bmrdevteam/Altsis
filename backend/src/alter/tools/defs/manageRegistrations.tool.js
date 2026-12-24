@@ -10,7 +10,7 @@
 
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
-import { listParam, sayParts } from "../../core/say.js";
+import { listParam, sayDone, sayDoneFrom, sayParts } from "../../core/say.js";
 import { canManageSeason, canManageSeasons } from "../../policy/seasonAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -221,7 +221,7 @@ export default defineTool({
     const links = [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }];
     if (data.action === "copy") {
       await call(api.copyFromSeason, { body: result.body });
-      return { summary: result.summary.replace(/복사합니다\./, "복사했습니다."), links, refresh: "season", expect: { season: idText(season) } };
+      return { summary: sayDoneFrom(result.summary.replace(/복사합니다\./, "복사했습니다."), result.summary), links, refresh: "season", expect: { season: idText(season) } };
     }
     const done = [];
     const saved = [];
@@ -261,7 +261,7 @@ export default defineTool({
     if (!done.length) throw new AlterError("TOOL_ERROR", 400, `저장하지 못했습니다: ${failed.join(", ")}`);
     const verb = data.action === "assign" ? `${done.length}명의 학년·반을 바꿨습니다` : `${done.length}명을 등록했습니다`;
     return {
-      summary: `${seasonLabel(season)}에서 ${verb}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`${seasonLabel(season)}에서 ${verb}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`, data.action === "assign" ? "say.done.registrationsAssigned" : "say.done.registrationsAdded", { season: seasonLabel(season), n: done.length, list: listParam(done.slice(0, 5), done.length) }, failed.length > 0),
       links,
       refresh: "season",
       expect: { season: idText(season), saved },

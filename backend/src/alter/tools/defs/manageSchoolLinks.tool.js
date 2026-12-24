@@ -7,6 +7,7 @@
  * pin은 지금 목록이라 카드 뒤 다른 사람이 링크를 바꿨으면 저장하지 않는다.
  */
 
+import { sayDone, sayJoin } from "../../core/say.js";
 import { schoolTabPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
@@ -104,7 +105,7 @@ const plan = async (ctx, data) => {
     const at = Math.min((data.position || links.length + 1) - 1, links.length);
     next.splice(at, 0, { url: url.url, title: data.title });
     what = `「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더합니다.`;
-    did = `「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더했습니다.`;
+    did = sayDone(`「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더했습니다.`, "say.done.linkAdded", { title: data.title, url: url.url.slice(0, 120), at: at + 1 });
   } else {
     const found = findLink(links, data.link);
     if (found.error) return { error: found.error };
@@ -112,7 +113,7 @@ const plan = async (ctx, data) => {
     if (data.action === "remove") {
       next.splice(found.index, 1);
       what = `${found.index + 1}번째 「${row.title}」(${row.url}) 링크를 지웁니다.`;
-      did = `「${row.title}」(${row.url}) 링크를 지웠습니다.`;
+      did = sayDone(`「${row.title}」(${row.url}) 링크를 지웠습니다.`, "say.done.linkRemoved", { title: row.title, url: String(row.url).slice(0, 120) });
     } else if (data.action === "move") {
       if (!data.position) return { error: "몇 번째로 옮길지 position(1이 맨 위)을 넣어 다시 부르세요." };
       const at = Math.min(data.position, links.length) - 1;
@@ -120,7 +121,7 @@ const plan = async (ctx, data) => {
       next.splice(found.index, 1);
       next.splice(at, 0, row);
       what = `「${row.title}」 링크를 ${found.index + 1}번째에서 ${at + 1}번째로 옮깁니다.`;
-      did = `「${row.title}」 링크를 ${at + 1}번째로 옮겼습니다.`;
+      did = sayDone(`「${row.title}」 링크를 ${at + 1}번째로 옮겼습니다.`, "say.done.linkMoved", { title: row.title, at: at + 1 });
     } else {
       if (!data.title && !data.url) return { error: "무엇을 고칠지 title(새 이름)이나 url(새 주소)을 넣어 다시 부르세요." };
       const url = data.url ? normalizeUrl(data.url) : { url: row.url };
@@ -129,7 +130,7 @@ const plan = async (ctx, data) => {
       if (changed.url === row.url && changed.title === row.title) return { ...base, same: true, summary: `「${row.title}」 링크는 이미 그 이름·주소입니다.` };
       next[found.index] = changed;
       what = `${found.index + 1}번째 링크를 「${row.title}」(${row.url}) → 「${changed.title}」(${changed.url})로 고칩니다.`;
-      did = `${found.index + 1}번째 링크를 「${changed.title}」(${changed.url})로 고쳤습니다.`;
+      did = sayDone(`${found.index + 1}번째 링크를 「${changed.title}」(${changed.url})로 고쳤습니다.`, "say.done.linkEdited", { at: found.index + 1, title: changed.title, url: changed.url.slice(0, 120) });
     }
   }
   return {
@@ -199,7 +200,7 @@ export default defineTool({
       forbidden: NOT_MANAGER,
     });
     return {
-      summary: `${result.did} ${listText(result.next)}`,
+      summary: sayJoin([result.did, " ", listText(result.next)]),
       next: result.next,
       links: [{ kind: "page", title: "학교 관리 「링크」 탭", path: schoolTabPath(result.school, "링크") }],
       refresh: "school",

@@ -18,7 +18,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { EVENT_ID_RE, NOT_EDITABLE, SCOPE_WORD } from "./updateMyCalendarEvent.tool.js";
 import { notifyFollowUp } from "../lib/sharedAppointment.js";
 import { readCalendarEvent } from "../lib/savedRead.js";
-import { saidField, say, sayField } from "../../core/say.js";
+import { saidField, say, sayDone, sayField } from "../../core/say.js";
 
 const input = z
   .object({
@@ -119,7 +119,7 @@ export default defineTool({
         label: "일정 삭제",
         forbidden: "학교 일정은 학교 관리자만 지울 수 있습니다.",
       });
-      return { summary: `${SCOPE_WORD[found.scope]} 반복 일정 「${found.event.title}」의 ${picked.label} 회차를 지웠습니다. 다른 회차는 그대로입니다.` };
+      return { summary: sayDone(`${SCOPE_WORD[found.scope]} 반복 일정 「${found.event.title}」의 ${picked.label} 회차를 지웠습니다. 다른 회차는 그대로입니다.`, "say.done.eventOccurrenceDeleted", { title: found.event.title }, true) };
     }
     const what = target(found.event, found.scope);
     await callController(remove, {
@@ -128,7 +128,7 @@ export default defineTool({
       label: "일정 삭제",
       forbidden: "학교 일정은 학교 관리자만 지울 수 있습니다.",
     });
-    return { summary: `${what}${particle(what, "을/를")} 지웠습니다.` };
+    return { summary: sayDone(`${what}${particle(what, "을/를")} 지웠습니다.`, isRecurring(found.event) ? "say.done.eventSeriesDeleted" : "say.done.eventDeleted", { title: found.event.title }, true) };
   },
   // 저장 뒤 다시 읽기(#879): 지운 일정이 더는 없는지. 한 회차만 지운 반복 일정은 원본이 남으니 보지 않는다.
   async verify(ctx, data) {

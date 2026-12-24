@@ -16,7 +16,7 @@ import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
-import { listParam, say, sayAs, sayJoin } from "../../core/say.js";
+import { listParam, say, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
@@ -104,7 +104,7 @@ const plan = async (ctx, data) => {
   const { form, board } = found.pair;
   const loadMissing = ctx.deps?.missingRespondents || missingRespondents;
   const missing = await loadMissing(ctx.academyId, form, board);
-  if (!missing.length) return { error: `${formLabel(found.pair)}${particle(found.pair.form?.title, "은/는")} 모두 냈습니다. 알림을 보낼 사람이 없습니다.`, done: true };
+  if (!missing.length) return { error: sayDone(`${formLabel(found.pair)}${particle(found.pair.form?.title, "은/는")} 모두 냈습니다. 알림을 보낼 사람이 없습니다.`, "say.done.remindNobody", { form: String(found.pair.form?.title || "").slice(0, 60) }), done: true };
   const chosen = pickPeople(missing, data.people);
   if (chosen.error) return { error: chosen.error };
   if (chosen.people.length > MAX) return { error: `한 번에 ${MAX}명까지 보냅니다. 지금 ${chosen.people.length}명입니다.` };
@@ -179,7 +179,7 @@ const remindResponses = defineTool({
     const sent = Number(body?.sent ?? result.people.length) || 0;
     logger.info(`alter remind_responses form=${formId} sent=${sent}`);
     return {
-      summary: `${formLabel(result.pair)} 미제출 ${sent}명에게 응답 요청 알림을 보냈습니다. 알림을 끈 사람은 받지 않습니다.`,
+      summary: sayDone(`${formLabel(result.pair)} 미제출 ${sent}명에게 응답 요청 알림을 보냈습니다. 알림을 끈 사람은 받지 않습니다.`, "say.done.remindersSent", { form: String(result.pair.form.title || "").slice(0, 60), n: sent }),
       links: [responsesLink(result.pair.form.title, result.pair.board._id, formId)],
       refresh: "boards",
     };

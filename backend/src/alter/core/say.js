@@ -204,6 +204,23 @@ export const sayParts = (text, pieces) => {
   return String(text ?? "");
 };
 
+/**
+ * 저장 뒤 결과 글에 「실제로 한 일」의 종류를 붙인다(say.done.* — core/sayingDone.js). 글은 도구가 지은 한국어 그대로다.
+ * more: 종류의 글에 없는 것(하지 못한 것·건너뛴 것·날짜·목록)이 글에 더 있다 — 화면이 원문을 펼쳐 볼 수 있게 둔다.
+ */
+export const sayDone = (text, key, params = {}, more = false) => sayParts(text, [[key, params], more ? null : undefined]);
+
+/**
+ * 계획의 요약 글(카드)에서 동사만 바꿔 지은 결과 글: 요약 조각(say.summary.X)을 한 일의 짝(say.done.X)으로 바꿔 싣는다.
+ * 짝이 없는 요약 조각은 옮기지 못한 조각이다(more). 덧붙은 사실 조각(say.note.*)은 글에 그대로 있으므로 그대로 싣는다.
+ */
+export const sayDoneFrom = (text, planned) =>
+  sayParts(text, saidPieces(planned).map((piece) => {
+    if (!piece || !piece[0].startsWith("say.summary.")) return piece;
+    const twin = piece[0].replace("say.summary.", "say.done.");
+    return typeof SAYINGS[twin] === "string" ? [twin, piece[1]] : null;
+  }));
+
 /** 값이 빈 자리는 낱말 열쇠로 바꾼 값 묶음(「비어 있음」·「없음」처럼 빈 값을 말하는 낱말). `{ start: "" }` → `{ startSay: key }`. */
 export const wordIfEmpty = (params, key) => Object.fromEntries(Object.entries(params).map(([name, value]) => (value || value === 0 ? [name, value] : [`${name}Say`, key])));
 

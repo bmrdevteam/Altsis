@@ -21,7 +21,7 @@ import { asksToChange, isQuestionOrComplaint } from "../../routing/rules/intent.
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { readMemory } from "../lib/savedRead.js";
-import { sayAs, sayField, sayValueAs } from "../../core/say.js";
+import { sayAs, sayDone, sayField, sayValueAs } from "../../core/say.js";
 import { pickStore, saysMemory, schoolOf, STORE_LABEL, STORES, storeName, withoutStoreWords } from "../lib/memoryStores.js";
 import { commitMemoryEdit, proposeMemoryEdit } from "../lib/memoryEdit.js";
 
@@ -135,7 +135,7 @@ const remember = defineTool({
       // 같은 글·한도 검사는 createSchoolMemory가 한다.
       const memory = await createSchoolMemory({ academyId: ctx.academyId, user: ctx.user, schoolId: schoolOf(ctx), content: data.content });
       return {
-        summary: `「${memory.content}」${particle(memory.content, "을/를")} 학교 맥락에 저장했습니다. 이 학교 사용자 모두의 Alter가 참고하고, 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
+        summary: sayDone(`「${memory.content}」${particle(memory.content, "을/를")} 학교 맥락에 저장했습니다. 이 학교 사용자 모두의 Alter가 참고하고, 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`, "say.done.memorySavedSchool", { content: memory.content }),
         expect: { id: memory._id, content: memory.content, store: "school" },
       };
     }
@@ -148,7 +148,7 @@ const remember = defineTool({
       source: "confirmed",
     });
     return {
-      summary: `「${memory.content}」${particle(memory.content, "을/를")} 개인 기억에 저장했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`,
+      summary: sayDone(`「${memory.content}」${particle(memory.content, "을/를")} 개인 기억에 저장했습니다. 설정의 「Alter › 기억」에서 고치거나 지울 수 있습니다.`, "say.done.memorySavedPersonal", { content: memory.content }),
       expect: { id: memory._id, content: memory.content, store: "personal" },
     };
   },

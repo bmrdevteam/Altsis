@@ -25,7 +25,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { DATE_RE, MEMO_MAX, seoulDateTime, seoulLabel, seoulParts, TIME_RE } from "../lib/wallTime.js";
-import { saidField, say, sayField, sayValueAs } from "../../core/say.js";
+import { saidField, say, sayDone, sayField, sayValueAs } from "../../core/say.js";
 
 const ACTIONS = ["update", "complete", "reopen", "delete"];
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -236,7 +236,7 @@ const manageReminder = defineTool({
       const saved = await (ctx.deps?.updatePersonalReminder || updatePersonalReminder)({ ...one, id: ids[0], patch: next.patch });
       if (!saved) throw new AlterError("NOT_FOUND", 404, "리마인더를 찾지 못했습니다.");
       return {
-        summary: `리마인더를 ${afterTo(line(saved))} ${DONE_WORD.update}`,
+        summary: sayDone(`리마인더를 ${afterTo(line(saved))} ${DONE_WORD.update}`, "say.done.reminderUpdated", { title: saved.title }, true),
         refresh: "reminders",
         saved: { kind: "reminder", id: ids[0] },
         expect: { action: "update", ids, title: saved.title, at: saved.reminderTime },
@@ -249,7 +249,7 @@ const manageReminder = defineTool({
     }[data.action];
     for (const id of ids) await run({ ...one, id });
     const what = rows.length === 1 ? `리마인더 ${line(rows[0])}` : `리마인더 ${rows.length}건`;
-    return { summary: `${what}${particle(what, "을/를")} ${DONE_WORD[data.action]}`, refresh: "reminders", expect: { action: data.action, ids } };
+    return { summary: sayDone(`${what}${particle(what, "을/를")} ${DONE_WORD[data.action]}`, `say.done.${rows.length === 1 ? "reminder" : "reminders"}.${data.action}`, rows.length === 1 ? { title: rows[0].title } : { n: rows.length }, rows.length === 1), refresh: "reminders", expect: { action: data.action, ids } };
   },
   // 저장 뒤 다시 읽기(#879).
   async verify(ctx, _data, done) {

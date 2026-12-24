@@ -11,7 +11,7 @@
 import { schoolTabPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
-import { listParam, sayParts } from "../../core/say.js";
+import { listParam, sayDone, sayParts } from "../../core/say.js";
 import { canChangeSchoolLevel, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
@@ -162,7 +162,7 @@ export default defineTool({
     }
     if (!done.length) throw new AlterError("TOOL_ERROR", 400, `저장하지 못했습니다: ${failed.join(", ")}`);
     return {
-      summary: `${done.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정했습니다" : "으로 바꿨습니다"}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`,
+      summary: sayDone(`${done.length}명을 이 학교의 ${LEVEL_TEXT[data.level]}${data.level === "manager" ? "로 지정했습니다" : "으로 바꿨습니다"}: ${listText(done)}.${failed.length ? ` 못 한 ${failed.length}명: ${failed.join(", ")}.` : ""}`, `say.done.schoolLevel.${data.level}`, { n: done.length, list: listParam(done.slice(0, 5), done.length) }, failed.length > 0),
       links: [{ kind: "page", title: "학교 관리 「사용자」 탭", path: usersPath(result.schoolId) }],
       refresh: "schoolUsers",
       expect: { schoolId: result.schoolId, level: data.level, saved },

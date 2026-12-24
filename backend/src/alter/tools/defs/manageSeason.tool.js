@@ -35,7 +35,7 @@ import {
   seasonLabel,
   seasonYearText,
 } from "../lib/seasonSetup.js";
-import { listParam, sayParts, wordIfEmpty } from "../../core/say.js";
+import { listParam, sayDoneFrom, sayParts, wordIfEmpty } from "../../core/say.js";
 import { listText, planSeasonList } from "../lib/seasonLists.js";
 import { pickTarget, targetError } from "../lib/targets.js";
 
@@ -329,7 +329,7 @@ export default defineTool({
       const out = await callController(api.create, { user: ctx.user, body: result.body, ...saveError });
       const created = out?.season || {};
       return {
-        summary: result.summary.replace(/새로 만듭니다/, "새로 만들었습니다").replace(/새로 만들고 (.+?)에서 복사합니다/, "새로 만들고 $1에서 복사했습니다"),
+        summary: sayDoneFrom(result.summary.replace(/새로 만듭니다/, "새로 만들었습니다").replace(/새로 만들고 (.+?)에서 복사합니다/, "새로 만들고 $1에서 복사했습니다"), result.summary),
         links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(created.school || result.body.school) }],
         refresh: "season",
       };
@@ -346,7 +346,7 @@ export default defineTool({
       set_evaluation: api.updateFormEvaluation,
     }[data.action.replace(/^(add|remove|rename)_/, "")];
     await callController(fn, { user: ctx.user, params: { _id: idText(season) }, body: result.body, ...saveError });
-    const done = result.did || result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다").replace(/평가 항목을 바꿉니다/, "평가 항목을 바꿨습니다");
+    const done = result.did || sayDoneFrom(result.summary.replace(/더합니다\./, "더했습니다.").replace(/정합니다/, "정했습니다").replace(/지정합니다/, "지정했습니다").replace(/평가 항목을 바꿉니다/, "평가 항목을 바꿨습니다"), result.summary);
     return {
       summary: done,
       links: [{ kind: "page", title: "학교 관리 「학기」 탭", path: seasonAdminPath(season.school) }],
