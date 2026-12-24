@@ -1,3 +1,4 @@
+import { saidOf } from "../../core/say.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import gradeResponses from "../defs/gradeResponses.tool.js";
 
@@ -107,6 +108,15 @@ describe("평가 활동 채점", () => {
       ],
     });
     expectCardSaid(plan, "grade_responses");
+    // 학생별 줄도 조각으로 실린다(글은 그대로): 영어 화면이 원문을 펼치지 않고 줄마다 그린다.
+    expect(plan.summary).toContain('- 엄다은: 1번 9/10점 · 2번 논리 중(3점), 코멘트 "근거 한 가지 더"');
+    expect(saidOf(plan.summary)).toEqual({ parts: [
+      { key: "say.summary.gradeDraft", params: { board: "2학년 과학", title: "광합성 탐구 보고서", n: 1 } },
+      { key: "say.grade.student", params: { name: "엄다은" } },
+      { key: "say.grade.score", params: { no: 1, score: 9, max: 10 } },
+      { key: "say.grade.level", params: { no: 2, rubric: "논리", level: "중", points: 3 } },
+      { key: "say.grade.comment", params: { text: "근거 한 가지 더" } },
+    ] });
     const done = await gradeResponses.commit(run, plan.input);
     expect(calls).toEqual([
       ["r1".padEnd(24, "0"), { byField: { q1: { score: 9 }, q2: { byRubric: { r1: { levelId: "l2" } }, comment: "근거 한 가지 더" } } }],

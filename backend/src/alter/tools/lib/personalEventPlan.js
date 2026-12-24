@@ -6,7 +6,7 @@
 import { eventAlertWords, planAlert } from "./eventAlerts.js";
 import { allDayDate, allDayLabel, allDayParts, seoulDateTime, seoulLabel, seoulParts } from "./wallTime.js";
 import { isRecurring, planRepeat, repeatLabel } from "./eventRepeat.js";
-import { sayAs } from "../../core/say.js";
+import { saidPieces, sayAs, sayParts } from "../../core/say.js";
 
 export { isRecurring };
 
@@ -41,7 +41,7 @@ export const ONE_OCCURRENCE =
 /** 일정 글과 반복 글. "2026년 12월 14일 (월) 09:00 ~ 10:00, 매주 월·수, 2027년 2월 26일 (금)까지" */
 export const eventLabelWithRepeat = (event) => {
   const repeat = repeatLabel(event.recurrence, event.start);
-  return repeat ? `${eventLabel(event)}, ${repeat}` : eventLabel(event);
+  return repeat ? sayParts(`${eventLabel(event)}, ${repeat}`, [...saidPieces(eventLabel(event)), ...saidPieces(repeat)]) : eventLabel(event);
 };
 
 /**
