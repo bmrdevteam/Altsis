@@ -11,7 +11,7 @@ import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { canManageRecordForm, canManageRecordForms } from "../../policy/recordFormAccess.js";
 import { isPiiArchiveLabel } from "../../../services/alterSearchTables.js";
 import { ARCHIVE_MANAGER_LEVELS, ARCHIVE_STUDENT_LEVELS, ARCHIVE_TEACHER_LEVELS, archiveTeacherAccess } from "../../../utils/archiveAccessLevels.js";
-import { say, sayField } from "../../core/say.js";
+import { say } from "../../core/say.js";
 import * as said from "./recordFormSay.js";
 
 export const NAME_MAX = 40;
@@ -223,7 +223,7 @@ export const plan = async (ctx, data) => {
       card: {
         danger: true,
         fields: [
-          ...["기록 항목", "지금 있는 곳", "함께 지워지는 기록"].map((label, i) => sayField(label, said.purgeFields(target, inList, records, { item: `${target.label}(${DATA_TEXT[target.dataType]}, 칸 ${target.fields.length}개)` })[i])),
+          ...said.purgeFields(target, inList, records, `${target.label}(${DATA_TEXT[target.dataType]}, 칸 ${target.fields.length}개)`),
         ],
         note: say("say.note.recordsPurged").text,
       },
