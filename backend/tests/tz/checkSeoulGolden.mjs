@@ -16,6 +16,8 @@ import { backupStamp, compactStamp } from "../../src/utils/zonedStamp.js";
 import { SUBMITTED_AT_FILTER_KEY, rowMatchesFieldFilters, rowMatchesKeyword } from "../../src/utils/sheetApprovalList.js";
 import { dateRuleError } from "../../src/utils/dateRule.js";
 import { readCsvDate } from "../../src/services/sheetCsvImport.js";
+import { searchTimeColumns, searchTimeText } from "../../src/services/alterSearchSql.js";
+import { wallDateTime, wallRangeEdge } from "../../src/alter/tools/lib/wallTime.js";
 import * as st from "../../src/utils/schoolTime.js";
 import * as ws from "../../src/services/weekdaySchedule.js";
 
@@ -97,6 +99,28 @@ for (const [at, compact, backup] of read("utils", "zonedStamp.golden.json").stam
 // 기록 CSV의 제출일(T7): 서버 현지 시각으로 읽던 것을 학교 시간대로 — 서울 서버가 읽던 순간과 같다.
 for (const [text, expected] of read("services", "sheetCsvDate.golden.json").cases) {
   same([iso(readCsvDate(text)), iso(readCsvDate(text, "Asia/Seoul"))], [expected, expected], `CSV 제출일 ${text}`);
+}
+
+// 통합 검색 표의 시각 칸(T7): 서울을 상수로 쓰던 옛 식을 돌려 견준다. 시간대를 주지 않거나 서울을 주면 글자까지 같다.
+const OLD_SEARCH_PARTS = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const oldSearchTimeText = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return value ? String(value) : "";
+  const p = Object.fromEntries(OLD_SEARCH_PARTS.formatToParts(date).map((one) => [one.type, one.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+};
+const searchInstants = [undefined, null, "", "틀린 글", 0, "2026-12-18T19:45:00.000Z", new Date("2026-12-31T15:00:00.000Z"), "2026-12-31T14:59:59.999Z", "2026-03-08T07:00:00Z", "1999-01-01T00:00:00Z", 1798000000000];
+for (let ms = Date.UTC(2025, 11, 30); ms < Date.UTC(2027, 0, 3); ms += 7 * 3600000 + 13 * 60000) searchInstants.push(new Date(ms));
+for (const value of searchInstants) {
+  same([searchTimeText(value), searchTimeText(value, "Asia/Seoul")], [oldSearchTimeText(value), oldSearchTimeText(value)], `검색 표 시각 ${iso(value)}`);
+}
+const searchColumns = [{ name: "created_at", type: "TEXT", comment: "만든 시각(한국)" }, { name: "title", type: "TEXT", comment: "제목" }];
+same([searchTimeColumns(searchColumns) === searchColumns, searchTimeColumns(searchColumns, "Asia/Seoul") === searchColumns], [true, true], "검색 표 칸 설명(서울은 그대로)");
+
+// 기간의 끝(T7: 하루 정리·감사 로그): 「그날 0시 + 24시간 - 1ms」로 세던 것을 「그날의 마지막 순간」으로 — 서울은 같은 순간이다.
+for (let day = "2025-12-28"; day < "2027-01-05"; day = st.addDays(day, 1)) {
+  const old = new Date(wallDateTime(day, "00:00").getTime() + 86400000 - 1);
+  same([iso(wallRangeEdge(day, "end")), iso(wallRangeEdge(day, "end", { timeZone: "Asia/Seoul" })), iso(st.endOfDayUtc(day))], [iso(old), iso(old), iso(old)], `기간 끝 ${day}`);
 }
 
 // 제출일 검색은 Intl이 적는 글에 기대고 그 글은 Node의 ICU 판마다 다르다 — 얼린 값 대신 서울을 상수로 쓰던 옛 식을 돌려 견준다.

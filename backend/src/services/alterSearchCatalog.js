@@ -31,7 +31,8 @@ import {
   evalColumnsFromItems,
   pickEvalColumnValues,
 } from "./alterSearchPeek.js";
-import { SEARCH_TABLE_ROW_CAP, searchTimeText } from "./alterSearchSql.js";
+import { SEARCH_TABLE_ROW_CAP, searchTimeColumns, searchTimeText } from "./alterSearchSql.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { withAccountGrade } from "./alterSearchAccountGrade.js";
 import { archiveTeacherAccess, managerCanUseArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
 import {
@@ -679,7 +680,7 @@ const loadForms = async ({
   });
 };
 
-const mapFormRows = (forms, boards) => {
+const mapFormRows = (forms, boards, zone) => {
   const boardName = new Map(boards.map((b) => [idStr(b._id), b.name || ""]));
   return capRows(forms).map((f) => ({
     id: idStr(f._id),
@@ -687,12 +688,12 @@ const mapFormRows = (forms, boards) => {
     board_name: boardName.get(idStr(f.board)) || "",
     title: f.title || "",
     description: clip(f.description || "", 200), // 「설명에 … 든 양식」·「최신순」을 표에서 답하게(#1873)
-    created_at: searchTimeText(f.createdAt),
+    created_at: searchTimeText(f.createdAt, zone),
     question_count: countFormQuestions(f), // 안내 글은 질문이 아니다(#1242)
     is_draft: f.isDraft ? 1 : 0,
     quiz_mode: f.settings?.quizMode ? 1 : 0,
     assessment_mode: f.settings?.assessmentMode ? 1 : 0,
-    close_at: searchTimeText(f.settings?.closeAt),
+    close_at: searchTimeText(f.settings?.closeAt, zone),
   }));
 };
 
@@ -702,7 +703,7 @@ const loadFormRows = async ({
   boards,
   viewers,
   forms,
-  mongoFilter,
+  mongoFilter, zone,
 }) => {
   if (!forms.length) return [];
   const boardById = new Map(boards.map((b) => [idStr(b._id), b]));
@@ -758,14 +759,14 @@ const loadFormRows = async ({
         respondent_id: idStr(row._respondent),
         respondent_login: row._respondentId || "",
         respondent_name: row._respondentName || "",
-        submitted_at: searchTimeText(row._submittedAt),
+        submitted_at: searchTimeText(row._submittedAt, zone),
         answers_json: cellText(values),
       },
     ];
   });
 };
 
-export const mapOneFormSearchRow = (form, row, fieldColumns) => {
+export const mapOneFormSearchRow = (form, row, fieldColumns, zone) => {
   const data = row?.data && typeof row.data === "object" ? row.data : {};
   const { values, residual } = pickFormColumnValues(data, fieldColumns);
   const flat = {};
@@ -779,7 +780,7 @@ export const mapOneFormSearchRow = (form, row, fieldColumns) => {
     respondent_id: idStr(row._respondent),
     respondent_login: row._respondentId || "",
     respondent_name: row._respondentName || "",
-    submitted_at: searchTimeText(row._submittedAt),
+    submitted_at: searchTimeText(row._submittedAt, zone),
     ...flat,
     answers_json: cellText(residual),
   };
@@ -792,7 +793,7 @@ const loadOneFormTable = async ({
   board,
   form,
   fieldColumns,
-  mongoFilter,
+  mongoFilter, zone,
 }) => {
   if (!form || !board) return [];
   const allRows = canViewAllRows(form, board, user, viewer);
@@ -807,7 +808,7 @@ const loadOneFormTable = async ({
     .select("_respondent _respondentId _respondentName _submittedAt data form")
     .limit(SEARCH_TABLE_ROW_CAP)
     .lean();
-  return capRows(rows).map((row) => mapOneFormSearchRow(form, row, fieldColumns));
+  return capRows(rows).map((row) => mapOneFormSearchRow(form, row, fieldColumns, zone));
 };
 
 const countOneFormTable = async ({
@@ -875,7 +876,9 @@ export const buildSearchCatalog = async ({
   seasonId,
   grade = "",
   omitSubmissionTables = false,
+  timeZone,
 }) => {
+  const zone = timeZone || (await loadSchoolTimeZone(academyId)); // 표의 시각 칸은 학교 시각으로 적는다(부르는 쪽이 주지 않으면 한 번 읽는다)
   const seasonIds = await resolveSeasonIds({
     academyId,
     school,
@@ -1086,7 +1089,7 @@ export const buildSearchCatalog = async ({
             board,
             form,
             fieldColumns,
-            school,
+            school, zone,
           ...loadCtx(ctx),
           }),
         (ctx) =>
@@ -1104,7 +1107,7 @@ export const buildSearchCatalog = async ({
   });
 
   specs.push(
-    spec(FORMS_TABLE.name, FORMS_TABLE.description, FORMS_TABLE.columns,
+    spec(FORMS_TABLE.name, FORMS_TABLE.description, searchTimeColumns(FORMS_TABLE.columns, zone),
       async (ctx) => {
         const forms = await loadForms({
           academyId,
@@ -1113,7 +1116,7 @@ export const buildSearchCatalog = async ({
           viewers,
           ...loadCtx(ctx),
         });
-        return mapFormRows(forms, boards);
+        return mapFormRows(forms, boards, zone);
       }
     ),
     ...academyTableSpecs(spec, { academyId, user, school }), // 관리자 양식·학원의 학교 표(#1242 #1220)
@@ -1133,7 +1136,7 @@ export const buildSearchCatalog = async ({
           user,
           boards,
           viewers,
-          forms,
+          forms, zone,
           ...loadCtx(ctx),
         });
       }
@@ -1154,7 +1157,7 @@ export const buildSearchCatalog = async ({
       POSTS_TABLE.name,
       POSTS_TABLE.description,
       POSTS_TABLE.columns,
-      (ctx) => loadPosts({ academyId, boards: listed, user, judge, ...loadCtx(ctx) })
+      (ctx) => loadPosts({ academyId, boards: listed, user, judge, zone, ...loadCtx(ctx) })
     )
   );
 

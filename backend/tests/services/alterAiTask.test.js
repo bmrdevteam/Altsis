@@ -114,6 +114,15 @@ describe("readAiTaskAnswer", () => {
     expect(bad.error).toBeTruthy();
   });
 
+  test("activity open/close wall times are read in the school time zone (Seoul when none is given)", async () => {
+    const json = '[Altsis #K7Q2M]\n```json\n{"title":"설문","fields":[{"label":"이름","type":"text"}],"settings":{"openAt":"2026-12-28T09:00","closeAt":"2026-12-30T18:00"}}\n```';
+    const attach = async (args) => ({ draft: args.draft, confirmation: { id: "c1" } });
+    const seoul = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "설문" }, text: json }, { attach });
+    expect([seoul.result.draft.settings.openAt, seoul.result.draft.settings.closeAt]).toEqual(["2026-12-28T00:00:00.000Z", "2026-12-30T09:00:00.000Z"]);
+    const ny = await readAiTaskAnswer({ ...base, task: { kind: "activity", title: "설문" }, text: json, timeZone: "America/New_York" }, { attach });
+    expect([ny.result.draft.settings.openAt, ny.result.draft.settings.closeAt]).toEqual(["2026-12-28T14:00:00.000Z", "2026-12-30T23:00:00.000Z"]);
+  });
+
   test("activity source keeps only fields an outside AI can read", () => {
     const text = activitySourceText({ title: "t", fields: [{ _id: "x", label: "q", type: "radio", options: ["a"], correctAnswer: "a", hidden: true }], settings: { quizMode: true } });
     expect(JSON.parse(text)).toEqual({ title: "t", description: "", fields: [{ label: "q", type: "radio", options: ["a"], correctAnswer: "a" }], settings: { quizMode: true } });

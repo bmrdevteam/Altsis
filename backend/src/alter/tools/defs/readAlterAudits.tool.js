@@ -11,8 +11,8 @@ import { z } from "zod";
 import { viewAlterAudits } from "../../../services/alterAudit.js";
 import { viewAlterConfirmations } from "../../../services/alterConfirmations.js";
 import { confirmationSummary, shortStamp } from "../lib/confirmationLines.js";
-import { wallDateTime, wallParts } from "../lib/wallTime.js";
-import { dayKey } from "../../core/time.js";
+import { wallDateTime, wallParts, wallRangeEdge } from "../lib/wallTime.js";
+import { addDays, dayKey } from "../../core/time.js";
 import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 
@@ -48,7 +48,8 @@ export const auditRange = ({ day, days = 1 } = {}, now = new Date(), at = undefi
   const [y, m, d] = start.split("-").map(Number);
   const key = m >= 1 && m <= 12 && d >= 1 && d <= 31 ? dayKey(Date.UTC(y, m - 1, d), "UTC") : "";
   const from = (key && wallDateTime(key, "00:00", at)) || new Date(NaN);
-  const to = new Date(from.getTime() + Math.min(Math.max(Number(days) || 1, 1), 31) * 86400000 - 1);
+  // 끝은 마지막 날의 마지막 순간이다(24시간을 더하면 서머타임이 바뀌는 날에 한 시간 어긋난다. 서울은 같다).
+  const to = (key && wallRangeEdge(addDays(key, Math.min(Math.max(Number(days) || 1, 1), 31) - 1), "end", at)) || new Date(NaN);
   return { from, to, label: days > 1 ? `${start}부터 ${days}일` : start };
 };
 

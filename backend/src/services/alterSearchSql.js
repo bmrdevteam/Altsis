@@ -9,18 +9,26 @@ import { createRequire } from "module";
 import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import { Worker } from "worker_threads";
+import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
 
 export const SEARCH_RESULT_CAP = 10000;
 export const SEARCH_STORE_CAP = 10000;
 export const SEARCH_TABLE_ROW_CAP = 10000;
-const SEOUL_PARTS = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-/** 표의 시각 칸: 한국 시각 「2026-12-19 04:45」. 글자로 정렬해도 시간 순이다(String(Date)는 요일부터라 「최신순」이 틀렸다, #1873). */
-export const searchTimeText = (value) => {
+const two = (n) => String(n).padStart(2, "0");
+/**
+ * 표의 시각 칸: 학교 시각 「2026-12-19 04:45」(시간대를 저장하지 않은 학원은 서울 — 글자가 전과 같다).
+ * 글자로 정렬해도 시간 순이다(String(Date)는 요일부터라 「최신순」이 틀렸다, #1873).
+ */
+export const searchTimeText = (value, zone = DEFAULT_TIME_ZONE) => {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return value ? String(value) : "";
-  const p = Object.fromEntries(SEOUL_PARTS.formatToParts(date).map((one) => [one.type, one.value]));
-  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+  const p = zonedParts(date, zone);
+  return `${p.year}-${two(p.month)}-${two(p.day)} ${two(p.hour)}:${two(p.minute)}`;
 };
+const KOREA_TIME_COLUMN = "시각(한국)";
+/** 칸 설명의 「시각(한국)」을 그 학교 시간대로 적은 판. 서울은 받은 칸 그대로다(모델에 가는 글자가 전과 같다). */
+export const searchTimeColumns = (columns, zone = DEFAULT_TIME_ZONE) =>
+  zone === DEFAULT_TIME_ZONE ? columns : columns.map((col) => (String(col.comment || "").includes(KOREA_TIME_COLUMN) ? { ...col, comment: col.comment.replace(KOREA_TIME_COLUMN, `시각(학교 시간 ${zone})`) } : col));
 /** 표 올리기와 SELECT 실행을 합친 시간 한도. 넘기면 실행 스레드를 끊는다. */
 export const SEARCH_SQL_TIMEOUT_MS = 10000;
 export const SEARCH_SQL_TIMEOUT_MESSAGE =

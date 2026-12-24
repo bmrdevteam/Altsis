@@ -38,7 +38,7 @@ export const loadBoards = async ({ boards, mongoFilter }) => {
  * @param {(board: Object) => Promise<{ role: string|null }>} args.judge 보드 판정(services/boardAccess.js). 글 열람 대상은
  *   보드의 학기 역할로 본다(지난 학기 보드의 「학생」 대상 글을 지금 역할로 보지 않는다).
  */
-export const loadPosts = async ({ academyId, boards, user, judge, mongoFilter }) => {
+export const loadPosts = async ({ academyId, boards, user, judge, mongoFilter, zone }) => {
   if (!boards.length) return [];
   const posts = await Post(academyId)
     .find(
@@ -66,7 +66,7 @@ export const loadPosts = async ({ academyId, boards, user, judge, mongoFilter })
     title: p.title || "",
     author_name: p.authorName || "",
     content: clip(p.content || "", CLIP),
-    created_at: searchTimeText(p.createdAt),
+    created_at: searchTimeText(p.createdAt, zone),
     is_pinned: p.isPinned ? 1 : 0,
     post_type: p.postType || "general",
   }));

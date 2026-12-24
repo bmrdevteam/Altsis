@@ -24,7 +24,7 @@ import { particle } from "../../core/particle.js";
 import { studentOf } from "../lib/sharedAppointment.js";
 import { listPersonalCalendarEvents } from "../lib/personalCalendar.js";
 import { listSchoolCalendarEvents } from "../lib/schoolCalendar.js";
-import { DATE_RE, seoulDateTime, seoulParts, seoulStamp, zoneOpt } from "../lib/wallTime.js";
+import { DATE_RE, seoulDateTime, seoulParts, seoulStamp, wallRangeEdge, zoneOpt } from "../lib/wallTime.js";
 import { addDays, agendaByDay, byDayLines, dayLabel, eventSpan, spanLabel, weekLeadNote } from "../lib/dayAgenda.js";
 import { dayLinks, dueSoon, EXAM_RE, examClasses, freeDues, isExamEvent, needsCare, nextSchoolDayLine, urgentClosing } from "../lib/dayLinks.js";
 import { busiestDay, dayLoads, findClashes, freeBlocks, freeLine } from "../lib/dayModel.js";
@@ -61,7 +61,6 @@ export const DAY_SECTIONS = Object.freeze([
   "plan", // 조언 질문: 코드가 고른 2~3개 차례(dayPlan)
 ]);
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const AHEAD_DAYS = 7;
 const AHEAD_LIMIT = 6;
 const CLASS_SOURCES = new Set(["enrollment", "syllabus"]);
@@ -147,7 +146,7 @@ const getMyDay = defineTool({
     const to = addDays(from, days - 1);
     const until = addDays(to, AHEAD_DAYS);
     const rangeStart = seoulDateTime(from, "00:00", ctx);
-    const rangeEnd = new Date(seoulDateTime(until, "00:00", ctx).getTime() + DAY_MS - 1);
+    const rangeEnd = wallRangeEdge(until, "end", ctx); // 그날의 마지막 순간(서머타임으로 23·25시간인 날도 맞다)
     const seasonId = String(ctx.seasonId || ctx.season?._id || "");
     const loadPersonal = ctx.listPersonalEvents || listPersonalCalendarEvents;
     const loadSchool = ctx.listSchoolEvents || listSchoolCalendarEvents;
@@ -217,8 +216,8 @@ const getMyDay = defineTool({
       const [extras, workday] = await Promise.all([
         loadDayExtras(ctx, {
           rangeStart,
-          rangeEnd: new Date(seoulDateTime(to, "00:00", ctx).getTime() + DAY_MS - 1),
-          closingEnd: new Date(seoulDateTime(addDays(to, 1), "00:00", ctx).getTime() + DAY_MS - 1),
+          rangeEnd: wallRangeEdge(to, "end", ctx),
+          closingEnd: wallRangeEdge(addDays(to, 1), "end", ctx),
           now,
           inbox: isToday && days === 1,
         }),

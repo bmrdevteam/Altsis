@@ -28,6 +28,7 @@ import {
 } from "./alterSearchPushdown.js";
 import { formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
 import { SEARCH_STORE_CAP, assertSelectOnly, extractReferencedTables } from "./alterSearchSql.js";
+import { schoolTimeZone } from "../utils/schoolTime.js";
 import { hiddenFilterNote, missedFormsNote, pickSearchSpecs, unreadTablesNote } from "./alterSearchPick.js";
 import { count, stated } from "../alter/core/counts.js";
 import {
@@ -341,7 +342,7 @@ export const runSearch = async (
     seasonScope,
     seasonId,
     grade,
-    omitSubmissionTables: omitSubmissionTables === true,
+    omitSubmissionTables: omitSubmissionTables === true, timeZone: schoolTimeZone({ academy }),
   });
   const searchSchema = await deps.peekSearchSchema({
     academyId,
