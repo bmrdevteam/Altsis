@@ -193,6 +193,8 @@ const academySchema = mongoose.Schema(
     i18nEnabled: { type: Boolean, default: false },
     /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
     defaultLocale: { type: String, enum: ["ko", "en"], default: "ko" },
+    /** 학교 시간대(IANA 이름). 기본값이 없다 — 저장하지 않은 학원은 서버가 서울로 풀고 화면은 브라우저 시각이다 (utils/schoolTime.js) */
+    timezone: { type: String },
     emailNotifyEnabled: { type: Boolean, default: false },
     emailSmtp: {
       type: emailSmtpSchema,
