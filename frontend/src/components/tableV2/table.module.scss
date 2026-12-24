@@ -20,11 +20,13 @@
   background-color: transparent;
 }
 
+/* 칸 너비 합이 화면보다 넓으면 옆으로 넘긴다. 넘칠 때만 얇은 가로 스크롤바가 보인다 —
+ * 숨겨 두면 마지막 칸이 잘린 것처럼 보이고 넘길 수 있는지 알 수 없다(#2725). 넘치지 않는 표는 모양이 같다. */
 .table_container {
   width: 100%;
-  overflow-x: overlay;
-  -ms-overflow-style: none;
-  scrollbar-width:none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 .table {
   border: var(--border-default);
@@ -39,6 +41,10 @@
   th {
     min-width: 48px;
     padding: 12px;
+    /* 전역 word-break: break-word는 칸이 좁아지면 아이디·영문·숫자를 낱말 가운데서 끊는다(「teacher0 / 1」, #2725).
+     * 칸에서는 낱말을 지키고, 칸보다 긴 한 낱말만 넘치지 않게 끊는다. 한글 줄 바꿈은 그대로다. */
+    word-break: normal;
+    overflow-wrap: break-word;
 
     &.checkbox {
       min-width: 20px;
