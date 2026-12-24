@@ -4,7 +4,7 @@ import AskCard from "./AskCard";
 import { askAnswerShown, askCardOf, askFactsText, askOptionDesc, askOptionName, askQuestionText } from "./askCard";
 import words from "./serverWords.json";
 import { sayText } from "./say";
-import { stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
+import { messageStepView, stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
 
 /**
  * 확인 카드 밖의 서버 글(읽기 도구의 결과 한 줄 — 서버 core/sayingReads.js·core/sayLine.js)을 화면 언어로 그린다.
@@ -108,5 +108,29 @@ describe("도구(코드)가 만든 질문 카드", () => {
     const own = askCardOf({ question: "어느 반인가요?", options: [{ label: "1반", description: "담임 반" }, { label: "2반", i18n: { label: { key: "read.ask.none" } } }] })!;
     expect(askQuestionText(own)).toBe("어느 반인가요?");
     expect(own.options.map((option) => [askOptionName(own, option), askOptionDesc(option)])).toEqual([["1반", "담임 반"], ["2반", ""]]);
+  });
+});
+
+describe("생각 과정의 단계 줄(think.*)", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("ko");
+  });
+  const waiting = { key: "think.waiting", params: { labelSay: { key: "think.label.docReview", params: {} }, seconds: 8 } };
+
+  test("한국어 화면은 받은 줄 그대로, 영어 화면은 종류의 글로(이름표도 그 언어로 끼운다)", async () => {
+    const text = "문서 점검 중 (대기 중… 8초)";
+    expect(stepLineText(text, messageStepView({ i18n: waiting }))).toBe(text);
+    expect(sayText(waiting)).toBe(text);
+    await i18n.changeLanguage("en");
+    expect(stepLineText(text, messageStepView({ i18n: waiting }))).toBe("Reviewing the document (waiting… 8s)");
+    expect(sayText({ key: "think.photos", params: { n: 1 } })).toBe("Looking at 1 attached photo...");
+    // 도구 id가 값으로 오면 그 언어의 도구 이름을 끼운다
+    const redo = sayText({ key: "think.redo", params: { tool: "write_document" } });
+    expect(redo).toMatch(/^Redoing: .+…$/);
+    expect(HANGUL.test(redo)).toBe(false);
+    // 다시 연 대화: 줄 옆에 저장된 종류로 같은 글을 그린다. 종류가 없는 옛 줄은 원문을 접어 둔다.
+    const stored = storedStepViews([{ text, i18n: waiting }]);
+    expect(stepLineText(text, stored?.[0].view)).toBe("Reviewing the document (waiting… 8s)");
+    expect(stepLineParts("국어 평가 초안 작성 중 (대기 중… 8초)", null).original).toBe("국어 평가 초안 작성 중 (대기 중… 8초)");
   });
 });

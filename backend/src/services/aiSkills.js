@@ -638,7 +638,7 @@ export const executeSyllabusDraftSkill = async ({
     emit("step", {
       message:
         fieldChunks.length > 1
-          ? `AI가 초안을 작성하고 있습니다... (${i + 1}/${fieldChunks.length})`
+          ? say("think.draftChunks", { done: i + 1, total: fieldChunks.length }).text
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
@@ -664,7 +664,7 @@ export const executeSyllabusDraftSkill = async ({
     } catch (chunkErr) {
       if (i === 0) throw chunkErr;
       emit("step", {
-        message: `일부 항목(${i + 1}/${fieldChunks.length}) 작성을 건너뛰었습니다.`,
+        message: say("think.fieldsSkipped", { done: i + 1, total: fieldChunks.length }).text,
       });
       draftChunks.push({
         summary: "",
@@ -686,7 +686,7 @@ export const executeSyllabusDraftSkill = async ({
       refillChunks.push(emptyFields.slice(i, i + chunkSize));
     }
     emit("step", {
-      message: `비어 있는 ${emptyAfterFirst.length}개 항목을 보완하는 중...`,
+      message: say("think.fillingEmpty", { n: emptyAfterFirst.length }).text,
     });
     const filledAsCurrent = {};
     for (const item of merged.items) {
@@ -727,7 +727,7 @@ export const executeSyllabusDraftSkill = async ({
           }`
         );
         emit("step", {
-          message: `일부 빈 항목(${i + 1}/${refillChunks.length}) 보완을 건너뛰었습니다.`,
+          message: say("think.emptySkipped", { done: i + 1, total: refillChunks.length }).text,
         });
       }
     }
@@ -1178,7 +1178,7 @@ export const generateDraftChunk = async ({ generate, messages, parseOpts, chunkL
   logger.warn(
     `draft chunk unreadable (${chunkLabel}): ${maskSensitiveText(String(first.text || "").slice(0, 200)).text.replace(/\s+/g, " ")}`
   );
-  emit("step", { message: `${chunkLabel} 응답 형식이 어긋나 한 번 다시 씁니다.` });
+  say("think.chunkRetry", { n: Number.parseInt(chunkLabel, 10) || 0 }); emit("step", { message: `${chunkLabel} 응답 형식이 어긋나 한 번 다시 씁니다.` }); // 줄이 틀과 같은 글자면 종류가 붙는다
   const second = await generate(
     [
       ...messages,
@@ -1367,6 +1367,7 @@ export const executeEvaluationDraftSkill = async ({
     namedNote = same
       ? ""
       : `요청에 적은 ${names} 학생만 대상으로 했습니다${picked ? `(패널에서 고른 ${picked}명 대신)` : ""}.`;
+    if (namedNote) say(picked ? "think.namedOnlyPicked" : "think.namedOnly", { names, ...(picked ? { picked } : {}) }); // 줄이 틀과 같은 글자면 종류가 붙는다
     if (namedNote) emit("step", { message: namedNote });
   } else if (studentIdFilter && studentIdFilter.size > 0) {
     workRows = workRows.filter((r) => studentIdFilter.has(r.studentId));
@@ -1586,7 +1587,7 @@ ${
   let doneStudents = 0;
 
   emit("step", {
-    message: `AI가 평가 초안을 작성하고 있습니다... (학생 ${workRows.length}명, ${chunks.length}묶음 동시 처리)`,
+    message: say("think.evalDrafting", { n: workRows.length, chunks: chunks.length }).text,
   });
 
   const runChunk = async (idx) => {
@@ -1610,7 +1611,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
           systemInstruction,
           messages,
           onEvent: emit,
-          progressLabel: `평가 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})`,
+          progressLabel: suffix ? `평가 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})` : say("think.label.evalChunk", { done: idx + 1, total: chunks.length }).text,
         }),
       messages: [{ role: "user", content: prompt }],
       parseOpts: { validIds, validLabels },
@@ -1637,7 +1638,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
           });
         } else {
           emit("step", {
-            message: `${idx + 1}묶음 응답을 해석하지 못해 건너뜁니다.`,
+            message: say("think.chunkUnreadable", { n: idx + 1 }).text,
           });
         }
       } catch (err) {
@@ -1649,7 +1650,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
         if (!err.code) err.code = mapProviderError(err);
         chunkErrors.push(err);
         emit("step", {
-          message: `${idx + 1}묶음 생성에 실패해 건너뜁니다.`,
+          message: say("think.chunkFailed", { n: idx + 1 }).text,
         });
       }
     }
@@ -2087,7 +2088,7 @@ export const executeArchiveDraftSkill = async ({
 
   if (writeMode === "sameText") {
     emit("step", {
-      message: `AI가 공통 기록 문구를 작성하고 있습니다... (적용 ${workRows.length}명)`,
+      message: say("think.commonRecord", { n: workRows.length }).text,
     });
     const sampleNotes = workRows
       .slice(0, 5)
@@ -2221,7 +2222,7 @@ ${userHint || "학생별 특성을 반영한 기록 초안을 작성해 주세�
 - 설명·마크다운·JSON 없이 데이터 줄만 출력하고 마지막 줄에 END 를 출력하세요.`;
 
     emit("step", {
-      message: `AI가 기록 초안을 작성하고 있습니다... (학생 ${workRows.length}명, ${chunks.length}묶음)`,
+      message: say("think.recordDrafting", { n: workRows.length, chunks: chunks.length }).text,
     });
 
     const aiParsedRows = [];
@@ -2271,7 +2272,7 @@ ${studentBlocks}
             systemInstruction: `You are Alter, a school archive drafting assistant. Synthesize selected reference archive fields into NEW per-student drafts. Never copy reference sentences verbatim. Output studentId${EVAL_DRAFT_SEP}label${EVAL_DRAFT_SEP}draft lines then END.`,
             messages,
             onEvent: emit,
-            progressLabel: `기록 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})`,
+            progressLabel: suffix ? `기록 초안 작성 중 (${idx + 1}/${chunks.length}묶음${suffix})` : say("think.label.recordChunk", { done: idx + 1, total: chunks.length }).text,
           }),
         messages: [{ role: "user", content: prompt }],
         parseOpts: { validIds, validLabels },
@@ -2301,7 +2302,7 @@ ${studentBlocks}
           if (!err.code) err.code = mapProviderError(err);
           chunkErrors.push(err);
           emit("step", {
-            message: `${idx + 1}묶음 생성에 실패해 건너뜁니다.`,
+            message: say("think.chunkFailed", { n: idx + 1 }).text,
           });
         }
       }
@@ -5356,7 +5357,7 @@ ${outputFormat}`;
       systemInstruction: `You are Alter, a school assessment grading assistant. Output only <<<JSON>>> / <<<END>>> with valid grading draft JSON. Use only provided rubric level ids. Do not finalize.`,
       messages: [{ role: "user", content: prompt }],
       onEvent: emit,
-      progressLabel: `채점 초안 작성 중 (${index + 1}/${workRows.length})`,
+      progressLabel: say("think.label.grade", { done: index + 1, total: workRows.length }).text,
     });
     const parsed = parseAssessmentGradeResponse(generated.text || "");
     if (!parsed) {
@@ -5378,7 +5379,7 @@ ${outputFormat}`;
     message:
       workRows.length === 1
         ? "AI가 채점 초안을 작성하고 있습니다..."
-        : `AI가 채점 초안을 작성하고 있습니다... (${workRows.length}명)`,
+        : say("think.gradeDrafting", { n: workRows.length }).text,
   });
 
   try {
@@ -5403,7 +5404,7 @@ ${outputFormat}`;
           if (!err.code) err.code = mapProviderError(err);
           results[idx] = { ok: false, error: err, row: workRows[idx] };
           emit("step", {
-            message: `${idx + 1}번째 응답 채점에 실패해 건너뜁니다.`,
+            message: say("think.gradeFailed", { n: idx + 1 }).text,
           });
         }
         if (results[idx]?.ok) {
