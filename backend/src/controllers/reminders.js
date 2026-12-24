@@ -24,6 +24,7 @@ import {
 } from "../services/personalReminders.js";
 import { getUpcomingRecurringInstances } from "../services/upcomingRecurrence.js";
 import { fail } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
 
 
 /**
@@ -166,12 +167,13 @@ export const findUpcoming = async (req, res) => {
       })
       .lean();
 
+    const zone = recurringEvents.length > 0 ? await requestTimeZone(req) : undefined;
     for (const event of recurringEvents) {
       const minutesBefore = event.reminder.useDefault
         ? defaultMinutes
         : event.reminder.minutesBefore || defaultMinutes;
 
-      const instances = getUpcomingRecurringInstances(event, now, searchEnd);
+      const instances = getUpcomingRecurringInstances(event, now, searchEnd, { zone });
       for (const instance of instances) {
         const reminderTime = new Date(
           instance.start.getTime() - minutesBefore * 60 * 1000

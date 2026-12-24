@@ -164,6 +164,29 @@ export const wallPartsToUtc = ({ year, month, day, hour = 0, minute = 0, second 
   return new Date(transitionBetween(Math.min(...candidates), Math.max(...candidates), zone));
 };
 
+/**
+ * 그 순간의 학교 벽시계를 UTC 칸에 담은 Date(셈 전용 — 저장하거나 내보내지 않는다).
+ * 「매주 같은 시각」처럼 벽시계 위에서 날·달을 더할 때 `getUTC*`·`setUTC*`로 셈하고 `fromWallClock`으로 되돌린다.
+ * @param {Date|string|number} date
+ * @param {string} [zone]
+ * @returns {Date}
+ */
+export const wallClock = (date, zone = DEFAULT_TIME_ZONE) => {
+  const ms = toDate(date).getTime();
+  return new Date(ms + offsetMs(ms, zone));
+};
+
+/**
+ * `wallClock`의 반대: UTC 칸에 담은 벽시계를 그 시간대의 순간으로(없는 시각은 다음 유효 시각, 겹치는 시각은 앞쪽).
+ * @param {Date} wall
+ * @param {string} [zone]
+ * @returns {Date}
+ */
+export const fromWallClock = (wall, zone = DEFAULT_TIME_ZONE) => {
+  const parts = { year: wall.getUTCFullYear(), month: wall.getUTCMonth() + 1, day: wall.getUTCDate(), hour: wall.getUTCHours(), minute: wall.getUTCMinutes(), second: wall.getUTCSeconds() };
+  return new Date(wallPartsToUtc(parts, zone).getTime() + wall.getUTCMilliseconds());
+};
+
 const parseDateKey = (dateKey) => {
   const match = DATE_KEY_RE.exec(typeof dateKey === "string" ? dateKey.trim() : "");
   if (!match) return null;

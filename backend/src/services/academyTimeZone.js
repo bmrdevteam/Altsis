@@ -23,3 +23,21 @@ export const loadSchoolTimeZone = async (academyId, deps = {}) => {
     return DEFAULT_TIME_ZONE;
   }
 };
+
+const perRequest = new WeakMap();
+
+/**
+ * 이 요청을 보낸 사람의 학원 시간대. 같은 요청에서 여러 번 불러도 학원을 한 번만 읽는다.
+ * 셈하는 순수 함수는 `zone`을 인자로 받고, 컨트롤러가 여기에서 한 번 풀어 넘긴다.
+ * @param {{ user?: { academyId?: string } }} req
+ * @param {Parameters<typeof loadSchoolTimeZone>[1]} [deps] 시험용
+ * @returns {Promise<string>}
+ */
+export const requestTimeZone = (req, deps) => {
+  let pending = perRequest.get(req);
+  if (!pending) {
+    pending = loadSchoolTimeZone(req?.user?.academyId, deps);
+    perRequest.set(req, pending);
+  }
+  return pending;
+};
