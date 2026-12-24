@@ -17,7 +17,7 @@ import { conn } from "../_database/mongodb/index.js";
 import { logger } from "../log/logger.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
-import { academyTimeZone } from "./academyTimeZone.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 
 const NOTIFICATIONS_KEY = "scheduler:notifications";
 const REMINDERS_KEY = "scheduler:reminders";
@@ -129,7 +129,7 @@ export async function registerEventNotification(academyId, event, { zone } = {})
       );
     } else {
       // 반복: 다음 인스턴스만 등록
-      const eventZone = zone ?? (await academyTimeZone(academyId));
+      const eventZone = zone ?? (await loadSchoolTimeZone(academyId));
       const nextInstance = getNextRecurringInstance(event, now, eventZone);
       if (!nextInstance) return;
 
@@ -207,7 +207,7 @@ export async function registerEventReminder(academyId, event, defaultMinutes = 1
       );
     } else {
       // 반복: 다음 인스턴스의 리마인더 시각 계산
-      const eventZone = zone ?? (await academyTimeZone(academyId));
+      const eventZone = zone ?? (await loadSchoolTimeZone(academyId));
       const nextInstance = getNextRecurringInstance(event, now, eventZone);
       if (!nextInstance) return;
 

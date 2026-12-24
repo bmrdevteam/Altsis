@@ -58,7 +58,7 @@ export const copyAlterAttachmentToForm = async (input, deps) => {
 
 /** 실제 저장소·DB로 복사한다. S3·모델은 쓸 때 읽는다(시험에서 환경 없이 이 파일을 읽을 수 있게). */
 export const copyAlterAttachmentToFormLive = async (input) => {
-  const [{ fileBucket, fileS3 }, { AlterMessage }, { AlterConversation }, { assertAndIncrementStorage }, { academyTimeZone }] = await Promise.all([
+  const [{ fileBucket, fileS3 }, { AlterMessage }, { AlterConversation }, { assertAndIncrementStorage }, { loadSchoolTimeZone }] = await Promise.all([
     import("../_s3/fileBucket.js"),
     import("../models/AlterMessage.js"),
     import("../models/AlterConversation.js"),
@@ -67,7 +67,7 @@ export const copyAlterAttachmentToFormLive = async (input) => {
   ]);
   const { academyId } = input;
   return copyAlterAttachmentToForm(input, {
-    zone: await academyTimeZone(academyId),
+    zone: await loadSchoolTimeZone(academyId),
     findOwnerOf: async (key) => {
       const message = await AlterMessage(academyId)
         .findOne({ role: "user", "attachments.key": key })
