@@ -7,7 +7,7 @@
  * pin은 지금 목록이라 카드 뒤 다른 사람이 링크를 바꿨으면 저장하지 않는다.
  */
 
-import { sayDone, sayJoin } from "../../core/say.js";
+import { saidField, sayAs, sayDone, sayJoin } from "../../core/say.js";
 import { schoolTabPath } from "../lib/screenPaths.js";
 import { createHash } from "crypto";
 import { z } from "zod";
@@ -104,7 +104,7 @@ const plan = async (ctx, data) => {
     if (links.length >= MAX_LINKS) return { error: `링크는 ${MAX_LINKS}개까지입니다. 하나를 지운 뒤 더해 달라고 하세요.` };
     const at = Math.min((data.position || links.length + 1) - 1, links.length);
     next.splice(at, 0, { url: url.url, title: data.title });
-    what = `「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더합니다.`;
+    what = sayAs(`「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더합니다.`, "say.summary.linkAdd", { title: data.title, url: url.url.slice(0, 120), at: at + 1 }).text;
     did = sayDone(`「${data.title}」(${url.url}) 링크를 ${at + 1}번째에 더했습니다.`, "say.done.linkAdded", { title: data.title, url: url.url.slice(0, 120), at: at + 1 });
   } else {
     const found = findLink(links, data.link);
@@ -112,7 +112,7 @@ const plan = async (ctx, data) => {
     const row = links[found.index];
     if (data.action === "remove") {
       next.splice(found.index, 1);
-      what = `${found.index + 1}번째 「${row.title}」(${row.url}) 링크를 지웁니다.`;
+      what = sayAs(`${found.index + 1}번째 「${row.title}」(${row.url}) 링크를 지웁니다.`, "say.summary.linkRemove", { at: found.index + 1, title: row.title, url: String(row.url).slice(0, 120) }).text;
       did = sayDone(`「${row.title}」(${row.url}) 링크를 지웠습니다.`, "say.done.linkRemoved", { title: row.title, url: String(row.url).slice(0, 120) });
     } else if (data.action === "move") {
       if (!data.position) return { error: "몇 번째로 옮길지 position(1이 맨 위)을 넣어 다시 부르세요." };
@@ -120,7 +120,7 @@ const plan = async (ctx, data) => {
       if (at === found.index) return { ...base, same: true, summary: `${quoteWith(row.title, "은/는")} 이미 ${at + 1}번째입니다. ${listText(links)}` };
       next.splice(found.index, 1);
       next.splice(at, 0, row);
-      what = `「${row.title}」 링크를 ${found.index + 1}번째에서 ${at + 1}번째로 옮깁니다.`;
+      what = sayAs(`「${row.title}」 링크를 ${found.index + 1}번째에서 ${at + 1}번째로 옮깁니다.`, "say.summary.linkMove", { title: row.title, from: found.index + 1, at: at + 1 }).text;
       did = sayDone(`「${row.title}」 링크를 ${at + 1}번째로 옮겼습니다.`, "say.done.linkMoved", { title: row.title, at: at + 1 });
     } else {
       if (!data.title && !data.url) return { error: "무엇을 고칠지 title(새 이름)이나 url(새 주소)을 넣어 다시 부르세요." };
@@ -129,7 +129,7 @@ const plan = async (ctx, data) => {
       const changed = { url: url.url, title: data.title || row.title };
       if (changed.url === row.url && changed.title === row.title) return { ...base, same: true, summary: `「${row.title}」 링크는 이미 그 이름·주소입니다.` };
       next[found.index] = changed;
-      what = `${found.index + 1}번째 링크를 「${row.title}」(${row.url}) → 「${changed.title}」(${changed.url})로 고칩니다.`;
+      what = sayAs(`${found.index + 1}번째 링크를 「${row.title}」(${row.url}) → 「${changed.title}」(${changed.url})로 고칩니다.`, "say.summary.linkEdit", { at: found.index + 1, was: row.title, wasUrl: String(row.url).slice(0, 120), title: changed.title, url: changed.url.slice(0, 120) }).text;
       did = sayDone(`${found.index + 1}번째 링크를 「${changed.title}」(${changed.url})로 고쳤습니다.`, "say.done.linkEdited", { at: found.index + 1, title: changed.title, url: changed.url.slice(0, 120) });
     }
   }
@@ -142,8 +142,8 @@ const plan = async (ctx, data) => {
     card: {
       fields: [
         { label: "학교", value: String(school.schoolName || "이 학교") },
-        { label: "바뀜", value: what },
-        { label: "바뀐 뒤", value: next.length ? next.map(lineOf).join("\n") : "링크 없음" },
+        saidField({ label: "바뀜", value: what }), // 값의 글자는 그대로이고 다른 언어 화면이 그릴 종류가 곁에 실린다
+        saidField({ label: "바뀐 뒤", value: next.length ? next.map(lineOf).join("\n") : "링크 없음" }),
       ],
       note: "학교 링크는 이 학교 사람 모두의 사이드바에 보입니다. 학교 관리 > 「링크」 탭과 같은 곳에 저장합니다.",
     },

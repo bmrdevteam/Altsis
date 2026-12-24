@@ -14,7 +14,7 @@
  */
 
 import { schoolTabPath } from "../lib/screenPaths.js";
-import { listParam, say, sayDone, sayJoin } from "../../core/say.js";
+import { listParam, saidField, say, sayAs, sayDone, sayField, sayJoin, sayParts, sayValueAs } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -64,6 +64,7 @@ const allowTo = (value) => (value ? "허용으로" : "비허용으로");
 const withParticle = (word, pair) => `${word}${particle(word, pair)}`;
 const namesText = (rows) =>
   rows.length > SHOW_NAMES ? `${rows.slice(0, SHOW_NAMES).map((row) => row.userName).join(", ")} 외 ${rows.length - SHOW_NAMES}명` : rows.map((row) => row.userName).join(", ");
+const namesParam = (rows) => listParam(rows.slice(0, SHOW_NAMES).map((row) => row.userName), rows.length);
 const whoLine = (row) => `${row.userName}(${row.userId}, ${ROLE_LABELS[row.role] || row.role})`;
 
 const cleanPermission = (permission = {}) => ({
@@ -180,19 +181,20 @@ const plan = async (ctx, data) => {
     const byId = new Map(items.map((item) => [idText(item), item]));
     const after = next.map((id) => byId.get(id)?.title).filter(Boolean);
     const verb = data.action === "link" ? { now: "연결합니다", done: "연결했습니다" } : { now: "연결에서 뺍니다", done: "연결에서 뺐습니다" };
+    const titlesParam = listParam(resolved.rows.slice(0, 3).map((item) => item.title), resolved.rows.length);
     return {
       ...base,
       body: { skills: { [data.skill]: { instructions: String(school.aiConfig?.skills?.[data.skill]?.instructions || ""), libraryItemIds: next } } },
       expect: { skill: data.skill, libraryItemIds: next },
       title: "학교 AI 스킬 자료 바꾸기",
-      summary: `${label} 스킬에 ${titles} 항목을 ${verb.now}.`,
-      did: sayDone(`${label} 스킬에 ${titles} 항목을 ${verb.done}.`, data.action === "link" ? "say.done.skillItemsLinked" : "say.done.skillItemsUnlinked", { ...skillWordOf(data.skill, label), titles: listParam(resolved.rows.slice(0, 3).map((item) => item.title), resolved.rows.length) }),
+      summary: sayAs(`${label} 스킬에 ${titles} 항목을 ${verb.now}.`, data.action === "link" ? "say.summary.skillItemsLink" : "say.summary.skillItemsUnlink", { ...skillWordOf(data.skill, label), titles: titlesParam }).text,
+      did: sayDone(`${label} 스킬에 ${titles} 항목을 ${verb.done}.`, data.action === "link" ? "say.done.skillItemsLinked" : "say.done.skillItemsUnlinked", { ...skillWordOf(data.skill, label), titles: titlesParam }),
       card: {
         fields: [
           { label: "학교", value: schoolName },
           { label: "스킬", value: label },
-          { label: "바뀜", value: `${titles} ${verb.now}` },
-          { label: "바뀐 뒤", value: after.length ? after.join(", ") : "연결 항목 없음" },
+          sayField("바뀜", sayValueAs(`${titles} ${verb.now}`, data.action === "link" ? "say.value.skillItemsLink" : "say.value.skillItemsUnlink", { titles: titlesParam })),
+          saidField({ label: "바뀐 뒤", value: after.length ? after.join(", ") : "연결 항목 없음" }),
         ],
         note: say("say.note.skillLibraryLinked", skillWordOf(data.skill, label)).text,
       },
@@ -208,7 +210,7 @@ const plan = async (ctx, data) => {
     if (permission[data.audience] === data.allowed && authority) return { ...base, same: true, summary: `${withParticle(label, "은/는")} 이미 기본 ${allowText(data.allowed)}입니다. ${permissionText(permission)}` };
     next[data.audience] = data.allowed;
     const kept = permission.exceptions.filter((ex) => ex.isAllowed !== data.allowed).length;
-    what = `${label} 역할 기본값을 ${allowText(permission[data.audience])} → ${allowTo(data.allowed)} 바꿉니다.${kept ? ` 반대로 지정한 예외 ${kept}명은 그대로입니다.` : ""}`;
+    what = sayParts(`${label} 역할 기본값을 ${allowText(permission[data.audience])} → ${allowTo(data.allowed)} 바꿉니다.${kept ? ` 반대로 지정한 예외 ${kept}명은 그대로입니다.` : ""}`, [[`say.summary.aiRoleDefault.${data.allowed ? "allowed" : "blocked"}`, { roleSay: `say.word.role.${data.audience}` }], kept && ["say.note.permExceptions", { n: kept }]]);
     did = sayDone(`${label} 역할 기본값을 ${allowTo(data.allowed)} 바꿨습니다.`, `say.done.aiRoleDefault.${data.allowed ? "allowed" : "blocked"}`, { roleSay: `say.word.role.${data.audience}` });
   } else {
     const seasonId = idText(ctx.season?._id || ctx.seasonId);
@@ -228,8 +230,8 @@ const plan = async (ctx, data) => {
         }
       }
       if (!changed.length) return { ...base, same: true, summary: `${withParticle(namesText(skipped), "은/는")} AI 예외에 없습니다. ${permissionText(permission)}` };
-      what = `${namesText(changed)}의 AI 예외를 지웁니다(역할 기본값을 따름).${skipped.length ? ` 예외에 없던 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`;
-      did = sayDone(`${namesText(changed)}의 AI 예외를 지웠습니다.`, "say.done.aiExceptionRemoved", { names: listParam(changed.slice(0, SHOW_NAMES).map((row) => row.userName), changed.length) });
+      what = sayParts(`${namesText(changed)}의 AI 예외를 지웁니다(역할 기본값을 따름).${skipped.length ? ` 예외에 없던 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`, [["say.summary.aiExceptionRemove", { names: namesParam(changed) }], skipped.length && ["say.note.aiExceptionSkipped", { names: namesParam(skipped) }]]);
+      did = sayDone(`${namesText(changed)}의 AI 예외를 지웠습니다.`, "say.done.aiExceptionRemoved", { names: namesParam(changed) });
     } else {
       if (typeof data.allowed !== "boolean") return { error: "set_people에는 allowed(true 허용·false 비허용)를 넣어 다시 부르세요." };
       for (const row of resolved.rows) {
@@ -244,8 +246,8 @@ const plan = async (ctx, data) => {
         changed.push(row);
       }
       if (!changed.length) return { ...base, same: true, summary: `${withParticle(namesText(skipped), "은/는")} 이미 AI 예외 ${allowText(data.allowed)}입니다.` };
-      what = `${withParticle(changed.map(whoLine).join(", "), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정합니다.${skipped.length ? ` 이미 ${allowText(data.allowed)}인 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`;
-      did = sayDone(`${withParticle(namesText(changed), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정했습니다.`, `say.done.aiException.${data.allowed ? "allowed" : "blocked"}`, { names: listParam(changed.slice(0, SHOW_NAMES).map((row) => row.userName), changed.length) });
+      what = sayParts(`${withParticle(changed.map(whoLine).join(", "), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정합니다.${skipped.length ? ` 이미 ${allowText(data.allowed)}인 ${withParticle(namesText(skipped), "은/는")} 그대로.` : ""}`, [[`say.summary.aiException.${data.allowed ? "allowed" : "blocked"}`, { names: namesParam(changed) }], skipped.length && ["say.note.aiExceptionSkipped", { names: namesParam(skipped) }]]);
+      did = sayDone(`${withParticle(namesText(changed), "을/를")} AI 예외 ${allowTo(data.allowed)} 지정했습니다.`, `say.done.aiException.${data.allowed ? "allowed" : "blocked"}`, { names: namesParam(changed) });
     }
   }
   const notes = [];
@@ -263,7 +265,7 @@ const plan = async (ctx, data) => {
     card: {
       fields: [
         { label: "학교", value: schoolName },
-        { label: "바뀜", value: what },
+        saidField({ label: "바뀜", value: what }),
         { label: "바뀐 뒤", value: permissionText(next) },
       ],
       note: sayJoin(notes, " "),
