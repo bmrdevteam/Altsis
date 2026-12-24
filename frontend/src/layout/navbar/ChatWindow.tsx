@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith, formatTimeWith } from "i18n/format";
+import { screenDayKey } from "i18n/schoolTime";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
 import { useCallback, useEffect, useRef, useState, DragEvent, ClipboardEvent } from "react";
 import { Socket } from "socket.io-client";
@@ -597,7 +598,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
 
   const formatMessageTime = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleTimeString(intlLocale(), {
+    return formatTimeWith(date, {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -605,7 +606,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
 
   const formatMessageDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString(intlLocale(), {
+    return formatDateWith(date, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -615,8 +616,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
 
   const shouldShowDate = (index: number) => {
     if (index === 0) return true;
-    const currentDate = new Date(messages[index].createdAt).toDateString();
-    const prevDate = new Date(messages[index - 1].createdAt).toDateString();
+    const currentDate = screenDayKey(messages[index].createdAt);
+    const prevDate = screenDayKey(messages[index - 1].createdAt);
     return currentDate !== prevDate;
   };
 

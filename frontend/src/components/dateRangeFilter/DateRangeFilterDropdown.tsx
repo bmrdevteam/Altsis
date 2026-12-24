@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useOutsideClick from "hooks/useOutsideClick";
 import style from "./dateRangeFilter.module.scss";
+import { presetRange } from "./presetRange";
 
 export type DateRange = {
   from: string; // "YYYY-MM-DD" or ""
@@ -15,32 +16,9 @@ type Props = {
   compact?: boolean;
 };
 
-const getToday = (): DateRange => {
-  const d = new Date();
-  const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return { from: s, to: s };
-};
-
-const getThisWeek = (): DateRange => {
-  const now = new Date();
-  const day = now.getDay(); // 0=Sun
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((day + 6) % 7));
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return { from: fmt(monday), to: fmt(sunday) };
-};
-
-const getThisMonth = (): DateRange => {
-  const now = new Date();
-  const first = new Date(now.getFullYear(), now.getMonth(), 1);
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return { from: fmt(first), to: fmt(last) };
-};
+const getToday = (): DateRange => presetRange("today");
+const getThisWeek = (): DateRange => presetRange("week");
+const getThisMonth = (): DateRange => presetRange("month");
 
 const rangesEqual = (a: DateRange, b: DateRange) =>
   a.from === b.from && a.to === b.to;

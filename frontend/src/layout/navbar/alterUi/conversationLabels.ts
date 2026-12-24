@@ -3,7 +3,7 @@
  */
 import { givenScreenName } from "./screenLabel";
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith, formatTimeWith } from "i18n/format";
 import type { TAlterSkillId } from "contexts/alterContext";
 import { SKILL_LABEL } from "./draftUi";
 import { skillDisplayName } from "./draftLabels";
@@ -16,14 +16,14 @@ export const formatAlterListTime = (dateString?: string) => {
     (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24)
   );
   if (diffDays === 0) {
-    return date.toLocaleTimeString(intlLocale(), {
+    return formatTimeWith(date, {
       hour: "2-digit",
       minute: "2-digit",
     });
   }
   if (diffDays === 1) return i18n.t("alter:history.yesterday");
   if (diffDays < 7) return i18n.t("alter:history.daysAgo", { n: diffDays });
-  return date.toLocaleDateString(intlLocale(), {
+  return formatDateWith(date, {
     month: "short",
     day: "numeric",
   });
@@ -31,7 +31,7 @@ export const formatAlterListTime = (dateString?: string) => {
 
 export const formatBubbleTime = (dateString?: string) => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleTimeString(intlLocale(), {
+  return formatTimeWith(dateString, {
     hour: "2-digit",
     minute: "2-digit",
   });

@@ -1,4 +1,89 @@
 {
   "note": "시간대 래칫(check-timezone.mjs)의 예외. 파일마다 max(허용 수)와 reason(20자 이상: 왜 브라우저·서버 시각이나 서울을 일부러 쓰는지)을 적는다. 사람 리뷰 대상.",
-  "files": {}
+  "files": {
+    "backend/src/services/schedulerQueue.js": {
+      "max": 3,
+      "reason": "알림 대기열(Redis)의 instanceDate 열쇠는 회차 시작의 UTC 날짜 글이다. 학교 시간대 날짜로 바꾸면 배포 순간 대기 중이던 알림과 새로 건 알림의 열쇠가 달라 같은 회차가 두 번 울릴 수 있어 꼴을 그대로 둔다(계획 「사용자 결정」 범위). 열쇠는 회차를 가르는 이름일 뿐 화면에 보이지 않는다."
+    },
+    "backend/src/services/entitlement.js": {
+      "max": 1,
+      "reason": "CTRL 토큰의 월 한도는 플랫폼(운영사) 단위의 과금 달이다. 학원마다 달이 바뀌는 순간이 다르면 정산이 갈라지므로 모든 학원을 서울 달로 센다."
+    },
+    "backend/src/middleware/requestTracker.js": {
+      "max": 1,
+      "reason": "요청 통계(RequestStat)의 날짜 열쇠는 UTC 날짜다. 이미 쌓인 통계와 이어지는 저장 열쇠라 바꾸지 않는다(계획 결정 4)."
+    },
+    "backend/src/services/schoolDashboard.js": {
+      "max": 1,
+      "reason": "requestTracker가 쓴 UTC 날짜 열쇠(RequestStat)를 같은 꼴로 읽는다. 쓰는 쪽과 함께 UTC로 둔다(계획 결정 4)."
+    },
+    "backend/src/services/aiUsageQuota.js": {
+      "max": 0,
+      "reason": "AI 일일 한도 창은 UTC 하루(getDayWindowUTC)다. 플랫폼 단위 한도라 학교 시간대로 옮기지 않는다. 지금 세는 자리는 없고, 옮기지 않기로 한 까닭을 남긴다."
+    },
+    "backend/src/services/alterAudit.js": {
+      "max": 0,
+      "reason": "감사 로그 정리 크론(매일 03:15)은 서버 시각으로 돈다. 플랫폼 정리 작업이고 지우는 기준은 흐른 날 수라 학교 시간대와 무관하다. 지금 세는 자리는 없고, 까닭을 남긴다."
+    },
+    "backend/src/utils/timetableSlots.js": {
+      "max": 3,
+      "reason": "parseDateOnly의 마지막 폴백(자유 꼴 글, 예: 「Aug 12, 2026」)은 new Date(글)로 현지로 읽고 현지 getter로 되읽는다. 둘이 상쇄되어 적힌 날짜가 서버 시간대와 무관하게 나온다. ISO·점 꼴·Date 값은 앞에서 학교 시간대로 처리한다."
+    },
+    "backend/src/services/attendanceRules.js": {
+      "max": 2,
+      "reason": "날짜 글을 UTC로 읽은 Date를 UTC 날짜 글로 되읽는 달력 셈(검증·요일 나열)이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다."
+    },
+    "backend/src/alter/core/limits.js": {
+      "max": 1,
+      "reason": "시간대를 저장하지 않은 학원이 쓰는 기본 시간대 상수(DEFAULT_TIMEZONE)의 정의다. core는 바깥을 가져올 수 없어 여기에 두고 alter/core/time.js·utils/schoolTime.js가 이 값을 다시 내보낸다."
+    },
+    "backend/src/alter/routing/shadowBudget.js": {
+      "max": 1,
+      "reason": "라우터 그림자 판정의 하루 예산은 플랫폼(운영사) 단위로 세는 서울 하루다. Redis 열쇠의 날짜라 화면·모델에 보이지 않고, 학원마다 날이 바뀌는 순간이 다르면 예산 셈이 갈라진다."
+    },
+    "backend/src/services/alterSearchSql.js": {
+      "max": 1,
+      "reason": "통합 검색 표의 시각 칸(searchTimeText)은 아직 서울 시각 글이다. 표를 만드는 길(alterSearchCatalog·alterSearchBoards의 적재 함수 10여 곳)에 시간대를 넘겨야 해 Alter T4에서 남겼다 — 나머지 표시 단계(T6)에서 옮긴다."
+    },
+    "backend/src/alter/tools/lib/dayAgenda.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/eventRepeat.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/googleEvents.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/myClasses.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/personalEventPlan.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "backend/src/alter/tools/lib/timeClash.js": {
+      "max": 1,
+      "reason": "날짜만 담은 값(종일 일정의 UTC 0시 Date, 달력 날짜 ms)을 UTC 날짜 글로 되읽는 달력 셈이다. 순간이 아니라 날짜만 다루므로 서버·학교 시간대와 무관하다(Alter T4에서 확인)."
+    },
+    "frontend/src/components/timetable/TimeTable.tsx": {
+      "max": 13,
+      "reason": "개발용 시험 화면(pages/dev/Test.tsx)에서만 쓰는 옛 시간표다. 「HH:mm」 글을 Date에 setHours로 담았다가 현지 getter로 되읽어 분 차이만 센다 — 담기와 읽기가 상쇄되어 시간대와 무관하고, 학교 화면에 나오지 않아 옮기지 않았다."
+    },
+    "frontend/src/pages/login/Login.tsx": {
+      "max": 1,
+      "reason": "아이디 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다."
+    },
+    "frontend/src/pages/login/ChooseAcademy.tsx": {
+      "max": 1,
+      "reason": "학원 기억 쿠키의 만료를 「지금부터 1년 뒤」로 잡는 셈이다(setFullYear(getFullYear() + 1)). 화면에 적는 날짜가 아니라 흐른 기간이라 학교 시간대와 무관하다. 로그인 전이라 학원 시간대도 아직 모른다."
+    },
+    "frontend/src/utils/timetableSlots.ts": {
+      "max": 3,
+      "reason": "parseDateOnly의 마지막 폴백(자유 꼴 글, 예: 「Aug 12, 2026」)은 new Date(글)로 현지로 읽고 현지 getter로 되읽는다. 둘이 상쇄되어 적힌 날짜가 브라우저 시간대와 무관하게 나온다(서버 utils/timetableSlots.js와 같다). ISO·점 꼴·Date 값은 앞에서 처리한다."
+    }
+  }
 }

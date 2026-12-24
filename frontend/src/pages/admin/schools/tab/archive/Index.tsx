@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith } from "i18n/format";
 import { useEffect, useState } from "react";
 
 import Table from "components/tableV2/Table";
@@ -184,7 +184,7 @@ function Archive(props: Props) {
         deletedFormArchive.map((item) => {
           return {
             ...item,
-            deletedAt: new Date(item.deletedAt).toLocaleDateString(intlLocale()),
+            deletedAt: formatDateWith(item.deletedAt),
           };
         })
       );
