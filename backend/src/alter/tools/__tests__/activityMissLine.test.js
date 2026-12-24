@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import changeSetting from "../defs/changeSetting.tool.js";
 import { activityMissLine, getSetting, titlePattern } from "../lib/settingsCatalog.js";
 

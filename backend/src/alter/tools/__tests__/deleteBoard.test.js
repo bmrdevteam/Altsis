@@ -2,6 +2,7 @@
  * 보드 지우기(#1159 24R, 사용자 결정 「둘 다 카드로」): 카드에 함께 지워지는 글·활동·응답 수를 적고,
  * 누른 뒤에만 화면과 같은 컨트롤러(boards.remove)로 지운다. 사용자 말에 보드 지우기가 없으면 카드를 만들지 않는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import deleteBoard, { liveIn } from "../defs/deleteBoard.tool.js";
 import { asksBoardDelete, asksPurge, writeAskRefusal } from "../../routing/rules/writeAsk.js";
 
@@ -37,6 +38,7 @@ describe("보드 지우기", () => {
   test("카드는 함께 지워지는 글·활동·응답 수를 위험 표시로 적고, 누르기 전에는 지우지 않는다", async () => {
     const { ctx, calls } = setup();
     const plan = await deleteBoard.propose(ctx, { board: "24R 보드" });
+    expectCardSaid(plan, "delete_board");
     expect(plan.summary).toBe("「[피클 시험] 24R 보드」 보드를 지웁니다. 설명은 비어 있습니다. 글 3개와 활동 2개(응답 7건)가 함께 지워집니다. 되돌릴 수 없습니다.");
     expect(plan.card).toMatchObject({ danger: true, fields: expect.arrayContaining([expect.objectContaining({ label: "함께 지워지는 활동", value: "2개(응답 7건)" })]) });
     expect(plan.input).toEqual({ board: BOARD });

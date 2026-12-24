@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import saveCourseEvaluations from "../defs/saveCourseEvaluations.tool.js";
 import { tableEntries } from "../lib/evaluationTable.js";
 import { pastedTableNote, splitRecords, studentTableFrom, studentTableIn } from "../lib/pastedTable.js";
@@ -126,6 +127,7 @@ describe("save_course_evaluations fromTable", () => {
   test("표를 코드가 칸으로 바꿔 한 카드에 담고, 카드 입력은 학생 id로 고정된 칸이다", async () => {
     const table = studentTableFrom({ message: "이름\t성취도\t출석 점수\n김하늘\tA\t95\n이바다\tC\t80\n최별\tA\t70" });
     const plan = await saveCourseEvaluations.propose(ctx(table), { course: "과학", fromTable: true });
+    expectCardSaid(plan, "save_course_evaluations");
     expect(plan.summary).toMatch(/^이번 말에 붙여 넣은 표에서 읽음\. 「2학년 과학」 평가 성취도·출석 점수 칸에 2명 저장/);
     expect(plan.summary).toMatch(/이미 쓴 칸 1개는 그대로 둡니다/);
     expect(plan.summary).toMatch(/넣지 못하는 것: 최별: 이 수업 수강생이 아닙니다/);

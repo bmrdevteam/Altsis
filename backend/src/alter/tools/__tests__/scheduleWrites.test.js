@@ -2,6 +2,7 @@
  * 일정 쓰기를 화면 폼만큼 넓힌 것(2026-12-12): 여러 날·반복·미리 알림·캘린더·학교 일정, 반복·학교 일정 고치기.
  * 저장(컨트롤러 호출)은 Mongo 시험(writeCommitDb)이 보고, 여기서는 카드와 저장 값 계산을 본다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { getTool } from "../registry.js";
 import { plan } from "../defs/createCalendarEvent.tool.js";
 import { planRepeat, repeatLabel } from "../lib/eventRepeat.js";
@@ -366,6 +367,7 @@ describe("반복 일정의 한 회차만(#762)", () => {
     });
     expect(out.error).toBeUndefined();
     expect(out.summary).toContain("12월 23일");
+    expectCardSaid(out, "update_my_calendar_event");
     expect(out.summary).toContain("회차만");
     expect(out.summary).toContain("다른 회차는 그대로");
     const when = out.card.fields.find((f) => f.label === "일시");
@@ -389,6 +391,7 @@ describe("반복 일정의 한 회차만(#762)", () => {
   it("그 회차만 지우는 카드", async () => {
     const out = await getTool("delete_my_calendar_event").propose(ctx(), { id: EVENT_ID, occurrence: "2026-12-23" });
     expect(out.summary).toContain("회차만 지웁니다");
+    expectCardSaid(out, "delete_my_calendar_event");
     expect(out.card.danger).toBe(true);
     expect(out.card.fields.find((f) => f.label === "지울 회차").value).toContain("12월 23일");
   });

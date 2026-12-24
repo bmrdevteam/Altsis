@@ -23,6 +23,7 @@ jest.mock("../../../services/alterSchoolMemories.js", () => ({
   deleteSchoolMemory: async (args) => calls.push(["deleteSchool", args]),
 }));
 
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import remember from "../defs/remember.tool.js";
 import { pickMemory } from "../lib/memoryEdit.js";
 
@@ -38,6 +39,7 @@ describe("기억·학교 맥락 고치기·지우기(#878 46R)", () => {
   test("개인 기억 고치기 카드는 지금 글과 바꿀 글을 보이고, 누르면 그 항목을 고친다", async () => {
     const ask = "개인 기억 '46R 점검용 기억'을 '46R 점검용 기억: 주말 오전에는 30분 걷는다'로 바꿔 줘.";
     const out = await remember.propose(ctx(ask), { action: "edit", target: "46R 점검용 기억", content: "46R 점검용 기억: 주말 오전에는 30분 걷는다" });
+    expectCardSaid(out, "remember");
     expect(out.error).toBeUndefined();
     expect(out.title).toBe("개인 기억 고치기");
     expect(out.card.fields.map((f) => f.value)).toEqual(["개인 기억", personal[0].content, "46R 점검용 기억: 주말 오전에는 30분 걷는다"]);
