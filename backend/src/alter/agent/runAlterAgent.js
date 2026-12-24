@@ -7,6 +7,7 @@
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
+import { toolTierOf, upgradeStep } from "./draftUpgrade.js";
 import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
@@ -16,6 +17,7 @@ import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
 import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
+import { turnLanguage } from "./turnLanguage.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
@@ -31,6 +33,9 @@ import { userTurnContent } from "../core/turnImages.js";
 import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
 import { heardText, lastAssistantText } from "./historyText.js";
+import { turnDataFor } from "./turnData.js";
+import { askedWriteFor } from "./askedWrite.js";
+import { zoneOf } from "../core/time.js";
 
 
 
@@ -62,7 +67,7 @@ const stepLimit = (value) => {
 /** academy를 싣지 않은 호출(테스트 등)은 예전처럼 둔다. */
 const schedulesOn = (ctx) => !ctx.academy || ctx.academy.alterSchedulesEnabled === true;
 
-const depsForMode = (mode, ctx = {}) => {
+export const depsForMode = (mode, ctx = {}) => {
   // 이벤트 예약은 다른 사람이 보낸 글(메시지·제출)을 읽으므로, 그 글이 검색어로 밖에 나가지 않게 웹 검색을 주지 않는다.
   const webSearchEnabled = mode !== "event" && ctx.academy?.webSearchEnabled === true;
   const imageFlag = ctx.academy?.imageGenEnabled === true;
@@ -76,7 +81,7 @@ const depsForMode = (mode, ctx = {}) => {
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
-    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0,
+    externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0, webAppOpen: Boolean(ctx.pageContext?.priorWebApp?.html), // 이 대화에 웹 앱이 있으면 고치기 도구(core/webApp.js)
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")), // Alter 감사 로그 읽기(#1098): 학원 관리자 턴만
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
     schoolUserReader: canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school),
@@ -106,7 +111,7 @@ export { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote };
 /**
  * @param {object} params
  * @param {object} params.ctx
- * @param {{ message?: string, history?: object[], pageNote?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
+ * @param {{ message?: string, history?: object[], pageNote?: string, pageData?: string, guidelines?: string, attachments?: object[], carriedAttachments?: object[], dispatchNote?: string }} params.input
  * @param {"chat"|"schedule"|"event"} [params.mode]
  * @param {object[]} [params.tools] caller-supplied tools. Unattended modes still drop writes.
  * @param {object} [params.provider]
@@ -165,24 +170,19 @@ export const runAlterAgent = async ({
         toolChoice: turn.toolChoice,
         forceFinal: turn.forceFinal,
       });
-      cost.add(result?.tokenUsage || result?.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
+      cost.add(result?.tokenUsage || result?.usage, turn);
       return {
         text: maskSensitiveText(result?.text || "").text,
         toolCalls: Array.isArray(result?.toolCalls) ? result.toolCalls : [],
       };
     }
     try {
-      const adapter =
-        provider.adapter ||
-        llm.resolve({
-          provider: provider.id,
-          apiKey: provider.apiKey,
-        });
-      const result = await withModelRetry(() => llm.generate({
+      const adapter = provider.adapter || llm.resolve({ provider: provider.id, apiKey: provider.apiKey });
+      const ask = (model) => withModelRetry(() => llm.generate({
         adapter,
         provider: provider.id,
         apiKey: provider.apiKey,
-        model: provider.model,
+        model,
         system: turn.systemInstruction,
         messages: turn.messages,
         tools: turn.tools,
@@ -197,17 +197,21 @@ export const runAlterAgent = async ({
         procedure: turn.procedure,
         disabledHints: turn.disabledHints,
         maxToolSteps: turn.maxToolSteps,
+        timeZone: zoneOf(ctx),
         temperature: provider.temperature,
         maxTokens: limits.maxTokens ?? provider.maxTokens,
         scriptedPlan: provider.scriptedPlan,
       }), { delayMs: provider.retryDelayMs, onRetry: () => { modelCalls += 1; } });
-      cost.add(result.usage, { tools: Array.isArray(turn.tools) ? turn.tools.length : 0 });
+      let result = await ask(provider.model);
+      cost.add(result.usage, turn);
+      // 결과물 도구를 부른 걸음만 승급 모델이 같은 입력으로 다시 쓴다(agent/draftUpgrade.js, #2179). 그 비용은 그 모델 이름으로 따로 센다.
+      result = await upgradeStep({ result, tierOf: toolTierOf(runnable), upgrade: provider.scriptedPlan ? null : provider.upgrade, call: (model) => { modelCalls += 1; return ask(model); }, count: (usage, model) => cost.add(usage, turn, model) });
       return {
         text: maskSensitiveText(result.text || "").text,
         toolCalls: Array.isArray(result.toolCalls) ? result.toolCalls : [], finish: String(result.finish || ""), // 출력 한도에서 끊겼는가(agent/finalChecks.js)
       };
     } catch (err) {
-      if (typeof provider.onError === "function") provider.onError(err, cost.usage());
+      if (typeof provider.onError === "function") provider.onError(err, cost.base());
       throw err;
     }
   };
@@ -225,8 +229,8 @@ export const runAlterAgent = async ({
     turnFacts.courseTextRead = true;
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
-  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
-  const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date());
+  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc, ctx }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
+  const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date(), zoneOf(ctx));
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({
     message: input.message,
@@ -250,9 +254,9 @@ export const runAlterAgent = async ({
     pastedTable,
     priorDoc,
     turnDocNote,
-    now: input.now instanceof Date ? input.now : new Date(),
+    now: input.now instanceof Date ? input.now : new Date(), timeZone: zoneOf(ctx),
     dateEventsNote, senderNote, progressNote: progress.note, boardAddressNote: seed?.note || "",
-    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", // 미리 읽은 사실(#1380 #1381 #1261)
+    aiUsageNote: preloaded.aiUsageNote || "", otherSchoolNote: preloaded.otherSchoolNote || "", moveBoardsNote: preloaded.moveBoardsNote || "", screenNote: preloaded.screenNote || "", toolNotes: preloaded.toolNotes || "", toolData: preloaded.toolData || "", // 미리 읽은 사실(#1380 #1381 #1261)
   });
   traceNotes(turnNotes.applied);
   const result = await stageTrace.run("loop", () => runAgentLoop({
@@ -265,12 +269,13 @@ export const runAlterAgent = async ({
       skillGate,
       writeTurn,
       turnFacts,
-      // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
-      userMessage: String(input.message || ""),
+      userMessage: String(input.message || ""), turnLanguage: turnLanguage({ ctx, input }), // 사용자가 이번 턴에 직접 쓴 문장(도구 결과의 글과 구분할 때 쓴다)과 답할 언어(안내 검색이 그 언어판 문서를 고른다).
       // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
       decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
       taskRequest: route.request,
+      // 남이 쓴 글을 읽은 턴에서 낱말 목록이 놓친 쓰기를 사용자 말만으로 다시 판단한다(agent/askedWrite.js, #2727).
+      askedWrite: ctx.deps?.askedWrite || askedWriteFor({ mode: resolvedMode, provider, input, request: route.request, pageContext: ctx.pageContext, plain: (req) => llm.plain(req), count: (usage) => { modelCalls += 1; cost.add(usage); } }),
       // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
       pastedTable,
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
@@ -283,14 +288,14 @@ export const runAlterAgent = async ({
       heard: heardText(input.history),
     },
     userMessage: input.message,
-    // 첨부 사진은 이번 사용자 말과 함께 모델에 보낸다(#731).
-    userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined,
+    userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined, // 첨부 사진은 이번 사용자 말과 함께 보낸다(#731)
     history: input.history || [],
     turnNotes: turnNotes.text,
     // 학교·스킬이 정한 지침만 "학교 지침"으로 둔다. 위 줄들은 Alter 코드가 이번 요청을 보고 정한 사실·기준이다.
     guidelines: input.guidelines || "",
     userLabel: userLabelFor(ctx.user, skillGate?.actor?.student === true),
     pageNote: input.pageNote || "",
+    turnData: turnDataFor({ input, notes: turnNotes, turnFacts, ctx }), // 남이 쓴 글(화면 글·보드 글)은 시스템 프롬프트 밖, 이번 말 앞 자료로(agent/turnData.js)
     memory,
     procedure: input.procedure || "",
     generate: probe.wrap(generate),
@@ -338,7 +343,7 @@ export const runAlterAgent = async ({
   const state = await runSteps(POST_STEPS, { result, draftReview: null, text: "" }, env, stageTrace); // postProcess/steps.js 순서대로
   const { draftReview } = state;
 
-  if (typeof provider.onComplete === "function") provider.onComplete(cost.usage());
+  if (typeof provider.onComplete === "function") provider.onComplete(cost.base()); // 승급 모델 몫은 provider.upgrade가 그 모델 이름으로 기록했다
   const reportedUsage = cost.reported(result.nestedUsage);
 
   const toolNames = (result.steps || [])
@@ -357,7 +362,7 @@ export const runAlterAgent = async ({
     draftReview,
     confirmation: result.confirmation || null,
     ask: result.ask || null, outcome: result.outcome || null, // 턴 결과 상태(core/turnOutcome.js): 화면이 「아직 저장하지 않았어요」 줄을 그린다
-    toolNames,
+    toolNames, readStudentData: turnFacts.studentData === true, // 학생 정보 도구(정의의 studentData)를 읽었는가: 예약 알림이 본다
     toolSteps: result.toolSteps,
     // 고리가 멈춘 까닭(core/loopStop.js). 측정 화면과 감사가 "왜 끝까지 못 갔는지"를 센다.
     stop: result.stop || null,
