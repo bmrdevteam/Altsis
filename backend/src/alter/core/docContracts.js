@@ -1,5 +1,6 @@
 import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 import { particle } from "./particle.js";
+import { sentenceLanguage } from "./answerLanguage.js";
 
 
 /**
@@ -355,16 +356,16 @@ export const pinSchoolName = (text, schoolName = "") => {
 };
 
 /**
- * 요청 글의 언어. 한글이 하나도 없고 영어 낱말이 셋 이상이면 영어, 아니면 한국어.
- * 초안·검토·답이 이 언어를 따른다(2026-12-11 실측: 영어 공지 요청이 검토에서 한국어로 바뀜).
+ * 문서·초안의 언어. 말로 정한 언어("영어로 써 줘")가 먼저고, 없으면 문장의 언어(core/answerLanguage.js)다.
+ * 문장만으로 알 수 없으면 한국어. 초안·검토가 이 언어를 따른다(2026-12-11 실측: 영어 공지 요청이 검토에서 한국어로 바뀜).
+ * 답(채팅)의 언어는 이것과 다르다: 화면 이름·화면 언어까지 보는 agent/turnLanguage.js가 정한다(#777 #2735).
  */
 export const requestLanguage = (text) => {
   const value = String(text || "");
   // 말로 정한 언어가 먼저다: "영어로 써 줘"는 한국어 요청이지만 결과물은 영어다.
   if (/영어로|영문으로|in english|english version/i.test(value)) return "en";
   if (/한국어로|한글로|국문으로|in korean|korean version/i.test(value)) return "ko";
-  if (/[가-힣]/.test(value)) return "ko";
-  return (value.match(/[A-Za-z]{2,}/g) || []).length >= 3 ? "en" : "ko";
+  return sentenceLanguage(value) === "en" ? "en" : "ko";
 };
 
 /** 글자 가운데 한글 비율(라틴 글자와 견줘). 글자가 없으면 null. */
@@ -549,15 +550,6 @@ export const docSpec = ({ contract, title = "", request = "", content = "", scho
     // 답(채팅)은 사용자가 쓴 말로 묻는다. 문서가 영어여도 한국어 요청의 답 끝에 영어 문장이 붙었다(#777).
     askKo: [...new Set(absent.filter((part) => part.fact).map((part) => part.label))],
   };
-};
-
-/**
- * 답(채팅)의 언어. 문서 언어(requestLanguage)와 다르다: "영어로 써 줘"는 문서는 영어, 답은 한국어다(#777).
- */
-export const replyLanguage = (text) => {
-  const value = String(text || "");
-  if (/[가-힣]/.test(value)) return "ko";
-  return (value.match(/[A-Za-z]{2,}/g) || []).length >= 3 ? "en" : "ko";
 };
 
 /**
