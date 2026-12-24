@@ -64,7 +64,8 @@ import {
 } from "../services/seasonFormValidation.js";
 import { fail, sentence, bodyOf } from "../messages/sentences.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
-import { adjustRecurringEventDates, shiftEventByDays } from "../services/seasonCalendarCopy.js";
+import { adjustRecurringEventDates, shiftEventByDays, startWindow, startsWithinDays } from "../services/seasonCalendarCopy.js";
+import { dateOnlyKey } from "../utils/schoolTime.js";
 
 /**
  * @memberof APIs.SeasonAPI
@@ -271,11 +272,18 @@ export const create = async (req, res) => {
         const newPeriodStart = new Date(req.body.period.start);
         const newPeriodEnd = new Date(req.body.period.end);
         const zone = await requestTimeZone(req);
+        // 원래 학기 끝 날까지 시작한 반복 일정(날짜로 견준다 — 마지막 날 저녁에 시작한 것도 든다)
+        const sourceDays = { to: dateOnlyKey(sourcePeriodEnd, zone) };
+        const adjustAll = (events) =>
+          events
+            .filter((ev) => startsWithinDays(ev, sourceDays, zone))
+            .map((ev) => adjustRecurringEventDates(ev, newPeriodStart, newPeriodEnd, zone))
+            .filter(Boolean);
 
         const recurringEventQuery = {
           sourceType: "manual",
           "recurrence.type": { $ne: "none" },
-          start: { $lte: sourcePeriodEnd },
+          start: startWindow(sourceDays),
           $or: [
             { "recurrence.endDate": { $gte: sourcePeriodStart } },
             { "recurrence.endDate": { $exists: false } },
@@ -292,11 +300,7 @@ export const create = async (req, res) => {
           })
           .lean();
 
-        const newSchoolEvents = schoolEvents
-          .map((ev) =>
-            adjustRecurringEventDates(ev, newPeriodStart, newPeriodEnd, zone)
-          )
-          .filter(Boolean);
+        const newSchoolEvents = adjustAll(schoolEvents);
 
         if (newSchoolEvents.length > 0) {
           await CalendarEvent(admin.academyId).insertMany(newSchoolEvents);
@@ -316,11 +320,7 @@ export const create = async (req, res) => {
             })
             .lean();
 
-          const newPersonalEvents = personalEvents
-            .map((ev) =>
-              adjustRecurringEventDates(ev, newPeriodStart, newPeriodEnd, zone)
-            )
-            .filter(Boolean);
+          const newPersonalEvents = adjustAll(personalEvents);
 
           if (newPersonalEvents.length > 0) {
             await CalendarEvent(admin.academyId).insertMany(newPersonalEvents);
@@ -344,18 +344,22 @@ export const create = async (req, res) => {
           (newPeriodStart.getTime() - sourcePeriodStart.getTime()) /
           (1000 * 60 * 60 * 24);
 
+        const zone = await requestTimeZone(req);
+        // 원래 학기의 첫날부터 끝 날까지(날짜로 견준다 — 첫날 새벽과 마지막 날 저녁의 일정도 든다)
+        const sourceDays = { from: dateOnlyKey(sourcePeriodStart, zone), to: dateOnlyKey(sourcePeriodEnd, zone) };
         const schoolCalendarEvents = await CalendarEvent(admin.academyId)
           .find({
             school: req.body.school,
             scope: "school",
             sourceType: "manual",
             "recurrence.type": "none",
-            start: { $gte: sourcePeriodStart, $lte: sourcePeriodEnd },
+            start: startWindow(sourceDays),
           })
           .lean();
 
-        const zone = await requestTimeZone(req);
-        const newSchoolCalendarEvents = schoolCalendarEvents.map((ev) => shiftEventByDays(ev, dayOffset, zone));
+        const newSchoolCalendarEvents = schoolCalendarEvents
+          .filter((ev) => startsWithinDays(ev, sourceDays, zone))
+          .map((ev) => shiftEventByDays(ev, dayOffset, zone));
 
         if (newSchoolCalendarEvents.length > 0) {
           await CalendarEvent(admin.academyId).insertMany(
