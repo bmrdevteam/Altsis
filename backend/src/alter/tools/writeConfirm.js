@@ -13,7 +13,7 @@ import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
 import { withBatchClashes } from "./lib/batchClash.js";
 import { asksToSeeSaved } from "../routing/rules/afterSave.js";
-import { writeAskRefusal } from "../routing/rules/writeAsk.js";
+import { askRefusal } from "./lib/askedJudge.js";
 import { auditStep, publicPlan, settlePlan } from "./lib/planRedeem.js";
 import { savedTarget } from "../core/stepResume.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
@@ -124,7 +124,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     };
   }
   // 이 도구가 하지 않는 일을 시킨 요청이면 비슷한 다른 저장 카드로 바꿔 치우지 않는다(#797, routing/rules/notFor.js).
-  const refused = writeAskRefusal(tool, ctx?.userMessage ?? ctx?.message ?? "", parsed.data, ctx?.pageContext); // 보여 달라고만 한 말의 만들기도(#1189)
+  const refused = await askRefusal(tool, ctx, parsed.data); // 보여 달라고만 한 말의 만들기도(#1189). 낱말이 놓친 지우기는 판단기가 다시 본다(#2749)
   if (refused) return refused;
   // 남이 쓴 글(학교 밖 글·보드 글·응답·화면 글)만 보고 만든 쓰기는 카드로 만들지 않는다(#880 Q4, lib/externalGuard.js).
   const external = await untrustedWriteRefusal(tool, ctx, parsed.data);

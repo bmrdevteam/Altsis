@@ -21,6 +21,7 @@
 
 import { freeTexts } from "../../core/closedValues.js";
 import { CHANGE_VERB_RE, requestPart } from "../../routing/rules/intent.js";
+import { judgeSays } from "./askedJudge.js";
 
 /**
  * 사용자가 이번 요청에서 저장·보내기·만들기·고치기를 직접 말했는가. 따옴표·제목·본문 값(남의 글을 붙인 곳)은 뺀다.
@@ -132,6 +133,5 @@ export const untrustedOnlyWrite = (ctx, input = null, tool = null) => {
  */
 export const untrustedWriteRefusal = async (tool, ctx, input = null) => {
   const refusal = untrustedOnlyWrite(ctx, input, tool);
-  if (!refusal || typeof ctx?.askedWrite !== "function") return refusal;
-  return (await ctx.askedWrite(tool, input)) === true ? null : refusal;
+  return refusal && (await judgeSays(ctx, tool, input)) ? null : refusal;
 };
