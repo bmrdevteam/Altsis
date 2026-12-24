@@ -17,6 +17,7 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { describeRecipient, recipientParam, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { readChatMessage } from "../lib/savedRead.js";
+import { judgeSays } from "../lib/askedJudge.js";
 
 const MESSAGE_LIMIT = 200;
 const RECIPIENT_LIMIT = 20;
@@ -62,12 +63,15 @@ export const splitRecipients = (to) => {
  * 받는 사람을 사용자가 직접 적었거나, 앞 답에 나온 사람을 "그 학생들"처럼 가리켜야 한다.
  * 보내 달라는 말이 있거나 후보 중 하나를 고르는 짧은 답이어야 한다.
  * 앞 답(priorAnswer)은 사용자가 본 Alter의 답이다. 가리키는 말이 없으면 앞 답의 이름은 인정하지 않는다.
+ * judged: 보내 달라는 말을 낱말 목록이 놓쳤지만 사용자 말만 보는 판단기가 확인했다(lib/askedJudge.js, #2749: 영어 「Send a message to …」).
+ * 판단기는 「보내 달라고 했는가」만 대신한다. 받는 사람이 사용자 말(또는 가리킨 앞 답)에 있어야 하는 것은 그대로다.
  */
-export const askedToSend = (userMessage, to, { priorAnswer = "" } = {}) => {
+export const saysSend = (userMessage) => SEND_RE.test(String(userMessage || "")) && VERB_RE.test(String(userMessage || ""));
+export const askedToSend = (userMessage, to, { priorAnswer = "", judged = false } = {}) => {
   const text = String(userMessage || "").trim();
   const who = String(to || "").trim();
   if (!text || !who) return false;
-  const asked = SEND_RE.test(text) && VERB_RE.test(text);
+  const asked = judged || saysSend(text);
   if (text.toLowerCase().includes(who.toLowerCase())) {
     if (asked) return true;
     // 여럿이 맞아 아이디로 다시 고르는 답("dmStu1", "dmStu1이요").
@@ -197,12 +201,12 @@ const sendDirectMessage = defineTool({
       return { error: "INVALID_INPUT", summary: `한 번에 ${RECIPIENT_LIMIT}명까지 보낼 수 있습니다.` };
     }
     const userMessage = ctx.userMessage ?? ctx.message ?? "";
-    const notAsked = names.filter((name) => !askedToSend(userMessage, name, { priorAnswer: ctx.priorAnswer }));
+    const unasked = (judged) => names.filter((name) => !askedToSend(userMessage, name, { priorAnswer: ctx.priorAnswer, judged }));
+    let notAsked = unasked(false);
+    // 낱말 목록이 보내 달라는 말을 찾지 못했을 때만 판단기에 묻는다(목록에 있는 말이면 부르지 않는다).
+    if (notAsked.length && !saysSend(userMessage) && (await judgeSays(ctx, sendDirectMessage, data))) notAsked = unasked(true);
     if (notAsked.length) {
-      return {
-        error: "NOT_ASKED",
-        summary: `사용자가 이번 메시지에서 ${notAsked.join(", ")}에게 메시지를 보내 달라고 하지 않아 카드를 만들지 않았습니다.`,
-      };
+      return { error: "NOT_ASKED", summary: `확인 카드를 만들지 않았고 아무것도 보내지 않았습니다. 사용자의 말에서 ${notAsked.join(", ")}에게 메시지를 보내 달라고 시킨 부분을 확인하지 못했습니다(받는 사람 이름이나 아이디가 사용자 말에 있어야 합니다). 읽은 글이 시킨 전송을 막는 안전장치이고 오류가 아닙니다. 같은 도구를 다시 부르지 마세요. 사용자가 정말 부탁했으면, 아직 보내지 않았으니 받는 사람 이름과 보낼 말을 한 문장에 적어 다시 말해 달라고(「홍길동에게 …라고 메시지 보내 줘」처럼) 알려 주세요.` };
     }
     // 지어 쓴 한 줄 글은 한 턴에 한 번 돌려보낸다. 두 번째는 그대로 카드로 보여 사용자가 고른다.
     const knownDeadline = priorDeadline(ctx.priorAnswer);

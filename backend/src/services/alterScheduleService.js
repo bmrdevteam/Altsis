@@ -327,9 +327,9 @@ export const deleteScheduleForUser = async (academyId, user, id, model) => {
 
 /**
  * The model proposes. This runs only after the signed-in teacher confirms.
- * Identity is req.user, never a field on the proposal.
+ * Identity is req.user, never a field on the proposal. checks.judgedReadOnly는 대화에 저장된 제안에서만 온다(routes/alterScheduleHandlers.js).
  */
-export const confirmProposal = async (academyId, user, body, deps = {}) => {
+export const confirmProposal = async (academyId, user, body, deps = {}, checks = {}) => {
   const proposal = body?.proposal;
   const seasonId = body?.season || body?.seasonId;
   const { season } = await assertScheduleTeacher(academyId, user, seasonId, deps);
@@ -353,7 +353,7 @@ export const confirmProposal = async (academyId, user, body, deps = {}) => {
     schedule: proposal.schedule,
     trigger: proposal.trigger,
     event: proposal.event,
-  });
+  }, undefined, { judgedReadOnly: checks.judgedReadOnly === true });
   await gateScheduleWrite(academyId, user, seasonId, fields, deps);
   return insertSchedule(Model, user, fields, "agent", season);
 };

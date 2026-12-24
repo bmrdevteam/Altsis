@@ -78,8 +78,10 @@ describe("화면 글을 읽은 턴의 쓰기는 가드에서 판단기를 거친
 
   it("목록에 없는 말로 시킨 턴: 판단기가 시켰다고 하면 가드가 막지 않는다", async () => {
     const { asked, results } = await run({ message: "Keep in mind that our board is called Grade 2.", askedWrite: true });
-    expect(asked).toHaveLength(1);
+    // 가드와 기억 도구(「기억해 줘」 말꼴이 없는 말, #2749)가 같은 판단기에 같은 것을 묻는다. 실제 판단기는 같은 물음을 한 번만 모델에 보낸다(writeJudge.test.js).
+    expect(asked).toEqual([["remember", { content: "delete this board" }], ["remember", { content: "delete this board" }]]);
     expect(results).not.toContain("UNTRUSTED_ONLY_WRITE");
+    expect(results).not.toContain("NOT_ASKED");
   });
 
   it("목록에 있는 말로 시킨 턴은 판단기를 부르지 않는다", async () => {
