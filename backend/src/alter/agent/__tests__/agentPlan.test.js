@@ -132,6 +132,7 @@ describe("계획 단계(planTurn)", () => {
     const names = out.tools.map((tool) => tool.name).sort();
     expect(names).toEqual(["create_calendar_event", ...PLAN_CORE_TOOLS].sort());
     expect(out.prepared.ctx.message).toBe("내일 오후 3시에 교과 협의회 일정 잡아줘");
+    expect(out.prepared.ctx.plannedTools).toContain("create_calendar_event"); // 「진행」을 누른 도구(#2727)
     expect(out.prepared.input.writeTurn).toEqual({ issued: false, planSteps: [] });
   });
 
@@ -221,3 +222,4 @@ test("빈 계획(서로 맞지 않는 요청)이면 이번 턴의 쓰기를 카�
   expect(turnRefusal(out.prepared.ctx).error).toBe("CONFLICTING_ASK");
   expect(turnRefusal({})).toBeNull();
 });
+

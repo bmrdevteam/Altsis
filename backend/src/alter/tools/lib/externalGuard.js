@@ -85,9 +85,12 @@ export const wordsFromUser = (input, said) => {
  * 쓰기 카드를 만들기 전에 본다(writeConfirm.proposeWrite). 막으면 도구 결과를, 아니면 null을 돌려준다.
  * 이번 요청은 되묻기 답이면 처음 요청까지 합친 글(taskRequest)이다.
  */
-export const untrustedOnlyWrite = (ctx, input = null) => {
+export const untrustedOnlyWrite = (ctx, input = null, toolName = "") => {
   const facts = ctx?.turnFacts;
   if (facts?.untrustedRead !== true && facts?.externalRead !== true) return null;
+  // 사용자가 계획 카드에서 이 도구가 든 계획에 「진행」을 눌렀으면 시킨 사람은 사용자다. 말의 언어와 상관없다(#2727: 영어 「Unpublish」가
+  // 바꾸라는 말 목록에 없어 막혔다. 목록은 #2145 #2637 #2679 #2680에서도 같은 자리가 막혔다).
+  if (toolName && Array.isArray(ctx?.plannedTools) && ctx.plannedTools.includes(toolName)) return null;
   if (asksToAct(ctx.taskRequest) || asksToAct(ctx.userMessage)) return null;
   // 쓰기에 넣은 글(대상 이름·덧붙일 문장)이 모두 사용자의 이번 말에 있으면 남의 글이 시킨 쓰기가 아니다.
   // 바꾸라는 말 목록이 「허용해」(#2637)·「덧붙여」(#2680)·「완료로 표시해」(#2679)를 놓칠 때마다 막혔다.
