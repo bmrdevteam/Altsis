@@ -25,7 +25,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { readReminder, sameInstant } from "../lib/savedRead.js";
 import { DATE_RE, MEMO_MAX, seoulDateTime, seoulLabel, seoulParts, TIME_RE } from "../lib/wallTime.js";
-import { say, sayField, sayValueAs } from "../../core/say.js";
+import { saidField, say, sayField, sayValueAs } from "../../core/say.js";
 
 const ACTIONS = ["update", "complete", "reopen", "delete"];
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -179,8 +179,8 @@ const plan = async (ctx, data) => {
     card: {
       ...(data.action === "delete" ? { danger: true } : {}),
       fields: [
-        { label: "구분", value: KIND_LABEL[data.action] },
-        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), `${row.title} · ${seoulLabel(row.reminderTime)}`)),
+        saidField({ label: "구분", value: KIND_LABEL[data.action] }),
+        ...rows.map((row, index) => sayField(rows.length === 1 ? "리마인더" : say("say.label.reminderN", { n: index + 1 }), sayValueAs(`${row.title} · ${seoulLabel(row.reminderTime)}`, "say.value.titleAt", { title: String(row.title || ""), at: new Date(row.reminderTime).toISOString() }))),
       ],
       note: data.action === "delete" ? say("say.note.reminderDeleted").text : "",
     },

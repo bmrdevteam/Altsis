@@ -1307,7 +1307,28 @@
         "personal": "개인 기억(나만 봄)",
         "school": "학교 맥락(이 학교 사용자 모두의 Alter가 참고)"
       },
-      "itemsWithResponses": "{{n}}개(응답 {{responses}}건)"
+      "itemsWithResponses": "{{n}}개(응답 {{responses}}건)",
+      "alertStart": "일정 시작 알림(시작 시각)",
+      "remind15": "리마인더 15분 전",
+      "remind30": "리마인더 30분 전",
+      "remind60": "리마인더 1시간 전",
+      "remind1440": "리마인더 1일 전",
+      "remindDefault": "리마인더 기본 설정(15분 전)",
+      "alertNone": "알림 없음",
+      "reminderDelete": "리마인더 지우기",
+      "reminderComplete": "리마인더 완료 표시",
+      "reminderReopen": "리마인더 완료 되돌리기",
+      "titleAt": "{{title}} · {{at}}",
+      "repeatDaily": "매일, {{dayTo}}까지",
+      "repeatDailyOpen": "매일, 끝 날짜 없음",
+      "repeatWeekly": "매주 {{days}}, {{dayTo}}까지",
+      "repeatWeeklyOpen": "매주 {{days}}, 끝 날짜 없음",
+      "repeatWeeklyAny": "매주, {{dayTo}}까지",
+      "repeatWeeklyAnyOpen": "매주, 끝 날짜 없음",
+      "repeatMonthly": "매달 {{date}}일, {{dayTo}}까지",
+      "repeatMonthlyOpen": "매달 {{date}}일, 끝 날짜 없음",
+      "repeatMonthlyAny": "매달, {{dayTo}}까지",
+      "repeatMonthlyAnyOpen": "매달, 끝 날짜 없음"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",
@@ -1895,6 +1916,24 @@
       "season_aiEnabled": "이번 학기 AI 사용",
       "academy_aiDailyUserAlts": "사용자 일일 Alt 한도",
       "activity_pinned": "상단 고정(내 활동 목록 맨 위)"
+    },
+    "grade": {
+      "student": "- {{name}}:",
+      "score": "{{no}}번 {{score}}/{{max}}점",
+      "level": "{{no}}번 {{rubric}} {{level}}({{points}}점)",
+      "levelPlain": "{{no}}번 {{rubric}} {{level}}",
+      "comment": "코멘트 \"{{text}}\"",
+      "commentOnly": "{{no}}번 코멘트 \"{{text}}\"",
+      "overall": "종합 코멘트 \"{{text}}\"",
+      "directive": "⚠ {{places}} 답에 채점하는 AI에게 시키는 문장이 있어요. 이 학생의 점수를 직접 확인해 주세요."
+    },
+    "grading": {
+      "answer": "{{no}}번 「{{q}}」 정답 {{answer}}, {{points}}점",
+      "rubric": "{{no}}번 「{{q}}」 루브릭 「{{rubric}}」(최고 {{max}}점)",
+      "none": "{{no}}번 「{{q}}」 채점 안 함",
+      "manual": "{{no}}번 「{{q}}」 직접 점수 {{points}}점",
+      "completion": "{{no}}번 「{{q}}」 완료 점수 {{points}}점",
+      "more": "그 밖에 {{n}}개 문항"
     }
   },
   "original": {
