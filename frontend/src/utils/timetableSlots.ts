@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { nowParts, screenParts, todayKey } from "i18n/schoolTime";
 /**
  * Timetable slot expansion for Alt Sheet 「시간표 보기」.
  * Keep in sync with backend/src/utils/timetableSlots.js (merge {{#timetable}}).
@@ -70,9 +71,8 @@ export function parseDateOnly(
   if (value === null || value === undefined || value === "") return null;
   if (value instanceof Date) {
     if (isNaN(value.getTime())) return null;
-    return new Date(
-      Date.UTC(value.getFullYear(), value.getMonth(), value.getDate())
-    );
+    const parts = screenParts(value);
+    return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
   }
   const s = String(value).trim();
   if (!s) return null;
@@ -92,7 +92,7 @@ export function parseDateOnly(
     const year =
       fallbackYear != null && !isNaN(fallbackYear)
         ? fallbackYear
-        : new Date().getFullYear();
+        : nowParts().year;
     return new Date(Date.UTC(year, +m[1] - 1, +m[2]));
   }
 
@@ -214,7 +214,7 @@ export function buildTimetableSlots(
     : [];
   const periodSeen = new Set(periodOrder);
   const slots: TTimetableSlot[] = [];
-  const yearHint = new Date().getFullYear();
+  const yearHint = nowParts().year;
 
   for (const row of rows || []) {
     const rawDates = asArray(getRawField(row, dateField._id));
@@ -275,8 +275,8 @@ export function buildWeekGrid(
     ).sort();
     week =
       weeks[0] ||
-      weekStartMonday(formatDateOnly(new Date())) ||
-      formatDateOnly(new Date());
+      weekStartMonday(todayKey()) ||
+      todayKey();
   }
 
   const days =

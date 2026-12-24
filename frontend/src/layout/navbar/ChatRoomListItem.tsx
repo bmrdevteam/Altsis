@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith, formatTimeWith } from "i18n/format";
 import { TChatRoom } from "types/chat";
 import { useTheme } from "contexts/themeContext";
 import Svg from "assets/svg/Svg";
@@ -66,7 +66,7 @@ const ChatRoomListItem = ({
     );
 
     if (diffDays === 0) {
-      return date.toLocaleTimeString(intlLocale(), {
+      return formatTimeWith(date, {
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -75,7 +75,7 @@ const ChatRoomListItem = ({
     } else if (diffDays < 7) {
       return i18n.t("common:msgr.daysAgo", { n: diffDays });
     }
-    return date.toLocaleDateString(intlLocale(), {
+    return formatDateWith(date, {
       month: "short",
       day: "numeric",
     });

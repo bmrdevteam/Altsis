@@ -19,7 +19,7 @@ export const intlLocale = (): string =>
 /** 순간을 적는 옵션에 학교 시간대를 더한다(저장한 학원만). */
 const zoned = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions => {
   const timeZone = displayTimeZone();
-  return timeZone ? { ...options, timeZone } : options;
+  return timeZone && !options.timeZone ? { ...options, timeZone } : options;
 };
 
 /** 연·월·일 시:분 (예: 2026. 12. 23. 오전 10:30) */
@@ -91,6 +91,28 @@ export const formatDateTimeWithWeekday = (value: Date | string): string =>
     hour: "2-digit",
     minute: "2-digit",
   }));
+
+/*
+ * 화면이 쓰던 Intl 옵션을 그대로 받는 순간 글. 위의 정해진 꼴이 맞지 않는 화면(채팅의 시:분, 목록의 짧은 날짜)이 쓴다.
+ * 옵션에 timeZone을 직접 준 값(UTC 날짜 열쇠)은 그대로 둔다.
+ */
+type Instant = Date | string | number;
+
+/** 순간의 날짜 글(옵션 그대로, 학교 시각) */
+export const formatDateWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}): string =>
+  new Date(value).toLocaleDateString(intlLocale(), zoned(options));
+
+/** 순간의 시각 글(옵션 그대로, 학교 시각) */
+export const formatTimeWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}): string =>
+  new Date(value).toLocaleTimeString(intlLocale(), zoned(options));
+
+/** 순간의 날짜·시각 글(옵션 그대로, 학교 시각) */
+export const formatDateTimeWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}): string =>
+  new Date(value).toLocaleString(intlLocale(), zoned(options));
+
+/** 달력 날짜(연·월·일 숫자)의 날짜 글(옵션 그대로). 시간대와 상관없다. */
+export const formatDayWith = (day: { year: number; month: number; day: number }, options: Intl.DateTimeFormatOptions): string =>
+  new Date(Date.UTC(day.year, day.month - 1, day.day)).toLocaleDateString(intlLocale(), { ...options, timeZone: "UTC" });
 
 /**
  * 마감·일정 시각 글 뒤에 학교 시간대 약어를 붙인다(「12/30 18:00 KST」).

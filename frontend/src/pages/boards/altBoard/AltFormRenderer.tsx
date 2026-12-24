@@ -101,7 +101,7 @@ import RendererCardFoot from "./RendererCardFoot";
 import FormAiChatField from "./FormAiChatField";
 import OutlineMyResponses, {
   formatMonthDay,
-  submittedOutlineLabel,
+  submittedOutlineLabels,
   TOutlineResponse,
 } from "./OutlineMyResponses";
 import { isAiChatRequiredMet } from "./formAiChat";
@@ -3028,10 +3028,11 @@ const AltFormRenderer = ({
   const outlineSubmitted: TOutlineResponse[] = [];
   const outlineWriting: TOutlineResponse[] = [];
   if (canShowSubmitted) {
+    const submittedLabels = submittedOutlineLabels(submittedRows);
     submittedRows.forEach((row, i) => {
       outlineSubmitted.push({
         key: `submitted-${row._id ?? i}`,
-        label: submittedOutlineLabel(row),
+        label: submittedLabels[i],
         tag: t("renderer.outline.submittedTag"),
         tagKind: "done",
         active: isReviewMode && reviewIndex === i,

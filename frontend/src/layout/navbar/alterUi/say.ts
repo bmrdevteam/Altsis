@@ -6,7 +6,7 @@
  * 사전에 없는 키(옛 화면·새 서버)면 빈 글자를 돌려주고, 부르는 쪽이 다음 규칙으로 넘어간다.
  */
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateTimeWith } from "i18n/format";
 import { DEFAULT_LOCALE } from "i18n/locale";
 import { alterToolLabel } from "utils/alterToolLabel";
 
@@ -45,7 +45,7 @@ const shownParams = (params: Record<string, string | number>) => {
   const out = { ...params };
   for (const [name, options] of Object.entries(DATE_PARAMS)) {
     const value = params[name];
-    if (typeof value === "string" && !Number.isNaN(Date.parse(value))) out[name] = new Date(value).toLocaleString(intlLocale(), options);
+    if (typeof value === "string" && !Number.isNaN(Date.parse(value))) out[name] = formatDateTimeWith(value, options);
   }
   return out;
 };

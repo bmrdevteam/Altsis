@@ -53,8 +53,8 @@ function formatSavedAgo(savedAt: number, now: number) {
   if (sec < 60) return i18n.t("editor:ago.now");
   const min = Math.floor(sec / 60);
   if (min < 60) return i18n.t("editor:ago.min", { n: min });
-  const d = screenParts(savedAt); // 시간대를 저장한 학원은 학교 시각, 아니면 전처럼 이 기기 시각
-  return `${d.hour}:${String(d.minute).padStart(2, "0")}`;
+  const at = screenParts(savedAt);
+  return `${at.hour}:${String(at.minute).padStart(2, "0")}`;
 }
 
 /** "저장 중…" / "저장 안 된 변경 있음" / "저장됨 · 방금 전" */

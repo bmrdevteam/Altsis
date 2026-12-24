@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { intlLocale } from "i18n/format";
+import { formatDateWith } from "i18n/format";
 import { TAlterAccessToken } from "types/alterAccessTokens";
 import { TAlterOAuthApp } from "types/alterOAuthApps";
 
@@ -20,7 +20,7 @@ export const tokenStatus = (token: TAlterAccessToken, now = new Date()) =>
 
 const day = (value?: string | null) =>
   value
-    ? new Date(value).toLocaleDateString(intlLocale(), {
+    ? formatDateWith(value, {
         year: "numeric",
         month: "short",
         day: "numeric",
