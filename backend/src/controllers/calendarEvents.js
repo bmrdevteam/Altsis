@@ -31,6 +31,8 @@ import {
   shiftSeriesFromOccurrence,
 } from "../services/calendarOccurrence.js";
 import { fail } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
+import { firstWeeklyBlockSpan } from "../services/timetableEventTime.js";
 
 /**
  * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
@@ -264,12 +266,13 @@ export const find = async (req, res) => {
     const events = await CalendarEvent(req.user.academyId).find(query).lean();
 
     // Expand recurring events
+    const zone = await requestTimeZone(req);
     const expandedEvents = [];
     for (const event of events) {
       if (event.recurrence?.type === "none" || !event.recurrence?.type) {
         expandedEvents.push(event);
       } else {
-        const instances = expandRecurringEvent(event, queryStart, queryEnd);
+        const instances = expandRecurringEvent(event, queryStart, queryEnd, zone);
         expandedEvents.push(...instances);
       }
     }
@@ -323,7 +326,7 @@ export const update = async (req, res) => {
     }
     // 반복 전체(applyTo "series"): 누른 회차에서 옮긴 만큼만 반복 시작을 옮긴다.
     if (req.body.applyTo === "series" && req.body.occurrence && req.body.start && req.body.end) {
-      const shifted = shiftSeriesFromOccurrence(event, req.body.occurrence, req.body.start, req.body.end);
+      const shifted = shiftSeriesFromOccurrence(event, req.body.occurrence, req.body.start, req.body.end, { zone: await requestTimeZone(req) });
       if (shifted) {
         req.body.start = shifted.start.toISOString();
         req.body.end = shifted.end.toISOString();
@@ -436,7 +439,7 @@ export const remove = async (req, res) => {
 
     // 반복 일정의 그 회차만 지우기(?occurrence=): 반복에서 그 회차를 뺀다(#762).
     if (req.query?.occurrence) {
-      const skipped = excludeOccurrence(event, req.query.occurrence);
+      const skipped = excludeOccurrence(event, req.query.occurrence, { zone: await requestTimeZone(req) });
       if (skipped.error) {
         return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
       }
@@ -513,6 +516,9 @@ export const syncEnrollments = async (req, res) => {
     const periodStart = new Date(registration.period.start);
     const periodEnd = new Date(registration.period.end);
     const syncSchool = registration.school;
+    const zone = await requestTimeZone(req);
+    /** 시간표 칸의 첫 회차(학교 시간대). 요일이 없거나 기간을 벗어나면 null */
+    const firstSpan = (day, start, end) => firstWeeklyBlockSpan({ periodStart, periodEnd, weekday: DAY_MAP[day], start, end }, zone);
 
     const eventsToCreate = [];
 
@@ -530,16 +536,9 @@ export const syncEnrollments = async (req, res) => {
         const timeBlock = enrollment.time[idx];
         const sourceId = `enrollment_${enrollment._id}_${idx}`;
 
-        const firstDate = getFirstOccurrence(periodStart, DAY_MAP[timeBlock.day]);
-        if (!firstDate || firstDate > periodEnd) continue;
-
-        const [startH, startM] = timeBlock.start.split(":").map(Number);
-        const [endH, endM] = timeBlock.end.split(":").map(Number);
-
-        const start = new Date(firstDate);
-        start.setHours(startH, startM, 0, 0);
-        const end = new Date(firstDate);
-        end.setHours(endH, endM, 0, 0);
+        const span = firstSpan(timeBlock.day, timeBlock.start, timeBlock.end);
+        if (!span) continue;
+        const { start, end } = span;
 
         eventsToCreate.push({
           sourceType: "enrollment",
@@ -578,16 +577,9 @@ export const syncEnrollments = async (req, res) => {
           const timeBlock = syllabus.time[idx];
           const sourceId = `syllabus_${syllabus._id}_${idx}`;
 
-          const firstDate = getFirstOccurrence(periodStart, DAY_MAP[timeBlock.day]);
-          if (!firstDate || firstDate > periodEnd) continue;
-
-          const [startH, startM] = timeBlock.start.split(":").map(Number);
-          const [endH, endM] = timeBlock.end.split(":").map(Number);
-
-          const start = new Date(firstDate);
-          start.setHours(startH, startM, 0, 0);
-          const end = new Date(firstDate);
-          end.setHours(endH, endM, 0, 0);
+          const span = firstSpan(timeBlock.day, timeBlock.start, timeBlock.end);
+          if (!span) continue;
+          const { start, end } = span;
 
           eventsToCreate.push({
             sourceType: "syllabus",
@@ -614,16 +606,9 @@ export const syncEnrollments = async (req, res) => {
         if (!memo.day || !memo.start || !memo.end) continue;
 
         const sourceId = `memo_${registration._id}_${memo._id}`;
-        const firstDate = getFirstOccurrence(periodStart, DAY_MAP[memo.day]);
-        if (!firstDate || firstDate > periodEnd) continue;
-
-        const [startH, startM] = memo.start.split(":").map(Number);
-        const [endH, endM] = memo.end.split(":").map(Number);
-
-        const start = new Date(firstDate);
-        start.setHours(startH, startM, 0, 0);
-        const end = new Date(firstDate);
-        end.setHours(endH, endM, 0, 0);
+        const span = firstSpan(memo.day, memo.start, memo.end);
+        if (!span) continue;
+        const { start, end } = span;
 
         eventsToCreate.push({
           sourceType: "memo",
@@ -725,21 +710,6 @@ export const syncEnrollments = async (req, res) => {
   }
 };
 
-/**
- * Find the first occurrence of a given day of week on or after a start date
- * @param {Date} startDate
- * @param {number} targetDay - 0=Sunday, 1=Monday, ...
- * @returns {Date}
- */
-function getFirstOccurrence(startDate, targetDay) {
-  if (targetDay === undefined || targetDay === null) return null;
-  const date = new Date(startDate);
-  const currentDay = date.getDay();
-  const diff = (targetDay - currentDay + 7) % 7;
-  date.setDate(date.getDate() + diff);
-  return date;
-}
-
 /** 일정을 고친 뒤 알림 대기열을 다시 건다(제거를 끝낸 뒤 등록해야 reverse index 레이스가 없다). */
 async function refreshEventQueue(academyId, event) {
   const eventId = String(event._id);
@@ -758,7 +728,7 @@ async function refreshEventQueue(academyId, event) {
  * 응답의 calendarEvent는 새 일정, series는 회차를 뺀 반복 일정.
  */
 async function updateOneOccurrence(req, res, event) {
-  const skipped = excludeOccurrence(event, req.body.occurrence);
+  const skipped = excludeOccurrence(event, req.body.occurrence, { zone: await requestTimeZone(req) });
   if (skipped.error) {
     return res.status(400).send({ message: OCCURRENCE_ERRORS[skipped.error] });
   }
@@ -782,7 +752,7 @@ async function updateOneOccurrence(req, res, event) {
  * Expand a recurring event into individual instances within a date range.
  * 회차 계산은 utils/calendarRecurrence.js 하나를 Alter 일정 도구와 함께 쓴다.
  */
-function expandRecurringEvent(event, queryStart, queryEnd) {
+function expandRecurringEvent(event, queryStart, queryEnd, zone) {
   // 회차는 반복 일정의 모든 칸을 그대로 담는다(반복이 아닌 일정과 같게). 예전에는 칸을 골라 담아
   // 리마인더·시작 알림·학교 알림이 빠졌고, 「반복 전체」 수정 창이 꺼진 값으로 열려 그대로 저장됐다(#2534).
   const sharedFields = {
@@ -790,7 +760,7 @@ function expandRecurringEvent(event, queryStart, queryEnd) {
     recurrenceParentId: event._id,
     isRecurrenceInstance: true,
   };
-  return recurrenceSpans(event, queryStart, queryEnd).map(({ start, end }) => ({
+  return recurrenceSpans(event, queryStart, queryEnd, { zone }).map(({ start, end }) => ({
     ...sharedFields,
     start,
     end,

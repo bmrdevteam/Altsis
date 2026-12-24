@@ -63,6 +63,8 @@ import {
   syncSeasonYearTerm,
 } from "../services/seasonFormValidation.js";
 import { fail, sentence, bodyOf } from "../messages/sentences.js";
+import { requestTimeZone } from "../services/academyTimeZone.js";
+import { adjustRecurringEventDates, shiftEventByDays } from "../services/seasonCalendarCopy.js";
 
 /**
  * @memberof APIs.SeasonAPI
@@ -111,83 +113,6 @@ import { fail, sentence, bodyOf } from "../messages/sentences.js";
  *
  *
  */
-
-function adjustRecurringEventDates(
-  event,
-  sourcePeriodStart,
-  newPeriodStart,
-  newPeriodEnd
-) {
-  const eventStart = new Date(event.start);
-  const eventEnd = new Date(event.end);
-  const duration = eventEnd.getTime() - eventStart.getTime();
-
-  let newStart;
-
-  switch (event.recurrence.type) {
-    case "weekly": {
-      const targetDay = eventStart.getDay();
-      newStart = new Date(newPeriodStart);
-      const diff = (targetDay - newStart.getDay() + 7) % 7;
-      newStart.setDate(newStart.getDate() + diff);
-      newStart.setHours(
-        eventStart.getHours(),
-        eventStart.getMinutes(),
-        eventStart.getSeconds(),
-        eventStart.getMilliseconds()
-      );
-      break;
-    }
-    case "daily": {
-      newStart = new Date(newPeriodStart);
-      newStart.setHours(
-        eventStart.getHours(),
-        eventStart.getMinutes(),
-        eventStart.getSeconds(),
-        eventStart.getMilliseconds()
-      );
-      break;
-    }
-    case "monthly": {
-      const dayOfMonth = eventStart.getDate();
-      newStart = new Date(newPeriodStart);
-      newStart.setDate(dayOfMonth);
-      if (newStart < newPeriodStart) {
-        newStart.setMonth(newStart.getMonth() + 1);
-        newStart.setDate(dayOfMonth);
-      }
-      if (newStart.getDate() !== dayOfMonth) {
-        newStart.setDate(0);
-      }
-      newStart.setHours(
-        eventStart.getHours(),
-        eventStart.getMinutes(),
-        eventStart.getSeconds(),
-        eventStart.getMilliseconds()
-      );
-      break;
-    }
-    default:
-      return null;
-  }
-
-  if (newStart > newPeriodEnd) {
-    return null;
-  }
-
-  const newEnd = new Date(newStart.getTime() + duration);
-
-  return {
-    ...event,
-    _id: undefined,
-    start: newStart,
-    end: newEnd,
-    recurrence: {
-      type: event.recurrence.type,
-      endDate: newPeriodEnd,
-    },
-  };
-}
 
 export const create = async (req, res) => {
   try {
@@ -345,6 +270,7 @@ export const create = async (req, res) => {
         const sourcePeriodEnd = new Date(seasonToCopy.period.end);
         const newPeriodStart = new Date(req.body.period.start);
         const newPeriodEnd = new Date(req.body.period.end);
+        const zone = await requestTimeZone(req);
 
         const recurringEventQuery = {
           sourceType: "manual",
@@ -368,12 +294,7 @@ export const create = async (req, res) => {
 
         const newSchoolEvents = schoolEvents
           .map((ev) =>
-            adjustRecurringEventDates(
-              ev,
-              sourcePeriodStart,
-              newPeriodStart,
-              newPeriodEnd
-            )
+            adjustRecurringEventDates(ev, newPeriodStart, newPeriodEnd, zone)
           )
           .filter(Boolean);
 
@@ -397,12 +318,7 @@ export const create = async (req, res) => {
 
           const newPersonalEvents = personalEvents
             .map((ev) =>
-              adjustRecurringEventDates(
-                ev,
-                sourcePeriodStart,
-                newPeriodStart,
-                newPeriodEnd
-              )
+              adjustRecurringEventDates(ev, newPeriodStart, newPeriodEnd, zone)
             )
             .filter(Boolean);
 
@@ -438,22 +354,8 @@ export const create = async (req, res) => {
           })
           .lean();
 
-        const newSchoolCalendarEvents = schoolCalendarEvents.map((ev) => {
-          const evStart = new Date(ev.start);
-          const evEnd = new Date(ev.end);
-          const newStart = new Date(
-            evStart.getTime() + dayOffset * 24 * 60 * 60 * 1000
-          );
-          const newEnd = new Date(
-            evEnd.getTime() + dayOffset * 24 * 60 * 60 * 1000
-          );
-          return {
-            ...ev,
-            _id: undefined,
-            start: newStart,
-            end: newEnd,
-          };
-        });
+        const zone = await requestTimeZone(req);
+        const newSchoolCalendarEvents = schoolCalendarEvents.map((ev) => shiftEventByDays(ev, dayOffset, zone));
 
         if (newSchoolCalendarEvents.length > 0) {
           await CalendarEvent(admin.academyId).insertMany(
