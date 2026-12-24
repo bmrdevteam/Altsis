@@ -2,7 +2,8 @@
  * 공용 템플릿 저장소(#2778). 루트 DB의 Template 모델을 읽고 쓰는 한 곳이다.
  * 누구에게 보이는지는 visibleTemplateFilter 하나가 정한다 — 목록·적용·삭제가 모두 이 조건으로 찾는다.
  */
-import { Template } from "../models/index.js";
+import { Template, User } from "../models/index.js";
+import { peopleUserIds, restoreBoardActivityPeople } from "./templateConverter/boardActivityPeople.js";
 import { TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SCOPES } from "../constants/templates.js";
 import { localeOfUser } from "./creatorLocale.js";
 
@@ -34,9 +35,10 @@ export const isTemplateScope = (scope) => TEMPLATE_SCOPES.includes(scope);
  * @param {string} [input.description]
  * @param {"private"|"school"} [input.scope]
  * @param {object} input.payload 변환기가 「템플릿」 쓰임으로 내보낸 본문
+ * @param {object|null} [input.localPeople] 보드 활동의 사람 정보(학원 안에서만 되살린다)
  * @returns {Promise<{ template?: object, tooLarge?: boolean }>} 본문을 뺀 템플릿
  */
-export const saveTemplate = async ({ user, kind, title, description = "", scope = "private", payload }) => {
+export const saveTemplate = async ({ user, kind, title, description = "", scope = "private", payload, localPeople }) => {
   if (Buffer.byteLength(JSON.stringify(payload), "utf8") > TEMPLATE_PAYLOAD_MAX_BYTES) return { tooLarge: true };
   const created = await Template.create({
     kind,
@@ -49,8 +51,9 @@ export const saveTemplate = async ({ user, kind, title, description = "", scope 
     createdBy: String(user._id),
     createdByName: user.userName || "",
     payload,
+    ...(localPeople ? { localPeople } : {}),
   });
-  const { payload: _payload, __v, ...template } = created.toObject();
+  const { payload: _payload, localPeople: _people, __v, ...template } = created.toObject();
   return { template };
 };
 
@@ -66,7 +69,28 @@ export const listTemplates = (user, { kinds } = {}) =>
     .lean();
 
 /** 보이는 템플릿 하나(본문 포함). 보이지 않으면 없는 것과 같이 null. */
-export const findVisibleTemplate = (user, templateId) => Template.findOne({ ...visibleTemplateFilter(user), _id: templateId }).lean();
+export const findVisibleTemplate = (user, templateId) => Template.findOne({ ...visibleTemplateFilter(user), _id: templateId }).select("+localPeople").lean();
+
+/**
+ * 적용할 본문. 만든 학원에서 적용하면 보관해 둔 결재자·회람 대상·결재 그룹 구성원을 되살린다.
+ * 지금도 그 학원에 있고 활성인 계정만 되살린다(이름은 지금 이름으로). 떠난 계정의 자리는 비워 두고 수를 알린다.
+ * @param {object} user 적용하는 사람
+ * @param {object} template findVisibleTemplate의 결과
+ * @returns {Promise<{ portable: object, restored: number, missing: number }>}
+ */
+export const payloadForApply = async (user, template) => {
+  const people = template.localPeople;
+  if (!people || String(template.academyId) !== String(user.academyId)) return { portable: template.payload, restored: 0, missing: 0 };
+  const accounts = await User(user.academyId)
+    .find({ _id: { $in: peopleUserIds(people) }, isActive: { $ne: false } })
+    .select("userId userName")
+    .lean();
+  const byId = new Map(accounts.map((account) => [String(account._id), account]));
+  return restoreBoardActivityPeople(template.payload, people, (person) => {
+    const account = byId.get(String(person.user));
+    return account && account.userId === person.userId ? { user: String(account._id), userId: account.userId, userName: account.userName } : null;
+  });
+};
 
 /** 만든 사람이거나, 학원 관리자가 「우리 학교」 템플릿을 지울 때. */
 export const canRemoveTemplate = (user, template) =>

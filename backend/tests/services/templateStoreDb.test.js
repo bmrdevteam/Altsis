@@ -15,7 +15,7 @@ import mongoose from "mongoose";
 import httpMocks from "node-mocks-http";
 import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY } from "../../src/alter/eval/mongo.js";
 import { conn } from "../../src/_database/mongodb/index.js";
-import { AltForm, AltSheet, Board, Form, School } from "../../src/models/index.js";
+import { AltForm, AltSheet, Board, Form, School, User } from "../../src/models/index.js";
 import * as templates from "../../src/controllers/templates.js";
 import * as forms from "../../src/controllers/forms.js";
 import { cloneAltFormToBoard } from "../../src/services/altFormClone.js";
@@ -212,6 +212,75 @@ describe("보드 활동 템플릿", () => {
     expect((await call(templates.apply, colleague, { params: { _id: saved._id }, body: { board: String(board._id) } })).status).toBe(403);
     expect((await call(templates.apply, colleague, { params: { _id: saved._id }, body: {} })).status).toBe(400);
     expect((await call(templates.apply, colleague, { params: { _id: saved._id }, body: { board: String(oid()) } })).status).toBe(404);
+  });
+});
+
+describe("학원 안 사람 정보(같은 학원에서 다시 쓸 때 되살린다)", () => {
+  /** 시험 자료의 지어낸 사람(tests/fixtures: person(n))을 이 학원의 계정으로 넣는다. */
+  const addAccount = (n, extra = {}) =>
+    User(EVAL_ACADEMY).collection.insertOne({ _id: new mongoose.Types.ObjectId(`00000000000000000000000${n}`), userId: `sample-teacher-0${n}`, userName: `시험교사0${n}`, isActive: true, ...extra });
+  const approvalOf = (form) => form.fields.find((field) => field.type === "approval").approvalLine.steps.map(({ label, mode, approver }) => ({ label, mode, userId: approver?.userId, userName: approver?.userName }));
+  const readersOf = (form) => form.fields.find((field) => field.type === "circulation").circulation.users.map((one) => one.userId);
+  let saved;
+  beforeEach(async () => {
+    await User(EVAL_ACADEMY).deleteMany({});
+    const original = await storeActivity(reservationForm(EVAL_ACADEMY));
+    saved = (await saveActivity(teacher, original._id, { scope: "school" })).body.template;
+  });
+  const applyBy = (user, target = board) => call(templates.apply, user, { params: { _id: saved._id }, body: { board: String(target._id) } });
+
+  test("본문에는 사람이 없고, 사람 정보는 따로 보관되며 API로 나가지 않는다", async () => {
+    const stored = await Template.findById(saved._id).select("+localPeople").lean();
+    expect(JSON.stringify(stored.payload)).not.toMatch(/sample-teacher-0|시험교사0/);
+    expect(Object.keys(stored.localPeople.groups)).toEqual(["group-facility", "group-notice"]);
+    expect(JSON.stringify(stored.localPeople)).toContain("sample-teacher-01");
+    expect(saved).not.toHaveProperty("localPeople");
+    expect(JSON.stringify((await call(templates.find, colleague)).body)).not.toMatch(/localPeople|sample-teacher-0|시험교사0/);
+    expect(await Template.findById(saved._id).lean()).not.toHaveProperty("localPeople");
+  });
+
+  test("지금도 학원에 있는 계정은 결재자·회람 대상·결재 그룹에 되살아난다(이름은 지금 이름으로)", async () => {
+    await addAccount(1, { userName: "개명한교사01" });
+    await addAccount(2);
+    await addAccount(3);
+    const { status, body } = await applyBy(teacher);
+    expect(status).toBe(200);
+    expect(approvalOf(body.form)).toEqual([
+      { label: "담당", mode: "pick", userId: undefined, userName: undefined },
+      { label: "부장", mode: "fixed", userId: "sample-teacher-01", userName: "개명한교사01" },
+    ]);
+    expect(readersOf(body.form)).toEqual(["sample-teacher-02", "sample-teacher-03"]);
+    expect(body.form.approvalGroups.map((group) => group.members.map((member) => `${member.label}:${member.user.userId}`))).toEqual([["주 담당:sample-teacher-01", "부 담당:sample-teacher-02"], [":sample-teacher-03"]]);
+    expect(body.people).toEqual({ restored: 6, missing: 0 });
+    expect(body.form.isDraft).toBe(true);
+  });
+
+  test("떠났거나 꺼진 계정, 아이디가 달라진 계정은 되살리지 않고 수를 알린다", async () => {
+    await addAccount(1, { isActive: false });
+    await addAccount(2, { userId: "someone-else" });
+    await addAccount(3);
+    const { body } = await applyBy(teacher);
+    expect(approvalOf(body.form)[1]).toEqual({ label: "부장", mode: "fixed", userId: undefined, userName: undefined });
+    expect(readersOf(body.form)).toEqual(["sample-teacher-03"]);
+    expect(body.form.approvalGroups.map((group) => group.members.length)).toEqual([0, 1]);
+    expect(body.people).toEqual({ restored: 2, missing: 4 });
+  });
+
+  test("다른 학원에서는 되살리지 않는다(보이는 범위가 넓어져도 사람 정보는 만든 학원 안에만)", async () => {
+    await addAccount(1);
+    const { payloadForApply } = require("../../src/services/templates.js");
+    const template = await Template.findById(saved._id).select("+localPeople").lean();
+    const result = await payloadForApply(outsider, template);
+    expect(result).toEqual({ portable: template.payload, restored: 0, missing: 0 });
+    expect(JSON.stringify(result.portable)).not.toMatch(/sample-teacher-0|시험교사0/);
+  });
+
+  test("사람이 없는 활동은 사람 정보를 보관하지 않는다", async () => {
+    const plainForm = await storeActivity(discussionForm());
+    const { body } = await saveActivity(teacher, plainForm._id);
+    expect(await Template.findById(body.template._id).select("+localPeople").lean()).not.toHaveProperty("localPeople");
+    const applied = await call(templates.apply, teacher, { params: { _id: body.template._id }, body: { board: String(board._id) } });
+    expect(applied.body.people).toEqual({ restored: 0, missing: 0 });
   });
 });
 

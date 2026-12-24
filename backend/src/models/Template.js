@@ -29,6 +29,8 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @prop {string} createdBy - 만든 사람의 user._id(글자). 「나만」을 가릴 때만 쓴다
  * @prop {string} createdByName - 만든 사람 이름. 같은 학원 사람에게만 보인다
  * @prop {Object} payload - 변환기가 내보낸 본문
+ * @prop {Object} [localPeople] - 보드 활동의 결재자·회람 대상·결재 그룹 구성원(services/templateConverter/boardActivityPeople.js).
+ *   본문과 따로 두는 학원 안 정보다: 만든 학원에서 적용할 때만 되살리고, API로 내보내지 않으며, 본문을 학원 밖으로 보낼 때 함께 보내지 않는다.
  */
 export const templateSchema = mongoose.Schema(
   {
@@ -42,6 +44,7 @@ export const templateSchema = mongoose.Schema(
     createdBy: { type: String, required: true },
     createdByName: { type: String, default: "" },
     payload: { type: mongoose.Schema.Types.Mixed, required: true },
+    localPeople: { type: mongoose.Schema.Types.Mixed, select: false },
   },
   { timestamps: true, minimize: false }
 );

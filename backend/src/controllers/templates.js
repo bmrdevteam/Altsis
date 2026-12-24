@@ -17,7 +17,8 @@ import { requestTimeZone } from "../services/academyTimeZone.js";
 import { receiveBoardActivity, refusalOfConverterError } from "../services/boardActivityTransfer.js";
 import { receiveAdminForm } from "../services/adminFormTransfer.js";
 import { exportForTransfer, isAdminFormKind } from "../services/templateConverter/index.js";
-import { canRemoveTemplate, findVisibleTemplate, isTemplateKind, isTemplateScope, listTemplates, removeTemplate, saveTemplate } from "../services/templates.js";
+import { collectBoardActivityPeople } from "../services/templateConverter/boardActivityPeople.js";
+import { canRemoveTemplate, findVisibleTemplate, isTemplateKind, isTemplateScope, listTemplates, payloadForApply, removeTemplate, saveTemplate } from "../services/templates.js";
 import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
@@ -55,7 +56,8 @@ const loadSource = async (user, kind, sourceId) => {
 /**
  * @memberof APIs.TemplateAPI
  * @function CTemplate API
- * @description 양식을 템플릿으로 저장한다. 응답·사람 정보·첨부 파일 키·날짜는 변환기가 뺀다.
+ * @description 양식을 템플릿으로 저장한다. 응답·사람 정보·첨부 파일 키·날짜는 변환기가 본문에서 뺀다.
+ * 보드 활동의 결재자·회람 대상·결재 그룹 구성원은 본문과 따로 보관해, 만든 학원에서 적용할 때만 되살린다.
  *
  * @param {"POST"} req.method
  * @param {"/templates"} req.url
@@ -87,7 +89,9 @@ export const create = async (req, res) => {
     if (!title || title.length > 120) return send(res, 400, FIELD_INVALID("title"));
     const description = String(req.body.description ?? (kind === BOARD_ACTIVITY ? source.description || "" : "")).slice(0, 1000);
 
-    const { template, tooLarge } = await saveTemplate({ user: req.user, kind, title, description, scope, payload });
+    // 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 사람 정보만 따로 보관한다.
+    const localPeople = kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null;
+    const { template, tooLarge } = await saveTemplate({ user: req.user, kind, title, description, scope, payload, localPeople });
     if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
     return res.status(200).send({ template });
   } catch (err) {
@@ -124,7 +128,8 @@ export const find = async (req, res) => {
  * @memberof APIs.TemplateAPI
  * @function CApplyTemplate API
  * @description 템플릿으로 새 양식을 만든다.
- *  - 보드 활동: body.board에 비공개 활동과 빈 기록 시트를 만든다(올리기와 같은 권한). 결재자·회람 대상은 받는 쪽에서 지정한다.
+ *  - 보드 활동: body.board에 비공개 활동과 빈 기록 시트를 만든다(올리기와 같은 권한).
+ *    결재자·회람 대상·결재 그룹 구성원은 지금도 학원에 있는 계정만 되살리고, 되살린 수와 못 살린 수를 res.people로 알린다.
  *  - 관리자 양식: 새 양식을 만든다(학교 관리자). 출력 양식은 body.school의 학교 아이디를 자료 연결 경로에 넣는다.
  *
  * @param {"POST"} req.method
@@ -137,6 +142,7 @@ export const find = async (req, res) => {
  * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기
  * @param {Object} res.form
  * @param {Object} [res.sheet] - 보드 활동일 때
+ * @param {{ restored: number, missing: number }} [res.people] - 보드 활동일 때. missing이 있으면 그 자리는 다시 지정해야 한다
  */
 export const apply = async (req, res) => {
   try {
@@ -157,18 +163,19 @@ export const apply = async (req, res) => {
       for (const key of ["openAt", "closeAt"]) {
         if (body[key] && Number.isNaN(new Date(body[key]).getTime())) return send(res, 400, FIELD_INVALID(key));
       }
+      const { portable, restored, missing } = await payloadForApply(req.user, template);
       const { form, sheet } = await receiveBoardActivity({
         academyId: req.user.academyId,
         board,
         user: req.user,
-        portable: template.payload,
+        portable,
         zone: await requestTimeZone(req),
         seasonId: body.season,
         title: title || template.title,
         forceDraft: true,
         period: { openAt: body.openAt, closeAt: body.closeAt },
       });
-      return res.status(200).send({ form, sheet });
+      return res.status(200).send({ form, sheet, people: { restored, missing } });
     }
 
     if (!isAdminFormKind(template.kind)) return send(res, 400, FIELD_INVALID("kind"));
