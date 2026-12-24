@@ -1,6 +1,7 @@
 /**
  * 학교 링크·목표 표시(#1159 P1 9): 학교 관리 「링크」·「목표」 탭과 같은 컨트롤러로 저장하고, 카드에 바뀌는 것을 적는다.
  */
+import { saidOf } from "../../core/say.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import { mergeGoalDisplay } from "../../../constants/defaultGoalDisplay.js";
 import goalTool from "../defs/manageGoalDisplay.tool.js";
@@ -58,6 +59,9 @@ describe("manage_school_links", () => {
     const { card, done, verified } = await run(linksTool, ctx, { action: "add", title: "도서관", url: "lib.example.kr", position: 1 });
     expect(card.summary).toBe("「도서관」(https://lib.example.kr/) 링크를 1번째에 더합니다.");
     expect(card.card.fields.find((f) => f.label === "바뀐 뒤").value.split("\n")[0]).toBe("1. 도서관 (https://lib.example.kr/)");
+    // 「바뀜」 값의 글자는 그대로이고, 다른 언어 화면이 그릴 종류가 곁에 실린다(영어 화면에 한국어 문장이 남지 않게). 한 일의 종류도 붙는다.
+    expect(card.card.fields.find((f) => f.label === "바뀜")).toEqual({ label: "바뀜", value: card.summary, i18n: { value: { key: "say.summary.linkAdd", params: { title: "도서관", url: "https://lib.example.kr/", at: 1 } } } });
+    expect(saidOf(done.summary).parts[0]).toEqual({ key: "say.done.linkAdded", params: { title: "도서관", url: "https://lib.example.kr/", at: 1 } });
     expect(calls).toEqual([["links", "s1", [{ url: "https://lib.example.kr/", title: "도서관" }, ...school().links]]]);
     expect(done.summary.startsWith("「도서관」(https://lib.example.kr/) 링크를 1번째에 더했습니다. 학교 링크 3개:")).toBe(true);
     expect(verified).toEqual({ ok: true });
@@ -69,6 +73,8 @@ describe("manage_school_links", () => {
     expect(calls[0][2].map((row) => row.title)).toEqual(["급식", "학교 홈페이지"]);
     await run(linksTool, ctx, { action: "remove", link: "학교 홈페이지" });
     expect(calls[1][2].map((row) => row.title)).toEqual(["급식"]);
+    const last = await linksTool.propose(ctx, { action: "remove", link: "급식" });
+    expect(last.card.fields.map((f) => f.i18n?.value?.key)).toEqual([undefined, "say.summary.linkRemove", "say.value.noLinks"]); // 「링크 없음」도 종류가 붙는다
     expect((await linksTool.propose(ctx, { action: "remove", link: "도서관" })).summary).toContain("「도서관」 링크가 없습니다. 학교 링크 1개: 1. 급식");
     expect((await linksTool.propose(ctx, { action: "add", title: "메모", url: "그냥 글자" })).error).toBe("INVALID_INPUT");
   });

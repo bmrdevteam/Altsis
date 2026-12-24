@@ -9,7 +9,7 @@
  * 지우면 스킬 연결과 검색 조각, 올린 파일까지 함께 지워진다(deleteLibraryItemDoc). 되살릴 수 없어 카드에 적는다.
  */
 
-import { sayDone, sayJoin } from "../../core/say.js";
+import { saidField, sayDone, sayField, sayJoin, sayWord } from "../../core/say.js";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
@@ -122,7 +122,7 @@ const plan = async (ctx, data) => {
       card: {
         fields: [
           { label: "학교", value: schoolName },
-          { label: "종류", value: KIND_LABELS[kind] },
+          sayField("종류", sayWord(`say.word.libKind.${kind}`)),
           { label: "제목", value: data.title },
           { label: "스킬", value: skillsText(tags) },
           { label: "본문", value: preview(data.content) },
@@ -153,7 +153,7 @@ const plan = async (ctx, data) => {
         fields: [
           { label: "학교", value: schoolName },
           { label: "항목", value: itemLine(item) },
-          { label: "바뀜", value: "교사 공유 → 학교 공식" },
+          saidField({ label: "바뀜", value: "교사 공유 → 학교 공식" }),
         ],
         note: `학교 공식이 되면 교사는 고칠 수 없고 학교 관리자만 고칩니다. ${LINK_NOTE}`,
       },
@@ -181,7 +181,7 @@ const plan = async (ctx, data) => {
         fields: [
           { label: "학교", value: schoolName },
           { label: "항목", value: itemLine(item) },
-          { label: "연결된 스킬", value: linked.length ? linked.join(", ") : "없음" },
+          linked.length ? { label: "연결된 스킬", value: linked.join(", ") } : sayField("연결된 스킬", sayWord("say.word.none")),
         ],
         note: `지우면 되살릴 수 없습니다. 연결된 스킬에서도 빠지고${item.fileKey ? " 올린 파일도 함께 지워집니다" : " 검색 자료에서도 빠집니다"}.`,
       },
