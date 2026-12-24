@@ -1,3 +1,5 @@
+import { sentence } from "../messages/sentences.js";
+import { lineIssue } from "./approvalLineIssue.js";
 /**
  * Approval line (결재선) helpers — shared semantics for Alt Form approval fields.
  * Row value v2 shape + legacy v1 { approver, status, reason } normalization.
@@ -222,29 +224,29 @@ export function buildCirculationOnSubmit(field, submitted, options = {}) {
 }
 
 /**
- * @returns {string|null} error message
+ * @returns {{ message: string, code: string, params?: object }|null} 알릴 말(응답 본문) 또는 null
  */
 export function validateCirculationSubmit(field, submitted, options = {}) {
   const cfg = getCirculationConfig(field);
   if (cfg.mode === "fixed" && !cfg.users.some((u) => u?.userId)) {
-    return `${field.label || "회람"}: 고정 회람자가 설정되지 않았습니다.`;
+    return lineIssue(field, "circulationField", "FixedReadersMissing");
   }
   if (cfg.mode === "fixed") {
     const resolved = resolveCandidateList(cfg.users, options.candidates);
     if (resolved.hasInvalid) {
-      return `${field.label || "회람"}: 현재 보드에 없는 회람자가 설정되어 있습니다.`;
+      return lineIssue(field, "circulationField", "ReadersNotOnBoard");
     }
   }
   if (cfg.mode === "pick") {
     const resolved = resolveCandidateList(submitted, options.candidates);
     if (resolved.tooMany) {
-      return `${field.label || "회람"}: 회람자는 ${MAX_GROUP_MEMBERS}명까지 지정할 수 있습니다.`;
+      return lineIssue(field, "circulationField", "ReadersMax", { n: MAX_GROUP_MEMBERS });
     }
     if (resolved.hasInvalid) {
-      return `${field.label || "회람"}: 지정할 수 없는 회람자가 있습니다.`;
+      return lineIssue(field, "circulationField", "ReadersNotAssignable");
     }
     if (field.required && resolved.users.length === 0) {
-      return `${field.label || "회람"}: 회람자를 한 명 이상 선택해주세요.`;
+      return lineIssue(field, "circulationField", "ReadersRequired");
     }
   }
   return null;
@@ -506,7 +508,7 @@ export function buildApprovalOnSubmit(field, submitted, options = {}) {
 /**
  * Validate submit payload. Fixed steps must have a form approver.
  * Empty pick steps are skipped; a required field needs at least one remaining approver.
- * @returns {string|null} error message
+ * @returns {{ message: string, code: string, params?: object }|null} 알릴 말(응답 본문) 또는 null
  */
 export function validateApprovalSubmit(field, submitted, options = {}) {
   const nestedCirculation = field?.approvalLine?.circulation;
@@ -521,28 +523,28 @@ export function validateApprovalSubmit(field, submitted, options = {}) {
       options.circulationCandidates
     );
     if (resolved.tooMany) {
-      return `${field.label || "승인"}: 회람자는 ${MAX_GROUP_MEMBERS}명까지 지정할 수 있습니다.`;
+      return lineIssue(field, "approvalField", "ReadersMax", { n: MAX_GROUP_MEMBERS });
     }
     if (resolved.hasInvalid) {
       return nestedCirculation.mode === "fixed"
-        ? `${field.label || "승인"}: 현재 보드에 없는 회람자가 설정되어 있습니다.`
-        : `${field.label || "승인"}: 지정할 수 없는 회람자가 있습니다.`;
+        ? lineIssue(field, "approvalField", "ReadersNotOnBoard")
+        : lineIssue(field, "approvalField", "ReadersNotAssignable");
     }
   }
 
   if (isGroupSourcedLine(submitted, options)) {
     const builtGroup = buildGroupSourcedSteps(submitted, options);
     if (builtGroup.error === "too_many" || builtGroup.error === "not_pick") {
-      return `${field.label || "승인"}: 결재선을 확인할 수 없습니다.`;
+      return lineIssue(field, "approvalField", "LineUnverified");
     }
     if (builtGroup.error === "not_candidate") {
-      return `${field.label || "승인"}: 지정할 수 없는 승인자가 있습니다.`;
+      return lineIssue(field, "approvalField", "ApproversNotAssignable");
     }
     const built = buildApprovalOnSubmit(field, submitted, options);
-    if (!built) return `${field.label || "승인"}: 결재선을 확인할 수 없습니다.`;
+    if (!built) return lineIssue(field, "approvalField", "LineUnverified");
     const hasApprover = built.steps.some((s) => s.approver?.userId);
     if (!hasApprover && field.required) {
-      return `${field.label || "승인"}: 승인자를 한 명 이상 선택해주세요.`;
+      return lineIssue(field, "approvalField", "ApproversRequired");
     }
     return null;
   }
@@ -552,21 +554,21 @@ export function validateApprovalSubmit(field, submitted, options = {}) {
   for (let i = 0; i < lineSteps.length; i += 1) {
     const s = lineSteps[i];
     if (s.mode === "fixed" && !s.approver?.userId) {
-      return `${field.label || "승인"}: 고정 승인자가 설정되지 않았습니다.`;
+      return lineIssue(field, "approvalField", "FixedApproverMissing");
     }
     if (s.mode === "pick") {
       const picked = pickApproverFromSubmit(s, i, lineSteps, submitted);
       if (picked?.userId && !resolveCandidate(picked, candidates)) {
-        return `${field.label || "승인"}: 지정할 수 없는 승인자가 있습니다.`;
+        return lineIssue(field, "approvalField", "ApproversNotAssignable");
       }
     }
   }
 
   const built = buildApprovalOnSubmit(field, submitted, options);
-  if (!built) return `${field.label || "승인"}: 결재선을 확인할 수 없습니다.`;
+  if (!built) return lineIssue(field, "approvalField", "LineUnverified");
   const hasApprover = built.steps.some((s) => s.approver?.userId);
   if (!hasApprover && field.required) {
-    return `${field.label || "승인"}: 승인자를 한 명 이상 선택해주세요.`;
+    return lineIssue(field, "approvalField", "ApproversRequired");
   }
   return null;
 }
@@ -716,20 +718,18 @@ export function isApprovalLocked(row, fields) {
  */
 export function applyApprovalAction(value, field, userId, status, reason) {
   const v = normalizeApprovalValue(value, field);
-  if (!v) return { ok: false, message: "승인 데이터가 없습니다." };
-  if (v.overallStatus !== "pending") {
-    return { ok: false, message: "이미 처리된 결재입니다." };
-  }
+  if (!v) return { ok: false, ...sentence("approvalDataMissing") };
+  if (v.overallStatus !== "pending") return { ok: false, ...sentence("approvalAlreadyDone") };
   const idx = v.currentStep;
   const step = v.steps[idx];
   if (!step || step.approver?.userId !== userId) {
-    return { ok: false, message: "현재 결재 권한이 없습니다." };
+    return { ok: false, ...sentence("notCurrentApprover") };
   }
   if (step.status !== "pending") {
-    return { ok: false, message: "이미 처리된 단계입니다." };
+    return { ok: false, ...sentence("approvalStepAlreadyDone") };
   }
   if (status !== "approved" && status !== "rejected") {
-    return { ok: false, message: "잘못된 승인 상태입니다." };
+    return { ok: false, ...sentence("invalidApprovalStatus") };
   }
 
   const now = new Date().toISOString();
@@ -793,9 +793,9 @@ export function applyApprovalAction(value, field, userId, status, reason) {
  */
 export function applyApprovalCancel(value, field, userId) {
   const v = normalizeApprovalValue(value, field);
-  if (!v) return { ok: false, message: "승인 데이터가 없습니다." };
+  if (!v) return { ok: false, ...sentence("approvalDataMissing") };
   if (!canCancelLastApproval(v, userId, field)) {
-    return { ok: false, message: "승인 취소 권한이 없습니다." };
+    return { ok: false, ...sentence("noApprovalCancelPermission") };
   }
   const idx = cancellableStepIndex(v, field);
   const wasFinal = v.overallStatus === "approved";
@@ -856,7 +856,7 @@ export function applyApprovalCancel(value, field, userId) {
 
 const TITLE_SNIPPET_MAX = 40;
 
-function sanitizeTitleSnippet(value) {
+export function sanitizeTitleSnippet(value) {
   const cleaned = String(value ?? "")
     .replace(/\s+/g, " ")
     .trim();

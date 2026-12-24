@@ -7,6 +7,7 @@ import {
   ClipboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { intlLocale } from "i18n/format";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
 import { DEFAULT_FEEDBACK_REQUEST, visibleMessageText } from "./formAiChatProtocol";
@@ -29,7 +30,7 @@ import {
 } from "layout/navbar/chatUi";
 import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { MESSAGE } from "hooks/_message";
+import { MESSAGE, messageFromBody } from "hooks/_message";
 import { getUsageMeter } from "utils/aiUsageMeter";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
@@ -121,7 +122,7 @@ const revokePreview = (item?: { previewUrl?: string }) => {
 
 const formatBubbleTime = (dateString?: string) => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleTimeString("ko-KR", {
+  return new Date(dateString).toLocaleTimeString(intlLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -415,11 +416,7 @@ const FormAiChatField = ({
         if (!res.ok || !data?.attachment?.key || !data?.attachment?.kind) {
           const rawMessage =
             typeof data?.message === "string" ? data.message : "";
-          throw new Error(
-            MESSAGE.get(rawMessage) ||
-              rawMessage ||
-              t("aiChat.attachFailed", { name: file.name })
-          );
+          throw new Error(MESSAGE.get(rawMessage) || messageFromBody(data, t("aiChat.attachFailed", { name: file.name }), res.status));
         }
         const uploaded = data.attachment as TAIChatAttachment;
         setAttachments((prev) =>
@@ -641,7 +638,7 @@ const FormAiChatField = ({
       {disabled ? (
         <p className={style.aiChatNotice}>
           {studentTurns
-            ? t("aiChat.turns", { n: studentTurns })
+            ? t(studentTurns === 1 ? "aiChat.turnsOne" : "aiChat.turnsMany", { n: studentTurns })
             : t("aiChat.noTurns")}
         </p>
       ) : (

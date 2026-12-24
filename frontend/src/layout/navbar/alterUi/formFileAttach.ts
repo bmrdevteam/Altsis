@@ -4,6 +4,8 @@
  * 파일 칸이 여럿이면 이름이 맞는 칸 하나를 고르고, 못 고르면 넣지 않고 칸 이름을 알린다.
  */
 
+import { notice, noticeHistory, type TLocalNotice } from "./localNotice";
+
 export type TFormFileField = {
   fieldId: string;
   label?: string;
@@ -21,7 +23,7 @@ export type TTurnAttachment = {
 
 export type TFormFilePlan =
   | { attach: TTurnAttachment[]; fieldId: string; fieldLabel: string }
-  | { attach: []; note?: string };
+  | { attach: []; note?: string; notice?: TLocalNotice };
 
 const ASKS_ATTACH = /첨부|증빙|영수증|파일\s*(도|을|를)?\s*(넣|올리|올려|붙)|사진\s*(도|을|를)?\s*(넣|올리|올려|붙)/;
 const FILE_LABEL_HINT = /영수증|증빙|첨부|사진|파일|이미지|자료/;
@@ -49,12 +51,9 @@ export const planFormFileAttach = (params: {
     const empty = fileFields.filter((f) => !fileItems(f.currentValue).length);
     const pick = hinted.length === 1 ? hinted : empty.length === 1 ? empty : [];
     if (pick.length !== 1) {
-      return {
-        attach: [],
-        note: `파일 칸이 여럿이라(${fileFields
-          .map((f) => `「${f.label || "파일"}」`)
-          .join(", ")}) 첨부를 넣지 않았습니다. 알맞은 칸에 직접 올려 주세요.`,
-      };
+      // 글(note)은 대화 기록용 한국어, 화면은 notice로 그린다(localNotice).
+      const why = notice("multiFileFields", { labels: fileFields.map((f) => f.label || "") });
+      return { attach: [], note: noticeHistory([why]), notice: why };
     }
     target = pick[0];
   }

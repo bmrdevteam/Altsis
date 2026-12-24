@@ -24,11 +24,7 @@ import {
   sanitizeRecordData,
 } from "./altAppPolicy.js";
 import { validateHtml, validateManifest } from "./altAppPackage.js";
-import {
-  parseVisitorKey,
-  publicSubjectFromHash,
-  splitPublicToken,
-} from "./altAppToken.js";
+import { parseVisitorKey, publicSubjectFromHash, splitPublicToken } from "./altAppToken.js";
 import { getAppTemplate } from "./altAppTemplates.js";
 import {
   assertAppManager,
@@ -40,23 +36,27 @@ import {
   owns,
 } from "./altAppAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { defaultNameFor, localeOfUser } from "./creatorLocale.js";
 
-const STARTER_HTML = `<!DOCTYPE html>
+/** 새 웹앱의 첫 화면. 기본 이름처럼 만든 사람의 화면 언어로 저장한다(#2687). 한국어는 전과 같은 글자다. */
+const starterHtml = ({ title, lead }) => `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>웹앱</title>
+<title>${title}</title>
 <style>
   body { font-family: sans-serif; margin: 24px; color: #1f2933; }
   button { padding: 8px 12px; }
 </style>
 </head>
 <body>
-  <p>이 화면에 웹앱을 만들 수 있습니다.</p>
+  <p>${lead}</p>
 </body>
 </html>`;
-
+const STARTER_TEXT = { ko: { title: "웹앱", lead: "이 화면에 웹앱을 만들 수 있습니다." }, en: { title: "Web app", lead: "You can build a web app on this screen." } };
+const STARTER_HTML = starterHtml(STARTER_TEXT.ko);
+const starterHtmlFor = async (user) => starterHtml(STARTER_TEXT[await localeOfUser(user)] || STARTER_TEXT.ko);
 
 export function mapData(value) {
   if (value instanceof Map) return Object.fromEntries(value.entries());
@@ -110,7 +110,7 @@ export async function createAppActivity(academyId, user, input) {
     creator: user._id,
     creatorId: user.userId,
     creatorName: user.userName,
-    title: String(input.title || template?.title || "웹앱").slice(0, 120),
+    title: String(input.title || template?.title || (await defaultNameFor(user, "webApp"))).slice(0, 120),
     description: String(input.description || template?.description || "").slice(0, 2000),
     fields: [],
     settings: {
@@ -132,7 +132,7 @@ export async function createAppActivity(academyId, user, input) {
     form: form._id,
     board: board._id,
     school: board.school,
-    html: input.html ? validateHtml(input.html) : template?.html || STARTER_HTML,
+    html: input.html ? validateHtml(input.html) : template?.html || (await starterHtmlFor(user)),
     policyTemplate,
     status: "open",
   });
@@ -640,4 +640,4 @@ export async function purgeAppByForm(academyId, formId) {
 }
 
 // 권한 함수는 altAppAccess.js에 있다. 기존 호출부(컨트롤러·실시간)가 쓰는 경로를 유지한다.
-export { audit, STARTER_HTML, assertAppManager, loadAppContext, loadBoardRole, loadManagedAppContext };
+export { audit, STARTER_HTML, starterHtmlFor, assertAppManager, loadAppContext, loadBoardRole, loadManagedAppContext };

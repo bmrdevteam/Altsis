@@ -7,11 +7,12 @@ import RouterPage from "./routes/RouterPage";
 import { AuthProvider } from "./contexts/authContext";
 import { CookiesProvider } from "react-cookie";
 import { ThemeProvider } from "./contexts/themeContext";
-import "./i18n";
+import i18n from "./i18n";
 import I18nSync from "./i18n/I18nSync";
 
 /* config */
-globalThis.SUCCESS_MESSAGE = "성공적으로 처리되었습니다🚀";
+// 읽을 때마다 화면 언어의 사전에서 찾는다(값으로 두면 처음 언어로 굳는다).
+Object.defineProperty(globalThis, "SUCCESS_MESSAGE", { configurable: true, get: () => i18n.t("common:successMessage") });
 
 const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement

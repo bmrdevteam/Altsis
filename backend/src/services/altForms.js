@@ -22,6 +22,7 @@ import {
 import { resolveAltBoardRole } from "./boards.js";
 import { boardViewer } from "./boardViewer.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { sentence } from "../messages/sentences.js";
 
 export {
   isWeekdayScheduleEnabled,
@@ -306,16 +307,11 @@ export const checkMultipleResponseLimit = (
     return { allowed: true };
   }
   if (myRows.length >= target) {
-    return {
-      allowed: false,
-      message: `목표 제출 횟수(${target}회)를 모두 채웠습니다.`,
-    };
+    return { allowed: false, ...sentence("responseTargetReached", { n: target }) };
   }
   if (isWeekdayScheduleEnabled(form)) {
     const resolved = resolveOccurrenceKey(form, now, occurrenceKey, myRows);
-    if (resolved.error) {
-      return { allowed: false, message: resolved.error };
-    }
+    if (resolved.error) return { allowed: false, message: resolved.error, code: resolved.code };
   }
   return { allowed: true };
 };
@@ -359,24 +355,24 @@ export const shouldShowUnsubmittedTodo = (form, myRows = [], now = new Date()) =
  */
 export const canRespondForm = (form, board, user, now = new Date(), schoolRole = null) => {
   if (!isFormRespondent(form, board, user, schoolRole)) {
-    return { allowed: false, message: "이 양식의 멤버가 아닙니다." };
+    return { allowed: false, ...sentence("notFormMember") };
   }
 
   if (form.isDraft) {
-    return { allowed: false, message: "비공개 양식입니다." };
+    return { allowed: false, ...sentence("formPrivate") };
   }
-  if (form.settings?.directInputMode) return { allowed: false, message: "직접 입력 활동은 응답을 받지 않습니다." }; // 기록에서 행을 넣는다(#2635)
+  if (form.settings?.directInputMode) return { allowed: false, ...sentence("directInputNoResponse") }; // 기록에서 행을 넣는다(#2635)
 
   if (form.settings?.openAt && now < new Date(form.settings.openAt)) {
-    return { allowed: false, message: "양식이 아직 공개되지 않았습니다." };
+    return { allowed: false, ...sentence("formNotOpenYet") };
   }
   if (form.settings?.closeAt && now > new Date(form.settings.closeAt)) {
-    return { allowed: false, message: "양식이 마감되었습니다." };
+    return { allowed: false, ...sentence("formClosed") };
   }
 
   if (isWeekdayScheduleEnabled(form)) {
     if (getOpenOccurrences(form, now).length === 0) {
-      return { allowed: false, message: "지금은 제출 기간이 아닙니다." };
+      return { allowed: false, ...sentence("notSubmissionPeriod") };
     }
   }
 
@@ -407,7 +403,7 @@ export const applyWeekdayScheduleNormalize = (settings) => {
     }
     return {};
   } catch (err) {
-    return { error: err.message || "요일마다 설정이 올바르지 않습니다." };
+    return { error: err.message || "요일마다 설정이 올바르지 않습니다.", code: err.code };
   }
 };
 
@@ -529,6 +525,8 @@ export { gradeQuizRow } from "./quizGrade.js";
  * @param {Object} settings
  * @returns {string|null} 오류 메시지 또는 null
  */
+/** validateExclusiveFormModes가 돌려주는 문장의 종류(messages/sentences/more.js의 quizAssessmentExclusive). 응답에 code로 곁들인다. */
+export const EXCLUSIVE_FORM_MODES_CODE = "QUIZ_ASSESSMENT_EXCLUSIVE";
 export const validateExclusiveFormModes = (settings) => {
   if (settings?.quizMode && settings?.assessmentMode) {
     return "퀴즈 모드와 평가 모드는 동시에 사용할 수 없습니다.";

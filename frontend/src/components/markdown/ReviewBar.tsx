@@ -18,7 +18,7 @@ const ReviewBar = ({ editor }: Props) => {
   return (
     <div className={style.reviewBar} role="status">
       <span className={style.reviewLabel}>
-        {i18n.t("editor:review.summary", { label: review.label, n: review.hunks.length })}
+        {i18n.t(review.hunks.length === 1 ? "editor:review.summaryOne" : "editor:review.summaryMany", { label: review.label, n: review.hunks.length })}
       </span>
       <span className={style.footerSpacer} />
       <button

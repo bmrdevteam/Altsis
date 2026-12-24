@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { TChatMessage, TChatParticipant } from "types/chat";
 
 export const PRESET_REACTION_EMOJIS = [
@@ -13,6 +14,27 @@ export const PRESET_REACTION_EMOJIS = [
 ] as const;
 
 export const QUOTE_PREVIEW_MAX = 80;
+
+/** 지운 글이 방의 마지막 글이면 서버가 방 목록 미리보기에 써 두는 글(backend controllers/chats.js·boardChats.js) */
+const DELETED_PREVIEW = "삭제된 메시지";
+
+/** 그림·파일을 보낸 글이 마지막이면 서버가 미리보기에 써 두는 글(같은 두 컨트롤러와 services/boardChatMessageEdit.js) */
+const IMAGE_PREVIEW = "[이미지]";
+const FILE_PREVIEW = "[파일]";
+
+/**
+ * 채팅방 목록의 마지막 글 미리보기. 저장 값은 그대로 두고 그릴 때만 본다:
+ * 한국어 화면은 저장된 글 그대로, 다른 언어는 서버가 써 둔 고정 글(「삭제된 메시지」「[이미지]」「[파일] 이름」)만 사전의 글로.
+ */
+export function shownLastMessage(content?: string | null): string {
+  const text = String(content ?? "");
+  if ((i18n.language || "ko").startsWith("ko")) return text;
+  if (text === DELETED_PREVIEW) return i18n.t("common:msgr.deleted");
+  if (text === IMAGE_PREVIEW) return i18n.t("common:msgr.previewImage");
+  if (text === FILE_PREVIEW) return i18n.t("common:msgr.previewFileOnly");
+  if (text.startsWith(`${FILE_PREVIEW} `)) return i18n.t("common:msgr.previewFile", { name: text.slice(FILE_PREVIEW.length + 1) });
+  return text;
+}
 
 export type TReactionUser = {
   user: string;

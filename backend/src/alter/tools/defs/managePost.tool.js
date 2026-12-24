@@ -19,6 +19,7 @@ import { chooseReadablePost, idText, postPath } from "../lib/boardPosts.js";
 import { callController } from "../lib/controllerCall.js";
 import { isLive, readPost } from "../lib/savedRead.js";
 import { commitActivityPin, isActivityPin, proposeActivityPin } from "../lib/activityPinPost.js";
+import { say, sayAs, sayJoin } from "../../core/say.js";
 
 const input = z
   .object({
@@ -35,12 +36,12 @@ const plan = async (ctx, data) => {
   if (picked.error) return { error: picked.error, ask: picked.ask, missing: true };
   const { post, entry } = picked.hit;
   const where = `「${boardLabel(entry.board)}」 보드의 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")}`;
+  // 요약의 틀 문장: 글은 그대로, 종류와 값은 옆에. 같은 제목이 여럿이라 덧말(twinTail)이 붙으면 종류를 붙이지 않는다(화면이 원문을 보인다).
+  const head = (text, key) => (twinTail(post) ? text : sayAs(text, key, { board: boardLabel(entry.board), title: post.title }).text);
   if (data.action === "delete") {
     if (!canDeletePost(ctx.user, post, entry.board)) return { error: "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다. 이 글은 지울 수 없습니다." };
-    const steps = post.isDraft
-      ? "비공개 글이라 바로 지웁니다."
-      : "공개 중인 글이라 화면처럼 먼저 비공개로 바꾼 뒤 지웁니다(구성원에게 더 보이지 않음).";
-    return { post, entry, summary: `${where} 지웁니다. ${steps} 같은 보드의 다른 글과 활동은 그대로입니다.` };
+    const steps = say(post.isDraft ? "say.note.postDeleteDraft" : "say.note.postDeletePublic").text;
+    return { post, entry, summary: sayJoin([head(`${where} 지웁니다.`, "say.summary.postDelete"), steps, say("say.note.postOthersKept").text], " ") };
   }
   if (!canPinPost(ctx.user, entry.board)) return { error: "글 고정은 그 학교 관리자만 할 수 있습니다. 이 계정은 고정할 수 없습니다." };
   const pin = data.action === "pin";
@@ -48,7 +49,7 @@ const plan = async (ctx, data) => {
   return {
     post,
     entry,
-    summary: pin ? `${where} 보드 글 목록 맨 위에 고정합니다.` : `${where} 고정에서 풉니다(목록 맨 위에서 내려감).`,
+    summary: pin ? head(`${where} 보드 글 목록 맨 위에 고정합니다.`, "say.summary.postPin") : head(`${where} 고정에서 풉니다(목록 맨 위에서 내려감).`, "say.summary.postUnpin"),
   };
 };
 
@@ -101,13 +102,15 @@ export default defineTool({
       if (!canDeletePost(ctx.user, post, entry.board)) throw new AlterError("FORBIDDEN", 403, "이 글을 지울 권한이 없어졌습니다.");
       if (!post.isDraft) await call(api.update, { isDraft: true }, "글 비공개로 바꾸기", "글을 쓴 사람과 학교 관리자만 바꿀 수 있습니다.");
       await call(api.remove, {}, "글 지우기", "글을 쓴 사람과 학교 관리자만 글을 지울 수 있습니다.");
-      return { summary: `${quoteWith(post.title, "을/를")} 지웠습니다.`, refresh: "boards", expect: { id: idText(post), gone: true } };
+      return { summary: sayAs(`${quoteWith(post.title, "을/를")} 지웠습니다.`, "say.result.postDeleted", { title: post.title }).text, refresh: "boards", expect: { id: idText(post), gone: true } };
     }
     if (!canPinPost(ctx.user, entry.board)) throw new AlterError("FORBIDDEN", 403, "글 고정은 그 학교 관리자만 할 수 있습니다.");
     const pinOn = data.action === "pin";
     await call(api.pin, { isPinned: pinOn }, pinOn ? "글 고정" : "글 고정 풀기", "글 고정은 그 학교 관리자만 할 수 있습니다.");
     return {
-      summary: pinOn ? `${quoteWith(post.title, "을/를")} 보드 목록 맨 위에 고정했습니다.` : `${quoteWith(post.title, "을/를")} 고정에서 풀었습니다.`,
+      summary: pinOn
+        ? sayAs(`${quoteWith(post.title, "을/를")} 보드 목록 맨 위에 고정했습니다.`, "say.result.postPinned", { title: post.title }).text
+        : sayAs(`${quoteWith(post.title, "을/를")} 고정에서 풀었습니다.`, "say.result.postUnpinned", { title: post.title }).text,
       links: [{ kind: "page", title: `「${String(post.title).slice(0, 30)}」 열기`, path: postPath(idText(entry.board), idText(post)) }],
       refresh: "boards",
       expect: { id: idText(post), isPinned: pinOn },

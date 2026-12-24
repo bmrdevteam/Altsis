@@ -75,7 +75,7 @@ const DocsSidebar = ({
         >
           <Svg type="chevronRight" width="18px" height="18px" />
         </button>
-        <span className={style.railCount} title={t("docs.countTitle", { count: totalCount })}>
+        <span className={style.railCount} title={t(totalCount === 1 ? "docs.countTitleOne" : "docs.countTitleMany", { count: totalCount })}>
           {totalCount}
         </span>
         {canWrite && (

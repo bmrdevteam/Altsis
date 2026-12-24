@@ -12,11 +12,12 @@ import {
   syncMcpServer,
   updateMcpServer,
 } from "../services/alterExternalMcp.js";
+import { sentenceOf } from "../messages/sentences.js";
 
 const sendError = (res, err) => {
   const pub = toPublicAlterError(err);
   if (pub.status >= 500) logger.error(`alter mcp server: ${err?.message} ${err?.detail || ""}`);
-  return res.status(pub.status).send({ code: pub.code, message: pub.message });
+  return res.status(pub.status).send({ code: pub.code, message: pub.message, ...sentenceOf(err) });
 };
 
 /** @route GET /academies/:academyId/ai/mcp-servers */

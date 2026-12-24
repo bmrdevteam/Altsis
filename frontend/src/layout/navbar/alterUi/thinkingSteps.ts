@@ -7,8 +7,12 @@
  * 다음 줄이 오면 빠진다.
  */
 
+import type { TStepView } from "./stepView";
+
 export type TThinkingStep = {
   text: string;
+  /** 도구 줄의 화면용 정보(도구 id·상태). 화면에만 있고 저장하지 않는다. 판별·접기는 text로만 한다. */
+  view?: TStepView;
   /** 같은 단계를 묶는 열쇠. 도구 줄은 "tool:도구이름" */
   key?: string;
   /** 진행 중 줄. 같은 열쇠의 결과 줄이 오면 그 자리를 바꾼다. */

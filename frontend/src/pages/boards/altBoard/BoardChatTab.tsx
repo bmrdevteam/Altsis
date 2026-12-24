@@ -649,7 +649,7 @@ const BoardChatTab = ({
       </div>
       {newBelow > 0 && (
         <button type="button" className={ws.new_below_btn} onClick={jumpToLatest}>
-          {t("chat.newBelow", { n: newBelow })}
+          {t(newBelow === 1 ? "chat.newBelowOne" : "chat.newBelowMany", { n: newBelow })}
         </button>
       )}
       </div>

@@ -85,7 +85,7 @@ const Course = (props: Props) => {
   const tabBadgeTitles = useMemo(() => {
     const titles: Record<string, string> = {};
     for (const [tab, n] of Object.entries(tabBadges)) {
-      titles[tab] = i18n.t("courses:listTab.badgeTitle", { n });
+      titles[tab] = i18n.t(n === 1 ? "courses:listTab.badgeTitleOne" : "courses:listTab.badgeTitleMany", { n });
     }
     return titles;
   }, [tabBadges]);

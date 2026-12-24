@@ -11,6 +11,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { readIssueSettings, TIssueSettings, TIssueView } from "types/docIssues";
 import { TApprovalApprover, TApprovalCirculationMode, TApprovalLineStepDef } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import { PeoplePick, PersonPick, Seg } from "pages/docs/docUi";
 import style from "pages/docs/docIssue.module.scss";
 
@@ -144,7 +145,7 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
                     {step.mode === "fixed" && (
                       <div className={style.who}>
                         <PersonPick
-                          label={i18n.t("admin:forms.issueP.approver", { step: step.label })}
+                          label={i18n.t("admin:forms.issueP.approver", { step: shownStepLabel(step.label) })}
                           value={step.approver}
                           candidates={users}
                           onChange={(approver) => patchStep(i, { approver })}

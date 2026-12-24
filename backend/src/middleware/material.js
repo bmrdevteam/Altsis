@@ -1,5 +1,6 @@
 import { Academy } from "../models/index.js";
 import { assertShiftEnabled, sendPlanError } from "../services/entitlement.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 자료 모아보기(#2386)가 읽을 수 있는 기능을 정한다. isLoggedIn 뒤에 쓴다.
@@ -22,6 +23,6 @@ export const resolveMaterialFeatures = async (req, res, next) => {
     req.materialFeatures = features;
     return next();
   } catch (err) {
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

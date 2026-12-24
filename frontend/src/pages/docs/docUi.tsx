@@ -1,8 +1,10 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 /** 문서 화면의 작은 공용 조각: 나눔 단추, 결재 진행, 상태 표시. */
 import { Fragment } from "react";
 import { TDocIssue, TDocRequest } from "types/docIssues";
 import { TApprovalApprover, TApprovalValueV2 } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   ApprovalUserSearchInput,
   CirculationUserChips,
@@ -47,8 +49,8 @@ export function ApprovalChain({ approval }: { approval?: TApprovalValueV2 }) {
         return (
           <Fragment key={i}>
             {i > 0 && <em aria-hidden="true">›</em>}
-            <span className={cls} title={`${step.label}${who}`}>
-              {step.label}
+            <span className={cls} title={`${shownStepLabel(step.label)}${who}`}>
+              {shownStepLabel(step.label)}
             </span>
           </Fragment>
         );
@@ -82,7 +84,7 @@ export const shortDate = (value?: string) => {
   const d = new Date(value);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
+    : d.toLocaleDateString(intlLocale(), { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
 };
 
 type PersonPickProps = {

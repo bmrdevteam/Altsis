@@ -83,7 +83,7 @@ export const useImportResponse = (
     }
     const replace =
       conflictCount > 0 &&
-      window.confirm(i18n.t("forms:importResponse.overwriteConfirm", { n: conflictCount }));
+      window.confirm(i18n.t(conflictCount === 1 ? "forms:importResponse.overwriteConfirmOne" : "forms:importResponse.overwriteConfirmMany", { n: conflictCount }));
     const filled = { ...empty, ...(replace ? conflicts : {}) };
     if (Object.keys(filled).length === 0) return;
     setData((current) => ({ ...current, ...filled }));

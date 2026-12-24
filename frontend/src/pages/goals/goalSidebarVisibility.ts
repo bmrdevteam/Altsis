@@ -5,6 +5,7 @@
  * - 기능 OFF: 일반 구성원에게는 숨기고, 학교 관리자만 설정으로 돌아가는 진입점을 둔다.
  */
 
+import { SCHOOL_TAB_HASH } from "pages/admin/schools/schoolTabs";
 import { isSchoolManager, TSchoolManagerUser } from "utils/schoolManager";
 
 export type TGoalSidebarAudience = {
@@ -41,5 +42,5 @@ export function goalsSidebarMode(
 }
 
 export function schoolGoalsSettingsPath(schoolId: string): string {
-  return `/admin/schools/${schoolId}#목표`;
+  return `/admin/schools/${schoolId}#${SCHOOL_TAB_HASH.goals}`;
 }

@@ -54,12 +54,18 @@
     "exit": "나가기",
     "fullscreen": "전체 화면",
     "charCountAria": "글자 수 {{n}}",
+    "charCountAriaOne": "글자 수 {{n}}",
+    "charCountAriaMany": "글자 수 {{n}}",
     "chars": "{{n}}자",
+    "charsOne": "{{n}}자",
+    "charsMany": "{{n}}자",
     "outline": "개요",
     "pageViewTitle": "종이(A4) 너비로 보기",
     "page": "쪽",
     "print": "인쇄",
-    "selected": "고름 {{n}}자"
+    "selected": "고름 {{n}}자",
+    "selectedOne": "고름 {{n}}자",
+    "selectedMany": "고름 {{n}}자"
   },
   "find": {
     "find": "찾기",
@@ -126,7 +132,8 @@
     "inline": "인라인",
     "block": "블록",
     "editHint": "LaTeX 수식을 수정하세요.",
-    "hint": "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다."
+    "hint": "LaTeX 수식을 입력하세요. 인라인은 문장 안, 블록은 별도 줄에 표시됩니다.",
+    "dblclickEdit": "더블클릭하여 편집"
   },
   "sc": {
     "heading": "제목 1~6",
@@ -154,6 +161,8 @@
   },
   "review": {
     "summary": "{{label}} 수정 {{n}}곳",
+    "summaryOne": "{{label}} 수정 {{n}}곳",
+    "summaryMany": "{{label}} 수정 {{n}}곳",
     "revert": "되돌리기",
     "removed": "지워짐 ↶",
     "revertHere": "이곳만 되돌리기"
@@ -297,7 +306,9 @@
     "resizeTitle": "드래그하거나 ↑/↓ 키로 높이 조절",
     "fullView": "캔버스 전체 보기",
     "closeEsc": "닫기 (ESC)",
-    "closeFullView": "전체 보기 닫기"
+    "closeFullView": "전체 보기 닫기",
+    "unknownError": "알 수 없는 오류",
+    "reportWithLine": "{{text}} · {{line}}번째 줄"
   },
   "cm": {
     "find": "찾기",
@@ -468,7 +479,9 @@
     "dropImage": "🖼 이미지를 끌어 놓거나 클릭해 첨부",
     "dropFile": "📎 파일를 끌어 놓거나 클릭해 첨부",
     "hint": "최대 {{max}}개 · 20MB 이하",
-    "hintN": "최대 {{max}}개 · 20MB 이하 · {{n}}개 첨부됨"
+    "hintN": "최대 {{max}}개 · 20MB 이하 · {{n}}개 첨부됨",
+    "maxFilesOne": "최대 {{max}}개까지 첨부할 수 있습니다.",
+    "maxFilesMany": "최대 {{max}}개까지 첨부할 수 있습니다."
   },
   "filter": {
     "eq": "같음",

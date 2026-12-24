@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { storageCategoryLabel } from "utils/storageCategoryLabel";
 import { useEffect, useRef, useState } from "react";
 import Svg from "assets/svg/Svg";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
@@ -476,10 +477,10 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           enabled={plans.alt.enabled}
           readOnly={readOnly}
           onEnabledChange={(value) => save({ alt: { enabled: value } }, false)}
-          usedLabel={i18n.t("owner:plans.seats", { n: usage.seats.toLocaleString("ko-KR") })}
+          usedLabel={i18n.t(usage.seats === 1 ? "owner:plans.seatsOne" : "owner:plans.seatsMany", { n: usage.seats.toLocaleString("ko-KR") })}
           limitLabel={
             plans.alt.seasonSeatLimit != null
-              ? i18n.t("owner:plans.seatsLimit", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
+              ? i18n.t(plans.alt.seasonSeatLimit === 1 ? "owner:plans.seatsLimitOne" : "owner:plans.seatsLimitMany", { n: plans.alt.seasonSeatLimit.toLocaleString("ko-KR") })
               : i18n.t("owner:plans.noLimit")
           }
           unlimited={plans.alt.seasonSeatLimit == null}
@@ -615,13 +616,13 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
           <h3 className={style.breakdownTitle}>
             {i18n.t("owner:plans.breakdown")}
             <span className={style.breakdownMeta}>
-              {i18n.t("owner:plans.itemCount", { n: storageCats.length })}
+              {i18n.t(storageCats.length === 1 ? "owner:plans.itemCountOne" : "owner:plans.itemCountMany", { n: storageCats.length })}
             </span>
           </h3>
           <ul className={style.catList}>
             {storageCats.map((cat) => (
               <li key={cat.name} className={style.catRow}>
-                <span className={style.catName}>{cat.name}</span>
+                <span className={style.catName}>{storageCategoryLabel(cat.key, cat.name)}</span>
                 <div className={style.catBar} aria-hidden="true">
                   <div
                     className={style.catFill}
@@ -635,7 +636,7 @@ const PlansTab = ({ academyData, setAcademyData, readOnly }: Props) => {
                 <span className={style.catSize}>
                   {formatBytes(cat.totalBytes)}
                   <span className={style.catCount}>
-                    {i18n.t("owner:plans.fileCount", { n: cat.count.toLocaleString("ko-KR") })}
+                    {i18n.t(cat.count === 1 ? "owner:plans.fileCountOne" : "owner:plans.fileCountMany", { n: cat.count.toLocaleString("ko-KR") })}
                   </span>
                 </span>
               </li>

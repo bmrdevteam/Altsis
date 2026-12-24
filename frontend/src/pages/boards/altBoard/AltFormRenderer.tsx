@@ -21,11 +21,8 @@ import { useTheme } from "contexts/themeContext";
 import useScrollSpy from "hooks/useScrollSpy";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
-import {
-  DocumentView,
-  MarkdownEditor,
-  MarkdownWysiwygView,
-} from "components/markdown";
+import { DocumentView, MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
+import { quizScoreKey, starKey } from "./pointsKeys";
 import {
   formHasCirculationField,
   getApprovalCirculation,
@@ -127,6 +124,7 @@ import MultiSelectField from "./MultiSelectField";
 import { FormImageAnswerField } from "./FormImageAnswer";
 import { FormLocationAnswerField } from "./FormLocationAnswer";
 import { isSpecialAnswerFilled } from "./formSpecialAnswer";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   dupValueFilled,
   freeDupChoiceHint,
@@ -2200,7 +2198,7 @@ const AltFormRenderer = ({
                   type="button"
                   role="radio"
                   aria-checked={star === currentRating}
-                  aria-label={t("renderer.rating.star", { n: star })}
+                  aria-label={t(starKey(star), { n: star })}
                   className={`${style.ratingStar} ${
                     star <= currentRating ? style.ratingStarActive : ""
                   }`}
@@ -2210,7 +2208,7 @@ const AltFormRenderer = ({
                     setValue(field._id, star === currentRating ? "" : star)
                   }
                   disabled={disabled}
-                  title={t("renderer.rating.star", { n: star })}
+                  title={t(starKey(star), { n: star })}
                 >
                   <span aria-hidden>★</span>
                 </button>
@@ -2553,7 +2551,7 @@ const AltFormRenderer = ({
                   <div key={row.key} className={style.userSelectContainer}>
                     <div className={style.approvalPickRow}>
                       <span className={style.approvalPickLabel}>
-                        {row.label}
+                        {shownStepLabel(row.label)}
                       </span>
                       <SettingsHint text={t("renderer.approval.fixedHint")} />
                     </div>
@@ -2574,7 +2572,7 @@ const AltFormRenderer = ({
                 <div key={row.key} className={style.userSelectContainer}>
                   <div className={style.approvalPickRow}>
                     <span className={style.approvalPickLabel}>
-                      {t("renderer.approval.pickApprover", { step: row.label })}
+                      {t("renderer.approval.pickApprover", { step: shownStepLabel(row.label) })}
                     </span>
                     <SettingsHint text={t("renderer.approval.pickStepHint")} />
                   </div>
@@ -2596,7 +2594,7 @@ const AltFormRenderer = ({
                       <ApprovalUserSearchInput
                         candidates={pickSearchUsers}
                         disabled={disabled}
-                        ariaLabel={t("builder.approval.searchAria", { step: row.label })}
+                        ariaLabel={t("builder.approval.searchAria", { step: shownStepLabel(row.label) })}
                         onPick={(u) => {
                           const next = {
                             ...currentPicks,
@@ -3480,7 +3478,7 @@ const AltFormRenderer = ({
           <div className={style.quizScoreIcon}>📝</div>
           <div className={style.quizScoreText}>
             <strong>
-              {t("renderer.quiz.score", {
+              {t(quizScoreKey(activeRow.data?._quiz_total), {
                 score: activeRow.data?._quiz_score ?? 0,
                 total: activeRow.data?._quiz_total ?? 0,
               })}
@@ -3766,7 +3764,7 @@ const AltFormRenderer = ({
                     field.points > 0 &&
                     form.settings.quizMode && (
                       <span className={style.pointsBadge}>
-                        {t("renderer.quiz.points", { n: field.points })}
+                        {t(field.points === 1 ? "renderer.quiz.pointsOne" : "renderer.quiz.pointsMany", { n: field.points })}
                       </span>
                     )}
                 </div>

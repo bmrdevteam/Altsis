@@ -29,6 +29,7 @@
  * @version 1.0
  *
  */
+import { messageFromResponse } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
@@ -47,7 +48,7 @@ import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
 import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard";
-import { boardBadgeTabName, boardBadgesByKey, courseBoardTabs } from "../courseBoardTabs";
+import { courseBoardTabs } from "../courseBoardTabs";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { BOARD_TAB } from "utils/boardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
@@ -122,7 +123,7 @@ const CourseEnrollment = (props: Props) => {
   const { badges: boardTabBadges, markChatRead, refresh: refreshBoardBadges } =
     useAltBoardBadges(altBoard, {
       chatEnabled: isChatEnabled,
-      activeTab: boardBadgeTabName(activeCourseTab),
+      activeTab: activeCourseTab,
     });
 
   useEffect(() => {
@@ -312,7 +313,7 @@ const CourseEnrollment = (props: Props) => {
           setIsLoadingEvaluation(false);
         })
         .catch((err) => {
-          alert(err.response?.data?.message ?? i18n.t("courses:c.error"));
+          alert(messageFromResponse(err, i18n.t("courses:c.error")));
           navigate("/courses");
         });
     }
@@ -362,7 +363,7 @@ const CourseEnrollment = (props: Props) => {
         <Tab
           align="flex-start"
           defaultTab={COURSE_TAB.syllabus}
-          badges={boardBadgesByKey(boardTabBadges)}
+          badges={boardTabBadges}
           onTabChange={(tabKey) => {
             if (tabKey === BOARD_TAB.chat) markChatRead();
             if (tabKey === BOARD_TAB.activities || tabKey === BOARD_TAB.docs) {

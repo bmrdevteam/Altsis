@@ -16,7 +16,8 @@ import CourseTable from "pages/courses/table/CourseTable";
 import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import { useCourseListFilter } from "pages/courses/useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { computeEnrolledSummary } from "utils/computeCourseSummaries";
+import { computeEnrolledSummary, withItemIds } from "utils/computeCourseSummaries";
+import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
 import { TEvalChipLabel } from "pages/courses/courseTodosCache";
 
 type Props = {
@@ -73,13 +74,13 @@ const List = (props: Props) => {
   );
   const isOverMaxCredit = maxCredit > 0 && totalPoint > maxCredit;
 
-  const summaryItems = computeEnrolledSummary({
+  const summaryItems = withItemIds("enrolled", computeEnrolledSummary({
     courseList: props.courseList,
     formEvaluation: currentSeason?.formEvaluation ?? [],
     evaluationData,
     maxCredit,
     minCredit,
-  });
+  }));
 
   const displayedCourseList = filterCourses(props.courseList);
 
@@ -93,8 +94,8 @@ const List = (props: Props) => {
             }`}
             key={i}
           >
-            <span className={style.summary_label}>{item.label}</span>
-            <span className={style.summary_value}>{item.value}</span>
+            <span className={style.summary_label}>{goalItemLabel(item.id as string, item.label)}</span>
+            <span className={style.summary_value}>{goalItemValue(item.value)}</span>
           </div>
         ))}
       </div>

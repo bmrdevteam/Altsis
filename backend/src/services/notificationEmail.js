@@ -20,6 +20,16 @@ import {
 } from "./webPush.js";
 import { getPlatformSettings } from "./platformSettings.js";
 import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
+import { chromeText } from "../notices/chrome.js";
+import { renderNotice } from "../notices/render.js";
+import { DEFAULT_LOCALE, resolveLocale } from "../utils/locale.js";
+import {
+  buildNotificationEmail,
+  escapeHtml,
+  formatEmailContextLine,
+  normalizeEmailContext,
+  trimLabel,
+} from "./notificationEmailCard.js";
 
 /** Admin may enable these for email. newPost / chatMessage / scheduleStart never mail. */
 export const EMAIL_ELIGIBLE_TYPES = new Set([
@@ -143,123 +153,11 @@ export const shouldSendNotificationEmail = ({
   return true;
 };
 
-export const escapeHtml = (value) =>
-  String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
-const trimLabel = (value) => (typeof value === "string" ? value.trim() : "");
-
-/**
- * School / board / form labels for the email card (omit empty).
- * @param {{ schoolName?: string, boardName?: string, formTitle?: string }|null|undefined} context
- * @returns {{ label: string, value: string }[]}
- */
-export const normalizeEmailContext = (context) => {
-  if (!context || typeof context !== "object") return [];
-  const rows = [
-    { label: "학교", value: trimLabel(context.schoolName) },
-    { label: "보드", value: trimLabel(context.boardName) },
-    { label: "양식", value: trimLabel(context.formTitle) },
-  ];
-  return rows.filter((row) => row.value);
-};
-
-/**
- * @param {{ schoolName?: string, boardName?: string, formTitle?: string }|null|undefined} context
- * @returns {string}
- */
-export const formatEmailContextLine = (context) =>
-  normalizeEmailContext(context)
-    .map((row) => row.value)
-    .join(" · ");
-
-/**
- * Subject + text fallback + table-based HTML card.
- * @returns {{ subject: string, text: string, html: string }}
- */
-export const buildNotificationEmail = ({
-  title,
-  description = "",
-  url = "",
-  category = "",
-  context,
-} = {}) => {
-  const subject = String(title || "알림").trim() || "알림";
-  const desc = typeof description === "string" ? description.trim() : "";
-  const contextRows = normalizeEmailContext(context);
-  const textLines = [subject];
-  if (contextRows.length) {
-    textLines.push("");
-    for (const row of contextRows) {
-      textLines.push(`${row.label}: ${row.value}`);
-    }
-  }
-  if (desc) textLines.push("", desc);
-  if (url) textLines.push("", url);
-
-  const badge = escapeHtml(category || "알림");
-  const safeTitle = escapeHtml(subject);
-  const safeDesc = desc
-    ? escapeHtml(desc).replace(/\n/g, "<br>")
-    : "";
-  const safeUrl = escapeHtml(url);
-  const contextHtml = contextRows.length
-    ? `<tr><td style="padding:10px 28px 0;">
-        <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:13px;line-height:20px;">
-          ${contextRows
-            .map(
-              (row) =>
-                `<tr>
-            <td style="padding:2px 12px 2px 0;white-space:nowrap;color:#9ca3af;">${escapeHtml(row.label)}</td>
-            <td style="padding:2px 0;color:#374151;">${escapeHtml(row.value)}</td>
-          </tr>`
-            )
-            .join("")}
-        </table>
-      </td></tr>`
-    : "";
-  const button = url
-    ? `<tr><td style="padding:24px 28px 8px;">
-        <a href="${safeUrl}" style="display:inline-block;background:#1f4fd3;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:6px;">앱에서 열기</a>
-      </td></tr>
-      <tr><td style="padding:0 28px 8px;font-size:12px;line-height:18px;color:#6b7280;word-break:break-all;">${safeUrl}</td></tr>`
-    : "";
-
-  const html = `<!DOCTYPE html>
-<html lang="ko">
-<body style="margin:0;padding:0;background:#f3f4f6;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 12px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
-          <tr>
-            <td style="background:#1f4fd3;color:#ffffff;font-size:12px;font-weight:600;letter-spacing:0.02em;padding:10px 28px;">${badge}</td>
-          </tr>
-          <tr>
-            <td style="padding:22px 28px 0;font-size:20px;line-height:28px;font-weight:700;color:#111827;">${safeTitle}</td>
-          </tr>
-          ${contextHtml}
-          ${
-            safeDesc
-              ? `<tr><td style="padding:12px 28px 0;font-size:14px;line-height:22px;color:#374151;">${safeDesc}</td></tr>`
-              : ""
-          }
-          ${button}
-          <tr>
-            <td style="padding:20px 28px 24px;font-size:12px;line-height:18px;color:#9ca3af;">이 메일은 Altsis 알림입니다. 수신은 앱 설정에서 바꿀 수 있습니다.</td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  return { subject, text: textLines.join("\n"), html };
+export {
+  buildNotificationEmail,
+  escapeHtml,
+  formatEmailContextLine,
+  normalizeEmailContext,
 };
 
 export const createTransporter = (smtp) => {
@@ -449,34 +347,41 @@ export const requireAcademyEmailReady = async (academyId) => {
 };
 
 /**
- * 소유자 기본 SMTP 테스트 발송.
+ * 소유자 기본 SMTP 테스트 발송. 학원이 없어 스위치를 볼 수 없으므로, 언어는 보내는 소유자의 것을 받는다.
  * @param {object} smtp
- * @param {string} toEmail
+ * @param {string} toEmail @param {"ko"|"en"} [locale] - 소유자의 화면 언어(creatorLocale.js의 localeOfUser). 없으면 한국어
  */
-export const sendPlatformTestEmail = async (smtp, toEmail) => {
+export const sendPlatformTestEmail = async (smtp, toEmail, locale = DEFAULT_LOCALE) => {
   if (!isSmtpConfigured(smtp)) throw new Error("EMAIL_SMTP_NOT_CONFIGURED");
   if (!toEmail || !EMAIL_PATTERN.test(toEmail)) {
     throw new Error("EMAIL_ADDRESS_MISSING");
   }
   const built = buildNotificationEmail({
-    title: "[Altsis] 기본 메일 테스트",
-    description:
-      "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
-    category: "테스트",
+    title: chromeText(locale, "mail.platformTestTitle"),
+    description: chromeText(locale, "mail.platformTestBody"),
+    category: chromeText(locale, "mail.testCategory"),
+    locale,
   });
   await sendMail(smtp, { to: toEmail, ...built });
   return { sent: true };
 };
 
-export const sendTestEmailToAddress = async (academyId, toEmail) => {
-  const { smtp } = await requireAcademyEmailReady(academyId);
+/**
+ * @param {string} academyId
+ * @param {string} toEmail
+ * @param {{ locale?: string }|null} [user] - 받는 사람(언어를 정한다). 학원 스위치가 꺼져 있으면 한국어
+ */
+export const sendTestEmailToAddress = async (academyId, toEmail, user) => {
+  const { academy, smtp } = await requireAcademyEmailReady(academyId);
   if (!toEmail || !EMAIL_PATTERN.test(toEmail)) {
     throw new Error("EMAIL_ADDRESS_MISSING");
   }
+  const locale = resolveLocale({ user, academy });
   const built = buildNotificationEmail({
-    title: "[Altsis] 이메일 알림 테스트",
-    description: "아카데미 이메일 알림이 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
-    category: "테스트",
+    title: chromeText(locale, "mail.testTitle"),
+    description: chromeText(locale, "mail.testBody"),
+    category: chromeText(locale, "mail.testCategory"),
+    locale,
   });
   await sendMail(smtp, {
     to: toEmail,
@@ -585,7 +490,7 @@ export const sendNotificationEmails = async ({
   const [users, settingDocs, contextByRowId] = await Promise.all([
     User(academyId)
       .find({ _id: { $in: userObjectIds } })
-      .select("email snsId schools userId isActive")
+      .select("email snsId schools userId isActive locale")
       .lean(),
     NotificationSetting(academyId)
       .find({ user: { $in: userObjectIds } })
@@ -643,15 +548,17 @@ export const sendNotificationEmails = async ({
         user?.schools?.[0]?.schoolId
       );
       const url = await buildClickUrl(academyId, schoolId, notification);
+      // 받는 사람의 언어로 그린다. 학원은 위에서 읽은 문서를 그대로 쓴다(더 읽지 않는다).
+      const locale = resolveLocale({ user, academy });
+      const notice = renderNotice(notification, locale);
       const built = buildNotificationEmail({
-        title: notification.title || "알림",
+        title: notice.title || chromeText(locale, "mail.notice"),
         description:
-          typeof notification.description === "string"
-            ? notification.description
-            : "",
+          typeof notice.description === "string" ? notice.description : "",
         url,
-        category: notification.category || "",
+        category: notice.category || "",
         context,
+        locale,
       });
       await sendMail(smtp, {
         to: recipientEmail,

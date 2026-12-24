@@ -42,6 +42,6 @@ export const formatAiChatCell = (value: unknown) => {
   if (!summary) return "";
   const n = summary.studentMessageCount || 0;
   const preview = (summary.lastMessagePreview || "").trim();
-  const label = n > 0 ? i18n.t("forms:aiChat.turns", { n }) : i18n.t("forms:misc.noChat");
+  const label = n > 0 ? i18n.t(n === 1 ? "forms:aiChat.turnsOne" : "forms:aiChat.turnsMany", { n }) : i18n.t("forms:misc.noChat");
   return preview ? `${label} · ${preview}` : label;
 };

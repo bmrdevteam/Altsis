@@ -5,6 +5,7 @@
 
 import { createHash, randomBytes } from "crypto";
 import { choiceNote, publicChoice } from "./cardChoice.js";
+import { cleanSayMap, saidOf } from "./say.js";
 
 const STAGES = new Set(["propose", "propose_execute", "before_execute", "before_apply"]);
 
@@ -95,12 +96,15 @@ export const redeemConfirmation = (record, { actorId = "", action = "", now = Da
 export const CARD_SUMMARY_LIMIT = 300;
 
 /** Fields the browser may keep. The request body stays on the server. */
+const TOOL_ID = /^[a-z][a-z0-9_]{0,63}$/;
 const clip = (value, limit) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
 
 /**
  * 카드에 표로 보일 항목(#706). 글 한 문단보다 누르기 전에 값을 훑어보기 쉽다.
  * 묶음 카드는 한 가지마다 한 덩이다. 화면이 믿고 그릴 수 있게 크기와 모양을 여기서 정한다.
  * 덩이: { title?, danger?, note?, fields: [{ label, value, before? }] }. before가 있으면 바뀌는 항목이다.
+ * 글은 한국어 그대로 두고, 다른 언어 화면이 그릴 종류와 값은 옆의 i18n 칸에 싣는다(core/say.js):
+ * 항목 i18n { label?, value?, before? }, 덩이 i18n { title?, note? }, 덩이 tool(그 일의 도구 id — 제목을 도구 이름으로 그릴 때).
  * 도구 plan.card는 한 덩이 또는 덩이 목록(새 수업의 기본 항목과 강의계획서 칸처럼 따로 보일 때).
  */
 export const cardDetails = (details) => {
@@ -115,22 +119,30 @@ export const cardDetails = (details) => {
           const hasBefore = field?.before !== undefined && field?.before !== null;
           const before = hasBefore ? clip(field.before, 200) : undefined;
           if (!label || (!value && !before)) return null;
-          return { label, value, ...(hasBefore && before !== value ? { before } : {}) };
+          const i18n = cleanSayMap(field?.i18n, ["label", "value", "before"]);
+          return { label, value, ...(hasBefore && before !== value ? { before } : {}), ...(i18n ? { i18n } : {}) };
         })
         .filter(Boolean)
         .slice(0, 12);
       if (!fields.length) return null;
       const title = clip(group?.title, 40);
       const note = clip(group?.note, 400);
-      return { ...(title ? { title } : {}), ...(group?.danger ? { danger: true } : {}), fields, ...(note ? { note } : {}) };
+      // 주석·제목이 say·sayJoin으로 만든 글이면 그 종류를 알아본다(잘리지 않은 글만 — 잘리면 글이 달라 찾지 못한다).
+      const i18n = cleanSayMap({ title: saidOf(title), note: saidOf(note), ...(group?.i18n || {}) }, ["title", "note"]);
+      const tool = TOOL_ID.test(String(group?.tool || "")) ? String(group.tool) : "";
+      return { ...(title ? { title } : {}), ...(group?.danger ? { danger: true } : {}), fields, ...(note ? { note } : {}), ...(tool ? { tool } : {}), ...(i18n ? { i18n } : {}) };
     })
     .filter(Boolean);
   return groups.length ? groups : null;
 };
 
-export const publicConfirmation = (record, { title = "", summary = "", summaryLimit = CARD_SUMMARY_LIMIT, details } = {}) => {
+export const publicConfirmation = (record, { title = "", summary = "", summaryLimit = CARD_SUMMARY_LIMIT, details, i18n } = {}) => {
   if (!record) return null;
   const table = cardDetails(details);
+  // 제목·요약의 종류와 값(다른 언어 화면용). 고르는 칸 주석이 붙은 요약은 글이 달라지므로 싣지 않는다.
+  // 도구가 싣지 않았어도 say·sayJoin으로 만든 제목·요약이면 그 종류를 알아본다.
+  const known = { title: saidOf(title), summary: saidOf(summary), ...(i18n || {}) };
+  const said = cleanSayMap(choiceNote(record.payload?.choice) ? { title: known.title } : known, ["title", "summary"]);
   return {
     id: record.id,
     stage: record.stage,
@@ -140,6 +152,7 @@ export const publicConfirmation = (record, { title = "", summary = "", summaryLi
     expiresAt: record.expiresAt,
     summary: `${String(summary || "").slice(0, summaryLimit)}${choiceNote(record.payload?.choice)}`,
     ...(table ? { details: table } : {}),
+    ...(said ? { i18n: said } : {}),
     // 사람이 카드에서 고르는 칸(core/cardChoice.js). 넣을 값은 기록에만 두고 이름만 보낸다.
     ...(publicChoice(record.payload?.choice) ? { choice: publicChoice(record.payload.choice) } : {}),
   };

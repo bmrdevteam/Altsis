@@ -51,9 +51,9 @@ const kindLabel = (kind: TApprovalPersonGroupKind) =>
 const groupSummary = (group: TApprovalPersonGroup) => {
   const people = group.members.filter((m) => m.user?.userId).length;
   if (group.kind === "circulation") {
-    return i18n.t("forms:approvalGroup.summaryPeople", { kind: kindLabel(group.kind), n: people });
+    return i18n.t(people === 1 ? "forms:approvalGroup.summaryPeopleOne" : "forms:approvalGroup.summaryPeopleMany", { kind: kindLabel(group.kind), n: people });
   }
-  return i18n.t("forms:approvalGroup.summarySteps", { kind: kindLabel(group.kind), n: group.members.length });
+  return i18n.t(group.members.length === 1 ? "forms:approvalGroup.summaryStepsOne" : "forms:approvalGroup.summaryStepsMany", { kind: kindLabel(group.kind), n: group.members.length });
 };
 
 const MI = ({ icon, size = 18 }: { icon: string; size?: number }) => (

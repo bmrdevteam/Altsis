@@ -147,8 +147,8 @@ const DocumentBar = ({
   return (
     <div className={style.docBar} ref={rootRef}>
       {docTitle}
-      <span className={style.charCount} aria-label={i18n.t("editor:doc.charCountAria", { n: characters })}>
-        {i18n.t("editor:doc.chars", { n: characters.toLocaleString(intlLocale()) })}
+      <span className={style.charCount} aria-label={i18n.t(characters === 1 ? "editor:doc.charCountAriaOne" : "editor:doc.charCountAriaMany", { n: characters })}>
+        {i18n.t(characters === 1 ? "editor:doc.charsOne" : "editor:doc.charsMany", { n: characters.toLocaleString(intlLocale()) })}
       </span>
       <SelectionCount editor={editor} />
       <span className={style.footerSpacer} />

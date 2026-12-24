@@ -5,7 +5,9 @@
 import i18n from "i18n";
 import { useId, useState } from "react";
 import style from "../Alter.module.scss";
-import { foldLegacyThinking } from "./thinkingSteps";
+import { foldLegacyThinking, type TThinkingStep as TStep } from "./thinkingSteps";
+import { stepLineParts, stepLineText } from "./stepView";
+import OriginalText from "./OriginalText";
 
 // 화면 패널이 생각 과정 줄을 이 한 곳에서 가져가게 한다.
 export { foldStep, keptSteps, shownSteps } from "./thinkingSteps";
@@ -15,6 +17,8 @@ type Props = {
   steps: string[];
   /** 아직 작업 중인가. 작업 중이면 마지막 단계를 진행 중으로 보인다. */
   live?: boolean;
+  /** 스트림에서 받은 줄의 화면용 정보(도구 id·상태). 있으면 다른 언어 화면에서 도구 줄을 그 언어로 그린다. */
+  views?: TStep[];
 };
 
 /** 같은 문구가 연달아 오면 한 번만 둔다. */
@@ -34,13 +38,16 @@ export const storedThinking = (value: unknown): string[] | undefined => {
   return list.length ? list : undefined;
 };
 
-const ThinkingLine = ({ steps, live = false }: Props) => {
+const ThinkingLine = ({ steps, live = false, views }: Props) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const list = compactSteps(steps);
   if (!list.length) return null;
-  const current = list[list.length - 1];
-  const label = live ? current : i18n.t("alter:steps.thinking", { n: list.length });
+  const viewOf = new Map((views || []).map((item) => [String(item.text || "").trim(), item.view]));
+  const shown = (step: string) => stepLineText(step, viewOf.get(step));
+  // 다른 언어 화면에서 옮길 글이 없는 줄(옛 대화의 한국어 저장본)도 목록에서 빼지 않는다 — 원문을 펼쳐 볼 수 있다.
+  const lines = list.map((step) => stepLineParts(step, viewOf.get(step))).filter((line) => line.text);
+  const label = live ? shown(list[list.length - 1]) || i18n.t("alter:stepLine.working") : i18n.t(list.length === 1 ? "alter:steps.thinkingOne" : "alter:steps.thinkingMany", { n: list.length });
 
   return (
     <div className={style.thinking}>
@@ -48,6 +55,7 @@ const ThinkingLine = ({ steps, live = false }: Props) => {
         type="button"
         className={style.thinkingLine}
         onClick={() => setOpen((value) => !value)}
+        disabled={!lines.length}
         aria-expanded={open}
         aria-controls={listId}
       >
@@ -55,14 +63,16 @@ const ThinkingLine = ({ steps, live = false }: Props) => {
         <span className={style.thinkingText} aria-live={live ? "polite" : undefined}>
           {label}
         </span>
-        <span className={style.thinkingChevron} aria-hidden>
-          {open ? "▾" : "▸"}
-        </span>
+        {lines.length ? (
+          <span className={style.thinkingChevron} aria-hidden>
+            {open ? "▾" : "▸"}
+          </span>
+        ) : null}
       </button>
-      {open ? (
+      {open && lines.length ? (
         <ol id={listId} className={style.thinkingList}>
-          {list.map((step, index) => (
-            <li key={`${index}-${step}`}>{step}</li>
+          {lines.map((line, index) => (
+            <li key={`${index}-${line.text}`}>{line.text}<OriginalText text={line.original} /></li>
           ))}
         </ol>
       ) : null}

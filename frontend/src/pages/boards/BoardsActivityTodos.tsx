@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { intlLocale } from "i18n/format";
 import i18n from "i18n";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import style from "./altBoard/altBoard.module.scss";
 import Svg from "assets/svg/Svg";
 import Button from "components/button/Button";
@@ -45,7 +47,7 @@ type Props = {
 
 const formatSubmittedAt = (iso?: string) => {
   if (!iso) return null;
-  return new Date(iso).toLocaleString("ko-KR", {
+  return new Date(iso).toLocaleString(intlLocale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -153,7 +155,7 @@ const BoardsActivityTodos = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {item.stepLabel || item.fieldLabel || t("todo.approve")}
+                            {shownStepLabel(item.stepLabel) || item.fieldLabel || t("todo.approve")}
                           </span>
                           <span>{item.boardTitle}</span>
                           {item.respondentName && (
@@ -265,7 +267,7 @@ const BoardsActivityTodos = ({
                             <span
                               className={`${style.formCardBadge} ${style.badgeApproval}`}
                             >
-                              {t("todo.stepWaiting", { step: item.stepLabel })}
+                              {t("todo.stepWaiting", { step: shownStepLabel(item.stepLabel) })}
                             </span>
                           )}
                           <span>{item.boardTitle}</span>

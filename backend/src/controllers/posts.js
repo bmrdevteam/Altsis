@@ -33,6 +33,7 @@ import {
   canUserSeePost,
 } from "../services/boards.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
+import { notices } from "../notices/catalog.js";
 
 import {
   FIELD_REQUIRED,
@@ -54,6 +55,8 @@ import { boardPostCounts } from "../services/boardPostCounts.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
 import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
 import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
+import { fail, bodyOf } from "../messages/sentences.js";
 
 
 /** 시트명 또는 동일 제목 양식으로 AltSheet 해석 (조회 시 name 무단 변경 없음) */
@@ -235,7 +238,7 @@ export const search = async (req, res) => {
     return res.status(200).send({ posts: results });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -284,7 +287,7 @@ export const create = async (req, res) => {
     if (permissionRead) {
       const validation = validatePostPermission(board, permissionRead);
       if (!validation.valid) {
-        return res.status(400).send({ message: validation.message });
+        return res.status(400).send(bodyOf(validation));
       }
     }
 
@@ -298,7 +301,7 @@ export const create = async (req, res) => {
     // 설문 게시글 검증
     if (postType === "survey") {
       if (!surveys.length || !surveys.some((s) => s.questions?.length)) {
-        return res.status(400).send({ message: "설문 게시글은 최소 1개의 설문이 필요합니다." });
+        return fail(res, 400, "surveyPostNeedsSurvey");
       }
     }
 
@@ -355,9 +358,7 @@ export const create = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100), // 최대 100명까지
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });
@@ -376,7 +377,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ post });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -392,7 +393,7 @@ export const find = async (req, res) => {
     if (req.params._id) {
       // 보드 접근·글 열람 권한 확인
       const { post, board, role, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
-      if (error) return res.status(error.status).send({ message: error.message });
+      if (error) return res.status(error.status).send(bodyOf(error));
 
       // 개인 읽음 기록 (작성자 제외·공개 글만, 목록 미리보기 skipRead 제외)
       if (
@@ -576,7 +577,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ posts: postsWithUnread, board });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -589,7 +590,7 @@ export const find = async (req, res) => {
 export const update = async (req, res) => {
   try {
     const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     // 작성자 또는 학교 관리자만 수정 가능 (비공개는 작성자만). Alter write_post와 같은 규칙(#1311).
     if (!canEditPost(req.user, post, board)) {
@@ -623,7 +624,7 @@ export const update = async (req, res) => {
       if (req.body.permissionRead) {
         const validation = validatePostPermission(board, req.body.permissionRead);
         if (!validation.valid) {
-          return res.status(400).send({ message: validation.message });
+          return res.status(400).send(bodyOf(validation));
         }
         post.permissionRead = req.body.permissionRead;
       } else {
@@ -647,18 +648,14 @@ export const update = async (req, res) => {
             (s) => s._id?.toString() === existing._id.toString()
           );
           if (!stillExists) {
-            return res.status(400).send({
-              message: `이미 응답이 있는 설문("${existing.title || "설문"}")을 삭제할 수 없습니다.`,
-            });
+            return existing.title ? fail(res, 400, "surveyHasResponses", { title: existing.title }) : fail(res, 400, "surveyHasResponsesUntitled");
           }
         }
       }
 
       // 설문 게시글이면 최소 1개 필수
       if (post.postType === "survey" && newSurveys.length === 0) {
-        return res.status(400).send({
-          message: "설문 게시글은 최소 1개의 설문이 필요합니다.",
-        });
+        return fail(res, 400, "surveyPostNeedsSurvey");
       }
 
       post.surveys = newSurveys;
@@ -693,9 +690,7 @@ export const update = async (req, res) => {
               academyId: req.user.academyId,
               toUserList: notifyUsers.slice(0, 100),
               notificationType: "newPost",
-              category: board.name,
-              title: `[새 게시글] ${post.title}`,
-              description: `${board.name}에 새 게시글이 등록되었습니다.`,
+              ...notices.newPost({ boardName: board.name, postTitle: post.title }),
               relatedEntity: { type: "post", id: post._id },
               fromUser: req.user,
             });
@@ -716,7 +711,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ post });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -746,7 +741,7 @@ export const unreadCount = async (req, res) => {
     return res.status(200).send({ count });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -759,13 +754,13 @@ export const unreadCount = async (req, res) => {
 export const findReaders = async (req, res) => {
   try {
     const { post, board, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const users = await getPostReaders(req.user.academyId, board, post);
     return res.status(200).send({ users });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -778,7 +773,7 @@ export const findReaders = async (req, res) => {
 export const pin = async (req, res) => {
   try {
     const { post, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     if (!("isPinned" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("isPinned") });
@@ -790,7 +785,7 @@ export const pin = async (req, res) => {
     return res.status(200).send({ post });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -803,7 +798,7 @@ export const pin = async (req, res) => {
 export const remove = async (req, res) => {
   try {
     const { post, board, error } = await loadLivePostBoard(req.user.academyId, req.params._id);
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const isAuthor = post.author.equals(req.user._id);
     const isManager = isSchoolManager(req.user, board.school || board.schoolId);
@@ -814,9 +809,7 @@ export const remove = async (req, res) => {
 
     // 공개 중이면 삭제 불가 — 비공개로 전환 후 삭제
     if (!post.isDraft) {
-      return res.status(400).send({
-        message: "공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다.",
-      });
+      return fail(res, 400, "publicDocNoDelete");
     }
 
     post.isActive = false;
@@ -832,7 +825,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -886,7 +879,7 @@ export const uploadFile = async (req, res) => {
       });
     } catch (err) {
       logger.error(err.message);
-      return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+      return fail(res, 500, "serverError");
     }
   });
 };
@@ -931,10 +924,10 @@ export const viewFile = async (req, res) => {
     return res.send(data.Body);
   } catch (err) {
     if (err.code === "NoSuchKey") {
-      return res.status(404).send({ message: "파일을 찾을 수 없습니다." });
+      return fail(res, 404, "fileNotFound");
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -974,7 +967,7 @@ export const signPostFile = async (req, res) => {
     return res.status(200).send({ preSignedUrl, expiryDate });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -986,7 +979,7 @@ export const signPostFile = async (req, res) => {
 export const duplicate = async (req, res) => {
   try {
     const { post, board, access, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user, { lean: true });
-    if (error) return res.status(error.status).send({ message: error.message });
+    if (error) return res.status(error.status).send(bodyOf(error));
 
     const isAuthor =
       post.author?.equals?.(req.user._id) || post.authorId === req.user.userId;
@@ -1001,7 +994,7 @@ export const duplicate = async (req, res) => {
       authorId: req.user.userId,
       authorName: req.user.userName,
       authorProfile: req.user.profile,
-      title: `${post.title} (복사)`,
+      title: await defaultNameFor(req.user, "copy", { title: post.title }),
       content: post.content || "",
       isActive: true,
       isDraft: true,
@@ -1010,7 +1003,7 @@ export const duplicate = async (req, res) => {
     return res.status(200).send({ post: newPost });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 

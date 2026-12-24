@@ -23,6 +23,8 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
+import { libraryExtractNotice } from "../services/libraryExtractNotice.js";
 
 const throwHttp = (status, message, code) => {
   const err = new Error(message);
@@ -228,19 +230,12 @@ export const upload = async (req, res) => {
         try {
           if (err) {
             if (err.code === "LIMIT_FILE_SIZE") {
-              return res
-                .status(400)
-                .send({ message: "파일 크기는 10MB를 초과할 수 없습니다." });
+              return fail(res, 400, "fileTooLarge", { mb: 10 });
             }
             if (err.code === "INVALID_FILE_TYPE") {
-              return res.status(400).send({
-                message:
-                  "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다.",
-              });
+              return fail(res, 400, "aiRefFileTypeUnsupported");
             }
-            return res
-              .status(500)
-              .send({ message: "서버 오류가 발생했습니다." });
+            return fail(res, 500, "serverError");
           }
           if (!req.file) {
             return res.status(400).send({ message: FIELD_REQUIRED("file") });
@@ -256,19 +251,7 @@ export const upload = async (req, res) => {
           const contentLimit = PROMPT_LIMITS.LIBRARY_CONTENT_CHARS || 200000;
           const content = truncateText(extracted || "", contentLimit);
           const contentLength = content.length;
-          let extractWarning;
-          if (!contentLength) {
-            extractWarning =
-              "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.";
-          } else if (
-            req.file.mimetype === "application/pdf" &&
-            contentLength < 80
-          ) {
-            extractWarning =
-              "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다.";
-          } else if ((extracted || "").length > contentLimit) {
-            extractWarning = `본문이 저장 상한(${contentLimit}자)을 넘어 앞부분만 저장했습니다.`;
-          }
+          const notice = libraryExtractNotice({ extractedLength: (extracted || "").length, contentLength, contentLimit, mimetype: req.file.mimetype });
 
           const item = await createLibraryItemDoc({
             academyId: req.user.academyId,
@@ -294,7 +277,7 @@ export const upload = async (req, res) => {
             item,
             aiConfig: school.aiConfig,
             contentLength,
-            extractWarning,
+            ...notice,
           });
         } catch (innerErr) {
           return sendError(res, innerErr);

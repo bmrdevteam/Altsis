@@ -2,7 +2,7 @@ import i18n from "i18n";
 import { useState } from "react";
 import style from "../Alter.module.scss";
 import line from "./SetupLine.module.scss";
-import { askAnswerText, DECIDE_FOR_ME_LABEL, DECIDE_FOR_ME_TEXT, TAlterAskCard } from "./askCard";
+import { askAnswerText, askFactsText, askQuestionText, DECIDE_FOR_ME_TEXT, decideForMeName, TAlterAskCard } from "./askCard";
 import { aiTaskName, type TAiTaskKind } from "./aiTask";
 
 type Props = {
@@ -48,7 +48,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
   };
 
   return (
-    <div className={style.askCard} role="group" aria-label={card.question}>
+    <div className={style.askCard} role="group" aria-label={askQuestionText(card)}>
       {card.plan ? (
         <dl className={line.planLines}>
           <dt>{i18n.t("alter:plan.task")}</dt>
@@ -57,7 +57,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
           {card.plan.sources ? (<><dt>{i18n.t("alter:plan.sources")}</dt><dd>{card.plan.sources}</dd></>) : null}
         </dl>
       ) : null}
-      {card.facts ? <div className={style.inlineNote}>{card.facts}</div> : null}
+      {card.facts ? <div className={style.inlineNote}>{askFactsText(card)}</div> : null}
       {card.multiple && !answered ? <div className={style.inlineNote}>{i18n.t("alter:ask.multiple")}</div> : null}
       <div className={style.askOptions}>
         {card.options.map((option) => {
@@ -88,7 +88,7 @@ const AskCard = ({ card, answered, disabled, onAnswer, onAiTask, onSkill, onChan
             disabled={locked}
             onClick={() => !locked && onAnswer(DECIDE_FOR_ME_TEXT)}
           >
-            <span className={style.askOptionLabel}>{DECIDE_FOR_ME_LABEL}</span>
+            <span className={style.askOptionLabel}>{decideForMeName()}</span>
           </button>
         ) : null}
       </div>

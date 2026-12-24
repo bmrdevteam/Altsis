@@ -2,6 +2,8 @@ import i18n from "i18n";
 import style from "../Alter.module.scss";
 import { AlterConfirmationCard, AlterConfirmationDetail } from "./confirmationCard";
 import CardChoice from "./CardChoice";
+import { confirmLabel, confirmNote, confirmTitle, confirmValue } from "./confirmLabels";
+import { WithOriginal } from "./OriginalText";
 
 type Props = {
   details: AlterConfirmationDetail[];
@@ -25,7 +27,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
         {details.length > 1 || group.title ? (
           <div className={style.confirmDetailTitle}>
             {details.length > 1 ? `${index + 1}. ` : ""}
-            {group.title || ""}
+            {confirmTitle(group.title, group)}
             {group.danger ? i18n.t("alter:confirm.irreversibleSuffix") : ""}
           </div>
         ) : group.danger ? (
@@ -35,16 +37,16 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
           <tbody>
             {group.fields.map((field) => (
               <tr key={field.label}>
-                <th scope="row">{field.label}</th>
+                <th scope="row">{confirmLabel(field.label, card, group.title, field.i18n?.label)}</th>
                 <td>
                   {field.before !== undefined ? (
                     <>
-                      <del className={style.confirmDetailBefore}>{field.before}</del>
+                      <del className={style.confirmDetailBefore}>{confirmValue(field.before, field.i18n?.before)}</del>
                       <span aria-hidden> → </span>
-                      <strong className={style.confirmDetailAfter}>{field.value}</strong>
+                      <strong className={style.confirmDetailAfter}>{confirmValue(field.value, field.i18n?.value)}</strong>
                     </>
                   ) : (
-                    field.value
+                    confirmValue(field.value, field.i18n?.value)
                   )}
                 </td>
               </tr>
@@ -52,7 +54,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
           </tbody>
         </table>
         {group.note && !shownText.includes(group.note) ? (
-          <div className={style.confirmDetailNote}>{group.note}</div>
+          <div className={style.confirmDetailNote}><WithOriginal parts={confirmNote(group.note, group.i18n?.note)} /></div>
         ) : null}
       </div>
     ))}

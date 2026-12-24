@@ -1,12 +1,10 @@
 import i18n from "i18n";
 import { Ref, useCallback, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
+import { avgOfFinalKey, avgOfKey } from "./pointsKeys";
 import { TAltForm, TAltFormField } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
-import {
-  buildSheetSummary,
-  TSummaryBarItem,
-} from "./sheetSummary";
+import { buildSheetSummary, TSummaryBarItem } from "./sheetSummary";
 import { NO_PRINT_CLASS } from "utils/printArea";
 
 type Props = {
@@ -212,7 +210,7 @@ const TextList = ({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? i18n.t("forms:summary.hide") : i18n.t("forms:summary.showN", { n: answerCount })}
+        {open ? i18n.t("forms:summary.hide") : i18n.t(answerCount === 1 ? "forms:summary.showNOne" : "forms:summary.showNMany", { n: answerCount })}
       </button>
       {open && (
         <ul className={style.sheetSummaryTextList}>
@@ -277,7 +275,7 @@ const SheetSummaryView = ({
       ) : null}
 
       <div className={style.sheetSummaryMeta}>
-        {i18n.t("forms:summary.total", { n: summary.totalRows })}
+        {i18n.t(summary.totalRows === 1 ? "forms:summary.totalOne" : "forms:summary.totalMany", { n: summary.totalRows })}
       </div>
 
       {summary.quiz && (
@@ -286,7 +284,7 @@ const SheetSummaryView = ({
             <h3 className={style.sheetSummaryCardTitle}>{i18n.t("forms:summary.quiz")}</h3>
             <div className={style.sheetSummaryCardHeaderRight}>
               <span className={style.sheetSummaryCardCount}>
-                {i18n.t("forms:summary.answers", { n: summary.quiz.answered })}
+                {i18n.t(summary.quiz.answered === 1 ? "forms:summary.answersOne" : "forms:summary.answersMany", { n: summary.quiz.answered })}
               </span>
               <ChartTypeToggle
                 value={resolveChartType("quiz", summary.quiz.bars)}
@@ -300,7 +298,7 @@ const SheetSummaryView = ({
             </span>
             <span className={style.sheetSummaryAverageLabel}>
               {summary.quiz.max != null
-                ? i18n.t("forms:summary.avgOf", { max: summary.quiz.max })
+                ? i18n.t(avgOfKey(summary.quiz.max), { max: summary.quiz.max })
                 : i18n.t("forms:summary.avg")}
             </span>
           </div>
@@ -340,7 +338,7 @@ const SheetSummaryView = ({
               </span>
               <span className={style.sheetSummaryAverageLabel}>
                 {summary.assessment.averageMax != null
-                  ? i18n.t("forms:summary.avgOfFinal", { max: summary.assessment.averageMax.toFixed(0) })
+                  ? i18n.t(avgOfFinalKey(summary.assessment.averageMax.toFixed(0)), { max: summary.assessment.averageMax.toFixed(0) })
                   : i18n.t("forms:summary.avgFinal")}
               </span>
             </div>
@@ -367,7 +365,7 @@ const SheetSummaryView = ({
               <h3 className={style.sheetSummaryCardTitle}>{field.label}</h3>
               <div className={style.sheetSummaryCardHeaderRight}>
                 <span className={style.sheetSummaryCardCount}>
-                  {i18n.t("forms:summary.answers", { n: field.answerCount })}
+                  {i18n.t(field.answerCount === 1 ? "forms:summary.answersOne" : "forms:summary.answersMany", { n: field.answerCount })}
                 </span>
                 {field.kind === "bars" && (
                   <ChartTypeToggle

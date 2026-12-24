@@ -77,6 +77,7 @@ import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
 import { sanitizeApprovalGroups } from "utils/formApprovalGroup";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import ApprovalGroupSettings from "./ApprovalGroupSettings";
 import type { TApprovalCirculationMode } from "utils/approvalLine";
 import ApprovalCirculationPicker, {
@@ -99,7 +100,7 @@ import {
   rubricSummaryText,
 } from "./formBuilderPresets";
 import { formBuilderAlterLabel } from "./boardAlterContext";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import ConditionOptionSelect from "./ConditionOptionSelect";
 import DateWindowEditor from "./DateWindowEditor";
 
@@ -299,7 +300,7 @@ const AltFormBuilder = ({
   const [currentFormId, setCurrentFormId] = useState(formId);
   const [isDirty, setIsDirty] = useState(false);
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
-  useLeaveGuard(() => isDirty, true, LEAVE_MESSAGE, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(LEAVE_MESSAGE)) && onBack();
+  useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!formId);
   const [restrictMembers, setRestrictMembers] = useState(false);
@@ -1648,7 +1649,7 @@ const AltFormBuilder = ({
                           />
                           <span>{r.title}</span>
                           <span className={style.rubricCheckMeta}>
-                            {t("builder.rubric.levels", { n: r.levels?.length || 0 })}
+                            {t((r.levels?.length || 0) === 1 ? "builder.rubric.levelsOne" : "builder.rubric.levelsMany", { n: r.levels?.length || 0 })}
                           </span>
                         </label>
                       );
@@ -2201,10 +2202,10 @@ const AltFormBuilder = ({
                     ariaLabel={
                       step.mode === "pick"
                         ? t("builder.approval.searchDefaultAria", {
-                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                            step: shownStepLabel(step.label) || t("builder.approval.stepNo", { n: si + 1 }),
                           })
                         : t("builder.approval.searchAria", {
-                            step: step.label || t("builder.approval.stepNo", { n: si + 1 }),
+                            step: shownStepLabel(step.label) || t("builder.approval.stepNo", { n: si + 1 }),
                           })
                     }
                     onPick={(u) => {
@@ -2813,7 +2814,7 @@ const AltFormBuilder = ({
           type="button"
           className={style.formCardIconBtn}
           title={t("builder.action.respond")}
-          onClick={() => (!isDirty || window.confirm(LEAVE_MESSAGE)) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
+          onClick={() => (!isDirty || window.confirm(leaveMessage())) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
         >
           <Svg type="edit" width="20px" height="20px" />
         </button>
@@ -3998,7 +3999,7 @@ const AltFormBuilder = ({
                                         <option key={l.id} value={l.id}>
                                           {l.label || t("builder.unnamed.field")}
                                           {l.points != null
-                                            ? t("builder.settings.levelPoints", { points: l.points })
+                                            ? t(l.points === 1 ? "builder.settings.levelPointsOne" : "builder.settings.levelPointsMany", { points: l.points })
                                             : ""}
                                         </option>
                                       ))}

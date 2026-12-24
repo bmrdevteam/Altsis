@@ -274,7 +274,7 @@ const BoardChatThreadPanel = ({
         {parent ? renderMessage(parent, true) : null}
         {parent ? (
           <div className={th.divider}>
-            {replies.length ? t("chat.thread.count", { n: replies.length }) : t("chat.thread.empty")}
+            {replies.length ? t(replies.length === 1 ? "chat.thread.countOne" : "chat.thread.countMany", { n: replies.length }) : t("chat.thread.empty")}
           </div>
         ) : null}
         {replies.map((m) => renderMessage(m, false))}

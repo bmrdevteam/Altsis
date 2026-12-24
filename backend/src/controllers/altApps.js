@@ -33,6 +33,8 @@ import {
 import { dropPublicSubscribers, publishAppChange } from "../services/altAppRealtime.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { commitStorage, deleteUploadedObject, uploadSingle } from "./altAppUploadSteps.js";
+import { localeOfUser } from "../services/creatorLocale.js";
+import { fail } from "../messages/sentences.js";
 
 function visitorFromRequest(req) {
   return req.get("x-alt-app-visitor") || req.body?.visitorKey || "";
@@ -277,7 +279,7 @@ export const upload = [
   commitStorage((req) => req.user.academyId),
   async (req, res) => {
     try {
-      if (!req.file) return res.status(400).send({ message: "파일이 없습니다." });
+      if (!req.file) return fail(res, 400, "noFile");
       req.file.key = req.file.key || req.appUpload?.key;
       const context = req.altAppContext;
       const asset = await saveAsset(
@@ -372,7 +374,7 @@ export const exportApp = async (req, res) => {
 
 export const importJson = async (req, res) => {
   try {
-    const manifest = validateManifest(req.body?.manifest);
+    const manifest = validateManifest(req.body?.manifest, await localeOfUser(req.user));
     const html = validateHtml(req.body?.html);
     const context = await applyPackage(req.user.academyId, req.params.formId, req.user, manifest, html);
     return res.status(200).send({ form: context.form, app: context.app, manifest });
@@ -387,12 +389,12 @@ export const importZipBody = async (req, res) => {
       ? Buffer.from(String(req.body.zipBase64), "base64")
       : null;
     if (!buffer || buffer.length > LIMITS.zipBytes) {
-      return res.status(400).send({ message: "패키지가 올바르지 않습니다." });
+      return fail(res, 400, "packageInvalid");
     }
     const zip = new AdmZip(buffer);
     const entries = zip.getEntries();
     if (entries.length > LIMITS.zipFiles) {
-      return res.status(400).send({ message: "패키지 파일이 너무 많습니다." });
+      return fail(res, 400, "packageTooManyFiles");
     }
     let manifestText = "";
     let html = "";
@@ -405,20 +407,20 @@ export const importZipBody = async (req, res) => {
         Number(entry.header?.uncompressedSize) ||
         0;
       if (declared > LIMITS.fileBytes) {
-        return res.status(400).send({ message: "패키지 파일이 너무 큽니다." });
+        return fail(res, 400, "packageFileTooLarge");
       }
       uncompressedTotal += declared;
       if (uncompressedTotal > LIMITS.zipUncompressedBytes) {
-        return res.status(400).send({ message: "패키지가 너무 큽니다." });
+        return fail(res, 400, "packageTooLarge");
       }
       const data = entry.getData();
       if (data.length > LIMITS.fileBytes) {
-        return res.status(400).send({ message: "패키지 파일이 너무 큽니다." });
+        return fail(res, 400, "packageFileTooLarge");
       }
       if (path === "altsis-app.json") manifestText = data.toString("utf8");
       if (path === "index.html") html = data.toString("utf8");
     }
-    const manifest = validateManifest(JSON.parse(manifestText));
+    const manifest = validateManifest(JSON.parse(manifestText), await localeOfUser(req.user));
     const safeHtml = validateHtml(html);
     const context = await applyPackage(
       req.user.academyId,
@@ -519,7 +521,7 @@ export const publicUpload = [
   async (req, res) => {
     try {
       const resolved = req.publicResolved;
-      if (!req.file) return res.status(400).send({ message: "파일이 없습니다." });
+      if (!req.file) return fail(res, 400, "noFile");
       req.file.key = req.file.key || req.appUpload?.key;
       const asset = await saveAsset(
         resolved.academyId,

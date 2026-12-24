@@ -82,6 +82,8 @@
       "poor": "미흡",
       "noLevels": "수준 없음",
       "levels": "{{n}}수준",
+      "levelsOne": "{{n}}수준",
+      "levelsMany": "{{n}}수준",
       "levelsPoints": "{{n}}수준 · {{max}}점",
       "levelsRange": "{{n}}수준 · {{min}}~{{max}}점",
       "fallbackTitle": "루브릭",
@@ -158,6 +160,8 @@
       "dayBefore": "전날",
       "nDaysBefore": "{{n}}일 전",
       "nDaysAfter": "{{n}}일 후",
+      "nDaysAfterOne": "{{n}}일 후",
+      "nDaysAfterMany": "{{n}}일 후",
       "example": "예: 3/5 선택 → {{from}} {{fromTime}} ~ {{until}} {{untilTime}}"
     },
     "counter": {
@@ -306,6 +310,8 @@
       "preview": "채점 미리보기",
       "pickLevel": "수준 선택",
       "levelPoints": " ({{points}}점)",
+      "levelPointsOne": " ({{points}}점)",
+      "levelPointsMany": " ({{points}}점)",
       "approvalHint": "제출자가 그룹을 불러오면 결재선이 그 단계 이름·사람으로 바뀝니다. 승인 칸에는 작성자·관리자만 들어갑니다. 회람 그룹은 단계 없이 사람만 둡니다.",
       "accessHint": "지정하지 않으면 보드와 같습니다. 멤버는 제출·할 일, 작성 권한은 기록 전체입니다. 빌더 수정은 양식 작성자·보드 관리자만 가능합니다.",
       "members": "멤버",
@@ -388,7 +394,9 @@
     "rating": {
       "aria": "별점",
       "star": "{{n}}점",
-      "hint": "별을 눌러 고르세요"
+      "hint": "별을 눌러 고르세요",
+      "starOne": "{{n}}점",
+      "starMany": "{{n}}점"
     },
     "scale": {
       "aria": "척도"
@@ -486,7 +494,11 @@
     "quiz": {
       "score": "점수: {{score}} / {{total}}점",
       "points": "{{n}}점",
-      "answer": "정답: {{answer}}"
+      "pointsOne": "{{n}}점",
+      "pointsMany": "{{n}}점",
+      "answer": "정답: {{answer}}",
+      "scoreOne": "점수: {{score}} / {{total}}점",
+      "scoreMany": "점수: {{score}} / {{total}}점"
     },
     "assess": {
       "pending": "평가가 확정되면 결과를 확인할 수 있습니다.",
@@ -531,7 +543,11 @@
       "circulation": "회람"
     },
     "summaryPeople": "{{kind}} · {{n}}명",
+    "summaryPeopleOne": "{{kind}} · {{n}}명",
+    "summaryPeopleMany": "{{kind}} · {{n}}명",
     "summarySteps": "{{kind}} · {{n}}단계",
+    "summaryStepsOne": "{{kind}} · {{n}}단계",
+    "summaryStepsMany": "{{kind}} · {{n}}단계",
     "name": "그룹 이름",
     "kindAria": "그룹 종류",
     "colStep": "단계",
@@ -567,8 +583,12 @@
     "print": {
       "pickDocs": "인쇄할 문서를 선택하세요.",
       "confirmDocs": "선택한 문서 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "confirmDocsOne": "선택한 문서 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "confirmDocsMany": "선택한 문서 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
       "none": "인쇄할 응답이 없습니다.",
       "confirmRows": "필터된 응답 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "confirmRowsOne": "필터된 응답 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
+      "confirmRowsMany": "필터된 응답 {{n}}건을 일괄 인쇄합니다. 계속할까요?",
       "one": "인쇄",
       "batch": "일괄 인쇄"
     },
@@ -594,10 +614,16 @@
       "empty": "CSV 파일에 데이터가 없습니다.",
       "nothing": "가져올 데이터가 없습니다.",
       "imported": "{{n}}개 행을 가져왔습니다.",
+      "importedOne": "{{n}}개 행을 가져왔습니다.",
+      "importedMany": "{{n}}개 행을 가져왔습니다.",
       "download": "CSV 다운로드",
       "upload": "CSV 업로드",
       "confirmImport": "응답 {{n}}개를 가져올까요?{{miss}}",
-      "unmatched": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}"
+      "confirmImportOne": "응답 {{n}}개를 가져올까요?{{miss}}",
+      "confirmImportMany": "응답 {{n}}개를 가져올까요?{{miss}}",
+      "unmatched": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}",
+      "unmatchedOne": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}",
+      "unmatchedMany": "\n응답자를 찾지 못한 아이디 {{n}}개(응답자 없이 들어감): {{ids}}"
     },
     "input": {
       "docResponse": "응답 문서를 편집하세요."
@@ -615,7 +641,11 @@
       "empty": "기록이 없습니다.",
       "open": "기록 열기",
       "itemCount": "{{n}}개 항목",
+      "itemCountOne": "{{n}}개 항목",
+      "itemCountMany": "{{n}}개 항목",
       "responses": "응답 {{n}}건",
+      "responsesOne": "응답 {{n}}건",
+      "responsesMany": "응답 {{n}}건",
       "submitters": "제출 {{n}}명",
       "sharedBadge": "공유"
     },
@@ -633,7 +663,9 @@
     "summary": {
       "submitted": "{{n}}명 제출",
       "ofTotal": " (전체 {{n}}명)",
-      "rows": " · {{n}}개 응답"
+      "rows": " · {{n}}개 응답",
+      "rowsOne": " · {{n}}개 응답",
+      "rowsMany": " · {{n}}개 응답"
     },
     "loading": "로딩 중...",
     "header": {
@@ -700,11 +732,19 @@
     "reasonRequired": "반려 사유를 입력하세요.",
     "bulkConfirm": {
       "approved": "{{n}}건을 승인할까요?",
-      "rejected": "{{n}}건을 반려할까요?"
+      "approvedOne": "{{n}}건을 승인할까요?",
+      "approvedMany": "{{n}}건을 승인할까요?",
+      "rejected": "{{n}}건을 반려할까요?",
+      "rejectedOne": "{{n}}건을 반려할까요?",
+      "rejectedMany": "{{n}}건을 반려할까요?"
     },
     "bulkDone": {
       "approved": "{{n}}건을 승인했습니다.",
-      "rejected": "{{n}}건을 반려했습니다."
+      "approvedOne": "{{n}}건을 승인했습니다.",
+      "approvedMany": "{{n}}건을 승인했습니다.",
+      "rejected": "{{n}}건을 반려했습니다.",
+      "rejectedOne": "{{n}}건을 반려했습니다.",
+      "rejectedMany": "{{n}}건을 반려했습니다."
     },
     "bulkPartial": "{{ok}}건 성공, {{fail}}건 실패",
     "statusAria": "결재 상태",
@@ -731,6 +771,8 @@
     "open": "결재 화면 열기",
     "selectAria": "{{title}} 선택",
     "attachments": "첨부 {{n}}개",
+    "attachmentsOne": "첨부 {{n}}개",
+    "attachmentsMany": "첨부 {{n}}개",
     "loadingMore": "불러오는 중...",
     "more": "더 보기 ({{shown}} / {{total}})",
     "popupTitle": "{{form}} · {{step}}",
@@ -826,6 +868,8 @@
     "linked": "연결됨: {{names}}",
     "noCollections": "기록 없음",
     "fileCount": "파일 {{n}}개",
+    "fileCountOne": "파일 {{n}}개",
+    "fileCountMany": "파일 {{n}}개",
     "tplExample": "{{title}} 예제",
     "screenSaved": "화면을 저장했습니다. 기록은 그대로입니다.",
     "saveScreen": "화면 저장",
@@ -911,6 +955,8 @@
     "me": "나",
     "answering": "답변을 작성하는 중…",
     "turns": "대화 {{n}}턴",
+    "turnsOne": "대화 {{n}}턴",
+    "turnsMany": "대화 {{n}}턴",
     "noTurns": "아직 대화가 없습니다.",
     "skillAria": "스킬",
     "feedback": "피드백",
@@ -953,10 +999,16 @@
     "noResponses": "응답이 없습니다.",
     "hide": "응답 숨기기",
     "showN": "응답 {{n}}개 보기",
+    "showNOne": "응답 {{n}}개 보기",
+    "showNMany": "응답 {{n}}개 보기",
     "moreN": "외 {{n}}개…",
     "total": "전체 응답 {{n}}개",
+    "totalOne": "전체 응답 {{n}}개",
+    "totalMany": "전체 응답 {{n}}개",
     "quiz": "퀴즈 점수",
     "answers": "응답 {{n}}개",
+    "answersOne": "응답 {{n}}개",
+    "answersMany": "응답 {{n}}개",
     "avgOf": "/ {{max}}점 평균",
     "avg": "점 평균",
     "assess": "평가 현황",
@@ -969,7 +1021,13 @@
     "assessSummary": "평가 요약",
     "question": "문항",
     "points": "{{n}}점",
-    "unselected": "미선택"
+    "pointsOne": "{{n}}점",
+    "pointsMany": "{{n}}점",
+    "unselected": "미선택",
+    "avgOfOne": "/ {{max}}점 평균",
+    "avgOfMany": "/ {{max}}점 평균",
+    "avgOfFinalOne": "/ {{max}}점 평균 (확정)",
+    "avgOfFinalMany": "/ {{max}}점 평균 (확정)"
   },
   "chatView": {
     "none": "아직 AI 대화가 없습니다.",
@@ -1011,6 +1069,8 @@
       "rubric": "루브릭"
     },
     "levelPoints": "{{label}} ({{points}}점)",
+    "levelPointsOne": "{{label}} ({{points}}점)",
+    "levelPointsMany": "{{label}} ({{points}}점)",
     "noLevel": "수준 미선택",
     "noScoreInput": "점수 미입력",
     "hasComment": "코멘트 있음",
@@ -1025,12 +1085,22 @@
     "noRubric": "연결된 루브릭이 없습니다. 양식 편집에서 루브릭을 선택하세요.",
     "allCriteria": "전체 기준 보기",
     "optional": " (선택)",
-    "commentPlaceholder": "이 항목에 대한 피드백을 입력하세요"
+    "commentPlaceholder": "이 항목에 대한 피드백을 입력하세요",
+    "scoreOfOne": "{{score}} / {{max}}점",
+    "scoreOfMany": "{{score}} / {{max}}점",
+    "scoreCompactOne": "{{score}}/{{max}}점",
+    "scoreCompactMany": "{{score}}/{{max}}점",
+    "outOfOne": "/ {{max}}점",
+    "outOfMany": "/ {{max}}점"
   },
   "combo": {
     "fillAll": "모든 필드에 값을 입력해주세요.",
     "confirm": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
+    "confirmOne": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
+    "confirmMany": "{{n}}건의 사전 등록 데이터를 생성하시겠습니까?",
     "created": "{{n}}건이 생성되었습니다.",
+    "createdOne": "{{n}}건이 생성되었습니다.",
+    "createdMany": "{{n}}건이 생성되었습니다.",
     "title": "조합 생성기",
     "intro": "사전 등록 필드의 값 조합을 생성하여 Sheet에 빈 행으로 추가합니다.",
     "count": "({{n}}개)",
@@ -1133,18 +1203,24 @@
   },
   "tracker": {
     "notifyConfirm": "미제출자 {{n}}명에게 알림을 보내시겠습니까?",
+    "notifyConfirmOne": "미제출자 {{n}}명에게 알림을 보내시겠습니까?",
+    "notifyConfirmMany": "미제출자 {{n}}명에게 알림을 보내시겠습니까?",
     "notified": "알림이 발송되었습니다.",
     "title": "제출 현황: {{title}}",
     "stats": "총 {{total}}명 중 {{done}}명 제출 ({{pct}}%)",
     "noTargets": "응답 대상이 없습니다",
     "outside": "응답 대상이 아닌 {{n}}명이 직접 냈습니다: {{names}}",
+    "outsideOne": "응답 대상이 아닌 {{n}}명이 직접 냈습니다: {{names}}",
+    "outsideMany": "응답 대상이 아닌 {{n}}명이 직접 냈습니다: {{names}}",
     "unsubmitted": "미제출 ({{n}})",
     "submitted": "제출 ({{n}})",
     "allDone": "모두 제출했습니다!",
     "noRespondents": "응답자로 정해진 사람이 없습니다. 보드 구성원이 모두 작성자·관리자이거나 구성원이 없습니다.",
     "noneYet": "아직 제출자가 없습니다.",
     "sending": "발송 중...",
-    "notify": "미제출자 {{n}}명에게 알림 보내기"
+    "notify": "미제출자 {{n}}명에게 알림 보내기",
+    "notifyOne": "미제출자 {{n}}명에게 알림 보내기",
+    "notifyMany": "미제출자 {{n}}명에게 알림 보내기"
   },
   "progress": {
     "step": {
@@ -1161,6 +1237,8 @@
     "noMatch": "이름과 종류가 같은 칸이 없습니다.",
     "nothing": "불러올 내용이 없습니다.",
     "overwriteConfirm": "이미 쓴 칸 {{n}}개를 바꿀까요?",
+    "overwriteConfirmOne": "이미 쓴 칸 {{n}}개를 바꿀까요?",
+    "overwriteConfirmMany": "이미 쓴 칸 {{n}}개를 바꿀까요?",
     "badFile": "불러올 수 없는 파일입니다.",
     "label": "내 응답 불러오기",
     "short": "불러오기",
@@ -1208,7 +1286,11 @@
       "searchAria": "내 응답 찾기",
       "none": "맞는 응답이 없어요",
       "moreFound": "찾은 응답 {{n}}개 더 보기",
+      "moreFoundOne": "찾은 응답 {{n}}개 더 보기",
+      "moreFoundMany": "찾은 응답 {{n}}개 더 보기",
       "moreSubmitted": "제출본 {{n}}개 더 보기",
+      "moreSubmittedOne": "제출본 {{n}}개 더 보기",
+      "moreSubmittedMany": "제출본 {{n}}개 더 보기",
       "collapse": "접기"
     },
     "detailFilter": {
@@ -1234,6 +1316,8 @@
     },
     "result": {
       "paren": " ({{n}}점)",
+      "parenOne": " ({{n}}점)",
+      "parenMany": " ({{n}}점)",
       "levelsAria": "{{title}} 수준",
       "score": "점수: {{score}}",
       "overall": "총평"

@@ -65,7 +65,7 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
       <section className={style.panel} aria-label={i18n.t("owner:trace.byStage")}>
         <div className={style.panelHead}>
           <h4 className={style.subtitle}>{i18n.t("owner:trace.byStage")}</h4>
-          <span className={style.panelMeta}>{i18n.t("owner:trace.turns", { n: records.length.toLocaleString() })}</span>
+          <span className={style.panelMeta}>{i18n.t(records.length === 1 ? "owner:trace.turnsOne" : "owner:trace.turnsMany", { n: records.length.toLocaleString() })}</span>
         </div>
         <ul className={style.skillList}>
           {stages.map((stage) => (
@@ -96,7 +96,7 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
             {notes.map((note) => (
               <li key={note.id} className={style.skillRow} title={note.when || undefined}>
                 <code className={style.skillName}>{note.id}</code>
-                <span className={style.skillCalls}>{i18n.t("owner:trace.turns", { n: note.turns.toLocaleString() })}</span>
+                <span className={style.skillCalls}>{i18n.t(note.turns === 1 ? "owner:trace.turnsOne" : "owner:trace.turnsMany", { n: note.turns.toLocaleString() })}</span>
                 <span className={style.skillDeny}>{note.when}</span>
               </li>
             ))}
@@ -133,7 +133,7 @@ const TurnTraceView = ({ academyId, fromDay, toDay }: Props) => {
         </ul>
         {records.length > visibleCount && (
           <button type="button" className={style.moreBtn} onClick={() => setVisibleCount((count) => count + AUDIT_PAGE_SIZE)}>
-            {i18n.t("owner:trace.more", { n: (records.length - visibleCount).toLocaleString() })}
+            {i18n.t((records.length - visibleCount) === 1 ? "owner:trace.moreOne" : "owner:trace.moreMany", { n: (records.length - visibleCount).toLocaleString() })}
           </button>
         )}
       </section>

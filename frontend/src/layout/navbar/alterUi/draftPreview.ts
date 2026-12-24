@@ -1,5 +1,7 @@
+import i18n from "i18n";
 import { fieldTypeLabel } from "pages/boards/altBoard/formFieldLabel";
 import { normalizeApprovalValue } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatPeopleDraft, isPeopleDraft } from "utils/formResponsePeople";
 import { TAlterSearchDraftResult } from "./types";
 
@@ -71,7 +73,7 @@ export const previewFieldLabel = (
   const typed = fieldTypeLabel(field?.type);
   if (typed) return typed;
   if (raw) return raw;
-  return looksLikeUuid(fieldId) ? "칸" : fieldId;
+  return looksLikeUuid(fieldId) ? i18n.t("alter:draft.cell") : fieldId;
 };
 
 export const formParserType = (
@@ -163,12 +165,12 @@ export const formatDraftFieldText = (
     const normalized = normalizeApprovalValue(value);
     const steps = normalized?.steps || [];
     const lines = steps.map((step, i) => {
-      const label = String(step.label || `${i + 1}차 승인`).trim();
+      const label = String(shownStepLabel(step.label) || i18n.t("alter:draft.approvalStep", { n: i + 1 })).trim();
       const name = personName(step.approver);
       return name ? `${label} · ${name}` : label;
     });
     if (lines.length) return lines.join("\n");
-    if (normalized?.overallStatus === "approved") return "결재 생략";
+    if (normalized?.overallStatus === "approved") return i18n.t("alter:draft.approvalSkipped");
   }
   if (field?.type === "userSelect" || looksLikeUserSelectValue(value)) {
     const names = formatUserSelectText(value);

@@ -278,7 +278,7 @@ const ArchiveField = () => {
           className={style.student_summary_chip}
           onClick={openSelectPopup}
         >
-          {i18n.t("pages:archive.studentsChange", { n: selectedRegistrationList.length })}
+          {i18n.t(selectedRegistrationList.length === 1 ? "pages:archive.studentsChangeOne" : "pages:archive.studentsChangeMany", { n: selectedRegistrationList.length })}
         </button>
         {selectedRegistrationList.map((registration: any, idx: number) => (
           <span className={style.student_name_chip} key={registration._id}>

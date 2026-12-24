@@ -20,6 +20,8 @@
     "badForm": "Invalid form.",
     "pickStudents": "Select students",
     "studentsChange": "{{n}} students · Change",
+    "studentsChangeOne": "{{n}} student · Change",
+    "studentsChangeMany": "{{n}} students · Change",
     "removeOf": "Remove {{name}}",
     "listViewSettings": "Record list view settings",
     "searchNameField": "Search name or field value",
@@ -178,12 +180,52 @@
     "eyebrow": "School goals",
     "desc": "Tap a card to choose what shows in the sidebar. Section titles open the related screen.",
     "itemsN": "{{n}} items",
+    "itemsNOne": "{{n}} item",
+    "itemsNMany": "{{n}} items",
     "sidebarOf": "Sidebar {{n}}/{{total}}",
     "needsCheck": "Needs review {{n}}",
     "empty": "No goal items to show.",
     "shortcut": "Open →",
     "hide": "Hide from sidebar",
-    "show": "Show in sidebar"
+    "show": "Show in sidebar",
+    "item": {
+      "courses": "Courses enrolled",
+      "credits": "Total credits",
+      "max": "Max",
+      "min": "Min",
+      "slots": "Weekly periods",
+      "created": "Courses created",
+      "mentoring": "Courses taught",
+      "students": "Total students",
+      "capacity": "Total capacity",
+      "confirmed": "Approved",
+      "todos": "All to-dos",
+      "form": "Form"
+    },
+    "unit": {
+      "courses": "{{n}} courses",
+      "coursesOne": "{{n}} course",
+      "coursesMany": "{{n}} courses",
+      "credits": "{{n}} credits",
+      "creditsOne": "{{n}} credit",
+      "creditsMany": "{{n}} credits",
+      "slots": "{{n}} periods",
+      "slotsOne": "{{n}} period",
+      "slotsMany": "{{n}} periods",
+      "count": "{{n}}",
+      "countOne": "{{n}}",
+      "countMany": "{{n}}",
+      "people": "{{n}}",
+      "peopleOne": "{{n}}",
+      "peopleMany": "{{n}}",
+      "entries": "{{n}} entries",
+      "entriesOne": "{{n}} entry",
+      "entriesMany": "{{n}} entries"
+    },
+    "value": {
+      "filled": "Entered",
+      "empty": "Not entered"
+    }
   },
   "alterApps": {
     "openFailed": "Couldn't open the app.",
@@ -248,7 +290,7 @@
     "itemTitle": "Title",
     "content": "Content",
     "instructionPlaceholder": "Write the instruction.",
-    "charHint": "{{n}} chars · recommended total for skill instructions: {{hint}}",
+    "charHint": "Length: {{n}} · recommended total for skill instructions: {{hint}} chars",
     "learningPlaceholder": "Write the reference content.",
     "replaceWithFile": "Create the item from the file instead of the text you wrote?",
     "uploading": "Uploading…",
@@ -361,13 +403,22 @@
       "credits": "Total credits",
       "slots": "Weekly periods",
       "coursesN": "{{n}} courses",
+      "coursesNOne": "{{n}} course",
+      "coursesNMany": "{{n}} courses",
       "creditsN": "{{n}} credits",
-      "slotsN": "{{n}} periods"
+      "creditsNOne": "{{n}} credit",
+      "creditsNMany": "{{n}} credits",
+      "slotsN": "{{n}} periods",
+      "slotsNOne": "{{n}} period",
+      "slotsNMany": "{{n}} periods"
     },
     "viewEnrolled": "Enrollment view settings",
     "viewCreated": "Created courses view settings",
     "viewMentoring": "Taught courses view settings",
-    "pickDocType": "Select document type"
+    "pickDocType": "Select document type",
+    "tab": {
+      "schedule": "Schedule"
+    }
   },
   "classrooms": {
     "title": "Classroom usage",

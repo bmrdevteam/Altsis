@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
+import { DEFAULT_LOCALE } from "i18n/locale";
 import {
   TAlterCustomSkill,
   TAlterCustomSkillInput,
@@ -39,7 +40,7 @@ export const skillFormError = (form: TAlterCustomSkillInput, limits: SkillLimits
   if (!form.prompt.trim()) return i18n.t("settings:skill.error.prompt");
   if (form.prompt.trim().length > limits.prompt) return i18n.t("settings:skill.error.promptMax", { n: limits.prompt });
   if (form.tools.length === 0) return i18n.t("settings:skill.error.tools");
-  if (form.tools.length > limits.tools) return i18n.t("settings:skill.error.toolsMax", { n: limits.tools });
+  if (form.tools.length > limits.tools) return i18n.t(limits.tools === 1 ? "settings:skill.error.toolsMaxOne" : "settings:skill.error.toolsMaxMany", { n: limits.tools });
   return "";
 };
 
@@ -209,4 +210,14 @@ export const skillVersionTitle = (version: TAlterCustomSkillVersion, now: Date =
   // 올해면 「12월 3일」, 아니면 「2026년 12월 3일」(영어는 December 3 / December 3, 2026)
   const day = at.toLocaleDateString(intlLocale(), { year: at.getFullYear() === now.getFullYear() ? undefined : "numeric", month: "long", day: "numeric" });
   return [`${day} ${time}`, by].filter(Boolean).join(" · ");
+};
+
+/**
+ * 절차문 경고의 화면 이름. 서버(backend/src/alter/skills/customSkillWarnings.js)가 준 한국어 이름표는 그대로 두고,
+ * 다른 언어 화면만 경고 코드로 사전(settings:skill.warning.<code>)을 찾는다. 모르는 코드는 받은 글 그대로.
+ */
+export const skillWarningLabel = (code: string, label: string) => {
+  if (i18n.language === DEFAULT_LOCALE) return label;
+  const key = `settings:skill.warning.${code}`;
+  return i18n.exists(key) ? i18n.t(key as "settings:skill.warning.hide") : label;
 };

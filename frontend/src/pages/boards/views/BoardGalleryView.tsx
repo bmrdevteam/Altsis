@@ -98,8 +98,8 @@ const BoardGalleryView = ({
             {todoCount > 0 && (
               <span
                 className={style.todoBadge}
-                title={i18n.t("boards:gallery.todo", { n: todoCount })}
-                aria-label={i18n.t("boards:gallery.todo", { n: todoCount })}
+                title={i18n.t(todoCount === 1 ? "boards:gallery.todoOne" : "boards:gallery.todoMany", { n: todoCount })}
+                aria-label={i18n.t(todoCount === 1 ? "boards:gallery.todoOne" : "boards:gallery.todoMany", { n: todoCount })}
               >
                 {todoCount > 99 ? "99+" : todoCount}
               </span>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { intlLocale } from "i18n/format";
 import { useTranslation } from "react-i18next";
 import { IMAGE_MESSAGE_CONTENT } from "./boardChatFormat";
 import { Socket } from "socket.io-client";
@@ -484,7 +485,7 @@ const BoardDMPanel = ({
   // Helpers
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleTimeString("ko-KR", {
+    return d.toLocaleTimeString(intlLocale(), {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -492,7 +493,7 @@ const BoardDMPanel = ({
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    return d.toLocaleDateString("ko-KR", {
+    return d.toLocaleDateString(intlLocale(), {
       year: "numeric",
       month: "long",
       day: "numeric",

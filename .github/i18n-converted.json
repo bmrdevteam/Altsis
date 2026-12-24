@@ -229,6 +229,8 @@
     "frontend/src/layout/navbar/alterUi/screenIds.ts",
     "frontend/src/layout/navbar/alterUi/searchVizSnapshot.ts",
     "frontend/src/layout/navbar/alterUi/sharedAppClient.ts",
+    "frontend/src/layout/navbar/alterUi/screenLabel.ts",
+    "frontend/src/layout/navbar/alterUi/formSaveError.ts",
     "frontend/src/layout/navbar/alterUi/starState.ts",
     "frontend/src/layout/navbar/alterUi/turnRecovery.ts",
     "frontend/src/layout/navbar/alterUi/types.ts",
@@ -525,9 +527,32 @@
     "frontend/src/routes/UrlContextSync.tsx",
     "frontend/src/layout/navbar/ChatFileStorage.tsx",
     "frontend/src/layout/navbar/ChatMessageContent.tsx",
-    "frontend/src/layout/navbar/Navbar.tsx"
+    "frontend/src/layout/navbar/Navbar.tsx",
+    "frontend/src/utils/formImport.ts",
+    "frontend/src/utils/formRubricJson.ts",
+    "frontend/src/utils/seasonPeriod.ts",
+    "frontend/src/index.tsx",
+    "frontend/src/types/schools.ts",
+    "frontend/src/utils/alterScheduleLabel.ts",
+    "frontend/src/hooks/useLeaveGuard.ts",
+    "frontend/src/layout/navbar/alterUi/answerExport.ts",
+    "frontend/src/layout/navbar/alterUi/draftPreview.ts",
+    "frontend/src/components/markdown/extensions/mathExtension.ts",
+    "frontend/src/pages/goals/Index.tsx",
+    "frontend/src/pages/goals/goalHref.ts",
+    "frontend/src/pages/goals/goalSidebarVisibility.ts",
+    "frontend/src/pages/userSearchResult/Index.tsx",
+    "frontend/src/utils/boardCoursePath.ts",
+    "frontend/src/pages/boards/altBoard/useAltBoardBadges.ts",
+    "frontend/src/components/tableV2/selectOptions.tsx",
+    "frontend/src/pages/boards/altBoard/pointsKeys.ts",
+    "frontend/src/pages/owner/academies/tab/AISettings/keyTestText.ts",
+    "frontend/src/components/calendarV2/syncedDescription.ts"
   ],
   "allowRemoved": {
+    "조사에 따라 두 문장으로 나눔(alter:local.formDuplicateI·formDuplicateGa). 대화 기록용 한국어 문장은 alterUi/localNotice.ts로 옮김": [
+      "같은 제목의 양식 {{}}{{}} 이미 있어 저장하지 않았습니다. 초안 제목을 바꿔 달라고 하거나(예: \"제목을 ○○로 바꿔 줘\"), 관리자 양식 목록에서 있는 양식을 열어 고쳐 주세요."
+    ],
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [
       "기록",
       "{{}}#활동",
@@ -1094,6 +1119,19 @@
       ": \"\"} 먼저 저장했어요.",
       "이 응답을 여신 뒤에${when ?",
       ": \"\"} 다른 곳에서 먼저 저장됐어요."
+    ],
+    "겹친 템플릿을 온전한 두 문장으로 나눔(common:defaultName.imported·importedN) — utils/formImport.ts": [
+      "{{}} (가져옴${n > 1 ?",
+      "{{}} (가져옴{{}}` : \"\"})"
+    ],
+    "주소 해시·탭 키(화면 문구 아님): 탭 키 상수로 바꿈(#2687 뒤처리) — pages/courses/courseTabKeys.ts, pages/boards/boardListTabs.ts, pages/admin/schools/schoolTabs.ts, pages/userSearchResult/userSearchTabs.ts, utils/boardTabs.ts. 옛 한글 해시는 legacy로 계속 열림": [
+      "/courses#수강 현황",
+      "/courses#개설 수업",
+      "/courses#담당 수업",
+      "/boards#할 일",
+      "/admin/schools/{{}}#목표",
+      "), 시간표: wrap(",
+      "{{}}#문서"
     ]
   }
 }

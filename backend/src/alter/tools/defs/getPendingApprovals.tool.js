@@ -12,6 +12,7 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { seoulStamp } from "../lib/wallTime.js";
+import { say } from "../../core/say.js";
 
 const LIMIT = 20;
 
@@ -164,7 +165,7 @@ export default defineTool({
       return {
         summary: `${head}${others}`,
         ...(followUp ? { followUp } : {}),
-        ...(note || others || courseNote ? { display: items.length ? `결재 대기 ${items.length}건` : "결재 대기 없음" } : {}),
+        ...(note || others || courseNote ? { display: (items.length ? say("say.display.approvals", { n: items.length }) : say("say.display.approvalsNone")).text } : {}),
         ...(others ? { waitingOnTeachers: waitingCourses(courseResult?.items) } : {}),
         count: items.length,
         truncated: items.length > shown.length,

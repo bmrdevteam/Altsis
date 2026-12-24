@@ -172,3 +172,34 @@ test("답장에 답장하면 안의 인용 대신 답장 글을 인용하고, �
   expect(out.endsWith("…")).toBe(true);
   expect(out.includes("https://")).toBe(false);
 });
+
+describe("shownLastMessage: 방 목록의 마지막 글 미리보기", () => {
+  const i18n = require("i18n").default;
+  const { shownLastMessage } = require("./chatMessageExtras");
+  afterEach(() => i18n.changeLanguage("ko"));
+
+  test("한국어 화면은 저장된 글 그대로", () => {
+    expect(shownLastMessage("삭제된 메시지")).toBe("삭제된 메시지");
+    expect(shownLastMessage("안녕하세요")).toBe("안녕하세요");
+    expect(shownLastMessage(undefined)).toBe("");
+  });
+
+  test("영어 화면은 지운 글 표시만 사전의 글로", async () => {
+    await i18n.changeLanguage("en");
+    expect(shownLastMessage("삭제된 메시지")).toBe("This message was deleted");
+    expect(shownLastMessage("삭제된 메시지 맞나요?")).toBe("삭제된 메시지 맞나요?");
+    expect(shownLastMessage("hello")).toBe("hello");
+  });
+
+  test("그림·파일 미리보기: 한국어는 그대로, 영어는 사전의 글(파일 이름은 그대로)", async () => {
+    expect(shownLastMessage("[이미지]")).toBe("[이미지]");
+    expect(shownLastMessage("[파일] 가정통신문.pdf")).toBe("[파일] 가정통신문.pdf");
+    expect(i18n.t("common:msgr.previewImage")).toBe("[이미지]");
+    expect(i18n.t("common:msgr.previewFile", { name: "a.pdf" })).toBe("[파일] a.pdf");
+    await i18n.changeLanguage("en");
+    expect(shownLastMessage("[이미지]")).toBe("[Image]");
+    expect(shownLastMessage("[파일] 가정통신문.pdf")).toBe("[File] 가정통신문.pdf");
+    expect(shownLastMessage("[파일]")).toBe("[File]");
+    expect(shownLastMessage("[이미지] 보냈어요")).toBe("[이미지] 보냈어요");
+  });
+});

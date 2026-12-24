@@ -4,6 +4,7 @@
  * - 드라이브: 사용자가 파일 고르기 창에서 고른 파일만 Alter가 읽는다.
  * 토큰은 서버에 암호화해 두고, 화면에는 파일 고르기 창을 열 때만 짧은 토큰이 온다. 학원 소유자가 켜야 쓸 수 있다.
  */
+import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -16,8 +17,7 @@ import { connectionDetail, driveFileKind, takeGoogleReturn } from "./connectionS
 import { pickGoogleDriveFiles } from "./googleDrivePicker";
 import { finalConsonant } from "utils/koParticle";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 /** 연결 상태 표. 상태를 아직 못 읽었으면 아무것도 보이지 않는다. */
 const ConnectionBadge = ({ connected, known }: { connected: boolean; known: boolean }) =>
@@ -122,7 +122,7 @@ const ConnectionSettings = () => {
     try {
       const room = Math.max(0, drive.fileLimit - drive.files.length);
       if (room === 0) {
-        setError(i18n.t("settings:conn.drive.full", { n: drive.fileLimit }));
+        setError(i18n.t(drive.fileLimit === 1 ? "settings:conn.drive.fullOne" : "settings:conn.drive.fullMany", { n: drive.fileLimit }));
         return;
       }
       const session = await AlterConnectionAPI.CGoogleDrivePicker();

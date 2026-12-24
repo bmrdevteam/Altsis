@@ -1,3 +1,4 @@
+import { sentence } from "../messages/sentences.js";
 /**
  * 평가 채점 입력 검사(#2612). services/altForms.js의 채점 패치·확정이 같이 쓴다.
  * - 만점보다 크거나 0보다 작은 점수는 말없이 맞추지 않고 거절한다.
@@ -6,7 +7,7 @@
 const MANUAL = new Set(["manual_score", "rubric", "completion"]);
 const fieldIdOf = (f) => String(f?._id ?? f?.id ?? "");
 
-/** 채점 패치의 점수 오류 문장. 없으면 "". null은 「비움」이라 오류가 아니다. */
+/** 채점 패치의 점수 오류(응답 본문 `{ message, code, params }`). 없으면 "". null은 「비움」이라 오류가 아니다. */
 export const assessmentScoreError = (form, byField) => {
   for (const [fid, update] of Object.entries(byField || {})) {
     if (update?.score === undefined || update?.score === null || update?.score === "") continue;
@@ -14,7 +15,7 @@ export const assessmentScoreError = (form, byField) => {
     if (!field || !MANUAL.has(field.gradingMethod) || field.gradingMethod === "rubric") continue;
     const s = Number(update.score);
     const max = Number(field.points) || 0;
-    if (!Number.isFinite(s) || s < 0 || s > max) return `「${field.label || "항목"}」 점수는 0에서 ${max} 사이로 넣어 주세요.`;
+    if (!Number.isFinite(s) || s < 0 || s > max) return field.label ? sentence("scoreOutOfRange", { label: field.label, max }) : sentence("scoreOutOfRangeUnnamed", { max });
   }
   return "";
 };

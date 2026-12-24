@@ -1089,7 +1089,7 @@ const Calender = (props: Props) => {
                     {isAgendaHidden && hiddenUnreadCount > 0 && (
                       <span
                         className={style.agendaToggleBadge}
-                        aria-label={i18n.t("common:cal.unreadAria", { n: hiddenUnreadCount })}
+                        aria-label={i18n.t(hiddenUnreadCount === 1 ? "common:cal.unreadAriaOne" : "common:cal.unreadAriaMany", { n: hiddenUnreadCount })}
                       >
                         {hiddenUnreadCount > 99 ? "99+" : hiddenUnreadCount}
                       </span>

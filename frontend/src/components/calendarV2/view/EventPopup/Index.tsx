@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import { useState } from "react";
 import {
   DateItem,
@@ -269,7 +270,7 @@ const Index = (props: Props) => {
               <Textarea
                 label={i18n.t("common:cal.form.desc")}
                 rows={3}
-                defaultValue={props.event.description}
+                defaultValue={shownEventDescription(props.event)}
                 disabled
               />
             </div>

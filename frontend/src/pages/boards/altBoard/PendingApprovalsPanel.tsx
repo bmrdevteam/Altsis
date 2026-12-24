@@ -2,7 +2,7 @@ import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "i18n";
-import { formatDateTimeWithWeekday } from "i18n/format";
+import { formatDateTimeWithWeekday, intlLocale } from "i18n/format";
 import { FormImageAnswerView } from "./FormImageAnswer";
 import { formatSpecialAnswer } from "./formSpecialAnswer";
 import { FormLocationAnswerView } from "./FormLocationAnswer";
@@ -15,6 +15,7 @@ import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import { TApprovalLine } from "types/altForm";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import { fileAnswerLabel } from "./formDocLink";
@@ -90,7 +91,7 @@ const pendingMatchesKeyword = (item: PendingItem, keyword: string) => {
     pendingItemCardTitle(item).toLowerCase().includes(kw) ||
     (item.respondentName || "").toLowerCase().includes(kw) ||
     (item.respondentId || "").toLowerCase().includes(kw) ||
-    (item.stepLabel || "").toLowerCase().includes(kw) ||
+    (item.stepLabel || "").toLowerCase().includes(kw) || shownStepLabel(item.stepLabel).toLowerCase().includes(kw) ||
     (item.fieldLabel || "").toLowerCase().includes(kw) ||
     (item.currentApproverName || "").toLowerCase().includes(kw) ||
     (item.currentApproverId || "").toLowerCase().includes(kw)
@@ -112,7 +113,7 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
   if (field?.type === "date" && typeof value === "string") {
     const d = new Date(value + "T00:00:00");
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("ko-KR", {
+      return d.toLocaleDateString(intlLocale(), {
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -134,7 +135,7 @@ const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
               weekday: "short",
             };
             if (d.getFullYear() !== thisYear) opts.year = "numeric";
-            return d.toLocaleDateString("ko-KR", opts);
+            return d.toLocaleDateString(intlLocale(), opts);
           }
           return v;
         })
@@ -500,7 +501,7 @@ const PendingApprovalsPanel = ({
                         <span
                           className={`${style.formCardBadge} ${style.badgeApproval}`}
                         >
-                          {item.stepLabel || item.fieldLabel}
+                          {shownStepLabel(item.stepLabel) || item.fieldLabel}
                         </span>
                         {item.respondentName && (
                           <span>
@@ -510,7 +511,7 @@ const PendingApprovalsPanel = ({
                         )}
                         {item.submittedAt && (
                           <span>
-                            {new Date(item.submittedAt).toLocaleString("ko-KR", {
+                            {new Date(item.submittedAt).toLocaleString(intlLocale(), {
                               month: "2-digit",
                               day: "2-digit",
                               hour: "2-digit",
@@ -568,7 +569,7 @@ const PendingApprovalsPanel = ({
                           <span
                             className={`${style.formCardBadge} ${style.badgeApproval}`}
                           >
-                            {t("approvalView.waitingStep", { step: item.stepLabel })}
+                            {t("approvalView.waitingStep", { step: shownStepLabel(item.stepLabel) })}
                           </span>
                         )}
                         {item.currentApproverName && (
@@ -582,7 +583,7 @@ const PendingApprovalsPanel = ({
                         {item.submittedAt && (
                           <span>
                             {new Date(item.submittedAt).toLocaleString(
-                              "ko-KR",
+                              intlLocale(),
                               {
                                 month: "2-digit",
                                 day: "2-digit",
@@ -610,7 +611,7 @@ const PendingApprovalsPanel = ({
           title={`${pendingItemCardTitle(active)} · ${
             isReadonly
               ? t("approvalView.progress")
-              : active.stepLabel || t("approvalView.approve")
+              : shownStepLabel(active.stepLabel) || t("approvalView.approve")
           }`}
           setState={(v: boolean) => {
             if (!v && !busy) setActive(null);
@@ -675,13 +676,11 @@ const PendingApprovalsPanel = ({
                 >
                   {isReadonly
                     ? t("approvalView.progress")
-                    : active.stepLabel || active.fieldLabel || t("approvalView.approve")}
+                    : shownStepLabel(active.stepLabel) || active.fieldLabel || t("approvalView.approve")}
                 </span>
                 {isReadonly && active.stepLabel && (
-                  <span
-                    className={`${style.formCardBadge} ${style.badgeApproval}`}
-                  >
-                    {t("approvalView.waitingStep", { step: active.stepLabel })}
+                  <span className={`${style.formCardBadge} ${style.badgeApproval}`}>
+                    {t("approvalView.waitingStep", { step: shownStepLabel(active.stepLabel) })}
                   </span>
                 )}
               </div>

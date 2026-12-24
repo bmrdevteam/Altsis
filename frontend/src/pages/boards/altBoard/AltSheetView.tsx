@@ -24,10 +24,8 @@ import useOutsideClick from "hooks/useOutsideClick";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import {
-  MarkdownEditor,
-  MarkdownWysiwygView,
-} from "components/markdown";
+import { MarkdownEditor, MarkdownWysiwygView } from "components/markdown";
+import { quizScoreKey } from "./pointsKeys";
 import {
   canCancelLastApproval,
   getCirculationConfig,
@@ -41,6 +39,7 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
+import { shownStepLabel } from "utils/approvalStepLabel";
 import {
   hideFieldLabelsOnPrint,
   sheetFieldLabelClass,
@@ -107,7 +106,7 @@ import {
 import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -928,7 +927,7 @@ const AltSheetView = ({
     if (
       approvalPrintIds.length > 30 &&
       !window.confirm(
-        t("sheet.print.confirmDocs", { n: approvalPrintIds.length })
+        t(approvalPrintIds.length === 1 ? "sheet.print.confirmDocsOne" : "sheet.print.confirmDocsMany", { n: approvalPrintIds.length })
       )
     ) {
       return;
@@ -964,7 +963,7 @@ const AltSheetView = ({
     if (
       batchPrintRows.length > 30 &&
       !window.confirm(
-        t("sheet.print.confirmRows", { n: batchPrintRows.length })
+        t(batchPrintRows.length === 1 ? "sheet.print.confirmRowsOne" : "sheet.print.confirmRowsMany", { n: batchPrintRows.length })
       )
     ) {
       return;
@@ -1058,8 +1057,8 @@ const AltSheetView = ({
   const currentDocRow = useDocViewRow(filteredRows, docIndex, viewMode === "doc", rowLoader);
   // 저장하지 않은 채점·편집이 있으면 응답을 넘기거나 나가기 전에 묻는다(#2612)
   const docDirty = () => viewMode === "doc" && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
-  const confirmLeaveDoc = () => !docDirty() || window.confirm(LEAVE_MESSAGE);
-  useLeaveGuard(docDirty, true, LEAVE_MESSAGE, leavesTab);
+  const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
+  useLeaveGuard(docDirty, true, undefined, leavesTab);
 
   const schoolRole = currentRegistration?.role || null;
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
@@ -1512,11 +1511,11 @@ const AltSheetView = ({
     if (dataRows.length === 0) return alert(t("sheet.csv.nothing"));
     try {
       const plan = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows, dryRun: true } });
-      const miss = plan.unmatched?.length ? t("sheet.csv.unmatched", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
-      if (!window.confirm(t("sheet.csv.confirmImport", { n: plan.created, miss }))) return;
+      const miss = plan.unmatched?.length ? t(plan.unmatched.length === 1 ? "sheet.csv.unmatchedOne" : "sheet.csv.unmatchedMany", { n: plan.unmatched.length, ids: plan.unmatched.slice(0, 5).join(", ") }) : "";
+      if (!window.confirm(t(plan.created === 1 ? "sheet.csv.confirmImportOne" : "sheet.csv.confirmImportMany", { n: plan.created, miss }))) return;
       const { rows: newRows, created } = await AltSheetRowAPI.CAltSheetRowImportCsv({ data: { form: selectedForm._id, rows: dataRows } });
       setRows((prev) => [...prev, ...newRows]);
-      alert(t("sheet.csv.imported", { n: created }));
+      alert(t(created === 1 ? "sheet.csv.importedOne" : "sheet.csv.importedMany", { n: created }));
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -1577,7 +1576,7 @@ const AltSheetView = ({
               }`}
               style={{ fontSize: "10px", padding: "1px 5px" }}
             >
-              {s.label}
+              {shownStepLabel(s.label)}
               {s.approver ? `·${s.approver.userName}` : ""}
             </span>
           ))}
@@ -1591,7 +1590,7 @@ const AltSheetView = ({
             : status === "rejected"
               ? t("sheet.approval.rejected")
               : current
-                ? t("sheet.approval.waitingStep", { step: current.label })
+                ? t("sheet.approval.waitingStep", { step: shownStepLabel(current.label) })
                 : t("sheet.approval.waiting")}
         </span>
         {canCancelLastApproval(
@@ -2205,12 +2204,12 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {t("sheet.list.itemCount", { n: form.fields.filter((f) => f.type !== "content").length })}
+                            {t((form.fields.filter((f) => f.type !== "content").length) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: form.fields.filter((f) => f.type !== "content").length })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
                               {form.settings.allowMultipleResponses
-                                ? t("sheet.list.responses", { n: form.responseCount })
+                                ? t(form.responseCount === 1 ? "sheet.list.responsesOne" : "sheet.list.responsesMany", { n: form.responseCount })
                                 : t("sheet.list.submitters", { n: form.responseCount })}
                             </span>
                           )}
@@ -2327,7 +2326,7 @@ const AltSheetView = ({
         : "";
     const rowExtra =
       stats.rowCount !== stats.respondentCount
-        ? t("sheet.summary.rows", { n: stats.rowCount })
+        ? t(stats.rowCount === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: stats.rowCount })
         : "";
     return userLabel + filtered + rowExtra;
   };
@@ -2352,7 +2351,7 @@ const AltSheetView = ({
             : "";
         const rowExtra =
           filteredRows.length !== uniqueUsers
-            ? t("sheet.summary.rows", { n: filteredRows.length })
+            ? t(filteredRows.length === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: filteredRows.length })
             : "";
         return userLabel + filtered + rowExtra;
       })();
@@ -2980,7 +2979,7 @@ const AltSheetView = ({
                   <div className={style.quizScoreBanner}>
                     <div className={style.quizScoreText}>
                       <strong>
-                        {t("renderer.quiz.score", { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
+                        {t(quizScoreKey(currentDocRow.data._quiz_total), { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
                       </strong>
                     </div>
                   </div>
@@ -3510,7 +3509,7 @@ const AltSheetView = ({
                 <div className={style.quizScoreBanner}>
                   <div className={style.quizScoreText}>
                     <strong>
-                      {t("renderer.quiz.score", { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
+                      {t(quizScoreKey(row.data._quiz_total), { score: row.data._quiz_score, total: row.data._quiz_total || 0 })}
                     </strong>
                   </div>
                 </div>

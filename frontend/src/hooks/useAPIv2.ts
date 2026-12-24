@@ -9,7 +9,7 @@
 import i18n from "i18n";
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import useDatabase from "hooks/useDatabase";
-import { archiveBulkLockHeldMessage, MESSAGE } from "./_message";
+import { alertErrorText } from "./_message";
 import {
   TAcademy,
   TAcademyPlans,
@@ -123,23 +123,9 @@ const toThemeSettingsResponse = (res: any): TThemeSettingsResponse => ({
       : undefined,
 });
 
+/** 응답 오류를 알림창으로. 글은 hooks/_message의 한 통로(alertErrorText)가 정한다. */
 export const ALERT_ERROR = (err: any) => {
-  if (err?.response?.data?.message === "ARCHIVE_BULK_LOCK_HELD") {
-    alert(archiveBulkLockHeldMessage(err.response.data.holderName));
-    return;
-  }
-  let message = "";
-  if (err.response?.data?.message) {
-    message += MESSAGE.get(err.response.data.message) ?? "";
-    if (message === "") {
-      message += MESSAGE.get("UNKNOWN");
-      message += `\n\nstatus: ${err.response.status}`;
-      message += `\nmessage: ${err.response.data.message}`;
-    }
-  } else {
-    message += MESSAGE.get("UNKNOWN");
-  }
-  alert(message);
+  alert(alertErrorText(err));
 };
 
 export default function useAPIv2() {
@@ -5281,7 +5267,7 @@ export default function useAPIv2() {
     return {
       valid: valid as boolean,
       error: error as string | undefined,
-      errorKind: errorKind as "auth" | "model" | "request" | "unknown" | undefined,
+      errorKind: errorKind as "auth" | "model" | "request" | "rateLimit" | "unknown" | undefined,
       suggestedModel: suggestedModel as string | undefined,
       models: (models || []) as { name: string; displayName: string }[],
     };
@@ -5300,13 +5286,13 @@ export default function useAPIv2() {
       provider?: string;
     };
   }) {
-    const { models, error } = await database.C({
+    const { models, error, code } = await database.C({
       location: `ai/models`,
       data: props.data,
     });
     return {
       models: models as { name: string; displayName: string }[],
-      error: error as string | undefined,
+      error: error as string | undefined, code: code as string | undefined,
     };
   }
 
@@ -5640,7 +5626,7 @@ export default function useAPIv2() {
     query: { school: string; season?: string };
     data: FormData;
   }) {
-    const { item, aiConfig, contentLength, extractWarning } = await database.C({
+    const { item, aiConfig, contentLength, extractWarning, extractNotice } = await database.C({
       location: `ai/library/upload${aiLibraryQs(props.query)}`,
       data: props.data,
     });
@@ -5648,7 +5634,7 @@ export default function useAPIv2() {
       item: item as TAiLibraryItem,
       aiConfig: aiConfig as TSchoolAiConfig | undefined,
       contentLength: contentLength as number | undefined,
-      extractWarning: extractWarning as string | undefined,
+      extractWarning: extractWarning as string | undefined, extractNotice: extractNotice as { message: string; code?: string; params?: Record<string, unknown> } | undefined,
     };
   }
 
@@ -6082,7 +6068,7 @@ export default function useAPIv2() {
         rowId: string;
         row: TAltSheetRow;
       }[],
-      failed: (failed || []) as { rowId: string; message: string }[],
+      failed: (failed || []) as { rowId: string; message: string; code?: string; params?: Record<string, unknown> }[],
     };
   }
 

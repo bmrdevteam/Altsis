@@ -8,15 +8,22 @@ import {
   normalizeApprovalValue,
   resolveCandidate,
 } from "./approvalLine.js";
+import { autoStepLabel, parseAutoStepLabel } from "./autoStepLabel.js";
+import { sentence } from "../messages/sentences.js";
 
 export const LINE_EDIT_HISTORY_MAX = 20;
-const AUTO_LABEL_SUFFIX = "차 승인";
 
-/** "3차 승인"처럼 순서로 붙인 이름이면 순서가 바뀔 때 다시 붙인다. */
-function isAutoStepLabel(label) {
-  const text = String(label || "");
-  if (!text.endsWith(AUTO_LABEL_SUFFIX)) return false;
-  return /^\d+$/.test(text.slice(0, -AUTO_LABEL_SUFFIX.length));
+/** "3차 승인"·"Approval step 3"처럼 순서로 붙인 이름이면 순서가 바뀔 때 다시 붙인다. */
+export const isAutoStepLabel = (label) => parseAutoStepLabel(label) !== null;
+
+/**
+ * 바뀐 자리의 단계 이름. 지은 이름은 그대로, 순서로 붙은 이름은 원래와 같은 꼴로 번호만 다시 붙인다.
+ * 이름이 없는 새 단계는 그 결재선이 쓰는 꼴(lineForm)을 따른다.
+ */
+function relabel(label, position, lineForm) {
+  if (!label) return autoStepLabel(position + 1, lineForm);
+  const auto = parseAutoStepLabel(label);
+  return auto ? autoStepLabel(position + 1, auto.form) : label;
 }
 
 function personOf(approver) {
@@ -70,14 +77,14 @@ function buildLaterSteps(v, requested, candidates) {
     if (Number.isInteger(item?.fromIndex)) {
       const from = item.fromIndex;
       if (from <= idx || from >= v.steps.length || used.has(from)) {
-        return { error: "결재선을 확인할 수 없습니다." };
+        return { error: sentence("approvalLineUnverified") };
       }
       used.add(from);
       later.push({ step: { ...v.steps[from] }, from, added: false });
       continue;
     }
     const approver = resolveCandidate(item?.approver, candidates);
-    if (!approver) return { error: "지정할 수 없는 승인자가 있습니다." };
+    if (!approver) return { error: sentence("approverNotAssignable") };
     later.push({
       step: { label: "", mode: "pick", approver, status: "waiting" },
       from: -1,
@@ -91,7 +98,7 @@ function buildLaterSteps(v, requested, candidates) {
     .slice(idx + 1)
     .every((s, i) => s.mode !== "fixed" || used.has(idx + 1 + i));
   if (!keptFixedInOrder || !allFixedKept) {
-    return { error: "양식에서 정한 승인자는 빼거나 순서를 바꿀 수 없습니다." };
+    return { error: sentence("fixedApproversLocked") };
   }
 
   const removed = v.steps
@@ -117,34 +124,32 @@ function buildLaterSteps(v, requested, candidates) {
 export function applyApprovalLineEdit(value, field, userId, requested, candidates, fromStep = null) {
   const v = normalizeApprovalValue(value, field);
   if (!v || !isCurrentApprover(v, userId, field)) {
-    return { ok: false, message: "현재 결재 권한이 없습니다." };
+    return { ok: false, ...sentence("notCurrentApprover") };
   }
   if (!Array.isArray(requested)) {
-    return { ok: false, message: "결재선을 확인할 수 없습니다." };
+    return { ok: false, ...sentence("approvalLineUnverified") };
   }
   const idx = v.currentStep;
   // 고치기 칸을 연 뒤 결재 단계가 바뀌었으면(승인 취소 등) 낡은 칸으로 다음 단계를 덮지 않는다(#2663: 2차 승인자가 빠짐).
   if (fromStep != null && Number(fromStep) !== idx) {
-    return { ok: false, stale: true, message: "결재 단계가 바뀌었습니다. 다시 열어 고쳐 주세요." };
+    return { ok: false, stale: true, ...sentence("approvalStepChanged") };
   }
   if (idx + 1 + requested.length > MAX_GROUP_MEMBERS) {
-    return { ok: false, message: `결재선은 ${MAX_GROUP_MEMBERS}단계까지 지정할 수 있습니다.` };
+    return { ok: false, ...sentence("approvalLineMax", { n: MAX_GROUP_MEMBERS }) };
   }
   const built = buildLaterSteps(v, requested, candidates);
-  if (built.error) return { ok: false, message: built.error };
+  if (built.error) return { ok: false, ...built.error };
   if (built.unchanged) {
     return { ok: true, changed: false, value: v, added: [], removed: [] };
   }
 
+  // 이 결재선이 쓰는 기본 이름의 꼴(첫 「순서로 붙은 이름」의 꼴). 없으면 한국어 꼴.
+  const lineForm = v.steps.map((s) => parseAutoStepLabel(s.label)).find(Boolean)?.form;
   const steps = [
     ...v.steps.slice(0, idx + 1),
     ...built.later.map(({ step }, i) => {
       const position = idx + 1 + i;
-      const label =
-        !step.label || isAutoStepLabel(step.label)
-          ? `${position + 1}${AUTO_LABEL_SUFFIX}`
-          : step.label;
-      return { ...step, order: position, label };
+      return { ...step, order: position, label: relabel(step.label, position, lineForm) };
     }),
   ];
   const added = built.later.filter((s) => s.added).map((s) => personOf(s.step.approver));

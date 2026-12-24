@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import type { TGoalDisplay } from "./goals";
 
 export type TSchoolFormArchiveField = {
@@ -178,13 +179,36 @@ export type TSchool = {
   aiConfig?: TSchoolAiConfig;
 };
 
-export const authTeacherTextMap: Map<TAuthTeacher, string> = new Map([
-  ["undefined", "미설정"],
-  ["viewAndEditStudents", "모든 학생 조회 및 수정"],
-  ["viewAndEditMyStudents", "담당 학생 조회 및 수정"],
-  ["viewStudents", "모든 학생 조회만"],
-  ["viewMyStudents", "담당 학생 조회만"],
-]);
+/**
+ * 권한 값(저장되는 키)과 화면 이름. 이름은 그릴 때 화면 언어의 사전에서 찾는다.
+ * 표(tableV2)의 고르기 칸에는 authOptions로 값과 이름을 따로 주고, 줄에는 값만 담는다.
+ */
+const AUTH_LABEL_KEYS = {
+  undefined: "common:perm.unset",
+  view: "common:perm.view",
+  viewAndEdit: "common:perm.viewAndEdit",
+  viewAndEditStudents: "common:perm.viewAndEditStudents",
+  viewAndEditMyStudents: "common:perm.viewAndEditMyStudents",
+  viewStudents: "common:perm.viewStudents",
+  viewMyStudents: "common:perm.viewMyStudents",
+} as const;
+type TAuthValue = keyof typeof AUTH_LABEL_KEYS;
+
+const authLabel = (value?: string): string =>
+  i18n.t(AUTH_LABEL_KEYS[(value && value in AUTH_LABEL_KEYS ? value : "undefined") as TAuthValue]);
+
+export const AUTH_TEACHER_VALUES: readonly TAuthTeacher[] = ["undefined", "viewAndEditStudents", "viewAndEditMyStudents", "viewStudents", "viewMyStudents"];
+export const AUTH_STUDENT_VALUES: readonly TAuthStudent[] = ["undefined", "view", "viewAndEdit"];
+export const AUTH_MANAGER_VALUES: readonly TAuthManager[] = ["undefined", "viewAndEdit"];
+export const AUTH_PARENT_VALUES: readonly TAuthParent[] = ["undefined", "view"];
+
+/** 고르기 칸에 넣을 선택지: 값(저장되는 키)과 지금 화면 언어의 이름 */
+export const authOptions = (values: readonly TAuthValue[]): { value: string; label: string }[] =>
+  values.map((value) => ({ value, label: authLabel(value) }));
+
+/** 받은 값이 그 권한의 값이면 그대로, 아니면(빈 칸·없는 값) "undefined"(미설정) */
+export const authValueOf = <K extends TAuthValue>(values: readonly K[], value?: string): K | "undefined" =>
+  values.find((v) => v === value) ?? "undefined";
 
 /**
  * 교사 권한 값의 뜻: 범위(all 그 학기 학생 전부, mine 담임·부담임 학생)와 쓰기 여부.
@@ -209,60 +233,3 @@ export const teacherArchiveAccess = (
     scope: "",
     canEdit: false,
   };
-
-export const getAuthTeacherText = (text: TAuthTeacher) => {
-  return authTeacherTextMap.get(text) ?? "미설정";
-};
-
-const textAuthTeacherMap: Map<string, string> = new Map();
-authTeacherTextMap.forEach((value, key) => textAuthTeacherMap.set(value, key));
-
-export const getAuthTeacher = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthTeacherMap.get(text) ?? "undefined") as TAuthTeacher;
-};
-
-export const authStudentTextMap: Map<TAuthStudent, string> = new Map([
-  ["undefined", "미설정"],
-  ["view", "조회"],
-  ["viewAndEdit", "조회 및 수정"],
-]);
-export const getAuthStudentText = (text: TAuthStudent) => {
-  return authStudentTextMap.get(text) ?? "미설정";
-};
-
-const textAuthStudentMap: Map<string, string> = new Map(
-  Array.from(authStudentTextMap).reverse()
-);
-authStudentTextMap.forEach((value, key) => textAuthStudentMap.set(value, key));
-
-export const getAuthStudent = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthStudentMap.get(text) ?? "undefined") as TAuthStudent;
-};
-
-export const authManagerTextMap: Map<TAuthManager, string> = new Map([
-  ["undefined", "미설정"],
-  ["viewAndEdit", "조회 및 수정"],
-]);
-
-export const getAuthManagerText = (text: TAuthManager) => {
-  return authManagerTextMap.get(text) ?? "미설정";
-};
-
-const textAuthManagerMap: Map<string, string> = new Map();
-authManagerTextMap.forEach((value, key) => textAuthManagerMap.set(value, key));
-
-export const getAuthManager = (text: string) => {
-  if (text === "") return undefined;
-  return (textAuthManagerMap.get(text) ?? "undefined") as TAuthManager;
-};
-
-export const authParentTextMap: Map<TAuthParent, string> = new Map([
-  ["undefined", "미설정"],
-  ["view", "조회"],
-]);
-export const getAuthParentText = (text?: TAuthParent) =>
-  (text && authParentTextMap.get(text)) ?? "미설정";
-export const getAuthParent = (text: string): TAuthParent =>
-  text === "조회" ? "view" : "undefined";

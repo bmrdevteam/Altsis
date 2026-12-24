@@ -1,11 +1,7 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { assessmentHasGrades } from "utils/assessmentProgress";
-import {
-  TAltForm,
-  TAltFormField,
-  TAssessmentData,
-  TFormRubric,
-} from "types/altForm";
+import { TAltForm, TAltFormField, TAssessmentData, TFormRubric } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { getFieldRubrics } from "./FieldRubricPanel";
@@ -127,7 +123,7 @@ const mapToBars = (
 const formatDateLabel = (value: string): string => {
   const d = new Date(`${value}T00:00:00`);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString("ko-KR", {
+  return d.toLocaleDateString(intlLocale(), {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -354,7 +350,7 @@ const buildQuizSummary = (rows: TAltSheetRow[]): TQuizSummary | undefined => {
       max = Math.max(max ?? 0, Number(total));
     }
     const key = String(num);
-    bump(map, key, i18n.t("forms:summary.points", { n: num }));
+    bump(map, key, i18n.t(num === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: num }));
   }
   if (n === 0) return undefined;
   return {
@@ -385,7 +381,7 @@ const buildAssessmentOverview = (rows: TAltSheetRow[]): TAssessmentOverview | un
       if (score != null && !Number.isNaN(Number(score))) {
         scoreSum += Number(score);
         scoreN += 1;
-        bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
+        bump(map, String(score), i18n.t(score === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: score }));
       }
       if (max != null && !Number.isNaN(Number(max))) {
         maxSum += Number(max);
@@ -437,7 +433,7 @@ const buildFieldAssessmentSummary = (
       const score = Number(grade.score);
       n += 1;
       sum += score;
-      bump(map, String(score), i18n.t("forms:summary.points", { n: score }));
+      bump(map, String(score), i18n.t(score === 1 ? "forms:summary.pointsOne" : "forms:summary.pointsMany", { n: score }));
     }
     return {
       method: "manual_score",

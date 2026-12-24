@@ -11,12 +11,14 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { Form } from "../models/index.js";
+import { defaultNameFor } from "../services/creatorLocale.js";
 import {
   PERMISSION_VIEW_ROLES,
   getUserRole,
   hasFormViewPermission,
   readPermissionView,
 } from "../services/printForms.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.FormAPI
@@ -88,7 +90,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -124,7 +126,7 @@ export const copy = async (req, res) => {
     /* create and save document */
     const form = await Form(req.user.academyId).create({
       type: formToCopy.type,
-      title: `${formToCopy.title}의 사본`,
+      title: await defaultNameFor(req.user, "formCopy", { title: formToCopy.title }),
       data: formToCopy.data,
       userId: req.user.userId,
       userName: req.user.userName,
@@ -132,7 +134,7 @@ export const copy = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -219,7 +221,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ forms });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -264,7 +266,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -300,7 +302,7 @@ export const archive = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -336,7 +338,7 @@ export const restore = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -367,7 +369,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -414,7 +416,7 @@ export const updatePermission = async (req, res) => {
     return res.status(200).send({ form: updatedForm });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -474,7 +476,7 @@ export const addPermissionException = async (req, res) => {
     return res.status(200).send({ form: updatedForm });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -523,6 +525,6 @@ export const removePermissionException = async (req, res) => {
     return res.status(200).send({ form: updatedForm });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

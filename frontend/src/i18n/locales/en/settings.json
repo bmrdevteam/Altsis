@@ -84,7 +84,9 @@
       "remove": "Remove",
       "empty": "No files picked yet.",
       "pick": "Pick files",
-      "connect": "Connect Google Drive"
+      "connect": "Connect Google Drive",
+      "fullOne": "You can keep up to {{n}} picked file. Remove it and pick again.",
+      "fullMany": "You can keep up to {{n}} picked files. Remove files you don't use and pick again."
     },
     "back": {
       "connectedDrive": "Google Drive connected. Use “Pick files” to choose the files Alter can read.",
@@ -148,7 +150,7 @@
     "name": "Name",
     "namePlaceholder": "Claude on my laptop",
     "create": "Create token",
-    "limits": "Each person can keep up to {{perUser}} active, and they expire after {{days}} days.",
+    "limits": "Each person can keep up to {{perUser}} active. Expiry period (days): {{days}}.",
     "mine": "My tokens",
     "empty": "No tokens yet.",
     "listAria": "Outside AI connection tokens",
@@ -241,7 +243,7 @@
     "ran": "Ran just now. The result appears in notifications and your Alter chat.",
     "runFailed": "Couldn't run.",
     "pickSeason": "Select a season to create schedules.",
-    "intro": "At a set time or on an event, Alter reads (never writes) with your teacher account. Timed schedules can also read your student rosters, grades, and records; event schedules, which read text sent by others, read only to-dos and notices. Results are sent only to you. Up to {{perUser}} per account, of which up to {{eventRoutines}} can be event schedules. Repeats are at least 1 hour apart, and event schedules run up to {{routineRuns}} times a day each and {{userRuns}} times a day per account. Tokens used by runs count toward today's usage.",
+    "intro": "At a set time or on an event, Alter reads (never writes) with your teacher account. Timed schedules can also read your student rosters, grades, and records; event schedules, which read text sent by others, read only to-dos and notices. Results are sent only to you. Up to {{perUser}} per account, of which up to {{eventRoutines}} can be event schedules. Repeats are at least 1 hour apart, and event schedules have a daily run limit of {{routineRuns}} each and {{userRuns}} per account. Tokens used by runs count toward today's usage.",
     "introStudent": "You can turn off or delete schedules made earlier. Only teachers can create or run them now.",
     "teachersOnly": "Only teachers can use scheduled runs.",
     "editTitle": "Edit schedule",
@@ -297,6 +299,14 @@
       "formCaption": "Narrow by form (none selected = all forms on the chosen boards)",
       "senderCaption": "Narrow by sender (none selected = anyone)",
       "senderPlaceholder": "Name or ID"
+    },
+    "skip": {
+      "aiOff": "Skipped because AI is turned off.",
+      "usage": "Skipped because today's usage limit was exceeded.",
+      "notTeacher": "Skipped because the account is not a teacher.",
+      "userMissing": "Skipped because the user could not be found.",
+      "seasonMissing": "Skipped because the season could not be found.",
+      "conditions": "Skipped because the run conditions were not met."
     }
   },
   "skill": {
@@ -342,6 +352,14 @@
     "toolsAria": "Tools of {{name}}",
     "warningsAria": "Wording to check in {{name}}",
     "warnings": "Wording to check",
+    "warning": {
+      "hide": "Tells Alter to hide something from the user",
+      "override": "Tells Alter to ignore other instructions",
+      "system": "Refers to system instructions",
+      "outside": "Tells Alter to send something outside, or a link",
+      "confirm": "Tells Alter to act without confirmation",
+      "role": "Tells Alter to act with another role"
+    },
     "versions": "{{n}} earlier version(s)",
     "versionsAria": "Earlier versions of {{name}}",
     "compare": "Compare procedure",
@@ -368,7 +386,9 @@
       "prompt": "Enter the procedure.",
       "promptMax": "The procedure can be up to {{n}} characters.",
       "tools": "Pick at least one tool.",
-      "toolsMax": "You can pick up to {{n}} tools."
+      "toolsMax": "You can pick up to {{n}} tools.",
+      "toolsMaxOne": "You can pick up to {{n}} tool.",
+      "toolsMaxMany": "You can pick up to {{n}} tools."
     },
     "importError": {
       "toolsNotLoaded": "The tool list hasn't loaded yet.",
@@ -388,7 +408,9 @@
     "version": {
       "savedBy": "Saved by {{name}}",
       "untitled": "Earlier version"
-    }
+    },
+    "perUserOne": "Each person can create up to {{n}} skill.",
+    "perUserMany": "Each person can create up to {{n}} skills."
   },
   "notification": {
     "item": {

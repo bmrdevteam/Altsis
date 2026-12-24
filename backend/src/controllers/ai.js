@@ -37,6 +37,7 @@ import {
   mergeTokenUsage,
 } from "../services/aiSkills.js";
 import { refineAlterPrompt as refineAlterPromptSvc } from "../services/refineAlterPrompt.js";
+import { fail } from "../messages/sentences.js";
 
 const mapProviderError = (err) => {
   if (err.status === 404) return AI_ERRORS.MODEL_NOT_FOUND;
@@ -79,7 +80,7 @@ export const getMyAiUsage = async (req, res) => {
     return res.status(200).send(usage);
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -94,7 +95,7 @@ export const listAiSkills = async (_req, res) => {
     return res.status(200).send({ skills: listSkills() });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -446,8 +447,8 @@ export const testApiKey = async (req, res) => {
       if (err.status === 429) {
         return res.status(200).send({
           valid: true,
-          error:
-            "API 키는 유효하지만 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
+          errorKind: "rateLimit",
+          error: "API 키는 유효하지만 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.",
         });
       }
       return res.status(200).send(keyTestFailure(err));
@@ -484,9 +485,7 @@ export const listModels = async (req, res) => {
     }
 
     if (!apiKey) {
-      return res
-        .status(400)
-        .send({ message: "API 키를 입력하거나 먼저 저장해주세요." });
+      return fail(res, 400, "aiKeyRequired");
     }
 
     const models = await listProviderModels({ provider, apiKey });
@@ -496,8 +495,8 @@ export const listModels = async (req, res) => {
     if (err.status === 401 || err.status === 403) {
       return res
         .status(200)
-        .send({ models: [], error: "API 키가 유효하지 않습니다." });
+        .send({ models: [], error: "API 키가 유효하지 않습니다.", code: "AI_KEY_INVALID" });
     }
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

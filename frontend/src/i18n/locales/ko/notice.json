@@ -1,0 +1,138 @@
+{
+  "chrome": {
+    "push": {
+      "tapToOpen": "알림을 확인하려면 탭하세요.",
+      "chatTitle": "새 메시지",
+      "chatBody": "새 채팅 메시지가 있습니다.",
+      "groupChat": "그룹 채팅",
+      "boardChat": "보드 채팅",
+      "board": "보드",
+      "teamRoom": "팀방",
+      "mention": "{{sender}}님이 회원님을 언급했어요 · {{room}}",
+      "threadReply": "{{sender}}님의 스레드 답글 · {{room}}",
+      "testTitle": "Altsis 테스트 알림",
+      "testBody": "잠금화면 알림이 정상적으로 설정되었습니다."
+    },
+    "mail": {
+      "school": "학교",
+      "board": "보드",
+      "form": "양식",
+      "notice": "알림",
+      "open": "앱에서 열기",
+      "footer": "이 메일은 Altsis 알림입니다. 수신은 앱 설정에서 바꿀 수 있습니다.",
+      "testTitle": "[Altsis] 이메일 알림 테스트",
+      "testBody": "아카데미 이메일 알림이 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다.",
+      "testCategory": "테스트",
+      "platformTestTitle": "[Altsis] 기본 메일 테스트",
+      "platformTestBody": "소유자 기본 메일 서버가 정상적으로 설정되었습니다. 이 메일은 테스트 발송입니다."
+    },
+    "reset": {
+      "subject": "[{{academyName}}] 비밀번호 다시 정하기",
+      "intro": "{{userName}}님, 아래 주소에서 새 비밀번호를 정할 수 있습니다.",
+      "link": "새 비밀번호 정하기",
+      "note": "주소는 30분 동안 한 번만 쓸 수 있습니다. 요청한 적이 없다면 이 메일을 무시하세요."
+    }
+  },
+  "cat": {
+    "classInvitation": "수업 초대",
+    "classCancellation": "수업 취소",
+    "classApproval": "수업 승인",
+    "classApprovalCancel": "수업 승인 취소",
+    "board": "보드",
+    "approval": "승인",
+    "circulation": "회람",
+    "document": "문서",
+    "schedule": "일정",
+    "reminder": "리마인더"
+  },
+  "class": {
+    "invited": {
+      "title": "{{classTitle}} 수업에 초대되었습니다",
+      "description": "{{userName}}님이 {{classTitle}} 수업에 초대하였습니다."
+    },
+    "inviteCancelled": {
+      "title": "{{classTitle}} 수업 초대가 취소되었습니다",
+      "description": "{{userName}}님이 {{classTitle}} 수업 초대를 취소하였습니다."
+    },
+    "approved": {
+      "title": "{{classTitle}} 수업이 승인되었습니다",
+      "description": "{{userName}}님이 {{classTitle}} 수업을 승인하였습니다."
+    },
+    "approvalCancelled": {
+      "title": "{{classTitle}} 수업 승인이 취소되었습니다",
+      "description": "{{userName}}님이 {{classTitle}} 수업 승인을 취소하였습니다."
+    }
+  },
+  "post": {
+    "new": {
+      "title": "[새 게시글] {{title}}",
+      "description": "{{boardName}}에 새 게시글이 등록되었습니다."
+    }
+  },
+  "board": {
+    "invited": {
+      "title": "{{boardName}} 보드에 초대되었습니다",
+      "description": "{{userName}}님이 \"{{boardName}}\" 보드에 초대했습니다."
+    }
+  },
+  "approval": {
+    "title": {
+      "request": "{{head}} · 승인 요청",
+      "circulation": "{{head}} · 회람",
+      "approved": "{{head}} · 승인됨",
+      "rejected": "{{head}} · 반려됨",
+      "approvalReopened": "{{head}} · 최종 승인 취소",
+      "requestWithdrawn": "{{head}} · 승인 요청 철회",
+      "stepApproved": "{{head}} · 「{{step}}」승인됨",
+      "stepApprovedNth": "{{head}} · 「{{n}}차 승인」승인됨",
+      "stepApprovedDefault": "{{head}} · 「이전 단계」승인됨",
+      "stepCancelled": "{{head}} · 「{{step}}」승인 취소",
+      "stepCancelledNth": "{{head}} · 「{{n}}차 승인」승인 취소",
+      "stepCancelledDefault": "{{head}} · 「이전 단계」승인 취소"
+    },
+    "desc": {
+      "requestedBy": "{{userName}}님이 「{{step}}」승인을 요청했습니다.",
+      "requestedByNth": "{{userName}}님이 「{{n}}차 승인」승인을 요청했습니다.",
+      "circulated": "{{userName}}님이 문서를 회람했습니다.",
+      "nextWaiting": "다음: 「{{step}}」승인 대기",
+      "nextWaitingNth": "다음: 「{{n}}차 승인」승인 대기",
+      "nextWaitingDefault": "다음: 「다음」승인 대기",
+      "needed": "「{{step}}」승인이 필요합니다.",
+      "neededNth": "「{{n}}차 승인」승인이 필요합니다.",
+      "neededDefault": "「다음」승인이 필요합니다.",
+      "returned": "결재가 「{{step}}」단계로 돌아갔습니다.",
+      "returnedNth": "결재가 「{{n}}차 승인」단계로 돌아갔습니다.",
+      "returnedDefault": "결재가 「이전 단계」단계로 돌아갔습니다.",
+      "withdrawn": "「{{step}}」승인 요청이 철회되었습니다.",
+      "withdrawnNth": "「{{n}}차 승인」승인 요청이 철회되었습니다.",
+      "withdrawnDefault": "「다음」승인 요청이 철회되었습니다."
+    }
+  },
+  "form": {
+    "reminder": {
+      "title": "{{formTitle}} - 응답 요청",
+      "description": "아직 응답하지 않은 양식이 있습니다."
+    }
+  },
+  "doc": {
+    "request": {
+      "title": "{{userName}} {{formTitle}} 발급 결재 요청",
+      "titleNoName": "{{formTitle}} 발급 결재 요청"
+    }
+  },
+  "schedule": {
+    "start": {
+      "title": "[일정 시작] {{title}}",
+      "description": "일정이 시작되었습니다."
+    },
+    "reminder": {
+      "title": "[{{minutes}}분 전] {{title}}"
+    }
+  },
+  "alter": {
+    "run": {
+      "title": "예약 실행",
+      "readStudents": "학생 정보를 읽은 실행이라 결과는 Alter 대화에서 확인해 주세요."
+    }
+  }
+}

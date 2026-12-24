@@ -1,3 +1,5 @@
+import { notice, noticeHistory } from "./localNotice";
+
 export type FormApplyDraft = {
   confirmationId?: string;
   writeMode?: string;
@@ -29,6 +31,12 @@ export const formCreateBody = (draft: FormApplyDraft): FormCreateBody => {
 /** 열린 양식 편집기. formId가 있고 블록이 있으면 이미 저장된 양식이 열려 있다. */
 export type OpenFormEditor = { formId?: string; blockCount?: number };
 
+/** 반영하지 않는 까닭. 글(message)은 대화 기록용 한국어, 화면은 notice로 그린다(localNotice). */
+const refused = (kind: "needConfirm" | "openFormFirst") => {
+  const why = notice(kind);
+  return { ok: false as const, message: noticeHistory([why]), notice: why };
+};
+
 /**
  * Apply is refused until a confirmation id exists.
  * An open editor receives the draft. Otherwise a new form is created from blocks.
@@ -37,7 +45,7 @@ export type OpenFormEditor = { formId?: string; blockCount?: number };
  */
 export const formApplyPlan = (draft: FormApplyDraft, editor: boolean | OpenFormEditor) => {
   if (!draft?.confirmationId) {
-    return { ok: false as const, message: "확인 없이 양식에 반영할 수 없습니다." };
+    return refused("needConfirm");
   }
   const open = typeof editor === "object" && editor !== null;
   const savedFormOpen = open && !!editor.formId && Number(editor.blockCount || 0) > 0;
@@ -48,10 +56,7 @@ export const formApplyPlan = (draft: FormApplyDraft, editor: boolean | OpenFormE
   if (editor) return { ok: true as const, target: "editor" as const };
   const blocks = Array.isArray(draft.blocks) ? draft.blocks : [];
   if (draft.writeMode === "refine" || blocks.length === 0) {
-    return {
-      ok: false as const,
-      message: "양식 문서를 연 뒤 초안을 반영할 수 있습니다.",
-    };
+    return refused("openFormFirst");
   }
   return { ok: true as const, target: "create" as const, body: formCreateBody(draft), keptOpen: false as const };
 };

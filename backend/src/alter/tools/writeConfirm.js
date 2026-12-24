@@ -25,6 +25,8 @@ import { chainedPins } from "./lib/batchPins.js";
 import { coveredByHome, noteSame, turnRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
+import { batchGroup, batchSummary, batchTitle } from "./lib/batchCard.js";
+import { savedSay, sayWith } from "../core/say.js";
 
 const writeTools = new Map();
 
@@ -36,7 +38,7 @@ export const registerWriteTool = (tool) => {
 export const writeToolOf = (name) => writeTools.get(name) || null;
 
 /** 쓰기 도구의 실행 전 확인 카드. 검증을 마친 입력을 카드에 두고, 확인을 누르면 그 입력으로 한 번만 실행한다. */
-const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details }) => {
+const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pin, items, details, i18n }) => {
   // 함께 담은 카드는 한 가지마다 한 장 몫의 글자 수를 쓴다. 겹침·학교 일정 같은 사실을 잘라 내지 않게.
   const summaryLimit = items ? batchLimit(items.length) : undefined;
   const academyId = ctx?.academyId;
@@ -51,6 +53,7 @@ const issueWriteConfirmation = async ({ ctx, toolName, title, summary, input, pi
     summary,
     title,
     details,
+    ...(i18n ? { i18n } : {}),
     ...(summaryLimit ? { summaryLimit } : {}),
     payload: {
       kind: "tool", ...(ctx?.cardChoice && !items ? { choice: ctx.cardChoice } : {}), // 사람이 카드에서 고르는 칸(core/cardChoice.js)
@@ -91,14 +94,6 @@ export const batchLimit = (count) => CARD_SUMMARY_LIMIT * Math.max(1, count);
 export const WRITE_BATCH = "write_batch";
 
 const sameItem = (a, b) => a.toolName === b.toolName && JSON.stringify(a.input) === JSON.stringify(b.input);
-
-const batchSummary = (items) =>
-  [`${items.length}가지를 함께 저장합니다.`, ...items.map((item, i) => `${i + 1}. ${item.summary}`)].join("\n");
-
-const batchTitle = (items) => {
-  const titles = [...new Set(items.map((item) => item.title))];
-  return titles.length === 1 ? `${titles[0]} ${items.length}건` : `변경 ${items.length}건`;
-};
 
 /** 같은 턴에 먼저 만든 카드는 새 카드에 담겼으니 누를 수 없게 쓴 것으로 바꾼다. */
 const retireCard = async (academyId, id) => {
@@ -182,6 +177,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     title: String(plan.title || "").trim().slice(0, 30) || tool.label || tool.name,
     summary: plan.summary,
     input,
+    // 도구가 정한 제목·요약의 종류와 값(다른 언어 화면용, core/say.js). 글은 위 그대로다.
+    ...(plan.i18n ? { i18n: plan.i18n } : {}),
     ...(plan.pin ? { pin: plan.pin } : {}),
     // 카드에 표로 보일 항목(#706). 도구가 저장할 값으로 만든다. 없으면 카드는 요약 글만 보인다.
     ...(plan.card ? { card: plan.card } : {}),
@@ -216,6 +213,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       input,
       pin: plan.pin,
       ...(plan.card ? { details: [plan.card].flat() } : {}),
+      ...(plan.i18n ? { i18n: plan.i18n } : {}),
     });
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
@@ -239,11 +237,11 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   const confirmation = await issueWriteConfirmation({
     ctx,
     toolName: WRITE_BATCH,
-    title: batchTitle(items),
+    ...batchTitle(items, (name) => writeTools.get(name)?.label),
     summary,
     items: items.map(({ toolName, input: one, pin }) => ({ toolName, input: one, ...(pin ? { pin } : {}) })),
     // 모든 가지에 표가 있을 때만 표로 보인다. 섞이면 한 가지가 표에서 빠진 것처럼 읽힌다.
-    ...(shown.every((one) => one.card) ? { details: shown.map((one) => ({ title: one.title, ...[one.card].flat()[0] })) } : {}),
+    ...(shown.every((one) => one.card) ? { details: shown.map(batchGroup) } : {}),
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
@@ -309,7 +307,8 @@ const commitOne = async ({ academyId, user, seasonId, access, toolName, input, p
     // 확인되지 않은 저장은 "다시 확인"이 같은 확인을 다시 돌릴 수 있게 입력과 저장 결과를 남긴다(#879 Q1 B).
     const unsure = verified.check === "failed" || verified.check === "error";
     const recheck = unsure ? [{ toolName, input: parsed.data, done: { expect: done?.expect ?? null, saved: done?.saved ?? null } }] : null;
-    return { ok: true, text, check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+    const said = sayWith(savedSay(done?.summary, toolName), { more: Boolean(readBack || verified.note), check: unsure ? verified.check : "" }); // more: 종류의 글에 없는 것(다시 읽은 값·까닭)이 글에 있다
+    return { ok: true, text, said: [said], check: verified.check, ...(readBack ? { shown: [toolName] } : {}), ...(recheck ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
   } catch (err) {
     if (!(err instanceof AlterError)) logger.error(`alter write commit ${tool.name}: ${err?.message}`);
     return {
@@ -349,7 +348,8 @@ export const commitWrite = async ({ academyId, user, record }, deps = {}) => {
   const shown = results.flatMap((one) => (one.ok && one.shown) || []);
   const check = mergeChecks(results.filter((one) => one.ok).map((one) => one.check));
   const recheck = results.flatMap((one) => (one.ok && one.recheck) || []);
-  return { ok: true, text: lines.join("\n"), ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
+  const said = results.map((one, i) => (one.ok ? one.said?.[0] : sayWith(savedSay("", items[i]?.toolName, false), { more: Boolean(one.message) })));
+  return { ok: true, text: lines.join("\n"), said, ...(shown.length ? { shown } : {}), ...(check ? { check } : {}), ...(recheck.length ? { recheck } : {}), ...(refresh ? { refresh } : {}), ...(links.length ? { links } : {}), ...(saved ? { saved } : {}) };
 };
 
 /**
@@ -385,7 +385,7 @@ export const redeemWrite = async ({ academyId, actorId, user, record, action }, 
   if (!done.ok) return { ...done, spent: true, ...(plan ? { plan } : {}) };
   return {
     ok: true,
-    text: done.text || "",
+    text: done.text || "", ...(done.text && done.said ? { said: done.said } : {}), // said: 결과 글의 종류와 값(줄마다 하나, 다른 언어 화면용)
     skillId: record.skillId,
     applied: true,
     // 저장 뒤 다시 읽은 결과(#879). 화면은 failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다.

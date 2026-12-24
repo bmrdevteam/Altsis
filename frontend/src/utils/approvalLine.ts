@@ -398,7 +398,7 @@ export function liftNestedCirculationFields(
     });
     next.push({
       _id: newCirculationFieldId(),
-      label: "회람",
+      label: i18n.t("forms:fieldType.circulation"),
       type: "circulation",
       permission: "respondent",
       visibleToRespondent: false,

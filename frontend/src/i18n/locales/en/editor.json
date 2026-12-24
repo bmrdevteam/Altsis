@@ -54,12 +54,18 @@
     "exit": "Exit",
     "fullscreen": "Full screen",
     "charCountAria": "{{n}} characters",
+    "charCountAriaOne": "{{n}} character",
+    "charCountAriaMany": "{{n}} characters",
     "chars": "{{n}} chars",
+    "charsOne": "{{n}} char",
+    "charsMany": "{{n}} chars",
     "outline": "Outline",
     "pageViewTitle": "View at paper (A4) width",
     "page": "Page",
     "print": "Print",
-    "selected": "Selected {{n}} chars"
+    "selected": "Selected {{n}} chars",
+    "selectedOne": "Selected {{n}} char",
+    "selectedMany": "Selected {{n}} chars"
   },
   "find": {
     "find": "Find",
@@ -126,7 +132,8 @@
     "inline": "Inline",
     "block": "Block",
     "editHint": "Edit the LaTeX formula.",
-    "hint": "Enter a LaTeX formula. Inline appears within the sentence; block appears on its own line."
+    "hint": "Enter a LaTeX formula. Inline appears within the sentence; block appears on its own line.",
+    "dblclickEdit": "Double-click to edit"
   },
   "sc": {
     "heading": "Heading 1–6",
@@ -154,6 +161,8 @@
   },
   "review": {
     "summary": "{{label}} edited {{n}} places",
+    "summaryOne": "{{label}} edited {{n}} place",
+    "summaryMany": "{{label}} edited {{n}} places",
     "revert": "Revert",
     "removed": "Removed ↶",
     "revertHere": "Revert only this"
@@ -297,7 +306,9 @@
     "resizeTitle": "Drag or use ↑/↓ keys to resize",
     "fullView": "Canvas full view",
     "closeEsc": "Close (ESC)",
-    "closeFullView": "Close full view"
+    "closeFullView": "Close full view",
+    "unknownError": "Unknown error",
+    "reportWithLine": "{{text}} · line {{line}}"
   },
   "cm": {
     "find": "Find",
@@ -468,7 +479,9 @@
     "dropImage": "🖼 Drop images here or click to attach",
     "dropFile": "📎 Drop files here or click to attach",
     "hint": "Up to {{max}} · 20MB or less",
-    "hintN": "Up to {{max}} · 20MB or less · {{n}} attached"
+    "hintN": "Up to {{max}} · 20MB or less · {{n}} attached",
+    "maxFilesOne": "You can attach up to {{max}} file.",
+    "maxFilesMany": "You can attach up to {{max}} files."
   },
   "filter": {
     "eq": "Equals",

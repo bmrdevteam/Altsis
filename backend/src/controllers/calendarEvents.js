@@ -10,12 +10,8 @@ import { isParentAccount } from "../services/parentAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Enrollment, Syllabus, Registration, UserCalendar } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
-import {
-  FIELD_REQUIRED,
-  FIELD_INVALID,
-  PERMISSION_DENIED,
-  __NOT_FOUND,
-} from "../messages/index.js";
+import { defaultNameForOwner } from "../services/creatorLocale.js";
+import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
   registerEventNotification,
   removeEventNotification,
@@ -34,6 +30,7 @@ import {
   excludeOccurrence,
   shiftSeriesFromOccurrence,
 } from "../services/calendarOccurrence.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * 학교 캘린더 calendarId를 비관리자가 쓰지 못하게 하고,
@@ -85,9 +82,7 @@ export const create = async (req, res) => {
       req.body.calendarId
     );
     if (calendarCheck.error) {
-      return res
-        .status(calendarCheck.error.status)
-        .send({ message: calendarCheck.error.message });
+      return res.status(calendarCheck.error.status).send({ message: calendarCheck.error.message });
     }
 
     const eventData = {
@@ -165,7 +160,7 @@ export const create = async (req, res) => {
     return res.status(200).send({ calendarEvent });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -282,7 +277,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ calendarEvents: expandedEvents });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -412,7 +407,7 @@ export const update = async (req, res) => {
     return res.status(200).send({ calendarEvent: event });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -484,7 +479,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -614,6 +609,7 @@ export const syncEnrollments = async (req, res) => {
 
     // 3. Memos
     if (registration.memos && registration.memos.length > 0) {
+      const memoTitle = await defaultNameForOwner(req.user.academyId, syncUserId, "memo"); // 이름 없는 메모의 제목은 일정 주인의 화면 언어로
       for (const memo of registration.memos) {
         if (!memo.day || !memo.start || !memo.end) continue;
 
@@ -632,7 +628,7 @@ export const syncEnrollments = async (req, res) => {
         eventsToCreate.push({
           sourceType: "memo",
           sourceId,
-          title: memo.title || "메모",
+          title: memo.title || memoTitle,
           description: memo.memo || "",
           start,
           end,
@@ -725,7 +721,7 @@ export const syncEnrollments = async (req, res) => {
     return res.status(200).send({ synced: created, removed, total: eventsToCreate.length });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 

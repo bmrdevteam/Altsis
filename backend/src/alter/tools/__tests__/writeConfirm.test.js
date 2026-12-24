@@ -351,6 +351,9 @@ describe("제안 → 확인 → 실행", () => {
     expect(second.error).toBeUndefined();
     expect(second.confirmation.id).not.toBe(first.confirmation.id);
     expect(second.confirmation.title).toBe("테스트 쓰기 2건");
+    // 제목 글은 그대로, 옆에 종류와 값(다른 언어 화면이 그 언어의 도구 이름으로 그린다)
+    expect(second.confirmation.i18n).toEqual({ title: { key: "say.title.batchTool", params: { title: "테스트 쓰기", n: 2, tool: "test_write_turn" } } });
+    expect(first.confirmation.i18n).toBeUndefined();
     expect(second.confirmation.summary).toBe("2가지를 함께 저장합니다.\n1. 「a」을 저장합니다.\n2. 「b」을 저장합니다.");
     expect(second.summary).toMatch(/카드를 한 번 누르면 모두 저장됩니다/);
 

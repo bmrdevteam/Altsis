@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { TAltFormField } from "types/altForm";
@@ -17,7 +18,7 @@ const OUTLINE_SEARCH_LIMIT = 20;
 
 export const formatMonthDay = (raw?: string) =>
   raw
-    ? new Date(raw).toLocaleDateString("ko-KR", {
+    ? new Date(raw).toLocaleDateString(intlLocale(), {
         month: "long",
         day: "numeric",
       })
@@ -137,7 +138,7 @@ export default function OutlineMyResponses({
           onClick={() => setShowAll((v) => !v)}
         >
           {hiddenCount > 0
-            ? i18n.t(searching ? "forms:misc.mine.moreFound" : "forms:misc.mine.moreSubmitted", { n: hiddenCount })
+            ? i18n.t(`forms:misc.mine.${searching ? "moreFound" : "moreSubmitted"}${hiddenCount === 1 ? "One" : "Many"}`, { n: hiddenCount })
             : i18n.t("forms:misc.mine.collapse")}
         </button>
       )}

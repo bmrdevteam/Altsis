@@ -82,7 +82,7 @@ const Subjects = (props: Props) => {
     // 헤더 칸이 줄면 그 칸의 값이 사라지니 몇 개인지 묻는다(#2565)
     const nextLen = subjectLabelRef.current.split("/").length;
     const lost = subjectDataList.reduce((n: number, row: string[]) => n + row.slice(nextLen).filter((v) => `${v ?? ""}`.trim()).length, 0);
-    if (lost > 0 && !window.confirm(i18n.t("admin:seasons.subject.lostConfirm", { n: lost }))) return;
+    if (lost > 0 && !window.confirm(i18n.t(lost === 1 ? "admin:seasons.subject.lostConfirmOne" : "admin:seasons.subject.lostConfirmMany", { n: lost }))) return;
     try {
       const { season } = await SeasonAPI.USeasonSubjects({
         params: { _id: props._id },

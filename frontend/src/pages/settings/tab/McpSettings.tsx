@@ -3,8 +3,10 @@
  * 앱에서 Altsis 로그인으로 연결(OAuthAppsSection)하거나, 개인 접근 토큰을 만들어 넣는다.
  * 토큰 원문은 만들 때 한 번만 보여 준다. 학원 소유자가 켜야 쓸 수 있다.
  */
+import { messageFromResponseOrError } from "hooks/_message";
 import { Trans } from "react-i18next";
 import i18n from "i18n";
+import { alterToolLabel } from "utils/alterToolLabel";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
@@ -19,8 +21,7 @@ import {
   tokenStatus,
 } from "./mcpSettingsModel";
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const McpSettings = () => {
   const { currentRegistration, currentSeason } = useAuth();
@@ -198,7 +199,7 @@ const McpSettings = () => {
             <p className={style.routine_help}>{i18n.t("settings:mcp.tools")}</p>
             <ul className={style.alter_chips} aria-label={i18n.t("settings:mcp.tools")}>
               {tools.map((tool) => (
-                <li key={tool.name}>{tool.label}</li>
+                <li key={tool.name}>{alterToolLabel(tool.name, tool.label)}</li>
               ))}
             </ul>
           </>

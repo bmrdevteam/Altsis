@@ -1,10 +1,16 @@
 import i18n from "i18n";
+import { confirmTitle } from "./confirmLabels";
 /** 카드에 표로 보일 항목(#706). before가 있으면 바뀌는 항목이다. */
-export type AlterConfirmationField = { label: string; value: string; before?: string };
+type TSaid = { key?: unknown; params?: unknown };
+/** i18n: 서버가 덧붙인 종류와 값(다른 언어 화면용, alterUi/say.ts). 글(label·value 등)은 한국어 그대로다. */
+export type AlterConfirmationField = { label: string; value: string; before?: string; i18n?: { label?: TSaid; value?: TSaid; before?: TSaid } };
 export type AlterConfirmationDetail = {
   title?: string;
   danger?: boolean;
   note?: string;
+  /** 그 일의 도구 id(묶음 카드). 제목을 그 언어의 도구 이름으로 그릴 때 쓴다. */
+  tool?: string;
+  i18n?: { title?: TSaid; note?: TSaid };
   fields: AlterConfirmationField[];
 };
 
@@ -16,6 +22,7 @@ export type AlterConfirmationCard = {
   status?: string;
   expiresAt?: string;
   summary?: string;
+  i18n?: { title?: TSaid; summary?: TSaid };
   details?: AlterConfirmationDetail[];
   /** 저장 뒤 다시 읽은 결과(#879). failed·error면 "확인 안 됨"과 다시 확인·되돌리기를 보인다. */
   saveCheck?: "ok" | "failed" | "error" | "none";
@@ -84,7 +91,7 @@ export const confirmationWaitTries = (card: AlterConfirmationCard | null | undef
  * 멈춘 것처럼 보였다(#1159 35R). 기다리는 한도(confirmationStallMs)와 같은 기준으로 말한다.
  */
 export const confirmationBusyLine = (card: AlterConfirmationCard | null | undefined) => {
-  const name = String(card?.title || "").trim();
+  const name = confirmTitle(String(card?.title || "").trim(), card);
   const long = confirmationStallMs(card, "proceed") > 60_000;
   if (!name) return long ? i18n.t("alter:confirm.busyLongUnnamed") : i18n.t("alter:confirm.busySaveUnnamed");
   return long ? i18n.t("alter:confirm.busyLong", { name }) : i18n.t("alter:confirm.busySave", { name });

@@ -12,10 +12,7 @@ import {
 } from "../models/index.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
-import {
-  SKILL_IDS,
-  executeAssessmentGradeSkill,
-} from "./aiSkills.js";
+import { SKILL_IDS, executeAssessmentGradeSkill } from "./aiSkills.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import {
   attachmentsToSourceText,
@@ -39,6 +36,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { hasSchoolSkillConfig } from "./aiDrafts/kernel/promptPack.js";
+import { sentence } from "../messages/sentences.js";
 
 export { hasSchoolSkillConfig };
 
@@ -744,11 +742,11 @@ export const assertAiChatRequiredOnSubmit = async ({
     user,
   });
   if (!session) {
-    return `필수 항목을 입력해주세요: ${field.label}`;
+    return sentence("requiredFieldMissing", { label: field.label });
   }
   const studentCount = await countStudentMessages(academyId, session._id);
   if (!isAiChatRequiredMet(studentCount)) {
-    return `AI 챗봇과 한 번 이상 대화해 주세요: ${field.label}`;
+    return sentence("aiChatRequired", { label: field.label });
   }
   return null;
 };

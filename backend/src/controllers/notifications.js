@@ -5,10 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import { Notification, User } from "../models/index.js";
-import {
-  getOrCreateNotificationSetting,
-  notifyNotificationsChecked,
-} from "../services/notifications.js";
+import { getOrCreateNotificationSetting, notifyNotificationsChecked } from "../services/notifications.js";
 import {
   getVapidPublicKey,
   upsertPushSubscription,
@@ -27,6 +24,7 @@ import {
   PERMISSION_DENIED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { fail } from "../messages/sentences.js";
 
 /**
  * @memberof APIs.NotificationAPI
@@ -117,7 +115,7 @@ export const find = async (req, res) => {
     return res.status(200).send({ notifications });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -160,7 +158,7 @@ export const check = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -196,7 +194,7 @@ export const remove = async (req, res) => {
     return res.status(200).send();
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -245,7 +243,7 @@ export const bulkCheck = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -276,7 +274,7 @@ export const getSettings = async (req, res) => {
     return res.status(200).send({ settings: setting.settings });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -356,7 +354,7 @@ export const updateSettings = async (req, res) => {
     return res.status(200).send({ settings: setting.settings });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -374,7 +372,7 @@ export const getVapidKey = async (req, res) => {
     return res.status(200).send({ publicKey });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -415,7 +413,7 @@ export const subscribePush = async (req, res) => {
       return res.status(400).send({ message: "INVALID_SUBSCRIPTION" });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -434,7 +432,7 @@ export const unsubscribePush = async (req, res) => {
     return res.status(200).send({ success: true });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -462,7 +460,7 @@ export const testPush = async (req, res) => {
       return res.status(status).send({ message: code });
     }
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -483,14 +481,14 @@ export const testEmail = async (req, res) => {
 
     const user = await User(req.user.academyId)
       .findById(req.user._id)
-      .select("email snsId")
+      .select("email snsId locale")
       .lean();
     const to = resolveRecipientEmail(user || req.user);
     if (!to) {
       return res.status(400).send({ message: "EMAIL_ADDRESS_MISSING" });
     }
 
-    await sendTestEmailToAddress(req.user.academyId, to);
+    await sendTestEmailToAddress(req.user.academyId, to, user || req.user);
     return res.status(200).send({ sent: true });
   } catch (err) {
     const code = err.message;

@@ -271,7 +271,7 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
                       {skillLabel(row.id)}
                     </span>
                     <span className={style.skillCalls}>
-                      {i18n.t("owner:audit.calls", { n: row.calls.toLocaleString() })}
+                      {i18n.t(row.calls === 1 ? "owner:audit.callsOne" : "owner:audit.callsMany", { n: row.calls.toLocaleString() })}
                     </span>
                     <span
                       className={`${style.skillDeny} ${
@@ -302,7 +302,7 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
             <div className={style.panelHead}>
               <h4 className={style.subtitle}>{i18n.t("owner:audit.recordsTitle")}</h4>
               <span className={style.panelMeta}>
-                {i18n.t("owner:audit.records", { n: rows.length.toLocaleString() })}
+                {i18n.t(rows.length === 1 ? "owner:audit.recordsOne" : "owner:audit.recordsMany", { n: rows.length.toLocaleString() })}
               </span>
             </div>
             <div className={style.filters}>
@@ -347,7 +347,7 @@ const AlterAudit = ({ academyId, isOwner = false }: Props) => {
               tasks.slice(0, visibleCount).map((task) => (
                 <div key={task.taskId} className={style.dayGroup}>
                   <div className={style.dayLabel}>
-                    {i18n.t("owner:audit.taskHead", { time: formatAuditTime(task.rows[0].createdAt), n: task.rows.length })}
+                    {i18n.t(task.rows.length === 1 ? "owner:audit.taskHeadOne" : "owner:audit.taskHeadMany", { time: formatAuditTime(task.rows[0].createdAt), n: task.rows.length })}
                   </div>
                   <ul className={style.recordList}>
                     {task.rows.map((row, index) => (

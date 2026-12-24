@@ -5,6 +5,7 @@
 
 import { logger } from "../log/logger.js";
 import { getOrCreateCalendarSetting } from "../services/calendarSettings.js";
+import { fail } from "../messages/sentences.js";
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -53,7 +54,7 @@ export const getSettings = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };
 
@@ -89,22 +90,16 @@ export const updateSettings = async (req, res) => {
     // Update visibleDays
     if (req.body.visibleDays !== undefined) {
       if (!Array.isArray(req.body.visibleDays)) {
-        return res
-          .status(400)
-          .send({ message: "visibleDays는 배열이어야 합니다." });
+        return fail(res, 400, "visibleDaysMustBeArray");
       }
       if (req.body.visibleDays.length === 0) {
-        return res
-          .status(400)
-          .send({ message: "최소 1개의 요일을 선택해야 합니다." });
+        return fail(res, 400, "weekdayRequired");
       }
       const validDays = req.body.visibleDays.every(
         (d) => Number.isInteger(d) && d >= 0 && d <= 6
       );
       if (!validDays) {
-        return res
-          .status(400)
-          .send({ message: "유효하지 않은 요일 값입니다. (0-6)" });
+        return fail(res, 400, "invalidWeekday");
       }
       setting.visibleDays = req.body.visibleDays;
     }
@@ -116,9 +111,7 @@ export const updateSettings = async (req, res) => {
       } else if (TIME_REGEX.test(req.body.referenceTime)) {
         setting.referenceTime = req.body.referenceTime;
       } else {
-        return res
-          .status(400)
-          .send({ message: "유효하지 않은 시간 형식입니다. (HH:MM)" });
+        return fail(res, 400, "invalidTimeFormat");
       }
     }
 
@@ -132,9 +125,7 @@ export const updateSettings = async (req, res) => {
           ) {
             setting.categoryColors[key] = undefined;
           } else if (!HEX_COLOR_REGEX.test(req.body.categoryColors[key])) {
-            return res
-              .status(400)
-              .send({ message: `유효하지 않은 색상 값입니다: ${key}` });
+            return fail(res, 400, "invalidColorValue", { key });
           } else {
             setting.categoryColors[key] = req.body.categoryColors[key];
           }
@@ -151,9 +142,7 @@ export const updateSettings = async (req, res) => {
         hidden.length > HIDDEN_MAX ||
         !hidden.every((k) => typeof k === "string" && HIDDEN_KEY_REGEX.test(k))
       ) {
-        return res
-          .status(400)
-          .send({ message: "유효하지 않은 캘린더 숨김 값입니다." });
+        return fail(res, 400, "invalidHiddenCalendars");
       }
       setting.hiddenCalendars = [...new Set(hidden)];
     }
@@ -169,6 +158,6 @@ export const updateSettings = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
-    return res.status(500).send({ message: "서버 오류가 발생했습니다." });
+    return fail(res, 500, "serverError");
   }
 };

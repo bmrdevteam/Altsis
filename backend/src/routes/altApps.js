@@ -2,13 +2,14 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { isLoggedIn } from "../middleware/auth.js";
 import * as altApps from "../controllers/altApps.js";
+import { sentence } from "../messages/sentences.js";
 
 const router = express.Router();
 
 const publicLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 60,
-  message: { message: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." },
+  message: sentence("tooManyRequests"),
   standardHeaders: true,
   legacyHeaders: false,
 });

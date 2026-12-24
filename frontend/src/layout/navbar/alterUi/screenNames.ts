@@ -1,0 +1,54 @@
+/**
+ * 화면이 Alter에 주는 고정 이름(`pageContext.label`)과 그 사전 키.
+ *
+ * 이 이름은 Alter(모델)에도 가는 값이라 화면이 주는 글자를 바꾸지 않는다(hooks/useRegisterAlter*.ts,
+ * pages/courses/courseAlterText.ts, pages/boards/altBoard/boardAlterContext.ts 등). 여기서는 패널의
+ * 「현재 화면」 배지를 **그리는 자리에서만** 알려진 이름을 화면 언어로 바꾼다(screenLabel.ts).
+ *
+ * - 이름 전체가 아래 표와 같을 때만 바꾼다. 「보드 · 우리 반」「강의계획서 · 제목」처럼 값이 끼는 이름은 그대로 둔다.
+ * - 학교·안내서가 지은 이름만 오는 화면(기록 양식 이름, 안내 문서 제목)은 글자가 같아도 바꾸지 않는다.
+ * - 한국어 화면의 글은 받은 이름과 같은 글자다(screenLabel.test.ts가 이름마다 맞춰 본다).
+ *
+ * 여기의 한국어 이름은 비교에 쓰는 값이라 사전으로 옮기지 않는다(i18n 전환 목록에 넣지 않는 파일).
+ */
+export const SCREEN_NAME_KEYS = {
+  캘린더: "calendar",
+  "조회 대상 일정": "otherCalendar",
+  "문서 작성": "writeDocument",
+  "활동 작성": "writeActivity",
+  "문서 점검": "reviewDocument",
+  "양식 응답": "formResponse",
+  "시간표 양식": "timetableForm",
+  "강의계획서 양식": "syllabusForm",
+  "출력 양식": "printForm",
+  "양식 양식": "form",
+  "양식 목록": "formList",
+  강의계획서: "syllabus",
+  "수강 신청": "enroll",
+  "전체 수업 목록": "allCourses",
+  "담당 수업": "mentoring",
+  "개설 수업": "created",
+  "수강 현황": "enrolled",
+  "시간표·수강 수업": "timetable",
+  "수업 개설": "addCourse",
+  "수업 수정": "editCourse",
+  "수업 · 사용자": "courseUsers",
+  평가: "evaluation",
+  보드: "board",
+  "보드 문서": "boardDocs",
+  "보드 글": "boardPost",
+  "응답 기록": "sheet",
+  활동: "activity",
+} as const;
+
+/** 이름을 학교·안내서가 짓는 화면: 기록(양식 이름), 안내(문서 제목) */
+const USER_NAMED_PAGE_TYPES = new Set(["archive", "guide"]);
+
+/** 고정 이름이면 사전 키(`alter:local.screenName.` 뒤), 아니면 null */
+export const screenNameKey = (
+  label: string,
+  pageType?: string
+): (typeof SCREEN_NAME_KEYS)[keyof typeof SCREEN_NAME_KEYS] | null =>
+  (!pageType || !USER_NAMED_PAGE_TYPES.has(pageType)) && Object.prototype.hasOwnProperty.call(SCREEN_NAME_KEYS, label)
+    ? SCREEN_NAME_KEYS[label as keyof typeof SCREEN_NAME_KEYS]
+    : null;

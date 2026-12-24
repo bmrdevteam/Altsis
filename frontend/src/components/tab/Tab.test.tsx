@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, RouterProvider, createMemoryRouter, useLocation } from "react-router-dom";
 import Tab from "./Tab";
-import useLeaveGuard, { LEAVE_MESSAGE, leavesTab } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leavesTab } from "hooks/useLeaveGuard";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -124,7 +124,7 @@ describe("옛 모양: 이름이 곧 키인 탭은 전과 같다", () => {
 });
 
 const Guarded = () => {
-  useLeaveGuard(() => true, true, LEAVE_MESSAGE, leavesTab);
+  useLeaveGuard(() => true, true, undefined, leavesTab);
   return <p>activity panel</p>;
 };
 

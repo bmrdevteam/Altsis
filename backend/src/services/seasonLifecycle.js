@@ -4,6 +4,7 @@
  */
 
 import { Registration } from "../models/index.js";
+import { sentenceError } from "../messages/sentences.js";
 
 /**
  * 학기를 켜거나 끈다. 처음 켤 때는 학기의 평가 양식을 등록에도 복사한다(화면과 같다).
@@ -37,7 +38,7 @@ export const setSeasonActivated = async (academyId, season, on) => {
  * @param {{ start?: string, end?: string }} period
  */
 export const setSeasonPeriod = async (academyId, season, period) => {
-  if (periodBackwards(period)) throw Object.assign(new Error("끝 날짜가 시작 날짜보다 앞섭니다."), { status: 400 });
+  if (periodBackwards(period)) throw sentenceError("periodBackwards", null, { status: 400 });
   season.period = { start: period.start, end: period.end };
   season.markModified("period");
   await season.save();

@@ -2,7 +2,10 @@
  * 선생님 예약 실행. 학생은 만들 수 없다.
  */
 
+import { messageFromResponseOrError } from "hooks/_message";
+import { shownRoutineSummary } from "./routineSkipSummary";
 import i18n from "i18n";
+import { routineRunTools } from "utils/alterToolLabel";
 import { weekdayLabel } from "i18n/format";
 import { useEffect, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -62,8 +65,7 @@ const emptyForm = () => ({
   calendarScope: "",
 });
 
-const errorMessage = (err: any, fallback: string) =>
-  err?.response?.data?.message || err?.message || fallback;
+const errorMessage = messageFromResponseOrError;
 
 const RoutineSettings = () => {
   const { currentSeason, currentRegistration, currentSchool } = useAuth();
@@ -237,9 +239,8 @@ const RoutineSettings = () => {
 
   const canManage = !isStudent;
   const recentRuns = (row: Routine) => (row.runs || []).slice(-3);
-  /** 실행에 쓴 도구. 서버가 붙인 이름(예: 내 할 일)을 쓰고, 없으면 도구 id. */
-  const toolsOf = (run: TAlterScheduleRun) =>
-    run.toolLabels?.length ? run.toolLabels : run.toolNames || [];
+  /** 실행에 쓴 도구. 한국어 화면은 서버가 붙인 이름(예: 내 할 일), 다른 언어는 도구 id로 찾은 이름. */
+  const toolsOf = (run: TAlterScheduleRun) => routineRunTools(run);
 
   return (
     <div className={style.settings_container}>
@@ -497,7 +498,7 @@ const RoutineSettings = () => {
           <p className={style.alter_quote}>{row.prompt}</p>
           <p className={style.alter_meta}>
             {i18n.t("settings:routine.lastRun", { status: alterScheduleStatusLabel(row.lastStatus) })}
-            {row.lastResultSummary ? ` — ${row.lastResultSummary}` : ""}
+            {row.lastResultSummary ? ` — ${shownRoutineSummary(row.lastResultSummary)}` : ""}
           </p>
           {recentRuns(row).length ? (
             <ul className={style.alter_runs} aria-label={i18n.t("settings:routine.recentAria", { name: row.title })}>
