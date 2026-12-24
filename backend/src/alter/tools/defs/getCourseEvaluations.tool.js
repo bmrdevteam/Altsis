@@ -4,8 +4,8 @@
  */
 
 import { saidOf } from "../../core/say.js";
-import { readLine, shownParts } from "../../core/sayLine.js";
-import { evalLeftPieces, schoolEvalPieces } from "../lib/readParts.js";
+import { readLine, readParts, shownParts } from "../../core/sayLine.js";
+import { evalCoursePieces, evalLeftPieces, schoolEvalPieces } from "../lib/readParts.js";
 import { z } from "zod";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
@@ -201,7 +201,7 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     });
     if (!found?.courses?.length) {
       const where = readsSchoolCourses(ctx.user, schoolId) ? "내 수업과 이 학교 전체 수업 모두에" : "내가 교사인 수업에";
-      return empty(found?.courseQuery ? `그 이름의 수업이 ${where} 없습니다.` : "멘토인 수업 없음");
+      return empty(found?.courseQuery ? readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse") : "멘토인 수업 없음");
     }
     seen.reach = found.reach;
     const cut = found.partial === true ? { truncated: true } : {};
@@ -248,14 +248,13 @@ const evaluationsResult = async (ctx, rawArgs, seen) => {
     const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
     const roster = rosterLine(found.otherGrades);
     const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
+    const courseHead = `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""}${listed}`;
     return {
-      summary: readLine(`${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${
-        found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""
-      }${listed}${
+      summary: readParts(`${courseHead}${
         items.length
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
-      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`, "read.evalCourse", { course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount }),
+      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`, courseHead, evalCoursePieces({ course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount, matched: found.studentQuery ? found.matchedStudents : null, studentMissing: found.studentMissingCount, counted: read, listed: listed && !read ? found.students.length : 0 })),
       ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,

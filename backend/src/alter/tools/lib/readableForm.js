@@ -4,6 +4,7 @@
  * read_form_responses·grade_responses가 함께 쓴다.
  */
 
+import { shownAs } from "../../core/sayLine.js";
 import { AltSheetRow } from "../../../models/index.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { quoteWith } from "../../core/particle.js";
@@ -53,7 +54,7 @@ const narrowByResponses = async (ctx, name, pairs) => {
     seen.add(id);
     return true;
   });
-  const lead = `${quoteWith(name.slice(0, 40), "이/가")} 들어간 활동이 ${unique.length}개입니다`;
+  const lead = shownAs(`${quoteWith(name.slice(0, 40), "이/가")} 들어간 활동이 ${unique.length}개입니다`, "read.activitiesMatch", { query: name.slice(0, 40), n: unique.length });
   const counted = unique.length <= COUNT_SCAN ? await countSubmitted(ctx, unique) : null;
   if (!counted) {
     const names = unique.slice(0, 6).map((pair) => `「${pair.board?.name}/${pair.form?.title}」`);
