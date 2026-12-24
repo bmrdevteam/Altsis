@@ -7,7 +7,6 @@ import { isFieldVisible } from "./altForms.js";
 import { assertAiChatRequiredOnSubmit } from "./formAiChat.js";
 import { validateDocResponseField } from "../utils/docResponseField.js";
 import { sentence } from "../messages/sentences.js";
-import { DEFAULT_TIME_ZONE } from "../utils/schoolTime.js";
 import { dateRuleError } from "../utils/dateRule.js";
 
 export { dateRuleError };
@@ -31,9 +30,9 @@ const blank = (value) => value === undefined || value === null || value === "" |
 
 /**
  * 보이는 칸의 답 검사: 문서 응답, AI 대화 필수, 필수, 날짜 제한. 첫 오류 말(응답 본문 `{ message, code, params }`) 또는 null.
- * 결재·회람 칸은 따로(validateApprovalSubmit) 본다. zone은 학교 시간대(날짜 칸의 요일·시간 제한).
+ * 결재·회람 칸은 따로(validateApprovalSubmit) 본다.
  */
-export const answerError = async (form, data, { answers, academyId, user, rowId = null, zone = DEFAULT_TIME_ZONE }) => {
+export const answerError = async (form, data, { answers, academyId, user, rowId = null }) => {
   for (const field of respondentFieldsOf(form)) {
     if (!isFieldVisible(field, answers)) continue;
     const value = data[field._id.toString()];
@@ -50,7 +49,7 @@ export const answerError = async (form, data, { answers, academyId, user, rowId 
     if (field.type === "approval" || field.type === "circulation") continue;
     if (field.required && blank(value)) return sentence("requiredFieldMissing", { label: field.label });
     if (field.type === "date" || field.type === "multiDate") {
-      const dateError = dateRuleError(field, value, new Date(), zone);
+      const dateError = dateRuleError(field, value);
       if (dateError) return dateError;
     }
   }
