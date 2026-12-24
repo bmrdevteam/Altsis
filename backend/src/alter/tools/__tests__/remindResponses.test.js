@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { saidOf } from "../../core/say.js";
 import remindResponses from "../defs/remindResponses.tool.js";
 import { BOARD_WORK_FAMILIES } from "../../routing/rules/intent.js";
@@ -30,6 +31,7 @@ const ctx = ({ visible = [{ form: quiz, board }, { form: survey, board }], missi
 describe("응답 요청 알림: 안 낸 사람에게만", () => {
   test("줄여 부른 이름으로 양식을 찾고, 미제출 명단과 알림 경로를 카드에 적는다", async () => {
     const plan = await remindResponses.propose(ctx(), { activity: "광합성 퀴즈" });
+    expectCardSaid(plan, "remind_responses");
     expect(plan.summary).toBe(
       "「광합성 단원 확인 퀴즈」(2학년 과학)를 아직 내지 않은 3명에게 응답 요청 알림을 보냅니다: 김하늘, 이바다, 박구름. " +
         "알림 제목은 「광합성 단원 확인 퀴즈 - 응답 요청」입니다. 앱 알림으로 가고, 학원 설정에 따라 푸시·메일로도 갈 수 있습니다. 알림을 끈 사람에게는 가지 않습니다."

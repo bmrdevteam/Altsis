@@ -2,6 +2,7 @@
  * send_direct_message 실제 경로: 받는 사람 찾기(이번 학기 등록자만) → 카드 → 보내기(1:1 방과 메시지).
  * 학원 스위치는 게이트 쪽 테스트(skillGate.test.js)가 본다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import mongoose from "mongoose";
 import { ChatMessage, ChatRoom, Registration, User } from "../../../models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
@@ -64,6 +65,7 @@ describe("send_direct_message", () => {
       message: "내일 실험복 챙겨 오세요.",
     });
     expect(out.error).toBeUndefined();
+    expectCardSaid(out, "send_direct_message");
     expect(out.summary).toContain("김하나 (dmStu1) 학생 2학년");
     expect(out.summary).toContain("「내일 실험복 챙겨 오세요.」");
     expect(out.pin).toBe(String(kim._id));

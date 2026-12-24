@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import gradeResponses from "../defs/gradeResponses.tool.js";
 import { directiveAnswers, gradableFields } from "../lib/gradeSheet.js";
 
@@ -106,6 +107,7 @@ describe("평가 활동 채점", () => {
         { student: "엄다은", question: 2, level: "중", comment: "근거 한 가지 더" },
       ],
     });
+    expectCardSaid(plan, "grade_responses");
     const done = await gradeResponses.commit(run, plan.input);
     expect(calls).toEqual([
       ["r1".padEnd(24, "0"), { byField: { q1: { score: 9 }, q2: { byRubric: { r1: { levelId: "l2" } }, comment: "근거 한 가지 더" } } }],

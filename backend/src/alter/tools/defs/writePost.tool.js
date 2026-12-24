@@ -20,7 +20,7 @@ import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, poin
 import { verifySavedPost } from "../lib/savedRead.js";
 import { retitleFor } from "../lib/postAsk.js";
 import { bodyChange, chars, firstLine, keepsMostLines, lengthNote, nextContent, postCard, postTarget, savedPostText, withLineBreaks } from "../lib/postText.js";
-import { openTitle, say, sayAs } from "../../core/say.js";
+import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 20000;
@@ -138,16 +138,16 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   const guess = guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   // 제목도 바꾸라고 했으면 같은 저장이라 한 카드에 담는다(#1377, lib/postAsk.js).
   const retitle = data.action === "move" ? "" : retitleFor(data, post, ctx.userMessage ?? ctx.message, boardLabel(board));
-  const renamed = retitle ? ` 제목도 ${title} → 「${retitle}」${particle(retitle, "으로/로")} 바꿉니다.` : "";
+  const renamed = retitle ? sayAs(` 제목도 ${title} → 「${retitle}」${particle(retitle, "으로/로")} 바꿉니다.`, "say.note.postRetitleAlso", { before: post.title, after: retitle }).text : "";
+  // 요약의 틀 문장: 글은 그대로, 종류와 값은 옆에(core/say.js). 같은 제목 덧말(twinTail)이 붙으면 종류를 붙이지 않아 원문을 펼쳐 보인다.
+  const head = (text, key, more = {}) => (twinTail(post) ? text : sayAs(text, `say.summary.${key}`, { board: boardLabel(board), title: post.title, ...more }).text);
   const input = { ...data, ...(retitle ? { title: retitle } : {}), board: idText(board), post: idText(post) };
   const same = (state) => ({ read: true, same: true, summary: `${quoteWith(post.title, "은/는")} 이미 ${state}입니다. 카드를 만들지 않았습니다.` });
   if (data.action === "publish") {
     if (!post.isDraft && !retitle) return same("공개된 글");
     const alertWords = post.isDraft ? await alertWordsFor(ctx, board) : "";
     return {
-      summary: post.isDraft
-        ? `${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다.${renamed} 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.${alertWords}${guess}`
-        : `${label}의 ${title}${particle(post.title, "은/는")} 이미 공개된 글이라 공개 상태는 그대로 둡니다.${renamed}${guess}`,
+      summary: post.isDraft ? sayJoin([head(`${label}의 비공개 초안 ${title}${particle(post.title, "을/를")} 공개합니다.`, "postPublish"), renamed, sayAs(` 공개하면 ${audience(post)}${particle(audience(post), "이/가")} 볼 수 있습니다.`, post.permissionRead?.users?.length ? "say.note.postAudienceNamed" : "say.note.postAudienceAll", { n: post.permissionRead?.users?.length || 0 }).text, alertWords, guess]) : sayJoin([head(`${label}의 ${title}${particle(post.title, "은/는")} 이미 공개된 글이라 공개 상태는 그대로 둡니다.`, "postAlreadyPublic"), renamed, guess]),
       input,
       pin: stamp(post),
     };
@@ -155,9 +155,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
   if (data.action === "unpublish") {
     if (post.isDraft && !retitle) return same("비공개 초안");
     return {
-      summary: post.isDraft
-        ? `${label}의 ${title}${particle(post.title, "은/는")} 이미 비공개 초안이라 그대로 둡니다.${renamed}${guess}`
-        : `${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다.${renamed} 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.${guess}`,
+      summary: post.isDraft ? sayJoin([head(`${label}의 ${title}${particle(post.title, "은/는")} 이미 비공개 초안이라 그대로 둡니다.`, "postAlreadyDraft"), renamed, guess]) : sayJoin([head(`${label}의 공개된 글 ${title}${particle(post.title, "을/를")} 비공개로 바꿉니다.`, "postUnpublish"), renamed, " 나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.", guess]),
       input,
       pin: stamp(post),
     };
@@ -177,7 +175,7 @@ const planStateChange = async (ctx, data, { board, post, label, guessed }) => {
     post.category ? "분류는 비워집니다" : "",
   ].filter(Boolean);
   return {
-    summary: `${label}의 ${state} ${title}${particle(post.title, "을/를")} 「${boardLabel(to)}」 보드로 옮깁니다. 댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.${extra.length ? ` ${extra.join(", ")}.` : ""}${guess}`,
+    summary: sayJoin([head(`${label}의 ${state} ${title}${particle(post.title, "을/를")} 「${boardLabel(to)}」 보드로 옮깁니다.`, post.isDraft ? "postMoveDraft" : "postMovePublic", { to: boardLabel(to) }), " 댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.", extra.length ? ` ${extra.join(", ")}.` : "", guess]),
     input: { ...input, to: idText(to) },
     pin: stamp(post),
   };
@@ -279,7 +277,7 @@ const plan = async (ctx, asked) => {
   const state = post.isDraft ? "비공개 초안" : "공개된 글";
   const guess = found.guessed ? " 제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다." : "";
   return {
-    summary: `${label}의 ${state} 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")} 고칩니다: ${bits.join(", ")}. 공개 상태는 그대로입니다.${otherWriterNote(ctx, post)}${guess}`,
+    summary: sayJoin([twinTail(post) ? `${label}의 ${state} 「${post.title}」${twinTail(post)}${particle(post.title, "을/를")} 고칩니다:` : sayAs(`${label}의 ${state} 「${post.title}」${particle(post.title, "을/를")} 고칩니다:`, post.isDraft ? "say.summary.postEditDraft" : "say.summary.postEditPublic", { board: boardLabel(board), title: post.title }).text, ` ${bits.join(", ")}.`, " 공개 상태는 그대로입니다.", otherWriterNote(ctx, post), guess]), // 바뀌는 곳(bits)은 사용자 글이 섞여 원문으로 펼쳐 본다
     input: { ...data, board: idText(board), post: idText(post) },
     pin: stamp(post),
   };

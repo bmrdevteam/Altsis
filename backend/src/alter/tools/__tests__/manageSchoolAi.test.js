@@ -1,6 +1,7 @@
 /**
  * 학교 AI 권한·스킬 자료(#1159 P1-5): 학교 관리 「AI」 탭과 같은 컨트롤러로 저장하고, 카드에 바뀌는 것을 적는다.
  */
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import tool from "../defs/manageSchoolAi.tool.js";
 
 const manager = { _id: "u1", userId: "boss", academyId: "acad", auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] };
@@ -48,6 +49,7 @@ const setup = (data, { user = manager, alterOn = true } = {}) => {
 
 const run = async (ctx, input) => {
   const card = await tool.propose(ctx, input);
+  expectCardSaid(card, "manage_school_ai");
   if (card.error || card.read) return { card };
   const done = await tool.commit(ctx, card.input, { pin: card.pin });
   const verified = await tool.verify(ctx, card.input, done);

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import removeStudentRecords from "../defs/removeStudentRecords.tool.js";
 import { archiveRowText, nextRemovedData, planArchiveRemoval } from "../lib/archiveRemove.js";
 
@@ -99,6 +100,7 @@ describe("remove_student_records: 확인 카드를 누르면 학생 기록 화�
     };
     const run = ctx({ deps: { archiveControllers } });
     const plan = await removeStudentRecords.propose(run, { item: "봉사", entries: [{ student: "홍길동01", last: true }] });
+    expectCardSaid(plan, "remove_student_records");
     expect(plan.summary).toBe("학생 기록 「봉사활동실적」에서 1명의 1줄을 지웁니다. 지운 값은 되살릴 수 없습니다.");
     expect(plan.input).toEqual({ item: "봉사활동실적", entries: [{ student: regs[0]._id, rows: [2] }] });
     expect(plan.card.danger).toBe(true);

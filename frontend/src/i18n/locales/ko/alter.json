@@ -1465,7 +1465,17 @@
       "seasonListUsed": {
         "classroom": "이 강의실을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 강의실 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음).",
         "subject": "이 교과목을 쓰는 수업 {{n}}개: {{list}}. 그 수업에 적힌 교과목 이름은 예전 그대로 남습니다(화면에서 바꿀 때와 같음)."
-      }
+      },
+      "postRetitleAlso": "제목도 「{{before}}」 → 「{{after}}」(으)로 바꿉니다.",
+      "postAudienceAll": "공개하면 보드 구성원 전체가 볼 수 있습니다.",
+      "postAudienceNamed": "공개하면 지정한 {{n}}명이 볼 수 있습니다.",
+      "postAlertsOn": "이 보드는 새 글 알림이 켜져 있어 볼 수 있는 사람에게 알림이 갑니다.",
+      "postAlertsOff": "이 보드는 새 글 알림이 꺼져 있어 알림은 가지 않습니다.",
+      "postAlertsMaybe": "보드 알림 설정에 따라 새 글 알림이 갈 수 있습니다.",
+      "postGuessedLatest": "제목을 말하지 않아 가장 최근에 고친 내 글을 골랐습니다.",
+      "postUnpublishEffects": "나만 보게 되고, 읽음 기록이 지워져 다시 공개하면 모두에게 안 읽은 글로 보입니다. 댓글은 남습니다.",
+      "postMoveKeeps": "댓글·조회수는 함께 옮겨지고 원래 보드에서는 사라집니다.",
+      "visibilityKept": "공개 상태는 그대로입니다."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1562,7 +1572,15 @@
         "subject": "{{season}} 교과목 이름을 바꿉니다: {{list}}."
       },
       "googleEventAdd": "구글 캘린더({{account}})에 「{{title}}」 ({{when}}) 일정을 추가합니다.",
-      "googleEventAddPlain": "구글 캘린더에 「{{title}}」 ({{when}}) 일정을 추가합니다."
+      "googleEventAddPlain": "구글 캘린더에 「{{title}}」 ({{when}}) 일정을 추가합니다.",
+      "postPublish": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 공개합니다.",
+      "postAlreadyPublic": "「{{board}}」 보드의 「{{title}}」은(는) 이미 공개된 글이라 공개 상태는 그대로 둡니다.",
+      "postAlreadyDraft": "「{{board}}」 보드의 「{{title}}」은(는) 이미 비공개 초안이라 그대로 둡니다.",
+      "postUnpublish": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 비공개로 바꿉니다.",
+      "postMoveDraft": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 「{{to}}」 보드로 옮깁니다.",
+      "postMovePublic": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 「{{to}}」 보드로 옮깁니다.",
+      "postEditDraft": "「{{board}}」 보드의 비공개 초안 「{{title}}」을(를) 고칩니다:",
+      "postEditPublic": "「{{board}}」 보드의 공개된 글 「{{title}}」을(를) 고칩니다:"
     },
     "link": {
       "open": "「{{name}}」 열기",

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import { Types } from "mongoose";
 import managePost from "../defs/managePost.tool.js";
 import { matchSettings } from "../lib/settingsCatalog.js";
@@ -34,6 +35,7 @@ describe("보드 화면의 상단 고정: 글이 아니면 활동", () => {
     const calls = [];
     const ctx = run(favorites, calls);
     const plan = await managePost.propose(ctx, { action: "pin", post: "[피클 시험] 71R 간식 신청" });
+    expectCardSaid(plan, "manage_post");
     expect(plan.summary).toBe("「[피클 시험] 71R 간식 신청」([피클 시험] 71R 보드) 활동을 내 활동 목록 맨 위에 고정합니다(나에게만 보이는 순서).");
     const done = await managePost.commit(ctx, plan.input, { pin: plan.pin });
     expect(calls).toEqual([["pin", form._id]]);

@@ -1,3 +1,4 @@
+import { expectCardSaid } from "./helpers/cardSaid.js";
 import manageReminder, { pickReminders, updatePatch } from "../defs/manageReminder.tool.js";
 import createReminder from "../defs/createReminder.tool.js";
 import getMyTodos from "../defs/getMyTodos.tool.js";
@@ -59,6 +60,7 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
     const calls = [];
     const ctx = makeCtx(store, calls);
     const card = await manageReminder.propose(ctx, { action: "delete", reminder: "[피클 시험] 7R 할 일", all: true });
+    expectCardSaid(card, "manage_reminder");
     expect(card.summary).toContain("2건");
     expect(card.summary).toContain("지웁니다");
     expect(card.card.danger).toBe(true);
@@ -100,6 +102,7 @@ describe("있는 리마인더 고치기·완료·지우기(#1223 #1224)", () => 
   test("같은 내용 리마인더가 있으면 새로 만들기 카드가 그 사실을 알린다", async () => {
     const ctx = { ...makeCtx(), userMessage: "7R 할 일 알림을 오늘 밤 11시 50분으로" };
     const card = await createReminder.propose(ctx, { title: "[피클 시험] 7R 할 일", date: "2026-12-30", time: "23:50" });
+    expectCardSaid(card, "create_reminder");
     expect(card.card.note).toContain("같은 내용의 리마인더가 이미 있습니다");
     expect(card.followUp).toContain("manage_reminder");
     expect(card.summary).not.toContain("manage_reminder");
