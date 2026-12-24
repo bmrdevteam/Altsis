@@ -12,6 +12,7 @@
  *  - 강의계획서 양식의 필수 칸: 비어 있으면 카드를 만들지 않고 칸 이름을 돌려준다(화면도 필수 칸이 비면 저장하지 않는다).
  */
 
+import { coursePath } from "../lib/screenPaths.js";
 import { openTitle, say, sayField, sayJoin, sayWord } from "../../core/say.js";
 import { peopleValue } from "../lib/courseCard.js";
 import { createHash } from "crypto";
@@ -310,7 +311,7 @@ export default defineTool({
     const id = idText(out?.syllabus);
     return {
       summary: `새 수업 「${result.body.classTitle}」${particle(result.body.classTitle, "을/를")} 개설했습니다(승인 전).`,
-      links: id ? [{ kind: "page", title: openTitle(result.body.classTitle), path: `/courses/created/${id}` }] : [],
+      links: id ? [{ kind: "page", title: openTitle(result.body.classTitle), path: coursePath("created", id) }] : [],
       refresh: "syllabus",
       expect: { syllabus: id },
     };

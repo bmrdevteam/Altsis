@@ -15,7 +15,7 @@ export const ID_RE = /^[a-f0-9]{24}$/i;
 export const idText = (value) => String(value?._id ?? value ?? "");
 export const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 export const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const postPath = (boardId, postId) => `/boards/${encodeURIComponent(String(boardId))}/post/${encodeURIComponent(String(postId))}`;
+export { postPath } from "./screenPaths.js";
 export const chars = (text) => String(String(text || "").length).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 export const dayOf = (value) => (value ? seoulLabel(value).replace(/\s\d{2}:\d{2}$/, "") : "");
 export const oneLine = (text, max) => {

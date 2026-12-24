@@ -8,6 +8,7 @@
  * 내 차례가 아닌 응답은 카드에 오르지 않는다. 수업 확인(내 담당 수업 승인)은 confirm_course가 맡는다.
  */
 
+import { responsesLink } from "../lib/screenPaths.js";
 import { parseAutoStepLabel } from "../../../utils/autoStepLabel.js";
 import { createHash } from "crypto";
 import { z } from "zod";
@@ -37,8 +38,6 @@ const input = z
 const idText = (value) => String(value?._id ?? value ?? "");
 const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 const keyOf = (item) => `${idText(item.rowId)}:${String(item.fieldId)}`;
-const sheetPath = (boardId, formId) =>
-  `/boards/${encodeURIComponent(String(boardId))}?form=${encodeURIComponent(String(formId))}#활동`;
 
 /** 내 차례인 양식 결재 항목(수업 확인은 빼고). */
 const loadPending = async (ctx) => {
@@ -218,7 +217,7 @@ const decideApprovals = defineTool({
       for (const miss of body?.failed || []) {
         failed.push(`${byKey.get(String(miss.rowId))?.respondentName || "한 건"}(${miss.message})`);
       }
-      if (links.length < 3) links.push({ kind: "page", title: `「${String(group.formTitle).slice(0, 30)}」 응답 보기`, path: sheetPath(group.boardId, group.formId) });
+      if (links.length < 3) links.push(responsesLink(group.formTitle, group.boardId, group.formId));
     }
     if (!done) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = VERB[data.decision];

@@ -3,6 +3,7 @@
  * 대신 그 수업의 그 탭으로 바로 가는 바로가기를 만든다("2학년 과학 수행평가 한꺼번에" → 2학년 과학 평가 탭).
  * 화면 주소는 프런트가 쓰는 꼴 그대로: /courses/mentoring/:id#탭이름 (평가 초안 맡기기와 같은 주소).
  */
+import { coursePath } from "./screenPaths.js";
 import { Syllabus } from "../../../models/index.js";
 import { teachesCourse } from "./courseRole.js";
 
@@ -44,7 +45,7 @@ export const focusCourse = (courses = [], sources = []) => {
 };
 
 export const courseTabPath = (courseId, tab) =>
-  `/courses/mentoring/${encodeURIComponent(String(courseId))}#${encodeURIComponent(tab)}`;
+  `${coursePath("mentoring", courseId)}#${encodeURIComponent(tab)}`;
 
 const loadMentoredCourses = async (ctx) => {
   const userId = ctx.user?._id;

@@ -1,5 +1,6 @@
 import { expectCardSaid } from "./helpers/cardSaid.js";
-import createActivity, { editPath } from "../defs/createActivity.tool.js";
+import createActivity from "../defs/createActivity.tool.js";
+import { editPath } from "../lib/screenPaths.js";
 import { activityBody, activityCardSummary, specIssue } from "../lib/activitySpec.js";
 import { pickBoard } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";

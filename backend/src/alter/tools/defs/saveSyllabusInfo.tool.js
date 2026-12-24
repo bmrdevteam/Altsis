@@ -8,6 +8,7 @@
  * 어느 칸·값인지, 지금 고칠 수 있는지는 lib/syllabusWrite.js가 정한다.
  */
 
+import { coursePath } from "../lib/screenPaths.js";
 import { openTitle, say } from "../../core/say.js";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -226,7 +227,7 @@ const saveSyllabusInfo = defineTool({
     const tab = mentor || target.manager ? "mentoring" : "created";
     return {
       summary: `「${syllabus.classTitle}」 강의계획서에 ${changes.length}칸을 저장했습니다: ${changes.map((one) => one.name).join(", ")}.`,
-      links: [{ kind: "page", title: openTitle(syllabus.classTitle, "openSyllabus"), path: `/courses/${tab}/${idText(syllabus)}` }],
+      links: [{ kind: "page", title: openTitle(syllabus.classTitle, "openSyllabus"), path: coursePath(tab, syllabus) }],
       refresh: "syllabus",
     };
   },

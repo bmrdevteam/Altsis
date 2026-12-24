@@ -8,6 +8,7 @@
  * 어느 학생·어느 항목·어떤 값인지는 lib/evaluationWrite.js가 정한다.
  */
 
+import { coursePath } from "../lib/screenPaths.js";
 import { openTitle, sayJoin } from "../../core/say.js";
 import { z } from "zod";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
@@ -59,7 +60,7 @@ const input = z
   .strict();
 
 const idText = (value) => String(value?._id ?? value ?? "");
-const evaluationPath = (syllabusId) => `/courses/mentoring/${encodeURIComponent(String(syllabusId))}#평가`;
+const evaluationPath = (syllabusId) => `${coursePath("mentoring", syllabusId)}#평가`;
 
 /** 수업·양식·수강생·평가 권한. 시험에서는 ctx.deps.loadEvaluationTarget으로 바꾼다. */
 const loadTarget = async (ctx, courseName) => {

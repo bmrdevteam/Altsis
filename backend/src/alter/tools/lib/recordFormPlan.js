@@ -3,6 +3,7 @@
  * 새 목록과 카드 문장으로 바꾼다. DB는 읽기만 한다. 도구 정의와 저장은 defs/manageRecordForm.tool.js.
  */
 
+import { schoolTabPath } from "./screenPaths.js";
 import { createHash } from "node:crypto";
 import { recordsLine } from "./recordTallies.js";
 import { particle, quoteWith } from "../../core/particle.js";
@@ -47,7 +48,7 @@ const squash = (text) => String(text || "").replace(/\s+/g, "").toLowerCase();
 export const schoolOf = (ctx) => idText(ctx.school?._id || ctx.season?.school || "");
 /** 학교 관리 「기록」 탭. item을 주면 화면이 그 항목 편집 창을 바로 연다(?item=, #1159 49R 「기록 항목을 한 번에 여는 링크」). */
 export const recordTabPath = (schoolId, item = "") =>
-  `/admin/schools/${encodeURIComponent(String(schoolId))}${item ? `?item=${encodeURIComponent(String(item))}` : ""}#기록`;
+  schoolTabPath(schoolId, "기록", item ? `item=${encodeURIComponent(String(item))}` : "");
 export const schoolsApi = async (ctx) => ctx.deps?.schoolControllers || (await import("../../../controllers/schools.js"));
 
 /** 저장·비교용으로 항목 하나를 화면이 보내는 모양으로 맞춘다. */

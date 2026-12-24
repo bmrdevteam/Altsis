@@ -6,12 +6,13 @@
  * 빠진 것은 코드가 셈해 gaps로 낸다. 모델은 이 목록을 옮기기만 한다(없는 것을 있다고 하지 않게).
  */
 
+import { schoolTabPath } from "./screenPaths.js";
 import { pickTarget } from "./targets.js";
 import { count, stated } from "../../core/counts.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
 export const seasonLabel = (season) => `${String(season?.year || "").trim()} ${String(season?.term || "").trim()}`.trim();
-export const seasonAdminPath = (schoolId) => `/admin/schools/${encodeURIComponent(String(schoolId))}#학기`;
+export const seasonAdminPath = (schoolId) => schoolTabPath(schoolId, "학기");
 
 const squash = (text) => String(text || "").replace(/\s+/g, "").replace(/학년도/g, "").toLowerCase();
 const NEXT_RE = /다음\s*학기|새\s*학기|next/i;

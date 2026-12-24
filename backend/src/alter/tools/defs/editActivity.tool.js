@@ -18,7 +18,7 @@ import { verifySavedForm } from "../lib/savedRead.js";
 import { questionSchema } from "../lib/activitySpec.js";
 import { activityEditSummary, planActivityEdit, questionLines } from "../lib/activityEdit.js";
 import { findActivities, formStamp as stamp, pickEditableActivity, savedAt } from "../lib/editableActivity.js";
-import { editPath } from "./createActivity.tool.js";
+import { editPath } from "../lib/screenPaths.js";
 import { adminFormElsewhere } from "../lib/adminForms.js";
 
 const questionRef = z
