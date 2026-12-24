@@ -16,6 +16,7 @@ import { seoulNowLabel } from "./alterAgentProtocol.js";
 import { generateText, resolveModel, resolveProvider } from "./aiProvider.js";
 import { mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
 import { logAIUsage } from "./aiUsage.js";
+import { schoolTimeZone } from "../utils/schoolTime.js";
 
 const REVIEW_MAX_TOKENS = 6000;
 const EVIDENCE_CHARS = 4000;
@@ -57,6 +58,7 @@ const reviewGenerator = ({ academyId, academy, user, onUsage, deps }) => {
 export const checkSkillDraft = async (env, result, deps = {}) => {
   if (!result?.draft || !reviewTarget(result.draft)) return result;
   const now = env.now || new Date();
+  const zone = schoolTimeZone({ academy: env.academy });
   let usage = null;
   const generate = reviewGenerator({ ...env, deps, onUsage: (one) => (usage = mergeTokenUsage(usage, one)) });
   if (!generate) return result;
@@ -66,9 +68,9 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
     generate,
     emit: typeof env.onEvent === "function" ? env.onEvent : undefined,
     facts: {
-      today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+      today: `${seoulNowLabel(now, zone)}\n${calendarLines(now, { zone })}`,
       schoolName: String(env.school?.schoolName || ""),
-      issueDate: issueDateLabel(now),
+      issueDate: issueDateLabel(now, zone),
       evidence: screenEvidence(env.context || {}),
     },
   });

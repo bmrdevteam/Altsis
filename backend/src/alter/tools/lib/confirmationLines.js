@@ -3,21 +3,20 @@
  * 감사 로그의 제안 건수만 답했고, 대기 카드가 있는데 0건이라고 했다). 감사 로그는 카드 상태를 모른다.
  */
 
+import { wallStamp } from "./wallTime.js";
+
 export const CONFIRMATION_STATES = { pending: "대기 중", consumed: "승인", cancelled: "취소", expired: "기한 지남" };
-const KST_MS = 9 * 60 * 60 * 1000;
 
-const kstTime = (value) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() + KST_MS).toISOString().slice(5, 16).replace("T", " ");
-};
+/** 저장된 시각 → 학교 시각 「12-15 09:30」. 틀린 값이면 "". */
+export const shortStamp = (value, at) => (wallStamp(value, false, at) || "").slice(5);
 
-export const confirmationLine = (row) =>
-  [kstTime(row.createdAt), row.userName || "이름 없음", row.skillId, row.stage, CONFIRMATION_STATES[row.state] || row.state]
+export const confirmationLine = (row, at) =>
+  [shortStamp(row.createdAt, at), row.userName || "이름 없음", row.skillId, row.stage, CONFIRMATION_STATES[row.state] || row.state]
     .filter(Boolean)
     .join(" · ");
 
 /** 도구 결과에 넣을 confirmations 묶음과 요약 한 줄. */
-export const confirmationSummary = (view, rangeLabel) => {
+export const confirmationSummary = (view, rangeLabel, at) => {
   const all = view?.all || view?.records || [];
   const counts = {};
   for (const row of all) {
@@ -33,9 +32,9 @@ export const confirmationSummary = (view, rangeLabel) => {
       range: rangeLabel,
       total: all.length,
       counts,
-      rows: (view?.records || []).map(confirmationLine),
+      rows: (view?.records || []).map((row) => confirmationLine(row, at)),
       pendingNow,
-      pendingRows: pending.slice(0, 10).map(confirmationLine),
+      pendingRows: pending.slice(0, 10).map((row) => confirmationLine(row, at)),
     },
     line: `확인 요청(확인 카드) ${rangeLabel}: ${all.length}건${countText ? `(${countText})` : ""}. 날짜와 상관없이 지금 대기 중인 확인 요청 ${pendingNow}건.`,
   };

@@ -12,11 +12,10 @@ import { koDateLabel, kstToday } from "../../core/koDates.js";
 import { particle } from "../../core/particle.js";
 
 import { listSchoolCalendarEvents } from "./schoolCalendar.js";
-import { seoulStamp } from "./wallTime.js";
+import { seoulDateTime, seoulStamp, zoneFrom, zoneOpt } from "./wallTime.js";
 import { blockDay } from "./timeBlock.js";
 import { conn } from "../../../_database/mongodb/index.js";
 
-const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 200;
 const CHUNK_DAYS = 7;
@@ -51,8 +50,8 @@ const tOf = (stamp) => {
   const [y, m, d] = String(stamp || "").slice(0, 10).split("-").map(Number);
   return y && m && d ? Date.UTC(y, m - 1, d) : null;
 };
-const eventStartDay = (e) => (seoulStamp(e?.start, e?.isAllDay === true) || "").slice(0, 10);
-const eventEndDay = (e) => (seoulStamp(e?.end, e?.isAllDay === true) || "").slice(0, 10) || eventStartDay(e);
+const eventStartDay = (e, at) => (seoulStamp(e?.start, e?.isAllDay === true, at) || "").slice(0, 10);
+const eventEndDay = (e, at) => (seoulStamp(e?.end, e?.isAllDay === true, at) || "").slice(0, 10) || eventStartDay(e, at);
 const titleOf = (e) => String(e?.title || "").trim().slice(0, 40);
 const shortLabel = (t) => koDateLabel(t).replace(/^(\d+)월 (\d+)일/, "$1/$2");
 
@@ -70,14 +69,14 @@ const titleWords = (title) =>
  * 셈의 시작: 요청이 "<행사> 끝나고"라면 그 행사 끝난 다음 날, 아니면 내일.
  * @returns {{ t: number, after?: string }}
  */
-export const rangeStart = (message, events = [], today) => {
+export const rangeStart = (message, events = [], today, at = undefined) => {
   const text = String(message || "");
   let best = null;
   for (const e of events) {
     for (const word of titleWords(e?.title)) {
       const at = text.indexOf(word);
       if (at < 0 || !AFTER_RE.test(text.slice(at + word.length, at + word.length + 8))) continue;
-      const end = tOf(eventEndDay(e));
+      const end = tOf(eventEndDay(e, at));
       if (end == null || end < today) continue;
       if (!best || end < best.end) best = { end, after: titleOf(e) };
     }
@@ -90,10 +89,10 @@ export const rangeStart = (message, events = [], today) => {
  * 없으면 학기 끝 날짜.
  * @returns {{ t: number, basis: string } | null}
  */
-export const rangeEnd = (events = [], from, seasonEnd) => {
+export const rangeEnd = (events = [], from, seasonEnd, at = undefined) => {
   const vac = events
     .filter((e) => VACATION_RE.test(titleOf(e)))
-    .map((e) => ({ e, t: tOf(eventStartDay(e)) }))
+    .map((e) => ({ e, t: tOf(eventStartDay(e, at)) }))
     .filter(({ t }) => t != null && t >= from)
     .sort((a, b) => a.t - b.t)[0];
   if (vac) {
@@ -121,7 +120,7 @@ const meetDays = (time = []) => {
  * 한 수업의 남은 수업 날 셈.
  * @returns {{ total: number, periods: number, clear: number, eventDays: string[], holidays: string[] }}
  */
-export const countMeetings = (course, from, to, events = []) => {
+export const countMeetings = (course, from, to, events = [], at = undefined) => {
   const days = meetDays(course?.time);
   const out = { total: 0, periods: 0, clear: 0, eventDays: [], holidays: [], first: null, last: null };
   if (!days.size || to < from) return out;
@@ -138,7 +137,7 @@ export const countMeetings = (course, from, to, events = []) => {
     out.periods += days.get(day);
     if (out.first == null) out.first = t;
     out.last = t;
-    const on = events.filter((e) => eventStartDay(e) <= stamp && eventEndDay(e) >= stamp && !VACATION_RE.test(titleOf(e)));
+    const on = events.filter((e) => eventStartDay(e, at) <= stamp && eventEndDay(e, at) >= stamp && !VACATION_RE.test(titleOf(e)));
     if (on.length) out.eventDays.push(`${shortLabel(t)} ${[...new Set(on.map(titleOf))].slice(0, 2).join("·")}`);
     else out.clear += 1;
   }
@@ -161,16 +160,16 @@ export const pickCourses = (courses = [], message = "") => {
  * @param {object[]} courses 내가 가르치는 수업(time 포함)
  * @param {{ message: string, today: number, events: object[], seasonEnd: string }} input
  */
-export const remainingClassesLine = (courses = [], { message = "", today, events = [], seasonEnd = "" } = {}) => {
+export const remainingClassesLine = (courses = [], { message = "", today, events = [], seasonEnd = "", at = undefined } = {}) => {
   const list = pickCourses((courses || []).filter((c) => (c?.time || []).length), message).slice(0, 6);
   if (!list.length || today == null) return "";
   const once = events.filter((e) => !e?.recurrence?.type || e.recurrence.type === "none");
-  const start = rangeStart(message, once, today);
-  const end = rangeEnd(once, start.t, seasonEnd);
+  const start = rangeStart(message, once, today, at);
+  const end = rangeEnd(once, start.t, seasonEnd, at);
   if (!end) return "";
   if (end.t < start.t) return `남은 수업(코드로 셈): ${end.basis}${particle(end.basis, "으로/로")} 보면 ${shortLabel(start.t)} 뒤로 남은 수업 날이 없습니다.`;
   const parts = list.map((c) => {
-    const n = countMeetings(c, start.t, end.t, once);
+    const n = countMeetings(c, start.t, end.t, once, at);
     const extra = [
       n.first != null ? `첫 수업 ${shortLabel(n.first)}, 마지막 ${shortLabel(n.last)}` : "",
       n.periods > n.total ? `교시로는 ${n.periods}교시` : "",
@@ -210,21 +209,21 @@ export const loadRemainingClassesLine = async (ctx, courses, message, now = new 
   if (!ctx.listSchoolEvents && !conn[ctx.academyId]) return "";
   try {
     const seasonEnd = season?.period?.end ? String(season.period.end) : await loadSeasonEnd(ctx);
-    const today = kstToday(now);
+    const today = kstToday(now, zoneFrom(ctx));
     const last = Math.min(tOf(seasonEnd) ?? today + 92 * DAY_MS, today + MAX_DAYS * DAY_MS);
     const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
     const events = [];
     const seen = new Set();
     for (let t = today; t <= last; t += CHUNK_DAYS * DAY_MS) {
-      const rows = (await load(ctx.academyId, schoolId, new Date(t - KST_MS), new Date(t - KST_MS + CHUNK_DAYS * DAY_MS - 1))) || [];
+      const rows = (await load(ctx.academyId, schoolId, seoulDateTime(stampOf(t), "00:00", ctx), new Date(seoulDateTime(stampOf(t + CHUNK_DAYS * DAY_MS), "00:00", ctx).getTime() - 1), zoneOpt(ctx))) || [];
       for (const e of rows) {
-        const key = `${e?._id || ""}|${titleOf(e)}|${eventStartDay(e)}`;
+        const key = `${e?._id || ""}|${titleOf(e)}|${eventStartDay(e, ctx)}`;
         if (seen.has(key)) continue;
         seen.add(key);
         events.push(e);
       }
     }
-    return remainingClassesLine(courses, { message, today, events, seasonEnd });
+    return remainingClassesLine(courses, { message, today, events, seasonEnd, at: ctx });
   } catch (err) {
     logger.error(`alter remaining classes: ${err.message}`);
     return "";

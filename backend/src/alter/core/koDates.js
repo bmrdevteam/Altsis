@@ -7,17 +7,17 @@
  * - anchorRelativeDates는 "다음 주 금요일"·"내일"처럼 읽는 날에 따라 뜻이 바뀌는 말 뒤에 실제 날짜를 붙인다.
  *   저가 모델은 이 셈을 자주 틀리거나 아예 풀지 않는다(2026-12-11 실측: 문자 안내에 "다음 주 금요일"만 남음).
  * - calendarLines는 모델이 셈하지 않고 찾아 쓰도록 이번 주·다음 주 날짜를 늘어놓는다.
- * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다.
+ * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다. 「오늘」은 학교 시간대의 날짜다: 부르는 쪽이 zone(없으면 서울)을 넘긴다.
  */
+import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js";
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
-const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366;
 
-export const kstToday = (now) => {
-  const d = new Date(now.getTime() + KST_MS);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+export const kstToday = (now, zone = DEFAULT_TIME_ZONE) => { // 그 순간의 학교 날짜(UTC 0시 ms). zone이 없으면 서울(이름은 서울 고정이던 때의 것)
+  const { year, month, day } = Number.isNaN(now.getTime()) ? {} : zonedParts(now, zone || DEFAULT_TIME_ZONE);
+  return Date.UTC(year, month - 1, day);
 };
 
 const validDate = (year, month, day) => {
@@ -75,8 +75,8 @@ export const WITH_DAY = [
  * 답이 짚게 한다(2026-12-11 5차 측정: 토요일 마감·토요일 상담·일요일 아침 알림을 짚지 않음).
  * @returns {Array<{ t: number, label: string }>}
  */
-export const weekendDates = (text, now = new Date()) => {
-  const today = kstToday(now);
+export const weekendDates = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
   const found = [];
   const seen = new Set();
   const source = String(text || "");
@@ -101,8 +101,8 @@ export const weekendDates = (text, now = new Date()) => {
  * "1월 30일(토)" → "2027년 1월 30일(토)". 올해 날짜는 그대로 둔다.
  * @returns {{ text: string, added: number }}
  */
-export const yearOnOtherYearDates = (text, now = new Date()) => {
-  const today = kstToday(now);
+export const yearOnOtherYearDates = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
   const thisYear = new Date(today).getUTCFullYear();
   let out = String(text || "");
   let added = 0;
@@ -146,8 +146,8 @@ const RELATIVE_THEN_DATE = new RegExp(
   "g"
 );
 
-export const recordDates = (text, now = new Date()) => {
-  const today = kstToday(now);
+export const recordDates = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
   let changed = 0;
   let out = String(text || "")
     .replace(RELATIVE_THEN_DATE, () => {
@@ -177,10 +177,10 @@ export const recordDates = (text, now = new Date()) => {
 };
 
 /** 틀린 요일을 고친다. 고친 곳 수도 돌려준다. */
-export const fixWrongWeekdays = (text, now = new Date()) => {
+export const fixWrongWeekdays = (text, now = new Date(), zone = undefined) => {
   let out = String(text || "");
   let fixed = 0;
-  const today = kstToday(now);
+  const today = kstToday(now, zone);
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
       const t = resolveDate(parts(m), today);
@@ -237,10 +237,10 @@ export const weekdayBeside = (whole, start, end) =>
   DAY_AFTER.test(whole.slice(end)) || DAY_BEFORE.test(whole.slice(Math.max(0, start - 12), start));
 
 /** 요일 없는 날짜에 요일을 붙인다. */
-export const addMissingWeekdays = (text, now = new Date()) => {
+export const addMissingWeekdays = (text, now = new Date(), zone = undefined) => {
   let out = String(text || "");
   let added = 0;
-  const today = kstToday(now);
+  const today = kstToday(now, zone);
   for (const { re, parts, near = NEAR_DAYS, skip, dated, datedText, datedNear, counts } of [...NO_DAY, SHORT_NO_DAY]) {
     out = out.replace(re, (...m) => {
       const offset = m[m.length - 2];
@@ -264,10 +264,10 @@ export const addMissingWeekdays = (text, now = new Date()) => {
  * @param {string} text
  * @param {{ now?: Date, insertMissing?: boolean }} [options]
  */
-export const groundWeekdays = (text, { now = new Date(), insertMissing = false } = {}) => {
-  const wrong = fixWrongWeekdays(text, now);
+export const groundWeekdays = (text, { now = new Date(), zone = undefined, insertMissing = false } = {}) => {
+  const wrong = fixWrongWeekdays(text, now, zone);
   if (!insertMissing) return { text: wrong.text, fixed: wrong.fixed, added: 0 };
-  const missing = addMissingWeekdays(wrong.text, now);
+  const missing = addMissingWeekdays(wrong.text, now, zone);
   return { text: missing.text, fixed: wrong.fixed, added: missing.added };
 };
 
@@ -295,10 +295,10 @@ const DATE_FOLLOWS = /^\s*(?:(?:인|,)\s*)?(?:\*\*\s*)?(?:\(|\d{1,4}\s*[월/.\-�
  * @param {string} text
  * @param {{ now?: Date, dayWords?: boolean }} [options]
  */
-export const anchorRelativeDates = (text, { now = new Date(), dayWords = false } = {}) => {
+export const anchorRelativeDates = (text, { now = new Date(), zone = undefined, dayWords = false } = {}) => {
   let out = String(text || "");
   let added = 0;
-  const today = kstToday(now);
+  const today = kstToday(now, zone);
   const monday = mondayOf(today);
   const seen = new Set();
   const week = new RegExp(
@@ -333,8 +333,8 @@ export const anchorRelativeDates = (text, { now = new Date(), dayWords = false }
  * 모델에게 줄 달력. 상대 날짜를 셈하지 않고 찾아 쓰게 한다.
  * "이번 주 12/7(월) … 12/13(일)", "다음 주 …", 그다음 월요일들.
  */
-export const calendarLines = (now = new Date(), { laterMondays = 4 } = {}) => {
-  const today = kstToday(now);
+export const calendarLines = (now = new Date(), { laterMondays = 4, zone = undefined } = {}) => {
+  const today = kstToday(now, zone);
   const monday = mondayOf(today);
   const week = (start) => Array.from({ length: 7 }, (_v, i) => shortDay(start + i * DAY_MS)).join(" ");
   const later = Array.from({ length: laterMondays }, (_v, i) => {
@@ -402,9 +402,9 @@ export const inheritWeekWords = (text) => {
     .join("\n");
 };
 
-export const mentionedDates = (text, now = new Date()) => {
-  const today = kstToday(now);
-  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, dayWords: true }).text;
+export const mentionedDates = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
+  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, zone, dayWords: true }).text;
   const found = [];
   for (const { re, parts } of MENTION_RES) {
     for (const m of anchored.matchAll(re)) {
@@ -432,9 +432,9 @@ const PHRASE_DATE = new RegExp(`(?<![가-힣])(${WEEK_PHRASE}|${DAY_PHRASE})\\((
  * 요청 속 상대 날짜 말과 그 날짜: [{ phrase: "다음 주 월요일", t }]. 모델이 셈하지 않고 쓰도록 턴 앞에 준다.
  * 2026-12-12 하루 평가 7번: 토요일에 "다음 주 월요일"을 받고 모델이 12월 21일로 셈했다(달력 줄의 '그다음 월요일'을 읽음).
  */
-export const relativeDatePhrases = (text, now = new Date()) => {
-  const today = kstToday(now);
-  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, dayWords: true }).text;
+export const relativeDatePhrases = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
+  const anchored = anchorRelativeDates(inheritWeekWords(text), { now, zone, dayWords: true }).text;
   const out = [];
   const seen = new Set();
   for (const m of anchored.matchAll(PHRASE_DATE)) {
@@ -450,8 +450,8 @@ export const relativeDatePhrases = (text, now = new Date()) => {
 };
 
 /** 턴 앞 한 줄. 상대 날짜 말이 없으면 "". */
-export const relativeDatesNote = (text, now = new Date()) => {
-  const found = relativeDatePhrases(text, now);
+export const relativeDatesNote = (text, now = new Date(), zone = undefined) => {
+  const found = relativeDatePhrases(text, now, zone);
   if (!found.length) return "";
   return `요청 속 날짜 말은 이미 계산했습니다(오늘 기준): ${found
     .map(({ phrase, t }) => `"${phrase}" = ${koDateLabel(t)}`)
@@ -470,8 +470,8 @@ const MISMATCH = new RegExp(
  * ("다음 주 월요일까지, 12월 21일에는")은 붙여 쓴 꼴이 아니라 건드리지 않는다.
  * @returns {{ text: string, fixed: number }}
  */
-export const fixRelativeDateMismatch = (text, now = new Date()) => {
-  const today = kstToday(now);
+export const fixRelativeDateMismatch = (text, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
   const monday = mondayOf(today);
   let fixed = 0;
   const out = String(text || "").replace(MISMATCH, (match, phrase, paren = "", joint, month, day, dayParen = "") => {
@@ -501,14 +501,14 @@ export const fixRelativeDateMismatch = (text, now = new Date()) => {
 const MEETING_DAY = /(?<![가-힣])(오늘|어제|그저께|그제)(?:\s*(?:있었던|한|열린|진행한|가진))?\s*(?:[^\s/,.]{1,12}\s*){0,2}?(?:회의|협의회?|모임|간담회|메모|회의록)/;
 const MEETING_OFFSET = { 오늘: 0, 어제: -1, 그저께: -2, 그제: -2 };
 /** 요청이 말한 회의 날("2026년 12월 12일(토)"). 말하지 않았으면 "". */
-export const meetingDateLabel = (request, now = new Date()) => {
+export const meetingDateLabel = (request, now = new Date(), zone = undefined) => {
   const m = String(request || "").match(MEETING_DAY);
   if (!m) return "";
-  const t = kstToday(now) + MEETING_OFFSET[m[1]] * DAY_MS;
+  const t = kstToday(now, zone) + MEETING_OFFSET[m[1]] * DAY_MS;
   return `${new Date(t).getUTCFullYear()}년 ${koDateLabel(t)}`;
 };
 
-export const issueDateLabel = (now = new Date()) => {
-  const t = kstToday(now);
+export const issueDateLabel = (now = new Date(), zone = undefined) => {
+  const t = kstToday(now, zone);
   return `${new Date(t).getUTCFullYear()}년 ${koDateLabel(t)}`;
 };

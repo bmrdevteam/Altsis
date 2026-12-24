@@ -12,6 +12,7 @@ import { toolDiagnostic, toolTurn } from "../alter/core/trace.js";
 import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
+import { DEFAULT_TIME_ZONE, inZoneWords, zoneOf } from "../alter/core/time.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
@@ -268,9 +269,9 @@ const linesFromPromptHints = (tools) =>
  * 맞는 날짜를 넣으므로 모든 실행에 넣는다. 쓰기 도구가 없는 예약·이벤트 실행에서 빠지면
  * 모델이 오늘 날짜를 추측한다.
  */
-export const seoulNowLabel = (now) =>
+export const seoulNowLabel = (now, zone = DEFAULT_TIME_ZONE) =>
   new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
+    timeZone: zone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -291,6 +292,7 @@ export const buildAgentSystemPrompt = ({
   memory = "",
   procedure = "",
   now = new Date(),
+  timeZone = DEFAULT_TIME_ZONE,
   maxToolSteps = MAX_AGENT_TOOL_STEPS,
 }) => {
   const native = protocol === "native";
@@ -325,7 +327,8 @@ export const buildAgentSystemPrompt = ({
   const role = writes
     ? "당신은 Altsis Alter의 에이전트입니다. 학교에 관한 사실(사람·날짜·숫자·기록·규정)은 도구 결과에 없으면 만들지 마세요. 교과 지식·일반 지식은 자료와 답에 구체적으로 써도 됩니다. 일은 도구로 끝까지 합니다: 초안(문서·활동·채점)은 화면에 넣고, 저장·설정 변경은 확인 카드로 합니다. 최종 제출·결재·채점 확정은 사용자 몫. 저장 뒤 할 일(보여 주기·고치기·옮기기·공개)은 첫 쓰기의 next_steps에 사용자 말 그대로 적고 카드 전에 하거나 읽지 않습니다. 못 한다고 하기 전에 도구·use_skill·find_settings를 확인하세요."
     : "당신은 Altsis Alter의 읽기 전용 에이전트입니다. 학교에 관한 사실(사람·날짜·숫자·기록·규정)은 도구 결과에 없으면 만들지 마세요. 이 대화에서는 저장·제출·결재·채점을 하지 않습니다.";
-  return `${role}
+  // 여기까지(역할·도구·규칙·지금)는 서버가 쓴 글이다. 「한국 시간」은 다른 시간대 학원에만 그 학교 시간대 말로 바꾼다(서울은 글자 그대로).
+  const fixed = `${role}
 도구:
 ${lines.join("\n")}
 
@@ -349,9 +352,10 @@ ${hintLines.join("\n")}
 - 도구는 최대 ${maxToolSteps}번입니다. 민감정보(주민번호·연락처·주소)는 반복하지 마세요.
 - 못 하는 요청은 이유 한 문장과 할 수 있는 곳이나 대안 하나를 말하세요.
 
-지금: ${seoulNowLabel(now)} (한국 시간)
+지금: ${seoulNowLabel(now, timeZone)} (한국 시간)`;
+  return `${inZoneWords(fixed, timeZone)}
 ${userLabel ? `사용자: ${userLabel}\n` : ""}달력(셈하지 말고 찾아 쓰세요):
-${calendarLines(now)}
+${calendarLines(now, { zone: timeZone })}
 ${pageNote ? `현재 화면(참고): ${pageNote}\n` : ""}
 ${turnNotes ? `이번 요청 안내(Alter가 이 요청에 맞춰 정한 사실과 작성 기준):\n${turnNotes}\n` : ""}
 ${guidelines ? `학교 지침:\n${guidelines}\n` : ""}
@@ -420,7 +424,7 @@ export const runAgentLoop = async ({
   const emit = typeof onEvent === "function" ? onEvent : () => {};
   // 도구 배열은 턴 중에 늘 수 있다(open_work, alterLiveTools.js). 이름 찾기·프롬프트·정의는 live()로 읽는다.
   const live = liveToolSet(tools, (list) =>
-    buildAgentSystemPrompt({ tools: list, guidelines, turnNotes, userLabel, pageNote, memory, procedure, protocol: "native", disabledHints, maxToolSteps })
+    buildAgentSystemPrompt({ tools: list, guidelines, turnNotes, userLabel, pageNote, memory, procedure, protocol: "native", disabledHints, maxToolSteps, timeZone: zoneOf(serverCtx) })
   );
   const byName = { has: (name) => live().byName.has(name), get: (name) => live().byName.get(name), names: () => [...live().byName.keys()] };
   const messages = [

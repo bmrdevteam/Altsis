@@ -12,7 +12,6 @@ import { resolveCommitAccess } from "./lib/commitAccess.js";
 import { checkSaved, checkText, mergeChecks } from "./lib/verifySaved.js";
 import { writeDeps, writeToolOf } from "./writeConfirm.js";
 import { say, sayWith } from "../core/say.js";
-import { schoolTimeZone } from "../../utils/schoolTime.js";
 
 /** 다시 확인해 보니 저장한 대로일 때 보이는 문장. */
 export const RECHECK_OK_TEXT = "다시 확인해 보니 저장한 대로 들어가 있어요.";
@@ -28,10 +27,10 @@ export const recheckWrite = async ({ academyId, actorId, user, confirmationId },
   const items = Array.isArray(record.payload?.recheck) ? record.payload.recheck : [];
   if (!record.consumed || !items.length) return notFound;
   const seasonId = record.payload?.seasonId || "";
-  const { access, failed } = await resolveCommitAccess({ academyId, user, seasonId }, writeDeps.current || deps);
+  const { access, failed, timeZone } = await resolveCommitAccess({ academyId, user, seasonId }, writeDeps.current || deps);
   if (failed) return failed;
   if (!access?.school?._id) return notFound;
-  const ctx = { academyId, user, seasonId, school: access.school, schoolId: String(access.school._id), timeZone: schoolTimeZone({ academy: access.academy }), mode: "chat" };
+  const ctx = { academyId, user, seasonId, school: access.school, schoolId: String(access.school._id), timeZone, mode: "chat" };
   const results = [];
   for (const item of items) {
     const tool = writeToolOf(item?.toolName);

@@ -26,6 +26,7 @@ import { OUTCOME_STEP } from "../outcomeCheck.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { quotedNames } from "../../core/quotedName.js";
 import { proseField } from "../../core/webPage.js";
+import { zoneOf } from "../../core/time.js";
 
 const OUTCOME_AUDIT = {
   cannot: { decision: "cannot", reasonCode: "capability_gap" },
@@ -78,10 +79,10 @@ export const POST_STEPS = [
         generate: env.reviewGenerate,
         emit: typeof onEvent === "function" ? onEvent : undefined,
         facts: {
-          today: `${seoulNowLabel(now)}\n${calendarLines(now)}`,
+          today: `${seoulNowLabel(now, zoneOf(env.ctx))}\n${calendarLines(now, { zone: zoneOf(env.ctx) })}`,
           schoolName: env.schoolName,
           // 안내문의 발행일(쓰는 날). 모델이 셈하지 않게 코드가 정한다.
-          issueDate: issueDateLabel(now),
+          issueDate: issueDateLabel(now, zoneOf(env.ctx)),
           classRecords: turnFacts.classRecords,
           // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
           evidence: result.evidence || [],
@@ -136,7 +137,7 @@ export const POST_STEPS = [
     needsModel: false,
     applies: (state) => Boolean(state.result.draft),
     run: (state, env) => {
-      state.result.draft = polishDraft(state.result.draft, { now: env.now, labels: env.labels, request: env.input?.message });
+      state.result.draft = polishDraft(state.result.draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message });
       return state;
     },
   },
@@ -148,7 +149,7 @@ export const POST_STEPS = [
     run: (state, env) => {
       const { result } = state;
       const { input, now, schoolName } = env;
-      const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now });
+      const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now, zone: zoneOf(env.ctx) });
       const named = withSelfName({
         text: dated,
         title: result.draft.title,
@@ -224,7 +225,7 @@ export const FINAL_TEXT_STEP = {
     const { input, ctx } = env;
     // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
     let text = result.text
-      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, labels: env.labels, keep: keptVerbatim(result.verbatim, input.message) }), input.message), {
+      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, keep: keptVerbatim(result.verbatim, input.message) }), input.message), {
           message: input.message,
           student: ctx.skillGate?.actor?.student === true,
         })

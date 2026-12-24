@@ -31,8 +31,8 @@ const givenYears = (request, today) => {
  * 요일 맞추기(groundWeekdays)가 고친다. 사용자가 해를 적은 날짜는 건드리지 않는다.
  * @returns {{ text: string, changed: number }}
  */
-export const restateGivenYears = (text, request, now = new Date()) => {
-  const years = givenYears(request, kstToday(now));
+export const restateGivenYears = (text, request, now = new Date(), zone = undefined) => {
+  const years = givenYears(request, kstToday(now, zone));
   let changed = 0;
   let out = String(text || "");
   if (!years.size) return { text: out, changed };
@@ -58,10 +58,10 @@ const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})(?=$|[ T])/;
  * 같은 잘못된 해로 적힌 다른 날짜 칸을 같은 해로 옮겨 맞춘다(기간의 두 끝은 같은 해 말에서 나온다).
  * @returns {{ args: object, pinned: string[] }} pinned: 「2025-12-21 → 2026-12-21」.
  */
-export const pinArgYears = (args, request, now = new Date()) => {
+export const pinArgYears = (args, request, now = new Date(), zone = undefined) => {
   const pinned = [];
   if (!args || typeof args !== "object" || Array.isArray(args)) return { args, pinned };
-  const years = givenYears(request, kstToday(now));
+  const years = givenYears(request, kstToday(now, zone));
   if (!years.size) return { args, pinned };
   const moved = new Map(); // 잘못 적힌 해 → 고친 해
   const fix = (value, follow) => {
