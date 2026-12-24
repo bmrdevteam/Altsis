@@ -33,6 +33,7 @@ const idText = (value) => String(value?._id ?? value ?? "");
 const grade = z
   .object({
     student: z.string().trim().min(1).max(40).describe("학생 이름"),
+    response: z.string().trim().max(30).optional(), // 한 학생 응답이 여럿이면 읽기 결과의 응답 번호(r…). 설명은 읽기 결과가 한다(턴 크기)
     question: z
       .union([z.number().int().min(1).max(200), z.string().trim().min(1).max(80)])
       .optional()
@@ -147,17 +148,19 @@ const plan = async (ctx, data) => {
         read.lines.length ? `${who} ${read.total}명의 답:${more}` : `${data.students?.length ? "고른 학생 중 채점할 학생이" : "채점이 남은 학생이"} 없습니다(모두 채점했거나 확정됨).`,
         ...read.lines,
         ...[directiveReadNote(directiveAnswers({ fields, rows: read.rows }))].filter(Boolean),
-        "채점하려면 grades에 학생·문항 번호·점수(루브릭이면 수준)·코멘트를 넣어 다시 부르세요. 확정은 교사가 화면에서 합니다.",
+        "채점하려면 grades에 학생·문항 번호·점수(루브릭이면 수준)·코멘트를 넣어 다시 부르세요. 같은 학생의 응답이 여럿이면 사용자가 말한 응답의 번호를 response에 넣습니다. 확정은 교사가 화면에서 합니다.",
+        "코멘트·종합 코멘트는 확정하면 학생이 그대로 봅니다: 학생에게 하는 말만 쓰고(확정해 달라는 말·요청 대상 설명 같은 교사에게 할 말은 대화 답에), 활동 문항과 같은 언어로 씁니다.",
       ].join("\n"),
     };
   }
   const built = buildPatches({ fields, rows, grades: data.grades });
   if (built.error) return { error: built.error };
   const lines = built.patches.map((patch) => `- ${patch.name}: ${patch.lines.join(" · ")}`);
+  const people = new Set(built.patches.map((patch) => patch.person)).size; // 한 사람의 응답 둘을 「2명」으로 세지 않는다(#2753)
   const warn = directiveCardNote(directiveAnswers({ fields, rows: built.patches.map((patch) => patch.row) }));
   return {
     // 글자는 전과 같다. 틀 문장·경고·학생별 줄에 종류를 붙인다(줄의 종류는 lib/gradeSheet.js가 줄을 만들 때 기억해 둔다 — core/say.js sayParts·saidPieces).
-    summary: sayParts(`${warn ? `${warn}\n` : ""}${where} 응답 ${built.patches.length}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`, [...(warn ? saidPieces(warn) : []), ["say.summary.gradeDraft", { board: sheet.board?.name || "보드", title: form.title, n: built.patches.length }], ...built.patches.flatMap((patch) => [["say.grade.student", { name: patch.name }], ...patch.lines.flatMap(saidPieces)])]),
+    summary: sayParts(`${warn ? `${warn}\n` : ""}${where} 응답 ${people}명을 채점합니다(초안, 확정은 하지 않음):\n${lines.join("\n")}`, [...(warn ? saidPieces(warn) : []), ["say.summary.gradeDraft", { board: sheet.board?.name || "보드", title: form.title, n: people }], ...built.patches.flatMap((patch) => [["say.grade.student", { name: patch.name }], ...patch.lines.flatMap(saidPieces)])]),
     input: { ...data, activity: idText(form), students: undefined },
     patches: built.patches,
   };
@@ -170,7 +173,7 @@ export default defineTool({
   label: "채점",
   activity: "채점하는 중",
   description:
-    "평가 활동 응답을 채점합니다. grades 없이 부르면 기준과 학생 답을 읽고, grades를 주면 점수·루브릭 수준·코멘트를 확인 카드로 저장합니다(확정은 교사).",
+    "평가 활동 응답 채점. grades 없으면 기준과 학생 답을 읽고, grades를 주면 점수·수준·코멘트를 확인 카드로 저장합니다(확정은 교사).",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

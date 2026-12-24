@@ -6,7 +6,7 @@
  * - 활동 고치기 `?form=<id>&mode=edit`, 응답 쓰기 `?form=<id>&mode=respond`, **응답 보기 `?sheet=<id>`**
  *   (`?form=<id>`만 주면 고칠 수 있는 사람에게는 고치기 화면이 열린다 — pages/boards/altBoard/AltBoardView.tsx)
  * - 수업 `/courses/<mentoring|created>/:id`, 학교 관리 탭 `/admin/schools/:id#탭`
- * 도구는 주소를 손으로 잇지 않고 여기 함수를 부른다(screenPaths.test.js가 지킨다).
+ * 도구는 주소를 손으로 잇지 않고 여기 함수를 부른다(screenPaths.test.js가 지킨다). 활동 주소만 모았던 lib/boardPaths.js(#2758)는 여기로 합쳤다.
  */
 import { openTitle } from "../../core/say.js";
 

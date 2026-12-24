@@ -42,7 +42,8 @@ export const planCourseDelete = (target, syllabus, userId = "") => {
     summary: say("say.summary.courseDelete", { course: syllabus.classTitle }).text,
     input: { course: idText(syllabus), action: "delete" },
     pin: deletePin(syllabus),
-    card: { fields: [{ label: "지울 수업", value: syllabus.classTitle }, sayField("수강생", peopleValue(0))], note: say("say.note.courseDeleted").text },
+    // 수업 보드는 남고 연결만 풀린다는 것을 지우기 전에 알린다(#2755, services/syllabusDelete.js).
+    card: { fields: [{ label: "지울 수업", value: syllabus.classTitle }, sayField("수강생", peopleValue(0))], note: [say("say.note.courseDeleted").text, ...(syllabus.altBoard ? [say("say.note.courseBoardKept").text] : [])].join(" ") },
   };
 };
 

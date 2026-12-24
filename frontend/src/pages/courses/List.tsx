@@ -18,6 +18,7 @@ import { useCourseListFilter } from "./useCourseListFilter";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
 import { ALTER_LABEL_COURSE_LIST } from "./courseAlterText";
+import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = {};
 
@@ -57,6 +58,9 @@ const Courses = (props: Props) => {
       ALERT_ERROR(err);
     }
   }
+
+  // Alter가 수업을 만들거나 지우거나 승인을 바꾸면 목록을 다시 읽는다(#2751).
+  useEffect(() => onAlterRefresh("syllabus", () => setIsLoading(true)), []);
 
   useEffect(() => {
     if (isLoading) {

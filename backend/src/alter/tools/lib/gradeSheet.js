@@ -12,6 +12,7 @@ import { directiveIn } from "../../core/pastedInstructions.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
 import { ambiguousCandidates } from "./candidates.js";
+import { zonedParts } from "../../../utils/schoolTime.js";
 
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -83,6 +84,19 @@ export const criteriaLines = (fields) =>
   });
 
 /** 학생 이름으로 응답 고르기: 정확히 같은 이름, 없으면 이름이 들어간 것. */
+/**
+ * 응답 하나를 가리키는 짧은 번호. 한 사람이 여러 번 제출한 활동은 이름만으로 응답을 고를 수 없어,
+ * 「답이 7인 응답만」을 부탁해도 두 응답이 다 채점되었다(#2753). 읽기 결과에 번호를 싣고 채점은 그 번호로 고른다.
+ */
+export const responseRef = (row) => `r${idOf(row).slice(-6)}`;
+const two = (n) => String(n).padStart(2, "0");
+const submitText = (row, zone) => {
+  if (!row?._submittedAt) return "";
+  const at = zonedParts(row._submittedAt, zone); // 학교 시간대(utils/schoolTime.js)
+  return `${at.month}. ${at.day}. ${two(at.hour)}:${two(at.minute)}`;
+};
+const pickByRef = (rows, ref) => rows.filter((row) => [responseRef(row), idOf(row)].includes(String(ref).trim()));
+
 export const pickRows = (rows, name) => {
   const want = squash(name);
   if (!want) return [];
@@ -131,7 +145,8 @@ export const sheetLines = ({ fields, rows, students = [], cap = 15 }) => {
       const text = answerOf(row, one).replace(/\s+/g, " ").trim();
       return `   ${one.number}번: ${text ? clipWords(text, 600) : "(답 없음)"}`;
     });
-    return [`- ${row._respondentName || "이름 없음"} · ${state}`, ...answers].join("\n");
+    const submit = submitText(row);
+    return [`- ${row._respondentName || "이름 없음"} · 응답 ${responseRef(row)}${submit ? ` · 제출 ${submit}` : ""} · ${state}`, ...answers].join("\n");
   });
   return { lines, rows: shown, shown: shown.length, total: pool.length };
 };
@@ -160,22 +175,25 @@ export const buildPatches = ({ fields, rows, grades }) => {
   const byRow = new Map();
   const all = fields.map((one) => one.field);
   for (const grade of grades) {
-    const hits = pickRows(rows, grade.student);
-    if (!hits.length) return { error: `「${grade.student}」 학생의 제출 응답이 없습니다.`, patches: [] };
+    const hits = grade.response ? pickByRef(rows, grade.response) : pickRows(rows, grade.student);
+    if (!hits.length) return { error: grade.response ? `없는 응답 번호: 「${grade.response}」. 읽기 결과의 응답 번호를 쓰세요.` : `「${grade.student}」 학생의 제출 응답이 없습니다.`, patches: [] };
     if (hits.length > 1) {
       const names = [...new Set(hits.map((row) => row._respondentName))];
       return {
         error:
           names.length > 1
             ? ambiguousCandidates(grade.student, names, { ask: "누구인지 사용자에게 묻고 이름을 정확히 적어 다시 부르세요." })
-            : `「${grade.student}」 학생의 응답이 ${hits.length}개입니다. 어느 응답인지 사용자에게 물으세요.`,
+            : `「${grade.student}」 학생의 응답이 ${hits.length}개입니다(${hits.map((row) => `${responseRef(row)}${submitText(row) ? ` 제출 ${submitText(row)}` : ""}`).join(", ")}). 사용자가 말한 답·제출 시각으로 응답을 골라 response에 번호를 넣어 다시 부르세요. 어느 응답인지 알 수 없으면 사용자에게 물으세요.`,
         patches: [],
       };
     }
     const row = hits[0];
     if (isFinalized(row)) return { error: `${row._respondentName} 학생의 평가는 이미 확정되어 고칠 수 없습니다. 고치려면 화면에서 확정을 해제해야 합니다.`, patches: [] };
     const key = idOf(row);
-    if (!byRow.has(key)) byRow.set(key, { row, name: row._respondentName || "이름 없음", byField: {}, lines: [] });
+    // 같은 사람의 응답이 여럿이면 카드에서 어느 응답인지 보이게 제출 시각을 붙인다(#2753).
+    const twice = rows.filter((one) => one._respondentName === row._respondentName).length > 1;
+    const label = `${row._respondentName || "이름 없음"}${twice ? `(${submitText(row) ? `제출 ${submitText(row)}` : responseRef(row)})` : ""}`;
+    if (!byRow.has(key)) byRow.set(key, { row, name: label, person: row._respondentName || "", byField: {}, lines: [] });
     const patch = byRow.get(key);
     const hasQuestion = grade.question !== undefined && grade.question !== null && grade.question !== "";
     if (!hasQuestion) {
