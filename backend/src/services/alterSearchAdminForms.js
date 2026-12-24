@@ -9,6 +9,7 @@
 import { Form } from "../models/index.js";
 import { canManageAdminForm, canManageAdminForms } from "../alter/policy/formAdminAccess.js";
 import { ADMIN_FORM_TYPE_LABELS } from "../alter/tools/lib/adminForms.js";
+import { searchTimeText } from "./alterSearchSql.js";
 
 export const ADMIN_FORMS_TABLE = {
   name: "admin_forms",
@@ -20,7 +21,7 @@ export const ADMIN_FORMS_TABLE = {
     { name: "form_type", type: "TEXT", comment: "종류(시간표·강의계획서·출력·기타)" },
     { name: "archived", type: "INTEGER", comment: "보관됨 1/0" },
     { name: "author", type: "TEXT", comment: "작성자" },
-    { name: "updated_at", type: "TEXT", comment: "마지막 수정" },
+    { name: "updated_at", type: "TEXT", comment: "마지막 수정 시각(한국)" },
     { name: "issue", type: "TEXT", comment: "출력 양식 문서 발급 설정(목록 행 「발급」 버튼 창). 빈 값이면 설정 없음" },
   ],
 };
@@ -56,8 +57,8 @@ export const issueText = (issue) => {
 
 const idStr = (value) => String(value?._id ?? value ?? "");
 
-/** 이 사용자가 양식 목록 화면에서 보는 관리자 양식 행. 관리자가 아니면 빈 표. */
-export const loadAdminFormRows = async ({ academyId, user, cap = 500, load } = {}) => {
+/** 이 사용자가 양식 목록 화면에서 보는 관리자 양식 행. 관리자가 아니면 빈 표. 수정 시각은 다른 표처럼 학교 시각 글이다(zone이 없으면 서울). */
+export const loadAdminFormRows = async ({ academyId, user, cap = 500, load, zone } = {}) => {
   if (!canManageAdminForms(user)) return [];
   const rows = load
     ? await load()
@@ -70,7 +71,7 @@ export const loadAdminFormRows = async ({ academyId, user, cap = 500, load } = {
       form_type: ADMIN_FORM_TYPE_LABELS[form.type] || "기타",
       archived: form.archived ? 1 : 0,
       author: form.userName || "",
-      updated_at: form.updatedAt ? new Date(form.updatedAt).toISOString() : "",
+      updated_at: searchTimeText(form.updatedAt, zone),
       issue: issueText(form.issue),
     }));
 };
