@@ -17,6 +17,7 @@ import { buildTurnNotes } from "./turnNotes/index.js";
 import { FINAL_TEXT_STEP, POST_STEPS, runSteps } from "./postProcess/index.js";
 import { createTurnProbe, createTurnTracer } from "./turnTrace.js";
 import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./turnNotes/local.js";
+import { turnLanguage } from "./turnLanguage.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
 import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
@@ -268,7 +269,7 @@ export const runAlterAgent = async ({
       skillGate,
       writeTurn,
       turnFacts,
-      userMessage: String(input.message || ""), // 사용자가 이번 턴에 직접 쓴 문장. 도구 결과의 글과 구분할 때 쓴다.
+      userMessage: String(input.message || ""), turnLanguage: turnLanguage({ ctx, input }), // 사용자가 이번 턴에 직접 쓴 문장(도구 결과의 글과 구분할 때 쓴다)과 답할 언어(안내 검색이 그 언어판 문서를 고른다).
       // 앞 질문을 "알아서 정해 줘"로 맡긴 턴. 묻는 카드를 다시 만들지 않는다(core/decideForMe.js).
       decideForMe: decidesForMe(input.message),
       // 되묻기 답이면 처음 요청까지 합친 요청. 확인 카드가 "보여 줘" 같은 처음 말을 잊지 않게(#787).
