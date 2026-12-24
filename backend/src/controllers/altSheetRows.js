@@ -11,6 +11,7 @@ import { AltForm, AltFormDupCounter, AltSheet, AltSheetRow, User, School } from 
 import {
   getAltBoardRole,
   canRespondForm,
+  conditionClock,
   canViewAllRows,
   isFormMember,
   getFormViewerRole,
@@ -246,7 +247,7 @@ export const saveDraft = async (req, res) => {
 
     const conflict = findRowConflict(existing, req.body); // 그사이 다른 곳에서 저장했으면 알린다
     if (conflict) return res.status(409).send(conflict);
-    const { data } = collectRespondentFieldData(form, req.body.data);
+    const { data } = collectRespondentFieldData(form, req.body.data, await conditionClock(req.user.academyId, form));
     const now = new Date();
     let occurrenceKeyToStamp;
     if (isWeekdayScheduleEnabled(form)) {
@@ -430,8 +431,9 @@ export const create = async (req, res) => {
       const previousData = readSheetData(existing.data);
       const respondentFields = respondentFieldsOf(form);
       const merged = { ...previousData, ...req.body.data };
-      const resubmitted = visibleAnswers(respondentFields, merged);
-      const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id });
+      const clock = await conditionClock(req.user.academyId, form);
+      const resubmitted = visibleAnswers(respondentFields, merged, clock);
+      const resubmitError = await answerError(form, resubmitted, { answers: merged, academyId: req.user.academyId, user: req.user, rowId: existing._id, clock });
       if (resubmitError) return res.status(400).send(resubmitError);
         for (const field of respondentFields) {
           const fieldId = field._id.toString();
@@ -535,8 +537,9 @@ export const create = async (req, res) => {
     }
 
     const respondentFields = respondentFieldsOf(form); // 응답 칸: 숨은 칸은 null, 필수·문서 응답·AI 대화·날짜 검사(#2620), 예약 자리 채우기도 이 목록(#2647)
-    const data = visibleAnswers(respondentFields, req.body.data);
-    const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null });
+    const clock = await conditionClock(req.user.academyId, form);
+    const data = visibleAnswers(respondentFields, req.body.data, clock);
+    const firstError = await answerError(form, data, { answers: req.body.data, academyId: req.user.academyId, user: req.user, rowId: req.body.row || null, clock });
     if (firstError) return res.status(400).send(firstError);
 
     const rowData = { ...data };

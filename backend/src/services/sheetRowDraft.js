@@ -13,15 +13,16 @@ import { sentence } from "../messages/sentences.js";
  * 저장 시 respondent 필드만 추출. 필수값 검사는 하지 않는다.
  * @param {Object} form
  * @param {Record<string, any>} bodyData
+ * @param {{ now?: Date, timeZone?: string }} [clock] 자동 값 조건의 기준(altForms.conditionClock)
  */
-export const collectRespondentFieldData = (form, bodyData = {}) => {
+export const collectRespondentFieldData = (form, bodyData = {}, clock) => {
   const respondentFields = (form.fields || []).filter(
     (f) => f.permission === "respondent" && f.type !== "content"
   );
   const data = {};
   for (const field of respondentFields) {
     const fieldId = field._id.toString();
-    if (!isFieldVisible(field, bodyData)) {
+    if (!isFieldVisible(field, bodyData, clock)) {
       data[fieldId] = null;
       continue;
     }
