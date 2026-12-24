@@ -6,6 +6,7 @@
  */
 import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
+import { countKey } from "i18n/countKey";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Svg from "assets/svg/Svg";
@@ -132,8 +133,8 @@ const ConnectionSettings = () => {
       setDrive({ ...drive, files: out.files });
       setNotice(
         out.skipped
-          ? i18n.t("settings:conn.drive.addedSkipped", { added: out.added, skipped: out.skipped })
-          : i18n.t("settings:conn.drive.added", { added: out.added }),
+          ? i18n.t(countKey("settings:conn.drive.addedSkipped", out.added), { added: out.added, skipped: out.skipped })
+          : i18n.t(countKey("settings:conn.drive.added", out.added), { added: out.added }),
       );
     } catch (err) {
       setError(errorMessage(err, i18n.t("settings:conn.drive.pickFailed")));

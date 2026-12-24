@@ -1,4 +1,5 @@
 import i18n from "../../../../i18n";
+import { countKey } from "../../../../i18n/countKey";
 import { useEffect, useMemo, useState } from "react";
 import ColorPicker from "../../../../components/colorPicker/ColorPicker";
 import {
@@ -288,7 +289,7 @@ const CustomThemeEditor = ({
         <div className={themeStyle.readabilityHead}>
           <span>
             {failing.length
-              ? i18n.t("settings:theme.editor.failing", { n: failing.length })
+              ? i18n.t(countKey("settings:theme.editor.failing", failing.length), { n: failing.length })
               : i18n.t("settings:theme.editor.readable")}
           </span>
           {failing.length > 0 && (

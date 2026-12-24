@@ -5,6 +5,7 @@
 
 import { messageFromResponseOrError } from "hooks/_message";
 import i18n from "i18n";
+import { countKey } from "i18n/countKey";
 import { alterToolLabel } from "utils/alterToolLabel";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import style from "style/pages/settings/settings.module.scss";
@@ -248,9 +249,7 @@ const SkillSettings = () => {
     setForm(result.form);
     setNotice(
       i18n.t("settings:skill.imported", { name: result.form.name }) +
-        (result.droppedTools
-          ? ` ${i18n.t("settings:skill.importDropped", { n: result.droppedTools })}`
-          : "") +
+        (result.droppedTools ? ` ${i18n.t(countKey("settings:skill.importDropped", result.droppedTools), { n: result.droppedTools })}` : "") +
         (result.tooLong ? ` ${i18n.t("settings:skill.importTooLong")}` : "")
     );
   };
@@ -430,7 +429,7 @@ const SkillSettings = () => {
             ) : null}
             {skill.canEdit && skill.versions?.length ? (
               <details className={style.alter_meta}>
-                <summary>{i18n.t("settings:skill.versions", { n: skill.versions.length })}</summary>
+                <summary>{i18n.t(countKey("settings:skill.versions", skill.versions.length), { n: skill.versions.length })}</summary>
                 <ul aria-label={i18n.t("settings:skill.versionsAria", { name: skill.name })}>
                   {skill.versions.map((version) => (
                     <li key={version._id}>

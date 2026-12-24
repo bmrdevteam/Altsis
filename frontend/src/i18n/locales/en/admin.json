@@ -730,7 +730,7 @@
       },
       "teacherLong": "Homeroom teacher",
       "subTeacherLong": "Assistant homeroom teacher",
-      "deleteConfirm": "Delete the season registrations of the {{n}} selected? This cannot be undone.",
+      "deleteConfirm": "Delete season registration for the {{n}} selected? This cannot be undone.",
       "register": "Register users",
       "loadPrev": "Load registrations from a previous season",
       "viewAria": "View",
