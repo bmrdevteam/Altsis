@@ -4,6 +4,7 @@
  * (CSV를 언어별로 내보내는 일은 따로 한다).
  */
 import i18n from "i18n";
+import { screenParts } from "i18n/schoolTime";
 
 export const CSV_HEADER = {
   no: "#",
@@ -123,9 +124,9 @@ export const decodeCsvFile = (buffer: ArrayBuffer) => {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { return new TextDecoder("euc-kr").decode(buffer); }
 };
 
-/** 내려받기의 제출일: 엑셀에서 읽기 쉽고 다시 올려도 읽히는 「YYYY-MM-DD HH:mm」(이 기기 시각). */
+/** 내려받기의 제출일: 엑셀에서 읽기 쉽고 다시 올려도 읽히는 「YYYY-MM-DD HH:mm」(시간대를 저장한 학원은 학교 시각, 아니면 이 기기 시각). */
 export const csvDateTime = (value: string | Date) => {
-  const d = new Date(value);
+  const d = screenParts(value);
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return `${d.year}-${p(d.month)}-${p(d.day)} ${p(d.hour)}:${p(d.minute)}`;
 };

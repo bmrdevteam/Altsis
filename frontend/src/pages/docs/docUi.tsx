@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
+import { schoolTimeZone } from "i18n/schoolTime";
 /** 문서 화면의 작은 공용 조각: 나눔 단추, 결재 진행, 상태 표시. */
 import { Fragment } from "react";
 import { TDocIssue, TDocRequest } from "types/docIssues";
@@ -79,12 +80,13 @@ export const IssueTag = ({ issue }: { issue: TDocIssue }) => {
   return <span className={`${style.tag} ${style.ok}`}>{i18n.t("pages:docs.tag.latest")}</span>;
 };
 
+/** 요청·발급 날짜. 발급 문서는 학교의 기록이라 보는 사람의 브라우저가 아니라 학교 시각의 날짜다(시간대를 저장하지 않은 학원은 서울 — 전과 같다). */
 export const shortDate = (value?: string) => {
   if (!value) return "";
   const d = new Date(value);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString(intlLocale(), { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
+    : d.toLocaleDateString(intlLocale(), { timeZone: schoolTimeZone(), year: "numeric", month: "numeric", day: "numeric" });
 };
 
 type PersonPickProps = {
