@@ -11,6 +11,7 @@ import { AltForm } from "../../../models/index.js";
 import { seoulLabel } from "./wallTime.js";
 import { adminFormSettingMiss } from "./adminForms.js";
 import { quoteWith } from "../../core/particle.js";
+import { say, sayAs } from "../../core/say.js";
 import { quotedNames } from "../../core/quotedName.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
@@ -98,7 +99,9 @@ export const pointedActivity = async (ctx, target) => {
   // 가리키기만 하고 정할 곳이 없으면 이름으로 찾지 않는다(「이 활동」의 「활동」으로 아무 활동이나 맞지 않게).
   if (!newest) return { text: "" };
   const made = form.createdAt ? seoulLabel(form.createdAt) : "";
-  return { text: String(form._id), note: `내가 가장 최근에 만든 활동 「${String(form.title || "").slice(0, 40)}」입니다${made ? `(${made} 만듦)` : ""}.` };
+  const title = String(form.title || "").slice(0, 40);
+  const note = sayAs(`내가 가장 최근에 만든 활동 「${title}」입니다${made ? `(${made} 만듦)` : ""}.`, made ? "say.note.targetNewestAt" : "say.note.targetNewest", made ? { title, at: new Date(form.createdAt).toISOString() } : { title });
+  return { text: String(form._id), note: note.text };
 };
 
 /**
@@ -113,7 +116,7 @@ export const activityInsteadOfMiss = async (ctx, text, find) => {
   const said = quotedNames(ctx?.userMessage || ctx?.message || "").filter((name) => squash(name).length >= 2 && squash(name) !== squash(text));
   for (const name of said) {
     const rows = await find(ctx, name);
-    if (rows.length || rows.blocked) return { rows, note: `사용자가 부른 ${quoteWith(name.slice(0, 40), "으로/로")} 찾았습니다.` };
+    if (rows.length || rows.blocked) return { rows, note: sayAs(`사용자가 부른 ${quoteWith(name.slice(0, 40), "으로/로")} 찾았습니다.`, "say.note.targetByCalledName", { name: name.slice(0, 40) }).text };
   }
   const screenId = String(ctx?.pageContext?.formId || "").trim();
   if (!ID_RE.test(screenId) || screenId === String(text || "").trim()) return { rows: [] };
@@ -121,5 +124,5 @@ export const activityInsteadOfMiss = async (ctx, text, find) => {
   const title = squash(rows[0]?.form?.title);
   const fits = (name) => Boolean(title) && (title.includes(squash(name)) || squash(name).includes(title));
   if (said.length && !said.some(fits)) return { rows: [] };
-  return { rows, note: `「${String(text).slice(0, 40)}」 이름으로는 찾지 못해 지금 연 화면의 활동으로 정했습니다.` };
+  return { rows, note: say("say.note.targetScreenInstead", { name: String(text).slice(0, 40) }).text };
 };

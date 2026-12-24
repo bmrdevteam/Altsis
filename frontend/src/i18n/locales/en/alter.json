@@ -89,6 +89,13 @@
       "boardPost": "Board post",
       "sheet": "Response records",
       "activity": "Activity"
+    },
+    "screenTail": {
+      "docs": "Documents",
+      "activity": "Activity",
+      "responses": "Responses",
+      "users": "Users",
+      "evaluation": "Evaluation"
     }
   },
   "ui": {
@@ -1192,7 +1199,15 @@
       "moreQuestions": "{{n}} more questions (see the activity screen)",
       "thisSeasonOnly": "This season only",
       "allSeasons": "Not tied to a season",
-      "boardPrivate": "Only you and school admins until members are added (private)"
+      "boardPrivate": "Only you and school admins until members are added (private)",
+      "plain": "{{value}}",
+      "at": "{{at}}",
+      "wordList": "{{list}}",
+      "onlyShown": "Only {{shown}} shown (hidden: {{hidden}})",
+      "altsPerDay": "{{n}} Alt/day",
+      "people": "{{n}} people",
+      "items": "{{n}}",
+      "activityOnBoard": "“{{title}}” ({{board}})"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",
@@ -1232,7 +1247,9 @@
       "postPinned": "Pinned “{{title}}” to the top of the board list.",
       "postUnpinned": "Unpinned “{{title}}”.",
       "commentEdited": "Edited a comment on “{{title}}”.",
-      "commentDeleted": "Deleted a comment on “{{title}}”."
+      "commentDeleted": "Deleted a comment on “{{title}}”.",
+      "settingOwn": "Changed {{setting}} to {{value}}.",
+      "settingOf": "Changed {{setting}} for {{target}} to {{value}}."
     },
     "ask": {
       "whichOne": "Which one do you mean?",
@@ -1311,7 +1328,29 @@
       "enrolledNow": "{{n}} students enrolled now",
       "sameNameExists": "This season already has a course with the same name.",
       "timeKept": "{{slots}}, which you did not mention, stays as it is.",
-      "classroomKept": "Classroom “{{name}}” stays the same."
+      "classroomKept": "Classroom “{{name}}” stays the same.",
+      "schoolChatOff": "When off, chat is unavailable in this school.",
+      "schoolBoardOff": "When off, boards are unavailable in this school.",
+      "schoolAiOff": "When off, Alter is unavailable in this school.",
+      "seasonActivates": "All registrations in this season become active.",
+      "seasonDeactivates": "Once inactive, every registration in this season is deactivated and teachers and students can't use this season.",
+      "seasonPeriodShared": "The same period applies to every registration in this season.",
+      "seasonAiOff": "When off, Alter is unavailable in this season (including this conversation).",
+      "altLimitScope": "There is one value per academy, so it applies to every user in every school.",
+      "altLimitTurnsOn": "This also turns on the per-user limit, which was off.",
+      "customCalendarsKept": "Visibility of calendars you created is unchanged. You can also change this under ⚙ → Calendars on the calendar screen.",
+      "activityGoesPrivate": "Once private, only the author sees it, and it leaves other people's lists, to-dos, and deadline events.",
+      "activityGoesPublic": "Once public, board members see it and it appears in to-dos and deadline events.",
+      "permScopeTeachers": "Applies to all teachers this season.",
+      "permScopeStudents": "Applies to all students this season.",
+      "enrollSelf": "This setting lets students enroll themselves; to add one student to one course, invite them from the course.",
+      "enrollInvite": "Teachers need this permission open to invite students to their own courses.",
+      "permExceptions": "The {{n}} people set as exceptions stay as they are.",
+      "targetOnScreen": "This is the activity on the screen you have open.",
+      "targetNewest": "This is the activity you created most recently, “{{title}}”.",
+      "targetNewestAt": "This is the activity you created most recently, “{{title}}” (created {{at}}).",
+      "targetByCalledName": "Found by the name you used, “{{name}}”.",
+      "targetScreenInstead": "Nothing matched the name “{{name}}”, so the activity on the open screen was used."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1338,7 +1377,9 @@
       "formArchive": "Archive the form “{{title}}”. It moves to “Archived” in the list, is not deleted, and can be restored.",
       "formRestore": "Restore the archived form “{{title}}” to the list.",
       "dmOne": "Send a direct message to {{who}}.",
-      "dmEach": "Send a separate direct message to each of {{n}} people: {{who}}."
+      "dmEach": "Send a separate direct message to each of {{n}} people: {{who}}.",
+      "settingOwn": "{{setting}}: {{before}} → {{after}}.",
+      "settingOf": "{{setting}} for {{target}}: {{before}} → {{after}}."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1390,7 +1431,55 @@
         "blog": "Post list"
       },
       "on": "On",
-      "off": "Off"
+      "off": "Off",
+      "switchOn": "On",
+      "switchOff": "Off",
+      "none": "None",
+      "opened": "Open",
+      "closed": "Closed",
+      "active": "Active",
+      "inactive": "Inactive",
+      "public": "Public",
+      "private": "Private",
+      "reveal": {
+        "immediately": "Shown right after submitting",
+        "afterDeadline": "Shown after the deadline",
+        "never": "Not shown"
+      },
+      "unknown": "Unknown",
+      "allShown": "All shown",
+      "limitOff": "Off (no limit)",
+      "everyDay": "Sun–Sat (every day)",
+      "wholeAcademy": "the whole academy",
+      "thisSeason": "this season",
+      "thisSchool": "this school",
+      "day": {
+        "0": "Sun",
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat"
+      },
+      "calendar": {
+        "schoolCalendar": "School calendar",
+        "personalCalendar": "Personal calendar",
+        "enrollments": "Enrolled courses",
+        "mentorings": "Taught courses",
+        "memos": "Memos"
+      },
+      "changed": {
+        "label": "question text",
+        "type": "type",
+        "options": "options",
+        "answer": "answer",
+        "points": "points",
+        "required": "now required",
+        "optional": "now optional",
+        "content": "guide text"
+      },
+      "noLimit": "No limit"
     },
     "part": {
       "newTitle": "Title → “{{value}}”.",
@@ -1401,10 +1490,52 @@
       "reordered": "Question order → {{order}}.",
       "questionsAdded": "{{n}} questions added ({{list}}).",
       "answers": "{{list}}.",
-      "quoted": "“{{text}}”"
+      "quoted": "“{{text}}”",
+      "questionChanged": "Q{{n}} “{{label}}” — changed: {{what}}"
+    },
+    "setting": {
+      "calendar_visibleDays": "Days shown in the calendar week view",
+      "calendar_referenceTime": "Calendar week view start time (first hour shown)",
+      "calendar_shownCategories": "Calendars shown on the calendar screen (school, personal, enrolled courses, taught courses, memos)",
+      "activity_visibility": "Activity visibility",
+      "activity_closeAt": "Activity deadline",
+      "activity_openAt": "Activity start (opening) time",
+      "activity_allowResubmit": "Allow editing a response after submitting",
+      "activity_allowMultipleResponses": "Allow multiple responses",
+      "activity_shareResponses": "Let respondents see each other's responses (sharing)",
+      "activity_showOwnResponse": "Let respondents view their own submitted response",
+      "activity_answerReveal": "Quiz answer reveal",
+      "activity_scoreReveal": "Quiz score reveal",
+      "activity_showWrongMarks": "Quiz wrong-answer marks",
+      "season_evaluation_teacher": "Evaluation permission (teachers)",
+      "season_evaluation_student": "Evaluation permission (students)",
+      "season_syllabus_teacher": "Course opening permission (teachers)",
+      "season_syllabus_student": "Course opening permission (students)",
+      "season_enrollment_teacher": "Enrollment permission (teachers)",
+      "season_enrollment_student": "Enrollment permission (students)",
+      "school_chatEnabled": "School chat",
+      "school_boardEnabled": "School boards",
+      "school_aiEnabled": "School AI",
+      "school_goalsEnabled": "School goals",
+      "school_boardCreation_teacher": "Board creation permission (teachers)",
+      "school_boardCreation_student": "Board creation permission (students)",
+      "school_boardNotify_newPost": "New board post notifications",
+      "school_boardNotify_boardInvitation": "Board invitation notifications",
+      "school_boardNotify_approvalRequest": "Approval request notifications",
+      "school_boardNotify_approvalResult": "Approval result notifications",
+      "school_boardNotify_formDeadlineCalendar": "Add activity deadlines to the calendar",
+      "season_activated": "Season activation",
+      "season_period_start": "Season start date",
+      "season_period_end": "Season end date",
+      "season_aiEnabled": "AI use this season",
+      "academy_aiDailyUserAlts": "Daily Alt limit per user",
+      "activity_pinned": "Pinned (top of my activity list)"
     }
   },
   "original": {
     "show": "Show original"
+  },
+  "resume": {
+    "label": "Continuing step {{n}}/{{total}}: {{purpose}}"
   }
 }
