@@ -3,7 +3,7 @@
  * 만들어 넘기고, 여기는 옆에 싣는 조각 목록만 붙인다(core/say.js sayParts) — 받은 글을 그대로 돌려준다.
  * 항목·칸 이름과 선택지는 학교가 지은 글이라 값 그대로, 형식·권한·켬/끔은 낱말 열쇠로 싣는다.
  */
-import { sayParts, sayValue, sayValueAs, sayWord } from "../../core/say.js";
+import { sayField, sayParts, sayValue, sayValueAs, sayWord } from "../../core/say.js";
 
 const dataSay = (item) => `say.word.recordData.${item.dataType === "object" ? "object" : "array"}`;
 const ftype = (type) => `say.word.ftype.${String(type).replace("-", "_")}`;
@@ -25,11 +25,11 @@ export const restoreSaid = (text, gone, records) => sayParts(text, [["say.summar
 export const purgeSaid = (text, target, inList, records) =>
   sayParts(text, [[inList ? "say.summary.recordItemPurgeListed" : "say.summary.recordItemPurgeTrashed", { name: target.label }], records ? ["say.note.recordsGoToo", { n: records }] : ["say.note.noRecordsIn"], ["say.note.cannotUndo"]]);
 
-/** 완전 삭제 카드 표의 값(항목·있는 곳·함께 지워지는 기록). 글은 받은 그대로다. */
-export const purgeFields = (target, inList, records, texts) => [
-  sayValueAs(texts.item, "say.value.recordItem", { name: target.label, dataSay: dataSay(target), n: target.fields.length }),
-  sayWord(inList ? "say.word.place.recordList" : "say.word.place.trash"),
-  sayValue("say.value.students", { n: records }),
+/** 완전 삭제 카드의 표(항목·있는 곳·함께 지워지는 기록). 항목 값의 글(itemText)은 받은 그대로다. */
+export const purgeFields = (target, inList, records, itemText) => [
+  sayField("기록 항목", sayValueAs(itemText, "say.value.recordItem", { name: target.label, dataSay: dataSay(target), n: target.fields.length })),
+  sayField("지금 있는 곳", sayWord(inList ? "say.word.place.recordList" : "say.word.place.trash")),
+  sayField("함께 지워지는 기록", sayValue("say.value.students", { n: records })),
 ];
 
 export const archiveSaid = (text, current, records) => sayParts(text, [["say.summary.recordItemArchive", { name: current.label, n: records }]]);
