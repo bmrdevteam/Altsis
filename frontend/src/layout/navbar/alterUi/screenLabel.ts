@@ -34,7 +34,15 @@ export const givenScreenName = (label: string, pageType?: string): string => {
   const pieces = screenNamePieces(label, pageType);
   if (!pieces) return label;
   return pieces
-    .map((piece) => ("text" in piece ? piece.text : "name" in piece ? i18n.t(`alter:local.screenName.${piece.name}`) : i18n.t(`alter:local.screenTail.${piece.tail}`)))
+    .map((piece) =>
+      "text" in piece
+        ? piece.text
+        : "name" in piece
+          ? i18n.t(`alter:local.screenName.${piece.name}`)
+          : "people" in piece
+            ? i18n.t(piece.people === 1 ? "alter:local.screenPeopleOne" : "alter:local.screenPeopleMany", { n: piece.people })
+            : i18n.t(`alter:local.screenTail.${piece.tail}`)
+    )
     .join(SCREEN_NAME_SEP);
 };
 const givenName = givenScreenName;
