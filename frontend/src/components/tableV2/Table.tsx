@@ -758,12 +758,8 @@ const Table = (props: Props) => {
                 default:
                   return (
                     <th
-                      style={{
-                        textAlign: val.textAlign,
-                        minWidth: val.width ?? val.minWidth,
-                        width: val.width,
-                        maxWidth: val.width,
-                      }}
+                      // 최대 너비는 두지 않는다: 머리글은 줄을 바꾸지 않으므로, 정한 너비보다 긴 글(영어)이면 칸이 글에 맞춰 넓어지고 표가 옆으로 넘겨진다(#2725).
+                      style={{ textAlign: val.textAlign, minWidth: val.width ?? val.minWidth, width: val.width }}
                       className={style.item_container}
                       key={index}
                       onClick={() => handleHeaderOnClick(val)}

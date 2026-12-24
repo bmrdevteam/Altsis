@@ -8,7 +8,6 @@ import { AuthProvider } from "./contexts/authContext";
 import { CookiesProvider } from "react-cookie";
 import { ThemeProvider } from "./contexts/themeContext";
 import i18n from "./i18n";
-import I18nSync from "./i18n/I18nSync";
 
 /* config */
 // 읽을 때마다 화면 언어의 사전에서 찾는다(값으로 두면 처음 언어로 굳는다).
@@ -21,7 +20,6 @@ root.render(
   // <React.StrictMode>
   <CookiesProvider>
     <AuthProvider>
-      <I18nSync />
       <ThemeProvider>
         <RouterPage />
       </ThemeProvider>

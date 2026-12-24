@@ -1,6 +1,11 @@
 @use "../style/chartPalette" as chart;
 @use "../style/paperSurface" as paper;
 
+// 오른쪽 패널의 「이름 | 입력」 줄에서 이름 칸. 한국어 이름이 들어가는 52px를 최소로 두고,
+// 더 긴 이름(영어)이면 글에 맞춰 넓어진다 — 고정 너비일 때는 이름 끝이 입력 칸에 가려졌다(#2725).
+$panel-label-col: minmax(52px, max-content);
+
+
 .editor {
     /* 편집 영역(종이 바깥) 색: 아래 content_container가 밝은 색 토큰을 덮어쓰기 전 값 */
     --editor-canvas: var(--component-color);
@@ -349,7 +354,7 @@
 
                 .grid_item {
                     display: grid;
-                    grid-template-columns: 52px 1fr;
+                    grid-template-columns: $panel-label-col 1fr;
                     align-items: center;
                     min-height: 36px;
                     gap: 8px;
@@ -422,7 +427,7 @@
 
                 .grid_item_3col {
                     display: grid;
-                    grid-template-columns: 52px 1fr 36px;
+                    grid-template-columns: $panel-label-col 1fr 36px;
                     align-items: center;
                     min-height: 36px;
                     gap: 8px;
@@ -1788,7 +1793,7 @@ parsed block
 .chart_series_row,
 .chart_filter_row {
     display: grid;
-    grid-template-columns: 52px 1fr 24px;
+    grid-template-columns: $panel-label-col 1fr 24px;
     align-items: center;
     gap: 4px 8px;
     min-height: 36px;
@@ -1801,7 +1806,7 @@ parsed block
 }
 
 .chart_filter_row {
-    grid-template-columns: 52px 1fr 76px 24px;
+    grid-template-columns: $panel-label-col 1fr 76px 24px;
 
     .chart_series_name {
         grid-column: 2 / 4;
@@ -1899,6 +1904,7 @@ parsed block
         align-items: center;
         gap: 3px;
         padding: 5px 2px;
+        white-space: nowrap; // 좁아도 이름을 낱말 가운데서 끊지 않는다(#2725)
         border: 1px solid transparent;
         border-radius: 6px;
         background-color: var(--background-color);
@@ -1927,7 +1933,7 @@ parsed block
 
 .chart_range_row {
     display: grid;
-    grid-template-columns: 52px 1fr 10px 1fr;
+    grid-template-columns: $panel-label-col 1fr 10px 1fr;
     align-items: center;
     gap: 6px;
     min-height: 36px;

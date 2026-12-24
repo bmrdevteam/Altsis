@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { intlLocale } from "i18n/format";
 
 export const SEAT_UNIT = 100;
 export const SEAT_UNIT_PRICE = 30_000;
@@ -13,7 +14,7 @@ export const TOKEN_UNIT_ALTS = TOKEN_UNIT / TOKENS_PER_ALT;
 export const MAX_UNIT_PRICE = 1_000_000_000;
 
 export const formatKrw = (n: number) =>
-  i18n.t("owner:plans.krw", { amount: Math.max(0, Math.round(n)).toLocaleString("ko-KR") });
+  i18n.t("owner:plans.krw", { amount: Math.max(0, Math.round(n)).toLocaleString(intlLocale()) });
 
 export const tokensToAlts = (tokens: number) => {
   const n = Math.max(0, Number(tokens) || 0);
@@ -33,12 +34,12 @@ export const tokensToAltLimit = (tokens: number | null) => {
 export const formatAltCount = (alts: number) => {
   if (!Number.isFinite(alts) || alts === 0) return "0";
   if (alts >= 100) {
-    return alts.toLocaleString("ko-KR", { maximumFractionDigits: 0 });
+    return alts.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
   }
   if (alts >= 10) {
-    return alts.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+    return alts.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
   }
-  return alts.toLocaleString("ko-KR", {
+  return alts.toLocaleString(intlLocale(), {
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   });

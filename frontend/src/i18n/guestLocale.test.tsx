@@ -74,10 +74,9 @@ describe("로그인 전 화면의 언어", () => {
   test("주소의 학원을 읽어 화면을 그 언어로 다시 그린다", async () => {
     mockRAcademy.mockResolvedValue({ academy: english });
     render(
-      <>
-        <I18nSync />
+      <I18nSync>
         <Page academyId="abc" />
-      </>
+      </I18nSync>
     );
     expect(screen.getByText(i18n.getFixedT("ko")("common:login.findPassword"))).toBeInTheDocument();
     expect(await screen.findByText(i18n.getFixedT("en")("common:login.findPassword"))).toBeInTheDocument();
@@ -89,10 +88,9 @@ describe("로그인 전 화면의 언어", () => {
     mockCookies = { academyId: "abc" };
     mockRAcademy.mockResolvedValue({ academy: english });
     render(
-      <>
-        <I18nSync />
+      <I18nSync>
         <Page />
-      </>
+      </I18nSync>
     );
     await waitFor(() => expect(i18n.language).toBe("en"));
   });
@@ -101,10 +99,9 @@ describe("로그인 전 화면의 언어", () => {
     mockCookies = { academyId: "abc" };
     act(() => setGuestAcademy(english));
     render(
-      <>
-        <I18nSync />
+      <I18nSync>
         <Page academyId={null} />
-      </>
+      </I18nSync>
     );
     await waitFor(() => expect(i18n.language).toBe("ko"));
     expect(mockRAcademy).not.toHaveBeenCalled();
@@ -114,10 +111,9 @@ describe("로그인 전 화면의 언어", () => {
   test("없는 학원이면 한국어, 로그인한 사람은 학원을 다시 읽지 않는다", async () => {
     mockRAcademy.mockRejectedValue(new Error("404"));
     const view = render(
-      <>
-        <I18nSync />
+      <I18nSync>
         <Page academyId="nothere" />
-      </>
+      </I18nSync>
     );
     await waitFor(() => expect(mockRAcademy).toHaveBeenCalledTimes(1));
     expect(i18n.language).toBe("ko");
