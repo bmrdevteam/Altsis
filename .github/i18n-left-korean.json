@@ -6,14 +6,16 @@
       "frontend/src/layout/navbar/AlterPanel.tsx": "*"
     },
     "저장 값·서버가 주는 값과 맞추는 글자(요일 키, 수업 상태, 서버가 써 두는 미리보기·건너뜀 문장, 「시스템」·「내 테마」·「N차 승인」, 저장된 설명의 「강의실: 」)": {
-      "frontend/src/components/calendarV2/calendarData.ts": [
+      "frontend/src/components/calendarV2/dateItem.ts": [
         "일",
         "월",
         "화",
         "수",
         "목",
         "금",
-        "토",
+        "토"
+      ],
+      "frontend/src/components/calendarV2/calendarData.ts": [
         "학교 캘린더",
         "개인 캘린더",
         "수강 수업",
