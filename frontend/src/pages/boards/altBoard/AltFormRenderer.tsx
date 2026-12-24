@@ -71,7 +71,7 @@ import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import SettingsHint from "./SettingsHint";
 import { Trans, useTranslation } from "react-i18next";
-import { formatDateTimeWithWeekday, weekdayLabel } from "i18n/format";
+import { formatDateTimeWithWeekday, weekdayLabel, withSchoolZone } from "i18n/format";
 import { countKey } from "i18n/countKey";
 import { systemVariableValue } from "./systemVariables";
 import { formResponseAlterLabel, formViewAlterLabel, formViewAlterSummary } from "./boardAlterContext";
@@ -3291,7 +3291,7 @@ const AltFormRenderer = ({
                     if (selectable) setSelectedOccurrenceKey(occ.key);
                   }}
                 >
-                  <span>{formatOccurrenceStatusLabel(occ)}</span>
+                  <span>{withSchoolZone(formatOccurrenceStatusLabel(occ), occ.windowEnd)}</span>
                   <span className={style.occurrenceChipStatus}>
                     {done ? t("renderer.occurrence.done") : t("renderer.occurrence.left")}
                   </span>
