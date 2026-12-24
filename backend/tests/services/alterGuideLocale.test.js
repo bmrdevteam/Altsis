@@ -93,8 +93,8 @@ describe("안내 검색의 언어판", () => {
     expect(withEnglish.guideTermWeights({ query: "request approval", auth: "teacher" }).size).toBe(0);
   });
 
-  test("도구: 답할 언어(ctx.replyLanguage)가 영어면 영어판 발췌를 준다", async () => {
-    const ask = (query, replyLanguage) => tool.handler({ user: { auth: "teacher" }, replyLanguage, deps: withEnglish }, { query });
+  test("도구: 답할 언어(ctx.turnLanguage)가 영어면 영어판 발췌를 준다", async () => {
+    const ask = (query, turnLanguage) => tool.handler({ user: { auth: "teacher" }, turnLanguage, deps: withEnglish }, { query });
     const english = await ask("how do I request approval", "en");
     expect(english.hits[0].doc).toBe("user-guide/approval.md");
     expect(english.hits[0].title).toBe("Approval");

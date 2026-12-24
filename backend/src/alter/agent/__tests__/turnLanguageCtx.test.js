@@ -1,4 +1,4 @@
-// 이번 턴에 답할 언어(agent/turnLanguage.js)가 도구 문맥(ctx.replyLanguage)까지 닿는지 본다.
+// 이번 턴에 답할 언어(agent/turnLanguage.js)가 도구 문맥(ctx.turnLanguage)까지 닿는지 본다.
 // 안내 검색이 이 값으로 그 언어판 문서를 고른다(tools/defs/searchProductGuide.tool.js, tests/services/alterGuideLocale.test.js).
 import { runAlterAgent } from "../runAlterAgent.js";
 
@@ -19,7 +19,7 @@ describe("도구가 받는 답할 언어", () => {
             readOnly: true,
             parameters: { type: "object", properties: {} },
             async execute(ctx) {
-              language = ctx.replyLanguage;
+              language = ctx.turnLanguage;
               return { summary: "안내 1건", hits: [] };
             },
           },
