@@ -155,7 +155,9 @@
     "frontend/src/components/timePicker/TimePicker.tsx",
     "frontend/src/components/timePicker/timeValue.ts",
     "frontend/src/components/userActivation/UserActiveControls.tsx",
-    "frontend/src/components/userActivation/userActivation.ts"
+    "frontend/src/components/userActivation/userActivation.ts",
+    "frontend/src/pages/admin/forms/FormTemplatePicker.tsx",
+    "frontend/src/pages/admin/forms/formTemplates.ts"
   ],
   "allowRemoved": {
     "주소 해시 이름(화면 문구 아님): 상수로 옮김 — utils/boardTabs.ts, pages/boards/boardListTabs.ts": [

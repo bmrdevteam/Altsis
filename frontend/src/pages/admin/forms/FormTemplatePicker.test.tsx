@@ -1,0 +1,184 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import FormTemplatePicker from "./FormTemplatePicker";
+
+const mockAPI = {
+  RTemplates: jest.fn(),
+  RTemplate: jest.fn(),
+  CTemplate: jest.fn(),
+  CApplyTemplate: jest.fn(),
+  DTemplate: jest.fn(),
+};
+let mockUser: any;
+const mockAlertError = jest.fn();
+jest.mock("hooks/useTemplateAPI", () => ({
+  __esModule: true,
+  default: () => mockAPI,
+}));
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  ALERT_ERROR: (err: unknown) => mockAlertError(err),
+}));
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({
+    currentUser: mockUser,
+    currentSchool: { _id: "school-oid", schoolId: "nowhs" },
+  }),
+}));
+
+const template = (over: Record<string, unknown> = {}) => ({
+  _id: "t1",
+  kind: "print",
+  title: "생활기록부",
+  version: 1,
+  academyId: "ac",
+  scope: "school",
+  createdBy: "me",
+  createdByName: "김교사",
+  ...over,
+});
+
+const payload = {
+  type: "print",
+  title: "생활기록부",
+  data: [{ id: "p1", type: "paragraph", data: { text: "학교생활기록부" } }],
+};
+
+const setup = (
+  props: Partial<React.ComponentProps<typeof FormTemplatePicker>> = {},
+) => {
+  const onApplied = jest.fn();
+  const onClose = jest.fn();
+  const loadForms = jest.fn().mockResolvedValue([]);
+  render(
+    <FormTemplatePicker
+      initialKind="print"
+      loadForms={loadForms}
+      onApplied={onApplied}
+      onClose={onClose}
+      {...props}
+    />,
+  );
+  return { onApplied, onClose, loadForms };
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockUser = { _id: "me", auth: "manager" };
+  mockAPI.RTemplates.mockResolvedValue({ templates: [template()] });
+  mockAPI.RTemplate.mockResolvedValue({ template: { ...template(), payload } });
+  mockAPI.CApplyTemplate.mockImplementation(async ({ data }: any) => ({
+    form: { _id: "f1", title: data.title, type: "print" },
+  }));
+  mockAPI.DTemplate.mockResolvedValue({});
+});
+
+test("종류(시간표·강의계획서·출력)별로 나오고, 열려 있던 탭의 종류로 시작한다", async () => {
+  mockAPI.RTemplates.mockImplementation(async ({ query }: any) => ({
+    templates:
+      query.kind === "timetable"
+        ? [template({ _id: "t2", kind: "timetable", title: "주 5일 7교시" })]
+        : [template()],
+  }));
+  setup();
+  const kinds = screen.getAllByRole("radio").map((el) => el.textContent);
+  expect(kinds).toEqual(["시간표", "강의계획서", "출력"]);
+  expect(screen.getByRole("radio", { name: "출력" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  expect(await screen.findByText("생활기록부")).toBeInTheDocument();
+  expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
+    query: { kind: "print" },
+  });
+
+  fireEvent.click(screen.getByRole("radio", { name: "시간표" }));
+  expect(await screen.findByText("주 5일 7교시")).toBeInTheDocument();
+  expect(screen.queryByText("생활기록부")).toBeNull();
+  expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
+    query: { kind: "timetable" },
+  });
+});
+
+test("고르면 본문을 미리 보고, 출력 양식을 적용하면 지금 학교의 _id를 보낸다", async () => {
+  const { onApplied, loadForms } = setup();
+  fireEvent.click(await screen.findByText("생활기록부"));
+  expect(await screen.findByText("학교생활기록부")).toBeInTheDocument();
+  expect(mockAPI.RTemplate).toHaveBeenCalledWith({ params: { _id: "t1" } });
+
+  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  await waitFor(() => expect(onApplied).toHaveBeenCalled());
+  expect(loadForms).toHaveBeenCalled();
+  expect(mockAPI.CApplyTemplate).toHaveBeenCalledWith({
+    params: { _id: "t1" },
+    data: { title: "생활기록부", school: "school-oid" },
+  });
+  expect(onApplied).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "생활기록부" }),
+    "print",
+  );
+});
+
+test("같은 종류에 같은 이름이 있으면 파일 올리기와 같은 규칙으로 겹치지 않는 이름을 붙인다", async () => {
+  const { onApplied } = setup({
+    loadForms: jest.fn().mockResolvedValue([
+      { title: "생활기록부", type: "print" },
+      { title: "생활기록부 (가져옴)", type: "print" },
+      { title: "생활기록부 (가져옴 2)", type: "timetable" },
+    ]),
+  });
+  fireEvent.click(await screen.findByText("생활기록부"));
+  await screen.findByText("학교생활기록부");
+  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  await waitFor(() => expect(onApplied).toHaveBeenCalled());
+  expect(mockAPI.CApplyTemplate.mock.calls[0][0].data).toEqual({
+    title: "생활기록부 (가져옴 2)",
+    school: "school-oid",
+  });
+});
+
+test("시간표를 적용할 때는 학교를 보내지 않는다", async () => {
+  mockAPI.RTemplates.mockResolvedValue({
+    templates: [template({ kind: "timetable", title: "주 5일 7교시" })],
+  });
+  const { onApplied } = setup({ initialKind: "timetable" });
+  fireEvent.click(await screen.findByText("주 5일 7교시"));
+  await screen.findByText("학교생활기록부");
+  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  await waitFor(() => expect(onApplied).toHaveBeenCalled());
+  expect(mockAPI.CApplyTemplate.mock.calls[0][0].data).toEqual({
+    title: "주 5일 7교시",
+  });
+});
+
+test("적용이 실패하면 창을 그대로 두고 알린다", async () => {
+  mockAPI.CApplyTemplate.mockRejectedValue(new Error("409"));
+  const { onApplied } = setup();
+  fireEvent.click(await screen.findByText("생활기록부"));
+  await screen.findByText("학교생활기록부");
+  fireEvent.click(screen.getByRole("button", { name: "적용" }));
+  await waitFor(() => expect(mockAlertError).toHaveBeenCalled());
+  expect(onApplied).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "적용" })).toBeEnabled();
+});
+
+test("내가 만든 템플릿은 한 번 더 눌러 지운다", async () => {
+  setup();
+  fireEvent.click(await screen.findByText("생활기록부"));
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+  expect(mockAPI.DTemplate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+  await waitFor(() =>
+    expect(mockAPI.DTemplate).toHaveBeenCalledWith({ params: { _id: "t1" } }),
+  );
+  await waitFor(() => expect(screen.queryByText("생활기록부")).toBeNull());
+});
+
+test("남이 만든 템플릿에는 삭제 단추가 없다", async () => {
+  mockAPI.RTemplates.mockResolvedValue({
+    templates: [template({ createdBy: "someone-else" })],
+  });
+  setup();
+  fireEvent.click(await screen.findByText("생활기록부"));
+  await screen.findByText("학교생활기록부");
+  expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+});

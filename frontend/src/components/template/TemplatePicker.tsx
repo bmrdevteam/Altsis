@@ -4,7 +4,14 @@
  * 미리 보기 줄은 종류마다 본문 모양이 달라 부르는 쪽이 previewRows로 뽑아 준다.
  * 좁은 화면에서는 목록과 미리 보기를 한 번에 하나씩 보여 준다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
@@ -26,11 +33,19 @@ type Props = {
   /** 「적용」을 눌렀을 때. 끝나면 부르는 쪽이 창을 닫는다. 실패는 던진다(창은 그대로 둔다) */
   onApply: (template: TTemplate) => Promise<void>;
   onClose: () => void;
+  /** 목록 위에 놓을 것(#2787: 학원 양식 화면의 종류 고르기). kind가 바뀌면 목록을 다시 읽는다 */
+  toolbar?: ReactNode;
 };
 
 type TBusy = "apply" | "remove" | null;
 
-const TemplatePicker = ({ kind, previewRows, onApply, onClose }: Props) => {
+const TemplatePicker = ({
+  kind,
+  previewRows,
+  onApply,
+  onClose,
+  toolbar,
+}: Props) => {
   const { t } = useTranslation("common");
   const { currentUser } = useAuth();
   const TemplateAPI = useTemplateAPI();
@@ -45,6 +60,7 @@ const TemplatePicker = ({ kind, previewRows, onApply, onClose }: Props) => {
   /** 삭제는 한 번 더 눌러야 한다 */
   const [removeArmed, setRemoveArmed] = useState(false);
   const alive = useRef(true);
+  const loadTurn = useRef(0);
   useEffect(
     () => () => {
       alive.current = false;
@@ -55,13 +71,17 @@ const TemplatePicker = ({ kind, previewRows, onApply, onClose }: Props) => {
   const load = useCallback(async () => {
     setLoadFailed(false);
     setTemplates(null);
+    setSelectedId(null);
+    // 종류를 바꾼 뒤에 늦게 온 앞 종류의 답은 버린다
+    const turn = ++loadTurn.current;
+    const current = () => alive.current && turn === loadTurn.current;
     try {
       const { templates: found } = await TemplateAPI.RTemplates({
         query: { kind },
       });
-      if (alive.current) setTemplates(found);
+      if (current()) setTemplates(found);
     } catch (err) {
-      if (!alive.current) return;
+      if (!current()) return;
       setTemplates([]);
       setLoadFailed(true);
     }
@@ -205,6 +225,7 @@ const TemplatePicker = ({ kind, previewRows, onApply, onClose }: Props) => {
         className={`${style.picker} ${selected ? style.pickerHasSelection : ""}`}
       >
         <div className={style.listPane}>
+          {toolbar}
           <input
             type="search"
             className={style.search}
