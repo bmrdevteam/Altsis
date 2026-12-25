@@ -6,7 +6,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
 import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
 
-const { code, message, deadlineMs, memoryBytes, maxOutput } = workerData;
+const { code, message, deadlineMs, memoryBytes, maxOutput } = workerData || {};
 
 const show = `(value) => typeof value === "string" ? value : value === undefined ? "undefined" : JSON.stringify(value, (key, v) => typeof v === "bigint" ? String(v) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v)`;
 
@@ -38,7 +38,10 @@ const main = async () => {
   return { output: out, cut };
 };
 
-main().then(
-  (result) => parentPort.postMessage(result),
-  () => parentPort.postMessage({ error: "SANDBOX_FAILED", output: "" })
-);
+// 일꾼 스레드로 띄웠을 때만 돈다(불러오기 검사 scripts/checkImports.mjs는 그냥 읽기만 한다).
+if (parentPort) {
+  main().then(
+    (result) => parentPort.postMessage(result),
+    () => parentPort.postMessage({ error: "SANDBOX_FAILED", output: "" })
+  );
+}
