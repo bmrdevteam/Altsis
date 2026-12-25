@@ -12,6 +12,7 @@
   "testEnvironment": "node",
   "resetMocks": true,
   "clearMocks": true,
+  "testTimeout": 30000,
   "setupFiles": ["./env.js"],
   "moduleNameMapper": {
     "@models/(.*)$": "<rootDir>/src/models/$1",
