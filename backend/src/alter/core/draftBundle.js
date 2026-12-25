@@ -1,0 +1,26 @@
+/**
+ * 한 턴에 만든 문서 여럿. 초안 자리는 하나라 뒤 문서가 앞 문서를 덮었다: 「가정통신문이랑 회신서 만들어 줘」에 답은 둘을
+ * 만들었다고 하는데 화면에는 회신서만 갔다(2026-12-26 실무 측정 of-notice-pack). 앞 문서를 마지막 문서의 earlier에
+ * 담으면 저장·다시 열기·기록이 초안 하나와 같은 길로 간다. 웹 앱은 판으로 이어지는 하나라 담지 않는다. No domain imports.
+ */
+export const EARLIER_MAX = 5;
+
+const isTextDoc = (draft) => draft?.kind === "document" && draft.docType !== "web" && typeof draft.content === "string" && !draft.content.trim().startsWith("<");
+const sameTitle = (a, b) => String(a?.title || "").replace(/\s+/g, "") === String(b?.title || "").replace(/\s+/g, "");
+const bare = ({ earlier, ...draft }) => draft;
+
+/** 이 턴의 앞 초안(prior)을 품은 새 초안. 같은 제목이면 고친 것이라 바꾼다. */
+export const withEarlier = (prior, next) => {
+  if (!isTextDoc(prior) || !isTextDoc(next)) return next;
+  const earlier = [...(prior.earlier || []), bare(prior)].filter((doc) => !sameTitle(doc, next)).slice(-EARLIER_MAX);
+  return earlier.length ? { ...next, earlier } : next;
+};
+
+/** 앞서 만든 문서들(없으면 빈 배열). */
+export const earlierDocs = (draft) => (Array.isArray(draft?.earlier) ? draft.earlier : []);
+
+/** 앞 문서까지 같은 손질을 한다. */
+export const mapDocs = (draft, fix) => {
+  const fixed = fix(draft);
+  return earlierDocs(draft).length ? { ...fixed, earlier: earlierDocs(draft).map(fix) } : fixed;
+};

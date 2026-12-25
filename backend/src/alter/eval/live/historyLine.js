@@ -18,7 +18,8 @@ const DRAFT_HISTORY_CHARS = 12000;
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, Math.max(0, max - 1))}…`);
 
 /** 초안 기록 줄(화면 draftBodyForHistory와 같은 꼴). 본문이 없으면 "". */
-export const draftHistoryLine = (draft) => {
+export const draftHistoryLine = (draft) => [draft, ...(draft?.earlier || [])].map(oneLine).filter(Boolean).join("\n\n");
+const oneLine = (draft) => {
   if (!draft || typeof draft !== "object") return "";
   const body = draft.kind === "document" && typeof draft.content === "string" ? draft.content : draft.kind === "activity" && typeof draft.description === "string" ? draft.description : "";
   if (!body.trim()) return "";

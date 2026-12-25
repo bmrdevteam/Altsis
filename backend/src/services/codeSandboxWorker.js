@@ -4,6 +4,7 @@
  */
 import { parentPort, workerData } from "node:worker_threads";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
+import { bareNewlinesEscaped, errorText } from "./codeSandboxText.js";
 import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
 
 const { code, message, files, deadlineMs, memoryBytes, maxOutput } = workerData || {};
@@ -30,11 +31,22 @@ const main = async () => {
   vm.setProp(vm.global, "__files", vm.newString(files));
   const ready = vm.evalCode(`{ const show = ${show}; const out = __print; globalThis.FILES = JSON.parse(__files); delete globalThis.__print; delete globalThis.__files; globalThis.print = (...xs) => out(...xs.map(show)); globalThis.console = { log: globalThis.print }; }`);
   if (ready.error) throw new Error("SANDBOX_SETUP");
-  const ran = vm.evalCode(`"use strict";\n${code}`, "calc.js");
+  const run = (source) => vm.evalCode(`"use strict";void 0;${source}`, "calc.js");
+  let ran = run(code);
+  // 문법 오류는 한 줄도 돌기 전에 나므로 고친 글로 다시 돌려도 두 번 실행되지 않는다.
+  if (ran.error && vm.dump(ran.error)?.name === "SyntaxError") {
+    const repaired = bareNewlinesEscaped(code);
+    const again = repaired === code ? null : run(repaired);
+    if (again && !(again.error && vm.dump(again.error)?.name === "SyntaxError")) ran = again;
+  }
   if (ran.error) {
     const error = vm.dump(ran.error);
-    const said = error && typeof error === "object" ? `${error.name || "Error"}: ${error.message || ""}` : String(error);
-    return { error: said.slice(0, 400), output: out, cut };
+    return { error: errorText(error, code), output: out, cut };
+  }
+  // 찍지 않고 값만 적고 끝낸 코드는 그 마지막 값을 낸다.
+  if (!out) {
+    const last = vm.dump(ran.value);
+    if (last !== undefined && last !== null && typeof last !== "function") out = (typeof last === "string" ? last : JSON.stringify(last) || "").slice(0, maxOutput);
   }
   return { output: out, cut };
 };

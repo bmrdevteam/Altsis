@@ -38,18 +38,28 @@ export const hasWebDocMark = (text) => String(text || "").match(MARK_RE)?.[1] ==
  * 가장 최근 초안이 웹 앱이면 null: 웹 앱은 서버가 대화에서 읽어 웹 앱 도구가 고친다(core/webApp.js).
  * 기록 줄로 웹 앱인지·몇 판인지 짐작하던 것(2026-12-18~19)은 걷어냈다.
  */
-export const priorDocFromHistory = (history) => {
+const docsIn = (text) => {
+  const marks = [...String(text || "").matchAll(new RegExp(MARK_RE.source, "g"))];
+  return marks.map((m, i) => ({ web: Boolean(m[1]), title: m[2].trim(), content: text.slice(m.index + m[0].length, marks[i + 1]?.index).trim() }));
+};
+/** 한 턴에 만든 문서 여럿(core/draftBundle.js) 가운데 이번 말이 제목 낱말로 가리킨 것. 가리키지 않았으면 맨 앞(마지막에 만든 것). */
+const namedDoc = (docs, message) => {
+  const words = (doc) => doc.title.split(/[\s「」()·,]+/).filter((w) => w.length >= 2);
+  const own = (doc) => words(doc).filter((w) => docs.every((other) => other === doc || !words(other).includes(w)));
+  return docs.find((doc) => own(doc).some((w) => String(message || "").includes(w))) || docs[0];
+};
+export const priorDocFromHistory = (history, message = "") => {
   if (!Array.isArray(history)) return null;
   for (let i = history.length - 1; i >= 0; i -= 1) {
     const row = history[i];
     if (row?.role !== "assistant") continue;
     const text = String(row.content || "");
-    const m = text.match(MARK_RE);
-    if (!m) continue;
-    if (m[1]) return null;
-    const content = text.slice(m.index + m[0].length).trim();
-    if (!content) continue;
-    return { title: m[2].trim(), content };
+    const docs = docsIn(text);
+    if (!docs.length) continue;
+    if (docs[0].web) return null;
+    const doc = namedDoc(docs.filter((one) => one.content && !one.web), message);
+    if (!doc) continue;
+    return { title: doc.title, content: doc.content };
   }
   return null;
 };

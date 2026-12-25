@@ -232,7 +232,14 @@ export const planCardResult = (plan, usage) => {
 export const planGoSplit = (planned, tools) => {
   const writes = new Set(tools.filter((tool) => tool.readOnly === false).map((tool) => tool.name));
   const first = planned.findIndex((step) => writes.has(step.tool));
-  return first < 0 ? { now: planned, later: [] } : { now: planned.slice(0, first + 1), later: planned.slice(first + 1) };
+  if (first < 0) return { now: planned, later: [] };
+  const rest = planned.slice(first + 1);
+  // 글을 쓰는 단계는 저장을 기다리지 않는다: 카드 뒤로 미루자 모델은 이번 턴에 안건지를 만들고, 카드를 누르면 한 번 더 만들게 됐다
+  // (2026-12-26 of-multi-save). 사이에 읽기가 있으면 저장 뒤의 값을 읽어 쓰는 글일 수 있어 그대로 둔다.
+  const drafts = (step) => step.tool === "write_document";
+  const read = rest.findIndex((step) => !drafts(step) && !writes.has(step.tool));
+  const free = (step, i) => drafts(step) && (read < 0 || i < read);
+  return { now: [...planned.slice(0, first + 1), ...rest.filter(free)], later: rest.filter((step, i) => !free(step, i)) };
 };
 
 /** 「진행」 턴에 모델에 주는 사실(턴 노트 plan). 다시 계획하지 않게 이번 턴 단계와 카드 뒤 단계를 나눠 준다. */

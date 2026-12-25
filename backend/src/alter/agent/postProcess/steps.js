@@ -7,6 +7,7 @@
  *
  * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
+import { mapDocs } from "../../core/draftBundle.js";
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
 import { calendarLines, issueDateLabel } from "../../core/koDates.js";
@@ -137,7 +138,7 @@ export const POST_STEPS = [
     needsModel: false,
     applies: (state) => Boolean(state.result.draft),
     run: (state, env) => {
-      state.result.draft = polishDraft(state.result.draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message });
+      state.result.draft = mapDocs(state.result.draft, (draft) => polishDraft(draft, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, request: env.input?.message }));
       return state;
     },
   },
@@ -149,18 +150,21 @@ export const POST_STEPS = [
     run: (state, env) => {
       const { result } = state;
       const { input, now, schoolName } = env;
-      const dated = withMeetingDate({ text: result.draft.content, title: result.draft.title, request: input.message, now, zone: zoneOf(env.ctx) });
-      const named = withSelfName({
-        text: dated,
-        title: result.draft.title,
-        request: input.message,
-        name: env.ctx.user?.userName,
-        student: env.skillGate?.actor?.student === true,
-      });
-      // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
-      const content = pinSchoolName(withSender({ text: named, title: result.draft.title, request: input.message, schoolName }), schoolName);
-      const title = typeof result.draft.title === "string" ? pinSchoolName(result.draft.title, schoolName) : result.draft.title;
-      if (content !== result.draft.content || title !== result.draft.title) result.draft = { ...result.draft, content, title };
+      const send = (doc) => {
+        const dated = withMeetingDate({ text: doc.content, title: doc.title, request: input.message, now, zone: zoneOf(env.ctx) });
+        const named = withSelfName({
+          text: dated,
+          title: doc.title,
+          request: input.message,
+          name: env.ctx.user?.userName,
+          student: env.skillGate?.actor?.student === true,
+        });
+        // 학교 이름은 화면 이름 그대로(#777: 영어 문서에 지어 적은 영문명·관리용 낱말 뺀 이름).
+        const content = pinSchoolName(withSender({ text: named, title: doc.title, request: input.message, schoolName }), schoolName);
+        const title = typeof doc.title === "string" ? pinSchoolName(doc.title, schoolName) : doc.title;
+        return content !== doc.content || title !== doc.title ? { ...doc, content, title } : doc;
+      };
+      result.draft = mapDocs(result.draft, send);
       return state;
     },
   },

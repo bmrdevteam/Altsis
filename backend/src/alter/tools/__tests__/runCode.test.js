@@ -2,7 +2,7 @@
 import runCode from "../defs/runCode.tool.js";
 import { CODE_OUTPUT_MAX, runSandboxedCode } from "../../../services/codeSandbox.js";
 
-const run = (code, userMessage = "") => runCode.handler({ userMessage }, { code });
+const run = (code, userMessage = "") => runCode.handler({ userMessage }, { javascript: code });
 
 describe("run_code", () => {
   test("사용자 말의 표를 코드로 셈한다", async () => {
@@ -12,7 +12,17 @@ describe("run_code", () => {
   });
   test("코드 오류와 빈 출력은 고쳐 부르게 돌려준다", async () => {
     expect((await run("없는이름.x")).error).toMatch(/ReferenceError/);
-    expect((await run("const a = 1;")).summary).toMatch(/print/);
+    expect((await run("const a = 1;")).summary).toMatch(/console\.log/);
+  });
+  test("문자열 안에 그대로 들어온 줄바꿈은 고쳐서 돌린다", async () => {
+    expect((await run('// it\'s\nconst rows = MESSAGE.split("\n");\nconsole.log(rows.length);', "a\nb")).output).toBe("2\n");
+  });
+  test("파이썬이면 언어를 짚고, 문법 오류는 줄을 알려 준다", async () => {
+    expect((await run("rows = MESSAGE.split()\nfor r in rows:\n    print(r)")).error).toMatch(/파이썬/);
+    expect((await run("const a = 1;\nconst b = a +* 2;")).error).toMatch(/2째 줄: const b/);
+  });
+  test("찍지 않고 값만 적으면 그 값을 낸다", async () => {
+    expect((await run("[1, 2].map((n) => n * 2)")).output).toBe("[2,4]");
   });
 });
 
