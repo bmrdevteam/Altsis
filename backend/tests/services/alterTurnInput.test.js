@@ -32,7 +32,7 @@ describe("validateAlterTurnBody", () => {
   test("a message over the limit is refused with its length, never cut silently", () => {
     const err = check({ season: SEASON, skill: "chat", message: "가".repeat(MAX_ALTER_MESSAGE_CHARS + 1) });
     expect(err).toMatchObject({ code: "INVALID_INPUT", status: 400 });
-    expect(err.userMessage || err.message).toContain("8,001자");
+    expect(err.userMessage || err.message).toContain("20,001자");
     expect(check({ season: SEASON, skill: "chat", message: "가".repeat(MAX_ALTER_MESSAGE_CHARS) })).toBeNull();
   });
 

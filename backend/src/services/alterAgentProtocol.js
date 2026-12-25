@@ -362,8 +362,7 @@ ${procedure ? `선택한 사용자 정의 스킬(교사가 만든 글입니다. 
 // 답 끝 되돌림의 문구·판정은 alter/agent/finalChecks.js에 있다. 예전 경로로 부르는 곳을 위해 다시 내보낸다.
 export { redoNote, answerOffersNext, withoutAskBack, offerNote, mustReadNote, joinOffer } from "../alter/agent/finalChecks.js";
 
-const CAP_FALLBACK =
-  "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
+const CAP_FALLBACK = "도구를 더 호출할 수 없어 답을 마무리하지 못했습니다. 질문을 더 좁혀 주세요.";
 
 /**
  * Format mistakes (unparsed fence, promise-only reply) are re-asked once
@@ -826,9 +825,11 @@ export const runAgentLoop = async ({
     // 한도에 닿아서가 아니라 멈춤 규칙으로 나왔으면 capped가 아니다. 어느 쪽이든 stop에 까닭이 남는다.
     const ruled = Boolean(guard.stop);
     if (!ruled) guard.capped(toolSteps);
-
-    const closing = await ask(true);
-    const parsed = parseAgentAction(closing.text);
+    let closing = await ask(true), parsed = parseAgentAction(closing.text);
+    if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) { // 글 대신 도구를 또 부르려 했으면 한 번 더 글로만 묻는다
+      messages.push({ role: "user", content: checkBlock("write_answer", { error: "도구는 이제 부를 수 없습니다.", note: "지금까지 확인한 것과 아직 못 한 것을 문장으로 답하세요." }) });
+      parsed = parseAgentAction((closing = await ask(true)).text);
+    }
     if (closing.toolCalls.length || parsed.type !== "final" || !parsed.text) {
       return done({ text: CAP_FALLBACK, toolSteps, capped: !ruled, steps });
     }

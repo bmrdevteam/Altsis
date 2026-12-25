@@ -60,7 +60,7 @@ export const alterMulter = (seasonId) =>
         // also allow by extension for some browsers
         const lower = String(file.originalname || "").toLowerCase();
         const okExt =
-          /\.(pdf|docx|txt|md|csv|png|jpe?g|webp)$/i.test(lower);
+          /\.(pdf|docx?|hwpx?|xls[xm]?|pptx?|txt|md|csv|png|jpe?g|webp)$/i.test(lower);
         if (!okExt) {
           const err = new Error(FIELD_INVALID("file"));
           err.code = "INVALID_FILE_TYPE";

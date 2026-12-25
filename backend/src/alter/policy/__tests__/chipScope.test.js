@@ -17,6 +17,19 @@ describe("locked chip", () => {
     jest.restoreAllMocks();
   });
 
+  test.each([
+    ["form-response-draft", "이 응답 채점해 줘", "assessment-grade"],
+    ["document-review", "이 응답 채점해 줘", "assessment-grade"],
+    ["form-response-draft", "신청서 사유 응답 써 줘", undefined],
+    ["activity-draft", "채점 기준 있는 퀴즈 활동 만들어 줘", undefined],
+    ["form-draft", "채점 칸이 있는 양식 만들어 줘", undefined],
+    ["assessment-grade", "이 응답 채점해 줘", undefined],
+  ])("채점은 채점 칩만 맡고, 다른 칩에서는 에이전트로 넘긴다: %s 「%s」", async (skillId, message, blocked) => {
+    const refused = await lockedChipRefusal({ skillId, message });
+    expect(refused?.blocked).toBe(blocked);
+    if (blocked) expect(refused).toMatchObject({ handoff: true, text: expect.stringContaining("에이전트로 이어서 할까요?") });
+  });
+
   test("a form chip blocks web search and records the denial", async () => {
     const info = jest.spyOn(logger, "info").mockImplementation(() => {});
     const refused = await lockedChipRefusal({

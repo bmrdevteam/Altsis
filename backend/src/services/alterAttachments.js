@@ -1,4 +1,6 @@
 import { extractText } from "../utils/textExtractor.js";
+import { pdfText } from "../utils/pdfText.js";
+import { docxText, hwpText, hwpxText, plainText, pptxText, xlsxText } from "../utils/officeText.js";
 import { truncateText, PROMPT_LIMITS } from "./aiPromptPolicy.js";
 
 const MIN_PDF_CHARS = 40;
@@ -13,6 +15,28 @@ const IMAGE_MIMES = new Set([
 const isAlterImageMime = (mimeType) =>
   IMAGE_MIMES.has(String(mimeType || "").toLowerCase());
 
+/** 확장자로 정해지는 문서 읽기. 표의 줄과 칸을 지킨다. */
+const READERS = {
+  xlsx: xlsxText,
+  xlsm: xlsxText,
+  docx: docxText,
+  hwpx: hwpxText,
+  hwp: hwpText,
+  pptx: pptxText,
+  pdf: (buffer) => pdfText(buffer),
+  csv: plainText,
+  txt: plainText,
+  md: plainText,
+};
+const extensionOf = (name) => /\.([^./\\]+)$/.exec(String(name || ""))?.[1]?.toLowerCase() || "";
+/** 옛 형식은 읽지 못한다. 무엇으로 저장하면 되는지 알린다. */
+const SAVE_AS = { xls: "xlsx", doc: "docx", ppt: "pptx" };
+const uploadError = (code, message) => Object.assign(new Error(message), { status: 400, code });
+const READ_ERRORS = {
+  LOCKED: (name) => `"${name}"은 암호가 걸렸거나 배포용으로 잠긴 파일이라 읽을 수 없습니다. 잠금을 풀어 다시 첨부해 주세요.`,
+  TOO_BIG: (name) => `"${name}"의 내용이 너무 큽니다. 필요한 부분만 나눠 첨부해 주세요.`,
+};
+
 /** 브라우저가 잘못된 mime을 줄 때 확장자로 보정 */
 export const resolveAlterMime = (mimeType, originalName) => {
   const lower = String(originalName || "").toLowerCase();
@@ -20,6 +44,14 @@ export const resolveAlterMime = (mimeType, originalName) => {
   if (lower.endsWith(".docx")) {
     return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   }
+  if (lower.endsWith(".xlsx") || lower.endsWith(".xlsm")) {
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  }
+  if (lower.endsWith(".pptx")) {
+    return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+  }
+  if (lower.endsWith(".hwpx")) return "application/hwp+zip";
+  if (lower.endsWith(".hwp")) return "application/vnd.hancom.hwp";
   if (lower.endsWith(".md") || lower.endsWith(".markdown")) return "text/markdown";
   if (lower.endsWith(".csv")) return "text/csv";
   if (lower.endsWith(".txt")) return "text/plain";
@@ -40,6 +72,7 @@ export const processAlterUpload = async ({
   originalName,
   fileKey,
   fileSize,
+  maxChars = PROMPT_LIMITS.DOCUMENT_DRAFT_SOURCE_CHARS,
 }) => {
   const mime = resolveAlterMime(mimeType, originalName);
   const name = String(originalName || "첨부").trim() || "첨부";
@@ -54,10 +87,16 @@ export const processAlterUpload = async ({
     };
   }
 
+  const extension = extensionOf(name);
+  if (SAVE_AS[extension]) {
+    throw uploadError("OLD_FORMAT", `.${extension} 파일은 읽지 못합니다. .${SAVE_AS[extension]}로 저장해 다시 첨부해 주세요.`);
+  }
+
   let text = "";
   try {
-    text = await extractText(buffer, mimeType);
+    text = READERS[extension] ? await READERS[extension](buffer) : await extractText(buffer, mimeType);
   } catch (err) {
+    if (READ_ERRORS[err?.code]) throw uploadError(err.code, READ_ERRORS[err.code](name));
     const e = new Error(
       `"${name}"에서 텍스트를 추출하지 못했습니다. 다른 파일을 시도해 주세요.`
     );
@@ -81,11 +120,6 @@ export const processAlterUpload = async ({
     e.code = "SCAN_PDF";
     throw e;
   }
-
-  const maxChars =
-    PROMPT_LIMITS.DOCUMENT_DRAFT_SOURCE_CHARS ||
-    PROMPT_LIMITS.REFERENCE_CHARS ||
-    12000;
 
   return {
     kind: "text",
