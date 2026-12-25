@@ -6,11 +6,41 @@
 export type TTemplateKind =
   "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
 
-/** 공유 범위: 나만 | 우리 학교 | 전체(#2798: 모든 학원. 소유자만 올리고 꾸러미만 된다) */
+/** 공유 범위: 나만 | 우리 학교 | 전체(#2798·#2801: 모든 학원. 소유자만 올리고 내린다) */
 export type TTemplateScope = "private" | "school" | "global";
 
-/** 저장할 때 고르는 범위. 「전체」는 여기서 고를 수 없다 */
-export const TEMPLATE_SCOPES: TTemplateScope[] = ["private", "school"];
+/**
+ * 저장할 때 고르는 나눔(#2801). 「전체」는 여기서 고를 수 없고, 「공개 요청」은 「우리 학교」로 저장하면서
+ * 소유자에게 「전체」로 올려 달라고 하는 것이다
+ */
+export const TEMPLATE_SHARES = ["private", "school", "request"] as const;
+export type TTemplateShare = (typeof TEMPLATE_SHARES)[number];
+
+/** 서버에 보낼 값: 범위와 공개 요청 */
+export const sharingOf = (
+  share: TTemplateShare,
+): { scope: TTemplateScope; publishRequest?: true } =>
+  share === "request"
+    ? { scope: "school", publishRequest: true }
+    : { scope: share };
+
+/** 템플릿 고르기 창의 범위 고르기(#2801): 우리 학원의 것(우리 학교 + 내가 만든 나만) | 전체 */
+export const PICKER_TABS = ["school", "global"] as const;
+export type TPickerTab = (typeof PICKER_TABS)[number];
+
+/** 이름 검사(#2801)가 찾은 한 줄. 서버 services/templateNameCheck.js */
+export type TNameFinding = {
+  type: "userName" | "userId" | "phone" | "email" | "rrn";
+  /** 찾은 글자(주민등록번호는 뒷자리를 가린 것) */
+  text: string;
+  /** 가장 가까운 칸·양식 이름 */
+  where: string;
+  /** 앞뒤 글과 함께 */
+  excerpt: string;
+  count: number;
+};
+/** total이 findings보다 크면 상한을 넘은 것이다 */
+export type TNameCheck = { findings: TNameFinding[]; total: number };
 
 /** 목록에 오는 템플릿(본문 제외) */
 export type TTemplate = {
@@ -22,7 +52,9 @@ export type TTemplate = {
   version: number;
   academyId: string;
   scope: TTemplateScope;
-  /** 만든 사람. 다른 학원의 「전체」 꾸러미에는 오지 않는다(서버가 뺀다) */
+  /** 「공개 요청」을 한 때(#2801). 「우리 학교」 템플릿에만 있다 */
+  publishRequestedAt?: string;
+  /** 만든 사람. 다른 학원의 「전체」 템플릿에는 오지 않는다(서버가 뺀다) */
   createdBy?: string;
   createdByName?: string;
   createdAt?: string;

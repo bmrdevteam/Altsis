@@ -9,6 +9,7 @@ const mockApi = {
   RTemplates: jest.fn(),
   RTemplate: jest.fn(),
   DTemplate: jest.fn(),
+  UTemplatePublishRequest: jest.fn(),
 };
 jest.mock("hooks/useTemplateAPI", () => ({
   __esModule: true,
@@ -73,6 +74,16 @@ beforeEach(() => {
     },
   }));
   mockApi.DTemplate.mockReset().mockResolvedValue({});
+  mockApi.UTemplatePublishRequest.mockReset().mockImplementation(
+    async ({ params, data }: any) => ({
+      template: {
+        ...TEMPLATES.find((one) => one._id === params._id),
+        ...(data.requested
+          ? { publishRequestedAt: "2031-03-02T00:00:00Z" }
+          : {}),
+      },
+    }),
+  );
   ALERT_ERROR.mockReset();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -160,7 +171,7 @@ describe("템플릿 목록", () => {
   it("종류로 목록을 불러와 이름과 공유 범위를 보여 준다", async () => {
     await setup();
     expect(mockApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "boardActivity" },
+      query: { kind: "boardActivity", scope: ["private", "school"] },
     });
     expect(item("현장체험학습 신청")?.textContent).toContain(
       "우리 학교 · 시험교사12",
@@ -257,5 +268,122 @@ describe("삭제", () => {
     await setup();
     await click(item("현장체험학습 신청"));
     expect(byText("삭제")).toBeTruthy();
+  });
+});
+
+describe("범위와 언어(#2801)", () => {
+  const PUBLIC = {
+    _id: "g2",
+    kind: "boardActivity",
+    title: "Room request",
+    scope: "global",
+    locale: "en",
+    version: 1,
+    academyId: "other",
+    createdBy: "u1",
+    createdByName: "시험교사11",
+  };
+  const tab = (name: string) =>
+    buttons().find(
+      (b) => b.getAttribute("role") === "radio" && b.textContent === name,
+    );
+
+  it("「우리 학교」로 시작하고, 「전체」를 고르면 지금 화면 언어의 공개 템플릿을 읽는다", async () => {
+    await setup();
+    expect(tab("우리 학교")?.getAttribute("aria-checked")).toBe("true");
+    expect(container.textContent).not.toContain("전체 언어");
+    mockApi.RTemplates.mockResolvedValue({ templates: [] });
+    await click(tab("전체"));
+    expect(mockApi.RTemplates).toHaveBeenLastCalledWith({
+      query: { kind: "boardActivity", scope: "global", locale: "ko" },
+    });
+    expect(item("독서 기록")).toBeUndefined();
+  });
+
+  it("「전체 언어」를 켜면 언어를 가리지 않고, 줄에 언어가 보인다. 만든 사람과 「삭제」·「공개 요청」은 없다", async () => {
+    mockUser = { _id: "u1", auth: "admin" };
+    await setup();
+    mockApi.RTemplates.mockResolvedValue({ templates: [PUBLIC] });
+    mockApi.RTemplate.mockResolvedValue({
+      template: { ...PUBLIC, payload: { fields: [] } },
+    });
+    await click(tab("전체"));
+    expect(item("Room request")?.textContent).toBe("Room request전체");
+    await click(container.querySelector('input[type="checkbox"]'));
+    expect(mockApi.RTemplates).toHaveBeenLastCalledWith({
+      query: { kind: "boardActivity", scope: "global", locale: undefined },
+    });
+    expect(item("Room request")?.textContent).toBe("Room request전체 · EN");
+    await click(item("Room request"));
+    expect(byText("적용")).toBeTruthy();
+    expect(byText("삭제")).toBeUndefined();
+    expect(byText("공개 요청")).toBeUndefined();
+  });
+});
+
+describe("공개 요청(#2801)", () => {
+  it("내 「우리 학교」 템플릿에만 단추가 있다(「나만」과 남의 것에는 없다)", async () => {
+    await setup();
+    await click(item("독서 기록"));
+    expect(byText("공개 요청")).toBeUndefined();
+    await click(item("현장체험학습 신청"));
+    expect(byText("공개 요청")).toBeUndefined();
+  });
+
+  it("요청하면 줄에 「요청됨」이 보이고, 다시 누르면 거둔다", async () => {
+    mockUser = { _id: "u2", auth: "member" };
+    await setup();
+    await click(item("현장체험학습 신청"));
+    await click(byText("공개 요청"));
+    expect(mockApi.UTemplatePublishRequest).toHaveBeenCalledWith({
+      params: { _id: "t1" },
+      data: { requested: true, acceptNameCheck: undefined },
+    });
+    expect(item("현장체험학습 신청")?.textContent).toContain("요청됨");
+    await click(byText("요청 취소"));
+    expect(mockApi.UTemplatePublishRequest).toHaveBeenLastCalledWith({
+      params: { _id: "t1" },
+      data: { requested: false, acceptNameCheck: undefined },
+    });
+    expect(item("현장체험학습 신청")?.textContent).not.toContain("요청됨");
+    expect(byText("공개 요청")).toBeTruthy();
+  });
+
+  it("이름 검사에 걸리면 찾은 것을 보여 주고, 「그대로 진행」을 누르면 요청한다", async () => {
+    mockUser = { _id: "u9", auth: "admin" };
+    mockApi.UTemplatePublishRequest.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          nameCheck: {
+            total: 1,
+            findings: [
+              {
+                type: "email",
+                text: "sample@example.com",
+                where: "안내",
+                excerpt: "문의 sample@example.com",
+                count: 1,
+              },
+            ],
+          },
+        },
+      },
+    });
+    await setup();
+    await click(item("현장체험학습 신청"));
+    await click(byText("공개 요청"));
+    expect(ALERT_ERROR).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "sample@example.com",
+    );
+    expect(item("현장체험학습 신청")?.textContent).not.toContain("요청됨");
+    await click(byText("그대로 진행"));
+    expect(mockApi.UTemplatePublishRequest).toHaveBeenLastCalledWith({
+      params: { _id: "t1" },
+      data: { requested: true, acceptNameCheck: true },
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(item("현장체험학습 신청")?.textContent).toContain("요청됨");
   });
 });

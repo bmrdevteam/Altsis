@@ -3,15 +3,12 @@
  * 종류(kind)를 인자로 받아 보드 활동 화면과 학원 양식 화면이 함께 쓴다.
  * 미리 보기 줄은 종류마다 본문 모양이 달라 부르는 쪽이 previewRows로 뽑아 준다.
  * 좁은 화면에서는 목록과 미리 보기를 한 번에 하나씩 보여 준다.
+ *
+ * 공개 템플릿(#2801): 목록 위에서 범위(우리 학교 · 전체)를 고른다. 「전체」는 지금 화면 언어로 만든 것만 보이고
+ * 「전체 언어」로 다 볼 수 있다. 「전체」 템플릿에는 만든 사람과 「삭제」가 없다.
+ * 내 「우리 학교」 템플릿은 여기서 「공개 요청」을 하고 거둔다(요청 전에 이름 검사 결과가 보인다).
  */
-import {
-  ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
@@ -19,11 +16,14 @@ import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
+  PICKER_TABS,
   TTemplate,
   TTemplateDetail,
   TTemplateKind,
   TTemplatePreviewRow,
 } from "types/template";
+import NameCheckList, { useNameCheck } from "./NameCheck";
+import useTemplateList from "./useTemplateList";
 import style from "./template.module.scss";
 
 type Props = {
@@ -43,7 +43,7 @@ type Props = {
   reloadKey?: number;
 };
 
-type TBusy = "apply" | "remove" | null;
+type TBusy = "apply" | "remove" | "request" | null;
 
 const TemplatePicker = ({
   kind,
@@ -59,46 +59,36 @@ const TemplatePicker = ({
   const { currentUser } = useAuth();
   const TemplateAPI = useTemplateAPI();
 
-  /** null이면 불러오는 중 */
-  const [templates, setTemplates] = useState<TTemplate[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const {
+    templates,
+    loadFailed,
+    load,
+    replace,
+    tab,
+    setTab,
+    allLocales,
+    setAllLocales,
+  } = useTemplateList(kind, reloadKey);
   const [keyword, setKeyword] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, TTemplateDetail>>({});
   const [busy, setBusy] = useState<TBusy>(null);
   /** 삭제는 한 번 더 눌러야 한다 */
   const [removeArmed, setRemoveArmed] = useState(false);
+  const nameCheck = useNameCheck();
+  const resetNameCheck = nameCheck.reset;
   const alive = useRef(true);
-  const loadTurn = useRef(0);
   useEffect(
     () => () => {
       alive.current = false;
     },
     [],
   );
-
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    setTemplates(null);
-    setSelectedId(null);
-    // 종류를 바꾼 뒤에 늦게 온 앞 종류의 답은 버린다
-    const turn = ++loadTurn.current;
-    const current = () => alive.current && turn === loadTurn.current;
-    try {
-      const { templates: found } = await TemplateAPI.RTemplates({
-        query: { kind },
-      });
-      if (current()) setTemplates(found);
-    } catch (err) {
-      if (!current()) return;
-      setTemplates([]);
-      setLoadFailed(true);
-    }
-  }, [TemplateAPI, kind]);
-
+  // 목록을 다시 읽으면(종류·범위·언어) 고른 것을 푼다
   useEffect(() => {
-    load();
-  }, [load, reloadKey]);
+    if (templates === null) setSelectedId(null);
+  }, [templates]);
+  useEffect(() => resetNameCheck(), [selectedId, resetNameCheck]);
 
   const shown = useMemo(() => {
     const word = keyword.trim().toLowerCase();
@@ -135,12 +125,38 @@ const TemplatePicker = ({
     }
   };
 
-  /** 「전체」 꾸러미(#2798)는 소유자만 지운다(소유자 화면). 여기서는 지울 수 없다 */
+  /** 「전체」 템플릿(#2798·#2801)은 소유자만 지운다(소유자 화면). 여기서는 지울 수 없다 */
   const canRemove = (template: TTemplate) =>
     !!currentUser &&
     template.scope !== "global" &&
     (String(template.createdBy) === String(currentUser._id) ||
       (currentUser.auth === "admin" && template.scope === "school"));
+  /** 공개 요청은 「우리 학교」 템플릿을 지울 수 있는 사람이 한다(서버 services/templates.js canRequestPublish) */
+  const canRequest = (template: TTemplate) =>
+    template.scope === "school" && canRemove(template);
+
+  const togglePublishRequest = async () => {
+    if (!selected || busy) return;
+    setBusy("request");
+    try {
+      const done = await nameCheck.send((acceptNameCheck) =>
+        TemplateAPI.UTemplatePublishRequest({
+          params: { _id: selected._id },
+          data: { requested: !selected.publishRequestedAt, acceptNameCheck },
+        }),
+      );
+      // 요청을 거두면 서버 응답에 그 칸이 없다: 칸을 비워 덮어쓴다
+      if (done && alive.current)
+        replace(selected._id, {
+          ...done.template,
+          publishRequestedAt: done.template.publishRequestedAt,
+        });
+    } catch (err) {
+      ALERT_ERROR(err);
+    } finally {
+      if (alive.current) setBusy(null);
+    }
+  };
 
   const apply = async () => {
     if (!selected || busy) return;
@@ -164,9 +180,7 @@ const TemplatePicker = ({
     try {
       await TemplateAPI.DTemplate({ params: { _id: selected._id } });
       if (!alive.current) return;
-      setTemplates((prev) =>
-        (prev || []).filter((one) => one._id !== selected._id),
-      );
+      replace(selected._id, null);
       setSelectedId(null);
     } catch (err) {
       ALERT_ERROR(err);
@@ -178,8 +192,15 @@ const TemplatePicker = ({
     }
   };
 
+  /** 「전체」 템플릿에는 만든 사람을 적지 않는다. 여러 언어를 함께 볼 때는 언어를 적는다 */
   const metaOf = (template: TTemplate) =>
-    [t(`template.scope.${template.scope}`), template.createdByName]
+    [
+      t(`template.scope.${template.scope}`),
+      template.scope === "global"
+        ? allLocales && template.locale?.toUpperCase()
+        : template.createdByName,
+      template.publishRequestedAt && t("template.requested"),
+    ]
       .filter(Boolean)
       .join(" · ");
 
@@ -237,6 +258,36 @@ const TemplatePicker = ({
       >
         <div className={style.listPane}>
           {toolbar}
+          <div className={style.tabBar}>
+            <div
+              className={style.scopeGroup}
+              role="radiogroup"
+              aria-label={t("template.share")}
+            >
+              {PICKER_TABS.map((one) => (
+                <button
+                  key={one}
+                  type="button"
+                  role="radio"
+                  aria-checked={tab === one}
+                  className={`${style.scopeBtn} ${tab === one ? style.scopeBtnOn : ""}`}
+                  onClick={() => setTab(one)}
+                >
+                  {t(`template.scope.${one}`)}
+                </button>
+              ))}
+            </div>
+            {tab === "global" && (
+              <label className={style.packChoice}>
+                <input
+                  type="checkbox"
+                  checked={allLocales}
+                  onChange={(e) => setAllLocales(e.target.checked)}
+                />
+                {t("template.allLocales")}
+              </label>
+            )}
+          </div>
           <input
             type="search"
             className={style.search}
@@ -259,6 +310,20 @@ const TemplatePicker = ({
                 {t("template.back")}
               </button>
               <div className={style.previewActions}>
+                {canRequest(selected) && (
+                  <button
+                    type="button"
+                    className={style.outlineBtn}
+                    disabled={!!busy}
+                    onClick={togglePublishRequest}
+                  >
+                    {nameCheck.found
+                      ? t("template.nameCheck.proceed")
+                      : selected.publishRequestedAt
+                        ? t("template.requestCancel")
+                        : t("template.request")}
+                  </button>
+                )}
                 {canRemove(selected) && (
                   <button
                     type="button"
@@ -287,6 +352,7 @@ const TemplatePicker = ({
             </div>
             <h4 className={style.previewTitle}>{selected.title}</h4>
             <div className={style.itemMeta}>{metaOf(selected)}</div>
+            {nameCheck.found && <NameCheckList check={nameCheck.found} />}
             {!detail ? (
               <div className={style.empty}>{t("template.loading")}</div>
             ) : renderPreview ? (

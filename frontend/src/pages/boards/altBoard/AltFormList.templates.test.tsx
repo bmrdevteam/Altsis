@@ -183,7 +183,7 @@ describe("활동 만들기 메뉴의 「템플릿」", () => {
     ]);
     await click(byText("템플릿"));
     expect(mockTemplateApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "boardActivity" },
+      query: { kind: "boardActivity", scope: ["private", "school"] },
     });
     expect(startsWith("독서 기록")).toBeTruthy();
     expect(byText("새로 만들기")).toBeUndefined();

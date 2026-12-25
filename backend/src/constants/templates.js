@@ -15,11 +15,15 @@ export const EVALUATION_ITEM = "formEvaluation";
 /** 꾸러미를 적용할 때 고르는 갈래. 들어가는 순서와 같다(기록 양식 → 평가 항목 → 시간표·강의계획서 → 출력 양식). */
 export const PACK_PARTS = Object.freeze([RECORD_FORM, EVALUATION_ITEM, "timetable", "syllabus", "print"]);
 
-/** 「전체」(#2798): 모든 학원의 학교 관리자에게 보인다. 소유자만 올리고 내리며, 꾸러미만 된다. */
+/** 「전체」(#2798): 모든 학원에 보인다. 소유자만 올리고 내린다(services/templates.js setTemplateScope). */
 export const GLOBAL_SCOPE = "global";
+/** 「전체」로 올릴 수 있는 종류(#2801: 꾸러미에서 보드 활동·관리자 양식까지). 이 목록 밖의 종류는 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다. */
+export const GLOBAL_KINDS = Object.freeze([BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]);
 /** 저장할 때 고르는 범위. private: 만든 사람만. school: 만든 학원의 사람 모두(화면의 「우리 학교」). */
 export const TEMPLATE_SAVE_SCOPES = Object.freeze(["private", "school"]);
-/** 모델이 받는 범위 전부. 「전체」는 저장할 때 고를 수 없고 소유자가 바꿔서만 된다(services/templates.js setPackScope). */
+/** 「공개 요청」(#2801)을 할 수 있는 범위. 학원 안에 이미 나눈 것만 학원 밖으로 내 달라고 할 수 있다. */
+export const PUBLISH_REQUEST_SCOPE = "school";
+/** 모델이 받는 범위 전부. 「전체」는 저장할 때 고를 수 없고 소유자가 바꿔서만 된다(services/templates.js setTemplateScope). */
 export const TEMPLATE_SCOPES = Object.freeze([...TEMPLATE_SAVE_SCOPES, GLOBAL_SCOPE]);
 
 /** 템플릿 본문(payload)의 형식 버전. 본문 모양이 바뀌면 올리고, 적용할 때 모르는 버전은 거절한다. */

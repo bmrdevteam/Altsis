@@ -8,7 +8,9 @@ jest.mock("../../src/models/Template.js", () => require("../helpers/rootTemplate
 jest.mock("../../src/services/notifications.js", () => ({ isBoardNotificationEnabled: async () => false }));
 
 import { Form, School } from "../../src/models/index.js";
-import * as templates from "../../src/controllers/templates.js";
+import * as templateHandlers from "../../src/controllers/templates.js";
+import * as sharing from "../../src/controllers/templateSharing.js";
+const templates = { ...templateHandlers, ...sharing };
 import { visibleTemplateFilter } from "../../src/services/templates.js";
 import { HOME, HOME_PEOPLE, OTHER, PACK_TITLE, addSchool, addSeason, call, oid, owner, packWorld, person, snapshot } from "../helpers/packWorld.js";
 
@@ -44,10 +46,11 @@ describe("「전체」로 바꾸기", () => {
     expect(await scopeNow(pack._id)).toBe("school");
   });
 
-  test("꾸러미에만 허용한다: 낱개 양식은 400, 「나만」 꾸러미와 없는 것은 404, 모르는 범위는 400", async () => {
+  test("올릴 수 있는 것만 바꾼다: 공개 요청이 없는 낱개 양식·「나만」 꾸러미·없는 것은 404, 모르는 범위는 400", async () => {
     const admin = person(HOME, "sample-admin", "admin");
     const single = (await call(templates.create, admin, { body: { kind: "print", source: String(world.source.forms[0]._id), scope: "school" } })).body.template;
-    expect(await setScope(owner(), single._id, "global")).toEqual({ status: 400, body: { message: "KIND_INVALID" } });
+    // 낱개 양식은 학원이 공개 요청을 해야 소유자에게 보인다(#2801, templatePublicDb.test.js).
+    expect(await setScope(owner(), single._id, "global")).toEqual({ status: 404, body: { message: "TEMPLATE_NOT_FOUND" } });
     expect(await scopeNow(single._id)).toBe("school");
 
     const mine = (await world.createPack({ scope: "private" })).body.template;
@@ -105,17 +108,15 @@ describe("보이는 범위", () => {
     expect((await apply(teacher, pack._id, { school: String(otherSchool._id) })).status).toBe(403);
   });
 
-  test("꾸러미가 아닌 템플릿은 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다", async () => {
-    const admin = person(HOME, "sample-admin", "admin");
-    const single = (await call(templates.create, admin, { body: { kind: "print", source: String(world.source.forms[0]._id), scope: "school" } })).body.template;
-    await world.Template.collection.updateOne({ _id: world.Template.base.Types.ObjectId(single._id) }, { $set: { scope: "global" } });
+  test("「전체」로 올릴 수 없는 종류는 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다", async () => {
+    const pack = await world.publish();
+    await world.Template.collection.updateOne({ _id: world.Template.base.Types.ObjectId(pack._id) }, { $set: { kind: "recordForm" } });
     expect(await listed(outsider, {})).toEqual([]);
-    expect((await call(templates.findOne, outsider, { params: { _id: single._id } })).status).toBe(404);
-    expect((await apply(outsider, single._id, { school: String(otherSchool._id) })).status).toBe(404);
+    expect((await call(templates.findOne, outsider, { params: { _id: pack._id } })).status).toBe(404);
     expect(await listed(owner(), {})).toEqual([]);
   });
 
-  test("소유자에게는 「전체」 꾸러미와 학원들의 「우리 학교」 꾸러미만 보인다(「나만」과 낱개 양식은 아니다)", async () => {
+  test("소유자에게는 「전체」와 학원들의 「우리 학교」 꾸러미만 보인다(「나만」과 공개 요청이 없는 낱개 양식은 아니다)", async () => {
     await world.createPack({ title: "[시험] 우리 학교 꾸러미" });
     await world.createPack({ title: "[시험] 나만 꾸러미", scope: "private" });
     await world.publish({ title: "[시험] 전체 꾸러미" });
@@ -123,7 +124,8 @@ describe("보이는 범위", () => {
     expect((await listed(owner(), {})).sort()).toEqual(["[시험] 우리 학교 꾸러미:school", "[시험] 전체 꾸러미:global"]);
     expect(await listed(owner(), { kind: "pack", scope: "global" })).toEqual(["[시험] 전체 꾸러미:global"]);
     expect(await listed(owner(), { kind: "print" })).toEqual([]);
-    expect(visibleTemplateFilter(owner())).toEqual({ kind: "pack", scope: { $in: ["global", "school"] } });
+    const kind = { $in: ["boardActivity", "timetable", "syllabus", "print", "pack"] };
+    expect(visibleTemplateFilter(owner())).toEqual({ $or: [{ scope: "global", kind }, { scope: "school", kind, $or: [{ publishRequestedAt: { $type: "date" } }, { kind: "pack" }] }] });
   });
 
   test("소유자는 학원의 사람이 아니라 꾸러미를 적용하지 못한다(403)", async () => {
