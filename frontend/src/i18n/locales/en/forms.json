@@ -937,7 +937,7 @@
     "noForm": "Cannot attach: no form information.",
     "noSeason": "Cannot attach: no season information.",
     "attachLimit": "Up to 3 attachments.",
-    "unsupported": "Unsupported file. Only png, jpg, webp, txt, md, csv, pdf and docx can be attached.",
+    "unsupported": "Unsupported file. Only images (png, jpg, webp), Excel, Hangul (hwp, hwpx), Word, PowerPoint, pdf, csv, txt and md files can be attached.",
     "tooLarge": "\"{{name}}\" is too large. (Up to 10MB)",
     "attachFailed": "Could not attach \"{{name}}\".",
     "guideTitle": "Instructions & resources",

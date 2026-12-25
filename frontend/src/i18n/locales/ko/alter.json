@@ -2382,7 +2382,9 @@
     "evalNoCourseSchool": "그 이름의 수업이 내 수업과 이 학교 전체 수업 모두에 없습니다",
     "postTitleNone": "「{{query}}」이(가) 제목에 들어간 글을 찾지 못했습니다",
     "postTitleMany": "제목이 비슷한 글이 {{n}}개입니다",
-    "activitiesMatch": "「{{query}}」이(가) 들어간 활동이 {{n}}개입니다"
+    "activitiesMatch": "「{{query}}」이(가) 들어간 활동이 {{n}}개입니다",
+    "codeDone": "계산함",
+    "codeRetry": "계산을 다시 하는 중"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",
