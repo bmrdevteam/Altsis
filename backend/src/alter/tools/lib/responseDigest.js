@@ -9,6 +9,7 @@
 import { gradeQuizRow } from "../../../services/altForms.js";
 import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
+import { repeatedNames, responseRef } from "./responseRef.js";
 
 const CHOICE = new Set(["radio", "select"]);
 const MULTI = new Set(["checkbox", "multiSelect"]);
@@ -74,6 +75,9 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
   // 여러 번 응답을 받는 활동이면 응답 수와 사람 수가 다르다. 그때는 "명" 대신 "개"로 센다.
   const people = new Set(rows.map((row) => String(row?._respondent ?? row?._respondentName ?? ""))).size;
   const unit = people === rows.length ? "명" : "개";
+  // 같은 사람의 응답이 여럿이면 이름 옆에 응답 번호를 붙여, 응답 하나를 채점·결재할 때 그 번호로 고르게 한다(#2753).
+  const twice = repeatedNames(rows);
+  const nameOf = (row) => `${clipWords(row?._respondentName || "이름 없음", 20)}${twice.has(row?._respondentName) ? `(응답 ${responseRef(row)})` : ""}`;
   const lines = [];
   const quizFields = all.filter(
     (field) => field.permission !== "owner" && field.correctAnswer !== undefined && field.correctAnswer !== null && Number(field.points) > 0
@@ -112,7 +116,7 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
       rows.forEach((row, index) => {
         const value = data[index][id];
         if (empty(value) || shown.length >= cap) return;
-        shown.push(`   - ${clipWords(row?._respondentName || "이름 없음", 20)}: ${clipWords(show(value).replace(/\s+/g, " "), 160)}`);
+        shown.push(`   - ${nameOf(row)}: ${clipWords(show(value).replace(/\s+/g, " "), 160)}`);
       });
       const more = answered.length > shown.length ? `\n   (나머지 ${answered.length - shown.length}개는 생략, 이 문항만 question에 넣어 다시 부르면 더 봅니다)` : "";
       lines.push(`${head}${shown.length ? `\n${shown.join("\n")}` : ""}${more}`);
@@ -135,5 +139,6 @@ export const digestResponses = ({ form, rows = [], question, textCap } = {}) => 
         (hardest ? ` · 가장 많이 틀린 문항 ${hardest.number}번(맞힌 사람 ${hardest.right}/${rows.length})` : "")
     );
   }
+  if (twice.size) lines.push("같은 사람의 응답이 여럿입니다. 그중 하나만 채점·결재하려면 이름 대신 응답 번호(r…)를 넘기세요(grade_responses response, decide_approvals people).");
   return { respondents: rows.length, people, lines, questions: fields.length, ...(quiz ? { quiz } : {}) };
 };

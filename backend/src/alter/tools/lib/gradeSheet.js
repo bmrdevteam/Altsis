@@ -13,6 +13,7 @@ import { clipWords } from "../../core/text.js";
 import { TYPE_LABEL, findQuestion } from "./activityEdit.js";
 import { ambiguousCandidates } from "./candidates.js";
 import { zonedParts } from "../../../utils/schoolTime.js";
+import { refersTo, responseRef } from "./responseRef.js";
 
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : { ...value });
 const idOf = (value) => String(value?._id ?? value ?? "");
@@ -84,18 +85,14 @@ export const criteriaLines = (fields) =>
   });
 
 /** 학생 이름으로 응답 고르기: 정확히 같은 이름, 없으면 이름이 들어간 것. */
-/**
- * 응답 하나를 가리키는 짧은 번호. 한 사람이 여러 번 제출한 활동은 이름만으로 응답을 고를 수 없어,
- * 「답이 7인 응답만」을 부탁해도 두 응답이 다 채점되었다(#2753). 읽기 결과에 번호를 싣고 채점은 그 번호로 고른다.
- */
-export const responseRef = (row) => `r${idOf(row).slice(-6)}`;
+export { responseRef }; // 응답 번호(lib/responseRef.js, #2753)
 const two = (n) => String(n).padStart(2, "0");
 const submitText = (row, zone) => {
   if (!row?._submittedAt) return "";
   const at = zonedParts(row._submittedAt, zone); // 학교 시간대(utils/schoolTime.js)
   return `${at.month}. ${at.day}. ${two(at.hour)}:${two(at.minute)}`;
 };
-const pickByRef = (rows, ref) => rows.filter((row) => [responseRef(row), idOf(row)].includes(String(ref).trim()));
+const pickByRef = (rows, ref) => rows.filter((row) => refersTo(ref, row));
 
 export const pickRows = (rows, name) => {
   const want = squash(name);
