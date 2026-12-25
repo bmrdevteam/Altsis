@@ -124,3 +124,11 @@ test("답에 표가 있으면 표에 넣었다는 말은 저장으로 보지 않
   expect(claimsOf(`${table}성적을 저장했습니다.`)).toHaveLength(1);
   expect(claimsOf("미제출은 0점으로 넣었습니다.")).toHaveLength(1);
 });
+
+test("자료를 여러 줄로 준 말이면 준 자료를 두고 한 「확인할 수 없음」에 학교 자료를 찾게 하지 않는다", () => {
+  const message = "메모를 표로 정리해 줘.\n가온 1학년 목공 1/4\n바론 3학년 목공 날짜 안 적음";
+  const turn = { called: new Set(), read: new Set(), byName };
+  expect(unbackedLookup({ ...turn, text: "바론의 신청일은 확인할 수 없습니다.", message })).toEqual([]);
+  expect(unbackedLookup({ ...turn, text: "바론의 신청일은 확인할 수 없습니다.", message: "바론 신청일 알려 줘" })).toHaveLength(1);
+  expect(unbackedLookup({ ...turn, text: "학교 자료에서 찾지 못했습니다.", message })).toHaveLength(1);
+});
