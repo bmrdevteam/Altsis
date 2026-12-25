@@ -7,7 +7,7 @@ type Props = {
 };
 
 /**
- * 채팅 「내 파일」. 보드 「자료」 탭과 같은 목록(components/material/MaterialList)을 이 채팅방 범위로 연다(#2386).
+ * 채팅 「내 파일」. 보드 메인의 「자료」 탭과 같은 목록(components/material/MaterialList)을 이 채팅방 범위로 연다(#2386).
  * 내가 올린 파일뿐 아니라 이 방에서 받은 파일도 보이고, 범위를 「전체」로 넓힐 수 있다.
  */
 const ChatFileStorage = ({ roomId, onClose }: Props) => (

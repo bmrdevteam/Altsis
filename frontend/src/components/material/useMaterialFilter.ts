@@ -22,6 +22,7 @@ const useMaterialFilter = (remember: boolean) => {
     remember ? readFilter(location.search) : EMPTY_FILTER,
   );
   const [wide, setWide] = useState(initial.wide);
+  const [board, setBoard] = useState(initial.board);
   const [kind, setKind] = useState<TKindFilter>(initial.kind);
   const [search, setSearch] = useState(initial.q);
   /** 조회에 쓰는 검색어. 입력이 멈춘 뒤에 따라온다. */
@@ -39,15 +40,25 @@ const useMaterialFilter = (remember: boolean) => {
   useEffect(() => {
     if (!remember) return;
     const now = liveLocation.current;
-    const next = writeFilter(now.search, { wide, kind, q });
+    const next = writeFilter(now.search, { wide, board, kind, q });
     if (next === now.search) return;
     navigate(`${now.pathname}${next}${now.hash}`, {
       replace: true,
       state: now.state,
     });
-  }, [remember, wide, kind, q, navigate]);
+  }, [remember, wide, board, kind, q, navigate]);
 
-  return { wide, setWide, kind, setKind, search, setSearch, q };
+  return {
+    wide,
+    setWide,
+    board,
+    setBoard,
+    kind,
+    setKind,
+    search,
+    setSearch,
+    q,
+  };
 };
 
 export default useMaterialFilter;

@@ -16,7 +16,10 @@ export const BOARD_TAB = {
 
 export type TBoardTab = (typeof BOARD_TAB)[keyof typeof BOARD_TAB];
 
-/** 수업 화면에 한 탭만 끼워 그릴 수 있는 탭(자료는 따로 그린다). */
+/**
+ * 보드 화면에 실제로 있는 탭. `materials`는 이제 탭이 아니다(자료는 보드 메인의 탭으로 옮겼다).
+ * 키와 옛 이름은 이미 나간 `#materials`·`#자료` 주소를 알아보고 보드 메인으로 넘기려고 남겨 둔다.
+ */
 export type TAltBoardSurface = Exclude<TBoardTab, "materials">;
 
 /** 옛 주소의 해시 이름이자, 수업 화면이 아직 쓰는 탭 이름. */

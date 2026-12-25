@@ -2,6 +2,9 @@
  * 자료 목록(#2386)의 표시 규칙. 화면 없이 시험할 수 있게 순수 함수로 둔다.
  */
 import i18n from "i18n";
+import { formatDateTimeWith, formatDateWith } from "i18n/format";
+import { screenParts } from "i18n/schoolTime";
+import { BOARD_LIST_TAB } from "pages/boards/boardListTabs";
 import { BOARD_TAB } from "utils/boardTabs";
 import {
   TMaterial,
@@ -10,8 +13,15 @@ import {
   TMaterialQuery,
 } from "types/material";
 
+/**
+ * 목록이 놓인 곳. 보드 메인의 「자료」 탭은 내 보드와 내 채팅 전체에서 읽고(보드 하나로 좁힐 수 있다),
+ * 채팅 「내 파일」은 그 채팅방에서 읽는다(전체로 넓힐 수 있다).
+ */
 export type TMaterialHome =
-  { scope: "board"; boardId: string } | { scope: "room"; roomId: string };
+  { scope: "all" } | { scope: "room"; roomId: string };
+
+/** 보드로 좁힐 때 고를 보드 */
+export type TMaterialBoardOption = { id: string; name: string };
 
 export type TKindFilter = "all" | TMaterialKind | TMaterialFileType;
 
@@ -31,17 +41,24 @@ const ALL_KINDS: TKindFilter[] = ["all", "file", ...FILE_TYPES];
 export const kindLabel = (kind: TKindFilter): string =>
   i18n.t(`common:ui.material.kind.${kind}`);
 
-/** 범위 이름(이 보드 / 이 채팅방) */
-export const homeLabel = (scope: TMaterialHome["scope"]): string =>
-  i18n.t(`common:ui.material.home.${scope}`);
+/** 채팅방 범위 이름(이 채팅방) */
+export const roomLabel = (): string => i18n.t("common:ui.material.home.room");
 
 /** 고를 수 있는 종류: 전체와 파일 유형. */
 export const KIND_OPTIONS: TKindFilter[] = ["all", ...FILE_TYPES];
+
+/** 보드 이름을 위치에 함께 보일지: 여러 보드의 것이 섞여 나올 때. */
+export const showsBoardName = (
+  home: TMaterialHome,
+  filter: { wide: boolean; board: string },
+): boolean => (home.scope === "all" ? !filter.board : filter.wide);
 
 /** 목록 조회 조건. 전체 범위는 지금 학교·학기의 보드와 내 채팅. */
 export const materialQuery = (args: {
   home: TMaterialHome;
   wide: boolean;
+  /** 보드 메인에서 고른 보드(없으면 전체) */
+  board?: string;
   kind: TKindFilter;
   q: string;
   schoolId?: string;
@@ -49,11 +66,19 @@ export const materialQuery = (args: {
   before?: string;
 }): TMaterialQuery => {
   const kind = KIND_OPTIONS.includes(args.kind) ? args.kind : "all";
-  const where: TMaterialQuery = args.wide
-    ? { scope: "all", school: args.schoolId, season: args.seasonId }
-    : args.home.scope === "board"
-      ? { scope: "board", board: args.home.boardId }
-      : { scope: "room", room: args.home.roomId };
+  const everywhere: TMaterialQuery = {
+    scope: "all",
+    school: args.schoolId,
+    season: args.seasonId,
+  };
+  const where: TMaterialQuery =
+    args.home.scope === "all"
+      ? args.board
+        ? { scope: "board", board: args.board }
+        : everywhere
+      : args.wide
+        ? everywhere
+        : { scope: "room", room: args.home.roomId };
   return { ...where, kind, q: args.q.trim() || undefined, before: args.before };
 };
 
@@ -111,11 +136,11 @@ export const formatDate = (
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const year =
-    date.getFullYear() === now.getFullYear()
+    screenParts(date).year === screenParts(now).year
       ? {}
       : { year: "numeric" as const };
   return withTime
-    ? date.toLocaleString("ko-KR", {
+    ? formatDateTimeWith(date, {
         ...year,
         month: "short",
         day: "numeric",
@@ -123,7 +148,7 @@ export const formatDate = (
         minute: "2-digit",
         hour12: false,
       })
-    : date.toLocaleDateString("ko-KR", {
+    : formatDateWith(date, {
         ...year,
         month: "short",
         day: "numeric",
@@ -144,15 +169,28 @@ export const appendMaterials = (
 };
 
 /** 고른 조건(범위·종류·검색어). */
-export type TMaterialFilter = { wide: boolean; kind: TKindFilter; q: string };
+export type TMaterialFilter = {
+  /** 채팅 「내 파일」에서 전체로 넓혔는지 */
+  wide: boolean;
+  /** 보드 메인에서 좁힌 보드 id(없으면 빈 문자열) */
+  board: string;
+  kind: TKindFilter;
+  q: string;
+};
 
 export const EMPTY_FILTER: TMaterialFilter = {
   wide: false,
+  board: "",
   kind: "all",
   q: "",
 };
 
-const FILTER_PARAMS = { wide: "mScope", kind: "mKind", q: "mQ" } as const;
+const FILTER_PARAMS = {
+  wide: "mScope",
+  board: "mBoard",
+  kind: "mKind",
+  q: "mQ",
+} as const;
 
 /** 주소에 담아 둔 조건을 읽는다. 모르는 값은 기본값으로 본다. */
 export const readFilter = (search: string): TMaterialFilter => {
@@ -160,6 +198,7 @@ export const readFilter = (search: string): TMaterialFilter => {
   const kind = params.get(FILTER_PARAMS.kind) as TKindFilter | null;
   return {
     wide: params.get(FILTER_PARAMS.wide) === "all",
+    board: params.get(FILTER_PARAMS.board) || "",
     kind: kind && ALL_KINDS.includes(kind) ? kind : "all",
     q: params.get(FILTER_PARAMS.q) || "",
   };
@@ -177,8 +216,13 @@ export const writeFilter = (
   const set = (key: string, value: string) =>
     value ? params.set(key, value) : params.delete(key);
   set(FILTER_PARAMS.wide, filter.wide ? "all" : "");
+  set(FILTER_PARAMS.board, filter.board);
   set(FILTER_PARAMS.kind, filter.kind === "all" ? "" : filter.kind);
   set(FILTER_PARAMS.q, filter.q.trim());
   const text = params.toString();
   return text ? `?${text}` : "";
 };
+
+/** 보드 메인의 자료 탭을 그 보드로 좁혀 여는 주소(`/boards?mBoard=…#materials`). */
+export const boardMaterialsPath = (boardId: string): string =>
+  `/boards${writeFilter("", { ...EMPTY_FILTER, board: boardId })}#${BOARD_LIST_TAB.materials}`;

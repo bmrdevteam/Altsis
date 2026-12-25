@@ -324,7 +324,9 @@
       "home": {
         "board": "이 보드",
         "room": "이 채팅방"
-      }
+      },
+      "allBoards": "모든 보드",
+      "boardAria": "보드"
     },
     "merge": {
       "keyword": "키워드 검색",

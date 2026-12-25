@@ -7,7 +7,8 @@
   },
   "listTab": {
     "boards": "Boards",
-    "todos": "To-dos"
+    "todos": "To-dos",
+    "materials": "Materials"
   },
   "list": {
     "emptyFiltered": "No boards match.",
@@ -82,7 +83,8 @@
     "more": "More",
     "members": "Members",
     "manage": "Manage board",
-    "leave": "Leave"
+    "leave": "Leave",
+    "materials": "Materials"
   },
   "view": {
     "formLinkCopied": "Form link copied.",

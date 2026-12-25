@@ -1,11 +1,5 @@
 /**
- * @file Boards List Page - Activity todos + board list tabs
- *
- * -------------------------------------------------------
- *
- * IN PRODUCTION
- *
- * -------------------------------------------------------
+ * @file Boards List Page - board list, activity todos and materials tabs
  */
 
 import { useTranslation } from "react-i18next";
@@ -29,6 +23,7 @@ import aStyle from "./altBoard/altBoard.module.scss";
 
 import Svg from "assets/svg/Svg";
 import Tab from "components/tab/Tab";
+import BoardsMaterials from "./BoardsMaterials";
 
 import { TBoard, TBoardLinkFilter, TBoardListViewMode } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
@@ -665,6 +660,7 @@ const Boards = () => {
                 onGoToBoards={handleGoToBoardsTab}
               />
             ),
+            listTab(BOARD_LIST_TAB.materials, <BoardsMaterials boards={boards} />),
           ]}
           align="flex-start"
           defaultTab={BOARD_LIST_TAB.boards}
