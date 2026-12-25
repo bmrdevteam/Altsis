@@ -7,15 +7,11 @@
  *   /alter-eval failed                마지막 끝난 회차에서 떨어진 문제만(통과한 문제는 그 결과를 다시 씀)
  *   /alter-eval model=gpt-6-luna effort=high   이 회차에만 쓰는 모델·OpenAI 추론 강도(학원 설정은 그대로)
  *
- * 하루 상한은 쓴 Alt로 센다(ALTER_EVAL_DAILY_ALT, 기본 600). 회차 수 상한(기본 12)은 되풀이만 막는다.
- * 2026-12-18 사용자: 횟수로만 세면 떨어진 문제 몇 개만 다시 재는 회차도 전체 회차와 같이 상한을 먹었다.
+ * 하루 상한은 없다(2026-12-26 사용자: 상한을 기다리느라 고치는 일이 늦어졌다). 오늘 쓴 Alt와 회차 수는 세어서 로그에 찍기만 한다.
  * 요청 글자는 값으로만 읽는다(정해진 낱말과 id 모양만 받는다).
  */
 
 export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal", "chat", "skill", "skill-agent", "office"]);
-export const DEFAULT_DAILY_CAP = 12;
-/** 예전 상한(전체 6회 ≈ 840 Alt)보다 낮게, 전체 기준선 넷쯤. */
-export const DEFAULT_DAILY_ALT = 600;
 /** 전체 기준선 한 회차(2026-12-18 61문제 137.74 Alt). 쓴 양을 모르는 회차는 이만큼으로 센다. */
 export const FULL_RUN_ALT = 140;
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
