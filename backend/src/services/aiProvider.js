@@ -14,6 +14,7 @@
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withAnthropicCache } from "./anthropicCache.js";
+import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
@@ -625,7 +626,7 @@ const mergeAnthropicContent = (a, b) => {
   return [...anthropicBlocks(a), ...anthropicBlocks(b)];
 };
 
-const prepareAnthropicMessage = (message) => {
+const prepareAnthropicMessage = (message, model) => {
   if (message?.role === "tool") {
     return {
       role: "user",
@@ -639,7 +640,7 @@ const prepareAnthropicMessage = (message) => {
     };
   }
   if (message?.role === "assistant" && Array.isArray(message.toolCalls) && message.toolCalls.length) {
-    const blocks = [];
+    const blocks = thinkingOf(model, message.toolCalls); // 앞 걸음의 생각(anthropicThinking.js)
     const text = typeof message.content === "string" ? message.content.trim() : "";
     if (text) blocks.push({ type: "text", text });
     for (const call of message.toolCalls) {
@@ -659,10 +660,10 @@ const prepareAnthropicMessage = (message) => {
 /**
  * Anthropic은 user/assistant 역할이 교대로 나와야 하므로 연속된 같은 역할 메시지를 병합
  */
-const anthropicMergeMessages = (messages) => {
+const anthropicMergeMessages = (messages, model) => {
   const merged = [];
   for (const raw of messages || []) {
-    const message = prepareAnthropicMessage(raw);
+    const message = prepareAnthropicMessage(raw, model);
     const last = merged[merged.length - 1];
     if (last && last.role === message.role) {
       last.content = mergeAnthropicContent(last.content, message.content);
@@ -746,7 +747,7 @@ const anthropicPostMessages = async (apiKey, body, timeoutMs) => {
       "https://api.anthropic.com/v1/messages",
       {
         method: "POST",
-        headers: anthropicHeaders(apiKey),
+        headers: { ...anthropicHeaders(apiKey), ...anthropicBetaHeaders(payload) },
         body: JSON.stringify(payload),
       },
       timeoutMs
@@ -757,6 +758,8 @@ const anthropicPostMessages = async (apiKey, body, timeoutMs) => {
   try {
     return await send(body);
   } catch (err) {
+    const unthought = anthropicBodyWithoutThinking(body, err);
+    if (unthought) return send(unthought);
     const retried = anthropicBodyWithoutSampling(body, err);
     if (!retried) throw err;
     rememberAnthropicNoSampling(body.model);
@@ -775,7 +778,8 @@ const buildAnthropicBody = ({
   toolChoice,
 }) => ({
   model,
-  max_tokens: typeof maxTokens === "number" ? maxTokens : DEFAULT_MAX_TOKENS,
+  // 생각도 이 한도에서 나가므로 생각하는 모델에는 OpenAI 추론 모델과 같은 하한을 둔다.
+  max_tokens: typeof maxTokens !== "number" ? DEFAULT_MAX_TOKENS : anthropicThinks(model) ? openaiReasoningCompletionCap(maxTokens) : maxTokens,
   ...(typeof temperature === "number" && anthropicAcceptsSampling(model)
     ? { temperature }
     : {}),
@@ -786,9 +790,9 @@ const buildAnthropicBody = ({
         tool_choice: toolChoice === "none" ? { type: "none" } : { type: "auto" },
       }
     : {}),
-  messages: anthropicMergeMessages(messages),
+  messages: anthropicMergeMessages(messages, model),
 });
-export const anthropicBuildBody = (args) => withAnthropicCache(buildAnthropicBody(args));
+export const anthropicBuildBody = (args) => withAnthropicCache(withAnthropicThinking(buildAnthropicBody(args)));
 
 const anthropicGenerate = async ({
   apiKey,
@@ -810,10 +814,12 @@ const anthropicGenerate = async ({
     .filter((block) => block.type === "text")
     .map((block) => block.text)
     .join("");
+  const thought = packThinking(model, data.content);
   return {
     text,
-    toolCalls: anthropicToolCallsFromContent(data.content),
+    toolCalls: anthropicToolCallsFromContent(data.content).map((call, i) => (i === 0 && thought ? { ...call, signature: thought } : call)),
     tokenUsage: anthropicUsage(data.usage),
+    ...(data.stop_reason === "max_tokens" ? { finish: "length" } : {}),
   };
 };
 

@@ -57,7 +57,7 @@ describe("Anthropic sampling parameters", () => {
       maxTokens: 32,
     });
     expect(body).not.toHaveProperty("temperature");
-    expect(body.max_tokens).toBe(32);
+    expect(body.max_tokens).toBe(256); // 생각하는 모델은 한도 하한을 둔다(anthropicThinking.js)
   });
 
   test("older models keep temperature", () => {
