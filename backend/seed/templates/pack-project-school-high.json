@@ -1878,6 +1878,2507 @@
             }
           }
         ]
+      },
+      {
+        "type": "print",
+        "title": "생활기록부",
+        "data": [
+          {
+            "id": "prj000000001",
+            "type": "paragraph",
+            "data": {
+              "text": "생활기록부",
+              "fontSize": "22px",
+              "fontWeight": 700,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "prj000000002",
+            "type": "paragraph",
+            "data": {
+              "text": "1. 인적 사항",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2,
+                1.4
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//성명"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000003-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성별"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//성별"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000003-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//사진"
+                      }
+                    ],
+                    "rowSpan": 3,
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000003-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생년월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//생년월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000003-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸업대장 번호"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//졸업대장 번호"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000003-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000003-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "주소"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//주소"
+                      }
+                    ],
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "prj000000003-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000003-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학적 사항"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000017",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//학적 사항"
+                      }
+                    ],
+                    "colSpan": 4
+                  },
+                  {
+                    "id": "prj000000003-c00000000018",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000020",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000003-c00000000021",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "특기 사항"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000003-c00000000022",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인적 사항//특기 사항"
+                      }
+                    ],
+                    "colSpan": 4
+                  },
+                  {
+                    "id": "prj000000003-c00000000023",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000024",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000003-c00000000025",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "prj000000004",
+            "type": "paragraph",
+            "data": {
+              "text": "2. 학적",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000005-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학번"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000005-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "담임"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000005-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 등록//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000005-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 등록//학번"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000005-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 등록//담임"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//학적 등록",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000005-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000006",
+            "type": "paragraph",
+            "data": {
+              "text": "3. 출결",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1.2,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                3
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000007-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "prj000000007-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수업일수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  },
+                  {
+                    "id": "prj000000007-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "결석"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "prj000000007-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "지각"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "prj000000007-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "조퇴"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "prj000000007-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "결과"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "prj000000007-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "특기 사항"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6",
+                    "rowSpan": 2
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000007-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "prj000000007-c00000000018",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "질병"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "미인정"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000020",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기타"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000021",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "질병"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000022",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "미인정"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000023",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기타"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000024",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "질병"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000025",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "미인정"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000026",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기타"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000027",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "질병"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000028",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "미인정"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000029",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기타"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000007-c00000000030",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000007-c00000000031",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000032",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//수업일수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000033",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결석 질병"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000034",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결석 미인정"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000035",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결석 기타"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000036",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//지각 질병"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000037",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//지각 미인정"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000038",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//지각 기타"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000039",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//조퇴 질병"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000040",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//조퇴 미인정"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000041",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//조퇴 기타"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000042",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결과 질병"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000043",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결과 미인정"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000044",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//결과 기타"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000007-c00000000045",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//출결//특기 사항"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//출결",
+                "index": 2,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000007-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000008",
+            "type": "paragraph",
+            "data": {
+              "text": "4. 수상 경력",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000009",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                2,
+                1,
+                1.2,
+                1.4,
+                1.4
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000009-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000009-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수상명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000009-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "등위"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000009-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수상 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000009-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수여 기관"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000009-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "참가 대상"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000009-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000009-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//수상명"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000009-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//등위"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000009-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//수상 연월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000009-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//수여 기관"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000009-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//수상 경력//참가 대상"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//수상 경력",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000009-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000010",
+            "type": "paragraph",
+            "data": {
+              "text": "5. 자격증",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000011",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                2,
+                1,
+                1.5
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000011-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "명칭 또는 종류"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000011-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "번호 또는 내용"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000011-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "취득 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000011-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "발급 기관"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000011-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//자격증//명칭 또는 종류"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000011-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//자격증//번호 또는 내용"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000011-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//자격증//취득 연월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000011-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//자격증//발급 기관"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//자격증",
+                "index": 1,
+                "max": 0
+              }
+            }
+          },
+          {
+            "id": "prj000000012",
+            "type": "paragraph",
+            "data": {
+              "text": "6. 창의적 체험활동",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000013",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                1.2,
+                0.8,
+                5
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000013-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000013-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "영역"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000013-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "시간"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000013-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "특기 사항"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000013-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//창의적 체험활동//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000013-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//창의적 체험활동//영역"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000013-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//창의적 체험활동//시간"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000013-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//창의적 체험활동//특기 사항"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//창의적 체험활동",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000013-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000014",
+            "type": "paragraph",
+            "data": {
+              "text": "7. 봉사활동",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000015",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                1.6,
+                2,
+                3,
+                0.8,
+                0.8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000015-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000015-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "일자 또는 기간"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000015-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "장소 또는 주관 기관"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000015-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "활동 내용"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000015-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "시간"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000015-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "누계"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000015-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000015-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//일자 또는 기간"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000015-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//장소 또는 주관 기관"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000015-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//활동 내용"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000015-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//시간"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000015-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//시간[누계합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//봉사활동",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000015-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000016",
+            "type": "table",
+            "data": {
+              "columns": [
+                8.2,
+                1.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000016-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "시간 합계"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000016-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//봉사활동//시간[합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//봉사활동",
+                "index": 0,
+                "max": 1
+              }
+            }
+          },
+          {
+            "id": "prj000000017",
+            "type": "paragraph",
+            "data": {
+              "text": "8. 교과 평가",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000018",
+            "type": "paragraph",
+            "data": {
+              "text": "1학기",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000019",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                0.8,
+                2,
+                0.8,
+                0.8,
+                4
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000019-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년도"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000019-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000019-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교과"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000019-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "점수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000019-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "평가"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000019-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "자기평가"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000019-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000019-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000019-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//교과"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000019-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/점수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000019-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/평가"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000019-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/자기평가"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "prj000000019-f1",
+                  "by": "1학기/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000020",
+            "type": "paragraph",
+            "data": {
+              "text": "2학기",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000021",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                0.8,
+                2,
+                0.8,
+                0.8,
+                4
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000021-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년도"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000021-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000021-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교과"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000021-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "점수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000021-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "평가"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000021-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "자기평가"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000021-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000021-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000021-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//교과"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000021-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/점수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000021-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/평가"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000021-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/자기평가"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "prj000000021-f1",
+                  "by": "2학기/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000022",
+            "type": "paragraph",
+            "data": {
+              "text": "멘토평가",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000023",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                0.8,
+                2,
+                5.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000023-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년도"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000023-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000023-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교과"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000023-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "멘토평가"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000023-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000023-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000023-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//교과"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000023-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//연도별/멘토평가"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "prj000000023-f1",
+                  "by": "연도별/멘토평가",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000024",
+            "type": "paragraph",
+            "data": {
+              "text": "9. 독서활동",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000025",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                1.6,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000025-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000025-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "과목 또는 공통"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000025-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "독서활동 상황"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000025-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//독서활동//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000025-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//독서활동//과목 또는 공통"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000025-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//독서활동//독서활동 상황"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//독서활동",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000025-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000026",
+            "type": "paragraph",
+            "data": {
+              "text": "10. 행동특성 및 종합의견",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000027",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000027-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000027-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "행동특성 및 종합의견"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000027-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//행동특성 및 종합의견//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000027-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//행동특성 및 종합의견//담임 의견"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//행동특성 및 종합의견",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000027-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "prj000000028",
+            "type": "paragraph",
+            "data": {
+              "text": "11. 진로 희망",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "prj000000029",
+            "type": "table",
+            "data": {
+              "columns": [
+                0.8,
+                2,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "prj000000029-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000029-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "진로 희망"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "prj000000029-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "희망 사유"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "prj000000029-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//진로 희망//학년"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "prj000000029-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//진로 희망//진로 희망"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "prj000000029-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//진로 희망//희망 사유"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//진로 희망",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "prj000000029-s1",
+                  "by": "학년",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          }
+        ]
       }
     ]
   }
