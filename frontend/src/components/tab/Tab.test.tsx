@@ -2,7 +2,7 @@
  * 탭의 주소 해시: 옛 모양(이름이 곧 키)은 전과 같고,
  * 새 모양(키와 이름 분리)은 예전 이름의 해시를 새 키로 넘긴다.
  */
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, RouterProvider, createMemoryRouter, useLocation } from "react-router-dom";
 import Tab from "./Tab";
@@ -84,6 +84,22 @@ describe("새 모양: 키와 이름을 나눈 탭", () => {
     const router = setup("/a/s/boards/b1", boardItems, { defaultTab: "문서" });
     expect(where(router)).toBe("/a/s/boards/b1#docs");
     expect(text()).toContain("docs panel");
+  });
+
+  test("목록에 없는 탭의 주소는 빈 화면 대신 기본 탭을 보이고, 그 탭이 생기면 옮겨 간다(#2734)", () => {
+    const onTabChange = jest.fn();
+    const noChat = boardItems.filter((item) => item.key !== "chat");
+    const Late = () => {
+      const [items, setItems] = useState(noChat);
+      return <><button onClick={() => setItems(boardItems)}>load</button><Tab items={items} defaultTab="docs" onTabChange={onTabChange} /></>;
+    };
+    const router = createMemoryRouter([{ path: "*", element: <Late /> }], { initialEntries: ["/a/s/boards/b1#chat"] });
+    act(() => { root.render(<RouterProvider router={router} />); });
+    expect(text()).toContain("docs panel");
+    expect(where(router)).toBe("/a/s/boards/b1#chat");
+    act(() => { container.querySelector("button")!.click(); });
+    expect(text()).toContain("chat panel");
+    expect(onTabChange).not.toHaveBeenCalled();
   });
 
   test("보드 채팅 딥링크는 해시가 없어도 채팅 탭", () => {

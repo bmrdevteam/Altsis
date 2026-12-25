@@ -48,7 +48,7 @@ const useNotificationNavigation = () => {
         const { enrollment } = await EnrollmentAPI.REnrollment({
           params: { _id: notification.relatedEntity.id },
         });
-        navigate(`/courses/enrolled/${enrollment.syllabus}`);
+        navigate(`/courses/enrolled/${enrollment._id}`);
       } catch {
         navigate("/courses");
       }

@@ -63,6 +63,7 @@ import useSyllabusAltBoard from "./useSyllabusAltBoard";
 import ImportEvaluationFromBoardPopup from "./ImportEvaluationFromBoardPopup";
 import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
 import { courseBoardTabs } from "../courseBoardTabs";
+import { ownEnrollmentPath } from "pages/courses/ownEnrollmentPath";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
 import { BOARD_TAB } from "utils/boardTabs";
@@ -648,6 +649,9 @@ const CoursePid = (props: Props) => {
     fetchEnrollments
       .then(({ enrollments }: any) => {
         if (cancelled || pidRef.current !== requestedPid) return;
+        // 담당·관리자가 아닌 수강생은 평가 탭이 있는 수강 화면으로(#2734)
+        const ownPath = isMentor ? null : ownEnrollmentPath(enrollments ?? [], currentUser?._id, location.hash);
+        if (ownPath) return navigate(ownPath, { replace: true });
         const list = (Array.isArray(enrollments) ? enrollments : []).map(
           (enrollment: any) => {
             return { ...enrollment, isModified: false };

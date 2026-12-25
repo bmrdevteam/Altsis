@@ -136,6 +136,7 @@ const BoardChatThreadPanel = ({
 
   const parent = items[0];
   const replies = items.slice(1);
+  const replyCount = replies.filter((m) => !m.isDeleted).length; // 대화방의 「답글 n개」와 같게 센다(#2665)
   const busy = isSending || edit.isSaving;
 
   const handleSend = async () => {
@@ -274,7 +275,7 @@ const BoardChatThreadPanel = ({
         {parent ? renderMessage(parent, true) : null}
         {parent ? (
           <div className={th.divider}>
-            {replies.length ? t(replies.length === 1 ? "chat.thread.countOne" : "chat.thread.countMany", { n: replies.length }) : t("chat.thread.empty")}
+            {replyCount ? t(replyCount === 1 ? "chat.thread.countOne" : "chat.thread.countMany", { n: replyCount }) : t("chat.thread.empty")}
           </div>
         ) : null}
         {replies.map((m) => renderMessage(m, false))}
