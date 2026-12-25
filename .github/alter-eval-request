@@ -1,2 +1,2 @@
-/alter-eval set=office
-# office 24문제, #2843까지 반영 뒤 기본 강도 (2026-12-25T23:01:50Z)
+/alter-eval set=office effort=low
+# office 강도 낮춤 비교 (2026-12-25T23:15:37Z)
