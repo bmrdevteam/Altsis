@@ -11,7 +11,7 @@
  */
 
 import { BOARD_TAB } from "utils/boardTabs";
-import { useEffect, useRef, useState } from "react";
+import { Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { postWriteAlterLabel } from "./altBoard/boardAlterContext";
 import { isSelectableUser } from "components/userActivation/userActivation";
@@ -57,6 +57,8 @@ export type PostCreateProps = {
   importedTitle?: string;
   /** "split": 문서 탭 새 디자인 — 왼쪽 목록 옆 본문 칸 */
   variant?: "page" | "split";
+  /** 끼운 화면이 이 화면을 닫기 전에 부른다: 고친 것이 있으면 묻고, 나가도 되면 true */
+  confirmLeaveRef?: Ref<() => boolean>;
 };
 
 const PostCreate = ({
@@ -69,6 +71,7 @@ const PostCreate = ({
   importedMarkdown,
   importedTitle,
   variant = "page",
+  confirmLeaveRef,
 }: PostCreateProps = {}) => {
   const { t } = useTranslation("boards");
   const isSplit = variant === "split";
@@ -194,6 +197,7 @@ const PostCreate = ({
     useSpecificPermission,
     permissionRead,
   });
+  useImperativeHandle(confirmLeaveRef, () => editGuard.confirmLeave);
 
   const goDocsList = () => {
     if (onBack) {

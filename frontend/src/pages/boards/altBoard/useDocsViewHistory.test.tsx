@@ -4,31 +4,31 @@
 import { act, useState } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
-import { docsPostOf, useDocsViewHistory } from "./useDocsViewHistory";
+import { TDocsScreen, docsPostOf, useDocsViewHistory } from "./useDocsViewHistory";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Panel = { kind: "list" } | { kind: "view"; postId: string } | { kind: "compose" };
 const onBackToList = jest.fn();
+const confirmLeave = jest.fn();
 
 const Harness = () => {
-  const [panel, setPanel] = useState<Panel>({ kind: "list" });
-  const { viewPost, closeToList } = useDocsViewHistory({
-    viewingId: panel.kind === "view" ? panel.postId : null,
-    locked: panel.kind === "compose",
-    showPost: (postId) => setPanel({ kind: "view", postId }),
-    showList: () => setPanel({ kind: "list" }),
+  const [panel, setPanel] = useState<TDocsScreen>({ kind: "list" });
+  const { open, closeToList } = useDocsViewHistory({
+    screen: panel,
+    show: setPanel,
+    confirmLeave,
     onBackToList,
   });
   return (
     <div>
-      <p data-testid="panel">{panel.kind === "view" ? `view:${panel.postId}` : panel.kind}</p>
-      <button onClick={() => viewPost("a")}>open a</button>
-      <button onClick={() => viewPost("b")}>open b</button>
+      <p data-testid="panel">{panel.kind === "list" ? "list" : `${panel.kind}:${panel.postId ?? ""}`}</p>
+      <button onClick={() => open({ kind: "view", postId: "a" })}>open a</button>
+      <button onClick={() => open({ kind: "view", postId: "b" })}>open b</button>
       <button onClick={closeToList}>close</button>
-      <button onClick={() => setPanel({ kind: "compose" })}>compose</button>
+      <button onClick={() => open({ kind: "compose" })}>compose</button>
+      <button onClick={() => open({ kind: "compose", postId: "a" })}>edit a</button>
     </div>
   );
 };
@@ -67,6 +67,7 @@ const where = (router: any) =>
 
 beforeEach(() => {
   onBackToList.mockClear();
+  confirmLeave.mockReset().mockReturnValue(true);
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -128,11 +129,47 @@ describe("문서 탭의 뒤로 가기", () => {
     expect(panel()).toBe("view:a");
   });
 
-  test("글쓰기 중에는 뒤로 가기가 쓰던 화면을 닫지 않는다", async () => {
+  test("쓰다가 뒤로 가면 묻고, 남기로 하면 쓰던 화면과 기록이 그대로다(#2583)", async () => {
+    confirmLeave.mockReturnValue(false);
     const router = setup();
-    click("open a");
     click("compose");
     await back(router);
-    expect(panel()).toBe("compose");
+    await back(router);
+    expect(confirmLeave).toHaveBeenCalledTimes(2);
+    expect(panel()).toBe("compose:");
+    expect(where(router)).toBe(BOARD);
+  });
+
+  test("읽다가 고치기로 넘어가도 기록은 한 칸이라, 나가기로 하면 목록으로 온다", async () => {
+    const router = setup();
+    click("open a");
+    click("edit a");
+    expect(docsPostOf(router.state.location.state)).toBeNull();
+    await back(router);
+    expect(panel()).toBe("list");
+    expect(onBackToList).toHaveBeenCalledTimes(1);
+    await back(router);
+    expect(container.textContent).toContain("board list page");
+  });
+
+  test("고치기를 마치고 읽기로 가거나 목록으로 닫을 때는 묻지 않는다", async () => {
+    const router = setup();
+    click("edit a");
+    click("open a");
+    expect(panel()).toBe("view:a");
+    click("edit a");
+    await act(async () => {
+      click("close");
+      await Promise.resolve();
+    });
+    expect(panel()).toBe("list");
+    expect(confirmLeave).not.toHaveBeenCalled();
+    await back(router);
+    expect(container.textContent).toContain("board list page");
+  });
+
+  test("앞으로 가기로 기록에 쓰던 문서가 다시 나타나면 그 편집 화면을 연다", () => {
+    setup([{ pathname: "/a/s/boards/b1", hash: "#docs", state: { docsCompose: "a" } }]);
+    expect(panel()).toBe("compose:a");
   });
 });

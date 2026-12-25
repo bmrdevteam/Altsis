@@ -66,6 +66,7 @@ import SheetTimetableView, {
   getTimetableAxisFields,
 } from "./SheetTimetableView";
 import SheetSummaryView from "./SheetSummaryView";
+import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
 import SheetAssessmentSection from "./SheetAssessmentSection";
@@ -107,6 +108,7 @@ import {
 } from "./weekdaySchedule";
 import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
+import { firstOutOfRangeField, maxScoreOf, scoreInputId } from "./gradeScore";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
 import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
@@ -1147,6 +1149,7 @@ const AltSheetView = ({
     setGradeDraft,
     setRows,
     persistGrade: async (rowId, draft) => {
+      if (selectedForm && firstOutOfRangeField(selectedForm, draft)) throw new Error("SCORE_OUT_OF_RANGE"); // 고칠 점수가 남은 응답은 건너뛴다
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
         params: { _id: rowId },
         data: { byField: draft.byField, final: draft.final },
@@ -1165,7 +1168,15 @@ const AltSheetView = ({
     finalize?: boolean;
     unfinalize?: boolean;
   }) => {
-    if (!currentDocRow || !canManageSelected) return;
+    if (!currentDocRow || !canManageSelected || !selectedForm) return;
+    const badScore = firstOutOfRangeField(selectedForm, gradeDraft);
+    if (badScore) {
+      // 칸 아래에 알림이 이미 떠 있다. 문서를 고치는 중이라 칸이 없으면 창으로 알린다(#2612)
+      const input = document.getElementById(scoreInputId(badScore._id));
+      if (input) input.focus();
+      else alert(`${badScore.label}: ${t("grade.scoreRange", { max: maxScoreOf(badScore) })}`);
+      return;
+    }
     setIsSavingGrade(true);
     try {
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
@@ -1392,6 +1403,9 @@ const AltSheetView = ({
     }
   };
 
+  const nameOrSlot = (row: TAltSheetRow) =>
+    row._respondentName || t(isOpenSlot(selectedForm, row) ? "sheet.openSlot" : "sheet.col.respondent");
+
   // 행 삭제 확인 요청
   const requestDeleteRow = (row: TAltSheetRow) => {
     setDeleteTargetRow(row);
@@ -1403,8 +1417,8 @@ const AltSheetView = ({
     const rowId = deleteTargetRow._id;
     setIsDeletingRow(true);
     try {
-      await AltSheetRowAPI.DAltSheetRow({ params: { _id: rowId } });
-      setRows((prev) => prev.filter((r) => r._id !== rowId));
+      const { openSlot } = await AltSheetRowAPI.DAltSheetRow({ params: { _id: rowId } });
+      setRows((prev) => (openSlot ? prev.map((r) => (r._id === rowId ? openSlot : r)) : prev.filter((r) => r._id !== rowId)));
       if (editingRowId === rowId) {
         setEditingRowId(null);
         setDocEditData({});
@@ -2301,6 +2315,8 @@ const AltSheetView = ({
     return userLabel + filtered + rowExtra;
   };
 
+  const responseRows = filteredRows.filter((row) => !isOpenSlot(selectedForm, row));
+
   const submissionSummary = !needsFullRows
     ? approvalStats
       ? approvalSubmissionSummary(approvalStats)
@@ -2308,6 +2324,7 @@ const AltSheetView = ({
     : isLoading
     ? t("sheet.loading")
     : (() => {
+        const openSlots = filteredRows.length - responseRows.length; // 빈 예약 자리는 응답으로 세지 않는다(#2624)
         const uniqueUsers = new Set(
           filteredRows.map((r) => r._respondent).filter(Boolean)
         ).size;
@@ -2320,10 +2337,10 @@ const AltSheetView = ({
             ? t("sheet.summary.ofTotal", { n: totalUniqueUsers })
             : "";
         const rowExtra =
-          filteredRows.length !== uniqueUsers
-            ? t(filteredRows.length === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: filteredRows.length })
+          responseRows.length !== uniqueUsers
+            ? t(responseRows.length === 1 ? "sheet.summary.rowsOne" : "sheet.summary.rowsMany", { n: responseRows.length })
             : "";
-        return userLabel + filtered + rowExtra;
+        return userLabel + filtered + rowExtra + (openSlots ? t("sheet.summary.openSlots", { n: openSlots }) : "");
       })();
 
   return (
@@ -2781,7 +2798,7 @@ const AltSheetView = ({
       ) : !isLoading && viewMode === "summary" && selectedForm ? (
         <SheetSummaryView
           form={selectedForm}
-          rows={filteredRows}
+          rows={responseRows}
           visibleFields={visibleFields}
           canManage={canManageSelected}
           printRootRef={summaryPrintRootRef}
@@ -2841,7 +2858,7 @@ const AltSheetView = ({
                     {showRespondentCol && (
                       <>
                         <span style={{ fontWeight: 600 }}>
-                          {currentDocRow._respondentName || t("sheet.col.respondent")}
+                          {nameOrSlot(currentDocRow)}
                         </span>
                         {currentDocRow._respondentId && (
                           <span
@@ -3103,7 +3120,7 @@ const AltSheetView = ({
                     );
                   }}
                 >
-                  {row._respondentName || ""}
+                  {row._respondentName || (isOpenSlot(selectedForm, row) ? t("sheet.openSlot") : "")}
                   {row._respondentId && (
                     <span
                       style={{
@@ -3392,7 +3409,7 @@ const AltSheetView = ({
             <UserTextTrans
               t={t}
               i18nKey="sheet.delete.confirm"
-              values={{ name: deleteTargetRow._respondentName || t("sheet.col.respondent") }}
+              values={{ name: nameOrSlot(deleteTargetRow) }}
               components={{ b: <strong /> }}
             />
             <br />
@@ -3425,7 +3442,7 @@ const AltSheetView = ({
                   {showRespondentCol && (
                     <>
                       <span style={{ fontWeight: 600 }}>
-                        {row._respondentName || t("sheet.col.respondent")}
+                        {nameOrSlot(row)}
                       </span>
                       {row._respondentId && (
                         <span
