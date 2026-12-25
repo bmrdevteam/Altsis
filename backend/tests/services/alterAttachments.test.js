@@ -57,8 +57,8 @@ describe("alterAttachments", () => {
   });
 
   test("processAlterUpload rejects short PDF extract as scan", async () => {
-    const extractor = await import("../../src/utils/textExtractor.js");
-    const spy = jest.spyOn(extractor, "extractText").mockResolvedValue("짧음");
+    const extractor = await import("../../src/utils/pdfText.js");
+    const spy = jest.spyOn(extractor, "pdfText").mockResolvedValue("짧음");
     try {
       await expect(
         processAlterUpload({

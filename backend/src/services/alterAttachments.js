@@ -1,4 +1,5 @@
 import { extractText } from "../utils/textExtractor.js";
+import { pdfText } from "../utils/pdfText.js";
 import { docxText, hwpText, hwpxText, plainText, pptxText, xlsxText } from "../utils/officeText.js";
 import { truncateText, PROMPT_LIMITS } from "./aiPromptPolicy.js";
 
@@ -22,6 +23,7 @@ const READERS = {
   hwpx: hwpxText,
   hwp: hwpText,
   pptx: pptxText,
+  pdf: (buffer) => pdfText(buffer),
   csv: plainText,
   txt: plainText,
   md: plainText,
@@ -92,7 +94,7 @@ export const processAlterUpload = async ({
 
   let text = "";
   try {
-    text = READERS[extension] ? READERS[extension](buffer) : await extractText(buffer, mimeType);
+    text = READERS[extension] ? await READERS[extension](buffer) : await extractText(buffer, mimeType);
   } catch (err) {
     if (READ_ERRORS[err?.code]) throw uploadError(err.code, READ_ERRORS[err.code](name));
     const e = new Error(
