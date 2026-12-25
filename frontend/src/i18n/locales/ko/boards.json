@@ -7,7 +7,8 @@
   },
   "listTab": {
     "boards": "보드",
-    "todos": "할 일"
+    "todos": "할 일",
+    "materials": "자료"
   },
   "list": {
     "emptyFiltered": "조건에 맞는 보드가 없습니다.",
@@ -82,7 +83,8 @@
     "more": "더보기",
     "members": "보드 멤버",
     "manage": "보드 관리",
-    "leave": "나가기"
+    "leave": "나가기",
+    "materials": "자료"
   },
   "view": {
     "formLinkCopied": "양식 링크가 복사되었습니다.",

@@ -324,7 +324,9 @@
       "home": {
         "board": "This board",
         "room": "This chat"
-      }
+      },
+      "allBoards": "All boards",
+      "boardAria": "Board"
     },
     "merge": {
       "keyword": "Search",

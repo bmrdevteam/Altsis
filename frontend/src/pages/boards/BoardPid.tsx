@@ -40,6 +40,7 @@ import {
   boardTabOf,
   courseBoardTabName,
 } from "utils/boardTabs";
+import { BoardMaterialsMenuItem, useBoardMaterialsRedirect } from "./boardMaterialsLink";
 
 /** 해시가 가리키는 보드 탭. 새 키·옛 이름 둘 다 받고, 레거시 #기록은 활동으로 본다(기록 탭 제거 호환). */
 const normalizeCourseSurface = (hash: string): TBoardTab | null => {
@@ -125,10 +126,13 @@ const BoardPid = () => {
   };
   useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
 
+  // 이미 나간 보드 자료 탭 주소는 보드 메인의 자료 탭으로 보낸다.
+  const wantsMaterials = useBoardMaterialsRedirect(boardId);
+
   // 수업 연결 보드의 정식 화면은 수업 상세 — query(boardChatRoom 등)·해시 보존
   // boardChatRoom이 있어도 보드 UI를 띄우지 않고 바로 수업으로 보낸다(채팅→계획서 경합 방지).
   useEffect(() => {
-    if (!board) return;
+    if (!board || wantsMaterials) return;
     if (
       searchParams.has("form") ||
       searchParams.has("sheet") ||
@@ -161,7 +165,7 @@ const BoardPid = () => {
         { replace: true }
       );
     }
-  }, [board, searchParams, location.hash, navigate]);
+  }, [board, wantsMaterials, searchParams, location.hash, navigate]);
 
   const handleLeaveBoard = async () => {
     if (!board) return;
@@ -207,12 +211,12 @@ const BoardPid = () => {
     return courseBoardTabName(BOARD_TAB.activities);
   })();
   const courseRedirectPath =
-    board && !shouldStayOnBoard
+    board && !shouldStayOnBoard && !wantsMaterials
       ? getBoardCourseSurfacePath(board, courseRedirectSurface)
       : null;
 
   // 수업으로 보내는 동안 보드 UI 플래시 방지
-  if (isLoading || !board || courseRedirectPath) return null;
+  if (isLoading || !board || courseRedirectPath || wantsMaterials) return null;
 
   const boardColor = resolveBoardCoverColor(
     board.coverColor,
@@ -299,6 +303,7 @@ const BoardPid = () => {
                     <Svg type="users" width="16px" height="16px" />
                     {t("detail.members")}
                   </button>
+                  <BoardMaterialsMenuItem boardId={board._id} onPick={() => setHeaderMenuOpen(false)} />
                   {canManageBoard(board) && (
                     <button
                       type="button"

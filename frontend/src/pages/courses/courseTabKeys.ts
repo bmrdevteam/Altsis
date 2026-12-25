@@ -26,7 +26,7 @@ export const COURSE_LIST_TAB_LEGACY_NAME: Record<TCourseListTab, string> = {
   mentoring: "담당 수업",
 };
 
-/** 수업 하나를 연 화면(수강·담당)의 탭. 연결 보드의 탭(활동·문서·채팅·자료)은 boardTabs.ts의 키를 쓴다. */
+/** 수업 하나를 연 화면(수강·담당)의 탭. 연결 보드의 탭(활동·문서·채팅)은 boardTabs.ts의 키를 쓴다. */
 export const COURSE_TAB = {
   syllabus: "syllabus",
   users: "users",

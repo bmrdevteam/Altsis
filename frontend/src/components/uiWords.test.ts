@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { activeStatusColumn, describeActivationResult } from "./userActivation/userActivation";
-import { homeLabel, kindLabel } from "./material/materialView";
+import { kindLabel, roomLabel } from "./material/materialView";
 import { FORM_PERMISSION_ROLES } from "./formPermission/RoleToggles";
 
 afterEach(async () => {
@@ -30,7 +30,7 @@ describe("공용 부품 문구 (한국어는 전과 같은 글자)", () => {
     expect((["all", "file", "image", "pdf", "doc", "sheet", "slide", "other"] as const).map(kindLabel)).toEqual([
       "전체", "파일", "이미지", "PDF", "문서", "표", "발표", "기타",
     ]);
-    expect([homeLabel("board"), homeLabel("room")]).toEqual(["이 보드", "이 채팅방"]);
+    expect(roomLabel()).toBe("이 채팅방");
     expect(FORM_PERMISSION_ROLES.map((role) => i18n.t(`common:ui.role.${role}`))).toEqual(["교사", "학생", "학부모"]);
     expect(i18n.t("common:ui.table.searchOf", { name: "이름" })).toBe("이름 검색");
     expect(i18n.t("common:ui.material.goTo", { where: "과학 › 문서" })).toBe("과학 › 문서(으)로 이동");

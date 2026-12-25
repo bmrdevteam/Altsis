@@ -1,6 +1,7 @@
 /**
  * 자료 목록(#2386): 보드와 채팅에서 나에게 온 파일.
- * 보드 「자료」 탭과 채팅 「내 파일」이 함께 쓰고, 범위(여기 / 전체)만 바꾼다.
+ * 보드 메인의 「자료」 탭과 채팅 「내 파일」이 함께 쓴다. 자료 탭은 내 보드와 내 채팅 전체에서 읽고 보드로 좁히며,
+ * 「내 파일」은 그 채팅방에서 읽고 전체로 넓힌다.
  * 모양은 보드의 활동·문서 탭과 같은 틀(패널 머리줄, 접히는 필터, 카드 줄)을 쓴다.
  */
 import i18n from "i18n";
@@ -23,7 +24,9 @@ import MaterialFilterBar from "./MaterialFilterBar";
 import MaterialRow from "./MaterialRow";
 import {
   KIND_OPTIONS,
-  homeLabel,
+  roomLabel,
+  showsBoardName,
+  TMaterialBoardOption,
   TMaterialHome,
   appendMaterials,
   countLabel,
@@ -38,21 +41,34 @@ type Props = {
   home: TMaterialHome;
   /** 출처 화면으로 옮겨 갈 때(팝업 닫기 등) */
   onLeave?: () => void;
+  /** 보드로 좁힐 때 고를 보드(보드 메인) */
+  boards?: TMaterialBoardOption[];
   /** 고른 조건을 주소에 담아, 다른 화면에 갔다가 뒤로 돌아와도 같은 목록이 열리게 한다 */
   remember?: boolean;
 };
 
 const COPIED_NOTICE_MS = 1500;
 
-const MaterialList = ({ home, onLeave, remember }: Props) => {
+const MaterialList = ({ home, onLeave, boards, remember }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
     useMaterialAPI();
   const { currentSchool, currentSeason } = useAuth();
   const navigate = useAppNavigate();
   const prefix = useAppPrefix();
 
-  const { wide, setWide, kind, setKind, search, setSearch, q } =
-    useMaterialFilter(Boolean(remember));
+  const {
+    wide,
+    setWide,
+    board,
+    setBoard,
+    kind,
+    setKind,
+    search,
+    setSearch,
+    q,
+  } = useMaterialFilter(Boolean(remember));
+  /** 보드 메인: 머리줄 없이 검색·보드·종류를 늘 펼쳐 둔다. */
+  const isMain = home.scope === "all";
   const [items, setItems] = useState<TMaterial[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,7 +80,7 @@ const MaterialList = ({ home, onLeave, remember }: Props) => {
   // 늦게 온 앞선 요청의 답이 지금 조건의 목록을 덮지 않게 한다.
   const requestRef = useRef(0);
 
-  const homeKey = home.scope === "board" ? home.boardId : home.roomId;
+  const homeKey = home.scope === "room" ? home.roomId : "";
   const schoolId = currentSchool?._id;
   const seasonId = currentSeason?._id;
 
@@ -77,6 +93,7 @@ const MaterialList = ({ home, onLeave, remember }: Props) => {
           query: materialQuery({
             home,
             wide,
+            board,
             kind,
             q,
             schoolId,
@@ -97,7 +114,7 @@ const MaterialList = ({ home, onLeave, remember }: Props) => {
     },
     // home은 부모가 매번 새 객체로 줄 수 있어 homeKey로 본다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [home.scope, homeKey, wide, kind, q, schoolId, seasonId],
+    [home.scope, homeKey, wide, board, kind, q, schoolId, seasonId],
   );
 
   useEffect(() => {
@@ -150,55 +167,74 @@ const MaterialList = ({ home, onLeave, remember }: Props) => {
   };
 
   const canOpenSource = (item: TMaterial) => Boolean(sourcePath(item));
+  const withBoardName = showsBoardName(home, { wide, board });
+  // 주소로 좁혀 들어온 보드가 고를 목록에 없어도(다른 학기의 보드 등) 무엇으로 좁혔는지는 보이게 한다.
+  const boardOptions =
+    board && !(boards || []).some((option) => option.id === board)
+      ? [
+          ...(boards || []),
+          {
+            id: board,
+            name:
+              items[0]?.source.boardName ||
+              i18n.t("common:ui.material.home.board"),
+          },
+        ]
+      : boards || [];
 
   return (
     <div className={boardStyle.formList}>
       <section
-        className={boardStyle.formSectionPanel}
+        className={isMain ? style.main : boardStyle.formSectionPanel}
         aria-label={i18n.t("common:ui.material.title")}
       >
-        <div className={boardStyle.formSectionHeaderStatic}>
-          <div className={boardStyle.formSectionHeaderMain}>
-            <h3 className={boardStyle.formSectionTitle}>
-              {i18n.t("common:ui.material.title")}
-            </h3>
-            <span className={boardStyle.formSectionCount}>
-              {countLabel(items.length, Boolean(nextBefore))}
-            </span>
+        {!isMain && (
+          <div className={boardStyle.formSectionHeaderStatic}>
+            <div className={boardStyle.formSectionHeaderMain}>
+              <h3 className={boardStyle.formSectionTitle}>
+                {i18n.t("common:ui.material.title")}
+              </h3>
+              <span className={boardStyle.formSectionCount}>
+                {countLabel(items.length, Boolean(nextBefore))}
+              </span>
+            </div>
+            <div
+              className={style.scope}
+              role="group"
+              aria-label={i18n.t("common:ui.material.scopeAria")}
+            >
+              {[false, true].map((all) => (
+                <button
+                  key={String(all)}
+                  type="button"
+                  className={`${style.scopeOption} ${
+                    wide === all ? style.scopeOptionOn : ""
+                  }`}
+                  aria-pressed={wide === all}
+                  onClick={() => setWide(all)}
+                >
+                  {all ? i18n.t("common:ui.material.all") : roomLabel()}
+                </button>
+              ))}
+            </div>
+            <div className={boardStyle.formListToolbar}>
+              <FilterCollapseToggle
+                open={filterOpen}
+                onToggle={toggleFilter}
+                className={boardStyle.formCardIconBtn}
+                activeClassName={boardStyle.formCardIconBtnActive}
+                iconSize="20px"
+              />
+            </div>
           </div>
-          <div
-            className={style.scope}
-            role="group"
-            aria-label={i18n.t("common:ui.material.scopeAria")}
-          >
-            {[false, true].map((all) => (
-              <button
-                key={String(all)}
-                type="button"
-                className={`${style.scopeOption} ${
-                  wide === all ? style.scopeOptionOn : ""
-                }`}
-                aria-pressed={wide === all}
-                onClick={() => setWide(all)}
-              >
-                {all ? i18n.t("common:ui.material.all") : homeLabel(home.scope)}
-              </button>
-            ))}
-          </div>
-          <div className={boardStyle.formListToolbar}>
-            <FilterCollapseToggle
-              open={filterOpen}
-              onToggle={toggleFilter}
-              className={boardStyle.formCardIconBtn}
-              activeClassName={boardStyle.formCardIconBtnActive}
-              iconSize="20px"
-            />
-          </div>
-        </div>
+        )}
 
-        <div className={boardStyle.formSectionBody}>
+        <div className={isMain ? undefined : boardStyle.formSectionBody}>
           <MaterialFilterBar
-            open={filterOpen}
+            open={isMain || filterOpen}
+            boards={isMain ? boardOptions : undefined}
+            board={board}
+            onBoardChange={setBoard}
             keyword={search}
             onKeywordChange={setSearch}
             kinds={KIND_OPTIONS}
@@ -217,7 +253,7 @@ const MaterialList = ({ home, onLeave, remember }: Props) => {
                 <MaterialRow
                   key={item.id}
                   item={item}
-                  wide={wide}
+                  wide={withBoardName}
                   copied={copiedId === item.id}
                   onOpen={() => setPreview(item)}
                   onOpenSource={

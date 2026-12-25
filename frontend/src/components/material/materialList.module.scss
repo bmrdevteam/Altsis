@@ -38,6 +38,32 @@
   box-shadow: 0 0 0 1px var(--border-default-color);
 }
 
+// 보드 메인의 자료 탭: 패널 테두리·머리줄 없이 탭 바로 아래에 놓인다.
+.main {
+  padding-top: 16px;
+}
+
+// 검색 칸 옆의 보드 고르기
+.boardSelect {
+  flex-shrink: 0;
+  max-width: 40%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
 .rowTitle {
   overflow: hidden;
   text-overflow: ellipsis;
