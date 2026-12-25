@@ -20,7 +20,7 @@ import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./
 import { turnLanguage } from "./turnLanguage.js";
 import { UNATTENDED } from "./modeTools.js";
 import { loadExternalToolCatalog } from "../tools/lib/externalToolCatalog.js";
-import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
+import { MAX_CHAT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { llm } from "../../services/alterLlm.js";
 import { MAX_AGENT_TOOL_STEPS, MAX_FORMAT_RETRIES, runAgentLoop } from "../../services/alterAgentProtocol.js";
 import { STUDENT_GUIDELINE } from "../core/studentMode.js";
@@ -58,9 +58,9 @@ export const userLabelFor = (user, student = false) => {
   return `${name} ${student ? "학생" : "선생님"} (문서나 메시지에서 사용자가 '나'·'저'라고 한 사람은 이 이름으로 씁니다)`;
 };
 /** 도구 단계 한도. 숫자가 아니면 기본값, 어떤 호출도 스킬 상한(MAX_SKILL_TOOL_STEPS)을 넘지 않는다. */
-const stepLimit = (value) => {
+const stepLimit = (value, mode) => {
   const n = Number(value);
-  if (value == null || !Number.isFinite(n)) return MAX_AGENT_TOOL_STEPS;
+  if (value == null || !Number.isFinite(n)) return mode === "chat" ? MAX_CHAT_TOOL_STEPS : MAX_AGENT_TOOL_STEPS;
   return Math.max(0, Math.min(Math.floor(n), MAX_SKILL_TOOL_STEPS));
 };
 
@@ -276,8 +276,8 @@ export const runAlterAgent = async ({
       taskRequest: route.request,
       // 남이 쓴 글을 읽은 턴에서 낱말 목록이 놓친 쓰기를 사용자 말만으로 다시 판단한다(agent/askedWrite.js, #2727).
       askedWrite: ctx.deps?.askedWrite || askedWriteFor({ mode: resolvedMode, provider, input, request: route.request, pageContext: ctx.pageContext, plain: (req) => llm.plain(req), count: (usage) => { modelCalls += 1; cost.add(usage); } }),
-      // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다).
-      pastedTable,
+      // 이번 턴에 붙여 넣거나 첨부한 학생 표(save_course_evaluations fromTable이 읽는다)와 첨부 파일의 글 전체(run_code FILES).
+      pastedTable, files: input.files || [],
       // 앞 대화에 이미 만든 초안이 있는가. 묻기만 한 말에 그 초안을 다시 쓰지 않게 문서 도구가 본다.
       priorDraft: hasPriorDraft(input.history),
       // 가장 최근에 만든 문서(제목·본문). 고치기 요청에서 문서 도구가 바뀐 곳을 견준다.
@@ -300,7 +300,7 @@ export const runAlterAgent = async ({
     procedure: input.procedure || "",
     generate: probe.wrap(generate),
     onEvent: probe.listen(onEvent),
-    maxToolSteps: stepLimit(limits.maxToolSteps),
+    maxToolSteps: stepLimit(limits.maxToolSteps, resolvedMode),
     maxFormatRetries: limits.maxFormatRetries ?? MAX_FORMAT_RETRIES,
   }).then(probe.loopDone), { needsModel: true });
 

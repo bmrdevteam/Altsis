@@ -223,7 +223,7 @@ export const allDetail = (doc) =>
       tools: (t.tools || []).map((x) => x.name),
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
-      ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 4000) } } : {}),
+      ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 12000) } } : {}),
       ...(t.error ? { error: t.error } : {}),
       ms: t.ms,
       alt: altOf(t.tokens),

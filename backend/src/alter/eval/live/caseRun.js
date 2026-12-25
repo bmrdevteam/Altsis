@@ -8,7 +8,7 @@
  * 여러 턴 문제(turns)는 앞 턴의 실제 답을 다음 턴 기록(history)으로 넘긴다. 초안이 있으면 화면처럼 머리 줄과 본문을
  * 붙인다(historyLine.js). 오류가 난 턴에서 멈춘다.
  */
-import { checkCase, judgePacket } from "./qualityScore.js";
+import { checkCase, draftTextOf, judgePacket } from "./qualityScore.js";
 import { assistantHistory } from "./historyLine.js";
 import { webAppFromDraft } from "../../core/webApp.js";
 import { planStepTools } from "../../agent/agentPlan.js";
@@ -43,7 +43,7 @@ export const turnRecord = (message, last) => {
       : undefined,
     ask: done?.ask?.question,
     draft: done?.draft
-      ? { kind: done.draft.kind, docType: done.draft.docType || "", version: Number(done.draft.version) || 1, title: done.draft.title, content: String(done.draft.content || "").slice(0, 4000) }
+      ? { kind: done.draft.kind, docType: done.draft.docType || "", version: Number(done.draft.version) || 1, title: done.draft.title, content: (done.draft.content ? String(done.draft.content) : draftTextOf(done.draft)).slice(0, 12000) }
       : undefined,
     model: done?.model || undefined,
     tokens: Number(done?.tokenUsage?.total || done?.tokenUsage?.totalTokens || 0) || 0,

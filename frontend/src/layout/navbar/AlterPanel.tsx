@@ -1,3 +1,4 @@
+import { ALTER_FILE_ACCEPT, isAcceptedAlterFile } from "utils/alterFiles";
 import i18n from "i18n";
 import {
   ClipboardEvent,
@@ -2768,27 +2769,6 @@ const AlterPanel = ({ onClose }: Props) => {
     return "file";
   };
 
-  const isAcceptedAlterFile = (file: File) => {
-    const lower = file.name.toLowerCase();
-    const mime = String(file.type || "").toLowerCase();
-    if (
-      ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(mime) ||
-      /\.(png|jpe?g|webp)$/i.test(lower)
-    ) {
-      return true;
-    }
-    return (
-      /\.(txt|md|markdown|csv|pdf|docx)$/i.test(lower) ||
-      [
-        "text/plain",
-        "text/markdown",
-        "text/csv",
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      ].includes(mime)
-    );
-  };
-
   const collectClipboardFiles = (dt: DataTransfer | null): File[] => {
     if (!dt) return [];
     const byKey = new Map<string, File>();
@@ -4056,7 +4036,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".txt,.md,.csv,.pdf,.docx,text/plain,text/markdown,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept={ALTER_FILE_ACCEPT}
         multiple
         hidden
         onChange={(e) => void handleAttachFiles(e.target.files)}

@@ -21,6 +21,7 @@ import findSettings from "./defs/findSettings.tool.js";
 import changeSetting from "./defs/changeSetting.tool.js";
 import getCurrentScreen from "./defs/getCurrentScreen.tool.js";
 import countScreenRows from "./defs/countScreenRows.tool.js";
+import runCode from "./defs/runCode.tool.js";
 import getPendingApprovals from "./defs/getPendingApprovals.tool.js";
 import getFormSubmissionStatus from "./defs/getFormSubmissionStatus.tool.js";
 import readActivity from "./defs/readActivity.tool.js";
@@ -116,6 +117,7 @@ const TOOLS = [
   manageRecordForm,
   getCurrentScreen,
   countScreenRows,
+  runCode,
   getPendingApprovals,
   findMyForm,
   manageForm,

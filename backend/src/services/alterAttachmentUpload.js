@@ -28,7 +28,7 @@ export const receiveAlterAttachment = (req, res, seasonId) => {
           return sendBadRequest(
             res,
             ALTER_ERROR_CODES.INVALID_INPUT,
-            "지원하지 않는 파일입니다. txt/md/csv/pdf/docx/png/jpg/webp만 첨부할 수 있습니다."
+            "지원하지 않는 파일입니다. 엑셀·한글·워드·파워포인트·PDF·글(txt/md/csv)·사진(png/jpg/webp)만 첨부할 수 있습니다."
           );
         }
         logger.error(err.message);

@@ -600,6 +600,7 @@
       "save_syllabus_info": "Save syllabus",
       "get_current_screen": "Current screen",
       "count_screen_rows": "Count screen rows",
+      "run_code": "Calculate",
       "get_form_submission_status": "Submission status",
       "read_activity": "Read activity",
       "get_google_calendar": "My Google Calendar",

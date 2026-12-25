@@ -9,7 +9,7 @@ import { AlterError } from "../alter/core/errors.js";
 import { AI_TASK_FORM_TYPES, isAiTaskKind } from "../alter/aiTask/contract.js";
 
 /** 한 턴에 보낼 수 있는 질문 길이. 화면의 글자 수 표시와 같은 값이다. */
-export const MAX_ALTER_MESSAGE_CHARS = 8000;
+export const MAX_ALTER_MESSAGE_CHARS = 20000;
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 

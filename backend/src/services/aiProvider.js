@@ -14,8 +14,11 @@
 
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withAnthropicCache } from "./anthropicCache.js";
+import { anthropicBetaHeaders, anthropicBodyWithoutThinking, anthropicThinks, packThinking, thinkingOf, withAnthropicThinking } from "./anthropicThinking.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
-import { openaiResponsesGenerate, openaiResponsesWanted } from "./openaiResponses.js";
+import { openaiResponsesGenerate } from "./openaiResponses.js";
+import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
+export { openaiContentText, openaiToolCallsFromMessage };
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -321,35 +324,6 @@ export const openaiReasoningCompletionCap = (maxTokens) => {
   return Math.max(maxTokens, OPENAI_REASONING_TOKEN_FLOOR);
 };
 
-/**
- * message.content / delta.content 가 문자열 또는 part 배열일 수 있다.
- * @param {unknown} content
- * @returns {string}
- */
-export const openaiContentText = (content) => {
-  if (content == null) return "";
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .map((part) => {
-      if (typeof part === "string") return part;
-      if (part?.text != null) return String(part.text);
-      return "";
-    })
-    .join("");
-};
-
-/** JSON object arguments from a provider tool call. Invalid JSON becomes {}. */
-export const parseToolArguments = (raw) => {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
-  if (typeof raw !== "string") return {};
-  try {
-    const value = JSON.parse(raw);
-    if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch (_) {}
-  return {};
-};
-
 /** OpenAI and Anthropic accept native tools. Gemini stays on the text protocol. */
 export const providerSupportsNativeTools = (provider) => {
   const resolved = resolveProvider(provider);
@@ -408,15 +382,6 @@ const toOpenAIMessage = (message) => {
     content: toOpenAIContent(message.content),
   };
 };
-
-export const openaiToolCallsFromMessage = (message) =>
-  (Array.isArray(message?.tool_calls) ? message.tool_calls : [])
-    .map((call) => ({
-      id: String(call?.id || ""),
-      name: String(call?.function?.name || "").trim(),
-      arguments: parseToolArguments(call?.function?.arguments),
-    }))
-    .filter((call) => call.name);
 
 /**
  * GPT-5 / o-series용 Chat Completions 본문.
@@ -556,15 +521,17 @@ const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
   }
 };
 
-// 측정이 강도를 덮어쓴 도구 호출은 Responses API로(services/openaiResponses.js: Chat Completions는 도구+강도를 거부).
+// 추론 모델의 도구 호출은 Responses API로(services/openaiResponses.js: Chat Completions는 도구+강도를 거부).
 const openaiGenerate = async (args) => {
-  if (openaiResponsesWanted(args.tools)) return openaiResponsesGenerate(args, openaiPostJson, openaiReasoningCompletionCap);
+  const reasoned = await openaiResponsesGenerate(args, openaiPostJson, openaiReasoningCompletionCap);
+  if (reasoned) return reasoned;
   const data = await (await openaiPostCompletions(args.apiKey, openaiBuildBody(args))).json();
   const message = data.choices?.[0]?.message;
   return {
     text: openaiContentText(message?.content),
     toolCalls: openaiToolCallsFromMessage(message),
     tokenUsage: openaiUsage(data.usage),
+    ...(data.choices?.[0]?.finish_reason === "length" ? { finish: "length" } : {}), // 끊긴 답(agent/finalChecks.js)
   };
 };
 
@@ -659,7 +626,7 @@ const mergeAnthropicContent = (a, b) => {
   return [...anthropicBlocks(a), ...anthropicBlocks(b)];
 };
 
-const prepareAnthropicMessage = (message) => {
+const prepareAnthropicMessage = (message, model) => {
   if (message?.role === "tool") {
     return {
       role: "user",
@@ -673,7 +640,7 @@ const prepareAnthropicMessage = (message) => {
     };
   }
   if (message?.role === "assistant" && Array.isArray(message.toolCalls) && message.toolCalls.length) {
-    const blocks = [];
+    const blocks = thinkingOf(model, message.toolCalls); // 앞 걸음의 생각(anthropicThinking.js)
     const text = typeof message.content === "string" ? message.content.trim() : "";
     if (text) blocks.push({ type: "text", text });
     for (const call of message.toolCalls) {
@@ -693,10 +660,10 @@ const prepareAnthropicMessage = (message) => {
 /**
  * Anthropic은 user/assistant 역할이 교대로 나와야 하므로 연속된 같은 역할 메시지를 병합
  */
-const anthropicMergeMessages = (messages) => {
+const anthropicMergeMessages = (messages, model) => {
   const merged = [];
   for (const raw of messages || []) {
-    const message = prepareAnthropicMessage(raw);
+    const message = prepareAnthropicMessage(raw, model);
     const last = merged[merged.length - 1];
     if (last && last.role === message.role) {
       last.content = mergeAnthropicContent(last.content, message.content);
@@ -780,7 +747,7 @@ const anthropicPostMessages = async (apiKey, body, timeoutMs) => {
       "https://api.anthropic.com/v1/messages",
       {
         method: "POST",
-        headers: anthropicHeaders(apiKey),
+        headers: { ...anthropicHeaders(apiKey), ...anthropicBetaHeaders(payload) },
         body: JSON.stringify(payload),
       },
       timeoutMs
@@ -791,6 +758,8 @@ const anthropicPostMessages = async (apiKey, body, timeoutMs) => {
   try {
     return await send(body);
   } catch (err) {
+    const unthought = anthropicBodyWithoutThinking(body, err);
+    if (unthought) return send(unthought);
     const retried = anthropicBodyWithoutSampling(body, err);
     if (!retried) throw err;
     rememberAnthropicNoSampling(body.model);
@@ -809,7 +778,8 @@ const buildAnthropicBody = ({
   toolChoice,
 }) => ({
   model,
-  max_tokens: typeof maxTokens === "number" ? maxTokens : DEFAULT_MAX_TOKENS,
+  // 생각도 이 한도에서 나가므로 생각하는 모델에는 OpenAI 추론 모델과 같은 하한을 둔다.
+  max_tokens: typeof maxTokens !== "number" ? DEFAULT_MAX_TOKENS : anthropicThinks(model) ? openaiReasoningCompletionCap(maxTokens) : maxTokens,
   ...(typeof temperature === "number" && anthropicAcceptsSampling(model)
     ? { temperature }
     : {}),
@@ -820,9 +790,9 @@ const buildAnthropicBody = ({
         tool_choice: toolChoice === "none" ? { type: "none" } : { type: "auto" },
       }
     : {}),
-  messages: anthropicMergeMessages(messages),
+  messages: anthropicMergeMessages(messages, model),
 });
-export const anthropicBuildBody = (args) => withAnthropicCache(buildAnthropicBody(args));
+export const anthropicBuildBody = (args) => withAnthropicCache(withAnthropicThinking(buildAnthropicBody(args)));
 
 const anthropicGenerate = async ({
   apiKey,
@@ -844,10 +814,12 @@ const anthropicGenerate = async ({
     .filter((block) => block.type === "text")
     .map((block) => block.text)
     .join("");
+  const thought = packThinking(model, data.content);
   return {
     text,
-    toolCalls: anthropicToolCallsFromContent(data.content),
+    toolCalls: anthropicToolCallsFromContent(data.content).map((call, i) => (i === 0 && thought ? { ...call, signature: thought } : call)),
     tokenUsage: anthropicUsage(data.usage),
+    ...(data.stop_reason === "max_tokens" ? { finish: "length" } : {}),
   };
 };
 

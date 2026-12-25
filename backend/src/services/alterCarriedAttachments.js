@@ -36,7 +36,7 @@ export const recentTextAttachmentKeys = async ({ academyId, userId, conversation
 };
 
 /** 이 학원 Alter 첨부 경로의 글 파일만 S3에서 다시 읽는다. 읽지 못한 파일은 뺀다. */
-export const readTextAttachments = async (attachments, academyId, { getObject } = {}) => {
+export const readTextAttachments = async (attachments, academyId, { getObject, maxChars } = {}) => {
   const prefix = `${academyId}/alter/`;
   const out = [];
   let read = getObject;
@@ -50,7 +50,7 @@ export const readTextAttachments = async (attachments, academyId, { getObject } 
       }
       const obj = await read(key);
       const buffer = Buffer.isBuffer(obj?.Body) ? obj.Body : Buffer.from(obj?.Body || "");
-      const file = await processAlterUpload({ buffer, mimeType: one.mimeType, originalName: one.name, fileKey: key });
+      const file = await processAlterUpload({ buffer, mimeType: one.mimeType, originalName: one.name, fileKey: key, maxChars });
       if (file?.kind === "text" && file.text) out.push({ kind: "text", name: file.name, text: file.text, carried: true });
     } catch (err) {
       logger.warn(`alter carried attachment skipped: ${String(err?.message || err).slice(0, 120)}`);

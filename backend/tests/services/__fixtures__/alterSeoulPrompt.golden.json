@@ -22,6 +22,7 @@
     "manage_goal_display": "59c596c23420",
     "manage_registrations": "5dca5f824a78",
     "get_current_screen": "a2e6638bd739",
+    "run_code": "58e76f73182d",
     "get_pending_approvals": "e2f92ac8ee2e",
     "find_my_form": "7ac6dee567b9",
     "manage_form": "50ba0fec8698",
@@ -64,13 +65,13 @@
     "delete_my_calendar_event": "e65b8dede652",
     "remember": "b2ab19a4c477"
   },
-  "native:anthropic": "5fe0bb8898a6de3fd1028a3402cb9a35511355262d81128867de8890b1666231",
-  "native:openai": "a5cded0dc71b9a98f5eb90d59b9057734656b67f82023926078dca9ec4dfd148",
-  "fenceText": "20b84a194a75140751dfe7c9377831758c3fdd736539d74088c5af313527d854",
-  "fence:2026-12-24T14:59:59Z": "6b6e9d6d5667774649b3c672e980db17951daed411ad79e36e3483ac003dc49b",
-  "fence:2026-12-24T15:00:00Z": "6a8ee587afd1f2aa4c16590c1bc633ade89203d0adec0d314e79e9f34929b012",
-  "fence:2026-03-01T02:00:00Z": "d7a44b22ac7d59ac0f662a90c4507be222dee799d608abd2066d1de8d76835d3",
-  "native:2026-12-24T14:59:59Z": "1fbe24f716e31081a284c46a01929ab8f3abecc2985b64f3bfb887fc5c14999d",
-  "native:2026-12-24T15:00:00Z": "3e84332b756b9e9bda1ed91b995417fc16423d23c1f31403897c11045b665d71",
-  "native:2026-03-01T02:00:00Z": "bf4a27a991ecb79e84c529c46a5d60ab0ea9faec89c816f8b36ec17d21fa5af8"
+  "native:anthropic": "4dab5b6f0f5af4f0ce666fd526439032c7061bffbae45b29b455dd097b6f203d",
+  "native:openai": "5f6c1d2f6f15ac128816973f20345155cfc03d44da007ba5dc103047a3a0928b",
+  "fenceText": "e94639ca84d6fe3d94a5ae387c9d4488a9b8a7922b00cbf877fc74c75b287db4",
+  "fence:2026-12-24T14:59:59Z": "3c71daec4448166fdfbc8ada8851cf0b28d5fdf21c7c6581dec1c3653d4dbe0f",
+  "fence:2026-12-24T15:00:00Z": "1954b6f5e06a47d7c291a574d087c5fab6c8167dd310bd9b727ef8eea99cb01a",
+  "fence:2026-03-01T02:00:00Z": "c8bf00821907a21ca33852065abbc4020738fdf1cda8a6b64d4a6581f1e7cb38",
+  "native:2026-12-24T14:59:59Z": "ab9446cbbd5c3120054d6f1229f586607fbbd5d101fd90840e89829f7f9e0657",
+  "native:2026-12-24T15:00:00Z": "f979d615e30181ea8656e871b184eed606bdfaf8ff008f20689dda551223122c",
+  "native:2026-03-01T02:00:00Z": "930c26bb712bd38b5ccf67fa54b3defb37a1b2b5d9c2e86deea526fcaeff3784"
 }

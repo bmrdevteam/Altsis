@@ -2,27 +2,61 @@ import { withAiRunOverride } from "../../src/services/aiRunOverride.js";
 import {
   OPENAI_RESPONSES_URL,
   openaiResponsesBody,
+  openaiResponsesEffort,
   openaiResponsesGenerate,
-  openaiResponsesWanted,
+  resetOpenaiResponsesRefusals,
   responsesResult,
 } from "../../src/services/openaiResponses.js";
 import { generateText } from "../../src/services/aiProvider.js";
 
 const TOOL = { name: "get_my_courses", description: "d", parameters: { type: "object", properties: {} } };
 
-describe("Responses API 길(측정이 강도를 덮어쓴 도구 호출)", () => {
-  test("덮어쓴 강도가 none 밖이고 도구가 있을 때만 탄다", async () => {
-    expect(openaiResponsesWanted([TOOL])).toBe(false);
-    await withAiRunOverride({ effort: "high" }, async () => {
-      expect(openaiResponsesWanted([TOOL])).toBe(true);
-      expect(openaiResponsesWanted([])).toBe(false);
-    });
-    await withAiRunOverride({ effort: "none" }, async () => {
-      expect(openaiResponsesWanted([TOOL])).toBe(false);
-    });
-    await withAiRunOverride({ model: "gpt-6-luna" }, async () => {
-      expect(openaiResponsesWanted([TOOL])).toBe(false);
-    });
+describe("Responses API 길(추론 모델의 도구 호출)", () => {
+  afterEach(() => {
+    delete process.env.ALTER_OPENAI_TOOL_EFFORT;
+    resetOpenaiResponsesRefusals();
+  });
+
+  test("도구가 있는 추론 모델은 low, 환경값과 측정 강도가 차례로 앞선다", async () => {
+    expect(openaiResponsesEffort("gpt-6-luna", [TOOL])).toBe("low");
+    expect(openaiResponsesEffort("gpt-5.6-luna", [TOOL])).toBe("low");
+    expect(openaiResponsesEffort("gpt-6-luna", [])).toBe("");
+    expect(openaiResponsesEffort("gpt-5-mini", [TOOL])).toBe(""); // Chat Completions가 도구와 low를 함께 받는다
+    expect(openaiResponsesEffort("gpt-4o", [TOOL])).toBe("");
+    process.env.ALTER_OPENAI_TOOL_EFFORT = "none";
+    expect(openaiResponsesEffort("gpt-6-luna", [TOOL])).toBe("");
+    await withAiRunOverride({ effort: "high" }, async () => expect(openaiResponsesEffort("gpt-6-luna", [TOOL])).toBe("high"));
+    delete process.env.ALTER_OPENAI_TOOL_EFFORT;
+    await withAiRunOverride({ effort: "none" }, async () => expect(openaiResponsesEffort("gpt-6-luna", [TOOL])).toBe(""));
+  });
+
+  test("한 걸음의 추론을 같은 모델의 다음 걸음에만 돌려준다", () => {
+    const thought = { type: "reasoning", id: "rs_1", summary: [], encrypted_content: "LOCKED" };
+    const { toolCalls } = responsesResult({ output: [thought, { type: "function_call", call_id: "c1", name: "get_my_courses", arguments: "{}" }] }, "gpt-6-luna");
+    const messages = [{ role: "assistant", content: "", toolCalls }, { role: "tool", toolCallId: "c1", content: "[]" }];
+    const inputOf = (model) => openaiResponsesBody({ model, effort: "low", tools: [TOOL], messages }).input;
+    expect(inputOf("gpt-6-luna")[0]).toEqual(thought);
+    expect(inputOf("gpt-6-luna")[1].type).toBe("function_call");
+    expect(inputOf("gpt-5.6-luna").map((item) => item.type)).toEqual(["function_call", "function_call_output"]);
+  });
+
+  test("출력 한도에서 끊긴 응답을 알린다", () => {
+    expect(responsesResult({ status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output: [] }).finish).toBe("length");
+  });
+
+  test("거절하면 한 번만 겪고 Chat Completions로 간다. 서버 오류와 측정 강도의 거절은 드러낸다", async () => {
+    let calls = 0;
+    const fail = (status) => async () => {
+      calls += 1;
+      throw Object.assign(new Error("x"), { status });
+    };
+    const args = { apiKey: "k", model: "gpt-6-luna", messages: [], tools: [TOOL] };
+    await expect(openaiResponsesGenerate(args, fail(503), (n) => n)).rejects.toThrow();
+    await expect(withAiRunOverride({ effort: "low" }, () => openaiResponsesGenerate(args, fail(400), (n) => n))).rejects.toThrow();
+    expect(await openaiResponsesGenerate(args, fail(400), (n) => n)).toBeNull();
+    calls = 0;
+    expect(await openaiResponsesGenerate(args, fail(400), (n) => n)).toBeNull();
+    expect(calls).toBe(0);
   });
 
   test("대화와 도구 결과를 Responses 입력 항목으로 옮긴다", () => {
