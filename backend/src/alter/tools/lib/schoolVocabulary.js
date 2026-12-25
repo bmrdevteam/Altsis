@@ -6,6 +6,7 @@
  * 지나가는 언급으로만 쳤다(2026-12-12 측정: "2학년 과학 수행평가 점수 한꺼번에" → 평가 일괄 입력 안내를 못 씀).
  * 학기 설정에 학교 이름이 다 있다: 평가 양식 항목 이름은 평가 기능이고, 교과·과목 이름은 기능이 아니라 자료다.
  */
+import { givesMaterial } from "../../core/givenItems.js";
 import { quoteWith } from "../../core/particle.js";
 import { withoutQuotedExcept } from "../../core/quotedName.js";
 import { searchWords } from "../../core/searchTerms.js";
@@ -93,6 +94,10 @@ export const evaluationNamesIn = (message, season) => {
   return found;
 };
 
+// 관찰 메모를 줘도 입력 현황을 읽고 그 표로 답을 끝냈다(#2830 실무 측정: 세특 글이 한 줄도 없음).
+const MATERIAL_GIVEN =
+  "평가 글에 쓸 재료를 사용자가 이번 말에 줄마다 적어 주었습니다. 그 재료로 부탁한 글을 한 사람씩 답에 바로 쓰세요. 어느 수업인지나 입력 현황을 먼저 찾거나 묻지 마세요.";
+
 /**
  * "2학년 과학 수행평가 채점"처럼 학교 평가 항목 이름으로 물으면 그 말이 수업 평가(수업마다 교사가 쓰는 점수·글)를
  * 가리킨다는 사실을 턴 앞에 둔다. 저가 모델은 "채점"을 보고 보드 평가 활동만 찾아 "채점할 답이 없다"고 끝냈다.
@@ -101,6 +106,7 @@ export const evaluationNamesIn = (message, season) => {
 export const evaluationTermNote = (message, season) => {
   const names = evaluationNamesIn(message, season).slice(0, 3);
   if (!names.length) return "";
+  if (givesMaterial(message)) return MATERIAL_GIVEN;
   const list = names.map((name) => `「${name}」`).join("·");
   return [
     `이 학교 수업 평가 항목 이름이 말에 있습니다: ${list}.`,
@@ -113,7 +119,7 @@ export const evaluationTermNote = (message, season) => {
 /** 학교 평가 항목 이름으로 물은 턴은 답하기 전에 수업 평가 현황을 읽어야 한다(실행 고리의 mustRead). */
 export const evaluationTermReads = (message, season) => {
   const names = evaluationNamesIn(message, season).slice(0, 3);
-  if (!names.length) return [];
+  if (!names.length || givesMaterial(message)) return []; // 쓸 재료를 받은 턴의 바탕은 그 재료다
   const head = names.slice(0, -1).map((name) => `「${name}」·`).join("");
   const last = quoteWith(names[names.length - 1], "이/가");
   return [{ tool: "get_course_evaluations", why: `말에 수업 평가 항목 ${head}${last} 있어 입력 현황을 봐야 합니다` }];

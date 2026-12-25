@@ -36,6 +36,9 @@ export const FIELD_KEYS = Object.freeze([
   "links",
 ]);
 
+/** 일부러 옮기지 않는 키. 보기 번호는 그 활동 안에서만 뜻이 있어 새 활동이 새로 매긴다(services/optionIds.js). */
+export const FIELD_KEYS_LEFT = Object.freeze(["optionIds"]);
+
 /** 설정에서 옮기는 키. */
 export const SETTING_KEYS = Object.freeze([
   "allowResubmit",
@@ -205,7 +208,7 @@ export const remapDisplayCondition = (cond, newIds) => {
   const plain = typeof cond.toObject === "function" ? cond.toObject() : cond;
   return {
     ...plain,
-    conditions: plain.conditions.map((c) => ({ ...c, fieldId: newIds.get(String(c.fieldId)) || c.fieldId })),
+    conditions: plain.conditions.map(({ optionId, ...c }) => ({ ...c, fieldId: newIds.get(String(c.fieldId)) || c.fieldId })), // 보기 번호는 옮기지 않는다(새 활동에서 값으로 다시 찾음)
   };
 };
 

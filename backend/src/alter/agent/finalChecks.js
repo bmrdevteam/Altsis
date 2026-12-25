@@ -16,6 +16,7 @@ import { cutOffCall, unbackedCard, unbackedLookup, unbackedWrite } from "../core
 import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
+import { leftOutNote, namesLeftOutOfTable } from "../core/givenItems.js";
 import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
@@ -140,10 +141,12 @@ export const FINAL_CHECKS = [
     },
   },
   {
-    // 사용자가 정한 정답 배치(정답 위치 서로 다르게)를 어긴 답(#893).
+    // 사용자가 말에 적어 준 것을 어긴 답: 정답 위치를 서로 다르게(#893), 줄마다 적어 준 이름을 표에서 빠뜨림(#2830).
     id: "keys",
     check: (text, turn) => {
       const clash = !turn.confirmation ? keyClash(turn.userMessage, text) : null;
+      const leftOut = clash || quiet(turn) ? [] : namesLeftOutOfTable(turn.userMessage, text);
+      if (leftOut.length) return { tag: "_items", payload: { note: leftOutNote(leftOut) } };
       return clash ? { tag: "_keys", step: "정답 위치 맞추는 중…", payload: { note: keyClashNote(clash) }, finalOnly: true } : null;
     },
   },

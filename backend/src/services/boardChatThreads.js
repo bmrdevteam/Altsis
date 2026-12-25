@@ -6,7 +6,7 @@
  */
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { logger } from "../log/logger.js";
-import { signUrlForView } from "../_s3/fileBucket.js";
+import { viewableChatAttachment } from "./chatAttachment.js";
 import { serializeReactions } from "./chatMessageExtras.js";
 import { findMentionedParticipants } from "./boardChatWorkspace.js";
 import { sendChatWebPushes } from "./webPush.js";
@@ -89,7 +89,7 @@ export const nextThreadRepliers = (repliers, senderId) =>
   );
 
 /** 응답용 메시지: 지운 메시지는 본문·첨부를 가리고, 첨부는 볼 수 있는 주소로 바꾼다 */
-export const serializeThreadMessage = (doc) => {
+export const serializeThreadMessage = (academyId, doc) => {
   const msg = doc?.toObject ? doc.toObject() : { ...doc };
   msg.reactions = serializeReactions(msg.reactions);
   if (msg.isDeleted) {
@@ -97,7 +97,7 @@ export const serializeThreadMessage = (doc) => {
     msg.messageType = "text";
     delete msg.attachment;
   } else if (msg.attachment?.key) {
-    msg.attachment = { ...msg.attachment, url: signUrlForView(msg.attachment.key, 3600) };
+    msg.attachment = viewableChatAttachment(academyId, msg.attachment);
   }
   return msg;
 };

@@ -123,6 +123,10 @@ test("답 말풍선이 초안 본문을 다시 적으면 그 줄을 지운다(20
   expect(dropDraftEcho(answer, draft)).toBe("I drafted the notice for parents.");
   const titleOnly = "「Thank you for your understanding.」 문서를 만들었습니다.";
   expect(dropDraftEcho(titleOnly, draft)).toBe(titleOnly);
+  // 핵심 몇 줄을 뽑아 알린 답은 그대로 둔다(#2830: 세 가지 가운데 하나만 남음).
+  const plan = "## 먼저 할 것\n1. 12/28(월) 시험 감독 배정 확인: 시간과 장소 확인\n2. 12/29(화) 겨울철 안전 점검 준비: 점검 항목 확인\n3. 수업 배정 확인\n\n## 요일별 계획\n| 월 | 시험 감독 배정 | 배정 내용 확인, 감독 준비 |\n| 화 | 안전 점검 1일째 | 점검 준비 및 1일차 점검 |";
+  const highlights = "먼저 할 일 세 가지는 다음과 같습니다.\n1. 12/28(월) 시험 감독 배정 확인\n2. 12/29(화) 겨울철 안전 점검 준비\n3. 수업 배정 확인";
+  expect(dropDraftEcho(highlights, plan)).toBe(highlights);
 });
 
 test("회의록에 담당이 적힌 결정이 있으면 할 일 표를 코드가 넣는다(2026-12-11 9차: 표가 사라짐)", () => {

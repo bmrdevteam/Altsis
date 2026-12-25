@@ -69,6 +69,7 @@ const altFormFieldSchema = mongoose.Schema({
   visibleToRespondent: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
   options: { type: [String], default: undefined },
+  optionIds: { type: [String], default: undefined }, // options와 같은 순서의 보기 번호. 글을 고쳐도 그대로다(services/optionIds.js, #2676)
   validation: { type: mongoose.Schema.Types.Mixed },
   /** content: 읽기 전용 안내 / docResponse: 응답 템플릿 / aiChat: 챗봇 지침 마크다운 */
   content: { type: String, default: "" },
@@ -112,6 +113,7 @@ const altFormFieldSchema = mongoose.Schema({
             enum: DISPLAY_CONDITION_OPERATORS, // 화면과 같은 목록(#2586)
           },
           value: mongoose.Schema.Types.Mixed,
+          optionId: String, // 값이 보기 하나면 그 보기의 번호. value는 그 보기의 지금 글
         },
       ],
     },

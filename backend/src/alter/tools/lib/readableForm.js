@@ -6,7 +6,7 @@
 
 import { shownAs } from "../../core/sayLine.js";
 import { AltSheetRow } from "../../../models/index.js";
-import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
+import { responseRowFilter } from "../../../services/preRegSlots.js";
 import { quoteWith } from "../../core/particle.js";
 import { pickSubmissionMatches, readableFormPairs } from "./submissionStatus.js";
 import { originalAmongCopies } from "./copyTitles.js";
@@ -32,7 +32,7 @@ const label = (pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}�
 const countSubmitted = async (ctx, pairs) => {
   const count =
     ctx.deps?.countSubmittedRows ||
-    ((form) => AltSheetRow(ctx.academyId).countDocuments({ form: form._id, ...submittedSheetRowFilter() }));
+    ((form) => AltSheetRow(ctx.academyId).countDocuments({ form: form._id, ...responseRowFilter(form) }));
   try {
     return await Promise.all(pairs.map(async (pair) => ({ pair, n: Number(await count(pair.form)) || 0 })));
   } catch {
