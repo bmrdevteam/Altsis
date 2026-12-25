@@ -1,4 +1,8 @@
-import { mapImportedResponse } from "./importResponse";
+import {
+  importPreviewLines,
+  importedValues,
+  mapImportedResponse,
+} from "./importResponse";
 
 type F = Parameters<typeof mapImportedResponse>[0]["sourceFields"][number];
 
@@ -190,5 +194,47 @@ describe("mapImportedResponse", () => {
         field("t1", "shortText", "제목"),
       ]),
     ).toEqual({});
+  });
+});
+
+describe("importPreviewLines / importedValues", () => {
+  const target = [
+    field("t1", "text", "제목"),
+    field("t2", "richText", "기안문"),
+    field("t3", "text", "비고"),
+  ];
+  const result = mapImportedResponse({
+    sourceFields: [
+      field("s1", "text", "제목"),
+      field("s2", "richText", "기안문"),
+      field("s3", "text", "비고"),
+    ],
+    sourceData: {
+      s1: "겨울 캠프 품의",
+      s2: '<p>1. <b>예산계획</b>&nbsp;버스</p><img src="data:image/png;base64,AAAA"/>',
+      s3: "",
+    },
+    targetFields: target,
+    currentData: { t1: "이미 쓴 제목" },
+  });
+
+  it("lists what will go in, in the form's order, as readable text", () => {
+    expect(importPreviewLines(result, target)).toEqual([
+      { fieldId: "t1", label: "제목", text: "겨울 캠프 품의", replaces: true },
+      {
+        fieldId: "t2",
+        label: "기안문",
+        text: "1. 예산계획 버스",
+        replaces: false,
+      },
+    ]);
+  });
+
+  it("fills only empty fields unless replacing is chosen", () => {
+    expect(Object.keys(importedValues(result, false))).toEqual(["t2"]);
+    expect(Object.keys(importedValues(result, true)).sort()).toEqual([
+      "t1",
+      "t2",
+    ]);
   });
 });

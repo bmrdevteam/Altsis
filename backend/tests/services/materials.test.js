@@ -1,5 +1,5 @@
 /**
- * 자료 모아보기(#2386): 내가 낸 응답과 나에게 온 파일만 보인다. 메모리 Mongo로 실제 조회 경로를 본다.
+ * 자료 모아보기(#2386): 나에게 온 파일만 보인다. 내가 낸 응답은 목록에 없다(「불러오기」가 따로 읽는다, myResponses.test.js). 메모리 Mongo로 실제 조회 경로를 본다.
  * 보드 접근(services/boardAccess.js)·보드 목록(services/boardList.js)·양식 구성원(services/altForms.js) 판정은
  * 각자 시험이 있으므로 여기서는 이름으로 흉내 내고, 자료 목록이 그 판정을 지키는지만 본다.
  */
@@ -102,7 +102,7 @@ beforeEach(async () => {
 });
 
 describe("board scope", () => {
-  test("shows files that reached me and my own responses, nothing else", async () => {
+  test("shows files that reached me and nothing else, not even my own responses", async () => {
     await chatFile({ name: "모둠 발표 자료.pptx", at: day(17) });
     await chatFile({ name: "보내지 않은 업로드.pdf", at: day(16), sent: false });
     await chatFile({ name: "지운 메시지의 파일.pdf", at: day(15), deletedMessage: true });
@@ -135,30 +135,18 @@ describe("board scope", () => {
     });
 
     const form = await insert(AltForm, { board: board._id, title: "수업 돌아보기", isActive: true, isDraft: false });
-    const closedForm = await insert(AltForm, { board: board._id, title: "지운 활동", isActive: false });
-    const outsideForm = await insert(AltForm, { board: board._id, title: "[비구성원] 활동", isActive: true });
     await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, createdAt: day(20) });
-    await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: student._id, createdAt: day(20) });
-    await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, isDraft: true, createdAt: day(21) });
-    await insert(AltSheetRow, { board: board._id, form: closedForm._id, _respondent: me._id, createdAt: day(21) });
-    await insert(AltSheetRow, { board: board._id, form: outsideForm._id, _respondent: me._id, createdAt: day(21) });
+    const survey = await insert(Post, { board: board._id, isActive: true, title: "체험학습 설문", author: student._id, authorId: student.userId, surveys: [{ _id: oid(), questions: [] }] });
+    await insert(SurveyResponse, { post: survey._id, respondent: me._id, createdAt: day(21) });
 
     const page = await list({ scope: "board", board: String(board._id) });
-    expect(names(page)).toEqual(["수업 돌아보기", "수행평가 안내.pdf", "모둠 발표 자료.pptx"]);
+    expect(names(page)).toEqual(["수행평가 안내.pdf", "모둠 발표 자료.pptx"]);
     expect(page.nextBefore).toBeNull();
-    expect(page.items.map((item) => item.kind)).toEqual(["response", "file", "file"]);
-    expect(page.items[1]).toMatchObject({ person: "박하준", mine: false, source: { type: "post", place: "문서", title: "수행평가 안내", boardName: "2학년 국어" } });
-    expect(page.items[2]).toMatchObject({ person: "박하준", mine: false, source: { type: "chat", place: "채팅", title: "" } });
+    expect(page.items.map((item) => item.kind)).toEqual(["file", "file"]);
+    expect(page.items[0]).toMatchObject({ person: "박하준", mine: false, source: { type: "post", place: "문서", title: "수행평가 안내", boardName: "2학년 국어" } });
+    expect(page.items[1]).toMatchObject({ person: "박하준", mine: false, source: { type: "chat", place: "채팅", title: "" } });
+    expect((await list({ scope: "board", board: String(board._id), kind: "response" })).error).toMatchObject({ status: 400 });
     expect(JSON.stringify(page.items)).not.toMatch(/"key"|k\/posts/);
-  });
-
-  test("my survey response on a board post is listed as my response", async () => {
-    const post = await insert(Post, { board: board._id, isActive: true, title: "체험학습 설문", author: student._id, authorId: student.userId, surveys: [{ _id: oid(), questions: [] }] });
-    await insert(SurveyResponse, { post: post._id, respondent: me._id, createdAt: day(5) });
-    await insert(SurveyResponse, { post: post._id, respondent: student._id, createdAt: day(6) });
-    const page = await list({ scope: "board", board: String(board._id), kind: "response" });
-    expect(page.items).toHaveLength(1);
-    expect(page.items[0]).toMatchObject({ name: "체험학습 설문", kind: "response", source: { type: "post", postId: String(post._id) } });
   });
 
   test("a board I cannot read, a missing board and a switched-off feature are refused", async () => {
@@ -172,12 +160,10 @@ describe("board scope", () => {
   test("kind and search narrow the list; the search text is not a pattern", async () => {
     await chatFile({ name: "발표 자료 (최종).pptx", at: day(3) });
     await chatFile({ name: "회의록.hwp", at: day(2) });
-    const form = await insert(AltForm, { board: board._id, title: "발표 소감", isActive: true });
-    await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, createdAt: day(4) });
 
     const base = { scope: "board", board: String(board._id) };
     expect(names(await list({ ...base, kind: "file" }))).toEqual(["발표 자료 (최종).pptx", "회의록.hwp"]);
-    expect(names(await list({ ...base, q: "발표" }))).toEqual(["발표 소감", "발표 자료 (최종).pptx"]);
+    expect(names(await list({ ...base, q: "발표" }))).toEqual(["발표 자료 (최종).pptx"]);
     expect(names(await list({ ...base, q: "(최종)" }))).toEqual(["발표 자료 (최종).pptx"]);
     expect(names(await list({ ...base, q: ".*" }))).toEqual([]);
     expect((await list({ ...base, kind: "everything" })).error).toMatchObject({ status: 400 });
@@ -189,8 +175,6 @@ describe("board scope", () => {
     await chatFile({ name: "발표 사진.JPG", at: day(5) });
     await chatFile({ name: "자료 묶음.zip", at: day(4) });
     await insert(Post, { board: board._id, isActive: true, title: "안내", author: me._id, authorId: me.userId, createdAt: day(3), attachments: [{ type: "file", fileName: "안내문.pdf", key: "k/posts/a.pdf" }, { type: "file", fileName: "행사 사진.png", key: "k/posts/b.png" }] });
-    const form = await insert(AltForm, { board: board._id, title: "발표 소감", isActive: true });
-    await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, createdAt: day(2) });
 
     const base = { scope: "board", board: String(board._id) };
     expect(names(await list({ ...base, kind: "image" }))).toEqual(["발표 사진.JPG", "행사 사진.png"]);
@@ -200,33 +184,16 @@ describe("board scope", () => {
     expect(names(await list({ ...base, kind: "sheet" }))).toEqual([]);
     expect(names(await list({ ...base, kind: "image", q: "행사" }))).toEqual(["행사 사진.png"]);
     const all = await list(base);
-    expect(all.items.map((item) => item.fileType)).toEqual(["slide", "image", "other", "pdf", "image", undefined]);
+    expect(all.items.map((item) => item.fileType)).toEqual(["slide", "image", "other", "pdf", "image"]);
     // 이미지에만 목록에 바로 보일 작은 그림 주소가 붙는다. 주소는 잠깐만 살아 있다.
-    expect(all.items.map((item) => Boolean(item.thumbnailUrl))).toEqual([false, true, false, false, true, false]);
+    expect(all.items.map((item) => Boolean(item.thumbnailUrl))).toEqual([false, true, false, false, true]);
     expect(all.items[4].thumbnailUrl).toBe("signed:k/posts/b.png:900");
-  });
-
-  test("a search finds my matching responses on the first page, however many others I have", async () => {
-    const wanted = await insert(AltForm, { board: board._id, title: "햇살겨울 캠프 신청", isActive: true });
-    const other = await insert(AltForm, { board: board._id, title: "주간 돌아보기", isActive: true });
-    for (let n = 1; n <= 6; n += 1) {
-      await insert(AltSheetRow, { board: board._id, form: other._id, _respondent: me._id, createdAt: day(10 + n) });
-    }
-    await insert(AltSheetRow, { board: board._id, form: wanted._id, _respondent: me._id, createdAt: day(2) });
-    await insert(AltSheetRow, { board: board._id, form: wanted._id, _respondent: me._id, createdAt: day(1) });
-
-    const page = await list({ scope: "board", board: String(board._id), q: "햇살겨울", limit: "3" });
-    expect(names(page)).toEqual(["햇살겨울 캠프 신청", "햇살겨울 캠프 신청"]);
-    expect(new Set(page.items.map((item) => item.id)).size).toBe(2);
-    expect(page.nextBefore).toBeNull();
-    expect(names(await list({ scope: "board", board: String(board._id), q: "없는 제목" }))).toEqual([]);
   });
 
   test("pages follow one another without repeats or gaps", async () => {
     for (let n = 1; n <= 5; n += 1) await chatFile({ name: `파일 ${n}`, at: day(n) });
-    const form = await insert(AltForm, { board: board._id, title: "응답", isActive: true });
     for (let n = 1; n <= 3; n += 1) {
-      await insert(AltSheetRow, { board: board._id, form: form._id, _respondent: me._id, createdAt: new Date(day(n).getTime() + 1000) });
+      await insert(Post, { board: board._id, isActive: true, title: `글 ${n}`, author: me._id, authorId: me.userId, createdAt: new Date(day(n).getTime() + 1000), attachments: [{ type: "file", fileName: `첨부 ${n}.pdf`, key: `k/posts/${n}.pdf` }] });
     }
 
     const seen = [];

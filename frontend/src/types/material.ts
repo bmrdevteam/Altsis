@@ -1,28 +1,25 @@
-/** 자료 모아보기(#2386): 내가 낸 응답과 나에게 온 파일. */
-export type TMaterialKind = "response" | "file";
+/** 자료 모아보기(#2386): 보드와 채팅에서 나에게 온 파일. */
+export type TMaterialKind = "file";
 /** 파일 유형. 서버가 파일 이름으로 정한다(backend services/materialFileTypes.js). */
 export type TMaterialFileType =
   "image" | "pdf" | "doc" | "sheet" | "slide" | "other";
 
 export type TMaterialSource = {
-  type: "chat" | "post" | "form";
-  /** 출처 종류 이름: 채팅·문서·활동 */
+  type: "chat" | "post";
+  /** 출처 종류 이름: 채팅·문서 */
   place: string;
-  /** 채팅방·글·활동 이름(없으면 빈 문자열) */
+  /** 채팅방·글 이름(없으면 빈 문자열) */
   title: string;
   boardId?: string;
   boardName?: string;
   roomId?: string;
   postId?: string;
-  formId?: string;
-  rowId?: string;
 };
 
 export type TMaterial = {
-  /** 내려받기·숨기기에 쓰는 id (`chat:<파일>`, `post:<글>:<순번>`, `row:<응답>` 등) */
+  /** 내려받기·숨기기에 쓰는 id (`chat:<파일>`, `post:<글>:<순번>`) */
   id: string;
   kind: TMaterialKind;
-  /** 파일일 때만 */
   fileType?: TMaterialFileType;
   /** 이미지일 때만: 목록에 바로 보일 그림 주소(잠깐만 살아 있다) */
   thumbnailUrl?: string;
@@ -43,6 +40,29 @@ export type TMaterialQuery = {
   school?: string;
   season?: string;
   kind?: "all" | TMaterialKind | TMaterialFileType;
+  q?: string;
+  before?: string;
+  limit?: number;
+};
+
+/** 「불러오기」가 고를 내 활동 응답 하나(backend services/myResponses.js). */
+export type TMyResponse = {
+  /** 응답(AltSheetRow) id */
+  id: string;
+  formId: string;
+  formTitle: string;
+  /** 응답의 제목(「제목」 칸 등). 없으면 빈 문자열 */
+  title: string;
+  date: string;
+  boardId: string;
+  boardName: string;
+};
+
+export type TMyResponseQuery = {
+  scope: "board" | "all";
+  board?: string;
+  school?: string;
+  season?: string;
   q?: string;
   before?: string;
   limit?: number;

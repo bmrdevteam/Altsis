@@ -7,7 +7,6 @@ import { TKindFilter } from "./materialView";
 
 export const KIND_TONES: Record<TKindFilter, string> = {
   all: bStyle.filterChipToneAll,
-  response: bStyle.filterChipToneOptional,
   file: bStyle.filterChipToneAll,
   image: bStyle.filterChipToneScheduled,
   pdf: bStyle.filterChipTonePending,

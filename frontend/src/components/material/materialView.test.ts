@@ -4,7 +4,7 @@ import {
   countLabel,
   formatDate,
   formatSize,
-  kindOptions,
+  KIND_OPTIONS,
   materialQuery,
   locationParts,
   readFilter,
@@ -30,12 +30,17 @@ const item = (
 const board = { scope: "board" as const, boardId: "b1" };
 const room = { scope: "room" as const, roomId: "r1" };
 
-describe("kindOptions", () => {
-  const types = ["image", "pdf", "doc", "sheet", "slide", "other"];
-  it("offers file types everywhere, and my responses outside a single room", () => {
-    expect(kindOptions(room, false)).toEqual(["all", ...types]);
-    expect(kindOptions(board, false)).toEqual(["all", "response", ...types]);
-    expect(kindOptions(room, true)).toEqual(["all", "response", ...types]);
+describe("KIND_OPTIONS", () => {
+  it("offers all files and each file type, and no responses", () => {
+    expect(KIND_OPTIONS).toEqual([
+      "all",
+      "image",
+      "pdf",
+      "doc",
+      "sheet",
+      "slide",
+      "other",
+    ]);
   });
 });
 
@@ -54,7 +59,7 @@ describe("materialQuery", () => {
       materialQuery({
         home: room,
         wide: true,
-        kind: "response",
+        kind: "image",
         q: "",
         schoolId: "s1",
         seasonId: "t1",
@@ -63,15 +68,15 @@ describe("materialQuery", () => {
       scope: "all",
       school: "s1",
       season: "t1",
-      kind: "response",
+      kind: "image",
       q: undefined,
       before: undefined,
     });
   });
 
-  it("drops a kind the scope does not offer", () => {
+  it("drops a kind the list does not offer", () => {
     expect(
-      materialQuery({ home: room, wide: false, kind: "response", q: "" }).kind,
+      materialQuery({ home: room, wide: false, kind: "file", q: "" }).kind,
     ).toBe("all");
   });
 });
@@ -95,32 +100,23 @@ describe("locationParts", () => {
     boardName: "2학년 국어",
     postId: "p1",
   });
-  const form = item({
-    type: "form",
-    place: "활동",
-    title: "",
-    boardId: "b1",
-    boardName: "2학년 국어",
-  });
 
   it("inside one board, starts from the kind of place", () => {
     expect(locationParts(chat, false)).toEqual(["채팅", "2모둠"]);
     expect(locationParts(general, false)).toEqual(["채팅"]);
     expect(locationParts(post, false)).toEqual(["문서", "겨울 캠프 안내"]);
-    expect(locationParts(form, false)).toEqual(["활동"]);
   });
 
   it("across boards, starts from the board; a post's title stands for the place", () => {
     expect(locationParts(chat, true)).toEqual(["2학년 국어", "채팅", "2모둠"]);
     expect(locationParts(general, true)).toEqual(["2학년 국어", "채팅"]);
     expect(locationParts(post, true)).toEqual(["2학년 국어", "겨울 캠프 안내"]);
-    expect(locationParts(form, true)).toEqual(["2학년 국어", "활동"]);
     expect(locationParts(direct, true)).toEqual(["채팅", "한유진"]);
   });
 });
 
 describe("sourcePath", () => {
-  it("links to the post, the response row and the board chat room", () => {
+  it("links to the post and the board chat room", () => {
     expect(
       sourcePath(
         item({
@@ -132,18 +128,6 @@ describe("sourcePath", () => {
         }),
       ),
     ).toBe("/boards/b1/post/p1");
-    expect(
-      sourcePath(
-        item({
-          type: "form",
-          place: "활동",
-          title: "",
-          boardId: "b1",
-          formId: "f1",
-          rowId: "w1",
-        }),
-      ),
-    ).toBe("/boards/b1?sheet=f1&row=w1#activities");
     expect(
       sourcePath(
         item({
@@ -168,16 +152,15 @@ describe("sourcePath", () => {
 
 describe("sourceLink", () => {
   it("builds a full address under the academy and school prefix", () => {
-    const response = item({
-      type: "form",
-      place: "활동",
-      title: "",
+    const post = item({
+      type: "post",
+      place: "문서",
+      title: "안내",
       boardId: "b1",
-      formId: "f1",
-      rowId: "w1",
+      postId: "p1",
     });
-    expect(sourceLink(response, "https://next.altsis.org", "/bmr/s1")).toBe(
-      "https://next.altsis.org/bmr/s1/boards/b1?sheet=f1&row=w1#activities",
+    expect(sourceLink(post, "https://next.altsis.org", "/bmr/s1")).toBe(
+      "https://next.altsis.org/bmr/s1/boards/b1/post/p1",
     );
   });
 

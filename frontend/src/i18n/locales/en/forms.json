@@ -1238,14 +1238,15 @@
   "importResponse": {
     "noMatch": "No fields match by name and type.",
     "nothing": "Nothing to load.",
-    "overwriteConfirm": "Replace {{n}} fields you already filled in?",
-    "overwriteConfirmOne": "Replace {{n}} field you already filled in?",
-    "overwriteConfirmMany": "Replace {{n}} fields you already filled in?",
     "badFile": "This file cannot be loaded.",
     "label": "Load my response",
     "short": "Load",
     "fromFile": "From file",
-    "fileAria": "Response file"
+    "fileAria": "Response file",
+    "apply": "Apply",
+    "export": "Export",
+    "replaces": "Replaces",
+    "replaceToo": "Also replace filled fields"
   },
   "misc": {
     "dup": {

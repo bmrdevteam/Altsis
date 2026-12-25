@@ -2,19 +2,11 @@
  * 자료 목록(#2386)의 출처별 조회. 자료를 따로 복사해 두지 않고, 원래 기록에서 읽는다.
  *  - 채팅 파일: ChatFile 중 내가 참여한 방의 것. 보내지 않은 업로드(message 없음)와 지운 메시지의 파일은 뺀다.
  *  - 글 첨부: 내가 읽을 수 있는 글(canUserSeePost)의 파일 첨부.
- *  - 내 응답: 내가 낸 활동 응답(AltSheetRow)과 설문 응답(SurveyResponse). 남이 낸 응답은 활동 화면에서 본다.
+ * 응답은 여기에 없다. 받은 응답은 활동 화면에서, 내가 낸 응답은 「불러오기」(services/myResponses.js)에서 본다.
  * 출처마다 { items, frontier }를 돌려준다(services/materialPage.js).
  */
-import {
-  AltForm,
-  AltSheetRow,
-  ChatFile,
-  ChatMessage,
-  Post,
-  SurveyResponse,
-} from "../models/index.js";
+import { ChatFile, ChatMessage, Post } from "../models/index.js";
 import { signUrlForView } from "../_s3/fileBucket.js";
-import { isFormMember } from "./altForms.js";
 import { canUserSeePost } from "./boards.js";
 import { fileTypeOf } from "./materialFileTypes.js";
 import { takeSourcePage } from "./materialPage.js";
@@ -26,7 +18,6 @@ const EMPTY = Object.freeze({ items: [], frontier: null });
 
 /** 날짜 조건(before보다 오래된 것). */
 const olderThan = (before) => (before ? { createdAt: { $lt: before } } : {});
-const matches = (pattern, text) => !pattern || pattern.test(String(text || ""));
 /** 파일 이름 조건(검색어, 파일 유형). 조회 조건과 읽은 뒤 거르기가 같은 목록을 쓴다. */
 const nameTests = (...patterns) => patterns.filter(Boolean);
 const nameQuery = (tests) => (tests.length ? { $and: tests.map((test) => ({ fileName: test })) } : {});
@@ -162,103 +153,6 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
           ]
         : []
     );
-  });
-  return { items, frontier };
-};
-
-/**
- * 내가 낸 활동 응답. 지운 양식·비공개 양식·내가 구성원이 아닌 양식의 응답은 뺀다.
- * @param {{ academyId: string, user: Object, boards: { board: Object, access: Object }[], before: Date|null, pattern: RegExp|null, limit: number }} args
- */
-export const loadMyFormResponses = async ({ academyId, user, boards, before, pattern, limit }) => {
-  if (!boards.length) return EMPTY;
-  const byBoard = new Map(boards.map((entry) => [idText(entry.board), entry]));
-  const boardIds = boards.map(({ board }) => board._id);
-  // 검색은 양식 제목으로 한다. 응답을 읽은 뒤 거르면 한 쪽이 듬성듬성 비므로, 맞는 양식을 먼저 찾아 그 응답만 읽는다.
-  const titled = pattern
-    ? await AltForm(academyId).find({ board: { $in: boardIds }, title: pattern }).select("_id").lean()
-    : null;
-  if (titled && !titled.length) return EMPTY;
-  const raw = await AltSheetRow(academyId)
-    .find({
-      board: { $in: boardIds },
-      ...(titled ? { form: { $in: titled.map((form) => form._id) } } : {}),
-      _respondent: user._id,
-      isDraft: { $ne: true },
-      isActive: { $ne: false },
-      ...olderThan(before),
-    })
-    .select("form board createdAt")
-    .sort({ createdAt: -1 })
-    .limit(limit + 1)
-    .lean();
-  const { docs, frontier } = takeSourcePage(raw, limit, createdAt);
-  if (!docs.length) return { items: [], frontier };
-
-  const forms = await AltForm(academyId)
-    .find({ _id: { $in: [...new Set(docs.map((row) => idText(row.form)))] }, isActive: true, isDraft: { $ne: true } })
-    .select("-fields")
-    .lean();
-  const formsById = new Map(forms.map((form) => [idText(form), form]));
-
-  const items = docs.flatMap((row) => {
-    const form = formsById.get(idText(row.form));
-    const { board, access } = byBoard.get(idText(row.board));
-    if (!form || !isFormMember(form, board, user, access) || !matches(pattern, form.title)) return [];
-    return [
-      {
-        id: `row:${idText(row)}`,
-        kind: "response",
-        name: form.title,
-        date: row.createdAt,
-        person: user.userName,
-        mine: false,
-        source: { type: "form", formId: idText(form), rowId: idText(row), ...boardSource(board, "활동", "") },
-      },
-    ];
-  });
-  return { items, frontier };
-};
-
-/**
- * 내가 낸 설문 응답(보드 글의 설문).
- * @param {{ academyId: string, user: Object, boards: { board: Object, access: Object }[], before: Date|null, pattern: RegExp|null, limit: number }} args
- */
-export const loadMySurveyResponses = async ({ academyId, user, boards, before, pattern, limit }) => {
-  if (!boards.length) return EMPTY;
-  const byBoard = new Map(boards.map((entry) => [idText(entry.board), entry]));
-  const posts = await Post(academyId)
-    .find({ board: { $in: boards.map(({ board }) => board._id) }, isActive: true, "surveys.0": { $exists: true } })
-    .select(withPostVisibilityFields("title"))
-    .lean();
-  const postsById = new Map(
-    posts
-      .filter((post) => canUserSeePost(post, user, byBoard.get(idText(post.board)).access.role))
-      .filter((post) => matches(pattern, post.title))
-      .map((post) => [idText(post), post])
-  );
-  if (!postsById.size) return EMPTY;
-
-  const raw = await SurveyResponse(academyId)
-    .find({ post: { $in: [...postsById.keys()] }, respondent: user._id, ...olderThan(before) })
-    .select("post createdAt")
-    .sort({ createdAt: -1 })
-    .limit(limit + 1)
-    .lean();
-  const { docs, frontier } = takeSourcePage(raw, limit, createdAt);
-
-  const items = docs.map((response) => {
-    const post = postsById.get(idText(response.post));
-    const { board } = byBoard.get(idText(post.board));
-    return {
-      id: `survey:${idText(response)}`,
-      kind: "response",
-      name: post.title,
-      date: response.createdAt,
-      person: user.userName,
-      mine: false,
-      source: { type: "post", postId: idText(post), ...boardSource(board, "문서", "") },
-    };
   });
   return { items, frontier };
 };
