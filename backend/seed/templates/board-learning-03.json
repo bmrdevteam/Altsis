@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "주차별 활동 보고",
-  "description": "교육 · 매주 수업 뒤 사진과 설명으로 보고합니다.",
+  "description": "매주 수업 뒤 사진과 설명으로 보고합니다.",
+  "category": "lesson",
   "payload": {
     "title": "주차별 활동 보고",
     "description": "매주 수업 뒤 사진과 설명으로 보고합니다.",

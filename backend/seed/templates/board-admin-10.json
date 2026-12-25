@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "상담 예약",
-  "description": "행정 · 상담을 원하는 날짜와 시간을 알려 주세요.",
+  "description": "상담을 원하는 날짜와 시간을 알려 주세요.",
+  "category": "survey",
   "payload": {
     "title": "상담 예약",
     "description": "상담을 원하는 날짜와 시간을 알려 주세요.",

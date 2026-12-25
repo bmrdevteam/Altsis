@@ -46,7 +46,7 @@ const BLOCK_LABEL_KEYS: Record<string, EditorKey> = {
 /** 미리 보기 한 줄에 싣는 글자 수 */
 const PREVIEW_TEXT_MAX = 80;
 
-const plainText = (html: unknown) =>
+export const plainText = (html: unknown) =>
   typeof html === "string"
     ? html
         .replace(/<[^>]*>/g, " ")
@@ -62,7 +62,7 @@ const dataName = (location: unknown) =>
     : "";
 
 /** 표 칸 하나의 글: 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름 */
-const cellText = (cell: any): string => {
+export const cellText = (cell: any): string => {
   if (!cell || typeof cell !== "object") return "";
   const linked = Array.isArray(cell.dataText)
     ? cell.dataText

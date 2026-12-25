@@ -5,6 +5,8 @@
  * 파일은 올리기와 같은 길을 거친다: 변환기의 받기 검사(templateConverter/templateFile.js) → 「없을 때만 넣기」(templates.js addTemplateIfNew).
  * 같은 이름·종류·언어의 「전체」 템플릿이 이미 있으면 건너뛴다(덮어쓰지 않는다). 그래서 몇 번을 눌러도 늘지 않고,
  * 소유자가 지운 기본 템플릿은 다시 누르면 돌아온다.
+ * 건너뛴 것이 분류 칸이 생기기 전에 넣은 기본 템플릿 그대로면 분류를 채우고 설명의 옛 머리말을 뗀다(#2813, templates.js fillDefaultTemplate) —
+ * 옛 기본 템플릿이 「기타」에 몰리지 않게. 소유자가 고쳤거나 따로 올린 것은 건드리지 않는다.
  * 파일 하나가 틀려도 나머지는 넣는다. 결과는 파일마다 한 줄이다.
  */
 import { promises as fs } from "fs";
@@ -12,7 +14,8 @@ import { join } from "path";
 import { logger } from "../log/logger.js";
 import { GLOBAL_SCOPE } from "../constants/templates.js";
 import { readTemplateFile } from "./templateConverter/templateFile.js";
-import { addTemplateIfNew } from "./templates.js";
+import { DEFAULT_LOCALE } from "../utils/locale.js";
+import { addTemplateIfNew, fillDefaultTemplate } from "./templates.js";
 
 /** 서버는 backend/에서 뜬다(Dockerfile의 WORKDIR, 시험도 같다 — alter/eval/loadScenarios.js와 같은 방식). */
 export const TEMPLATE_SEED_DIR = join(process.cwd(), "seed/templates");
@@ -50,6 +53,7 @@ export const addDefaultTemplates = async (owner, { dir } = {}) => {
     try {
       const read = readTemplateFile(file);
       const added = await addTemplateIfNew({ user: owner, ...read, scope: GLOBAL_SCOPE });
+      if (added.exists) await fillDefaultTemplate({ ...read, locale: read.locale || DEFAULT_LOCALE });
       items.push({ file: name, kind: read.kind, title: read.title, status: added.template ? "done" : added.exists ? "skipped" : "failed" });
     } catch (err) {
       logger.error(`template seed ${name}: ${err.message}`);

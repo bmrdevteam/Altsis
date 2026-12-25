@@ -13,7 +13,7 @@
  */
 import mongoose from "mongoose";
 import { root as conn } from "../_database/mongodb/root.js";
-import { TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SCOPES } from "../constants/templates.js";
+import { TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SCOPES } from "../constants/templates.js";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
 
 /**
@@ -23,6 +23,8 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @prop {string} kind - 종류: boardActivity | timetable | syllabus | print | pack(꾸러미, #2791)
  * @prop {string} title - 이름
  * @prop {string} description - 설명
+ * @prop {string} [category] - 분류(#2813): request | lesson | record | survey | etc. 보드 활동 템플릿에만 있고, 없으면 화면이 「기타」로 묶는다
+ * @prop {number} useCount - 적용한 횟수(#2813). 칸이 없는 옛 문서는 0으로 본다
  * @prop {string} locale - 언어: ko | en
  * @prop {number} version - 본문 형식 버전
  * @prop {string} academyId - 만든 학원(주인)
@@ -39,6 +41,8 @@ export const templateSchema = mongoose.Schema(
     kind: { type: String, enum: TEMPLATE_KINDS, required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, default: "", maxlength: 1000 },
+    category: { type: String, enum: TEMPLATE_CATEGORIES },
+    useCount: { type: Number, default: 0, min: 0 },
     locale: { type: String, enum: SUPPORTED_LOCALES, default: DEFAULT_LOCALE },
     version: { type: Number, default: TEMPLATE_FORMAT_VERSION },
     academyId: { type: String, required: true },

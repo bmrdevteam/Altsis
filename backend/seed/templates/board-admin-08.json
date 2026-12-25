@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "방과후 활동 신청",
-  "description": "행정 · 방과후에 참여할 날짜와 활동을 신청합니다.",
+  "description": "방과후에 참여할 날짜와 활동을 신청합니다.",
+  "category": "survey",
   "payload": {
     "title": "방과후 활동 신청",
     "description": "방과후에 참여할 날짜와 활동을 신청합니다.",

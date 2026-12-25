@@ -9,6 +9,7 @@ import {
   TPackPayload,
   TPackPlan,
   TPackPlanItem,
+  TTemplatePreviewRow,
 } from "types/template";
 
 /** 한 갈래에 담긴 것의 이름들 */
@@ -43,6 +44,34 @@ export const packGroups = (payload: TPackPayload | undefined): TPackGroup[] => {
     (group) => group.names.length > 0,
   );
 };
+
+/** 낱개 양식이 담기는 갈래: 수보다 이름이 뜻이 있다 */
+const FORM_PARTS: readonly TPackPart[] = ["timetable", "syllabus", "print"];
+
+/**
+ * 꾸러미에 담긴 것 한 줄 요약(#2813): 「기록 양식 11 · 평가 항목 4 · 시간표 · 강의계획서 · 생활기록부」.
+ * 기록 양식·평가 항목은 수를, 관리자 양식은 이름을 적는다.
+ */
+export const packContentsLine = (payload: TPackPayload | undefined): string =>
+  packGroups(payload)
+    .flatMap((group) =>
+      FORM_PARTS.includes(group.part)
+        ? group.names
+        : [
+            `${i18n.t(`common:template.pack.part.${group.part}`)} ${group.names.length}`,
+          ],
+    )
+    .join(" · ");
+
+/** 카드의 작은 미리 보기에 쓸 줄(#2813): 갈래마다 이름과 담긴 수 */
+export const packPeekRows = (
+  payload: TPackPayload | undefined,
+): TTemplatePreviewRow[] =>
+  packGroups(payload).map((group) => ({
+    key: group.part,
+    label: i18n.t(`common:template.pack.part.${group.part}`),
+    meta: String(group.names.length),
+  }));
 
 /** 「학기에 지정」 줄인지 */
 export const isSeasonAssign = (item: TPackPlanItem) =>

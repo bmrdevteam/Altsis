@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "휴가 신청",
-  "description": "행정 · 휴가 시작 전에 제출합니다.",
+  "description": "휴가 시작 전에 제출합니다.",
+  "category": "request",
   "payload": {
     "title": "휴가 신청",
     "description": "휴가 시작 전에 제출합니다.",

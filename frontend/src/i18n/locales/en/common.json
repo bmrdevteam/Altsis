@@ -1082,6 +1082,46 @@
     "requestCancel": "Cancel request",
     "requested": "Requested",
     "allLocales": "All languages",
+    "showAll": "See all",
+    "packContents": "See contents",
+    "settings": "Settings",
+    "usesOne": "Used {{n}} time",
+    "usesMany": "Used {{n}} times",
+    "categoryLabel": "Category",
+    "category": {
+      "request": "Requests & approvals",
+      "lesson": "Class activities",
+      "record": "Records & reflection",
+      "survey": "Surveys & bookings",
+      "etc": "Other"
+    },
+    "view": {
+      "name": "View",
+      "look": "Response view",
+      "form": "Form",
+      "rows": "Field list"
+    },
+    "trait": {
+      "approvalOne": "{{n}}-step approval",
+      "approvalMany": "{{n}}-step approval",
+      "duplicate": "No overlaps",
+      "rubricOne": "{{n}} rubric",
+      "rubricMany": "{{n}} rubrics",
+      "aiChat": "AI chat",
+      "doc": "Document writing",
+      "weekly": "Repeats weekly"
+    },
+    "setting": {
+      "approval": "Approval steps",
+      "duplicate": "No overlaps",
+      "rubric": "Rubrics",
+      "aiChat": "AI chat",
+      "doc": "Document writing",
+      "weekly": "Repeats weekly",
+      "weekdays": "Days accepted",
+      "resubmit": "Resubmission",
+      "shared": "Responses shared"
+    },
     "kind": {
       "boardActivity": "Board activity",
       "timetable": "Timetable",

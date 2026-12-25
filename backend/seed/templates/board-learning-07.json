@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "운동 일지",
-  "description": "교육 · 운동한 날마다 기록합니다.",
+  "description": "운동한 날마다 기록합니다.",
+  "category": "record",
   "payload": {
     "title": "운동 일지",
     "description": "운동한 날마다 기록합니다.",

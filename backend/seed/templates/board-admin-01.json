@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "기안",
-  "description": "행정 · 결재가 필요한 문서를 작성해 올립니다.",
+  "description": "결재가 필요한 문서를 작성해 올립니다.",
+  "category": "request",
   "payload": {
     "title": "기안",
     "description": "결재가 필요한 문서를 작성해 올립니다.",

@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "프로젝트 활동 일지",
-  "description": "교육 · 활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+  "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+  "category": "record",
   "payload": {
     "title": "프로젝트 활동 일지",
     "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",

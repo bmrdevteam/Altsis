@@ -86,13 +86,17 @@ const type = (input: HTMLInputElement, value: string) => {
   });
 };
 
-function setup() {
+function setup(
+  kind: React.ComponentProps<
+    typeof TemplateSaveDialog
+  >["kind"] = "boardActivity",
+) {
   const onSaved = jest.fn();
   const onClose = jest.fn();
   act(() => {
     root.render(
       <TemplateSaveDialog
-        kind="boardActivity"
+        kind={kind}
         sourceId="form1"
         defaultTitle="독서 기록"
         onSaved={onSaved}
@@ -114,6 +118,7 @@ describe("템플릿으로 저장", () => {
         kind: "boardActivity",
         source: "form1",
         title: "독서 기록",
+        category: "etc",
         scope: "private",
       },
     });
@@ -133,9 +138,40 @@ describe("템플릿으로 저장", () => {
         kind: "boardActivity",
         source: "form1",
         title: "학급 독서 기록",
+        category: "etc",
         scope: "school",
       },
     });
+  });
+
+  it("분류(#2813)를 골라 저장한다. 고르지 않으면 「기타」다", async () => {
+    setup();
+    const select = container.querySelector(
+      "#template-save-category",
+    ) as HTMLSelectElement;
+    expect(select.value).toBe("etc");
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
+      "신청·결재",
+      "수업 활동",
+      "기록·성찰",
+      "조사·예약",
+      "기타",
+    ]);
+    act(() => {
+      select.value = "survey";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await click(byText("저장"));
+    expect(mockApi.CTemplate.mock.calls[0][0].data.category).toBe("survey");
+  });
+
+  it("분류는 보드 활동만 고른다: 관리자 양식에는 칸이 없고 보내지도 않는다", async () => {
+    setup("print");
+    expect(container.querySelector("#template-save-category")).toBeNull();
+    await click(byText("저장"));
+    expect(mockApi.CTemplate.mock.calls[0][0].data).not.toHaveProperty(
+      "category",
+    );
   });
 
   it("「공개 요청」은 「우리 학교」로 저장하면서 요청한다", async () => {
@@ -147,6 +183,7 @@ describe("템플릿으로 저장", () => {
         kind: "boardActivity",
         source: "form1",
         title: "독서 기록",
+        category: "etc",
         scope: "school",
         publishRequest: true,
       },

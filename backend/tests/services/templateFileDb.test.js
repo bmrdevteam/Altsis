@@ -260,8 +260,9 @@ describe("기본 템플릿", () => {
       expect(() => importFromTransfer(one.kind, one.payload, { schoolId: "newhs" })).not.toThrow();
       expect([one.name, scanTexts(collectTexts(one.file), []).findings]).toEqual([one.name, []]);
     }
-    const descriptions = read.filter((one) => one.kind === "boardActivity").map((one) => one.description.split(" · ")[0]);
-    expect([descriptions.filter((word) => word === "행정").length, descriptions.filter((word) => word === "교육").length]).toEqual([10, 10]);
+    // 분류(#2813)가 설명 앞의 「행정 · 」「교육 · 」 머리말을 대신한다. 분류마다의 수는 templateShowcaseDb.test.js가 본다.
+    const boards = read.filter((one) => one.kind === "boardActivity");
+    expect([boards.filter((one) => one.category).length, boards.filter((one) => one.description.includes(" · ")).length]).toEqual([20, 0]);
     const packs = read.filter((one) => one.kind === "pack");
     expect(packs.map((pack) => [pack.title, pack.payload.forms.map((form) => form.type)])).toEqual([
       ["프로젝트 학교 방식 (고등)", ["timetable", "syllabus", "print"]],

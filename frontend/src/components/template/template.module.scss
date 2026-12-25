@@ -1,28 +1,5 @@
-/* 템플릿 고르기·저장 창(#2786). 색은 CSS 변수만 쓴다. */
-
-.picker {
-  display: grid;
-  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-  /* 줄 높이를 창 높이에 묶는다: 긴 미리 보기는 그 안에서 스크롤되고 「적용」 단추는 늘 위에 보인다(#2791) */
-  grid-template-rows: minmax(0, 1fr);
-  gap: 20px;
-  min-height: 320px;
-  max-height: calc(100vh - 220px);
-}
-
-.listPane,
-.previewPane {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-}
-
-.previewPane {
-  padding-left: 20px;
-  border-left: 1px solid var(--border-color);
-}
+/* 템플릿 고르기·저장 창(#2786)이 함께 쓰는 모양: 단추, 검색 칸, 줄, 꾸러미. 색은 CSS 변수만 쓴다.
+   고르기 창의 첫 화면과 미리 보기(#2813)는 showcase.module.scss에 있다. */
 
 .search {
   width: 100%;
@@ -101,6 +78,8 @@
 .previewBar,
 .saveBar {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
@@ -108,17 +87,11 @@
 
 .previewActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
-}
-
-.previewTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-color-1);
-  overflow-wrap: anywhere;
 }
 
 .row {
@@ -189,12 +162,6 @@
   color: var(--status-error);
 }
 
-/* 넓은 화면에서는 목록이 늘 옆에 보이므로 「목록」 단추가 필요 없다 */
-.backBtn {
-  display: none;
-  padding-left: 0;
-}
-
 .saveForm {
   display: flex;
   flex-direction: column;
@@ -223,27 +190,6 @@
   border-color: var(--accent-1);
   background: var(--accent-1);
   color: var(--canvas-color);
-}
-
-/* 좁은 화면: 목록과 미리 보기를 한 번에 하나씩 */
-@media (max-width: 720px) {
-  .picker {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 240px;
-  }
-
-  .previewPane {
-    padding-left: 0;
-    border-left: none;
-  }
-
-  .pickerHasSelection .listPane {
-    display: none;
-  }
-
-  .backBtn {
-    display: inline-flex;
-  }
 }
 
 /* 꾸러미(#2791): 담긴 것을 갈래마다, 줄 끝에 들어갈 것·건너뛸 것 */
@@ -385,28 +331,6 @@
 /* 꾸러미 만들기 창: 저장 단추·이름·공유는 늘 보이고 고를 것만 스크롤된다 */
 .packForm {
   max-height: calc(100vh - 220px);
-}
-
-/* 범위 고르기(#2801): 우리 학교 · 전체, 그 옆에 「전체 언어」 */
-.tabBar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  .scopeGroup {
-    flex: 1 1 auto;
-  }
-
-  /* 영어 이름(Our school)이 좁은 칸에서 두 줄이 되지 않게 */
-  .scopeBtn {
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-
-  .packChoice {
-    flex: none;
-    white-space: nowrap;
-  }
 }
 
 /* 이름 검사(#2801): 나누기 전에 본문에서 찾은 사람 정보 */
