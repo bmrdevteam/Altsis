@@ -19,6 +19,7 @@ import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
 import { planTurn } from "./planTurn.js";
+import { runPlanned } from "./planRetry.js";
 
 /** 고른 사용자 정의 스킬을 이 학교·이 사용자 기준으로 읽는다. 못 읽으면 404. */
 const loadCustomSkill = async (args) => {
@@ -113,7 +114,8 @@ export const runChatAgent = (args = {}) =>
     // 에이전트 계획 카드(agent/agentPlan.js): 일을 시키는 말은 계획 카드로 끝내고, 「진행」 턴은 카드의 도구만 싣는다.
     const planned = plain ? await planTurn({ prepared, skillGate: turned.skillGate, complete: args.planComplete }) : null;
     if (planned?.card) return { ...planned.card, model: String(prepared.provider?.model || "") };
-    const ran = await runAlterAgent({ ...(planned?.prepared || prepared), ...(planned?.tools ? { tools: planned.tools } : {}), skillGate: turned.skillGate });
+    const run = (tools) => runAlterAgent({ ...(planned?.prepared || prepared), ...(tools ? { tools } : {}), skillGate: turned.skillGate });
+    const ran = await runPlanned(run, planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
     const result = withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss ? { planMiss: planned.miss } : {}) }, planned?.usage);
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
