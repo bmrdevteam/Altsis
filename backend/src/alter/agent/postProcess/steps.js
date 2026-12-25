@@ -87,6 +87,8 @@ export const POST_STEPS = [
           classRecords: turnFacts.classRecords,
           // 이번 턴에 도구로 읽은 자료. 검토가 초안의 일정·이름을 '자료에 없는 사실'로 지우지 않게 넘긴다.
           evidence: result.evidence || [],
+          // 앞 대화와 첨부 파일. 앞에서 정한 날짜·시각을 근거 없는 값으로 지우지 않게(#2852).
+          settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
         },
