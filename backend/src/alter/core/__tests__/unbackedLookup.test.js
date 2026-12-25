@@ -1,3 +1,4 @@
+import { doneWriteClaims as claimsOf } from "../unbackedLookup.js";
 import { doneWriteClaims, saysNotFound, unbackedLookup, unbackedWrite } from "../unbackedLookup.js";
 
 // #1189 13라운드: 도구를 부르지 않고 「학교 자료에서 찾지 못했습니다」라고 검색한 것처럼 답했다.
@@ -115,4 +116,11 @@ describe("제품 안내를 보지 않고 기능이 없다고 한 답(#1481)", ()
   test("제품 안내를 봤으면 그 답은 그대로 간다", () => {
     expect(unbackedLookup({ text: answer, called: new Set(["search_product_guide"]), byName: liveByName })).toEqual([]);
   });
+});
+
+test("답에 표가 있으면 표에 넣었다는 말은 저장으로 보지 않고, 저장했다는 말은 그대로 본다", () => {
+  const table = "| 이름 | 점수 |\n|---|---|\n| 가온 | 84.4 |\n\n";
+  expect(claimsOf(`${table}미제출은 0점으로 넣었습니다.`)).toEqual([]);
+  expect(claimsOf(`${table}성적을 저장했습니다.`)).toHaveLength(1);
+  expect(claimsOf("미제출은 0점으로 넣었습니다.")).toHaveLength(1);
 });
