@@ -1072,7 +1072,8 @@
     "share": "공유",
     "scope": {
       "private": "나만",
-      "school": "우리 학교"
+      "school": "우리 학교",
+      "global": "전체"
     },
     "pack": {
       "name": "꾸러미",

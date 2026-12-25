@@ -1072,7 +1072,8 @@
     "share": "Share",
     "scope": {
       "private": "Only me",
-      "school": "Our school"
+      "school": "Our school",
+      "global": "All"
     },
     "pack": {
       "name": "Pack",

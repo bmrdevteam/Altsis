@@ -72,7 +72,7 @@ describe("템플릿 모델", () => {
     expect(body.template).toMatchObject({ kind: "boardActivity", locale: "ko", version: TEMPLATE_FORMAT_VERSION, academyId: EVAL_ACADEMY, scope: "school", title: "[시험] 강의실 신청" });
     expect(body.template).not.toHaveProperty("payload");
     expect(Template.schema.path("kind").enumValues).toEqual(["boardActivity", "timetable", "syllabus", "print", "pack"]);
-    expect(Template.schema.path("scope").enumValues).toEqual(["private", "school"]);
+    expect(Template.schema.path("scope").enumValues).toEqual(["private", "school", "global"]);
     expect(Template.schema.path("academyId").isRequired).toBe(true);
   });
 
