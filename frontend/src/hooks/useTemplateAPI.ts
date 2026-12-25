@@ -4,9 +4,13 @@
  */
 import { useMemo } from "react";
 import useDatabase from "hooks/useDatabase";
+import { TAcademy } from "types/academies";
+import { TUser } from "types/users";
 import {
   TPackPlan,
   TPackTarget,
+  TStarterAsk,
+  TStarterReport,
   TTemplate,
   TTemplateDetail,
   TTemplateKind,
@@ -18,10 +22,16 @@ export default function useTemplateAPI() {
   const database = useDatabase();
 
   return useMemo(() => {
-    /** 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿과 내가 만든 「나만」 템플릿 */
-    async function RTemplates(props: { query: { kind: TTemplateKind } }) {
+    /**
+     * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 꾸러미.
+     * 소유자에게는 「전체」 꾸러미와 학원들의 「우리 학교」 꾸러미가 온다. scope로 좁힐 수 있다.
+     */
+    async function RTemplates(props: {
+      query: { kind: TTemplateKind; scope?: TTemplateScope };
+    }) {
+      const { kind, scope } = props.query;
       const { templates } = await database.R({
-        location: `templates?kind=${encodeURIComponent(props.query.kind)}`,
+        location: `templates?kind=${encodeURIComponent(kind)}${scope ? `&scope=${encodeURIComponent(scope)}` : ""}`,
       });
       return { templates: (templates || []) as TTemplate[] };
     }
@@ -135,7 +145,45 @@ export default function useTemplateAPI() {
       }
     }
 
-    /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자) */
+    /** 꾸러미를 「전체」로 올리거나 「우리 학교」로 내린다(#2798, 소유자만) */
+    async function UTemplateScope(props: {
+      params: { _id: string };
+      data: { scope: "global" | "school" };
+    }) {
+      const { template } = await database.U({
+        location: `templates/${encodeURIComponent(props.params._id)}/scope`,
+        data: props.data,
+      });
+      return { template: template as TTemplate };
+    }
+
+    /**
+     * 학원 만들기(#2798, 소유자만). starter를 주면 첫 학교·학기를 만들고 그 「전체」 꾸러미를 적용한 결과가 함께 온다.
+     * 꾸러미 적용이 실패해도 학원은 만들어지고(던지지 않는다) starter.result·stoppedAt이 알린다.
+     */
+    async function CAcademyWithStarter(props: {
+      data: {
+        academyId: string;
+        academyName: string;
+        adminId: string;
+        adminName: string;
+        email?: string;
+        tel?: string;
+        starter?: TStarterAsk;
+      };
+    }) {
+      const { academy, admin, starter } = await database.C({
+        location: "academies",
+        data: props.data,
+      });
+      return {
+        academy: academy as TAcademy,
+        admin: admin as TUser & { auth: "admin"; password: string },
+        starter: starter as TStarterReport | undefined,
+      };
+    }
+
+    /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 꾸러미는 소유자) */
     async function DTemplate(props: { params: { _id: string } }) {
       return await database.D({
         location: `templates/${encodeURIComponent(props.params._id)}`,
@@ -150,6 +198,8 @@ export default function useTemplateAPI() {
       CPackTemplate,
       CPreviewPack,
       CApplyPack,
+      UTemplateScope,
+      CAcademyWithStarter,
       DTemplate,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- database는 그릴 때마다 새로 만들어지지만 하는 일은 같다
