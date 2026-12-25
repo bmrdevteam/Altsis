@@ -14,7 +14,7 @@ const OPEN_CHIPS = new Set(["", "chat", "agent", "search"]);
 
 const chipSentence = (title) => {
   const name = String(title || "선택한").trim() || "선택한";
-  return `지금은 '${name}' 스킬로 제한된 대화라 이 기능은 실행하지 않았습니다. 칩을 해제하거나 다른 칩을 선택해 주세요.`;
+  return `지금은 '${name}' 스킬로 제한된 대화라 이 기능은 실행하지 않았습니다. 에이전트로 이어서 할까요?`;
 };
 
 /**
@@ -23,7 +23,7 @@ const chipSentence = (title) => {
  */
 const filingSentence = (title) => {
   const name = String(title || "선택한").trim() || "선택한";
-  return `기안·신청서처럼 이미 있는 양식에 내는 글은 그 양식의 응답 화면에서 씁니다. 지금은 '${name}' 스킬로 제한된 대화라 쓰지 않았습니다. 칩을 해제하고 다시 말씀하시면 응답 화면 바로가기를 드립니다.`;
+  return `기안·신청서처럼 이미 있는 양식에 내는 글은 그 양식의 응답 화면에서 씁니다. 지금은 '${name}' 스킬로 제한된 대화라 쓰지 않았습니다. 에이전트로 이어서 할까요?`;
 };
 
 /** 점검 칩에 새 글을 쓰라는 말. 뒤에 「에이전트로」 넘김 카드가 붙는다(routes/alterTurnSkill.js handoffAsk). */
@@ -72,5 +72,5 @@ export const lockedChipRefusal = async ({
     reasonCode: "CHIP_SCOPE",
     query: text,
   });
-  return { text: sentence, reasonCode: "CHIP_SCOPE", blocked };
+  return { text: sentence, reasonCode: "CHIP_SCOPE", blocked, handoff: true, offerSkill: route.skill || null }; // 막힌 말로 끝내지 않고 넘김 카드를 붙인다
 };

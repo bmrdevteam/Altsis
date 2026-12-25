@@ -24,8 +24,13 @@ export const MAX_USER_EVENT_RUNS_PER_DAY = 24;
 export const MAX_CONSECUTIVE_ERRORS = 3;
 // 한도는 답의 깊이를 정한다. 조회 → 비교 → 다시 조회를 한 턴에 끝낼 수 있게 둔다(비용은 학원 CTRL 한도가 막는다).
 export const MAX_AGENT_TOOL_STEPS = 10;
+/**
+ * 채팅 턴의 도구 단계. 결과물이 여럿인 업무(자료 찾기 → 셈 → 카드)는 10번을 쉽게 넘겨 「답을 마무리하지 못했습니다」로 끝났다(#2753 재시험, #2830).
+ * 되풀이와 이어진 실패는 core/loopStop.js가 일찍 끊으므로 넉넉히 둔다. 사람이 보지 않는 예약·이벤트 실행은 위 값 그대로다.
+ */
+export const MAX_CHAT_TOOL_STEPS = 24;
 /** 절차 스킬만 올릴 수 있는 도구 단계 상한(설계 D11). */
-export const MAX_SKILL_TOOL_STEPS = 12;
+export const MAX_SKILL_TOOL_STEPS = MAX_CHAT_TOOL_STEPS;
 export const MAX_TOOL_RESULT_CHARS = 20000;
 /** 에이전트에 넘기는 이전 대화 수와 한 줄 길이 */
 export const AGENT_HISTORY_MESSAGES = 20;

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 import { z } from "zod";
-import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../../core/limits.js";
+import { MAX_SKILL_TOOL_STEPS } from "../../core/limits.js";
 import { listTools } from "../../tools/registry.js";
 import { defineSkill } from "../defineSkill.js";
 import { describeSkills, getSkill, listSkills, selectSkill, toolsForSkill } from "../registry.js";
@@ -89,8 +89,8 @@ describe("alter skill contract", () => {
     ).toEqual([]);
   });
 
-  test("tool steps stay at the default unless a skill raises them, never above the skill cap", () => {
-    expect(getSkill("school-search").maxToolSteps).toBe(MAX_AGENT_TOOL_STEPS);
+  test("a skill gets the chat step limit, never above the skill cap", () => {
+    expect(getSkill("school-search").maxToolSteps).toBe(MAX_SKILL_TOOL_STEPS);
     expect(getSkill("class-review").maxToolSteps).toBe(MAX_SKILL_TOOL_STEPS);
     for (const skill of skills) expect(skill.maxToolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
     const spec = {

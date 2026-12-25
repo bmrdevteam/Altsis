@@ -3,7 +3,7 @@
  * Allowed tools are registry names. This module does not call a provider.
  */
 
-import { MAX_AGENT_TOOL_STEPS, MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
+import { MAX_SKILL_TOOL_STEPS } from "../core/limits.js";
 import { expandActorRoles, resolveSkillMeta } from "../core/skillMeta.js";
 import { jsonSchemaFromZod } from "../tools/schema.js";
 
@@ -49,8 +49,8 @@ export const defineSkill = (spec) => {
   if (typeof spec.readOnly !== "boolean") {
     throw new Error(`${id} readOnly 는 boolean 이어야 합니다.`);
   }
-  // 도구 단계는 기본 한도를 따르고, 여러 도구를 차례로 읽는 스킬만 MAX_SKILL_TOOL_STEPS까지 올린다.
-  const steps = spec.maxToolSteps ?? MAX_AGENT_TOOL_STEPS;
+  // 도구 단계는 채팅과 같은 한도를 따르고, 짧게 끝나야 하는 스킬만 낮춘다.
+  const steps = spec.maxToolSteps ?? MAX_SKILL_TOOL_STEPS;
   if (!Number.isInteger(steps) || steps < 1 || steps > MAX_SKILL_TOOL_STEPS) {
     throw new Error(`${id} maxToolSteps 는 1~${MAX_SKILL_TOOL_STEPS} 정수여야 합니다.`);
   }

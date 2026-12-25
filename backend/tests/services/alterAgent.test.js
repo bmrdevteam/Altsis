@@ -191,7 +191,7 @@ describe("runAgentLoop", () => {
     });
 
     expect(executed).toHaveLength(MAX_AGENT_TOOL_STEPS);
-    expect(calls).toBe(MAX_AGENT_TOOL_STEPS + 1);
+    expect(calls).toBe(MAX_AGENT_TOOL_STEPS + 2); // 닫는 말에서 또 도구를 부르면 글로만 한 번 더 묻는다
     expect(result.capped).toBe(true);
     expect(result.toolSteps).toBe(MAX_AGENT_TOOL_STEPS);
     expect(result.text).toContain("질문을 더 좁혀");
@@ -203,6 +203,23 @@ describe("runAgentLoop", () => {
       expect(call.args.academyId).toBeUndefined();
     }
     expect(events.filter((e) => e.event === "tool" && e.data.status === "running")).toHaveLength(MAX_AGENT_TOOL_STEPS);
+  });
+
+  test("at the cap, a closing turn that still asks for a tool gets one more try in words", async () => {
+    let closings = 0;
+    const result = await runAgentLoop({
+      tools: [{ name: "get_my_todos", label: "내 할 일", description: "할 일", execute: async () => ({ summary: "할 일 없음", items: [] }) }],
+      serverCtx,
+      userMessage: "오늘 할 일",
+      maxToolSteps: 1,
+      generate: async ({ forceFinal }) => {
+        if (!forceFinal) return { text: toolCall({ page: 1 }) };
+        closings += 1;
+        return { text: closings === 1 ? toolCall({ page: 2 }) : "오늘 할 일은 없어요." };
+      },
+    });
+    expect(result.text).toBe("오늘 할 일은 없어요.");
+    expect(result.capped).toBe(true);
   });
 
   test("returns the final answer without spending the whole cap", async () => {
