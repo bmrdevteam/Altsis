@@ -12,6 +12,7 @@
     "sync-guide-docs": "node scripts/syncGuideDocs.js",
     "sync-notice-locales": "node scripts/syncNoticeLocales.js",
     "sync-sayings": "node scripts/syncSayings.js",
+    "build-template-seeds": "node scripts/buildTemplateSeeds.js",
     "create-owner": "node scripts/createOwner.js",
     "create-owner:local": "cross-env NODE_ENV=local node scripts/createOwner.js",
     "pretest": "node scripts/syncGuideDocs.js && node scripts/syncNoticeLocales.js",
