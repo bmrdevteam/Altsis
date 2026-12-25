@@ -15,7 +15,6 @@ jest.mock("../../src/services/formAiChat.js", () => ({
 import { conn } from "../../src/_database/mongodb/index.js";
 import { AltForm, Board, User } from "../../src/models/index.js";
 import * as templateHandlers from "../../src/controllers/templates.js";
-import * as sharing from "../../src/controllers/templateSharing.js";
 import * as files from "../../src/controllers/templateFiles.js";
 import { importFromTransfer } from "../../src/services/templateConverter/index.js";
 import { TEMPLATE_FILE_FORMAT, readTemplateFile } from "../../src/services/templateConverter/templateFile.js";
@@ -25,7 +24,7 @@ import { reservationForm } from "../fixtures/templateRoundTripForms.js";
 import { adminForms, packFile } from "../fixtures/templatePackSample.js";
 import { HOME, OTHER, addSchool, call, oid, owner, packWorld, person, plain } from "../helpers/packWorld.js";
 
-const templates = { ...templateHandlers, ...sharing, ...files };
+const templates = { ...templateHandlers, ...files };
 const world = packWorld();
 const ROOT = "root";
 /** 옛 보드 활동 파일(reservationForm)에 든 사람·첨부·날짜. 템플릿 본문에 있으면 안 된다. */
@@ -117,20 +116,29 @@ describe("내려받은 파일을 다시 올리면 본문이 같다", () => {
 });
 
 describe("올리기", () => {
-  test("소유자가 아닌 사람은 「전체」로 올릴 수 없다(403). 소유자는 「전체」로만 올린다", async () => {
+  test("학원의 사람은 어느 범위로든 올린다(「전체」도 바로 모든 학원에 보인다). 소유자는 「전체」로만 올린다", async () => {
     const file = reservationForm(HOME);
-    for (const user of [teacher, manager, person(HOME, "sample-admin", "admin"), person(OTHER, "other-admin", "admin")]) {
-      expect(await upload(user, file, { scope: "global" })).toEqual({ status: 403, body: { message: "PERMISSION_DENIED" } });
-    }
     for (const scope of ["private", "school"]) expect((await upload(owner(), file, { scope })).status).toBe(403);
     expect((await upload(teacher, file, { scope: "everyone" })).status).toBe(400);
     expect(await world.Template.countDocuments({})).toBe(0);
+
+    const shared = await upload(teacher, { ...file, title: "[시험] 교사가 올린 신청" }, { scope: "global" });
+    expect(shared.body.template).toMatchObject({ scope: "global", createdByName: teacher.userName, can: { edit: true, remove: true } });
+    const outsider = person(OTHER, "other-teacher", "member");
+    expect((await call(templates.find, outsider)).body.templates.map((one) => `${one.title}:${one.scope}:${one.createdByName}`)).toEqual([`[시험] 교사가 올린 신청:global:${teacher.userName}`]);
+    expect((await call(templates.remove, outsider, { params: { _id: shared.body.template._id } })).status).toBe(403);
+    expect((await call(templates.remove, teacher, { params: { _id: shared.body.template._id } })).status).toBe(200);
 
     const raised = await upload(owner(), file);
     expect(raised.body.template).toMatchObject({ scope: "global", kind: "boardActivity", academyId: ROOT });
     const seen = (await call(templates.find, person(OTHER, "other-teacher", "member"))).body.templates;
     expect(seen.map((one) => `${one.title}:${one.scope}`)).toEqual(["[시험] 강의실 신청:global"]);
     expect(seen[0]).not.toHaveProperty("createdBy");
+    expect(seen[0]).not.toHaveProperty("academyId");
+    // 소유자가 올린 것의 작성자는 「Altsis」로 보인다(#2818). 소유자의 이름·아이디는 나가지 않는다
+    expect(raised.body.template.createdByName).toBe("Altsis");
+    expect(seen[0]).toMatchObject({ createdByName: "Altsis", can: { edit: false, remove: false } });
+    expect(JSON.stringify(seen)).not.toMatch(/시험 소유자|sample-root/);
   });
 
   test("사람 정보가 든 옛 보드 활동 파일을 올려도 템플릿 본문에는 사람·첨부·날짜가 없다", async () => {
@@ -226,10 +234,9 @@ describe("올리기", () => {
     }
   });
 
-  test("소유자가 올린 「전체」 템플릿은 내릴 수 없고(돌아갈 학원이 없다) 소유자가 지운다", async () => {
+  test("소유자가 올린 「전체」 템플릿은 소유자가 지운다(학원의 사람은 관리자라도 403)", async () => {
     const { template } = (await upload(owner(), reservationForm(HOME))).body;
-    expect((await call(templates.updateScope, owner(), { params: { _id: template._id }, body: { scope: "school" } })).status).toBe(400);
-    expect((await stored(template._id)).scope).toBe("global");
+    expect((await call(templates.remove, person(HOME, "sample-admin", "admin"), { params: { _id: template._id } })).status).toBe(403);
     expect((await call(templates.remove, teacher, { params: { _id: template._id } })).status).toBe(403);
     expect((await call(templates.remove, owner(), { params: { _id: template._id } })).status).toBe(200);
   });

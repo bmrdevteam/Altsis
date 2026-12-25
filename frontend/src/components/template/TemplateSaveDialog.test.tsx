@@ -130,8 +130,8 @@ describe("템플릿으로 저장", () => {
   it("이름과 공유 범위를 바꿔 저장한다", async () => {
     setup();
     type(nameInput(), "  학급 독서 기록  ");
-    await click(byText("우리 학교"));
-    expect(byText("우리 학교")?.getAttribute("aria-checked")).toBe("true");
+    await click(byText("아카데미"));
+    expect(byText("아카데미")?.getAttribute("aria-checked")).toBe("true");
     await click(byText("저장"));
     expect(mockApi.CTemplate).toHaveBeenCalledWith({
       data: {
@@ -174,9 +174,14 @@ describe("템플릿으로 저장", () => {
     );
   });
 
-  it("「공개 요청」은 「우리 학교」로 저장하면서 요청한다", async () => {
+  it("누구나 「전체」를 바로 고른다(#2818): 범위는 나만 · 아카데미 · 전체이고 공개 요청은 없다", async () => {
     setup();
-    await click(byText("공개 요청"));
+    expect(
+      Array.from(container.querySelectorAll('[role="radio"]')).map(
+        (b) => b.textContent,
+      ),
+    ).toEqual(["나만", "아카데미", "전체"]);
+    await click(byText("전체"));
     await click(byText("저장"));
     expect(mockApi.CTemplate).toHaveBeenCalledWith({
       data: {
@@ -184,8 +189,7 @@ describe("템플릿으로 저장", () => {
         source: "form1",
         title: "독서 기록",
         category: "etc",
-        scope: "school",
-        publishRequest: true,
+        scope: "global",
       },
     });
   });
@@ -193,7 +197,7 @@ describe("템플릿으로 저장", () => {
   it("이름 검사(#2801)에 걸리면 찾은 것을 보여 주고, 「그대로 진행」을 누르면 저장한다", async () => {
     mockApi.CTemplate.mockRejectedValueOnce(NAME_CHECK_STOP);
     const { onSaved } = setup();
-    await click(byText("우리 학교"));
+    await click(byText("아카데미"));
     await click(byText("저장"));
     expect(ALERT_ERROR).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
@@ -213,7 +217,7 @@ describe("템플릿으로 저장", () => {
   it("찾은 것을 본 뒤 이름이나 나눔을 바꾸면 다시 검사한다", async () => {
     mockApi.CTemplate.mockRejectedValueOnce(NAME_CHECK_STOP);
     setup();
-    await click(byText("우리 학교"));
+    await click(byText("아카데미"));
     await click(byText("저장"));
     await click(byText("나만"));
     expect(container.querySelector('[role="alert"]')).toBeNull();

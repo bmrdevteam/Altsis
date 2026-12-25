@@ -19,10 +19,11 @@
   }
 }
 
+/* 스크롤 상자는 넘치는 것을 자른다. 줄 끝 단추의 초점 테두리(바깥 4px까지)가 잘리지 않게 양옆에 그만큼 자리를 둔다(#2818) */
 .list,
 .rows {
-  margin: 0;
-  padding: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
   list-style: none;
   overflow-y: auto;
   min-height: 0;
@@ -192,12 +193,39 @@
   color: var(--canvas-color);
 }
 
-/* 꾸러미(#2791): 담긴 것을 갈래마다, 줄 끝에 들어갈 것·건너뛸 것 */
+/* 설명 칸: 여러 줄 */
+.textArea {
+  height: auto;
+  min-height: 64px;
+  padding: 9px 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* 수정 창(#2818): 저장 단추는 늘 보이고 칸들만 스크롤된다. 스크롤 상자가 칸의 초점 테두리를 자르지 않게 자리를 둔다 */
+.editFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+
+  > * {
+    flex: none;
+  }
+}
+
+/* 꾸러미(#2791): 담긴 것을 갈래마다, 줄 끝에 들어갈 것·건너뛸 것.
+   스크롤 상자라 가장자리에 닿은 고르기 칸의 초점 테두리가 잘리지 않게 자리를 둔다(바깥 여백을 당겨 자리는 그대로) */
 .packPane {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
 }
 

@@ -117,7 +117,7 @@ test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누�
   );
 });
 
-test("목록의 「템플릿 저장」으로 이름과 공유 범위(나만·우리 학교)를 정해 저장한다", async () => {
+test("목록의 「템플릿 저장」으로 이름과 공유 범위(나만·아카데미)를 정해 저장한다", async () => {
   renderPage();
   await screen.findByText("주 5일 7교시");
   // 열 머리와 줄 단추가 같은 글이다. 줄 단추(뒤쪽)를 누른다.
@@ -130,7 +130,7 @@ test("목록의 「템플릿 저장」으로 이름과 공유 범위(나만·우
     "aria-checked",
     "true",
   );
-  fireEvent.click(screen.getByRole("radio", { name: "우리 학교" }));
+  fireEvent.click(screen.getByRole("radio", { name: "아카데미" }));
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() =>

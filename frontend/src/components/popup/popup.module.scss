@@ -33,8 +33,13 @@
     }
   }
 
+  /* 내용 칸은 넘치는 것을 자른다(Popup.tsx의 overflow). 가장자리에 닿은 입력 칸·단추의 테두리와 초점 테두리(바깥 4px까지)가
+     잘리지 않게 안쪽에 그만큼 자리를 두고, 같은 만큼 바깥 여백을 당겨 내용의 자리는 그대로 둔다(#2818). */
   .content {
-    margin-top: 24px;
+    --popup-focus-room: 4px;
+    margin: calc(24px - var(--popup-focus-room))
+      calc(-1 * var(--popup-focus-room)) calc(-1 * var(--popup-focus-room));
+    padding: var(--popup-focus-room);
     flex: 1 1 auto;
     min-height: 0;
     display: flex;

@@ -4,6 +4,7 @@ import { initializeScheduler, setAlterScheduleTick } from "./services/scheduler.
 import { processDueAlterSchedules } from "./services/alterScheduleRunner.js";
 import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.js";
 import { migrateSeasonAiToSchool } from "./migrations/migrateSeasonAiToSchool.js";
+import { migrateTemplatePublishRequests } from "./migrations/templatePublishRequests.js";
 import { logger } from "./log/logger.js";
 
 let server = undefined;
@@ -23,6 +24,10 @@ const startServer = async () => {
   // 시즌 AI 설정 → 학교 aiConfig/라이브러리 이관 (1회)
   migrateSeasonAiToSchool().catch((err) =>
     logger.error(`Season→School AI migration error: ${err.message}`)
+  );
+  // 옛 템플릿 「공개 요청」 표시 지우기 (#2818, 1회)
+  migrateTemplatePublishRequests().catch((err) =>
+    logger.error(`Template publish-request cleanup error: ${err.message}`)
   );
 };
 

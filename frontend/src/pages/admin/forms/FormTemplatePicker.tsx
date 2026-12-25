@@ -6,16 +6,22 @@
  *
  * 꾸러미(#2791)도 같은 창의 한 묶음이다: 소개, 담긴 것, 들어갈 것·건너뛸 것(미리 보기), 적용, 꾸러미 만들기.
  * 꾸러미는 지금 학교에 적용하고, 이미 있는 이름은 서버가 건너뛴다(이름을 바꿔 넣지 않는다).
+ *
+ * 작성자의 「수정」(#2818)에서 내용을 바꿀 때: 양식 템플릿은 같은 종류의 양식 하나를, 꾸러미는 담을 것들을 다시 고른다.
  */
 import { useCallback, useEffect, useState } from "react";
 import FormTemplateLook from "./FormTemplateLook";
 import i18n from "i18n";
 import TemplatePicker from "components/template/TemplatePicker";
 import PackPreview from "components/template/PackPreview";
-import PackCreateDialog, {
+import PackCreateDialog from "components/template/PackCreateDialog";
+import {
+  TPackSource,
   TPackSourceForm,
   TPackSourceSeason,
-} from "components/template/PackCreateDialog";
+} from "components/template/PackContentPicker";
+import PackEditContent from "components/template/PackEditContent";
+import SourceSelect from "components/template/SourceSelect";
 import pickerStyle from "components/template/template.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -61,8 +67,22 @@ type Props = {
   onClose: () => void;
 };
 
-/** 꾸러미 만들기 창에 넘길, 지금 학교의 설정 */
-type TPackSource = { recordForms: string[]; forms: TPackSourceForm[] };
+/** 꾸러미 만들기 창에 넘길, 지금 학교의 설정(학기는 따로 읽는다) */
+type TSchoolSource = { recordForms: string[]; forms: TPackSourceForm[] };
+
+type TSeasonLike = {
+  _id: string;
+  year?: string;
+  term?: string;
+  formEvaluation?: { label: string }[];
+};
+const packSeasonsOf = (found: TSeasonLike[]): TPackSourceSeason[] =>
+  found.map((season) => ({
+    _id: season._id,
+    year: season.year,
+    term: season.term,
+    evaluation: (season.formEvaluation ?? []).map((item) => item.label),
+  }));
 
 const FormTemplatePicker = ({
   initialKind,
@@ -98,7 +118,7 @@ const FormTemplatePicker = ({
     result: TPackPlan;
   } | null>(null);
   const [canApplyPack, setCanApplyPack] = useState(false);
-  const [packSource, setPackSource] = useState<TPackSource | null>(null);
+  const [packSource, setPackSource] = useState<TSchoolSource | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   /** 꾸러미를 고르거나 만들 때에야 학기를 읽는다(양식 템플릿만 볼 때는 읽지 않는다) */
@@ -112,14 +132,7 @@ const FormTemplatePicker = ({
     SeasonAPI.RSeasons({ query: { school: schoolId } })
       .then(({ seasons: found }) => {
         if (!alive) return;
-        setSeasons(
-          found.map((season) => ({
-            _id: season._id,
-            year: season.year,
-            term: season.term,
-            evaluation: (season.formEvaluation ?? []).map((item) => item.label),
-          })),
-        );
+        setSeasons(packSeasonsOf(found));
         // 지금 학기가 이 학교의 학기가 아니면(학원 관리자 등) 가장 최근 학기로 시작한다. 학기는 창에서 바꿀 수 있다
         setTarget((prev) =>
           found.some((season) => season._id === prev.season)
@@ -176,26 +189,50 @@ const FormTemplatePicker = ({
       ? applyForm(template, template.kind)
       : applyPack(template);
 
+  /** 양식 목록에서 템플릿으로 담을 수 있는 것(보관하지 않은 시간표·강의계획서·출력) */
+  const listForms = async (): Promise<TPackSourceForm[]> =>
+    ((await loadForms()) || []).flatMap((form) =>
+      form._id && form.title && isFormTemplateKind(form.type) && !form.archived
+        ? [{ _id: form._id, title: form.title, type: form.type }]
+        : [],
+    );
+
+  /** 지금 학교의 기록 양식 이름과 양식들 */
+  const readSchoolSource = async (): Promise<TSchoolSource> => {
+    const [{ school }, forms] = await Promise.all([
+      SchoolAPI.RSchool({ params: { _id: schoolId } }),
+      listForms(),
+    ]);
+    return {
+      recordForms: (school.formArchive ?? []).map((item) => item.label),
+      forms,
+    };
+  };
+
   const openPackCreate = async () => {
     try {
-      const [{ school }, forms] = await Promise.all([
-        SchoolAPI.RSchool({ params: { _id: schoolId } }),
-        loadForms(),
-      ]);
-      setPackSource({
-        recordForms: (school.formArchive ?? []).map((item) => item.label),
-        forms: (forms || []).flatMap((form) =>
-          form._id &&
-          form.title &&
-          isFormTemplateKind(form.type) &&
-          !form.archived
-            ? [{ _id: form._id, title: form.title, type: form.type }]
-            : [],
-        ),
-      });
+      setPackSource(await readSchoolSource());
     } catch (err) {
       ALERT_ERROR(err);
     }
+  };
+
+  /** 꾸러미의 「내용 바꾸기」가 쓸 지금 학교의 설정. 학기는 이미 읽었으면 그것을 쓴다 */
+  const readPackSource = async (): Promise<TPackSource> => {
+    const [source, known] = await Promise.all([
+      readSchoolSource(),
+      seasons
+        ? seasons
+        : SeasonAPI.RSeasons({ query: { school: schoolId } }).then(
+            ({ seasons: found }) => packSeasonsOf(found),
+          ),
+    ]);
+    return {
+      schoolId,
+      ...source,
+      seasons: known,
+      defaultSeasonId: target.season,
+    };
   };
 
   const seasonsPending = seasons === null && !!schoolId;
@@ -239,6 +276,20 @@ const FormTemplatePicker = ({
         previewRows={formTemplatePreviewRows}
         renderLook={renderLook}
         renderPreview={renderPack}
+        editContent={(template, onChange) =>
+          template.kind === "pack" ? (
+            <PackEditContent load={readPackSource} onChange={onChange} />
+          ) : (
+            <SourceSelect
+              load={async () =>
+                (await listForms()).filter(
+                  (form) => form.type === template.kind,
+                )
+              }
+              onChange={onChange}
+            />
+          )
+        }
         canApply={(template) =>
           template.kind !== "pack" || (canApplyPack && !seasonsPending)
         }

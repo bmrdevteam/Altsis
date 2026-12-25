@@ -39,6 +39,10 @@ export const groupLabel = (group: TTemplateGroup): string =>
     ? i18n.t(`common:template.category.${group}`)
     : i18n.t(`common:template.kind.${group}`);
 
+/** 버전(#2818): 작성자가 내용을 바꾼 횟수 + 1. 칸이 없는 옛 템플릿은 1이다 */
+export const revisionOf = (template: Pick<TTemplate, "revision">): number =>
+  Math.max(1, Number(template.revision) || 1);
+
 export const useCountOf = (template: Pick<TTemplate, "useCount">): number =>
   Math.max(0, Number(template.useCount) || 0);
 
