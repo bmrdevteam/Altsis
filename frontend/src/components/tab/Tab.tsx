@@ -161,6 +161,12 @@ const Tab = (props: {
     }
   }, [props.items, location.hash, props.dontUsePaths, activeKey]);
 
+  // 주소의 탭이 목록에 없으면(볼 수 없는 탭의 옛 링크, 아직 안 읽힌 보드) 빈 화면 대신 기본 탭을 보인다(#2734).
+  // 주소는 두어, 그 탭이 나중에 생기면 위 효과가 옮겨 간다.
+  const shownKey = items.some((item) => item.key === activeKey)
+    ? activeKey
+    : pickDefaultTabKey(items, props.defaultTab);
+
   /**
    * Tab Header
    *
@@ -201,7 +207,7 @@ const Tab = (props: {
                 <div
                   key={index}
                   className={`${style.tab_menu_item} ${
-                    activeKey === value && style.active
+                    shownKey === value && style.active
                   }`}
                   onClick={() => {
                     if (props.dontUsePaths) {
@@ -246,7 +252,7 @@ const Tab = (props: {
           /**
            * display the corresponding item based on the location.hash
            */
-          items.find((item) => item.key === activeKey)?.element
+          items.find((item) => item.key === shownKey)?.element
         }
       </div>
     </div>

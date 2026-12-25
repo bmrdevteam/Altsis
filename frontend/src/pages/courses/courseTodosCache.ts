@@ -3,6 +3,8 @@
  * so Sidebar badge and Courses Index share one request.
  */
 
+import { createSharedRead } from "utils/sharedRead";
+
 export type TCourseTodoKind =
   | "approve"
   | "confirmPending"
@@ -36,13 +38,7 @@ export type TCourseTodosResult = {
   count: number;
 };
 
-const TTL_MS = 30_000;
-
-const resultCache = new Map<
-  string,
-  { at: number; data: TCourseTodosResult }
->();
-const inflight = new Map<string, Promise<TCourseTodosResult>>();
+const cache = createSharedRead<TCourseTodosResult>();
 
 export function courseTodosCacheKey(
   schoolId: string,
@@ -58,35 +54,9 @@ export function getCourseTodosCached(
   key: string,
   fetcher: () => Promise<TCourseTodosResult>
 ): Promise<TCourseTodosResult> {
-  const hit = resultCache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) {
-    return Promise.resolve(hit.data);
-  }
-
-  const pending = inflight.get(key);
-  if (pending) return pending;
-
-  const promise = fetcher()
-    .then((data) => {
-      resultCache.set(key, { at: Date.now(), data });
-      inflight.delete(key);
-      return data;
-    })
-    .catch((err) => {
-      inflight.delete(key);
-      throw err;
-    });
-
-  inflight.set(key, promise);
-  return promise;
+  return cache.read(key, fetcher);
 }
 
 export function invalidateCourseTodosCache(key?: string) {
-  if (key) {
-    resultCache.delete(key);
-    inflight.delete(key);
-  } else {
-    resultCache.clear();
-    inflight.clear();
-  }
+  cache.invalidate(key);
 }
