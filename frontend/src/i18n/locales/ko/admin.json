@@ -284,6 +284,9 @@
     "issued": "발급",
     "add": "양식 추가",
     "addBtn": "추가",
+    "tplSave": "템플릿 저장",
+    "tplSaved": "템플릿으로 저장했습니다.",
+    "tplKind": "종류",
     "issueP": {
       "title": "발급 - {{title}}",
       "view": "보기",
