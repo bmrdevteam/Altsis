@@ -416,6 +416,8 @@
     "frontend/src/pages/admin/forms/Index.tsx",
     "frontend/src/pages/admin/forms/FormIssuePopup.tsx",
     "frontend/src/pages/admin/forms/FormPermissionPopup.tsx",
+    "frontend/src/pages/admin/forms/FormTemplatePicker.tsx",
+    "frontend/src/pages/admin/forms/formTemplates.ts",
     "frontend/src/pages/admin/schools/Index.tsx",
     "frontend/src/pages/admin/schools/Pid.tsx",
     "frontend/src/pages/admin/schools/tab/FeatureSettings.tsx",

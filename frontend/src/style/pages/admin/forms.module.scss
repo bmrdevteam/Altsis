@@ -22,6 +22,14 @@
   }
   
 .search {
+    /* 「템플릿」 단추(#2787): 검색 칸 옆, 보기·올리기 단추 앞 */
+    .templateBtn {
+        flex: none;
+        align-self: center;
+        height: 36px;
+        margin-left: 8px;
+    }
+
     .btns {
         display: flex;
 
@@ -277,6 +285,10 @@
     .search {
         gap: 8px;
         align-items: center;
+
+        .templateBtn {
+            margin-left: 0;
+        }
 
         .btns {
             gap: 2px;
