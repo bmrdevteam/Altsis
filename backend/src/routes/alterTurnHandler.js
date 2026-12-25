@@ -178,6 +178,7 @@ export const runAlter = async (req, res) => {
       conversationId,
       attachments: storedAttachments,
     });
+    const turnFiles = await loadTurnFiles({ academyId: req.user.academyId, userId: req.user._id, conversationId, attachments: storedAttachments });
     // 이번 턴에 사진이 없으면 바로 앞 말들의 사진을 다시 보게 한다(#731).
     const carriedImages = await carriedImageAttachments({
       academyId: req.user.academyId,
@@ -261,7 +262,7 @@ export const runAlter = async (req, res) => {
             ...context,
             attachments: storedAttachments,
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
-            turnFiles: await loadTurnFiles({ academyId: req.user.academyId, userId: req.user._id, conversationId, attachments: storedAttachments }),
+            turnFiles,
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
             priorWebApp: priorWebApp || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
