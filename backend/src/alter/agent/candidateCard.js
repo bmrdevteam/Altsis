@@ -14,7 +14,7 @@ const clean = (value, max) => String(value || "").replace(/\s+/g, " ").trim().sl
 /** 후보 사실로 만든 되묻기 카드. 보기가 둘 미만이면 null. */
 export const candidateAskOf = (pool) => {
   const options = (Array.isArray(pool?.options) ? pool.options : [])
-    .map((item) => ({ label: clean(item?.label, 60), description: clean(item?.description, 120) || undefined }))
+    .map((item) => ({ label: clean(item?.label, 60), description: clean(item?.description, 120) || undefined, ref: clean(item?.ref, 40) || undefined })) // ref: 고른 보기의 대상 id가 다음 턴 기록에 남는다
     .filter((item) => item.label)
     .slice(0, 6);
   if (options.length < 2) return null;
