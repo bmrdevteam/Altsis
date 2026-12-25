@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-unit-plan effort=low
-# 12-26 생각 정도 낮음 비교
+/alter-eval set=baseline only=setting-enroll-open
+# 12-26 #2843 반영 뒤, 계획이 도구를 잘못 골랐을 때
