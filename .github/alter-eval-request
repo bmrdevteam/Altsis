@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-consult-schedule,of-score-followup,of-messy-table,of-vague-goal,of-school-stats-real,of-survey-open
-# 12-26 #2837 반영 뒤, 문제가 있던 것만
+/alter-eval set=office only=of-unit-plan,of-meeting-slot,of-messy-table
+# 12-26 #2839 반영 뒤, 느렸던 문제
