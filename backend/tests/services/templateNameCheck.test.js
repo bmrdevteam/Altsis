@@ -48,6 +48,28 @@ describe("찾기", () => {
     expect(scan("솔밭에서 ab 조와 만납니다")).toEqual([]);
   });
 
+  test("두 글자 이하 이름과 역할 낱말과 같은 이름은 한글 글에서 떨어진 자리에서만 찾는다(#2809)", () => {
+    const people = [
+      { userId: "sample-teacher-21", userName: "교사" },
+      { userId: "sample-manager-21", userName: "관리자" },
+      { userId: "sample-student-21", userName: "한솔" },
+      { userId: "sample-teacher-22", userName: "가람솔" },
+    ];
+    // 보통 글 안의 역할 낱말: 띄어 써도(앞뒤가 한글), 붙여 써도 그 계정이 아니다
+    expect(scan("담당 교사", people)).toEqual([]);
+    expect(scan("김교사 선생님께", people)).toEqual([]);
+    expect(scan("교사 확인란, 학교 관리자에게 문의, 관리자용", people)).toEqual([]);
+    expect(scan("한솔반 학생은 한솔 선생님께", people)).toEqual([]);
+    // 한글 글에서 떨어져 있으면 찾는다: 칸에 이름만, 구분 글자·숫자·영문 사이, 줄 바꿈 사이
+    expect(scan("교사", people)).toEqual(["userName:교사"]);
+    expect(scan("작성: 한솔 (2031-03-02)", people)).toEqual(["userName:한솔"]);
+    expect(scan("1. 관리자 / 2. 교사", people)).toEqual(["userName:관리자", "userName:교사"]);
+    expect(scan("Contact:\n 한솔 \n", people)).toEqual(["userName:한솔"]);
+    // 세 글자 이상 이름은 전과 같다: 조사가 붙어도, 다른 글에 붙어 있어도 찾는다
+    expect(scan("담당 가람솔 선생님께, 가람솔에게", people)).toEqual(["userName:가람솔"]);
+    expect(scan("김가람솔선생님", people)).toEqual(["userName:가람솔"]);
+  });
+
   test("전화번호·이메일·주민등록번호 모양을 찾고, 주민등록번호 뒷자리는 싣지 않는다", () => {
     expect(scan("연락처 010-1234-5678")).toEqual(["phone:010-1234-5678"]);
     expect(scan("01012345678 / +82 10-1234-5678 / 02-123-4567 / (041) 123-4567")).toEqual(["phone:01012345678", "phone:+82 10-1234-5678", "phone:02-123-4567", "phone:041) 123-4567"]);
