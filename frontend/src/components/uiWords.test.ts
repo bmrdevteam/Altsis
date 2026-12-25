@@ -27,8 +27,8 @@ describe("공용 부품 문구 (한국어는 전과 같은 글자)", () => {
   });
 
   test("자료 종류·범위, 권한 역할, 표 검색 칸", () => {
-    expect((["all", "response", "file", "image", "pdf", "doc", "sheet", "slide", "other"] as const).map(kindLabel)).toEqual([
-      "전체", "내 응답", "파일", "이미지", "PDF", "문서", "표", "발표", "기타",
+    expect((["all", "file", "image", "pdf", "doc", "sheet", "slide", "other"] as const).map(kindLabel)).toEqual([
+      "전체", "파일", "이미지", "PDF", "문서", "표", "발표", "기타",
     ]);
     expect([homeLabel("board"), homeLabel("room")]).toEqual(["이 보드", "이 채팅방"]);
     expect(FORM_PERMISSION_ROLES.map((role) => i18n.t(`common:ui.role.${role}`))).toEqual(["교사", "학생", "학부모"]);

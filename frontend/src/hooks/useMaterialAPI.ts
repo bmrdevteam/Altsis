@@ -3,7 +3,12 @@
  * useAPIv2가 너무 커서(큰 파일 래칫) 여기 따로 둔다.
  */
 import useDatabase from "hooks/useDatabase";
-import { TMaterial, TMaterialQuery } from "types/material";
+import {
+  TMaterial,
+  TMaterialQuery,
+  TMyResponse,
+  TMyResponseQuery,
+} from "types/material";
 
 const queryString = (query: Record<string, string | number | undefined>) => {
   const params = new URLSearchParams();
@@ -44,5 +49,16 @@ export default function useMaterialAPI() {
     });
   }
 
-  return { RMaterials, RMaterialFileSignedUrl, DMaterialFile };
+  /** 내가 낸 활동 응답 한 쪽(「불러오기」). 제목·본문에서 찾는다. nextBefore가 null이면 마지막 쪽 */
+  async function RMyResponses(props: { query: TMyResponseQuery }) {
+    const { items, nextBefore } = await database.R({
+      location: `materials/responses${queryString(props.query)}`,
+    });
+    return {
+      items: (items || []) as TMyResponse[],
+      nextBefore: (nextBefore ?? null) as string | null,
+    };
+  }
+
+  return { RMaterials, RMyResponses, RMaterialFileSignedUrl, DMaterialFile };
 }

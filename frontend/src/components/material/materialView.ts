@@ -5,7 +5,6 @@ import i18n from "i18n";
 import { formatDateTimeWith, formatDateWith } from "i18n/format";
 import { screenParts } from "i18n/schoolTime";
 import { BOARD_TAB } from "utils/boardTabs";
-import { altSheetRowNotificationPath } from "layout/navbar/altSheetRowNotificationPath";
 import {
   TMaterial,
   TMaterialFileType,
@@ -28,24 +27,18 @@ export const FILE_TYPES: TMaterialFileType[] = [
 ];
 
 /** 주소에서 받는 종류 값 전부 */
-const ALL_KINDS: TKindFilter[] = ["all", "response", "file", ...FILE_TYPES];
+const ALL_KINDS: TKindFilter[] = ["all", "file", ...FILE_TYPES];
 
 /** 종류 이름. 화면 언어를 따른다. */
-export const kindLabel = (kind: TKindFilter): string => i18n.t(`common:ui.material.kind.${kind}`);
+export const kindLabel = (kind: TKindFilter): string =>
+  i18n.t(`common:ui.material.kind.${kind}`);
 
 /** 범위 이름(이 보드 / 이 채팅방) */
-export const homeLabel = (scope: TMaterialHome["scope"]): string => i18n.t(`common:ui.material.home.${scope}`);
+export const homeLabel = (scope: TMaterialHome["scope"]): string =>
+  i18n.t(`common:ui.material.home.${scope}`);
 
-/**
- * 고를 수 있는 종류. 파일은 유형별로 고른다. 채팅방에는 파일만 있어 「내 응답」이 없다.
- */
-export const kindOptions = (
-  home: TMaterialHome,
-  wide: boolean,
-): TKindFilter[] =>
-  wide || home.scope === "board"
-    ? ["all", "response", ...FILE_TYPES]
-    : ["all", ...FILE_TYPES];
+/** 고를 수 있는 종류: 전체와 파일 유형. */
+export const KIND_OPTIONS: TKindFilter[] = ["all", ...FILE_TYPES];
 
 /** 목록 조회 조건. 전체 범위는 지금 학교·학기의 보드와 내 채팅. */
 export const materialQuery = (args: {
@@ -57,9 +50,7 @@ export const materialQuery = (args: {
   seasonId?: string;
   before?: string;
 }): TMaterialQuery => {
-  const kind = kindOptions(args.home, args.wide).includes(args.kind)
-    ? args.kind
-    : "all";
+  const kind = KIND_OPTIONS.includes(args.kind) ? args.kind : "all";
   const where: TMaterialQuery = args.wide
     ? { scope: "all", school: args.schoolId, season: args.seasonId }
     : args.home.scope === "board"
@@ -83,13 +74,11 @@ export const locationParts = (item: TMaterial, wide: boolean): string[] => {
 
 /** 출처 화면 주소. 화면 주소가 없는 출처(보드 밖 채팅)는 null. */
 export const sourcePath = (item: TMaterial): string | null => {
-  const { type, boardId, postId, formId, rowId, roomId } = item.source;
+  const { type, boardId, postId, roomId } = item.source;
   if (!boardId) return null;
   const board = encodeURIComponent(boardId);
   if (type === "post" && postId)
     return `/boards/${board}/post/${encodeURIComponent(postId)}`;
-  if (type === "form" && rowId)
-    return altSheetRowNotificationPath({ boardId, formId, rowId });
   if (type === "chat" && roomId)
     return `/boards/${board}?boardChatRoom=${encodeURIComponent(roomId)}#${BOARD_TAB.chat}`;
   return null;

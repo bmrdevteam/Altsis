@@ -1238,14 +1238,15 @@
   "importResponse": {
     "noMatch": "이름과 종류가 같은 칸이 없습니다.",
     "nothing": "불러올 내용이 없습니다.",
-    "overwriteConfirm": "이미 쓴 칸 {{n}}개를 바꿀까요?",
-    "overwriteConfirmOne": "이미 쓴 칸 {{n}}개를 바꿀까요?",
-    "overwriteConfirmMany": "이미 쓴 칸 {{n}}개를 바꿀까요?",
     "badFile": "불러올 수 없는 파일입니다.",
     "label": "내 응답 불러오기",
     "short": "불러오기",
     "fromFile": "파일에서",
-    "fileAria": "응답 파일"
+    "fileAria": "응답 파일",
+    "apply": "반영",
+    "export": "내보내기",
+    "replaces": "바꿈",
+    "replaceToo": "이미 쓴 칸도 바꾸기"
   },
   "misc": {
     "dup": {
