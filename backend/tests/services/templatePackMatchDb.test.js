@@ -115,7 +115,8 @@ describe("학기 이름이 다른 학교에 적용", () => {
     // 있던 기록 양식은 그대로고, 새로 들어간 기록 양식의 학년 선택지는 맞춘 이름이다(맞추지 않은 3학년은 그대로).
     expect(school.formArchive[0]).toMatchObject({ label: "우리 학적", fields: [expect.objectContaining({ options: ["7학년", "8학년"] })] });
     expect(school.formArchive.find((item) => item.label === "학적 등록").fields[0].options).toEqual(["7학년", "8학년", "3학년"]);
-    expect(await storedPack(pack._id)).toEqual(before);
+    // 적용했으니 사용 횟수(#2813)만 하나 올랐다. 본문을 비롯한 나머지는 그대로다.
+    expect(await storedPack(pack._id)).toEqual({ ...before, useCount: 1 });
 
     // 같은 맞추기로 다시 적용하면 전부 건너뛴다(덮어쓰지 않는다).
     const again = await apply(admin, pack._id, body({ match }));

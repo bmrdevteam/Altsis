@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "조퇴 신청",
-  "description": "행정 · 조퇴 전에 제출하고 결재를 받습니다.",
+  "description": "조퇴 전에 제출하고 결재를 받습니다.",
+  "category": "request",
   "payload": {
     "title": "조퇴 신청",
     "description": "조퇴 전에 제출하고 결재를 받습니다.",

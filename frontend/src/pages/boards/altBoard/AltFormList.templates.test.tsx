@@ -183,17 +183,21 @@ describe("활동 만들기 메뉴의 「템플릿」", () => {
     ]);
     await click(byText("템플릿"));
     expect(mockTemplateApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "boardActivity", scope: ["private", "school"] },
+      query: { kind: ["boardActivity"], scope: ["private", "school"] },
     });
     expect(startsWith("독서 기록")).toBeTruthy();
     expect(byText("새로 만들기")).toBeUndefined();
   });
 
-  it("고르면 칸 구성을 미리 보고, 적용하면 이 보드에 만들어 편집 화면으로 넘긴다(되살리지 못한 수와 함께)", async () => {
+  it("고르면 응답 화면과 칸 목록을 미리 보고, 적용하면 이 보드에 만들어 편집 화면으로 넘긴다(되살리지 못한 수와 함께)", async () => {
     const { onTemplateApplied } = setup();
     await click(container.querySelector('button[aria-label="활동 만들기"]'));
     await click(byText("템플릿"));
     await click(startsWith("독서 기록"));
+    // 「응답 화면」: 응답자가 보는 모양(칸 이름과 빈 입력 칸)
+    expect(container.querySelector(".look")?.textContent).toContain("책 제목");
+    expect(container.querySelector("ol")).toBeNull();
+    await click(byText("칸 목록"));
     expect(container.querySelector("ol")?.textContent).toContain("책 제목");
     await click(byText("적용"));
     expect(mockTemplateApi.CApplyTemplate).toHaveBeenCalledWith({
@@ -244,6 +248,7 @@ describe("활동 카드 메뉴의 「템플릿으로 저장」", () => {
         kind: "boardActivity",
         source: "mine",
         title: "내 활동",
+        category: "etc",
         scope: "school",
       },
     });
