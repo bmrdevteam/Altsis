@@ -15,7 +15,7 @@
 import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withAnthropicCache } from "./anthropicCache.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
-import { openaiResponsesGenerate, openaiResponsesWanted } from "./openaiResponses.js";
+import { openaiResponsesGenerate } from "./openaiResponses.js";
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -556,15 +556,17 @@ const openaiPostCompletions = async (apiKey, body, timeoutMs) => {
   }
 };
 
-// 측정이 강도를 덮어쓴 도구 호출은 Responses API로(services/openaiResponses.js: Chat Completions는 도구+강도를 거부).
+// 추론 모델의 도구 호출은 Responses API로(services/openaiResponses.js: Chat Completions는 도구+강도를 거부).
 const openaiGenerate = async (args) => {
-  if (openaiResponsesWanted(args.tools)) return openaiResponsesGenerate(args, openaiPostJson, openaiReasoningCompletionCap);
+  const reasoned = await openaiResponsesGenerate(args, openaiPostJson, openaiReasoningCompletionCap);
+  if (reasoned) return reasoned;
   const data = await (await openaiPostCompletions(args.apiKey, openaiBuildBody(args))).json();
   const message = data.choices?.[0]?.message;
   return {
     text: openaiContentText(message?.content),
     toolCalls: openaiToolCallsFromMessage(message),
     tokenUsage: openaiUsage(data.usage),
+    ...(data.choices?.[0]?.finish_reason === "length" ? { finish: "length" } : {}), // 끊긴 답(agent/finalChecks.js)
   };
 };
 
