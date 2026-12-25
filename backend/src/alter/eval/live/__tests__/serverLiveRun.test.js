@@ -101,6 +101,14 @@ describe("createLiveRuns 회차 설정", () => {
     expect(all.detail[0].turns[0].answer).toBe("네");
   });
 
+  it("하루 회차 상한은 준 때만 본다", async () => {
+    const deps = { loadSet: () => ({ cases: [{ id: "c1", message: "x" }] }), store: { ...store(), countSince: async () => 99 }, runTurn: async () => ({ done: { message: "네" }, error: "" }) };
+    const args = { academyId: "a", user: {}, seasonId: "s", set: "baseline" };
+    const { finished } = await createLiveRuns(deps).start(args);
+    await finished;
+    await expect(createLiveRuns({ ...deps, dailyCap: 99 }).start(args)).rejects.toThrow("DAILY_CAP_REACHED");
+  });
+
   it("떨어진 문제만 다시 재기와 ai는 같이 쓰지 않는다", async () => {
     const runs = createLiveRuns({ loadSet: () => ({ cases: [{ id: "c1", message: "x" }] }), store: store(), runTurn: async () => ({}) });
     await expect(runs.start({ academyId: "a", user: {}, seasonId: "s", set: "baseline", failedOnly: true, ai: { effort: "high" } })).rejects.toThrow("FAILED_ONLY_WITH_AI");
