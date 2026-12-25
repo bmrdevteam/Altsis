@@ -68,7 +68,10 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
   // 활성 학기 학생의 학년별 인원. 학년을 적지 않은 학생은 grade가 빈 글자다.
   const byGrade = new Map();
   for (const { role, grade } of activeRegs) {
-    if (role === "student") byGrade.set(String(grade || "").trim(), (byGrade.get(String(grade || "").trim()) || 0) + 1);
+    if (role !== "student") continue;
+    // 「1」과 「1학년」을 섞어 적은 학교에서 한 학년이 두 줄로 나왔다(2026-12-26 of-school-stats-real).
+    const key = String(grade || "").trim().replace(/^(\d+)\D*$/, "$1");
+    byGrade.set(key, (byGrade.get(key) || 0) + 1);
   }
   summary.studentsByGrade = [...byGrade]
     .map(([grade, count]) => ({ grade, count }))

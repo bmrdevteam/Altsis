@@ -1,3 +1,4 @@
+import { givenYearsNote as yearsNote, restateGivenYears as restateYears } from "../givenYears.js";
 import { restateGivenYears } from "../givenYears.js";
 
 describe("사용자가 해 없이 준 날짜(기준선 8회차)", () => {
@@ -11,5 +12,28 @@ describe("사용자가 해 없이 준 날짜(기준선 8회차)", () => {
   test("요청에 없는 날짜와 사용자가 해를 적은 날짜는 그대로 둔다", () => {
     expect(restateGivenYears("2026년 1월 30일", "안내문 써 줘", now).changed).toBe(0);
     expect(restateGivenYears("2026년 1월 30일", "2026년 1월 30일 일을 써 줘", now).changed).toBe(0);
+  });
+});
+
+describe("요일로 해가 확실한 날짜(답 글·턴 앞 줄)", () => {
+  const now = new Date("2026-12-26T03:00:00Z");
+  const ask = "상담 시간표 짜 줘. 1월 11일(월)~13일(수), 매일 15:00";
+
+  test("12월에 말한 1월 날짜를 다음 해로 알려 주고, 사이 날과 끝날까지 답을 고친다", () => {
+    expect(yearsNote(ask, now)).toContain("2027년 1월 11일(월)");
+    const fixed = restateYears("2026년 1월 11일(일), 2026년 1월 12일, 2026년 1월 13일(화)", ask, now, undefined, { proven: true }).text;
+    expect(fixed).toContain("2027년 1월 11일");
+    expect(fixed).toContain("2027년 1월 12일");
+    expect(fixed).toContain("2027년 1월 13일");
+  });
+
+  test("요일 없이 말한 날짜는 지난 날일 수 있어 답의 해를 바꾸지 않는다", () => {
+    const past = "1월 15일에 올린 글 찾아줘";
+    expect(yearsNote(past, now)).toBe("");
+    expect(restateYears("2026년 1월 15일에 올린 글입니다.", past, now, undefined, { proven: true }).changed).toBe(0);
+  });
+
+  test("요일이 지난 해와 맞으면 지난 해다", () => {
+    expect(yearsNote("1월 15일(목) 회의록 찾아줘", now)).toBe("");
   });
 });

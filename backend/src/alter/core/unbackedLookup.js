@@ -113,25 +113,28 @@ export const unbackedLookup = ({ text, called, read, byName, cannotSee = false }
  * 하나도 부르지 않았는데 "달았습니다·만들었습니다·저장했습니다"라고 하면 한 번 되돌린다. 앞 턴 카드가 한 일을 말하는
  * 문장(「앞서」「이미」「지난」)과 부정·카드 이야기는 넘어간다.
  */
-const DONE_WRITE_WORDS = Object.freeze([
-  "달았", "등록했", "올렸", "저장했", "만들었", "추가했", "바꿨", "바꾸었", "변경했", "삭제했", "지웠", "보냈", "공개했",
-  "게시했", "남겼", "넣었", "고쳤", "수정했", "반영했", "덧붙였", "초대했", "승인했", "반려했", "옮겼",
-]);
+const SAVED_WORDS = Object.freeze(["달았", "등록했", "올렸", "저장했", "삭제했", "보냈", "공개했", "게시했", "초대했", "승인했", "반려했"]);
+// 답 안의 표를 두고도 쓰는 말. 답에 표가 있으면 그 표 이야기로 본다(2026-12-26 office: 점수표의 「0점으로 넣었습니다」, 명단의
+// 「요리에 넣었습니다」를 저장으로 보고 되돌려, 답이 「넣었다고 쓴 것은 잘못」이라며 시작하거나 맞던 명단을 틀리게 바꿈).
+const PLACED_WORDS = Object.freeze(["만들었", "추가했", "바꿨", "바꾸었", "변경했", "지웠", "남겼", "넣었", "고쳤", "수정했", "반영했", "덧붙였", "옮겼"]);
+const TABLE_RE = /^\s*\|.*\|\s*\n\s*\|[\s:|-]+\|/m;
 const DONE_TAILS = Object.freeze(["습니다", "어요", "아요"]);
 // 남이 한 일을 전하는 문장(「김하늘 학생이 글을 올렸습니다」)도 넘어간다.
 const EARLIER_WORDS = Object.freeze(["앞서", "이미", "지난", "아까", "앞카드", "앞단계", "앞에서", "카드", "못", "않", "없", "님이", "학생이", "께서"]);
 
 /** 이번 턴에 한 것처럼 저장을 마쳤다고 말한 문장(앞에서부터 최대 2개). */
-export const doneWriteClaims = (text) =>
-  String(text || "")
+export const doneWriteClaims = (text) => {
+  const words = TABLE_RE.test(String(text || "")) ? SAVED_WORDS : [...SAVED_WORDS, ...PLACED_WORDS];
+  return String(text || "")
     .split(/(?<=[.!?。])\s+|\n+/)
     .map((one) => one.trim())
     .filter((one) => {
       const flat = squash(one);
-      const done = DONE_WRITE_WORDS.some((word) => DONE_TAILS.some((tail) => flat.includes(`${word}${tail}`)));
+      const done = words.some((word) => DONE_TAILS.some((tail) => flat.includes(`${word}${tail}`)));
       return done && !EARLIER_WORDS.some((word) => flat.includes(word));
     })
     .slice(0, 2);
+};
 
 /**
  * 되돌릴 까닭. 없으면 빈 배열. 쓰기 도구를 불렀으면 그 결과가 말한다(카드 전 「했다」는 agent/outcomeCheck.js).
