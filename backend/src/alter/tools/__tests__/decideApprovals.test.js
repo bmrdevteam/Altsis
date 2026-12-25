@@ -139,3 +139,20 @@ describe("보드 일 갈래", () => {
     expect(names({ message: "내일 일정 알려 줘" })).not.toContain("manage_board");
   });
 });
+
+describe("한 사람의 응답이 여럿일 때(#2753)", () => {
+  const a = item(1, { rowId: "a".repeat(18) + "000007", respondentName: "엄다은", respondentId: "um" });
+  const b = item(2, { rowId: "a".repeat(18) + "000008", respondentName: "엄다은", respondentId: "um" });
+  test("응답 번호로 그 응답 하나만 고른다", async () => {
+    const plan = await decideApprovals.propose(ctx([a, b]), { decision: "approve", people: ["r000007"] });
+    expect(plan.summary).toContain("결재 1건을 승인합니다");
+  });
+  test("이름으로 둘 다 고르면 카드에 응답 번호를 붙여 구분한다", async () => {
+    const plan = await decideApprovals.propose(ctx([a, b]), { decision: "approve", people: ["엄다은"] });
+    expect(plan.summary).toContain("엄다은(r000007), 엄다은(r000008)");
+  });
+  test("없는 번호면 저장하지 않는다", async () => {
+    const plan = await decideApprovals.propose(ctx([a, b]), { decision: "approve", people: ["r999999"] });
+    expect(plan.error).toBe("INVALID_INPUT");
+  });
+});
