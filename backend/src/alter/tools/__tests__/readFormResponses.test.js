@@ -228,3 +228,19 @@ describe("read_form_responses", () => {
     expect(readFormResponses.include({ includeTriggerTool: true })).toBe(false);
   });
 });
+
+describe("같은 사람의 응답이 여럿일 때 응답 번호(#2753)", () => {
+  test("이름 옆에 번호를 붙이고, 번호로 고르는 법을 알린다", () => {
+    const f = { fields: [{ _id: "q", type: "textarea", label: "답" }] };
+    const rows = [
+      { _id: "a".repeat(18) + "000007", _respondentName: "엄다은", data: { q: "7" } },
+      { _id: "a".repeat(18) + "000008", _respondentName: "엄다은", data: { q: "8" } },
+      { _id: "b".repeat(24), _respondentName: "김하준", data: { q: "9" } },
+    ];
+    const out = digestResponses({ form: f, rows });
+    const text = out.lines.join("\n");
+    expect(text).toContain("엄다은(응답 r000007): 7");
+    expect(text).toContain("- 김하준: 9");
+    expect(text).toContain("응답 번호(r…)");
+  });
+});

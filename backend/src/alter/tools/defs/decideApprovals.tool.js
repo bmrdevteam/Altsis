@@ -21,6 +21,7 @@ import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
+import { isResponseRef, refersTo, repeatedNames, responseRef } from "../lib/responseRef.js";
 
 const MAX = 50;
 const VERB = { approve: "승인", reject: "반려" };
@@ -66,6 +67,13 @@ const select = (ctx, items, data) => {
     const picked = [];
     for (const query of data.people) {
       const text = String(query).trim();
+      // 응답 번호(r…)면 그 응답 하나만 고른다. 한 사람의 응답이 여럿일 때 이름으로는 하나를 고를 수 없었다(#2753).
+      if (isResponseRef(text)) {
+        const one = pool.filter((item) => refersTo(text, item.rowId));
+        if (!one.length) return { error: `내 차례 결재에 없는 응답 번호: ${text}. 응답을 읽어 번호를 다시 확인하세요.` };
+        for (const hit of one) if (!picked.some((x) => keyOf(x) === keyOf(hit))) picked.push(hit);
+        continue;
+      }
       const exact = pool.filter((item) => item.respondentId === text || item.respondentName === text);
       const hits = exact.length ? exact : pool.filter((item) => String(item.respondentName || "").includes(text));
       if (!hits.length) {
@@ -98,7 +106,9 @@ const groupByForm = (items) => {
 };
 
 const names = (items) => {
-  const shown = items.slice(0, 8).map((item) => item.respondentName || "이름 없음");
+  // 같은 사람이 두 번 나오면 어느 응답인지 번호를 붙인다(카드에 같은 이름만 두 번 나왔다, #2753).
+  const twice = repeatedNames(items, (item) => item.respondentName);
+  const shown = items.slice(0, 8).map((item) => `${item.respondentName || "이름 없음"}${twice.has(item.respondentName) ? `(${responseRef(item.rowId)})` : ""}`);
   return `${shown.join(", ")}${items.length > shown.length ? ` 외 ${items.length - shown.length}명` : ""}`;
 };
 
