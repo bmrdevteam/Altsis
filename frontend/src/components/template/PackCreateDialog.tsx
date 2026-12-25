@@ -10,11 +10,13 @@ import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
   PACK_PARTS,
-  TEMPLATE_SCOPES,
   TPackPart,
   TTemplate,
-  TTemplateScope,
+  TTemplateShare,
+  sharingOf,
 } from "types/template";
+import NameCheckList, { useNameCheck } from "./NameCheck";
+import ShareChoice from "./ShareChoice";
 import style from "./template.module.scss";
 
 /** 서버가 받는 이름 길이(controllers/templates.js) */
@@ -67,10 +69,10 @@ const PackCreateDialog = ({
   const { t } = useTranslation("common");
   const TemplateAPI = useTemplateAPI();
   const titleId = useId();
-  const scopeId = useId();
   const seasonSelectId = useId();
   const [title, setTitle] = useState("");
-  const [scope, setScope] = useState<TTemplateScope>("private");
+  const [share, setShare] = useState<TTemplateShare>("private");
+  const nameCheck = useNameCheck();
   const [seasonId, setSeasonId] = useState(
     seasons.some((season) => season._id === defaultSeasonId)
       ? (defaultSeasonId as string)
@@ -103,6 +105,10 @@ const PackCreateDialog = ({
       print: formsOf("print"),
     };
   }, [recordForms, seasons, seasonId, forms]);
+
+  // 담을 것이 바뀌면 앞서 찾은 이름 검사 결과는 맞지 않는다
+  const resetNameCheck = nameCheck.reset;
+  useEffect(() => resetNameCheck(), [title, picked, seasonId, resetNameCheck]);
 
   const total = PACK_PARTS.reduce((sum, part) => sum + picked[part].length, 0);
 
@@ -138,22 +144,26 @@ const PackCreateDialog = ({
         .map((choice) => choice.value)
         .filter((value) => picked[part].includes(value));
     try {
-      const { template } = await TemplateAPI.CPackTemplate({
-        data: {
-          title: name,
-          scope,
-          school: schoolId,
-          season: picked.formEvaluation.length > 0 ? seasonId : undefined,
-          formArchive: inOrder("formArchive"),
-          formEvaluation: inOrder("formEvaluation"),
-          forms: [
-            ...inOrder("timetable"),
-            ...inOrder("syllabus"),
-            ...inOrder("print"),
-          ],
-        },
-      });
-      onSaved(template);
+      const saved = await nameCheck.send((acceptNameCheck) =>
+        TemplateAPI.CPackTemplate({
+          data: {
+            title: name,
+            ...sharingOf(share),
+            acceptNameCheck,
+            school: schoolId,
+            season: picked.formEvaluation.length > 0 ? seasonId : undefined,
+            formArchive: inOrder("formArchive"),
+            formEvaluation: inOrder("formEvaluation"),
+            forms: [
+              ...inOrder("timetable"),
+              ...inOrder("syllabus"),
+              ...inOrder("print"),
+            ],
+          },
+        }),
+      );
+      if (saved) onSaved(saved.template);
+      else if (alive.current) setSaving(false);
     } catch (err) {
       ALERT_ERROR(err);
       if (alive.current) setSaving(false);
@@ -176,7 +186,11 @@ const PackCreateDialog = ({
             className={style.primaryBtn}
             disabled={saving || !title.trim() || total === 0}
           >
-            {saving ? t("template.saving") : t("template.save")}
+            {saving
+              ? t("template.saving")
+              : nameCheck.found
+                ? t("template.nameCheck.proceed")
+                : t("template.save")}
           </button>
         </div>
         <label className={style.fieldLabel} htmlFor={titleId}>
@@ -190,27 +204,14 @@ const PackCreateDialog = ({
           autoFocus
           onChange={(e) => setTitle(e.target.value)}
         />
-        <div className={style.fieldLabel} id={scopeId}>
-          {t("template.share")}
-        </div>
-        <div
-          className={style.scopeGroup}
-          role="radiogroup"
-          aria-labelledby={scopeId}
-        >
-          {TEMPLATE_SCOPES.map((one) => (
-            <button
-              key={one}
-              type="button"
-              role="radio"
-              aria-checked={scope === one}
-              className={`${style.scopeBtn} ${scope === one ? style.scopeBtnOn : ""}`}
-              onClick={() => setScope(one)}
-            >
-              {t(`template.scope.${one}`)}
-            </button>
-          ))}
-        </div>
+        <ShareChoice
+          value={share}
+          onChange={(next) => {
+            setShare(next);
+            nameCheck.reset();
+          }}
+        />
+        {nameCheck.found && <NameCheckList check={nameCheck.found} />}
         <div className={style.packPane}>
           {PACK_PARTS.map((part) => {
             const label = t(`template.pack.part.${part}`);

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import FormTemplatePicker from "./FormTemplatePicker";
 
 const mockAPI = {
@@ -81,7 +87,9 @@ test("종류(시간표·강의계획서·출력·꾸러미)별로 나오고, 열
         : [template()],
   }));
   setup();
-  const kinds = screen.getAllByRole("radio").map((el) => el.textContent);
+  const kinds = within(screen.getByRole("radiogroup", { name: "종류" }))
+    .getAllByRole("radio")
+    .map((el) => el.textContent);
   expect(kinds).toEqual(["시간표", "강의계획서", "출력", "꾸러미"]);
   expect(screen.getByRole("radio", { name: "출력" })).toHaveAttribute(
     "aria-checked",
@@ -89,14 +97,14 @@ test("종류(시간표·강의계획서·출력·꾸러미)별로 나오고, 열
   );
   expect(await screen.findByText("생활기록부")).toBeInTheDocument();
   expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
-    query: { kind: "print" },
+    query: { kind: "print", scope: ["private", "school"] },
   });
 
   fireEvent.click(screen.getByRole("radio", { name: "시간표" }));
   expect(await screen.findByText("주 5일 7교시")).toBeInTheDocument();
   expect(screen.queryByText("생활기록부")).toBeNull();
   expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
-    query: { kind: "timetable" },
+    query: { kind: "timetable", scope: ["private", "school"] },
   });
 });
 

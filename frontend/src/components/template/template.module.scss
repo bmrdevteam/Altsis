@@ -376,3 +376,53 @@
 .packForm {
   max-height: calc(100vh - 220px);
 }
+
+/* 범위 고르기(#2801): 우리 학교 · 전체, 그 옆에 「전체 언어」 */
+.tabBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .scopeGroup {
+    flex: 1 1 auto;
+  }
+
+  /* 영어 이름(Our school)이 좁은 칸에서 두 줄이 되지 않게 */
+  .scopeBtn {
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  .packChoice {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+/* 이름 검사(#2801): 나누기 전에 본문에서 찾은 사람 정보 */
+.nameCheck {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 220px;
+  padding: 8px 12px 0;
+  border: 1px solid var(--status-error);
+  border-radius: 8px;
+
+  .row:last-child {
+    border-bottom: none;
+  }
+}
+
+.nameCheckTitle {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--status-error);
+}
+
+.nameCheckExcerpt {
+  display: block;
+  font-size: 12px;
+  color: var(--text-color-2);
+}

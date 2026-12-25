@@ -1,46 +1,62 @@
 /**
  * 공용 템플릿 저장소(#2778). 루트 DB의 Template 모델을 읽고 쓰는 한 곳이다.
  * 누구에게 보이는지는 visibleTemplateFilter 하나가 정한다 — 목록·적용·삭제가 모두 이 조건으로 찾는다.
- * 학원 밖으로 나가는 템플릿(「전체」 꾸러미, #2798)에서 사람 정보를 빼는 일도 여기 한 곳(withoutPeople)이 한다.
+ * 학원 밖으로 나가는 템플릿(「전체」, #2798·#2801)에서 사람 정보를 빼는 일도 여기 한 곳(withoutPeople)이 한다.
+ * 「전체」로 올리고 내리기(setTemplateScope)와 「공개 요청」(setPublishRequest)도 종류를 가리지 않고 여기 한 곳이다.
  */
 import { Template, User } from "../models/index.js";
 import { peopleUserIds, restoreBoardActivityPeople } from "./templateConverter/boardActivityPeople.js";
-import { GLOBAL_SCOPE, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SAVE_SCOPES, TEMPLATE_SCOPES } from "../constants/templates.js";
+import { BOARD_ACTIVITY, GLOBAL_KINDS, GLOBAL_SCOPE, PACK, PUBLISH_REQUEST_SCOPE, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SAVE_SCOPES, TEMPLATE_SCOPES } from "../constants/templates.js";
+import { SUPPORTED_LOCALES } from "../utils/locale.js";
+import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 import { localeOfUser } from "./creatorLocale.js";
 
 /** 본문 크기 상한. Mongo 문서 한도(16MB)보다 넉넉히 작게 잡는다(출력 양식은 그림이 본문에 들어 있어 클 수 있다). */
 export const TEMPLATE_PAYLOAD_MAX_BYTES = 8 * 1024 * 1024;
 
 /** 목록에 싣는 칸(본문 제외). */
-const LIST_FIELDS = "kind title description locale version academyId scope createdBy createdByName createdAt updatedAt";
-
-/** 소유자가 「전체」로 올리거나 내릴 수 있는 꾸러미: 이미 「전체」이거나 어느 학원의 「우리 학교」. 「나만」은 만든 사람의 것이라 소유자에게도 보이지 않는다. */
-const OWNER_PACK_SCOPES = Object.freeze([GLOBAL_SCOPE, "school"]);
+const LIST_FIELDS = "kind title description locale version academyId scope publishRequestedAt createdBy createdByName createdAt updatedAt";
 
 export const isOwner = (user) => user?.auth === "owner";
 
+/** 「전체」(#2798·#2801): 모든 학원에 보인다. 종류가 조건에 들어 있어, 목록 밖의 종류는 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다. */
+const globalTemplates = () => ({ scope: GLOBAL_SCOPE, kind: { $in: [...GLOBAL_KINDS] } });
+/**
+ * 소유자가 「전체」로 올릴 수 있는 것: 학원이 「공개 요청」을 한 「우리 학교」 템플릿(종류 무관, #2801)과,
+ * #2798부터 요청 없이 올려 온 「우리 학교」 꾸러미. 「나만」은 만든 사람의 것이라 소유자에게도 보이지 않는다.
+ */
+const raisableTemplates = () => ({ scope: PUBLISH_REQUEST_SCOPE, kind: { $in: [...GLOBAL_KINDS] }, $or: [{ publishRequestedAt: { $type: "date" } }, { kind: PACK }] });
+/** 조건은 부를 때마다 새로 만든다(mongoose가 조건 객체를 고쳐 쓴다). */
+const ownerTemplates = () => ({ $or: [globalTemplates(), raisableTemplates()] });
+
 /**
  * 이 사람에게 보이는 템플릿의 조건.
- * 주인은 학원이다: 다른 학원의 템플릿은 「전체」 꾸러미가 아니면 보이지 않는다.
+ * 주인은 학원이다: 다른 학원의 템플릿은 「전체」가 아니면 보이지 않는다.
  * 같은 학원 안에서는 「우리 학교」(school)는 모두에게, 「나만」(private)은 만든 사람에게만 보인다.
- * 「전체」(global, #2798)는 꾸러미만이다 — 다른 종류가 그 범위로 저장되어 있어도 학원 밖에 보이지 않는다.
- * 소유자는 학원에 속하지 않는다: 「전체」 꾸러미와, 「전체」로 올릴 수 있는 학원들의 「우리 학교」 꾸러미만 본다.
+ * 소유자는 학원에 속하지 않는다: 「전체」와, 「전체」로 올릴 수 있는 것(공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미)만 본다.
  * @param {{ _id: unknown, academyId: string, auth?: string }} user
  */
 export const visibleTemplateFilter = (user) => {
-  if (isOwner(user)) return { kind: PACK, scope: { $in: OWNER_PACK_SCOPES } };
+  if (isOwner(user)) return ownerTemplates();
   return {
     $or: [
       { academyId: String(user.academyId), $or: [{ scope: "school" }, { scope: "private", createdBy: String(user._id) }] },
-      { kind: PACK, scope: GLOBAL_SCOPE },
+      globalTemplates(),
     ],
   };
 };
+
+/**
+ * 관리자 양식(시간표·강의계획서·출력)과 꾸러미는 양식 화면과 같이 학교 관리자만 다룬다. 꾸러미는 대상 학교의 관리자인지도 서비스가 본다.
+ * 소유자는 종류를 가리지 않고 본다(#2801: 「공개 템플릿」 관리). 소유자에게 무엇이 보이는지는 visibleTemplateFilter가 정하고, 저장·적용은 하지 못한다.
+ */
+export const canUseTemplateKind = (user, kind) => isOwner(user) || kind === BOARD_ACTIVITY || hasAnySchoolManagerRole(user);
 
 export const isTemplateKind = (kind) => TEMPLATE_KINDS.includes(kind);
 /** 저장할 때 고를 수 있는 범위인지(「전체」는 아니다). */
 export const isTemplateSaveScope = (scope) => TEMPLATE_SAVE_SCOPES.includes(scope);
 export const isTemplateScope = (scope) => TEMPLATE_SCOPES.includes(scope);
+export const isTemplateLocale = (locale) => SUPPORTED_LOCALES.includes(locale);
 
 /**
  * 만든 학원 밖의 사람(다른 학원의 학교 관리자, 소유자)에게 줄 때 사람 정보를 뺀다:
@@ -60,9 +76,10 @@ const withoutPeople = (user, template) => (!template || String(template.academyI
  * @param {"private"|"school"} [input.scope]
  * @param {object} input.payload 변환기가 「템플릿」 쓰임으로 내보낸 본문
  * @param {object|null} [input.localPeople] 보드 활동의 사람 정보(학원 안에서만 되살린다)
+ * @param {boolean} [input.publishRequest] 「공개 요청」과 함께 저장(#2801). 범위가 「우리 학교」일 때만 부른다
  * @returns {Promise<{ template?: object, tooLarge?: boolean }>} 본문을 뺀 템플릿
  */
-export const saveTemplate = async ({ user, kind, title, description = "", scope = "private", payload, localPeople }) => {
+export const saveTemplate = async ({ user, kind, title, description = "", scope = "private", payload, localPeople, publishRequest = false }) => {
   if (Buffer.byteLength(JSON.stringify(payload), "utf8") > TEMPLATE_PAYLOAD_MAX_BYTES) return { tooLarge: true };
   const created = await Template.create({
     kind,
@@ -76,6 +93,7 @@ export const saveTemplate = async ({ user, kind, title, description = "", scope 
     createdByName: user.userName || "",
     payload,
     ...(localPeople ? { localPeople } : {}),
+    ...(publishRequest ? { publishRequestedAt: new Date() } : {}),
   });
   const { payload: _payload, localPeople: _people, __v, ...template } = created.toObject();
   return { template };
@@ -84,10 +102,10 @@ export const saveTemplate = async ({ user, kind, title, description = "", scope 
 /**
  * 보이는 템플릿 목록(본문 제외, 새것부터).
  * @param {object} user
- * @param {{ kinds?: string[], scope?: string }} [options] 종류·범위를 좁힐 때
+ * @param {{ kinds?: string[], scopes?: string[], locale?: string }} [options] 종류·범위·언어(#2801)를 좁힐 때
  */
-export const listTemplates = async (user, { kinds, scope } = {}) => {
-  const found = await Template.find({ $and: [visibleTemplateFilter(user), kinds ? { kind: { $in: kinds } } : {}, scope ? { scope } : {}] })
+export const listTemplates = async (user, { kinds, scopes, locale } = {}) => {
+  const found = await Template.find({ $and: [visibleTemplateFilter(user), kinds ? { kind: { $in: kinds } } : {}, scopes ? { scope: { $in: scopes } } : {}, locale ? { locale } : {}] })
     .select(LIST_FIELDS)
     .sort({ createdAt: -1 })
     .lean();
@@ -101,7 +119,7 @@ export const listTemplates = async (user, { kinds, scope } = {}) => {
 export const findTemplateForPreview = async (user, templateId) =>
   withoutPeople(user, await Template.findOne({ $and: [visibleTemplateFilter(user), { _id: templateId }] }).select(`${LIST_FIELDS} payload`).lean());
 
-/** 보이는 템플릿 하나(본문 포함). 보이지 않으면 없는 것과 같이 null. 다른 학원의 것이면 사람 정보가 없다. */
+/** 보이는 템플릿 하나(본문 포함). 보이지 않으면 없는 것과 같이 null. 다른 학원의 것이면 사람 정보가 없다(소유자에게도 없다). */
 export const findVisibleTemplate = async (user, templateId) =>
   withoutPeople(user, await Template.findOne({ $and: [visibleTemplateFilter(user), { _id: templateId }] }).select("+localPeople").lean());
 
@@ -112,19 +130,28 @@ export const findVisibleTemplate = async (user, templateId) =>
 export const findGlobalPack = (templateId) => Template.findOne({ _id: templateId, kind: PACK, scope: GLOBAL_SCOPE }).select("kind title version academyId scope payload").lean();
 
 /**
- * 꾸러미를 「전체」로 올리거나 「우리 학교」로 내린다(#2798). 부르는 쪽이 소유자인지 본다.
- * 「전체」는 꾸러미만 된다. 올릴 때 학원 안 사람 정보 칸을 지운다(꾸러미에는 원래 없지만, 학원 밖으로 나가는 문서에 남지 않게 한 번 더 막는다).
+ * 소유자가 올리거나 내리려는 템플릿 하나(본문 포함, 사람 정보 없음). 소유자에게 보이지 않으면 null.
+ * 올리기 전의 이름 검사가 이 본문을 읽는다.
+ * @param {string} templateId
+ */
+export const findOwnerTemplate = async (templateId) => {
+  const found = await Template.findOne({ $and: [ownerTemplates(), { _id: templateId }] }).select(`${LIST_FIELDS} payload`).lean();
+  return found ? stripPeople(found) : null;
+};
+
+/**
+ * 템플릿을 「전체」로 올리거나 「우리 학교」로 내린다(#2798 꾸러미, #2801 보드 활동·관리자 양식). 부르는 쪽이 소유자인지 본다.
+ * 소유자에게 보이는 것(공개 요청이 온 것, 「우리 학교」 꾸러미, 이미 「전체」인 것)만 바꾼다. 어느 쪽으로 바꾸든 요청 표시는 지운다.
+ * 올릴 때 학원 안 사람 정보 칸(localPeople)을 지운다 — 학원 밖에 보이는 문서에 사람이 남지 않게 한다.
+ * 그래서 내린 뒤 만든 학원에서 적용해도 결재자·회람 대상은 되살아나지 않는다(다시 지정한다).
  * @param {string} templateId
  * @param {"global"|"school"} scope
- * @returns {Promise<{ template?: object, notFound?: boolean, notPack?: boolean }>} 본문을 뺀 템플릿
+ * @returns {Promise<{ template?: object, notFound?: boolean }>} 본문과 만든 사람을 뺀 템플릿
  */
-export const setPackScope = async (templateId, scope) => {
-  const found = await Template.findOne({ _id: templateId, scope: { $in: OWNER_PACK_SCOPES } }).select("kind").lean();
-  if (!found) return { notFound: true };
-  if (found.kind !== PACK) return { notPack: true };
+export const setTemplateScope = async (templateId, scope) => {
   const template = await Template.findOneAndUpdate(
-    { _id: templateId, kind: PACK, scope: { $in: OWNER_PACK_SCOPES } },
-    { $set: { scope }, ...(scope === GLOBAL_SCOPE ? { $unset: { localPeople: "" } } : {}) },
+    { $and: [ownerTemplates(), { _id: templateId }] },
+    { $set: { scope }, $unset: { publishRequestedAt: "", ...(scope === GLOBAL_SCOPE ? { localPeople: "" } : {}) } },
     { new: true, runValidators: true }
   )
     .select(LIST_FIELDS)
@@ -132,6 +159,22 @@ export const setPackScope = async (templateId, scope) => {
   if (!template) return { notFound: true };
   return { template: stripPeople(template) };
 };
+
+/**
+ * 「공개 요청」(#2801)을 하거나 거둔다. 「우리 학교」 템플릿만 된다(그 사이 범위가 바뀌었으면 아무것도 쓰지 않는다).
+ * 부르는 쪽이 권한(canRequestPublish)을 본다.
+ * @param {object} user 응답에서 사람 정보를 뺄지 정한다(소유자·다른 학원)
+ * @param {string} templateId
+ * @param {boolean} requested
+ * @returns {Promise<object|null>} 본문을 뺀 템플릿. 바꾸지 못했으면 null
+ */
+export const setPublishRequest = async (user, templateId, requested) =>
+  withoutPeople(
+    user,
+    await Template.findOneAndUpdate({ _id: templateId, scope: PUBLISH_REQUEST_SCOPE }, requested ? { $set: { publishRequestedAt: new Date() } } : { $unset: { publishRequestedAt: "" } }, { new: true })
+      .select(LIST_FIELDS)
+      .lean()
+  );
 
 /**
  * 적용할 본문. 만든 학원에서 적용하면 보관해 둔 결재자·회람 대상·결재 그룹 구성원을 되살린다.
@@ -154,14 +197,25 @@ export const payloadForApply = async (user, template) => {
   });
 };
 
+/** 만든 사람이거나, 「우리 학교」 템플릿을 다루는 학원 관리자. 소유자는 학원의 사람이 아니다. */
+const isKeeper = (user, template) => !isOwner(user) && (String(template.createdBy) === String(user._id) || (user.auth === "admin" && template.scope === "school"));
+
 /**
- * 「전체」 꾸러미는 소유자만 지운다(만든 사람·학원 관리자는 못 지운다 — 다른 학원이 쓰고 있다).
- * 그 밖에는 만든 사람이거나, 학원 관리자가 「우리 학교」 템플릿을 지울 때.
+ * 「전체」 템플릿은 소유자만 지운다(만든 사람·학원 관리자는 못 지운다 — 다른 학원이 쓰고 있다).
+ * 그 밖에는 만든 사람이거나, 학원 관리자가 「우리 학교」 템플릿을 지울 때. 소유자는 학원의 템플릿을 지우지 못한다.
  */
-export const canRemoveTemplate = (user, template) => {
-  if (template.scope === GLOBAL_SCOPE) return isOwner(user);
-  if (isOwner(user)) return false;
-  return String(template.createdBy) === String(user._id) || (user.auth === "admin" && template.scope === "school");
+export const canRemoveTemplate = (user, template) => (template.scope === GLOBAL_SCOPE ? isOwner(user) : isKeeper(user, template));
+
+/**
+ * 「공개 요청」(#2801)을 하거나 거둘 수 있는지. 「우리 학교」 템플릿을 지울 수 있는 사람(만든 사람, 학원 관리자)과 같다.
+ * 소유자는 요청을 하지는 못하고 거절(거두기)만 한다.
+ * @param {object} user
+ * @param {object} template findVisibleTemplate의 결과
+ * @param {boolean} requested
+ */
+export const canRequestPublish = (user, template, requested) => {
+  if (template.scope !== PUBLISH_REQUEST_SCOPE) return false;
+  return isOwner(user) ? !requested : isKeeper(user, template);
 };
 
 export const removeTemplate = (template) => Template.deleteOne({ _id: template._id });

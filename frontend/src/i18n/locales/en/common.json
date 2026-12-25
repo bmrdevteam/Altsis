@@ -1075,6 +1075,29 @@
       "school": "Our school",
       "global": "All"
     },
+    "request": "Request publish",
+    "requestCancel": "Cancel request",
+    "requested": "Requested",
+    "allLocales": "All languages",
+    "kind": {
+      "boardActivity": "Board activity",
+      "timetable": "Timetable",
+      "syllabus": "Syllabus",
+      "print": "Print",
+      "pack": "Pack"
+    },
+    "nameCheck": {
+      "title": "Name check",
+      "proceed": "Proceed anyway",
+      "more": "{{n}} more",
+      "type": {
+        "userName": "Name",
+        "userId": "ID",
+        "phone": "Phone number",
+        "email": "Email",
+        "rrn": "Resident ID number"
+      }
+    },
     "pack": {
       "name": "Pack",
       "create": "Create pack",

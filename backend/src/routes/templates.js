@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import { isLoggedIn } from "../middleware/auth.js";
 import * as templates from "../controllers/templates.js";
+import * as sharing from "../controllers/templateSharing.js";
 
 //=================================
 //        Template (#2778)
@@ -13,8 +14,10 @@ router.get("/", isLoggedIn, templates.find);
 router.get("/:_id", isLoggedIn, templates.findOne);
 router.post("/:_id/apply/preview", isLoggedIn, templates.previewApply);
 router.post("/:_id/apply", isLoggedIn, templates.apply);
-// 「전체」로 올리기·내리기(#2798)는 소유자만 한다(컨트롤러가 본다).
-router.put("/:_id/scope", isLoggedIn, templates.updateScope);
+// 「전체」로 올리기·내리기(#2798·#2801)는 소유자만 한다(컨트롤러가 본다).
+router.put("/:_id/scope", isLoggedIn, sharing.updateScope);
+// 「공개 요청」(#2801): 만든 사람·학원 관리자가 하고 거둔다. 소유자는 거절만 한다.
+router.put("/:_id/publish-request", isLoggedIn, sharing.updatePublishRequest);
 router.delete("/:_id", isLoggedIn, templates.remove);
 
 export { router };
