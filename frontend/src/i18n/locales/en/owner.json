@@ -778,12 +778,13 @@
       "apply": "Could not add the starter forms."
     }
   },
-  "packs": {
-    "title": "Starter packs",
+  "public": {
+    "title": "Public templates",
     "global": "All",
-    "school": "Academy packs",
+    "requests": "Requests",
+    "packs": "Academy packs",
     "raise": "To All",
     "lower": "Take down",
-    "empty": "No packs."
+    "decline": "Decline"
   }
 }

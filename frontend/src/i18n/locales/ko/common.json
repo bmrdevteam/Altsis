@@ -1075,6 +1075,29 @@
       "school": "우리 학교",
       "global": "전체"
     },
+    "request": "공개 요청",
+    "requestCancel": "요청 취소",
+    "requested": "요청됨",
+    "allLocales": "전체 언어",
+    "kind": {
+      "boardActivity": "보드 활동",
+      "timetable": "시간표",
+      "syllabus": "강의계획서",
+      "print": "출력",
+      "pack": "꾸러미"
+    },
+    "nameCheck": {
+      "title": "이름 검사",
+      "proceed": "그대로 진행",
+      "more": "외 {{n}}건",
+      "type": {
+        "userName": "이름",
+        "userId": "아이디",
+        "phone": "전화번호",
+        "email": "이메일",
+        "rrn": "주민등록번호"
+      }
+    },
     "pack": {
       "name": "꾸러미",
       "create": "꾸러미 만들기",

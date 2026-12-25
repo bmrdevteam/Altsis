@@ -18,20 +18,32 @@ import {
   TTemplateScope,
 } from "types/template";
 
+/** 저장·요청·올리기에 함께 보내는 값: 이름 검사에서 찾은 것을 보고 그대로 진행 */
+type TAccept = { acceptNameCheck?: boolean };
+
 export default function useTemplateAPI() {
   const database = useDatabase();
 
   return useMemo(() => {
     /**
-     * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 꾸러미.
-     * 소유자에게는 「전체」 꾸러미와 학원들의 「우리 학교」 꾸러미가 온다. scope로 좁힐 수 있다.
+     * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 템플릿.
+     * 소유자에게는 「전체」와 공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미가 온다.
+     * kind·scope(여럿이면 그 가운데 하나)·locale(그 언어로 만든 것만, #2801)로 좁힐 수 있다.
      */
     async function RTemplates(props: {
-      query: { kind: TTemplateKind; scope?: TTemplateScope };
+      query: {
+        kind?: TTemplateKind;
+        scope?: TTemplateScope | TTemplateScope[];
+        locale?: string;
+      };
     }) {
-      const { kind, scope } = props.query;
+      const { kind, scope, locale } = props.query;
+      const query = new URLSearchParams();
+      if (kind) query.set("kind", kind);
+      if (scope) query.set("scope", [scope].flat().join(","));
+      if (locale) query.set("locale", locale);
       const { templates } = await database.R({
-        location: `templates?kind=${encodeURIComponent(kind)}${scope ? `&scope=${encodeURIComponent(scope)}` : ""}`,
+        location: `templates?${query.toString()}`,
       });
       return { templates: (templates || []) as TTemplate[] };
     }
@@ -46,14 +58,18 @@ export default function useTemplateAPI() {
       return { template: template as TTemplateDetail<TPayload> };
     }
 
-    /** 양식을 템플릿으로 저장. source는 원본의 _id(보드 활동이면 활동, 아니면 관리자 양식) */
+    /**
+     * 양식을 템플릿으로 저장. source는 원본의 _id(보드 활동이면 활동, 아니면 관리자 양식).
+     * 「우리 학교」로 저장할 때 본문에 사람 정보가 있으면 409로 멈춘다(components/template/NameCheck의 nameCheckOf로 읽는다)
+     */
     async function CTemplate(props: {
-      data: {
+      data: TAccept & {
         kind: TTemplateKind;
         source: string;
         title?: string;
         description?: string;
         scope?: TTemplateScope;
+        publishRequest?: boolean;
       };
     }) {
       const { template } = await database.C({
@@ -94,9 +110,10 @@ export default function useTemplateAPI() {
      * formArchive·formEvaluation은 이름, forms는 관리자 양식의 _id. 평가 항목을 담으면 season이 있어야 한다.
      */
     async function CPackTemplate(props: {
-      data: {
+      data: TAccept & {
         title: string;
         scope: TTemplateScope;
+        publishRequest?: boolean;
         school: string;
         season?: string;
         formArchive: string[];
@@ -145,13 +162,28 @@ export default function useTemplateAPI() {
       }
     }
 
-    /** 꾸러미를 「전체」로 올리거나 「우리 학교」로 내린다(#2798, 소유자만) */
+    /** 템플릿을 「전체」로 올리거나 「우리 학교」로 내린다(#2798·#2801, 소유자만). 올릴 때 이름 검사에 걸리면 409 */
     async function UTemplateScope(props: {
       params: { _id: string };
-      data: { scope: "global" | "school" };
+      data: TAccept & { scope: "global" | "school" };
     }) {
       const { template } = await database.U({
         location: `templates/${encodeURIComponent(props.params._id)}/scope`,
+        data: props.data,
+      });
+      return { template: template as TTemplate };
+    }
+
+    /**
+     * 「공개 요청」을 하거나 거둔다(#2801: 만든 사람·학원 관리자. 소유자는 거두기만).
+     * 요청할 때 이름 검사에 걸리면 409
+     */
+    async function UTemplatePublishRequest(props: {
+      params: { _id: string };
+      data: TAccept & { requested: boolean };
+    }) {
+      const { template } = await database.U({
+        location: `templates/${encodeURIComponent(props.params._id)}/publish-request`,
         data: props.data,
       });
       return { template: template as TTemplate };
@@ -183,7 +215,7 @@ export default function useTemplateAPI() {
       };
     }
 
-    /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 꾸러미는 소유자) */
+    /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 템플릿은 소유자) */
     async function DTemplate(props: { params: { _id: string } }) {
       return await database.D({
         location: `templates/${encodeURIComponent(props.params._id)}`,
@@ -199,6 +231,7 @@ export default function useTemplateAPI() {
       CPreviewPack,
       CApplyPack,
       UTemplateScope,
+      UTemplatePublishRequest,
       CAcademyWithStarter,
       DTemplate,
     };
