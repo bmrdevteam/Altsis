@@ -1139,6 +1139,15 @@
         "hasData": "값이 든 학기",
         "assigned": "이미 지정됨",
         "notCreated": "양식을 만들지 않음"
+      },
+      "match": {
+        "title": "맞추기",
+        "keep": "그대로",
+        "kind": {
+          "term": "학기",
+          "grade": "학년",
+          "subject": "교과"
+        }
       }
     }
   }

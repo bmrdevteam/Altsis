@@ -436,3 +436,27 @@
   font-size: 12px;
   color: var(--text-color-2);
 }
+
+/* 꾸러미 맞추기(#2808): 종류(학기·학년·교과)마다 「꾸러미의 이름 → 이 학교의 이름」 */
+.packMatch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.packMatchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.packMatchRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
