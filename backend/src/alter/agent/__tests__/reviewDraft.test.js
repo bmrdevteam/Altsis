@@ -422,3 +422,25 @@ describe("정적 검사를 통과한 초안(이음오피스 7)", () => {
     expect(sent).toContain("<unsourced>\n요청·자료에서 찾지 못한 값: 5월 14일\n</unsourced>");
   });
 });
+
+describe("바꿀 곳만 받는 검토", () => {
+  const edits = (list) => JSON.stringify({ fixes: list.length, notes: [], edits: list });
+  const first = BODY.slice(0, 12);
+
+  test("바꿀 곳만 적용하고 나머지 글은 그대로 둔다", () => {
+    expect(parseReview(edits([{ find: first, replace: `${first}!` }]), BODY).content).toBe(`${first}!${BODY.slice(12)}`.trim());
+  });
+
+  test("찾지 못하거나 두 번 나오는 곳은 건너뛰고, 모두 못 찾으면 초안을 그대로 둔다", () => {
+    const miss = { find: "초안에 없는 글", replace: "x" };
+    expect(parseReview(edits([miss, { find: first, replace: `${first}!` }]), BODY).content).toContain(`${first}!`);
+    expect(parseReview(edits([miss]), BODY)).toBeNull();
+    const twice = `${BODY}\n${BODY}`;
+    expect(parseReview(edits([{ find: first, replace: "x" }]), twice)).toBeNull();
+  });
+
+  test("시간 배분은 하나라도 못 찾으면 바꾸지 않는다", () => {
+    const list = [{ find: first, replace: `${first}!` }, { find: "없는 줄", replace: "x" }];
+    expect(parseReview(edits(list), BODY, "ko", { whole: true })).toBeNull();
+  });
+});
