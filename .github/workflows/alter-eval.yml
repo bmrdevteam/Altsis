@@ -13,7 +13,7 @@ on:
       set:
         description: "문제 묶음"
         type: choice
-        options: [baseline, newtools, regress, daybrief, daybrief2, haetsal, chat, skill, skill-agent, office]
+        options: [baseline, newtools, regress, daybrief, daybrief2, haetsal, chat, skill, skill-agent, office, teacher]
         default: baseline
       only:
         description: "고른 문제 id(쉼표로). 비우면 묶음 전체"
