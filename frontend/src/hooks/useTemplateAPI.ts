@@ -15,6 +15,7 @@ import {
   TStarterAsk,
   TStarterReport,
   TTemplate,
+  TTemplateCategory,
   TTemplateDetail,
   TTemplateFile,
   TTemplateKind,
@@ -33,17 +34,18 @@ export default function useTemplateAPI() {
      * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 템플릿.
      * 소유자에게는 「전체」와 공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미가 온다.
      * kind·scope(여럿이면 그 가운데 하나)·locale(그 언어로 만든 것만, #2801)로 좁힐 수 있다.
+     * 줄마다 분류·사용 횟수와 본문의 한 조각(peek, #2813)이 온다.
      */
     async function RTemplates(props: {
       query: {
-        kind?: TTemplateKind;
+        kind?: TTemplateKind | TTemplateKind[];
         scope?: TTemplateScope | TTemplateScope[];
         locale?: string;
       };
     }) {
       const { kind, scope, locale } = props.query;
       const query = new URLSearchParams();
-      if (kind) query.set("kind", kind);
+      if (kind) query.set("kind", [kind].flat().join(","));
       if (scope) query.set("scope", [scope].flat().join(","));
       if (locale) query.set("locale", locale);
       const { templates } = await database.R({
@@ -72,6 +74,8 @@ export default function useTemplateAPI() {
         source: string;
         title?: string;
         description?: string;
+        /** 분류(#2813). 보드 활동일 때만 저장된다 */
+        category?: TTemplateCategory;
         scope?: TTemplateScope;
         publishRequest?: boolean;
       };

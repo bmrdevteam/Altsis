@@ -6,6 +6,23 @@
 export type TTemplateKind =
   "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
 
+/**
+ * 분류(#2813): 템플릿 고르기 창의 묶음. 보드 활동 템플릿만 갖는다(서버 constants/templates.js의 TEMPLATE_CATEGORIES).
+ * request: 신청·결재 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타
+ */
+export const TEMPLATE_CATEGORIES = [
+  "request",
+  "lesson",
+  "record",
+  "survey",
+  "etc",
+] as const;
+export type TTemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
+
+/** 고르기 창의 묶음: 보드 활동은 분류, 그 밖(관리자 양식·꾸러미)은 종류가 곧 묶음이다 */
+export type TTemplateGroup =
+  TTemplateCategory | Exclude<TTemplateKind, "boardActivity">;
+
 /** 공유 범위: 나만 | 우리 학교 | 전체(#2798·#2801: 모든 학원. 소유자만 올리고 내린다) */
 export type TTemplateScope = "private" | "school" | "global";
 
@@ -48,6 +65,12 @@ export type TTemplate = {
   kind: TTemplateKind;
   title: string;
   description?: string;
+  /** 분류(#2813). 보드 활동에만 있고, 없으면 「기타」로 묶는다 */
+  category?: TTemplateCategory;
+  /** 적용한 횟수(#2813). 옛 템플릿에는 없다(0으로 본다) */
+  useCount?: number;
+  /** 본문의 한 조각(#2813): 카드의 작은 미리 보기와 특징 표시에 쓸 만큼만 온다(서버 services/templates.js의 PEEK_PATHS) */
+  peek?: any;
   locale?: string;
   version: number;
   academyId: string;
@@ -75,6 +98,7 @@ export type TTemplateFile = {
   version: number;
   title: string;
   description?: string;
+  category?: TTemplateCategory;
   payload: unknown;
 };
 
@@ -103,6 +127,31 @@ export type TTemplateDetail<TPayload = any> = TTemplate & { payload: TPayload };
 
 /** 적용할 때 되살린 사람 수와 되살리지 못한 자리 수(보드 활동) */
 export type TTemplatePeople = { restored: number; missing: number };
+
+/**
+ * 특징(#2813): 본문에서 계산한다(저장하지 않는다). 카드와 미리 보기의 표시(chip), 미리 보기 옆의 설정 요약에 쓴다.
+ * approval: 결재 N단계 · duplicate: 겹침 방지 · rubric: 채점 기준표 N개 · aiChat: AI 대화 · doc: 문서 작성 ·
+ * weekly: 매주 반복 · weekdays: 받는 요일 · resubmit: 다시 제출 · shared: 응답 공개
+ */
+export type TTemplateTraitKey =
+  | "approval"
+  | "duplicate"
+  | "rubric"
+  | "aiChat"
+  | "doc"
+  | "weekly"
+  | "weekdays"
+  | "resubmit"
+  | "shared";
+export type TTemplateTrait = {
+  key: TTemplateTraitKey;
+  /** 카드에 표시로 보이는지. 아니면 설정 요약에만 나온다 */
+  chip: boolean;
+  /** 수가 있는 특징(결재 단계, 채점 기준표) */
+  n?: number;
+  /** 설정 요약의 값(칸 이름, 요일 등). 본문에서 온 글이다 */
+  detail?: string;
+};
 
 /** 미리 보기의 한 줄: 종류마다 본문에서 뽑는다(보드 활동이면 칸 이름과 칸 종류) */
 export type TTemplatePreviewRow = { key: string; label: string; meta?: string };

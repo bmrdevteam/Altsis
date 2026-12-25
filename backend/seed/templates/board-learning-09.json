@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "읽기 점검표",
-  "description": "교육 · 책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
+  "description": "책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
+  "category": "lesson",
   "payload": {
     "title": "읽기 점검표",
     "description": "책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
