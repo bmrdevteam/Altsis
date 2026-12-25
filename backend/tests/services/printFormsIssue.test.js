@@ -26,6 +26,13 @@ describe("issue settings", () => {
     expect(studentCanViewLive({ issue: { view: "issued" } })).toBe(false);
   });
 
+  test("인쇄 단추: 적힌 적 없으면 허용, 끈 것만 끔으로 저장", () => {
+    expect(issueSettings({}).print).toBe(true);
+    expect(issueSettings({ issue: { print: false } }).print).toBe(false);
+    expect(sanitizeIssueSettings({ view: "live" }).value.print).toBe(true);
+    expect(sanitizeIssueSettings({ view: "live", print: false }).value.print).toBe(false);
+  });
+
   test("결재선은 보드 결재 칸과 같은 모양으로 넘긴다", () => {
     const steps = [{ order: 0, label: "담임", mode: "pick" }];
     expect(issueApprovalField({ title: "재학증명서", issue: { approvalLine: { steps } } })).toMatchObject({

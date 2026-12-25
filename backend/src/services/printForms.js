@@ -112,6 +112,7 @@ export const issueSettings = (form) => {
     view: ISSUE_VIEWS.includes(raw.view) ? raw.view : "live",
     request: raw.request === true,
     direct: raw.direct === true,
+    print: raw.print !== false,
     approvalLine: {
       steps: Array.isArray(raw.approvalLine?.steps) ? raw.approvalLine.steps : [],
       circulation: raw.approvalLine?.circulation || { mode: "off", users: [] },
@@ -144,6 +145,8 @@ export const sanitizeIssueSettings = (raw) => {
   if (!view) return { ok: false, ...sentence("issueViewInvalid") };
   const request = raw.request === true;
   const direct = raw.direct === true;
+  // 학생·학부모 화면의 인쇄 단추. 보내지 않은 예전 화면은 지금처럼 허용으로 본다.
+  const print = raw.print !== false;
 
   const rawSteps = Array.isArray(raw.approvalLine?.steps) ? raw.approvalLine.steps : [];
   if (rawSteps.length > MAX_STEPS) {
@@ -183,6 +186,7 @@ export const sanitizeIssueSettings = (raw) => {
       view,
       request,
       direct,
+      print,
       approvalLine: { steps, circulation: { mode: circMode, users: circUsers } },
     },
   };
