@@ -24,6 +24,12 @@ export const DRAFT_HISTORY_CHARS = 12000;
 
 /** 카드가 있는 초안의 기록 줄. 본문이 없으면 빈 문자열. */
 export const draftBodyForHistory = (draft: unknown): string => {
+  const earlier = (draft as { earlier?: unknown } | null | undefined)?.earlier;
+  // 마지막에 만든 문서가 앞이다. 길이 한도에 걸리면 먼저 만든 문서의 뒤가 잘린다.
+  return [draft, ...(Array.isArray(earlier) ? earlier : [])].map(oneDraftLine).filter(Boolean).join("\n\n");
+};
+
+const oneDraftLine = (draft: unknown): string => {
   if (!draft || typeof draft !== "object") return "";
   const d = draft as { kind?: string; title?: string; content?: unknown; description?: unknown };
   const body =
