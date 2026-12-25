@@ -8,7 +8,7 @@ import { TEMPLATE_FILE_FORMAT, readTemplateFile } from "../../src/services/templ
 import { importFromTransfer } from "../../src/services/templateConverter/index.js";
 import { TEMPLATE_SEED_DIR, loadTemplateSeeds } from "../../src/services/templateSeeds.js";
 import * as constants from "../../scripts/lib/templateSeeds/constants.js";
-import { PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
+import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES, PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
 import { checkPrintLinks } from "../../scripts/lib/templateSeeds/links.js";
 import { TERMS } from "../../scripts/lib/templateSeeds/projectRecord.js";
 import { SUBJECT_HEADS, TERMS as STANDARD_TERMS } from "../../scripts/lib/templateSeeds/standardRecord.js";
@@ -43,8 +43,8 @@ describe("만드는 스크립트", () => {
   });
 
   test("저장소의 파일이 정의로 다시 만든 것과 글자까지 같다(손으로 고친 파일은 떨어진다)", async () => {
-    const built = buildTemplateSeedFiles(seedOf(PROJECT_PACK_FILE));
-    expect(Object.keys(built).sort()).toEqual([PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE].sort());
+    const built = buildTemplateSeedFiles(seedOf(PROJECT_PACK_FILE), seeds.map((one) => one.file));
+    expect(Object.keys(built).sort()).toEqual([PROJECT_PACK_FILE, PROJECT_RECORD_FILE, STANDARD_PACK_FILE, ...BOARD_TEMPLATE_FILES, ...DOC_TEMPLATE_FILES].sort());
     for (const [name, file] of Object.entries(built)) {
       expect([name, (await readFile(join(TEMPLATE_SEED_DIR, name), "utf8")) === seedFileText(file)]).toEqual([name, true]);
     }

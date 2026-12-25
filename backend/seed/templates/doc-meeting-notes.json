@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "주간 회의록",
+  "description": "안건, 논의와 결정, 다음 할 일을 적는 회의록 틀",
+  "payload": {
+    "title": "주간 회의록",
+    "content": "## 회의 정보\n\n- 일시:\n- 장소:\n- 참석:\n- 기록:\n\n## 안건과 결정\n\n| 안건 | 논의 | 결정 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 할 일\n\n| 할 일 | 맡은 사람 | 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 회의\n\n- 일시:\n- 안건:",
+    "isPinned": false,
+    "category": "회의"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "프로젝트 계획서",
+  "description": "탐구 질문, 역할, 일정, 산출물을 정하는 계획서 틀",
+  "payload": {
+    "title": "프로젝트 계획서",
+    "content": "## 개요\n\n- 프로젝트 이름:\n- 기간:\n- 모둠:\n\n## 탐구 질문\n\n## 목표\n\n## 역할\n\n| 이름 | 맡은 일 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 일정\n\n| 주차 | 할 일 | 산출물 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 필요한 것\n\n## 발표와 공유",
+    "isPinned": false,
+    "category": "계획"
+  }
+}
