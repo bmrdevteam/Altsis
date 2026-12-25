@@ -4,6 +4,8 @@
  * 확정된 응답은 고르지 않는다(화면처럼 확정 뒤에는 고칠 수 없다).
  */
 
+import { wantsRegrade } from "../../routing/rules/grading.js";
+
 export const AGENT_GRADE_MAX_ROWS = 30;
 
 export const GRADE_WHERE =
@@ -74,7 +76,7 @@ export const resolveGradingContext = ({ ctx, request = "" }) => {
         formTitle: grading.formTitle || "",
         rowId: pick.rowIds[0],
         rowIds: pick.rowIds,
-        fillEmptyOnly: !/(다시|덮어)/.test(String(ctx?.userMessage ?? ctx?.message ?? "")),
+        fillEmptyOnly: !wantsRegrade(ctx?.userMessage ?? ctx?.message),
         currentDrafts: Object.fromEntries(pick.rowIds.filter((id) => drafts[id]).map((id) => [id, drafts[id]])),
       },
     },
