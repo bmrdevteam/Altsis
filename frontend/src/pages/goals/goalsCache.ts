@@ -3,13 +3,12 @@
  * (Sidebar widget + Goals page share one request)
  */
 
+import { createSharedRead } from "utils/sharedRead";
 import { TGoalsMe } from "types/goals";
 
-const TTL_MS = 30_000;
 const INVALIDATE_EVENT = "altsis:goals-cache-invalidate";
 
-const resultCache = new Map<string, { at: number; data: TGoalsMe }>();
-const inflight = new Map<string, Promise<TGoalsMe>>();
+const cache = createSharedRead<TGoalsMe>();
 
 export function goalsCacheKey(
   schoolId: string,
@@ -23,37 +22,11 @@ export function getGoalsCached(
   key: string,
   fetcher: () => Promise<TGoalsMe>
 ): Promise<TGoalsMe> {
-  const hit = resultCache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) {
-    return Promise.resolve(hit.data);
-  }
-
-  const pending = inflight.get(key);
-  if (pending) return pending;
-
-  const promise = fetcher()
-    .then((data) => {
-      resultCache.set(key, { at: Date.now(), data });
-      inflight.delete(key);
-      return data;
-    })
-    .catch((err) => {
-      inflight.delete(key);
-      throw err;
-    });
-
-  inflight.set(key, promise);
-  return promise;
+  return cache.read(key, fetcher);
 }
 
 export function invalidateGoalsCache(key?: string) {
-  if (key) {
-    resultCache.delete(key);
-    inflight.delete(key);
-  } else {
-    resultCache.clear();
-    inflight.clear();
-  }
+  cache.invalidate(key);
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(INVALIDATE_EVENT));
   }

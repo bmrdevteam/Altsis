@@ -206,53 +206,53 @@ const BoardChatMessageRow = ({
             {!compact && timeMeta ? (
               <div className={style.message_time_row}>{timeMeta}</div>
             ) : null}
-            {canAct ? (
-              <div className={style.message_toolbar}>
-                <ChatMessageActions
-                  variant="toolbar"
-                  isOwn={isMine}
-                  sheetOpen={active}
-                  onSheetClose={() => setActive(null)}
-                  onReply={() => actions.onReply(msg)}
-                  onPresetEmoji={(emoji) =>
-                    actions.onToggleReaction(msg, emoji)
-                  }
-                  onOpenPicker={(anchor) =>
-                    actions.onOpenPicker(msg._id, anchor)
-                  }
-                  onCopy={
-                    !msg.isDeleted && msg.messageType === "text"
-                      ? () => copyText(msg.content)
-                      : undefined
-                  }
-                  onDelete={
-                    isMine && !msg.isDeleted
-                      ? () => actions.onDelete(msg._id)
-                      : undefined
-                  }
-                  onEdit={
-                    isMine && !msg.isDeleted && msg.messageType === "text"
-                      ? () => {
-                          setActive(null);
-                          actions.onEdit(msg);
-                        }
-                      : undefined
-                  }
-                  onThread={
-                    canReact ? () => actions.onOpenThread(msg._id) : undefined
-                  }
-                  onPinNotice={
-                    actions.onPinNotice && canReact && actions.pinnedId !== msg._id
-                      ? () => {
-                          setActive(null);
-                          actions.onPinNotice?.(msg);
-                        }
-                      : undefined
-                  }
-                />
-              </div>
-            ) : null}
           </div>
+          {canAct ? (
+            <div className={style.message_toolbar}>
+              <ChatMessageActions
+                variant="toolbar"
+                isOwn={isMine}
+                sheetOpen={active}
+                onSheetClose={() => setActive(null)}
+                onReply={() => actions.onReply(msg)}
+                onPresetEmoji={(emoji) =>
+                  actions.onToggleReaction(msg, emoji)
+                }
+                onOpenPicker={(anchor) =>
+                  actions.onOpenPicker(msg._id, anchor)
+                }
+                onCopy={
+                  !msg.isDeleted && msg.messageType === "text"
+                    ? () => copyText(msg.content)
+                    : undefined
+                }
+                onDelete={
+                  isMine && !msg.isDeleted
+                    ? () => actions.onDelete(msg._id)
+                    : undefined
+                }
+                onEdit={
+                  isMine && !msg.isDeleted && msg.messageType === "text"
+                    ? () => {
+                        setActive(null);
+                        actions.onEdit(msg);
+                      }
+                    : undefined
+                }
+                onThread={
+                  canReact ? () => actions.onOpenThread(msg._id) : undefined
+                }
+                onPinNotice={
+                  actions.onPinNotice && canReact && actions.pinnedId !== msg._id
+                    ? () => {
+                        setActive(null);
+                        actions.onPinNotice?.(msg);
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
         </div>
       )}
     </div>
