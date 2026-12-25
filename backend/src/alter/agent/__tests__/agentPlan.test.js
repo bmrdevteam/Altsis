@@ -244,3 +244,19 @@ test("빈 계획(서로 맞지 않는 요청)이면 이번 턴의 쓰기를 카�
   expect(turnRefusal({})).toBeNull();
 });
 
+describe("계획을 버리는 형식과 받는 형식", () => {
+  const step = { purpose: "수업 계획 쓰기", tool: "write_document", quote: "수업 계획 짜 줘" };
+  const names = ["write_document"];
+
+  test("뜻이 달라지지 않는 형식은 받는다: 없는 줄을 null로 적음, 모르는 칸, 읽기 도구 넘침", () => {
+    const text = JSON.stringify({ steps: [{ ...step, order: 1 }], reads: null, place: null, sources: null, task: "수업 계획", note: "x" });
+    expect(parsePlan(text, names, "수업 계획 짜 줘")).toEqual({ steps: [step], reads: [], task: "수업 계획" });
+    expect(parsePlan(JSON.stringify({ steps: [step], reads: Array(9).fill("get_calendar") }), names)?.reads).toEqual([]);
+  });
+
+  test("버린 까닭을 나눠 남긴다", () => {
+    expect(planMiss(JSON.stringify({ steps: [{ ...step, quote: null }] }), names)).toBe("SCHEMA:steps.0.quote");
+    expect(planMiss(JSON.stringify({ steps: [step] }), names)).toBe("NOT_ASKED");
+    expect(parsePlan(JSON.stringify({ steps: [step] }), names, "다른 말")).toBeNull();
+  });
+});
