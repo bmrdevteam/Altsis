@@ -45,7 +45,7 @@
 `POST /api/schools`가 `starter?: { template, parts?, season: { year, term } }`를 더 받는다(학원 관리자). 응답에 `starter`(6단계와 같은 모양: `{ template, school, season, result?, stoppedAt? }`)가 더 온다.
 
 - 소유자의 학원 추가와 같은 코드(`services/academyStarter.js`)다. `checkStarter`가 고를 수 있는 꾸러미를 찾는 길(`findPack`)과 부르는 쪽이 만드는 학교(`school`)를 받고, `runStarter`가 이미 만든 학교를 받는다.
-- 고를 수 있는 꾸러미: 내 학원의 「우리 학교」 꾸러미와 「전체」 꾸러미(`services/templates.js`의 `findStarterPackFor`). 「나만」 꾸러미와 다른 학원의 꾸러미는 404다.
+- 고를 수 있는 꾸러미: 내 학원의 「아카데미」 꾸러미와 「전체」 꾸러미(`services/templates.js`의 `findStarterPackFor`). 「나만」 꾸러미와 다른 학원의 꾸러미는 404다.
 - 틀린 입력·볼 수 없는 꾸러미·본문이 틀린 꾸러미는 학교를 만들기 **전에** 거절한다. 학교를 만든 뒤의 실패(첫 학기, 적용)는 학교를 되돌리지 않고 `stoppedAt`·`result`로 알린다.
 - 적용은 5단계의 `applyPack` 그대로다. 양식은 학원 공용이라, 같은 학원의 꾸러미면 내용이 같은 시간표·강의계획서는 다시 만들지 않고 새 학기에 지정하고, 출력 양식은 「이름 (새 학교 이름)」으로 따로 만든다. 있던 학교·학기·양식은 바뀌지 않는다.
 - `starter`가 없으면 전과 같다(응답도 `{ school }`뿐이다).

@@ -13,6 +13,7 @@ const mockAPI = {
   CTemplate: jest.fn(),
   CApplyTemplate: jest.fn(),
   DTemplate: jest.fn(),
+  UTemplate: jest.fn(),
 };
 let mockUser: any;
 const mockAlertError = jest.fn();
@@ -41,6 +42,7 @@ const template = (over: Record<string, unknown> = {}) => ({
   scope: "school",
   createdBy: "me",
   createdByName: "김교사",
+  can: { edit: true, remove: true },
   ...over,
 });
 
@@ -179,7 +181,7 @@ test("적용이 실패하면 창을 그대로 두고 알린다", async () => {
   expect(screen.getByRole("button", { name: "적용" })).toBeEnabled();
 });
 
-test("내가 만든 템플릿은 한 번 더 눌러 지운다", async () => {
+test("지울 수 있는 템플릿(내가 만든 것)은 한 번 더 눌러 지운다", async () => {
   setup();
   fireEvent.click(await findCard("생활기록부"));
   fireEvent.click(screen.getByRole("button", { name: "삭제" }));
@@ -191,12 +193,53 @@ test("내가 만든 템플릿은 한 번 더 눌러 지운다", async () => {
   await waitFor(() => expect(screen.queryByText("생활기록부")).toBeNull());
 });
 
-test("남이 만든 템플릿에는 삭제 단추가 없다", async () => {
+test("지울 수 없는 템플릿(남이 만든 것)에는 삭제 단추가 없다", async () => {
   mockAPI.RTemplates.mockResolvedValue({
-    templates: [template({ createdBy: "someone-else" })],
+    templates: [
+      template({
+        createdBy: "someone-else",
+        can: { edit: false, remove: false },
+      }),
+    ],
   });
   setup();
   fireEvent.click(await findCard("생활기록부"));
   await screen.findByText("학교생활기록부");
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+});
+
+test("작성자의 「수정」(#2818): 내용 바꾸기를 켜면 같은 종류의 양식만 고를 수 있고, 고른 양식의 _id를 보낸다", async () => {
+  mockAPI.UTemplate.mockResolvedValue({
+    template: { ...template(), revision: 2 },
+  });
+  const loadForms = jest.fn().mockResolvedValue([
+    { _id: "f-print", title: "새 생활기록부", type: "print" },
+    { _id: "f-old", title: "보관한 양식", type: "print", archived: true },
+    { _id: "f-time", title: "주 4일 시간표", type: "timetable" },
+  ]);
+  setup({ loadForms });
+  fireEvent.click(await findCard("생활기록부"));
+  fireEvent.click(await screen.findByRole("button", { name: "수정" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "내용 바꾸기" }));
+  const select = await screen.findByRole("combobox", {
+    name: "담을 것 고르기",
+  });
+  expect(
+    within(select)
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+  ).toEqual(["담을 것 고르기", "새 생활기록부"]);
+  // 고르기 전에는 저장할 수 없다
+  const save = screen.getByRole("button", { name: "저장" });
+  expect(save).toBeDisabled();
+  fireEvent.change(select, { target: { value: "f-print" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(mockAPI.UTemplate).toHaveBeenCalled());
+  expect(mockAPI.UTemplate.mock.calls[0][0]).toMatchObject({
+    params: { _id: "t1" },
+    data: { title: "생활기록부", scope: "school", source: "f-print" },
+  });
+  expect(mockAPI.UTemplate.mock.calls[0][0].data).not.toHaveProperty(
+    "category",
+  );
 });

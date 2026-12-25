@@ -10,17 +10,17 @@ import httpMocks from "node-mocks-http";
 import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY } from "../../src/alter/eval/mongo.js";
 import { conn } from "../../src/_database/mongodb/index.js";
 import { Archive, Enrollment, Form, Registration, School, Season, Syllabus, User } from "../../src/models/index.js";
-import * as templateHandlers from "../../src/controllers/templates.js";
-import * as sharing from "../../src/controllers/templateSharing.js";
-const templates = { ...templateHandlers, ...sharing };
+import * as templates from "../../src/controllers/templates.js";
 import { adminForms, packFile } from "../fixtures/templatePackSample.js";
 import { bindTemplateModel } from "./rootTemplateModel.js";
 
 export const HOME = EVAL_ACADEMY;
 export const OTHER = "other-academy";
 export const PACK_TITLE = "[시험] 프로젝트 학교 방식";
-/** 원본 학원의 사람·학교를 가리키는 글자. 학원 밖으로 나가는 응답에 있으면 안 된다. */
-export const HOME_PEOPLE = /sample-manager|시험 sample-manager|sample-owner|시험관리자|sample-teacher-09|시험교사09|samplehs/;
+/** 꾸러미를 만드는 학교 관리자의 이름. 작성자 이름은 「전체」에서도 보인다(#2818) — 아이디와 겹치지 않는 이름을 쓴다. */
+export const PACK_AUTHOR_NAME = "한꾸림";
+/** 원본 학원의 사람(작성자의 계정 아이디 포함)·학교를 가리키는 글자. 학원 밖으로 나가는 응답에 있으면 안 된다. */
+export const HOME_PEOPLE = /sample-manager|sample-owner|시험관리자|sample-teacher-09|시험교사09|samplehs/;
 
 export const oid = () => new mongoose.Types.ObjectId();
 export const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -73,10 +73,10 @@ export const packWorld = () => {
     const school = await addSchool(HOME, { schoolId: "samplehs", formArchive: file.formArchive });
     const season = await addSeason(HOME, school, { formEvaluation: file.formEvaluation.map((item) => ({ ...item, auth: { edit: { student: true, teacher: true }, view: { student: true, teacher: true } } })) });
     const forms = await Form(HOME).create(adminForms("samplehs"));
-    world.source = { school, season, forms, manager: person(HOME, "sample-manager", "manager", [school]) };
+    world.source = { school, season, forms, manager: { ...person(HOME, "sample-manager", "manager", [school]), userName: PACK_AUTHOR_NAME } };
   });
 
-  /** 원본 학교의 학교 관리자가 「우리 학교」 꾸러미를 만든다. */
+  /** 원본 학교의 학교 관리자가 「아카데미」 꾸러미를 만든다. */
   world.createPack = (extra = {}, user = world.source.manager) =>
     call(templates.create, user, {
       body: {
@@ -91,10 +91,9 @@ export const packWorld = () => {
         ...extra,
       },
     });
-  /** 꾸러미를 만들고 소유자가 「전체」로 올린다. */
+  /** 원본 학교의 학교 관리자가 꾸러미를 「전체」로 바로 저장한다(#2818: 소유자의 승인이 없다). */
   world.publish = async (extra = {}) => {
-    const made = (await world.createPack(extra)).body.template;
-    const { status, body } = await call(templates.updateScope, owner(), { params: { _id: made._id }, body: { scope: "global" } });
+    const { status, body } = await world.createPack({ scope: "global", ...extra });
     if (status !== 200) throw new Error(`publish failed: ${status} ${body.message}`);
     return body.template;
   };

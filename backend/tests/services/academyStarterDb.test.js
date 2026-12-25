@@ -39,10 +39,10 @@ describe("학원을 만들기 전: 입력 검사", () => {
     expect(await checkStarter(null)).toEqual({});
   });
 
-  test("「전체」 꾸러미만 고를 수 있다: 「우리 학교」·「나만」 꾸러미, 없는 것은 404", async () => {
+  test("「전체」 꾸러미만 고를 수 있다: 「아카데미」·「나만」 꾸러미, 없는 것은 404", async () => {
     const pack = await world.publish();
     expect(await refusedBy(ask(pack._id))).toBe("ok");
-    const school = (await world.createPack({ title: "[시험] 우리 학교 꾸러미" })).body.template;
+    const school = (await world.createPack({ title: "[시험] 아카데미 꾸러미" })).body.template;
     const mine = (await world.createPack({ title: "[시험] 나만 꾸러미", scope: "private" })).body.template;
     expect(await refusedBy(ask(school._id))).toBe("404 TEMPLATE_NOT_FOUND");
     expect(await refusedBy(ask(mine._id))).toBe("404 TEMPLATE_NOT_FOUND");

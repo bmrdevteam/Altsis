@@ -44,13 +44,13 @@ export const download = async (req, res) => {
 };
 
 /**
- * 올릴 범위. 소유자는 「전체」로만, 학원의 사람은 「나만」·「우리 학교」로만 올린다.
+ * 올릴 범위. 소유자는 학원이 없어 「전체」로만, 학원의 사람은 어느 범위로든 올린다(#2818: 「전체」도 바로 된다).
  * @returns {{ scope?: string, status?: number, message?: string }}
  */
 const uploadScopeOf = (user, asked) => {
   const scope = asked ?? (isOwner(user) ? GLOBAL_SCOPE : "private");
   if (!store.isTemplateScope(scope)) return { status: 400, message: FIELD_INVALID("scope") };
-  if (isOwner(user) !== (scope === GLOBAL_SCOPE)) return { status: 403, message: PERMISSION_DENIED };
+  if (isOwner(user) && scope !== GLOBAL_SCOPE) return { status: 403, message: PERMISSION_DENIED };
   return { scope };
 };
 
@@ -60,7 +60,7 @@ const uploadScopeOf = (user, asked) => {
  * @description 파일을 올려 템플릿으로 저장한다. 받는 파일: 템플릿 파일(RTemplateFile이 준 것), 보드 활동 내려받기 파일(#2778),
  * 관리자 양식 파일(type·title·data), 꾸러미 파일. 본문은 변환기의 받기 검사를 거친 뒤 「템플릿」 쓰임으로 다시 내보내 저장한다 —
  * 파일에 사람 정보(결재자·회람 대상·멤버)·첨부·날짜가 적혀 있어도 본문에 남지 않는다. 틀린 파일은 400이다.
- * 학원의 사람은 「나만」·「우리 학교」로, 소유자는 「전체」로 올린다(그 밖은 403). 종류마다의 권한은 저장과 같다(관리자 양식·꾸러미는 학교 관리자).
+ * 학원의 사람은 「나만」·「아카데미」·「전체」로, 소유자는 「전체」로만 올린다(그 밖은 403). 종류마다의 권한은 저장과 같다(관리자 양식·꾸러미는 학교 관리자).
  * 같은 범위에 같은 이름·종류·언어가 있으면 덮어쓰지 않고 409다. 「나만」이 아니면 이름 검사 문턱(#2801)을 거친다.
  *
  * @param {"POST"} req.method

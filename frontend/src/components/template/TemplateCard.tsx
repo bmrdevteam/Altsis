@@ -1,9 +1,10 @@
 /**
- * @file 템플릿 카드(#2813): 작은 미리 보기(실제 칸 이름이 보이는 종이 모양), 이름, 설명, 특징 표시, 사용 횟수.
+ * @file 템플릿 카드(#2813): 작은 미리 보기(실제 칸 이름이 보이는 종이 모양), 이름, 설명, 특징 표시, 사용 횟수, 작성자.
+ * 묶음마다 색이 있다(#2818): 미리 보기 바탕과 특징 표시가 그 묶음의 색조를 쓴다(data-group).
  * 고르기 창의 묶음 줄·모두 보기·찾은 결과가 함께 쓴다. 좁은 화면에서는 그림이 왼쪽에 놓인 한 줄 카드가 된다.
  */
 import { TTemplate, TTemplatePreviewRow, TTemplateTrait } from "types/template";
-import { useCountLabel } from "./templateGroups";
+import { groupOf, useCountLabel } from "./templateGroups";
 import { traitChipLabel } from "./templateTraits";
 import style from "./showcase.module.scss";
 
@@ -58,7 +59,7 @@ type Props = {
   template: TTemplate;
   rows: TTemplatePreviewRow[];
   traits: TTemplateTrait[];
-  /** 공유 범위 · 만든 사람 · 요청됨. 적을 것이 없으면 빈 글 */
+  /** 공유 범위 · 작성자 · 언어 · 버전. 적을 것이 없으면 빈 글 */
   meta: string;
   selected: boolean;
   onSelect: (template: TTemplate) => void;
@@ -77,6 +78,7 @@ const TemplateCard = ({
     className={`${style.card} ${selected ? style.cardSelected : ""}`}
     aria-current={selected}
     data-template-id={template._id}
+    data-group={groupOf(template)}
     onClick={() => onSelect(template)}
   >
     <TemplateThumb title={template.title} rows={rows} />

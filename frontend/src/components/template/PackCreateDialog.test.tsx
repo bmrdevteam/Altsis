@@ -84,7 +84,7 @@ test("고른 것만 보내고, 평가 항목을 담으면 그 학기를 함께 �
   fireEvent.change(screen.getByLabelText("이름"), {
     target: { value: " 우리 방식 " },
   });
-  fireEvent.click(screen.getByRole("radio", { name: "우리 학교" }));
+  fireEvent.click(screen.getByRole("radio", { name: "아카데미" }));
   // 갈래의 맨 윗 칸은 그 갈래를 모두 고른다
   fireEvent.click(check("기록 양식", "기록 양식"));
   fireEvent.click(check("평가 항목", "점수"));
