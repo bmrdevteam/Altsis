@@ -23,6 +23,7 @@ const CONVERTER_REFUSALS = {
   INVALID_RECORD_FORM: "formArchive",
   INVALID_EVALUATION_ITEM: "formEvaluation",
   INVALID_PACK: "pack",
+  INVALID_TITLE: "title",
 };
 export const refusalOfConverterError = (err) => {
   const field = err?.isConverterError ? CONVERTER_REFUSALS[err.code] : null;

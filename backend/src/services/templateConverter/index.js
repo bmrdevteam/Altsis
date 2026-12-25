@@ -11,6 +11,8 @@
  * | formArchive    | School.formArchive[] | template (#2791)         |
  * | formEvaluation | Season.formEvaluation[] | template (#2791)      |
  * | pack           | 위 셋을 고른 묶음    | template (#2791)         |
+ *
+ * 템플릿을 파일로 내보내고 올린 파일을 템플릿 본문으로 받는 일은 templateFile.js가 한다(#2804). 받을 때 위 종류마다의 받기를 그대로 거친다.
  */
 import { exportBoardActivity, importBoardActivity, converterError } from "./boardActivity.js";
 import { exportAdminForm, importAdminForm } from "./adminForm.js";

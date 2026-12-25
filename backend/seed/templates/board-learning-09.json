@@ -1,0 +1,72 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "읽기 점검표",
+  "description": "교육 · 책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
+  "payload": {
+    "title": "읽기 점검표",
+    "description": "책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "안내",
+        "type": "content",
+        "required": false,
+        "content": "읽은 장을 골라 제출합니다. 다음에 읽은 만큼 더 골라 다시 제출하면 됩니다.",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "책 제목",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "읽은 장",
+        "type": "multiSelect",
+        "required": false,
+        "options": [
+          "1장",
+          "2장",
+          "3장",
+          "4장",
+          "5장",
+          "6장",
+          "7장",
+          "8장",
+          "9장",
+          "10장",
+          "11장",
+          "12장",
+          "13장",
+          "14장",
+          "15장",
+          "16장",
+          "17장",
+          "18장",
+          "19장",
+          "20장"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "가장 기억에 남는 내용",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

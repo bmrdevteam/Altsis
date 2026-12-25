@@ -22,6 +22,7 @@ import {
   TTemplateKind,
   TTemplatePreviewRow,
 } from "types/template";
+import DownloadButton from "./DownloadButton";
 import NameCheckList, { useNameCheck } from "./NameCheck";
 import useTemplateList from "./useTemplateList";
 import style from "./template.module.scss";
@@ -324,6 +325,7 @@ const TemplatePicker = ({
                         : t("template.request")}
                   </button>
                 )}
+                <DownloadButton templateId={selected._id} disabled={!!busy} />
                 {canRemove(selected) && (
                   <button
                     type="button"

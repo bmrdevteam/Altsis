@@ -9,6 +9,7 @@ import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from ".
 import { fail } from "../messages/sentences.js";
 import { GLOBAL_SCOPE, PUBLISH_REQUEST_SCOPE } from "../constants/templates.js";
 import * as store from "../services/templates.js";
+import { ROOT_ACADEMY_ID } from "../utils/ownerBootstrap.js";
 import { checkTemplateNames } from "../services/templateNameCheck.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
@@ -54,6 +55,8 @@ export const updateScope = async (req, res) => {
     if (scope !== GLOBAL_SCOPE && scope !== "school") return send(res, 400, FIELD_INVALID("scope"));
     const found = isId(req.params._id) ? await store.findOwnerTemplate(req.params._id) : null;
     if (!found) return send(res, 404, __NOT_FOUND("template"));
+    // 소유자가 파일로 올린 템플릿(#2804)은 돌아갈 학원이 없어 내릴 수 없다(지운다).
+    if (scope !== GLOBAL_SCOPE && found.academyId === ROOT_ACADEMY_ID) return send(res, 400, FIELD_INVALID("scope"));
     if (scope === GLOBAL_SCOPE && found.scope !== GLOBAL_SCOPE && (await stoppedByNameCheck(req, res, found))) return undefined;
     const { template } = await store.setTemplateScope(req.params._id, scope);
     if (!template) return send(res, 404, __NOT_FOUND("template"));
