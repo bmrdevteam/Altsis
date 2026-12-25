@@ -44,4 +44,4 @@ export const formChoiceText = (choice, field) =>
   `맞는 양식이 ${choice.candidates.length}개입니다: ${choice.candidates
     .slice(0, 8)
     .map((one) => `${one.label} [id ${one.id}]`)
-    .join(", ")}. 어느 것인지 사용자에게 묻고, 고른 양식의 id를 ${field}에 그대로 넣어 다시 부르세요. 같은 이름으로 다시 부르면 또 막힙니다.`;
+    .join(", ")}. 어느 것인지 사용자에게 묻고, 고른 양식의 id${field ? `를 ${field}에 그대로 넣어` : "로"} 다시 부르세요. 같은 이름으로 다시 부르면 또 막힙니다.`;

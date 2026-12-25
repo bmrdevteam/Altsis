@@ -209,9 +209,9 @@ const needName = () => ({
   forms: [],
 });
 
-const candidateRow = (pair) => compact({ formId: idText(pair.form?._id), form: clip(pair.form?.title, 80), board: clip(pair.board?.name, 80) });
-// 후보마다 formId를 주고, 도구가 그 id가 달린 고르기 카드를 만들게 choice를 함께 준다(lib/formChoice.js).
-const ambiguous = (pairs, query, choice = formChoiceOf(pairs, query)) => ({ summary: formChoiceText(choice, "formId"), candidates: (pairs || []).slice(0, FORM_CAP).map(candidateRow), choice, forms: [] });
+const candidateRow = (pair) => compact({ form: clip(pair.form?.title, 80), board: clip(pair.board?.name, 80) });
+// 후보 글에 양식 id를 적고, 도구가 그 id가 달린 고르기 카드를 만들게 choice를 함께 준다(lib/formChoice.js).
+const ambiguous = (pairs, query, choice = formChoiceOf(pairs, query)) => ({ summary: formChoiceText(choice), candidates: (pairs || []).slice(0, FORM_CAP).map(candidateRow), choice, forms: [] });
 
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
