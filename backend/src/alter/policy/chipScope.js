@@ -54,7 +54,8 @@ export const lockedChipRefusal = async ({
   if (capability.reports && writesHere) return { text: reportSentence(capability.title), reasonCode: "CHIP_SCOPE", blocked: "write", handoff: true, offerSkill: route.skill || null };
   // 칩이 맡는 일의 말이 있으면 그 칩이 읽는다. 사용자가 칩을 고르고 「초안 작성」을 누른 것이 가장 센 신호다(#807).
   // 웹 검색·그림처럼 칩이 할 수 없는 일만 막는다.
-  if (!filing && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;
+  // 채점은 어느 글쓰기 칩의 일도 아니다. 「이 응답 채점해 줘」는 「응답」이 들어 있어 응답 쓰기로 갔다(#2753 재시험).
+  if (!filing && intent !== "assessment-grade" && capability.covers && new RegExp(capability.covers).test(text) && !asksPublicWeb(text) && intent !== "generate_image") return null;
   let blocked = "";
   if (asksPublicWeb(text)) blocked = "web_search";
   else if (intent === "generate_image") blocked = "generate_image";
