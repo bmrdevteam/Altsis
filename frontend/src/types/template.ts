@@ -61,6 +61,43 @@ export type TTemplate = {
   updatedAt?: string;
 };
 
+/**
+ * 소유자가 파일로 올린 템플릿의 학원(#2804, 서버 utils/ownerBootstrap.js의 ROOT_ACADEMY_ID).
+ * 돌아갈 학원이 없어 「우리 학교」로 내릴 수 없다(지운다)
+ */
+export const OWNER_ACADEMY_ID = "root";
+
+/** 템플릿 파일(#2804): 내려받기가 주고 올리기가 받는다. 만든 학원·사람은 담기지 않는다 */
+export type TTemplateFile = {
+  format: string;
+  kind: TTemplateKind;
+  locale?: string;
+  version: number;
+  title: string;
+  description?: string;
+  payload: unknown;
+};
+
+/** 파일 하나를 넣은 결과(#2804). check: 이름 검사에 걸려 멈춤 */
+export type TFileStatus = "done" | "skipped" | "failed" | "check";
+export type TFileRow = {
+  key: string;
+  name: string;
+  status: TFileStatus;
+  /** 이름 검사에서 찾은 것(status가 check일 때) */
+  check?: TNameCheck;
+};
+
+/** 기본 템플릿을 넣은 결과(#2804): 저장소의 파일마다 한 줄 */
+export type TDefaultsResult = {
+  items: {
+    file: string;
+    kind?: TTemplateKind;
+    title?: string;
+    status: Exclude<TFileStatus, "check">;
+  }[];
+};
+
 /** 미리 보기용: 본문(변환기가 「템플릿」 쓰임으로 내보낸 모양)을 실은 템플릿 */
 export type TTemplateDetail<TPayload = any> = TTemplate & { payload: TPayload };
 

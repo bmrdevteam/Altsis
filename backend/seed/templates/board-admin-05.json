@@ -1,0 +1,85 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "출장 신청",
+  "description": "행정 · 출장 계획을 작성해 결재를 받습니다.",
+  "payload": {
+    "title": "출장 신청",
+    "description": "출장 계획을 작성해 결재를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "제목",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "출장 계획",
+        "type": "docResponse",
+        "required": true,
+        "content": "### 출장 개요\n\n- 출장 목적: \n- 출장지: \n- 일정:  부터  까지\n- 동행자: \n\n### 세부 계획\n\n- 주요 업무: \n- 이동 방법: \n- 숙박: \n\n### 예상 경비\n\n| 항목 | 금액 | 비고 |\n| --- | --- | --- |\n| 교통비 |  |  |\n| 숙박비 |  |  |\n| 기타 |  |  |",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "첨부 파일",
+        "type": "file",
+        "required": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "order": 3,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "회람",
+        "type": "circulation",
+        "required": false,
+        "order": 4,
+        "circulation": {
+          "mode": "pick",
+          "users": []
+        }
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

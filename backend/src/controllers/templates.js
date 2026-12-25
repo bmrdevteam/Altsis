@@ -5,6 +5,7 @@
  * @description 공용 템플릿 저장·목록·적용·삭제(#2778). 본문은 변환기(services/templateConverter)가 만들고 읽는다.
  * 보이는 범위는 services/templates.js의 visibleTemplateFilter 한 곳이 정한다(다른 학원의 템플릿은 404).
  * 「전체」로 올리기·내리기와 공개 요청, 이름 검사 문턱은 controllers/templateSharing.js에 있다(#2801).
+ * 파일로 내려받기·올리기와 기본 템플릿은 controllers/templateFiles.js에 있다(#2804).
  */
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
@@ -36,7 +37,7 @@ const sharingOf = (body) => {
 };
 
 /** 변환기·옮기기 서비스의 거절을 응답으로. 거절이 아니면 false. */
-const sendRefusal = (res, err) => {
+export const sendRefusal = (res, err) => {
   const refusal = err?.status && err.body ? err : refusalOfConverterError(err);
   if (!refusal || refusal.status >= 500) return false;
   res.status(refusal.status).send(refusal.body);

@@ -1,0 +1,59 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "자기 이해 보고서",
+  "description": "교육 · 검사 결과와 경험을 바탕으로 나를 정리한 보고서를 제출합니다.",
+  "payload": {
+    "title": "자기 이해 보고서",
+    "description": "검사 결과와 경험을 바탕으로 나를 정리한 보고서를 제출합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "작성 안내",
+        "type": "content",
+        "required": false,
+        "content": "### 보고서에 담을 내용\n\n1. 검사 결과로 본 나의 특성\n2. 내가 좋아하는 것과 잘하는 것\n3. 나에게 중요한 가치\n4. 앞으로 탐색해 보고 싶은 분야",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "보고서 링크",
+        "type": "link",
+        "required": false,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "보고서 파일",
+        "type": "file",
+        "required": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "한 줄 요약",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "피드백",
+        "type": "textarea",
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "required": false,
+        "order": 4
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

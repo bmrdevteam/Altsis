@@ -1,0 +1,602 @@
+{
+  "format": "altsis-template",
+  "kind": "timetable",
+  "locale": "ko",
+  "version": 1,
+  "title": "시간표 (주 5일 8교시)",
+  "description": "",
+  "payload": {
+    "type": "timetable",
+    "title": "시간표 (주 5일 8교시)",
+    "data": [
+      {
+        "id": "tpl000000001",
+        "type": "table",
+        "data": {
+          "columns": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "table": [
+            [
+              {
+                "id": "tpl000000001-c00000000001",
+                "type": "paragraph",
+                "data": {
+                  "text": "교시"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000001-c00000000002",
+                "type": "paragraph",
+                "data": {
+                  "text": "월"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000001-c00000000003",
+                "type": "paragraph",
+                "data": {
+                  "text": "화"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000001-c00000000004",
+                "type": "paragraph",
+                "data": {
+                  "text": "수"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000001-c00000000005",
+                "type": "paragraph",
+                "data": {
+                  "text": "목"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000001-c00000000006",
+                "type": "paragraph",
+                "data": {
+                  "text": "금"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000007",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "09:00",
+                "timeRangeEnd": "09:50",
+                "timeRangeDisplayText": "1교시 09:00~09:50"
+              },
+              {
+                "id": "tpl000000001-c00000000008",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월1",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000009",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화1",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000010",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수1",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000011",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목1",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000012",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금1",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000013",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "10:00",
+                "timeRangeEnd": "10:50",
+                "timeRangeDisplayText": "2교시 10:00~10:50"
+              },
+              {
+                "id": "tpl000000001-c00000000014",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월2",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000015",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화2",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000016",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수2",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000017",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목2",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000018",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금2",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000019",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "11:00",
+                "timeRangeEnd": "11:50",
+                "timeRangeDisplayText": "3교시 11:00~11:50"
+              },
+              {
+                "id": "tpl000000001-c00000000020",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월3",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000021",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화3",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000022",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수3",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000023",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목3",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000024",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금3",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000025",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "12:00",
+                "timeRangeEnd": "12:50",
+                "timeRangeDisplayText": "4교시 12:00~12:50"
+              },
+              {
+                "id": "tpl000000001-c00000000026",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월4",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000027",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화4",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000028",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수4",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000029",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목4",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000030",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금4",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000031",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "14:00",
+                "timeRangeEnd": "14:50",
+                "timeRangeDisplayText": "5교시 14:00~14:50"
+              },
+              {
+                "id": "tpl000000001-c00000000032",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월5",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000033",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화5",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000034",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수5",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000035",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목5",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000036",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금5",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000037",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "15:00",
+                "timeRangeEnd": "15:50",
+                "timeRangeDisplayText": "6교시 15:00~15:50"
+              },
+              {
+                "id": "tpl000000001-c00000000038",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월6",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000039",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화6",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000040",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수6",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000041",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목6",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000042",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금6",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000043",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "16:00",
+                "timeRangeEnd": "16:50",
+                "timeRangeDisplayText": "7교시 16:00~16:50"
+              },
+              {
+                "id": "tpl000000001-c00000000044",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월7",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000045",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화7",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000046",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수7",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000047",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목7",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000048",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금7",
+                "align": "center",
+                "checked": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000001-c00000000049",
+                "type": "timeRange",
+                "data": {
+                  "text": ""
+                },
+                "align": "center",
+                "timeRangeStart": "17:00",
+                "timeRangeEnd": "17:50",
+                "timeRangeDisplayText": "8교시 17:00~17:50"
+              },
+              {
+                "id": "tpl000000001-c00000000050",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "월8",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000051",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "화8",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000052",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "수8",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000053",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "목8",
+                "align": "center",
+                "checked": false
+              },
+              {
+                "id": "tpl000000001-c00000000054",
+                "type": "checkbox",
+                "data": {
+                  "text": ""
+                },
+                "name": "금8",
+                "align": "center",
+                "checked": false
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

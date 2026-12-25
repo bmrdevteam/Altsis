@@ -785,6 +785,7 @@
     "packs": "Academy packs",
     "raise": "To All",
     "lower": "Take down",
-    "decline": "Decline"
+    "decline": "Decline",
+    "defaults": "Default templates"
   }
 }

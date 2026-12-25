@@ -7,12 +7,14 @@ import useDatabase from "hooks/useDatabase";
 import { TAcademy } from "types/academies";
 import { TUser } from "types/users";
 import {
+  TDefaultsResult,
   TPackPlan,
   TPackTarget,
   TStarterAsk,
   TStarterReport,
   TTemplate,
   TTemplateDetail,
+  TTemplateFile,
   TTemplateKind,
   TTemplatePeople,
   TTemplateScope,
@@ -215,6 +217,37 @@ export default function useTemplateAPI() {
       };
     }
 
+    /** 템플릿 하나를 파일로(#2804). 볼 수 있는 템플릿이면 받는다. 만든 학원·사람은 담기지 않는다 */
+    async function RTemplateFile(props: { params: { _id: string } }) {
+      const { file } = await database.R({
+        location: `templates/${encodeURIComponent(props.params._id)}/file`,
+      });
+      return { file: file as TTemplateFile };
+    }
+
+    /**
+     * 파일을 올려 템플릿으로 저장(#2804). file은 파일을 JSON으로 읽은 값(템플릿 파일, 보드 활동 파일, 관리자 양식 파일, 꾸러미 파일).
+     * scope가 없으면 소유자는 「전체」, 그 밖은 「나만」. 같은 이름이 있으면 409(TITLE_IN_USE), 이름 검사에 걸려도 409(nameCheck)
+     */
+    async function CTemplateFile(props: {
+      data: TAccept & { file: unknown; scope?: TTemplateScope };
+    }) {
+      const { template } = await database.C({
+        location: "templates/file",
+        data: props.data,
+      });
+      return { template: template as TTemplate };
+    }
+
+    /** 저장소의 기본 템플릿을 「전체」로 넣는다(#2804, 소유자만). 이미 있는 것은 건너뛴다 */
+    async function CDefaultTemplates() {
+      const { result } = await database.C({
+        location: "templates/defaults",
+        data: {},
+      });
+      return { result: result as TDefaultsResult };
+    }
+
     /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 템플릿은 소유자) */
     async function DTemplate(props: { params: { _id: string } }) {
       return await database.D({
@@ -233,6 +266,9 @@ export default function useTemplateAPI() {
       UTemplateScope,
       UTemplatePublishRequest,
       CAcademyWithStarter,
+      RTemplateFile,
+      CTemplateFile,
+      CDefaultTemplates,
       DTemplate,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- database는 그릴 때마다 새로 만들어지지만 하는 일은 같다

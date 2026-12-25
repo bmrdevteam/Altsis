@@ -100,6 +100,45 @@ export const saveTemplate = async ({ user, kind, title, description = "", scope 
 };
 
 /**
+ * 같은 템플릿으로 보는 조건(#2804): 들어갈 자리(범위)에 같은 이름·종류·언어가 있는가.
+ * 「전체」는 학원을 가리지 않고, 「우리 학교」는 그 학원 안에서, 「나만」은 그 사람의 것 안에서 본다.
+ */
+const sameTemplateFilter = ({ user, scope, kind, title, locale }) => ({
+  scope,
+  kind,
+  title,
+  locale,
+  ...(scope === GLOBAL_SCOPE ? {} : { academyId: String(user.academyId) }),
+  ...(scope === "private" ? { createdBy: String(user._id) } : {}),
+});
+
+/**
+ * 올린 파일·기본 템플릿을 템플릿으로 넣는다(#2804). **덮어쓰지 않는다**: 같은 자리에 같은 이름·종류·언어가 있으면 아무것도 쓰지 않는다.
+ * 「없을 때만 넣기」를 갱신 하나($setOnInsert)로 해서, 이미 있는 문서는 어떤 칸도(고친 시각도) 바뀌지 않는다.
+ * 본문은 부르는 쪽이 변환기의 받기 검사(templateConverter/templateFile.js)를 거친 것을 준다. 범위를 고를 권한도 부르는 쪽이 본다.
+ * @param {object} input
+ * @param {object} input.user 올린 사람. 주인은 이 사람의 학원이다(소유자면 루트)
+ * @param {string} input.kind
+ * @param {string} input.title
+ * @param {string} [input.description]
+ * @param {"ko"|"en"} [input.locale] 파일에 적힌 언어. 없으면 올린 사람의 화면 언어
+ * @param {"private"|"school"|"global"} input.scope
+ * @param {object} input.payload
+ * @returns {Promise<{ template?: object, exists?: boolean, tooLarge?: boolean }>} 본문을 뺀 템플릿
+ */
+export const addTemplateIfNew = async ({ user, kind, title, description = "", locale, scope, payload }) => {
+  if (Buffer.byteLength(JSON.stringify(payload), "utf8") > TEMPLATE_PAYLOAD_MAX_BYTES) return { tooLarge: true };
+  const same = sameTemplateFilter({ user, scope, kind, title, locale: locale || (await localeOfUser(user)) });
+  const now = new Date();
+  const values = { description, version: TEMPLATE_FORMAT_VERSION, academyId: String(user.academyId), createdBy: String(user._id), createdByName: user.userName || "", payload, createdAt: now, updatedAt: now };
+  // 조건에 든 칸은 넣을 때 조건의 값으로 채워진다. 같은 칸을 두 번 적지 않는다.
+  const onInsert = Object.fromEntries(Object.entries(values).filter(([key]) => !(key in same)));
+  const written = await Template.updateOne(same, { $setOnInsert: onInsert }, { upsert: true, timestamps: false, runValidators: true });
+  if (!written.upsertedId) return { exists: true };
+  return { template: await Template.findById(written.upsertedId).select(LIST_FIELDS).lean() };
+};
+
+/**
  * 보이는 템플릿 목록(본문 제외, 새것부터).
  * @param {object} user
  * @param {{ kinds?: string[], scopes?: string[], locale?: string }} [options] 종류·범위·언어(#2801)를 좁힐 때
