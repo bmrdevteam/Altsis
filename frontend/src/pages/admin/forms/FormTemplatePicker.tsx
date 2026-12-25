@@ -20,6 +20,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
   PACK_PARTS,
+  TPackMatch,
   TPackPlan,
   TPackTarget,
   TTemplate,
@@ -85,6 +86,15 @@ const FormTemplatePicker = ({
     season: currentSeason?._id,
     parts: [...PACK_PARTS],
   });
+  /** 맞추기(#2808)는 꾸러미마다 다르다. 고른 꾸러미의 것만 미리 보기·적용에 보낸다 */
+  const [picked, setPicked] = useState<{
+    templateId: string;
+    match: TPackMatch;
+  } | null>(null);
+  const packTargetOf = (templateId: string): TPackTarget =>
+    picked?.templateId === templateId
+      ? { ...target, match: picked.match }
+      : target;
   /** 방금 적용한 꾸러미와 그 결과 */
   const [applied, setApplied] = useState<{
     templateId: string;
@@ -126,10 +136,14 @@ const FormTemplatePicker = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- SeasonAPI는 그릴 때마다 새로 만들어지지만 하는 일은 같다
   }, [kind, seasons, schoolId]);
 
-  const changeTarget = useCallback((next: TPackTarget) => {
-    setTarget(next);
-    setApplied(null);
-  }, []);
+  const changeTarget = useCallback(
+    (templateId: string, { match, ...next }: TPackTarget) => {
+      setTarget(next);
+      setPicked(match ? { templateId, match } : null);
+      setApplied(null);
+    },
+    [],
+  );
 
   const applyForm = async (
     template: TTemplate,
@@ -148,7 +162,7 @@ const FormTemplatePicker = ({
   const applyPack = async (template: TTemplate) => {
     const { result } = await TemplateAPI.CApplyPack({
       params: { _id: template._id },
-      data: target,
+      data: packTargetOf(template._id),
     });
     setApplied({ templateId: template._id, result });
     // 뒤의 양식 목록에 새 양식이 보이게
@@ -186,8 +200,8 @@ const FormTemplatePicker = ({
       templateId={detail._id}
       payload={detail.payload}
       seasons={seasons ?? []}
-      target={target}
-      onTarget={changeTarget}
+      target={packTargetOf(detail._id)}
+      onTarget={(next) => changeTarget(detail._id, next)}
       result={applied?.templateId === detail._id ? applied.result : null}
       onCanApply={setCanApplyPack}
     />

@@ -59,6 +59,16 @@ export const rewriteDataPath = (path, schoolId) => {
   return schoolId ? modern.replace(new RegExp(`^(${SCHOOL_ID})//`), () => `${schoolId}//`) : modern;
 };
 
+/**
+ * 지금 표기(`학교//archive//기록 양식//칸`, `학교//evaluation//1학기/성취도`)의 경로를 조각으로 읽는다. 맞추기(packMatch.js)가 쓴다.
+ * @param {unknown} path
+ * @returns {{ school: string, section: "archive"|"evaluation", rest: string } | null} 자료 연결 경로가 아니면 null. rest는 갈래 뒤의 글자(없으면 "")
+ */
+export const parseDataPath = (path) => {
+  const found = typeof path === "string" ? NEW_PATH.exec(path) : null;
+  return found ? { school: found[1], section: found[2], rest: (found[3] || "").slice(2) } : null;
+};
+
 /** 화면 내부 정보 키를 지운다. 그 키만 들어 있던 목록 원소(통째로 저장된 요소)는 원소째 뺀다. */
 const withoutScreenKeys = (value) => {
   if (Array.isArray(value)) {
@@ -73,7 +83,7 @@ const withoutScreenKeys = (value) => {
 };
 
 /** 블록 하나에서 자료 연결 경로가 있는 자리마다 mapPath를 건다. */
-const mapBlockPaths = (block, mapPath) => {
+export const mapBlockPaths = (block, mapPath) => {
   if (!isRecord(block) || !isRecord(block.data)) return block;
   const mapCell = (cell) => {
     if (!isRecord(cell) || !Array.isArray(cell.dataText)) return cell;

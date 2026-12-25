@@ -5,11 +5,13 @@
 import { useMemo } from "react";
 import useDatabase from "hooks/useDatabase";
 import { TAcademy } from "types/academies";
+import { TSchool } from "types/schools";
 import { TUser } from "types/users";
 import {
   TDefaultsResult,
   TPackPlan,
   TPackTarget,
+  TSchoolStarterAsk,
   TStarterAsk,
   TStarterReport,
   TTemplate,
@@ -217,6 +219,27 @@ export default function useTemplateAPI() {
       };
     }
 
+    /**
+     * 학교 만들기(#2808, 학원 관리자). starter를 주면 첫 학기를 만들고 그 꾸러미(우리 학교·전체)를 적용한 결과가 함께 온다.
+     * 꾸러미 적용이 실패해도 학교는 만들어지고(던지지 않는다) starter.result·stoppedAt이 알린다.
+     */
+    async function CSchoolWithStarter(props: {
+      data: {
+        schoolId: string;
+        schoolName: string;
+        starter?: TSchoolStarterAsk;
+      };
+    }) {
+      const { school, starter } = await database.C({
+        location: "schools",
+        data: props.data,
+      });
+      return {
+        school: school as TSchool,
+        starter: starter as TStarterReport | undefined,
+      };
+    }
+
     /** 템플릿 하나를 파일로(#2804). 볼 수 있는 템플릿이면 받는다. 만든 학원·사람은 담기지 않는다 */
     async function RTemplateFile(props: { params: { _id: string } }) {
       const { file } = await database.R({
@@ -266,6 +289,7 @@ export default function useTemplateAPI() {
       UTemplateScope,
       UTemplatePublishRequest,
       CAcademyWithStarter,
+      CSchoolWithStarter,
       RTemplateFile,
       CTemplateFile,
       CDefaultTemplates,

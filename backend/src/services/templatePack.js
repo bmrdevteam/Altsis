@@ -19,6 +19,7 @@ import { localeOfUser } from "./creatorLocale.js";
 import { getSeasonFormUsage, syncRegistrationFormEvaluation } from "./seasonFormValidation.js";
 import { exportForTransfer, importFromTransfer } from "./templateConverter/index.js";
 import { PACK_LIMITS } from "./templateConverter/pack.js";
+import { matchForSchool } from "./templatePackMatch.js";
 import { SEASON_FORM_PARTS, SKIP_REASONS, packFormAltTitle, partsOf, planPackApply } from "./templatePackPlan.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
@@ -106,8 +107,10 @@ const normalizedForm = (form) => {
 
 /**
  * 적용 계획을 세운다: 대상 학교·학기를 읽고, 본문 전체를 변환기로 검사한 뒤, 들어갈 것과 건너뛸 것을 정한다.
+ * 맞추기(#2808)를 골랐으면 꾸러미 원본이 아니라 이름을 바꿔 쓴 본문으로 계획을 세운다(원본은 고치지 않는다). 고르지 않았으면 원본 그대로다.
  * 아무것도 쓰지 않는다.
- * @returns {Promise<{ plan?: { school: object, season: object|null, values: object, items: object[] }, error?: object }>}
+ * @returns {Promise<{ plan?: { school: object, season: object|null, payload: object, values: object, items: object[], match?: object[] }, error?: object }>}
+ *   payload는 적용할 본문(맞추기를 건 것), match는 맞출 이름이 있을 때의 맞추기 표
  * @throws 변환기 오류
  */
 const planFor = async (user, template, body) => {
@@ -116,7 +119,10 @@ const planFor = async (user, template, body) => {
   const { school, season, error } = await loadSchoolAndSeason(user, body.school, body.season);
   if (error) return { error };
 
-  const values = importFromTransfer(PACK, template.payload, { schoolId: school.schoolId });
+  const matched = await matchForSchool({ academyId: user.academyId, school, payload: template.payload, asked: body.match });
+  if (matched.error) return { error: matched.error };
+  const { payload, match } = matched;
+  const values = importFromTransfer(PACK, payload, { schoolId: school.schoolId });
   // 양식은 학원 공용이라 이름이 겹칠 수 있다. 겹칠 수 있는 이름(그대로, 학교 이름을 붙인 것)의 양식만 읽어 내용을 견준다.
   const wanted = values.forms.filter((form) => parts.includes(form.type));
   const [found, usage] = await Promise.all([
@@ -131,7 +137,7 @@ const planFor = async (user, template, body) => {
   // 있는 양식도 변환기를 거친 모양으로 견준다(옛 표기·화면 내부 키가 정리된 본문끼리).
   const existingForms = found.map(normalizedForm);
   const items = planPackApply({ values, parts, school, season, existingForms, usage });
-  return { plan: { school, season, values, items } };
+  return { plan: { school, season, payload, values, items, ...(match ? { match } : {}) } };
 };
 
 const targetOf = ({ school, season }) => ({
@@ -141,12 +147,13 @@ const targetOf = ({ school, season }) => ({
 
 /**
  * 미리 보기: 적용하면 들어갈 것과 건너뛸 것. 실제로 쓰지 않는다.
+ * 꾸러미에 맞출 이름(학기·학년·교과)이 있으면 plan.match에 「꾸러미의 이름 → 이 학교의 이름」과 고를 수 있는 이름을 싣는다(#2808).
  * @returns {Promise<{ status: number, body: object }>}
  */
 export const previewPackApply = async (user, template, body) => {
   const { plan, error } = await planFor(user, template, body);
   if (error) return error;
-  return { status: 200, body: { plan: { ...targetOf(plan), items: plan.items } } };
+  return { status: 200, body: { plan: { ...targetOf(plan), items: plan.items, ...(plan.match ? { match: plan.match } : {}) } } };
 };
 
 /** 계획의 한 갈래에서 넣을 것들. */
@@ -165,7 +172,7 @@ const assertAppended = (written) => {
 export const applyPack = async (user, template, body) => {
   const { plan, error } = await planFor(user, template, body);
   if (error) return error;
-  const { school, season, values } = plan;
+  const { school, season, payload, values } = plan;
   const academyId = user.academyId;
   const items = plan.items.map((item) => ({ ...item, status: item.action === "add" ? "pending" : "skipped" }));
   /** 지금 쓰고 있는 항목들. 실패하면 이 항목들이 failed가 된다. */
@@ -208,7 +215,7 @@ export const applyPack = async (user, template, body) => {
     const created = new Map();
     for (const item of toAdd(items, type)) {
       writing = [item];
-      const portable = template.payload.forms.find((form) => form.type === type && form.title === (item.from ?? item.name));
+      const portable = payload.forms.find((form) => form.type === type && form.title === (item.from ?? item.name));
       const { form, titleInUse } = await receiveAdminForm({ academyId, user, kind: type, portable, schoolId: school.schoolId, title: item.name });
       if (titleInUse) skipNow(item, SKIP_REASONS.EXISTS);
       else {
