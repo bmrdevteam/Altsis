@@ -10,6 +10,7 @@
 import crypto from "crypto";
 import { isFormFileKey } from "../../_s3/formMulter.js";
 import { sanitizeApprovalGroups } from "../../utils/approvalLine.js";
+import { withoutFileUrls } from "./fileUrls.js";
 
 /** 칸에서 옮기는 키. 칸 id(`_id`)는 따로 다룬다(받을 때마다 새로 붙인다). */
 export const FIELD_KEYS = Object.freeze([
@@ -63,7 +64,7 @@ const ACCESS_GROUPS = ["manager", "teacher", "student"];
  * 쓰임마다 싣는 것.
  *  - clone(복제): 같은 학원 안이라 전부 싣는다.
  *  - file(내려받기): 사람 정보를 뺀다. 첨부와 날짜는 같은 학원에 다시 올릴 수 있게 둔다.
- *  - template(템플릿): 사람 정보, 첨부 파일, 날짜, 공개 범위(비공개·멤버·작성 권한)를 뺀다.
+ *  - template(템플릿): 사람 정보, 첨부 파일과 안내 글 속 그림의 파일 주소, 날짜, 공개 범위(비공개·멤버·작성 권한)를 뺀다.
  * 응답(기록 행)은 어느 쓰임에도 싣지 않는다.
  */
 const CARRIES = Object.freeze({
@@ -134,7 +135,11 @@ const exportField = (source, carries, notes) => {
     if (source[key] !== undefined && source[key] !== null) field[key] = withoutInnerIds(source[key]);
   }
   if (!carries.people && stripFieldPeople(field)) notes.needsPeople = true;
-  if (!carries.attachments) delete field.attachments;
+  if (!carries.attachments) {
+    delete field.attachments;
+    // 안내 칸의 글에 박힌 그림 주소에도 학원 아이디와 파일 키가 들어 있다(#2822). 그림 자리는 남기고 주소만 비운다.
+    if (typeof field.content === "string") field.content = withoutFileUrls(field.content);
+  }
   if (!carries.dates && isRecord(field.validation)) {
     field.validation = Object.fromEntries(Object.entries(field.validation).filter(([key]) => !DATE_RANGE_KEYS.includes(key)));
   }

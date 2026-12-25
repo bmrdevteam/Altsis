@@ -20,7 +20,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @memberof Models.Template
  * @typedef TTemplate
  *
- * @prop {string} kind - 종류: boardActivity | timetable | syllabus | print | pack(꾸러미, #2791)
+ * @prop {string} kind - 종류: boardActivity | timetable | syllabus | print | pack(꾸러미, #2791) | boardPost(보드 문서) | board(보드, #2822)
  * @prop {string} title - 이름
  * @prop {string} description - 설명
  * @prop {string} [category] - 분류(#2813): request | lesson | record | survey | etc. 보드 활동 템플릿에만 있고, 없으면 화면이 「기타」로 묶는다

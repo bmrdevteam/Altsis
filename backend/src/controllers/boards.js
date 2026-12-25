@@ -23,7 +23,6 @@ import {
 } from "../models/index.js";
 import {
   canManageBoard,
-  getUserRoleInSeason,
   getBoardMembers,
   getBoardWorkflowCandidates,
   isSeasonScopedBoard,
@@ -54,6 +53,9 @@ import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
+import { boardCreationAccess, createBoardFromValues, createBoardPost, freeBoardSlug, presetBoardColor } from "../services/boardTransfer.js";
+import { exportForTransfer, importFromTransfer } from "../services/templateConverter/index.js";
+import { BOARD } from "../constants/templates.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -154,19 +156,6 @@ const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
  * @param {Object} res.board - 생성된 게시판
  */
 
-const boardPresetColors = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#14b8a6", "#f59e0b",
-  "#3b82f6", "#10b981", "#ef4444", "#78716c", "#0ea5e9",
-];
-
-function hashStringToIndex(str, max) {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 33) ^ str.charCodeAt(i);
-  }
-  return Math.abs(hash) % max;
-}
-
 export const create = async (req, res) => {
   try {
     for (let field of ["school", "name"]) {
@@ -180,30 +169,13 @@ export const create = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("school") });
     }
 
-    // 관리자가 아닌 경우 생성 권한 체크
-    const isAdminOrManager = isSchoolManager(req.user, school._id);
-    if (!isAdminOrManager) {
-      const role = await getUserRoleInSeason(req.user.academyId, school.schoolId, req.user);
-      const permission = school.boardCreationPermission || { teacher: false, student: false };
-      if (!role || !permission[role]) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
+    // 학교 관리자, 또는 학교가 보드 만들기를 허락한 역할만 만든다(보드 템플릿 적용·파일 올리기와 같은 규칙)
+    const { allowed, isManager: isAdminOrManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+    if (!allowed) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    // slug 생성 (이름을 URL-safe하게 변환)
-    let baseSlug = req.body.name
-      .toLowerCase()
-      .replace(/[^a-z0-9가-힣]/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "") || `board-${Date.now()}`;
-
-    // slug 충돌 시 숫자 접미사 추가
-    let slug = baseSlug;
-    let slugSuffix = 1;
-    while (await Board(req.user.academyId).findOne({ school: school._id, slug })) {
-      slugSuffix++;
-      slug = `${baseSlug}-${slugSuffix}`;
-    }
+    const slug = await freeBoardSlug(req.user.academyId, school._id, req.body.name);
 
     // boardType 결정: admin/manager → official, 그 외 → user
     const boardType = isAdminOrManager ? "official" : "user";
@@ -255,9 +227,7 @@ export const create = async (req, res) => {
       coverColor:
         (typeof req.body.coverColor === "string" &&
           req.body.coverColor.trim()) ||
-        boardPresetColors[
-          hashStringToIndex(req.body.name, boardPresetColors.length)
-        ],
+        presetBoardColor(req.body.name),
     });
 
     return res.status(200).send({ board });
@@ -272,10 +242,13 @@ export const create = async (req, res) => {
  * @function DuplicateBoard API
  * @description 보드 복제 (설정 + 양식 구조 + 빈 시트 + 문서). 응답·채팅·수업 연결 비복사.
  * body.copyForms / body.copyPosts가 false면 활동 / 문서를 옮기지 않는다(기본은 둘 다 옮김).
+ * 설정·활동·문서를 옮겨 적는 일은 변환기(services/templateConverter)의 「복제」 쓰임이 한다(#2822: 보드 템플릿·보드 파일과 같은 변환기).
+ * 같은 학원 안이라 학기 연결·커버 그림·문서의 첨부와 읽기 범위·활동의 사람 정보를 그대로 옮긴다.
  */
 export const duplicate = async (req, res) => {
   try {
-    const source = await Board(req.user.academyId).findById(req.params._id);
+    const { academyId } = req.user;
+    const source = await Board(academyId).findById(req.params._id);
     if (!source || !source.isActive) {
       return res.status(404).send({ message: __NOT_FOUND("board") });
     }
@@ -283,119 +256,44 @@ export const duplicate = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const isAdminOrManager = isSchoolManager(req.user, source.school);
-    const boardType = isAdminOrManager ? "official" : "user";
-
     const name =
       (typeof req.body?.name === "string" && req.body.name.trim()) ||
       await defaultNameFor(req.user, "copy", { title: source.name });
 
-    let baseSlug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9가-힣]/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "") || `board-${Date.now()}`;
-    let slug = baseSlug;
-    let slugSuffix = 1;
-    while (
-      await Board(req.user.academyId).findOne({
-        school: source.school,
-        slug,
-      })
-    ) {
-      slugSuffix++;
-      slug = `${baseSlug}-${slugSuffix}`;
-    }
+    const posts = req.body?.copyPosts !== false
+      ? await Post(academyId)
+          .find({ board: source._id, isActive: true })
+          .sort({ isPinned: -1, createdAt: 1 })
+          .lean()
+      : [];
+    // 활동은 아래에서 하나씩 옮긴다(웹앱 활동의 본문까지 옮기는 cloneAltFormToBoard가 같은 변환기를 쓴다).
+    const received = importFromTransfer(BOARD, exportForTransfer(BOARD, { board: source, posts }, "clone"), { academyId, trusted: true });
 
-    const executorMember = {
-      user: req.user._id,
-      userId: req.user.userId,
-      userName: req.user.userName,
-    };
-
-    const copyGroups = (src) => ({
-      groups: {
-        manager: src?.groups?.manager ?? false,
-        teacher: src?.groups?.teacher ?? false,
-        student: src?.groups?.student ?? false,
-        parent: src?.groups?.parent ?? false,
-      },
-      users: [executorMember],
-    });
-
-    const altBoardRole = new Map();
-    altBoardRole.set(req.user._id.toString(), "admin");
-
-    const board = await Board(req.user.academyId).create({
-      school: source.school,
-      schoolId: source.schoolId,
-      schoolName: source.schoolName,
-      ...(source.scope === "season" ? { scope: "season", season: source.season, seasonYear: source.seasonYear, seasonTerm: source.seasonTerm } : { scope: "school" }), // 복제본은 원래 범위를 따른다(#2652)
+    const board = await createBoardFromValues({
+      academyId,
+      user: req.user,
+      school: { _id: source.school, schoolId: source.schoolId, schoolName: source.schoolName },
+      values: received.board, // 복제본은 원래 범위를 따른다(#2652). 채팅 아이콘·커버 그림도 그대로(#2582 #2587)
       name,
-      slug,
-      description: source.description || "",
-      creator: req.user._id,
-      creatorId: req.user.userId,
-      creatorName: req.user.userName,
-      boardMode: source.boardMode || "alt",
-      boardType,
-      altBoardRole,
-      contentViewMode: source.contentViewMode || "table",
-      coverColor:
-        source.coverColor ||
-        boardPresetColors[hashStringToIndex(name, boardPresetColors.length)],
-      chatEnabled: source.chatEnabled !== false,
-      chatIcon: source.chatIcon, coverImage: source.coverImage, // 채팅 아이콘·커버 그림도 그대로(#2582 #2587). 커버를 지워도 파일은 남아 같이 써도 된다
-      notificationEvents: source.notificationEvents,
-      members: copyGroups(source.members),
-      writers: copyGroups(source.writers),
+      boardType: isSchoolManager(req.user, source.school) ? "official" : "user",
     });
 
-    const copyForms = req.body?.copyForms !== false;
-    const copyPosts = req.body?.copyPosts !== false;
-
-    const forms = copyForms
-      ? await AltForm(req.user.academyId)
+    const forms = req.body?.copyForms !== false
+      ? await AltForm(academyId)
           .find({ board: source._id, isActive: true })
           .sort({ createdAt: 1 })
       : [];
     for (const form of forms) {
-      await cloneAltFormToBoard(req.user.academyId, form, board, req.user, {
+      await cloneAltFormToBoard(academyId, form, board, req.user, {
         keepTitle: true,
         forceDraft: true,
       });
     }
 
-    const posts = copyPosts
-      ? await Post(req.user.academyId)
-          .find({ board: source._id, isActive: true })
-          .sort({ isPinned: -1, createdAt: 1 })
-          .lean()
-      : [];
-
-    let postCount = 0;
-    for (const post of posts) {
-      await Post(req.user.academyId).create({
-        board: board._id,
-        author: req.user._id,
-        authorId: req.user.userId,
-        authorName: req.user.userName,
-        authorProfile: req.user.profile,
-        title: post.title || "",
-        content: post.content || "",
-        isActive: true,
-        // 복제본 문서는 양식과 같이 비공개로 시작
-        isDraft: true,
-        isPinned: !!post.isPinned,
-        permissionRead: post.permissionRead || undefined,
-        attachments: Array.isArray(post.attachments)
-          ? post.attachments.map((a) => ({ ...a, _id: undefined }))
-          : [],
-      });
-      postCount += 1;
-    }
-    if (postCount > 0) {
-      board.postCount = postCount;
+    // 복제본 문서는 양식과 같이 비공개로 시작
+    for (const post of received.posts) await createBoardPost(academyId, board, req.user, post);
+    if (received.posts.length > 0) {
+      board.postCount = received.posts.length;
       await board.save();
     }
 

@@ -2,9 +2,36 @@
  * 공용 템플릿(#2778 저장소, #2786 화면). 서버 models/Template.js의 화면 쪽 모양.
  */
 
-/** 종류: 보드 활동 | 시간표 | 강의계획서 | 출력 양식 | 꾸러미(#2791) */
+/** 종류: 보드 활동 | 시간표 | 강의계획서 | 출력 양식 | 꾸러미(#2791) | 보드 문서 | 보드(#2822) */
 export type TTemplateKind =
-  "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
+  | "boardActivity"
+  | "timetable"
+  | "syllabus"
+  | "print"
+  | "pack"
+  | "boardPost"
+  | "board";
+
+/** 보드 문서 템플릿의 본문(#2822). 작성자·대상 사람·첨부는 서버가 담지 않는다 */
+export type TBoardPostPayload = {
+  title?: string;
+  content?: string;
+  category?: string;
+  isPinned?: boolean;
+};
+
+/** 보드 템플릿의 본문(#2822): 보드 설정과 담긴 활동·문서. 목록에는 이름만 온다(peek) */
+export type TBoardPayload = {
+  name?: string;
+  description?: string;
+  contentViewMode?: "table" | "blog";
+  coverColor?: string;
+  activities?: { title?: string }[];
+  posts?: { title?: string }[];
+};
+
+/** 보드를 템플릿·파일에 담을 때 고른 것(#2822). activities가 없으면 모두, posts가 없으면 담지 않는다 */
+export type TBoardPicks = { activities?: string[]; posts?: string[] };
 
 /**
  * 분류(#2813): 템플릿 고르기 창의 묶음. 보드 활동 템플릿만 갖는다(서버 constants/templates.js의 TEMPLATE_CATEGORIES).
@@ -81,7 +108,7 @@ export type TTemplate = {
  * 꾸러미는 만들 때처럼 학교와 담을 것들이다
  */
 export type TTemplateContent =
-  | { source: string }
+  | ({ source: string } & TBoardPicks)
   | {
       school: string;
       season?: string;
