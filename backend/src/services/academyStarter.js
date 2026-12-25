@@ -1,5 +1,7 @@
 /**
  * 새 학원의 시작 꾸러미(#2798): 소유자가 학원을 추가하며 고른 「전체」 꾸러미를, 방금 만든 학원의 첫 학교·학기에 적용한다.
+ * 학원 관리자가 학원 안에서 학교를 추가할 때(#2808)도 같은 두 단계를 쓴다 — 고를 수 있는 꾸러미(우리 학교·전체)와
+ * 학교를 누가 만드는지(학교 추가 API가 만든 학교를 넘긴다)만 다르다.
  *
  * 두 단계로 나눈다.
  *  - checkStarter: 학원을 만들기 **전에** 입력과 꾸러미를 본다. 틀리면 아무것도 만들지 않고 거절한다.
@@ -35,15 +37,18 @@ const seasonName = (value) => (typeof value === "string" && value.trim().length 
  * @param {string[]} [asked.parts] 적용할 갈래. 없으면 전부
  * @param {{ schoolId: string, schoolName: string }} asked.school 첫 학교
  * @param {{ year: string, term: string }} asked.season 첫 학기
+ * @param {object} [options]
+ * @param {(templateId: string) => Promise<object|null>} [options.findPack] 고를 수 있는 꾸러미를 찾는 길. 기본은 「전체」 꾸러미(소유자의 학원 추가)
+ * @param {{ schoolId: string, schoolName: string }} [options.school] 학교를 부르는 쪽이 만들 때(학교 추가)의 그 학교. 주면 asked.school은 읽지 않는다
  * @returns {Promise<{ starter?: object, error?: { status: number, body: object } }>} 입력이 없으면 둘 다 없다
  */
-export const checkStarter = async (asked) => {
+export const checkStarter = async (asked, { findPack = findGlobalPack, school: given } = {}) => {
   if (asked === undefined || asked === null) return {};
   if (typeof asked !== "object" || Array.isArray(asked)) return refuse(400, FIELD_INVALID("starter"));
   if (!asked.template) return refuse(400, FIELD_REQUIRED("template"));
 
-  const school = {};
-  for (const field of ["schoolId", "schoolName"]) {
+  const school = given ? { schoolId: given.schoolId, schoolName: given.schoolName } : {};
+  for (const field of given ? [] : ["schoolId", "schoolName"]) {
     const value = asked.school?.[field];
     if (!value) return refuse(400, FIELD_REQUIRED(field));
     if (typeof value !== "string" || !validate(field, value)) return refuse(400, FIELD_INVALID(field));
@@ -58,7 +63,7 @@ export const checkStarter = async (asked) => {
   const parts = partsOf(asked.parts);
   if (!parts) return refuse(400, FIELD_INVALID("parts"));
 
-  const template = typeof asked.template === "string" && mongoose.isValidObjectId(asked.template) ? await findGlobalPack(asked.template) : null;
+  const template = typeof asked.template === "string" && mongoose.isValidObjectId(asked.template) ? await findPack(asked.template) : null;
   if (!template) return refuse(404, __NOT_FOUND("template"));
   if (!(template.version <= TEMPLATE_FORMAT_VERSION)) return refuse(400, FIELD_INVALID("version"));
   // 본문이 틀린 꾸러미는 학원을 만들기 전에 거절한다(적용도 쓰기 전에 같은 검사를 한다).
@@ -73,20 +78,21 @@ export const checkStarter = async (asked) => {
 };
 
 /**
- * 방금 만든 학원에 첫 학교·학기를 만들고 꾸러미를 적용한다. 던지지 않는다.
+ * 첫 학교·학기를 만들고 꾸러미를 적용한다. 던지지 않는다.
  * @param {object} input
- * @param {string} input.academyId 방금 만든 학원
- * @param {{ _id: unknown, userId: string, userName: string }} input.admin 방금 만든 학원 관리자
+ * @param {string} input.academyId 방금 만든 학원, 또는 학교를 추가하는 학원
+ * @param {{ _id: unknown, userId: string, userName: string }} input.admin 그 학원의 관리자. 양식의 작성자가 된다
  * @param {object} input.starter checkStarter의 결과
+ * @param {{ _id: unknown, schoolId: string, schoolName: string }} [input.school] 부르는 쪽이 이미 만든 학교(학교 추가). 없으면 여기서 만든다
  * @returns {Promise<{ template: object, school: object|null, season: object|null, result?: object, stoppedAt?: "school"|"season"|"apply" }>}
  *   result는 꾸러미 적용의 결과(항목마다의 상태, complete, failed). stoppedAt은 결과 없이 멈춘 단계다
  */
-export const runStarter = async ({ academyId, admin, starter }) => {
+export const runStarter = async ({ academyId, admin, starter, school: made }) => {
   const { template, parts } = starter;
   const report = { template: { _id: String(template._id), title: template.title }, school: null, season: null };
   let step = "school";
   try {
-    const school = await School(academyId).create(starter.school);
+    const school = made || (await School(academyId).create(starter.school));
     report.school = { _id: String(school._id), schoolId: school.schoolId, schoolName: school.schoolName };
     step = "season";
     const season = await Season(academyId).create({ school: school._id, schoolId: school.schoolId, schoolName: school.schoolName, ...starter.season });

@@ -207,6 +207,7 @@ export const findOne = async (req, res) => {
  * @param {string} [req.body.closeAt] - 보드 활동의 마감
  * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기. 꾸러미면 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
  * @param {string[]} [req.body.parts] - 꾸러미일 때 적용할 갈래(formArchive · formEvaluation · timetable · syllabus · print). 없으면 전부
+ * @param {Object} [req.body.match] - 꾸러미일 때 맞추기(#2808): { term?: { "꾸러미의 이름": "이 학교의 이름" }, grade?, subject? }. 없거나 비운 이름은 그대로 둔다
  * @param {Object} res.form
  * @param {Object} [res.result] - 꾸러미일 때
  * @param {Object} [res.sheet] - 보드 활동일 때
@@ -287,7 +288,9 @@ export const apply = async (req, res) => {
  * @param {string} req.body.school - 대상 학교의 _id
  * @param {string} [req.body.season] - 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
  * @param {string[]} [req.body.parts] - 적용할 갈래. 없으면 전부
- * @param {Object} res.plan - { school, season, items: { part, name, action: "add"|"skip", reason? }[] }
+ * @param {Object} [req.body.match] - 맞추기(#2808). 적용과 같은 값
+ * @param {Object} res.plan - { school, season, items: { part, name, action: "add"|"skip", reason? }[], match? }.
+ *   match는 꾸러미에 맞출 이름이 있을 때만: { kind: "term"|"grade"|"subject", names: { from, to }[], options: string[] }[]
  */
 export const previewApply = async (req, res) => {
   try {

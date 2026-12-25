@@ -1139,6 +1139,15 @@
         "hasData": "Season has data",
         "assigned": "Already assigned",
         "notCreated": "Form not created"
+      },
+      "match": {
+        "title": "Match names",
+        "keep": "As is",
+        "kind": {
+          "term": "Season",
+          "grade": "Grade",
+          "subject": "Subject"
+        }
       }
     }
   }
