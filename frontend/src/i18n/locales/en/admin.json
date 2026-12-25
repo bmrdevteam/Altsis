@@ -289,6 +289,8 @@
     "tplKind": "Type",
     "issueP": {
       "title": "Issuing - {{title}}",
+      "open": "Visible to",
+      "print": "Student/parent printing",
       "view": "View",
       "issuedOnly": "Issued only",
       "live": "Live",

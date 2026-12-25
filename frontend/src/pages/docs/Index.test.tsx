@@ -1,0 +1,154 @@
+/** 문서 화면: 역할과 양식의 허용 범위에 따라 보이는 단추·탭 */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import Docs from "./Index";
+
+let mockRole = "teacher";
+let mockManager = false;
+let mockIssue: object | undefined;
+let mockLocalRegs: object[] = [];
+const mockTodo = jest.fn();
+const mockDocData = jest.fn();
+
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({
+    currentSchool: { school: "s", schoolId: "bmrhs" },
+    currentSeason: { registrations: mockLocalRegs },
+    currentRegistration: { _id: "me", role: mockRole },
+    currentUser: { userId: "u" },
+  }),
+}));
+jest.mock("utils/schoolManager", () => ({ isSchoolManager: () => mockManager }));
+jest.mock("hooks/useRegisterAlterDocsReview", () => ({ __esModule: true, default: jest.fn() }));
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  ALERT_ERROR: jest.fn(),
+  default: () => ({
+    FormAPI: {
+      RForms: async () => ({ forms: [{ _id: "f1", title: "대시보드" }, { _id: "f2", title: "성적표" }] }),
+      RForm: async ({ params }: any) => ({ form: { _id: params._id, title: params._id, data: [], issue: mockIssue } }),
+    },
+  }),
+}));
+jest.mock("hooks/useDocIssueAPI", () => ({
+  __esModule: true,
+  default: () => ({ RDocRequests: mockTodo, RDocData: mockDocData }),
+}));
+jest.mock("editor/EditorParser", () => ({
+  __esModule: true,
+  default: ({ data, dbData }: any) => <div data-testid="paper">{`${data?.title}:${dbData ? "자료" : "빈 양식"}`}</div>,
+}));
+jest.mock("components/loading/Loading", () => ({ __esModule: true, default: () => <div>불러오는 중</div> }));
+jest.mock("components/select/Select", () => ({
+  __esModule: true,
+  default: ({ options }: any) => <div data-testid="forms">{options.map((o: any) => o.text).join(",")}</div>,
+}));
+jest.mock("pages/admin/forms/FormIssuePopup", () => ({ __esModule: true, default: () => <div>발급 설정 창</div> }));
+jest.mock("./ApprovalList", () => ({ __esModule: true, default: () => <div>결재 목록</div> }));
+jest.mock("./IssueList", () => ({ __esModule: true, default: () => <div>발급본 목록</div> }));
+jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
+
+const kid = (id: string, userName: string) => ({ _id: id, user: `u-${id}`, userId: id, userName, role: "student", grade: "1학년" });
+const show = async (state?: object) => {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: "/docs", state }]}>
+      <Docs />
+    </MemoryRouter>
+  );
+  await waitFor(() => expect(screen.queryByText("불러오는 중")).toBeNull());
+};
+const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") || b.textContent);
+
+beforeEach(() => {
+  localStorage.clear();
+  mockRole = "teacher";
+  mockManager = false;
+  mockIssue = undefined;
+  mockLocalRegs = [kid("r1", "김별"), kid("r2", "김솔")];
+  mockTodo.mockReset().mockResolvedValue([]);
+  mockDocData.mockReset().mockResolvedValue({ s: {} });
+});
+
+describe("문서 화면", () => {
+  test("교사: 고르기 전에는 빈 양식, 최근 학생을 누르면 바로 열린다", async () => {
+    localStorage.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }]));
+    await show();
+    expect(screen.getByTestId("paper").textContent).toBe("f1:빈 양식");
+    expect(names()).toEqual(["인쇄", "설정", "실시간", "발급본", "김솔"]);
+    expect(mockDocData).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("김솔"));
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
+    expect(mockDocData).toHaveBeenCalledWith({ form: "f1", registration: "r2" });
+  });
+
+  test("발급 설정은 학교 관리자의 톱니 메뉴에만 있다", async () => {
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "설정" }));
+    expect(screen.getByText("문서 관리")).toBeTruthy();
+    expect(screen.queryByText("발급 설정")).toBeNull();
+  });
+
+  test("학교 관리자는 톱니 메뉴에서 발급 설정을 연다", async () => {
+    mockManager = true;
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "설정" }));
+    fireEvent.click(screen.getByText("발급 설정"));
+    expect(screen.getByText("발급 설정 창")).toBeTruthy();
+  });
+
+  test("신청을 받지 않는 양식이라도 할 결재가 남아 있으면 결재 탭과 수를 보인다", async () => {
+    mockTodo.mockResolvedValue([{}, {}]);
+    await show();
+    await waitFor(() => expect(names()).toContain("결재2"));
+  });
+
+  test("알림으로 들어오면 결재 수를 못 읽어도 결재 탭으로 연다", async () => {
+    mockTodo.mockRejectedValue(new Error("x"));
+    await show({ docTab: "appr" });
+    expect(screen.getByText("결재 목록")).toBeTruthy();
+  });
+
+  test("학생: 본인 문서가 바로 열리고 검색·설정이 없다", async () => {
+    mockRole = "student";
+    localStorage.setItem("docsSelectedForms_bmrhs", JSON.stringify(["f2"]));
+    await show();
+    await waitFor(() => expect(mockDocData).toHaveBeenCalledWith({ form: "f1", registration: "me" }));
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(names()).toEqual(["인쇄"]);
+    // 예전에 추려 둔 목록이 남아 있어도 풀 단추가 없으므로 모두 보인다.
+    expect(screen.getByTestId("forms").textContent).toBe("대시보드,성적표");
+  });
+
+  test("학생: 둘 다 열린 양식이면 탭이 생기고, 인쇄를 끈 양식이면 인쇄가 없다", async () => {
+    mockRole = "student";
+    mockIssue = { view: "both", print: false };
+    await show();
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
+    expect(names()).toEqual(["실시간", "발급본"]);
+  });
+
+  test("학생: 발급본만 열린 양식이면 실시간 자료를 부르지 않는다", async () => {
+    mockRole = "student";
+    mockIssue = { view: "issued" };
+    await show();
+    expect(screen.getByText("발급본 목록")).toBeTruthy();
+    expect(mockDocData).not.toHaveBeenCalled();
+  });
+
+  test("학부모: 첫 자녀로 열고 자녀 단추로 바꾼다", async () => {
+    mockRole = "parent";
+    await show();
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
+    fireEvent.click(screen.getByRole("button", { name: "김솔" }));
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r2" }));
+  });
+
+  test("학부모: 자녀가 한 명이면 자녀 단추가 없다", async () => {
+    mockRole = "parent";
+    mockLocalRegs = [kid("r1", "김별")];
+    await show();
+    await waitFor(() => expect(mockDocData).toHaveBeenCalled());
+    await waitFor(() => expect(names()).toEqual(["인쇄"]));
+  });
+});

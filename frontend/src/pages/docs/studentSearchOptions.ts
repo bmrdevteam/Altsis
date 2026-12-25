@@ -1,21 +1,22 @@
 import { TRegistration } from "types/registrations";
+import { gradeLabel } from "utils/gradeLabel";
 
 export type StudentOption = {
   rid: string;
   uid: string;
   label: string;
-  /** 트리거용: 이름 · 학번 · 학년 */
+  /** 한 줄 이름: 이름 · 학번 · 학년 */
   summary: string;
-  /** 목록용: 학번 · 학년 · 담임 · 그룹 */
+  /** 목록·이름표용: 학년 · 담임 · 그룹 · 학번 */
   description: string;
   searchText: string;
 };
 
 export const toStudentOption = (reg: TRegistration): StudentOption => {
-  const summary = [reg.userName, reg.userId, reg.grade]
+  const summary = [reg.userName, reg.userId, gradeLabel(reg.grade)]
     .filter(Boolean)
     .join(" · ");
-  const description = [reg.userId, reg.grade, reg.teacherName, reg.group]
+  const description = [gradeLabel(reg.grade), reg.teacherName, reg.group, reg.userId]
     .filter(Boolean)
     .join(" · ");
   return {
@@ -28,6 +29,7 @@ export const toStudentOption = (reg: TRegistration): StudentOption => {
       reg.userName,
       reg.userId,
       reg.grade,
+      gradeLabel(reg.grade),
       reg.teacherName,
       reg.group,
     ]

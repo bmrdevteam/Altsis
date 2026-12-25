@@ -115,16 +115,17 @@
     "tab": {
       "issued": "Issued",
       "live": "Live",
-      "appr": "Approval",
-      "apprN": "Approval {{n}}"
+      "appr": "Approval"
     },
     "noDocs": "No documents available.",
-    "pickStudent": "Select a student.",
     "toApprove": "Requests to approve {{n}}",
     "student": "Student",
     "form": "Form",
     "view": "View",
     "print": "Print",
+    "settings": "Settings",
+    "recent": "Recent",
+    "child": "Child",
     "issueSettings": "Issue settings",
     "request": "Request",
     "issue": "Issue",
@@ -147,12 +148,9 @@
     "picker": {
       "search": "Search students",
       "hint": "Search by name, grade, homeroom",
-      "placeholder": "Search by name, grade, homeroom...",
       "recent": "Recent searches",
       "clear": "Clear",
-      "noResults": "No results",
-      "move": "Move",
-      "close": "Close"
+      "noResults": "No results"
     },
     "tag": {
       "pending": "Pending",

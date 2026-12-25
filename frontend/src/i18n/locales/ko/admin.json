@@ -289,6 +289,8 @@
     "tplKind": "종류",
     "issueP": {
       "title": "발급 - {{title}}",
+      "open": "공개",
+      "print": "학생·학부모 인쇄",
       "view": "보기",
       "issuedOnly": "발급본만",
       "live": "실시간",
