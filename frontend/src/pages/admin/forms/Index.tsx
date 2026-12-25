@@ -59,6 +59,9 @@ import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import FormIssuePopup from "./FormIssuePopup";
 import { sourceFormOf } from "./sourceForm";
+import FormTemplatePicker from "./FormTemplatePicker";
+import TemplateSaveDialog from "components/template/TemplateSaveDialog";
+import { formTabHashOfKind, formTemplateKindOfTab, isFormTemplateKind, TFormTemplateKind } from "./formTemplates";
 import { FORM_LIST_ALTER_LABEL, FORM_TAB_HASH, formTabAlterName, formTabOfHash, newFormTypeOf } from "./formTabs";
 
 import { freeImportTitle, readImportedForm } from "utils/formImport";
@@ -110,6 +113,9 @@ const Forms = (props: Props) => {
   const [permissionPopupActive, setPermissionPopupActive] = useState<boolean>(false);
   const [permissionForm, setPermissionForm] = useState<any>(null);
   const [issueForm, setIssueForm] = useState<any>(null);
+  // 템플릿(#2787): 고르기 창과, 「템플릿으로 저장」할 양식. 학교 관리자에게만 보인다.
+  const [templatePickerOpen, setTemplatePickerOpen] = useState<boolean>(false);
+  const [templateSource, setTemplateSource] = useState<any>(null);
 
   const [inputFormTitle, setInputFormTitle] = useState<string>("");
   const [selectFormType, setSelectFormType] = useState<
@@ -122,6 +128,19 @@ const Forms = (props: Props) => {
     getForms();
     return onAlterRefresh("forms", () => void getForms());
   }, []);
+
+  /** 표의 줄 단추 「템플릿 저장」. 학교 관리자가 아니면 열을 두지 않는다. */
+  const templateColumns: any[] = canManageForm
+    ? [{ type: "button", key: "template", text: i18n.t("admin:forms.tplSave"), onClick: (e: any) => setTemplateSource(sourceFormOf(formList, e) ?? null), width: "100px", textAlign: "center", btnStyle: OUTLINE_BTN }]
+    : [];
+
+  /** 템플릿을 적용해 양식이 생긴 뒤: 창을 닫고 목록을 다시 읽어 그 종류의 탭을 보여 준다. */
+  const onTemplateApplied = (form: { title?: string }, kind: TFormTemplateKind) => {
+    setTemplatePickerOpen(false);
+    getForms();
+    if (tabKey !== "all" && tabKey !== kind) navigate(formTabHashOfKind(kind));
+    alert(i18n.t("admin:forms.importDone", { title: form.title || "" }));
+  };
 
   /**
    * upload json data
@@ -366,6 +385,11 @@ const Forms = (props: Props) => {
                     >
                       {i18n.t("admin:forms.download")}
                     </div>
+                    {canManageForm && isFormTemplateKind(data.type) && (
+                      <div className={style.menu_item} onClick={() => setTemplateSource(data)}>
+                        {i18n.t("common:template.saveTitle")}
+                      </div>
+                    )}
                     {data.type === "print" && (
                       <div
                         className={style.menu_item}
@@ -536,6 +560,11 @@ const Forms = (props: Props) => {
               });
             }}
           />
+          {canManageForm && (
+            <Button type="ghost" className={style.templateBtn} onClick={() => setTemplatePickerOpen(true)}>
+              {i18n.t("common:template.title")}
+            </Button>
+          )}
           <div className={style.btns}>
             <div
               className={`${style.btn} ${view === "grid" && style.active}`}
@@ -642,6 +671,7 @@ const Forms = (props: Props) => {
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
                         },
+                        ...templateColumns,
                         {
                           type: "button",
                           key: "archive",
@@ -735,6 +765,7 @@ const Forms = (props: Props) => {
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
                         },
+                        ...templateColumns,
                         {
                           type: "button",
                           key: "archive",
@@ -856,6 +887,7 @@ const Forms = (props: Props) => {
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
                         },
+                        ...templateColumns,
                         {
                           type: "button",
                           key: "archive",
@@ -949,6 +981,7 @@ const Forms = (props: Props) => {
                           textAlign: "center",
                           btnStyle: OUTLINE_BTN,
                         },
+                        ...templateColumns,
                         {
                           type: "button",
                           key: "archive",
@@ -1141,6 +1174,26 @@ const Forms = (props: Props) => {
             </div>
           </div>
         </Popup>
+      )}
+      {canManageForm && templatePickerOpen && (
+        <FormTemplatePicker
+          initialKind={formTemplateKindOfTab(tabKey)}
+          loadForms={getForms}
+          onApplied={onTemplateApplied}
+          onClose={() => setTemplatePickerOpen(false)}
+        />
+      )}
+      {canManageForm && templateSource && (
+        <TemplateSaveDialog
+          kind={templateSource.type}
+          sourceId={templateSource._id}
+          defaultTitle={templateSource.title || ""}
+          onSaved={() => {
+            setTemplateSource(null);
+            alert(i18n.t("admin:forms.tplSaved"));
+          }}
+          onClose={() => setTemplateSource(null)}
+        />
       )}
       {issueForm && (
         <FormIssuePopup

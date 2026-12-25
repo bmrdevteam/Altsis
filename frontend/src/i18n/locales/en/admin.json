@@ -284,6 +284,9 @@
     "issued": "Issuing",
     "add": "Add form",
     "addBtn": "Add",
+    "tplSave": "Save template",
+    "tplSaved": "Saved as a template.",
+    "tplKind": "Type",
     "issueP": {
       "title": "Issuing - {{title}}",
       "view": "View",
