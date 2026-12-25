@@ -1,2 +1,2 @@
-/alter-eval set=office
-# 12-26 실무 묶음 둘째 측정(#2834 반영 뒤), 학원 기본 모델
+/alter-eval set=office only=of-consult-schedule,of-score-followup,of-messy-table,of-vague-goal,of-school-stats-real,of-survey-open
+# 12-26 #2837 반영 뒤, 문제가 있던 것만
