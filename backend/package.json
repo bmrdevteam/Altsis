@@ -29,6 +29,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "adm-zip": "^0.6.0",
     "aws-sdk": "^2.1206.0",
     "bcrypt": "^5.1.1",
@@ -56,6 +57,7 @@
     "passport": "^0.6.0",
     "passport-custom": "^1.1.1",
     "pdf-parse": "1.1.1",
+    "quickjs-emscripten-core": "0.32.0",
     "redis": "^4.7.0",
     "s3-streamlogger-daily": "^0.6.0",
     "socket.io": "^4.8.0",

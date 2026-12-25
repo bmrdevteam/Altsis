@@ -1,25 +1,39 @@
 /**
  * OpenAI Responses API(/v1/responses)로 도구가 있는 한 번의 생성을 한다.
  *
- * 왜 따로 두나: 2026-12-18 측정에서 gpt-6-luna는 Chat Completions에 함수 도구와 reasoning_effort(none 밖)를
- * 같이 보내면 400 "Function tools with reasoning_effort are not supported for gpt-6-luna in /v1/chat/completions"를
- * 냈다. 그래서 Chat Completions 길(aiProvider.js)은 그 400 뒤 "none"으로 다시 보내 도구 턴이 늘 추론 없이 돈다.
- * 추론 강도를 실제로 주려면 Responses API를 써야 한다.
+ * 왜 따로 두나: gpt-5.6·gpt-6 계열은 Chat Completions에 함수 도구와 reasoning_effort(none 밖)를 같이 보내면 400
+ * "Function tools with reasoning_effort are not supported … in /v1/chat/completions"를 낸다. 그 길(aiProvider.js)은 "none"으로
+ * 다시 보내므로 도구를 쓰는 걸음이 늘 추론 없이 돌았다. 추론하면서 도구를 고르게 하려면 이 길이어야 한다.
  *
- * 지금은 측정 회차가 강도를 덮어쓴 턴(services/aiRunOverride.js)에서만 이 길을 탄다. 운영 길은 그대로다.
- * 강도별 측정 결과를 보고 운영에도 쓸지 정한다.
+ * 운영 강도는 low다(2026-12-18 기준 세트 61문제, 여섯 강도): low가 통과 59로 가장 많고 111.5 Alt·평균 4.2초로 가장 싸고 빨랐다
+ * (none 58·120.7 Alt·5.6초, medium 56, high 56·9초, xhigh 56, max 55·11.2초). ALTER_OPENAI_TOOL_EFFORT로 바꾸고, none이면 예전 길이다.
  *
  * 중립 메시지 모양은 aiProvider.js와 같다: { role, content, toolCalls?, toolCallId? }.
- * store:false라 이전 응답의 추론 항목은 이어 붙이지 않는다(Chat Completions도 잇지 않았다).
+ * store:false라 응답이 서버에 남지 않는다. 한 턴 안에서 생각이 끊기지 않게 잠긴 추론 항목(encrypted_content)을 첫 도구 호출의
+ * signature(Gemini thoughtSignature와 같은 칸)에 실어 다음 걸음에 돌려준다. 같은 모델이 만든 것만 돌려준다.
  */
-import { aiRunOverride } from "./aiRunOverride.js";
+import { REASONING_EFFORTS, aiRunOverride } from "./aiRunOverride.js";
 
 export const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 
-/** 측정이 none 밖의 강도를 덮어쓴 도구 호출만 Responses로 보낸다. */
-export const openaiResponsesWanted = (tools) => {
-  const effort = aiRunOverride()?.effort;
-  return Array.isArray(tools) && tools.length > 0 && Boolean(effort) && effort !== "none";
+/** Chat Completions가 도구와 추론을 함께 받지 않는 모델. */
+const NEEDS_RESPONSES_RE = /^gpt-(5\.[6-9]|[6-9])/i;
+const DEFAULT_TOOL_EFFORT = "low";
+/** 이 서버에서 Responses가 거절한 모델. 다시 보내지 않고 Chat Completions로 간다. */
+const refused = new Set();
+export const resetOpenaiResponsesRefusals = () => refused.clear();
+
+const operatingEffort = (env = process.env) => {
+  const value = String(env.ALTER_OPENAI_TOOL_EFFORT || "").trim().toLowerCase();
+  return REASONING_EFFORTS.includes(value) ? value : DEFAULT_TOOL_EFFORT;
+};
+
+/** 이 호출을 Responses로 보낼 때의 추론 강도. Chat Completions로 갈 호출이면 "". 측정이 정한 강도가 먼저다. */
+export const openaiResponsesEffort = (model, tools) => {
+  if (!Array.isArray(tools) || !tools.length) return "";
+  const measured = aiRunOverride()?.effort;
+  const effort = measured || (NEEDS_RESPONSES_RE.test(String(model || "")) && !/chat/i.test(model) && !refused.has(model) ? operatingEffort() : "");
+  return effort === "none" ? "" : effort;
 };
 
 const textOf = (content) => {
@@ -49,16 +63,34 @@ const userContent = (content) => {
 
 const argumentsText = (args) => (typeof args === "string" ? args : JSON.stringify(args || {}));
 
+/** 잠긴 추론 항목을 도구 호출의 signature 글로(만든 모델과 함께). 없으면 "". */
+const packReasoning = (model, output) => {
+  const items = output
+    .filter((item) => item?.type === "reasoning" && item.encrypted_content)
+    .map(({ id, summary, encrypted_content }) => ({ type: "reasoning", id, summary: summary || [], encrypted_content }));
+  return items.length ? JSON.stringify({ model, items }) : "";
+};
+const unpackReasoning = (model, signature) => {
+  if (!signature) return [];
+  try {
+    const kept = JSON.parse(signature);
+    return kept?.model === model && Array.isArray(kept.items) ? kept.items : [];
+  } catch (_) {
+    return [];
+  }
+};
+
 /** 중립 메시지 하나 → Responses 입력 항목들(도구 호출은 항목이 여럿). */
-const toResponsesItems = (message) => {
+const toResponsesItems = (message, model) => {
   if (message?.role === "tool") {
     return [{ type: "function_call_output", call_id: String(message.toolCallId || ""), output: String(message.content ?? "") }];
   }
   if (message?.role === "assistant") {
-    const items = [];
+    const calls = Array.isArray(message.toolCalls) ? message.toolCalls : [];
+    const items = calls.flatMap((call) => unpackReasoning(model, call.signature));
     const text = textOf(message.content);
     if (text) items.push({ role: "assistant", content: text });
-    for (const call of Array.isArray(message.toolCalls) ? message.toolCalls : []) {
+    for (const call of calls) {
       items.push({
         type: "function_call",
         call_id: String(call.id || ""),
@@ -87,11 +119,12 @@ export const toResponsesTools = (tools) =>
 export const openaiResponsesBody = ({ model, systemInstruction, messages, tools, toolChoice, effort, maxOutputTokens }) => {
   const body = {
     model,
-    input: (messages || []).flatMap(toResponsesItems),
+    input: (messages || []).flatMap((message) => toResponsesItems(message, model)),
     tools: toResponsesTools(tools),
     tool_choice: toolChoice === "none" ? "none" : "auto",
     reasoning: { effort },
     store: false,
+    include: ["reasoning.encrypted_content"],
   };
   if (systemInstruction) body.instructions = systemInstruction;
   if (typeof maxOutputTokens === "number") body.max_output_tokens = maxOutputTokens;
@@ -121,8 +154,8 @@ const parseArguments = (raw) => {
   }
 };
 
-/** Responses 응답 → { text, toolCalls, tokenUsage } (aiProvider generate와 같은 모양). */
-export const responsesResult = (data) => {
+/** Responses 응답 → { text, toolCalls, tokenUsage, finish } (aiProvider generate와 같은 모양). */
+export const responsesResult = (data, model = "") => {
   const output = Array.isArray(data?.output) ? data.output : [];
   const text = output
     .filter((item) => item?.type === "message")
@@ -130,26 +163,35 @@ export const responsesResult = (data) => {
     .filter((part) => part?.type === "output_text")
     .map((part) => String(part.text || ""))
     .join("");
+  const signature = packReasoning(model, output);
   const toolCalls = output
     .filter((item) => item?.type === "function_call" && item.name)
-    .map((item) => ({
+    .map((item, index) => ({
       id: String(item.call_id || item.id || ""),
       name: String(item.name).trim(),
       arguments: parseArguments(item.arguments),
+      ...(index === 0 && signature ? { signature } : {}),
     }));
-  return { text, toolCalls, tokenUsage: responsesUsage(data?.usage) };
+  const cut = data?.status === "incomplete" && data?.incomplete_details?.reason === "max_output_tokens";
+  return { text, toolCalls, tokenUsage: responsesUsage(data?.usage), ...(cut ? { finish: "length" } : {}) };
 };
 
 /**
+ * 이 호출이 Responses로 갈 것이면 보내고, 아니면 null(부르는 쪽이 Chat Completions로 보낸다). 측정 밖에서 모델이 이 길을
+ * 거절하면(400·404) 기억하고 null을 준다. 측정이 정한 강도는 조용히 바꾸지 않고 오류로 드러낸다.
  * @param {object} args aiProvider generate 인자(apiKey·model·systemInstruction·messages·maxTokens·tools·toolChoice)
  * @param {(url: string, apiKey: string, body: object) => Promise<object>} postJson HTTP 보내기(aiProvider가 넘긴다)
  * @param {(maxTokens: number) => number} cap 추론 토큰 하한을 둔 출력 상한(aiProvider openaiReasoningCompletionCap)
  */
 export const openaiResponsesGenerate = async (args, postJson, cap) => {
-  const body = openaiResponsesBody({
-    ...args,
-    effort: aiRunOverride()?.effort,
-    maxOutputTokens: typeof args.maxTokens === "number" ? cap(args.maxTokens) : undefined,
-  });
-  return responsesResult(await postJson(OPENAI_RESPONSES_URL, args.apiKey, body));
+  const effort = openaiResponsesEffort(args.model, args.tools);
+  if (!effort) return null;
+  const body = openaiResponsesBody({ ...args, effort, maxOutputTokens: typeof args.maxTokens === "number" ? cap(args.maxTokens) : undefined });
+  try {
+    return responsesResult(await postJson(OPENAI_RESPONSES_URL, args.apiKey, body), args.model);
+  } catch (err) {
+    if (aiRunOverride()?.effort || ![400, 404].includes(err?.status)) throw err;
+    refused.add(args.model);
+    return null;
+  }
 };
