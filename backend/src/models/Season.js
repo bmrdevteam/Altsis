@@ -12,6 +12,7 @@
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import _ from "lodash";
+import { EVALUATION_AUTH_OPTIONS, EVALUATION_COMBINE_BY, EVALUATION_TYPES } from "../constants/schoolForms.js";
 
 /**
  * @memberof Models.Season
@@ -135,22 +136,18 @@ const formEvaluationItemSchema = mongoose.Schema(
     label: String,
     type: {
       type: String,
-      enum: ["input", "input-number", "select"],
+      enum: [...EVALUATION_TYPES],
       defualt: "input",
     },
     options: [String],
     combineBy: {
       type: String,
-      enum: ["term", "year"],
+      enum: [...EVALUATION_COMBINE_BY],
       default: "term",
     },
     authOption: {
       type: String,
-      enum: [
-        "editByStudent",
-        "editByTeacher",
-        "editByTeacherAndStudentCanView",
-      ],
+      enum: [...EVALUATION_AUTH_OPTIONS],
       default: "editByTeacher",
     },
     auth: formEvlauationAuthSchema,

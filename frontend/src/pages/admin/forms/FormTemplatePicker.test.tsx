@@ -16,6 +16,7 @@ jest.mock("hooks/useTemplateAPI", () => ({
 }));
 jest.mock("hooks/useAPIv2", () => ({
   __esModule: true,
+  default: () => ({ SchoolAPI: {}, SeasonAPI: {} }),
   ALERT_ERROR: (err: unknown) => mockAlertError(err),
 }));
 jest.mock("contexts/authContext", () => ({
@@ -72,7 +73,7 @@ beforeEach(() => {
   mockAPI.DTemplate.mockResolvedValue({});
 });
 
-test("종류(시간표·강의계획서·출력)별로 나오고, 열려 있던 탭의 종류로 시작한다", async () => {
+test("종류(시간표·강의계획서·출력·꾸러미)별로 나오고, 열려 있던 탭의 종류로 시작한다", async () => {
   mockAPI.RTemplates.mockImplementation(async ({ query }: any) => ({
     templates:
       query.kind === "timetable"
@@ -81,7 +82,7 @@ test("종류(시간표·강의계획서·출력)별로 나오고, 열려 있던 
   }));
   setup();
   const kinds = screen.getAllByRole("radio").map((el) => el.textContent);
-  expect(kinds).toEqual(["시간표", "강의계획서", "출력"]);
+  expect(kinds).toEqual(["시간표", "강의계획서", "출력", "꾸러미"]);
   expect(screen.getByRole("radio", { name: "출력" })).toHaveAttribute(
     "aria-checked",
     "true",

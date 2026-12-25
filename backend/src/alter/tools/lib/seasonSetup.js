@@ -8,6 +8,7 @@
 
 import { schoolTabPath } from "./screenPaths.js";
 import { pickTarget } from "./targets.js";
+import { evaluationAuthOf } from "../../../utils/evaluationForm.js";
 import { count, stated } from "../../core/counts.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -234,17 +235,7 @@ export const EVALUATION_EDIT_LABEL = {
 
 /** 학교 관리 화면(EditEvaluationTable)과 같은 규칙으로 평가 항목 한 줄을 만든다(auth는 authOption에서). */
 export const evaluationItem = ({ label, type = "input", options = [], combineBy = "term", authOption = "editByTeacher" }) => {
-  const auth = { edit: { student: false, teacher: false }, view: { student: false, teacher: true } };
-  if (authOption === "editByStudent") {
-    auth.edit.student = true;
-    auth.view.student = true;
-  } else if (authOption === "editByTeacherAndStudentCanView") {
-    auth.edit.teacher = true;
-    auth.view.student = true;
-  } else {
-    auth.edit.teacher = true;
-  }
-  return { label, type, options: type === "select" ? options : [], combineBy, authOption, auth };
+  return { label, type, options: type === "select" ? options : [], combineBy, authOption, auth: evaluationAuthOf(authOption) };
 };
 
 /** 저장된 평가 항목을 다시 보낼 모양으로(몽구스 값·빠진 기본값 정리). */
