@@ -3,7 +3,7 @@
  * 답 원문·채점·비용을 측정 기록(store)에 남긴 뒤 작은 요약만 돌려준다. 공개 저장소의 Actions 로그에는
  * 요약(통과 수·Alt·실패 문제 id와 까닭)만 나가고, 답 원문은 로그인한 관리자만 detail로 본다.
  *
- *  - 학원마다 한 번에 하나만 돈다. 하루에 시작할 수 있는 회차 수(dailyCap)가 있다(이어 돌리기는 세지 않음).
+ *  - 학원마다 한 번에 하나만 돈다. 하루 회차 상한은 기본으로 없다(2026-12-26 사용자). 서버 환경값으로 dailyCap을 주면 그만큼만 시작한다(이어 돌리기는 세지 않음).
  *  - failedOnly: 같은 묶음의 마지막 끝난 회차에서 떨어진 문제만 다시 재고, 통과한 문제는 그 결과를 그대로 쓴다.
  *  - 서버가 다시 뜨면(반영) 돌던 회차는 멈춘다. 상태를 볼 때 interrupted로 보이고, resume으로 남은 문제만 이어 돈다.
  *  - 턴은 runTurn으로 부른다(서버의 Alter 턴 처리기를 저장 없이(persist: false) 그대로 부름). 카드는 누르지 않는다.
@@ -15,7 +15,6 @@ import { summarizeQuality } from "./qualityScore.js";
 import { probeLine } from "../../core/turnProbe.js";
 
 export const STALE_MS = 3 * 60 * 1000;
-export const DEFAULT_DAILY_CAP = 10;
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
 const KST_MS = 9 * 60 * 60 * 1000;
 
@@ -249,7 +248,7 @@ export const allDetail = (doc) =>
  */
 export const createLiveRuns = (deps) => {
   const now = deps.now || Date.now;
-  const dailyCap = Number.isFinite(deps.dailyCap) ? deps.dailyCap : DEFAULT_DAILY_CAP;
+  const dailyCap = Number.isFinite(deps.dailyCap) ? deps.dailyCap : Infinity;
   /** 이 서버 프로세스에서 지금 도는 회차(학원 → 회차 id). */
   const active = new Map();
 
@@ -322,8 +321,7 @@ export const createLiveRuns = (deps) => {
     const file = deps.loadSet(setName);
     if (!file) throw new LiveRunError("CASES_NOT_FOUND", 404);
     if (!seasonId) throw new LiveRunError("SEASON_REQUIRED", 400);
-    const today = await deps.store.countSince(academyId, kstDayStart(now()));
-    if (today >= dailyCap) throw new LiveRunError("DAILY_CAP_REACHED", 429);
+    if (dailyCap !== Infinity && (await deps.store.countSince(academyId, kstDayStart(now()))) >= dailyCap) throw new LiveRunError("DAILY_CAP_REACHED", 429);
 
     const onlyIds = parseOnly(only);
     let cases = onlyIds.length ? file.cases.filter((c) => onlyIds.includes(c.id)) : file.cases;

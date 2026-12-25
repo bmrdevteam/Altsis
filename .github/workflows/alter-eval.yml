@@ -4,7 +4,7 @@ name: alter-eval
 # 기본 브랜치(dev)는 건드리지 않는다(사용자 결정, 2026-12-18). 그래서 dev에 있어야 켜지는 댓글 명령·화면 버튼은 쓰지 않고:
 #  - 시작: alter-eval-run 브랜치의 .github/alter-eval-request 파일을 바꿔 올리면 돈다. 첫 줄 `/alter-eval [set=…] [only=a,b] [failed] [model=…] [effort=…]`.
 #  - 한 번 돈 뒤에는 API로 workflow_dispatch(ref: alter-eval-run)도 된다.
-# 브랜치에 쓸 수 있는 사람만 시작할 수 있다. 하루 상한은 쓴 Alt ALTER_EVAL_DAILY_ALT(기본 600)와 회차 수 ALTER_EVAL_DAILY_CAP(기본 12).
+# 브랜치에 쓸 수 있는 사람만 시작할 수 있다. 하루 상한은 없고, 오늘 쓴 Alt를 로그에 찍는다(2026-12-26 사용자).
 # 이 로그는 공개다: 숫자와 떨어진 문제 id·까닭만 찍는다. 답 원문은 시험 서버에 남는다.
 # 필요한 것: 비밀값 ALTER_EVAL_USER_ID·ALTER_EVAL_PASSWORD(측정용 관리자). 학원·학교는 변수로 바꿀 수 있고 기본은 alt·시험용 햇살.
 on:
@@ -55,12 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 요청 읽기·하루 상한
+      - name: 요청 읽기
         id: req
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          DAILY_CAP: ${{ vars.ALTER_EVAL_DAILY_CAP }}
-          DAILY_ALT: ${{ vars.ALTER_EVAL_DAILY_ALT }}
           INPUT_SET: ${{ inputs.set }}
           INPUT_ONLY: ${{ inputs.only }}
           INPUT_FAILED_ONLY: ${{ inputs.failed_only }}

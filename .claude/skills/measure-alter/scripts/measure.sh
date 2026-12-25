@@ -48,7 +48,7 @@ wait_run() {
   if grep -q '^SEALED ' "$dir/$name.log"; then
     node "$here/open.mjs" "$dir/$name.log" "$dir/priv.pem" "$dir/$name.json" && echo "답 원문: $dir/$name.json"
   else
-    echo "잠긴 답이 없습니다. 한도나 요청 오류로 재지 않았을 수 있습니다: $dir/$name.log"
+    echo "잠긴 답이 없습니다. 요청 오류나 도는 회차 때문에 재지 않았을 수 있습니다: $dir/$name.log"
   fi
   grep -v '^SEALED ' "$dir/$name.log" | grep -E '통과 \*\*|비용:|모델:|이 회차에만|응답 시간|업무별|문제군별|^- `|::error|상한' | cut -c1-420 || true
 }
