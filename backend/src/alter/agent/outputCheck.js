@@ -103,19 +103,18 @@ const MIN_ECHO = 12;
 
 /**
  * 답 말풍선이 초안 카드의 본문을 다시 적었으면 그 줄을 지운다. 카드가 이미 본문을 보여 준다
- * (2026-12-11 9차 측정: 영어 공지 본문이 말풍선과 카드에 두 번). 본문 줄이 둘 이상 겹칠 때만 지운다
- * (제목 한 줄을 인용한 것은 둔다). 다 지워지면 원래 답을 둔다.
+ * (2026-12-11 9차 측정: 영어 공지 본문이 말풍선과 카드에 두 번). 겹친 줄이 본문의 반을 넘을 때만 본문을 다시 적은 것으로 본다.
+ * 핵심 몇 줄을 뽑아 알린 답에서 겹친 줄만 지우면 「세 가지는 다음과 같습니다」 아래에 하나만 남았다(#2830). 다 지워지면 원래 답을 둔다.
  */
 export const dropDraftEcho = (answer, draftText) => {
   const text = String(answer || "");
   const body = echoKey(draftText);
   if (!text.trim() || body.length < MIN_ECHO * 2) return text;
   const lines = text.split("\n");
-  const echoed = lines.map((line) => {
-    const key = echoKey(line);
-    return key.length >= MIN_ECHO && body.includes(key);
-  });
-  if (echoed.filter(Boolean).length < 2) return text;
+  const keys = lines.map(echoKey);
+  const echoed = keys.map((key) => key.length >= MIN_ECHO && body.includes(key));
+  const copied = keys.reduce((sum, key, i) => sum + (echoed[i] ? key.length : 0), 0);
+  if (copied * 2 < body.length) return text;
   const kept = lines.filter((_line, i) => !echoed[i]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return kept || text;
 };
