@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-unit-plan
-# 12-26 #2841 반영 뒤, 계획이 버려지는 까닭 확인
+/alter-eval set=office only=of-unit-plan effort=low
+# 12-26 생각 정도 낮음 비교
