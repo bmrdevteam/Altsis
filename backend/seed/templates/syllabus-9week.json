@@ -1,0 +1,852 @@
+{
+  "format": "altsis-template",
+  "kind": "syllabus",
+  "locale": "ko",
+  "version": 1,
+  "title": "강의계획서 (9주 과정)",
+  "description": "",
+  "payload": {
+    "type": "syllabus",
+    "title": "강의계획서 (9주 과정)",
+    "data": [
+      {
+        "id": "tpl000000002",
+        "type": "paragraph",
+        "data": {
+          "text": "수업 개요",
+          "fontWeight": 600,
+          "fontSize": "16px"
+        }
+      },
+      {
+        "id": "tpl000000003",
+        "type": "table",
+        "data": {
+          "columns": [
+            1,
+            2,
+            1,
+            2
+          ],
+          "table": [
+            [
+              {
+                "id": "tpl000000003-c00000000001",
+                "type": "paragraph",
+                "data": {
+                  "text": "개설 배경"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000002",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "개설 배경",
+                "placeholder": "이 수업을 여는 까닭",
+                "required": true,
+                "colSpan": 3
+              },
+              {
+                "id": "tpl000000003-c00000000003",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              },
+              {
+                "id": "tpl000000003-c00000000004",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              }
+            ],
+            [
+              {
+                "id": "tpl000000003-c00000000005",
+                "type": "paragraph",
+                "data": {
+                  "text": "가치 분야"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000006",
+                "type": "select",
+                "data": {
+                  "text": ""
+                },
+                "name": "가치 분야",
+                "options": [
+                  {
+                    "id": "tpl000000003-c00000000006-o0",
+                    "text": "가치 1",
+                    "value": "가치 1"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000006-o1",
+                    "text": "가치 2",
+                    "value": "가치 2"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000006-o2",
+                    "text": "가치 3",
+                    "value": "가치 3"
+                  }
+                ]
+              },
+              {
+                "id": "tpl000000003-c00000000007",
+                "type": "paragraph",
+                "data": {
+                  "text": "역량 분야"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000008",
+                "type": "select",
+                "data": {
+                  "text": ""
+                },
+                "name": "역량 분야",
+                "options": [
+                  {
+                    "id": "tpl000000003-c00000000008-o0",
+                    "text": "역량 1",
+                    "value": "역량 1"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000008-o1",
+                    "text": "역량 2",
+                    "value": "역량 2"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000008-o2",
+                    "text": "역량 3",
+                    "value": "역량 3"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "id": "tpl000000003-c00000000009",
+                "type": "paragraph",
+                "data": {
+                  "text": "수강 대상"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000010",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "수강 대상",
+                "placeholder": "예: 10~11학년",
+                "required": false
+              },
+              {
+                "id": "tpl000000003-c00000000011",
+                "type": "paragraph",
+                "data": {
+                  "text": "수준"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000012",
+                "type": "select",
+                "data": {
+                  "text": ""
+                },
+                "name": "수준",
+                "options": [
+                  {
+                    "id": "tpl000000003-c00000000012-o0",
+                    "text": "기초",
+                    "value": "기초"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000012-o1",
+                    "text": "보통",
+                    "value": "보통"
+                  },
+                  {
+                    "id": "tpl000000003-c00000000012-o2",
+                    "text": "심화",
+                    "value": "심화"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "id": "tpl000000003-c00000000013",
+                "type": "paragraph",
+                "data": {
+                  "text": "교재"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000014",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "교재",
+                "placeholder": "교재와 참고 자료",
+                "required": false,
+                "colSpan": 3
+              },
+              {
+                "id": "tpl000000003-c00000000015",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              },
+              {
+                "id": "tpl000000003-c00000000016",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              }
+            ],
+            [
+              {
+                "id": "tpl000000003-c00000000017",
+                "type": "paragraph",
+                "data": {
+                  "text": "총괄 목표"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000003-c00000000018",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "총괄 목표",
+                "placeholder": "수업을 마치면 할 수 있는 것",
+                "required": true,
+                "colSpan": 3
+              },
+              {
+                "id": "tpl000000003-c00000000019",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              },
+              {
+                "id": "tpl000000003-c00000000020",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tpl000000004",
+        "type": "paragraph",
+        "data": {
+          "text": "주차별 학습 내용",
+          "fontWeight": 600,
+          "fontSize": "16px"
+        }
+      },
+      {
+        "id": "tpl000000005",
+        "type": "table",
+        "data": {
+          "columns": [
+            1,
+            5
+          ],
+          "table": [
+            [
+              {
+                "id": "tpl000000005-c00000000001",
+                "type": "paragraph",
+                "data": {
+                  "text": "주차"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000005-c00000000002",
+                "type": "paragraph",
+                "data": {
+                  "text": "학습 내용"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000003",
+                "type": "paragraph",
+                "data": {
+                  "text": "1주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000004",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "1주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000005",
+                "type": "paragraph",
+                "data": {
+                  "text": "2주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000006",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "2주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000007",
+                "type": "paragraph",
+                "data": {
+                  "text": "3주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000008",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "3주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000009",
+                "type": "paragraph",
+                "data": {
+                  "text": "4주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000010",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "4주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000011",
+                "type": "paragraph",
+                "data": {
+                  "text": "5주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000012",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "5주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000013",
+                "type": "paragraph",
+                "data": {
+                  "text": "6주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000014",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "6주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000015",
+                "type": "paragraph",
+                "data": {
+                  "text": "7주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000016",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "7주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000017",
+                "type": "paragraph",
+                "data": {
+                  "text": "8주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000018",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "8주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000005-c00000000019",
+                "type": "paragraph",
+                "data": {
+                  "text": "9주차"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000005-c00000000020",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "9주차 학습 내용",
+                "placeholder": "",
+                "required": false
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tpl000000006",
+        "type": "paragraph",
+        "data": {
+          "text": "평가 계획",
+          "fontWeight": 600,
+          "fontSize": "16px"
+        }
+      },
+      {
+        "id": "tpl000000007",
+        "type": "table",
+        "data": {
+          "columns": [
+            1,
+            1,
+            4
+          ],
+          "table": [
+            [
+              {
+                "id": "tpl000000007-c00000000001",
+                "type": "paragraph",
+                "data": {
+                  "text": "구분"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000007-c00000000002",
+                "type": "paragraph",
+                "data": {
+                  "text": "비율(%)"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000007-c00000000003",
+                "type": "paragraph",
+                "data": {
+                  "text": "평가 계획"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              }
+            ],
+            [
+              {
+                "id": "tpl000000007-c00000000004",
+                "type": "paragraph",
+                "data": {
+                  "text": "본인 평가"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000007-c00000000005",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "본인 평가 비율",
+                "placeholder": "예: 30",
+                "required": false
+              },
+              {
+                "id": "tpl000000007-c00000000006",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "본인 평가 계획",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000007-c00000000007",
+                "type": "paragraph",
+                "data": {
+                  "text": "멘토 평가"
+                },
+                "align": "center"
+              },
+              {
+                "id": "tpl000000007-c00000000008",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "멘토 평가 비율",
+                "placeholder": "예: 70",
+                "required": false
+              },
+              {
+                "id": "tpl000000007-c00000000009",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "멘토 평가 계획",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000007-c00000000010",
+                "type": "paragraph",
+                "data": {
+                  "text": "등급 기준"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000007-c00000000011",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "등급 기준",
+                "placeholder": "예: A 90 이상, B 80 이상",
+                "required": false,
+                "colSpan": 2
+              },
+              {
+                "id": "tpl000000007-c00000000012",
+                "type": "paragraph",
+                "data": {
+                  "text": ""
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tpl000000008",
+        "type": "paragraph",
+        "data": {
+          "text": "평가 요소와 성취 수준",
+          "fontWeight": 600,
+          "fontSize": "16px"
+        }
+      },
+      {
+        "id": "tpl000000009",
+        "type": "table",
+        "data": {
+          "columns": [
+            2,
+            3,
+            3,
+            3
+          ],
+          "table": [
+            [
+              {
+                "id": "tpl000000009-c00000000001",
+                "type": "paragraph",
+                "data": {
+                  "text": "평가 요소"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000009-c00000000002",
+                "type": "paragraph",
+                "data": {
+                  "text": "상"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000009-c00000000003",
+                "type": "paragraph",
+                "data": {
+                  "text": "중"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              },
+              {
+                "id": "tpl000000009-c00000000004",
+                "type": "paragraph",
+                "data": {
+                  "text": "하"
+                },
+                "isHeader": true,
+                "align": "center",
+                "fontWeight": 600,
+                "backgroundColor": "#f3f4f6"
+              }
+            ],
+            [
+              {
+                "id": "tpl000000009-c00000000005",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 1",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000006",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 1 성취 수준 상",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000007",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 1 성취 수준 중",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000008",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 1 성취 수준 하",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000009-c00000000009",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 2",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000010",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 2 성취 수준 상",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000011",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 2 성취 수준 중",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000012",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 2 성취 수준 하",
+                "placeholder": "",
+                "required": false
+              }
+            ],
+            [
+              {
+                "id": "tpl000000009-c00000000013",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 3",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000014",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 3 성취 수준 상",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000015",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 3 성취 수준 중",
+                "placeholder": "",
+                "required": false
+              },
+              {
+                "id": "tpl000000009-c00000000016",
+                "type": "input",
+                "data": {
+                  "text": ""
+                },
+                "name": "평가 요소 3 성취 수준 하",
+                "placeholder": "",
+                "required": false
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

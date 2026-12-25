@@ -1,5 +1,6 @@
 /**
  * 소유자의 「공개 템플릿」 관리(#2801, 앞 단계 #2798): 목록, 「전체」로 올리기(이름 검사), 내리기, 거절, 지우기.
+ * 소유자가 직접 추가(#2804): 「올리기」(파일 여럿과 결과), 「기본 템플릿」, 줄마다 「내려받기」.
  */
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
@@ -11,7 +12,17 @@ const mockApi = {
   UTemplateScope: jest.fn(),
   UTemplatePublishRequest: jest.fn(),
   DTemplate: jest.fn(),
+  RTemplateFile: jest.fn(),
+  CTemplateFile: jest.fn(),
+  CDefaultTemplates: jest.fn(),
 };
+jest.mock("components/template/templateFiles", () => ({
+  ...jest.requireActual("components/template/templateFiles"),
+  saveTemplateFile: jest.fn(),
+}));
+const { saveTemplateFile } = jest.requireMock(
+  "components/template/templateFiles",
+);
 jest.mock("hooks/useTemplateAPI", () => ({
   __esModule: true,
   default: () => mockApi,
@@ -95,6 +106,10 @@ beforeEach(async () => {
     },
   );
   mockApi.DTemplate.mockReset().mockResolvedValue({});
+  mockApi.RTemplateFile.mockReset();
+  mockApi.CTemplateFile.mockReset().mockResolvedValue({ template: {} });
+  mockApi.CDefaultTemplates.mockReset();
+  saveTemplateFile.mockReset();
   ALERT_ERROR.mockReset();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -131,13 +146,13 @@ describe("공개 템플릿 관리", () => {
   it("종류를 가리지 않고 읽어 「전체」·「요청」·「학원 꾸러미」로 나눠 보여 준다(종류·학원 ID·언어와 함께)", () => {
     expect(mockApi.RTemplates).toHaveBeenCalledWith({ query: {} });
     expect(rowsOf("전체")).toEqual([
-      "프로젝트 학교 방식 | 꾸러미 · bmr · KO | 내리기삭제",
+      "프로젝트 학교 방식 | 꾸러미 · bmr · KO | 내려받기내리기삭제",
     ]);
     expect(rowsOf("요청")).toEqual([
-      "강의실 신청 | 보드 활동 · saebom · KO | 전체로거절",
+      "강의실 신청 | 보드 활동 · saebom · KO | 내려받기전체로거절",
     ]);
     expect(rowsOf("학원 꾸러미")).toEqual([
-      "우리 학교 방식 | 꾸러미 · saebom · KO | 전체로",
+      "우리 학교 방식 | 꾸러미 · saebom · KO | 내려받기전체로",
     ]);
   });
 
@@ -257,10 +272,196 @@ describe("영어 화면", () => {
     await click(button("Requests", "To All"));
     await click(button("All", "Delete"));
     expect(container.textContent).toBe(
-      "Public templatesAllTemplate 0Pack · bmr · KOTake downConfirm delete" +
-        "RequestsTemplate 1Board activity · saebom · KOProceed anywayDecline" +
+      "Public templatesUploadDefault templates" +
+        "AllTemplate 0Pack · bmr · KODownloadTake downConfirm delete" +
+        "RequestsTemplate 1Board activity · saebom · KODownloadProceed anywayDecline" +
         "Name check 2010-1234-5678Phone number1 more" +
-        "Academy packsTemplate 2Pack · saebom · KOTo All",
+        "Academy packsTemplate 2Pack · saebom · KODownloadTo All",
     );
+    // 올린 결과와 기본 템플릿 결과(#2804)에도 한국어가 없다(파일 이름·템플릿 이름은 자료다)
+    mockApi.CDefaultTemplates.mockResolvedValue({
+      result: {
+        items: [
+          { file: "a.json", title: "Template A", status: "done" },
+          { file: "b.json", title: "Template B", status: "skipped" },
+          { file: "c.json", status: "failed" },
+        ],
+      },
+    });
+    const defaults = Array.from(container.querySelectorAll("button")).find(
+      (one) => one.textContent === "Default templates",
+    );
+    await click(defaults);
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
+      /^[A-Za-z]+ 1 · [A-Za-z]+ 1 · [A-Za-z]+ 1$/,
+    );
+    expect(container.textContent).toContain("Template B");
+    expect(container.textContent).not.toMatch(/[가-힣]/);
+  });
+});
+
+describe("소유자가 템플릿 추가(#2804)", () => {
+  const headButton = (text: string) =>
+    Array.from(container.querySelectorAll("button")).find(
+      (one) => one.textContent === text,
+    );
+  const jsonFile = (name: string, value: unknown) =>
+    new File(
+      [typeof value === "string" ? value : JSON.stringify(value)],
+      name,
+      { type: "application/json" },
+    );
+  const pick = async (files: File[]) => {
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: files, configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      // 파일 읽기(FileReader)와 차례로 올리기가 끝나기를 기다린다
+      for (let turn = 0; turn < 20; turn += 1)
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+  const resultRows = () =>
+    Array.from(
+      container.querySelectorAll(
+        '[role="status"] + ul > li, [role="alert"] + ul > li',
+      ),
+    ).map((one) =>
+      Array.from(one.firstElementChild?.children ?? [])
+        .map((child) => child.textContent)
+        .join(" | "),
+    );
+  const summary = () =>
+    container.querySelector(
+      '[role="status"], section > [role="alert"], div > [role="alert"]',
+    )?.textContent;
+
+  it("실행 단추 「올리기」·「기본 템플릿」은 제목 줄(목록 위)에 있다", () => {
+    const head = container.querySelector("section")?.firstElementChild;
+    expect(head?.textContent).toBe("공개 템플릿올리기기본 템플릿");
+    expect(container.querySelector('input[type="file"]')).toHaveProperty(
+      "multiple",
+      true,
+    );
+  });
+
+  it("파일 여럿을 차례로 올리고 결과를 보여 준다: 넣음, 이름이 겹쳐 건너뜀, 실패", async () => {
+    mockApi.CTemplateFile.mockResolvedValueOnce({ template: {} })
+      .mockRejectedValueOnce({
+        response: { status: 409, data: { message: "TITLE_IN_USE" } },
+      })
+      .mockRejectedValueOnce({
+        response: { status: 400, data: { message: "FORMDATA_INVALID" } },
+      });
+    await pick([
+      jsonFile("기안.json", { title: "기안", fields: [] }),
+      jsonFile("조퇴.json", { title: "조퇴 신청", fields: [] }),
+      jsonFile("틀린.json", { hello: "world" }),
+      jsonFile("깨진.json", "{ not json"),
+    ]);
+    // 범위를 보내지 않는다: 서버가 소유자의 것은 「전체」로 넣는다
+    expect(mockApi.CTemplateFile.mock.calls.map(([call]) => call.data)).toEqual(
+      [
+        {
+          file: { title: "기안", fields: [] },
+          scope: undefined,
+          acceptNameCheck: undefined,
+        },
+        {
+          file: { title: "조퇴 신청", fields: [] },
+          scope: undefined,
+          acceptNameCheck: undefined,
+        },
+        {
+          file: { hello: "world" },
+          scope: undefined,
+          acceptNameCheck: undefined,
+        },
+      ],
+    );
+    expect(summary()).toBe("들어간 것 1 · 건너뛴 것 1 · 실패 2");
+    expect(resultRows()).toEqual([
+      "기안.json | 넣음",
+      "조퇴.json | 건너뜀 · 이미 있음",
+      "틀린.json | 실패",
+      "깨진.json | 실패",
+    ]);
+    // 들어간 것이 있으면 목록을 다시 읽는다
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
+    expect(ALERT_ERROR).not.toHaveBeenCalled();
+  });
+
+  it("이름 검사에 걸린 파일은 찾은 것을 보여 주고, 「그대로 진행」을 누르면 올린다", async () => {
+    mockApi.CTemplateFile.mockRejectedValueOnce(NAME_CHECK_STOP);
+    await pick([jsonFile("안내.json", { title: "안내", fields: [] })]);
+    expect(resultRows()).toEqual(["안내.json | 이름 검사 | 그대로 진행"]);
+    expect(container.textContent).toContain("문의: 가람솔 선생님");
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);
+    await click(headButton("그대로 진행"));
+    expect(mockApi.CTemplateFile).toHaveBeenLastCalledWith({
+      data: {
+        file: { title: "안내", fields: [] },
+        scope: undefined,
+        acceptNameCheck: true,
+      },
+    });
+    expect(resultRows()).toEqual(["안내.json | 넣음"]);
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
+  });
+
+  it("「기본 템플릿」을 누르면 저장소의 기본 템플릿을 넣고, 수와 들어가지 않은 것을 보여 준다", async () => {
+    mockApi.CDefaultTemplates.mockResolvedValue({
+      result: {
+        items: [
+          {
+            file: "a.json",
+            kind: "boardActivity",
+            title: "기안",
+            status: "done",
+          },
+          {
+            file: "b.json",
+            kind: "pack",
+            title: "프로젝트 학교 방식",
+            status: "skipped",
+          },
+        ],
+      },
+    });
+    await click(headButton("기본 템플릿"));
+    expect(mockApi.CDefaultTemplates).toHaveBeenCalledTimes(1);
+    expect(summary()).toBe("들어간 것 1 · 건너뛴 것 1");
+    expect(resultRows()).toEqual(["프로젝트 학교 방식 | 건너뜀 · 이미 있음"]);
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(2);
+  });
+
+  it("「내려받기」를 누르면 그 템플릿의 파일을 받는다", async () => {
+    const file = {
+      format: "altsis-template",
+      kind: "pack",
+      title: "프로젝트 학교 방식",
+      version: 1,
+      payload: {},
+    };
+    mockApi.RTemplateFile.mockResolvedValue({ file });
+    await click(button("전체", "내려받기"));
+    expect(mockApi.RTemplateFile).toHaveBeenCalledWith({
+      params: { _id: "g1" },
+    });
+    expect(saveTemplateFile).toHaveBeenCalledWith(file);
+  });
+
+  it("소유자가 올린 템플릿(학원 없음)에는 「내리기」가 없다", async () => {
+    mockApi.RTemplates.mockResolvedValue({
+      templates: [{ ...TEMPLATES[0], _id: "o1", academyId: "root" }],
+    });
+    await act(async () => {
+      root.render(<PublicTemplates key="again" />);
+    });
+    expect(rowsOf("전체")).toEqual([
+      "프로젝트 학교 방식 | 꾸러미 · root · KO | 내려받기삭제",
+    ]);
   });
 });

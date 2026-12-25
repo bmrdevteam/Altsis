@@ -1,0 +1,128 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "토론 활동지",
+  "description": "교육 · 토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",
+  "payload": {
+    "title": "토론 활동지",
+    "description": "토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "토론 주제와 입장",
+        "type": "content",
+        "required": false,
+        "content": "### 주제\n\n(토론 주제를 적습니다)\n\n### 네 가지 입장\n\n1. **입장 1**: \n2. **입장 2**: \n3. **입장 3**: \n4. **입장 4**: ",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "나의 최종 선택",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "입장 1",
+          "입장 2",
+          "입장 3",
+          "입장 4"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "선택한 이유 두 가지",
+        "type": "textarea",
+        "required": true,
+        "order": 2,
+        "gradingMethod": "rubric",
+        "rubricIds": [
+          "r-reason"
+        ]
+      },
+      {
+        "_id": "f4",
+        "label": "기억에 남는 다른 사람의 발언",
+        "type": "textarea",
+        "required": true,
+        "order": 3,
+        "gradingMethod": "rubric",
+        "rubricIds": [
+          "r-listen"
+        ]
+      },
+      {
+        "_id": "f5",
+        "label": "토론 뒤 달라진 생각",
+        "type": "textarea",
+        "required": false,
+        "order": 4
+      }
+    ],
+    "rubrics": [
+      {
+        "id": "r-reason",
+        "title": "근거의 타당성",
+        "levels": [
+          {
+            "id": "r-reason-l1",
+            "label": "잘함",
+            "description": "주장을 뒷받침하는 근거를 두 가지 이상 구체적으로 제시함",
+            "points": 3
+          },
+          {
+            "id": "r-reason-l2",
+            "label": "보통",
+            "description": "근거를 제시했으나 구체적이지 않음",
+            "points": 2
+          },
+          {
+            "id": "r-reason-l3",
+            "label": "노력 필요",
+            "description": "주장만 있고 근거가 부족함",
+            "points": 1
+          }
+        ]
+      },
+      {
+        "id": "r-listen",
+        "title": "경청과 반영",
+        "levels": [
+          {
+            "id": "r-listen-l1",
+            "label": "잘함",
+            "description": "다른 입장의 발언을 인용하고 자기 생각에 반영함",
+            "points": 3
+          },
+          {
+            "id": "r-listen-l2",
+            "label": "보통",
+            "description": "다른 입장의 발언을 기억해 적음",
+            "points": 2
+          },
+          {
+            "id": "r-listen-l3",
+            "label": "노력 필요",
+            "description": "다른 입장에 대한 언급이 없음",
+            "points": 1
+          }
+        ]
+      }
+    ],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "assessmentMode": true,
+      "assessmentSettings": {
+        "revealOn": "finalized",
+        "finalEvaluation": {
+          "mode": "both"
+        }
+      },
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

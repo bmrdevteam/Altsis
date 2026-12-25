@@ -5,13 +5,23 @@
  *  - 「학원 꾸러미」: 요청 없이도 올릴 수 있는 「우리 학교」 꾸러미(학원을 추가할 때의 시작 양식).
  * 올리기 전에 서버가 이름 검사를 한다: 본문에 사람 정보가 있으면 그 줄 아래에 보여 주고, 다시 누르면 그대로 올린다.
  * 목록은 서버가 정한다(만든 사람은 오지 않는다). 학원 목록 화면 아래에 놓인다.
+ *
+ * 소유자가 직접 추가(#2804): 제목 줄의 「올리기」(템플릿 파일 여럿을 「전체」로)와 「기본 템플릿」(저장소의 기본 템플릿 넣기).
+ * 둘 다 이미 있는 이름은 건너뛰고, 결과를 제목 줄 아래에 보여 준다. 줄마다 「내려받기」로 파일을 받는다.
+ * 소유자가 올린 템플릿은 돌아갈 학원이 없어 「내리기」가 없다.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import i18n from "i18n";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
-import { TTemplate } from "types/template";
+import { OWNER_ACADEMY_ID, TFileRow, TTemplate } from "types/template";
 import NameCheckList, { useNameCheck } from "components/template/NameCheck";
+import {
+  FileResult,
+  UploadButton,
+  useTemplateUpload,
+} from "components/template/TemplateUpload";
+import DownloadButton from "components/template/DownloadButton";
 import pickerStyle from "components/template/template.module.scss";
 import aiStyle from "pages/owner/academies/tab/AISettings/Index.module.scss";
 
@@ -38,6 +48,8 @@ const PublicTemplates = () => {
   /** 이름 검사에 걸려 찾은 것을 보여 주고 있는 템플릿 */
   const [checkedId, setCheckedId] = useState<string | null>(null);
   const nameCheck = useNameCheck();
+  /** 기본 템플릿을 넣은 결과. 넣는 중이면 "busy" */
+  const [defaults, setDefaults] = useState<TFileRow[] | "busy" | null>(null);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -61,6 +73,30 @@ const PublicTemplates = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const uploading = useTemplateUpload({ onAdded: load });
+  const clearUpload = uploading.clear;
+
+  const addDefaults = async () => {
+    if (defaults === "busy") return;
+    setDefaults("busy");
+    clearUpload();
+    try {
+      const { result } = await TemplateAPI.CDefaultTemplates();
+      if (!alive.current) return;
+      setDefaults(
+        result.items.map((item) => ({
+          key: item.file,
+          name: item.title || item.file,
+          status: item.status,
+        })),
+      );
+      if (result.items.some((item) => item.status === "done")) load();
+    } catch (err) {
+      if (alive.current) setDefaults(null);
+      ALERT_ERROR(err);
+    }
+  };
 
   const run = async (template: TTemplate, work: () => Promise<void>) => {
     if (busyId) return;
@@ -131,12 +167,17 @@ const PublicTemplates = () => {
   );
 
   const actions = (list: TList, template: TTemplate) => {
+    const file = (
+      <DownloadButton templateId={template._id} disabled={!!busyId} />
+    );
     if (list === "global")
       return (
         <>
-          {textButton(i18n.t("owner:public.lower"), () =>
-            setScope(template, "school"),
-          )}
+          {file}
+          {template.academyId !== OWNER_ACADEMY_ID &&
+            textButton(i18n.t("owner:public.lower"), () =>
+              setScope(template, "school"),
+            )}
           {textButton(
             armedId === template._id
               ? i18n.t("common:template.removeConfirm")
@@ -149,6 +190,7 @@ const PublicTemplates = () => {
     const stopped = checkedId === template._id && !!nameCheck.found;
     return (
       <>
+        {file}
         <button
           type="button"
           className={pickerStyle.outlineBtn}
@@ -213,7 +255,35 @@ const PublicTemplates = () => {
 
   return (
     <section>
-      <h3 className={aiStyle.sectionTitle}>{i18n.t("owner:public.title")}</h3>
+      <div className={pickerStyle.sectionHead}>
+        <h3 className={aiStyle.sectionTitle}>{i18n.t("owner:public.title")}</h3>
+        <span className={pickerStyle.rowActions}>
+          <UploadButton
+            busy={uploading.busy}
+            disabled={defaults === "busy"}
+            onFiles={(files) => {
+              setDefaults(null);
+              uploading.upload(files);
+            }}
+          />
+          <button
+            type="button"
+            className={pickerStyle.outlineBtn}
+            disabled={defaults === "busy" || uploading.busy}
+            onClick={addDefaults}
+          >
+            {i18n.t("owner:public.defaults")}
+          </button>
+        </span>
+      </div>
+      {uploading.rows && (
+        <FileResult
+          rows={uploading.rows}
+          busy={uploading.busy}
+          onProceed={uploading.proceed}
+        />
+      )}
+      {Array.isArray(defaults) && <FileResult rows={defaults} hideDone />}
       {loadFailed && (
         <div className={pickerStyle.empty} role="alert">
           {i18n.t("common:template.loadFailed")}

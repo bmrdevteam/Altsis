@@ -325,6 +325,16 @@
   flex: 1 1 auto;
 }
 
+/* 제목과 그 줄의 실행 단추들(#2804: 「올리기」 「기본 템플릿」) */
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .packLists {
   display: flex;
   flex-direction: column;
