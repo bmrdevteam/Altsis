@@ -1,11 +1,11 @@
 ---
 name: reflect-test
-description: 끝난 작업을 v20에 합치고 시험 서버(test-backend, test-frontend)에 올린 뒤, 배포 확인과 이슈 댓글까지 마친다. 「시험 서버에 올려줘」, 「반영해줘」, 「배포해줘」, 「v20에 합쳐줘」라고 하거나, 맡은 작업의 PR이 검사를 통과해 시험 서버로 옮길 차례일 때 쓴다. 「마무리」라고 하면 이 스킬 대신 .cursor/skills/마무리/SKILL.md를 따른다.
+description: 끝난 작업을 v20에 합치고 시험 서버(test-backend, test-frontend)에 올린 뒤, 배포 확인과 이슈 댓글까지 마친다. 「시험 서버에 올려줘」, 「반영해줘」, 「배포해줘」, 「v20에 합쳐줘」라고 하거나, 맡은 작업의 PR이 검사를 통과해 시험 서버로 옮길 차례일 때 쓴다. 「마무리」라고 하면 .cursor/skills/마무리/SKILL.md를 따르고, 그 배포 단계에서 이 스킬의 2~3단계를 쓴다.
 ---
 
 # 시험 서버에 올리기
 
-PR 하나의 **바뀐 부분만** 시험 브랜치로 옮긴다. v20과 시험 브랜치에는 서로 없는 코드가 있어, v20 전체를 합치면 충돌이 난다.
+이번 작업의 **바뀐 부분만** 시험 브랜치로 옮긴다. v20과 시험 브랜치에는 서로 없는 코드가 있어, v20 전체를 합치면 충돌이 난다.
 
 ## 먼저 지킬 것
 
@@ -33,18 +33,20 @@ gh api -X PUT $R/pulls/<PR>/merge -f merge_method=merge -f sha=<head sha>
 
 ### 2. 바뀐 부분 옮기기
 
-`backend/`가 바뀌었으면 backend, `frontend/`가 바뀌었으면 frontend를 돌린다. 한쪽만 바뀌었으면 다른 쪽은 건너뛴다.
+backend와 frontend를 차례로 돌린다. 바뀐 것이 없는 쪽은 스크립트가 건너뛴다. 안내 문서(`documentation/`)는 화면과 Alter가 함께 읽어 양쪽에 옮긴다.
 
 ```bash
-bash .claude/skills/reflect-test/scripts/make-reflect.sh <PR> <backend|frontend>
+bash .claude/skills/reflect-test/scripts/make-reflect.sh <PR 번호> <backend|frontend>
+# PR 없이 v20에 바로 넣었으면: 넣기 전 v20 커밋..넣은 뒤 v20 커밋
+bash .claude/skills/reflect-test/scripts/make-reflect.sh <앞커밋>..<뒤커밋> <backend|frontend>
 ```
 
-`claude/reflect-<PR>-<side>` 브랜치를 따로 된 폴더에 만들고 그 폴더를 알려 준다. 커밋과 push는 하지 않는다.
+`claude/reflect-<PR 번호나 커밋>-<side>` 브랜치를 따로 된 폴더에 만들고 그 폴더를 알려 준다. 커밋과 push는 하지 않는다.
 
 - **충돌**: 출력에 `CONFLICT`가 있으면 그 파일을 열어 양쪽을 모두 살린다. 시험 브랜치에만 있는 코드는 다른 작업이 넣은 것이다. 파일을 v20 것으로 통째로 덮지 않는다.
 - **얹기 실패**: 출력에 `FAILED`가 있으면 아무것도 옮겨지지 않은 것이다. 먼저 옮겨야 할 앞 PR이 있는지 찾는다.
 - **시험**: 그 폴더에 `node_modules`를 심볼릭 링크로 걸고 관련 시험을 돌린다. 링크는 커밋 전에 지운다. 실패하면 시험 브랜치에서도 원래 실패하는지 확인하고, 원래 실패하던 것은 보고에 적는다.
-- **올리기**: 커밋하고 push한 뒤 base가 `test-<side>`인 PR을 만들어 합친다. 시험 브랜치는 보호되어 있어 바로 push할 수 없다. 본문에는 원래 PR 번호와 관련 이슈를 적는다.
+- **올리기**: 커밋하고 push한 뒤 base가 `test-<side>`인 PR을 만들어 합친다. 시험 브랜치는 보호되어 있어 바로 push할 수 없다. 본문에는 원래 PR 번호나 커밋, 관련 이슈를 적는다.
 
 ### 3. 배포 확인
 
