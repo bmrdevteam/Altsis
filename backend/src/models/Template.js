@@ -27,11 +27,13 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @prop {number} useCount - 적용한 횟수(#2813). 칸이 없는 옛 문서는 0으로 본다
  * @prop {string} locale - 언어: ko | en
  * @prop {number} version - 본문 형식 버전
+ * @prop {number} revision - 버전(#2818): 작성자가 내용을 바꿀 때마다 하나 오른다. 칸이 없는 옛 문서는 1로 본다
  * @prop {string} academyId - 만든 학원(주인)
- * @prop {string} scope - 공유 범위: private(나만) | school(우리 학교 = 만든 학원) | global(전체 = 모든 학원, #2798·#2801)
- * @prop {Date} [publishRequestedAt] - 「공개 요청」을 한 때(#2801). 「우리 학교」 템플릿에만 있고, 소유자가 올리거나 내리거나 거절하면 지운다
- * @prop {string} createdBy - 만든 사람의 user._id(글자). 「나만」을 가릴 때만 쓴다
- * @prop {string} createdByName - 만든 사람 이름. 같은 학원 사람에게만 보인다(다른 학원·소유자에게는 services/templates.js가 뺀다)
+ * @prop {string} scope - 공유 범위: private(나만) | school(아카데미 = 만든 학원) | global(전체 = 모든 학원, #2798·#2801)
+ * @prop {Date} [publishRequestedAt] - 쓰지 않는다(#2818). 옛 「공개 요청」(#2801)의 표시로, 남은 것은 시작할 때 지운다(migrations/templatePublishRequests.js).
+ *   읽지도 내보내지도 않으며, 지울 수 있게 칸만 남겨 둔다
+ * @prop {string} createdBy - 작성자의 user._id(글자). 「나만」을 가리고 작성자인지 볼 때 쓴다. 다른 학원에는 내보내지 않는다
+ * @prop {string} createdByName - 작성자 이름. 「전체」에서도 보인다(#2818). 주인이 루트면(기본 템플릿·소유자가 올린 것) 「Altsis」로 내보낸다(services/templates.js)
  * @prop {Object} payload - 변환기가 내보낸 본문
  * @prop {Object} [localPeople] - 보드 활동의 결재자·회람 대상·결재 그룹 구성원(services/templateConverter/boardActivityPeople.js).
  *   본문과 따로 두는 학원 안 정보다: 만든 학원에서 적용할 때만 되살리고, API로 내보내지 않으며, 본문을 학원 밖으로 보낼 때 함께 보내지 않는다.
@@ -45,6 +47,7 @@ export const templateSchema = mongoose.Schema(
     useCount: { type: Number, default: 0, min: 0 },
     locale: { type: String, enum: SUPPORTED_LOCALES, default: DEFAULT_LOCALE },
     version: { type: Number, default: TEMPLATE_FORMAT_VERSION },
+    revision: { type: Number, default: 1, min: 1 },
     academyId: { type: String, required: true },
     scope: { type: String, enum: TEMPLATE_SCOPES, default: "private" },
     createdBy: { type: String, required: true },

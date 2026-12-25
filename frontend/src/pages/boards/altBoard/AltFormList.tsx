@@ -1096,6 +1096,7 @@ const AltFormList = ({
 
       <ActivityTemplateDialogs
         boardId={board._id}
+        activities={forms}
         seasonId={currentSeasonId}
         pickerOpen={templatePickerOpen}
         onClosePicker={() => setTemplatePickerOpen(false)}

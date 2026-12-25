@@ -1,24 +1,25 @@
 /**
- * @file 고른 템플릿의 실행 단추들(#2786·#2801): 공개 요청 · 요청 취소, 내려받기, 삭제(두 번 누르기), 적용.
+ * @file 고른 템플릿의 실행 단추들(#2786, #2818): 수정(작성자), 내려받기, 삭제(두 번 누르기), 적용.
  * 미리 보기의 위쪽 줄에 놓인다. 하는 일과 그 상태는 useTemplateActions가 든다(고르기 창 TemplatePicker가 부른다).
+ * 누가 고치고 지울 수 있는지는 서버가 정해 템플릿에 실어 준다(can). 화면은 그 값대로 단추를 보인다.
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import { TTemplate } from "types/template";
 import DownloadButton from "./DownloadButton";
-import { useNameCheck } from "./NameCheck";
 import style from "./template.module.scss";
 
-type TBusy = "apply" | "remove" | "request" | null;
+type TBusy = "apply" | "remove" | null;
 
 type TInput = {
   /** 고른 템플릿. 없으면 아무 일도 하지 않는다 */
   selected: TTemplate | null;
   /** 「적용」을 눌렀을 때. 실패는 던진다 */
   onApply: (template: TTemplate) => Promise<void>;
+  /** 「수정」을 눌렀을 때(작성자에게만 보인다) */
+  onEdit: (template: TTemplate) => void;
   /** 목록의 한 줄을 바꾸거나(같은 _id) 뺀다(null) */
   replace: (templateId: string, next: TTemplate | null) => void;
   /** 지운 뒤 */
@@ -28,16 +29,14 @@ type TInput = {
 export const useTemplateActions = ({
   selected,
   onApply,
+  onEdit,
   replace,
   onRemoved,
 }: TInput) => {
-  const { currentUser } = useAuth();
   const TemplateAPI = useTemplateAPI();
   const [busy, setBusy] = useState<TBusy>(null);
   /** 삭제는 한 번 더 눌러야 한다 */
   const [removeArmed, setRemoveArmed] = useState(false);
-  const nameCheck = useNameCheck();
-  const resetNameCheck = nameCheck.reset;
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -45,44 +44,14 @@ export const useTemplateActions = ({
     },
     [],
   );
-  // 다른 템플릿을 고르면 이름 검사 결과와 삭제 확인을 푼다
+  // 다른 템플릿을 고르면 삭제 확인을 푼다
   const selectedId = selected?._id;
   useEffect(() => {
-    resetNameCheck();
     setRemoveArmed(false);
-  }, [selectedId, resetNameCheck]);
+  }, [selectedId]);
 
-  /** 「전체」 템플릿(#2798·#2801)은 소유자만 지운다(소유자 화면). 여기서는 지울 수 없다 */
-  const canRemove = (template: TTemplate) =>
-    !!currentUser &&
-    template.scope !== "global" &&
-    (String(template.createdBy) === String(currentUser._id) ||
-      (currentUser.auth === "admin" && template.scope === "school"));
-  /** 공개 요청은 「우리 학교」 템플릿을 지울 수 있는 사람이 한다(서버 services/templates.js canRequestPublish) */
-  const canRequest = (template: TTemplate) =>
-    template.scope === "school" && canRemove(template);
-
-  const togglePublishRequest = async () => {
-    if (!selected || busy) return;
-    setBusy("request");
-    try {
-      const done = await nameCheck.send((acceptNameCheck) =>
-        TemplateAPI.UTemplatePublishRequest({
-          params: { _id: selected._id },
-          data: { requested: !selected.publishRequestedAt, acceptNameCheck },
-        }),
-      );
-      // 요청을 거두면 서버 응답에 그 칸이 없다: 칸을 비워 덮어쓴다
-      if (done && alive.current)
-        replace(selected._id, {
-          ...done.template,
-          publishRequestedAt: done.template.publishRequestedAt,
-        });
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      if (alive.current) setBusy(null);
-    }
+  const edit = () => {
+    if (selected && !busy) onEdit(selected);
   };
 
   const apply = async () => {
@@ -119,16 +88,7 @@ export const useTemplateActions = ({
     }
   };
 
-  return {
-    busy,
-    removeArmed,
-    nameCheck,
-    canRemove,
-    canRequest,
-    togglePublishRequest,
-    apply,
-    remove,
-  };
+  return { busy, removeArmed, edit, apply, remove };
 };
 
 type Props = {
@@ -140,25 +100,21 @@ type Props = {
 
 const TemplateActions = ({ template, actions, canApply }: Props) => {
   const { t } = useTranslation("common");
-  const { busy, removeArmed, nameCheck } = actions;
+  const { busy, removeArmed } = actions;
   return (
     <>
-      {actions.canRequest(template) && (
+      {template.can?.edit && (
         <button
           type="button"
           className={style.outlineBtn}
           disabled={!!busy}
-          onClick={actions.togglePublishRequest}
+          onClick={actions.edit}
         >
-          {nameCheck.found
-            ? t("template.nameCheck.proceed")
-            : template.publishRequestedAt
-              ? t("template.requestCancel")
-              : t("template.request")}
+          {t("template.edit")}
         </button>
       )}
       <DownloadButton templateId={template._id} disabled={!!busy} />
-      {actions.canRemove(template) && (
+      {template.can?.remove && (
         <button
           type="button"
           className={`${style.textBtn} ${style.dangerBtn}`}

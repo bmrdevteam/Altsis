@@ -204,7 +204,7 @@ const normalizeSkillConfig = async (academyId, schoolId, skillId, raw = {}) => {
  * @param {Object} req.body
  * @param {string} req.body.schoolId
  * @param {string} req.body.schoolName
- * @param {Object} [req.body.starter] - 시작 양식(#2808): { template, parts?, season: { year, term } }. 내 학원의 「우리 학교」 꾸러미나 「전체」 꾸러미. services/academyStarter.js
+ * @param {Object} [req.body.starter] - 시작 양식(#2808): { template, parts?, season: { year, term } }. 내 학원의 「아카데미」 꾸러미나 「전체」 꾸러미. services/academyStarter.js
  *
  * @param {Object} res
  * @param {TSchool} res.school - created school

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
 import { TTemplate, TTemplatePreviewRow, TTemplateTrait } from "types/template";
 import { TraitChips } from "./TemplateCard";
+import { groupLabel, groupOf } from "./templateGroups";
 import { traitSettingName } from "./templateTraits";
 import style from "./showcase.module.scss";
 import base from "./template.module.scss";
@@ -18,7 +19,7 @@ type TView = (typeof VIEWS)[number];
 
 type Props = {
   template: TTemplate;
-  /** 공유 범위 · 만든 사람 · 요청됨 */
+  /** 공유 범위 · 작성자 · 언어 · 버전 */
   meta: string;
   /** 본문을 아직 읽지 못했으면 false */
   loaded: boolean;
@@ -28,10 +29,8 @@ type Props = {
   look?: ReactNode;
   /** 두 보기 대신 그릴 것(꾸러미) */
   custom?: ReactNode;
-  /** 위쪽 오른쪽의 실행 단추들(공개 요청 · 내려받기 · 삭제 · 적용) */
+  /** 위쪽 오른쪽의 실행 단추들(수정 · 내려받기 · 삭제 · 적용) */
   actions: ReactNode;
-  /** 이름·설명 아래에 놓을 알림(이름 검사에서 찾은 것) */
-  notice?: ReactNode;
   onBack: () => void;
 };
 
@@ -60,7 +59,6 @@ const TemplateDetail = ({
   look,
   custom,
   actions,
-  notice,
   onBack,
 }: Props) => {
   const { t } = useTranslation("common");
@@ -124,7 +122,11 @@ const TemplateDetail = ({
   };
 
   return (
-    <section className={style.detail} aria-label={template.title}>
+    <section
+      className={style.detail}
+      data-group={groupOf(template)}
+      aria-label={template.title}
+    >
       <div className={base.previewBar}>
         <button
           type="button"
@@ -137,6 +139,7 @@ const TemplateDetail = ({
         <div className={base.previewActions}>{actions}</div>
       </div>
       <div className={style.detailHead}>
+        <span className={style.groupTag}>{groupLabel(groupOf(template))}</span>
         <h4 className={style.detailTitle}>{template.title}</h4>
         {template.description && (
           <p className={style.detailDesc}>{template.description}</p>
@@ -144,7 +147,6 @@ const TemplateDetail = ({
         <TraitChips traits={traits} template={template} />
         <div className={base.itemMeta}>{meta}</div>
       </div>
-      {notice}
       {renderBody()}
     </section>
   );

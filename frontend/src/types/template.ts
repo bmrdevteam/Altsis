@@ -23,25 +23,14 @@ export type TTemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 export type TTemplateGroup =
   TTemplateCategory | Exclude<TTemplateKind, "boardActivity">;
 
-/** 공유 범위: 나만 | 우리 학교 | 전체(#2798·#2801: 모든 학원. 소유자만 올리고 내린다) */
-export type TTemplateScope = "private" | "school" | "global";
-
 /**
- * 저장할 때 고르는 나눔(#2801). 「전체」는 여기서 고를 수 없고, 「공개 요청」은 「우리 학교」로 저장하면서
- * 소유자에게 「전체」로 올려 달라고 하는 것이다
+ * 공유 범위: 나만 | 아카데미(만든 학원의 사람 모두, 저장되는 글자는 school) | 전체(모든 학원).
+ * 저장할 수 있는 사람은 누구나 어느 범위든 고른다(#2818: 「전체」도 승인 없이 바로 보인다).
  */
-export const TEMPLATE_SHARES = ["private", "school", "request"] as const;
-export type TTemplateShare = (typeof TEMPLATE_SHARES)[number];
+export const TEMPLATE_SCOPES = ["private", "school", "global"] as const;
+export type TTemplateScope = (typeof TEMPLATE_SCOPES)[number];
 
-/** 서버에 보낼 값: 범위와 공개 요청 */
-export const sharingOf = (
-  share: TTemplateShare,
-): { scope: TTemplateScope; publishRequest?: true } =>
-  share === "request"
-    ? { scope: "school", publishRequest: true }
-    : { scope: share };
-
-/** 템플릿 고르기 창의 범위 고르기(#2801): 우리 학원의 것(우리 학교 + 내가 만든 나만) | 전체 */
+/** 템플릿 고르기 창의 범위 고르기(#2801): 아카데미의 것(아카데미 + 내가 만든 나만) | 전체 */
 export const PICKER_TABS = ["school", "global"] as const;
 export type TPickerTab = (typeof PICKER_TABS)[number];
 
@@ -73,22 +62,33 @@ export type TTemplate = {
   peek?: any;
   locale?: string;
   version: number;
-  academyId: string;
+  academyId?: string;
   scope: TTemplateScope;
-  /** 「공개 요청」을 한 때(#2801). 「우리 학교」 템플릿에만 있다 */
-  publishRequestedAt?: string;
-  /** 만든 사람. 다른 학원의 「전체」 템플릿에는 오지 않는다(서버가 뺀다) */
+  /** 작성자의 계정 번호와 학원. 다른 학원의 「전체」 템플릿에는 오지 않는다(서버가 뺀다. 소유자에게는 학원만 온다) */
   createdBy?: string;
+  /** 작성자 이름(#2818). 「전체」에서도 온다. 기본 템플릿과 소유자가 올린 것은 「Altsis」 */
   createdByName?: string;
+  /** 버전(#2818): 작성자가 내용을 바꿀 때마다 하나 오른다. 옛 템플릿에는 없다(1로 본다) */
+  revision?: number;
+  /** 이 사람이 고칠 수 있는지·지울 수 있는지(#2818). 규칙은 서버 한 곳(services/templates.js)에 있고 화면은 이 값대로 단추를 보인다 */
+  can?: { edit: boolean; remove: boolean };
   createdAt?: string;
   updatedAt?: string;
 };
 
 /**
- * 소유자가 파일로 올린 템플릿의 학원(#2804, 서버 utils/ownerBootstrap.js의 ROOT_ACADEMY_ID).
- * 돌아갈 학원이 없어 「우리 학교」로 내릴 수 없다(지운다)
+ * 「내용 바꾸기」(#2818)로 서버에 보낼 값. 보드 활동·관리자 양식은 다시 담을 원본(source),
+ * 꾸러미는 만들 때처럼 학교와 담을 것들이다
  */
-export const OWNER_ACADEMY_ID = "root";
+export type TTemplateContent =
+  | { source: string }
+  | {
+      school: string;
+      season?: string;
+      formArchive: string[];
+      formEvaluation: string[];
+      forms: string[];
+    };
 
 /** 템플릿 파일(#2804): 내려받기가 주고 올리기가 받는다. 만든 학원·사람은 담기지 않는다 */
 export type TTemplateFile = {

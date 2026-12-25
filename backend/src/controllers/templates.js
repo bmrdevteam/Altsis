@@ -4,7 +4,7 @@
  * @see TTemplate in {@link Models.Template}
  * @description 공용 템플릿 저장·목록·적용·삭제(#2778). 본문은 변환기(services/templateConverter)가 만들고 읽는다.
  * 보이는 범위는 services/templates.js의 visibleTemplateFilter 한 곳이 정한다(다른 학원의 템플릿은 404).
- * 「전체」로 올리기·내리기와 공개 요청, 이름 검사 문턱은 controllers/templateSharing.js에 있다(#2801).
+ * 이름 검사 문턱은 controllers/templateSharing.js(#2801), 작성자의 수정은 controllers/templateEdit.js(#2818)에 있다.
  * 파일로 내려받기·올리기와 기본 템플릿은 controllers/templateFiles.js에 있다(#2804).
  */
 import mongoose from "mongoose";
@@ -12,7 +12,7 @@ import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_IN_USE, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { bodyOf, fail } from "../messages/sentences.js";
 import { Form, School } from "../models/index.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, PUBLISH_REQUEST_SCOPE, TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
+import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
 import { canManageForm, canModifyForm } from "../services/altForms.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
@@ -28,14 +28,6 @@ const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(va
 const send = (res, status, message) => res.status(status).send({ message });
 
 const { isOwner, canUseTemplateKind: canUseKind } = store;
-/** 저장할 때 고른 나눔: 범위와 「공개 요청」. 공개 요청은 「우리 학교」로 저장할 때만 된다. 틀리면 null. */
-const sharingOf = (body) => {
-  const scope = body.scope ?? "private";
-  const publishRequest = body.publishRequest === true;
-  if (!store.isTemplateSaveScope(scope) || (publishRequest && scope !== PUBLISH_REQUEST_SCOPE)) return null;
-  return { scope, publishRequest };
-};
-
 /** 변환기·옮기기 서비스의 거절을 응답으로. 거절이 아니면 false. */
 export const sendRefusal = (res, err) => {
   const refusal = err?.status && err.body ? err : refusalOfConverterError(err);
@@ -63,10 +55,25 @@ const loadSource = async (user, kind, sourceId) => {
 };
 
 /**
+ * 원본(보드 활동·관리자 양식)을 「템플릿」 쓰임의 본문으로 내보낸다. 저장(create)과 내용 바꾸기(templateEdit.js)가 함께 쓴다.
+ * 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 보드 활동의 사람 정보만 따로 돌려준다.
+ * @returns {Promise<{ source?: object, payload?: object, localPeople?: object|null, error?: { status: number, body: object } }>}
+ */
+export const contentFromSource = async (user, kind, sourceId) => {
+  if (!sourceId) return { error: { status: 400, body: { message: FIELD_REQUIRED("source") } } };
+  if (!isId(sourceId)) return { error: { status: 400, body: { message: FIELD_INVALID("source") } } };
+  const { source, error } = await loadSource(user, kind, sourceId);
+  if (error) return { error };
+  // 웹앱 활동의 본문은 템플릿 형식에 실리지 않는다.
+  if (kind === BOARD_ACTIVITY && source.kind === "app") return { error: { status: 400, body: { message: FIELD_INVALID("kind") } } };
+  return { source, payload: exportForTransfer(kind, source, "template"), localPeople: kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null };
+};
+
+/**
  * 꾸러미 만들기(#2791): 지금 학교의 설정에서 고른 기록 양식·평가 항목·관리자 양식을 한 묶음으로 저장한다(그 학교의 학교 관리자).
  * body: { kind: "pack", title, scope?, description?, school, season?, formArchive?: 이름[], formEvaluation?: 이름[], forms?: _id[] }
  */
-const createPack = async (req, res, sharing) => {
+const createPack = async (req, res, scope) => {
   if (!canUseKind(req.user, PACK)) return send(res, 403, PERMISSION_DENIED);
   const title = String(req.body.title || "").trim();
   if (!title) return send(res, 400, FIELD_REQUIRED("title"));
@@ -74,8 +81,8 @@ const createPack = async (req, res, sharing) => {
   const { payload, error } = await packPayloadFromSchool(req.user, req.body, title);
   if (error) return res.status(error.status).send(error.body);
   const description = String(req.body.description ?? "").slice(0, 1000);
-  if (sharing.scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
-  const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind: PACK, title, description, payload, ...sharing });
+  if (scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
+  const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind: PACK, title, description, payload, scope });
   if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
   return res.status(200).send({ template });
 };
@@ -94,41 +101,32 @@ const createPack = async (req, res, sharing) => {
  * @param {string} [req.body.title] - 없으면 원본의 이름
  * @param {string} [req.body.description]
  * @param {"request"|"lesson"|"record"|"survey"|"etc"} [req.body.category] - 분류(#2813). 보드 활동일 때만 저장한다. 목록 밖의 값은 400, 없으면 화면이 「기타」로 묶는다
- * @param {"private"|"school"} [req.body.scope="private"] - 나만 | 우리 학교. 「전체」(global)는 저장할 때 고를 수 없다(400) — 소유자가 바꾼다(UTemplateScope)
- * @param {boolean} [req.body.publishRequest] - 「공개 요청」과 함께 저장(#2801). 범위가 「우리 학교」일 때만 된다(아니면 400)
+ * @param {"private"|"school"|"global"} [req.body.scope="private"] - 나만 | 아카데미 | 전체. 저장할 수 있는 사람은 누구나 「전체」를 고를 수 있고 바로 모든 학원에 보인다(#2818)
  * @param {boolean} [req.body.acceptNameCheck] - 이름 검사에서 찾은 것을 보고 그대로 진행(#2801).
- *   「우리 학교」로 저장할 때 본문에 사람 정보가 있고 이 값이 없으면 저장하지 않고 409 { message, nameCheck: { findings, total } }
- * @param {Object} res.template - 본문을 뺀 템플릿
+ *   「아카데미」·「전체」로 저장할 때 본문에 사람 정보가 있고 이 값이 없으면 저장하지 않고 409 { message, nameCheck: { findings, total } }
+ * @param {Object} res.template - 본문을 뺀 템플릿. 작성자 이름(createdByName)과 고치고 지울 수 있는지(can)가 실린다
  */
 export const create = async (req, res) => {
   try {
     const { kind, source: sourceId } = req.body || {};
     if (!kind) return send(res, 400, FIELD_REQUIRED("kind"));
     if (!store.isTemplateKind(kind)) return send(res, 400, FIELD_INVALID("kind"));
-    const sharing = sharingOf(req.body);
-    if (!sharing) return send(res, 400, FIELD_INVALID("scope"));
+    const scope = req.body.scope ?? "private";
+    if (!store.isTemplateScope(scope)) return send(res, 400, FIELD_INVALID("scope"));
     const { category } = req.body;
     if (category !== undefined && !TEMPLATE_CATEGORIES.includes(category)) return send(res, 400, FIELD_INVALID("category"));
     // 소유자는 학원의 사람이 아니라 저장할 원본이 없다.
     if (isOwner(req.user)) return send(res, 403, PERMISSION_DENIED);
-    if (kind === PACK) return await createPack(req, res, sharing);
-    if (!sourceId) return send(res, 400, FIELD_REQUIRED("source"));
-    if (!isId(sourceId)) return send(res, 400, FIELD_INVALID("source"));
+    if (kind === PACK) return await createPack(req, res, scope);
 
-    const { source, error } = await loadSource(req.user, kind, sourceId);
+    const { source, payload, localPeople, error } = await contentFromSource(req.user, kind, sourceId);
     if (error) return res.status(error.status).send(error.body);
-    // 웹앱 활동의 본문은 템플릿 형식에 실리지 않는다.
-    if (kind === BOARD_ACTIVITY && source.kind === "app") return send(res, 400, FIELD_INVALID("kind"));
-
-    const payload = exportForTransfer(kind, source, "template");
     const title = String(req.body.title || "").trim() || String(source.title || "").trim();
     if (!title || title.length > 120) return send(res, 400, FIELD_INVALID("title"));
     const description = String(req.body.description ?? (kind === BOARD_ACTIVITY ? source.description || "" : "")).slice(0, 1000);
 
-    // 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 사람 정보만 따로 보관한다.
-    const localPeople = kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null;
-    if (sharing.scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
-    const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, category, payload, localPeople, ...sharing });
+    if (scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
+    const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, category, payload, localPeople, scope });
     if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
     return res.status(200).send({ template });
   } catch (err) {
@@ -141,13 +139,14 @@ export const create = async (req, res) => {
 /**
  * @memberof APIs.TemplateAPI
  * @function RTemplates API
- * @description 보이는 템플릿 목록(본문 제외). 내 학원의 「우리 학교」 템플릿과 내가 만든 「나만」 템플릿, 그리고 「전체」 템플릿(#2798·#2801).
- * 소유자에게는 「전체」와 공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미가 나온다. 다른 학원의 템플릿에는 만든 사람이 실리지 않는다.
+ * @description 보이는 템플릿 목록(본문 제외). 내 학원의 「아카데미」 템플릿과 내가 만든 「나만」 템플릿, 그리고 「전체」 템플릿(#2798·#2801).
+ * 소유자에게는 「전체」만 나온다. 줄마다 작성자 이름(createdByName)과 고치고 지울 수 있는지(can)가 실린다(#2818).
+ * 다른 학원의 템플릿에는 작성자의 계정 번호와 학원이 실리지 않는다(이름만).
  *
  * @param {"GET"} req.method
  * @param {"/templates"} req.url
  * @param {string} [req.query.kind] - 종류를 좁힐 때. 쉼표로 여럿(#2813: 「timetable,syllabus,print,pack」 = 양식 관리의 고르기 창)
- * @param {string} [req.query.scope] - 범위를 좁힐 때: private | school | global. 쉼표로 여럿(「private,school」 = 우리 학원의 것)
+ * @param {string} [req.query.scope] - 범위를 좁힐 때: private | school | global. 쉼표로 여럿(「private,school」 = 아카데미의 것)
  * @param {"ko"|"en"} [req.query.locale] - 그 언어로 만든 것만(#2801)
  * @param {Object[]} res.templates - 본문은 없고, 카드가 쓸 본문 조각(peek)과 분류(category)·사용 횟수(useCount)가 실린다(#2813)
  */
@@ -316,7 +315,8 @@ export const previewApply = async (req, res) => {
 /**
  * @memberof APIs.TemplateAPI
  * @function DTemplate API
- * @description 템플릿을 지운다. 만든 사람, 또는 「우리 학교」 템플릿이면 학원 관리자. 「전체」 템플릿은 소유자만 지운다(#2798·#2801).
+ * @description 템플릿을 지운다(#2818). 작성자, 작성자 학원의 학원 관리자(「아카데미」·「전체」 템플릿), 소유자(「전체」 템플릿).
+ * 다른 학원의 사람은 「전체」 템플릿을 지우지 못한다(403). 규칙은 services/templates.js의 canRemoveTemplate 한 곳이다.
  *
  * @param {"DELETE"} req.method
  * @param {"/templates/:_id"} req.url

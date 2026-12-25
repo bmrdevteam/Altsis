@@ -781,11 +781,6 @@
   "public": {
     "title": "공개 템플릿",
     "global": "전체",
-    "requests": "요청",
-    "packs": "학원 꾸러미",
-    "raise": "전체로",
-    "lower": "내리기",
-    "decline": "거절",
     "defaults": "기본 템플릿"
   }
 }

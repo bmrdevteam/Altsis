@@ -1,15 +1,15 @@
 /**
- * @file 저장할 때의 나눔 고르기(#2801): 나만 · 우리 학교 · 공개 요청.
- * 「템플릿으로 저장」 창과 「꾸러미 만들기」 창이 함께 쓴다.
+ * @file 공유 범위 고르기(#2801, #2818): 나만 · 아카데미 · 전체. 누구나 「전체」를 바로 고른다(요청·승인이 없다).
+ * 「템플릿으로 저장」·「꾸러미 만들기」·「템플릿 수정」 창이 함께 쓴다.
  */
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { TEMPLATE_SHARES, TTemplateShare } from "types/template";
+import { TEMPLATE_SCOPES, TTemplateScope } from "types/template";
 import style from "./template.module.scss";
 
 type Props = {
-  value: TTemplateShare;
-  onChange: (share: TTemplateShare) => void;
+  value: TTemplateScope;
+  onChange: (scope: TTemplateScope) => void;
 };
 
 const ShareChoice = ({ value, onChange }: Props) => {
@@ -25,7 +25,7 @@ const ShareChoice = ({ value, onChange }: Props) => {
         role="radiogroup"
         aria-labelledby={labelId}
       >
-        {TEMPLATE_SHARES.map((one) => (
+        {TEMPLATE_SCOPES.map((one) => (
           <button
             key={one}
             type="button"
@@ -34,9 +34,7 @@ const ShareChoice = ({ value, onChange }: Props) => {
             className={`${style.scopeBtn} ${value === one ? style.scopeBtnOn : ""}`}
             onClick={() => onChange(one)}
           >
-            {one === "request"
-              ? t("template.request")
-              : t(`template.scope.${one}`)}
+            {t(`template.scope.${one}`)}
           </button>
         ))}
       </div>

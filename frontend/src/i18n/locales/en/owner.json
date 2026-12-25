@@ -781,11 +781,6 @@
   "public": {
     "title": "Public templates",
     "global": "All",
-    "requests": "Requests",
-    "packs": "Academy packs",
-    "raise": "To All",
-    "lower": "Take down",
-    "decline": "Decline",
     "defaults": "Default templates"
   }
 }
