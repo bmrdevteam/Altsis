@@ -19,6 +19,7 @@ import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
+import BoardTransferBar from "./BoardTransferBar";
 import Popup from "components/popup/Popup";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
@@ -700,44 +701,13 @@ const BoardManagePopup = ({
       }
     >
       <div>
-        {/* 보드 복제 */}
+        {/* 복제 · 템플릿으로 저장 · 내려받기(#2822) */}
         {onDuplicateRequest && (
-          <div
-            style={{
-              marginBottom: "24px",
-              padding: "14px 16px",
-              borderRadius: 8,
-              border: "1px solid var(--border-color)",
-              background: "var(--bg-color-2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                {t("manage.dup.title")}
-              </div>
-              <div
-                style={{
-                  fontSize: 12,
-                  color: "var(--text-color-2)",
-                  lineHeight: 1.5,
-                }}
-              >
-                {t("manage.dup.desc")}
-              </div>
-            </div>
-            <Button
-              type="ghost"
-              onClick={onDuplicateRequest}
-              disabled={isSubmitting || isDeleting}
-              style={{ flexShrink: 0 }}
-            >
-              {t("manage.dup.button")}
-            </Button>
-          </div>
+          <BoardTransferBar
+            board={board}
+            disabled={isSubmitting || isDeleting}
+            onDuplicate={onDuplicateRequest}
+          />
         )}
 
         {/* 수업 연결 */}

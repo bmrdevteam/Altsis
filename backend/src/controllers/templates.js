@@ -12,9 +12,13 @@ import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_IN_USE, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { bodyOf, fail } from "../messages/sentences.js";
 import { Form, School } from "../models/index.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
+import { BOARD, BOARD_ACTIVITY, BOARD_POST, PACK, TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS } from "../constants/templates.js";
 import { canManageForm, canModifyForm } from "../services/altForms.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
+import { loadLivePostBoard } from "../services/livePostBoard.js";
+import { canEditPost } from "../services/postEditAccess.js";
+import { boardAccess } from "../services/boardAccess.js";
+import { boardCreationAccess, boardPayloadOf, loadBoardContent, receiveBoard, receiveBoardPost } from "../services/boardTransfer.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { receiveBoardActivity, refusalOfConverterError } from "../services/boardActivityTransfer.js";
 import { receiveAdminForm } from "../services/adminFormTransfer.js";
@@ -36,9 +40,19 @@ export const sendRefusal = (res, err) => {
   return true;
 };
 
+/** 문서 템플릿의 설명으로 쓸 본문 첫머리: 그림·태그·꾸밈 표시를 걷어 낸 글. */
+const excerptOf = (content) =>
+  String(content || "")
+    .replace(/!\[[^\]]*\]\([^)]*\)|<[^>]*>/g, " ")
+    .replace(/[#*_`>|~-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+
 /**
  * 템플릿으로 저장할 원본을 찾아 권한을 본다.
  * 보드 활동은 내려받기와 같은 권한(수정할 수 있는 사람), 관리자 양식은 학교 관리자.
+ * 보드 문서(#2822)는 그 문서를 고칠 수 있는 사람(작성자, 공개된 문서면 학교 관리자도).
  * @returns {Promise<{ source?: object, error?: { status: number, body: object } }>}
  */
 const loadSource = async (user, kind, sourceId) => {
@@ -49,19 +63,32 @@ const loadSource = async (user, kind, sourceId) => {
     if (!canModifyForm(form, board, user)) return { error: { status: 403, body: { message: PERMISSION_DENIED } } };
     return { source: form };
   }
+  if (kind === BOARD_POST) {
+    const { post, board, error } = await loadLivePostBoard(user.academyId, sourceId, { lean: true });
+    if (error) return { error: { status: error.status, body: bodyOf(error) } };
+    if (!canEditPost(user, post, board)) return { error: { status: 403, body: { message: PERMISSION_DENIED } } };
+    return { source: post };
+  }
   const form = await Form(user.academyId).findOne({ _id: sourceId, type: kind });
   if (!form) return { error: { status: 404, body: { message: __NOT_FOUND("form") } } };
   return { source: form };
 };
 
 /**
- * 원본(보드 활동·관리자 양식)을 「템플릿」 쓰임의 본문으로 내보낸다. 저장(create)과 내용 바꾸기(templateEdit.js)가 함께 쓴다.
+ * 원본(보드 활동·관리자 양식·보드 문서·보드)을 「템플릿」 쓰임의 본문으로 내보낸다. 저장(create)과 내용 바꾸기(templateEdit.js)가 함께 쓴다.
  * 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 보드 활동의 사람 정보만 따로 돌려준다.
+ * 보드(#2822)는 보드를 관리할 수 있는 사람만 담고, 담을 활동(picks.activities, 없으면 모두)과 문서(picks.posts, 없으면 담지 않는다)를 고른다.
+ * 보드에 담긴 활동의 사람 정보는 보관하지 않는다(보드 템플릿은 사람을 되살리지 않는다).
  * @returns {Promise<{ source?: object, payload?: object, localPeople?: object|null, error?: { status: number, body: object } }>}
  */
-export const contentFromSource = async (user, kind, sourceId) => {
+export const contentFromSource = async (user, kind, sourceId, picks = {}) => {
   if (!sourceId) return { error: { status: 400, body: { message: FIELD_REQUIRED("source") } } };
   if (!isId(sourceId)) return { error: { status: 400, body: { message: FIELD_INVALID("source") } } };
+  if (kind === BOARD) {
+    const content = await loadBoardContent(user, sourceId, { activities: picks.activities, posts: picks.posts });
+    if (content.error) return { error: content.error };
+    return { source: { title: content.board.name, description: content.board.description }, payload: boardPayloadOf(content), localPeople: null };
+  }
   const { source, error } = await loadSource(user, kind, sourceId);
   if (error) return { error };
   // 웹앱 활동의 본문은 템플릿 형식에 실리지 않는다.
@@ -96,8 +123,10 @@ const createPack = async (req, res, scope) => {
  * @param {"POST"} req.method
  * @param {"/templates"} req.url
  * @param {Object} req.body
- * @param {"boardActivity"|"timetable"|"syllabus"|"print"|"pack"} req.body.kind - pack이면 source 대신 createPack의 값을 받는다
- * @param {string} req.body.source - 원본의 _id(보드 활동이면 AltForm, 아니면 Form)
+ * @param {"boardActivity"|"boardPost"|"board"|"timetable"|"syllabus"|"print"|"pack"} req.body.kind - pack이면 source 대신 createPack의 값을 받는다
+ * @param {string} req.body.source - 원본의 _id(보드 활동이면 AltForm, 보드 문서면 Post, 보드면 Board, 아니면 Form)
+ * @param {string[]} [req.body.activities] - 보드일 때 담을 활동의 _id들. 없으면 모두(웹앱 활동은 담기지 않는다)
+ * @param {string[]} [req.body.posts] - 보드일 때 담을 문서의 _id들. 없으면 문서는 담지 않는다
  * @param {string} [req.body.title] - 없으면 원본의 이름
  * @param {string} [req.body.description]
  * @param {"request"|"lesson"|"record"|"survey"|"etc"} [req.body.category] - 분류(#2813). 보드 활동일 때만 저장한다. 목록 밖의 값은 400, 없으면 화면이 「기타」로 묶는다
@@ -119,11 +148,12 @@ export const create = async (req, res) => {
     if (isOwner(req.user)) return send(res, 403, PERMISSION_DENIED);
     if (kind === PACK) return await createPack(req, res, scope);
 
-    const { source, payload, localPeople, error } = await contentFromSource(req.user, kind, sourceId);
+    const { source, payload, localPeople, error } = await contentFromSource(req.user, kind, sourceId, req.body);
     if (error) return res.status(error.status).send(error.body);
     const title = String(req.body.title || "").trim() || String(source.title || "").trim();
     if (!title || title.length > 120) return send(res, 400, FIELD_INVALID("title"));
-    const description = String(req.body.description ?? (kind === BOARD_ACTIVITY ? source.description || "" : "")).slice(0, 1000);
+    const ownDescription = kind === BOARD_POST ? excerptOf(payload.content) : kind === BOARD_ACTIVITY || kind === BOARD ? source.description || "" : "";
+    const description = String(req.body.description ?? ownDescription).slice(0, 1000);
 
     if (scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
     const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, category, payload, localPeople, scope });
@@ -158,7 +188,7 @@ export const find = async (req, res) => {
     if (scopes && !scopes.every(store.isTemplateScope)) return send(res, 400, FIELD_INVALID("scope"));
     const locale = req.query?.locale;
     if (locale !== undefined && !store.isTemplateLocale(locale)) return send(res, 400, FIELD_INVALID("locale"));
-    const usable = (asked || [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]).filter((kind) => canUseKind(req.user, kind));
+    const usable = (asked || TEMPLATE_KINDS).filter((kind) => canUseKind(req.user, kind));
     const templates = usable.length > 0 ? await store.listTemplates(req.user, { kinds: usable, scopes, locale }) : [];
     return res.status(200).send({ templates });
   } catch (err) {
@@ -196,6 +226,9 @@ export const findOne = async (req, res) => {
  *  - 보드 활동: body.board에 비공개 활동과 빈 기록 시트를 만든다(올리기와 같은 권한).
  *    결재자·회람 대상·결재 그룹 구성원은 지금도 학원에 있는 계정만 되살리고, 되살린 수와 못 살린 수를 res.people로 알린다.
  *  - 관리자 양식: 새 양식을 만든다(학교 관리자). 출력 양식은 body.school의 학교 아이디를 자료 연결 경로에 넣는다.
+ *  - 보드 문서(#2822): body.board에 초안 문서를 만든다(문서 쓰기와 같은 권한). res.post
+ *  - 보드(#2822): body.school에 새 보드를 만든다(보드 만들기와 같은 권한). 활동은 비공개로, 문서는 초안으로 들어간다.
+ *    이름(body.title, 없으면 템플릿에 담긴 보드 이름)이 그 학교의 보드와 겹치면 「이름 (2)」처럼 붙인다. res.board, res.counts
  *  - 꾸러미(#2791): body.school(·body.season)에 기록 양식 → 평가 항목 → 시간표·강의계획서 → 출력 양식 순으로 넣는다(그 학교의 학교 관리자).
  *    이미 같은 이름이 있으면 덮어쓰지 않고 건너뛴다. res.result.items가 항목마다의 상태를 알린다.
  *    도중에 실패하면 500이고, 어디까지 들어갔는지가 res.result(complete: false, failed, items[].status)에 남는다.
@@ -249,6 +282,29 @@ export const apply = async (req, res) => {
       });
       await store.countTemplateUse(template._id);
       return res.status(200).send({ form, sheet, people: { restored, missing } });
+    }
+
+    if (template.kind === BOARD_POST) {
+      if (!body.board) return send(res, 400, FIELD_REQUIRED("board"));
+      const board = isId(body.board) ? await findLiveBoard(req.user.academyId, body.board) : null;
+      if (!board) return send(res, 404, __NOT_FOUND("board"));
+      // 문서 쓰기와 같은 권한
+      if (!(await boardAccess(req.user.academyId, board, req.user)).canWrite) return send(res, 403, PERMISSION_DENIED);
+      const post = await receiveBoardPost({ user: req.user, board, portable: template.payload, title });
+      await store.countTemplateUse(template._id);
+      return res.status(200).send({ post });
+    }
+
+    if (template.kind === BOARD) {
+      if (!body.school) return send(res, 400, FIELD_REQUIRED("school"));
+      const school = isId(body.school) ? await School(req.user.academyId).findById(body.school).select("schoolId schoolName boardCreationPermission").lean() : null;
+      if (!school) return send(res, 404, __NOT_FOUND("school"));
+      // 보드 만들기와 같은 권한
+      const { allowed, isManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+      if (!allowed) return send(res, 403, PERMISSION_DENIED);
+      const made = await receiveBoard({ user: req.user, school, isManager, portable: template.payload, name: title, zone: await requestTimeZone(req), seasonId: body.season });
+      await store.countTemplateUse(template._id);
+      return res.status(200).send(made);
     }
 
     if (template.kind === PACK) {

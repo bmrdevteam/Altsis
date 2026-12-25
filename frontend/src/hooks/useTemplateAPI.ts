@@ -5,9 +5,12 @@
 import { useMemo } from "react";
 import useDatabase from "hooks/useDatabase";
 import { TAcademy } from "types/academies";
+import { TBoard } from "types/board";
+import { TPost } from "types/post";
 import { TSchool } from "types/schools";
 import { TUser } from "types/users";
 import {
+  TBoardPicks,
   TDefaultsResult,
   TPackPlan,
   TPackTarget,
@@ -66,19 +69,21 @@ export default function useTemplateAPI() {
     }
 
     /**
-     * 양식을 템플릿으로 저장. source는 원본의 _id(보드 활동이면 활동, 아니면 관리자 양식).
+     * 양식을 템플릿으로 저장. source는 원본의 _id(보드 활동이면 활동, 보드 문서면 문서, 보드면 보드, 아니면 관리자 양식).
+     * 보드(#2822)는 담을 활동(activities, 없으면 모두)과 문서(posts, 없으면 담지 않는다)를 함께 보낸다.
      * 「아카데미」·「전체」로 저장할 때 본문에 사람 정보가 있으면 409로 멈춘다(components/template/NameCheck의 nameCheckOf로 읽는다)
      */
     async function CTemplate(props: {
-      data: TAccept & {
-        kind: TTemplateKind;
-        source: string;
-        title?: string;
-        description?: string;
-        /** 분류(#2813). 보드 활동일 때만 저장된다 */
-        category?: TTemplateCategory;
-        scope?: TTemplateScope;
-      };
+      data: TAccept &
+        TBoardPicks & {
+          kind: TTemplateKind;
+          source: string;
+          title?: string;
+          description?: string;
+          /** 분류(#2813). 보드 활동일 때만 저장된다 */
+          category?: TTemplateCategory;
+          scope?: TTemplateScope;
+        };
     }) {
       const { template } = await database.C({
         location: "templates",
@@ -89,7 +94,7 @@ export default function useTemplateAPI() {
 
     /**
      * 템플릿으로 새 양식 만들기.
-     * 보드 활동은 board(대상 보드)를, 출력 양식은 school(대상 학교의 _id)을 넣는다.
+     * 보드 활동·보드 문서는 board(대상 보드)를, 출력 양식과 보드는 school(대상 학교의 _id)을 넣는다.
      * people.missing이 있으면 결재자·회람 대상을 되살리지 못한 자리가 있다.
      */
     async function CApplyTemplate<TForm = any>(props: {
@@ -110,6 +115,10 @@ export default function useTemplateAPI() {
       return {
         form: result?.form as TForm,
         people: result?.people as TTemplatePeople | undefined,
+        /** 보드 문서 템플릿(#2822): 그 보드에 생긴 초안 문서 */
+        post: result?.post as TPost | undefined,
+        /** 보드 템플릿(#2822): 새로 생긴 보드 */
+        board: result?.board as TBoard | undefined,
       };
     }
 
@@ -258,6 +267,32 @@ export default function useTemplateAPI() {
       return { template: template as TTemplate };
     }
 
+    /**
+     * 보드를 파일로(#2822). 보드를 관리할 수 있는 사람만 받는다. 파일은 템플릿 파일 형식이고 사람·응답·파일 키는 담기지 않는다.
+     * 담을 활동(없으면 모두)과 문서(없으면 담지 않는다)를 고른다
+     */
+    async function CBoardFile(props: {
+      params: { _id: string };
+      data: TBoardPicks;
+    }) {
+      const { file } = await database.C({
+        location: `boards/${encodeURIComponent(props.params._id)}/file`,
+        data: props.data,
+      });
+      return { file: file as TTemplateFile };
+    }
+
+    /** 보드 파일을 올려 새 보드를 만든다(#2822). 틀린 파일은 400. 이름이 겹치면 서버가 겹치지 않게 붙인다 */
+    async function CBoardFromFile(props: {
+      data: { school: string; file: unknown; name?: string; season?: string };
+    }) {
+      const { board } = await database.C({
+        location: "boards/file",
+        data: props.data,
+      });
+      return { board: board as TBoard };
+    }
+
     /** 저장소의 기본 템플릿을 「전체」로 넣는다(#2804, 소유자만). 이미 있는 것은 건너뛴다 */
     async function CDefaultTemplates() {
       const { result } = await database.C({
@@ -287,6 +322,8 @@ export default function useTemplateAPI() {
       CSchoolWithStarter,
       RTemplateFile,
       CTemplateFile,
+      CBoardFile,
+      CBoardFromFile,
       CDefaultTemplates,
       DTemplate,
     };

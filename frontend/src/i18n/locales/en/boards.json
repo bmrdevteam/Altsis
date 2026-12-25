@@ -269,9 +269,7 @@
     "saving": "Saving...",
     "save": "Save",
     "dup": {
-      "title": "Duplicate board",
-      "desc": "Makes a new board with only the forms and docs. It can be linked to a course in another quarter.",
-      "button": "Duplicate"
+      "title": "Duplicate board"
     },
     "link": {
       "title": "Course link",

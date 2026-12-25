@@ -1126,7 +1126,9 @@
       "timetable": "시간표",
       "syllabus": "강의계획서",
       "print": "출력",
-      "pack": "꾸러미"
+      "pack": "꾸러미",
+      "boardPost": "문서",
+      "board": "보드"
     },
     "nameCheck": {
       "title": "이름 검사",
@@ -1188,6 +1190,11 @@
           "subject": "교과"
         }
       }
+    },
+    "board": {
+      "activities": "활동",
+      "posts": "문서",
+      "wrongFile": "읽을 수 없는 파일입니다."
     }
   }
 }

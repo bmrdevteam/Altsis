@@ -6,7 +6,7 @@
  *  - 그 학원 사용자의 이름·아이디(본문 글 안에 그대로 든 것).
  *    두 글자 이하의 이름과 역할 낱말(교사·학생·관리자 …)과 같은 이름은 한글 글 사이에 낀 자리에서는 찾지 않는다(#2809, `isLooseName`).
  *  - 전화번호·이메일·주민등록번호 모양의 글자
- * 찾는 곳: 템플릿의 이름·설명과 본문의 모든 글(칸 이름, 선택지, 안내 칸, 표의 글 …). 본문 모양을 종류마다 따로 알지 않고 글이면 다 본다.
+ * 찾는 곳: 템플릿의 이름·설명과 본문의 모든 글(칸 이름, 선택지, 안내 칸, 표의 글, 보드에 담긴 활동과 문서의 본문 전체 …). 본문 모양을 종류마다 따로 알지 않고 글이면 다 본다.
  * 막지 않는다 — 찾은 것을 보여 주고, 고칠지 그대로 진행할지는 사람이 고른다(controllers/templates.js의 이름 검사 문턱).
  */
 import { User } from "../models/index.js";
@@ -38,8 +38,13 @@ const SHAPES = Object.freeze([
   { type: "phone", pattern: /(?<![\dA-Za-z])(?:\+82[-.\s]?1[016789]|01[016789])[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)|(?<![\dA-Za-z])0\d{1,2}[-.)]\s?\d{3,4}[-.\s]\d{4}(?!\d)/g },
 ]);
 
-/** 글이 아닌 값: 그림(data URI)과 번호(ObjectId·UUID). 번호 안의 숫자가 전화번호로 걸리지 않게 한다. */
-const NOT_TEXT = /^(?:data:|[0-9a-f]{24}$|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$)/i;
+/**
+ * 글이 아닌 값: 그림(값 전체가 data URI)과 번호(ObjectId·UUID). 번호 안의 숫자가 전화번호로 걸리지 않게 한다.
+ * 「data:」로 시작해도 뒤에 글이 이어지면 글이다(#2822: 문서 본문은 처음부터 끝까지 본다).
+ */
+const NOT_TEXT = /^(?:data:\S*$|[0-9a-f]{24}$|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$)/i;
+/** 글 안에 통째로 든 그림·파일(data URI). */
+const INLINE_DATA = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9=._-]+)*,[A-Za-z0-9+/=%_.~-]*/gi;
 /** 띄어쓰기 없이 이보다 긴 값은 사람이 쓴 글이 아니라 담아 둔 자료(그림·묶은 글자)로 본다. */
 const BLOB_MIN_LENGTH = 2000;
 const isText = (value) => value.trim() !== "" && !NOT_TEXT.test(value) && !(value.length > BLOB_MIN_LENGTH && !/\s/.test(value));
@@ -74,7 +79,9 @@ const standsApart = (text, start, end) => {
  */
 export const collectTexts = (value, where = "", found = []) => {
   if (typeof value === "string") {
-    if (isText(value)) found.push({ text: value, where });
+    // 글 안에 통째로 든 그림(#2822: 문서 본문)은 빈칸으로 바꾸고 나머지 글을 본다 — 그림의 글자가 번호로 걸리지 않고, 긴 그림 때문에 글이 통째로 건너뛰어지지 않는다
+    const text = value.includes("data:") ? value.replace(INLINE_DATA, " ") : value;
+    if (isText(text)) found.push({ text, where });
   } else if (Array.isArray(value)) {
     for (const item of value) collectTexts(item, where, found);
   } else if (value && typeof value === "object") {
