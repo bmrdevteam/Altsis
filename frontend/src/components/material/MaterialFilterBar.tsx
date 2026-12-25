@@ -46,7 +46,11 @@ const MaterialFilterBar = ({
       </div>
     </div>
     {kinds.length > 0 && (
-      <div className={bStyle.filterChipRow} role="radiogroup" aria-label={i18n.t("common:ui.material.kindAria")}>
+      <div
+        className={bStyle.filterChipRow}
+        role="radiogroup"
+        aria-label={i18n.t("common:ui.material.kindAria")}
+      >
         {kinds.map((option) => (
           <button
             key={option}

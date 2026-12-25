@@ -7,6 +7,7 @@ import { logger } from "../log/logger.js";
 import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 import { hideMaterialFile, listMaterials, resolveMaterialFile } from "../services/materials.js";
+import { listMyResponses } from "../services/myResponses.js";
 
 const SERVER_ERROR = "서버 오류가 발생했습니다.";
 const SIGNED_URL_SECONDS = 300;
@@ -18,7 +19,7 @@ const textQuery = (query) =>
 /**
  * @memberof APIs.MaterialAPI
  * @function RMaterials API
- * @description 자료 목록 조회. 내가 낸 응답과 나에게 온 파일.
+ * @description 자료 목록 조회. 보드와 채팅에서 나에게 온 파일.
  *
  * @param {"GET"} req.method
  * @param {"/materials"} req.url
@@ -27,7 +28,7 @@ const textQuery = (query) =>
  * @param {string} [req.query.room] scope=room일 때 채팅방 id
  * @param {string} [req.query.school] scope=all일 때 학교 id
  * @param {string} [req.query.season] scope=all일 때 학기 id(보드 목록 화면과 같은 보드)
- * @param {"all"|"response"|"file"|"image"|"pdf"|"doc"|"sheet"|"slide"|"other"} [req.query.kind="all"]
+ * @param {"all"|"file"|"image"|"pdf"|"doc"|"sheet"|"slide"|"other"} [req.query.kind="all"]
  * @param {string} [req.query.q] 이름 검색
  * @param {string} [req.query.before] 이 시각보다 오래된 것(앞 쪽의 nextBefore)
  * @param {number} [req.query.limit=30]
@@ -38,6 +39,40 @@ const textQuery = (query) =>
 export const find = async (req, res) => {
   try {
     const { items, nextBefore, error } = await listMaterials({
+      academyId: req.user.academyId,
+      user: req.user,
+      features: req.materialFeatures,
+      query: textQuery(req.query),
+    });
+    if (error) return res.status(error.status).send({ message: error.message });
+    return res.status(200).send({ items, nextBefore });
+  } catch (err) {
+    logger.error(err.message);
+    return res.status(500).send({ message: SERVER_ERROR });
+  }
+};
+
+/**
+ * @memberof APIs.MaterialAPI
+ * @function RMyResponses API
+ * @description 내가 낸 활동 응답 목록(작성 화면의 「불러오기」). 응답마다 제목을 붙이고 제목·본문에서 찾는다.
+ *
+ * @param {"GET"} req.method
+ * @param {"/materials/responses"} req.url
+ * @param {"board"|"all"} req.query.scope
+ * @param {string} [req.query.board] scope=board일 때 보드 id
+ * @param {string} [req.query.school] scope=all일 때 학교 id
+ * @param {string} [req.query.season] scope=all일 때 학기 id
+ * @param {string} [req.query.q] 제목·본문 검색(낱말이 모두 든 응답)
+ * @param {string} [req.query.before] 이 시각보다 오래된 것(앞 쪽의 nextBefore)
+ * @param {number} [req.query.limit=30]
+ *
+ * @param {{ id: string, formId: string, formTitle: string, title: string, date: string, boardId: string, boardName: string }[]} res.items
+ * @param {string|null} res.nextBefore 다음 쪽이 없으면 null
+ */
+export const findMyResponses = async (req, res) => {
+  try {
+    const { items, nextBefore, error } = await listMyResponses({
       academyId: req.user.academyId,
       user: req.user,
       features: req.materialFeatures,

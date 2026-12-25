@@ -23,9 +23,207 @@
   margin-left: auto;
 }
 
-// 고르기 창 위의 「파일에서」 단추 줄
-.fileRow {
+// ── 「불러오기」 창(ResponsePicker) ──
+// 색은 모든 화면 스타일에 있는 값만 쓴다(#2476).
+.picker {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 8px;
+  color: var(--accent-3);
+
+  svg {
+    flex-shrink: 0;
+    fill: currentColor;
+  }
+
+  &:focus-within {
+    border-color: var(--accent-1);
+  }
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// 응답 한 줄. 고르면 아래로 미리보기가 펴진다.
+.item {
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+  background: var(--background-color);
+}
+
+.itemOpen {
+  border-color: var(--accent-1);
+}
+
+.itemHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+
+  &[aria-busy="true"] {
+    opacity: 0.6;
+  }
+}
+
+div.itemHead {
+  cursor: default;
+
+  &:hover {
+    background: transparent;
+  }
+}
+
+.itemTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemMeta {
+  overflow: hidden;
+  color: var(--accent-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview {
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--border-default-color);
+}
+
+.previewEmpty {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--accent-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.line {
+  padding: 8px 0;
+
+  & + & {
+    border-top: 1px solid var(--border-default-color);
+  }
+}
+
+.lineLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.replaces {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+// 긴 본문은 몇 줄만 보인다.
+.lineText {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--accent-1);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+
+.previewFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.replaceToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--accent-1);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.apply {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
 }

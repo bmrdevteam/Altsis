@@ -15,14 +15,11 @@ type Props = {
   item: TMaterial;
   /** 전체 범위(위치에 보드 이름을 먼저 보인다) */
   wide: boolean;
-  /** 고르기 모드: 줄 단추 없이 고르기만 한다 */
-  picking: boolean;
   copied: boolean;
   onOpen: () => void;
   /** 없으면 그 단추·링크를 그리지 않는다 */
   onOpenSource?: () => void;
   onCopyLink?: () => void;
-  onExport?: () => void;
   onHide?: () => void;
 };
 
@@ -39,9 +36,6 @@ const FILE_ICON: Record<TMaterialFileType, string | undefined> = {
 };
 
 const lookOf = (item: TMaterial): TLook => {
-  if (item.kind === "response") {
-    return { icon: "list_check", tone: KIND_TONES.response };
-  }
   const type = item.fileType ?? "other";
   const icon = FILE_ICON[type];
   return { icon, label: icon ? undefined : "PDF", tone: KIND_TONES[type] };
@@ -50,18 +44,15 @@ const lookOf = (item: TMaterial): TLook => {
 const PLACE_ICON: Record<TMaterial["source"]["type"], string> = {
   chat: "chatBubble",
   post: "article",
-  form: "list_check",
 };
 
 const MaterialRow = ({
   item,
   wide,
-  picking,
   copied,
   onOpen,
   onOpenSource,
   onCopyLink,
-  onExport,
   onHide,
 }: Props) => {
   const look = lookOf(item);
@@ -70,8 +61,8 @@ const MaterialRow = ({
   const thumbnail = thumbnailFailed ? undefined : item.thumbnailUrl;
   const where = locationParts(item, wide).join(" › ");
   const details = [
-    item.kind === "response" ? i18n.t("common:ui.material.myResponse") : item.person,
-    formatDate(item.date, item.kind === "response"),
+    item.person,
+    formatDate(item.date),
     formatSize(item.size),
   ].filter(Boolean);
   /** 줄 안의 단추는 줄 전체의 「열기」와 겹치지 않게 한다. */
@@ -127,7 +118,7 @@ const MaterialRow = ({
           <div className={`${boardStyle.formCardTitle} ${style.rowTitle}`}>
             {item.name}
           </div>
-          {!picking && onOpenSource ? (
+          {onOpenSource ? (
             <button
               type="button"
               className={`${style.location} ${style.locationLink}`}
@@ -142,14 +133,20 @@ const MaterialRow = ({
           <div className={style.details}>{details.join(" · ")}</div>
         </div>
       </div>
-      {!picking && (onCopyLink || onExport || onHide) && (
+      {(onCopyLink || onHide) && (
         <div className={boardStyle.formCardRight}>
           {onCopyLink && (
             <button
               type="button"
               className={boardStyle.formCardIconBtn}
-              title={copied ? i18n.t("common:ui.material.copiedShort") : i18n.t("common:ui.material.copyLink")}
-              aria-label={i18n.t("common:ui.material.copyLinkAria", { name: item.name })}
+              title={
+                copied
+                  ? i18n.t("common:ui.material.copiedShort")
+                  : i18n.t("common:ui.material.copyLink")
+              }
+              aria-label={i18n.t("common:ui.material.copyLinkAria", {
+                name: item.name,
+              })}
               onClick={act(onCopyLink)}
             >
               <Svg
@@ -159,23 +156,14 @@ const MaterialRow = ({
               />
             </button>
           )}
-          {onExport && (
-            <button
-              type="button"
-              className={boardStyle.formCardIconBtn}
-              title={i18n.t("common:ui.material.export")}
-              aria-label={i18n.t("common:ui.material.exportAria", { name: item.name })}
-              onClick={act(onExport)}
-            >
-              <Svg type="download" width="20px" height="20px" />
-            </button>
-          )}
           {onHide && (
             <button
               type="button"
               className={boardStyle.formCardIconBtn}
               title={i18n.t("common:ui.material.delete")}
-              aria-label={i18n.t("common:ui.material.deleteAria", { name: item.name })}
+              aria-label={i18n.t("common:ui.material.deleteAria", {
+                name: item.name,
+              })}
               onClick={act(onHide)}
             >
               <Svg type="trash" width="20px" height="20px" />
