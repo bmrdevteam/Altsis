@@ -13,14 +13,12 @@ import {
   TPackPlanItem,
   TPackTarget,
 } from "types/template";
+import PackItemRow from "./PackItemRow";
 import {
   isPackResult,
-  isSeasonAssign,
   packCanApply,
   packGroupOf,
   packGroups,
-  packItemNote,
-  packItemState,
   packSummary,
 } from "./packTemplates";
 import style from "./template.module.scss";
@@ -39,12 +37,6 @@ type Props = {
   result: TPackPlan | null;
   /** 「적용」을 누를 수 있는지가 바뀔 때 */
   onCanApply: (can: boolean) => void;
-};
-
-const STATE_CLASS: Record<string, string> = {
-  add: style.packNoteAdd,
-  done: style.packNoteAdd,
-  failed: style.packNoteFailed,
 };
 
 const PackPreview = ({
@@ -156,18 +148,10 @@ const PackPreview = ({
             >
               {items.length > 0
                 ? items.map((item) => (
-                    <li key={`${item.part}-${item.name}`} className={style.row}>
-                      <span className={style.rowLabel}>
-                        {isSeasonAssign(item)
-                          ? t("template.pack.assign", { name: item.name })
-                          : item.name}
-                      </span>
-                      <span
-                        className={`${style.rowMeta} ${STATE_CLASS[packItemState(item)] ?? ""}`}
-                      >
-                        {packItemNote(item)}
-                      </span>
-                    </li>
+                    <PackItemRow
+                      key={`${item.part}-${item.name}`}
+                      item={item}
+                    />
                   ))
                 : group.names.map((name) => (
                     <li key={name} className={style.row}>

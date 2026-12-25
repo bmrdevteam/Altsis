@@ -760,5 +760,30 @@
     "checking": "확인 중…",
     "saving": "저장 중…",
     "title": "플랫폼 기본 설정"
+  },
+  "starter": {
+    "title": "시작 양식",
+    "empty": "빈 학원",
+    "defaultYear": "{{year}}학년도",
+    "defaultTerm": "1학기",
+    "invalid": {
+      "schoolId": "학교 ID가 형식에 맞지 않습니다.",
+      "schoolName": "학교 이름이 형식에 맞지 않습니다.",
+      "year": "학년도를 입력해주세요.",
+      "term": "학기를 입력해주세요."
+    },
+    "stopped": {
+      "school": "첫 학교를 만들지 못했습니다.",
+      "season": "첫 학기를 만들지 못했습니다.",
+      "apply": "시작 양식을 넣지 못했습니다."
+    }
+  },
+  "packs": {
+    "title": "시작 꾸러미",
+    "global": "전체",
+    "school": "학원 꾸러미",
+    "raise": "전체로",
+    "lower": "내리기",
+    "empty": "꾸러미가 없습니다."
   }
 }

@@ -123,6 +123,39 @@ async function setup(
   return { onApply, onClose };
 }
 
+describe("「전체」 꾸러미(#2798)", () => {
+  const GLOBAL = {
+    _id: "g1",
+    kind: "pack",
+    title: "프로젝트 학교 방식",
+    scope: "global",
+    version: 1,
+    academyId: "other",
+  };
+
+  it("공유 범위 「전체」로 보이고, 다른 학원의 것이라 만든 사람은 없다", async () => {
+    mockApi.RTemplates.mockResolvedValue({ templates: [GLOBAL] });
+    await setup({ kind: "pack" });
+    expect(item("프로젝트 학교 방식")?.textContent).toBe(
+      "프로젝트 학교 방식전체",
+    );
+  });
+
+  it("여기서는 지울 수 없다: 만든 사람과 학원 관리자에게도 「삭제」가 없다", async () => {
+    mockUser = { _id: "u1", auth: "admin" };
+    mockApi.RTemplates.mockResolvedValue({
+      templates: [{ ...GLOBAL, academyId: "a", createdBy: "u1" }],
+    });
+    mockApi.RTemplate.mockResolvedValue({
+      template: { ...GLOBAL, payload: { fields: [] } },
+    });
+    await setup({ kind: "pack" });
+    await click(item("프로젝트 학교 방식"));
+    expect(byText("적용")).toBeTruthy();
+    expect(byText("삭제")).toBeUndefined();
+  });
+});
+
 describe("템플릿 목록", () => {
   it("종류로 목록을 불러와 이름과 공유 범위를 보여 준다", async () => {
     await setup();

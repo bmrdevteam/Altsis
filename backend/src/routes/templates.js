@@ -13,6 +13,8 @@ router.get("/", isLoggedIn, templates.find);
 router.get("/:_id", isLoggedIn, templates.findOne);
 router.post("/:_id/apply/preview", isLoggedIn, templates.previewApply);
 router.post("/:_id/apply", isLoggedIn, templates.apply);
+// 「전체」로 올리기·내리기(#2798)는 소유자만 한다(컨트롤러가 본다).
+router.put("/:_id/scope", isLoggedIn, templates.updateScope);
 router.delete("/:_id", isLoggedIn, templates.remove);
 
 export { router };

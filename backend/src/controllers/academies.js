@@ -38,6 +38,7 @@ import { canManageAcademy, isWithinAcademyScope } from "../utils/academyScope.js
 import { fileS3, fileBucket } from "../_s3/fileBucket.js";
 import { backupStamp } from "../utils/zonedStamp.js";
 import { loadSchoolTimeZone } from "../services/academyTimeZone.js";
+import { checkStarter, runStarter } from "../services/academyStarter.js";
 import {
   isSmtpConfigured,
   isValidEmailSmtpSource,
@@ -122,6 +123,8 @@ const canManageAcademySettings = (req, academyId) =>
  * @param {string} res.admin.userId
  * @param {string} res.admin.userName
  * @param {string} res.admin.password
+ * @param {Object} [req.body.starter] - 시작 꾸러미(#2798): { template, parts?, school: { schoolId, schoolName }, season: { year, term } }. services/academyStarter.js
+ * @param {Object} [res.starter] - 첫 학교·학기와 꾸러미 적용 결과. 적용이 실패해도 200이고 result·stoppedAt이 알린다
  *
  * @throws {}
  * | status | message          | description                       |
@@ -134,29 +137,24 @@ export const create = async (req, res) => {
   try {
     /* validate */
     for (let field of ["academyId", "academyName", "adminId", "adminName"]) {
-      if (!(field in req.body)) {
-        return res.status(400).send({ message: FIELD_REQUIRED(field) });
-      }
-      if (!validate(field, req.body[field])) {
-        return res.status(400).send({ message: FIELD_INVALID(field) });
-      }
+      if (!(field in req.body)) return res.status(400).send({ message: FIELD_REQUIRED(field) });
+      if (!validate(field, req.body[field])) return res.status(400).send({ message: FIELD_INVALID(field) });
     }
     for (let field of ["email", "tel"]) {
-      if (field in req.body && !validate(field, req.body[field])) {
-        return res.status(400).send({ message: FIELD_INVALID(field) });
-      }
+      if (field in req.body && !validate(field, req.body[field])) return res.status(400).send({ message: FIELD_INVALID(field) });
     }
 
     /* check duplication */
     const exAcademy = await Academy.findOne({ academyId: req.body.academyId });
-    if (exAcademy) {
-      return res.status(409).send({
-        message: FIELD_IN_USE("academyId"),
-      });
-    }
+    if (exAcademy) return res.status(409).send({ message: FIELD_IN_USE("academyId") });
+
+    /* 시작 꾸러미(#2798): 틀린 입력은 학원을 만들기 전에 거절한다 */
+    const { starter: _asked, ...academyFields } = req.body;
+    const { starter, error: starterError } = await checkStarter(req.body.starter);
+    if (starterError) return res.status(starterError.status).send(starterError.body);
 
     /* create & save academy document & check validation */
-    const academy = await Academy.create(req.body);
+    const academy = await Academy.create(academyFields);
 
     /* create db */
     addConnection(academy);
@@ -172,10 +170,10 @@ export const create = async (req, res) => {
       auth: "admin",
     });
 
-    return res.status(200).send({
-      academy,
-      admin: { ...admin, password },
-    });
+    /* 첫 학교·학기를 만들고 꾸러미를 적용한다. 여기서 실패해도 학원은 그대로 두고 어디서 멈췄는지 알린다 */
+    const started = starter ? await runStarter({ academyId: academy.academyId, admin, starter }) : undefined;
+
+    return res.status(200).send({ academy, admin: { ...admin, password }, ...(started ? { starter: started } : {}) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

@@ -29,7 +29,8 @@
 
 import i18n from "i18n";
 import { useRef, useState } from "react";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { ALERT_ERROR } from "hooks/useAPIv2";
+import useTemplateAPI from "hooks/useTemplateAPI";
 
 // components
 import Button from "components/button/Button";
@@ -40,6 +41,11 @@ import { validate } from "functions/functions";
 import { TAcademy } from "types/academies";
 import { TUser } from "types/users";
 import Callout from "components/callout/Callout";
+import PackResult from "components/template/PackResult";
+import { TStarterReport } from "types/template";
+import StarterPackPicker from "./starter/StarterPackPicker";
+import { TStarterDraft, starterAskOf, starterProblem } from "./starter/starter";
+import starterStyle from "./starter/starter.module.scss";
 
 type Props = {
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
@@ -66,10 +72,34 @@ const getInfoText = (academy: TAcademy, admin: TAdmin) => {
   return JSON.stringify(Object.fromEntries(info), null, 2);
 };
 
+/** 시작 양식을 적용한 결과(#2798): 들어간 것 · 건너뛴 것 · 실패한 것. 결과 없이 멈췄으면 어디서 멈췄는지 */
+const StarterResult = ({ report }: { report?: TStarterReport }) =>
+  report ? (
+    <div className={starterStyle.result}>
+      <div className={starterStyle.resultTitle}>
+        {i18n.t("owner:starter.title")} · {report.template.title}
+      </div>
+      {report.stoppedAt && (
+        <div className={starterStyle.stopped} role="alert">
+          {i18n.t(`owner:starter.stopped.${report.stoppedAt}`)}
+        </div>
+      )}
+      {report.result && <PackResult result={report.result} />}
+    </div>
+  ) : null;
+
 const Academies = (props: Props) => {
-  const { AcademyAPI } = useAPIv2();
+  const TemplateAPI = useTemplateAPI();
   const academyRef = useRef<{ [key: string]: string }>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  /** 시작 양식(#2798). null이면 빈 학원 */
+  const [starter, setStarter] = useState<TStarterDraft | null>(null);
+  /** 첫 학교의 ID·이름을 비웠을 때 쓰는 값: 학원의 ID·이름 */
+  const [schoolFallback, setSchoolFallback] = useState({
+    schoolId: "",
+    schoolName: "",
+  });
+  const [resStarter, setResStarter] = useState<TStarterReport | undefined>();
 
   const [resPopupActive, setResPopupActive] = useState<boolean>(false);
   const [resAcademy, setResAcademy] = useState<TAcademy | undefined>();
@@ -109,8 +139,24 @@ const Academies = (props: Props) => {
       }
     }
 
+    const starterAsk = starter
+      ? starterAskOf(starter, {
+          schoolId: academyRef.current.academyId,
+          schoolName: academyRef.current.academyName,
+        })
+      : undefined;
+    const problem = starterAsk && starterProblem(starterAsk);
+    if (problem) {
+      alert(i18n.t(problem));
+      return;
+    }
+
     try {
-      const { academy, admin } = await AcademyAPI.CAcademy({
+      const {
+        academy,
+        admin,
+        starter: started,
+      } = await TemplateAPI.CAcademyWithStarter({
         data: {
           academyId: academyRef.current.academyId,
           academyName: academyRef.current.academyName,
@@ -124,6 +170,7 @@ const Academies = (props: Props) => {
             academyRef.current.tel && academyRef.current.tel !== ""
               ? academyRef.current.tel
               : undefined,
+          starter: starterAsk,
         },
       });
 
@@ -131,6 +178,7 @@ const Academies = (props: Props) => {
 
       setResAcademy(academy);
       setResAdmin(admin);
+      setResStarter(started);
 
       setResPopupActive(true);
     } catch (err) {
@@ -145,8 +193,9 @@ const Academies = (props: Props) => {
         closeBtn
         title={i18n.t("owner:add.title")}
         contentScroll
-        style={{ width: "360px" }}
-        footer={
+        style={{ maxWidth: "820px", width: "100%" }}
+      >
+        <div className={starterStyle.bar}>
           <Button
             type={"ghost"}
             disabled={isLoading}
@@ -162,18 +211,19 @@ const Academies = (props: Props) => {
           >
             {i18n.t("owner:action.create")}
           </Button>
-        }
-      >
-        <div style={{ marginTop: "24px" }}>
-          <div
-            style={{ display: "flex", gap: "12px", flexDirection: "column" }}
-          >
+        </div>
+        <div className={starterStyle.layout}>
+          <div className={starterStyle.column}>
             <Input
               appearence="flat"
               label={i18n.t("owner:col.academyId")}
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyId = e.target.value;
+                setSchoolFallback((prev) => ({
+                  ...prev,
+                  schoolId: e.target.value,
+                }));
               }}
               placeholder={i18n.t("owner:add.idHint")}
             />
@@ -183,6 +233,10 @@ const Academies = (props: Props) => {
               required={true}
               onChange={(e: any) => {
                 academyRef.current.academyName = e.target.value;
+                setSchoolFallback((prev) => ({
+                  ...prev,
+                  schoolName: e.target.value,
+                }));
               }}
               placeholder={i18n.t("owner:add.nameHint")}
             />
@@ -221,6 +275,12 @@ const Academies = (props: Props) => {
               placeholder="ex) 000-0000-0000"
             />
           </div>
+          <StarterPackPicker
+            value={starter}
+            onChange={setStarter}
+            fallback={schoolFallback}
+            disabled={isLoading}
+          />
         </div>
       </Popup>
       {resPopupActive && resAcademy && resAdmin && (
@@ -231,24 +291,28 @@ const Academies = (props: Props) => {
           }}
           style={{ maxWidth: "1000px", width: "100%" }}
           closeBtn
+          contentScroll
           title={i18n.t("owner:add.done")}
         >
-          <Callout
-            type={"warning"}
-            showIcon
-            title={i18n.t("owner:add.passwordOnce")}
-          />
-          <div style={{ marginTop: "24px" }}>
-            <div style={{ display: "flex", gap: "24px" }}>
-              <Textarea
-                rows={10}
-                label={i18n.t("owner:add.result")}
-                placeholder={i18n.t("owner:add.result")}
-                defaultValue={getInfoText(resAcademy, resAdmin)}
-              />
+          {/* 창의 본문은 세로로 늘어놓는 틀이라, 길어지면 줄어들지 않게 한 덩어리로 묶는다 */}
+          <div style={{ paddingBottom: "24px" }}>
+            <Callout
+              type={"warning"}
+              showIcon
+              title={i18n.t("owner:add.passwordOnce")}
+            />
+            <div style={{ marginTop: "24px" }}>
+              <div style={{ display: "flex", gap: "24px" }}>
+                <Textarea
+                  rows={10}
+                  label={i18n.t("owner:add.result")}
+                  placeholder={i18n.t("owner:add.result")}
+                  defaultValue={getInfoText(resAcademy, resAdmin)}
+                />
+              </div>
             </div>
+            <StarterResult report={resStarter} />
           </div>
-          <div style={{ height: "24px" }}></div>
         </Popup>
       )}
     </>
