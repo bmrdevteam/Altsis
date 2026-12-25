@@ -6028,9 +6028,8 @@ export default function useAPIv2() {
   }
 
   async function DAltSheetRow(props: { params: { _id: string } }) {
-    return await database.D({
-      location: `alt-sheet-rows/${props.params._id}`,
-    });
+    const result = await database.D({ location: `alt-sheet-rows/${props.params._id}` });
+    return { openSlot: result?.openSlot as TAltSheetRow | undefined }; // 예약을 지우고 대신 남은 빈 자리 줄(#2684)
   }
 
   async function CAltSheetRowsBulk(props: {

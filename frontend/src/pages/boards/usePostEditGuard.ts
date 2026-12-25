@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import useLeaveGuard, { leaveMessage } from "hooks/useLeaveGuard";
+import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import { TBoardMembers } from "types/board";
 import { TPostAttachment, TPostUpdateData } from "types/post";
 import { postConflictMessage, readPostConflict } from "utils/postConflict";
@@ -72,7 +72,8 @@ export default function usePostEditGuard(input: Input) {
       (baselineRef.current !== null && metaSnapshot() !== baselineRef.current)
     );
   };
-  useLeaveGuard(isDirty, !isLoading);
+  // 문서 탭 안에서도 쓰므로 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2583)
+  useLeaveGuard(isDirty, !isLoading, undefined, leavesTab);
 
   return {
     markContentEdited: () => {

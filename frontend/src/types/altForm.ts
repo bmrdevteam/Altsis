@@ -73,6 +73,8 @@ export type TDisplayCondition = {
     fieldId: string;
     operator: TDisplayConditionOperator;
     value: any;
+    /** 값이 보기 하나면 그 보기의 번호 */
+    optionId?: string;
   }[];
 };
 
@@ -200,6 +202,8 @@ export type TAltFormField = {
   visibleToRespondent: boolean;
   required: boolean;
   options?: string[];
+  /** options와 같은 순서의 보기 번호(altBoard/optionIds.ts) */
+  optionIds?: string[];
   validation?: Record<string, any>;
   /** content: 읽기 전용 안내 / docResponse: 응답 템플릿 / aiChat: 챗봇 지침 */
   content?: string;

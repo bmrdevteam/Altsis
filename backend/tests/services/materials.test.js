@@ -119,7 +119,7 @@ describe("board scope", () => {
       authorName: "박하준",
       attachments: [
         { type: "link", url: "https://example.com" },
-        { type: "file", fileName: "수행평가 안내.pdf", fileSize: 10, key: "k/posts/a.pdf" },
+        { type: "file", fileName: "수행평가 안내.pdf", fileSize: 10, key: `${academyId}/posts/a.pdf` },
       ],
       createdAt: day(18),
     });
@@ -130,7 +130,7 @@ describe("board scope", () => {
       title: "남의 비공개 글",
       author: student._id,
       authorId: student.userId,
-      attachments: [{ type: "file", fileName: "비공개 첨부.pdf", key: "k/posts/b.pdf" }],
+      attachments: [{ type: "file", fileName: "비공개 첨부.pdf", key: `${academyId}/posts/b.pdf` }],
       createdAt: day(19),
     });
 
@@ -174,7 +174,7 @@ describe("board scope", () => {
     await chatFile({ name: "발표 자료.pptx", at: day(6) });
     await chatFile({ name: "발표 사진.JPG", at: day(5) });
     await chatFile({ name: "자료 묶음.zip", at: day(4) });
-    await insert(Post, { board: board._id, isActive: true, title: "안내", author: me._id, authorId: me.userId, createdAt: day(3), attachments: [{ type: "file", fileName: "안내문.pdf", key: "k/posts/a.pdf" }, { type: "file", fileName: "행사 사진.png", key: "k/posts/b.png" }] });
+    await insert(Post, { board: board._id, isActive: true, title: "안내", author: me._id, authorId: me.userId, createdAt: day(3), attachments: [{ type: "file", fileName: "안내문.pdf", key: `${academyId}/posts/a.pdf` }, { type: "file", fileName: "행사 사진.png", key: `${academyId}/posts/b.png` }] });
 
     const base = { scope: "board", board: String(board._id) };
     expect(names(await list({ ...base, kind: "image" }))).toEqual(["발표 사진.JPG", "행사 사진.png"]);
@@ -187,13 +187,13 @@ describe("board scope", () => {
     expect(all.items.map((item) => item.fileType)).toEqual(["slide", "image", "other", "pdf", "image"]);
     // 이미지에만 목록에 바로 보일 작은 그림 주소가 붙는다. 주소는 잠깐만 살아 있다.
     expect(all.items.map((item) => Boolean(item.thumbnailUrl))).toEqual([false, true, false, false, true]);
-    expect(all.items[4].thumbnailUrl).toBe("signed:k/posts/b.png:900");
+    expect(all.items[4].thumbnailUrl).toBe(`signed:${academyId}/posts/b.png:900`);
   });
 
   test("pages follow one another without repeats or gaps", async () => {
     for (let n = 1; n <= 5; n += 1) await chatFile({ name: `파일 ${n}`, at: day(n) });
     for (let n = 1; n <= 3; n += 1) {
-      await insert(Post, { board: board._id, isActive: true, title: `글 ${n}`, author: me._id, authorId: me.userId, createdAt: new Date(day(n).getTime() + 1000), attachments: [{ type: "file", fileName: `첨부 ${n}.pdf`, key: `k/posts/${n}.pdf` }] });
+      await insert(Post, { board: board._id, isActive: true, title: `글 ${n}`, author: me._id, authorId: me.userId, createdAt: new Date(day(n).getTime() + 1000), attachments: [{ type: "file", fileName: `첨부 ${n}.pdf`, key: `${academyId}/posts/${n}.pdf` }] });
     }
 
     const seen = [];
@@ -223,7 +223,7 @@ describe("board chat switched off", () => {
 describe("room scope", () => {
   test("only that room's files, and only for a participant", async () => {
     await chatFile({ name: "방 파일.pdf", at: day(2), by: me });
-    await insert(Post, { board: board._id, isActive: true, title: "글", author: me._id, authorId: me.userId, attachments: [{ type: "file", fileName: "글 첨부.pdf", key: "k/posts/c.pdf" }] });
+    await insert(Post, { board: board._id, isActive: true, title: "글", author: me._id, authorId: me.userId, attachments: [{ type: "file", fileName: "글 첨부.pdf", key: `${academyId}/posts/c.pdf` }] });
 
     const page = await list({ scope: "room", room: String(room._id) });
     expect(names(page)).toEqual(["방 파일.pdf"]);
@@ -246,7 +246,7 @@ describe("all scope", () => {
     await chatFile({ name: "보드 채팅 파일.pdf", at: day(2) });
     const direct = await insert(ChatRoom, { type: "direct", isActive: true, participants: [participant(me), participant(student)] });
     await chatFile({ inRoom: direct, name: "개인 채팅 파일.pdf", at: day(3) });
-    await insert(Post, { board: hiddenBoard._id, isActive: true, title: "교무", author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: "못 보는 보드 첨부.pdf", key: "k/posts/d.pdf" }] });
+    await insert(Post, { board: hiddenBoard._id, isActive: true, title: "교무", author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: "못 보는 보드 첨부.pdf", key: `${academyId}/posts/d.pdf` }] });
 
     // Alter 대화의 초안은 자료가 아니다(너무 많다). 저장해 글·활동이 된 것만 그 보드의 자료로 보인다.
     const talk = await insert(AlterConversation, { user: me._id, school: school._id, title: "감상문 피드백" });
@@ -266,10 +266,10 @@ describe("a page is filled before it is returned", () => {
   test("items hidden from me do not leave a short page with more to load", async () => {
     // 최근 글 6건은 남의 비공개 글이라 걸러진다. 그 아래의 내가 볼 수 있는 파일 2건이 첫 쪽에 나와야 한다.
     for (let n = 1; n <= 6; n += 1) {
-      await insert(Post, { board: board._id, isActive: true, isDraft: true, title: `비공개 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `숨김 ${n}.pdf`, key: `k/posts/h${n}.pdf` }], createdAt: day(10 + n) });
+      await insert(Post, { board: board._id, isActive: true, isDraft: true, title: `비공개 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `숨김 ${n}.pdf`, key: `${academyId}/posts/h${n}.pdf` }], createdAt: day(10 + n) });
     }
     for (let n = 1; n <= 2; n += 1) {
-      await insert(Post, { board: board._id, isActive: true, title: `안내 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `보임 ${n}.pdf`, key: `k/posts/v${n}.pdf` }], createdAt: day(n) });
+      await insert(Post, { board: board._id, isActive: true, title: `안내 ${n}`, author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: `보임 ${n}.pdf`, key: `${academyId}/posts/v${n}.pdf` }], createdAt: day(n) });
     }
     const page = await list({ scope: "board", board: String(board._id), limit: "3" });
     expect(names(page)).toEqual(["보임 2.pdf", "보임 1.pdf"]);
@@ -297,10 +297,10 @@ describe("file links and hiding", () => {
       title: "안내",
       author: student._id,
       authorId: student.userId,
-      attachments: [{ type: "link", url: "https://example.com" }, { type: "file", fileName: "안내.pdf", key: "k/posts/e.pdf" }],
+      attachments: [{ type: "link", url: "https://example.com" }, { type: "file", fileName: "안내.pdf", key: `${academyId}/posts/e.pdf` }],
     });
-    const hidden = await insert(Post, { board: hiddenBoard._id, isActive: true, title: "교무", author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: "x.pdf", key: "k/posts/f.pdf" }] });
-    expect(await link(`post:${post._id}:1`)).toEqual({ key: "k/posts/e.pdf", fileName: "안내.pdf" });
+    const hidden = await insert(Post, { board: hiddenBoard._id, isActive: true, title: "교무", author: student._id, authorId: student.userId, attachments: [{ type: "file", fileName: "x.pdf", key: `${academyId}/posts/f.pdf` }] });
+    expect(await link(`post:${post._id}:1`)).toEqual({ key: `${academyId}/posts/e.pdf`, fileName: "안내.pdf" });
     expect((await link(`post:${post._id}:0`)).error).toMatchObject({ status: 404 });
     expect((await link(`post:${post._id}:9`)).error).toMatchObject({ status: 404 });
     expect((await link(`post:${hidden._id}:0`)).error).toMatchObject({ status: 403 });

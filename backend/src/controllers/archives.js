@@ -17,6 +17,7 @@ import {
   decideArchiveView,
   registrationOwnsArchive,
 } from "../services/archiveAuthority.js";
+import { foreignArchiveFileField } from "../services/archiveFileKey.js";
 import { editableSection, invalidChange, withoutRowIds } from "../services/archiveMerge.js";
 import { ARCHIVE_CONFLICT, ArchiveBusyError, findOrCreateArchive, saveArchiveItem } from "../services/archiveStore.js";
 import mongoose from "mongoose";
@@ -145,9 +146,7 @@ export const findByRegistration = async (req, res) => {
         )
       );
       if (!decision.ok) {
-        return res
-          .status(403)
-          .send({ message: PERMISSION_DENIED, description: decision.code });
+        return res.status(403).send({ message: PERMISSION_DENIED, description: decision.code });
       }
 
       const archive = await findOrCreateArchive(req.user.academyId, studentRegistration);
@@ -301,7 +300,9 @@ export const updateByRegistration = async (req, res) => {
         : res.status(400).send({});
     }
 
-    const invalid = changes ? invalidChange(formArchiveItem, changes) : null;
+    const invalid =
+      (changes ? invalidChange(formArchiveItem, changes) : null) ??
+      foreignArchiveFileField(user.academyId, archive.data?.[req.body.label], req.body);
     if (invalid) return res.status(400).send({ message: FIELD_INVALID(invalid) });
 
     let bulkLock = null;
@@ -313,9 +314,7 @@ export const updateByRegistration = async (req, res) => {
       });
     } catch (err) {
       if (err instanceof ArchiveBulkLockError) {
-        return res
-          .status(503)
-          .send({ message: ARCHIVE_BULK_LOCK_UNAVAILABLE });
+        return res.status(503).send({ message: ARCHIVE_BULK_LOCK_UNAVAILABLE });
       }
       throw err;
     }

@@ -667,8 +667,10 @@
       "ofTotal": " (of {{n}})",
       "rows": " · {{n}} responses",
       "rowsOne": " · {{n}} response",
-      "rowsMany": " · {{n}} responses"
+      "rowsMany": " · {{n}} responses",
+      "openSlots": " · {{n}} open"
     },
+    "openSlot": "Open slot",
     "loading": "Loading...",
     "header": {
       "list": "List"
@@ -1093,7 +1095,8 @@
     "scoreCompactOne": "{{score}}/{{max}} pt",
     "scoreCompactMany": "{{score}}/{{max}} pts",
     "outOfOne": "/ {{max}} pt",
-    "outOfMany": "/ {{max}} pts"
+    "outOfMany": "/ {{max}} pts",
+    "scoreRange": "Enter a score from 0 to {{max}}."
   },
   "combo": {
     "fillAll": "Enter values for every field.",

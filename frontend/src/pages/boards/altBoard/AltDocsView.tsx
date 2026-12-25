@@ -8,7 +8,7 @@ import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
 import { isSchoolManager } from "utils/schoolManager";
-import { useDocsViewHistory } from "./useDocsViewHistory";
+import { TDocsScreen, useDocsViewHistory } from "./useDocsViewHistory";
 import { docsAlterLabel } from "./boardAlterContext";
 
 import style from "./altBoard.module.scss";
@@ -41,16 +41,6 @@ type Props = {
   inCourse?: boolean;
 };
 
-type DocsPanel =
-  | { kind: "list" }
-  | { kind: "view"; postId: string }
-  | {
-      kind: "compose";
-      postId?: string;
-      importedMarkdown?: string;
-      importedTitle?: string;
-    };
-
 /** 목록과 본문을 나란히 둘 만큼 화면이 넓은지 (좁으면 지금처럼 하나씩) */
 const SPLIT_MIN_WIDTH = 1100;
 
@@ -77,7 +67,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletePost, setDeletePost] = useState<TPost | null>(null);
-  const [panel, setPanel] = useState<DocsPanel>({ kind: "list" });
+  const [panel, setPanel] = useState<TDocsScreen>({ kind: "list" });
   const mdFileInputRef = useRef<HTMLInputElement>(null);
   // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
@@ -273,17 +263,22 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
   };
 
-  // 문서를 열면 기록을 한 칸 쌓아, 뒤로 가기가 문서 목록으로 돌아오게 한다(#2575).
-  const { viewPost, closeToList } = useDocsViewHistory({
-    viewingId: panel.kind === "view" ? panel.postId : null,
-    locked: panel.kind === "compose",
-    showPost: (postId) => setPanel({ kind: "view", postId }),
-    showList: () => setPanel({ kind: "list" }),
+  /** 글쓰기 화면(PostCreate)이 채운다: 고친 것이 있으면 묻고, 나가도 되면 true */
+  const confirmLeaveRef = useRef<() => boolean>(null);
+  const leaveComposeOk = () => confirmLeaveRef.current?.() ?? true;
+
+  // 문서를 열거나 쓰면 기록을 한 칸 쌓아, 뒤로 가기가 문서 목록으로 돌아오고 쓰던 글이 있으면 묻게 한다(#2575 #2583).
+  const { open, closeToList } = useDocsViewHistory({
+    screen: panel,
+    show: setPanel,
+    confirmLeave: leaveComposeOk,
     onBackToList: () => {
       loadPosts(true);
       onPostsChanged?.();
     },
   });
+  const viewPost = (postId: string) => open({ kind: "view", postId });
+  const composePost = (postId?: string) => open({ kind: "compose", postId });
 
   const backToList = () => {
     closeToList();
@@ -301,7 +296,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       const text = ev.target?.result;
       if (typeof text !== "string") return;
       const baseName = file.name.replace(/\.(md|markdown|txt)$/i, "");
-      setPanel({
+      open({
         kind: "compose",
         importedMarkdown: text,
         importedTitle: baseName || "",
@@ -310,9 +305,6 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     reader.readAsText(file);
     e.target.value = "";
   };
-
-  const leaveComposeOk = () =>
-    panel.kind !== "compose" || window.confirm(t("docs.leaveCompose"));
 
   const openTemplatePicker = () => {
     if (leaveComposeOk()) setTemplatePickerOpen(true);
@@ -327,7 +319,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       onCloseSave={() => setTemplateSource(null)}
       onApplied={(post) => {
         loadPosts(true);
-        setPanel({ kind: "compose", postId: post._id });
+        composePost(post._id);
       }}
       onSaved={() => alert(t("activity.templateSaved"))}
     />
@@ -351,7 +343,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     };
     const startNew = () => {
       if (!leaveComposeOk()) return;
-      setPanel({ kind: "compose" });
+      composePost();
     };
     const importMarkdown = () => {
       if (!leaveComposeOk()) return;
@@ -375,7 +367,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             closeToList();
             refreshList();
           }}
-          onEdit={(id) => setPanel({ kind: "compose", postId: id })}
+          onEdit={composePost}
           onChanged={refreshList}
           onDuplicate={
             canWrite()
@@ -392,6 +384,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       paneContent = (
         <PostCreate
           key={panel.postId || `new-${panel.importedTitle || ""}`}
+          confirmLeaveRef={confirmLeaveRef}
           embedded
           variant="split"
           boardId={board._id}
@@ -408,7 +401,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             refreshList();
           }}
           onCreated={(id) => {
-            setPanel({ kind: "compose", postId: id });
+            composePost(id);
             refreshList();
           }}
         />
@@ -472,7 +465,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         boardId={board._id}
         postId={panel.postId}
         onBack={backToList}
-        onEdit={(id) => setPanel({ kind: "compose", postId: id })}
+        onEdit={composePost}
       />
     );
   }
@@ -481,6 +474,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     return (
       <PostCreate
         key={panel.postId || `new-${panel.importedTitle || ""}`}
+        confirmLeaveRef={confirmLeaveRef}
         embedded
         boardId={board._id}
         postId={panel.postId}
@@ -488,7 +482,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         importedTitle={panel.importedTitle}
         onBack={backToList}
         onSaved={viewPost}
-        onCreated={(id) => setPanel({ kind: "compose", postId: id })}
+        onCreated={composePost}
       />
     );
   }
@@ -529,7 +523,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
               className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
               title={t("docs.new")}
               aria-label={t("docs.new")}
-              onClick={() => setPanel({ kind: "compose" })}
+              onClick={() => composePost()}
             >
               <Svg type="plus" width="20px" height="20px" />
               <span className={style.modernOnly}>{t("docs.new")}</span>
@@ -742,7 +736,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                       <DocCardActions
                         post={post}
                         busy={isDeleting}
-                        onEdit={() => setPanel({ kind: "compose", postId: post._id })}
+                        onEdit={() => composePost(post._id)}
                         onDownloadMd={() => handleDownloadMd(post)}
                         onDuplicate={() => handleDuplicate(post._id)}
                         onSaveTemplate={() => setTemplateSource(post)}
