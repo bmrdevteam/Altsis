@@ -5,7 +5,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 12000,
-      "description": "console.log(값)으로 끝나는 코드"
+      "description": "console.log로 끝나는 코드"
     }
   },
   "required": [

@@ -27,8 +27,8 @@ export default defineTool({
   label: "계산",
   activity: "계산하는 중",
   description:
-    "자바스크립트(파이썬 아님)를 격리 실행해 console.log로 찍은 값을 돌려줍니다. 합계·평균·순위·분류 건수·날짜 차이·글자 수·조건에 맞는 배정 찾기에 씁니다. 전역 MESSAGE는 이번 사용자 말, FILES는 첨부 파일([{name, text}], 엑셀은 CSV)입니다. 네트워크·학교 자료는 못 봅니다.",
-  input: z.object({ javascript: z.string().min(1).max(CODE_MAX).describe("console.log(값)으로 끝나는 코드") }).strict(),
+    "자바스크립트(파이썬 아님)를 격리 실행해 console.log로 찍은 값을 돌려줍니다. 합계·평균·순위·건수·날짜 차이·글자 수·조건에 맞는 배정에 씁니다. 전역 MESSAGE는 이번 사용자 말, FILES는 첨부 파일([{name, text}], 엑셀은 CSV)입니다. 네트워크·학교 자료는 못 봅니다.",
+  input: z.object({ javascript: z.string().min(1).max(CODE_MAX).describe("console.log로 끝나는 코드") }).strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
   untrustedOutput: true,
