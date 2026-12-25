@@ -109,12 +109,12 @@ describe("buildThreadReplyData", () => {
 
 describe("serializeThreadMessage", () => {
   it("hides deleted content and signs attachments", () => {
-    expect(serializeThreadMessage({ content: "x", isDeleted: true, attachment: { key: "k" } })).toMatchObject({
+    expect(serializeThreadMessage("acad", { content: "x", isDeleted: true, attachment: { key: "k" } })).toMatchObject({
       content: "삭제된 메시지입니다",
       messageType: "text",
       reactions: [],
     });
-    expect(serializeThreadMessage({ content: "[파일]", attachment: { key: "k1" } }).attachment.url).toBe("signed:k1");
+    expect(serializeThreadMessage("acad", { content: "[파일]", attachment: { key: "acad/chat/room1/1.png" } }).attachment.url).toBe("signed:acad/chat/room1/1.png");
   });
 });
 

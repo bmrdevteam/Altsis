@@ -15,6 +15,7 @@ import { findLiveBoard } from "./liveFormBoard.js";
 import { loadReadablePost } from "./livePostBoard.js";
 import { mergeMaterialPage, pageLimit } from "./materialPage.js";
 import { boardChatOn, resolveMaterialScope } from "./materialScope.js";
+import { isPostFileKey } from "./postFileAccess.js";
 import { MATERIAL_FILE_TYPES, fileTypePattern } from "./materialFileTypes.js";
 import { loadChatFiles, loadPostFiles } from "./materialSources.js";
 import { isRoomParticipant } from "../utils/boardChatPermissions.js";
@@ -140,7 +141,7 @@ export const resolveMaterialFile = async ({ academyId, user, features, id }) => 
     const { post, error } = await loadReadablePost(academyId, first, user, { lean: true });
     if (error) return { error };
     const attachment = (post.attachments || [])[Number(second)];
-    if (!attachment?.key || (attachment.type ?? "file") !== "file") return fail(404, __NOT_FOUND("file"));
+    if (!isPostFileKey(academyId, attachment?.key) || (attachment.type ?? "file") !== "file") return fail(404, __NOT_FOUND("file"));
     return { key: attachment.key, fileName: attachment.fileName };
   }
   return fail(400, FIELD_INVALID("id"));

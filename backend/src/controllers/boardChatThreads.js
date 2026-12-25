@@ -60,8 +60,8 @@ export const getBoardChatThread = async (req, res) => {
       .sort({ createdAt: 1 })
       .limit(THREAD_REPLY_LIMIT);
     return res.status(200).send({
-      parent: serializeThreadMessage(loaded.parent),
-      replies: replies.map(serializeThreadMessage),
+      parent: serializeThreadMessage(req.user.academyId, loaded.parent),
+      replies: replies.map((reply) => serializeThreadMessage(req.user.academyId, reply)),
     });
   } catch (err) {
     logger.error(err.message);
@@ -108,7 +108,7 @@ export const sendBoardChatThreadReply = async (req, res) => {
       { new: true }
     ).select("threadReplyCount threadLastReplyAt threadRepliers");
 
-    const message = serializeThreadMessage(reply);
+    const message = serializeThreadMessage(req.user.academyId, reply);
     const threadReplyCount = updated?.threadReplyCount ?? 1;
     const threadLastReplyAt = updated?.threadLastReplyAt ?? reply.createdAt;
     const threadRepliers = (updated?.threadRepliers || [req.user._id]).map(String);

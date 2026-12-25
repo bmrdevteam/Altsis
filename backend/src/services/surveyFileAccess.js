@@ -7,6 +7,7 @@
  *  - 질문 첨부: 그 게시글을 볼 수 있는 보드 구성원
  */
 import { Post, SurveyResponse } from "../models/index.js";
+import { isAcademyFileKey } from "../utils/academyFileKey.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { boardAccess } from "./boardAccess.js";
 import { canUserSeePost } from "./boards.js";
@@ -24,16 +25,7 @@ export const findSurveyInPost = (post, surveyId) =>
  * @param {unknown} academyId
  * @param {unknown} key
  */
-export const isSurveyFileKey = (academyId, key) => {
-  if (typeof key !== "string" || !academyId) return false;
-  const parts = key.split("/");
-  return (
-    parts.length >= 3 &&
-    parts[0] === String(academyId) &&
-    parts[1] === "survey" &&
-    parts.every((part) => part !== "" && part !== "." && part !== "..")
-  );
-};
+export const isSurveyFileKey = (academyId, key) => isAcademyFileKey(academyId, "survey", key);
 
 /**
  * 답변에 담긴 파일 키 중 이 아카데미 설문 경로가 아닌 첫 키(없으면 null).

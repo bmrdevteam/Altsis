@@ -19,6 +19,7 @@ import {
 import { getIoChat } from "../utils/webSocket.js";
 import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
+import { chatAttachmentInput, viewableChatAttachment } from "../services/chatAttachment.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { deliverChatMessage } from "../services/directMessages.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
@@ -850,15 +851,9 @@ export const sendMessage = async (req, res) => {
     };
 
     // Add attachment if provided (store key for signing later)
-    if (attachment) {
-      messageData.attachment = {
-        url: attachment.url,
-        fileName: attachment.fileName,
-        fileSize: attachment.fileSize,
-        mimeType: attachment.mimeType,
-        key: attachment.key, // Store key for signed URL generation
-      };
-    }
+    const input = chatAttachmentInput({ academyId: req.user.academyId, roomId: room._id, attachment });
+    if (input.error) return res.status(input.error.status).send({ message: input.error.message });
+    if (input.attachment) messageData.attachment = input.attachment;
 
     const message = await ChatMessage(req.user.academyId).create(messageData);
 
@@ -880,7 +875,7 @@ export const sendMessage = async (req, res) => {
     // Prepare message with signed URL for response
     const messageObj = message.toObject();
     if (messageObj.attachment?.key) {
-      messageObj.attachment.url = signUrlForView(messageObj.attachment.key, 3600);
+      messageObj.attachment = viewableChatAttachment(req.user.academyId, messageObj.attachment);
     }
 
     // 1:1 알림 이벤트, 마지막 메시지, 소켓, 웹 푸시는 Alter 1:1 메시지와 같은 경로로 보낸다.
@@ -1046,7 +1041,7 @@ export const findMessages = async (req, res) => {
         msgObj.messageType = "text";
         delete msgObj.attachment;
       } else if (msgObj.attachment?.key) {
-        msgObj.attachment.url = signUrlForView(msgObj.attachment.key, 3600);
+        msgObj.attachment = viewableChatAttachment(req.user.academyId, msgObj.attachment);
       }
       return msgObj;
     });
