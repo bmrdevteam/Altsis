@@ -46,3 +46,38 @@ export const resolveGradingRows = (grading, text) => {
   }
   return { rowIds: pick.map((r) => r.rowId), names: pick.map((r) => r.name) };
 };
+
+/**
+ * 채점 스킬 문맥(dispatch registerDispatchContext "assessment-grade"). 규칙 분기(「채점해 줘」)와 use_skill이 같은 길을 탄다.
+ * 예전에는 use_skill만 응답을 골랐고, 규칙 분기는 응답 id 없이 실행기에 닿아 「채점을 만들지 못했습니다. 입력값을 확인해
+ * 주세요.」로 끝났다(#2753 응답 1건 활동). 이제 고른 응답이 없으면 화면의 채점 시트에서 고르고, 채점 화면이 아니면 멈춰
+ * 모델 고리가 grade_responses로 하게 한다(NEED_CONTEXT).
+ */
+export const resolveGradingContext = ({ ctx, request = "" }) => {
+  const page = ctx?.pageContext || {};
+  const chosen = (Array.isArray(page.rowIds) && page.rowIds.length) || page.rowId;
+  if (page.pageType === "assessment-grade" && page.formId && chosen) return null; // 패널에서 고른 응답
+  const grading = page.grading;
+  if (!grading?.formId) return { stop: GRADE_WHERE };
+  const said = `${ctx?.userMessage ?? ctx?.message ?? ""} ${request}`;
+  const pick = resolveGradingRows(grading, said);
+  if (pick.error) return { stop: pick.error };
+  const drafts = grading.currentDrafts || {};
+  const who = pick.names.filter(Boolean);
+  return {
+    ctx: {
+      ...ctx,
+      pageContext: {
+        ...page,
+        pageType: "assessment-grade",
+        formId: grading.formId,
+        formTitle: grading.formTitle || "",
+        rowId: pick.rowIds[0],
+        rowIds: pick.rowIds,
+        fillEmptyOnly: !/(다시|덮어)/.test(String(ctx?.userMessage ?? ctx?.message ?? "")),
+        currentDrafts: Object.fromEntries(pick.rowIds.filter((id) => drafts[id]).map((id) => [id, drafts[id]])),
+      },
+    },
+    request: `${request} (대상: ${who.length ? who.slice(0, 5).join(", ") : `${pick.rowIds.length}명`}${who.length > 5 ? ` 외 ${who.length - 5}명` : ""})`,
+  };
+};
