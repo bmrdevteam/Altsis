@@ -41,9 +41,9 @@ import { validate } from "functions/functions";
 import { TAcademy } from "types/academies";
 import { TUser } from "types/users";
 import Callout from "components/callout/Callout";
-import PackResult from "components/template/PackResult";
 import { TStarterReport } from "types/template";
 import StarterPackPicker from "./starter/StarterPackPicker";
+import StarterResult from "./starter/StarterResult";
 import { TStarterDraft, starterAskOf, starterProblem } from "./starter/starter";
 import starterStyle from "./starter/starter.module.scss";
 
@@ -71,22 +71,6 @@ const getInfoText = (academy: TAcademy, admin: TAdmin) => {
 
   return JSON.stringify(Object.fromEntries(info), null, 2);
 };
-
-/** 시작 양식을 적용한 결과(#2798): 들어간 것 · 건너뛴 것 · 실패한 것. 결과 없이 멈췄으면 어디서 멈췄는지 */
-const StarterResult = ({ report }: { report?: TStarterReport }) =>
-  report ? (
-    <div className={starterStyle.result}>
-      <div className={starterStyle.resultTitle}>
-        {i18n.t("owner:starter.title")} · {report.template.title}
-      </div>
-      {report.stoppedAt && (
-        <div className={starterStyle.stopped} role="alert">
-          {i18n.t(`owner:starter.stopped.${report.stoppedAt}`)}
-        </div>
-      )}
-      {report.result && <PackResult result={report.result} />}
-    </div>
-  ) : null;
 
 const Academies = (props: Props) => {
   const TemplateAPI = useTemplateAPI();

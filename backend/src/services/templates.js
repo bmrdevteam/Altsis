@@ -169,6 +169,20 @@ export const findVisibleTemplate = async (user, templateId) =>
 export const findGlobalPack = (templateId) => Template.findOne({ _id: templateId, kind: PACK, scope: GLOBAL_SCOPE }).select("kind title version academyId scope payload").lean();
 
 /**
+ * 학원 관리자가 학교를 추가하며 고를 수 있는 꾸러미 하나(#2808, 본문 포함): 내 학원의 「우리 학교」 꾸러미와 「전체」 꾸러미.
+ * 「나만」 꾸러미는 만든 사람의 것이라 시작 양식으로 쓰지 않는다. 보이지 않으면 null. 다른 학원의 것이면 사람 정보가 없다.
+ * @param {object} user
+ * @param {string} templateId
+ */
+export const findStarterPackFor = async (user, templateId) =>
+  withoutPeople(
+    user,
+    await Template.findOne({ $and: [visibleTemplateFilter(user), { _id: templateId, kind: PACK, scope: { $in: [PUBLISH_REQUEST_SCOPE, GLOBAL_SCOPE] } }] })
+      .select("kind title version academyId scope payload")
+      .lean()
+  );
+
+/**
  * 소유자가 올리거나 내리려는 템플릿 하나(본문 포함, 사람 정보 없음). 소유자에게 보이지 않으면 null.
  * 올리기 전의 이름 검사가 이 본문을 읽는다.
  * @param {string} templateId

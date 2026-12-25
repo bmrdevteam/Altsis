@@ -409,7 +409,8 @@
       "purge": "완전 삭제"
     },
     "owner": "소유자",
-    "regInfo": "등록 정보"
+    "regInfo": "등록 정보",
+    "starterEmpty": "빈 학교"
   },
   "dashboard": {
     "feature": {

@@ -143,20 +143,38 @@ export type TPackPlanItem = {
   status?: "done" | "skipped" | "failed" | "pending";
 };
 
+/** 맞추기(#2808)의 종류: 학기 이름 · 학년 · 교과 이름(서버 templateConverter/packMatch.js의 MATCH_KINDS) */
+export type TPackMatchKind = "term" | "grade" | "subject";
+
+/** 고른 짝: 종류마다 「꾸러미의 이름 → 이 학교의 이름」. 빈 글자는 그대로 둔다 */
+export type TPackMatch = Partial<
+  Record<TPackMatchKind, Record<string, string>>
+>;
+
+/** 미리 보기가 알려 주는 한 종류의 맞추기: 꾸러미에 쓰인 이름과 지금 고른 이름, 이 학교에서 고를 수 있는 이름 */
+export type TPackMatchGroup = {
+  kind: TPackMatchKind;
+  names: { from: string; to: string }[];
+  options: string[];
+};
+
 /** 미리 보기(들어갈 것 / 건너뛸 것). 적용 결과는 complete와 (실패했으면) failed가 더 온다 */
 export type TPackPlan = {
   school: { _id: string; schoolId?: string; schoolName?: string };
   season: { _id: string; year?: string; term?: string } | null;
   items: TPackPlanItem[];
+  /** 꾸러미에 맞출 이름이 있을 때만 온다(미리 보기) */
+  match?: TPackMatchGroup[];
   complete?: boolean;
   failed?: { part: string };
 };
 
-/** 꾸러미를 적용할 대상: 학교(_id), 학기(_id, 없으면 평가 항목과 학기 지정을 건너뛴다), 갈래 */
+/** 꾸러미를 적용할 대상: 학교(_id), 학기(_id, 없으면 평가 항목과 학기 지정을 건너뛴다), 갈래, (골랐으면) 맞추기 */
 export type TPackTarget = {
   school: string;
   season?: string;
   parts: TPackPart[];
+  match?: TPackMatch;
 };
 
 /** 학원을 추가하며 고르는 시작 꾸러미(#2798). 서버 services/academyStarter.js */
@@ -167,6 +185,12 @@ export type TStarterAsk = {
   school: { schoolId: string; schoolName: string };
   season: { year: string; term: string };
 };
+
+/** 학원 관리자가 학교를 추가하며 고르는 시작 꾸러미(#2808). 학교는 학교 추가 창의 ID·이름이다 */
+export type TSchoolStarterAsk = Pick<
+  TStarterAsk,
+  "template" | "parts" | "season"
+>;
 
 /**
  * 학원을 만든 뒤 시작 꾸러미를 적용한 결과. 적용이 실패해도 학원은 만들어져 있다.
