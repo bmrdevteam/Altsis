@@ -14,10 +14,11 @@ const MAX_RUNNING = 4;
 let running = 0;
 
 /**
- * @param {{ code: string, message?: string, deadlineMs?: number }} args message: 코드 안에서 MESSAGE로 읽는 글
+ * @param {{ code: string, message?: string, files?: Array<{ name: string, text: string }>, deadlineMs?: number }} args
+ *   message·files: 코드 안에서 MESSAGE·FILES로 읽는 값
  * @returns {Promise<{ output: string, cut?: boolean, error?: string }>} error: 코드 오류 글, "TIMEOUT", "BUSY", "SANDBOX_FAILED"
  */
-export const runSandboxedCode = async ({ code, message = "", deadlineMs = CODE_DEADLINE_MS }) => {
+export const runSandboxedCode = async ({ code, message = "", files = [], deadlineMs = CODE_DEADLINE_MS }) => {
   if (running >= MAX_RUNNING) return { output: "", error: "BUSY" };
   running += 1;
   let worker = null;
@@ -25,7 +26,7 @@ export const runSandboxedCode = async ({ code, message = "", deadlineMs = CODE_D
   try {
     return await new Promise((resolve) => {
       worker = new Worker(new URL("./codeSandboxWorker.js", import.meta.url), {
-        workerData: { code: String(code), message: String(message), deadlineMs, memoryBytes: MEMORY_BYTES, maxOutput: CODE_OUTPUT_MAX },
+        workerData: { code: String(code), message: String(message), files: JSON.stringify((files || []).map(({ name, text }) => ({ name, text }))), deadlineMs, memoryBytes: MEMORY_BYTES, maxOutput: CODE_OUTPUT_MAX },
         env: {},
         execArgv: [],
         resourceLimits: { maxOldGenerationSizeMb: 128 },

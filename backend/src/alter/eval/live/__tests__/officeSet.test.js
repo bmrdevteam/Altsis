@@ -21,6 +21,14 @@ describe("실무 묶음", () => {
     expect(checkCase(budget, { done: { text: right.replace("340,120", "341,120") } }).pass).toBe(false);
   });
 
+  test("파일 문제는 모델에 바로 싣는 길이를 넘고, 앞부분만 센 값은 떨어진다", () => {
+    for (const id of ["of-file-sheet", "of-file-doc"]) expect(byId(id).context.attachments[0].text.length).toBeGreaterThan(24_000);
+    const sheet = byId("of-file-sheet");
+    const text = sheet.expect.includes.join(" ");
+    expect(checkCase(sheet, { done: { text } }).pass).toBe(true);
+    expect(checkCase(sheet, { done: { text: "코딩 100명, 합창 90명" } }).pass).toBe(false);
+  });
+
   test("점수표 문제의 기대값은 표에서 셈한 값과 같다", () => {
     const rows = byId("of-score-analysis").message.split("\n\n")[1].split("\n").slice(1).map((line) => line.split(","));
     const grades = rows.map(([, room, mid, final, task]) => ({ room, score: (Number(mid) * 30 + Number(final) * 40 + (Number(task) || 0) * 30) / 100 }));

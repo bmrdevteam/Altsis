@@ -24,6 +24,8 @@ jest.mock("../../src/services/alterConversations.js", () => ({
 jest.mock("../../src/services/alterCarriedAttachments.js", () => ({
   carriedTextAttachments: async (...args) => (await mockCarried(...args)) || [],
   carriedImageAttachments: async () => [],
+  recentTextAttachmentKeys: async () => [],
+  readTextAttachments: async () => [],
   carriedFormDraft: async () => null,
   carriedWebApp: async () => null,
 }));

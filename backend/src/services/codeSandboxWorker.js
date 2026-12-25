@@ -6,7 +6,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
 import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
 
-const { code, message, deadlineMs, memoryBytes, maxOutput } = workerData || {};
+const { code, message, files, deadlineMs, memoryBytes, maxOutput } = workerData || {};
 
 const show = `(value) => typeof value === "string" ? value : value === undefined ? "undefined" : JSON.stringify(value, (key, v) => typeof v === "bigint" ? String(v) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v)`;
 
@@ -27,7 +27,8 @@ const main = async () => {
   vm.setProp(vm.global, "__print", print);
   const given = vm.newString(message);
   vm.setProp(vm.global, "MESSAGE", given);
-  const ready = vm.evalCode(`{ const show = ${show}; const out = __print; delete globalThis.__print; globalThis.print = (...xs) => out(...xs.map(show)); globalThis.console = { log: globalThis.print }; }`);
+  vm.setProp(vm.global, "__files", vm.newString(files));
+  const ready = vm.evalCode(`{ const show = ${show}; const out = __print; globalThis.FILES = JSON.parse(__files); delete globalThis.__print; delete globalThis.__files; globalThis.print = (...xs) => out(...xs.map(show)); globalThis.console = { log: globalThis.print }; }`);
   if (ready.error) throw new Error("SANDBOX_SETUP");
   const ran = vm.evalCode(`"use strict";\n${code}`, "calc.js");
   if (ran.error) {

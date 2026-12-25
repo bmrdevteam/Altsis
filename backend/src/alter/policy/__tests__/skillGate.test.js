@@ -321,6 +321,7 @@ describe("skill gate", () => {
           "manage_reminder",
           // 놓친 갈래를 여는 도구(#872). 학생이 그 갈래를 말했을 때 받는 도구만 더한다(agent/turnTools.js).
           "open_work",
+          "run_code",
           "search_product_guide",
           "update_my_calendar_event",
         ].sort()

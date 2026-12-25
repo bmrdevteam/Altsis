@@ -115,3 +115,16 @@ describe("scopeAlterAttachments", () => {
     expect(scopeAlterAttachments("nope", "a1")).toEqual([]);
   });
 });
+
+describe("엑셀·한글 첨부", () => {
+  const upload = (originalName, buffer) => processAlterUpload({ buffer, mimeType: "application/octet-stream", originalName, fileKey: "k", fileSize: buffer.length });
+  test("옛 엑셀은 무엇으로 저장할지 알린다", async () => {
+    await expect(upload("표.xls", Buffer.from("x"))).rejects.toMatchObject({ code: "OLD_FORMAT", message: expect.stringContaining(".xlsx로 저장") });
+  });
+  test("깨진 한글 파일은 읽지 못했다고 알린다", async () => {
+    await expect(upload("안내.hwp", Buffer.from("x"))).rejects.toMatchObject({ status: 400 });
+  });
+  test("CP949 CSV를 읽는다", async () => {
+    await expect(upload("표.csv", Buffer.from([0xb0, 0xa1, 0xbf, 0xc2, 0x2c, 0x39]))).resolves.toMatchObject({ kind: "text", text: "가온,9" });
+  });
+});

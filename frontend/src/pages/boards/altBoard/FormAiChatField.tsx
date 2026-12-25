@@ -1,3 +1,4 @@
+import { ALTER_FILE_ACCEPT, isAcceptedAlterFile } from "utils/alterFiles";
 import {
   useCallback,
   useEffect,
@@ -67,27 +68,6 @@ const formAttachmentUrl = (formId: string, seasonId: string) =>
   `${process.env.REACT_APP_SERVER_URL}/api/alt-forms/${formId}/ai-chat/attachment?season=${encodeURIComponent(
     seasonId
   )}`;
-
-const isAcceptedAlterFile = (file: File) => {
-  const lower = file.name.toLowerCase();
-  const mime = String(file.type || "").toLowerCase();
-  if (
-    ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(mime) ||
-    /\.(png|jpe?g|webp)$/i.test(lower)
-  ) {
-    return true;
-  }
-  return (
-    /\.(txt|md|markdown|csv|pdf|docx)$/i.test(lower) ||
-    [
-      "text/plain",
-      "text/markdown",
-      "text/csv",
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ].includes(mime)
-  );
-};
 
 const guessAttachKind = (file: File): "image" | "text" => {
   const lower = file.name.toLowerCase();
@@ -733,7 +713,7 @@ const FormAiChatField = ({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".txt,.md,.csv,.pdf,.docx,text/plain,text/markdown,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    accept={ALTER_FILE_ACCEPT}
                     multiple
                     hidden
                     onChange={(event) => void handleAttachFiles(event.target.files)}

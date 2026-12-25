@@ -7,6 +7,7 @@ import { resolveModel, resolveProvider } from "./aiProvider.js";
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { dataBlock } from "../alter/core/untrusted.js";
+import { turnFilesData } from "./alterTurnFiles.js";
 import { logAIUsage } from "./aiUsage.js";
 import { academyForTier } from "./aiModelTier.js";
 import { mapProviderError } from "./aiDrafts/kernel/generation.js";
@@ -161,7 +162,9 @@ export const prepareAlterAgentCall = ({
       message: userQuestion,
       history: recent,
       pageNote: [schoolNoteFrom(school), pageNoteFromContext(context)].filter(Boolean).join("\n"),
-      pageData: pageDataFromContext(context),
+      // 첨부 파일은 서버가 다시 읽은 글을 싣는다(alterTurnFiles.js). 화면이 함께 보낸 글은 파일이 없을 때만.
+      pageData: turnFilesData(context.turnFiles) || pageDataFromContext(context),
+      files: context.turnFiles,
       guidelines: truncateText(guidelines || "", 4000),
       attachments: context.attachments,
       carriedAttachments: context.carriedAttachments,

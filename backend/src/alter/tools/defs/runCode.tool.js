@@ -3,7 +3,7 @@
  *
  * 왜: 모델은 표를 암산했다. 점수 합산·순위·평균, 예산, 조건이 겹치는 시간표, 글자 수처럼 셈으로 정해지는 일은 코드가 해야 맞는다.
  * 셈마다 도구를 하나씩 더하지 않고(count_screen_rows가 그런 도구였다) 셈하는 길 하나를 준다.
- * 저장하지 않고 학교 자료를 새로 읽지도 않는다. 코드가 볼 수 있는 것은 이번 사용자 말(MESSAGE)과 모델이 코드에 적은 값뿐이다.
+ * 저장하지 않고 학교 자료를 새로 읽지도 않는다. 코드가 볼 수 있는 것은 이번 사용자 말(MESSAGE)·첨부 파일(FILES)과 모델이 코드에 적은 값뿐이다.
  */
 import { shownAs } from "../../core/sayLine.js";
 import { z } from "zod";
@@ -23,7 +23,7 @@ export default defineTool({
   label: "계산",
   activity: "계산하는 중",
   description:
-    "자바스크립트 코드를 격리 실행해 print로 찍은 값을 돌려줍니다. 합계·평균·순위·분류 건수·날짜 차이·글자 수·조건에 맞는 배정 찾기에 씁니다. 전역 MESSAGE는 이번 사용자 말 원문입니다. 네트워크·파일·학교 자료에는 닿지 않습니다.",
+    "자바스크립트 코드를 격리 실행해 print로 찍은 값을 돌려줍니다. 합계·평균·순위·분류 건수·날짜 차이·글자 수·조건에 맞는 배정 찾기에 씁니다. 전역 MESSAGE는 이번 사용자 말 원문, FILES는 첨부 파일 목록([{name, text}], 엑셀은 CSV)입니다. 네트워크·파일·학교 자료에는 닿지 않습니다.",
   input: z.object({ code: z.string().min(1).max(CODE_MAX).describe("print(값)으로 결과를 찍는 코드") }).strict(),
   permission: { roles: ["teacher", "student"], access: "self" },
   readOnly: true,
@@ -33,7 +33,7 @@ export default defineTool({
   ],
   include: chatOnly,
   async handler(ctx = {}, { code } = {}) {
-    const { output = "", error = "", cut } = await runSandboxedCode({ code, message: String(ctx.userMessage ?? ctx.message ?? "") });
+    const { output = "", error = "", cut } = await runSandboxedCode({ code, message: String(ctx.userMessage ?? ctx.message ?? ""), files: ctx.files });
     if (error) {
       const why = WHY[error] || `코드 오류: ${error}. 고쳐서 다시 부르세요.`;
       return { summary: why, error: why, ...(output ? { output } : {}), display: shownAs("계산을 다시 하는 중", "read.codeRetry") };

@@ -348,7 +348,7 @@ Content-Type: multipart/form-data
 | `season` | query/body | O | 학기 ObjectId |
 | `file` | file | O | 첨부 파일 |
 
-지원: `txt` / `md` / `csv` / `pdf` / `docx` / `png` / `jpg` / `webp` (최대 10MB).
+지원: `xlsx` / `hwp` / `hwpx` / `docx` / `pptx` / `pdf` / `csv` / `txt` / `md` / `png` / `jpg` / `webp` (최대 10MB).
 
 ### 응답 (200)
 

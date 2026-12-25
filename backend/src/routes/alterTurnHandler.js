@@ -25,12 +25,8 @@ import {
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
-import {
-  carriedFormDraft,
-  carriedWebApp,
-  carriedImageAttachments,
-  carriedTextAttachments,
-} from "../services/alterCarriedAttachments.js";
+import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedWebApp } from "../services/alterCarriedAttachments.js";
+import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
 const SSE_SKILLS = new Set([
@@ -265,6 +261,7 @@ export const runAlter = async (req, res) => {
             ...context,
             attachments: storedAttachments,
             ...(carriedAttachments?.length ? { carriedAttachments } : {}),
+            turnFiles: await loadTurnFiles({ academyId: req.user.academyId, userId: req.user._id, conversationId, attachments: storedAttachments }),
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
             priorWebApp: priorWebApp || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
