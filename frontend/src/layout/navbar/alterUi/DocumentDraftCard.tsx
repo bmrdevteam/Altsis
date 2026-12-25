@@ -24,7 +24,7 @@ type Props = {
  * - 그 밖의 문서: 미리보기·PDF·마크다운 받기 카드.
  * 2026-12-18 시험 서버에서 스네이크 게임이 일반 문서 카드로 HTML 글자만 보여, 종류를 고르는 일을 여기 한 곳에 모았다.
  */
-const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
+const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
   const web = webDocFromDraft(draft);
   if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeName(draft.docType);
@@ -58,5 +58,15 @@ const DocumentDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
     </DraftPreviewShell>
   );
 };
+
+/** 한 턴에 문서를 여럿 만들었으면 만든 차례대로 카드를 하나씩 낸다. 화면에 채우기는 마지막 문서만 된다. */
+const DocumentDraftCard = (props: Props) => (
+  <>
+    {(props.draft.earlier || []).map((doc, i) => (
+      <OneDocumentCard key={`${i}-${doc.title}`} draft={doc} applied={false} canApply={false} onApply={props.onApply} />
+    ))}
+    <OneDocumentCard {...props} />
+  </>
+);
 
 export default DocumentDraftCard;
