@@ -20,7 +20,7 @@ import { checkBlock, createFinalChecks, joinOffer, mustReadNote } from "../alter
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
-import { dataBlock, withTurnData } from "../alter/core/untrusted.js";
+import { dataBlock, withTurnData } from "../alter/core/untrusted.js"; import { withEarlier } from "../alter/core/draftBundle.js";
 
 /** 못 한 도구 결과의 까닭 표시(측정 화면이 기록한다). 코드 꼴이면 그대로, 글이면 앞 60자. */
 const errorCode = (error) => (/^[A-Z_]{2,40}$/.test(String(error)) ? String(error) : String(error).slice(0, 60));
@@ -631,7 +631,7 @@ export const runAgentLoop = async ({
       if (data?.proposal && data.proposal.saved !== true) {
         scheduleProposal = data.proposal;
       }
-      if (data?.draft) draft = data.draft;
+      if (data?.draft) draft = withEarlier(draft, data.draft);
       if (data?.confirmation) {
         confirmation = data.confirmation;
         // 같은 묶음에서 먼저 나온 되묻기는 카드에 자리를 내준다(위 CARD_THEN_ASK_NOTE와 같은 까닭).

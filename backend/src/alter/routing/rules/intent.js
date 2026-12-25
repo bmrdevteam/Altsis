@@ -3,6 +3,7 @@
  * Submission and activity wording stay on the read tools.
  */
 
+import { ownWords } from "../../core/stepPlan.js";
 import { WORK_SKILLS, familiesOnPage, familyPatterns, saysWorkSkill } from "../../skills/work/index.js";
 
 // Altsis의 "양식"(form-draft)은 관리자가 설계하는 시간표·강의계획서·출력 양식이다.
@@ -236,9 +237,21 @@ export const matchDispatchIntent = (message) => {
   if (refersToPriorContent(text)) return null;
   if (asksToShowOnly(text)) return null;
   if (bundlesScheduleWork(text)) return null;
-  if (formIntent(text)) return "form-draft";
-  if (imageIntent(text)) return "generate_image";
-  return draftIntent(text);
+  // 무엇을 만들지는 사용자의 요청 줄에서만 고른다. 붙여 넣은 자료의 낱말은 요청이 아니다
+  // (2026-12-26: 세특 메모 속 「친구 질문에 그림 그려서 설명」이 이미지 생성 카드가 됐다). 거르는 규칙은 위에서 전체를 본다.
+  for (const asked of askLines(message)) {
+    if (formIntent(asked)) return "form-draft";
+    if (imageIntent(asked)) return "generate_image";
+    const draft = draftIntent(asked);
+    if (draft) return draft;
+  }
+  return null;
+};
+
+/** 요청이 적히는 자리: 첫 줄(붙여 넣은 부분을 뺀 말)과, 자료를 먼저 적고 끝에 시킨 마지막 줄. 목록 줄은 자료다. */
+const askLines = (message) => {
+  const last = String(message || "").trim().split("\n").pop().trim();
+  return [ownWords({ userMessage: String(message || "").trim() }), ...(/^([-*•·]|\d+[.)])\s/.test(last) ? [] : [last])].map((one) => requestPart(one)).filter(Boolean);
 };
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);

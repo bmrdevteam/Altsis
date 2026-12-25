@@ -30,6 +30,7 @@ const input = z
   .strict();
 
 const num = (value) => Number(value || 0).toLocaleString("ko-KR");
+const gradeName = (grade) => (/^\d+$/.test(grade) ? `${grade}학년` : grade);
 const alt = (value) => {
   const n = Number(value) || 0;
   return n >= 100 ? Math.round(n).toLocaleString("ko-KR") : String(Math.round(n * 10) / 10);
@@ -78,6 +79,8 @@ export const dashboardLines = (dashboard, { parts, period, scope, label = (featu
     lines.push(
       `활성 학기(${where}): 학생 ${num(summary.totalStudents)}명${d("totalStudents")}, 교사 ${num(summary.totalTeachers)}명${d("totalTeachers")}, 수업 ${num(summary.totalCourses)}개${d("totalCourses")}, 수강 신청 ${num(summary.totalEnrollments)}건${d("totalEnrollments")}.`
     );
+    const grades = (summary.studentsByGrade || []).map((row) => `${row.grade ? gradeName(row.grade) : "학년 미등록"} ${num(row.count)}명`);
+    if (grades.length) lines.push(`학년별 학생(${where}): ${grades.join(", ")}.`);
   }
   if (parts.includes("seasons") && seasonStats.length) {
     const rows = seasonStats.slice(0, 6).map((row) => `${row.year} ${row.term}${row.isActivated ? "(활성)" : ""} 학생 ${num(row.studentCount)}·교사 ${num(row.teacherCount)}`);
@@ -115,7 +118,7 @@ export default defineTool({
   label: "학교 대시보드",
   activity: "학교 대시보드 수치 읽는 중",
   description:
-    "학교 관리 「대시보드」 탭 수치를 읽습니다: 활성 학기 학생·교사·수업·수강 신청 수(지난 학기 대비), 학기별 등록, 접속, AI 사용량(Alt, 많이 쓴 사람·기능), 저장 공간(storage, 물을 때만). 학교 관리자만.",
+    "학교 관리 「대시보드」 탭 수치를 읽습니다: 활성 학기 학생(학년별)·교사·수업·수강 신청 수(지난 학기 대비), 학기별 등록, 접속, AI 사용량(Alt, 많이 쓴 사람·기능), 저장 공간(storage, 물을 때만). 학교 관리자만.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,

@@ -1,15 +1,15 @@
 {
   "type": "object",
   "properties": {
-    "code": {
+    "javascript": {
       "type": "string",
       "minLength": 1,
       "maxLength": 12000,
-      "description": "print(값)으로 결과를 찍는 코드"
+      "description": "console.log(값)으로 끝나는 코드"
     }
   },
   "required": [
-    "code"
+    "javascript"
   ],
   "additionalProperties": false
 }
