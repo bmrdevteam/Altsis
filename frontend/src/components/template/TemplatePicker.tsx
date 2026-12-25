@@ -35,6 +35,12 @@ type Props = {
   onClose: () => void;
   /** 목록 위에 놓을 것(#2787: 학원 양식 화면의 종류 고르기). kind가 바뀌면 목록을 다시 읽는다 */
   toolbar?: ReactNode;
+  /** 미리 보기 줄 대신 그릴 것(#2791: 꾸러미의 담긴 것·들어갈 것·건너뛸 것). 주면 previewRows를 쓰지 않는다 */
+  renderPreview?: (detail: TTemplateDetail) => ReactNode;
+  /** false면 「적용」을 누를 수 없다(#2791: 적용할 것이 없을 때) */
+  canApply?: boolean;
+  /** 값이 바뀌면 목록을 다시 읽는다(#2791: 꾸러미를 만든 뒤) */
+  reloadKey?: number;
 };
 
 type TBusy = "apply" | "remove" | null;
@@ -45,6 +51,9 @@ const TemplatePicker = ({
   onApply,
   onClose,
   toolbar,
+  renderPreview,
+  canApply = true,
+  reloadKey = 0,
 }: Props) => {
   const { t } = useTranslation("common");
   const { currentUser } = useAuth();
@@ -89,7 +98,7 @@ const TemplatePicker = ({
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   const shown = useMemo(() => {
     const word = keyword.trim().toLowerCase();
@@ -105,8 +114,8 @@ const TemplatePicker = ({
   );
   const detail = selectedId ? details[selectedId] : undefined;
   const rows = useMemo(
-    () => (detail ? previewRows(detail.payload) : []),
-    [detail, previewRows],
+    () => (detail && !renderPreview ? previewRows(detail.payload) : []),
+    [detail, previewRows, renderPreview],
   );
 
   const select = async (template: TTemplate) => {
@@ -265,7 +274,7 @@ const TemplatePicker = ({
                 <button
                   type="button"
                   className={style.primaryBtn}
-                  disabled={!!busy || !detail}
+                  disabled={!!busy || !detail || !canApply}
                   onClick={apply}
                 >
                   {busy === "apply"
@@ -278,6 +287,8 @@ const TemplatePicker = ({
             <div className={style.itemMeta}>{metaOf(selected)}</div>
             {!detail ? (
               <div className={style.empty}>{t("template.loading")}</div>
+            ) : renderPreview ? (
+              renderPreview(detail)
             ) : rows.length === 0 ? (
               <div className={style.empty}>{t("template.previewEmpty")}</div>
             ) : (

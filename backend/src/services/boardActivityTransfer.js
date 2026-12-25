@@ -20,6 +20,9 @@ const CONVERTER_REFUSALS = {
   INVALID_FILE: "formData",
   INVALID_ATTACHMENT_KEY: "attachments",
   UNSUPPORTED_KIND: "kind",
+  INVALID_RECORD_FORM: "formArchive",
+  INVALID_EVALUATION_ITEM: "formEvaluation",
+  INVALID_PACK: "pack",
 };
 export const refusalOfConverterError = (err) => {
   const field = err?.isConverterError ? CONVERTER_REFUSALS[err.code] : null;

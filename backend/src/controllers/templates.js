@@ -10,7 +10,7 @@ import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_IN_USE, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { bodyOf, fail } from "../messages/sentences.js";
 import { Form, School } from "../models/index.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
+import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
 import { canManageForm, canModifyForm } from "../services/altForms.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
@@ -19,12 +19,13 @@ import { receiveAdminForm } from "../services/adminFormTransfer.js";
 import { exportForTransfer, isAdminFormKind } from "../services/templateConverter/index.js";
 import { collectBoardActivityPeople } from "../services/templateConverter/boardActivityPeople.js";
 import { canRemoveTemplate, findTemplateForPreview, findVisibleTemplate, isTemplateKind, isTemplateScope, listTemplates, payloadForApply, removeTemplate, saveTemplate } from "../services/templates.js";
+import { applyPack, packPayloadFromSchool, previewPackApply } from "../services/templatePack.js";
 import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
 const send = (res, status, message) => res.status(status).send({ message });
 
-/** 관리자 양식(시간표·강의계획서·출력)은 양식 화면과 같이 학교 관리자만 다룬다. */
+/** 관리자 양식(시간표·강의계획서·출력)과 꾸러미는 양식 화면과 같이 학교 관리자만 다룬다. 꾸러미는 대상 학교의 관리자인지도 서비스가 본다. */
 const canUseKind = (user, kind) => kind === BOARD_ACTIVITY || hasAnySchoolManagerRole(user);
 
 /** 변환기·옮기기 서비스의 거절을 응답으로. 거절이 아니면 false. */
@@ -54,6 +55,23 @@ const loadSource = async (user, kind, sourceId) => {
 };
 
 /**
+ * 꾸러미 만들기(#2791): 지금 학교의 설정에서 고른 기록 양식·평가 항목·관리자 양식을 한 묶음으로 저장한다(그 학교의 학교 관리자).
+ * body: { kind: "pack", title, scope?, description?, school, season?, formArchive?: 이름[], formEvaluation?: 이름[], forms?: _id[] }
+ */
+const createPack = async (req, res, scope) => {
+  if (!canUseKind(req.user, PACK)) return send(res, 403, PERMISSION_DENIED);
+  const title = String(req.body.title || "").trim();
+  if (!title) return send(res, 400, FIELD_REQUIRED("title"));
+  if (title.length > 120) return send(res, 400, FIELD_INVALID("title"));
+  const { payload, error } = await packPayloadFromSchool(req.user, req.body, title);
+  if (error) return res.status(error.status).send(error.body);
+  const description = String(req.body.description ?? "").slice(0, 1000);
+  const { template, tooLarge } = await saveTemplate({ user: req.user, kind: PACK, title, description, scope, payload });
+  if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
+  return res.status(200).send({ template });
+};
+
+/**
  * @memberof APIs.TemplateAPI
  * @function CTemplate API
  * @description 양식을 템플릿으로 저장한다. 응답·사람 정보·첨부 파일 키·날짜는 변환기가 본문에서 뺀다.
@@ -62,7 +80,7 @@ const loadSource = async (user, kind, sourceId) => {
  * @param {"POST"} req.method
  * @param {"/templates"} req.url
  * @param {Object} req.body
- * @param {"boardActivity"|"timetable"|"syllabus"|"print"} req.body.kind
+ * @param {"boardActivity"|"timetable"|"syllabus"|"print"|"pack"} req.body.kind - pack이면 source 대신 createPack의 값을 받는다
  * @param {string} req.body.source - 원본의 _id(보드 활동이면 AltForm, 아니면 Form)
  * @param {string} [req.body.title] - 없으면 원본의 이름
  * @param {string} [req.body.description]
@@ -72,12 +90,12 @@ const loadSource = async (user, kind, sourceId) => {
 export const create = async (req, res) => {
   try {
     const { kind, source: sourceId, scope = "private" } = req.body || {};
-    for (const field of ["kind", "source"]) {
-      if (!req.body?.[field]) return send(res, 400, FIELD_REQUIRED(field));
-    }
+    if (!kind) return send(res, 400, FIELD_REQUIRED("kind"));
     if (!isTemplateKind(kind)) return send(res, 400, FIELD_INVALID("kind"));
-    if (!isId(sourceId)) return send(res, 400, FIELD_INVALID("source"));
     if (!isTemplateScope(scope)) return send(res, 400, FIELD_INVALID("scope"));
+    if (kind === PACK) return await createPack(req, res, scope);
+    if (!sourceId) return send(res, 400, FIELD_REQUIRED("source"));
+    if (!isId(sourceId)) return send(res, 400, FIELD_INVALID("source"));
 
     const { source, error } = await loadSource(req.user, kind, sourceId);
     if (error) return res.status(error.status).send(error.body);
@@ -115,7 +133,7 @@ export const find = async (req, res) => {
   try {
     const asked = req.query?.kind;
     if (asked !== undefined && !isTemplateKind(asked)) return send(res, 400, FIELD_INVALID("kind"));
-    const usable = (asked ? [asked] : [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES]).filter((kind) => canUseKind(req.user, kind));
+    const usable = (asked ? [asked] : [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]).filter((kind) => canUseKind(req.user, kind));
     const templates = usable.length > 0 ? await listTemplates(req.user, { kinds: usable }) : [];
     return res.status(200).send({ templates });
   } catch (err) {
@@ -153,6 +171,9 @@ export const findOne = async (req, res) => {
  *  - 보드 활동: body.board에 비공개 활동과 빈 기록 시트를 만든다(올리기와 같은 권한).
  *    결재자·회람 대상·결재 그룹 구성원은 지금도 학원에 있는 계정만 되살리고, 되살린 수와 못 살린 수를 res.people로 알린다.
  *  - 관리자 양식: 새 양식을 만든다(학교 관리자). 출력 양식은 body.school의 학교 아이디를 자료 연결 경로에 넣는다.
+ *  - 꾸러미(#2791): body.school(·body.season)에 기록 양식 → 평가 항목 → 시간표·강의계획서 → 출력 양식 순으로 넣는다(그 학교의 학교 관리자).
+ *    이미 같은 이름이 있으면 덮어쓰지 않고 건너뛴다. res.result.items가 항목마다의 상태를 알린다.
+ *    도중에 실패하면 500이고, 어디까지 들어갔는지가 res.result(complete: false, failed, items[].status)에 남는다.
  *
  * @param {"POST"} req.method
  * @param {"/templates/:_id/apply"} req.url
@@ -161,8 +182,10 @@ export const findOne = async (req, res) => {
  * @param {string} [req.body.title]
  * @param {string} [req.body.openAt] - 보드 활동의 열림(템플릿에는 날짜가 없다)
  * @param {string} [req.body.closeAt] - 보드 활동의 마감
- * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기
+ * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기. 꾸러미면 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
+ * @param {string[]} [req.body.parts] - 꾸러미일 때 적용할 갈래(formArchive · formEvaluation · timetable · syllabus · print). 없으면 전부
  * @param {Object} res.form
+ * @param {Object} [res.result] - 꾸러미일 때
  * @param {Object} [res.sheet] - 보드 활동일 때
  * @param {{ restored: number, missing: number }} [res.people] - 보드 활동일 때. missing이 있으면 그 자리는 다시 지정해야 한다
  */
@@ -200,6 +223,11 @@ export const apply = async (req, res) => {
       return res.status(200).send({ form, sheet, people: { restored, missing } });
     }
 
+    if (template.kind === PACK) {
+      const applied = await applyPack(req.user, template, body);
+      return res.status(applied.status).send(applied.body);
+    }
+
     if (!isAdminFormKind(template.kind)) return send(res, 400, FIELD_INVALID("kind"));
     let schoolId;
     if (body.school) {
@@ -219,6 +247,34 @@ export const apply = async (req, res) => {
     return res.status(200).send({ form });
   } catch (err) {
     if (err?.isConverterError && err.code === "SCHOOL_REQUIRED") return send(res, 400, FIELD_REQUIRED("school"));
+    if (sendRefusal(res, err)) return undefined;
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.TemplateAPI
+ * @function CTemplateApplyPreview API
+ * @description 꾸러미를 적용하면 들어갈 것과 건너뛸 것을 미리 알려 준다(#2791). 아무것도 쓰지 않는다.
+ *
+ * @param {"POST"} req.method
+ * @param {"/templates/:_id/apply/preview"} req.url
+ * @param {string} req.body.school - 대상 학교의 _id
+ * @param {string} [req.body.season] - 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
+ * @param {string[]} [req.body.parts] - 적용할 갈래. 없으면 전부
+ * @param {Object} res.plan - { school, season, items: { part, name, action: "add"|"skip", reason? }[] }
+ */
+export const previewApply = async (req, res) => {
+  try {
+    const template = isId(req.params._id) ? await findTemplateForPreview(req.user, req.params._id) : null;
+    if (!template) return send(res, 404, __NOT_FOUND("template"));
+    if (!canUseKind(req.user, template.kind)) return send(res, 403, PERMISSION_DENIED);
+    if (template.kind !== PACK) return send(res, 400, FIELD_INVALID("kind"));
+    if (!(template.version <= TEMPLATE_FORMAT_VERSION)) return send(res, 400, FIELD_INVALID("version"));
+    const previewed = await previewPackApply(req.user, template, req.body || {});
+    return res.status(previewed.status).send(previewed.body);
+  } catch (err) {
     if (sendRefusal(res, err)) return undefined;
     logger.error(err.message);
     return fail(res, 500, "serverError");
