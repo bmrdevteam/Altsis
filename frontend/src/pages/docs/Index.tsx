@@ -12,18 +12,21 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import style from "style/pages/docs/docs.module.scss";
 import { readIssueSettings } from "types/docIssues";
-import { TRegistration } from "types/registrations";
-import { gradeLabel } from "utils/gradeLabel";
 import { isSchoolManager } from "utils/schoolManager";
 import ApprovalList from "./ApprovalList";
 import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocFormSelector from "./DocFormSelector";
 import { docTabsFor, TDocTab } from "./docTabs";
-import { Seg } from "./docUi";
+import DocsSettingsMenu from "./DocsSettingsMenu";
 import docStyle from "./docIssue.module.scss";
 import IssueList from "./IssueList";
+import { addRecentUid, clearRecentUids, readRecentUids, recentOptions } from "./recentStudents";
 import RequestSheet from "./RequestSheet";
 import StudentPicker from "./StudentPicker";
+import { StudentOption, toStudentOption } from "./studentSearchOptions";
+
+/** 탭 줄에 바로 고르게 두는 최근 학생 수 */
+const RECENT_CHIPS = 3;
 
 const getStorageKey = (schoolId: string) => `docsSelectedForms_${schoolId}`;
 
@@ -59,16 +62,14 @@ function Docs() {
   const [printForms, setPrintForms] = useState<any[]>([]);
   const [liveData, setLiveData] = useState<any>();
   const [liveLoading, setLiveLoading] = useState(false);
-  /* not users but registrations */
-  const [users, setUsers] = useState<TRegistration[]>([]);
+  const [students, setStudents] = useState<StudentOption[]>([]);
+  const [recentUids, setRecentUids] = useState<string[]>(() => readRecentUids(currentSchool.schoolId));
   const [selectorPopupActive, setSelectorPopupActive] = useState<boolean>(false);
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
-  const [selectedStudentLabel, setSelectedStudentLabel] = useState<string>("");
   const [rid, setRid] = useState<string>(isStudent ? currentRegistration?._id || "" : "");
   const [tab, setTab] = useState<TDocTab>(() => {
     const wanted = (location.state as { docTab?: TDocTab } | null)?.docTab;
-    if (wanted) return wanted;
-    return staff ? "live" : "issued";
+    return wanted || "live";
   });
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -77,13 +78,23 @@ function Docs() {
   const filled = useRef<Record<string, string>>({});
 
   const settings = useMemo(() => readIssueSettings(formData?.issue), [formData]);
-  const tabs = docTabsFor(staff, settings);
+  // 알림으로 결재에 바로 들어온 때에는 결재 수를 다 읽기 전에도 그 탭을 둔다.
+  const tabs = docTabsFor(staff, settings, approvalCount > 0 || tab === "appr");
   const shownTab: TDocTab = tabs.includes(tab) ? tab : tabs[0];
+
+  const selectedStudent = students.find((s) => s.rid === rid);
+  const selectedStudentLabel = selectedStudent?.summary || "";
+  const recent = useMemo(() => recentOptions(students, recentUids), [students, recentUids]);
+
+  const pickStudent = (option: StudentOption) => {
+    setRid(option.rid);
+    setRecentUids((uids) => addRecentUid(currentSchool.schoolId, uids, option.uid));
+  };
 
   useRegisterAlterDocsReview({
     // 학생을 고르기 전에도 등록한다(학생이 없으면 훅이 '아직 고르지 않음'을 알린다).
     enabled: staff && !!formData && shownTab === "live",
-    studentCount: users.length,
+    studentCount: students.length,
     label: formData?.title || "문서 점검",
     formTitle: formData?.title,
     studentLabel: selectedStudentLabel,
@@ -96,13 +107,18 @@ function Docs() {
     const registrations: any[] = isStudent
       ? []
       : (currentSeason?.registrations || []).filter((reg: any) => reg.role === "student");
-    setUsers(_.sortBy(registrations, ["grade", "userName"]) as TRegistration[]);
-    if (isParent && registrations.length === 1) setRid(registrations[0]._id);
+    const nextStudents = _.sortBy(registrations, ["grade", "userName"]).map((reg) =>
+      toStudentOption(reg)
+    );
+    setStudents(nextStudents);
+    // 학부모는 첫 자녀의 문서로 연다. 자녀가 여럿이면 위의 단추로 바꾼다.
+    if (isParent && nextStudents.length > 0) setRid(nextStudents[0].rid);
 
     FormAPI.RForms({ query: { type: "print", archived: false } })
       .then(async ({ forms }) => {
         setPrintForms(forms);
-        const storedIds = getSelectedFormIds(currentSchool.schoolId);
+        // 문서 관리(목록 추리기)는 교직원 화면에만 있다. 학생·학부모는 열린 양식을 모두 본다.
+        const storedIds = staff ? getSelectedFormIds(currentSchool.schoolId) : [];
         const validIds = storedIds.filter((id: string) => forms.some((f: any) => f._id === id));
         setSelectedFormIds(validIds);
         if (validIds.length !== storedIds.length) {
@@ -174,13 +190,14 @@ function Docs() {
   const tabNames: Record<TDocTab, string> = {
     issued: i18n.t("pages:docs.tab.issued"),
     live: i18n.t("pages:docs.tab.live"),
-    appr: approvalCount ? i18n.t("pages:docs.tab.apprN", { n: approvalCount }) : i18n.t("pages:docs.tab.appr"),
+    appr: i18n.t("pages:docs.tab.appr"),
   };
   const onPaper = shownTab !== "appr";
   const canRequest = settings.request && !!rid && onPaper && !isParent;
   const canIssue = staff && settings.direct && !!rid && shownTab === "live";
   // 학교 관리자는 이 화면에서 발급 설정을 켜고 끄고 고친다(켠 뒤에도 단추가 남아야 다시 바꿀 수 있다, #2370).
   const canSetUp = manager && !!formData?._id && onPaper;
+  const canPrint = staff || settings.print;
 
   const body = () => {
     if (loading) return <Loading height={"calc(100vh - 55px)"} />;
@@ -188,7 +205,14 @@ function Docs() {
       return <ApprovalList school={currentSchool.school} paperClassName={style.paper} onCount={setApprovalCount} />;
     }
     if (printForms.length === 0) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
-    if (!rid) return <div className={docStyle.empty}>{i18n.t("pages:docs.pickStudent")}</div>;
+    // 학생을 고르기 전에는 고른 양식을 빈 채로 보인다.
+    if (!rid) {
+      return (
+        <div className={style.paper}>
+          <EditorParser auth="view" data={formData} type="archive" />
+        </div>
+      );
+    }
     if (shownTab === "issued") {
       return formData?._id ? (
         <IssueList
@@ -226,116 +250,106 @@ function Docs() {
   return (
     <>
       <div className={style.page}>
-        {/* 위: 고르기(학생·양식·보기)와 실행 단추. 문서를 내려 읽어도 제자리에 있다. */}
+        {/* 위: 무엇을 볼지(학생·양식)와 그 문서에 하는 일. 문서를 내려 읽어도 제자리에 있다. */}
         <div className={style.top}>
-          <div className={style.head}>
-            {!onPaper && <b className={style.headTitle}>{i18n.t("pages:docs.toApprove", { n: approvalCount })}</b>}
-            {(staff || isParent) && onPaper && (
-              <div className={style.pick}>
-                <span className={style.label}>{i18n.t("pages:docs.student")}</span>
-                <StudentPicker
-                  students={users}
-                  schoolId={currentSchool.schoolId}
-                  onSelect={({ rid: nextRid, uid }) => {
-                    const student = users.find(
-                      (u) => u._id === nextRid || u.user === uid,
-                    );
-                    setSelectedStudentLabel(
-                      [
-                        student?.userName,
-                        gradeLabel(student?.grade),
-                        student?.userId,
-                      ]
-                        .filter(Boolean)
-                        .join(" · "),
-                    );
-                    setRid(nextRid);
-                  }}
-                />
-              </div>
-            )}
-            {onPaper && (
-              <div className={style.pick}>
-                <span className={style.label}>{i18n.t("pages:docs.form")}</span>
-                <div className={style.formPick}>
-                  <Select
-                    style={{ borderRadius: "4px" }}
-                    selectedValue={formData?._id}
-                    options={displayForms.map((val: any) => ({
-                      text: val.title,
-                      value: val._id,
-                    }))}
-                    onChange={(val: string) => loadForm(val)}
+          {!onPaper && <b className={style.headTitle}>{i18n.t("pages:docs.toApprove", { n: approvalCount })}</b>}
+          {onPaper && (
+            <>
+              {staff && (
+                <div className={style.studentPick}>
+                  <StudentPicker
+                    options={students}
+                    recent={recent}
+                    selected={selectedStudent}
+                    onSelect={pickStudent}
+                    onClear={() => setRid("")}
+                    onClearRecent={() => setRecentUids(clearRecentUids(currentSchool.schoolId))}
                   />
                 </div>
-              </div>
-            )}
-            {tabs.length > 1 && (
-              <div className={style.viewTabs}>
-                <Seg
-                  label={i18n.t("pages:docs.view")}
-                  value={shownTab}
-                  options={tabs.map(
-                    (t) => [t, tabNames[t]] as [TDocTab, string],
-                  )}
-                  onChange={setTab}
+              )}
+              {isParent && students.length > 1 && (
+                <div className={style.children} role="group" aria-label={i18n.t("pages:docs.child")}>
+                  {students.map((child) => (
+                    <button
+                      key={child.rid}
+                      type="button"
+                      className={style.actBtn}
+                      aria-pressed={child.rid === rid}
+                      onClick={() => setRid(child.rid)}
+                    >
+                      {child.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={style.formPick} role="group" aria-label={i18n.t("pages:docs.form")}>
+                <Select
+                  style={{ borderRadius: "8px" }}
+                  selectedValue={formData?._id}
+                  options={displayForms.map((val: any) => ({ text: val.title, value: val._id }))}
+                  onChange={(val: string) => loadForm(val)}
                 />
               </div>
-            )}
-          </div>
-          {onPaper && (
-            <div className={style.actions}>
-              <button
-                type="button"
-                className={style.actBtn}
-                disabled={!rid}
-                onClick={() => window.print()}
-              >
-                <Svg type={"print"} />
-                <span>{i18n.t("pages:docs.print")}</span>
-              </button>
-              <button
-                type="button"
-                className={style.actBtn}
-                onClick={() => setSelectorPopupActive(true)}
-              >
-                <Svg type={"settings"} />
-                <span>{i18n.t("pages:docs.manage")}</span>
-              </button>
-              {canSetUp && (
-                <button
-                  type="button"
-                  className={style.actBtn}
-                  onClick={() => setIssueSetupOpen(true)}
-                >
-                  {i18n.t("pages:docs.issueSettings")}
-                </button>
-              )}
-              <span className={style.barSpace} />
-              {canRequest && (
-                <button
-                  type="button"
-                  className={`${style.actBtn} ${canIssue ? "" : style.actPrimary}`}
-                  onClick={() => setRequestOpen(true)}
-                >
-                  {i18n.t("pages:docs.request")}
-                </button>
-              )}
-              {canIssue && (
-                <button
-                  type="button"
-                  className={`${style.actBtn} ${style.actPrimary}`}
-                  onClick={issueNow}
-                >
-                  {i18n.t("pages:docs.issue")}
-                </button>
-              )}
-            </div>
+              <div className={style.actions}>
+                {canPrint && (
+                  <button type="button" className={style.actBtn} disabled={!rid} onClick={() => window.print()}>
+                    <Svg type={"print"} />
+                    <span>{i18n.t("pages:docs.print")}</span>
+                  </button>
+                )}
+                {canRequest && (
+                  <button
+                    type="button"
+                    className={`${style.actBtn} ${canIssue ? "" : style.actPrimary}`}
+                    onClick={() => setRequestOpen(true)}
+                  >
+                    {i18n.t("pages:docs.request")}
+                  </button>
+                )}
+                {canIssue && (
+                  <button type="button" className={`${style.actBtn} ${style.actPrimary}`} onClick={issueNow}>
+                    {i18n.t("pages:docs.issue")}
+                  </button>
+                )}
+                {staff && (
+                  <DocsSettingsMenu
+                    items={[
+                      { key: "manage", label: i18n.t("pages:docs.manage"), onClick: () => setSelectorPopupActive(true) },
+                      ...(canSetUp
+                        ? [{ key: "issue", label: i18n.t("pages:docs.issueSettings"), onClick: () => setIssueSetupOpen(true) }]
+                        : []),
+                    ]}
+                  />
+                )}
+              </div>
+            </>
           )}
         </div>
 
-        <div className={`${style.section} ${split ? style.sectionSplit : ""}`}>
-          {body()}
+        <div className={style.sheet}>
+          {tabs.length > 1 && (
+            <div className={style.tabRow}>
+              <div className={style.tabs} role="group" aria-label={i18n.t("pages:docs.view")}>
+                {tabs.map((t) => (
+                  <button key={t} type="button" aria-pressed={t === shownTab} onClick={() => setTab(t)}>
+                    {tabNames[t]}
+                    {t === "appr" && approvalCount > 0 && <span className={style.tabCount}>{approvalCount}</span>}
+                  </button>
+                ))}
+              </div>
+              {staff && !rid && onPaper && recent.length > 0 && (
+                <div className={style.recent} role="group" aria-label={i18n.t("pages:docs.recent")}>
+                  <span>{i18n.t("pages:docs.recent")}</span>
+                  {recent.slice(0, RECENT_CHIPS).map((student) => (
+                    <button key={student.rid} type="button" onClick={() => pickStudent(student)}>
+                      {student.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <div className={`${style.section} ${split ? style.sectionSplit : ""}`}>{body()}</div>
         </div>
       </div>
 

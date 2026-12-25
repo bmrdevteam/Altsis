@@ -51,7 +51,7 @@ describe("studentSearchOptions", () => {
   it("builds searchable option text from registration fields", () => {
     expect(options[0].label).toBe("김민수");
     expect(options[0].summary).toBe("김민수 · 1201 · 10학년");
-    expect(options[0].description).toBe("1201 · 10학년 · 송건우 · A");
+    expect(options[0].description).toBe("10학년 · 송건우 · A · 1201");
     expect(options[0].searchText).toContain("송건우");
   });
 

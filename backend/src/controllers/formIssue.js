@@ -10,12 +10,12 @@ import { fail, bodyOf } from "../messages/sentences.js";
 /**
  * @memberof APIs.FormAPI
  * @function UFormIssue API
- * @description 출력 양식의 발급 설정 저장(보기 방식·신청·바로 발급·결재선).
+ * @description 출력 양식의 발급 설정 저장(보기 방식·신청·바로 발급·인쇄·결재선).
  * 지정 결재자·회람자는 아이디로 실제 사용자를 다시 찾아 서버 값으로 저장한다.
  *
  * @param {"PUT"} req.method
  * @param {"/forms/:_id/issue"} req.url
- * @param {Object} req.body - { view, request, direct, approvalLine: { steps, circulation } }
+ * @param {Object} req.body - { view, request, direct, print, approvalLine: { steps, circulation } }
  */
 export const updateIssue = async (req, res) => {
   try {

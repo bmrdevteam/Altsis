@@ -61,7 +61,7 @@ const formPermissionSchema = mongoose.Schema(
  * @prop {Object} data - 에디터에 의해 설정됨
  * @prop {boolean} archived=false - 보관 처리 설정
  * @prop {TFormPermission} permissionView - 문서 열람 권한
- * @prop {Object} issue - 발급 설정 { view: "live"|"issued"|"both", request, direct, approvalLine }.
+ * @prop {Object} issue - 발급 설정 { view: "live"|"issued"|"both", request, direct, print, approvalLine }.
  *   모양 검사는 services/printForms.js sanitizeIssueSettings 한 곳이 한다. 없으면 실시간 보기만.
  *
  */

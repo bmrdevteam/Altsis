@@ -15,8 +15,17 @@
         display: block !important;
     }
 
-    .top {
+    .top,
+    .tabRow {
         display: none !important;
+    }
+
+    // 인쇄할 때는 문서를 감싼 틀이 종이를 자르거나 여백을 더하지 않게 한다.
+    .sheet {
+        display: block !important;
+        margin: 0 !important;
+        border: 0 !important;
+        overflow: visible !important;
     }
 
     @page {
@@ -28,7 +37,7 @@
     display: none;
 }
 
-/* 화면 = 위에 고정된 고르기·실행 줄(.top) + 내려 읽는 곳(.section) */
+/* 화면 = 위에 고정된 고르기·실행 줄(.top) + 틀(.sheet: 보기 탭 + 내려 읽는 곳 .section) */
 .page {
     height: calc(100vh - 56px);
     display: flex;
@@ -164,9 +173,8 @@
  * 화면에서만 도구 줄을 카드로, 문서를 종이처럼 가운데 흰 카드로 띄운다.
  * 인쇄 모양은 바꾸지 않는다. */
 @media screen {
-  :global(:root[data-style="modern"]) .top > .head,
-  :global(:root[data-style="modern"]) .top > .actions {
-    background: var(--card-bg);
+  :global(:root[data-style="modern"]) .sheet {
+    background: var(--component-color);
   }
 
   :global(:root[data-style="modern"]) .section {
@@ -188,104 +196,76 @@
   }
 }
 
-/* ─── 종이 폭 ───
- * 문서(종이)는 화면보다 넓으면 그 안에서만 옆으로 움직여 화면 전체가 넓어지지 않게 한다. */
-/* ─── 위: 고르기(학생·양식·보기)와 실행 단추 ───
- * 전에는 실행 단추(인쇄·설정·신청·발급)가 화면 맨 아래 줄에 있어 눈에 띄지 않았다.
- * 고르기 바로 아래로 올리고, 문서를 내려 읽어도 제자리에 있게 스크롤 밖에 둔다. */
+/* ─── 위: 고르기(학생·양식)와 실행 단추 ───
+ * 전에는 학생·양식·보기·실행이 두 줄 상자에 섞여 있어 무엇이 무엇을 바꾸는지 알기 어려웠다.
+ * 위 한 줄은 「무엇을 볼지」와 「그 문서에 하는 일」만, 보기(실시간·발급본·결재)는 문서 틀의 탭으로 나눈다. */
 .top {
     flex: none;
-    margin: 24px 24px 0;
-    border: var(--border-default);
-    border-radius: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 20px 24px 12px;
     color: var(--accent-1);
-    overflow: hidden;
 
     @media (max-width: 768px) {
-        margin: 12px 12px 0;
-    }
-}
-
-.head {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px 16px;
-    background: var(--background-color);
-
-    @media (min-width: 769px) {
-        flex-direction: row;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px 20px;
+        margin: 12px 12px 8px;
     }
 }
 
 .headTitle {
-    flex: 1 1 0;
     font-size: 15px;
 }
 
-.pick {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.studentPick {
+    flex: 1 1 280px;
+    max-width: 420px;
     min-width: 0;
 
-    @media (min-width: 769px) {
-        flex: 1 1 280px;
-    }
-
-    .label {
-        flex: none;
-        min-width: 32px; // 긴 이름(영어)은 글에 맞춰 넓어진다(#2725)
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--accent-3);
-        white-space: nowrap;
-    }
-
-    & > :not(.label) {
-        flex: 1 1 0;
-        min-width: 0;
+    @media (max-width: 768px) {
+        flex-basis: 100%;
+        max-width: none;
     }
 }
 
-// .top을 붙여 나눔 단추의 기본 모양(docIssue.module.scss의 .seg)보다 앞서게 한다.
-.top .viewTabs {
-    & > div {
-        display: flex;
-        width: 100%;
-        padding: 4px;
-        gap: 4px;
-        border: 0;
-        border-radius: 10px;
-        background: var(--component-hover-color);
-        box-sizing: border-box;
+.children {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    @media (max-width: 768px) {
+        flex-basis: 100%;
     }
 
-    button {
-        flex: 1 1 0;
-        min-height: 40px;
-        border-radius: 7px;
-        background: transparent;
-        color: var(--accent-2);
-    }
-
-    button[aria-pressed="true"] {
-        background: var(--background-color);
-        color: var(--primary-text-color);
+    button[aria-pressed="true"],
+    button[aria-pressed="true"]:hover {
+        color: var(--accent-6);
+        background: var(--accent-1);
+        border-color: var(--accent-1);
         font-weight: 600;
     }
+}
 
-    @media (min-width: 769px) {
-        flex: none;
+// .top을 붙여 고르기 칸의 기본 높이(select.module.scss)보다 앞서게 한다. 한 줄의 칸·단추는 높이가 같다.
+.top .formPick {
+    flex: 0 1 280px;
+    min-width: 0;
 
-        button {
-            flex: none;
-            min-width: 76px;
+    & > div > div {
+        box-sizing: border-box;
+        min-height: 40px;
+        max-height: 40px;
+        background: var(--background-color);
+
+        @media (max-width: 768px) {
+            min-height: 44px;
+            max-height: 44px;
         }
+    }
+
+    @media (max-width: 768px) {
+        flex: 1 1 140px;
     }
 }
 
@@ -294,22 +274,17 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 16px;
-    border-top: var(--border-default);
-    background: var(--component-color);
-
-    .barSpace {
-        flex: 1 1 0;
-    }
+    margin-left: auto;
 }
 
 /* 실행 단추. 글 에디터의 문서 줄 단추와 같은 모양이다. */
 .actBtn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    height: 36px;
-    padding: 0 12px;
+    height: 40px;
+    padding: 0 14px;
     font: inherit;
     font-size: 13px;
     color: var(--accent-1);
@@ -353,10 +328,18 @@
     }
 }
 
+.actIcon {
+    width: 40px;
+    padding: 0;
+
+    @media (max-width: 768px) {
+        width: 44px;
+    }
+}
+
 .actPrimary,
 .actPrimary:hover:not(:disabled) {
     min-width: 72px;
-    justify-content: center;
     padding: 0 20px;
     color: var(--accent-6);
     background: var(--accent-1);
@@ -364,16 +347,150 @@
     font-weight: 600;
 }
 
-.formPick {
-    flex: 1 1 220px;
-    min-width: 0;
-    max-width: 100%;
+/* 톱니를 누르면 뜨는 메뉴 */
+.menu {
+    box-sizing: border-box;
+    padding: 4px;
+    background: var(--background-color);
+    border: var(--border-default);
+    border-radius: 10px;
+    box-shadow: var(--component-box-shadow), 0 16px 48px rgba(0, 0, 0, 0.15);
 
-    @media (max-width: 768px) {
-        flex-basis: 100%;
+    button {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        font: inherit;
+        font-size: 14px;
+        text-align: left;
+        color: var(--accent-1);
+        background: none;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--background-hover-color);
+        }
     }
 }
 
+/* ─── 문서 틀: 보기 탭 + 문서 ─── */
+.sheet {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 0 24px 24px;
+    border: var(--border-default);
+    border-radius: 12px;
+    overflow: hidden;
+
+    @media (max-width: 768px) {
+        margin: 0 12px 12px;
+    }
+}
+
+.tabRow {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding: 0 12px;
+    background: var(--background-color);
+    border-bottom: var(--border-default);
+}
+
+.tabs {
+    display: flex;
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 46px;
+        padding: 3px 14px 0;
+        font: inherit;
+        font-size: 14px;
+        color: var(--accent-2);
+        background: none;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &:hover {
+            color: var(--accent-1);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: -3px;
+        }
+    }
+
+    button[aria-pressed="true"] {
+        color: var(--primary-text-color);
+        border-bottom-color: currentColor;
+        font-weight: 600;
+    }
+}
+
+.tabCount {
+    min-width: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    color: var(--primary-text-color);
+    background: var(--primary-background-color);
+}
+
+.recent {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px 0;
+    font-size: 12px;
+    color: var(--accent-3);
+
+    button {
+        height: 36px;
+        padding: 0 14px;
+        font: inherit;
+        font-size: 13px;
+        color: var(--accent-1);
+        background: var(--background-color);
+        border: 1px solid var(--border-default-color);
+        border-radius: 18px;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--background-hover-color);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 1px;
+        }
+
+        @media (max-width: 768px) {
+            height: 44px;
+            border-radius: 22px;
+        }
+    }
+}
+
+/* ─── 종이 폭 ───
+ * 문서(종이)는 화면보다 넓으면 그 안에서만 옆으로 움직여 화면 전체가 넓어지지 않게 한다. */
 @media screen {
     .section > * {
         min-width: 0;

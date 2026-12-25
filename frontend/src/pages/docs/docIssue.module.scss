@@ -357,6 +357,12 @@
   gap: 10px 14px;
   align-items: center;
 
+  // 나눔 단추·역할 단추는 글 폭만큼만, 아래 여백 없이
+  > [role="group"] {
+    justify-self: start;
+    margin-bottom: 0;
+  }
+
   > label,
   > span {
     font-weight: 600;

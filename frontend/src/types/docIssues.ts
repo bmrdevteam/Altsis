@@ -13,6 +13,8 @@ export type TIssueSettings = {
   view: TIssueView;
   request: boolean;
   direct: boolean;
+  /** 학생·학부모 화면의 인쇄 단추 */
+  print: boolean;
   approvalLine: {
     steps: TApprovalLineStepDef[];
     circulation: { mode: TApprovalCirculationMode; users: TApprovalApprover[] };
@@ -68,6 +70,7 @@ export const DEFAULT_ISSUE_SETTINGS: TIssueSettings = {
   view: "live",
   request: false,
   direct: false,
+  print: true,
   approvalLine: { steps: [], circulation: { mode: "off", users: [] } },
 };
 
@@ -76,6 +79,7 @@ export const readIssueSettings = (raw: any): TIssueSettings => ({
   view: raw?.view === "issued" || raw?.view === "both" ? raw.view : "live",
   request: raw?.request === true,
   direct: raw?.direct === true,
+  print: raw?.print !== false,
   approvalLine: {
     steps: Array.isArray(raw?.approvalLine?.steps) ? raw.approvalLine.steps : [],
     circulation: {

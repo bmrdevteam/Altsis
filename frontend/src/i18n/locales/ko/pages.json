@@ -115,16 +115,17 @@
     "tab": {
       "issued": "발급본",
       "live": "실시간",
-      "appr": "결재",
-      "apprN": "결재 {{n}}"
+      "appr": "결재"
     },
     "noDocs": "조회 가능한 문서가 없습니다.",
-    "pickStudent": "학생을 고르세요.",
     "toApprove": "결재할 신청 {{n}}",
     "student": "학생",
     "form": "양식",
     "view": "보기",
     "print": "인쇄",
+    "settings": "설정",
+    "recent": "최근",
+    "child": "자녀",
     "issueSettings": "발급 설정",
     "request": "신청",
     "issue": "발급",
@@ -147,12 +148,9 @@
     "picker": {
       "search": "학생 검색",
       "hint": "이름, 학년, 담임으로 검색",
-      "placeholder": "이름, 학년, 담임으로 검색...",
       "recent": "최근 검색",
       "clear": "지우기",
-      "noResults": "검색 결과가 없습니다",
-      "move": "이동",
-      "close": "닫기"
+      "noResults": "검색 결과가 없습니다"
     },
     "tag": {
       "pending": "결재 중",
