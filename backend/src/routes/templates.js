@@ -3,6 +3,7 @@ const router = express.Router();
 import { isLoggedIn } from "../middleware/auth.js";
 import * as templates from "../controllers/templates.js";
 import * as sharing from "../controllers/templateSharing.js";
+import * as files from "../controllers/templateFiles.js";
 
 //=================================
 //        Template (#2778)
@@ -11,7 +12,11 @@ import * as sharing from "../controllers/templateSharing.js";
 
 router.post("/", isLoggedIn, templates.create);
 router.get("/", isLoggedIn, templates.find);
+// 파일로 올리기와 기본 템플릿 넣기(#2804). 누가 어느 범위로 올리는지는 컨트롤러가 본다(「전체」와 기본 템플릿은 소유자만).
+router.post("/file", isLoggedIn, files.upload);
+router.post("/defaults", isLoggedIn, files.addDefaults);
 router.get("/:_id", isLoggedIn, templates.findOne);
+router.get("/:_id/file", isLoggedIn, files.download);
 router.post("/:_id/apply/preview", isLoggedIn, templates.previewApply);
 router.post("/:_id/apply", isLoggedIn, templates.apply);
 // 「전체」로 올리기·내리기(#2798·#2801)는 소유자만 한다(컨트롤러가 본다).

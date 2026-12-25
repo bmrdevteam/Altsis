@@ -1,0 +1,64 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "주간 성찰 일지",
+  "description": "교육 · 한 주를 돌아보며 매주 한 번 작성합니다.",
+  "payload": {
+    "title": "주간 성찰 일지",
+    "description": "한 주를 돌아보며 매주 한 번 작성합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "주차",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1주차",
+          "2주차",
+          "3주차",
+          "4주차",
+          "5주차",
+          "6주차",
+          "7주차",
+          "8주차"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "이번 주에 배운 것",
+        "type": "textarea",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "어려웠던 점과 다음 주 계획",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "피드백",
+        "type": "textarea",
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "required": false,
+        "order": 3
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "requiredResponseCount": 8,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

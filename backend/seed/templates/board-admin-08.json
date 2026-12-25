@@ -1,0 +1,76 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "방과후 활동 신청",
+  "description": "행정 · 방과후에 참여할 날짜와 활동을 신청합니다.",
+  "payload": {
+    "title": "방과후 활동 신청",
+    "description": "방과후에 참여할 날짜와 활동을 신청합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "안내",
+        "type": "content",
+        "required": false,
+        "content": "### 방과후 활동 안내\n\n- 운영 시간: \n- 장소와 정원: \n- 신청 마감: 당일 \n\n### 지킬 일\n\n1. 시작 전에 출석을 확인합니다.\n2. 신청한 장소에서 활동합니다.\n3. 끝나는 시각에 함께 정리합니다.",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "학년",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1학년",
+          "2학년",
+          "3학년"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "order": 2,
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 30
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "활동",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "독서·자율 학습(도서관)",
+          "모둠 학습(학습실)",
+          "체력 단련(체육관)"
+        ],
+        "order": 3
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "shareResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
