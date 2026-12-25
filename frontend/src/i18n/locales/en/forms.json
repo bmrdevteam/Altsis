@@ -1093,7 +1093,8 @@
     "scoreCompactOne": "{{score}}/{{max}} pt",
     "scoreCompactMany": "{{score}}/{{max}} pts",
     "outOfOne": "/ {{max}} pt",
-    "outOfMany": "/ {{max}} pts"
+    "outOfMany": "/ {{max}} pts",
+    "scoreRange": "Enter a score from 0 to {{max}}."
   },
   "combo": {
     "fillAll": "Enter values for every field.",

@@ -107,6 +107,7 @@ import {
 } from "./weekdaySchedule";
 import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
+import { firstOutOfRangeField, maxScoreOf, scoreInputId } from "./gradeScore";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
 import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
@@ -1147,6 +1148,7 @@ const AltSheetView = ({
     setGradeDraft,
     setRows,
     persistGrade: async (rowId, draft) => {
+      if (selectedForm && firstOutOfRangeField(selectedForm, draft)) throw new Error("SCORE_OUT_OF_RANGE"); // 고칠 점수가 남은 응답은 건너뛴다
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
         params: { _id: rowId },
         data: { byField: draft.byField, final: draft.final },
@@ -1165,7 +1167,15 @@ const AltSheetView = ({
     finalize?: boolean;
     unfinalize?: boolean;
   }) => {
-    if (!currentDocRow || !canManageSelected) return;
+    if (!currentDocRow || !canManageSelected || !selectedForm) return;
+    const badScore = firstOutOfRangeField(selectedForm, gradeDraft);
+    if (badScore) {
+      // 칸 아래에 알림이 이미 떠 있다. 문서를 고치는 중이라 칸이 없으면 창으로 알린다(#2612)
+      const input = document.getElementById(scoreInputId(badScore._id));
+      if (input) input.focus();
+      else alert(`${badScore.label}: ${t("grade.scoreRange", { max: maxScoreOf(badScore) })}`);
+      return;
+    }
     setIsSavingGrade(true);
     try {
       const { row } = await AltSheetRowAPI.UAltSheetRowAssessment({
