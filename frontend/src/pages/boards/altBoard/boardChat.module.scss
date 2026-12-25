@@ -654,17 +654,31 @@
 
 /* ── 시안 A: 공통 ──────────────────────────────────────────── */
 
-/* 마우스를 올리면 말풍선 오른쪽 위에 뜨는 도구 막대. 내 글은 오른쪽 끝에 붙어 있어 막대도 오른쪽에 붙여
-   대화 쪽(왼쪽)으로 펼친다: 왼쪽에 붙이면 짧은 말풍선에서 막대가 화면 밖으로 잘렸다(#2588). */
-.message_content {
-  position: relative;
-}
-
+/* 마우스를 올리면 뜨는 도구 막대. 말풍선 옆 빈자리에 두어 짧은 글을 가리지 않는다(#2665).
+   긴 글이라 옆자리가 모자라면 말풍선 쪽으로만 넘친다: 화면 밖으로는 잘리지 않는다(#2588). */
 .message_toolbar {
-  position: absolute;
-  top: -18px;
-  right: 0;
+  flex: 1;
+  min-width: 0;
+  height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  position: relative;
   z-index: 3;
+
+  > * {
+    flex-shrink: 0;
+    margin-right: auto;
+  }
+
+  .mine & {
+    justify-content: flex-start;
+
+    > * {
+      margin-right: 0;
+      margin-left: auto;
+    }
+  }
 
   @media (hover: none) {
     display: none;
@@ -769,7 +783,8 @@
 /* 스레드를 열면 넓은 칸에서는 오른쪽 380px 패널 옆으로 대화를 비켜 준다 */
 @container boardChat (min-width: 900px) {
   .container[data-thread-open] > :not([data-thread-panel]) {
-    margin-right: 380px;
+    /* 스스로 오른쪽 여백을 둔 칸(공지 띠)은 --chat-side-gap으로 알려 그 여백을 지킨다(#2665) */
+    margin-right: calc(380px + var(--chat-side-gap, 0px));
   }
 }
 
