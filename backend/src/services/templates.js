@@ -68,6 +68,12 @@ export const listTemplates = (user, { kinds } = {}) =>
     .sort({ createdAt: -1 })
     .lean();
 
+/**
+ * 미리 보기용: 보이는 템플릿 하나와 본문. 학원 안 사람 정보(localPeople)는 읽지 않는다.
+ * 보이지 않으면 없는 것과 같이 null.
+ */
+export const findTemplateForPreview = (user, templateId) => Template.findOne({ ...visibleTemplateFilter(user), _id: templateId }).select(`${LIST_FIELDS} payload`).lean();
+
 /** 보이는 템플릿 하나(본문 포함). 보이지 않으면 없는 것과 같이 null. */
 export const findVisibleTemplate = (user, templateId) => Template.findOne({ ...visibleTemplateFilter(user), _id: templateId }).select("+localPeople").lean();
 

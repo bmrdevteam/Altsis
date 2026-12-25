@@ -1,0 +1,126 @@
+/**
+ * 「템플릿으로 저장」 창(#2786): 이름과 공유 범위를 정해 저장한다.
+ */
+import { act } from "react";
+import { createRoot, Root } from "react-dom/client";
+import TemplateSaveDialog from "./TemplateSaveDialog";
+
+const mockApi = { CTemplate: jest.fn() };
+jest.mock("hooks/useTemplateAPI", () => ({
+  __esModule: true,
+  default: () => mockApi,
+}));
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  ALERT_ERROR: jest.fn(),
+}));
+const { ALERT_ERROR } = jest.requireMock("hooks/useAPIv2");
+
+let container: HTMLDivElement;
+let root: Root;
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  mockApi.CTemplate.mockReset().mockResolvedValue({
+    template: { _id: "t1", title: "독서 기록" },
+  });
+  ALERT_ERROR.mockReset();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const byText = (text: string) =>
+  Array.from(container.querySelectorAll("button")).find(
+    (b) => b.textContent === text,
+  );
+const nameInput = () =>
+  container.querySelector("#template-save-title") as HTMLInputElement;
+const click = async (el: Element | undefined | null) => {
+  if (!el) throw new Error("element not found");
+  await act(async () => {
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+};
+const type = (input: HTMLInputElement, value: string) => {
+  const setter = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "value",
+  )!.set!;
+  act(() => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+
+function setup() {
+  const onSaved = jest.fn();
+  const onClose = jest.fn();
+  act(() => {
+    root.render(
+      <TemplateSaveDialog
+        kind="boardActivity"
+        sourceId="form1"
+        defaultTitle="독서 기록"
+        onSaved={onSaved}
+        onClose={onClose}
+      />,
+    );
+  });
+  return { onSaved, onClose };
+}
+
+describe("템플릿으로 저장", () => {
+  it("이름은 원본 이름으로 채워지고, 공유 범위는 「나만」이 기본이다", async () => {
+    const { onSaved } = setup();
+    expect(nameInput().value).toBe("독서 기록");
+    expect(byText("나만")?.getAttribute("aria-checked")).toBe("true");
+    await click(byText("저장"));
+    expect(mockApi.CTemplate).toHaveBeenCalledWith({
+      data: {
+        kind: "boardActivity",
+        source: "form1",
+        title: "독서 기록",
+        scope: "private",
+      },
+    });
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: "t1" }),
+    );
+  });
+
+  it("이름과 공유 범위를 바꿔 저장한다", async () => {
+    setup();
+    type(nameInput(), "  학급 독서 기록  ");
+    await click(byText("우리 학교"));
+    expect(byText("우리 학교")?.getAttribute("aria-checked")).toBe("true");
+    await click(byText("저장"));
+    expect(mockApi.CTemplate).toHaveBeenCalledWith({
+      data: {
+        kind: "boardActivity",
+        source: "form1",
+        title: "학급 독서 기록",
+        scope: "school",
+      },
+    });
+  });
+
+  it("이름이 비면 저장할 수 없다", async () => {
+    setup();
+    type(nameInput(), "   ");
+    expect((byText("저장") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("저장에 실패하면 알리고 창을 그대로 둔다", async () => {
+    mockApi.CTemplate.mockRejectedValue(new Error("denied"));
+    const { onSaved } = setup();
+    await click(byText("저장"));
+    expect(ALERT_ERROR).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+    expect((byText("저장") as HTMLButtonElement).disabled).toBe(false);
+  });
+});

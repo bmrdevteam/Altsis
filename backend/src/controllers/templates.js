@@ -18,7 +18,7 @@ import { receiveBoardActivity, refusalOfConverterError } from "../services/board
 import { receiveAdminForm } from "../services/adminFormTransfer.js";
 import { exportForTransfer, isAdminFormKind } from "../services/templateConverter/index.js";
 import { collectBoardActivityPeople } from "../services/templateConverter/boardActivityPeople.js";
-import { canRemoveTemplate, findVisibleTemplate, isTemplateKind, isTemplateScope, listTemplates, payloadForApply, removeTemplate, saveTemplate } from "../services/templates.js";
+import { canRemoveTemplate, findTemplateForPreview, findVisibleTemplate, isTemplateKind, isTemplateScope, listTemplates, payloadForApply, removeTemplate, saveTemplate } from "../services/templates.js";
 import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
@@ -118,6 +118,28 @@ export const find = async (req, res) => {
     const usable = (asked ? [asked] : [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES]).filter((kind) => canUseKind(req.user, kind));
     const templates = usable.length > 0 ? await listTemplates(req.user, { kinds: usable }) : [];
     return res.status(200).send({ templates });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.TemplateAPI
+ * @function RTemplate API
+ * @description 보이는 템플릿 하나를 본문과 함께 준다(미리 보기, #2786). 본문에는 사람이 없고, 학원 안 사람 정보는 싣지 않는다.
+ * 보이지 않는 템플릿은 없는 것과 같이 404, 관리자 양식 종류는 학교 관리자에게만 준다.
+ *
+ * @param {"GET"} req.method
+ * @param {"/templates/:_id"} req.url
+ * @param {Object} res.template - 본문(payload)을 실은 템플릿
+ */
+export const findOne = async (req, res) => {
+  try {
+    const template = isId(req.params._id) ? await findTemplateForPreview(req.user, req.params._id) : null;
+    if (!template) return send(res, 404, __NOT_FOUND("template"));
+    if (!canUseKind(req.user, template.kind)) return send(res, 403, PERMISSION_DENIED);
+    return res.status(200).send({ template });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
