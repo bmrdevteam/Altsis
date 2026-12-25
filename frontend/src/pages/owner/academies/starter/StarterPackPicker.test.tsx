@@ -192,7 +192,7 @@ describe("시작 양식 고르기", () => {
     expect(latest).toBeNull();
   });
 
-  it("학교 추가 창(#2808): 우리 학교·전체 꾸러미를 불러오고, 빈 쪽의 이름과 적을 칸을 바꿔 쓴다", async () => {
+  it("학교 추가 창(#2808): 아카데미·전체 꾸러미를 불러오고, 빈 쪽의 이름과 적을 칸을 바꿔 쓴다", async () => {
     const scope = ["school", "global"] as ("school" | "global")[];
     await setup({ scope, emptyLabel: "빈 학교", fields: ["year", "term"] });
     expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);

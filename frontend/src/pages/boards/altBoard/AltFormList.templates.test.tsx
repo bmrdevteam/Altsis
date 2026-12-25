@@ -241,7 +241,7 @@ describe("활동 카드 메뉴의 「템플릿으로 저장」", () => {
       (container.querySelector("#template-save-title") as HTMLInputElement)
         .value,
     ).toBe("내 활동");
-    await click(byText("우리 학교"));
+    await click(byText("아카데미"));
     await click(byText("저장"));
     expect(mockTemplateApi.CTemplate).toHaveBeenCalledWith({
       data: {

@@ -16,6 +16,7 @@ import {
   TStarterReport,
   TTemplate,
   TTemplateCategory,
+  TTemplateContent,
   TTemplateDetail,
   TTemplateFile,
   TTemplateKind,
@@ -31,8 +32,8 @@ export default function useTemplateAPI() {
 
   return useMemo(() => {
     /**
-     * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 템플릿.
-     * 소유자에게는 「전체」와 공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미가 온다.
+     * 보이는 템플릿 목록(본문 제외, 새것부터): 아카데미 템플릿, 내가 만든 「나만」 템플릿, 「전체」 템플릿.
+     * 소유자에게는 「전체」만 온다. 줄마다 작성자 이름과 고치고 지울 수 있는지(can)가 온다(#2818).
      * kind·scope(여럿이면 그 가운데 하나)·locale(그 언어로 만든 것만, #2801)로 좁힐 수 있다.
      * 줄마다 분류·사용 횟수와 본문의 한 조각(peek, #2813)이 온다.
      */
@@ -66,7 +67,7 @@ export default function useTemplateAPI() {
 
     /**
      * 양식을 템플릿으로 저장. source는 원본의 _id(보드 활동이면 활동, 아니면 관리자 양식).
-     * 「우리 학교」로 저장할 때 본문에 사람 정보가 있으면 409로 멈춘다(components/template/NameCheck의 nameCheckOf로 읽는다)
+     * 「아카데미」·「전체」로 저장할 때 본문에 사람 정보가 있으면 409로 멈춘다(components/template/NameCheck의 nameCheckOf로 읽는다)
      */
     async function CTemplate(props: {
       data: TAccept & {
@@ -77,7 +78,6 @@ export default function useTemplateAPI() {
         /** 분류(#2813). 보드 활동일 때만 저장된다 */
         category?: TTemplateCategory;
         scope?: TTemplateScope;
-        publishRequest?: boolean;
       };
     }) {
       const { template } = await database.C({
@@ -121,7 +121,6 @@ export default function useTemplateAPI() {
       data: TAccept & {
         title: string;
         scope: TTemplateScope;
-        publishRequest?: boolean;
         school: string;
         season?: string;
         formArchive: string[];
@@ -170,28 +169,21 @@ export default function useTemplateAPI() {
       }
     }
 
-    /** 템플릿을 「전체」로 올리거나 「우리 학교」로 내린다(#2798·#2801, 소유자만). 올릴 때 이름 검사에 걸리면 409 */
-    async function UTemplateScope(props: {
-      params: { _id: string };
-      data: TAccept & { scope: "global" | "school" };
-    }) {
-      const { template } = await database.U({
-        location: `templates/${encodeURIComponent(props.params._id)}/scope`,
-        data: props.data,
-      });
-      return { template: template as TTemplate };
-    }
-
     /**
-     * 「공개 요청」을 하거나 거둔다(#2801: 만든 사람·학원 관리자. 소유자는 거두기만).
-     * 요청할 때 이름 검사에 걸리면 409
+     * 작성자가 자기 템플릿을 고친다(#2818): 이름·설명·분류·공유 범위, 그리고 「내용 바꾸기」(준 칸만 바뀐다).
+     * 내용을 바꾸면 버전(revision)이 하나 오른다. 이름 검사에 걸리면 409
      */
-    async function UTemplatePublishRequest(props: {
+    async function UTemplate(props: {
       params: { _id: string };
-      data: TAccept & { requested: boolean };
+      data: TAccept & {
+        title?: string;
+        description?: string;
+        category?: TTemplateCategory;
+        scope?: TTemplateScope;
+      } & Partial<TTemplateContent>;
     }) {
       const { template } = await database.U({
-        location: `templates/${encodeURIComponent(props.params._id)}/publish-request`,
+        location: `templates/${encodeURIComponent(props.params._id)}`,
         data: props.data,
       });
       return { template: template as TTemplate };
@@ -224,7 +216,7 @@ export default function useTemplateAPI() {
     }
 
     /**
-     * 학교 만들기(#2808, 학원 관리자). starter를 주면 첫 학기를 만들고 그 꾸러미(우리 학교·전체)를 적용한 결과가 함께 온다.
+     * 학교 만들기(#2808, 학원 관리자). starter를 주면 첫 학기를 만들고 그 꾸러미(아카데미·전체)를 적용한 결과가 함께 온다.
      * 꾸러미 적용이 실패해도 학교는 만들어지고(던지지 않는다) starter.result·stoppedAt이 알린다.
      */
     async function CSchoolWithStarter(props: {
@@ -275,7 +267,7 @@ export default function useTemplateAPI() {
       return { result: result as TDefaultsResult };
     }
 
-    /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 템플릿은 소유자) */
+    /** 템플릿 지우기(작성자, 작성자 학원의 학원 관리자, 「전체」 템플릿이면 소유자도. 다른 학원의 사람은 못 지운다) */
     async function DTemplate(props: { params: { _id: string } }) {
       return await database.D({
         location: `templates/${encodeURIComponent(props.params._id)}`,
@@ -290,8 +282,7 @@ export default function useTemplateAPI() {
       CPackTemplate,
       CPreviewPack,
       CApplyPack,
-      UTemplateScope,
-      UTemplatePublishRequest,
+      UTemplate,
       CAcademyWithStarter,
       CSchoolWithStarter,
       RTemplateFile,

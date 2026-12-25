@@ -2,6 +2,8 @@
    단추·줄·검색 칸처럼 저장 창과 함께 쓰는 모양은 template.module.scss에 있다. */
 
 .picker {
+  /* 초점 테두리가 상자 밖으로 나가는 만큼(2px 띄우고 2px 굵기). 스크롤 상자마다 이만큼 자리를 둔다 */
+  --template-focus-room: 4px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -44,7 +46,37 @@
   gap: 22px;
   min-height: 0;
   overflow-y: auto;
-  padding: 2px;
+  /* 스크롤 상자는 넘치는 것을 자른다: 카드의 초점 테두리가 잘리지 않게 그만큼 자리를 둔다 */
+  margin: calc(-1 * var(--template-focus-room));
+  padding: var(--template-focus-room);
+}
+
+/* ── 묶음 색(#2818) ──
+   묶음(data-group)마다 색조 하나(style/variables.scss의 --template-tone-*)를 받아, 바탕에는 옅게·글자에는 짙게 섞어 쓴다.
+   바탕은 화면 바탕색에, 글자는 글자색에 섞으므로 어느 테마에서도 글자와 바탕의 대비가 지켜진다. */
+.hero,
+.section,
+.card,
+.sideItem,
+.detail {
+  @each $group in request, lesson, record, survey, etc, timetable, syllabus,
+    print, pack
+  {
+    &[data-group="#{$group}"] {
+      --tone: var(--template-tone-#{$group});
+    }
+  }
+
+  --tone-soft: color-mix(
+    in srgb,
+    var(--tone, var(--text-color-2)) 16%,
+    var(--background-color)
+  );
+  --tone-ink: color-mix(
+    in srgb,
+    var(--tone, var(--text-color-2)) 45%,
+    var(--text-color-1)
+  );
 }
 
 /* ── 꾸러미 소개 띠 ── */
@@ -56,8 +88,14 @@
   gap: 20px;
   padding: 22px 26px;
   border-radius: var(--card-radius, 12px);
-  /* 모던 디자인의 머리띠 색을 쓰고, 기본 디자인에서는 강조 단추와 같은 짝(글자색 바탕 + 화면 바탕색 글자)을 쓴다 */
-  background: var(--hero-bg, var(--accent-1));
+  /* 모던 디자인의 머리띠 색을 쓰고, 기본 디자인에서는 강조 단추와 같은 짝(글자색 바탕 + 화면 바탕색 글자)을 쓴다.
+     그 위에 꾸러미 묶음의 색조를 한쪽으로 옅게 얹는다(글자가 읽히게 머리띠 색이 더 많이 남는다). */
+  --hero-base: var(--hero-bg, var(--accent-1));
+  background: linear-gradient(
+    120deg,
+    var(--hero-base) 35%,
+    color-mix(in srgb, var(--tone, var(--hero-base)) 38%, var(--hero-base))
+  );
   color: var(--hero-text, var(--canvas-color));
 }
 
@@ -124,7 +162,10 @@
   padding: 10px 12px;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--hero-cell, color-mix(in srgb, currentColor 14%, transparent));
+  background: var(
+    --hero-cell,
+    color-mix(in srgb, currentColor 14%, transparent)
+  );
 }
 
 .heroPaperTitle {
@@ -156,10 +197,23 @@
 }
 
 .sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 16px;
   font-weight: 700;
   color: var(--text-color-1);
+
+  /* 묶음 이름 옆의 색 표시 */
+  &::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--tone, var(--text-color-2));
+  }
 }
 
 .showAll {
@@ -205,7 +259,7 @@
 
   &:hover,
   &:focus-visible {
-    border-color: var(--accent-1);
+    border-color: var(--tone-ink);
   }
 
   &:focus-visible {
@@ -219,14 +273,14 @@
   box-shadow: inset 0 0 0 1px var(--accent-1);
 }
 
-/* 작은 미리 보기: 옅은 바탕 위에 종이 한 장 */
+/* 작은 미리 보기: 묶음 색의 옅은 바탕 위에 종이 한 장(종이 위쪽에 묶음 색 띠) */
 .thumb {
   display: block;
   flex: none;
   height: 96px;
   padding: 10px 10px 0;
   overflow: hidden;
-  background: var(--background-hover-color);
+  background: var(--tone-soft);
 }
 
 .thumbPaper {
@@ -236,6 +290,7 @@
   height: 100%;
   padding: 9px 11px 0;
   overflow: hidden;
+  border-top: 3px solid var(--tone, var(--text-color-2));
   border-radius: 8px 8px 0 0;
   background: var(--background-color);
 }
@@ -316,8 +371,8 @@
 .chip {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--background-hover-color);
-  color: var(--text-color-1);
+  background: var(--tone-soft, var(--background-hover-color));
+  color: var(--tone-ink, var(--text-color-1));
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -345,8 +400,8 @@
 
 .side {
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  margin: calc(-1 * var(--template-focus-room));
+  padding: var(--template-focus-room);
   overflow-y: auto;
   list-style: none;
 }
@@ -372,6 +427,20 @@
   flex: none;
   flex-direction: column;
   gap: 6px;
+  /* 고른 템플릿의 묶음 색 */
+  padding-left: 12px;
+  border-left: 4px solid var(--tone, var(--text-color-2));
+}
+
+/* 묶음 이름표: 미리 보기의 이름 위 */
+.groupTag {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .detailTitle {
@@ -500,7 +569,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--accent-1);
+    background: var(--tone, var(--accent-1));
     transform: translateY(-50%);
   }
 }
@@ -752,7 +821,9 @@
 
   .detail {
     flex: 1 1 auto;
-    padding-left: 0;
+    /* 스크롤 상자가 위쪽 단추들의 초점 테두리를 자르지 않게 */
+    margin: calc(-1 * var(--template-focus-room));
+    padding: var(--template-focus-room);
     overflow-y: auto;
     border-left: none;
   }

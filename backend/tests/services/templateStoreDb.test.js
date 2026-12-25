@@ -1,6 +1,6 @@
 /**
  * 공용 템플릿 저장소(#2778): 저장·목록·적용·삭제 API와 보이는 범위를 메모리 Mongo로 본다.
- * 가장 중요한 시험은 「다른 학원의 『우리 학교』 템플릿이 보이지 않는다」다.
+ * 가장 중요한 시험은 「다른 학원의 『아카데미』 템플릿이 보이지 않는다」다.
  * 자료는 지어낸 것만 쓴다(tests/fixtures/templateRoundTripForms.js).
  */
 jest.mock("../../src/models/Template.js", () => require("../helpers/rootTemplateModel.js").mockTemplateModule());
@@ -101,18 +101,18 @@ describe("템플릿 모델", () => {
 describe("보이는 범위", () => {
   beforeEach(async () => {
     const form = await storeActivity(discussionForm());
-    await saveActivity(teacher, form._id, { title: "우리 학교 템플릿", scope: "school" });
+    await saveActivity(teacher, form._id, { title: "아카데미 템플릿", scope: "school" });
     await saveActivity(teacher, form._id, { title: "나만 템플릿", scope: "private" });
   });
 
-  test("다른 학원의 「우리 학교」 템플릿은 보이지 않는다", async () => {
-    expect(await listed(teacher)).toEqual(["나만 템플릿", "우리 학교 템플릿"]);
+  test("다른 학원의 「아카데미」 템플릿은 보이지 않는다", async () => {
+    expect(await listed(teacher)).toEqual(["나만 템플릿", "아카데미 템플릿"]);
     expect(await listed(outsider)).toEqual([]);
     expect(await listed(outsider, { kind: "boardActivity" })).toEqual([]);
   });
 
-  test("다른 학원 사람은 「우리 학교」 템플릿을 적용하지도 지우지도 못한다(없는 것과 같이 404)", async () => {
-    const shared = await Template.findOne({ title: "우리 학교 템플릿" }).lean();
+  test("다른 학원 사람은 「아카데미」 템플릿을 적용하지도 지우지도 못한다(없는 것과 같이 404)", async () => {
+    const shared = await Template.findOne({ title: "아카데미 템플릿" }).lean();
     const otherBoard = await Board(OTHER_ACADEMY).create({ school: oid(), schoolId: "otherhs", schoolName: "다른학교", name: "[시험] 다른 학원 보드", slug: `other-${oid()}`, creator: outsider._id });
     const applied = await call(templates.apply, outsider, { params: { _id: String(shared._id) }, body: { board: String(otherBoard._id) } });
     expect(applied).toEqual({ status: 404, body: { message: "TEMPLATE_NOT_FOUND" } });
@@ -128,20 +128,20 @@ describe("보이는 범위", () => {
     expect((await call(templates.apply, twin, { params: { _id: String(mine._id) }, body: { board: String(board._id) } })).status).toBe(404);
   });
 
-  test("같은 학원 사람에게는 「우리 학교」만 보이고 남의 「나만」은 보이지 않는다", async () => {
-    expect(await listed(colleague)).toEqual(["우리 학교 템플릿"]);
-    expect(await listed(admin)).toEqual(["우리 학교 템플릿"]);
+  test("같은 학원 사람에게는 「아카데미」만 보이고 남의 「나만」은 보이지 않는다", async () => {
+    expect(await listed(colleague)).toEqual(["아카데미 템플릿"]);
+    expect(await listed(admin)).toEqual(["아카데미 템플릿"]);
     const mine = await Template.findOne({ title: "나만 템플릿" }).lean();
     expect((await call(templates.apply, colleague, { params: { _id: String(mine._id) }, body: { board: String(board._id) } })).status).toBe(404);
   });
 
   test("미리 보기: 보이는 템플릿만 본문과 함께 주고, 사람 정보는 싣지 않는다", async () => {
     const preview = (user, _id) => call(templates.findOne, user, { params: { _id: String(_id) } });
-    const shared = await Template.findOne({ title: "우리 학교 템플릿" }).lean();
+    const shared = await Template.findOne({ title: "아카데미 템플릿" }).lean();
     const mine = await Template.findOne({ title: "나만 템플릿" }).lean();
     const seen = await preview(colleague, shared._id);
     expect(seen.status).toBe(200);
-    expect(seen.body.template).toMatchObject({ title: "우리 학교 템플릿", kind: "boardActivity", scope: "school" });
+    expect(seen.body.template).toMatchObject({ title: "아카데미 템플릿", kind: "boardActivity", scope: "school" });
     expect(seen.body.template.payload.fields.length).toBeGreaterThan(0);
     expect(seen.body.template).not.toHaveProperty("localPeople");
     expect((await preview(teacher, mine._id)).status).toBe(200);
@@ -153,14 +153,14 @@ describe("보이는 범위", () => {
   test("다른 학원이 같은 이름으로 저장한 템플릿은 그 학원에만 보인다", async () => {
     const otherBoard = await Board(OTHER_ACADEMY).create({ school: oid(), schoolId: "otherhs", schoolName: "다른학교", name: "[시험] 다른 학원 보드", slug: `other-${oid()}`, creator: outsider._id });
     const otherForm = await AltForm(OTHER_ACADEMY).create({ board: otherBoard._id, school: otherBoard.school, creator: outsider._id, title: "[시험] 다른 학원 활동", fields: [] });
-    expect((await saveActivity(outsider, otherForm._id, { title: "우리 학교 템플릿", scope: "school" })).status).toBe(200);
-    expect(await listed(outsider)).toEqual(["우리 학교 템플릿"]);
+    expect((await saveActivity(outsider, otherForm._id, { title: "아카데미 템플릿", scope: "school" })).status).toBe(200);
+    expect(await listed(outsider)).toEqual(["아카데미 템플릿"]);
     expect((await call(templates.find, outsider)).body.templates[0].academyId).toBe(OTHER_ACADEMY);
     expect((await call(templates.find, colleague)).body.templates.map((one) => one.academyId)).toEqual([EVAL_ACADEMY]);
   });
 
-  test("지우기: 만든 사람, 또는 「우리 학교」 템플릿이면 학원 관리자", async () => {
-    const shared = await Template.findOne({ title: "우리 학교 템플릿" }).lean();
+  test("지우기: 만든 사람, 또는 「아카데미」 템플릿이면 학원 관리자", async () => {
+    const shared = await Template.findOne({ title: "아카데미 템플릿" }).lean();
     const mine = await Template.findOne({ title: "나만 템플릿" }).lean();
     expect((await call(templates.remove, colleague, { params: { _id: String(shared._id) } })).status).toBe(403);
     expect((await call(templates.remove, admin, { params: { _id: String(mine._id) } })).status).toBe(404);

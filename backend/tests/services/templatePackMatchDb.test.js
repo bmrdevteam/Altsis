@@ -169,7 +169,7 @@ describe("학원 관리자가 학교를 추가하며 시작 양식을 고른다"
     expect(await Season(HOME).countDocuments({ school: body.school._id })).toBe(0);
   });
 
-  test("「우리 학교」 꾸러미: 학교와 첫 학기를 만든 뒤 적용하고 결과를 알린다. 있던 학교·학기·양식은 덮어쓰지 않는다", async () => {
+  test("「아카데미」 꾸러미: 학교와 첫 학기를 만든 뒤 적용하고 결과를 알린다. 있던 학교·학기·양식은 덮어쓰지 않는다", async () => {
     const pack = (await world.createPack()).body.template;
     const before = await snapshot(HOME);
     const user = admin();
@@ -218,7 +218,7 @@ describe("학원 관리자가 학교를 추가하며 시작 양식을 고른다"
     expect(await Form(OTHER).countDocuments({})).toBe(0);
   });
 
-  test("볼 수 없는 꾸러미(「나만」, 다른 학원의 「우리 학교」)와 틀린 입력은 학교를 만들기 전에 거절한다", async () => {
+  test("볼 수 없는 꾸러미(「나만」, 다른 학원의 「아카데미」)와 틀린 입력은 학교를 만들기 전에 거절한다", async () => {
     const mine = (await world.createPack({ title: "[시험] 나만 꾸러미", scope: "private" })).body.template;
     const school = (await world.createPack()).body.template;
     const refused = async (user, starter) => {

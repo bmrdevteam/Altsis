@@ -57,7 +57,7 @@ const Hero = ({
   const { t } = useTranslation("common");
   const groups = packGroups(pack.peek);
   return (
-    <section className={style.hero} aria-label={pack.title}>
+    <section className={style.hero} data-group="pack" aria-label={pack.title}>
       <div className={style.heroText}>
         <span className={style.heroKind}>{t("template.pack.name")}</span>
         <h3 className={style.heroTitle}>{pack.title}</h3>
@@ -113,7 +113,11 @@ const TemplateShowcase = ({
   const opened = sections.find((section) => section.group === openGroup);
   if (opened)
     return (
-      <section className={style.section} aria-label={groupLabel(opened.group)}>
+      <section
+        className={style.section}
+        data-group={opened.group}
+        aria-label={groupLabel(opened.group)}
+      >
         <div className={style.sectionHead}>
           <button
             type="button"
@@ -140,6 +144,7 @@ const TemplateShowcase = ({
         <section
           key={section.group}
           className={style.section}
+          data-group={section.group}
           aria-label={groupLabel(section.group)}
         >
           <div className={style.sectionHead}>

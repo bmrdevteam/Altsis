@@ -9,9 +9,11 @@
  * 카드의 작은 미리 보기와 특징 표시는 목록에 함께 온 본문 조각(peek)으로 그리고, 미리 보기는 본문을 읽어 그린다.
  * 줄(previewRows)과 「응답 화면」(renderLook)은 종류마다 본문 모양이 달라 부르는 쪽이 뽑아 준다.
  *
- * 공개 템플릿(#2801): 위쪽에서 범위(우리 학교 · 전체)를 고른다. 「전체」는 지금 화면 언어로 만든 것만 보이고
- * 「전체 언어」로 다 볼 수 있다. 「전체」 템플릿에는 만든 사람과 「삭제」가 없다.
- * 내 「우리 학교」 템플릿은 미리 보기에서 「공개 요청」을 하고 거둔다(요청 전에 이름 검사 결과가 보인다).
+ * 공개 템플릿(#2801): 위쪽에서 범위(아카데미 · 전체)를 고른다. 「전체」는 지금 화면 언어로 만든 것만 보이고
+ * 「전체 언어」로 다 볼 수 있다.
+ * 작성자(#2818): 카드와 미리 보기에 작성자 이름이 보인다(「전체」에서도). 작성자에게는 미리 보기에 「수정」이 나오고(TemplateEditDialog),
+ * 「삭제」는 지울 수 있는 사람(작성자, 작성자 학원의 학원 관리자)에게만 나온다 — 둘 다 서버가 준 값(can)대로다.
+ * 묶음마다 색이 있다(data-group, 색은 style/variables.scss의 --template-tone-*).
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,18 +23,24 @@ import useTemplateAPI from "hooks/useTemplateAPI";
 import {
   PICKER_TABS,
   TTemplate,
+  TTemplateContent,
   TTemplateDetail,
   TTemplateGroup,
   TTemplateKind,
   TTemplatePreviewRow,
 } from "types/template";
-import NameCheckList from "./NameCheck";
 import TemplateActions, { useTemplateActions } from "./TemplateActions";
 import TemplateCard from "./TemplateCard";
 import TemplateDetail from "./TemplateDetail";
+import TemplateEditDialog from "./TemplateEditDialog";
 import TemplateShowcase from "./TemplateShowcase";
 import { packPeekRows } from "./packTemplates";
-import { groupOf, groupTemplates, searchTemplates } from "./templateGroups";
+import {
+  groupOf,
+  groupTemplates,
+  revisionOf,
+  searchTemplates,
+} from "./templateGroups";
 import { templateTraits } from "./templateTraits";
 import useTemplateList from "./useTemplateList";
 import style from "./showcase.module.scss";
@@ -54,6 +62,14 @@ type Props = {
   onClose: () => void;
   /** 템플릿을 골랐을 때(#2813: 꾸러미를 고르면 부르는 쪽이 학기를 읽는다) */
   onSelect?: (template: TTemplate) => void;
+  /**
+   * 「수정」의 「내용 바꾸기」에서 다시 담을 것을 고르는 자리(#2818): 지금의 활동·양식(같은 종류) 하나, 꾸러미는 담을 것들.
+   * 주지 않으면 이름·설명·분류·범위만 고친다
+   */
+  editContent?: (
+    template: TTemplate,
+    onChange: (content: TTemplateContent | null) => void,
+  ) => ReactNode;
   /** 위쪽 줄에 더 놓을 단추(#2791: 「꾸러미 만들기」) */
   toolbar?: ReactNode;
   /** false를 돌려주면 「적용」을 누를 수 없다(#2791: 적용할 것이 없을 때) */
@@ -71,6 +87,7 @@ const TemplatePicker = ({
   onApply,
   onClose,
   onSelect,
+  editContent,
   toolbar,
   canApply,
   reloadKey = 0,
@@ -92,6 +109,8 @@ const TemplatePicker = ({
   const [openGroup, setOpenGroup] = useState<TTemplateGroup | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, TTemplateDetail>>({});
+  /** 「수정」 창을 연 템플릿 */
+  const [editing, setEditing] = useState<TTemplate | null>(null);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -138,6 +157,7 @@ const TemplatePicker = ({
   const actions = useTemplateActions({
     selected,
     onApply,
+    onEdit: setEditing,
     replace,
     onRemoved: () => setSelectedId(null),
   });
@@ -164,14 +184,28 @@ const TemplatePicker = ({
     }
   };
 
-  /** 「전체」 템플릿에는 만든 사람을 적지 않는다. 여러 언어를 함께 볼 때는 언어를 적는다 */
+  /** 고친 뒤: 범위가 바뀌어 이 목록에 없을 것이면 빼고, 내용이 바뀌었으면 읽어 둔 본문을 버리고 목록을 다시 읽는다(카드의 조각이 달라졌다) */
+  const afterEdit = (before: TTemplate, saved: TTemplate) => {
+    setEditing(null);
+    if ((saved.scope === "global") !== (tab === "global")) {
+      replace(saved._id, null);
+      setSelectedId(null);
+      return;
+    }
+    replace(saved._id, saved);
+    if (revisionOf(saved) === revisionOf(before)) return;
+    setDetails(({ [saved._id]: _stale, ...rest }) => rest);
+    load();
+  };
+
+  /** 작성자 · (여러 언어를 함께 볼 때) 언어 · (내용을 바꾼 적이 있으면) 버전 */
   const metaParts = (template: TTemplate) => [
-    template.scope === "global"
-      ? allLocales && template.locale?.toUpperCase()
-      : template.createdByName,
-    template.publishRequestedAt && t("template.requested"),
+    template.createdByName,
+    template.scope === "global" && allLocales && template.locale?.toUpperCase(),
+    revisionOf(template) > 1 &&
+      t("template.revision", { n: revisionOf(template) }),
   ];
-  /** 미리 보기에 적는 글: 공유 범위 · 만든 사람(또는 언어) · 요청됨 */
+  /** 미리 보기에 적는 글: 공유 범위 · 작성자 · 언어 · 버전 */
   const metaOf = (template: TTemplate) =>
     [t(`template.scope.${template.scope}`), ...metaParts(template)]
       .filter(Boolean)
@@ -264,11 +298,6 @@ const TemplatePicker = ({
                 canApply={!!detail && canApply?.(template) !== false}
               />
             }
-            notice={
-              actions.nameCheck.found && (
-                <NameCheckList check={actions.nameCheck.found} />
-              )
-            }
             onBack={() => setSelectedId(null)}
           />
         </div>
@@ -277,64 +306,76 @@ const TemplatePicker = ({
   };
 
   return (
-    <Popup
-      title={t("template.title")}
-      setState={(open: boolean) => {
-        if (!open && !actions.busy) onClose();
-      }}
-      closeBtn
-      style={{ maxWidth: "1080px", width: "100%" }}
-    >
-      <div
-        className={`${style.picker} ${selected ? style.pickerHasSelection : ""}`}
+    <>
+      <Popup
+        title={t("template.title")}
+        setState={(open: boolean) => {
+          if (!open && !actions.busy) onClose();
+        }}
+        closeBtn
+        style={{ maxWidth: "1080px", width: "100%" }}
       >
-        <div className={style.topBar}>
-          <div
-            className={style.scopeTabs}
-            role="radiogroup"
-            aria-label={t("template.share")}
-          >
-            {PICKER_TABS.map((one) => (
-              <button
-                key={one}
-                type="button"
-                role="radio"
-                aria-checked={tab === one}
-                className={`${base.scopeBtn} ${tab === one ? base.scopeBtnOn : ""}`}
-                onClick={() => setTab(one)}
-              >
-                {t(`template.scope.${one}`)}
-              </button>
-            ))}
+        <div
+          className={`${style.picker} ${selected ? style.pickerHasSelection : ""}`}
+        >
+          <div className={style.topBar}>
+            <div
+              className={style.scopeTabs}
+              role="radiogroup"
+              aria-label={t("template.share")}
+            >
+              {PICKER_TABS.map((one) => (
+                <button
+                  key={one}
+                  type="button"
+                  role="radio"
+                  aria-checked={tab === one}
+                  className={`${base.scopeBtn} ${tab === one ? base.scopeBtnOn : ""}`}
+                  onClick={() => setTab(one)}
+                >
+                  {t(`template.scope.${one}`)}
+                </button>
+              ))}
+            </div>
+            {tab === "global" && (
+              <label className={base.packChoice}>
+                <input
+                  type="checkbox"
+                  checked={allLocales}
+                  onChange={(e) => setAllLocales(e.target.checked)}
+                />
+                {t("template.allLocales")}
+              </label>
+            )}
+            {toolbar}
+            <input
+              type="search"
+              className={`${base.search} ${style.searchBox}`}
+              value={keyword}
+              placeholder={t("template.search")}
+              aria-label={t("template.search")}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                // 찾는 글을 바꾸면 찾은 카드들이 보이게 미리 보기를 닫는다
+                setSelectedId(null);
+              }}
+            />
           </div>
-          {tab === "global" && (
-            <label className={base.packChoice}>
-              <input
-                type="checkbox"
-                checked={allLocales}
-                onChange={(e) => setAllLocales(e.target.checked)}
-              />
-              {t("template.allLocales")}
-            </label>
-          )}
-          {toolbar}
-          <input
-            type="search"
-            className={`${base.search} ${style.searchBox}`}
-            value={keyword}
-            placeholder={t("template.search")}
-            aria-label={t("template.search")}
-            onChange={(e) => {
-              setKeyword(e.target.value);
-              // 찾는 글을 바꾸면 찾은 카드들이 보이게 미리 보기를 닫는다
-              setSelectedId(null);
-            }}
-          />
+          <div className={style.browse}>{renderBrowse()}</div>
+          {selected && renderSelected(selected)}
         </div>
-        <div className={style.browse}>{renderBrowse()}</div>
-        {selected && renderSelected(selected)}
-      </div>
-    </Popup>
+      </Popup>
+      {editing && (
+        <TemplateEditDialog
+          template={editing}
+          contentChoice={
+            editContent && ((onChange) => editContent(editing, onChange))
+          }
+          onSaved={(saved) => afterEdit(editing, saved)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
   );
 };
 

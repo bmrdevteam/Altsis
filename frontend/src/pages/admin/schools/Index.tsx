@@ -56,7 +56,7 @@ import {
 } from "pages/owner/academies/starter/starter";
 import starterStyle from "pages/owner/academies/starter/starter.module.scss";
 
-/** 학교 추가 창의 시작 양식(#2808): 내 학원의 「우리 학교」 꾸러미와 「전체」 꾸러미. 첫 학기만 적는다 */
+/** 학교 추가 창의 시작 양식(#2808): 내 학원의 「아카데미」 꾸러미와 「전체」 꾸러미. 첫 학기만 적는다 */
 const STARTER_SCOPES: TTemplateScope[] = ["school", "global"];
 const STARTER_FIELDS = ["year", "term"] as const;
 
