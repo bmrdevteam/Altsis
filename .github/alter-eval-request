@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-unit-plan,of-meeting-slot,of-messy-table
-# 12-26 #2839 반영 뒤, 느렸던 문제
+/alter-eval set=office only=of-unit-plan
+# 12-26 #2841 반영 뒤, 계획이 버려지는 까닭 확인
