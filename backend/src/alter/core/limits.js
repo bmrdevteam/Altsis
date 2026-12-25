@@ -40,6 +40,8 @@ export const AGENT_HISTORY_CHARS = 4000;
  * 4,000자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 써서 빠뜨렸다(2026-12-12 9번 고치기 요청).
  */
 export const AGENT_HISTORY_DRAFT_CHARS = 12000;
+/** 표나 글을 길게 붙여 넣은 가장 최근 사용자 말. 이어지는 「두 명만 고쳐 다시」가 뒤쪽 줄을 잃지 않게 보낼 수 있는 길이 그대로 넘긴다. */
+export const AGENT_HISTORY_PASTE_CHARS = 20000;
 export const MAX_WEB_RESULTS = 8;
 export const WEB_QUERY_MAX = 200;
 export const WEB_SNIPPET_MAX = 500;

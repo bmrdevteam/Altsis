@@ -10,3 +10,23 @@ describe("#1306 에이전트 턴은 저장되는 대화 id를 안다", () => {
     expect(prepareAlterAgentCall({ ...base, context: {} }).ctx.conversationId).toBe("");
   });
 });
+
+describe("이어지는 대화가 앞에서 준 자료를 잃지 않는다(#2830)", () => {
+  test("가장 최근에 길게 붙여 넣은 사용자 말은 통째로, 그보다 앞의 긴 말은 줄여 넘긴다", () => {
+    const long = (mark) => `${mark}${"가".repeat(15000)}끝`;
+    const history = [{ role: "user", content: long("먼저") }, { role: "assistant", content: "답" }, { role: "user", content: long("나중") }, { role: "assistant", content: "답" }];
+    const { input } = prepareAlterAgentCall({ ...base, history });
+    expect(input.history[0].content).toHaveLength(4000);
+    expect(input.history[2].content).toBe(long("나중"));
+  });
+});
+
+describe("첨부 파일은 데이터 칸과 계산 도구로 간다(#2830)", () => {
+  test("서버가 읽은 파일이 있으면 화면이 보낸 앞부분 대신 그것을 싣는다", () => {
+    const turnFiles = [{ name: "표.xlsx", text: "이름,점수\n가온,9", carried: false }];
+    const { input } = prepareAlterAgentCall({ ...base, context: { sourceText: "### 표.xlsx\n이름", turnFiles } });
+    expect(input.files).toBe(turnFiles);
+    expect(input.pageData).toContain("이번에 첨부한 파일 「표.xlsx」");
+    expect(input.pageData).not.toContain("화면에서 함께 보낸 글");
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * AI 작업 요청 HTTP(2026-12-19). 업무 로직은 services/alterAiTask.js에 있다.
  * - POST /ai/alter/ai-task/:messageId/answer  body { text } 또는 { image: data URL } — 「답변 가져오기」: 받은 답을 그 요청의 초안 카드(그림은 그림)로 놓는다.
- *   채팅 입력 한도(8,000자)보다 긴 문서 답변을 받으려고 턴과 따로 둔다. 모델은 부르지 않는다. 채팅에 붙인 답도 화면이 이리로 보낸다.
+ *   채팅 입력 한도(20,000자)보다 긴 문서 답변을 받으려고 턴과 따로 둔다. 모델은 부르지 않는다. 채팅에 붙인 답도 화면이 이리로 보낸다.
  *   끝이 잘려 온 웹 문서면 answered: false(앞부분을 두고 이어 받은 답을 붙인다).
  */
 import { toPublicAlterError } from "../alter/core/errors.js";
