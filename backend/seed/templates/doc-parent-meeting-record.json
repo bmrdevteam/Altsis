@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "학부모 상담 기록",
+  "description": "상담 주제, 나눈 이야기, 후속 조치를 적는 기록 틀",
+  "payload": {
+    "title": "학부모 상담 기록",
+    "content": "## 상담 정보\n\n- 일시:\n- 방법:\n- 학생:\n- 보호자:\n- 상담자:\n\n## 상담 주제\n\n## 나눈 이야기\n\n## 함께 정한 것\n\n## 후속 조치\n\n| 할 일 | 맡은 사람 | 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 상담\n\n- 일시:\n- 방법:",
+    "isPinned": false,
+    "category": "기록"
+  }
+}

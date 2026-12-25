@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "학급 규칙",
+  "description": "학급이 함께 정한 약속과 지키는 방법을 적는 틀",
+  "payload": {
+    "title": "학급 규칙",
+    "content": "## 우리가 바라는 학급\n\n## 약속\n\n| 약속 | 지키는 방법 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 지키지 못했을 때\n\n## 규칙을 고칠 때\n\n- 제안하는 방법:\n- 정하는 때:",
+    "isPinned": false,
+    "category": "규칙"
+  }
+}

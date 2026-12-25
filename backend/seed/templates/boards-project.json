@@ -1,0 +1,295 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "프로젝트 수업 보드",
+  "description": "활동 일지, 주차별 보고와 자기평가, 토론으로 프로젝트 수업을 운영하는 보드",
+  "payload": {
+    "name": "프로젝트 수업 보드",
+    "description": "활동 일지, 주차별 보고와 자기평가, 토론으로 프로젝트 수업을 운영하는 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#6366f1",
+    "chatIcon": "dashboard",
+    "activities": [
+      {
+        "title": "프로젝트 활동 일지",
+        "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "활동 일자",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "활동 내용",
+            "type": "docResponse",
+            "required": true,
+            "content": "### 기록 안내\n\n1. 오늘 한 일\n2. 내가 맡은 역할\n3. 관찰한 것과 배운 것\n4. 다음에 할 일",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "활동 사진",
+            "type": "file",
+            "required": false,
+            "order": 2
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "주차별 자기평가",
+        "description": "한 주의 활동을 돌아보고 스스로 평가합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "주차",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1주차",
+              "2주차",
+              "3주차",
+              "4주차",
+              "5주차",
+              "6주차",
+              "7주차",
+              "8주차"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "이번 주에 한 활동",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "자기평가와 성찰",
+            "type": "docResponse",
+            "required": true,
+            "content": "### 성찰 안내\n\n1. 이번 주 활동에서 가장 의미 있던 순간은 언제인가요?\n2. 새로 알게 된 것은 무엇인가요?\n3. 다음 주에 더 해 보고 싶은 것은 무엇인가요?",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "피드백",
+            "type": "textarea",
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "required": false,
+            "order": 3
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "주차별 활동 보고",
+        "description": "매주 수업 뒤 사진과 설명으로 보고합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "사진",
+            "type": "file",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "설명",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "토론 활동지",
+        "description": "토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "토론 주제와 입장",
+            "type": "content",
+            "required": false,
+            "content": "### 주제\n\n(토론 주제를 적습니다)\n\n### 네 가지 입장\n\n1. **입장 1**: \n2. **입장 2**: \n3. **입장 3**: \n4. **입장 4**: ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "나의 최종 선택",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "입장 1",
+              "입장 2",
+              "입장 3",
+              "입장 4"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "선택한 이유 두 가지",
+            "type": "textarea",
+            "required": true,
+            "order": 2,
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-reason"
+            ]
+          },
+          {
+            "_id": "f4",
+            "label": "기억에 남는 다른 사람의 발언",
+            "type": "textarea",
+            "required": true,
+            "order": 3,
+            "gradingMethod": "rubric",
+            "rubricIds": [
+              "r-listen"
+            ]
+          },
+          {
+            "_id": "f5",
+            "label": "토론 뒤 달라진 생각",
+            "type": "textarea",
+            "required": false,
+            "order": 4
+          }
+        ],
+        "rubrics": [
+          {
+            "id": "r-reason",
+            "title": "근거의 타당성",
+            "levels": [
+              {
+                "id": "r-reason-l1",
+                "label": "잘함",
+                "description": "주장을 뒷받침하는 근거를 두 가지 이상 구체적으로 제시함",
+                "points": 3
+              },
+              {
+                "id": "r-reason-l2",
+                "label": "보통",
+                "description": "근거를 제시했으나 구체적이지 않음",
+                "points": 2
+              },
+              {
+                "id": "r-reason-l3",
+                "label": "노력 필요",
+                "description": "주장만 있고 근거가 부족함",
+                "points": 1
+              }
+            ]
+          },
+          {
+            "id": "r-listen",
+            "title": "경청과 반영",
+            "levels": [
+              {
+                "id": "r-listen-l1",
+                "label": "잘함",
+                "description": "다른 입장의 발언을 인용하고 자기 생각에 반영함",
+                "points": 3
+              },
+              {
+                "id": "r-listen-l2",
+                "label": "보통",
+                "description": "다른 입장의 발언을 기억해 적음",
+                "points": 2
+              },
+              {
+                "id": "r-listen-l3",
+                "label": "노력 필요",
+                "description": "다른 입장에 대한 언급이 없음",
+                "points": 1
+              }
+            ]
+          }
+        ],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "assessmentMode": true,
+          "assessmentSettings": {
+            "revealOn": "finalized",
+            "finalEvaluation": {
+              "mode": "both"
+            }
+          },
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "프로젝트 안내",
+        "content": "## 프로젝트 소개\n\n## 탐구 질문\n\n## 일정\n\n| 주차 | 활동 | 제출할 것 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 제출하는 곳\n\n| 활동 | 언제 |\n| --- | --- |\n| 프로젝트 활동 일지 |  |\n| 주차별 활동 보고 |  |\n| 주차별 자기평가 |  |\n| 토론 활동지 |  |\n\n## 모둠\n\n| 모둠 | 구성원 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n## 알아 둘 것",
+        "isPinned": true,
+        "category": "안내"
+      },
+      {
+        "title": "평가 기준",
+        "content": "## 평가 항목\n\n| 항목 | 비율 | 보는 것 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 수준별 기준\n\n| 수준 | 기준 |\n| --- | --- |\n| 잘함 |  |\n| 보통 |  |\n| 노력 필요 |  |\n\n## 제출과 기한",
+        "isPinned": false,
+        "category": "안내"
+      }
+    ]
+  }
+}

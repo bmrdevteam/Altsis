@@ -1,0 +1,361 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "학급 보드",
+  "description": "성찰 일지, 상담 예약, 조퇴·외출 신청과 학급 안내를 한곳에 모은 보드",
+  "payload": {
+    "name": "학급 보드",
+    "description": "성찰 일지, 상담 예약, 조퇴·외출 신청과 학급 안내를 한곳에 모은 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#f59e0b",
+    "chatIcon": "school",
+    "activities": [
+      {
+        "title": "주간 성찰 일지",
+        "description": "한 주를 돌아보며 매주 한 번 작성합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "주차",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1주차",
+              "2주차",
+              "3주차",
+              "4주차",
+              "5주차",
+              "6주차",
+              "7주차",
+              "8주차"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "이번 주에 배운 것",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "어려웠던 점과 다음 주 계획",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "피드백",
+            "type": "textarea",
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "required": false,
+            "order": 3
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "상담 예약",
+        "description": "상담을 원하는 날짜와 시간을 알려 주세요.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "상담 받는 사람",
+            "type": "select",
+            "required": true,
+            "options": [
+              "학생",
+              "보호자",
+              "학생과 보호자"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "희망 날짜",
+            "type": "multiDate",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "희망 시간",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "점심 시간",
+              "방과후 1",
+              "방과후 2",
+              "저녁"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "상담 방식",
+            "type": "select",
+            "required": true,
+            "options": [
+              "대면",
+              "전화",
+              "화상"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "나누고 싶은 이야기",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "상담 기록",
+            "type": "textarea",
+            "permission": "owner",
+            "visibleToRespondent": false,
+            "required": false,
+            "order": 5
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "조퇴 신청",
+        "description": "조퇴 전에 제출하고 결재를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "조퇴 종류",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "인정 조퇴",
+              "질병 조퇴",
+              "기타 조퇴"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "조퇴일",
+            "type": "date",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "조퇴 시각",
+            "type": "time",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "사유",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "참고 사항",
+            "type": "text",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "order": 6,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부서장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "회람",
+            "type": "circulation",
+            "required": false,
+            "order": 7,
+            "circulation": {
+              "mode": "pick",
+              "users": []
+            }
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "외출 신청",
+        "description": "근무 시간 중 외출 전에 제출합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "외출일",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "나가는 시각",
+            "type": "time",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "돌아오는 시각",
+            "type": "time",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "사유",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "참고 사항",
+            "type": "text",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "order": 5,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부서장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "회람",
+            "type": "circulation",
+            "required": false,
+            "order": 6,
+            "circulation": {
+              "mode": "pick",
+              "users": []
+            }
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "학급 규칙",
+        "content": "## 우리가 바라는 학급\n\n## 약속\n\n| 약속 | 지키는 방법 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 지키지 못했을 때\n\n## 규칙을 고칠 때\n\n- 제안하는 방법:\n- 정하는 때:",
+        "isPinned": true,
+        "category": "규칙"
+      },
+      {
+        "title": "주간 안내",
+        "content": "## 이번 주 일정\n\n| 요일 | 일정 | 준비물 |\n| --- | --- | --- |\n| 월 |  |  |\n| 화 |  |  |\n| 수 |  |  |\n| 목 |  |  |\n| 금 |  |  |\n\n## 알립니다\n\n## 제출할 것\n\n| 내용 | 기한 |\n| --- | --- |\n|  |  |\n|  |  |\n\n## 가정에 부탁드립니다",
+        "isPinned": false,
+        "category": "안내"
+      }
+    ]
+  }
+}

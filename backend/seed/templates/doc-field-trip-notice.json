@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "현장체험학습 안내",
+  "description": "일정, 준비물, 안전 수칙, 비용을 알리는 안내문 틀",
+  "payload": {
+    "title": "현장체험학습 안내",
+    "content": "## 개요\n\n- 일시:\n- 장소:\n- 대상:\n- 인솔:\n\n## 일정\n\n| 시간 | 활동 | 장소 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 준비물\n\n## 안전 수칙\n\n## 비용\n\n- 금액:\n- 내는 방법:\n- 기한:\n\n## 참가 신청\n\n- 신청 방법:\n- 기한:",
+    "isPinned": false,
+    "category": "안내"
+  }
+}

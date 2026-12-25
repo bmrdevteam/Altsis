@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "주간 안내 (가정통신)",
+  "description": "한 주의 일정과 준비물, 가정에 알릴 것을 적는 가정통신 틀",
+  "payload": {
+    "title": "주간 안내",
+    "content": "## 이번 주 일정\n\n| 요일 | 일정 | 준비물 |\n| --- | --- | --- |\n| 월 |  |  |\n| 화 |  |  |\n| 수 |  |  |\n| 목 |  |  |\n| 금 |  |  |\n\n## 알립니다\n\n## 제출할 것\n\n| 내용 | 기한 |\n| --- | --- |\n|  |  |\n|  |  |\n\n## 가정에 부탁드립니다",
+    "isPinned": false,
+    "category": "안내"
+  }
+}

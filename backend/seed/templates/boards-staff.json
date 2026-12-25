@@ -1,0 +1,552 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "교무 행정 보드",
+  "description": "기안, 휴가·출장 신청, 강의실·기자재 신청을 받는 교직원 보드",
+  "payload": {
+    "name": "교무 행정 보드",
+    "description": "기안, 휴가·출장 신청, 강의실·기자재 신청을 받는 교직원 보드",
+    "boardType": "official",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": true,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#3b82f6",
+    "chatIcon": "editNote",
+    "activities": [
+      {
+        "title": "기안",
+        "description": "결재가 필요한 문서를 작성해 올립니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "제목",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "기안문",
+            "type": "docResponse",
+            "required": true,
+            "content": "**수신** 내부 결재\n\n**제목** \n\n---\n\n1. 관련 근거: \n2. 내용: \n3. 요청 사항: \n\n**붙임** 1. \n\n끝.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "첨부 파일",
+            "type": "file",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "order": 3,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "회람",
+            "type": "circulation",
+            "required": false,
+            "order": 4,
+            "circulation": {
+              "mode": "pick",
+              "users": []
+            }
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "휴가 신청",
+        "description": "휴가 시작 전에 제출합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "휴가 종류",
+            "type": "select",
+            "required": true,
+            "options": [
+              "연차",
+              "반차(오전)",
+              "반차(오후)",
+              "경조 휴가",
+              "병가",
+              "기타"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "휴가 기간",
+            "type": "multiDate",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "사유",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "업무 대행자",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "참고 사항",
+            "type": "text",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "order": 6,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "회람",
+            "type": "circulation",
+            "required": false,
+            "order": 7,
+            "circulation": {
+              "mode": "pick",
+              "users": []
+            }
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "출장 신청",
+        "description": "출장 계획을 작성해 결재를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "제목",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "출장 계획",
+            "type": "docResponse",
+            "required": true,
+            "content": "### 출장 개요\n\n- 출장 목적: \n- 출장지: \n- 일정:  부터  까지\n- 동행자: \n\n### 세부 계획\n\n- 주요 업무: \n- 이동 방법: \n- 숙박: \n\n### 예상 경비\n\n| 항목 | 금액 | 비고 |\n| --- | --- | --- |\n| 교통비 |  |  |\n| 숙박비 |  |  |\n| 기타 |  |  |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "첨부 파일",
+            "type": "file",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "order": 3,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "회람",
+            "type": "circulation",
+            "required": false,
+            "order": 4,
+            "circulation": {
+              "mode": "pick",
+              "users": []
+            }
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "강의실 신청",
+        "description": "쓰려는 날짜와 교시, 강의실을 골라 신청합니다. 같은 시간에 같은 강의실은 한 건만 신청됩니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학년",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1학년",
+              "2학년",
+              "3학년"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "날짜",
+            "type": "multiDate",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "order": 1,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f3",
+            "label": "교시",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "1교시",
+              "2교시",
+              "3교시",
+              "4교시",
+              "5교시",
+              "6교시",
+              "7교시",
+              "8교시",
+              "방과후"
+            ],
+            "order": 2,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f4",
+            "label": "강의실",
+            "type": "select",
+            "required": true,
+            "options": [
+              "강의실 1",
+              "강의실 2",
+              "세미나실",
+              "과학실",
+              "체육관"
+            ],
+            "order": 3,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "담당 교사",
+            "type": "approval",
+            "required": true,
+            "order": 4,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담당 교사",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "사용 목적",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "함께 쓰는 사람",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "shareResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "기자재 신청",
+        "description": "쓰려는 날짜와 교시, 기자재를 골라 신청합니다. 같은 시간에 같은 기자재는 한 건만 신청됩니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학년",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1학년",
+              "2학년",
+              "3학년"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "날짜",
+            "type": "multiDate",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "order": 1,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f3",
+            "label": "교시",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "1교시",
+              "2교시",
+              "3교시",
+              "4교시",
+              "5교시",
+              "6교시",
+              "7교시",
+              "8교시",
+              "방과후"
+            ],
+            "order": 2,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f4",
+            "label": "기자재",
+            "type": "select",
+            "required": true,
+            "options": [
+              "노트북 1",
+              "노트북 2",
+              "노트북 3",
+              "태블릿 1",
+              "태블릿 2",
+              "카메라"
+            ],
+            "order": 3,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "담당 교사",
+            "type": "approval",
+            "required": true,
+            "order": 4,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담당 교사",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "사용 목적",
+            "type": "select",
+            "required": true,
+            "options": [
+              "수업",
+              "프로젝트·동아리",
+              "개인 학습"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "사용 계획",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "shareResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "업무 안내",
+        "content": "## 이 보드에서 하는 일\n\n| 업무 | 올리는 곳 | 결재선 | 담당 |\n| --- | --- | --- | --- |\n| 기안 | 기안 |  |  |\n| 휴가 | 휴가 신청 |  |  |\n| 출장 | 출장 신청 |  |  |\n| 강의실 | 강의실 신청 |  |  |\n| 기자재 | 기자재 신청 |  |  |\n\n## 처리 기한\n\n## 알아 둘 것",
+        "isPinned": true,
+        "category": "안내"
+      }
+    ]
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "독서·글쓰기 보드",
+  "description": "읽기 점검표, 정리 노트, 자기 이해 보고서로 읽고 쓰는 수업을 운영하는 보드",
+  "payload": {
+    "name": "독서·글쓰기 보드",
+    "description": "읽기 점검표, 정리 노트, 자기 이해 보고서로 읽고 쓰는 수업을 운영하는 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#ec4899",
+    "chatIcon": "menuBook",
+    "activities": [
+      {
+        "title": "읽기 점검표",
+        "description": "책을 읽으며 읽은 장에 표시합니다. 다 읽을 때까지 고쳐 제출할 수 있습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "읽은 장을 골라 제출합니다. 다음에 읽은 만큼 더 골라 다시 제출하면 됩니다.",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "책 제목",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "읽은 장",
+            "type": "multiSelect",
+            "required": false,
+            "options": [
+              "1장",
+              "2장",
+              "3장",
+              "4장",
+              "5장",
+              "6장",
+              "7장",
+              "8장",
+              "9장",
+              "10장",
+              "11장",
+              "12장",
+              "13장",
+              "14장",
+              "15장",
+              "16장",
+              "17장",
+              "18장",
+              "19장",
+              "20장"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "가장 기억에 남는 내용",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "필기·정리 노트",
+        "description": "수업에서 배운 내용을 정리해 올립니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "정리한 내용",
+            "type": "docResponse",
+            "required": true,
+            "content": "### 오늘의 주제\n\n\n### 핵심 내용\n\n- \n\n### 더 알고 싶은 것\n\n- ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "결과물 파일",
+            "type": "file",
+            "required": false,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "결과물 링크",
+            "type": "link",
+            "required": false,
+            "order": 2
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "자기 이해 보고서",
+        "description": "검사 결과와 경험을 바탕으로 나를 정리한 보고서를 제출합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "작성 안내",
+            "type": "content",
+            "required": false,
+            "content": "### 보고서에 담을 내용\n\n1. 검사 결과로 본 나의 특성\n2. 내가 좋아하는 것과 잘하는 것\n3. 나에게 중요한 가치\n4. 앞으로 탐색해 보고 싶은 분야",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "보고서 링크",
+            "type": "link",
+            "required": false,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "보고서 파일",
+            "type": "file",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "한 줄 요약",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "피드백",
+            "type": "textarea",
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "required": false,
+            "order": 4
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "읽을거리 목록",
+        "content": "## 읽을거리\n\n| 책 | 지은이 | 읽는 기간 | 비고 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n\n## 읽는 방법\n\n- 읽기 점검표:\n- 필기·정리 노트:\n\n## 함께 나눌 질문",
+        "isPinned": true,
+        "category": "안내"
+      }
+    ]
+  }
+}
