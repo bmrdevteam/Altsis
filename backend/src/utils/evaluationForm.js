@@ -71,3 +71,24 @@ export const isStudentViewField = (item) => {
     option === "editByTeacherAndStudentCanView"
   );
 };
+
+/**
+ * 평가 항목의 권한(auth)을 authOption에서 만든다. 학교 관리 화면(EditEvaluationTable)이 보내는 값과 같다.
+ * 서버가 스스로 항목을 만들 때(Alter의 학기 설정, 꾸러미 적용 #2791) 이 함수 하나를 쓴다.
+ *
+ * @param {string} [authOption="editByTeacher"]
+ * @returns {{ edit: { student: boolean, teacher: boolean }, view: { student: boolean, teacher: boolean } }}
+ */
+export const evaluationAuthOf = (authOption = "editByTeacher") => {
+  const auth = { edit: { student: false, teacher: false }, view: { student: false, teacher: true } };
+  if (authOption === "editByStudent") {
+    auth.edit.student = true;
+    auth.view.student = true;
+  } else if (authOption === "editByTeacherAndStudentCanView") {
+    auth.edit.teacher = true;
+    auth.view.student = true;
+  } else {
+    auth.edit.teacher = true;
+  }
+  return auth;
+};

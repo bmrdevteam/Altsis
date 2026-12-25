@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import _ from "lodash";
 import { validate } from "../utils/validate.js";
+import { RECORD_DATA_TYPES, RECORD_FIELD_TYPES } from "../constants/schoolForms.js";
 import {
   ARCHIVE_MANAGER_LEVELS,
   ARCHIVE_STUDENT_LEVELS,
@@ -50,7 +51,7 @@ const formArchiveFieldSchema = mongoose.Schema(
     label: String,
     type: {
       type: String,
-      enum: ["select", "input", "input-number", "file", "file-image"],
+      enum: [...RECORD_FIELD_TYPES],
       default: "input",
     },
     options: [String],
@@ -81,7 +82,7 @@ const formArchiveFieldSchema = mongoose.Schema(
 const formArchiveItemSchema = mongoose.Schema(
   {
     label: String,
-    dataType: { type: String, enum: ["array", "object"], default: "array" },
+    dataType: { type: String, enum: [...RECORD_DATA_TYPES], default: "array" },
     fields: [formArchiveFieldSchema],
     authTeacher: {
       type: String,
@@ -118,7 +119,7 @@ const formArchiveItemSchema = mongoose.Schema(
 const deletedFormArchiveItemSchema = mongoose.Schema(
   {
     label: String,
-    dataType: { type: String, enum: ["array", "object"], default: "array" },
+    dataType: { type: String, enum: [...RECORD_DATA_TYPES], default: "array" },
     fields: [formArchiveFieldSchema],
     authTeacher: {
       type: String,

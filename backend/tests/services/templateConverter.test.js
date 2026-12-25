@@ -101,7 +101,7 @@ describe("보드 활동: 받기", () => {
     expect(() => exportForTransfer("recordForm", {}, "template")).toThrow("UNSUPPORTED_KIND");
     expect(() => exportForTransfer("boardActivity", stored({ title: "t", fields: [] }), "gallery")).toThrow("UNKNOWN_PURPOSE");
     expect(() => importFromTransfer("print", { type: "syllabus", data: [] })).toThrow("UNSUPPORTED_KIND");
-    expect(TEMPLATE_KINDS).toEqual(["boardActivity", "timetable", "syllabus", "print"]);
+    expect(TEMPLATE_KINDS).toEqual(["boardActivity", "timetable", "syllabus", "print", "pack"]);
   });
 });
 
