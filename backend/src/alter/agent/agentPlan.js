@@ -57,6 +57,8 @@ export const clipShown = (value, max) => {
   return `${(space >= max / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 };
 const shownLine = (max) => z.string().trim().transform((value) => clipShown(value, max));
+/** 카드 줄이 글이 아니면(없다는 뜻의 null 등) 그 줄만 뺀다. 계획 전체를 버릴 까닭이 아니다. */
+const cardLine = (max) => shownLine(max).optional().catch(undefined);
 
 const planSchema = z
   .object({
@@ -64,16 +66,14 @@ const planSchema = z
       .array(
         z
           .object({ purpose: clipped(2, 60), tool: z.string().trim().min(1).max(64), quote: clipped(2, 80) })
-          .strict()
       )
       .max(MAX_STEPS), // 빈 배열: 계획 없이 되묻는다(#2671)
-    reads: z.array(z.string().trim().min(1).max(64)).max(MAX_READS).default([]),
+    reads: z.array(z.unknown()).nullish().transform((list) => (list || []).filter((name) => typeof name === "string").map((name) => name.trim()).slice(0, MAX_READS)),
     // 계획 카드 세 줄(시안 「에이전트 계획」): 할 일·자리·자료. 없으면 단계로 채우거나 그 줄을 뺀다.
-    task: shownLine(40).optional(),
-    place: shownLine(40).optional(),
-    sources: shownLine(40).optional(),
-  })
-  .strict();
+    task: cardLine(40),
+    place: cardLine(40),
+    sources: cardLine(40),
+  });
 
 /** 이번 턴에 이 사람이 쓸 수 있는 도구 전부(모든 업무 갈래를 연 목록). 계획 목록과 「진행」 실행이 같은 목록을 쓴다. */
 export const planToolDeps = (baseDeps) => ({ ...baseDeps, ...workDeps(WORK_SKILLS.map((skill) => skill.family)) });
@@ -137,7 +137,8 @@ export const parsePlan = (text, names, own = null) => {
 };
 
 /**
- * 계획을 버린 까닭(측정 살핌·턴 기록용 짧은 꼬리표). 없는 도구면 그 이름(도구 이름 꼴만), 아니면 SCHEMA.
+ * 계획을 버린 까닭(측정 살핌·턴 기록용 짧은 꼬리표). 없는 도구면 그 이름(도구 이름 꼴만), 칸이 안 맞으면 SCHEMA:칸 자리,
+ * 칸은 맞는데 단계가 사용자 말에 없으면 NOT_ASKED, JSON이 아니면 SCHEMA.
  * 계획을 버리면 고리가 모든 도구로 판단해 계획 카드가 뜨지 않는다(#2332 뮤즈 17:11 재검증: 같은 요청에 카드가 뜨다 안 뜸).
  */
 export const planMiss = (text, names) => {
@@ -151,7 +152,10 @@ export const planMiss = (text, names) => {
   const known = new Set(names);
   if (Array.isArray(value?.steps) && !value.steps.length) return "NO_STEPS"; // 서로 맞지 않는 요청이라 계획하지 않음(#2671)
   const unknown = (Array.isArray(value?.steps) ? value.steps : []).map((step) => String(step?.tool || "")).find((tool) => tool && !known.has(tool));
-  return unknown ? `UNKNOWN_TOOL:${/^[a-z0-9_]{1,64}$/.test(unknown) ? unknown : "?"}` : "SCHEMA";
+  if (unknown) return `UNKNOWN_TOOL:${/^[a-z0-9_]{1,64}$/.test(unknown) ? unknown : "?"}`;
+  const issue = planSchema.safeParse(value).error?.issues?.[0];
+  if (!issue) return "NOT_ASKED";
+  return `SCHEMA:${issue.path.join(".") || "root"}`.slice(0, 40);
 };
 
 /** 저장이 있거나 단계가 둘 이상이면 카드로 확인받는다. 읽기 한 번은 카드 없이 바로 그 도구로 한다. */
