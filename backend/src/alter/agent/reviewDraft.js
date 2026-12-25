@@ -19,6 +19,7 @@ import {
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
+import { reviewedText } from "../core/reviewEdits.js";
 import { proseField } from "../core/webPage.js";
 import { say } from "../core/say.js";
 
@@ -54,7 +55,8 @@ const REVIEW_SYSTEM = [
   "15) <names>가 있으면 학교 이름·학년 표기를 그 줄대로 맞추고, 다르게 쓴 곳을 고쳐 fixes에 셉니다.",
   "사용자가 정한 형식·분량·항목은 지킵니다. <brief/>가 있으면 늘리지 않고 다듬기만 합니다.",
   "문체는 그대로 둡니다. 내용이 빈약하면 늘려도 되지만 같은 말을 되풀이해 늘리지 않습니다.",
-  '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"content":"고친 전체 본문"}.',
+  '답은 JSON 하나만 씁니다. 고칠 곳이 없으면 {"fixes":0}. 있으면 {"fixes":고친 곳 수,"notes":["무엇을 고쳤는지 짧게"],"edits":[{"find":"초안에서 글자 그대로 옮긴 부분","replace":"바꿀 글"}]}.',
+  'edits에는 바뀌는 줄만 넣고 본문 전체를 다시 쓰지 않습니다. find는 초안에 한 번만 나오게 앞뒤 글자를 넣어 잡고, 줄을 더할 때는 앞줄을 find로 잡아 replace에 그 줄과 새 줄을 씁니다. 언어를 통째로 바꿀 때만 edits 대신 "content":"고친 전체 본문"을 씁니다.',
 ].join("\n");
 
 /** 검토가 본문 언어를 바꿨는가. 검토는 고치는 일이지 번역하는 일이 아니다. */
@@ -99,13 +101,13 @@ const jsonFrom = (raw) => {
  * 모델 답을 검토 결과로 읽는다. 고친 본문이 원래보다 지나치게 짧거나 길면 받아들이지 않는다.
  * @returns {{ fixes: number, notes: string[], content: string|null } | null}
  */
-export const parseReview = (raw, original, language) => {
+export const parseReview = (raw, original, language, { whole = false } = {}) => {
   const data = jsonFrom(raw);
   if (!data || typeof data !== "object") return null;
   const fixes = Number.isInteger(data.fixes) ? data.fixes : Number.parseInt(data.fixes, 10);
   if (!Number.isFinite(fixes) || fixes < 0) return null;
   if (fixes === 0) return { fixes: 0, notes: [], content: null };
-  const content = typeof data.content === "string" ? data.content.trim() : "";
+  const content = reviewedText(data, String(original || ""), { whole }).trim();
   const base = String(original || "").trim().length;
   if (!content || content.length < base * 0.6 || content.length > base * 3 + 600) return null;
   if (content === String(original || "").trim()) return { fixes: 0, notes: [], content: null };
@@ -231,7 +233,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     emit("step", { message: "검토를 건너뛰었어요" });
     return { draft, review: askOnly(spec) };
   }
-  const result = parseReview(raw, target.text, spec.language);
+  const result = parseReview(raw, target.text, spec.language, { whole: Boolean(timing) }); // 시간 배분은 몇 줄만 바뀌면 합이 다시 어긋난다
   if (!result) {
     emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
