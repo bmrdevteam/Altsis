@@ -1,4 +1,5 @@
-import { GRADE_WHERE, resolveGradingRows } from "../../src/alter/tools/lib/gradingTarget.js";
+import { GRADE_WHERE, resolveGradingContext, resolveGradingRows } from "../../src/alter/tools/lib/gradingTarget.js";
+import { registerDispatchContext } from "../../src/alter/skills/dispatch.js";
 import useSkill from "../../src/alter/tools/defs/useSkill.tool.js";
 
 const grading = {
@@ -28,8 +29,9 @@ describe("에이전트 채점 대상 고르기 (2026-12-11: '엄다은 학생 �
   });
 
   test("채점 화면이 아니면 어디서 하는지 안내한다(거절하지 않고 길을 알려 준다)", async () => {
+    registerDispatchContext("assessment-grade", resolveGradingContext); // 부팅(routes/index.js)과 같은 등록
     const out = await useSkill.handler(
-      { skillGate: {}, userMessage: "엄다은 학생 채점", pageContext: { pageType: "calendar" } },
+      { skillGate: { actor: { role: "teacher" } }, userMessage: "엄다은 학생 채점", pageContext: { pageType: "calendar" } },
       { skillId: "assessment-grade", request: "엄다은 학생 채점" }
     );
     expect(out.summary).toBe(GRADE_WHERE);

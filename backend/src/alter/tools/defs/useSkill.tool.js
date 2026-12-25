@@ -8,7 +8,6 @@ import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../routing/rules/intent.js";
 import { defineTool } from "../defineTool.js";
-import { GRADE_WHERE, resolveGradingRows } from "../lib/gradingTarget.js";
 import { priorFormEditContext } from "../lib/priorFormDraft.js";
 import { adminFormNoResponsesText, screenAdminForm } from "../lib/adminForms.js";
 import { namedOtherActivity } from "../lib/editableActivity.js";
@@ -223,32 +222,7 @@ const useSkill = defineTool({
       skillId = "evaluation-draft";
     }
     // 평가 탭이 열려 있지 않으면 그 수업의 평가 문맥은 dispatch 문맥 단계가 서버에서 만든다(evaluationDraftTarget).
-    // 채점: 화면의 채점 시트에서 요청한 학생(없으면 미채점 응답)을 골라 채점 스킬에 넘긴다.
-    // 예전 채점 모드가 패널에서 고른 응답 id를 대신 채운다. 결과는 초안이고 저장·확정은 교사가 한다.
-    if (input.skillId === "assessment-grade") {
-      const grading = ctx.pageContext?.grading;
-      if (!grading?.formId) return { summary: GRADE_WHERE, readOnly: true };
-      const pick = resolveGradingRows(grading, `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`);
-      if (pick.error) return { summary: pick.error, readOnly: true };
-      const drafts = grading.currentDrafts || {};
-      runCtx = {
-        ...ctx,
-        pageContext: {
-          ...ctx.pageContext,
-          pageType: "assessment-grade",
-          formId: grading.formId,
-          formTitle: grading.formTitle || "",
-          rowId: pick.rowIds[0],
-          rowIds: pick.rowIds,
-          fillEmptyOnly: !/(다시|덮어)/.test(String(ctx.userMessage ?? ctx.message ?? "")),
-          currentDrafts: Object.fromEntries(pick.rowIds.filter((id) => drafts[id]).map((id) => [id, drafts[id]])),
-        },
-      };
-      const who = pick.names.filter(Boolean);
-      request = `${request} (대상: ${who.length ? who.slice(0, 5).join(", ") : `${pick.rowIds.length}명`}${
-        who.length > 5 ? ` 외 ${who.length - 5}명` : ""
-      })`;
-    }
+    // 채점 응답 고르기는 dispatch 문맥 단계가 한다(gradingTarget.js resolveGradingContext, 규칙 분기와 같은 길).
     const material = String(input.material || "").trim();
     if (material && !request.includes(material)) request = `${request}\n(넣을 내용: ${material})`;
     const result = await dispatchTurn({
