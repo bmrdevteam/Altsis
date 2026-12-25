@@ -14,6 +14,7 @@ import {
   toStudentOption,
 } from "./studentSearchOptions";
 import style from "./StudentPicker.module.scss";
+import FloatingPanel from "components/floating/FloatingPanel";
 
 export type StudentPickerSelection = {
   rid: string;
@@ -85,6 +86,7 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const composingRef = useRef(false);
@@ -112,10 +114,9 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
   useEffect(() => {
     if (!open) return;
     const handleMouseDown = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      // 펼친 목록은 body에 떠 있다(FloatingPanel). 목록 안을 누른 것도 안쪽이다.
+      if (!containerRef.current?.contains(target) && !panelRef.current?.contains(target)) {
         setOpen(false);
         setQuery("");
       }
@@ -230,7 +231,7 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
       </div>
 
       {open && (
-        <div className={style.panel} role="listbox">
+        <FloatingPanel anchorRef={containerRef} panelRef={panelRef} className={style.panel} role="listbox" minWidth={320} maxWidth={480}>
           <div className={style.inputRow}>
             <Svg type="search" width="16px" height="16px" />
             <input
@@ -332,7 +333,7 @@ const StudentPicker = ({ students, schoolId, onSelect }: Props) => {
               <kbd>ESC</kbd> {i18n.t("pages:docs.picker.close")}
             </span>
           </div>
-        </div>
+        </FloatingPanel>
       )}
     </div>
   );
