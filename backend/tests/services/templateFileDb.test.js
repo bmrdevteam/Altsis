@@ -246,11 +246,11 @@ describe("올리기", () => {
 describe("기본 템플릿", () => {
   const addDefaults = (user) => call(templates.addDefaults, user);
 
-  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 꾸러미. 사람 정보 모양이 없다", async () => {
+  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 출력 양식, 꾸러미 2. 사람 정보 모양이 없다", async () => {
     const seeds = await loadTemplateSeeds();
     const read = seeds.map(({ name, file }) => ({ name, file, ...readTemplateFile(file) }));
     const count = (kind) => read.filter((one) => one.kind === kind).length;
-    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("pack"), read.length]).toEqual([20, 1, 1, 1, 23]);
+    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("print"), count("pack"), read.length]).toEqual([20, 1, 1, 1, 2, 25]);
     expect(new Set(read.map((one) => `${one.kind}:${one.title}`)).size).toBe(read.length);
     for (const one of read) {
       expect([one.name, one.file.format, one.locale, one.file.version]).toEqual([one.name, TEMPLATE_FILE_FORMAT, "ko", 1]);
@@ -262,9 +262,11 @@ describe("기본 템플릿", () => {
     }
     const descriptions = read.filter((one) => one.kind === "boardActivity").map((one) => one.description.split(" · ")[0]);
     expect([descriptions.filter((word) => word === "행정").length, descriptions.filter((word) => word === "교육").length]).toEqual([10, 10]);
-    const pack = read.find((one) => one.kind === "pack");
-    expect(pack.title).toBe("프로젝트 학교 방식 (고등)");
-    expect(pack.payload.forms.map((form) => form.type)).toEqual(["timetable", "syllabus"]);
+    const packs = read.filter((one) => one.kind === "pack");
+    expect(packs.map((pack) => [pack.title, pack.payload.forms.map((form) => form.type)])).toEqual([
+      ["프로젝트 학교 방식 (고등)", ["timetable", "syllabus", "print"]],
+      ["학교생활기록부 표준 (고등)", ["print"]],
+    ]);
   });
 
   test("소유자만 넣는다. 「전체」로 들어가고, 두 번 넣어도 늘지 않는다", async () => {
@@ -273,17 +275,17 @@ describe("기본 템플릿", () => {
 
     const first = await addDefaults(owner());
     expect(first.status).toBe(200);
-    expect(first.body.result.items.map((item) => item.status)).toEqual(Array(23).fill("done"));
+    expect(first.body.result.items.map((item) => item.status)).toEqual(Array(25).fill("done"));
     const before = plain(await allStored());
-    expect(before).toHaveLength(23);
+    expect(before).toHaveLength(25);
     expect(new Set(before.map((one) => `${one.scope}:${one.locale}:${one.academyId}`))).toEqual(new Set(["global:ko:root"]));
 
     const second = await addDefaults(owner());
-    expect(second.body.result.items.map((item) => item.status)).toEqual(Array(23).fill("skipped"));
+    expect(second.body.result.items.map((item) => item.status)).toEqual(Array(25).fill("skipped"));
     expect(plain(await allStored())).toEqual(before);
     // 모든 학원의 학교 관리자에게 보인다. 교사에게는 보드 활동만 보인다.
     const otherManager = person(OTHER, "other-manager", "manager", [await addSchool(OTHER)]);
-    expect((await call(templates.find, otherManager)).body.templates).toHaveLength(23);
+    expect((await call(templates.find, otherManager)).body.templates).toHaveLength(25);
     expect((await call(templates.find, person(OTHER, "other-teacher", "member"))).body.templates).toHaveLength(20);
   });
 
@@ -292,14 +294,14 @@ describe("기본 템플릿", () => {
     const before = plain(await stored(mine._id));
     const { items } = (await addDefaults(owner())).body.result;
     expect(items.filter((item) => item.status === "skipped").map((item) => item.title)).toEqual(["기안"]);
-    expect(items.filter((item) => item.status === "done")).toHaveLength(22);
+    expect(items.filter((item) => item.status === "done")).toHaveLength(24);
     expect(plain(await stored(mine._id))).toEqual(before);
     expect(await world.Template.countDocuments({ title: "기안" })).toBe(1);
 
     await world.Template.deleteOne({ _id: mine._id });
     const again = (await addDefaults(owner())).body.result.items;
     expect(again.filter((item) => item.status === "done").map((item) => item.title)).toEqual(["기안"]);
-    expect(await world.Template.countDocuments({})).toBe(23);
+    expect(await world.Template.countDocuments({})).toBe(25);
     // 학원의 같은 이름 템플릿은 다른 자리라 건드리지 않는다.
     expect((await upload(teacher, { title: "기안", fields: [] })).status).toBe(200);
   });

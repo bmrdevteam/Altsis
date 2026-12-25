@@ -3,7 +3,8 @@
  * 변환기는 사람 「칸」(결재자·회람 대상·작성자)을 빼지만, 글 안에 손으로 적은 이름·연락처는 알지 못한다. 그것을 여기서 찾는다.
  *
  * 찾는 것:
- *  - 그 학원 사용자의 이름·아이디(본문 글 안에 그대로 든 것)
+ *  - 그 학원 사용자의 이름·아이디(본문 글 안에 그대로 든 것).
+ *    두 글자 이하의 이름과 역할 낱말(교사·학생·관리자 …)과 같은 이름은 한글 글 사이에 낀 자리에서는 찾지 않는다(#2809, `isLooseName`).
  *  - 전화번호·이메일·주민등록번호 모양의 글자
  * 찾는 곳: 템플릿의 이름·설명과 본문의 모든 글(칸 이름, 선택지, 안내 칸, 표의 글 …). 본문 모양을 종류마다 따로 알지 않고 글이면 다 본다.
  * 막지 않는다 — 찾은 것을 보여 주고, 고칠지 그대로 진행할지는 사람이 고른다(controllers/templates.js의 이름 검사 문턱).
@@ -15,6 +16,13 @@ export const NAME_CHECK_MAX_FINDINGS = 50;
 /** 사용자 이름·아이디가 이보다 짧으면 찾지 않는다(한 글자 이름은 어느 글에나 걸린다). */
 const MIN_NAME_LENGTH = 2;
 const MIN_ID_LENGTH = 3;
+/**
+ * 역할 낱말(#2809). 시험 계정에 흔한 이름(「교사」·「학생」·「관리자」)이라 양식의 보통 글(「담당 교사」)마다 걸렸다.
+ * 이름이 이 낱말과 같으면 짧은 이름과 같은 규칙으로 본다(`standsApart`).
+ */
+const ROLE_WORDS = new Set(["교사", "학생", "관리자", "담임", "부담임", "학부모", "부모", "보호자", "선생", "선생님", "교장", "교감", "교직원", "직원", "강사", "멘토", "멘티", "소유자", "운영자", "원장", "회원", "사용자"]);
+/** 짧은 이름으로 보는 길이. 이보다 길면 전과 같이 글 안 어디에 있든 찾는다. */
+const LOOSE_NAME_MAX_LENGTH = 2;
 /** 찾은 글자 앞뒤로 보여 줄 글자 수 */
 const EXCERPT_RADIUS = 14;
 
@@ -38,6 +46,25 @@ const isText = (value) => value.trim() !== "" && !NOT_TEXT.test(value) && !(valu
 /** 「어디에서」로 쓸, 가장 가까운 이름 칸 */
 const NAME_KEYS = Object.freeze(["label", "title", "name"]);
 const isWordChar = (char) => char !== undefined && /[0-9A-Za-z]/.test(char);
+/** 한글 음절·자모인지. 글자 번호로 견준다(완성형 가~힣, 호환 자모 ㄱ~ㅣ). */
+const isHangul = (char) => char !== undefined && ((char >= "\uAC00" && char <= "\uD7A3") || (char >= "\u3131" && char <= "\u318E"));
+const isSpace = (char) => char !== undefined && char.trim() === "";
+
+/** 다른 낱말로도 흔히 쓰이는 이름인지: 두 글자 이하이거나 역할 낱말과 같다. */
+const isLooseName = (needle) => needle.length <= LOOSE_NAME_MAX_LENGTH || ROLE_WORDS.has(needle);
+
+/**
+ * 한글 글에서 떨어져 있는 자리인지: 빈칸을 건너 가장 가까운 앞·뒤 글자가 모두 한글이 아니다(글의 처음·끝도 된다).
+ * 「담당 교사」의 「교사」는 앞 글자가 「당」이라, 「김교사 선생님께」의 「교사」는 「김」에 붙어 있어 떨어진 자리가 아니다.
+ * 「작성: 교사」·「교사 / 010」·칸에 그 이름만 든 글은 떨어진 자리다.
+ */
+const standsApart = (text, start, end) => {
+  let before = start - 1;
+  while (isSpace(text[before])) before -= 1;
+  let after = end;
+  while (isSpace(text[after])) after += 1;
+  return !isHangul(text[before]) && !isHangul(text[after]);
+};
 
 /**
  * 값 안의 글을 「어디에서」(가장 가까운 칸·양식 이름)와 함께 모은다. `_id` 칸과 글이 아닌 값은 건너뛴다.
@@ -101,7 +128,9 @@ const hitsIn = (text, byLength) => {
       const end = start + length;
       // 영문·숫자로 된 이름·아이디는 더 긴 낱말의 일부면 그 사람이 아니다(「kim」과 「kimchi」)
       const insideWord = (isWordChar(lower[start]) && isWordChar(lower[start - 1])) || (isWordChar(lower[end - 1]) && isWordChar(lower[end]));
-      if (!insideWord && !taken(start, end)) hits.push({ type, start, end });
+      // 짧은 이름·역할 낱말과 같은 이름은 한글 글에서 떨어진 자리에서만 그 사람으로 본다
+      const partOfProse = type === "userName" && isLooseName(lower.slice(start, end)) && !standsApart(lower, start, end);
+      if (!insideWord && !partOfProse && !taken(start, end)) hits.push({ type, start, end });
     }
   }
   return hits.sort((a, b) => a.start - b.start);
