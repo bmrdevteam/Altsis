@@ -24,6 +24,8 @@ import DocsListFilterBar, {
   TDocsViewFilter,
 } from "./DocsListFilterBar";
 import DocsSidebar from "./DocsSidebar";
+import DocCardActions from "./DocCardActions";
+import DocTemplateDialogs from "./DocTemplateDialogs";
 import { formatDate, formatPermissionRead } from "./docsFormat";
 import splitStyle from "./docsSplit.module.scss";
 import { TBoard, TBoardContentViewMode } from "types/board";
@@ -76,6 +78,9 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const [deletePost, setDeletePost] = useState<TPost | null>(null);
   const [panel, setPanel] = useState<DocsPanel>({ kind: "list" });
   const mdFileInputRef = useRef<HTMLInputElement>(null);
+  // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [templateSource, setTemplateSource] = useState<Pick<TPost, "_id" | "title"> | null>(null);
 
   const [docKeyword, setDocKeyword] = useState("");
   const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
@@ -311,6 +316,25 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const leaveComposeOk = () =>
     panel.kind !== "compose" || window.confirm(t("docs.leaveCompose"));
 
+  const openTemplatePicker = () => {
+    if (leaveComposeOk()) setTemplatePickerOpen(true);
+  };
+  /** 템플릿을 적용하면 초안 문서가 생기고, 바로 그 문서의 편집 화면으로 간다 */
+  const templateDialogs = (
+    <DocTemplateDialogs
+      boardId={board._id}
+      pickerOpen={templatePickerOpen}
+      onClosePicker={() => setTemplatePickerOpen(false)}
+      saveSource={templateSource}
+      onCloseSave={() => setTemplateSource(null)}
+      onApplied={(post) => {
+        loadPosts(true);
+        setPanel({ kind: "compose", postId: post._id });
+      }}
+      onSaved={() => alert(t("activity.templateSaved"))}
+    />
+  );
+
   if (splitMode) {
     if (isLoading) return null;
     const selectedId =
@@ -362,6 +386,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                 }
               : undefined
           }
+          onSaveTemplate={setTemplateSource}
         />
       );
     } else if (panel.kind === "compose") {
@@ -422,6 +447,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           canWrite={canWrite()}
           onNew={startNew}
           onImportMarkdown={importMarkdown}
+          onTemplate={openTemplatePicker}
           onSelect={openPost}
           collapsed={listCollapsed}
           onToggleCollapsed={toggleListCollapsed}
@@ -434,6 +460,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           onChange={handleImportMarkdown}
         />
         <section className={splitStyle.pane}>{paneContent}</section>
+        {templateDialogs}
       </div>
     );
   }
@@ -508,6 +535,16 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             >
               <Svg type="plus" width="20px" height="20px" />
               <span className={style.modernOnly}>{t("docs.new")}</span>
+            </button>
+            <button
+              type="button"
+              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
+              title={t("activity.createFromTemplate")}
+              aria-label={t("activity.createFromTemplate")}
+              onClick={openTemplatePicker}
+            >
+              <Svg type="article" width="20px" height="20px" />
+              <span className={style.modernOnly}>{t("activity.createFromTemplate")}</span>
             </button>
             <button
               type="button"
@@ -625,6 +662,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           </div>
         </section>
         {deletePopup}
+        {templateDialogs}
       </div>
     );
   }
@@ -702,78 +740,25 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         </div>
                       </div>
                     </div>
-                    {editable ? (
-                      <div className={style.formCardRight}>
-                        <button
-                          type="button"
-                          className={style.formCardIconBtn}
-                          title={t("docs.edit")}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPanel({ kind: "compose", postId: post._id });
-                          }}
-                        >
-                          <Svg type="write" width="20px" height="20px" />
-                        </button>
-                        <button
-                          type="button"
-                          className={style.formCardIconBtn}
-                          title={t("docs.downloadMd")}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDownloadMd(post);
-                          }}
-                        >
-                          <Svg type="download" width="20px" height="20px" />
-                        </button>
-                        <button
-                          type="button"
-                          className={style.formCardIconBtn}
-                          title={t("activity.duplicate")}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDuplicate(post._id);
-                          }}
-                        >
-                          <Svg type="copy" width="20px" height="20px" />
-                        </button>
-                        {post.isDraft ? (
-                          <button
-                            type="button"
-                            className={`${style.formCardIconBtn} ${style.formCardIconBtnDanger}`}
-                            title={t("activity.delete")}
-                            disabled={isDeleting}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeletePost(post);
-                            }}
-                          >
-                            <Svg type="trash" width="20px" height="20px" />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className={style.formCardIconBtn}
-                            title={t("activity.unpublish")}
-                            disabled={isDeleting}
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              try {
-                                await PostAPI.UPost({
-                                  params: { _id: post._id },
-                                  data: { isDraft: true },
-                                });
-                                await loadPosts();
-                              } catch (err) {
-                                ALERT_ERROR(err);
-                              }
-                            }}
-                          >
-                            <Svg type="archive" width="20px" height="20px" />
-                          </button>
-                        )}
-                      </div>
-                    ) : null}
+                    {editable && (
+                      <DocCardActions
+                        post={post}
+                        busy={isDeleting}
+                        onEdit={() => setPanel({ kind: "compose", postId: post._id })}
+                        onDownloadMd={() => handleDownloadMd(post)}
+                        onDuplicate={() => handleDuplicate(post._id)}
+                        onSaveTemplate={() => setTemplateSource(post)}
+                        onDelete={() => setDeletePost(post)}
+                        onUnpublish={async () => {
+                          try {
+                            await PostAPI.UPost({ params: { _id: post._id }, data: { isDraft: true } });
+                            await loadPosts();
+                          } catch (err) {
+                            ALERT_ERROR(err);
+                          }
+                        }}
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -782,6 +767,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         </div>
       </section>
       {deletePopup}
+      {templateDialogs}
     </div>
   );
 };

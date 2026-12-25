@@ -61,6 +61,8 @@ export type PostPidProps = {
   onChanged?: () => void;
   /** 넘기면 ⋯ 메뉴에 ‘복제’가 생긴다 */
   onDuplicate?: (postId: string) => void;
+  /** 「템플릿으로 저장」(#2822). 주면 고칠 수 있는 사람의 메뉴에 나온다 */
+  onSaveTemplate?: (post: Pick<TPost, "_id" | "title">) => void;
   /** 탭 안에 끼워 보일 때도 이 글을 Alter 화면 문맥으로 알린다(문서 탭이 보일 때만) */
   alterContext?: boolean;
 };
@@ -74,6 +76,7 @@ const PostPid = ({
   variant = "page",
   onChanged,
   onDuplicate,
+  onSaveTemplate,
   alterContext = false,
 }: PostPidProps = {}) => {
   const { t } = useTranslation("boards");
@@ -534,6 +537,13 @@ const PostPid = ({
       label: t("postView.duplicate"),
       icon: "copy",
       onSelect: () => onDuplicate(postId),
+    });
+  }
+  if (canEdit && onSaveTemplate) {
+    moreItems.push({
+      label: t("activity.saveAsTemplate"),
+      icon: "save",
+      onSelect: () => onSaveTemplate(post),
     });
   }
   if (canEdit && isManager) {

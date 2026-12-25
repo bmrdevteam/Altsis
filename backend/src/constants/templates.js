@@ -6,7 +6,12 @@ export const BOARD_ACTIVITY = "boardActivity";
 export const ADMIN_FORM_TYPES = Object.freeze(["timetable", "syllabus", "print"]);
 /** 꾸러미(#2791): 기록 양식·평가 항목·관리자 양식을 한 묶음으로 담는다. */
 export const PACK = "pack";
-export const TEMPLATE_KINDS = Object.freeze([BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]);
+/** 보드 문서와 보드(#2822). 보드는 꾸러미처럼 활동·문서 여러 개를 담는다. */
+export const BOARD_POST = "boardPost";
+export const BOARD = "board";
+/** 보드에서 만들고 쓰는 종류. 권한은 종류가 아니라 원본·대상 보드마다 본다(학교 관리자가 아니어도 쓴다). */
+export const BOARD_KINDS = Object.freeze([BOARD_ACTIVITY, BOARD_POST, BOARD]);
+export const TEMPLATE_KINDS = Object.freeze([BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK, BOARD_POST, BOARD]);
 
 /** 변환기만 아는 종류(#2791). 따로 템플릿으로 저장하지 않고 꾸러미 안에 담긴다. 모델의 칸 이름과 같은 글자다. */
 export const RECORD_FORM = "formArchive";
@@ -17,8 +22,8 @@ export const PACK_PARTS = Object.freeze([RECORD_FORM, EVALUATION_ITEM, "timetabl
 
 /** 「전체」(#2798): 모든 학원에 보인다. 저장할 수 있는 사람은 누구나 고를 수 있다(#2818: 공개 요청·소유자 승인 없이 바로 보인다). */
 export const GLOBAL_SCOPE = "global";
-/** 「전체」로 나눌 수 있는 종류(#2801: 꾸러미에서 보드 활동·관리자 양식까지). 이 목록 밖의 종류는 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다. */
-export const GLOBAL_KINDS = Object.freeze([BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]);
+/** 「전체」로 나눌 수 있는 종류(#2801: 꾸러미에서 보드 활동·관리자 양식까지, #2822: 보드 문서·보드). 이 목록 밖의 종류는 범위가 「전체」로 저장되어 있어도 학원 밖에 보이지 않는다. */
+export const GLOBAL_KINDS = Object.freeze([...TEMPLATE_KINDS]);
 /** 「아카데미」: 만든 학원의 사람 모두. 저장되는 글자는 처음부터 school이다(화면 이름만 #2818에서 「우리 학교」→「아카데미」). */
 export const ACADEMY_SCOPE = "school";
 /** 공유 범위 전부. 저장·수정·파일 올리기가 모두 이 가운데서 고른다. private: 만든 사람만. */

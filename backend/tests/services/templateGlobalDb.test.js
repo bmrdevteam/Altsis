@@ -106,7 +106,7 @@ describe("보이는 범위", () => {
     expect(await listed(owner(), {})).toEqual(["[시험] 전체 꾸러미:global"]);
     expect(await listed(owner(), { kind: "pack", scope: "global" })).toEqual(["[시험] 전체 꾸러미:global"]);
     expect(await listed(owner(), { kind: "print" })).toEqual([]);
-    expect(visibleTemplateFilter(owner())).toEqual({ scope: "global", kind: { $in: ["boardActivity", "timetable", "syllabus", "print", "pack"] } });
+    expect(visibleTemplateFilter(owner())).toEqual({ scope: "global", kind: { $in: ["boardActivity", "timetable", "syllabus", "print", "pack", "boardPost", "board"] } });
   });
 
   test("소유자는 학원의 사람이 아니라 꾸러미를 적용하지 못한다(403)", async () => {

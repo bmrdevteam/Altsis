@@ -7,7 +7,7 @@
 import { logger } from "../log/logger.js";
 import { Template, User } from "../models/index.js";
 import { peopleUserIds, restoreBoardActivityPeople } from "./templateConverter/boardActivityPeople.js";
-import { ACADEMY_SCOPE, BOARD_ACTIVITY, GLOBAL_KINDS, GLOBAL_SCOPE, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SCOPES, templateCategoryOf } from "../constants/templates.js";
+import { ACADEMY_SCOPE, BOARD_ACTIVITY, BOARD_KINDS, GLOBAL_KINDS, GLOBAL_SCOPE, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, TEMPLATE_SCOPES, templateCategoryOf } from "../constants/templates.js";
 import { SUPPORTED_LOCALES } from "../utils/locale.js";
 import { ROOT_ACADEMY_ID } from "../utils/ownerBootstrap.js";
 import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
@@ -25,6 +25,7 @@ const LIST_FIELDS = "kind title description category useCount locale version rev
  *  - 보드 활동: 칸의 이름·종류·순서·겹침 방지·결재 단계·받는 요일, 설정, 채점 기준표의 이름
  *  - 관리자 양식: 블록의 종류와 글, 표 칸의 글·칸 이름·연결한 자료
  *  - 꾸러미: 담긴 것의 이름
+ *  - 보드: 담긴 활동·문서의 이름, 보기 방식, 커버 색. 보드 문서: 분류(본문은 싣지 않는다)
  * 화면의 계산(frontend components/template/templateTraits.ts 등)이 읽는 칸이 늘면 여기에도 더한다.
  */
 const PEEK_PATHS = Object.freeze([
@@ -39,6 +40,12 @@ const PEEK_PATHS = Object.freeze([
   "payload.formEvaluation.label",
   "payload.forms.type",
   "payload.forms.title",
+  // 보드(#2822): 담긴 활동·문서의 이름과 보기 방식. 문서 본문은 싣지 않는다
+  "payload.activities.title",
+  "payload.posts.title",
+  "payload.contentViewMode",
+  "payload.coverColor",
+  "payload.category",
 ]);
 const LIST_WITH_PEEK = [LIST_FIELDS, ...PEEK_PATHS].join(" ");
 /** 조각으로 읽은 본문을 `peek`으로 옮긴다(`payload`는 본문 전체일 때만 쓰는 이름이다). */
@@ -67,10 +74,11 @@ export const visibleTemplateFilter = (user) => {
 };
 
 /**
+ * 보드에서 쓰는 종류(보드 활동·보드 문서·보드)는 누구나 다루고, 권한은 원본·대상 보드마다 본다(#2822).
  * 관리자 양식(시간표·강의계획서·출력)과 꾸러미는 양식 화면과 같이 학교 관리자만 다룬다. 꾸러미는 대상 학교의 관리자인지도 서비스가 본다.
  * 소유자는 종류를 가리지 않고 본다(#2801: 「공개 템플릿」 관리). 소유자에게 무엇이 보이는지는 visibleTemplateFilter가 정하고, 저장·적용은 하지 못한다.
  */
-export const canUseTemplateKind = (user, kind) => isOwner(user) || kind === BOARD_ACTIVITY || hasAnySchoolManagerRole(user);
+export const canUseTemplateKind = (user, kind) => isOwner(user) || BOARD_KINDS.includes(kind) || hasAnySchoolManagerRole(user);
 
 export const isTemplateKind = (kind) => TEMPLATE_KINDS.includes(kind);
 export const isTemplateScope = (scope) => TEMPLATE_SCOPES.includes(scope);

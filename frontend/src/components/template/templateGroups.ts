@@ -11,13 +11,15 @@ import {
   TTemplateGroup,
 } from "types/template";
 
-/** 묶음이 보이는 순서: 분류(기타가 맨 끝) 다음에 종류 */
+/** 묶음이 보이는 순서: 분류(기타가 맨 끝) 다음에 종류. 보드 문서·보드(#2822)는 종류가 곧 묶음이다 */
 export const GROUP_ORDER: readonly TTemplateGroup[] = [
   ...TEMPLATE_CATEGORIES,
   "timetable",
   "syllabus",
   "print",
   "pack",
+  "boardPost",
+  "board",
 ];
 
 const isCategory = (value: unknown): value is TTemplateCategory =>

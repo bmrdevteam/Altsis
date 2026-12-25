@@ -60,7 +60,7 @@
 .sideItem,
 .detail {
   @each $group in request, lesson, record, survey, etc, timetable, syllabus,
-    print, pack
+    print, pack, boardPost, board
   {
     &[data-group="#{$group}"] {
       --tone: var(--template-tone-#{$group});
