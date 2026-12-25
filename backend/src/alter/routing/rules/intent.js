@@ -3,6 +3,7 @@
  * Submission and activity wording stay on the read tools.
  */
 
+import { askLines, requestPart } from "./requestText.js";
 import { WORK_SKILLS, familiesOnPage, familyPatterns, saysWorkSkill } from "../../skills/work/index.js";
 
 // Altsis의 "양식"(form-draft)은 관리자가 설계하는 시간표·강의계획서·출력 양식이다.
@@ -212,22 +213,7 @@ export const asksOnly = (message) => {
   return Boolean(text) && (isQuestionWithoutWriting(text) || asksToShowOnly(text)) && !asksToChange(text);
 };
 
-/**
- * 요청에서 사용자가 불러 준 글(제목·본문 값, 따옴표 안)을 뺀 부분. 무엇을 해 달라는지는 이 부분으로만 고른다.
- * 「문서 초안 만들어줘. 제목은 내일 점검 일정 안내, 본문은 …점검 예정입니다」가 값 속 「점검」 때문에
- * 문서 점검으로 넘어가 초안을 만들지 못했다(#858).
- * 제목 값은 쉼표·마침표·줄바꿈·「(이)라고」·「(으)로」 앞까지, 본문·내용 값은 줄바꿈·「(이)라고」·「(으)로 (해|써|…)」 앞이나 끝까지 뺀다.
- */
-const QUOTED_RE = /'[^'\n]{1,200}'|"[^"\n]{1,200}"|‘[^’\n]{1,200}’|“[^”\n]{1,200}”|「[^」\n]{1,200}」|『[^』\n]{1,200}』/g;
-const TITLE_VALUE_RE = /(제목|이름)\s*(?:은|는|을|를|:|：)\s*.*?(?=\s*(?:[,，.。\n]|(?:이)?라고|(?:으)?로\s|$))/g;
-const BODY_VALUE_RE = /(본문|내용|문구)\s*(?:은|는|을|를|:|：)\s*[\s\S]*?(?=\s*(?:\n|(?:이)?라고|(?:으)?로\s*(?:해|써|작성|만들|넣|바꿔|바꾸|고쳐|고치|수정|변경|교체)|$))/g;
-export const requestPart = (message) =>
-  String(message || "")
-    .replace(QUOTED_RE, " ")
-    .replace(BODY_VALUE_RE, "$1")
-    .replace(TITLE_VALUE_RE, "$1")
-    .replace(/[ \t]+/g, " ")
-    .trim();
+export { requestPart };
 
 export const matchDispatchIntent = (message) => {
   const text = requestPart(String(message || "").trim()) || String(message || "").trim();
@@ -236,9 +222,15 @@ export const matchDispatchIntent = (message) => {
   if (refersToPriorContent(text)) return null;
   if (asksToShowOnly(text)) return null;
   if (bundlesScheduleWork(text)) return null;
-  if (formIntent(text)) return "form-draft";
-  if (imageIntent(text)) return "generate_image";
-  return draftIntent(text);
+  // 무엇을 만들지는 사용자의 요청 줄에서만 고른다. 붙여 넣은 자료의 낱말은 요청이 아니다
+  // (2026-12-26: 세특 메모 속 「친구 질문에 그림 그려서 설명」이 이미지 생성 카드가 됐다). 거르는 규칙은 위에서 전체를 본다.
+  for (const asked of askLines(message)) {
+    if (formIntent(asked)) return "form-draft";
+    if (imageIntent(asked)) return "generate_image";
+    const draft = draftIntent(asked);
+    if (draft) return draft;
+  }
+  return null;
 };
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);

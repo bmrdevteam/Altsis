@@ -80,6 +80,13 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(wantsPlan({ input: { message: 'Delete the board "[Muse 시험] BZ375 delete check".', history: [] }, ctx: {} })).toBe(false);
   });
 
+  test("문서 쓰기는 저장을 기다리지 않고 이번 턴에 한다. 사이에 읽기가 있으면 카드 뒤에 둔다", () => {
+    const step = (tool) => ({ tool, purpose: tool, quote: tool });
+    const names = (split) => [split.now, split.later].map((steps) => steps.map((one) => one.tool));
+    expect(names(planGoSplit(["create_calendar_event", "write_post", "write_document"].map(step), tools))).toEqual([["create_calendar_event", "write_document"], ["write_post"]]);
+    expect(names(planGoSplit(["create_calendar_event", "get_calendar", "write_document"].map(step), tools))).toEqual([["create_calendar_event"], ["get_calendar", "write_document"]]);
+  });
+
   test("결과물 단계가 있는 계획 카드에만 「AI 작업 요청」을 싣고, 누르면 같은 처음 요청을 돌려준다", async () => {
     const doc = { steps: [{ purpose: "안내문 쓰기", tool: "write_document", quote: "안내문 써" }, { purpose: "공지 보드에 올리기", tool: "write_post", quote: "보드에 올려" }], reads: [] };
     const card = planCardResult(doc, null);

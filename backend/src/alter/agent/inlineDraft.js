@@ -12,7 +12,7 @@ export const INLINE_DRAFT_MAX = 300;
 
 /** 답으로 옮길 본문. 옮기지 않으면 null. */
 export const inlineShortDraft = (draft, message) => {
-  if (proseField(draft) !== "content") return null;
+  if (proseField(draft) !== "content" || draft.earlier?.length) return null;
   const content = String(draft.content || "").trim();
   if (!content || content.length > INLINE_DRAFT_MAX) return null;
   if (!isBriefRequest(message) || namesDocumentKind(message)) return null;

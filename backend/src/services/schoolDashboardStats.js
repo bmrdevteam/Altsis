@@ -38,7 +38,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
 
   const registrations = await Registration(academyId)
     .find({ season: { $in: allSeasonIds } })
-    .select("season role")
+    .select("season role grade")
     .lean();
 
   const seasonStats = seasons.map((season) => {
@@ -64,6 +64,15 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     totalCourses: 0,
     totalEnrollments: 0,
   };
+
+  // 활성 학기 학생의 학년별 인원. 학년을 적지 않은 학생은 grade가 빈 글자다.
+  const byGrade = new Map();
+  for (const { role, grade } of activeRegs) {
+    if (role === "student") byGrade.set(String(grade || "").trim(), (byGrade.get(String(grade || "").trim()) || 0) + 1);
+  }
+  summary.studentsByGrade = [...byGrade]
+    .map(([grade, count]) => ({ grade, count }))
+    .sort((a, b) => !a.grade - !b.grade || a.grade.localeCompare(b.grade, "ko", { numeric: true }));
 
   const syllabuses = await Syllabus(academyId)
     .find({ season: { $in: activeSeasonIds } })

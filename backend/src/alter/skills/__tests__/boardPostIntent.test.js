@@ -71,6 +71,13 @@ describe("불러 준 제목·본문 값으로 할 일을 고르지 않기(#858)"
     expect(matchDispatchIntent('본문은 "점검 결과"라고 해서 회의록 작성해줘')).toBe("document-draft");
   });
 
+  test("붙여 넣은 자료의 낱말로 고르지 않는다", () => {
+    const memo = "관찰 메모로 과학 세특 초안 써 줘.\n- 가온: 가설 세 번 고침\n- 나린: 친구 질문에 그림 그려서 설명, 결과표 단위 틀린 것 찾아냄";
+    expect(matchDispatchIntent(memo)).not.toBe("generate_image");
+    expect(matchDispatchIntent("- 봄 소풍\n- 벚꽃\n이걸로 포스터 이미지 만들어 줘")).toBe(null);
+    expect(matchDispatchIntent("벚꽃 그림 그려 줘\n- 분홍색\n- 넓은 하늘")).toBe("generate_image");
+  });
+
   test("요청 자체가 점검이면 그대로 문서 점검이다", () => {
     expect(matchDispatchIntent("문서 검토해 줘")).toBe("document-review");
     expect(matchDispatchIntent("이번 공문 문서 점검해 줘")).toBe("document-review");

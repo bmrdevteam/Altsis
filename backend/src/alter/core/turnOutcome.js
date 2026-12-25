@@ -17,16 +17,17 @@
 export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "unsaved", "read"]);
 
 /**
- * @param {{ steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
- * @returns {{ state: string, writes: string[], card?: string }}
+ * @param {{ after?: string[], steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
+ * after: 카드에 붙어 누른 뒤 서버가 이어 할 일(사용자 말).
+ * @returns {{ state: string, writes: string[], card?: string, after?: string[] }}
  */
-export const turnOutcome = ({ steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
+export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
   const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
   if (confirmation) {
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    return { state: "pending", writes, ...(card ? { card } : {}) };
+    return { state: "pending", writes, ...(card ? { card } : {}), ...(after.length ? { after } : {}) };
   }
   if (ask) return { state: "asked", writes };
   if (draft) return { state: "drafted", writes };

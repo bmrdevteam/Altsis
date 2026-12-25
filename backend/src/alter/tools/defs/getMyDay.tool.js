@@ -98,7 +98,7 @@ const getMyDay = defineTool({
   name: "get_my_day", mcp: "off", studentData: true,
   label: "하루 정리",
   description:
-    "내 하루·며칠의 첫 도구(정리·무엇부터·빈 시간·수업·시험 앞): 일정·겹침·빈 시간·할 일·마감·다가오는 일을 한 번에 읽음.",
+    "내 하루·며칠의 첫 도구(정리·오늘 무엇부터·빈 시간·수업·시험 앞): 일정·겹침·빈 시간·할 일·마감·다가오는 일을 읽음. 행사 준비는 아님.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
@@ -106,7 +106,7 @@ const getMyDay = defineTool({
   untrustedOutput: true,
   include: notInEvent,
   promptHints: [
-    "오늘·내일·이번 주·다음 주를 정리해 달라면 get_my_day 하나로 보세요(일정·할 일을 따로 부르지 않음). 한 주는 달력 줄의 그 주 첫날을 date로, days 7.",
+    "오늘·내일·이번 주·다음 주정리는 get_my_day 하나로 보세요(일정·할 일 따로 안 부름). 한 주는 달력 줄의 그 주 첫날을 date로, days 7.",
     "get_my_day 정리 답: brief 본문(머리·「- 」 줄)을 그대로 옮기고 끝에 firstStep 한 줄(「먼저 …」로 시작하면 그대로, 아니면 그 일을 먼저 하라고 권하는 말로).",
   ],
   async handler(ctx, rawArgs = {}) {

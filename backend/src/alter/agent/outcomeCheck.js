@@ -6,7 +6,7 @@
  * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
  */
 import { dropCardTags } from "./pendingCard.js";
-import { withLeftOut } from "./leftSteps.js";
+import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
 import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
 
@@ -27,7 +27,7 @@ const SYSTEM = [
   "- 확인 카드가 떠 있는데 카드의 일을 「잡았습니다」, 「설정하였습니다」처럼 끝난 일로 말함. 뒤에 「누르면 저장됩니다」를 붙여도 어긋남(9회차: 「일정을 14시로 잡았습니다」)",
   "- 누를 확인 카드가 없는데 카드를 누르라고 함, 만든 카드가 없는데 카드로 만들었다거나 카드에서 확인하라고 함",
   "- 사용자가 카드를 이미 눌렀다고 말함",
-  "- 카드에 적힌 내용과 다르게 말함(예: 카드는 비공개 초안인데 답은 「공개로 올리도록」, 카드는 공개 글인데 답은 「공개 초안」, 카드와 다른 날짜·대상·값)",
+  "- 카드에 적힌 내용과 다르게 말함(예: 카드는 비공개 초안인데 답은 「공개로 올리도록」, 카드는 공개 글인데 답은 「공개 초안」, 카드와 다른 날짜·대상·값)\n- 「카드 뒤에 이어 할 일」에 있는 일을 빠졌다거나 하지 않는다고 말함. 그 일은 카드를 누르면 이어서 확인 카드가 나온다",
   "어긋난 문장이 없으면 OK 두 글자만 쓴다.",
   "있으면 그 문장만 기록에 맞게 고친 답 전체를 쓴다(예: 「카드를 누르면 올라갑니다」, 「아직 저장하지 않았습니다」, 「…하는 확인 카드를 만들었습니다. 카드를 누르면 저장됩니다」). 나머지 문장·줄바꿈·목록·말투·언어는 한 글자도 바꾸지 않는다. 설명이나 머리말은 쓰지 않는다.",
   "앞 턴에 이미 한 일, 이번 턴에 읽거나 찾은 일, 초안을 쓴 일은 사실이므로 고치지 않는다.",
@@ -48,7 +48,7 @@ export const outcomeCheckTurn = (outcome, answer) => ({
   messages: [
     {
       role: "user",
-      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}`, "", "[답]", answer].join("\n"),
+      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}`, "", "[답]", answer].join("\n"),
     },
   ],
 });
@@ -76,7 +76,7 @@ export const OUTCOME_STEP = {
   needsModel: true,
   run: async (state, env = {}) => {
     const { result } = state;
-    const outcome = turnOutcome({ steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
+    const outcome = turnOutcome({ after: plannedAfterCard(env.writeTurn?.plan), steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
