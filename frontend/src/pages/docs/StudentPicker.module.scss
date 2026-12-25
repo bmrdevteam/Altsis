@@ -41,14 +41,8 @@
   }
 }
 
+/* 펼친 목록은 body에 띄운다(components/floating/FloatingPanel). 도구 상자가 넘침을 가려도 잘리지 않는다(#2531). */
 .panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 100;
-  min-width: 320px;
-  max-width: 480px;
   background-color: var(--background-color);
   border: var(--border-default);
   border-radius: 12px;

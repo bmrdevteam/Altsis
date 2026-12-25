@@ -47,39 +47,7 @@
 
     }
 
-    .options {
-        border: var(--border-default);
-        border-top: none;
-        cursor: pointer;
-        width: calc(100% + 2px);
-        z-index: 2022;
-        position: absolute;
 
-        top: 29px;
-        left: -1px;
-
-        overflow: auto;
-        max-height: 165px;
-
-        background-color: var(--component-color);
-
-
-        .option {
-            height: 30px;
-            display: flex;
-            padding: 0 14px;
-            white-space: nowrap;
-            align-items: center;
-            color: var(--accent-1);
-
-        }
-
-        .option:hover {
-
-            background-color: var(--component-hover-color);
-
-        }
-    }
 }
 
 .select.flat {
@@ -125,38 +93,72 @@
 
     }
 
-    .options {
-        border: none;
-        width: 100%;
-        border-radius: 8px;
-        cursor: pointer;
-        width: 100%;
-        z-index: 2022;
-        position: absolute;
-
-        top: 36px;
-        left: 0px;
 
 
-        background-color: var(--component-color);
+}
+
+/* 펼친 목록은 body에 띄운다(components/floating/FloatingPanel). 칸이 든 상자가 넘침을 가려도 잘리지 않는다(#2531). */
+.options {
+    border: var(--border-default);
+    border-top: none;
+    cursor: pointer;
 
 
-        .option {
-            border-radius: 8px;
-            height: 30px;
-            display: flex;
-            padding: 0 14px;
-            white-space: nowrap;
-            align-items: center;
-            color: var(--accent-1);
+    overflow: auto;
+    box-sizing: border-box;
+    font-size: 14px;
 
-        }
+    background-color: var(--component-color);
 
-        .option:hover {
 
-            background-color: var(--component-hover-color);
+    .option {
+        height: 30px;
+        display: flex;
+        padding: 0 14px;
+        white-space: nowrap;
+        align-items: center;
+        color: var(--accent-1);
 
-        }
     }
 
+    .option:hover {
+
+        background-color: var(--component-hover-color);
+
+    }
+}
+
+/* 위로 펼치면 칸과 닿는 쪽이 아래다. */
+.options[data-up="true"] {
+    border-top: var(--border-default);
+    border-bottom: none;
+}
+
+
+.options.flatOptions {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+
+
+    background-color: var(--component-color);
+
+
+    .option {
+        border-radius: 8px;
+        height: 30px;
+        display: flex;
+        padding: 0 14px;
+        white-space: nowrap;
+        align-items: center;
+        color: var(--accent-1);
+
+    }
+
+    .option:hover {
+
+        background-color: var(--component-hover-color);
+
+    }
 }
