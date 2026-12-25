@@ -3,6 +3,8 @@
 .picker {
   display: grid;
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  /* 줄 높이를 창 높이에 묶는다: 긴 미리 보기는 그 안에서 스크롤되고 「적용」 단추는 늘 위에 보인다(#2791) */
+  grid-template-rows: minmax(0, 1fr);
   gap: 20px;
   min-height: 320px;
   max-height: calc(100vh - 220px);
@@ -142,6 +144,7 @@
 
 .primaryBtn,
 .textBtn,
+.outlineBtn,
 .scopeBtn {
   display: inline-flex;
   align-items: center;
@@ -241,4 +244,112 @@
   .backBtn {
     display: inline-flex;
   }
+}
+
+/* 꾸러미(#2791): 담긴 것을 갈래마다, 줄 끝에 들어갈 것·건너뛸 것 */
+.packPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.packSeason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .fieldLabel {
+    flex: none;
+  }
+}
+
+.packSummary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color-1);
+}
+
+.packSummaryFailed,
+.packNoteFailed {
+  color: var(--status-error);
+}
+
+.packNoteAdd {
+  color: var(--accent-1);
+  font-weight: 600;
+}
+
+.packGroup {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0 12px;
+
+  .packSeason {
+    padding-bottom: 8px;
+  }
+}
+
+.packGroupHead,
+.packChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-1);
+  }
+}
+
+.packGroupName {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-color-1);
+}
+
+.packItems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .row:last-child {
+    border-bottom: none;
+  }
+
+  .row:first-child {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.packItemsOff {
+  opacity: 0.55;
+}
+
+.packChoice {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.packToolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.outlineBtn {
+  border: 1px solid var(--border-color);
+  background: var(--background-color);
+  color: var(--text-color-1);
+}
+
+/* 꾸러미 만들기 창: 저장 단추·이름·공유는 늘 보이고 고를 것만 스크롤된다 */
+.packForm {
+  max-height: calc(100vh - 220px);
 }

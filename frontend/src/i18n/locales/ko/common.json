@@ -630,6 +630,10 @@
     "SEASON_NOT_ACTIVATED": "닫힌 학기에는 수강신청할 수 없습니다.",
     "REGISTRATION_SEASON_MISMATCH": "이 수업과 같은 학기·학교의 등록이 아닙니다.",
     "PERMISSION_DENIED": "권한이 없습니다.",
+    "FORMARCHIVE_INVALID": "기록 양식에 쓸 수 없는 값이 있습니다.",
+    "FORMEVALUATION_INVALID": "평가 항목에 쓸 수 없는 값이 있습니다.",
+    "PACK_INVALID": "꾸러미 내용이 올바르지 않습니다.",
+    "PACK_REQUIRED": "꾸러미에 담을 것을 고르세요.",
     "LOGIN_REQUIRED": "로그인이 필요합니다. 다시 로그인해 주세요.",
     "BOARD_CONNECTED_ALREADY": "이미 보드가 연결된 수업입니다.",
     "SYLLABUS_CONNECTED_ALREADY": "이미 다른 수업에 연결된 보드입니다.",
@@ -1069,6 +1073,46 @@
     "scope": {
       "private": "나만",
       "school": "우리 학교"
+    },
+    "pack": {
+      "name": "꾸러미",
+      "create": "꾸러미 만들기",
+      "saved": "꾸러미를 만들었습니다.",
+      "season": "학기",
+      "noSeason": "학기 없음",
+      "planFailed": "미리 보기를 불러오지 못했습니다.",
+      "assign": "학기에 지정: {{name}}",
+      "part": {
+        "formArchive": "기록 양식",
+        "formEvaluation": "평가 항목",
+        "timetable": "시간표",
+        "syllabus": "강의계획서",
+        "print": "출력"
+      },
+      "sum": {
+        "add": "들어갈 것 {{n}}",
+        "skip": "건너뛸 것 {{n}}",
+        "done": "들어간 것 {{n}}",
+        "skipped": "건너뛴 것 {{n}}",
+        "failed": "실패 {{n}}",
+        "pending": "남은 것 {{n}}"
+      },
+      "state": {
+        "add": "넣기",
+        "skip": "건너뛰기",
+        "done": "넣음",
+        "skipped": "건너뜀",
+        "failed": "실패",
+        "pending": "남음"
+      },
+      "reason": {
+        "exists": "이미 있음",
+        "inTrash": "휴지통에 있음",
+        "noSeason": "학기 없음",
+        "hasData": "값이 든 학기",
+        "assigned": "이미 지정됨",
+        "notCreated": "양식을 만들지 않음"
+      }
     }
   }
 }

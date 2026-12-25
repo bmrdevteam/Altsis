@@ -19,7 +19,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @memberof Models.Template
  * @typedef TTemplate
  *
- * @prop {string} kind - 종류: boardActivity | timetable | syllabus | print
+ * @prop {string} kind - 종류: boardActivity | timetable | syllabus | print | pack(꾸러미, #2791)
  * @prop {string} title - 이름
  * @prop {string} description - 설명
  * @prop {string} locale - 언어: ko | en

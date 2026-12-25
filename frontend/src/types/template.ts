@@ -2,9 +2,9 @@
  * 공용 템플릿(#2778 저장소, #2786 화면). 서버 models/Template.js의 화면 쪽 모양.
  */
 
-/** 종류: 보드 활동 | 시간표 | 강의계획서 | 출력 양식 */
+/** 종류: 보드 활동 | 시간표 | 강의계획서 | 출력 양식 | 꾸러미(#2791) */
 export type TTemplateKind =
-  "boardActivity" | "timetable" | "syllabus" | "print";
+  "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
 
 /** 공유 범위: 나만 | 우리 학교 */
 export type TTemplateScope = "private" | "school";
@@ -35,3 +35,55 @@ export type TTemplatePeople = { restored: number; missing: number };
 
 /** 미리 보기의 한 줄: 종류마다 본문에서 뽑는다(보드 활동이면 칸 이름과 칸 종류) */
 export type TTemplatePreviewRow = { key: string; label: string; meta?: string };
+
+/** 꾸러미(#2791)를 적용할 때 고르는 갈래. 들어가는 순서와 같다(서버 constants/templates.js의 PACK_PARTS) */
+export const PACK_PARTS = [
+  "formArchive",
+  "formEvaluation",
+  "timetable",
+  "syllabus",
+  "print",
+] as const;
+export type TPackPart = (typeof PACK_PARTS)[number];
+
+/** 꾸러미 본문: 기록 양식 · 평가 항목 · 관리자 양식(시간표·강의계획서·출력) */
+export type TPackPayload = {
+  pack?: string;
+  language?: string;
+  version?: number;
+  formArchive?: { label: string; fields?: { label: string }[] }[];
+  formEvaluation?: { label: string }[];
+  forms?: { type: "timetable" | "syllabus" | "print"; title: string }[];
+};
+
+/** 건너뛰는 까닭(서버 services/templatePackPlan.js의 SKIP_REASONS). 문구는 admin:forms.pack.reason */
+export type TPackSkipReason =
+  "exists" | "inTrash" | "noSeason" | "hasData" | "assigned" | "notCreated";
+
+/**
+ * 계획·결과의 한 줄. part가 seasonTimetable·seasonSyllabus면 학기에 그 양식을 지정하는 일이다.
+ * status는 적용한 뒤에만 온다: done(들어감) · skipped(건너뜀) · failed(실패) · pending(실패한 뒤라 들어가지 않음)
+ */
+export type TPackPlanItem = {
+  part: TPackPart | "seasonTimetable" | "seasonSyllabus";
+  name: string;
+  action: "add" | "skip";
+  reason?: TPackSkipReason;
+  status?: "done" | "skipped" | "failed" | "pending";
+};
+
+/** 미리 보기(들어갈 것 / 건너뛸 것). 적용 결과는 complete와 (실패했으면) failed가 더 온다 */
+export type TPackPlan = {
+  school: { _id: string; schoolId?: string; schoolName?: string };
+  season: { _id: string; year?: string; term?: string } | null;
+  items: TPackPlanItem[];
+  complete?: boolean;
+  failed?: { part: string };
+};
+
+/** 꾸러미를 적용할 대상: 학교(_id), 학기(_id, 없으면 평가 항목과 학기 지정을 건너뛴다), 갈래 */
+export type TPackTarget = {
+  school: string;
+  season?: string;
+  parts: TPackPart[];
+};

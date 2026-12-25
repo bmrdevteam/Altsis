@@ -2,20 +2,36 @@
  * @file 양식 관리 화면의 템플릿 고르기(#2787): 종류(시간표·강의계획서·출력)를 골라 목록·미리 보기를 보고 적용한다.
  * 목록·미리 보기·삭제는 공용 창(components/template/TemplatePicker)이 한다.
  * 같은 종류에 같은 이름의 양식이 있으면 파일 올리기와 같은 규칙(utils/formImport)으로 겹치지 않는 이름을 붙인다.
+ *
+ * 꾸러미(#2791)도 같은 창의 한 종류다: 목록, 담긴 것, 들어갈 것·건너뛸 것(미리 보기), 적용, 꾸러미 만들기.
+ * 꾸러미는 지금 학교에 적용하고, 이미 있는 이름은 서버가 건너뛴다(이름을 바꿔 넣지 않는다).
  */
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import i18n from "i18n";
 import TemplatePicker from "components/template/TemplatePicker";
+import PackPreview from "components/template/PackPreview";
+import PackCreateDialog, {
+  TPackSourceForm,
+  TPackSourceSeason,
+} from "components/template/PackCreateDialog";
 import pickerStyle from "components/template/template.module.scss";
 import { useAuth } from "contexts/authContext";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
-import { TTemplate } from "types/template";
+import {
+  PACK_PARTS,
+  TPackPlan,
+  TPackTarget,
+  TTemplate,
+  TTemplateDetail,
+} from "types/template";
 import { freeImportTitle } from "utils/formImport";
 import {
   FORM_TEMPLATE_KINDS,
   TFormTemplateKind,
   formTemplateApplyData,
   formTemplatePreviewRows,
+  isFormTemplateKind,
 } from "./formTemplates";
 
 /** 종류 단추: 긴 이름(영어 Timetable)이 줄바꿈되지 않게 글 길이만큼 차지한다 */
@@ -25,15 +41,29 @@ const KIND_BUTTON_STYLE = {
   whiteSpace: "nowrap",
 } as const;
 
+/** 창이 보여 주는 종류: 양식 세 종류와 꾸러미 */
+const PICKER_KINDS = [...FORM_TEMPLATE_KINDS, "pack"] as const;
+type TPickerKind = (typeof PICKER_KINDS)[number];
+
+type TListedForm = {
+  _id?: string;
+  title?: string;
+  type?: string;
+  archived?: boolean;
+};
+
 type Props = {
   /** 처음 보일 종류(열려 있던 탭) */
   initialKind: TFormTemplateKind;
   /** 양식 목록을 다시 읽어 돌려준다. 이름이 겹치는지 볼 때 쓴다 */
-  loadForms: () => Promise<{ title?: string; type?: string }[] | undefined>;
+  loadForms: () => Promise<TListedForm[] | undefined>;
   /** 양식을 만든 뒤. 부르는 쪽이 창을 닫고 목록을 다시 그린다 */
   onApplied: (form: { title?: string }, kind: TFormTemplateKind) => void;
   onClose: () => void;
 };
+
+/** 꾸러미 만들기 창에 넘길, 지금 학교의 설정 */
+type TPackSource = { recordForms: string[]; forms: TPackSourceForm[] };
 
 const FormTemplatePicker = ({
   initialKind,
@@ -41,48 +71,192 @@ const FormTemplatePicker = ({
   onApplied,
   onClose,
 }: Props) => {
-  const { currentSchool } = useAuth();
+  const { currentSchool, currentSeason } = useAuth();
+  const { SchoolAPI, SeasonAPI } = useAPIv2();
   const TemplateAPI = useTemplateAPI();
-  const [kind, setKind] = useState<TFormTemplateKind>(initialKind);
+  const [kind, setKind] = useState<TPickerKind>(initialKind);
+  const schoolId: string = currentSchool?._id ?? "";
 
-  const apply = async (template: TTemplate) => {
+  // ── 꾸러미(#2791) ──
+  /** 지금 학교의 학기들. null이면 아직 읽지 않았다 */
+  const [seasons, setSeasons] = useState<TPackSourceSeason[] | null>(null);
+  const [target, setTarget] = useState<TPackTarget>({
+    school: schoolId,
+    season: currentSeason?._id,
+    parts: [...PACK_PARTS],
+  });
+  /** 방금 적용한 꾸러미와 그 결과 */
+  const [applied, setApplied] = useState<{
+    templateId: string;
+    result: TPackPlan;
+  } | null>(null);
+  const [canApplyPack, setCanApplyPack] = useState(false);
+  const [packSource, setPackSource] = useState<TPackSource | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (kind !== "pack" || seasons !== null || !schoolId) return;
+    let alive = true;
+    SeasonAPI.RSeasons({ query: { school: schoolId } })
+      .then(({ seasons: found }) => {
+        if (!alive) return;
+        setSeasons(
+          found.map((season) => ({
+            _id: season._id,
+            year: season.year,
+            term: season.term,
+            evaluation: (season.formEvaluation ?? []).map((item) => item.label),
+          })),
+        );
+        // 지금 학기가 이 학교의 학기가 아니면(학원 관리자 등) 가장 최근 학기로 시작한다. 학기는 창에서 바꿀 수 있다
+        setTarget((prev) =>
+          found.some((season) => season._id === prev.season)
+            ? prev
+            : { ...prev, season: found[0]?._id },
+        );
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setSeasons([]);
+        ALERT_ERROR(err);
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- SeasonAPI는 그릴 때마다 새로 만들어지지만 하는 일은 같다
+  }, [kind, seasons, schoolId]);
+
+  const changeTarget = useCallback((next: TPackTarget) => {
+    setTarget(next);
+    setApplied(null);
+  }, []);
+
+  const applyForm = async (
+    template: TTemplate,
+    formKind: TFormTemplateKind,
+  ) => {
     const forms = (await loadForms()) || [];
-    const title = freeImportTitle(template.title, kind, forms);
+    const title = freeImportTitle(template.title, formKind, forms);
     const { form } = await TemplateAPI.CApplyTemplate({
       params: { _id: template._id },
-      data: formTemplateApplyData(kind, title, currentSchool?._id),
+      data: formTemplateApplyData(formKind, title, currentSchool?._id),
     });
-    onApplied(form || { title }, kind);
+    onApplied(form || { title }, formKind);
   };
 
-  return (
-    <TemplatePicker
-      kind={kind}
-      previewRows={formTemplatePreviewRows}
-      onApply={apply}
-      onClose={onClose}
-      toolbar={
-        <div
-          className={pickerStyle.scopeGroup}
-          role="radiogroup"
-          aria-label={i18n.t("admin:forms.tplKind")}
-        >
-          {FORM_TEMPLATE_KINDS.map((one) => (
-            <button
-              key={one}
-              type="button"
-              role="radio"
-              aria-checked={kind === one}
-              className={`${pickerStyle.scopeBtn} ${kind === one ? pickerStyle.scopeBtnOn : ""}`}
-              style={KIND_BUTTON_STYLE}
-              onClick={() => setKind(one)}
-            >
-              {i18n.t(`admin:forms.type.${one}`)}
-            </button>
-          ))}
-        </div>
-      }
+  /** 꾸러미는 창을 닫지 않고 결과(들어간 것·건너뛴 것·실패)를 그 자리에 보여 준다 */
+  const applyPack = async (template: TTemplate) => {
+    const { result } = await TemplateAPI.CApplyPack({
+      params: { _id: template._id },
+      data: target,
+    });
+    setApplied({ templateId: template._id, result });
+    // 뒤의 양식 목록에 새 양식이 보이게
+    await loadForms();
+  };
+
+  const apply = (template: TTemplate) =>
+    isFormTemplateKind(kind) ? applyForm(template, kind) : applyPack(template);
+
+  const openPackCreate = async () => {
+    try {
+      const [{ school }, forms] = await Promise.all([
+        SchoolAPI.RSchool({ params: { _id: schoolId } }),
+        loadForms(),
+      ]);
+      setPackSource({
+        recordForms: (school.formArchive ?? []).map((item) => item.label),
+        forms: (forms || []).flatMap((form) =>
+          form._id &&
+          form.title &&
+          isFormTemplateKind(form.type) &&
+          !form.archived
+            ? [{ _id: form._id, title: form.title, type: form.type }]
+            : [],
+        ),
+      });
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const renderPack = (detail: TTemplateDetail) => (
+    <PackPreview
+      key={detail._id}
+      templateId={detail._id}
+      payload={detail.payload}
+      seasons={seasons ?? []}
+      target={target}
+      onTarget={changeTarget}
+      result={applied?.templateId === detail._id ? applied.result : null}
+      onCanApply={setCanApplyPack}
     />
+  );
+
+  return (
+    <>
+      <TemplatePicker
+        kind={kind}
+        previewRows={formTemplatePreviewRows}
+        renderPreview={kind === "pack" ? renderPack : undefined}
+        canApply={kind !== "pack" || canApplyPack}
+        reloadKey={reloadKey}
+        onApply={apply}
+        onClose={onClose}
+        toolbar={
+          <>
+            <div
+              className={pickerStyle.scopeGroup}
+              role="radiogroup"
+              aria-label={i18n.t("admin:forms.tplKind")}
+            >
+              {PICKER_KINDS.map((one) => (
+                <button
+                  key={one}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === one}
+                  className={`${pickerStyle.scopeBtn} ${kind === one ? pickerStyle.scopeBtnOn : ""}`}
+                  style={KIND_BUTTON_STYLE}
+                  onClick={() => setKind(one)}
+                >
+                  {one === "pack"
+                    ? i18n.t("common:template.pack.name")
+                    : i18n.t(`admin:forms.type.${one}`)}
+                </button>
+              ))}
+            </div>
+            {kind === "pack" && (
+              <div className={pickerStyle.packToolbar}>
+                <button
+                  type="button"
+                  className={pickerStyle.outlineBtn}
+                  disabled={!schoolId || seasons === null}
+                  onClick={openPackCreate}
+                >
+                  {i18n.t("common:template.pack.create")}
+                </button>
+              </div>
+            )}
+          </>
+        }
+      />
+      {packSource && (
+        <PackCreateDialog
+          schoolId={schoolId}
+          recordForms={packSource.recordForms}
+          seasons={seasons ?? []}
+          defaultSeasonId={currentSeason?._id}
+          forms={packSource.forms}
+          onSaved={() => {
+            setPackSource(null);
+            setReloadKey((n) => n + 1);
+            alert(i18n.t("common:template.pack.saved"));
+          }}
+          onClose={() => setPackSource(null)}
+        />
+      )}
+    </>
   );
 };
 

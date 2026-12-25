@@ -630,6 +630,10 @@
     "SEASON_NOT_ACTIVATED": "You cannot enroll in a closed season.",
     "REGISTRATION_SEASON_MISMATCH": "This registration is not for the same season and school as the course.",
     "PERMISSION_DENIED": "You do not have permission.",
+    "FORMARCHIVE_INVALID": "A record form has a value that is not allowed.",
+    "FORMEVALUATION_INVALID": "An evaluation item has a value that is not allowed.",
+    "PACK_INVALID": "The pack contents are not valid.",
+    "PACK_REQUIRED": "Choose what to put in the pack.",
     "LOGIN_REQUIRED": "You need to sign in. Please sign in again.",
     "BOARD_CONNECTED_ALREADY": "This course already has a board connected.",
     "SYLLABUS_CONNECTED_ALREADY": "This board is already connected to another course.",
@@ -1069,6 +1073,46 @@
     "scope": {
       "private": "Only me",
       "school": "Our school"
+    },
+    "pack": {
+      "name": "Pack",
+      "create": "Create pack",
+      "saved": "Pack created.",
+      "season": "Season",
+      "noSeason": "No season",
+      "planFailed": "Could not load the preview.",
+      "assign": "Assign to season: {{name}}",
+      "part": {
+        "formArchive": "Record forms",
+        "formEvaluation": "Evaluation items",
+        "timetable": "Timetable",
+        "syllabus": "Syllabus",
+        "print": "Print"
+      },
+      "sum": {
+        "add": "To add {{n}}",
+        "skip": "To skip {{n}}",
+        "done": "Added {{n}}",
+        "skipped": "Skipped {{n}}",
+        "failed": "Failed {{n}}",
+        "pending": "Left {{n}}"
+      },
+      "state": {
+        "add": "Add",
+        "skip": "Skip",
+        "done": "Added",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "pending": "Left"
+      },
+      "reason": {
+        "exists": "Already exists",
+        "inTrash": "In Trash",
+        "noSeason": "No season",
+        "hasData": "Season has data",
+        "assigned": "Already assigned",
+        "notCreated": "Form not created"
+      }
     }
   }
 }

@@ -8,16 +8,21 @@
  * | timetable      | Form(type timetable) | clone · template         |
  * | syllabus       | Form(type syllabus)  | clone · template         |
  * | print          | Form(type print)     | clone · template         |
+ * | formArchive    | School.formArchive[] | template (#2791)         |
+ * | formEvaluation | Season.formEvaluation[] | template (#2791)      |
+ * | pack           | 위 셋을 고른 묶음    | template (#2791)         |
  */
 import { exportBoardActivity, importBoardActivity, converterError } from "./boardActivity.js";
 import { exportAdminForm, importAdminForm } from "./adminForm.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY } from "../../constants/templates.js";
+import { exportEvaluationItem, exportRecordForm, importEvaluationItem, importRecordForm } from "./schoolForms.js";
+import { exportPack, importPack } from "./pack.js";
+import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, EVALUATION_ITEM, PACK, RECORD_FORM } from "../../constants/templates.js";
 
 export const isAdminFormKind = (kind) => ADMIN_FORM_TYPES.includes(kind);
 
 /**
- * @param {string} kind TEMPLATE_KINDS
- * @param {object} source 저장된 양식(AltForm 또는 Form)
+ * @param {string} kind TEMPLATE_KINDS, 또는 꾸러미에 담기는 formArchive · formEvaluation
+ * @param {object} source 저장된 양식(AltForm, Form, 기록 양식 항목, 평가 항목) 또는 꾸러미에 담을 것들
  * @param {"clone"|"file"|"template"} purpose
  * @returns {object} 옮길 모양
  */
@@ -27,11 +32,14 @@ export const exportForTransfer = (kind, source, purpose) => {
     if (source?.type !== kind) throw converterError("UNSUPPORTED_KIND");
     return exportAdminForm(source, purpose);
   }
+  if (kind === RECORD_FORM) return exportRecordForm(source, purpose);
+  if (kind === EVALUATION_ITEM) return exportEvaluationItem(source, purpose);
+  if (kind === PACK) return exportPack(source, purpose);
   throw converterError("UNSUPPORTED_KIND");
 };
 
 /**
- * @param {string} kind TEMPLATE_KINDS
+ * @param {string} kind TEMPLATE_KINDS, 또는 formArchive · formEvaluation
  * @param {object} portable 옮길 모양
  * @param {{ academyId?: string, trusted?: boolean, schoolId?: string }} [options]
  * @returns {object} 새 양식에 넣을 값
@@ -42,6 +50,9 @@ export const importFromTransfer = (kind, portable, options = {}) => {
     if (portable?.type !== kind) throw converterError("UNSUPPORTED_KIND");
     return importAdminForm(portable, options);
   }
+  if (kind === RECORD_FORM) return importRecordForm(portable);
+  if (kind === EVALUATION_ITEM) return importEvaluationItem(portable);
+  if (kind === PACK) return importPack(portable, options);
   throw converterError("UNSUPPORTED_KIND");
 };
 
