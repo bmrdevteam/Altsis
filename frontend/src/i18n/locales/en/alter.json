@@ -2382,7 +2382,9 @@
     "evalNoCourseSchool": "No course with that name among your courses or the whole school's",
     "postTitleNone": "No post has “{{query}}” in its title",
     "postTitleMany": "Posts with a similar title: {{n}}",
-    "activitiesMatch": "Activities containing “{{query}}”: {{n}}"
+    "activitiesMatch": "Activities containing “{{query}}”: {{n}}",
+    "codeDone": "Calculated",
+    "codeRetry": "Recalculating"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

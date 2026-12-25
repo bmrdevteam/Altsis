@@ -41,9 +41,9 @@ describe("message length", () => {
   });
 
   it("counts near the limit and flags going over", () => {
-    expect(messageLengthNote(6500)).toEqual({ text: "6,500 / 8,000자", over: false });
+    expect(messageLengthNote(16500)).toEqual({ text: "16,500 / 20,000자", over: false });
     expect(messageLengthNote(MAX_ALTER_MESSAGE_CHARS + 1)?.over).toBe(true);
-    expect(messageLengthError("가".repeat(MAX_ALTER_MESSAGE_CHARS + 1))).toContain("8,001자");
+    expect(messageLengthError("가".repeat(MAX_ALTER_MESSAGE_CHARS + 1))).toContain("20,001자");
   });
 });
 

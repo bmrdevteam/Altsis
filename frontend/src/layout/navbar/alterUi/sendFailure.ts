@@ -9,10 +9,10 @@ import i18n from "i18n";
 import { friendlyAlterError } from "./sse";
 
 /** 한 번에 보낼 수 있는 질문 길이. 서버 MAX_ALTER_MESSAGE_CHARS와 같은 값. */
-export const MAX_ALTER_MESSAGE_CHARS = 8000;
+export const MAX_ALTER_MESSAGE_CHARS = 20000;
 
 /** 이 길이부터 글자 수를 보여 준다. */
-const SHOW_COUNT_FROM = 6000;
+const SHOW_COUNT_FROM = 16000;
 
 /** 스트리밍 응답이 첫 바이트를 보내기까지 기다리는 시간. 그 뒤로는 무응답 시간 기준으로 끊는다. */
 export const FIRST_RESPONSE_TIMEOUT_MS = 30_000;
