@@ -229,7 +229,7 @@ export const FINAL_TEXT_STEP = {
     const { input, ctx } = env;
     // 사용자가 "내가"라고 한 말을 답이 "제가"로 옮기면 사용자로 되돌린다.
     let text = result.text
-      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, keep: keptVerbatim(result.verbatim, input.message) }), input.message), {
+      ? userAsSubject(dropGuideSourceLabel(polishAnswer(result.text, { now: env.now, zone: zoneOf(env.ctx), labels: env.labels, keep: keptVerbatim(result.verbatim, input.message), request: input.message }), input.message), {
           message: input.message,
           student: ctx.skillGate?.actor?.student === true,
         })

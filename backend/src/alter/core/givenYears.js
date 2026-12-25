@@ -2,7 +2,9 @@
  * 사용자가 해 없이 준 날짜의 해를 초안이 지키게 한다. koDates.js의 날짜 꼴(WITH_DAY·NO_DAY)을 그대로 쓰고,
  * 요청 글을 읽어 「달-날 → 해」를 정하는 일과 초안의 해를 고치는 일만 여기에 둔다.
  */
-import { NO_DAY, SHORT_NO_DAY, WITH_DAY, kstToday, resolveDate, yearBefore } from "./koDates.js";
+import { NO_DAY, SHORT_NO_DAY, WITH_DAY, koWeekday, kstToday, resolveDate, yearBefore } from "./koDates.js";
+
+const SPAN_RE = /(\d{1,2})\D{1,3}(\d{1,2})\D{0,9}~\s*(\d{1,2})(?=\D|$)/g;
 
 /**
  * 요청 글에 해 없이 적힌 날짜(「1/30」, 「1월 30일」)의 해. 가장 가까운 해로 정한다. 「달-날」 → 해(같은 달·날이
@@ -26,13 +28,60 @@ const givenYears = (request, today) => {
 };
 
 /**
+ * 요일까지 적어 해가 하나로 정해지는 날짜(「1월 11일(월)」 → 2027). 읽은 자료를 옮기는 답과 턴 앞 줄은 이것만 쓴다:
+ * 「1월 15일에 올린 글」은 지난 1월일 수 있어 가까운 해로 정하면 맞던 해를 틀리게 바꾼다.
+ */
+const provenYears = (request, today) => {
+  const years = new Map();
+  const text = String(request || "");
+  const base = new Date(today).getUTCFullYear();
+  for (const { re, parts } of WITH_DAY) {
+    for (const m of text.matchAll(re)) {
+      const p = parts(m);
+      if (p.year || yearBefore(text, m.index)) continue;
+      const year = [base, base + 1, base - 1].find((y) => {
+        const t = resolveDate({ ...p, year: y }, today);
+        return t != null && koWeekday(t) === m[6];
+      });
+      const key = `${p.month}-${p.day}`;
+      if (year) years.set(key, years.has(key) && years.get(key) !== year ? 0 : year);
+    }
+  }
+  // 「1월 11일(월)~13일(수)」: 달 없이 적은 끝날과 사이 날도 같은 해다(2026-12-26 of-consult-schedule: 12·13일이 2026년으로 남음).
+  for (const [, month, from, to] of text.matchAll(SPAN_RE)) {
+    const year = years.get(`${Number(month)}-${Number(from)}`);
+    for (let day = Number(from) + 1; year && day <= Math.min(Number(to), 31); day += 1) {
+      if (!years.has(`${Number(month)}-${day}`)) years.set(`${Number(month)}-${day}`, year);
+    }
+  }
+  return years;
+};
+
+/**
+ * 턴 앞 한 줄: 사용자가 해 없이 요일과 함께 준 날짜가 올해가 아니면 그 해를 알려 준다. 12월 말에 「1월 11일(월)」을 모델이 올해로 적어
+ * 학부모께 보낼 안내의 날짜가 틀렸다(2026-12-26 office 측정). 없으면 "".
+ */
+export const givenYearsNote = (request, now = new Date(), zone = undefined) => {
+  const today = kstToday(now, zone);
+  const thisYear = new Date(today).getUTCFullYear();
+  const found = [...provenYears(request, today)].filter(([, year]) => year && year !== thisYear).slice(0, 6);
+  if (!found.length) return "";
+  const label = ([key, year]) => {
+    const [month, day] = key.split("-").map(Number);
+    return `${year}년 ${month}월 ${day}일(${koWeekday(Date.UTC(year, month - 1, day))})`;
+  };
+  return `요청에 해 없이 적힌 날짜의 해는 ${found.map(label).join(", ")}입니다. 해를 적을 때 이대로 쓰세요.`;
+};
+
+/**
  * 사용자가 해 없이 준 날짜를 초안이 다른 해로 적었으면 가까운 해로 고친다. 12월 회의 메모의 「졸업식 1/30」을
  * 모델이 「2026년 1월 30일(금)」로 적었다(2026-12-16 기준선 8회차, 같은 문서의 1/10·1/15는 2027년). 요일은 이 뒤에
  * 요일 맞추기(groundWeekdays)가 고친다. 사용자가 해를 적은 날짜는 건드리지 않는다.
+ * proven이면 요일로 해가 확실한 날짜만 고친다(답 글).
  * @returns {{ text: string, changed: number }}
  */
-export const restateGivenYears = (text, request, now = new Date(), zone = undefined) => {
-  const years = givenYears(request, kstToday(now, zone));
+export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false } = {}) => {
+  const years = (proven ? provenYears : givenYears)(request, kstToday(now, zone));
   let changed = 0;
   let out = String(text || "");
   if (!years.size) return { text: out, changed };
