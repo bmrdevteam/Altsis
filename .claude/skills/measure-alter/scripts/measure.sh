@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Alter 측정을 시작하고 결과를 받는다.
+#   measure.sh start "<요청 글>" "<메모>"   alter-eval-run 브랜치의 요청 파일을 바꿔 올리고 회차 번호를 찍는다
+#   measure.sh wait <회차 번호> <이름>       끝날 때까지 기다려 <이름>.log, <이름>.json을 만들고 요약을 찍는다
+# 작업 폴더는 ALTER_EVAL_DIR(기본: ~/.altsis-alter-eval). 개인 열쇠도 여기 둔다. 저장소 안에 두지 않는다.
+set -euo pipefail
+
+repo="repos/bmrdevteam/altsis"
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(git -C "$here" rev-parse --show-toplevel)"
+dir="${ALTER_EVAL_DIR:-$HOME/.altsis-alter-eval}"
+tree="$dir/run"
+mkdir -p "$dir"; chmod 700 "$dir"
+
+start() {
+  local request="$1" memo="${2:-}"
+  if [[ -z "$request" || "$request$memo" == *$'\n'* ]]; then echo "요청 글과 메모는 한 줄로 주세요." >&2; exit 2; fi
+  if [[ ! -f "$dir/priv.pem" ]]; then
+    (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$dir/priv.pem" 2>/dev/null)
+  fi
+  git -C "$root" fetch -q origin alter-eval-run
+  local tip; tip="$(git -C "$root" rev-parse FETCH_HEAD)"
+  if [[ ! -e "$tree/.git" ]]; then git -C "$root" worktree prune; git -C "$root" worktree add -q --detach "$tree" "$tip"; fi
+  cd "$tree"
+  git checkout -q --detach "$tip"
+  openssl pkey -in "$dir/priv.pem" -pubout -out .github/alter-eval-pubkey.pem
+  printf '/alter-eval %s\n# %s (%s)\n' "$request" "$memo" "$(date -u +%FT%TZ)" > .github/alter-eval-request
+  git add .github/alter-eval-request .github/alter-eval-pubkey.pem
+  git commit -q -m "측정: ${memo:-$request}"
+  git push -q origin HEAD:alter-eval-run
+  local sha run=""; sha="$(git rev-parse HEAD)"
+  for _ in $(seq 1 18); do
+    run="$(gh api "$repo/actions/runs?head_sha=$sha" --jq '[.workflow_runs[]|select(.name=="alter-eval")][0].id // empty')"
+    if [[ -n "$run" ]]; then echo "회차 $run"; return; fi
+    sleep 10
+  done
+  echo "회차를 찾지 못했습니다. 커밋 $sha의 Actions를 확인하세요." >&2; exit 1
+}
+
+wait_run() {
+  local run="$1" name="$2" job
+  if [[ ! "$run" =~ ^[0-9]+$ || ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then echo "쓰는 법: measure.sh wait <회차 번호> <이름>" >&2; exit 2; fi
+  until [[ "$(gh api "$repo/actions/runs/$run" --jq .status 2>/dev/null)" == completed ]]; do sleep 20; done
+  sleep 5
+  job="$(gh api "$repo/actions/runs/$run/jobs" --jq '.jobs[0].id')"
+  gh api "$repo/actions/jobs/$job/logs" | sed 's/^[^ ]* //' > "$dir/$name.log"
+  echo "결론: $(gh api "$repo/actions/runs/$run" --jq .conclusion)"
+  if grep -q '^SEALED ' "$dir/$name.log"; then
+    node "$here/open.mjs" "$dir/$name.log" "$dir/priv.pem" "$dir/$name.json" && echo "답 원문: $dir/$name.json"
+  else
+    echo "잠긴 답이 없습니다. 한도나 요청 오류로 재지 않았을 수 있습니다: $dir/$name.log"
+  fi
+  grep -v '^SEALED ' "$dir/$name.log" | grep -E '통과 \*\*|비용:|모델:|이 회차에만|응답 시간|업무별|문제군별|^- `|::error|상한' | cut -c1-420 || true
+}
+
+case "${1:-}" in
+  start) start "${2:-}" "${3:-}" ;;
+  wait) wait_run "${2:-}" "${3:-}" ;;
+  *) sed -n '2,5p' "$0" >&2; exit 2 ;;
+esac
