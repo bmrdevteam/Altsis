@@ -20,7 +20,9 @@
 import { converterError, exportBoardActivity, importBoardActivity } from "./boardActivity.js";
 import { SCHOOL_ID_PLACEHOLDER, exportAdminForm, importAdminForm } from "./adminForm.js";
 import { exportPack, importPack } from "./pack.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, templateCategoryOf } from "../../constants/templates.js";
+import { exportBoardPost, importBoardPost } from "./boardPost.js";
+import { exportBoard, importBoard } from "./board.js";
+import { ADMIN_FORM_TYPES, BOARD, BOARD_ACTIVITY, BOARD_POST, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, templateCategoryOf } from "../../constants/templates.js";
 import { SUPPORTED_LOCALES } from "../../utils/locale.js";
 
 /** 템플릿 파일의 표시. 이 값이 있으면 `kind`·`payload`를 읽고, 없으면 모양으로 종류를 알아본다. */
@@ -85,6 +87,15 @@ const BODY_OF = Object.freeze({
     const payload = exportPack({ ...received, title: title || textOf(portable.pack), language: localeOf(portable.language) }, "template");
     return { payload, title: payload.pack, locale: localeOf(portable.language) };
   },
+  // 보드 문서·보드(#2822)는 템플릿 파일(format 표시가 있는 것)로만 받는다. 받은 값을 다시 내보내므로 파일에 적힌 사람·첨부·파일 주소는 남지 않는다.
+  [BOARD_POST]: (portable) => {
+    const payload = exportBoardPost(importBoardPost(portable), "template");
+    return { payload, title: payload.title };
+  },
+  [BOARD]: (portable) => {
+    const payload = exportBoard(importBoard(portable), "template");
+    return { payload, title: payload.name, description: payload.description };
+  },
 });
 const adminFormBody = (kind) => (portable) => {
   if (portable.type !== kind) throw converterError("UNSUPPORTED_KIND");
@@ -100,7 +111,7 @@ const bodyOf = (kind) => BODY_OF[kind] || adminFormBody(kind);
  * @param {unknown} file 올린 파일을 JSON으로 읽은 값
  * @returns {{ kind: string, locale?: "ko"|"en", category?: string, version: number, title: string, description: string, payload: object }}
  *   category는 템플릿 파일에 적혀 있고 목록 안의 값일 때만 있다. locale은 파일에 적혀 있을 때만 있다(없으면 부르는 쪽이 올린 사람의 언어로 정한다)
- * @throws 변환기 오류(INVALID_FILE | UNSUPPORTED_KIND | INVALID_ATTACHMENT_KEY | INVALID_PACK | INVALID_RECORD_FORM | INVALID_EVALUATION_ITEM | INVALID_TITLE)
+ * @throws 변환기 오류(INVALID_FILE | UNSUPPORTED_KIND | INVALID_ATTACHMENT_KEY | INVALID_BOARD | INVALID_POST | INVALID_PACK | INVALID_RECORD_FORM | INVALID_EVALUATION_ITEM | INVALID_TITLE)
  */
 export const readTemplateFile = (file) => {
   const parts = partsOf(file);

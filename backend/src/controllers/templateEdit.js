@@ -48,7 +48,7 @@ const readChanges = (body) => {
 
 /**
  * 「내용 바꾸기」: 다시 담을 본문. 고르지 않았으면 빈 결과(본문은 그대로).
- * 보드 활동·관리자 양식은 같은 종류의 원본(body.source), 꾸러미는 지금 학교에서 다시 고른 것(body.school과 담을 것들).
+ * 보드 활동·관리자 양식·보드 문서는 같은 종류의 원본(body.source), 보드는 원본과 담을 활동·문서(body.activities · body.posts), 꾸러미는 지금 학교에서 다시 고른 것(body.school과 담을 것들).
  * @returns {Promise<{ content?: { payload: object, localPeople?: object|null }, error?: { status: number, body: object } }>}
  */
 const readContent = async (user, template, body, title) => {
@@ -58,7 +58,7 @@ const readContent = async (user, template, body, title) => {
     return error ? { error } : { content: { payload } };
   }
   if (body.source === undefined) return {};
-  const { payload, localPeople, error } = await contentFromSource(user, template.kind, body.source);
+  const { payload, localPeople, error } = await contentFromSource(user, template.kind, body.source, body);
   return error ? { error } : { content: { payload, localPeople } };
 };
 

@@ -1128,7 +1128,9 @@
       "timetable": "Timetable",
       "syllabus": "Syllabus",
       "print": "Print",
-      "pack": "Pack"
+      "pack": "Pack",
+      "boardPost": "Document",
+      "board": "Board"
     },
     "nameCheck": {
       "title": "Name check",
@@ -1190,6 +1192,11 @@
           "subject": "Subject"
         }
       }
+    },
+    "board": {
+      "activities": "Activities",
+      "posts": "Docs",
+      "wrongFile": "This file can't be read."
     }
   }
 }
