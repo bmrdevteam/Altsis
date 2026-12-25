@@ -1,0 +1,156 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "동아리 보드",
+  "description": "활동 신청과 활동 일지, 동아리 소개와 규칙을 담은 보드",
+  "payload": {
+    "name": "동아리 보드",
+    "description": "활동 신청과 활동 일지, 동아리 소개와 규칙을 담은 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#14b8a6",
+    "chatIcon": "users",
+    "activities": [
+      {
+        "title": "방과후 활동 신청",
+        "description": "방과후에 참여할 날짜와 활동을 신청합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "### 방과후 활동 안내\n\n- 운영 시간: \n- 장소와 정원: \n- 신청 마감: 당일 \n\n### 지킬 일\n\n1. 시작 전에 출석을 확인합니다.\n2. 신청한 장소에서 활동합니다.\n3. 끝나는 시각에 함께 정리합니다.",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "학년",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1학년",
+              "2학년",
+              "3학년"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "날짜",
+            "type": "multiDate",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "order": 2,
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 30
+            }
+          },
+          {
+            "_id": "f4",
+            "label": "활동",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "독서·자율 학습(도서관)",
+              "모둠 학습(학습실)",
+              "체력 단련(체육관)"
+            ],
+            "order": 3
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "shareResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "프로젝트 활동 일지",
+        "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "활동 일자",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "활동 내용",
+            "type": "docResponse",
+            "required": true,
+            "content": "### 기록 안내\n\n1. 오늘 한 일\n2. 내가 맡은 역할\n3. 관찰한 것과 배운 것\n4. 다음에 할 일",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "활동 사진",
+            "type": "file",
+            "required": false,
+            "order": 2
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "requiredResponseCount": 8,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "동아리 소개",
+        "content": "## 소개\n\n## 모임\n\n- 모이는 때:\n- 모이는 곳:\n- 지도교사:\n\n## 이번 학기 계획\n\n| 주차 | 활동 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 가입 방법",
+        "isPinned": true,
+        "category": "안내"
+      },
+      {
+        "title": "활동 규칙",
+        "content": "## 모임 약속\n\n| 약속 | 지키는 방법 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 출석\n\n## 물품과 공간\n\n## 규칙을 고칠 때",
+        "isPinned": false,
+        "category": "규칙"
+      }
+    ]
+  }
+}

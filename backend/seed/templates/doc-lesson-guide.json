@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "ko",
+  "version": 1,
+  "title": "수업 안내문",
+  "description": "수업 목표, 주차별 계획, 평가 방법을 알리는 안내문 틀",
+  "payload": {
+    "title": "수업 안내문",
+    "content": "## 수업 개요\n\n- 과목:\n- 대상:\n- 시간:\n- 장소:\n\n## 수업 목표\n\n## 주차별 계획\n\n| 주차 | 주제 | 활동 | 과제 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n\n## 평가\n\n| 평가 항목 | 비율 | 방법 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 준비물과 약속",
+    "isPinned": false,
+    "category": "안내"
+  }
+}
