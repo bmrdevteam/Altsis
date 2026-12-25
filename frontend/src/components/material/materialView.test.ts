@@ -4,7 +4,10 @@ import {
   countLabel,
   formatDate,
   formatSize,
+  EMPTY_FILTER,
   KIND_OPTIONS,
+  boardMaterialsPath,
+  showsBoardName,
   materialQuery,
   locationParts,
   readFilter,
@@ -27,7 +30,7 @@ const item = (
   ...extra,
 });
 
-const board = { scope: "board" as const, boardId: "b1" };
+const main = { scope: "all" as const };
 const room = { scope: "room" as const, roomId: "r1" };
 
 describe("KIND_OPTIONS", () => {
@@ -45,16 +48,31 @@ describe("KIND_OPTIONS", () => {
 });
 
 describe("materialQuery", () => {
-  it("asks for the home scope, or the whole school when wide", () => {
-    expect(
-      materialQuery({ home: board, wide: false, kind: "pdf", q: " 발표 " }),
-    ).toEqual({
-      scope: "board",
-      board: "b1",
+  it("on the board main, reads everything or the one board picked", () => {
+    const base = { home: main, wide: false, schoolId: "s1", seasonId: "t1" };
+    expect(materialQuery({ ...base, kind: "pdf", q: " 발표 " })).toEqual({
+      scope: "all",
+      school: "s1",
+      season: "t1",
       kind: "pdf",
       q: "발표",
       before: undefined,
     });
+    expect(materialQuery({ ...base, board: "b1", kind: "all", q: "" })).toEqual(
+      {
+        scope: "board",
+        board: "b1",
+        kind: "all",
+        q: undefined,
+        before: undefined,
+      },
+    );
+  });
+
+  it("in a chat room, reads that room, or the whole school when wide", () => {
+    expect(
+      materialQuery({ home: room, wide: false, kind: "all", q: "" }),
+    ).toMatchObject({ scope: "room", room: "r1" });
     expect(
       materialQuery({
         home: room,
@@ -221,28 +239,50 @@ describe("countLabel", () => {
 
 describe("filter kept in the address", () => {
   it("writes only what differs from the default and reads it back", () => {
-    const filter = { wide: true, kind: "pdf" as const, q: " 안내 " };
+    const filter = {
+      wide: true,
+      board: "b1",
+      kind: "pdf" as const,
+      q: " 안내 ",
+    };
     const search = writeFilter("", filter);
-    expect(readFilter(search)).toEqual({ wide: true, kind: "pdf", q: "안내" });
-    expect(writeFilter(search, { wide: false, kind: "all", q: "" })).toBe("");
+    expect(readFilter(search)).toEqual({
+      wide: true,
+      board: "b1",
+      kind: "pdf",
+      q: "안내",
+    });
+    expect(writeFilter(search, EMPTY_FILTER)).toBe("");
   });
 
   it("leaves other values in the address alone", () => {
     const search = writeFilter("?boardChatRoom=r1", {
-      wide: false,
+      ...EMPTY_FILTER,
       kind: "image",
-      q: "",
     });
     expect(new URLSearchParams(search).get("boardChatRoom")).toBe("r1");
     expect(readFilter(search).kind).toBe("image");
   });
 
   it("reads an unknown kind or an empty address as the default", () => {
-    expect(readFilter("?mKind=everything&mScope=x")).toEqual({
-      wide: false,
-      kind: "all",
-      q: "",
-    });
-    expect(readFilter("")).toEqual({ wide: false, kind: "all", q: "" });
+    expect(readFilter("?mKind=everything&mScope=x")).toEqual(EMPTY_FILTER);
+    expect(readFilter("")).toEqual(EMPTY_FILTER);
+  });
+
+  it("opens the board main's materials tab narrowed to one board", () => {
+    const path = boardMaterialsPath("b1");
+    expect(path).toBe("/boards?mBoard=b1#materials");
+    expect(
+      readFilter(path.slice(path.indexOf("?"), path.indexOf("#"))),
+    ).toEqual({ ...EMPTY_FILTER, board: "b1" });
+  });
+});
+
+describe("showsBoardName", () => {
+  it("names the board when files of several boards are mixed", () => {
+    expect(showsBoardName(main, { wide: false, board: "" })).toBe(true);
+    expect(showsBoardName(main, { wide: false, board: "b1" })).toBe(false);
+    expect(showsBoardName(room, { wide: false, board: "" })).toBe(false);
+    expect(showsBoardName(room, { wide: true, board: "" })).toBe(true);
   });
 });

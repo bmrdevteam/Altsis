@@ -8,7 +8,8 @@ import mergeStyle from "components/mergeFilter/mergeFilter.module.scss";
 import CollapsibleFilterBar from "pages/boards/CollapsibleFilterBar";
 import bStyle from "pages/boards/boards.module.scss";
 import { KIND_TONES } from "./materialTones";
-import { kindLabel, TKindFilter } from "./materialView";
+import { kindLabel, TKindFilter, TMaterialBoardOption } from "./materialView";
+import style from "./materialList.module.scss";
 
 type Props = {
   open: boolean;
@@ -18,6 +19,10 @@ type Props = {
   kinds: TKindFilter[];
   kind: TKindFilter;
   onKindChange: (value: TKindFilter) => void;
+  /** 보드로 좁히기(보드 메인). 없으면 그리지 않는다. */
+  boards?: TMaterialBoardOption[];
+  board?: string;
+  onBoardChange?: (value: string) => void;
 };
 
 const MaterialFilterBar = ({
@@ -27,6 +32,9 @@ const MaterialFilterBar = ({
   kinds,
   kind,
   onKindChange,
+  boards,
+  board,
+  onBoardChange,
 }: Props) => (
   <CollapsibleFilterBar open={open}>
     <div className={mergeStyle.mergeSearchBar}>
@@ -44,6 +52,21 @@ const MaterialFilterBar = ({
           onChange={(e) => onKeywordChange(e.target.value)}
         />
       </div>
+      {boards && onBoardChange && (
+        <select
+          className={style.boardSelect}
+          aria-label={i18n.t("common:ui.material.boardAria")}
+          value={board ?? ""}
+          onChange={(e) => onBoardChange(e.target.value)}
+        >
+          <option value="">{i18n.t("common:ui.material.allBoards")}</option>
+          {boards.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
     {kinds.length > 0 && (
       <div
