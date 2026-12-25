@@ -55,6 +55,8 @@ const stored = (templateId) => world.Template.findById(templateId).select("+loca
 const allStored = () => world.Template.find({}).select("+localPeople").sort({ _id: 1 }).lean();
 /** 칸 id는 받을 때마다 새로 붙는다. 본문을 견줄 때는 자리 번호로 바꿔 본다(조건부 표시가 가리키는 id도 함께). */
 const withStableIds = (payload) => {
+  // 보드(#2822)는 담긴 활동마다 따로 바꾼다.
+  if (Array.isArray(payload.activities)) return { ...payload, activities: payload.activities.map(withStableIds) };
   let text = JSON.stringify(payload);
   (payload.fields || []).forEach((field, index) => {
     text = text.split(field._id).join(`field#${index}`);
@@ -252,12 +254,15 @@ describe("올리기", () => {
 
 describe("기본 템플릿", () => {
   const addDefaults = (user) => call(templates.addDefaults, user);
+  /** 저장소의 기본 템플릿 수. 보드에서 쓰는 종류(보드 활동 20, 보드 5, 보드 문서 8)는 학교 관리자가 아니어도 본다. */
+  const SEED_COUNT = 38;
+  const BOARD_KIND_COUNT = 33;
 
-  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 출력 양식, 꾸러미 2. 사람 정보 모양이 없다", async () => {
+  test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다: 보드 활동 20, 시간표, 강의계획서, 출력 양식, 꾸러미 2, 보드 5, 보드 문서 8. 사람 정보 모양이 없다", async () => {
     const seeds = await loadTemplateSeeds();
     const read = seeds.map(({ name, file }) => ({ name, file, ...readTemplateFile(file) }));
     const count = (kind) => read.filter((one) => one.kind === kind).length;
-    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("print"), count("pack"), read.length]).toEqual([20, 1, 1, 1, 2, 25]);
+    expect([count("boardActivity"), count("timetable"), count("syllabus"), count("print"), count("pack"), count("board"), count("boardPost"), read.length]).toEqual([20, 1, 1, 1, 2, 5, 8, SEED_COUNT]);
     expect(new Set(read.map((one) => `${one.kind}:${one.title}`)).size).toBe(read.length);
     for (const one of read) {
       expect([one.name, one.file.format, one.locale, one.file.version]).toEqual([one.name, TEMPLATE_FILE_FORMAT, "ko", 1]);
@@ -283,18 +288,18 @@ describe("기본 템플릿", () => {
 
     const first = await addDefaults(owner());
     expect(first.status).toBe(200);
-    expect(first.body.result.items.map((item) => item.status)).toEqual(Array(25).fill("done"));
+    expect(first.body.result.items.map((item) => item.status)).toEqual(Array(SEED_COUNT).fill("done"));
     const before = plain(await allStored());
-    expect(before).toHaveLength(25);
+    expect(before).toHaveLength(SEED_COUNT);
     expect(new Set(before.map((one) => `${one.scope}:${one.locale}:${one.academyId}`))).toEqual(new Set(["global:ko:root"]));
 
     const second = await addDefaults(owner());
-    expect(second.body.result.items.map((item) => item.status)).toEqual(Array(25).fill("skipped"));
+    expect(second.body.result.items.map((item) => item.status)).toEqual(Array(SEED_COUNT).fill("skipped"));
     expect(plain(await allStored())).toEqual(before);
-    // 모든 학원의 학교 관리자에게 보인다. 교사에게는 보드 활동만 보인다.
+    // 모든 학원의 학교 관리자에게 보인다. 교사에게는 보드에서 쓰는 종류(보드 활동·보드 문서·보드)만 보인다.
     const otherManager = person(OTHER, "other-manager", "manager", [await addSchool(OTHER)]);
-    expect((await call(templates.find, otherManager)).body.templates).toHaveLength(25);
-    expect((await call(templates.find, person(OTHER, "other-teacher", "member"))).body.templates).toHaveLength(20);
+    expect((await call(templates.find, otherManager)).body.templates).toHaveLength(SEED_COUNT);
+    expect((await call(templates.find, person(OTHER, "other-teacher", "member"))).body.templates).toHaveLength(BOARD_KIND_COUNT);
   });
 
   test("덮어쓰지 않는다: 같은 이름·종류·언어의 「전체」 템플릿이 있으면 그것을 그대로 두고 건너뛴다. 지운 것은 다시 들어간다", async () => {
@@ -302,14 +307,14 @@ describe("기본 템플릿", () => {
     const before = plain(await stored(mine._id));
     const { items } = (await addDefaults(owner())).body.result;
     expect(items.filter((item) => item.status === "skipped").map((item) => item.title)).toEqual(["기안"]);
-    expect(items.filter((item) => item.status === "done")).toHaveLength(24);
+    expect(items.filter((item) => item.status === "done")).toHaveLength(SEED_COUNT - 1);
     expect(plain(await stored(mine._id))).toEqual(before);
     expect(await world.Template.countDocuments({ title: "기안" })).toBe(1);
 
     await world.Template.deleteOne({ _id: mine._id });
     const again = (await addDefaults(owner())).body.result.items;
     expect(again.filter((item) => item.status === "done").map((item) => item.title)).toEqual(["기안"]);
-    expect(await world.Template.countDocuments({})).toBe(25);
+    expect(await world.Template.countDocuments({})).toBe(SEED_COUNT);
     // 학원의 같은 이름 템플릿은 다른 자리라 건드리지 않는다.
     expect((await upload(teacher, { title: "기안", fields: [] })).status).toBe(200);
   });
