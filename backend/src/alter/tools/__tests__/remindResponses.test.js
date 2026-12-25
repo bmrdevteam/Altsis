@@ -53,7 +53,9 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
 
   test("모두 냈거나, 보드 이름만이라 여럿이거나, 비공개 초안이면 카드를 만들지 않는다", async () => {
     expect((await remindResponses.propose(ctx({ missing: [] }), { activity: "광합성 퀴즈" })).summary).toMatch(/모두 냈습니다/);
-    expect((await remindResponses.propose(ctx(), { activity: "2학년 과학" })).summary).toMatch(/맞는 양식이 여러 개입니다/);
+    const many = await remindResponses.propose(ctx(), { activity: "2학년 과학" });
+    expect(many.summary).toMatch(/맞는 양식이 2개입니다: .*\[id f1\].*\[id f2\]/); // 같은 이름이 여럿이면 후보마다 id
+    expect(many.ask.options.map((one) => one.ref)).toEqual(["f1", "f2"]); // 보기마다 양식 id(고른 뒤 그 id로 다시 부름)
     const draft = { _id: "f9", title: "식물 세포 퀴즈", board: "b1", isDraft: true };
     const hidden = await remindResponses.propose(ctx({ drafts: [{ form: draft, board }] }), { activity: "식물 세포 퀴즈" });
     expect(hidden.summary).toMatch(/비공개 초안이라 학생에게 보이지 않습니다/);
@@ -75,7 +77,7 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
   test("이름이 없으면 지금 연 활동", async () => {
     const plan = await remindResponses.propose(ctx({ pageContext: { formId: "f2" } }), {});
     expect(plan.summary).toMatch(/^「현장체험 설문」\(2학년 과학\)을 아직 내지 않은 3명/);
-    expect(plan.input.activity).toBe("현장체험 설문");
+    expect(plan.input.activity).toBe("f2"); // 카드와 보내기가 같은 양식을 고르게 id를 싣는다
   });
 
   test("누르면 화면과 같은 sendReminder를 명단 아이디로 부르고, 그사이 명단이 바뀌면 멈춘다", async () => {
@@ -101,5 +103,13 @@ describe("응답 요청 알림: 안 낸 사람에게만", () => {
   test("미제출·안 낸 말이 양식 갈래를 싣는다", () => {
     expect(BOARD_WORK_FAMILIES.form.test("미제출자 알려 줘")).toBe(true);
     expect(BOARD_WORK_FAMILIES.form.test("안 낸 학생한테 알림")).toBe(true);
+  });
+});
+
+describe("같은 이름 양식 둘(실제 화면 사례)", () => {
+  test("고른 보기의 id로 다시 부르면 그 양식으로 카드를 만든다", async () => {
+    const plan = await remindResponses.propose(ctx(), { activity: "f1" });
+    expect(plan.error).toBeUndefined();
+    expect(plan.summary).toMatch(/광합성 단원 확인 퀴즈/);
   });
 });

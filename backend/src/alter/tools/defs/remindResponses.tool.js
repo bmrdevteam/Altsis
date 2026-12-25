@@ -23,6 +23,8 @@ import { callController } from "../lib/controllerCall.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { draftOnly, missingRespondents, pickSubmissionMatches, readableFormPairs } from "../lib/submissionStatus.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
+import { formChoiceOf, formChoiceText } from "../lib/formChoice.js";
+import { targetAsk } from "../lib/targets.js";
 
 const MAX = 200;
 
@@ -67,8 +69,9 @@ const pickForm = async (ctx, data) => {
   if (picked.kind === "one") return { pair: picked.pairs[0] };
   if (picked.kind === "board" && picked.pairs.length === 1) return { pair: picked.pairs[0] };
   if (picked.kind === "board" || picked.kind === "many") {
-    const list = [...new Set(picked.pairs.map(formLabel))].slice(0, 6).join(", ");
-    return { error: `맞는 양식이 여러 개입니다: ${list}. 어느 것인지 사용자에게 물으세요.` };
+    // 후보마다 id를 주고 id가 달린 고르기 카드를 만든다. 이름만 주면 고른 뒤에도 같은 이름으로 다시 불러 막혔다(lib/formChoice.js).
+    const choice = formChoiceOf(picked.pairs, data.activity, { zone: ctx.timeZone });
+    return { error: formChoiceText(choice, "activity"), choice };
   }
   if (pickSubmissionMatches(hiddenClass, data.activity).kind !== "none") {
     return { error: "다른 교사의 수업 양식이라 알림을 보낼 수 없습니다." };
@@ -99,13 +102,13 @@ const pickPeople = (missing, people) => {
 
 const plan = async (ctx, data) => {
   const found = await pickForm(ctx, data);
-  if (found.error) return { error: found.error };
+  if (found.error) return { error: found.error, ...(found.choice ? { choice: found.choice } : {}) };
   const { form, board } = found.pair;
   const loadMissing = ctx.deps?.missingRespondents || missingRespondents;
   const missing = await loadMissing(ctx.academyId, form, board);
   if (!missing.length) return { error: sayDone(`${formLabel(found.pair)}${particle(found.pair.form?.title, "은/는")} 모두 냈습니다. 알림을 보낼 사람이 없습니다.`, "say.done.remindNobody", { form: String(found.pair.form?.title || "").slice(0, 60) }), done: true };
   const chosen = pickPeople(missing, data.people);
-  if (chosen.error) return { error: chosen.error };
+  if (chosen.error) return { error: chosen.error, candidatePool: chosen.candidatePool };
   if (chosen.people.length > MAX) return { error: `한 번에 ${MAX}명까지 보냅니다. 지금 ${chosen.people.length}명입니다.` };
   return { pair: found.pair, people: chosen.people, missing };
 };
@@ -149,7 +152,10 @@ const remindResponses = defineTool({
     const gate = await (ctx.deps?.gateTeacher || gateTeacher)(ctx);
     if (!gate.ok) return { error: "FORBIDDEN", summary: gate.error.summary };
     const result = await plan(ctx, data);
-    if (result.error) return { error: "INVALID_INPUT", summary: result.error };
+    if (result.error) {
+      const ask = result.choice ? targetAsk(ctx, { choice: result.choice }) : null;
+      return { error: "INVALID_INPUT", summary: result.error, ...(ask ? { ask } : {}), ...(result.candidatePool ? { candidatePool: result.candidatePool } : {}) };
+    }
     const { pair, people, missing } = result;
     if (await offAtSchool(ctx, pair)) return { error: "FORBIDDEN", summary: SCHOOL_OFF };
     const part = people.length < missing.length ? ` (안 낸 ${missing.length}명 중)` : "";
@@ -162,7 +168,8 @@ const remindResponses = defineTool({
     );
     return {
       summary: sayJoin([head.text, say("say.note.remindTitle", { title: String(pair.form.title).slice(0, 60) }).text, say("say.note.remindChannels").text], " "),
-      input: { ...data, activity: data.activity || String(pair.form.title) },
+      // 카드와 보내기가 같은 양식을 고르도록 양식 id를 싣는다(같은 이름이 여럿이어도 바뀌지 않게).
+      input: { ...data, activity: idText(pair.form._id) },
       pin: pinOf(idText(pair.form._id), people),
     };
   },
