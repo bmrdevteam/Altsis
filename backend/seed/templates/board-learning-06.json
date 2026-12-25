@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "토론 활동지",
-  "description": "교육 · 토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",
+  "description": "토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",
+  "category": "lesson",
   "payload": {
     "title": "토론 활동지",
     "description": "토론을 마친 뒤 나의 최종 입장과 이유를 정리합니다.",

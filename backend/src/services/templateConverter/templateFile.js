@@ -13,13 +13,14 @@
  * | 관리자 양식 파일 | `type`(시간표·강의계획서·출력)과 `data` | 그 `type` |
  * | 보드 활동 내려받기 파일(#2778) | `fields` | boardActivity |
  *
- * 템플릿 파일에는 종류·언어·버전·이름·설명·본문만 싣는다. 만든 학원, 만든 사람, 학원 안 사람 정보(localPeople), 범위는 싣지 않는다.
+ * 템플릿 파일에는 종류·언어·버전·이름·설명·본문과, 보드 활동이면 분류(`category`, #2813)만 싣는다. 분류가 목록 밖의 값이면 없는 것으로 받는다(= 기타).
+ * 사용 횟수는 싣지 않는다. 만든 학원, 만든 사람, 학원 안 사람 정보(localPeople), 범위는 싣지 않는다.
  * DB를 읽거나 쓰지 않는다.
  */
 import { converterError, exportBoardActivity, importBoardActivity } from "./boardActivity.js";
 import { SCHOOL_ID_PLACEHOLDER, exportAdminForm, importAdminForm } from "./adminForm.js";
 import { exportPack, importPack } from "./pack.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS } from "../../constants/templates.js";
+import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, TEMPLATE_FORMAT_VERSION, TEMPLATE_KINDS, templateCategoryOf } from "../../constants/templates.js";
 import { SUPPORTED_LOCALES } from "../../utils/locale.js";
 
 /** 템플릿 파일의 표시. 이 값이 있으면 `kind`·`payload`를 읽고, 없으면 모양으로 종류를 알아본다. */
@@ -37,10 +38,11 @@ const localeOf = (value) => (SUPPORTED_LOCALES.includes(value) ? value : undefin
 /**
  * 저장된 템플릿을 파일로. 사람 정보와 만든 학원은 싣지 않는다(고른 칸만 옮긴다).
  * @param {{ kind: string, locale?: string, version?: number, title: string, description?: string, payload: object }} template
- * @returns {{ format: string, kind: string, locale: string, version: number, title: string, description: string, payload: object }}
+ * @returns {{ format: string, kind: string, locale: string, version: number, title: string, description: string, category?: string, payload: object }}
  */
 export const exportTemplateFile = (template) => {
   if (!isRecord(template) || !TEMPLATE_KINDS.includes(template.kind) || !isRecord(template.payload)) throw converterError("INVALID_FILE");
+  const category = templateCategoryOf(template.kind, template.category);
   return {
     format: TEMPLATE_FILE_FORMAT,
     kind: template.kind,
@@ -48,6 +50,7 @@ export const exportTemplateFile = (template) => {
     version: template.version ?? TEMPLATE_FORMAT_VERSION,
     title: template.title,
     description: template.description || "",
+    ...(category ? { category } : {}),
     payload: template.payload,
   };
 };
@@ -60,7 +63,7 @@ const partsOf = (file) => {
     if (!isRecord(file.payload)) throw converterError("INVALID_FILE");
     // 모르는 버전의 본문은 받지 않는다(적용도 모르는 버전은 거절한다).
     if (file.version !== undefined && !(file.version <= TEMPLATE_FORMAT_VERSION)) throw converterError("INVALID_FILE");
-    return { kind: file.kind, portable: file.payload, title: textOf(file.title), description: file.description, locale: localeOf(file.locale) };
+    return { kind: file.kind, portable: file.payload, title: textOf(file.title), description: file.description, locale: localeOf(file.locale), category: templateCategoryOf(file.kind, file.category) };
   }
   if (typeof file.pack === "string" && PACK_LIST_KEYS.some((key) => Array.isArray(file[key]))) return { kind: PACK, portable: file };
   if (ADMIN_FORM_TYPES.includes(file.type) && Array.isArray(file.data)) return { kind: file.type, portable: file };
@@ -95,8 +98,8 @@ const bodyOf = (kind) => BODY_OF[kind] || adminFormBody(kind);
  * 이름은 템플릿 파일이면 파일의 이름, 아니면 본문의 이름(활동·양식·꾸러미 이름)이다.
  *
  * @param {unknown} file 올린 파일을 JSON으로 읽은 값
- * @returns {{ kind: string, locale?: "ko"|"en", version: number, title: string, description: string, payload: object }}
- *   locale은 파일에 적혀 있을 때만 있다(없으면 부르는 쪽이 올린 사람의 언어로 정한다)
+ * @returns {{ kind: string, locale?: "ko"|"en", category?: string, version: number, title: string, description: string, payload: object }}
+ *   category는 템플릿 파일에 적혀 있고 목록 안의 값일 때만 있다. locale은 파일에 적혀 있을 때만 있다(없으면 부르는 쪽이 올린 사람의 언어로 정한다)
  * @throws 변환기 오류(INVALID_FILE | UNSUPPORTED_KIND | INVALID_ATTACHMENT_KEY | INVALID_PACK | INVALID_RECORD_FORM | INVALID_EVALUATION_ITEM | INVALID_TITLE)
  */
 export const readTemplateFile = (file) => {
@@ -109,6 +112,7 @@ export const readTemplateFile = (file) => {
   return {
     kind: parts.kind,
     ...(locale ? { locale } : {}),
+    ...(parts.category ? { category: parts.category } : {}),
     version: TEMPLATE_FORMAT_VERSION,
     title,
     description: description.slice(0, TEMPLATE_FILE_LIMITS.description),

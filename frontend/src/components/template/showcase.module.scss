@@ -1,0 +1,792 @@
+/* 템플릿 고르기 창의 첫 화면(쇼케이스)과 미리 보기(#2813). 색은 CSS 변수만 쓴다.
+   단추·줄·검색 칸처럼 저장 창과 함께 쓰는 모양은 template.module.scss에 있다. */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* 높이를 창 높이에 묶는다: 카드와 긴 미리 보기는 그 안에서 스크롤되고 위쪽 줄과 「적용」은 늘 보인다 */
+  height: min(720px, calc(100vh - 220px));
+  min-height: 320px;
+  min-width: 0;
+}
+
+/* 위쪽 줄: 범위 · 전체 언어 · (꾸러미 만들기) · 이름 찾기 */
+.topBar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.scopeTabs {
+  display: flex;
+  gap: 6px;
+
+  button {
+    flex: none;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+}
+
+.searchBox {
+  flex: 1 1 200px;
+  max-width: 280px;
+  margin-left: auto;
+}
+
+.browse {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+/* ── 꾸러미 소개 띠 ── */
+.hero {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 26px;
+  border-radius: var(--card-radius, 12px);
+  /* 모던 디자인의 머리띠 색을 쓰고, 기본 디자인에서는 강조 단추와 같은 짝(글자색 바탕 + 화면 바탕색 글자)을 쓴다 */
+  background: var(--hero-bg, var(--accent-1));
+  color: var(--hero-text, var(--canvas-color));
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heroKind {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.heroSum {
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.heroBtn {
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.heroPapers {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.heroPaper {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 112px;
+  height: 108px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--hero-cell, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+.heroPaperTitle {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.heroPaperLine {
+  overflow: hidden;
+  font-size: 10px;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 묶음과 카드 ── */
+.section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-color-1);
+}
+
+.showAll {
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+.backBtn {
+  min-height: 32px;
+  padding: 0 8px 0 0;
+}
+
+.cardRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    min-width: 0;
+  }
+}
+
+.card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--card-radius, 12px);
+  background: var(--card-bg, var(--background-color));
+  color: var(--text-color-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--accent-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.cardSelected {
+  border-color: var(--accent-1);
+  box-shadow: inset 0 0 0 1px var(--accent-1);
+}
+
+/* 작은 미리 보기: 옅은 바탕 위에 종이 한 장 */
+.thumb {
+  display: block;
+  flex: none;
+  height: 96px;
+  padding: 10px 10px 0;
+  overflow: hidden;
+  background: var(--background-hover-color);
+}
+
+.thumbPaper {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+  padding: 9px 11px 0;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: var(--background-color);
+}
+
+.thumbTitle,
+.thumbLabel {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumbTitle {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.thumbRow {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.thumbLabel {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-color-2);
+}
+
+.thumbBox {
+  display: block;
+  height: 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.cardBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cardDesc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-color-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cardMeta {
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-color-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+  color: var(--text-color-1);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.uses {
+  font-size: 11.5px;
+  color: var(--text-color-2);
+  white-space: nowrap;
+}
+
+/* ── 미리 보기: 왼쪽에 같은 묶음의 목록, 오른쪽에 고른 템플릿 ── */
+.sheetShade {
+  display: none;
+}
+
+.detailWrap {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  min-height: 0;
+}
+
+.side {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sideDesc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--border-color);
+}
+
+.detailHead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.detailDesc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-color-2);
+  overflow-wrap: anywhere;
+}
+
+.detailBody {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 230px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+/* 설정 요약이 없으면 본문이 자리를 다 쓴다 */
+.detailBody > .viewPanel:only-child {
+  grid-column: 1 / -1;
+}
+
+.viewPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--card-radius, 12px);
+  background: var(--card-bg, var(--background-color));
+}
+
+.viewTabs {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+}
+
+.viewTab {
+  min-height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.viewTabOn {
+  background: var(--accent-1);
+  color: var(--canvas-color);
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settingsTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-color-2);
+}
+
+.settingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg, var(--background-color));
+}
+
+.settingName {
+  position: relative;
+  padding-left: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-color-1);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-1);
+    transform: translateY(-50%);
+  }
+}
+
+.settingValue {
+  font-size: 12.5px;
+  color: var(--text-color-2);
+  overflow-wrap: anywhere;
+}
+
+/* ── 「응답 화면」: 응답자가 보는 모양(칸 이름과 빈 입력 칸) ── */
+.look {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lookField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lookLabel {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.lookRequired {
+  margin-left: 3px;
+  color: var(--status-error);
+}
+
+.lookInput {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-2);
+  font-size: 13px;
+}
+
+.lookTall {
+  min-height: 76px;
+  align-items: flex-start;
+}
+
+.lookDashed {
+  border-style: dashed;
+}
+
+/* 고르는 칸: 오른쪽 끝에 펼침 표시 */
+.lookSelect::after {
+  content: "";
+  margin-left: auto;
+  border: 5px solid transparent;
+  border-top-color: var(--text-color-2);
+  border-bottom-width: 0;
+}
+
+.lookOption {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+  color: var(--text-color-1);
+  font-size: 12.5px;
+}
+
+.lookStep {
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-color-1);
+  font-size: 12.5px;
+  font-weight: 600;
+
+  & + &::before {
+    content: "›";
+    margin-right: 8px;
+    margin-left: -4px;
+    color: var(--text-color-2);
+  }
+}
+
+.lookText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-color-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* 관리자 양식(시간표·강의계획서·출력): 글 블록과 표 */
+.lookHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-color-1);
+  overflow-wrap: anywhere;
+}
+
+.lookTableWrap {
+  overflow-x: auto;
+}
+
+.lookTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+
+  th,
+  td {
+    height: 28px;
+    padding: 4px 6px;
+    border: 1px solid var(--border-color);
+    color: var(--text-color-1);
+    font-weight: 400;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    background: var(--background-hover-color);
+    font-weight: 700;
+  }
+}
+
+/* 입력 칸과 자료를 불러오는 칸의 이름은 옅게 */
+.lookCellName {
+  color: var(--text-color-2);
+}
+
+/* 넓은 화면: 미리 보기가 열리면 첫 화면 자리를 쓴다 */
+@media (min-width: 721px) {
+  .pickerHasSelection .browse {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) and (min-width: 721px) {
+  .cardRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .heroPapers {
+    display: none;
+  }
+
+  .detailBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    overflow-y: auto;
+  }
+
+  .viewPanel,
+  .settings {
+    overflow: visible;
+  }
+}
+
+/* 좁은 화면: 카드 목록(그림 + 이름 + 설명 + 특징), 누르면 미리 보기가 아래에서 올라온다 */
+@media (max-width: 720px) {
+  .picker {
+    height: calc(100vh - 200px);
+  }
+
+  .searchBox {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .hero {
+    padding: 16px;
+  }
+
+  .heroTitle {
+    font-size: 18px;
+  }
+
+  .heroPapers {
+    display: none;
+  }
+
+  .cardRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .card {
+    flex-direction: row;
+  }
+
+  .thumb {
+    width: 92px;
+    height: auto;
+    min-height: 96px;
+    padding: 10px 0 0 10px;
+  }
+
+  .thumbPaper {
+    border-radius: 8px 0 0 0;
+  }
+
+  .sheetShade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    background: var(--overlay-bg);
+  }
+
+  .detailWrap {
+    display: flex;
+    position: fixed;
+    inset: 12vh 0 0;
+    z-index: 4;
+    flex-direction: column;
+    padding: 10px 16px 16px;
+    border-radius: 18px 18px 0 0;
+    background: var(--background-color);
+    animation: sheetUp 0.22s ease-out;
+
+    /* 손잡이 */
+    &::before {
+      content: "";
+      flex: none;
+      align-self: center;
+      width: 40px;
+      height: 4px;
+      margin-bottom: 8px;
+      border-radius: 2px;
+      background: var(--border-color);
+    }
+  }
+
+  .side {
+    display: none;
+  }
+
+  .detail {
+    flex: 1 1 auto;
+    padding-left: 0;
+    overflow-y: auto;
+    border-left: none;
+  }
+
+  .detailTitle {
+    font-size: 18px;
+  }
+
+  .detailBody {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+  }
+
+  .viewPanel,
+  .settings {
+    overflow: visible;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailWrap {
+    animation: none;
+  }
+}

@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "AI와 배우기",
-  "description": "교육 · AI 도우미에게 질문하며 개념을 익히고, 실습과 성찰을 제출합니다.",
+  "description": "AI 도우미에게 질문하며 개념을 익히고, 실습과 성찰을 제출합니다.",
+  "category": "lesson",
   "payload": {
     "title": "AI와 배우기",
     "description": "AI 도우미에게 질문하며 개념을 익히고, 실습과 성찰을 제출합니다.",

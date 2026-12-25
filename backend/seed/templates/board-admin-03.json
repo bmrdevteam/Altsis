@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "외출 신청",
-  "description": "행정 · 근무 시간 중 외출 전에 제출합니다.",
+  "description": "근무 시간 중 외출 전에 제출합니다.",
+  "category": "request",
   "payload": {
     "title": "외출 신청",
     "description": "근무 시간 중 외출 전에 제출합니다.",

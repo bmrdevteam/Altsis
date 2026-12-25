@@ -20,6 +20,7 @@ import { getSeasonFormUsage, syncRegistrationFormEvaluation } from "./seasonForm
 import { exportForTransfer, importFromTransfer } from "./templateConverter/index.js";
 import { PACK_LIMITS } from "./templateConverter/pack.js";
 import { matchForSchool } from "./templatePackMatch.js";
+import { countTemplateUse } from "./templates.js";
 import { SEASON_FORM_PARTS, SKIP_REASONS, packFormAltTitle, partsOf, planPackApply } from "./templatePackPlan.js";
 
 const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
@@ -169,7 +170,7 @@ const assertAppended = (written) => {
  * 도중에 실패하면 거기서 멈추고, 항목마다의 상태(done · skipped · failed · pending)와 실패한 자리를 결과에 남긴다.
  * @returns {Promise<{ status: number, body: object }>}
  */
-export const applyPack = async (user, template, body) => {
+const writePack = async (user, template, body) => {
   const { plan, error } = await planFor(user, template, body);
   if (error) return error;
   const { school, season, payload, values } = plan;
@@ -259,4 +260,15 @@ export const applyPack = async (user, template, body) => {
   }
   if (!result.complete) return { status: 500, body: { ...sentence("serverError"), result } };
   return { status: 200, body: { result } };
+};
+
+/**
+ * 꾸러미를 적용한다(writePack). 끝까지 들어갔으면 그 꾸러미의 사용 횟수(#2813)를 하나 올린다 —
+ * 양식 화면에서 적용하든 학원·학교를 추가하며 적용하든 이 한 곳을 지난다.
+ * @returns {Promise<{ status: number, body: object }>}
+ */
+export const applyPack = async (user, template, body) => {
+  const applied = await writePack(user, template, body);
+  if (applied.status === 200) await countTemplateUse(template._id);
+  return applied;
 };

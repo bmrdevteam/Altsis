@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "필기·정리 노트",
-  "description": "교육 · 수업에서 배운 내용을 정리해 올립니다.",
+  "description": "수업에서 배운 내용을 정리해 올립니다.",
+  "category": "lesson",
   "payload": {
     "title": "필기·정리 노트",
     "description": "수업에서 배운 내용을 정리해 올립니다.",

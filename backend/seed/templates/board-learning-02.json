@@ -4,7 +4,8 @@
   "locale": "ko",
   "version": 1,
   "title": "주차별 자기평가",
-  "description": "교육 · 한 주의 활동을 돌아보고 스스로 평가합니다.",
+  "description": "한 주의 활동을 돌아보고 스스로 평가합니다.",
+  "category": "record",
   "payload": {
     "title": "주차별 자기평가",
     "description": "한 주의 활동을 돌아보고 스스로 평가합니다.",
