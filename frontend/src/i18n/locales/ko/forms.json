@@ -667,8 +667,10 @@
       "ofTotal": " (전체 {{n}}명)",
       "rows": " · {{n}}개 응답",
       "rowsOne": " · {{n}}개 응답",
-      "rowsMany": " · {{n}}개 응답"
+      "rowsMany": " · {{n}}개 응답",
+      "openSlots": " · 빈 자리 {{n}}개"
     },
+    "openSlot": "빈 자리",
     "loading": "로딩 중...",
     "header": {
       "list": "목록"

@@ -667,8 +667,10 @@
       "ofTotal": " (of {{n}})",
       "rows": " · {{n}} responses",
       "rowsOne": " · {{n}} response",
-      "rowsMany": " · {{n}} responses"
+      "rowsMany": " · {{n}} responses",
+      "openSlots": " · {{n}} open"
     },
+    "openSlot": "Open slot",
     "loading": "Loading...",
     "header": {
       "list": "List"

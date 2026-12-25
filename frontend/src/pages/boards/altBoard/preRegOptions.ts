@@ -3,6 +3,8 @@
  * 다른 예약 칸에서 이미 고른 값과 맞는 조합 가운데 남은 자리가 있는 것만 본다.
  * 예전에는 다른 칸을 보지 않아, 마감된 시간이나 만들지 않은 날짜에서도 교시를 고를 수 있었다.
  */
+import type { TAltFormField } from "types/altForm";
+
 type TCombo = { values: Record<string, unknown>; availableCount: number };
 
 const blank = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -34,3 +36,7 @@ export const withMySlot = (combos: TCombo[], dupFieldIds: string[], mine?: Recor
   if (!mine || dupFieldIds.some((id) => blank(mine[id]) || Array.isArray(mine[id]))) return combos;
   return [...combos, { values: Object.fromEntries(dupFieldIds.map((id) => [id, mine[id]])), availableCount: 1 }];
 };
+
+/** 아무도 예약하지 않은 「사전 등록」 자리인지. 응답이 아니라 빈 자리로 보인다(#2624). */
+export const isOpenSlot = (form: { fields: TAltFormField[] } | null | undefined, row: { _respondent?: unknown }): boolean =>
+  !row._respondent && !!form?.fields.some((f) => f.duplicateCheck?.enabled && f.duplicateCheck.mode === "preRegistration");

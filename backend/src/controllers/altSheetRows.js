@@ -47,7 +47,7 @@ import {
 } from "../services/sheetRowDraft.js";
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
-import { cancelPreRegSlot, preRegResubmit, releaseSlots } from "../services/preRegSlots.js";
+import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -510,9 +510,9 @@ export const create = async (req, res) => {
           existing.data.set("_assessment", assessment);
         }
 
-        const slotMove = await preRegResubmit({ Rows: AltSheetRow(req.user.academyId), form, existing, previousData, nextData: readSheetData(existing.data), respondentFields }); // 「사전 등록」은 빈 자리로 옮긴다(#2684)
+        const slotMove = await preRegResubmit({ Rows: AltSheetRow(req.user.academyId), form, existing, previousData, nextData: readSheetData(existing.data) }); // 「사전 등록」은 빈 자리로 옮긴다(#2684)
         if (slotMove?.error) return fail(res, 409, slotMove.error === "MULTI" ? "multiDateBookingNoEdit" : "combinationTaken");
-        if (slotMove?.moved) return res.status(200).send({ row: slotMove.row });
+        for (const [fieldId, value] of Object.entries(slotMove?.slotInfo || {})) existing.data.set(fieldId, value);
         const moved = await claimMovedDupKeys(dupModels(req.user.academyId), form, previousData, readSheetData(existing.data), { respondentId: req.user._id, rowId: existing._id });
         if (!moved.ok) return fail(res, 409, dupKind(moved.mine));
 
@@ -521,6 +521,7 @@ export const create = async (req, res) => {
         try {
           await existing.save();
         } catch (saveErr) {
+          await slotMove?.undo();
           await releaseCounterKeys(
             dupModels(req.user.academyId),
             form._id,
@@ -590,7 +591,7 @@ export const create = async (req, res) => {
       if (!maxCount) continue;
       const currentCount = await AltSheetRow(req.user.academyId).countDocuments({
         form: form._id,
-        ...submittedSheetRowFilter(),
+        ...responseRowFilter(form),
       });
       if (currentCount >= maxCount) {
         return fail(res, 409, "capacityFull");
@@ -1490,9 +1491,14 @@ export const remove = async (req, res) => {
       }
     }
 
-    if (isOwner && (await cancelPreRegSlot({ Rows: AltSheetRow(req.user.academyId), form, row, respondentFields: respondentFieldsOf(form) }))) return res.status(200).send(); // 예약 취소는 자리를 남긴다(#2684)
-    await row.deleteOne();
-    return res.status(200).send();
+    const openSlot = await keepSlotOpen({ Rows: AltSheetRow(req.user.academyId), form, row, respondentFields: form ? respondentFieldsOf(form) : [] }); // 예약을 지우면 자리는 남긴다(#2684)
+    try {
+      await row.deleteOne();
+    } catch (deleteErr) {
+      await openSlot?.deleteOne();
+      throw deleteErr;
+    }
+    return res.status(200).send(openSlot ? { openSlot } : undefined);
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
