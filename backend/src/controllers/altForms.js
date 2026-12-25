@@ -4,6 +4,7 @@
  * @see TAltForm in {@link Models.AltForm}
  */
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
+import { settleOptions } from "../services/optionIds.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
@@ -285,7 +286,7 @@ export const create = async (req, res) => {
 
     let fields;
     try {
-      fields = ensureFieldIds(req.body.fields, req.user.academyId);
+      fields = settleOptions(new Map(), ensureFieldIds(req.body.fields, req.user.academyId), { sentIds: req.body.sentOptionIds === true }).fields;
     } catch (e) {
       if (e.code === "INVALID_ATTACHMENT_KEY") {
         return res.status(400).send({ message: FIELD_INVALID("attachments") });
@@ -489,6 +490,7 @@ export const update = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
     const answersBefore = answerKeyBefore(form);
+    let optionRenames;
 
     // 삭제된 필드 추적 (data에서 해당 키 제거용)
     const deletedFieldIds = [];
@@ -516,7 +518,9 @@ export const update = async (req, res) => {
           nextFields,
           requestedSeasonId: req.body.season,
         });
-        form.fields = nextFields;
+        const settled = settleOptions(answersBefore.options, nextFields, { sentIds: req.body.sentOptionIds === true }); // 보기 번호로 정답·표시 조건을 맞춘다(#2676)
+        optionRenames = settled.renames;
+        form.fields = settled.fields;
       } catch (e) {
         if (e.code === "INVALID_ATTACHMENT_KEY") {
           return res.status(400).send({ message: FIELD_INVALID("attachments") });
@@ -565,7 +569,7 @@ export const update = async (req, res) => {
     }
 
     await form.save();
-    await syncAnswersAfterEdit(AltSheetRow(req.user.academyId), form, answersBefore); // 고친 보기 글을 낸 응답에(#2648), 정답이 바뀌면 다시 채점(#2621)
+    await syncAnswersAfterEdit(AltSheetRow(req.user.academyId), form, answersBefore, optionRenames); // 고친 보기 글을 낸 응답에(#2648), 정답이 바뀌면 다시 채점(#2621)
 
     // Sheet 이름 동기화
     if ("title" in req.body) {

@@ -14,6 +14,12 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
     ]);
   });
 
+  test("쓸 재료를 줄마다 적어 주면 입력 현황을 먼저 읽히지 않는다(#2830 세특 글 없이 현황표로 끝남)", () => {
+    const message = "관찰 메모로 수행평가 의견 써 줘\n- 가온: 가설을 세 번 고치고 오차를 줄임\n- 나린: 모둠 기록 담당, 단위 오류를 찾음";
+    expect(requiredReads({ message, season, toolNames: all })).toEqual([]);
+    expect(requiredReads({ message: "수행평가 점수 넣어 줘\n- 가온: 85\n- 나린: 92", season, toolNames: all }).map((r) => r.tool)).toEqual(["get_course_evaluations"]);
+  });
+
   test("화면에 보이는 평가 값을 물으면 화면이 바탕이라 수업 평가 현황을 먼저 읽히지 않는다(7단계 sv-docs-student)", () => {
     const screen = [...all, "get_current_screen"];
     const message = "지금 보고 있는 학생 이름과 과학 수행평가 글자 수, 그리고 아직 비어 있는 과목을 알려 줘";

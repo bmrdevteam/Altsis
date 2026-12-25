@@ -10,6 +10,7 @@ import { signUrlForView } from "../_s3/fileBucket.js";
 import { canUserSeePost } from "./boards.js";
 import { fileTypeOf } from "./materialFileTypes.js";
 import { takeSourcePage } from "./materialPage.js";
+import { isPostFileKey } from "./postFileAccess.js";
 import { withPostVisibilityFields } from "./postVisibilityFields.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -107,7 +108,7 @@ export const loadChatFiles = async ({ academyId, user, rooms, boardsById, before
   return { items, frontier };
 };
 
-const isFileAttachment = (attachment) => (attachment?.type ?? "file") === "file" && Boolean(attachment?.key);
+const isFileAttachment = (academyId, attachment) => (attachment?.type ?? "file") === "file" && isPostFileKey(academyId, attachment?.key);
 
 /**
  * 글 첨부 파일.
@@ -136,7 +137,7 @@ export const loadPostFiles = async ({ academyId, user, boards, before, pattern, 
     const { board, access } = byBoard.get(idText(post.board));
     if (!canUserSeePost(post, user, access.role)) return [];
     return (post.attachments || []).flatMap((attachment, index) =>
-      isFileAttachment(attachment) && nameMatches(tests, attachment.fileName)
+      isFileAttachment(academyId, attachment) && nameMatches(tests, attachment.fileName)
         ? [
             {
               id: `post:${idText(post)}:${index}`,

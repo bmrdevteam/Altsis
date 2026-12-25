@@ -19,7 +19,7 @@ import { AltForm, AltSheet, Board, Form, School, User } from "../../src/models/i
 import * as templates from "../../src/controllers/templates.js";
 import * as forms from "../../src/controllers/forms.js";
 import { cloneAltFormToBoard } from "../../src/services/altFormClone.js";
-import { FIELD_KEYS, SETTING_KEYS } from "../../src/services/templateConverter/boardActivity.js";
+import { FIELD_KEYS, FIELD_KEYS_LEFT, SETTING_KEYS } from "../../src/services/templateConverter/boardActivity.js";
 import { TEMPLATE_FORMAT_VERSION } from "../../src/constants/templates.js";
 import { conditionalFields, discussionForm, reservationForm } from "../fixtures/templateRoundTripForms.js";
 import { bindTemplateModel } from "../helpers/rootTemplateModel.js";
@@ -372,7 +372,7 @@ describe("관리자 양식 템플릿", () => {
 describe("보드 활동 복제(같은 변환기)", () => {
   test("모델의 칸·설정 키와 변환기의 목록이 같다(한쪽에만 더하면 떨어진다)", () => {
     const schema = AltForm(EVAL_ACADEMY).schema;
-    expect(Object.keys(schema.path("fields").schema.paths).filter((key) => key !== "_id").sort()).toEqual([...FIELD_KEYS].sort());
+    expect(Object.keys(schema.path("fields").schema.paths).filter((key) => key !== "_id").sort()).toEqual([...FIELD_KEYS, ...FIELD_KEYS_LEFT].sort());
     const settingKeys = new Set(Object.keys(schema.path("settings").schema.paths).map((key) => key.split(".")[0]));
     expect([...settingKeys].sort()).toEqual([...SETTING_KEYS].sort());
   });

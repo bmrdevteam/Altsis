@@ -33,7 +33,7 @@ export default defineTool({
   readOnly: true,
   untrustedOutput: true,
   promptHints: [
-    "여러 값의 셈(합산·평균·순위·예산)과 조건이 겹치는 배정·시간표는 암산 말고 run_code로 구해 답하세요. 배정은 모든 조건을 코드로 검사하고, 코드 이야기는 답에 쓰지 마세요.",
+    "여러 값의 셈(합산·평균·순위·예산)과 조건이 겹치는 배정·시간표는 암산 말고 run_code로 구해 답하세요. 배정은 모든 조건을 코드로 검사해 고른 하나를 다 찍고 그대로 옮기세요. 코드 이야기는 답에 쓰지 마세요.",
   ],
   include: chatOnly,
   async handler(ctx = {}, { javascript: code } = {}) {

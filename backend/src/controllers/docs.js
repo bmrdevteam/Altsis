@@ -26,6 +26,7 @@ import {
   loadStudentReg,
 } from "../services/docAccess.js";
 import { fail } from "../messages/sentences.js";
+import { isAcademyFileKey } from "../utils/academyFileKey.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 
 const MAX_DIRECT = 50;
@@ -161,13 +162,14 @@ export const findIssue = async (req, res) => {
   }
 };
 
-/** @memberof APIs.DocsAPI @function RDocIssueFile API — 발급본에 떠 둔 파일만 서명한다. */
+/** @memberof APIs.DocsAPI @function RDocIssueFile API — 발급본에 떠 둔 이 학원의 파일만 서명한다(사본을 못 뜬 것은 원본 기록 파일). */
 export const signIssueFile = async (req, res) => {
   try {
     const loaded = await loadIssueWithAccess(req, res);
     if (!loaded) return undefined;
     const key = String(req.query.key || "");
-    if (!key || !(loaded.issue.files || []).some((file) => file.key === key)) {
+    const ours = ["docissue", "archive"].some((folder) => isAcademyFileKey(req.user.academyId, folder, key));
+    if (!ours || !(loaded.issue.files || []).some((file) => file.key === key)) {
       return res.status(404).send({ message: __NOT_FOUND("file") });
     }
     return res.status(200).send({ preSignedUrl: signUrlForView(key) });

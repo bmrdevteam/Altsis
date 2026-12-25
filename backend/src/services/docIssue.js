@@ -12,6 +12,7 @@ import { DocIssue, DocIssueCounter } from "../models/index.js";
 import { fileBucket, fileS3 } from "../_s3/fileBucket.js";
 import { assembleDocData } from "./docData.js";
 import { archiveFileRefs } from "../utils/docData.js";
+import { isArchiveFileKey } from "./archiveFileKey.js";
 import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
 
 const FILLED_MAX_KEYS = 300;
@@ -70,10 +71,11 @@ const defaultCopy = async (source, target) =>
 /**
  * 자료 안의 파일을 발급본 사본으로 바꾼다. 사본을 못 뜨면 원본 키를 그대로 두고 기록한다
  * (발급 자체는 막지 않는다. 그 파일만 원본이 지워지면 열리지 않는다).
+ * 이 학원의 기록 파일이 아닌 키는 사본도 뜨지 않고 발급본 파일로도 적지 않는다.
  * @returns {Promise<{ archive: object, files: object[] }>}
  */
 export const copyIssueFiles = async ({ academyId, issueId, archive, formArchive, copy = defaultCopy }) => {
-  const refs = archiveFileRefs(archive, formArchive);
+  const refs = archiveFileRefs(archive, formArchive).filter((ref) => isArchiveFileKey(academyId, ref.key));
   if (refs.length === 0) return { archive, files: [] };
   const next = _.cloneDeep(archive);
   const keyMap = new Map();

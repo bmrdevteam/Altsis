@@ -5,20 +5,24 @@
  * 설문 파일(services/surveyFileAccess.js)과 같은 방식이다.
  */
 import { Post } from "../models/index.js";
+import { isAcademyFileKey } from "../utils/academyFileKey.js";
 import { readablePostIds } from "./livePostBoard.js";
 
 /** 같은 키를 가진 글(복제한 글 등)을 이만큼까지 본다. */
 const MAX_POSTS_PER_KEY = 20;
 
+/** 이 학원의 글 첨부(`{academyId}/posts/...`, _s3/postMulter.js)인지. 글에 적힌 키는 화면이 보낸 값이라 따로 본다. */
+export const isPostFileKey = (academyId, key) => isAcademyFileKey(academyId, "posts", key);
+
 /**
  * 이 사용자에게 이 글 첨부 파일 키의 링크를 발급해도 되는지.
- * 키를 첨부로 가진 살아 있는 글이 없으면(저장 전이거나 없는 키) 발급하지 않는다.
+ * 이 학원의 글 첨부가 아니거나, 키를 첨부로 가진 살아 있는 글이 없으면(저장 전이거나 없는 키) 발급하지 않는다.
  * @param {object} user - req.user
  * @param {unknown} key
  * @returns {Promise<boolean>}
  */
 export const canSignPostFile = async (user, key) => {
-  if (!user?.academyId || typeof key !== "string" || !key) return false;
+  if (!isPostFileKey(user?.academyId, key)) return false;
   const posts = await Post(user.academyId)
     .find({ isActive: true, "attachments.key": key })
     .select("_id")

@@ -100,7 +100,7 @@ import { dateOnlyKey } from "../utils/schoolTime.js";
  * @param {string} req.body.period
  * @param {string} req.body.period.start - "YYYY-MM-DD"
  * @param {string} req.body.period.end - "YYYY-MM-DD"
- * @param {string?} req.body.copyFrom - ObjectId of season to copy from
+ * @param {string?} req.body.copyFrom - ObjectId of season to copy from (req.body.school의 학기만. 아니면 404)
  * @param {boolean?} req.body.copyRecurringEvents - copy recurring calendar events
  * @param {boolean?} req.body.copySchoolCalendar - copy school-scoped calendar events
  *
@@ -215,7 +215,8 @@ export const create = async (req, res) => {
       const seasonToCopy = await Season(admin.academyId).findById(
         req.body.copyFrom
       );
-      if (!seasonToCopy) {
+      // 권한은 요청의 학교로만 보았다. 다른 학교의 학기는 없는 학기와 같게 거절한다(#2782).
+      if (!seasonToCopy || String(seasonToCopy.school) !== String(school._id)) {
         return res.status(404).send({
           message: __NOT_FOUND("season"),
         });
@@ -225,6 +226,9 @@ export const create = async (req, res) => {
       const season = await Season(admin.academyId).create({
         ...seasonToCopy.toObject(),
         _id: undefined,
+        school: school._id,
+        schoolId: school.schoolId,
+        schoolName: school.schoolName,
         year: req.body.year,
         term: req.body.term,
         period: req.body.period,
