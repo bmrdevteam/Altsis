@@ -148,8 +148,8 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
       ...(plan.redo && plan.redoWith ? { redoWith: String(plan.redoWith) } : {}),
       // 돌려보내며 갈 곳(다른 화면) 바로가기를 줄 수 있다(예: 관리자 양식 화면, #755).
       ...links,
-      // 대상을 고르지 못했을 때 도구가 만든 묻는 카드(targets.js targetAsk). 실행 고리가 카드로 보이고 턴을 멈춘다.
-      ...(plan.ask ? { ask: plan.ask } : {}),
+      // 대상을 고르지 못했을 때 도구가 만든 묻는 카드(targets.js targetAsk)와 후보 사실(candidates.js, registry가 턴 사실로 옮김).
+      ...(plan.ask ? { ask: plan.ask } : {}), ...(plan.candidatePool ? { candidatePool: plan.candidatePool } : {}),
       ...offer,
     };
   }

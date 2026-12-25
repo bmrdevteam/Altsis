@@ -9,6 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { asObjectId, loadSubmissionStatus } from "../lib/submissionStatus.js";
 import { adminFormNoResponses } from "../lib/adminForms.js";
+import { targetAsk } from "../lib/targets.js";
 
 export default defineTool({
   name: "get_form_submission_status", mcp: "off", studentData: true,
@@ -57,6 +58,12 @@ export default defineTool({
       if (result?.error && !(result.forms || []).length && !formId && !boardId) {
         const admin = await adminFormNoResponses(ctx, query);
         if (admin) return { ...admin, forms: [] };
+      }
+      // 같은 이름 양식이 여럿이면 보기마다 양식 id가 달린 고르기 카드를 도구가 바로 만든다(lib/formChoice.js).
+      if (result?.choice) {
+        const { choice, ...rest } = result;
+        const ask = targetAsk(ctx, { choice });
+        return ask ? { ...rest, ask } : rest;
       }
       return result;
     } catch (err) {

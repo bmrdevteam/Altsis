@@ -13,6 +13,7 @@ import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
+import { formChoiceOf, formChoiceText } from "./formChoice.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
@@ -142,6 +143,8 @@ export const titlesMatch = (title, query) => {
 export const pickSubmissionMatches = (pairs, query) => {
   const q = fold(query);
   const list = Array.isArray(pairs) ? pairs : [];
+  const byId = list.filter((pair) => idText(pair.form?._id) === String(query || "").trim()); // 양식 id(같은 이름일 때 고른 뒤, lib/formChoice.js)
+  if (byId.length) return { kind: "one", pairs: byId };
   if (q.length < 2) return { kind: "none", pairs: [] };
   const exactForms = list.filter((pair) => fold(pair.form?.title) === q);
   if (exactForms.length === 1) return { kind: "one", pairs: exactForms };
@@ -206,17 +209,9 @@ const needName = () => ({
   forms: [],
 });
 
-const candidateRow = (pair) =>
-  compact({
-    form: clip(pair.form?.title, 80),
-    board: clip(pair.board?.name, 80),
-  });
-
-const ambiguous = (pairs) => ({
-  summary: "같은 이름의 양식이 여러 개입니다. 양식 이름을 더 구체적으로 말해 주세요.",
-  candidates: (pairs || []).slice(0, FORM_CAP).map(candidateRow),
-  forms: [],
-});
+const candidateRow = (pair) => compact({ formId: idText(pair.form?._id), form: clip(pair.form?.title, 80), board: clip(pair.board?.name, 80) });
+// 후보마다 formId를 주고, 도구가 그 id가 달린 고르기 카드를 만들게 choice를 함께 준다(lib/formChoice.js).
+const ambiguous = (pairs, query, choice = formChoiceOf(pairs, query)) => ({ summary: formChoiceText(choice, "formId"), candidates: (pairs || []).slice(0, FORM_CAP).map(candidateRow), choice, forms: [] });
 
 const summarizeRows = (rows) => {
   const submitted = rows.reduce((sum, row) => sum + (row.submittedCount || 0), 0);
@@ -307,7 +302,7 @@ const statusForQuery = async ({ academyId, user, schoolId, query, judge }) => {
   // (2026-12-12 재측정: 초안 고침 뒤에도 "광합성 퀴즈 양식을 찾지 못했어요").
   const picked = pickSubmissionMatches(visible, query);
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
-  if (picked.kind === "many") return ambiguous(picked.pairs);
+  if (picked.kind === "many") return ambiguous(picked.pairs, query);
   if (pickSubmissionMatches(hiddenClass, query).kind !== "none") return classDenied();
   return draftOnly(await readableFormPairs({ academyId, user, schoolId, includeDrafts: true, judge }), query);
 };
