@@ -16,6 +16,35 @@ jest.mock("hooks/useAPIv2", () => ({
 }));
 const { ALERT_ERROR } = jest.requireMock("hooks/useAPIv2");
 
+/** 서버가 이름 검사에 걸려 멈춘 응답(409). 사람·번호는 지어낸 것이다 */
+const NAME_CHECK_STOP = {
+  response: {
+    status: 409,
+    data: {
+      message: "TEMPLATE_NAME_CHECK_FOUND",
+      nameCheck: {
+        total: 3,
+        findings: [
+          {
+            type: "userName",
+            text: "가람솔",
+            where: "신청 안내",
+            excerpt: "문의: 가람솔 선생님",
+            count: 1,
+          },
+          {
+            type: "phone",
+            text: "010-1234-5678",
+            where: "",
+            excerpt: "010-1234-5678",
+            count: 2,
+          },
+        ],
+      },
+    },
+  },
+};
+
 let container: HTMLDivElement;
 let root: Root;
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -107,6 +136,54 @@ describe("템플릿으로 저장", () => {
         scope: "school",
       },
     });
+  });
+
+  it("「공개 요청」은 「우리 학교」로 저장하면서 요청한다", async () => {
+    setup();
+    await click(byText("공개 요청"));
+    await click(byText("저장"));
+    expect(mockApi.CTemplate).toHaveBeenCalledWith({
+      data: {
+        kind: "boardActivity",
+        source: "form1",
+        title: "독서 기록",
+        scope: "school",
+        publishRequest: true,
+      },
+    });
+  });
+
+  it("이름 검사(#2801)에 걸리면 찾은 것을 보여 주고, 「그대로 진행」을 누르면 저장한다", async () => {
+    mockApi.CTemplate.mockRejectedValueOnce(NAME_CHECK_STOP);
+    const { onSaved } = setup();
+    await click(byText("우리 학교"));
+    await click(byText("저장"));
+    expect(ALERT_ERROR).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "이름 검사 3가람솔문의: 가람솔 선생님신청 안내 · 이름010-1234-5678 ×2전화번호외 1건",
+    );
+    expect(byText("저장")).toBeUndefined();
+    await click(byText("그대로 진행"));
+    expect(mockApi.CTemplate).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ scope: "school", acceptNameCheck: true }),
+    });
+    expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: "t1" }),
+    );
+  });
+
+  it("찾은 것을 본 뒤 이름이나 나눔을 바꾸면 다시 검사한다", async () => {
+    mockApi.CTemplate.mockRejectedValueOnce(NAME_CHECK_STOP);
+    setup();
+    await click(byText("우리 학교"));
+    await click(byText("저장"));
+    await click(byText("나만"));
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    await click(byText("저장"));
+    expect(mockApi.CTemplate.mock.calls[1][0].data.acceptNameCheck).toBe(
+      undefined,
+    );
   });
 
   it("이름이 비면 저장할 수 없다", async () => {

@@ -10,7 +10,9 @@ import httpMocks from "node-mocks-http";
 import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY } from "../../src/alter/eval/mongo.js";
 import { conn } from "../../src/_database/mongodb/index.js";
 import { Archive, Enrollment, Form, Registration, School, Season, Syllabus, User } from "../../src/models/index.js";
-import * as templates from "../../src/controllers/templates.js";
+import * as templateHandlers from "../../src/controllers/templates.js";
+import * as sharing from "../../src/controllers/templateSharing.js";
+const templates = { ...templateHandlers, ...sharing };
 import { adminForms, packFile } from "../fixtures/templatePackSample.js";
 import { bindTemplateModel } from "./rootTemplateModel.js";
 

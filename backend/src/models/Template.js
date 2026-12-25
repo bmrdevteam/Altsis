@@ -9,7 +9,7 @@
  * | Indexes                         | Properties |
  * | :-----                          | ---------- |
  * | academyId_1_scope_1_kind_1      | COMPOUND   |
- * | scope_1_kind_1                  | COMPOUND   | 「전체」 꾸러미(#2798)는 학원을 가리지 않고 찾는다
+ * | scope_1_kind_1                  | COMPOUND   | 「전체」 템플릿(#2798·#2801)은 학원을 가리지 않고 찾는다
  */
 import mongoose from "mongoose";
 import { root as conn } from "../_database/mongodb/root.js";
@@ -26,7 +26,8 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @prop {string} locale - 언어: ko | en
  * @prop {number} version - 본문 형식 버전
  * @prop {string} academyId - 만든 학원(주인)
- * @prop {string} scope - 공유 범위: private(나만) | school(우리 학교 = 만든 학원) | global(전체 = 모든 학원, 꾸러미만, #2798)
+ * @prop {string} scope - 공유 범위: private(나만) | school(우리 학교 = 만든 학원) | global(전체 = 모든 학원, #2798·#2801)
+ * @prop {Date} [publishRequestedAt] - 「공개 요청」을 한 때(#2801). 「우리 학교」 템플릿에만 있고, 소유자가 올리거나 내리거나 거절하면 지운다
  * @prop {string} createdBy - 만든 사람의 user._id(글자). 「나만」을 가릴 때만 쓴다
  * @prop {string} createdByName - 만든 사람 이름. 같은 학원 사람에게만 보인다(다른 학원·소유자에게는 services/templates.js가 뺀다)
  * @prop {Object} payload - 변환기가 내보낸 본문
@@ -46,6 +47,7 @@ export const templateSchema = mongoose.Schema(
     createdByName: { type: String, default: "" },
     payload: { type: mongoose.Schema.Types.Mixed, required: true },
     localPeople: { type: mongoose.Schema.Types.Mixed, select: false },
+    publishRequestedAt: { type: Date },
   },
   { timestamps: true, minimize: false }
 );

@@ -40,7 +40,7 @@ import Divider from "components/divider/Divider";
 import Table from "components/tableV2/Table";
 
 import AddPopup from "./AddPopup";
-import GlobalPacks from "./starter/GlobalPacks";
+import PublicTemplates from "./starter/PublicTemplates";
 import aiStyle from "./tab/AISettings/Index.module.scss";
 import Loading from "components/loading/Loading";
 
@@ -158,9 +158,9 @@ const Academies = (props: Props) => {
             ]}
           />
         </div>
-        {/* 시작 꾸러미(#2798): 「전체」 꾸러미 올리기·내리기·지우기 */}
+        {/* 공개 템플릿(#2798·#2801): 「전체」 템플릿 올리기·내리기·지우기, 학원의 공개 요청 */}
         <div className={aiStyle.root}>
-          <GlobalPacks />
+          <PublicTemplates />
         </div>
       </div>
       {addPopupActive && (

@@ -157,7 +157,7 @@ test("꾸러미를 고르면 담긴 것과, 지금 학교·학기에 들어갈 �
   setup();
   await openPack();
   expect(mockAPI.RTemplates).toHaveBeenLastCalledWith({
-    query: { kind: "pack" },
+    query: { kind: "pack", scope: ["private", "school"] },
   });
   expect(mockSeasonAPI.RSeasons).toHaveBeenCalledWith({
     query: { school: "school-oid" },
@@ -372,7 +372,7 @@ test("양식 종류에서는 꾸러미 만들기 단추가 없고, 학기를 읽
   setup();
   await waitFor(() =>
     expect(mockAPI.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "print" },
+      query: { kind: "print", scope: ["private", "school"] },
     }),
   );
   expect(await screen.findByText("템플릿이 없습니다.")).toBeInTheDocument();

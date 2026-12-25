@@ -92,7 +92,7 @@ test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누�
   ).toHaveAttribute("aria-checked", "true");
   await waitFor(() =>
     expect(mockTemplateAPI.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "print" },
+      query: { kind: "print", scope: ["private", "school"] },
     }),
   );
 });

@@ -1,6 +1,7 @@
 /**
- * @file 「템플릿으로 저장」 창(#2786): 이름과 공유 범위(나만 · 우리 학교)를 정해 저장한다.
+ * @file 「템플릿으로 저장」 창(#2786): 이름과 나눔(나만 · 우리 학교 · 공개 요청)을 정해 저장한다.
  * 종류(kind)와 원본의 _id를 인자로 받아 보드 활동 화면과 학원 양식 화면이 함께 쓴다.
+ * 「우리 학교」·「공개 요청」은 서버가 이름 검사(#2801)를 한다: 찾은 것이 있으면 보여 주고, 다시 누르면 그대로 저장한다.
  */
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,11 +9,13 @@ import Popup from "components/popup/Popup";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
-  TEMPLATE_SCOPES,
   TTemplate,
   TTemplateKind,
-  TTemplateScope,
+  TTemplateShare,
+  sharingOf,
 } from "types/template";
+import NameCheckList, { useNameCheck } from "./NameCheck";
+import ShareChoice from "./ShareChoice";
 import style from "./template.module.scss";
 
 /** 서버가 받는 이름 길이(controllers/templates.js) */
@@ -37,7 +40,8 @@ const TemplateSaveDialog = ({
   const { t } = useTranslation("common");
   const TemplateAPI = useTemplateAPI();
   const [title, setTitle] = useState(defaultTitle.slice(0, TITLE_MAX));
-  const [scope, setScope] = useState<TTemplateScope>("private");
+  const [share, setShare] = useState<TTemplateShare>("private");
+  const nameCheck = useNameCheck();
   const [saving, setSaving] = useState(false);
   const alive = useRef(true);
   useEffect(
@@ -53,10 +57,19 @@ const TemplateSaveDialog = ({
     if (!name || saving) return;
     setSaving(true);
     try {
-      const { template } = await TemplateAPI.CTemplate({
-        data: { kind, source: sourceId, title: name, scope },
-      });
-      onSaved(template);
+      const saved = await nameCheck.send((acceptNameCheck) =>
+        TemplateAPI.CTemplate({
+          data: {
+            kind,
+            source: sourceId,
+            title: name,
+            ...sharingOf(share),
+            acceptNameCheck,
+          },
+        }),
+      );
+      if (saved) onSaved(saved.template);
+      else if (alive.current) setSaving(false);
     } catch (err) {
       ALERT_ERROR(err);
       if (alive.current) setSaving(false);
@@ -79,7 +92,11 @@ const TemplateSaveDialog = ({
             className={style.primaryBtn}
             disabled={saving || !title.trim()}
           >
-            {saving ? t("template.saving") : t("template.save")}
+            {saving
+              ? t("template.saving")
+              : nameCheck.found
+                ? t("template.nameCheck.proceed")
+                : t("template.save")}
           </button>
         </div>
         <label className={style.fieldLabel} htmlFor="template-save-title">
@@ -91,29 +108,19 @@ const TemplateSaveDialog = ({
           value={title}
           maxLength={TITLE_MAX}
           autoFocus
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            nameCheck.reset();
+          }}
         />
-        <div className={style.fieldLabel} id="template-save-scope">
-          {t("template.share")}
-        </div>
-        <div
-          className={style.scopeGroup}
-          role="radiogroup"
-          aria-labelledby="template-save-scope"
-        >
-          {TEMPLATE_SCOPES.map((one) => (
-            <button
-              key={one}
-              type="button"
-              role="radio"
-              aria-checked={scope === one}
-              className={`${style.scopeBtn} ${scope === one ? style.scopeBtnOn : ""}`}
-              onClick={() => setScope(one)}
-            >
-              {t(`template.scope.${one}`)}
-            </button>
-          ))}
-        </div>
+        <ShareChoice
+          value={share}
+          onChange={(next) => {
+            setShare(next);
+            nameCheck.reset();
+          }}
+        />
+        {nameCheck.found && <NameCheckList check={nameCheck.found} />}
       </form>
     </Popup>
   );

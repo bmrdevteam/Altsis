@@ -778,12 +778,13 @@
       "apply": "시작 양식을 넣지 못했습니다."
     }
   },
-  "packs": {
-    "title": "시작 꾸러미",
+  "public": {
+    "title": "공개 템플릿",
     "global": "전체",
-    "school": "학원 꾸러미",
+    "requests": "요청",
+    "packs": "학원 꾸러미",
     "raise": "전체로",
     "lower": "내리기",
-    "empty": "꾸러미가 없습니다."
+    "decline": "거절"
   }
 }
