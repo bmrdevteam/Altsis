@@ -25,6 +25,7 @@ node .claude/skills/measure-alter/scripts/show.mjs <이름.json> [처음] [끝] 
 | 요청 글 | 뜻 |
 |---|---|
 | `set=office` | 실제 학교 업무 24문제. 결과물 품질을 볼 때의 기준 |
+| `set=teacher` | 기안, 문서, 수업, 평가 25문제. 자료를 주고 여러 번 고치는 대화가 많다. 결과물 품질은 office와 함께 이것으로 본다 |
 | `set=baseline` | 기본 61문제. 다른 일이 나빠지지 않았는지 볼 때 |
 | `only=a,b` | 고른 문제만. id는 `backend/src/alter/eval/live/cases/`에 있다 |
 | `failed` | 지난 회차에서 떨어진 문제만 |

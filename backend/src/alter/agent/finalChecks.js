@@ -85,7 +85,7 @@ export const joinOffer = (base, reply) => {
  *  - tag: 모델에게 보이는 도구 결과 이름(_redo 등). payload는 그 결과의 내용.
  *  - finalOnly: 되돌린 뒤 모델이 도구를 부르지 않고 답만 쓰게 한다.
  *  - base: 지금 답을 그대로 두고 모델이 쓸 한 문장을 그 뒤에 잇는다(제안).
- * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage, finish }.
+ * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage, given, finish }.
  * 초안·확인 카드가 나온 턴은 대부분 되돌리지 않는다. 카드가 사용자 몫의 다음 단계이기 때문이다.
  */
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
@@ -117,7 +117,7 @@ export const FINAL_CHECKS = [
         ...cutOffCall({ finish: turn.finish }),
         ...unbackedCard({ text, byName: turn.byName, called: turn.called }),
         ...turn.unread(),
-        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage }),
+        ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given }),
         ...unbackedWrite({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
