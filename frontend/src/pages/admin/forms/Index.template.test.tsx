@@ -82,18 +82,38 @@ afterEach(() => {
   (window.alert as jest.Mock).mockRestore?.();
 });
 
-test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누르면 열린 탭의 종류로 고르기 창이 열린다", async () => {
+test("학교 관리자에게는 위쪽에 「템플릿」 단추가 있고, 누르면 고르기 창이 열려 열린 탭의 종류가 맨 앞에 온다", async () => {
+  const listed = (kind: string, title: string) => ({
+    _id: `tpl-${kind}`,
+    kind,
+    title,
+    version: 1,
+    academyId: "ac",
+    scope: "school",
+  });
+  mockTemplateAPI.RTemplates.mockResolvedValue({
+    templates: [
+      listed("timetable", "[템플릿] 시간표"),
+      listed("print", "[템플릿] 출력 양식"),
+    ],
+  });
   renderPage("#출력");
   await screen.findByText("생활기록부");
   fireEvent.click(screen.getByRole("button", { name: "템플릿" }));
-  const dialogKinds = await screen.findByRole("radiogroup", { name: "종류" });
-  expect(
-    within(dialogKinds).getByRole("radio", { name: "출력" }),
-  ).toHaveAttribute("aria-checked", "true");
   await waitFor(() =>
     expect(mockTemplateAPI.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "print", scope: ["private", "school"] },
+      query: {
+        kind: ["timetable", "syllabus", "print", "pack"],
+        scope: ["private", "school"],
+      },
     }),
+  );
+  await waitFor(() =>
+    expect(
+      Array.from(document.querySelectorAll("section.section h3")).map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(["출력", "시간표"]),
   );
 });
 

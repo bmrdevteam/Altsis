@@ -5,14 +5,19 @@
 import { useMemo } from "react";
 import useDatabase from "hooks/useDatabase";
 import { TAcademy } from "types/academies";
+import { TSchool } from "types/schools";
 import { TUser } from "types/users";
 import {
+  TDefaultsResult,
   TPackPlan,
   TPackTarget,
+  TSchoolStarterAsk,
   TStarterAsk,
   TStarterReport,
   TTemplate,
+  TTemplateCategory,
   TTemplateDetail,
+  TTemplateFile,
   TTemplateKind,
   TTemplatePeople,
   TTemplateScope,
@@ -29,17 +34,18 @@ export default function useTemplateAPI() {
      * 보이는 템플릿 목록(본문 제외, 새것부터): 우리 학교 템플릿, 내가 만든 「나만」 템플릿, 「전체」 템플릿.
      * 소유자에게는 「전체」와 공개 요청이 온 것, 학원들의 「우리 학교」 꾸러미가 온다.
      * kind·scope(여럿이면 그 가운데 하나)·locale(그 언어로 만든 것만, #2801)로 좁힐 수 있다.
+     * 줄마다 분류·사용 횟수와 본문의 한 조각(peek, #2813)이 온다.
      */
     async function RTemplates(props: {
       query: {
-        kind?: TTemplateKind;
+        kind?: TTemplateKind | TTemplateKind[];
         scope?: TTemplateScope | TTemplateScope[];
         locale?: string;
       };
     }) {
       const { kind, scope, locale } = props.query;
       const query = new URLSearchParams();
-      if (kind) query.set("kind", kind);
+      if (kind) query.set("kind", [kind].flat().join(","));
       if (scope) query.set("scope", [scope].flat().join(","));
       if (locale) query.set("locale", locale);
       const { templates } = await database.R({
@@ -68,6 +74,8 @@ export default function useTemplateAPI() {
         source: string;
         title?: string;
         description?: string;
+        /** 분류(#2813). 보드 활동일 때만 저장된다 */
+        category?: TTemplateCategory;
         scope?: TTemplateScope;
         publishRequest?: boolean;
       };
@@ -215,6 +223,58 @@ export default function useTemplateAPI() {
       };
     }
 
+    /**
+     * 학교 만들기(#2808, 학원 관리자). starter를 주면 첫 학기를 만들고 그 꾸러미(우리 학교·전체)를 적용한 결과가 함께 온다.
+     * 꾸러미 적용이 실패해도 학교는 만들어지고(던지지 않는다) starter.result·stoppedAt이 알린다.
+     */
+    async function CSchoolWithStarter(props: {
+      data: {
+        schoolId: string;
+        schoolName: string;
+        starter?: TSchoolStarterAsk;
+      };
+    }) {
+      const { school, starter } = await database.C({
+        location: "schools",
+        data: props.data,
+      });
+      return {
+        school: school as TSchool,
+        starter: starter as TStarterReport | undefined,
+      };
+    }
+
+    /** 템플릿 하나를 파일로(#2804). 볼 수 있는 템플릿이면 받는다. 만든 학원·사람은 담기지 않는다 */
+    async function RTemplateFile(props: { params: { _id: string } }) {
+      const { file } = await database.R({
+        location: `templates/${encodeURIComponent(props.params._id)}/file`,
+      });
+      return { file: file as TTemplateFile };
+    }
+
+    /**
+     * 파일을 올려 템플릿으로 저장(#2804). file은 파일을 JSON으로 읽은 값(템플릿 파일, 보드 활동 파일, 관리자 양식 파일, 꾸러미 파일).
+     * scope가 없으면 소유자는 「전체」, 그 밖은 「나만」. 같은 이름이 있으면 409(TITLE_IN_USE), 이름 검사에 걸려도 409(nameCheck)
+     */
+    async function CTemplateFile(props: {
+      data: TAccept & { file: unknown; scope?: TTemplateScope };
+    }) {
+      const { template } = await database.C({
+        location: "templates/file",
+        data: props.data,
+      });
+      return { template: template as TTemplate };
+    }
+
+    /** 저장소의 기본 템플릿을 「전체」로 넣는다(#2804, 소유자만). 이미 있는 것은 건너뛴다 */
+    async function CDefaultTemplates() {
+      const { result } = await database.C({
+        location: "templates/defaults",
+        data: {},
+      });
+      return { result: result as TDefaultsResult };
+    }
+
     /** 템플릿 지우기(만든 사람, 또는 우리 학교 템플릿이면 학원 관리자. 「전체」 템플릿은 소유자) */
     async function DTemplate(props: { params: { _id: string } }) {
       return await database.D({
@@ -233,6 +293,10 @@ export default function useTemplateAPI() {
       UTemplateScope,
       UTemplatePublishRequest,
       CAcademyWithStarter,
+      CSchoolWithStarter,
+      RTemplateFile,
+      CTemplateFile,
+      CDefaultTemplates,
       DTemplate,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- database는 그릴 때마다 새로 만들어지지만 하는 일은 같다

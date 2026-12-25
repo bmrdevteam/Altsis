@@ -2,6 +2,7 @@
  * @file 학원 추가 화면의 「시작 양식」 고르기(#2798): 빈 학원, 또는 「전체」 꾸러미 하나.
  * 꾸러미를 고르면 담긴 것을 갈래마다 보여 주고(갈래를 꺼서 뺄 수 있다), 첫 학교와 첫 학기의 이름을 적는다.
  * 값은 부르는 쪽이 들고 있다(value가 null이면 빈 학원).
+ * 학원 관리자의 학교 추가 창(#2808)도 이 고르기를 쓴다: 보이는 범위(우리 학교·전체)와 빈 쪽의 이름, 적을 칸(첫 학기만)을 바꿔 부른다.
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import i18n from "i18n";
@@ -12,6 +13,7 @@ import {
   TPackPayload,
   TTemplate,
   TTemplateDetail,
+  TTemplateScope,
 } from "types/template";
 import { packGroups } from "components/template/packTemplates";
 import pickerStyle from "components/template/template.module.scss";
@@ -30,7 +32,17 @@ type Props = {
   /** 학교 칸을 비웠을 때 쓰일 값. 그 칸의 흐린 글로 보인다 */
   fallback: TStarterFallback;
   disabled?: boolean;
+  /** 고를 수 있는 꾸러미의 범위. 기본은 「전체」(학원 추가) */
+  scope?: TTemplateScope | TTemplateScope[];
+  /** 꾸러미 없이 시작하는 쪽의 이름. 기본은 「빈 학원」 */
+  emptyLabel?: string;
+  /** 적을 칸. 기본은 전부(첫 학교와 첫 학기). 학교 추가 창은 첫 학기만 적는다 */
+  fields?: readonly TStarterField[];
 };
+
+export type TStarterField = "schoolId" | "schoolName" | "year" | "term";
+
+const GLOBAL_ONLY: TTemplateScope = "global";
 
 const FIELDS = [
   { key: "schoolId", label: "owner:col.schoolId", max: 20 },
@@ -39,7 +51,15 @@ const FIELDS = [
   { key: "term", label: "owner:col.term", max: SEASON_NAME_MAX },
 ] as const;
 
-const StarterPackPicker = ({ value, onChange, fallback, disabled }: Props) => {
+const StarterPackPicker = ({
+  value,
+  onChange,
+  fallback,
+  disabled,
+  scope = GLOBAL_ONLY,
+  emptyLabel,
+  fields,
+}: Props) => {
   const TemplateAPI = useTemplateAPI();
   const headingId = useId();
   const fieldId = useId();
@@ -57,12 +77,13 @@ const StarterPackPicker = ({ value, onChange, fallback, disabled }: Props) => {
     [],
   );
 
+  const scopeKey = [scope].flat().join(",");
   const load = useCallback(async () => {
     setLoadFailed(false);
     setPacks(null);
     try {
       const { templates } = await TemplateAPI.RTemplates({
-        query: { kind: "pack", scope: "global" },
+        query: { kind: "pack", scope },
       });
       if (alive.current) setPacks(templates);
     } catch (err) {
@@ -70,7 +91,8 @@ const StarterPackPicker = ({ value, onChange, fallback, disabled }: Props) => {
       setPacks([]);
       setLoadFailed(true);
     }
-  }, [TemplateAPI]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scope는 그릴 때마다 새 배열일 수 있어 값으로 견준다
+  }, [TemplateAPI, scopeKey]);
 
   useEffect(() => {
     load();
@@ -143,7 +165,7 @@ const StarterPackPicker = ({ value, onChange, fallback, disabled }: Props) => {
         role="radiogroup"
         aria-labelledby={headingId}
       >
-        {card(null, i18n.t("owner:starter.empty"))}
+        {card(null, emptyLabel ?? i18n.t("owner:starter.empty"))}
         {(packs ?? []).map((pack) => card(pack._id, pack.title))}
       </div>
       {packs === null && (
@@ -188,7 +210,9 @@ const StarterPackPicker = ({ value, onChange, fallback, disabled }: Props) => {
             </ul>
           )}
           <div className={style.fields}>
-            {FIELDS.map((field) => (
+            {FIELDS.filter(
+              (field) => !fields || fields.includes(field.key),
+            ).map((field) => (
               <div key={field.key} className={style.field}>
                 <label
                   className={pickerStyle.fieldLabel}

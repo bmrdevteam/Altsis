@@ -59,7 +59,13 @@ afterEach(() => {
   container.remove();
 });
 
-const Host = () => {
+type THostProps = Partial<
+  Pick<
+    React.ComponentProps<typeof StarterPackPicker>,
+    "scope" | "emptyLabel" | "fields"
+  >
+>;
+const Host = (props: THostProps) => {
   const [value, setValue] = useState<TStarterDraft | null>(null);
   latest = value;
   return (
@@ -67,12 +73,13 @@ const Host = () => {
       value={value}
       onChange={setValue}
       fallback={{ schoolId: "saebom", schoolName: "새봄학교" }}
+      {...props}
     />
   );
 };
-const setup = async () => {
+const setup = async (props: THostProps = {}) => {
   await act(async () => {
-    root.render(<Host />);
+    root.render(<Host {...props} />);
   });
 };
 const radios = () =>
@@ -183,6 +190,29 @@ describe("시작 양식 고르기", () => {
     expect(latest?.parts).toHaveLength(5);
     await click(radio("빈 학원"));
     expect(latest).toBeNull();
+  });
+
+  it("학교 추가 창(#2808): 우리 학교·전체 꾸러미를 불러오고, 빈 쪽의 이름과 적을 칸을 바꿔 쓴다", async () => {
+    const scope = ["school", "global"] as ("school" | "global")[];
+    await setup({ scope, emptyLabel: "빈 학교", fields: ["year", "term"] });
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);
+    expect(mockApi.RTemplates).toHaveBeenCalledWith({
+      query: { kind: "pack", scope },
+    });
+    expect(radios().map((one) => one.textContent)).toEqual([
+      "빈 학교",
+      "프로젝트 학교 방식",
+      "기본",
+    ]);
+    await click(radio("프로젝트 학교 방식"));
+    expect(partLabels()).toEqual(["기록 양식2", "평가 항목1", "출력1"]);
+    expect(input("학교 ID")).toBeNull();
+    expect(input("학교 이름")).toBeNull();
+    expect(input("학기")?.value).toBe("1학기");
+    type(input("학년도"), "2032학년도");
+    expect(latest).toMatchObject({ template: "p1", year: "2032학년도" });
+    // 범위를 그릴 때마다 새 배열로 줘도 목록을 다시 부르지 않는다
+    expect(mockApi.RTemplates).toHaveBeenCalledTimes(1);
   });
 
   it("목록을 불러오지 못하면 알리고 다시 시도할 수 있다. 빈 학원은 그대로 고를 수 있다", async () => {

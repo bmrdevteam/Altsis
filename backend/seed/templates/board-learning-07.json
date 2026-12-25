@@ -1,0 +1,65 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "운동 일지",
+  "description": "운동한 날마다 기록합니다.",
+  "category": "record",
+  "payload": {
+    "title": "운동 일지",
+    "description": "운동한 날마다 기록합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "운동한 날짜",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "운동 종류",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "걷기·달리기",
+          "근력 운동",
+          "구기 종목",
+          "스트레칭",
+          "기타"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "운동 시간(분)",
+        "type": "number",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "운동 내용",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "몸 상태와 느낀 점",
+        "type": "textarea",
+        "required": false,
+        "order": 4
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

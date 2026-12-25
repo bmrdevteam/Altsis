@@ -5,13 +5,14 @@
  * @description 공용 템플릿 저장·목록·적용·삭제(#2778). 본문은 변환기(services/templateConverter)가 만들고 읽는다.
  * 보이는 범위는 services/templates.js의 visibleTemplateFilter 한 곳이 정한다(다른 학원의 템플릿은 404).
  * 「전체」로 올리기·내리기와 공개 요청, 이름 검사 문턱은 controllers/templateSharing.js에 있다(#2801).
+ * 파일로 내려받기·올리기와 기본 템플릿은 controllers/templateFiles.js에 있다(#2804).
  */
 import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import { FIELD_INVALID, FIELD_IN_USE, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { bodyOf, fail } from "../messages/sentences.js";
 import { Form, School } from "../models/index.js";
-import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, PUBLISH_REQUEST_SCOPE, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
+import { ADMIN_FORM_TYPES, BOARD_ACTIVITY, PACK, PUBLISH_REQUEST_SCOPE, TEMPLATE_CATEGORIES, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
 import { canManageForm, canModifyForm } from "../services/altForms.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
@@ -36,7 +37,7 @@ const sharingOf = (body) => {
 };
 
 /** 변환기·옮기기 서비스의 거절을 응답으로. 거절이 아니면 false. */
-const sendRefusal = (res, err) => {
+export const sendRefusal = (res, err) => {
   const refusal = err?.status && err.body ? err : refusalOfConverterError(err);
   if (!refusal || refusal.status >= 500) return false;
   res.status(refusal.status).send(refusal.body);
@@ -92,6 +93,7 @@ const createPack = async (req, res, sharing) => {
  * @param {string} req.body.source - 원본의 _id(보드 활동이면 AltForm, 아니면 Form)
  * @param {string} [req.body.title] - 없으면 원본의 이름
  * @param {string} [req.body.description]
+ * @param {"request"|"lesson"|"record"|"survey"|"etc"} [req.body.category] - 분류(#2813). 보드 활동일 때만 저장한다. 목록 밖의 값은 400, 없으면 화면이 「기타」로 묶는다
  * @param {"private"|"school"} [req.body.scope="private"] - 나만 | 우리 학교. 「전체」(global)는 저장할 때 고를 수 없다(400) — 소유자가 바꾼다(UTemplateScope)
  * @param {boolean} [req.body.publishRequest] - 「공개 요청」과 함께 저장(#2801). 범위가 「우리 학교」일 때만 된다(아니면 400)
  * @param {boolean} [req.body.acceptNameCheck] - 이름 검사에서 찾은 것을 보고 그대로 진행(#2801).
@@ -105,6 +107,8 @@ export const create = async (req, res) => {
     if (!store.isTemplateKind(kind)) return send(res, 400, FIELD_INVALID("kind"));
     const sharing = sharingOf(req.body);
     if (!sharing) return send(res, 400, FIELD_INVALID("scope"));
+    const { category } = req.body;
+    if (category !== undefined && !TEMPLATE_CATEGORIES.includes(category)) return send(res, 400, FIELD_INVALID("category"));
     // 소유자는 학원의 사람이 아니라 저장할 원본이 없다.
     if (isOwner(req.user)) return send(res, 403, PERMISSION_DENIED);
     if (kind === PACK) return await createPack(req, res, sharing);
@@ -124,7 +128,7 @@ export const create = async (req, res) => {
     // 본문에는 사람이 없다. 같은 학원에서 다시 쓸 때 되살리도록 사람 정보만 따로 보관한다.
     const localPeople = kind === BOARD_ACTIVITY ? collectBoardActivityPeople(source) : null;
     if (sharing.scope !== "private" && (await stoppedByNameCheck(req, res, { academyId: req.user.academyId, title, description, payload }))) return undefined;
-    const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, payload, localPeople, ...sharing });
+    const { template, tooLarge } = await store.saveTemplate({ user: req.user, kind, title, description, category, payload, localPeople, ...sharing });
     if (tooLarge) return send(res, 413, FIELD_INVALID("payload"));
     return res.status(200).send({ template });
   } catch (err) {
@@ -142,20 +146,20 @@ export const create = async (req, res) => {
  *
  * @param {"GET"} req.method
  * @param {"/templates"} req.url
- * @param {string} [req.query.kind]
+ * @param {string} [req.query.kind] - 종류를 좁힐 때. 쉼표로 여럿(#2813: 「timetable,syllabus,print,pack」 = 양식 관리의 고르기 창)
  * @param {string} [req.query.scope] - 범위를 좁힐 때: private | school | global. 쉼표로 여럿(「private,school」 = 우리 학원의 것)
  * @param {"ko"|"en"} [req.query.locale] - 그 언어로 만든 것만(#2801)
- * @param {Object[]} res.templates
+ * @param {Object[]} res.templates - 본문은 없고, 카드가 쓸 본문 조각(peek)과 분류(category)·사용 횟수(useCount)가 실린다(#2813)
  */
 export const find = async (req, res) => {
   try {
-    const asked = req.query?.kind;
-    if (asked !== undefined && !store.isTemplateKind(asked)) return send(res, 400, FIELD_INVALID("kind"));
+    const asked = req.query?.kind === undefined ? undefined : String(req.query.kind).split(",");
+    if (asked && !asked.every(store.isTemplateKind)) return send(res, 400, FIELD_INVALID("kind"));
     const scopes = req.query?.scope === undefined ? undefined : String(req.query.scope).split(",");
     if (scopes && !scopes.every(store.isTemplateScope)) return send(res, 400, FIELD_INVALID("scope"));
     const locale = req.query?.locale;
     if (locale !== undefined && !store.isTemplateLocale(locale)) return send(res, 400, FIELD_INVALID("locale"));
-    const usable = (asked ? [asked] : [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]).filter((kind) => canUseKind(req.user, kind));
+    const usable = (asked || [BOARD_ACTIVITY, ...ADMIN_FORM_TYPES, PACK]).filter((kind) => canUseKind(req.user, kind));
     const templates = usable.length > 0 ? await store.listTemplates(req.user, { kinds: usable, scopes, locale }) : [];
     return res.status(200).send({ templates });
   } catch (err) {
@@ -189,7 +193,7 @@ export const findOne = async (req, res) => {
 /**
  * @memberof APIs.TemplateAPI
  * @function CApplyTemplate API
- * @description 템플릿으로 새 양식을 만든다.
+ * @description 템플릿으로 새 양식을 만든다. 만들어졌으면 그 템플릿의 사용 횟수를 하나 올린다(#2813. 꾸러미는 끝까지 들어갔을 때).
  *  - 보드 활동: body.board에 비공개 활동과 빈 기록 시트를 만든다(올리기와 같은 권한).
  *    결재자·회람 대상·결재 그룹 구성원은 지금도 학원에 있는 계정만 되살리고, 되살린 수와 못 살린 수를 res.people로 알린다.
  *  - 관리자 양식: 새 양식을 만든다(학교 관리자). 출력 양식은 body.school의 학교 아이디를 자료 연결 경로에 넣는다.
@@ -206,6 +210,7 @@ export const findOne = async (req, res) => {
  * @param {string} [req.body.closeAt] - 보드 활동의 마감
  * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기. 꾸러미면 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
  * @param {string[]} [req.body.parts] - 꾸러미일 때 적용할 갈래(formArchive · formEvaluation · timetable · syllabus · print). 없으면 전부
+ * @param {Object} [req.body.match] - 꾸러미일 때 맞추기(#2808): { term?: { "꾸러미의 이름": "이 학교의 이름" }, grade?, subject? }. 없거나 비운 이름은 그대로 둔다
  * @param {Object} res.form
  * @param {Object} [res.result] - 꾸러미일 때
  * @param {Object} [res.sheet] - 보드 활동일 때
@@ -243,6 +248,7 @@ export const apply = async (req, res) => {
         forceDraft: true,
         period: { openAt: body.openAt, closeAt: body.closeAt },
       });
+      await store.countTemplateUse(template._id);
       return res.status(200).send({ form, sheet, people: { restored, missing } });
     }
 
@@ -267,6 +273,7 @@ export const apply = async (req, res) => {
       title: title || template.title,
     });
     if (titleInUse) return send(res, 409, FIELD_IN_USE("title"));
+    await store.countTemplateUse(template._id);
     return res.status(200).send({ form });
   } catch (err) {
     if (err?.isConverterError && err.code === "SCHOOL_REQUIRED") return send(res, 400, FIELD_REQUIRED("school"));
@@ -286,7 +293,9 @@ export const apply = async (req, res) => {
  * @param {string} req.body.school - 대상 학교의 _id
  * @param {string} [req.body.season] - 평가 항목을 넣고 시간표·강의계획서를 지정할 학기
  * @param {string[]} [req.body.parts] - 적용할 갈래. 없으면 전부
- * @param {Object} res.plan - { school, season, items: { part, name, action: "add"|"skip", reason? }[] }
+ * @param {Object} [req.body.match] - 맞추기(#2808). 적용과 같은 값
+ * @param {Object} res.plan - { school, season, items: { part, name, action: "add"|"skip", reason? }[], match? }.
+ *   match는 꾸러미에 맞출 이름이 있을 때만: { kind: "term"|"grade"|"subject", names: { from, to }[], options: string[] }[]
  */
 export const previewApply = async (req, res) => {
   try {

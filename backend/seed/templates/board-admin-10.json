@@ -1,0 +1,92 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상담 예약",
+  "description": "상담을 원하는 날짜와 시간을 알려 주세요.",
+  "category": "survey",
+  "payload": {
+    "title": "상담 예약",
+    "description": "상담을 원하는 날짜와 시간을 알려 주세요.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "상담 받는 사람",
+        "type": "select",
+        "required": true,
+        "options": [
+          "학생",
+          "보호자",
+          "학생과 보호자"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "희망 날짜",
+        "type": "multiDate",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "희망 시간",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "점심 시간",
+          "방과후 1",
+          "방과후 2",
+          "저녁"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "상담 방식",
+        "type": "select",
+        "required": true,
+        "options": [
+          "대면",
+          "전화",
+          "화상"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "나누고 싶은 이야기",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "상담 기록",
+        "type": "textarea",
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "required": false,
+        "order": 5
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -409,7 +409,8 @@
       "purge": "Delete permanently"
     },
     "owner": "Owner",
-    "regInfo": "Registrations"
+    "regInfo": "Registrations",
+    "starterEmpty": "Empty school"
   },
   "dashboard": {
     "feature": {

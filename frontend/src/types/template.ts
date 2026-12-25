@@ -6,6 +6,23 @@
 export type TTemplateKind =
   "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
 
+/**
+ * 분류(#2813): 템플릿 고르기 창의 묶음. 보드 활동 템플릿만 갖는다(서버 constants/templates.js의 TEMPLATE_CATEGORIES).
+ * request: 신청·결재 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타
+ */
+export const TEMPLATE_CATEGORIES = [
+  "request",
+  "lesson",
+  "record",
+  "survey",
+  "etc",
+] as const;
+export type TTemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
+
+/** 고르기 창의 묶음: 보드 활동은 분류, 그 밖(관리자 양식·꾸러미)은 종류가 곧 묶음이다 */
+export type TTemplateGroup =
+  TTemplateCategory | Exclude<TTemplateKind, "boardActivity">;
+
 /** 공유 범위: 나만 | 우리 학교 | 전체(#2798·#2801: 모든 학원. 소유자만 올리고 내린다) */
 export type TTemplateScope = "private" | "school" | "global";
 
@@ -48,6 +65,12 @@ export type TTemplate = {
   kind: TTemplateKind;
   title: string;
   description?: string;
+  /** 분류(#2813). 보드 활동에만 있고, 없으면 「기타」로 묶는다 */
+  category?: TTemplateCategory;
+  /** 적용한 횟수(#2813). 옛 템플릿에는 없다(0으로 본다) */
+  useCount?: number;
+  /** 본문의 한 조각(#2813): 카드의 작은 미리 보기와 특징 표시에 쓸 만큼만 온다(서버 services/templates.js의 PEEK_PATHS) */
+  peek?: any;
   locale?: string;
   version: number;
   academyId: string;
@@ -61,11 +84,74 @@ export type TTemplate = {
   updatedAt?: string;
 };
 
+/**
+ * 소유자가 파일로 올린 템플릿의 학원(#2804, 서버 utils/ownerBootstrap.js의 ROOT_ACADEMY_ID).
+ * 돌아갈 학원이 없어 「우리 학교」로 내릴 수 없다(지운다)
+ */
+export const OWNER_ACADEMY_ID = "root";
+
+/** 템플릿 파일(#2804): 내려받기가 주고 올리기가 받는다. 만든 학원·사람은 담기지 않는다 */
+export type TTemplateFile = {
+  format: string;
+  kind: TTemplateKind;
+  locale?: string;
+  version: number;
+  title: string;
+  description?: string;
+  category?: TTemplateCategory;
+  payload: unknown;
+};
+
+/** 파일 하나를 넣은 결과(#2804). check: 이름 검사에 걸려 멈춤 */
+export type TFileStatus = "done" | "skipped" | "failed" | "check";
+export type TFileRow = {
+  key: string;
+  name: string;
+  status: TFileStatus;
+  /** 이름 검사에서 찾은 것(status가 check일 때) */
+  check?: TNameCheck;
+};
+
+/** 기본 템플릿을 넣은 결과(#2804): 저장소의 파일마다 한 줄 */
+export type TDefaultsResult = {
+  items: {
+    file: string;
+    kind?: TTemplateKind;
+    title?: string;
+    status: Exclude<TFileStatus, "check">;
+  }[];
+};
+
 /** 미리 보기용: 본문(변환기가 「템플릿」 쓰임으로 내보낸 모양)을 실은 템플릿 */
 export type TTemplateDetail<TPayload = any> = TTemplate & { payload: TPayload };
 
 /** 적용할 때 되살린 사람 수와 되살리지 못한 자리 수(보드 활동) */
 export type TTemplatePeople = { restored: number; missing: number };
+
+/**
+ * 특징(#2813): 본문에서 계산한다(저장하지 않는다). 카드와 미리 보기의 표시(chip), 미리 보기 옆의 설정 요약에 쓴다.
+ * approval: 결재 N단계 · duplicate: 겹침 방지 · rubric: 채점 기준표 N개 · aiChat: AI 대화 · doc: 문서 작성 ·
+ * weekly: 매주 반복 · weekdays: 받는 요일 · resubmit: 다시 제출 · shared: 응답 공개
+ */
+export type TTemplateTraitKey =
+  | "approval"
+  | "duplicate"
+  | "rubric"
+  | "aiChat"
+  | "doc"
+  | "weekly"
+  | "weekdays"
+  | "resubmit"
+  | "shared";
+export type TTemplateTrait = {
+  key: TTemplateTraitKey;
+  /** 카드에 표시로 보이는지. 아니면 설정 요약에만 나온다 */
+  chip: boolean;
+  /** 수가 있는 특징(결재 단계, 채점 기준표) */
+  n?: number;
+  /** 설정 요약의 값(칸 이름, 요일 등). 본문에서 온 글이다 */
+  detail?: string;
+};
 
 /** 미리 보기의 한 줄: 종류마다 본문에서 뽑는다(보드 활동이면 칸 이름과 칸 종류) */
 export type TTemplatePreviewRow = { key: string; label: string; meta?: string };
@@ -106,20 +192,38 @@ export type TPackPlanItem = {
   status?: "done" | "skipped" | "failed" | "pending";
 };
 
+/** 맞추기(#2808)의 종류: 학기 이름 · 학년 · 교과 이름(서버 templateConverter/packMatch.js의 MATCH_KINDS) */
+export type TPackMatchKind = "term" | "grade" | "subject";
+
+/** 고른 짝: 종류마다 「꾸러미의 이름 → 이 학교의 이름」. 빈 글자는 그대로 둔다 */
+export type TPackMatch = Partial<
+  Record<TPackMatchKind, Record<string, string>>
+>;
+
+/** 미리 보기가 알려 주는 한 종류의 맞추기: 꾸러미에 쓰인 이름과 지금 고른 이름, 이 학교에서 고를 수 있는 이름 */
+export type TPackMatchGroup = {
+  kind: TPackMatchKind;
+  names: { from: string; to: string }[];
+  options: string[];
+};
+
 /** 미리 보기(들어갈 것 / 건너뛸 것). 적용 결과는 complete와 (실패했으면) failed가 더 온다 */
 export type TPackPlan = {
   school: { _id: string; schoolId?: string; schoolName?: string };
   season: { _id: string; year?: string; term?: string } | null;
   items: TPackPlanItem[];
+  /** 꾸러미에 맞출 이름이 있을 때만 온다(미리 보기) */
+  match?: TPackMatchGroup[];
   complete?: boolean;
   failed?: { part: string };
 };
 
-/** 꾸러미를 적용할 대상: 학교(_id), 학기(_id, 없으면 평가 항목과 학기 지정을 건너뛴다), 갈래 */
+/** 꾸러미를 적용할 대상: 학교(_id), 학기(_id, 없으면 평가 항목과 학기 지정을 건너뛴다), 갈래, (골랐으면) 맞추기 */
 export type TPackTarget = {
   school: string;
   season?: string;
   parts: TPackPart[];
+  match?: TPackMatch;
 };
 
 /** 학원을 추가하며 고르는 시작 꾸러미(#2798). 서버 services/academyStarter.js */
@@ -130,6 +234,12 @@ export type TStarterAsk = {
   school: { schoolId: string; schoolName: string };
   season: { year: string; term: string };
 };
+
+/** 학원 관리자가 학교를 추가하며 고르는 시작 꾸러미(#2808). 학교는 학교 추가 창의 ID·이름이다 */
+export type TSchoolStarterAsk = Pick<
+  TStarterAsk,
+  "template" | "parts" | "season"
+>;
 
 /**
  * 학원을 만든 뒤 시작 꾸러미를 적용한 결과. 적용이 실패해도 학원은 만들어져 있다.

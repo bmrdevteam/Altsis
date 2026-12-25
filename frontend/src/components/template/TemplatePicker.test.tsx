@@ -1,5 +1,6 @@
 /**
- * 템플릿 고르기 창(#2786): 목록, 이름으로 찾기, 미리 보기, 적용, 삭제.
+ * 템플릿 고르기 창(#2786): 카드 목록, 이름으로 찾기, 미리 보기, 적용, 삭제.
+ * 첫 화면의 묶음·소개·두 보기·특징 표시(#2813)는 TemplateShowcase.test.tsx가 본다.
  */
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
@@ -96,8 +97,17 @@ afterEach(() => {
 
 const buttons = () => Array.from(container.querySelectorAll("button"));
 const byText = (text: string) => buttons().find((b) => b.textContent === text);
+/** 그 이름의 카드 */
 const item = (title: string) =>
-  buttons().find((b) => (b.textContent || "").startsWith(title));
+  Array.from(
+    container.querySelectorAll<HTMLButtonElement>("button[data-template-id]"),
+  ).find((b) => b.querySelector(".cardTitle")?.textContent === title);
+/** 카드에 적힌 공유 범위 · 만든 사람 · 요청됨 */
+const metaOf = (title: string) =>
+  item(title)?.querySelector(".cardMeta")?.textContent;
+/** 미리 보기에 적힌 공유 범위 · 만든 사람(또는 언어) · 요청됨 */
+const detailMeta = () =>
+  container.querySelector("section.detail .detailHead .itemMeta")?.textContent;
 const click = async (el: Element | undefined | null) => {
   if (!el) throw new Error("element not found");
   await act(async () => {
@@ -123,7 +133,7 @@ async function setup(
   await act(async () => {
     root.render(
       <TemplatePicker
-        kind="boardActivity"
+        kinds={["boardActivity"]}
         previewRows={previewRows}
         onApply={onApply}
         onClose={onClose}
@@ -146,10 +156,11 @@ describe("「전체」 꾸러미(#2798)", () => {
 
   it("공유 범위 「전체」로 보이고, 다른 학원의 것이라 만든 사람은 없다", async () => {
     mockApi.RTemplates.mockResolvedValue({ templates: [GLOBAL] });
-    await setup({ kind: "pack" });
-    expect(item("프로젝트 학교 방식")?.textContent).toBe(
-      "프로젝트 학교 방식전체",
-    );
+    await setup({ kinds: ["pack"] });
+    // 「우리 학교」 범위에 함께 보일 때는 카드에 범위를 적는다
+    expect(metaOf("프로젝트 학교 방식")).toBe("전체");
+    await click(item("프로젝트 학교 방식"));
+    expect(detailMeta()).toBe("전체");
   });
 
   it("여기서는 지울 수 없다: 만든 사람과 학원 관리자에게도 「삭제」가 없다", async () => {
@@ -160,7 +171,7 @@ describe("「전체」 꾸러미(#2798)", () => {
     mockApi.RTemplate.mockResolvedValue({
       template: { ...GLOBAL, payload: { fields: [] } },
     });
-    await setup({ kind: "pack" });
+    await setup({ kinds: ["pack"] });
     await click(item("프로젝트 학교 방식"));
     expect(byText("적용")).toBeTruthy();
     expect(byText("삭제")).toBeUndefined();
@@ -168,15 +179,13 @@ describe("「전체」 꾸러미(#2798)", () => {
 });
 
 describe("템플릿 목록", () => {
-  it("종류로 목록을 불러와 이름과 공유 범위를 보여 준다", async () => {
+  it("종류로 목록을 불러와 카드마다 이름과 공유 범위를 보여 준다", async () => {
     await setup();
     expect(mockApi.RTemplates).toHaveBeenCalledWith({
-      query: { kind: "boardActivity", scope: ["private", "school"] },
+      query: { kind: ["boardActivity"], scope: ["private", "school"] },
     });
-    expect(item("현장체험학습 신청")?.textContent).toContain(
-      "우리 학교 · 시험교사12",
-    );
-    expect(item("독서 기록")?.textContent).toContain("나만 · 시험교사11");
+    expect(metaOf("현장체험학습 신청")).toBe("우리 학교 · 시험교사12");
+    expect(metaOf("독서 기록")).toBe("나만 · 시험교사11");
   });
 
   it("이름으로 찾는다", async () => {
@@ -295,7 +304,7 @@ describe("범위와 언어(#2801)", () => {
     mockApi.RTemplates.mockResolvedValue({ templates: [] });
     await click(tab("전체"));
     expect(mockApi.RTemplates).toHaveBeenLastCalledWith({
-      query: { kind: "boardActivity", scope: "global", locale: "ko" },
+      query: { kind: ["boardActivity"], scope: "global", locale: "ko" },
     });
     expect(item("독서 기록")).toBeUndefined();
   });
@@ -308,13 +317,16 @@ describe("범위와 언어(#2801)", () => {
       template: { ...PUBLIC, payload: { fields: [] } },
     });
     await click(tab("전체"));
-    expect(item("Room request")?.textContent).toBe("Room request전체");
+    // 「전체」 범위의 카드는 모두 「전체」라 범위를 적지 않는다
+    expect(item("Room request")).toBeTruthy();
+    expect(metaOf("Room request")).toBeUndefined();
     await click(container.querySelector('input[type="checkbox"]'));
     expect(mockApi.RTemplates).toHaveBeenLastCalledWith({
-      query: { kind: "boardActivity", scope: "global", locale: undefined },
+      query: { kind: ["boardActivity"], scope: "global", locale: undefined },
     });
-    expect(item("Room request")?.textContent).toBe("Room request전체 · EN");
+    expect(metaOf("Room request")).toBe("EN");
     await click(item("Room request"));
+    expect(detailMeta()).toBe("전체 · EN");
     expect(byText("적용")).toBeTruthy();
     expect(byText("삭제")).toBeUndefined();
     expect(byText("공개 요청")).toBeUndefined();
@@ -339,13 +351,13 @@ describe("공개 요청(#2801)", () => {
       params: { _id: "t1" },
       data: { requested: true, acceptNameCheck: undefined },
     });
-    expect(item("현장체험학습 신청")?.textContent).toContain("요청됨");
+    expect(metaOf("현장체험학습 신청")).toContain("요청됨");
     await click(byText("요청 취소"));
     expect(mockApi.UTemplatePublishRequest).toHaveBeenLastCalledWith({
       params: { _id: "t1" },
       data: { requested: false, acceptNameCheck: undefined },
     });
-    expect(item("현장체험학습 신청")?.textContent).not.toContain("요청됨");
+    expect(metaOf("현장체험학습 신청")).not.toContain("요청됨");
     expect(byText("공개 요청")).toBeTruthy();
   });
 
@@ -377,13 +389,13 @@ describe("공개 요청(#2801)", () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       "sample@example.com",
     );
-    expect(item("현장체험학습 신청")?.textContent).not.toContain("요청됨");
+    expect(metaOf("현장체험학습 신청")).not.toContain("요청됨");
     await click(byText("그대로 진행"));
     expect(mockApi.UTemplatePublishRequest).toHaveBeenLastCalledWith({
       params: { _id: "t1" },
       data: { requested: true, acceptNameCheck: true },
     });
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(item("현장체험학습 신청")?.textContent).toContain("요청됨");
+    expect(metaOf("현장체험학습 신청")).toContain("요청됨");
   });
 });

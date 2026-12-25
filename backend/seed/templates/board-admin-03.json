@@ -1,0 +1,89 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "외출 신청",
+  "description": "근무 시간 중 외출 전에 제출합니다.",
+  "category": "request",
+  "payload": {
+    "title": "외출 신청",
+    "description": "근무 시간 중 외출 전에 제출합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "외출일",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "나가는 시각",
+        "type": "time",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "돌아오는 시각",
+        "type": "time",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "사유",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "참고 사항",
+        "type": "text",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "order": 5,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부서장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "회람",
+        "type": "circulation",
+        "required": false,
+        "order": 6,
+        "circulation": {
+          "mode": "pick",
+          "users": []
+        }
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

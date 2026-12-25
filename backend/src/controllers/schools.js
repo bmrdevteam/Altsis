@@ -10,6 +10,8 @@
  * @typedef {import('../models/School.js').TLink} TLink
  */
 
+import { checkStarter, runStarter } from "../services/academyStarter.js";
+import { findStarterPackFor } from "../services/templates.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
@@ -202,9 +204,11 @@ const normalizeSkillConfig = async (academyId, schoolId, skillId, raw = {}) => {
  * @param {Object} req.body
  * @param {string} req.body.schoolId
  * @param {string} req.body.schoolName
+ * @param {Object} [req.body.starter] - 시작 양식(#2808): { template, parts?, season: { year, term } }. 내 학원의 「우리 학교」 꾸러미나 「전체」 꾸러미. services/academyStarter.js
  *
  * @param {Object} res
  * @param {TSchool} res.school - created school
+ * @param {Object} [res.starter] - 첫 학기와 꾸러미 적용 결과. 적용이 실패해도 200이고 result·stoppedAt이 알린다
  *
  * @throws {}
  * | status | message          | description                       |
@@ -234,13 +238,40 @@ export const create = async (req, res) => {
       return res.status(409).send({ message: FIELD_IN_USE("schoolId") });
     }
 
+    /* 시작 양식(#2808): 틀린 입력·볼 수 없는 꾸러미는 학교를 만들기 전에 거절한다 */
+    const { starter, error: starterError } = await checkStarter(
+      req.body.starter,
+      {
+        findPack: (templateId) => findStarterPackFor(admin, templateId),
+        school: {
+          schoolId: req.body.schoolId,
+          schoolName: req.body.schoolName,
+        },
+      }
+    );
+    if (starterError) {
+      return res.status(starterError.status).send(starterError.body);
+    }
+
     /* create and save document */
     const school = await School(admin.academyId).create({
       schoolId: req.body.schoolId,
       schoolName: req.body.schoolName,
     });
 
-    return res.status(200).send({ school });
+    /* 첫 학기를 만들고 꾸러미를 적용한다. 여기서 실패해도 학교는 그대로 두고 어디서 멈췄는지 알린다 */
+    const started = starter
+      ? await runStarter({
+          academyId: admin.academyId,
+          admin,
+          starter,
+          school,
+        })
+      : undefined;
+
+    return res
+      .status(200)
+      .send({ school, ...(started ? { starter: started } : {}) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

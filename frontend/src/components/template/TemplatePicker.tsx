@@ -1,62 +1,81 @@
 /**
- * @file 템플릿 고르기 창(#2786): 보이는 템플릿 목록, 이름으로 찾기, 미리 보기, 적용, 삭제.
- * 종류(kind)를 인자로 받아 보드 활동 화면과 학원 양식 화면이 함께 쓴다.
- * 미리 보기 줄은 종류마다 본문 모양이 달라 부르는 쪽이 previewRows로 뽑아 준다.
- * 좁은 화면에서는 목록과 미리 보기를 한 번에 하나씩 보여 준다.
+ * @file 템플릿 고르기 창(#2786, 화면은 #2813): 보드 활동 화면과 양식 관리 화면이 함께 쓰는 공용 창이다.
+ * 종류들(kinds)을 인자로 받아 한 번에 읽고, 묶음(보드 활동은 분류, 그 밖은 종류)으로 나눠 보여 준다.
  *
- * 공개 템플릿(#2801): 목록 위에서 범위(우리 학교 · 전체)를 고른다. 「전체」는 지금 화면 언어로 만든 것만 보이고
+ *  - 첫 화면(TemplateShowcase): 꾸러미 소개, 묶음마다 카드 줄과 「모두 보기」. 이름으로 찾으면 묶음 대신 찾은 카드들.
+ *  - 미리 보기(TemplateDetail): 카드를 누르면 왼쪽에 같은 묶음의 목록, 오른쪽에 고른 템플릿과 위쪽의 「적용」.
+ *    좁은 화면에서는 카드 목록 위로 미리 보기가 아래에서 올라온다.
+ *
+ * 카드의 작은 미리 보기와 특징 표시는 목록에 함께 온 본문 조각(peek)으로 그리고, 미리 보기는 본문을 읽어 그린다.
+ * 줄(previewRows)과 「응답 화면」(renderLook)은 종류마다 본문 모양이 달라 부르는 쪽이 뽑아 준다.
+ *
+ * 공개 템플릿(#2801): 위쪽에서 범위(우리 학교 · 전체)를 고른다. 「전체」는 지금 화면 언어로 만든 것만 보이고
  * 「전체 언어」로 다 볼 수 있다. 「전체」 템플릿에는 만든 사람과 「삭제」가 없다.
- * 내 「우리 학교」 템플릿은 여기서 「공개 요청」을 하고 거둔다(요청 전에 이름 검사 결과가 보인다).
+ * 내 「우리 학교」 템플릿은 미리 보기에서 「공개 요청」을 하고 거둔다(요청 전에 이름 검사 결과가 보인다).
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Popup from "components/popup/Popup";
-import Svg from "assets/svg/Svg";
-import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useTemplateAPI from "hooks/useTemplateAPI";
 import {
   PICKER_TABS,
   TTemplate,
   TTemplateDetail,
+  TTemplateGroup,
   TTemplateKind,
   TTemplatePreviewRow,
 } from "types/template";
-import NameCheckList, { useNameCheck } from "./NameCheck";
+import NameCheckList from "./NameCheck";
+import TemplateActions, { useTemplateActions } from "./TemplateActions";
+import TemplateCard from "./TemplateCard";
+import TemplateDetail from "./TemplateDetail";
+import TemplateShowcase from "./TemplateShowcase";
+import { packPeekRows } from "./packTemplates";
+import { groupOf, groupTemplates, searchTemplates } from "./templateGroups";
+import { templateTraits } from "./templateTraits";
 import useTemplateList from "./useTemplateList";
-import style from "./template.module.scss";
+import style from "./showcase.module.scss";
+import base from "./template.module.scss";
 
 type Props = {
-  kind: TTemplateKind;
-  /** 본문에서 미리 보기 줄(칸 이름·종류 등)을 뽑는다 */
-  previewRows: (payload: any) => TTemplatePreviewRow[];
+  /** 이 창이 보여 줄 종류들. 한 번에 읽어 묶음으로 나눈다 */
+  kinds: readonly TTemplateKind[];
+  /** 맨 앞에 놓을 묶음(#2813: 양식 관리에서 열려 있던 탭의 종류) */
+  firstGroup?: TTemplateGroup;
+  /** 본문(또는 본문 조각)에서 줄(칸 이름·종류 등)을 뽑는다. 꾸러미는 이 창이 담긴 것으로 뽑는다 */
+  previewRows: (payload: any, kind: TTemplateKind) => TTemplatePreviewRow[];
+  /** 「응답 화면」: 응답자가 보는 모양(#2813). 주지 않으면 「칸 목록」만 보인다 */
+  renderLook?: (detail: TTemplateDetail) => ReactNode;
+  /** 두 보기 대신 그릴 것(#2791: 꾸러미의 담긴 것·들어갈 것·건너뛸 것). 돌려주는 것이 없으면 두 보기를 쓴다 */
+  renderPreview?: (detail: TTemplateDetail) => ReactNode;
   /** 「적용」을 눌렀을 때. 끝나면 부르는 쪽이 창을 닫는다. 실패는 던진다(창은 그대로 둔다) */
   onApply: (template: TTemplate) => Promise<void>;
   onClose: () => void;
-  /** 목록 위에 놓을 것(#2787: 학원 양식 화면의 종류 고르기). kind가 바뀌면 목록을 다시 읽는다 */
+  /** 템플릿을 골랐을 때(#2813: 꾸러미를 고르면 부르는 쪽이 학기를 읽는다) */
+  onSelect?: (template: TTemplate) => void;
+  /** 위쪽 줄에 더 놓을 단추(#2791: 「꾸러미 만들기」) */
   toolbar?: ReactNode;
-  /** 미리 보기 줄 대신 그릴 것(#2791: 꾸러미의 담긴 것·들어갈 것·건너뛸 것). 주면 previewRows를 쓰지 않는다 */
-  renderPreview?: (detail: TTemplateDetail) => ReactNode;
-  /** false면 「적용」을 누를 수 없다(#2791: 적용할 것이 없을 때) */
-  canApply?: boolean;
+  /** false를 돌려주면 「적용」을 누를 수 없다(#2791: 적용할 것이 없을 때) */
+  canApply?: (template: TTemplate) => boolean;
   /** 값이 바뀌면 목록을 다시 읽는다(#2791: 꾸러미를 만든 뒤) */
   reloadKey?: number;
 };
 
-type TBusy = "apply" | "remove" | "request" | null;
-
 const TemplatePicker = ({
-  kind,
+  kinds,
+  firstGroup,
   previewRows,
+  renderLook,
+  renderPreview,
   onApply,
   onClose,
+  onSelect,
   toolbar,
-  renderPreview,
-  canApply = true,
+  canApply,
   reloadKey = 0,
 }: Props) => {
   const { t } = useTranslation("common");
-  const { currentUser } = useAuth();
   const TemplateAPI = useTemplateAPI();
 
   const {
@@ -68,15 +87,11 @@ const TemplatePicker = ({
     setTab,
     allLocales,
     setAllLocales,
-  } = useTemplateList(kind, reloadKey);
+  } = useTemplateList(kinds, reloadKey);
   const [keyword, setKeyword] = useState("");
+  const [openGroup, setOpenGroup] = useState<TTemplateGroup | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, TTemplateDetail>>({});
-  const [busy, setBusy] = useState<TBusy>(null);
-  /** 삭제는 한 번 더 눌러야 한다 */
-  const [removeArmed, setRemoveArmed] = useState(false);
-  const nameCheck = useNameCheck();
-  const resetNameCheck = nameCheck.reset;
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -84,33 +99,57 @@ const TemplatePicker = ({
     },
     [],
   );
-  // 목록을 다시 읽으면(종류·범위·언어) 고른 것을 푼다
+  // 목록을 다시 읽으면(범위·언어) 고른 것과 펼친 묶음을 푼다
   useEffect(() => {
-    if (templates === null) setSelectedId(null);
+    if (templates !== null) return;
+    setSelectedId(null);
+    setOpenGroup(null);
   }, [templates]);
-  useEffect(() => resetNameCheck(), [selectedId, resetNameCheck]);
 
-  const shown = useMemo(() => {
-    const word = keyword.trim().toLowerCase();
-    const all = templates || [];
-    return word
-      ? all.filter((one) => (one.title || "").toLowerCase().includes(word))
-      : all;
-  }, [templates, keyword]);
-
+  const all = useMemo(() => templates || [], [templates]);
+  const sections = useMemo(
+    () => groupTemplates(all, firstGroup),
+    [all, firstGroup],
+  );
+  const results = useMemo(
+    () => (keyword.trim() ? searchTemplates(all, keyword) : null),
+    [all, keyword],
+  );
+  /** 크게 소개할 꾸러미: 가장 많이 쓴 것 */
+  const hero = useMemo(
+    () =>
+      sections.find((section) => section.group === "pack")?.items[0] || null,
+    [sections],
+  );
   const selected = useMemo(
-    () => (templates || []).find((one) => one._id === selectedId) || null,
-    [templates, selectedId],
+    () => all.find((one) => one._id === selectedId) || null,
+    [all, selectedId],
+  );
+  /** 미리 보기 왼쪽의 목록: 고른 템플릿과 같은 묶음 */
+  const siblings = useMemo(
+    () =>
+      selected
+        ? sections.find((section) => section.group === groupOf(selected))
+            ?.items || []
+        : [],
+    [sections, selected],
   );
   const detail = selectedId ? details[selectedId] : undefined;
-  const rows = useMemo(
-    () => (detail && !renderPreview ? previewRows(detail.payload) : []),
-    [detail, previewRows, renderPreview],
-  );
+  const actions = useTemplateActions({
+    selected,
+    onApply,
+    replace,
+    onRemoved: () => setSelectedId(null),
+  });
+
+  const rowsOf = (template: TTemplate, payload: any) =>
+    template.kind === "pack"
+      ? packPeekRows(payload)
+      : previewRows(payload, template.kind);
 
   const select = async (template: TTemplate) => {
     setSelectedId(template._id);
-    setRemoveArmed(false);
+    onSelect?.(template);
     if (details[template._id]) return;
     try {
       const { template: loaded } = await TemplateAPI.RTemplate({
@@ -125,122 +164,115 @@ const TemplatePicker = ({
     }
   };
 
-  /** 「전체」 템플릿(#2798·#2801)은 소유자만 지운다(소유자 화면). 여기서는 지울 수 없다 */
-  const canRemove = (template: TTemplate) =>
-    !!currentUser &&
-    template.scope !== "global" &&
-    (String(template.createdBy) === String(currentUser._id) ||
-      (currentUser.auth === "admin" && template.scope === "school"));
-  /** 공개 요청은 「우리 학교」 템플릿을 지울 수 있는 사람이 한다(서버 services/templates.js canRequestPublish) */
-  const canRequest = (template: TTemplate) =>
-    template.scope === "school" && canRemove(template);
-
-  const togglePublishRequest = async () => {
-    if (!selected || busy) return;
-    setBusy("request");
-    try {
-      const done = await nameCheck.send((acceptNameCheck) =>
-        TemplateAPI.UTemplatePublishRequest({
-          params: { _id: selected._id },
-          data: { requested: !selected.publishRequestedAt, acceptNameCheck },
-        }),
-      );
-      // 요청을 거두면 서버 응답에 그 칸이 없다: 칸을 비워 덮어쓴다
-      if (done && alive.current)
-        replace(selected._id, {
-          ...done.template,
-          publishRequestedAt: done.template.publishRequestedAt,
-        });
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      if (alive.current) setBusy(null);
-    }
-  };
-
-  const apply = async () => {
-    if (!selected || busy) return;
-    setBusy("apply");
-    try {
-      await onApply(selected);
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      if (alive.current) setBusy(null);
-    }
-  };
-
-  const remove = async () => {
-    if (!selected || busy) return;
-    if (!removeArmed) {
-      setRemoveArmed(true);
-      return;
-    }
-    setBusy("remove");
-    try {
-      await TemplateAPI.DTemplate({ params: { _id: selected._id } });
-      if (!alive.current) return;
-      replace(selected._id, null);
-      setSelectedId(null);
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      if (alive.current) {
-        setBusy(null);
-        setRemoveArmed(false);
-      }
-    }
-  };
-
   /** 「전체」 템플릿에는 만든 사람을 적지 않는다. 여러 언어를 함께 볼 때는 언어를 적는다 */
+  const metaParts = (template: TTemplate) => [
+    template.scope === "global"
+      ? allLocales && template.locale?.toUpperCase()
+      : template.createdByName,
+    template.publishRequestedAt && t("template.requested"),
+  ];
+  /** 미리 보기에 적는 글: 공유 범위 · 만든 사람(또는 언어) · 요청됨 */
   const metaOf = (template: TTemplate) =>
-    [
-      t(`template.scope.${template.scope}`),
-      template.scope === "global"
-        ? allLocales && template.locale?.toUpperCase()
-        : template.createdByName,
-      template.publishRequestedAt && t("template.requested"),
-    ]
+    [t(`template.scope.${template.scope}`), ...metaParts(template)]
       .filter(Boolean)
       .join(" · ");
+  /** 카드에 적는 글. 「전체」 범위에서는 카드가 모두 「전체」라 범위를 적지 않는다 */
+  const cardMetaOf = (template: TTemplate) =>
+    tab === "global"
+      ? metaParts(template).filter(Boolean).join(" · ")
+      : metaOf(template);
 
-  const renderList = () => {
+  const renderCard = (template: TTemplate) => (
+    <TemplateCard
+      template={template}
+      rows={rowsOf(template, template.peek)}
+      traits={templateTraits(template.kind, template.peek)}
+      meta={cardMetaOf(template)}
+      selected={template._id === selectedId}
+      onSelect={select}
+    />
+  );
+
+  const renderBrowse = () => {
     if (templates === null)
-      return <div className={style.empty}>{t("template.loading")}</div>;
-    if (loadFailed) {
+      return <div className={base.empty}>{t("template.loading")}</div>;
+    if (loadFailed)
       return (
-        <div className={style.empty}>
+        <div className={base.empty}>
           {t("template.loadFailed")}
-          <button type="button" className={style.textBtn} onClick={load}>
+          <button type="button" className={base.textBtn} onClick={load}>
             {t("template.retry")}
           </button>
         </div>
       );
-    }
-    if (shown.length === 0)
-      return (
-        <div className={style.empty}>
-          {templates.length === 0
-            ? t("template.empty")
-            : t("template.emptyFiltered")}
-        </div>
-      );
+    if (templates.length === 0)
+      return <div className={base.empty}>{t("template.empty")}</div>;
     return (
-      <ul className={style.list} aria-label={t("template.title")}>
-        {shown.map((template) => (
-          <li key={template._id}>
-            <button
-              type="button"
-              className={`${style.item} ${template._id === selectedId ? style.itemSelected : ""}`}
-              aria-current={template._id === selectedId}
-              onClick={() => select(template)}
-            >
-              <span className={style.itemTitle}>{template.title}</span>
-              <span className={style.itemMeta}>{metaOf(template)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <TemplateShowcase
+        sections={sections}
+        hero={hero}
+        openGroup={openGroup}
+        onOpenGroup={setOpenGroup}
+        results={results}
+        onSelect={select}
+        renderCard={renderCard}
+      />
+    );
+  };
+
+  const renderSelected = (template: TTemplate) => {
+    const body = detail?.payload ?? template.peek;
+    const custom = detail ? renderPreview?.(detail) : undefined;
+    return (
+      <>
+        <div
+          className={style.sheetShade}
+          aria-hidden="true"
+          onClick={() => setSelectedId(null)}
+        />
+        <div className={style.detailWrap}>
+          <ul className={style.side} aria-label={t("template.title")}>
+            {siblings.map((one) => (
+              <li key={one._id}>
+                <button
+                  type="button"
+                  className={`${base.item} ${one._id === selectedId ? base.itemSelected : ""}`}
+                  aria-current={one._id === selectedId}
+                  onClick={() => select(one)}
+                >
+                  <span className={base.itemTitle}>{one.title}</span>
+                  <span className={`${base.itemMeta} ${style.sideDesc}`}>
+                    {one.description || metaOf(one)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <TemplateDetail
+            key={template._id}
+            template={template}
+            meta={metaOf(template)}
+            loaded={!!detail}
+            traits={templateTraits(template.kind, body)}
+            rows={custom ? [] : rowsOf(template, body)}
+            look={detail && !custom ? renderLook?.(detail) : undefined}
+            custom={custom}
+            actions={
+              <TemplateActions
+                template={template}
+                actions={actions}
+                canApply={!!detail && canApply?.(template) !== false}
+              />
+            }
+            notice={
+              actions.nameCheck.found && (
+                <NameCheckList check={actions.nameCheck.found} />
+              )
+            }
+            onBack={() => setSelectedId(null)}
+          />
+        </div>
+      </>
     );
   };
 
@@ -248,131 +280,59 @@ const TemplatePicker = ({
     <Popup
       title={t("template.title")}
       setState={(open: boolean) => {
-        if (!open && !busy) onClose();
+        if (!open && !actions.busy) onClose();
       }}
       closeBtn
-      style={{ maxWidth: "860px", width: "100%" }}
+      style={{ maxWidth: "1080px", width: "100%" }}
     >
       <div
         className={`${style.picker} ${selected ? style.pickerHasSelection : ""}`}
       >
-        <div className={style.listPane}>
-          {toolbar}
-          <div className={style.tabBar}>
-            <div
-              className={style.scopeGroup}
-              role="radiogroup"
-              aria-label={t("template.share")}
-            >
-              {PICKER_TABS.map((one) => (
-                <button
-                  key={one}
-                  type="button"
-                  role="radio"
-                  aria-checked={tab === one}
-                  className={`${style.scopeBtn} ${tab === one ? style.scopeBtnOn : ""}`}
-                  onClick={() => setTab(one)}
-                >
-                  {t(`template.scope.${one}`)}
-                </button>
-              ))}
-            </div>
-            {tab === "global" && (
-              <label className={style.packChoice}>
-                <input
-                  type="checkbox"
-                  checked={allLocales}
-                  onChange={(e) => setAllLocales(e.target.checked)}
-                />
-                {t("template.allLocales")}
-              </label>
-            )}
+        <div className={style.topBar}>
+          <div
+            className={style.scopeTabs}
+            role="radiogroup"
+            aria-label={t("template.share")}
+          >
+            {PICKER_TABS.map((one) => (
+              <button
+                key={one}
+                type="button"
+                role="radio"
+                aria-checked={tab === one}
+                className={`${base.scopeBtn} ${tab === one ? base.scopeBtnOn : ""}`}
+                onClick={() => setTab(one)}
+              >
+                {t(`template.scope.${one}`)}
+              </button>
+            ))}
           </div>
+          {tab === "global" && (
+            <label className={base.packChoice}>
+              <input
+                type="checkbox"
+                checked={allLocales}
+                onChange={(e) => setAllLocales(e.target.checked)}
+              />
+              {t("template.allLocales")}
+            </label>
+          )}
+          {toolbar}
           <input
             type="search"
-            className={style.search}
+            className={`${base.search} ${style.searchBox}`}
             value={keyword}
             placeholder={t("template.search")}
             aria-label={t("template.search")}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              // 찾는 글을 바꾸면 찾은 카드들이 보이게 미리 보기를 닫는다
+              setSelectedId(null);
+            }}
           />
-          {renderList()}
         </div>
-        {selected && (
-          <section className={style.previewPane} aria-label={selected.title}>
-            <div className={style.previewBar}>
-              <button
-                type="button"
-                className={`${style.textBtn} ${style.backBtn}`}
-                onClick={() => setSelectedId(null)}
-              >
-                <Svg type="chevronLeft" width="16px" height="16px" />
-                {t("template.back")}
-              </button>
-              <div className={style.previewActions}>
-                {canRequest(selected) && (
-                  <button
-                    type="button"
-                    className={style.outlineBtn}
-                    disabled={!!busy}
-                    onClick={togglePublishRequest}
-                  >
-                    {nameCheck.found
-                      ? t("template.nameCheck.proceed")
-                      : selected.publishRequestedAt
-                        ? t("template.requestCancel")
-                        : t("template.request")}
-                  </button>
-                )}
-                {canRemove(selected) && (
-                  <button
-                    type="button"
-                    className={`${style.textBtn} ${style.dangerBtn}`}
-                    disabled={!!busy}
-                    onClick={remove}
-                  >
-                    {busy === "remove"
-                      ? t("template.removing")
-                      : removeArmed
-                        ? t("template.removeConfirm")
-                        : t("template.remove")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={style.primaryBtn}
-                  disabled={!!busy || !detail || !canApply}
-                  onClick={apply}
-                >
-                  {busy === "apply"
-                    ? t("template.applying")
-                    : t("template.apply")}
-                </button>
-              </div>
-            </div>
-            <h4 className={style.previewTitle}>{selected.title}</h4>
-            <div className={style.itemMeta}>{metaOf(selected)}</div>
-            {nameCheck.found && <NameCheckList check={nameCheck.found} />}
-            {!detail ? (
-              <div className={style.empty}>{t("template.loading")}</div>
-            ) : renderPreview ? (
-              renderPreview(detail)
-            ) : rows.length === 0 ? (
-              <div className={style.empty}>{t("template.previewEmpty")}</div>
-            ) : (
-              <ol className={style.rows}>
-                {rows.map((row) => (
-                  <li key={row.key} className={style.row}>
-                    <span className={style.rowLabel}>{row.label}</span>
-                    {row.meta && (
-                      <span className={style.rowMeta}>{row.meta}</span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        )}
+        <div className={style.browse}>{renderBrowse()}</div>
+        {selected && renderSelected(selected)}
       </div>
     </Popup>
   );

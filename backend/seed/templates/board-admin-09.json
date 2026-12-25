@@ -1,0 +1,111 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "현장체험학습 신청",
+  "description": "학교 밖 체험학습을 가기 전에 보호자와 함께 작성해 제출합니다.",
+  "category": "request",
+  "payload": {
+    "title": "현장체험학습 신청",
+    "description": "학교 밖 체험학습을 가기 전에 보호자와 함께 작성해 제출합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "체험 기간",
+        "type": "multiDate",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "장소",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "체험 유형",
+        "type": "select",
+        "required": true,
+        "options": [
+          "가족 동반 여행",
+          "친인척 방문",
+          "답사·견학",
+          "체험 활동",
+          "기타"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "체험 목적과 계획",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "보호자 연락처",
+        "type": "text",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "계획서",
+        "type": "file",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "order": 8,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        }
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

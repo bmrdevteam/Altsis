@@ -1,0 +1,39 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "주차별 활동 보고",
+  "description": "매주 수업 뒤 사진과 설명으로 보고합니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "주차별 활동 보고",
+    "description": "매주 수업 뒤 사진과 설명으로 보고합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "사진",
+        "type": "file",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "설명",
+        "type": "textarea",
+        "required": true,
+        "order": 1
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "requiredResponseCount": 8,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

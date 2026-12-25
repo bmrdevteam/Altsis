@@ -1,0 +1,119 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "AI와 배우기",
+  "description": "AI 도우미에게 질문하며 개념을 익히고, 실습과 성찰을 제출합니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "AI와 배우기",
+    "description": "AI 도우미에게 질문하며 개념을 익히고, 실습과 성찰을 제출합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학습 안내",
+        "type": "content",
+        "required": false,
+        "content": "### 핵심 질문\n\n> (이번 시간의 핵심 질문을 적습니다)\n\n### 학습 내용\n\n- \n\n### 결과물\n\n(이번 시간에 만들 결과물을 적습니다)",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "AI 학습 도우미",
+        "type": "aiChat",
+        "required": true,
+        "content": "당신은 이 수업의 학습 도우미입니다.\n\n- 학생이 스스로 답을 찾도록 질문으로 안내합니다. 정답이나 완성된 결과물을 바로 주지 않습니다.\n- 막힌 부분이 어디인지 먼저 묻고, 한 번에 한 단계씩 힌트를 줍니다.\n- 학생의 수준에 맞는 쉬운 말과 짧은 예시를 씁니다.\n- 이 수업의 학습 내용에서 벗어난 요청은 수업 주제로 되돌립니다.\n- 틀린 부분은 왜 틀렸는지 생각해 보게 한 뒤 설명합니다.",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "실습 결과",
+        "type": "docResponse",
+        "required": true,
+        "content": "### 실습\n\n(실습 과제를 적습니다)\n\n### 내 결과물\n\n",
+        "order": 2,
+        "gradingMethod": "rubric",
+        "rubricIds": [
+          "r-result"
+        ]
+      },
+      {
+        "_id": "f4",
+        "label": "성찰",
+        "type": "docResponse",
+        "required": true,
+        "content": "### 성찰\n\n- 가장 어려웠던 점은 무엇이고 어떻게 해결했나요?\n- 새로 알게 된 것은 무엇인가요?\n- 다시 한다면 무엇을 더 해 보고 싶나요?",
+        "order": 3,
+        "gradingMethod": "rubric",
+        "rubricIds": [
+          "r-reflect"
+        ]
+      }
+    ],
+    "rubrics": [
+      {
+        "id": "r-result",
+        "title": "결과물 완성도",
+        "levels": [
+          {
+            "id": "r-result-l1",
+            "label": "잘함",
+            "description": "목표한 기능이 모두 동작하고 스스로 바꾼 부분이 있음",
+            "points": 3
+          },
+          {
+            "id": "r-result-l2",
+            "label": "보통",
+            "description": "목표한 기능이 대부분 동작함",
+            "points": 2
+          },
+          {
+            "id": "r-result-l3",
+            "label": "노력 필요",
+            "description": "결과물이 동작하지 않거나 미완성임",
+            "points": 1
+          }
+        ]
+      },
+      {
+        "id": "r-reflect",
+        "title": "성찰의 구체성",
+        "levels": [
+          {
+            "id": "r-reflect-l1",
+            "label": "잘함",
+            "description": "어려웠던 점과 해결 과정을 구체적으로 설명함",
+            "points": 3
+          },
+          {
+            "id": "r-reflect-l2",
+            "label": "보통",
+            "description": "배운 점을 적었으나 과정 설명이 부족함",
+            "points": 2
+          },
+          {
+            "id": "r-reflect-l3",
+            "label": "노력 필요",
+            "description": "성찰이 한두 문장에 그침",
+            "points": 1
+          }
+        ]
+      }
+    ],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "assessmentMode": true,
+      "assessmentSettings": {
+        "revealOn": "finalized",
+        "finalEvaluation": {
+          "mode": "both"
+        }
+      },
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

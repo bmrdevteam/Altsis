@@ -26,5 +26,13 @@ export const PUBLISH_REQUEST_SCOPE = "school";
 /** 모델이 받는 범위 전부. 「전체」는 저장할 때 고를 수 없고 소유자가 바꿔서만 된다(services/templates.js setTemplateScope). */
 export const TEMPLATE_SCOPES = Object.freeze([...TEMPLATE_SAVE_SCOPES, GLOBAL_SCOPE]);
 
+/**
+ * 분류(#2813): 템플릿 고르기 창이 묶어 보여 주는 묶음. 보드 활동 템플릿만 분류를 갖는다(관리자 양식과 꾸러미는 종류가 곧 묶음이다).
+ * request: 신청·결재 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타. 분류가 없는 템플릿은 기타로 본다.
+ */
+export const TEMPLATE_CATEGORIES = Object.freeze(["request", "lesson", "record", "survey", "etc"]);
+/** 분류를 갖는 종류의 템플릿에 적힌 분류. 목록 밖의 값이거나 분류가 없는 종류면 undefined(= 저장하지 않는다). */
+export const templateCategoryOf = (kind, category) => (kind === BOARD_ACTIVITY && TEMPLATE_CATEGORIES.includes(category) ? category : undefined);
+
 /** 템플릿 본문(payload)의 형식 버전. 본문 모양이 바뀌면 올리고, 적용할 때 모르는 버전은 거절한다. */
 export const TEMPLATE_FORMAT_VERSION = 1;

@@ -1064,6 +1064,9 @@
     "remove": "삭제",
     "removeConfirm": "삭제 확인",
     "removing": "삭제 중...",
+    "download": "내려받기",
+    "upload": "올리기",
+    "uploading": "올리는 중...",
     "previewEmpty": "칸이 없습니다.",
     "saveTitle": "템플릿으로 저장",
     "save": "저장",
@@ -1079,6 +1082,46 @@
     "requestCancel": "요청 취소",
     "requested": "요청됨",
     "allLocales": "전체 언어",
+    "showAll": "모두 보기",
+    "packContents": "담긴 것 보기",
+    "settings": "설정",
+    "usesOne": "{{n}}회 사용",
+    "usesMany": "{{n}}회 사용",
+    "categoryLabel": "분류",
+    "category": {
+      "request": "신청·결재",
+      "lesson": "수업 활동",
+      "record": "기록·성찰",
+      "survey": "조사·예약",
+      "etc": "기타"
+    },
+    "view": {
+      "name": "보기",
+      "look": "응답 화면",
+      "form": "양식",
+      "rows": "칸 목록"
+    },
+    "trait": {
+      "approvalOne": "결재 {{n}}단계",
+      "approvalMany": "결재 {{n}}단계",
+      "duplicate": "겹침 방지",
+      "rubricOne": "채점 기준표 {{n}}개",
+      "rubricMany": "채점 기준표 {{n}}개",
+      "aiChat": "AI 대화",
+      "doc": "문서 작성",
+      "weekly": "매주 반복"
+    },
+    "setting": {
+      "approval": "결재 단계",
+      "duplicate": "겹침 방지",
+      "rubric": "채점 기준표",
+      "aiChat": "AI 대화",
+      "doc": "문서 작성",
+      "weekly": "매주 반복",
+      "weekdays": "받는 요일",
+      "resubmit": "다시 제출",
+      "shared": "응답 공개"
+    },
     "kind": {
       "boardActivity": "보드 활동",
       "timetable": "시간표",
@@ -1136,6 +1179,15 @@
         "hasData": "값이 든 학기",
         "assigned": "이미 지정됨",
         "notCreated": "양식을 만들지 않음"
+      },
+      "match": {
+        "title": "맞추기",
+        "keep": "그대로",
+        "kind": {
+          "term": "학기",
+          "grade": "학년",
+          "subject": "교과"
+        }
       }
     }
   }

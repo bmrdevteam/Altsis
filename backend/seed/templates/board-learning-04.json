@@ -1,0 +1,47 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "프로젝트 활동 일지",
+  "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+  "category": "record",
+  "payload": {
+    "title": "프로젝트 활동 일지",
+    "description": "활동한 날마다 내가 맡은 일을 구체적으로 기록합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "활동 일자",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "활동 내용",
+        "type": "docResponse",
+        "required": true,
+        "content": "### 기록 안내\n\n1. 오늘 한 일\n2. 내가 맡은 역할\n3. 관찰한 것과 배운 것\n4. 다음에 할 일",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "활동 사진",
+        "type": "file",
+        "required": false,
+        "order": 2
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "requiredResponseCount": 8,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

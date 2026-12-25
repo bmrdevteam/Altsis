@@ -1,0 +1,66 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "주차별 자기평가",
+  "description": "한 주의 활동을 돌아보고 스스로 평가합니다.",
+  "category": "record",
+  "payload": {
+    "title": "주차별 자기평가",
+    "description": "한 주의 활동을 돌아보고 스스로 평가합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "주차",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1주차",
+          "2주차",
+          "3주차",
+          "4주차",
+          "5주차",
+          "6주차",
+          "7주차",
+          "8주차"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "이번 주에 한 활동",
+        "type": "textarea",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "자기평가와 성찰",
+        "type": "docResponse",
+        "required": true,
+        "content": "### 성찰 안내\n\n1. 이번 주 활동에서 가장 의미 있던 순간은 언제인가요?\n2. 새로 알게 된 것은 무엇인가요?\n3. 다음 주에 더 해 보고 싶은 것은 무엇인가요?",
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "피드백",
+        "type": "textarea",
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "required": false,
+        "order": 3
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "requiredResponseCount": 8,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
