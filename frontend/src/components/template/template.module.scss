@@ -308,6 +308,29 @@
   }
 }
 
+/* 결과만 보여 주는 갈래 머리(#2798): 누르는 것이 아니다 */
+.packGroupStatic {
+  cursor: default;
+}
+
+/* 줄 끝의 단추들(#2798: 소유자의 「전체」 꾸러미 관리) */
+.rowActions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* 이름이 남는 자리를 차지해, 그 뒤의 글과 단추가 오른쪽에 모인다 */
+.rowGrow {
+  flex: 1 1 auto;
+}
+
+.packLists {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .packGroupName {
   flex: 1 1 auto;
   font-size: 14px;

@@ -760,5 +760,30 @@
     "checking": "Checking…",
     "saving": "Saving…",
     "title": "Platform defaults"
+  },
+  "starter": {
+    "title": "Starter forms",
+    "empty": "Empty academy",
+    "defaultYear": "{{year}}",
+    "defaultTerm": "Season 1",
+    "invalid": {
+      "schoolId": "The school ID is not in the right format.",
+      "schoolName": "The school name is not in the right format.",
+      "year": "Enter a school year.",
+      "term": "Enter a season."
+    },
+    "stopped": {
+      "school": "Could not create the first school.",
+      "season": "Could not create the first season.",
+      "apply": "Could not add the starter forms."
+    }
+  },
+  "packs": {
+    "title": "Starter packs",
+    "global": "All",
+    "school": "Academy packs",
+    "raise": "To All",
+    "lower": "Take down",
+    "empty": "No packs."
   }
 }

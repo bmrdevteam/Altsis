@@ -135,8 +135,10 @@ const TemplatePicker = ({
     }
   };
 
+  /** 「전체」 꾸러미(#2798)는 소유자만 지운다(소유자 화면). 여기서는 지울 수 없다 */
   const canRemove = (template: TTemplate) =>
     !!currentUser &&
+    template.scope !== "global" &&
     (String(template.createdBy) === String(currentUser._id) ||
       (currentUser.auth === "admin" && template.scope === "school"));
 

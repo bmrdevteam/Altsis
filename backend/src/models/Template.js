@@ -9,6 +9,7 @@
  * | Indexes                         | Properties |
  * | :-----                          | ---------- |
  * | academyId_1_scope_1_kind_1      | COMPOUND   |
+ * | scope_1_kind_1                  | COMPOUND   | 「전체」 꾸러미(#2798)는 학원을 가리지 않고 찾는다
  */
 import mongoose from "mongoose";
 import { root as conn } from "../_database/mongodb/root.js";
@@ -25,9 +26,9 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../utils/locale.js";
  * @prop {string} locale - 언어: ko | en
  * @prop {number} version - 본문 형식 버전
  * @prop {string} academyId - 만든 학원(주인)
- * @prop {string} scope - 공유 범위: private(나만) | school(우리 학교 = 만든 학원)
+ * @prop {string} scope - 공유 범위: private(나만) | school(우리 학교 = 만든 학원) | global(전체 = 모든 학원, 꾸러미만, #2798)
  * @prop {string} createdBy - 만든 사람의 user._id(글자). 「나만」을 가릴 때만 쓴다
- * @prop {string} createdByName - 만든 사람 이름. 같은 학원 사람에게만 보인다
+ * @prop {string} createdByName - 만든 사람 이름. 같은 학원 사람에게만 보인다(다른 학원·소유자에게는 services/templates.js가 뺀다)
  * @prop {Object} payload - 변환기가 내보낸 본문
  * @prop {Object} [localPeople] - 보드 활동의 결재자·회람 대상·결재 그룹 구성원(services/templateConverter/boardActivityPeople.js).
  *   본문과 따로 두는 학원 안 정보다: 만든 학원에서 적용할 때만 되살리고, API로 내보내지 않으며, 본문을 학원 밖으로 보낼 때 함께 보내지 않는다.
@@ -50,6 +51,7 @@ export const templateSchema = mongoose.Schema(
 );
 
 templateSchema.index({ academyId: 1, scope: 1, kind: 1 });
+templateSchema.index({ scope: 1, kind: 1 });
 
 export const Template =
   process.env.NODE_ENV?.trim() !== "test"

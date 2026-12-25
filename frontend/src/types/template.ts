@@ -6,9 +6,10 @@
 export type TTemplateKind =
   "boardActivity" | "timetable" | "syllabus" | "print" | "pack";
 
-/** 공유 범위: 나만 | 우리 학교 */
-export type TTemplateScope = "private" | "school";
+/** 공유 범위: 나만 | 우리 학교 | 전체(#2798: 모든 학원. 소유자만 올리고 꾸러미만 된다) */
+export type TTemplateScope = "private" | "school" | "global";
 
+/** 저장할 때 고르는 범위. 「전체」는 여기서 고를 수 없다 */
 export const TEMPLATE_SCOPES: TTemplateScope[] = ["private", "school"];
 
 /** 목록에 오는 템플릿(본문 제외) */
@@ -21,7 +22,8 @@ export type TTemplate = {
   version: number;
   academyId: string;
   scope: TTemplateScope;
-  createdBy: string;
+  /** 만든 사람. 다른 학원의 「전체」 꾸러미에는 오지 않는다(서버가 뺀다) */
+  createdBy?: string;
   createdByName?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -86,4 +88,25 @@ export type TPackTarget = {
   school: string;
   season?: string;
   parts: TPackPart[];
+};
+
+/** 학원을 추가하며 고르는 시작 꾸러미(#2798). 서버 services/academyStarter.js */
+export type TStarterAsk = {
+  /** 「전체」 꾸러미의 _id */
+  template: string;
+  parts: TPackPart[];
+  school: { schoolId: string; schoolName: string };
+  season: { year: string; term: string };
+};
+
+/**
+ * 학원을 만든 뒤 시작 꾸러미를 적용한 결과. 적용이 실패해도 학원은 만들어져 있다.
+ * result는 항목마다의 상태, stoppedAt은 결과 없이 멈춘 단계(첫 학교 · 첫 학기 · 적용)다
+ */
+export type TStarterReport = {
+  template: { _id: string; title: string };
+  school: { _id: string; schoolId: string; schoolName: string } | null;
+  season: { _id: string; year: string; term: string } | null;
+  result?: TPackPlan;
+  stoppedAt?: "school" | "season" | "apply";
 };
