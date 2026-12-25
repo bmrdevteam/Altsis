@@ -1,3 +1,4 @@
+import { asksDayAdvice as dayAdvice } from "../../routing/rules/dayAsk.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 
 const season = { formEvaluation: [{ label: "수행평가" }], subjects: { data: [["과학", "2학년 과학"]] } };
@@ -160,4 +161,10 @@ test("따옴표로 짚은 글을 근거로 묻는 조언에는 하루 정리를 
     tool("다음 두 글의 실제 내용만을 근거로 우선순위 조언 2가지와 그 이유를 알려줘. 글은 수정하지 마. 1) '[Muse 시험] 2128 공개전환 점검 글' 2) '[Muse 시험] 12월17일 22시 이동점검 - 이동확인'")
   ).not.toContain("get_my_day");
   expect(tool("요즘 일이 너무 밀려서 뭐부터 하면 좋을까?")).toContain("get_my_day");
+});
+
+test("다음 달 행사나 맡은 일 하나를 두고 「뭐부터」 물으면 하루 조언이 아니다", () => {
+  expect(dayAdvice("다음 달에 신입생 학부모 설명회를 하는데 뭐부터 해야 할지 모르겠어. 도와줘.")).toBe(false);
+  expect(dayAdvice("할 일이 많은데 뭐부터 하지?")).toBe(true);
+  expect(dayAdvice("이번 주 뭐부터 해야 해?")).toBe(true);
 });
