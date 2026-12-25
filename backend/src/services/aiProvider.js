@@ -16,6 +16,8 @@ import { anthropicUsage, geminiUsage, openaiUsage } from "./aiProviderUsage.js";
 import { withAnthropicCache } from "./anthropicCache.js";
 import { keepRunEffort, noteRunError, runEffortOr } from "./aiRunOverride.js";
 import { openaiResponsesGenerate } from "./openaiResponses.js";
+import { openaiContentText, openaiToolCallsFromMessage, parseToolArguments } from "./openaiReply.js";
+export { openaiContentText, openaiToolCallsFromMessage };
 import { standInReply } from "./modelStandIn.js"; // AI 작업 요청: 모델 대신 답하는 자리
 const SCRIPTED_DEMO_KEY = "scripted-local-dev";
 export const SCRIPTED_DEMO_ONLY_AGENT_MESSAGE =
@@ -321,35 +323,6 @@ export const openaiReasoningCompletionCap = (maxTokens) => {
   return Math.max(maxTokens, OPENAI_REASONING_TOKEN_FLOOR);
 };
 
-/**
- * message.content / delta.content 가 문자열 또는 part 배열일 수 있다.
- * @param {unknown} content
- * @returns {string}
- */
-export const openaiContentText = (content) => {
-  if (content == null) return "";
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .map((part) => {
-      if (typeof part === "string") return part;
-      if (part?.text != null) return String(part.text);
-      return "";
-    })
-    .join("");
-};
-
-/** JSON object arguments from a provider tool call. Invalid JSON becomes {}. */
-export const parseToolArguments = (raw) => {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
-  if (typeof raw !== "string") return {};
-  try {
-    const value = JSON.parse(raw);
-    if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch (_) {}
-  return {};
-};
-
 /** OpenAI and Anthropic accept native tools. Gemini stays on the text protocol. */
 export const providerSupportsNativeTools = (provider) => {
   const resolved = resolveProvider(provider);
@@ -408,15 +381,6 @@ const toOpenAIMessage = (message) => {
     content: toOpenAIContent(message.content),
   };
 };
-
-export const openaiToolCallsFromMessage = (message) =>
-  (Array.isArray(message?.tool_calls) ? message.tool_calls : [])
-    .map((call) => ({
-      id: String(call?.id || ""),
-      name: String(call?.function?.name || "").trim(),
-      arguments: parseToolArguments(call?.function?.arguments),
-    }))
-    .filter((call) => call.name);
 
 /**
  * GPT-5 / o-series용 Chat Completions 본문.

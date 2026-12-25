@@ -34,6 +34,8 @@ export const READ_SAYINGS = {
   "read.driveFile": { ko: "구글 드라이브 「{{name}}」", en: "Google Drive “{{name}}”" },
   "read.driveFileCut": { ko: "구글 드라이브 「{{name}}」 (앞부분만)", en: "Google Drive “{{name}}” (first part only)" },
   "read.rowsHit": { ko: "조건 맞는 항목 {{n}}개", en: "Matching items: {{n}}" },
+  "read.codeDone": { ko: "계산함", en: "Calculated" },
+  "read.codeRetry": { ko: "계산을 다시 하는 중", en: "Recalculating" },
   "read.classRecords": { ko: "지난 수업 기록 {{n}}건 읽음", en: "Read {{n}} past class records", enOne: "Read {{n}} past class record" },
   "read.schoolCourses": { ko: "학교 전체 수업 {{n}}개", en: "All school courses: {{n}}" },
   "read.docWritten": { ko: "「{{title}}」 {{chars}}자 작성", en: "Wrote “{{title}}” ({{chars}} characters)" },
