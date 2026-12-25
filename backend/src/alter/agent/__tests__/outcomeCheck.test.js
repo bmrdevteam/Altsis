@@ -84,3 +84,11 @@ describe("답을 상태와 대조하기", () => {
     expect(seen).toContain("비공개 초안으로 올립니다");
   });
 });
+
+test("카드 뒤에 이어 할 일을 대조하는 모델에 준다(빠졌다고 답하지 않게)", async () => {
+  const plan = { steps: [{ status: "pending", quote: "전날 알림도 걸어 줘" }, { status: "skipped", quote: "지워" }] };
+  let sent = "";
+  const generate = async ({ messages }) => ((sent = messages[0].content), { text: "OK" });
+  await OUTCOME_STEP.run({ result: { text: "일정 카드를 만들었습니다.", steps: [], confirmation: { title: "일정" } } }, { mode: "chat", reviewGenerate: generate, writeTurn: { plan } });
+  expect(sent).toContain("카드 뒤에 이어 할 일: 전날 알림도 걸어 줘\n");
+});

@@ -9,8 +9,9 @@ import { leftOutEdits } from "../tools/lib/courseEdits.js";
 
 const squash = (value) => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 /** 카드에 붙은 계획에서 아직 할 단계의 quote. 이 안의 이름은 카드를 누른 뒤 이어 한다. 건너뛴 단계는 넣지 않는다(#1833). */
-const plannedQuotes = (plan) =>
-  (plan?.steps || []).filter((one) => one.status === "pending" || one.status === "awaiting").map((one) => squash(one.quote));
+export const plannedAfterCard = (plan) =>
+  (plan?.steps || []).filter((one) => one.status === "pending" || one.status === "awaiting").map((one) => String(one.quote || one.purpose || ""));
+const plannedQuotes = (plan) => plannedAfterCard(plan).map(squash);
 
 export const leftOutNames = (env) => {
   const turn = env?.writeTurn;

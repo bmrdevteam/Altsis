@@ -229,7 +229,7 @@ export const runAlterAgent = async ({
     turnFacts.courseTextRead = true;
     if (progress.records?.length) turnFacts.classRecords = progress.records;
   }
-  const priorDoc = priorDocFromHistory(input.history), probe = createTurnProbe({ history: input.history, priorDoc, ctx }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
+  const priorDoc = priorDocFromHistory(input.history, input.message), probe = createTurnProbe({ history: input.history, priorDoc, ctx }); // 턴 살핌: 이 턴이 간 길(core/turnProbe.js)
   const turnDocNote = docNote(input.message, input.now instanceof Date ? input.now : new Date(), zoneOf(ctx));
   // 답하기 전에 꼭 볼 도구(수업 평가 항목 이름, 채점 요청 등). 빠뜨리면 루프가 한 번 되돌린다.
   const mustRead = requiredReads({

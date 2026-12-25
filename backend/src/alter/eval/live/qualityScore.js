@@ -49,8 +49,7 @@ export const allTextOf = (done) => {
   const c = done.confirmation || {};
   const parts = [
     answerOf(done),
-    done.draft?.title,
-    done.draft?.content,
+    done.draft?.content ? draftTextOf(done.draft) : done.draft?.title,
     typeof done.draft === "object" && !done.draft?.content ? JSON.stringify(done.draft) : "",
     c.summary,
     c.title,
@@ -82,7 +81,7 @@ export const kstDateForms = (now, offsetDays) => {
 /** 초안의 글(문서 본문, 응답 칸 값, 그 밖의 초안은 JSON). 초안이 없으면 "". */
 export const draftTextOf = (draft) => {
   if (!draft || typeof draft !== "object") return "";
-  if (typeof draft.content === "string" && draft.content) return [draft.title, draft.content].filter(Boolean).join("\n");
+  if (typeof draft.content === "string" && draft.content) return [draft, ...(draft.earlier || [])].flatMap((doc) => [doc.title, doc.content]).filter(Boolean).join("\n");
   const byField = draft.byField || draft.rows?.[0]?.byField;
   if (byField && typeof byField === "object") return Object.values(byField).map((v) => (typeof v === "string" ? v : JSON.stringify(v))).join("\n");
   return JSON.stringify(draft);

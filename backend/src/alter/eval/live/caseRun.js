@@ -43,7 +43,7 @@ export const turnRecord = (message, last) => {
       : undefined,
     ask: done?.ask?.question,
     draft: done?.draft
-      ? { kind: done.draft.kind, docType: done.draft.docType || "", version: Number(done.draft.version) || 1, title: done.draft.title, content: (done.draft.content ? String(done.draft.content) : draftTextOf(done.draft)).slice(0, 12000) }
+      ? { kind: done.draft.kind, docType: done.draft.docType || "", version: Number(done.draft.version) || 1, title: done.draft.title, content: (done.draft.content && !done.draft.earlier?.length ? String(done.draft.content) : draftTextOf(done.draft)).slice(0, 12000) }
       : undefined,
     model: done?.model || undefined,
     tokens: Number(done?.tokenUsage?.total || done?.tokenUsage?.totalTokens || 0) || 0,
