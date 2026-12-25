@@ -1,6 +1,7 @@
 import i18n from "i18n";
-import { Dispatch, SetStateAction, useMemo, useState } from "react";
+import { Dispatch, FormEvent, SetStateAction, useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
+import { isScoreOutOfRange, maxScoreOf, scoreInputId, typedScore } from "./gradeScore";
 import { outOfKey, scoreCompactKey, scoreOfKey } from "./pointsKeys";
 import {
   TAltForm,
@@ -91,7 +92,7 @@ const FieldAssessmentInline = ({
           })
           .filter(Boolean);
         parts.push(labels.length ? labels.join(", ") : i18n.t("forms:grade.noLevel"));
-      } else if (draft.score != null) {
+      } else if (draft.score != null && !Number.isNaN(draft.score)) {
         parts.push(i18n.t(scoreOfKey(field.points), { score: draft.score, max: field.points || 0 }));
       } else {
         parts.push(i18n.t("forms:grade.noScoreInput"));
@@ -125,6 +126,17 @@ const FieldAssessmentInline = ({
 
   if (!method || method === "none") return null;
   if (isEditingDoc) return null;
+
+  const scoreInvalid = canManage && isScoreOutOfRange(field, draft.score);
+  const scoreErrorId = `${scoreInputId(field._id)}-error`;
+  const gradeOpen = open || scoreInvalid; // 저장을 막는 칸은 접히지 않는다
+  const changeScore = (e: FormEvent<HTMLInputElement>) => {
+    const score = typedScore(e);
+    setGradeDraft((p) => ({
+      ...p,
+      byField: { ...p.byField, [field._id]: { ...p.byField[field._id], score } },
+    }));
+  };
 
   const title = canManage ? i18n.t("forms:grade.titleGrade") : i18n.t("forms:grade.title");
 
@@ -200,7 +212,7 @@ const FieldAssessmentInline = ({
       <button
         type="button"
         className={style.assessmentFieldGradeToggle}
-        aria-expanded={open}
+        aria-expanded={gradeOpen}
         onClick={() => setOpen((v) => !v)}
       >
         <span className={style.assessmentFieldGradeToggleMain}>
@@ -215,37 +227,36 @@ const FieldAssessmentInline = ({
           </span>
         </span>
         <span className={style.rubricPanelToggleIcon} aria-hidden>
-          {open ? "▾" : "▸"}
+          {gradeOpen ? "▾" : "▸"}
         </span>
       </button>
 
-      {open && (
+      {gradeOpen && (
         <div className={style.assessmentFieldGradeBody}>
           {(method === "manual_score" || method === "completion") && (
             <div className={style.assessmentScoreRow}>
               <span className={style.assessmentCommentLabel}>{i18n.t("forms:grade.score")}</span>
               <input
+                id={scoreInputId(field._id)}
                 className={style.filterInput}
                 type="number"
                 min={0}
-                max={field.points || 0}
+                max={maxScoreOf(field)}
+                step="any"
                 style={{ width: 80 }}
-                value={draft.score ?? ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const parsed = raw === "" ? undefined : Number(raw);
-                  // 만점을 넘거나 음수면 받지 않는다. 지운 점수는 저장할 때 비움으로 보낸다(sheetUnsavedWork, #2612)
-                  const score = parsed === undefined || (Number.isFinite(parsed) && parsed >= 0 && parsed <= (field.points || 0)) ? parsed : draft.score;
-                  setGradeDraft((p) => ({
-                    ...p,
-                    byField: {
-                      ...p.byField,
-                      [field._id]: { ...draft, score },
-                    },
-                  }));
-                }}
+                aria-label={i18n.t("forms:grade.score")}
+                aria-invalid={scoreInvalid}
+                aria-describedby={scoreInvalid ? scoreErrorId : undefined}
+                value={draft.score === undefined || Number.isNaN(draft.score) ? "" : draft.score}
+                onChange={changeScore}
+                onInput={changeScore} // 「1e」를 지우면 value가 ""에서 ""라 onChange가 오지 않는다
               />
               <span>{i18n.t(outOfKey(field.points), { max: field.points || 0 })}</span>
+            </div>
+          )}
+          {scoreInvalid && (
+            <div id={scoreErrorId} role="alert" className={style.questionError}>
+              {i18n.t("forms:grade.scoreRange", { max: maxScoreOf(field) })}
             </div>
           )}
 

@@ -8,7 +8,8 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
-import { answerAfterRemove, answerAfterRename, quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
+import { quizAnswerMissing, toggleCorrectOption } from "./quizAnswerKey";
+import { insertOptions, linkCondition, removeOptionAt, renameOption, withOptionIds } from "./optionIds";
 import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
@@ -522,7 +523,7 @@ const AltFormBuilder = ({
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
-    const migratedFields = liftNestedCirculationFields(form.fields || []);
+    const migratedFields = withOptionIds(liftNestedCirculationFields(form.fields || []));
     const membersCustom = isAccessListCustom(form.members);
     const writersCustom = isAccessListCustom(form.writers);
     const server = {
@@ -737,6 +738,7 @@ const AltFormBuilder = ({
         title: title.trim(),
         description: description.trim(),
         fields: fields.map((f, i) => ({ ...f, order: i })),
+        sentOptionIds: true, // 보기 번호를 함께 옮겼다(#2676)
         rubrics: settings.assessmentMode ? rubrics : [],
         approvalGroups: sanitizeApprovalGroups(approvalGroups),
         settings: {
@@ -1162,51 +1164,36 @@ const AltFormBuilder = ({
   const addOption = (fieldIndex: number) => {
     setFields((prev) =>
       prev.map((f, i) =>
-        i === fieldIndex
-          ? {
-              ...f,
-              options: [
-                ...(f.options || []),
-                t("builder.option", { n: (f.options?.length || 0) + 1 }),
-              ],
-            }
-          : f
+        i === fieldIndex ? insertOptions(f, f.options?.length || 0, [t("builder.option", { n: (f.options?.length || 0) + 1 })]) : f
       )
     );
   };
 
-  // 보기를 고치거나 지우면 정답도 따라간다(#2621: 옛 보기 글이 정답으로 남아 맞은 답이 오답이 됐다)
+  // 보기를 고치거나 지우면 정답(#2621)과 표시 조건(#2676)도 따라간다
   const updateOption = (fieldIndex: number, optionIndex: number, value: string) => {
-    setFields((prev) =>
-      prev.map((f, i) =>
-        i === fieldIndex
-          ? { ...f, options: f.options?.map((o, j) => (j === optionIndex ? value : o)), correctAnswer: answerAfterRename(f.correctAnswer, f.options?.[optionIndex] ?? "", value) }
-          : f
-      )
-    );
+    setFields((prev) => renameOption(prev, fieldIndex, optionIndex, value));
   };
 
   const removeOption = (fieldIndex: number, optionIndex: number) => {
-    setFields((prev) =>
-      prev.map((f, i) =>
-        i === fieldIndex
-          ? { ...f, options: f.options?.filter((_, j) => j !== optionIndex), correctAnswer: answerAfterRemove(f.correctAnswer, f.options?.[optionIndex] ?? "") }
-          : f
-      )
-    );
+    setFields((prev) => prev.map((f, i) => (i === fieldIndex ? removeOptionAt(f, optionIndex) : f)));
   };
 
+  /** optionIndex 칸에서 Enter·여러 줄 붙여넣기로 바뀐 목록. 첫 줄은 그 칸을 고친 것이고 나머지는 새 보기다. */
   const applyOptionListEdit = (
     fieldIndex: number,
-    fieldId: string,
+    optionIndex: number,
     edit: { options: string[]; focusIndex: number } | null
   ) => {
     if (!edit) return false;
     pendingOptionFocusRef.current = {
-      fieldId,
+      fieldId: fields[fieldIndex]._id,
       optionIndex: edit.focusIndex,
     };
-    updateField(fieldIndex, { options: edit.options });
+    setFields((prev) =>
+      renameOption(prev, fieldIndex, optionIndex, edit.options[optionIndex]).map((f, i) =>
+        i === fieldIndex ? insertOptions(f, optionIndex + 1, edit.options.slice(optionIndex + 1, edit.focusIndex + 1)) : f
+      )
+    );
     return true;
   };
 
@@ -1391,7 +1378,7 @@ const AltFormBuilder = ({
               value={cond.fieldId}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
-                newConds[ci] = { ...cond, fieldId: e.target.value, value: "" };
+                newConds[ci] = linkCondition({ ...cond, fieldId: e.target.value, value: "" });
                 updateDisplayCondition(fieldIndex, {
                   ...dc,
                   conditions: newConds,
@@ -1440,7 +1427,7 @@ const AltFormBuilder = ({
             </select>
             {renderConditionValueInput(cond, (value) => {
               const newConds = [...dc.conditions];
-              newConds[ci] = { ...cond, value };
+              newConds[ci] = linkCondition({ ...cond, value }, fields.find((f) => f._id === cond.fieldId));
               updateDisplayCondition(fieldIndex, {
                 ...dc,
                 conditions: newConds,
@@ -2519,7 +2506,7 @@ const AltFormBuilder = ({
                     e.preventDefault();
                     applyOptionListEdit(
                       index,
-                      field._id,
+                      oi,
                       applyOptionEnter(field.options, oi)
                     );
                   }}
@@ -2528,7 +2515,7 @@ const AltFormBuilder = ({
                     const applied = applyOptionPaste(field.options, oi, text);
                     if (!applied) return;
                     e.preventDefault();
-                    applyOptionListEdit(index, field._id, applied);
+                    applyOptionListEdit(index, oi, applied);
                   }}
                   placeholder={t("builder.option", { n: oi + 1 })}
                 />

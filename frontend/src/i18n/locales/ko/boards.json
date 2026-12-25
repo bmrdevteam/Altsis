@@ -178,7 +178,6 @@
     "retry": "다시 시도"
   },
   "docs": {
-    "leaveCompose": "저장하지 않은 내용은 사라집니다. 이 문서를 나갈까요?",
     "untitledFile": "문서",
     "pickOne": "왼쪽에서 문서를 고르세요",
     "noneYet": "아직 작성된 문서가 없습니다",

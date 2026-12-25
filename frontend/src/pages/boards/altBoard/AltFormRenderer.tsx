@@ -98,6 +98,7 @@ import {
 } from "./reuseResponseDraft";
 import { useImportResponse } from "./useImportResponse";
 import RendererCardFoot from "./RendererCardFoot";
+import { ResponseActionRail, ResponseBannerActions, TResponseAction } from "./ResponseActionBar";
 import FormAiChatField from "./FormAiChatField";
 import OutlineMyResponses, {
   formatMonthDay,
@@ -240,16 +241,6 @@ const withFormFieldDefaults = (
   }
   return seedComposePickDefaults(next, fields, pickCandidateIdsFromForm(form, board));
 };
-
-const RailIcon = ({ icon, size = 22 }: { icon: string; size?: number }) => (
-  <span
-    className="material-symbols-outlined"
-    style={{ fontSize: size, lineHeight: 1 }}
-    aria-hidden
-  >
-    {icon}
-  </span>
-);
 
 const AltFormRenderer = ({
   board,
@@ -2900,24 +2891,15 @@ const AltFormRenderer = ({
 
   if (isLoading || !form) return null;
 
-  type TRailAction = {
-    key: string;
-    icon: string;
-    label: string;
-    shortLabel: string;
-    onClick: () => void;
-    disabled?: boolean;
-    primary?: boolean;
-  };
-  const saveDraftAction: TRailAction = {
+  const saveDraftAction: TResponseAction = {
     key: "save",
     icon: "save",
     label: isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft"),
     shortLabel: isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft"),
     onClick: handleSaveDraft,
-    disabled: isSavingDraft || isSubmitting,
+    disabled: !composeDirty || isSavingDraft || isSubmitting,
   };
-  const submitAction: TRailAction = {
+  const submitAction: TResponseAction = {
     key: "submit",
     icon: "send",
     label: isSubmitting ? t("renderer.action.submitting") : submitLabel,
@@ -2926,7 +2908,7 @@ const AltFormRenderer = ({
     disabled: isSubmitting || isSavingDraft,
     primary: true,
   };
-  const deleteAction = (label = t("renderer.action.delete")): TRailAction => ({
+  const deleteAction = (label = t("renderer.action.delete")): TResponseAction => ({
     key: "delete",
     icon: "delete",
     label,
@@ -2934,8 +2916,6 @@ const AltFormRenderer = ({
     onClick: handleWithdraw,
     disabled: isSubmitting,
   });
-  const canDeleteSubmitted =
-    isSubmitted && !!myRow && (canResubmit || editingSubmitted);
 
   // 「새로 작성」(브라우저 초안 지우기) 단추의 말: 넓은 화면 작업 막대와 좁은 화면 단추가 같이 쓴다(#2516: 좁은 화면은 첫 누름 뒤에도 「새로 작성」이라 두 번째 누름에 경고 없이 지워졌다).
   const withdrawArmed = isLocalDraftItem && resetArmed;
@@ -2944,28 +2924,28 @@ const AltFormRenderer = ({
     : withdrawArmed
       ? { title: t("renderer.action.resetConfirm"), short: t("renderer.action.resetConfirmShort"), icon: "delete" as const }
       : { title: t("renderer.action.startOver"), short: t("renderer.action.startOver"), icon: "note_add" as const };
-  const railActions: TRailAction[] = [];
-  if (actionsInBanner) {
-    if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
-    if (!isLocalDraftItem || hasLocalBannerContent) {
-      railActions.push({ ...deleteAction(withdrawWords.title), key: "withdraw", icon: withdrawWords.icon, shortLabel: withdrawWords.short });
-    } else if (canDeleteSubmitted) {
-      railActions.push(deleteAction());
+  // 지금 못 쓰는 단추는 빼지 않고 끈다. 빠지면 「제출」·「삭제」가 방금 누른 자리로 와서, 빠르게 두 번 누르면 빈 응답이 제출됐다(#2651).
+  const responseActions: TResponseAction[] = [];
+  if (isComposeMode) {
+    const nothingToReset = isLocalDraftItem && !hasLocalBannerContent;
+    if (canShowSaveDraft) responseActions.push(saveDraftAction);
+    if (!nothingToReset || canShowSaveDraft || canShowSubmit) {
+      responseActions.push({ ...deleteAction(withdrawWords.title), icon: withdrawWords.icon, shortLabel: withdrawWords.short, disabled: isSubmitting || nothingToReset });
     }
-    if (canShowSubmit) railActions.push(submitAction);
-  } else if (isReviewMode && editingSubmitted) {
-    railActions.push({
+    if (canShowSubmit) responseActions.push(submitAction);
+  } else if (editingSubmitted) {
+    responseActions.push({
       key: "cancel",
       icon: "close",
       label: t("renderer.action.cancel"),
       shortLabel: t("renderer.action.cancel"),
       onClick: () => openReview(reviewIndex),
     });
-    if (isSubmitted && myRow) railActions.push(deleteAction());
-    if (canShowSubmit) railActions.push(submitAction);
-  } else if (isReviewMode && !editingSubmitted) {
+    if (isSubmitted && myRow) responseActions.push(deleteAction());
+    if (canShowSubmit) responseActions.push(submitAction);
+  } else {
     if (canEditReviewRow) {
-      railActions.push({
+      responseActions.push({
         key: "edit",
         icon: "edit",
         label: t("renderer.action.edit"),
@@ -2973,26 +2953,21 @@ const AltFormRenderer = ({
         onClick: editCurrentResponse,
         disabled: isSubmitting,
       });
-      railActions.push(deleteAction(t("renderer.action.deleteResponse")));
+      responseActions.push(deleteAction(t("renderer.action.deleteResponse")));
     }
     if (canComposeMultiple) {
-      railActions.push({
+      responseActions.push({
         key: "reuse",
         icon: "content_copy",
         label: t("renderer.action.reuse"),
         shortLabel: t("renderer.action.reuseShort"),
         onClick: reuseCurrentResponse,
       });
+    } else if (canEditReviewRow) {
+      responseActions.push({ ...submitAction, disabled: true }); // 방금 누른 「제출」 자리에 「삭제」가 오지 않게
     }
-  } else if (
-    (isComposeMode || editingSubmitted) &&
-    !(isComposeMode && isSubmitted && !canResubmit)
-  ) {
-    if (canDeleteSubmitted) railActions.push(deleteAction());
-    if (canShowSaveDraft && composeDirty) railActions.push(saveDraftAction);
-    if (canShowSubmit) railActions.push(submitAction);
   }
-  if (isComposeMode && !isSubmitted) railActions.unshift(importer.action);
+  const railActions = isComposeMode ? [importer.action, ...responseActions] : responseActions;
 
   const reviewSubmittedAt = activeRow?._submittedAt
     ? formatDateTimeWithWeekday(activeRow._submittedAt)
@@ -3409,41 +3384,7 @@ const AltFormRenderer = ({
               </span>
             )}
           </div>
-          <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
-            {canShowSaveDraft && composeDirty && (
-              <button
-                type="button"
-                className={style.reviewReuseBtn}
-                onClick={handleSaveDraft}
-                disabled={isSavingDraft || isSubmitting}
-                title={t("renderer.action.saveDraft")}
-              >
-                {isSavingDraft ? t("renderer.action.saving") : t("renderer.action.saveDraft")}
-              </button>
-            )}
-            {(!isLocalDraftItem || hasLocalBannerContent) && (
-            <button
-              type="button"
-              className={style.reviewReuseBtn}
-              onClick={handleWithdraw}
-              disabled={isSubmitting}
-              title={withdrawWords.title}
-            >
-              {withdrawWords.short}
-            </button>
-            )}
-            {canShowSubmit && (
-              <button
-                type="button"
-                className={`${style.reviewReuseBtn} ${style.reviewReuseBtnPrimary}`}
-                onClick={handleSubmit}
-                disabled={isSubmitting || isSavingDraft}
-                title={submitLabel}
-              >
-                {isSubmitting ? t("renderer.action.submitting") : submitLabel}
-              </button>
-            )}
-          </div>
+          <ResponseBannerActions actions={responseActions} />
         </div>
       )}
 
@@ -3478,42 +3419,7 @@ const AltFormRenderer = ({
             </strong>
             {reviewSubmittedAt && <span>{t("renderer.banner.submittedAt", { time: reviewSubmittedAt })}</span>}
           </div>
-          {(canEditReviewRow || canComposeMultiple) && (
-            <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
-              {canEditReviewRow && (
-                <button
-                  type="button"
-                  className={style.reviewReuseBtn}
-                  onClick={editCurrentResponse}
-                  disabled={isSubmitting}
-                  title={t("renderer.action.edit")}
-                >
-                  {t("renderer.action.editShort")}
-                </button>
-              )}
-              {canEditReviewRow && (
-                <button
-                  type="button"
-                  className={style.reviewReuseBtn}
-                  onClick={handleWithdraw}
-                  disabled={isSubmitting}
-                  title={t("renderer.action.deleteResponse")}
-                >
-                  {t("renderer.action.delete")}
-                </button>
-              )}
-              {canComposeMultiple && (
-                <button
-                  type="button"
-                  className={style.reviewReuseBtn}
-                  onClick={reuseCurrentResponse}
-                  title={t("renderer.action.reuse")}
-                >
-                  {t("renderer.action.reuseShort")}
-                </button>
-              )}
-            </div>
-          )}
+          <ResponseBannerActions actions={responseActions} />
         </div>
       )}
 
@@ -3726,30 +3632,7 @@ const AltFormRenderer = ({
       )}
 
       </div>
-      {railActions.length > 0 && (
-        <div
-          className={`${style.formActionRail} ${style.noPrint}`}
-          role="toolbar"
-          aria-label={t("renderer.action.aria")}
-        >
-          {railActions.map((action) => (
-            <button
-              key={action.key}
-              type="button"
-              className={`${style.railActionBtn} ${
-                action.primary ? style.railActionBtnPrimary : ""
-              }`}
-              onClick={action.onClick}
-              disabled={action.disabled}
-              title={action.label}
-              aria-label={action.label}
-            >
-              <RailIcon icon={action.icon} size={20} />
-              <span className={style.railActionLabel}>{action.shortLabel}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <ResponseActionRail actions={railActions} />
       </div>
       </div>
       <FilePreviewModal

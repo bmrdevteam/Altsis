@@ -178,7 +178,6 @@
     "retry": "Try again"
   },
   "docs": {
-    "leaveCompose": "Unsaved changes will be lost. Leave this document?",
     "untitledFile": "Document",
     "pickOne": "Pick a document on the left",
     "noneYet": "No documents yet",

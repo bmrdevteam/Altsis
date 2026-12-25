@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { isOpenSlot } from "./preRegOptions";
 import { weekdayLabel } from "i18n/format";
 import { todayKey } from "i18n/schoolTime";
 import { NAME_FIELD_LABEL, ROOM_FIELD_LABEL } from "./timetableFieldHints";
@@ -115,7 +116,7 @@ const resolveRespondentLabel = (
     if (fromName) return fromName;
   }
   if (row._respondentId) return String(row._respondentId);
-  return "";
+  return isOpenSlot({ fields }, row) ? i18n.t("forms:sheet.openSlot") : "";
 };
 
 const slotContentLines = (
