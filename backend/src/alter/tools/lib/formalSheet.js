@@ -26,10 +26,10 @@ export const formalSheet = async (ctx, hit, facts) => {
 export const formalAnswerNote = (built) =>
   [
     "카드에는 넘긴 본문이 들어갔고, 「끝.」·담당자·결재자·시행일은 코드가 채웠습니다.",
-    built.trimmed ? "말하지 않아 모르는 값뿐인 표 열은 코드가 뺐으니 답의 표에도 적지 마세요." : "",
+    built.trimmed.length ? `말하지 않아 모르는 값뿐인 표 열(${built.trimmed.join(", ")})은 코드가 빼서 카드에 없습니다. 답의 표에서도 그 열을 빼고, 「정보 없음」으로 적었다고 하지 마세요. 필요하면 알려 달라고만 하세요.` : "",
     built.line.length ? `카드에 든 결재선 전부: 「${lineText(built.line)}」.` : "",
     built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 빠졌으니, 결재선에 적지 말고 빠진다고 알리세요.` : "",
     built.circulation.length ? `회람은 ${built.circulation.map((one) => one.userName).join(", ")}입니다.` : "",
-    "넘긴 내용이 학교 작성 규칙이나 요청과 어긋나면(빠진 첫 줄 문구, 이 문서에 맞지 않는 회람) 사용자에게 고칠지 묻지 말고 제목은 그대로 둔 채 고쳐서 이 도구를 한 번 더 부르세요. 앞 카드가 바뀝니다. 맞으면 다시 부르지 마세요.",
+    "넘긴 내용이 학교 작성 규칙이나 요청과 어긋나면(빠진 첫 줄 문구, 이 문서에 맞지 않는 회람) 사용자에게 고칠지 묻지 말고 제목은 그대로 둔 채 고쳐서 이 도구를 한 번 더 부르세요. 앞 카드가 바뀝니다. 맞으면 다시 부르지 마세요. 다시 부른 일이나 고친 과정은 답에 적지 마세요.",
     built.draft ? "누르면 임시 저장만 되고 결재에 올라가지 않습니다." : "누르면 바로 제출되어 첫 결재자에게 갑니다. 저장이 아니라 제출이라고 적으세요.",
   ].filter(Boolean).join(" ");

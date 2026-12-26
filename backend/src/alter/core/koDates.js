@@ -10,7 +10,7 @@
  * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다. 「오늘」은 학교 시간대의 날짜다: 부르는 쪽이 zone(없으면 서울)을 넘긴다.
  */
 import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js";
-
+import { inFractionMath } from "./fractionMath.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366;
@@ -210,19 +210,6 @@ export const NO_DAY = [
     parts: (m) => ({ year: Number(m[2]), month: Number(m[3]), day: Number(m[4]) }),
   },
 ];
-
-// 셈 속의 M/D는 분수다. 「1/4 + 1/12 = 4/12」의 1/12에 요일이 붙고 해까지 붙어 문제지 해설이 「1/4 + 2027. 1. 12.(화)」가 됐다
-// (2026-12-26 teacher 측정). 바로 옆에 셈표가 있거나, 같은 줄에 분수끼리 셈한 식이 있으면 날짜로 보지 않는다.
-// 줄표·물결은 기간(12/7 - 12/13)에, *·>는 글머리·인용·굵게에도 쓰여 셈표로 보지 않는다.
-const MATH_BEFORE = /[+=×÷≤≥≒≠√]\s*$/;
-const MATH_AFTER = /^\s*(?:[+=×÷≤≥≒≠]|−\s*\d)/;
-const FRACTION_TOPIC = /분수|통분|약분|분모/; // 「1/12과 1/15을 통분하면」처럼 셈표 없이 적은 분수
-const FRACTION_MATH = /\d\/\d+\s*[+×÷=*−]\s*\d|\d\s*[+×÷=*−]\s*\d+\/\d/;
-const lineAt = (whole, at) => whole.slice(whole.lastIndexOf("\n", at - 1) + 1, (whole.indexOf("\n", at) + 1 || whole.length + 1) - 1);
-/** start~end의 M/D가 셈 속의 분수인가. */
-export const inFractionMath = (whole, start, end) =>
-  MATH_BEFORE.test(whole.slice(Math.max(0, start - 4), start)) || MATH_AFTER.test(whole.slice(end, end + 6)) || FRACTION_MATH.test(lineAt(whole, start)) ||
-  (FRACTION_TOPIC.test(whole) && !DATED_TEXT.test(whole) && !DATE_NEXT.test(whole.slice(end)));
 
 // 12/15처럼 해 없는 M/D. 분수·점수("3/4 출석", "1/2학기")와 구분하려고 가까운 날짜만 본다.
 export const SHORT_NO_DAY = {

@@ -24,6 +24,7 @@ import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { unsaidNumbers } from "../lib/templateDoc.js";
+import { timeKeysIn } from "../../core/draftChecks.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
 const answer = z.string().max(4000);
@@ -105,8 +106,8 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   if (built.error) return fail(`${lead}: ${built.error}`);
   const rules = data.document?.length ? await rulesFor(ctx) : null;
   const known = [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard, rules?.text, facts.today.split("-").join(" "), ...built.totals].join("\n");
-  // 항목 번호(1. 2.)는 빼고, 말한 적도 셈한 적도 없는 숫자를 카드에서 사람이 보게 한다.
-  const unsaid = unsaidNumbers(built.given.map((value) => ({ value })), known).filter((number) => number.length > 1);
+  // 「3시」를 15:00으로 적은 것은 말한 시각이다. 항목 번호(1. 2.)는 빼고, 말한 적도 셈한 적도 없는 숫자를 카드에서 사람이 보게 한다.
+  const unsaid = unsaidNumbers(built.given.map((value) => ({ value })), `${known}\n${[...timeKeysIn(known)].join(" ")}`).filter((number) => number.length > 1);
   const at = { board: hit.board.name, title: hit.form.title };
   const notes = [
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,

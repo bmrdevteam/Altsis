@@ -72,7 +72,8 @@ const documentValues = (field, given, official) => {
     const issue = values[i] ? slotIssue(slot, values[i]) : "";
     if (issue) return { error: issue };
   }
-  const trimmed = Boolean(official) && slots.some((slot, i) => values[i] && isBody(slot) && withoutUnknownColumns(values[i]) !== values[i]);
+  const trimmed = [];
+  if (official) slots.forEach((slot, i) => values[i] && isBody(slot) && withoutUnknownColumns(values[i], trimmed));
   for (const [i, slot] of slots.entries()) if (values[i] && official && isBody(slot)) values[i] = officialBody(values[i]);
   const days = values.flatMap((value) => (value ? wrongWeekdays(value) : []));
   if (days.length) return { error: `요일이 달력과 다릅니다: ${days.join(", ")}. 날짜와 요일을 확인해 고치세요.` };
@@ -173,5 +174,5 @@ export const buildFormalResponse = (form, said, { candidates, writer, today }) =
   const draft = Boolean(said.draft) || manual.some((field) => field.required) || (saysAttachment(docs) && manual.some((field) => field.type === "file"));
   if (missing.length && !said.draft) return { error: `꼭 채울 자리가 비었습니다: ${quoted(missing)}. 아는 값이면 넣어 다시 부르고, 모르면 사용자에게 한 번에 물으세요(먼저 저장만 원하면 draft: true).` };
   if (!card.length) return { error: "넣을 값이 없습니다." };
-  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...left], manual: manual.map((field) => field.label), draft, line, circulation, trimmed: docs.some((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
+  return { data, card, given: docs.flatMap((doc) => doc.values.filter(Boolean)), totals: docs.flatMap((doc) => doc.totals), left: [...missing, ...left], manual: manual.map((field) => field.label), draft, line, circulation, trimmed: docs.flatMap((doc) => doc.trimmed), dropped: dropped.map((step) => `${step.label} ${step.approver?.userName || ""}`.trim()) };
 };
