@@ -117,6 +117,7 @@ export const READ_SAYINGS = {
   "think.label.missingFields": { ko: "누락 필드 재작성 중", en: "Rewriting missing fields" },
   "think.label.activityRefine": { ko: "활동 양식 다듬는 중", en: "Polishing the activity form" },
   "think.label.activityDraft": { ko: "활동 양식 초안 작성 중", en: "Writing the activity form draft" },
+  "think.label.quizCheck": { ko: "퀴즈 정답 확인 중", en: "Checking the quiz answers" },
   "think.label.surveyCheck": { ko: "설문 문항 확인 중", en: "Checking the survey questions" },
   "think.label.formRefine": { ko: "양식 문서 다듬는 중", en: "Polishing the form" },
   "think.label.formDraft": { ko: "양식 문서 초안 작성 중", en: "Writing the form draft" },

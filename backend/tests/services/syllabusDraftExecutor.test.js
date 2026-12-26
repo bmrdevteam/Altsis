@@ -126,3 +126,18 @@ describe("④ 사용량 합산", () => {
     expect(logAIUsage).toHaveBeenCalledWith("test", expect.objectContaining({ success: true, tokenUsage: usage(10) }));
   });
 });
+
+describe("무엇에 관한 수업인지 모르면 먼저 묻는다", () => {
+  const ASK = "<<<ASK>>>\n- 무엇에 관한 수업인지\n<<<END_ASK>>>";
+  test("수업명·자료가 없을 때만 묻고, 다시 부르지 않는다", async () => {
+    fakeProvider.reply(ASK);
+    const out = await run(BASIC, "강의계획서 초안 써 줘");
+    expect(out).toMatchObject({ skill: "syllabus-draft", draft: null });
+    expect(out.text).toContain("무엇에 관한 수업인지");
+    expect(fakeProvider.calls).toHaveLength(1);
+    fakeProvider.reset();
+    fakeProvider.reply(answer(BASIC));
+    await run(BASIC, "강의계획서 초안 써 줘", { classTitle: "지역 탐구" });
+    expect(fakeProvider.userText(0)).not.toContain("<<<ASK>>>");
+  });
+});

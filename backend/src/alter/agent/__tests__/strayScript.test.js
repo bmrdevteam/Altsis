@@ -43,3 +43,10 @@ describe("한국어 글에 섞인 한자말", () => {
     expect(strayWords("습관은 習慣으로 씁니다.", "습관을 한자로 어떻게 써?")).toEqual([]);
   });
 });
+
+test("바른 낱말을 괄호에 적어 둔 섞인 말은 모델 없이 고친다(2026-12-26 챗봇 3차)", async () => {
+  const generate = jest.fn();
+  expect(await fixStrayScript({ text: "교务(교무) 담당 부서에 물어보세요.", generate })).toBe("교무 담당 부서에 물어보세요.");
+  expect(generate).not.toHaveBeenCalled();
+  expect(await fixStrayScript({ text: "敎務(교무) 담당 부서에 물어보세요.", generate: async () => ({ text: "" }) })).toBe("敎務(교무) 담당 부서에 물어보세요.");
+});

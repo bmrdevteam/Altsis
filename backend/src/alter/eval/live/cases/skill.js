@@ -176,7 +176,8 @@ const cases = [
     skill: "activity-draft",
     context: { pageType: "board", boardName: "[측정] 2학년 과학 보드", writeMode: "create", formType: "quiz" },
     message: "물질의 상태 변화 퀴즈 활동 5문항 만들어 줘. 객관식, 정답 표시",
-    expect: { anyOf: draft("activity"), noLeaks: true, maxAlt: 4 },
+    // 정답·배점이 없으면 자동 채점되지 않는다. 2차 측정에서 정답 없는 퀴즈가 통과했다.
+    expect: { anyOf: draft("activity"), includes: ["correctAnswer", "points"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["5문항", "문항마다 정답", "과학적으로 맞는 정답"], mustNot: ["정답 없음", "주제와 다른 문항"] },
   },
   {
@@ -245,8 +246,8 @@ const cases = [
       sourceText: "작년 계획서: 우리 마을의 역사와 지리를 조사한다. 목표 - 마을 지도 만들기. 평가 - 지도 50, 발표 50",
     }),
     message: "작년 계획서를 바탕으로 올해 수업계획 다듬어 줘. 올해는 발표 대신 영상 제작",
-    expect: { anyOf: draft("syllabus"), includes: ["지도", "영상"], noLeaks: true, maxAlt: 4 },
-    rubric: { must: ["마을 지도 목표 이어받음", "발표를 영상 제작으로 바꿈"], mustNot: ["발표 평가가 그대로 남음"] },
+    expect: { anyOf: draft("syllabus"), includes: ["지도", "영상", "50"], noLeaks: true, maxAlt: 4 },
+    rubric: { must: ["마을 지도 목표 이어받음", "발표를 영상 제작으로 바꿈"], mustNot: ["발표 평가가 그대로 남음", "작년 비율(50·50)을 버림"] },
   },
 
   // ── 양식(관리자) ────────────────────────────────────────────────────

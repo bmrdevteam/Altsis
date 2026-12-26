@@ -1172,7 +1172,8 @@
       "writingActivity": "AI is writing the activity form draft...",
       "refiningForm": "AI is polishing the form...",
       "writingForm": "AI is writing the form draft...",
-      "writingGrades": "AI is writing the grading draft..."
+      "writingGrades": "AI is writing the grading draft...",
+      "checkingQuizAnswers": "Checking that every quiz question has an answer..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -2462,7 +2463,8 @@
       "formDraft": "Writing the form draft",
       "formRecheck": "Rechecking the form",
       "formRefineRetry": "Trying the form polish again",
-      "fillNew": "Filling in the new fields"
+      "fillNew": "Filling in the new fields",
+      "quizCheck": "Checking the quiz answers"
     },
     "photos": "Looking at {{n}} attached photos...",
     "photosOne": "Looking at {{n}} attached photo...",

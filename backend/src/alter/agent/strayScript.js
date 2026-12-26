@@ -14,9 +14,13 @@ const HAS_STRAY = new RegExp(STRAY_RE.source, "u");
 const HAN_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}{2,}(?![)）」\p{Script=Han}])/gu;
 /** 한글에 바로 이어 붙은 한 글자 한자(「图형」·「단元」, 2026-12-26 teacher 7차·챗봇). 낱말 하나가 두 글자로 갈려 쓰인 것이다. */
 const HAN_GLUED_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}(?=\p{Script=Hangul})|(?<=\p{Script=Hangul})\p{Script=Han}(?![)）」\p{Script=Han}])/gu;
+const HAS_HANGUL = /\p{Script=Hangul}/u;
 const HAS_HAN = /\p{Script=Han}/u;
 const HAN_TOPICS = "한자 한문 중국 일본 한시 고사성어".split(" ");
 const hanWords = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((word) => message.includes(word)) ? [] : [...body.matchAll(HAN_RE), ...body.matchAll(HAN_GLUED_RE)]);
+/** 「교务(교무)」처럼 한글과 한자가 섞인 낱말 뒤에 바른 낱말을 적어 둔 것(2026-12-26 챗봇 3차). 모델에게 묻지 않고 괄호 안 말로 바꾼다. */
+const GLOSSED_RE = /([\p{Script=Hangul}\p{Script=Han}]+)[(（](\p{Script=Hangul}+)[)）]/gu;
+const useGloss = (body) => body.replace(GLOSSED_RE, (all, word, gloss) => (HAS_HAN.test(word) && HAS_HANGUL.test(word) && word.length === gloss.length ? gloss : all));
 const MAX_WORDS = 8;
 
 /** 한국어 글에 섞인 다른 문자 낱말(차례대로, 같은 낱말은 한 번). 사용자 말에 있는 문자 낱말은 뺀다. */
@@ -57,7 +61,7 @@ const SYSTEM = [
  * @returns {Promise<string>} 고친 글, 고칠 수 없으면 원래 글
  */
 export const fixStrayScript = async ({ text, message = "", generate = null }) => {
-  const body = String(text || "");
+  const body = strayWords(text, message).length ? useGloss(String(text)) : String(text || "");
   const words = strayWords(body, message);
   if (!words.length || typeof generate !== "function") return body;
   try {

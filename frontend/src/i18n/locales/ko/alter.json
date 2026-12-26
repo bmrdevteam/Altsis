@@ -1172,7 +1172,8 @@
       "writingActivity": "AI가 활동 양식 초안을 작성하고 있습니다...",
       "refiningForm": "AI가 양식 문서를 다듬고 있습니다...",
       "writingForm": "AI가 양식 문서 초안을 작성하고 있습니다...",
-      "writingGrades": "AI가 채점 초안을 작성하고 있습니다..."
+      "writingGrades": "AI가 채점 초안을 작성하고 있습니다...",
+      "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다..."
     },
     "summary": {
       "cardReady": "확인 카드 준비",
@@ -2462,7 +2463,8 @@
       "formDraft": "양식 문서 초안 작성 중",
       "formRecheck": "양식 다시 확인 중",
       "formRefineRetry": "양식 다듬기 다시 시도",
-      "fillNew": "새 칸 채우기"
+      "fillNew": "새 칸 채우기",
+      "quizCheck": "퀴즈 정답 확인 중"
     },
     "photos": "첨부 사진 {{n}}장을 보고 있습니다...",
     "photosOne": "첨부 사진 {{n}}장을 보고 있습니다...",

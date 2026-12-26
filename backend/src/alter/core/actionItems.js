@@ -13,12 +13,17 @@ const DATE_TOKEN =
 const OWNER_BEFORE = /[,，·]?\s*([^\s,，·()（）:：]{1,15}?)(?:이|가)?\s+담당(?:\s*(?:함|합니다|하기로\s*함|하기로\s*했다|예정))?(?=$|[\s,，.)。])/;
 const OWNER_AFTER = /[,，·]?\s*\(?\s*담당(?:자)?\s*[:：]\s*([^\s,，·()（）]{1,15})\s*\)?/;
 const TABLE_WITH_OWNER = /\|[^\n]*담당[^\n]*\|/;
+const DUE = "기한";
+const DUE_LABELS = [DUE, `${DUE}:`, `${DUE}：`]; // 날짜를 뗀 자리에 남은 이름표
+const TODO = "할 일";
+const isHeading = (line) => /^#{1,6}\s/.test(line);
 const NEXT_MEETING = /^\s*(?:#{1,6}\s*|\*\*)?\s*(?:\d+[.)]\s*)?(?:다음|차기)\s*회의/;
 const SKIP_LINE = /^\s*(?:\||#|참석|일시|장소|작성)/;
 
 const cleanTask = (text) =>
   String(text || "")
     .replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, "")
+    .replace(/^\[[ xX]\]\s*/, "")
     .replace(/\*\*/g, "")
     .replace(/^[^:：]{1,20}[:：]\s*(?=\S)/, (head) => (/담당|기한/.test(head) ? "" : head))
     .replace(/(^|\s)까지(?:로|는)?(?=\s|$|[,，.])/g, "$1")
@@ -49,6 +54,7 @@ export const actionItemRows = (text) => {
       let task = part.replace((after || before)[0], " ");
       if (date) task = task.replace(date[0], " ");
       task = cleanTask(task);
+      if (DUE_LABELS.some((label) => task.endsWith(label))) task = cleanTask(task.slice(0, task.lastIndexOf(DUE)));
       if (!task || task.length > 80) continue;
       const key = `${task}|${owner}`;
       if (seen.has(key)) continue;
@@ -105,15 +111,23 @@ export const withActionTable = (text) => {
   if (!body.trim()) return body;
   const rows = actionItemRows(body);
   if (!rows.length) return body;
-  const heading = /^#{1,6}\s/m.test(body) ? `${(body.match(/^(#{1,6})\s/m) || ["", "##"])[1]} 할 일` : "**할 일**";
-  const table = [
-    heading,
-    "",
+  const lines = body.split("\n");
+  const levels = lines.filter(isHeading).map((line) => line.split(/\s/)[0]);
+  const heading = levels.length ? `${levels[1] || levels[0]} ${TODO}` : `**${TODO}**`; // 첫 제목은 문서 제목일 수 있어 그다음 제목의 단계를 쓴다
+  const rowsTable = [
     "| 할 일 | 담당 | 기한 |",
     "| --- | --- | --- |",
     ...rows.map((row) => `| ${row.task} | ${row.owner} | ${row.due} |`),
-  ].join("\n");
-  const lines = body.split("\n");
+  ];
+  // 할 일을 목록으로 이미 적은 칸이 있으면 그 목록을 표로 바꾼다. 끝에 또 붙이면 할 일이 두 번 나온다(2026-12-26 스킬 측정).
+  const own = lines.findIndex((line) => isHeading(line) && line.trim().endsWith(TODO));
+  if (own >= 0) {
+    const next = lines.findIndex((line, i) => i > own && isHeading(line));
+    const end = next < 0 ? lines.length : next;
+    const kept = lines.slice(own + 1, end).filter((line) => line.trim() && !actionItemRows(line).length);
+    return [...lines.slice(0, own + 1), "", ...rowsTable, "", ...(kept.length ? [...kept, ""] : []), ...lines.slice(end)].join("\n");
+  }
+  const table = [heading, "", ...rowsTable].join("\n");
   const at = lines.findIndex((line) => NEXT_MEETING.test(line));
   if (at < 0) return `${body.trimEnd()}\n\n${table}\n`;
   return [...lines.slice(0, at), table, "", ...lines.slice(at)].join("\n");

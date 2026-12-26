@@ -126,3 +126,16 @@ describe("안내 찾기 품질", () => {
     expect(hits.some((h) => /시간표 보기/.test(h.content))).toBe(true);
   });
 });
+
+test("양식 묻는 말은 보드 활동 양식 안내를, 관리자가 이름 붙은 양식을 물으면 양식 관리도 함께 찾는다(2026-12-26 챗봇 3차)", () => {
+  const found = (query, auth) => retrieveAlterGuide({ query, auth });
+  for (const auth of ["teacher", "manager"]) expect(found("양식은 어떻게 만들어요?", auth)[0].content).toContain("### 양식 만들기");
+  expect(found("양식은 어떻게 만들어요?", "manager").map((hit) => hit.key)).toContain("admin-guide/form-management.md");
+  expect(found("평가 양식은 어디서 바꿔요?", "manager").map((hit) => hit.key)).toContain("admin-guide/form-management.md");
+});
+
+test("강의계획서 승인은 담당 교사가 상태 칸에서 한다고 안내한다", () => {
+  const text = retrieveAlterGuide({ query: "강의계획서 승인은 어디서 해요?", auth: "teacher" }).map((hit) => hit.content).join("\n");
+  expect(text).toContain("담당 교사가 각자");
+  expect(text).not.toContain("관리자가 강의계획서를 검토");
+});

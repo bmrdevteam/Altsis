@@ -76,7 +76,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -97,7 +97,7 @@ import {
   resolveFormDraftType,
   inferFormDraftType,
 } from "./formDraft.js";
-import { activityDraftProblems, activityRepairRequest } from "./activityDraftCheck.js";
+import { activityDraftProblems, activityRepairRequest, quizAnswerNote, withQuizPoints } from "./activityDraftCheck.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
 import { formalWritingRules, settleFormalDraft } from "./formalDraft.js";
 import { describeRefineSlots, docResponseGapsNote, docResponseRefinePlan, keepCurrentSlotValues, readDocResponseSlotValues, unfilledDocResponseSlots } from "./docResponseRefine.js";
@@ -215,6 +215,7 @@ export const activityFullnessRules = (formType) => {
     "- 교사가 고치지 않고 바로 쓸 수 있는 완성본을 만드세요. 제목만 있는 빈 칸 양식은 실패입니다.",
     "- 항목 라벨은 응답자가 무엇을 써야 하는지 알 수 있게 구체적으로 쓰세요. 선택형은 실제로 고를 만한 보기를 넣으세요.",
     '- 교사 요청에 없는 날짜·장소·수량 같은 사실은 지어내지 말고 "(선생님이 채움)"으로 두세요.',
+    `- ${KNOWLEDGE_RULE}`,
   ];
   if (!LEARNING_ACTIVITY_TYPES.has(String(formType || "general"))) {
     return [
@@ -391,7 +392,7 @@ ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
 ## 요청
 위 대상 항목을 빠짐없이 items에 넣고 JSON만 출력하세요.
-평가 비율(%)이나 횟수를 요청·자료가 말하지 않았으면 정하지 말고 평가 요소와 기준만 쓰세요.
+평가 비율(%)은 요청·자료에 있으면 그대로 쓰세요. 평가 요소 하나를 다른 것으로 바꿔 달라고 했으면 그 몫을 바꾼 요소가 이어받습니다. 없으면 정하지 말고 요소와 기준만 쓰고, 비율을 비웠다는 말은 value가 아니라 summary에 쓰세요.
 각 value는 해당 필드에 바로 붙여넣을 수 있는 공손한 문어체 초안이며, 빈 문자열은 사용하지 마세요.
 주차별·차시 항목이 있으면 순서에 맞는 학습 흐름으로 서로 다르게 작성하세요.
 {
@@ -447,10 +448,11 @@ const draftFieldChunk = async ({
   prompt,
   fieldNames,
   attachments = [],
+  askRule = "",
 }) => {
   const safePrompt = maskSensitiveText(prompt).text;
   const userContent = await buildMultimodalUserContent(
-    `${safePrompt}\n\n${IMAGE_HINT}`,
+    `${safePrompt}\n\n${IMAGE_HINT}${askRule}`,
     attachments
   );
   let fullText = "";
@@ -477,6 +479,7 @@ const draftFieldChunk = async ({
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
+    if (askRule && readAskFirst(fullText)) return { draft: null, asked: fullText, tokenUsage };
     return {
       draft: parseSyllabusDraftJson(fullText, fieldNames),
       tokenUsage,
@@ -635,6 +638,9 @@ export const executeSyllabusDraftSkill = async ({
     ? context.attachments
     : [];
 
+  // 수업명·자료·이미 쓴 칸·기준 수업이 하나도 없을 때만 무엇에 관한 수업인지 먼저 묻는다(에이전트가 부른 턴은 에이전트가 묻는다).
+  const known = [context?.sourceText, draftContext.classTitle, baseRef, ...Object.values(context?.currentInfo || {})].filter((one) => typeof one === "string").join("").trim();
+  const askTurn = { what: "수업", writeMode: context?.fromServer ? "refine" : "create", sourceText: known, attachments };
   for (let i = 0; i < fieldChunks.length; i++) {
     const chunkFields = fieldChunks[i];
     const chunkNames = chunkFields.map((f) => f.name);
@@ -652,18 +658,11 @@ export const executeSyllabusDraftSkill = async ({
     );
 
     try {
-      const { draft: chunkDraft, tokenUsage: chunkUsage } =
-        await draftFieldChunk({
-          provider,
-          apiKey: academy.aiApiKey,
-          modelName,
-          profile,
-          prompt,
-          fieldNames: chunkNames,
-          attachments,
-        });
-      draftChunks.push(chunkDraft);
+      const { draft: chunkDraft, asked, tokenUsage: chunkUsage } =
+        await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
+      if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
+      draftChunks.push(chunkDraft);
     } catch (chunkErr) {
       if (i === 0) throw chunkErr;
       emit("step", {
@@ -2626,7 +2625,8 @@ export const executeDocumentDraftSkill = async ({
   · script/style 포함 가능. 바깥에 생 HTML을 그대로 두지 마세요.
 이미지·멘션·유튜브(\`![youtube](...)\` / \`![embed](...)\`)는 넣지 마세요. 필요하면 「(여기에 이미지)」처럼 자리만 남기세요.`;
 
-  const sharedRules = `- 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
+  const sharedRules = `- ${KNOWLEDGE_RULE}
+- 근거 없는 사실·개인정보·민감정보는 넣지 마세요. 요청에 없는 발행일·학교장·문의처 줄을 붙이거나 되묻는 말을 덧붙이지 마세요(#2551).
 - 요청·자료·원문에 없는 학교 사실(행사·시험·과목 이름, 날짜·시각·장소, 준비물·제출물 목록, 금액·인원·권수·기간)은 지어내지 말고 그 자리를 「(선생님이 채움)」으로 두세요(새로 쓰기·다듬기 모두, #2595). 예를 들어 준비물을 말하지 않았으면 준비물 목록을 만들지 말고 「준비물: (선생님이 채움)」으로 둡니다.${leadingTagNote(userHint)}`;
   const taskRules =
     writeMode === "refine"
@@ -2891,6 +2891,7 @@ export const executeDocumentReviewSkill = async ({
 - 이대로 내보내면 잘못되는 것(틀린 사실·모순·근거 없는 단정·쓰면 안 되는 내용)을 먼저, 있으면 좋은 보충은 뒤에 두세요. 보충은 3개까지만 쓰고, 문제가 없는 문장에 흠을 만들지 마세요. 제목 앞 대괄호 꼬리표는 점검 대상이 아닙니다.
 - 맞춤법·띄어쓰기만 부탁했으면 그 고침만 하고, exampleAfter에는 틀린 곳만 고친 원래 문장을 쓰세요(내용을 바꾸거나 ○○를 넣지 않음).
 - 학교생활기록부에 들어가는 글이면 공인어학시험 점수·교외 수상·부모 직업처럼 기재가 제한되는 내용을 「기재 제한 항목」이라고 밝혀 지적하세요.
+- 빼야 하는 문장(기재 제한 항목·근거 없는 단정)은 exampleAfter에 「(삭제)」라고 쓰세요. 문서에 없는 활동이나 태도로 바꿔 쓰지 마세요.
 
 ## 작성 지침 (점검 기준)
 ${guidelines || defaultSkillGuide(SKILL_IDS.DOCUMENT_REVIEW)}
@@ -4196,6 +4197,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 - approval 은 approvalLine을 넣지 마세요(서버가 기본값 부여)
 - circulation 은 circulation 설정을 넣지 마세요(서버가 기본 지정 회람을 부여)
 - quizMode 와 assessmentMode 는 동시에 true 금지
+- 퀴즈(quizMode true): 고르는 문항(select/radio/multiSelect)·number마다 "correctAnswer"(options에 쓴 보기 글 그대로, multiSelect는 배열)와 "points"를 넣으세요. 정답이 하나로 정해지는 문항만 만들고, 정답 보기의 자리를 문항마다 바꾸세요.
 - 평가 활동(assessmentMode true 또는 활동 형태가 평가):
   · rubrics 배열에 루브릭을 정의하세요. 각 항목: { "key": "r1", "title": "...", "levels": [{ "label", "description", "points" }] }
   · 채점할 필드에 "gradingMethod": "rubric" 과 "rubricKeys": ["r1"] (또는 rubricIndexes: [0]) 를 넣으세요.
@@ -4318,7 +4320,7 @@ ${currentSnapshot}
       "endTime": "18:00",
       "endDayOffset": 0
     },
-    "quizMode": false,
+    "quizMode": ${formType === "quiz" ? "true" : "false"},
     "quizSettings": {
       "scoreReveal": "immediately",
       "answerReveal": "afterDeadline",
@@ -4388,7 +4390,7 @@ ${currentSnapshot}
     const repair = activityRepairRequest(draft, formType);
     if (repair) {
       try {
-        emit("step", { message: "설문 문항이 겹치지 않는지 확인하고 있습니다..." });
+        emit("step", { message: draft.settings?.quizMode ? "퀴즈 정답이 모두 있는지 확인하고 있습니다..." : "설문 문항이 겹치지 않는지 확인하고 있습니다..." });
         const fixed = await runEvaluationGeneration({
           provider,
           apiKey: academy.aiApiKey,
@@ -4401,7 +4403,7 @@ ${currentSnapshot}
             { role: "user", content: repair },
           ],
           onEvent: emit,
-          progressLabel: "설문 문항 확인 중",
+          progressLabel: draft.settings?.quizMode ? "퀴즈 정답 확인 중" : "설문 문항 확인 중",
         });
         tokenUsage = mergeTokenUsage(tokenUsage, fixed.tokenUsage);
         const fixedParsed = parseActivityDraftResponse(fixed.text || "");
@@ -4423,17 +4425,13 @@ ${currentSnapshot}
       err.code = AI_ERRORS.EMPTY_RESPONSE;
       throw err;
     }
-    if (!draft.title) {
-      draft.title =
-        String(context.currentTitle || "").trim() ||
-        formTypeLabel ||
-        "새 활동";
-    }
+    if (writeMode === "create") draft = withQuizPoints(draft);
+    if (!draft.title) draft.title = String(context.currentTitle || "").trim() || formTypeLabel || "새 활동";
 
     const summary =
       writeMode === "refine"
         ? `「${draft.title}」 활동 양식을 다듬었습니다.`
-        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message)]
+        : [`「${draft.title}」 ${formTypeLabel} 초안을 만들었습니다.`, syllabusCourseInfoNote(formType, message), quizAnswerNote(draft)]
             .filter(Boolean)
             .join(" ");
 

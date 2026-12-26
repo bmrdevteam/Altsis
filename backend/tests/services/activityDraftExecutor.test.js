@@ -129,3 +129,26 @@ describe("④ 사용량 합산", () => {
     expect(logAIUsage).toHaveBeenCalledWith("test", expect.objectContaining({ success: true, tokenUsage: usage(9) }));
   });
 });
+
+describe("퀴즈 정답(2026-12-26 스킬 측정: 정답 없는 퀴즈)", () => {
+  const quiz = (answers) => wrap({ title: "상태 변화 퀴즈", fields: answers.map((correctAnswer, i) => ({ label: `${i + 1}번`, type: "radio", options: ["융해", "응고"], ...(correctAnswer ? { correctAnswer } : {}) })), settings: { quizMode: true } });
+  const ask = () => run({ formType: "quiz" }, "상태 변화 퀴즈 2문항 만들어 줘");
+
+  test("정답과 배점을 적으라고 하고, 배점이 없으면 1점으로 둔다", async () => {
+    fakeProvider.reply(quiz(["융해", "응고"]));
+    const out = await ask();
+    expect(fakeProvider.userText(0)).toContain('"correctAnswer"');
+    expect(fakeProvider.calls).toHaveLength(1);
+    expect(out.draft.fields.map((f) => [f.correctAnswer, f.points])).toEqual([["융해", 1], ["응고", 1]]);
+  });
+
+  test("정답이 빠졌으면 한 번 고쳐 쓰게 하고, 그래도 없으면 어느 문항인지 알린다", async () => {
+    fakeProvider.reply(quiz(["융해", ""])).reply(quiz(["융해", "응고"]));
+    expect((await ask()).draft.fields[1].correctAnswer).toBe("응고");
+    fakeProvider.reset();
+    fakeProvider.reply(quiz(["융해", ""])).reply(quiz(["융해", "기화"]));
+    const out = await ask();
+    expect(out.text).toContain("정답을 정하지 못한 문항");
+    expect(out.text).toContain("「2번」");
+  });
+});

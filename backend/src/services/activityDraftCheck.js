@@ -4,7 +4,12 @@
  * 왜 코드로 보나: 저가 모델은 "문항이 겹치지 않게" 같은 규칙을 프롬프트로 받아도 끝에 '전반 만족' 문항을 한 번 더
  * 붙인다(2026-12-11 실측: 학부모 만족도 설문 7문항 중 1번과 6번이 같은 질문). 생성 뒤에 겹침과 척도 섞임을
  * 세고, 문제가 있을 때만 한 번 고쳐 쓰게 한다. 고친 결과는 문제가 줄었을 때만 받는다(aiSkills.js).
+ *
+ * 퀴즈는 고르는 문항마다 정답과 배점이 있어야 자동 채점된다(services/quizGrade.js). 「정답 표시」라고 부탁한 퀴즈 5문항이
+ * 정답 없이 나왔다(2026-12-26 스킬 측정). 정답은 고쳐 쓰게 하고, 배점은 에이전트의 create_activity처럼 1점으로 둔다.
  */
+import { QUIZ_GRADABLE_TYPES } from "./quizGrade.js";
+
 
 const ANSWER_TYPES = new Set(["text", "textarea", "number", "select", "multiSelect", "radio", "date", "file"]);
 const CHOICE_TYPES = new Set(["select", "radio"]);
@@ -74,8 +79,32 @@ export const mixedScales = (draft) => {
   return sets.size > 1 ? [...sets.values()] : [];
 };
 
-/** 설문에서만 보는 문제 목록. 다른 활동 형태는 빈 목록. */
+const OPTION_TYPES = new Set(["select", "radio", "multiSelect"]);
+const quizFields = (draft) => (draft?.settings?.quizMode ? answerFields(draft).filter((f) => QUIZ_GRADABLE_TYPES.includes(f.type)) : []);
+const answersOf = (field) => (Array.isArray(field.correctAnswer) ? field.correctAnswer : [field.correctAnswer]).map((one) => String(one ?? "").trim()).filter(Boolean);
+
+/** 정답이 없거나 보기에 없는 정답을 적은 퀴즈 문항의 이름. */
+export const quizWithoutAnswer = (draft) =>
+  quizFields(draft)
+    .filter((f) => OPTION_TYPES.has(f.type) && (!answersOf(f).length || answersOf(f).some((one) => !(f.options || []).map(String).includes(one))))
+    .map((f) => String(f.label || ""));
+
+/** 정답은 있는데 배점을 말하지 않은 문항은 1점. 배점이 없으면 자동 채점되지 않는다. */
+export const withQuizPoints = (draft) => {
+  const unscored = new Set(quizFields(draft).filter((f) => f.points === undefined && answersOf(f).length));
+  return unscored.size ? { ...draft, fields: draft.fields.map((f) => (unscored.has(f) ? { ...f, points: 1 } : f)) } : draft;
+};
+
+/** 답 끝에 붙일 말. 정답이 다 있으면 "". */
+export const quizAnswerNote = (draft) => {
+  const left = quizWithoutAnswer(draft);
+  return left.length ? `정답을 정하지 못한 문항이 있으니 편집 화면에서 골라 주세요: ${left.map((label) => `「${label}」`).join(", ")}` : "";
+};
+
+/** 설문의 겹침·척도와 퀴즈의 빠진 정답. 다른 활동 형태는 빈 목록. */
 export const activityDraftProblems = (draft, formType) => {
+  const unanswered = quizWithoutAnswer(draft).map((label) => ({ kind: "answer", text: `「${label}」 문항에 correctAnswer가 없거나 보기와 다릅니다.` }));
+  if (unanswered.length) return unanswered;
   if (String(formType || "") !== "survey") return [];
   const problems = [];
   for (const pair of duplicateQuestions(draft)) {
@@ -95,6 +124,14 @@ export const activityDraftProblems = (draft, formType) => {
 export const activityRepairRequest = (draft, formType) => {
   const problems = activityDraftProblems(draft, formType);
   if (!problems.length) return "";
+  if (problems[0].kind === "answer") {
+    return [
+      "만든 퀴즈를 다시 보세요. 아래가 걸립니다.",
+      ...problems.map((p) => `- ${p.text}`),
+      "고르는 문항마다 correctAnswer에 맞는 보기 글을 options에 쓴 그대로 적으세요(multiSelect는 배열). 문항과 보기는 바꾸지 마세요.",
+      "고친 활동 전체를 같은 출력 형식(<<<JSON>>> … <<<END>>>)으로 다시 출력하세요.",
+    ].join("\n");
+  }
   return [
     "만든 설문을 다시 보세요. 아래가 걸립니다.",
     ...problems.slice(0, 8).map((p) => `- ${p.text}`),
