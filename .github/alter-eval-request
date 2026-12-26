@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 문서 바꿀 곳만 고치기 전체 (2026-12-26T22:24:45Z)
+/alter-eval set=baseline only=context-thanks,context-pdf-question,sv-plan-model,doc-revise-followup
+# 카드 안내 답 되돌리지 않기 (2026-12-26T22:40:54Z)
