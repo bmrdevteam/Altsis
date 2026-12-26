@@ -206,7 +206,7 @@ export const prepareAlterAgentCall = ({
       },
       // 결과물 걸음 승급(alter/agent/draftUpgrade.js, #2179): 이 학원 모델의 승급 대상과 오늘 상한을 본다. 그 호출은 그 모델 이름으로 기록한다.
       async upgrade() {
-        const picked = await academyForTier("upper", { ...academy, aiProvider: resolvedProvider, aiModel: modelName }, academyId);
+        const picked = await academyForTier("upper", { ...academy, aiProvider: resolvedProvider, aiModel: modelName }, academyId, { user });
         if (picked?.tier !== "upper") return null;
         const model = picked.academy.aiModel;
         const log = (tokenUsage, err) =>
