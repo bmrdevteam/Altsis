@@ -4,15 +4,9 @@
  */
 
 import { actorFromAlterCtx, evaluateSkillAccess, flagsFromAcademy } from "../alter/policy/skillGate.js";
+import { asksPublicWeb } from "../alter/routing/rules/webAsk.js";
 import { recordSkillAudit } from "../alter/skills/auditPort.js";
 import webSearch, { withUnverifiedSource } from "../alter/tools/defs/webSearch.tool.js";
-
-export const asksPublicWeb = (message) => {
-  const text = String(message || "");
-  if (!/웹|날씨|뉴스/.test(text)) return false;
-  if (/(그림|차트|일러스트|이미지)/.test(text)) return false;
-  return true;
-};
 
 export const runChatWeb = async ({
   academyId,

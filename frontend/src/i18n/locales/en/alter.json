@@ -103,7 +103,8 @@
     },
     "screenPeople": "{{n}} people",
     "screenPeopleOne": "{{n}} person",
-    "screenPeopleMany": "{{n}} people"
+    "screenPeopleMany": "{{n}} people",
+    "deckNotEdited": "The slides couldn't be edited. If you've reopened them, ask again."
   },
   "ui": {
     "close": "Close",
@@ -392,7 +393,23 @@
     "pagesMany": "{{n}} pages",
     "fromPixabay": "Pictures from Pixabay: {{n}}",
     "strangeNumber": "{{title}}: numbers not in your materials: {{n}}",
-    "toCheck": "Check: {{list}}"
+    "toCheck": "Check: {{list}}",
+    "pageNo": "Page {{n}}",
+    "afterPage": "After page {{n}}",
+    "first": "At the start",
+    "op": {
+      "text": "Text",
+      "rows": "Table",
+      "style": "Format",
+      "box": "Position",
+      "remove": "Remove",
+      "picture": "Picture",
+      "background": "Background",
+      "redo": "Remake",
+      "insert": "New page",
+      "move": "Move",
+      "delete": "Delete"
+    }
   },
   "sheet": {
     "place": "Place",
@@ -931,7 +948,11 @@
     "dropConfirm": "Applying the draft removes {{n}} questions from the current form: {{names}}. After saving, their responses can't be seen either. Apply?",
     "dropConfirmOne": "Applying the draft removes {{n}} question from the current form: {{names}}. After saving, its responses can't be seen either. Apply?",
     "dropConfirmMany": "Applying the draft removes {{n}} questions from the current form: {{names}}. After saving, their responses can't be seen either. Apply?",
-    "dropConfirmMore": "Applying the draft removes {{n}} questions from the current form: {{names}} and more. After saving, their responses can't be seen either. Apply?"
+    "dropConfirmMore": "Applying the draft removes {{n}} questions from the current form: {{names}} and more. After saving, their responses can't be seen either. Apply?",
+    "deckEditedOne": "{{n}} change made",
+    "deckEditedMany": "{{n}} changes made",
+    "deckSkipped": "Not changed: {{n}}",
+    "deckTight": "Text doesn't fit on: {{list}}"
   },
   "toggle": {
     "restore": "Restore size",
@@ -1258,7 +1279,8 @@
       "writingGrades": "AI is writing the grading draft...",
       "checkingQuizAnswers": "Checking that every quiz question has an answer...",
       "writingDeck": "AI is writing the slides...",
-      "writingSheet": "AI is writing the sheet..."
+      "writingSheet": "AI is writing the sheet...",
+      "editingDeck": "AI is editing the slides..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -2555,7 +2577,8 @@
       "quizCheck": "Checking the quiz answers",
       "deckWrite": "Writing the slides",
       "deckDesign": "Designing slide {{page}} of {{total}}",
-      "sheetWrite": "Planning the sheet"
+      "sheetWrite": "Planning the sheet",
+      "deckEdit": "Planning the slide changes"
     },
     "photos": "Looking at {{n}} attached photos...",
     "photosOne": "Looking at {{n}} attached photo...",
@@ -2566,6 +2589,7 @@
     "redo": "Redoing: {{title}}…",
     "deckPictures": "Finding pictures...",
     "deckDesign": "Designing the slides... ({{done}}/{{total}})",
-    "sheetRepair": "Fixing the formulas..."
+    "sheetRepair": "Fixing the formulas...",
+    "deckRepair": "Fixing what didn't fit..."
   }
 }

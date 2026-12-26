@@ -33,6 +33,54 @@ export type TDraftPage = {
   own?: boolean;
 };
 
-export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[] };
+/** edits가 있으면 열린 발표를 고친다. 그때 pages는 고치면서 새로 넣는 쪽들이다. */
+export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: TDeckEdits };
 /** 그림 번호 → 받은 그림. 받지 못한 그림은 없다. */
 export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: string; width: number; height: number }>;
+
+/** Alter가 읽는 열린 발표. 서버 services/aiDrafts/skills/deck/view.js가 글로 바꿔 모델에 보인다. */
+export type TDeckViewItem = {
+  id: string;
+  /** 들어 있는 묶음 */
+  group?: string;
+  /** shape은 글이 없는 도형 */
+  kind: "text" | "shape" | "picture" | "table" | "other";
+  /** 왼쪽, 위, 너비, 높이(가로 1280px 화면) */
+  box: [number, number, number, number];
+  /** 문단마다 한 줄. 비어 있는 제목·본문 자리는 [] */
+  lines?: string[];
+  /** 글자 크기(pt)와 색. 섞여 있으면 없다. */
+  size?: number;
+  color?: string;
+  fill?: string;
+  rows?: string[][];
+};
+export type TDeckViewPage = { id: string; bg?: string; items: TDeckViewItem[] };
+export type TDeckView = {
+  /** 이 발표를 연 번호. 다시 열면 요소의 번호가 달라지므로, 다른 번호로 온 고침은 하지 않는다. */
+  key: string;
+  /** 보고 있는 쪽(0부터) */
+  page: number;
+  /** 앞서 넣은 초안의 색 */
+  look?: TDraftLook;
+  pages: TDeckViewPage[];
+};
+
+type TOfItem = { page: string; item: string; group?: string };
+/** 있는 쪽을 고치는 일. 쪽과 요소는 읽을 때의 번호로 가리킨다. */
+export type TDeckEdit =
+  | ({ op: "text"; lines: string[] } & TOfItem)
+  | ({ op: "rows"; rows: string[][] } & TOfItem)
+  | ({ op: "style"; size?: number; color?: string; bold?: boolean; align?: "left" | "center" | "right"; fill?: string } & TOfItem)
+  | ({ op: "box"; box: [number, number, number, number] } & TOfItem)
+  | ({ op: "remove" } & TOfItem)
+  /** 그림을 바꾼다. item이 없으면 box 자리에 새로 놓는다. */
+  | { op: "picture"; page: string; item?: string; box?: [number, number, number, number]; picture: string }
+  | { op: "background"; page: string; color: string }
+  /** 쪽을 새로 만든 쪽(초안 pages의 번호들)으로 바꾼다 */
+  | { op: "redo"; page: string; pages: number[] }
+  /** after 뒤에 넣거나 옮긴다. null이면 맨 앞 */
+  | { op: "insert"; after: string | null; pages: number[] }
+  | { op: "move"; page: string; after: string | null }
+  | { op: "delete"; page: string };
+export type TDeckEdits = { key: string; ops: TDeckEdit[] };

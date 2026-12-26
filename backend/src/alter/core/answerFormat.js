@@ -39,6 +39,16 @@ const separateLists = (lines, items) => {
   return at.length > 1 && at.every((n, i) => n === at[0] + i && Number(lines[items[n]].match(NUMBERED)[1]) === i + 1);
 };
 
+/**
+ * 번호 줄마다 바로 아래에 글머리표가 둘 넘게 달렸으면 번호 줄은 소제목이다. 한 목록으로 세면 「2. 특색」 아래의 활동들이
+ * 3·4·5번 항목이 되어 어디까지가 한 갈래인지 사라진다(2026-12-26 web 측정 학교 조사 답).
+ */
+const sectionHeads = (lines, items) => {
+  const kinds = items.map((k) => itemKind(lines[k]));
+  if (kinds[0] !== "number") return false;
+  return kinds.every((kind, n) => kind !== "number" || (kinds[n + 1] === "bullet" && kinds[n + 2] === "bullet"));
+};
+
 /** 한 목록 안에서 글머리표와 번호가 섞였으면 번호를 차례로 다시 붙인다. */
 const unifyLists = (lines) => {
   const out = [...lines];
@@ -62,7 +72,9 @@ const unifyLists = (lines) => {
       j += 1;
     }
     const kinds = new Set(items.map((k) => itemKind(out[k])));
-    if (kinds.size > 1 && !separateLists(out, items)) {
+    if (kinds.size > 1 && sectionHeads(out, items)) {
+      for (const k of items) if (itemKind(out[k]) === "number") out[k] = out[k].includes("**") ? out[k] : `**${out[k]}**`;
+    } else if (kinds.size > 1 && !separateLists(out, items)) {
       items.forEach((k, n) => {
         const body = out[k].match(NUMBERED)?.[2] ?? out[k].match(BULLET)?.[1] ?? out[k];
         out[k] = `${n + 1}. ${body}`;

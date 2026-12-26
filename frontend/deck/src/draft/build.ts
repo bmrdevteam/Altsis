@@ -6,7 +6,7 @@ import { PAGE, roomyMetrics } from "./fit";
 import { drawLayout, easePage } from "./layouts";
 import type { TDeckDraft, TDraftLook, TDraftPage, TDraftPictures } from "./types";
 
-type TBundle = NonNullable<ReturnType<typeof copySlide>>;
+export type TBundle = NonNullable<ReturnType<typeof copySlide>>;
 type TBuilt = { bundle: TBundle; slide: RenderSlide };
 
 const specOf = (raw: unknown): PageSpec | null => {
@@ -31,7 +31,7 @@ const holdsText = (node?: RenderNode) =>
   node?.type === "table" || ((node?.type === "shape" || node?.type === "text") && !!node.text?.lines.some(({ runs }) => runs.length));
 
 /** 글이 칸을 넘거나, 쪽 밖으로 나가거나, 글끼리 겹치는가. 그림 위의 글은 서버가 본다. */
-const broken = (slide: RenderSlide) =>
+export const broken = (slide: RenderSlide) =>
   auditSlideFindings(slide).some(({ code, els }) =>
     code === "overlap"
       ? els?.every((id) => holdsText(slide.nodes.find(({ sourceId }) => sourceId === id)))
@@ -57,7 +57,8 @@ const buildLayout = async (page: TDraftPage, look: TDraftLook, pictures: TDraftP
 };
 
 export type TBuiltDraft = {
-  bundles: TBundle[];
+  /** 초안의 쪽마다 만든 슬라이드. 글이 길면 한 쪽이 여럿이 된다. */
+  pages: TBundle[][];
   /** 그린 대로 놓을 수 없어 짜임으로 만든 쪽의 수 */
   plain: number;
 };
@@ -65,11 +66,11 @@ export type TBuiltDraft = {
 /** 초안을 슬라이드로. 쪽마다 따로 만들어, 한 쪽이 어긋나도 나머지는 그대로다. */
 export const buildDraft = async ({ look, pages }: TDeckDraft, pictures: TDraftPictures): Promise<TBuiltDraft> => {
   let plain = 0;
-  const bundles: TBundle[] = [];
+  const built: TBundle[][] = [];
   for (const page of pages) {
     const free = await buildFree(page, pictures);
     if (!free && page.spec) plain += 1;
-    bundles.push(...(free ? [free] : await buildLayout(page, look, pictures)));
+    built.push(free ? [free] : await buildLayout(page, look, pictures));
   }
-  return { bundles, plain };
+  return { pages: built, plain };
 };

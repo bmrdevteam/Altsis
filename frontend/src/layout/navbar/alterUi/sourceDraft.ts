@@ -20,8 +20,13 @@ export const skillOfSource = (draft: TSourceDraft): TSourceSkill => (isDeckDraft
 
 const joined = (parts: string[]) => parts.filter(Boolean).join(" · ");
 
-const deckText = ({ count, plain }: TDraftPlaced) =>
-  joined([i18n.t(count === 1 ? "alter:apply.deckDoneOne" : "alter:apply.deckDoneMany", { n: count }), plain ? i18n.t("alter:apply.deckPlain", { n: plain }) : ""]);
+const deckText = ({ count, plain, changed, skipped, tight = [] }: TDraftPlaced) =>
+  joined([
+    changed ? i18n.t(changed === 1 ? "alter:apply.deckEditedOne" : "alter:apply.deckEditedMany", { n: changed }) : i18n.t(count === 1 ? "alter:apply.deckDoneOne" : "alter:apply.deckDoneMany", { n: count }),
+    skipped ? i18n.t("alter:apply.deckSkipped", { n: skipped }) : "",
+    tight.length ? i18n.t("alter:apply.deckTight", { list: tight.join(", ") }) : "",
+    plain ? i18n.t("alter:apply.deckPlain", { n: plain }) : "",
+  ]);
 
 const sheetText = ({ count, changed, kept, errors }: TSheetPlaced) =>
   joined([
@@ -37,7 +42,7 @@ export const putSourceDraft = async (page: TAlterPageContext | null, draft: TSou
     if (isDeckDraft(draft)) {
       if (!page?.applyDeckDraft) return notice("noPlaceHere");
       const placed = await page.applyDeckDraft(draft);
-      return placed ? { count: placed.count, skipped: placed.plain, undo: placed.undo, text: deckText(placed) } : notice("deckNotPut");
+      return placed ? { count: placed.count, skipped: placed.plain, undo: placed.undo, text: deckText(placed) } : notice(draft.edits ? "deckNotEdited" : "deckNotPut");
     }
     if (!page?.applySheetDraft) return notice("noPlaceHere");
     const placed = await page.applySheetDraft(draft);

@@ -4,7 +4,7 @@
  */
 
 import { logger } from "../../log/logger.js";
-import { asksPublicWeb } from "../../services/alterChatWeb.js";
+import { asksPublicWeb } from "../routing/rules/webAsk.js";
 import { getCapability } from "../skills/catalog.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
 import { routeTurn } from "../routing/routeTurn.js";

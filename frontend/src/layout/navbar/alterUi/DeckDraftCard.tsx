@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import type { TDraftItem, TDraftPage } from "components/deck/deckBundle";
+import type { TDeckEdit, TDraftItem, TDraftPage } from "components/deck/deckBundle";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
 import type { TAlterDeckDraftResult } from "./types";
@@ -20,26 +20,51 @@ const linesOf = ({ num, sub, items = [], sides = [], rows = [] }: TDraftPage): s
     (line): line is string => !!line
   );
 
-/** 발표 초안 카드: 확인할 것과 쪽마다의 글. 디자인은 넣은 뒤 발표에서 본다. */
+type TBlock = { head: string; lines: string[] };
+const pageBlocks = (pages: TDraftPage[]): TBlock[] => pages.map((page, at) => ({ head: `${at + 1}. ${page.title}`, lines: linesOf(page) }));
+
+const pageNo = (n: number) => i18n.t("alter:deck.pageNo", { n });
+const placeAfter = (n: number) => (n ? i18n.t("alter:deck.afterPage", { n }) : i18n.t("alter:deck.first"));
+/** 있는 쪽을 고치는 일을 쪽 번호와 고친 글로 */
+const editBlocks = (ops: TDeckEdit[], pages: TDraftPage[]): TBlock[] =>
+  ops.map(({ op, n, to, lines, rows, pages: made }) => ({
+    head: `${op === "insert" ? placeAfter(n) : pageNo(n)} ${i18n.t(`alter:deck.op.${op}`)}`,
+    lines: [
+      ...(lines?.filter(Boolean).map((line) => line.replace(/\*\*/g, "")) ?? []),
+      ...(rows?.map((row) => row.join(" | ")) ?? []),
+      ...(to === undefined ? [] : [placeAfter(to)]),
+      ...(made?.flatMap((at) => (pages[at] ? [pages[at].title, ...linesOf(pages[at])] : [])) ?? []),
+    ],
+  }));
+
+/** 발표 초안 카드: 확인할 것과 쪽마다의 글(고치는 초안이면 할 일). 디자인은 넣은 뒤 발표에서 본다. */
 const DeckDraftCard = ({ draft, applied, canApply, onApply }: Props) => {
-  const { title, pages, checks = [], numbers = [], pictures = [] } = draft;
-  const look = [...checks, ...numbers.map((found) => i18n.t("alter:deck.strangeNumber", { title: found.title, n: found.numbers.join(", ") }))];
-  const text = pages.map((page, at) => [`${at + 1}. ${page.title}`, ...linesOf(page)].join("\n")).join("\n\n");
+  const { title, pages, edits, checks = [], skipped = [], numbers = [], pictures = [] } = draft;
+  const look = [
+    ...checks,
+    ...skipped.map((why) => i18n.t("alter:sheet.skipped", { why })),
+    ...numbers.map((found) => i18n.t("alter:deck.strangeNumber", { title: found.page ? pageNo(found.page) : found.title, n: found.numbers.join(", ") })),
+  ];
+  const blocks = edits ? editBlocks(edits.ops, pages) : pageBlocks(pages);
+  const size = edits
+    ? i18n.t(blocks.length === 1 ? "alter:sheet.stepsOne" : "alter:sheet.stepsMany", { n: blocks.length })
+    : i18n.t(pages.length === 1 ? "alter:deck.pagesOne" : "alter:deck.pagesMany", { n: pages.length });
+  const mode = edits ? "" : i18n.t(draft.mode === "free" ? "alter:setup.name.deckFree" : "alter:setup.name.deckLayout");
   return (
     <DraftPreviewShell
-      title={title}
+      title={title || i18n.t("alter:skill.deck-draft")}
       kindLabel={i18n.t("alter:skill.deck-draft")}
-      meta={{ label: i18n.t(pages.length === 1 ? "alter:deck.pagesOne" : "alter:deck.pagesMany", { n: pages.length }), variant: "neutral" }}
-      summary={[i18n.t(draft.mode === "free" ? "alter:setup.name.deckFree" : "alter:setup.name.deckLayout"), pictures.length ? i18n.t("alter:deck.fromPixabay", { n: pictures.length }) : ""].filter(Boolean).join(" · ")}
+      meta={{ label: size, variant: "neutral" }}
+      summary={[mode, pictures.length ? i18n.t("alter:deck.fromPixabay", { n: pictures.length }) : ""].filter(Boolean).join(" · ")}
       checkNote={look.length ? i18n.t("alter:deck.toCheck", { list: look.join(" · ") }) : undefined}
-      source={<pre>{text}</pre>}
+      source={<pre>{blocks.map(({ head, lines }) => [head, ...lines].join("\n")).join("\n\n")}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
     >
       <div className={style.draftPreviewList}>
-        {pages.map((page, at) => (
+        {blocks.map(({ head, lines }, at) => (
           <div key={at} className={style.draftFieldBlock}>
-            <p className={style.draftFieldLabel}>{`${at + 1}. ${page.title}`}</p>
-            {linesOf(page).map((line, i) => (
+            <p className={style.draftFieldLabel}>{head}</p>
+            {lines.map((line, i) => (
               <p key={i} className={style.draftFieldValue}>
                 {line}
               </p>

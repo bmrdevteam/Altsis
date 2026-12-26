@@ -33,10 +33,28 @@ export type TDraftPage = {
   /** 앱이 그린 쪽(견본). 자리를 다시 보지 않고 그린 대로 놓는다 */
   own?: boolean;
 };
-export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[] };
+/** Alter가 읽는 열린 발표. 안쪽은 엔진이 적고 서버가 읽는다(deck/src/draft/types.ts). */
+export type TDeckView = { key: string; page: number; pages: { id: string }[] };
+/** 있는 쪽을 고치는 일 하나. n은 화면에 보일 쪽 번호, to는 옮길 곳 앞의 쪽(0이면 맨 앞) */
+export type TDeckEdit = {
+  op: "text" | "rows" | "style" | "box" | "remove" | "picture" | "background" | "redo" | "insert" | "move" | "delete";
+  n: number;
+  to?: number;
+  lines?: string[];
+  rows?: string[][];
+  /** 그림 번호 */
+  picture?: string;
+  /** 새로 넣는 쪽(초안 pages의 번호) */
+  pages?: number[];
+};
+/** edits가 있으면 열린 발표를 고친다. 그때 pages는 고치면서 새로 넣는 쪽들이다. */
+export type TDeckDraft = { look: TDraftLook; pages: TDraftPage[]; edits?: { key: string; ops: TDeckEdit[] } };
 export type TDraftPictures = ReadonlyMap<string, { bytes: Uint8Array; ext: string; width: number; height: number }>;
-/** 넣은 결과. plain은 그린 대로 놓을 수 없어 정해진 짜임으로 만든 쪽의 수. undo는 그 뒤로 고쳤으면 false */
-export type TDraftPlaced = { count: number; plain: number; undo: () => boolean };
+/**
+ * 넣은 결과. plain은 그린 대로 놓을 수 없어 정해진 짜임으로 만든 쪽의 수. undo는 그 뒤로 고쳤으면 false.
+ * 고치는 초안이면 changed는 한 일, skipped는 하지 못한 일의 수, tight는 글이 넘치거나 겹친 쪽(1부터)
+ */
+export type TDraftPlaced = { count: number; plain: number; changed?: number; skipped?: number; tight?: number[]; undo: () => boolean };
 
 export type TAlign = "left" | "center" | "right" | "justify";
 export type TPick = {
@@ -105,6 +123,8 @@ export class DeckController {
   removePage(page?: number): void;
   movePage(from: number, to: number): void;
   setBackground(color: string | null): void;
+  /** Alter가 읽을 모습. 아직 아무것도 없는 발표면 null */
+  view(): TDeckView | null;
   insertDraft(draft: TDeckDraft, pictures: TDraftPictures): Promise<TDraftPlaced | null>;
   undo(): void;
   redo(): void;

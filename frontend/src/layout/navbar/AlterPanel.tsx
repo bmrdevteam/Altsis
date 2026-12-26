@@ -2081,8 +2081,8 @@ const AlterPanel = ({ onClose }: Props) => {
       ? buildSetupPayload({
           skill,
           prepKind,
-          parts: prepSummaryParts,
-          snapshot: setupSnapshot,
+          parts: prepSummaryParts(),
+          snapshot: setupSnapshot(),
         })
       : null;
 
@@ -2637,7 +2637,7 @@ const AlterPanel = ({ onClose }: Props) => {
     setShowPrep(false);
   };
 
-  /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
+  /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트, 발표는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
   const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); void runSkill(followUpSkill(prepKind), text); };
 
   const sendDraft = () => {
@@ -3814,7 +3814,7 @@ const AlterPanel = ({ onClose }: Props) => {
   ) : null;
 
 
-  const prepSummaryParts = buildPrepSummaryParts({
+  const prepSummaryParts = () => buildPrepSummaryParts({
     prepKind,
     evalTargetCount: evalTargetLabels.length > 0 ? evalTargetLabels.length : defaultTargetLabels.length,
     evalStudentCount: evalSelectedIds.length,
@@ -3855,7 +3855,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const modeTitle = alterModeTitle(inPrep);
 
   /** 설정 카드 기록용 현재 설정. 학생은 개수만 넣는다(이름·id 없음). */
-  const setupSnapshot = ((): SetupSnapshot => {
+  const setupSnapshot = (): SetupSnapshot => {
     switch (prepKind) {
       case "search":
         return { searchSeasonScope };
@@ -3935,7 +3935,7 @@ const AlterPanel = ({ onClose }: Props) => {
       default:
         return {};
     }
-  })();
+  };
 
   /** 입력창 보내기와 설정 카드 주 버튼이 같이 쓰는 시작 조건 */
   const startGate = {
@@ -4839,7 +4839,7 @@ const AlterPanel = ({ onClose }: Props) => {
               hasPrepResult(prepKind, messages),
               planGoName()
             )}
-            parts={prepSummaryParts}
+            parts={prepSummaryParts()}
             expanded={!prepCollapsed}
             onToggle={() => setPrepCollapsed((v) => !v)}
             primaryLabel={planGoName()}
