@@ -1,6 +1,6 @@
 import { lessonsIn, missingLessons } from "../../core/lessonSpan.js";
 import { asksDayAdvice } from "../../routing/rules/dayAsk.js";
-import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
+import { lessonBundleNote, lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import tool from "../defs/writeDocument.tool.js";
 
 const ASK = "중1 미술 '기하학 패턴 에코백 디자인' 2차시 프로젝트 수업안 짜줘. 1차시는 아이디어 스케치, 2차시는 채색·발표야.";
@@ -18,9 +18,17 @@ describe("여러 차시 묶음의 수업안(#2895)", () => {
     expect(missingLessons(BOTH, 2)).toEqual([]);
     expect([...lessonsIn("| 1차시 | 가 |\n| **2차시** | 나 |\n| 3~4차시 (연속) | 다 |\n### 제5차시")]).toEqual([1, 2, 3, 4, 5]);
   });
-  it("빠진 차시가 있으면 한 번만 돌려보낸다", async () => {
+  it("짧은 묶음에서 개요 표의 한 줄은 계획이 아니다. 긴 묶음은 표의 줄로도 센다", () => {
+    const overview = "# 에코백 (2차시 수업안)\n## 0. 프로젝트 개요 (1차시와 2차시)\n| 1차시 | 스케치 |\n| **2차시 (이 수업안)** | 채색 |\n## 4. 수업 흐름 (45분)";
+    expect(missingLessons(overview, 2)).toEqual([1, 2]);
+    expect(missingLessons("## 4-1. 1차시 수업 흐름\n### 2차시: 채색", 2)).toEqual([]);
+    expect(missingLessons("| 1차시 | 가 |\n| 2차시 | 나 |\n| 3~4차시 | 다 |", 4)).toEqual([]);
+    expect(lessonBundleNote(ASK)).toContain("수업 2개");
+    expect(lessonBundleNote("과학 8차시 수업안 써 줘")).toBe("");
+  });
+  it("빠진 차시가 있으면 두 번까지 돌려보낸다", async () => {
     const ctx = { userMessage: ASK, turnFacts: {} };
-    expect(await tool.handler(ctx, { title: "수업안", content: ONE })).toMatchObject({ redo: true });
+    for (let i = 0; i < 2; i += 1) expect(await tool.handler(ctx, { title: "수업안", content: ONE })).toMatchObject({ redo: true });
     expect((await tool.handler(ctx, { title: "수업안", content: ONE })).draft).toBeTruthy();
     expect((await tool.handler({ userMessage: ASK, turnFacts: {} }, { title: "수업안", content: BOTH })).draft).toBeTruthy();
   });
