@@ -7,6 +7,8 @@ export type TSchoolFormArchiveField = {
   options?: string[];
   runningTotal?: boolean;
   total?: boolean;
+  /** 글 칸(input)의 최대 바이트(UTF-8). 없으면 막지 않는다 */
+  maxBytes?: number;
 };
 
 export type TAuthTeacher =

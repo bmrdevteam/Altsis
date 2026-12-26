@@ -1,0 +1,161 @@
+.panel {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  width: 350px;
+  border-left: var(--border-default);
+  background: var(--card-bg, var(--background-color));
+  box-shadow: var(--component-box-shadow);
+  color: var(--accent-1);
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px 10px 18px;
+    border-bottom: var(--border-default);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.chip,
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.chip {
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--component-color);
+  font-size: 13px;
+}
+
+.close {
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border-radius: 8px;
+  background: transparent;
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+}
+
+.log {
+  flex: 1;
+  padding: 4px 18px 20px;
+  overflow-y: auto;
+  font-size: 14px;
+
+  article {
+    padding: 13px 0;
+    border-bottom: var(--border-default);
+  }
+
+  p {
+    color: var(--accent-3);
+  }
+
+  del,
+  ins {
+    display: block;
+    padding: 4px 9px;
+    border-radius: 6px;
+    text-decoration: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  del {
+    background: color-mix(in srgb, var(--status-error) 12%, transparent);
+    text-decoration: line-through;
+  }
+
+  ins {
+    margin-top: 3px;
+    background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  }
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  span {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--component-color);
+    font-size: 12px;
+  }
+
+  time {
+    margin-left: auto;
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+}
+
+.entry {
+  margin-top: 8px;
+}
+
+.what {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.undo {
+  min-height: 28px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-text-color);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@media (max-width: 760px) {
+  .panel {
+    left: 0;
+    width: auto;
+    border-left: 0;
+  }
+
+  .undo {
+    min-height: 40px;
+  }
+}

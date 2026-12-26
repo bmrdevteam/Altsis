@@ -665,6 +665,7 @@
     "ARCHIVE_BULK_LOCK_HELD": "다른 사용자가 이 양식을 일괄 등록 중입니다. 끝난 뒤에 저장할 수 있습니다.",
     "ARCHIVE_BULK_LOCK_UNAVAILABLE": "일괄 등록 잠금을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "ARCHIVE_SAVE_BUSY": "다른 저장과 겹쳐 저장하지 못했습니다. 다시 저장해 주세요.",
+    "ARCHIVE_TEXT_TOO_LONG": "글이 정해진 길이를 넘어 저장하지 못했습니다. 글을 줄여 다시 저장해 주세요.",
     "FORM_ARCHIVE_PURGING": "완전 삭제를 시작한 양식이라 복원할 수 없습니다."
   },
   "lock": {

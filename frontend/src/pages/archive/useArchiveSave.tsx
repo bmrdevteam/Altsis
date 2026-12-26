@@ -14,6 +14,8 @@ export type ArchiveSaveTarget = {
   /** 여러 학생을 함께 저장할 때 누구의 기록인지 */
   name?: string;
   changes: ArchiveChanges;
+  /** 이력에 함께 남는 저장한 길. 화면에서 바로 고친 것이면 없다 */
+  via?: "excel" | "undo";
 };
 
 type Question = {
@@ -62,7 +64,7 @@ export default function useArchiveSave(label: string) {
         try {
           const { archive } = await apiRef.current.UArchiveByRegistration({
             params: { _id: target.archiveId },
-            data: { label, changes, registration: target.registration },
+            data: { label, changes, registration: target.registration, ...(target.via ? { via: target.via } : {}) },
           });
           return archive.data[label];
         } catch (err) {
@@ -96,6 +98,8 @@ export default function useArchiveSave(label: string) {
             failed.push(...targets.slice(i + 1).map((one) => one.name ?? ""));
             break;
           }
+          // 여럿을 저장하면 저장하지 못한 학생 이름만 모아 보인다. 하나면 까닭을 바로 알린다.
+          if (targets.length === 1 && !(err instanceof ArchiveSaveCancelled)) ALERT_ERROR(err);
         } finally {
           onProgress((i + 1) / targets.length);
         }
