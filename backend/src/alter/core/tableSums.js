@@ -8,7 +8,7 @@ const TOTAL_SCORE = "총점";
 const MIN_RIGHT = 2;
 
 const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.replace(/\*/g, "").trim());
-const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
+export const isTableRow = (line) => /^\s*\|.*\|\s*$/.test(line);
 const isRule = (line) => /^\s*\|[\s:|-]+\|\s*$/.test(line);
 const numberIn = (cell) => {
   const m = String(cell || "").match(/^(-?\d[\d,]*(?:\.\d+)?)(?:\s*\/\s*\d+)?\D{0,3}$/);
@@ -16,13 +16,14 @@ const numberIn = (cell) => {
 };
 const isTotalHead = (cell) => cell.includes(SUM) || cell.includes(TOTAL_SCORE);
 
-const tablesIn = (text) => {
+/** @returns {{ head: string[], rows: string[][] }[]} */
+export const tablesIn = (text) => {
   const lines = String(text || "").split("\n");
   const tables = [];
   for (let i = 1; i < lines.length; i += 1) {
-    if (!isRule(lines[i]) || !isRow(lines[i - 1])) continue;
+    if (!isRule(lines[i]) || !isTableRow(lines[i - 1])) continue;
     const rows = [];
-    for (let j = i + 1; j < lines.length && isRow(lines[j]); j += 1) rows.push(cellsOf(lines[j]));
+    for (let j = i + 1; j < lines.length && isTableRow(lines[j]); j += 1) rows.push(cellsOf(lines[j]));
     tables.push({ head: cellsOf(lines[i - 1]), rows });
   }
   return tables;

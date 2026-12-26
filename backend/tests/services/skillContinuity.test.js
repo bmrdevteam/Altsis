@@ -47,6 +47,29 @@ describe("강의계획서 이어 고치기", () => {
   });
 });
 
+describe("묶음 이름이 붙은 주차 칸(#2953 재시험)", () => {
+  const weeks = ["총괄목표", ...Array.from({ length: 11 }, (_, i) => `학습내용.${i + 1}주차`)];
+  const rows = weeks.map((name) => ({ id: name, name }));
+  const drafted = weeks.map((field) => ({ field, value: `${field} 앞 글` }));
+  const ask = (message) => syllabusRevision({ fields: rows, prior: drafted, message });
+  test("「7주차」로 그 칸만 고르고, 11주차를 1주차로 읽지 않는다", () => {
+    expect(ask("7주차에 넣은 「판 구조론 1차시(45분)」에 비교하는 표를 추가해 줘.").fields.map((one) => one.name)).toEqual(["학습내용.7주차"]);
+    expect(ask("11주차를 짧게 줄여 줘").fields.map((one) => one.name)).toEqual(["학습내용.11주차"]);
+  });
+  test("나눠 쓴 턴의 요약은 실제로 달라진 칸을 말한다", () => {
+    const { finish, summary } = ask("전체를 다듬어 줘");
+    expect(summary(finish([{ field: "학습내용.7주차", value: "표" }]), "표는 넣지 않았습니다", 2)).toContain("학습내용.7주차. 나머지는");
+    expect(summary(finish([]), "그대로", 1)).toBe("그대로");
+  });
+  test("긴 칸을 자르지 않는다", async () => {
+    const long = `${"표 한 줄. ".repeat(300)}정리`;
+    fakeProvider.reply(JSON.stringify({ summary: "s", items: [{ field: "학습내용.7주차", value: long }] }));
+    const table = rows.map((one) => [{ type: "input", ...one }]);
+    const out = await executeSyllabusDraftSkill({ ...base, context: { formSyllabus: { data: [{ type: "table", data: { table } }] }, priorItems: drafted }, message: "7주차에 표를 넣어 줘" });
+    expect(out.draft.items.find((one) => one.field === "학습내용.7주차").value).toBe(long);
+  });
+});
+
 describe("문서 점검의 대상", () => {
   test("붙여 넣은 글이 대상이고 화면 문서의 제목은 대상이 아니다", async () => {
     fakeProvider.reply(JSON.stringify({ summary: "s", overallLevel: "fair", items: [{ field: "참가비 · 합계", level: "needs_work", comment: "c" }] }));
