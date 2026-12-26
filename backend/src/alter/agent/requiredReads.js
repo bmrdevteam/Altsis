@@ -14,6 +14,7 @@ import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
 import { givesInline } from "../routing/rules/givenNotes.js";
+import { asksToFindOnWeb } from "../routing/rules/webAsk.js";
 import { viewsDayOnly } from "../routing/rules/writeAsk.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
@@ -29,6 +30,14 @@ const SCHOOL_PERIOD_RE =
 const BOARD_ANSWERS_RE = /(보드|게시판|퀴즈|활동|설문|과제|학생\s*(?:들의?\s*)?(?:답|응답|답안|제출)|응답|답안|제출물)/;
 
 const RULES = [
+  {
+    // 웹에서 찾아 달라는 말. 앞 조회가 비자(담임 반 학생 0명) 「인원수를 알려 주시면 찾겠습니다」로 끝내 찾은 것이 하나도 없었다
+    // (2026-12-26 web 측정 두 번 다). 붙여 준 웹 글로 일하는 대화는 뺀다.
+    test: (text, { given }) => !given && asksToFindOnWeb(text),
+    tool: "web_search",
+    why: "웹에서 찾아 달라는 말이라 찾은 결과가 답에 있어야 합니다. 앞 조회가 비었거나 모르는 값이 있으면 묻지 말고 흔한 경우로 가정해 찾고, 가정한 것을 답에 한 줄로 밝히세요",
+    before: ["ask_user"],
+  },
   {
     // 할 일을 추가해 달라는 말. 모델이 「할 일 추가 기능이 없다」로 끝내거나 이름의 「채점」을 채점 요청으로 읽었다
     // (#719 재검증: "내일 오후 3시까지 '기말고사 시험지 채점' 할 일 추가해줘"에 채점 활동 후보를 되물음).

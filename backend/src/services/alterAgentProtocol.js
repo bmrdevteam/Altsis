@@ -13,7 +13,7 @@ import { addUsage, asUsage } from "../alter/core/usage.js";
 import { runningText, stepText } from "../alter/core/stepText.js";
 import { calendarLines } from "../alter/core/koDates.js";
 import { DEFAULT_TIME_ZONE, inZoneWords, zoneOf } from "../alter/core/time.js";
-import { createLoopGuard, stopNote } from "../alter/core/loopStop.js";
+import { createLoopGuard, stopNote } from "../alter/core/loopStop.js"; import { createTogether } from "../alter/core/togetherCalls.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
 import { checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js";
@@ -459,7 +459,7 @@ export const runAgentLoop = async ({
   // 도구가 확정한 사실(core/counts의 mustSay)을 모아 답과 대조한다(core/factLedger.js). 카드·초안·영어 턴은 안 본다.
   const facts = createFactLedger({ skip: () => Boolean(draft || confirmation) || requestLanguage(userMessage) === "en" });
   // 이번 턴에 이미 부른 읽기 도구와 인자(runTool의 되풀이 막기).
-  const readCalls = new Set();
+  const readCalls = new Set(), together = createTogether(byName, { ctx: serverCtx, clean: sanitizeToolArguments, keyOf: stableArgs, done: readCalls }); // 함께 부른 검색은 동시에
   // 같은 호출 되풀이·이어진 실패를 일찍 끊고 까닭을 남긴다(core/loopStop.js).
   const guard = createLoopGuard(stableArgs);
   if (seed?.mustSay?.length) { facts.note("_preload", seed.mustSay); links.push(...(seed.links || [])); } // 턴 앞에 찾은 주소(#1189)
@@ -596,7 +596,7 @@ export const runAgentLoop = async ({
       return finish(wrapToolResult(action.name || "unknown", payload));
     }
     try {
-      const data = await tool.execute(serverCtx, safeArgs);
+      const data = await (together.take(action) || tool.execute(serverCtx, safeArgs));
       // redo로 돌려보낸 호출은 읽은 것으로 치지 않는다. 같은 인자로 다시 부르면 실행해야 도구가 다른 점을 사실로 적는다
       // (#754: write_document가 앞 문서와 견줘 한 번 돌려보낸 뒤 같은 본문으로 다시 부름, 막으면 「이미 확인함」만 두 번).
       if (readKey && data?.redo) readCalls.delete(readKey);
@@ -793,8 +793,8 @@ export const runAgentLoop = async ({
       const turnDiagnostics = [];
       let turnUsage = null;
       const turnResults = [];
-      for (const call of accepted) {
-        toolSteps += 1;
+      for (const [at, call] of accepted.entries()) {
+        toolSteps += 1; together.start(accepted, at);
         const ran = await runTool(call);
         turnNames.push(call.name);
         turnWrapped.push(ran.wrapped);
