@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-record-notes
-# 세특 분량 3 (2026-12-26T20:45:05Z)
+/alter-eval set=teacher only=tc-record-thin,tc-test-partial,tc-test-items,tc-test-pair
+# 종합의견과 시험 문항 (2026-12-26T20:46:45Z)
