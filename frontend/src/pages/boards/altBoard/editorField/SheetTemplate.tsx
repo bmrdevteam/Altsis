@@ -112,15 +112,18 @@ const SheetTemplate = ({ field, onChange }: Props) => {
       )}
       {book && (
         <Popup
-          title={field.label || t("mode.sheet")}
+          title={
+            <>
+              {field.label || t("mode.sheet")}
+              <span className={style.spacer} />
+              <Button type="ghost" onClick={finish} disabled={busy} className={style.done}>
+                {t("sheet.done")}
+              </Button>
+            </>
+          }
           setState={close}
           closeBtn
           style={{ width: "94vw", maxWidth: "1280px" }}
-          footer={
-            <Button type="ghost" onClick={finish} disabled={busy}>
-              {t("sheet.done")}
-            </Button>
-          }
         >
           <div className={style.popupPane}>
             <SheetEditor
