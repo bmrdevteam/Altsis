@@ -88,6 +88,7 @@ for (const skillId of [
   "form-response-draft",
   "activity-draft",
   "form-draft",
+  "deck-draft",
   "assessment-grade",
 ]) {
   registerDispatchExecutor(skillId, (args) => executeDispatchSkill({ ...args, skillId }));
