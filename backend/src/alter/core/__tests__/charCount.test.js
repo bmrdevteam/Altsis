@@ -13,4 +13,8 @@ describe("말한 글자 수를 다시 센다(#2980)", () => {
   it("센 글이 문서에만 있어도 고친다", () => {
     expect(fixCharCounts("- 공백 포함: 22자", ["- 공백 포함: 22자", `# 안내\n\n${lines.join("\n")}`])).toBe("- 공백 포함: 20자");
   });
+  it("답에 다시 적은 목록이 하나뿐이고 수가 가까우면 그 목록을 센다", () => {
+    expect(fixCharCounts(`- 공백 포함 18자, 공백 제외 16자\n\n${lines.join("\n")}`)).toContain("공백 포함 20자, 공백 제외 17자");
+    expect(fixCharCounts(`- 공백 포함 18자\n\n${lines.join("\n")}\n\n1. 다른 목록\n2. 또 하나`)).toContain("공백 포함 18자");
+  });
 });

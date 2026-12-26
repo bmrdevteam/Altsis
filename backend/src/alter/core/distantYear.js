@@ -13,3 +13,13 @@ export const distantYearBefore = (whole, offset, today) => {
   const year = Number(last?.[1] || 0);
   return year && Math.abs(year - new Date(today).getUTCFullYear()) > NEAR_YEARS ? year : 0;
 };
+
+/**
+ * 같은 달·날을 해와 함께 적은 곳이 있으면 그 해. 「2027. 7. 14.(수)부터 …, 7월 14일이 시작일인지」의 뒤 날짜에 올해 요일(화)이
+ * 붙었다(2026-12-26 forms tf-recalc). 해가 여럿이거나 없으면 0.
+ */
+export const yearSaidFor = (texts, month, day) => {
+  const years = new Set([...texts.join("\n").matchAll(/(?<!\d)(\d{4})\s?[^\d\s]\s?(\d{1,2})\s?[^\d\s]\s?(\d{1,2})(?!\d)/g)]
+    .filter((m) => Number(m[2]) === month && Number(m[3]) === day).map((m) => Number(m[1])));
+  return years.size === 1 ? [...years][0] : 0;
+};
