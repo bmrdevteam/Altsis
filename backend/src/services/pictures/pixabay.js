@@ -2,12 +2,13 @@
  * Pixabay에서 그림 찾기. 조건은 https://pixabay.com/api/docs/ 에 있다.
  * - 같은 찾기는 24시간 동안 다시 묻지 않는다(그쪽 조건). 1분에 100번까지 물을 수 있다.
  * - 그림은 서버가 받아 파일에 담는다. 그쪽 주소를 글에 이어 두면 안 된다. 찾은 결과의 작은 그림만 그 주소로 보인다.
- * - 안전 검색은 늘 켠다.
+ * - 안전 검색은 늘 켜고, 그래도 오는 노출 있는 사진은 꼬리표로 뺀다(suitable.js).
  * 키(PIXABAY_API_KEY)가 없으면 그림 찾기 전체가 꺼진다.
  */
 import { createHash } from "node:crypto";
 import { sniffImageMime } from "../../utils/imageSniff.js";
 import { pictureStore } from "./store.js";
+import { hasPeople, isRevealing } from "./suitable.js";
 
 const API = "https://pixabay.com/api/";
 const HOSTS = new Set(["pixabay.com", "cdn.pixabay.com"]);
@@ -38,7 +39,7 @@ const allowed = (raw) => {
 const readHit = (hit) => {
   const [preview, large, page] = [hit?.webformatURL, hit?.largeImageURL, hit?.pageURL].map(allowed);
   const [w, h] = [Number(hit?.imageWidth), Number(hit?.imageHeight)];
-  if (!Number.isInteger(hit?.id) || !preview || !large || !(w > 0) || !(h > 0)) return null;
+  if (!Number.isInteger(hit?.id) || !preview || !large || !(w > 0) || !(h > 0) || isRevealing(hit.tags)) return null;
   const scale = Math.min(1, LONG_SIDE / Math.max(w, h));
   return {
     id: String(hit.id),
@@ -49,6 +50,7 @@ const readHit = (hit) => {
     page,
     user: String(hit.user || "").slice(0, 80),
     tags: String(hit.tags || "").slice(0, 120),
+    people: hasPeople(hit.tags),
   };
 };
 
@@ -67,7 +69,7 @@ const ask = async (params, fetchImpl) => {
   return (Array.isArray(body?.hits) ? body.hits : []).map(readHit).filter(Boolean);
 };
 
-const hitKey = (id) => `pixabay:id:${id}`;
+const hitKey = (id) => `pixabay:2:id:${id}`;
 
 /**
  * 낱말로 찾기.
@@ -78,7 +80,7 @@ export const searchPictures = async (words, { orientation = "all" } = {}, { fetc
   if (!picturesEnabled()) throw pictureError("PICTURES_OFF", 404);
   if (!q) return [];
   const turned = ORIENTATIONS.includes(orientation) ? orientation : "all";
-  const cacheKey = `pixabay:q:${createHash("sha256").update(`${turned}\n${q.toLowerCase()}`).digest("hex")}`;
+  const cacheKey = `pixabay:2:q:${createHash("sha256").update(`${turned}\n${q.toLowerCase()}`).digest("hex")}`;
   const kept = await store.get(cacheKey);
   if (kept) return kept;
   const hits = await ask({ q, lang: /[가-힣]/.test(q) ? "ko" : "en", orientation: turned, per_page: String(PER_PAGE), order: "popular" }, fetchImpl);
