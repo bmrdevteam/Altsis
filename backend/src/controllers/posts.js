@@ -261,7 +261,7 @@ export const search = async (req, res) => {
  * @param {string} req.body.content - 내용 (Markdown)
  * @param {string?} req.body.category - 카테고리
  * @param {Object[]?} req.body.attachments - 첨부파일
- * @param {Object?} req.body.docSource - 시트로 만든 글의 원본 { mode: "sheet", key }. key는 attachments에 있어야 한다
+ * @param {Object?} req.body.docSource - 파일이 원본인 글의 원본 { mode: "sheet"|"site", key }. key는 attachments에 있어야 한다
  * @param {Object?} req.body.permissionRead - 읽기 권한 (null이면 전체 멤버)
  *
  * @param {Object} res
@@ -595,7 +595,7 @@ export const find = async (req, res) => {
 /**
  * @memberof APIs.PostAPI
  * @function RPostSource API
- * @description 시트로 만든 글의 원본 파일을 그대로 보낸다. 글을 읽을 수 있는 사람만 받는다.
+ * @description 시트·홈페이지로 만든 글의 원본 파일을 그대로 보낸다. 글을 읽을 수 있는 사람만 받는다.
  * @version 1.0.0
  */
 export const findSource = async (req, res) => {
