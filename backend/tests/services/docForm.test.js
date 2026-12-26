@@ -5,7 +5,7 @@ import { wrongSums } from "../../src/services/docForm/sums.js";
 import { fillDocResponseSlotsInOrder, mergeDocResponseTemplate, resolveDocResponseSlots } from "../../src/services/formResponseSlots.js";
 import { readDocResponseSlotValues } from "../../src/services/docResponseRefine.js";
 import { loadWritingRules, pickRules, ruleScore } from "../../src/services/schoolWritingRules.js";
-import { PROPOSAL_TEMPLATE } from "../fixtures/schoolProposalForm.js";
+import { PROPOSAL_TEMPLATE } from "../../src/alter/eval/live/worlds/proposalForm.js";
 
 const td = (inner, attrs = "") => `<td${attrs}>${inner ? `<p>${inner}</p>` : "<p></p>"}</td>`;
 const table = (...rows) => `<table><tbody>${rows.map((cells) => `<tr>${cells.join("")}</tr>`).join("")}</tbody></table>`;

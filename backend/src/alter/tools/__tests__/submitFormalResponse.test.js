@@ -1,6 +1,6 @@
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
-import { PEOPLE, proposalForm } from "../../../../tests/fixtures/schoolProposalForm.js";
+import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
 
 const form = proposalForm();
 const board = { _id: "b".repeat(24), name: "결재 보드", schoolId: "s1", isActive: true };
