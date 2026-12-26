@@ -7,7 +7,7 @@
  * 응답 저장 컨트롤러로 낸다. 값의 꼴은 화면(AltFormRenderer)이 저장하는 꼴과 같다:
  * 글·서술은 글자, 숫자는 수, 날짜 YYYY-MM-DD, 시각 HH:MM, 객관식·드롭다운은 보기 하나, 여럿 고르기는 보기 배열,
  * 체크는 참·거짓. 그 밖의 칸(파일·서명·그림·위치·결재·회람·사용자 고르기 등)과 조건부로 보이는 칸이 있는 활동,
- * 요일마다 내는 활동은 Alter가 대신 내지 않고 응답 화면으로 보낸다(화면이 고르는 값을 Alter가 흉내 내지 않게).
+ * 요일마다 내는 활동은(기안문·결재가 있는 활동은 formalResponse.js가 맡는다) Alter가 대신 내지 않고 응답 화면으로 보낸다(화면이 고르는 값을 Alter가 흉내 내지 않게).
  */
 
 import { quoteWith } from "../../core/particle.js";
@@ -19,6 +19,8 @@ const SIMPLE = new Set(["text", "textarea", "number", "date", "time", "select", 
 const CHOICE = new Set(["select", "radio"]);
 const YES = ["예", "네", "응", "yes", "y", "true", "체크", "o", "동의", "1"];
 const NO = ["아니오", "아니요", "아니", "no", "n", "false", "x", "0", "체크안함", "미동의"];
+
+export const isSimpleField = (field) => SIMPLE.has(field.type);
 
 const plain = (field) => (field && typeof field.toObject === "function" ? field.toObject() : { ...field });
 const squash = (text) => String(text ?? "").replace(/\s+/g, "").toLowerCase();

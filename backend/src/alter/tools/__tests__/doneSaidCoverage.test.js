@@ -44,6 +44,7 @@ const DONE = {
   remove_student_records: [["defs/removeStudentRecords.tool.js"], ["say.done.recordRowsRemoved", "say.done.recordCellsCleared"]],
   send_direct_message: [["defs/sendDirectMessage.tool.js"], ["say.done.dmSent"]],
   set_grading: [["defs/setGrading.tool.js"], ["say.done.gradingQuiz", "say.done.gradingAssessment", "say.done.gradingOff"]],
+  use_template: [["defs/useTemplate.tool.js"], ["say.done.templatePost", "say.done.templateActivity"]],
   write_post: [["defs/writePost.tool.js"], ["say.result.postEdited", "say.result.postMoved", "say.done.postMadePublic", "say.done.postMadeDraft"]],
 };
 

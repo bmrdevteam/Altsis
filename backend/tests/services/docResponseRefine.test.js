@@ -73,9 +73,8 @@ describe("#868 기안문 칸별 값 읽기", () => {
 describe("#2481 편집기가 고친 옛 기안도 칸 위치로 읽기", () => {
   test("편집기 양식의 빈 표 칸(추론 칸)을 다시 저장된 옛 기안에서 칸 위치대로 읽는다", () => {
     const labels = resolveDocResponseSlots(HTML_TEMPLATE).map((s) => s.label);
-    expect(labels).toEqual(["빈칸", "경유", "제목", "본문"]);
+    expect(labels).toEqual(["경유", "제목", "본문"]);
     expect(readDocResponseSlotValues(HTML_TEMPLATE, htmlFilled("과학 동아리 실험 물품 구입", "비커 10개"))).toEqual([
-      "",
       "",
       "과학 동아리 실험 물품 구입",
       "비커 10개\n끝.",
@@ -85,19 +84,19 @@ describe("#2481 편집기가 고친 옛 기안도 칸 위치로 읽기", () => {
   test("다듬기는 칸이 있는 양식이면 늘 양식 원본에서 시작하고, 맞추지 못한 옛 응답은 참고만 한다", () => {
     const aligned = docResponseRefinePlan({ writeMode: "refine", template: HTML_TEMPLATE, current: htmlFilled("옛 제목", "옛 본문") });
     expect(aligned.base).toBe(HTML_TEMPLATE);
-    expect(aligned.currentValues[2]).toBe("옛 제목");
+    expect(aligned.currentValues[1]).toBe("옛 제목");
     const other = docResponseRefinePlan({ writeMode: "refine", template: DOC_TEMPLATE, current: "# 다른 문서\n본문" });
     expect(other).toEqual({ base: DOC_TEMPLATE.trim(), currentValues: null });
     expect(describeRefineSlots(other.base, null, true)).toContain("옛 글은 참고만 하고 위 칸을 모두 SLOT으로 새로 쓰세요");
-    expect(describeRefineSlots(other.base, null, false)).toBe("1. (작성)\n2. (본문 작성)\n3. (금액 작성)");
+    expect(describeRefineSlots(other.base, null, false)).toBe("1. (작성) — 제목\n2. (본문 작성)\n3. (금액 작성)");
     expect(docResponseRefinePlan({ writeMode: "refine", template: "| 수신 | 교장 |", current: "x" })).toBeNull();
     expect(docResponseRefinePlan({ writeMode: "create", template: DOC_TEMPLATE, current: "x" })).toBeNull();
   });
 
   test("쓰지 않은 칸은 편집기 양식에서도 옛 값을 지킨다", () => {
     const slots = resolveDocResponseSlots(HTML_TEMPLATE);
-    const merged = HTML_TEMPLATE.slice(0, slots[2].start) + "새 제목" + HTML_TEMPLATE.slice(slots[2].end);
-    const out = keepCurrentSlotValues(HTML_TEMPLATE, merged, ["", "", "옛 제목", "옛 본문"]);
+    const merged = HTML_TEMPLATE.slice(0, slots[1].start) + "새 제목" + HTML_TEMPLATE.slice(slots[1].end);
+    const out = keepCurrentSlotValues(HTML_TEMPLATE, merged, ["", "옛 제목", "옛 본문"]);
     expect(out).toContain("새 제목");
     expect(out).toContain("옛 본문");
     expect(out).not.toContain("옛 제목");

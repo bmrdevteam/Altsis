@@ -43,6 +43,10 @@ export const outcomesOf = (done) => {
   return out;
 };
 
+/** 확인 카드의 항목 값과 안내 줄. */
+const cardTextOf = (done) =>
+  [done?.confirmation?.details || []].flat().flatMap((block) => [...(block?.fields || []).map((field) => `${field?.label}: ${field?.value}`), block?.note]).filter(Boolean).join("\n");
+
 /** 판정에 쓸 모든 글: 답, 초안 제목·본문, 카드 문구, 되묻기. */
 export const allTextOf = (done) => {
   if (!done) return "";
@@ -129,7 +133,8 @@ export const checkCase = (testCase, run = {}) => {
   }
   const e = normalizeExpect(testCase.expect);
   const outcomes = outcomesOf(done);
-  const said = allTextOf(done);
+  // 양식에 채운 글과 결재선은 카드 항목에만 있다(가상 활동 문제, worlds/index.js).
+  const said = testCase.world ? `${allTextOf(done)}\n${cardTextOf(done)}` : allTextOf(done);
   const answer = answerOf(done);
 
   if (e.anyOf && !e.anyOf.some((o) => hasOutcome(outcomes, o))) {

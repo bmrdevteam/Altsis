@@ -50,7 +50,7 @@ describe("① 정상: 모델 응답이 칸별 초안이 된다", () => {
     expect(byField["f-title"]).toBe("교재 구입 결재");
     expect(byField["f-doc"]).toContain("![logo](https://example.com/logo.png)");
     expect(byField["f-doc"]).toContain("| 제목 | 교재 구입 결재 |");
-    expect(byField["f-doc"]).toContain("| 수업용 교재를 다음과 같이 구입하고자 합니다. |");
+    expect(byField["f-doc"]).toContain("| 수업용 교재를 다음과 같이 구입하고자 합니다.  끝. |");
     expect(byField["f-doc"]).toContain("금액: 24,300원");
     expect(byField["f-doc"]).not.toMatch(MARKERS);
     expect(byField["f-doc"]).not.toMatch(EMPTY_SLOTS);
@@ -83,7 +83,7 @@ describe("② 프롬프트 계약", () => {
     }
     expect(prompt).not.toContain("- id=f-file |");
     expect(prompt).not.toContain("- id=f-guide |");
-    expect(prompt).toMatch(/writeSlots=\n1\. \(작성\)\n2\. \(본문 작성\)\n3\. \(금액 작성\)/);
+    expect(prompt).toMatch(/writeSlots=\n1\. \(작성\) — 제목\n2\. \(본문 작성\)\n3\. \(금액 작성\)/);
     expect(prompt).toContain("## docResponse(기안문) 작성 칸 채우기 (필수)");
     expect(prompt).toContain("- file 필드는 출력하지 마세요.");
     expect(prompt).toContain("### 작성 안내\n영수증을 첨부하세요.");
@@ -171,7 +171,7 @@ describe("③ 잘못된 응답·빈 응답·오류", () => {
 <<<END_FIELD>>>`);
     const out = await run(approvalContext({ targetFieldIds: ["f-doc"] }));
     expect(out.draft.byField["f-doc"]).toContain("| 제목 | 교재 구입 결재 |");
-    expect(out.draft.byField["f-doc"]).toContain("| 본문입니다 |");
+    expect(out.draft.byField["f-doc"]).toContain("| 본문입니다  끝. |");
     expect(out.draft.byField["f-doc"]).not.toMatch(MARKERS);
   });
 });
@@ -219,7 +219,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     );
     const doc = out.draft.byField["f-doc"] || "";
     expect(doc).toContain("| 제목 | 새 제목 |");
-    expect(doc).toContain("| 새 본문 |");
+    expect(doc).toContain("| 새 본문  끝. |");
     expect(doc).toContain("금액: 1,000원");
     expect(doc).not.toContain("옛 제목");
     expect(doc).not.toMatch(/\|[^|\n]*\|[^|\n]+$/m); // 표 줄 뒤에 글이 붙지 않는다
@@ -234,7 +234,7 @@ describe("기안문 칸별 채우기(#868)", () => {
       "제목을 새 제목으로"
     );
     const prompt = fakeProvider.userText(0);
-    expect(prompt).toContain("writeSlots=\n1. (작성) — 지금 값: 옛 제목\n2. (본문 작성) — 지금 값: 옛 본문\n3. (금액 작성) — 지금 값: 1,000원");
+    expect(prompt).toContain("writeSlots=\n1. (작성) — 제목 — 지금 값: 옛 제목\n2. (본문 작성) — 지금 값: 옛 본문\n3. (금액 작성) — 지금 값: 1,000원");
     expect(prompt).not.toContain("(추론)");
     expect(prompt).toContain("쓰지 않은 칸은 지금 값이 그대로 남습니다.");
   });
@@ -257,7 +257,7 @@ describe("기안문 칸별 채우기(#868)", () => {
       "다듬어 줘, 금액은 5,000원"
     );
     const prompt = fakeProvider.userText(0);
-    expect(prompt).toContain("writeSlots=\n1. (작성)\n2. (본문 작성)\n3. (금액 작성)\n(지금 응답은 칸별로 읽지 못했습니다.");
+    expect(prompt).toContain("writeSlots=\n1. (작성) — 제목\n2. (본문 작성)\n3. (금액 작성)\n(지금 응답은 칸별로 읽지 못했습니다.");
     expect(prompt).not.toContain("(추론)");
     const doc = out.draft.byField["f-doc"];
     expect(doc).toContain("| 제목 | 새 제목 |");
@@ -282,11 +282,11 @@ describe("기안문 칸별 채우기(#868)", () => {
       approvalContext({ writeMode: "refine", targetFieldIds: ["f-doc"], currentResponses: { "f-doc": EDITED_OLD_DOC } }),
       "이전 기안문을 참고해서 교실 책상 정리함 구입 기안을 써 줘. 정리함 5개, 금액은 50,000원"
     );
-    expect(fakeProvider.userText(0)).toContain("1. (작성) — 지금 값: 과학 동아리 실험 물품 구입");
+    expect(fakeProvider.userText(0)).toContain("1. (작성) — 제목 — 지금 값: 과학 동아리 실험 물품 구입");
     const doc = out.draft.byField["f-doc"];
     expect(doc).toContain("| 경유 | 교감 |");
     expect(doc).toContain("| 제목 | 교실 책상 정리함 구입 |");
-    expect(doc).toContain("| 교실 책상 정리함 5개를 구입하고자 합니다. |");
+    expect(doc).toContain("| 교실 책상 정리함 5개를 구입하고자 합니다.  끝. |");
     expect(doc).toContain("금액: 50,000원");
     expect(doc).not.toMatch(/과학 동아리|비커|30,000/);
   });
@@ -315,7 +315,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     expect(fakeProvider.userText(1)).toContain("빈 작성 칸이 남은 필드: f-doc (본문 작성), (금액 작성)");
     const doc = out.draft.byField["f-doc"];
     expect(doc).toContain("| 제목 | 교재 구입 결재 |");
-    expect(doc).toContain("| 수업용 교재를 구입하고자 합니다. |");
+    expect(doc).toContain("| 수업용 교재를 구입하고자 합니다.  끝. |");
     expect(doc).toContain("금액: 24,300원");
     expect(doc).not.toMatch(EMPTY_SLOTS);
     expect(out.text).toBe("2개 필드 응답 초안을 만들었습니다. 문서 칸 「기안문」 작성 자리 3곳을 모두 채웠습니다.");
