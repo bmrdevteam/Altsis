@@ -18,6 +18,7 @@ router.post("/bulk", isLoggedIn, altSheetRows.createBulk);
 router.post("/send-reminder", isLoggedIn, altSheetRows.sendReminder);
 router.post("/import-csv", isLoggedIn, altSheetRows.importCsv);
 router.post("/bulk-approve", isLoggedIn, altSheetRows.bulkApprove);
+router.put("/cells", isLoggedIn, altSheetRows.updateCells);
 
 // 일반 CRUD
 router.post("/", isLoggedIn, altSheetRows.create);

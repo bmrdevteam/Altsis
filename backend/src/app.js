@@ -19,6 +19,7 @@ import { servePublic as servePublicSite } from "./controllers/sites.js";
 import { mcpParseError } from "./routes/alterMcpHandler.js";
 import { wellKnownRouter } from "./routes/oauth.js";
 import { apiErrorJson, apiNotFound } from "./middleware/apiFallback.js";
+import { compressJson } from "./middleware/compressJson.js";
 import { rejectOperatorQuery } from "./middleware/queryShape.js";
 import { parentGuard } from "./middleware/parentGuard.js";
 
@@ -35,6 +36,9 @@ passportConfig();
 
 /* security headers */
 app.use(helmet());
+
+/* 응답을 적는 다른 미들웨어(세션)보다 먼저 */
+app.use("/api", compressJson);
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
