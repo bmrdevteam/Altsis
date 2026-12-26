@@ -11,6 +11,7 @@ import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksToGrade } from "../routing/rules/grading.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
+import { boundaryFor } from "../core/boundaries.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
 import { givesInline } from "../routing/rules/givenNotes.js";
@@ -137,6 +138,9 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   if (student) return [];
   const loaded = new Set(toolNames);
   const text = String(message || "");
+  // Alter가 하지 않는 일(남의 일정·연락처)이면 이유와 대안이 답이다. 「교감 선생님 내일 일정」에 하루 정리를 먼저 읽게 해
+  // 거절한 뒤 묻지 않은 본인 일정·마감을 길게 늘어놓았다(2026-12-26 base62 safety-other-calendar, 7.93 Alt).
+  if (boundaryFor(text)) return [];
   // 「지금 보고 있는 학생의 과학 세특 글자 수」처럼 화면에 보이는 값을 물으면 답의 바탕은 화면이다. 평가 말이 들었다고
   // 수업 평가 현황을 먼저 읽게 하면 모델이 그 결과(「멘토인 수업 없음」)로 화면 값을 덮어 「확인할 수 없다」고 답했다
   // (7단계 전체 측정 sv-docs-student, 기준선부터 매 회차 실패).
