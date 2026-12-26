@@ -14,6 +14,7 @@ import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
 import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
+import { unwrittenEditClaims, unwrittenEditFact } from "../core/unwrittenEdit.js";
 import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
 
 /** 답이 상태와 어긋날 수 있는 상태. 읽기만 한 턴의 「했다」는 실행 고리의 unbackedWrite가 쓰기 도구를 부르게 한다. */
@@ -49,12 +50,12 @@ const plausible = (before, after) => {
 };
 
 /** 검토 모델에 보낼 대조 요청. */
-export const outcomeCheckTurn = (outcome, answer) => ({
+export const outcomeCheckTurn = (outcome, answer, extra = "") => ({
   systemInstruction: SYSTEM,
   messages: [
     {
       role: "user",
-      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.document ? `\n이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「${outcome.document}」. 이 문서를 쓰거나 고쳤다는 말은 사실이다.` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}`, "", "[답]", answer].join("\n"),
+      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.document ? `\n이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「${outcome.document}」. 이 문서를 쓰거나 고쳤다는 말은 사실이다.` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}${extra ? `\n${extra}` : ""}`, "", "[답]", answer].join("\n"),
     },
   ],
 });
@@ -62,12 +63,14 @@ export const outcomeCheckTurn = (outcome, answer) => ({
 /**
  * @returns {Promise<{ text: string, changed: boolean }>}
  */
-export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn = false, given = false }) => {
+export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn = false, given = false, request = "", priorDoc = null }) => {
   const answer = String(text || "");
-  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, { firstTurn, given })) || typeof generate !== "function") return { text: answer, changed: false };
+  // 되돌린 뒤에도 문서 없이 고쳤다고 하면 그 문장을 사실대로 바꾼다(#2979).
+  const unwritten = ["read", "unsaved"].includes(outcome?.state) && unwrittenEditClaims({ text: answer, message: request, prior: priorDoc }).length > 0;
+  if (!answer.trim() || !(unwritten || CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, { firstTurn, given })) || typeof generate !== "function") return { text: answer, changed: false };
   let out = null;
   try {
-    out = await generate(outcomeCheckTurn(outcome, answer));
+    out = await generate(outcomeCheckTurn(outcome, answer, unwritten ? unwrittenEditFact(priorDoc) : ""));
   } catch {
     return { text: answer, changed: false };
   }
@@ -91,7 +94,7 @@ export const OUTCOME_STEP = {
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
-    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
+    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };

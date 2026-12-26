@@ -14,6 +14,7 @@ import { shownAs } from "../core/sayLine.js";
 import { EMPTY_ANSWER_NOTE } from "../core/emptyAnswer.js";
 import { keepBody } from "../core/keptAnswer.js";
 import { cutOffCall, doneWriteClaims, unbackedCard, unbackedLookup, unbackedWrite } from "../core/unbackedLookup.js";
+import { unwrittenEdit } from "../core/unwrittenEdit.js";
 import { factsLeftOutNote } from "../core/answerFacts.js";
 import { offerCardNote } from "../core/offerCard.js";
 import { keyClash, keyClashNote } from "../core/answerKeySpread.js";
@@ -122,6 +123,8 @@ export const FINAL_CHECKS = [
         ...turn.unread(),
         ...unbackedLookup({ text, called: turn.called, read: turn.read, byName: turn.byName, cannotSee: saysCannotSee(text), message: turn.userMessage, given: turn.given }),
         ...written,
+        // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).
+        ...(written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName })),
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
         ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
       ];
