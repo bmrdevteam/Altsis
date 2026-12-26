@@ -225,6 +225,7 @@
       "all": "Everyone"
     },
     "downloadXlsx": "Download Excel",
+    "downloadPptx": "Download PowerPoint",
     "downloadHtml": "Download HTML"
   },
   "manage": {
@@ -446,6 +447,7 @@
     "submit": "Post",
     "readers": "Readers",
     "downloadXlsx": "Download Excel",
+    "downloadPptx": "Download PowerPoint",
     "downloadHtml": "Download HTML"
   },
   "survey": {

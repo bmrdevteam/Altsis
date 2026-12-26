@@ -5,8 +5,8 @@ import { SOURCES } from "components/editorModes/sources";
 import type { TPost } from "types/post";
 import { saveBlob } from "utils/saveBlob";
 
-type TLabel = "downloadMd" | "downloadXlsx" | "downloadHtml";
-const LABELS: Record<TSourceMode, TLabel> = { sheet: "downloadXlsx", site: "downloadHtml" };
+type TLabel = "downloadMd" | "downloadXlsx" | "downloadPptx" | "downloadHtml";
+const LABELS: Record<TSourceMode, TLabel> = { sheet: "downloadXlsx", slides: "downloadPptx", site: "downloadHtml" };
 
 /** 내려받기 단추의 이름 열쇠. 글이 원본이면 downloadMd */
 export const downloadLabel = (mode?: string): TLabel => (isSourceMode(mode) ? LABELS[mode] : "downloadMd");

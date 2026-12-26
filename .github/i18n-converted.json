@@ -558,6 +558,7 @@
     "frontend/src/components/markdown/canvas/canvasReporterScript.ts",
     "frontend/src/pages/boards/postMode/",
     "frontend/src/components/editorModes/",
+    "frontend/src/components/deck/",
     "frontend/src/components/sitePage/",
     "frontend/src/pages/boards/altBoard/editorField/"
   ],

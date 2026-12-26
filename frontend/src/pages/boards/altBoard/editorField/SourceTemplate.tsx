@@ -78,11 +78,11 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         content = await source.fromBytes(await file.arrayBuffer());
       } catch (error) {
         console.error(error);
-        alert(t("sheet.formatFailed"));
+        alert(t(source.unreadable));
         return;
       }
-      // 엑셀은 받은 그대로 두고(옮기면 빠지는 서식이 있다), HTML은 스크립트를 뺀 파일로 만든다
-      await keep(mode === "sheet" ? file : await source.toFile(content, file.name.replace(/\.[^.]+$/, "")));
+      // 엑셀·파워포인트는 받은 그대로 두고, HTML은 스크립트를 뺀 파일로 만든다
+      await keep(source.keepsFile ? file : await source.toFile(content, file.name.replace(/\.[^.]+$/, "")));
     });
   };
 
@@ -98,7 +98,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         <Button type="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
           {t(`${mode}.import`)}
         </Button>
-        {(wide || mode !== "sheet") && (
+        {(wide || !source.wideOnly) && (
           <Button type="ghost" onClick={open} disabled={busy}>
             {t("sheet.edit")}
           </Button>
