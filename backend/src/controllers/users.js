@@ -44,6 +44,7 @@ import {
   setUsersActive,
 } from "../services/userActivation.js";
 import { fail } from "../messages/sentences.js";
+import { trashSpace } from "../services/drive/trash.js";
 
 /**
  * @memberof APIs.UserAPI
@@ -1218,6 +1219,8 @@ export const remove = async (req, res) => {
     await AlterAccessToken(req.user.academyId).deleteMany({ user: user._id });
     // 구글 캘린더 연결 토큰도 지운다(구글 쪽 권한은 사용자가 구글 계정 설정에서 거둘 수 있다).
     await AlterConnection(req.user.academyId).deleteMany({ user: user._id });
+    // 내 자료는 휴지통에 넣어 30일 뒤 지운다. 보드에 올린 자료는 남는다.
+    await trashSpace(req.user.academyId, { type: "user", id: user._id });
     await user.remove();
     return res.status(200).send({});
   } catch (err) {

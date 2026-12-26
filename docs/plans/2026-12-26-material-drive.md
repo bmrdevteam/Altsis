@@ -1,11 +1,11 @@
 # 자료 드라이브: 폴더·업로드·만들기·편집
 
-상태: **설계 제안. 제품 코드는 아직 없다.** 9절의 결정을 받은 뒤 1단계를 시작한다.
+상태: **1단계 구현함**(2026-12-26, 9절의 추천대로). 2·3단계는 아직 없다. 구현하며 달라진 것은 10절에 모았고, 앞 절들도 그에 맞게 고쳤다.
 화면 시안 50장은 [캔버스](https://claude.ai/artifact/6h7LjoquZfN2Yvm1D1G89g)(만든 사람만 열린다)에 있고, 눌러 보는 첫 장을 뺀 49장은 `img/material-drive/`에 그림으로 있다.
 
 ## 1. 지금과 달라지는 것
 
-지금의 「자료」(#2386)는 글 첨부와 채팅 파일을 **모아 보여 주는 목록**이다. 자료만의 저장소가 없어 업로드·폴더·편집가 없다. 이 설계는 그 옆에 진짜 파일 보관함을 더한다. 지금의 목록은 「받은 파일」이라는 이름으로 그대로 남는다.
+지금의 「자료」(#2386)는 글 첨부와 채팅 파일을 **모아 보여 주는 목록**이다. 자료만의 저장소가 없어 업로드·폴더·편집이 없다. 이 설계는 그 옆에 진짜 파일 보관함을 더한다. 지금의 목록은 「받은 파일」이라는 이름으로 그대로 남는다.
 
 할 수 있게 되는 것:
 
@@ -39,13 +39,13 @@
 | 나 (`LayoutB`) | 위쪽 단추로 고르기 | 단순하지만 보드 자료로 가려면 한 단계 더 거친다. 휴대폰에서는 이 모양을 쓴다 |
 | 다 (`LayoutC`) | 사이드바에 따로 | 자리는 넓지만 사이드바 항목이 늘고 보드와 떨어진다 |
 
-주소에 자리와 폴더를 담아(`#자료`의 뒤에 폴더 id) 뒤로 가기·새로 고침·링크 복사가 맞게 돈다. 링크는 권한을 주지 않는다.
+주소에 자리와 폴더를 담아(`/boards?drive=<me·보드 id>&folder=<폴더>&item=<정보를 연 자료>#materials`) 뒤로 가기·새로 고침·링크 복사가 맞게 돈다. 링크는 권한을 주지 않는다.
 
 ### 화면의 규칙
 
 - 폴더가 먼저, 그다음 파일. 처음 정렬은 최근 수정 순(폴더끼리, 파일끼리), 바꾼 정렬은 그 기기에 남는다.
 - 끌어다 옮기는 일은 모두 메뉴의 「이동」으로도 할 수 있다. 목록은 키보드로 고르고 연다.
-- 휴대폰: 여러 개 선택는 길게 누르기, 추가는 오른쪽 아래 단추(`MobileAdd`).
+- 휴대폰: 여러 개 선택은 길게 누르기, 추가는 오른쪽 아래 단추(`MobileAdd`).
 - 말은 `i18n/TERMS.md`를 따른다: 업로드·다운로드·편집·복원·검색·선택·휴지통.
 - 줄 메뉴에는 그 사람이 할 수 있는 일만 보인다. 3단계 전에는 「글로 공개」를 보이지 않는다.
 - 색은 `variables.scss`의 변수만, 글은 `i18n.t`(ko·en)만 쓴다.
@@ -57,7 +57,7 @@
 | :--- | :--- | :--- |
 | 보기·다운로드 | 주인만 | 보드를 읽는 사람 (`boardAccess.canRead`) |
 | 업로드·만들기·폴더 | 주인만 | 보드에 쓰는 사람 (`canWrite`) |
-| 편집·새 버전 | 주인만 | 만든 사람, 보드 관리자. 「함께 편집」를 켠 파일은 쓰는 사람 모두 |
+| 편집·새 버전 | 주인만 | 만든 사람, 보드 관리자. 「함께 편집」을 켠 파일은 쓰는 사람 모두 |
 | 이름·이동·휴지통 | 주인만 | 만든 사람, 보드 관리자 (`canManageBoard`) |
 | 복원 | 주인만 | 버린 사람, 보드 관리자 |
 | 영구 삭제 | 주인만 | 보드 관리자 |
@@ -78,37 +78,36 @@
 
 ```js
 DriveItem {
-  schoolId, spaceType: "user" | "board", spaceId,   // 자리
-  parentId: ObjectId | null, ancestors: [ObjectId], // 위 폴더, 맨 위부터의 길
-  kind: "folder" | "file" | "doc",                  // doc = 마크다운 문서
-  mode: "document" | "sheet" | "slides" | "site" | null,
+  spaceType: "user" | "board", spaceId,             // 자리
+  parentId: ObjectId | null,                        // 위 폴더. 길은 위로 거슬러 읽는다(깊이 10까지)
+  kind: "folder" | "file", rank,                    // rank = 폴더 먼저 정렬
   name, nameKey,                                    // nameKey = NFC + 소문자 + 앞뒤 빈칸 없앰
-  ext, mimeType, size, versionId, versionCount,
-  text,                                             // 뽑은 글(검색·Alter), 길이 한도 있음
-  revision, editScope: "owner" | "writers",
-  createdBy, lastEditor, createdAt, updatedAt,
-  live: true, trashedAt, trashedBy, trashRootId, purgeAt,
-  source: { type: "post" | "chat" | "drive", id } | null
+  ext, size, key, versionId,
+  live: true, trashedAt, trashedBy, purgeAt, purging,
+  createdBy, createdByName, modifiedAt, modifiedByName
 }
 DriveVersion {
-  itemId, number, key | content, size, by, at,
-  original: Boolean, restoredFrom, lostParts: [String]
+  itemId, number, spaceType, spaceId, key, size, by,
+  original: Boolean,
+  pending: Boolean                                  // S3에 쓰기 전에 만들어 용량을 잡아 둔다
 }
 ```
+
+2단계에서 더할 것: `kind: "doc"`·`mode`(마크다운 문서), `text`(뽑은 글), `revision`, `editScope`, 버전의 `content`·`restoredFrom`·`lostParts`.
 
 색인:
 
 - `{ spaceType, spaceId, parentId, nameKey }` 유일, `live: true`에만. 같은 폴더의 같은 이름을 DB가 막는다.
-- `{ spaceType, spaceId, live, updatedAt }`, `{ ancestors }`, `{ purgeAt }`, `DriveVersion { itemId, number }` 유일, `DriveVersion { key }` 유일.
+- `{ spaceType, spaceId, live, modifiedAt }`, `{ parentId, live }`, `{ purgeAt }`, `DriveVersion { itemId, number }` 유일, `DriveVersion { key }` 유일.
 
-한도: 깊이 10, 이름 120자, 한 쪽 100개, 한 번에 옮기거나 버리는 묶음 2,000개.
+한도: 깊이 10, 이름 120자, 한 쪽 100개, 한 번에 고르는 것 100개, 옮기는 폴더 안 2,000개, 사본을 만드는 폴더 안 500개.
 
 ### 저장 파일
 
 - S3 키 `{academyId}/drive/{무작위}.{확장자}`, 비공개. 사용자가 준 이름은 키에 넣지 않는다.
 - **키 하나는 버전 하나의 것이다.** 사본은 S3에서 새 키로 복사한다. 그래서 한쪽을 지워도 다른 쪽이 깨지지 않는다.
 - `services/academyStorage.js`의 `FILE_STORAGE_CATEGORIES`에 `drive`를 더한다. 빠뜨리면 사용량을 다시 셀 때 자료가 빠진다.
-- 하루 한 번, 어느 버전도 가리키지 않는 24시간 지난 키를 지운다. 저장 도중 끊긴 파일이 남지 않게 한다.
+- 하루 한 번, 24시간이 지나도 `pending`인 버전의 파일을 지운다. 저장 도중 끊긴 파일이 남지 않게 한다. 버킷 목록을 훑어 지우지 않는다(같은 버킷을 쓰는 다른 서버의 파일까지 지울 수 있다).
 
 ## 5. 움직임
 
@@ -116,7 +115,7 @@ DriveVersion {
 
 ### 업로드
 
-확장자·크기·권한·용량 확인 → 용량 예약 → S3 → `DriveVersion` → `DriveItem`. 뒤에서 실패하면 예약을 풀고, 남은 파일은 하루 청소가 지운다.
+확장자·크기·권한 확인 → `DriveVersion`(pending, 용량 예약) → 용량 확인 → S3 → `DriveItem` → pending 풀기. 뒤에서 실패하면 예약을 지우고, 남은 파일은 하루 청소가 지운다. 파일은 본문 그대로 받아 S3로 흘려보낸다(서버 메모리에 통째로 두지 않는다).
 
 - 파일 하나 50MB, 한 번에 100개, 동시에 3개. **50MB가 앞단 프록시를 지나는지는 시험 서버에서 확인해야 한다.** 막히면 프록시 설정을 바꾸거나 한도를 낮춘다.
 - 하나가 실패해도 나머지는 계속한다. 실패한 줄에 까닭과 「다시」를 둔다.
@@ -137,24 +136,24 @@ DriveVersion {
 ### 버전
 
 - 처음 업로드한 원본과 최근 30개를 남긴다. 같은 사람이 10분 안에 다시 저장하면 마지막 버전을 바꾼다. 원본과 되돌린 버전은 바꾸지 않는다.
-- 복원는 옛 내용으로 **새 버전**을 만든다. 기록이 사라지지 않는다.
+- 복원은 옛 내용으로 **새 버전**을 만든다. 기록이 사라지지 않는다.
 - 버전도 용량에 들어간다. 큰 파일을 자주 고치면 빨리 차므로 정보 패널에 버전까지 합친 크기를 보인다.
 
 ### 이동
 
-- 같은 자리 안: 자신이나 자기 아래로는 옮길 수 없다. 옮긴 폴더의 `parentId`를 먼저 바꾸고 아래의 `ancestors`를 고친다. 중간에 끊겨도 `parentId`가 기준이므로 다시 계산해 맞춘다. 같은 자리의 폴더 이동은 Redis 잠금으로 한 번에 하나만 한다(두 폴더가 서로의 안으로 들어가는 일을 막는다).
+- 같은 자리 안: 자신이나 자기 아래로는 옮길 수 없다. 옮긴 폴더의 `parentId` 하나만 바꾸므로 중간에 끊길 일이 없다. 같은 자리의 폴더 이동은 Redis 잠금으로 한 번에 하나만 한다(두 폴더가 서로의 안으로 들어가는 일을 막는다).
 - **다른 자리로(내 자료 ↔ 보드): 사본을 만들고 원본을 휴지통에 넣는다.** 지난 버전은 따라가지 않는다. 내 자료의 옛 초안이 보드에 드러나지 않고, 권한이 반쯤 바뀐 상태도 생기지 않는다. 사본이 모두 된 뒤에만 원본을 버린다.
 
 ### 휴지통과 영구 삭제
 
-- 폴더는 통째로 들어가고(`trashRootId`) 통째로 돌아온다. 있던 폴더가 없으면 맨 위로, 이름이 겹치면 「(2)」를 붙인다.
+- 폴더는 통째로 들어가고 통째로 돌아온다. 버린 폴더 하나만 `live: false`가 되고, 안에 든 것은 위의 폴더가 버려졌는지로 안다. 있던 폴더가 없으면 맨 위로, 이름이 겹치면 「(2)」를 붙인다.
 - 30일 뒤 하루 한 번 도는 일이 지운다(node-cron + Redis 잠금). 버전 파일 → 버전 → 항목 순서이고 다시 돌려도 같다. 그때까지 용량에 들어간다.
 - 보드가 지워지면 그 보드의 자료도 휴지통에 넣고 30일 뒤 지운다.
 - 계정이 지워지면(`controllers/users.js remove`) 그 사람의 내 자료를 30일 뒤 지운다. 보드에 올린 자료는 남는다.
 
 ### 용량
 
-- 내 자료: 사람마다 한도(처음 값 교사 5GB, 학생 1GB, 학교 관리자가 바꾼다). 보드 자료: 학교 한도 안에서 쓴다.
+- 내 자료: 사람마다 한도(처음 값 교사 5GB, 학생 1GB, 학교 관리자가 바꾼다). 보드 자료: 학원 요금제의 용량 안에서 쓴다.
 - 요금제의 학원 한도가 늘 위에 있다.
 - 한도를 넘으면 업로드와 저장을 막고, 보기·다운로드·지우기는 막지 않는다. 저장이 막혔을 때 다운로드로 내용을 건지게 한다.
 
@@ -165,10 +164,10 @@ DriveVersion {
 ![사라질 내용 알림](img/material-drive/Loss.png)
 
 - 편집 전에 파일(zip) 안을 훑어 편집기가 모르는 부분을 찾고, 무엇이 몇 개인지 알린다. 보기와 다운로드에는 알리지 않는다.
-- 기본 선택은 「사본을 만들어 편집」다. 바로 고쳐도 원본은 버전 기록에 계속 남는다.
+- 기본 선택은 「사본을 만들어 편집」이다. 바로 고쳐도 원본은 버전 기록에 계속 남는다.
 - 사라진 것을 그 버전의 `lostParts`에 적는다.
 - 찾지 못한 모르는 부분이 있으면 「확인하지 못한 내용이 있습니다」라고 알린다. 괜찮다고 말하지 않는다.
-- 발표 편집기도 같은 문제가 있을 수 있다. 실제 학교 파일로 「열기 → 저장 → 비교」를 해 보고 목록을 정한다. 이 확인 전에는 올린 `.pptx`의 편집를 켜지 않는다.
+- 발표 편집기도 같은 문제가 있을 수 있다. 실제 학교 파일로 「열기 → 저장 → 비교」를 해 보고 목록을 정한다. 이 확인 전에는 올린 `.pptx`의 편집을 켜지 않는다.
 
 | 파일 | 보기 | 편집 |
 | :--- | :--- | :--- |
@@ -186,24 +185,28 @@ DriveVersion {
 | 메서드 | 경로 (`/api/drive`) | 하는 일 |
 | :--- | :--- | :--- |
 | GET | `/spaces` | 내 자료와 읽을 수 있는 보드, 쓸 수 있는지, 사용량 |
+| GET | `/spaces/:space` | 자리 하나: 사용량, 한도, 보드를 보는 사람 수 |
 | GET | `/items?space=&parent=&sort=&cursor=` | 폴더 안 |
 | GET | `/items/:id` | 하나와 길 |
-| POST | `/folders`, `/docs`, `/files` | 만들기, 업로드(파일 하나씩) |
-| PATCH | `/items/:id` | 이름, 함께 편집 |
+| POST | `/folders`, `/files`, `/docs`(2단계) | 만들기, 업로드(파일 하나씩) |
+| POST | `/files/check` | 올리려는 이름과 같은 것 |
+| PATCH | `/items/:id` | 이름, 함께 편집(2단계) |
 | POST | `/items/move`, `/items/copy`, `/items/trash`, `/items/restore` | 여러 개를 한 번에. 하나마다의 결과를 준다 |
 | DELETE | `/items/:id` | 휴지통에 있는 것을 영구 삭제 |
-| GET, PUT | `/items/:id/content` | 내용. PUT은 `baseRevision`이 없으면 400 |
+| GET, PUT | `/items/:id/content` | (2단계) 내용. PUT은 `baseRevision`이 없으면 400 |
 | POST | `/items/:id/versions` | 파일을 새 버전으로 업로드 |
-| GET | `/items/:id/versions` | 버전 기록 |
-| POST | `/items/:id/versions/:n/restore` | 복원 |
+| GET | `/items/:id/versions` | (2단계) 버전 기록 |
+| POST | `/items/:id/versions/:n/restore` | (2단계) 복원 |
 | GET | `/items/:id/signed?version=` | 잠깐 쓰는 다운로드 주소. 권한을 다시 본다 |
-| POST, GET | `/items/:id/images`, `/items/:id/images/:imageId` | 문서 안의 그림 |
-| GET | `/search?q=&scope=` | 이름과 뽑은 글. 볼 수 있는 자리만 묻는다 |
+| POST, GET | `/items/:id/images`, `/items/:id/images/:imageId` | (2단계) 문서 안의 그림 |
+| GET | `/search?q=&space=` | 이름(2단계에 뽑은 글). 볼 수 있는 자리만 묻는다 |
+| GET | `/trash` | 휴지통 |
+| GET, PUT | `/usage`, `/limits` | 학교 관리자: 사람마다의 사용량, 한도 |
 | POST | `/import` | 받은 파일을 내 자료로(사본) |
 
 코드 자리:
 
-- 서버: `routes/drive.js`, `controllers/drive/`(항목·내용·버전), `services/drive/`(`access`·`tree`·`names`·`write`·`versions`·`trash`·`quota`). 권한은 `access` 한 곳에서만 판정한다.
+- 서버: `routes/drive.js`, `controllers/drive.js`, `services/drive/`(`access`·`tree`·`names`·`read`·`write`·`transfer`·`trash`·`quota`·`cleanup`). 권한은 `access` 한 곳에서만 판정한다.
 - 화면: `components/drive/`, `pages/boards/BoardsMaterials.tsx`에서 갈라 쓴다. 편집기는 `components/editorModes`의 `SOURCES`·`SourceEditor`를 그대로 쓴다. 이미 파일을 받아 파일로 돌려주므로 새 편집기를 만들지 않는다.
 
 ## 8. 단계
@@ -245,6 +248,21 @@ DriveVersion {
 | 보드 파일을 고치는 사람 | 만든 사람과 보드 관리자, 파일마다 「함께 편집」 | 처음부터 모두 고치게 하면 편하지만 실수로 바뀌기 쉽다 |
 | 학생의 내 자료 | 준다, 1GB | 빼면 용량은 줄지만 학생은 보드에 업로드만 한다 |
 | 관리자가 개인 자료 보기 | 보지 못한다 | 볼 수 있게 하면 사용자에게 미리 알려야 한다 |
+
+## 10. 1단계를 만들며 달라진 것
+
+| 설계 | 만든 것 | 까닭 |
+| :--- | :--- | :--- |
+| `ancestors`·`trashRootId`를 함께 저장 | `parentId`만 저장 | 폴더를 옮기거나 버릴 때 한 줄만 바뀌어, 중간에 끊겨 어긋날 일이 없다. 깊이가 10이라 거슬러 읽어도 싸다 |
+| 사본도 2,000개까지 | 사본은 500개까지 | S3 복사를 하나씩 하므로 요청 하나로 끝낼 수 있는 만큼만 받는다 |
+| 사본은 바로 보인다 | 다 만든 뒤에 보인다 | 만드는 도중 실패해도 반쪽 폴더가 남지 않는다 |
+| 만든 사람은 늘 고칠 수 있다 | 지금도 그 보드에 쓸 수 있을 때만 | 보드에서 읽는 사람으로 바뀌면 고치지 못해야 한다 |
+| 「사본 만들기」는 그 자리에 | 옮기기와 같은 폴더 고르기 창 | 다른 폴더·보드에 사본을 두는 일이 더 잦다 |
+| 학생에게 줄마다 「저장」 단추(`BoardStudent`) | 줄 메뉴의 「내 자료에 저장」 | 목록이 모두에게 같은 모양이고, 휴대폰 폭에서도 맞는다. 받은 파일에는 단추로 있다 |
+| 관리 화면에 보드별 사용량(`Admin`) | 한도와 사람마다의 사용량 | 보드 자료에는 보드별 한도가 없어, 보여 주어도 할 수 있는 일이 없다 |
+| 휴지통 메뉴에 개수 | 개수 없음 | 자리마다 권한을 다시 세야 해서, 화면을 열 때마다 느려진다 |
+
+「함께 편집」과 줄의 작은 그림은 2단계에 있다. 1단계의 보드 파일은 만든 사람과 보드 관리자만 고친다.
 
 ## 시안 목록
 

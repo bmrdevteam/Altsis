@@ -334,6 +334,7 @@ export const find = async (req, res) => {
             aiEnabled: (academy.aiEnabled ?? false) && plans.ctrl.enabled,
             sitePublishEnabled: (academy.sitePublishEnabled ?? false) && plans.shift.enabled,
             legacyDocumentViewer: academy.legacyDocumentViewer === true,
+            driveEnabled: academy.driveEnabled === true && plans.shift.enabled,
             i18nEnabled: academy.i18nEnabled === true,
             defaultLocale: academy.defaultLocale ?? "ko",
             // 시간대를 저장한 학원만 싣는다. 없으면 화면은 지금처럼 브라우저 시각이다.

@@ -5,6 +5,7 @@ import { processDueAlterSchedules } from "./services/alterScheduleRunner.js";
 import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.js";
 import { migrateSeasonAiToSchool } from "./migrations/migrateSeasonAiToSchool.js";
 import { migrateTemplatePublishRequests } from "./migrations/templatePublishRequests.js";
+import { startDriveCleanup } from "./services/drive/cleanup.js";
 import { logger } from "./log/logger.js";
 import { installProcessGuards } from "./utils/processGuards.js";
 
@@ -20,6 +21,7 @@ const startServer = async () => {
   initializeWebSocket(server, sessionMiddleware, sessionStore);
   setAlterScheduleTick(() => processDueAlterSchedules());
   await initializeScheduler();
+  startDriveCleanup();
   // 기존 문서 공개 상태 복구 (1회)
   migrateExistingPostsToPublic().catch((err) =>
     logger.error(`Post visibility migration error: ${err.message}`)
