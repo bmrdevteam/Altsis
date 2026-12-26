@@ -48,6 +48,10 @@ export const MAX_WEB_RESULTS = 8;
 export const WEB_QUERY_MAX = 200;
 export const WEB_SNIPPET_MAX = 500;
 export const WEB_TITLE_MAX = 120;
+/** 검색 결과를 읽고 요약한 글. 240자로 잘려 자료 조사가 얕았다(2026-12-26 web 측정). */
+export const WEB_ANSWER_MAX = 2400;
+/** 한 번 부를 때 검색 제공자가 검색어를 바꿔 찾을 수 있는 횟수. */
+export const WEB_SEARCHES_PER_CALL = 3;
 export const WEB_SEARCH_DAILY_LIMIT = 50;
 /** One search should finish well under this. Empty incomplete calls must not pass. */
 export const WEB_SEARCH_TOKEN_BUDGET = 15000;

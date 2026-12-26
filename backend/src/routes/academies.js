@@ -6,6 +6,7 @@ import * as aiUsageLimits from "../controllers/academyAiUsageLimits.js";
 import * as aiImageSetting from "../controllers/aiImageSetting.js";
 import { getAiModelUsage } from "../controllers/academyAiModelUsage.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
+import { updateDriveEnabled } from "../controllers/academyDrive.js";
 import { updateAcademyLanguage } from "../controllers/language.js";
 import { getAiCost } from "../controllers/academyAiCost.js";
 import { requireAcademyParamScope } from "../utils/academyScope.js";
@@ -43,6 +44,7 @@ router.put(
   isOwner,
   updateLegacyDocumentViewer
 );
+router.put("/:academyId/drive", isOwner, updateDriveEnabled);
 router.put("/:academyId/language", isOwner, updateAcademyLanguage);
 router.put(
   "/:academyId/email-notify",

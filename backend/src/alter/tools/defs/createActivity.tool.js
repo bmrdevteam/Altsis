@@ -19,7 +19,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard, pickBoardFor } from "../lib/boardTargets.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
-import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, explainNote, kindSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
+import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, explainNote, kindSaid, pointsSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
 import { openSlots, slotQuestionNote } from "../lib/activitySlots.js";
 import { choicesNote } from "../../core/givenChoices.js";
 import { quoteWith } from "../../core/particle.js";
@@ -102,7 +102,7 @@ const createActivity = defineTool({
     // 종류는 사용자 말이 정한다(lib/activitySpec.js kindSaid): 「퀴즈」라 했으면 퀴즈 정답 계약을 지난다.
     const { kind, note } = kindSaid(named, request);
     // 필수도 사용자 말이 정한다(#1918): 필수라 말하지 않은 문항은 필수로 두지 않는다.
-    const data = requiredSaid({ ...named, ...(kind ? { kind } : {}) }, request);
+    const data = pointsSaid(requiredSaid({ ...named, ...(kind ? { kind } : {}) }, request), request); // 「각 20점」은 코드가 채운다
     const issue = specIssue(data) || choicesNote(request, data.questions, ctx.turnFacts);
     if (issue) return { error: "INVALID_INPUT", summary: [note, issue].filter(Boolean).join(" "), redo: true };
     const boards = await loadTargets(ctx);

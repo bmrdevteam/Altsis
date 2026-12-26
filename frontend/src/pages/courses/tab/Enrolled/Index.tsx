@@ -48,6 +48,7 @@ import Tab from "components/tab/Tab";
 
 import EditorParser from "editor/EditorParser";
 import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard";
+import useDriveEnabled from "components/drive/useDriveEnabled";
 import { courseBoardTabs } from "../courseBoardTabs";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { BOARD_TAB } from "utils/boardTabs";
@@ -101,6 +102,7 @@ const CourseEnrollment = (props: Props) => {
       : undefined
   );
 
+  const driveEnabled = useDriveEnabled();
   const isChatEnabled =
     !!altBoard &&
     currentSchool?.chatEnabled !== false &&
@@ -379,7 +381,7 @@ const CourseEnrollment = (props: Props) => {
               </>
             ),
             ...(boardFeatureEnabled && altBoard
-              ? courseBoardTabs(altBoard, isChatEnabled)
+              ? courseBoardTabs(altBoard, isChatEnabled, driveEnabled)
               : []),
             courseTab(COURSE_TAB.users,
               <div style={{ marginTop: "16px" }}>

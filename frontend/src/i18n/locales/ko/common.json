@@ -327,7 +327,9 @@
         "room": "이 채팅방"
       },
       "allBoards": "모든 보드",
-      "boardAria": "보드"
+      "boardAria": "보드",
+      "save": "내 자료에 저장",
+      "saved": "저장됨"
     },
     "merge": {
       "keyword": "키워드 검색",
@@ -667,7 +669,22 @@
     "ARCHIVE_BULK_LOCK_UNAVAILABLE": "일괄 등록 잠금을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "ARCHIVE_SAVE_BUSY": "다른 저장과 겹쳐 저장하지 못했습니다. 다시 저장해 주세요.",
     "ARCHIVE_TEXT_TOO_LONG": "글이 정해진 길이를 넘어 저장하지 못했습니다. 글을 줄여 다시 저장해 주세요.",
-    "FORM_ARCHIVE_PURGING": "완전 삭제를 시작한 양식이라 복원할 수 없습니다."
+    "FORM_ARCHIVE_PURGING": "완전 삭제를 시작한 양식이라 복원할 수 없습니다.",
+    "DRIVE_NOT_FOUND": "자료를 찾을 수 없습니다. 지워졌거나 볼 권한이 없습니다.",
+    "DRIVE_NAME_INVALID": "쓸 수 없는 이름입니다.",
+    "DRIVE_NAME_TAKEN": "같은 이름이 이미 있습니다.",
+    "DRIVE_BUSY": "다른 작업이 끝나지 않았습니다. 잠시 뒤 다시 시도해 주세요.",
+    "DRIVE_TOO_MANY": "한 번에 다룰 수 있는 수를 넘었습니다. 나누어 해 주세요.",
+    "DRIVE_TOO_DEEP": "폴더는 10단계까지 만들 수 있습니다.",
+    "DRIVE_INTO_ITSELF": "폴더를 자기 안으로 옮길 수 없습니다.",
+    "DRIVE_FILE_BLOCKED": "실행 파일은 업로드할 수 없습니다.",
+    "DRIVE_FILE_TOO_BIG": "50MB가 넘어 업로드할 수 없습니다.",
+    "DRIVE_UPLOAD_LOST": "연결이 끊겨 업로드하지 못했습니다.",
+    "DRIVE_USER_LIMIT": "내 자료 용량을 넘었습니다. 자료를 정리한 뒤 다시 시도해 주세요.",
+    "DRIVE_CHANGED": "그사이 바뀌었습니다. 새로 고친 뒤 다시 시도해 주세요.",
+    "DRIVE_KIND_MISMATCH": "같은 형식의 파일만 새 버전으로 업로드할 수 있습니다.",
+    "DRIVE_OTHERS_INSIDE": "다른 사람의 자료가 들어 있는 폴더입니다. 보드 관리자만 할 수 있습니다.",
+    "DRIVE_NOT_VIEWABLE": "바로 볼 수 없는 파일입니다. 다운로드해 주세요."
   },
   "lock": {
     "heldBy": "{{name}}님이 이 양식을 일괄 등록 중입니다. 끝난 뒤에 저장할 수 있습니다.",

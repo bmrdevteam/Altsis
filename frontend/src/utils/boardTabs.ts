@@ -17,8 +17,8 @@ export const BOARD_TAB = {
 export type TBoardTab = (typeof BOARD_TAB)[keyof typeof BOARD_TAB];
 
 /**
- * 보드 화면에 실제로 있는 탭. `materials`는 이제 탭이 아니다(자료는 보드 메인의 탭으로 옮겼다).
- * 키와 옛 이름은 이미 나간 `#materials`·`#자료` 주소를 알아보고 보드 메인으로 넘기려고 남겨 둔다.
+ * 늘 있는 보드 탭. `materials`는 학원이 자료 드라이브를 켰을 때만 탭이다(components/drive/BoardDrive).
+ * 꺼져 있으면 `#materials`·`#자료` 주소를 보드 메인의 자료 탭으로 넘긴다(boardMaterialsLink).
  */
 export type TAltBoardSurface = Exclude<TBoardTab, "materials">;
 
