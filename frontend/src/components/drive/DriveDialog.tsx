@@ -12,11 +12,13 @@ type Props = {
   /** 아래 단추 줄 */
   footer: ReactNode;
   onClose: () => void;
+  /** 목록을 보이는 넓은 창 */
+  wide?: boolean;
 };
 
 const FOCUSABLE = 'input, button:not(:disabled), [tabindex="0"]';
 
-const DriveDialog = ({ title, children, footer, onClose }: Props) => {
+const DriveDialog = ({ title, children, footer, onClose, wide }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -39,7 +41,7 @@ const DriveDialog = ({ title, children, footer, onClose }: Props) => {
   };
 
   return (
-    <Popup title={title} setState={onClose} closeBtn style={{ width: "480px", maxWidth: "100%", minWidth: 0 }} contentScroll>
+    <Popup title={title} setState={onClose} closeBtn style={{ width: wide ? "640px" : "480px", maxWidth: "100%", minWidth: 0 }} contentScroll>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={style.dialog} onKeyDown={keepInside}>
         {children}
         <div className={style.dialogFooter}>{footer}</div>

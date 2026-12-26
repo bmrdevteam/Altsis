@@ -9,10 +9,12 @@ import useLeaveGuard, { leavesPage } from "hooks/useLeaveGuard";
 import { TDriveItem } from "types/drive";
 import type { TFileMode } from "../driveKinds";
 import { readPlace, TOpenAs } from "../driveView";
+import AlterButton from "./AlterButton";
 import FileEditor, { TFileHandle } from "./FileEditor";
 import { ConflictDialog, FailedDialog, LeaveDialog, TConflictAnswer } from "./fileDialogs";
 import FileFrame, { HeadButton } from "./FileFrame";
 import { acceptLoss, TEditStart } from "./useEditStart";
+import { useEditAlter } from "./useFileAlter";
 import useFileSave from "./useFileSave";
 import style from "./driveFile.module.scss";
 
@@ -41,6 +43,7 @@ const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
   const { currentUser } = useAuth();
   const editor = useRef<TFileHandle>(null);
   const file = useFileSave({ item, mode, userId: currentUser._id, start, editor, onSaved, onThumb: onChanged });
+  useEditAlter({ name: item.name, mode, editor, edits: file.edits });
   /** 저장할지 묻는 동안, 답한 다음에 갈 곳 */
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
 
@@ -108,6 +111,7 @@ const EditScreen = ({ item, mode, start, onSaved, onChanged, onGo }: Props) => {
       onBack={() => leave(() => onGo(""))}
       actions={
         <>
+          <AlterButton />
           <HeadButton icon="history" label={i18n.t("boards:drive.file.versions")} onClick={() => leave(() => onGo(item.id, "versions"))} />
           <HeadButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={download} />
           <HeadButton main icon="save" label={i18n.t("boards:drive.name.save")} disabled={file.state !== "dirty"} onClick={() => file.save()} />

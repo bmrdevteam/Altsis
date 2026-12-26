@@ -34,6 +34,7 @@ import { MarkdownEditor } from "components/markdown";
 import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
+import useSourceAlter from "hooks/useSourceAlter";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
 import { draftFor } from "components/editorModes/sources";
@@ -42,7 +43,6 @@ import PostModeTabs from "./postMode/PostModeTabs";
 import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
 import usePostMode from "./postMode/usePostMode";
-import useSourceAlter from "./postMode/useSourceAlter";
 import { postTargetCheck, readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
@@ -54,6 +54,7 @@ import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import frame from "./postMode/composeFrame.module.scss";
 import DocsMenu from "./altBoard/DocsMenu";
+import useDriveAttach from "components/drive/attach/useDriveAttach";
 
 export type PostCreateProps = TDocStart & {
   boardId?: string;
@@ -301,7 +302,7 @@ const PostCreate = ({
   };
 
   // 첨부파일 업로드
-  const handleFileSelect = async (files: FileList | null) => {
+  const handleFileSelect = async (files: ArrayLike<File> | null) => {
     if (!files || files.length === 0) return;
 
     setIsUploading(true);
@@ -346,6 +347,8 @@ const PostCreate = ({
     setIsUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+
+  const driveAttach = useDriveAttach({ boardId, onFiles: handleFileSelect });
 
   const handleRemoveAttachment = (index: number) => {
     setAttachments((prev) => prev.filter((_, i) => i !== index));
@@ -1203,6 +1206,9 @@ const PostCreate = ({
                   onSelect: () =>
                     !isUploading && fileInputRef.current?.click(),
                 },
+                ...(driveAttach.open
+                  ? [{ label: t("drive.attach.title"), icon: "folder", onSelect: driveAttach.open }]
+                  : []),
                 {
                   label: t("compose.link"),
                   icon: "link",
@@ -1223,6 +1229,7 @@ const PostCreate = ({
             <span className={splitStyle.attachHint}>
               {t("compose.dropHint")}
             </span>
+            {driveAttach.layer}
           </div>
         </div>
       </div>

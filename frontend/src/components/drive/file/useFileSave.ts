@@ -129,6 +129,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     state,
     savedAt,
     isDirty,
+    edits,
     markEdited,
     save,
     forget,

@@ -85,6 +85,7 @@ export function useBoardChatFileAttach({ boardId, roomId, setMessages }: Options
 
   return {
     pendingFile,
+    pick: setPendingFile,
     clear: () => setPendingFile(null),
     isDragging,
     isUploading,

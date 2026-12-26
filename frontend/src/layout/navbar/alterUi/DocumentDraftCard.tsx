@@ -1,5 +1,7 @@
 import { intlLocale } from "i18n/format";
 import i18n from "i18n";
+import SaveToDrive from "components/drive/SaveToDrive";
+import useDriveEnabled from "components/drive/useDriveEnabled";
 import ApplyDraftButton from "./ApplyDraftButton";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
@@ -10,6 +12,7 @@ import { documentMarkdown } from "./styledDocument";
 import { draftChecks } from "./draftChecks";
 import { webDocFromDraft } from "./webDoc";
 import { WebDocCard } from "./WebDocCard";
+import dc from "./DraftCard.module.scss";
 import style from "../Alter.module.scss";
 
 type Props = {
@@ -27,6 +30,7 @@ type Props = {
  * 2026-12-18 시험 서버에서 스네이크 게임이 일반 문서 카드로 HTML 글자만 보여, 종류를 고르는 일을 여기 한 곳에 모았다.
  */
 const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
+  const drive = useDriveEnabled();
   const web = webDocFromDraft(draft);
   if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeName(draft.docType);
@@ -46,12 +50,17 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
         ...(draft.look ? [i18n.t(`boards:sample.look.${draft.look}`)] : []),
         i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString(intlLocale()) }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
-        ...(canApply ? [] : [i18n.t("alter:draft.notSaved")]),
+        ...(canApply ? [] : [i18n.t(drive ? "alter:draft.notSavedDrive" : "alter:draft.notSaved")]),
       ].join(" · ")}
       checkNote={draftChecks(draft) || undefined}
       download={{ filename: title, text: `# ${title}\n\n${content}\n` }}
       source={<pre>{content}</pre>}
-      actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
+      actions={
+        <>
+          <ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />
+          <SaveToDrive make={async () => new File([content], `${title}.md`, { type: "text/plain" })} className={canApply ? dc.secondary : dc.primary} />
+        </>
+      }
     >
       <div className={style.draftPreviewList}>
         {looksLikeRichDraftText(shown) ? (

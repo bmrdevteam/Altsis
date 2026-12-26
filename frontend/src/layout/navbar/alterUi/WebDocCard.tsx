@@ -1,5 +1,8 @@
 import i18n from "i18n";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { saveToMine } from "components/drive/SaveToDrive";
+import useDriveEnabled from "components/drive/useDriveEnabled";
+import { ALERT_ERROR } from "hooks/useAPIv2";
 import { requestCompose } from "layout/navbar/chatUi/composeRequest";
 import { useAuthMaybe } from "contexts/authContext";
 import AnswerMenu, { type TAnswerMenuItem } from "./AnswerMenu";
@@ -101,6 +104,7 @@ type TCardProps = {
 
 export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   const auth = useAuthMaybe();
+  const driveEnabled = useDriveEnabled();
   const cardRef = useRef<HTMLDivElement>(null);
   const id = useMemo(() => webDocId(doc), [doc]);
   const [dismissed, setDismissed] = useState(() => isWebDocDismissed(id));
@@ -158,10 +162,18 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
     flash(ok ? { tone: "done", text: i18n.t("alter:web.codeCopied") } : { tone: "error", text: i18n.t("alter:web.codeCopyFailed") });
   };
   // 받은 파일은 Altsis 밖에서도 열리도록 라이브러리를 문서 안에 넣어 둔다(alterLibs.ts).
+  const htmlFile = async () => new File([await resolveAlterLibs(doc.html)], webDocFileName(doc.title), { type: "text/html;charset=utf-8" });
   const download = async () => {
-    const html = await resolveAlterLibs(doc.html);
-    saveBlob(new Blob([html], { type: "text/html;charset=utf-8" }), webDocFileName(doc.title));
+    saveBlob(await htmlFile(), webDocFileName(doc.title));
     flash({ tone: "done", text: i18n.t("alter:web.htmlDone") });
+  };
+  const saveToDrive = async () => {
+    try {
+      const { name } = await saveToMine(await htmlFile());
+      flash({ tone: "done", text: i18n.t("alter:web.driveSaved", { name }) });
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
   };
   // 학교 안 링크(2026-12-19 사용자): 같은 학교에 로그인한 사람이 여는 주소를 만들어 복사한다.
   const school = auth?.currentSchool;
@@ -206,6 +218,7 @@ export const WebDocCard = ({ doc, shareable = false }: TCardProps) => {
   items.push({ key: "code", label: i18n.t("alter:web.viewCode"), icon: <AnswerIcon name="code" />, onSelect: () => openStage("code") });
   items.push({ key: "copy", label: i18n.t("alter:web.copyCode"), icon: <AnswerIcon name="copy" />, onSelect: () => void copyCode() });
   items.push({ key: "download", label: i18n.t("alter:web.getHtmlFile"), icon: <AnswerIcon name="download" />, onSelect: () => void download() });
+  if (shareable && driveEnabled) items.push({ key: "drive", label: i18n.t("boards:drive.save.go"), icon: <AnswerIcon name="file" />, onSelect: () => void saveToDrive() });
   if (canShare) items.push({ key: "share", label: i18n.t("alter:web.copyLink"), icon: <AnswerIcon name="link" />, onSelect: () => void share() });
   items.push({ key: "fix", label: i18n.t("alter:draftMenu.revise"), icon: <AnswerIcon name="edit" />, onSelect: askFix });
   items.push({ key: "dismiss", label: i18n.t("alter:web.discard"), icon: <AnswerIcon name="trash" />, onSelect: () => dismiss(true), divided: true, danger: true });

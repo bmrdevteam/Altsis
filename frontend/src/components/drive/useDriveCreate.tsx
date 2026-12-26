@@ -1,5 +1,5 @@
 /** 「새로 만들기」: 지금 폴더에 폴더·문서·시트·발표·홈페이지를 만들거나 파일과 폴더를 업로드한다. */
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import i18n from "i18n";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveTarget } from "types/drive";
@@ -8,6 +8,8 @@ import { NEW_FILES, TNewFile } from "./driveKinds";
 import { blankFile } from "./file/fileContent";
 import NameDialog from "./NameDialog";
 import useDriveUpload from "./useDriveUpload";
+
+const TemplateNew = lazy(() => import("./TemplateNew"));
 
 export type TDriveCreate = {
   /** 메뉴의 줄. 쓸 수 없는 자리면 빈 배열 */
@@ -19,6 +21,7 @@ export type TDriveCreate = {
 /** @param onMade file은 새로 만든 문서다. 바로 고치는 화면으로 연다 */
 const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDriveTarget, file?: TDriveItem) => void) => {
   const upload = useDriveUpload(to, () => onMade(to));
+  const [picking, setPicking] = useState(false);
   const [naming, setNaming] = useState<"folder" | TNewFile | null>(null);
   const create: TDriveCreate = {
     entries: canWrite
@@ -31,6 +34,7 @@ const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDrive
             run: () => setNaming(kind),
             starts: i === 0,
           })),
+          { key: "template", icon: "copy", label: i18n.t("boards:drive.fromTemplate"), run: () => setPicking(true) },
           { key: "upload", icon: "upload", label: i18n.t("boards:drive.uploadFiles"), run: upload.pick, starts: true },
           { key: "uploadFolder", icon: "folder", label: i18n.t("boards:drive.uploadFolder"), run: upload.pickFolder },
         ]
@@ -54,6 +58,18 @@ const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDrive
   const layer = (
     <>
       {upload.dialog}
+      {picking && (
+        <Suspense fallback={null}>
+          <TemplateNew
+            to={to}
+            onClose={() => setPicking(false)}
+            onMade={(item) => {
+              setPicking(false);
+              onMade(to, item);
+            }}
+          />
+        </Suspense>
+      )}
       {naming && <NameDialog title={title} go={i18n.t("boards:drive.name.make")} initial={title} onClose={() => setNaming(null)} onSubmit={make} />}
     </>
   );

@@ -14,6 +14,7 @@ jest.mock("socket.io-client", () => ({
 }));
 
 jest.mock("contexts/authContext", () => ({
+  useAuthMaybe: () => null,
   useAuth: () => ({
     currentUser: { _id: "u1", academyId: "a", auth: "member" },
     currentSchool: { _id: "s", school: "s" },
