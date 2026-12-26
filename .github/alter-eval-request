@@ -1,2 +1,2 @@
-/alter-eval set=web
-# 검색을 동시에 돌린 뒤 2 (2026-12-26T16:30:06Z)
+/alter-eval set=teacher only=tc-new-bundle,tc-card-explain,tc-card-booking,tc-test-pair
+# 보드 묻기·오타 고침 확인 (2026-12-26T16:33:50Z)
