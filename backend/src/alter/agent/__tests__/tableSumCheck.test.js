@@ -26,3 +26,13 @@ describe("말 읽기", () => {
     expect(postsToBoard("게시판에 올려 줘")).toBe(true);
   });
 });
+
+describe("둘로 끊긴 표 줄", () => {
+  const head = "| 동아리 | 인원 | 1지망 | 2지망 |\n|---|---|---|---|";
+  it("칸 수의 합이 머리 줄과 같으면 붙인다", async () => {
+    expect(await fixTableSums({ text: `${head}\n| 밴드 | 7 | 7 | 0 |\n| 탁구 | 7 | 6 |\n| 1 |\n\n끝` })).toBe(`${head}\n| 밴드 | 7 | 7 | 0 |\n| 탁구 | 7 | 6 | 1 |\n\n끝`);
+  });
+  it("온전한 표와 그냥 짧은 줄은 두어 둔다", async () => {
+    for (const rows of ["| 밴드 | 7 | 7 | 0 |\n| 합계 | 7 |", "| 합계 | 7 |\n| 밴드 | 7 | 7 | 0 |"]) expect(await fixTableSums({ text: `${head}\n${rows}` })).toBe(`${head}\n${rows}`);
+  });
+});

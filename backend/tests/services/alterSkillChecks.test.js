@@ -36,6 +36,13 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
     expect(out.tokenUsage.totalTokens).toBe(1120);
   });
 
+  test("주말 날짜를 답에서 짚고, 사용자가 주말이라고 말했으면 짚지 않는다", async () => {
+    const content = "# 학년 협의 회의록\n\n겨울방학 과제는 독서 두 권으로 통일합니다. 방학식은 2027년 1월 9일(토) 3교시 후에 합니다.\n\n## 결정 사항\n\n- 겨울방학 과제는 학년 전체가 같은 기준으로 냅니다.\n- 독서 두 권을 읽고 기록을 남기는 것으로 합니다.\n- 방학식은 3교시 수업을 마친 뒤에 시작합니다.";
+    const run = (message) => checkSkillDraft({ ...env(message), now: new Date("2026-12-26T03:00:00Z") }, { skill: "document-draft", text: "만들었습니다.", draft: { kind: "document", writeMode: "create", title: "학년 협의 회의록", content }, tokenUsage: null }, deps('{"fixes":0}'));
+    expect((await run("학년 협의 회의록 써 줘. 겨울방학 과제 독서 두 권으로 통일. 방학식 1월 9일 3교시 후")).text).toContain("주말에 잡힌 날짜");
+    expect((await run("학년 협의 회의록 써 줘. 겨울방학 과제 독서 두 권으로 통일. 방학식 1월 9일 토요일 3교시 후")).text).toBe("만들었습니다.");
+  });
+
   test("에이전트 초안과 같이 틀린 요일을 고치고, 틀린 합계는 검토에 넘기고 남으면 알린다", async () => {
     const table = "| 품명 | 수량 | 단가 | 금액 |\n|---|---|---|---|\n| 비커 | 2 | 1,000원 | 3,000원 |";
     const content = `# 실험 준비물 정리\n\n2027년 1월 4일(화)까지 준비합니다. 과학실에서 쓸 비커 2개를 1,000원에 삽니다.\n\n${table}`;

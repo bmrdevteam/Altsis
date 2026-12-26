@@ -20,6 +20,8 @@ describe("메모의 명사형", () => {
   it("동작이 드러나게 풀고, 있음·없음과 한 낱말은 두어 둔다", () => {
     expect(noteActions("- 가온: 아침에 문 닫음. 지각 없음\n- 나린: 연을 만듦, 성실").map((one) => one.means)).toEqual(["아침에 문 닫은", "연을 만든"]);
     expect(noteActionLines("내일 일정 알려 줘")).toBe("");
+    // 풀이를 「…것」으로 끝맺으면 글의 말끝이 따라간다(teacher 12차)
+    expect(noteActionLines("- 가온: 아침에 문 닫음")).toBe("- 「아침에 문 닫음」: 아침에 문 닫은 동작");
   });
 });
 
