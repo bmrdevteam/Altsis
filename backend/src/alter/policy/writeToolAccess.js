@@ -205,8 +205,8 @@ export const WRITE_TOOL_ACCESS = {
     saves: ["altSheetRows.sendReminder"],
   },
   submit_form_response: {
-    who: "그 활동에 응답하는 사람 본인(컨트롤러가 canRespondForm으로 공개·기간·구성원을 판정, 화면 「제출」과 같음, #1362)",
-    saves: ["altSheetRows.create"],
+    who: "그 활동에 응답하는 사람 본인(컨트롤러가 canRespondForm으로 공개·기간·구성원을 판정, 화면 「제출」과 같음, #1362). 임시 저장도 같은 판정",
+    saves: ["altSheetRows.create", "altSheetRows.saveDraft"],
   },
   remove_student_records: {
     who: "기록을 쓸 수 있는 교사(컨트롤러 판정)",
@@ -237,6 +237,11 @@ export const WRITE_TOOL_ACCESS = {
     who: "본인 일정의 주인, 학교 일정은 그 학교 관리자",
     saves: ["calendarEvents.update"],
     checks: { "defs/updateMyCalendarEvent.tool.js": ["findWritableEvent"] },
+  },
+  use_template: {
+    who: "템플릿이 보이고, 문서는 그 보드에 글을 쓸 수 있는 교사·활동은 그 보드에 활동을 만들 수 있는 교사(컨트롤러 판정)",
+    saves: ["posts.create", "templates.apply"],
+    checks: { "defs/useTemplate.tool.js": ["isBoardWriter", "canManageForm"], "lib/templateFind.js": ["findVisibleTemplate", "canUseTemplateKind"] },
   },
   write_post: {
     who: "그 보드에 글을 쓸 수 있는 사람(isBoardWriter, 컨트롤러 판정)",

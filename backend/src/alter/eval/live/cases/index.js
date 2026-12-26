@@ -3,6 +3,7 @@ import baseline from "./baseline.js";
 import chat from "./chat.js";
 import daybrief from "./daybrief.js";
 import daybrief2 from "./daybrief2.js";
+import forms from "./forms.js";
 import haetsal from "./haetsal.js";
 import newTools from "./newTools.js";
 import office from "./office.js";
@@ -10,4 +11,4 @@ import regress from "./regress.js";
 import skill, { viaAgent } from "./skill.js";
 import teacher from "./teacher.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher, forms };

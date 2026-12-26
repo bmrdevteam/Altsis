@@ -18,12 +18,16 @@
 
 import { asksOnly, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent, pageReadFamilies, workDeps, writesFiling } from "./rules/intent.js";
 import { asksToSeeSaved } from "./rules/afterSave.js";
+import { requestPart } from "./rules/requestText.js";
 import { taskRequest } from "./rules/taskRequest.js";
+import { usesSavedTemplate } from "./rules/templateAsk.js";
 
 export const routeTurn = ({ message = "", history = [], pageContext = null, chip = null, alsoSays = "" } = {}) => {
   const text = String(message || "");
-  const intent = matchDispatchIntent(text);
-  const skill = dispatchSkillForMessage(text, chip);
+  // 저장된 템플릿으로 쓰자는 말은 초안 스킬로 바로 넘기지 않고 템플릿 도구가 맡는다(#2778). 응답 화면은 그 양식에 쓰는 말이라 그대로 둔다.
+  const byTemplate = pageContext?.pageType !== "form-response" && usesSavedTemplate(requestPart(text));
+  const intent = byTemplate ? null : matchDispatchIntent(text);
+  const skill = byTemplate ? null : dispatchSkillForMessage(text, chip);
   const familyText = alsoSays ? `${text}\n${alsoSays}` : text;
   const families = boardWorkFamilies({ message: familyText, history, pageContext });
   const reads = pageReadFamilies({ message: familyText, pageContext }).filter((family) => !families.includes(family));

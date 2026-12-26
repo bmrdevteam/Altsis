@@ -313,7 +313,12 @@
       "form": "Form",
       "audience": "Audience",
       "audiencePrivate": "Only me (private)",
-      "audienceBoard": "All board members (public, notified per board notification settings)"
+      "audienceBoard": "All board members (public, notified per board notification settings)",
+      "approvalLine": "Approval line",
+      "circulation": "Circulation",
+      "template": "Template",
+      "blanks": "Blanks",
+      "fields": "Questions"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -1588,7 +1593,19 @@
       "postUnpublishEffects": "Only you will see it, and read records are cleared, so publishing again shows it as unread to everyone. Comments stay.",
       "postMoveKeeps": "Comments and view counts move with it, and it disappears from the original board.",
       "visibilityKept": "Its visibility stays as it is.",
-      "aiExceptionSkipped": "Unchanged: {{names}}."
+      "aiExceptionSkipped": "Unchanged: {{names}}.",
+      "formalSubmit": "Confirming submits it and notifies the first approver.",
+      "formalDraft": "This doesn't submit it. Finish and submit it on the response screen.",
+      "formalLeft": "Left blank: {{list}}.",
+      "formalManual": "Add these yourself on the response screen: {{list}}.",
+      "templateDraft": "Until you publish it, only you see it and no notification is sent.",
+      "templateSkeleton": "The template's text and tables stay as they are; only the blanks are filled.",
+      "templateNoSlots": "No blanks were found in this template, so it is copied as is.",
+      "templateMoreSlots": "There are many blanks, so only the first ones can be filled here. Fill in the rest in the document afterwards.",
+      "templateNumbers": "These numbers were not in the conversation: {{numbers}}. Please check them.",
+      "templatePeopleMissing": "People in the template (such as approvers) whose accounts no longer exist are left blank: {{n}}.",
+      "templateNoPeriod": "With no start and due date, the per-weekday setting is turned off.",
+      "formalNumbers": "Numbers not mentioned in the conversation: {{list}}. Check that they are right."
     },
     "summary": {
       "postDelete": "Delete “{{title}}” from the “{{board}}” board.",
@@ -1722,7 +1739,10 @@
       "aiException": {
         "allowed": "Set an AI exception for {{names}}: allowed.",
         "blocked": "Set an AI exception for {{names}}: not allowed."
-      }
+      },
+      "responseDraft": "Save my response to the activity “{{title}}” on the “{{board}}” board as a draft.",
+      "templatePost": "Create the private draft document “{{title}}” on the “{{board}}” board from the template “{{template}}”.",
+      "templateActivity": "Create the private activity “{{title}}” on the “{{board}}” board from the template “{{template}}”."
     },
     "link": {
       "open": "Open “{{name}}”",
@@ -1740,7 +1760,9 @@
       "dashboardTab": "School admin “Dashboard” tab",
       "aiTab": "School admin “AI” tab",
       "library": "Alter library",
-      "memory": "Open Settings › Alter › Memory"
+      "memory": "Open Settings › Alter › Memory",
+      "templateForms": "Open admin forms",
+      "templateBoards": "Open boards"
     },
     "word": {
       "kind": {
@@ -1898,7 +1920,8 @@
       "libKind": {
         "instruction": "Guideline",
         "learning": "Reference"
-      }
+      },
+      "filledSlots": "Filled blanks"
     },
     "part": {
       "newTitle": "Title → “{{value}}”.",
@@ -2155,7 +2178,12 @@
       "libraryEdited": "Updated the official school item “{{title}}”.",
       "goalDisplayChanged": "Changed the goal display.",
       "postMadePublic": "Published the post “{{title}}”.",
-      "postMadeDraft": "Made the post “{{title}}” private."
+      "postMadeDraft": "Made the post “{{title}}” private.",
+      "responseFormal": "Submitted “{{title}}”. First approver: {{first}}.",
+      "responseDraft": "Saved the response to “{{title}}” as a draft. It isn't submitted yet; finish it on the response screen.",
+      "templatePost": "Created the private draft document “{{title}}” on the board “{{board}}”.",
+      "templateBlanks": "Blanks left to fill in the document: {{n}}.",
+      "templateActivity": "Created the private activity “{{title}}” on the board “{{board}}”."
     }
   },
   "original": {
@@ -2238,7 +2266,9 @@
       "who": "{{total}} people match. Who is it?",
       "whoMore": "More than {{total}} people match. Who is it?",
       "whoOf": "{{total}} people match “{{query}}”. Who is it?",
-      "whoMoreOf": "More than {{total}} people match “{{query}}”. Who is it?"
+      "whoMoreOf": "More than {{total}} people match “{{query}}”. Who is it?",
+      "templateWhich": "Several templates match. Which one should I use?",
+      "templateCount": "Matching templates: {{n}}"
     },
     "googleEvents": "Google Calendar events: {{n}}",
     "googleEventsMore": "Google Calendar events: {{n}} (there are more; narrow the period and look again)",
@@ -2384,7 +2414,10 @@
     "postTitleMany": "Posts with a similar title: {{n}}",
     "activitiesMatch": "Activities containing “{{query}}”: {{n}}",
     "codeDone": "Calculated",
-    "codeRetry": "Recalculating"
+    "codeRetry": "Recalculating",
+    "templates": "Templates: {{n}}",
+    "templatesNone": "No matching template",
+    "templateOne": "Read the template “{{title}}”"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

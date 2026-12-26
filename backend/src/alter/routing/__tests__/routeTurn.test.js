@@ -1,3 +1,4 @@
+import { usesSavedTemplate } from "../rules/templateAsk.js";
 import { routeTurn, workDepsOf } from "../routeTurn.js";
 import { asksOnly, boardWorkDeps, boardWorkFamilies, dispatchSkillForMessage, matchDispatchIntent } from "../rules/intent.js";
 import { taskRequest } from "../rules/taskRequest.js";
@@ -12,8 +13,9 @@ describe("routeTurn", () => {
       const route = routeTurn({ message: one.message, history: one.history, pageContext });
       expect({ id: one.id, skill: route.skill, intent: route.intent, families: route.families }).toEqual({
         id: one.id,
-        skill: dispatchSkillForMessage(one.message, null),
-        intent: matchDispatchIntent(one.message),
+        // 저장된 템플릿으로 쓰자는 말은 초안 스킬로 넘기지 않는다(#2778)
+        skill: usesSavedTemplate(one.message) ? null : dispatchSkillForMessage(one.message, null),
+        intent: usesSavedTemplate(one.message) ? null : matchDispatchIntent(one.message),
         families: boardWorkFamilies({ message: one.message, history: one.history, pageContext }),
       });
     }

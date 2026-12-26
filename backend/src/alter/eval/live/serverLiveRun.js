@@ -12,6 +12,7 @@ import { createHash } from "crypto";
 import { runEvalCase } from "./caseRun.js";
 import { altOf } from "./liveEval.js";
 import { summarizeQuality } from "./qualityScore.js";
+import { worldOf } from "./worlds/index.js";
 import { probeLine } from "../../core/turnProbe.js";
 
 export const STALE_MS = 3 * 60 * 1000;
@@ -263,12 +264,14 @@ export const createLiveRuns = (deps) => {
       for (const testCase of cases) {
         const result = await runEvalCase(testCase, async (message, history, tc, state) => {
           const started = now();
+          const world = tc.world ? worldOf(tc.world) : null;
           const out = await deps.runTurn({
             user,
             seasonId: String(doc.season),
             message,
             history,
-            context: { pageType: tc.pageType || "calendar", ...(tc.context || {}) },
+            context: { pageType: tc.pageType || "calendar", ...world?.context, ...(tc.context || {}) },
+            ...(world ? { deps: world.deps } : {}), // 가상 활동(worlds/index.js)
             ...(tc.skill ? { skill: tc.skill } : {}),
             // 앞 턴에 만든 웹 앱(저장하지 않는 측정이라 대화 대신 서버 안에서 넘긴다, caseRun.js).
             ...(state?.priorWebApp ? { priorWebApp: state.priorWebApp } : {}),

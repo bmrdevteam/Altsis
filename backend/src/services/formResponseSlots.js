@@ -6,8 +6,8 @@
  * - 명시 칸이 없으면 빈 표 셀·라벨:·밑줄 등을 추론 슬롯으로 사용
  */
 import { looseSlotMarkers } from "./formResponseSlotMarkers.js";
-import { fitSlotValue } from "./docSlotFit.js";
 import { redactImages } from "./docResponseText.js";
+import { applyEdits, besideExplicit, blankSlots, nameExplicit, slotEdits } from "./docForm/index.js";
 
 /** `(작성)` 또는 `(…작성)` — 줄바꿈·중첩 괄호 없음 */
 const STANDARD_SLOT_RE = /\((?:작성|[^\n()]{1,40}?작성)\)/g;
@@ -46,7 +46,7 @@ export const hasDocResponseMarkers = (text, base = "") => {
   return leftover(text) && !leftover(base);
 };
 
-const MAX_INFERRED_SLOTS = 20;
+export const MAX_INFERRED_SLOTS = 80;
 
 /** data URI·초장 URL 이미지는 프롬프트에 넣지 않고 자리만 남긴다(마크다운 그림과 HTML <img> 모두, docResponseText.js) */
 export const redactImagesForPrompt = redactImages;
@@ -142,220 +142,21 @@ export const extractDocResponseSlots = (text) => {
   return dedupeSlotsByRange(found);
 };
 
-const isMdTableSeparatorLine = (line) => {
-  const t = String(line || "").trim();
-  if (!t.includes("|") || !/-{3,}/.test(t)) return false;
-  return /^[\s|:\-]+$/.test(t);
-};
-
-const parseMdRowCells = (line, lineStart) => {
-  const cells = [];
-  const cellRe = /\|([^|]*)/g;
-  let m;
-  while ((m = cellRe.exec(line)) !== null) {
-    const inner = m[1];
-    const start = lineStart + m.index + 1;
-    const end = start + inner.length;
-    cells.push({
-      inner,
-      text: inner.trim(),
-      start,
-      end,
-    });
-  }
-  return cells;
-};
-
-/** HTML 셀 안이 시각적으로 비어 있는지 (에디터 빈 td / &nbsp; / 빈 p) */
-const isBlankHtmlCellInner = (inner) => {
-  let t = String(inner || "");
-  if (/data:image|<img\b|!\[[\s\S]*\]\(/i.test(t)) return false;
-  if (/<<KEEP_IMAGE_/.test(t)) return false;
-  t = t
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#160;/g, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/<br\s*\/?>/gi, "")
-    .replace(/<\/?(?:p|div|span|strong|em|b|i|u)\b[^>]*>/gi, "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, "")
-    .trim();
-  return t.length === 0;
-};
-
-const stripHtmlToText = (html) =>
-  String(html || "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&#160;/g, " ")
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
 /**
- * HTML 표의 빈 td/th 내부를 추론 슬롯으로 잡는다 (TipTap 기안문).
- * @param {string} src
- * @returns {Array<{ raw: string, label: string, start: number, end: number }>}
- */
-const inferHtmlTableEmptyCells = (src) => {
-  const found = [];
-  if (!/<table[\s>]/i.test(src) || !/<(?:td|th)\b/i.test(src)) return found;
-
-  const cellRe = /<(td|th)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
-  let m;
-  while ((m = cellRe.exec(src)) !== null) {
-    const tag = String(m[1] || "").toLowerCase();
-    const inner = m[3] ?? "";
-    const openEnd = m[0].indexOf(">");
-    if (openEnd < 0) continue;
-    const innerStart = m.index + openEnd + 1;
-    // th는 보통 라벨 — 비어 있어도 채우지 않음(헤더 칸 보호)
-    if (tag === "th") continue;
-    if (!isBlankHtmlCellInner(inner)) continue;
-
-    // 같은 행에서 왼쪽 비어 있지 않은 셀 텍스트를 라벨로
-    const before = src.slice(0, m.index);
-    const trOpen = before.toLowerCase().lastIndexOf("<tr");
-    let label = "";
-    if (trOpen >= 0) {
-      const rowSlice = src.slice(trOpen, m.index);
-      const priorCells = [...rowSlice.matchAll(/<(td|th)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
-      for (let i = priorCells.length - 1; i >= 0; i -= 1) {
-        const text = stripHtmlToText(priorCells[i][2]);
-        if (text) {
-          label = text.slice(0, 40);
-          break;
-        }
-      }
-    }
-    if (!label) label = "빈칸";
-
-    found.push({
-      raw: inner,
-      cell: "html",
-      label,
-      start: innerStart,
-      end: innerStart + inner.length,
-    });
-  }
-  return found;
-};
-
-/**
- * 명시 작성 칸이 없을 때 빈칸처럼 보이는 위치를 추론한다.
+ * 작성 표시가 없는 양식에서 채울 자리를 읽는다(표의 줄·열, 품목 줄, 고르는 칸, 날짜, 이름표: docForm/).
  * @param {string} text
- * @returns {Array<{ raw: string, label: string, start: number, end: number, index: number }>}
+ * @returns {Array<{ raw: string, label: string, name: string, start: number, end: number, index: number, kind?: string }>}
  */
-export const inferDocResponseSlots = (text) => {
-  const src = String(text || "");
-  if (!src.trim()) return [];
-  const found = [];
-
-  // 1) 마크다운 표: separator 아래 공백-only 셀
-  const lines = src.split("\n");
-  let offset = 0;
-  let inTable = false;
-  let headerLabels = [];
-  for (let li = 0; li < lines.length; li += 1) {
-    const line = lines[li];
-    const lineStart = offset;
-    offset += line.length + 1;
-
-    if (!line.includes("|")) {
-      inTable = false;
-      headerLabels = [];
-      continue;
-    }
-
-    if (isMdTableSeparatorLine(line)) {
-      inTable = true;
-      // 직전 행을 헤더로
-      if (li > 0 && lines[li - 1].includes("|")) {
-        headerLabels = parseMdRowCells(
-          lines[li - 1],
-          lineStart - lines[li - 1].length - 1
-        ).map((c) => c.text || "");
-      }
-      continue;
-    }
-
-    if (!inTable) continue;
-
-    const cells = parseMdRowCells(line, lineStart);
-    for (let ci = 0; ci < cells.length; ci += 1) {
-      const cell = cells[ci];
-      if (cell.text) continue;
-      if (/!\[/.test(cell.inner) || /data:image/i.test(cell.inner)) continue;
-      if (/<<KEEP_IMAGE_/.test(cell.inner)) continue;
-      let label = "";
-      for (let left = ci - 1; left >= 0; left -= 1) {
-        if (cells[left].text) {
-          label = cells[left].text;
-          break;
-        }
-      }
-      if (!label && headerLabels[ci]) label = headerLabels[ci];
-      if (!label) label = `빈칸${ci + 1}`;
-      found.push({
-        raw: cell.inner,
-        cell: "md",
-        label,
-        start: cell.start,
-        end: cell.end,
-      });
-    }
-  }
-
-  // 2) HTML 표 빈 td (TipTap 기안문)
-  for (const slot of inferHtmlTableEmptyCells(src)) {
-    found.push(slot);
-  }
-
-  // 3) 줄 단위 라벨: / 라벨： 뒤가 비어 있음
-  {
-    const re = /^([^\n|:]{1,20})\s*[:：]\s*$/gm;
-    let m;
-    while ((m = re.exec(src)) !== null) {
-      const label = String(m[1] || "").trim();
-      if (!label) continue;
-      const insertAt = m.index + m[0].length;
-      found.push({
-        raw: "",
-        label,
-        start: insertAt,
-        end: insertAt,
-      });
-    }
-  }
-
-  // 4) 밑줄·점선 공란
-  {
-    const blankRe = /_{3,}|[.·]{3,}/g;
-    let m;
-    while ((m = blankRe.exec(src)) !== null) {
-      const lineStart = src.lastIndexOf("\n", m.index) + 1;
-      const prefix = src.slice(lineStart, m.index).replace(/\s+$/u, "");
-      const label =
-        prefix.replace(/^[\s|*#-]+/, "").trim().slice(-20) || "빈칸";
-      found.push({
-        raw: m[0],
-        label,
-        start: m.index,
-        end: m.index + m[0].length,
-      });
-    }
-  }
-
-  return dedupeSlotsByRange(found).slice(0, MAX_INFERRED_SLOTS);
-};
+export const inferDocResponseSlots = (text) => dedupeSlotsByRange(blankSlots(text)).slice(0, MAX_INFERRED_SLOTS);
 
 /**
- * 명시 슬롯이 있으면 그것만, 없으면 추론 슬롯.
+ * 채울 자리 모두. 작성 표시((작성) 등)가 있으면 그것과, 표시가 없어도 분명히 채우는 자리(품목 줄·고르는 칸·날짜, optional)만.
+ * 표시가 하나도 없으면 빈 자리를 모두 읽는다.
  */
 export const resolveDocResponseSlots = (text) => {
   const explicit = extractDocResponseSlots(text);
-  if (explicit.length) return explicit;
-  return inferDocResponseSlots(text);
+  if (!explicit.length) return inferDocResponseSlots(text);
+  return dedupeSlotsByRange([...nameExplicit(text, explicit), ...besideExplicit(blankSlots(text))]);
 };
 
 export const hasDocResponseSlots = (text) =>
@@ -371,15 +172,9 @@ export const fillDocResponseSlotsInOrder = (template, values, slots) => {
   const listSlots = Array.isArray(slots) && slots.length ? slots : resolveDocResponseSlots(template);
   if (!listSlots.length) return String(template || "");
   const list = Array.isArray(values) ? values : [];
-  let out = String(template || "");
-  // 뒤에서부터 치환해 인덱스 유지. 값은 칸 자리의 모양(HTML 칸 서식·표 줄)에 맞춘다(docSlotFit.js).
-  for (let i = listSlots.length - 1; i >= 0; i -= 1) {
-    const slot = listSlots[i];
-    const v = list[i];
-    if (v == null || !String(v).trim()) continue;
-    out = out.slice(0, slot.start) + fitSlotValue(template, slot, v) + out.slice(slot.end);
-  }
-  return out;
+  // 값은 자리의 꼴(HTML 칸 서식·표 줄·품목 줄·고르는 칸)에 맞추고, 그 밖의 글자는 건드리지 않는다(docForm/fill.js).
+  const edits = listSlots.flatMap((slot, i) => (list[i] == null || !String(list[i]).trim() ? [] : slotEdits(template, slot, list[i])));
+  return applyEdits(template, edits);
 };
 
 /**
@@ -414,6 +209,10 @@ const normalizeSlotKey = (key) =>
     .toLowerCase();
 const isGenericSlotKey = (key) => /^\d*$/.test(key) || ["작성", "기입", "입력", "내용", "빈칸"].includes(key.replace(/\d+$/, "")); // 칸 이름이 아닌 SLOT 키
 
+/** 모델이 쓴 칸 이름과, 앞에 붙인 목록 번호를 뗀 이름. */
+const fillKeys = (key) => [key, String(key).replace(/^\s*\d{1,2}[.)]\s*/, "")].map(normalizeSlotKey).filter(Boolean);
+const slotKeys = (slot) => [slot.label, slot.name, slot.raw].map(normalizeSlotKey).filter(Boolean);
+
 /**
  * 슬롯 배열에 fill 값을 순서·라벨로 매핑
  * @param {ReturnType<typeof extractDocResponseSlots>} slots
@@ -423,16 +222,24 @@ export const mapSlotFillsToValues = (slots, fills) => {
   const values = slots.map(() => null);
   if (!fills.length) return values;
   const used = new Set();
+  // 0) 목록 번호(「3」, 「3. 제목」): 이름이 같은 칸이 여럿이어도 자리가 분명하다
+  fills.forEach((fill, fi) => {
+    const m = String(fill.key).trim().match(/^\(?(\d{1,2})\s*(?:[.)]\s*(.*))?$/);
+    const slot = m && slots[Number(m[1]) - 1];
+    if (!slot || values[Number(m[1]) - 1] != null) return;
+    const said = normalizeSlotKey(m[2] || "");
+    if (said && !isGenericSlotKey(said) && !slotKeys(slot).some((key) => key.includes(said) || said.includes(key))) return;
+    values[Number(m[1]) - 1] = fill.value;
+    used.add(fi);
+  });
   // 1) 라벨 매칭
   for (let i = 0; i < slots.length; i += 1) {
-    const labelKey = normalizeSlotKey(slots[i].label);
-    const rawKey = normalizeSlotKey(slots[i].raw);
+    if (values[i] != null) continue;
+    const keys = slotKeys(slots[i]);
     const hit = fills.findIndex(
       (f, fi) =>
         !used.has(fi) &&
-        (normalizeSlotKey(f.key) === labelKey ||
-          normalizeSlotKey(f.key) === rawKey ||
-          `(${normalizeSlotKey(f.key)})` === normalizeSlotKey(slots[i].raw))
+        fillKeys(f.key).some((key) => keys.includes(key) || keys.includes(`(${key})`))
     );
     if (hit >= 0) {
       values[i] = fills[hit].value;
@@ -440,10 +247,10 @@ export const mapSlotFillsToValues = (slots, fills) => {
     }
   }
   // 2) 남은 fill을 빈 슬롯에 순서대로: 칸마다 하나씩 썼거나 이름 없는 칸일 때만(없는 칸 이름의 글이 빈 「경유」에 들어갔다, #2481)
-  const byOrder = fills.length === slots.length;
+  const byOrder = fills.length === slots.filter((slot) => !slot.optional).length;
   let fi = 0;
   for (let i = 0; i < values.length; i += 1) {
-    if (values[i] != null) continue;
+    if (values[i] != null || slots[i].optional) continue;
     while (fi < fills.length && (used.has(fi) || !(byOrder || isGenericSlotKey(normalizeSlotKey(fills[fi].key))))) fi += 1;
     if (fi >= fills.length) break;
     values[i] = fills[fi].value;
@@ -609,29 +416,35 @@ export const mergeDocResponseTemplate = (baseDocument, aiText) => {
   return fillDocResponseSlotsInOrder(base, values, slots);
 };
 
+/** 채울 자리 하나를 모델에게 말하는 글: 무엇을 어떤 꼴로 넣는지. */
+export const slotWords = (slot) => {
+  const name = slot.name || slot.label || "빈칸";
+  if (slot.kind === "rows") return `(${name}) 품목 줄, 빈 줄 ${slot.count}개: 한 줄에 한 품목씩 「${slot.columns.join(" | ")}」 차례로 쓰세요. 모자라면 줄이 늘어납니다`;
+  if (slot.kind === "check") return `(${name}) 고르기: ${slot.options.join(" / ")}`;
+  if (slot.kind === "date") return `(${name}) 날짜 「2026년 1월 5일」 꼴`;
+  if (slot.kind === "time") return `(${name}) 시각 「14시 30분」 꼴`;
+  if (slot.kind === "person") return slot.cell ? `(${name}) 이름` : `(${name}) 견본 이름 「${slot.raw}」 자리: 실제 이름`;
+  if (slot.kind === "number") return `(${name}) 말했을 때만`;
+  if (slot.kind === "day") return `(${name}) 견본 날짜 「${slot.raw}」 자리: 「2026.01.05.」 꼴`;
+  if (slot.optional && slot.cell) return `(${name}) 말했을 때만`;
+  const raw = /^\(.*\)$/.test(String(slot.raw || "").trim()) ? slot.raw.trim() : "";
+  if (!raw) return `(${name})`;
+  return slot.name && !raw.includes(slot.name) ? `${raw} — ${slot.name}` : raw;
+};
+
 /**
  * 프롬프트용 슬롯 목록 요약.
  * 명시 칸이 없으면 추론 슬롯에 `(추론)` 표시.
  * @returns {{ list: string, inferred: boolean, slots: ReturnType<typeof resolveDocResponseSlots> }}
  */
 export const describeDocResponseSlotsForPrompt = (baseDocument) => {
-  const explicit = extractDocResponseSlots(baseDocument);
-  const inferred = explicit.length === 0;
-  const slots = inferred
-    ? inferDocResponseSlots(baseDocument)
-    : explicit;
+  const inferred = extractDocResponseSlots(baseDocument).length === 0;
+  const slots = resolveDocResponseSlots(baseDocument);
   if (!slots.length) {
     return { list: "", inferred: false, slots: [] };
   }
   const list = slots
-    .map((s, i) => {
-      const name = s.raw?.trim()
-        ? s.raw.trim()
-        : s.label
-          ? `(${s.label})`
-          : `(빈칸 ${i + 1})`;
-      return inferred ? `${i + 1}. ${name} (추론)` : `${i + 1}. ${name}`;
-    })
+    .map((s, i) => `${i + 1}. ${slotWords(s)}${inferred ? " (추론)" : ""}`)
     .join("\n");
   return { list, inferred, slots };
 };

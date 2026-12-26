@@ -98,6 +98,7 @@ describe("쓰기 도구 계약", () => {
       "set_grading",
       "submit_form_response",
       "update_my_calendar_event",
+      "use_template",
       "write_post",
     ]);
     for (const tool of writes) {
@@ -110,6 +111,7 @@ describe("쓰기 도구 계약", () => {
         ![
           "create_activity",
           "copy_activity",
+          "use_template",
           "edit_activity",
           "grade_responses",
           "set_grading",

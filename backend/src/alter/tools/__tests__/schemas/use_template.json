@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "find_templates가 준 id(또는 이름)"
+    },
+    "board": {
+      "description": "만들 보드 이름. 비우면 지금 연 보드",
+      "type": "string",
+      "maxLength": 80
+    },
+    "title": {
+      "description": "새 문서·활동 제목. 비우면 템플릿 이름",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "values": {
+      "description": "문서 템플릿: 칸마다 넣을 값. 모르는 칸은 빼고, 빈 양식 그대로면 []",
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "칸 번호"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "slot",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "저장 뒤 이어 할 일, 없으면 []",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "quote"
+        ]
+      }
+    }
+  },
+  "required": [
+    "template",
+    "next_steps"
+  ],
+  "additionalProperties": false
+}

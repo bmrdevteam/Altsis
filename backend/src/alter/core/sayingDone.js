@@ -8,6 +8,8 @@
  * 계획 요약(say.summary.X)과 이름이 같은 열쇠는 그 짝이다(값 이름이 같다).
  */
 export const DONE_SAYINGS = {
+  "say.done.responseFormal": { ko: "「{{title}}」을(를) 제출했습니다. 첫 결재자: {{first}}.", en: "Submitted “{{title}}”. First approver: {{first}}." },
+  "say.done.responseDraft": { ko: "「{{title}}」 응답을 임시 저장했습니다. 아직 제출되지 않았습니다. 응답 화면에서 이어서 채워 제출하세요.", en: "Saved the response to “{{title}}” as a draft. It isn't submitted yet; finish it on the response screen." },
   "say.done.courseConfirmed": { ko: "{{names}} 수업을 승인했습니다({{n}}개).", en: "Approved {{n}} courses: {{names}}.", enOne: "Approved {{n}} course: {{names}}." },
   "say.done.courseUnconfirmed": { ko: "{{names}} 수업의 승인을 취소했습니다({{n}}개).", en: "Canceled approval of {{n}} courses: {{names}}.", enOne: "Canceled approval of {{n}} course: {{names}}." },
   "say.done.approvalsApproved": { ko: "결재 {{n}}건을 승인했습니다.", en: "Approved {{n}} approval requests.", enOne: "Approved {{n}} approval request." },

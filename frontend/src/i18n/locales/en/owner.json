@@ -586,6 +586,8 @@
       "grade_responses": "Grading",
       "set_grading": "Grading method",
       "copy_activity": "Duplicate activity",
+      "find_templates": "Find templates",
+      "use_template": "Create from template",
       "create_calendar_event": "Add event",
       "create_google_calendar_event": "Add Google Calendar event",
       "create_reminder": "Add reminder",
