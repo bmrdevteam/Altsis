@@ -22,7 +22,8 @@ import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreScaleNote } from "../../core/gradeFacts.js";
-import { NOTE_ENDING, NOTE_FILL, noteActionLines } from "../../core/noteActions.js";
+import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
+import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, rubricNote } from "../../core/answerCare.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
@@ -122,7 +123,9 @@ export const TURN_NOTES = [
     when: "관찰 메모를 적어 주고 글을 써 달라고 함",
     text: (t) => {
       const lines = givesNotes(t.message) ? noteActionLines(t.message) : "";
-      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING} ${NOTE_FILL}\n${lines}`;
+      // 상담 시간표의 「16:00은 안 됨」이나 기안의 「수익자 부담」 하나로는 메모가 아니다. 동작이 둘 이상이거나 분량을 말했을 때만.
+      if (!lines.includes("\n") && !(givesNotes(t.message) && sentencesAsked(t.message))) return "";
+      return lines ? `${noteFill(t.message)}\n메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}` : noteFill(t.message);
     },
   },
   {
