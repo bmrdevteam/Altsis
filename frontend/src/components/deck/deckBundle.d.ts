@@ -14,6 +14,7 @@ export type TOutlinePage = {
   title: string;
   lines: { text: string; level?: number; bold?: boolean }[];
   table?: string[][];
+  picture?: { bytes: Uint8Array; ext: string; width: number; height: number };
 };
 
 export type TAlign = "left" | "center" | "right" | "justify";
@@ -46,6 +47,8 @@ export class Deck {
   static outline(pages: TOutlinePage[]): Promise<Deck>;
   readonly slides: readonly TSlide[];
   texts(): string[];
+  /** 쪽마다 쓰인 글과 그림. 그림의 주소는 dispose할 때까지 쓸 수 있다. */
+  drafts(): string[];
   bytes(): Promise<Uint8Array>;
   dispose(): void;
 }

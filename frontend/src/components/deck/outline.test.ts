@@ -32,3 +32,16 @@ test("긴 글은 같은 제목으로 나눠 담는다", () => {
   ]);
   expect(outlineOf("  ")).toEqual([]);
 });
+
+test("그림은 글이 적은 쪽이면 그 옆에, 아니면 다음 쪽에 하나씩 놓는다", () => {
+  const long = Array.from({ length: 9 }, (_, i) => `- 아주 긴 줄이라 반쪽 칸에는 두 줄로 놓이는 글 ${i}`).join("\n");
+  const md = `# 여행\n![](a.png)\n\n## 봄\n- 꽃\n\n![꽃밭](b.png) <img src="c.png?x=1&amp;y=2" width="200" />\n\n## 글\n${long}\n\n<figure><img src="d.png"><figcaption>바다</figcaption></figure>`;
+  expect(outlineOf(md).map(({ title, lines, picture }) => [title, lines.length, picture])).toEqual([
+    ["여행", 0, undefined],
+    ["", 0, "a.png"],
+    ["봄", 1, "b.png"],
+    ["봄", 0, "c.png?x=1&y=2"],
+    ["글", 9, undefined],
+    ["글", 1, "d.png"],
+  ]);
+});
