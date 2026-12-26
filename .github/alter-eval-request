@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=context-pdf-question,fd-marker-history
-# 저장한 일정 3 (2026-12-26T21:38:00Z)
+/alter-eval set=teacher only=tc-doc-append,tc-doc-keep-values,tc-draft-turns,tc-lesson-two,tc-lesson-project,tc-test-items,tc-test-partial
+# 바꿀 곳만 고치기 1 (2026-12-26T21:46:03Z)
