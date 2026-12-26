@@ -59,7 +59,7 @@ export const timeKeysIn = (text) =>
   );
 
 /** 글에 든 날짜 꼴(3월 5일, 3/5, 03-05)을 「달-날」로 모은다. */
-const dateKeysIn = (text) =>
+export const dateKeysIn = (text) =>
   new Set([...String(text || "").matchAll(/(\d{1,2})\s*(?:월|\/|-|\.)\s*(\d{1,2})/g)].map((m) => `${Number(m[1])}-${Number(m[2])}`));
 
 /**

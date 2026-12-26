@@ -22,6 +22,7 @@ import { formalAnswerNote, sameCardNote, formalFacts, formalSheet, rulesFor } fr
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
+import { saidDatesFirst } from "../lib/saidDates.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { workedOut } from "../../../services/docForm/sums.js";
 import { numbersIn, unsaidNumbers } from "../lib/templateDoc.js";
@@ -105,6 +106,8 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   }
   const built = buildFormalResponse(hit.form, data, facts);
   if (built.error) return fail(`${lead}: ${built.error}`);
+  const again = data.document?.length ? saidDatesFirst(ctx, built.given.join("\n")) : null;
+  if (again) return again;
   const rules = data.document?.length ? await rulesFor(ctx) : null;
   const known = [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard, rules?.text, facts.today.split("-").join(" "), ...built.totals].join("\n");
   const worked = built.given.flatMap((value) => workedOut(value, numbersIn(known).map(Number)));
