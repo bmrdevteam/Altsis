@@ -81,6 +81,16 @@ test("열 너비를 바꾸면 이 기기에 남는다", () => {
   expect(JSON.parse(localStorage.getItem("archive.봉사.widths")!)).toEqual({ 내용: before + 12 });
 });
 
+test("손잡이를 두 번 누르면 새 줄에 적고 있는 글까지 재어 맞춘다", () => {
+  show();
+  const handle = screen.getByRole("separator", { name: "내용 너비" });
+  fireEvent.doubleClick(handle);
+  const saved = Number(handle.getAttribute("aria-valuenow"));
+  fireEvent.change(screen.getByRole("textbox", { name: "새 줄 내용" }), { target: { value: "마을 도서관에서 책을 정리했어요" } });
+  fireEvent.doubleClick(handle);
+  expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(saved);
+});
+
 test("고칠 수 없으면 글로만 보이고 더하기·지우기·이력이 없다", () => {
   show({ editable: false, onHistory: undefined });
   expect(screen.getByText("청소")).toBeTruthy();

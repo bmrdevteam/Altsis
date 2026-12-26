@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useState } from "react";
+import style from "./maxBytesCell.module.scss";
 
 /** 글 칸의 최대 바이트. 비었거나 1보다 작으면 막지 않는다(undefined) */
 export const toMaxBytes = (value: unknown): number | undefined => {
@@ -22,7 +23,7 @@ const MaxBytesCell = ({ name, value, onSave }: Props) => {
   return (
     <input
       inputMode="numeric"
-      style={{ width: "100%", textAlign: "right" }}
+      className={style.input}
       value={text}
       placeholder={i18n.t("admin:schools.archive.noLimit")}
       aria-label={`${name} ${i18n.t("admin:schools.archive.maxBytes")}`}
