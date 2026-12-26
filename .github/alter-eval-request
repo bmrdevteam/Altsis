@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-minutes,tc-lesson-two,tc-lesson-worksheet,tc-lesson-next,tc-test-rubric,tc-test-items,tc-test-pair,tc-new-bundle,tc-record-thin,tc-lesson-facts
-# 틀 넣기 전 (기본 모델) (2026-12-26T14:47:00Z)
+/alter-eval set=teacher only=tc-doc-minutes,tc-lesson-two,tc-lesson-worksheet,tc-lesson-next,tc-test-rubric,tc-test-items,tc-test-pair
+# 틀 넣기 전 (기본 모델) (2026-12-26T14:59:56Z)
