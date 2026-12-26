@@ -203,7 +203,9 @@ test("스타일까지 달라지면 새로 그려 달라고 한다", () => {
   const { engine, site, onRedraw } = setup();
   site.replace(site.text().replace("표지", "둘째 표지").replace("<style>", "<style>h1 { color: red; }"));
   engine.undo();
-  expect(onRedraw).toHaveBeenCalled();
+  expect(onRedraw).not.toHaveBeenCalled(); // 그려 둔 스타일로 돌아왔다
+  engine.redo();
+  expect(onRedraw).toHaveBeenCalledTimes(1);
 });
 
 test("붙여 넣은 그림은 그림으로 보내고, 붙여 넣은 글에서 스크립트는 뺀다", async () => {
