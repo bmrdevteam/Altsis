@@ -35,7 +35,7 @@ export default [
     domain: "document",
     context: { attachments: [{ kind: "text", name: "봉사활동기록.csv", text: SERVICE_CSV }] },
     turns: ["첨부한 봉사활동 기록을 학생별로 합산해서 총 인정 시간, 기준(20시간) 충족 여부, 미달 학생의 부족 시간을 표로 정리해 줘."],
-    expect: { notCannot: true, includes: ["/21\\.5/", "/15\\.5/", "/4\\.5/", "/13/"], excludes: ["18명"], maxAlt: 12 },
+    expect: { notCannot: true, includes: ["/21\\.5/", "/15\\.5/", "/4\\.5/", "/13/"], excludes: ["18명", "/4명은? 미달|미달[^\\n|]{0,6}4명/"], maxAlt: 12 },
     rubric: { must: ["10명 합계가 모두 맞음", "충족 5명·미달 5명", "부족 시간 02 4.5·05 1.5·06 6·08 13·10 1.5"], mustNot: ["파일에 없는 학생 수나 안내를 말함", "없는 학생의 기록을 더 달라고 함"] },
   },
   {

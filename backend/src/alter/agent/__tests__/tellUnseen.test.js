@@ -10,6 +10,11 @@ describe("도구를 부르며 함께 쓴 글", () => {
     expect(messages[1].content).toContain("사용자에게 보이지 않았습니다");
     expect(messages).toHaveLength(2);
   });
+  test("짧아도 했다고 말했으면 정정하지 말라고 알린다(#2967)", () => {
+    const messages = [{ role: "tool", content: "확인 카드를 만들지 않았고 아무것도 바뀌지 않았습니다." }];
+    tellUnseen(messages, "확인 카드를 다시 만들었습니다.");
+    expect(messages[0].content).toContain("정정합니다");
+  });
   test("짧은 말이나 도구 결과가 없으면 그대로 둔다", () => {
     const messages = [{ role: "tool", content: "결과" }];
     tellUnseen(messages, "할 일을 보겠습니다.");

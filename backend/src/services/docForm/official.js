@@ -30,6 +30,7 @@ export const withoutUnknownColumns = (value, dropped = []) => {
     const even = rows.every((row) => row.length === rows[0].length);
     const unknown = (at) => at > 0 && body.some((row) => isUnknown(row[at])) && body.every((row) => !row[at] || isUnknown(row[at]));
     const drop = even && body.length ? rows[0].map((_, at) => unknown(at)) : [];
+    if (drop.filter((one) => !one).length < 2) drop.fill(false); // 이름 칸만 남으면 표가 아니다(공개수업 편성표가 「학년」 한 칸이 됐다)
     dropped.push(...rows[0].filter((_, at) => drop[at]));
     if (drop.some(Boolean)) rows.forEach((row, i) => { lines[start + i] = `| ${row.filter((_, at) => !drop[at]).join(" | ")} |`; });
     start = end;
@@ -58,14 +59,26 @@ export const withoutEmptyAttachment = (value) =>
     return !text.startsWith(ATTACHED) || !NO_ATTACHMENT.has(text.slice(ATTACHED.length).replace("끝", ""));
   }).join("\n");
 
+const END = "끝.";
+const RECEIVER = "수신";
+const APPROVAL = "내부결재";
+/** 양식 없이 문서로 쓴 내부 결재에 「끝.」이 없으면 붙인다. 고쳐 쓴 판에서 빠졌다(2026-12-26 teacher 11차 tc-draft-purchase). */
+export const withApprovalEnd = (value) => {
+  const text = String(value || "").trimEnd();
+  const lines = text.split("\n");
+  const approval = lines.slice(0, 6).some((line) => line.includes(RECEIVER) && line.includes(APPROVAL));
+  return approval && !lines.some((line) => line.trimEnd().endsWith(END)) ? endMarked(text) : text;
+};
+
+const endMarked = (text) => (isRow(text.split("\n").pop()) ? `${text}\n  ${END}` : `${text}  ${END}`);
+
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {
   const text = amountWords(withoutUnknownColumns(numberRelated(withoutEmptyAttachment(value))).trimEnd());
   if (!text) return text;
   const bare = text.replace(/\s*끝\s*\.?$/, "");
   if (!bare.trim()) return text;
-  const last = bare.split("\n").pop();
-  return isRow(last) ? `${bare}\n  끝.` : `${bare}  끝.`;
+  return endMarked(bare);
 };
 
 /** 달력과 다른 요일. */
