@@ -143,7 +143,8 @@
     "AI가 활동 양식 초안을 작성하고 있습니다...": "writingActivity",
     "AI가 양식 문서를 다듬고 있습니다...": "refiningForm",
     "AI가 양식 문서 초안을 작성하고 있습니다...": "writingForm",
-    "AI가 채점 초안을 작성하고 있습니다...": "writingGrades"
+    "AI가 채점 초안을 작성하고 있습니다...": "writingGrades",
+    "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
