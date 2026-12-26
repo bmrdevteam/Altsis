@@ -28,8 +28,8 @@ export const formalSheet = async (ctx, hit, facts) => {
  */
 export const formalAnswerNote = (built, candidates = []) =>
   [
-    "카드에는 넘긴 본문이 들어갔고, 「끝.」·담당자·결재자·시행일은 코드가 채웠습니다.",
-    built.trimmed.length ? `말하지 않아 모르는 값뿐인 표 열(${built.trimmed.join(", ")})은 코드가 빼서 카드에 없습니다. 답의 표에서도 그 열을 빼고, 「정보 없음」으로 적었다고 하지 마세요. 필요하면 알려 달라고만 하세요.` : "",
+    "카드에는 넘긴 본문이 들어갔고, 「끝.」·담당자·결재자·시행일은 자동으로 채워졌습니다.",
+    built.trimmed.length ? `말하지 않아 모르는 값뿐인 표 열(${built.trimmed.join(", ")})은 자동으로 빠져 카드에 없습니다. 답의 표에서도 그 열을 빼고, 「정보 없음」으로 적었다고 하지 마세요. 필요하면 알려 달라고만 하세요.` : "",
     built.line.length ? `카드에 든 결재선 전부: 「${lineText(built.line)}」.` : "",
     built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 빠졌으니, 결재선에 적지 말고 빠진다고 알리세요.` : "",
     built.circulation.length ? `회람은 ${built.circulation.map((one) => one.userName).join(", ")}입니다.` : "",

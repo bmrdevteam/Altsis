@@ -70,7 +70,7 @@ export const slotProblem = (slots, values = []) => {
   return values.map((one) => slotIssue(slots[one.slot - 1], one.value)).find(Boolean) || "";
 };
 
-const numbersIn = (text) => String(text || "").replace(/(\d),(?=\d{3})/g, "$1").match(/\d+/g) || [];
+export const numbersIn = (text) => String(text || "").replace(/(\d),(?=\d{3})/g, "$1").match(/\d+/g) || [];
 /** 값에 든 숫자 가운데 대화에 나오지 않은 것. 금액·날짜를 지어냈는지 사람이 카드에서 보게 한다. */
 export const unsaidNumbers = (values = [], said = "") => {
   const known = new Set(numbersIn(said).map(Number));

@@ -754,7 +754,7 @@ export const runAgentLoop = async ({
             messages.push({ role: "assistant", content: turn.text }, { role: "user", content: checkBlock(nudge.tag, nudge.payload) });
             continue;
           }
-          return done({ text: action.text, toolSteps, capped: false, steps });
+          return done({ text: finalChecks.settle(action.text, turnState()), toolSteps, capped: false, steps });
         }
         if (action.type === "tool") {
           messages.push({ role: "assistant", content: turn.text });
