@@ -2,10 +2,11 @@
 import { DragEvent, useState } from "react";
 import i18n from "i18n";
 import Svg from "assets/svg/Svg";
-import { TDriveItem, TDriveSort } from "types/drive";
+import { TDriveFound, TDriveItem, TDriveSort } from "types/drive";
 import DriveIcon from "./DriveIcon";
 import DriveMenu, { TMenuEntry } from "./DriveMenu";
 import { amountText, firstOrder, TDrivePrefs, whenText } from "./driveView";
+import Marked from "./Marked";
 import style from "./drive.module.scss";
 
 /** 자료를 끌 때 쓰는 표시. 컴퓨터에서 끌어온 파일과 구별한다. */
@@ -25,11 +26,15 @@ type Props = {
   onSort?: (sort: TDriveSort, order: TDrivePrefs["order"]) => void;
   /** 이름 아래에 적는 위치(검색 결과) */
   placeOf?: (item: TDriveItem) => string;
+  /** 찾은 말. 이름과 찾은 글에서 도드라지게 한다 */
+  q?: string;
+  /** 그림 보기의 작은 그림(id → 주소) */
+  thumbs?: Record<string, string>;
   /** 자료를 폴더 위에 끌어다 놓았을 때 */
   onDropInto?: (ids: string[], folder: string) => void;
 };
 
-const DriveList = ({ items, view, onOpen, entriesOf, selected, onSelect, current, prefs, onSort, placeOf, onDropInto }: Props) => {
+const DriveList = ({ items, view, onOpen, entriesOf, selected, onSelect, current, prefs, onSort, placeOf, q = "", thumbs, onDropInto }: Props) => {
   const [over, setOver] = useState("");
   const selecting = selected.size > 0;
   const allOn = items.length > 0 && items.every(({ id }) => selected.has(id));
@@ -81,6 +86,7 @@ const DriveList = ({ items, view, onOpen, entriesOf, selected, onSelect, current
 
   const row = (item: TDriveItem) => {
     const place = placeOf?.(item);
+    const { snippet } = item as Partial<TDriveFound>;
     const when = whenText(item.modifiedAt);
     const amount = amountText(item);
     const on = selected.has(item.id);
@@ -104,9 +110,23 @@ const DriveList = ({ items, view, onOpen, entriesOf, selected, onSelect, current
           onChange={(event) => onSelect([item.id], event.target.checked)}
         />
         <button type="button" className={style.itemMain} title={item.name} onClick={() => (selecting ? onSelect([item.id], !on) : onOpen(item))}>
-          <DriveIcon item={item} />
+          {view === "grid" && item.kind === "file" ? (
+            <span className={style.cover}>{thumbs?.[item.id] ? <img src={thumbs[item.id]} alt="" /> : <DriveIcon item={item} size={48} />}</span>
+          ) : (
+            <DriveIcon item={item} />
+          )}
           <span className={style.itemText}>
-            <span className={style.itemName}>{item.name}</span>
+            <span className={style.itemName}>
+              <span>
+                <Marked text={item.name} q={q} />
+              </span>
+              {item.coEdit && <span className={style.coEditBadge}>{i18n.t("boards:drive.coEdit.name")}</span>}
+            </span>
+            {snippet && (
+              <span className={style.snippet}>
+                <Marked text={snippet} q={q} />
+              </span>
+            )}
             {place && <span className={style.itemPlace}>{place}</span>}
             <span className={style.itemSub}>{[when, amount].filter(Boolean).join(" · ")}</span>
           </span>

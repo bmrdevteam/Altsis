@@ -1,5 +1,4 @@
 import {
-  buildFormDraftDataCatalog,
   compactFormSnapshot,
   FORM_DRAFT_MAX_COLS,
   FORM_DRAFT_MAX_ROWS,
@@ -8,6 +7,7 @@ import {
   parseFormDraftResponse,
   refineFormSnapshot,
 } from "../../src/services/formDraft.js";
+import { buildFormDraftDataCatalog } from "../../src/services/formDraftCatalog.js";
 
 describe("parseFormDraftResponse", () => {
   test("parses <<<JSON>>> create blocks", () => {

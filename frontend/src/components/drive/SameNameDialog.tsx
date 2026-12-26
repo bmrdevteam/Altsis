@@ -2,24 +2,26 @@
 import { useState } from "react";
 import i18n from "i18n";
 import { countKey } from "i18n/countKey";
-import { TDriveSameName } from "types/drive";
+import { TDriveSameName, TDriveTarget } from "types/drive";
 import Choice from "./Choice";
 import DriveDialog, { DialogButtons } from "./DriveDialog";
 import { TUploadWay } from "./uploadQueue";
 import style from "./drive.module.scss";
 
 type TAnswer = "version" | "both" | "skip";
-export type TAsked = { file: File; same: TDriveSameName };
-export type TAnswered = { file: File; way: TUploadWay };
+/** 폴더째 올리면 파일마다 넣을 곳이 다르다 */
+type TPlaced = { file: File; to: TDriveTarget };
+export type TAsked = TPlaced & { same: TDriveSameName };
+export type TAnswered = TPlaced & { way: TUploadWay };
 
 type Props = { asked: TAsked[]; onDone: (answered: TAnswered[]) => void; onClose: () => void };
 
 /** 고른 답을 업로드 방법으로. 새 버전으로 올릴 수 없는 파일은 둘 다 둔다. */
-export const wayOf = ({ file, same }: TAsked, answer: TAnswer): TAnswered[] => {
+export const wayOf = ({ same, ...placed }: TAsked, answer: TAnswer): TAnswered[] => {
   if (answer === "skip") return [];
   return answer === "version" && same.canVersion
-    ? [{ file, way: { kind: "version", id: same.id } }]
-    : [{ file, way: { kind: "new", keepBoth: true } }];
+    ? [{ ...placed, way: { kind: "version", id: same.id } }]
+    : [{ ...placed, way: { kind: "new", keepBoth: true } }];
 };
 
 const SameNameDialog = ({ asked, onDone, onClose }: Props) => {
