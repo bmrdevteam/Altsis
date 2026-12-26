@@ -611,19 +611,23 @@
   },
   "mode": {
     "label": "편집 모드",
+    "convert": "바꿔 만들기",
     "document": "문서",
     "sheet": "시트",
+    "slides": "발표",
     "site": "홈페이지",
     "free": "자유",
     "withContent": "이 내용으로",
     "new": {
       "document": "새 문서",
       "sheet": "새 시트",
+      "slides": "새 발표",
       "site": "새 홈페이지"
     },
     "blank": {
       "document": "빈 문서",
       "sheet": "빈 시트",
+      "slides": "빈 발표",
       "site": "빈 홈페이지"
     },
     "opening": "여는 중…"
@@ -644,8 +648,69 @@
     "clear": "비우기",
     "done": "완료"
   },
+  "slides": {
+    "import": "파워포인트 불러오기",
+    "tools": "발표 도구",
+    "pages": "슬라이드 목록",
+    "engineFailed": "발표를 열지 못했습니다.",
+    "formatFailed": "읽을 수 없는 파워포인트 파일입니다. 암호가 걸려 있는지 확인해 주세요.",
+    "wideOnly": "발표는 컴퓨터처럼 넓은 화면에서 고칠 수 있습니다.",
+    "show": "발표하기",
+    "end": "끝내기",
+    "newPage": "새 슬라이드",
+    "newPages": {
+      "titleSlide": "제목 슬라이드",
+      "titleContent": "제목 및 내용",
+      "twoContent": "콘텐츠 2개",
+      "titleOnly": "제목만",
+      "blank": "빈 화면"
+    },
+    "textBox": "글 상자",
+    "shape": "도형",
+    "shapes": {
+      "rect": "네모",
+      "roundRect": "둥근 네모",
+      "ellipse": "동그라미",
+      "triangle": "세모",
+      "rightArrow": "화살표",
+      "wedgeRoundRectCallout": "말풍선",
+      "star5": "별",
+      "line": "선",
+      "lineArrow": "화살표 선"
+    },
+    "underline": "밑줄",
+    "textColor": "글자색",
+    "fill": "채우기",
+    "stroke": "테두리",
+    "background": "배경색",
+    "toFront": "맨 앞으로",
+    "toBack": "맨 뒤로",
+    "arrange": "맞춤",
+    "arranges": {
+      "left": "왼쪽",
+      "centerH": "가로 가운데",
+      "right": "오른쪽",
+      "top": "위쪽",
+      "centerV": "세로 가운데",
+      "bottom": "아래쪽"
+    },
+    "group": "묶기",
+    "ungroup": "묶음 풀기",
+    "tables": {
+      "insert-row": "줄 넣기",
+      "delete-row": "줄 삭제",
+      "insert-col": "칸 넣기",
+      "delete-col": "칸 삭제"
+    },
+    "prompts": {
+      "title": "제목",
+      "subtitle": "부제목",
+      "body": "내용"
+    }
+  },
   "site": {
     "import": "HTML 불러오기",
+    "formatFailed": "읽을 수 없는 HTML 파일입니다.",
     "tools": "홈페이지 도구",
     "elementTools": "고른 것 도구",
     "undo": "실행 취소",

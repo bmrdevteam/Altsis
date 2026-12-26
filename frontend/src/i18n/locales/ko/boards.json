@@ -187,7 +187,7 @@
     "title": "문서",
     "pinnedStat": "공지",
     "new": "새 문서",
-    "importMd": "파일로 문서 만들기 (.md, .xlsx, .html)",
+    "importMd": "파일로 문서 만들기 (.md, .xlsx, .pptx, .html)",
     "importMdAria": "파일로 문서 만들기",
     "deleteTitle": "문서 삭제",
     "deleteConfirm": "<b>{{title}}</b> 문서를 정말 삭제하시겠습니까?",
@@ -225,6 +225,7 @@
       "all": "전체"
     },
     "downloadXlsx": "엑셀 다운로드",
+    "downloadPptx": "파워포인트 다운로드",
     "downloadHtml": "HTML 다운로드"
   },
   "manage": {
@@ -446,6 +447,7 @@
     "submit": "등록",
     "readers": "열람 대상",
     "downloadXlsx": "엑셀 다운로드",
+    "downloadPptx": "파워포인트 다운로드",
     "downloadHtml": "HTML 다운로드"
   },
   "survey": {

@@ -10,6 +10,7 @@
  * -------------------------------------------------------
  */
 
+import { lastingFileUrls } from "utils/postFileUrl";
 import { BOARD_TAB } from "utils/boardTabs";
 import { Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -35,6 +36,7 @@ import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
+import { draftFor } from "components/editorModes/sources";
 import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
 import PostSourcePane from "./postMode/PostSourcePane";
@@ -237,12 +239,7 @@ const PostCreate = ({
             setTitle(post.title);
             setIsDraft(!!post.isDraft);
             // S3 서명 URL → 만료되지 않는 리다이렉트 URL로 변환
-            const fixedContent = post.content.replace(
-              /https?:\/\/[^/\s)]*\.s3\.[^/\s)]*\.amazonaws\.com\/([^?\s)]+\/posts\/[^?\s)]+)\?[^\s)]*/g,
-              (_match: string, key: string) =>
-                `${process.env.REACT_APP_SERVER_URL}/api/posts/file/view?key=${encodeURIComponent(key)}`
-            );
-            setContent(fixedContent);
+            setContent(lastingFileUrls(post.content));
 
             // 첨부파일 로드 + 이미지 미리보기 URL 설정
             if (post.attachments && post.attachments.length > 0) {
@@ -635,7 +632,7 @@ const PostCreate = ({
         visibility === "keep" ? isDraft : visibility === "private";
       const packed = isSource ? await modes.pack(title.trim()) : null;
       if (isSource && !packed) {
-        alert(i18n.t("editor:sheet.formatFailed"));
+        alert(i18n.t(`editor:${modes.unreadable}`));
         return;
       }
       const body = packed
@@ -695,16 +692,17 @@ const PostCreate = ({
   };
 
   /** 저장된 문서는 그대로 두고 새 문서로 연다. 아직 저장하지 않은 문서는 그 자리에서 바꾼다. */
-  const switchMode = (next: TEditorMode, text?: string) => {
+  const switchMode = async (next: TEditorMode, given?: string) => {
+    if (isEditMode && given !== undefined && !editGuard.confirmLeave()) return;
+    const text = given && (await draftFor(next, given));
     if (isEditMode && text !== undefined) {
-      if (!editGuard.confirmLeave()) return;
       const start: TDocStart = { importedMode: next, importedMarkdown: text, importedTitle: text ? title : "" };
       if (onStartNew) onStartNew(start);
       else navigate(`/boards/${boardId}/create`, { state: start });
       return;
     }
     if (next === "document" && text !== undefined) setContent(text);
-    void modes.show(next, text);
+    await modes.show(next, text);
   };
 
   const handleAddUser = (userJson: string) => {

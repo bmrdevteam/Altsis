@@ -117,7 +117,7 @@ const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: T
     <SourceEditor
       ref={editor}
       mode={mode}
-      content={(mode === "sheet" && !wide && draft.held[mode]) || content}
+      content={(SOURCES[mode].wideOnly && !wide && draft.held[mode]) || content}
       className={style.pane}
       wide={wide}
       onEdit={onEdit}

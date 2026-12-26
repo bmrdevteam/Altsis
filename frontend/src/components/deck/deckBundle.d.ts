@@ -1,0 +1,101 @@
+/**
+ * 발표 엔진 묶음의 모습. 구현은 frontend/deck/src에 있고 deck/build.js가 deckBundle.js로 만든다.
+ * 무거우므로 deckEngine.ts를 거쳐 쓸 때만 받는다.
+ */
+import type { ComponentType } from "react";
+
+/** 그릴 쪽 하나. 안쪽은 엔진만 안다. */
+export type TSlide = { readonly partPath: string; readonly widthPx: number; readonly heightPx: number };
+
+/** 글로 새 발표를 만들 때의 쪽 */
+export type TOutlinePage = {
+  /** 제목과 부제목만 있는 첫 쪽 */
+  cover?: boolean;
+  title: string;
+  lines: { text: string; level?: number; bold?: boolean }[];
+  table?: string[][];
+  picture?: { bytes: Uint8Array; ext: string; width: number; height: number };
+};
+
+export type TAlign = "left" | "center" | "right" | "justify";
+export type TPick = {
+  kind: "text" | "shape" | "line" | "picture" | "table" | "group" | "other";
+  count: number;
+  typing: boolean;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  size?: number;
+  color?: string;
+  align?: TAlign;
+  bullet: boolean;
+  fill?: string;
+  stroke?: string;
+};
+export type TDeckState = {
+  page: number;
+  slides: readonly TSlide[];
+  selected: readonly string[];
+  drawing: string | null;
+  pick: TPick | null;
+  canUndo: boolean;
+  canRedo: boolean;
+};
+
+export class Deck {
+  static open(bytes: ArrayBuffer | Uint8Array): Promise<Deck>;
+  static outline(pages: TOutlinePage[]): Promise<Deck>;
+  readonly slides: readonly TSlide[];
+  texts(): string[];
+  /** 쪽마다 쓰인 글과 그림. 그림의 주소는 dispose할 때까지 쓸 수 있다. */
+  drafts(): string[];
+  bytes(): Promise<Uint8Array>;
+  dispose(): void;
+}
+
+export class DeckController {
+  constructor(deck: Deck, onEdit?: () => void);
+  getState: () => TDeckState;
+  subscribe: (listener: () => void) => () => void;
+  dispose(): void;
+  settle(): void;
+  goTo(page: number): void;
+  toggle(name: "bold" | "italic" | "underline"): void;
+  resizeText(step: 1 | -1): void;
+  setSize(size: number): void;
+  setColor(color: string): void;
+  setAlign(align: TAlign): void;
+  toggleBullet(): void;
+  setFill(color: string | null): void;
+  setStroke(color: string | null): void;
+  order(dir: "front" | "back" | "forward" | "backward"): void;
+  alignTo(edge: "left" | "centerH" | "right" | "top" | "centerV" | "bottom"): void;
+  toggleGroup(): void;
+  draw(kind: string | null): void;
+  addTable(rows: number, cols: number): void;
+  addPicture(bytes: Uint8Array, ext: string, size: { width: number; height: number }, at?: { x: number; y: number }): void;
+  duplicate(): void;
+  remove(): void;
+  table(kind: "insert-row" | "delete-row" | "insert-col" | "delete-col"): void;
+  addPage(layout: string): void;
+  duplicatePage(page?: number): void;
+  removePage(page?: number): void;
+  movePage(from: number, to: number): void;
+  setBackground(color: string | null): void;
+  undo(): void;
+  redo(): void;
+}
+
+export const DeckStage: ComponentType<{
+  deck: DeckController;
+  width: number;
+  prompts: { title: string; subtitle: string; body: string };
+  onImage: (file: File, at?: { x: number; y: number }) => void;
+}>;
+export const DeckThumb: ComponentType<{ slide: TSlide; width: number }>;
+/** 도구가 초점을 가져가기 전에 치던 자리를 적어 둔다 */
+export const keepSelection: () => void;
+/** 아직 그리지 않은 쪽의 그림도 읽어 둔다 */
+export const warmImages: (slides: readonly TSlide[]) => Promise<unknown>;
+/** 아직 그리지 않은 것까지 지금 그린다(인쇄 직전) */
+export const drawNow: () => void;

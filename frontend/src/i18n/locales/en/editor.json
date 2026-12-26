@@ -611,19 +611,23 @@
   },
   "mode": {
     "label": "Editor",
+    "convert": "Convert",
     "document": "Document",
     "sheet": "Sheet",
+    "slides": "Slides",
     "site": "Web page",
     "free": "Any",
     "withContent": "Use this content",
     "new": {
       "document": "New document",
       "sheet": "New sheet",
+      "slides": "New slides",
       "site": "New web page"
     },
     "blank": {
       "document": "Blank document",
       "sheet": "Blank sheet",
+      "slides": "Blank slides",
       "site": "Blank web page"
     },
     "opening": "Opening…"
@@ -644,8 +648,69 @@
     "clear": "Clear",
     "done": "Done"
   },
+  "slides": {
+    "import": "Import PowerPoint",
+    "tools": "Slide tools",
+    "pages": "Slide list",
+    "engineFailed": "Could not open the slides.",
+    "formatFailed": "This PowerPoint file can't be read. Check whether it's password-protected.",
+    "wideOnly": "You can edit slides on a wide screen, such as a computer.",
+    "show": "Present",
+    "end": "End",
+    "newPage": "New slide",
+    "newPages": {
+      "titleSlide": "Title slide",
+      "titleContent": "Title and content",
+      "twoContent": "Two content",
+      "titleOnly": "Title only",
+      "blank": "Blank"
+    },
+    "textBox": "Text box",
+    "shape": "Shape",
+    "shapes": {
+      "rect": "Rectangle",
+      "roundRect": "Rounded rectangle",
+      "ellipse": "Oval",
+      "triangle": "Triangle",
+      "rightArrow": "Arrow",
+      "wedgeRoundRectCallout": "Speech bubble",
+      "star5": "Star",
+      "line": "Line",
+      "lineArrow": "Arrow line"
+    },
+    "underline": "Underline",
+    "textColor": "Text color",
+    "fill": "Fill",
+    "stroke": "Outline",
+    "background": "Background color",
+    "toFront": "Bring to front",
+    "toBack": "Send to back",
+    "arrange": "Align",
+    "arranges": {
+      "left": "Left",
+      "centerH": "Center",
+      "right": "Right",
+      "top": "Top",
+      "centerV": "Middle",
+      "bottom": "Bottom"
+    },
+    "group": "Group",
+    "ungroup": "Ungroup",
+    "tables": {
+      "insert-row": "Insert row",
+      "delete-row": "Delete row",
+      "insert-col": "Insert column",
+      "delete-col": "Delete column"
+    },
+    "prompts": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "body": "Content"
+    }
+  },
   "site": {
     "import": "Load HTML",
+    "formatFailed": "This HTML file can't be read.",
     "tools": "Web page tools",
     "elementTools": "Selection tools",
     "undo": "Undo",

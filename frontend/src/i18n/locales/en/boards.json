@@ -187,7 +187,7 @@
     "title": "Docs",
     "pinnedStat": "Notices",
     "new": "New document",
-    "importMd": "Create from a file (.md, .xlsx, .html)",
+    "importMd": "Create from a file (.md, .xlsx, .pptx, .html)",
     "importMdAria": "Create from a file",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
@@ -225,6 +225,7 @@
       "all": "Everyone"
     },
     "downloadXlsx": "Download Excel",
+    "downloadPptx": "Download PowerPoint",
     "downloadHtml": "Download HTML"
   },
   "manage": {
@@ -446,6 +447,7 @@
     "submit": "Post",
     "readers": "Readers",
     "downloadXlsx": "Download Excel",
+    "downloadPptx": "Download PowerPoint",
     "downloadHtml": "Download HTML"
   },
   "survey": {
