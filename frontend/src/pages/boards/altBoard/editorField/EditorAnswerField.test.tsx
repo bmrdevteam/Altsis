@@ -170,7 +170,9 @@ test("올리지 못하면 쓴 것이 남아 다시 저장할 수 있다", async 
   render(<Screen of={field("site")} />);
   fireEvent.click(screen.getByText("홈페이지 고치기"));
   mockUpload.mockRejectedValueOnce(new Error("끊김"));
-  await expect(act(() => save())).rejects.toThrow("끊김");
+  await act(async () => {
+    await expect(save()).rejects.toThrow("끊김");
+  });
   expect(answers.hasEdits()).toBe(true);
   await act(() => save());
   expect(data.f1[0]).toMatchObject({ editor: "site" });
