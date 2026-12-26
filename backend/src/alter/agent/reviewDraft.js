@@ -19,12 +19,15 @@ import {
 import { draftFlags, droppedGivenValues, hasDraftFlags } from "../core/draftChecks.js";
 import { particle } from "../core/particle.js";
 import { changeLine } from "../core/draftEdit.js";
+import { settledExcerpt, settledTexts } from "../core/givenMaterial.js";
 import { reviewedText } from "../core/reviewEdits.js";
 import { proseField } from "../core/webPage.js";
 import { say } from "../core/say.js";
 
 const MIN_REVIEW_CHARS = 80;
 const SOURCE_CHARS = 4000;
+// 붙여 넣은 자료가 든 요청도 끝까지 본다. 2,000자에서 자르면 뒤쪽 자료로 쓴 값을 근거 없다고 지운다(#2852를 고치며 찾음).
+const REQUEST_CHARS = 12000;
 
 /** 이번 턴에 도구로 읽은 자료(조각 목록)를 검토에 넘길 만큼만 자른다. */
 // 초안을 만든 도구의 결과에는 초안 자신이 들어 있어 근거가 되지 못한다.
@@ -40,7 +43,7 @@ const MAX_REVIEW_CHARS = 20000;
 
 const REVIEW_SYSTEM = [
   "당신은 학교 문서 검토자입니다. 사용자의 요청과 초안 본문을 읽고 아래만 고칩니다.",
-  "1) <request>나 <source>(이번에 조회한 자료)에 없는 학교·사람에 관한 사실(행사 날짜·시각, 수업 요일·교시·시각·교실, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 단계별 시간 배분(도입 5분 등)이나 교과 지식은 사실 확인 대상이 아닙니다.",
+  "1) <request>, <source>(이번에 조회한 자료), <settled>(앞 대화와 첨부 파일) 어디에도 없는 학교·사람에 관한 사실(행사 날짜·시각, 수업 요일·교시·시각·교실, 사람 이름, 연락처, 인원 수)을 확정된 것처럼 쓴 곳 → 그 값을 지우거나 '추후 안내'로 바꿉니다. 단계별 시간 배분(도입 5분 등)이나 교과 지식은 사실 확인 대상이 아닙니다.",
   "2) 요청과 어긋난 곳. 3) 맞춤법·띄어쓰기·어색한 문장. 4) 같은 말 반복.",
   "5) <missing>의 항목은 빠진 것이 확인된 항목입니다. 요청·자료에 있는 내용으로 채우고 fixes에 셉니다. 요청·자료에 없는 사실(연락처, 신청 방법, 사람 이름)이 있어야 채울 수 있는 항목은 새로 만들지 않고, '(추후 안내)' 같은 자리표시 줄도 넣지 않습니다.",
   "6) <signature>가 있을 때만 발행일과 발신(학교 이름)을 씁니다. 발행일은 <signature>의 날짜를 그대로 씁니다. 학교장 성명은 모르면 '○○학교장'처럼 학교 이름까지만 씁니다. <signature>가 없으면 발행일·발신 줄을 넣지 않습니다.",
@@ -172,9 +175,10 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     .join("\n");
   // 코드가 볼 수 있는 것이 모두 깨끗하면 검토 모델을 부르지 않는다(이음오피스 아이디어 7: 비용).
   // 교과 내용 문서(knowledge)는 일반론 채우기가 검토의 몫이라 늘 검토한다. 발신·발행일은 검토 뒤 코드(withSender)가 넣는다.
+  const settled = settledTexts(facts.settled);
   const flags = draftFlags({
     text: target.text,
-    sources: [request, draft.title, facts.today, facts.issueDate, facts.schoolName, ...draftFreeEvidence(facts.evidence), ...knownRecords],
+    sources: [request, ...settled, draft.title, facts.today, facts.issueDate, facts.schoolName, ...draftFreeEvidence(facts.evidence), ...knownRecords],
   });
   const needsModel =
     missing.length ||
@@ -199,10 +203,11 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
         {
           role: "user",
           content: [
-            `<request>\n${String(request || "").slice(0, 2000)}\n</request>`,
+            `<request>\n${String(request || "").slice(0, REQUEST_CHARS)}\n</request>`,
             factLines,
             missing.length ? `<missing>\n${contract.name}에 빠진 항목: ${missing.join(", ")}\n</missing>` : "",
             sourceBlock(facts.evidence),
+            settled.length ? `<settled>\n${settledExcerpt(facts.settled)}\n</settled>` : "",
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
             // 코드가 찾은 의심 값. 1)·5) 판단을 돕는다(자료에 있으면 그대로 둔다).
             flags.unsourced.length ? `<unsourced>\n요청·자료에서 찾지 못한 값: ${flags.unsourced.join(", ")}\n</unsourced>` : "",
@@ -241,8 +246,8 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     emit("step", { message: "검토 · 고칠 곳 없음" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
-  // 요청에 준 날짜·시각을 검토가 지웠으면 그 검토는 받지 않는다(값을 다른 꼴로 썼을 뿐인 초안이 맞다).
-  if (droppedGivenValues({ request, before: target.text, after: result.content }).length) {
+  // 요청이나 앞 대화에서 준 날짜·시각을 검토가 지웠으면 그 검토는 받지 않는다(값을 다른 꼴로 썼을 뿐인 초안이 맞다).
+  if (droppedGivenValues({ request: [request, ...settled].join("\n"), before: target.text, after: result.content }).length) {
     emit("step", { message: "검토 · 그대로 두었어요" });
     return { draft, review: { fixes: 0, notes: [], ...askField(spec) } };
   }
