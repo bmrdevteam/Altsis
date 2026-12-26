@@ -59,7 +59,7 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   const source = mergeContextSourceText(context, "", LIMITS.source);
   const mood = truncateText(String(context.deckMood || "").trim(), LIMITS.mood);
   const view = readDeckView(context.deckView);
-  const seen = view && deckViewText(view, request);
+  let seen = view && deckViewText(view, request, { whole: handoff });
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("무엇에 관한 발표인지 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -128,30 +128,39 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
     return own.map((kept, at) => kept ?? found[at] ?? null);
   };
 
-  /** 답을 읽는다. 고치는 답에 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 알린다. */
-  const readAnswer = async (written, prompt) => {
+  /**
+   * 답을 읽는다. 자세히 보지 못한 쪽이 필요하다면 그 쪽을 자세히 붙여 처음부터 다시 받는다.
+   * 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 알린다.
+   */
+  const readAnswer = async (written, promptFor) => {
     if (!view) return readDeck(repairAndParseJson(written));
-    const answer = repairAndParseJson(written);
-    const read = (raw) => readEdits(raw, view, seen.unread);
-    const first = read(answer);
+    const askAgain = async (content) => repairAndParseJson(await generate(await buildMultimodalUserContent(content, attachments), say("think.label.deckEdit").text));
+    const read = (raw) => readEdits(raw, view, seen);
+    let answer = repairAndParseJson(written);
+    let first = read(answer);
+    if (first.needs.size && !handoff) {
+      emit("step", { message: say("think.deckRead").text });
+      seen = deckViewText(view, request, { also: first.needs });
+      answer = await askAgain(promptFor(seen));
+      first = read(answer);
+    }
     if (!first.problems.length || handoff) return first;
     emit("step", { message: say("think.deckRepair").text });
-    const content = await buildMultimodalUserContent(repairPrompt(prompt, answer, first.problems), attachments);
-    const again = read(repairAndParseJson(await generate(content, say("think.label.deckEdit").text)));
+    const again = read(await askAgain(repairPrompt(promptFor(seen), answer, first.problems)));
     return again.ops.length && again.problems.length <= first.problems.length ? again : first;
   };
 
   try {
     const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: view ? "refine" : "create", sourceText: source, attachments };
     const turn = { request, source, guide, mood, withPictures, free, together: free && handoff };
-    const prompt = `${view ? editPrompt({ ...turn, view: seen.text, look: view.look }) : writePrompt(turn)}
+    const promptFor = (shown) => `${view ? editPrompt({ ...turn, view: shown.text, partial: shown.brief.size + shown.unread.size > 0, look: view.look }) : writePrompt(turn)}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: view ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
-    const written = await generate(await buildMultimodalUserContent(prompt, attachments), say(view ? "think.label.deckEdit" : "think.label.deckWrite").text);
+    const written = await generate(await buildMultimodalUserContent(promptFor(seen), attachments), say(view ? "think.label.deckEdit" : "think.label.deckWrite").text);
     const base = { skill: SKILL_IDS.DECK_DRAFT, provider, modelName };
     const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
     if (asked) return asked;
-    const deck = await readAnswer(written, prompt);
+    const deck = await readAnswer(written, promptFor);
     if (view && !deck.ops.length && deck.say) {
       record(true);
       return { ...base, tokenUsage, text: deck.say, draft: null };

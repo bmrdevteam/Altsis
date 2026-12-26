@@ -930,7 +930,7 @@ export const buildHowtoCoachBlocks = (suggestedSkills) => {
 
   const skillLines = unique.map((id) => {
     const meta = SKILL_CATALOG[id] || SKILL_CATALOG[SKILL_IDS.CHAT];
-    return `- ${meta.name} (${meta.id}): ${meta.description}`;
+    return `- ${meta.name}: ${meta.description}`;
   });
   const availableSkillsText = `## 이 화면에서 쓸 수 있는 스킬\n${skillLines.join(
     "\n"

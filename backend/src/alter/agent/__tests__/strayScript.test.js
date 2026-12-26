@@ -55,3 +55,11 @@ test("괄호 안 끝에 섞인 한자말도 찾는다(2026-12-26 tc-test-pair)",
   expect(strayWords("서술형 문항은 (학생들의 感情) 내용을 묻습니다.")).toEqual(["感情"]);
   expect(strayWords("개혁 내용을 담은 정강(政綱)을 내놓았고 한 박(大拍)을 칩니다.")).toEqual([]);
 });
+
+test("한글 낱말 가운데가 영어로 바뀐 것을 찾고, 영어 낱말·파일 이름은 둔다(2026-12-26 챗봇 4차)", async () => {
+  const text = "근거를 물어 논point의 타당성을 점검함.";
+  expect(strayWords(text)).toEqual(["논point"]);
+  expect(await fixStrayScript({ text, generate: async () => ({ text: "근거를 물어 논점의 타당성을 점검함." }) })).toBe("근거를 물어 논점의 타당성을 점검함.");
+  expect(strayWords("자료를 PDF로 받고 exit ticket을 쓰고 chat에서 물어보세요. 결과pdf와 수업안final.docx도 있습니다.")).toEqual([]);
+  expect(strayWords("제목은 「봄show」입니다.", "봄show 안내문 써 줘")).toEqual([]);
+});

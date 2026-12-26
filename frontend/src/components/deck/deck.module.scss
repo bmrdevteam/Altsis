@@ -71,6 +71,8 @@
   padding: 8px 8px 8px 4px;
   overflow-y: auto;
   border-right: 1px solid var(--border-color);
+  // 쪽이 많아도 편집 칸을 늘리지 않고 이 안에서 스크롤된다
+  contain: size;
   box-sizing: border-box;
   list-style: none;
 
@@ -330,6 +332,7 @@
     width: 100%;
     padding: 6px;
     overflow: auto hidden;
+    contain: none;
     border-top: 1px solid var(--border-color);
     border-right: none;
 

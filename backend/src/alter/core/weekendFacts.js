@@ -4,7 +4,7 @@
  * 사용자는 카드에서 보고, 답을 쓰는 모델은 처음부터 안다(덧붙인 줄과 모델의 말이 겹치지 않는다).
  * 사용자가 주말을 직접 말했거나 요청이 가리킨 오늘(이나 지난날)이면 짚지 않는다(2026-12-11 5차 측정, #728).
  */
-import { kstToday, mentionedDates, weekendDates } from "./koDates.js";
+import { WITH_DAY, kstToday, koDateLabel, mentionedDates, resolveDate, weekendDates } from "./koDates.js";
 
 const WEEKEND_WORDS = /주말|토요일|일요일|토욜|일욜/;
 
@@ -27,6 +27,31 @@ export const weekendNote = ({ message = "", texts = [], days, now = new Date(), 
   if (!labels.length) return "";
   return `주말에 잡힌 날짜가 있어요: ${labels.slice(0, 4).join(", ")}. 의도한 날짜인지 확인해 주세요.`;
 };
+
+const DUE_MARK = "까지";
+const PAST_DUE_NEAR = 60 * 24 * 60 * 60 * 1000;
+
+/**
+ * 새로 쓴 글에 이미 지난 기한(「12월 26일(토)까지」)이 있으면 한 줄, 없으면 "".
+ * 두 달 넘게 지난 것은 지난 일을 적은 글로 본다(2026-12-26 스킬 6차 sk-doc-notice: 어제까지 신청하라는 안내문을 말없이 냄).
+ */
+export const pastDueNote = ({ texts = [], now = new Date(), zone = undefined } = {}) => {
+  const today = kstToday(now, zone);
+  const labels = new Set();
+  for (const text of texts.map((one) => String(one || ""))) {
+    for (const { re, parts } of WITH_DAY) {
+      for (const m of text.matchAll(re)) {
+        const t = resolveDate(parts(m), today);
+        const after = text.slice(m.index + m[0].length, m.index + m[0].length + 14).replace(/[*\s]|\d{1,2}:\d{2}/g, "");
+        if (t != null && t < today && t >= today - PAST_DUE_NEAR && after.startsWith(DUE_MARK)) labels.add(koDateLabel(t));
+      }
+    }
+  }
+  return labels.size ? `이미 지난 기한이 있어요: ${[...labels].slice(0, 4).join(", ")}. 맞는 날짜인지 확인해 주세요.` : "";
+};
+
+/** 새로 쓴 문서의 날짜에서 짚을 것(주말, 지난 기한). */
+export const dateNotes = (input) => [weekendNote(input), pastDueNote(input)].filter(Boolean).join(" ");
 
 /** 쓰기 카드 계획(propose 결과)에 주말 사실을 싣는다. 카드 요약과 표 아래 문단에 같이 적는다. */
 export const withWeekendFact = (plan, { message = "", now, zone } = {}) => {

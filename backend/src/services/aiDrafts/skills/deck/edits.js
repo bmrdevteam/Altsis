@@ -4,6 +4,7 @@
  */
 import { DECK_LIMITS, readChecks, readPages, text } from "./contract.js";
 import { hexColor, readLook } from "./look.js";
+import { isDecor } from "./view.js";
 import { maskSensitiveText } from "../../../aiSafety.js";
 
 export const EDIT_LIMITS = Object.freeze({ ops: 80, lines: 40, rows: 20, columns: 10 });
@@ -74,13 +75,17 @@ const ITEM_OPS = {
 /** 요소의 글을 통째로 다시 쓰는 일. 다 읽지 못한 요소에는 하지 않는다. */
 const REWRITES = new Set(["text", "rows"]);
 
+const ALL_SEEN = Object.freeze({ brief: new Set(), unread: new Set() });
+
 /**
  * @param {unknown} raw AI 답
  * @param {ReturnType<import("./view.js").readDeckView>} view
- * @param {Set<number>} unread 첫머리만 보인 쪽(0부터)
+ * @param {{ brief: Set<number>, unread: Set<number> }} seen 글만, 첫머리만 보인 쪽(deckViewText)
+ * @returns needs는 자세히 보여야 할 수 있는 일이 있던 쪽(0부터)
  */
-export const readEdits = (raw, view, unread = new Set()) => {
+export const readEdits = (raw, view, { brief, unread } = ALL_SEEN) => {
   const problems = [];
+  const needs = new Set();
   const pages = [];
   const ops = [];
   const pageAt = (n) => (Number.isInteger(Number(n)) ? view.pages[Number(n) - 1] : undefined);
@@ -98,6 +103,13 @@ export const readEdits = (raw, view, unread = new Set()) => {
         return pages.push({ ...rest, ...own }) - 1;
       });
     });
+
+  /** 보여 주지 않은 것을 짐작해 적은 일인가: 첫머리만 본 쪽의 요소, 글만 본 쪽의 자리와 도형 */
+  const isBlind = ({ op, at }, page, index) => {
+    if (op === "read") return brief.has(index) || unread.has(index);
+    const items = ITEM_OPS[op] || op === "picture" ? [at].flat().map((n) => itemAt(page, n)) : [];
+    return (unread.has(index) && (op === "redo" || items.length > 0)) || (brief.has(index) && (op === "box" || items.some((item) => (item ? isDecor(item) : op === "picture"))));
+  };
 
   const PAGE_OPS = {
     background: (one, page) => (hexColor(one.color) ? { page: page.id, color: hexColor(one.color) } : bad("color를 #rrggbb로 적으세요.")),
@@ -133,12 +145,17 @@ export const readEdits = (raw, view, unread = new Set()) => {
       const page = pageAt(n);
       if (!page) return [bad(wrongPage(n))];
       const shown = { n: Number(n) };
+      if (isBlind(one, page, n - 1)) {
+        needs.add(n - 1);
+        return [bad(`${n}쪽은 자세히 읽지 못해 고칠 수 없습니다.`)];
+      }
+      if (op === "read") return [];
       if (PAGE_OPS[op]) return [{ ...PAGE_OPS[op](one, page), ...shown }];
       if (!ITEM_OPS[op]) return [bad(`「${op}」은(는) 없는 일입니다.`)];
       return (Array.isArray(one.at) ? one.at : [one.at]).map((at) => {
         const item = itemAt(page, at);
         if (!item) return bad(`${n}쪽에 ${at ?? "?"}번 요소가 없습니다.`);
-        if (REWRITES.has(op) && (item.cut || unread.has(Number(n) - 1))) return bad(`${n}쪽 ${at}번은 글이 길어 다 읽지 못했으니 고칠 수 없습니다.`);
+        if (REWRITES.has(op) && item.cut) return bad(`${n}쪽 ${at}번은 글이 길어 다 읽지 못했으니 고칠 수 없습니다.`);
         const read = ITEM_OPS[op](one, item);
         return read.problem ? bad(`${n}쪽 ${at}번: ${read.problem}`) : { page: page.id, item: item.id, ...(item.group && { group: item.group }), ...read, ...shown };
       });
@@ -157,7 +174,7 @@ export const readEdits = (raw, view, unread = new Set()) => {
   }
   const title = text(raw?.title, DECK_LIMITS.title);
   return {
-    title, ops, pages, problems: [...new Set(problems)].slice(0, 8), checks: readChecks(raw?.check), say: String(raw?.say ?? "").trim().slice(0, 2000),
+    title, ops, pages, needs, problems: [...new Set(problems)].slice(0, 8), checks: readChecks(raw?.check), say: String(raw?.say ?? "").trim().slice(0, 2000),
     style: text(raw?.style),
     look: readLook({ ...view.look, ...raw?.look }, title.length, view.look),
   };
