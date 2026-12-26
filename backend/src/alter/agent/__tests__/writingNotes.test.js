@@ -24,6 +24,7 @@ describe("관찰 메모로 글을 써 달라는 말에 붙는 안내", () => {
     expect(text).toContain("창문 연 동작");
     expect(text).toContain("말한 분량에 맞추세요");
     expect(text).toContain("300자는 문장 8개쯤");
+    expect(text).toContain("메모 한 가지마다 두 문장");
   });
   test("사람마다 조건을 적은 말(상담 시간표)에는 붙지 않는다", () => {
     const schedule = "학부모 상담 시간표 짜 줘.\n- 가온: 월요일만 가능\n- 나린: 화요일은 안 됨\n- 다온: 화요일이나 수요일 15:00";

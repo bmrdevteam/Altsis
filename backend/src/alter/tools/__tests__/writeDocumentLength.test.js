@@ -15,3 +15,14 @@ describe("write_document: 부탁한 글자 수(tc-lesson-levels)", () => {
     expect((await tool.handler(ctx(), { title: "갑신정변", content: body(610) })).draft).toBeTruthy();
   });
 });
+
+describe("write_document: 정답 번호와 정답 값(tc-test-partial)", () => {
+  it("보기와 어긋난 정답표는 한 번 돌려보낸다", async () => {
+    const c = { userMessage: "형성평가 문서로 만들어 줘", turnFacts: {}, user: { _id: "u1" } };
+    const content = "# 형성평가\n\n**1번.** 어떤 수는?\n\n① 2 ② 3 ③ 4 ④ 5 ⑤ 6\n\n| 1번 | ④ (4) | x=4 |";
+    const first = await tool.handler(c, { title: "형성평가", content });
+    expect(first.redo).toBe(true);
+    expect(first.error).toContain("1번 정답을 ④");
+    expect((await tool.handler(c, { title: "형성평가", content })).draft).toBeTruthy();
+  });
+});
