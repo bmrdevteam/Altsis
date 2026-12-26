@@ -42,7 +42,7 @@ const LIBRARY_LIMIT = 40;
  * (2026-12-26 lookup-credit-rule: 이 도구를 두 번, 학교 자료 검색을 한 번 더 불러 7.47 Alt).
  */
 export const empty = (query, noneAtAll = false) => ({
-  summary: noneAtAll ? "학교 라이브러리에 학점 수를 정한 규정이 없습니다. 검색어를 바꿔 이 도구를 다시 불러도 같습니다." : NONE,
+  summary: noneAtAll ? "학교 라이브러리에 학점 수를 정한 규정이 없습니다. 이 도구를 다시 부르지 말고 답하세요." : NONE,
   display: NONE,
   query,
   hits: [],

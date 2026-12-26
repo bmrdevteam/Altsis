@@ -1,0 +1,59 @@
+/**
+ * 이 대화의 글 문서 고치기. 바꿀 곳(찾을 글 → 바꿀 글)과 끝에 붙일 글만 받아 코드가 앞 문서에 적용한다.
+ *
+ * 전에는 세 줄을 더해 달라는 말에도 모델이 write_document로 문서 전체를 다시 썼다(2026-12-26 teacher tc-doc-append:
+ * 한 턴 22~27초, 8~11 Alt). 다시 쓰는 동안 부탁하지 않은 곳이 바뀌는 일도 여기서 났다. 바꿀 곳만 받으면 나머지는
+ * 글자 그대로 남는다. 완성된 본문의 확인(셈·요일·분량·앞 문서와 견주기)과 카드는 write_document와 같은 길이다.
+ */
+import { z } from "zod";
+import { defineTool } from "../defineTool.js";
+import { chatOnly } from "../lib/chatOnly.js";
+import { applyEdits, editProblemsText } from "../../core/webApp.js";
+import writeDocument, { openDocOf } from "./writeDocument.tool.js";
+
+const NO_DOC = "이 대화에는 고칠 문서가 없습니다. 새 문서면 write_document로 쓰세요.";
+const NOTHING = "바꿀 곳(edits)이나 끝에 붙일 글(append)이 필요합니다.";
+
+export default defineTool({
+  name: "edit_document", mcp: "off",
+  label: "문서 고치기",
+  description:
+    "이 대화에서 만든 글 문서를 고칩니다. 바꿀 곳과 끝에 붙일 글만 넘기면 나머지는 그대로 두고 고친 문서 카드를 냅니다. 저장하지 않습니다.",
+  makes: "이 대화의 글 문서 고친 판",
+  input: z
+    .object({
+      edits: z
+        .array(z.object({ find: z.string().min(1), replace: z.string() }).strict())
+        .max(40)
+        .optional()
+        .describe("find는 앞 문서에서 글자 그대로, 한 곳만 가리키게"),
+      append: z.string().max(12000).optional().describe("문서 맨 끝에 붙일 글"),
+    })
+    .strict(),
+  permission: { roles: ["teacher"], access: "self" },
+  readOnly: true,
+  promptHints: [
+    "앞서 만든 문서의 일부를 바꾸거나 더하거나 빼라면 edit_document에 바꿀 곳만 넘기고 문서 전체를 다시 쓰지 마세요. 바꾼 값(날짜·시각·인원)이 다른 줄에도 있으면 그 줄도 모두 넘깁니다. 전체를 줄이거나 말투·꼴을 바꾸거나 다른 문서를 만들라면 write_document입니다.",
+  ],
+  // 이 대화에 글 문서가 있을 때만 싣는다(runAlterAgent deps.docOpen).
+  include: (deps = {}) => chatOnly(deps) && deps.docOpen === true,
+  async handler(ctx = {}, rawArgs = {}) {
+    const doc = openDocOf(ctx);
+    if (!doc) return { summary: NO_DOC, error: NO_DOC, redo: true, redoWith: "write_document" };
+    const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : [];
+    const tail = String(rawArgs.append || "").trim();
+    if (!edits.length && !tail) return { summary: NOTHING, error: NOTHING, redo: true, display: "바꿀 곳을 다시 찾는 중" };
+    const applied = applyEdits(doc.content, edits);
+    if (applied.problems.length) {
+      const why = `바꿀 곳 ${edits.length}묶음 가운데 ${applied.problems.length}묶음을 적용하지 못해 아무것도 바꾸지 않았습니다.\n${editProblemsText(applied.problems, "문서")}\n앞 문서에서 찾을 글을 글자 그대로 다시 옮겨 모든 묶음을 한 번에 넘기세요.`;
+      return { summary: why, error: why, redo: true, display: "바꿀 곳을 다시 찾는 중" };
+    }
+    const content = tail ? `${applied.html.trimEnd()}\n\n${tail}` : applied.html;
+    const out = await writeDocument.handler(ctx, { title: doc.title, content });
+    if (!out?.redo || out.redoWith || !ctx.turnFacts) return out;
+    // 셈·분량이 틀려 돌려보낼 때도 바꾼 본문을 들고 있어, 모델이 틀린 곳만 이어서 고친다.
+    ctx.turnFacts.docNow = { title: doc.title, content };
+    const note = `${out.summary}\n(방금 넘긴 바꿀 곳은 본문에 들어가 있습니다. 문서 전체를 쓰지 말고, 바뀐 본문에서 틀린 곳만 edit_document로 다시 넘기세요.)`;
+    return { ...out, summary: note, error: note };
+  },
+});

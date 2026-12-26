@@ -148,7 +148,7 @@ export const runAlterAgent = async ({
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
     // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
-    ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
+    ...(resolvedMode === "chat" ? { ...workDepsOf(route), docOpen: Boolean(priorDocFromHistory(input.history, input.message)) } : {}), // 앞 문서가 있으면 문서 고치기 도구
   };
   const { runnable, reachable, disabledHints } = buildTurnTools({ tools: ownedTools ? undefined : tools, deps, mode: resolvedMode, skillGate });
   // 갈래를 놓쳐도 모델이 그 갈래 도구를 이번 턴에 열 수 있다(agent/turnTools.js, #872).
