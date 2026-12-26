@@ -18,8 +18,8 @@ test("학점 규정 줄을 답이 꼭 전할 사실로 낸다(2026-12-11 5~8차:
   expect(factsLeftOut(answer, facts)).toEqual(["선택학점: 쿼터당 최소 17학점 이상 이수한다."]);
 });
 
-test("학점 규정이 하나도 없으면 다시 찾아도 같다고 알린다", () => {
+test("학점 규정이 하나도 없으면 다시 부르지 말라고 알린다", () => {
   const { empty } = require("../defs/lookupCreditRules.tool.js");
-  expect(empty("졸업", true).summary).toContain("다시 불러도 같습니다");
+  expect(empty("졸업", true).summary).toContain("다시 부르지 말고");
   expect(empty("졸업", true).display).toBe(empty("졸업").summary);
 });

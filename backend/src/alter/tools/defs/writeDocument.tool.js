@@ -118,6 +118,9 @@ const editRecheck = (problems) =>
 /** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
 const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
 
+/** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
+export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
+
 export default defineTool({
   name: "write_document", mcp: "off",
   label: "문서 작성",
@@ -203,7 +206,7 @@ export default defineTool({
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
     const slip = ctx.turnFacts?.slipTold ? "" : ` ${OWN_SLIP}`;
-    if (ctx.turnFacts) ctx.turnFacts.slipTold = true;
+    if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {
