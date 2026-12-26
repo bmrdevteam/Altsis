@@ -41,7 +41,7 @@ import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
-import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
+import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
@@ -96,6 +96,7 @@ export const TURN_NOTES = [
     text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
   },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
+  { id: "doc-file", when: "앞서 만든 문서를 PDF 같은 파일로 받을 수 있는지 물음", text: (t) => docFileNote(t.message, t.priorDoc) },
   // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
   {
     id: "evaluation-term",
