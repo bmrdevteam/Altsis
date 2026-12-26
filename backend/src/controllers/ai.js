@@ -5,7 +5,7 @@
  */
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../services/aiSafety.js";
-import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
 import { Academy } from "../models/Academy.js";
 import {
   generateText,
@@ -27,7 +27,6 @@ import {
 } from "../services/aiPromptPolicy.js";
 import { maskSensitiveText } from "../services/aiSafety.js";
 import { logAIUsage } from "../services/aiUsage.js";
-import { getMyAiUsage as getMyAiUsageSvc } from "../services/aiUsageQuota.js";
 import {
   SKILL_IDS,
   listSkills,
@@ -59,31 +58,6 @@ const AI_ERROR_MESSAGES = {
   [AI_ERRORS.USAGE_LIMIT_EXCEEDED]:
     "오늘 AI 사용량(Alt) 한도를 초과했습니다. 관리자에게 문의해 주세요.",
 };
-
-/**
- * @memberof APIs.AIAPI
- * @function RMyAiUsage API
- * @route GET /ai/usage/me
- * @description 로그인 사용자의 오늘 AI Alt 사용량·한도 (1 Alt = 10,000 토큰)
- */
-export const getMyAiUsage = async (req, res) => {
-  try {
-    const academy = await Academy.findOne({ academyId: req.user.academyId });
-    if (!academy) {
-      return res.status(404).send({ message: __NOT_FOUND("academy") });
-    }
-    const usage = await getMyAiUsageSvc(
-      req.user.academyId,
-      req.user,
-      academy
-    );
-    return res.status(200).send(usage);
-  } catch (err) {
-    logger.error(err.message);
-    return fail(res, 500, "serverError");
-  }
-};
-
 
 /**
  * @memberof APIs.AIAPI
