@@ -25,11 +25,13 @@ const NUMBER_END_RE = /(\d{1,2})(?:\s*[~∼–-]\s*(\d{1,2}))?\s*$/;
 const depthOf = (line) => /^\s*(#+)\s/.exec(line)?.[1].length || 0;
 /** 활동마다 시간이 적힌 곳이 이보다 적으면 앞 차시 요약이지 계획이 아니다(#2895: 「## 1차시 요약」 두 줄). */
 const TIMED_LINES = 2;
-const MINUTES_RE = /\d\s*(?:분|min)/;
+const MINUTE = "분";
+const NUMBER_RE = /\d\s*/g;
+const hasMinutes = (line) => [...line.matchAll(NUMBER_RE)].some((m) => line.startsWith(MINUTE, m.index + m[0].length));
 /** 제목 아래, 같은 깊이나 더 얕은 다음 제목 앞까지에 시간 적은 줄이 충분한가. */
 const isPlanned = (lines, at) => {
   const next = lines.findIndex((line, i) => i > at && depthOf(line) > 0 && depthOf(line) <= depthOf(lines[at]));
-  return lines.slice(at + 1, next < 0 ? undefined : next).filter((line) => MINUTES_RE.test(line)).length >= TIMED_LINES;
+  return lines.slice(at + 1, next < 0 ? undefined : next).filter(hasMinutes).length >= TIMED_LINES;
 };
 
 /** 제 절을 가진 차시: 「## 1차시: 스케치」「### 4-2. 2차시 수업 흐름」. 문서 제목(#)과 여러 차시를 함께 말한 제목은 세지 않는다. */

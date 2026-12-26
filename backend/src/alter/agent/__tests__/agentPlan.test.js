@@ -122,9 +122,17 @@ describe("계획 단계(planTurn)", () => {
     expect(wantsPlan({ input: { message: "내일로 잡아줘", history: answered }, ctx })).toBe(false);
   });
 
-  test("저장 단계가 있는 계획은 카드로 끝나고 비용을 싣는다", async () => {
+  test("한 단계 저장은 묻지 않고 그 도구를 실어 바로 한다", async () => {
     const complete = async () => ({ text: '{"steps":[{"purpose":"협의회 일정 만들기","tool":"create_calendar_event","quote":"교과 협의회 일정 잡아줘"}],"reads":[]}', usage: { totalTokens: 700 } });
     const out = await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡아줘"), complete });
+    expect(out.card).toBeUndefined();
+    expect(out.go).toBe(true);
+    expect(out.tools.map((tool) => tool.name)).toContain("create_calendar_event");
+  });
+
+  test("저장이 든 여러 단계 계획은 카드로 끝나고 비용을 싣는다", async () => {
+    const complete = async () => ({ text: '{"steps":[{"purpose":"협의회 일정 만들기","tool":"create_calendar_event","quote":"교과 협의회 일정 잡고"},{"purpose":"공지 쓰기","tool":"write_post","quote":"공지 보드에 올려줘"}],"reads":[]}', usage: { totalTokens: 700 } });
+    const out = await planTurn({ prepared: prepared("내일 오후 3시에 교과 협의회 일정 잡고 공지 보드에 올려줘"), complete });
     expect(out.card.ask.options[0].label).toBe(PLAN_GO);
     expect(out.card.ask.options[0].ref).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(out.usage).toEqual({ totalTokens: 700 });

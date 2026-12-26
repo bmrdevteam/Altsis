@@ -16,7 +16,7 @@ describe("준 자료로 할 수 있는 일은 되묻지 않는다", () => {
     expect(found).toHaveLength(3);
     expect(found[0]).toContain("90,000원");
     expect(found[1]).toContain("502,000원");
-    expect(found[2]).toContain("22,000원 많음");
+    expect(found[2]).toContain("넘는 금액 22,000원");
     expect(givenSumProblems(BUY.replace("= 80,000", "= 90,000").replace("492,000", "502,000").replace("480,000", "600,000"))).toEqual([]);
     expect(givenSumProblems("3 × 4 = 12야?")).toEqual([]);
   });
