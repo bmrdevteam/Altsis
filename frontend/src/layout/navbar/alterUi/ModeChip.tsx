@@ -6,23 +6,26 @@
  */
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
-import type { TAlterSkillId } from "contexts/alterContext";
 import menu from "./AiTask.module.scss";
 
-type Props = {
+type Props<T extends string> = {
   /** 고를 수 있는 모드(학생은 에이전트 하나). */
-  modes: TAlterSkillId[];
+  modes: T[];
   /** 지금 모드(챗봇·에이전트가 아니면 챗봇으로 보인다). */
-  mode: TAlterSkillId;
+  mode: T;
   /** 화면 스킬 칩이 켜져 있지 않으면 눌린 꼴. */
   pressed: boolean;
-  label: (mode: TAlterSkillId) => string;
-  chipClass: (mode: TAlterSkillId, pressed: boolean) => string;
-  onPick: (mode: TAlterSkillId) => void;
+  label: (mode: T) => string;
+  /** 목록 줄의 이름(칩보다 자세히 적을 때). 없으면 label. */
+  itemLabel?: (mode: T) => string;
+  /** 목록 이름(읽어 주는 글). 없으면 「대화 모드」. */
+  ariaLabel?: string;
+  chipClass: (mode: T, pressed: boolean) => string;
+  onPick: (mode: T) => void;
   disabled?: boolean;
 };
 
-const ModeChip = ({ modes, mode, pressed, label, chipClass, onPick, disabled }: Props) => {
+const ModeChip = <T extends string>({ modes, mode, pressed, label, itemLabel = label, ariaLabel, chipClass, onPick, disabled }: Props<T>) => {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
@@ -59,7 +62,7 @@ const ModeChip = ({ modes, mode, pressed, label, chipClass, onPick, disabled }: 
         {label(shown)} ▾
       </button>
       {open ? (
-        <div className={`${menu.menu} ${menu.modeMenu}`} role="menu" aria-label={i18n.t("alter:mode.aria")}>
+        <div className={`${menu.menu} ${menu.modeMenu}`} role="menu" aria-label={ariaLabel || i18n.t("alter:mode.aria")}>
           {modes.map((one) => (
             <button
               key={one}
@@ -72,7 +75,7 @@ const ModeChip = ({ modes, mode, pressed, label, chipClass, onPick, disabled }: 
                 onPick(one);
               }}
             >
-              <span>{label(one)}</span>
+              <span>{itemLabel(one)}</span>
             </button>
           ))}
         </div>

@@ -93,6 +93,8 @@ export type TMyAiUsage = {
   limitTokens?: number | null;
   /** @deprecated use remainingAlts */
   remainingTokens?: number | null;
+  /** 입력칸에서 고를 수 있는 고성능 모델과 Alt 배수. 고를 수 없으면 null. */
+  upper?: { model: string; rate: number } | null;
 };
 
 export type TDashboardDelta = {

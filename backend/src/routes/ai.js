@@ -3,6 +3,7 @@ const router = express.Router();
 import { isLoggedIn, isOwAdmin, isAdManager } from "../middleware/auth.js";
 import { requireAcademyAlter } from "../middleware/alter.js";
 import { requireSeasonSchoolManagerFromBody } from "../middleware/schoolManagerAuth.js";
+import { getMyAiUsage } from "../controllers/aiMyUsage.js";
 import * as ai from "../controllers/ai.js";
 import * as aiLibrary from "../controllers/aiLibrary.js";
 import * as alterMemory from "./alterMemoryHandlers.js";
@@ -58,7 +59,7 @@ router.delete("/alter/oauth-apps/:id", isLoggedIn, alterOAuthApp.remove);
 router.use(isLoggedIn, requireAcademyAlter);
 
 // Current user daily AI Alt usage
-router.get("/usage/me", isLoggedIn, ai.getMyAiUsage);
+router.get("/usage/me", isLoggedIn, getMyAiUsage);
 
 // Skill catalog
 router.get("/skills", isLoggedIn, ai.listAiSkills);
