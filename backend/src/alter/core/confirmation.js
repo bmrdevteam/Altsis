@@ -100,10 +100,13 @@ export const CARD_SUMMARY_LIMIT = 300;
 const TOOL_ID = /^[a-z][a-z0-9_]{0,63}$/;
 const clip = (value, limit) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
 
+/** 글 전체를 보여야 하는 값(기안 본문)의 한도. 줄바꿈과 표를 그대로 둔다. */
+const LONG_VALUE = 6000;
+
 /**
  * 카드에 표로 보일 항목(#706). 글 한 문단보다 누르기 전에 값을 훑어보기 쉽다.
  * 묶음 카드는 한 가지마다 한 덩이다. 화면이 믿고 그릴 수 있게 크기와 모양을 여기서 정한다.
- * 덩이: { title?, danger?, note?, fields: [{ label, value, before? }] }. before가 있으면 바뀌는 항목이다.
+ * 덩이: { title?, danger?, note?, fields: [{ label, value, before?, long? }] }. before가 있으면 바뀌는 항목이다.
  * 글은 한국어 그대로 두고, 다른 언어 화면이 그릴 종류와 값은 옆의 i18n 칸에 싣는다(core/say.js):
  * 항목 i18n { label?, value?, before? }, 덩이 i18n { title?, note? }, 덩이 tool(그 일의 도구 id — 제목을 도구 이름으로 그릴 때).
  * 도구 plan.card는 한 덩이 또는 덩이 목록(새 수업의 기본 항목과 강의계획서 칸처럼 따로 보일 때).
@@ -117,12 +120,13 @@ export const cardDetails = (details) => {
         .map((field) => {
           // 줄 이름은 고정 이름표(20자 안)가 보통이지만 수업·항목 이름이 올 때도 있다: 넘치면 낱말 사이에서 끊고 줄임표를 붙인다(「[Claude test] Book c」).
           const label = clipWords(field?.label, 20);
-          const value = clip(field?.value, 200);
+          const long = field?.long === true;
+          const value = long ? String(field.value ?? "").trim().slice(0, LONG_VALUE) : clip(field?.value, 200);
           const hasBefore = field?.before !== undefined && field?.before !== null;
           const before = hasBefore ? clip(field.before, 200) : undefined;
           if (!label || (!value && !before)) return null;
           const i18n = cleanSayMap(field?.i18n, ["label", "value", "before"]);
-          return { label, value, ...(hasBefore && before !== value ? { before } : {}), ...(i18n ? { i18n } : {}) };
+          return { label, value, ...(long ? { long: true } : {}), ...(hasBefore && before !== value ? { before } : {}), ...(i18n ? { i18n } : {}) };
         })
         .filter(Boolean)
         .slice(0, 12);
