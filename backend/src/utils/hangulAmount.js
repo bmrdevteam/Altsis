@@ -21,14 +21,24 @@ export const hangulAmount = (value) => {
   return out;
 };
 
-const AMOUNT_WORDS = /(금\s?)?(?<![\d,])(\d[\d,]*)(\s?원\s?\(\s?)(금\s?)?([^()\d]{2,40})원(정?)\s?\)/g;
-const isAmountWords = (text) => [...text.replace(/\s/g, "")].every((letter) => AMOUNT_LETTERS.has(letter));
+const GOLD = "금";
+const WON = "원";
+const EVEN = "정";
+const AMOUNT_WITH_WORDS = /(?<![\d,])(\d[\d,]*)(\s?)(\D)(\s?\(\s?)([^()\d]{2,42})\)/g;
 
-/** 숫자 금액 뒤 괄호의 한글 금액을 숫자에서 다시 만든다. 괄호 안이 금액이 아니면(「(부가세 포함 원)」) 둔다. */
+/** 괄호 안이 한글 금액이면 앞뒤 말(금·원·정)과 함께 나눈다. 금액이 아니면(「(부가세 포함 원)」) null. */
+const amountParts = (inner) => {
+  const text = inner.replace(/\s/g, "");
+  const lead = text.startsWith(GOLD) ? GOLD : "";
+  const tail = [WON + EVEN, WON].find((one) => text.endsWith(one));
+  if (!tail) return null;
+  const words = text.slice(lead.length, -tail.length);
+  return words && [...words].every((letter) => AMOUNT_LETTERS.has(letter)) ? { lead, tail } : null;
+};
+
+/** 숫자 금액 뒤 괄호의 한글 금액을 숫자에서 다시 만든다. */
 export const amountWords = (value) =>
-  String(value || "").replace(AMOUNT_WORDS, (whole, lead, digits, middle, inner, words, tail) => {
-    if (!lead && !isAmountWords(words)) return whole;
-    const right = hangulAmount(digits.replace(/,/g, ""));
-    if (lead) return `금${digits}원(금${right}원${tail})`;
-    return `${digits}${middle}${inner || ""}${right}원${tail})`;
+  String(value || "").replace(AMOUNT_WITH_WORDS, (whole, digits, gap, unit, open, inner) => {
+    const parts = unit === WON && amountParts(inner);
+    return parts ? `${digits}${gap}${unit}${open}${parts.lead}${hangulAmount(digits.replace(/,/g, ""))}${parts.tail})` : whole;
   });
