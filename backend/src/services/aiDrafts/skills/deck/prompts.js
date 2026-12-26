@@ -104,9 +104,9 @@ ${problems.map((line) => `- ${line}`).join("\n")}
 
 /**
  * 열린 발표를 고친다. 모델은 할 일만 적고, 적지 않은 쪽과 요소는 그대로 남는다.
- * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, view: string, look: object | null }} turn
+ * @param {{ request: string, source: string, guide: string, mood: string, withPictures: boolean, free: boolean, together: boolean, view: string, partial: boolean, look: object | null }} turn
  */
-export const editPrompt = ({ request, source, guide, mood, withPictures, free, together, view, look }) => `당신은 교사가 열어 둔 발표를 고칩니다. 요청을 이루는 데 필요한 일만 ops에 적으면 프로그램이 그대로 합니다. 적지 않은 쪽과 요소는 그대로 남습니다.
+export const editPrompt = ({ request, source, guide, mood, withPictures, free, together, view, partial, look }) => `당신은 교사가 열어 둔 발표를 고칩니다. 요청을 이루는 데 필요한 일만 ops에 적으면 프로그램이 그대로 합니다. 적지 않은 쪽과 요소는 그대로 남습니다.
 
 ## 규칙
 - 요청한 것만 고치세요. 말하지 않은 쪽, 글, 그림, 색은 건드리지 마세요. remove와 delete는 지우거나 줄여 달라고 했을 때만 씁니다.
@@ -133,7 +133,8 @@ ${withPictures ? `- {"op":"picture","page":3,"at":2,"find":"새싹 흙"} 그림�
 ` : ""}- {"op":"redo","page":3,"pages":[{"layout":"points","title":"…","items":[…]}]} 새 쪽(여럿도 됨)으로 바꿈
 - {"op":"insert","after":3,"pages":[{"layout":"list","title":"…","items":[…]}]} 3쪽 뒤에 넣음. 맨 앞은 0
 - {"op":"move","page":5,"after":2}, {"op":"delete","page":4}
-
+${partial ? `- {"op":"read","page":[4,5]} 자세히 보기. 「글만」인 쪽은 자리와 색, 도형을 뺀 것이고 「첫머리만」인 쪽은 글도 덜 보인 것입니다. 빠진 것을 알아야 할 수 있는 일이면 짐작하지 말고 이것만 적으세요. 그 쪽을 자세히 붙여 다시 묻습니다. 글만 보고 할 수 있는 일(글, 표, 글자 크기와 색, 쪽의 바탕, 옮기기와 지우기)에는 쓰지 마세요.
+` : ""}
 ${LAYOUTS}
 
 ## 새 쪽의 색
@@ -144,7 +145,7 @@ ${free ? 'redo와 insert가 있으면 style에 새 쪽이 따를 디자인을 �
 check에는 선생님이 쓰기 전에 확인해야 할 것(서로 어긋나는 값, 요청에 있지만 할 수 없는 일)을 짧게 적으세요. 없으면 []입니다.
 
 ## 지금 발표
-가로 1280, 세로 720 화면입니다. 요소마다 번호, 종류, [왼쪽,위,너비,높이], 글을 적었습니다.
+가로 1280, 세로 720 화면입니다. 요소마다 번호, 종류, [왼쪽,위,너비,높이], 글을 적었습니다.${partial ? " 말한 쪽과 보고 있는 쪽 말고는 줄여 적었습니다." : ""}
 ${view}
 
 ## ${REQUEST_HEADING}

@@ -2653,6 +2653,7 @@
     "deckPictures": "그림을 찾고 있습니다...",
     "deckDesign": "쪽을 디자인하고 있습니다... ({{done}}/{{total}})",
     "sheetRepair": "걸린 수식을 고치고 있습니다...",
-    "deckRepair": "걸린 곳을 고치고 있습니다..."
+    "deckRepair": "걸린 곳을 고치고 있습니다...",
+    "deckRead": "고칠 쪽을 자세히 보고 있습니다..."
   }
 }

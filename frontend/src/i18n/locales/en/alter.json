@@ -2653,6 +2653,7 @@
     "deckPictures": "Finding pictures...",
     "deckDesign": "Designing the slides... ({{done}}/{{total}})",
     "sheetRepair": "Fixing the formulas...",
-    "deckRepair": "Fixing what didn't fit..."
+    "deckRepair": "Fixing what didn't fit...",
+    "deckRead": "Looking closer at the slides to edit..."
   }
 }

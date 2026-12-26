@@ -2,7 +2,8 @@
 import { maskSensitiveText } from "../../../aiSafety.js";
 import { hexColor, usableLook } from "./look.js";
 
-const LIMITS = Object.freeze({ pages: 200, items: 80, lines: 60, line: 600, rows: 40, columns: 15, id: 120, text: 16000 });
+/** text는 모델에 보내는 글자 수, detailed는 이보다 짧으면 모든 쪽을 자세히 보내는 글자 수 */
+const LIMITS = Object.freeze({ pages: 200, items: 80, lines: 60, line: 600, rows: 40, columns: 15, id: 120, text: 16000, detailed: 3000 });
 const KINDS = Object.freeze({ text: "글", shape: "도형", picture: "그림", table: "표", other: "그 밖" });
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -42,33 +43,71 @@ export const readDeckView = (raw) => {
   return { key: String(raw.key).slice(0, LIMITS.id), page, look: usableLook(raw.look), pages };
 };
 
-const itemText = ({ kind, box, group, lines, rows, size, color, fill }, at) =>
-  [
+const words = ({ lines, rows }) => (lines && JSON.stringify(lines.map(masked))) || (rows && JSON.stringify(rows.map((row) => row.map(masked))));
+const itemText = (item, at) => {
+  const { kind, box, group, size, color, fill } = item;
+  return [
     `${at + 1} ${KINDS[kind]} [${box.join(",")}]`,
-    size && `${size}pt`, color && `글자 ${color}`, fill && `바탕 ${fill}`, group && "묶음 안",
-    lines && JSON.stringify(lines.map(masked)), rows && JSON.stringify(rows.map((row) => row.map(masked))),
+    size && `${size}pt`, color && `글자 ${color}`, fill && `바탕 ${fill}`, group && "묶음 안", words(item),
   ].filter(Boolean).join(" ");
+};
 const pageText = ({ bg, items }, at) => [`### ${at + 1}쪽${bg ? ` 바탕 ${bg}` : ""}`, ...items.map(itemText)].join("\n");
+/** 자리와 색, 글 없는 도형을 뺀 쪽. 글과 표, 그림은 번호로 고칠 수 있다. */
+const briefText = ({ items }, at) => [
+  `### ${at + 1}쪽 (글만)`,
+  ...items.flatMap((item, index) => (isDecor(item) ? [] : [[`${index + 1} ${KINDS[item.kind]}`, item.size && `${item.size}pt`, words(item)].filter(Boolean).join(" ")])),
+].join("\n");
 const firstWords = ({ items }) => masked(items.flatMap(({ lines, rows }) => lines || rows?.[0] || []).find(Boolean) || "").slice(0, 60);
+const headText = (page, at) => `### ${at + 1}쪽 (첫머리만) ${firstWords(page)}`;
 
-/** 요청에 적힌 수와 같은 쪽과 보고 있는 쪽. 긴 발표에서는 이 쪽부터 읽힌다. 쪽 번호가 아닌 수가 섞여도 읽는 차례만 달라진다. */
+/** 글이 없는 도형. 「글만」 보인 쪽에는 적지 않는다. */
+export const isDecor = ({ kind }) => kind === "shape" || kind === "other";
+
+/** 수가 쪽 번호라는 말. 못 알아본 말은 쪽을 말하지 않은 것으로 보아 모든 쪽의 글을 보인다. */
+const PAGE_WORDS = Object.freeze({ after: ["쪽", "페이지", "슬라이드"], before: ["page", "pages", "slide", "slides"] });
+
+/** 요청에 적힌 수와 같은 쪽(「3~5」는 사이까지)과, 쪽 번호로 말했는지. 쪽 번호가 아닌 수가 섞이면 한 쪽을 더 자세히 볼 뿐이다. */
 const namedPages = (request, view) => {
-  const named = (String(request).match(/\d+/g) || []).map((n) => Number(n) - 1).filter((at) => view.pages[at]);
-  return [...new Set([...named, view.page])];
+  const said = String(request);
+  const spans = [...said.matchAll(/(\d+)(?:\s*[~∼–-]\s*(\d+))?/g)].map((found) => {
+    const [from, to = from] = found.slice(1).filter(Boolean).map(Number);
+    const [before, after] = [said.slice(0, found.index).trimEnd().toLowerCase(), said.slice(found.index + found[0].length).trimStart()];
+    return {
+      pages: view.pages.map((_, at) => at).filter((at) => at + 1 >= from && at + 1 <= to),
+      byPage: PAGE_WORDS.after.some((word) => after.startsWith(word)) || PAGE_WORDS.before.some((word) => before.endsWith(word)),
+    };
+  });
+  return { pages: spans.flatMap(({ pages }) => pages), byPage: spans.some(({ pages, byPage }) => byPage && pages.length > 0) };
 };
 
-/** @returns {{ text: string, unread: Set<number> }} unread는 길어서 첫머리만 보인 쪽(0부터) */
-export const deckViewText = (view, request) => {
-  const texts = view.pages.map(pageText);
-  const first = namedPages(request, view);
-  const order = [...first, ...texts.map((_, at) => at).filter((at) => !first.includes(at))];
+/**
+ * 말한 쪽과 보고 있는 쪽은 자세히 보인다. 나머지는 쪽 번호로 말했으면 첫머리만, 아니면 글만 보인다. 짧은 발표는 모두 자세히 보인다.
+ * 모델이 더 봐야 하면 read로 부르고(edits.js의 needs), 그 쪽을 also에 담아 다시 부른다.
+ * @param {{ also?: Iterable<number>, whole?: boolean }} [wanted] also는 자세히 볼 쪽(0부터), whole은 모두 자세히(한 번에 답을 받아야 할 때)
+ * @returns {{ text: string, brief: Set<number>, unread: Set<number> }} brief는 글만, unread는 첫머리만 보인 쪽(0부터)
+ */
+export const deckViewText = (view, request, { also = [], whole = false } = {}) => {
+  const named = namedPages(request, view);
+  const full = view.pages.map(pageText);
+  const first = [...new Set([...also, ...named.pages, view.page])];
+  const order = [...first, ...full.map((_, at) => at).filter((at) => !first.includes(at))];
+  const [brief, unread] = [new Set(), new Set()];
+  const all = whole || full.join("").length <= LIMITS.detailed;
   let left = LIMITS.text;
-  const unread = new Set(order.filter((at) => {
-    left -= texts[at].length;
-    return left < 0 && at !== order[0];
-  }));
-  const shown = view.pages.map((page, at) => (unread.has(at) ? `### ${at + 1}쪽 (길어서 첫머리만) ${firstWords(page)}` : texts[at]));
-  return { text: `모두 ${view.pages.length}쪽, 지금 보는 쪽은 ${view.page + 1}쪽\n${shown.join("\n")}`, unread };
+  const shown = [];
+  order.forEach((at, turn) => {
+    const page = view.pages[at];
+    const levels = [
+      (all || turn < first.length) && [full[at]],
+      (all || turn < first.length || !named.byPage) && [briefText(page, at), brief],
+      [headText(page, at), unread],
+    ].filter(Boolean);
+    const [text, mark] = levels.find(([said]) => turn === 0 || said.length <= left) || levels.at(-1);
+    mark?.add(at);
+    shown[at] = text;
+    left -= text.length;
+  });
+  return { text: `모두 ${view.pages.length}쪽, 지금 보는 쪽은 ${view.page + 1}쪽\n${shown.join("\n")}`, brief, unread };
 };
 
 /** 발표에 있는 글 전부(가리지 않은 것). 없는 수를 짚을 때만 쓰고 모델에 보내지 않는다. */

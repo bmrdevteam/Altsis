@@ -99,7 +99,7 @@ test("열린 발표가 비어 있으면 처음부터 만든다", async () => {
 
 describe("readEdits", () => {
   const view = readDeckView(VIEW);
-  const read = (ops, unread) => readEdits({ ops }, view, unread);
+  const read = (ops, seen) => readEdits({ ops }, view, seen && { brief: new Set(), unread: new Set(), ...seen });
 
   test("page와 at에 여럿을 적을 수 있다", () => {
     expect(read([{ op: "background", page: "all", color: "#FFFFFF" }]).ops.map(({ page }) => page)).toEqual(["s1", "s2", "s3"]);
@@ -109,9 +109,22 @@ describe("readEdits", () => {
   test("다 읽지 못한 글은 고쳐 쓰지 않는다", () => {
     const long = readDeckView({ ...VIEW, pages: [{ id: "s1", items: [words("a", ["가".repeat(900)])] }] });
     expect(readEdits({ ops: [{ op: "text", page: 1, at: 1, lines: ["짧게"] }] }, long).ops).toEqual([]);
-    const { ops, problems } = read([{ op: "text", page: 3, at: 1, lines: ["짧게"] }, { op: "delete", page: 3 }], new Set([2]));
+    const { ops, problems, needs } = read([{ op: "text", page: 3, at: 1, lines: ["짧게"] }, { op: "delete", page: 3 }], { unread: new Set([2]) });
     expect(ops.map(({ op }) => op)).toEqual(["delete"]);
     expect(problems).toHaveLength(1);
+    expect([...needs]).toEqual([2]);
+  });
+
+  test("글만 본 쪽은 글과 표, 글자, 그림을 고칠 수 있고, 자리와 도형은 자세히 본 뒤에 고친다", () => {
+    const seen = { brief: new Set([0, 1, 2]) };
+    const can = read([
+      { op: "text", page: 2, at: 1, lines: ["꼭 필요한 것"] }, { op: "style", page: "all", at: 1, color: "#0000ff" },
+      { op: "picture", page: 2, at: 3, find: "잎" }, { op: "background", page: 1, color: "#ffffff" },
+    ], seen);
+    expect([can.ops.length, can.needs.size, can.problems]).toEqual([6, 0, []]);
+    const box = { x: 72, y: 60, w: 400, h: 90 };
+    [{ op: "box", page: 1, at: 1, ...box }, { op: "style", page: 1, at: 2, fill: "#0000ff" }, { op: "picture", page: 1, find: "잎", ...box }, { op: "read", page: 1 }]
+      .forEach((one) => expect([one.op, read([one], seen).ops, [...read([one], seen).needs]]).toEqual([one.op, [], [0]]));
   });
 
   test("가려진 값이 고친 줄에 남거나, 모든 쪽을 지우거나, 화면 밖이면 받지 않는다", () => {
@@ -126,12 +139,57 @@ describe("readEdits", () => {
   });
 });
 
-test("긴 발표는 말한 쪽과 보고 있는 쪽부터 읽히고, 나머지는 첫머리만 보인다", () => {
-  const pages = Array.from({ length: 40 }, (_, at) => ({ id: `s${at}`, items: [words("t", [`${at + 1}번째 제목`, ..."가나다".split("").map((char) => char.repeat(300))])] }));
-  const view = readDeckView({ ...VIEW, page: 0, pages });
-  const { text, unread } = deckViewText(view, "35쪽을 고쳐 줘");
-  expect(unread.has(34) || unread.has(0)).toBe(false);
-  expect(unread.size).toBeGreaterThan(10);
-  expect(text).toContain("### 40쪽 (길어서 첫머리만) 40번째 제목");
-  expect(text.length).toBeLessThan(20000);
+describe("긴 발표", () => {
+  const long = (count, size) => ({
+    ...VIEW, page: 0,
+    pages: Array.from({ length: count }, (_, at) => ({
+      id: `s${at}`,
+      items: [words("t", [`${at + 1}번째 제목`]), words("b", ["가나다".repeat(size)]), { id: "x", kind: "shape", box: [0, 0, 90, 90], fill: "#f0b429" }],
+    })),
+  });
+  const seenIn = (raw, request, wanted) => deckViewText(readDeckView(raw), request, wanted);
+
+  test("쪽 번호로 말하면 그 쪽과 보고 있는 쪽만 읽히고 나머지는 첫머리만 보인다", () => {
+    const { text, brief, unread } = seenIn(long(16, 30), "3~5쪽 글을 줄여 줘");
+    expect(brief.size).toBe(0);
+    expect([0, 2, 3, 4].some((at) => unread.has(at))).toBe(false);
+    expect(unread.size).toBe(12);
+    expect(text).toContain("### 16쪽 (첫머리만) 16번째 제목");
+    expect(seenIn(long(16, 30), "shorten slide 3").unread.size).toBe(14);
+  });
+
+  test("쪽 번호가 없으면 나머지 쪽의 글을 자리와 색 없이 보인다", () => {
+    const { text, brief, unread } = seenIn(long(16, 30), "제목을 모두 40pt로 키워 줘");
+    expect([brief.size, unread.size]).toEqual([15, 0]);
+    expect(text).toContain('### 2쪽 (글만)\n1 글 26pt ["2번째 제목"]\n2 글 26pt ["가나다');
+    expect(text.split("[0,0,90,90]")).toHaveLength(2);
+  });
+
+  test("짧은 발표나 한 번에 답을 받아야 할 때는 모두 자세히, 너무 길면 첫머리만 보인다", () => {
+    expect(seenIn(VIEW, "2쪽 글을 줄여 줘")).toMatchObject({ brief: new Set(), unread: new Set() });
+    expect(seenIn(long(16, 30), "3쪽", { whole: true })).toMatchObject({ brief: new Set(), unread: new Set() });
+    const { text, unread } = seenIn(long(60, 190), "글을 다듬어 줘");
+    expect(unread.size).toBeGreaterThan(10);
+    expect(text.length).toBeLessThan(20000);
+  });
+
+  test("보지 못한 쪽을 고치려 하면 그 쪽을 자세히 붙여 다시 받는다", async () => {
+    const context = { deckView: long(16, 30) };
+    const paint = { op: "style", page: 9, at: 3, fill: "#0000ff" };
+    fakeProvider.reply(answer([{ op: "read", page: 9 }]));
+    fakeProvider.reply(answer([paint]));
+    const out = await run(context, "3쪽과 같은 칸을 모두 파랗게");
+    expect(fakeProvider.calls).toHaveLength(2);
+    expect(promptOf(0)).toContain("### 9쪽 (첫머리만)");
+    expect(promptOf(1)).not.toContain("### 9쪽 (첫머리만)");
+    expect(out.draft.edits.ops).toEqual([{ op: "style", page: "s8", item: "x", fill: "#0000ff", n: 9 }]);
+    expect(out.draft.skipped).toEqual([]);
+  });
+
+  test("다른 AI 앱에 맡길 때는 다시 물을 수 없으니 처음부터 모두 보인다", async () => {
+    fakeProvider.reply(answer([{ op: "style", page: 9, at: 3, fill: "#0000ff" }]));
+    await run({ deckView: long(16, 30), aiTaskHandoff: true }, "3쪽 글을 줄여 줘");
+    expect(promptOf()).not.toContain("(첫머리만)");
+    expect(promptOf()).not.toContain('"op":"read"');
+  });
 });
