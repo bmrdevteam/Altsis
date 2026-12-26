@@ -37,7 +37,7 @@ export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
 export { ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst } from "./alterFormResponseAsk.js";
 export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
-export { topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
+export { namesTopic, REQUEST_HEADING, topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
 export { fixStrayScript } from "../alter/agent/strayScript.js";
 export { reviewFindingsBlock } from "./alterReviewFindings.js";
 export { reviewTarget } from "./alterReviewTarget.js";
