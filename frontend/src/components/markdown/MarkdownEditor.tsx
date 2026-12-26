@@ -91,6 +91,7 @@ const MarkdownEditor = ({
   title,
   onSave,
   pageViewDefault,
+  fill,
   onDraftRestore,
   searchMentionUsers,
   toolbarMoreItems,
@@ -607,7 +608,7 @@ const MarkdownEditor = ({
   });
 
   return (
-    <div data-editor-root="" className={`${style.editor}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
+    <div data-editor-root={fill ? "fill" : ""} className={`${style.editor}${fill ? ` ${style.editorFill}` : ""}${fullscreen ? ` ${style.editorFullscreen}` : ""}`}>
       {hasDraft && draftData && (
         <div className={style.draftBanner}>
           <span>

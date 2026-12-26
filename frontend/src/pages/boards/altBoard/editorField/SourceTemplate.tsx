@@ -10,7 +10,6 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { leaveMessage } from "hooks/useLeaveGuard";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField, TFormFileAttachment } from "types/altForm";
-import { useWideScreen } from "../recordSheet/useWideScreen";
 import { startOf } from "./fieldEditor";
 import style from "./editorField.module.scss";
 
@@ -25,7 +24,6 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
   const { t } = useTranslation("editor");
   const { FileAPI } = useAPIv2();
   const { RFormFile } = useSourceFileAPI();
-  const wide = useWideScreen();
   const start = startOf(field, mode);
   const others = (field.attachments || []).filter((file) => file !== start);
   const source = SOURCES[mode];
@@ -81,7 +79,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         alert(t(source.unreadable));
         return;
       }
-      // 엑셀·파워포인트는 받은 그대로 두고, HTML은 스크립트를 뺀 파일로 만든다
+      // 엑셀·파워포인트는 받은 그대로 두고, HTML은 짝을 맞춘 파일로 만든다
       await keep(source.keepsFile ? file : await source.toFile(content, file.name.replace(/\.[^.]+$/, "")));
     });
   };
@@ -98,11 +96,9 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
         <Button type="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
           {t(`${mode}.import`)}
         </Button>
-        {(wide || !source.wideOnly) && (
-          <Button type="ghost" onClick={open} disabled={busy}>
-            {t("sheet.edit")}
-          </Button>
-        )}
+        <Button type="ghost" onClick={open} disabled={busy}>
+          {t("sheet.edit")}
+        </Button>
         {start && (
           <Button type="ghost" onClick={() => onChange(others)} disabled={busy}>
             {t("sheet.clear")}
@@ -136,7 +132,6 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
               mode={mode}
               content={opened}
               className={style.fill}
-              wide={wide}
               onEdit={() => {
                 edited.current = true;
               }}

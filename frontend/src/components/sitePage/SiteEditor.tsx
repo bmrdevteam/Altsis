@@ -5,8 +5,10 @@ import LinkInsertDialog from "components/markdown/LinkInsertDialog";
 import SiteButton, { keepSelection } from "./SiteButton";
 import { mountSite, TSiteEngine } from "./siteEngine";
 import SiteFloatBar from "./SiteFloatBar";
+import SiteLiveFrame from "./SiteLiveFrame";
 import { foldImages, imageData } from "./siteImages";
 import { SITE_BLOCKS, SITE_ELEMENTS, siteBlock, siteElement, siteWords, TSiteBlock, TSiteElement } from "./sitePage";
+import { isLiveSite } from "./siteLive";
 import { openSource } from "./siteSource";
 import { TSiteState } from "./siteState";
 import { SITE_COLORS } from "./siteStyle";
@@ -35,6 +37,8 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   /** iframe에 그린 문서. 고칠 때마다 바꾸지 않고, 처음과 스타일이 달라졌을 때만 새로 연다. */
   const [page, setPage] = useState(() => site.page());
   const [code, setCode] = useState<string | null>(null);
+  /** 스크립트를 돌려 보고 있는 문서 */
+  const [running, setRunning] = useState<string | null>(null);
   const unfold = useRef((text: string) => text);
   const [state, setState] = useState<TSiteState | null>(null);
   const [phone, setPhone] = useState(false);
@@ -49,6 +53,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     setSite(next);
     setPage(next.page());
     setCode(null);
+    setRunning(null);
     setState(null);
   }
 
@@ -111,6 +116,10 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
       setCode(null);
     }
   };
+  const toggleRun = () => {
+    engine.current?.settle();
+    setRunning(running === null ? now() : null);
+  };
   const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
     const image = event.target.files?.[0];
     event.target.value = "";
@@ -121,7 +130,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     else engine.current?.add(siteElement(kind as TSiteElement, siteWords()), kind === "heading" || kind === "paragraph");
   };
 
-  const pageTools = code === null && state;
+  const pageTools = code === null && running === null && state;
   const pick = pageTools ? state.pick : null;
   const current = () => engine.current;
 
@@ -185,16 +194,24 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           </>
         )}
         <span className={style.spacer} />
+        {(running !== null || isLiveSite(code ?? site.text())) && (
+          <SiteButton label={t("site.run")} icon="play" on={running !== null} onClick={toggleRun} />
+        )}
         {code === null && (
           <span className={style.wideOnly}>
             <SiteButton label={t("site.phone")} icon="phone" on={phone} onClick={() => setPhone(!phone)} />
           </span>
         )}
-        <SiteButton label={t("site.code")} icon="code" on={code !== null} onClick={toggleCode} />
+        <SiteButton label={t("site.code")} icon="code" on={code !== null} off={running !== null} onClick={toggleCode} />
         <input ref={file} type="file" accept="image/*" hidden onChange={chooseImage} />
       </div>
-      {code === null ? (
+      {running !== null && (
         <div className={style.stage} data-phone={phone || undefined}>
+          <SiteLiveFrame html={running} className={style.run} />
+        </div>
+      )}
+      {code === null ? (
+        <div className={style.stage} data-phone={phone || undefined} hidden={running !== null}>
           <iframe ref={frame} title={t("mode.site")} sandbox={SITE_SANDBOX} srcDoc={page} onLoad={mount} />
           {pick && !state?.dragging && (
             <SiteFloatBar
@@ -210,15 +227,17 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
         </div>
       ) : (
         <Suspense fallback={null}>
-          <CanvasCodeEditor
-            language="html"
-            value={code}
-            ariaLabel={t("site.code")}
-            onChange={(next) => {
-              setCode(next);
-              if (next !== code) markEdited();
-            }}
-          />
+          {running === null && (
+            <CanvasCodeEditor
+              language="html"
+              value={code}
+              ariaLabel={t("site.code")}
+              onChange={(next) => {
+                setCode(next);
+                if (next !== code) markEdited();
+              }}
+            />
+          )}
         </Suspense>
       )}
       {linking && (

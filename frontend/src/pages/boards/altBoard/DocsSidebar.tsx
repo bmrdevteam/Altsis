@@ -68,7 +68,7 @@ const DocsSidebar = ({
   const { t } = useTranslation("boards");
   if (collapsed) {
     return (
-      <aside className={style.rail} aria-label={t("docs.listCollapsedAria")}>
+      <aside className={style.rail} data-fill-hide="" aria-label={t("docs.listCollapsedAria")}>
         <button
           type="button"
           className={style.iconBtn}
@@ -102,7 +102,7 @@ const DocsSidebar = ({
   );
 
   return (
-    <aside className={style.sidebar} aria-label={t("docs.listAria")}>
+    <aside className={style.sidebar} data-fill-hide="" aria-label={t("docs.listAria")}>
       <div className={style.sidebarHead}>
         <div className={style.sidebarTitleWrap}>
           <button

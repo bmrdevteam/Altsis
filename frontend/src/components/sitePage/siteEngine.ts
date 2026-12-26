@@ -5,6 +5,7 @@ import { HtmlOp } from "./ieum/ops";
 import { childrenOf, elementCovering, ElementEntry } from "./ieum/parseMap";
 import { siteClipboard } from "./siteClipboard";
 import { siteDraw } from "./siteDraw";
+import { releaseLive } from "./siteLive";
 import { cleanPart } from "./sitePage";
 import { TSiteSource } from "./siteSource";
 import { isPhoto, TSiteState, TStyles } from "./siteState";
@@ -110,7 +111,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   const textOp = (edit: TextEditCommit): HtmlOp =>
     edit.type === "gx:textEditCommit"
       ? { op: "set_text_node", sid: edit.sid, index: edit.textNodeIndex, text: edit.newText }
-      : { op: "set_inner_html", sid: edit.sid, html: edit.html };
+      : { op: "set_inner_html", sid: edit.sid, html: releaseLive(edit.html) };
   const styleOps = (): HtmlOp[] => (Object.keys(poked).length ? picked().map((sid) => ({ op: "set_style", sid, styles: poked })) : []);
   const commitStyles = () => {
     window.clearTimeout(timer);
