@@ -7,11 +7,21 @@ import useEditorAnswers, { editorAnswerOf, TEditorAnswers } from "./useEditorAns
 const mockUpload = jest.fn();
 const mockRead = jest.fn();
 jest.mock("hooks/useAPIv2", () => ({ __esModule: true, default: () => ({ FileAPI: { CUploadFileForm: mockUpload } }), ALERT_ERROR: jest.fn() }));
-jest.mock("hooks/useSheetFileAPI", () => {
+jest.mock("hooks/useSourceFileAPI", () => {
   const api = { RFormFile: (key: string) => mockRead(key) };
   return { __esModule: true, default: () => api };
 });
 jest.mock("../recordSheet/useWideScreen", () => ({ useWideScreen: () => true }));
+jest.mock("components/sitePage/SiteEditor", () => {
+  const { forwardRef, useImperativeHandle } = require("react");
+  return {
+    __esModule: true,
+    default: forwardRef(({ html, onEdit }: any, ref: any) => {
+      useImperativeHandle(ref, () => ({ read: async () => html }));
+      return <button onClick={onEdit}>홈페이지 고치기</button>;
+    }),
+  };
+});
 // 시트 엔진은 캔버스라 jsdom에서 못 그린다. 고치기와 읽기만 흉내 낸다.
 jest.mock("components/sheetBook/SheetEditor", () => {
   const { forwardRef, useImperativeHandle, useRef } = require("react");
@@ -142,4 +152,28 @@ test("쓰는 자리가 바뀌거나 비우면 들고 있던 답을 버린다", a
   fireEvent.click(screen.getByText("시트 고치기"));
   answers.clear();
   expect(answers.hasEdits()).toBe(false);
+});
+
+test("홈페이지 칸은 HTML 파일로 내고, 저장한 뒤에는 앞서 쓰던 다른 모드가 답을 바꾸지 않는다", async () => {
+  render(<Screen of={field("free")} />);
+  fireEvent.change(screen.getByLabelText("글"), { target: { value: "쓴 글" } });
+  await tab("홈페이지");
+  fireEvent.click(screen.getByText("홈페이지 고치기"));
+  await act(() => save());
+  expect(data.f1[0]).toMatchObject({ editor: "site", originalName: "보고서.html", text: expect.stringContaining("소제목") });
+  expect(answers.hasEdits()).toBe(false);
+  await act(() => save());
+  expect(mockUpload).toHaveBeenCalledTimes(1);
+});
+
+test("올리지 못하면 쓴 것이 남아 다시 저장할 수 있다", async () => {
+  render(<Screen of={field("site")} />);
+  fireEvent.click(screen.getByText("홈페이지 고치기"));
+  mockUpload.mockRejectedValueOnce(new Error("끊김"));
+  await act(async () => {
+    await expect(save()).rejects.toThrow("끊김");
+  });
+  expect(answers.hasEdits()).toBe(true);
+  await act(() => save());
+  expect(data.f1[0]).toMatchObject({ editor: "site" });
 });

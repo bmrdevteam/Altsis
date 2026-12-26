@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import useSheetFileAPI from "hooks/useSheetFileAPI";
+import useSourceFileAPI from "hooks/useSourceFileAPI";
 
 /** 활동에 올린 글 파일(.md)의 내용. key가 없으면 받지 않는다. */
 const useFormFileText = (key?: string): { text: string | null; failed: boolean } => {
-  const { RFormFile } = useSheetFileAPI();
+  const { RFormFile } = useSourceFileAPI();
   const [state, setState] = useState<{ key?: string; text: string | null; failed: boolean }>({ text: null, failed: false });
   useEffect(() => {
     if (!key) return undefined;

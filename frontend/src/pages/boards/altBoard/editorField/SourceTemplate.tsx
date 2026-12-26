@@ -2,34 +2,37 @@ import { ChangeEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
-import { TBook } from "components/sheetBook/book";
-import { blankBook, bookFromBytes, bookToFile, xlsxName } from "components/sheetBook/bookFile";
-import SheetEditor, { TSheetEditorHandle } from "components/sheetBook/SheetEditor";
-import SheetFile from "components/sheetBook/SheetFile";
+import type { TSourceMode } from "components/editorModes/editorModes";
+import SourceEditor, { TSourceHandle } from "components/editorModes/SourceEditor";
+import SourceFile from "components/editorModes/SourceFile";
+import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { leaveMessage } from "hooks/useLeaveGuard";
-import useSheetFileAPI from "hooks/useSheetFileAPI";
+import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField, TFormFileAttachment } from "types/altForm";
 import { useWideScreen } from "../recordSheet/useWideScreen";
-import { extraFilesOf, sheetStartOf } from "./fieldEditor";
+import { startOf } from "./fieldEditor";
 import style from "./editorField.module.scss";
 
 type Props = {
+  mode: TSourceMode;
   field: TAltFormField;
   onChange: (attachments: TFormFileAttachment[]) => void;
 };
 
-/** 답하는 사람이 받아서 시작할 시트 */
-const SheetTemplate = ({ field, onChange }: Props) => {
+/** 답하는 사람이 받아서 시작할 원본 */
+const SourceTemplate = ({ mode, field, onChange }: Props) => {
   const { t } = useTranslation("editor");
   const { FileAPI } = useAPIv2();
-  const { RFormFile } = useSheetFileAPI();
+  const { RFormFile } = useSourceFileAPI();
   const wide = useWideScreen();
-  const start = sheetStartOf(field);
-  const [book, setBook] = useState<TBook | null>(null);
+  const start = startOf(field, mode);
+  const others = (field.attachments || []).filter((file) => file !== start);
+  const source = SOURCES[mode];
+  const [opened, setOpened] = useState<TSourceContent | null>(null);
   const [busy, setBusy] = useState(false);
   const edited = useRef(false);
-  const editor = useRef<TSheetEditorHandle>(null);
+  const editor = useRef<TSourceHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const run = async (work: () => Promise<void>) => {
@@ -47,22 +50,22 @@ const SheetTemplate = ({ field, onChange }: Props) => {
     const data = new FormData();
     data.append("file", file);
     const { originalName, key, mimeType, size } = await FileAPI.CUploadFileForm({ data });
-    onChange([{ originalName, key, mimeType, size }, ...extraFilesOf(field)]);
+    onChange([{ originalName, key, mimeType, size }, ...others]);
   };
 
   const open = () =>
     run(async () => {
-      const opened = start ? await bookFromBytes(await RFormFile(start.key)) : blankBook(t("sheet.defaultName"));
+      const content = start ? await source.fromBytes(await RFormFile(start.key)) : source.fromText("");
       edited.current = false;
-      setBook(opened);
+      setOpened(content);
     });
 
   const finish = () =>
     run(async () => {
       if (edited.current && editor.current) {
-        await keep(await bookToFile(await editor.current.read(), xlsxName(field.label, t("mode.sheet"))));
+        await keep(await source.toFile(await editor.current.read(), field.label));
       }
-      setBook(null);
+      setOpened(null);
     });
 
   const importFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -70,51 +73,53 @@ const SheetTemplate = ({ field, onChange }: Props) => {
     event.target.value = "";
     if (!file) return;
     run(async () => {
+      let content: TSourceContent;
       try {
-        await bookFromBytes(await file.arrayBuffer());
+        content = await source.fromBytes(await file.arrayBuffer());
       } catch (error) {
         console.error(error);
         alert(t("sheet.formatFailed"));
         return;
       }
-      await keep(file);
+      // 엑셀은 받은 그대로 두고(옮기면 빠지는 서식이 있다), HTML은 스크립트를 뺀 파일로 만든다
+      await keep(mode === "sheet" ? file : await source.toFile(content, file.name.replace(/\.[^.]+$/, "")));
     });
   };
 
   const close = () => {
-    if (!edited.current || window.confirm(leaveMessage())) setBook(null);
+    if (!edited.current || window.confirm(leaveMessage())) setOpened(null);
   };
 
   return (
     <div className={style.field}>
       <div className={style.templateHead}>
-        {t("mode.sheet")}
+        {t(`mode.${mode}`)}
         <span className={style.spacer} />
         <Button type="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
-          {t("sheet.import")}
+          {t(`${mode}.import`)}
         </Button>
-        {wide && (
+        {(wide || mode !== "sheet") && (
           <Button type="ghost" onClick={open} disabled={busy}>
             {t("sheet.edit")}
           </Button>
         )}
         {start && (
-          <Button type="ghost" onClick={() => onChange(extraFilesOf(field))} disabled={busy}>
+          <Button type="ghost" onClick={() => onChange(others)} disabled={busy}>
             {t("sheet.clear")}
           </Button>
         )}
-        <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={importFile} />
+        <input ref={fileInput} type="file" accept={source.accept} hidden onChange={importFile} />
       </div>
       {start && (
         <div className={style.preview}>
-          <SheetFile source={start.key} load={() => RFormFile(start.key)} />
+          <SourceFile mode={mode} source={start.key} load={() => RFormFile(start.key)} />
         </div>
       )}
-      {book && (
+      {opened !== null && (
         <Popup
           title={
             <>
-              {field.label || t("mode.sheet")}
+              {field.label || t(`mode.${mode}`)}
               <span className={style.spacer} />
               <Button type="ghost" onClick={finish} disabled={busy} className={style.done}>
                 {t("sheet.done")}
@@ -126,9 +131,12 @@ const SheetTemplate = ({ field, onChange }: Props) => {
           style={{ width: "94vw", maxWidth: "1280px" }}
         >
           <div className={style.popupPane}>
-            <SheetEditor
+            <SourceEditor
               ref={editor}
-              book={book}
+              mode={mode}
+              content={opened}
+              className={style.fill}
+              wide={wide}
               onEdit={() => {
                 edited.current = true;
               }}
@@ -140,4 +148,4 @@ const SheetTemplate = ({ field, onChange }: Props) => {
   );
 };
 
-export default SheetTemplate;
+export default SourceTemplate;

@@ -1,18 +1,16 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import EditorModeTabs from "components/sheetBook/EditorModeTabs";
-import SheetEditor, { TSheetEditorHandle } from "components/sheetBook/SheetEditor";
-import SheetFile from "components/sheetBook/SheetFile";
-import SheetView from "components/sheetBook/SheetView";
-import type { TBook } from "components/sheetBook/book";
-import { blankBook } from "components/sheetBook/bookFile";
-import type { TEditorMode } from "components/sheetBook/editorModes";
-import useSheetFileAPI from "hooks/useSheetFileAPI";
+import EditorModeTabs from "components/editorModes/EditorModeTabs";
+import { isSourceMode, TEditorMode, TSourceMode } from "components/editorModes/editorModes";
+import SourceEditor, { TSourceHandle } from "components/editorModes/SourceEditor";
+import SourceFile from "components/editorModes/SourceFile";
+import { SOURCES, TSourceContent } from "components/editorModes/sources";
+import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField } from "types/altForm";
 import { useWideScreen } from "../recordSheet/useWideScreen";
-import { editorOf, modesOf, sheetStartOf } from "./fieldEditor";
+import { editorOf, modesOf, startModesOf, startOf } from "./fieldEditor";
 import useFormFileText from "./useFormFileText";
-import { editorAnswerOf, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
+import { editorAnswerOf, markDraftEdited, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
 import style from "./editorField.module.scss";
 
 type TDocumentEditor = (props: { value: string; onChange: (text: string) => void; onUserEdit: () => void }) => ReactNode;
@@ -31,7 +29,7 @@ type Props = {
 const EditorAnswerField = ({ field, value, answers, onEdit, renderDocument }: Props) => {
   const saved = editorAnswerOf(value);
   const modes = modesOf(editorOf(field) ?? "free");
-  const draft = answers.draftOf(field._id, saved, !field.content?.trim() && sheetStartOf(field) ? "sheet" : modes[0]);
+  const draft = answers.draftOf(field._id, saved, (!field.content?.trim() && startModesOf(field)[0]) || modes[0]);
   return (
     <AnswerEditor key={draft.id} field={field} saved={saved} draft={draft} modes={modes} onEdit={onEdit} renderDocument={renderDocument} />
   );
@@ -49,7 +47,7 @@ const AnswerEditor = ({ field, saved, draft, modes, onEdit, renderDocument }: Ed
   const [first] = useState(saved);
   const markEdited = useCallback(
     (edited: TEditorMode) => () => {
-      draft.edits[edited] += 1;
+      markDraftEdited(draft, edited);
       onEdit();
     },
     [draft, onEdit]
@@ -59,16 +57,23 @@ const AnswerEditor = ({ field, saved, draft, modes, onEdit, renderDocument }: Ed
       {modes.length > 1 && (
         <EditorModeTabs
           mode={mode}
+          modes={modes}
           onChange={async (next) => {
-            // 돌아왔을 때 이어서 쓰도록 고치던 시트를 먼저 받아 둔다
-            if (draft.readBook) draft.book = await draft.readBook();
+            // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
+            await draft.sync?.();
             draft.mode = next;
             setMode(next);
           }}
         />
       )}
-      {mode === "sheet" ? (
-        <SheetAnswer draft={draft} file={first?.editor === "sheet" ? first : sheetStartOf(field)} onEdit={markEdited("sheet")} />
+      {isSourceMode(mode) ? (
+        <SourceAnswer
+          key={mode}
+          mode={mode}
+          draft={draft}
+          file={first?.editor === mode ? first : startOf(field, mode)}
+          onEdit={markEdited(mode)}
+        />
       ) : (
         <DocumentAnswer
           draft={draft}
@@ -82,49 +87,44 @@ const AnswerEditor = ({ field, saved, draft, modes, onEdit, renderDocument }: Ed
   );
 };
 
-const SheetAnswer = ({ draft, file, onEdit }: { draft: TAnswerDraft; file: { key: string } | null; onEdit: () => void }) => {
-  const { t } = useTranslation("editor");
-  const { RFormFile } = useSheetFileAPI();
-  const [start] = useState<TBook | null>(() => draft.book ?? (file ? null : blankBook(t("sheet.defaultName"))));
-  if (start) return <SheetPane book={start} draft={draft} onEdit={onEdit} />;
+type SourceProps = { mode: TSourceMode; draft: TAnswerDraft; onEdit: () => void };
+
+const SourceAnswer = ({ file, ...rest }: SourceProps & { file: { key: string } | null }) => {
+  const { mode, draft } = rest;
+  const { RFormFile } = useSourceFileAPI();
+  const [start] = useState<TSourceContent | null>(() => draft.held[mode] ?? (file ? null : SOURCES[mode].fromText("")));
+  if (start !== null) return <SourcePane {...rest} content={start} />;
   return (
-    <SheetFile source={file!.key} load={() => RFormFile(file!.key)}>
-      {(book) => <SheetPane book={book} draft={draft} onEdit={onEdit} />}
-    </SheetFile>
+    <SourceFile mode={mode} source={file!.key} load={() => RFormFile(file!.key)}>
+      {(content) => <SourcePane {...rest} content={content} />}
+    </SourceFile>
   );
 };
 
-const SheetPane = ({ book, draft, onEdit }: { book: TBook; draft: TAnswerDraft; onEdit: () => void }) => {
-  const { t } = useTranslation("editor");
+const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: TSourceContent }) => {
   const wide = useWideScreen();
-  const editor = useRef<TSheetEditorHandle>(null);
+  const editor = useRef<TSourceHandle>(null);
   useEffect(() => {
-    if (!wide) return undefined;
-    const readBook = () => (editor.current ? editor.current.read() : Promise.resolve(draft.book ?? book));
-    draft.readBook = readBook;
-    return () => {
-      if (draft.readBook === readBook) draft.readBook = undefined;
+    const sync = async () => {
+      if (editor.current) draft.held[mode] = await editor.current.read();
     };
-  }, [book, draft, wide]);
-  if (!wide) {
-    return (
-      <>
-        <p className={style.narrow}>{t("sheet.wideOnly")}</p>
-        <SheetView book={draft.book ?? book} />
-      </>
-    );
-  }
+    draft.sync = sync;
+    return () => {
+      if (draft.sync === sync) draft.sync = undefined;
+    };
+  }, [draft, mode]);
   return (
-    <div className={style.pane}>
-      <SheetEditor
-        ref={editor}
-        book={book}
-        onEdit={onEdit}
-        onClose={(last) => {
-          draft.book = last;
-        }}
-      />
-    </div>
+    <SourceEditor
+      ref={editor}
+      mode={mode}
+      content={(mode === "sheet" && !wide && draft.held[mode]) || content}
+      className={style.pane}
+      wide={wide}
+      onEdit={onEdit}
+      onClose={(last) => {
+        draft.held[mode] = last;
+      }}
+    />
   );
 };
 

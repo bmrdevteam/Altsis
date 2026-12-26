@@ -34,11 +34,11 @@ import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import usePostEditGuard from "./usePostEditGuard";
-import type { TEditorMode } from "components/sheetBook/editorModes";
-import type { TDocStart } from "./postSheet/docStart";
-import PostModeTabs from "./postSheet/PostModeTabs";
-import PostSheetPane from "./postSheet/PostSheetPane";
-import usePostSheet from "./postSheet/usePostSheet";
+import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
+import type { TDocStart } from "./postMode/docStart";
+import PostModeTabs from "./postMode/PostModeTabs";
+import PostSourcePane from "./postMode/PostSourcePane";
+import usePostMode from "./postMode/usePostMode";
 import { postTargetCheck, readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
@@ -108,13 +108,13 @@ const PostCreate = ({
   });
   const [title, setTitle] = useState(docStart?.importedTitle || "");
   const [content, setContent] = useState(
-    (docStart?.importedMode !== "sheet" && docStart?.importedMarkdown) || ""
+    (!isSourceMode(docStart?.importedMode) && docStart?.importedMarkdown) || ""
   );
-  const sheet = usePostSheet(docStart ?? {}, () => editGuard.markContentEdited());
-  const isSheet = sheet.mode === "sheet";
+  const modes = usePostMode(docStart ?? {}, () => editGuard.markContentEdited());
+  const isSource = !!modes.source;
 
   useRegisterAlterDocument({
-    enabled: !!boardId && !isSheet, // 시트는 Alter가 글로 고칠 수 없다
+    enabled: !!boardId && !isSource, // 시트·홈페이지는 Alter가 글로 고칠 수 없다
     label: postWriteAlterLabel(board?.name),
     boardId,
     boardName: board?.name,
@@ -170,7 +170,7 @@ const PostCreate = ({
     attachments,
     useSpecificPermission,
     permissionRead,
-    hasUnsavedSheet: sheet.hasUnsaved,
+    hasUnsavedSource: modes.hasUnsaved,
   });
   useImperativeHandle(confirmLeaveRef, () => editGuard.confirmLeave);
 
@@ -246,7 +246,7 @@ const PostCreate = ({
 
             // 첨부파일 로드 + 이미지 미리보기 URL 설정
             if (post.attachments && post.attachments.length > 0) {
-              setAttachments(sheet.load(post));
+              setAttachments(modes.load(post));
               // 이미지 미리보기용 리다이렉트 URL 생성
               const imageUrls: Record<string, string> = {};
               post.attachments.forEach((file) => {
@@ -618,7 +618,7 @@ const PostCreate = ({
       alert(t("compose.titleRequired"));
       return;
     }
-    if (!isSheet && !content.trim()) {
+    if (!isSource && !content.trim()) {
       alert(t("compose.contentRequired"));
       return;
     }
@@ -633,8 +633,8 @@ const PostCreate = ({
       const postPermissionRead = useSpecificPermission ? permissionRead : undefined;
       const asDraft =
         visibility === "keep" ? isDraft : visibility === "private";
-      const packed = isSheet ? await sheet.pack(title.trim()) : null;
-      if (isSheet && !packed) {
+      const packed = isSource ? await modes.pack(title.trim()) : null;
+      if (isSource && !packed) {
         alert(i18n.t("editor:sheet.formatFailed"));
         return;
       }
@@ -703,9 +703,8 @@ const PostCreate = ({
       else navigate(`/boards/${boardId}/create`, { state: start });
       return;
     }
-    if (next === "sheet") return sheet.showSheet(text);
-    if (text !== undefined) setContent(text);
-    void sheet.showDocument();
+    if (next === "document" && text !== undefined) setContent(text);
+    void modes.show(next, text);
   };
 
   const handleAddUser = (userJson: string) => {
@@ -834,18 +833,18 @@ const PostCreate = ({
         />
 
         <PostModeTabs
-          mode={sheet.mode}
-          readText={isSheet ? sheet.readText : async () => content}
-          canReturn={(next) => !isEditMode && (next === "sheet" ? !!sheet.opened : !!content.trim())}
+          mode={modes.mode}
+          readText={isSource ? modes.readText : async () => content}
+          canReturn={(next) => !isEditMode && (isSourceMode(next) ? modes.canReturn(next) : !!content.trim())}
           onSwitch={switchMode}
         />
 
-        {isSheet && sheet.opened && (
+        {modes.source && modes.opened && (
           <div style={{ marginBottom: "16px" }}>
-            <PostSheetPane opened={sheet.opened} editorRef={sheet.editor} onEdit={sheet.markEdited} />
+            <PostSourcePane key={modes.source} mode={modes.source} opened={modes.opened} editorRef={modes.editor} onEdit={modes.markEdited} />
           </div>
         )}
-        {!isSheet && <div style={{ marginBottom: "16px" }}>
+        {!isSource && <div style={{ marginBottom: "16px" }}>
           <MarkdownEditor
             value={content}
             onChange={setContent}

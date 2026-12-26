@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { isSourceMode } from "components/editorModes/editorModes";
 import type { TAltFormField } from "types/altForm";
 import { editorOf, editorPatch, FIELD_EDITORS, losesTemplate, modesOf, TFieldEditor } from "./fieldEditor";
-import SheetTemplate from "./SheetTemplate";
+import SourceTemplate from "./SourceTemplate";
 import style from "./editorField.module.scss";
 
 type Props = {
@@ -44,7 +45,9 @@ const EditorFieldSettings = ({ field, onChange, onAddNext, documentTemplate, res
           {documentTemplate}
         </div>
       )}
-      {modes.includes("sheet") && <SheetTemplate field={field} onChange={(attachments) => onChange({ attachments })} />}
+      {modes.filter(isSourceMode).map((mode) => (
+        <SourceTemplate key={mode} mode={mode} field={field} onChange={(attachments) => onChange({ attachments })} />
+      ))}
       {resources}
     </div>
   );

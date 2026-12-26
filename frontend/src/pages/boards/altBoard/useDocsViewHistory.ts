@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import type { TDocStart } from "../postSheet/docStart";
+import type { TDocStart } from "../postMode/docStart";
 
 /** 문서 탭에서 지금 읽는 문서를 브라우저 기록에 적어 두는 자리(history state). */
 const DOCS_POST_STATE_KEY = "docsPost";

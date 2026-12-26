@@ -5,6 +5,7 @@
 
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
+import { docIcon } from "components/editorModes/sources";
 import { TPost } from "types/post";
 import { TDocsViewCounts, TDocsViewFilter } from "./DocsListFilterBar";
 import { formatPermissionRead, formatShortDate } from "./docsFormat";
@@ -218,7 +219,7 @@ const DocsSidebar = ({
                 aria-hidden
               >
                 <Svg
-                  type={selected && editing ? "edit" : post.docSource ? "table" : "menuBook"}
+                  type={(selected && editing ? "edit" : docIcon(post.docSource?.mode)) as any}
                   width="16px"
                   height="16px"
                 />

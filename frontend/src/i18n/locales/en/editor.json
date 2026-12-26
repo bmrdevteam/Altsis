@@ -613,15 +613,18 @@
     "label": "Editor",
     "document": "Document",
     "sheet": "Sheet",
+    "site": "Web page",
     "free": "Any",
     "withContent": "Use this content",
     "new": {
       "document": "New document",
-      "sheet": "New sheet"
+      "sheet": "New sheet",
+      "site": "New web page"
     },
     "blank": {
       "document": "Blank document",
-      "sheet": "Blank sheet"
+      "sheet": "Blank sheet",
+      "site": "Blank web page"
     },
     "opening": "Opening…"
   },
@@ -640,5 +643,49 @@
     "edit": "Edit",
     "clear": "Clear",
     "done": "Done"
+  },
+  "site": {
+    "import": "Load HTML",
+    "tools": "Web page tools",
+    "section": "Section tools",
+    "undo": "Undo",
+    "redo": "Redo",
+    "block": "Text style",
+    "p": "Body",
+    "h1": "Large heading",
+    "h2": "Heading",
+    "h3": "Subheading",
+    "bold": "Bold",
+    "link": "Link",
+    "image": "Photo",
+    "changeImage": "Replace photo",
+    "imageFailed": "This photo cannot be read.",
+    "add": "Add section",
+    "color": "Main color",
+    "phone": "Phone view",
+    "code": "Code",
+    "up": "Move up",
+    "down": "Move down",
+    "more": "Add one",
+    "less": "Remove one",
+    "copy": "Duplicate",
+    "remove": "Delete",
+    "blocks": {
+      "cover": "Cover",
+      "text": "Text",
+      "cards": "Cards",
+      "photo": "Photo",
+      "table": "Table",
+      "button": "Button"
+    },
+    "words": {
+      "title": "Title",
+      "intro": "Introduction",
+      "heading": "Heading",
+      "text": "Text",
+      "item": "Item",
+      "photo": "Photo",
+      "button": "Button"
+    }
   }
 }

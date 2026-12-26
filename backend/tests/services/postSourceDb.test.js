@@ -1,5 +1,5 @@
 /**
- * 시트로 만든 글(services/postSource.js): 원본 파일과 뽑은 글이 늘 짝이 맞는지 메모리 Mongo로 본다.
+ * 파일이 원본인 글(시트·홈페이지, services/postSource.js): 원본 파일과 뽑은 글이 늘 짝이 맞는지 메모리 Mongo로 본다.
  * 보드 접근 판정은 자기 시험이 있으므로 흉내 낸다.
  */
 jest.mock("../../src/services/notifications.js", () => ({ isBoardNotificationEnabled: async () => false, sendAutoNotification: async () => [] }));
@@ -121,4 +121,13 @@ test("보드 복제는 원본을 옮기고, 템플릿은 글만 옮긴다", asyn
   const shared = importBoardPost(exportBoardPost(post, "template"));
   expect(shared.docSource).toBeUndefined();
   expect(shared.content).toBe(TEXT);
+});
+
+test("홈페이지로 만든 글은 HTML 파일이 원본이고, 모드와 파일이 어긋나면 받지 않는다", async () => {
+  const key = `${HOME}/posts/page-1.html`;
+  const page = { content: "# 소개", attachments: [{ ...fileOf(key), fileName: "소개.html" }], docSource: { mode: "site", key } };
+  const { status, body } = await makeSheet(page);
+  expect(status).toBe(200);
+  expect((await read(body.post._id)).body.post.docSource).toMatchObject({ mode: "site", key });
+  expect((await makeSheet({ ...page, docSource: { mode: "sheet", key } })).status).toBe(400);
 });

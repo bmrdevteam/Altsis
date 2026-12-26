@@ -35,9 +35,11 @@ import { replyParentId, threadComments } from "./commentThread";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import MergeStyleFilterBar from "components/mergeFilter/MergeStyleFilterBar";
 import { getBoardDocsListPath } from "utils/boardCoursePath";
-import SheetFile from "components/sheetBook/SheetFile";
-import useSheetFileAPI from "hooks/useSheetFileAPI";
-import useSheetDownload from "./postSheet/useSheetDownload";
+import { isSourceMode } from "components/editorModes/editorModes";
+import { printSite } from "components/sitePage/SiteView";
+import SourceFile from "components/editorModes/SourceFile";
+import useSourceFileAPI from "hooks/useSourceFileAPI";
+import useSourceDownload, { downloadLabel } from "./postMode/useSourceDownload";
 import { isSchoolManager } from "utils/schoolManager";
 import { printArea } from "utils/printArea";
 
@@ -494,8 +496,8 @@ const PostPid = ({
     setEditingCommentContent("");
   };
 
-  const { RPostSource } = useSheetFileAPI();
-  const downloadSheet = useSheetDownload();
+  const { RPostSource } = useSourceFileAPI();
+  const downloadSource = useSourceDownload();
   const downloadMarkdown = () => {
     if (!post) return;
     const raw = (post as any)._rawContent || post.content || "";
@@ -521,18 +523,21 @@ const PostPid = ({
     );
   }
 
-  const source = post.docSource;
+  const sourceMode = post.docSource?.mode;
+  const source = post.docSource && isSourceMode(sourceMode) ? { mode: sourceMode, key: post.docSource.key } : null;
   const attachments = (post.attachments || []).filter((file) => !source || file.key !== source.key);
 
   const moreItems: TDocsMenuItem[] = [
     {
       label: t("postView.print"),
       icon: "print",
-      onSelect: () => printArea(contentPrintRef.current),
+      onSelect: () => (source?.mode === "site" ? printSite : printArea)(contentPrintRef.current),
     },
-    source
-      ? { label: t("postView.downloadXlsx"), icon: "download", onSelect: () => downloadSheet(post) }
-      : { label: t("postView.downloadMd"), icon: "download", onSelect: downloadMarkdown },
+    {
+      label: t(`postView.${downloadLabel(source?.mode)}`),
+      icon: "download",
+      onSelect: () => (source ? downloadSource(post) : downloadMarkdown()),
+    },
   ];
   if (canEdit && onDuplicate && postId) {
     moreItems.push({
@@ -694,7 +699,7 @@ const PostPid = ({
 
         <div ref={contentPrintRef} className={splitStyle.docBody}>
           {source ? (
-            <SheetFile source={source.key} load={() => RPostSource(post._id)} />
+            <SourceFile mode={source.mode} source={source.key} load={() => RPostSource(post._id)} />
           ) : (
             <DocumentView
               content={processedContent}
