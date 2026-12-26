@@ -12,6 +12,7 @@ import { normalizeActivityDraft } from "../../../services/aiSkills.js";
 import { parseSeoulDateTime } from "./settingsCatalog.js";
 import { wallLabel } from "./wallTime.js";
 import { markSlotField, slotsIssue, slotsSchema, slotsText, withSlotQuestion } from "./activitySlots.js";
+import { asksExplanation } from "../../routing/rules/explainAsk.js";
 import { quoteWith } from "../../core/particle.js";
 import { saidField, say, sayAs, sayField, sayWord } from "../../core/say.js";
 import { clipWords } from "../../core/text.js";
@@ -130,6 +131,12 @@ export const requiredNote = (before, after) => {
   const freed = (after.questions || []).filter((q, i) => q.required === false && before.questions?.[i]?.required === true);
   return freed.length ? ` ${freed.map((q) => `「${q.label}」`).join("·")}은 필수라고 하지 않아 선택으로 둡니다. 답에서도 선택으로 적으세요.` : "";
 };
+
+/** 해설을 부탁받았는데 활동에는 담을 칸이 없음을 모델에게 알리는 말(#2874). said는 이번 말과 앞 대화. */
+export const explainNote = (said) =>
+  asksExplanation(said)
+    ? "활동 문항에는 해설·모범 답안 칸이 없어 이 카드와 활동에 들어가지 않습니다. 해설은 답 본문에 문항마다 적고, 활동에는 저장되지 않는다고 한 줄로 알리세요. 카드나 활동에 넣었다고 말하지 마세요."
+    : "";
 
 const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2}( \d{1,2}:\d{2})?$/;
 

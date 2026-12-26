@@ -19,7 +19,7 @@ import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard } from "../lib/boardTargets.js";
 import { chooseBoardAsk, missingBoardAsk } from "../lib/saidBoard.js";
-import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, kindSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
+import { activityBody, activityCardSummary, activityCardTable, activityDraftText, activitySpecShape, explainNote, kindSaid, requiredSaid, requiredNote, specIssue } from "../lib/activitySpec.js";
 import { openSlots } from "../lib/activitySlots.js";
 import { quoteWith } from "../../core/particle.js";
 import { findActivities } from "../lib/editableActivity.js";
@@ -140,7 +140,7 @@ const createActivity = defineTool({
     const target = `activity:${picked.board._id}|${squash(data.title)}`;
     const card = activityCardTable({ boardName: boardLabel(picked.board), spec: data, body, publish, at: ctx }); // 문항·보기·정답을 카드 표로
     // 초안이 된 까닭은 모델에게만(카드에 싣지 않음).
-    return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target, ...withFollowUp(draftInsteadNote(data.publish, publish, request)) };
+    return { summary, card, input: { ...data, publish: publish || undefined, board: String(picked.board._id) }, target, ...withFollowUp(draftInsteadNote(data.publish, publish, request), explainNote([request, ctx.heard].filter(Boolean).join("\n"))) };
   },
   async commit(ctx, data) {
     const boards = await loadTargets(ctx);
