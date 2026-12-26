@@ -7,6 +7,8 @@
  */
 import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
+import { fixTableSums } from "./tableSumCheck.js";
+import { worksOnGiven } from "../core/givenMaterial.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
@@ -21,7 +23,7 @@ const CHECKED = new Set(["pending", "unsaved", "asked"]);
  * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
  */
 // 카드가 하나도 없는 턴에 「카드로 만들어 드렸습니다」도 같다: 실행 고리의 되돌림 뒤에도 남으면 그 문장만 고친다(2026-12-19 성경 읽기 앱).
-const claimsUnbacked = (outcome, text, firstTurn) => outcome?.state === "read" && (doneWriteClaims(text).length > 0 || unbackedCard({ text, firstTurn }).length > 0);
+const claimsUnbacked = (outcome, text, { firstTurn, given }) => outcome?.state === "read" && (doneWriteClaims(text, { given }).length > 0 || unbackedCard({ text, firstTurn }).length > 0);
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [
@@ -60,9 +62,9 @@ export const outcomeCheckTurn = (outcome, answer) => ({
 /**
  * @returns {Promise<{ text: string, changed: boolean }>}
  */
-export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn = false }) => {
+export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn = false, given = false }) => {
   const answer = String(text || "");
-  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, firstTurn)) || typeof generate !== "function") return { text: answer, changed: false };
+  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, { firstTurn, given })) || typeof generate !== "function") return { text: answer, changed: false };
   let out = null;
   try {
     out = await generate(outcomeCheckTurn(outcome, answer));
@@ -83,11 +85,13 @@ export const OUTCOME_STEP = {
   needsModel: true,
   run: async (state, env = {}) => {
     const { result } = state;
+    // 표의 합계가 틀린 문서는 답과 대조하기 전에 바로잡는다.
+    if (result.draft?.kind === "document" && env.mode === "chat") result.draft = { ...result.draft, content: await fixTableSums({ text: result.draft.content, generate: env.reviewGenerate }) };
     const outcome = turnOutcome({ after: plannedAfterCard(env.writeTurn?.plan), steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
-    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
+    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };

@@ -10,14 +10,14 @@ describe("스킬 측정 묶음(계획 5단계)", () => {
     for (const [name, set] of Object.entries(EVAL_CASE_SETS)) expect([name, Array.isArray(set?.cases)]).toEqual([name, true]);
   });
 
-  test("스킬마다 4문제(넉넉 2·모자람 1·다듬기 1), id가 겹치지 않고 비용 상한과 기준표가 있다", () => {
+  test("스킬마다 4문제(넉넉 2·모자람 1·다듬기 1)부터(이슈에서 온 문제는 더함), id가 겹치지 않고 비용 상한과 기준표가 있다", () => {
     const bySkill = {};
     for (const c of skill) {
       bySkill[c.skill] = (bySkill[c.skill] || 0) + 1;
       expect([c.id, Number.isFinite(c.expect?.maxAlt), Boolean(c.rubric?.must?.length), Boolean(FAMILIES[c.family])]).toEqual([c.id, true, true, true]);
       expect(c.context?.pageType).toBeTruthy();
     }
-    expect(Object.values(bySkill).every((n) => n === 4)).toBe(true);
+    expect(Object.values(bySkill).every((n) => n >= 4)).toBe(true);
     expect(new Set(skill.map((c) => c.id)).size).toBe(skill.length);
     expect(skill.filter((c) => c.id.endsWith("-thin")).length).toBe(Object.keys(bySkill).length);
   });
