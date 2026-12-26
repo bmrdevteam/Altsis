@@ -1,6 +1,7 @@
 import { Academy } from "../models/index.js";
 import { logger } from "../log/logger.js";
 import { fail } from "../messages/sentences.js";
+import { driveFeaturesOf } from "../services/drive/usable.js";
 import { assertShiftEnabled, sendPlanError } from "../services/entitlement.js";
 
 /**
@@ -17,7 +18,7 @@ export const requireDrive = async (req, res, next) => {
       if (sendPlanError(res, err)) return undefined;
       throw err;
     }
-    req.driveFeatures = { board: academy.boardEnabled !== false, chat: Boolean(academy.chatEnabled) };
+    req.driveFeatures = driveFeaturesOf(academy);
     return next();
   } catch (err) {
     logger.error(err.message);

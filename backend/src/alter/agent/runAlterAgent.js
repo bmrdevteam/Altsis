@@ -7,7 +7,7 @@
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
-import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
+import { allowListedTool, directMessageUsable, driveUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
@@ -79,6 +79,7 @@ export const depsForMode = (mode, ctx = {}) => {
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
+    driveEnabled: driveUsable(ctx.academy),
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0, webAppOpen: Boolean(ctx.pageContext?.priorWebApp?.html), // 이 대화에 웹 앱이 있으면 고치기 도구(core/webApp.js)
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")), // Alter 감사 로그 읽기(#1098): 학원 관리자 턴만
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
