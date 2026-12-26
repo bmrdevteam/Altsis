@@ -908,7 +908,7 @@
     "deckDoneMany": "Added {{n}} pages",
     "deckPlain": "{{n}} in layouts",
     "sourceEdited": "This was edited after the draft was added, so it can't be undone here. Use Undo in the editor.",
-    "sheetDone": "Added to the sheet",
+    "sheetPut": "Added to the sheet",
     "sheetDoneOne": "Added {{n}} cell",
     "sheetDoneMany": "Added {{n}} cells",
     "sheetChangedOne": "{{n}} existing cell changed",

@@ -25,7 +25,7 @@ const deckText = ({ count, plain }: TDraftPlaced) =>
 
 const sheetText = ({ count, changed, kept, errors }: TSheetPlaced) =>
   joined([
-    count ? i18n.t(count === 1 ? "alter:apply.sheetDoneOne" : "alter:apply.sheetDoneMany", { n: count }) : i18n.t("alter:apply.sheetDone"),
+    count ? i18n.t(count === 1 ? "alter:apply.sheetDoneOne" : "alter:apply.sheetDoneMany", { n: count }) : i18n.t("alter:apply.sheetPut"),
     changed ? i18n.t(changed === 1 ? "alter:apply.sheetChangedOne" : "alter:apply.sheetChangedMany", { n: changed }) : "",
     kept ? i18n.t("alter:apply.sheetKept") : "",
     errors.length ? i18n.t("alter:apply.sheetErrors", { list: errors.join(", ") }) : "",

@@ -908,7 +908,7 @@
     "deckDoneMany": "{{n}}쪽 넣었어요",
     "deckPlain": "{{n}}쪽은 짜임으로",
     "sourceEdited": "넣은 뒤에 고친 것이 있어 여기서 되돌릴 수 없습니다. 편집 화면의 되돌리기를 눌러 주세요.",
-    "sheetDone": "시트에 넣었어요",
+    "sheetPut": "시트에 넣었어요",
     "sheetDoneOne": "{{n}}칸 넣었어요",
     "sheetDoneMany": "{{n}}칸 넣었어요",
     "sheetChangedOne": "있던 값 {{n}}칸 바뀜",
