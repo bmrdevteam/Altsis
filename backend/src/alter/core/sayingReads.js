@@ -125,6 +125,7 @@ export const READ_SAYINGS = {
   "think.deckRead": { ko: "고칠 쪽을 자세히 보고 있습니다...", en: "Looking closer at the slides to edit..." },
   "think.deckRepair": { ko: "걸린 곳을 고치고 있습니다...", en: "Fixing what didn't fit..." },
   "think.label.sheetWrite": { ko: "시트에 할 일 쓰는 중", en: "Planning the sheet" },
+  "think.label.siteWrite": { ko: "홈페이지 쓰는 중", en: "Writing the homepage" },
   "think.sheetRepair": { ko: "걸린 수식을 고치고 있습니다...", en: "Fixing the formulas..." },
   "think.label.quizCheck": { ko: "퀴즈 정답 확인 중", en: "Checking the quiz answers" },
   "think.label.surveyCheck": { ko: "설문 문항 확인 중", en: "Checking the survey questions" },

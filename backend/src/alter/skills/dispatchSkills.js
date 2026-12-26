@@ -146,6 +146,16 @@ export const DISPATCH_SKILLS = [
     applyOn: "spreadsheet",
   }),
   draft({
+    id: "site-draft",
+    covers: "홈페이지|누리집|웹\\s*사이트|페이지|메뉴|스타일|첫\\s*화면",
+    title: "홈페이지",
+    description: "글쓰기의 홈페이지 화면에서 스타일 입힌 홈페이지를 만들거나 열린 것을 고치는 초안. 그 화면에서만 쓸 수 있음",
+    screens: ["site"],
+    needs: ["siteOpen"],
+    needsWhere: "글쓰기의 홈페이지 화면",
+    applyOn: "site",
+  }),
+  draft({
     id: "assessment-grade",
     covers: "채점|점수|배점|피드백",
     title: "채점",

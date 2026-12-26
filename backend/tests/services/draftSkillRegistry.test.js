@@ -55,6 +55,7 @@ test("초안 스킬이 모두 등록되어 있고, 문서 점검만 review를 �
       SKILL_IDS.FORM_DRAFT,
       SKILL_IDS.DECK_DRAFT,
       SKILL_IDS.SHEET_DRAFT,
+      SKILL_IDS.SITE_DRAFT,
       SKILL_IDS.ASSESSMENT_GRADE,
     ].sort()
   );
