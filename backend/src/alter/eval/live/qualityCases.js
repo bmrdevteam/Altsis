@@ -125,7 +125,7 @@ export const QUALITY_CASES = [
     history: NOTICE_HISTORY,
     expect: {
       anyOf: ["text", "draft:document"],
-      includes: ["/금요일/", "/10시/"],
+      includes: ["/금요일|\\(금\\)/", "/10시|10:00/"], // 문자는 「1/1(금) 10:00」으로도 쓴다(2026-12-26 거짓 떨어짐)
       toolsNone: ["use_skill"],
     },
     rubric: [
