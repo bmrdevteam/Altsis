@@ -48,6 +48,13 @@ describe("답 끝 되돌림 목록", () => {
     expect(checks.next("확인 카드를 띄웠어요.", state)).toBeNull();
   });
 
+  it("앞서 문서를 냈어도 그 뒤에 돌려보낸 일은 되돌린다(tc-new-bundle)", () => {
+    const redo = { name: "ask_user", label: "질문하기", next: "create_activity" };
+    expect(createFinalChecks().next("신청 활동은 아직 만들지 못했습니다.", turn({ draft: { kind: "document" }, pendingRedo: { ...redo, besideDraft: true } }))?.id).toBe("redo");
+    expect(createFinalChecks().next("문서를 만들었습니다.", turn({ draft: { kind: "document" }, pendingRedo: redo }))).toBeNull();
+    expect(createFinalChecks().next("카드를 띄웠습니다.", turn({ confirmation: { id: "c" }, pendingRedo: { ...redo, besideDraft: true } }))).toBeNull();
+  });
+
   it("제안은 카드로 낼 수 있으면 도구를 부르게 하고, 아니면 한 문장을 잇게 한다", () => {
     const card = createFinalChecks().next("못 했어요.", turn({ pendingOffer: { text: "x", tool: "set_grading", card: true }, byName: new Map([["set_grading", {}]]) }));
     expect(card).toMatchObject({ id: "offer", tag: "_offer" });

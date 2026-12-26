@@ -12,6 +12,7 @@
 import { askLineFor, reviewDraft, reviewTarget } from "../alter/agent/reviewDraft.js";
 import { calendarLines, issueDateLabel } from "../alter/core/koDates.js";
 import { polishDraft } from "../alter/agent/outputCheck.js";
+import { lengthLine, lengthMiss } from "../alter/core/docLength.js";
 import { docFindings } from "./alterDocFindings.js";
 import { turnLanguage } from "../alter/agent/turnLanguage.js";
 import { seoulNowLabel } from "./alterAgentProtocol.js";
@@ -23,8 +24,9 @@ import { schoolTimeZone } from "../utils/schoolTime.js";
 const REVIEW_MAX_TOKENS = 6000;
 const EVIDENCE_CHARS = 4000;
 
-/** 문서 초안에서 코드가 찾은 틀린 셈·날짜(에이전트의 write_document와 같은 확인). */
-const wrongIn = (draft, options) => (draft?.kind === "document" ? docFindings(draft.content, options) : []);
+/** 문서 초안에서 코드가 찾은 틀린 셈·날짜와 벗어난 분량(에이전트의 write_document와 같은 확인). */
+const wrongIn = (draft, { request, ...options }) =>
+  draft?.kind === "document" ? [...docFindings(draft.content, options), lengthLine(lengthMiss(request, draft.content))].filter(Boolean) : [];
 
 /** 화면이 보낸 자료 가운데 사용자가 준 글(검토가 「자료에 없는 사실」로 지우면 안 되는 것). */
 export const screenEvidence = (context = {}) => {
@@ -80,14 +82,14 @@ export const checkSkillDraft = async (env, result, deps = {}) => {
       schoolName: String(env.school?.schoolName || ""),
       issueDate: issueDateLabel(now, zone),
       evidence: screenEvidence(env.context || {}),
-      wrong: wrongIn(first, { now, zone }),
+      wrong: wrongIn(first, { now, zone, request: env.message }),
     },
   });
   // 초안에 넣을 사실(문의처·신청 방법)이 요청에 없으면 본문에 자리표시를 두지 않고 답 끝에서 묻는다(에이전트와 같다).
   // 묻는 말의 언어도 에이전트 턴과 같은 함수가 정한다(alter/agent/turnLanguage.js, #2735).
   const askLine = askLineFor(reviewed.review, { reply: turnLanguage({ ctx: { academy: env.academy, user: env.user, pageContext: env.context }, input: { message: env.message } }) });
   const draft = reviewed.draft === first ? first : polish(reviewed.draft);
-  const left = wrongIn(draft, { now, zone });
+  const left = wrongIn(draft, { now, zone, request: env.message });
   const said = askLine && !String(result.text || "").includes(askLine) ? `${String(result.text || "").trim()}\n\n${askLine}`.trim() : result.text;
   const text = left.length ? `${String(said || "").trim()}\n\n확인할 것: ${left.join("; ")}` : said;
   return { ...result, text, draft, ...(usage ? { tokenUsage: mergeTokenUsage(result.tokenUsage || null, usage) } : {}) };

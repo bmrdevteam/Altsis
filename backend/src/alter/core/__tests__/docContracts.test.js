@@ -50,6 +50,9 @@ describe("보낸 학교 남기기(2026-12-11 5차 측정: 3줄 문자·영어 �
   });
   test("이미 있거나(꼴이 달라도) 서명하지 않는 문서는 그대로", () => {
     expect(withSender({ text: "안내\n별무리 고등학교장", title: "가정통신문", schoolName: "별무리학교" })).toBe("안내\n별무리 고등학교장");
+    // 공문의 「○○학교장」은 이 학교 이름으로. 사용자가 그렇게 적어 준 글이면 둔다(tc-draft-letter).
+    expect(withSender({ text: "발신: ○○학교장\n협조를 부탁드립니다.\n○○학교장", title: "협조 공문", schoolName: "별무리학교" })).toBe("발신: 별무리학교장\n협조를 부탁드립니다.\n별무리학교장");
+    expect(withSender({ text: "○○학교장", title: "공문", request: "받는 곳은 ○○학교장이라고 써 줘", schoolName: "별무리학교" })).toBe("○○학교장");
     expect(withSender({ text: "회의 내용", title: "교무회의 회의록", schoolName: "별무리학교" })).toBe("회의 내용");
     expect(withSender({ text: "안내", title: "가정통신문", schoolName: "" })).toBe("안내");
   });

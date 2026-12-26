@@ -92,9 +92,10 @@ export const joinOffer = (base, reply) => {
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
 export const FINAL_CHECKS = [
   {
+    // 앞서 문서를 냈어도 그 뒤에 돌려보낸 일은 남았다: 계획서·안내문을 쓴 턴이 신청 활동은 만들지 않고 끝났다(2026-12-26 tc-new-bundle).
     id: "redo",
     check: (text, turn) =>
-      turn.pendingRedo && !quiet(turn)
+      turn.pendingRedo && !turn.confirmation && (!turn.draft || turn.pendingRedo.besideDraft)
         ? {
             tag: "_redo",
             step: shownAs(`${turn.pendingRedo.label} 다시 하는 중…`, "think.redo", { tool: turn.pendingRedo.name }), // 화면이 도구 id로 그 언어의 도구 이름을 끼운다

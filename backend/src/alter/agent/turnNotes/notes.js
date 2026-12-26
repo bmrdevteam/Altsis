@@ -20,6 +20,8 @@ import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/advi
 import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
+import { yearShiftNote } from "../../core/yearShift.js";
+import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
@@ -105,6 +107,8 @@ export const TURN_NOTES = [
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },
   { id: "choice-rounds", when: "1·2·3지망 배정을 부탁함(#2940)", text: (t) => choiceRoundsNote(t.message) },
+  { id: "year-shift", when: "작년 문서를 올해 것으로 고쳐 달라고 함", text: (t) => yearShiftNote(t.message) },
+  { id: "turn-gaps", when: "차례로 이어지는 시간표를 부탁함(#2947)", text: (t) => turnGapsNote(t.message) },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
