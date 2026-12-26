@@ -15,7 +15,8 @@ type Props = {
   excel?: { busy: boolean; onOpen: () => void };
 };
 
-const initials = (name: string) => (/^[가-힣]{3,}$/.test(name) ? name.slice(1, 3) : name.slice(0, 2));
+/** 동그라미에 적는 두 글자. 한글 이름은 성을 빼고, 그 밖의 이름은 앞에서 */
+const initials = (name: string) => (name.length > 2 && name.charCodeAt(0) >= 0xac00 ? name.slice(1, 3) : name.slice(0, 2));
 const MAX_FACES = 4;
 
 /** 기록 화면의 단추 줄: 함께 보는 사람, 이력, 엑셀, 저장. 제목과 같은 줄 오른쪽에 둔다. */
