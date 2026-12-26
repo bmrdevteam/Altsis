@@ -458,12 +458,6 @@
     "prepTitle": "Write / review: drafts or reviews with the chosen skill. Nothing is saved until you apply it.",
     "chatTitle": "Chat: ask or hand over work. Changes such as adding events are saved only when you press the confirmation card."
   },
-  "quality": {
-    "aria": "Choose a model",
-    "base": "Standard model",
-    "upper": "Advanced model",
-    "upperUse": "Only for writing documents, activities, and syllabi"
-  },
   "tasks": {
     "stopFailed": "Couldn't stop the task.",
     "open": "Tasks in progress {{n}}",

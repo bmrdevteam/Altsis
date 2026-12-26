@@ -12,7 +12,8 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { PlanHint } from "../Plans/Index";
 import ExternalMcpServers from "./ExternalMcpServers";
-import ModelTierCard from "./ModelTierCard";
+import AiRoleList from "./AiRoleList";
+import ProviderCards from "./ProviderCards";
 import {
   TAlterFeature,
   TAlterFeatureField,
@@ -662,7 +663,11 @@ const AISettings = (props: Props) => {
       </section>
 
       {showKeyEditor && academyKeySelected && (
-        <>
+        <AiRoleList
+          location={`academies/${props.academyData.academyId}/ai/image`}
+          savedText={hasApiKey ? `${savedProvider}/${savedModel || aiModel}` : ""}
+          imageOff={!props.academyData.imageGenEnabled}
+        >
           <section>
             <div className={style.sectionHead}>
               <h3 className={style.sectionTitle}>{i18n.t("owner:ai.providerTitle")}</h3>
@@ -673,36 +678,7 @@ const AISettings = (props: Props) => {
               />
             </div>
 
-            <div className={style.providerGrid}>
-              {(Object.keys(PROVIDER_INFO) as TProvider[]).map((provider) => {
-                const info = PROVIDER_INFO[provider];
-                const selected = aiProvider === provider;
-                return (
-                  <label
-                    key={provider}
-                    className={`${style.providerCard} ${
-                      selected ? style.providerCardSelected : ""
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="aiProvider"
-                      checked={selected}
-                      onChange={() => onChangeProviderHandler(provider)}
-                    />
-                    <span className={style.providerName}>{info.shortLabel}</span>
-                    <span className={style.providerMeta}>{info.meta}</span>
-                    {info.testOnly && (
-                      <span className={style.providerTag}>{i18n.t("owner:ai.testTag")}</span>
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-
-            {PROVIDER_INFO[aiProvider].note && (
-              <p className={style.note}>{PROVIDER_INFO[aiProvider].note}</p>
-            )}
+            <ProviderCards name="aiProvider" value={aiProvider} onChange={onChangeProviderHandler} />
           </section>
 
           <section>
@@ -826,7 +802,7 @@ const AISettings = (props: Props) => {
               />
             </div>
 
-            <ModelTierCard location={`academies/${props.academyData.academyId}/ai/upper-model`} savedBase={hasApiKey ? `${savedProvider}/${savedModel}` : ""}>
+            <div className={style.card}>
               {modelNotice && (
                 <p className={style.modelNotice}>{modelNotice}</p>
               )}
@@ -843,7 +819,7 @@ const AISettings = (props: Props) => {
                 ) : (
                   <select
                     className={style.modelSelect}
-                    aria-label={i18n.t("alter:quality.base")}
+                    aria-label={i18n.t("owner:ai.defaultModel")}
                     value={aiModel}
                     onChange={(e) => setAiModel(e.target.value)}
                   >
@@ -882,9 +858,9 @@ const AISettings = (props: Props) => {
                   {i18n.t("owner:ai.custom")}
                 </label>
               </div>
-            </ModelTierCard>
+            </div>
           </section>
-        </>
+        </AiRoleList>
       )}
     </div>
   );
