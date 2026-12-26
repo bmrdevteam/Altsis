@@ -16,6 +16,9 @@ const LINE = 1.33;
 const LINE_SHAPES = new Set(["line", "lineArrow"]);
 /** 글 상자를 이만큼 넘게 가려야 바탕으로 본다. */
 const TOUCH = 0.03;
+/** 색 띠와 그 위의 글 사이(px) */
+const INSET = 16;
+const MIN_INSET_WIDTH = 120;
 
 const number = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : null);
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -128,6 +131,16 @@ const shrink = (element) => {
   return false;
 };
 
+/** 색 띠 위의 글이 띠의 끝에 붙어 있으면 안쪽으로 들인다. */
+const inset = (element, below) => {
+  if (element.type !== "text" || element.paragraphs.some(({ align }) => align !== "left")) return;
+  const band = [...below].reverse().find((under) => isSolid(under) && shared(element, under) > 0.97 * element.w * element.h);
+  if (!band || band.w >= PAGE.width * 0.9 || element.w < MIN_INSET_WIDTH || element.x - band.x >= INSET) return;
+  const right = Math.min(element.x + element.w, band.x + band.w - INSET);
+  element.x = band.x + INSET;
+  element.w = right - element.x;
+};
+
 /** 채움에 쓰인 색을 모두(그러데이션이면 여럿) */
 const colorsOf = (fill) => [...JSON.stringify(fill ?? "").matchAll(/#([0-9a-fA-F]{6})/g)].map((found) => hexColor(found[1]));
 const isSolid = ({ type, shape, fill }) => type === "shape" && !!fill && !LINE_SHAPES.has(shape);
@@ -206,6 +219,7 @@ export const checkDesign = (raw, page, look) => {
   const problems = [
     ...elements.flatMap((element, at) => {
       if (!element.paragraphs) return [];
+      inset(element, elements.slice(0, at));
       const fits = shrink(element);
       const color = recolor(element, elements.slice(0, at), background, look);
       return [...(fits ? [] : [`${name(element)} 글이 칸(${Math.round(element.w)}×${Math.round(element.h)})보다 깁니다. 칸을 키우세요.`]), ...(color ? [color] : [])];

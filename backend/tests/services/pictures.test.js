@@ -33,6 +33,12 @@ test("안전 검색으로 묻고, 같은 찾기는 다시 묻지 않는다", asy
   expect(Object.fromEntries(asked.searchParams)).toMatchObject({ safesearch: "true", lang: "ko", orientation: "vertical", q: "새싹 흙" });
 });
 
+test("안전 검색을 지난 노출 있는 사진도 뺀다", async () => {
+  const revealing = hit(1, { tags: `${"나뭇잎, ".repeat(30)}레이스 란제리, 관능적인` });
+  const found = await searchPictures("햇빛 나뭇잎", {}, { fetchImpl: answers({ hits: [revealing, hit(2, { tags: "숲, human, 나뭇잎" }), hit(3, { tags: "여성, 숲" })] }), store: memory() });
+  expect(found.map(({ id, people }) => [id, people])).toEqual([["2", false], ["3", true]]);
+});
+
 test("오류에 키가 실리지 않고, 많이 물었다는 답은 따로 알린다", async () => {
   const broken = jest.fn(async (url) => { throw new Error(`fetch failed ${url}`); });
   const err = await searchPictures("새싹", {}, { fetchImpl: broken, store: memory() }).catch((error) => error);
@@ -55,6 +61,14 @@ describe("쪽마다 고르기", () => {
     expect(picked).toEqual([{ id: "1" }, null, { id: "2" }]);
     expect(search.mock.calls.map(([words]) => words)).toEqual(["새싹", "잎"]);
     expect(withoutNames("김하늘", new Set(["김하늘"]))).toBe("");
+  });
+
+  test("사람이 나온 사진은 사람을 찾은 때만 쓰고, 찾은 낱말이 많은 것을 먼저 쓴다", async () => {
+    const hits = [{ id: "1", tags: "여성, 햇빛, 잎", people: true }, { id: "2", tags: "햇빛, 바다" }, { id: "3", tags: "햇빛, 잎" }];
+    expect(await pickPictures([{ find: "햇빛 잎" }], {}, async () => hits)).toEqual([hits[2]]);
+    const farmer = [{ id: "4", tags: "남자, 농부, 밭", people: true }];
+    expect(await pickPictures([{ find: "농부 밭" }], {}, async () => farmer)).toEqual(farmer);
+    expect(await pickPictures([{ find: "새싹" }], {}, async () => farmer)).toEqual([null]);
   });
 
   test("찾지 못하거나 막히면 그림 없이 간다", async () => {
