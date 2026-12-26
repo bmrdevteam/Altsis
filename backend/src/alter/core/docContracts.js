@@ -287,10 +287,16 @@ export const withSelfName = ({ text, title = "", request = "", name = "", studen
     .join("\n");
 };
 
+const BLANK = "○○";
+const schoolBlanks = () => Object.keys(SCHOOL_KIND_EN).flatMap((kind) => [`${BLANK}${kind}`, `${BLANK}${kind.slice(-2)}`]);
+/** 문서 안 「○○학교장」을 이 학교 이름으로. 사용자가 그렇게 적어 준 글이면 둔다(2026-12-26 tc-draft-letter: 공문 발신이 「○○학교장」). */
+const fillSchoolBlank = (text, request, school) =>
+  schoolBlanks().reduce((out, blank) => (String(request || "").includes(blank) ? out : out.split(blank).join(school)), text);
+
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
-  const body = String(text || "");
   const school = String(schoolName || "").trim();
-  if (!body.trim() || !school) return body;
+  if (!String(text || "").trim() || !school) return String(text || "");
+  const body = fillSchoolBlank(String(text), request, school);
   if (squash(body).includes(schoolStem(school))) return closeEnglishLetter(body, school, contractFor({ title, request })?.signed && !inline);
   // 서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 영어 공지 서명이 "The School").
   const lines = body.trimEnd().split("\n");
