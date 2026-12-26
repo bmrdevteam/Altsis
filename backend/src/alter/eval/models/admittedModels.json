@@ -1,5 +1,5 @@
 {
-  "note": "Alter 모델 관문(gate.js) 기준(통과율 80% 이상, 문제당 평균 5 Alt 이하)을 넘은 모델. 승급 표(services/aiModelTier.js UPGRADES)의 승급 모델은 이 목록에 같은 공급자로 있어야 한다(시험이 본다). 근거를 함께 남긴다.",
+  "note": "Alter 모델 관문(gate.js) 기준(통과율 80% 이상, 문제당 평균 5 Alt 이하)을 넘은 모델. 고급 모델 표(constants/aiUpperModels.js)의 승급 모델은 이 목록에 같은 공급자로 있어야 한다(시험이 본다). 근거를 함께 남긴다.",
   "admitted": [
     {
       "model": "gpt-6-luna",

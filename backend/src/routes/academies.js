@@ -3,6 +3,8 @@ const router = express.Router();
 import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
 import * as aiUsageLimits from "../controllers/academyAiUsageLimits.js";
+import * as aiUpperModel from "../controllers/aiUpperModel.js";
+import { getAiModelUsage } from "../controllers/academyAiModelUsage.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
 import { updateAcademyLanguage } from "../controllers/language.js";
 import { getAiCost } from "../controllers/academyAiCost.js";
@@ -79,6 +81,9 @@ router.put("/:academyId/ai/apikey", isOwAdmin, academies.updateAiApiKey);
 router.get("/:academyId/ai/apikey", isOwAdmin, academies.checkAiApiKey);
 router.put("/:academyId/ai/source", isOwAdmin, academies.updateAiKeySource);
 router.put("/:academyId/ai/model", isOwAdmin, academies.updateAiModel);
+router.get("/:academyId/ai/upper-model", isOwAdmin, aiUpperModel.getAcademyUpperModel);
+router.put("/:academyId/ai/upper-model", isOwAdmin, aiUpperModel.updateAcademyUpperModel);
+router.get("/:academyId/ai/model-usage", isOwAdmin, getAiModelUsage);
 router.get("/:academyId/ai/usage-limits", isOwAdManager, aiUsageLimits.getAiUsageLimits);
 router.put(
   "/:academyId/ai/usage-limits",

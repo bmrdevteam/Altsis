@@ -4,59 +4,49 @@
  * 모델 이름(aiModel)뿐이고 공급자와 키는 학원 것 그대로다. 그래서 학생 정보도 학원이 고른 공급자 밖으로 나가지 않는다.
  *
  * 2026-12-19 사용자: "학원 모델이 기본이고 이 모델에서 승급을 해야해요. 지금은 기본 모델은 gpt 6 luna이고 승급은 gpt
- * 계열에서 좀 더 좋은 결과물을 만들 수 있는 모델로". 그래서 승급 대상은 학원 모델마다 같은 공급자 안에서 정한다(UPGRADES).
+ * 계열에서 좀 더 좋은 결과물을 만들 수 있는 모델로". 그래서 승급 대상은 학원 모델마다 같은 공급자 안에서 정한다(constants/aiUpperModels.js).
  *
- * 들이는 기준: 모델 관문(alter/eval/models/gate.js)을 통과한 모델만 UPGRADES에 넣는다(eval/models/admittedModels.json,
+ * 들이는 기준: 모델 관문(alter/eval/models/gate.js)을 통과한 모델만 그 표에 넣는다(eval/models/admittedModels.json,
  * 시험이 본다). 표가 비어 있는 학원 모델은 올리지 않는다. 후보는 측정 회차 tier=upper upper=<모델>로 먼저 잰다.
  *
  * 2026-12-26 사용자: "따로 상한을 두지 않고 모델 성능을 선택 할 수 있도록 하고 사용량으로 제한하면 될 것 같아요".
- * 그래서 승급 전용 상한(ALTER_UPGRADE_DAILY_ALT)과 서버 스위치를 없앴다. 사용자가 입력칸에서 「고성능」을 고른 턴만 올리고
+ * 그래서 승급 전용 상한(ALTER_UPGRADE_DAILY_ALT)과 서버 스위치를 없앴다. 사용자가 입력칸에서 「고급 모델」을 고른 턴만 올리고
  * (withPickedQuality), 쓴 양은 모델 배수로 센 Alt(constants/aiAltRates.js)로 사용자 하루 한도·아카데미 월 한도에 함께 쌓인다.
  * 턴 도중 한도가 찼으면 남은 걸음은 학원 모델로 만든다(QUOTA_SPENT).
+ *
+ * 어느 고급 모델을 쓸지는 설정에서 정한다(aiUpperModel: 자체 키는 학원, 소유자 기본 키는 소유자. services/aiUpperSetting.js).
  *
  * 켜는 길: 사용자가 고른 턴, 측정 회차(tier=upper).
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { ALT_RATES } from "../constants/aiAltRates.js";
+import { NO_UPPER_MODEL, upperModelsFor } from "../constants/aiUpperModels.js";
 import { aiRunOverride, providerOfModel } from "./aiRunOverride.js";
 import { LOGGED_ALT_TOKENS } from "../constants/aiAltRates.js";
 import { assertAiUserQuota } from "./aiUsageQuota.js";
 
 export const MODEL_TIERS = Object.freeze(["base", "upper"]);
 
-/**
- * 공급자 → { 학원 모델: 승급 모델 }. 같은 공급자 안에서만 올린다. 승급 모델은 Alt 배수표(ALT_RATES)에도 있어야 한다(시험이 본다):
- * 배수가 없으면 1배로 세어 사용량으로 제한되지 않는다.
- */
-export const UPGRADES = Object.freeze({
-  openai: Object.freeze({}),
-  anthropic: Object.freeze({ "claude-haiku-5-5": "claude-sonnet-5-6" }),
-  gemini: Object.freeze({}),
-});
-
 const picked = new AsyncLocalStorage();
 
 /** 사용자가 고른 성능으로 fn을 부른다. 그 안의 결과물 걸음(문서·활동 본문)만 승급한다. */
 export const withPickedQuality = (quality, fn) => (quality === "upper" ? picked.run("upper", fn) : fn());
 
-/** 이 턴에 상위 모델을 쓰는가: 사용자가 「고성능」을 골랐거나 측정 회차가 tier=upper로 정했을 때. */
+/** 이 턴에 상위 모델을 쓰는가: 사용자가 「고급 모델」을 골랐거나 측정 회차가 tier=upper로 정했을 때. */
 export const upperTierOn = () => aiRunOverride()?.tier === "upper" || picked.getStore() === "upper";
 
 /**
- * 이 학원 모델의 승급 모델. 측정 회차가 upper=<모델>로 후보를 정했으면 그것(같은 공급자일 때만). 없으면 빈 글.
- * @param {string} provider 학원 공급자(openai|anthropic|gemini)
- * @param {string} model 학원 모델
+ * 이 학원이 쓸 고급 모델. 설정에서 고른 모델, 정하지 않았거나 고른 모델이 더는 후보가 아니면 첫 후보, 「쓰지 않음」이면 빈 글.
+ * 측정 회차가 upper=<모델>로 후보를 정했으면 그것(같은 공급자일 때만).
+ * @param {{ aiProvider?: string, aiModel?: string, aiUpperModel?: string }} academy loadAcademyForAi가 돌려준 학원
  */
-export const upgradeFor = (provider, model, table = UPGRADES) => {
+export const upgradeFor = (academy, table) => {
+  const provider = String(academy?.aiProvider || "");
+  const model = String(academy?.aiModel || "");
   const trial = aiRunOverride()?.upper;
   if (trial) return providerOfModel(trial) === provider && trial !== model ? trial : "";
-  return table?.[provider]?.[model] || "";
-};
-
-/** 화면에 보일 고를 수 있는 성능: 승급 모델과 Alt 배수. 올릴 모델이 없으면 null(칩을 보이지 않는다). */
-export const upperChoiceFor = (academy, table = UPGRADES) => {
-  const model = table?.[academy?.aiProvider]?.[academy?.aiModel];
-  return model ? { model, rate: ALT_RATES[model] || 1 } : null;
+  if (academy?.aiUpperModel === NO_UPPER_MODEL) return "";
+  const choices = upperModelsFor(provider, model, table);
+  return choices.includes(academy?.aiUpperModel) ? academy.aiUpperModel : choices[0] || "";
 };
 
 const quotaLeft = async (academyId, user, academy) => {
@@ -81,7 +71,7 @@ const base = (academy, reason) => ({ academy, tier: "base", ...(reason ? { reaso
  */
 export const academyForTier = async (tier, academy, academyId, { table, user, hasQuota = quotaLeft } = {}) => {
   if (tier !== "upper" || !academy || !upperTierOn()) return base(academy);
-  const to = upgradeFor(String(academy.aiProvider || ""), String(academy.aiModel || ""), table);
+  const to = upgradeFor(academy, table);
   if (!to) return base(academy, "NO_UPGRADE");
   if (user && aiRunOverride()?.tier !== "upper" && !(await hasQuota(academyId, user, academy))) return base(academy, "QUOTA_SPENT");
   return { academy: { ...academy, aiModel: to }, tier: "upper", from: academy.aiModel };
