@@ -27,6 +27,7 @@ const alterConversationSchema = mongoose.Schema(
         "form-editor",
         "assessment-grade",
         "deck",
+        "spreadsheet",
         "guide",
         "general",
         "",
