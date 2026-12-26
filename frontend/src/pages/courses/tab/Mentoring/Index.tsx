@@ -62,6 +62,7 @@ import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
 import useSyllabusAltBoard from "./useSyllabusAltBoard";
 import ImportEvaluationFromBoardPopup from "./ImportEvaluationFromBoardPopup";
 import ImportEvaluationFromCsvPopup from "./ImportEvaluationFromCsvPopup";
+import useDriveEnabled from "components/drive/useDriveEnabled";
 import { courseBoardTabs } from "../courseBoardTabs";
 import { ownEnrollmentPath } from "pages/courses/ownEnrollmentPath";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
@@ -171,6 +172,7 @@ const CoursePid = (props: Props) => {
     return false;
   })();
 
+  const driveEnabled = useDriveEnabled();
   const isChatEnabled =
     !!altBoard &&
     currentSchool?.chatEnabled !== false &&
@@ -918,7 +920,7 @@ const CoursePid = (props: Props) => {
                     </>
                   ),
                   ...(boardFeatureEnabled && altBoard && (isMentor || canManageAltBoard || getMyAltBoardRole(altBoard, currentUser, currentRegistration?.role)) // 볼 수 있는 보드만 탭으로(#2734)
-                    ? courseBoardTabs(altBoard, isChatEnabled)
+                    ? courseBoardTabs(altBoard, isChatEnabled, driveEnabled)
                     : boardFeatureEnabled &&
                         isMentor &&
                         !isAltBoardLoading

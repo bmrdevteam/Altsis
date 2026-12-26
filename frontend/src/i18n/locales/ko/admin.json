@@ -354,7 +354,8 @@
       "links": "링크",
       "goals": "목표",
       "dashboard": "대시보드",
-      "remove": "삭제"
+      "remove": "삭제",
+      "drive": "자료 용량"
     },
     "feature": {
       "on": "활성화됨",
@@ -414,7 +415,19 @@
     },
     "owner": "소유자",
     "regInfo": "등록 정보",
-    "starterEmpty": "빈 학교"
+    "starterEmpty": "빈 학교",
+    "drive": {
+      "limit": "한 사람이 쓸 수 있는 내 자료",
+      "limitDesc": "한도를 넘은 사람은 새로 업로드할 수 없고, 있는 자료는 그대로 봅니다.",
+      "teacher": "교사",
+      "student": "학생",
+      "save": "저장",
+      "people": "사람마다의 내 자료 (모두 합쳐 {{total}})",
+      "name": "이름",
+      "used": "사용량",
+      "none": "아직 내 자료를 쓰는 사람이 없습니다",
+      "privacy": "관리자는 사용량만 봅니다. 다른 사람의 내 자료 안은 볼 수 없습니다."
+    }
   },
   "dashboard": {
     "feature": {

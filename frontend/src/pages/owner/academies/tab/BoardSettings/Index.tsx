@@ -2,6 +2,7 @@ import i18n from "i18n";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import DocumentViewerSetting from "./DocumentViewerSetting";
+import DriveSetting from "./DriveSetting";
 
 type Props = {
   academyData: any;
@@ -92,6 +93,10 @@ const BoardSettings = (props: Props) => {
             </Button>
           </div>
         </div>
+        <DriveSetting
+          academyData={props.academyData}
+          setAcademyData={props.setAcademyData}
+        />
         <DocumentViewerSetting
           academyData={props.academyData}
           setAcademyData={props.setAcademyData}

@@ -22,6 +22,8 @@ import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import AltFormList from "./AltFormList";
+import BoardDrive from "components/drive/BoardDrive";
+import useDriveEnabled from "components/drive/useDriveEnabled";
 import { useBoardTabFromUrl } from "./useBoardTabFromUrl";
 import AltFormBuilder from "./AltFormBuilder";
 import AltFormRenderer from "./AltFormRenderer";
@@ -331,9 +333,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     }
   }, [board._id, loadDocsUnread, loadPendingApprovals]);
   // 알림 링크·새로고침처럼 탭을 누르지 않고 주소로 연 채팅도 누른 것과 같이 처리한다.
-  const urlTabs: TBoardTab[] = isChatEnabled
-    ? [BOARD_TAB.activities, BOARD_TAB.docs, BOARD_TAB.chat]
-    : [BOARD_TAB.activities, BOARD_TAB.docs];
+  const driveEnabled = useDriveEnabled();
+  const urlTabs: TBoardTab[] = [
+    BOARD_TAB.activities,
+    BOARD_TAB.docs,
+    ...(isChatEnabled ? [BOARD_TAB.chat] : []),
+    ...(driveEnabled ? [BOARD_TAB.materials] : []),
+  ];
   useBoardTabFromUrl({ enabled: !embedded && !surface, tabs: urlTabs, activeTabRef, onTabChange: handleTabChange });
 
   // 예전 앱 주소(?app=)는 활동 목록으로 되돌린다. 기록은 지우지 않는다.
@@ -763,6 +769,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
       )
     );
   }
+
+  if (driveEnabled) tabItems.push(tabItem(BOARD_TAB.materials, <BoardDrive boardId={board._id} />));
 
   // 수업 평탄화: 단일 표면만 렌더
   if (surface) {

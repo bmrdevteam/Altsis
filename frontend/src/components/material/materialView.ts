@@ -34,6 +34,16 @@ export const FILE_TYPES: TMaterialFileType[] = [
   "other",
 ];
 
+/** 유형마다 다른 그림(assets/svg). 그림이 없는 PDF는 글자로 적는다(더 빨리 읽힌다). 색은 materialTones. */
+export const FILE_ICON: Record<TMaterialFileType, string | undefined> = {
+  image: "image",
+  pdf: undefined,
+  doc: "article",
+  sheet: "table",
+  slide: "dashboard",
+  other: "file",
+};
+
 /** 주소에서 받는 종류 값 전부 */
 const ALL_KINDS: TKindFilter[] = ["all", "file", ...FILE_TYPES];
 
