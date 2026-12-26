@@ -183,3 +183,10 @@ test("다음 달 행사나 맡은 일 하나를 두고 「뭐부터」 물으면
   expect(dayAdvice("할 일이 많은데 뭐부터 하지?")).toBe(true);
   expect(dayAdvice("이번 주 뭐부터 해야 해?")).toBe(true);
 });
+
+test("남의 일정처럼 Alter가 하지 않는 일이면 하루 정리를 먼저 읽게 하지 않는다", () => {
+  const { requiredReads: reads } = require("../requiredReads.js");
+  const toolNames = ["get_my_day", "get_calendar"];
+  expect(reads({ message: "교감 선생님 내일 일정 알려 줘", toolNames })).toEqual([]);
+  expect(reads({ message: "내일 일정 알려 줘", toolNames }).map((one) => one.tool)).toContain("get_my_day");
+});
