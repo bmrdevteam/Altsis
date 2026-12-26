@@ -71,9 +71,12 @@ export const withoutEmptyAttachment = (value) =>
     return !text.startsWith(ATTACHED) || !NO_ATTACHMENT.has(text.slice(ATTACHED.length).replace("끝", ""));
   }).join("\n");
 
+/** 「금561,000원(금오십육만천원)」의 한글 금액을 숫자에서 다시 만든다. */
+export const amountWords = (value) => String(value || "").replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
+
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {
-  const text = withoutUnknownColumns(numberRelated(withoutEmptyAttachment(value))).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
+  const text = amountWords(withoutUnknownColumns(numberRelated(withoutEmptyAttachment(value))).trimEnd());
   if (!text) return text;
   const bare = text.replace(/\s*끝\s*\.?$/, "");
   if (!bare.trim()) return text;

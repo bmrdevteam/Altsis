@@ -18,6 +18,7 @@ import { FILING_WORD_RE } from "../../routing/rules/filingWords.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
+import { isStudentCtx } from "../lib/readGate.js";
 import { recordFormElsewhere } from "../lib/recordFormFind.js";
 import { say } from "../../core/say.js";
 
@@ -96,8 +97,9 @@ export default defineTool({
         // 맞지 않는 양식은 이름도 바로가기도 주지 않는다. 대신 다음 길 두 가지를 준다.
         return remember({
           summary: "내가 낼 수 있는 양식 가운데 이 요청에 맞는 것이 없습니다.",
-          answerGuide:
-            "다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안으로 쓰기. 문서 초안은 write_document로 씁니다.",
+          answerGuide: !isStudentCtx(ctx)
+            ? "맞는 결재 양식이 보드에 없다고 한 줄로만 알리고, 요청에 쓸 내용이 있으면 write_document로 바로 쓰세요. 날짜·목적처럼 꼭 필요한 것이 거의 없을 때만 한 번에 묻고 문서로 써 주겠다고 하세요. 사용자는 교직원이니 선생님께 요청하라고 하지 마세요."
+            : "다른 양식을 나열하지 말고, 학교 양식이 보드에 없다고 한 문장으로 말한 뒤 두 길을 제안하세요: 담당 선생님께 보드에 양식을 열어 달라고 하기, 또는 필요한 내용(날짜·장소·목적 등)을 받아 문서 초안으로 쓰기. 문서 초안은 write_document로 씁니다.",
           display: say("say.display.formNone").text,
           forms: [],
         });

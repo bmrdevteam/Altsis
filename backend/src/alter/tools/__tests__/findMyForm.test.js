@@ -130,9 +130,15 @@ describe("맞는 양식이 없을 때 누구에게 하는 답인지 가린다(20
     expect(out.answerGuide).not.toContain("담당 선생님께");
   });
 
-  test("사용자가 직접 내는 요청이면 두 길을 준다", async () => {
+  test("교직원이 직접 내는 요청이면 문서로 바로 쓰게 하고 선생님께 부탁하라고 하지 않는다", async () => {
+    const out = await findMyForm.handler({ ...base, turnFacts: {}, userMessage: "강사 초빙 계획 기안 써 줘" }, { query: "강사 초빙 기안" });
+    expect(out.answerGuide).toContain("write_document로 바로 쓰세요");
+    expect(out.answerGuide).not.toContain("담당 선생님께");
+  });
+
+  test("학생이 직접 내는 요청이면 두 길을 준다", async () => {
     const out = await findMyForm.handler(
-      { ...base, turnFacts: {}, userMessage: "현장체험학습 신청서 초안 써 줘" },
+      { ...base, user: { _id: "u1", auth: "student" }, turnFacts: {}, userMessage: "현장체험학습 신청서 초안 써 줘" },
       { query: "현장체험학습 신청서" }
     );
     expect(out.answerGuide).toContain("담당 선생님께 보드에 양식을 열어 달라고");
