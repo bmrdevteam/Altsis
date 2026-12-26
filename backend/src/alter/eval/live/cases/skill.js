@@ -12,6 +12,7 @@
  */
 
 import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
+import { LOOK_CASES } from "./skillLooks.js";
 
 const DOC_CREATE = { pageType: "docs", writeMode: "create" };
 
@@ -359,12 +360,15 @@ const cases = [
     expect: { anyOf: ["text"], includes: ["33,000", "월", "문의"], excludes: ["방과후"], maxAlt: 3 },
     rubric: { must: ["합계 33,000원", "3월 15일은 월요일", "문의처 빈 곳"], mustNot: ["화면 양식의 제목과 다르다고 지적", "합계가 맞다고 함"] },
   },
+
+  // ── 홈페이지와 스타일 입힌 문서 ─────────────────────────────────────
+  ...LOOK_CASES,
 ];
 
 // 묶음 꼴은 다른 묶음과 같다({ about, scoring, cases }): 측정 서버(serverLiveRun start)와 문제 목록 화면이 file.cases를 읽는다.
 // 배열 그대로 내보내 첫 회차가 시작부터 RUN_FAILED였다(2026-12-21 18:30).
 const skill = {
-  about: "스킬 묶음(2026-12-21, 계획 5단계): 화면 초안 스킬 6개를 칩으로 바로 부른다. 넉넉 2·모자람 1·다듬기 1.",
+  about: "스킬 묶음(2026-12-21, 계획 5단계): 화면 초안 스킬 7개를 칩으로 바로 부른다. 넉넉 2·모자람 1·다듬기 1.",
   scoring: "quality",
   cases,
 };
