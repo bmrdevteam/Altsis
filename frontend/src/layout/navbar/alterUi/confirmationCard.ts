@@ -30,6 +30,17 @@ export type AlterConfirmationCard = {
   refresh?: string;
   /** 사람이 카드에서 고르는 칸(공개 범위 등). 확인을 누를 때 고른 보기를 보낸다(cardChoice.ts). */
   choice?: unknown;
+  /** 이 카드가 고쳐서 대신하는 앞 카드의 id. 앞 카드는 서버에서 이미 닫혔다. */
+  replaces?: string;
+  /** 고친 새 카드로 바뀌어 닫힌 카드. status는 cancelled다. */
+  replaced?: boolean;
+};
+
+/** 마지막 답의 카드가 앞 카드를 대신하면 앞 카드를 닫는다. 두면 고치기 전 내용의 단추가 계속 눌린다(#2863). */
+export const closeReplaced = <T extends { confirmation?: AlterConfirmationCard | null }>(messages: T[]): T[] => {
+  const old = messages[messages.length - 1]?.confirmation?.replaces;
+  if (!old) return messages;
+  return messages.map((msg) => (msg.confirmation?.id === old ? { ...msg, confirmation: { ...msg.confirmation, status: "cancelled", replaced: true } } : msg));
 };
 
 /** 저장했지만 다시 읽어 확인되지 않은 카드인지. */

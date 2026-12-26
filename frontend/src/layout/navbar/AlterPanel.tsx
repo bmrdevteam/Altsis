@@ -26,7 +26,7 @@ import {
 } from "./alterUi/activeConversation";
 import { failedTurnConversationId } from "./alterUi/failedTurn";
 import {
-  confirmationCardState,
+  confirmationCardState, closeReplaced,
   confirmationDetails,
   confirmationIsDanger,
   confirmationStallMs, confirmationBusyLine, confirmationWaitTries,
@@ -2271,7 +2271,7 @@ const AlterPanel = ({ onClose }: Props) => {
           showConversation(result.conversationId);
         }
         syncUserSetup(result);
-        showMessages((prev) => [
+        showMessages((prev) => closeReplaced([
           ...prev,
           {
             id: `a-${Date.now()}`,
@@ -2290,7 +2290,7 @@ const AlterPanel = ({ onClose }: Props) => {
             schoolContext: result.schoolContext === true, outcome: result.outcome || null,
             createdAt: new Date().toISOString(),
           },
-        ]);
+        ]));
         if (!isOpenRef.current) setHasBackgroundResult(true);
         if (onScreen()) resumeAfterCard(result.plan); // 떠나 있으면 남은 단계는 「진행 중 작업」에서 잇는다
       } else {
@@ -2311,7 +2311,7 @@ const AlterPanel = ({ onClose }: Props) => {
           showConversation(data.conversationId);
         }
         syncUserSetup(data);
-        showMessages((prev) => [
+        showMessages((prev) => closeReplaced([
           ...prev,
           {
             id: `a-${Date.now()}`,
@@ -2329,7 +2329,7 @@ const AlterPanel = ({ onClose }: Props) => {
             schoolContext: data.schoolContext === true, outcome: data.outcome || null,
             createdAt: new Date().toISOString(),
           },
-        ]);
+        ]));
         if (!isOpenRef.current) setHasBackgroundResult(true);
       }
       if (onScreen()) setJustAnswered(true);
@@ -4750,7 +4750,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmationCardState(msg.confirmation) === "cancelled" ? (
               // 취소해도 무엇을 취소했는지는 남긴다(#715). 답 본문에 이미 있는 내용이면 다시 쓰지 않는다.
               <div className={style.inlineNote}>
-                {unshownCardSummary(msg) ? i18n.t("alter:card.cancelledUnapplied") : i18n.t("alter:card.cancelled")}
+                {msg.confirmation.replaced ? i18n.t("alter:card.replaced") : unshownCardSummary(msg) ? i18n.t("alter:card.cancelledUnapplied") : i18n.t("alter:card.cancelled")}
                 <ClosedCardSummary card={msg.confirmation} summary={unshownCardSummary(msg)} />
               </div>
             ) : null}
