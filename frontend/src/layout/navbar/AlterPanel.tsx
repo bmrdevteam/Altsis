@@ -72,6 +72,7 @@ import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } fro
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
 import { isSourceDraft, isSourceSkill, putSourceDraft, skillOfPage, sourcePut, type TDraftDone } from "./alterUi/sourceDraft";
 import useSourceAutoPut from "./alterUi/useSourceAutoPut";
+import useOpenSourceSkill, { AGENT_KEEPS_OUT } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
 import useSitePrep from "./alterUi/useSitePrep";
@@ -1074,6 +1075,7 @@ const AlterPanel = ({ onClose }: Props) => {
         ...screenIds(pageContext), // 보드 문서·활동 탭에서도 지금 보드를 서버가 알게(#1261)
         ...(grading ? { grading, boardName: pageContext?.boardName || "" } : {}),
         ...activityEditorContext(),
+        ...(pageContext?.openSource ? AGENT_KEEPS_OUT : {}),
         ...(pageContext?.pageType === "form-response" && pageContext?.getFormResponse
           ? formResponseFields()
           : {}),
@@ -3796,6 +3798,7 @@ const AlterPanel = ({ onClose }: Props) => {
     suggested,
     selected: conversationId ? selectedSkill : undefined,
   });
+  useOpenSourceSkill({ page: pageContext, selected: selectedSkill, chips: skillChips, select: (skill) => selectSkill(skill, false) });
 
   // 상단 채팅과 같은 세 가지 크기: 팝업, 크게(옆으로 넓게), 전체 화면(상단바 아래 가득).
   const sizeControls = {
@@ -4867,7 +4870,7 @@ const AlterPanel = ({ onClose }: Props) => {
             blockReason={startBlockReason(startGate)}
             onAskInstead={() => selectSkill("chat")}
             onAiTask={prepAiTask ? () => { planAiTask.current = prepAiTask; startSuggested(); planAiTask.current = null; } : undefined}
-            where={pageContext?.label} starState={starState}
+            where={[pageContext?.label, pageContext?.openSource?.label].filter(Boolean).join(" · ")} starState={starState}
             toneClassName={skillToneClass(selectedSkill)}
           >
             {prepDock}
