@@ -27,9 +27,30 @@ const AMOUNT_WORDS = /금\s?([\d,]+)\s?원\s?\(\s?금?\s?[^()\d]{2,40}원(정?)\
 const DATE_DAY = /(\d{4})\.\s?(\d{1,2})\.\s?(\d{1,2})\.?\s?\((.)\)/g;
 const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
 
+const UNKNOWN_CELLS = new Set(["정보 없음", "정보없음", "-", "–", "—"]);
+const cellsOf = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
+
+/** 표에서 모르는 값뿐인 열을 뺀다. 말하지 않은 규격·단가 칸이 「정보 없음」으로 채워진 기안이 나왔다(forms 측정). 첫 열과 머리글만 있는 표는 둔다. */
+export const withoutUnknownColumns = (value) => {
+  const lines = String(value || "").split("\n");
+  for (let start = 0; start < lines.length; start += 1) {
+    if (!isRow(lines[start])) continue;
+    let end = start;
+    while (end < lines.length && isRow(lines[end])) end += 1;
+    const rows = lines.slice(start, end).map(cellsOf);
+    const body = rows.slice(2);
+    const even = rows.every((row) => row.length === rows[0].length);
+    const unknown = (at) => at > 0 && body.some((row) => UNKNOWN_CELLS.has(row[at])) && body.every((row) => !row[at] || UNKNOWN_CELLS.has(row[at]));
+    const drop = even && body.length ? rows[0].map((_, at) => unknown(at)) : [];
+    if (drop.some(Boolean)) rows.forEach((row, i) => { lines[start + i] = `| ${row.filter((_, at) => !drop[at]).join(" | ")} |`; });
+    start = end;
+  }
+  return lines.join("\n");
+};
+
 /** 결재 문서 본문의 표기 맞추기. */
 export const officialBody = (value) => {
-  const text = String(value || "").trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
+  const text = withoutUnknownColumns(value).trimEnd().replace(AMOUNT_WORDS, (_, digits, tail) => `금${digits}원(금${hangulAmount(digits.replace(/,/g, ""))}원${tail})`);
   if (!text) return text;
   const bare = text.replace(/\s*끝\s*\.?$/, "");
   if (!bare.trim()) return text;
