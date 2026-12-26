@@ -159,8 +159,9 @@
   }
 }
 
+/* 읽기만 하는 글도 고치는 칸(.cell)과 높이와 줄이 같다. */
 .plain {
-  padding: 10px 14px;
+  padding: 13px 14px;
   line-height: 22px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
