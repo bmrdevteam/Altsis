@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=context-thanks,context-pdf-question,sv-plan-model,doc-revise-followup
-# 카드 안내 답 되돌리지 않기 (2026-12-26T23:17:58Z)
+/alter-eval set=skill only=sk-site-festival,sk-site-club,sk-site-camp,sk-site-admission,sk-site-class,sk-site-thin,sk-site-edit,sk-site-calm,sk-letter-trip,sk-letter-invite,sk-letter-pick,sk-letter-minutes,sk-letter-refine
+# 홈페이지와 가정통신문 스타일 4 (2026-12-26T23:28:06Z)
