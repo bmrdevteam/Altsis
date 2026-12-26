@@ -18,7 +18,7 @@ import "@univerjs/preset-sheets-core/lib/index.css";
 import "@univerjs/preset-sheets-data-validation/lib/index.css";
 import { parseTsv, pasteCells, TCellAt, TCellRange, TSheetColumn } from "./sheetCells";
 import { TSheetColors } from "components/sheetBook/sheetTheme";
-import { startUniver } from "components/sheetBook/startUniver";
+import { RENDERED, startUniver, STEADY } from "components/sheetBook/startUniver";
 
 export type TCellText = TCellAt & { text: string };
 export type TCellEdit = TCellText & { before: string };
@@ -57,9 +57,6 @@ const SHEET = "s";
 const TEXT_PATTERN = "@@@";
 const STRING_CELL = 1;
 const ROW_HEIGHT = 32;
-/** 엔진 생애 단계: 0 시작, 1 준비, 2 첫 그림, 3 안정 */
-const RENDERED = 2;
-const STEADY = 3;
 /** 선택지 칸: 틀린 값도 일단 받아 빨갛게 보이고(errorStyle), 글자 옆에 화살표만 그린다(renderMode) */
 const WARN_ONLY = 2;
 const ARROW = 1;
