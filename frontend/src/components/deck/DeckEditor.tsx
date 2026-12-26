@@ -1,7 +1,7 @@
 import { ChangeEvent, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { usePicturesEnabled } from "hooks/usePictureAPI";
-import type { Deck, DeckController, TDeckDraft, TDraftPictures, TDraftPlaced } from "./deckBundle";
+import type { Deck, DeckController, TDeckDraft, TDeckView, TDraftPictures, TDraftPlaced } from "./deckBundle";
 import DeckCover from "./DeckCover";
 import { readDeck, TDeckFile, textOf } from "./deckFile";
 import DeckPages from "./DeckPages";
@@ -17,7 +17,9 @@ import style from "./deck.module.scss";
 export type TDeckEditorHandle = {
   read: () => Promise<TDeckFile>;
   text: () => string;
-  /** Alter의 초안을 지금 쪽 뒤에 넣는다. 아직 열리지 않았으면 null */
+  /** Alter가 읽을 발표. 아직 열리지 않았거나 비어 있으면 null */
+  deckView: () => TDeckView | null;
+  /** Alter의 초안을 지금 쪽 뒤에 넣거나 있는 쪽을 고친다. 아직 열리지 않았으면 null */
   insertDraft: (draft: TDeckDraft, pictures: TDraftPictures) => Promise<TDraftPlaced | null>;
 };
 
@@ -39,6 +41,7 @@ const DeckEditor = forwardRef<TDeckEditorHandle, Props>(({ file, onEdit, onClose
     () => ({
       read: async () => (open.current ? open.current.read() : file),
       text: () => (open.current ? open.current.text() : file.text),
+      deckView: () => open.current?.deckView() ?? null,
       insertDraft: async (draft, pictures) => open.current?.insertDraft(draft, pictures) ?? null,
     }),
     [file]
@@ -93,6 +96,7 @@ const DeckDesk = ({ engine, deck, open, onEdit, onClose }: DeskProps) => {
         return readDeck(deck);
       },
       text: () => textOf(deck),
+      deckView: () => controller.view(),
       insertDraft: (draft, pictures) => controller.insertDraft(draft, pictures),
     };
     return () => {
