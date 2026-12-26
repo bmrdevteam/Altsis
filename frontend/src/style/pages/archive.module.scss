@@ -118,7 +118,9 @@
         border-right: var(--border-default);
         border-left: var(--border-default);
         flex-basis: 100px;
-        padding: 6px 12px;
+        /* 글 칸의 첫 줄과 나란하다. */
+        padding: 13px 12px;
+        line-height: 22px;
         background-color: var(--component-color);
       }
 
@@ -176,7 +178,7 @@
 
   .student_select_container {
     margin-top: 4px;
-    margin-bottom: 4px;
+    margin-bottom: 12px;
     overflow-x: auto;
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -293,7 +295,7 @@
 
         .label {
           flex-basis: 120px;
-          padding: 10px 16px;
+          padding: 13px 16px;
           border-left: none;
           background: var(--table-header-bg);
           font-size: 13px;
