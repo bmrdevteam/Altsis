@@ -45,8 +45,10 @@ import {
 } from "../messages/index.js";
 import { postMulter, isImageFile } from "../_s3/postMulter.js";
 import { canSignPostFile } from "../services/postFileAccess.js";
+import { applySource, copiedSource, liveSourceOf, readSource } from "../services/postSource.js";
 import { sniffImageMime } from "../utils/imageSniff.js";
 import { signUrl, signUrlForView, fileS3, fileBucket } from "../_s3/fileBucket.js";
+import { sendFileBody } from "../_s3/sendFileBody.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { canEditPost } from "../services/postEditAccess.js";
@@ -259,6 +261,7 @@ export const search = async (req, res) => {
  * @param {string} req.body.content - 내용 (Markdown)
  * @param {string?} req.body.category - 카테고리
  * @param {Object[]?} req.body.attachments - 첨부파일
+ * @param {Object?} req.body.docSource - 시트로 만든 글의 원본 { mode: "sheet", key }. key는 attachments에 있어야 한다
  * @param {Object?} req.body.permissionRead - 읽기 권한 (null이면 전체 멤버)
  *
  * @param {Object} res
@@ -306,6 +309,9 @@ export const create = async (req, res) => {
       }
     }
 
+    const source = readSource(req.user.academyId, req.body);
+    if (source.error) return res.status(source.error.status).send(bodyOf(source.error));
+
     // 기본 비공개. 명시적으로 isDraft:false 일 때만 공개 생성
     const isDraft = "isDraft" in req.body ? !!req.body.isDraft : true;
 
@@ -320,6 +326,7 @@ export const create = async (req, res) => {
       postType,
       category: req.body.category || "",
       attachments: req.body.attachments || [],
+      ...(source.docSource && { docSource: source.docSource }),
       isDraft,
       ...(permissionRead && { permissionRead }),
       ...(surveys.length > 0 && { surveys }),
@@ -416,12 +423,15 @@ export const find = async (req, res) => {
           );
       }
 
+      const source = liveSourceOf(post);
+      if (!source && post.docSource) post.docSource = undefined;
+
       // 조회수 증가
       post.viewCount = (post.viewCount || 0) + 1;
       await post.save();
 
       // 머지 렌더링
-      if (req.query.merge === "true" && post.content) {
+      if (req.query.merge === "true" && post.content && !source) {
         const altRole = getAltBoardRole(board, req.user, role);
 
         // ── {{#sheet 시트명}} — 읽기 전용 머지 ──
@@ -584,6 +594,25 @@ export const find = async (req, res) => {
 
 /**
  * @memberof APIs.PostAPI
+ * @function RPostSource API
+ * @description 시트로 만든 글의 원본 파일을 그대로 보낸다. 글을 읽을 수 있는 사람만 받는다.
+ * @version 1.0.0
+ */
+export const findSource = async (req, res) => {
+  try {
+    const { post, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user, { lean: true });
+    if (error) return res.status(error.status).send(bodyOf(error));
+    const source = liveSourceOf(post);
+    if (!source) return fail(res, 404, "fileNotFound");
+    return await sendFileBody(res, source.key);
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.PostAPI
  * @function UPost API
  * @description 게시글 수정 API
  * @version 2.0.0
@@ -603,7 +632,8 @@ export const update = async (req, res) => {
     if (conflict) {
       return res.status(409).send(conflict);
     }
-    if (changesPostText(post, req.body)) {
+    const source = liveSourceOf(post);
+    if (changesPostText(post, req.body) || (req.body.docSource && req.body.docSource.key !== source?.key)) {
       post.revision = currentRevision(post) + 1;
       post.lastEditorName = req.user.userName;
     }
@@ -614,6 +644,8 @@ export const update = async (req, res) => {
     if (req.body.content) post.content = req.body.content;
     if ("category" in req.body) post.category = req.body.category;
     if (req.body.attachments) post.attachments = req.body.attachments;
+    const sourceError = applySource(req.user.academyId, post, req.body, source);
+    if (sourceError) return res.status(sourceError.status).send(bodyOf(sourceError));
 
     // 비공개 ↔ 공개 양방향
     if ("isDraft" in req.body) {
@@ -997,6 +1029,7 @@ export const duplicate = async (req, res) => {
       authorProfile: req.user.profile,
       title: await defaultNameFor(req.user, "copy", { title: post.title }),
       content: post.content || "",
+      ...copiedSource(post),
       isActive: true,
       isDraft: true,
     });

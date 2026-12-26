@@ -25,7 +25,7 @@ export const filenameFromDisposition = (header: string | null): string => {
   return header?.match(/filename="([^"]+)"/i)?.[1] ?? "";
 };
 
-const saveBlob = (blob: Blob, filename: string) => {
+export const saveBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

@@ -8,11 +8,11 @@ import { TPost } from "types/post";
 import style from "./altBoard.module.scss";
 
 type Props = {
-  post: Pick<TPost, "isDraft">;
+  post: Pick<TPost, "isDraft" | "docSource">;
   /** 지우거나 비공개로 바꾸는 중이면 그 단추를 누를 수 없다 */
   busy: boolean;
   onEdit: () => void;
-  onDownloadMd: () => void;
+  onDownload: () => void;
   onDuplicate: () => void;
   onSaveTemplate: () => void;
   onDelete: () => void;
@@ -23,7 +23,7 @@ const DocCardActions = ({
   post,
   busy,
   onEdit,
-  onDownloadMd,
+  onDownload,
   onDuplicate,
   onSaveTemplate,
   onDelete,
@@ -54,7 +54,7 @@ const DocCardActions = ({
   return (
     <div className={style.formCardRight}>
       {button(t("docs.edit"), "write", onEdit)}
-      {button(t("docs.downloadMd"), "download", onDownloadMd)}
+      {button(t(post.docSource ? "docs.downloadXlsx" : "docs.downloadMd"), "download", onDownload)}
       {button(t("activity.duplicate"), "copy", onDuplicate)}
       {button(t("activity.saveAsTemplate"), "save", onSaveTemplate)}
       {post.isDraft

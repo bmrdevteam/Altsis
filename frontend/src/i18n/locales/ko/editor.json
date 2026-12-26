@@ -608,5 +608,37 @@
     "important": "중요",
     "warning": "경고",
     "caution": "주의"
+  },
+  "mode": {
+    "label": "편집 모드",
+    "document": "문서",
+    "sheet": "시트",
+    "free": "자유",
+    "withContent": "이 내용으로",
+    "new": {
+      "document": "새 문서",
+      "sheet": "새 시트"
+    },
+    "blank": {
+      "document": "빈 문서",
+      "sheet": "빈 시트"
+    },
+    "opening": "여는 중…"
+  },
+  "sheet": {
+    "loading": "시트 여는 중…",
+    "engineFailed": "시트를 열지 못했습니다.",
+    "retry": "다시 시도",
+    "formatFailed": "읽을 수 없는 엑셀 파일입니다. 암호가 걸려 있는지 확인해 주세요.",
+    "downloadFailed": "파일을 받지 못했습니다.",
+    "empty": "빈 시트",
+    "more": "{{n}}줄 더 보기",
+    "sheets": "시트 목록",
+    "defaultName": "시트1",
+    "wideOnly": "시트는 컴퓨터처럼 넓은 화면에서 고칠 수 있습니다.",
+    "import": "엑셀 불러오기",
+    "edit": "편집",
+    "clear": "비우기",
+    "done": "완료"
   }
 }

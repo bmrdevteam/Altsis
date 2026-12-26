@@ -1,0 +1,221 @@
+/* 시트 모드: 위쪽 모드 탭, 고치는 칸(엔진), 읽는 칸(표) */
+.modes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+
+  button {
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--text-color-1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    &[aria-selected="true"] {
+      border-bottom-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+  }
+}
+
+.editor {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  box-sizing: border-box;
+}
+
+.host {
+  position: absolute;
+  inset: 0;
+}
+
+.cover,
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  background: var(--background-color);
+}
+
+.notice {
+  min-height: 120px;
+}
+
+.retry,
+.more {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+}
+
+.more {
+  align-self: center;
+  margin-top: 10px;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sheetTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+
+  button {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--background-color-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[aria-selected="true"] {
+      background: color-mix(in srgb, var(--primary-color) 12%, var(--background-color));
+      color: var(--primary-color);
+    }
+  }
+}
+
+.page {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.printPage,
+.printName {
+  display: none;
+}
+
+.table {
+  border-collapse: collapse;
+  color: var(--text-color-1);
+  font-size: 13px;
+  table-layout: fixed;
+
+  th,
+  td {
+    height: 24px;
+    padding: 2px 6px;
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+  }
+
+  th {
+    background: var(--background-color-2);
+    color: var(--accent-3);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  td {
+    overflow: hidden;
+    text-align: left;
+    white-space: pre;
+  }
+
+  &[data-gridlines="false"] td {
+    border-color: transparent;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 24px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+@media print {
+  .sheetTabs,
+  .more {
+    display: none;
+  }
+
+  .page,
+  .printPage {
+    display: block;
+    overflow: visible;
+  }
+
+  .printName {
+    display: block;
+  }
+
+  .table {
+    width: 100% !important; /* 화면에서는 칸 너비의 합을 직접 적는다 */
+
+    td {
+      white-space: pre-wrap;
+    }
+
+    thead,
+    tbody th,
+    .rowHead {
+      display: none;
+    }
+  }
+}

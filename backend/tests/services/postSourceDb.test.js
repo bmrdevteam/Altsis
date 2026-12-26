@@ -1,0 +1,124 @@
+/**
+ * 시트로 만든 글(services/postSource.js): 원본 파일과 뽑은 글이 늘 짝이 맞는지 메모리 Mongo로 본다.
+ * 보드 접근 판정은 자기 시험이 있으므로 흉내 낸다.
+ */
+jest.mock("../../src/services/notifications.js", () => ({ isBoardNotificationEnabled: async () => false, sendAutoNotification: async () => [] }));
+jest.mock("../../src/services/boardAccess.js", () => {
+  const judge = async (board, user) => ({ allowed: !user.stranger, role: "teacher", canRead: !user.stranger, canWrite: !user.stranger });
+  return { boardAccess: (academyId, board, user) => judge(board, user), boardAccessJudge: (academyId, user) => (board) => judge(board, user) };
+});
+// jest.config의 resetMocks가 jest.fn 구현을 지우므로 보통 함수와 호출 기록을 쓴다
+const mockReadKeys = [];
+jest.mock("../../src/_s3/fileBucket.js", () => ({
+  fileBucket: "files",
+  fileS3: {
+    getObject: ({ Key }) => {
+      mockReadKeys.push(Key);
+      return { promise: async () => ({ Body: Buffer.from("PK-sheet") }) };
+    },
+  },
+  signUrl: () => ({}),
+  signUrlForView: () => "",
+}));
+
+import { startEvalMongo, stopEvalMongo, EVAL_ACADEMY as HOME } from "../../src/alter/eval/mongo.js";
+import { Board, Post } from "../../src/models/index.js";
+import * as posts from "../../src/controllers/posts.js";
+import { exportBoardPost, importBoardPost } from "../../src/services/templateConverter/boardPost.js";
+import { call, oid, person } from "../helpers/packWorld.js";
+
+const KEY = `${HOME}/posts/plan-1.xlsx`;
+const NEXT_KEY = `${HOME}/posts/plan-2.xlsx`;
+const fileOf = (key) => ({ type: "file", fileName: "예산.xlsx", fileSize: 10, key });
+const TEXT = "## 예산\n\n| 항목 | 금액 |\n| --- | --- |\n| 간식 | 3000 |";
+
+let board;
+let writer;
+beforeAll(startEvalMongo);
+afterAll(stopEvalMongo);
+beforeEach(async () => {
+  mockReadKeys.length = 0;
+  await Promise.all([Board, Post].map((model) => model(HOME).deleteMany({})));
+  const { insertedId } = await Board(HOME).collection.insertOne({ name: "교무", slug: "staff", isActive: true, school: oid() });
+  board = await Board(HOME).findById(insertedId);
+  writer = person(HOME, "sample-writer", "member");
+});
+
+const makeSheet = (body = {}) =>
+  call(posts.create, writer, {
+    body: { board: String(board._id), title: "예산", content: TEXT, attachments: [fileOf(KEY)], docSource: { mode: "sheet", key: KEY }, ...body },
+  });
+const read = (id, user = writer) => call(posts.find, user, { params: { _id: id } });
+const edit = (id, body) => call(posts.update, writer, { params: { _id: id }, body });
+
+test("저장한 시트 글을 다시 열면 원본이 함께 온다", async () => {
+  const { status, body } = await makeSheet();
+  expect(status).toBe(200);
+  expect((await read(body.post._id)).body.post.docSource).toMatchObject({ mode: "sheet", key: KEY });
+});
+
+test.each([
+  ["첨부에 없는 키", { docSource: { mode: "sheet", key: NEXT_KEY } }],
+  ["모르는 모드", { docSource: { mode: "movie", key: KEY } }],
+  ["다른 확장자", { attachments: [{ ...fileOf(KEY), fileName: "예산.pdf" }] }],
+  ["다른 학원의 파일", { attachments: [fileOf("other/posts/a.xlsx")], docSource: { mode: "sheet", key: "other/posts/a.xlsx" } }],
+])("%s는 원본으로 받지 않는다", async (_name, body) => {
+  expect((await makeSheet(body)).status).toBe(400);
+});
+
+test("새 파일로 고치면 원본이 바뀌고 고친 횟수가 오른다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  const saved = await edit(id, { content: TEXT, attachments: [fileOf(NEXT_KEY)], docSource: { mode: "sheet", key: NEXT_KEY } });
+  expect(saved.status).toBe(200);
+  expect(saved.body.post).toMatchObject({ revision: 1, docSource: { key: NEXT_KEY } });
+});
+
+test("제목·공개 여부는 원본 없이도 바꾼다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  expect((await edit(id, { title: "새 예산", isDraft: false })).status).toBe(200);
+  expect((await read(id)).body.post).toMatchObject({ title: "새 예산", docSource: { key: KEY } });
+});
+
+test("원본을 모르는 고치기가 글이나 원본 파일을 바꾸려 하면 막는다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  for (const body of [{ content: "바꾼 글" }, { attachments: [] }]) {
+    expect(await edit(id, body)).toMatchObject({ status: 409, body: { code: "DOC_HAS_SOURCE" } });
+  }
+  expect((await read(id)).body.post).toMatchObject({ content: TEXT, docSource: { key: KEY } });
+});
+
+test("원본을 떼겠다고 하면 글로 남는다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  expect((await edit(id, { content: "글만", attachments: [], docSource: null })).status).toBe(200);
+  expect((await read(id)).body.post.docSource).toBeUndefined();
+});
+
+test("원본을 모르는 서버가 글을 바꿔 두었으면 바뀐 글을 보인다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  await Post(HOME).collection.updateOne({ content: TEXT }, { $set: { content: "예전 서버가 고친 글" } });
+  const { post } = (await read(id)).body;
+  expect(post.docSource).toBeUndefined();
+  expect((await edit(id, { content: "다시 고친 글" })).status).toBe(200);
+});
+
+test("원본 파일은 글을 읽을 수 있는 사람만 받는다", async () => {
+  const id = (await makeSheet({ isDraft: false })).body.post._id;
+  expect((await call(posts.findSource, { ...person(HOME, "sample-out", "member"), stranger: true }, { params: { _id: id } })).status).toBe(403);
+  expect(mockReadKeys).toEqual([]);
+  expect((await call(posts.findSource, writer, { params: { _id: id } })).status).toBe(200);
+  expect(mockReadKeys).toEqual([KEY]);
+});
+
+test("복제한 글도 시트로 열린다", async () => {
+  const id = (await makeSheet()).body.post._id;
+  const copy = (await call(posts.duplicate, writer, { params: { _id: id } })).body.post;
+  expect((await read(copy._id)).body.post).toMatchObject({ isDraft: true, docSource: { key: KEY } });
+});
+
+test("보드 복제는 원본을 옮기고, 템플릿은 글만 옮긴다", async () => {
+  const { post } = (await makeSheet()).body;
+  expect(importBoardPost(exportBoardPost(post, "clone"), { trusted: true }).docSource).toMatchObject({ key: KEY });
+  const shared = importBoardPost(exportBoardPost(post, "template"));
+  expect(shared.docSource).toBeUndefined();
+  expect(shared.content).toBe(TEXT);
+});

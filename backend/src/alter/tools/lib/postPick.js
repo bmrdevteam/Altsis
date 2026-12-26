@@ -22,7 +22,7 @@ export const loadEditablePosts = async (ctx, board) => {
   const { Post } = await import("../../../models/index.js");
   return Post(ctx.academyId)
     .find({ board: board._id, isActive: { $ne: false }, ...editablePostQuery(ctx.user, board) })
-    .select("title content isDraft isPinned category permissionRead updatedAt author authorName")
+    .select("title content isDraft isPinned category permissionRead updatedAt author authorName docSource attachments.key")
     .sort({ updatedAt: -1 })
     .limit(30)
     .lean();

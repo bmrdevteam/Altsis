@@ -1,12 +1,14 @@
 import i18n from "i18n";
 import { Trans } from "react-i18next";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import FileAttachCard from "./FileAttachCard";
 import LinkPreviewThumb from "./LinkPreviewThumb";
 import LinkAttachModal from "./LinkAttachModal";
 import { TFormFileRef } from "./formFilePreview";
+import EditorAnswerView from "./editorField/EditorAnswerView";
+import { editorAnswerOf } from "./editorField/useEditorAnswers";
 import {
   isFileAnswerFile,
   isFileAnswerLink,
@@ -117,13 +119,16 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
           );
         }
         if (!isFileAnswerFile(item)) return null;
+        const answer = editorAnswerOf([item]);
         return (
-          <FileAttachCard
-            key={item.key || `${item.originalName}-${i}`}
-            file={item}
-            onPreview={onPreview}
-            onRemove={editable ? () => removeItem(i) : undefined}
-          />
+          <Fragment key={item.key || `${item.originalName}-${i}`}>
+            {answer && <EditorAnswerView answer={answer} />}
+            <FileAttachCard
+              file={item}
+              onPreview={onPreview}
+              onRemove={editable ? () => removeItem(i) : undefined}
+            />
+          </Fragment>
         );
       })}
 
