@@ -1,5 +1,5 @@
 import type { ChatMessage } from "./chatMessage";
-import { isDocumentDraft } from "./types";
+import { isDocumentDraft, isSyllabusDraft } from "./types";
 
 /**
  * 「문서」로 고칠 글(#2551). 대화의 마지막 결과가 아직 넣지 않은 문서 초안이면 그 초안을 고친다.
@@ -15,4 +15,18 @@ export const documentDraftBase = (
   const content = last.draft.content || "";
   if (!content.trim()) return null;
   return { id: last.id, title: last.draft.title || "", content };
+};
+
+/** 이 대화에서 가장 최근에 만든 강의계획서 초안의 칸. 「7주차에 표 추가」가 앞 초안을 이어 고치게 한다(#2953). */
+export const lastSyllabusItems = (messages: ChatMessage[]): Array<{ field: string; value: string }> => {
+  const last = [...messages].reverse().find((m) => m.role === "assistant" && isSyllabusDraft(m.draft));
+  return last && isSyllabusDraft(last.draft) ? last.draft.items : [];
+};
+
+const PASTED_LINES = 3;
+const PASTED_CHARS = 80;
+/** 점검할 글을 입력칸에 붙여 넣었는가. 그러면 화면에 열린 문서가 없어도 점검한다(서버의 givesInline과 같은 크기). */
+export const pastesDocument = (text: string): boolean => {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  return lines.length > PASTED_LINES && lines.join("").length >= PASTED_CHARS;
 };

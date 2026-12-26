@@ -1,4 +1,4 @@
-import { documentDraftBase } from "./documentDraftBase";
+import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./documentDraftBase";
 import type { ChatMessage } from "./chatMessage";
 
 const draft = (id: string, content: string): ChatMessage => ({
@@ -18,4 +18,21 @@ test("넣은 초안이거나 초안이 없으면 편집기 글을 쓴다", () =>
   const msgs = [user("u1"), draft("a1", "첫 문단")];
   expect(documentDraftBase(msgs, new Set(["a1"]))).toBeNull();
   expect(documentDraftBase([user("u1")], new Set())).toBeNull();
+});
+
+describe("이어 고칠 강의계획서와 붙여 넣은 글", () => {
+  it("가장 최근 강의계획서 초안의 칸을 준다", () => {
+    const draftOf = (value: string) => ({ kind: "syllabus" as const, items: [{ field: "1주차", value }] });
+    const rows = [
+      { id: "1", role: "assistant", content: "", draft: draftOf("앞") },
+      { id: "2", role: "assistant", content: "", draft: draftOf("뒤") },
+      { id: "3", role: "assistant", content: "네" },
+    ] as unknown as Parameters<typeof lastSyllabusItems>[0];
+    expect(lastSyllabusItems(rows)).toEqual([{ field: "1주차", value: "뒤" }]);
+    expect(lastSyllabusItems([])).toEqual([]);
+  });
+  it("여러 줄로 붙인 글만 점검할 글로 본다", () => {
+    expect(pastesDocument("이 문서 점검해 줘")).toBe(false);
+    expect(pastesDocument(["점검해 줘", "가".repeat(30), "나".repeat(30), "다".repeat(30)].join("\n"))).toBe(true);
+  });
 });
