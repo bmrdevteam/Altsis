@@ -1,0 +1,57 @@
+/**
+ * 앞 문서를 고쳐 달라는 턴인데 문서는 그대로 두고 고쳤다고 답한 것(#2979). No domain imports outside core.
+ *
+ * 「예시 답안을 문서 끝에 표로 붙여 줘」에 「표로 추가해 다시 작성했습니다」라고 답했지만 새 문서는 없었다. 저장했다는 말
+ * 목록(unbackedLookup.js)에 「작성했」이 없었고, 문서 도구는 저장하지 않으므로 쓰기 도구로 세지도 않는다. 낱말을 더하지 않고
+ * 서버가 아는 사실로 본다: 앞 문서가 있고, 이번 말이 그 문서를 고치라는 말이고, 이번 턴에 나온 문서가 없다.
+ * 그 턴의 답이 「…했습니다」로 끝낸 일을 말하면 고쳤다는 말로 본다. 되묻는 답과 못 했다는 문장은 뺀다.
+ */
+import { isDocEdit } from "./draftEdit.js";
+import { quoteWith } from "./particle.js";
+
+const POLITE_END = "습니다";
+const HAVE = "있";
+const WILL = "겠";
+const CANNOT = "못";
+const NOT = "않";
+const NONE = "없";
+const EARLIER = "앞서";
+const HANGUL_START = 0xac00;
+const FINALS = 28;
+const PAST_FINAL = 20; // 받침 ㅆ
+const DOC_TOOL = "write_document";
+
+const pastSyllable = (char) => {
+  const code = String(char || "").charCodeAt(0) - HANGUL_START;
+  return code >= 0 && code <= 11171 && code % FINALS === PAST_FINAL && char !== HAVE && char !== WILL;
+};
+/** 「…했습니다」처럼 끝낸 일을 말한 문장. */
+const pastSentences = (text) =>
+  String(text || "")
+    .split(/(?<=[.!?。])\s+|\n+/)
+    .map((one) => one.trim())
+    .filter((one) => ![CANNOT, NOT, NONE, EARLIER].some((word) => one.includes(word)) && one.split(POLITE_END).slice(0, -1).some((part) => pastSyllable(part.slice(-1))));
+
+/**
+ * 고치지 않고 고쳤다고 말한 문장(최대 2개). 이번 턴에 문서나 카드가 나왔으면 부르지 않는다.
+ * @param {{ text: string, message: string, prior: { title: string, content: string }|null }} turn
+ */
+export const unwrittenEditClaims = ({ text, message, prior }) =>
+  prior && !String(text || "").includes("?") && isDocEdit(message, prior) ? pastSentences(text).slice(0, 2) : [];
+
+/** 답을 끝내기 전 되돌릴 까닭. 없으면 빈 배열. 쓰기 도구를 부른 턴은 그 결과가 말한다. */
+export const unwrittenEdit = ({ text, message, prior, called, byName }) => {
+  if (!byName?.has?.(DOC_TOOL) || [...(called || [])].some((name) => byName.get(name)?.readOnly === false)) return [];
+  const claims = unwrittenEditClaims({ text, message, prior });
+  if (!claims.length) return [];
+  return [
+    {
+      tool: DOC_TOOL,
+      why: `이번 턴에 문서를 다시 쓰지 않아 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로인데 답의 다음 문장은 고친 것처럼 말합니다: ${claims.map((one) => `"${one.slice(0, 60)}"`).join(", ")}. 앞 문서 전체에 부탁한 내용을 넣어 같은 제목으로 부르세요. 고칠 것이 없으면 문서를 그대로 두었다고 답하세요`,
+    },
+  ];
+};
+
+/** 답 확인(agent/outcomeCheck.js)에 줄 사실 한 줄. */
+export const unwrittenEditFact = (prior) =>
+  `이번 턴에 문서를 새로 쓰거나 고치지 않았다. 사용자 화면의 문서 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로이고 이번에 부탁한 내용이 들어 있지 않다. 답이 이 문서에 넣었다·고쳤다·다시 썼다고 하면 아직 고치지 못했다고 바꾼다.`;
