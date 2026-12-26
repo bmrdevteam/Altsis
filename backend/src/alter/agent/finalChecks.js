@@ -23,6 +23,7 @@ import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
 import { asksToWrite } from "../routing/rules/intent.js";
+import { givesInline } from "../routing/rules/givenNotes.js";
 
 /**
  * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
@@ -201,6 +202,20 @@ export const tellUnseen = (messages, text) => {
   const long = String(text || "").trim().length >= LONG_BESIDE_TOOL;
   if (last?.role !== "tool" || (!long && !String(text || "").includes(CARD_WORD) && !doneWriteClaims(text).length)) return;
   last.content = `${last.content}\n${checkBlock("unseen_text", { draft: long ? UNSEEN_BESIDE_TOOL : UNSEEN_CLAIM })}`;
+};
+/**
+ * 이번 말에 붙여 준 자료로 할 일을 첫 응답의 글로 이미 다 했는데, 말과 상관없는 조회(내 할 일)를 곁들여 부른 경우인가.
+ * 조회를 돌리면 다 쓴 글이 사라지고, 위의 말을 붙여도 「앞서 드린 초안을 참고하세요」로만 답했다(2026-12-26 tc-doc-rule-short 두 번,
+ * 값도 세 배). 그래서 조회를 버리고 그 글을 답으로 본다. 찾을 말을 적어 부른 조회는 글에 필요한 것일 수 있어 그대로 돌린다.
+ */
+const DONE_ANSWER = 400;
+const DONE_SHARE = 0.5;
+const SEARCH_WORDS = /\s|[^\x00-\x7F]/; // eslint-disable-line no-control-regex
+const looksUp = (value) => (typeof value === "string" ? SEARCH_WORDS.test(value) : Boolean(value) && typeof value === "object" && Object.values(value).some(looksUp));
+export const answeredBeside = ({ text, toolCalls = [] }, { userMessage, byName, unread, called }) => {
+  const size = String(text || "").trim().length;
+  if (called.size || unread().length || size < DONE_ANSWER || size < String(userMessage || "").length * DONE_SHARE || !givesInline(userMessage)) return false;
+  return toolCalls.every((call) => byName.get(call.name)?.readOnly === true && !looksUp(call.arguments));
 };
 const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
 
