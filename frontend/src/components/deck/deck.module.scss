@@ -66,7 +66,7 @@
 
 .list {
   flex-shrink: 0;
-  width: 172px;
+  width: 180px;
   margin: 0;
   padding: 8px 8px 8px 4px;
   overflow-y: auto;
@@ -81,6 +81,7 @@
     padding: 4px 0;
 
     > span:first-child {
+      flex: none;
       width: 18px;
       color: var(--accent-3);
       font-size: 11px;
@@ -266,6 +267,7 @@
 }
 
 .found {
+  flex: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
