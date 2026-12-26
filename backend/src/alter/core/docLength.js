@@ -42,7 +42,7 @@ const SENTENCE = 40;
  */
 export const sentencesAsked = (request) => {
   const said = [...String(request || "").matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1]));
-  return said.length === 1 && said[0] >= MIN ? `부탁한 ${said[0]}자는 문장 ${Math.round(said[0] / SENTENCE)}개쯤입니다.` : "";
+  return said.length === 1 && said[0] >= ASKED_MIN ? `부탁한 ${said[0]}자는 문장 ${Math.round(said[0] / SENTENCE)}개쯤입니다.` : "";
 };
 
 /** 벗어난 분량을 말하는 한 문장(다시 쓰게 할 때와 검토에 넘길 때 같은 말). */
