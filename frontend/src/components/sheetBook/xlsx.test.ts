@@ -1,5 +1,6 @@
 import { bookOfTables, CELL_TYPE, isBlankBook, newSheet, TBook, usedSize } from "./book";
 import { namesIn, shiftFormula } from "./formula";
+import { lostInXlsx } from "./xlsxLost";
 import { readXlsx } from "./xlsxRead";
 import { writeXlsx } from "./xlsxWrite";
 import { packZip } from "./zip";
@@ -64,5 +65,60 @@ test("글 표를 시트로: 수는 수로, 앞자리 0은 글자로 넣는다", 
 test("끌어 채운 수식은 옮긴 만큼 주소가 밀린다", () => {
   expect(shiftFormula('A1+$B$2+"A1"', 1, 2)).toBe('C2+$B$2+"A1"');
   expect(shiftFormula("예산!A1+LOG10(B1)+합계A1", 1, 0)).toBe("예산!A2+LOG10(B2)+합계A1");
+  expect(shiftFormula("SUM(B:B)/COUNTA($A:C)", 3, 1)).toBe("SUM(C:C)/COUNTA($A:D)");
+  expect(shiftFormula("SUM(1:$2)+SUM('반 A:A'!A:A)+SUM(B$1:B4)", 1, 1)).toBe("SUM(2:$2)+SUM('반 A:A'!B:B)+SUM(C$1:C5)");
+  expect(shiftFormula("A1+B:B", -1, 0)).toBe("#REF!+B:B");
   expect(namesIn("=SUM(A1:B2)+단가*'내 표'!C3")).toEqual(["단가"]);
+});
+
+/** 시트 한 장짜리 엑셀 파일. extra로 다른 파일을 더하거나 덮는다. */
+const xlsxOf = (sheet: string, { names = "", styles = "", extra = [] as { name: string; text: string }[] } = {}) => {
+  const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  return packZip([
+    { name: "xl/workbook.xml", text: `<workbook xmlns:r="r"><sheets><sheet name="표" sheetId="1" r:id="a"/></sheets><definedNames>${names}</definedNames></workbook>` },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      text: `<Relationships><Relationship Id="a" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="b" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+    },
+    { name: "xl/styles.xml", text: `<styleSheet><fonts><font><sz val="10"/><name val="굴림"/></font></fonts><cellXfs><xf fontId="0"/>${styles}</cellXfs></styleSheet>` },
+    { name: "xl/worksheets/sheet1.xml", text: `<worksheet>${sheet}</worksheet>` },
+    ...extra,
+  ]);
+};
+
+describe("편집하면 사라지는 것", () => {
+  const cells = (inside: string) => `<sheetData><row r="1">${inside}</row></sheetData>`;
+
+  test("읽어서 다시 적는 것만 있으면 없다고 한다. 우리가 적은 파일도 그렇다", async () => {
+    const file = await xlsxOf(`<cols><col min="1" max="1" width="9"/></cols>${cells('<c r="A1"><f>SUM(B1:C1)</f><v>3</v></c>')}<mergeCells><mergeCell ref="B2:C2"/></mergeCells><pageMargins left="1"/>`);
+    expect(await lostInXlsx(file)).toEqual([]);
+    expect(await lostInXlsx(await writeXlsx(await readXlsx(file)))).toEqual([]);
+  });
+
+  test("차트·메모·조건부 서식을 세고, 처음 보는 것은 「확인하지 못한 것」으로 센다", async () => {
+    const part = (name: string, text = "<a/>") => ({ name, text });
+    const file = await xlsxOf(`${cells("")}<conditionalFormatting/><dataValidations><dataValidation/><dataValidation/></dataValidations><처음본것/>`, {
+      extra: [
+        part("xl/charts/chart1.xml"), part("xl/charts/chart2.xml"), part("xl/charts/colors1.xml"), part("xl/comments1.xml", "<comments><comment ref='A1'/></comments>"),
+        part("xl/drawings/drawing1.xml", "<xdr:wsDr><xdr:pic><a/></xdr:pic></xdr:wsDr>"), part("xl/model/item.data"), part("docProps/app.xml"),
+      ],
+    });
+    expect(await lostInXlsx(file)).toEqual([
+      { kind: "chart", count: 2 }, { kind: "picture", count: 1 }, { kind: "memo", count: 1 }, { kind: "condition", count: 1 }, { kind: "validation", count: 2 }, { kind: "other", count: 2 },
+    ]);
+  });
+
+  test("이름·표·다른 파일을 쓰는 수식은 값으로 남고, 끌어 채운 칸까지 센다", async () => {
+    const inside =
+      '<c r="A1"><f>단가*2</f><v>6</v></c><c r="B1"><f t="shared" si="0" ref="B1:C1">[1]표!A1</f><v>7</v></c><c r="C1"><f t="shared" si="0"/><v>8</v></c><c r="D1"><f>"[글]"&amp;A1</f><v>9</v></c>';
+    const file = await xlsxOf(cells(inside), { names: '<definedName name="단가">표!$A$1</definedName>' });
+    expect(await lostInXlsx(file)).toEqual([{ kind: "formula", count: 3 }, { kind: "name", count: 1 }]);
+    const book = await readXlsx(file);
+    expect([0, 1, 2, 3].map((c) => [cellOf(book, 0, c)?.v, cellOf(book, 0, c)?.f])).toEqual([[6, undefined], [7, undefined], [8, undefined], [9, '="[글]"&A1']]);
+  });
+});
+
+test("서식을 적지 않은 칸도 그 파일의 기본 글꼴로 남는다", async () => {
+  const back = await reopen(await readXlsx(await xlsxOf('<sheetData><row r="1"><c r="A1"><v>1</v></c></row></sheetData>')));
+  expect(back.styles[cellOf(back, 0, 0)?.s as string]).toMatchObject({ fs: 10, ff: "굴림" });
 });
