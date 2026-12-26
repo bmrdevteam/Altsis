@@ -6,7 +6,7 @@
 import { saysMore } from "../alter/tools/lib/filingAsk.js";
 import { askFirstReply, asksFirst, readAskFirst } from "./alterFormResponseAsk.js";
 
-/** 이 규칙을 싣는 지시문이 사용자 말을 두는 칸의 이름. 규칙이 이 칸을 가리키므로 이름이 다르면 모델은 늘 주제가 없다고 본다. */
+/** 이 규칙을 싣는 지시문이 사용자 말을 두는 칸의 이름. 규칙이 이 칸을 가리키므로 지시문의 칸 이름도 이것을 쓴다. */
 export const REQUEST_HEADING = "교사 요청";
 
 /**
