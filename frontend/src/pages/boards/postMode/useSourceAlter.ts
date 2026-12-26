@@ -16,11 +16,18 @@ type Props = {
   setTitle: (title: string) => void;
 };
 
+/** 모드마다 Alter가 아는 화면 종류와 먼저 권할 스킬 */
+const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSkills">> = {
+  slides: { pageType: "deck", suggestedSkills: ["deck-draft", "chat"] },
+  sheet: { pageType: "spreadsheet", suggestedSkills: ["sheet-draft", "chat"] },
+  site: { pageType: "docs", suggestedSkills: ["document-review", "chat"] },
+};
+
 /** 고치는 동안 Alter가 읽을 글을 다시 뽑는 틈 */
 const READ_DELAY = 1200;
 
 /**
- * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽고 점검할 수 있고, 발표에는 초안을 넣는다.
+ * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 발표와 시트에는 초안을 넣는다.
  * Alter는 글을 기다리지 않고 읽으므로, 패널이 열려 있는 동안 고친 것이 멎으면 글을 뽑아 둔다.
  */
 const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: Props) => {
@@ -66,7 +73,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
     };
     const document = () => ({ title: latest.current.title, content: now() });
     const context: TAlterPageContext = {
-      pageType: source === "slides" ? "deck" : "docs",
+      ...SCREENS[source],
       label,
       boardId,
       boardName,
@@ -83,7 +90,10 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
         );
       },
       getReviewDocument: () => ({ ...document(), fieldNames: [] }),
-      suggestedSkills: source === "slides" ? ["deck-draft", "chat"] : ["document-review", "chat"],
+    };
+    /** 제목이 비어 있으면 초안의 제목을 쓴다. */
+    const nameIt = (placed: unknown, name: string) => {
+      if (placed && !latest.current.title.trim()) latest.current.setTitle(name);
     };
     if (source === "slides") {
       context.applyDeckDraft = async (draft) => {
@@ -100,7 +110,15 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
           })
         );
         const placed = (await latest.current.modes.editor.current?.insertDraft?.(draft, found)) ?? null;
-        if (placed && !latest.current.title.trim()) latest.current.setTitle(draft.title);
+        nameIt(placed, draft.title);
+        return placed;
+      };
+    }
+    if (source === "sheet") {
+      context.getSheetView = () => latest.current.modes.editor.current?.view?.() ?? null;
+      context.applySheetDraft = async (draft) => {
+        const placed = (await latest.current.modes.editor.current?.insertSheetDraft?.(draft)) ?? null;
+        nameIt(placed, draft.title);
         return placed;
       };
     }

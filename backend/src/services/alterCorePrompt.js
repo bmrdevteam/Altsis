@@ -75,6 +75,7 @@ export const ALTER_HOWTO_PRODUCT_NAV = `## 제품 경로
 - 양식·활동 만들기 → 화면: 활동/양식 · 스킬: activity-draft(활동)
 - 관리자 양식(시간표·강의계획서·출력 문서) → 화면: 관리자 양식 에디터 · 스킬: form-draft(양식)
 - 발표 만들기 → 화면: 보드 글쓰기의 발표 · 스킬: deck-draft(발표)
+- 표 만들기·셈·정렬 → 화면: 보드 글쓰기의 시트 · 스킬: sheet-draft(시트)
 - 응답 채우기 → 화면: 양식 응답 · 스킬: form-response-draft(응답)
 - 채점 → 화면: 평가 채점(시트) · 스킬: assessment-grade(채점)
 - 데이터 검색·통계·명단 → 스킬: search(검색). 지금 화면이 아니어도 권한 있는 학사 데이터를 찾습니다`;
@@ -85,12 +86,8 @@ export const ALTER_HOWTO_PRODUCT_NAV = `## 제품 경로
  */
 export const ALTER_HOWTO_EXAMPLE_PROMPTS = {
   chat: ["이 목록에서 공통점만 짧게 정리해 줘"],
-  "evaluation-draft": [
-    "멘토 의견은 2~3문장, 성장 포인트를 중심으로",
-  ],
-  "archive-draft": [
-    "관찰된 성장과 관계 특성을 학생별로 2~4문장",
-  ],
+  "evaluation-draft": ["멘토 의견은 2~3문장, 성장 포인트를 중심으로"],
+  "archive-draft": ["관찰된 성장과 관계 특성을 학생별로 2~4문장"],
   "document-draft": [
     "저녁활동 이용 안내 매뉴얼, 공간·수칙·신청 방법 포함",
   ],
@@ -103,6 +100,7 @@ export const ALTER_HOWTO_EXAMPLE_PROMPTS = {
     "월~금 0~10교시, 점심 12:10, 선택 칸은 체크박스",
   ],
   "deck-draft": ["광합성 수업 자료로 10쪽, 여는 물음과 실험 순서 포함"],
+  "sheet-draft": ["동아리 예산표에 남은 돈과 합계 넣기"],
   "assessment-grade": [
     "감상문의 구체성을 중심으로, 피드백은 2문장",
     "미채점 응답을 루브릭에 맞게 채점 초안",
@@ -268,6 +266,7 @@ export const PAGE_TYPE_LABELS = {
   "form-editor": "관리자 양식",
   "assessment-grade": "평가 채점",
   deck: "발표 작성",
+  spreadsheet: "시트 작성",
   "course-list": "수업 목록",
   course: "수업",
   calendar: "캘린더",

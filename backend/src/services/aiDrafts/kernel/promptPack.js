@@ -54,6 +54,9 @@ export const defaultSkillGuide = (skill) => {
   if (skill === SKILL_IDS.DECK_DRAFT) {
     return "학생이 한눈에 읽는 짧은 말로 쓰고, 여는 물음에서 시작해 내용, 정리로 이어지게 하세요.";
   }
+  if (skill === SKILL_IDS.SHEET_DRAFT) {
+    return "표 하나에 한 가지를 담고, 머리 칸은 짧게, 셈이 필요한 칸은 수식으로 채우세요.";
+  }
   if (skill === SKILL_IDS.ASSESSMENT_GRADE) {
     return "학생을 존중하는 공손한 문어체로, 응답과 루브릭 설명에 근거해 수준·점수를 고르고 짧은 피드백을 작성하세요. 추측·낙인·민감정보는 피하세요.";
   }

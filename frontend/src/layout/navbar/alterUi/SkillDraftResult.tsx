@@ -18,6 +18,7 @@ import DraftDataTable from "./DraftDataTable";
 import DraftPreviewShell from "./DraftPreviewShell";
 import DraftRichBody from "./DraftRichBody";
 import DeckDraftCard from "./DeckDraftCard";
+import SheetDraftCard from "./SheetDraftCard";
 import DocumentDraftCard from "./DocumentDraftCard";
 import { formResponseCard } from "./formResponseCard";
 import { draftMetaVariantClass } from "./DraftResultCard";
@@ -40,6 +41,7 @@ import {
   isArchiveDraft,
   isAssessmentGradeDraft,
   isDeckDraft,
+  isSheetDraft,
   isDocumentDraft,
   isEvalDraft,
   isEvalDraftPage,
@@ -517,6 +519,10 @@ const SkillDraftResult = ({
 
   if (draft && isDeckDraft(draft)) {
     return <DeckDraftCard draft={draft} applied={applied} canApply={!!pageContext?.applyDeckDraft} onApply={() => onApply(msgId, draft)} />;
+  }
+
+  if (draft && isSheetDraft(draft)) {
+    return <SheetDraftCard draft={draft} applied={applied} canApply={!!pageContext?.applySheetDraft} onApply={() => onApply(msgId, draft)} />;
   }
 
   if (review && Array.isArray(review.items)) {

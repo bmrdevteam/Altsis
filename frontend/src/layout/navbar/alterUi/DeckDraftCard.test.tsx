@@ -3,7 +3,7 @@ import type { TAlterPageContext } from "contexts/alterContext";
 import type { ChatMessage } from "./chatMessage";
 import DeckDraftCard from "./DeckDraftCard";
 import type { TAlterDeckDraftResult } from "./types";
-import useDeckAutoPut from "./useDeckAutoPut";
+import useSourceAutoPut from "./useSourceAutoPut";
 
 const draft: TAlterDeckDraftResult = {
   kind: "deck",
@@ -41,13 +41,13 @@ describe("DeckDraftCard", () => {
   });
 });
 
-describe("useDeckAutoPut", () => {
+describe("useSourceAutoPut", () => {
   const target = jest.fn();
   const page = { pageType: "deck", applyDeckDraft: target } as unknown as TAlterPageContext;
   const answer = { id: "a-1", role: "assistant", content: "", draft, createdAt: new Date(Date.now() + 1000).toISOString() } as ChatMessage;
   const start = (first: ChatMessage[] = []) => {
     const put = jest.fn();
-    const hook = renderHook(({ messages, at }: { messages: ChatMessage[]; at: TAlterPageContext | null }) => useDeckAutoPut(messages, at, put), {
+    const hook = renderHook(({ messages, at }: { messages: ChatMessage[]; at: TAlterPageContext | null }) => useSourceAutoPut(messages, at, put), {
       initialProps: { messages: first, at: page as TAlterPageContext | null },
     });
     return { put, ...hook };

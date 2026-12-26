@@ -164,7 +164,7 @@ export const bookOfTables = (tables: { name: string; rows: string[][] }[], fallb
 };
 
 /** 숫자로 넣을 글. 앞자리 0(학번·전화번호)이나 아주 긴 수는 글자로 둔다. */
-const plainNumber = (text: string): number | null => {
+export const plainNumber = (text: string): number | null => {
   const trimmed = text.trim();
   if (!/^-?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(trimmed) || /^-?0\d/.test(trimmed)) return null;
   if (trimmed.replace(/\D/g, "").length > 15) return null;

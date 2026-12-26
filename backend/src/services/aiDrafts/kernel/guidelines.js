@@ -79,6 +79,8 @@ export const resolveDocumentGuidelines = guidelinesFor(SKILL_IDS.DOCUMENT_DRAFT)
 
 export const resolveDeckGuidelines = guidelinesFor(SKILL_IDS.DECK_DRAFT);
 
+export const resolveSheetGuidelines = guidelinesFor(SKILL_IDS.SHEET_DRAFT);
+
 export const resolveDocumentReviewGuidelines = guidelinesFor(SKILL_IDS.DOCUMENT_REVIEW);
 
 /** prep에서 고른 학습정보(+스킬 기본 연결)로 참고 블록 구성 */

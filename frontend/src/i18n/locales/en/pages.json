@@ -289,6 +289,7 @@
       "activity": "Activity",
       "form": "Form",
       "deck": "Slides",
+      "sheet": "Sheet",
       "grade": "Grading",
       "search": "Search"
     },
