@@ -31,6 +31,7 @@ import {
 } from "../utils/sheetRowQuery.js";
 import { isFormFileKey } from "../_s3/formMulter.js";
 import { assertNewAiChatFieldsAllowed } from "../services/formAiChat.js";
+import { assertEditorsKept } from "../services/fieldEditor.js";
 import {
   FIELD_REQUIRED,
   FIELD_INVALID,
@@ -518,6 +519,7 @@ export const update = async (req, res) => {
           nextFields,
           requestedSeasonId: req.body.season,
         });
+        await assertEditorsKept(AltSheetRow(req.user.academyId), form, nextFields);
         const settled = settleOptions(answersBefore.options, nextFields, { sentIds: req.body.sentOptionIds === true }); // 보기 번호로 정답·표시 조건을 맞춘다(#2676)
         optionRenames = settled.renames;
         form.fields = settled.fields;

@@ -10,6 +10,7 @@
  * | 분류 | 빼기(복제가 옮기지 않던 것) | 그대로 |
  * | 읽기 범위(대상 사람) | 그대로 | 빼기 — 읽기 범위는 사람을 골라 정하는 것이라(역할만으로는 저장되지 않는다) 사람을 빼면 남는 것이 없다 |
  * | 첨부 파일 | 그대로 | 빼기 |
+ * | 시트로 만든 문서의 원본(services/postSource.js) | 그대로 | 빼기 — 본문에 뽑아 둔 표만 남는 문서가 된다 |
  * | 작성자, 옛 대상 지정, 조회수, 댓글, 읽음 기록, 설문과 응답, 비공개 여부 | 빼기 | 빼기 |
  *
  * 받은 문서는 늘 비공개(초안)이고 작성자는 받는 사람이다(만드는 쪽이 넣는다). DB를 읽거나 쓰지 않는다.
@@ -49,6 +50,7 @@ export const exportBoardPost = (post, purpose) => {
   if (carries.category && typeof source.category === "string" && source.category.trim()) exported.category = source.category.trim();
   if (carries.people && isRecord(source.permissionRead)) exported.permissionRead = source.permissionRead;
   if (carries.files) exported.attachments = Array.isArray(source.attachments) ? source.attachments : [];
+  if (carries.files && isRecord(source.docSource)) exported.docSource = source.docSource;
   return exported;
 };
 
@@ -70,5 +72,6 @@ export const importBoardPost = (portable, options = {}) => {
   if (typeof portable.category === "string" && portable.category.trim()) values.category = portable.category.trim().slice(0, BOARD_POST_LIMITS.category);
   if (trusted && isRecord(portable.permissionRead)) values.permissionRead = portable.permissionRead;
   if (trusted && Array.isArray(portable.attachments)) values.attachments = portable.attachments;
+  if (trusted && isRecord(portable.docSource)) values.docSource = portable.docSource;
   return values;
 };

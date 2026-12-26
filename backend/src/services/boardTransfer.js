@@ -115,6 +115,7 @@ export const createBoardPost = (academyId, board, user, values) =>
     isPinned: values.isPinned,
     permissionRead: values.permissionRead || undefined,
     attachments: values.attachments,
+    ...(values.docSource ? { docSource: values.docSource } : {}),
   });
 
 /**

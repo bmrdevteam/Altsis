@@ -75,6 +75,7 @@ export default {
   issuePrintFormsOnly: { code: "ISSUE_PRINT_FORMS_ONLY", ko: () => "출력 양식만 발급을 설정할 수 있습니다." },
   userNotFoundId: { code: "USER_NOT_FOUND_ID", ko: ({ userId }) => `찾을 수 없는 사용자: ${userId}` },
   requiredFieldMissing: { code: "REQUIRED_FIELD_MISSING", ko: ({ label }) => `필수 항목을 입력해주세요: ${label}` },
+  fieldEditorLocked: { code: "FIELD_EDITOR_LOCKED", ko: ({ label }) => `응답이 있어 에디터를 바꿀 수 없습니다: ${label}` },
   docTemplateUnchanged: { code: "DOC_TEMPLATE_UNCHANGED", ko: ({ label }) => `템플릿을 수정한 뒤 제출해 주세요: ${label}` },
   aiChatRequired: { code: "AI_CHAT_REQUIRED", ko: ({ label }) => `AI 챗봇과 한 번 이상 대화해 주세요: ${label}` },
   dateAfterMin: { code: "DATE_AFTER_MIN", ko: ({ date, label }) => `${label}: ${date} 이후 날짜를 선택해주세요.` },
