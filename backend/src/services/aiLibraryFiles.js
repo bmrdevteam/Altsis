@@ -20,7 +20,9 @@ import { libraryExtractNotice } from "./libraryExtractNotice.js";
 export const LIBRARY_FILE_MB = 10;
 const URL_SECONDS = 300;
 
-const contentLimitOf = (kind) => (kind === "instruction" ? PROMPT_LIMITS.LIBRARY_INSTRUCTION_CHARS : PROMPT_LIMITS.LIBRARY_CONTENT_CHARS);
+/** 지침 하나의 길이. 화면의 글 칸과 같다. */
+const INSTRUCTION_CHARS = 8000;
+const contentLimitOf = (kind) => (kind === "instruction" ? INSTRUCTION_CHARS : PROMPT_LIMITS.LIBRARY_CONTENT_CHARS);
 
 /**
  * 파일에서 글자를 뽑고 저장할 길이로 자른다. 잠겼거나 깨진 파일도 원문은 둘 수 있으므로 오류 대신 알림으로 돌려준다.
