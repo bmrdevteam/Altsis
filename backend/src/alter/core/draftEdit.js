@@ -76,12 +76,25 @@ const DROP_RE = /(빼|삭제|지워|없애)/;
 // 문서 안을 가리키는 말. "공지로 넣어 줘"처럼 문서를 다른 곳에 옮기라는 말은 고치기가 아니다.
 const DOC_PART_RE = /(문서|본문|계획안|안내문|통신문|내용|부분|문단|단락|표|예시|예상\s*답|문장|제목|발문|활동|평가|출구표|시간|분량|말투|어투)/;
 
-/** 이번 말이 앞 문서를 고쳐 달라는 말인가. 같은 제목으로 다시 쓰면 고친 것으로 본다. */
-export const isDocEdit = (message, prior, title = "") => {
+const wordsOf = (text) => new Set(String(text || "").split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 2));
+const RELATED = 0.25;
+/** 쓴 글이 앞 문서에서 나온 것인가: 앞 문서 낱말이 새 글에 넉 단어에 하나는 남아 있는가. */
+const comesFrom = (prior, content) => {
+  const before = [...wordsOf(prior)];
+  const after = wordsOf(content);
+  return before.length > 0 && before.filter((word) => after.has(word)).length >= Math.min(before.length, after.size) * RELATED;
+};
+
+/**
+ * 이번 말이 앞 문서를 고쳐 달라는 말인가. 같은 제목으로 다시 쓰면 고친 것으로 본다.
+ * 말에 「넣어」·「문서」가 있어도 쓴 글(content)이 앞 문서와 다른 글이면 새 문서다(#2861: 독서 주간 기안을 앞의 상담 안내 고치기로 읽음).
+ */
+export const isDocEdit = (message, prior, title = "", content = "") => {
   if (!prior) return false;
   const text = String(message || "");
   if (NEW_DOC_RE.test(text)) return false;
   if (title && squash(title) === squash(prior.title)) return true;
+  if (content && !comesFrom(prior.content, content)) return false;
   if (!REVISE_RE.test(text)) return false;
   const flat = squash(text);
   const named =

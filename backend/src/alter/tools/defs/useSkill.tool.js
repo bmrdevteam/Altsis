@@ -3,7 +3,7 @@
  * The handler does not run a draft until the confirmation plan says so.
  */
 
-import { COPY_IS_TOOL, copiesInsteadOfDraft, keepsQuestions, screenDraftSkill } from "../../skills/screenDraft.js";
+import { COPY_IS_TOOL, DOCUMENT_ELSEWHERE, copiesInsteadOfDraft, keepsQuestions, screenDraftSkill, withConversation } from "../../skills/screenDraft.js";
 import { z } from "zod";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { isCourseEvaluationDraft, isFilingRequest, isResponseFormRequest, postsToBoard, wantsNewImage } from "../../routing/rules/intent.js";
@@ -188,6 +188,10 @@ const useSkill = defineTool({
     ) {
       return { summary: BOARD_POST_IS_WRITE_POST, error: BOARD_POST_IS_WRITE_POST, redo: true, redoWith: "write_post", readOnly: true };
     }
+    // 문서 편집 화면이 아니면 이 초안을 넣을 곳이 없고 앞 대화도 모른다(#2857). 칩으로 고른 턴은 사용자가 정한 것이라 둔다.
+    if (input.skillId === "document-draft" && ctx.pageContext?.pageType !== "document" && ctx.skillGate?.chip?.id !== "document-draft") {
+      return { summary: DOCUMENT_ELSEWHERE, error: DOCUMENT_ELSEWHERE, redo: true, redoWith: "write_document", readOnly: true };
+    }
     // 사진만 올렸거나 그림을 말하지 않았는데 이미지 생성을 부르는 일을 막는다(앞 턴이 그림이었어도).
     if (input.skillId === "generate_image" && !wantsNewImage(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: NOT_ASKED_IMAGE, readOnly: true };
@@ -214,7 +218,7 @@ const useSkill = defineTool({
       if (prepared.error) return { summary: prepared.error, readOnly: true };
       runCtx = { ...ctx, pageContext: prepared.pageContext };
     }
-    runCtx = withUserAsk(input.skillId, ctx, runCtx);
+    runCtx = withConversation(input.skillId, withUserAsk(input.skillId, ctx, runCtx), String(ctx.heard || "").slice(-8000));
     let skillId = input.skillId;
     const said = `${ctx.userMessage ?? ctx.message ?? ""} ${input.request || ""}`;
     // 세특·멘토평가 초안을 채점으로 잘못 고르면 엉뚱한 채점 화면 길을 안내했다(2026-12-11 하루 평가).

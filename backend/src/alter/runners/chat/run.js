@@ -3,7 +3,7 @@
  * SSE delivery stays on the HTTP handler.
  */
 
-import { screenDraftSkill } from "../../skills/screenDraft.js";
+import { screenDraftSkill, talkOf, withConversation } from "../../skills/screenDraft.js";
 import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
@@ -77,7 +77,7 @@ export const runChatAgent = (args = {}) =>
           request: message,
           skillGate: turned.skillGate,
           // 바로 앞 답(되묻기에 답한 말인지 문맥 단계가 본다, tools/lib/filingAsk.js).
-          ctx: { ...turned.prepared.ctx, priorAnswer: lastAssistantText(turned.prepared.input?.history) },
+          ctx: withConversation(intent, { ...turned.prepared.ctx, priorAnswer: lastAssistantText(turned.prepared.input?.history) }, talkOf(turned.prepared.input)),
         })
       : null;
     // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.

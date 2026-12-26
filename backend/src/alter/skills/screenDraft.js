@@ -5,6 +5,19 @@
  */
 
 import { formMeansActivity } from "../core/formScreen.js";
+import { settledExcerpt } from "../core/givenMaterial.js";
+
+export const DOCUMENT_ELSEWHERE =
+  "문서 초안을 만들지 않았습니다. 이 스킬은 문서 편집 화면의 본문을 채울 때만 쓰고, 앞 대화를 읽지 못합니다. 문서는 write_document에 제목과 본문을 써서 만드세요. 앞에서 정한 내용(날짜·장소·표·역할)을 그대로 본문에 넣으세요.";
+
+/** 문서 편집 화면의 초안에 앞 대화를 자료로 넘긴다(#2857). 실행기는 이번 말만 받아, 앞에서 정리한 내용이 빠졌다. */
+export const withConversation = (skillId, ctx = {}, talk = "") => {
+  const text = String(talk || "").trim();
+  if (skillId !== "document-draft" || !text) return ctx;
+  const page = ctx.pageContext || {};
+  return { ...ctx, pageContext: { ...page, sourceText: [page.sourceText, `[앞 대화]\n${text}`].filter(Boolean).join("\n\n") } };
+};
+export const talkOf = (input) => settledExcerpt({ history: input?.history });
 
 /**
  * 화면 편집기 → 그 편집기가 받는 초안 스킬, 그리고 그 스킬로 바꿔 읽을 초안 스킬.
