@@ -236,7 +236,7 @@ export const runAlterAgent = async ({
     message: input.message,
     season: ctx.season,
     toolNames: runnable.map((tool) => tool.name),
-    student: Boolean(skillGate?.actor?.student), screenRead: Boolean(preloaded.screenNote),
+    student: Boolean(skillGate?.actor?.student), screenRead: Boolean(preloaded.screenNote), given: worksOnGiven(input),
   });
   // 이번 턴의 확인 카드에 담긴 쓰기(writeConfirm이 채운다). 답 확인이 카드의 주말 날짜를 여기서 읽는다.
   const writeTurn = input.writeTurn && typeof input.writeTurn === "object" ? input.writeTurn : { issued: false };
