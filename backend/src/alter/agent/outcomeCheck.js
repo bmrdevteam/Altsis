@@ -52,7 +52,7 @@ export const outcomeCheckTurn = (outcome, answer) => ({
   messages: [
     {
       role: "user",
-      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}`, "", "[답]", answer].join("\n"),
+      content: ["[서버 기록]", `${OUTCOME_FACT[outcome.state]}${outcome.card ? `\n카드: ${outcome.card}` : ""}${outcome.document ? `\n이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「${outcome.document}」. 이 문서를 쓰거나 고쳤다는 말은 사실이다.` : ""}${outcome.after ? `\n카드 뒤에 이어 할 일: ${outcome.after.join(" / ")}` : ""}`, "", "[답]", answer].join("\n"),
     },
   ],
 });
@@ -89,7 +89,7 @@ export const OUTCOME_STEP = {
     const text = dropCardTags(result.text);
     const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
     result.text = checked.text;
-    if (env.mode === "chat" && outcome.state === "drafted") {
+    if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, generate: env.reviewGenerate });
       if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });

@@ -52,6 +52,15 @@ describe("스킬 공통 검사 층(계획 5단계)", () => {
     expect(refined.text).toContain("요일이 달력과 다름");
   });
 
+  test("부탁한 분량을 벗어난 문서는 센 값을 검토에 넘기고, 남으면 알린다", async () => {
+    const content = `# 갑신정변\n\n${"가나다라마바사아자차".repeat(40)}`;
+    const result = { skill: "document-draft", text: "만들었습니다.", draft: { kind: "document", writeMode: "create", title: "갑신정변", content }, tokenUsage: null };
+    const d = deps('{"fixes":0}');
+    const out = await checkSkillDraft(env("갑신정변 읽기 자료 300자쯤으로 써 줘"), result, d);
+    expect(d.calls[0].messages[0].content).toContain("부탁한 분량은 300자인데 쓴 글은 400자입니다");
+    expect(out.text).toContain("부탁한 분량은 300자인데");
+  });
+
   test("화면이 준 자료는 검토의 근거로 넘긴다", () => {
     expect(screenEvidence({ sourceText: " 금액 186,000원 ", attachments: [{ text: "영수증 3장" }, { key: "x" }] })).toEqual(["금액 186,000원", "영수증 3장"]);
   });

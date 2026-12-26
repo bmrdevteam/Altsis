@@ -17,6 +17,7 @@ import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
+import { lengthLine, lengthMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
@@ -89,6 +90,15 @@ const sumsFirst = (ctx, content) => {
   ctx.turnFacts.sumsAsked = true;
   const note = `문서의 셈이나 요일이 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽을 고쳐 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;
   return { summary: note, error: note, redo: true, display: "합계와 요일을 맞추는 중" };
+};
+
+/** 부탁한 글자 수를 크게 벗어났으면 센 값을 알려 한 번 다시 쓰게 한다. 모델은 제 글의 길이를 세지 못한다. */
+const lengthFirst = (ctx, request, content) => {
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? lengthMiss(request, content) : null;
+  if (!miss) return null;
+  ctx.turnFacts.lengthAsked = true;
+  const note = `${lengthLine(miss)}. 중요한 내용은 지키면서 문장을 ${miss.real > miss.asked ? "덜어" : "더해"} 본문을 ${miss.asked}자에 가깝게 맞춰 문서 전체로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "분량을 맞추는 중" };
 };
 
 /**
@@ -168,7 +178,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || lengthFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });

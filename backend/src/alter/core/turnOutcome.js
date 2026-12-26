@@ -19,7 +19,8 @@ export const OUTCOME_STATES = Object.freeze(["pending", "asked", "drafted", "uns
 /**
  * @param {{ after?: string[], steps?: object[], confirmation?: object|null, ask?: object|null, draft?: object|null, writeTools?: Set<string> }} turn
  * after: 카드에 붙어 누른 뒤 서버가 이어 할 일(사용자 말).
- * @returns {{ state: string, writes: string[], card?: string, after?: string[] }}
+ * document: 카드와 함께 이번 턴에 다 쓴 문서 이름. 이것이 없으면 검사기가 이미 고친 문서를 「아직 고치지 않았습니다」로 뒤집는다.
+ * @returns {{ state: string, writes: string[], card?: string, document?: string, after?: string[] }}
  */
 export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask = null, draft = null, writeTools = new Set() } = {}) => {
   const writes = [...new Set((Array.isArray(steps) ? steps : []).map((step) => step?.name).filter((name) => name && writeTools?.has?.(name)))];
@@ -27,7 +28,8 @@ export const turnOutcome = ({ after = [], steps = [], confirmation = null, ask =
     // 카드 내용(요약)도 싣는다: 답이 카드와 다른 값(카드는 비공개 초안인데 답은 공개)을 말하는지 대조한다(#1757 50R).
     const said = String(confirmation.summary || "").trim().slice(0, 400);
     const card = [String(confirmation.title || "").trim(), said].filter(Boolean).join(" — ");
-    return { state: "pending", writes, ...(card ? { card } : {}), ...(after.length ? { after } : {}) };
+    const document = draft?.kind === "document" ? String(draft.title || "").trim() : "";
+    return { state: "pending", writes, ...(card ? { card } : {}), ...(document ? { document } : {}), ...(after.length ? { after } : {}) };
   }
   if (ask) return { state: "asked", writes };
   if (draft) return { state: "drafted", writes };

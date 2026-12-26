@@ -27,6 +27,13 @@ describe("답을 상태와 대조하기", () => {
     expect(turn.messages[0].content).toContain("글을 올렸습니다.");
   });
 
+  test("카드와 함께 문서를 쓴 턴은 그 문서도 사실로 알린다(tc-doc-keep-values: 고친 문서를 「아직 고치지 않았습니다」로 뒤집음)", () => {
+    const outcome = turnOutcome({ confirmation: { title: "일정 추가" }, draft: { kind: "document", title: "현장학습 계획안" }, writeTools });
+    expect(outcome).toMatchObject({ state: "pending", document: "현장학습 계획안" });
+    expect(outcomeCheckTurn(outcome, "계획안을 고쳤습니다.").messages[0].content).toContain("이번 턴에 다 쓴 문서(이미 사용자에게 보임): 「현장학습 계획안」");
+    expect(turnOutcome({ confirmation: { title: "활동 만들기" }, draft: { kind: "activity", title: "퀴즈" }, writeTools }).document).toBeUndefined();
+  });
+
   test("어긋난 답은 고친 답으로 바꾸고, OK면 그대로 둔다", async () => {
     const fixed = await checkAgainstOutcome({ text: "글을 올렸습니다.", outcome: pending, generate: async () => ({ text: "카드를 누르면 글이 올라갑니다." }) });
     expect(fixed).toEqual({ text: "카드를 누르면 글이 올라갑니다.", changed: true });
