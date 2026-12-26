@@ -1,2 +1,2 @@
-/alter-eval set=web
-# 학교 밖 자료 조사(막힘 고친 뒤) (2026-12-26T15:20:30Z)
+/alter-eval set=teacher only=tc-doc-minutes,tc-lesson-two,tc-lesson-worksheet,tc-lesson-next,tc-test-rubric,tc-test-items,tc-test-pair,tc-new-bundle,tc-record-thin,tc-lesson-facts
+# 틀 넣은 뒤 (기본 모델) (2026-12-26T15:21:11Z)
