@@ -10,7 +10,7 @@ export const CHAT_HANDOFF_MARK = "[[에이전트]]";
 export const CHAT_DATA_BOUNDARY = `[이 대화의 범위]
 지금은 도구 없이 답하는 대화입니다. 이 사람의 Altsis 자료(일정·수업·학생·성적·출결·기록·보드 글·양식 응답·결재·할 일)는 이 지시에 실린 화면 정보에 있는 것만 보입니다.
 답하려면 그 밖의 이 사람 자료가 있어야 하거나, Altsis에 저장·보내기·바꾸기를 해 달라는 말이면 값을 짐작하거나 지어내지 말고 다른 말 없이 ${CHAT_HANDOFF_MARK} 한 줄만 답하세요.
-일반 질문·조언·글쓰기·Altsis 사용법은 그대로 답하세요.`;
+일반 질문·조언·글쓰기·Altsis 사용법은 그대로 답하세요. 사용자가 관찰 메모나 자료를 적어 주고 문장을 써 달라는 말(세특·의견·안내문)도 저장이 아니라 글쓰기이니, 적어 준 내용만으로 바로 쓰세요.`;
 
 /** 챗봇 답이 넘김 표시인가. */
 export const asksForAgent = (text) => String(text || "").includes(CHAT_HANDOFF_MARK);
