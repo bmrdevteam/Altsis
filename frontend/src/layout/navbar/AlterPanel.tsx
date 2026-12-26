@@ -153,7 +153,7 @@ import {
   setupCardTitle,
   buildSetupPayload,
   canStartPrep,
-  composerAction,
+  composerAction, followUpSkill,
   resolveServerSetup,
   setupCardIntro,
   startBlockReason,
@@ -2637,8 +2637,8 @@ const AlterPanel = ({ onClose }: Props) => {
     setShowPrep(false);
   };
 
-  /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서 초안은 스킬이 그 결과를 다시 다듬고(#2527, 바탕은 documentDraftBase), 고칠 길이 없는 결과는 chat 질문. */
-  const sendFollowUp = (skill: "chat" | "document-draft") => { const text = draft.trim(); setDraft(""); void runSkill(skill, text); };
+  /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
+  const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); void runSkill(followUpSkill(prepKind), text); };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -3962,7 +3962,7 @@ const AlterPanel = ({ onClose }: Props) => {
       answerAsk(text, asked);
     } else if (composerNext === "startPrep") {
       setPlanText(text || planText || ""); setDraft(""); setPrepCollapsed(true); // 보낸 뒤 답으로 계획 카드(시안)
-    } else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp(composerNext === "askChat" ? "chat" : "document-draft");
+    } else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
     else if (composerNext === "send") sendDraft();
   };
 

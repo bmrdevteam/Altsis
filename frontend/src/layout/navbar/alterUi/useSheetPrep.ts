@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { TAlterPageContext } from "contexts/alterContext";
 
 export type TSheetPlace = "here" | "new";
@@ -9,11 +9,18 @@ const PLACE_VALUE: Record<TSheetPlace, string> = { here: "지금 시트", new: "
 const useSheetPrep = () => {
   const [place, setPlace] = useState<TSheetPlace>("here");
   const said = PLACE_VALUE[place];
+  const sending = useRef(place);
+  sending.current = place;
   return {
     place,
     setPlace,
     said,
     parts: [said],
+    /** 결과를 이어 고칠 때는 방금 만든 시트를 고친다. */
+    stayHere: () => {
+      sending.current = "here";
+      setPlace("here");
+    },
     /** 요청에 싣는 화면 문맥 */
     context: (page: TAlterPageContext | null) => ({
       pageType: "spreadsheet",
@@ -21,7 +28,7 @@ const useSheetPrep = () => {
       label: page?.label || "",
       boardId: page?.boardId || "",
       boardName: page?.boardName || "",
-      sheetPlace: place,
+      sheetPlace: sending.current,
       sheetView: page?.getSheetView?.() ?? null,
     }),
   };
