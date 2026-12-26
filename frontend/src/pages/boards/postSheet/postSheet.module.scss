@@ -1,0 +1,25 @@
+/* 문서 쓰기 화면의 모드 줄과 시트 칸 */
+.modeRow {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pane {
+  display: flex;
+  height: max(420px, calc(100dvh - 330px));
+}
+
+.narrow {
+  margin: 0 0 10px;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}

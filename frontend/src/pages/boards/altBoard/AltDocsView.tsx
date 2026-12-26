@@ -18,6 +18,8 @@ import Popup from "components/popup/Popup";
 import PostBlogView from "../views/PostBlogView";
 import PostPid from "../PostPid";
 import PostCreate from "../PostCreate";
+import useSheetDownload from "../postSheet/useSheetDownload";
+import { DOC_START_ACCEPT, readDocStart, TDocStart } from "../postSheet/docStart";
 import { FilterCollapseToggle } from "../CollapsibleFilterBar";
 import { FILTER_BAR_OPEN_KEYS, useFilterBarOpen } from "../filterBarOpen";
 import DocsListFilterBar, {
@@ -68,6 +70,8 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletePost, setDeletePost] = useState<TPost | null>(null);
   const [panel, setPanel] = useState<TDocsScreen>({ kind: "list" });
+  /** 파일을 가져오거나 다른 모드로 옮길 때마다 올라 쓰기 화면을 새로 연다 */
+  const [startCount, setStartCount] = useState(0);
   const mdFileInputRef = useRef<HTMLInputElement>(null);
   // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
@@ -230,6 +234,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
     }
   };
 
+  const downloadSheet = useSheetDownload();
   const handleDownloadMd = async (post: TPost) => {
     try {
       const { post: fullPost } = await PostAPI.RPost({
@@ -288,22 +293,14 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
 
   const handleClickPost = (post: TPost) => viewPost(post._id);
 
-  const handleImportMarkdown = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const startFrom = (start: TDocStart) => {
+    setStartCount((n) => n + 1);
+    open({ kind: "compose", ...start });
+  };
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target?.result;
-      if (typeof text !== "string") return;
-      const baseName = file.name.replace(/\.(md|markdown|txt)$/i, "");
-      open({
-        kind: "compose",
-        importedMarkdown: text,
-        importedTitle: baseName || "",
-      });
-    };
-    reader.readAsText(file);
     e.target.value = "";
+    if (file) readDocStart(file).then(startFrom).catch(ALERT_ERROR);
   };
 
   const openTemplatePicker = () => {
@@ -383,14 +380,13 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       const editingId = panel.postId;
       paneContent = (
         <PostCreate
-          key={panel.postId || `new-${panel.importedTitle || ""}`}
+          key={panel.postId || `new-${startCount}`}
           confirmLeaveRef={confirmLeaveRef}
           embedded
           variant="split"
           boardId={board._id}
-          postId={panel.postId}
-          importedMarkdown={panel.importedMarkdown}
-          importedTitle={panel.importedTitle}
+          {...panel}
+          onStartNew={startFrom}
           onBack={() => {
             if (editingId) viewPost(editingId);
             else closeToList();
@@ -446,9 +442,9 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         <input
           ref={mdFileInputRef}
           type="file"
-          accept=".md,.markdown,.txt"
+          accept={DOC_START_ACCEPT}
           style={{ display: "none" }}
-          onChange={handleImportMarkdown}
+          onChange={handleImportFile}
         />
         <section className={splitStyle.pane}>{paneContent}</section>
         {templateDialogs}
@@ -473,13 +469,12 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   if (panel.kind === "compose") {
     return (
       <PostCreate
-        key={panel.postId || `new-${panel.importedTitle || ""}`}
+        key={panel.postId || `new-${startCount}`}
         confirmLeaveRef={confirmLeaveRef}
         embedded
         boardId={board._id}
-        postId={panel.postId}
-        importedMarkdown={panel.importedMarkdown}
-        importedTitle={panel.importedTitle}
+        {...panel}
+        onStartNew={startFrom}
         onBack={backToList}
         onSaved={viewPost}
         onCreated={composePost}
@@ -549,9 +544,9 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             <input
               ref={mdFileInputRef}
               type="file"
-              accept=".md,.markdown,.txt"
+              accept={DOC_START_ACCEPT}
               style={{ display: "none" }}
-              onChange={handleImportMarkdown}
+              onChange={handleImportFile}
             />
           </>
         )}
@@ -696,7 +691,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         className={`${style.formCardLeadIcon} ${leadToneClass}`}
                         aria-hidden
                       >
-                        <Svg type="menuBook" width="20px" height="20px" />
+                        <Svg type={post.docSource ? "table" : "menuBook"} width="20px" height="20px" />
                       </div>
                       <div className={style.formCardLeft}>
                         <div className={style.formCardTitle}>{post.title}</div>
@@ -737,7 +732,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                         post={post}
                         busy={isDeleting}
                         onEdit={() => composePost(post._id)}
-                        onDownloadMd={() => handleDownloadMd(post)}
+                        onDownload={() => (post.docSource ? downloadSheet(post) : handleDownloadMd(post))}
                         onDuplicate={() => handleDuplicate(post._id)}
                         onSaveTemplate={() => setTemplateSource(post)}
                         onDelete={() => setDeletePost(post)}

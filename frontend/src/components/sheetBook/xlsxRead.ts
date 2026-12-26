@@ -1,0 +1,203 @@
+/**
+ * xlsx 파일 → 시트 문서. 값·수식·서식·합친 칸·너비·높이·틀 고정·숨김을 읽는다.
+ * 차트·피벗·그림·조건부 서식·매크로는 읽지 않는다.
+ */
+import {
+  CELL_TYPE,
+  COLUMN_WIDTH,
+  columnIndex,
+  newSheet,
+  ROW_HEIGHT,
+  TBook,
+  TBookCell,
+  TBookSheet,
+  TBookStyle,
+} from "./book";
+import { namesIn, shiftFormula } from "./formula";
+import { child, childrenOf, parseXml, TXmlNode } from "./xml";
+import { readStyles, readTheme } from "./xlsxStyles";
+import { openZip, TZipReader } from "./zip";
+
+/** 화면과 저장이 버티는 칸 수. 넘으면 열지 않는다. */
+const MAX_CELLS = 200000;
+/** 1904년 기준으로 적힌 날짜를 1900년 기준으로 옮길 때 더할 날수 */
+const DAYS_1904 = 1462;
+const PIXELS_PER_POINT = 4 / 3;
+
+const pixelsOfColumn = (characters: number) => Math.round(characters * 7 + 5);
+const isTrue = (value: string | undefined) => value === "1" || value === "true";
+
+const position = (ref: string): { row: number; column: number } | null => {
+  const match = /^\$?([A-Z]+)\$?(\d+)$/i.exec(ref);
+  return match ? { row: Number(match[2]) - 1, column: columnIndex(match[1]) } : null;
+};
+
+/** 글 묶음(<si>·<is>)의 글. 읽는 법 표시(rPh)는 뺀다. */
+const richText = (node: TXmlNode | undefined): string =>
+  (node?.children ?? []).map((one) => (one.name === "t" ? one.text : one.name === "r" ? richText(one) : "")).join("");
+
+const isDatePattern = (pattern: string | undefined) => !!pattern && /[ymdhs]/i.test(pattern.replace(/"[^"]*"|\\.|\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, ""));
+
+type TContext = {
+  strings: string[];
+  styles: (TBookStyle | null)[];
+  names: Set<string>;
+  date1904: boolean;
+  countCell: () => void;
+};
+
+const readCell = (node: TXmlNode, context: TContext): TBookCell => {
+  const raw = child(node, "v")?.text ?? "";
+  const cell: TBookCell = {};
+  switch (node.attrs.t) {
+    case "s":
+      cell.v = context.strings[Number(raw)] ?? "";
+      cell.t = CELL_TYPE.string;
+      break;
+    case "inlineStr":
+      cell.v = richText(child(node, "is"));
+      cell.t = CELL_TYPE.string;
+      break;
+    case "str":
+    case "e":
+    case "d":
+      cell.v = raw;
+      cell.t = CELL_TYPE.string;
+      break;
+    case "b":
+      cell.v = isTrue(raw) ? 1 : 0;
+      cell.t = CELL_TYPE.boolean;
+      break;
+    default:
+      if (raw !== "" && Number.isFinite(Number(raw))) {
+        cell.v = Number(raw);
+        cell.t = CELL_TYPE.number;
+      }
+  }
+  const styleAt = Number(node.attrs.s);
+  const style = context.styles[styleAt];
+  if (style) cell.s = `x${styleAt}`;
+  if (context.date1904 && typeof cell.v === "number" && cell.t === CELL_TYPE.number && isDatePattern(style?.n?.pattern)) cell.v += DAYS_1904;
+  return cell;
+};
+
+const readSheet = (id: string, name: string, xml: TXmlNode, context: TContext): TBookSheet => {
+  const root = child(xml, "worksheet");
+  const cells: TBookSheet["cellData"] = {};
+  const rowData: TBookSheet["rowData"] = {};
+  const shared: Record<string, { formula: string; row: number; column: number }> = {};
+
+  let nextRow = 0;
+  for (const line of childrenOf(child(root, "sheetData"), "row")) {
+    const r = line.attrs.r ? Number(line.attrs.r) - 1 : nextRow;
+    nextRow = r + 1;
+    const height = Number(line.attrs.ht);
+    if (height || isTrue(line.attrs.hidden)) {
+      rowData[r] = { ...(height ? { h: Math.round(height * PIXELS_PER_POINT) } : {}), ...(isTrue(line.attrs.hidden) ? { hd: 1 } : {}) };
+    }
+    let nextColumn = 0;
+    for (const node of childrenOf(line, "c")) {
+      context.countCell();
+      const c = position(node.attrs.r ?? "")?.column ?? nextColumn;
+      nextColumn = c + 1;
+      const cell = readCell(node, context);
+      const formula = child(node, "f");
+      if (formula) {
+        const { t: kind, si } = formula.attrs;
+        let text = formula.text.trim();
+        if (kind === "shared" && text) shared[si] = { formula: text, row: r, column: c };
+        else if (kind === "shared" && shared[si]) text = shiftFormula(shared[si].formula, r - shared[si].row, c - shared[si].column);
+        // 이름을 붙인 범위는 옮기지 않으므로, 그것을 쓰는 수식은 계산해 둔 값만 남긴다
+        const usesName = context.names.size > 0 && namesIn(text).some((word) => context.names.has(word.toLowerCase()));
+        if (text && !usesName) cell.f = `=${text}`;
+      }
+      if (cell.v !== undefined || cell.f || cell.s) (cells[r] = cells[r] || {})[c] = cell;
+    }
+  }
+
+  const sheet = newSheet(id, name, cells);
+  sheet.rowData = rowData;
+  const lastRow = Math.max(-1, ...Object.keys(cells).map(Number), ...Object.keys(rowData).map(Number));
+  sheet.rowCount = Math.max(sheet.rowCount, lastRow + 1);
+
+  const format = child(root, "sheetFormatPr")?.attrs;
+  sheet.defaultRowHeight = Math.round(Number(format?.defaultRowHeight || 0) * PIXELS_PER_POINT) || ROW_HEIGHT;
+  sheet.defaultColumnWidth = format?.defaultColWidth ? pixelsOfColumn(Number(format.defaultColWidth)) : COLUMN_WIDTH;
+  for (const { attrs } of childrenOf(child(root, "cols"), "col")) {
+    const last = Math.min(Number(attrs.max), sheet.columnCount, 1000);
+    for (let c = Number(attrs.min) - 1; c < last; c += 1) {
+      sheet.columnData[c] = { ...(attrs.width ? { w: pixelsOfColumn(Number(attrs.width)) } : {}), ...(isTrue(attrs.hidden) ? { hd: 1 } : {}) };
+    }
+  }
+
+  for (const { attrs } of childrenOf(child(root, "mergeCells"), "mergeCell")) {
+    const [from, to] = (attrs.ref ?? "").split(":").map(position);
+    if (!from || !to) continue;
+    sheet.mergeData.push({ startRow: from.row, endRow: to.row, startColumn: from.column, endColumn: to.column });
+    sheet.rowCount = Math.max(sheet.rowCount, to.row + 1);
+    sheet.columnCount = Math.max(sheet.columnCount, to.column + 1);
+  }
+
+  const view = child(child(root, "sheetViews"), "sheetView");
+  if (["0", "false"].includes(view?.attrs.showGridLines ?? "")) sheet.showGridlines = 0;
+  const pane = child(view, "pane")?.attrs;
+  if (pane && /^frozen/.test(pane.state ?? "")) {
+    const [xSplit, ySplit] = [Number(pane.xSplit) || 0, Number(pane.ySplit) || 0];
+    sheet.freeze = { xSplit, ySplit, startColumn: xSplit || -1, startRow: ySplit || -1 };
+  }
+  return sheet;
+};
+
+const partPath = (target: string) => (target.startsWith("/") ? target.slice(1) : `xl/${target}`.replace(/[^/]+\/\.\.\//g, ""));
+
+const xmlPart = async (zip: TZipReader, path: string) => (zip.has(path) ? parseXml(await zip.text(path)) : undefined);
+
+/** @throws Error 엑셀 파일이 아니거나(XLSX_INVALID·ZIP_…) 너무 크다(XLSX_TOO_LARGE) */
+export const readXlsx = async (bytes: Uint8Array): Promise<TBook> => {
+  const zip = openZip(bytes);
+  const workbook = child(await xmlPart(zip, "xl/workbook.xml"), "workbook");
+  const links = child(await xmlPart(zip, "xl/_rels/workbook.xml.rels"), "Relationships");
+  if (!workbook || !links) throw new Error("XLSX_INVALID");
+
+  const targets = new Map(links.children.map(({ attrs }) => [attrs.Id, attrs]));
+  const pathOf = (kind: string) => {
+    const link = links.children.find(({ attrs }) => attrs.Type?.endsWith(`/${kind}`));
+    return link ? partPath(link.attrs.Target) : "";
+  };
+  const strings = child(await xmlPart(zip, pathOf("sharedStrings")), "sst")?.children.map(richText) ?? [];
+  const theme = readTheme(await xmlPart(zip, pathOf("theme")));
+  const styles = readStyles(await xmlPart(zip, pathOf("styles")), theme);
+  const names = new Set((child(workbook, "definedNames")?.children ?? []).map(({ attrs }) => (attrs.name ?? "").toLowerCase()));
+
+  let cellCount = 0;
+  const context: TContext = {
+    strings,
+    styles,
+    names,
+    date1904: isTrue(child(workbook, "workbookPr")?.attrs.date1904),
+    countCell: () => {
+      cellCount += 1;
+      if (cellCount > MAX_CELLS) throw new Error("XLSX_TOO_LARGE");
+    },
+  };
+
+  const sheets: TBookSheet[] = [];
+  for (const { attrs } of childrenOf(child(workbook, "sheets"), "sheet")) {
+    const link = targets.get(attrs.id);
+    if (!link?.Type?.endsWith("/worksheet")) continue; // 차트만 있는 시트
+    const xml = await xmlPart(zip, partPath(link.Target));
+    if (!xml) continue;
+    const sheet = readSheet(`s${sheets.length + 1}`, attrs.name ?? `Sheet${sheets.length + 1}`, xml, context);
+    if (attrs.state && attrs.state !== "visible") sheet.hidden = 1;
+    sheets.push(sheet);
+  }
+  if (!sheets.length) throw new Error("XLSX_INVALID");
+  if (sheets.every((sheet) => sheet.hidden)) sheets[0].hidden = 0;
+
+  return {
+    id: "book",
+    sheetOrder: sheets.map((sheet) => sheet.id),
+    sheets: Object.fromEntries(sheets.map((sheet) => [sheet.id, sheet])),
+    styles: Object.fromEntries(styles.flatMap((style, i) => (style ? [[`x${i}`, style]] : []))),
+  };
+};

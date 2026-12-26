@@ -34,6 +34,9 @@ export type TPostTargetAudience = {
   grade?: number;
 };
 
+/** 시트처럼 파일이 원본인 글. key는 첨부에 있는 원본 파일이고, content에는 거기서 뽑은 글이 들어 있다. */
+export type TPostSource = { mode: string; key: string };
+
 export type TPost = {
   _id: string;
   board: string;
@@ -53,6 +56,7 @@ export type TPost = {
   isUnread?: boolean;
   viewCount: number;
   attachments: TPostAttachment[];
+  docSource?: TPostSource;
   permissionRead?: TBoardMembers;
   /** @deprecated 하위호환용 */
   targetAudience?: TPostTargetAudience;
@@ -75,6 +79,7 @@ export type TPostUpdateData = {
   content?: string;
   category?: string;
   attachments?: TPostAttachment[];
+  docSource?: TPostSource | null;
   permissionRead?: TBoardMembers | null;
   surveys?: TSurvey[];
   isDraft?: boolean;

@@ -614,11 +614,12 @@ function RouterPage() {
                     </RequireAuth>
                   }
                 ></Route>
+                {/* 새 문서와 고치기는 다른 화면이라 열쇠를 나눈다: 오가면 앞 화면에 쓰던 것이 남지 않는다 */}
                 <Route
                   path=":boardId/create"
                   element={
                     <RequireAuth>
-                      <PostCreate />
+                      <PostCreate key="create" />
                     </RequireAuth>
                   }
                 ></Route>
@@ -626,7 +627,7 @@ function RouterPage() {
                   path=":boardId/edit/:postId"
                   element={
                     <RequireAuth>
-                      <PostCreate />
+                      <PostCreate key="edit" />
                     </RequireAuth>
                   }
                 ></Route>
