@@ -6,7 +6,7 @@
 import { AI_ERRORS, repairAndParseJson, truncateText } from "../../../aiPromptPolicy.js";
 import { resolveModel, resolveProvider } from "../../../aiProvider.js";
 import { logAIUsage } from "../../../aiUsage.js";
-import { buildMultimodalUserContent, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
+import { buildMultimodalUserContent, namesTopic, say, topicAsk, topicAskRule } from "../../../aiAlterPublic.js";
 import { picturesEnabled } from "../../../pictures/pixabay.js";
 import { pickPictures } from "../../../pictures/pick.js";
 import {
@@ -19,6 +19,8 @@ import { checkDesign } from "./pageDesign.js";
 import { DECK_SYSTEM, designPrompt, writePrompt } from "./prompts.js";
 
 const PROFILE = { feature: "deck_draft", temperature: 0.45, maxTokens: 8192 };
+/** 주제가 아니라 만들 것의 종류를 말하는 낱말 */
+const KIND_WORDS = "발표 자료 슬라이드 피피티 프레젠테이션 PPT ppt 하나 한개 간단 짧은 짧게 멋진 멋지게 예쁜 예쁘게 새로 수업";
 const LIMITS = { source: 12000, request: 2000, mood: 120, after: 2000 };
 /** 쪽 디자인을 한꺼번에 맡기는 수. 늘리면 빨라지지만 공급자의 분당 한도에 닿는다. */
 const TOGETHER = 2;
@@ -118,7 +120,7 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   };
 
   try {
-    const askTurn = { what: "발표", writeMode: "create", sourceText: source, attachments };
+    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: "create", sourceText: source, attachments };
     const prompt = `${writePrompt({ request, source, guide, mood, withPictures, free, together: free && handoff, after })}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
     emit("step", { message: "AI가 발표를 쓰고 있습니다..." });
