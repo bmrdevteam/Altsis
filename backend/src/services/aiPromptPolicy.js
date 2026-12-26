@@ -963,7 +963,7 @@ export const buildReviewRetryPrompt = (fieldNames = [], options = {}) => {
         : "";
   return `이전 응답이 유효한 JSON이 아닙니다. 설명·마크다운·코드펜스 없이 JSON 객체 하나만 출력하세요.
 각 comment는 1문장.
-needs_work|fair 항목에는 quote(원문 인용)·exampleBefore·exampleAfter를 できるだけ 채우세요. 없으면 "".
+needs_work|fair 항목에는 quote(원문 인용)·exampleBefore·exampleAfter를 되도록 채우세요. 없으면 "".
 {
   "summary": "총평 2~3문장",
   "overallLevel": "good|fair|needs_work",

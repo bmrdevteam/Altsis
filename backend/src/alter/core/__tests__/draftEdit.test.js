@@ -122,3 +122,11 @@ describe("고치기에서 확인되지 않은 점을 알리던 문장 (#714)", (
     expect(problems.some((p) => p.includes("확인되지 않은 점"))).toBe(false);
   });
 });
+
+test("빼 달라는 항목이 앞 문서에 없는데 다른 줄을 뺐으면 알린다(teacher 8차 tc-doc-keep-values)", () => {
+  const prior = { title: "계획", content: "# 계획\n- **목적**: 진로 탐색\n- **장소**: 추후 안내" };
+  const request = "날짜를 정하고 '기대 효과' 항목은 빼 줘";
+  const lost = editCheck({ prior, content: "# 계획\n- **장소**: 추후 안내", request });
+  expect(lost.problems.join()).toContain("「목적」 줄이 빠졌습니다");
+  expect(editCheck({ prior, content: prior.content, request }).problems).toEqual([]);
+});
