@@ -41,6 +41,16 @@ const ctx = (extra = {}) => ({
 });
 
 describe("평가 활동 채점", () => {
+  test("이 대화에 만든 문서가 있고 활동을 말하지 않았으면 앞 문서의 채점 글인지 한 번 먼저 본다(tc-test-pair)", async () => {
+    const run = ctx({ priorDoc: { title: "A형 평가지", content: "1번 정답 ②" }, turnFacts: {} });
+    const first = await gradeResponses.propose(run, {});
+    expect(first).toMatchObject({ redo: true, redoWith: "write_document" });
+    expect(first.summary).toContain("A형 평가지");
+    expect(first.summary).not.toContain(board.name);
+    expect((await gradeResponses.propose(run, {})).read).toBe(true);
+    expect((await gradeResponses.propose(ctx({ priorDoc: run.priorDoc, turnFacts: {} }), { activity: "광합성 탐구" })).read).toBe(true);
+  });
+
   test("grades 없이 부르면 기준과 채점이 남은 학생 답을 읽어 준다(확정·저장본은 빠짐)", async () => {
     const out = await gradeResponses.propose(ctx(), { activity: "광합성 탐구" });
     expect(out.read).toBe(true);

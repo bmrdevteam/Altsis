@@ -76,7 +76,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, topicAsk, topicAskRule, fixStrayScript,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -391,6 +391,7 @@ ${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
 ## 요청
 위 대상 항목을 빠짐없이 items에 넣고 JSON만 출력하세요.
+평가 비율(%)이나 횟수를 요청·자료가 말하지 않았으면 정하지 말고 평가 요소와 기준만 쓰세요.
 각 value는 해당 필드에 바로 붙여넣을 수 있는 공손한 문어체 초안이며, 빈 문자열은 사용하지 마세요.
 주차별·차시 항목이 있으면 순서에 맞는 학습 흐름으로 서로 다르게 작성하세요.
 {
@@ -2634,9 +2635,11 @@ export const executeDocumentDraftSkill = async ({
 - 제목·소제목·목록·표·체크리스트로 구조를 바꾸는 것은 요청이 있을 때만 하세요(#2595). 문서 형태는 ${docTypeLabel}입니다.
 ${sharedRules}`
       : `역할: 요청·자료를 바탕으로 새 문서 마크다운 초안을 만듭니다.
-- 문서 형태(${docTypeLabel})에 맞는 구조로 작성하고, 제목·소제목·목록·표·체크리스트 등을 목적에 맞게 활용하세요.
+- 문서 형태(${docTypeLabel})에 맞는 구조로 작성하세요. 표는 견줄 값이 있을 때, 체크리스트는 읽는 사람이 실제로 할 일이 있을 때만 쓰고, 이미 적은 내용을 되묻는 확인란은 만들지 마세요.
+- 주어진 내용으로 채울 수 없는 소제목은 만들지 마세요(「기타」만 있고 비어 있는 칸 등). 회의록은 정한 것을 「결정」으로 드러내고 할 일은 담당·기한과 함께 적으세요.
 ${sharedRules}`;
 
+  const askTurn = { what: "문서", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 보드 문서 작성 보조입니다. 교사가 에디터에서 바로 검토·수정할 마크다운 초안만 작성합니다.
 
 ${taskRules}
@@ -2673,7 +2676,7 @@ ${currentContent || "(없음)"}
 마크다운 본문 전체
 <<<END>>>
 - 설명·머리말·JSON 없이 위 형식만 출력하세요.
-- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.`;
+- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -2698,6 +2701,8 @@ ${currentContent || "(없음)"}
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
+    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
+    if (asked) return asked;
     const parsed = parseDocumentDraftResponse(generated.text || "");
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
@@ -2882,6 +2887,10 @@ export const executeDocumentReviewSkill = async ({
 - needs_work·fair 항목에는 문제된 원문(quote)과 변경 전·후 예시(exampleBefore/exampleAfter)를 넣으세요.
 - 예시 문장은 해당 문서 내용을 바탕으로 1~2문장만 고친 형태입니다. 긴 전문 재작성은 하지 마세요.
 - good·empty 항목은 quote/example를 비워도 됩니다.
+- 예시(exampleAfter)에 문서에 없는 날짜·시각·장소·금액·이름을 만들어 넣지 마세요. 확인해야 정할 수 있는 값은 「(날짜 확인)」처럼 두고, 무엇을 확인할지 suggestion에 적으세요.
+- 이대로 내보내면 잘못되는 것(틀린 사실·모순·근거 없는 단정·쓰면 안 되는 내용)을 먼저, 있으면 좋은 보충은 뒤에 두세요. 보충은 3개까지만 쓰고, 문제가 없는 문장에 흠을 만들지 마세요. 제목 앞 대괄호 꼬리표는 점검 대상이 아닙니다.
+- 맞춤법·띄어쓰기만 부탁했으면 그 고침만 하고, exampleAfter에는 틀린 곳만 고친 원래 문장을 쓰세요(내용을 바꾸거나 ○○를 넣지 않음).
+- 학교생활기록부에 들어가는 글이면 공인어학시험 점수·교외 수상·부모 직업처럼 기재가 제한되는 내용을 「기재 제한 항목」이라고 밝혀 지적하세요.
 
 ## 작성 지침 (점검 기준)
 ${guidelines || defaultSkillGuide(SKILL_IDS.DOCUMENT_REVIEW)}
@@ -2910,7 +2919,7 @@ ${sourceText || "(없음)"}
 ${IMAGE_HINT}
 
 ## 점검 대상 문서
-${documentText || "(본문 없음 — 첨부·이미지만 참고)"}
+${documentText || "(본문 없음 — 첨부·이미지만 참고)"}${reviewFindingsBlock([documentText, sourceText, userHint].join("\n"), academy)}
 
 ## 출력 형식 (필수)
 설명·마크다운·코드펜스 없이 JSON 객체 하나만 출력하세요.
@@ -3240,7 +3249,7 @@ ${inferredSlotNote}${Object.keys(docResponseKeep).length ? "- `지금 값`이 �
         : `역할: 요청·자료를 바탕으로 지정 필드의 응답 초안을 만듭니다.`;
 
   // 날짜·금액처럼 글자로 확인되는 빠진 사실은 코드가 먼저 묻는다. 모델을 부르지 않는다(alterDocResponseFacts.js).
-  const factGaps = askFirst && !hasImageAttachments(context) ? missingDocFacts(Object.values(docResponseBases), `${userHint}\n${sourceText}\n${currentJson}`) : null;
+  const factGaps = askFirst && !hasImageAttachments(context) ? missingDocFacts(Object.entries(docResponseBases).filter(([id, base]) => !reworksDoc(writeMode, base, currentResponses[id])).map(([, base]) => base), `${userHint}\n${sourceText}\n${currentJson}`) : null;
   if (factGaps) return { skill: SKILL_IDS.FORM_RESPONSE_DRAFT, provider, modelName, tokenUsage: null, draft: null, ...askFirstReply(factGaps, formTitle) };
   const prompt = `당신은 학교 양식 응답 작성 보조입니다. 응답자가 바로 검토·수정할 필드 값만 작성합니다.
 
@@ -4228,6 +4237,7 @@ text, textarea, number, date, multiDate, time, file, select, multiSelect, checkb
 
   const kstNow = formatKstDateTimeLocal(new Date(), zone);
 
+  const askTurn = { what: "활동", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 보드 활동(양식) 작성 보조입니다. 교사가 에디터에서 바로 검토·반영할 JSON 초안만 작성합니다.
 
 ${taskRules}
@@ -4336,7 +4346,7 @@ ${currentSnapshot}
 - 설명·머리말 없이 위 형식만 출력하세요.
 - fields는 1개 이상이어야 합니다.
 - 평가가 아니면 assessmentMode=false, rubrics=[], gradingMethod/rubricKeys를 생략하세요.
-- 기본은 일반 응답 필드입니다. html-app은 예외적으로만 쓰고, 쓸 경우 HTML/JS는 \`\`\`html-app 펜스 안에만 넣으세요.`;
+- 기본은 일반 응답 필드입니다. html-app은 예외적으로만 쓰고, 쓸 경우 HTML/JS는 \`\`\`html-app 펜스 안에만 넣으세요.${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -4361,6 +4371,8 @@ ${currentSnapshot}
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
+    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.ACTIVITY_DRAFT, provider, modelName, tokenUsage });
+    if (asked) return asked;
     const parsed = parseActivityDraftResponse(generated.text || "");
     if (!parsed) {
       const err = new Error(
@@ -4628,7 +4640,7 @@ export const executeFormDraftSkill = async ({
     { "op": "updateBlockData", "blockId": "기존id", "patch": { "dataRepeat": { "by": "학교ID//evaluation", "index": 1, "max": 20 } } },
     { "op": "addRow", "blockId": "기존id", "after": 3, "cells": ["새 행 첫 칸 글", { "type": "input", "name": "입력 칸 이름" }] },
     { "op": "addColumn", "blockId": "기존id", "after": 2, "cells": ["새 열 머리글", ""] },
-    { "op": "addBlock", "afterId": "기존id", "block": { "type": "paragraph", "data": { "text": "안내" } } },
+    { "op": "addBlock", "afterId": "기존id(맨 위에 넣을 때는 \"top\")", "block": { "type": "paragraph", "data": { "text": "안내" } } },
     { "op": "removeBlock", "blockId": "기존id" }
   ]
 }
@@ -4662,6 +4674,7 @@ export const executeFormDraftSkill = async ({
 - 설명·머리말 없이 위 형식만 출력하세요.
 - 모든 블록·셀에 고유 id를 넣으세요.`;
 
+  const askTurn = { what: "양식", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 관리자 양식(시간표·강의계획서·출력 문서) 작성 보조입니다. 에디터에서 바로 검토·반영할 JSON만 작성합니다.
 
 ${taskRules}
@@ -4690,7 +4703,7 @@ ${IMAGE_HINT}
 ## 현재 양식 (compact, 셀 스타일 포함·화이트리스트)
 ${currentSnapshot || "(비어 있음)"}
 
-${outputFormat}`;
+${outputFormat}${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -4717,6 +4730,8 @@ ${outputFormat}`;
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
+    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.FORM_DRAFT, provider, modelName, tokenUsage });
+    if (asked) return asked;
     const parsed = parseFormDraftResponse(generated.text || "");
     if (!parsed) {
       const err = new Error(
@@ -5826,16 +5841,15 @@ export const runAlterSkill = async ({
   onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
 
   try {
-    const { text, tokenUsage } = await generateText({
-      provider,
-      apiKey: academy.aiApiKey,
-      model: modelName,
-      systemInstruction,
-      messages: chatMessages,
-      temperature: profile.temperature,
-      maxTokens: profile.maxTokens,
-    });
-    const safeText = maskSensitiveText(text || "").text;
+    let tokenUsage = null;
+    const write = async (turn) => {
+      const out = await generateText({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
+      tokenUsage = tokenUsage ? mergeTokenUsage(tokenUsage, out?.tokenUsage) : out?.tokenUsage;
+      return out;
+    };
+    const { text } = await write({ systemInstruction, messages: chatMessages });
+    // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
+    const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
     logAIUsage(academyId, {
       user,
       provider,

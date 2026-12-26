@@ -81,6 +81,8 @@ const SETUP_OFFER = {
 // 2026-12-26 teacher 측정 tc-test-pair: 이 대화에서 만든 평가지의 정답표·채점 주의사항을 써 달라는데 채점할 활동을 되물었다.
 const NOT_GRADING =
   " 사용자가 학생 응답의 채점이 아니라 이 대화에서 만든 평가지의 정답표·배점표·채점 기준·채점 주의사항 같은 글을 부탁했으면 활동을 찾거나 되묻지 말고 앞 문서의 내용으로 그 글을 바로 쓰세요.";
+const priorDocFirst = (title) =>
+  `이 대화에서 만든 문서가 있고(「${title}」) 사용자는 활동 이름을 말하지 않았습니다. 정답표·배점 비교표·채점 기준·채점 주의사항을 부탁한 것이면 학생 응답이 필요 없습니다. 앞 대화에서 만든 문서들의 문항·정답·배점을 모두 읽어 write_document로 그 글을 지금 쓰세요. 학생들이 보드 활동에 낸 응답을 채점해 달라는 말일 때만 grade_responses를 한 번 더 부르세요.`;
 const gradableList = (gradable) =>
   gradable.slice(0, 6).map((pair) => `「${pair.board?.name || "보드"}/${pair.form?.title}」`).join(", ");
 
@@ -202,6 +204,13 @@ export default defineTool({
     if (ctx.turnFacts && !ctx.turnFacts.gradeHere && givesInline(ctx.userMessage ?? ctx.message ?? "")) {
       ctx.turnFacts.gradeHere = true;
       return { error: "INVALID_INPUT", summary: GRADE_HERE };
+    }
+    // 이 대화에 만든 문서가 있고 활동을 말하지 않았으면 그 문서의 채점 글(정답표·주의사항)을 부탁한 것일 수 있다. 활동 목록을 주면
+    // 그 목록에서 고르라고 되물어(2026-12-26 tc-test-pair 두 번), 목록 없이 앞 문서부터 가리킨다. 학생 응답 채점이면 다시 부른다.
+    if (ctx.priorDoc?.title && ctx.turnFacts && !ctx.turnFacts.gradePriorAsked && !data.activity && !data.grades?.length && !ctx.pageContext?.formId) {
+      ctx.turnFacts.gradePriorAsked = true;
+      const note = priorDocFirst(ctx.priorDoc.title);
+      return { error: "INVALID_INPUT", summary: note, redo: true, redoWith: "write_document" };
     }
     const result = await plan(ctx, data);
     if (result.read) return { read: true, summary: result.summary };

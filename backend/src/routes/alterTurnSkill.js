@@ -132,6 +132,9 @@ export const chatAnswer = (runAs, result, { message = "", pageContext = null } =
     ? handoffResult(result.tokenUsage || null, screenSkillOffer({ message, pageContext, routeSkill: routeTurn({ message, pageContext }).skill }))
     : result;
 
+/** 쓰기 전에 묻는 초안 스킬(services/alterFormResponseAsk.js·alterSkillAskFirst.js). 답만 온 턴은 처음 요청과 합친다. */
+const ASKING_SKILLS = new Set([SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.FORM_DRAFT]);
+
 /**
  * 이번 턴 실행기에 넘길 말. 「에이전트로」를 누른 턴은 그 앞 사용자 말을, 응답 초안의 되묻기에 답한 턴은 처음 요청과 합친 말을 넘긴다.
  * 대화에는 사용자가 누른 말 그대로 남는다.
@@ -145,5 +148,5 @@ export const turnMessage = (runAs, message = "", history = []) => {
     const asked = before.length ? String(before[before.length - 1].content).trim() : "";
     if (asked && asked !== HANDOFF_LABEL) return asked;
   }
-  return runAs === SKILL_IDS.FORM_RESPONSE_DRAFT ? answeredMessage(message, history) : message;
+  return ASKING_SKILLS.has(runAs) ? answeredMessage(message, history) : message;
 };
