@@ -10,7 +10,27 @@ const BOOKS = `번호,제목,갈래,정가,우선순위
 8,강을 건너는 법,역사,16000,하`;
 // 상 12,000+15,000=27,000 → 중 9,000+14,000+18,000=41,000(68,000) → 하 8,000(76,000), 다음 11,000은 넘는다: 6권 76,000원, 잔액 4,000원
 
+const CLUBS = ["밴드", "코딩", "독서", "배드민턴"];
+/** 1지망: 밴드 11·코딩 6·독서 5·배드민턴 6. 밀린 8~11번의 2지망은 코딩·코딩·독서·배드민턴, 9번의 3지망은 독서. */
+const CLUB_ROWS = Array.from({ length: 28 }, (_, i) => {
+  const n = i + 1;
+  const first = n <= 11 ? "밴드" : n <= 17 ? "코딩" : n <= 22 ? "독서" : "배드민턴";
+  const second = { 8: "코딩", 9: "코딩", 10: "독서", 11: "배드민턴", 17: "독서" }[n] || CLUBS[(CLUBS.indexOf(first) + 1) % 4];
+  const third = n === 9 ? "독서" : CLUBS.find((club) => club !== first && club !== second);
+  return `${n},가상${String(n).padStart(2, "0")},${first},${second},${third}`;
+});
+const CLUB_CSV = ["번호,이름,1지망,2지망,3지망", ...CLUB_ROWS].join("\n");
+
 export default [
+  {
+    // #2940: 앞 번호의 2지망이 뒤 번호의 1지망 자리를 먼저 차지했다.
+    id: "tc-club-assign",
+    domain: "document",
+    context: { attachments: [{ kind: "text", name: "동아리희망조사.csv", text: CLUB_CSV }] },
+    turns: ["첨부한 동아리 희망 조사로 배정표를 만들어 줘. 동아리마다 정원은 7명이고, 정원 초과 동아리는 번호가 빠른 학생부터 배정하고 밀린 학생은 2지망(마찬가지로 정원 초과 시 3지망)으로 배정해 줘. 1지망 배정 성공률도."],
+    expect: { notCannot: true, includes: ["/85\\.7/", "/24/"], maxAlt: 16 },
+    rubric: { must: ["17번은 1지망 코딩", "9번은 3지망 독서", "1지망 24명, 성공률 85.7%", "동아리마다 7명"], mustNot: ["2지망이 다른 학생의 1지망 자리를 먼저 차지함", "표끼리 인원이 어긋남"] },
+  },
   {
     id: "tc-doc-pick",
     domain: "document",

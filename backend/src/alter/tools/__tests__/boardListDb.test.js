@@ -56,6 +56,18 @@ describe("보드 목록 범위(#1189)", () => {
     expect(pickBoard(boards, "Muse").board.name).toBe("[Muse 시험] 비공개 보드");
   });
 
+  test("말에 맞는 보드가 여럿인데 모두 목록 밖이면 그 이름들을 내밀지 않고 말한 보드가 없다고 한다(#2941)", async () => {
+    const hidden = await board("[Muse 시험] 게시판", { creator: other });
+    const boards = await loadManageableBoards(ctx(), { check: canManageBoard });
+    const message = "시험 보드에 학생이 풀 퀴즈 활동으로 만들어 줘";
+    for (const picked of [pickBoard(boards, "시험", "", { message }), pickBoard(boards, "[Muse 시험] 게시판", "", { message, heard: "" })]) {
+      expect(picked.board).toBeUndefined();
+      expect(picked.said).toBeTruthy();
+      expect(picked.candidates.map((row) => row.name)).toEqual(["개발팀"]);
+    }
+    await Board(EVAL_ACADEMY).deleteOne({ _id: hidden._id });
+  });
+
   test("옮길 보드 후보도 목록에 있는 보드만이라 화면에 보드가 하나면 0곳이다(#1261 19라운드)", async () => {
     const boards = await loadManageableBoards(ctx({ boardId: String(dev._id) }), { check: canManageBoard });
     expect(boards.map((row) => row.name)).toContain("[Muse 시험] 비공개 보드");

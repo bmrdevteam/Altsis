@@ -46,6 +46,7 @@ describe("평가 활동 채점", () => {
     const first = await gradeResponses.propose(run, {});
     expect(first).toMatchObject({ redo: true, redoWith: "write_document" });
     expect(first.summary).toContain("A형 평가지");
+    expect(first.summary).toContain("아직 준 적이 없는 새 글");
     expect(first.summary).not.toContain(board.name);
     expect((await gradeResponses.propose(run, {})).read).toBe(true);
     expect((await gradeResponses.propose(ctx({ priorDoc: run.priorDoc, turnFacts: {} }), { activity: "광합성 탐구" })).read).toBe(true);
