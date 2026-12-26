@@ -1002,6 +1002,9 @@ export function mountInspector(window, post) {
   );
 
   // ---- events (capture phase: we see them before the page's own handlers) ----
+  // a finger cannot drag the box, so a tap anywhere on a text element types in it
+  let touched = false;
+  on(document, "pointerdown", (e) => (touched = e.pointerType === "touch"), true);
   let hoverRaf = 0;
   let pendingHover = null;
   const flushHover = () => {
@@ -1080,7 +1083,7 @@ export function mountInspector(window, post) {
       // A single left click on the text itself starts editing with the caret at the click
       // (PowerPoint/WPS); the box around the text only selects, so it stays the drag surface.
       const plain = e.button === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey;
-      if (plain && editMode(el) && onWords(el, e.clientX, e.clientY)) beginEdit(el, { x: e.clientX, y: e.clientY });
+      if (plain && editMode(el) && (touched || onWords(el, e.clientX, e.clientY))) beginEdit(el, { x: e.clientX, y: e.clientY });
     },
     true,
   );

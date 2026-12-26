@@ -232,3 +232,24 @@
   border: none;
   border-radius: 8px;
 }
+
+// 휴대폰: 색 창은 단추가 아니라 도구 줄에 맞춰 열어 칸 밖으로 잘리지 않게 한다
+@media (max-width: 800px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .tools {
+    position: relative;
+  }
+
+  .tools .colors,
+  .float .colors {
+    position: static;
+  }
+
+  .palette {
+    top: 100%;
+    left: 8px;
+  }
+}
