@@ -22,7 +22,8 @@ import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreScaleNote } from "../../core/gradeFacts.js";
-import { NOTE_ENDING, noteActionLines } from "../../core/noteActions.js";
+import { NOTE_ENDING, noteActionLines, noteFill } from "../../core/noteActions.js";
+import { sentencesAsked } from "../../core/docLength.js";
 import { charCountNote, rubricNote } from "../../core/answerCare.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
@@ -40,7 +41,7 @@ import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
 import { settingCandidateNote } from "../../tools/lib/settingsCandidates.js";
 import { asksToChange } from "../../routing/rules/intent.js";
 import { workFlowNote, workSkillsHere } from "../../skills/work/index.js";
-import { PAST_SEASON_GUIDELINE, editNote, languageNote, selfInDocNote } from "./local.js";
+import { PAST_SEASON_GUIDELINE, docFileNote, editNote, languageNote, selfInDocNote } from "./local.js";
 import { requiredReads, requiredReadsNote } from "../requiredReads.js";
 
 const isStudent = (t) => t.skillGate?.actor?.student === true;
@@ -95,6 +96,7 @@ export const TURN_NOTES = [
     text: (t) => selfInDocNote(t.message, t.ctx.user, Boolean(t.turnDocNote), isStudent(t)),
   },
   { id: "edit", when: "앞서 만든 문서를 고쳐 달라는 말", text: (t) => editNote(t.message, t.priorDoc) },
+  { id: "doc-file", when: "앞서 만든 문서를 PDF 같은 파일로 받을 수 있는지 물음", text: (t) => docFileNote(t.message, t.priorDoc) },
   // 교사가 학교 평가 항목 이름(수행평가·세특)으로 물으면 수업 평가를 가리킨다는 사실.
   {
     id: "evaluation-term",
@@ -122,8 +124,17 @@ export const TURN_NOTES = [
     when: "관찰 메모를 적어 주고 글을 써 달라고 함",
     text: (t) => {
       const lines = givesNotes(t.message) ? noteActionLines(t.message) : "";
-      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}`;
+      // 상담 시간표의 「16:00은 안 됨」이나 기안의 「수익자 부담」 하나로는 메모가 아니다. 동작이 둘 이상이거나 분량을 말했을 때만.
+      if (!lines.includes("\n") && !(givesNotes(t.message) && sentencesAsked(t.message))) return "";
+      return lines ? `${noteFill(t.message)}\n메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}` : noteFill(t.message);
     },
+  },
+  {
+    id: "masked-names",
+    when: "글을 붙여 주면서 A~C 같은 기호 범위를 말함",
+    // 바꾼 글 아래에 「가온 = A」라고 적으면 답을 통째로 옮길 때 이름이 다시 드러난다(2026-12-26 teacher 14차 doc-memo-names).
+    applies: (t) => t.message.trim().split("\n").length > 2 && /[A-Z]\s*[~-]\s*[A-Z]/.test(t.message),
+    text: () => "글 속 이름을 기호로 바꿔 달라는 말이면, 바꾼 글 앞뒤의 설명에도 원래 이름을 쓰지 마세요. 어느 이름이 어느 기호인지도 적지 말고, 대응표는 따로 보관하라고만 하세요(사용자가 대응표를 달라고 했으면 줍니다).",
   },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },

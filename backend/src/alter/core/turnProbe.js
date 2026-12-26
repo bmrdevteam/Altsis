@@ -61,6 +61,17 @@ const draftFacts = (draft) =>
       }
     : null;
 
+const CHECK_OPEN = '<alter_check name="';
+/** 답을 되돌린 점검(agent/finalChecks.js checkBlock)의 이름과 거기 적힌 도구 이름. 「_read:search_product_guide」 꼴. 글은 담지 않는다. */
+const checkOf = (messages) => {
+  const last = Array.isArray(messages) ? messages[messages.length - 1]?.content : "";
+  const at = typeof last === "string" ? last.indexOf(CHECK_OPEN) : -1;
+  if (at < 0) return "";
+  const block = last.slice(at + CHECK_OPEN.length);
+  const named = block.match(/[a-z]+(?:_[a-z]+)+/g) || [];
+  return tag([block.slice(0, block.indexOf('"')), ...new Set(named.filter((name) => name !== "alter_check"))].slice(0, 4).join(":"), 120);
+};
+
 /**
  * 한 턴의 살핌. generate와 onEvent를 감싸 고리 밖에서 본다(고리 코드 services/alterAgentProtocol.js는 그대로).
  * loopDone은 후처리 전 고리 결과를 받아 그대로 돌려주고, result는 후처리 뒤 마지막 결과로 살핌을 만든다.
@@ -71,9 +82,12 @@ export const createTurnProbe = ({ history, priorDoc, ctx } = {}) => {
   const calls = [];
   const tools = [];
   const finishes = [];
+  const checks = [];
   let loopDraft = null;
   return {
     wrap: (generate) => async (turn) => {
+      const check = checkOf(turn?.messages);
+      if (check) checks.push(check);
       const out = await generate(turn);
       finishes.push(tag(out?.finish || (out?.toolCalls?.length ? "tool_calls" : "stop"), 24));
       for (const call of Array.isArray(out?.toolCalls) ? out.toolCalls : []) calls.push(callFacts(call, priorTitle));
@@ -99,6 +113,7 @@ export const createTurnProbe = ({ history, priorDoc, ctx } = {}) => {
         calls: calls.slice(0, LIMIT),
         tools: tools.slice(0, LIMIT),
         finishes: finishes.slice(0, LIMIT),
+        checks: checks.slice(0, LIMIT),
         loopDraft,
         draft,
         // 마지막 초안을 누가 만들었나: 고리(도구) 그대로, 후처리가 바꾸거나 만듦, 초안 없음.
@@ -122,6 +137,7 @@ export const cleanProbe = (probe) => {
     calls: list(probe.calls, (c) => ({ name: tag(c?.name, 64), chars: count(c?.chars), ...(typeof c?.page === "boolean" ? { page: c.page } : {}), ...(Number.isFinite(c?.edits) ? { edits: count(c.edits) } : {}), ...(typeof c?.sameTitle === "boolean" ? { sameTitle: c.sameTitle } : {}) })),
     tools: list(probe.tools, (t) => ({ name: tag(t?.name, 64), status: tag(t?.status, 8), ...(t?.code ? { code: tag(t.code, 40) } : {}) })),
     finishes: list(probe.finishes, (f) => tag(f, 24)),
+    ...(probe.checks?.length ? { checks: list(probe.checks, (c) => tag(c, 120)) } : {}),
     loopDraft: d(probe.loopDraft),
     draft: d(probe.draft),
     from: ["loop", "post", "none"].includes(probe.from) ? probe.from : "none",
@@ -137,5 +153,5 @@ export const probeLine = (probe) => {
   const cut = p.finishes.filter((f) => f === "length").length;
   const prior = [p.app.found ? `앱 ${p.app.version}판(${p.app.chars}자)` : "앱 없음", p.prior.found ? `앞글문서(${p.prior.chars}자)` : ""].filter(Boolean).join("·");
   const draft = p.draft ? `초안 ${p.draft.docType || p.draft.kind} ${p.draft.version}판(${p.from})` : "초안 없음";
-  return [`기록 표시${p.history.docMarks}·웹${p.history.webMarks}(${p.history.lastMarkChars}자)`, prior, calls, sent ? `돌려보냄 ${sent}` : "", `끊김${cut}`, draft].filter(Boolean).join(" · ");
+  return [`기록 표시${p.history.docMarks}·웹${p.history.webMarks}(${p.history.lastMarkChars}자)`, prior, calls, sent ? `돌려보냄 ${sent}` : "", p.checks ? `점검 ${p.checks.join(",")}` : "", `끊김${cut}`, draft].filter(Boolean).join(" · ");
 };

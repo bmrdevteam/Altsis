@@ -23,6 +23,7 @@ import { particle } from "../core/particle.js";
 import { escapeDataJson } from "../core/untrusted.js";
 import { saysCannotSee, unusedWriteTools } from "./cannotAnswer.js";
 import { asksToWrite } from "../routing/rules/intent.js";
+import { givesInline, givesNotes } from "../routing/rules/givenNotes.js";
 
 /**
  * 도구가 "고쳐서 다시 부르라"고 돌려보냈는데(redo) 모델이 다시 부르지 않고 답을 끝내면 한 번 되돌린다.
@@ -90,6 +91,12 @@ export const joinOffer = (base, reply) => {
  * turn: { draft, confirmation, pendingRedo, pendingOffer, called, unread, byName, facts, userMessage, given, finish }.
  * 초안·확인 카드가 나온 턴은 대부분 되돌리지 않는다. 카드가 사용자 몫의 다음 단계이기 때문이다.
  */
+/**
+ * 적어 준 메모로 부탁한 글을 답에 길게 써서 건넸는가. 첫 문장이 「평가 칸에는 저장할 수 없습니다」여도 못 한다고 끝낸 답이 아니다.
+ * 이때 되돌리자 다시 쓴 세특이 170~240자에서 100~120자로 줄고 값은 두 배가 됐다(2026-12-26 of-record-notes 5.85 Alt).
+ */
+const WROTE_OUT = 300;
+const wroteFromNotes = (text, message) => String(text || "").length >= WROTE_OUT && givesNotes(message);
 const quiet = (turn) => Boolean(turn.draft || turn.confirmation);
 export const FINAL_CHECKS = [
   {
@@ -126,7 +133,7 @@ export const FINAL_CHECKS = [
         // 앞 문서를 고치라는 턴에 문서를 다시 쓰지 않고 고쳤다고 한 답(#2979).
         ...(written.length ? [] : unwrittenEdit({ text, message: turn.userMessage, prior: turn.priorDoc, called: turn.called, byName: turn.byName })),
         // 실린 쓰기 도구를 부르지 않고 못 한다고 끝낸 답(#1194 46R).
-        ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) }),
+        ...unusedWriteTools({ text, called: turn.called, byName: turn.byName, asksWrite: asksToWrite(turn.userMessage) && !wroteFromNotes(text, turn.userMessage) }),
       ];
       return missing.length ? { tag: "_read", step: "빠진 확인 하는 중…", payload: { note: mustReadNote(missing) }, body: missing.length === written.length ? { text, claims: doneWriteClaims(text, { given: turn.given }), called: turn.called?.size || 0 } : null } : null;
     },
@@ -201,6 +208,20 @@ export const tellUnseen = (messages, text) => {
   const long = String(text || "").trim().length >= LONG_BESIDE_TOOL;
   if (last?.role !== "tool" || (!long && !String(text || "").includes(CARD_WORD) && !doneWriteClaims(text).length)) return;
   last.content = `${last.content}\n${checkBlock("unseen_text", { draft: long ? UNSEEN_BESIDE_TOOL : UNSEEN_CLAIM })}`;
+};
+/**
+ * 이번 말에 붙여 준 자료로 할 일을 첫 응답의 글로 이미 다 했는데, 말과 상관없는 조회(내 할 일)를 곁들여 부른 경우인가.
+ * 조회를 돌리면 다 쓴 글이 사라지고, 위의 말을 붙여도 「앞서 드린 초안을 참고하세요」로만 답했다(2026-12-26 tc-doc-rule-short 두 번,
+ * 값도 세 배). 그래서 조회를 버리고 그 글을 답으로 본다. 찾을 말을 적어 부른 조회는 글에 필요한 것일 수 있어 그대로 돌린다.
+ */
+const DONE_ANSWER = 400;
+const DONE_SHARE = 0.5;
+const SEARCH_WORDS = /\s|[^\x00-\x7F]/; // eslint-disable-line no-control-regex
+const looksUp = (value) => (typeof value === "string" ? SEARCH_WORDS.test(value) : Boolean(value) && typeof value === "object" && Object.values(value).some(looksUp));
+export const answeredBeside = ({ text, toolCalls = [] }, { userMessage, byName, unread, called }) => {
+  const size = String(text || "").trim().length;
+  if (called.size || unread().length || size < DONE_ANSWER || size < String(userMessage || "").length * DONE_SHARE || !givesInline(userMessage)) return false;
+  return toolCalls.every((call) => byName.get(call.name)?.readOnly === true && !looksUp(call.arguments));
 };
 const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
 

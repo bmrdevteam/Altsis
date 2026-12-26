@@ -17,3 +17,9 @@ test("학점 규정 줄을 답이 꼭 전할 사실로 낸다(2026-12-11 5~8차:
   const answer = "졸업 총 학점은 문서에 없습니다. 필수학점은 매 쿼터 6학점입니다.";
   expect(factsLeftOut(answer, facts)).toEqual(["선택학점: 쿼터당 최소 17학점 이상 이수한다."]);
 });
+
+test("학점 규정이 하나도 없으면 다시 부르지 말라고 알린다", () => {
+  const { empty } = require("../defs/lookupCreditRules.tool.js");
+  expect(empty("졸업", true).summary).toContain("다시 부르지 말고");
+  expect(empty("졸업", true).display).toBe(empty("졸업").summary);
+});

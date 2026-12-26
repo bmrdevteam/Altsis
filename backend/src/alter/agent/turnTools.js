@@ -23,10 +23,25 @@ import { loadToolPrereads } from "./toolPrereads.js";
 
 export const OPEN_WORK = "open_work";
 
+/**
+ * 갈래와 상관없이 늘 싣는 도구를 앞에 모으고 표시한다(everyTurn). 갈래 도구가 사이에 끼면 갈래만 다른 턴이 앞쪽 도구 정의도
+ * 캐시에서 읽지 못한다(services/anthropicCache.js). 각 묶음 안의 차례는 그대로다.
+ */
+const sharedFirst = (tools, deps) => {
+  const quiet = { ...deps, reads: undefined, cardTools: undefined, docOpen: false, webAppOpen: false, screenRows: false };
+  const namesWith = (work) => new Set(createAgentTools({ ...quiet, ...workDeps(work) }).map((tool) => tool.name));
+  // 갈래가 열리면 도리어 빠지는 도구도 있어(get_my_goals) 갈래마다 본다.
+  const each = WORK_SKILLS.map((skill) => namesWith([skill.family]));
+  const shared = new Set([...namesWith([])].filter((name) => each.every((names) => names.has(name))));
+  const always = tools.filter((tool) => shared.has(tool.name)).map((tool) => ({ ...tool, everyTurn: true }));
+  return [...always, ...tools.filter((tool) => !shared.has(tool.name))];
+};
+
 /** 이번 턴 도구 목록. tools를 주면(평가·시험) 그 목록을 쓰고 업무 스킬 디스패치를 더하지 않는다. */
 export const buildTurnTools = ({ tools, deps, mode, skillGate }) => {
   const owned = !Array.isArray(tools);
-  const catalog = owned ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch") : tools;
+  const listed = owned ? createAgentTools(deps).filter((tool) => tool?.meta?.channel !== "dispatch") : tools;
+  const catalog = owned && Array.isArray(deps?.work) ? sharedFirst(listed, deps) : listed;
   const withDispatch = owned && mode === "chat" ? [...catalog, toRuntimeTool(useSkillTool, deps)] : catalog;
   const runnable = withDispatch
     .filter((tool) => allowListedTool(tool, skillGate))

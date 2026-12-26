@@ -2413,11 +2413,11 @@
     "scheduleDelete": "「{{title}}」 예약 삭제 제안",
     "todosNoneReminders": "할 일 없음. 내 리마인더 {{n}}건(끝내지 않은 것, 다가오는 것 {{upcoming}}건)",
     "ask": {
-      "boardMissedSee": "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 볼까요?",
+      "boardMissedSee": "「{{name}}」을(를) 찾지 못했어요. 어느 보드에서 볼까요?",
       "boardMissedWrite": "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 쓸까요?",
       "boardMissedMake": "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 만들까요?",
       "boardMissedDo": "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 할까요?",
-      "boardWhichSee": "어느 보드에 볼까요?",
+      "boardWhichSee": "어느 보드에서 볼까요?",
       "boardWhichWrite": "어느 보드에 쓸까요?",
       "boardWhichMake": "어느 보드에 만들까요?",
       "boardWhichDo": "어느 보드에 할까요?",

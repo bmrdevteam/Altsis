@@ -51,11 +51,11 @@ export const READ_SAYINGS = {
   "read.templatesNone": { ko: "맞는 템플릿 없음", en: "No matching template" },
   "read.templateOne": { ko: "템플릿 「{{title}}」 읽음", en: "Read the template “{{title}}”" },
   // 도구(코드)가 만든 질문 카드의 물음·사실 줄·보기. 보기를 누르면 보내는 값은 한국어 글자 그대로다(화면 이름만 바뀐다)
-  "read.ask.boardMissedSee": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 볼까요?", en: "Couldn't find “{{name}}”. Which board should I look at?" },
+  "read.ask.boardMissedSee": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에서 볼까요?", en: "Couldn't find “{{name}}”. Which board should I look at?" },
   "read.ask.boardMissedWrite": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 쓸까요?", en: "Couldn't find “{{name}}”. Which board should I write it on?" },
   "read.ask.boardMissedMake": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 만들까요?", en: "Couldn't find “{{name}}”. Which board should I create it on?" },
   "read.ask.boardMissedDo": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 할까요?", en: "Couldn't find “{{name}}”. Which board should I use?" },
-  "read.ask.boardWhichSee": { ko: "어느 보드에 볼까요?", en: "Which board should I look at?" },
+  "read.ask.boardWhichSee": { ko: "어느 보드에서 볼까요?", en: "Which board should I look at?" },
   "read.ask.boardWhichWrite": { ko: "어느 보드에 쓸까요?", en: "Which board should I write it on?" },
   "read.ask.boardWhichMake": { ko: "어느 보드에 만들까요?", en: "Which board should I create it on?" },
   "read.ask.boardWhichDo": { ko: "어느 보드에 할까요?", en: "Which board should I use?" },
