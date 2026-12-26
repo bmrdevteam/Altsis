@@ -29,6 +29,7 @@
 | `DELETE` | `/api/academies/:academyId/backup` | 백업 삭제 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/:docType/:docId?` | 도큐먼트 조회 | `owner`\|`admin` |
 | `DELETE` | `/api/academies/:academyId` | 아카데미 삭제 | `owner` |
+| `GET` | `/api/academies/:academyId/ai/cost?month=YYYY-MM` | 한 달 AI 원가 보고서(USD, 한국 시간, 비면 이번 달). 기능·사용자·모델·키별 | `owner` |
 
 ---
 
