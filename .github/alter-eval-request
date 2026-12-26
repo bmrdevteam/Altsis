@@ -1,2 +1,2 @@
-/alter-eval set=teacher
-# 수업·평가·기안 전체 다시 (2026-12-26T18:04:23Z)
+/alter-eval set=teacher only=doc-memo-names,tc-doc-rule-short
+# 이름 가리기 1 (2026-12-26T18:46:46Z)
