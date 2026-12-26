@@ -26,6 +26,10 @@ export const coursePath = (list, syllabusId) => `/courses/${list}/${part(syllabu
 /** 학교 관리 화면의 탭(탭 이름은 화면이 읽는 해시 그대로). query: 그 탭이 읽는 값(`item=…`). */
 export const schoolTabPath = (schoolId, tab, query = "") => `/admin/schools/${part(schoolId)}${query ? `?${query}` : ""}#${tab}`;
 
+/** 보드 목록(보드 만들기)과 관리자 양식 목록. 둘 다 템플릿을 고르는 자리가 있다. */
+export const boardListPath = () => "/boards";
+export const formListPath = () => "/admin/forms";
+
 /** 바로가기 칩 하나. title은 say로 만든 글(openTitle·say.link.*)이어야 다른 언어 화면이 옮긴다. */
 export const pageLink = (title, path) => ({ kind: "page", title, path });
 /** 「○○ 응답 보기」 — 그 활동의 응답 화면을 연다. */

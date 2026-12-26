@@ -27,6 +27,15 @@ const tablesOf = (text) => {
 
 const columnOf = (head, words) => head.findIndex((cell) => words.some((word) => squash(cell).split("(")[0] === word));
 
+/** 표에서 코드가 확인한 금액·합계(대화에 없어도 지어낸 수가 아니다). wrongSums가 []일 때만 쓴다. */
+export const checkedTotals = (text) =>
+  tablesOf(text).flatMap(([head, ...body]) => {
+    const col = columnOf(head, HEADS.total);
+    if (col < 0) return [];
+    const totals = body.map((row) => amount(row[col])).filter((n) => n !== null);
+    return [...totals, totals.reduce((sum, n) => sum + n, 0)];
+  });
+
 /** @returns {string[]} 틀린 셈을 고칠 수 있게 적은 말. 맞으면 []. */
 export const wrongSums = (text) => {
   const wrong = [];

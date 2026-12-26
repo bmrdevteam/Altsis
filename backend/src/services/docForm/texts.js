@@ -98,7 +98,7 @@ const inlineSlots = (src, tables, block) => {
 const leadsList = (src, blocks, index, tables) => {
   const here = blocks[index];
   const next = blocks[index + 1];
-  if (!next) return false;
+  if (!next || next.text.startsWith("#")) return false;
   const between = src.slice(here.end, next.start);
   if (/<(?:ul|ol|table)\b/i.test(between) && !/<\/t[dh]>/i.test(between)) return true;
   if (tables.some((table) => table.kind === "md" && next.start >= table.start && next.start < table.end)) return true;
@@ -171,10 +171,27 @@ const checkSlots = (src, tables, blocks) => {
   return found;
 };
 
+/** 제목만 있고 아래가 빈 구역(마크다운 「## 목표」): 제목 바로 아래가 자리다. */
+const sectionSlots = (src) => {
+  const lines = [];
+  let at = 0;
+  for (const text of src.split("\n")) {
+    lines.push({ text, end: at + text.length, level: text.match(/^(#{1,6})\s+\S/)?.[1].length || 0 });
+    at += text.length + 1;
+  }
+  const said = lines.filter((line) => line.text.trim());
+  return said.flatMap((line, i) => {
+    const next = said[i + 1];
+    if (!line.level || (next && (!next.level || next.level > line.level)) || said.length < 2) return [];
+    const name = bare(plainText(line.text.replace(/^#+/, ""))).slice(0, 40);
+    return [{ kind: "section", label: name, name, raw: "", start: line.end, end: line.end, lead: "\n\n" }];
+  });
+};
+
 /** 글 속 자리들(표의 빈 칸 빼고). */
 export const textSlots = (src, tables) => {
   const blocks = blocksOf(src).filter((block) => block.text || /&nbsp;/.test(block.raw));
-  const found = checkSlots(src, tables, blocks);
+  const found = [...checkSlots(src, tables, blocks), ...sectionSlots(src)];
   blocks.forEach((block, index) => {
     if (!block.text) return;
     found.push(...sampleSlots(src, tables, block), ...inlineSlots(src, tables, block));

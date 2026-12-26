@@ -9,7 +9,7 @@ import { cellAt, readTables } from "./tables.js";
 import { cellName, tableSlots } from "./cells.js";
 import { textSlots } from "./texts.js";
 
-export { applyEdits, parseRows, pickOptions, slotEdits } from "./fill.js";
+export { applyEdits, parseRows, slotEdits, slotIssue } from "./fill.js";
 
 /** 작성 표시가 없는 양식에서 비어 있는 자리 모두. */
 export const blankSlots = (text) => {

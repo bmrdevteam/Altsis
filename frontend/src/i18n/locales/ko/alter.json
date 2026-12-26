@@ -313,7 +313,12 @@
       "form": "양식",
       "audience": "공개 범위",
       "audiencePrivate": "나만 보기(비공개)",
-      "audienceBoard": "보드 구성원 모두(공개, 보드 알림 설정대로 알림)"
+      "audienceBoard": "보드 구성원 모두(공개, 보드 알림 설정대로 알림)",
+      "approvalLine": "결재선",
+      "circulation": "회람",
+      "template": "템플릿",
+      "blanks": "빈칸",
+      "fields": "문항"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -1592,7 +1597,15 @@
       "formalSubmit": "누르면 제출되고 첫 결재자에게 알림이 갑니다.",
       "formalDraft": "제출하지 않습니다. 응답 화면에서 마저 채워 제출하세요.",
       "formalLeft": "비워 둔 자리: {{list}}.",
-      "formalManual": "응답 화면에서 직접 넣을 칸: {{list}}."
+      "formalManual": "응답 화면에서 직접 넣을 칸: {{list}}.",
+      "templateDraft": "공개하기 전에는 나만 보고 알림도 가지 않습니다.",
+      "templateSkeleton": "템플릿의 글과 표는 그대로 두고 칸만 채웁니다.",
+      "templateNoSlots": "이 템플릿에서 채울 칸을 찾지 못해 내용 그대로 만듭니다.",
+      "templateMoreSlots": "빈 자리가 많아 앞쪽 칸만 채울 수 있습니다. 나머지는 만든 뒤 문서에서 채워 주세요.",
+      "templateNumbers": "대화에 없던 숫자가 들어 있습니다: {{numbers}}. 맞는지 확인해 주세요.",
+      "templatePeopleMissing": "템플릿에 있던 결재자·대상 중 {{n}}명은 지금 없는 계정이라 비워 둡니다.",
+      "templateNoPeriod": "시작·마감이 없어 요일별 받기 설정은 꺼집니다.",
+      "formalNumbers": "대화에 없던 숫자: {{list}}. 맞는지 확인하세요."
     },
     "summary": {
       "postDelete": "「{{board}}」 보드의 「{{title}}」을(를) 지웁니다.",
@@ -1727,7 +1740,9 @@
         "allowed": "{{names}}을(를) AI 예외 허용으로 지정합니다.",
         "blocked": "{{names}}을(를) AI 예외 비허용으로 지정합니다."
       },
-      "responseDraft": "「{{board}}」 보드의 활동 「{{title}}」 응답을 임시 저장합니다."
+      "responseDraft": "「{{board}}」 보드의 활동 「{{title}}」 응답을 임시 저장합니다.",
+      "templatePost": "「{{board}}」 보드에 템플릿 「{{template}}」(으)로 새 문서 「{{title}}」을(를) 비공개 초안으로 만듭니다.",
+      "templateActivity": "「{{board}}」 보드에 템플릿 「{{template}}」(으)로 새 활동 「{{title}}」을(를) 비공개로 만듭니다."
     },
     "link": {
       "open": "「{{name}}」 열기",
@@ -1745,7 +1760,9 @@
       "dashboardTab": "학교 관리 「대시보드」 탭",
       "aiTab": "학교 관리 「AI」 탭",
       "library": "Alter 라이브러리",
-      "memory": "설정 › Alter › 기억 열기"
+      "memory": "설정 › Alter › 기억 열기",
+      "templateForms": "관리자 양식 열기",
+      "templateBoards": "보드 목록 열기"
     },
     "word": {
       "kind": {
@@ -1903,7 +1920,8 @@
       "libKind": {
         "instruction": "지침",
         "learning": "학습정보"
-      }
+      },
+      "filledSlots": "채운 칸"
     },
     "part": {
       "newTitle": "제목을 「{{value}}」(으)로",
@@ -2162,7 +2180,10 @@
       "postMadePublic": "「{{title}}」 글을 공개했습니다.",
       "postMadeDraft": "「{{title}}」 글을 비공개로 바꿨습니다.",
       "responseFormal": "「{{title}}」을(를) 제출했습니다. 첫 결재자: {{first}}.",
-      "responseDraft": "「{{title}}」 응답을 임시 저장했습니다. 아직 제출되지 않았습니다. 응답 화면에서 이어서 채워 제출하세요."
+      "responseDraft": "「{{title}}」 응답을 임시 저장했습니다. 아직 제출되지 않았습니다. 응답 화면에서 이어서 채워 제출하세요.",
+      "templatePost": "「{{board}}」 보드에 문서 「{{title}}」을(를) 비공개 초안으로 만들었습니다.",
+      "templateBlanks": "빈칸 {{n}}개는 문서에서 채워 주세요.",
+      "templateActivity": "「{{board}}」 보드에 활동 「{{title}}」을(를) 비공개로 만들었습니다."
     }
   },
   "original": {
@@ -2245,7 +2266,9 @@
       "who": "맞는 사람이 {{total}}명입니다. 누구인가요?",
       "whoMore": "맞는 사람이 {{total}}명이 넘습니다. 누구인가요?",
       "whoOf": "「{{query}}」에 맞는 사람이 {{total}}명입니다. 누구인가요?",
-      "whoMoreOf": "「{{query}}」에 맞는 사람이 {{total}}명이 넘습니다. 누구인가요?"
+      "whoMoreOf": "「{{query}}」에 맞는 사람이 {{total}}명이 넘습니다. 누구인가요?",
+      "templateWhich": "맞는 템플릿이 여럿이에요. 어느 템플릿으로 할까요?",
+      "templateCount": "맞는 템플릿은 {{n}}개예요."
     },
     "googleEvents": "구글 캘린더 일정 {{n}}건",
     "googleEventsMore": "구글 캘린더 일정 {{n}}건(더 있음, 기간을 줄여 다시 보세요)",
@@ -2391,7 +2414,10 @@
     "postTitleMany": "제목이 비슷한 글이 {{n}}개입니다",
     "activitiesMatch": "「{{query}}」이(가) 들어간 활동이 {{n}}개입니다",
     "codeDone": "계산함",
-    "codeRetry": "계산을 다시 하는 중"
+    "codeRetry": "계산을 다시 하는 중",
+    "templates": "템플릿 {{n}}개",
+    "templatesNone": "맞는 템플릿 없음",
+    "templateOne": "템플릿 「{{title}}」 읽음"
   },
   "think": {
     "draftChunks": "AI가 초안을 작성하고 있습니다... ({{done}}/{{total}})",

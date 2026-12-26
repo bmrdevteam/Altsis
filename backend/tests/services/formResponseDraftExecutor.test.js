@@ -171,7 +171,7 @@ describe("③ 잘못된 응답·빈 응답·오류", () => {
 <<<END_FIELD>>>`);
     const out = await run(approvalContext({ targetFieldIds: ["f-doc"] }));
     expect(out.draft.byField["f-doc"]).toContain("| 제목 | 교재 구입 결재 |");
-    expect(out.draft.byField["f-doc"]).toContain("| 본문입니다 |");
+    expect(out.draft.byField["f-doc"]).toContain("| 본문입니다  끝. |");
     expect(out.draft.byField["f-doc"]).not.toMatch(MARKERS);
   });
 });
@@ -219,7 +219,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     );
     const doc = out.draft.byField["f-doc"] || "";
     expect(doc).toContain("| 제목 | 새 제목 |");
-    expect(doc).toContain("| 새 본문 |");
+    expect(doc).toContain("| 새 본문  끝. |");
     expect(doc).toContain("금액: 1,000원");
     expect(doc).not.toContain("옛 제목");
     expect(doc).not.toMatch(/\|[^|\n]*\|[^|\n]+$/m); // 표 줄 뒤에 글이 붙지 않는다
@@ -315,7 +315,7 @@ describe("기안문 칸별 채우기(#868)", () => {
     expect(fakeProvider.userText(1)).toContain("빈 작성 칸이 남은 필드: f-doc (본문 작성), (금액 작성)");
     const doc = out.draft.byField["f-doc"];
     expect(doc).toContain("| 제목 | 교재 구입 결재 |");
-    expect(doc).toContain("| 수업용 교재를 구입하고자 합니다. |");
+    expect(doc).toContain("| 수업용 교재를 구입하고자 합니다.  끝. |");
     expect(doc).toContain("금액: 24,300원");
     expect(doc).not.toMatch(EMPTY_SLOTS);
     expect(out.text).toBe("2개 필드 응답 초안을 만들었습니다. 문서 칸 「기안문」 작성 자리 3곳을 모두 채웠습니다.");

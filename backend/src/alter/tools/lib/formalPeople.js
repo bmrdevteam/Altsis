@@ -34,7 +34,7 @@ export const lineText = (steps) => steps.map((step) => `${step.label} ${nameOf(s
 export const approvalValue = (form, field, { approvers = [], group = "" }, candidates) => {
   if (group) {
     const hit = findGroup(form, "approver", group);
-    if (!hit) return { error: `결재선 묶음 「${group}」이 없습니다. 있는 묶음: ${groupsOf(form, "approver").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
+    if (!hit) return { error: `없는 결재선 묶음입니다: 「${group}」. 있는 묶음: ${groupsOf(form, "approver").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
     const people = hit.members.map((member) => ({ label: member.label, approver: findPerson(candidates, member.user) }));
     const lost = hit.members.filter((_, i) => !people[i].approver).map((member) => nameOf(member.user));
     if (lost.length) return { error: `묶음 「${hit.title}」의 ${lost.join(", ")}님은 지금 결재 후보가 아닙니다. 다른 사람을 물으세요.` };
@@ -46,7 +46,7 @@ export const approvalValue = (form, field, { approvers = [], group = "" }, candi
   const chosen = new Map();
   for (const [i, one] of approvers.entries()) {
     const step = one.step ? stepAt(picks, one.step) : picks[i];
-    if (!step) return { error: `결재 단계 「${one.step || i + 1}」은 지정할 수 있는 단계가 아닙니다. 지정 단계: ${picks.map((each) => each.label).join(", ") || "없음"}` };
+    if (!step) return { error: `지정할 수 없는 결재 단계입니다: 「${one.step || i + 1}」. 지정 단계: ${picks.map((each) => each.label).join(", ") || "없음"}` };
     const person = findPerson(candidates, one.person);
     if (!person) return { error: `결재 후보에서 「${one.person}」 한 사람을 정하지 못했습니다. 후보: ${candidates.slice(0, 40).map((each) => `${nameOf(each)}(${each.userId})`).join(", ")}` };
     chosen.set(step, approverOf(person));
@@ -74,7 +74,7 @@ export const circulationValue = (form, field, said = [], candidates) => {
   for (const name of said) {
     const group = findGroup(form, "circulation", name);
     const found = group ? group.members.map((member) => findPerson(candidates, member.user)).filter(Boolean) : [findPerson(candidates, name)].filter(Boolean);
-    if (!found.length) return { error: `회람 후보에서 「${name}」을 찾지 못했습니다. 묶음: ${groupsOf(form, "circulation").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
+    if (!found.length) return { error: `회람 후보에 없습니다: 「${name}」. 묶음: ${groupsOf(form, "circulation").map((one) => `「${one.title}」`).join(", ") || "없음"}` };
     for (const one of found) if (!users.some((each) => each.userId === String(one.userId))) users.push(approverOf(one));
   }
   return { users };

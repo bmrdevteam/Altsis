@@ -33,6 +33,19 @@ export const pickOptions = (slot, value) => {
   return { picked, unknown };
 };
 
+/** 이 자리에 넣을 수 없는 값이면 고칠 말, 넣을 수 있으면 "". */
+export const slotIssue = (slot, value) => {
+  if (slot.kind === "check") {
+    const { picked, unknown } = pickOptions(slot, value);
+    if (unknown.length || !picked.length) return `「${slot.name}」의 보기에 없는 값: ${(unknown.length ? unknown : [value]).join(", ")}. 보기: ${slot.options.join(" / ")}`;
+  }
+  if (slot.kind === "rows") {
+    const { wrong } = parseRows(slot, value);
+    if (wrong.length) return `품목 줄은 「${slot.columns.join(" | ")}」 ${slot.columns.length}칸이어야 합니다. 맞지 않는 줄: ${wrong.slice(0, 3).join(", ")}`;
+  }
+  return "";
+};
+
 const CHECK_MARK = (raw) => (raw.startsWith("[") ? "[v]" : "☑");
 
 const RULE = /^[\s|:-]*-{2,}[\s|:-]*$/;
@@ -43,9 +56,11 @@ export const parseRows = (slot, value) => {
   const lines = [];
   const wrong = [];
   for (const raw of String(value || "").split(/\n|<br\s*\/?>/i)) {
-    const line = raw.trim().replace(/^\|/, "").replace(/\|$/, "");
+    const line = raw.trim().replace(/^\|/, "");
     if (!line.trim() || RULE.test(line)) continue;
     let cells = line.split("|").map((one) => one.trim());
+    // 끝의 「|」는 줄을 닫는 것일 수도, 마지막 칸을 비운 것일 수도 있다. 칸 수로 가린다.
+    while (cells.length > n && !cells[cells.length - 1]) cells.pop();
     if (cells.length === n + 1 && /^(?:\d{1,3}[.)]?|번호|순번|연번)?$/.test(cells[0])) cells = cells.slice(1);
     if (cells.map(squash).join("|") === slot.columns.map(squash).join("|")) continue;
     if (!cells.some(Boolean)) continue;

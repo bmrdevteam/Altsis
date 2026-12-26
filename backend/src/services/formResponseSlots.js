@@ -46,7 +46,7 @@ export const hasDocResponseMarkers = (text, base = "") => {
   return leftover(text) && !leftover(base);
 };
 
-const MAX_INFERRED_SLOTS = 80;
+export const MAX_INFERRED_SLOTS = 80;
 
 /** data URI·초장 URL 이미지는 프롬프트에 넣지 않고 자리만 남긴다(마크다운 그림과 HTML <img> 모두, docResponseText.js) */
 export const redactImagesForPrompt = redactImages;

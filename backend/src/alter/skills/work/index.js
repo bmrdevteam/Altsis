@@ -4,9 +4,12 @@
 
 import { withoutQuotedSentences } from "../../core/quotedName.js";
 import { actionTableLine } from "./actions.js";
-import { WORK_SKILLS, BOARD_PAGE_TYPES } from "./skills.js";
+import { WORK_SKILLS as LISTED_SKILLS, BOARD_PAGE_TYPES } from "./skills.js";
+import { templateSkill } from "./templateSkill.js";
 
-export { WORK_SKILLS, BOARD_PAGE_TYPES };
+/** 업무 스킬 전부. skills.js(규칙 동결)의 목록 뒤에 파일로 따로 둔 업무를 더한다. */
+export const WORK_SKILLS = Object.freeze([...LISTED_SKILLS, templateSkill]);
+export { BOARD_PAGE_TYPES };
 
 const families = new Set();
 for (const skill of WORK_SKILLS) {

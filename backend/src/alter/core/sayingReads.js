@@ -43,6 +43,9 @@ export const READ_SAYINGS = {
   "read.webAppVersion": { ko: "「{{title}}」 웹 앱 {{version}}판 HTML {{chars}}자", en: "Web app “{{title}}” v{{version}} · HTML, {{chars}} characters" },
   "read.scheduleDelete": { ko: "「{{title}}」 예약 삭제 제안", en: "Suggested deleting the schedule “{{title}}”" },
   "read.todosNoneReminders": { ko: "할 일 없음. 내 리마인더 {{n}}건(끝내지 않은 것, 다가오는 것 {{upcoming}}건)", en: "No to-dos. My reminders: {{n}} (open; upcoming: {{upcoming}})" },
+  "read.templates": { ko: "템플릿 {{n}}개", en: "Templates: {{n}}" },
+  "read.templatesNone": { ko: "맞는 템플릿 없음", en: "No matching template" },
+  "read.templateOne": { ko: "템플릿 「{{title}}」 읽음", en: "Read the template “{{title}}”" },
   // 도구(코드)가 만든 질문 카드의 물음·사실 줄·보기. 보기를 누르면 보내는 값은 한국어 글자 그대로다(화면 이름만 바뀐다)
   "read.ask.boardMissedSee": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 볼까요?", en: "Couldn't find “{{name}}”. Which board should I look at?" },
   "read.ask.boardMissedWrite": { ko: "「{{name}}」을(를) 찾지 못했어요. 어느 보드에 쓸까요?", en: "Couldn't find “{{name}}”. Which board should I write it on?" },
@@ -63,6 +66,8 @@ export const READ_SAYINGS = {
   "read.ask.roleBoth": { ko: "둘 다", en: "Both" },
   "read.ask.roleBothDesc": { ko: "교사부터 확인 카드를 만들어요", en: "Makes the confirmation card for teachers first" },
   "read.ask.nowValue": { ko: "지금 {{value}}", en: "Now: {{value}}" },
+  "read.ask.templateWhich": { ko: "맞는 템플릿이 여럿이에요. 어느 템플릿으로 할까요?", en: "Several templates match. Which one should I use?" },
+  "read.ask.templateCount": { ko: "맞는 템플릿은 {{n}}개예요.", en: "Matching templates: {{n}}" },
   "read.ask.sameActivity": { ko: "같은 이름의 활동이 여럿입니다. 어느 활동인가요?", en: "Several activities share this name. Which one?" },
   "read.ask.filing": { ko: "양식에 맞춰 쓸 수 있어요. 칸에 넣을 내용(무엇을, 왜, 언제·얼마나)을 알려 주시면 바로 초안을 만들게요.", en: "I can write this to fit the form. Tell me what goes in the fields (what, why, when and how much) and I'll draft it right away." },
   "read.ask.filingOf": { ko: "「{{title}}」 양식에 맞춰 쓸 수 있어요. 칸에 넣을 내용(무엇을, 왜, 언제·얼마나)을 알려 주시면 바로 초안을 만들게요.", en: "I can write this to fit the “{{title}}” form. Tell me what goes in the fields (what, why, when and how much) and I'll draft it right away." },

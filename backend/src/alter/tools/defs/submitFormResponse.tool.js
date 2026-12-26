@@ -21,6 +21,7 @@ import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, formalGuide, isFormalForm } from "../lib/formalResponse.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, pickRespondForm, priorResponse, respondCandidates } from "../lib/respondTarget.js";
+import { unsaidNumbers } from "../lib/templateDoc.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
 const answer = z.string().max(4000);
@@ -74,6 +75,9 @@ const formalFacts = async (ctx, hit) => ({
   today: dayKey(ctx.now instanceof Date ? ctx.now : new Date(), zoneOf(ctx)),
 });
 
+const rulesFor = (ctx) =>
+  (ctx.deps?.writingRules || loadWritingRules)({ academyId: ctx.academyId, schoolId: ctx.school?._id, userId: ctx.user._id, about: `${ctx.taskRequest || ""} ${ctx.userMessage ?? ctx.message ?? ""}` });
+
 const proposeFormal = async (ctx, data, hit, lead) => {
   if (isWeekdayForm(hit.form) || (hit.form.fields || []).some((field) => field.displayCondition?.enabled)) {
     return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
@@ -82,18 +86,22 @@ const proposeFormal = async (ctx, data, hit, lead) => {
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
   const facts = await formalFacts(ctx, hit);
   if (!data.document?.length && !data.answers?.length) {
-    const about = `${ctx.taskRequest || ""} ${ctx.userMessage ?? ctx.message ?? ""}`;
-    const [last, rules] = await Promise.all([lastApprovalLine(ctx, hit.form), (ctx.deps?.writingRules || loadWritingRules)({ academyId: ctx.academyId, schoolId: ctx.school?._id, userId: ctx.user._id, about })]);
+    const [last, rules] = await Promise.all([lastApprovalLine(ctx, hit.form), rulesFor(ctx)]);
     const guide = formalGuide(hit.form, facts.candidates, last, writingRulesText(rules));
     return { read: true, summary: `${lead}: 양식의 자리입니다. 값을 넣어 submit_form_response를 다시 부르면 코드가 양식에 채워 확인 카드로 냅니다.\n${guide}`, links: [screenLink(hit)] };
   }
   const built = buildFormalResponse(hit.form, data, facts);
   if (built.error) return fail(`${lead}: ${built.error}`);
+  const rules = data.document?.length ? await rulesFor(ctx) : null;
+  const known = [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard, rules?.text, facts.today.split("-").join(" "), ...built.totals].join("\n");
+  // 항목 번호(1. 2.)는 빼고, 말한 적도 셈한 적도 없는 숫자를 카드에서 사람이 보게 한다.
+  const unsaid = unsaidNumbers(built.given.map((value) => ({ value })), known).filter((number) => number.length > 1);
   const at = { board: hit.board.name, title: hit.form.title };
   const notes = [
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
     prior.kind === "replace" && !built.draft ? say("say.note.responseReplace").text : "",
     built.left.length ? say("say.note.formalLeft", { list: built.left.slice(0, 12).join(", ") }).text : "",
+    unsaid.length ? say("say.note.formalNumbers", { list: unsaid.slice(0, 10).join(", ") }).text : "",
     built.manual.length ? say("say.note.formalManual", { list: built.manual.join(", ") }).text : "",
   ].filter(Boolean);
   // 카드에 보인 결재자가 그대로 저장되게 이름 대신 아이디로 적는다(같은 이름·이름이 바뀐 사람).

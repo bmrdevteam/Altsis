@@ -12,6 +12,7 @@ import { RECORD_SAYINGS } from "./sayingRecords.js";
 import { SCHOOL_SAYINGS } from "./sayingSchool.js";
 import { READ_SAYINGS } from "./sayingReads.js";
 import { DONE_SAYINGS } from "./sayingDone.js";
+import { TEMPLATE_SAYINGS } from "./sayingTemplates.js";
 
 export const SAYING_TABLE = {
   // 설정 이름(say.setting.*)과 값 자리의 고정 낱말(say.word.*)은 sayingNames.js에 있다
@@ -20,6 +21,7 @@ export const SAYING_TABLE = {
   ...CARD_SAYINGS,
   ...RECORD_SAYINGS,
   ...SCHOOL_SAYINGS,
+  ...TEMPLATE_SAYINGS,
   ...DONE_SAYINGS, // 저장 뒤 한 줄(도구가 실제로 한 일)은 sayingDone.js에 있다
   ...READ_SAYINGS, // 확인 카드 밖의 글(읽기 결과 줄·생각 과정·질문 카드)은 sayingReads.js에 있다
   // 확인 카드 제목
@@ -203,6 +205,7 @@ export const SAYING_TABLE = {
   "say.note.formalSubmit": { ko: "누르면 제출되고 첫 결재자에게 알림이 갑니다.", en: "Confirming submits it and notifies the first approver." },
   "say.note.formalDraft": { ko: "제출하지 않습니다. 응답 화면에서 마저 채워 제출하세요.", en: "This doesn't submit it. Finish and submit it on the response screen." },
   "say.note.formalLeft": { ko: "비워 둔 자리: {{list}}.", en: "Left blank: {{list}}." },
+  "say.note.formalNumbers": { ko: "대화에 없던 숫자: {{list}}. 맞는지 확인하세요.", en: "Numbers not mentioned in the conversation: {{list}}. Check that they are right." },
   "say.note.formalManual": { ko: "응답 화면에서 직접 넣을 칸: {{list}}.", en: "Add these yourself on the response screen: {{list}}." },
   "say.part.answers": { ko: "{{list}}.", en: "{{list}}." },
   "say.note.responseSeen": { ko: "내면 활동 담당자가 응답을 봅니다.", en: "Once submitted, the activity owner can see the response." },
