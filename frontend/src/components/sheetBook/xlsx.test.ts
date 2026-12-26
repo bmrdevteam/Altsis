@@ -1,6 +1,6 @@
 import { bookOfTables, CELL_TYPE, isBlankBook, newSheet, TBook, usedSize } from "./book";
 import { blankBook, xlsxName } from "./bookFile";
-import { shiftFormula } from "./formula";
+import { namesIn, shiftFormula } from "./formula";
 import { readXlsx } from "./xlsxRead";
 import { writeXlsx } from "./xlsxWrite";
 import { packZip } from "./zip";
@@ -64,6 +64,8 @@ test("글 표를 시트로: 수는 수로, 앞자리 0은 글자로 넣는다", 
 
 test("끌어 채운 수식은 옮긴 만큼 주소가 밀린다", () => {
   expect(shiftFormula('A1+$B$2+"A1"', 1, 2)).toBe('C2+$B$2+"A1"');
+  expect(shiftFormula("예산!A1+LOG10(B1)+합계A1", 1, 0)).toBe("예산!A2+LOG10(B2)+합계A1");
+  expect(namesIn("=SUM(A1:B2)+단가*'내 표'!C3")).toEqual(["단가"]);
 });
 
 test("파일 이름에 못 쓰는 글자를 뺀다", () => {
