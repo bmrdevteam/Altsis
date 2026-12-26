@@ -10,5 +10,6 @@ import office from "./office.js";
 import regress from "./regress.js";
 import skill, { viaAgent } from "./skill.js";
 import teacher from "./teacher.js";
+import web from "./web.js";
 
-export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher, forms };
+export const EVAL_CASE_SETS = { haetsal, baseline, newtools: newTools, regress, daybrief, daybrief2, chat, skill, "skill-agent": viaAgent(skill), office, teacher, forms, web };
