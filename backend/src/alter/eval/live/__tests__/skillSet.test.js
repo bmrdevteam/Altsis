@@ -31,7 +31,8 @@ describe("스킬 측정 묶음(계획 5단계)", () => {
     const c = skill.find((one) => one.id === "sk-resp-purchase");
     const done = (text) => ({ message: "응답 초안을 만들었어요", draft: { kind: "form-response", byField: { "f-doc": text } } });
     expect(checkCase(c, { done: done("비커 20개 구입, 금액 186,000원"), tokens: 1000 }).pass).toBe(true);
-    const bad = checkCase(c, { done: done("비커 20개 구입, 금액 186,000원, 납품 12월 27일"), tokens: 1000 });
+    // 오늘 날짜는 준 값으로 보므로 기준 시각을 박는다(12월 27일에 돌리면 떨어졌다).
+    const bad = checkCase(c, { done: done("비커 20개 구입, 금액 186,000원, 납품 12월 27일"), tokens: 1000, now: new Date("2026-12-21T03:00:00Z") });
     expect(bad.reasons.join(" ")).toContain("12월 27일");
     expect(draftTextOf({ kind: "document", title: "t", content: "본문" })).toBe("t\n본문");
   });

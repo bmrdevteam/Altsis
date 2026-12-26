@@ -27,12 +27,12 @@ const HANGUL = /[가-힣]/;
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * 학생 이름을 가리는 함수. 세 글자 이상은 뒤에 조사가 붙어도 가리고(「김민수는」),
+ * 학생 이름을 가리는 함수(웹 검색어 tools/lib/outboundText.js도 쓴다). 세 글자 이상은 뒤에 조사가 붙어도 가리고(「김민수는」),
  * 두 글자 이름은 앞뒤가 한글이 아닐 때만 가린다(「이슬」이 「이슬비」를 가리지 않게).
  * @param {string[]} names
  * @returns {(text: string) => string}
  */
-export const nameMasker = (names = []) => {
+export const nameMasker = (names = [], mask = NAME_MASK) => {
   const clean = [...new Set((names || []).map((name) => String(name || "").replace(/\s+/g, "").trim()))]
     .filter((name) => name.length >= 2 && name.length <= 20)
     .sort((a, b) => b.length - a.length);
@@ -43,7 +43,7 @@ export const nameMasker = (names = []) => {
   if (long.length) parts.push(`(?:${long.join("|")})`);
   if (short.length) parts.push(`(?<![가-힣])(?:${short.join("|")})(?![가-힣])`);
   const re = new RegExp(parts.join("|"), "g");
-  return (text) => (typeof text === "string" && text ? text.replace(re, NAME_MASK) : text);
+  return (text) => (typeof text === "string" && text ? text.replace(re, mask) : text);
 };
 
 /**
