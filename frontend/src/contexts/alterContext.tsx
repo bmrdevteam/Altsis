@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   ReactNode,
 } from "react";
@@ -23,6 +22,7 @@ import type {
 import type { TActivityDraftAccess } from "utils/activityDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
 import type { TAlterSourcePage } from "./alterSourcePage";
+import usePageContexts, { TOpenSource, TOpenSourceHandle } from "./openSource";
 
 export type { TAlterChatSnapshot, TAlterChatSnapshotItem };
 
@@ -327,6 +327,8 @@ type AlterContextValue = {
    * (다른 화면/StrictMode cleanup이 최신 등록을 지우지 않도록).
    */
   registerPageContext: (ctx: TAlterPageContext) => () => void;
+  /** 화면 안에 열린 발표·시트 칸을 화면 문맥 위에 얹는다 */
+  registerOpenSource: (source: TOpenSource) => TOpenSourceHandle;
 };
 
 const AlterContext = createContext<AlterContextValue | null>(null);
@@ -336,12 +338,10 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [hasBackgroundResult, setHasBackgroundResult] = useState(false);
-  const [pageContext, setPageContext] = useState<TAlterPageContext | null>(null);
+  const { pageContext, registerPageContext, registerOpenSource } = usePageContexts();
   const [pendingConversationId, setPendingConversationId] = useState<
     string | null
   >(null);
-  // 화면 문맥은 쌓아 둔다: 뒤에 올린 화면이 내려가면 아직 떠 있는 앞 화면의 문맥으로 돌아간다(#2598: 고치기 창이 닫히면 보드 문맥이 비었다).
-  const pageContextStackRef = useRef<{ id: number; ctx: TAlterPageContext }[]>([]); const pageContextOwnerRef = useRef(0);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -369,16 +369,6 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
     () => setPendingConversationId(null),
     []
   );
-  const registerPageContext = useCallback((ctx: TAlterPageContext) => {
-    const ownerId = ++pageContextOwnerRef.current;
-    pageContextStackRef.current = [...pageContextStackRef.current, { id: ownerId, ctx }];
-    setPageContext(ctx);
-    return () => {
-      pageContextStackRef.current = pageContextStackRef.current.filter((entry) => entry.id !== ownerId);
-      setPageContext(pageContextStackRef.current[pageContextStackRef.current.length - 1]?.ctx ?? null);
-    };
-  }, []);
-
   const value = useMemo(
     () => ({
       isOpen,
@@ -395,6 +385,7 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       setHasBackgroundResult,
       pageContext,
       registerPageContext,
+      registerOpenSource,
     }),
     [
       isOpen,
@@ -409,6 +400,7 @@ export const AlterProvider = ({ children }: { children: ReactNode }) => {
       clearPendingConversation,
       pageContext,
       registerPageContext,
+      registerOpenSource,
     ]
   );
 

@@ -1,4 +1,4 @@
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, RefObject, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
@@ -11,6 +11,8 @@ import { leaveMessage } from "hooks/useLeaveGuard";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField, TFormFileAttachment } from "types/altForm";
 import { startOf } from "./fieldEditor";
+import SourceAlterButton from "./SourceAlterButton";
+import useFieldAlter from "./useFieldAlter";
 import style from "./editorField.module.scss";
 
 type Props = {
@@ -117,6 +119,7 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
             <>
               {field.label || t(`mode.${mode}`)}
               <span className={style.spacer} />
+              {mode !== "site" && <SourceAlterButton />}
               <Button type="ghost" onClick={finish} disabled={busy} className={style.done}>
                 {t("sheet.done")}
               </Button>
@@ -127,11 +130,11 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
           style={{ width: "94vw", maxWidth: "1280px" }}
         >
           <div className={style.popupPane}>
-            <SourceEditor
-              ref={editor}
+            <TemplateEditor
+              editor={editor}
               mode={mode}
+              label={field.label ?? ""}
               content={opened}
-              className={style.fill}
               onEdit={() => {
                 edited.current = true;
               }}
@@ -141,6 +144,14 @@ const SourceTemplate = ({ mode, field, onChange }: Props) => {
       )}
     </div>
   );
+};
+
+type EditorProps = { editor: RefObject<TSourceHandle>; mode: TSourceMode; label: string; content: TSourceContent; onEdit: () => void };
+
+/** 창 안의 고치는 칸. 열려 있는 동안 Alter가 이 칸에 초안을 넣는다. */
+const TemplateEditor = ({ editor, mode, label, content, onEdit }: EditorProps) => {
+  useFieldAlter({ mode, editor, label });
+  return <SourceEditor ref={editor} mode={mode} content={content} className={style.fill} onEdit={onEdit} />;
 };
 
 export default SourceTemplate;
