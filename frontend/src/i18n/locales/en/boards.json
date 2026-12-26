@@ -187,7 +187,7 @@
     "title": "Docs",
     "pinnedStat": "Notices",
     "new": "New document",
-    "importMd": "Create from a file (.md, .xlsx)",
+    "importMd": "Create from a file (.md, .xlsx, .html)",
     "importMdAria": "Create from a file",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
@@ -224,7 +224,8 @@
       "custom": "Selected",
       "all": "Everyone"
     },
-    "downloadXlsx": "Download Excel"
+    "downloadXlsx": "Download Excel",
+    "downloadHtml": "Download HTML"
   },
   "manage": {
     "notif": {
@@ -444,7 +445,8 @@
     "replying": "Replying to {{name}}'s comment",
     "submit": "Post",
     "readers": "Readers",
-    "downloadXlsx": "Download Excel"
+    "downloadXlsx": "Download Excel",
+    "downloadHtml": "Download HTML"
   },
   "survey": {
     "option": "Option {{n}}",

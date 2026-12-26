@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { DocumentView } from "components/markdown";
-import SheetFile from "components/sheetBook/SheetFile";
-import useSheetFileAPI from "hooks/useSheetFileAPI";
+import { isSourceMode } from "components/editorModes/editorModes";
+import SourceFile from "components/editorModes/SourceFile";
+import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TEditorAnswer } from "./useEditorAnswers";
 import useFormFileText from "./useFormFileText";
 import style from "./editorField.module.scss";
@@ -9,12 +10,20 @@ import style from "./editorField.module.scss";
 /** 에디터 칸에 낸 답을 읽는 칸. 응답 보기·기록·결재가 함께 쓴다. */
 const EditorAnswerView = ({ answer }: { answer: TEditorAnswer }) => {
   const { t } = useTranslation("editor");
-  const { RFormFile } = useSheetFileAPI();
+  const { RFormFile } = useSourceFileAPI();
   const document = useFormFileText(answer.editor === "document" ? answer.key : undefined);
-  if (answer.editor === "sheet") {
+  if (isSourceMode(answer.editor)) {
+    const isSite = answer.editor === "site";
     return (
       <div className={style.answer}>
-        <SheetFile source={answer.key} load={() => RFormFile(answer.key)} />
+        <div className={isSite ? style.screenOnly : undefined}>
+          <SourceFile mode={answer.editor} source={answer.key} load={() => RFormFile(answer.key)} />
+        </div>
+        {isSite && (
+          <div className={style.printText}>
+            <DocumentView content={answer.text ?? ""} />
+          </div>
+        )}
       </div>
     );
   }

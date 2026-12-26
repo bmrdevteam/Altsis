@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
-import EditorModeTabs from "components/sheetBook/EditorModeTabs";
-import type { TEditorMode } from "components/sheetBook/editorModes";
+import EditorModeTabs from "components/editorModes/EditorModeTabs";
+import type { TEditorMode } from "components/editorModes/editorModes";
 import { useWideScreen } from "../altBoard/recordSheet/useWideScreen";
-import style from "./postSheet.module.scss";
+import style from "./postMode.module.scss";
 
 type Props = {
   mode: TEditorMode;

@@ -570,7 +570,9 @@
     "frontend/src/components/markdown/extensions/callout.ts",
     "frontend/src/components/markdown/extensions/readonlyBlocks.ts",
     "frontend/src/components/markdown/canvas/canvasReporterScript.ts",
-    "frontend/src/pages/boards/postSheet/",
+    "frontend/src/pages/boards/postMode/",
+    "frontend/src/components/editorModes/",
+    "frontend/src/components/sitePage/",
     "frontend/src/pages/boards/altBoard/editorField/"
   ],
   "allowRemoved": {

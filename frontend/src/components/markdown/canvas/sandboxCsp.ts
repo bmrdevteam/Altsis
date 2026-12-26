@@ -9,6 +9,8 @@
  * - LOCKED_DOC_CSP: Alter가 만든 문서. 문서 안 글·스타일·스크립트만 쓰고 바깥은 모두 막는다.
  * - EMBED_DOC_CSP: 사람이 글에 넣은 html-app·캔버스. 수업 자료가 쓰는 공개 라이브러리 CDN의 스크립트·스타일,
  *   구글 웹 글꼴, https 그림·영상은 불러온다. 밖으로 보내는 길(fetch·XHR·웹소켓·폼 전송)과 다른 페이지 끼우기는 막는다.
+ * - siteDocCsp: 홈페이지 문서. 스크립트를 모두 막는다. 올린 그림이 보이도록 앱과 같은 출처에서 그리므로(SITE_SANDBOX)
+ *   스크립트가 돌면 안 된다 — 내용은 그전에 cleanSite(components/sitePage)가 거른다.
  *
  * 남는 한계: 문서가 자기 iframe을 바깥 주소로 옮기는 것(location 바꾸기)은 CSP로 막을 수 없다.
  */
@@ -45,6 +47,29 @@ export const EMBED_DOC_CSP = [
   "form-action 'none'",
   "base-uri 'none'",
 ].join("; ");
+
+/** 올린 그림은 서버 주소에서 온다. 개발용 서버는 http라 따로 적는다. */
+const serverOrigin = () => {
+  const [origin] = /^https?:\/\/[^/]+/.exec(process.env.REACT_APP_SERVER_URL || "") || [""];
+  return origin;
+};
+
+export const siteDocCsp = () =>
+  [
+    "default-src 'none'",
+    `style-src 'unsafe-inline' ${CDN.join(" ")} https://fonts.googleapis.com`,
+    `img-src data: blob: https: ${serverOrigin()}`.trim(),
+    "media-src data: blob: https:",
+    `font-src data: ${CDN.join(" ")} https://fonts.gstatic.com`,
+    "form-action 'none'",
+    "base-uri 'none'",
+  ].join("; ");
+
+/**
+ * 홈페이지 문서의 iframe sandbox. allow-scripts는 문서 안 스크립트가 아니라 사파리 때문에 넣는다:
+ * 없으면 앱이 이 문서에 단 이벤트(누르기·글쓰기)까지 오지 않는다. 문서 안 스크립트는 siteDocCsp가 막는다.
+ */
+export const SITE_SANDBOX = "allow-same-origin allow-scripts allow-modals";
 
 /** 문서 맨 앞(앞쪽 주석·doctype 바로 뒤)에 규칙을 끼운다. 첫 요소라 문서가 앞질러 풀 수 없고, 문서가 단 다른 규칙과 겹치면 둘 다 지켜진다. */
 const LEADING = /^(?:\s|<!--[\s\S]*?-->)*(?:<!doctype[^>]*>)?/i;

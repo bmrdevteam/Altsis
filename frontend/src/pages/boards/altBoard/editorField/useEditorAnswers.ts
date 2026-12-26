@@ -1,10 +1,9 @@
 import { useMemo, useRef } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import i18n from "i18n";
-import type { TBook } from "components/sheetBook/book";
-import { bookToFile, xlsxName } from "components/sheetBook/bookFile";
-import { bookText } from "components/sheetBook/cellText";
-import type { TEditorMode } from "components/sheetBook/editorModes";
+import { TEditorMode, TSourceMode } from "components/editorModes/editorModes";
+import { fileNameOf } from "components/editorModes/fileName";
+import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import type { TAltFormField, TFormFileAttachment } from "types/altForm";
 
 /** 에디터 칸의 답. 파일 칸의 답과 같은 모양에 어느 에디터로 만들었는지와 글 사본을 더했다. */
@@ -21,36 +20,36 @@ export type TAnswerDraft = {
   /** 이 답으로 저장한 파일 키들. 저장해서 바뀐 값은 남의 값이 아니다. */
   ownKeys: string[];
   mode: TEditorMode;
-  book?: TBook;
-  /** 열려 있는 시트를 읽는다 */
-  readBook?: () => Promise<TBook>;
+  /** 모드마다 쓰던 원본 */
+  held: Partial<Record<TSourceMode, TSourceContent>>;
+  /** 지금 고치는 칸이 열려 있으면 그 내용을 held에 옮긴다 */
+  sync?: () => Promise<void>;
+  /** 문서 모드에 쓰던 글 */
   text?: string;
-  edits: Record<TEditorMode, number>;
-  saved: Record<TEditorMode, number>;
+  /** 마지막 저장 뒤 고친 모드. 뒤에 있을수록 나중에 고친 것 */
+  edited: TEditorMode[];
+};
+
+export const markDraftEdited = (draft: TAnswerDraft, mode: TEditorMode) => {
+  draft.edited = [...draft.edited.filter((item) => item !== mode), mode];
 };
 
 /** 글 사본의 상한. 응답 목록에 함께 실리므로 짧게 둔다. */
 const MAX_COPY = 5000;
 
-const isEdited = (draft: TAnswerDraft, mode: TEditorMode) => draft.edits[mode] !== draft.saved[mode];
-
-/** 낼 모드: 지금 연 것. 연 것은 손대지 않고 다른 것만 썼으면 쓴 것. */
-const modeToSave = (draft: TAnswerDraft): TEditorMode | null => {
-  if (isEdited(draft, draft.mode)) return draft.mode;
-  const other: TEditorMode = draft.mode === "sheet" ? "document" : "sheet";
-  return isEdited(draft, other) ? other : null;
-};
+/** 낼 모드: 지금 연 것. 연 것은 손대지 않고 다른 것만 썼으면 마지막에 쓴 것. */
+const modeToSave = ({ edited, mode }: TAnswerDraft): TEditorMode | null =>
+  edited.includes(mode) ? mode : edited[edited.length - 1] ?? null;
 
 const pack = async (draft: TAnswerDraft, mode: TEditorMode, name: string): Promise<{ file: File; text: string }> => {
-  if (mode === "sheet") {
-    const book = draft.readBook ? await draft.readBook() : draft.book;
-    if (!book) throw new Error("SHEET_NOT_OPEN");
-    draft.book = book;
-    return { file: await bookToFile(book, xlsxName(name, i18n.t("editor:mode.sheet"))), text: bookText(book) };
+  if (mode === "document") {
+    const text = draft.text ?? "";
+    return { file: new File([text], fileNameOf(name, i18n.t("editor:mode.document"), "md"), { type: "text/markdown" }), text };
   }
-  const text = draft.text ?? "";
-  const fileName = xlsxName(name, i18n.t("editor:mode.document")).replace(/xlsx$/, "md");
-  return { file: new File([text], fileName, { type: "text/markdown" }), text };
+  if (draft.mode === mode) await draft.sync?.();
+  const content = draft.held[mode];
+  if (content === undefined) throw new Error("SOURCE_NOT_OPEN");
+  return { file: await SOURCES[mode].toFile(content, name), text: SOURCES[mode].toText(content) };
 };
 
 /**
@@ -82,8 +81,8 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
           startKey: key,
           ownKeys: [],
           mode: saved?.editor ?? startMode,
-          edits: { document: 0, sheet: 0 },
-          saved: { document: 0, sheet: 0 },
+          held: {},
+          edited: [],
         };
         drafts.current.set(fieldId, draft);
         return draft;
@@ -99,15 +98,24 @@ const useEditorAnswers = (slot: string, fields?: TAltFormField[]) => {
         for (const [fieldId, draft] of Array.from(drafts.current.entries())) {
           const mode = modeToSave(draft);
           if (!mode) continue;
-          const at = draft.edits[mode];
+          // 저장하는 사이에 고친 것은 다음 저장 몫이다. 낸 것 말고 다른 모드에 쓰던 것은 이 답에 밀려 끝난 것으로 본다.
+          const before = draft.edited;
+          draft.edited = [];
           const label = latest.current.fields?.find((field) => field._id === fieldId)?.label ?? "";
-          const { file, text } = await pack(draft, mode, label);
-          const form = new FormData();
-          form.append("file", file);
-          const { originalName, key, mimeType, size } = await latest.current.FileAPI.CUploadFileForm({ data: form });
-          const answer: TEditorAnswer = { originalName, key, mimeType, size, editor: mode, text: text.slice(0, MAX_COPY) };
+          let packed;
+          let uploaded;
+          try {
+            packed = await pack(draft, mode, label);
+            const form = new FormData();
+            form.append("file", packed.file);
+            uploaded = await latest.current.FileAPI.CUploadFileForm({ data: form });
+          } catch (error) {
+            draft.edited = [...before.filter((item) => !draft.edited.includes(item)), ...draft.edited];
+            throw error;
+          }
+          const { originalName, key, mimeType, size } = uploaded;
+          const answer: TEditorAnswer = { originalName, key, mimeType, size, editor: mode, text: packed.text.slice(0, MAX_COPY) };
           draft.ownKeys.push(key);
-          draft.saved[mode] = at;
           next[fieldId] = [answer];
         }
         return next;

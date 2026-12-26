@@ -897,7 +897,7 @@
     "SURVEY_POST_NEEDS_SURVEY": "설문 게시글은 최소 1개의 설문이 필요합니다.",
     "SURVEY_HAS_RESPONSES": "이미 응답이 있는 설문(\"{{title}}\")을 삭제할 수 없습니다.",
     "SURVEY_HAS_RESPONSES_UNTITLED": "이미 응답이 있는 설문(\"설문\")을 삭제할 수 없습니다.",
-    "DOC_HAS_SOURCE": "시트로 만든 문서입니다. 문서 화면에서 시트를 열어 고쳐 주세요.",
+    "DOC_HAS_SOURCE": "시트나 홈페이지로 만든 문서입니다. 문서 화면에서 열어 고쳐 주세요.",
     "PUBLIC_DOC_NO_DELETE": "공개 중인 문서는 비공개로 전환한 뒤 삭제할 수 있습니다.",
     "ROW_ITEM_NOT_FOUND": "존재하지 않는 항목입니다.",
     "NO_APPROVAL_CANCEL_PERMISSION": "승인 취소 권한이 없습니다.",

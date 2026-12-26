@@ -16,19 +16,11 @@
   margin-bottom: 8px;
 }
 
-.notice,
-.narrow {
-  color: var(--accent-3);
-  font-size: 13px;
-}
-
 .notice {
   padding: 24px 0;
+  color: var(--accent-3);
+  font-size: 13px;
   text-align: center;
-}
-
-.narrow {
-  margin: 0;
 }
 
 .settings {
@@ -89,15 +81,35 @@
 }
 
 .popupPane {
-  display: flex;
   height: 70vh;
   height: 70dvh;
   padding: 12px;
+  overflow: auto;
   box-sizing: border-box;
+}
+
+.fill {
+  display: flex;
+  height: 100%;
 }
 
 /* 창 제목 줄의 「완료」: 32px 단추가 제목 줄을 키우지 않고 닫기(24px)와 가운데가 맞게 한다 */
 .done {
   flex: none;
   margin: -4px 12px -4px 0;
+}
+
+/* 홈페이지 답은 인쇄할 때 글로 나간다: 응답 인쇄는 칸을 옮겨 놓고 하는데, iframe은 옮기면 빈 채로 다시 열린다 */
+.printText {
+  display: none;
+}
+
+@media print {
+  .printText {
+    display: block;
+  }
+
+  .screenOnly {
+    display: none;
+  }
 }
