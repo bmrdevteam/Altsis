@@ -192,3 +192,19 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
     expect(JSON.stringify(out.card)).not.toContain("정보 없음");
   });
 });
+
+describe("사용자가 말한 날짜(tools/lib/saidDates.js)", () => {
+  const body = (text) => ({ document: [filled.document[0], { slot: "본문", value: `${BODY}\n${text}` }], approvers: line });
+  const turn = (message) => ({ ...ctx(), userMessage: `${message} 부장은 이바다, 교감은 정나무`, turnFacts: {} });
+
+  test("기안에 없으면 한 번 돌려보내고, 다시 부르면 카드를 낸다", async () => {
+    const mine = turn("2027년 7월 14일 특강 운영 기안 올려 줘.");
+    const first = await submitFormResponse.propose(mine, body("일시: (추후 안내)"));
+    expect([first.redo, first.summary.includes("7월 14일")]).toEqual([true, true]);
+    expect((await submitFormResponse.propose(mine, body("일시: (추후 안내)"))).card).toBeDefined();
+  });
+  test("다른 꼴로 적었거나 날짜를 말하지 않았으면 두어 둔다", async () => {
+    expect((await submitFormResponse.propose(turn("2027년 7월 14일 특강 운영 기안 올려 줘."), body("일시: 2027. 7. 14.(수)"))).card).toBeDefined();
+    expect((await submitFormResponse.propose(turn("비커 10개, 개당 4,500원. 3-4반 실험 기안 올려 줘."), body(""))).card).toBeDefined();
+  });
+});
