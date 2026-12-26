@@ -14,6 +14,7 @@ export type TOutlinePage = {
   title: string;
   lines: { text: string; level?: number; bold?: boolean }[];
   table?: string[][];
+  picture?: { bytes: Uint8Array; ext: string; width: number; height: number };
 };
 
 /** Alter가 쓴 발표 초안. 칸의 뜻은 deck/src/draft/types.ts에 있다. */
@@ -65,6 +66,8 @@ export class Deck {
   static outline(pages: TOutlinePage[]): Promise<Deck>;
   readonly slides: readonly TSlide[];
   texts(): string[];
+  /** 쪽마다 쓰인 글과 그림. 그림의 주소는 dispose할 때까지 쓸 수 있다. */
+  drafts(): string[];
   bytes(): Promise<Uint8Array>;
   dispose(): void;
 }

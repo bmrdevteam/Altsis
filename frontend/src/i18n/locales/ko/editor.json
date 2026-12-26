@@ -611,6 +611,7 @@
   },
   "mode": {
     "label": "편집 모드",
+    "convert": "바꿔 만들기",
     "document": "문서",
     "sheet": "시트",
     "slides": "발표",

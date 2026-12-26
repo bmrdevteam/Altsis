@@ -1,5 +1,5 @@
 import { siteOfMarkdown } from "./markdownSite";
-import { cleanSite, frameSite, isBlankSite, newSite, SITE_BLOCKS, siteBlock, siteText, siteWords } from "./sitePage";
+import { cleanSite, frameSite, isBlankSite, newSite, SITE_BLOCKS, siteBlock, siteDraft, siteText, siteWords } from "./sitePage";
 
 const words = siteWords();
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
@@ -65,4 +65,10 @@ test("코드와 캔버스는 옮기지 않고, 빈 글이면 새 홈페이지다
 
 test("뽑은 글이 활동 토큰이나 태그로 읽히지 않는다", () => {
   expect(siteText("<body><p>{{#sheet 표}} &lt;b&gt; *별*</p></body>")).toBe("{ {#sheet 표}} &lt;b> \\*별\\*");
+});
+
+test("다른 모드로 옮길 글에는 담긴 그림이 함께 가고, 검색에 쓰는 글에는 없다", () => {
+  const html = '<body><h2>바다</h2><p>파도<img src="data:image/png;base64,AAAA"></p></body>';
+  expect(siteDraft(html)).toBe("## 바다\n\n파도![](data:image/png;base64,AAAA)");
+  expect(siteText(html)).toBe("## 바다\n\n파도");
 });

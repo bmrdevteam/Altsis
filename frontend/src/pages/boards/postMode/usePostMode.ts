@@ -3,7 +3,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import { isSourceMode, TEditorMode, TSourceMode } from "components/editorModes/editorModes";
 import type { TSourceHandle } from "components/editorModes/SourceEditor";
-import { SOURCES, sourceText, TSourceContent } from "components/editorModes/sources";
+import { SOURCES, sourceDraft, TSourceContent } from "components/editorModes/sources";
 import type { TPost, TPostAttachment, TPostSource } from "types/post";
 import type { TDocStart } from "./docStart";
 
@@ -130,10 +130,10 @@ const usePostMode = (start: TDocStart, onEdit: () => void) => {
     show,
     /** 저장하지 않은 원본이 있는가(새 문서) */
     hasUnsaved: () => !!source && unsaved.current.has(source),
-    /** 원본을 글로. 빈 원본이면 빈 글, 읽지 못하는 파일이면 null */
+    /** 원본을 다른 모드로 옮길 글로. 빈 원본이면 빈 글, 읽지 못하는 파일이면 null */
     readText: async () => {
       const now = await read();
-      return source && now !== null ? sourceText(source, now) : null;
+      return source && now !== null ? sourceDraft(source, now) : null;
     },
   };
 };

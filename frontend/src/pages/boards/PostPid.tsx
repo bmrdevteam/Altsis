@@ -39,14 +39,18 @@ import { isSourceMode } from "components/editorModes/editorModes";
 import { printSite } from "components/sitePage/SiteView";
 import SourceFile from "components/editorModes/SourceFile";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
+import ConvertPopup from "./postMode/ConvertPopup";
+import type { TDocStart } from "./postMode/docStart";
 import useSourceDownload, { downloadLabel } from "./postMode/useSourceDownload";
 import { isSchoolManager } from "utils/schoolManager";
+import { lastingFileUrls } from "utils/postFileUrl";
 import { printArea } from "utils/printArea";
 
 import UserListPopup from "./popup/UserListPopup";
 import SurveyViewPopup from "./survey/SurveyViewPopup";
 import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
+import { useWideScreen } from "./altBoard/recordSheet/useWideScreen";
 import DocsMenu, { TDocsMenuItem } from "./altBoard/DocsMenu";
 import {
   formatDate as formatDateOnly,
@@ -67,6 +71,8 @@ export type PostPidProps = {
   onChanged?: () => void;
   /** 넘기면 ⋯ 메뉴에 ‘복제’가 생긴다 */
   onDuplicate?: (postId: string) => void;
+  /** 넘기면 ⋯ 메뉴에 ‘바꿔 만들기’(다른 모드의 새 문서로)가 생긴다 */
+  onStartNew?: (start: TDocStart) => void;
   /** 「템플릿으로 저장」(#2822). 주면 고칠 수 있는 사람의 메뉴에 나온다 */
   onSaveTemplate?: (post: Pick<TPost, "_id" | "title">) => void;
   /** 탭 안에 끼워 보일 때도 이 글을 Alter 화면 문맥으로 알린다(문서 탭이 보일 때만) */
@@ -82,10 +88,12 @@ const PostPid = ({
   variant = "page",
   onChanged,
   onDuplicate,
+  onStartNew,
   onSaveTemplate,
   alterContext = false,
 }: PostPidProps = {}) => {
   const { t } = useTranslation("boards");
+  const { t: tEditor } = useTranslation("editor");
   const isSplit = variant === "split";
   const navigate = useAppNavigate();
   const params = useParams<{ boardId: string; postId: string }>();
@@ -98,6 +106,8 @@ const PostPid = ({
   const [board, setBoard] = useState<TBoard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showReadersPopup, setShowReadersPopup] = useState(false);
+  const [converting, setConverting] = useState(false);
+  const wide = useWideScreen();
 
   const goDocsList = () => {
     if (onBack) {
@@ -186,11 +196,7 @@ const PostPid = ({
   const processedContent = useMemo(() => {
     if (!post?.content) return "";
     // 본문 첫 줄이 제목과 같은 큰 제목이면 머리의 제목과 겹치므로 보기에서만 뺀다
-    return stripLeadingTitleHeading(post.content, post.title).replace(
-      /https?:\/\/[^/\s)]*\.s3\.[^/\s)]*\.amazonaws\.com\/([^?\s)]+\/posts\/[^?\s)]+)\?[^\s)]*/g,
-      (_match, key) =>
-        `${process.env.REACT_APP_SERVER_URL}/api/posts/file/view?key=${encodeURIComponent(key)}`
-    );
+    return lastingFileUrls(stripLeadingTitleHeading(post.content, post.title));
   }, [post?.content, post?.title]);
 
   const formatFileSize = (bytes: number) => {
@@ -546,6 +552,8 @@ const PostPid = ({
       onSelect: () => onDuplicate(postId),
     });
   }
+  // 시트·발표는 넓은 화면에서만 고친다
+  if (onStartNew && wide) moreItems.push({ label: tEditor("mode.convert"), icon: "convert", onSelect: () => setConverting(true) });
   if (canEdit && onSaveTemplate) {
     moreItems.push({
       label: t("activity.saveAsTemplate"),
@@ -1148,6 +1156,15 @@ const PostPid = ({
         </div>
       </div>
       </div>
+
+      {converting && onStartNew && (
+        <ConvertPopup
+          post={post}
+          content={lastingFileUrls((post as any)._rawContent || post.content || "")}
+          onStart={onStartNew}
+          onClose={() => setConverting(false)}
+        />
+      )}
 
       {showReadersPopup && postId && (
         <UserListPopup
