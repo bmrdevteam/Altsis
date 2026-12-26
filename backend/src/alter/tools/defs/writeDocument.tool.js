@@ -13,6 +13,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting, postsToBoard } from "../../routing/rules/intent.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
+import { loadDocTemplate } from "../lib/docTemplate.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
@@ -119,7 +120,6 @@ export default defineTool({
   description:
     "계획안·안내문·보고서·회의록·편지 같은 글 문서를 써서 미리보기·내려받기 카드로 보여 줍니다. 저장하지 않습니다.",
   makes: "문서·안내문·보고서 같은 글 결과물",
-  modelTier: "upper", // 수업 계획안·학습 자료 본문이 이 인자다(#2179)
   input: z
     .object({
       // 길이는 handler가 자른다. 기록 머리 줄을 흉내 낸 긴 제목도 받아서 이름만 남긴다(unmarkDoc).
@@ -135,6 +135,7 @@ export default defineTool({
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
   include: chatOnly,
+  preread: loadDocTemplate,
   async handler(ctx = {}, rawArgs = {}) {
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };

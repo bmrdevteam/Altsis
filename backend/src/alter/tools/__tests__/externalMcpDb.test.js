@@ -287,7 +287,7 @@ describe("call_external_tool", () => {
     expect(tool().untrustedOutput).toBe(true);
   });
 
-  it("이번 턴에 학생 정보를 읽었으면 부르지 않는다", async () => {
+  it("이번 턴에 읽은 학생 정보일 수 있는 말이 인자에 있으면 보내지 않는다", async () => {
     const calls = [];
     const ctx = {
       ...teacher,
@@ -300,7 +300,7 @@ describe("call_external_tool", () => {
     expect(first.result).toBe("ok");
     expect(calls[0].args).toEqual({ query: "x" });
     ctx.turnFacts.studentData = true;
-    const blocked = await tool().handler(ctx, { server: "docs", tool: "search_docs" });
+    const blocked = await tool().handler(ctx, { server: "docs", tool: "search_docs", arguments: '{"query":"산수유길"}' });
     expect(blocked.error).toBe("STUDENT_DATA_IN_TURN");
     expect(first.auditQuery).toBe("docs/search_docs 인자 13자");
     expect(calls).toHaveLength(1);

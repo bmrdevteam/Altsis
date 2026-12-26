@@ -1,5 +1,5 @@
 /**
- * One-shot image generation for the academy's configured provider.
+ * One-shot image generation for the academy's image provider (services/aiImageSetting.js).
  * The scripted stand-in never calls the network. Keys stay in the request
  * header and are not copied into errors or logs.
  */
@@ -17,7 +17,10 @@ export const SCRIPTED_IMAGE_ALT = "생성된 차트";
  * 앞에서부터 쓰고, 모델이 없다는 답이면 다음 모델로 한 번씩 다시 부른다.
  */
 export const OPENAI_IMAGE_MODELS = Object.freeze(["gpt-image-2", "gpt-image-1"]);
-const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+/** 싼 모델부터. 2.5는 예전부터 쓰던 계정에서만 열릴 수 있어 마지막에 둔다. */
+export const GEMINI_IMAGE_MODELS = Object.freeze(["gemini-3.1-flash-lite-image", "gemini-3.1-flash-image", "gemini-2.5-flash-image"]);
+/** 품질을 맡기면(auto) 한 장 값이 몇 배씩 달라져 Alt를 정할 수 없다. */
+const OPENAI_IMAGE_QUALITY = "medium";
 
 const failed = (error = "PROVIDER_ERROR", extra = {}) => ({ ok: false, error, ...extra });
 
@@ -100,54 +103,52 @@ const fromBytes = (b64, mimeType, usage, alt, { provider, model }) => {
   };
 };
 
-const generateOpenAI = async ({ apiKey, prompt, alt, fetchImpl }) => {
+/** 모델을 차례로 부른다. 모델이 없다는 답일 때만 다음 모델로 넘어간다. */
+const withFirstModel = async (models, call) => {
   let missing = null;
-  for (const model of OPENAI_IMAGE_MODELS) {
-    let json;
+  for (const model of models) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      json = await postJson(fetchImpl, "https://api.openai.com/v1/images/generations", {
-        headers: { authorization: `Bearer ${apiKey}` },
-        body: {
-          model,
-          prompt,
-          n: 1,
-          size: IMAGE_SIZE,
-          output_format: "png",
-        },
-      });
+      return await call(model);
     } catch (err) {
-      if (err?.providerCode !== MODEL_MISSING) throw err;
+      if (err?.providerCode !== MODEL_MISSING && err?.status !== 404) throw err;
       missing = err;
-      continue;
     }
-    const row = Array.isArray(json?.data) ? json.data[0] : null;
-    if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
-    return fromBytes(row.b64_json, "image/png", json?.usage, alt, { provider: "openai", model });
   }
   throw missing;
 };
 
-const generateGemini = async ({ apiKey, prompt, alt, fetchImpl }) => {
-  const name = encodeURIComponent(GEMINI_IMAGE_MODEL);
-  const json = await postJson(
-    fetchImpl,
-    `https://generativelanguage.googleapis.com/v1beta/models/${name}:generateContent`,
-    {
-      headers: { "x-goog-api-key": apiKey },
-      body: {
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseModalities: ["IMAGE"] },
-      },
-    }
-  );
-  const parts = json?.candidates?.[0]?.content?.parts || [];
-  const image = parts.find((part) => part?.inlineData?.data || part?.inline_data?.data);
-  const b64 = image?.inlineData?.data || image?.inline_data?.data;
-  const mimeType = image?.inlineData?.mimeType || image?.inline_data?.mime_type || "image/png";
-  if (!b64) return failureFrom(200, json, "empty_image");
-  return fromBytes(b64, mimeType, json?.usageMetadata, alt, { provider: "gemini", model: GEMINI_IMAGE_MODEL });
-};
+const generateOpenAI = ({ apiKey, prompt, alt, fetchImpl }) =>
+  withFirstModel(OPENAI_IMAGE_MODELS, async (model) => {
+    const json = await postJson(fetchImpl, "https://api.openai.com/v1/images/generations", {
+      headers: { authorization: `Bearer ${apiKey}` },
+      body: { model, prompt, n: 1, size: IMAGE_SIZE, quality: OPENAI_IMAGE_QUALITY, output_format: "png" },
+    });
+    const row = Array.isArray(json?.data) ? json.data[0] : null;
+    if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
+    return fromBytes(row.b64_json, "image/png", json?.usage, alt, { provider: "openai", model });
+  });
+
+const generateGemini = ({ apiKey, prompt, alt, fetchImpl }) =>
+  withFirstModel(GEMINI_IMAGE_MODELS, async (model) => {
+    const json = await postJson(
+      fetchImpl,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        headers: { "x-goog-api-key": apiKey },
+        body: {
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE"] },
+        },
+      }
+    );
+    const parts = json?.candidates?.[0]?.content?.parts || [];
+    const image = parts.find((part) => part?.inlineData?.data || part?.inline_data?.data);
+    const b64 = image?.inlineData?.data || image?.inline_data?.data;
+    const mimeType = image?.inlineData?.mimeType || image?.inline_data?.mime_type || "image/png";
+    if (!b64) return failureFrom(200, json, "empty_image");
+    return fromBytes(b64, mimeType, json?.usageMetadata, alt, { provider: "gemini", model });
+  });
 
 const GENERATORS = {
   openai: generateOpenAI,

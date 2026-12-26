@@ -90,6 +90,7 @@ export const runEval = async ({
   let academy = injectedAcademy;
   if (mode === "real" && !academy) academy = await loadRealAcademy(academyId, remember);
   if (academy?.aiApiKey) remember(academy.aiApiKey);
+  if (academy?.aiImage?.apiKey) remember(academy.aiImage.apiKey);
   await startEvalMongo();
   const rows = [];
   let passed = 0;

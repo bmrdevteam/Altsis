@@ -1,4 +1,4 @@
-import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn, withMadeDocs } from "../outcomeCheck.js";
+import { OUTCOME_STEP, checkAgainstOutcome, outcomeCheckTurn, withMadeDocs, withoutPhantomFix } from "../outcomeCheck.js";
 import { turnOutcome } from "../../core/turnOutcome.js";
 
 const writeTools = new Set(["write_post", "create_calendar_event"]);
@@ -116,4 +116,11 @@ test("되묻고 끝난 턴에 만든 문서를 답이 말하지 않으면 앞에
   expect(withMadeDocs("어느 보드에 만들까요?", { outcome: { state: "asked" }, draft })).toContain("문서 2개를 만들었어요: 「계획서」, 「안내문」.");
   expect(withMadeDocs("「계획서」를 만들었어요.", { outcome: { state: "asked" }, draft })).toBe("「계획서」를 만들었어요.");
   expect(withMadeDocs("답", { outcome: { state: "drafted" }, draft })).toBe("답");
+});
+
+test("첫 답에서는 한 적 없는 말의 정정만 빼고 나머지는 둔다", () => {
+  const text = "**가온**\n창문을 염.\n\n정정할 점이 있습니다. 앞서 확인 카드가 뜬다고 말씀드렸지만, 저장한 것은 없습니다. 「종합의견」에 넣으려면 말씀해 주세요.";
+  expect(withoutPhantomFix(text, true)).toBe("**가온**\n창문을 염.\n\n「종합의견」에 넣으려면 말씀해 주세요.");
+  expect(withoutPhantomFix(text, false)).toBe(text);
+  expect(withoutPhantomFix("정정할 점이 있습니다.", true)).toBe("정정할 점이 있습니다.");
 });

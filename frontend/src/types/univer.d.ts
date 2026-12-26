@@ -11,7 +11,14 @@ declare module "@univerjs/core" {
   type TServiceKey<T> = { readonly __service?: T };
   /** 되돌리기 한 번에 하는 일 */
   export type IUndoRedoItem = { unitID: string; undoMutations: object[]; redoMutations: object[] };
-  export const IUndoRedoService: TServiceKey<{ clearUndoRedo(unitId: string): void; pushUndoRedo(item: IUndoRedoItem): void }>;
+  export const IUniverInstanceService: TServiceKey<{ focusUnit(unitId: string): void }>;
+  export const IUndoRedoService: TServiceKey<{
+    clearUndoRedo(unitId: string): void;
+    pitchTopUndoElement(): IUndoRedoItem | null;
+    /** 놓을 때(dispose)까지 남는 되돌리기를 하나로 묶는다 */
+    __tempBatchingUndoRedo(unitId: string): { dispose(): void };
+    undoRedoStatus$: { subscribe(listener: () => void): { unsubscribe(): void } };
+  }>;
   export const LifecycleService: TServiceKey<{ stage: number }>;
   export const mergeLocales: (...locales: object[]) => object;
   export class Univer {
@@ -98,7 +105,8 @@ declare module "@univerjs/core/lib/facade" {
     addEvent(event: string, listener: (params: any) => void): { dispose(): void };
     createWorkbook(data: object): TWorkbook;
     newDataValidation(): TValidation;
-    getFormula(): { whenComputingCompleteAsync(timeout?: number): Promise<boolean> };
+    /** 셈할 것이 없으면 0.5초 뒤에 끝나고, 시간을 넘기면 거절한다 */
+    getFormula(): { onCalculationResultApplied(timeout?: number): Promise<void> };
     executeCommand(id: string, params?: object): Promise<unknown>;
     syncExecuteCommand(id: string, params?: object): unknown;
     toggleDarkMode(on: boolean): void;

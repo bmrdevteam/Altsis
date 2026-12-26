@@ -91,6 +91,24 @@ export const withMadeDocs = (text, { outcome, draft }) => {
   return `문서 ${titles.length}개를 만들었어요: ${titles.map((title) => `「${title}」`).join(", ")}. 미리보기 카드에서 볼 수 있어요.\n\n${text}`;
 };
 
+const CORRECTION = "정정할 점이 있습니다";
+const EARLIER = "앞서";
+const TOLD = "말씀드렸";
+/**
+ * 대화의 첫 답에는 바로잡을 앞말이 없다. 되돌린 초안(사용자가 못 본 글)을 앞말로 알고 쓴 정정 문장을 뺀다
+ * (2026-12-26 teacher tc-record-thin: 「정정할 점이 있습니다. 앞서 확인 카드가 뜬다고 말씀드렸지만, …」).
+ */
+export const withoutPhantomFix = (text, firstTurn) => {
+  const raw = String(text || "");
+  if (!firstTurn || !raw.includes(CORRECTION)) return raw;
+  const kept = raw.split("\n").map((line) =>
+    line.includes(CORRECTION)
+      ? line.split(/(?<=\.)\s+/).filter((one) => !one.includes(CORRECTION) && !(one.includes(EARLIER) && one.includes(TOLD))).join(" ")
+      : line
+  ).join("\n");
+  return kept.trim() ? kept : raw;
+};
+
 /** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
 export const OUTCOME_STEP = {
   name: "outcome-check",
@@ -103,7 +121,8 @@ export const OUTCOME_STEP = {
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
-    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
+    const firstTurn = !(env.input?.history || []).some((row) => row?.role === "assistant");
+    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, given: worksOnGiven(env.input), request: env.input?.message, priorDoc: priorDocFromHistory(env.input?.history, env.input?.message), firstTurn }) : { text };
     result.text = checked.text;
     if (env.mode === "chat" && (outcome.state === "drafted" || outcome.document)) {
       const about = { request: env.input?.message, prior: priorVersion(env) };
@@ -111,6 +130,7 @@ export const OUTCOME_STEP = {
       if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
+    if (env.mode === "chat") result.text = withoutPhantomFix(result.text, firstTurn);
     if (env.mode === "chat") result.text = withMadeDocs(result.text, { outcome, draft: result.draft });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
