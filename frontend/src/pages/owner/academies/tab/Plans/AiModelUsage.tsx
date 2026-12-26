@@ -1,5 +1,5 @@
 /**
- * 모델별 사용량: 모델마다 쓴 토큰에 배수를 곱해 Alt가 된 과정을 보인다. 학원 관리자와 소유자가 본다.
+ * 모델별 사용량: 모델은 토큰 × 배수, 그림과 웹 검색은 횟수 × 한 번 값으로 Alt가 된 과정을 보인다. 학원 관리자와 소유자가 본다.
  * 금액은 싣지 않는다(원가는 AiCostReport, 소유자만). 휴대폰에서 배수가 밀려나지 않도록 표가 아니라 두 줄 목록이다.
  */
 import i18n from "i18n";
@@ -12,49 +12,30 @@ import cost from "./AiCostReport.module.scss";
 import style from "./AiModelUsage.module.scss";
 
 const count = (n: number) => n.toLocaleString(intlLocale());
-const sum = (rows: TAiModelUsageRow[], field: "calls" | "alts") => rows.reduce((total, row) => total + row[field], 0);
 const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
-const ShareBar = ({ label, rows, field }: { label: string; rows: TAiModelUsageRow[]; field: "calls" | "alts" }) => {
-  const upper = percent(sum(rows.filter((row) => row.upper), field), sum(rows, field));
-  return (
-    <div className={style.share}>
-      <span className={cost.note}>{label}</span>
-      <div className={style.bar} role="img" aria-label={i18n.t("owner:plans.models.shareAria", { label, base: 100 - upper, upper })}>
-        <i className={style.base} style={{ width: `${100 - upper}%` }} />
-        <i className={style.upper} style={{ width: `${upper}%` }} />
-      </div>
-    </div>
-  );
+const nameOf = (row: TAiModelUsageRow) => (row.kind === "search" ? `${i18n.t("owner:plans.models.searchName")} · ${row.name}` : row.name);
+const formulaOf = ({ kind, calls, tokens, rate = 1, each = 0 }: TAiModelUsageRow) => {
+  if (kind === "model") return i18n.t("owner:plans.models.formula", { calls: count(calls), tokens: count(tokens), rate: count(rate) });
+  return i18n.t(kind === "image" ? "owner:plans.models.imageFormula" : "owner:plans.models.searchFormula", { calls: count(calls), each: count(each) });
 };
 
 const Body = ({ report: { models, ownKey } }: { report: TAiModelUsage }) => {
   if (!models.length) return <p className={cost.note}>{i18n.t("owner:plans.models.empty")}</p>;
-  const total = sum(models, "alts");
+  const total = models.reduce((sum, row) => sum + row.alts, 0);
   return (
     <>
-      <ShareBar label={i18n.t("owner:plans.models.calls")} rows={models} field="calls" />
-      <ShareBar label="Alt" rows={models} field="alts" />
-      <div className={style.legend}>
-        <span className={style.baseKey}>{i18n.t("alter:quality.base")}</span>
-        <span className={style.upperKey}>{i18n.t("alter:quality.upper")}</span>
-      </div>
       <ul className={style.list}>
         {models.map((row) => (
-          <li key={`${row.provider}/${row.model}/${row.beforeRate}`}>
+          <li key={`${row.kind}/${row.provider}/${row.model}/${row.beforeRate}`}>
             <div className={style.line}>
-              <span className={style.name}>
-                {row.name}
-                <span className={`${style.badge} ${row.upper ? style.badgeUpper : ""}`}>
-                  {i18n.t(row.upper ? "owner:plans.models.upper" : "owner:plans.models.base")}
-                </span>
-              </span>
+              <span className={style.name}>{nameOf(row)}</span>
               <span className={style.alts}>
                 <b>{formatAltCount(row.alts)} Alt</b> {percent(row.alts, total)}%
               </span>
             </div>
             <div className={cost.note}>
-              {i18n.t("owner:plans.models.formula", { calls: count(row.calls), tokens: count(row.tokens), rate: count(row.rate) })}
+              {formulaOf(row)}
               {row.beforeRate && ` · ${i18n.t("owner:plans.models.beforeRate")}`}
             </div>
           </li>

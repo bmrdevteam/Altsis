@@ -38,20 +38,21 @@ export const isPlatformSmtpConfigured = (smtp) =>
 
 /**
  * 비밀값이 포함된 설정 (서버 내부 전용).
- * @returns {Promise<{ aiProvider: string, aiModel: string, aiUpperModel: string, aiApiKey: string, emailSmtp: object|null }>}
+ * @returns {Promise<{ aiProvider: string, aiModel: string, aiApiKey: string, aiImageProvider: string, aiImageApiKey: string, emailSmtp: object|null }>}
  */
 export const getPlatformSettings = async () => {
   const now = Date.now();
   if (cache.value && cache.expiresAt > now) return cache.value;
 
   const doc = await PlatformSetting.findOne({ key: PLATFORM_SETTING_KEY })
-    .select("+aiApiKey +emailSmtp")
+    .select("+aiApiKey +aiImageApiKey +emailSmtp")
     .lean();
   const value = {
     aiProvider: doc?.aiProvider || "openai",
     aiModel: doc?.aiModel || "",
-    aiUpperModel: doc?.aiUpperModel || "",
     aiApiKey: doc?.aiApiKey || "",
+    aiImageProvider: doc?.aiImageProvider || "",
+    aiImageApiKey: doc?.aiImageApiKey || "",
     emailSmtp: doc?.emailSmtp || null,
   };
   cache = { value, expiresAt: now + PLATFORM_CACHE_TTL_MS };
@@ -107,19 +108,25 @@ const upsert = async (update) => {
 };
 
 /**
- * @param {{ provider?: string, apiKey?: string, model?: string, upperModel?: string, clear?: boolean }} next
+ * @param {{ provider?: string, apiKey?: string, model?: string, clear?: boolean }} next
  */
-export const savePlatformAi = async ({ provider, apiKey, model, upperModel, clear }) => {
+export const savePlatformAi = async ({ provider, apiKey, model, clear }) => {
   if (clear) {
     return upsert({ $unset: { aiApiKey: 1 } });
   }
   const $set = {};
   if (provider) $set.aiProvider = provider;
   if (typeof model === "string") $set.aiModel = model.trim();
-  if (typeof upperModel === "string") $set.aiUpperModel = upperModel;
   if (typeof apiKey === "string" && apiKey.trim()) $set.aiApiKey = apiKey.trim();
   return upsert({ $set });
 };
+
+/**
+ * 기본 그림 AI 저장. 저장할 칸은 services/aiImageSetting.js planImageSetting이 정한다.
+ * @param {{ set: object, dropKey: boolean }} plan
+ */
+export const savePlatformImageAi = ({ set, dropKey }) =>
+  upsert({ $set: set, ...(dropKey ? { $unset: { aiImageApiKey: 1 } } : {}) });
 
 /**
  * @param {object|null} smtp - null이면 삭제

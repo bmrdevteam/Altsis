@@ -52,6 +52,9 @@ export const AI_PRICES = Object.freeze({
     "gemini-3.5-flash-lite": { input: 0.3, cacheRead: 0.03, output: 2.5 },
     "gemini-2.5-flash": { input: 0.3, output: 2.5 },
     "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+    // 그림 값은 가격표의 1K 한 장 값이다. 입력(그림 설명)은 몇십 토큰이라 거의 0이다.
+    "gemini-3.1-flash-lite-image": { input: 0.25, output: 0, perImage: 0.0336 },
+    "gemini-3.1-flash-image": { input: 0.5, output: 0, perImage: 0.067 },
     "gemini-2.5-flash-image": { input: 0.3, output: 0, perImage: 0.039 },
   },
 });
