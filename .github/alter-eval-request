@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-record-thin,tc-test-partial,tc-test-items,tc-test-pair
-# 종합의견과 시험 문항 (2026-12-26T20:46:45Z)
+/alter-eval set=baseline
+# 기본 61문제 다시 (2026-12-26T20:55:13Z)
