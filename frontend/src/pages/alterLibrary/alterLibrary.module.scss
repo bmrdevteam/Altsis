@@ -1,101 +1,731 @@
-.sectionHint {
-  margin: 12px 0 4px;
-  font-size: 12px;
-  color: var(--text-color-2);
-  line-height: 1.5;
-}
+/* Alter 라이브러리 화면의 틀.
+ *
+ * 전에는 보드 활동 편집(altBoard.module.scss)의 틀을 빌려 썼다. 그쪽이 새 디자인에서 「왼쪽 목차 + 본문」 두 칸으로 바뀌자,
+ * 목차가 없는 이 화면은 본문만 둘째 칸으로 밀려 제목 줄과 어긋났다. 다른 화면의 모양이 바뀌어도 흔들리지 않게 여기에 따로 둔다.
+ * 색은 모든 테마·화면 스타일에 있는 변수만 쓴다. */
 
-.cardPad {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px 22px 20px;
-}
-
-.fieldGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.preview {
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  white-space: pre-wrap;
-  font-size: 14px;
-  line-height: 1.6;
-  font-family: inherit;
+.page {
   color: var(--accent-1);
+  font-size: 14px;
 }
 
-.markdownWrap {
+/* ── 제목 줄: 단추는 늘 위 오른쪽 ── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+
+.headTitle {
+  margin: 0;
   min-width: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.textarea {
-  width: 100%;
-  min-height: 200px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-default-color, var(--border-color));
-  border-radius: 8px;
-  background: var(--background-color);
-  color: var(--accent-1);
-  font-size: 14px;
-  font-family: inherit;
-  line-height: 1.55;
-  resize: vertical;
+.count {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--accent-3);
-  line-height: 1.5;
-}
-
-.composeFileAction {
-  margin-top: 8px;
+.actions {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
 
-  button svg {
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 9px;
+  background: var(--canvas-color);
+  color: var(--accent-1);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
     fill: currentColor;
   }
 
-  button:disabled {
-    opacity: 0.55;
+  &:hover:not(:disabled) {
+    background: var(--background-hover-color);
+  }
+
+  &:disabled {
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }
 
-.saveBtn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.buttonMain {
+  border-color: var(--accent-1);
+  background: var(--accent-1);
+  color: var(--canvas-color);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-1);
+    opacity: 0.88;
+  }
 }
 
-.badgeAll {
-  background: color-mix(in srgb, var(--accent-1) 12%, var(--background-color));
+.iconButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+    color: var(--accent-1);
+  }
+}
+
+.button:focus-visible,
+.iconButton:focus-visible,
+.chip:focus-visible,
+.rowOpen:focus-visible,
+.drop:focus-visible {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 2px;
+}
+
+/* ── 색: 유형·공개 범위·스킬을 칩과 배지가 같은 색으로 ── */
+.tone {
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+
+.toneAll {
+  --tone-bg: color-mix(in srgb, var(--accent-1) 12%, var(--background-color));
+  --tone-fg: var(--accent-1);
+}
+
+.toneDraft {
+  --tone-bg: color-mix(in srgb, #7c6a9a 18%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #7c6a9a 60%, var(--accent-1));
+}
+
+.toneOptional {
+  --tone-bg: var(--status-info-bg);
+  --tone-fg: color-mix(in srgb, var(--status-info) 65%, var(--accent-1));
+}
+
+.toneDirect {
+  --tone-bg: var(--status-warning-bg);
+  --tone-fg: color-mix(in srgb, var(--status-warning) 65%, var(--accent-1));
+}
+
+.toneScheduled {
+  --tone-bg: color-mix(in srgb, #0d9488 16%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #0d9488 65%, var(--accent-1));
+}
+
+.toneSubmitted {
+  --tone-bg: var(--status-success-bg);
+  --tone-fg: color-mix(in srgb, var(--status-success) 65%, var(--accent-1));
+}
+
+.tonePending {
+  --tone-bg: var(--status-error-bg);
+  --tone-fg: color-mix(in srgb, var(--status-error) 65%, var(--accent-1));
+}
+
+.toneClosed {
+  --tone-bg: color-mix(in srgb, #5b6b8c 20%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #5b6b8c 60%, var(--accent-1));
+}
+
+.toneActivity {
+  --tone-bg: color-mix(in srgb, #c026d3 16%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #c026d3 70%, var(--accent-1));
+}
+
+.toneForm {
+  --tone-bg: color-mix(in srgb, #4f46e5 16%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #4f46e5 70%, var(--accent-1));
+}
+
+.toneGrade {
+  --tone-bg: color-mix(in srgb, #e6a23c 20%, var(--background-color));
+  --tone-fg: color-mix(in srgb, #e6a23c 50%, var(--accent-1));
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &[aria-pressed="true"],
+  &[aria-checked="true"] {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── 목록 ── */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-default-color);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 280px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 9px;
+  box-sizing: border-box;
+
+  &:focus-within {
+    border-color: var(--accent-1);
+  }
+
+  svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--accent-1);
+    font: inherit;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--canvas-color);
+
+  &:hover {
+    border-color: var(--accent-1);
+  }
+}
+
+/* 열린 메뉴가 아래 줄에 가리지 않게 */
+.rowMenuOpen {
+  z-index: 3;
+}
+
+.lead {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 800;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 줄 어디를 눌러도 열린다. 오른쪽 단추는 그 위에 놓인다. */
+.rowOpen {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.rowActions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.empty {
+  margin: 0;
+  padding: 56px 0;
+  color: var(--accent-3);
+  text-align: center;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 12px;
+  background: var(--canvas-color);
+  box-shadow: var(--component-box-shadow);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: var(--accent-1);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: 0;
+    background: var(--background-hover-color);
+  }
 }
 
-.chipToneActivity,
-.badgeActivity {
-  background: color-mix(in srgb, #c026d3 16%, var(--background-color));
-  color: #a21caf;
+.menuDanger {
+  color: var(--status-error);
 }
 
-.chipToneForm,
-.badgeForm {
-  background: color-mix(in srgb, #4f46e5 16%, var(--background-color));
-  color: #4338ca;
+/* ── 보기·수정: 본문과 오른쪽 칸 ── */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  align-items: start;
+  gap: 16px;
 }
 
-.chipToneGrade,
-.badgeGrade {
-  background: color-mix(in srgb, var(--color-y4, #e6a23c) 18%, var(--background-color));
-  color: var(--color-y4, #c48820);
+.card {
+  padding: 18px 20px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--canvas-color);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--accent-3);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.titleInput {
+  width: 100%;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border-default-color);
+  outline: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  box-sizing: border-box;
+
+  &:focus {
+    border-bottom-color: var(--accent-1);
+  }
+}
+
+.textarea {
+  width: 100%;
+  min-height: 420px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 9px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  line-height: 1.65;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+
+  dt {
+    color: var(--accent-3);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 8px 12px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 10px;
+}
+
+.fileName {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  small {
+    color: var(--accent-3);
+    font-weight: 400;
+  }
+}
+
+/* 스킬마다 쓴 지침 길이 */
+.usage {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.usageText {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.usageBar {
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--background-hover-color);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--accent-1);
+  }
+}
+
+.usageOver {
+  color: var(--status-error);
+
+  .usageBar span {
+    background: var(--status-error);
+  }
+}
+
+/* ── 원문·글자 ── */
+.paneBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tabs {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--accent-1);
+  border-radius: 9px;
+}
+
+.tab {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-selected="true"] {
+    background: var(--accent-1);
+    color: var(--canvas-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -4px;
+  }
+}
+
+.original {
+  display: block;
+  width: 100%;
+  /* 머리 줄(56px)과 이 화면의 제목·탭 줄을 뺀 높이 */
+  height: max(420px, calc(100vh - 230px));
+  border: 1px solid var(--border-default-color);
+  border-radius: 14px;
+  background: var(--background-hover-color);
+  box-sizing: border-box;
+}
+
+.originalWait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-3);
+}
+
+.plainText {
+  margin: 0;
+  font: inherit;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tableWrap {
+  margin: 10px 0;
+  overflow-x: auto;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  td {
+    padding: 5px 10px;
+    border: 1px solid var(--border-default-color);
+    vertical-align: top;
+  }
+}
+
+/* ── 올리기 ── */
+.popupTitle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: 12px;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 22px;
+  border: 1.5px dashed var(--accent-3);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-weight: 600;
+  box-sizing: border-box;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  small {
+    color: var(--accent-3);
+    font-weight: 400;
+  }
+
+  &:hover {
+    background: var(--background-hover-color);
+  }
+}
+
+.onlyNarrow {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .onlyWide {
+    display: none;
+  }
+
+  .onlyNarrow {
+    display: inline-flex;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search {
+    width: 100%;
+    height: 44px;
+
+    input {
+      font-size: 16px;
+    }
+  }
+
+  /* 칩은 한 줄에 두고 옆으로 민다 */
+  .filters {
+    flex-wrap: nowrap;
+    width: 100%;
+    padding: 2px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .chip {
+    flex-shrink: 0;
+    min-height: 36px;
+  }
+
+  .row {
+    align-items: flex-start;
+    padding-right: 4px;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menuItem {
+    min-height: 44px;
+  }
+
+  .textarea {
+    min-height: 300px;
+    font-size: 16px;
+  }
+
+  .original {
+    height: 200px;
+  }
 }

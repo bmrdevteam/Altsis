@@ -1,13 +1,13 @@
 import { canAccessAlterLibrary } from "./libraryAccess";
 import {
   ALL_SKILLS_TONE,
-  FILE_BADGE_TONE,
   LIBRARY_SKILL_LABELS,
   canEditLibraryItem,
   canPromoteLibraryItem,
   filterLibraryItems,
   isSchoolOfficialItem,
   libraryFilterCounts,
+  orderedSkillTags,
   skillTone,
 } from "./libraryFilters";
 import { TAiLibraryItem } from "types/schools";
@@ -196,7 +196,12 @@ describe("library badge tones", () => {
     );
     expect(skillTone("document-draft")).toBe("Optional");
     expect(skillTone("unknown")).toBe("Optional");
-    expect(FILE_BADGE_TONE).toBe("Closed");
     expect(ALL_SKILLS_TONE).toBe("All");
   });
+});
+
+test("내용으로도 찾고, 배지는 고른 차례와 상관없이 같은 순서다", () => {
+  const item: TAiLibraryItem = { _id: "1", school: "s", kind: "learning", title: "규정", content: "체험학습은 10일까지" };
+  expect(filterLibraryItems([item], { keyword: "체험학습" })).toHaveLength(1);
+  expect(orderedSkillTags(["form-response-draft", "document-draft", "agent"])).toEqual(["document-draft", "form-response-draft", "agent"]);
 });

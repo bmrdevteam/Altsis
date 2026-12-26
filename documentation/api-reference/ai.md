@@ -20,11 +20,14 @@ UI에서의 Alter 사용법은 [사용자 가이드 — Alter](../user-guide/cha
 | `GET` | `/api/ai/alter/skill-settings` | Skill별 준비 설정(지침·참고자료) | `isLoggedIn` (+ 학기 AI 접근) |
 | `GET` | `/api/ai/library` | Alter 라이브러리 목록 | `isLoggedIn` (관리자 또는 교사 AI) |
 | `POST` | `/api/ai/library` | 라이브러리 텍스트 항목 추가 | 동일 |
-| `POST` | `/api/ai/library/upload` | 라이브러리 파일 업로드 | 동일 |
+| `POST` | `/api/ai/library/upload` | 라이브러리 파일 업로드(학습정보, 10MB) | 동일 |
+| `POST` | `/api/ai/library/read-file` | 파일의 글자만 읽어 돌려줌(저장하지 않음, 지침 파일 올리기) | 동일 |
 | `GET` | `/api/ai/library/:itemId` | 항목 상세 | 동일 |
 | `PUT` | `/api/ai/library/:itemId` | 항목 수정·학교 공식 전환 | 동일 |
 | `DELETE` | `/api/ai/library/:itemId` | 항목 삭제 | 동일 |
-| `GET` | `/api/ai/library/:itemId/download` | 원본 파일 URL | 동일 |
+| `GET` | `/api/ai/library/:itemId/download` | 원본 파일 URL(`view=true`면 PDF를 화면에서 여는 URL) | 동일 |
+| `POST` | `/api/ai/library/:itemId/file` | 항목의 파일 바꾸기(제목·범위·스킬은 유지) | 항목을 고칠 수 있는 사람 |
+| `POST` | `/api/ai/library/:itemId/reread` | 보관한 파일에서 글자 다시 읽기 | 항목을 고칠 수 있는 사람 |
 | `GET` | `/api/ai/alter/conversations` | Alter 대화 목록 | `isLoggedIn` |
 | `POST` | `/api/ai/alter/conversations` | Alter 대화 생성 | `isLoggedIn` |
 | `POST` | `/api/ai/alter/conversations/bulk-delete` | 대화 일괄 삭제(소프트) | `isLoggedIn` (본인) |

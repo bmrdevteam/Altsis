@@ -859,7 +859,7 @@
   "srv": {
     "SERVER_ERROR": "서버 오류가 발생했습니다.",
     "FILE_TOO_LARGE": "파일 크기는 {{mb}}MB를 초과할 수 없습니다.",
-    "AI_REF_FILE_TYPE_UNSUPPORTED": "지원하지 않는 파일 형식입니다. PDF, DOCX, TXT, HWP 파일만 업로드할 수 있습니다.",
+    "AI_REF_FILE_TYPE_UNSUPPORTED": "지원하지 않는 파일 형식입니다. PDF, HWP, HWPX, DOCX, XLSX, PPTX, TXT, MD, CSV 파일만 업로드할 수 있습니다.",
     "FILE_NOT_FOUND": "파일을 찾을 수 없습니다.",
     "NO_PERMISSION": "권한이 없습니다.",
     "FORM_MISMATCH": "양식이 일치하지 않습니다.",
@@ -1046,7 +1046,10 @@
     "AI_KEY_INVALID": "API 키가 유효하지 않습니다.",
     "EXTRACT_EMPTY": "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다.",
     "EXTRACT_SHORT": "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다.",
-    "EXTRACT_TRUNCATED": "본문이 저장 상한({{n}}자)을 넘어 앞부분만 저장했습니다."
+    "EXTRACT_TRUNCATED": "본문이 저장 상한({{n}}자)을 넘어 앞부분만 저장했습니다.",
+    "EXTRACT_LOCKED": "잠긴 파일이라 글자를 읽지 못했습니다. 잠금을 풀어 다시 올려 주세요.",
+    "LIBRARY_TEACHER_CAP": "개인·공유 학습정보는 최대 {{n}}개까지 등록할 수 있습니다.",
+    "LIBRARY_SKILL_FULL": "한 스킬에는 {{n}}개까지 연결할 수 있습니다."
   },
   "template": {
     "title": "템플릿",

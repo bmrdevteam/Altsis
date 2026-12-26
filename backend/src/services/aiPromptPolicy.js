@@ -29,6 +29,8 @@ export const PROMPT_LIMITS = {
   CHAT_GUIDELINES_TOTAL_CHARS: 8000,
   /** 라이브러리 항목 저장 상한 (프롬프트 주입 한도와 분리) */
   LIBRARY_CONTENT_CHARS: 200000,
+  /** 라이브러리 지침 저장 상한 (화면의 글 칸과 같다) */
+  LIBRARY_INSTRUCTION_CHARS: 8000,
   /** Alter chat: 페이지 로드 데이터 스냅샷 전체 상한 (생기부 인쇄본 등) */
   CHAT_SNAPSHOT_CHARS: 48000,
   /** Alter chat: 스냅샷 항목 수 상한 */

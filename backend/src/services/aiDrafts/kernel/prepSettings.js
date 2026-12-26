@@ -19,7 +19,7 @@ import { hasSchoolSkillConfig, loadSchoolSkillLibraryParts } from "./promptPack.
  * references 는 선택 전 전체 목록(인덱스는 프롬프트와 동일 순서).
  * syllabus/evaluation/archive/document/form-response/activity(-review) 는
  * instructionItems + defaultGuidelineItemIds 도 함께 반환.
- * 목록·기본 선택은 관리에서 연결·태그한 항목만 (미연결 others 폴백 없음).
+ * 목록은 관리에서 연결·태그한 항목과 태그를 비운(모든 스킬) 항목, 기본 선택은 연결·태그한 항목만 (다른 스킬에만 태그한 항목은 빠진다).
  */
 export const resolveSkillPrepSettings = async (
   academyId,
@@ -53,7 +53,7 @@ export const resolveSkillPrepSettings = async (
     skill === SKILL_IDS.ACTIVITY_DRAFT ||
     skill === SKILL_IDS.FORM_DRAFT;
 
-  /** 지침 선택 스킬은 관리에서 연결·태그한 항목만 prep에 노출 */
+  /** 다른 스킬에만 태그한 항목은 prep에 내보이지 않는다 */
   const loadLibraryChoicesByKind = async (kind, emptyTitle) => {
     if (!school?._id) {
       return { items: [], defaultIds: [] };
@@ -94,6 +94,8 @@ export const resolveSkillPrepSettings = async (
       const official = isSchoolOfficialVisibility(it.visibility);
       if (official) {
         if (tags.includes(skill)) tagged.push(row);
+        // 태그를 비운 항목은 화면에 「모든 스킬」로 보인다. 고를 수 있게 내보이되 기본으로 고르지는 않는다.
+        else if (tags.length === 0) extra.push(row);
       } else if (kind === "learning") {
         if (tags.length === 0 || tags.includes(skill)) extra.push(row);
       }
