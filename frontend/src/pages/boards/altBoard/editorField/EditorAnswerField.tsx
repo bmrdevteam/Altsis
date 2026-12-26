@@ -8,6 +8,7 @@ import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import useSourceFileAPI from "hooks/useSourceFileAPI";
 import type { TAltFormField } from "types/altForm";
 import { editorOf, modesOf, startModesOf, startOf } from "./fieldEditor";
+import useFieldAlter from "./useFieldAlter";
 import useFormFileText from "./useFormFileText";
 import { editorAnswerOf, TAnswerDraft, TEditorAnswer, TEditorAnswers } from "./useEditorAnswers";
 import style from "./editorField.module.scss";
@@ -67,6 +68,7 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
         <SourceAnswer
           key={mode}
           mode={mode}
+          label={field.label ?? ""}
           draft={draft}
           file={first?.editor === mode ? first : startOf(field, mode)}
           onEdit={markEdited(mode)}
@@ -84,7 +86,7 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
   );
 };
 
-type SourceProps = { mode: TSourceMode; draft: TAnswerDraft; onEdit: () => void };
+type SourceProps = { mode: TSourceMode; label: string; draft: TAnswerDraft; onEdit: () => void };
 
 const SourceAnswer = ({ file, ...rest }: SourceProps & { file: { key: string } | null }) => {
   const { mode, draft } = rest;
@@ -98,8 +100,10 @@ const SourceAnswer = ({ file, ...rest }: SourceProps & { file: { key: string } |
   );
 };
 
-const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: TSourceContent }) => {
+const SourcePane = ({ mode, label, draft, onEdit, content }: SourceProps & { content: TSourceContent }) => {
   const editor = useRef<TSourceHandle>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useFieldAlter({ mode, editor, label, box });
   useEffect(() => {
     const sync = async () => {
       if (editor.current) draft.held[mode] = await editor.current.read();
@@ -110,16 +114,18 @@ const SourcePane = ({ mode, draft, onEdit, content }: SourceProps & { content: T
     };
   }, [draft, mode]);
   return (
-    <SourceEditor
-      ref={editor}
-      mode={mode}
-      content={content}
-      className={style.pane}
-      onEdit={onEdit}
-      onClose={(last) => {
-        draft.held[mode] = last;
-      }}
-    />
+    <div ref={box}>
+      <SourceEditor
+        ref={editor}
+        mode={mode}
+        content={content}
+        className={style.pane}
+        onEdit={onEdit}
+        onClose={(last) => {
+          draft.held[mode] = last;
+        }}
+      />
+    </div>
   );
 };
 

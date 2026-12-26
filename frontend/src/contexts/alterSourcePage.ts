@@ -1,3 +1,4 @@
+import type { TAlterSkillId } from "./alterContext";
 import type { TDeckDraft, TDeckView, TDraftPlaced } from "components/deck/deckBundle";
 import type { TSheetDraft, TSheetPlaced } from "components/sheetBook/sheetDraft";
 import type { TSheetView } from "components/sheetBook/readSheet";
@@ -8,6 +9,8 @@ export type TAlterSourcePage = {
   getDeckView?: () => TDeckView | null;
   /** 열린 발표에 초안을 넣는다. 발표가 아직 열리지 않았으면 null */
   applyDeckDraft?: (draft: TDeckDraft & { title: string }) => Promise<TDraftPlaced | null>;
+  /** 이 길이 화면 안의 칸(활동 양식의 칸)일 때 그 칸. 초안은 이 칸에 들어간다. */
+  openSource?: { label: string; skill: TAlterSkillId; /** 사용자가 이 칸을 쓰는 중 */ focused: boolean };
   /** 열린 시트에 초안을 넣는다. 시트가 아직 열리지 않았으면 null */
   applySheetDraft?: (draft: TSheetDraft) => Promise<TSheetPlaced | null>;
   /** 시트 초안이 읽을 지금 시트 */

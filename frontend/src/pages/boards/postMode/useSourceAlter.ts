@@ -27,6 +27,20 @@ const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSki
 /** 초안이 쓰는 찾은 그림들. 이 발표에 있던 그림(item:…)은 발표가 안다. */
 const picturesOf = ({ pages, edits }: TDeckDraft) =>
   [...pages, ...(edits?.ops ?? [])].flatMap(({ picture }) => (picture && !picture.startsWith("item:") ? [picture] : []));
+/** 초안의 그림을 받아 둔다. 받지 못한 그림이 있어도 글은 넣는다(그 쪽은 그림 없이 만든다). */
+export const draftPictures = async (draft: TDeckDraft, read: ReturnType<typeof usePictureAPI>["RPicture"]) => {
+  const found = new Map<string, TPicture>();
+  await Promise.all(
+    picturesOf(draft).map(async (id) => {
+      try {
+        found.set(id, await readPicture(pictureFile(id, await read(id))));
+      } catch (error) {
+        console.error(error);
+      }
+    })
+  );
+  return found;
+};
 
 /** 고치는 동안 Alter가 읽을 글을 다시 뽑는 틈 */
 const READ_DELAY = 1200;
@@ -103,17 +117,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
     if (source === "slides") {
       context.getDeckView = () => latest.current.modes.editor.current?.deckView?.() ?? null;
       context.applyDeckDraft = async (draft) => {
-        const found = new Map<string, TPicture>();
-        // 받지 못한 그림이 있어도 글은 넣는다. 그 쪽은 그림 없이 만든다.
-        await Promise.all(
-          picturesOf(draft).map(async (id) => {
-            try {
-              found.set(id, await readPicture(pictureFile(id, await RPicture(id))));
-            } catch (error) {
-              console.error(error);
-            }
-          })
-        );
+        const found = await draftPictures(draft, RPicture);
         const placed = (await latest.current.modes.editor.current?.insertDraft?.(draft, found)) ?? null;
         nameIt(placed, draft.title);
         return placed;

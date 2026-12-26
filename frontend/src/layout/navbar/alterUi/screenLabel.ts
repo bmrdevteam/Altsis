@@ -49,7 +49,12 @@ export const givenScreenName = (label: string, pageType?: string): string => {
 };
 const givenName = givenScreenName;
 
-export const screenLabel = (pageContext: { label?: string; pageType?: string } | null | undefined, screenName?: string): string =>
+/** 양식 안의 발표·시트 칸이 열려 있으면 칸 이름을 붙인다. 초안이 어느 칸에 들어가는지 보인다. */
+export const screenLabel = (pageContext: TScreen | null | undefined, screenName?: string): string =>
+  [pageLabel(pageContext, screenName), pageContext?.openSource?.label].filter(Boolean).join(SCREEN_NAME_SEP);
+
+type TScreen = { label?: string; pageType?: string; openSource?: { label: string } };
+const pageLabel = (pageContext: TScreen | null | undefined, screenName?: string): string =>
   (pageContext?.label && givenName(pageContext.label, pageContext.pageType)) ||
   (pageContext?.pageType && PAGE_TYPES.has(pageContext.pageType) ? typeName(pageContext.pageType) : undefined) ||
   (!pageContext && screenName ? screenName : typeName("general"));
