@@ -1,4 +1,4 @@
-import { weekendNote, withWeekendFact } from "../weekendFacts.js";
+import { dateNotes, pastDueNote, weekendNote, withWeekendFact } from "../weekendFacts.js";
 import { weekendDates } from "../koDates.js";
 
 // 2026-12-11(금) 한국 시간 낮
@@ -33,6 +33,15 @@ describe("주말 날짜 짚기(2026-12-11 5차 측정)", () => {
     const issued = new Date("2026-12-12T03:00:00Z");
     expect(weekendNote({ message: "기말고사 안내문 써 줘", texts: ["발행일: 2026년 12월 12일(토)\n기말고사 안내입니다."], now: issued })).toBe("");
   });
+});
+
+test("새 문서에 이미 지난 기한이 있으면 짚는다(2026-12-26 스킬 6차 sk-doc-notice)", () => {
+  const note = (text) => pastDueNote({ texts: [text], now });
+  expect(note("신청 기한: **12월 10일(목)까지**")).toBe("이미 지난 기한이 있어요: 12월 10일(목). 맞는 날짜인지 확인해 주세요.");
+  expect(note("2026년 12월 10일(목) 17:00까지 제출")).toMatch(/12월 10일\(목\)/);
+  // 오늘까지, 앞날, 지난 회의 날짜, 오래전 일은 짚지 않는다.
+  for (const text of ["12월 11일(금)까지", "12월 18일(금)까지", "12월 10일(목) 회의에서 정함", "2026년 3월 6일(금)까지 받은 신청"]) expect(note(text)).toBe("");
+  expect(dateNotes({ message: "", texts: ["12월 10일(목)까지 신청, 12월 12일(토) 행사"], now })).toMatch(/주말에 .* 이미 지난 기한/);
 });
 
 describe("쓰기 카드에 싣는 주말 사실(계획 6단계, 예전 후처리 weekend-note)", () => {

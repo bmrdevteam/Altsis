@@ -84,7 +84,9 @@ describe("buildAlterChatSystemPrompt", () => {
     expect(text).toContain("상단 바 채팅");
     expect(text).toMatch(/DM|1:1/);
     expect(text).toContain("스킬로 대체");
-    expect(text).toContain("syllabus-draft");
+    expect(text).toContain("스킬: 수업");
+    // 속 이름(영어 스킬 이름)이 답에 옮겨 적히지 않게 안내에 싣지 않는다(2026-12-26 챗봇 4차 ch-h-form).
+    expect(text).not.toMatch(/[a-z]+-(draft|review|grade)/);
     expect(text).toContain("## 이 화면에서 쓸 수 있는 스킬");
     expect(text).toContain("평가");
     expect(text).toContain("## 복붙용 예시");
@@ -152,7 +154,7 @@ describe("buildHowtoCoachBlocks", () => {
     const { availableSkillsText, examplePromptsText } =
       buildHowtoCoachBlocks(undefined);
     expect(availableSkillsText).toContain("챗봇");
-    expect(availableSkillsText).toContain("(chat)");
+    expect(availableSkillsText).not.toContain("(chat)");
     expect(examplePromptsText).toContain("공통점");
   });
 });

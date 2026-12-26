@@ -61,6 +61,35 @@ export const bodyHtml = (text, shell, inline) => {
   return out.join("");
 };
 
+/** 글에 마크다운 표(줄 둘 이상)가 있는가. */
+export const hasTable = (text) => String(text || "").split("\n").filter(isRow).length >= 2;
+
+/**
+ * 마크다운 표를 표가 들어갈 수 없는 자리(마크다운 표 칸)에 쓸 줄로 푼다: 「- 품목: 비커, 수량: 20개」.
+ * 그대로 넣으면 「|」가 바깥 표의 칸을 갈라 기안문이 깨졌다(2026-12-26 스킬 6차 sk-resp-purchase).
+ */
+export const flatTables = (text) => {
+  const out = [];
+  let head = null;
+  let count = 0;
+  for (const line of String(text || "").split("\n")) {
+    if (!isRow(line)) {
+      if (head && !count) out.push(head.join(", "));
+      head = null;
+      out.push(line);
+    } else if (!RULE.test(line.trim())) {
+      const cells = rowCells(line);
+      if (!head) [head, count] = [cells, 0];
+      else {
+        count += 1;
+        out.push(`- ${cells.map((cell, i) => (cell && head[i] ? `${head[i]}: ${cell}` : cell)).filter(Boolean).join(", ")}`);
+      }
+    }
+  }
+  if (head && !count) out.push(head.join(", "));
+  return out.join("\n");
+};
+
 /** 칸에 넣었던 HTML 조각을 모델이 읽고 다시 쓸 글로: 단락은 줄, 표는 「| 값 | 값 |」 줄. */
 export const bodyText = (html) => {
   const text = String(html || "");
