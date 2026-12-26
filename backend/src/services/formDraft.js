@@ -2,6 +2,8 @@
  * 관리자 양식(Form) Alter 스킬 — 파서·정규화·데이터 카탈로그
  */
 
+import { expandCell } from "./formDraftCells.js";
+
 export const FORM_DRAFT_TYPE_LABELS = {
   timetable: "시간표",
   syllabus: "강의계획서",
@@ -521,7 +523,7 @@ const normalizeTableData = (raw, ctx) => {
     const srcRow = Array.isArray(tableRaw[r]) ? tableRaw[r] : [];
     const row = [];
     for (let c = 0; c < colCount; c += 1) {
-      row.push(normalizeCell(srcRow[c] || {}, ctx));
+      row.push(normalizeCell(expandCell(srcRow[c]), ctx));
     }
     table.push(row);
   }
