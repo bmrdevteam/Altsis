@@ -81,8 +81,8 @@ import {
   isFormResponseWritableType,
   parseFormResponseDraftResponse,
 } from "./formResponseDraft.js";
+import { buildFormDraftDataCatalog } from "./formDraftCatalog.js";
 import {
-  buildFormDraftDataCatalog,
   compactFormSnapshot,
   refineFormSnapshot,
   formDraftTypeRules,
