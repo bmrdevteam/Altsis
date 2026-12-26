@@ -34,9 +34,10 @@ const clip = (text: string, max: number) => (text.length <= max ? text : `${text
 
 /**
  * 최근 말은 그대로, 오래된 말은 줄여 창에 맞춘다. 창 밖으로 빠진 말이 있으면 맨 앞에 그 사실을 적는다.
+ * 초안이 든 말(whole)은 길이를 이미 맞췄으므로(draftHistory.ts fitDrafts) 줄이지 않는다.
  * 줄인 말은 앞부분(문서 제목 줄과 카드 결과 줄 포함)을 남긴다.
  */
-export const agentHistoryWindow = <T extends { role: string; content: string }>(
+export const agentHistoryWindow = <T extends { role: string; content: string; whole?: boolean }>(
   rows: T[],
   { window = AGENT_HISTORY_WINDOW, recent = RECENT_FULL, olderChars = OLDER_CHARS } = {}
 ): Array<{ role: string; content: string }> => {
@@ -45,7 +46,7 @@ export const agentHistoryWindow = <T extends { role: string; content: string }>(
   const dropped = rows.length - kept.length;
   const out = kept.map((row, i) => ({
     role: row.role,
-    content: i < kept.length - recent ? clip(row.content, olderChars) : row.content,
+    content: i < kept.length - recent && !row.whole ? clip(row.content, olderChars) : row.content,
   }));
   if (!dropped) return out;
   return [
