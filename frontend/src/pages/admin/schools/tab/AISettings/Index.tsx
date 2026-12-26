@@ -1,7 +1,6 @@
 import i18n from "i18n";
 import { useMemo, useRef, useState } from "react";
 import Button from "components/button/Button";
-import Input from "components/input/Input";
 import Autofill from "components/input/Autofill";
 import Select from "components/select/Select";
 import Table from "components/tableV2/Table";
@@ -20,6 +19,7 @@ import {
   TSchoolAiSkillConfig,
 } from "types/schools";
 import style from "./AISettings.module.scss";
+import DailyAltLimits from "./DailyAltLimits";
 import { useSeasonMembers } from "./useSeasonMembers";
 import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
@@ -63,7 +63,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const { currentUser, currentSchool, currentSeason, patchCurrentSchool } =
     useAuth();
   const navigate = useAppNavigate();
-  const { SchoolAPI, AcademyAPI } = useAPIv2();
+  const { SchoolAPI } = useAPIv2();
   const canEditUsageLimits =
     isSchoolManager(currentUser, schoolData?._id || currentSchool?._id) ||
     currentUser?.auth === "owner";
@@ -71,8 +71,6 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   const [aiConfig, setAiConfig] = useState<TSchoolAiConfig>(defaultAiConfig());
   const [library, setLibrary] = useState<TAiLibraryItem[]>([]);
   const [activeSkill, setActiveSkill] = useState<TAlterSkillId>("chat");
-  const [limitEnabled, setLimitEnabled] = useState(false);
-  const [dailyUserAlts, setDailyUserAlts] = useState("1");
   const [showCompliance, setShowCompliance] = useState(false);
   const exceptionDraft = useRef<TSchoolAiPermissionException>(emptyException());
   const seasonId = currentSeason?._id || seasonList?.[0]?._id || "";
@@ -92,54 +90,15 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   };
 
   const reload = async () => {
-    const academyId = currentUser?.academyId;
-    const [{ aiConfig: nextConfig }, { items }, academyResult] =
-      await Promise.all([
-        SchoolAPI.RSchoolAiConfig({ params: { _id: schoolData._id } }),
-        SchoolAPI.RSchoolAiLibrary({ params: { _id: schoolData._id } }),
-        academyId
-          ? AcademyAPI.RAcademy({ query: { academyId } }).catch(() => null)
-          : Promise.resolve(null),
-      ]);
+    const [{ aiConfig: nextConfig }, { items }] = await Promise.all([
+      SchoolAPI.RSchoolAiConfig({ params: { _id: schoolData._id } }),
+      SchoolAPI.RSchoolAiLibrary({ params: { _id: schoolData._id } }),
+    ]);
     applyAiConfig(nextConfig);
     setLibrary(items || []);
-    const limits = academyResult?.academy?.aiUsageLimits;
-    setLimitEnabled(!!limits?.enabled);
-    const TOKENS_PER_ALT = 10000;
-    const alts =
-      limits?.dailyUserAlts ??
-      (limits?.monthlyUserTokens != null
-        ? Number(limits.monthlyUserTokens) / TOKENS_PER_ALT
-        : 1);
-    setDailyUserAlts(String(alts > 0 ? alts : 1));
   };
 
-  const saveUsageLimits = async () => {
-    const academyId = currentUser?.academyId;
-    if (!academyId) {
-      alert(i18n.t("admin:ai.noAcademy"));
-      return;
-    }
-    const alts = Math.round(Math.max(0, Number(dailyUserAlts) || 0) * 10000) / 10000;
-    if (limitEnabled && alts <= 0) {
-      alert(i18n.t("admin:ai.limitNeedsValue"));
-      return;
-    }
-    try {
-      await AcademyAPI.UAcademyAiUsageLimits({
-        params: { academyId },
-        data: {
-          enabled: limitEnabled,
-          dailyUserAlts: alts,
-        },
-      });
-      alert(i18n.t("admin:email.saved"));
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  useAiSettingsLoad(reload, setLoading, [schoolData._id, currentUser?.academyId]);
+  useAiSettingsLoad(reload, setLoading, [schoolData._id]);
 
   const { options: memberOptions } = useSeasonMembers(schoolData._id, seasonId);
 
@@ -431,39 +390,8 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           />
         </section>
 
-        {canEditUsageLimits && (
-          <section className={style.section}>
-            <h4 className={style.sectionTitle}>{i18n.t("admin:ai.dailyLimit")}</h4>
-            <p className={style.sectionHint}>
-              {i18n.t("admin:ai.dailyLimitDesc")}
-            </p>
-            <label className={style.limitToggle}>
-              <input
-                type="checkbox"
-                checked={limitEnabled}
-                onChange={(e) => setLimitEnabled(e.target.checked)}
-              />
-              <span>{i18n.t("admin:ai.useLimit")}</span>
-            </label>
-            <div className={style.limitField}>
-              <Input
-                appearence="flat"
-                type="number"
-                label={i18n.t("admin:ai.limitLabel")}
-                placeholder="1"
-                value={dailyUserAlts}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  setDailyUserAlts(e.target.value);
-                }}
-                disabled={!limitEnabled}
-              />
-            </div>
-            <div className={style.limitActions}>
-              <Button type="ghost" onClick={saveUsageLimits}>
-                {i18n.t("admin:ai.saveLimit")}
-              </Button>
-            </div>
-          </section>
+        {canEditUsageLimits && currentUser?.academyId && (
+          <DailyAltLimits academyId={currentUser.academyId} memberOptions={memberOptions} />
         )}
 
         {canEditUsageLimits && (

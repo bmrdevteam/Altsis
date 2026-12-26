@@ -778,27 +778,6 @@ export default function useAPIv2() {
   }
 
   /**
-   * UAcademyAiUsageLimits API
-   * @description 아카데미 사용자별 일일 Alt 한도 설정 (1 Alt = 10,000 토큰)
-   * @auth owner|admin|manager
-   */
-  async function UAcademyAiUsageLimits(props: {
-    params: {
-      academyId: string;
-    };
-    data: {
-      enabled: boolean;
-      dailyUserAlts: number;
-    };
-  }) {
-    const { academy } = await database.U({
-      location: `academies/${props.params.academyId}/ai/usage-limits`,
-      data: props.data,
-    });
-    return { academy: academy as TAcademy };
-  }
-
-  /**
    * RAcademyPlans API
    * @auth owner|admin
    */
@@ -6316,7 +6295,6 @@ export default function useAPIv2() {
       RAcademyAiApiKey,
       UAcademyAiKeySource,
       UAcademyAiModel,
-      UAcademyAiUsageLimits,
       RAcademyPlans,
       UAcademyPlans,
       UActivateAcademy,

@@ -39,6 +39,8 @@ export type TAIUsageTopUser = {
   userName: string;
   requests: number;
   totalTokens: number;
+  /** 모델 배수를 곱한 토큰. Alt는 이 수로 센다 */
+  altTokens: number;
   totalAlts: number;
 };
 
@@ -48,6 +50,8 @@ export type TAIUsageByFeature = {
   label?: string;
   requests: number;
   totalTokens: number;
+  /** 모델 배수를 곱한 토큰. Alt는 이 수로 센다 */
+  altTokens: number;
   totalAlts: number;
 };
 
@@ -56,10 +60,14 @@ export type TAIUsage = {
     date: string;
     requests: number;
     totalTokens: number;
+    /** 모델 배수를 곱한 토큰. Alt는 이 수로 센다 */
+    altTokens: number;
   }[];
   total: {
     requests: number;
     totalTokens: number;
+    /** 모델 배수를 곱한 토큰. Alt는 이 수로 센다 */
+    altTokens: number;
     promptTokens: number;
     candidatesTokens: number;
     thoughtsTokens: number;
@@ -78,6 +86,8 @@ export type TMyAiUsage = {
   limitEnabled: boolean;
   limitAlts: number | null;
   remainingAlts: number | null;
+  /** 오늘 쓴 Alt가 0으로 돌아가는 때(학교 시간대의 다음 0시) */
+  resetsAt?: string;
   tokensPerAlt: number;
   /** @deprecated use limitAlts */
   limitTokens?: number | null;
@@ -106,6 +116,8 @@ export type TDashboardDeltas = {
   ai: {
     requests: TDashboardDelta;
     totalTokens: TDashboardDelta;
+    /** 모델 배수를 곱한 토큰. Alt는 이 수로 센다 */
+    altTokens: TDashboardDelta;
   };
 };
 

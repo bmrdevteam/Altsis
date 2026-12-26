@@ -190,7 +190,7 @@ describe("startBlockReason", () => {
   it("사용량 초과가 가장 먼저 보인다", () => {
     expect(
       startBlockReason({ ...base, usageLimitExceeded: true, isWorking: true })
-    ).toBe("오늘 쓸 수 있는 Alt를 모두 썼어요.");
+    ).toBe("오늘 쓸 수 있는 Alt를 모두 썼어요. 내일 0시부터 다시 쓸 수 있어요.");
   });
 
   it.each([

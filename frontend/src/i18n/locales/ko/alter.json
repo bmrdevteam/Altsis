@@ -548,7 +548,7 @@
     "tryAgain": "설정을 바꿔서 다시 해 볼까요?",
     "searchIntro": "학기 범위를 확인하고, 찾을 내용을 입력해 주세요.",
     "block": {
-      "usage": "오늘 쓸 수 있는 Alt를 모두 썼어요.",
+      "usage": "오늘 쓸 수 있는 Alt를 모두 썼어요. 내일 0시부터 다시 쓸 수 있어요.",
       "working": "지금 작업이 끝나면 시작할 수 있어요.",
       "refining": "요청문을 다듬는 중이에요.",
       "uploading": "첨부를 올리는 중이에요.",
@@ -1350,7 +1350,8 @@
       "skillItemsUnlink": "{{titles}} 연결에서 뺍니다",
       "noLinkedItems": "연결 항목 없음",
       "libraryPromote": "교사 공유 → 학교 공식",
-      "bookingSlots": "때 {{times}}개 × {{seats}}자리, 모두 {{n}}자리(차면 닫힘)"
+      "bookingSlots": "때 {{times}}개 × {{seats}}자리, 모두 {{n}}자리(차면 닫힘)",
+      "altsByRole": "관리자 {{manager}} · 교사 {{teacher}} · 학생 {{student}} Alt/일"
     },
     "step": {
       "reviewFixed": "검토 · {{n}}곳 고침",

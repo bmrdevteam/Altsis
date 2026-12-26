@@ -43,7 +43,8 @@
     "circulation": "Circulation",
     "document": "Document",
     "schedule": "Schedule",
-    "reminder": "Reminder"
+    "reminder": "Reminder",
+    "altUsage": "AI usage"
   },
   "class": {
     "invited": {
@@ -133,6 +134,12 @@
     "run": {
       "title": "Scheduled run",
       "readStudents": "This run read student information, so check the result in the Alter conversation."
+    }
+  },
+  "alt": {
+    "usageWarning": {
+      "title": "Over 80% of this month's Alt is used",
+      "description": "{{used}} of {{limit}} Alt is used. When it runs out, Alter stops until the 1st of next month."
     }
   }
 }

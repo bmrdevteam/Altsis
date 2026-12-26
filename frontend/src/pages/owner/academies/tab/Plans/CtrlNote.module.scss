@@ -1,0 +1,20 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--accent-3);
+  }
+
+  .warn {
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--status-warning) 45%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--status-warning) 10%, transparent);
+    color: var(--accent-1);
+  }
+}
