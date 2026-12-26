@@ -107,7 +107,7 @@ export const isFilingRequest = (message) => {
  * 「결재 제출 현황」「결석계 안 낸 학생」처럼 결재·결석 낱말과 제출이 함께 나오는 읽기 요청은 넘기지 않는다.
  */
 export const writesFiling = (message) => {
-  const text = String(message || "");
+  const text = String(message || "").replace(/붙임\s*목록/g, ""); // 「붙임 목록까지 써 줘」는 목록을 묻는 말이 아니다
   return (
     isFilingRequest(text) &&
     /(작성|써|쓰|초안|올려|만들|부탁|준비|(기안|품의)\s*해)/.test(text) &&
