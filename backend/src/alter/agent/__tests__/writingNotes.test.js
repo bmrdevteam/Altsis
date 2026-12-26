@@ -1,3 +1,4 @@
+import { createFinalChecks } from "../finalChecks.js";
 import { TURN_NOTES } from "../turnNotes/notes.js";
 
 const note = TURN_NOTES.find((one) => one.id === "masked-names");
@@ -27,5 +28,18 @@ describe("관찰 메모로 글을 써 달라는 말에 붙는 안내", () => {
   test("사람마다 조건을 적은 말(상담 시간표)에는 붙지 않는다", () => {
     const schedule = "학부모 상담 시간표 짜 줘.\n- 가온: 월요일만 가능\n- 나린: 화요일은 안 됨\n- 다온: 화요일이나 수요일 15:00";
     expect(TURN_NOTES.map((one) => (one.when.includes("관찰 메모") ? one.text({ message: schedule }) : "")).join("")).toBe("");
+  });
+});
+
+describe("메모로 쓴 글을 건넨 답", () => {
+  const message = "관찰 메모로 과학 세특 초안 써 줘. 학생마다 250자 안팎.\n- 가온: 가설 세 번 고침, 집게로 바꿈\n- 나린: 모둠 기록 담당, 그림 그려서 설명";
+  const byName = new Map([["save_course_evaluations", { readOnly: false }]]);
+  const turn = { called: new Set(), read: new Set(), unread: () => [], userMessage: message, byName: { has: (n) => byName.has(n), get: (n) => byName.get(n), names: () => [...byName.keys()] } };
+  const cannot = "멘토인 수업이 없어 평가 칸에 저장할 수 없습니다.";
+  test("첫 문장이 저장할 수 없다여도 되돌리지 않는다", () => {
+    expect(createFinalChecks().next(`${cannot}\n\n${"온도 변화 실험에서 가설을 세 번 고쳐 세우며 원인을 찾으려는 태도가 드러남. ".repeat(8)}`, turn)).toBeNull();
+  });
+  test("글 없이 할 수 없다고만 끝내면 전처럼 되돌린다", () => {
+    expect(createFinalChecks().next(cannot, turn)?.id).toBe("read");
   });
 });
