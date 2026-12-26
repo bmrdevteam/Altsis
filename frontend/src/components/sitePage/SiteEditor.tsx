@@ -15,7 +15,7 @@ import Svg from "assets/svg/Svg";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import LinkInsertDialog from "components/markdown/LinkInsertDialog";
 import { mountSite, TSiteEngine, TSiteState } from "./siteEngine";
-import { imageData } from "./siteImages";
+import { foldImages, imageData } from "./siteImages";
 import { frameSite, SITE_BLOCKS, siteBlock, siteWords, TSiteBlock } from "./sitePage";
 import { SITE_COLORS } from "./siteStyle";
 import style from "./sitePage.module.scss";
@@ -43,6 +43,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   /** 연 문서. 코드에서 돌아오면 고친 코드로 새로 연다. */
   const [opened, setOpened] = useState(html);
   const [code, setCode] = useState<string | null>(null);
+  const unfold = useRef((text: string) => text);
   const [state, setState] = useState<TSiteState | null>(null);
   const [phone, setPhone] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -56,7 +57,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     setCode(null);
   }
 
-  const now = () => code ?? engine.current?.read() ?? opened;
+  const now = () => (code === null ? null : unfold.current(code)) ?? engine.current?.read() ?? opened;
   const latest = useRef({ now, onEdit, onClose });
   latest.current = { now, onEdit, onClose };
   const edited = useRef(false);
@@ -97,11 +98,13 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   };
   const toggleCode = () => {
     if (code === null) {
-      setCode(now());
+      const folded = foldImages(now());
+      unfold.current = folded.unfold;
+      setCode(folded.code);
       close();
       setState(null);
     } else {
-      setOpened(code);
+      setOpened(now());
       setCode(null);
     }
   };
