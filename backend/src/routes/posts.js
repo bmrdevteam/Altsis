@@ -22,6 +22,9 @@ router.get("/og-meta", isLoggedIn, posts.fetchOgMeta);
 // 안 읽은 게시글 수 (/:_id? 위에 배치)
 router.get("/unread-count", isLoggedIn, posts.unreadCount);
 
+// 시트로 만든 글의 원본 파일
+router.get("/:_id/source", isLoggedIn, posts.findSource);
+
 router.post("/:_id/duplicate", isLoggedIn, posts.duplicate);
 router.get("/:_id?", isLoggedIn, posts.find);
 router.put("/:_id", isLoggedIn, posts.update);

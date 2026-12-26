@@ -8,6 +8,7 @@ import { postPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { isBoardWriter } from "../../../services/boards.js";
 import { postBoardSchool } from "../../../services/postEditAccess.js";
+import { sourceRefusal } from "../../../services/postSource.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { AlterError } from "../../core/errors.js";
 import { particle, quoteWith } from "../../core/particle.js";
@@ -260,6 +261,7 @@ const plan = async (ctx, asked) => {
   if (ctx.writeTurn && !ctx.writeTurn.seenPosts) ctx.writeTurn.seenPosts = new Set();
   const seen = ctx.writeTurn ? ctx.writeTurn.seenPosts : null;
   const touchesBody = data.content !== undefined || Boolean(data.append);
+  if (touchesBody && sourceRefusal(post)) return { error: sourceRefusal(post) };
   if ((!data.title && !touchesBody) || (touchesBody && seen && !seen.has(stamp(post)) && !keepsMostLines(post.content, data.content))) { // 부분 고치기는 본 것으로(#2151)
     seen?.add(stamp(post));
     const body = String(post.content || "");
