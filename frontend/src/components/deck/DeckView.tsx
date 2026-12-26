@@ -10,7 +10,16 @@ import useDeck, { TDeckEngine } from "./useDeck";
 import useSize from "./useSize";
 import style from "./deck.module.scss";
 
-type PageProps = { engine: TDeckEngine; slide: TSlide; width: number; label: string; all: boolean };
+/** 읽어 주는 글: 뽑은 글에서 제목·목록 표시를 뗀다 */
+const spoken = (text: string) => text.replace(/^\s*(#+|-)\s+/gm, "");
+
+type PageProps = {
+  engine: TDeckEngine;
+  slide: TSlide;
+  width: number;
+  label: string;
+  all: boolean;
+};
 
 /** 한 쪽. 화면 가까이 왔을 때 그린다. */
 const Page = ({ engine, slide, width, label, all }: PageProps) => {
@@ -67,7 +76,14 @@ const DeckView = ({ file }: { file: TDeckFile }) => {
       </button>
       <div ref={box} className={style.pages}>
         {deck.slides.map((slide, index) => (
-          <Page key={slide.partPath} engine={engine} slide={slide} width={width} label={texts[index] || String(index + 1)} all={printing} />
+          <Page
+            key={slide.partPath}
+            engine={engine}
+            slide={slide}
+            width={width}
+            label={spoken(texts[index]) || String(index + 1)}
+            all={printing}
+          />
         ))}
       </div>
       {showing && <DeckShow engine={engine} slides={deck.slides} start={0} onClose={() => setShowing(false)} />}
