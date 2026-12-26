@@ -16,7 +16,7 @@ import { DEFAULT_TIME_ZONE, inZoneWords, zoneOf } from "../alter/core/time.js";
 import { createLoopGuard, stopNote } from "../alter/core/loopStop.js"; import { createTogether } from "../alter/core/togetherCalls.js";
 import { createFactLedger } from "../alter/core/factLedger.js";
 import { offerOf } from "../alter/core/offerCard.js";
-import { checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js";
+import { answeredBeside, checkBlock, createFinalChecks, joinOffer, mustReadNote, tellUnseen } from "../alter/agent/finalChecks.js";
 import { toolNamesWithDigits } from "../alter/core/quotedName.js";
 import { requestLanguage } from "../alter/core/docContracts.js";
 import { liveToolSet } from "./alterLiveTools.js";
@@ -742,7 +742,7 @@ export const runAgentLoop = async ({
     while (toolSteps < limit) {
       const turn = await ask(false, finalOnly);
       finalOnly = false;
-      if (!turn.toolCalls.length) {
+      if (!turn.toolCalls.length || answeredBeside(turn, turnState())) {
         const action = parseAgentAction(turn.text);
         if (action.type === "final") {
           if (offerBase !== null) return done({ text: joinOffer(offerBase, action.text), toolSteps, capped: false, steps });
