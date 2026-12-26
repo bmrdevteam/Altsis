@@ -4318,7 +4318,7 @@ ${currentSnapshot}
       "endTime": "18:00",
       "endDayOffset": 0
     },
-    "quizMode": false,
+    "quizMode": ${formType === "quiz" ? "true" : "false"},
     "quizSettings": {
       "scoreReveal": "immediately",
       "answerReveal": "afterDeadline",

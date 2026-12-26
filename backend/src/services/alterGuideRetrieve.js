@@ -23,7 +23,7 @@ export const titleFromGuideMarkdown = (markdown, fallback = "Altsis 안내") => 
 /** 한국어 메뉴·기능어 → 문서 키 가산 */
 const KEY_HINTS = [
   { re: /문서\s*(메뉴|함|페이지|화면)|출력\s*양식|미리보기|인쇄/, keys: ["user-guide/docs.md"] },
-  { re: /보드|할\s*일/, keys: ["user-guide/boards.md"] },
+  { re: /보드|할\s*일|양식/, keys: ["user-guide/boards.md"] },
   { re: /결재|회람|승인\s*(요청|결과|선|보기)/, keys: ["user-guide/approval.md"] },
   { re: /기록|행동특성|생기부/, keys: ["user-guide/archive.md"] },
   { re: /평가|멘토/, keys: ["user-guide/evaluation.md"] },
@@ -34,7 +34,7 @@ const KEY_HINTS = [
   { re: /알림|푸시|이메일\s*알림/, keys: ["user-guide/notifications.md"] },
   { re: /설정|테마/, keys: ["user-guide/settings.md"] },
   { re: /학기|시즌|쿼터/, keys: ["admin-guide/season-management.md"] },
-  { re: /양식\s*관리|출력\s*양식/, keys: ["admin-guide/form-management.md"] },
+  { re: /양식\s*관리|(평가|기록|출력|시간표|계획서)\s*양식/, keys: ["admin-guide/form-management.md"] },
   { re: /아카데미|공개\s*웹사이트|사이트\s*게시/, keys: ["admin-guide/academy-management.md"] },
   { re: /사용자\s*관리|계정/, keys: ["admin-guide/user-management.md"] },
   { re: /권한/, keys: ["admin-guide/permission-settings.md"] },
