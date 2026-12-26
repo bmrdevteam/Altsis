@@ -27,7 +27,7 @@ const history = (content) => [
 ];
 
 describe("write_document 고치기", () => {
-  it("요청하지 않은 곳이 바뀌면 한 번 돌려보내고, 다시 와도 남으면 결과에 사실대로 적는다", async () => {
+  it("요청하지 않은 곳이 바뀌어도 문서는 내고, 무엇이 다른지와 되살리는 법을 한 번 알린다", async () => {
     const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
     const prior = priorDocFromHistory(history(plan()));
     const ctx = {
@@ -38,11 +38,14 @@ describe("write_document 고치기", () => {
     };
     const args = { title: "생태계 수업", content: plan({ b1: 5, b2: 8, b3: 10, close: 17 }) };
     const first = await writeDocument.handler(ctx, args);
-    expect(first.redo).toBe(true);
+    expect(first.error).toBeUndefined();
+    expect(first.draft.kind).toBe("document");
     expect(first.summary).toContain("정리: 요청대로면 12분인데 17분");
+    expect(first.summary).toContain("한 번 더 부르세요");
     const second = await writeDocument.handler(ctx, args);
     expect(second.draft.kind).toBe("document");
-    expect(second.summary).toContain("요청과 다르게 남은 곳");
+    expect(second.summary).toContain("앞 문서와 다른 곳");
+    expect(second.summary).not.toContain("한 번 더 부르세요");
     expect(ctx.turnFacts.docEdit.changes.length).toBe(4);
   });
 

@@ -5,6 +5,7 @@
  */
 
 import { isFilingRequest } from "../../routing/rules/intent.js";
+import { DOC_RE } from "./pageRecordGuard.js";
 
 export const FILING_FIRST =
   "신청서·기안은 학교에 이미 있는 양식에 내는 글입니다. 먼저 find_my_form으로 사용자가 낼 수 있는 양식을 찾으세요. 맞는 양식이 없을 때만 문서로 쓰거나 필요한 내용을 물으세요.";
@@ -13,7 +14,9 @@ export const FILING_FIRST =
 export const filingFirst = (ctx = {}) => {
   const facts = ctx.turnFacts;
   if (!facts || facts.formLookedUp || facts.filingRedirected) return null;
-  if (!isFilingRequest(ctx.userMessage ?? ctx.message ?? "")) return null;
+  const said = ctx.userMessage ?? ctx.message ?? "";
+  // 「기안 문서로 만들어 줘」처럼 문서를 달라고 분명히 말했으면 쓴 본문을 버리지 않는다(#2861).
+  if (!isFilingRequest(said) || DOC_RE.test(said)) return null;
   facts.filingRedirected = true;
   return { summary: FILING_FIRST, error: FILING_FIRST, redo: true, display: "낼 양식을 먼저 찾는 중" };
 };
