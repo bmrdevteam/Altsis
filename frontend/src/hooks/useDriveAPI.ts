@@ -103,6 +103,8 @@ export const DriveAPI = {
     call<ArrayBuffer>("GET", `/items/${id}/content`, { query: { version }, isFile: true }),
   /** 편집기가 열지 못하는 파일에서 뽑은 글 */
   RText: (id: string) => call<{ text: string; cut: boolean }>("GET", `/items/${id}/text`),
+  /** 워드 파일을 HTML로. 남이 만든 글이라 그대로 화면에 넣지 않는다 */
+  RHtml: (id: string) => call<{ html: string }>("GET", `/items/${id}/html`).then(({ html }) => html),
   RVersions: (id: string) =>
     call<{ versions: TDriveVersion[] }>("GET", `/items/${id}/versions`).then(({ versions }) => versions),
   RThumbs: ({ space, parent }: TDriveTarget, ids: string[]) =>
@@ -145,6 +147,9 @@ export const DriveAPI = {
       data: file,
       ...send,
     }),
+  /** 받은 파일의 내용(글·채팅·양식에 다시 붙일 때) */
+  RReceivedContent: (id: string) =>
+    call<ArrayBuffer>("GET", "/received/content", { query: { id }, isFile: true }),
   /** 받은 파일(글 첨부·채팅 파일)의 사본을 내 자료에 둔다 */
   CImport: (id: string) =>
     call<{ item: TDriveItem }>("POST", "/import", { data: { id } }),

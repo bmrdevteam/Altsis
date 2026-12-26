@@ -1,17 +1,27 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { TAlterPageContext } from "contexts/alterContext";
 import { DriveAPI } from "hooks/useDriveAPI";
 import DriveFile from "./DriveFile";
 import { dropDraft, readDraft, storeDraft } from "./drafts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { _id: "u1", userName: "이서연" } }) }));
+jest.mock("contexts/authContext", () => ({
+  useAuth: () => ({ currentUser: { _id: "u1", userName: "이서연" } }),
+  useAuthMaybe: () => null,
+}));
 jest.mock("components/markdown/MarkdownEditor", () => ({ value }: { value: string }) => <p>문서 편집기 {value}</p>);
 jest.mock("components/markdown/DocumentView", () => ({ content }: { content: string }) => <p>{content}</p>);
+jest.mock("components/markdown/extensions/externalEditReview", () => ({ announceExternalEdit: jest.fn() }));
+const mockRegister = jest.fn((_page: unknown) => () => {});
+jest.mock("contexts/alterContext", () => {
+  const alter = { registerPageContext: (page: unknown) => mockRegister(page) };
+  return { useAlter: () => alter, useAlterOptional: () => alter };
+});
 jest.mock("./drafts", () => ({ dropDraft: jest.fn(async () => {}), storeDraft: jest.fn(async () => {}), readDraft: jest.fn() }));
 jest.mock("hooks/useDriveAPI", () => {
-  const names = ["RItem", "RContent", "RText", "RVersions", "RSignedUrl", "CFile", "CCopy", "CRestore", "UContent", "UThumb"];
+  const names = ["RItem", "RContent", "RText", "RHtml", "RVersions", "RSignedUrl", "CFile", "CCopy", "CRestore", "UContent", "UThumb"];
   return { DriveAPI: Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
 const api = DriveAPI as unknown as Record<string, jest.Mock>;
@@ -98,6 +108,27 @@ describe("저장", () => {
     expect(screen.getByRole("dialog", { name: "저장하지 못했습니다" })).toBeTruthy();
     await click("계속 편집");
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("둘");
+  });
+});
+
+describe("Alter", () => {
+  const page = () => {
+    const calls = mockRegister.mock.calls;
+    return calls[calls.length - 1][0] as unknown as TAlterPageContext;
+  };
+  it("고치는 화면에서는 초안을 편집기에 넣고, 저장은 사람이 한다", async () => {
+    await show("edit");
+    expect(page()).toMatchObject({ pageType: "document", label: "자료 — 글.txt" });
+    expect(page().getDocument?.()).toMatchObject({ title: "글", content: "처음 글" });
+    await act(async () => void page().applyDocumentDraft?.({ title: "다른 제목", content: "Alter가 쓴 글" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Alter가 쓴 글");
+    expect(screen.getByText("저장하지 않은 변경이 있습니다")).toBeTruthy();
+    expect(api.UContent).not.toHaveBeenCalled();
+  });
+  it("보기만 하는 화면은 글만 알리고 넣을 곳이 없다", async () => {
+    await show();
+    expect(page().applyDocumentDraft).toBeUndefined();
+    expect(JSON.stringify(page().getChatSnapshot?.())).toContain("처음 글");
   });
 });
 

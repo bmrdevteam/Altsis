@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { Location, MemoryRouter, useLocation } from "react-router-dom";
 import { DriveAPI } from "hooks/useDriveAPI";
 import DriveScreen from "./DriveScreen";
 import { readPlace } from "./driveView";
@@ -7,6 +7,7 @@ import { readPlace } from "./driveView";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock("contexts/authContext", () => ({
+  useAuthMaybe: () => null,
   useAuth: () => ({ currentSchool: { _id: "s1" }, currentSeason: { _id: "t1" }, currentUser: { _id: "u1", academyId: "a1" } }),
 }));
 jest.mock("pages/boards/altBoard/FilePreviewModal", () => ({ file }: { file: { originalName: string } | null }) => (file ? <p>미리보기 {file.originalName}</p> : null));
@@ -29,8 +30,10 @@ const inside = (space: object, items: object[]) => ({ space, path: [], items, ne
 const ok = (ids: string[]) => Promise.resolve(ids.map((id) => ({ id, ok: true })));
 
 let search = "";
+let place: Location | null = null;
 const Watch = () => {
-  search = decodeURIComponent(useLocation().search);
+  place = useLocation();
+  search = decodeURIComponent(place.search);
   return null;
 };
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
@@ -65,13 +68,13 @@ afterEach(cleanup);
 describe("메뉴는 할 수 있는 일만 보인다", () => {
   it("내 자료", async () => {
     await open();
-    expect(await menuOf("예산.xlsx")).toEqual(["열기", "편집", "선택", "이름 바꾸기", "이동", "사본 만들기", "다운로드", "버전 기록", "정보", "휴지통으로"]);
+    expect(await menuOf("예산.xlsx")).toEqual(["열기", "편집", "선택", "이름 바꾸기", "이동", "사본 만들기", "다운로드", "글로 공개", "버전 기록", "정보", "휴지통으로"]);
   });
   it("고칠 수 없는 보드 자료는 저장·링크만 있고, 만들기 단추가 없다", async () => {
     api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
     await open("/boards?drive=b2#materials");
     expect(screen.queryByRole("button", { name: /새로 만들기|업로드/ })).toBeNull();
-    expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "사본 만들기", "다운로드", "내 자료에 저장", "링크 복사", "정보"]);
+    expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "사본 만들기", "다운로드", "내 자료에 저장", "링크 복사", "글로 공개", "정보"]);
     await click("내 자료에 저장", "menuitem");
     expect(api.CCopy).toHaveBeenCalledWith(["안내"], { space: "me", parent: null });
     expect(screen.getByText("내 자료에 저장했습니다")).toBeTruthy();
@@ -253,5 +256,19 @@ describe("주소", () => {
   it("보드로 좁힌 옛 자료 주소는 받은 파일로 연다", async () => {
     await open("/boards?mBoard=b1#materials");
     expect(screen.getByText("받은 파일 목록 true")).toBeTruthy();
+  });
+});
+
+describe("다른 곳에서 쓰기", () => {
+  it("쓸 수 있는 보드를 골라, 이 파일의 내용으로 시작하는 글쓰기를 연다", async () => {
+    api.RContent.mockResolvedValue(new ArrayBuffer(2));
+    await open();
+    await click("예산.xlsx 메뉴");
+    await click("글로 공개", "menuitem");
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    await click(/동아리/, "radio");
+    await click("글쓰기 열기");
+    await waitFor(() => expect(place?.pathname).toMatch(/\/boards\/b1\/create$/));
+    expect(place?.state).toMatchObject({ importedMode: "sheet", importedTitle: "예산" });
   });
 });

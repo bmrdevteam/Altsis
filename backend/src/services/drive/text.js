@@ -5,7 +5,7 @@
 import { readDriveFile } from "../../_s3/driveFiles.js";
 import { logger } from "../../log/logger.js";
 import { DriveItem } from "../../models/index.js";
-import { documentExtension, documentText } from "../../utils/documentText.js";
+import { documentExtension, documentHtml, documentText } from "../../utils/documentText.js";
 import { OfficeTextError } from "../../utils/officeText.js";
 import { openItem } from "./access.js";
 import { DRIVE_LIMITS, DriveError } from "./limits.js";
@@ -67,15 +67,25 @@ export const queueText = (academyId, item) => {
 /** 줄이 빌 때까지. 시험이 쓴다. */
 export const textSettled = () => line;
 
-/** 글자만 보기. 찾기용으로 줄인 글이 아니라 파일에서 새로 읽는다(줄바꿈을 지킨다). */
-export const readText = async (ctx, id) => {
+/** 파일을 열어 읽는다. 잠겼거나 깨진 파일은 화면이 알아듣는 오류로 바꾼다. */
+const readWith = async (ctx, id, canRead, read) => {
   const { item } = await openItem(ctx, id);
-  if (!isReadable(item)) throw new DriveError(409, "DRIVE_TEXT_FAILED");
+  if (!isReadable(item) || !canRead(item)) throw new DriveError(409, "DRIVE_TEXT_FAILED");
   try {
-    const text = await textOf(item.ext, await readDriveFile(item.key));
-    return { text: text.slice(0, DRIVE_LIMITS.viewText), cut: text.length > DRIVE_LIMITS.viewText };
+    return await read(item, await readDriveFile(item.key));
   } catch (err) {
     if (err instanceof OfficeTextError) throw new DriveError(409, err.code === "LOCKED" ? "DRIVE_TEXT_LOCKED" : "DRIVE_TEXT_FAILED");
     throw err;
   }
 };
+
+/** 글자만 보기. 찾기용으로 줄인 글이 아니라 파일에서 새로 읽는다(줄바꿈을 지킨다). */
+export const readText = (ctx, id) =>
+  readWith(ctx, id, () => true, async (item, bytes) => {
+    const text = await textOf(item.ext, bytes);
+    return { text: text.slice(0, DRIVE_LIMITS.viewText), cut: text.length > DRIVE_LIMITS.viewText };
+  });
+
+/** 워드 파일을 문서로 바꿀 때의 HTML. 화면이 마크다운으로 옮기며 아는 것만 남긴다. */
+export const readHtml = (ctx, id) =>
+  readWith(ctx, id, ({ ext }) => ext === "docx", async (_item, bytes) => ({ html: await documentHtml(bytes) }));

@@ -12,6 +12,8 @@ import {
 type Params = {
   enabled?: boolean;
   label?: string;
+  /** Alter가 읽는 자리의 이름. 없으면 보드 문서로 적는다 */
+  place?: string;
   boardId?: string;
   boardName?: string;
   getDocument: () => { title: string; content: string };
@@ -67,7 +69,7 @@ const useRegisterAlterDocument = (params: Params) => {
         );
         return finalizeChatSnapshot(
           {
-            summary: `보드 문서 — ${
+            summary: params.place || `보드 문서 — ${
               params.boardName || params.label || "문서"
             }`,
             items: [
@@ -121,6 +123,7 @@ const useRegisterAlterDocument = (params: Params) => {
   }, [
     params.enabled,
     params.label,
+    params.place,
     params.boardId,
     params.boardName,
     registerPageContext,

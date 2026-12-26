@@ -7,12 +7,14 @@ import { TDriveItem, TDriveVersion } from "types/drive";
 import { canEditHere, isTextOnly, TFileMode } from "../driveKinds";
 import { MY_SPACE, TOpenAs, whenText } from "../driveView";
 import driveStyle from "../drive.module.scss";
-import { documentOfText } from "./fileContent";
+import AlterButton from "./AlterButton";
+import { documentOfItem, isWord } from "./asDocument";
 import FileFrame, { HeadButton } from "./FileFrame";
 import FileView from "./FileView";
 import TextOnlyView from "./TextOnlyView";
 import { hasThumb, sendContentThumb } from "./thumbs";
 import type { TFileContent } from "./useFileContent";
+import { textOfContent, useViewAlter } from "./useFileAlter";
 import VersionsPanel from "./VersionsPanel";
 import style from "./driveFile.module.scss";
 
@@ -47,6 +49,8 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 버전마다 한 번
   }, [wantsThumb, item.version]);
 
+  useViewAlter(item.name, () => (mode && file.status === "ready" ? textOfContent(mode, file.content) : text));
+
   const run = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -77,7 +81,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
   /** 고칠 수 있는 파일이면 그 옆에, 아니면 내 자료에 만든다. */
   const makeDocument = () =>
     run(async () => {
-      const made = new File([documentOfText(text)], item.name.replace(/(\.[^.]+)?$/, ".md"), { type: "text/plain" });
+      const made = new File([await documentOfItem(item)], item.name.replace(/(\.[^.]+)?$/, ".md"), { type: "text/plain" });
       const to = item.can.edit ? { space: item.space, parent: item.parent } : { space: MY_SPACE, parent: null };
       const { item: next } = await DriveAPI.CFile(to, made, { keepBoth: true });
       onChanged();
@@ -92,13 +96,14 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
     </>
   ) : (
     <>
+      <AlterButton />
       {item.can.edit && (
         <HeadButton icon="history" label={i18n.t("boards:drive.file.versions")} pressed={panel} onClick={() => onGo(item.id, panel ? "" : "versions")} />
       )}
       <HeadButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={download} disabled={busy} />
       {canEditHere(item) && <HeadButton main icon="edit" label={i18n.t("boards:drive.menu.edit")} onClick={onEdit} />}
       {isTextOnly(item) && text && (item.can.edit || hasMine) && (
-        <HeadButton main icon="menuBook" label={i18n.t("boards:drive.textOnly.make")} onClick={makeDocument} disabled={busy} />
+        <HeadButton main icon="menuBook" label={i18n.t(isWord(item) ? "boards:drive.textOnly.makeWord" : "boards:drive.textOnly.make")} onClick={makeDocument} disabled={busy} />
       )}
     </>
   );
