@@ -10,8 +10,8 @@ const FENCE = /^\s*(?:>\s*)*(`{3,}|~{3,})/;
 const LEAD = "^((?:\\s*(?:>|[-*+]|\\d{1,3}[.)]|\\[[ xX]\\])(?=\\s))*?\\s*)";
 /** 「2027. 6. …」 */
 const YEAR_LINE = new RegExp(`${LEAD}(\\d{4})\\.(?=\\s+\\d{1,2}\\.(?:\\s|$))`);
-/** 해 없이 쓴 「6. 18.(금)」. 요일이 붙은 것만 날짜로 본다. */
-const DAY_LINE = new RegExp(`${LEAD}(\\d{1,2})\\.(?=\\s+\\d{1,2}\\.\\s?\\([일월화수목금토]\\))`);
+/** 해 없이 쓴 「6. 18.(금)」. 괄호 안에 요일 한 글자가 붙은 것만 날짜로 본다. */
+const DAY_LINE = new RegExp(`${LEAD}(\\d{1,2})\\.(?=\\s+\\d{1,2}\\.\\s?\\([^ -~]\\))`);
 
 export const protectDateLines = (markdown: string): string => {
   let fence = "";

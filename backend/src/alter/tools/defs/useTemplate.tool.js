@@ -5,7 +5,6 @@
  * 관리자 양식·꾸러미·보드 템플릿은 카드를 만들지 않고 고르는 화면을 알려 준다.
  */
 
-import { boardOnCard } from "../../core/openCard.js";
 import crypto from "crypto";
 import { z } from "zod";
 import { BOARD_ACTIVITY, BOARD_POST, TEMPLATE_FORMAT_VERSION } from "../../../constants/templates.js";
@@ -18,7 +17,7 @@ import { quoteWith } from "../../core/particle.js";
 import { openTitle, say, sayAs, sayJoin } from "../../core/say.js";
 import { kindOf, kindsOf } from "../../core/sayLine.js";
 import { defineTool } from "../defineTool.js";
-import { boardLabel, loadManageableBoards, missingBoardAsk, pickBoard } from "../lib/boardTargets.js";
+import { boardLabel, loadManageableBoards, missingBoardAsk, pickBoardFor } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { savedPostText } from "../lib/postText.js";
 import { chooseBoardAsk } from "../lib/saidBoard.js";
@@ -52,8 +51,7 @@ const chooseBoard = async (ctx, name, kind) => {
   const what = kind === BOARD_ACTIVITY ? "만들" : "쓸";
   const boards = await loadBoards(ctx, kind);
   if (!boards.length) return { error: `${kind === BOARD_ACTIVITY ? "활동을 만들" : "글을 쓸"} 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다.` };
-  const onCard = boardOnCard(ctx, "use_template", name);
-  const picked = pickBoard(boards, onCard.name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: onCard.heard });
+  const picked = pickBoardFor(ctx, "use_template", boards, name);
   if (picked.board) return { board: picked.board };
   const candidates = picked.candidates?.length ? picked.candidates : boards;
   if (picked.said) return missingBoardAsk(ctx, { phrase: picked.said, candidates, what, allowNew: false });
