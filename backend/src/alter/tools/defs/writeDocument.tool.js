@@ -17,7 +17,6 @@ import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
-import { quoteWith } from "../../core/particle.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
@@ -44,18 +43,28 @@ const WRONG_LANGUAGE =
 export const BOARD_POST_NOT_DOCUMENT =
   "문서 카드를 만들지 않았습니다. 게시판에 글을 써 달라는 말이라 write_post(action create)로 그 보드에 비공개 초안 글을 올리는 확인 카드를 내세요. 사용자가 준 제목 표시(예: [Muse 시험])는 제목에 그대로 두세요. 어느 보드인지 모르면 ask_user로 물으세요.";
 
-/** 보드 글쓰기 도구가 이번 턴에 있고, 보드 글 편집 화면(그 글을 채우는 곳)이 아닐 때만 돌려보낸다. */
-const boardPostInstead = (ctx) =>
+/**
+ * 보드 글쓰기 도구가 이번 턴에 있고, 보드 글 편집 화면(그 글을 채우는 곳)이 아닐 때만 돌려보낸다.
+ * 앞 문서를 고친 글이면 두고(「친근한 게시판 말투로 바꿔 줘」, #2858), 한 턴에 한 번만 돌려보낸다: 부를 때마다
+ * 거절하니 모델이 두 번 실패한 뒤 쓴 글 없이 「위 답에 있습니다」로 끝냈다.
+ */
+const boardPostInstead = (ctx, args) =>
+  !ctx.turnFacts?.boardPostAsked &&
+  !(ctx.priorDoc && isDocEdit(ctx.userMessage ?? ctx.message ?? "", ctx.priorDoc, args.title, args.content)) &&
   ctx.pageContext?.pageType !== "document" &&
   wantsBoardWork(ctx.deps || {}, "board") &&
   postsToBoard(ctx.userMessage ?? ctx.message ?? "");
 
-/** 앞 문서를 고친 본문이 요청과 어긋날 때 한 번 돌려보내는 말. */
-const editRedo = (title, problems) =>
+/**
+ * 앞 문서와 견주어 달라진 곳. 문서는 버리지 않고 내고, 부탁한 변화인지는 요청을 아는 모델이 가린다.
+ * 전에는 오류로 돌려보냈는데, 말투·표로 바꾸는 부탁도 제목이 달라져 걸렸고 모델이 다시 부르지 않으면 쓴 글이
+ * 사라진 채 「위 답에 있습니다」로 끝났다(#2858).
+ */
+const editRecheck = (problems) =>
   [
-    `앞서 만든 문서${quoteWith(title, "을/를")} 고치는 요청인데, 고친 본문이 요청과 다릅니다:`,
+    "카드는 냈습니다. 코드가 앞 문서와 견주어 본 결과:",
     ...problems.map((p) => `- ${p}`),
-    "대화 기록에 있는 앞 문서 본문을 그대로 가져와 요청한 곳만 바꾸고, 다른 문단·표·예시·평가와 다른 단계 시간은 그대로 두어 write_document를 다시 부르세요.",
+    "사용자가 부탁한 변화(말투·꼴·분량·뺄 것)이면 그대로 끝내세요. 부탁하지 않은 것이 바뀌었거나 빠졌으면 앞 문서에서 되살려 같은 제목으로 write_document를 한 번 더 부르세요.",
   ].join("\n");
 
 export default defineTool({
@@ -84,7 +93,8 @@ export default defineTool({
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };
     }
-    if (boardPostInstead(ctx)) {
+    if (boardPostInstead(ctx, rawArgs)) {
+      if (ctx.turnFacts) ctx.turnFacts.boardPostAsked = true;
       return { summary: BOARD_POST_NOT_DOCUMENT, error: BOARD_POST_NOT_DOCUMENT, redo: true, redoWith: "write_post", readOnly: true };
     }
     const filing = filingFirst(ctx);
@@ -106,8 +116,7 @@ export default defineTool({
       if (ctx.turnFacts) ctx.turnFacts.languageRetried = true;
       return { summary: WRONG_LANGUAGE, error: WRONG_LANGUAGE, redo: true, display: "영어로 다시 쓰는 중" };
     }
-    // 앞 문서를 고친 것이면 코드가 앞 문서와 견준다. 요청하지 않은 곳이 바뀌었으면 한 번 돌려보내고,
-    // 그래도 남으면 실제로 바뀐 것을 결과에 적어 답이 사실대로 말하게 한다.
+    // 앞 문서를 고친 것이면 코드가 앞 문서와 견주어, 달라진 곳을 결과에 적는다.
     const request = ctx.userMessage ?? ctx.message ?? "";
     let editNote = "";
     let edited = false;
@@ -121,18 +130,14 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title)) {
+    if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
-      if (problems.length && ctx.turnFacts && !ctx.turnFacts.editRetried) {
-        ctx.turnFacts.editRetried = true;
-        const redo = editRedo(ctx.priorDoc.title, problems);
-        return { summary: redo, error: redo, redo: true, display: "앞 문서를 바탕으로 다시 고치는 중" };
-      }
-      if (ctx.turnFacts) ctx.turnFacts.docEdit = { changes, problems };
+      const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried;
+      if (ctx.turnFacts) Object.assign(ctx.turnFacts, { docEdit: { changes, problems }, editRetried: true });
       edited = true;
       editNote = [
         changeLine(changes),
-        problems.length ? `요청과 다르게 남은 곳: ${problems.join(" ")} 답에서 이 점을 숨기지 마세요.` : "",
+        recheck ? editRecheck(problems) : problems.length ? `앞 문서와 다른 곳: ${problems.join(" ")} 부탁하지 않은 것이면 답에서 숨기지 마세요.` : "",
         "답에는 실제로 바꾼 곳만 씁니다.",
       ]
         .filter(Boolean)

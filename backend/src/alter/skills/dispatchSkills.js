@@ -87,6 +87,9 @@ export const DISPATCH_SKILLS = [
     title: "문서",
     description: "보드 문서 초안",
     screens: ["document"],
+    // 이 초안은 문서 편집 화면의 본문에 넣는 것이다. 다른 화면의 「방금 정리한 내용으로 문서 초안 만들어 줘」를 규칙이 넘기면
+    // 앞 대화를 모르는 실행기가 모든 칸이 「(선생님이 채움)」인 빈 문서를 냈다(#2857). 대화를 아는 모델이 write_document로 쓴다.
+    applyOn: "document",
   }),
   draft({
     id: "document-review",

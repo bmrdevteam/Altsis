@@ -15,13 +15,17 @@ import { say, sayAs, sayField, sayJoin, sayValueAs } from "../../core/say.js";
 const input = z
   .object({
     title: z.string().trim().min(1, "리마인더 내용이 필요합니다.").max(100, "리마인더는 100자까지입니다."),
-    date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다."),
+    date: z.string().regex(DATE_RE, "날짜는 YYYY-MM-DD 형식입니다.").optional().describe("말하지 않았으면 비움"),
     time: z.string().regex(TIME_RE, "시각은 HH:mm 형식입니다."),
     memo: z.string().max(MEMO_MAX, `메모는 ${MEMO_MAX}자까지입니다.`).optional(),
   })
   .strict();
 
+// 날짜 칸이 꼭 필요하면 모델이 「내일 오전 9시」를 지어 채웠다(#2851). 비울 수 있게 하고, 비었으면 묻는다.
+const ASK_DATE = "언제 알릴지 정해지지 않아 카드를 만들지 않았습니다. 날짜를 짐작하지 말고 ask_user로 언제 알릴지 물으세요(내일 아침·이번 금요일처럼 고를 수 있게).";
+
 const plan = ({ title, date, time, memo }, zone, now = new Date()) => {
+  if (!date) return { error: "NEED_DATE", summary: ASK_DATE };
   const at = wallDateTime(date, time, zone);
   if (!at) return { error: "INVALID_INPUT", summary: "없는 날짜입니다." };
   if (at.getTime() <= now.getTime()) {
