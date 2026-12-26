@@ -13,6 +13,7 @@ import { chatOnly } from "../lib/chatOnly.js";
 import { isQuestionWithoutWriting, postsToBoard } from "../../routing/rules/intent.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { requestLanguage, writtenIn } from "../../core/docContracts.js";
+import { loadDocTemplate } from "../lib/docTemplate.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
@@ -135,6 +136,7 @@ export default defineTool({
     "양식(form-draft)은 사용자가 '양식'을 설계·만들어 달라고 분명히 말할 때만 씁니다. 문서를 양식으로 만들지 마세요.",
   ],
   include: chatOnly,
+  preread: loadDocTemplate,
   async handler(ctx = {}, rawArgs = {}) {
     if (ctx.priorDraft && isQuestionWithoutWriting(ctx.userMessage ?? ctx.message ?? "")) {
       return { summary: QUESTION_ONLY, display: "앞서 만든 문서를 그대로 둠", readOnly: true };

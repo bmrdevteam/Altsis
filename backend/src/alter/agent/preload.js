@@ -8,6 +8,7 @@ import { memoryStoresNote } from "../tools/lib/memoryStores.js";
 import { loadDateEventsNote } from "../tools/lib/dateEvents.js";
 import { loadPastedSenderNote } from "../tools/lib/pastedSender.js";
 import { loadCourseProgressNote } from "../tools/lib/courseProgress.js";
+import { priorDocFromHistory } from "../core/draftEdit.js";
 import { carriedImagesApply } from "../core/turnImages.js";
 import { loadBoardAddressSeed } from "../tools/lib/namedBoards.js";
 import { loadFilingSeed } from "../tools/lib/filingSeed.js";
@@ -62,7 +63,7 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
     loadScreenNote({ ctx, message: input.message, tools }),
     // 실린 도구가 선언한 턴 앞 자료(agent/toolPrereads.js). 학생 턴에는 쓰기 도구가 없다.
     // toolCtx는 도구가 받는 문맥(turnFacts 포함): 미리 읽기가 그 턴에 쓸 갈래를 바로 열 수 있다(turnFacts.openWork).
-    student ? { facts: "", data: "" } : loadToolPrereadParts({ ctx: toolCtx, message: input.message, tools }),
+    student ? { facts: "", data: "" } : loadToolPrereadParts({ ctx: { ...toolCtx, priorDoc: priorDocFromHistory(input.history, input.message) }, message: input.message, tools }),
   ]);
   // 앞 말의 사진은 이번 말이 지금 화면을 물으면 싣지 않는다(#812: 사진을 화면으로 삼아 답함).
   const turnImages = (images || []).filter((one) => !one?.carried || carriedImagesApply(input.message));

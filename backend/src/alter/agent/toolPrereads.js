@@ -13,6 +13,7 @@ import { dataBlock } from "../core/untrusted.js";
 import { noteToolRead } from "../tools/lib/externalGuard.js";
 
 const NOTE_MAX = 1600;
+const block = (tool, text) => dataBlock("tool_preread", text, { attrs: { name: tool.name }, notice: "" });
 
 /**
  * 사실을 낸 도구 이름은 ctx.turnFacts.prereadTools(agent/turnTools.js newTurnFacts)에 더한다.
@@ -28,12 +29,18 @@ export const loadToolPrereadParts = async ({ ctx, message, tools }) => {
       try {
         const note = await tool.preread(ctx, String(message || ""));
         const text = typeof note === "string" ? note.trim().slice(0, NOTE_MAX) : "";
+        // 코드가 정한 사실과 남이 쓴 글을 함께 낸 미리 읽기({ facts, data }): 글은 데이터 칸으로 싣고 읽은 표시를 한다.
+        if (note?.data) {
+          if (read instanceof Set) read.add(tool.name);
+          noteToolRead({ name: tool.name, untrustedOutput: true }, ctx, null);
+          return { facts: String(note.facts || ""), data: block(tool, String(note.data).slice(0, NOTE_MAX)) };
+        }
         if (!text) return null;
         if (read instanceof Set) read.add(tool.name);
         // 도구 호출과 같은 표시(학생 정보·남이 쓴 글)를 미리 읽기에도 한다.
         noteToolRead(tool, ctx, null);
         if (tool.untrustedOutput !== true) return { facts: text };
-        return { data: dataBlock("tool_preread", text, { attrs: { name: tool.name }, notice: "" }) };
+        return { data: block(tool, text) };
       } catch {
         return null;
       }
