@@ -3,6 +3,7 @@ import { useState } from "react";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import { ArchiveChanges, ArchiveConflict, ConflictChoice } from "./archiveChanges";
+import { cellText, rowText } from "./archiveText";
 import style from "./archiveConflict.module.scss";
 
 type Props = {
@@ -12,18 +13,6 @@ type Props = {
   /** 고른 값(conflicts와 같은 차례). 고르지 않고 닫으면 null */
   onDone: (choices: ConflictChoice[] | null) => void;
 };
-
-const cellText = (value: any): string => {
-  if (value === undefined || value === null || value === "") return i18n.t("pages:archive.conflict.blank");
-  if (typeof value === "object") return value.originalName || i18n.t("pages:archive.conflict.file");
-  return String(value);
-};
-
-const rowText = (row: Record<string, any> | null | undefined) =>
-  Object.values(row ?? {})
-    .filter((value) => value !== undefined && value !== null && value !== "")
-    .map(cellText)
-    .join(" · ") || i18n.t("pages:archive.conflict.blankRow");
 
 /** 두 값을 사람이 읽는 글로. 줄을 지운 쪽은 「줄 지움」이다. */
 const sidesOf = (conflict: ArchiveConflict, changes: ArchiveChanges) => {

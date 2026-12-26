@@ -18,28 +18,13 @@ import Loading from "components/loading/Loading";
 import { TSeasonRegistration } from "types/seasons";
 import { teacherArchiveAccess } from "types/schools";
 import { useArchiveListFilter } from "./useArchiveListFilter";
+import matchesStudentKeyword from "./matchesStudentKeyword";
 import { archiveAccess, ArchiveGoneNotice } from "./archiveAccess";
 import {
   linkedRegistrationIds,
   loadSelectedRegistrationIds,
   saveSelectedRegistrationIds,
 } from "./selectedRegistrationsStorage";
-
-function matchesStudentKeyword(reg: any, q: string): boolean {
-  if (!q) return true;
-  const haystack = [
-    reg.userName,
-    reg.userId,
-    reg.grade,
-    reg.group,
-    reg.teacherName,
-    reg.subTeacherName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(q);
-}
 
 const ArchiveField = () => {
   const { pid: _pid } = useParams(); // archive label ex) 인적 사항
@@ -59,6 +44,7 @@ const ArchiveField = () => {
   const registrationListRef = useRef<any>([]);
 
   const [selectPopupAtcive, setSelectPopupActive] = useState<boolean>(false);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const [popupKeyword, setPopupKeyword] = useState("");
   const [selectedGrades, setSelectedGrades] = useState<Set<string>>(
     () => new Set()
@@ -303,7 +289,10 @@ const ArchiveField = () => {
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.title}>{pid}</div>
+        <div className={style.title_row}>
+          <div className={style.title}>{pid}</div>
+          <div className={style.title_slot} ref={setToolbarSlot} />
+        </div>
 
         <EnrollFilterBar
           keyword={keyword}
@@ -345,6 +334,7 @@ const ArchiveField = () => {
               keyword={keyword}
               visibleKeys={effectiveVisibleColumns}
               fieldLabels={fieldLabels}
+              toolbarSlot={toolbarSlot}
             />
           ) : (
             <ArrayView
@@ -354,6 +344,7 @@ const ArchiveField = () => {
               onSearchChange={setKeyword}
               visibleKeys={effectiveVisibleColumns}
               fieldLabels={fieldLabels}
+              toolbarSlot={toolbarSlot}
             />
           ))}
       </div>

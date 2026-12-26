@@ -48,12 +48,8 @@
     },
     "pickStudentFirst": "학생을 먼저 선택해주세요",
     "editByExcel": "엑셀 파일로 수정",
-    "saveChangesN": "변경 사항 저장 ({{n}}명)",
-    "saveChanges": "변경 사항 저장",
-    "bulkApplyNote": "※ 이름을 선택하지 않고 입력한 값은 모든 사용자에게 일괄로 적용됩니다.",
     "saving": "저장 중입니다.",
     "savedCount": "저장이 완료되었습니다 (성공: {{ok}}, 실패: {{fail}})",
-    "saved": "저장이 완료되었습니다.",
     "saveFailed": "저장에 실패했습니다.",
     "unsaved": "저장되지 않은 항목이 있습니다.",
     "badFileType": "지원되지 않는 파일 형식입니다.",
@@ -81,8 +77,38 @@
       "noFile": "선택된 파일이 없습니다.",
       "create": "생성",
       "registerInfo": "아카데미 사용자를 학교에 등록할 수 있습니다.",
-      "createUser": "사용자 생성"
-    }
+      "createUser": "사용자 생성",
+      "tooLongOne": "{{n}}칸의 글이 너무 깁니다. 저장하지 않았습니다.",
+      "tooLongMany": "{{n}}칸의 글이 너무 깁니다. 저장하지 않았습니다."
+    },
+    "table": {
+      "everyone": "모두",
+      "add": "추가",
+      "addMany": "{{n}}명 추가",
+      "newOf": "새 줄 {{name}}",
+      "photo": "사진",
+      "uploading": "올리는 중",
+      "widthOf": "{{name}} 너비",
+      "prev": "이전",
+      "next": "다음"
+    },
+    "history": {
+      "title": "이력",
+      "rowOf": "{{name}} 줄",
+      "close": "닫기",
+      "undo": "되돌리기",
+      "restore": "되살리기",
+      "rowAdded": "줄 추가",
+      "rowRemoved": "줄 삭제",
+      "empty": "이력이 없습니다",
+      "more": "더 보기",
+      "excel": "엑셀",
+      "undone": "되돌림",
+      "alter": "Alter"
+    },
+    "saveN": "저장 {{n}}",
+    "excelShort": "엑셀",
+    "tooLong": "{{field}} 글을 줄여 주세요. {{bytes}} / {{maxBytes}} byte"
   },
   "archiveViewer": {
     "children": "자녀",

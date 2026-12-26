@@ -18,6 +18,28 @@
     color: var(--accent-1);
   }
 
+  /* 제목과 단추 줄. 단추는 기록 화면이 이 자리에 그린다(ArchiveToolbar의 slot). */
+  .title_row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    margin-bottom: 12px;
+
+    .title {
+      margin: 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .title_slot {
+      flex: none;
+      margin-left: auto;
+    }
+  }
+
   .description {
     font-size: 13px;
     font-family: "Pretendard";
@@ -86,6 +108,7 @@
     border-top: var(--border-default);
 
     .field {
+      position: relative;
       display: flex;
       border-top: var(--border-default);
       border-bottom: var(--border-default);
@@ -99,14 +122,50 @@
         background-color: var(--component-color);
       }
 
-      .input {
-        outline: none;
-        border: none;
-        padding: 6px 12px;
-        color: var(--accent-1);
-
+      .text,
+      .file_field {
         flex: 1 1 0;
+        min-width: 0;
         background: var(--background);
+      }
+
+      .file_field {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 12px 24px;
+      }
+
+      .file_body {
+        display: flex;
+        flex: 1 1 160px;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+
+        img {
+          max-width: 240px;
+        }
+      }
+
+      .file_name {
+        max-width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--accent-3);
+        font: inherit;
+        text-decoration-line: underline;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+
+      .file_actions {
+        display: flex;
+        gap: 12px;
       }
     }
 
@@ -241,16 +300,10 @@
           color: var(--accent-3);
         }
 
-        .input {
-          padding: 10px 16px;
+        .text,
+        .file_field {
           background: transparent;
           font-weight: 500;
-          resize: none;
-
-          &:focus {
-            box-shadow: inset 0 0 0 2px
-              color-mix(in srgb, var(--primary-color) 45%, transparent);
-          }
         }
       }
     }

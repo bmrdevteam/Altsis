@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { TSchool } from "types/schools";
+import { TSchool, TSchoolFormArchiveItem, teacherArchiveAccess } from "types/schools";
 import style from "style/pages/archive.module.scss";
 
 export type ArchiveAccess =
@@ -52,3 +52,14 @@ export const ArchiveGoneNotice = ({ title, message }: { title?: string; message:
     <p role="status">{message}</p>
   </div>
 );
+
+/**
+ * 이 기록 항목을 지금 사용자가 고칠 수 있는지(화면 기준). 교사 「보기만」 권한이면 false.
+ * 저장은 서버(services/archiveAuthority.decideArchiveEdit)가 다시 판정한다.
+ */
+export const canEditArchiveItem = (
+  item: Partial<TSchoolFormArchiveItem> | undefined,
+  isManager: boolean
+) =>
+  (isManager && item?.authManager === "viewAndEdit") ||
+  teacherArchiveAccess(item?.authTeacher).canEdit;
