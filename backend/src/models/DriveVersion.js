@@ -30,7 +30,12 @@ const { ObjectId } = mongoose.Types;
  * @prop {string} key - S3 키
  * @prop {number} size - pending이면 잡아 둔 크기
  * @prop {boolean} original - 처음 업로드한 원본
- * @prop {boolean} pending - 아직 파일이 되지 않았다
+ * @prop {boolean} pending - 아직 파일이 되지 않았거나, 기록에서 빼서 곧 지워진다
+ * @prop {"upload"|"edit"|"restore"} how - 업로드, 편집기에서 저장, 옛 버전으로 복원
+ * @prop {string} byName
+ * @prop {Date} since - 이어서 고치기 시작한 때. 짧은 사이의 저장은 버전 하나로 모은다(services/drive/versions.js)
+ * @prop {Date} restoredFrom - 복원한 것이면 그 옛 버전을 저장한 때
+ * @prop {string[]} lost - 편집기가 저장하지 못해 이 버전에서 빠진 것. 「종류:개수」
  * @prop {boolean} counted - 학원 사용량에 더했다. 끝나지 않은 버전을 치울 때 이만큼 뺀다
  */
 const driveVersionSchema = mongoose.Schema(
@@ -45,6 +50,11 @@ const driveVersionSchema = mongoose.Schema(
     original: { type: Boolean, default: false },
     pending: { type: Boolean, default: true },
     counted: { type: Boolean, default: false },
+    how: { type: String, enum: ["upload", "edit", "restore"], default: "upload" },
+    byName: { type: String, default: "" },
+    since: { type: Date },
+    restoredFrom: { type: Date },
+    lost: { type: [String], default: undefined },
   },
   { timestamps: true }
 );

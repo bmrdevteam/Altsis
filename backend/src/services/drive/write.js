@@ -1,6 +1,6 @@
-/** 자료를 만들고 고치는 일: 폴더, 업로드, 새 버전, 이름. 지우기는 trash.js, 옮기기와 사본은 transfer.js. */
+/** 자료를 만들고 고치는 일: 폴더, 업로드, 이름, 「함께 편집」. 내용을 바꾸는 일은 versions.js, 지우기는 trash.js, 옮기기와 사본은 transfer.js. */
 import { putDriveFile } from "../../_s3/driveFiles.js";
-import { DriveItem, DriveVersion } from "../../models/index.js";
+import { DriveItem } from "../../models/index.js";
 import { openFolder, openItem, openSpace, rightsOn } from "./access.js";
 import { DRIVE_LIMITS, DriveError, denied, invalid } from "./limits.js";
 import { withSpaceLock } from "./lock.js";
@@ -27,15 +27,20 @@ export const openTarget = async (ctx, { space: ref, parent }) => {
   return { space, folder: await openFolder(ctx, space, parent) };
 };
 
-export const createFolder = async (ctx, { space: ref, parent, name }) => {
+/** @param {{ space: string, parent?: string, name: string, reuse?: boolean }} input reuse면 이미 있는 같은 이름의 폴더를 준다(폴더째 업로드) */
+export const createFolder = async (ctx, { space: ref, parent, name, reuse = false }) => {
   const { space } = await openTarget(ctx, { space: ref, parent });
   const text = cleanName(name, { isFolder: true });
   // 잠근 뒤에 깊이를 다시 본다: 그사이 위 폴더가 더 깊은 곳으로 옮겨질 수 있다.
   return withSpaceLock(ctx.academyId, space, async () => {
     const folder = await openFolder(ctx, space, parent);
     if (folder.path.length >= DRIVE_LIMITS.depth) throw new DriveError(409, "DRIVE_TOO_DEEP");
+    if (reuse) {
+      const same = await DriveItem(ctx.academyId).findOne({ ...spaceQuery(space), parentId: folder.id, live: true, kind: "folder", nameKey: nameKeyOf(text) }).lean();
+      if (same) return { item: same, space };
+    }
     const item = await placeNamed(
-      { academyId: ctx.academyId, space, parentId: folder.id, name: text, isFolder: true },
+      { academyId: ctx.academyId, space, parentId: folder.id, name: text, isFolder: true, keepBoth: reuse },
       (named) => DriveItem(ctx.academyId).create({ ...newItem({ space, parentId: folder.id, kind: "folder", user: ctx.user }), ...named })
     );
     return { item, space };
@@ -50,7 +55,7 @@ export const assertAcceptable = (name, size) => {
 };
 
 /** 새 버전으로 올릴 수 있는 파일인지: 같은 종류이고, 바꿀 수 있는 사람이다. */
-const takesVersion = (item, rights, name) => item.kind === "file" && rights.change && item.ext === extensionOf(name);
+const takesVersion = (item, rights, name) => rights.edit && item.ext === extensionOf(name);
 
 /**
  * 올리기 전에 같은 이름이 있는지 본다.
@@ -99,35 +104,6 @@ export const uploadFile = async (ctx, { space: ref, parent, name, size, keepBoth
   return { item, space };
 };
 
-/** 이미 있는 파일의 내용을 새 버전으로 바꾼다. 앞 버전은 남는다. */
-export const uploadVersion = async (ctx, id, { name, size, body }) => {
-  const { item, space, rights } = await openItem(ctx, id);
-  if (!rights.change) throw denied();
-  if (!takesVersion(item, rights, name)) throw new DriveError(409, "DRIVE_KIND_MISMATCH");
-  assertAcceptable(name, size);
-  const last = await DriveVersion(ctx.academyId).findOne({ itemId: item._id }).sort({ number: -1 }).select("number").lean();
-  try {
-    const next = await storeFile(
-      { academyId: ctx.academyId, space, user: ctx.user, itemId: item._id, number: last.number + 1, ext: item.ext, size },
-      (key) => putDriveFile({ key, ext: item.ext, body }),
-      async (version) => {
-        const changed = await DriveItem(ctx.academyId).findOneAndUpdate(
-          { _id: item._id, live: true, versionId: item.versionId },
-          { $set: { size, key: version.key, versionId: version._id, modifiedAt: new Date(), modifiedByName: ctx.user.userName } },
-          { new: true }
-        );
-        if (!changed) throw new DriveError(409, "DRIVE_CHANGED");
-        return changed;
-      }
-    );
-    return { item: next, space };
-  } catch (err) {
-    // 같은 파일에 두 사람이 동시에 새 버전을 올리면 번호가 겹친다. 하나만 받는다.
-    if (err?.code === 11000) throw new DriveError(409, "DRIVE_CHANGED");
-    throw err;
-  }
-};
-
 export const renameItem = async (ctx, id, name) => {
   const { item, space, rights } = await openItem(ctx, id);
   if (!rights.change) throw denied();
@@ -139,6 +115,16 @@ export const renameItem = async (ctx, id, name) => {
   const next = await placeNamed({ academyId: ctx.academyId, space, parentId: item.parentId, name: text, isFolder }, (named) =>
     DriveItem(ctx.academyId).findOneAndUpdate({ _id: item._id, live: true, parentId: item.parentId }, { $set: { ...named, ext } }, { new: true })
   );
+  if (!next) throw new DriveError(409, "DRIVE_CHANGED");
+  return { item: next, space };
+};
+
+/** 보드 파일의 「함께 편집」. 켜면 그 보드에 쓸 수 있는 사람이면 누구나 내용을 고친다. */
+export const setCoEdit = async (ctx, id, coEdit) => {
+  const { item, space, rights } = await openItem(ctx, id);
+  if (!rights.change) throw denied();
+  if (item.kind !== "file" || space.type !== "board") throw invalid("coEdit");
+  const next = await DriveItem(ctx.academyId).findOneAndUpdate({ _id: item._id, live: true }, { $set: { coEdit } }, { new: true });
   if (!next) throw new DriveError(409, "DRIVE_CHANGED");
   return { item: next, space };
 };

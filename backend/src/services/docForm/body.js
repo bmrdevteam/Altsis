@@ -65,7 +65,7 @@ export const bodyHtml = (text, shell, inline) => {
 export const hasTable = (text) => String(text || "").split("\n").filter(isRow).length >= 2;
 
 /**
- * 마크다운 표를 표가 들어갈 수 없는 자리(마크다운 표 칸)에 쓸 줄로 푼다: 「- 품목: 비커, 수량: 20개」.
+ * 마크다운 표를 표가 들어갈 수 없는 자리(마크다운 표 칸)에 쓸 줄로 푼다: 두 칸이면 「- 비커: 20개」, 더 많으면 「- 품목: 비커, 수량: 20개, 비고: 새것」.
  * 그대로 넣으면 「|」가 바깥 표의 칸을 갈라 기안문이 깨졌다(2026-12-26 스킬 6차 sk-resp-purchase).
  */
 export const flatTables = (text) => {
@@ -82,7 +82,8 @@ export const flatTables = (text) => {
       if (!head) [head, count] = [cells, 0];
       else {
         count += 1;
-        out.push(`- ${cells.map((cell, i) => (cell && head[i] ? `${head[i]}: ${cell}` : cell)).filter(Boolean).join(", ")}`);
+        if (head.length === 2 && cells[0] && cells[1]) out.push(`- ${cells[0]}: ${cells[1]}`);
+        else out.push(`- ${cells.map((cell, i) => (cell && head[i] ? `${head[i]}: ${cell}` : cell)).filter(Boolean).join(", ")}`);
       }
     }
   }
