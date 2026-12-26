@@ -120,7 +120,7 @@ Altsis의 양식은 크게 두 가지 방식으로 관리됩니다.
 
 | 데이터 유형 | 용도 | 필드 유형 |
 |-------------|------|-----------|
-| 누적 기록 (`array`) | 상담, 활동, 독서 기록 등 | `input`, `input-number`, `select` |
+| 누적 기록 (`array`) | 상담, 활동, 독서 기록 등 | `input`, `input-number`, `select`, `file`, `file-image` |
 | 단일 기록 (`object`) | 프로필, 인적사항 등 | `input`, `file`, `file-image` |
 
 ---
