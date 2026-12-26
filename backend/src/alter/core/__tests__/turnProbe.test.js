@@ -36,6 +36,17 @@ describe("turnProbe", () => {
     expect(out.draft).toMatchObject({ kind: "document", docType: "general", version: 1 });
   });
 
+  test("답을 되돌린 점검의 이름과 도구만 남기고 글은 남기지 않는다", async () => {
+    const probe = createTurnProbe({ history: [] });
+    const generate = probe.wrap(async () => ({ text: "답" }));
+    await generate({ messages: [{ role: "user", content: "질문" }] });
+    await generate({ messages: [{ role: "user", content: '<alter_check name="_read">\n먼저 확인하세요: search_product_guide(「김하늘」 안내).\n</alter_check>' }] });
+    const out = probe.result({});
+    expect(out.checks).toEqual(["_read:search_product_guide"]);
+    expect(probeLine(out)).toContain("점검 _read:search_product_guide");
+    expect(cleanProbe({}).checks).toBeUndefined();
+  });
+
   test("고리가 만든 초안을 그대로 두면 loop", () => {
     const probe = createTurnProbe({ history: [] });
     const draft = { kind: "document", docType: "web", version: 2, content: PAGE };
