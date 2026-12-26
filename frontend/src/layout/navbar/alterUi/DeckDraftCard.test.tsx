@@ -5,19 +5,19 @@ import DeckDraftCard from "./DeckDraftCard";
 import type { TAlterDeckDraftResult } from "./types";
 import useDeckAutoPut from "./useDeckAutoPut";
 
-const draft = {
+const draft: TAlterDeckDraftResult = {
   kind: "deck",
   mode: "layout",
   title: "광합성",
-  look: { colors: [], font: "" },
+  look: { bg: "#ffffff", ink: "#111111", deep: "#173f2e", on: "#ffffff", soft: "#eeeeee", accent: "#f0b429" },
   pages: [
-    { type: "cover", title: "광합성", sub: "잎이 하는 일" },
-    { type: "list", title: "필요한 것", items: [{ h: "빛", t: "해에서 온다" }, { h: "물" }] },
+    { layout: "cover", title: "광합성", sub: "잎이 하는 일" },
+    { layout: "list", title: "필요한 것", items: [{ h: "빛", t: "해에서 온다" }, { h: "물" }] },
   ],
   checks: ["2쪽 글이 많음"],
   numbers: [{ title: "필요한 것", numbers: ["37"] }],
   pictures: [{ id: "1", by: "a", page: null }],
-} as unknown as TAlterDeckDraftResult;
+};
 
 describe("DeckDraftCard", () => {
   const show = (props = {}) => render(<DeckDraftCard draft={draft} applied={false} canApply onApply={jest.fn()} {...props} />);

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
-import { sourceText } from "components/editorModes/sources";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
@@ -37,16 +36,19 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
   useEffect(() => {
     if (!watching) return;
     let gone = false;
-    const read = () =>
-      latest.current.modes.readText().then((now) => {
-        if (!gone && now !== null) text.current = now;
-      }, console.error);
-    void read();
+    const read = async () => {
+      const { editor, plainText } = latest.current.modes;
+      // 열린 발표는 물을 때 바로 읽는다. 여기서 읽으면 치던 글이 끊긴다.
+      if (editor.current?.text) return;
+      const now = await plainText();
+      if (!gone && now !== null) text.current = now;
+    };
+    read().catch(console.error);
     let seen = edits.current;
     const timer = window.setInterval(() => {
       if (seen === edits.current) return;
       seen = edits.current;
-      void read();
+      read().catch(console.error);
     }, READ_DELAY);
     return () => {
       gone = true;
@@ -60,7 +62,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
     /** 열린 발표는 바로 읽는다. 나머지는 뽑아 둔 글 */
     const now = () => {
       const open = latest.current.modes.editor.current?.text?.();
-      return open === undefined ? text.current : sourceText("slides", { text: open });
+      return open === undefined ? text.current : open.trim();
     };
     const document = () => ({ title: latest.current.title, content: now() });
     const context: TAlterPageContext = {
