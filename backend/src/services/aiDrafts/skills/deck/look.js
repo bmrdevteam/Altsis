@@ -35,9 +35,11 @@ export const contrast = (a, b) => {
 /** 짜임이 글과 바탕으로 함께 쓰는 짝(화면의 deck/src/draft/layouts.ts) */
 const PAIRS = [["ink", "bg"], ["ink", "soft"], ["ink", "accent"], ["deep", "bg"], ["deep", "soft"], ["on", "deep"]];
 
-/** AI가 고른 색. 빠진 색이 있거나 읽히지 않는 짝이 있으면 정해 둔 색 하나 */
-export const readLook = (raw, seed = 0) => {
+/** 여섯 색이 모두 있고 짝마다 읽히면 그 색, 아니면 null */
+export const usableLook = (raw) => {
   const look = Object.fromEntries(KEYS.map((key) => [key, hexColor(raw?.[key])]));
-  const usable = KEYS.every((key) => look[key]) && PAIRS.every(([a, b]) => contrast(look[a], look[b]) >= MIN_CONTRAST);
-  return usable ? look : { ...LOOKS[Math.abs(seed) % LOOKS.length] };
+  return KEYS.every((key) => look[key]) && PAIRS.every(([a, b]) => contrast(look[a], look[b]) >= MIN_CONTRAST) ? look : null;
 };
+
+/** AI가 고른 색. 빠진 색이 있거나 읽히지 않는 짝이 있으면 쓰던 색(now), 그것도 없으면 정해 둔 색 하나 */
+export const readLook = (raw, seed = 0, now = null) => usableLook(raw) || usableLook(now) || { ...LOOKS[Math.abs(seed) % LOOKS.length] };

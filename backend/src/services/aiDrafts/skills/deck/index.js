@@ -1,5 +1,5 @@
 /**
- * deck-draft: 요청과 자료로 발표를 쓴다.
+ * deck-draft: 요청과 자료로 발표를 쓴다. 열린 발표에 이미 쪽이 있으면 그 발표를 고친다(할 일만 적고, 나머지는 그대로 남는다).
  * 글을 한 번에 쓰고(짜임), 「자유」면 쪽마다 디자인을 받는다. 걸린 쪽은 한 번 다시 받고, 그래도 걸리면 짜임으로 둔다.
  * 쪽은 화면이 만든다(frontend/deck/src/draft). 서버는 파일을 만들지 않는다.
  */
@@ -14,14 +14,16 @@ import {
   resolveDeckGuidelines, runEvaluationGeneration, SKILL_IDS,
 } from "../../kernel/index.js";
 import { registerDraftSkill } from "../../registry.js";
-import { DECK_MODES, readDeck, strangeNumbers } from "./contract.js";
+import { DECK_MODES, newTexts, readDeck, strangeNumbers } from "./contract.js";
+import { editTexts, readEdits } from "./edits.js";
 import { checkDesign } from "./pageDesign.js";
-import { DECK_SYSTEM, designPrompt, writePrompt } from "./prompts.js";
+import { DECK_SYSTEM, designPrompt, editPrompt, repairPrompt, writePrompt } from "./prompts.js";
+import { deckViewText, readDeckView, viewWords } from "./view.js";
 
 const PROFILE = { feature: "deck_draft", temperature: 0.45, maxTokens: 8192 };
 /** 주제가 아니라 만들 것의 종류를 말하는 낱말 */
 const KIND_WORDS = "발표 자료 슬라이드 피피티 프레젠테이션 PPT ppt 하나 한개 간단 짧은 짧게 멋진 멋지게 예쁜 예쁘게 새로 수업";
-const LIMITS = { source: 12000, request: 2000, mood: 120, after: 2000 };
+const LIMITS = { source: 12000, request: 2000, mood: 120 };
 /** 쪽 디자인을 한꺼번에 맡기는 수. 늘리면 빨라지지만 공급자의 분당 한도에 닿는다. */
 const TOGETHER = 2;
 /** 짜임 가운데 그림 자리가 있는 것(화면의 deck/src/draft/layouts.ts) */
@@ -56,7 +58,8 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
   const request = truncateText(String(message || "").trim(), LIMITS.request);
   const source = mergeContextSourceText(context, "", LIMITS.source);
   const mood = truncateText(String(context.deckMood || "").trim(), LIMITS.mood);
-  const after = truncateText(String(context.currentContent || "").trim(), LIMITS.after);
+  const view = readDeckView(context.deckView);
+  const seen = view && deckViewText(view, request);
   const attachments = Array.isArray(context.attachments) ? context.attachments : [];
   if (!request && !source && !hasImageAttachments(context)) {
     throw fail("무엇에 관한 발표인지 적거나 자료를 붙여 주세요.", AI_ERRORS.NEEDS_INPUT, 400);
@@ -111,39 +114,78 @@ export const executeDeckDraftSkill = async ({ academyId, user, academy, season, 
     });
   };
 
-  const findPictures = async (pages) => {
-    const wanted = pages.map((page) => (withPictures && page.find && (free || PICTURED.has(page.layout)) ? page : {}));
-    if (!wanted.some(({ find }) => find)) return pages.map(() => null);
+  /** 새 쪽들과 그림을 바꾸는 일(changes)의 그림. 다시 쓰는 그림(kept)은 찾지 않는다. */
+  const findPictures = async (pages, changes) => {
+    const wanted = [
+      ...pages.map((page) => (withPictures && page.find && !page.kept && (free || PICTURED.has(page.layout)) ? { find: page.find } : {})),
+      ...changes.map(({ find, box }) => (withPictures ? { find, orientation: box && box[2] < box[3] ? "vertical" : "horizontal" } : {})),
+    ];
+    const own = wanted.map((_, at) => pages[at]?.kept ?? null);
+    if (!wanted.some(({ find }) => find)) return own;
     emit("step", { message: say("think.deckPictures").text });
     const names = await (deps.schoolNames || schoolNames)(academyId).catch(() => null);
-    return names ? (deps.pickPictures || pickPictures)(wanted, { orientation: free ? "horizontal" : "vertical", names }) : pages.map(() => null);
+    const found = names ? await (deps.pickPictures || pickPictures)(wanted, { orientation: free ? "horizontal" : "vertical", names }) : [];
+    return own.map((kept, at) => kept ?? found[at] ?? null);
+  };
+
+  /** 답을 읽는다. 고치는 답에 걸린 것이 있으면 까닭을 붙여 한 번 다시 받고, 그래도 걸린 것은 빼고 알린다. */
+  const readAnswer = async (written, prompt) => {
+    if (!view) return readDeck(repairAndParseJson(written));
+    const answer = repairAndParseJson(written);
+    const read = (raw) => readEdits(raw, view, seen.unread);
+    const first = read(answer);
+    if (!first.problems.length || handoff) return first;
+    emit("step", { message: say("think.deckRepair").text });
+    const content = await buildMultimodalUserContent(repairPrompt(prompt, answer, first.problems), attachments);
+    const again = read(repairAndParseJson(await generate(content, say("think.label.deckEdit").text)));
+    return again.ops.length && again.problems.length <= first.problems.length ? again : first;
   };
 
   try {
-    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: "create", sourceText: source, attachments };
-    const prompt = `${writePrompt({ request, source, guide, mood, withPictures, free, together: free && handoff, after })}
+    const askTurn = { what: "발표", hasTopic: namesTopic(request, KIND_WORDS), places: mood ? ["느낌"] : [], writeMode: view ? "refine" : "create", sourceText: source, attachments };
+    const turn = { request, source, guide, mood, withPictures, free, together: free && handoff };
+    const prompt = `${view ? editPrompt({ ...turn, view: seen.text, look: view.look }) : writePrompt(turn)}
 ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context, askTurn)}`;
-    emit("step", { message: "AI가 발표를 쓰고 있습니다..." });
-    const written = await generate(await buildMultimodalUserContent(prompt, attachments), say("think.label.deckWrite").text);
-    const asked = topicAsk(context, askTurn, { text: written, skill: SKILL_IDS.DECK_DRAFT, provider, modelName, tokenUsage });
+    emit("step", { message: view ? "AI가 발표를 고치고 있습니다..." : "AI가 발표를 쓰고 있습니다..." });
+    const written = await generate(await buildMultimodalUserContent(prompt, attachments), say(view ? "think.label.deckEdit" : "think.label.deckWrite").text);
+    const base = { skill: SKILL_IDS.DECK_DRAFT, provider, modelName };
+    const asked = topicAsk(context, askTurn, { text: written, ...base, tokenUsage });
     if (asked) return asked;
-    const deck = readDeck(repairAndParseJson(written));
-    if (!deck) throw fail("발표를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
+    const deck = await readAnswer(written, prompt);
+    if (view && !deck.ops.length && deck.say) {
+      record(true);
+      return { ...base, tokenUsage, text: deck.say, draft: null };
+    }
+    if (!deck || (view && !deck.ops.length)) {
+      throw fail(view ? "발표를 고치지 못했습니다. 다시 시도해 주세요." : "발표를 만들지 못했습니다. 다시 시도해 주세요.", AI_ERRORS.EMPTY_RESPONSE, 502);
+    }
 
-    const pictures = await findPictures(deck.pages);
-    deck.pages = deck.pages.map(({ find, ...page }, at) => ({ ...page, ...(pictures[at] && { picture: pictures[at].id, find }) }));
-    const specs = free ? await designAll(deck, pictures) : [];
+    const changes = (deck.ops || []).filter(({ op }) => op === "picture");
+    const pictures = await findPictures(deck.pages, changes);
+    deck.pages = deck.pages.map(({ find, kept: _kept, ...page }, at) => ({ ...page, ...(pictures[at] && { picture: pictures[at].id, ...(find && { find }) }) }));
+    const specs = free && deck.pages.length ? await designAll(deck, pictures) : [];
     const pages = deck.pages.map(({ design: _design, ...page }, at) => ({ ...page, ...(specs[at] && { spec: specs[at] }) }));
+    const found = new Map(changes.map((change, at) => [change, pictures[deck.pages.length + at]]));
+    const missed = changes.filter((change) => !found.get(change)).map(({ find }) => `「${find}」 그림을 찾지 못했습니다.`);
+    const ops = view && deck.ops.flatMap(({ find: _find, ...op }, at) => {
+      const change = deck.ops[at];
+      return found.has(change) ? (found.get(change) ? [{ ...op, picture: found.get(change).id }] : []) : [op];
+    });
+    if (view && !ops.length) {
+      record(true);
+      return { ...base, tokenUsage, text: missed.join("\n"), draft: null };
+    }
     record(true);
     return {
-      skill: SKILL_IDS.DECK_DRAFT, provider, modelName, tokenUsage,
-      text: `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.`,
+      ...base, tokenUsage,
+      text: view ? "발표를 고쳤습니다." : `「${deck.title}」 발표 ${pages.length}쪽을 만들었습니다.`,
       draft: {
         kind: "deck", mode, title: deck.title, look: deck.look, pages,
+        ...(view && { edits: { key: view.key, ops }, skipped: [...deck.problems, ...missed] }),
         checks: deck.checks,
-        // 자료가 있을 때만 자료에 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
-        numbers: source && !hasImageAttachments(context) ? strangeNumbers(pages, `${request}\n${source}\n${after}`) : [],
-        pictures: pictures.filter(Boolean).map(({ id, user: by, page }) => ({ id, by, page })),
+        // 견줄 자료가 있을 때만 거기 없는 수를 짚는다. 사진 안의 수는 읽을 수 없어 짚지 않는다.
+        numbers: (source || view) && !hasImageAttachments(context) ? strangeNumbers([...editTexts(ops || []), ...newTexts(pages)], `${request}\n${source}\n${view ? viewWords(view) : ""}`) : [],
+        pictures: pictures.filter((picture) => picture?.user !== undefined).map(({ id, user: by, page }) => ({ id, by, page })),
       },
     };
   } catch (err) {
