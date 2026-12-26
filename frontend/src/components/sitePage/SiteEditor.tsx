@@ -1,23 +1,16 @@
-import {
-  ChangeEvent,
-  forwardRef,
-  lazy,
-  MouseEvent,
-  Suspense,
-  useImperativeHandle,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { ChangeEvent, forwardRef, lazy, Suspense, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Svg from "assets/svg/Svg";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import LinkInsertDialog from "components/markdown/LinkInsertDialog";
-import { mountSite, TSiteEngine, TSiteState } from "./siteEngine";
+import SiteButton, { keepSelection } from "./SiteButton";
+import { mountSite, TSiteEngine } from "./siteEngine";
+import SiteFloatBar from "./SiteFloatBar";
 import { foldImages, imageData } from "./siteImages";
-import { frameSite, SITE_BLOCKS, siteBlock, siteWords, TSiteBlock } from "./sitePage";
+import { SITE_BLOCKS, SITE_ELEMENTS, siteBlock, siteElement, siteWords, TSiteBlock, TSiteElement } from "./sitePage";
+import { openSource } from "./siteSource";
+import { TSiteState } from "./siteState";
 import { SITE_COLORS } from "./siteStyle";
+import SiteStylePanel from "./SiteStylePanel";
 import style from "./sitePage.module.scss";
 
 const CanvasCodeEditor = lazy(() => import("components/markdown/canvas/CanvasCodeEditor"));
@@ -32,32 +25,34 @@ type Props = {
   onClose?: (html: string) => void;
 };
 
-const TEXT_BLOCKS = ["p", "h1", "h2", "h3"] as const;
-
-/** 홈페이지를 그 자리에서 고치는 칸 */
+/** 홈페이지를 그 자리에서 고치는 칸. 고치는 엔진은 이음오피스의 것이다(ieum/NOTICE). */
 const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose }, ref) => {
   const { t } = useTranslation("editor");
   const frame = useRef<HTMLIFrameElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const engine = useRef<TSiteEngine | null>(null);
-  /** 연 문서. 코드에서 돌아오면 고친 코드로 새로 연다. */
-  const [opened, setOpened] = useState(html);
+  const [site, setSite] = useState(() => openSource(html));
+  /** iframe에 그린 문서. 고칠 때마다 바꾸지 않고, 처음과 스타일이 달라졌을 때만 새로 연다. */
+  const [page, setPage] = useState(() => site.page());
   const [code, setCode] = useState<string | null>(null);
   const unfold = useRef((text: string) => text);
   const [state, setState] = useState<TSiteState | null>(null);
   const [phone, setPhone] = useState(false);
+  const [panel, setPanel] = useState(false);
   const [linking, setLinking] = useState(false);
   const [coloring, setColoring] = useState(false);
-  const source = useMemo(() => frameSite(opened), [opened]);
 
   const [given, setGiven] = useState(html);
   if (given !== html) {
     setGiven(html);
-    setOpened(html);
+    const next = openSource(html);
+    setSite(next);
+    setPage(next.page());
     setCode(null);
+    setState(null);
   }
 
-  const now = () => (code === null ? null : unfold.current(code)) ?? engine.current?.read() ?? opened;
+  const now = () => (code === null ? (engine.current?.read() ?? site.full(site.text())) : unfold.current(code));
   const latest = useRef({ now, onEdit, onClose });
   latest.current = { now, onEdit, onClose };
   const edited = useRef(false);
@@ -81,6 +76,7 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     },
     [],
   );
+  useLayoutEffect(() => () => site.dispose(), [site]);
 
   const addImage = async (image: File) => {
     try {
@@ -91,20 +87,27 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     }
   };
   const mount = () => {
-    const doc = frame.current?.contentDocument;
-    if (!doc?.body) return;
+    const view = frame.current?.contentWindow;
+    if (!view?.document.body) return;
     close();
-    engine.current = mountSite(doc, { onEdit: markEdited, onState: setState, onImage: addImage });
+    engine.current = mountSite(view, site, {
+      onEdit: markEdited,
+      onState: setState,
+      onImage: addImage,
+      onRedraw: () => setPage(site.page()),
+    });
   };
   const toggleCode = () => {
     if (code === null) {
+      engine.current?.settle();
       const folded = foldImages(now());
       unfold.current = folded.unfold;
       setCode(folded.code);
       close();
       setState(null);
     } else {
-      setOpened(now());
+      site.replace(now());
+      setPage(site.page());
       setCode(null);
     }
   };
@@ -113,60 +116,42 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
     event.target.value = "";
     if (image) void addImage(image);
   };
+  const insert = (kind: string) => {
+    if (SITE_BLOCKS.includes(kind as TSiteBlock)) engine.current?.addSection(siteBlock(kind as TSiteBlock, siteWords()));
+    else engine.current?.add(siteElement(kind as TSiteElement, siteWords()), kind === "heading" || kind === "paragraph");
+  };
 
-  /** 단추를 눌러도 글에서 고른 자리를 잃지 않게 */
-  const keepSelection = (event: MouseEvent) => event.preventDefault();
-  const button = (label: string, icon: string, run?: () => void, extra: { on?: boolean; off?: boolean } = {}) => (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={extra.on}
-      disabled={extra.off}
-      onMouseDown={keepSelection}
-      onClick={run}
-    >
-      <Svg type={icon as any} width="18px" height="18px" />
-    </button>
-  );
   const pageTools = code === null && state;
-  const section = pageTools ? state.section : null;
+  const pick = pageTools ? state.pick : null;
+  const current = () => engine.current;
 
   return (
     <div className={style.editor}>
       <div className={style.tools} role="toolbar" aria-label={t("site.tools")}>
         {pageTools && (
           <>
-            {button(t("site.undo"), "undo", () => engine.current?.undo(), { off: !state.canUndo })}
-            {button(t("site.redo"), "redo", () => engine.current?.redo(), { off: !state.canRedo })}
-            <select
-              aria-label={t("site.block")}
-              value={TEXT_BLOCKS.includes(state.block as any) ? state.block : "p"}
-              onChange={(event) => engine.current?.setBlock(event.target.value)}
-            >
-              {TEXT_BLOCKS.map((tag) => (
-                <option key={tag} value={tag}>
-                  {t(`site.${tag}`)}
-                </option>
-              ))}
-            </select>
-            {button(t("site.bold"), "bold", () => engine.current?.bold(), { on: state.bold })}
-            {button(t("site.link"), "link", () => setLinking(true), { on: !!state.link })}
-            {button(t("site.image"), "image", () => file.current?.click())}
-            <select
-              aria-label={t("site.add")}
-              value=""
-              onChange={(event) => engine.current?.addSection(siteBlock(event.target.value as TSiteBlock, siteWords()))}
-            >
+            <SiteButton label={t("site.undo")} icon="undo" off={!state.canUndo} onClick={() => engine.current?.undo()} />
+            <SiteButton label={t("site.redo")} icon="redo" off={!state.canRedo} onClick={() => engine.current?.redo()} />
+            <select aria-label={t("site.add")} value="" onChange={(event) => insert(event.target.value)}>
               <option value="" hidden>
                 {t("site.add")}
               </option>
-              {SITE_BLOCKS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`site.blocks.${kind}`)}
-                </option>
-              ))}
+              <optgroup label={t("site.sections")}>
+                {SITE_BLOCKS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`site.blocks.${kind}`)}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t("site.elements")}>
+                {SITE_ELEMENTS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`site.blocks.${kind}`)}
+                  </option>
+                ))}
+              </optgroup>
             </select>
+            <SiteButton label={t("site.image")} icon="image" onClick={() => file.current?.click()} />
             <span className={style.colors} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setColoring(false)}>
               <button
                 type="button"
@@ -200,24 +185,24 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           </>
         )}
         <span className={style.spacer} />
-        {code === null && button(t("site.phone"), "phone", () => setPhone(!phone), { on: phone })}
-        {button(t("site.code"), "code", toggleCode, { on: code !== null })}
+        {code === null && <SiteButton label={t("site.phone")} icon="phone" on={phone} onClick={() => setPhone(!phone)} />}
+        <SiteButton label={t("site.code")} icon="code" on={code !== null} onClick={toggleCode} />
         <input ref={file} type="file" accept="image/*" hidden onChange={chooseImage} />
       </div>
       {code === null ? (
         <div className={style.stage} data-phone={phone || undefined}>
-          <iframe ref={frame} title={t("mode.site")} sandbox={SITE_SANDBOX} srcDoc={source} onLoad={mount} />
-          {section && (
-            <div className={style.sectionTools} style={{ top: Math.max(6, section.top + 6) }} role="toolbar" aria-label={t("site.section")}>
-              {state?.photo && button(t("site.changeImage"), "image", () => file.current?.click())}
-              {section.repeats && button(t("site.more"), "plus", () => engine.current?.repeat(1))}
-              {section.repeats && button(t("site.less"), "minus", () => engine.current?.repeat(-1))}
-              {button(t("site.up"), "arrowUp", () => engine.current?.moveSection(-1), { off: section.first })}
-              {button(t("site.down"), "arrowDown", () => engine.current?.moveSection(1), { off: section.last })}
-              {button(t("site.copy"), "copy", () => engine.current?.copySection())}
-              {button(t("site.remove"), "trash", () => engine.current?.removeSection())}
-            </div>
+          <iframe ref={frame} title={t("mode.site")} sandbox={SITE_SANDBOX} srcDoc={page} onLoad={mount} />
+          {pick && !state?.dragging && (
+            <SiteFloatBar
+              state={state!}
+              engine={current}
+              onLink={() => setLinking(true)}
+              onImage={() => file.current?.click()}
+              panel={panel}
+              onPanel={() => setPanel(!panel)}
+            />
           )}
+          {pick && panel && <SiteStylePanel pick={pick} engine={current} onClose={() => setPanel(false)} />}
         </div>
       ) : (
         <Suspense fallback={null}>
@@ -234,8 +219,8 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
       )}
       {linking && (
         <LinkInsertDialog
-          initialUrl={state?.link}
-          hasExistingLink={!!state?.link}
+          initialUrl={pick?.link}
+          hasExistingLink={!!pick?.link}
           onSubmit={(url) => engine.current?.setLink(url)}
           onRemove={() => engine.current?.setLink("")}
           onClose={() => setLinking(false)}

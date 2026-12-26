@@ -32,6 +32,9 @@ export const imageData = async (file: File): Promise<string> => {
   return canvas.toDataURL("image/jpeg", 0.85);
 };
 
+/** 문서 글에 담긴 그림. 아주 작은 것(점·아이콘)은 그대로 둔다. */
+const EMBEDDED = /data:image\/[^"'\s)&]{200,}/g;
+
 const blobOf = (data: string): Blob | null => {
   const [, type, body] = /^data:([^;,]+);base64,(.*)$/.exec(data) || [];
   if (!body) return null;
@@ -43,14 +46,18 @@ const blobOf = (data: string): Blob | null => {
  */
 export const shortImages = () => {
   const held = new Map<string, string>();
+  const short = (data: string): string => {
+    const known = Array.from(held.entries()).find(([, original]) => original === data);
+    if (known) return known[0];
+    const blob = blobOf(data);
+    if (!blob) return data;
+    const url = URL.createObjectURL(blob);
+    held.set(url, data);
+    return url;
+  };
   return {
-    short: (data: string): string => {
-      const blob = blobOf(data);
-      if (!blob) return data;
-      const url = URL.createObjectURL(blob);
-      held.set(url, data);
-      return url;
-    },
+    /** 글에 담긴 그림을 모두 짧은 주소로 */
+    shorten: (html: string): string => html.replace(EMBEDDED, short),
     full: (html: string): string => html.replace(/blob:[^"'\s)]+/g, (url) => held.get(url) ?? url),
     dispose: () => Array.from(held.keys()).forEach((url) => URL.revokeObjectURL(url)),
   };
@@ -60,7 +67,7 @@ export const shortImages = () => {
 export const foldImages = (html: string) => {
   const held: string[] = [];
   return {
-    code: html.replace(/data:image\/[^"'\s)]{200,}/g, (data) => `photo:${held.push(data)}`),
+    code: html.replace(EMBEDDED, (data) => `photo:${held.push(data)}`),
     unfold: (code: string): string => code.replace(/\bphoto:(\d+)/g, (name, n: string) => held[Number(n) - 1] ?? name),
   };
 };

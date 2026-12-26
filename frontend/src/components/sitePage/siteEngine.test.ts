@@ -1,29 +1,70 @@
-import { mountSite, TSiteState } from "./siteEngine";
+import { mountSite, TSiteEngine } from "./siteEngine";
+import { sitePage } from "./sitePage";
+import { openSource } from "./siteSource";
+import { TSiteState } from "./siteState";
 
-const PAGE = `<section id="a"><h1>표지</h1></section><section id="b"><div class="cards"><div>하나</div></div><div class="photo">사진</div></section>`;
+const PAGE = `<section id="a"><h1>표지</h1></section><section id="b"><p>하나 둘 셋</p><div class="photo">사진</div><table><tbody><tr><td>가</td><td></td></tr><tr><td>다</td><td>라</td></tr></tbody></table></section>`;
+
+let mounted: { engine: TSiteEngine; frame: HTMLIFrameElement }[] = [];
+afterEach(() => {
+  mounted.forEach(({ engine, frame }) => {
+    engine.dispose();
+    frame.remove();
+  });
+  mounted = [];
+});
 
 const setup = (body = PAGE) => {
-  const doc = document.implementation.createHTMLDocument("소개");
-  doc.body.innerHTML = body;
+  const site = openSource(sitePage(body));
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const view = frame.contentWindow!;
+  view.document.open();
+  view.document.write(site.page());
+  view.document.close();
+  Object.assign(view, { scrollTo: () => undefined, focus: () => undefined });
+  const doc = view.document;
   let state = {} as TSiteState;
-  const onEdit = jest.fn();
-  const onImage = jest.fn();
-  const engine = mountSite(doc, { onEdit, onState: (next) => (state = next), onImage });
-  const press = (selector: string) => doc.querySelector(selector)!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  const calls = { onEdit: jest.fn(), onImage: jest.fn(), onRedraw: jest.fn() };
+  const engine = mountSite(view, site, { ...calls, onState: (next) => (state = next) });
+  mounted.push({ engine, frame });
+  /** 검사기는 제 일을 끝낸 다음 차례에 알린다 */
+  const later = () => new Promise<void>((resolve) => setTimeout(resolve));
+  const fire = async (selector: string, type: string, init: MouseEventInit = {}) => {
+    doc.querySelector(selector)!.dispatchEvent(new (view as any).MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+    await later();
+  };
+  const key = async (name: string, init: KeyboardEventInit = {}) => {
+    doc.body.dispatchEvent(new (view as any).KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }));
+    await later();
+  };
   const ids = () => Array.from(doc.querySelectorAll("section")).map((section) => section.id);
-  return { doc, engine, onEdit, onImage, press, ids, state: () => state };
+  return {
+    doc,
+    view,
+    site,
+    engine,
+    ...calls,
+    later,
+    fire,
+    key,
+    click: (selector: string) => fire(selector, "click"),
+    ids,
+    state: () => state,
+  };
 };
 
-test("누른 칸을 옮기고, 복제하고, 지우고, 되돌린다", () => {
-  const { engine, press, ids, onEdit, state } = setup();
-  press("#b div");
-  expect(state().section).toMatchObject({ first: false, last: true, repeats: true });
-  engine.moveSection(-1);
+test("누른 칸을 옮기고, 복제하고, 지우고, 되돌린다", async () => {
+  const { doc, engine, click, ids, onEdit, state } = setup();
+  await click("#b");
+  expect(state().pick).toMatchObject({ tag: "section", count: 1 });
+  engine.move(-1);
   expect(ids()).toEqual(["b", "a"]);
-  engine.copySection();
-  expect(ids()).toEqual(["b", "b", "a"]);
-  engine.removeSection();
+  engine.duplicate();
+  expect(ids()).toEqual(["b", "b-copy", "a"]);
+  engine.remove();
   expect(ids()).toEqual(["b", "a"]);
+  expect(state().pick).toBeNull();
   engine.undo();
   engine.undo();
   engine.undo();
@@ -32,61 +73,154 @@ test("누른 칸을 옮기고, 복제하고, 지우고, 되돌린다", () => {
   engine.redo();
   expect(ids()).toEqual(["b", "a"]);
   expect(onEdit).toHaveBeenCalled();
+  expect(doc.querySelectorAll("section[data-gx-sid]")).toHaveLength(2);
 });
 
-test("새 칸은 고른 칸 다음에, 고르지 않았으면 맨 끝에 들어간다", () => {
-  const { engine, press, ids } = setup();
+test("새 칸은 고른 것이 든 칸 다음에, 고르지 않았으면 맨 끝에 들어간다", async () => {
+  const { engine, click, ids } = setup();
   engine.addSection('<section id="z"></section>');
   expect(ids()).toEqual(["a", "b", "z"]);
-  press("h1");
+  await click("h1");
   engine.addSection('<section id="y"></section>');
   expect(ids()).toEqual(["a", "y", "b", "z"]);
 });
 
-test("카드를 더하고 빼되 마지막 하나는 남긴다", () => {
-  const { doc, engine, press } = setup();
-  press(".cards div");
-  engine.repeat(1);
-  expect(doc.querySelectorAll(".cards > div")).toHaveLength(2);
-  engine.repeat(-1);
-  engine.repeat(-1);
-  expect(doc.querySelectorAll(".cards > div")).toHaveLength(1);
+test("새 요소는 고른 글 다음에, 칸을 골랐으면 그 안에 들어간다", async () => {
+  const { doc, engine, click } = setup();
+  await click("p");
+  engine.add("<h2>새 제목</h2>");
+  expect(doc.querySelector("p + h2")?.textContent).toBe("새 제목");
+  await click("#a");
+  engine.add("<hr>");
+  expect(doc.querySelector("#a > hr")).not.toBeNull();
 });
 
-test("고른 사진 자리를 바꾸고, 담은 그림은 내보낼 때 원래 주소로 돌아간다", () => {
-  const { doc, engine, press, state } = setup();
+test("글을 고치면 치는 동안에도 읽을 수 있고, 끝나면 되돌릴 수 있다", async () => {
+  const { doc, engine, fire, key, onEdit, state } = setup();
+  await fire("h1", "dblclick");
+  const heading = doc.querySelector("h1")!;
+  expect(heading.getAttribute("contenteditable")).toBe("true");
+  heading.firstChild!.textContent = "새 <표지>";
+  heading.dispatchEvent(new Event("input", { bubbles: true }));
+  expect(engine.read()).toContain("<h1>새 &lt;표지&gt;</h1>");
+  expect(heading.getAttribute("contenteditable")).toBe("true");
+  await key("Escape");
+  expect(onEdit).toHaveBeenCalled();
+  expect(heading.hasAttribute("contenteditable")).toBe(false);
+  expect(state().canUndo).toBe(true);
+  engine.undo();
+  expect(doc.querySelector("h1")?.textContent).toBe("표지");
+});
+
+test("줄을 바꾼 글도 화면과 문서의 번호가 맞는다", async () => {
+  const { doc, engine, fire, key, site } = setup();
+  await fire("h1", "dblclick");
+  doc.querySelector("h1")!.innerHTML = "표지<br>둘째 줄";
+  await key("Escape");
+  expect(engine.read()).toContain("<h1>표지<br>둘째 줄</h1>");
+  const line = doc.querySelector("h1 br")!;
+  expect(site.map().bySid.get(Number(line.getAttribute("data-gx-sid")))?.tag).toBe("br");
+});
+
+test("글자 모양은 고른 낱말에만, 고르지 않았으면 요소에 들어간다", async () => {
+  const { doc, view, engine, click, later, state } = setup();
+  await click("p");
+  engine.setStyle({ "text-align": "center" });
+  expect(doc.querySelector("p")!.style.textAlign).toBe("center");
+  expect(engine.read()).toContain('<p style="text-align: center">하나 둘 셋</p>');
+
+  const range = doc.createRange();
+  range.setStart(doc.querySelector("p")!.firstChild!, 3);
+  range.setEnd(doc.querySelector("p")!.firstChild!, 4);
+  view.getSelection()!.removeAllRanges();
+  view.getSelection()!.addRange(range);
+  doc.dispatchEvent(new Event("selectionchange"));
+  await later();
+  expect(state().words).toBe(true);
+  engine.bold();
+  expect(engine.read()).toContain("하나 <strong>둘</strong> 셋");
+  expect(state().pick?.tag).toBe("strong");
+  engine.bold();
+  expect(engine.read()).toContain(">하나 둘 셋</p>");
+});
+
+test("표의 칸에서 복제하고 지우면 그 줄이 늘고 준다", async () => {
+  const { doc, engine, click } = setup();
+  await click("td");
+  engine.duplicate();
+  expect(doc.querySelectorAll("tr")).toHaveLength(3);
+  await click("td");
+  engine.remove();
+  expect(doc.querySelectorAll("tr")).toHaveLength(2);
+});
+
+test("빈 칸에도 글을 쓸 수 있다", async () => {
+  const { doc, click } = setup();
+  await click("td:nth-child(2)");
+  expect(doc.querySelector("td:nth-child(2)")!.getAttribute("contenteditable")).toBe("true");
+});
+
+test("사진 자리를 누르고 고른 사진이 그 자리에 들어간다", async () => {
+  const { doc, engine, click, state } = setup();
   const data = "data:image/png;base64,iVBORw0KGgo=";
-  press(".photo");
-  expect(state().photo).toBe(true);
+  await click(".photo");
+  expect(state().pick?.photo).toBe(true);
   engine.setImage(data, "나무");
   expect(doc.querySelector(".photo")).toBeNull();
-  expect(doc.querySelector("img")!.src).toMatch(/^blob:/);
+  expect(state().pick).toMatchObject({ tag: "img", photo: true });
   expect(engine.read()).toContain(`<img src="${data}" alt="나무">`);
+});
+
+test("링크를 걸고 푼다", async () => {
+  const { engine, click, state } = setup();
+  await click("p");
+  engine.setLink("https://school.example/?a=1&b=2");
+  expect(engine.read()).toContain('<p><a href="https://school.example/?a=1&amp;b=2">하나 둘 셋</a></p>');
+  expect(state().pick).toMatchObject({ tag: "a", link: "https://school.example/?a=1&b=2" });
+  engine.setLink("");
+  expect(engine.read()).toContain("<p>하나 둘 셋</p>");
 });
 
 test("대표 색은 문서에 적히고 되돌아간다", () => {
   const { engine, state } = setup();
   engine.setColor("#0f766e");
-  expect(engine.read()).toMatch(/<html style="--site:\s*#0f766e;?">/);
+  expect(state().color).toBe("#0f766e");
+  expect(engine.read()).toContain('<html style="--site: #0f766e">');
   engine.undo();
   expect(state().color).toBe("");
 });
 
-test("내보낸 문서에는 편집용 표시가 없다", () => {
-  const { engine, press } = setup();
-  press("h1");
+test("내보낸 문서에는 편집용 표시가 없다", async () => {
+  const { engine, click } = setup();
+  await click("h1");
+  engine.setBlock("h2");
   const html = engine.read();
-  expect(html).toMatch(/^<!DOCTYPE html>/);
-  expect(html).not.toMatch(/data-site|contenteditable|spellcheck/);
-  expect(html).toContain('<section id="a"><h1>표지</h1></section>');
+  expect(html).toContain('<section id="a"><h2>표지</h2></section>');
+  expect(html).not.toMatch(/data-gx|contenteditable|http-equiv/);
 });
 
-test("붙여 넣은 그림은 그림으로 보낸다", () => {
-  const { doc, onImage } = setup();
+test("스타일까지 달라지면 새로 그려 달라고 한다", () => {
+  const { engine, site, onRedraw } = setup();
+  site.replace(site.text().replace("표지", "둘째 표지").replace("<style>", "<style>h1 { color: red; }"));
+  engine.undo();
+  expect(onRedraw).toHaveBeenCalled();
+});
+
+test("붙여 넣은 그림은 그림으로 보내고, 붙여 넣은 글에서 스크립트는 뺀다", async () => {
+  const { doc, engine, click, onImage } = setup();
+  const paste = (data: { files?: File[]; html?: string }) => {
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(event, {
+      clipboardData: { files: data.files ?? [], getData: (type: string) => (type === "text/html" && data.html) || "" },
+    });
+    doc.querySelector("h1")!.dispatchEvent(event);
+    return event;
+  };
   const image = new File(["x"], "a.png", { type: "image/png" });
-  const event = new Event("paste", { bubbles: true, cancelable: true });
-  Object.assign(event, { clipboardData: { files: [image], getData: () => "" } });
-  doc.querySelector("h1")!.dispatchEvent(event);
-  expect(event.defaultPrevented).toBe(true);
+  expect(paste({ files: [image] }).defaultPrevented).toBe(true);
   expect(onImage).toHaveBeenCalledWith(image);
+  await click("p");
+  paste({ html: '<h3 onclick="x()">붙임</h3><script>x()</script><style>p{}</style>' });
+  expect(engine.read()).toContain("<h3>붙임</h3>");
+  expect(engine.read()).not.toMatch(/onclick|<script|p\{\}/);
 });
