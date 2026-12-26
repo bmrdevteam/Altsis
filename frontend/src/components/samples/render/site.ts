@@ -19,17 +19,33 @@ export const siteLines = (text: string) => escape(text).replace(/\n/g, "<br>");
 const join = <T,>(items: T[], draw: (item: T) => string) => items.map(draw).join("\n");
 const head = (kicker: string, title: string) => `<div class="head"><p class="kicker">${escape(kicker)}</p><h2>${siteLines(title)}</h2></div>`;
 const card = ({ title, text }: TItem) => `<div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`;
-const button = (text: string, kind = "go") => `<a class="${kind}" href="#">${escape(text)}</a>`;
+const button = (text: string, href: string, kind = "go") => `<a class="${kind}" href="${href}">${escape(text)}</a>`;
+
+/**
+ * 단추와 낱말(앞 두 글자)이 가장 많이 같은 메뉴의 구역. 「일정 보기」는 메뉴 「일정과 장소」로 간다.
+ * 맨 끝 낱말은 「보기」처럼 어디에나 붙는 말일 때가 많아 반만 센다. 같은 것이 없으면 맨 위라 선생님이 주소를 건다.
+ */
+const stems = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1).map((word) => word.slice(0, 2));
+export const buttonTarget = (menu: TSiteContent["menu"]) => (text: string) => {
+  const said = stems(text);
+  const score = (label: string) => {
+    const names = stems(label);
+    return said.reduce((sum, stem, i) => sum + (names.includes(stem) ? (said.length > 1 && i === said.length - 1 ? 0.5 : 1) : 0), 0);
+  };
+  const best = Math.max(0, ...menu.map(([label]) => score(label)));
+  const found = best ? menu.find(([label]) => score(label) === best) : undefined;
+  return found ? `#part-${found[1]}` : "#";
+};
 
 /** 구역 하나 */
-export const drawBlock = (block: TSiteBlock, art: string, id: string): string => {
+export const drawBlock = (block: TSiteBlock, art: string, id: string, target: (text: string) => string = () => "#"): string => {
   switch (block.kind) {
     case "hero":
       return `<section class="cover" id="${id}">${art}
 <p class="kicker">${escape(block.kicker)}</p>
 <h1>${siteLines(block.title)}</h1>
 <p class="lead">${siteLines(block.text)}</p>
-${block.go ? `<div class="buttons">${button(block.go)}${block.more ? button(block.more, "more") : ""}</div>` : ""}</section>`;
+${block.go ? `<div class="buttons">${button(block.go, target(block.go))}${block.more ? button(block.more, target(block.more), "more") : ""}</div>` : ""}</section>`;
     case "figures":
       return `<section class="numbers" id="${id}"><div class="figures">
 ${join(block.items, ({ value, label }) => `<div><strong>${escape(value)}</strong><span>${escape(label)}</span></div>`)}
@@ -66,7 +82,7 @@ ${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${siteL
     case "quote":
       return `<section class="quote" id="${id}"><blockquote>${siteLines(block.text)}</blockquote><p>${escape(block.by)}</p></section>`;
     default:
-      return `<section class="call" id="${id}"><h2>${siteLines(block.title)}</h2><p>${siteLines(block.text)}</p><div class="buttons">${button(block.go)}</div></section>`;
+      return `<section class="call" id="${id}"><h2>${siteLines(block.title)}</h2><p>${siteLines(block.text)}</p><div class="buttons">${button(block.go, target(block.go))}</div></section>`;
   }
 };
 
@@ -85,7 +101,7 @@ export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TS
 </head>
 <body>
 <header class="bar"><strong>${escape(name)}</strong>${nav}</header>
-${blocks.map((block, i) => drawBlock(block, art, `part-${i}`)).join("\n")}
+${blocks.map((block, i) => drawBlock(block, art, `part-${i}`, buttonTarget(menu))).join("\n")}
 <footer>${siteLines(foot)}</footer>
 </body>
 </html>`;
