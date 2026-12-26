@@ -21,6 +21,11 @@ describe("양식 초안의 칸 짧게 쓰기(2026-12-26 스킬 6차 sk-form-time
     expect(unlabeledFormCells(draft)).toEqual([]);
   });
 
+  test("글과 섞어 쓴 체크·입력은 기호가 글자로 남지 않게 푼다", () => {
+    expect(expandCell("[check 규칙 확인] 동아리 규칙을 확인했습니다.").data.text).toBe("☐ 동아리 규칙을 확인했습니다.");
+    expect(expandCell("보호자: [input 보호자 이름*] (서명)").data.text).toBe("보호자: ________ (서명)");
+  });
+
   test("객체와 숫자, 규칙에 없는 글은 뜻이 바뀌지 않는다", () => {
     const cell = { type: "select", name: "반", options: ["1", "2"] };
     expect(expandCell(cell)).toBe(cell);
