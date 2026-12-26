@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-card-explain,tc-card-booking
-# 배점 헛되돌림 다시 (2026-12-26T17:48:54Z)
+/alter-eval set=skill only=sk-form-club,sk-form-timetable
+# 섞인 칸 (2026-12-26T17:50:55Z)
