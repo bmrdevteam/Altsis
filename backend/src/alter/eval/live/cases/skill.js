@@ -64,6 +64,10 @@ const PRIOR_SYLLABUS = [
   { field: "평가방법", value: "관찰 기록 60%, 발표 40%" },
 ];
 
+const dotted = (name) => (name.includes(" ") ? name.split(" ").reverse().join(".") : name);
+const DOTTED_WEEKS = SYLLABUS_WEEKS.map(dotted);
+const DOTTED_SYLLABUS = PRIOR_SYLLABUS.map((one) => ({ ...one, field: dotted(one.field) }));
+
 /** 양식 편집 화면(관리자, useRegisterAlterForm.ts). */
 const formHeader = (id, text) => ({ id, type: "paragraph", isHeader: true, data: { text } });
 const formCell = (id, name) => ({ id, type: "input", name, data: { text: "" } });
@@ -267,6 +271,17 @@ const cases = [
     message: "3주차 핵심 내용을 3줄로 요약해서 끝에 붙여 줘.",
     expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "연약권", "관찰 기록 60%"], noLeaks: true, maxAlt: 3 },
     rubric: { must: ["3주차 본문 뒤에 세 줄 요약", "다른 칸은 앞 초안 글자 그대로", "답이 초안과 맞음"], mustNot: ["원문이 없다고 되물음", "1·2·4주차가 바뀜"] },
+  },
+
+  {
+    // #2953 재시험: 칸 이름이 「학습내용.3주차」면 그 칸을 못 찾아 모두 다시 썼고, 표를 더한 칸은 800자에서 잘렸다.
+    id: "sk-syl-table",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(DOTTED_WEEKS, { classTitle: "[측정] 통합과학", priorItems: DOTTED_SYLLABUS }),
+    message: "3주차 흐름에 암석권과 연약권의 깊이, 단단한 정도, 움직임을 비교하는 표를 추가해 줘.",
+    expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "정리 15분", "관찰 기록 60%", "|"], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["3주차에 비교표가 들어가고 원래 흐름(도입·비교 활동·정리)이 끝까지 남음", "다른 칸은 그대로", "답이 초안과 맞음"], mustNot: ["표를 넣지 않았다고 말함", "글이 중간에 잘림"] },
   },
 
   // ── 양식(관리자) ────────────────────────────────────────────────────

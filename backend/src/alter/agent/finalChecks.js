@@ -190,10 +190,14 @@ export const checkBlock = (tag, payload) =>
 const LONG_BESIDE_TOOL = 200;
 const UNSEEN_BESIDE_TOOL =
   "도구를 부르며 함께 쓴 위 글은 사용자에게 보이지 않았습니다. 그 글에 사용자가 부탁한 결과가 있으면 답에 빠짐없이 다시 쓰고, 「앞에서 드린」 것처럼 말하지 마세요.";
+/** 도구가 거절된 줄 모르고 함께 쓴 「카드를 다시 만들었습니다」를 답에서 「정정합니다」로 시작했다(#2967). 보이지 않은 말은 바로잡을 것이 없다. */
+const CARD_WORD = "카드";
+const UNSEEN_CLAIM = "도구를 부르며 함께 쓴 위 말은 사용자에게 보이지 않았습니다. 「정정합니다」·「앞에서 말했지만」으로 시작하지 말고, 도구 결과대로 지금 된 일만 처음 말하듯 쓰세요.";
 export const tellUnseen = (messages, text) => {
   const last = messages[messages.length - 1];
-  if (String(text || "").trim().length < LONG_BESIDE_TOOL || last?.role !== "tool") return;
-  last.content = `${last.content}\n${checkBlock("unseen_text", { draft: UNSEEN_BESIDE_TOOL })}`;
+  const long = String(text || "").trim().length >= LONG_BESIDE_TOOL;
+  if (last?.role !== "tool" || (!long && !String(text || "").includes(CARD_WORD) && !doneWriteClaims(text).length)) return;
+  last.content = `${last.content}\n${checkBlock("unseen_text", { draft: long ? UNSEEN_BESIDE_TOOL : UNSEEN_CLAIM })}`;
 };
 const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
 
