@@ -83,6 +83,14 @@ export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn =
 /** 이 대화에서 앞서 만든 문서나 웹 문서의 글. 없으면 "". */
 const priorVersion = ({ input, ctx } = {}) => priorWebAppOf(ctx)?.html || priorDocFromHistory(input?.history, input?.message)?.content || "";
 
+/** 되묻고 끝난 턴에 먼저 만든 문서를 답이 말하지 않으면 앞에 알린다(2026-12-26 teacher tc-new-bundle: 문서 둘을 만들고 보드만 물음). */
+export const withMadeDocs = (text, { outcome, draft }) => {
+  if (outcome?.state !== "asked" || draft?.kind !== "document") return text;
+  const titles = [...(draft.earlier || []), draft].map((doc) => String(doc?.title || "").trim()).filter(Boolean);
+  if (!titles.length || titles.some((title) => String(text).includes(title))) return text;
+  return `문서 ${titles.length}개를 만들었어요: ${titles.map((title) => `「${title}」`).join(", ")}. 미리보기 카드에서 볼 수 있어요.\n\n${text}`;
+};
+
 /** 후처리 단계: 상태를 정해 결과에 싣고, 카드 결과 줄을 빼고, 답이 상태와 어긋나면 한 번 고친다. */
 export const OUTCOME_STEP = {
   name: "outcome-check",
@@ -103,6 +111,7 @@ export const OUTCOME_STEP = {
       if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
     }
     if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
+    if (env.mode === "chat") result.text = withMadeDocs(result.text, { outcome, draft: result.draft });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
     return state;

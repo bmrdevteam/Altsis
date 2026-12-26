@@ -3,6 +3,7 @@
  *
  * 번호와 줄바꿈을 빼고 세라고 안내해도 모델이 짠 셈 코드는 줄바꿈을 함께 세기도 했다(123자, 실제 121자). 어느 글의 수인지는
  * 함부로 짐작하지 않는다: ① 답에 다시 적은 목록이 하나뿐이고 말한 수가 그 목록의 수와 가까우면(127자, 실제 136자) 그 목록을 센다.
+ * 이름표 바로 아래 글을 두고 「(약 250자)」라고 했으면(실제 191자) 그 글을 세어 열 자 단위로 적는다.
  * ② 아니면 바르게 센 묶음이 없고, 번호나 줄바꿈까지 넣어 센 값과 꼭 같은 묶음이 있을 때만 바꾼다.
  */
 const WITH_SPACE = "공백 포함";
@@ -53,10 +54,26 @@ const statedAfter = (text, label) => {
   return found;
 };
 
+const ABOUT = "(약 ";
+const ABOUT_END = "자)";
+/** 「**이름** (약 250자)」 줄 바로 아래 한 문단의 어림수. 열에 하나 넘게 다르면 다시 센 수로 바꾼다(2026-12-26 teacher tc-record-thin). */
+const fixAbout = (text) => {
+  const lines = text.split("\n");
+  return lines.map((line, i) => {
+    const at = line.indexOf(ABOUT);
+    const end = line.indexOf(ABOUT_END, at);
+    const said = Number(line.slice(at + ABOUT.length, end));
+    const body = lines[i + 1]?.trim() ? lines[i + 1] : lines[i + 2] || "";
+    if (at < 0 || end < 0 || !line.trimEnd().endsWith(ABOUT_END) || !said || SKIP.test(body) || MARKER.test(body)) return line;
+    const real = size(bare(body), true);
+    return real < 30 || Math.abs(real - said) <= real * 0.1 ? line : `${line.slice(0, at + ABOUT.length)}${Math.round(real / 10) * 10}${line.slice(end)}`;
+  }).join("\n");
+};
+
 /** @param {string} text 고칠 글 @param {string[]} sources 센 글이 들었을 수 있는 글들(기본은 그 글) @returns {string} */
 export const fixCharCounts = (text, sources = [text]) => {
-  let out = String(text || "");
-  if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return text;
+  let out = fixAbout(String(text || ""));
+  if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return out;
   const blocks = sources.flatMap(blocksIn);
   const list = onlyList(out);
   for (const [label, spaces] of [[WITH_SPACE, true], [NO_SPACE, false]]) {
