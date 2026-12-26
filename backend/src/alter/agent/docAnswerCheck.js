@@ -14,6 +14,9 @@ const SYSTEM = `너는 문서와 함께 보낼 답을 그 문서와 대조하는
 const MIN_ANSWER = 60;
 const DOC_CHARS = 12000;
 const REQUEST_CHARS = 4000;
+/** 물음에 쓴 이름표를 검사기가 답에 그대로 옮긴 것(2026-12-26 teacher 7차: 답이 「[답]」으로 시작). */
+const ANSWER_MARK = "[답]";
+const unmarked = (text) => (text.startsWith(ANSWER_MARK) ? text.slice(ANSWER_MARK.length).trim() : text);
 const OK_RE = /^"?ok"?\.?$/i;
 
 const valuesIn = (text) => new Set([...String(text || "").matchAll(/\d[\d,]*(?:[.:]\d+)?/g)].map((m) => m[0].replace(/,/g, "")));
@@ -36,11 +39,11 @@ export const matchDocAnswer = async ({ text, draft, request = "", prior = "", ge
       messages: [
         {
           role: "user",
-          content: [`[요청]\n${String(request).slice(0, REQUEST_CHARS)}`, ...(prior && prior !== content ? [`[앞 문서] 이번에 고치기 전\n${String(prior).slice(0, DOC_CHARS)}`] : []), `[문서] ${draft.title || ""}\n${content}`, `[답]\n${before}`].join("\n\n"),
+          content: [`[요청]\n${String(request).slice(0, REQUEST_CHARS)}`, ...(prior && prior !== content ? [`[앞 문서] 이번에 고치기 전\n${String(prior).slice(0, DOC_CHARS)}`] : []), `[문서] ${draft.title || ""}\n${content}`, `${ANSWER_MARK}\n${before}`].join("\n\n"),
         },
       ],
     });
-    const after = String(turn?.text || "").trim();
+    const after = unmarked(String(turn?.text || "").trim());
     return !OK_RE.test(after) && acceptable({ before, after, content, request }) ? after : text;
   } catch {
     return text;

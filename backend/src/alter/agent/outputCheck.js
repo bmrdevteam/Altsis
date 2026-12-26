@@ -20,6 +20,7 @@ import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
+import { rightRounding } from "../core/roundingWords.js";
 import { proseField } from "../core/webPage.js";
 
 const PAIRS = { 으로: "으로/로", 로: "으로/로", 을: "을/를", 를: "을/를", 이: "이/가", 가: "이/가", 은: "은/는", 는: "은/는", 과: "과/와", 와: "과/와" };
@@ -96,10 +97,25 @@ export const keepingNames = (text, names, fix) => {
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "" } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(plainWords(text, labels), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true }).text, now, false, true, zone))));
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(rightRounding(plainWords(text, labels)), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true }).text, now, false, true, zone))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
+
+const isRow = (line) => line.trim().startsWith("|");
+/** 표의 줄이 반 넘게 겹치면 표를 통째로 본다: 겹친 줄만 지우니 구분 줄 「|---|---|」만 남았다(2026-12-26 teacher 7차). */
+const wholeTables = (lines, echoed) => {
+  const out = [...echoed];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!isRow(lines[i])) continue;
+    let end = i;
+    while (end < lines.length && isRow(lines[end])) end += 1;
+    const rows = lines.slice(i, end).flatMap((line, k) => (/^[\s|:-]+$/.test(line) ? [] : [echoed[i + k]]));
+    if (rows.filter(Boolean).length * 2 > rows.length) out.fill(true, i, end);
+    i = end;
+  }
+  return out;
+};
 
 /**
  * 답 말풍선이 초안 카드의 본문을 다시 적었으면 그 줄을 지운다. 카드가 이미 본문을 보여 준다
@@ -112,7 +128,7 @@ export const dropDraftEcho = (answer, draftText) => {
   if (!text.trim() || body.length < MIN_ECHO * 2) return text;
   const lines = text.split("\n");
   const keys = lines.map(echoKey);
-  const echoed = keys.map((key) => key.length >= MIN_ECHO && body.includes(key));
+  const echoed = wholeTables(lines, keys.map((key) => key.length >= MIN_ECHO && body.includes(key)));
   const copied = keys.reduce((sum, key, i) => sum + (echoed[i] ? key.length : 0), 0);
   if (copied * 2 < body.length) return text;
   const kept = lines.filter((_line, i) => !echoed[i]).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -140,7 +156,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = fixCjkEmphasis(text);
+  const shown = fixCjkEmphasis(rightRounding(text));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 

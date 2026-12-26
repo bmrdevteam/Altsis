@@ -12,9 +12,11 @@ const STRAY_RE =
 const HAS_STRAY = new RegExp(STRAY_RE.source, "u");
 /** 한국어 글에 괄호 없이 섞인 두 글자 넘는 한자말(「점검하는 習慣이」). 괄호 안 병기는 맞는 표기다. */
 const HAN_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}{2,}(?![)）」\p{Script=Han}])/gu;
+/** 한글에 바로 이어 붙은 한 글자 한자(「图형」, 2026-12-26 teacher 7차). 낱말 하나가 두 글자로 갈려 쓰인 것이다. */
+const HAN_GLUED_RE = /(?<![(（「\p{Script=Han}])\p{Script=Han}(?=\p{Script=Hangul})/gu;
 const HAS_HAN = /\p{Script=Han}/u;
 const HAN_TOPICS = "한자 한문 중국 일본 한시 고사성어".split(" ");
-const hanWords = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((word) => message.includes(word)) ? [] : [...body.matchAll(HAN_RE)]);
+const hanWords = (body, message) => (HAS_HAN.test(message) || HAN_TOPICS.some((word) => message.includes(word)) ? [] : [...body.matchAll(HAN_RE), ...body.matchAll(HAN_GLUED_RE)]);
 const MAX_WORDS = 8;
 
 /** 한국어 글에 섞인 다른 문자 낱말(차례대로, 같은 낱말은 한 번). 사용자 말에 있는 문자 낱말은 뺀다. */

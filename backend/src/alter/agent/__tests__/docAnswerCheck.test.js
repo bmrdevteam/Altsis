@@ -10,6 +10,11 @@ describe("답을 함께 나가는 문서와 대조하기(#2896)", () => {
     const fixed = text.replace("90분", "45분");
     expect(await matchDocAnswer({ text, draft, generate: reply(fixed) })).toBe(fixed);
   });
+  it("검사기가 물음의 이름표까지 옮긴 답에서는 이름표를 뗀다", async () => {
+    const fixed = text.replace("90분", "45분");
+    expect(await matchDocAnswer({ text, draft, generate: reply(`[답]\n${fixed}`) })).toBe(fixed);
+    expect(await matchDocAnswer({ text, draft, generate: reply(`[답]\n${text}`) })).toBe(text);
+  });
   it("OK, 근거 없는 값이 는 답, 크게 줄인 답, 모델 오류는 처음 답을 쓴다", async () => {
     for (const generate of [reply("OK"), reply(text.replace("90분", "50분")), reply("만들었습니다."), async () => { throw new Error("x"); }]) {
       expect(await matchDocAnswer({ text, draft, generate })).toBe(text);

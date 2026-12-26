@@ -57,6 +57,14 @@ export const missingDocFacts = (bases = [], said = "", now = new Date()) => {
   return items.length ? items.slice(0, MAX_ITEMS) : null;
 };
 
+const letters = (value) => String(value || "").replace(/<[^>]*>/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+/**
+ * 이미 쓴 글을 다듬는가(빈 양식 원본이 그대로 든 칸은 아니다). 다듬는 말에는 새 사실이 필요 없다.
+ * 「금액: 225000」이 적힌 기안을 다듬어 달라는데 금액을 되물었다(2026-12-26 스킬 측정).
+ */
+export const reworksDoc = (writeMode, template, current) =>
+  writeMode === "refine" && Boolean(letters(current)) && letters(current) !== letters(template);
+
 const isImage = (item) => item?.kind === "image" || String(item?.mimeType || "").startsWith("image/");
 
 /**
@@ -68,8 +76,9 @@ const isImage = (item) => item?.kind === "image" || String(item?.mimeType || "")
 export const pageFactsAsk = (page = {}, said = "", stated = []) => {
   const fields = Array.isArray(page.fields) ? page.fields : [];
   if ([...(page.attachments || []), ...(page.carriedImages || [])].some(isImage)) return null;
-  const bases = fields.filter((f) => String(f?.type || "") === "docResponse").map((f) => String(f.template || ""));
-  const current = JSON.stringify([page.responses || page.currentResponses || {}, fields.map((f) => f?.currentValue ?? "")]);
+  const filled = page.responses || page.currentResponses || {};
+  const bases = fields.filter((f) => String(f?.type || "") === "docResponse" && !reworksDoc(page.writeMode, f.template, filled[f.fieldId])).map((f) => String(f.template || ""));
+  const current = JSON.stringify([filled, fields.map((f) => f?.currentValue ?? "")]);
   const told = (Array.isArray(stated) ? stated : []).map((item) => String(item || "").trim()).filter(Boolean);
   const gaps = [...new Set([...(missingDocFacts(bases, `${said}\n${current}`) || []), ...told])].slice(0, MAX_ITEMS);
   return gaps.length ? askFirstReply(gaps, page.formTitle || page.title || page.label || "") : null;
