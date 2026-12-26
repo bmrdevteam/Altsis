@@ -1,2 +1,2 @@
-/alter-eval set=skill only=sk-form-timetable,sk-form-club,sk-form-thin,sk-form-refine,sk-resp-purchase,sk-resp-refine
-# 양식 칸 짧게 쓰기 1 (2026-12-26T17:26:27Z)
+/alter-eval set=skill only=sk-form-timetable,sk-form-club,sk-resp-purchase,sk-resp-refine
+# 양식 칸 짧게 쓰기 2 (2026-12-26T17:29:51Z)
