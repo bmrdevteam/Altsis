@@ -18,6 +18,7 @@ import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
 import { missingLessons } from "../../core/lessonSpan.js";
+import { asksIntoDoc } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
@@ -67,6 +68,18 @@ const lessonsFirst = (ctx, request, content) => {
   ctx.turnFacts.lessonsAsked = (ctx.turnFacts.lessonsAsked || 0) + 1;
   const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다(개요 표의 한 줄이나 두세 줄 요약은 계획이 아닙니다). 「${total}차시」는 수업의 개수입니다. 차시마다 제목(## 1차시: …)을 두고 그 아래 그 차시의 도입·전개·정리 활동을 분 단위 시간과 함께 모두 써서, 한 문서로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "빠진 차시를 채우는 중" };
+};
+
+/**
+ * 앞 문서에 넣어 달라는 말인데 넣을 것만 새 글로 써 왔으면 한 번 돌려보낸다(#2917: 「확인 퀴즈를 문서에 바로 붙여 줘」에 퀴즈만 따로 만듦).
+ * 정말 다른 글이면 모델이 같은 인자로 다시 부른다.
+ */
+const intoPriorFirst = (ctx, request, title, content) => {
+  const prior = ctx.priorDoc;
+  if (!prior || !ctx.turnFacts || ctx.turnFacts.intoPriorAsked || !asksIntoDoc(request) || isDocEdit(request, prior, title, content)) return null;
+  ctx.turnFacts.intoPriorAsked = true;
+  const note = `사용자의 말은 앞 문서 「${prior.title}」에 넣거나 고쳐 달라는 말로 보이는데, 쓴 글은 앞 문서에 없는 새 글입니다. 앞 문서에 넣어 달라는 것이면 앞 문서 전체에 이 내용을 알맞은 자리에 넣어 제목 「${prior.title}」 그대로 다시 부르세요. 앞 문서와 다른 글을 따로 부탁한 것이면 같은 인자로 다시 부르세요.`;
+  return { summary: note, error: note, redo: true, display: "앞 문서에 넣는 중" };
 };
 
 /** 표의 합계가 칸과 다르거나 날짜의 요일이 달력과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
@@ -155,7 +168,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
     }
-    const again = sumsFirst(ctx, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
