@@ -4,6 +4,8 @@
  * 모델이 인자를 고쳐 다시 부르는 데 쓰이고, 사용자에게도 그대로 보일 수 있다.
  */
 
+import { reshapeArgs } from "./argShape.js";
+
 const HANGUL_RE = /[가-힣]/;
 
 const TYPE_HINT = {
@@ -46,7 +48,8 @@ const describe = (issue) => {
         return name ? `${name} 값이 필요합니다.` : "입력이 필요합니다.";
       }
       const hint = TYPE_HINT[issue.expected];
-      return `${subject}의 종류가 올바르지 않습니다${hint ? `(${hint})` : ""}.`;
+      const came = / received (\w+)$/.exec(String(issue.message || ""))?.[1];
+      return `${subject}의 종류가 올바르지 않습니다${hint ? `(${hint}${came ? `. 받은 값: ${came}` : ""})` : ""}.`;
     }
     case "invalid_value": {
       const values = Array.isArray(issue.values) ? issue.values.map(String) : [];
@@ -84,7 +87,9 @@ export const describeInputIssue = (error) => {
  * 뺀 칸은 기본값으로 카드를 만들고(카드는 저장할 값을 그대로 보이고 사용자가 누름), 모델에게만 무엇을 뺐는지 알린다(note).
  * @returns {{ success: true, data: object, note: string } | { success: false, error: unknown }}
  */
-export const parseLenient = (schema, input) => {
+export const parseLenient = (schema, given) => {
+  const asked = schema.safeParse(given);
+  const input = (asked.success ? null : reshapeArgs(asked.error?.issues, given)) || given;
   const first = schema.safeParse(input);
   if (first.success) return { success: true, data: first.data, note: "" };
   const issues = first.error?.issues || [];

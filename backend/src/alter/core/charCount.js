@@ -2,13 +2,15 @@
  * 「공백 포함 N자, 공백 제외 M자」라고 말한 수를 코드가 다시 센다(#2980). No domain imports.
  *
  * 번호와 줄바꿈을 빼고 세라고 안내해도 모델이 짠 셈 코드는 줄바꿈을 함께 세기도 했다(123자, 실제 121자). 어느 글의 수인지는
- * 짐작하지 않는다: 말한 수가 어떤 글 묶음을 번호나 줄바꿈까지 넣어 센 값과 꼭 같고, 바르게 센 묶음은 하나도 없을 때만 바꾼다.
+ * 함부로 짐작하지 않는다: 바르게 센 묶음이 있으면 두고, ① 번호나 줄바꿈까지 넣어 센 값과 꼭 같은 묶음 ② 답에 다시 적은 목록이 하나뿐이고
+ * 말한 수가 그 목록의 수와 가까울 때(127자, 실제 136자)만 바꾼다.
  */
 const WITH_SPACE = "공백 포함";
 const NO_SPACE = "공백 제외";
 const CHARS = "자";
 const REACH = 8;
 const MAX_LINES = 12;
+const NEAR = 0.15;
 const MARKER = /^\s*(?:\d+[.)]\s+|[-*•]\s+|[①-⑳]\s*)/;
 const SKIP = /^\s*(?:#|\||>|-{3,}\s*$)/;
 
@@ -34,6 +36,12 @@ const countsOf = (block, spaces) => {
   return { right, wrong: breaks.flatMap((n) => [right + n, right + n + marks]).filter((n) => n !== right) };
 };
 
+/** 글에 목록(두 줄 이상)이 하나뿐이면 그 목록. 글자 수를 적은 목록은 뺀다. */
+const onlyList = (text) => {
+  const lists = blocksIn(text).filter((block) => block.length > 1 && block.every((line) => MARKER.test(line)) && !block.some((line) => line.includes(WITH_SPACE) || line.includes(NO_SPACE)));
+  return lists.length === 1 ? lists[0] : null;
+};
+
 /** 이름표 바로 뒤에 말한 수의 자리. */
 const statedAfter = (text, label) => {
   const found = [];
@@ -50,12 +58,15 @@ export const fixCharCounts = (text, sources = [text]) => {
   let out = String(text || "");
   if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return text;
   const blocks = sources.flatMap(blocksIn);
+  const list = onlyList(out);
   for (const [label, spaces] of [[WITH_SPACE, true], [NO_SPACE, false]]) {
     const counts = blocks.map((block) => countsOf(block, spaces));
     for (const { at, said } of statedAfter(out, label).reverse()) {
       const n = Number(said.replace(/,/g, ""));
       if (counts.some((one) => one.right === n)) continue;
       const real = new Set(counts.filter((one) => one.wrong.includes(n)).map((one) => one.right));
+      const near = list && countsOf(list, spaces).right;
+      if (!real.size && near && Math.abs(near - n) <= near * NEAR) real.add(near);
       if (real.size === 1) out = `${out.slice(0, at)}${[...real][0]}${out.slice(at + said.length)}`;
     }
   }
