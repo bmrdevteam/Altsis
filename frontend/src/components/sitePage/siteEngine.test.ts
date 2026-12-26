@@ -285,3 +285,16 @@ test("붙여 넣은 그림은 그림으로 보내고, 붙여 넣은 글에서 �
   expect(engine.read()).toContain("<h3>붙임</h3>");
   expect(engine.read()).not.toMatch(/onclick|<script|p\{\}/);
 });
+
+test("손가락으로 누르면 글의 빈 자리여도 바로 쓰기 시작한다", async () => {
+  const { doc, view, fire } = setup();
+  const editing = () => doc.querySelector("p")!.getAttribute("contenteditable");
+  // jsdom은 글자 자리를 재지 못해, 누른 곳이 늘 글자 밖이다
+  Object.assign(view.Range.prototype, { getClientRects: () => [] });
+  await fire("p", "click");
+  expect(editing()).toBeNull();
+  const touch = Object.assign(new view.Event("pointerdown", { bubbles: true }), { pointerType: "touch" });
+  doc.querySelector("p")!.dispatchEvent(touch);
+  await fire("p", "click");
+  expect(editing()).not.toBeNull();
+});

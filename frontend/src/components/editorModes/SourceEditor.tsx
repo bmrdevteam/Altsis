@@ -33,7 +33,7 @@ const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, classNam
     return (
       <>
         <p className={style.narrow}>{t(mode === "slides" ? "slides.wideOnly" : "sheet.wideOnly")}</p>
-        <SourceView mode={mode} content={content} />
+        {!SOURCES[mode].isBlank(content) && <SourceView mode={mode} content={content} />}
       </>
     );
   }

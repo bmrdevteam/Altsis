@@ -185,7 +185,11 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
           </>
         )}
         <span className={style.spacer} />
-        {code === null && <SiteButton label={t("site.phone")} icon="phone" on={phone} onClick={() => setPhone(!phone)} />}
+        {code === null && (
+          <span className={style.wideOnly}>
+            <SiteButton label={t("site.phone")} icon="phone" on={phone} onClick={() => setPhone(!phone)} />
+          </span>
+        )}
         <SiteButton label={t("site.code")} icon="code" on={code !== null} onClick={toggleCode} />
         <input ref={file} type="file" accept="image/*" hidden onChange={chooseImage} />
       </div>

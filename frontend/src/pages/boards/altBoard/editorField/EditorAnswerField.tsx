@@ -42,6 +42,7 @@ type EditorProps = Pick<Props, "field" | "answers" | "onEdit" | "renderDocument"
 };
 
 const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocument }: EditorProps) => {
+  const wide = useWideScreen();
   const [mode, setMode] = useState(draft.mode);
   /** 처음 열 때의 저장본. 저장해서 키가 바뀌어도 고치던 화면을 새로 열지 않는다. */
   const [first] = useState(saved);
@@ -54,18 +55,17 @@ const AnswerEditor = ({ field, saved, draft, modes, answers, onEdit, renderDocum
   );
   return (
     <div className={style.field}>
-      {modes.length > 1 && (
-        <EditorModeTabs
-          mode={mode}
-          modes={modes}
-          onChange={async (next) => {
-            // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
-            await draft.sync?.();
-            draft.mode = next;
-            setMode(next);
-          }}
-        />
-      )}
+      <EditorModeTabs
+        mode={mode}
+        modes={modes}
+        wide={wide}
+        onChange={async (next) => {
+          // 돌아왔을 때 이어서 쓰도록 고치던 원본을 먼저 받아 둔다
+          await draft.sync?.();
+          draft.mode = next;
+          setMode(next);
+        }}
+      />
       {isSourceMode(mode) ? (
         <SourceAnswer
           key={mode}

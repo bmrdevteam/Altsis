@@ -13,5 +13,6 @@ Changed for Altsis (each file names its origin in its first lines):
 - inspector.js is called with the preview frame's window instead of being injected as a script;
 - str_replace, the base64 masking and the attribute sanitiser are left out (the page is cleaned by
   sitePage.ts before it is opened, and pictures are short blob: addresses while it is edited);
+- a tap (touch) on a text element types in it, also beside the words;
 - empty text elements and blank table cells can be typed in, Tab goes on to the next cell, and the
   caret is also found in browsers without caretRangeFromPoint.
