@@ -1497,7 +1497,7 @@ const AlterPanel = ({ onClose }: Props) => {
         rows.map(storedRowToMessage)
       );
       setShowHistory(false);
-      const restored = unifySkill(normalizeSkillId(meta?.lastSkill));
+      const restored = skillOnReopen(unifySkill(normalizeSkillId(meta?.lastSkill)));
       setSelectedSkill(restored);
       // 다른 대화로 옮기면 고른 내 스킬은 놓는다(그 대화에 이어 붙지 않게).
       setPickedCustomSkill("");
@@ -3798,7 +3798,7 @@ const AlterPanel = ({ onClose }: Props) => {
     suggested,
     selected: conversationId ? selectedSkill : undefined,
   });
-  useOpenSourceSkill({ page: pageContext, selected: selectedSkill, chips: skillChips, select: (skill) => selectSkill(skill, false) });
+  const skillOnReopen = useOpenSourceSkill({ page: pageContext, selected: selectedSkill, chips: skillChips, select: (skill) => selectSkill(skill, false) });
 
   // 상단 채팅과 같은 세 가지 크기: 팝업, 크게(옆으로 넓게), 전체 화면(상단바 아래 가득).
   const sizeControls = {

@@ -102,6 +102,7 @@ import {
   fieldDisplayLabel,
   rubricSummaryText,
 } from "./formBuilderPresets";
+import leavesFieldCard from "./leavesFieldCard";
 import { formBuilderAlterLabel } from "./boardAlterContext";
 import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
 import ConditionOptionSelect from "./ConditionOptionSelect";
@@ -435,18 +436,9 @@ const AltFormBuilder = ({
   );
 
   // Click outside field card / add toolbar → deactivate
-  // Popup·검색 목록은 body 포탈/fixed라 필드 카드 밖처럼 보이므로 제외
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (
-        !target.closest("[data-field-card]") &&
-        !target.closest("[data-field-toolbar]") &&
-        !target.closest("[data-editor-popup]") &&
-        !target.closest("[data-user-search-dropdown]")
-      ) {
-        setActiveFieldId(null);
-      }
+      if (leavesFieldCard(e.target)) setActiveFieldId(null);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
