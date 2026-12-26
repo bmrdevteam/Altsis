@@ -106,7 +106,7 @@ describe("remove_student_records: 확인 카드를 누르면 학생 기록 화�
     expect(plan.card.danger).toBe(true);
     expect(plan.card.fields).toEqual([{ label: "홍길동01", value: "2번 줄: 도서관 정리 · 1 · 교내" }]);
     const done = await removeStudentRecords.commit(run, plan.input, { pin: plan.pin });
-    expect(calls[1]).toEqual({ step: "save", body: { registration: regs[0]._id, label: "봉사활동실적", changes: { edited: [], added: [], removed: [{ rowId: expect.any(String), base: rowsOf[1] }] } } });
+    expect(calls[1]).toEqual({ step: "save", body: { registration: regs[0]._id, label: "봉사활동실적", changes: { edited: [], added: [], removed: [{ rowId: expect.any(String), base: rowsOf[1] }] }, via: "alter" } });
     expect(done.summary).toMatch(/1명 고른 줄을 뺐습니다: 홍길동01\(2번 줄: 도서관 정리/);
     expect(done.refresh).toBe("archives");
   });

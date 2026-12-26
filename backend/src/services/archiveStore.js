@@ -7,6 +7,7 @@
  */
 
 import { Archive } from "../models/Archive.js";
+import { recordArchiveHistory } from "./archiveHistory.js";
 import { adoptRowIds, isArrayArchive, mergeArchiveData } from "./archiveMerge.js";
 
 /** 409: 같은 기록 칸을 다른 사람이 먼저 다르게 저장함. 응답의 conflicts에 두 값이 있다 */
@@ -69,16 +70,20 @@ export const changeArchive = async (academyId, archiveId, change, { first } = {}
 /**
  * 한 항목에 변경(changes)을 얹어 저장한다. 같은 칸이 겹치면 아무것도 저장하지 않고 충돌을 돌려준다.
  * changes 없이 data(항목 전체)만 온 저장은 새 화면을 아직 받지 않은 탭이다. 그 항목만 바꾸고 줄 번호를 잇는다.
- * @param {{ academyId: string, archive: object, item: object, changes?: object, data?: unknown }} args archive: 권한을 보며 이미 읽은 문서
+ * 저장했으면 바뀐 것을 이력에 남긴다(services/archiveHistory.js).
+ * @param {{ academyId: string, archive: object, item: object, changes?: object, data?: unknown, by: { user: object, via?: string } }} args
+ *   archive: 권한을 보며 이미 읽은 문서, by: 고친 사람과 어디서 고쳤는지
  * @returns {Promise<{ archive: object|null, conflicts: object[] }>}
  */
-export const saveArchiveItem = async ({ academyId, archive, item, changes, data }) => {
+export const saveArchiveItem = async ({ academyId, archive, item, changes, data, by }) => {
   const { label } = item;
   let conflicts = [];
+  let before;
   const saved = await changeArchive(
     academyId,
     archive._id,
     (current) => {
+      before = current[label];
       if (!changes) return { ...current, [label]: isArrayArchive(item) && Array.isArray(data) ? adoptRowIds(current[label], data) : data };
       const merged = mergeArchiveData(item, current[label], changes);
       conflicts = merged.conflicts;
@@ -86,5 +91,6 @@ export const saveArchiveItem = async ({ academyId, archive, item, changes, data 
     },
     { first: archive }
   );
+  if (saved && !conflicts.length) await recordArchiveHistory({ academyId, archive: saved, item, before, after: saved.data[label], by });
   return { archive: saved, conflicts };
 };
