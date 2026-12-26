@@ -18,8 +18,9 @@ import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
 import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
-import { formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
+import { formalAnswerNote, formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
+import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { unsaidNumbers } from "../lib/templateDoc.js";
@@ -73,6 +74,12 @@ const screenLink = (hit) => ({
 /** 고치는 중인 카드가 이 도구의 카드면 그 입력(이미 사용자에게 보인 결재자가 들어 있다). */
 const shownInput = (ctx) => openCardOf(ctx)?.items.find((one) => one.toolName === "submit_form_response")?.input || null;
 
+/**
+ * 같은 턴에 다시 부르면 앞 카드를 고친 것으로 볼 대상. 첫 줄만 더해 다시 부른 기안이 앞 카드와 합쳐져, 누르면 같은 기안이 두 번
+ * 올라갈 카드가 나왔다(2026-12-26 forms tf-outside). 여러 번 내는 활동은 제목(첫 값)이 다르면 다른 응답이다.
+ */
+const sameResponse = (hit, prior, first) => `response:${idText(hit.form)}${prior.kind === "more" ? `|${String(first || "").split(" ").join("")}` : ""}`;
+
 const proposeFormal = async (ctx, given, hit, lead) => {
   if (needsScreen(hit.form)) {
     return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
@@ -81,7 +88,7 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
   const facts = await formalFacts(ctx, hit);
   // 모르는 자리를 빈 글로 넘기는 것은 비워 두겠다는 뜻이다(다시 부르게 하면 호출만 는다).
-  const wanted = { ...given, document: given.document?.filter((one) => one.value.trim()), answers: given.answers?.filter((one) => one.answer.trim()) };
+  const wanted = { ...given, approvalGroup: given.approvalGroup === "null" ? undefined : given.approvalGroup || undefined, document: given.document?.filter((one) => one.value.trim()), answers: given.answers?.filter((one) => one.answer.trim()) };
   const settled = settlePeople(hit.form, wanted, {
     said: [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
     candidates: facts.candidates.approval,
@@ -114,6 +121,8 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   return {
     summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
     card: { fields: built.card, note: sayJoin(notes, " ") },
+    target: sameResponse(hit, prior, built.card[0]?.value),
+    ...withFollowUp(formalAnswerNote(built)),
     ...(built.draft ? { links: [screenLink(hit)] } : {}),
     input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft ? { draft: true } : {}) },
   };
@@ -203,6 +212,7 @@ export default defineTool({
         ["say.note.responseSeen"],
       ]),
       input: { activity: idText(hit.form), answers: data.answers },
+      target: sameResponse(hit, prior, built.lines[0]),
     };
   },
   async commit(ctx, data) {

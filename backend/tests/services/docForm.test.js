@@ -1,3 +1,4 @@
+import * as official from "../../src/services/docForm/official.js";
 import { applyEdits, blankSlots, slotEdits } from "../../src/services/docForm/index.js";
 import { hangulAmount, officialBody, wrongWeekdays } from "../../src/services/docForm/official.js";
 import { settleSamples } from "../../src/services/docForm/samples.js";
@@ -148,5 +149,14 @@ describe("학교 작성 규칙", () => {
 
   test("찾다가 실패해도 쓰기를 막지 않는다", async () => {
     expect(await loadWritingRules({ academyId: "a", schoolId: "s", userId: "u", find: async () => { throw new Error("x"); } })).toBeNull();
+  });
+});
+
+describe("모르는 값뿐인 표 열", () => {
+  const { withoutUnknownColumns } = official;
+  test("말하지 않은 규격 열은 빼고, 아는 값이 하나라도 있으면 둔다", () => {
+    expect(withoutUnknownColumns("가. 내역\n| 품명 | 규격 | 금액 |\n|---|---|---|\n| 비커 | 정보 없음 | 45,000원 |\n| 합계 | | 45,000원 |\n끝")).toBe("가. 내역\n| 품명 | 금액 |\n| --- | --- |\n| 비커 | 45,000원 |\n| 합계 | 45,000원 |\n끝");
+    const kept = "| 품명 | 규격 |\n|---|---|\n| 비커 | 250ml |\n| 용지 | - |";
+    expect(withoutUnknownColumns(kept)).toBe(kept);
   });
 });
