@@ -157,13 +157,15 @@ export const canStartPrep = ({
  * - send: 질문 모드의 보통 보내기
  * - startPrep: 설정 카드의 결과가 아직 없을 때 → 카드 주 버튼과 같은 시작
  * - refineResult: 결과가 이미 있고 그 스킬이 앞 결과를 바탕으로 고칠 수 있을 때 → 이어 쓴 말로 스킬이 그 결과를 다시 다듬는다(#2527).
- *   예전에는 챗봇으로 가 「둘째 문단만 바꿔 줘」가 문서를 고치지 않았다. 지금은 문서 초안(documentDraftBase)만 앞 결과를 바탕으로 한다.
+ *   예전에는 챗봇으로 가 「둘째 문단만 바꿔 줘」가 문서를 고치지 않았다. 문서는 앞 초안(documentDraftBase)을, 시트는 지금 열린 시트를 바탕으로 한다.
  * - askChat: 결과가 이미 있고 그 결과를 고치는 길이 없을 때(점검·검색 등) → 결과에 대한 질문(chat)
  * - none: 보낼 수 없음 (빈 입력 등)
  */
 export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
 
-const REFINES_RESULT = new Set<string>(["document"]);
+const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft" };
+/** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. */
+export const followUpSkill = (prepKind: StartGateInput["prepKind"]) => REFINES_RESULT[prepKind || ""] || "chat";
 
 export const composerAction = (
   input: StartGateInput & { hasResult: boolean }
@@ -175,7 +177,7 @@ export const composerAction = (
   }
   if (!gate.prepKind) return "send";
   if (!followUp) return "startPrep";
-  return REFINES_RESULT.has(gate.prepKind) ? "refineResult" : "askChat";
+  return followUpSkill(gate.prepKind) === "chat" ? "askChat" : "refineResult";
 };
 
 /** 시작할 수 없을 때 카드에 보여 줄 이유. 시작할 수 있으면 null */

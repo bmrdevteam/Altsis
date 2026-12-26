@@ -72,6 +72,7 @@ export {
   buildSetupPayload,
   canStartPrep,
   composerAction,
+  followUpSkill,
   resolveServerSetup,
   setupCardIntro,
   startBlockReason,
