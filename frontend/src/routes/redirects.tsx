@@ -101,6 +101,7 @@ export const AdminFallback = () => {
 export function HideOnPublicApp({ children }: { children: JSX.Element }) {
   const { pathname } = useLocation();
   if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
+  if (pathname.startsWith("/share/")) return null;
   if (pathname === "/style" || pathname.startsWith("/style/")) return null;
   // 외부 AI 앱 연결 동의는 앱에서 넘어온 한 장짜리 화면이라 메뉴를 숨긴다.
   if (pathname.startsWith("/oauth/")) return null;

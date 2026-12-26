@@ -1,5 +1,6 @@
 import { Inspector } from "./ieum/inspectorProtocol";
 import { instrumentForPreview, SID_ATTR } from "./ieum/instrument";
+import { cleanSite } from "./sitePage";
 import { TSiteSource } from "./siteSource";
 
 /** 글(siteSource)이 바뀐 만큼 iframe의 화면을 맞춘다 */
@@ -17,7 +18,7 @@ export const siteDraw = (frame: Window, site: TSiteSource, inspector: Inspector)
     draw: (): boolean => {
       if (headOf() !== drawnHead) return false;
       inspector.select(null);
-      const next = new DOMParser().parseFromString(instrumentForPreview(site.text(), site.map()), "text/html");
+      const next = new DOMParser().parseFromString(cleanSite(instrumentForPreview(site.text(), site.map())), "text/html");
       const root = doc.documentElement;
       Array.from(root.attributes).forEach(({ name }) => root.removeAttribute(name));
       Array.from(next.documentElement.attributes).forEach(({ name, value }) => root.setAttribute(name, value));

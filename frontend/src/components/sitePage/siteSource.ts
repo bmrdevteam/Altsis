@@ -4,7 +4,7 @@ import { compileOps, HtmlOp } from "./ieum/ops";
 import { buildParseMap, ElementEntry } from "./ieum/parseMap";
 import { applyPatches, invertPatches } from "./ieum/patch";
 import { shortImages } from "./siteImages";
-import { cleanSite } from "./sitePage";
+import { cleanSite, tidySite } from "./sitePage";
 
 /** 되돌릴 자리: 그때의 글과 고르고 있던 요소의 자리 */
 type TStep = { text: string; path: string | null };
@@ -17,7 +17,7 @@ const MAX_STEPS = 100;
  */
 export const openSource = (html: string) => {
   const images = shortImages();
-  let text = images.shorten(cleanSite(html));
+  let text = images.shorten(tidySite(html));
   let map = buildParseMap(text, 0);
   const past: TStep[] = [];
   const future: TStep[] = [];
@@ -45,8 +45,8 @@ export const openSource = (html: string) => {
     map: () => map,
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
-    /** iframe에 그릴 문서. 요소마다 번호가 붙는다. */
-    page: () => withCsp(instrumentForPreview(text, map), siteDocCsp()),
+    /** 고치는 iframe에 그릴 문서. 요소마다 번호가 붙고, 스크립트는 멈춰 있다. */
+    page: () => withCsp(cleanSite(instrumentForPreview(text, map)), siteDocCsp()),
     /** 고친 자리(글에서의 시작 위치)를 준다. 할 수 없는 작업이거나 달라지는 것이 없으면 null. */
     run: (ops: HtmlOp[], path: string | null): number | null => {
       const { patches, errors } = compileOps(text, map, ops);
@@ -75,7 +75,7 @@ export const openSource = (html: string) => {
     redo: (path: string | null) => travel(future, past, path),
     /** 코드로 고친 문서로 바꾼다 */
     replace: (next: string) => {
-      const cleaned = images.shorten(cleanSite(next));
+      const cleaned = images.shorten(tidySite(next));
       if (cleaned !== text) change(cleaned, null);
     },
     entryAt: (path: string | null): ElementEntry | undefined => map.elements.find((entry) => entry.path === path),

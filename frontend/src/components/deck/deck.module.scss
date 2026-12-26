@@ -318,6 +318,36 @@
   }
 }
 
+/* 휴대폰: 쪽 목록을 아래에 가로로 둔다 */
+@media screen and (max-width: 800px) {
+  .body {
+    flex-direction: column-reverse;
+  }
+
+  .list {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    padding: 6px;
+    overflow: auto hidden;
+    border-top: 1px solid var(--border-color);
+    border-right: none;
+
+    li {
+      flex: none;
+      padding: 0;
+
+      > span:first-child {
+        width: auto;
+      }
+    }
+  }
+
+  .stage {
+    touch-action: none;
+  }
+}
+
 @media print {
   .start {
     display: none;

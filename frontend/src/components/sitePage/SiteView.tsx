@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SITE_SANDBOX } from "components/markdown/canvas/sandboxCsp";
 import { frameSite } from "./sitePage";
+import SiteLiveFrame from "./SiteLiveFrame";
+import { isLiveSite, LIVE_SANDBOX, PRINT_MESSAGE } from "./siteLive";
 import style from "./sitePage.module.scss";
 
 /** 문서 안에서 열지 않고 새 창으로 여는 주소 */
@@ -18,13 +20,21 @@ const followLink = (event: MouseEvent) => {
 
 /** 홈페이지 문서만 인쇄한다. 앱의 인쇄(printArea)는 칸을 옮겨 놓고 하는데, iframe은 옮기면 처음부터 다시 열린다. */
 export const printSite = (root: HTMLElement | null) => {
-  const page = root?.querySelector("iframe")?.contentWindow;
-  page?.focus();
-  page?.print();
+  const box = root?.querySelector("iframe");
+  box?.contentWindow?.focus();
+  // 떼어 놓은 문서에는 부탁만 할 수 있다
+  if (box?.getAttribute("sandbox") === LIVE_SANDBOX) box.contentWindow?.postMessage(PRINT_MESSAGE, "*");
+  else box?.contentWindow?.print();
 };
 
-/** 홈페이지를 읽는 칸. 내용만큼 길어지고, 안쪽에 따로 스크롤을 두지 않는다. */
-const SiteView = ({ html }: { html: string }) => {
+/**
+ * 홈페이지를 읽는 칸. 스크립트가 없으면 내용만큼 길어지고, 있으면 화면 높이의 칸에서 돈다 —
+ * 화면에 맞추는 것(100vh·붙는 머리·보일 때 나타나는 칸)은 높이가 정해진 창에서만 제대로 움직인다.
+ */
+const SiteView = ({ html }: { html: string }) =>
+  isLiveSite(html) ? <SiteLiveFrame html={html} className={style.live} /> : <SiteStill html={html} />;
+
+const SiteStill = ({ html }: { html: string }) => {
   const { t } = useTranslation("editor");
   const frame = useRef<HTMLIFrameElement>(null);
   const source = useMemo(() => frameSite(html), [html]);

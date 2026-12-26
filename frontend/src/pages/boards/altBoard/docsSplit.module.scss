@@ -475,6 +475,7 @@
     padding: 10px 16px 16px;
 
     .composeBar {
+      gap: 4px;
       margin: 0 -16px 12px;
       padding: 8px 12px 8px 16px;
     }
@@ -809,6 +810,11 @@ button.pill {
   border-bottom: var(--border-default);
   border-radius: var(--card-radius, 14px) var(--card-radius, 14px) 0 0;
   background: var(--card-bg);
+}
+
+.composeBar .backBtn {
+  margin: 0 0 0 -8px;
+  padding: 0 4px;
 }
 
 .composeBarSpacer {

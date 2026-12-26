@@ -2,41 +2,44 @@ import DOMPurify from "dompurify";
 import i18n from "i18n";
 import { applyCanvasTitle } from "components/markdown/canvas/canvasModel";
 import { siteDocCsp, withCsp } from "components/markdown/canvas/sandboxCsp";
+import { holdLive } from "./siteLive";
 import { SITE_CSS } from "./siteStyle";
 
 /**
  * 홈페이지 문서 한 장(HTML 문서 전체를 담은 글).
- * 스크립트는 담지 않는다: 올린 그림이 보이려면 앱과 같은 출처에서 그려야 하고(세션 쿠키), 그 자리에서 남이 쓴 스크립트가
- * 돌면 읽는 사람의 권한으로 움직인다. 그래서 그릴 때(frameSite)와 파일로 만들 때(siteFile) 모두 cleanSite를 거치고,
- * 그릴 때는 규칙(CSP)으로 한 번 더 막는다. 그 사이에 들고 있는 글은 거르지 않은 것일 수 있다.
- * 움직이는 것이 필요하면 문서에 캔버스를 넣는다.
+ * 스크립트도 그대로 담지만, 도는 곳은 앱과 떼어 놓은 iframe(siteLive.ts) 하나뿐이다. 고치는 칸과 스크립트 없는 문서의 읽는 칸은
+ * 앱이 문서를 만져야 해서 앱과 같은 출처에 그리는데, 거기서 남이 쓴 스크립트가 돌면 읽는 사람의 권한으로 움직인다.
+ * 그래서 같은 출처에 그리는 것은 모두 cleanSite로 거르고 규칙(siteDocCsp)으로 한 번 더 막는다.
  */
 const PURIFY = {
   WHOLE_DOCUMENT: true,
   USE_PROFILES: { html: true, svg: true },
   ADD_TAGS: ["title", "meta", "link"],
   ADD_ATTR: ["charset", "content", "target"],
-  FORBID_TAGS: ["form", "base"],
+  FORBID_TAGS: ["base"],
 };
 
 export const isSiteName = (name: string): boolean => /\.html?$/i.test(name);
 
-/** 그리거나 저장해도 되는 문서로. 뼈대가 없는 조각이면 우리 스타일을 입힌다. */
-export const cleanSite = (html: string): string => {
+/** 저장하고 고칠 문서로: 뼈대가 없는 조각이면 우리 스타일을 입히고, 태그의 짝을 맞춘다. 스크립트는 그대로 둔다. */
+export const tidySite = (html: string): string => {
   const source = /<(?:html|head|body|style|link)[\s>]/i.test(html) ? html : sitePage(html);
-  return `<!DOCTYPE html>\n${DOMPurify.sanitize(source, PURIFY)}`;
+  return `<!DOCTYPE html>\n${parse(source).documentElement.outerHTML}`;
 };
+
+/** 앱과 같은 출처에 그려도 되는 문서로. 스크립트는 빠지고, 요소에 달린 동작은 표시로 남는다(siteLive.ts). */
+export const cleanSite = (html: string): string => `<!DOCTYPE html>\n${DOMPurify.sanitize(holdLive(html), PURIFY)}`;
 
 /** 밖에서 붙여 넣은 조각에서 넣어도 되는 것만. 문서 전체의 모양을 바꾸는 태그는 뺀다. */
 export const cleanPart = (html: string): string =>
   DOMPurify.sanitize(html, {
     USE_PROFILES: PURIFY.USE_PROFILES,
     ADD_ATTR: PURIFY.ADD_ATTR,
-    FORBID_TAGS: [...PURIFY.FORBID_TAGS, "style", "link", "meta", "title"],
+    FORBID_TAGS: [...PURIFY.FORBID_TAGS, "form", "style", "link", "meta", "title"],
   });
 
-/** iframe에 그릴 문서 */
-export const frameSite = (html: string): string => withCsp(cleanSite(html), siteDocCsp());
+/** 앱과 같은 출처의 iframe에 그릴 문서 */
+export const frameSite = (html: string): string => withCsp(cleanSite(tidySite(html)), siteDocCsp());
 
 /** 우리 스타일을 입힌 문서 */
 export const sitePage = (body: string): string =>
@@ -109,14 +112,17 @@ const parse = (html: string) => new DOMParser().parseFromString(html, "text/html
 
 /** 손대지 않은 새 홈페이지이거나 글도 그림도 없는가 */
 export const isBlankSite = (html: string, words: TSiteWords): boolean => {
-  if (parse(html).querySelector("img, video, svg")) return false;
+  if (parse(html).querySelector("img, video, svg, canvas, script")) return false;
   const text = siteText(html);
   return !text || text === siteText(newSite(words));
 };
 
+/** 문서에 적힌 제목. 저장할 때 글 제목을 적어 둔다(siteFile). */
+export const siteTitle = (html: string): string => parse(html).title.trim();
+
 export const siteFile = (html: string, title: string, name: string): File =>
   // 글 첨부는 HTML 형식을 받지 않는다(올린 주소로 바로 열리지 않게). 내용은 서버를 거쳐 글로 읽는다.
-  new File([applyCanvasTitle(cleanSite(html), title)], name, { type: "application/octet-stream" });
+  new File([applyCanvasTitle(tidySite(html), title)], name, { type: "application/octet-stream" });
 
 /* ── 글로 ── */
 

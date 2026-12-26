@@ -233,6 +233,20 @@
   border-radius: 8px;
 }
 
+.live {
+  display: block;
+  width: 100%;
+  height: max(420px, calc(100dvh - 160px));
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+  box-sizing: border-box;
+}
+
+.run {
+  background: white;
+}
+
 // 휴대폰: 색 창은 단추가 아니라 도구 줄에 맞춰 열어 칸 밖으로 잘리지 않게 한다
 @media (max-width: 800px) {
   .wideOnly {
@@ -251,5 +265,24 @@
   .palette {
     top: 100%;
     left: 8px;
+  }
+
+  // 고른 것에 따라 도구가 늘어도 아래 칸이 밀리지 않게 한 줄로 두고 옆으로 민다
+  .oneLine {
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    scrollbar-width: none;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    [data-editor-popup] {
+      position: fixed;
+      top: auto;
+      left: 8px;
+      margin-top: 36px;
+      transform: none;
+    }
   }
 }

@@ -72,7 +72,7 @@ const DeckTools = ({ state, deck, onImage, onFindImage, onShow }: Props) => {
   );
 
   return (
-    <div className={bar.tools} role="toolbar" aria-label={t("slides.tools")} data-keep-edit>
+    <div className={`${bar.tools} ${bar.oneLine}`} role="toolbar" aria-label={t("slides.tools")} data-keep-edit>
       <SiteButton label={t("site.undo")} icon="undo" off={!state.canUndo} onClick={() => deck.undo()} />
       <SiteButton label={t("site.redo")} icon="redo" off={!state.canRedo} onClick={() => deck.redo()} />
       {menu("newPage", LAYOUTS, (layout) => deck.addPage(layout))}
