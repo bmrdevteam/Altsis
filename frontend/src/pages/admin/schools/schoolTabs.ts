@@ -12,6 +12,7 @@ export const SCHOOL_TAB_HASH = {
   notifications: "알림",
   chat: "채팅",
   boards: "보드",
+  drive: "자료",
   ai: "AI",
   links: "링크",
   goals: "목표",

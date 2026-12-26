@@ -354,7 +354,8 @@
       "links": "Links",
       "goals": "Goals",
       "dashboard": "Dashboard",
-      "remove": "Delete"
+      "remove": "Delete",
+      "drive": "Materials storage"
     },
     "feature": {
       "on": "Enabled",
@@ -414,7 +415,19 @@
     },
     "owner": "Owner",
     "regInfo": "Registrations",
-    "starterEmpty": "Empty school"
+    "starterEmpty": "Empty school",
+    "drive": {
+      "limit": "My materials limit per person",
+      "limitDesc": "Anyone over the limit cannot upload more but can still view existing materials.",
+      "teacher": "Teacher",
+      "student": "Student",
+      "save": "Save",
+      "people": "My materials by person ({{total}} in total)",
+      "name": "Name",
+      "used": "Storage used",
+      "none": "No one is using My materials yet",
+      "privacy": "Admins see only storage used. The contents of other people's My materials cannot be viewed."
+    }
   },
   "dashboard": {
     "feature": {

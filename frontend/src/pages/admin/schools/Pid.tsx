@@ -59,6 +59,7 @@ import { TSeason } from "types/seasons";
 import { isSchoolManager } from "utils/schoolManager";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import UserTextTrans from "i18n/UserTextTrans";
+import DriveUsage from "./tab/DriveUsage";
 import { SCHOOL_TAB_HASH } from "./schoolTabs";
 
 type Props = {};
@@ -158,6 +159,12 @@ const School = (props: Props) => {
     return <CannotFindSchool />;
   }
 
+  /** 학원이 자료 드라이브를 켰을 때만 있는 탭 */
+  const driveTabs =
+    schoolData?.academyFeatures?.driveEnabled
+      ? [{ key: SCHOOL_TAB_HASH.drive, label: i18n.t("admin:schools.tab.drive"), element: <DriveUsage schoolId={schoolData._id} /> }]
+      : [];
+
   return !isLoading ? (
     <>
       <div className={style.section}>
@@ -247,6 +254,7 @@ const School = (props: Props) => {
                           ) },
                         ]
                       : []),
+                    ...driveTabs,
                     { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
                       <Links
                         schoolData={schoolData}
@@ -324,6 +332,7 @@ const School = (props: Props) => {
                           ) },
                         ]
                       : []),
+                    ...driveTabs,
                     { key: SCHOOL_TAB_HASH.links, label: i18n.t("admin:schools.tab.links"), element: (
                       <Links
                         schoolData={schoolData}

@@ -11,6 +11,7 @@ import { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { copyClipBoard } from "functions/functions";
+import { DriveAPI } from "hooks/useDriveAPI";
 import useMaterialAPI from "hooks/useMaterialAPI";
 import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import boardStyle from "pages/boards/altBoard/altBoard.module.scss";
@@ -45,11 +46,13 @@ type Props = {
   boards?: TMaterialBoardOption[];
   /** 고른 조건을 주소에 담아, 다른 화면에 갔다가 뒤로 돌아와도 같은 목록이 열리게 한다 */
   remember?: boolean;
+  /** 「내 자료에 저장」을 보인다(자료 드라이브가 켜져 있고 내 자료가 있는 사람) */
+  canSave?: boolean;
 };
 
 const COPIED_NOTICE_MS = 1500;
 
-const MaterialList = ({ home, onLeave, boards, remember }: Props) => {
+const MaterialList = ({ home, onLeave, boards, remember, canSave }: Props) => {
   const { RMaterials, RMaterialFileSignedUrl, DMaterialFile } =
     useMaterialAPI();
   const { currentSchool, currentSeason } = useAuth();
@@ -73,6 +76,7 @@ const MaterialList = ({ home, onLeave, boards, remember }: Props) => {
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Record<string, "saving" | "done">>({});
   const [preview, setPreview] = useState<TMaterial | null>(null);
   const { open: filterOpen, onToggle: toggleFilter } = useFilterBarOpen(
     FILTER_BAR_OPEN_KEYS.materials,
@@ -148,6 +152,22 @@ const MaterialList = ({ home, onLeave, boards, remember }: Props) => {
       await DMaterialFile({ query: { id: item.id } });
       setItems((current) => current.filter((it) => it.id !== item.id));
     } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  /** 사본을 내 자료 맨 위에 둔다. */
+  const saveToMine = async (item: TMaterial) => {
+    const mark = (state?: "saving" | "done") =>
+      setSaved(({ [item.id]: _, ...rest }) =>
+        state ? { ...rest, [item.id]: state } : rest,
+      );
+    mark("saving");
+    try {
+      await DriveAPI.CImport(item.id);
+      mark("done");
+    } catch (err) {
+      mark();
       ALERT_ERROR(err);
     }
   };
@@ -262,6 +282,8 @@ const MaterialList = ({ home, onLeave, boards, remember }: Props) => {
                   onCopyLink={
                     sourcePath(item) ? () => copyLink(item) : undefined
                   }
+                  saved={saved[item.id]}
+                  onSave={canSave ? () => saveToMine(item) : undefined}
                   onHide={item.mine ? () => hide(item) : undefined}
                 />
               ))}

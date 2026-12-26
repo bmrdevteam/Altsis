@@ -34,6 +34,7 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {boolean} alterSchedulesEnabled=false - Alter 예약 실행(시간·이벤트). 기본은 꺼짐. owner만 켠다
  * @prop {boolean} webSearchEnabled=false - Alter 웹 검색. 기본은 꺼짐. owner만 켠다
  * @prop {boolean} imageGenEnabled=false - Alter 이미지 생성. 기본은 꺼짐. owner만 켜고 채팅만 쓴다
+ * @prop {boolean} driveEnabled=false - 자료 드라이브(내 자료·보드 자료) 허용 (owner)
  * @prop {boolean} sitePublishEnabled=false - 공개 웹사이트 기능 허용 (owner)
  * @prop {boolean} sitePublished=false - 공개 웹사이트 외부 게시 여부 (admin)
  * @prop {boolean} emailNotifyEnabled=false - 이메일 알림 기능 허용 (owner)
@@ -203,6 +204,8 @@ const academySchema = mongoose.Schema(
     webSearchEnabled: { type: Boolean, default: false },
     imageGenEnabled: { type: Boolean, default: false },
     sitePublishEnabled: { type: Boolean, default: false },
+    /* 자료 드라이브. 꺼져 있으면 /api/drive가 404이고 화면도 숨는다 */
+    driveEnabled: { type: Boolean, default: false },
     sitePublished: { type: Boolean, default: false },
     // 게시글·양식 안내문을 예전 보기(react-markdown)로 그린다. 새 보기에 문제가 있을 때 되돌리는 스위치 (owner)
     legacyDocumentViewer: { type: Boolean, default: false },

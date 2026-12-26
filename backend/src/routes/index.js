@@ -14,6 +14,7 @@ import { router as docs } from "./docs.js";
 import { router as docIssues } from "./docIssues.js";
 import { router as docRequests } from "./docRequests.js";
 import { router as chats } from "./chats.js";
+import { router as drive } from "./drive.js";
 import { router as materials } from "./materials.js";
 import { router as attendances } from "./attendances.js";
 import { router as enrollments } from "./enrollments.js";
@@ -157,6 +158,7 @@ export const routers = [
   { label: "docs", routes: docs },
   { label: "doc-issues", routes: docIssues },
   { label: "doc-requests", routes: docRequests },
+  { label: "drive", routes: drive },
   { label: "enrollments", routes: enrollments },
   { label: "forms", routes: forms },
   { label: "goals", routes: goals },
