@@ -8,6 +8,7 @@ import {
   parseArchiveImageLocation,
   TArchiveFileValue,
 } from "../../functions/archiveImage";
+import { isImageFileCellItem } from "../../functions/fileCell";
 
 type Props = {
   file: TArchiveFileValue;
@@ -26,10 +27,11 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
   const issueId = parsed
     ? getIssueIdFromDbData(dbData, parsed.schoolId)
     : undefined;
+  const isImage = isImageFileCellItem(file);
   const alt = file.originalName || i18n.t("editor:form.photo");
 
   useEffect(() => {
-    if (!parsed || (!archiveId && !issueId) || !file.key) {
+    if (!parsed || (!archiveId && !issueId) || !file.key || !isImage) {
       setUrl("");
       return;
     }
@@ -59,9 +61,10 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
     };
     // FileAPI is recreated each render; primitive inputs are the fetch key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, archiveId, issueId, file.key, file.originalName]);
+  }, [location, archiveId, issueId, file.key, file.originalName, isImage]);
 
-  if (!url) {
+  // 사진이 아닌 파일은 문서에 이름만 적는다.
+  if (!url || !isImage) {
     return <span>{alt}</span>;
   }
 

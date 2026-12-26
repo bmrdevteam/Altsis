@@ -2,12 +2,13 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 
 import Popup from "components/popup/Popup";
-import Table from "components/tableV2/Table";
+import Table, { TTableHeader } from "components/tableV2/Table";
 
 import { unflattenObject } from "functions/functions";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TSchoolFormArchive } from "types/schools";
 import _ from "lodash";
+import MaxBytesCell, { toMaxBytes } from "./MaxBytesCell";
 
 type Props = {
   school: string;
@@ -44,6 +45,8 @@ function Index(props: Props) {
           if (field.type === "") field.type = undefined;
           if (field.total === "") field.total = false;
           if (field.runningTotal === "") field.runningTotal = false;
+          // 글 칸만 길이를 막는다. 유형을 바꾸면 있던 값도 지운다.
+          field.maxBytes = (field.type ?? "input") === "input" ? toMaxBytes(field.maxBytes) : undefined;
           return field;
         });
 
@@ -88,6 +91,55 @@ function Index(props: Props) {
     }
   }, [isLoading]);
 
+  const isArray = props.formArchive[props.itemIdx].dataType === "array";
+  const small = { fontSize: "12px", fontWeight: "600", width: "80px", textAlign: "center" } as const;
+  const types: TTableHeader["status"] = {
+    input: { text: i18n.t("admin:schools.archive.text"), color: "#B33F00" },
+    ...(isArray
+      ? {
+          select: {
+            text: i18n.t("admin:schools.archive.select"),
+            color: "#8657ff",
+            onClick: (row: any) => {
+              const idx = _.findIndex(formArchiveItemFields, (field) => field.label === row.label);
+              if (idx !== -1) {
+                setFieldIdx(idx);
+                setEditFieldsPopupActive(true);
+              }
+            },
+          },
+          "input-number": { text: i18n.t("admin:schools.archive.number"), color: "#00B3AD" },
+        }
+      : {}),
+    file: { text: i18n.t("admin:schools.archive.file"), color: isArray ? "#5B6BB5" : "#8657ff" },
+    "file-image": { text: i18n.t("admin:schools.archive.photo"), color: isArray ? "#2F7D4F" : "#00B3AD" },
+  };
+  const saveMaxBytes = (label: string, maxBytes: number | undefined) =>
+    updateItemFields(formArchiveItemFields.map((field) => (field.label === label ? { ...field, maxBytes } : field)));
+
+  const sums: TTableHeader[] = [
+    { text: i18n.t("admin:schools.archive.total"), key: "total", textAlign: "center", width: "80px", type: "toggle" },
+    { text: i18n.t("admin:schools.archive.runningTotal"), key: "runningTotal", textAlign: "center", width: "80px", type: "toggle" },
+  ];
+  const header: TTableHeader[] = [
+    { ...small, text: i18n.t("admin:schools.order"), type: "rowOrder" },
+    { text: i18n.t("admin:schools.archive.field"), key: "label", type: "text" },
+    { ...small, text: i18n.t("admin:schools.archive.type"), key: "type", type: "status", status: types },
+    {
+      text: i18n.t("admin:schools.archive.maxBytes"),
+      key: "maxBytes",
+      type: "text",
+      width: "110px",
+      textAlign: "center",
+      render: (value: number | undefined, row: any) =>
+        (row.type || "input") === "input" ? (
+          <MaxBytesCell name={row.label} value={value} onSave={(next) => void saveMaxBytes(row.label, next)} />
+        ) : null,
+    },
+    ...(isArray ? sums : []),
+    { ...small, text: i18n.t("admin:c.edit"), type: "rowEdit" },
+  ];
+
   return (
     <>
       <Popup
@@ -101,126 +153,7 @@ function Index(props: Props) {
           type="object-array"
           data={!isLoading ? formArchiveItemFields : []}
           onChange={updateItemFields}
-          header={
-            props.formArchive[props.itemIdx].dataType === "array"
-              ? [
-                  {
-                    text: i18n.t("admin:schools.order"),
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "rowOrder",
-                    width: "80px",
-                    textAlign: "center",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.field"),
-                    key: "label",
-                    type: "text",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.type"),
-                    key: "type",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "status",
-                    status: {
-                      input: {
-                        text: i18n.t("admin:schools.archive.text"),
-                        color: "#B33F00",
-                      },
-                      select: {
-                        text: i18n.t("admin:schools.archive.select"),
-                        color: "#8657ff",
-                        onClick: (row) => {
-                          const idx = _.findIndex(
-                            formArchiveItemFields,
-                            (field) => field.label === row.label
-                          );
-                          if (idx !== -1) {
-                            setFieldIdx(idx);
-                            setEditFieldsPopupActive(true);
-                          }
-                        },
-                      },
-                      "input-number": {
-                        text: i18n.t("admin:schools.archive.number"),
-                        color: "#00B3AD",
-                      },
-                    },
-                    width: "80px",
-                    textAlign: "center",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.total"),
-                    key: "total",
-                    textAlign: "center",
-                    width: "80px",
-                    type: "toggle",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.runningTotal"),
-                    key: "runningTotal",
-                    textAlign: "center",
-                    width: "80px",
-                    type: "toggle",
-                  },
-                  {
-                    text: i18n.t("admin:c.edit"),
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "rowEdit",
-                    width: "80px",
-                    textAlign: "center",
-                  },
-                ]
-              : [
-                  {
-                    text: i18n.t("admin:schools.order"),
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "rowOrder",
-                    width: "80px",
-                    textAlign: "center",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.field"),
-                    key: "label",
-                    type: "text",
-                  },
-                  {
-                    text: i18n.t("admin:schools.archive.type"),
-                    key: "type",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "status",
-                    status: {
-                      input: {
-                        text: i18n.t("admin:schools.archive.text"),
-                        color: "#B33F00",
-                      },
-                      file: {
-                        text: i18n.t("admin:schools.archive.file"),
-                        color: "#8657ff",
-                      },
-                      "file-image": {
-                        text: i18n.t("admin:schools.archive.photo"),
-                        color: "#00B3AD",
-                      },
-                    },
-                    width: "80px",
-                    textAlign: "center",
-                  },
-
-                  {
-                    text: i18n.t("admin:c.edit"),
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    type: "rowEdit",
-                    width: "80px",
-                    textAlign: "center",
-                  },
-                ]
-          }
+          header={header}
         />
       </Popup>
       {editFieldsPopupActive && (

@@ -301,11 +301,6 @@
         font-weight: inherit;
         width: 100%;
       }
-
-      .byte_calc {
-        font-size: 12px;
-        text-align: center;
-      }
     }
 
     .dragHandle {
@@ -522,22 +517,6 @@
   select:focus {
     outline: 2px solid color-mix(in srgb, var(--primary-color) 45%, transparent);
     outline-offset: -4px;
-  }
-
-  /* 칸 높이를 바꾸지 않게 오른쪽 아래에 띄운다 */
-  .byte_calc {
-    position: absolute;
-    right: 8px;
-    bottom: 2px;
-    font-size: 11px;
-    font-weight: 500;
-    text-align: right;
-    color: var(--accent-4);
-    visibility: hidden;
-  }
-
-  &:focus-within .byte_calc {
-    visibility: visible;
   }
 }
 

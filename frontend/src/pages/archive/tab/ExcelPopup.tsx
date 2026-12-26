@@ -14,13 +14,12 @@ import { EXCEL_ROW_COLUMN, ROW_ID } from "../archiveChanges";
 const ExcelPopup = (props: {
   type: "array" | "object";
   setPopupActive: React.Dispatch<React.SetStateAction<boolean>>;
-  onApply?: (rows: any[]) => void;
+  onApply: (rows: any[]) => void;
   fields: any[];
   pid: string;
   archiveList: any[];
-  userNameStatus?: any;
-  setIsUpdating: React.Dispatch<React.SetStateAction<boolean>>;
-  archiveListRef: React.MutableRefObject<any>;
+  /** 내려받는 양식에 적을 지금 줄 */
+  rows: any[];
 }) => {
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<any>();
@@ -127,7 +126,7 @@ const ExcelPopup = (props: {
           ],
           data: [
             description,
-            ...props.archiveListRef.current.map((a: any) => {
+            ...props.rows.map((a: any) => {
               return {
                 "#_id": a._id,
                 "#학년": a.grade,
@@ -157,25 +156,14 @@ const ExcelPopup = (props: {
 
   const header = () => {
     const arr: any[] = [
-      props.type === "array"
-        ? {
-            text: "#이름",
-            whiteSpace: "pre",
-            key: "_id",
-            type: "status",
-            width: "124px",
-            textAlign: "center",
-            status: props.userNameStatus,
-            fontWeight: "600",
-          }
-        : {
-            text: "#이름",
-            whiteSpace: "pre",
-            key: "userName",
-            width: "124px",
-            textAlign: "center",
-            fontWeight: "600",
-          },
+      {
+        text: "#이름",
+        whiteSpace: "pre",
+        key: "userName",
+        width: "124px",
+        textAlign: "center",
+        fontWeight: "600",
+      },
     ];
     for (let field of props.fields.filter(
       (field) => field.type !== "file" && field.type !== "file-image"
@@ -189,6 +177,7 @@ const ExcelPopup = (props: {
     return arr;
   };
 
+  const hasFile = props.fields.some((field) => field.type === "file" || field.type === "file-image");
   const description = () => {
     if (props.type === "array") {
       return (
@@ -200,6 +189,7 @@ const ExcelPopup = (props: {
           <li>{i18n.t("pages:archive.excel.help3")}</li>
           <li>{i18n.t("pages:archive.excel.help4")}</li>
           <li>{i18n.t("pages:archive.excel.helpDeleteRow")}</li>
+          {hasFile && <li>{i18n.t("pages:archive.excel.helpNoFile")}</li>}
           <li>
             {i18n.t("pages:archive.excel.helpLock")}
           </li>
@@ -247,12 +237,8 @@ const ExcelPopup = (props: {
             onClick={() => {
               if (!selectedFile) {
                 alert(i18n.t("pages:archive.excel.pickFile"));
-              } else if (props.onApply) {
-                props.onApply(data);
               } else {
-                props.archiveListRef.current = data;
-                props.setPopupActive(false);
-                props.setIsUpdating(true);
+                props.onApply(data);
               }
             }}
             style={{

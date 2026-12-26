@@ -1,0 +1,507 @@
+/* 누적 기록 표. 테두리는 글 상자가 아니라 칸(.cell)에 있어 글·숫자·선택·파일 칸의 높이와 줄이 맞는다. */
+.wrap {
+  --cell-bg: var(--card-bg, var(--background-color));
+
+  overflow: hidden;
+  border: var(--border-default);
+  border-radius: var(--card-radius, 8px);
+  background: var(--cell-bg);
+  color: var(--accent-1);
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: var(--border-default);
+
+  label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 11px;
+    border: var(--border-default);
+    border-radius: 8px;
+
+    svg {
+      fill: var(--accent-3);
+    }
+
+    &:focus-within {
+      border-color: var(--primary-color);
+    }
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--accent-1);
+    font-size: 14px;
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll {
+  overflow-x: auto;
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 14px;
+  }
+
+  th {
+    position: relative;
+    height: 42px;
+    padding: 0;
+    border-bottom: var(--border-default);
+    background: var(--table-header-bg, var(--component-color));
+    font-weight: 600;
+  }
+
+  td {
+    position: relative;
+    padding: 0;
+    border-bottom: var(--border-default);
+    background: var(--cell-bg);
+    vertical-align: middle;
+  }
+
+  tr:last-child > td {
+    border-bottom: 0;
+  }
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 100%;
+  outline: 0;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::before {
+    width: 2px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--accent-5);
+    content: "";
+  }
+
+  &:hover::before,
+  &:active::before,
+  &:focus-visible::before {
+    width: 3px;
+    height: 100%;
+    background: var(--primary-color);
+  }
+}
+
+.scroll td.lead {
+  padding: 0 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.scroll tr.new > td {
+  background: color-mix(in srgb, var(--primary-color) 4%, var(--cell-bg));
+
+  &.lead {
+    padding: 0;
+  }
+
+  .cell {
+    border-color: var(--accent-5);
+    background: var(--cell-bg);
+  }
+}
+
+.plain {
+  padding: 10px 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  display: flex;
+  align-items: flex-end;
+  min-height: 40px;
+  margin: 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  &:hover {
+    border-color: var(--accent-4);
+  }
+
+  &:focus-within {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+
+  textarea,
+  input,
+  select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--accent-1);
+    font: inherit;
+  }
+
+  select {
+    height: 38px;
+    padding: 0 6px;
+
+    option {
+      background: var(--background-color);
+    }
+  }
+}
+
+.cell .number {
+  height: 38px;
+  padding: 0 9px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grow {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+
+  textarea,
+  &::after {
+    grid-area: 1 / 1;
+    padding: 8px 9px;
+    line-height: 22px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  textarea {
+    height: 100%;
+    overflow: hidden;
+    resize: none;
+  }
+
+  /* 끝의 빈칸은 마지막 줄바꿈의 높이까지 잰다. */
+  &::after {
+    visibility: hidden;
+    pointer-events: none;
+    content: attr(data-text) " ";
+  }
+}
+
+.bytes {
+  flex: none;
+  padding: 8px 9px 8px 2px;
+  color: var(--accent-3);
+  font-size: 12px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.cell:focus-within .bytes,
+.near .bytes,
+.over .bytes {
+  visibility: visible;
+}
+
+.cell.over {
+  border-color: var(--status-error) !important;
+  box-shadow: 0 0 0 1px var(--status-error);
+
+  .bytes {
+    color: var(--status-error);
+    font-weight: 700;
+  }
+}
+
+.dirty::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary-color);
+  content: "";
+}
+
+/* 함께 고치는 사람. 색은 테마의 상태 색을 글자색 쪽으로 당겨, 밝은 테마에서는 짙고 어두운 테마에서는 밝다. */
+.tone0 {
+  --tone: color-mix(in srgb, var(--status-success) 55%, var(--accent-1));
+}
+
+.tone1 {
+  --tone: color-mix(in srgb, var(--status-warning) 55%, var(--accent-1));
+}
+
+.tone2 {
+  --tone: color-mix(in srgb, var(--color-b2) 60%, var(--accent-1));
+}
+
+.tone3 {
+  --tone: color-mix(in srgb, var(--color-r2) 50%, var(--accent-1));
+}
+
+.edited .cell {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 1px var(--tone);
+}
+
+.tag {
+  position: absolute;
+  top: -5px;
+  right: 10px;
+  z-index: 2;
+  max-width: 90%;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--tone);
+  color: var(--accent-6);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.flash .cell {
+  animation: flash 2.4s;
+}
+
+@keyframes flash {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--status-warning) 35%, transparent);
+  }
+}
+
+.fileCell {
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+
+.file,
+.put {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--accent-1);
+  font-size: 13px;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+}
+
+.file {
+  max-width: 100%;
+  border: 0;
+  background: var(--component-color);
+  font-weight: 600;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: var(--component-hover-color);
+  }
+}
+
+.put {
+  justify-content: center;
+  border: 1px dashed var(--accent-4);
+  background: transparent;
+
+  &:hover {
+    border-color: var(--primary-color);
+  }
+}
+
+.dropping {
+  border-color: var(--primary-color);
+
+  .put {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  }
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--component-hover-color);
+    color: var(--accent-1);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.fileCell .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.scroll td.end {
+  padding: 0 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.add {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--primary-text-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-text-color);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  }
+
+  &:disabled {
+    border-color: var(--accent-5);
+    color: var(--accent-4);
+    cursor: default;
+  }
+}
+
+.scroll td.empty {
+  padding: 40px 16px;
+  color: var(--accent-3);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .scroll {
+    th.lead,
+    td.lead {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      border-right: var(--border-default);
+    }
+  }
+
+  /* 16px보다 작으면 휴대폰이 칸을 누를 때 화면을 키운다. */
+  .find input,
+  .cell textarea,
+  .cell input,
+  .cell select,
+  .grow::after {
+    font-size: 16px;
+  }
+
+  .handle {
+    width: 20px;
+  }
+
+  .file,
+  .put {
+    height: 36px;
+  }
+
+  .icon,
+  .fileCell .icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash .cell {
+    background: color-mix(in srgb, var(--status-warning) 35%, transparent);
+    animation: none;
+  }
+}

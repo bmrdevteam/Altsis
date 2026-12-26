@@ -665,6 +665,7 @@
     "ARCHIVE_BULK_LOCK_HELD": "Another user is bulk-registering this form. You can save after it finishes.",
     "ARCHIVE_BULK_LOCK_UNAVAILABLE": "Could not check the bulk registration lock. Try again shortly.",
     "ARCHIVE_SAVE_BUSY": "Could not save because it overlapped with another save. Please save again.",
+    "ARCHIVE_TEXT_TOO_LONG": "Could not save because the text is over the limit. Shorten it and save again.",
     "FORM_ARCHIVE_PURGING": "This form cannot be restored because permanent deletion has started."
   },
   "lock": {
