@@ -220,6 +220,26 @@
   display: inline-flex;
 }
 
+.modeHint {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--accent-3);
+
+  &:last-child {
+    padding-bottom: 8px;
+  }
+
+  &:first-of-type {
+    margin-top: 2px;
+  }
+}
+
+.menuItem:has(.modeHint) {
+  padding-top: 8px;
+}
+
 .modeMenu {
   position: absolute;
   bottom: calc(100% + 6px);

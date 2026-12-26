@@ -3,23 +3,18 @@
  * Alt와 한도는 여기서 바꾸지 않는다. 학원 관리자 화면(readOnly)에는 그리지 않고, 서버도 소유자에게만 준다.
  */
 import i18n from "i18n";
-import { formatDayWith, intlLocale } from "i18n/format";
-import { useEffect, useState } from "react";
-import Svg from "assets/svg/Svg";
-import useDatabase from "hooks/useDatabase";
+import { intlLocale } from "i18n/format";
+import { useState } from "react";
 import { aiFeatureName } from "pages/admin/schools/tab/dashboardFormat";
 import { TAiCostAmounts, TAiCostReport } from "types/aiCost";
-import { formatUsd, shiftMonth } from "./aiCostModel";
+import { formatUsd } from "./aiCostModel";
 import { PlanHint } from "./Index";
 import { formatAltCount, tokensToAlts } from "./planPricing";
+import MonthSwitch from "./MonthSwitch";
+import useMonthlyReport from "./useMonthlyReport";
 import style from "./AiCostReport.module.scss";
 
 const PREVIEW_ROWS = 10;
-
-const monthLabel = (month: string) => {
-  const [year, index] = month.split("-").map(Number);
-  return formatDayWith({ year, month: index, day: 1 }, { year: "numeric", month: "long" });
-};
 
 const keySourceLabel = (keySource: TAiCostReport["byKeySource"][number]["keySource"]) => {
   if (keySource === "platform") return i18n.t("owner:plans.cost.platform");
@@ -150,60 +145,14 @@ const CostBody = ({ report }: { report: TAiCostReport }) => {
 };
 
 const AiCostReport = ({ academyId }: { academyId: string }) => {
-  const database = useDatabase();
-  // 빈 값이면 서버가 한국 시간 이번 달로 정해 돌려준다.
-  const [asked, setAsked] = useState("");
-  const [currentMonth, setCurrentMonth] = useState("");
-  const [report, setReport] = useState<TAiCostReport | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    setReport(null);
-    setFailed(false);
-    database
-      .R({ location: `academies/${academyId}/ai/cost${asked ? `?month=${asked}` : ""}` })
-      .then(({ report: next }: { report: TAiCostReport }) => {
-        if (cancelled) return;
-        setReport(next);
-        if (!asked) setCurrentMonth(next.month);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [academyId, asked]);
-
-  const month = asked || currentMonth;
+  const { report, failed, month, currentMonth, pickMonth } = useMonthlyReport<TAiCostReport>(`academies/${academyId}/ai/cost`);
 
   return (
     <section className={style.root} aria-label={i18n.t("owner:plans.cost.title")}>
       <div className={style.head}>
         <h3 className={style.title}>{i18n.t("owner:plans.cost.title")}</h3>
         <PlanHint align="left" label={i18n.t("owner:plans.cost.title")} text={i18n.t("owner:plans.cost.hint")} />
-        {month && (
-          <div className={style.months}>
-            <button
-              type="button"
-              aria-label={i18n.t("owner:plans.cost.prev")}
-              onClick={() => setAsked(shiftMonth(month, -1))}
-            >
-              <Svg type="chevronLeft" width="16px" height="16px" />
-            </button>
-            <span aria-live="polite">{monthLabel(month)}</span>
-            <button
-              type="button"
-              aria-label={i18n.t("owner:plans.cost.next")}
-              disabled={month >= currentMonth}
-              onClick={() => setAsked(shiftMonth(month, 1))}
-            >
-              <Svg type="chevronRight" width="16px" height="16px" />
-            </button>
-          </div>
-        )}
+        <MonthSwitch month={month} currentMonth={currentMonth} onPick={pickMonth} />
       </div>
       {failed && (
         <p className={style.warn} role="alert">

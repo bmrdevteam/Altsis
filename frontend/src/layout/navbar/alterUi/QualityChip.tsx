@@ -1,5 +1,6 @@
 /**
- * 모델 성능 칩(기본 성능 ▾ · 고성능 ▾). 고성능이면 문서·활동·강의계획서 본문을 상위 모델이 쓰고, 그만큼 Alt를 많이 쓴다(배수를 목록에 적는다).
+ * 모델 칩(기본 모델 ▾ · 고급 모델 ▾). 고급이면 문서·활동·강의계획서 본문을 상위 모델이 쓰고, 그만큼 Alt를 많이 쓴다.
+ * 배수는 여기에 적지 않는다. 관리자 화면(플랜)에만 보인다(2026-12-26 사용자).
  * 본문을 쓰지 않는 모드(챗봇·점검 등)에서는 달라지는 것이 없어 보이지 않는다. 고른 값은 이 기기에 사용자별로 남는다.
  */
 import i18n from "i18n";
@@ -27,7 +28,8 @@ export const useAlterQuality = (userId: string | undefined, upper: TMyAiUsage["u
   const showsOn = (skill: TAlterSkillId) => Boolean(upper) && WRITING_SKILLS.includes(skill);
   return {
     value: picked,
-    rate: upper?.rate || 1,
+    baseName: upper?.baseName || "",
+    upperName: upper?.name || "",
     showsOn,
     pick: (next: TQuality) => {
       setPicked(next);
@@ -56,7 +58,7 @@ export const QualityChip = ({ quality, skill, chipClass, disabled }: Props) =>
       mode={quality.value}
       pressed
       label={(one) => i18n.t(one === "upper" ? "alter:quality.upper" : "alter:quality.base")}
-      itemLabel={(one) => (one === "upper" ? i18n.t("alter:quality.upperItem", { n: quality.rate }) : i18n.t("alter:quality.base"))}
+      itemHint={(one) => (one === "upper" ? [quality.upperName, i18n.t("alter:quality.upperUse")] : [quality.baseName])}
       ariaLabel={i18n.t("alter:quality.aria")}
       chipClass={() => chipClass}
       onPick={quality.pick}
