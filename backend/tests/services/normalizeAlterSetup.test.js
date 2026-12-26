@@ -87,7 +87,7 @@ describe("normalizeAlterSetup", () => {
         guidelineIds: [],
       });
     });
-    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(11);
+    expect(Object.keys(ALTER_PREP_SKILL_KINDS)).toHaveLength(12);
     expect(isAlterPrepSkill("chat")).toBe(false);
     expect(isAlterPrepSkill("toString")).toBe(false);
   });
@@ -305,6 +305,7 @@ describe("normalizeAlterSetup", () => {
         "deckMode",
         "deckMood",
         "deckPictures",
+        "sheetPlace",
       ].sort(),
     );
   });

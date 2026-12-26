@@ -136,6 +136,16 @@ export const DISPATCH_SKILLS = [
     applyOn: "deck",
   }),
   draft({
+    id: "sheet-draft",
+    covers: "시트|엑셀|표|수식|합계|평균|정렬|셀",
+    title: "시트",
+    description: "글쓰기의 시트 화면에 넣을 표와 수식. 그 화면에서만 쓸 수 있음",
+    screens: ["spreadsheet"],
+    needs: ["sheetOpen"],
+    needsWhere: "글쓰기의 시트 화면",
+    applyOn: "spreadsheet",
+  }),
+  draft({
     id: "assessment-grade",
     covers: "채점|점수|배점|피드백",
     title: "채점",

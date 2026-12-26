@@ -6,3 +6,4 @@
  * 기존 9개 실행기는 아직 aiSkills.js 안에 있고 그 파일 끝에서 등록한다.
  */
 import "./deck/index.js";
+import "./sheet/index.js";
