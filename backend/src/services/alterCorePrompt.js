@@ -3,6 +3,7 @@
  * @description 안전·윤리·정체성·비유도·화면 맥락(사실). 학교 지침/스킬 포맷과 분리.
  */
 
+import { asksGuideTask } from "./alterGuideAsk.js";
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { CHAT_DATA_BOUNDARY } from "./alterChatBoundary.js";
@@ -228,9 +229,8 @@ export const detectAlterHowtoIntent = (message = "") => {
 
   // 명시적 사용법·제품·상담은 실행 동사보다 우선
   if (strongHowto) return true;
-  if (hasAlterProductIntent(text)) return true;
+  if (hasAlterProductIntent(text) || asksGuideTask(text)) return true;
   if (hasAlterConsultIntent(text) && !hasAlterWorkIntent(text)) return true;
-  if (hasAlterWorkIntent(text)) return false;
   return false;
 };
 

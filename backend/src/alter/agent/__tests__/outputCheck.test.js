@@ -180,3 +180,9 @@ describe("polishDraft: 사용자가 해 없이 준 날짜", () => {
     expect(polishDraft(draft, { now, request: "졸업식 이야기 정리" }).content).toContain("2026년 1월 30일(금)");
   });
 });
+
+test("카드의 표를 다시 적은 답은 표를 통째로 지운다(구분 줄만 남지 않게)", () => {
+  const { dropDraftEcho } = require("../outputCheck.js");
+  const table = "| 품명 | 단가 | 개수 | 금액 |\n|---|---|---|---|\n| 디지털 온도계 | 8,500원 | 12개 | 102,000원 |\n| 비커 250mL | 3,200원 | 24개 | 76,800원 |\n| 합계 | | | 178,800원 |";
+  expect(dropDraftEcho(`품의서를 만들었습니다.\n\n${table}\n\n납품 기한을 확인해 주세요.`, `제목 물품 구입\n${table}`)).toBe("품의서를 만들었습니다.\n\n납품 기한을 확인해 주세요.");
+});

@@ -192,7 +192,8 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
     recordsUnused ||
     names.length ||
     (contract?.knowledge && !spec.brief) ||
-    hasDraftFlags(flags);
+    hasDraftFlags(flags) ||
+    facts.wrong?.length;
   if (!needsModel && facts.staticGate !== false) {
     emit("step", { message: "검토 · 규칙 검사 통과" });
     return { draft, review: { fixes: 0, notes: [], checked: "static", ...askField(spec) } };
@@ -215,6 +216,7 @@ export const reviewDraft = async ({ draft, request, generate, emit = () => {}, f
             leaks.length ? `<leak>\n${leaks.join("\n")}\n</leak>` : "",
             // 코드가 찾은 의심 값. 1)·5) 판단을 돕는다(자료에 있으면 그대로 둔다).
             flags.unsourced.length ? `<unsourced>\n요청·자료에서 찾지 못한 값: ${flags.unsourced.join(", ")}\n</unsourced>` : "",
+            facts.wrong?.length ? `<wrong>\n코드가 셈해 틀린 것이 확인된 곳입니다. 본문에서 고치고 fixes에 셉니다: ${facts.wrong.join("; ")}\n</wrong>` : "",
             flags.empty.length ? `<empty>\n내용이 빈 칸: ${flags.empty.join(", ")}\n</empty>` : "",
             knownRecords.length
               ? `<records${recordsUnused ? ' unused="true"' : ""}>\n${knownRecords.join("\n")}\n</records>`
