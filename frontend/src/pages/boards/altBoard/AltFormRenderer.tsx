@@ -10,6 +10,10 @@ import {
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
+import EditorAnswerField from "./editorField/EditorAnswerField";
+import { editorOf, extraFilesOf } from "./editorField/fieldEditor";
+import useEditorAnswers from "./editorField/useEditorAnswers";
+import FormFileAnswerList from "./FormFileAnswerList";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
 import { clockLabel, dayKeyLabel, dayKeysBetween, dayKeyWeekday, hasDateWindow, isOutsideDateWindow, selectableDayKeys } from "./formDates";
 import { preRegOptionsFor, withMySlot } from "./preRegOptions";
@@ -549,12 +553,14 @@ const AltFormRenderer = ({
       : myRow
     : listRows[reviewIndex] ?? null;
   const activeIsDraft = isDraftSheetRow(activeRow);
+  const writeSlot = `${viewMode}:${editingSubmitted}:${myRow?._id || ""}`;
   const responseGuard = useFormResponseGuard({
     isLoading,
     editing: isComposeMode || editingSubmitted,
     fields: form?.fields,
-    resetKey: `${viewMode}:${editingSubmitted}:${myRow?._id || ""}`,
+    resetKey: writeSlot,
   });
+  const editorAnswers = useEditorAnswers(writeSlot, form?.fields);
 
   const canShowSubmitted =
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
@@ -1157,7 +1163,16 @@ const AltFormRenderer = ({
         : null,
   });
 
-  const validate = (): boolean => {
+  /** 에디터 칸에 쓴 답은 저장·제출할 때 파일로 올려 응답 값에 넣는다 */
+  const withEditorAnswers = async (now: Record<string, any>) => {
+    if (!editorAnswers.hasEdits()) return now;
+    const next = await editorAnswers.flush(now);
+    setData(next);
+    return next;
+  };
+
+  /** data: 검사할 답 */
+  const validate = (data: Record<string, any>): boolean => {
     const newErrors: Record<string, string> = {};
     for (const field of form?.fields || []) {
       if (field.type === "content") continue;
@@ -1314,12 +1329,25 @@ const AltFormRenderer = ({
         return;
       }
     }
-    if (!validate()) return;
+    let answers = data;
+    if (editorAnswers.hasEdits()) {
+      submitLockRef.current = true;
+      setIsSubmitting(true);
+      try {
+        answers = await withEditorAnswers(data);
+      } catch (err) {
+        return ALERT_ERROR(err);
+      } finally {
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+      }
+    }
+    if (!validate(answers)) return;
 
     submitLockRef.current = true;
     setIsSubmitting(true);
     try {
-      const submitData = applyFieldDefaults(form.fields, data);
+      const submitData = applyFieldDefaults(form.fields, answers);
       const editingDraft = !!(targetRow && isDraftSheetRow(targetRow));
       const editingSubmitted = !!(
         targetRow &&
@@ -1388,7 +1416,7 @@ const AltFormRenderer = ({
     if (!form) return;
     setIsSavingDraft(true);
     try {
-      const saveData = applyFieldDefaults(form.fields, dataNow);
+      const saveData = applyFieldDefaults(form.fields, await withEditorAnswers(dataNow));
       const draftRow = madeRow || (myRow && isDraftSheetRow(myRow) ? myRow : null);
       const saved = await responseGuard.save(draftRow, (extra) =>
         AltSheetRowAPI.CAltSheetRowDraft({
@@ -1431,6 +1459,7 @@ const AltFormRenderer = ({
       }
       setResetArmed(false);
       clearSavedLocalDrafts(currentUser?._id, form._id, []);
+      editorAnswers.clear();
       setComposeDirty(false);
       setMyRow(null);
       setReviewIndex(0);
@@ -2575,6 +2604,29 @@ const AltFormRenderer = ({
       }
 
       case "file": {
+        if (editorOf(field)) {
+          return (
+            <>
+              {disabled ? (
+                <FormFileAnswerList items={value || []} onPreview={setPreviewFile} />
+              ) : (
+                <EditorAnswerField
+                  field={field}
+                  value={value}
+                  answers={editorAnswers}
+                  onEdit={() => {
+                    if (isComposeMode) setComposeDirty(true);
+                    responseGuard.noteUserEdit();
+                  }}
+                  renderDocument={(props) => (
+                    <MarkdownEditor {...props} placeholder={t("renderer.input.template")} minHeight="220px" onImageUpload={handleEditorImageUpload} />
+                  )}
+                />
+              )}
+              <FieldDocResources attachments={extraFilesOf(field)} links={field.links} onPreview={setPreviewFile} />
+            </>
+          );
+        }
         const items: any[] = Array.isArray(value) ? value : [];
         const isUploading = uploadingFields[field._id] || false;
 
@@ -2997,7 +3049,7 @@ const AltFormRenderer = ({
   );
   const requiredQuestions = questionFields.filter((f) => f.required);
   const requiredAnswered = requiredQuestions.filter((f) =>
-    isFieldAnswered(f, data[f._id])
+    editorAnswers.isEdited(f._id) || isFieldAnswered(f, data[f._id])
   ).length;
 
   const outlineSubmitted: TOutlineResponse[] = [];
@@ -3085,7 +3137,7 @@ const AltFormRenderer = ({
             </div>
           )}
           {questionFields.map((field) => {
-            const answered = isFieldAnswered(field, data[field._id]);
+            const answered = editorAnswers.isEdited(field._id) || isFieldAnswered(field, data[field._id]);
             const active = spyQuestionId === field._id;
             return (
               <button

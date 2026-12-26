@@ -1,6 +1,7 @@
 import express from "express";
 const router = express.Router();
 import * as files from "../controllers/files.js";
+import { readDocument } from "../controllers/formFiles.js";
 import { isOwner, isLoggedIn, isOwAdmin } from "../middleware/auth.js";
 import { exportDocument } from "./documentExportHandler.js";
 
@@ -13,6 +14,7 @@ router.get("/archive/signed", isLoggedIn, files.signArchive);
 
 router.post("/form", isLoggedIn, files.uploadFormFile);
 router.get("/document/signed", isLoggedIn, files.signDocument);
+router.get("/document/body", isLoggedIn, readDocument);
 
 router.get("/backup/signed", isOwAdmin, files.signBackup);
 

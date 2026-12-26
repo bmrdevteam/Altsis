@@ -35,6 +35,9 @@ import { replyParentId, threadComments } from "./commentThread";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import MergeStyleFilterBar from "components/mergeFilter/MergeStyleFilterBar";
 import { getBoardDocsListPath } from "utils/boardCoursePath";
+import SheetFile from "components/sheetBook/SheetFile";
+import useSheetFileAPI from "hooks/useSheetFileAPI";
+import useSheetDownload from "./postSheet/useSheetDownload";
 import { isSchoolManager } from "utils/schoolManager";
 import { printArea } from "utils/printArea";
 
@@ -491,6 +494,8 @@ const PostPid = ({
     setEditingCommentContent("");
   };
 
+  const { RPostSource } = useSheetFileAPI();
+  const downloadSheet = useSheetDownload();
   const downloadMarkdown = () => {
     if (!post) return;
     const raw = (post as any)._rawContent || post.content || "";
@@ -516,13 +521,18 @@ const PostPid = ({
     );
   }
 
+  const source = post.docSource;
+  const attachments = (post.attachments || []).filter((file) => !source || file.key !== source.key);
+
   const moreItems: TDocsMenuItem[] = [
     {
       label: t("postView.print"),
       icon: "print",
       onSelect: () => printArea(contentPrintRef.current),
     },
-    { label: t("postView.downloadMd"), icon: "download", onSelect: downloadMarkdown },
+    source
+      ? { label: t("postView.downloadXlsx"), icon: "download", onSelect: () => downloadSheet(post) }
+      : { label: t("postView.downloadMd"), icon: "download", onSelect: downloadMarkdown },
   ];
   if (canEdit && onDuplicate && postId) {
     moreItems.push({
@@ -683,23 +693,27 @@ const PostPid = ({
         )}
 
         <div ref={contentPrintRef} className={splitStyle.docBody}>
-          <DocumentView
-            content={processedContent}
-            className={splitStyle.docProse}
-          />
+          {source ? (
+            <SheetFile source={source.key} load={() => RPostSource(post._id)} />
+          ) : (
+            <DocumentView
+              content={processedContent}
+              className={splitStyle.docProse}
+            />
+          )}
         </div>
 
         {/* 첨부 (파일 + 설문) */}
-        {((post.attachments && post.attachments.length > 0) ||
+        {(attachments.length > 0 ||
           (post.surveys && post.surveys.length > 0)) && (
           <div style={{ marginTop: "24px" }}>
             <div
               style={{ fontWeight: 500, marginBottom: "10px", fontSize: "14px" }}
             >
-              {t("postView.attachCount", { n: (post.attachments?.length || 0) + (post.surveys?.length || 0) })}
+              {t("postView.attachCount", { n: attachments.length + (post.surveys?.length || 0) })}
             </div>
             <div className={surveyStyle.attachList}>
-              {post.attachments?.map((file, idx) => {
+              {attachments.map((file, idx) => {
                 const attachType = file.type || "file";
                 const isImage =
                   attachType === "file" &&

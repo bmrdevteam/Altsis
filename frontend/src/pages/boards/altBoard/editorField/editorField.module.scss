@@ -1,0 +1,97 @@
+/* 활동 양식의 에디터 칸: 답하기·보기·템플릿 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pane {
+  display: flex;
+  height: 460px;
+}
+
+.answer {
+  min-width: 0;
+  margin-bottom: 8px;
+}
+
+.notice,
+.narrow {
+  color: var(--accent-3);
+  font-size: 13px;
+}
+
+.notice {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.narrow {
+  margin: 0;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.editors {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--background-color-2);
+
+  button {
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--accent-3);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+
+    &[aria-checked="true"] {
+      background: var(--background-color);
+      color: var(--text-color-1);
+    }
+  }
+}
+
+.templateHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.preview {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.popupPane {
+  display: flex;
+  height: 70vh;
+  height: 70dvh;
+  padding: 12px;
+  box-sizing: border-box;
+}

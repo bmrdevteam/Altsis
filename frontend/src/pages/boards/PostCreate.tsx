@@ -13,6 +13,7 @@
 import { BOARD_TAB } from "utils/boardTabs";
 import { Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import i18n from "i18n";
 import { postWriteAlterLabel } from "./altBoard/boardAlterContext";
 import { isSelectableUser } from "components/userActivation/userActivation";
 import { useLocation, useParams } from "react-router-dom";
@@ -33,6 +34,11 @@ import { removeEditorDraft } from "components/markdown/hooks/useEditorDraft";
 import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import usePostEditGuard from "./usePostEditGuard";
+import type { TEditorMode } from "components/sheetBook/editorModes";
+import type { TDocStart } from "./postSheet/docStart";
+import PostModeTabs from "./postSheet/PostModeTabs";
+import PostSheetPane from "./postSheet/PostSheetPane";
+import usePostSheet from "./postSheet/usePostSheet";
 import { postTargetCheck, readPostPermission } from "./postPermission";
 
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
@@ -44,7 +50,7 @@ import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import DocsMenu from "./altBoard/DocsMenu";
 
-export type PostCreateProps = {
+export type PostCreateProps = TDocStart & {
   boardId?: string;
   postId?: string;
   embedded?: boolean;
@@ -53,8 +59,8 @@ export type PostCreateProps = {
   onSaved?: (postId: string) => void;
   /** 신규 초안 생성 후 수정 모드로 */
   onCreated?: (postId: string) => void;
-  importedMarkdown?: string;
-  importedTitle?: string;
+  /** 저장된 문서를 다른 모드의 새 문서로 옮겨 쓸 때 */
+  onStartNew?: (start: TDocStart) => void;
   /** "split": 문서 탭 새 디자인 — 왼쪽 목록 옆 본문 칸 */
   variant?: "page" | "split";
   /** 끼운 화면이 이 화면을 닫기 전에 부른다: 고친 것이 있으면 묻고, 나가도 되면 true */
@@ -68,8 +74,11 @@ const PostCreate = ({
   onBack,
   onSaved,
   onCreated,
+  onStartNew,
   importedMarkdown,
   importedTitle,
+  importedMode,
+  importedFile,
   variant = "page",
   confirmLeaveRef,
 }: PostCreateProps = {}) => {
@@ -91,29 +100,21 @@ const PostCreate = ({
   const [showFieldCopy, setShowFieldCopy] = useState(false);
   const [copiedHint, setCopiedHint] = useState<string | null>(null);
 
-  const locationImport =
-    !postId && !importedMarkdown
-      ? (location.state as {
-          importedMarkdown?: string;
-          importedTitle?: string;
-        } | null)
-      : null;
-  const importRef = useRef(
-    !postId && (importedMarkdown || locationImport?.importedMarkdown)
-      ? {
-          importedMarkdown: (importedMarkdown ||
-            locationImport?.importedMarkdown) as string,
-          importedTitle: importedTitle || locationImport?.importedTitle || "",
-        }
-      : null
-  );
-  const [title, setTitle] = useState(importRef.current?.importedTitle || "");
+  /** 새 문서가 가지고 시작하는 것(가져온 파일, 다른 모드에서 옮긴 내용). 처음 한 번만 본다. */
+  const [docStart] = useState<TDocStart | null>(() => {
+    const given: TDocStart = { importedMarkdown, importedTitle, importedMode, importedFile };
+    const start = importedMarkdown || importedMode ? given : (location.state as TDocStart | null);
+    return !postId && (start?.importedMarkdown || start?.importedMode) ? start : null;
+  });
+  const [title, setTitle] = useState(docStart?.importedTitle || "");
   const [content, setContent] = useState(
-    importRef.current?.importedMarkdown || ""
+    (docStart?.importedMode !== "sheet" && docStart?.importedMarkdown) || ""
   );
+  const sheet = usePostSheet(docStart ?? {}, () => editGuard.markContentEdited());
+  const isSheet = sheet.mode === "sheet";
 
   useRegisterAlterDocument({
-    enabled: !!boardId,
+    enabled: !!boardId && !isSheet, // 시트는 Alter가 글로 고칠 수 없다
     label: postWriteAlterLabel(board?.name),
     boardId,
     boardName: board?.name,
@@ -147,33 +148,6 @@ const PostCreate = ({
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const composeBarRef = useRef<HTMLDivElement>(null);
-
-  // 아래 고정 줄이 화면 맨 아래에 붙도록: 바깥 스크롤 칸의 아래 여백만큼 내린다
-  // (여백 위에 붙으면 그 아래로 본문이 비쳐 보임)
-  useEffect(() => {
-    const bar = composeBarRef.current;
-    if (!bar || !bar.parentElement) return;
-    const place = () => {
-      let el = bar.parentElement;
-      while (el) {
-        const { overflowY } = getComputedStyle(el);
-        if (
-          /(auto|scroll)/.test(overflowY) &&
-          el.scrollHeight > el.clientHeight
-        )
-          break;
-        el = el.parentElement;
-      }
-      const pad = el ? parseFloat(getComputedStyle(el).paddingBottom) : 0;
-      bar.style.bottom = `${-(pad || 0)}px`;
-    };
-    place();
-    // 글이 길어져 스크롤이 생기면 다시 잰다
-    const ro = new ResizeObserver(place);
-    ro.observe(bar.parentElement);
-    return () => ro.disconnect();
-  }, [isSplit]);
   // 첨부파일 미리보기 URL 캐시 (서명 URL)
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   // OG 이미지 로드 실패 추적
@@ -196,6 +170,7 @@ const PostCreate = ({
     attachments,
     useSpecificPermission,
     permissionRead,
+    hasUnsavedSheet: sheet.hasUnsaved,
   });
   useImperativeHandle(confirmLeaveRef, () => editGuard.confirmLeave);
 
@@ -231,7 +206,7 @@ const PostCreate = ({
   // 문서 탭 마크다운 가져오기: 초안 덮어쓰기 방지 + location state 정리
   useEffect(() => {
     if (embedded) return;
-    if (!importRef.current || !boardId) return;
+    if (!docStart || !boardId) return;
     removeEditorDraft(`${boardId}-new`);
     navigate(location.pathname + location.search, {
       replace: true,
@@ -271,7 +246,7 @@ const PostCreate = ({
 
             // 첨부파일 로드 + 이미지 미리보기 URL 설정
             if (post.attachments && post.attachments.length > 0) {
-              setAttachments(post.attachments);
+              setAttachments(sheet.load(post));
               // 이미지 미리보기용 리다이렉트 URL 생성
               const imageUrls: Record<string, string> = {};
               post.attachments.forEach((file) => {
@@ -643,7 +618,7 @@ const PostCreate = ({
       alert(t("compose.titleRequired"));
       return;
     }
-    if (!content.trim()) {
+    if (!isSheet && !content.trim()) {
       alert(t("compose.contentRequired"));
       return;
     }
@@ -658,16 +633,24 @@ const PostCreate = ({
       const postPermissionRead = useSpecificPermission ? permissionRead : undefined;
       const asDraft =
         visibility === "keep" ? isDraft : visibility === "private";
+      const packed = isSheet ? await sheet.pack(title.trim()) : null;
+      if (isSheet && !packed) {
+        alert(i18n.t("editor:sheet.formatFailed"));
+        return;
+      }
+      const body = packed
+        ? { content: packed.content, attachments: [...attachments, packed.file], docSource: packed.docSource }
+        : { content: content.trim(), attachments };
 
       if (isEditMode && postId) {
         const saved = await editGuard.update(PostAPI.UPost, postId, {
           title: title.trim(),
-          content: content.trim(),
-          attachments,
+          ...body,
           permissionRead: useSpecificPermission ? permissionRead : null,
           isDraft: asDraft,
         });
         if (!saved) return;
+        packed?.commit();
         if (boardId) {
           removeEditorDraft(`${boardId}-${postId || "new"}`);
         }
@@ -685,8 +668,7 @@ const PostCreate = ({
           data: {
             board: boardId!,
             title: title.trim(),
-            content: content.trim(),
-            attachments,
+            ...body,
             permissionRead: postPermissionRead,
             isDraft: asDraft,
           },
@@ -694,6 +676,7 @@ const PostCreate = ({
         if (boardId) {
           removeEditorDraft(`${boardId}-new`);
         }
+        packed?.commit();
         editGuard.markCreated();
         setIsDraft(asDraft);
         if (asDraft) {
@@ -709,6 +692,20 @@ const PostCreate = ({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  /** 저장된 문서는 그대로 두고 새 문서로 연다. 아직 저장하지 않은 문서는 그 자리에서 바꾼다. */
+  const switchMode = (next: TEditorMode, text?: string) => {
+    if (isEditMode && text !== undefined) {
+      if (!editGuard.confirmLeave()) return;
+      const start: TDocStart = { importedMode: next, importedMarkdown: text, importedTitle: text ? title : "" };
+      if (onStartNew) onStartNew(start);
+      else navigate(`/boards/${boardId}/create`, { state: start });
+      return;
+    }
+    if (next === "sheet") return sheet.showSheet(text);
+    if (text !== undefined) setContent(text);
+    void sheet.showDocument();
   };
 
   const handleAddUser = (userJson: string) => {
@@ -771,7 +768,7 @@ const PostCreate = ({
           isSplit ? splitStyle.doc : `${splitStyle.doc} ${splitStyle.docPage}`
         }
       >
-        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 큰 제목 입력 · 본문 · 붙이기 · 아래 고정 줄 */}
+        {/* 단독 화면(휴대폰)도 분할 화면과 같은 짜임을 쓴다: 저장 줄 · 큰 제목 입력 · 모드 탭 · 본문 · 붙이기 */}
         {!isSplit && (
           <div className={splitStyle.docTopRow}>
             <button
@@ -784,6 +781,50 @@ const PostCreate = ({
             </button>
           </div>
         )}
+        <div className={splitStyle.composeBar}>
+          <span
+            className={`${splitStyle.pill} ${
+              isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
+            }`}
+          >
+            ● {isDraft ? t("compose.draft") : t("compose.public")}
+          </span>
+          <button
+            type="button"
+            className={splitStyle.textBtn}
+            onClick={() => setShowPermissionPopup(true)}
+          >
+            {t("compose.target", {
+              who: useSpecificPermission
+                ? t("compose.targetCustom", { n: permissionRead.users.length })
+                : t("compose.targetAll"),
+            })}
+          </button>
+          <span className={splitStyle.composeBarSpacer} />
+          <button
+            type="button"
+            className={`${splitStyle.textBtn} ${splitStyle.composeCancel}`}
+            onClick={goDocsList}
+          >
+            {t("compose.cancel")}
+          </button>
+          <button
+            type="button"
+            className={splitStyle.secondaryBtn}
+            onClick={() => handleSubmit(isDraft ? "keep" : "private")}
+            disabled={isSubmitting}
+          >
+            {isDraft ? t("compose.save") : t("compose.toDraft")}
+          </button>
+          <button
+            type="button"
+            className={splitStyle.primaryBtn}
+            onClick={() => handleSubmit(isDraft ? "public" : "keep")}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
+          </button>
+        </div>
         <input
           className={splitStyle.titleInput}
           placeholder={t("compose.untitled")}
@@ -792,7 +833,19 @@ const PostCreate = ({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <div style={{ marginBottom: "16px" }}>
+        <PostModeTabs
+          mode={sheet.mode}
+          readText={isSheet ? sheet.readText : async () => content}
+          canReturn={(next) => !isEditMode && (next === "sheet" ? !!sheet.opened : !!content.trim())}
+          onSwitch={switchMode}
+        />
+
+        {isSheet && sheet.opened && (
+          <div style={{ marginBottom: "16px" }}>
+            <PostSheetPane opened={sheet.opened} editorRef={sheet.editor} onEdit={sheet.markEdited} />
+          </div>
+        )}
+        {!isSheet && <div style={{ marginBottom: "16px" }}>
           <MarkdownEditor
             value={content}
             onChange={setContent}
@@ -812,7 +865,7 @@ const PostCreate = ({
               if (!isSubmitting) void handleSubmit("keep");
             }}
             onDraftRestore={(data) => {
-              if (importRef.current) return;
+              if (docStart) return;
               setContent(data.content);
               if (data.title) setTitle(data.title);
             }}
@@ -841,7 +894,7 @@ const PostCreate = ({
                 : undefined
             }
           />
-        </div>
+        </div>}
 
         {/* 양식·필드 토큰 복사 */}
         {showFieldCopy && (
@@ -1170,51 +1223,6 @@ const PostCreate = ({
               {t("compose.dropHint")}
             </span>
           </div>
-        </div>
-
-        <div className={splitStyle.composeBar} ref={composeBarRef}>
-          <span
-            className={`${splitStyle.pill} ${
-              isDraft ? splitStyle.pillDraft : splitStyle.pillPublic
-            }`}
-          >
-            ● {isDraft ? t("compose.draft") : t("compose.public")}
-          </span>
-          <button
-            type="button"
-            className={splitStyle.textBtn}
-            onClick={() => setShowPermissionPopup(true)}
-          >
-            {t("compose.target", {
-              who: useSpecificPermission
-                ? t("compose.targetCustom", { n: permissionRead.users.length })
-                : t("compose.targetAll"),
-            })}
-          </button>
-          <span className={splitStyle.composeBarSpacer} />
-          <button
-            type="button"
-            className={`${splitStyle.textBtn} ${splitStyle.composeCancel}`}
-            onClick={goDocsList}
-          >
-            {t("compose.cancel")}
-          </button>
-          <button
-            type="button"
-            className={splitStyle.secondaryBtn}
-            onClick={() => handleSubmit(isDraft ? "keep" : "private")}
-            disabled={isSubmitting}
-          >
-            {isDraft ? t("compose.save") : t("compose.toDraft")}
-          </button>
-          <button
-            type="button"
-            className={splitStyle.primaryBtn}
-            onClick={() => handleSubmit(isDraft ? "public" : "keep")}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? t("compose.processing") : isDraft ? t("compose.publish") : t("compose.save")}
-          </button>
         </div>
       </div>
       </div>

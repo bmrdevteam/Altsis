@@ -366,6 +366,11 @@
       "frontend/src/utils/gradeLabel.ts": [
         "학년"
       ]
+    },
+    "파일 내용: 엑셀 파일에 적는 글꼴 이름(한국어 엑셀의 기본 글꼴, 화면 문구 아님)": {
+      "frontend/src/components/sheetBook/xlsxStyles.ts": [
+        "맑은 고딕"
+      ]
     }
   }
 }

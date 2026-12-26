@@ -74,6 +74,8 @@ import {
 import { objectDownloadAsJson } from "functions/functions";
 import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
+import EditorFieldSettings from "./editorField/EditorFieldSettings";
+import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
@@ -1690,7 +1692,7 @@ const AltFormBuilder = ({
     return (
       <FieldDocResources
         editable
-        attachments={field.attachments}
+        attachments={extraFilesOf(field)}
         links={field.links}
         uploading={uploadingContentField === field._id}
         onPreview={setPreviewFile}
@@ -1723,6 +1725,32 @@ const AltFormBuilder = ({
 
   const renderFieldTypeSettings = (fieldIndex: number) => {
     const field = fields[fieldIndex];
+    if (editorOf(field)) {
+      return (
+        <EditorFieldSettings
+          field={field}
+          onChange={(patch) => updateField(fieldIndex, patch)}
+          onAddNext={(patch) =>
+            addFieldAtIndex(fieldIndex + 1, "docResponse", (type, existing) => ({ ...createEmptyField(type, existing), ...patch }))
+          }
+          documentTemplate={
+            <>
+              <div style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "8px" }}>
+                <Trans t={t} i18nKey="builder.doc.responseHint" components={{ c: <code /> }} />
+              </div>
+              <MarkdownEditor
+                value={field.content ?? ""}
+                onChange={(md) => updateField(fieldIndex, { content: md })}
+                placeholder={t("builder.doc.responsePlaceholder")}
+                minHeight="220px"
+                onImageUpload={handleEditorImageUpload}
+              />
+            </>
+          }
+          resources={renderDocResources(fieldIndex)}
+        />
+      );
+    }
     switch (field.type) {
       case "content":
         return (
@@ -1762,28 +1790,6 @@ const AltFormBuilder = ({
               value={field.content ?? ""}
               onChange={(md) => updateField(fieldIndex, { content: md })}
               placeholder={t("builder.doc.aiPlaceholder")}
-              minHeight="220px"
-              onImageUpload={handleEditorImageUpload}
-            />
-            {renderDocResources(fieldIndex)}
-          </div>
-        );
-      case "docResponse":
-        return (
-          <div style={{ marginTop: "8px" }}>
-            <div
-              style={{
-                fontSize: "12px",
-                color: "var(--text-color-2)",
-                marginBottom: "8px",
-              }}
-            >
-              <Trans t={t} i18nKey="builder.doc.responseHint" components={{ c: <code /> }} />
-            </div>
-            <MarkdownEditor
-              value={field.content ?? ""}
-              onChange={(md) => updateField(fieldIndex, { content: md })}
-              placeholder={t("builder.doc.responsePlaceholder")}
               minHeight="220px"
               onImageUpload={handleEditorImageUpload}
             />
@@ -2415,7 +2421,7 @@ const AltFormBuilder = ({
           placeholder={
             field.type === "content"
               ? t("builder.field.titleContent")
-              : field.type === "docResponse"
+              : editorOf(field)
                 ? t("builder.field.titleDocResponse")
                 : field.type === "aiChat"
                   ? t("builder.field.titleAiChat")
@@ -2426,7 +2432,7 @@ const AltFormBuilder = ({
         />
         <select
           className={style.fieldTypeSelectGf}
-          value={field.type}
+          value={shownTypeOf(field)}
           onChange={(e) => {
             const nextType = e.target.value as TAltFormFieldType;
             const usesContentTemplate =
@@ -2435,6 +2441,7 @@ const AltFormBuilder = ({
               nextType === "aiChat";
             updateField(index, {
               type: nextType,
+              validation: withoutEditor(field.validation),
               required: nextType === "content" ? false : field.required,
               content: usesContentTemplate
                 ? field.content ?? ""
@@ -2937,7 +2944,7 @@ const AltFormBuilder = ({
             <span className={style.builderOutlineRequired} title={t("builder.field.required")} />
           )}
           <span className={style.builderOutlineType}>
-            {fieldTypeLabel(field.type)}
+            {fieldTypeLabel(shownTypeOf(field))}
           </span>
         </button>
       ))}
@@ -4301,7 +4308,7 @@ const AltFormBuilder = ({
                                 aria-hidden
                               >
                                 <MI
-                                  icon={FIELD_TYPE_ICONS[field.type]}
+                                  icon={FIELD_TYPE_ICONS[shownTypeOf(field)]}
                                   size={18}
                                 />
                               </span>
@@ -4314,7 +4321,7 @@ const AltFormBuilder = ({
                             </span>
                           </div>
                           <span className={style.fieldCollapsedType}>
-                            {fieldTypeLabel(field.type)}
+                            {fieldTypeLabel(shownTypeOf(field))}
                           </span>
                         </div>
                       )}

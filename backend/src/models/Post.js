@@ -200,6 +200,7 @@ const surveySchema = mongoose.Schema({
  * @prop {boolean} isActive - 활성화 상태 (soft delete)
  * @prop {number} viewCount - 조회수
  * @prop {TPostAttachment[]} attachments - 첨부파일
+ * @prop {{mode: string, key: string, textStamp: string}} [docSource] - 파일이 원본인 글의 모드와 첨부 키
  * @prop {ObjectId} legacyNotificationId - 기존 알림 마이그레이션용
  */
 const postSchema = mongoose.Schema(
@@ -301,6 +302,13 @@ const postSchema = mongoose.Schema(
 
     // 첨부파일
     attachments: [attachmentSchema],
+
+    // 시트처럼 파일이 원본인 글(services/postSource.js). mode에 enum을 걸지 않는다: 모르는 값이 있으면
+    // 그 값을 모르는 서버에서는 읽기만 해도 저장(조회수)이 막힌다.
+    docSource: {
+      type: mongoose.Schema({ mode: String, key: String, textStamp: String }, { _id: false }),
+      default: undefined,
+    },
 
     // 기존 알림 마이그레이션용 참조
     legacyNotificationId: mongoose.Types.ObjectId,
