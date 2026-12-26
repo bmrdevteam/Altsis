@@ -22,7 +22,7 @@ import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
 import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
-import { amountWords, wrongWeekdays } from "../../../services/docForm/official.js";
+import { amountWords, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
 import { wrongPoints, wrongSums } from "../../../services/docForm/sums.js";
 
 const TITLE_MAX = 120;
@@ -65,7 +65,7 @@ const lessonsFirst = (ctx, request, content) => {
   const missing = total && ctx.turnFacts && (ctx.turnFacts.lessonsAsked || 0) < LESSON_TRIES ? missingLessons(content, total) : [];
   if (!missing.length) return null;
   ctx.turnFacts.lessonsAsked = (ctx.turnFacts.lessonsAsked || 0) + 1;
-  const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다(개요 표의 한 줄은 계획이 아닙니다). 「${total}차시」는 수업의 개수입니다. 차시마다 제목(## 1차시: …)을 두고 그 아래 그 차시의 활동과 시간을 모두 써서, 한 문서로 다시 부르세요.`;
+  const note = `부탁은 ${total}차시 묶음인데 ${missing.map((n) => `${n}차시`).join(", ")} 계획이 문서에 없습니다(개요 표의 한 줄이나 두세 줄 요약은 계획이 아닙니다). 「${total}차시」는 수업의 개수입니다. 차시마다 제목(## 1차시: …)을 두고 그 아래 그 차시의 도입·전개·정리 활동을 분 단위 시간과 함께 모두 써서, 한 문서로 다시 부르세요.`;
   return { summary: note, error: note, redo: true, display: "빠진 차시를 채우는 중" };
 };
 
@@ -128,7 +128,8 @@ export default defineTool({
     const unmarked = unmarkDoc({ title: rawArgs.title, content: rawArgs.content });
     const title = unmarked.title.slice(0, TITLE_MAX);
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
-    const content = amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, ""));
+    const trimmed = [];
+    const content = withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed);
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {
@@ -175,7 +176,7 @@ export default defineTool({
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {
-      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${editNote ? ` ${editNote}` : ""}${weekendLine}`,
+      summary: `「${title}」 문서를 ${content.length.toLocaleString("ko-KR")}자로 작성했습니다. 사용자는 미리보기와 PDF·마크다운 받기를 봅니다.${trimmed.length ? ` 모르는 값뿐인 표 열(${trimmed.join(", ")})은 뺐습니다. 답에서 그 열을 적었다고 하지 마세요.` : ""}${editNote ? ` ${editNote}` : ""}${weekendLine}`,
       display: readLine(`「${title}」 ${content.length.toLocaleString("ko-KR")}자 작성`, "read.docWritten", { title, chars: content.length.toLocaleString("ko-KR") }),
       draft: { kind: "document", title, content, docType: "general", writeMode },
     };

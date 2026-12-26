@@ -20,7 +20,7 @@ const CHECKED = new Set(["pending", "unsaved", "asked"]);
  * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
  */
 // 카드가 하나도 없는 턴에 「카드로 만들어 드렸습니다」도 같다: 실행 고리의 되돌림 뒤에도 남으면 그 문장만 고친다(2026-12-19 성경 읽기 앱).
-const claimsUnbacked = (outcome, text) => outcome?.state === "read" && (doneWriteClaims(text).length > 0 || unbackedCard({ text }).length > 0);
+const claimsUnbacked = (outcome, text, firstTurn) => outcome?.state === "read" && (doneWriteClaims(text).length > 0 || unbackedCard({ text, firstTurn }).length > 0);
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [
@@ -59,9 +59,9 @@ export const outcomeCheckTurn = (outcome, answer) => ({
 /**
  * @returns {Promise<{ text: string, changed: boolean }>}
  */
-export const checkAgainstOutcome = async ({ text, outcome, generate }) => {
+export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn = false }) => {
   const answer = String(text || "");
-  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer)) || typeof generate !== "function") return { text: answer, changed: false };
+  if (!answer.trim() || !(CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, firstTurn)) || typeof generate !== "function") return { text: answer, changed: false };
   let out = null;
   try {
     out = await generate(outcomeCheckTurn(outcome, answer));
@@ -86,7 +86,7 @@ export const OUTCOME_STEP = {
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
     const text = dropCardTags(result.text);
-    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate }) : { text };
+    const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate, firstTurn: !(env.input?.history || []).some((row) => row?.role === "assistant") }) : { text };
     result.text = checked.text;
     if (env.mode === "chat" && outcome.state === "drafted") result.text = await matchDocAnswer({ text: result.text, draft: result.draft, request: env.input?.message, prior: priorVersion(env), generate: env.reviewGenerate });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.

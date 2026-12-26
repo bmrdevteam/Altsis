@@ -188,7 +188,7 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false }) => {
  * @returns {Array<{ tool: string, why: string }>}
  */
 const CARD = "카드";
-export const unbackedCard = ({ text, byName, called }) => {
+export const unbackedCard = ({ text, byName, called, firstTurn = false }) => {
   // 쓰기·만들기 도구를 불렀으면 그 결과가 카드를 말한다(카드가 안 생긴 쓰기는 agent/outcomeCheck.js의 unsaved).
   if ([...(called || [])].some((name) => byName?.get?.(name)?.readOnly !== true)) return [];
   const claims = String(text || "")
@@ -199,6 +199,8 @@ export const unbackedCard = ({ text, byName, called }) => {
       // 「확인 요청(확인 카드) 47건」·「열려 있는 카드 62건」처럼 카드 뒤에 수가 오면 읽은 자료를 옮긴 문장이다(#2437).
       const at = flat.indexOf(CARD);
       if (at >= 0 && /\d/.test(flat.slice(at + CARD.length, at + CARD.length + 8))) return false;
+      // 첫 말이면 「앞서 만든 카드」가 있을 수 없다(2026-12-26 tc-draft-lecturer: 만들지 않은 기안을 「앞서 만든 기안 카드에서」라 안내).
+      if (firstTurn && flat.includes(CARD) && flat.includes("앞서만든")) return true;
       return flat.includes(CARD) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
     })
     .slice(0, 2);
@@ -208,7 +210,7 @@ export const unbackedCard = ({ text, byName, called }) => {
   return [
     {
       tool: names.length ? `카드를 만드는 도구(이번 턴에 쓸 수 있는 것: ${names.join(", ")})` : "카드를 만드는 도구",
-      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, 앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
+      why: `이번 턴에는 카드를 하나도 만들지 않았는데 답의 다음 문장은 카드가 있는 것처럼 말합니다: ${quoted}. 만들거나 고치겠다고 한 것이면 그 도구를 불러 카드를 만들고, ${firstTurn ? "이 대화에는 앞서 만든 카드가 없으니 있다고 하지 마세요" : "앞 턴 카드를 말한 것이면 「앞서 만든 카드」로 밝혀 답을 고쳐 쓰세요"}. 만들 수 없으면 만들지 못했다고 그대로 답하세요`,
     },
   ];
 };
