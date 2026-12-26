@@ -8,12 +8,24 @@ import { fileURLToPath } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import ts from "typescript";
 
-export const resolve = (specifier, context, next) => {
+/** 엔진 묶음은 ES 모듈인데 package.json에 그렇게 적혀 있지 않다. */
+const ENGINE = /\/@univerjs\/[^/]+\/lib\/es\//;
+
+/** 묶는 도구처럼, exports 없이 module만 적은 패키지는 그 파일을 쓴다(opentype.js). */
+const bundlerFile = (url) => {
+  const [root] = /^file:.*\/node_modules\/(@[^/]+\/)?[^/]+\//.exec(url) ?? [];
+  if (!root) return null;
+  const { exports, module } = JSON.parse(fs.readFileSync(new URL("package.json", root), "utf8"));
+  return !exports && module && !ENGINE.test(url) ? { url: new URL(module, root).href, format: "module" } : null;
+};
+
+export const resolve = async (specifier, context, next) => {
   if (specifier.startsWith(".") && context.parentURL?.endsWith(".ts")) {
     const file = new URL(`${specifier}.ts`, context.parentURL);
     if (fs.existsSync(file)) return { url: file.href, format: "module", shortCircuit: true };
   }
-  return next(specifier, context);
+  const found = await next(specifier, context);
+  return ENGINE.test(context.parentURL ?? "") ? { ...found, ...bundlerFile(found.url) } : found;
 };
 
 export const load = async (url, context, next) => {
@@ -23,8 +35,7 @@ export const load = async (url, context, next) => {
     });
     return { format: "module", source: outputText, shortCircuit: true };
   }
-  // 엔진 묶음은 ES 모듈인데 package.json에 그렇게 적혀 있지 않다.
-  return next(url, /\/@univerjs\/[^/]+\/lib\/es\//.test(url) ? { ...context, format: "module" } : context);
+  return next(url, ENGINE.test(url) ? { ...context, format: "module" } : context);
 };
 
 // 고리는 따로 도는 스레드에서 이 파일을 다시 읽는다. 거기서는 함수만 쓴다.
