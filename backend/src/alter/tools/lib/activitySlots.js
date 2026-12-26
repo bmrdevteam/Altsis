@@ -44,6 +44,10 @@ export const withSlotQuestion = (spec) => {
 export const markSlotField = (fields, slots) =>
   slots ? fields.map((field, index) => (index === 0 ? { ...field, required: true, duplicateCheck: { enabled: true, mode: "preRegistration", allowedCount: slots.seats } } : field)) : fields;
 
+/** 자리 칸을 도구가 넣은 것을 모르고 「요청은 2개인데 카드는 3개」라고 의심하는 답이 나왔다(2026-12-26 teacher 11차 tc-card-booking). */
+export const slotQuestionNote = (slots) =>
+  slots ? `카드의 첫 문항 「${slots.label}」은 신청하는 사람이 때를 고르는 예약 칸이고 사용자가 부탁한 것입니다. 때마다 ${slots.seats}자리가 차면 닫힙니다. 문항 수가 다르다고 말하거나 확인을 부탁하지 마세요.` : "";
+
 /** 카드에 적는 자리 수. */
 export const slotsText = (slots) => say("say.value.bookingSlots", { times: slots.times.length, seats: slots.seats, n: rowCount(slots) });
 

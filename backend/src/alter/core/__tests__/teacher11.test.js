@@ -1,0 +1,43 @@
+import { officialBody, withApprovalEnd, withoutUnknownColumns } from "../../../services/docForm/official.js";
+import { slotQuestionNote } from "../../tools/lib/activitySlots.js";
+import { noteActionLines, noteActions } from "../noteActions.js";
+import { wrongTableCounts } from "../tableCounts.js";
+
+const table = "| 학생 | 시간 | 기준 |\n|---|---|---|\n| 1 | 21 | 충족 |\n| 2 | 15 | 미달 |\n| 3 | 20 | 충족 |\n| 4 | 18 | 미달 |\n| 5 | 7 | 미달 |";
+
+describe("표의 갈래를 센 수", () => {
+  it("첫 문장의 수가 표와 다르면 짚는다", () => {
+    expect(wrongTableCounts(`5명 중 3명이 기준(20시간)을 충족했고, 2명은 미달입니다.\n\n${table}`)).toEqual([{ kind: "충족", said: 3, real: 2 }, { kind: "미달", said: 2, real: 3 }]);
+  });
+  it("맞는 수, 일부만 말한 수, 순서가 거꾸로인 말은 두어 둔다", () => {
+    expect(wrongTableCounts(`5명 중 2명이 충족, 3명은 미달입니다.\n\n${table}`)).toEqual([]);
+    expect(wrongTableCounts(`충족 2명, 미달 3명입니다.\n\n${table}`)).toEqual([]);
+    expect(wrongTableCounts(`미달 학생 2명은 5시간 넘게 모자랍니다.\n\n${table}`)).toEqual([]);
+  });
+});
+
+describe("메모의 명사형", () => {
+  it("동작이 드러나게 풀고, 있음·없음과 한 낱말은 두어 둔다", () => {
+    expect(noteActions("- 가온: 아침에 문 닫음. 지각 없음\n- 나린: 연을 만듦, 성실").map((one) => one.means)).toEqual(["아침에 문 닫은", "연을 만든"]);
+    expect(noteActionLines("내일 일정 알려 줘")).toBe("");
+  });
+});
+
+describe("문서의 꼴", () => {
+  it("이름 칸만 남게 되는 표에서는 열을 빼지 않는다", () => {
+    const plan = "| 학년 | 수업 1 | 수업 2 |\n|---|---|---|\n| 1학년 | (추후 안내) | (추후 안내) |";
+    const dropped = [];
+    expect(withoutUnknownColumns(plan, dropped)).toBe(plan);
+    expect(dropped).toEqual([]);
+  });
+  it("내부 결재에만, 없을 때만 끝 표시를 붙인다", () => {
+    expect(withApprovalEnd("수신: 내부결재\n제목: 구입\n\n1. 구입합니다.")).toMatch(/구입합니다\. {2}끝\.$/);
+    expect(withApprovalEnd("수신: 내부결재\n\n| 가 | 나 |\n|---|---|\n| 1 | 2 |")).toMatch(/\|\n {2}끝\.$/);
+    for (const kept of ["수신: 내부결재\n1. 구입.  끝.", "# 안내문\n감사합니다."]) expect(withApprovalEnd(kept)).toBe(kept);
+    expect(officialBody("1. 구입합니다.")).toBe("1. 구입합니다.  끝.");
+  });
+  it("예약 칸은 도구가 넣은 문항임을 알린다", () => {
+    expect(slotQuestionNote({ label: "상담 시간", seats: 2 })).toContain("예약 칸");
+    expect(slotQuestionNote(undefined)).toBe("");
+  });
+});
