@@ -16,8 +16,8 @@ type Props<T extends string> = {
   /** 화면 스킬 칩이 켜져 있지 않으면 눌린 꼴. */
   pressed: boolean;
   label: (mode: T) => string;
-  /** 목록 줄의 이름(칩보다 자세히 적을 때). 없으면 label. */
-  itemLabel?: (mode: T) => string;
+  /** 목록 줄의 이름 아래에 작게 적는 설명 줄. */
+  itemHint?: (mode: T) => string[];
   /** 목록 이름(읽어 주는 글). 없으면 「대화 모드」. */
   ariaLabel?: string;
   chipClass: (mode: T, pressed: boolean) => string;
@@ -25,7 +25,7 @@ type Props<T extends string> = {
   disabled?: boolean;
 };
 
-const ModeChip = <T extends string>({ modes, mode, pressed, label, itemLabel = label, ariaLabel, chipClass, onPick, disabled }: Props<T>) => {
+const ModeChip = <T extends string>({ modes, mode, pressed, label, itemHint, ariaLabel, chipClass, onPick, disabled }: Props<T>) => {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
@@ -75,7 +75,14 @@ const ModeChip = <T extends string>({ modes, mode, pressed, label, itemLabel = l
                 onPick(one);
               }}
             >
-              <span>{itemLabel(one)}</span>
+              <span>
+                {label(one)}
+                {itemHint?.(one).map((line) => (
+                  <small key={line} className={menu.modeHint}>
+                    {line}
+                  </small>
+                ))}
+              </span>
             </button>
           ))}
         </div>

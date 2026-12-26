@@ -23,6 +23,8 @@
 | `PUT` | `/api/academies/:academyId/ai/apikey` | AI API 키 설정 | `owner` |
 | `GET` | `/api/academies/:academyId/ai/apikey` | AI API 키 존재 확인 | `owner` |
 | `PUT` | `/api/academies/:academyId/ai/model` | AI 모델 설정 | `owner` |
+| `GET`·`PUT` | `/api/academies/:academyId/ai/upper-model` | 고급 모델 후보·배수와 지금 값. 저장은 `{ selected }`(모델 이름이나 `none`) | `owner`\|`admin` |
+| `GET` | `/api/academies/:academyId/ai/model-usage?month=YYYY-MM` | 한 달 모델별 요청·토큰·배수·Alt(한국 시간, 비면 이번 달). 금액 없음 | `owner`\|`admin` |
 | `POST` | `/api/academies/:academyId/backup` | 백업 생성 | `owner`\|`admin`\|`manager` |
 | `GET` | `/api/academies/:academyId/backup` | 백업 목록/상세 조회 | `owner`\|`admin`\|`manager` |
 | `PUT` | `/api/academies/:academyId/restore` | 백업 복원 | `owner`\|`admin`\|`manager` |
