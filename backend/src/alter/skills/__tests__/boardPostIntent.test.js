@@ -79,6 +79,7 @@ describe("불러 준 제목·본문 값으로 할 일을 고르지 않기(#858)"
   });
 
   test("요청 자체가 점검이면 그대로 문서 점검이다", () => {
+    expect(matchDispatchIntent("표·안전 점검표·담당자 역할 칸(빈칸) 넣어 1장 문서로 정리해 줘.")).toBeNull(); // #2910
     expect(matchDispatchIntent("문서 검토해 줘")).toBe("document-review");
     expect(matchDispatchIntent("이번 공문 문서 점검해 줘")).toBe("document-review");
   });
