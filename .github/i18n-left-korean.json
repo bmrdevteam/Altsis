@@ -371,6 +371,11 @@
       "frontend/src/components/sheetBook/xlsxStyles.ts": [
         "맑은 고딕"
       ]
+    },
+    "문서 견본의 내용(가정통신문·시트·발표·홈페이지에 적히는 글)": {
+      "frontend/src/components/samples/contents/": "*",
+      "frontend/src/components/samples/render/": "*",
+      "frontend/src/components/samples/sampleContext.ts": "*"
     }
   }
 }

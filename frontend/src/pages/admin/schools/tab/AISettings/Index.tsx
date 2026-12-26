@@ -36,6 +36,7 @@ const SKILLS = [
   "form-draft",
   "deck-draft",
   "sheet-draft",
+  "site-draft",
   "search",
 ] as const satisfies readonly TAlterSkillId[];
 

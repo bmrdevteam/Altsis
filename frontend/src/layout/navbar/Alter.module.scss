@@ -895,6 +895,15 @@
   color: #4d7c0f;
 }
 
+.historyFilterChip.skillToneSite,
+.skillChip.skillToneSite,
+.skillTag.skillToneSite,
+.alterCardToneBar.skillToneSite {
+  /* 물빛 · 홈페이지 */
+  background: color-mix(in srgb, #0e7490 16%, var(--background-color));
+  color: #0e7490;
+}
+
 .historyFilterChip.skillToneForm,
 .skillChip.skillToneForm,
 .skillTag.skillToneForm,

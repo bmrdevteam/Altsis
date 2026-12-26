@@ -50,7 +50,7 @@ const input = z
     skill: z
       .enum(SKILL_IDS)
       .optional()
-      .describe("link·unlink 스킬: chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, deck-draft 발표, sheet-draft 시트, search 검색"),
+      .describe("link·unlink 스킬: chat 챗봇, syllabus-draft 수업, evaluation-draft 평가, archive-draft 기록, document-draft 문서, document-review 문서 점검, form-response-draft 응답, activity-draft 활동, form-draft 양식, deck-draft 발표, sheet-draft 시트, site-draft 홈페이지, search 검색"),
     items: z.array(z.string().trim().min(1).max(120)).max(MAX_ITEMS_PER_SKILL).optional().describe("link·unlink 라이브러리 항목 제목"),
   })
   .strict();
@@ -280,7 +280,7 @@ export default defineTool({
   label: "학교 AI 설정",
   activity: "학교 AI 설정을 준비하는 중",
   description:
-    "학교 AI 탭: 지금 설정 보기(show), 교사·학생 역할의 Alter 허용(set_role), 사람별 예외 허용·비허용(set_people)·지우기(remove_people), 스킬별 학교 공식 라이브러리 항목 연결(link)·빼기(unlink). 학교 관리자만.",
+    "학교 AI 탭: 지금 설정 보기(show), 교사·학생 역할의 Alter 허용(set_role), 사람별 예외 허용·비허용(set_people)·지우기(remove_people), 스킬별 공식 라이브러리 항목 연결(link)·빼기(unlink). 학교 관리자만.",
   input,
   permission: { roles: ["teacher"], access: "self" },
   readOnly: false,

@@ -36,6 +36,9 @@ const wantsDocumentDraftText = (text: string) =>
   /매뉴얼|회의록|공지문/.test(text) ||
   /\/(문서|document[-_]?draft)/i.test(text);
 
+/** 「문서 점검」이 읽을 글이 있는 화면 */
+export const reviewsDocument = (pageType?: string) => pageType === "docs" || pageType === "document" || pageType === "site";
+
 const wantsDocumentReviewText = (text: string) =>
   /문서.*(점검|검토|리뷰|피드백)/.test(text) ||
   /(점검|검토|리뷰|피드백).*문서/.test(text) ||
@@ -84,7 +87,7 @@ const explicitDraftSkill = (
   }
   if (
     wantsDocumentReviewText(text) &&
-    (pageType === "docs" || pageType === "document")
+    reviewsDocument(pageType)
   ) {
     return "document-review";
   }
@@ -179,7 +182,7 @@ export const resolveSendSkill = ({
   }
   if (
     selectedSkill === "document-review" &&
-    (pageType === "docs" || pageType === "document")
+    reviewsDocument(pageType)
   ) {
     return "document-review";
   }
