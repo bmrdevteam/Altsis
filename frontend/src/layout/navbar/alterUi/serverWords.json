@@ -71,7 +71,8 @@
     "빈칸": "blanks",
     "문항": "fields",
     "결재선": "approvalLine",
-    "회람": "circulation"
+    "회람": "circulation",
+    "예약 자리": "bookingSlots"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",

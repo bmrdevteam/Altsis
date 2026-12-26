@@ -1,3 +1,4 @@
+import { cardDetails } from "../../core/confirmation.js";
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
@@ -89,5 +90,48 @@ describe("기안문·결재 양식에 채워 내기", () => {
   test("결재선 묶음을 고르면 묶음의 순서와 이름으로 결재선이 바뀐다", async () => {
     const out = await submitFormResponse.propose(ctx(), { ...filled, approvalGroup: "고등 교무부" });
     expect(out.card.fields.find((field) => field.label === "결재선").value).toBe("부장 이바다 → 교감 정나무");
+  });
+});
+
+describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
+  const say = (message, extra = {}) => ({ ...ctx(), userMessage: message, ...extra });
+  const lineOf = (out) => out.card.fields.find((field) => field.label === "결재선")?.value;
+
+  test("말하지 않은 결재자·묶음으로는 카드를 내지 않고 묻게 한다", async () => {
+    const people = await submitFormResponse.propose(say("복사용지 구입 기안 올려 줘"), { ...filled, approvers: line });
+    expect(people.summary).toMatch(/말하지 않은 결재자.*ask_user/);
+    expect((await submitFormResponse.propose(say("복사용지 구입 기안 올려 줘"), { ...filled, approvalGroup: "고등 교무부" })).summary).toContain("「결재 부장」");
+    // 지난번 결재선은 쓴다.
+    const steps = [{ label: "부장", approver: PEOPLE.head }, { label: "교감", approver: PEOPLE.vice }];
+    const again = { ...say("복사용지 구입 기안 올려 줘"), deps: ctx({ respondLastRow: async () => ({ data: { line: { steps } } }) }).deps };
+    expect((await submitFormResponse.propose(again, { ...filled, approvers: line })).error).toBeUndefined();
+  });
+
+  test("사람을 말했는데 묶음으로 넘기면 양식의 결재선에 넣어 고정 결재자가 빠지지 않는다", async () => {
+    const out = await submitFormResponse.propose(say("부장은 이바다, 교감은 정나무로 해 줘"), { ...filled, approvalGroup: "고등 교무부" });
+    expect(lineOf(out)).toBe("부장 이바다 → 교감/연구소장 정나무 → 교육지원실장 최실장 → 교장 박교장");
+    expect(out.input.approvalGroup).toBeUndefined();
+  });
+
+  test("묶음 이름을 말하면 그 묶음을 쓰고 빠지는 고정 결재자를 알린다", async () => {
+    const out = await submitFormResponse.propose(say("결재선은 고등 교무부 묶음으로"), { ...filled, approvalGroup: "고등 교무부" });
+    expect(lineOf(out)).toBe("부장 이바다 → 교감 정나무");
+    expect(out.card.note).toContain("고정 결재자가 빠집니다: 교육지원실장 최실장, 교장 박교장");
+  });
+
+  test("문서의 교감 자리에만 새 이름을 써도 결재선이 함께 바뀐다", async () => {
+    const before = { ...filled, activity: form._id, approvers: [{ step: "부장", person: "lee" }, { step: "교감/연구소장", person: "jung" }] };
+    const open = { id: "c1", items: [{ toolName: "submit_form_response", input: before }] };
+    const turn = say("교감 결재는 한마루로 바꿔 줘", { pageContext: { ...ctx().pageContext, openCard: open } });
+    const out = await submitFormResponse.propose(turn, { ...before, document: [...filled.document, { slot: "교감", value: "한마루" }] });
+    expect(lineOf(out)).toBe("부장 이바다 → 교감/연구소장 한마루 → 교육지원실장 최실장 → 교장 박교장");
+    expect(out.card.fields.find((field) => field.label === "교감").value).toBe("한마루");
+  });
+
+  test("빈 자리 값은 비워 둔 것으로 보고, 본문은 카드에 전부 보인다", async () => {
+    const out = await submitFormResponse.propose(say("부장 이바다 교감 정나무"), { ...filled, document: [...filled.document, { slot: "경유", value: "" }], approvers: line });
+    const body = out.card.fields.find((field) => field.label === "본문");
+    expect(body).toMatchObject({ long: true });
+    expect(cardDetails([out.card])[0].fields.find((field) => field.label === "본문").value).toMatch(/\n[\s\S]*끝\.$/);
   });
 });

@@ -12,6 +12,7 @@ import { asksAboutScreen } from "../core/turnImages.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
+import { givesInline } from "../routing/rules/givenNotes.js";
 import { viewsDayOnly } from "../routing/rules/writeAsk.js";
 
 /** 따옴표 안은 이름(할 일·글 제목)이지 시킨 일이 아니다. "'기말고사 시험지 채점' 할 일 추가"는 채점 요청이 아니다(#719). */
@@ -39,6 +40,7 @@ const RULES = [
     // 도구가 없다고 답하면서 할 수 있는 다음 일(평가 활동으로 바꾸기)을 함께 준다.
     test: (text) => /채점/.test(unquoted(text)) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
     tool: "grade_responses",
+    school: true,
     why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다",
   },
   {
@@ -112,6 +114,7 @@ const RULES = [
       /(퀴즈|설문|과제|활동|쪽지\s*시험|형성\s*평가)[^.?!\n]{0,10}(결과|응답|답안|제출물)/.test(text) &&
       !/(어디|화면|설정|공개|보이게|숨겨)/.test(text),
     tool: "read_form_responses",
+    school: true,
     why: "활동 결과를 쓰라는 말이라 그 활동의 응답을 먼저 봐야 합니다",
   },
 ];
@@ -133,8 +136,10 @@ export const requiredReads = ({ message, season, toolNames = [], student = false
   // 채점 규칙까지 걸면 모델이 보드 평가 활동 목록부터 읽고 그중 고르라고 되물었다(2026-12-12 재측정 eval-grade-help: 퀴즈 3개 나열).
   // 그래서 채점 규칙은 빼고, 수업 평가 현황을 보기 전에는 보드 채점 도구를 부르지 못하게 한다.
   const evaluationFirst = termReads.length > 0 && !BOARD_ANSWERS_RE.test(unquoted(text));
+  // school: 학교에 낸 답을 읽는 규칙. 점수표·학생 글을 이번 말에 붙여 주었으면 바탕은 그 자료다.
+  const inline = givesInline(text);
   const rules = RULES.filter((rule) => loaded.has(rule.tool) && rule.test(text)).filter(
-    (rule) => !(evaluationFirst && rule.tool === "grade_responses")
+    (rule) => !(evaluationFirst && rule.tool === "grade_responses") && !(rule.school && inline)
   );
   const reads = [
     ...termReads.map((read) => (evaluationFirst ? { ...read, before: ["grade_responses"] } : read)),

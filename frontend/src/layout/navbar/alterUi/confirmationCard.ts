@@ -3,7 +3,8 @@ import { confirmTitle } from "./confirmLabels";
 /** 카드에 표로 보일 항목(#706). before가 있으면 바뀌는 항목이다. */
 type TSaid = { key?: unknown; params?: unknown };
 /** i18n: 서버가 덧붙인 종류와 값(다른 언어 화면용, alterUi/say.ts). 글(label·value 등)은 한국어 그대로다. */
-export type AlterConfirmationField = { label: string; value: string; before?: string; i18n?: { label?: TSaid; value?: TSaid; before?: TSaid } };
+/** long: 줄이지 않고 전부 보일 글(기안 본문). 마크다운으로 그린다. */
+export type AlterConfirmationField = { label: string; value: string; before?: string; long?: boolean; i18n?: { label?: TSaid; value?: TSaid; before?: TSaid } };
 export type AlterConfirmationDetail = {
   title?: string;
   danger?: boolean;

@@ -21,10 +21,12 @@ import {
   plannableTools,
 } from "../../agent/agentPlan.js";
 import { turnLanguageLine } from "../../agent/turnLanguage.js";
+import { isDocEdit, priorDocFromHistory } from "../../core/draftEdit.js";
 import { openCardOf } from "../../core/openCard.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
+import { givesInline } from "../../routing/rules/givenNotes.js";
 import { writesFiling } from "../../routing/rules/intent.js";
 import { templateSkill } from "../../skills/work/templateSkill.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
@@ -40,6 +42,9 @@ export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   if (writesFiling(message)) return false;
   // 누르지 않은 카드가 있으면 그것을 고치는 말일 수 있다. 계획은 카드의 값을 몰라 저장된 것을 고치는 도구를 골랐다(#2862).
   if (openCardOf(ctx)) return false;
+  // 붙여 준 자료로 하는 일과 앞 문서를 고치는 말은 바로 한다. 계획은 「채점하기」 한 줄을 되묻거나, 문서의 날짜를 정한 말에 시키지 않은
+  // 일정 등록을 더했다(2026-12-26 teacher 측정). 저장은 이 뒤에도 확인 카드가 따로 묻는다.
+  if (givesInline(message) || isDocEdit(message, priorDocFromHistory(input.history, message))) return false;
   // 붙여 넣은 글 속 「바꿔」·「보내」는 사용자가 시킨 일이 아니다. 사용자 자신의 요청 줄만 본다.
   const pasted = pastedPart(message);
   if (!asksForWork(pasted ? message.slice(0, message.length - pasted.length) : message)) return false;
