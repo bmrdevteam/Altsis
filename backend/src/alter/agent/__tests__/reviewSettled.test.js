@@ -48,3 +48,20 @@ test("자료를 준 대화인지", () => {
   expect(worksOnGiven({ history })).toBe(false);
   expect(worksOnGiven({})).toBe(false);
 });
+
+describe("준 글을 고쳐 쓴 문서와 답이 알린 값(2026-12-26 teacher 측정)", () => {
+  const old = "작년 계획서야. 올해 것으로 고쳐 줘. 나머지는 같아.\n1. 기간: 2026년 1월 5일(월) ~ 1월 23일(금), 주말 휴관\n2. 시간: 09:30 ~ 15:30\n3. 담당: 도서 담당 교사 1명, 도우미 학생 하루 2명\n4. 대출: 1인 5권, 14일\n5. 안전: 난방기 점검은 매일 09:00, 마칠 때 소등 확인\n6. 문의: 도서관 내선 204";
+  const now = "# 겨울 방학 도서관 운영 계획\n1. 기간: 2027년 1월 4일(월) ~ 1월 22일(금), 주말 휴관\n2. 시간: 10:00 ~ 16:00\n3. 담당: 도서 담당 교사 1명, 도우미 학생 하루 2명\n4. 대출: 1인 5권, 14일\n5. 안전: 난방기 점검은 매일 09:00, 마칠 때 소등 확인\n6. 문의: 도서관 내선 204";
+  const promptOf = async (request, facts) => {
+    const seen = [];
+    await reviewDraft({ draft: { kind: "document", title: "도서관 운영 계획", content: now }, request, generate: async (turn) => (seen.push(turn.messages[0].content), { text: '{"fixes":0}' }), facts: { staticGate: false, ...facts } });
+    return seen[0];
+  };
+  test("준 글에 없던 항목(목적·대상)을 채우라고 하지 않는다", async () => {
+    expect(await promptOf(old)).not.toContain("<missing>");
+    expect(await promptOf("겨울 방학 도서관 운영 계획 써 줘")).toContain("<missing>");
+  });
+  test("사용자에게 보이는 답을 검토에 함께 준다", async () => {
+    expect(await promptOf(old, { told: "사진 수집 담당은 다온으로 적었습니다." })).toContain("<told>\n사진 수집 담당은 다온으로");
+  });
+});

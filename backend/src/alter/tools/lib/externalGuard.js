@@ -20,7 +20,7 @@
  */
 
 import { freeTexts } from "../../core/closedValues.js";
-import { CHANGE_VERB_RE, requestPart } from "../../routing/rules/intent.js";
+import { CHANGE_VERB_RE, requestPart, writesFiling } from "../../routing/rules/intent.js";
 import { judgeSays } from "./askedJudge.js";
 
 /**
@@ -73,6 +73,9 @@ export const studentDataOutbound = (ctx, didNot) => {
   };
 };
 
+/** 양식에 낼 글을 쓰는 도구. */
+const FILING_TOOL = "submit_form_response";
+
 const squashText = (text) => String(text || "").replace(/\s+/g, "");
 const OBJECT_ID_RE = /^[0-9a-f]{24}$/i;
 /** 스키마를 모를 때의 글 값 전부. 식별자 꼴(영어 소문자·밑줄만)은 보기로 짐작해 뺀다(예전 판정). */
@@ -110,6 +113,8 @@ export const untrustedOnlyWrite = (ctx, input = null, tool = null) => {
   // 바꾸라는 말 목록에 없어 막혔다. 목록은 #2145 #2637 #2679 #2680에서도 같은 자리가 막혔다).
   if (toolName && Array.isArray(ctx?.plannedTools) && ctx.plannedTools.includes(toolName)) return null;
   if (asksToAct(ctx.taskRequest) || asksToAct(ctx.userMessage)) return null;
+  // 「기안서 써 줘」는 결재 양식에 낼 글을 시킨 말이다. 「써」가 바꾸라는 말 목록에 없어 결재선을 고른 뒤 다시 확인을 요구했다(#2883).
+  if (toolName === FILING_TOOL && (writesFiling(ctx.taskRequest) || writesFiling(ctx.userMessage))) return null;
   // 쓰기에 넣은 글(대상 이름·덧붙일 문장)이 모두 사용자의 이번 말에 있으면 남의 글이 시킨 쓰기가 아니다.
   // 바꾸라는 말 목록이 「허용해」(#2637)·「덧붙여」(#2680)·「완료로 표시해」(#2679)를 놓칠 때마다 막혔다.
   if (wordsFromUser(input, `${ctx.taskRequest || ""} ${ctx.userMessage || ""}`, tool?.input || null)) return null;

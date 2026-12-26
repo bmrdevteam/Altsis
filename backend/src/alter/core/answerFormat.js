@@ -6,7 +6,7 @@
  * 수업 개설 안내의 단계가 큰 제목). 규칙을 프롬프트에 더 얹지 않고 여기서 한 꼴로 맞춘다.
  * - 제목(#)은 굵은 줄로, 제목으로 찍힌 번호 줄은 번호 목록 줄로 내린다.
  * - "•"·"*" 글머리표는 "- "로.
- * - 한 목록에 글머리표와 번호가 섞이면 차례대로 번호를 다시 붙인다.
+ * - 한 목록에 글머리표와 번호가 뒤섞이면 차례대로 번호를 다시 붙인다.
  * 코드 블록(```) 안은 건드리지 않는다.
  */
 
@@ -29,6 +29,15 @@ const bulletize = (line) => {
 
 /** 맨 앞(들여쓰기 없는) 목록 줄의 꼴. 목록 줄이 아니면 null. */
 const itemKind = (line) => (NUMBERED.test(line) ? "number" : BULLET.test(line) ? "bullet" : null);
+
+/**
+ * 번호가 1부터 차례로 이어진 덩어리 하나와 그 앞이나 뒤의 글머리표는 서로 다른 목록이다. 하나로 보면 보기 1~4 아래의
+ * 「- 정답」이 5번 보기가 된다(2026-12-26 teacher 측정 퀴즈). 번호가 1부터가 아니거나 글머리표가 사이에 끼면 섞인 목록이다.
+ */
+const separateLists = (lines, items) => {
+  const at = items.flatMap((k, n) => (itemKind(lines[k]) === "number" ? [n] : []));
+  return at.length > 1 && at.every((n, i) => n === at[0] + i && Number(lines[items[n]].match(NUMBERED)[1]) === i + 1);
+};
 
 /** 한 목록 안에서 글머리표와 번호가 섞였으면 번호를 차례로 다시 붙인다. */
 const unifyLists = (lines) => {
@@ -53,7 +62,7 @@ const unifyLists = (lines) => {
       j += 1;
     }
     const kinds = new Set(items.map((k) => itemKind(out[k])));
-    if (kinds.size > 1) {
+    if (kinds.size > 1 && !separateLists(out, items)) {
       items.forEach((k, n) => {
         const body = out[k].match(NUMBERED)?.[2] ?? out[k].match(BULLET)?.[1] ?? out[k];
         out[k] = `${n + 1}. ${body}`;
