@@ -1,7 +1,6 @@
 import { elementClip, pasteHtml, pasteOp } from "./ieum/elementClip";
 import { mountInspector } from "./ieum/inspector";
 import { ElementFingerprint, FromInspector, InspectorCommand, TextEditCommit, TextRange } from "./ieum/inspectorProtocol";
-import { moveTarget } from "./ieum/moveTarget";
 import { HtmlOp } from "./ieum/ops";
 import { childrenOf, elementCovering, ElementEntry } from "./ieum/parseMap";
 import { siteClipboard } from "./siteClipboard";
@@ -9,7 +8,7 @@ import { siteDraw } from "./siteDraw";
 import { cleanPart } from "./sitePage";
 import { TSiteSource } from "./siteSource";
 import { isPhoto, TSiteState, TStyles } from "./siteState";
-import { placeOp, sectionOf, unitOf } from "./siteTree";
+import { dropOps, placeOp, removeOp, sectionOf, stepOp, unitOf } from "./siteTree";
 
 type Options = {
   onEdit: () => void;
@@ -154,8 +153,8 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   const move = (step: -1 | 1) => {
     settle();
     const unit = pick && !extras.length && unitOf(site.map(), pick.sid);
-    const target = unit && moveTarget(site.map(), unit.sid, step);
-    if (target) change([{ op: "move", sid: unit.sid, ...target }]);
+    const op = unit && stepOp(site.text(), site.map(), unit, step);
+    if (op) change([op]);
   };
   const duplicate = () => {
     settle();
@@ -167,7 +166,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
   };
   const remove = () => {
     settle();
-    const ops = units().map((sid): HtmlOp => ({ op: "remove", sid }));
+    const ops = units().map((sid) => removeOp(site.text(), site.map(), entryOf(sid)!));
     if (ops.length) change(ops, "none");
   };
 
@@ -305,9 +304,12 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
       }
       case "gx:resize":
         return setStyle(message.styles);
-      case "gx:moveTo":
-        change([{ op: "move", sid: message.sid, position: message.position, ref_sid: message.ref_sid }]);
+      case "gx:moveTo": {
+        const [entry, over] = [entryOf(message.sid), entryOf(message.ref_sid)];
+        const ops = entry && over ? dropOps(site.text(), site.map(), entry, message.position, over) : [];
+        if (ops.length) change(ops);
         return undefined;
+      }
       case "gx:drag":
         dragging = message.active;
         return report();
