@@ -23,6 +23,7 @@ type Card = Parameters<typeof confirmationCardState>[0];
 export const cardOutcomeLine = (card: Card, now = Date.now()): string => {
   const state = confirmationCardState(card, now);
   if (state === "consumed") return "[확인 카드: 사용자가 눌러 반영함]";
+  if (state === "cancelled" && card?.replaced) return "[확인 카드: 고친 새 카드로 바뀜, 반영되지 않음]";
   if (state === "cancelled") return "[확인 카드: 사용자가 취소함, 반영되지 않음]";
   if (state === "expired") return "[확인 카드: 누르지 않고 기한이 지남, 반영되지 않음]";
   if (state === "pending" || state === "apply") return "[확인 카드: 아직 누르지 않음, 반영되지 않음]";

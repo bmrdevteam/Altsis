@@ -21,6 +21,7 @@ import {
   plannableTools,
 } from "../../agent/agentPlan.js";
 import { turnLanguageLine } from "../../agent/turnLanguage.js";
+import { openCardOf } from "../../core/openCard.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
@@ -37,6 +38,8 @@ export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   if (!message || input.writeTurn || decidesForMe(message)) return false;
   // 기안 올리기는 내용·결재선이 다 보이는 확인 카드가 곧 확인이다. 계획 카드를 앞에 두면 두 번 묻는다(2026-12-26 forms 측정).
   if (writesFiling(message)) return false;
+  // 누르지 않은 카드가 있으면 그것을 고치는 말일 수 있다. 계획은 카드의 값을 몰라 저장된 것을 고치는 도구를 골랐다(#2862).
+  if (openCardOf(ctx)) return false;
   // 붙여 넣은 글 속 「바꿔」·「보내」는 사용자가 시킨 일이 아니다. 사용자 자신의 요청 줄만 본다.
   const pasted = pastedPart(message);
   if (!asksForWork(pasted ? message.slice(0, message.length - pasted.length) : message)) return false;

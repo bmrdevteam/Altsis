@@ -1,6 +1,7 @@
 /**
  * Navbar Alter 대화 저장 서비스
  */
+import { logger } from "../log/logger.js";
 import { liveStatus, notLiveWorkingFilter } from "../alter/core/workingLease.js";
 import { thinkingField } from "../alter/core/thinkingSteps.js";
 import { cleanSayList } from "../alter/core/say.js";
@@ -820,6 +821,7 @@ export const syncAlterConfirmationMessage = async ({
   links,
   saveCheck,
   refresh,
+  replaced,
 }) => {
   if (!confirmationId) return null;
   const Message = AlterMessage(academyId);
@@ -857,7 +859,7 @@ export const syncAlterConfirmationMessage = async ({
         : { ...msg.confirmation };
     // saveCheck: 저장 뒤 다시 읽은 결과(#879). 다시 열어도 "확인 안 됨"과 다시 확인 버튼이 남는다.
     // refresh: 저장 뒤 화면이 다시 읽을 범위. 응답이 끊겨 대화 기록으로 결과를 확인한 화면도 목록을 새로 읽게 남긴다.
-    msg.confirmation = { ...current, status, ...(saveCheck ? { saveCheck } : {}), ...(refresh ? { refresh: String(refresh) } : {}) };
+    msg.confirmation = { ...current, status, ...(saveCheck ? { saveCheck } : {}), ...(refresh ? { refresh: String(refresh) } : {}), ...(replaced ? { replaced: true } : {}) };
   }
   if (typeof msg.markModified === "function") msg.markModified("confirmation");
   if (attachments) {
@@ -871,3 +873,9 @@ export const syncAlterConfirmationMessage = async ({
   await msg.save();
   return typeof msg.toObject === "function" ? msg.toObject() : msg;
 };
+
+/** 고친 카드가 대신한 앞 확인 카드의 메시지를 닫는다(alter/tools/lib/openCardRevise.js). 실패해도 턴은 그대로다: 카드 기록은 이미 닫혔다. */
+export const closeReplacedCard = ({ academyId, userId, confirmationId }) =>
+  syncAlterConfirmationMessage({ academyId, userId, confirmationId, status: "cancelled", replaced: true }).catch((err) =>
+    logger.warn(`alter replaced card: ${String(err?.message || err).slice(0, 120)}`)
+  );

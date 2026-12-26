@@ -43,5 +43,14 @@ const proposal = ({ away = false } = {}) => {
   };
 };
 
-const WORLDS = { proposal, proposalAway: () => proposal({ away: true }) };
+/** 활동을 만들 보드가 하나 있는 화면. 활동 만들기 카드와 그 카드를 말로 고치기를 잰다(#2862, #2863). */
+const makeBoard = () => {
+  const board = { _id: "b".repeat(24), name: "2학년 수학 나눔터", isActive: true };
+  return {
+    context: { pageType: "calendar" },
+    deps: { loadActivityTargets: async () => [board], findEditableActivities: async () => [] },
+  };
+};
+
+const WORLDS = { makeBoard, proposal, proposalAway: () => proposal({ away: true }) };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);

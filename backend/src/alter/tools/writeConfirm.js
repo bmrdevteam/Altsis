@@ -7,7 +7,7 @@ import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
-import { actorIdOf, issueCard, loadRecord, noteDispatch, setRecheck, spendRecord } from "../skills/confirmationStore.js";
+import { actorIdOf, issueCard, noteDispatch, setRecheck } from "../skills/confirmationStore.js";
 import { describeInputIssue, parseLenient } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
 import { withoutToolNames } from "../core/stepText.js";
@@ -22,6 +22,7 @@ import { untrustedWriteRefusal } from "./lib/externalGuard.js";
 import { attachNextSteps, attachToSameCard, coverByCard, kindWith, missedStepsNote, splitNextSteps, waitsOnCardNote } from "./lib/afterSaveSteps.js";
 import { deferAsSeparate } from "./lib/separateCards.js";
 import { chainedPins } from "./lib/batchPins.js";
+import { closeRevised, retireCard, revisionOf } from "./lib/openCardRevise.js";
 import { coveredByHome, noteSame, turnRefusal } from "./lib/resumeGuard.js";
 import { normalizeModelArgs } from "./lib/modelText.js";
 import { withWeekendFact } from "../core/weekendFacts.js";
@@ -94,14 +95,6 @@ export const batchLimit = (count) => CARD_SUMMARY_LIMIT * Math.max(1, count);
 export const WRITE_BATCH = "write_batch";
 
 const sameItem = (a, b) => a.toolName === b.toolName && JSON.stringify(a.input) === JSON.stringify(b.input);
-
-/** 같은 턴에 먼저 만든 카드는 새 카드에 담겼으니 누를 수 없게 쓴 것으로 바꾼다. */
-const retireCard = async (academyId, id) => {
-  if (!id) return;
-  const record = await loadRecord(academyId, id);
-  if (!record || record.consumed) return;
-  await spendRecord(academyId, { ...record, consumed: true, status: "cancelled", replaced: true });
-};
 
 /**
  * 모델이 부르는 쪽. 저장하지 않는다. 화면은 한 답에 카드 하나만 보여 주므로, 한 턴의 두 번째 쓰기부터는
@@ -195,7 +188,9 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   }
   // 같은 대상(같은 보드의 같은 제목 새 글, 같은 일정 고치기)을 다시 부르면 모델이 앞 초안을 고친 것이다.
   // 카드에 둘 다 담으면 누를 때 같은 글이 두 번 저장됐다(#788). 앞 항목을 새 항목으로 바꾼다.
-  const replaced = plan.target ? earlier.findIndex((one) => one.toolName === item.toolName && one.target === plan.target) : -1;
+  item.revises = revisionOf(ctx, item); // 앞 턴의 누르지 않은 카드를 고친 것(#2863)
+  const same = (one) => one.toolName === item.toolName && ((plan.target && one.target === plan.target) || (item.revises >= 0 && one.revises === item.revises));
+  const replaced = earlier.findIndex(same);
   if (plan.target) item.target = plan.target;
   // 단계마다 따로 승인해 달라고 했으면 함께 담지 않고 첫 카드의 남은 단계로 붙인다(#1364, lib/separateCards.js).
   const separate = replaced < 0 && earlier.length ? await deferAsSeparate(ctx, tool, item, kindWith(ctx, writeToolOf)) : null;
@@ -218,9 +213,10 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     if (ctx?.writeTurn) Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
     // 쓰기 인자로 받은 저장 뒤 할 일(next_steps)을 카드에 계획으로 붙인다(계획 3단계, lib/afterSaveSteps.js).
     const after = (await attachNextSteps(ctx, writeToolOf)) || missedStepsNote(ctx, item);
+    const { replaces, note } = await closeRevised(ctx, items, confirmation.id);
     return {
-      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}`,
-      confirmation,
+      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}${note}`,
+      confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
       readOnly: true,
     };
   }
@@ -245,11 +241,13 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   });
   await retireCard(ctx?.academyId, ctx.writeTurn.cardId);
   Object.assign(ctx.writeTurn, { issued: true, items, cardId: confirmation.id });
+  const after = await attachNextSteps(ctx, writeToolOf);
+  const { replaces, note } = await closeRevised(ctx, items, confirmation.id);
   return {
     summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : "앞 카드와 합쳐 "}확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
-      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${await attachNextSteps(ctx, writeToolOf)}`,
-    confirmation,
+      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${after}${note}`,
+    confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
     readOnly: true,
   };
 };

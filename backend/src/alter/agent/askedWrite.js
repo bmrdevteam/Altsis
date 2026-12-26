@@ -6,6 +6,7 @@
  * 이 함수의 인자에 없다: 고리를 돌기 전에 만들고, 고리가 무엇을 읽든 판단기의 입력은 바뀌지 않는다.
  * 사람이 보는 채팅에서만 만든다. 시험 대본·바꿔 끼운 모델·키 없는 실행은 null(가드는 예전처럼 낱말 목록만 본다).
  */
+import { openCardTools } from "../core/openCard.js";
 import { createWriteJudge } from "../routing/writeJudge.js";
 
 /**
@@ -20,5 +21,5 @@ export const askedWriteFor = ({ mode, provider = {}, input = {}, request = "", p
     count(out?.usage || null);
     return out;
   };
-  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext });
+  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext, cardTools: openCardTools({ pageContext }) });
 };
