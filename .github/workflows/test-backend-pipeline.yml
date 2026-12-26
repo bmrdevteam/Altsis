@@ -85,8 +85,6 @@ jobs:
           # 시험 서버에서만 서버 측정 API(/api/ai/alter/eval/runs)를 켠다. 운영 DB를 같이 쓰므로 측정 학교는 이름으로 묶는다.
           echo "ALTER_EVAL_RUNS=on" >> .env
           echo 'ALTER_EVAL_SCHOOL="시험용 햇살"' >> .env
-          # 2026-12-18 하루만(사용자 「오늘 상한 올리기」, luna 추론 강도 세 회차): 서버 회차 수 상한 10 → 24(같은 날 다른 측정도 상한을 나눠 씀, 강도 6단계 끝나 32에서 되돌림). 측정 뒤 이 줄을 지운다.
-          echo "ALTER_EVAL_DAILY_RUNS=24" >> .env
 
       # 빌드 후 푸쉬
       - name: Build and push

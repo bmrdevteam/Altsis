@@ -87,7 +87,7 @@ const draftIntent = (text) => {
   if (/기록/.test(text) && /(초안|작성)/.test(text)) return "archive-draft";
   if (BOARD_POST_RE.test(text) || /\bhtml\b/i.test(text)) return null; // HTML 문서는 에이전트의 웹 앱 도구(#2147 74R)
   if (/(공지|회의록|매뉴얼)/.test(text) && /(초안|작성|써)/.test(text)) return "document-draft";
-  if (/문서/.test(text) && /(점검|검토|리뷰)/.test(text)) return "document-review";
+  if (/문서/.test(text) && /(점검|검토|리뷰)(?!\s*(?:표|칸|란|목록|항목))/.test(text)) return "document-review"; // 「점검표 넣어 문서로」는 넣을 것의 이름이다(#2910)
   if (/문서/.test(text) && /(초안|작성|다듬)/.test(text)) return "document-draft";
   // 낼 양식의 응답(기안·신청서)을 쓰는 말. 응답 화면이 아니면 문맥 단계가 그 화면 바로가기로 잇게 한다.
   if (/응답/.test(text) && /(초안|작성|다듬)/.test(text)) return "form-response-draft";
