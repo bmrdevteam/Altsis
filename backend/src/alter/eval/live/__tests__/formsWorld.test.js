@@ -1,5 +1,6 @@
 /** 양식 채우기 묶음(cases/forms.js): 가상 활동이 도구까지 닿고, 화면 요청으로는 넣을 수 없는가. */
 import { readFileSync } from "node:fs";
+import readMaterials from "../../../tools/defs/readMaterials.tool.js";
 import submitFormResponse from "../../../tools/defs/submitFormResponse.tool.js";
 import { EVAL_CASE_SETS } from "../cases/index.js";
 import { inProcessTurn } from "../inProcessTurn.js";
@@ -12,6 +13,17 @@ test("문제마다 가상 활동이 있고, 그 활동을 도구가 읽는다", 
   const out = await submitFormResponse.propose({ user: { _id: "u", academyId: "a", userName: "김하늘" }, academyId: "a", timeZone: "Asia/Seoul", pageContext: context, deps }, {});
   expect(out.summary).toContain("행정(회람)");
   expect(worldOf("constructor")).toBeNull();
+});
+
+test("가상 자료를 read_materials가 찾아 읽고, 없는 자료는 없다고 한다", async () => {
+  const { deps } = worldOf("materials");
+  const ctx = { user: { _id: "u", academyId: "a" }, academyId: "a", academy: {}, registration: { role: "teacher" }, timeZone: "Asia/Seoul", deps };
+  expect(readMaterials.include(deps)).toBe(true);
+  const found = await readMaterials.handler(ctx, { query: "현장학습" });
+  expect(found.items.map(({ name }) => name)).toEqual(["가을 현장학습 계획.docx", "현장학습 안전 점검표.xlsx"]);
+  expect((await readMaterials.handler(ctx, { id: found.items[0].id })).text).toContain("385,000원");
+  expect((await readMaterials.handler(ctx, { query: "졸업여행" })).items).toEqual([]);
+  expect((await readMaterials.handler(ctx, { id: "9".repeat(24) })).error).toContain("그 자료가 없거나");
 });
 
 test("자료는 요청 본문이 아니라 서버 안 칸으로 넘긴다", async () => {

@@ -3,6 +3,7 @@
  * DB를 써서 측정하려고 활동을 만들어 두지 않는다. 문제의 world가 정한 자료를 도구의 ctx.deps로 넣는다.
  * 서버 안에서만 넘기고(inProcessTurn → req._alterEvalDeps) 화면에서는 넣을 수 없다. 카드를 누르지 않으니 저장도 없다.
  */
+import { materials } from "./materials.js";
 import { PEOPLE, proposalForm } from "./proposalForm.js";
 
 const WRITING_RULES = {
@@ -52,5 +53,5 @@ const makeBoard = () => {
   };
 };
 
-const WORLDS = { makeBoard, proposal, proposalAway: () => proposal({ away: true }) };
+const WORLDS = { makeBoard, materials, proposal, proposalAway: () => proposal({ away: true }) };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
