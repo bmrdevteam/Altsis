@@ -1,0 +1,63 @@
+/**
+ * 「공백 포함 N자, 공백 제외 M자」라고 말한 수를 코드가 다시 센다(#2980). No domain imports.
+ *
+ * 번호와 줄바꿈을 빼고 세라고 안내해도 모델이 짠 셈 코드는 줄바꿈을 함께 세기도 했다(123자, 실제 121자). 어느 글의 수인지는
+ * 짐작하지 않는다: 말한 수가 어떤 글 묶음을 번호나 줄바꿈까지 넣어 센 값과 꼭 같고, 바르게 센 묶음은 하나도 없을 때만 바꾼다.
+ */
+const WITH_SPACE = "공백 포함";
+const NO_SPACE = "공백 제외";
+const CHARS = "자";
+const REACH = 8;
+const MAX_LINES = 12;
+const MARKER = /^\s*(?:\d+[.)]\s+|[-*•]\s+|[①-⑳]\s*)/;
+const SKIP = /^\s*(?:#|\||>|-{3,}\s*$)/;
+
+const bare = (text) => text.replace(/\*\*|__|`/g, "").trim();
+const size = (text, spaces) => (spaces ? text : text.replace(/\s/g, "")).length;
+
+/** 빈 줄·제목·표로 나뉜 글 묶음. */
+const blocksIn = (text) => {
+  const blocks = [[]];
+  for (const line of String(text || "").split("\n")) {
+    if (!line.trim() || SKIP.test(line)) blocks.push([]);
+    else blocks[blocks.length - 1].push(line);
+  }
+  return blocks.filter((block) => block.length && block.length <= MAX_LINES);
+};
+
+/** 한 묶음을 바르게 센 수와, 번호·줄바꿈을 넣어 센 수들. */
+const countsOf = (block, spaces) => {
+  const markers = block.map((line) => line.match(MARKER)?.[0].trimStart() || "");
+  const right = block.reduce((sum, line) => sum + size(bare(line.replace(MARKER, "")), spaces), 0);
+  const marks = markers.reduce((sum, one) => sum + size(one, spaces), 0);
+  const breaks = [0, block.length - 1, block.length];
+  return { right, wrong: breaks.flatMap((n) => [right + n, right + n + marks]).filter((n) => n !== right) };
+};
+
+/** 이름표 바로 뒤에 말한 수의 자리. */
+const statedAfter = (text, label) => {
+  const found = [];
+  for (let at = text.indexOf(label); at >= 0; at = text.indexOf(label, at + label.length)) {
+    const from = at + label.length;
+    const m = text.slice(from, from + REACH + 8).match(/^\D{0,8}?(\d[\d,]*)\s*(\S)/);
+    if (m && m[2] === CHARS) found.push({ at: from + m[0].indexOf(m[1]), said: m[1] });
+  }
+  return found;
+};
+
+/** @param {string} text 고칠 글 @param {string[]} sources 센 글이 들었을 수 있는 글들(기본은 그 글) @returns {string} */
+export const fixCharCounts = (text, sources = [text]) => {
+  let out = String(text || "");
+  if (!out.includes(WITH_SPACE) && !out.includes(NO_SPACE)) return text;
+  const blocks = sources.flatMap(blocksIn);
+  for (const [label, spaces] of [[WITH_SPACE, true], [NO_SPACE, false]]) {
+    const counts = blocks.map((block) => countsOf(block, spaces));
+    for (const { at, said } of statedAfter(out, label).reverse()) {
+      const n = Number(said.replace(/,/g, ""));
+      if (counts.some((one) => one.right === n)) continue;
+      const real = new Set(counts.filter((one) => one.wrong.includes(n)).map((one) => one.right));
+      if (real.size === 1) out = `${out.slice(0, at)}${[...real][0]}${out.slice(at + said.length)}`;
+    }
+  }
+  return out;
+};

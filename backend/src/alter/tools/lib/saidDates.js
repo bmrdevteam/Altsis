@@ -1,0 +1,31 @@
+/**
+ * 사용자가 말한 날짜가 기안에 하나도 없으면 한 번 돌려보낸다(2026-12-26 forms tf-recalc: 「2027년 7월 14일 특강 운영 기안」에
+ * 일시를 「추후 안내」로 비우고, 답에서는 일시를 말씀하지 않으셨다고 했다). 달과 날로만 견주어 적는 꼴은 묻지 않는다.
+ */
+import { dateKeysIn } from "../../core/draftChecks.js";
+
+const MONTH = "월";
+/** 앞에 붙은 해를 떼어 「2027. 7. 14.」의 27과 7을 달과 날로 읽지 않게 한다. */
+const daysIn = (text) => dateKeysIn(String(text || "").replace(/\d{4}\D{1,3}(?=\d)/g, ""));
+
+/** 이번 말에 「7월 14일」·「2027-07-14」로 적은 날짜 가운데 쓴 글에 없는 것(달-날). */
+export const missingSaidDates = (message, written) => {
+  const said = String(message || "");
+  const flat = said.replace(/\s+/g, "");
+  const has = daysIn(written);
+  return [...daysIn(said)].filter((key) => {
+    const [month, day] = key.split("-");
+    const iso = `-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    return (flat.includes(`${month}${MONTH}${day}`) || flat.includes(iso)) && !has.has(key);
+  });
+};
+
+/** 돌려보낼 결과. 없거나 이번 턴에 이미 한 번 물었으면 null. */
+export const saidDatesFirst = (ctx, written) => {
+  const missing = ctx.turnFacts && !ctx.turnFacts.saidDatesAsked ? missingSaidDates(ctx.userMessage ?? ctx.message, written) : [];
+  if (!missing.length) return null;
+  ctx.turnFacts.saidDatesAsked = true;
+  const list = missing.map((key) => key.split("-").join(`${MONTH} `)).map((one) => `${one}일`).join(", ");
+  const note = `사용자가 이번 말에 적은 날짜가 기안에 없습니다: ${list}. 그 날짜가 행사·운영·구입하는 날이면 본문의 일시에 해와 요일까지 넣어 같은 도구를 다시 부르세요. 기안에 적을 날짜가 아니면(올려 달라는 기한 등) 같은 값으로 다시 부르고, 날짜를 듣지 못했다고 하지 마세요.`;
+  return { summary: note, error: note, redo: true };
+};

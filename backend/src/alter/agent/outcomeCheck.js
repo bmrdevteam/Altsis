@@ -9,6 +9,7 @@ import { dropCardTags } from "./pendingCard.js";
 import { matchDocAnswer } from "./docAnswerCheck.js";
 import { fixTableSums } from "./tableSumCheck.js";
 import { worksOnGiven } from "../core/givenMaterial.js";
+import { fixCharCounts } from "../core/charCount.js";
 import { statedLength } from "../core/docLength.js";
 import { priorDocFromHistory } from "../core/draftEdit.js";
 import { priorWebAppOf } from "../core/webApp.js";
@@ -89,7 +90,7 @@ export const OUTCOME_STEP = {
   run: async (state, env = {}) => {
     const { result } = state;
     // 표의 합계가 틀린 문서는 답과 대조하기 전에 바로잡는다.
-    if (result.draft?.kind === "document" && env.mode === "chat") result.draft = { ...result.draft, content: await fixTableSums({ text: result.draft.content, generate: env.reviewGenerate }) };
+    if (result.draft?.kind === "document" && env.mode === "chat") result.draft = { ...result.draft, content: fixCharCounts(await fixTableSums({ text: result.draft.content, generate: env.reviewGenerate })) };
     const outcome = turnOutcome({ after: plannedAfterCard(env.writeTurn?.plan), steps: result.steps, confirmation: result.confirmation, ask: result.ask, draft: result.draft, writeTools: env.writeTools });
     result.outcome = outcome;
     if (!result.text) return withLeftOut(result, env) && state;
@@ -101,6 +102,7 @@ export const OUTCOME_STEP = {
       result.text = await matchDocAnswer({ text: result.text, draft: result.draft, ...about, generate: env.reviewGenerate });
       if (result.draft?.kind === "document") result.text = statedLength({ text: result.text, content: result.draft.content, ...about });
     }
+    if (env.mode === "chat") result.text = fixCharCounts(result.text, [result.text, result.draft?.kind === "document" ? result.draft.content : ""]);
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
     return state;
