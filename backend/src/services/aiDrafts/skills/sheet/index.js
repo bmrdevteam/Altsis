@@ -99,7 +99,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     record(true);
     return {
       ...base, tokenUsage,
-      text: `「${title}」 시트를 만들었습니다.`,
+      text: isBlankView(view) || place === "new" ? `「${title}」 시트를 만들었습니다.` : "시트를 고쳤습니다.",
       draft: {
         kind: "sheet", place, title, ops: inPlace(draft.ops, place, title),
         checks: draft.checks,
