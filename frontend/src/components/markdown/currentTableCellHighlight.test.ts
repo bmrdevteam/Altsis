@@ -1,7 +1,7 @@
 import { Schema } from "prosemirror-model";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { CellSelection, tableNodes } from "prosemirror-tables";
-import { currentCellDecorations } from "./currentTableCellHighlight";
+import { currentCellDecorations, currentTableCellHighlight } from "./currentTableCellHighlight";
 
 const schema = new Schema({
   nodes: {
@@ -68,5 +68,18 @@ describe("currentTableCellHighlight", () => {
       )
     );
     expect(currentCellDecorations(state).find()).toHaveLength(0);
+  });
+
+  test("읽는 화면에서는 첫 칸에도 붙이지 않는다(칸의 바탕색이 가려진다)", () => {
+    const state = EditorState.create({ schema, doc: createTableDoc() });
+    const cells = findCellPositions(state);
+    const next = state.apply(
+      state.tr.setSelection(TextSelection.near(state.doc.resolve(cells[0] + 1)))
+    );
+    const shown = (isEditable: () => boolean) => {
+      const plugin = currentTableCellHighlight(isEditable);
+      return (plugin.props.decorations as any).call(plugin, next).find().length;
+    };
+    expect([shown(() => true), shown(() => false)]).toEqual([1, 0]);
   });
 });

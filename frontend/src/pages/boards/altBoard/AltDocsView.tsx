@@ -29,6 +29,7 @@ import DocsListFilterBar, {
 } from "./DocsListFilterBar";
 import DocsSidebar from "./DocsSidebar";
 import DocCardActions from "./DocCardActions";
+import DocSampleDialog from "./DocSampleDialog";
 import DocTemplateDialogs from "./DocTemplateDialogs";
 import { formatDate, formatPermissionRead } from "./docsFormat";
 import splitStyle from "./docsSplit.module.scss";
@@ -76,6 +77,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const mdFileInputRef = useRef<HTMLInputElement>(null);
   // 문서 템플릿(#2822): 고르기 창과, 템플릿으로 저장할 문서
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [samplePickerOpen, setSamplePickerOpen] = useState(false);
   const [templateSource, setTemplateSource] = useState<Pick<TPost, "_id" | "title"> | null>(null);
 
   const [docKeyword, setDocKeyword] = useState("");
@@ -307,20 +309,33 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   const openTemplatePicker = () => {
     if (leaveComposeOk()) setTemplatePickerOpen(true);
   };
-  /** 템플릿을 적용하면 초안 문서가 생기고, 바로 그 문서의 편집 화면으로 간다 */
-  const templateDialogs = (
-    <DocTemplateDialogs
-      boardId={board._id}
-      pickerOpen={templatePickerOpen}
-      onClosePicker={() => setTemplatePickerOpen(false)}
-      saveSource={templateSource}
-      onCloseSave={() => setTemplateSource(null)}
-      onApplied={(post) => {
-        loadPosts(true);
-        composePost(post._id);
-      }}
-      onSaved={() => alert(t("activity.templateSaved"))}
-    />
+  const openSamplePicker = () => {
+    if (leaveComposeOk()) setSamplePickerOpen(true);
+  };
+  /** 템플릿은 적용하면 초안 문서가 생겨 그 편집 화면으로 가고, 샘플은 저장하지 않은 새 문서로 연다 */
+  const docDialogs = (
+    <>
+      <DocTemplateDialogs
+        boardId={board._id}
+        pickerOpen={templatePickerOpen}
+        onClosePicker={() => setTemplatePickerOpen(false)}
+        saveSource={templateSource}
+        onCloseSave={() => setTemplateSource(null)}
+        onApplied={(post) => {
+          loadPosts(true);
+          composePost(post._id);
+        }}
+        onSaved={() => alert(t("activity.templateSaved"))}
+      />
+      <DocSampleDialog
+        open={samplePickerOpen}
+        onClose={() => setSamplePickerOpen(false)}
+        onStart={(start) => {
+          setSamplePickerOpen(false);
+          startFrom(start);
+        }}
+      />
+    </>
   );
 
   if (splitMode) {
@@ -437,6 +452,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           onNew={startNew}
           onImportMarkdown={importMarkdown}
           onTemplate={openTemplatePicker}
+          onSample={openSamplePicker}
           onSelect={openPost}
           collapsed={listCollapsed}
           onToggleCollapsed={toggleListCollapsed}
@@ -449,7 +465,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           onChange={handleImportFile}
         />
         <section className={splitStyle.pane}>{paneContent}</section>
-        {templateDialogs}
+        {docDialogs}
       </div>
     );
   }
@@ -525,6 +541,15 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             >
               <Svg type="plus" width="20px" height="20px" />
               <span className={style.modernOnly}>{t("docs.new")}</span>
+            </button>
+            <button
+              type="button"
+              className={`${style.formCardIconBtn} ${style.formCreateBtn}`}
+              title={t("sample.open")}
+              onClick={openSamplePicker}
+            >
+              <Svg type="dashboard" width="20px" height="20px" />
+              <span className={style.modernOnly}>{t("sample.open")}</span>
             </button>
             <button
               type="button"
@@ -652,7 +677,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
           </div>
         </section>
         {deletePopup}
-        {templateDialogs}
+        {docDialogs}
       </div>
     );
   }
@@ -757,7 +782,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         </div>
       </section>
       {deletePopup}
-      {templateDialogs}
+      {docDialogs}
     </div>
   );
 };

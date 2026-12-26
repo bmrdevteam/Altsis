@@ -67,6 +67,10 @@
     "backend/src/services/pictures/pixabay.js": {
       "max": 1,
       "reason": "그림 찾기에 보내는 언어 값(lang=ko|en)을 정하려고 찾을 낱말에 한글 글자가 있는지 본다. 사용자 말의 뜻을 가르지 않는다."
+    },
+    "frontend/src/components/samples/contents/apps.ts": {
+      "max": 6,
+      "reason": "정규식이 아니라 견본 웹앱의 HTML 글이다. 닫는 태그의 빗금 사이에 한글이 끼어 정규식으로 세어진다. 사용자 말을 판정하지 않는다."
     }
   }
 }

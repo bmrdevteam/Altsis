@@ -1,0 +1,49 @@
+import { SOURCES, TSourceContent } from "components/editorModes/sources";
+import type { TSourceMode } from "components/editorModes/editorModes";
+import type { TDocStart } from "pages/boards/postMode/docStart";
+import { deckOf } from "./deckOf";
+import type { TLook } from "./looks";
+import { drawPages } from "./render/deck";
+import { drawDoc } from "./render/doc";
+import { drawSheet } from "./render/sheet";
+import { drawSite } from "./render/site";
+import type { TSample, TSampleContext } from "./types";
+
+/** 내용에 스타일을 입힌 문서 하나 */
+export type TDrawnSample = { title: string } & (
+  | { mode: "document"; content: string }
+  | { mode: TSourceMode; content: TSourceContent }
+);
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+export const drawSample = async (sample: TSample, look: TLook, context: TSampleContext): Promise<TDrawnSample> => {
+  switch (sample.mode) {
+    case "document": {
+      const content = sample.make(context);
+      return { mode: "document", title: oneLine(content.title), content: drawDoc(content, look) };
+    }
+    case "sheet": {
+      const content = sample.make(context);
+      return { mode: "sheet", title: oneLine(content.pages[0].title), content: drawSheet(content, look) };
+    }
+    case "slides": {
+      const content = sample.make(context);
+      return { mode: "slides", title: oneLine(content.pages[0].title), content: await deckOf(drawPages(content, look)) };
+    }
+    default: {
+      const content = sample.make(context);
+      return { mode: "site", title: oneLine(content.name), content: drawSite(content, look) };
+    }
+  }
+};
+
+/** 그린 견본으로 시작할 새 문서 */
+export const sampleStart = async (drawn: TDrawnSample): Promise<TDocStart> =>
+  drawn.mode === "document"
+    ? { importedMarkdown: drawn.content, importedTitle: drawn.title }
+    : {
+        importedMode: drawn.mode,
+        importedFile: await SOURCES[drawn.mode].toFile(drawn.content, drawn.title),
+        importedTitle: drawn.title,
+      };

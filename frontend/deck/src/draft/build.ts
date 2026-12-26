@@ -38,12 +38,12 @@ const broken = (slide: RenderSlide) =>
       : code !== "picture_distorted",
   );
 
-/** AI가 그린 쪽. 쓰인 그림을 받지 못했거나 자리가 어긋났으면 null */
-const buildFree = async ({ spec: raw }: TDraftPage, pictures: TDraftPictures): Promise<TBundle | null> => {
+/** AI가 그린 쪽. 쓰인 그림을 받지 못했거나 자리가 어긋났으면 null. 앱이 그린 쪽(own)은 글이 조금 넘쳐도 그대로 둔다. */
+const buildFree = async ({ spec: raw, own }: TDraftPage, pictures: TDraftPictures): Promise<TBundle | null> => {
   const spec = raw ? specOf(raw) : null;
   if (!spec || spec.elements.some((element) => element.type === "image" && !pictures.has(element.url))) return null;
   const built = await build(spec, pictures);
-  return built && !broken(built.slide) ? built.bundle : null;
+  return built && (own || !broken(built.slide)) ? built.bundle : null;
 };
 
 const buildLayout = async (page: TDraftPage, look: TDraftLook, pictures: TDraftPictures): Promise<TBundle[]> => {
