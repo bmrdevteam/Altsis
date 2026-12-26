@@ -219,7 +219,7 @@ export const StyledTable = Table.extend({
     return [
       tableGapCursor(),
       ...(this.parent?.() || []),
-      currentTableCellHighlight(),
+      currentTableCellHighlight(() => this.editor.isEditable),
     ];
   },
   /**

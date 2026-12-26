@@ -348,6 +348,14 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
       return site.full(site.preview([styleOps(), typed ? [textOp(typed)] : []]));
     },
     settle,
+    /** 문서를 통째로 바꾼다(스타일 갈아입히기). 되돌릴 수 있다. */
+    rewrite: (html: string) => {
+      settle();
+      site.replace(html);
+      onEdit();
+      draw();
+      choose(null);
+    },
     undo: COMMANDS.undo,
     redo: COMMANDS.redo,
     bold,

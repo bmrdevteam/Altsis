@@ -17,6 +17,7 @@ export type TAlterSetupOptionKey =
   | "deckMood"
   | "deckPictures"
   | "sheetPlace"
+  | "look"
   | "scope"
   | "fillEmptyOnly"
   | "targetFields"
@@ -67,6 +68,7 @@ export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
   form: "양식 초안",
   deck: "발표",
   sheet: "시트",
+  site: "홈페이지",
   "assessment-grade": "채점 초안",
 };
 
@@ -86,6 +88,7 @@ export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   form: "form-draft",
   deck: "deck-draft",
   sheet: "sheet-draft",
+  site: "site-draft",
   "assessment-grade": "assessment-grade",
 };
 
@@ -107,7 +110,7 @@ export const prepRequiresInput = (
   prepKind: PrepKind,
   writeMode?: string
 ): boolean => {
-  if (prepKind === "syllabus" || prepKind === "search" || prepKind === "deck" || prepKind === "sheet") return true;
+  if (prepKind === "syllabus" || prepKind === "search" || prepKind === "deck" || prepKind === "sheet" || prepKind === "site") return true;
   if (
     prepKind === "document" ||
     prepKind === "form-response" ||
@@ -163,7 +166,7 @@ export const canStartPrep = ({
  */
 export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
 
-const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft", deck: "deck-draft" };
+const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | "site-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft", deck: "deck-draft", site: "site-draft" };
 /** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. */
 export const followUpSkill = (prepKind: StartGateInput["prepKind"]) => REFINES_RESULT[prepKind || ""] || "chat";
 
@@ -215,6 +218,7 @@ export type SetupSnapshot = {
   formTypeLabel?: string;
   deck?: { mode: string; mood: string; pictures: string };
   sheetPlace?: string;
+  look?: string;
   targetLabels?: string[];
   contextLabels?: string[];
   /** 학생 범위: 미작성 행만 / 전체 */
@@ -284,6 +288,7 @@ const optionsFor = (
     case "document":
       add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
       add("docType", "문서 종류", s.docTypeLabel);
+      add("look", "스타일", s.look);
       addGuidelines();
       break;
     case "document-review": {
@@ -313,6 +318,9 @@ const optionsFor = (
       break;
     case "sheet":
       add("sheetPlace", "자리", s.sheetPlace);
+      break;
+    case "site":
+      add("look", "스타일", s.look);
       break;
     case "assessment-grade":
       addScope();

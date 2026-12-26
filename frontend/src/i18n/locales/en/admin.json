@@ -441,6 +441,7 @@
       "form_draft": "Form draft",
       "deck_draft": "Slides draft",
       "sheet_draft": "Sheet draft",
+      "site_draft": "Homepage draft",
       "form_response_draft": "Form response draft",
       "syllabus_draft": "Syllabus draft",
       "syllabus_review": "Syllabus review",
@@ -630,6 +631,10 @@
       "sheet-draft": {
         "label": "Sheet",
         "hint": "Choose library items to use when drafting sheets."
+      },
+      "site-draft": {
+        "label": "Homepage",
+        "hint": "Choose library items to use when drafting homepages."
       },
       "search": {
         "label": "Search",

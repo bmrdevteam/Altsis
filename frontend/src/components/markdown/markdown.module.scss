@@ -1359,9 +1359,7 @@
   }
 
   :global(.ProseMirror td.selectedCell),
-  :global(.ProseMirror th.selectedCell),
-  :global(.ProseMirror td.currentCell),
-  :global(.ProseMirror th.currentCell) {
+  :global(.ProseMirror th.selectedCell) {
     background-color: transparent !important;
     box-shadow: none !important;
   }
