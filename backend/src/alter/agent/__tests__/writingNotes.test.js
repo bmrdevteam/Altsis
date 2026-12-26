@@ -22,5 +22,6 @@ describe("관찰 메모로 글을 써 달라는 말에 붙는 안내", () => {
     const text = TURN_NOTES.map((one) => (one.when.includes("관찰 메모") ? one.text({ message }) : "")).join("");
     expect(text).toContain("창문 연 동작");
     expect(text).toContain("말한 분량에 맞추세요");
+    expect(text).toContain("300자는 문장 8개쯤");
   });
 });
