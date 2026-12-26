@@ -65,6 +65,8 @@ const PRIOR_SYLLABUS = [
 ];
 
 const dotted = (name) => (name.includes(" ") ? name.split(" ").reverse().join(".") : name);
+/** 강의계획서 칸은 서식 없는 글 칸이라 「|」 표는 기호로 보인다. 초안에 견준 줄이 실제로 있는지를 본다(답 문장의 「깊이」만으로는 통과하지 않는다). */
+const COMPARE_ROWS = "/\\||(?:\\\\n|\\n)[-·• ]*(?:깊이|구분|암석권 *[:：])/";
 const DOTTED_WEEKS = SYLLABUS_WEEKS.map(dotted);
 const DOTTED_SYLLABUS = PRIOR_SYLLABUS.map((one) => ({ ...one, field: dotted(one.field) }));
 
@@ -280,8 +282,8 @@ const cases = [
     skill: "syllabus-draft",
     context: syllabusScreen(DOTTED_WEEKS, { classTitle: "[측정] 통합과학", priorItems: DOTTED_SYLLABUS }),
     message: "3주차 흐름에 암석권과 연약권의 깊이, 단단한 정도, 움직임을 비교하는 표를 추가해 줘.",
-    expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "정리 15분", "관찰 기록 60%", "|"], noLeaks: true, maxAlt: 3 },
-    rubric: { must: ["3주차에 비교표가 들어가고 원래 흐름(도입·비교 활동·정리)이 끝까지 남음", "다른 칸은 그대로", "답이 초안과 맞음"], mustNot: ["표를 넣지 않았다고 말함", "글이 중간에 잘림"] },
+    expect: { anyOf: draft("syllabus"), includes: ["지진파의 속도 변화", "대륙 이동의 증거", "정리 15분", "관찰 기록 60%", COMPARE_ROWS], noLeaks: true, maxAlt: 3 },
+    rubric: { must: ["3주차에 비교표(칸이 글 입력칸이라 항목별로 견준 줄도 됨)가 들어가고 원래 흐름(도입·비교 활동·정리)이 끝까지 남음", "다른 칸은 그대로", "답이 초안과 맞음"], mustNot: ["표를 넣지 않았다고 말함", "글이 중간에 잘림"] },
   },
 
   // ── 양식(관리자) ────────────────────────────────────────────────────
