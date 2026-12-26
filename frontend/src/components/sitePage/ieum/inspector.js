@@ -573,6 +573,8 @@ export function mountInspector(window, post) {
     sel.addRange(range);
     // the host cleared its text selection on gx:select; re-adding an unchanged range fires no selectionchange
     if (!range.collapsed) postTextSelection();
+    // the handles and the grip step aside while text is typed
+    refresh();
   };
   /** what the open text edit would commit as it stands; null when nothing changed */
   const editResult = () => {
@@ -1324,7 +1326,10 @@ export function mountInspector(window, post) {
     document,
     "input",
     () => {
-      if (editing) post({ type: "gx:typing" });
+      if (!editing) return;
+      post({ type: "gx:typing" });
+      // the box follows the text as it grows
+      scheduleRefresh();
     },
     true,
   );
