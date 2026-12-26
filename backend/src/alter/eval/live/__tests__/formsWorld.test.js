@@ -1,4 +1,5 @@
 /** 양식 채우기 묶음(cases/forms.js): 가상 활동이 도구까지 닿고, 화면 요청으로는 넣을 수 없는가. */
+import { readFileSync } from "node:fs";
 import submitFormResponse from "../../../tools/defs/submitFormResponse.tool.js";
 import { EVAL_CASE_SETS } from "../cases/index.js";
 import { inProcessTurn } from "../inProcessTurn.js";
@@ -26,4 +27,10 @@ test("카드 항목의 글까지 채점한다", () => {
   const expectOf = { anyOf: ["confirm:submit_form_response"], includes: ["129,000", "임시 저장"] };
   expect(checkCase({ id: "x", world: "proposal", expect: expectOf }, { done }).reasons).toEqual([]);
   expect(checkCase({ id: "x", expect: expectOf }, { done }).pass).toBe(false);
+});
+
+test("측정 요청이 받는 묶음 이름과 서버의 묶음이 같다(이름을 빠뜨리면 요청이 읽히지 않는다)", () => {
+  const file = readFileSync(new URL("../../../../../../.github/scripts/alterEvalRequest.mjs", import.meta.url), "utf8");
+  const names = [...file.match(/SETS = Object\.freeze\(\[([^\]]+)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  expect(names.sort()).toEqual(Object.keys(EVAL_CASE_SETS).sort());
 });
