@@ -659,8 +659,31 @@
       "aiChat": "AI 대화 보기",
       "mode": "보기 모드"
     },
+    "grid": {
+      "label": "기록 시트",
+      "tools": "시트 도구",
+      "undo": "되돌리기",
+      "redo": "다시 하기",
+      "freeze": "고정",
+      "content": "칸 내용",
+      "count": "개수 {{n}}",
+      "sum": "합계 {{n}}",
+      "average": "평균 {{n}}",
+      "conflict": "충돌 {{n}}",
+      "conflictHint": "다른 사람이 먼저 고쳐 그 값으로 되돌렸습니다",
+      "invalid": "확인 {{n}}",
+      "invalidHint": "넣을 수 없는 값이라 저장하지 않았습니다",
+      "retry": "다시 저장",
+      "status": {
+        "saved": "저장됨",
+        "saving": "저장 중",
+        "error": "저장 안 됨"
+      },
+      "panel": "응답",
+      "expand": "넓히기"
+    },
     "viewTab": {
-      "table": "표",
+      "table": "시트",
       "doc": "문서",
       "approval": "결재",
       "summary": "요약",

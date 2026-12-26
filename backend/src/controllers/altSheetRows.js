@@ -86,6 +86,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { sheetCsvDocs } from "../services/sheetCsvImport.js";
+import { cellChangesError, saveSheetCells } from "../services/sheetCellSave.js";
 import {
   validateApprovalSubmit,
   buildApprovalOnSubmit,
@@ -1322,6 +1323,37 @@ export const update = async (req, res) => {
     if (err?.name === "VersionError") {
       return fail(res, 409, "rowEditConflict");
     }
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.AltSheetRowAPI
+ * @function UAltSheetCells API
+ * @description 시트에서 바꾼 칸들을 한 번에 저장 (보드 관리자)
+ * @param {string} req.body.form
+ * @param {{ row: string, field: string, value: any, base: any }[]} req.body.changes - base는 화면이 본 값
+ * @returns {{ saved: object[], conflicts: object[], invalid: object[] }} 못 넣은 칸이 있어도 200
+ */
+export const updateCells = async (req, res) => {
+  try {
+    const bodyError = cellChangesError(req.body.changes);
+    if (bodyError) return res.status(400).send(bodyError);
+
+    const { form, board, error } = await loadLiveFormBoard(req.user.academyId, req.body.form, { lean: true });
+    if (error) return res.status(error.status).send(bodyOf(error));
+
+    const viewer = await boardViewerOf(req.user.academyId, board, req.user);
+    const isAdmin =
+      getAltBoardRole(board, req.user, viewer) === "admin" ||
+      isSchoolManager(req.user, board.school || board.schoolId);
+    if (!isAdmin) return res.status(403).send({ message: PERMISSION_DENIED });
+
+    return res
+      .status(200)
+      .send(await saveSheetCells({ academyId: req.user.academyId, form, changes: req.body.changes }));
+  } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }

@@ -68,3 +68,20 @@ export type TApprovalListPage = {
   counts: TApprovalListCounts;
   stats: TApprovalListStats;
 };
+
+/** 시트에서 바꾼 칸 하나. base는 고치기 전에 화면이 본 값(서버가 충돌을 가린다). */
+export type TSheetCellChange = {
+  row: string;
+  field: string;
+  value: string | number | null;
+  base: unknown;
+};
+
+/** PUT alt-sheet-rows/cells 응답 */
+export type TSheetCellSaveResult = {
+  saved: { row: string; field: string; value: string | number | null }[];
+  /** 다른 사람이 먼저 고친 칸. value는 지금 값, gone은 지워진 응답 */
+  conflicts: { row: string; field: string; value: unknown; gone?: true }[];
+  /** 넣을 수 없는 값 */
+  invalid: { row: string; field: string; message: string; code?: string }[];
+};

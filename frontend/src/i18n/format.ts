@@ -22,38 +22,49 @@ const zoned = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions 
   return timeZone && !options.timeZone ? { ...options, timeZone } : options;
 };
 
+/**
+ * 정해진 꼴로 적는 함수를 만든다. 포매터를 만드는 값이 커서(표에 수천 줄이면 몇 초) 언어·시간대마다 한 번만 만든다.
+ * options에는 적을 칸을 모두 적는다. 비우면 toLocaleString과 달리 날짜만 나온다.
+ */
+const fixedFormat = (options: Intl.DateTimeFormatOptions) => {
+  const made = new Map<string, Intl.DateTimeFormat>();
+  return (value: Date | string): string => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(date); // toLocaleString과 같은 "Invalid Date"
+    const locale = intlLocale();
+    // 시간대를 저장하지 않은 학원은 브라우저 시각이라, 노트북의 시간대가 바뀌면 새로 만든다
+    const zone = displayTimeZone() ?? `browser${new Date().getTimezoneOffset()}`;
+    const key = `${locale}|${zone}`;
+    let formatter = made.get(key);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, zoned(options));
+      made.set(key, formatter);
+    }
+    return formatter.format(date);
+  };
+};
+
 /** 연·월·일 시:분 (예: 2026. 12. 23. 오전 10:30) */
-export const formatDateTime = (value: Date | string): string =>
-  new Date(value).toLocaleString(intlLocale(), zoned({
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }));
+export const formatDateTime = fixedFormat({
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 /** 월·일 시:분 (예: 12. 23. 오전 10:30) */
-export const formatShortDateTime = (value: Date | string): string =>
-  new Date(value).toLocaleString(intlLocale(), zoned({ month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }));
+export const formatShortDateTime = fixedFormat({ month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** 옵션을 주지 않은 날짜·시각 (예: 2026. 12. 23. 오전 10:30:00) */
 export const formatFullDateTime = (value: Date | string): string =>
   new Date(value).toLocaleString(intlLocale(), zoned({}));
 
 /** 연·월·일 (예: 2026. 12. 23.) */
-export const formatDate = (value: Date | string): string =>
-  new Date(value).toLocaleDateString(intlLocale(), zoned({
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }));
+export const formatDate = fixedFormat({ year: "numeric", month: "2-digit", day: "2-digit" });
 
 /** 목록 칸처럼 좁은 곳에 쓰는 짧은 날짜 (예: 12. 08.) */
-export const formatShortDate = (value: Date | string): string =>
-  new Date(value).toLocaleDateString(intlLocale(), zoned({
-    month: "2-digit",
-    day: "2-digit",
-  }));
+export const formatShortDate = fixedFormat({ month: "2-digit", day: "2-digit" });
 
 /** 요일의 짧은 이름(0=일 … 6=토). 한국어는 「월」, 영어는 「Mon」. */
 export const weekdayLabel = (day: number): string =>
@@ -82,15 +93,14 @@ export const formatLongDay = (day: { year: number; month: number; day: number },
   });
 
 /** 연·월·일·요일 시:분 (예: 2026. 12. 23. (수) 오전 10:30) */
-export const formatDateTimeWithWeekday = (value: Date | string): string =>
-  new Date(value).toLocaleString(intlLocale(), zoned({
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }));
+export const formatDateTimeWithWeekday = fixedFormat({
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 /*
  * 화면이 쓰던 Intl 옵션을 그대로 받는 순간 글. 위의 정해진 꼴이 맞지 않는 화면(채팅의 시:분, 목록의 짧은 날짜)이 쓴다.

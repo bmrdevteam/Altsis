@@ -19,11 +19,21 @@ import {
   TSheetViewMode,
   writeStoredViewMode,
 } from "./sheetViewMode";
+import RecordSheet, { TSavedCell } from "./recordSheet/RecordSheet";
+import SheetIcon from "./recordSheet/SheetIcon";
+import { fieldColumn, sheetColumn } from "./recordSheet/sheetCells";
+import { useStableRows } from "./recordSheet/useStableRows";
+import { useGrowingRows } from "./useGrowingRows";
+import { preloadSheetEngine } from "./recordSheet/loadSheetEngine";
+import { useWideScreen } from "./recordSheet/useWideScreen";
+import { readPanelOpen, writePanelOpen } from "./recordSheet/panelOpen";
+import sheetStyle from "./recordSheet/recordSheet.module.scss";
 import { wantedRowFields } from "./sheetRowFields";
 import { useSheetRows } from "./useSheetRows";
 import { useDocViewRow } from "./useDocViewRow";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useSheetCellsAPI from "hooks/useSheetCellsAPI";
 import { useAuth } from "contexts/authContext";
 import useOutsideClick from "hooks/useOutsideClick";
 import Button from "components/button/Button";
@@ -244,6 +254,7 @@ const AltSheetView = ({
 }: Props) => {
   const { t } = useTranslation("forms");
   const { AltFormAPI, AltSheetRowAPI, PostAPI } = useAPIv2();
+  const { UAltSheetCells } = useSheetCellsAPI();
   const { currentUser, currentRegistration } = useAuth();
   const circulationCandidates = useMemo(
     () => circulationCandidatesForBoard(board),
@@ -479,21 +490,26 @@ const AltSheetView = ({
       return;
     }
     // 테이블: 조회된(필터·정렬) 전체
-    printArea(tablePrintRootRef.current);
+    setTablePrintActive(true);
   };
 
   // 표시할 필드: 문서(content) 제외. 관리자는 전체, 응답자는 respondent + visibleToRespondent
-  const allVisibleFields: TAltFormField[] = selectedForm
-    ? (canManageSelected
-        ? selectedForm.fields
-        : selectedForm.fields.filter(
-            (f) =>
-              f.permission === "respondent" ||
-              (f.permission === "owner" &&
-                (f.visibleToRespondent || selectedForm.settings.showOwnerFields))
-          )
-      ).filter((f) => f.type !== "content")
-    : [];
+  // 검색·정렬·시트가 이 목록이 바뀔 때마다 모든 응답을 다시 셈하므로, 양식이 그대로면 같은 목록을 쓴다
+  const allVisibleFields: TAltFormField[] = useMemo(
+    () =>
+      selectedForm
+        ? (canManageSelected
+            ? selectedForm.fields
+            : selectedForm.fields.filter(
+                (f) =>
+                  f.permission === "respondent" ||
+                  (f.permission === "owner" &&
+                    (f.visibleToRespondent || selectedForm.settings.showOwnerFields))
+              )
+          ).filter((f) => f.type !== "content")
+        : [],
+    [selectedForm, canManageSelected]
+  );
 
   const visibleFields = allVisibleFields.filter(
     (f) => !hiddenColumns.has(f._id)
@@ -843,7 +859,7 @@ const AltSheetView = ({
   }, [rows, docKeyword, allVisibleFields]);
 
   // 검색·항목 필터·정렬된 행 (표시 칩은 컬럼만 제어)
-  const filteredRows = useMemo(() => {
+  const orderedRows = useMemo(() => {
     let result = keywordRows;
     if (hasSheetFieldFilters(textFilters, dateFilters)) {
       result = result.filter((row) =>
@@ -899,6 +915,66 @@ const AltSheetView = ({
 
     return result;
   }, [keywordRows, sortConfig, allVisibleFields, textFilters, dateFilters]);
+
+  // 시트: 넓은 화면에서 모든 응답을 고칠 수 있는 사람에게만. 나머지는 예전 표를 본다.
+  const wideScreen = useWideScreen();
+  const [sheetFailed, setSheetFailed] = useState(false);
+  const sheetOn = viewMode === "table" && canDeleteAnyRow && wideScreen && !sheetFailed;
+  const [panelOpen, setPanelOpen] = useState(readPanelOpen);
+  const togglePanel = () => {
+    if (panelOpen && !confirmLeaveDoc()) return;
+    writePanelOpen(!panelOpen);
+    setPanelOpen(!panelOpen);
+  };
+  const sheetUnsaved = useRef<() => "none" | "pending" | "invalid">(() => "none");
+  // 엔진이 커서, 응답을 받는 동안 함께 받는다
+  useEffect(() => {
+    if (sheetOn) preloadSheetEngine();
+  }, [sheetOn]);
+  const rowOrderKey = JSON.stringify([selectedFormId, docKeyword, textFilters, dateFilters, sortConfig]);
+  const filteredRows = useStableRows(orderedRows, rows, rowOrderKey, sheetOn);
+  const sheetColumns = useMemo(
+    () => [
+      ...(showRespondentCol ? [sheetColumn("_respondent", t("sheet.col.respondent"))] : []),
+      ...allVisibleFields.filter((f) => !hiddenColumns.has(f._id)).map(fieldColumn),
+      ...(isQuiz ? [sheetColumn("_score", t("sheet.col.score"))] : []),
+      ...(isAssessment ? [sheetColumn("_assessment", t("sheet.col.assessment"))] : []),
+      ...(showSubmittedAtCol ? [sheetColumn("_submittedAt", t("sheet.col.submittedAt"))] : []),
+    ],
+    [allVisibleFields, hiddenColumns, showRespondentCol, showSubmittedAtCol, isQuiz, isAssessment, t]
+  );
+  /** 시트의 잠긴 열에 보일 글 (예전 표와 같은 글) */
+  const sheetLockedText = (row: TAltSheetRow, key: string): string => {
+    if (key === "_respondent") return row._respondentId ? `${nameOrSlot(row)} (${row._respondentId})` : nameOrSlot(row);
+    if (key === "_score") return row.data?._quiz_score != null ? `${row.data._quiz_score} / ${row.data._quiz_total || 0}` : "-";
+    if (key === "_assessment") return assessmentStatusOf(row) || "-";
+    if (key === "_submittedAt") return row._submittedAt ? formatDateTimeWithWeekday(row._submittedAt) : "-";
+    return truncatePreview(formatCellValue(row.data?.[key], selectedForm?.fields.find((f) => f._id === key)));
+  };
+  const applySavedCells = (cells: TSavedCell[]) => {
+    const byRow = new Map<string, Record<string, unknown>>();
+    for (const { row, field, value } of cells) byRow.set(row, { ...byRow.get(row), [field]: value });
+    setRows((prev) =>
+      prev.map((row) => {
+        const data = byRow.get(String(row._id));
+        return data ? { ...row, data: { ...row.data, ...data } } : row;
+      })
+    );
+  };
+  const openRowBeside = (rowId: string) => {
+    const index = filteredRows.findIndex((row) => String(row._id) === rowId);
+    if (index >= 0 && index !== docIndex && (!panelOpen || confirmLeaveDoc())) setDocIndex(index);
+  };
+  /** 인쇄하는 동안 예전 표에 모든 행을 그린다. 시트는 캔버스라 인쇄할 수 없어 그 표를 화면 밖에 둔다. */
+  const [tablePrintActive, setTablePrintActive] = useState(false);
+  useEffect(() => {
+    if (!tablePrintActive) return;
+    const request = requestAnimationFrame(() =>
+      printArea(tablePrintRootRef.current, { onComplete: () => setTablePrintActive(false) })
+    );
+    return () => cancelAnimationFrame(request);
+  }, [tablePrintActive]);
+  const growing = useGrowingRows(filteredRows.length, rowOrderKey, tablePrintRootRef, tablePrintActive);
 
   const batchPrintRows =
     viewMode === "approval" ? approvalPrintRows : filteredRows;
@@ -1039,11 +1115,16 @@ const AltSheetView = ({
     setDocEditData({});
   }, [currentDocRowId, viewMode]);
 
-  const currentDocRow = useDocViewRow(filteredRows, docIndex, viewMode === "doc", rowLoader);
+  /** 응답 하나를 펼쳐 보이는 중인지: 문서 보기 전체, 또는 시트 옆 칸 */
+  const docShown = viewMode === "doc" || (sheetOn && panelOpen);
+  const currentDocRow = useDocViewRow(filteredRows, docIndex, docShown, rowLoader);
   // 저장하지 않은 채점·편집이 있으면 응답을 넘기거나 나가기 전에 묻는다(#2612)
-  const docDirty = () => viewMode === "doc" && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
+  const docDirty = () => docShown && (docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
   const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
-  useLeaveGuard(docDirty, true, undefined, leavesTab);
+  useLeaveGuard(() => docDirty() || sheetUnsaved.current() !== "none", true, undefined, leavesTab);
+  /** 보기를 바꿀 때: 기다리는 칸은 저장되지만, 넣을 수 없는 값은 사라지므로 묻는다 */
+  const confirmLeaveView = () =>
+    sheetUnsaved.current() === "invalid" ? window.confirm(leaveMessage()) : confirmLeaveDoc();
 
   const schoolRole = currentRegistration?.role || null;
   const myBoardRole = getMyAltBoardRole(board, currentUser, schoolRole);
@@ -2356,6 +2437,548 @@ const AltSheetView = ({
         return userLabel + filtered + rowExtra + (openSlots ? t("sheet.summary.openSlots", { n: openSlots }) : "");
       })();
 
+  /** 응답 하나를 양식 모양으로. 문서 보기와 시트 옆 칸이 함께 쓴다. */
+  const renderDocument = () => (
+    <div className={style.docViewSingle}>
+      {filteredRows.length === 0 || !currentDocRow ? (
+        <div className={style.sheetEmpty}>
+          {filteredRows.length ? t("sheet.doc.loading") : t("sheet.doc.none")}
+        </div>
+      ) : (
+        <>
+          <div
+            className={`${style.reviewNav} ${style.noPrint} ${NO_PRINT_CLASS}`}
+          >
+            <button
+              type="button"
+              className={style.reviewNavBtn}
+              disabled={docIndex <= 0}
+              onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.max(0, i - 1))}
+              title={t("renderer.nav.prevResponse")}
+            >
+              <Svg type="chevronLeft" width="18px" height="18px" />
+            </button>
+            <span className={style.reviewNavCount}>
+              {docIndex + 1} / {filteredRows.length}
+            </span>
+            <button
+              type="button"
+              className={style.reviewNavBtn}
+              disabled={docIndex >= filteredRows.length - 1}
+              onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.min(filteredRows.length - 1, i + 1))}
+              title={t("renderer.nav.nextResponse")}
+            >
+              <Svg type="chevronRight" width="18px" height="18px" />
+            </button>
+          </div>
+
+          <div
+            ref={docPrintRootRef}
+            className={sheetPrintRootClass(
+              hidePrintFieldLabels,
+              style.hideFieldLabelsPrint
+            )}
+          >
+            {showFormTitle && (
+              <div className={style.printTitle}>
+                {selectedForm?.title || t("sheet.list.title")}
+              </div>
+            )}
+            <div className={style.docViewCardHeader}>
+              <div>
+                {showRespondentCol && (
+                  <>
+                    <span style={{ fontWeight: 600 }}>
+                      {nameOrSlot(currentDocRow)}
+                    </span>
+                    {currentDocRow._respondentId && (
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          color: "var(--text-color-2)",
+                          marginLeft: "4px",
+                        }}
+                      >
+                        ({currentDocRow._respondentId})
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "8px",
+                  alignItems: "center",
+                }}
+              >
+                {showSubmittedAtCol && (
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      color: "var(--text-color-2)",
+                    }}
+                  >
+                    {currentDocRow._submittedAt
+                      ? formatDateTimeWithWeekday(currentDocRow._submittedAt)
+                      : "-"}
+                  </span>
+                )}
+                <span
+                  className={`${style.docViewHeaderActions} ${style.noPrint} ${NO_PRINT_CLASS}`}
+                >
+                  {canReuseCurrentDoc &&
+                    editingRowId !== currentDocRow._id && (
+                      <Button
+                        type="ghost"
+                        onClick={reuseCurrentDocument}
+                        style={{ padding: "2px 8px", fontSize: "12px" }}
+                        ariaLabel={t("renderer.action.reuse")}
+                      >
+                        {t("renderer.action.reuseShort")}
+                      </Button>
+                    )}
+                  {canEditRowDoc(currentDocRow) &&
+                    editingRowId !== currentDocRow._id && (
+                      <Button
+                        type="ghost"
+                        onClick={() => handleDocEditStart(currentDocRow)}
+                        style={{ padding: "2px 8px", fontSize: "12px" }}
+                      >
+                        {t("renderer.action.editShort")}
+                      </Button>
+                    )}
+                  {editingRowId === currentDocRow._id && (
+                    <>
+                      <Button
+                        type="ghost"
+                        onClick={handleDocEditSave}
+                        style={{ padding: "2px 8px", fontSize: "12px" }}
+                      >
+                        {t("builder.action.save")}
+                      </Button>
+                      <Button
+                        type="ghost"
+                        onClick={() => setEditingRowId(null)}
+                        style={{ padding: "2px 8px", fontSize: "12px" }}
+                      >
+                        {t("renderer.action.cancel")}
+                      </Button>
+                    </>
+                  )}
+                  {canDeleteRowDoc(currentDocRow) && (
+                    <Button
+                      type="ghost"
+                      onClick={() => requestDeleteRow(currentDocRow)}
+                      style={{
+                        padding: "2px 8px",
+                        fontSize: "12px",
+                        color: "var(--status-error)",
+                      }}
+                    >
+                      {t("renderer.action.delete")}
+                    </Button>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {isQuiz && currentDocRow.data?._quiz_score != null && (
+              <div className={style.quizScoreBanner}>
+                <div className={style.quizScoreText}>
+                  <strong>
+                    {t(quizScoreKey(currentDocRow.data._quiz_total), { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
+                  </strong>
+                </div>
+              </div>
+            )}
+
+            {contentFields.map((field) => {
+              const showAssessment =
+                isAssessment &&
+                selectedForm &&
+                !!field.gradingMethod &&
+                field.gradingMethod !== "none";
+              return (
+                <div key={field._id} className={style.questionItem}>
+                  <div className={fieldLabelPrintClass}>
+                    <span className={style.questionLabelText}>
+                      {field.label}
+                    </span>
+                    {field.required && (
+                      <span className={style.requiredMark}>*</span>
+                    )}
+                    {field.permission === "owner" && (
+                      <span className={style.docViewOwnerBadge}>
+                        {t("sheet.col.owner")}
+                      </span>
+                    )}
+                  </div>
+                  <div className={style.docViewValue}>
+                    {renderDocFieldValue(
+                      currentDocRow,
+                      field,
+                      editingRowId === currentDocRow._id
+                    )}
+                  </div>
+                  {showAssessment && (
+                    <FieldAssessmentInline
+                      field={field}
+                      form={selectedForm}
+                      canManage={canManageSelected}
+                      isEditingDoc={
+                        editingRowId === currentDocRow._id
+                      }
+                      gradeDraft={gradeDraft}
+                      setGradeDraft={setGradeDraft}
+                      assessment={
+                        (currentDocRow.data?._assessment ||
+                          {}) as TAssessmentData
+                      }
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            {approvalFields.map((field) => (
+              <SheetApprovalDocSection
+                key={field._id}
+                field={field}
+                row={currentDocRow}
+                currentUserId={currentUser?.userId}
+                reason={
+                  approvalReason[`${currentDocRow._id}_${field._id}`] || ""
+                }
+                onReasonChange={(value) =>
+                  setApprovalReason((p) => ({
+                    ...p,
+                    [`${currentDocRow._id}_${field._id}`]: value,
+                  }))
+                }
+                onApprove={() =>
+                  handleApproval(currentDocRow._id, field._id, "approved")
+                }
+                onReject={() =>
+                  handleApproval(currentDocRow._id, field._id, "rejected")
+                }
+                onCancel={() =>
+                  handleApproval(currentDocRow._id, field._id, "cancelled")
+                }
+                onRowUpdated={applyRowData}
+              />
+            ))}
+
+            {isAssessment && selectedForm && (
+              <SheetAssessmentSection
+                form={selectedForm}
+                row={currentDocRow}
+                canManage={canManageSelected}
+                gradeDraft={gradeDraft}
+                setGradeDraft={setGradeDraft}
+                isSavingGrade={isSavingGrade}
+                onSave={saveAssessmentGrade}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  /** 시트를 쓰지 않는 사람·화면이 보는 표이자, 시트의 인쇄본 */
+  const renderTable = () => (
+    <div ref={tablePrintRootRef} className={style.sheetTableWrap}>
+      {showFormTitle && (
+        <div className={style.printTitle}>
+          {selectedForm?.title || t("sheet.list.title")}
+        </div>
+      )}
+      <table className={style.sheetTable}>
+        <colgroup>
+          <col className={style.colRowNum} />
+          {showRespondentCol && <col className={style.colRespondent} />}
+          {visibleFields.map((f) => (
+            <col
+              key={f._id}
+              className={
+                f.type === "multiDate" ||
+                f.type === "textarea" ||
+                f.type === "docResponse"
+                  ? style.colWide
+                  : style.colField
+              }
+            />
+          ))}
+          {isQuiz && <col className={style.colQuiz} />}
+          {isAssessment && <col className={style.colQuiz} />}
+          {showSubmittedAtCol && <col className={style.colSubmitted} />}
+          <col className={style.colAction} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th className={style.rowNumCell}>#</th>
+            {showRespondentCol && <th>{t("sheet.col.respondent")}</th>}
+            {visibleFields.map((f) => (
+              <th key={f._id}>
+                {f.label}
+                {f.permission === "owner" && (
+                  <span className={style.sheetColOwnerBadge}>
+                    {t("sheet.col.owner")}
+                  </span>
+                )}
+              </th>
+            ))}
+            {isQuiz && <th>{t("sheet.col.score")}</th>}
+            {isAssessment && <th>{t("sheet.col.assessment")}</th>}
+            {showSubmittedAtCol && <th>{t("sheet.col.submittedAt")}</th>}
+            <th className={style.actionCell} />
+          </tr>
+        </thead>
+        <tbody>
+        {filteredRows.slice(0, growing.shown).map((row, index) => (
+          <tr key={row._id}>
+            <td className={style.rowNumCell}>{index + 1}</td>
+            {showRespondentCol && (
+            <td
+              className={style.cellPreviewable}
+              onClick={(e) => {
+                const name = row._respondentName || "";
+                const id = row._respondentId
+                  ? ` (${row._respondentId})`
+                  : "";
+                openCellPreview(
+                  e.currentTarget,
+                  `${name}${id}`.trim()
+                );
+              }}
+            >
+              {row._respondentName || (isOpenSlot(selectedForm, row) ? t("sheet.openSlot") : "")}
+              {row._respondentId && (
+                <span
+                  style={{
+                    fontSize: "11px",
+                    color: "var(--text-color-2)",
+                    marginLeft: "4px",
+                  }}
+                >
+                  ({row._respondentId})
+                </span>
+              )}
+            </td>
+            )}
+            {visibleFields.map((field) => {
+              // 파일 필드 특별 렌더링
+              if (
+                field.type === "file" &&
+                Array.isArray(row.data[field._id])
+              ) {
+                return (
+                  <td key={field._id}>
+                    {(
+                      row.data[field._id] as any[]
+                    ).map((f, i) => {
+                      if (isFileAnswerLink(f)) {
+                        const href = sanitizeHttpUrl(f.url);
+                        if (!href) return null;
+                        return (
+                          <a
+                            key={`${href}-${i}`}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              color: "var(--accent-1)",
+                              textDecoration: "underline",
+                              marginRight: "8px",
+                            }}
+                          >
+                            {linkDisplayTitle({ ...f, url: href })}
+                          </a>
+                        );
+                      }
+                      if (!isFileAnswerFile(f)) return null;
+                      return (
+                      <span
+                        key={f.key}
+                        style={{
+                          color: "var(--accent-1)",
+                          textDecoration: "underline",
+                          cursor: "pointer",
+                          marginRight: "8px",
+                        }}
+                        onClick={() => setPreviewFile(f)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setPreviewFile(f);
+                          }
+                        }}
+                        role="button"
+                        tabIndex={0}
+                      >
+                        {f.originalName}
+                      </span>
+                      );
+                    })}
+                  </td>
+                );
+              }
+
+              // 서명·손그림: 작은 그림, 위치: 지도 링크
+              if (
+                field.type === "signature" ||
+                field.type === "drawing"
+              ) {
+                // 행마다 이미지 주소를 받지 않게, 표에서는 이름만 두고 눌러서 본다
+                const image = row.data[field._id];
+                const summary = formatSpecialAnswer(field.type, image);
+                return (
+                  <td key={field._id}>
+                    {isFormImageAnswer(image) ? (
+                      <button
+                        type="button"
+                        className={style.sheetImageAnswerBtn}
+                        onClick={() => setPreviewFile(image)}
+                      >
+                        {summary}
+                      </button>
+                    ) : (
+                      ""
+                    )}
+                  </td>
+                );
+              }
+              if (field.type === "location") {
+                return (
+                  <td key={field._id}>
+                    <FormLocationAnswerView
+                      value={row.data[field._id]}
+                      compact
+                    />
+                  </td>
+                );
+              }
+
+              // 승인 필드 특별 렌더링
+              if (field.type === "approval") {
+                return (
+                  <td key={field._id}>
+                    {renderApprovalCell(row, field)}
+                  </td>
+                );
+              }
+
+              const rawValue = row.data[field._id];
+              const cellValue = formatCellValue(rawValue, field);
+              const displayValue =
+                field.type === "docResponse" && cellValue
+                  ? truncatePreview(cellValue)
+                  : cellValue;
+              const isEditing =
+                editingCell?.rowId === row._id &&
+                editingCell?.fieldId === field._id;
+              const canEdit = canDeleteAnyRow;
+              const editSource =
+                field.type === "docResponse" || field.type === "date"
+                  ? String(rawValue ?? "")
+                  : cellValue;
+
+              const canInlineEdit =
+                canEdit && !SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type);
+
+              return (
+                <td
+                  key={field._id}
+                  onClick={(e) => {
+                    if (isEditing) return;
+                    if (field.type === "aiChat") {
+                      setAiChatPreview({ field, row });
+                      return;
+                    }
+                    if (canInlineEdit) {
+                      handleCellClick(row._id, field, editSource);
+                      return;
+                    }
+                    openCellPreview(
+                      e.currentTarget,
+                      cellValue,
+                      field.type === "textarea" ||
+                        field.type === "docResponse" ||
+                        field.type === "multiDate"
+                    );
+                  }}
+                  className={[
+                    canInlineEdit ? style.cellEditable : "",
+                    style.cellPreviewable,
+                    field.type === "textarea" || field.type === "docResponse"
+                      ? style.cellTextarea
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || undefined}
+                  title={cellValue || undefined}
+                >
+                  {isEditing ? (
+                    field.type === "textarea" ||
+                    field.type === "docResponse" ? (
+                      <textarea
+                        className={style.cellInput}
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onBlur={handleCellSave}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setEditingCell(null);
+                        }}
+                        autoFocus
+                        rows={4}
+                        style={{ resize: "vertical", minHeight: "60px" }}
+                      />
+                    ) : (
+                      <SheetCellInput field={field} className={style.cellInput} value={editValue} onChange={setEditValue} onBlur={handleCellSave} onKeyDown={handleCellKeyDown} />
+                    )
+                  ) : (
+                    displayValue || ""
+                  )}
+                </td>
+              );
+            })}
+            {isQuiz && (
+              <td>
+                {row.data?._quiz_score != null
+                  ? `${row.data._quiz_score} / ${row.data._quiz_total || 0}`
+                  : "-"}
+              </td>
+            )}
+            {isAssessment && (
+              <td>{assessmentStatusOf(row) || "-"}</td>
+            )}
+            {showSubmittedAtCol && (
+            <td>
+              {row._submittedAt
+                ? formatDateTimeWithWeekday(row._submittedAt)
+                : "-"}
+            </td>
+            )}
+            <td className={style.actionCell}>
+              {canDeleteRowDoc(row) && (
+                <button
+                  className={style.removeBtn}
+                  onClick={() => requestDeleteRow(row)}
+                  title={t("renderer.action.delete")}
+                >
+                  ×
+                </button>
+              )}
+            </td>
+          </tr>
+        ))}
+        {growing.shown < filteredRows.length && <tr ref={growing.endRef} aria-hidden />}
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
     <div className={`${style.sheetContainer} ${frame.frame}`}>
       <div className={frame.header}>
@@ -2401,7 +3024,7 @@ const AltSheetView = ({
         <SheetViewTabs
           modes={viewModes}
           value={viewMode}
-          onChange={(mode) => confirmLeaveDoc() && applyViewMode(selectedFormId, mode)}
+          onChange={(mode) => confirmLeaveView() && applyViewMode(selectedFormId, mode)}
         />
         <div className={`${frame.actions} ${style.noPrint} ${NO_PRINT_CLASS}`}>
           {viewMode === "approval" ? (
@@ -2684,542 +3307,43 @@ const AltSheetView = ({
           }
         />
       ) : !isLoading && viewMode === "doc" ? (
-        /* ── 문서 뷰 (양식형 개별 보기) ── */
-        <div className={style.docViewSingle}>
-          {filteredRows.length === 0 || !currentDocRow ? (
-            <div className={style.sheetEmpty}>
-              {filteredRows.length ? t("sheet.doc.loading") : t("sheet.doc.none")}
-            </div>
-          ) : (
-            <>
-              <div
-                className={`${style.reviewNav} ${style.noPrint} ${NO_PRINT_CLASS}`}
-              >
-                <button
-                  type="button"
-                  className={style.reviewNavBtn}
-                  disabled={docIndex <= 0}
-                  onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.max(0, i - 1))}
-                  title={t("renderer.nav.prevResponse")}
-                >
-                  <Svg type="chevronLeft" width="18px" height="18px" />
+        renderDocument()
+      ) : !isLoading && sheetOn && selectedForm ? (
+        <div className={sheetStyle.split}>
+          <RecordSheet
+            key={selectedFormId}
+            columns={sheetColumns}
+            rows={filteredRows}
+            lockedText={sheetLockedText}
+            save={(changes) => UAltSheetCells(selectedFormId, changes)}
+            onCells={applySavedCells}
+            onRowsGone={refreshSheetRows}
+            activeRowId={currentDocRowId ? String(currentDocRowId) : null}
+            onActiveRow={openRowBeside}
+            panelOpen={panelOpen}
+            onTogglePanel={togglePanel}
+            unsavedRef={sheetUnsaved}
+            onEngineFail={(error) => {
+              console.error("record sheet engine failed", error); // 예전 표로 계속 쓸 수 있다
+              setSheetFailed(true);
+            }}
+          />
+          {panelOpen && (
+            <aside className={sheetStyle.panel} aria-label={t("sheet.grid.panel")}>
+              <div className={sheetStyle.panelActions}>
+                <button type="button" className={sheetStyle.iconBtn} title={t("sheet.grid.expand")} aria-label={t("sheet.grid.expand")} onClick={() => confirmLeaveView() && applyViewMode(selectedFormId, "doc")}>
+                  <SheetIcon name="expand" />
                 </button>
-                <span className={style.reviewNavCount}>
-                  {docIndex + 1} / {filteredRows.length}
-                </span>
-                <button
-                  type="button"
-                  className={style.reviewNavBtn}
-                  disabled={docIndex >= filteredRows.length - 1}
-                  onClick={() => confirmLeaveDoc() && setDocIndex((i) => Math.min(filteredRows.length - 1, i + 1))}
-                  title={t("renderer.nav.nextResponse")}
-                >
-                  <Svg type="chevronRight" width="18px" height="18px" />
+                <button type="button" className={sheetStyle.iconBtn} title={t("sheet.close")} aria-label={t("sheet.close")} onClick={togglePanel}>
+                  <SheetIcon name="close" />
                 </button>
               </div>
-
-              <div
-                ref={docPrintRootRef}
-                className={sheetPrintRootClass(
-                  hidePrintFieldLabels,
-                  style.hideFieldLabelsPrint
-                )}
-              >
-                {showFormTitle && (
-                  <div className={style.printTitle}>
-                    {selectedForm?.title || t("sheet.list.title")}
-                  </div>
-                )}
-                <div className={style.docViewCardHeader}>
-                  <div>
-                    {showRespondentCol && (
-                      <>
-                        <span style={{ fontWeight: 600 }}>
-                          {nameOrSlot(currentDocRow)}
-                        </span>
-                        {currentDocRow._respondentId && (
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              color: "var(--text-color-2)",
-                              marginLeft: "4px",
-                            }}
-                          >
-                            ({currentDocRow._respondentId})
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "8px",
-                      alignItems: "center",
-                    }}
-                  >
-                    {showSubmittedAtCol && (
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          color: "var(--text-color-2)",
-                        }}
-                      >
-                        {currentDocRow._submittedAt
-                          ? formatDateTimeWithWeekday(currentDocRow._submittedAt)
-                          : "-"}
-                      </span>
-                    )}
-                    <span
-                      className={`${style.docViewHeaderActions} ${style.noPrint} ${NO_PRINT_CLASS}`}
-                    >
-                      {canReuseCurrentDoc &&
-                        editingRowId !== currentDocRow._id && (
-                          <Button
-                            type="ghost"
-                            onClick={reuseCurrentDocument}
-                            style={{ padding: "2px 8px", fontSize: "12px" }}
-                            ariaLabel={t("renderer.action.reuse")}
-                          >
-                            {t("renderer.action.reuseShort")}
-                          </Button>
-                        )}
-                      {canEditRowDoc(currentDocRow) &&
-                        editingRowId !== currentDocRow._id && (
-                          <Button
-                            type="ghost"
-                            onClick={() => handleDocEditStart(currentDocRow)}
-                            style={{ padding: "2px 8px", fontSize: "12px" }}
-                          >
-                            {t("renderer.action.editShort")}
-                          </Button>
-                        )}
-                      {editingRowId === currentDocRow._id && (
-                        <>
-                          <Button
-                            type="ghost"
-                            onClick={handleDocEditSave}
-                            style={{ padding: "2px 8px", fontSize: "12px" }}
-                          >
-                            {t("builder.action.save")}
-                          </Button>
-                          <Button
-                            type="ghost"
-                            onClick={() => setEditingRowId(null)}
-                            style={{ padding: "2px 8px", fontSize: "12px" }}
-                          >
-                            {t("renderer.action.cancel")}
-                          </Button>
-                        </>
-                      )}
-                      {canDeleteRowDoc(currentDocRow) && (
-                        <Button
-                          type="ghost"
-                          onClick={() => requestDeleteRow(currentDocRow)}
-                          style={{
-                            padding: "2px 8px",
-                            fontSize: "12px",
-                            color: "var(--status-error)",
-                          }}
-                        >
-                          {t("renderer.action.delete")}
-                        </Button>
-                      )}
-                    </span>
-                  </div>
-                </div>
-
-                {isQuiz && currentDocRow.data?._quiz_score != null && (
-                  <div className={style.quizScoreBanner}>
-                    <div className={style.quizScoreText}>
-                      <strong>
-                        {t(quizScoreKey(currentDocRow.data._quiz_total), { score: currentDocRow.data._quiz_score, total: currentDocRow.data._quiz_total || 0 })}
-                      </strong>
-                    </div>
-                  </div>
-                )}
-
-                {contentFields.map((field) => {
-                  const showAssessment =
-                    isAssessment &&
-                    selectedForm &&
-                    !!field.gradingMethod &&
-                    field.gradingMethod !== "none";
-                  return (
-                    <div key={field._id} className={style.questionItem}>
-                      <div className={fieldLabelPrintClass}>
-                        <span className={style.questionLabelText}>
-                          {field.label}
-                        </span>
-                        {field.required && (
-                          <span className={style.requiredMark}>*</span>
-                        )}
-                        {field.permission === "owner" && (
-                          <span className={style.docViewOwnerBadge}>
-                            {t("sheet.col.owner")}
-                          </span>
-                        )}
-                      </div>
-                      <div className={style.docViewValue}>
-                        {renderDocFieldValue(
-                          currentDocRow,
-                          field,
-                          editingRowId === currentDocRow._id
-                        )}
-                      </div>
-                      {showAssessment && (
-                        <FieldAssessmentInline
-                          field={field}
-                          form={selectedForm}
-                          canManage={canManageSelected}
-                          isEditingDoc={
-                            editingRowId === currentDocRow._id
-                          }
-                          gradeDraft={gradeDraft}
-                          setGradeDraft={setGradeDraft}
-                          assessment={
-                            (currentDocRow.data?._assessment ||
-                              {}) as TAssessmentData
-                          }
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-
-                {approvalFields.map((field) => (
-                  <SheetApprovalDocSection
-                    key={field._id}
-                    field={field}
-                    row={currentDocRow}
-                    currentUserId={currentUser?.userId}
-                    reason={
-                      approvalReason[`${currentDocRow._id}_${field._id}`] || ""
-                    }
-                    onReasonChange={(value) =>
-                      setApprovalReason((p) => ({
-                        ...p,
-                        [`${currentDocRow._id}_${field._id}`]: value,
-                      }))
-                    }
-                    onApprove={() =>
-                      handleApproval(currentDocRow._id, field._id, "approved")
-                    }
-                    onReject={() =>
-                      handleApproval(currentDocRow._id, field._id, "rejected")
-                    }
-                    onCancel={() =>
-                      handleApproval(currentDocRow._id, field._id, "cancelled")
-                    }
-                    onRowUpdated={applyRowData}
-                  />
-                ))}
-
-                {isAssessment && selectedForm && (
-                  <SheetAssessmentSection
-                    form={selectedForm}
-                    row={currentDocRow}
-                    canManage={canManageSelected}
-                    gradeDraft={gradeDraft}
-                    setGradeDraft={setGradeDraft}
-                    isSavingGrade={isSavingGrade}
-                    onSave={saveAssessmentGrade}
-                  />
-                )}
-              </div>
-            </>
+              {renderDocument()}
+            </aside>
           )}
         </div>
       ) : !isLoading ? (
-        /* ── 테이블 뷰 ── */
-        <div ref={tablePrintRootRef} className={style.sheetTableWrap}>
-          {showFormTitle && (
-            <div className={style.printTitle}>
-              {selectedForm?.title || t("sheet.list.title")}
-            </div>
-          )}
-          <table className={style.sheetTable}>
-            <colgroup>
-              <col className={style.colRowNum} />
-              {showRespondentCol && <col className={style.colRespondent} />}
-              {visibleFields.map((f) => (
-                <col
-                  key={f._id}
-                  className={
-                    f.type === "multiDate" ||
-                    f.type === "textarea" ||
-                    f.type === "docResponse"
-                      ? style.colWide
-                      : style.colField
-                  }
-                />
-              ))}
-              {isQuiz && <col className={style.colQuiz} />}
-              {isAssessment && <col className={style.colQuiz} />}
-              {showSubmittedAtCol && <col className={style.colSubmitted} />}
-              <col className={style.colAction} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th className={style.rowNumCell}>#</th>
-                {showRespondentCol && <th>{t("sheet.col.respondent")}</th>}
-                {visibleFields.map((f) => (
-                  <th key={f._id}>
-                    {f.label}
-                    {f.permission === "owner" && (
-                      <span className={style.sheetColOwnerBadge}>
-                        {t("sheet.col.owner")}
-                      </span>
-                    )}
-                  </th>
-                ))}
-                {isQuiz && <th>{t("sheet.col.score")}</th>}
-                {isAssessment && <th>{t("sheet.col.assessment")}</th>}
-                {showSubmittedAtCol && <th>{t("sheet.col.submittedAt")}</th>}
-                <th className={style.actionCell} />
-              </tr>
-            </thead>
-            <tbody>
-            {filteredRows.map((row, index) => (
-              <tr key={row._id}>
-                <td className={style.rowNumCell}>{index + 1}</td>
-                {showRespondentCol && (
-                <td
-                  className={style.cellPreviewable}
-                  onClick={(e) => {
-                    const name = row._respondentName || "";
-                    const id = row._respondentId
-                      ? ` (${row._respondentId})`
-                      : "";
-                    openCellPreview(
-                      e.currentTarget,
-                      `${name}${id}`.trim()
-                    );
-                  }}
-                >
-                  {row._respondentName || (isOpenSlot(selectedForm, row) ? t("sheet.openSlot") : "")}
-                  {row._respondentId && (
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        color: "var(--text-color-2)",
-                        marginLeft: "4px",
-                      }}
-                    >
-                      ({row._respondentId})
-                    </span>
-                  )}
-                </td>
-                )}
-                {visibleFields.map((field) => {
-                  // 파일 필드 특별 렌더링
-                  if (
-                    field.type === "file" &&
-                    Array.isArray(row.data[field._id])
-                  ) {
-                    return (
-                      <td key={field._id}>
-                        {(
-                          row.data[field._id] as any[]
-                        ).map((f, i) => {
-                          if (isFileAnswerLink(f)) {
-                            const href = sanitizeHttpUrl(f.url);
-                            if (!href) return null;
-                            return (
-                              <a
-                                key={`${href}-${i}`}
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  color: "var(--accent-1)",
-                                  textDecoration: "underline",
-                                  marginRight: "8px",
-                                }}
-                              >
-                                {linkDisplayTitle({ ...f, url: href })}
-                              </a>
-                            );
-                          }
-                          if (!isFileAnswerFile(f)) return null;
-                          return (
-                          <span
-                            key={f.key}
-                            style={{
-                              color: "var(--accent-1)",
-                              textDecoration: "underline",
-                              cursor: "pointer",
-                              marginRight: "8px",
-                            }}
-                            onClick={() => setPreviewFile(f)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setPreviewFile(f);
-                              }
-                            }}
-                            role="button"
-                            tabIndex={0}
-                          >
-                            {f.originalName}
-                          </span>
-                          );
-                        })}
-                      </td>
-                    );
-                  }
-
-                  // 서명·손그림: 작은 그림, 위치: 지도 링크
-                  if (
-                    field.type === "signature" ||
-                    field.type === "drawing"
-                  ) {
-                    // 행마다 이미지 주소를 받지 않게, 표에서는 이름만 두고 눌러서 본다
-                    const image = row.data[field._id];
-                    const summary = formatSpecialAnswer(field.type, image);
-                    return (
-                      <td key={field._id}>
-                        {isFormImageAnswer(image) ? (
-                          <button
-                            type="button"
-                            className={style.sheetImageAnswerBtn}
-                            onClick={() => setPreviewFile(image)}
-                          >
-                            {summary}
-                          </button>
-                        ) : (
-                          ""
-                        )}
-                      </td>
-                    );
-                  }
-                  if (field.type === "location") {
-                    return (
-                      <td key={field._id}>
-                        <FormLocationAnswerView
-                          value={row.data[field._id]}
-                          compact
-                        />
-                      </td>
-                    );
-                  }
-
-                  // 승인 필드 특별 렌더링
-                  if (field.type === "approval") {
-                    return (
-                      <td key={field._id}>
-                        {renderApprovalCell(row, field)}
-                      </td>
-                    );
-                  }
-
-                  const rawValue = row.data[field._id];
-                  const cellValue = formatCellValue(rawValue, field);
-                  const displayValue =
-                    field.type === "docResponse" && cellValue
-                      ? truncatePreview(cellValue)
-                      : cellValue;
-                  const isEditing =
-                    editingCell?.rowId === row._id &&
-                    editingCell?.fieldId === field._id;
-                  const canEdit = canDeleteAnyRow;
-                  const editSource =
-                    field.type === "docResponse" || field.type === "date"
-                      ? String(rawValue ?? "")
-                      : cellValue;
-
-                  const canInlineEdit =
-                    canEdit && !SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type);
-
-                  return (
-                    <td
-                      key={field._id}
-                      onClick={(e) => {
-                        if (isEditing) return;
-                        if (field.type === "aiChat") {
-                          setAiChatPreview({ field, row });
-                          return;
-                        }
-                        if (canInlineEdit) {
-                          handleCellClick(row._id, field, editSource);
-                          return;
-                        }
-                        openCellPreview(
-                          e.currentTarget,
-                          cellValue,
-                          field.type === "textarea" ||
-                            field.type === "docResponse" ||
-                            field.type === "multiDate"
-                        );
-                      }}
-                      className={[
-                        canInlineEdit ? style.cellEditable : "",
-                        style.cellPreviewable,
-                        field.type === "textarea" || field.type === "docResponse"
-                          ? style.cellTextarea
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ") || undefined}
-                      title={cellValue || undefined}
-                    >
-                      {isEditing ? (
-                        field.type === "textarea" ||
-                        field.type === "docResponse" ? (
-                          <textarea
-                            className={style.cellInput}
-                            value={editValue}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            onBlur={handleCellSave}
-                            onKeyDown={(e) => {
-                              if (e.key === "Escape") setEditingCell(null);
-                            }}
-                            autoFocus
-                            rows={4}
-                            style={{ resize: "vertical", minHeight: "60px" }}
-                          />
-                        ) : (
-                          <SheetCellInput field={field} className={style.cellInput} value={editValue} onChange={setEditValue} onBlur={handleCellSave} onKeyDown={handleCellKeyDown} />
-                        )
-                      ) : (
-                        displayValue || ""
-                      )}
-                    </td>
-                  );
-                })}
-                {isQuiz && (
-                  <td>
-                    {row.data?._quiz_score != null
-                      ? `${row.data._quiz_score} / ${row.data._quiz_total || 0}`
-                      : "-"}
-                  </td>
-                )}
-                {isAssessment && (
-                  <td>{assessmentStatusOf(row) || "-"}</td>
-                )}
-                {showSubmittedAtCol && (
-                <td>
-                  {row._submittedAt
-                    ? formatDateTimeWithWeekday(row._submittedAt)
-                    : "-"}
-                </td>
-                )}
-                <td className={style.actionCell}>
-                  {canDeleteRowDoc(row) && (
-                    <button
-                      className={style.removeBtn}
-                      onClick={() => requestDeleteRow(row)}
-                      title={t("renderer.action.delete")}
-                    >
-                      ×
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            </tbody>
-          </table>
-        </div>
+        renderTable()
       ) : null}
       </div>
 
@@ -3296,6 +3420,11 @@ const AltSheetView = ({
         </Popup>
       )}
 
+      {tablePrintActive && sheetOn && (
+        <div className={style.docBatchPrintRoot} aria-hidden>
+          {renderTable()}
+        </div>
+      )}
       {/* 문서 보기 일괄 인쇄용 (화면 밖 마운트 → printArea) */}
       {docBatchPrintActive && (
         <div

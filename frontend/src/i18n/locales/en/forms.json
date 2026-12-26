@@ -659,8 +659,31 @@
       "aiChat": "AI chat view",
       "mode": "View mode"
     },
+    "grid": {
+      "label": "Records sheet",
+      "tools": "Sheet tools",
+      "undo": "Undo",
+      "redo": "Redo",
+      "freeze": "Freeze",
+      "content": "Cell content",
+      "count": "Count {{n}}",
+      "sum": "Sum {{n}}",
+      "average": "Average {{n}}",
+      "conflict": "Conflicts {{n}}",
+      "conflictHint": "Someone else edited this first, so their value was kept",
+      "invalid": "Check {{n}}",
+      "invalidHint": "Not saved because the value can't be used here",
+      "retry": "Save again",
+      "status": {
+        "saved": "Saved",
+        "saving": "Saving",
+        "error": "Not saved"
+      },
+      "panel": "Response",
+      "expand": "Expand"
+    },
     "viewTab": {
-      "table": "Table",
+      "table": "Sheet",
       "doc": "Document",
       "approval": "Approval",
       "summary": "Summary",
