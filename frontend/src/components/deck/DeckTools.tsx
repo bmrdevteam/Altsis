@@ -23,7 +23,12 @@ const TABLE_TOOLS = [
 ] as const;
 const TABLE_SIZE = 3;
 
-type Props = { state: TDeckState; deck: DeckController; onImage: () => void; onShow: () => void };
+type Props = {
+  state: TDeckState;
+  deck: DeckController;
+  onImage: () => void;
+  onShow: () => void;
+};
 type TColorKind = "textColor" | "fill" | "stroke" | "background";
 
 /** 발표를 고치는 도구 줄. 고른 것에 쓸 수 있는 도구만 뒤에 붙는다. */
@@ -69,7 +74,12 @@ const DeckTools = ({ state, deck, onImage, onShow }: Props) => {
       <SiteButton label={t("site.undo")} icon="undo" off={!state.canUndo} onClick={() => deck.undo()} />
       <SiteButton label={t("site.redo")} icon="redo" off={!state.canRedo} onClick={() => deck.redo()} />
       {menu("newPage", LAYOUTS, (layout) => deck.addPage(layout))}
-      <SiteButton label={t("slides.textBox")} icon="text" on={drawing === "textbox"} onClick={() => deck.draw("textbox")} />
+      <SiteButton
+        label={t("slides.textBox")}
+        icon="text"
+        on={drawing === "textbox"}
+        onClick={() => deck.draw(drawing === "textbox" ? null : "textbox")}
+      />
       {menu("shape", SHAPES, (shape) => deck.draw(shape))}
       <SiteButton label={t("site.image")} icon="image" onClick={onImage} />
       <SiteButton label={t("site.blocks.table")} icon="table" onClick={() => deck.addTable(TABLE_SIZE, TABLE_SIZE)} />
