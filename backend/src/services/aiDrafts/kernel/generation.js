@@ -4,17 +4,12 @@
  */
 import { AI_ERRORS } from "../../aiPromptPolicy.js";
 import { generateTextStream } from "../../aiProvider.js";
-import { saidOf, say, withAlterSafety } from "../../aiAlterPublic.js";
+import { addUsage, saidOf, say, withAlterSafety } from "../../aiAlterPublic.js";
 
+/** 두 사용량을 더한다. 캐시·검색 횟수·원가 칸도 함께 더한다(alter/core/usage.js). */
 export const mergeTokenUsage = (a, b) => {
   if (!b) return a || null;
-  if (!a) return { ...b };
-  return {
-    promptTokens: (a.promptTokens || 0) + (b.promptTokens || 0),
-    candidatesTokens: (a.candidatesTokens || 0) + (b.candidatesTokens || 0),
-    thoughtsTokens: (a.thoughtsTokens || 0) + (b.thoughtsTokens || 0),
-    totalTokens: (a.totalTokens || 0) + (b.totalTokens || 0),
-  };
+  return a ? addUsage(a, b) : { ...b };
 };
 
 /**

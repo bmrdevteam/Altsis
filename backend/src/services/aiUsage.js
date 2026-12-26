@@ -1,6 +1,22 @@
 /**
  * AI 사용 로그 헬퍼
  */
+import { AI_PRICE_VERSION } from "../constants/aiPrices.js";
+import { costPartsOf, totalOfParts } from "../utils/aiCost.js";
+
+/**
+ * 기록에 남길 원가. 요청마다 붙은 원가가 있으면 그것, 없으면 토큰 합으로 계산한다.
+ * @returns {{ costUsd?: number, costParts?: object, costBasis: "call"|"tokens"|"unpriced", priceVersion: string }}
+ */
+export const usageCost = ({ provider, model, tokenUsage }) => {
+  const priceVersion = AI_PRICE_VERSION;
+  if (Number.isFinite(tokenUsage?.costUsd)) {
+    return { costUsd: tokenUsage.costUsd, costParts: tokenUsage.costParts, costBasis: "call", priceVersion };
+  }
+  const costParts = costPartsOf({ provider, model, usage: tokenUsage || {} });
+  if (!costParts) return { costBasis: "unpriced", priceVersion };
+  return { costUsd: totalOfParts(costParts), costParts, costBasis: "tokens", priceVersion };
+};
 
 /**
  * @param {string} academyId
@@ -35,6 +51,9 @@ export const logAIUsage = async (
       thoughtsTokens: tokenUsage?.thoughtsTokens || 0,
       totalTokens: tokenUsage?.totalTokens || 0,
       cachedTokens: tokenUsage?.cachedTokens || 0,
+      cacheWriteTokens: tokenUsage?.cacheWriteTokens || 0,
+      searchCount: tokenUsage?.searchCount || 0,
+      ...usageCost({ provider, model, tokenUsage }),
       keySource,
     });
     // CTRL 월 사용량(과금·한도)은 소유자 기본 키로 쓴 토큰만 센다.

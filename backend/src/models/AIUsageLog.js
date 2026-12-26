@@ -62,6 +62,35 @@ const aiUsageLogSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
+    /** 입력 중 제공자 캐시에 쓴 토큰(promptTokens 안에 듦). 단가가 입력보다 비싸다. */
+    cacheWriteTokens: {
+      type: Number,
+      default: 0,
+    },
+    /** 제공자 웹 검색 횟수. 토큰과 따로 값이 붙는다. */
+    searchCount: {
+      type: Number,
+      default: 0,
+    },
+    /** 제공자에 내는 원가(USD). 단가를 모르면 비워 두고 보고서가 환산한다. Alt·한도에는 쓰지 않는다. */
+    costUsd: {
+      type: Number,
+    },
+    /** costUsd를 나눈 몫(USD). extra는 웹 검색 횟수와 그림 장수 값 */
+    costParts: {
+      type: { input: Number, cacheRead: Number, cacheWrite: Number, output: Number, extra: Number },
+      _id: false,
+      default: undefined,
+    },
+    /** call: 요청마다 계산한 합 · tokens: 기록의 토큰 합으로 계산 · unpriced: 단가 없음 */
+    costBasis: {
+      type: String,
+      enum: ["call", "tokens", "unpriced"],
+    },
+    /** 원가를 계산한 단가표 판(constants/aiPrices.js) */
+    priceVersion: {
+      type: String,
+    },
     /** platform: 소유자 기본 키 · academy: 아카데미 자체 키 */
     keySource: {
       type: String,
