@@ -14,6 +14,7 @@ import { converterError } from "./boardActivity.js";
 import { EVALUATION_AUTH_OPTIONS, EVALUATION_COMBINE_BY, EVALUATION_TYPES, RECORD_DATA_TYPES, RECORD_FIELD_TYPES } from "../../constants/schoolForms.js";
 import { ARCHIVE_MANAGER_LEVELS, ARCHIVE_PARENT_LEVELS, ARCHIVE_STUDENT_LEVELS, ARCHIVE_TEACHER_LEVELS } from "../../utils/archiveAccessLevels.js";
 import { evaluationAuthOf } from "../../utils/evaluationForm.js";
+import { isMaxBytes } from "../archiveFieldLimit.js";
 
 export const SCHOOL_FORM_PURPOSES = Object.freeze(["template"]);
 
@@ -67,8 +68,8 @@ const recordFormOf = (raw) => {
   const fields = rawFields.map((field) => {
     if (!isRecord(field) || !isName(field.label)) throw bad();
     const value = { label: field.label, type: pick(field.type, RECORD_FIELD_TYPES, "input"), options: optionsOf(field.options), runningTotal: flag(field.runningTotal), total: flag(field.total) };
-    if (Object.values(value).includes(null)) throw bad();
-    return value;
+    if (Object.values(value).includes(null) || !isMaxBytes(field.maxBytes)) throw bad();
+    return field.maxBytes ? { ...value, maxBytes: field.maxBytes } : value;
   });
   if (hasDuplicate(fields.map((field) => field.label))) throw bad();
   const auth = Object.fromEntries(Object.entries(RECORD_AUTH).map(([key, allowed]) => [key, pick(raw[key], allowed, "undefined")]));
@@ -93,6 +94,7 @@ export const exportRecordForm = (item, purpose) => {
       ...(field.options.length > 0 ? { options: field.options } : {}),
       ...(field.runningTotal ? { runningTotal: true } : {}),
       ...(field.total ? { total: true } : {}),
+      ...(field.maxBytes ? { maxBytes: field.maxBytes } : {}),
     })),
   };
 };

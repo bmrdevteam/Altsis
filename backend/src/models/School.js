@@ -44,6 +44,7 @@ const LinkSchema = mongoose.Schema(
  * @prop {string} label
  * @prop {"select"|"input"|"input-number"|"file"|"file-image"} type="input"
  * @prop {string[]} options - ex) ["1학년","2학년"]
+ * @prop {number} [maxBytes] - 글 칸에 쓸 수 있는 최대 바이트(services/archiveFieldLimit.js). 없으면 제한 없음
  * @prop {boolean} runningTotal=false
  * @prop {boolean} total=false
  */
@@ -56,6 +57,7 @@ const formArchiveFieldSchema = mongoose.Schema(
       default: "input",
     },
     options: [String],
+    maxBytes: { type: Number, min: 1 },
     runningTotal: {
       type: Boolean,
       default: false,

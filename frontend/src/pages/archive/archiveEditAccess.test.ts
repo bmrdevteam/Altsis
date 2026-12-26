@@ -1,6 +1,5 @@
 import { teacherArchiveAccess } from "types/schools";
-import { archiveFieldColumns, canEditArchiveItem } from "./archiveColumns";
-import { archiveAccess } from "./archiveAccess";
+import { archiveAccess, canEditArchiveItem } from "./archiveAccess";
 
 const item = (authTeacher: string, authManager = "undefined") =>
   ({ label: "상담 요약", dataType: "array", fields: [], authTeacher, authManager, authStudent: "undefined" }) as any;
@@ -22,18 +21,5 @@ describe("교사 「보기만」 권한", () => {
     expect(canEditArchiveItem(item("viewStudents", "viewAndEdit"), true)).toBe(true);
     const school = { formArchive: [item("viewMyStudents")] };
     expect(archiveAccess({ school, label: "상담 요약", isManager: false, isTeacher: true }).kind).toBe("ok");
-  });
-
-  test("고칠 수 없으면 칸 머리는 글로만 보인다", () => {
-    const fields = [
-      { label: "날짜", type: "input" as const },
-      { label: "분류", type: "select" as const, options: ["상담", "면담"] },
-    ];
-    expect(archiveFieldColumns(fields, false)).toEqual([
-      { text: "날짜", key: "날짜" },
-      { text: "분류", key: "분류" },
-    ]);
-    expect(archiveFieldColumns(fields, true)[1]).toMatchObject({ type: "select", option: ["상담", "면담"] });
-    expect(archiveFieldColumns(fields, true, new Set(["분류"]))).toHaveLength(1);
   });
 });

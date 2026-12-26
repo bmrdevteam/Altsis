@@ -50,16 +50,10 @@ export const newRowId = (): string =>
     ? crypto.randomUUID()
     : `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 
-/** 표에서 막 더한 줄에 번호를 붙인다. 표가 같은 줄 객체를 계속 쓰므로 그 객체에 적는다. */
-export const ensureRowIds = (rows: Cells[]) => {
-  for (const row of rows) if (!row[ROW_ID]) row[ROW_ID] = newRowId();
-  return rows;
-};
-
-const isFile = (field: { type?: string }) => field.type === "file" || field.type === "file-image";
+export const isFile = (field: { type?: string }) => field.type === "file" || field.type === "file-image";
 const labelsOf = (fields: Fields) => (fields ?? []).map((field) => field.label);
-/** 여러 줄 기록의 표는 파일 칸을 고치지 못한다. 보내지 않아야 있던 파일이 남는다. */
-const rowLabelsOf = (fields: Fields) => labelsOf((fields ?? []).filter((field) => !isFile(field)));
+/** 엑셀에 적히는 칸. 파일 칸은 엑셀로 고치지 못하니 있던 파일을 그대로 둔다. */
+const excelLabelsOf = (fields: Fields) => labelsOf((fields ?? []).filter((field) => !isFile(field)));
 
 const cellsOf = (row: Cells, labels: string[]) =>
   Object.fromEntries(labels.map((label) => [label, row[label] ?? null]));
@@ -79,7 +73,7 @@ export const diffObject = (base: Cells | undefined, current: Cells | undefined, 
 
 /** 여러 줄 기록에서 고친 칸·더한 줄·지운 줄. 바뀐 것이 없으면 null */
 export const diffRows = (base: Cells[], current: Cells[], fields: Fields): ArchiveChanges | null => {
-  const labels = rowLabelsOf(fields);
+  const labels = labelsOf(fields);
   const left = new Map(base.map((row) => [row[ROW_ID], row]));
   const changes: ArchiveChanges = { edited: [], added: [], removed: [] };
   for (const row of current) {
@@ -126,6 +120,36 @@ export const keepTypedRows = (saved: Cells[], sent: Cells[], now: Cells[], field
 };
 
 /**
+ * 다른 사람이 저장해 다시 읽은 값에, 아직 저장하지 않은 내 고침을 얹는다.
+ * 내가 고친 칸의 base는 내가 고치기 전 값 그대로 둔다. 그래야 같은 칸을 둘이 고쳤을 때 저장하며 묻는다.
+ */
+export const takeIncoming = (loaded: Cells, base: Cells, now: Cells, fields: Fields) => {
+  const mine = changedLabels(base, now, labelsOf(fields));
+  return { row: { ...loaded, ..._.pick(now, mine) }, base: { ...loaded, ..._.pick(base, mine) } };
+};
+
+/** 여러 줄 기록의 takeIncoming. 내가 고치던 줄을 다른 사람이 지웠으면 남겨 두고, 저장할 때 묻는다. */
+export const takeIncomingRows = (loaded: Cells[], base: Cells[], now: Cells[], fields: Fields) => {
+  const [baseBy, nowBy, loadedBy] = [base, now, loaded].map((rows) => _.keyBy(rows, ROW_ID));
+  const next = { rows: [] as Cells[], base: [] as Cells[] };
+  for (const row of loaded) {
+    const [before, current] = [baseBy[row[ROW_ID]], nowBy[row[ROW_ID]]];
+    const merged = before && current ? takeIncoming(row, before, current, fields) : { row, base: row };
+    // 내가 지웠고 저장이 아직인 줄은 다시 보이지 않는다.
+    if (!before || current) next.rows.push(merged.row);
+    next.base.push(merged.base);
+  }
+  for (const row of now) {
+    if (loadedBy[row[ROW_ID]]) continue;
+    const before = baseBy[row[ROW_ID]];
+    if (before && !changedLabels(before, row, labelsOf(fields)).length) continue;
+    next.rows.push(row);
+    if (before) next.base.push(before);
+  }
+  return next;
+};
+
+/**
  * 고른 대로 변경을 고쳐 다시 보낼 것을 만든다.
  * 내 글이면 base를 방금 본 상대 값으로 바꿔 보낸다. 그사이 또 다른 값이 되었으면 서버가 다시 알려 준다.
  */
@@ -162,7 +186,7 @@ export const EXCEL_ROW_COLUMN = "#_row";
  * 그것도 없으면 새 줄이다.
  */
 export const matchExcelRows = (rows: Cells[], base: Cells[], fields: Fields): Cells[] => {
-  const labels = rowLabelsOf(fields);
+  const labels = excelLabelsOf(fields);
   const left = new Set(base);
   const take = (find: (row: Cells) => boolean) => {
     const hit = Array.from(left).find(find);
@@ -179,7 +203,7 @@ export const matchExcelRows = (rows: Cells[], base: Cells[], fields: Fields): Ce
 
 /** 한 줄 기록: 엑셀에 있는 학생의 글 칸만 바꾼다. 엑셀에 없는 학생과 파일 칸은 그대로 둔다. */
 export const applyExcelObjects = (rows: Cells[], base: Cells[], fields: Fields): Cells[] => {
-  const labels = rowLabelsOf(fields);
+  const labels = excelLabelsOf(fields);
   const byArchive = new Map(rows.map((row) => [row._id, row]));
   return base.map((row) => {
     const excel = byArchive.get(row._id);

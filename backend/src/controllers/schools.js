@@ -11,6 +11,8 @@
  */
 
 import { checkStarter, runStarter } from "../services/academyStarter.js";
+import { isMaxBytes } from "../services/archiveFieldLimit.js";
+import { removeArchiveHistory } from "../services/archiveHistory.js";
 import { findStarterPackFor } from "../services/templates.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
@@ -389,6 +391,10 @@ export const updateFormArchive = async (req, res) => {
     /* validation */
     if (!("formArchive" in req.body)) {
       return res.status(400).send({ message: FIELD_REQUIRED("formArchive") });
+    }
+
+    if (!_.flatMap(req.body.formArchive, "fields").every((field) => isMaxBytes(field?.maxBytes))) {
+      return res.status(400).send({ message: FIELD_INVALID("maxBytes") });
     }
 
     // 라벨 중복 검사
@@ -781,6 +787,7 @@ export const remove = async (req, res) => {
       Registration(admin.academyId).deleteMany({ school: school._id }),
       Season(admin.academyId).deleteMany({ school: school._id }),
       Archive(admin.academyId).deleteMany({ school: school._id }),
+      removeArchiveHistory(admin.academyId, school._id),
     ]);
     await school.delete();
 

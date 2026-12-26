@@ -228,11 +228,10 @@ export const signArchive = async (req, res) => {
       }
     }
 
-    const { preSignedUrl, expiryDate } = signUrl(
-      req.query.key,
-      req.query.fileName,
-      60
-    );
+    /* view면 내려받지 않고 화면 안에서 여는 주소 */
+    const { preSignedUrl, expiryDate } = req.query.view
+      ? { preSignedUrl: signUrlForView(req.query.key, 60) }
+      : signUrl(req.query.key, req.query.fileName, 60);
 
     return res.status(200).send({
       preSignedUrl,

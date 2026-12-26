@@ -3469,7 +3469,7 @@ export default function useAPIv2() {
       archive: string;
       label: string;
       fieldLabel: string;
-      fileName: string;
+      fileName: string; view?: boolean;
     };
   }) {
     const { preSignedUrl, expiryDate } = await database.R({

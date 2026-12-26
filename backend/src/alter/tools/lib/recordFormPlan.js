@@ -21,7 +21,7 @@ export const FIELDS_MAX = 20;
 export const ACTIONS = ["list", "add_item", "rename_item", "set_access", "add_fields", "change_field", "remove_fields", "archive", "restore", "purge"];
 export const FIELD_TYPES = ["input", "input-number", "select", "file", "file-image"];
 /** 화면(EditItemPopup)이 데이터 형식마다 고를 수 있게 둔 칸 종류. */
-const TYPES_BY_DATA = { array: ["input", "select", "input-number"], object: ["input", "file", "file-image"] };
+const TYPES_BY_DATA = { array: ["input", "select", "input-number", "file", "file-image"], object: ["input", "file", "file-image"] };
 export const TEACHER = ARCHIVE_TEACHER_LEVELS;
 export const STUDENT = ARCHIVE_STUDENT_LEVELS;
 export const MANAGER = ARCHIVE_MANAGER_LEVELS;
@@ -59,6 +59,8 @@ const cleanField = (field = {}) => ({
   options: Array.isArray(field.options) ? field.options.map(String) : [],
   runningTotal: Boolean(field.runningTotal),
   total: Boolean(field.total),
+  // Alter는 최대 바이트를 고치지 않는다. 다른 것을 고칠 때 지워지지 않게 그대로 둔다.
+  ...(field.maxBytes ? { maxBytes: field.maxBytes } : {}),
 });
 const cleanItem = (item = {}) => ({
   label: String(item.label ?? ""),

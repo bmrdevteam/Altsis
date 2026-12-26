@@ -9,6 +9,7 @@
 import _ from "lodash";
 import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
+import { removeArchiveHistory } from "./archiveHistory.js";
 import { changeArchive } from "./archiveStore.js";
 
 /** 409: 완전 삭제를 시작한 기록 양식이라 복원할 수 없음 */
@@ -40,6 +41,8 @@ export const purgeArchiveForm = async ({ academyId, schoolId, label }) => {
   for (const chunk of _.chunk(archives, PARALLEL)) {
     await Promise.all(chunk.map((archive) => removeLabel(academyId, archive._id, label)));
   }
+  // 지운 글이 이력에 남지 않게 한다.
+  await removeArchiveHistory(academyId, marked._id, label);
 
   return School(academyId).findOneAndUpdate(
     { _id: marked._id },

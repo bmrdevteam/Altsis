@@ -26,6 +26,7 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
   const issueId = parsed
     ? getIssueIdFromDbData(dbData, parsed.schoolId)
     : undefined;
+  const [broken, setBroken] = useState(false);
   const alt = file.originalName || i18n.t("editor:form.photo");
 
   useEffect(() => {
@@ -34,6 +35,7 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
       return;
     }
 
+    setBroken(false);
     let cancelled = false;
     const signed = issueId
       ? RDocIssueFileUrl(issueId, file.key)
@@ -61,13 +63,14 @@ const ArchiveImage = ({ file, location, dbData }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, archiveId, issueId, file.key, file.originalName]);
 
-  if (!url) {
+  // 사진이 아닌 파일은 그려지지 않으므로 이름만 적는다.
+  if (!url || broken) {
     return <span>{alt}</span>;
   }
 
   return (
     <div style={{ margin: "auto" }}>
-      <img src={url} alt={alt} />
+      <img src={url} alt={alt} onError={() => setBroken(true)} />
     </div>
   );
 };
