@@ -91,6 +91,7 @@ export const POST_STEPS = [
           settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
+          told: result.text,
         },
       });
       result.draft = reviewed.draft;

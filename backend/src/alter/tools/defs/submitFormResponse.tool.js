@@ -24,6 +24,7 @@ import { withFollowUp } from "../lib/publishAsk.js";
 import { settlePeople } from "../lib/formalSaid.js";
 import { closedReason, isWeekdayForm, lastApprovalLine, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { unsaidNumbers } from "../lib/templateDoc.js";
+import { timeKeysIn } from "../../core/draftChecks.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
 const answer = z.string().max(4000);
@@ -90,12 +91,12 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   // 모르는 자리를 빈 글로 넘기는 것은 비워 두겠다는 뜻이다(다시 부르게 하면 호출만 는다).
   const wanted = { ...given, approvalGroup: given.approvalGroup === "null" ? undefined : given.approvalGroup || undefined, document: given.document?.filter((one) => one.value.trim()), answers: given.answers?.filter((one) => one.answer.trim()) };
   const settled = settlePeople(hit.form, wanted, {
-    said: [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
+    // 「알아서 정해 줘」로 맡긴 턴은 모델이 고른 결재자를 쓴다(카드에 보이고 누르기 전에는 나가지 않는다).
+    said: ctx.decideForMe ? "" : [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard].filter(Boolean).join("\n"),
     candidates: facts.candidates.approval,
     last: await lastApprovalLine(ctx, hit.form),
     before: shownInput(ctx),
   });
-  if (settled.error) return fail(`${lead}: ${settled.error}`);
   const { data } = settled;
   if (!data.document?.length && !data.answers?.length) {
     const guide = await formalSheet(ctx, hit, facts);
@@ -105,8 +106,8 @@ const proposeFormal = async (ctx, given, hit, lead) => {
   if (built.error) return fail(`${lead}: ${built.error}`);
   const rules = data.document?.length ? await rulesFor(ctx) : null;
   const known = [ctx.userMessage ?? ctx.message, ctx.taskRequest, ctx.heard, rules?.text, facts.today.split("-").join(" "), ...built.totals].join("\n");
-  // 항목 번호(1. 2.)는 빼고, 말한 적도 셈한 적도 없는 숫자를 카드에서 사람이 보게 한다.
-  const unsaid = unsaidNumbers(built.given.map((value) => ({ value })), known).filter((number) => number.length > 1);
+  // 「3시」를 15:00으로 적은 것은 말한 시각이다. 항목 번호(1. 2.)는 빼고, 말한 적도 셈한 적도 없는 숫자를 카드에서 사람이 보게 한다.
+  const unsaid = unsaidNumbers(built.given.map((value) => ({ value })), `${known}\n${[...timeKeysIn(known)].join(" ")}`).filter((number) => number.length > 1);
   const at = { board: hit.board.name, title: hit.form.title };
   const notes = [
     say(built.draft ? "say.note.formalDraft" : built.line.length ? "say.note.formalSubmit" : "say.note.responseSeen").text,
@@ -122,9 +123,9 @@ const proposeFormal = async (ctx, given, hit, lead) => {
     summary: say(built.draft ? "say.summary.responseDraft" : "say.summary.responseSubmit", at).text,
     card: { fields: built.card, note: sayJoin(notes, " ") },
     target: sameResponse(hit, prior, built.card[0]?.value),
-    ...withFollowUp(formalAnswerNote(built)),
+    ...withFollowUp(formalAnswerNote(built, facts.candidates.approval)),
     ...(built.draft ? { links: [screenLink(hit)] } : {}),
-    input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft ? { draft: true } : {}) },
+    input: { ...data, activity: idText(hit.form), ...(picks?.length ? { approvers: picks } : {}), ...(built.draft && (given.draft || !built.unpicked.length) ? { draft: true } : {}) }, // 결재자만 비어 임시 저장인 것은 적지 않는다: 결재자를 넣어 고치면 제출 카드가 된다
   };
 };
 

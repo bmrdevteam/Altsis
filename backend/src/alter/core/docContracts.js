@@ -107,7 +107,7 @@ export const DOC_CONTRACTS = [
   {
     id: "lesson-plan",
     name: "수업 계획안",
-    match: /수업\s*(계획|지도안|설계)|교수\s*학습|lesson\s*plan/i,
+    match: /수업안(?!내)|수업\s*(계획|지도안|설계)|교수\s*학습|lesson\s*plan/i,
     reusable: true,
     // 교과 내용이 있어야 하는 문서. 2026-12-11 하루 평가 9번: 생물 다양성 수업 계획안에 개념·실제 예시가 하나도 없어
     // 어느 과목에도 붙일 수 있는 토의 틀이 됐다. 구조만 보던 계약에 내용 항목을 둔다.

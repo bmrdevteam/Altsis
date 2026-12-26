@@ -417,3 +417,11 @@ describe("change_setting으로 가는 부탁: 서버가 푼 설정 이름·보�
     for (const leak of ["READ-TEXT-SETTING", "READ-TEXT-VALUE", "READ-TEXT-TARGET", "2031-03-04", "05:06"]) expect(wire).not.toContain(leak);
   });
 });
+
+test("「기안서 써 줘」는 결재 양식에 낼 글을 시킨 말이다(#2883). 다른 도구나 읽기 말에는 열지 않는다", () => {
+  const read = { turnFacts: { untrustedRead: true }, userMessage: "고등 교무부 결재선 사용" };
+  const asked = { ...read, taskRequest: "이 견적으로 수학여행 업체 비교 내부 결재 기안서 써 줘" };
+  expect(untrustedOnlyWrite(asked, { answer: "남의 글" }, "submit_form_response")).toBeNull();
+  expect(untrustedOnlyWrite(asked, { answer: "남의 글" }, "delete_content")).toMatchObject({ error: "UNTRUSTED_ONLY_WRITE" });
+  expect(untrustedOnlyWrite({ ...read, taskRequest: "결재 현황 알려 줘" }, { answer: "남의 글" }, "submit_form_response")).toMatchObject({ error: "UNTRUSTED_ONLY_WRITE" });
+});

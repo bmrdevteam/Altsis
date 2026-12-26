@@ -15,7 +15,7 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { runAlterAgent } from "../alter/agent/runAlterAgent.js";
 import { isServerWriteTurn } from "../alter/core/stepResume.js";
 import { loadAlterImageParts, scopeAlterAttachments } from "./alterAttachments.js";
-import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_PASTE_CHARS } from "../alter/core/limits.js";
+import { AGENT_HISTORY_CHARS, AGENT_HISTORY_DRAFT_CHARS, AGENT_HISTORY_DRAFTS_TOTAL, AGENT_HISTORY_MESSAGES, AGENT_HISTORY_PASTE_CHARS } from "../alter/core/limits.js";
 import { hasDocMark } from "../alter/core/draftEdit.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 
@@ -112,16 +112,24 @@ export const prepareAlterAgentCall = ({
 
   const recent = [];
   const rows = (history || []).slice(-AGENT_HISTORY_MESSAGES);
-  // 가장 최근 문서 초안과 길게 붙여 넣은 사용자 말만 길게 둔다(고치기 요청이 앞 문서와 자료 전체를 보게).
-  let lastDraftAt = -1, lastPasteAt = -1;
+  // 문서 초안(최근 것부터 합쳐 정한 길이까지)과 길게 붙여 넣은 사용자 말은 길게 둔다. 가장 최근 문서만 길게 두니
+  // 「A형과 B형 정답표를 비교해 줘」에서 먼저 만든 A형의 뒤가 잘려 있는 기준을 없다고 했다(#2884).
+  let lastPasteAt = -1;
+  let draftRoom = AGENT_HISTORY_DRAFTS_TOTAL;
+  const draftRows = new Set();
   rows.forEach((row, i) => {
     if (row?.role === "user" && String(row.content || "").length > AGENT_HISTORY_CHARS) lastPasteAt = i;
-    if (row?.role === "assistant" && hasDocMark(row?.content)) lastDraftAt = i;
   });
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    if (rows[i]?.role !== "assistant" || !hasDocMark(rows[i]?.content)) continue;
+    const size = Math.min(String(rows[i].content).length, AGENT_HISTORY_DRAFT_CHARS);
+    if (size <= draftRoom) draftRows.add(i);
+    draftRoom -= size;
+  }
   rows.forEach((row, i) => {
     if (!row?.content) return;
     // 웹 앱 HTML은 기록이 아니라 서버가 대화에서 읽어 턴 자료로 싣는다(core/webApp.js).
-    const limit = i === lastPasteAt ? AGENT_HISTORY_PASTE_CHARS : i === lastDraftAt ? AGENT_HISTORY_DRAFT_CHARS : AGENT_HISTORY_CHARS;
+    const limit = i === lastPasteAt ? AGENT_HISTORY_PASTE_CHARS : draftRows.has(i) ? AGENT_HISTORY_DRAFT_CHARS : AGENT_HISTORY_CHARS;
     recent.push({
       role: row.role === "assistant" ? "assistant" : "user",
       content: maskSensitiveText(String(row.content)).text.slice(0, limit),

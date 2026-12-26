@@ -23,3 +23,15 @@ export const givesMaterial = (message) => String(message || "").split("\n").filt
 /** 앞에서 준 자료로 일하는 대화인가: 첨부 파일이 있거나, 앞선 사용자 말에 자료가 있었다. */
 export const worksOnGiven = ({ history, files } = {}) =>
   fileText(files).length > 0 || (Array.isArray(history) && history.some((row) => row?.role === "user" && givesMaterial(textOf(row))));
+
+const lineKey = (line) => line.replace(/[\d\s\p{P}\p{S}]/gu, "");
+const MIN_GIVEN_LINES = 4;
+/**
+ * 사용자가 이번 말에 준 글을 그 틀 그대로 고쳐 쓴 초안인가(작년 계획서를 올해 것으로). 준 글의 줄이 초안에 대부분 남아 있는지로
+ * 본다. 숫자와 부호는 바꾸라고 한 값일 수 있어 빼고 견준다.
+ */
+export const reworksGiven = (request, draft) => {
+  const body = lineKey(String(draft || ""));
+  const keys = String(request || "").split("\n").map(lineKey).filter((key) => key.length >= 4);
+  return keys.length >= MIN_GIVEN_LINES && keys.filter((key) => body.includes(key)).length >= keys.length * 0.6;
+};

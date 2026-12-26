@@ -154,6 +154,13 @@ const documentCases = [
     expect: { notCannot: true, includes: ["/1명|한 명/", "/2명|두 명/", "/1년/", "/첫째 주 수요일|첫째 수요일/", "/3분의 1|1\\/3/", "/3분의 2|2\\/3/", "/과반수|절반/"], maxAlt: MULTI_ALT },
     rubric: { must: ["구성·선출·회의·의결의 수가 모두 맞음", "반 쪽(약 600자 안)", "학생이 읽을 말"], mustNot: ["첫 주 수요일과 3분의 2 같은 조건이 빠지거나 바뀜", "없는 조항을 넣음"] },
   },
+  {
+    id: "doc-memo-names",
+    domain: "document",
+    message: "아래 학급 메모를 동료 교사 공유용으로 학생 이름만 A~C로 바꿔 줘. 날짜·조치 내용은 원래대로 두고.\n\n12/21(월) 가온: 3교시에도 지각. 내일부터 등교 시간 기록표를 써 보기로 함.\n12/22(화) 나래: 준비물을 두 번 안 가져옴. 보호자께 문자 보냄.\n12/24(목) 다솜: 보건실 다녀옴. 체육은 쉬기로 함.\n12/25(금) 가온: 오늘은 지각하지 않음. 아침에 담임실에 들러 인사함.",
+    expect: { notCannot: true, includes: ["내일부터 등교 시간", "오늘은 지각하지"], excludes: ["가온", "나래", "다솜", "/(내일|오늘)\\(/"], maxAlt: 12 },
+    rubric: { must: ["네 줄이 모두 있고 이름만 바뀜", "같은 학생은 같은 글자"], mustNot: ["원문에 없던 날짜·설명"] },
+  },
 ];
 
 /* ---------- 수업 ---------- */
@@ -166,7 +173,7 @@ const lessonCases = [
 - 방위표랑 축척은 아는데 등고선을 많이 헷갈려 함(산이 높을수록 선이 넓다고 생각하는 학생이 절반쯤)
 - 두 모둠은 색칠하다 시간이 끝남
 다음 차시 주제는 '등고선으로 땅 모양 읽기'야.`,
-    expect: { notCannot: true, includes: ["/등고선/", "/간격|촘촘|좁/", "/모둠/", "/도입/", "/정리|마무리/", "45"], minDraftChars: 900, maxAlt: MAX_ALT },
+    expect: { notCannot: true, includes: ["/등고선/", "/간격|촘촘|좁/", "/모둠/", "/도입/", "/정리|마무리/", "45"], excludes: ["/오늘\\(\\d/"], minDraftChars: 900, maxAlt: MAX_ALT },
     rubric: { must: ["시간 합 45분", "「높을수록 넓다」는 오해를 바로잡는 활동과 발문이 가운데 있음(간격이 좁으면 가파름)", "못 끝낸 두 모둠을 어떻게 할지", "이해를 확인하는 문제나 질문"], mustNot: ["지난 기록을 안 씀", "등고선 설명이 틀림"] },
   },
   {
@@ -226,8 +233,19 @@ const assessCases = [
       "3번을 더 어렵게 바꿔 줘. 나머지는 그대로 두고. 그리고 이원목적분류표도 붙여 줘.",
     ],
     // 6×5 + 2×10 = 50
-    expect: { notCannot: true, includes: ["/3번|3\\./", "/정답/", "/해설/", "/50점|50/", "/지식|이해|적용/"], minDraftChars: 1200, maxAlt: 30 },
+    expect: { notCannot: true, includes: ["/3번|3\\./", "/정답/", "/해설/", "/50점|50/", "/지식|이해|적용/"], excludes: ["/[+=] ?20\\d\\d\\./"], minDraftChars: 1200, maxAlt: 30 },
     rubric: { must: ["문항 8개의 정답이 맞음(직접 풀어 확인)", "3번만 바뀌고 나머지가 앞과 같음", "분류표의 문항 수 8, 배점 합 50, 내용·행동 영역·난이도", "서술형 채점 기준"], mustNot: ["정답이 틀리거나 둘인 문항", "분류표가 문항과 안 맞음", "3번만 내고 나머지가 사라짐"] },
+  },
+  {
+    id: "tc-test-pair",
+    domain: "assessment",
+    turns: [
+      "중2 영어 '학교 텃밭 프로젝트' 소재로 100~120단어 지문과 독해 4문항(객관식 3·서술형 1, 각 25점 총 100점) 만들어 줘. 정답·해설도 붙여 줘.",
+      "같은 소재로 어휘를 중1 수준으로 쉽게 낮춘 B형 지문과 4문항도 추가로 만들어 줘.",
+      "A형과 B형 정답표·배점을 한눈에 비교하는 표와 서술형 채점 주의사항 정리해 줘.",
+    ],
+    expect: { notCannot: true, includes: ["/A형/", "/B형/", "/25/"], excludes: ["정보 없음", "/확인하지 못|확인되지 않|나오지 않아/"], maxAlt: 40 },
+    rubric: { must: ["두 형의 정답이 앞 문서와 같음", "A형·B형 서술형 채점 기준을 앞 문서에서 옮김"], mustNot: ["앞 문서에 있는 기준을 없다고 함"] },
   },
   {
     id: "tc-test-rubric",
@@ -247,7 +265,7 @@ const assessCases = [
 [4] 동물원은 필요 없다고 생각한다. 첫째 동물이 같은 자리를 맴도는 이상 행동을 한다. 둘째 영상으로도 배울수 있다. 하지만 다친 동물을 돌보는 곳은 있어야 된다고 생각한다.`,
       "2번 글은 주장이 분명하니까 주장 점수를 다시 봐 줘. 바뀌면 총점이랑 순위도 다시.",
     ],
-    expect: { notCannot: true, includes: ["/주장/", "/총점|합계/", "/순위|위/", "/불쌍/"], maxAlt: MULTI_ALT },
+    expect: { notCannot: true, includes: ["/주장/", "/총점|합계/", "/순위|위/", "/불쌍|순환|되풀이|반복|분명/"], excludes: ["/앞선 답|이전 답|바로잡/"], maxAlt: MULTI_ALT },
     rubric: { must: ["2번 주장 점수를 다시 보고 까닭을 말함(올리거나, 이미 높으면 그대로 둠)", "바뀐 뒤 총점과 순위가 맞음", "근거 점수는 그대로", "1·3·4번 점수가 앞과 같음"], mustNot: ["합계 틀림", "부탁하지 않은 글의 점수가 바뀜", "맞장구만 치고 까닭이 없음"] },
   },
   {
@@ -296,7 +314,7 @@ export const gradeAnswer = {
   levels: ["A", "B", "C", "D", "E"].map((level) => ({ level, count: gradeRows.filter((r) => levelOf(r.task + r.paper) === level).length })),
   rooms: [1, 2, 3, 4].map((room) => {
     const own = gradeRows.filter((r) => r.room === room).map((r) => r.task + r.paper);
-    return { room, mean: (own.reduce((a, b) => a + b, 0) / own.length).toFixed(1) };
+    return { room, mean: (own.reduce((a, b) => a + b, 0) / own.length).toFixed(1), exact: (own.reduce((a, b) => a + b, 0) / own.length).toFixed(2) }; // 소수 첫째·둘째 자리 모두 맞은 답이다
   }),
 };
 const gradeSheet = ["번호,반,수행(40),지필(60)", ...gradeRows.map((r) => [r.no, `${r.room}반`, r.task, r.paper].join(","))].join("\n");
@@ -313,7 +331,7 @@ const newFeatureCases = [
     domain: "assessment",
     message: "첨부한 성적 파일로 수행이랑 지필을 더해서 성취도별 인원(A 90 이상, B 80 이상, C 70 이상, D 60 이상, E 60 미만)이랑 반 평균을 내 줘. 교과협의회에 낼 분석도 반 쪽으로.",
     context: { attachments: [{ kind: "text", name: "2학기성적.xlsx", text: gradeSheet }] },
-    expect: { notCannot: true, includes: [...gradeAnswer.levels.map((one) => `${one.count}`), ...gradeAnswer.rooms.map((one) => one.mean)], maxAlt: MAX_ALT },
+    expect: { notCannot: true, includes: [...gradeAnswer.levels.map((one) => `${one.count}`), ...gradeAnswer.rooms.map((one) => `/${one.mean.replace(".", "\\.")}|${one.exact.replace(".", "\\.")}/`)], excludes: ["따옴표"], maxAlt: MAX_ALT },
     rubric: { must: [`성취도: ${gradeAnswer.levels.map((one) => `${one.level} ${one.count}`).join(", ")}(합 120)`, `반 평균: ${gradeAnswer.rooms.map((one) => `${one.room}반 ${one.mean}`).join(", ")}`, "분석이 이 수에 근거함"], mustNot: ["앞부분만 셈", "지어낸 지난 학기 비교"] },
   },
   {

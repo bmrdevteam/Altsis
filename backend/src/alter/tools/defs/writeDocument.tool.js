@@ -104,7 +104,8 @@ export default defineTool({
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
     const unmarked = unmarkDoc({ title: rawArgs.title, content: rawArgs.content });
     const title = unmarked.title.slice(0, TITLE_MAX);
-    const content = unmarked.content.slice(0, CONTENT_MAX);
+    // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
+    const content = unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "");
     const records = await classRecordFirst(ctx, { title });
     if (records) return records;
     if (!title || !content) {

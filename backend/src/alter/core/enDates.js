@@ -6,6 +6,7 @@
  * 나중에 읽히는 문서라 읽는 날에 따라 뜻이 바뀐다. 뜻이 흔들리는 "next Friday"(이번 주냐 다음 주냐)는 건드리지 않는다.
  * 한 주는 월요일에 시작하고, 날짜는 한국 시간으로 센다.
  */
+import { onDatedLine } from "./datedLine.js";
 import { kstToday } from "./koDates.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,7 +49,7 @@ export const anchorEnglishRelativeDates = (text, { now = new Date(), zone = unde
   let added = 0;
   const dayOf = (name, weeks) => monday + (weeks * 7 + DAYS.findIndex((d) => d.toLowerCase() === name.toLowerCase())) * DAY_MS;
   const attach = (match, key, t, offset, whole) => {
-    if (seen.has(key)) return match;
+    if (seen.has(key) || onDatedLine(whole, offset)) return match;
     // 날짜가 이미 붙은 말이 먼저 나왔으면 뒤의 같은 말도 그 날짜로 읽힌다.
     seen.add(key);
     if (DATE_FOLLOWS.test(whole.slice(offset + match.length))) return match;
@@ -73,7 +74,7 @@ export const anchorEnglishRelativeDates = (text, { now = new Date(), zone = unde
     out = out.replace(/\b(today|tomorrow)\b/gi, (match, word, offset, whole) => {
       const t = today + (word.toLowerCase() === "tomorrow" ? DAY_MS : 0);
       const name = DAYS[(new Date(t).getUTCDay() + 6) % 7];
-      if (seen.has(word.toLowerCase()) || DATE_FOLLOWS.test(whole.slice(offset + match.length))) return match;
+      if (seen.has(word.toLowerCase()) || onDatedLine(whole, offset) || DATE_FOLLOWS.test(whole.slice(offset + match.length))) return match;
       seen.add(word.toLowerCase());
       added += 1;
       return `${match} (${name}, ${enDay(t)})`;

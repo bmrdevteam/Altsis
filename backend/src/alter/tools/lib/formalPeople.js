@@ -13,6 +13,9 @@ const approverOf = (one) => ({ user: one.user, userId: String(one.userId), userN
 export const groupsOf = (form, kind) => (form.approvalGroups || []).filter((group) => (group.kind === "both" || group.kind === kind) && group.members?.length);
 export const findGroup = (form, kind, name) => groupsOf(form, kind).find((group) => squash(group.title) === squash(name));
 
+/** 묶음에서 지금 결재 후보가 아닌 사람들. 하나라도 있으면 그 묶음은 고를 수 없다. */
+const lostIn = (group, candidates) => group.members.filter((member) => !findPerson(candidates, member.user)).map((member) => nameOf(member.user));
+
 /** 단계 이름으로 단계 찾기: 번호, 이름, 「교감/연구소장」의 한쪽. */
 export const stepAt = (picks, said) => {
   const want = squash(said);
@@ -42,7 +45,7 @@ export const approvalValue = (form, field, { approvers = [], group = "" }, candi
     const changed = new Map(approvers.map((one) => [one.step ? stepAt(hit.members, one.step) : null, one.person]));
     const people = hit.members.map((member) => ({ label: member.label, approver: findPerson(candidates, changed.get(member) || member.user) }));
     const lost = hit.members.filter((_, i) => !people[i].approver).map((member) => nameOf(member.user));
-    if (lost.length) return { error: `묶음 「${hit.title}」의 ${lost.join(", ")}님은 지금 결재 후보가 아닙니다. 다른 사람을 물으세요.` };
+    if (lost.length) return { error: `묶음 「${hit.title}」의 ${lost.join(", ")}님은 지금 결재 후보가 아니라 이 묶음을 쓸 수 없습니다. approvalGroup과 approvers 없이 다시 부르면 결재자를 비운 임시 저장 카드가 나오니, 카드와 함께 결재자를 물으세요.` };
     const steps = people.map((one, order) => ({ order, label: one.label || `${order + 1}차 승인`, mode: "pick", approver: one.approver, status: "waiting" }));
     // 묶음은 양식의 결재선을 통째로 대신한다(화면과 같다). 양식에 고정된 결재자가 빠지면 카드에 알린다.
     const dropped = getApprovalLineSteps(field).filter((step) => step.mode === "fixed" && !steps.some((one) => String(one.approver?.userId) === String(step.approver?.userId)));
@@ -96,7 +99,9 @@ export const peopleGuide = (form, fields, { approval, circulation }, last) => {
     if (field.type === "approval") {
       const steps = getApprovalLineSteps(field);
       lines.push(`결재선 「${field.label}」: ${steps.map((step) => (step.mode === "fixed" ? `${step.label} ${nameOf(step.approver)}(고정)` : `${step.label}(지정할 자리)`)).join(" → ")}`);
-      const groups = groupsOf(form, "approver");
+      const all = groupsOf(form, "approver");
+      const groups = all.filter((group) => !lostIn(group, approval).length);
+      if (all.length > groups.length) lines.push(`지금 쓸 수 없는 묶음(결재 후보가 아닌 사람이 있음, 보기로 내지 마세요): ${all.filter((group) => !groups.includes(group)).map((group) => `「${group.title}」`).join(", ")}`);
       if (groups.length) lines.push(`결재선 묶음(approvalGroup): ${groups.map(groupText).join(" · ")}`);
       if (last?.length) lines.push(`지난번 내 결재선: ${lineText(last)}`);
       lines.push(`결재 후보: ${approval.slice(0, 80).map((one) => `${nameOf(one)}(${one.userId})`).join(", ") || "없음"}`);
