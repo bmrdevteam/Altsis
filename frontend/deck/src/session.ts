@@ -173,7 +173,9 @@ export class Deck {
   }
 
   /** 쪽마다 쓰인 글 */
-  texts = () => this.opened.deck.slides.map(slideText);
+  texts = () => this.opened.deck.slides.map((slide) => slideText(slide));
+  /** 쪽마다 쓰인 글과 그림. 그림의 주소는 발표를 닫을 때까지 쓸 수 있다. */
+  drafts = () => this.opened.deck.slides.map((slide) => slideText(slide, this.media.url));
 
   async bytes(): Promise<Uint8Array> {
     const bytes = await savePptx(this.opened);

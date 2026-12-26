@@ -374,6 +374,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                 }
               : undefined
           }
+          onStartNew={canWrite() ? startFrom : undefined}
           onSaveTemplate={setTemplateSource}
         />
       );
@@ -463,6 +464,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
         postId={panel.postId}
         onBack={backToList}
         onEdit={composePost}
+        onStartNew={canWrite() ? startFrom : undefined}
       />
     );
   }

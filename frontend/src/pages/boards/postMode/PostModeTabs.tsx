@@ -14,7 +14,7 @@ type Props = {
   /** 다른 모드에 쓰던 것이 남아 있어 그대로 돌아갈 수 있는가 */
   canReturn: (mode: TEditorMode) => boolean;
   /** text가 없으면 쓰던 것으로 돌아가고, 있으면 그 글로 새로 시작한다 */
-  onSwitch: (mode: TEditorMode, text?: string) => void;
+  onSwitch: (mode: TEditorMode, text?: string) => void | Promise<void>;
 };
 
 /** 문서 쓰기 화면의 모드 탭. 쓴 것이 있으면 그 내용을 옮길지 빈 것으로 시작할지 고르게 한다. */
@@ -31,15 +31,20 @@ const PostModeTabs = ({ mode, readText, canReturn, onSwitch }: Props) => {
       const text = await readText();
       if (text === null) return;
       if (text.trim()) setAsking({ mode: next, text });
-      else onSwitch(next, "");
+      else await onSwitch(next, "");
     } finally {
       setBusy(false);
     }
   };
-  const choose = (text: string) => {
+  const choose = async (text: string) => {
     if (!asking) return;
     setAsking(null);
-    onSwitch(asking.mode, text);
+    setBusy(true);
+    try {
+      await onSwitch(asking.mode, text);
+    } finally {
+      setBusy(false);
+    }
   };
 
   // 시트는 넓은 화면에서만 고친다. 글만 쓸 수 있는 화면에는 탭을 두지 않는다.
