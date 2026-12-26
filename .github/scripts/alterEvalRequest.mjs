@@ -15,7 +15,7 @@
  * 요청 글자는 값으로만 읽는다(정해진 낱말과 id 모양만 받는다).
  */
 
-export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal", "chat", "skill", "skill-agent", "office", "teacher"]);
+export const SETS = Object.freeze(["baseline", "newtools", "regress", "daybrief", "daybrief2", "haetsal", "chat", "skill", "skill-agent", "office", "teacher", "forms"]);
 /** 전체 기준선 한 회차(2026-12-18 61문제 137.74 Alt). 쓴 양을 모르는 회차는 이만큼으로 센다. */
 export const FULL_RUN_ALT = 140;
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
