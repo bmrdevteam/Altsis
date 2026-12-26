@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import type { TDeckDraft } from "components/deck/deckBundle";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
+import { siteWords } from "components/sitePage/sitePage";
+import { readSite } from "components/sitePage/readSite";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
@@ -21,7 +23,7 @@ type Props = {
 const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSkills">> = {
   slides: { pageType: "deck", suggestedSkills: ["deck-draft", "chat"] },
   sheet: { pageType: "spreadsheet", suggestedSkills: ["sheet-draft", "chat"] },
-  site: { pageType: "docs", suggestedSkills: ["document-review", "chat"] },
+  site: { pageType: "site", suggestedSkills: ["site-draft", "document-review", "chat"] },
 };
 
 /** 초안이 쓰는 찾은 그림들. 이 발표에 있던 그림(item:…)은 발표가 안다. */
@@ -32,7 +34,7 @@ const picturesOf = ({ pages, edits }: TDeckDraft) =>
 const READ_DELAY = 1200;
 
 /**
- * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 발표와 시트에는 초안을 넣는다.
+ * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 초안을 넣는다.
  * Alter는 글을 기다리지 않고 읽으므로, 패널이 열려 있는 동안 고친 것이 멎으면 글을 뽑아 둔다.
  */
 const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: Props) => {
@@ -125,6 +127,23 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
         const placed = (await latest.current.modes.editor.current?.insertSheetDraft?.(draft)) ?? null;
         nameIt(placed, draft.title);
         return placed;
+      };
+    }
+    if (source === "site") {
+      context.getSiteView = () => {
+        const html = latest.current.modes.editor.current?.html?.();
+        return html === undefined ? null : readSite(html, siteWords());
+      };
+      context.applySiteDraft = async (draft) => {
+        // 그림틀은 초안을 넣을 때만 받는다. 받는 동안 고친 것도 담기게 그 뒤에 읽는다.
+        const { drawDraft } = await import("components/samples/siteDraft");
+        const editor = latest.current.modes.editor.current;
+        const html = editor?.html?.();
+        const drawn = html === undefined ? null : drawDraft(html, draft);
+        const undo = drawn && editor?.rewrite?.(drawn.html);
+        if (!drawn || !undo) return null;
+        nameIt(true, draft.title);
+        return { count: drawn.count, missed: drawn.missed, undo };
       };
     }
     return register(context);

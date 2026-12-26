@@ -30,6 +30,8 @@ export type TDraftPage = {
   rows?: string[][];
   picture?: string;
   spec?: unknown;
+  /** 앱이 그린 쪽(견본). 자리를 다시 보지 않고 그린 대로 놓는다 */
+  own?: boolean;
 };
 /** Alter가 읽는 열린 발표. 안쪽은 엔진이 적고 서버가 읽는다(deck/src/draft/types.ts). */
 export type TDeckView = { key: string; page: number; pages: { id: string }[] };
@@ -86,6 +88,8 @@ export class Deck {
   texts(): string[];
   /** 쪽마다 쓰인 글과 그림. 그림의 주소는 dispose할 때까지 쓸 수 있다. */
   drafts(): string[];
+  /** 초안의 쪽들을 page 뒤에 넣는다. 손대지 않은 새 발표면 빈 쪽 대신 들어간다 */
+  insertDraft(page: number, draft: TDeckDraft, pictures: TDraftPictures): Promise<{ page: number; count: number; plain: number } | null>;
   bytes(): Promise<Uint8Array>;
   dispose(): void;
 }

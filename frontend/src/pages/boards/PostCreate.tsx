@@ -39,6 +39,7 @@ import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
 import { draftFor } from "components/editorModes/sources";
 import type { TDocStart } from "./postMode/docStart";
 import PostModeTabs from "./postMode/PostModeTabs";
+import DocLookFrame, { DocLookButton, useDocLook } from "./postMode/DocLookFrame";
 import PostSourcePane from "./postMode/PostSourcePane";
 import usePostMode from "./postMode/usePostMode";
 import useSourceAlter from "./postMode/useSourceAlter";
@@ -116,6 +117,7 @@ const PostCreate = ({
   );
   const modes = usePostMode(docStart ?? {}, () => editGuard.markContentEdited());
   const isSource = !!modes.source;
+  const docLook = useDocLook(isSource ? "" : content);
 
   useRegisterAlterDocument({
     enabled: !!boardId && !isSource,
@@ -821,6 +823,7 @@ const PostCreate = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
+          <DocLookButton look={docLook} />
           <PostModeTabs
             mode={modes.mode}
             readText={isSource ? modes.readText : async () => content}
@@ -835,6 +838,14 @@ const PostCreate = ({
           </div>
         )}
         {!isSource && <div className={frame.writing}>
+          <DocLookFrame
+            look={docLook}
+            content={content}
+            onChange={(next) => {
+              editGuard.markContentEdited();
+              setContent(next);
+            }}
+          >
           <MarkdownEditor
             value={content}
             onChange={setContent}
@@ -883,6 +894,7 @@ const PostCreate = ({
                 : undefined
             }
           />
+          </DocLookFrame>
         </div>}
 
         {/* 양식·필드 토큰 복사 */}
