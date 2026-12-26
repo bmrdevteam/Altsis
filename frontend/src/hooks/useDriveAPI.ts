@@ -18,6 +18,7 @@ import {
   TDriveTarget,
   TDriveTrashed,
   TDriveUsage,
+  TDriveVersion,
 } from "types/drive";
 
 type TQuery = Record<string, string | null | undefined>;
@@ -26,12 +27,14 @@ type TOptions = {
   data?: unknown;
   signal?: AbortSignal;
   onSent?: (bytes: number) => void;
+  /** 답이 파일이면 */
+  isFile?: boolean;
 };
 
 async function call<T>(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
-  { query = {}, data, signal, onSent }: TOptions = {},
+  { query = {}, data, signal, onSent, isFile }: TOptions = {},
 ): Promise<T> {
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
@@ -44,6 +47,7 @@ async function call<T>(
     data,
     signal,
     withCredentials: true,
+    ...(isFile ? { responseType: "arraybuffer" } : {}),
     // 파일은 여러 조각(multipart)으로 싸지 않고 본문 그대로 보낸다.
     ...(data instanceof Blob
       ? { headers: { "Content-Type": "application/octet-stream" } }
@@ -91,10 +95,20 @@ export const DriveAPI = {
       `/items/${encodeURIComponent(id)}`,
     ),
   /** view면 브라우저에서 여는 주소, 아니면 내려받는 주소 */
-  RSignedUrl: (id: string, view = false) =>
+  RSignedUrl: (id: string, view = false, version?: string) =>
     call<{ preSignedUrl: string }>("GET", `/items/${id}/signed`, {
-      query: { view: view ? "true" : undefined },
+      query: { view: view ? "true" : undefined, version },
     }).then(({ preSignedUrl }) => preSignedUrl),
+  RContent: (id: string, version?: string) =>
+    call<ArrayBuffer>("GET", `/items/${id}/content`, { query: { version }, isFile: true }),
+  /** 편집기가 열지 못하는 파일에서 뽑은 글 */
+  RText: (id: string) => call<{ text: string; cut: boolean }>("GET", `/items/${id}/text`),
+  RVersions: (id: string) =>
+    call<{ versions: TDriveVersion[] }>("GET", `/items/${id}/versions`).then(({ versions }) => versions),
+  RThumbs: ({ space, parent }: TDriveTarget, ids: string[]) =>
+    call<{ thumbs: Record<string, string> }>("GET", "/thumbs", {
+      query: { space, parent, ids: ids.join(",") },
+    }).then(({ thumbs }) => thumbs),
   RSearch: (query: TSchoolScope & { q: string; space?: string }) =>
     call<{ items: TDriveFound[]; more: boolean }>("GET", "/search", { query }),
   RTrash: (scope: TSchoolScope) =>
@@ -106,8 +120,9 @@ export const DriveAPI = {
   ULimits: (data: { school: string; teacher: number; student: number }) =>
     call<{ limits: TDriveUsage["limits"] }>("PUT", "/limits", { data }),
 
-  CFolder: (to: TDriveTarget, name: string) =>
-    call<{ item: TDriveItem }>("POST", "/folders", { data: { ...to, name } }).then(
+  /** reuse: 같은 이름의 폴더가 있으면 그것을 받는다(폴더째 업로드) */
+  CFolder: (to: TDriveTarget, name: string, reuse = false) =>
+    call<{ item: TDriveItem }>("POST", "/folders", { data: { ...to, name, reuse } }).then(
       ({ item }) => item,
     ),
   CSameNames: (to: TDriveTarget, names: string[]) =>
@@ -133,6 +148,19 @@ export const DriveAPI = {
   /** 받은 파일(글 첨부·채팅 파일)의 사본을 내 자료에 둔다 */
   CImport: (id: string) =>
     call<{ item: TDriveItem }>("POST", "/import", { data: { id } }),
+
+  /** 편집기에서 저장한다. base는 연 버전, lost는 편집기가 저장하지 못해 빠진 것 */
+  UContent: (id: string, file: File, { base, lost }: { base: string; lost: string[] }) =>
+    call<{ item: TDriveItem }>("PUT", `/items/${id}/content`, {
+      query: { base, lost: lost.join(",") },
+      data: file,
+    }).then(({ item }) => item),
+  UThumb: (id: string, version: string, picture: Blob) =>
+    call<object>("PUT", `/items/${id}/thumb`, { query: { version }, data: picture }),
+  CRestore: (id: string, version: string) =>
+    call<{ item: TDriveItem }>("POST", `/items/${id}/versions/${version}/restore`).then(({ item }) => item),
+  UCoEdit: (id: string, coEdit: boolean) =>
+    call<{ item: TDriveItem }>("PATCH", `/items/${id}`, { data: { coEdit } }).then(({ item }) => item),
 
   UName: (id: string, name: string) =>
     call<{ item: TDriveItem }>("PATCH", `/items/${id}`, { data: { name } }),

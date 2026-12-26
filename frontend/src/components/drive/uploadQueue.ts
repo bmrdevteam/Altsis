@@ -5,6 +5,7 @@
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveTarget } from "types/drive";
 import { FILE_LIMIT_BYTES } from "./driveView";
+import { sendImageThumb } from "./file/imageThumb";
 
 /** version이면 그 id의 파일에 새 버전으로 올린다. */
 export type TUploadWay = { kind: "new"; keepBoth: boolean } | { kind: "version"; id: string };
@@ -41,8 +42,9 @@ const send = async ({ id, file, to, way }: TUpload) => {
   patch(id, { state: "sending", sent: 0, error: undefined });
   const options = { signal: abort.signal, onSent: (sent: number) => patch(id, { sent }) };
   try {
-    if (way.kind === "version") await DriveAPI.CVersion(way.id, file, options);
-    else await DriveAPI.CFile(to, file, { keepBoth: way.keepBoth, ...options });
+    const { item } =
+      way.kind === "version" ? await DriveAPI.CVersion(way.id, file, options) : await DriveAPI.CFile(to, file, { keepBoth: way.keepBoth, ...options });
+    await sendImageThumb(item, file);
     patch(id, { state: "done", sent: file.size });
   } catch (err) {
     // 취소한 것은 이미 줄에서 빠져 있어 아무것도 바뀌지 않는다.
@@ -66,10 +68,10 @@ export const uploadQueue = {
     };
   },
   read: () => uploads,
-  add: (to: TDriveTarget, files: { file: File; way: TUploadWay }[]) => {
+  add: (files: { file: File; to: TDriveTarget; way: TUploadWay }[]) => {
     set([
       ...uploads,
-      ...files.map(({ file, way }): TUpload => {
+      ...files.map(({ file, to, way }): TUpload => {
         const tooBig = file.size > FILE_LIMIT_BYTES;
         lastId += 1;
         return { id: lastId, file, to, way, state: tooBig ? "failed" : "waiting", sent: 0, error: tooBig ? "DRIVE_FILE_TOO_BIG" : undefined };

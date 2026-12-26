@@ -32,19 +32,39 @@ export type TDriveItem = {
   createdByName: string;
   modifiedAt: string;
   modifiedByName: string;
-  /** change: 이름 바꾸기·이동·휴지통·새 버전 */
-  can: { change: boolean };
+  /** change: 이름 바꾸기·이동·휴지통, edit: 내용 고치기·버전 기록 */
+  can: { change: boolean; edit: boolean };
   /* 파일만 */
   ext?: string;
   fileType?: TMaterialFileType;
   size?: number;
   viewable?: boolean;
+  /** 지금 버전의 id. 저장할 때 무엇 위에 저장하는지로 보낸다 */
+  version?: string;
+  /** 보드에 쓸 수 있는 사람이 함께 고친다 */
+  coEdit?: boolean;
+  /** 지금 버전의 작은 그림이 있다 */
+  thumb?: boolean;
   /** 폴더만: 바로 안에 든 수 */
   count?: number;
 };
 
 export type TDriveItemDetail = TDriveItem & { versions: number; totalBytes: number };
-export type TDriveFound = TDriveItem & { spaceName: string; path: TDriveStep[] };
+/** snippet: 이름이 아니라 내용에서 찾았을 때, 찾은 곳 둘레의 글 */
+export type TDriveFound = TDriveItem & { spaceName: string; path: TDriveStep[]; snippet?: string };
+export type TDriveVersion = {
+  id: string;
+  current: boolean;
+  savedAt: string;
+  byName: string;
+  how: "upload" | "edit" | "restore";
+  /** 처음 업로드한 것. 지워지지 않는다 */
+  original: boolean;
+  size: number;
+  /** 이 저장에서 빠진 것(「종류:개수」) */
+  lost: string[];
+  restoredFrom?: string;
+};
 export type TDriveTrashed = Omit<TDriveItem, "can"> & {
   spaceName: string;
   trashedAt: string;

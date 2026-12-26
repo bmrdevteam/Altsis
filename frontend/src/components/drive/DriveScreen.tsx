@@ -15,6 +15,7 @@ import DriveNav from "./DriveNav";
 import DriveTrash from "./DriveTrash";
 import UploadTray from "./UploadTray";
 import { BOARDS, MY_SPACE, RECEIVED, TRASH } from "./driveView";
+import OpenFile from "./file/OpenFile";
 import useDriveChanges from "./useDriveChanges";
 import useDriveCreate from "./useDriveCreate";
 import useDrivePlace from "./useDrivePlace";
@@ -91,9 +92,10 @@ const DriveScreen = ({ received }: { received: (canSave: boolean) => ReactNode }
   // 폴더를 보고 있지 않을 때(보드 고르기·받은 파일·휴지통) 만든 것은 내 자료에 둔다.
   const target = isFolder ? { space: drive, parent: place.folder || null } : { space: MY_SPACE, parent: null };
   const canCreate = isFolder ? Boolean(here?.canWrite) : hasMine;
-  const { create, layer } = useDriveCreate(target, canCreate, (to) => {
+  const { create, layer } = useDriveCreate(target, canCreate, (to, file) => {
     changed();
-    if (!isFolder) go({ drive: to.space });
+    if (file) go({ drive: to.space, folder: to.parent ?? "", open: file.id, as: "edit" });
+    else if (!isFolder) go({ drive: to.space });
   });
 
   if (!spaces || (linked && lost !== linked)) {
@@ -145,7 +147,8 @@ const DriveScreen = ({ received }: { received: (canSave: boolean) => ReactNode }
     <div className={style.screen}>
       <DriveNav spaces={spaces} drive={linked ? "" : drive} onGo={(next) => go({ drive: next })} create={create} version={version} narrow={narrow} />
       <div className={style.content}>{content()}</div>
-      <UploadTray />
+      <UploadTray hidden={Boolean(place.open)} />
+      <OpenFile place={place} go={go} onChanged={changed} hasMine={hasMine} />
       {layer}
     </div>
   );

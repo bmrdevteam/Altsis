@@ -119,7 +119,9 @@ export const uploadInlineImages = async (
         uploadCache.set(src, pending);
       }
       const url = await pending;
-      if (!url || editor.isDestroyed) return;
+      if (!url || url === src || editor.isDestroyed) return;
+      // 문서 안에 담는 곳(자료의 문서)에서는 줄인 그림도 data:다. 그것을 다시 줄이지 않는다.
+      if (isInlineImageSrc(url)) uploadCache.set(url, Promise.resolve(url));
       const tr = editor.state.tr;
       if (replaceInlineImageSrc(editor.state.doc, tr, src, url)) {
         editor.view.dispatch(tr.setMeta("addToHistory", false));
