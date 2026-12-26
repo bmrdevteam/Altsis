@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-card-explain,tc-new-bundle
-# 배점 헛되돌림 (2026-12-26T17:11:00Z)
+/alter-eval set=web only=wb-school,wb-document
+# 소제목 번호 (2026-12-26T17:12:43Z)
