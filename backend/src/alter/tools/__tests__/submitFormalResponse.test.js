@@ -51,8 +51,7 @@ describe("기안문·결재 양식에 채워 내기", () => {
     expect(out.input.draft).toBeUndefined();
   });
 
-  test("비어 있는 결재 단계·본문은 말없이 넘기지 않고 묻게 한다", async () => {
-    expect((await submitFormResponse.propose(ctx(), filled)).summary).toContain("「결재 부장」, 「결재 교감/연구소장」");
+  test("비어 있는 본문·모르는 결재자는 말없이 넘기지 않고 묻게 한다", async () => {
     expect((await submitFormResponse.propose(ctx(), { document: [filled.document[0]], approvers: line })).summary).toContain("「본문」");
     expect((await submitFormResponse.propose(ctx(), { ...filled, approvers: [{ step: "부장", person: "없는사람" }] })).summary).toContain("결재 후보에서");
   });
@@ -97,10 +96,37 @@ describe("결재자는 사용자가 정한다(tools/lib/formalSaid.js)", () => {
   const say = (message, extra = {}) => ({ ...ctx(), userMessage: message, ...extra });
   const lineOf = (out) => out.card.fields.find((field) => field.label === "결재선")?.value;
 
-  test("말하지 않은 결재자·묶음으로는 카드를 내지 않고 묻게 한다", async () => {
-    const people = await submitFormResponse.propose(say("복사용지 구입 기안 올려 줘"), { ...filled, approvers: line });
-    expect(people.summary).toMatch(/말하지 않은 결재자.*ask_user/);
-    expect((await submitFormResponse.propose(say("복사용지 구입 기안 올려 줘"), { ...filled, approvalGroup: "고등 교무부" })).summary).toContain("「결재 부장」");
+  test("결재자를 듣지 못했으면 비워 둔 채 쓴 기안을 임시 저장 카드로 먼저 낸다(#2883)", async () => {
+    for (const given of [filled, { ...filled, approvers: line }, { ...filled, approvalGroup: "고등 교무부" }]) {
+      const out = await submitFormResponse.propose(say("복사용지 구입 기안 올려 줘"), given);
+      expect(lineOf(out)).toBe("부장 (미지정) → 교감/연구소장 (미지정) → 교육지원실장 최실장 → 교장 박교장");
+      expect(out.card.note).toContain("제출하지 않습니다");
+      expect(out.card.note).toContain("결재 부장, 결재 교감/연구소장");
+      expect(JSON.stringify(out)).toContain("누구로 할지 한 번만 물으세요");
+      const saved = [];
+      const save = (kind) => async (req, res) => (saved.push(kind), res.status(200).send({ row: { _id: "r1" } }));
+      await submitFormResponse.commit(ctx({ sheetRowControllers: { create: save("create"), saveDraft: save("draft") } }), out.input);
+      expect(saved).toEqual(["draft"]);
+      // 결재자를 넣어 고치면 제출 카드가 된다.
+      const next = await submitFormResponse.propose(say("부장은 이바다, 교감은 정나무로 해 줘"), { ...out.input, approvers: line });
+      expect([next.input.draft, next.card.note.includes("누르면 제출")]).toEqual([undefined, true]);
+    }
+  });
+
+  test("「알아서 정해 줘」로 맡기면 고른 결재자로 제출 카드를 낸다", async () => {
+    const out = await submitFormResponse.propose(say("알아서 정해 주세요", { decideForMe: true }), { ...filled, approvers: line });
+    expect(lineOf(out)).toContain("부장 이바다 → 교감/연구소장 정나무");
+    expect(out.input.draft).toBeUndefined();
+  });
+
+  test("결재 후보가 아닌 사람이 든 묶음은 보기로 내지 않는다", async () => {
+    const few = { respondCandidates: async () => ({ approval: all.filter((one) => one.userId !== "jung"), circulation: all }) };
+    const sheet = await submitFormResponse.propose(ctx(few), {});
+    expect(sheet.summary).toMatch(/지금 쓸 수 없는 묶음[^\n]*「고등 교무부」/);
+    expect(sheet.summary).not.toContain("결재선 묶음(approvalGroup): 「고등 교무부」");
+  });
+
+  test("지난번 결재선은 다시 말하지 않아도 쓴다", async () => {
     // 지난번 결재선은 쓴다.
     const steps = [{ label: "부장", approver: PEOPLE.head }, { label: "교감", approver: PEOPLE.vice }];
     const again = { ...say("복사용지 구입 기안 올려 줘"), deps: ctx({ respondLastRow: async () => ({ data: { line: { steps } } }) }).deps };

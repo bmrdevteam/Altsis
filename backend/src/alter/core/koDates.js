@@ -11,6 +11,7 @@
  */
 import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js";
 import { inFractionMath } from "./fractionMath.js";
+import { onDatedLine } from "./datedLine.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEAR_DAYS = 366;
@@ -296,8 +297,7 @@ const DATE_FOLLOWS = /^\s*(?:(?:인|,)\s*)?(?:\*\*\s*)?(?:\(|\d{1,4}\s*[월/.\-�
  * @param {{ now?: Date, dayWords?: boolean }} [options]
  */
 export const anchorRelativeDates = (text, { now = new Date(), zone = undefined, dayWords = false } = {}) => {
-  let out = String(text || "");
-  let added = 0;
+  let out = String(text || ""), added = 0;
   const today = kstToday(now, zone);
   const monday = mondayOf(today);
   const seen = new Set();
@@ -307,7 +307,7 @@ export const anchorRelativeDates = (text, { now = new Date(), zone = undefined, 
   );
   out = out.replace(week, (match, word, day, offset, whole) => {
     const key = match.replace(/\s/g, "");
-    if (seen.has(key) || DATE_FOLLOWS.test(whole.slice(offset + match.length))) return match;
+    if (seen.has(key) || DATE_FOLLOWS.test(whole.slice(offset + match.length)) || onDatedLine(whole, offset)) return match;
     const weeks = WEEK_WORDS.find(([re]) => new RegExp(`^(?:${re.source})$`).test(word))[1];
     seen.add(key);
     added += 1;
@@ -319,7 +319,7 @@ export const anchorRelativeDates = (text, { now = new Date(), zone = undefined, 
       // "내일은"처럼 조사는 뒤에 두고, 다른 낱말의 일부("오늘날", "어제오늘")는 건너뛴다.
       const rest = whole.slice(offset + match.length);
       if (/^(?:오늘|내일|어제)/.test(rest)) return match;
-      if (seen.has(word) || DATE_FOLLOWS.test(rest)) return match;
+      if (seen.has(word) || DATE_FOLLOWS.test(rest) || onDatedLine(whole, offset)) return match;
       seen.add(word);
       added += 1;
       const t = today + DAY_WORDS[word] * DAY_MS;

@@ -1,7 +1,7 @@
 import { TAlterSkillId } from "contexts/alterContext";
 import { isDraftPrepSkill, SKILL_LABEL } from "./draftUi";
 import type { TAlterDocumentReviewResult, TAlterDraftResult } from "./types";
-import { DRAFT_HISTORY_CHARS, draftBodyForHistory } from "./draftHistory";
+import { draftBodyForHistory, fitDrafts } from "./draftHistory";
 import { agentHistoryWindow, cardOutcomeLine } from "./historyWindow";
 import { askHistoryLine, TAlterAskCard } from "./askCard";
 
@@ -50,9 +50,11 @@ export const buildHistoryForSkill = (
       !m.failure &&
       !(m.id && failedUserIds.has(m.id))
   );
-  // 가장 최근 초안만 본문 전체를 넘긴다. "전개 3은 10분으로" 같은 고치기 요청은 앞 문서 전체를 바탕으로
+  // 최근 초안들은 본문 전체를 넘긴다. "전개 3은 10분으로" 같은 고치기 요청은 앞 문서 전체를 바탕으로
   // 요청한 곳만 바꿔야 하는데, 2,500자에서 잘리면 뒷부분(평가·예시)을 모른 채 새로 썼다(2026-12-12 실측).
-  const lastDraft = [...kept].reverse().find((m) => m.role === "assistant" && draftBodyForHistory(m.draft));
+  // 가장 최근 하나만 온전하면 앞서 만든 문서와 견주는 요청에서 있는 내용을 없다고 했다(#2884).
+  const withDraft = kept.filter((m) => m.role === "assistant" && draftBodyForHistory(m.draft));
+  const fitted = fitDrafts(withDraft.map((m) => draftBodyForHistory(m.draft)));
   const rows = kept
     .map((m) => {
       let content =
@@ -75,15 +77,15 @@ export const buildHistoryForSkill = (
       // 에이전트가 만든 문서·활동 초안은 본문까지 기록에 넣는다. "위 내용을 그림으로" 같은 다음 요청이
       // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
       if (m.role === "assistant" && skill !== "chat") {
-        const body = draftBodyForHistory(m.draft);
-        if (body) content = `${content}\n\n${clip(body, m === lastDraft ? DRAFT_HISTORY_CHARS : 1500)}`.trim();
+        const body = fitted[withDraft.indexOf(m)];
+        if (body) content = `${content}\n\n${body}`.trim();
       }
       // 확인 카드를 눌렀는지·취소했는지는 화면에만 있었다. 앞에 적어 줄여도 남게 한다(#718).
       const outcome = m.role === "assistant" ? cardOutcomeLine(m.confirmation) : "";
       if (outcome) content = `${outcome} ${content}`.trim();
       const shownOptions = m.role === "assistant" ? askHistoryLine(m.ask) : "";
       if (shownOptions) content = `${content}\n${shownOptions}`.trim();
-      return { role: m.role, content, skill: msgSkill };
+      return { role: m.role, content, skill: msgSkill, whole: withDraft.includes(m) };
     });
 
   if (skill === "chat") {

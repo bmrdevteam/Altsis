@@ -21,6 +21,15 @@ describe("이어지는 대화가 앞에서 준 자료를 잃지 않는다(#2830)
   });
 });
 
+describe("앞서 만든 문서 여럿을 함께 넘긴다(#2884)", () => {
+  test("합친 길이 안에서 최근 것부터 온전히 두고, 넘친 오래된 문서만 줄인다", () => {
+    const doc = (name, size) => ({ role: "assistant", content: `[작성한 문서「${name}」. 버튼]\n${"가".repeat(size)}끝` });
+    const { input } = prepareAlterAgentCall({ ...base, history: [doc("하나", 11000), doc("둘", 6000), doc("셋", 11000)] });
+    expect(input.history.map((row) => row.content.endsWith("끝"))).toEqual([false, true, true]);
+    expect(input.history[0].content).toHaveLength(4000);
+  });
+});
+
 describe("첨부 파일은 데이터 칸과 계산 도구로 간다(#2830)", () => {
   test("서버가 읽은 파일이 있으면 화면이 보낸 앞부분 대신 그것을 싣는다", () => {
     const turnFiles = [{ name: "표.xlsx", text: "이름,점수\n가온,9", carried: false }];

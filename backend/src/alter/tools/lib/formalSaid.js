@@ -38,7 +38,7 @@ const groupOfApprovers = (form, approvers = [], { heard, candidates }) => {
  * @param {object} data 도구 입력
  * @param {{ said: string, candidates: object[], last?: object[]|null, before?: object|null }} facts
  *   said: 사용자 말과 대화. last: 지난번 내 결재선. before: 고치는 중인 카드의 입력(이미 사용자에게 보인 결재자)
- * @returns {{ data?: object, error?: string }}
+ * @returns {{ data: object }}
  */
 export const settlePeople = (form, data, { said, candidates, last = null, before = null }) => {
   const field = respondentFields(form).find((one) => one.type === "approval");
@@ -73,8 +73,7 @@ export const settlePeople = (form, data, { said, candidates, last = null, before
     const person = findPerson(candidates, one.person);
     return person && !known.has(String(person.userId)) && !heard.includes(squash(nameOf(person))) && !heard.includes(squash(person.userId));
   });
-  if (unsaid.length) {
-    return { error: `사용자가 말하지 않은 결재자입니다: ${unsaid.map((one) => `${one.step ? `${one.step} ` : ""}${one.person}`).join(", ")}. 결재자는 대신 정하지 말고 단계(${picks.map((step) => step.label).join(", ")})마다 누구로 할지 ask_user로 한 번에 물으세요(내용은 준비됐다고 알리세요).` };
-  }
-  return { data: { ...data, document, approvers: approvers.length ? approvers : undefined, approvalGroup: keepGroup && groupName ? groupName : undefined } };
+  // 대신 정한 결재자는 넣지 않고 비워 둔다. 비운 단계가 있으면 임시 저장 카드가 되고, 누구로 할지는 카드와 함께 묻는다(formalResponse.js).
+  const kept = approvers.filter((one) => !unsaid.includes(one));
+  return { data: { ...data, document, approvers: kept.length ? kept : undefined, approvalGroup: keepGroup && groupName ? groupName : undefined } };
 };

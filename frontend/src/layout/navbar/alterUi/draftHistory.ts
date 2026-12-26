@@ -21,6 +21,25 @@ const NOT_TO_COPY = "이 대괄호 줄은 화면 기록이라 답·문서 제목
 
 /** 가장 최근 초안 기록 줄의 길이 한도(서버 AGENT_HISTORY_DRAFT_CHARS). */
 export const DRAFT_HISTORY_CHARS = 12000;
+/** 앞에서 만든 초안들을 합쳐 넘기는 길이(서버 AGENT_HISTORY_DRAFTS_TOTAL). */
+export const DRAFTS_TOTAL_CHARS = 24000;
+/** 그 밖의 오래된 초안은 앞부분만. */
+const OLD_DRAFT_CHARS = 1500;
+const CUT_LINE = "\n[이 문서의 뒷부분은 기록에 싣지 못했습니다. 없다고 하지 말고, 뒷부분이 필요하면 확인하지 못했다고 말하세요.]";
+
+/** 초안 본문들(오래된 것부터)을 기록에 실을 길이로 줄인다. 최근 것부터 온전히 두고, 자른 글에는 잘렸다고 적는다. */
+export const fitDrafts = (bodies: string[]): string[] => {
+  let room = DRAFTS_TOTAL_CHARS;
+  return [...bodies]
+    .reverse()
+    .map((body) => {
+      const size = Math.min(body.length, DRAFT_HISTORY_CHARS);
+      const max = size <= room ? DRAFT_HISTORY_CHARS : OLD_DRAFT_CHARS;
+      room -= size;
+      return body.length <= max ? body : `${body.slice(0, max - CUT_LINE.length)}${CUT_LINE}`;
+    })
+    .reverse();
+};
 
 /** 카드가 있는 초안의 기록 줄. 본문이 없으면 빈 문자열. */
 export const draftBodyForHistory = (draft: unknown): string => {
