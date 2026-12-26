@@ -187,7 +187,7 @@
     "title": "Docs",
     "pinnedStat": "Notices",
     "new": "New document",
-    "importMd": "Create from a file (.md, .xlsx, .html)",
+    "importMd": "Create from a file (.md, .xlsx, .pptx, .html)",
     "importMdAria": "Create from a file",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
