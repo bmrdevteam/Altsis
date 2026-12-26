@@ -612,7 +612,8 @@
       "formSyllabus": "Syllabus",
       "formPrint": "Print",
       "formTimetable": "Timetable",
-      "formOther": "Other form"
+      "formOther": "Other form",
+      "titleDeck": "Slides"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -1179,7 +1180,8 @@
       "refiningForm": "AI is polishing the form...",
       "writingForm": "AI is writing the form draft...",
       "writingGrades": "AI is writing the grading draft...",
-      "checkingQuizAnswers": "Checking that every quiz question has an answer..."
+      "checkingQuizAnswers": "Checking that every quiz question has an answer...",
+      "writingDeck": "AI is writing the slides..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -1927,7 +1929,8 @@
         "form_draft": "Form",
         "search": "Search",
         "assessment_grade": "Grading",
-        "agent": "Agent"
+        "agent": "Agent",
+        "deck_draft": "Slides"
       },
       "libKind": {
         "instruction": "Guideline",
@@ -2471,7 +2474,9 @@
       "formRecheck": "Rechecking the form",
       "formRefineRetry": "Trying the form polish again",
       "fillNew": "Filling in the new fields",
-      "quizCheck": "Checking the quiz answers"
+      "quizCheck": "Checking the quiz answers",
+      "deckWrite": "Writing the slides",
+      "deckDesign": "Designing slide {{page}} of {{total}}"
     },
     "photos": "Looking at {{n}} attached photos...",
     "photosOne": "Looking at {{n}} attached photo...",
@@ -2479,6 +2484,8 @@
     "progressPlan": "Checked progress for “{{title}}”: syllabus found, recent activities and posts: {{found}}, class records: {{records}}",
     "progressNoPlan": "Checked progress for “{{title}}”: no syllabus, recent activities and posts: {{found}}, class records: {{records}}",
     "senderNone": "Student evaluation status · {{name}}: not on my course rosters",
-    "redo": "Redoing: {{title}}…"
+    "redo": "Redoing: {{title}}…",
+    "deckPictures": "Finding pictures...",
+    "deckDesign": "Designing the slides... ({{done}}/{{total}})"
   }
 }

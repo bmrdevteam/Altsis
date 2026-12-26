@@ -227,6 +227,7 @@ export const PANEL_WORDS = {
     writingActivity: { ko: "AI가 활동 양식 초안을 작성하고 있습니다...", en: "AI is writing the activity form draft..." },
     refiningForm: { ko: "AI가 양식 문서를 다듬고 있습니다...", en: "AI is polishing the form..." },
     writingForm: { ko: "AI가 양식 문서 초안을 작성하고 있습니다...", en: "AI is writing the form draft..." },
+    writingDeck: { ko: "AI가 발표를 쓰고 있습니다...", en: "AI is writing the slides..." },
     writingGrades: { ko: "AI가 채점 초안을 작성하고 있습니다...", en: "AI is writing the grading draft..." },
   },
   // 작업 준비 카드의 고정 이름·상태 글(저장된 한국어 값) → alter:setup.name.*
@@ -236,6 +237,7 @@ export const PANEL_WORDS = {
     titleEvaluation: { ko: "평가 초안", en: "Evaluation draft" },
     titleArchive: { ko: "기록 초안", en: "Record draft" },
     titleDocument: { ko: "문서 초안", en: "Document draft" },
+    titleDeck: { ko: "발표", en: "Slides" },
     titleDocumentReview: { ko: "문서 점검", en: "Document review" },
     titleFormResponse: { ko: "응답 초안", en: "Response draft" },
     titleActivity: { ko: "활동 초안", en: "Activity draft" },

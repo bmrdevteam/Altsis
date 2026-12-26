@@ -1,34 +1,16 @@
 /** 발표 엔진 묶음 시험. 화면 없이 Deck과 DeckController만 돌린다. node --test deck/test/deck.test.mjs */
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadEngine } from "./engine.mjs";
 
-const require = createRequire(import.meta.url);
-const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = fs.mkdtempSync(path.join(here, "../.test-"));
 let Deck;
 let DeckController;
+let dispose;
 
 before(async () => {
-  const { deckOptions } = require("../bundle.js");
-  // 화면 쪽 파일(index.ts)은 읽을 때 window를 찾는다. 시험에는 화면을 모르는 두 파일만 묶는다.
-  const entry = path.join(dir, "entry.ts");
-  fs.writeFileSync(entry, 'export { Deck } from "../src/session";\nexport { DeckController } from "../src/controller";\n');
-  globalThis.window = Object.assign(globalThis, { addEventListener: () => undefined });
-  globalThis.HTMLElement = class {};
-  globalThis.document = {
-    activeElement: null,
-    queryCommandState: () => false,
-    createElement: () => ({ getContext: () => null }), // 캔버스가 없으면 글자 너비를 어림한다
-  };
-  const outfile = path.join(dir, "deck.mjs");
-  await require("esbuild").build(deckOptions(path.join(here, "../ieum"), { entryPoints: [entry], outfile }));
-  ({ Deck, DeckController } = await import(pathToFileURL(outfile)));
+  ({ Deck, DeckController, dispose } = await loadEngine());
 });
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+after(() => dispose());
 
 const PAGES = [
   { cover: true, title: "우리 학교", lines: [{ text: "소개" }] },

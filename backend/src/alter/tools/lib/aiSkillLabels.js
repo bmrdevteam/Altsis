@@ -12,6 +12,7 @@ export const SCHOOL_AI_SKILL_LABELS = {
   "form-response-draft": "응답",
   "activity-draft": "활동",
   "form-draft": "양식",
+  "deck-draft": "발표",
   search: "검색",
 };
 

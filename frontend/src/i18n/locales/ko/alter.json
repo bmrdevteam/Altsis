@@ -612,7 +612,8 @@
       "formSyllabus": "강의계획서",
       "formPrint": "출력",
       "formTimetable": "시간표",
-      "formOther": "기타 양식"
+      "formOther": "기타 양식",
+      "titleDeck": "발표"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -1179,7 +1180,8 @@
       "refiningForm": "AI가 양식 문서를 다듬고 있습니다...",
       "writingForm": "AI가 양식 문서 초안을 작성하고 있습니다...",
       "writingGrades": "AI가 채점 초안을 작성하고 있습니다...",
-      "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다..."
+      "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다...",
+      "writingDeck": "AI가 발표를 쓰고 있습니다..."
     },
     "summary": {
       "cardReady": "확인 카드 준비",
@@ -1927,7 +1929,8 @@
         "form_draft": "양식",
         "search": "검색",
         "assessment_grade": "채점",
-        "agent": "에이전트"
+        "agent": "에이전트",
+        "deck_draft": "발표"
       },
       "libKind": {
         "instruction": "지침",
@@ -2471,7 +2474,9 @@
       "formRecheck": "양식 다시 확인 중",
       "formRefineRetry": "양식 다듬기 다시 시도",
       "fillNew": "새 칸 채우기",
-      "quizCheck": "퀴즈 정답 확인 중"
+      "quizCheck": "퀴즈 정답 확인 중",
+      "deckWrite": "발표 글 쓰는 중",
+      "deckDesign": "{{page}}/{{total}}쪽 디자인 중"
     },
     "photos": "첨부 사진 {{n}}장을 보고 있습니다...",
     "photosOne": "첨부 사진 {{n}}장을 보고 있습니다...",
@@ -2479,6 +2484,8 @@
     "progressPlan": "「{{title}}」 진도 확인: 계획서 있음, 최근 활동·글 {{found}}개, 수업 기록 {{records}}건",
     "progressNoPlan": "「{{title}}」 진도 확인: 계획서 없음, 최근 활동·글 {{found}}개, 수업 기록 {{records}}건",
     "senderNone": "학생 평가 상태 · {{name}}: 내 수업 명단에 없음",
-    "redo": "{{title}} 다시 하는 중…"
+    "redo": "{{title}} 다시 하는 중…",
+    "deckPictures": "그림을 찾고 있습니다...",
+    "deckDesign": "쪽을 디자인하고 있습니다... ({{done}}/{{total}})"
   }
 }
