@@ -39,6 +39,8 @@ export type TDeskCell = { cell: TBookCell | null; formula: string };
 export type TSheetDesk = {
   open: (name: string) => void | Promise<void>;
   read: (range: TBookRange) => TDeskCell[][];
+  /** 앞 명령이 넣은 수식의 셈이 끝나기를 기다린다. */
+  computed: () => Promise<unknown>;
   styleAt: (row: number, column: number) => TBookStyle | null;
   /** 적은 칸만 바꾼다. 적지 않은 속성은 그대로 둔다. */
   write: (cells: { row: number; column: number; cell: TBookCell }[]) => void;
@@ -208,6 +210,7 @@ const run = async (desk: TSheetDesk, op: TSheetOp): Promise<TWritten | null> => 
     case "dedupe": {
       const range = rangeOf(op.range);
       if (desk.merges().some((merged) => crosses(merged, range))) return null;
+      await desk.computed();
       if (op.op === "sort") sortRows(desk, range, op.by);
       else dropRepeats(desk, range, op.by);
       return NOTHING;
