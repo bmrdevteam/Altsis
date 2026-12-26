@@ -145,7 +145,8 @@
     "AI가 양식 문서 초안을 작성하고 있습니다...": "writingForm",
     "AI가 채점 초안을 작성하고 있습니다...": "writingGrades",
     "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers",
-    "AI가 발표를 쓰고 있습니다...": "writingDeck"
+    "AI가 발표를 쓰고 있습니다...": "writingDeck",
+    "AI가 시트를 쓰고 있습니다...": "writingSheet"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
@@ -285,6 +286,10 @@
     "느낌": "deckMood",
     "그림": "deckPictures",
     "그림 찾기": "deckPicturesOn",
-    "그림 없이": "deckPicturesOff"
+    "그림 없이": "deckPicturesOff",
+    "시트": "titleSheet",
+    "자리": "sheetPlace",
+    "지금 시트": "sheetHere",
+    "새 시트": "sheetNew"
   }
 }

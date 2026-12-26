@@ -8,7 +8,10 @@ import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import { TBook, TBookCell } from "./book";
 import { keepFocus } from "./keepFocus";
+import { runSheetOps, TSheetDraft, TSheetPlaced } from "./sheetDraft";
+import { deskOf, errorsIn, inOneUndo } from "./sheetDesk";
 import { isDarkColor, TSheetColors } from "./sheetTheme";
+import { sheetView, TSheetView } from "./readSheet";
 import { RENDERED, startUniver } from "./startUniver";
 
 export type TBookEngineOptions = {
@@ -23,6 +26,10 @@ export type TBookEngineOptions = {
 export type TBookEngine = {
   /** 고치던 칸을 마무리하고 지금 내용을 돌려준다 */
   read: () => Promise<TBook>;
+  /** Alter가 읽는 지금 시트. 고치던 칸은 그대로 둔다 */
+  view: () => TSheetView;
+  /** AI가 적은 명령을 한다. 되돌리기 한 번이면 없던 일이 된다 */
+  insertDraft: (draft: TSheetDraft) => Promise<TSheetPlaced>;
   setDark: (dark: boolean) => void;
   dispose: () => void;
 };
@@ -73,6 +80,7 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
   // 엔진은 받은 자료를 그 자리에서 고치므로 사본을 준다
   const workbook = api.createWorkbook(JSON.parse(JSON.stringify(book)));
 
+  let edits = 0;
   const listeners = [
     api.addEvent(api.Event.LifeCycleChanged, ({ stage }) => {
       if (stage >= RENDERED) releaseFocus();
@@ -81,25 +89,52 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
       if (UNSAVED.test(event.id)) event.cancel = true;
     }),
     api.addEvent(api.Event.CommandExecuted, ({ id, options }) => {
-      if (isContentChange(id) && !options?.fromFormula && !options?.applyFormulaCalculationResult) onEdit();
+      if (isContentChange(id) && !options?.fromFormula && !options?.applyFormulaCalculationResult) {
+        edits += 1;
+        onEdit();
+      }
     }),
   ];
 
-  return {
-    read: async () => {
-      if (workbook.isCellEditing()) await workbook.endEditingAsync(true);
-      await api.getFormula().whenComputingCompleteAsync(COMPUTE_WAIT);
-      const saved = JSON.parse(JSON.stringify(workbook.save())) as TBook;
-      // 끌어 채운 칸은 수식을 첫 칸과 나눠 쓴다(si). 파일에는 칸마다 자기 수식을 적는다.
-      for (const sheet of workbook.getSheets()) {
-        const cells = saved.sheets[sheet.getSheetId()]?.cellData ?? {};
-        for (const [r, line] of Object.entries(cells)) {
-          for (const [c, cell] of Object.entries(line as Record<string, TBookCell>)) {
-            if (cell?.si) cell.f = sheet.getRange(Number(r), Number(c)).getFormula() || cell.f;
-          }
+  const snapshot = (): TBook => {
+    const saved = JSON.parse(JSON.stringify(workbook.save())) as TBook;
+    // 끌어 채운 칸은 수식을 첫 칸과 나눠 쓴다(si). 파일에는 칸마다 자기 수식을 적는다.
+    for (const sheet of workbook.getSheets()) {
+      const cells = saved.sheets[sheet.getSheetId()]?.cellData ?? {};
+      for (const [r, line] of Object.entries(cells)) {
+        for (const [c, cell] of Object.entries(line as Record<string, TBookCell>)) {
+          if (cell?.si) cell.f = sheet.getRange(Number(r), Number(c)).getFormula() || cell.f;
         }
       }
-      return { id: saved.id, sheetOrder: saved.sheetOrder, sheets: saved.sheets, styles: saved.styles };
+    }
+    return { id: saved.id, sheetOrder: saved.sheetOrder, sheets: saved.sheets, styles: saved.styles };
+  };
+  const settle = async () => {
+    if (workbook.isCellEditing()) await workbook.endEditingAsync(true);
+    await api.getFormula().whenComputingCompleteAsync(COMPUTE_WAIT);
+  };
+
+  return {
+    read: async () => {
+      await settle();
+      return snapshot();
+    },
+    view: () => sheetView(snapshot(), workbook.getActiveSheet().getSheetId(), workbook.getActiveRange()?.getA1Notation() ?? ""),
+    insertDraft: async ({ ops }) => {
+      await settle();
+      const { desk, touched } = deskOf(api, workbook);
+      const done = await inOneUndo(univer, workbook.getId(), () => runSheetOps(desk, ops));
+      await settle();
+      const at = edits;
+      return {
+        ...done,
+        errors: errorsIn(touched()),
+        undo: () => {
+          if (edits !== at) return false;
+          workbook.undo();
+          return true;
+        },
+      };
     },
     setDark: (dark) => api.toggleDarkMode(dark),
     dispose: () => {

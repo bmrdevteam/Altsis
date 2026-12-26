@@ -42,6 +42,7 @@ export {
   isArchiveDraft,
   isAssessmentGradeDraft,
   isDeckDraft,
+  isSheetDraft,
   isDocumentDraft,
   isEvalDraft,
   isEvalDraftPage,

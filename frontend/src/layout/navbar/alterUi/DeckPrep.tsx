@@ -1,26 +1,14 @@
 import i18n from "i18n";
+import PrepChoices from "./PrepChoices";
 import PrepSection from "./PrepSection";
 import { DECK_MOOD_MAX, TDeckPrep } from "./useDeckPrep";
 import style from "../Alter.module.scss";
-
-type TChoice = { label: string; on: boolean; pick: () => void };
-
-const Choices = ({ name, items }: { name: string; items: TChoice[] }) => (
-  <div className={style.refList}>
-    {items.map(({ label, on, pick }) => (
-      <label key={label} className={style.refRow}>
-        <input type="radio" name={name} checked={on} onChange={pick} />
-        <span>{label}</span>
-      </label>
-    ))}
-  </div>
-);
 
 /** 발표 초안의 설정: 디자인, 느낌, 그림 찾기 */
 const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
   <>
     <PrepSection label={i18n.t("alter:deck.design")} hint={i18n.t("alter:deck.designHint")}>
-      <Choices
+      <PrepChoices
         name="deckMode"
         items={[
           { label: i18n.t("alter:deck.layout"), on: deck.mode === "layout", pick: () => deck.setMode("layout") },
@@ -40,7 +28,7 @@ const DeckPrep = ({ deck }: { deck: TDeckPrep }) => (
     </PrepSection>
     {deck.canFind && (
       <PrepSection label={i18n.t("alter:deck.pictures")}>
-        <Choices
+        <PrepChoices
           name="deckPictures"
           items={[
             { label: i18n.t("alter:deck.picturesOn"), on: deck.pictures, pick: () => deck.setPictures(true) },

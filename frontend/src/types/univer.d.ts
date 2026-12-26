@@ -1,7 +1,7 @@
 /**
  * 시트 엔진(Univer 0.25)에서 쓰는 만큼만 적은 타입.
  * 패키지의 타입 경로가 이 프로젝트의 TypeScript 4.9 설정(moduleResolution: node)으로는 풀리지 않는다.
- * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts)다.
+ * 엔진을 부르는 곳은 활동 기록 시트(recordSheet/univerEngine.ts)와 시트 문서(components/sheetBook/bookEngine.ts·sheetDesk.ts)다.
  */
 declare module "@univerjs/core" {
   type TPlugin = unknown;
@@ -9,7 +9,9 @@ declare module "@univerjs/core" {
   export const LogLevel: { WARN: number };
   /** 엔진에 등록된 서비스를 찾는 열쇠. T는 찾은 서비스의 모양이다. */
   type TServiceKey<T> = { readonly __service?: T };
-  export const IUndoRedoService: TServiceKey<{ clearUndoRedo(unitId: string): void }>;
+  /** 되돌리기 한 번에 하는 일 */
+  export type IUndoRedoItem = { unitID: string; undoMutations: object[]; redoMutations: object[] };
+  export const IUndoRedoService: TServiceKey<{ clearUndoRedo(unitId: string): void; pushUndoRedo(item: IUndoRedoItem): void }>;
   export const LifecycleService: TServiceKey<{ stage: number }>;
   export const mergeLocales: (...locales: object[]) => object;
   export class Univer {
@@ -36,6 +38,15 @@ declare module "@univerjs/core/lib/facade" {
     getCellData(): TUniverCell | null;
     getCellDatas(): (TUniverCell | null)[][];
     getFormula(): string;
+    /** 끌어 채워 나눠 쓴 수식도 칸마다 풀어 준다 */
+    getFormulas(): string[][];
+    getCellDataGrid(): (TUniverCell | null | undefined)[][];
+    getCellStyleData(type?: "row" | "col" | "cell"): object | null;
+    /** 줄·칸 번호 → 칸. 적은 속성만 바꾼다 */
+    setValues(cells: Record<number, Record<number, TUniverCell>>): TRange;
+    getRow(): number;
+    getColumn(): number;
+    getA1Notation(): string;
     activate(): unknown;
     setDataValidation(rule: unknown): unknown;
   };
@@ -45,11 +56,30 @@ declare module "@univerjs/core/lib/facade" {
     scrollToCell(row: number, column: number): unknown;
     getVisibleRange(): TUniverRange | null;
     setFreeze(freeze: { xSplit: number; ySplit: number; startRow: number; startColumn: number }): unknown;
+    cancelFreeze(): unknown;
+    getSheetName(): string;
+    activate(): TWorksheet;
+    getDataRange(): TRange;
+    getMergedRanges(): TRange[];
+    getMaxRows(): number;
+    getMaxColumns(): number;
+    setRowCount(count: number): unknown;
+    setColumnCount(count: number): unknown;
+    getColumnWidth(column: number): number;
+    setColumnWidth(column: number, width: number): unknown;
+    insertRowsBefore(at: number, count: number): unknown;
+    deleteRows(at: number, count: number): unknown;
+    insertColumnsBefore(at: number, count: number): unknown;
+    deleteColumns(at: number, count: number): unknown;
   };
   type TWorkbook = {
     getId(): string;
     getActiveSheet(): TWorksheet;
     getSheets(): TWorksheet[];
+    getSheetByName(name: string): TWorksheet | null;
+    insertSheet(name?: string, options?: { index?: number; sheet?: object }): TWorksheet;
+    getActiveRange(): TRange | null;
+    undo(): unknown;
     /** 지금 내용 전체. 여는 모양(createWorkbook)과 같다. */
     save(): object;
     customizeColumnHeader(config: object): void;
