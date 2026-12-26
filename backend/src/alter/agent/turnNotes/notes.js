@@ -22,7 +22,7 @@ import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { choiceRoundsNote } from "../../core/choiceRounds.js";
 import { yearShiftNote } from "../../core/yearShift.js";
 import { schoolYearNote, scoreScaleNote } from "../../core/gradeFacts.js";
-import { noteActionLines } from "../../core/noteActions.js";
+import { NOTE_ENDING, noteActionLines } from "../../core/noteActions.js";
 import { givesNotes } from "../../routing/rules/givenNotes.js";
 import { turnGapsNote } from "../../core/turnGaps.js";
 import { givenSumsNote } from "../../core/givenSums.js";
@@ -119,7 +119,7 @@ export const TURN_NOTES = [
     when: "관찰 메모를 적어 주고 글을 써 달라고 함",
     text: (t) => {
       const lines = givesNotes(t.message) ? noteActionLines(t.message) : "";
-      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요.\n${lines}`;
+      return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}`;
     },
   },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
