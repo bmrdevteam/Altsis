@@ -73,6 +73,33 @@ export const workedOut = (text, said = []) => {
   });
 };
 
+/** 칸에 하나만 적힌 점수. 빈 칸은 0, 「13~15점」 같은 구간이나 점수가 여럿인 칸은 null(읽지 않는다). */
+const pointsIn = (cell) => {
+  const text = squash(cell);
+  if (!text || text === "-") return 0;
+  const found = [...text.matchAll(/(\d+(?:\.\d+)?)점/g)];
+  if (found.length !== 1 || /[~∼–-]/.test(text[found[0].index - 1] || "")) return null;
+  return Number(found[0][1]);
+};
+const TOTAL = "합계";
+const lineOff = (label, cells, total) => {
+  const parts = cells.map(pointsIn);
+  const said = pointsIn(total);
+  if (parts.includes(null) || !said || parts.filter(Boolean).length < 2) return [];
+  const sum = parts.reduce((all, n) => all + n, 0);
+  return sum === said ? [] : [`「${squash(label).slice(0, 20)}」 합계는 ${said}점이 아니라 ${sum}점`];
+};
+
+/** 배점 표(이원목적분류표·채점표)의 가로·세로 합계가 칸의 점수와 다른 곳(2026-12-26 teacher tc-test-items: 55점을 50점으로 적음). */
+export const wrongPoints = (text) =>
+  tablesOf(text).flatMap(([head, ...body]) => {
+    const isTotal = (row) => squash(row[0]).endsWith(TOTAL);
+    const items = body.filter((row) => !isTotal(row));
+    const across = squash(head[head.length - 1]).endsWith(TOTAL) ? body.flatMap((row) => lineOff(row[0], row.slice(1, -1), row[row.length - 1])) : [];
+    const down = body.filter(isTotal).flatMap((row) => row.slice(1).flatMap((total, i) => lineOff(head[i + 1], items.map((one) => one[i + 1]), total)));
+    return [...across, ...down];
+  });
+
 /** @returns {string[]} 틀린 셈을 고칠 수 있게 적은 말. 맞으면 []. */
 export const wrongSums = (text) => {
   const wrong = [];

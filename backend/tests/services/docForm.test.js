@@ -2,7 +2,7 @@ import * as official from "../../src/services/docForm/official.js";
 import { applyEdits, blankSlots, slotEdits } from "../../src/services/docForm/index.js";
 import { hangulAmount, officialBody, wrongWeekdays } from "../../src/services/docForm/official.js";
 import { settleSamples } from "../../src/services/docForm/samples.js";
-import { workedOut, wrongSums } from "../../src/services/docForm/sums.js";
+import { workedOut, wrongPoints, wrongSums } from "../../src/services/docForm/sums.js";
 import { fillDocResponseSlotsInOrder, mergeDocResponseTemplate, resolveDocResponseSlots } from "../../src/services/formResponseSlots.js";
 import { readDocResponseSlotValues } from "../../src/services/docResponseRefine.js";
 import { loadWritingRules, pickRules, ruleScore } from "../../src/services/schoolWritingRules.js";
@@ -193,5 +193,16 @@ describe("맞게 쓴 기안에 붙던 경고(2026-12-26 forms 두 번째 측정)
     expect(made).not.toContain(1730000);
     expect(made).not.toContain(6530000);
     expect(made).toContain(6200000);
+  });
+});
+
+describe("배점 표의 합계(2026-12-26 teacher)", () => {
+  const table = (first) => `| 영역 | 적용 | 추론 | 서술형 | 영역별 합계 |\n|---|---|---|---|---|\n| 저항 | 1, 2 (${first}점) | 3 (5점) | 7 (10점) | ${first + 15}점 |\n| 전력 | 6 (5점) | | | 5점 |\n| 유도 | | | 8 (10점) | 10점 |\n| **유형별 합계** | **15점 (3문항)** | **5점** | **20점** | **40점 (6문항)** |`;
+  it("맞으면 지나가고, 칸과 다르면 어디가 다른지 알린다", () => {
+    expect(wrongPoints(table(10))).toEqual([]);
+    expect(wrongPoints(table(15))).toEqual(["「적용」 합계는 15점이 아니라 20점", "「영역별합계」 합계는 40점이 아니라 45점"]);
+  });
+  it("구간으로 적은 채점 기준표는 보지 않는다", () => {
+    expect(wrongPoints("| 요소 | 우수 | 보통 | 합계 |\n|---|---|---|---|\n| 내용 | 13~15점 | 9~12점 | 15점 |")).toEqual([]);
   });
 });
