@@ -1083,6 +1083,7 @@
     "stalled": "It stopped because no response came. The conversation shows it hasn't been processed yet. Press again.",
     "failedRetry": "Confirmation failed. Press again.",
     "running": "Running…",
+    "replaced": "Replaced by an updated card.",
     "cancelledUnapplied": "Canceled, so the content below wasn't applied.",
     "cancelled": "Canceled.",
     "expired": "The confirmation time passed, so the content below wasn't applied. Please ask again.",
