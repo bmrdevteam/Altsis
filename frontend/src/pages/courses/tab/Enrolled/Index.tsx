@@ -322,9 +322,10 @@ const CourseEnrollment = (props: Props) => {
 
   return !isLoading ? (
     <>
-      <div className={style.section}>
+      <div className={style.section} data-fill-page="">
         <div
           className={style.course_header}
+          data-fill-hide=""
           style={courseColorStyle(
             syllabusData?.coverColor || enrollmentData?.coverColor,
             enrollmentData?.syllabus || pid || ""
@@ -358,7 +359,7 @@ const CourseEnrollment = (props: Props) => {
             </div>
           </div>
         </div>
-        <Divider />
+        <div data-fill-hide=""><Divider /></div>
         <div style={{ marginTop: "12px" }}>
         <Tab
           align="flex-start"

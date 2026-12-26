@@ -657,9 +657,15 @@
       "doc": "문서 보기",
       "timetable": "시간표 보기",
       "aiChat": "AI 대화 보기",
-      "summary": "요약 보기",
-      "approval": "결재 보기",
       "mode": "보기 모드"
+    },
+    "viewTab": {
+      "table": "표",
+      "doc": "문서",
+      "approval": "결재",
+      "summary": "요약",
+      "timetable": "시간표",
+      "aiChat": "AI 대화"
     },
     "copyLink": "링크 복사",
     "summary": {

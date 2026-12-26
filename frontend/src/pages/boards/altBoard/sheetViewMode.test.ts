@@ -1,5 +1,6 @@
 import { TAltForm } from "types/altForm";
 import {
+  availableViewModes,
   deepLinkViewMode,
   defaultViewMode,
   readStoredViewMode,
@@ -25,6 +26,20 @@ describe("sheetViewMode", () => {
     expect(deepLinkViewMode(form(["approval"]))).toBe("approval");
     expect(deepLinkViewMode(form(["approval"]), true)).toBe("doc");
     expect(deepLinkViewMode(form(["text"]))).toBe("doc");
+  });
+
+  test("보기 전환에는 그 활동에서 쓸 수 있는 보기만 늘 같은 순서로 나온다", () => {
+    const none = { approval: false, timetable: false, aiChat: false };
+    expect(availableViewModes(none)).toEqual(["table", "doc", "summary"]);
+    expect(availableViewModes({ ...none, approval: true })).toEqual([
+      "table",
+      "doc",
+      "approval",
+      "summary",
+    ]);
+    expect(
+      availableViewModes({ approval: true, timetable: true, aiChat: true })
+    ).toEqual(["table", "doc", "approval", "summary", "timetable", "aiChat"]);
   });
 
   test("고른 보기를 양식별로 기억한다", () => {

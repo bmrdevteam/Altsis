@@ -7,8 +7,11 @@ import { dayKeyBriefLabel, dayKeyLabel, isDayKey } from "./formDates";
 import { CSV_HEADER, csvDateTime, csvT, decodeCsvFile, sanitizeForCsvExport, sheetCsvRows } from "./sheetCsv";
 import { sheetAlterLabel } from "./boardAlterContext";
 import style from "./altBoard.module.scss";
+import frame from "./sheetFrame.module.scss";
+import SheetViewTabs from "./SheetViewTabs";
 import { TAltForm, TAltFormField, TAssessmentData } from "types/altForm";
 import {
+  availableViewModes,
   deepLinkViewMode,
   defaultViewMode,
   formSupportsApproval,
@@ -194,6 +197,12 @@ const resolveViewMode = (
   return next;
 };
 
+/** 여백 없이 틀을 채우는 보기만 따로 둔다 */
+const BODY_CLASS: Partial<Record<TSheetViewMode, string>> = {
+  table: frame.bodyTable,
+  approval: frame.bodyApproval,
+};
+
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
   const kw = keyword.trim().toLowerCase();
   if (!kw) return true;
@@ -329,7 +338,6 @@ const AltSheetView = ({
     );
   }, []);
 
-  const viewModeMenu = useOutsideClick();
   const moreMenu = useOutsideClick();
   const csvFileRef = useRef<HTMLInputElement>(null);
   const applyViewMode = (formId: string, mode: TSheetViewMode) => {
@@ -509,6 +517,11 @@ const AltSheetView = ({
     () => formSupportsApproval(selectedForm),
     [selectedForm]
   );
+  const viewModes = availableViewModes({
+    approval: supportsApproval,
+    timetable: supportsTimetable,
+    aiChat: supportsAiChatView,
+  });
 
   useEffect(() => {
     if (!supportsTimetable && viewMode === "timetable") {
@@ -2344,38 +2357,37 @@ const AltSheetView = ({
       })();
 
   return (
-    <div className={style.sheetContainer}>
-      {/* 헤더: 양식 관리와 동일한 서식 */}
-      <div className={style.sheetHeader}>
-        <div className={style.builderHeaderLeft}>
-          <button
-            type="button"
-            className={`${style.backBtn} ${style.noPrint} ${NO_PRINT_CLASS}`}
-            title={t("sheet.header.list")}
-            onClick={() => {
-              setSelectedFormId("");
-              setRows([]);
-              setHiddenColumns(new Set());
-              setSortConfig(null);
-              setDocKeyword("");
-              setTextFilters({});
-              setDateFilters({});
-              onFormDeselect?.();
-            }}
-          >
-            <Svg type="chevronLeft" width="20px" height="20px" />
-            <span className={style.modernOnly}>{t("builder.header.backLabel")}</span>
-          </button>
-          <div className={style.sheetHeaderTitleWrap}>
-            <span className={style.sheetHeaderTitle}>
-              {selectedForm?.title || t("sheet.list.title")}
-            </span>
-            <span className={style.sheetCount}>{submissionSummary}</span>
-          </div>
-        </div>
-        <div
-          className={`${style.builderHeaderActions} ${style.noPrint} ${NO_PRINT_CLASS}`}
+    <div className={`${style.sheetContainer} ${frame.frame}`}>
+      <div className={frame.header}>
+        <button
+          type="button"
+          className={`${style.backBtn} ${style.sheetBackBtn} ${style.noPrint} ${NO_PRINT_CLASS}`}
+          title={t("sheet.header.list")}
+          onClick={() => {
+            setSelectedFormId("");
+            setRows([]);
+            setHiddenColumns(new Set());
+            setSortConfig(null);
+            setDocKeyword("");
+            setTextFilters({});
+            setDateFilters({});
+            onFormDeselect?.();
+          }}
         >
+          <Svg type="chevronLeft" width="20px" height="20px" />
+          <span className={style.modernOnly}>{t("builder.header.backLabel")}</span>
+        </button>
+        <div className={frame.titleWrap}>
+          <span className={frame.title}>
+            {selectedForm?.title || t("sheet.list.title")}
+          </span>
+          <span className={frame.count}>{submissionSummary}</span>
+        </div>
+        {/* 보기마다 달라지는 단추는 보기 전환의 왼쪽에 둔다. 오른쪽은 늘 같아 보기 전환이 움직이지 않는다. */}
+        <div className={`${frame.actions} ${style.noPrint} ${NO_PRINT_CLASS}`}>
+          {canManageSelected && selectedForm?.settings?.directInputMode && viewMode === "table" && ( // 직접 입력은 「행 추가」를 위에 바로(#2635)
+            <button type="button" className={style.formCardIconBtn} title={t("sheet.addRow")} aria-label={t("sheet.addRow")} onClick={handleAddRow}><Svg type="plus" width="18px" height="18px" /></button>
+          )}
           {viewMode !== "aiChat" && (
             <FilterCollapseToggle
               open={sheetFilterOpen}
@@ -2385,147 +2397,13 @@ const AltSheetView = ({
               iconSize="20px"
             />
           )}
-          <div className={style.sheetMenuWrap} ref={viewModeMenu.RefObject}>
-            <button
-              type="button"
-              className={`${style.formCardIconBtn} ${
-                viewModeMenu.active ? style.formCardIconBtnActive : ""
-              }`}
-              title={t("sheet.view.mode")}
-              aria-label={t("sheet.view.mode")}
-              aria-expanded={viewModeMenu.active}
-              aria-haspopup="menu"
-              onClick={() => {
-                moreMenu.setActive(false);
-                viewModeMenu.setActive(!viewModeMenu.active);
-              }}
-            >
-              <Svg
-                type={
-                  viewMode === "table"
-                    ? "table"
-                    : viewMode === "timetable"
-                      ? "calender"
-                      : viewMode === "summary"
-                        ? "analyze"
-                        : viewMode === "aiChat"
-                          ? "chat"
-                          : viewMode === "approval"
-                            ? "list_check"
-                            : "article"
-                }
-                width="20px"
-                height="20px"
-              />
-            </button>
-            {viewModeMenu.active && (
-              <div className={style.formActionMenu} role="menu">
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={viewMode === "doc"}
-                  className={`${style.formActionItem} ${
-                    viewMode === "doc" ? style.formActionItemActive : ""
-                  }`}
-                  onClick={() => {
-                    applyViewMode(selectedFormId, "doc");
-                    viewModeMenu.setActive(false);
-                  }}
-                >
-                  <Svg type="article" width="16px" height="16px" />
-                  {t("sheet.view.doc")}
-                </button>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={viewMode === "table"}
-                  className={`${style.formActionItem} ${
-                    viewMode === "table" ? style.formActionItemActive : ""
-                  }`}
-                  onClick={() => {
-                    applyViewMode(selectedFormId, "table");
-                    viewModeMenu.setActive(false);
-                  }}
-                >
-                  <Svg type="table" width="16px" height="16px" />
-                  {t("sheet.view.table")}
-                </button>
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={viewMode === "summary"}
-                  className={`${style.formActionItem} ${
-                    viewMode === "summary" ? style.formActionItemActive : ""
-                  }`}
-                  onClick={() => {
-                    applyViewMode(selectedFormId, "summary");
-                    viewModeMenu.setActive(false);
-                  }}
-                >
-                  <Svg type="analyze" width="16px" height="16px" />
-                  {t("sheet.view.summary")}
-                </button>
-                {supportsApproval && (
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={viewMode === "approval"}
-                    className={`${style.formActionItem} ${
-                      viewMode === "approval"
-                        ? style.formActionItemActive
-                        : ""
-                    }`}
-                    onClick={() => {
-                      applyViewMode(selectedFormId, "approval");
-                      viewModeMenu.setActive(false);
-                    }}
-                  >
-                    <Svg type="list_check" width="16px" height="16px" />
-                    {t("sheet.view.approval")}
-                  </button>
-                )}
-                {supportsTimetable && (
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={viewMode === "timetable"}
-                    className={`${style.formActionItem} ${
-                      viewMode === "timetable"
-                        ? style.formActionItemActive
-                        : ""
-                    }`}
-                    onClick={() => {
-                      applyViewMode(selectedFormId, "timetable");
-                      viewModeMenu.setActive(false);
-                    }}
-                  >
-                    <Svg type="calender" width="16px" height="16px" />
-                    {t("sheet.view.timetable")}
-                  </button>
-                )}
-                {supportsAiChatView && (
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={viewMode === "aiChat"}
-                    className={`${style.formActionItem} ${
-                      viewMode === "aiChat" ? style.formActionItemActive : ""
-                    }`}
-                    onClick={() => {
-                      applyViewMode(selectedFormId, "aiChat");
-                      viewModeMenu.setActive(false);
-                    }}
-                  >
-                    <Svg type="chat" width="16px" height="16px" />
-                    {t("sheet.view.aiChat")}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          {canManageSelected && selectedForm?.settings?.directInputMode && viewMode === "table" && ( // 직접 입력은 「행 추가」를 위에 바로(#2635)
-            <button type="button" className={style.formCardIconBtn} title={t("sheet.addRow")} aria-label={t("sheet.addRow")} onClick={handleAddRow}><Svg type="plus" width="18px" height="18px" /></button>
-          )}
+        </div>
+        <SheetViewTabs
+          modes={viewModes}
+          value={viewMode}
+          onChange={(mode) => confirmLeaveDoc() && applyViewMode(selectedFormId, mode)}
+        />
+        <div className={`${frame.actions} ${style.noPrint} ${NO_PRINT_CLASS}`}>
           {viewMode === "approval" ? (
             <button
               type="button"
@@ -2533,7 +2411,6 @@ const AltSheetView = ({
               title={t("sheet.print.batch")}
               aria-label={t("sheet.print.batch")}
               onClick={() => {
-                viewModeMenu.setActive(false);
                 handleDocBatchPrint();
               }}
             >
@@ -2546,7 +2423,6 @@ const AltSheetView = ({
               title={t("sheet.print.one")}
               aria-label={t("sheet.print.one")}
               onClick={() => {
-                viewModeMenu.setActive(false);
                 moreMenu.setActive(false);
                 handleSheetPrint();
               }}
@@ -2555,7 +2431,7 @@ const AltSheetView = ({
             </button>
           )}
 
-          {viewMode !== "approval" && (
+          {(viewMode !== "approval" || onCopySheetLink) && (
           <div className={style.sheetMenuWrap} ref={moreMenu.RefObject}>
             <button
               type="button"
@@ -2567,7 +2443,6 @@ const AltSheetView = ({
               aria-expanded={moreMenu.active}
               aria-haspopup="menu"
               onClick={() => {
-                viewModeMenu.setActive(false);
                 moreMenu.setActive(!moreMenu.active);
               }}
             >
@@ -2605,6 +2480,7 @@ const AltSheetView = ({
                 )}
                 {canManageSelected &&
                   viewMode !== "timetable" &&
+                  viewMode !== "approval" &&
                   viewMode !== "aiChat" && (
                   <>
                     <button
@@ -2662,7 +2538,7 @@ const AltSheetView = ({
       {/* 공통 검색·표시 항목·정렬 (행 기반 보기) */}
       {viewMode !== "aiChat" && (
       <div
-        className={`${style.sheetFilterToolbar} ${style.noPrint} ${NO_PRINT_CLASS}`}
+        className={`${frame.toolbar} ${style.noPrint} ${NO_PRINT_CLASS}`}
       >
         <SheetDetailFilterBar
           keyword={docKeyword}
@@ -2724,6 +2600,7 @@ const AltSheetView = ({
         />
       </div>
       )}
+      <div className={`${frame.body} ${BODY_CLASS[viewMode] ?? ""}`}>
       {viewMode === "aiChat" && selectedForm ? (
         <SheetAiChatView
           form={selectedForm}
@@ -3344,6 +3221,7 @@ const AltSheetView = ({
           </table>
         </div>
       ) : null}
+      </div>
 
       {cellPreview && (
         <div
