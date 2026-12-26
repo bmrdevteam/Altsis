@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-record-thin,tc-record-oneline,tc-feedback-parents,tc-club-assign
-# 말끝 회귀 확인 1 (#2986 뒤) (2026-12-26T12:04:33Z)
+/alter-eval set=skill only=sk-doc-minutes,sk-form-timetable,sk-rev-record,sk-syl-table
+# 스킬 고친 문제 확인 (#2982 뒤) (2026-12-26T12:07:16Z)
