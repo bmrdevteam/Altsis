@@ -21,6 +21,20 @@ export const SHEET_VIEW_MODES: TSheetViewMode[] = [
 export const formSupportsApproval = (form: TAltForm | undefined) =>
   !!form?.fields?.some((field) => field.type === "approval");
 
+/** 이 활동에서 고를 수 있는 보기. 순서가 곧 보기 전환 단추의 순서다. */
+export const availableViewModes = (supports: {
+  approval: boolean;
+  timetable: boolean;
+  aiChat: boolean;
+}): TSheetViewMode[] => [
+  "table",
+  "doc",
+  ...(supports.approval ? (["approval"] as const) : []),
+  "summary",
+  ...(supports.timetable ? (["timetable"] as const) : []),
+  ...(supports.aiChat ? (["aiChat"] as const) : []),
+];
+
 const storageKey = (formId: string) => `altSheet_${formId}_viewMode`;
 
 /** 양식별로 마지막에 고른 보기 (없으면 null) */
