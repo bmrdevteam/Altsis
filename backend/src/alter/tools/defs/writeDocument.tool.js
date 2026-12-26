@@ -22,7 +22,7 @@ import { lengthLine, lengthMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc } from "../../routing/rules/intoDoc.js";
 import { lessonsAsked } from "../../routing/rules/lessonSpan.js";
-import { weekendNote } from "../../core/weekendFacts.js";
+import { dateNotes } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
 import { amountWords, withApprovalEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
@@ -197,8 +197,8 @@ export default defineTool({
         .filter(Boolean)
         .join(" ");
     }
-    // 문서 날짜가 주말이면 답에서 짚게 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
-    const weekend = weekendNote({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
+    // 문서 날짜가 주말이거나 기한이 이미 지났으면 답에서 짚게 결과에 싣는다(core/weekendFacts.js, 예전 후처리 weekend-note).
+    const weekend = dateNotes({ message: request, texts: [content], now: ctx.now ? new Date(ctx.now) : undefined, zone: zoneOf(ctx) });
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
     const slip = ctx.turnFacts?.slipTold ? "" : ` ${OWN_SLIP}`;
