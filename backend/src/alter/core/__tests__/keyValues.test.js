@@ -5,8 +5,8 @@ const questions = ["**1번.** 어떤 수에 3을 더해 2배 하면 14이다. �
 describe("정답 번호와 정답 값", () => {
   test("번호 옆에 적은 값이 다른 보기이면 알린다", () => {
     const [first, ...rest] = wrongKeys(`${questions}\n\n| 문항 | 정답 | 해설 |\n|---|---|---|\n| 1번 | ④ (4) | 2(x+3)=14, x=4 |\n| 2번 | ② | I = 5 ÷ 10 = 0.5 A |`);
-    expect(first).toContain("1번 정답을 ④");
-    expect(first).toContain("보기 ③");
+    expect(first).toContain("1번 정답 번호 ④");
+    expect(first).toContain("보기 번호: ③");
     expect(rest).toEqual([]);
   });
   test("값을 옆에 적지 않아도 풀이 끝의 값으로 본다", () => {

@@ -22,7 +22,7 @@ describe("write_document: 정답 번호와 정답 값(tc-test-partial)", () => {
     const content = "# 형성평가\n\n**1번.** 어떤 수는?\n\n① 2 ② 3 ③ 4 ④ 5 ⑤ 6\n\n| 1번 | ④ (4) | x=4 |";
     const first = await tool.handler(c, { title: "형성평가", content });
     expect(first.redo).toBe(true);
-    expect(first.error).toContain("1번 정답을 ④");
+    expect(first.error).toContain("1번 정답 번호 ④");
     expect((await tool.handler(c, { title: "형성평가", content })).draft).toBeTruthy();
   });
 });

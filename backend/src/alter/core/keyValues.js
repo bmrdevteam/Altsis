@@ -44,7 +44,7 @@ export const wrongKeys = (content) => {
     for (const value of statedValues(line)) {
       if (value === known.get(mark)) return [];
       const same = [...known].filter(([, text]) => text === value);
-      if (same.length === 1) return [`${number}번 정답을 ${mark}로 적었는데 보기 ${mark}는 「${known.get(mark)}」이고, 정답 값 「${value}」은 보기 ${same[0][0]}입니다`];
+      if (same.length === 1) return [`${number}번 정답 번호 ${mark}(보기 글: ${known.get(mark)}), 정답 값 ${value}(보기 번호: ${same[0][0]})`];
     }
     return [];
   });
