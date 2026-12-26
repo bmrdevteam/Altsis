@@ -226,6 +226,7 @@ export const allDetail = (doc) =>
       ...(t.confirmation ? { card: { skill: t.confirmation.skill, summary: cut(t.confirmation.summary, 1500), details: t.confirmation.details, steps: t.confirmation.steps } } : {}),
       ...(t.draft ? { draft: { kind: t.draft.kind, title: t.draft.title, content: cut(t.draft.content, 12000) } } : {}),
       ...(t.error ? { error: t.error } : {}),
+      ...(t.probe?.checks?.length ? { checks: t.probe.checks } : {}),
       ms: t.ms,
       alt: altOf(t.tokens),
     })),
