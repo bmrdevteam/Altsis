@@ -52,6 +52,8 @@ import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js"
 import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
+import findTemplates from "./defs/findTemplates.tool.js";
+import useTemplate from "./defs/useTemplate.tool.js";
 import manageForm from "./defs/manageForm.tool.js";
 import manageReminder from "./defs/manageReminder.tool.js";
 import getSeasonSetup from "./defs/getSeasonSetup.tool.js";
@@ -127,6 +129,8 @@ const TOOLS = [
   gradeResponses,
   setGrading,
   copyActivity,
+  findTemplates,
+  useTemplate,
   deleteBoard,
   getCalendar,
   getMyCalendar,

@@ -238,6 +238,11 @@ export const WRITE_TOOL_ACCESS = {
     saves: ["calendarEvents.update"],
     checks: { "defs/updateMyCalendarEvent.tool.js": ["findWritableEvent"] },
   },
+  use_template: {
+    who: "템플릿이 보이고, 문서는 그 보드에 글을 쓸 수 있는 교사·활동은 그 보드에 활동을 만들 수 있는 교사(컨트롤러 판정)",
+    saves: ["posts.create", "templates.apply"],
+    checks: { "defs/useTemplate.tool.js": ["isBoardWriter", "canManageForm"], "lib/templateFind.js": ["findVisibleTemplate", "canUseTemplateKind"] },
+  },
   write_post: {
     who: "그 보드에 글을 쓸 수 있는 사람(isBoardWriter, 컨트롤러 판정)",
     saves: ["posts.create", "posts.update"],
