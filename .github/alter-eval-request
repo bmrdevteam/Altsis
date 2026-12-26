@@ -1,2 +1,2 @@
-/alter-eval set=forms only=tf-recalc
-# 카드 다시 셈하기 2 (2026-12-26T12:30:36Z)
+/alter-eval set=teacher only=tc-doc-append,tc-test-partial
+# 문서 덧붙이기·부분 점수 2 (2026-12-26T12:32:58Z)
