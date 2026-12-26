@@ -451,3 +451,17 @@ describe("예약 제안 이름(r7 db-morning-routine: 이름 없이 불러 「�
     expect(out.proposal.title).toBe("그날 할 일과 조언을 정리해 줘");
   });
 });
+
+describe("앞서 저장한 일정을 다시 넣지 않는다", () => {
+  const saved = async () => [{ title: "학부모 상담", start: new Date("2026-12-28T06:00:00Z"), end: new Date("2026-12-28T07:00:00Z"), isAllDay: false }];
+  const event = { title: "학부모 상담", date: "2026-12-28", startTime: "15:00", endTime: "16:00" };
+  test("이번 말에 없는 제목이고 똑같은 일정이 있으면 카드에 넣지 않는다", async () => {
+    const out = await propose(({ listPersonalEvents: saved, userMessage: "그럼 모레 오후 2시에 학년 협의 일정도 넣어 줘" }), event);
+    expect(out.error).toBe("ALREADY_SAVED");
+  });
+  test("사용자가 그 제목을 말했으면 전처럼 카드에서 알려 준다", async () => {
+    const out = await propose(({ listPersonalEvents: saved, userMessage: "월요일 3시에 학부모 상담 일정 넣어 줘" }), event);
+    expect(out.error).toBeUndefined();
+    expect(out.summary).toContain("이미 있습니다");
+  });
+});
