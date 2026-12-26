@@ -125,6 +125,13 @@ export const TURN_NOTES = [
       return lines && `메모의 명사형을 풀면 이런 동작입니다. 다른 동작으로 바꿔 쓰지 마세요. ${NOTE_ENDING}\n${lines}`;
     },
   },
+  {
+    id: "masked-names",
+    when: "글을 붙여 주면서 A~C 같은 기호 범위를 말함",
+    // 바꾼 글 아래에 「가온 = A」라고 적으면 답을 통째로 옮길 때 이름이 다시 드러난다(2026-12-26 teacher 14차 doc-memo-names).
+    applies: (t) => t.message.trim().split("\n").length > 2 && /[A-Z]\s*[~-]\s*[A-Z]/.test(t.message),
+    text: () => "글 속 이름을 기호로 바꿔 달라는 말이면, 바꾼 글 앞뒤의 설명에도 원래 이름을 쓰지 마세요. 어느 이름이 어느 기호인지도 적지 말고, 대응표는 따로 보관하라고만 하세요(사용자가 대응표를 달라고 했으면 줍니다).",
+  },
   { id: "date-events", when: "요청 날짜에 학교 행사가 있음(미리 읽음)", text: (t) => t.dateEventsNote },
   { id: "sender", when: "학생·학부모가 보낸 글을 붙여 넣음(미리 읽음)", text: (t) => t.senderNote },
   { id: "course-progress", when: "다음 차시 자료를 이어 쓰라는 말(진도 미리 읽음)", text: (t) => t.progressNote },
