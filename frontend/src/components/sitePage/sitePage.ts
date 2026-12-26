@@ -133,7 +133,7 @@ const plain = (text: string) =>
     .replace(/</g, "&lt;")
     .replace(/\{\{/g, "{ {");
 
-const inline = (node: Node): string => {
+const inline = (node: Node, pictures: boolean): string => {
   if (node.nodeType === Node.TEXT_NODE) return plain(node.textContent || "");
   if (node.nodeType !== Node.ELEMENT_NODE) return "";
   const element = node as Element;
@@ -141,9 +141,11 @@ const inline = (node: Node): string => {
   if (element.tagName === "BR") return " ";
   if (element.tagName === "IMG") {
     const src = element.getAttribute("src") || "";
-    return /^https?:/i.test(src) ? `![${plain(element.getAttribute("alt") || "")}](${linkUrl(src)})` : "";
+    return (pictures ? /^(?:https?:|data:image\/)/i : /^https?:/i).test(src)
+      ? `![${plain(element.getAttribute("alt") || "")}](${linkUrl(src)})`
+      : "";
   }
-  const text = Array.from(element.childNodes).map(inline).join("");
+  const text = Array.from(element.childNodes, (child) => inline(child, pictures)).join("");
   if (/^(?:B|STRONG)$/.test(element.tagName) && text.trim()) return `**${text.trim()}**`;
   const href = element.tagName === "A" ? element.getAttribute("href") || "" : "";
   return /^https?:/i.test(href) && text.trim() ? `[${text.trim()}](${linkUrl(href)})` : text;
@@ -152,9 +154,9 @@ const inline = (node: Node): string => {
 /** 마크다운 주소 칸에 넣을 수 있게 */
 const linkUrl = (url: string) => url.replace(/\s/g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
 
-const tableLines = (table: Element): string => {
+const tableLines = (table: Element, pictures: boolean): string => {
   const rows = Array.from(table.querySelectorAll("tr")).map((row) =>
-    Array.from(row.querySelectorAll("th,td")).map((cell) => inline(cell).replace(/\s+/g, " ").trim()),
+    Array.from(row.querySelectorAll("th,td")).map((cell) => inline(cell, pictures).replace(/\s+/g, " ").trim()),
   );
   const width = Math.max(0, ...rows.map((row) => row.length));
   if (!width) return "";
@@ -162,7 +164,7 @@ const tableLines = (table: Element): string => {
   return [line(rows[0]), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n");
 };
 
-const blocksOf = (parent: Element): string[] => {
+const blocksOf = (parent: Element, pictures = false): string[] => {
   const out: string[] = [];
   let loose = "";
   const flush = () => {
@@ -172,18 +174,18 @@ const blocksOf = (parent: Element): string[] => {
   for (const node of Array.from(parent.childNodes)) {
     const tag = node.nodeType === Node.ELEMENT_NODE ? (node as Element).tagName : "";
     if (!BLOCKS.test(tag)) {
-      loose += inline(node);
+      loose += inline(node, pictures);
       continue;
     }
     flush();
     const element = node as Element;
     const heading = /^H([1-6])$/.exec(tag);
-    if (heading) out.push(`${"#".repeat(Number(heading[1]))} ${inline(element).trim()}`);
-    else if (tag === "TABLE") out.push(tableLines(element));
+    if (heading) out.push(`${"#".repeat(Number(heading[1]))} ${inline(element, pictures).trim()}`);
+    else if (tag === "TABLE") out.push(tableLines(element, pictures));
     else if (tag === "UL" || tag === "OL") {
       const items = Array.from(element.children).filter((item) => item.tagName === "LI");
-      out.push(items.map((item, i) => `${tag === "OL" ? `${i + 1}.` : "-"} ${blocksOf(item).join(" ")}`).join("\n"));
-    } else out.push(...blocksOf(element));
+      out.push(items.map((item, i) => `${tag === "OL" ? `${i + 1}.` : "-"} ${blocksOf(item, pictures).join(" ")}`).join("\n"));
+    } else out.push(...blocksOf(element, pictures));
   }
   flush();
   return out.filter((block) => block.replace(/^#+\s*$/, "").trim());
@@ -191,3 +193,5 @@ const blocksOf = (parent: Element): string[] => {
 
 /** 홈페이지를 글(마크다운)로. 예전 화면·검색·Alter가 이 글을 읽는다. */
 export const siteText = (html: string): string => blocksOf(parse(html).body).join("\n\n").slice(0, MAX_TEXT);
+/** 다른 모드로 옮길 글. 문서에 담긴 그림도 함께 간다. */
+export const siteDraft = (html: string): string => blocksOf(parse(html).body, true).join("\n\n");

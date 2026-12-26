@@ -152,3 +152,23 @@ test("복사한 것을 다른 슬라이드에 붙이고, 묶었다 푼다", asyn
   desk.toggleGroup();
   assert.equal(desk.getState().selected.length, 2);
 });
+
+test("그림이 있는 쪽은 글 옆이나 제목 아래에 놓고, 옮길 글에 그림이 함께 나온다", async () => {
+  const bytes = Uint8Array.from(
+    Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
+  );
+  const picture = { bytes, ext: "png", width: 400, height: 200 };
+  const { deck } = await open([
+    { title: "봄", lines: [{ text: "꽃" }], picture },
+    { title: "바다", lines: [], picture },
+  ]);
+  const [beside, alone] = [0, 1].map((page) => nodes(deck, page).find(({ type }) => type === "picture").box);
+  assert.ok(beside.x > 640 && beside.x + beside.w < 1280, "글 오른쪽");
+  assert.ok(alone.w > beside.w && alone.y >= 190 && alone.y + alone.h <= 720, "제목 아래 크게");
+  [beside, alone].forEach(({ w, h }) => assert.equal(Math.round((w / h) * 10), 20));
+  assert.deepEqual(nodes(deck, 0).map(({ type }) => type).filter((type) => type === "picture").length, 1);
+  assert.equal(nodes(deck, 0).length, 3, "빈 오른쪽 칸은 남지 않는다");
+  const again = await Deck.open(await deck.bytes());
+  assert.match(again.drafts()[0], /^## 봄\n\n(?:- 꽃\n\n!\[\]\(blob:[^)]+\)|!\[\]\(blob:[^)]+\)\n\n- 꽃)$/);
+  assert.equal(again.texts()[0], "## 봄\n\n- 꽃");
+});

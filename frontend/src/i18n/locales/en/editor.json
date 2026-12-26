@@ -611,6 +611,7 @@
   },
   "mode": {
     "label": "Editor",
+    "convert": "Convert",
     "document": "Document",
     "sheet": "Sheet",
     "slides": "Slides",
