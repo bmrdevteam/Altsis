@@ -57,7 +57,7 @@ export const seedScenarioFacts = async ({
   materials = [],
 } = {}) => {
   if (!academyId || !conn[academyId]) return {};
-  await seedMaterials({ academyId, userId, materials });
+  await seedMaterials({ academyId, userId, schoolId, materials });
   // 구글 드라이브 연결과 고른 파일. 글(text)이 있는 파일이 있으면 평가용 토큰도 넣어
   // 가짜 드라이브(eval/fakeDrive.js)가 그 글을 돌려준다. 없으면 목록만 보이고 글은 읽지 못한다.
   if (googleDrive) {
