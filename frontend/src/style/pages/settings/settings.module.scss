@@ -768,7 +768,7 @@
 
 // --- 카드 ---
 .routine_card {
-  background: var(--card-bg, var(--component-color));
+  background: var(--component-color);
   border: var(--border-default);
   border-radius: var(--card-radius, 12px);
   padding: 16px 18px;
@@ -1143,6 +1143,10 @@
   .alter_tab_active:hover {
     background: color-mix(in srgb, var(--primary-color) 10%, var(--background-color));
     box-shadow: none;
+  }
+
+  .routine_card {
+    background: var(--card-bg);
   }
 
   // 카드 안 제목은 위 여백 없이 붙인다(새 스타일의 소제목 여백을 덮는다).
