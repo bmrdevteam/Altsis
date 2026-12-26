@@ -248,3 +248,14 @@ describe("도구 이름 사전(owner:audit.tool)", () => {
     }
   });
 });
+
+describe("늘 싣는 도구를 앞에 모은다(프롬프트 캐시)", () => {
+  test("갈래가 다른 두 턴도 앞쪽 도구와 그 차례가 같다", () => {
+    const toolsOf = (message) => buildTurnTools({ deps: { mode: "chat", ...workDepsOf(routeTurn({ message })) }, mode: "chat" }).runnable;
+    const shared = (list) => list.filter((tool) => tool.everyTurn).map((tool) => tool.name);
+    const [plain, board] = [toolsOf("안녕"), toolsOf("독서 활동 하나 만들어 줘")];
+    expect(board.length).toBeGreaterThan(plain.length);
+    expect(shared(board)).toEqual(shared(plain));
+    expect(board.slice(0, shared(board).length).every((tool) => tool.everyTurn)).toBe(true);
+  });
+});

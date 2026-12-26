@@ -794,7 +794,7 @@ const buildAnthropicBody = ({
     : {}),
   messages: anthropicMergeMessages(messages, model),
 });
-export const anthropicBuildBody = (args) => withAnthropicCache(withAnthropicThinking(buildAnthropicBody(args)));
+export const anthropicBuildBody = (args) => withAnthropicCache(withAnthropicThinking(buildAnthropicBody(args)), args.tools);
 
 const anthropicGenerate = async ({
   apiKey,
