@@ -158,6 +158,12 @@ export const studentTableFrom = ({ message, attachments, history, carried } = {}
   return null;
 };
 
+/** 줄 수와 사람 수. 한 학생이 여러 줄인 기록 표의 40줄을 「학생 40명」이라고 알려, 없는 15명을 찾으라는 답이 나갔다(#2948). */
+const whoText = (students) => {
+  const people = new Set(students.map((one) => one.id || one.name)).size;
+  return people === students.length ? `학생 ${people}명` : `${students.length}줄, 서로 다른 학생 ${people}명(같은 학생이 여러 줄에 나옴, 줄 수는 학생 수가 아님)`;
+};
+
 /** 턴 앞 사실 한 줄. 학생 이름은 싣지 않는다(표 자체는 도구가 읽는다). */
 export const pastedTableNote = (table, { evaluationTool = false } = {}) => {
   if (!table) return "";
@@ -167,5 +173,5 @@ export const pastedTableNote = (table, { evaluationTool = false } = {}) => {
   const use = evaluationTool
     ? " 이 표를 수업 평가 칸에 넣으라는 요청이면 save_course_evaluations에 entries 대신 fromTable: true와 수업 이름을 주세요. 코드가 표의 열을 같은 이름의 평가 항목에, 줄을 수강생에 맞춰 옮깁니다. 표의 값을 entries로 옮겨 적지 마세요."
     : "";
-  return `${table.source}: 학생 ${table.students.length}명, 넣을 수 있는 열 ${heads}.${bad}${use}`;
+  return `${table.source}: ${whoText(table.students)}, 넣을 수 있는 열 ${heads}.${bad}${use}`;
 };

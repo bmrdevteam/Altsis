@@ -8,6 +8,12 @@ const COUNTED = /(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})/gu;
 const NEAR = 0.3;
 const MIN = 100;
 
+/** 부탁한 분량에서 이만큼 벗어나면 다시 쓰게 한다. 「600자쯤」에 줄글 690자(전체 803자)를 써 놓고 답에서만 알렸다(2026-12-26 tc-lesson-levels). */
+const OVER = 1.1;
+const UNDER = 0.7;
+const ASKED_MIN = 200;
+const EACH = "마다";
+
 const plain = (value) => Number(String(value).replace(/,/g, ""));
 
 export const statedLength = ({ text, content, request = "", prior = "" }) => {
@@ -20,4 +26,32 @@ export const statedLength = ({ text, content, request = "", prior = "" }) => {
     if (unit !== CHARS || n === real || others.has(n) || Math.abs(n - real) > real * NEAR) return all;
     return `${real.toLocaleString("ko-KR")}${gap}${unit}`;
   });
+};
+
+/** 요청이 정한 글 전체의 글자 수. 여러 수를 말했거나 사람마다 정한 분량이면 0(문서 전체의 길이가 아니다). */
+export const askedLength = (request) => {
+  const said = [...String(request || "").matchAll(COUNTED)].filter((m) => m[3] === CHARS).map((m) => plain(m[1]));
+  return said.length === 1 && said[0] >= ASKED_MIN && !String(request).includes(EACH) ? said[0] : 0;
+};
+
+/** 벗어난 분량을 말하는 한 문장(다시 쓰게 할 때와 검토에 넘길 때 같은 말). */
+export const lengthLine = (miss) => (miss ? `부탁한 분량은 ${miss.asked}자인데 쓴 글은 ${miss.real}자입니다` : "");
+
+/** 제목·목록·표를 뺀 줄글과, 꾸밈 부호를 뺀 글 전체의 글자 수. */
+const textLengths = (content) => {
+  const lines = String(content || "").split("\n").map((line) => line.trim()).filter(Boolean);
+  const prose = lines.filter((line) => !/^(?:#|[-*|>]|\d+[.)]|[①-⑩])/.test(line) && !/^\*\*[^*]+\*\*$/.test(line));
+  const size = (list) => list.join("\n").replace(/[*_`#]/g, "").length;
+  return { prose: size(prose), all: size(lines) };
+};
+
+/**
+ * 문서가 부탁한 분량을 벗어났으면 { asked, real }. 넘친 것은 줄글만, 모자란 것은 글 전체로 재어, 덧붙인 물음이나 제목 때문에 걸리지 않게 한다.
+ */
+export const lengthMiss = (request, content) => {
+  const asked = askedLength(request);
+  if (!asked) return null;
+  const { prose, all } = textLengths(content);
+  if (prose > asked * OVER) return { asked, real: prose };
+  return all < asked * UNDER ? { asked, real: all } : null;
 };

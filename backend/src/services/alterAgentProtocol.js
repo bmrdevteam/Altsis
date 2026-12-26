@@ -638,7 +638,7 @@ export const runAgentLoop = async ({
         askCard = null;
       }
       // redoWith: 같은 도구가 아니라 다른 도구로 가라고 돌려보낸 경우(강의계획서 칸 고치기를 설정·문서 도구가 받았을 때).
-      if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || "") };
+      if (data?.redo && data?.error) pendingRedo = { name: action.name, label, next: String(data.redoWith || ""), besideDraft: Boolean(draft) }; // 앞서 낸 문서가 있어도 이 일은 남았다
       else if (pendingRedo && (pendingRedo.name === action.name || pendingRedo.next === action.name) && !data?.error) pendingRedo = null;
       if (data?.ask && !askCard && !confirmation) askCard = data.ask;
       if (data?.offer?.tool && data?.offer?.text) pendingOffer = offerOf(data.offer);
