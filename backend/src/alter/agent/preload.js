@@ -49,7 +49,7 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
       ? input.boardAddressSeed
       : student
         ? null
-        : loadBoardAddressSeed(ctx, input.message).then((board) => board || loadFilingSeed({ ctx: toolCtx, message: input.message, tools }).catch(() => null)),
+        : loadBoardAddressSeed(ctx, input.message).then((board) => board || loadFilingSeed({ ctx: toolCtx, message: input.message, history: input.history, tools }).catch(() => null)),
     // 두 기억 저장소 개수(#1357 #1361). 기억을 넘긴 호출자(평가·테스트)는 넘긴 값만 쓴다.
     typeof input.memory === "string" ? null : loadMemoryCounts(ctx),
     // 오늘 내 Alt 사용량·한도를 물으면 화면 상태와 같은 값을 미리 읽는다(#1380).
@@ -73,5 +73,5 @@ export const preloadTurn = async ({ ctx, input, student = false, tools, toolCtx 
   const memory = counts ? memoryStoresNote({ own, school: schoolNote, ...counts }) : joinSchoolNote(own, schoolNote);
   // 미리 센 옮길 보드 수도 답이 지킬 사실이다(#1261 30라운드). 보드 주소 사실과 함께 seed.mustSay로 넘긴다(core/counts).
   const seed = move.mustSay?.length ? { links: [], note: "", ...(found || {}), mustSay: [...(found?.mustSay || []), ...move.mustSay] } : found || null;
-  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes: toolParts.facts, toolData: toolParts.data };
+  return { memory, schoolContext: Boolean(schoolNote), dateEventsNote, sender, progress, turnImages, steps, seed, aiUsageNote, otherSchoolNote, moveBoardsNote: move.note, screenNote, toolNotes: toolParts.facts, toolData: [toolParts.data, found?.data].filter(Boolean).join("\n\n") };
 };

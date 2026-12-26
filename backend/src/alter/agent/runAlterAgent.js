@@ -100,6 +100,7 @@ export const depsForMode = (mode, ctx = {}) => {
     includeScheduleTool: ctx.allowScheduleTool !== false && schedulesOn(ctx),
     includeTriggerTool: Array.isArray(ctx.triggerEvents),
     ...shared,
+    ...(ctx.deps || {}), // 측정의 가상 활동(eval/live/worlds). 도구는 ctx.deps 대신 이 목록을 받으므로 여기서 넘겨야 닿는다
   };
 };
 

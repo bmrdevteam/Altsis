@@ -7,7 +7,7 @@ import { checkCase } from "../qualityScore.js";
 import { worldOf } from "../worlds/index.js";
 
 test("문제마다 가상 활동이 있고, 그 활동을 도구가 읽는다", async () => {
-  for (const one of EVAL_CASE_SETS.forms.cases) expect(worldOf(one.world)?.context.formId).toBeTruthy();
+  for (const one of EVAL_CASE_SETS.forms.cases) expect(typeof worldOf(one.world)?.deps.respondFormById).toBe("function");
   const { context, deps } = worldOf("proposal");
   const out = await submitFormResponse.propose({ user: { _id: "u", academyId: "a", userName: "김하늘" }, academyId: "a", timeZone: "Asia/Seoul", pageContext: context, deps }, {});
   expect(out.summary).toContain("행정(회람)");

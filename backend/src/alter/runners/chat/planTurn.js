@@ -24,6 +24,8 @@ import { turnLanguageLine } from "../../agent/turnLanguage.js";
 import { decidesForMe } from "../../core/decideForMe.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import { asksForWork } from "../../routing/rules/asksForWork.js";
+import { writesFiling } from "../../routing/rules/intent.js";
+import { templateSkill } from "../../skills/work/templateSkill.js";
 import { pastedPart } from "../../core/pastedInstructions.js";
 
 // 한국어 JSON은 글자마다 토큰이 들어 단계 다섯·사용자 말 옮김에 500이 모자라 JSON이 잘렸다(2026-12-21 측정: 계획없음(SCHEMA) 3번).
@@ -33,6 +35,8 @@ const PLAN_MAX_TOKENS = 1500;
 export const wantsPlan = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
   if (!message || input.writeTurn || decidesForMe(message)) return false;
+  // 기안 올리기는 내용·결재선이 다 보이는 확인 카드가 곧 확인이다. 계획 카드를 앞에 두면 두 번 묻는다(2026-12-26 forms 측정).
+  if (writesFiling(message)) return false;
   // 붙여 넣은 글 속 「바꿔」·「보내」는 사용자가 시킨 일이 아니다. 사용자 자신의 요청 줄만 본다.
   const pasted = pastedPart(message);
   if (!asksForWork(pasted ? message.slice(0, message.length - pasted.length) : message)) return false;
@@ -75,7 +79,9 @@ export const planTurn = async ({ prepared, skillGate, complete } = {}) => {
   if (!wantsPlan({ input, ctx })) return null;
   const call = complete || defaultComplete(provider);
   if (!call) return null;
-  const tools = plannableTools({ baseDeps, skillGate });
+  // 템플릿을 말하지 않은 요청의 계획이 템플릿 도구를 골라 「어느 보드에 만들까요?」로 끝났다(2026-12-26 forms 측정).
+  const offTopic = templateSkill.when.test(input.message) ? [] : templateSkill.tools;
+  const tools = plannableTools({ baseDeps, skillGate }).filter((tool) => !offTopic.includes(tool.name));
   const { plan, usage, error } = await makePlan({ message: input.message, history: input.history, pageContext: ctx.pageContext, tools, complete: call, languageNote: turnLanguageLine({ ctx, input }) });
   // 계획이 없으면 예전처럼 고리를 돈다. 까닭은 결과에 꼬리표로 남긴다(측정 살핌, runners/chat/run.js planMiss).
   // 바꾸라면서 바꾸지 말라는 요청(빈 계획, #2671): 이번 턴의 쓰기는 카드 전에 돌려보내 되묻게 한다(writeConfirm planConflict).

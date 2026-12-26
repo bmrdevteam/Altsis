@@ -18,16 +18,21 @@ const WRITING_RULES = {
 학생 이름과 연락처를 본문에 드러내지 않는다.`,
 };
 
-const proposal = () => {
+/** away: 그 활동을 열지 않은 화면(달력)에서 부탁한다. 학교에는 다른 활동도 있어 낼 양식을 찾아야 한다. */
+const proposal = ({ away = false } = {}) => {
   const base = proposalForm();
   const form = { ...base, approvalGroups: [...base.approvalGroups, { id: "g3", title: "행정(회람)", kind: "circulation", members: [{ user: PEOPLE.office }, { user: PEOPLE.other }] }] };
   const board = { _id: form.board, name: "결재 보드", isActive: true };
   const people = Object.values(PEOPLE).filter((one) => one !== PEOPLE.me);
+  const survey = { _id: "a".repeat(24), board: form.board, title: "과학 실험 재료 만족도 조사", kind: "form", isActive: true, fields: [], settings: {} };
+  const forms = away ? [survey, form] : [form];
   return {
-    context: { pageType: "activity", boardId: form.board, formId: form._id, boardName: board.name, label: form.title },
+    context: away ? { pageType: "calendar" } : { pageType: "activity", boardId: form.board, formId: form._id, boardName: board.name, label: form.title },
     deps: {
-      respondFormById: async (id) => (String(id) === form._id ? form : null),
-      respondSchoolForms: async () => [form],
+      respondFormById: async (id) => forms.find((one) => one._id === String(id)) || null,
+      respondSchoolForms: async () => forms,
+      loadAccessibleAltBoardFormsContext: async () => ({ boards: [{ ...board, creator: "none" }], forms, schoolRole: "teacher" }),
+      boardActivityPairs: async () => ({ visible: forms.map((one) => ({ form: one, board })) }),
       respondBoard: async () => board,
       respondRole: async () => "teacher",
       respondMyRows: async () => [],
@@ -38,5 +43,5 @@ const proposal = () => {
   };
 };
 
-const WORLDS = { proposal };
+const WORLDS = { proposal, proposalAway: () => proposal({ away: true }) };
 export const worldOf = (name) => (Object.prototype.hasOwnProperty.call(WORLDS, String(name)) ? WORLDS[name]() : null);
