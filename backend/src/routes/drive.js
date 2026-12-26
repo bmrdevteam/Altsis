@@ -22,6 +22,7 @@ router.post("/folders", drive.addFolder);
 router.post("/files/check", drive.checkNames);
 router.post("/files", drive.addFile);
 router.post("/import", drive.importFile);
+router.get("/received/content", drive.findReceivedContent);
 
 router.post("/items/move", drive.move);
 router.post("/items/copy", drive.copy);
@@ -33,6 +34,7 @@ router.get("/items/:id/signed", drive.signFile);
 router.get("/items/:id/content", drive.findContent);
 router.put("/items/:id/content", drive.updateContent);
 router.get("/items/:id/text", drive.findText);
+router.get("/items/:id/html", drive.findHtml);
 router.put("/items/:id/thumb", drive.updateThumb);
 router.get("/items/:id/versions", drive.findVersions);
 router.post("/items/:id/versions", drive.addVersion);

@@ -825,7 +825,8 @@
       "goTo": "Open its folder",
       "close": "Close menu",
       "edit": "Edit",
-      "versions": "Version history"
+      "versions": "Version history",
+      "publish": "Publish as post"
     },
     "selectedOne": "{{n}} selected",
     "selectedMany": "{{n}} selected",
@@ -946,6 +947,18 @@
       "emptyConfirmMany": "Delete all {{n}} items you can delete permanently? This cannot be undone."
     },
     "uploadFolder": "Upload folder",
+    "attach": {
+      "title": "Attach from Materials",
+      "search": "Search",
+      "note": "A copy of the current content is attached. Editing the material later doesn't change the attached file.",
+      "goNone": "Attach",
+      "goOne": "Attach {{n}} file",
+      "goMany": "Attach {{n}} files",
+      "reading": "Attaching...",
+      "tooBig": "Over 20 MB",
+      "pathAria": "Folder path",
+      "noReceived": "No received files"
+    },
     "file": {
       "back": "Back",
       "versions": "Versions",
@@ -953,7 +966,8 @@
       "saving": "Saving...",
       "savedAt": "Saved at {{time}}",
       "noView": "This format can't be viewed here. Download the file to open it.",
-      "unreadable": "This file can't be read. It may be password-protected or damaged."
+      "unreadable": "This file can't be read. It may be password-protected or damaged.",
+      "alterPlace": "Materials — {{name}}"
     },
     "coEdit": {
       "name": "Shared editing",
@@ -1042,8 +1056,22 @@
       "notice": "Showing text only. Download the file to see its tables, pictures and layout.",
       "cut": "The text is long, so only the first part is shown.",
       "empty": "This file has no text to show.",
-      "make": "Make a document from the text"
+      "make": "Make a document from the text",
+      "makeWord": "Convert to document"
     },
-    "tooManyInFolder": "You can upload up to {{max}} files from a folder at a time. Upload it in parts."
+    "tooManyInFolder": "You can upload up to {{max}} files from a folder at a time. Upload it in parts.",
+    "publish": {
+      "title": "Publish “{{name}}” as a post",
+      "note": "The post editor of the board you choose opens with this file's content. Nobody can see it until you save or publish it there.",
+      "boards": "Board to write on",
+      "go": "Open post editor",
+      "opening": "Opening..."
+    },
+    "save": {
+      "go": "Save to Materials",
+      "saving": "Saving...",
+      "open": "Saved · Open"
+    },
+    "fromTemplate": "Create from template"
   }
 }

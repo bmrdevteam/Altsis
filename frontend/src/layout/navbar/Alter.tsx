@@ -1,14 +1,12 @@
 import i18n from "i18n";
-import { useAuth } from "contexts/authContext";
 import { useAlter } from "contexts/alterContext";
-import { canShowAlter } from "pages/boards/altBoard/formAiPermission";
+import useAlterEnabled from "hooks/useAlterEnabled";
 import AlterPanel from "./AlterPanel";
 import AlterStarIcon from "./AlterStarIcon";
+import ChatPortal from "./chatUi/ChatPortal";
 import style from "./Alter.module.scss";
 
 const Alter = () => {
-  const { currentSchool, currentSeason, currentRegistration, currentUser } =
-    useAuth();
   const {
     isOpen,
     isWorking,
@@ -17,15 +15,9 @@ const Alter = () => {
     close,
   } = useAlter();
 
-  const aiEnabled = canShowAlter(currentSchool, currentSeason, {
-    role: currentRegistration?.role,
-    auth: currentUser?.auth,
-    userId: currentUser?._id,
-    user: currentUser,
-    schoolId: currentSchool?._id,
-  });
+  const enabled = useAlterEnabled();
 
-  if (!aiEnabled || currentUser?.isParent) return null;
+  if (!enabled) return null;
 
   return (
     <div className={style.alterRoot}>
@@ -51,13 +43,17 @@ const Alter = () => {
       >
         <AlterStarIcon size={20} state={isWorking ? "working" : "idle"} />
       </button>
-      {/* 닫아도 언마운트하지 않아 진행 중 fetch/SSE가 끊기지 않음 */}
-      <div
-        className={isOpen ? undefined : style.panelHostHidden}
-        aria-hidden={!isOpen}
-      >
-        <AlterPanel onClose={close} />
-      </div>
+      {/* 휴대폰에서는 위 막대가 쌓이는 층이라, 그 안에 두면 화면 가득 연 자료 파일 뒤에 깔린다. body로 옮겨 그린다. */}
+      <ChatPortal>
+        {/* 닫아도 언마운트하지 않아 진행 중 fetch/SSE가 끊기지 않음 */}
+        <div
+          className={`${style.panelHost} ${isOpen ? "" : style.panelHostHidden}`}
+          aria-hidden={!isOpen}
+          data-alter-skip
+        >
+          <AlterPanel onClose={close} />
+        </div>
+      </ChatPortal>
     </div>
   );
 };

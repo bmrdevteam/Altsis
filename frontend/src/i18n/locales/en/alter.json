@@ -361,6 +361,7 @@
     "charCountOne": "{{n}} char",
     "charCountMany": "{{n}} chars",
     "notSaved": "Not saved · download to keep",
+    "notSavedDrive": "Not saved yet",
     "more": "More for {{title}}",
     "noRows": "No rows.",
     "kind": {
@@ -716,6 +717,7 @@
     "viewCode": "View code",
     "copyCode": "Copy code",
     "getHtmlFile": "Download as HTML file",
+    "driveSaved": "Saved to My materials: {{name}}",
     "copyLink": "Copy school link",
     "discard": "Discard this document",
     "tooBig": "Too large · code only",
@@ -2532,7 +2534,11 @@
     "codeRetry": "Recalculating",
     "templates": "Templates: {{n}}",
     "templatesNone": "No matching template",
-    "templateOne": "Read the template “{{title}}”"
+    "templateOne": "Read the template “{{title}}”",
+    "materialsFound": "Materials matching “{{q}}”: {{n}}",
+    "materialsFolder": "{{place}}: {{n}}",
+    "material": "Material “{{name}}”",
+    "materialCut": "Material “{{name}}” (first part only)"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",

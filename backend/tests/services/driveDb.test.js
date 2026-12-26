@@ -364,6 +364,10 @@ describe("목록", () => {
 test("받은 파일을 내 자료에 두면 사본이라, 원본이 지워져도 남는다", async () => {
   s3.files.set("eval/chat/room/1.txt", "받은 글");
   const { insertedId } = await world.models.ChatFile(world.HOME).collection.insertOne({ user: me()._id, fileName: "받은 것.txt", key: "eval/chat/room/1.txt" });
+  // 글·채팅·양식에 다시 붙일 때는 내용만 읽는다. 남에게는 보이지 않는다.
+  const content = `/received/content?id=chat:${insertedId}`;
+  expect((await call("GET", content)).text).toBe("받은 글");
+  expect((await world.as(world.people.other)("GET", content)).status).toBe(403);
   const { body } = await call("POST", "/import", { id: `chat:${insertedId}` });
   s3.files.delete("eval/chat/room/1.txt");
   expect(body.item).toMatchObject({ name: "받은 것.txt", space: "me", size: Buffer.byteLength("받은 글") });

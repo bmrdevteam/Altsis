@@ -13,6 +13,7 @@ import useFormResponseGuard from "./useFormResponseGuard";
 import EditorAnswerField from "./editorField/EditorAnswerField";
 import { editorOf, extraFilesOf } from "./editorField/fieldEditor";
 import useEditorAnswers from "./editorField/useEditorAnswers";
+import DriveAttach from "components/drive/attach/DriveAttach";
 import FormFileAnswerList from "./FormFileAnswerList";
 import { CommitDateInput, DateInputWithOverlay, dateRangeError } from "./CommitDateInput";
 import { clockLabel, dayKeyLabel, dayKeysBetween, dayKeyWeekday, hasDateWindow, isOutsideDateWindow, selectableDayKeys } from "./formDates";
@@ -2785,6 +2786,7 @@ const AltFormRenderer = ({
                     {items.length > 0 && t("renderer.file.attached", { n: items.length })}
                   </span>
                 </div>
+                <DriveAttach className={style.docLinkAdd} boardId={board._id} max={1} onFiles={([file]) => handleFileSelect(file)} />
                 <button
                   type="button"
                   className={style.docLinkAdd}

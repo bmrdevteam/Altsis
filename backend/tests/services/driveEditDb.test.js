@@ -7,6 +7,8 @@ import { academy, driveWorld, s3 } from "../helpers/driveWorld.js";
 import { cleanAcademy } from "../../src/services/drive/cleanup.js";
 import { DRIVE_LIMITS } from "../../src/services/drive/limits.js";
 import { textSettled } from "../../src/services/drive/text.js";
+import { exportMarkdown } from "../../src/services/markdownExport/index.js";
+import { buildZip } from "../../src/services/markdownExport/zip.js";
 
 const world = driveWorld();
 const me = () => world.people.writer;
@@ -205,6 +207,30 @@ describe("내용으로 찾기", () => {
     expect((await call("GET", `/items/${file.id}/text`)).body).toEqual({ text: "이름,반\n가,1", cut: false });
     const zip = await world.upload(me(), "a.zip");
     expect((await call("GET", `/items/${zip.id}/text`)).body.message).toBe("DRIVE_TEXT_FAILED");
+  });
+});
+
+describe("워드 파일을 문서로", () => {
+  /** 가짜 S3의 업로드는 글로 두므로, 워드 파일의 바이트는 저장된 자리에 바로 놓는다. */
+  const uploadDocx = async (bytes, name = "안내.docx") => {
+    const before = new Set(s3.files.keys());
+    const { id } = await world.upload(me(), name);
+    s3.files.set([...s3.files.keys()].find((key) => !before.has(key)), bytes);
+    return (await call("GET", `/items/${id}/html`)).body;
+  };
+
+  test("제목·목록·표를 지킨 HTML을 준다", async () => {
+    const { buffer } = exportMarkdown({ content: "# 바다 여행\n\n- 도시락\n- 물\n\n| 이름 | 반 |\n| --- | --- |\n| 가온 | 1 |\n", format: "docx" });
+    const { html } = await uploadDocx(buffer);
+    expect(html).toContain("<h1>바다 여행</h1>");
+    expect(html).toMatch(/도시락/);
+    expect(html).toMatch(/<table>.*가온.*<\/table>/s);
+  });
+
+  test("깨졌거나, 풀면 너무 커지는 파일은 읽지 않는다", async () => {
+    expect(await uploadDocx(Buffer.from("워드 아님"))).toEqual({ message: "DRIVE_TEXT_FAILED" });
+    const bomb = buildZip([{ name: "word/document.xml", data: Buffer.alloc(41 * 1024 * 1024) }]);
+    expect(await uploadDocx(bomb, "큰 것.docx")).toEqual({ message: "DRIVE_TEXT_FAILED" });
   });
 });
 

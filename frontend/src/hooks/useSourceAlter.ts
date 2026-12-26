@@ -5,10 +5,20 @@ import { pictureFile, readPicture, TPicture } from "components/deck/picture";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
-import type usePostMode from "./usePostMode";
+import type { TSourceMode } from "components/editorModes/editorModes";
+import type { TSourceHandle } from "components/editorModes/SourceEditor";
 
 type Props = {
-  modes: ReturnType<typeof usePostMode>;
+  /** 고치는 칸 */
+  modes: {
+    /** 원본이 파일인 모드. 아니면 null(알리지 않는다) */
+    source: TSourceMode | null;
+    editor: { readonly current: TSourceHandle | null };
+    /** 고칠 때마다 오르는 수 */
+    edits: { readonly current: number };
+    /** 원본에 쓰인 글. 읽지 못하면 null */
+    plainText: () => Promise<string | null>;
+  };
   boardId?: string;
   boardName?: string;
   /** Alter에 보이는 화면 이름 */
@@ -69,7 +79,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
   }, [watching, source, edits]);
 
   useEffect(() => {
-    if (!register || !source || !boardId) return;
+    if (!register || !source) return;
     text.current = "";
     /** 열린 발표는 바로 읽는다. 나머지는 뽑아 둔 글 */
     const now = () => {

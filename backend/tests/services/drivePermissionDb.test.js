@@ -35,6 +35,8 @@ const BOARD = {
   "GET /items/:id/content": { call: ({ file }) => ["GET", `/items/${file}/content`], want: { ...everyone(200), outsider: 404 } },
   "PUT /items/:id/content": { call: ({ file, version }) => ["PUT", `/items/${file}/content?base=${version}`, "글"], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   "GET /items/:id/text": { call: ({ file }) => ["GET", `/items/${file}/text`], want: { ...everyone(200), outsider: 404 } },
+  // 워드 파일이 아니라 409. 볼 수 없는 사람은 그 앞에서 404
+  "GET /items/:id/html": { call: ({ file }) => ["GET", `/items/${file}/html`], want: { ...everyone(409), outsider: 404 } },
   "GET /items/:id/versions": { call: ({ file }) => ["GET", `/items/${file}/versions`], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   "POST /items/:id/versions/:version/restore": { call: ({ file, first }) => ["POST", `/items/${file}/versions/${first}/restore`], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   "GET /thumbs": { call: ({ file }) => ["GET", `/thumbs?space=${world.boardId}&ids=${file}`], want: { ...everyone(200), outsider: 404 } },
@@ -55,6 +57,7 @@ const OTHERS = {
   "GET /trash": { call: () => ["GET", `/trash?school=${world.school._id}`], want: everyone(200) },
   "GET /usage": { call: () => ["GET", `/usage?school=${world.school._id}`], want: { ...everyone(403), manager: 200 } },
   "PUT /limits": { call: () => ["PUT", "/limits", { school: String(world.school._id), teacher: 10, student: 5 }], want: { ...everyone(403), manager: 200 } },
+  "GET /received/content": { call: () => ["GET", `/received/content?id=chat:${world.oid()}`], want: everyone(404) },
   "POST /import": { call: () => ["POST", "/import", { id: `chat:${world.oid()}` }], want: { ...everyone(404), parent: 403 } },
 };
 

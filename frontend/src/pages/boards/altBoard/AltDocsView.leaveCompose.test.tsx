@@ -25,7 +25,7 @@ jest.mock("contexts/authContext", () => {
     currentUser: { _id: "u1", userId: "u1", academyId: "a", auth: "member" },
     currentSchool: { school: "s" },
   };
-  return { useAuth: () => auth };
+  return { useAuth: () => auth, useAuthMaybe: () => auth };
 });
 jest.mock("contexts/themeContext", () => ({
   useTheme: () => ({ designStyle: mockDesignStyle }),

@@ -26,6 +26,9 @@ export const coursePath = (list, syllabusId) => `/courses/${list}/${part(syllabu
 /** 학교 관리 화면의 탭(탭 이름은 화면이 읽는 해시 그대로). query: 그 탭이 읽는 값(`item=…`). */
 export const schoolTabPath = (schoolId, tab, query = "") => `/admin/schools/${part(schoolId)}${query ? `?${query}` : ""}#${tab}`;
 
+/** 자료 하나(정보가 함께 열린다). */
+export const materialPath = (itemId) => `/boards?item=${part(itemId)}#materials`;
+
 /** 보드 목록(보드 만들기)과 관리자 양식 목록. 둘 다 템플릿을 고르는 자리가 있다. */
 export const boardListPath = () => "/boards";
 export const formListPath = () => "/admin/forms";

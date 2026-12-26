@@ -43,6 +43,12 @@
   display: none;
 }
 
+@media print {
+  .panelHost {
+    display: none;
+  }
+}
+
 // 전체 화면: 왼쪽에 대화 목록, 오른쪽에 대화(AlterPanel.tsx). 좁은 화면에서는 대화만 보인다.
 .splitRoot {
   display: flex;

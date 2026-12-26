@@ -13,7 +13,8 @@ import { TDriveItem, TDriveResult, TDriveSpace, TDriveTarget } from "types/drive
 import { TMenuEntry } from "./DriveMenu";
 import MoveDialog, { TPlacing } from "./MoveDialog";
 import NameDialog from "./NameDialog";
-import { canEditHere } from "./driveKinds";
+import PublishDialog from "./PublishDialog";
+import { canEditHere, opensHere } from "./driveKinds";
 import { failureText, itemPath, MY_SPACE, TOpenAs } from "./driveView";
 import style from "./drive.module.scss";
 
@@ -54,8 +55,10 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const prefix = useAppPrefix();
   const [renaming, setRenaming] = useState<TDriveItem | null>(null);
   const [placing, setPlacing] = useState<{ how: TPlacing; items: TDriveItem[] } | null>(null);
+  const [publishing, setPublishing] = useState<TDriveItem | null>(null);
   const [notice, setNotice] = useState<TNotice | null>(null);
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
+  const writable = spaces.filter(({ type, canWrite }) => type === "board" && canWrite);
   const canCopy = spaces.some(({ canWrite }) => canWrite);
 
   useEffect(() => {
@@ -120,7 +123,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
   const copy = (items: TDriveItem[]) => setPlacing({ how: "copy", items });
 
   const entriesOf = (item: TDriveItem): TMenuEntry[] => {
-    const entry = (key: "open" | "edit" | "versions" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
+    const entry = (key: "open" | "edit" | "versions" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "publish" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
       when ? [{ key, icon, label: i18n.t(`boards:drive.menu.${key}`), run: act, danger }] : [];
     const isFile = item.kind === "file";
     const mine = item.space === MY_SPACE;
@@ -135,6 +138,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
       ...entry("download", "download", () => download([item]), isFile),
       ...entry("save", "save", () => saveToMine(item), !mine && hasMine),
       ...entry("link", "link", () => copyLink(item), !mine),
+      ...entry("publish", "postAdd", () => setPublishing(item), opensHere(item) && writable.length > 0),
       ...entry("versions", "history", () => onOpenAs(item, "versions"), isFile && item.can.edit),
       ...entry("info", "infoCircle", () => onInfo(item)),
       ...entry("trash", "trash", () => trash([item]), item.can.change, true),
@@ -157,6 +161,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect
           }}
         />
       )}
+      {publishing && <PublishDialog item={publishing} boards={writable} onClose={() => setPublishing(null)} />}
       {placing && (
         <MoveDialog
           placing={placing.how}

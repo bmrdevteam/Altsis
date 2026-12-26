@@ -51,6 +51,7 @@ import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
+import readMaterials from "./defs/readMaterials.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import findTemplates from "./defs/findTemplates.tool.js";
 import useTemplate from "./defs/useTemplate.tool.js";
@@ -172,6 +173,7 @@ const TOOLS = [
   createGoogleCalendarEvent,
   callExternalTool,
   getGoogleDrive,
+  readMaterials,
 ];
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));

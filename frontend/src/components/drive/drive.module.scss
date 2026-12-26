@@ -1095,6 +1095,11 @@ p.error {
   gap: 8px;
 }
 
+.choicesLong {
+  max-height: 46vh;
+  overflow: auto;
+}
+
 .choice {
   display: flex;
   gap: 12px;
@@ -1136,6 +1141,81 @@ p.error {
   margin-top: 14px;
   color: var(--accent-1);
   font-size: 14px;
+}
+
+// ── 자료에서 첨부 ──
+.attachHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  .chips {
+    margin: 0;
+  }
+
+  .search {
+    width: 200px;
+  }
+}
+
+.attachList {
+  height: 360px;
+  max-height: 50vh;
+  overflow-y: auto;
+  border: $line;
+  border-radius: 10px;
+}
+
+.attachRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 4px 6px 0;
+  cursor: pointer;
+
+  .itemCheck {
+    margin: 0;
+  }
+}
+
+.attachOff {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.attachEntry {
+  min-height: 50px;
+  padding-left: 30px;
+
+  > svg {
+    flex-shrink: 0;
+    fill: var(--accent-3);
+  }
+}
+
+.attachPath {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: $line;
+  color: var(--accent-1);
+  font-size: 14px;
+}
+
+.attachNote {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--accent-3);
+  font-size: 14px;
+  text-align: center;
 }
 
 .tree {
