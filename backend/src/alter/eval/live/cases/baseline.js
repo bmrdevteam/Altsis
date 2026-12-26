@@ -122,6 +122,7 @@ export const FAMILIES = {
   // 스킬(cases/skill.js, skill-agent는 같은 문제를 에이전트로)
   "skill-response": "스킬 응답(기안·신청서)",
   "skill-document": "스킬 문서",
+  "skill-site": "스킬 홈페이지",
   "skill-activity": "스킬 활동",
   "skill-syllabus": "스킬 학습계획서",
   "skill-form": "스킬 양식",
