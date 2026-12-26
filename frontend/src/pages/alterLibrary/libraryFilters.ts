@@ -27,13 +27,14 @@ export type TLibraryChipTone =
   | "Activity"
   | "Form"
   | "Deck"
+  | "Sheet"
   | "Grade";
 
 export const ALL_SKILLS_TONE: TLibraryChipTone = "All";
 
 export const LIBRARY_SKILL_LABELS: Array<{
   id: TAlterSkillId;
-  labelKey: `pages:alterLibrary.skill.${"chat" | "syllabus" | "evaluation" | "archive" | "document" | "documentReview" | "formResponse" | "activity" | "form" | "deck" | "grade" | "search"}`;
+  labelKey: `pages:alterLibrary.skill.${"chat" | "syllabus" | "evaluation" | "archive" | "document" | "documentReview" | "formResponse" | "activity" | "form" | "deck" | "sheet" | "grade" | "search"}`;
   tone: TLibraryChipTone;
 }> = [
   { id: "chat", labelKey: "pages:alterLibrary.skill.chat", tone: "Closed" },
@@ -46,6 +47,7 @@ export const LIBRARY_SKILL_LABELS: Array<{
   { id: "activity-draft", labelKey: "pages:alterLibrary.skill.activity", tone: "Activity" },
   { id: "form-draft", labelKey: "pages:alterLibrary.skill.form", tone: "Form" },
   { id: "deck-draft", labelKey: "pages:alterLibrary.skill.deck", tone: "Deck" },
+  { id: "sheet-draft", labelKey: "pages:alterLibrary.skill.sheet", tone: "Sheet" },
   { id: "assessment-grade", labelKey: "pages:alterLibrary.skill.grade", tone: "Grade" },
   { id: "search", labelKey: "pages:alterLibrary.skill.search", tone: "All" },
 ];

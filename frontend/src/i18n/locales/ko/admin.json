@@ -427,6 +427,7 @@
       "form-ai-chat": "양식 AI 대화",
       "form_draft": "양식 초안",
       "deck_draft": "발표 초안",
+      "sheet_draft": "시트 초안",
       "form_response_draft": "양식 응답 초안",
       "syllabus_draft": "강의계획서 초안",
       "syllabus_review": "강의계획서 검토",
@@ -612,6 +613,10 @@
       "deck-draft": {
         "label": "발표",
         "hint": "발표 초안 작성에 적용할 라이브러리 항목을 선택합니다."
+      },
+      "sheet-draft": {
+        "label": "시트",
+        "hint": "시트 초안 작성에 적용할 라이브러리 항목을 선택합니다."
       },
       "search": {
         "label": "검색",

@@ -1,4 +1,5 @@
 import type { TDeckDraft, TDraftPage } from "components/deck/deckBundle";
+import type { TSheetOp } from "components/sheetBook/sheetDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
 
 export type TSearchSeasonScope = "current" | "activated";
@@ -168,6 +169,20 @@ export type TAlterDeckDraftResult = {
   pictures?: { id: string; by: string; page: string | null }[];
 };
 
+/** 시트 초안(서버 aiDrafts/skills/sheet). 시트에 할 일을 차례대로 적은 것이고 셈은 시트가 한다. */
+export type TAlterSheetDraftResult = {
+  kind: "sheet";
+  place: "here" | "new";
+  title: string;
+  ops: TSheetOp[];
+  /** 쓰기 전에 확인할 것 */
+  checks?: string[];
+  /** 걸려서 뺀 일과 까닭 */
+  skipped?: string[];
+  /** 자료에 없는 수가 든 칸 */
+  numbers?: { at: string; numbers: (string | number)[] }[];
+};
+
 export type TAlterDraftResult =
   | TAlterEvalDraftResult
   | TAlterArchiveDraftResult
@@ -176,6 +191,7 @@ export type TAlterDraftResult =
   | TAlterActivityDraftResult
   | TAlterFormDraftResult
   | TAlterDeckDraftResult
+  | TAlterSheetDraftResult
   | TAlterAssessmentGradeDraftResult
   | TAlterSyllabusDraftResult
   | TAlterSearchDraftResult;
@@ -237,6 +253,10 @@ export const isDeckDraft = (
   draft?: TAlterDraftResult | null
 ): draft is TAlterDeckDraftResult => (draft as { kind?: string } | null | undefined)?.kind === "deck";
 
+export const isSheetDraft = (
+  draft?: TAlterDraftResult | null
+): draft is TAlterSheetDraftResult => (draft as { kind?: string } | null | undefined)?.kind === "sheet";
+
 export const isAssessmentGradeDraft = (
   draft?: TAlterDraftResult | null
 ): draft is TAlterAssessmentGradeDraftResult => {
@@ -262,6 +282,7 @@ export const isEvalDraft = (
     isActivityDraft(draft) ||
     isFormDraft(draft) ||
     isDeckDraft(draft) ||
+    isSheetDraft(draft) ||
     isAssessmentGradeDraft(draft) ||
     isSearchDraft(draft)
   )

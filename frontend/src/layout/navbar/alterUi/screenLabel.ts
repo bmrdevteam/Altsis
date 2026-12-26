@@ -15,6 +15,7 @@ const PAGE_TYPES = new Set([
   "docs",
   "document",
   "deck",
+  "spreadsheet",
   "form-response",
   "activity",
   "form-editor",
