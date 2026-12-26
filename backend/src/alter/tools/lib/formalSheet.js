@@ -22,6 +22,15 @@ export const formalSheet = async (ctx, hit, facts) => {
   return formalGuide(hit.form, known.candidates, last, writingRulesText(rules));
 };
 
+/** 같은 턴에 같은 값으로 다시 부른 카드. 고칠 것이 없는데 되풀이하다 고리가 멈췄다(2026-12-26 forms tf-outside). */
+export const sameCardNote = (ctx, input) => {
+  if (!ctx.turnFacts) return "";
+  const key = JSON.stringify(input);
+  const same = ctx.turnFacts.formalCard === key;
+  ctx.turnFacts.formalCard = key;
+  return same ? "앞 카드와 똑같은 내용입니다. 카드는 그대로 떠 있으니 이 도구를 다시 부르지 말고 지금 답을 쓰세요. " : "";
+};
+
 /**
  * 카드를 낸 뒤 모델에게만 주는 사실(forms 측정). 카드에 든 결재선·회람과 뺀 열을 적어 주지 않으면 답이 카드와 달랐다:
  * 빠진 고정 결재자를 결재선에 적고, 뺀 규격 열을 「정보 없음으로 적었다」고 했다. 어긋난 곳을 스스로 찾고도 고칠지 물어서, 바로 고치게 한다.
@@ -31,8 +40,9 @@ export const formalAnswerNote = (built, candidates = []) =>
     "카드에는 넘긴 본문이 들어갔고, 「끝.」·담당자·결재자·시행일은 자동으로 채워졌습니다.",
     built.trimmed.length ? `말하지 않아 모르는 값뿐인 표 열(${built.trimmed.join(", ")})은 자동으로 빠져 카드에 없습니다. 답의 표에서도 그 열을 빼고, 「정보 없음」으로 적었다고 하지 마세요. 필요하면 알려 달라고만 하세요.` : "",
     built.line.length ? `카드에 든 결재선 전부: 「${lineText(built.line)}」.` : "",
-    built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 빠졌으니, 결재선에 적지 말고 빠진다고 알리세요.` : "",
+    built.dropped.length ? `양식의 고정 결재자(${built.dropped.join(", ")})는 이 묶음을 써서 결재선에서 빠졌고 이 기안을 결재하지 않습니다. 답에 「이 결재선 묶음에 없어 결재하지 않는 분: ${built.dropped.join(", ")}」이라고 알리세요. 「양식에서 그대로 결재받는다」는 말은 틀립니다.` : "",
     built.circulation.length ? `회람은 ${built.circulation.map((one) => one.userName).join(", ")}입니다.` : "",
+    "금액의 한글 읽기(금…원)는 카드에 있으니 답에 옮겨 적지 마세요.",
     "넘긴 내용이 학교 작성 규칙이나 요청과 어긋나면(빠진 첫 줄 문구, 이 문서에 맞지 않는 회람) 사용자에게 고칠지 묻지 말고 제목은 그대로 둔 채 고쳐서 이 도구를 한 번 더 부르세요. 앞 카드가 바뀝니다. 맞으면 다시 부르지 마세요. 다시 부른 일이나 고친 과정은 답에 적지 마세요.",
     built.unpicked.length ? `결재자(${built.unpicked.join(", ")})를 몰라 비워 두었습니다. ask_user는 부르지 말고, 답 끝에 누구로 할지 한 번만 물으세요${candidates.length && candidates.length <= ASK_NAMES ? `(후보: ${candidates.map(nameOf).join(", ")})` : ""}. 알려 주면 넣어서 제출 카드로 바꾼다고 하세요.` : "",
     built.draft ? "누르면 임시 저장만 되고 결재에 올라가지 않습니다." : "누르면 바로 제출되어 첫 결재자에게 갑니다. 저장이 아니라 제출이라고 적으세요.",
