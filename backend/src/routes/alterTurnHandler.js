@@ -22,7 +22,6 @@ import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
 import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
-import { withPickedQuality } from "../services/aiModelTier.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
@@ -249,7 +248,7 @@ export const runAlter = async (req, res) => {
         }
       : codeOnlyTurn({ skill, history, runAs, message, aiTaskMode, pageContext: context }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, await withPickedQuality(req.body?.quality, () => runAlterSkill({
+        chatAnswer(runAs, await runAlterSkill({
           academyId: req.user.academyId,
           user: req.user,
           skill: runAs,
@@ -272,7 +271,7 @@ export const runAlter = async (req, res) => {
           message: turnMessage(runAs, message, history), // 「에이전트로」를 누른 턴은 앞 질문, 되묻기에 답한 응답 초안은 처음 요청과 합친 말
           history,
           onEvent: sendEvent,
-        })), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+        }), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));

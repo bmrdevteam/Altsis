@@ -12,7 +12,7 @@
 import { Academy } from "../models/Academy.js";
 import { getPlatformSettings } from "./platformSettings.js";
 import { persistCtrlUsageMonth } from "./entitlement.js";
-import { withTurnModel } from "./aiModelTier.js";
+import { imageCredentials } from "./aiImageSetting.js";
 import { AiRunOverrideError, aiRunOverride, credentialsForRunModel } from "./aiRunOverride.js";
 
 export const AI_KEY_SOURCES = ["platform", "academy"];
@@ -38,7 +38,7 @@ export const resolveAiKeySource = (academy) => {
 /**
  * @param {{ aiKeySource?: string, aiApiKey?: string, aiProvider?: string, aiModel?: string }} academy
  * @param {{ aiApiKey?: string, aiProvider?: string, aiModel?: string }|null} platform
- * @returns {{ source: "platform"|"academy", apiKey: string|null, provider: string|undefined, model: string|undefined, upperModel: string|undefined }}
+ * @returns {{ source: "platform"|"academy", apiKey: string|null, provider: string|undefined, model: string|undefined }}
  */
 export const resolveAcademyAiCredentials = (academy, platform) => {
   const source = resolveAiKeySource(academy);
@@ -48,7 +48,6 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
       apiKey: academy?.aiApiKey || null,
       provider: academy?.aiProvider,
       model: academy?.aiModel,
-      upperModel: academy?.aiUpperModel,
     };
   }
   return {
@@ -57,7 +56,6 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
     provider: platform?.aiProvider,
     // 소유자가 모델을 비워 두면 제공자 기본 모델을 쓴다(resolveModel).
     model: platform?.aiModel || undefined,
-    upperModel: platform?.aiUpperModel || undefined,
   };
 };
 
@@ -68,7 +66,7 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
  * @returns {Promise<object|null>}
  */
 export const loadAcademyForAi = async (academyId) => {
-  const doc = await Academy.findOne({ academyId }, "+aiApiKey");
+  const doc = await Academy.findOne({ academyId }, "+aiApiKey +aiImageApiKey");
   if (!doc) return null;
 
   // 달이 바뀌었으면 CTRL 사용량을 0으로 저장해 둔다(문서 저장은 여기서만).
@@ -81,15 +79,16 @@ export const loadAcademyForAi = async (academyId) => {
   const creds = runModel ? credentialsForRunModel(academy, platform, runModel) : resolveAcademyAiCredentials(academy, platform);
   if (!creds) throw new AiRunOverrideError("EVAL_MODEL_UNAVAILABLE");
 
-  // 사용자가 「고급 모델」을 고른 턴이면 여기서 모델이 바뀐다(aiModelTier.js).
-  return withTurnModel({
-    ...academy,
+  const { aiImageProvider: _provider, aiImageApiKey: _key, ...rest } = academy;
+  return {
+    ...rest,
     aiKeySource: creds.source,
     aiApiKey: creds.apiKey || undefined,
     aiProvider: creds.provider,
     aiModel: creds.model,
-    aiUpperModel: creds.upperModel,
-  });
+    // 그림은 글과 다른 제공자·키를 쓸 수 있다(services/aiImageSetting.js).
+    aiImage: imageCredentials(resolveAiKeySource(academy) === "academy" ? academy : platform),
+  };
 };
 
 /**

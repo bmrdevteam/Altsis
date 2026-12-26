@@ -50,6 +50,14 @@ describe("secretBox", () => {
 });
 
 describe("Academy secrets in the database", () => {
+  test("the image key is sealed like the text key and never read by default", async () => {
+    const { academyId } = await Academy.create(fresh());
+    await Academy.updateOne({ academyId }, { $set: { aiImageProvider: "gemini", aiImageApiKey: "g-image-1" } });
+    expect(isSealed((await rawRow(academyId)).aiImageApiKey)).toBe(true);
+    expect((await Academy.findOne({ academyId }).select("+aiImageApiKey").lean()).aiImageApiKey).toBe("g-image-1");
+    expect((await Academy.findOne({ academyId }).lean()).aiImageApiKey).toBeUndefined();
+  });
+
   test("create stores sealed values and every read gives plain text", async () => {
     const doc = await Academy.create(
       fresh({ aiApiKey: "sk-live-1", emailSmtp: { host: "smtp.example.com", user: "u", pass: "pw-1" } })

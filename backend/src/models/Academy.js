@@ -42,7 +42,8 @@ import { installAcademySecretHooks } from "./academySecrets.js";
  * @prop {Object} [emailNotifyTypes] - 메일로 보낼 알림 유형 (admin 화이트리스트)
  * @prop {string} aiApiKey - AI API 키; API를 통해 조회할 수 없다
  * @prop {string} aiProvider="gemini" - AI 제공자; openai | anthropic | gemini(테스트용)
- * @prop {string} [aiUpperModel] - 자체 키로 쓸 고급 모델. 없으면 첫 후보, "none"이면 쓰지 않음(constants/aiUpperModels.js)
+ * @prop {string} [aiImageProvider] - 자체 키 학원의 그림 AI(gemini | openai | none). 없으면 글 AI를 따른다
+ * @prop {string} [aiImageApiKey] - 그림용 키. API로 조회할 수 없다
  * @prop {"platform"|"academy"} [aiKeySource] - AI 키 출처. 없으면 자체 키가 있으면 academy, 아니면 platform
  * @prop {Object} [aiUsageLimits] - 사용자별 AI 일일 Alt 한도 (역할별, 필요한 사람은 따로)
  * @prop {Object} [plans] - ALT/SHIFT/CTRL 플랜 한도
@@ -240,7 +241,8 @@ const academySchema = mongoose.Schema(
       default: "gemini",
     },
     aiModel: { type: String, default: "gemini-3.6-flash" },
-    aiUpperModel: { type: String },
+    aiImageProvider: { type: String, enum: ["gemini", "openai", "none"] },
+    aiImageApiKey: { type: String, select: false },
     aiKeySource: {
       type: String,
       enum: ["platform", "academy"],

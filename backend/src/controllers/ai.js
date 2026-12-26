@@ -36,7 +36,6 @@ import {
   mergeTokenUsage,
 } from "../services/aiSkills.js";
 import { refineAlterPrompt as refineAlterPromptSvc } from "../services/refineAlterPrompt.js";
-import { withPickedQuality } from "../services/aiModelTier.js";
 import { fail } from "../messages/sentences.js";
 
 const mapProviderError = (err) => {
@@ -104,14 +103,14 @@ export const refineAlterPrompt = async (req, res) => {
       currentExcerpt: context?.currentExcerpt || "",
     };
 
-    const result = await withPickedQuality(req.body?.quality, () => refineAlterPromptSvc({
+    const result = await refineAlterPromptSvc({
       academyId: req.user.academyId,
       user: req.user,
       seasonId,
       skill: rawSkill,
       message,
       context: slimContext,
-    }));
+    });
 
     return res.status(200).send({ prompt: result.prompt });
   } catch (err) {

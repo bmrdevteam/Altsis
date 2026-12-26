@@ -19,9 +19,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export const REASONING_EFFORTS = Object.freeze(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 /** Gemini 도구 방식(alter/providers/gemini.js). */
 export const GEMINI_TOOL_MODES = Object.freeze(["native", "fence"]);
-/** 모델 등급(services/aiModelTier.js). upper면 그 회차의 턴이 통째로 고급 모델로 돈다.
- * upper=<모델>: 고급 모델 후보를 그 회차에만 정한다(관문 측정용, 학원 모델과 같은 공급자일 때만 쓴다). */
-export const RUN_TIERS = Object.freeze(["upper"]);
 const MODEL_RE = /^[a-z0-9][a-z0-9._:-]{1,80}$/i;
 
 const store = new AsyncLocalStorage();
@@ -33,7 +30,7 @@ export class AiRunOverrideError extends Error {
   }
 }
 
-/** 요청의 model·effort·tools·tier·upper를 검사해 덮어쓰기 값으로. 모두 비면 null. */
+/** 요청의 model·effort·tools를 검사해 덮어쓰기 값으로. 모두 비면 null. */
 export const parseAiRunOverride = (input = {}) => {
   const out = {};
   const effort = String(input?.effort || "").trim().toLowerCase();
@@ -45,16 +42,6 @@ export const parseAiRunOverride = (input = {}) => {
   if (tools) {
     if (!GEMINI_TOOL_MODES.includes(tools)) throw new AiRunOverrideError("TOOLS_INVALID");
     out.tools = tools;
-  }
-  const tier = String(input?.tier || "").trim().toLowerCase();
-  if (tier) {
-    if (!RUN_TIERS.includes(tier)) throw new AiRunOverrideError("TIER_INVALID");
-    out.tier = tier;
-  }
-  const upper = String(input?.upper || "").trim();
-  if (upper) {
-    if (!MODEL_RE.test(upper)) throw new AiRunOverrideError("MODEL_INVALID");
-    out.upper = upper;
   }
   const model = String(input?.model || "").trim();
   if (model) {
@@ -69,7 +56,7 @@ export const parseAiRunOverride = (input = {}) => {
  * 덮어쓴 턴에서 제공자가 낸 오류는 providerErrors에 모은다(측정 요약이 「AI 생성 실패」 대신 까닭을 보이게).
  */
 export const withAiRunOverride = (override, fn) =>
-  override && (override.model || override.effort || override.tools || override.tier || override.upper) ? store.run({ ...override, providerErrors: [] }, fn) : fn();
+  override && (override.model || override.effort || override.tools) ? store.run({ ...override, providerErrors: [] }, fn) : fn();
 
 /** 키 조각처럼 보이는 글은 가린다(요약이 공개 로그에 찍힌다). */
 const maskSecrets = (text) => String(text || "").replace(/\b(sk|key|org|proj)-[A-Za-z0-9_*.-]+/gi, "$1-…");

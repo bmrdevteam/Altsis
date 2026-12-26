@@ -77,9 +77,14 @@ export const storeGeneratedImage = async ({ academyId, userId, bytes, mimeType }
   }
 };
 
+/** 그림을 만들 제공자와 키. loadAcademyForAi를 거치지 않은 학원 정보면 글 AI를 쓴다. */
+const imageAiOf = (academy) => academy?.aiImage || { provider: academy?.aiProvider, apiKey: academy?.aiApiKey };
+
 export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage } = {}) => {
   const user = ctx.user || {};
   const academyId = ctx.academyId;
+  const { provider, apiKey } = imageAiOf(ctx.academy);
+  if (ctx.academy?.aiImage && !apiKey) return { ok: false, error: "UNSUPPORTED" };
   const count =
     typeof countToday === "function"
       ? countToday
@@ -91,8 +96,8 @@ export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage }
     }
   }
   const result = await runProviderImage({
-    provider: ctx.academy?.aiProvider,
-    apiKey: ctx.academy?.aiApiKey,
+    provider,
+    apiKey,
     prompt,
     fetchImpl: ctx.fetchImage,
   });
@@ -122,7 +127,7 @@ export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage }
   if (academyId && user._id && user.userId && user.userName) {
     await logAIUsage(academyId, {
       user,
-      provider: ctx.academy?.aiProvider || "unknown",
+      provider: provider || "unknown",
       model: result.model || "unknown",
       feature: IMAGE_FEATURE,
       success: true,

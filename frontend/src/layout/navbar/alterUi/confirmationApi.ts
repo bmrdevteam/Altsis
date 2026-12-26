@@ -52,16 +52,14 @@ export const redeemConfirmation = async (
   id: string,
   action: "proceed" | "cancel" | "apply" | "recheck",
   seasonId: string | undefined,
-  signal?: AbortSignal,
-  /** 입력칸에서 고른 모델. 카드를 눌러 만드는 초안도 고른 모델이 쓴다. */
-  picked: { quality?: "upper" } = {}
+  signal?: AbortSignal
 ): Promise<TConfirmationResult> => {
   const res = await fetch(`${alterApiBase()}/alter/confirmations/${id}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     // 카드에서 고른 칸(공개 범위 등)은 진행할 때만 보낸다(cardChoice.ts).
-    body: JSON.stringify({ action, seasonId, ...picked, ...(action === "proceed" && cardChoiceOf(id) ? { choice: cardChoiceOf(id) } : {}) }),
+    body: JSON.stringify({ action, seasonId, ...(action === "proceed" && cardChoiceOf(id) ? { choice: cardChoiceOf(id) } : {}) }),
     signal,
   });
   const data = await res.json().catch(() => ({}));

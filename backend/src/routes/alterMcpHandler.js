@@ -131,6 +131,7 @@ export const createMcpHandler = (deps = {}) => {
         // AI 키는 도구 맥락에 넣지 않는다.
         const academy = typeof access.academy?.toObject === "function" ? access.academy.toObject() : { ...access.academy };
         delete academy.aiApiKey;
+        delete academy.aiImage;
         return {
           academyId: auth.academyId,
           user: auth.user,

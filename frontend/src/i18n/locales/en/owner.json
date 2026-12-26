@@ -261,7 +261,7 @@
     "hint": {
       "alt": "Billed by the number of active user accounts. When on, creating or reactivating accounts beyond the limit is blocked. Deactivate graduated or retired users in user management to exclude them from the count. When off, the limit is not enforced even if set. Unrelated to chat, boards and AI.",
       "shift": "The boards, chat and public website module. When off, these three features are blocked. Files such as records and profiles can still be uploaded, but a storage limit still applies if set. Turning it on does not turn on boards, chat or the website; turn each on in its own tab.",
-      "ctrl": "The Alter (AI) module. When off, AI is blocked. When on, AI runs on the owner's default model, and the admin may also register their own key. The monthly Alt limit and usage count only the default model (own-key usage is excluded). 10,000 standard-model tokens make 1 Alt, and advanced models count at a set rate. Turning it off does not delete existing data."
+      "ctrl": "The Alter (AI) module. When off, AI is blocked. When on, AI runs on the owner's default model, and the admin may also register their own key. The monthly Alt limit and usage count only the default model (own-key usage is excluded). 10,000 standard-model tokens make 1 Alt, and other models count at a set rate. Turning it off does not delete existing data."
     },
     "decrease": "Decrease by {{what}}",
     "increase": "Increase by {{what}}",
@@ -303,7 +303,7 @@
     "off": "Off",
     "total": "Total",
     "guideLabel": "About plans",
-    "guide": "ALT is the number of active user accounts (excluding the owner), SHIFT is the total file storage of the academy, and CTRL is this month's Alter usage (Alt). 10,000 standard-model tokens make 1 Alt, and advanced models count at a set rate. Limits can be set in steps of 1, and unit prices can differ per academy. An empty limit is not enforced.",
+    "guide": "ALT is the number of active user accounts (excluding the owner), SHIFT is the total file storage of the academy, and CTRL is this month's Alter usage (Alt). 10,000 standard-model tokens make 1 Alt, and other models count at a set rate. Limits can be set in steps of 1, and unit prices can differ per academy. An empty limit is not enforced.",
     "alt": {
       "desc": "Active user accounts · inactive (graduated or retired) excluded",
       "per": "per 100 users",
@@ -324,7 +324,7 @@
       "limit": "Monthly Alt limit",
       "coarse": "10k",
       "resetAria": "Reset this month's CTRL usage",
-      "rate": "10,000 standard-model tokens = 1 Alt · advanced models use Alt at a set rate",
+      "rate": "10,000 standard-model tokens = 1 Alt · other models use Alt at a set rate",
       "split": "{{price}} per {{alts}} Alt = {{ai}} AI cost + {{service}} service cost",
       "otherPrice": "The new default unit price is {{price}}. This academy keeps its saved price.",
       "warn": "Over 80% of the limit is used. When it runs out, Alter stops until the 1st of next month.",
@@ -360,16 +360,15 @@
     },
     "models": {
       "title": "Usage by model",
-      "rule": "Alt = tokens ÷ 10,000 × rate",
-      "calls": "Requests",
-      "base": "Standard",
-      "upper": "Advanced",
+      "rule": "Model Alt = tokens ÷ 10,000 × rate",
       "formula": "Requests: {{calls}} · {{tokens}} tokens ÷ 10,000 × {{rate}}",
       "beforeRate": "Recorded before rates were set",
-      "shareAria": "{{label}}: standard model {{base}}%, advanced model {{upper}}%",
       "empty": "There is no AI usage this month.",
       "failed": "Could not load usage by model.",
-      "ownKey": "Alt used with your own key counts toward daily limits but not toward the CTRL monthly limit."
+      "ownKey": "Alt used with your own key counts toward daily limits but not toward the CTRL monthly limit.",
+      "imageFormula": "Images: {{calls}} × {{each}} Alt",
+      "searchFormula": "Searches: {{calls}} × {{each}} Alt",
+      "searchName": "Web search"
     }
   },
   "loading": "Loading...",
@@ -540,14 +539,13 @@
     "turnOff": "Disable AI",
     "turnOn": "Enable AI",
     "defaultModel": "Default model",
-    "upper": {
-      "withRate": "{{name}} · {{rate}}x Alt",
-      "baseDesc": "Used for every request unless the advanced model is chosen.",
-      "current": "Current: {{model}}",
-      "desc": "Used only when “Advanced model” is picked in the message box. Only models with a set rate are listed.",
-      "none": "Do not use (hidden in the message box)",
-      "empty": "There is no advanced model for the current standard model yet.",
-      "failed": "Could not load the advanced model setting."
+    "image": {
+      "textRole": "Text",
+      "role": "Images",
+      "none": "Off",
+      "sharedKey": "Uses the text key",
+      "featureOff": "“Image generation” is off for this academy.",
+      "failed": "Could not load the image AI setting."
     }
   },
   "mcp": {
@@ -788,9 +786,6 @@
       "needKey": "Enter an API key.",
       "cleared": "Default AI key deleted.",
       "title": "Default AI model",
-      "keySet": "Default key registered",
-      "noKey": "No default key",
-      "providerAria": "Default AI provider",
       "registeredKey": "Registered default key",
       "newKeyOptional": "New API key (only to change)"
     },

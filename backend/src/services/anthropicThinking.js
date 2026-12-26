@@ -7,7 +7,6 @@
  * 도구 고리는 걸음마다 도구 목록과 안내를 바꾼다(alterLiveTools.js). 그러면 앞 생각이 그 대화의 것이 아니라고 거절될 수 있어
  * drop_block으로 맞지 않는 블록만 버리게 한다.
  */
-import { isUpperModel } from "../constants/aiUpperModels.js";
 import { aiRunOverride } from "./aiRunOverride.js";
 
 const THINKS_RE = /^claude-(?:fable|mythos|opus|sonnet|haiku)-[5-9]/i;
@@ -16,8 +15,8 @@ const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 export const anthropicThinks = (model) => THINKS_RE.test(String(model || "").trim());
 
-/** 고급 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. 그 밖의 모델은 기본값. */
-export const anthropicTimeoutMs = (model) => (isUpperModel("anthropic", model) ? 240_000 : undefined);
+/** Haiku보다 큰 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. Haiku는 기본값. */
+export const anthropicTimeoutMs = (model) => (/^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
 
 const isThinking = (block) => block?.type === "thinking" || block?.type === "redacted_thinking";
 
