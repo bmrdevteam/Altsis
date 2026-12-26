@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=context-thanks,context-pdf-question,sv-plan-model,doc-revise-followup
-# 카드 안내 답 되돌리지 않기 (2026-12-26T22:40:54Z)
+/alter-eval set=teacher
+# 더한 줄만 검토하기 전체 (2026-12-26T22:44:17Z)
