@@ -1,5 +1,6 @@
 import { cardDetails } from "../../core/confirmation.js";
 import submitFormResponse from "../defs/submitFormResponse.tool.js";
+import { saidDatesNote } from "../lib/saidDates.js";
 import { expectCardSaid } from "./helpers/cardSaid.js";
 import { PEOPLE, proposalForm } from "../../eval/live/worlds/proposalForm.js";
 
@@ -206,5 +207,12 @@ describe("사용자가 말한 날짜(tools/lib/saidDates.js)", () => {
   test("다른 꼴로 적었거나 날짜를 말하지 않았으면 두어 둔다", async () => {
     expect((await submitFormResponse.propose(turn("2027년 7월 14일 특강 운영 기안 올려 줘."), body("일시: 2027. 7. 14.(수)"))).card).toBeDefined();
     expect((await submitFormResponse.propose(turn("비커 10개, 개당 4,500원. 3-4반 실험 기안 올려 줘."), body(""))).card).toBeDefined();
+  });
+  test("턴 앞에 말한 날짜를 알려 주고, 이번 턴에 카드를 이미 냈으면 돌려보내지 않는다", async () => {
+    expect(saidDatesNote("2027년 7월 14일 특강 운영 기안 올려 줘")).toContain("7월 14일:");
+    expect(saidDatesNote("비커 10개 구입 기안 올려 줘")).toBe("");
+    const mine = { ...turn("2027년 7월 14일 특강 운영 기안 올려 줘."), turnFacts: {} };
+    expect((await submitFormResponse.propose(mine, body("일시: 2027. 7. 14.(수)"))).card).toBeDefined();
+    expect((await submitFormResponse.propose(mine, body("일시: (추후 안내)"))).card).toBeDefined();
   });
 });

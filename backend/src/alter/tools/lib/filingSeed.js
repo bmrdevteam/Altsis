@@ -18,6 +18,7 @@ import { writesOfficial } from "../../routing/rules/officialAsk.js";
 import { isFormalForm } from "./formalResponse.js";
 import { formalSheet } from "./formalSheet.js";
 import { officialDoc } from "./officialDoc.js";
+import { saidDatesNote } from "./saidDates.js";
 import { needsScreen, pickRespondForm, priorResponse } from "./respondTarget.js";
 
 const QUERY_MAX = 120;
@@ -47,6 +48,7 @@ const formalSeed = async (ctx, activity, again) => {
     note: [
       `[낼 양식(코드가 턴 앞에 읽음)] 자료 filing_form 칸의 양식에 냅니다. 양식 찾기·활동 읽기·템플릿 없이 submit_form_response를 activity 없이 바로 부르세요: 문서 자리마다 값, 결재자, 회람을 한 번에.`,
       "글은 그 칸의 작성 규칙과 서식을 따르세요. 확인 카드가 저장 전 확인이라 올릴지·이 양식이 맞는지 따로 묻지 않습니다. 말하지 않았고 지난 결재선도 없는 결재자, 꼭 필요한데 모르는 사실만 한 번에 물으세요.",
+      saidDatesNote(ctx.userMessage ?? ctx.message),
       again ? "앞에서 낸 기안을 고치는 요청이면 바뀐 것만 고치고 나머지 값·결재자·회람은 앞과 같게 모두 다시 넣으세요." : "",
     ].filter(Boolean).join(" "),
     data: dataBlock("filing_form", `「${hit.board.name}」 보드의 활동 「${hit.form.title}」\n${sheet}`, { notice: "", maxChars: SHEET_MAX }),
