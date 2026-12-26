@@ -1,6 +1,7 @@
 /** 발표의 쪽마다 어울리는 그림을 하나씩 고른다. 찾지 못한 쪽은 그림 없이 간다. */
 import { logger } from "../../log/logger.js";
 import { searchPictures } from "./pixabay.js";
+import { bestFirst } from "./suitable.js";
 
 /** 낱말 가운데 이 학원 사람의 이름을 뺀다. 이름은 밖의 찾기로 나가지 않는다. */
 export const withoutNames = (words, names) => String(words).split(/\s+/).filter((word) => word && !names.has(word)).join(" ");
@@ -21,7 +22,7 @@ export const pickPictures = async (pages, { orientation = "all", names = new Set
     try {
       // 낱말을 다 넣어 없으면 첫 낱말로, 그래도 없으면 방향을 가리지 않고 찾는다.
       for (const [q, turned] of words ? [[words, orientation], [words.split(" ")[0], orientation], [words, "all"]] : []) {
-        hit = firstNew(await search(q, { orientation: turned }), used);
+        hit = firstNew(bestFirst(await search(q, { orientation: turned }), q), used);
         if (hit) break;
       }
     } catch (err) {
