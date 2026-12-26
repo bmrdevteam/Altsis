@@ -72,7 +72,7 @@ const POST_VERB_RE = /(써|쓰|작성|올려|올리|게시|공지)/;
 /** 보드(게시판)에 글을 써 달라는 말. 문서 초안이 아니라 보드 글쓰기(write_post)다(#844 #849). */
 export const postsToBoard = (message) => {
   const text = String(message || "");
-  return BOARD_POST_RE.test(text) && POST_VERB_RE.test(text);
+  return BOARD_POST_RE.test(text) && POST_VERB_RE.test(text.replaceAll("게시판", "")); // 「게시판에 붙일 반 쪽짜리로 줄여 줘」의 「게시」는 이름이다
 };
 
 const draftIntent = (text) => {

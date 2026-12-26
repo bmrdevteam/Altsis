@@ -25,7 +25,7 @@ import { weekendNote } from "../../core/weekendFacts.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
 import { amountWords, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
-import { wrongPoints, wrongSums } from "../../../services/docForm/sums.js";
+import { wrongPoints, wrongSpokenSums, wrongSums } from "../../../services/docForm/sums.js";
 
 const TITLE_MAX = 120;
 
@@ -85,7 +85,7 @@ const intoPriorFirst = (ctx, request, title, content) => {
 
 /** 표의 합계가 칸과 다르거나 날짜의 요일이 달력과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
 const sumsFirst = (ctx, content) => {
-  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongPoints(content), ...wrongWeekdays(content)] : [];
+  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content)] : [];
   if (!wrong.length) return null;
   ctx.turnFacts.sumsAsked = true;
   const note = `문서의 셈이나 요일이 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽을 고쳐 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;

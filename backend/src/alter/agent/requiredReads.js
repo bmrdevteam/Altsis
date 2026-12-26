@@ -9,6 +9,7 @@
 
 import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
+import { asksToGrade } from "../routing/rules/grading.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
@@ -38,7 +39,7 @@ const RULES = [
   {
     // 채점해 달라는 말. 채점할 평가 활동이 있는지, 학생 답이 있는지는 채점 도구만 안다.
     // 도구가 없다고 답하면서 할 수 있는 다음 일(평가 활동으로 바꾸기)을 함께 준다.
-    test: (text) => /채점/.test(unquoted(text)) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
+    test: (text) => asksToGrade(unquoted(text)) && !/(예약|어디|화면)/.test(text) && !TODO_ADD_RE.test(text),
     tool: "grade_responses",
     school: true,
     why: "채점 요청이라 채점할 평가 활동과 학생 답이 있는지 봐야 합니다",
