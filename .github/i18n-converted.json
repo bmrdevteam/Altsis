@@ -555,7 +555,9 @@
     "frontend/src/components/calendarV2/syncedDescription.ts",
     "frontend/src/components/markdown/extensions/callout.ts",
     "frontend/src/components/markdown/extensions/readonlyBlocks.ts",
-    "frontend/src/components/markdown/canvas/canvasReporterScript.ts"
+    "frontend/src/components/markdown/canvas/canvasReporterScript.ts",
+    "frontend/src/pages/boards/postSheet/",
+    "frontend/src/pages/boards/altBoard/editorField/"
   ],
   "allowRemoved": {
     "조사에 따라 두 문장으로 나눔(alter:local.formDuplicateI·formDuplicateGa). 대화 기록용 한국어 문장은 alterUi/localNotice.ts로 옮김": [

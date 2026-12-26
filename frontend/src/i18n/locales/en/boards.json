@@ -187,8 +187,8 @@
     "title": "Docs",
     "pinnedStat": "Notices",
     "new": "New document",
-    "importMd": "Create from a Markdown file (.md)",
-    "importMdAria": "Create from a Markdown file",
+    "importMd": "Create from a file (.md, .xlsx)",
+    "importMdAria": "Create from a file",
     "deleteTitle": "Delete document",
     "deleteConfirm": "Delete the document <b>{{title}}</b>?",
     "deleteNote": "This cannot be undone. A published document must be unpublished before it can be deleted.",
@@ -223,7 +223,8 @@
       "student": "Students",
       "custom": "Selected",
       "all": "Everyone"
-    }
+    },
+    "downloadXlsx": "Download Excel"
   },
   "manage": {
     "notif": {
@@ -442,7 +443,8 @@
     "comment": "Comment",
     "replying": "Replying to {{name}}'s comment",
     "submit": "Post",
-    "readers": "Readers"
+    "readers": "Readers",
+    "downloadXlsx": "Download Excel"
   },
   "survey": {
     "option": "Option {{n}}",

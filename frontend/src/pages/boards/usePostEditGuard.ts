@@ -12,6 +12,8 @@ type Input = {
   attachments: TPostAttachment[];
   useSpecificPermission: boolean;
   permissionRead: TBoardMembers;
+  /** 새 문서의 시트에 쓴 것이 있는가 */
+  hasUnsavedSheet?: () => boolean;
 };
 
 type UPost = (props: {
@@ -65,7 +67,7 @@ export default function usePostEditGuard(input: Input) {
     if (inputRef.current.isLoading || savedRef.current) return false;
     if (!isEditMode) {
       const i = inputRef.current;
-      return !!(i.title.trim() || i.content.trim() || i.attachments.length);
+      return !!(i.title.trim() || i.content.trim() || i.attachments.length || i.hasUnsavedSheet?.());
     }
     return (
       contentEditedRef.current ||

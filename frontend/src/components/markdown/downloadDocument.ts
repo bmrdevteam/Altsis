@@ -5,6 +5,7 @@
  */
 import i18n from "i18n";
 import { messageFromBody } from "hooks/_message";
+import { saveBlob } from "utils/saveBlob";
 import type { Editor } from "@tiptap/core";
 import { documentToBlocks } from "./exportBlocks";
 import { dropEditorTrailingParagraph } from "./serializeEditorMarkdown";
@@ -23,17 +24,6 @@ export const filenameFromDisposition = (header: string | null): string => {
     }
   }
   return header?.match(/filename="([^"]+)"/i)?.[1] ?? "";
-};
-
-const saveBlob = (blob: Blob, filename: string) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 /**

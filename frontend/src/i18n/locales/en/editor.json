@@ -608,5 +608,37 @@
     "important": "Important",
     "warning": "Warning",
     "caution": "Caution"
+  },
+  "mode": {
+    "label": "Editor",
+    "document": "Document",
+    "sheet": "Sheet",
+    "free": "Any",
+    "withContent": "Use this content",
+    "new": {
+      "document": "New document",
+      "sheet": "New sheet"
+    },
+    "blank": {
+      "document": "Blank document",
+      "sheet": "Blank sheet"
+    },
+    "opening": "Opening…"
+  },
+  "sheet": {
+    "loading": "Opening sheet…",
+    "engineFailed": "Couldn't open the sheet.",
+    "retry": "Try again",
+    "formatFailed": "This Excel file can't be read. Check whether it's password-protected.",
+    "downloadFailed": "Couldn't download the file.",
+    "empty": "Empty sheet",
+    "more": "Show {{n}} more rows",
+    "sheets": "Sheets",
+    "defaultName": "Sheet1",
+    "wideOnly": "Sheets can be edited on a wider screen, such as a computer.",
+    "import": "Load Excel",
+    "edit": "Edit",
+    "clear": "Clear",
+    "done": "Done"
   }
 }

@@ -4,7 +4,8 @@ import i18n from "i18n";
 import type { TAltSheetRow, TSheetCellChange, TSheetCellSaveResult } from "types/altSheet";
 import { parseCell, rangeStats, rawCellText, TCellAt, TCellRange, TSheetColumn } from "./sheetCells";
 import { SheetSaveQueue, TSaveStatus } from "./sheetSaveQueue";
-import { readSheetColors, TSheetColors } from "./sheetTheme";
+import { readSheetColors, TSheetColors } from "components/sheetBook/sheetTheme";
+import useThemeStamp from "components/sheetBook/useThemeStamp";
 import type { TCellEdit, TSheetEngine } from "./univerEngine";
 import { loadSheetEngine } from "./loadSheetEngine";
 import RecordSheetBar from "./RecordSheetBar";
@@ -35,17 +36,6 @@ type Props = {
 
 const cellKey = (row: string, field: string) => `${row}:${field}`;
 const FIRST: TCellRange = { top: 0, left: 0, bottom: 0, right: 0 };
-
-/** 테마가 바뀌면 시트를 새 색으로 다시 그리게 하는 값 */
-const useThemeStamp = () => {
-  const [stamp, setStamp] = useState(0);
-  useEffect(() => {
-    const observer = new MutationObserver(() => setStamp((n) => n + 1));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-theme", "data-style", "class"] });
-    return () => observer.disconnect();
-  }, []);
-  return stamp;
-};
 
 /** 활동 기록을 스프레드시트로 고치는 화면. 바뀐 칸은 모아서 저장하고, 남이 먼저 고친 칸은 덮지 않는다. */
 const RecordSheet = (props: Props) => {
