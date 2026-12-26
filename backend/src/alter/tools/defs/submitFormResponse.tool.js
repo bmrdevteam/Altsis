@@ -12,15 +12,14 @@ import { openTitle, sayJoin, say, sayParts } from "../../core/say.js";
 import { z } from "zod";
 import { canModifyForm } from "../../../services/altForms.js";
 import { AlterError } from "../../core/errors.js";
-import { dayKey, zoneOf } from "../../core/time.js";
-import { loadWritingRules, writingRulesText } from "../../../services/schoolWritingRules.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
 import { callController } from "../lib/controllerCall.js";
 import { respondPath } from "../lib/formFinder.js";
-import { buildFormalResponse, formalGuide, isFormalForm } from "../lib/formalResponse.js";
+import { buildFormalResponse, isFormalForm } from "../lib/formalResponse.js";
+import { formalFacts, formalSheet, rulesFor } from "../lib/formalSheet.js";
 import { buildResponseData, cannotSubmitFor } from "../lib/responseAnswers.js";
-import { closedReason, isWeekdayForm, lastApprovalLine, pickRespondForm, priorResponse, respondCandidates } from "../lib/respondTarget.js";
+import { closedReason, isWeekdayForm, needsScreen, pickRespondForm, priorResponse } from "../lib/respondTarget.js";
 import { unsaidNumbers } from "../lib/templateDoc.js";
 import { readSheetRow } from "../lib/savedRead.js";
 
@@ -69,25 +68,15 @@ const screenLink = (hit) => ({
   continues: true,
 });
 
-const formalFacts = async (ctx, hit) => ({
-  candidates: await respondCandidates(ctx, hit),
-  writer: ctx.user.userName || ctx.user.userId,
-  today: dayKey(ctx.now instanceof Date ? ctx.now : new Date(), zoneOf(ctx)),
-});
-
-const rulesFor = (ctx) =>
-  (ctx.deps?.writingRules || loadWritingRules)({ academyId: ctx.academyId, schoolId: ctx.school?._id, userId: ctx.user._id, about: `${ctx.taskRequest || ""} ${ctx.userMessage ?? ctx.message ?? ""}` });
-
 const proposeFormal = async (ctx, data, hit, lead) => {
-  if (isWeekdayForm(hit.form) || (hit.form.fields || []).some((field) => field.displayCondition?.enabled)) {
+  if (needsScreen(hit.form)) {
     return { read: true, summary: `${lead}: 답에 따라 칸이 바뀌거나 회차를 고르는 활동이라 응답 화면에서 채웁니다. 바로가기를 주세요.`, links: [screenLink(hit)] };
   }
   const prior = await priorResponse(ctx, hit.form);
   if (prior.kind === "done") return fail(`${lead}: 이미 응답을 냈고 이 활동은 다시 내기(재제출)를 받지 않습니다.`);
   const facts = await formalFacts(ctx, hit);
   if (!data.document?.length && !data.answers?.length) {
-    const [last, rules] = await Promise.all([lastApprovalLine(ctx, hit.form), rulesFor(ctx)]);
-    const guide = formalGuide(hit.form, facts.candidates, last, writingRulesText(rules));
+    const guide = await formalSheet(ctx, hit, facts);
     return { read: true, summary: `${lead}: 양식의 자리입니다. 값을 넣어 submit_form_response를 다시 부르면 코드가 양식에 채워 확인 카드로 냅니다.\n${guide}`, links: [screenLink(hit)] };
   }
   const built = buildFormalResponse(hit.form, data, facts);
@@ -159,7 +148,7 @@ export default defineTool({
     costTier: "low",
   },
   promptHints: ["활동에 내 응답 제출, 기안·품의 올리기: submit_form_response."],
-  include: (deps = {}) => wantsBoardWork(deps, "form", "approval"),
+  include: (deps = {}) => wantsBoardWork(deps, "form", "approval", "filing"),
   async propose(ctx, data) {
     const picked = await pickRespondForm(ctx, data.activity);
     if (picked.error) return fail(picked.error);

@@ -53,7 +53,7 @@ const approval = defineWorkSkill({
   pages: ["board"],
   tools: ["get_pending_approvals", "decide_approvals", "read_form_responses", "find_my_form"],
   // 결재 낱말이 든 말에는 「기안을 써 달라」(낼 글)와 「결재해 달라」(승인·반려)가 섞인다. 둘을 가른다(#829 #830).
-  flow: "결재: 받은 결재는 get_pending_approvals로 보고 decide_approvals 카드로 승인·반려합니다. 내가 담당 교사인 수업의 승인(수업 확인)은 confirm_course 카드입니다. 기안·신청서처럼 낼 글을 쓰는 요청은 그 양식의 응답 화면에서 씁니다. 응답 화면이 아니면 find_my_form으로 그 양식의 응답 화면 바로가기를 주고, 새 활동·양식 초안을 만들지 않습니다.",
+  flow: "결재: 받은 결재는 get_pending_approvals로 보고 decide_approvals 카드로 승인·반려합니다. 내가 담당 교사인 수업의 승인(수업 확인)은 confirm_course 카드입니다. 기안·신청서처럼 낼 글을 쓰는 요청은 학교에 있는 양식에 냅니다(submit_form_response 카드, 양식을 모르면 find_my_form). 새 활동·양식 초안을 만들지 않습니다.",
 });
 
 const formAdmin = defineWorkSkill({

@@ -37,6 +37,9 @@ const DOC_RULES = [
 ];
 
 const isBody = (slot) => !slot.kind && squash(slot.name).includes("본문");
+/** 본문을 자유롭게 쓰는 결재 양식인가(무엇이든 기안하는 두루 쓰는 양식). 이름이 아니라 양식의 꼴로 본다. */
+export const takesAnyFiling = (form) =>
+  respondentFields(form).some((field) => field.type === "approval") && docsOf(form).some((field) => resolveDocResponseSlots(templateOf(field)).some(isBody));
 /** 본문이 「붙임」 줄로 파일을 말하는가. */
 const saysAttachment = (docs) => docs.some((doc) => doc.values.some((value) => String(value || "").split("\n").some((line) => line.trim().startsWith("붙임"))));
 

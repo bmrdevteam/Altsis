@@ -99,7 +99,7 @@ const draftIntent = (text) => {
 export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (/(양식|서식|활동|설문|퀴즈|보드|게시판)\s*(을|를)?\s*(새로\s*)?(만들|설계|디자인)/.test(text)) return false;
-  return /(기안|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계|응답\s*(을|를)?\s*제출)/.test(text) && /(작성|써|쓰|올려|제출|만들|부탁|준비|내\s*(려|고|야|줘|주))/.test(text);
+  return /(기안|품의|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계|응답\s*(을|를)?\s*제출)/.test(text) && /(작성|써|쓰|올려|제출|만들|부탁|준비|(기안|품의)\s*해|내\s*(려|고|야|줘|주))/.test(text);
 };
 
 /**
@@ -110,7 +110,7 @@ export const writesFiling = (message) => {
   const text = String(message || "");
   return (
     isFilingRequest(text) &&
-    /(작성|써|쓰|초안|올려|만들|부탁|준비)/.test(text) &&
+    /(작성|써|쓰|초안|올려|만들|부탁|준비|(기안|품의)\s*해)/.test(text) &&
     !/(현황|목록|명단|몇\s*(명|건|개)|누가|누구|안\s*(낸|쓴|한)|미제출|승인|반려|알려)/.test(text)
   );
 };

@@ -20,12 +20,12 @@ import {
   appendAlterTurn,
   appendAlterTurnOrStartNew,
   setAlterConversationStatus,
-  touchAlterConversationWorking,
+  closeReplacedCard, touchAlterConversationWorking,
 } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
-import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedWebApp } from "../services/alterCarriedAttachments.js";
+import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedOpenCard, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 
 /** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
@@ -195,6 +195,7 @@ export const runAlter = async (req, res) => {
     });
     // 같은 대화의 마지막 웹 앱(alter/core/webApp.js). 화면이 보낸 값은 쓰지 않고, 측정만 서버 안에서 넘긴다(eval/live/inProcessTurn.js).
     const priorWebApp = req._alterPriorWebApp || (await carriedWebApp({ academyId: req.user.academyId, userId: req.user._id, conversationId }));
+    const openCard = await carriedOpenCard({ academyId: req.user.academyId, userId: req.user._id, conversationId, cardId: req._alterOpenCardId }); // 누르지 않은 확인 카드(alter/core/openCard.js)
 
     if (persist !== false) {
       try {
@@ -265,7 +266,7 @@ export const runAlter = async (req, res) => {
             turnFiles,
             ...(carriedImages?.length ? { carriedImages } : {}),
             priorFormDraft: priorFormDraft || undefined,
-            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
+            evalDeps: req._alterEvalDeps || undefined, priorWebApp: priorWebApp || undefined, openCard: openCard || undefined, askAnswered: askAnsweredIn(history) || undefined, pickedSkill: skill !== runAs && skill !== SKILL_IDS.CHAT ? skill : undefined, // 응답 초안: 앞 답이 되묻기면 다시 묻지 않기. pickedSkill: 고른 스킬을 에이전트가 맡을 때(#2407)
             // 남은 단계 이어 하기(#866): 서버가 만든 쓰기 상태. 화면이 보낸 같은 이름의 값은 위에서 덮인다.
             resumeTurn: req._alterResume?.writeTurn,
             // 이 턴이 저장되는 대화(#1306). 확인 카드·작업 사본이 이 id를 지녀야 대화를 지울 때 함께 닫힌다.
@@ -314,6 +315,8 @@ export const runAlter = async (req, res) => {
     if (result.scheduleProposal && result.scheduleProposal.saved !== true) {
       result.scheduleProposal = { ...result.scheduleProposal, id: crypto.randomBytes(16).toString("hex") };
     }
+
+    if (result?.confirmation?.replaces) await closeReplacedCard({ academyId: req.user.academyId, userId: req.user._id, confirmationId: result.confirmation.replaces });
 
     let savedConversationId = conversationId;
     if (persist !== false) {

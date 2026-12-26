@@ -69,12 +69,13 @@ export const planCardGo = (done) =>
 export const runEvalCase = async (testCase, turnOnce, { now } = {}) => {
   const messages = testCase.turns || [testCase.message];
   const history = [...(testCase.history || [])];
-  const state = { priorWebApp: null };
+  const state = { priorWebApp: null, openCardId: "" };
   const turns = [];
   let last = { done: null, error: "" };
   const step = async (message) => {
     last = await turnOnce(message, history, testCase, state);
     state.priorWebApp = webAppFromDraft(last.done?.draft) || state.priorWebApp;
+    state.openCardId = last.done?.confirmation?.id || state.openCardId;
     turns.push(turnRecord(message, last));
     history.push({ role: "user", content: message }, { role: "assistant", content: assistantHistory(last.done) });
   };
