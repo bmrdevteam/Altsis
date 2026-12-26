@@ -1339,6 +1339,14 @@ AI 기능 사용량을 추적하는 로그입니다. 요청별 토큰 사용량�
 | `candidatesTokens` | `Number` | X | `0` | 응답 토큰 수 |
 | `thoughtsTokens` | `Number` | X | `0` | 사고 토큰 수 |
 | `totalTokens` | `Number` | X | `0` | 총 토큰 수 |
+| `cachedTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에서 읽은 토큰 (`promptTokens`에 포함) |
+| `cacheWriteTokens` | `Number` | X | `0` | 입력 중 제공자 캐시에 쓴 토큰 (`promptTokens`에 포함) |
+| `searchCount` | `Number` | X | `0` | 제공자 웹 검색 횟수 |
+| `costUsd` | `Number` | X | - | 제공자에 내는 원가(USD). 단가를 모르면 비움. Alt·한도에는 쓰지 않음 |
+| `costParts` | `Object` | X | - | `costUsd`를 나눈 몫 `{ input, cacheRead, cacheWrite, output, extra }`. `extra`는 웹 검색 횟수와 그림 장수 값 |
+| `costBasis` | `String` | X | - | `call`(요청마다 계산) / `tokens`(토큰 합으로 계산) / `unpriced`(단가 없음). 원가 기록 전 로그에는 없음 |
+| `priceVersion` | `String` | X | - | 원가를 계산한 단가표 판 (`backend/src/constants/aiPrices.js`) |
+| `keySource` | `String` | X | - | `platform`(소유자 기본 키) / `academy`(학원 자체 키) |
 | `createdAt` | `Date` | 자동 | - | 생성 시각 |
 | `updatedAt` | `Date` | 자동 | - | 수정 시각 |
 

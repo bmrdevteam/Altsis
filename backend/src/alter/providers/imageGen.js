@@ -7,6 +7,7 @@
 import { IMAGE_BYTES_MAX, IMAGE_SIZE, IMAGE_TIMEOUT_MS } from "../core/limits.js";
 import { isScriptedDemoKey, scriptedStandInAllowed } from "./scripted.js";
 import { normalizeUsage } from "./usage.js";
+import { withCallCost } from "../../utils/aiCost.js";
 
 export const SCRIPTED_IMAGE_URL = "https://example.com/generated/chart.png";
 export const SCRIPTED_IMAGE_ALT = "생성된 차트";
@@ -85,7 +86,8 @@ const postJson = async (fetchImpl, url, { headers, body }) => {
   return json;
 };
 
-const fromBytes = (b64, mimeType, usage, alt) => {
+/** model: 실제로 그린 모델. 사용 기록과 원가는 학원 모델이 아니라 이 이름으로 남긴다. */
+const fromBytes = (b64, mimeType, usage, alt, { provider, model }) => {
   const bytes = decodeImageBytes(b64);
   if (!bytes) return failed("SIZE_CAP");
   return {
@@ -93,7 +95,8 @@ const fromBytes = (b64, mimeType, usage, alt) => {
     mimeType: mimeType || "image/png",
     bytes,
     alt,
-    usage: normalizeUsage(usage),
+    model,
+    usage: withCallCost(normalizeUsage(usage), { provider, model, images: 1 }),
   };
 };
 
@@ -120,7 +123,7 @@ const generateOpenAI = async ({ apiKey, prompt, alt, fetchImpl }) => {
     }
     const row = Array.isArray(json?.data) ? json.data[0] : null;
     if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
-    return fromBytes(row.b64_json, "image/png", json?.usage, alt);
+    return fromBytes(row.b64_json, "image/png", json?.usage, alt, { provider: "openai", model });
   }
   throw missing;
 };
@@ -143,7 +146,7 @@ const generateGemini = async ({ apiKey, prompt, alt, fetchImpl }) => {
   const b64 = image?.inlineData?.data || image?.inline_data?.data;
   const mimeType = image?.inlineData?.mimeType || image?.inline_data?.mime_type || "image/png";
   if (!b64) return failureFrom(200, json, "empty_image");
-  return fromBytes(b64, mimeType, json?.usageMetadata, alt);
+  return fromBytes(b64, mimeType, json?.usageMetadata, alt, { provider: "gemini", model: GEMINI_IMAGE_MODEL });
 };
 
 const GENERATORS = {

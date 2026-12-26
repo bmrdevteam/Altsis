@@ -1,10 +1,12 @@
 /**
- * 제공자 응답의 토큰 수 → 공통 모양(promptTokens·candidatesTokens·thoughtsTokens·totalTokens, 있으면 cachedTokens).
- * aiProvider.js(HTTP 호출)에서 나눴다. 캐시 읽기 수는 입력에 이미 든 수라 totalTokens(Alt)는 바뀌지 않는다.
+ * 제공자 응답의 토큰 수 → 공통 모양(promptTokens·candidatesTokens·thoughtsTokens·totalTokens, 있으면 cachedTokens·cacheWriteTokens).
+ * aiProvider.js(HTTP 호출)에서 나눴다. 캐시 읽기·쓰기 수는 입력에 이미 든 수라 totalTokens(Alt)는 바뀌지 않는다.
  */
 
 /** 입력 중 제공자 캐시에서 읽은 토큰(입력에 이미 들어 있는 수). 0이면 칸을 두지 않아 예전 모양을 지킨다. */
 const cachedOf = (n) => (Number(n) > 0 ? { cachedTokens: Number(n) } : {});
+/** 입력 중 제공자 캐시에 쓴 토큰. 단가가 달라 원가 계산에만 쓴다. */
+const writtenOf = (n) => (Number(n) > 0 ? { cacheWriteTokens: Number(n) } : {});
 
 export const openaiUsage = (usage) => {
   if (!usage) return null;
@@ -14,6 +16,7 @@ export const openaiUsage = (usage) => {
     thoughtsTokens: usage.completion_tokens_details?.reasoning_tokens || 0,
     totalTokens: usage.total_tokens || 0,
     ...cachedOf(usage.prompt_tokens_details?.cached_tokens),
+    ...writtenOf(usage.prompt_tokens_details?.cache_write_tokens),
   };
 };
 
@@ -28,6 +31,7 @@ export const anthropicUsage = (usage) => {
     thoughtsTokens: 0,
     totalTokens: promptTokens + candidatesTokens,
     ...cachedOf(usage.cache_read_input_tokens),
+    ...writtenOf(usage.cache_creation_input_tokens),
   };
 };
 

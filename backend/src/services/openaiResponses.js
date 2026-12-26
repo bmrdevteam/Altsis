@@ -135,12 +135,14 @@ export const openaiResponsesBody = ({ model, systemInstruction, messages, tools,
 export const responsesUsage = (usage) => {
   if (!usage) return null;
   const cached = Number(usage.input_tokens_details?.cached_tokens) || 0;
+  const written = Number(usage.input_tokens_details?.cache_write_tokens) || 0;
   return {
     promptTokens: usage.input_tokens || 0,
     candidatesTokens: usage.output_tokens || 0,
     thoughtsTokens: usage.output_tokens_details?.reasoning_tokens || 0,
     totalTokens: usage.total_tokens || (usage.input_tokens || 0) + (usage.output_tokens || 0),
     ...(cached > 0 ? { cachedTokens: cached } : {}),
+    ...(written > 0 ? { cacheWriteTokens: written } : {}),
   };
 };
 

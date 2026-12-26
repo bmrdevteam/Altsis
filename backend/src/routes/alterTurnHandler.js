@@ -5,6 +5,7 @@
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
+import { publicUsage } from "../alter/core/usage.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { chatAnswer, codeOnlyTurn, handoffAsk, isKnownTurnSkill, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
@@ -16,12 +17,7 @@ import { askAnsweredIn } from "../services/alterFormResponseAsk.js";
 import { cardSteps } from "../alter/tools/lib/planRedeem.js";
 import { SKILL_IDS, assertSeasonAiAccess, runAlterSkill, studentModeTurn } from "../services/aiSkills.js";
 import { scopeAlterAttachments } from "../services/alterAttachments.js";
-import {
-  appendAlterTurn,
-  appendAlterTurnOrStartNew,
-  setAlterConversationStatus,
-  closeReplacedCard, touchAlterConversationWorking,
-} from "../services/alterConversations.js";
+import { appendAlterTurn, appendAlterTurnOrStartNew, setAlterConversationStatus, closeReplacedCard, touchAlterConversationWorking } from "../services/alterConversations.js";
 import { normalizeAlterSetup, toLogValue } from "../services/alterSetup.js";
 import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
@@ -74,7 +70,7 @@ export const turnReply = (result, conversationId) => ({
   ...(result.stop?.rule ? { stop: { rule: result.stop.rule, tool: result.stop.tool || "", count: result.stop.count || 0 } } : {}),
   ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
   ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
-  ...(result.tokenUsage ? { tokenUsage: result.tokenUsage } : {}), ...(result.planMiss ? { planMiss: result.planMiss } : {}), // 측정이 Alt와 계획을 버린 까닭(agent/agentPlan.js planMiss)을 본다
+  ...(result.tokenUsage ? { tokenUsage: publicUsage(result.tokenUsage) } : {}), ...(result.planMiss ? { planMiss: result.planMiss } : {}), // 측정이 Alt와 계획을 버린 까닭(agent/agentPlan.js planMiss)을 본다
   conversationId,
 });
 

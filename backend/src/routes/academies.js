@@ -4,6 +4,7 @@ import { isOwner, isOwAdmin, isOwAdManager } from "../middleware/auth.js";
 import * as academies from "../controllers/academies.js";
 import { updateLegacyDocumentViewer } from "../controllers/academyDocumentViewer.js";
 import { updateAcademyLanguage } from "../controllers/language.js";
+import { getAiCost } from "../controllers/academyAiCost.js";
 import { requireAcademyParamScope } from "../utils/academyScope.js";
 import * as users from "../controllers/users.js";
 import * as schools from "../controllers/schools.js";
@@ -88,6 +89,8 @@ router.post("/:academyId/ai/mcp-servers", isOwner, alterMcpServers.create);
 router.post("/:academyId/ai/mcp-servers/:id/sync", isOwner, alterMcpServers.sync);
 router.put("/:academyId/ai/mcp-servers/:id", isOwner, alterMcpServers.update);
 router.delete("/:academyId/ai/mcp-servers/:id", isOwner, alterMcpServers.remove);
+/* AI 원가 보고서: 제공자에 내는 값이라 소유자만 본다. */
+router.get("/:academyId/ai/cost", isOwner, getAiCost);
 router.get("/:academyId/plans", isOwAdmin, academies.getPlans);
 router.put("/:academyId/plans", isOwner, academies.updatePlans);
 

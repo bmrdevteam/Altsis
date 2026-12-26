@@ -333,6 +333,8 @@
     "frontend/src/pages/owner/academies/tab/Backup/Index.tsx",
     "frontend/src/pages/owner/academies/tab/Plans/Index.tsx",
     "frontend/src/pages/owner/academies/tab/Plans/planPricing.ts",
+    "frontend/src/pages/owner/academies/tab/Plans/AiCostReport.tsx",
+    "frontend/src/pages/owner/academies/tab/Plans/aiCostModel.ts",
     "frontend/src/pages/owner/academies/tab/AISettings/alterFeatures.ts",
     "frontend/src/pages/owner/academies/tab/AISettings/providers.ts",
     "frontend/src/pages/owner/academies/tab/AISettings/externalMcpModel.ts",
