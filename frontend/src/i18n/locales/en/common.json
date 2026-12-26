@@ -859,7 +859,7 @@
   "srv": {
     "SERVER_ERROR": "A server error occurred. Please try again shortly.",
     "FILE_TOO_LARGE": "Files cannot be larger than {{mb}}MB.",
-    "AI_REF_FILE_TYPE_UNSUPPORTED": "This file type is not supported. You can upload PDF, DOCX, TXT, or HWP files only.",
+    "AI_REF_FILE_TYPE_UNSUPPORTED": "This file type is not supported. You can upload PDF, HWP, HWPX, DOCX, XLSX, PPTX, TXT, MD, or CSV files only.",
     "FILE_NOT_FOUND": "File not found.",
     "NO_PERMISSION": "You do not have permission.",
     "FORM_MISMATCH": "The form does not match.",
@@ -1046,7 +1046,11 @@
     "AI_KEY_INVALID": "The API key is not valid.",
     "EXTRACT_EMPTY": "No text could be extracted. The file may be a scanned PDF or an unsupported format.",
     "EXTRACT_SHORT": "Very little text was extracted. A scanned file may need OCR.",
-    "EXTRACT_TRUNCATED": "The text is over the storage limit ({{n}} characters), so only the beginning was saved."
+    "EXTRACT_TRUNCATED": "The text is over the storage limit ({{n}} characters), so only the beginning was saved.",
+    "EXTRACT_LOCKED": "The file is locked, so its text could not be read. Unlock it and upload it again.",
+    "EXTRACT_TOO_BIG": "The file has too much content to read. Split it and upload the parts.",
+    "LIBRARY_TEACHER_CAP": "You can add up to {{n}} personal and shared references.",
+    "LIBRARY_SKILL_FULL": "A skill can use up to {{n}} items."
   },
   "template": {
     "title": "Templates",
