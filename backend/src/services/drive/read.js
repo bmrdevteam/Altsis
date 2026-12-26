@@ -165,13 +165,31 @@ export const searchItems = async (ctx, query) => {
   };
 };
 
-/** 휴지통: 내 자료에서 버린 것과, 보드에서 내가 버렸거나 내가 관리하는 것. */
+/**
+ * 보드 목록에는 없지만 내가 버린 것이 있는 보드. 학교 관리자는 구성원이 아닌 보드도 주소로 열어 고칠 수 있어,
+ * 목록의 보드만 보면 버린 것을 되돌릴 곳이 없다.
+ */
+const boardsWithMyTrash = async (ctx, listed) => {
+  const ids = await DriveItem(ctx.academyId).distinct("spaceId", { spaceType: "board", trashedBy: ctx.user._id, live: false, purging: { $ne: true } });
+  const found = await Promise.all(
+    ids.map(idText).filter((id) => !listed.has(id)).map((id) =>
+      openSpace(ctx, id).catch((err) => {
+        if (err instanceof DriveError) return null;
+        throw err;
+      })
+    )
+  );
+  return found.filter(Boolean);
+};
+
+/** 휴지통: 내 자료에서 버린 것과, 보드에서 내가 버렸거나 내가 관리하는 것. 보드 목록에 없는 보드는 내가 버린 것만. */
 export const readTrash = async (ctx, query) => {
   const spaces = await spacesById(ctx, query);
-  if (!spaces.size) return { items: [] };
   const all = [...spaces.values()];
+  const unlisted = await boardsWithMyTrash(ctx, spaces);
+  unlisted.forEach((space) => spaces.set(space.id, space));
   const whole = all.filter((space) => space.canManage);
-  const mine = all.filter((space) => !space.canManage && space.canWrite);
+  const mine = [...all.filter((space) => !space.canManage), ...unlisted].filter((space) => space.canWrite);
   const reach = [...whole.map(spaceQuery), ...mine.map((space) => ({ ...spaceQuery(space), trashedBy: ctx.user._id }))];
   if (!reach.length) return { items: [] };
   const rows = await DriveItem(ctx.academyId)

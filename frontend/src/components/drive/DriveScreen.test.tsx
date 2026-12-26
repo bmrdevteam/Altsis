@@ -179,6 +179,16 @@ describe("주소", () => {
     await open("/boards?item=x#materials");
     expect(screen.getByText("이 자료를 열 수 없습니다")).toBeTruthy();
   });
+  it("보드 목록에 없는 보드도 열었으면 쓸 수 있는 만큼 만들고 옮길 수 있다", async () => {
+    const other = { ...OPEN, id: "b9", name: "다른 보드", canManage: true };
+    api.RSpace.mockImplementation(async (id: string) => ({ ...(id === "me" ? ME : other), used: 0, limit: null, readers: 3 }));
+    api.RItems.mockResolvedValue(inside(other, [file("표", { space: "b9" })]));
+    await open("/boards?drive=b9#materials");
+    expect(screen.getByRole("button", { name: "새로 만들기" })).toBeTruthy();
+    await menuOf("표.xlsx");
+    await click("이동", "menuitem");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "다른 보드" })).toBeTruthy();
+  });
   it("보드로 좁힌 옛 자료 주소는 받은 파일로 연다", async () => {
     await open("/boards?mBoard=b1#materials");
     expect(screen.getByText("받은 파일 목록 true")).toBeTruthy();

@@ -16,15 +16,13 @@ import { cleanName, extensionOf, nameKeyOf } from "./names.js";
 import { placeNamed } from "./place.js";
 import { storeFile } from "./store.js";
 import { purgeItem, trashItem } from "./trash.js";
-import { levelsBelow } from "./tree.js";
+import { fitsDepth, levelsBelow } from "./tree.js";
 import { assertAcceptable, newItem, openTarget } from "./write.js";
-
-const foldersIn = (item, levels) => (item.kind === "folder" ? 1 : 0) + levels.filter((level) => level.some((row) => row.kind === "folder")).length;
 
 /** 이 폴더 안에 넣어도 되는지: 자기나 자기 아래가 아니고, 깊이 한도를 넘지 않는다. */
 const assertFits = (item, levels, folder) => {
   if (folder.path.some((step) => step.id === idText(item))) throw new DriveError(409, "DRIVE_INTO_ITSELF");
-  if (folder.path.length + foldersIn(item, levels) > DRIVE_LIMITS.depth) throw new DriveError(409, "DRIVE_TOO_DEEP");
+  if (!fitsDepth(folder, item, levels)) throw new DriveError(409, "DRIVE_TOO_DEEP");
 };
 
 const moveWithin = (ctx, id, space, parent) =>
@@ -100,7 +98,7 @@ export const copyItem = async (ctx, id, { space: ref, parent }) => {
   const { item } = await openItem(ctx, id);
   const { space, folder } = await openTarget(ctx, { space: ref, parent });
   const levels = await levelsBelow(ctx.academyId, item, { max: DRIVE_LIMITS.copyItems });
-  if (folder.path.length + foldersIn(item, levels) > DRIVE_LIMITS.depth) throw new DriveError(409, "DRIVE_TOO_DEEP");
+  if (!fitsDepth(folder, item, levels)) throw new DriveError(409, "DRIVE_TOO_DEEP");
 
   const hidden = { live: false, purgeAt: new Date(Date.now() + DRIVE_LIMITS.pendingMs) };
   const root = await copyOne(ctx, { source: item, space, parentId: folder.id, live: hidden });

@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "crypto";
 import { client } from "../../_database/redis/index.js";
+import { logger } from "../../log/logger.js";
 import { DriveError } from "./limits.js";
 
 const TTL_MS = 120 * 1000;
@@ -24,6 +25,7 @@ export const withSpaceLock = async (academyId, space, work) => {
   try {
     return await work();
   } finally {
-    await client.v4.eval(RELEASE, { keys: [key], arguments: [token] });
+    // 풀지 못해도 일은 끝났다. 여기서 던지면 끝난 일이 실패로 보인다. 잠금은 시간이 지나면 풀린다.
+    await client.v4.eval(RELEASE, { keys: [key], arguments: [token] }).catch((err) => logger.error(`drive unlock failed: ${err.message}`));
   }
 };

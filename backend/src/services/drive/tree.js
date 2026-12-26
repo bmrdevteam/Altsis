@@ -61,3 +61,14 @@ export const levelsBelow = async (academyId, root, { max = Infinity } = {}) => {
   }
   return levels;
 };
+
+/**
+ * 항목을 그 폴더 안에 넣어도 깊이 한도를 넘지 않는가. 넘은 것은 길을 찾지 못해 열리지 않는다.
+ * @param {{ path: Object[] }} folder 넣을 폴더(access.js openFolder)
+ * @param {Object} item
+ * @param {Object[][]} levels levelsBelow(item)
+ */
+export const fitsDepth = (folder, item, levels) => {
+  const folders = [[item], ...levels].filter((level) => level.some((row) => row.kind === "folder")).length;
+  return folder.path.length + folders <= DRIVE_LIMITS.depth;
+};

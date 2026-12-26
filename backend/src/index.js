@@ -13,11 +13,15 @@ installProcessGuards(logger);
 
 let server = undefined;
 
+/** 요청 하나를 다 받기까지. Node의 처음 값 5분은 느린 회선에서 50MB 자료를 올리기에 짧다. 머리(headersTimeout)는 그대로 60초다. */
+const REQUEST_TIMEOUT_MS = 30 * 60 * 1000;
+
 const startServer = async () => {
   await ready();
   server = app.listen(app.get("port"), function () {
     logger.info(`Express server listening on port ${server.address().port}`);
   });
+  server.requestTimeout = REQUEST_TIMEOUT_MS;
   initializeWebSocket(server, sessionMiddleware, sessionStore);
   setAlterScheduleTick(() => processDueAlterSchedules());
   await initializeScheduler();

@@ -8,8 +8,8 @@
  */
 import http from "http";
 
-/** 가짜 S3. files는 키 → 글, fail은 다음 복사·쓰기를 실패시킨다. */
-export const s3 = { files: new Map(), fail: null };
+/** 가짜 S3. files는 키 → 글, fail은 다음 복사·쓰기를 실패시키고, meanwhile은 파일을 받는 동안 한 번 일어나는 일이다. */
+export const s3 = { files: new Map(), fail: null, meanwhile: null };
 const later = (work) => ({ promise: async () => work() });
 const failing = (name) => {
   if (s3.fail === name) throw new Error(`s3 ${name} failed`);
@@ -23,6 +23,7 @@ export const mockBucket = () => ({
         const chunks = [];
         for await (const chunk of Body) chunks.push(chunk);
         failing("upload");
+        await s3.meanwhile?.();
         s3.files.set(Key, Buffer.concat(chunks).toString());
       }),
     copyObject: ({ CopySource, Key }) =>
@@ -49,6 +50,7 @@ export const mockBucket = () => ({
 });
 
 const redis = new Map();
+export const redisFail = { eval: false };
 export const mockRedis = () => ({
   isConnected: true,
   client: {
@@ -59,7 +61,10 @@ export const mockRedis = () => ({
         return "OK";
       },
       get: async (key) => redis.get(key) ?? null,
-      eval: async (_script, { keys, arguments: [token] }) => (redis.get(keys[0]) === token && redis.delete(keys[0]) ? 1 : 0),
+      eval: async (_script, { keys, arguments: [token] }) => {
+        if (redisFail.eval) throw new Error("redis down");
+        return redis.get(keys[0]) === token && redis.delete(keys[0]) ? 1 : 0;
+      },
     },
   },
 });
@@ -112,6 +117,7 @@ export const driveWorld = () => {
     for (const model of [Board, DriveItem, DriveVersion, Registration, School]) await model(HOME).deleteMany({});
     s3.files.clear();
     s3.fail = null;
+    s3.meanwhile = null;
     redis.clear();
     academy.doc = {
       academyId: HOME,

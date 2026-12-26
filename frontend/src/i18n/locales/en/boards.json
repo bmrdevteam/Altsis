@@ -939,7 +939,7 @@
       "purge": "Delete permanently",
       "purgeAria": "Delete {{name}} permanently",
       "restored": "Restored",
-      "restoredTop": "Its folder no longer exists, so it was restored to the top level",
+      "restoredTop": "It could not go back to its folder, so it was restored to the top level",
       "purgeConfirm": "Delete “{{name}}” permanently? This cannot be undone.",
       "emptyConfirmOne": "Delete the {{n}} item you can delete permanently? This cannot be undone.",
       "emptyConfirmMany": "Delete all {{n}} items you can delete permanently? This cannot be undone."

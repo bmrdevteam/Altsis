@@ -24,7 +24,8 @@ export const extensionOf = (name) => {
   return match ? match[1].toLowerCase() : "";
 };
 
-export const isExecutable = (name) => EXECUTABLE.has(extensionOf(name));
+/** 끝의 점과 빈칸은 윈도우가 저장할 때 떼어 내므로(「a.exe.」 → 「a.exe」) 없는 것으로 본다. */
+export const isExecutable = (name) => EXECUTABLE.has(extensionOf(String(name ?? "").replace(/[.\s]+$/, "")));
 
 /** 이름을 확장자 앞과 뒤로 나눈다. 폴더는 통째로 앞이다. */
 const split = (name, isFolder) => {

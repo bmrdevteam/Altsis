@@ -8,6 +8,7 @@ import { client } from "../../_database/redis/index.js";
 import { deleteDriveFiles } from "../../_s3/driveFiles.js";
 import { logger } from "../../log/logger.js";
 import { DriveItem, DriveVersion } from "../../models/index.js";
+import { incrementStorageUsage } from "../academyStorage.js";
 import { DRIVE_LIMITS } from "./limits.js";
 import { purgeItem } from "./trash.js";
 
@@ -22,13 +23,14 @@ const settle = async (academyId, version) => {
   }
   await deleteDriveFiles([version.key]);
   await DriveVersion(academyId).deleteOne({ _id: version._id });
+  if (version.counted) await incrementStorageUsage(academyId, -version.size);
 };
 
 export const cleanAcademy = async (academyId, now = new Date()) => {
   const expired = await DriveItem(academyId).find({ live: false, purgeAt: { $lte: now } }).select("_id").lean();
   const unfinished = await DriveVersion(academyId)
     .find({ pending: true, createdAt: { $lte: new Date(now.getTime() - DRIVE_LIMITS.pendingMs) } })
-    .select("itemId key")
+    .select("itemId key size counted")
     .lean();
   const jobs = [...expired.map((item) => () => purgeItem(academyId, item)), ...unfinished.map((version) => () => settle(academyId, version))];
   for (const job of jobs) {

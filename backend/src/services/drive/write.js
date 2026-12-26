@@ -80,8 +80,10 @@ export const uploadFile = async (ctx, { space: ref, parent, name, size, keepBoth
   const item = await storeFile(
     { academyId: ctx.academyId, space, user: ctx.user, ext, size },
     (key) => putDriveFile({ key, ext, body }),
-    (version) =>
-      placeNamed({ academyId: ctx.academyId, space, parentId: folder.id, name: text, isFolder: false, keepBoth }, (named) =>
+    async (version) => {
+      // 보내는 동안 폴더가 버려지거나 지워졌으면 어디에도 보이지 않는 파일이 된다. 다시 보고, 없으면 올린 것을 되돌린다.
+      await openFolder(ctx, space, parent);
+      return placeNamed({ academyId: ctx.academyId, space, parentId: folder.id, name: text, isFolder: false, keepBoth }, (named) =>
         DriveItem(ctx.academyId).create({
           ...newItem({ space, parentId: folder.id, kind: "file", user: ctx.user }),
           ...named,
@@ -91,7 +93,8 @@ export const uploadFile = async (ctx, { space: ref, parent, name, size, keepBoth
           key: version.key,
           versionId: version._id,
         })
-      )
+      );
+    }
   );
   return { item, space };
 };
@@ -130,8 +133,11 @@ export const renameItem = async (ctx, id, name) => {
   if (!rights.change) throw denied();
   const isFolder = item.kind === "folder";
   const text = renamed(name, { isFolder, ext: item.ext });
+  if (!isFolder && isExecutable(text)) throw new DriveError(409, "DRIVE_FILE_BLOCKED");
+  // 확장자가 없던 파일은 이름을 바꾸며 생길 수 있다.
+  const ext = isFolder ? "" : extensionOf(text);
   const next = await placeNamed({ academyId: ctx.academyId, space, parentId: item.parentId, name: text, isFolder }, (named) =>
-    DriveItem(ctx.academyId).findOneAndUpdate({ _id: item._id, live: true, parentId: item.parentId }, { $set: named }, { new: true })
+    DriveItem(ctx.academyId).findOneAndUpdate({ _id: item._id, live: true, parentId: item.parentId }, { $set: { ...named, ext } }, { new: true })
   );
   if (!next) throw new DriveError(409, "DRIVE_CHANGED");
   return { item: next, space };

@@ -939,7 +939,7 @@
       "purge": "영구 삭제",
       "purgeAria": "{{name}} 영구 삭제",
       "restored": "복원했습니다",
-      "restoredTop": "있던 폴더가 없어 맨 위에 복원했습니다",
+      "restoredTop": "있던 폴더에 둘 수 없어 맨 위에 복원했습니다",
       "purgeConfirm": "「{{name}}」을(를) 영구 삭제할까요? 되돌릴 수 없습니다.",
       "emptyConfirmOne": "영구 삭제할 수 있는 {{n}}개를 모두 지울까요? 되돌릴 수 없습니다.",
       "emptyConfirmMany": "영구 삭제할 수 있는 {{n}}개를 모두 지울까요? 되돌릴 수 없습니다."

@@ -124,6 +124,18 @@ test("남의 파일이 든 폴더는 버리거나 옮길 수 없고, 보드 관�
   expect(outcome(await world.as(admin)("POST", "/items/trash", { ids }))).toBe(200);
 });
 
+test("보드 목록에 없는 보드에서 학교 관리자가 버린 것도 휴지통에서 되돌린다. 남이 버린 것은 나오지 않는다", async () => {
+  const { manager, writer } = world.people;
+  const space = world.boardId;
+  const [mine, others] = [await world.upload(writer, "a.txt", { space }), await world.upload(writer, "b.txt", { space })];
+  const as = world.as(manager);
+  expect((await as("GET", `/spaces?school=${world.school._id}`)).body.boards).toEqual([]);
+  await as("POST", "/items/trash", { ids: [mine.id] });
+  await world.as(writer)("POST", "/items/trash", { ids: [others.id] });
+  const { body } = await world.as(manager)("GET", `/trash?school=${world.school._id}`);
+  expect(body.items).toEqual([expect.objectContaining({ id: mine.id, spaceName: "시험 보드", can: { change: false, restore: true, purge: true } })]);
+});
+
 test("쓸 수 없게 된 사람은 자기가 만든 것도 바꾸지 못한다", async () => {
   const { writer } = world.people;
   const file = await world.upload(writer, "a.txt", { space: world.boardId });

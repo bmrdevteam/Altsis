@@ -31,6 +31,7 @@ const { ObjectId } = mongoose.Types;
  * @prop {number} size - pending이면 잡아 둔 크기
  * @prop {boolean} original - 처음 업로드한 원본
  * @prop {boolean} pending - 아직 파일이 되지 않았다
+ * @prop {boolean} counted - 학원 사용량에 더했다. 끝나지 않은 버전을 치울 때 이만큼 뺀다
  */
 const driveVersionSchema = mongoose.Schema(
   {
@@ -43,6 +44,7 @@ const driveVersionSchema = mongoose.Schema(
     by: { type: ObjectId, required: true },
     original: { type: Boolean, default: false },
     pending: { type: Boolean, default: true },
+    counted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

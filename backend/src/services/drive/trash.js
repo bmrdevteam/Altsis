@@ -8,7 +8,7 @@ import { openFolder, openItem, openTrashed, rightsOn } from "./access.js";
 import { DRIVE_LIMITS, DriveError, denied, notFound } from "./limits.js";
 import { withSpaceLock } from "./lock.js";
 import { placeNamed, spaceQuery } from "./place.js";
-import { levelsBelow } from "./tree.js";
+import { fitsDepth, levelsBelow } from "./tree.js";
 
 export const trashItem = async (ctx, id) => {
   const { item, space, rights } = await openItem(ctx, id);
@@ -25,15 +25,17 @@ export const trashItem = async (ctx, id) => {
   return { item: next, space };
 };
 
-/** 있던 폴더로 되돌린다. 그 폴더가 없으면 맨 위로, 이름이 겹치면 「(2)」를 붙인다. */
+/** 있던 폴더로 되돌린다. 그 폴더가 없거나 그사이 깊은 곳으로 옮겨져 깊이 한도를 넘으면 맨 위로, 이름이 겹치면 「(2)」를 붙인다. */
 export const restoreItem = async (ctx, id) => {
   const { space } = await openTrashed(ctx, id);
   return withSpaceLock(ctx.academyId, space, async () => {
     const { item } = await openTrashed(ctx, id);
-    const folder = await openFolder(ctx, space, item.parentId && String(item.parentId)).catch((err) => {
-      if (err instanceof DriveError && err.status === 404) return { id: null };
+    const top = { id: null, path: [] };
+    const home = await openFolder(ctx, space, item.parentId && String(item.parentId)).catch((err) => {
+      if (err instanceof DriveError && err.status === 404) return top;
       throw err;
     });
+    const folder = fitsDepth(home, item, await levelsBelow(ctx.academyId, item)) ? home : top;
     const next = await placeNamed(
       { academyId: ctx.academyId, space, parentId: folder.id, name: item.name, isFolder: item.kind === "folder", keepBoth: true },
       (named) =>

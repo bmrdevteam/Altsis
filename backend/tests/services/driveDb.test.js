@@ -3,7 +3,7 @@ jest.mock("../../src/_s3/fileBucket.js", () => require("../helpers/driveWorld.js
 jest.mock("../../src/_database/redis/index.js", () => require("../helpers/driveWorld.js").mockRedis());
 jest.mock("../../src/models/Academy.js", () => require("../helpers/driveWorld.js").mockAcademy());
 
-import { academy, driveWorld, s3 } from "../helpers/driveWorld.js";
+import { academy, driveWorld, redisFail, s3 } from "../helpers/driveWorld.js";
 import { cleanAcademy } from "../../src/services/drive/cleanup.js";
 import { DRIVE_LIMITS } from "../../src/services/drive/limits.js";
 import { trashSpace } from "../../src/services/drive/trash.js";
@@ -60,6 +60,14 @@ describe("업로드", () => {
     s3.fail = "upload";
     expect((await call("POST", "/files?space=me&name=a.txt", "x")).status).toBe(500);
     expect([await items().countDocuments(), await versions().countDocuments(), usedByAcademy()]).toEqual([0, 0, 0]);
+  });
+
+  test("보내는 동안 폴더가 버려지면 받지 않고, 아무것도 남기지 않는다", async () => {
+    const folder = await world.folder(me(), "폴더");
+    s3.meanwhile = () => items().updateOne({ _id: folder.id }, { $set: { live: false, trashedAt: new Date() } });
+    const answer = await call("POST", `/files?space=me&parent=${folder.id}&name=a.txt`, "x");
+    expect(answer.status).toBe(404);
+    expect([await items().countDocuments({ kind: "file" }), await versions().countDocuments(), s3.files.size, usedByAcademy()]).toEqual([0, 0, 0, 0]);
   });
 
   test("새 버전: 같은 종류만 받고, 앞 버전은 남으며, 화면의 파일은 하나다", async () => {
@@ -169,6 +177,21 @@ describe("폴더와 이동", () => {
   });
 });
 
+test("이름을 바꿔 실행 파일로 만들 수 없고, 없던 확장자는 새로 생긴다", async () => {
+  const file = await world.upload(me(), "메모");
+  for (const name of ["a.exe", "a.exe."]) {
+    expect((await call("PATCH", `/items/${file.id}`, { name })).body.message).toBe("DRIVE_FILE_BLOCKED");
+    expect((await call("POST", `/files?space=me&name=${name}`, "x")).body.message).toBe("DRIVE_FILE_BLOCKED");
+  }
+  expect((await call("PATCH", `/items/${file.id}`, { name: "메모.pdf" })).body.item).toMatchObject({ ext: "pdf", viewable: true });
+});
+
+test("잠금을 풀지 못해도 끝난 일은 끝난 것으로 답한다", async () => {
+  redisFail.eval = true;
+  expect((await call("POST", "/folders", { space: "me", name: "폴더" })).status).toBe(200);
+  redisFail.eval = false;
+});
+
 describe("다른 자리로", () => {
   const filled = async () => {
     const folder = await world.folder(me(), "수업");
@@ -228,6 +251,20 @@ describe("휴지통", () => {
     expect(result).toMatchObject({ ok: true, toTop: true, item: { name: "a (2).txt", parent: null } });
   });
 
+  test("있던 폴더가 깊은 곳으로 옮겨져 깊이 한도를 넘으면 맨 위로 돌아오고, 안의 것이 열린다", async () => {
+    const home = await world.folder(me(), "집");
+    const inside = await world.folder(me(), "안", { parent: home.id });
+    const deeper = await world.folder(me(), "더 안", { parent: inside.id });
+    const file = await world.upload(me(), "a.txt", { parent: deeper.id });
+    await many("trash", { ids: [inside.id] });
+    let parent;
+    for (let depth = 1; depth <= 8; depth += 1) parent = (await world.folder(me(), `${depth}`, { parent })).id;
+    expect((await many("move", { ids: [home.id], space: "me", parent }))[0].ok).toBe(true);
+    const [result] = await many("restore", { ids: [inside.id] });
+    expect(result).toMatchObject({ ok: true, toTop: true, item: { parent: null } });
+    expect((await call("GET", `/items/${file.id}`)).body.path.map((step) => step.name)).toEqual(["안", "더 안"]);
+  });
+
   test("30일이 지나면 하루 정리가 안의 것까지 지운다. 두 번 돌려도 용량이 맞다", async () => {
     const folder = await world.folder(me(), "폴더");
     await world.upload(me(), "a.txt", { parent: folder.id, text: "12345" });
@@ -257,11 +294,17 @@ test("서버가 죽어 끝나지 않은 업로드: 하루 지난 것만 치우�
   const file = await world.upload(me(), "산 것.txt");
   await versions().updateMany({}, { $set: { pending: true } });
   s3.files.set("eval/drive/lost.txt", "x");
-  await versions().create({ itemId: world.oid(), number: 1, spaceType: "user", spaceId: me()._id, key: "eval/drive/lost.txt", size: 1, by: me()._id });
+  const lost = { spaceType: "user", spaceId: me()._id, number: 1, by: me()._id };
+  await versions().create({ ...lost, itemId: world.oid(), key: "eval/drive/lost.txt", size: 7, counted: true });
+  // 학원 사용량에 더하기 전에 멈춘 것은 빼지 않는다.
+  await versions().create({ ...lost, itemId: world.oid(), key: "eval/drive/early.txt", size: 100 });
+  const before = usedByAcademy();
+  academy.doc.plans.shift.usedBytes += 7;
   await cleanAcademy(world.HOME);
   expect(s3.files.size).toBe(2);
   await cleanAcademy(world.HOME, later(2));
   expect(s3.files.has("eval/drive/lost.txt")).toBe(false);
+  expect(usedByAcademy()).toBe(before);
   expect(await versions().find({}).lean()).toEqual([expect.objectContaining({ pending: false })]);
   expect((await call("GET", `/items/${file.id}/signed`)).status).toBe(200);
 });

@@ -12,7 +12,7 @@ import style from "./drive.module.scss";
 const BoardDrive = ({ boardId }: { boardId: string }) => {
   const navigate = useAppNavigate();
   const { place, go } = useDrivePlace();
-  const { spaces, scope } = useDriveSpaces();
+  const { spaces, scope } = useDriveSpaces(boardId);
   const { version, changed } = useDriveChanges();
   const here = spaces?.find(({ id }) => id === boardId);
   const { create, layer } = useDriveCreate({ space: boardId, parent: place.folder || null }, Boolean(here?.canWrite), changed);

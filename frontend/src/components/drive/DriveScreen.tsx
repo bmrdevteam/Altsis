@@ -54,7 +54,7 @@ const BoardPicker = ({ boards, onGo }: { boards: TDriveSpace[]; onGo: (id: strin
 const DriveScreen = ({ received }: { received: (canSave: boolean) => ReactNode }) => {
   const { search } = useLocation();
   const { place, go } = useDrivePlace();
-  const { spaces, scope } = useDriveSpaces();
+  const { spaces, scope } = useDriveSpaces([BOARDS, RECEIVED, TRASH].includes(place.drive) ? "" : place.drive);
   const { version, changed } = useDriveChanges();
   const narrow = useNarrow();
   const [lost, setLost] = useState("");

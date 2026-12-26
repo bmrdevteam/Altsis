@@ -45,6 +45,7 @@ export const storeFile = async ({ academyId, space, user, itemId, number = 1, ex
     await assertWithinLimit(academyId, space, user);
     await assertAndIncrementStorage(academyId, size);
     counted = true;
+    await DriveVersion(academyId).updateOne({ _id: version._id }, { $set: { counted } });
     await put(version.key);
     result = await commit(version);
   } catch (err) {
