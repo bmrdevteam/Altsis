@@ -33,6 +33,7 @@ const fileWhitelist = [
   "application/vnd.hancom.hwp",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "application/zip",
   "text/plain",
   "application/octet-stream",

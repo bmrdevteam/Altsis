@@ -1,5 +1,5 @@
 /**
- * 파일이 원본인 글(시트·홈페이지, services/postSource.js): 원본 파일과 뽑은 글이 늘 짝이 맞는지 메모리 Mongo로 본다.
+ * 파일이 원본인 글(시트·발표·홈페이지, services/postSource.js): 원본 파일과 뽑은 글이 늘 짝이 맞는지 메모리 Mongo로 본다.
  * 보드 접근 판정은 자기 시험이 있으므로 흉내 낸다.
  */
 jest.mock("../../src/services/notifications.js", () => ({ isBoardNotificationEnabled: async () => false, sendAutoNotification: async () => [] }));
@@ -64,6 +64,15 @@ test.each([
   ["다른 학원의 파일", { attachments: [fileOf("other/posts/a.xlsx")], docSource: { mode: "sheet", key: "other/posts/a.xlsx" } }],
 ])("%s는 원본으로 받지 않는다", async (_name, body) => {
   expect((await makeSheet(body)).status).toBe(400);
+});
+
+test("발표는 파워포인트 파일이 원본이다", async () => {
+  const key = `${HOME}/posts/talk-1.pptx`;
+  const body = { attachments: [{ ...fileOf(key), fileName: "소개.pptx" }], docSource: { mode: "slides", key } };
+  const saved = await makeSheet(body);
+  expect(saved.status).toBe(200);
+  expect((await read(saved.body.post._id)).body.post.docSource).toMatchObject({ mode: "slides", key });
+  expect((await makeSheet({ ...body, attachments: [{ ...fileOf(key), fileName: "소개.xlsx" }] })).status).toBe(400);
 });
 
 test("새 파일로 고치면 원본이 바뀌고 고친 횟수가 오른다", async () => {
