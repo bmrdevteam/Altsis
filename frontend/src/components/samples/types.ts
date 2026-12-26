@@ -6,6 +6,8 @@ import type { TEditorMode } from "components/editorModes/editorModes";
 
 /** 견본에 적는 날. 요일이 늘 맞고 주말을 피한다(sampleContext.ts). */
 export type TSampleDay = {
+  /** 2026-03-12 */
+  key: string;
   /** 2026년 3월 12일(목) */
   full: string;
   /** 3월 12일(목) */
@@ -89,16 +91,26 @@ export type TSiteBlock =
   | { kind: "faq"; kicker: string; title: string; items: { q: string; a: string }[] }
   | { kind: "facts"; kicker: string; title: string; rows: [label: string, value: string][] }
   | { kind: "quote"; text: string; by: string }
-  | { kind: "app"; html: string }
   | { kind: "call"; title: string; text: string; go: string };
 export type TSiteContent = {
   name: string;
   menu: [label: string, target: number][];
   blocks: TSiteBlock[];
   foot: string;
-  /** 웹앱의 움직임. 문서 끝에 스크립트로 들어간다 */
-  script?: string;
-  css?: string;
+};
+
+/** 웹앱이 읽는 표. 편집 화면에서 글로 고친다(코드를 만지지 않는다) */
+export type TAppTable = { id: string; title: string; head: string[]; rows: string[][] };
+export type TAppContent = {
+  name: string;
+  /** 머리 줄 오른쪽 */
+  side?: string;
+  data: TAppTable[];
+  /** 화면. 짜임은 css에, 움직임은 script에 적는다(render/app.ts의 도구를 쓴다) */
+  html: string;
+  css: string;
+  script: string;
+  foot: string;
 };
 
 /** 견본의 이름표. 화면의 이름과 한 줄 설명을 사전(boards:sample)에서 이것으로 찾는다 */
@@ -128,16 +140,38 @@ export type TSampleId =
   | "site-class"
   | "site-portfolio"
   | "site-club"
-  | "app-quiz"
-  | "app-picker"
   | "app-timer"
+  | "app-picker"
+  | "app-teams"
+  | "app-vote"
+  | "app-score"
+  | "app-quiz"
+  | "app-board"
+  | "app-bingo"
+  | "app-memory"
+  | "app-story"
+  | "app-cards"
+  | "app-lab"
+  | "app-chart"
+  | "app-timeline"
+  | "app-today"
   | "app-seats";
 
 type TOf<Mode extends TEditorMode, Content> = {
   id: TSampleId;
   mode: Mode;
+  app?: undefined;
   group: TSampleGroup;
   make: (context: TSampleContext) => Content;
 };
-export type TSampleGroup = "letter" | "lesson" | "work" | "class" | "school" | "app";
-export type TSample = TOf<"document", TDocContent> | TOf<"sheet", TSheetContent> | TOf<"slides", TDeckContent> | TOf<"site", TSiteContent>;
+export type TSampleGroup = "letter" | "lesson" | "work" | "class" | "school" | TAppGroup;
+export type TAppGroup = "run" | "play" | "study" | "room";
+/** 웹앱은 홈페이지(HTML)로 저장된다. 스타일은 skins.ts의 것을 입힌다 */
+export type TAppSample = {
+  id: TSampleId;
+  mode: "site";
+  app: true;
+  group: TAppGroup;
+  make: (context: TSampleContext) => TAppContent;
+};
+export type TSample = TOf<"document", TDocContent> | TOf<"sheet", TSheetContent> | TOf<"slides", TDeckContent> | TOf<"site", TSiteContent> | TAppSample;

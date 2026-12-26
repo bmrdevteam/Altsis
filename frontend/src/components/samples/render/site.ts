@@ -55,15 +55,13 @@ ${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${lines
 </tbody></table></section>`;
     case "quote":
       return `<section class="quote" id="${id}"><blockquote>${lines(block.text)}</blockquote><p>${escape(block.by)}</p></section>`;
-    case "app":
-      return `<section class="app" id="${id}">${block.html}</section>`;
     default:
       return `<section class="call" id="${id}"><h2>${lines(block.title)}</h2><p>${lines(block.text)}</p><div class="buttons">${button(block.go)}</div></section>`;
   }
 };
 
 /** 내용에 스타일을 입힌 홈페이지 문서 한 장 */
-export const drawSite = ({ name, menu, blocks, foot, css = "", script }: TSiteContent, look: TLook): string => {
+export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, look: TLook): string => {
   const nav = menu.length ? `<nav>${menu.map(([label, target]) => `<a href="#part-${target}">${escape(label)}</a>`).join("")}</nav>` : "";
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -72,12 +70,12 @@ export const drawSite = ({ name, menu, blocks, foot, css = "", script }: TSiteCo
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(name)}</title>
 <link rel="stylesheet" href="${escape(FONTS)}">
-<style>${siteCss(look)}${css}</style>
+<style>${siteCss(look)}</style>
 </head>
 <body>
 <header class="bar"><strong>${escape(name)}</strong>${nav}</header>
 ${blocks.map((block, i) => draw(block, look, `part-${i}`)).join("\n")}
 <footer>${lines(foot)}</footer>
-${script ? `<script>${script}</script>\n` : ""}</body>
+</body>
 </html>`;
 };

@@ -35,20 +35,21 @@
 
 .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
 
   button {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 40px;
-    padding: 4px 8px;
+    gap: 3px;
+    min-height: 54px;
+    padding: 4px 0;
     border: var(--border-default);
     border-radius: var(--radius-md);
     background: transparent;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
 
     &[aria-pressed="true"] {
@@ -134,6 +135,20 @@
     }
   }
 
+  /* 웹앱은 스타일이 열이라 한 줄에 다 보이게 좁힌다 */
+  &[data-many="true"] {
+    gap: 3px;
+
+    button {
+      width: 72px;
+      font-size: 12px;
+    }
+
+    i {
+      height: 38px;
+    }
+  }
+
   i {
     display: block;
     height: 46px;
@@ -181,6 +196,27 @@
   }
 }
 
+.preview[data-mode="app"] {
+  padding: 0;
+  overflow: hidden;
+}
+
+.screen {
+  height: 100%;
+  overflow: hidden;
+
+  > div {
+    transform-origin: 0 0;
+  }
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .paper {
   max-width: 746px;
   margin: 0 auto;
@@ -198,17 +234,6 @@
 
   .contents {
     flex: none;
-  }
-
-  .modes {
-    grid-template-columns: repeat(4, 1fr);
-
-    button {
-      flex-direction: column;
-      gap: 2px;
-      min-height: 48px;
-      font-size: 12px;
-    }
   }
 
   .list {

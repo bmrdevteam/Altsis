@@ -2,12 +2,17 @@ import { SOURCES, TSourceContent } from "components/editorModes/sources";
 import type { TSourceMode } from "components/editorModes/editorModes";
 import type { TDocStart } from "pages/boards/postMode/docStart";
 import { deckOf } from "./deckOf";
-import type { TLook } from "./looks";
+import { LOOK_IDS, LOOKS, TLookId } from "./looks";
+import { drawApp } from "./render/app";
 import { drawPages } from "./render/deck";
 import { drawDoc } from "./render/doc";
 import { drawSheet } from "./render/sheet";
 import { drawSite } from "./render/site";
+import { SKIN_IDS, SKINS, TSkinId } from "./skins";
 import type { TSample, TSampleContext } from "./types";
+
+/** 견본에 입힐 수 있는 스타일. 웹앱에는 웹앱에만 있는 스타일이 더 있다. */
+export const stylesOf = (sample: TSample): readonly TSkinId[] => (sample.app ? SKIN_IDS : LOOK_IDS);
 
 /** 내용에 스타일을 입힌 문서 하나 */
 export type TDrawnSample = { title: string } & (
@@ -17,7 +22,12 @@ export type TDrawnSample = { title: string } & (
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-export const drawSample = async (sample: TSample, look: TLook, context: TSampleContext): Promise<TDrawnSample> => {
+export const drawSample = async (sample: TSample, styleId: TSkinId, context: TSampleContext): Promise<TDrawnSample> => {
+  if (sample.app) {
+    const content = sample.make(context);
+    return { mode: "site", title: oneLine(content.name), content: drawApp(content, SKINS[styleId]) };
+  }
+  const look = LOOKS[styleId as TLookId];
   switch (sample.mode) {
     case "document": {
       const content = sample.make(context);

@@ -8,10 +8,10 @@ import { readXlsx } from "components/sheetBook/xlsxRead";
 import { writeXlsx } from "components/sheetBook/xlsxWrite";
 import { isLiveSite } from "components/sitePage/siteLive";
 import { cleanSite, isBlankSite, siteWords } from "components/sitePage/sitePage";
-import { drawSample, TDrawnSample } from "./drawSample";
-import { LOOK_IDS, LOOKS, TLookId } from "./looks";
+import { drawSample, stylesOf, TDrawnSample } from "./drawSample";
 import { sampleContext } from "./sampleContext";
 import { SAMPLES } from "./samples";
+import { SKINS, TSkinId } from "./skins";
 import type { TSample } from "./types";
 
 // 캔버스 코드 편집기(CodeMirror ESM)는 시험 환경에서 불러오지 못하므로 비운다.
@@ -25,8 +25,8 @@ beforeAll(() => {
 
 const context = sampleContext("한빛 & <학교>", "2026-12-24");
 const pairs = (mode: TSample["mode"]) =>
-  SAMPLES.filter((sample) => sample.mode === mode).flatMap((sample) => LOOK_IDS.map((look) => [sample.id, look, sample] as [string, TLookId, TSample]));
-const drawn = async (sample: TSample, look: TLookId) => (await drawSample(sample, LOOKS[look], context)) as TDrawnSample & { content: any };
+  SAMPLES.filter((sample) => sample.mode === mode).flatMap((sample) => stylesOf(sample).map((look) => [sample.id, look, sample] as [string, TSkinId, TSample]));
+const drawn = async (sample: TSample, look: TSkinId) => (await drawSample(sample, look, context)) as TDrawnSample & { content: any };
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
 /** 쓰인 색들. 편집기는 #rrggbb를 rgb()로 바꿔 적기도 한다 */
@@ -69,12 +69,12 @@ test.each(pairs("sheet"))("시트 %s · %s: 엑셀 파일을 거쳐도 값과 �
 test.each(pairs("site"))("홈페이지 %s · %s: 편집기가 걸러도 짜임이 남고 메뉴가 갈 곳이 있다", async (_id, look, sample) => {
   const { content } = await drawn(sample, look);
   expect(isBlankSite(content, siteWords())).toBe(false);
-  expect(isLiveSite(content)).toBe(sample.group === "app");
+  expect(isLiveSite(content)).toBe(!!sample.app);
   const doc = parse(content);
   const kept = parse(cleanSite(content));
-  const shape = (page: Document) => Array.from(page.querySelectorAll("header, section, footer, svg, style"), ({ tagName }) => tagName);
+  const shape = (page: Document) => Array.from(page.querySelectorAll("header, main, section, table, button, input, footer, svg, style"), ({ tagName }) => tagName);
   expect(shape(kept)).toEqual(shape(doc));
-  expect(kept.querySelector("style")?.textContent).toContain(`--site: ${LOOKS[look].main}`);
+  expect(kept.querySelector("style")?.textContent).toContain(`--site: ${SKINS[look].main}`);
   doc.querySelectorAll('nav a[href^="#"]').forEach((link) => expect(doc.querySelector(link.getAttribute("href") as string)).not.toBeNull());
   expect(content).not.toContain("<학교>");
 });
