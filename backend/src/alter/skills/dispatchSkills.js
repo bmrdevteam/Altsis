@@ -129,7 +129,7 @@ export const DISPATCH_SKILLS = [
     id: "deck-draft",
     covers: "발표|슬라이드|피피티|ppt|프레젠테이션|쪽",
     title: "발표",
-    description: "글쓰기의 발표 화면에 넣을 쪽 초안. 그 화면에서만 쓸 수 있음",
+    description: "글쓰기의 발표 화면에서 쪽을 만들거나, 열린 발표의 글·모양·쪽을 고치는 초안. 그 화면에서만 쓸 수 있음",
     screens: ["deck"],
     needs: ["deckOpen"],
     needsWhere: "글쓰기의 발표 화면",

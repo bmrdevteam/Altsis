@@ -9,19 +9,19 @@ export const withoutNames = (words, names) => String(words).split(/\s+/).filter(
 const firstNew = (hits, used) => hits.find(({ id }) => !used.has(id));
 
 /**
- * @param {{ find?: string }[]} pages
+ * @param {{ find?: string, orientation?: string }[]} pages
  * @param {{ orientation?: string, names?: Set<string> }} options
  * @returns {Promise<(object|null)[]>} 쪽과 같은 차례
  */
 export const pickPictures = async (pages, { orientation = "all", names = new Set() } = {}, search = searchPictures) => {
   const used = new Set();
   const picked = [];
-  for (const { find } of pages) {
+  for (const { find, orientation: own = orientation } of pages) {
     const words = find ? withoutNames(find, names) : "";
     let hit = null;
     try {
       // 낱말을 다 넣어 없으면 첫 낱말로, 그래도 없으면 방향을 가리지 않고 찾는다.
-      for (const [q, turned] of words ? [[words, orientation], [words.split(" ")[0], orientation], [words, "all"]] : []) {
+      for (const [q, turned] of words ? [[words, own], [words.split(" ")[0], own], [words, "all"]] : []) {
         hit = firstNew(bestFirst(await search(q, { orientation: turned }), q), used);
         if (hit) break;
       }
