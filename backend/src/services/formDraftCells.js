@@ -7,10 +7,12 @@
  */
 const HEAD = { isHeader: true, fontWeight: 700, backgroundColor: "#eef2ff", align: "center" };
 const LABEL = { fontWeight: 600, backgroundColor: "#f8fafc", align: "center" };
+/** 글과 한 칸에 섞어 쓴 체크·입력. 채우는 칸은 글을 보여 주지 못해, 손으로 표시할 자리로 푼다(2026-12-26 fix47a sk-form-club). */
+const MIXED = /\[(check|input)\s+[^\]]+\]/g;
 const FILL = /^\[(check|input)\s+([^\]]+?)\s*(\*?)\]$/;
 
 /** 모델에게 알려 주는 짧게 쓰기 규칙(새로 만들 때만). */
-export const SHORT_CELL_HINT = `- 표의 칸은 되도록 글자 하나로 짧게 쓰세요. 색·굵기·정렬·id는 저절로 붙습니다: "# 글"=머리 칸, "## 글"=줄 이름 칸, "글"=고정 글, "[check 저장이름]"=체크 칸, "[input 칸이름]"=적는 칸(필수면 "[input 칸이름*]"), ""=빈 칸.
+export const SHORT_CELL_HINT = `- 표의 칸은 되도록 글자 하나로 짧게 쓰세요. 색·굵기·정렬·id는 저절로 붙습니다: "# 글"=머리 칸, "## 글"=줄 이름 칸, "글"=고정 글, "[check 저장이름]"=체크 칸, "[input 칸이름]"=적는 칸(필수면 "[input 칸이름*]"), ""=빈 칸. [ ]로 쓰는 칸에는 다른 글을 섞지 말고, 문장은 옆 칸에 쓰세요.
 - time·timeRange·select·data 칸과 모양을 따로 정할 칸만 { } 객체로 쓰세요.`;
 
 /** 짧게 쓴 칸을 칸 객체로 편다. 객체는 그대로, 그 밖의 값은 빈 칸. */
@@ -23,7 +25,7 @@ export const expandCell = (raw) => {
   if (fill) return { type: "input", name: fill[2], ...(fill[3] ? { required: true } : {}), data: { text: "" } };
   if (text.startsWith("## ")) return { type: "paragraph", ...LABEL, data: { text: text.slice(3).trim() } };
   if (text.startsWith("# ")) return { type: "paragraph", ...HEAD, data: { text: text.slice(2).trim() } };
-  return { type: "paragraph", data: { text } };
+  return { type: "paragraph", data: { text: text.replace(MIXED, (_, kind) => (kind === "check" ? "☐" : "________")) } };
 };
 
 const FONT_WEIGHTS = new Set([400, 500, 600, 700]);

@@ -175,6 +175,7 @@ import {
 } from "./aiDrafts/kernel/index.js";
 import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
+import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
@@ -2682,7 +2683,7 @@ ${currentContent || "(없음)"}
 마크다운 본문 전체
 <<<END>>>
 - 설명·머리말·JSON 없이 위 형식만 출력하세요.
-- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${topicAskRule(context, askTurn)}`;
+- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${styledRule(context, writeMode)}${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -2695,21 +2696,19 @@ ${currentContent || "(없음)"}
   try {
     const userContent = await buildMultimodalUserContent(prompt, attachments);
     const generated = await runEvaluationGeneration({
-      provider,
+      provider, modelName, profile,
       apiKey: academy.aiApiKey,
-      modelName,
-      profile,
-      systemInstruction: `You are Alter, a school document drafting assistant. Output only <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> blocks with markdown the school's Tiptap editor can render. Interactive HTML/CSS/JS must be inside a \`\`\`html-app fenced block, never as raw HTML outside fences.`,
+      systemInstruction: `You are Alter, a school document drafting assistant. Output only <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> blocks with markdown the school's Tiptap editor can render. Interactive HTML/CSS/JS must be inside a \`\`\`html-app fenced block, never as raw HTML outside fences.${styledRule(context, writeMode) && STYLED_SYSTEM}`,
       messages: [{ role: "user", content: userContent }],
       onEvent: emit,
-      progressLabel:
-        writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
+      progressLabel: writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const parsed = parseDocumentDraftResponse(generated.text || "");
+    const styled = readStyled(generated.text || "", context, writeMode, `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}`);
+    const parsed = styled || parseDocumentDraftResponse(generated.text || "");
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
       PROMPT_LIMITS.DOCUMENT_DRAFT_TITLE_CHARS || 120
@@ -2764,6 +2763,7 @@ ${currentContent || "(없음)"}
         docType,
         title,
         content,
+        ...(styled && { look: styled.look, doc: styled.doc, skipped: styled.skipped, numbers: styled.numbers }),
       },
     };
   } catch (err) {

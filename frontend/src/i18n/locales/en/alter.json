@@ -11,6 +11,7 @@
     "noPlaceHere": "This screen has no place for this draft, so it wasn't applied. Open the screen where the draft was made, then press again.",
     "deckNotPut": "Couldn't add this to the slides. Once the slides have fully opened, press “Add to slides”.",
     "sheetNotPut": "Couldn't add this to the sheet. Once the sheet has fully opened, press “Add to sheet”.",
+    "siteNotPut": "Couldn't add this to the homepage. Close the code or run view, then press “Add to homepage”.",
     "appliedSyllabusOne": "Applied {{n}} draft item to the syllabus. Review and edit it, then save.",
     "appliedSyllabusMany": "Applied {{n}} draft items to the syllabus. Review and edit them, then save.",
     "appliedArchiveOne": "Applied {{n}} draft field to the records. Review it, then press “Save changes”.",
@@ -54,6 +55,7 @@
       "document": "Document",
       "deck": "Slides",
       "spreadsheet": "Sheet",
+      "site": "Homepage",
       "form-response": "Response",
       "activity": "Activity",
       "form-editor": "Form",
@@ -153,6 +155,7 @@
       "form": "Form",
       "deck": "Slides",
       "sheet": "Sheet",
+      "site": "Homepage",
       "image": "Image",
       "research": "Web research"
     },
@@ -438,6 +441,36 @@
       "deleteColumns": "Delete columns"
     }
   },
+  "look": {
+    "title": "Style",
+    "auto": "Let Alter choose",
+    "none": "Text only"
+  },
+  "site": {
+    "section": "section {{n}}",
+    "strangeNumbers": "Numbers not in your materials: {{n}}",
+    "op": {
+      "set": "Rewrite",
+      "insert": "New section",
+      "remove": "Remove",
+      "move": "Move",
+      "text": "Text",
+      "name": "Name",
+      "foot": "Footer"
+    },
+    "block": {
+      "hero": "Opening",
+      "figures": "Figures",
+      "cards": "Cards",
+      "story": "Text and photo",
+      "steps": "Steps",
+      "gallery": "Photos",
+      "faq": "Q&A",
+      "facts": "Info table",
+      "quote": "Quote",
+      "call": "Closing"
+    }
+  },
   "destination": {
     "failed": {
       "activity": "Couldn't load boards. Open “New activity” under Board → Activities, then apply again.",
@@ -684,7 +717,25 @@
       "titleSheet": "Sheet",
       "sheetPlace": "Where",
       "sheetHere": "This sheet",
-      "sheetNew": "New sheet"
+      "sheetNew": "New sheet",
+      "titleSite": "Homepage",
+      "look": "Style",
+      "lookAuto": "Let Alter choose",
+      "lookNone": "Text only",
+      "lookIndigo": "Indigo",
+      "lookDancheong": "Dancheong",
+      "lookPorcelain": "Porcelain",
+      "lookApricot": "Apricot",
+      "lookGrid": "Grid",
+      "lookInk": "Ink",
+      "lookPress": "Newspaper",
+      "lookStudy": "Library",
+      "lookPatch": "Patchwork",
+      "lookRiso": "Poster",
+      "lookForest": "Forest path",
+      "lookScrap": "Scrapbook",
+      "lookChalk": "Chalkboard",
+      "lookWindow": "Windows"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -808,6 +859,7 @@
     "form-draft": "Form",
     "deck-draft": "Slides",
     "sheet-draft": "Sheet",
+    "site-draft": "Homepage",
     "assessment-grade": "Grading",
     "search": "Search",
     "agent": "Agent",
@@ -872,6 +924,7 @@
     "form-draft": "Writes and refines timetable, syllabus, and print forms",
     "deck-draft": "Makes slides from your request and materials",
     "sheet-draft": "Makes tables and handles formulas, sorting, and cleanup",
+    "site-draft": "Makes and edits a styled homepage",
     "assessment-grade": "Fills in grading drafts for assessment responses",
     "search": "Finds school data you can access and shows tables and stats",
     "agent": "Looks up your to-dos and product guides to answer",
@@ -928,6 +981,9 @@
     "sheetChangedMany": "{{n}} existing cells changed",
     "sheetKept": "Some steps were left out because of merged cells",
     "sheetErrors": "Cells with errors: {{list}}",
+    "site": "Add to homepage",
+    "sitePut": "Added to the homepage",
+    "siteMissed": "{{n}} not done",
     "form": "Apply to form",
     "activity": "Apply to activity form",
     "editor": "Apply to editor",
@@ -971,6 +1027,7 @@
     "document": "Document draft",
     "deck": "Slides",
     "sheet": "Sheet",
+    "site": "Homepage",
     "document-review": "Document review",
     "form-response": "Response draft",
     "activity": "Activity draft",
@@ -984,6 +1041,7 @@
     "document": "Document draft is ready. If the settings look right, press “{{label}}”.",
     "deck": "I'll make the slides. If the settings look right, press “{{label}}”.",
     "sheet": "I'll add it to the sheet. If the settings look right, press “{{label}}”.",
+    "site": "I'll add it to the homepage. If the settings look right, press “{{label}}”.",
     "document-review": "Document review is ready. If the settings look right, press “{{label}}”.",
     "form-response": "Response draft is ready. If the settings look right, press “{{label}}”.",
     "activity": "Activity draft is ready. If the settings look right, press “{{label}}”.",
@@ -1147,6 +1205,7 @@
     "documentPage": "Drafts can be written on the document write/edit screen.",
     "deckPage": "Open “Slides” in the post editor to make slides.",
     "sheetPage": "Open a sheet in the editor first.",
+    "sitePage": "Open a homepage in the editor first.",
     "noBodyToRefine": "There is no text to refine. Write in the editor or enter a request.",
     "reviewPage": "Reviews can be run on the Documents or board document screen.",
     "noDocToReview": "There is no document to review. Choose a student and form, then try again.",
@@ -1282,7 +1341,9 @@
       "checkingQuizAnswers": "Checking that every quiz question has an answer...",
       "writingDeck": "AI is writing the slides...",
       "writingSheet": "AI is writing the sheet...",
-      "editingDeck": "AI is editing the slides..."
+      "editingDeck": "AI is editing the slides...",
+      "writingSite": "AI is writing the homepage...",
+      "editingSite": "AI is editing the homepage..."
     },
     "summary": {
       "cardReady": "confirmation card ready",
@@ -2032,7 +2093,8 @@
         "assessment_grade": "Grading",
         "agent": "Agent",
         "deck_draft": "Slides",
-        "sheet_draft": "Sheet"
+        "sheet_draft": "Sheet",
+        "site_draft": "Homepage"
       },
       "libKind": {
         "instruction": "Guideline",
@@ -2584,7 +2646,8 @@
       "deckWrite": "Writing the slides",
       "deckDesign": "Designing slide {{page}} of {{total}}",
       "sheetWrite": "Planning the sheet",
-      "deckEdit": "Planning the slide changes"
+      "deckEdit": "Planning the slide changes",
+      "siteWrite": "Writing the homepage"
     },
     "photos": "Looking at {{n}} attached photos...",
     "photosOne": "Looking at {{n}} attached photo...",

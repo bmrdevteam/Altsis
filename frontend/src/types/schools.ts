@@ -110,6 +110,7 @@ export type TAlterSkillId =
   | "form-draft"
   | "deck-draft"
   | "sheet-draft"
+  | "site-draft"
   | "assessment-grade"
   | "search"
   | "agent";

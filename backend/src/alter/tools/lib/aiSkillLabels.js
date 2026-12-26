@@ -14,6 +14,7 @@ export const SCHOOL_AI_SKILL_LABELS = {
   "form-draft": "양식",
   "deck-draft": "발표",
   "sheet-draft": "시트",
+  "site-draft": "홈페이지",
   search: "검색",
 };
 

@@ -29,6 +29,7 @@ export const AI_TASK_KINDS = Object.freeze({
   form: Object.freeze({ label: "양식", via: "skill", skill: "form-draft", answer: "text" }),
   deck: Object.freeze({ label: "발표", via: "skill", skill: "deck-draft", answer: "text" }),
   sheet: Object.freeze({ label: "시트", via: "skill", skill: "sheet-draft", answer: "text" }),
+  site: Object.freeze({ label: "홈페이지", via: "skill", skill: "site-draft", answer: "text" }),
   image: Object.freeze({ label: "그림", via: "image", answer: "image" }),
   research: Object.freeze({ label: "웹 조사", via: "research", answer: "text" }),
 });

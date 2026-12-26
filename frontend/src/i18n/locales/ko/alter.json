@@ -11,6 +11,7 @@
     "noPlaceHere": "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요.",
     "deckNotPut": "발표에 넣지 못했습니다. 발표가 다 열린 뒤 「발표에 넣기」를 눌러 주세요.",
     "sheetNotPut": "시트에 넣지 못했습니다. 시트가 다 열린 뒤 「시트에 넣기」를 눌러 주세요.",
+    "siteNotPut": "홈페이지에 넣지 못했습니다. 코드나 실행 화면을 닫고 「홈페이지에 넣기」를 눌러 주세요.",
     "appliedSyllabusOne": "초안 {{n}}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
     "appliedSyllabusMany": "초안 {{n}}개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요.",
     "appliedArchiveOne": "초안 {{n}}칸을 기록에 반영했습니다. 확인 후 「변경 사항 저장」을 눌러 주세요.",
@@ -54,6 +55,7 @@
       "document": "문서",
       "deck": "발표",
       "spreadsheet": "시트",
+      "site": "홈페이지",
       "form-response": "응답",
       "activity": "활동",
       "form-editor": "양식",
@@ -153,6 +155,7 @@
       "form": "양식",
       "deck": "발표",
       "sheet": "시트",
+      "site": "홈페이지",
       "image": "그림",
       "research": "웹 조사"
     },
@@ -438,6 +441,36 @@
       "deleteColumns": "칸 지우기"
     }
   },
+  "look": {
+    "title": "스타일",
+    "auto": "알아서",
+    "none": "글만"
+  },
+  "site": {
+    "section": "{{n}}번",
+    "strangeNumbers": "자료에 없는 수 {{n}}",
+    "op": {
+      "set": "새로 쓰기",
+      "insert": "새 구역",
+      "remove": "빼기",
+      "move": "옮기기",
+      "text": "글",
+      "name": "이름",
+      "foot": "바닥글"
+    },
+    "block": {
+      "hero": "첫머리",
+      "figures": "수",
+      "cards": "카드",
+      "story": "글과 사진",
+      "steps": "차례",
+      "gallery": "사진",
+      "faq": "묻고 답하기",
+      "facts": "안내 표",
+      "quote": "인용",
+      "call": "맺음말"
+    }
+  },
   "destination": {
     "failed": {
       "activity": "보드 목록을 불러오지 못했어요. 보드 → 활동에서 「새 활동」을 연 뒤 다시 반영해 주세요.",
@@ -684,7 +717,25 @@
       "titleSheet": "시트",
       "sheetPlace": "자리",
       "sheetHere": "지금 시트",
-      "sheetNew": "새 시트"
+      "sheetNew": "새 시트",
+      "titleSite": "홈페이지",
+      "look": "스타일",
+      "lookAuto": "알아서",
+      "lookNone": "글만",
+      "lookIndigo": "청람",
+      "lookDancheong": "단청",
+      "lookPorcelain": "백자",
+      "lookApricot": "살구",
+      "lookGrid": "모눈",
+      "lookInk": "먹",
+      "lookPress": "신문",
+      "lookStudy": "서재",
+      "lookPatch": "조각보",
+      "lookRiso": "포스터",
+      "lookForest": "숲길",
+      "lookScrap": "스크랩북",
+      "lookChalk": "칠판",
+      "lookWindow": "창문"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -808,6 +859,7 @@
     "form-draft": "양식",
     "deck-draft": "발표",
     "sheet-draft": "시트",
+    "site-draft": "홈페이지",
     "assessment-grade": "채점",
     "search": "검색",
     "agent": "에이전트",
@@ -872,6 +924,7 @@
     "form-draft": "시간표·강의계획서·출력 양식 문서를 작성·다듬습니다",
     "deck-draft": "요청과 자료로 발표 쪽을 만듭니다",
     "sheet-draft": "표를 만들고 수식, 정렬, 정리를 합니다",
+    "site-draft": "스타일을 입힌 홈페이지를 만들고 고칩니다",
     "assessment-grade": "평가 활동 응답을 채점 초안으로 채웁니다",
     "search": "권한 있는 학사 데이터를 찾아 표·통계로 보여 줍니다",
     "agent": "내 할 일과 제품 안내를 직접 조회해 답합니다",
@@ -928,6 +981,9 @@
     "sheetChangedMany": "있던 값 {{n}}칸 바뀜",
     "sheetKept": "합친 칸 때문에 빠진 것 있음",
     "sheetErrors": "셈이 안 되는 칸: {{list}}",
+    "site": "홈페이지에 넣기",
+    "sitePut": "홈페이지에 넣었어요",
+    "siteMissed": "하지 못한 것 {{n}}가지",
     "form": "양식에 넣기",
     "activity": "활동 양식에 넣기",
     "editor": "에디터에 넣기",
@@ -971,6 +1027,7 @@
     "document": "문서 초안",
     "deck": "발표",
     "sheet": "시트",
+    "site": "홈페이지",
     "document-review": "문서 점검",
     "form-response": "응답 초안",
     "activity": "활동 초안",
@@ -984,6 +1041,7 @@
     "document": "문서 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "deck": "발표를 만들게요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "sheet": "시트에 넣을게요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
+    "site": "홈페이지에 넣을게요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "document-review": "문서 점검을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "form-response": "응답 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
     "activity": "활동 초안을 준비했어요. 설정이 맞으면 「{{label}}」을 눌러 주세요.",
@@ -1147,6 +1205,7 @@
     "documentPage": "문서 작성/수정 화면에서 초안을 작성할 수 있습니다.",
     "deckPage": "글쓰기에서 「발표」를 연 뒤 만들 수 있습니다.",
     "sheetPage": "글쓰기에서 「시트」를 연 뒤 만들 수 있습니다.",
+    "sitePage": "글쓰기에서 「홈페이지」를 연 뒤 만들 수 있습니다.",
     "noBodyToRefine": "다듬을 본문이 없습니다. 에디터에 내용을 쓰거나 요청을 입력해 주세요.",
     "reviewPage": "문서함 또는 보드 문서 화면에서 점검을 실행할 수 있습니다.",
     "noDocToReview": "점검할 문서가 없습니다. 학생과 양식을 선택한 뒤 다시 시도해 주세요.",
@@ -1282,7 +1341,9 @@
       "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다...",
       "writingDeck": "AI가 발표를 쓰고 있습니다...",
       "writingSheet": "AI가 시트를 쓰고 있습니다...",
-      "editingDeck": "AI가 발표를 고치고 있습니다..."
+      "editingDeck": "AI가 발표를 고치고 있습니다...",
+      "writingSite": "AI가 홈페이지를 쓰고 있습니다...",
+      "editingSite": "AI가 홈페이지를 고치고 있습니다..."
     },
     "summary": {
       "cardReady": "확인 카드 준비",
@@ -2032,7 +2093,8 @@
         "assessment_grade": "채점",
         "agent": "에이전트",
         "deck_draft": "발표",
-        "sheet_draft": "시트"
+        "sheet_draft": "시트",
+        "site_draft": "홈페이지"
       },
       "libKind": {
         "instruction": "지침",
@@ -2584,7 +2646,8 @@
       "deckWrite": "발표 글 쓰는 중",
       "deckDesign": "{{page}}/{{total}}쪽 디자인 중",
       "sheetWrite": "시트에 할 일 쓰는 중",
-      "deckEdit": "발표에 할 일 쓰는 중"
+      "deckEdit": "발표에 할 일 쓰는 중",
+      "siteWrite": "홈페이지 쓰는 중"
     },
     "photos": "첨부 사진 {{n}}장을 보고 있습니다...",
     "photosOne": "첨부 사진 {{n}}장을 보고 있습니다...",

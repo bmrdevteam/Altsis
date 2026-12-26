@@ -228,6 +228,7 @@ const AI_FEATURE_LABELS = {
   document_review: "문서 검토",
   deck_draft: "발표 초안",
   sheet_draft: "시트 초안",
+  site_draft: "홈페이지 초안",
   activity_draft: "활동 초안",
   skill_review: "스킬 결과 점검",
   unknown: "기타",

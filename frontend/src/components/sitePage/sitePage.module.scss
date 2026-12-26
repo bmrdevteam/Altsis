@@ -8,13 +8,6 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--background-color);
-
-  // 코드 칸
-  > [role="textbox"] {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
 }
 
 .tools,
@@ -88,6 +81,21 @@
   }
 }
 
+.tools .looks {
+  gap: 6px;
+  width: auto;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  font-size: 13px;
+  white-space: nowrap;
+
+  &[aria-expanded="true"] {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--background-color));
+  }
+}
+
 .spacer {
   flex: 1;
 }
@@ -107,6 +115,40 @@
   border-radius: 9px;
   background: var(--background-color);
   box-shadow: var(--component-box-shadow);
+}
+
+/* 문서와 그 옆의 「스타일」 판 */
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  > .stage {
+    min-width: 0;
+  }
+
+  // 코드 칸
+  > [role="textbox"] {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+  }
+}
+
+.trying {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: var(--accent-1);
+  color: var(--background-color);
+  font-size: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .stage {
@@ -249,6 +291,10 @@
 
 // 휴대폰: 색 창은 단추가 아니라 도구 줄에 맞춰 열어 칸 밖으로 잘리지 않게 한다
 @media (max-width: 800px) {
+  .body {
+    flex-direction: column;
+  }
+
   .wideOnly {
     display: none;
   }
