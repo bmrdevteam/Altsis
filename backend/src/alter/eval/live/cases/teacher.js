@@ -7,6 +7,7 @@
  * 기계 검사(expect)는 셈으로 정해지는 값과 꼭 남아야 할 값만 본다. 글의 쓸모는 기준표(rubric)로 직접 매긴다: 2 그대로 씀, 1 조금
  * 고쳐 씀, 0 다시 해야 함. 기준표는 측정 전에 적었다. 이름·학교·금액은 모두 지어낸 것이다.
  */
+import issueCases from "./teacherIssues.js";
 const MAX_ALT = 14;
 const MULTI_ALT = 24;
 
@@ -387,6 +388,6 @@ const newFeatureCases = [
   },
 ];
 
-const cases = [...draftCases, ...documentCases, ...lessonCases, ...assessCases, ...newFeatureCases];
+const cases = [...draftCases, ...documentCases, ...lessonCases, ...assessCases, ...newFeatureCases, ...issueCases];
 const teacher = { about: "기안, 문서, 수업, 평가를 자료를 주고 맡기며 여러 번 고친다. 셈과 남아야 할 값은 기계로, 글의 쓸모는 기준표로 직접 매긴다. 카드는 누르지 않는다.", cases };
 export default teacher;

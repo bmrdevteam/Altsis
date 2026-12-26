@@ -16,6 +16,7 @@ import { notForNote } from "../../routing/rules/notFor.js";
 import { STUDENT_GUIDELINE } from "../../core/studentMode.js";
 import { boundaryNote } from "../../core/boundaries.js";
 import { adviceNote, generalHowToNote, givenMaterialNote } from "../../core/adviceContract.js";
+import { worksOnGiven } from "../../core/givenMaterial.js";
 import { givenYearsNote, wrongWeekdayNote } from "../../core/givenYears.js";
 import { relativeDatesNote } from "../../core/koDates.js";
 import { pastedInstructionNote } from "../../core/pastedInstructions.js";
@@ -119,7 +120,7 @@ export const TURN_NOTES = [
     when: "이번 말에 먼저 볼 도구가 정해짐(requiredReads)",
     text: (t) =>
       requiredReadsNote(
-        requiredReads({ message: t.message, season: t.ctx.season, toolNames: t.runnable.map((tool) => tool.name), student: isStudent(t), screenRead: Boolean(t.screenNote) })
+        requiredReads({ message: t.message, season: t.ctx.season, toolNames: t.runnable.map((tool) => tool.name), student: isStudent(t), screenRead: Boolean(t.screenNote), given: worksOnGiven(t.input) })
       ),
   },
   { id: "move-boards", when: "보드 화면에서 글을 다른 보드로 옮기는 일을 말함(미리 셈, #1261)", text: (t) => t.moveBoardsNote || "" },
