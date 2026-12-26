@@ -19,7 +19,6 @@ import { canManageForm } from "./altForms.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
 import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
-import { withModelTier } from "./aiModelTier.js";
 import {
   AI_ERRORS,
   PROMPT_LIMITS,
@@ -5539,13 +5538,13 @@ ${outputFormat}`;
 };
 
 /** 기존 초안 실행기 등록. 새 스킬은 aiDrafts/skills/ 아래에 둔다. */
-registerDraftSkill(SKILL_IDS.SYLLABUS_DRAFT, { execute: executeSyllabusDraftSkill, modelTier: "upper" }); // 수업 계획(#2179)
+registerDraftSkill(SKILL_IDS.SYLLABUS_DRAFT, { execute: executeSyllabusDraftSkill });
 registerDraftSkill(SKILL_IDS.EVALUATION_DRAFT, { execute: executeEvaluationDraftSkill });
 registerDraftSkill(SKILL_IDS.ARCHIVE_DRAFT, { execute: executeArchiveDraftSkill });
-registerDraftSkill(SKILL_IDS.DOCUMENT_DRAFT, { execute: executeDocumentDraftSkill, modelTier: "upper" }); // 학습 자료
+registerDraftSkill(SKILL_IDS.DOCUMENT_DRAFT, { execute: executeDocumentDraftSkill });
 registerDraftSkill(SKILL_IDS.DOCUMENT_REVIEW, { execute: executeDocumentReviewSkill, result: "review" });
 registerDraftSkill(SKILL_IDS.FORM_RESPONSE_DRAFT, { execute: executeFormResponseDraftSkill });
-registerDraftSkill(SKILL_IDS.ACTIVITY_DRAFT, { execute: executeActivityDraftSkill, modelTier: "upper" }); // 평가 문항·과제
+registerDraftSkill(SKILL_IDS.ACTIVITY_DRAFT, { execute: executeActivityDraftSkill });
 registerDraftSkill(SKILL_IDS.FORM_DRAFT, { execute: executeFormDraftSkill });
 registerDraftSkill(SKILL_IDS.ASSESSMENT_GRADE, { execute: executeAssessmentGradeSkill });
 
@@ -5565,7 +5564,7 @@ export const executeDispatchSkill = async ({
     throw err;
   }
   const loaded = await assertSeasonAiAccess(academyId, user, seasonId);
-  return withModelTier(entry.modelTier, entry.execute)({
+  return entry.execute({
     academyId,
     user,
     academy: loaded.academy,
@@ -5606,7 +5605,7 @@ export const runAlterSkill = async ({
 
   const draftSkill = getDraftSkill(skill);
   if (draftSkill) {
-    const result = await runDraftSkill(withModelTier(draftSkill.modelTier, draftSkill.execute), {
+    const result = await runDraftSkill(draftSkill.execute, {
       academyId,
       user,
       academy,

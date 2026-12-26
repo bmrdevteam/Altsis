@@ -974,10 +974,10 @@ export const updateAiApiKey = async (req, res) => {
     /* set apiKey, model and provider */
     const clearKey = req.body.clear === true || req.body.apiKey === "";
     if (clearKey) {
-      // 자체 키를 지우면 소유자 기본 모델로 돌아간다.
+      // 자체 키를 지우면 소유자 기본 모델로 돌아간다. 자체 키로만 쓰는 그림용 키도 함께 지운다.
       await Academy.updateOne(
         { academyId: req.params.academyId },
-        { $unset: { aiApiKey: 1 }, $set: { aiKeySource: "platform" } }
+        { $unset: { aiApiKey: 1, aiImageApiKey: 1, aiImageProvider: 1 }, $set: { aiKeySource: "platform" } }
       );
       return res.status(200).send({
         success: true,
