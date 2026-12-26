@@ -10,7 +10,7 @@ export type TDocStart = {
   importedFile?: File;
 };
 
-/** 고른 파일로 시작할 새 문서. 엑셀은 시트로, HTML은 홈페이지로, 나머지는 글로 연다. */
+/** 고른 파일로 시작할 새 문서. 엑셀은 시트로, 파워포인트는 발표로, HTML은 홈페이지로, 나머지는 글로 연다. */
 export const readDocStart = async (file: File): Promise<TDocStart> => {
   const importedMode = sourceModeOfName(file.name);
   if (importedMode) return { importedMode, importedFile: file, importedTitle: file.name.replace(/\.[^.]+$/, "") };

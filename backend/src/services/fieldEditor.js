@@ -4,7 +4,7 @@
  */
 import { sentenceError } from "../messages/sentences.js";
 
-/** @returns {"document"|"sheet"|"site"|"free"|string|null} 에디터로 쓰는 칸이 아니면 null */
+/** @returns {"document"|"sheet"|"slides"|"site"|"free"|string|null} 에디터로 쓰는 칸이 아니면 null */
 export const editorOf = (field) => {
   if (field?.type === "docResponse") return "document";
   return (field?.type === "file" && field.validation?.editor) || null;
