@@ -1,6 +1,6 @@
 /** 화면이 보낸 열린 발표를 모델이 읽을 글로. 쪽과 요소는 1부터 센 번호로 가리킨다(화면의 frontend/deck/src/draft/read.ts). */
 import { maskSensitiveText } from "../../../aiSafety.js";
-import { hexColor } from "./look.js";
+import { hexColor, usableLook } from "./look.js";
 
 const LIMITS = Object.freeze({ pages: 200, items: 80, lines: 60, line: 600, rows: 40, columns: 15, id: 120, text: 16000 });
 const KINDS = Object.freeze({ text: "글", shape: "도형", picture: "그림", table: "표", other: "그 밖" });
@@ -39,7 +39,7 @@ export const readDeckView = (raw) => {
   }));
   if (!raw?.key || !pages.length) return null;
   const page = Math.min(Math.max(0, Math.trunc(Number(raw.page) || 0)), pages.length - 1);
-  return { key: String(raw.key).slice(0, LIMITS.id), page, look: raw.look && typeof raw.look === "object" ? raw.look : null, pages };
+  return { key: String(raw.key).slice(0, LIMITS.id), page, look: usableLook(raw.look), pages };
 };
 
 const itemText = ({ kind, box, group, lines, rows, size, color, fill }, at) =>
@@ -51,10 +51,10 @@ const itemText = ({ kind, box, group, lines, rows, size, color, fill }, at) =>
 const pageText = ({ bg, items }, at) => [`### ${at + 1}쪽${bg ? ` 바탕 ${bg}` : ""}`, ...items.map(itemText)].join("\n");
 const firstWords = ({ items }) => masked(items.flatMap(({ lines, rows }) => lines || rows?.[0] || []).find(Boolean) || "").slice(0, 60);
 
-/** 요청이 말한 쪽(「3쪽」「3번 슬라이드」)과 보고 있는 쪽. 긴 발표에서는 이 쪽부터 읽힌다. */
+/** 요청에 적힌 수와 같은 쪽과 보고 있는 쪽. 긴 발표에서는 이 쪽부터 읽힌다. 쪽 번호가 아닌 수가 섞여도 읽는 차례만 달라진다. */
 const namedPages = (request, view) => {
-  const named = [...String(request).matchAll(/(\d{1,3})\s*(?:쪽|페이지|번|장)|(?:page|slide)s?\s*(\d{1,3})/gi)].map(([, before, after]) => Number(before || after) - 1);
-  return [...new Set([...named.filter((at) => view.pages[at]), view.page])];
+  const named = (String(request).match(/\d+/g) || []).map((n) => Number(n) - 1).filter((at) => view.pages[at]);
+  return [...new Set([...named, view.page])];
 };
 
 /** @returns {{ text: string, unread: Set<number> }} unread는 길어서 첫머리만 보인 쪽(0부터) */

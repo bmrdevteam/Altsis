@@ -35,7 +35,8 @@ export const contrast = (a, b) => {
 /** 짜임이 글과 바탕으로 함께 쓰는 짝(화면의 deck/src/draft/layouts.ts) */
 const PAIRS = [["ink", "bg"], ["ink", "soft"], ["ink", "accent"], ["deep", "bg"], ["deep", "soft"], ["on", "deep"]];
 
-const usableLook = (raw) => {
+/** 여섯 색이 모두 있고 짝마다 읽히면 그 색, 아니면 null */
+export const usableLook = (raw) => {
   const look = Object.fromEntries(KEYS.map((key) => [key, hexColor(raw?.[key])]));
   return KEYS.every((key) => look[key]) && PAIRS.every(([a, b]) => contrast(look[a], look[b]) >= MIN_CONTRAST) ? look : null;
 };
