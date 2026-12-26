@@ -10,6 +10,8 @@ import { BOARD_LIST_TAB } from "pages/boards/boardListTabs";
 export const MY_SPACE = "me";
 export const FILE_LIMIT_BYTES = 50 * 1024 * 1024;
 export const FILES_AT_ONCE = 100;
+/** 폴더째 올릴 때 한 번에 담는 파일 수 */
+export const FOLDER_FILES_AT_ONCE = 500;
 
 /** 크기: 10보다 작을 때만 소수 한 자리. */
 export const sizeText = (bytes: number): string => {
@@ -92,21 +94,28 @@ export const storePrefs = (prefs: TDrivePrefs) => {
   }
 };
 
-/** 주소에 담는 자리: 자리(내 자료·보드·받은 파일·휴지통), 폴더, 링크로 연 항목. */
-export type TDrivePlace = { drive: string; folder: string; item: string };
+/**
+ * 주소에 담는 자리: 자리(내 자료·보드·받은 파일·휴지통), 폴더, 링크로 연 항목.
+ * open은 화면 가득 연 파일이고, as는 그것을 어떻게 열었는지(없으면 보기)다.
+ */
+export type TOpenAs = "" | "edit" | "versions";
+export type TDrivePlace = { drive: string; folder: string; item: string; open: string; as: TOpenAs };
 /** 보드 고르기 */
 export const BOARDS = "boards";
 export const RECEIVED = "received";
 export const TRASH = "trash";
 
+const PLACE_KEYS = ["drive", "folder", "item", "open", "as"] as const;
+
 export const readPlace = (search: string): TDrivePlace => {
   const params = new URLSearchParams(search);
-  return { drive: params.get("drive") || "", folder: params.get("folder") || "", item: params.get("item") || "" };
+  const [drive, folder, item, open, as] = PLACE_KEYS.map((key) => params.get(key) || "");
+  return { drive, folder, item, open, as: as === "edit" || as === "versions" ? as : "" };
 };
 
 export const writePlace = (search: string, place: Partial<TDrivePlace>): string => {
   const params = new URLSearchParams(search);
-  (["drive", "folder", "item"] as const).forEach((key) => {
+  PLACE_KEYS.forEach((key) => {
     const value = place[key];
     if (value) params.set(key, value);
     else params.delete(key);

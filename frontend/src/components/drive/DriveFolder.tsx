@@ -4,20 +4,22 @@
  */
 import { DragEvent, ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import i18n from "i18n";
-import { countKey } from "i18n/countKey";
 import Svg from "assets/svg/Svg";
 import FilePreviewModal from "pages/boards/altBoard/FilePreviewModal";
 import { DriveAPI, TSchoolScope } from "hooks/useDriveAPI";
-import { TDriveFound, TDriveItem, TDriveSort, TDriveSpace, TDriveSpaceDetail } from "types/drive";
+import { TDriveFound, TDriveItem, TDriveSpace, TDriveSpaceDetail } from "types/drive";
 import DriveEmpty from "./DriveEmpty";
+import DriveHead, { SelectionHead, SortSelect } from "./DriveHead";
 import DriveInfo from "./DriveInfo";
+import { opensHere } from "./driveKinds";
 import DriveList, { DRAG_TYPE } from "./DriveList";
 import DriveMenu from "./DriveMenu";
 import DriveSearch, { foundPlace } from "./DriveSearch";
-import { MY_SPACE, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs } from "./driveView";
+import { firstOrder, MY_SPACE, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs, TOpenAs } from "./driveView";
 import useDriveActions from "./useDriveActions";
 import { TDriveCreate } from "./useDriveCreate";
 import useDriveFolder from "./useDriveFolder";
+import useDriveThumbs from "./useDriveThumbs";
 import useNarrow from "./useNarrow";
 import style from "./drive.module.scss";
 
@@ -38,7 +40,6 @@ type Props = {
 
 const SEARCH_DELAY_MS = 300;
 const NONE: Set<string> = new Set();
-const SORTS: TDriveSort[] = ["modified", "name", "size"];
 
 const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, changed, inBoard }: Props) => {
   const narrow = useNarrow();
@@ -104,8 +105,13 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       }),
     [],
   );
-  const open = (item: TDriveItem) =>
-    item.kind === "folder" ? go({ drive: item.space, folder: item.id }) : setPreview(item);
+  /** 파일 하나를 화면 가득 연다. 뒤의 폴더는 그대로 둔다. */
+  const openFile = (item: TDriveItem, as: TOpenAs = "") => go({ drive: space, folder, item: info, open: item.id, as });
+  const open = (item: TDriveItem) => {
+    if (item.kind === "folder") go({ drive: item.space, folder: item.id });
+    else if (opensHere(item)) openFile(item);
+    else setPreview(item);
+  };
 
   const searching = Boolean(q);
   const actions = useDriveActions({
@@ -115,14 +121,15 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       changed();
     },
     onOpen: open,
+    onOpenAs: openFile,
     onInfo: (item) => go({ drive: space, folder, item: item.id }, { replace: true }),
     onSelect: (item) => select([item.id], true),
     onGoTo: searching ? (item) => go({ drive: item.space, folder: item.parent ?? "", item: item.id }) : undefined,
   });
 
-  const shown: TDriveItem[] = searching ? found : (data?.items ?? []);
+  const shown: TDriveItem[] = useMemo(() => (searching ? found : (data?.items ?? [])), [searching, found, data?.items]);
+  const thumbs = useDriveThumbs(space, folder, prefs.view === "grid" ? data?.items : undefined);
   const picked = useMemo(() => shown.filter(({ id }) => selected.has(id)), [shown, selected]);
-  const allMine = picked.every(({ can }) => can.change);
 
   const dropInto = (ids: string[], parent: string | null) => actions.place("move", ids, { space, parent });
   /** 길의 폴더 위에도 끌어다 놓을 수 있다. */
@@ -163,6 +170,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       selected={selected}
       onSelect={select}
       current={info}
+      thumbs={thumbs}
       {...extra}
     />
   );
@@ -171,106 +179,24 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
   const last = path[path.length - 1];
   const title = searching ? i18n.t("boards:drive.results") : last?.name ?? (inBoard ? i18n.t("boards:tab.materials") : name);
 
-  const header = picked.length ? (
-    <header className={style.head}>
-      <button type="button" className={style.iconButton} aria-label={i18n.t("boards:drive.selectClear")} onClick={() => setSelected(NONE)}>
-        <Svg type="x" width="20px" height="20px" />
-      </button>
-      <strong className={style.selectedCount} role="status">
-        {i18n.t(`boards:${countKey("drive.selected", picked.length)}`, { n: picked.length })}
-      </strong>
-      <div className={style.headTools}>
-        {allMine && <ToolButton icon="folder" label={i18n.t("boards:drive.menu.move")} onClick={() => actions.move(picked)} />}
-        {actions.canCopy && <ToolButton icon="copy" label={i18n.t("boards:drive.menu.copy")} onClick={() => actions.copy(picked)} />}
-        {picked.some(({ kind }) => kind === "file") && (
-          <ToolButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={() => actions.download(picked)} />
-        )}
-        {allMine && <ToolButton icon="trash" label={i18n.t("boards:drive.menu.trash")} onClick={() => actions.trash(picked)} danger />}
-      </div>
-    </header>
+  const head = picked.length ? (
+    <SelectionHead picked={picked} actions={actions} onClear={() => setSelected(NONE)} />
   ) : (
-    <header className={style.head}>
-      <nav className={style.path} aria-label={i18n.t("boards:drive.info.place")}>
-        {!searching && last && (
-          <>
-            <button type="button" onClick={() => go({ drive: space })} {...pathDrop(null)}>
-              {name}
-            </button>
-            {path.slice(0, -1).map((step) => (
-              <span key={step.id}>
-                <i aria-hidden>›</i>
-                <button type="button" onClick={() => go({ drive: space, folder: step.id })} {...pathDrop(step.id)}>
-                  {step.name}
-                </button>
-              </span>
-            ))}
-            <i aria-hidden>›</i>
-          </>
-        )}
-        <h3 className={style.title}>{title}</h3>
-        {detail?.readers != null && !searching && (
-          <span className={style.readers}>
-            {i18n.t(`boards:${countKey("drive.readers", detail.readers)}`, { n: detail.readers })}
-          </span>
-        )}
-      </nav>
-      <div className={style.headTools}>
-        <label className={style.search}>
-          <Svg type="search" width="18px" height="18px" />
-          <input
-            type="search"
-            value={text}
-            placeholder={inBoard ? i18n.t("boards:drive.searchHere") : i18n.t("boards:drive.search", { where: name })}
-            aria-label={inBoard ? i18n.t("boards:drive.searchHere") : i18n.t("boards:drive.search", { where: name })}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-        {!narrow && canWrite && (
-          <button type="button" className={style.button} onClick={create.upload}>
-            <Svg type="upload" width="18px" height="18px" />
-            {i18n.t("boards:drive.upload")}
-          </button>
-        )}
-        {!narrow && inBoard && create.entries.length > 0 && (
-          <DriveMenu entries={create.entries} className={style.buttonMain}>
-            <Svg type="plus" width="18px" height="18px" />
-            {i18n.t("boards:drive.create")}
-          </DriveMenu>
-        )}
-        <div className={style.viewToggle} role="group" aria-label={i18n.t("boards:drive.viewAria")}>
-          {(["list", "grid"] as const).map((view) => (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={prefs.view === view}
-              aria-label={i18n.t(view === "list" ? "boards:drive.viewList" : "boards:drive.viewGrid")}
-              onClick={() => changePrefs({ view })}
-            >
-              <Svg type={view} width="18px" height="18px" />
-            </button>
-          ))}
-        </div>
-      </div>
-    </header>
-  );
-
-  /** 표 머리가 없는 화면(휴대폰·그림 보기)의 정렬 */
-  const sortSelect = !searching && Boolean(shown.length) && (narrow || prefs.view === "grid") && (
-    <select
-      className={style.sortSelect}
-      aria-label={i18n.t("boards:drive.sortAria")}
-      value={prefs.sort}
-      onChange={(event) => {
-        const sort = event.target.value as TDriveSort;
-        changePrefs({ sort, order: sort === "name" ? "asc" : "desc" });
-      }}
-    >
-      {SORTS.map((sort) => (
-        <option key={sort} value={sort}>
-          {i18n.t(`boards:drive.sort.${sort}`)}
-        </option>
-      ))}
-    </select>
+    <DriveHead
+      name={name}
+      title={title}
+      path={searching ? [] : path}
+      readers={searching ? null : (detail?.readers ?? null)}
+      searchLabel={inBoard ? i18n.t("boards:drive.searchHere") : i18n.t("boards:drive.search", { where: name })}
+      text={text}
+      onText={setText}
+      onStep={(step) => go({ drive: space, folder: step })}
+      dropOn={pathDrop}
+      upload={!narrow && canWrite ? create.upload : undefined}
+      entries={!narrow && inBoard ? create.entries : []}
+      view={prefs.view}
+      onView={(view) => changePrefs({ view })}
+    />
   );
 
   const emptyNote = () => {
@@ -302,7 +228,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
             </div>
           )}
           <DriveSearch q={q} space={everywhere && !inBoard ? undefined : space} scope={scope} version={version} onFound={setFound}>
-            {(items) => list(items, { placeOf: (item) => foundPlace(item as TDriveFound) })}
+            {(items) => list(items, { q, placeOf: (item) => foundPlace(item as TDriveFound) })}
           </DriveSearch>
         </>
       );
@@ -351,8 +277,10 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
 
   return (
     <div className={style.folder} {...dropZone}>
-      {header}
-      {sortSelect}
+      {head}
+      {!searching && shown.length > 0 && (narrow || prefs.view === "grid") && (
+        <SortSelect value={prefs.sort} onSort={(sort) => changePrefs({ sort, order: firstOrder(sort) })} />
+      )}
       <div className={style.body}>
         <div className={style.main}>{body()}</div>
         {info && (
@@ -362,6 +290,8 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
             version={version}
             detail={detail}
             onOpen={open}
+            onOpenAs={openFile}
+            onChanged={changed}
             onDownload={(item) => actions.download([item])}
             onClose={() => go({ drive: space, folder }, { replace: true })}
           />
@@ -388,12 +318,5 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
     </div>
   );
 };
-
-const ToolButton = ({ icon, label, onClick, danger }: { icon: string; label: string; onClick: () => void; danger?: boolean }) => (
-  <button type="button" className={`${style.button} ${style.toolButton} ${danger ? style.danger : ""}`} onClick={onClick} aria-label={label}>
-    <Svg type={icon} width="18px" height="18px" />
-    <span>{label}</span>
-  </button>
-);
 
 export default DriveFolder;

@@ -36,6 +36,11 @@ const { ObjectId } = mongoose.Types;
  * @prop {number} size - 지금 버전의 크기
  * @prop {string} key - 지금 버전의 S3 키. 응답에 싣지 않는다
  * @prop {ObjectId} versionId - 지금 버전
+ * @prop {boolean} coEdit - 「함께 편집」. 보드에 쓰는 사람이면 누구나 내용을 고친다(이름·이동·버리기는 아니다)
+ * @prop {string} text - 내용에서 뽑은 글(찾기용, services/drive/text.js). 크므로 따로 달라고 해야 읽힌다
+ * @prop {boolean} indexed - 지금 버전에서 글을 뽑았다. 뽑을 글이 없어도 true
+ * @prop {Buffer} thumb - 화면이 만든 작은 그림. 크므로 따로 달라고 해야 읽힌다
+ * @prop {ObjectId} thumbOf - 작은 그림이 어느 버전의 것인지. 지금 버전과 다르면 쓰지 않는다
  * @prop {boolean} live - 휴지통에 있거나 사본을 만드는 중이면 false
  * @prop {Date} modifiedAt - 화면의 「수정한 날」. 이름을 바꾸거나 옮겨도 바뀌지 않는다
  * @prop {Date|null} trashedAt
@@ -55,6 +60,11 @@ const driveItemSchema = mongoose.Schema(
     size: { type: Number, default: 0 },
     key: { type: String },
     versionId: { type: ObjectId },
+    coEdit: { type: Boolean, default: false },
+    text: { type: String, select: false },
+    indexed: { type: Boolean, default: false },
+    thumb: { type: Buffer, select: false },
+    thumbOf: { type: ObjectId },
     live: { type: Boolean, default: true },
     modifiedAt: { type: Date, default: Date.now },
     createdBy: { type: ObjectId, required: true },

@@ -10,8 +10,9 @@ jest.mock("contexts/authContext", () => ({
   useAuth: () => ({ currentSchool: { _id: "s1" }, currentSeason: { _id: "t1" }, currentUser: { _id: "u1", academyId: "a1" } }),
 }));
 jest.mock("pages/boards/altBoard/FilePreviewModal", () => ({ file }: { file: { originalName: string } | null }) => (file ? <p>미리보기 {file.originalName}</p> : null));
+jest.mock("./file/DriveFile", () => ({ __esModule: true, default: () => null }));
 jest.mock("hooks/useDriveAPI", () => {
-  const names = ["RSpaces", "RSpace", "RItems", "RItem", "RSearch", "RTrash", "RSignedUrl", "CFolder", "CSameNames", "CFile", "CVersion", "UName", "UMove", "CCopy", "UTrash", "URestore", "DItem"];
+  const names = ["RSpaces", "RSpace", "RItems", "RItem", "RSearch", "RTrash", "RSignedUrl", "CFolder", "CSameNames", "CFile", "CVersion", "UName", "UMove", "CCopy", "UTrash", "URestore", "DItem", "RContent", "RText", "RVersions", "RThumbs", "UContent", "UThumb", "UCoEdit", "CRestore"];
   return { DriveAPI: Object.fromEntries(names.map((name) => [name, jest.fn()])) };
 });
 const api = DriveAPI as unknown as Record<string, jest.Mock>;
@@ -21,7 +22,7 @@ const OPEN = { id: "b1", type: "board", name: "동아리", canWrite: true, canMa
 const READ = { id: "b2", type: "board", name: "공지", canWrite: false, canManage: false };
 const file = (id: string, over = {}) => ({
   id, space: "me", parent: null, kind: "file", name: `${id}.xlsx`, ext: "xlsx", fileType: "sheet", size: 10, viewable: false,
-  createdAt: "2026-12-01T00:00:00Z", createdByName: "이서연", modifiedAt: "2026-12-01T00:00:00Z", modifiedByName: "이서연", can: { change: true }, ...over,
+  createdAt: "2026-12-01T00:00:00Z", createdByName: "이서연", modifiedAt: "2026-12-01T00:00:00Z", modifiedByName: "이서연", can: { change: true, edit: true }, version: "v1", ...over,
 });
 const folder = (id: string, over = {}) => file(id, { kind: "folder", name: id, count: 2, size: undefined, ...over });
 const inside = (space: object, items: object[]) => ({ space, path: [], items, nextCursor: null });
@@ -49,6 +50,7 @@ const menuOf = async (name: string) => {
 };
 
 beforeEach(() => {
+  jest.clearAllMocks();
   localStorage.clear();
   window.alert = jest.fn();
   window.confirm = jest.fn(() => true);
@@ -63,10 +65,10 @@ afterEach(cleanup);
 describe("메뉴는 할 수 있는 일만 보인다", () => {
   it("내 자료", async () => {
     await open();
-    expect(await menuOf("예산.xlsx")).toEqual(["열기", "선택", "이름 바꾸기", "이동", "사본 만들기", "다운로드", "정보", "휴지통으로"]);
+    expect(await menuOf("예산.xlsx")).toEqual(["열기", "편집", "선택", "이름 바꾸기", "이동", "사본 만들기", "다운로드", "버전 기록", "정보", "휴지통으로"]);
   });
   it("고칠 수 없는 보드 자료는 저장·링크만 있고, 만들기 단추가 없다", async () => {
-    api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false } })]));
+    api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
     await open("/boards?drive=b2#materials");
     expect(screen.queryByRole("button", { name: /새로 만들기|업로드/ })).toBeNull();
     expect(await menuOf("안내.xlsx")).toEqual(["열기", "선택", "사본 만들기", "다운로드", "내 자료에 저장", "링크 복사", "정보"]);
@@ -76,7 +78,7 @@ describe("메뉴는 할 수 있는 일만 보인다", () => {
   });
   it("내 자료가 없는 사람(학부모)은 보드 자료부터 보이고 저장이 없다", async () => {
     api.RSpaces.mockResolvedValue({ me: null, boards: [READ] });
-    api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false } })]));
+    api.RItems.mockResolvedValue(inside(READ, [file("안내", { space: "b2", can: { change: false, edit: false } })]));
     await open();
     expect(screen.queryByRole("button", { name: "내 자료" })).toBeNull();
     await click("공지", "button", 1);
@@ -164,6 +166,65 @@ describe("업로드", () => {
   });
 });
 
+describe("폴더째 업로드", () => {
+  const send = (paths: string[]) => {
+    const files = paths.map((path) => Object.defineProperty(new File(["a"], path.split("/").pop() ?? ""), "webkitRelativePath", { value: path }));
+    return act(async () => void fireEvent.change(screen.getByTestId("drive-folder-input"), { target: { files } }));
+  };
+  it("폴더를 위에서부터 한 번씩 만들고, 컴퓨터가 남긴 파일은 뺀다", async () => {
+    api.CFolder.mockImplementation(async ({ parent }: { parent: string | null }, name: string) => folder(`${parent ?? ""}/${name}`));
+    api.CSameNames.mockResolvedValue([]);
+    api.CFile.mockResolvedValue({ item: file("new") });
+    await open();
+    await send(["수업/가.txt", "수업/1주/나.txt", "수업/1주/다.txt", "수업/.DS_Store"]);
+    await waitFor(() => expect(api.CFile).toHaveBeenCalledTimes(3));
+    expect(api.CFolder.mock.calls.map(([to, name, reuse]) => [to.parent, name, reuse])).toEqual([[null, "수업", true], ["/수업", "1주", true]]);
+    expect(api.CFile.mock.calls.map(([to, sent]) => [to.parent, sent.name])).toEqual([["/수업", "가.txt"], ["/수업/1주", "나.txt"], ["/수업/1주", "다.txt"]]);
+  });
+  it("500개가 넘으면 하나도 올리지 않는다", async () => {
+    await open();
+    await send(Array.from({ length: 501 }, (_, i) => `수업/${i}.txt`));
+    expect(window.alert).toHaveBeenCalledWith(expect.stringContaining("500개까지"));
+    expect(api.CFolder).not.toHaveBeenCalled();
+  });
+});
+
+describe("만들기와 열기", () => {
+  it("새 문서는 이름을 받아 지금 폴더에 만들고 바로 고치는 화면으로 연다", async () => {
+    api.CFile.mockResolvedValue({ item: file("새", { ext: "md", name: "회의록.md" }) });
+    api.RItem.mockReturnValue(new Promise(() => {}));
+    await open("/boards?drive=me&folder=상담#materials");
+    await click("새로 만들기");
+    await click("문서", "menuitem");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "회의록" } });
+    await click("만들기");
+    await settle();
+    const [to, made, options] = api.CFile.mock.calls[0];
+    expect([to, made.name, made.size, options]).toEqual([{ space: "me", parent: "상담" }, "회의록.md", 0, { keepBoth: true }]);
+    expect(readPlace(search)).toEqual({ drive: "me", folder: "상담", item: "", open: "새", as: "edit" });
+  });
+  it("편집기가 여는 형식은 화면 가득, 나머지와 20MB가 넘는 것은 미리보기로 연다", async () => {
+    api.RItem.mockReturnValue(new Promise(() => {}));
+    api.RItems.mockResolvedValue(inside(ME, [file("예산"), file("사진", { name: "사진.png", ext: "png" }), file("큰것", { size: 21 * 1024 * 1024 })]));
+    await open();
+    await click(/^사진/);
+    expect(screen.getByText("미리보기 사진.png")).toBeTruthy();
+    await click(/^큰것/);
+    expect(screen.getByText("미리보기 큰것.xlsx")).toBeTruthy();
+    expect(await menuOf("큰것.xlsx")).not.toContain("편집");
+    await click(/^예산/);
+    expect(readPlace(search).open).toBe("예산");
+  });
+  it("함께 편집은 보드 자료에만, 고칠 수 있는 사람에게 보인다", async () => {
+    const item = file("표", { space: "b1" });
+    api.RItems.mockResolvedValue(inside(OPEN, [item]));
+    api.RItem.mockResolvedValue({ space: OPEN, path: [], item, versions: 1, totalBytes: 10 });
+    await open("/boards?item=표#materials");
+    await click("함께 편집", "checkbox");
+    expect(api.UCoEdit).toHaveBeenCalledWith("표", true);
+  });
+});
+
 describe("주소", () => {
   it("폴더를 열면 주소에 남는다", async () => {
     await open();
@@ -173,7 +234,7 @@ describe("주소", () => {
   it("자료 하나의 링크는 그 폴더와 정보를 열고, 볼 수 없으면 까닭을 말한다", async () => {
     api.RItem.mockResolvedValue({ space: OPEN, path: [], item: { ...file("표", { space: "b1", parent: "f9" }), versions: 1, totalBytes: 10 } });
     await open("/boards?item=표#materials");
-    expect(readPlace(search)).toEqual({ drive: "b1", folder: "f9", item: "표" });
+    expect(readPlace(search)).toEqual({ drive: "b1", folder: "f9", item: "표", open: "", as: "" });
     cleanup();
     api.RItem.mockRejectedValue(new Error("404"));
     await open("/boards?item=x#materials");

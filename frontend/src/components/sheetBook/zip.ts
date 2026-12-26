@@ -60,6 +60,8 @@ const crc32 = (bytes: Uint8Array): number => {
 };
 
 export type TZipReader = {
+  /** 안에 든 파일의 이름(폴더는 뺀다) */
+  names: string[];
   has: (name: string) => boolean;
   /** 글로 읽는다. 없으면 빈 글 */
   text: (name: string) => Promise<string>;
@@ -103,6 +105,7 @@ export const openZip = (bytes: Uint8Array): TZipReader => {
   };
 
   return {
+    names: Array.from(entries.keys()).filter((name) => !name.endsWith("/")),
     has: (name) => entries.has(name),
     text: async (name) => new TextDecoder().decode(await read(name)),
   };
