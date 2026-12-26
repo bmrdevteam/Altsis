@@ -9,7 +9,14 @@ import type { TFileMode } from "../driveKinds";
 import { TContent } from "./fileContent";
 import style from "./driveFile.module.scss";
 
-export type TFileHandle = { read: () => Promise<TContent> };
+export type TFileHandle = {
+  read: () => Promise<TContent>;
+  /** 문서·글: 지금 글과, 그것을 바꾸는 일(Alter의 초안) */
+  text?: () => string;
+  write?: (next: string) => void;
+  /** 시트·발표·홈페이지의 고치는 칸 */
+  source?: () => TSourceHandle | null;
+};
 
 type Props = {
   mode: TFileMode;
@@ -28,7 +35,6 @@ const TextEditor = forwardRef<TFileHandle, TextProps>(({ mode, content, title, o
   const edited = useRef(false);
   const closing = useRef(onClose);
   closing.current = onClose;
-  useImperativeHandle(ref, () => ({ read: async () => latest.current }), []);
   useEffect(
     () => () => {
       if (edited.current) closing.current(latest.current);
@@ -44,6 +50,14 @@ const TextEditor = forwardRef<TFileHandle, TextProps>(({ mode, content, title, o
     edited.current = true;
     onEdit();
   };
+  useImperativeHandle(ref, () => ({
+    read: async () => latest.current,
+    text: () => latest.current,
+    write: (next) => {
+      change(next);
+      markEdited();
+    },
+  }));
 
   return (
     <div className={mode === "document" ? style.documentEditor : style.textEditor}>
@@ -90,6 +104,9 @@ const FileEditor = forwardRef<TFileHandle, Props>(({ mode, ...props }, ref) => {
       if (!editor) throw new Error("EDITOR_NOT_READY");
       return editor.read();
     },
+    text: () => text.current?.text?.() ?? "",
+    write: (next) => text.current?.write?.(next),
+    source: () => source.current,
   }), []);
   if (!isSourceMode(mode)) return <TextEditor ref={text} mode={mode} {...props} />;
   return <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} onEdit={props.onEdit} onClose={props.onClose} />;

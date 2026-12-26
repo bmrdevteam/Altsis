@@ -21,6 +21,7 @@ import {
   useChatReactionToggle,
 } from "layout/navbar/chatUi/useChatExtras";
 import Svg from "assets/svg/Svg";
+import DriveAttach from "components/drive/attach/DriveAttach";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
 import style from "./boardChat.module.scss";
 import ChatSenderLine from "./ChatSenderLine";
@@ -807,14 +808,17 @@ const BoardDMPanel = ({
           sendTitle={edit.editing ? t("chat.edit") : t("chat.send")}
           focusNonce={inputFocusNonce}
           leftSlot={
-            <button
-              type="button"
-              className={chatUiStyle.slotBtn}
-              onClick={() => fileInputRef.current?.click()}
-              title={t("chat.attach")}
-            >
-              <Svg type="paperclip" width="20px" height="20px" />
-            </button>
+            <>
+              <button
+                type="button"
+                className={chatUiStyle.slotBtn}
+                onClick={() => fileInputRef.current?.click()}
+                title={t("chat.attach")}
+              >
+                <Svg type="paperclip" width="20px" height="20px" />
+              </button>
+              <DriveAttach iconOnly className={chatUiStyle.slotBtn} max={1} onFiles={([file]) => setPendingFile(file)} />
+            </>
           }
         />
       </div>

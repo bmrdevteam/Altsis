@@ -160,15 +160,51 @@ const inline = (node: Node, pictures: boolean): string => {
 /** 마크다운 주소 칸에 넣을 수 있게 */
 const linkUrl = (url: string) => url.replace(/\s/g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
 
+/** 합친 칸이 차지하는 열의 상한. 이보다 넓다고 적힌 것은 잘못된 문서다. */
+const MAX_SPAN = 100;
+
+/** 마크다운 표에는 합친 칸이 없다. 첫 칸에 글을 두고 나머지는 비워, 뒤의 칸이 제 열에 남게 한다. */
+const tableRows = (table: Element, pictures: boolean): string[][] => {
+  const lines = Array.from(table.querySelectorAll("tr"));
+  const rows: string[][] = lines.map(() => []);
+  lines.forEach((line, r) => {
+    let c = 0;
+    line.querySelectorAll<HTMLTableCellElement>("th,td").forEach((cell) => {
+      while (rows[r][c] !== undefined) c += 1;
+      const width = Math.min(cell.colSpan, MAX_SPAN);
+      const bottom = Math.min(r + (cell.rowSpan || lines.length), lines.length);
+      for (let y = r; y < bottom; y += 1) for (let x = 0; x < width; x += 1) rows[y][c + x] = "";
+      rows[r][c] = inline(cell, pictures).replace(/\s+/g, " ").trim();
+      c += width;
+    });
+  });
+  return rows;
+};
+
 const tableLines = (table: Element, pictures: boolean): string => {
-  const rows = Array.from(table.querySelectorAll("tr")).map((row) =>
-    Array.from(row.querySelectorAll("th,td")).map((cell) => inline(cell, pictures).replace(/\s+/g, " ").trim()),
-  );
+  const rows = tableRows(table, pictures);
   const width = Math.max(0, ...rows.map((row) => row.length));
   if (!width) return "";
   const line = (row: string[]) => `| ${Array.from({ length: width }, (_, i) => row[i] ?? "").join(" | ")} |`;
   return [line(rows[0]), `|${" --- |".repeat(width)}`, ...rows.slice(1).map(line)].join("\n");
 };
+
+const isList = ({ tagName }: Element) => tagName === "UL" || tagName === "OL";
+
+/** 목록. 안에 든 목록은 그 줄의 글이 시작하는 자리까지 들여 쓴다. */
+const listLines = (list: Element, pictures: boolean): string[] =>
+  Array.from(list.children)
+    .filter(({ tagName }) => tagName === "LI")
+    .flatMap((item, i) => {
+      const mark = list.tagName === "OL" ? `${i + 1}. ` : "- ";
+      const inner = Array.from(item.children).filter(isList);
+      const own = item.cloneNode(true) as Element;
+      Array.from(own.children).filter(isList).forEach((child) => child.remove());
+      return [
+        `${mark}${blocksOf(own, pictures).join(" ")}`,
+        ...inner.flatMap((child) => listLines(child, pictures)).map((line) => `${" ".repeat(mark.length)}${line}`),
+      ];
+    });
 
 const blocksOf = (parent: Element, pictures = false): string[] => {
   const out: string[] = [];
@@ -188,10 +224,8 @@ const blocksOf = (parent: Element, pictures = false): string[] => {
     const heading = /^H([1-6])$/.exec(tag);
     if (heading) out.push(`${"#".repeat(Number(heading[1]))} ${inline(element, pictures).trim()}`);
     else if (tag === "TABLE") out.push(tableLines(element, pictures));
-    else if (tag === "UL" || tag === "OL") {
-      const items = Array.from(element.children).filter((item) => item.tagName === "LI");
-      out.push(items.map((item, i) => `${tag === "OL" ? `${i + 1}.` : "-"} ${blocksOf(item, pictures).join(" ")}`).join("\n"));
-    } else out.push(...blocksOf(element, pictures));
+    else if (isList(element)) out.push(listLines(element, pictures).join("\n"));
+    else out.push(...blocksOf(element, pictures));
   }
   flush();
   return out.filter((block) => block.replace(/^#+\s*$/, "").trim());
