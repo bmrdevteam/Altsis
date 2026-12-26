@@ -8,8 +8,8 @@ import coreKo from "@univerjs/preset-sheets-core/locales/ko-KR";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import { TBook, TBookCell } from "./book";
 import { keepFocus } from "./keepFocus";
-import { runSheetOps, TSheetDraft, TSheetPlaced } from "./sheetDraft";
-import { deskOf, errorsIn, inOneUndo } from "./sheetDesk";
+import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
+import { computed, endEditing, putOps } from "./sheetDesk";
 import { isDarkColor, TSheetColors } from "./sheetTheme";
 import { sheetView, TSheetView } from "./readSheet";
 import { RENDERED, startUniver } from "./startUniver";
@@ -51,7 +51,6 @@ const HIDDEN_MENUS = [
 ];
 /** 줄 높이 맞춤·필터 표시·잠금 계산은 열기만 해도 일어나 고친 것으로 치지 않는다 */
 const isContentChange = (id: string) => id.startsWith("sheet.mutation.") && !/auto-height|mark-dirty|permission/.test(id);
-const COMPUTE_WAIT = 3000;
 
 export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineOptions): TBookEngine => {
   const root = document.createElement("div");
@@ -110,8 +109,8 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
     return { id: saved.id, sheetOrder: saved.sheetOrder, sheets: saved.sheets, styles: saved.styles };
   };
   const settle = async () => {
-    if (workbook.isCellEditing()) await workbook.endEditingAsync(true);
-    await api.getFormula().whenComputingCompleteAsync(COMPUTE_WAIT);
+    await endEditing(workbook);
+    await computed(api);
   };
 
   return {
@@ -121,14 +120,10 @@ export const mountBook = ({ host, book, colors, language, onEdit }: TBookEngineO
     },
     view: () => sheetView(snapshot(), workbook.getActiveSheet().getSheetId(), workbook.getActiveRange()?.getA1Notation() ?? ""),
     insertDraft: async ({ ops }) => {
-      await settle();
-      const { desk, touched } = deskOf(api, workbook);
-      const done = await inOneUndo(univer, workbook.getId(), () => runSheetOps(desk, ops));
-      await settle();
+      const done = await putOps(univer, api, workbook, ops);
       const at = edits;
       return {
         ...done,
-        errors: errorsIn(touched()),
         undo: () => {
           if (edits !== at) return false;
           workbook.undo();
