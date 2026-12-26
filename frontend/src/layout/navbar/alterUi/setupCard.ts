@@ -163,7 +163,7 @@ export const canStartPrep = ({
  */
 export type ComposerAction = "none" | "send" | "startPrep" | "askChat" | "refineResult";
 
-const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft" };
+const REFINES_RESULT: Record<string, "document-draft" | "sheet-draft" | "deck-draft" | undefined> = { document: "document-draft", sheet: "sheet-draft", deck: "deck-draft" };
 /** 결과 뒤에 이어 쓴 말을 받을 스킬. 그 결과를 고치는 길이 없으면 챗봇이다. */
 export const followUpSkill = (prepKind: StartGateInput["prepKind"]) => REFINES_RESULT[prepKind || ""] || "chat";
 

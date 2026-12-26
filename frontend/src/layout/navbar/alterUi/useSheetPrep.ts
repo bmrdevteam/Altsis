@@ -8,14 +8,18 @@ const PLACE_VALUE: Record<TSheetPlace, string> = { here: "지금 시트", new: "
 /** 시트 초안의 설정. 요청에 실을 값과 설정 카드에 남길 글을 함께 준다. */
 const useSheetPrep = () => {
   const [place, setPlace] = useState<TSheetPlace>("here");
-  const said = PLACE_VALUE[place];
   const sending = useRef(place);
   sending.current = place;
   return {
     place,
     setPlace,
-    said,
-    parts: [said],
+    /** 보낼 때의 값. stayHere로 바꾼 것이 다시 그리기 전에도 보인다. */
+    get said() {
+      return PLACE_VALUE[sending.current];
+    },
+    get parts() {
+      return [PLACE_VALUE[sending.current]];
+    },
     /** 결과를 이어 고칠 때는 방금 만든 시트를 고친다. */
     stayHere: () => {
       sending.current = "here";

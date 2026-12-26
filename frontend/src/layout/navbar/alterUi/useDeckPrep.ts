@@ -37,7 +37,7 @@ const useDeckPrep = (showing: boolean) => {
       deckMode: mode,
       deckMood: asked,
       deckPictures: pictures,
-      currentContent: page?.getReviewDocument?.().content || "",
+      deckView: page?.getDeckView?.() ?? null,
     }),
   };
 };
