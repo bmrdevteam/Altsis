@@ -1,6 +1,6 @@
 /**
  * xlsx 파일 → 시트 문서. 값·수식·서식·합친 칸·너비·높이·틀 고정·숨김을 읽는다.
- * 차트·피벗·그림·조건부 서식·매크로는 읽지 않는다.
+ * 차트·피벗·그림·조건부 서식·매크로는 읽지 않는다. 읽는 것을 늘리면 사라지는 것 찾기(xlsxLost.ts)도 고친다.
  */
 import {
   CELL_TYPE,
@@ -13,7 +13,7 @@ import {
   TBookSheet,
   TBookStyle,
 } from "./book";
-import { namesIn, shiftFormula } from "./formula";
+import { shiftFormula, standsAlone } from "./formula";
 import { child, childrenOf, parseXml, TXmlNode } from "./xml";
 import { readStyles, readTheme } from "./xlsxStyles";
 import { openZip, TZipReader } from "./zip";
@@ -74,7 +74,8 @@ const readCell = (node: TXmlNode, context: TContext): TBookCell => {
         cell.t = CELL_TYPE.number;
       }
   }
-  const styleAt = Number(node.attrs.s);
+  // 서식 번호가 없는 칸은 0번(그 파일의 기본 글꼴)이다
+  const styleAt = Number(node.attrs.s ?? 0);
   const style = context.styles[styleAt];
   if (style) cell.s = `x${styleAt}`;
   if (context.date1904 && typeof cell.v === "number" && cell.t === CELL_TYPE.number && isDatePattern(style?.n?.pattern)) cell.v += DAYS_1904;
@@ -107,9 +108,7 @@ const readSheet = (id: string, name: string, xml: TXmlNode, context: TContext): 
         let text = formula.text.trim();
         if (kind === "shared" && text) shared[si] = { formula: text, row: r, column: c };
         else if (kind === "shared" && shared[si]) text = shiftFormula(shared[si].formula, r - shared[si].row, c - shared[si].column);
-        // 이름을 붙인 범위는 옮기지 않으므로, 그것을 쓰는 수식은 계산해 둔 값만 남긴다
-        const usesName = context.names.size > 0 && namesIn(text).some((word) => context.names.has(word.toLowerCase()));
-        if (text && !usesName) cell.f = `=${text}`;
+        if (text && standsAlone(text, context.names)) cell.f = `=${text}`;
       }
       if (cell.v !== undefined || cell.f || cell.s) (cells[r] = cells[r] || {})[c] = cell;
     }

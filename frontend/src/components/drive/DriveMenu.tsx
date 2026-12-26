@@ -7,7 +7,7 @@ import FloatingPanel from "components/floating/FloatingPanel";
 import useNarrow from "./useNarrow";
 import style from "./drive.module.scss";
 
-export type TMenuEntry = { key: string; icon: string; label: string; run: () => void; danger?: boolean };
+export type TMenuEntry = { key: string; icon: string; label: string; run: () => void; danger?: boolean; /** 이 줄부터 새 묶음이라 위에 줄을 긋는다 */ starts?: boolean };
 
 type Props = {
   entries: TMenuEntry[];
@@ -66,7 +66,7 @@ const DriveMenu = ({ entries, className, label, children, head }: Props) => {
           key={entry.key}
           type="button"
           role="menuitem"
-          className={`${style.menuItem} ${entry.danger ? style.danger : ""}`}
+          className={`${style.menuItem} ${entry.danger ? style.danger : ""} ${entry.starts ? style.menuStarts : ""}`}
           onClick={() => {
             close();
             entry.run();

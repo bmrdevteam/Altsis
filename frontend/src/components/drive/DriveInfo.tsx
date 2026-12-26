@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import Svg from "assets/svg/Svg";
+import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveItemDetail, TDriveSpace, TDriveSpaceDetail, TDriveStep } from "types/drive";
 import DriveIcon from "./DriveIcon";
-import { amountText, sizeText, spaceName, whenText } from "./driveView";
+import { canEditHere } from "./driveKinds";
+import { amountText, MY_SPACE, sizeText, spaceName, TOpenAs, whenText } from "./driveView";
 import style from "./drive.module.scss";
 
 type Props = {
@@ -15,12 +18,14 @@ type Props = {
   version: number;
   detail: TDriveSpaceDetail | null;
   onOpen: (item: TDriveItem) => void;
+  onOpenAs: (item: TDriveItem, as: TOpenAs) => void;
   onDownload: (item: TDriveItem) => void;
+  onChanged: () => void;
   onClose: () => void;
 };
 type TInfo = { space: TDriveSpace; path: TDriveStep[]; item: TDriveItemDetail };
 
-const DriveInfo = ({ id, version, detail, onOpen, onDownload, onClose }: Props) => {
+const DriveInfo = ({ id, version, detail, onOpen, onOpenAs, onDownload, onChanged, onClose }: Props) => {
   const [info, setInfo] = useState<TInfo | null>(null);
   const [gone, setGone] = useState(false);
 
@@ -33,6 +38,15 @@ const DriveInfo = ({ id, version, detail, onOpen, onDownload, onClose }: Props) 
       live = false;
     };
   }, [id, version]);
+
+  const setCoEdit = async (on: boolean) => {
+    try {
+      await DriveAPI.UCoEdit(id, on);
+      onChanged();
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
 
   const rows = ({ space, path, item }: TInfo): [string, string][] => {
     const readers =
@@ -85,10 +99,29 @@ const DriveInfo = ({ id, version, detail, onOpen, onDownload, onClose }: Props) 
               </div>
             ))}
           </dl>
+          {info.item.kind === "file" && info.item.space !== MY_SPACE && (info.item.can.change || info.item.coEdit) && (
+            <div className={style.coEdit}>
+              <span>
+                <strong>{i18n.t("boards:drive.coEdit.name")}</strong>
+                <small>{i18n.t("boards:drive.coEdit.desc")}</small>
+              </span>
+              <ToggleSwitch
+                checked={Boolean(info.item.coEdit)}
+                disabled={!info.item.can.change}
+                ariaLabel={i18n.t("boards:drive.coEdit.name")}
+                onChange={setCoEdit}
+              />
+            </div>
+          )}
           <div className={style.infoButtons}>
             <button type="button" className={style.buttonMain} onClick={() => onOpen(info.item)}>
               {i18n.t("boards:drive.info.open")}
             </button>
+            {canEditHere(info.item) && (
+              <button type="button" className={style.button} onClick={() => onOpenAs(info.item, "edit")}>
+                {i18n.t("boards:drive.menu.edit")}
+              </button>
+            )}
             {info.item.kind === "file" && (
               <button type="button" className={style.button} onClick={() => onDownload(info.item)}>
                 {i18n.t("boards:drive.menu.download")}
