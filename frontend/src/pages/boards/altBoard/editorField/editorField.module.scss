@@ -95,3 +95,9 @@
   padding: 12px;
   box-sizing: border-box;
 }
+
+/* 창 제목 줄의 「완료」: 32px 단추가 제목 줄을 키우지 않고 닫기(24px)와 가운데가 맞게 한다 */
+.done {
+  flex: none;
+  margin: -4px 12px -4px 0;
+}
