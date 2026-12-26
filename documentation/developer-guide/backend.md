@@ -32,7 +32,7 @@ Altsis 백엔드는 **Express.js** 기반의 REST API 서버입니다. 이 문�
 | Socket.IO | 4.x | WebSocket 실시간 통신 |
 | AWS SDK | 2.x | S3 파일 스토리지 |
 | Winston | 3.x | 로깅 |
-| Multer | 1.4.x | 파일 업로드 미들웨어 |
+| Multer | 2.x | 파일 업로드 미들웨어 |
 | bcrypt | 5.x | 비밀번호 해싱 |
 | node-cron | 4.x | 스케줄러 (cron) |
 | mongoose-encryption | 2.x | 필드 암호화 |
