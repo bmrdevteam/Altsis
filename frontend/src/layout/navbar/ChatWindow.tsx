@@ -11,6 +11,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import { TChatRoom, TChatMessage } from "types/chat";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
+import DriveAttach from "components/drive/attach/DriveAttach";
 import NewChat from "./NewChat";
 import ChatMessageContent from "./ChatMessageContent";
 import ImageLightbox from "./ImageLightbox";
@@ -889,14 +890,17 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
               onKeyUp={handleTyping}
               onPaste={handlePaste}
               leftSlot={
-                <button
-                  type="button"
-                  className={chatUiStyle.slotBtn}
-                  onClick={() => fileInputRef.current?.click()}
-                  title={i18n.t("common:msgr.attach")}
-                >
-                  <Svg type="paperclip" width="20px" height="20px" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={chatUiStyle.slotBtn}
+                    onClick={() => fileInputRef.current?.click()}
+                    title={i18n.t("common:msgr.attach")}
+                  >
+                    <Svg type="paperclip" width="20px" height="20px" />
+                  </button>
+                  <DriveAttach iconOnly className={chatUiStyle.slotBtn} max={1} onFiles={([file]) => handleFileSelect(file)} />
+                </>
               }
             />
           </div>

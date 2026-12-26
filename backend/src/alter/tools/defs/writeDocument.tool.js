@@ -18,6 +18,7 @@ import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
 import { classRecordFirst } from "../lib/classRecordGuard.js";
 import { changeLine, editCheck, isDocEdit, unmarkDoc } from "../../core/draftEdit.js";
+import { wrongKeys } from "../../core/keyValues.js";
 import { lengthLine, lengthMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc } from "../../routing/rules/intoDoc.js";
@@ -84,12 +85,12 @@ const intoPriorFirst = (ctx, request, title, content) => {
   return { summary: note, error: note, redo: true, display: "앞 문서에 넣는 중" };
 };
 
-/** 표의 합계가 칸과 다르거나 날짜의 요일이 달력과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
+/** 표의 합계가 칸과 다르거나, 날짜의 요일이 달력과 다르거나, 정답 번호의 보기가 정답 값과 다르면 한 번 돌려보내 고치게 한다. 사용자가 준 틀린 합계를 그대로 옮긴 것일 수도 있어 두 번 막지 않는다. */
 const sumsFirst = (ctx, content) => {
-  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content)] : [];
+  const wrong = ctx.turnFacts && !ctx.turnFacts.sumsAsked ? [...wrongSums(content), ...wrongSpokenSums(content), ...wrongPoints(content), ...wrongWeekdays(content), ...wrongKeys(content)] : [];
   if (!wrong.length) return null;
   ctx.turnFacts.sumsAsked = true;
-  const note = `문서의 셈이나 요일이 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽을 고쳐 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;
+  const note = `문서의 셈이나 요일, 정답 번호가 맞지 않습니다: ${wrong.slice(0, 6).join("; ")}. 칸의 값과 합계 가운데 틀린 쪽, 날짜와 요일 가운데 틀린 쪽, 정답 번호를 고쳐 문서 전체로 다시 부르세요. 사용자가 준 값이 틀린 것이면 고친 까닭을 답에 알리세요.`;
   return { summary: note, error: note, redo: true, display: "합계와 요일을 맞추는 중" };
 };
 
@@ -116,6 +117,9 @@ const editRecheck = (problems) =>
 
 /** 제가 쓴 오타를 알고도 「고칠까요?」로 끝냈다(2026-12-26 teacher·문서 측정 세 번). 알았으면 고쳐서 낸다. */
 const OWN_SLIP = "방금 쓴 본문에 오타나 틀린 값이 있는 것을 알았을 때만, 답에 적거나 고칠지 묻지 말고 고친 문서 전체로 지금 한 번 더 부르세요. 없으면 바로 답하세요.";
+
+/** 고칠 본문: 이번 턴에 이미 고쳤으면 그 본문, 아니면 앞 턴의 문서. */
+export const openDocOf = (ctx) => ctx?.turnFacts?.docNow || ctx?.priorDoc || null;
 
 export default defineTool({
   name: "write_document", mcp: "off",
@@ -202,7 +206,7 @@ export default defineTool({
     const weekendLine = weekend ? ` 답에서 이 한 줄을 그대로 전하세요: ${weekend}` : "";
     // 다시 부르게 하는 말은 한 턴에 한 번만. 고친 뒤에도 또 부르라고 하면 끝나지 않는다.
     const slip = ctx.turnFacts?.slipTold ? "" : ` ${OWN_SLIP}`;
-    if (ctx.turnFacts) ctx.turnFacts.slipTold = true;
+    if (ctx.turnFacts) Object.assign(ctx.turnFacts, { slipTold: true, docNow: { title, content } });
     // 앞 문서를 고친 초안은 카드에 '새 작성'이 아니라 '다듬기'로 보이게 한다(2026-12-12 실측).
     const writeMode = edited ? "refine" : "create";
     return {

@@ -4,6 +4,7 @@
 import { isDocEdit } from "../../core/draftEdit.js";
 import { turnLanguageLine } from "../turnLanguage.js";
 import { quoteWith } from "../../core/particle.js";
+import { asksToWrite } from "../../routing/rules/intent.js";
 
 /**
  * 이번 턴의 언어. 프롬프트가 한국어라 저가 모델은 영어 요청에도 한국어로 답하곤 했다.
@@ -19,7 +20,17 @@ export const languageNote = (message, turn = {}) => turnLanguageLine({ ctx: turn
  */
 export const editNote = (message, prior) =>
   prior && isDocEdit(message, prior)
-    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 대화 기록에 있는 그 본문을 바탕으로 요청한 곳만 바꾸고, 나머지 문단·표·예시·평가는 글자 그대로 두어 write_document에 같은 제목과 전체 본문을 넘기세요. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
+    ? `이번 말은 앞서 만든 문서${quoteWith(prior.title, "을/를")} 고쳐 달라는 요청입니다. 한두 곳을 바꾸거나 더하거나 빼는 말이면 edit_document에 바꿀 곳만 넘기고, 전체를 줄이거나 말투·꼴을 바꾸는 말이면 write_document에 같은 제목과 전체 본문을 넘기세요. 요청하지 않은 문단·표·예시·평가는 글자 그대로 둡니다. 시간을 옮기라고 하면 말한 단계만 바꾸고 다른 단계 시간은 그대로 둡니다. 답에는 실제로 바꾼 곳만 한두 문장으로 씁니다.`
+    : "";
+
+/**
+ * 앞서 만든 문서를 파일로 받을 수 있는지 묻는 턴의 사실. 제품 안내에는 이 카드의 메뉴가 없어, 찾아본 뒤 「PDF로 받을 수 있는지
+ * 확인되지 않는다」고 답했다(2026-12-26 context-pdf-question). 메뉴 이름은 화면 alterUi/draftCardActions.ts와 같다.
+ */
+const FILE_WORD = /\b(?:pdf|docx?|word|hwpx?|markdown|md)(?![a-z])/i;
+export const docFileNote = (message, prior) =>
+  prior && FILE_WORD.test(String(message || "")) && !asksToWrite(message)
+    ? `앞서 만든 문서 「${prior.title}」 카드 ⋯ 메뉴에 「PDF로 받기」·「마크다운으로 받기」·「내용 복사」가 있습니다. 받는 방법을 묻는 말이면 도구를 부르거나 문서를 다시 만들지 말고, 물은 형식에 맞는 메뉴만 한 문장으로 알려 주세요. 워드·한글 파일을 물었으면 「내용 복사」로 그 프로그램에 붙여 넣는 길을 알려 주세요.`
     : "";
 
 /**

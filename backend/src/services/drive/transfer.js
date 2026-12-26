@@ -5,7 +5,7 @@
  *  - 사본: 맨 위 항목을 숨긴 채(live=false) 안을 채우고, 다 되면 한 번에 드러낸다. 끊기면 purgeAt을 보고 하루 정리가 치운다.
  */
 import mongoose from "mongoose";
-import { copyToDrive, storedSize } from "../../_s3/driveFiles.js";
+import { copyToDrive, driveFileStream, storedSize } from "../../_s3/driveFiles.js";
 import { logger } from "../../log/logger.js";
 import { DriveItem } from "../../models/index.js";
 import { resolveMaterialFile } from "../materials.js";
@@ -43,9 +43,19 @@ const moveWithin = (ctx, id, space, parent) =>
     return { item: next, space };
   });
 
-/** 파일 하나를 새 키로 복사해 항목을 만든다. */
-const copyFile = (ctx, { source, space, parentId, live }) =>
-  storeFile(
+/** 내용이 같으니 뽑아 둔 글과 작은 그림도 그대로 쓴다. 받은 파일에는 없다. */
+const carried = async (academyId, source) => {
+  if (!source._id) return {};
+  const row = await DriveItem(academyId).findById(source._id).select("versionId indexed thumbOf text thumb").lean();
+  if (!row || idText(row.versionId) !== idText(source.versionId)) return {};
+  const thumb = row.thumb && idText(row.thumbOf) === idText(row.versionId) ? row.thumb : null;
+  return { ...(row.indexed ? { indexed: true, text: row.text } : {}), ...(thumb ? { thumb } : {}) };
+};
+
+/** 파일 하나를 새 키로 복사해 항목을 만든다. 「함께 편집」은 따라가지 않는다. */
+const copyFile = async (ctx, { source, space, parentId, live }) => {
+  const kept = await carried(ctx.academyId, source);
+  return storeFile(
     { academyId: ctx.academyId, space, user: ctx.user, ext: source.ext, size: source.size },
     (key) => copyToDrive({ from: source.key, key, ext: source.ext }),
     (version) =>
@@ -57,10 +67,13 @@ const copyFile = (ctx, { source, space, parentId, live }) =>
         size: source.size,
         key: version.key,
         versionId: version._id,
+        ...kept,
+        ...(kept.thumb ? { thumbOf: version._id } : {}),
         _id: version.itemId,
         ...live,
       })
   );
+};
 
 const copyFolder = (ctx, { source, space, parentId, live }) =>
   DriveItem(ctx.academyId).create({
@@ -131,13 +144,25 @@ export const moveItem = async (ctx, id, { space: ref, parent }) => {
   return made;
 };
 
-/** 받은 파일(글 첨부·채팅 파일)의 사본을 내 자료에 둔다. 읽을 수 있는지는 받은 파일의 판정을 그대로 쓴다. */
+/** 받은 파일(글 첨부·채팅 파일) 하나. 읽을 수 있는지는 받은 파일의 판정을 그대로 쓴다. */
+const openReceived = async (ctx, id) => {
+  const { key, fileName, error } = await resolveMaterialFile({ academyId: ctx.academyId, user: ctx.user, features: ctx.features, id });
+  if (error) throw new DriveError(error.status, error.message);
+  const size = await storedSize(key);
+  if (size === null) throw notFound();
+  return { key, fileName, size };
+};
+
+/** 받은 파일의 내용. 화면이 글·채팅·양식에 다시 붙일 때 읽는다. */
+export const openReceivedContent = async (ctx, id) => {
+  const { key, size } = await openReceived(ctx, id);
+  return { size, stream: driveFileStream(key) };
+};
+
+/** 받은 파일의 사본을 내 자료에 둔다. */
 export const importReceived = async (ctx, { id, parent }) => {
   const { space, folder } = await openTarget(ctx, { space: MY_SPACE, parent });
-  const { key: from, fileName, error } = await resolveMaterialFile({ academyId: ctx.academyId, user: ctx.user, features: ctx.features, id });
-  if (error) throw new DriveError(error.status, error.message);
-  const size = await storedSize(from);
-  if (size === null) throw notFound();
+  const { key: from, fileName, size } = await openReceived(ctx, id);
   const name = cleanName(fileName);
   assertAcceptable(name, size);
   const source = { name, nameKey: nameKeyOf(name), ext: extensionOf(name), size, key: from, kind: "file" };

@@ -1,4 +1,4 @@
-/** 이름으로 찾은 결과. 볼 수 있는 자리의 것만 온다. */
+/** 이름과 내용으로 찾은 결과. 볼 수 있는 자리의 것만 온다. */
 import { ReactNode, useEffect, useState } from "react";
 import i18n from "i18n";
 import { DriveAPI, TSchoolScope } from "hooks/useDriveAPI";

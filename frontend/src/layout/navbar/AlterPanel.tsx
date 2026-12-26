@@ -70,11 +70,14 @@ import { cutTurnNext, SSE_SILENCE_MS, waitForTurnAnswer } from "./alterUi/turnRe
 import DraftDestinationRow from "./alterUi/DraftDestinationRow";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, type TThinkingStep } from "./alterUi/ThinkingLine";
 import { documentDraftBase, lastSyllabusItems, pastesDocument } from "./alterUi/documentDraftBase";
-import { isSourceDraft, isSourceSkill, putSourceDraft, sourcePut, type TDraftDone } from "./alterUi/sourceDraft";
+import { isSourceDraft, isSourceSkill, putSourceDraft, skillOfPage, sourcePut, type TDraftDone } from "./alterUi/sourceDraft";
 import useSourceAutoPut from "./alterUi/useSourceAutoPut";
 import useOpenSourceSkill, { AGENT_KEEPS_OUT } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
+import useSitePrep from "./alterUi/useSitePrep";
+import useLookPrep from "./alterUi/useLookPrep";
+import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
 import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
@@ -137,6 +140,7 @@ import {
   alterModeTitle,
   askingSkill,
   resolveSendSkill,
+  reviewsDocument,
   asksInsteadOfDrafting, copiesActivity, screenIds,
   buildPrepSummaryParts,
   buildRefineContentExcerpt,
@@ -365,6 +369,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const [docType, setDocType] = useState("general");
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
   const sheetPrep = useSheetPrep();
+  const sitePrep = useSitePrep();
+  const docLook = useLookPrep();
+  const sourcePreps = { "deck-draft": deckPrep, "sheet-draft": sheetPrep, "site-draft": sitePrep };
+  const pageSkill = skillOfPage(pageContext);
+  /** 「문서」로 고칠 글: 아직 넣지 않은 초안이나 편집기의 글 */
+  const documentNow = () => (docWriteMode === "refine" ? documentDraftBase(messages, appliedDraftIds) : null) || pageContext?.getDocument?.() || { title: "", content: "" };
 
   const [formResponseWriteMode, setFormResponseWriteMode] = useState<
     "create" | "refine"
@@ -1055,7 +1065,8 @@ const AlterPanel = ({ onClose }: Props) => {
       refreshHeading(screen?.label);
       const baseLabel = pageContext?.label || navName || screen?.label || screenName || "";
       return {
-        ...(pageContext?.applyDeckDraft ? deckPrep.context(pageContext) : pageContext?.applySheetDraft ? sheetPrep.context(pageContext) : {}), // 발표·시트 화면이면 에이전트도 그 초안을 만든다
+        ...(pageSkill ? sourcePreps[pageSkill].context(pageContext) : {}), // 발표·시트·홈페이지 화면이면 에이전트도 그 초안을 만든다
+        ...(pageContext?.applyDocumentDraft ? { docLook: "auto", docBase: styledBase(messages, pageContext.getDocument?.() || { title: "", content: "" })?.docBase } : {}),
         pageType: pageContext?.pageType || "general",
         // 본문 제목은 보낼 때 다시 읽은 것을 쓴다. 화면을 연 때 읽어 둔 제목은 필터를 바꾼 뒤 낡는다(#963).
         label: [baseLabel, popup?.label].filter(Boolean).join(" > "),
@@ -1135,8 +1146,7 @@ const AlterPanel = ({ onClose }: Props) => {
         mimeType,
       }));
     if (skill === "document-draft") {
-      const draftBase = docWriteMode === "refine" ? documentDraftBase(messages, appliedDraftIds) : null;
-      const current = draftBase || pageContext?.getDocument?.() || { title: "", content: "" };
+      const current = documentNow();
       return {
         pageType: "document",
         label: pageContext?.label || "",
@@ -1147,11 +1157,13 @@ const AlterPanel = ({ onClose }: Props) => {
         guidelineItemIds: docSelectedGuidelineIds,
         currentTitle: current.title || "",
         currentContent: current.content || "",
+        docLook: docLook.sent,
+        ...(docWriteMode === "refine" ? styledBase(messages, current) : null),
         sourceText: attachmentText,
         attachments,
       };
     }
-    if (isSourceSkill(skill)) return { ...(skill === "deck-draft" ? deckPrep : sheetPrep).context(pageContext), sourceText: attachmentText, attachments };
+    if (isSourceSkill(skill)) return { ...sourcePreps[skill].context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
       const reviewDoc =
         pageContext?.getReviewDocument?.() ||
@@ -1866,13 +1878,13 @@ const AlterPanel = ({ onClose }: Props) => {
     }
 
     if (isSourceSkill(skill)) {
-      if (!sourcePut(pageContext, skill)) return blockSend(i18n.t(skill === "deck-draft" ? "alter:block.deckPage" : "alter:block.sheetPage"));
+      if (!sourcePut(pageContext, skill)) return blockSend(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
       if (!userText.trim() && sourceAttachments.length === 0) return blockSend(i18n.t("alter:send.needInput"));
     }
 
     if (skill === "document-review") {
       const pageType = pageContext?.pageType;
-      if (pageType !== "docs" && pageType !== "document") {
+      if (!reviewsDocument(pageType)) {
         blockSend(i18n.t("alter:block.reviewPage"));
         return;
       }
@@ -2640,7 +2652,7 @@ const AlterPanel = ({ onClose }: Props) => {
   };
 
   /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트, 발표는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
-  const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); void runSkill(followUpSkill(prepKind), text); };
+  const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); sitePrep.look.leaveIt(); docLook.leaveIt(); void runSkill(followUpSkill(prepKind), text); };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -3267,7 +3279,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (!pageContext?.applyDocumentDraft) return failApply(NO_PLACE_HERE);
       const result = pageContext.applyDocumentDraft({
         title: draftResult.title,
-        content: draftResult.content,
+        content: documentMarkdown(draftResult),
       });
       setAppliedDraftIds((prev) => new Set(prev).add(msgId));
       if (!result.applied) {
@@ -3753,6 +3765,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const inEvalPrep = showPrep && selectedSkill === "evaluation-draft";
   const inArchivePrep = showPrep && selectedSkill === "archive-draft";
   const inDocPrep = showPrep && selectedSkill === "document-draft";
+  /** 새로 쓰거나 스타일 문서를 다듬을 때만 스타일을 고른다 */
+  const shownDocLook = inDocPrep && (docWriteMode === "create" || styledBase(messages, documentNow())) ? docLook : null;
   const inSourcePrep = showPrep && isSourceSkill(selectedSkill);
   const inDocReviewPrep = showPrep && selectedSkill === "document-review";
   const inFormResponsePrep = showPrep && selectedSkill === "form-response-draft";
@@ -3828,7 +3842,7 @@ const AlterPanel = ({ onClose }: Props) => {
     archiveWriteMode,
     docWriteMode,
     docTypeLabel: docTypeLabel(docType),
-    ownParts: (prepKind === "sheet" ? sheetPrep : deckPrep).parts,
+    ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : shownDocLook ? [docLook.said] : [],
     formResponseFieldCount:
       formResponseTargetFieldIds.length > 0
         ? formResponseTargetFieldIds.length
@@ -3894,12 +3908,15 @@ const AlterPanel = ({ onClose }: Props) => {
         return {
           writeMode: docWriteMode,
           docTypeLabel: docTypeLabel(docType),
+          look: shownDocLook ? docLook.said : undefined,
           guidelineIds: docSelectedGuidelineIds,
         };
       case "deck":
         return { deck: deckPrep.said };
       case "sheet":
         return { sheetPlace: sheetPrep.said };
+      case "site":
+        return { look: sitePrep.look.said };
       case "document-review":
         return {
           guidelineIds: docReviewSelectedGuidelineIds,
@@ -4026,6 +4043,8 @@ const AlterPanel = ({ onClose }: Props) => {
       setDocType={setDocType}
       deck={deckPrep}
       sheet={sheetPrep}
+      siteLook={sitePrep.look}
+      docLook={shownDocLook}
       docGuidelineItems={docGuidelineItems}
       docSelectedGuidelineIds={docSelectedGuidelineIds}
       setDocSelectedGuidelineIds={setDocSelectedGuidelineIds}

@@ -64,9 +64,9 @@ export const applyEdits = (html, edits) => {
 };
 
 /** 적용하지 못한 묶음을 모델에게 알리는 말. */
-export const editProblemsText = (problems) =>
+export const editProblemsText = (problems, where = "HTML") =>
   problems
-    .map((p) => `${p.index + 1}번째 묶음: ${p.kind === "missing" ? "찾는 글이 지금 HTML에 없음" : `찾는 글이 ${p.count}곳에 있어 어디를 바꿀지 모름(앞뒤 줄을 더 넣어 한 곳만 가리키게)`}`)
+    .map((p) => `${p.index + 1}번째 묶음: ${p.kind === "missing" ? `찾는 글이 지금 ${where}에 없음` : `찾는 글이 ${p.count}곳에 있어 어디를 바꿀지 모름(앞뒤 줄을 더 넣어 한 곳만 가리키게)`}`)
     .join("\n");
 
 /**

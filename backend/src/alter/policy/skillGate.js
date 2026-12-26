@@ -7,6 +7,7 @@
 import { particle } from "../core/particle.js";
 import { resolveSkillMeta } from "../core/skillMeta.js";
 import { recordSkillAudit } from "../skills/auditPort.js";
+import { driveUsable } from "../../services/drive/usable.js";
 import { normalizePlans } from "../../services/entitlement.js";
 
 const FLAG_LABEL = {
@@ -18,6 +19,7 @@ const FLAG_LABEL = {
   alterGoogleCalendarEnabled: "구글 캘린더 연결",
   alterExternalMcpEnabled: "외부 MCP 서버 연결",
   alterGoogleDriveEnabled: "구글 드라이브 연결",
+  driveEnabled: "자료 드라이브",
 };
 
 const OPEN_CHIPS = new Set(["", "chat", "agent"]);
@@ -107,6 +109,7 @@ export const directMessageUsable = (academy = {}, school = null) =>
 export const boardUsable = (academy = {}, school = null) =>
   academy?.boardEnabled !== false && normalizePlans(academy).shift.enabled === true && school?.boardEnabled !== false;
 
+export { driveUsable };
 export const flagsFromAcademy = (academy = {}, school = null) => ({
   webSearchEnabled: academy?.webSearchEnabled === true,
   imageGenEnabled: academy?.imageGenEnabled === true,
@@ -117,6 +120,7 @@ export const flagsFromAcademy = (academy = {}, school = null) => ({
   alterGoogleCalendarEnabled: academy?.alterGoogleCalendarEnabled === true,
   alterExternalMcpEnabled: academy?.alterExternalMcpEnabled === true,
   alterGoogleDriveEnabled: academy?.alterGoogleDriveEnabled === true,
+  driveEnabled: driveUsable(academy),
 });
 
 /**

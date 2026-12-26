@@ -13,7 +13,9 @@ import { TDriveItem, TDriveResult, TDriveSpace, TDriveTarget } from "types/drive
 import { TMenuEntry } from "./DriveMenu";
 import MoveDialog, { TPlacing } from "./MoveDialog";
 import NameDialog from "./NameDialog";
-import { failureText, itemPath, MY_SPACE } from "./driveView";
+import PublishDialog from "./PublishDialog";
+import { canEditHere, opensHere } from "./driveKinds";
+import { failureText, itemPath, MY_SPACE, TOpenAs } from "./driveView";
 import style from "./drive.module.scss";
 
 const NOTICE_MS = 6000;
@@ -41,18 +43,22 @@ type Args = {
   spaces: TDriveSpace[];
   onChanged: () => void;
   onOpen: (item: TDriveItem) => void;
+  /** 파일을 고치는 화면이나 버전 기록으로 연다 */
+  onOpenAs: (item: TDriveItem, as: TOpenAs) => void;
   onInfo: (item: TDriveItem) => void;
   onSelect: (item: TDriveItem) => void;
   /** 검색 결과에서만: 있는 폴더 열기 */
   onGoTo?: (item: TDriveItem) => void;
 };
 
-const useDriveActions = ({ spaces, onChanged, onOpen, onInfo, onSelect, onGoTo }: Args) => {
+const useDriveActions = ({ spaces, onChanged, onOpen, onOpenAs, onInfo, onSelect, onGoTo }: Args) => {
   const prefix = useAppPrefix();
   const [renaming, setRenaming] = useState<TDriveItem | null>(null);
   const [placing, setPlacing] = useState<{ how: TPlacing; items: TDriveItem[] } | null>(null);
+  const [publishing, setPublishing] = useState<TDriveItem | null>(null);
   const [notice, setNotice] = useState<TNotice | null>(null);
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
+  const writable = spaces.filter(({ type, canWrite }) => type === "board" && canWrite);
   const canCopy = spaces.some(({ canWrite }) => canWrite);
 
   useEffect(() => {
@@ -117,20 +123,23 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onInfo, onSelect, onGoTo }
   const copy = (items: TDriveItem[]) => setPlacing({ how: "copy", items });
 
   const entriesOf = (item: TDriveItem): TMenuEntry[] => {
-    const entry = (key: "open" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
+    const entry = (key: "open" | "edit" | "versions" | "goTo" | "select" | "rename" | "move" | "copy" | "download" | "save" | "link" | "publish" | "info" | "trash", icon: string, act: () => void, when = true, danger = false) =>
       when ? [{ key, icon, label: i18n.t(`boards:drive.menu.${key}`), run: act, danger }] : [];
     const isFile = item.kind === "file";
     const mine = item.space === MY_SPACE;
     return [
       ...entry("open", "linkExternal", () => onOpen(item)),
+      ...entry("edit", "edit", () => onOpenAs(item, "edit"), canEditHere(item)),
       ...entry("goTo", "folder", () => onGoTo?.(item), Boolean(onGoTo)),
       ...entry("select", "check", () => onSelect(item)),
-      ...entry("rename", "edit", () => setRenaming(item), item.can.change),
+      ...entry("rename", "text", () => setRenaming(item), item.can.change),
       ...entry("move", "folder", () => move([item]), item.can.change),
       ...entry("copy", "copy", () => copy([item]), canCopy),
       ...entry("download", "download", () => download([item]), isFile),
       ...entry("save", "save", () => saveToMine(item), !mine && hasMine),
       ...entry("link", "link", () => copyLink(item), !mine),
+      ...entry("publish", "postAdd", () => setPublishing(item), opensHere(item) && writable.length > 0),
+      ...entry("versions", "history", () => onOpenAs(item, "versions"), isFile && item.can.edit),
       ...entry("info", "infoCircle", () => onInfo(item)),
       ...entry("trash", "trash", () => trash([item]), item.can.change, true),
     ];
@@ -152,6 +161,7 @@ const useDriveActions = ({ spaces, onChanged, onOpen, onInfo, onSelect, onGoTo }
           }}
         />
       )}
+      {publishing && <PublishDialog item={publishing} boards={writable} onClose={() => setPublishing(null)} />}
       {placing && (
         <MoveDialog
           placing={placing.how}

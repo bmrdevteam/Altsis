@@ -52,6 +52,7 @@ describe("alter tool contract", () => {
       "search_school_library",
       "write_document",
       "make_web_app",
+      "edit_document",
       "edit_web_app",
       "ask_user",
       "find_settings",
@@ -123,6 +124,7 @@ describe("alter tool contract", () => {
       "create_google_calendar_event",
       "call_external_tool",
       "get_google_drive_file",
+      "read_materials",
     ]);
     for (const tool of tools) {
       expect(tool.name).toMatch(/^[a-z][a-z0-9_]{0,63}$/);

@@ -147,7 +147,9 @@
     "퀴즈 정답이 모두 있는지 확인하고 있습니다...": "checkingQuizAnswers",
     "AI가 발표를 쓰고 있습니다...": "writingDeck",
     "AI가 시트를 쓰고 있습니다...": "writingSheet",
-    "AI가 발표를 고치고 있습니다...": "editingDeck"
+    "AI가 발표를 고치고 있습니다...": "editingDeck",
+    "AI가 홈페이지를 쓰고 있습니다...": "writingSite",
+    "AI가 홈페이지를 고치고 있습니다...": "editingSite"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",
@@ -291,6 +293,24 @@
     "시트": "titleSheet",
     "자리": "sheetPlace",
     "지금 시트": "sheetHere",
-    "새 시트": "sheetNew"
+    "새 시트": "sheetNew",
+    "홈페이지": "titleSite",
+    "스타일": "look",
+    "알아서": "lookAuto",
+    "글만": "lookNone",
+    "청람": "lookIndigo",
+    "단청": "lookDancheong",
+    "백자": "lookPorcelain",
+    "살구": "lookApricot",
+    "모눈": "lookGrid",
+    "먹": "lookInk",
+    "신문": "lookPress",
+    "서재": "lookStudy",
+    "조각보": "lookPatch",
+    "포스터": "lookRiso",
+    "숲길": "lookForest",
+    "스크랩북": "lookScrap",
+    "칠판": "lookChalk",
+    "창문": "lookWindow"
   }
 }

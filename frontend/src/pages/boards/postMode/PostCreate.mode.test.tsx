@@ -10,7 +10,7 @@ let mockPost: any = null;
 
 jest.mock("contexts/authContext", () => {
   const auth = { currentUser: { _id: "u1", userId: "u1" }, currentSchool: { school: "s" } };
-  return { useAuth: () => auth };
+  return { useAuth: () => auth, useAuthMaybe: () => auth };
 });
 jest.mock("hooks/useAppPrefix", () => ({ useAppPrefix: () => "/a/s" }));
 jest.mock("hooks/useRegisterAlterDocument", () => ({ __esModule: true, default: () => {} }));

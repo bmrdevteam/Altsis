@@ -81,8 +81,8 @@ import {
   isFormResponseWritableType,
   parseFormResponseDraftResponse,
 } from "./formResponseDraft.js";
+import { buildFormDraftDataCatalog } from "./formDraftCatalog.js";
 import {
-  buildFormDraftDataCatalog,
   compactFormSnapshot,
   refineFormSnapshot,
   formDraftTypeRules,
@@ -96,6 +96,7 @@ import {
   resolveFormDraftType,
   inferFormDraftType,
 } from "./formDraft.js";
+import { SHORT_CELL_HINT } from "./formDraftCells.js";
 import { activityDraftProblems, activityRepairRequest, quizAnswerNote, withQuizPoints } from "./activityDraftCheck.js";
 import { describePeopleForPrompt, isPeopleField, PEOPLE_TYPE_RULES, peopleOnlyFields, pickedSomeFields, settlePeopleDrafts } from "./formResponsePeople.js";
 import { formalWritingRules, settleFormalDraft } from "./formalDraft.js";
@@ -174,6 +175,7 @@ import {
 } from "./aiDrafts/kernel/index.js";
 import { getDraftSkill, registerDraftSkill, runDraftSkill, toSkillTurnResult } from "./aiDrafts/registry.js";
 import "./aiDrafts/skills/index.js";
+import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { say } from "./aiAlterPublic.js";
 /** 커널로 옮긴 공개 이름. 기존 import 경로를 그대로 둔다(#874). */
 export {
@@ -2681,7 +2683,7 @@ ${currentContent || "(없음)"}
 마크다운 본문 전체
 <<<END>>>
 - 설명·머리말·JSON 없이 위 형식만 출력하세요.
-- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${topicAskRule(context, askTurn)}`;
+- CONTENT 안에는 <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> 마커를 넣지 마세요.${styledRule(context, writeMode)}${topicAskRule(context, askTurn)}`;
 
   emit("step", {
     message:
@@ -2694,21 +2696,19 @@ ${currentContent || "(없음)"}
   try {
     const userContent = await buildMultimodalUserContent(prompt, attachments);
     const generated = await runEvaluationGeneration({
-      provider,
+      provider, modelName, profile,
       apiKey: academy.aiApiKey,
-      modelName,
-      profile,
-      systemInstruction: `You are Alter, a school document drafting assistant. Output only <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> blocks with markdown the school's Tiptap editor can render. Interactive HTML/CSS/JS must be inside a \`\`\`html-app fenced block, never as raw HTML outside fences.`,
+      systemInstruction: `You are Alter, a school document drafting assistant. Output only <<<TITLE>>> / <<<CONTENT>>> / <<<END>>> blocks with markdown the school's Tiptap editor can render. Interactive HTML/CSS/JS must be inside a \`\`\`html-app fenced block, never as raw HTML outside fences.${styledRule(context, writeMode) && STYLED_SYSTEM}`,
       messages: [{ role: "user", content: userContent }],
       onEvent: emit,
-      progressLabel:
-        writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
+      progressLabel: writeMode === "refine" ? "문서 다듬는 중" : "문서 초안 작성 중",
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
     const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
-    const parsed = parseDocumentDraftResponse(generated.text || "");
+    const styled = readStyled(generated.text || "", context, writeMode, `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}`);
+    const parsed = styled || parseDocumentDraftResponse(generated.text || "");
     let title = truncateText(
       maskSensitiveText(parsed.title || "").text,
       PROMPT_LIMITS.DOCUMENT_DRAFT_TITLE_CHARS || 120
@@ -2763,6 +2763,7 @@ ${currentContent || "(없음)"}
         docType,
         title,
         content,
+        ...(styled && { look: styled.look, doc: styled.doc, skipped: styled.skipped, numbers: styled.numbers }),
       },
     };
   } catch (err) {
@@ -4628,7 +4629,7 @@ export const executeFormDraftSkill = async ({
       : `역할: 요청·자료를 바탕으로 새 양식 문서 JSON을 만듭니다.
 - ${formTypeLabel} 유형에 맞는 표·셀을 구성하세요.
 - 빈 뼈대·한 줄짜리 칸으로 끝내지 마세요. 실제 문서 분량으로 작성하세요.
-- 헤더 행은 backgroundColor·fontWeight로 라벨/입력 칸과 구분하세요.
+- 머리 칸과 줄 이름 칸을 적는 칸과 구분하세요.
 - 근거 없는 사실·개인정보·민감정보 값을 채워 넣지 마세요. 쓰는 사람이 자기 이름·학번을 적는 빈칸은 두세요(별칭·기호로 바꾸지 마세요).
 - 데이터 연결은 아래 카탈로그에 있는 location만 쓰세요.`;
 
@@ -4667,10 +4668,8 @@ export const executeFormDraftSkill = async ({
       "data": {
         "columns": [1, 1, 1],
         "table": [
-          [
-            { "id": "c1", "type": "paragraph", "isHeader": true, "fontWeight": 700, "backgroundColor": "#eef2ff", "align": "center", "data": { "text": "시간" } },
-            { "id": "c2", "type": "checkbox", "name": "월1", "data": { "text": "" } }
-          ]
+          ["# 교시", "# 월", "# 비고"],
+          ["## 1교시", "[check 월1]", "[input 비고]"]
         ]
       }
     }
@@ -4678,7 +4677,8 @@ export const executeFormDraftSkill = async ({
 }
 <<<END>>>
 - 설명·머리말 없이 위 형식만 출력하세요.
-- 모든 블록·셀에 고유 id를 넣으세요.`;
+- 블록마다 고유 id를 넣으세요.
+${SHORT_CELL_HINT}`;
 
   const askTurn = { what: "양식", writeMode, sourceText, attachments };
   const prompt = `당신은 학교 관리자 양식(시간표·강의계획서·출력 문서) 작성 보조입니다. 에디터에서 바로 검토·반영할 JSON만 작성합니다.

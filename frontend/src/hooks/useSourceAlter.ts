@@ -2,13 +2,25 @@ import { useEffect, useRef } from "react";
 import { TAlterPageContext, useAlterOptional } from "contexts/alterContext";
 import draftPictures from "components/deck/draftPictures";
 import { pictureFile, readPicture, TPicture } from "components/deck/picture";
+import { siteWords } from "components/sitePage/sitePage";
+import { readSite } from "components/sitePage/readSite";
 import { documentFields } from "hooks/useRegisterAlterDocument";
 import usePictureAPI from "hooks/usePictureAPI";
 import { ALTER_CHAT_SNAPSHOT_LIMITS, clipText, finalizeChatSnapshot } from "utils/alterChatSnapshot";
-import type usePostMode from "./usePostMode";
+import type { TSourceMode } from "components/editorModes/editorModes";
+import type { TSourceHandle } from "components/editorModes/SourceEditor";
 
 type Props = {
-  modes: ReturnType<typeof usePostMode>;
+  /** 고치는 칸 */
+  modes: {
+    /** 원본이 파일인 모드. 아니면 null(알리지 않는다) */
+    source: TSourceMode | null;
+    editor: { readonly current: TSourceHandle | null };
+    /** 고칠 때마다 오르는 수 */
+    edits: { readonly current: number };
+    /** 원본에 쓰인 글. 읽지 못하면 null */
+    plainText: () => Promise<string | null>;
+  };
   boardId?: string;
   boardName?: string;
   /** Alter에 보이는 화면 이름 */
@@ -21,14 +33,14 @@ type Props = {
 const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSkills">> = {
   slides: { pageType: "deck", suggestedSkills: ["deck-draft", "chat"] },
   sheet: { pageType: "spreadsheet", suggestedSkills: ["sheet-draft", "chat"] },
-  site: { pageType: "docs", suggestedSkills: ["document-review", "chat"] },
+  site: { pageType: "site", suggestedSkills: ["site-draft", "document-review", "chat"] },
 };
 
 /** 고치는 동안 Alter가 읽을 글을 다시 뽑는 틈 */
 const READ_DELAY = 1200;
 
 /**
- * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 발표와 시트에는 초안을 넣는다.
+ * 시트·발표·홈페이지를 고치는 동안 Alter에 화면을 알린다. 세 모드 모두 글을 읽을 수 있고, 초안을 넣는다.
  * Alter는 글을 기다리지 않고 읽으므로, 패널이 열려 있는 동안 고친 것이 멎으면 글을 뽑아 둔다.
  */
 const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: Props) => {
@@ -65,7 +77,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
   }, [watching, source, edits]);
 
   useEffect(() => {
-    if (!register || !source || !boardId) return;
+    if (!register || !source) return;
     text.current = "";
     /** 열린 발표는 바로 읽는다. 나머지는 뽑아 둔 글 */
     const now = () => {
@@ -111,6 +123,23 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
         const placed = (await latest.current.modes.editor.current?.insertSheetDraft?.(draft)) ?? null;
         nameIt(placed, draft.title);
         return placed;
+      };
+    }
+    if (source === "site") {
+      context.getSiteView = () => {
+        const html = latest.current.modes.editor.current?.html?.();
+        return html === undefined ? null : readSite(html, siteWords());
+      };
+      context.applySiteDraft = async (draft) => {
+        // 그림틀은 초안을 넣을 때만 받는다. 받는 동안 고친 것도 담기게 그 뒤에 읽는다.
+        const { drawDraft } = await import("components/samples/siteDraft");
+        const editor = latest.current.modes.editor.current;
+        const html = editor?.html?.();
+        const drawn = html === undefined ? null : drawDraft(html, draft);
+        const undo = drawn && editor?.rewrite?.(drawn.html);
+        if (!drawn || !undo) return null;
+        nameIt(true, draft.title);
+        return { count: drawn.count, missed: drawn.missed, undo };
       };
     }
     return register(context);

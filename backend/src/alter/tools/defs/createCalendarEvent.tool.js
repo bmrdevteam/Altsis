@@ -154,6 +154,24 @@ const hasSameEvent = async (ctx, next) => {
   }
 };
 
+/**
+ * 이번 말에 없는 제목으로, 이미 있는 일정과 똑같은 일정을 만들려는 것은 앞서 저장한 일정을 다시 넣는 것이다
+ * (2026-12-26 fd-marker-history: 「모레 학년 협의도 넣어 줘」 카드에 이미 저장한 학부모 상담이 함께 들어감).
+ */
+const flat = (text) => String(text || "").replace(/\s+/g, "");
+const againUnasked = (ctx, title, inCalendar) => {
+  const said = flat(ctx.userMessage ?? ctx.message);
+  if (!said || said.includes(flat(title))) return false;
+  // 캘린더에 있거나, 앞 대화에서 카드를 눌러 저장한 답에 그 제목이 있다(그 뒤에 시각을 옮겼으면 캘린더의 시각은 다르다).
+  if (!inCalendar && !flat(ctx.savedCards).includes(flat(title))) return false;
+  // 「아까 그 일정 한 번 더 넣어 줘」처럼 정말 부탁한 것일 수 있어 한 턴에 제목마다 한 번만 돌려보낸다.
+  const told = ctx.turnFacts?.savedEventsTold || [];
+  if (told.includes(title)) return false;
+  if (ctx.turnFacts) ctx.turnFacts.savedEventsTold = [...told, title];
+  return true;
+};
+const ALREADY_SAVED = "이미 저장된 일정이라 카드에 넣지 않았습니다. 저장된 것이 맞으니 저장되지 않았다고 말하지 말고, 이번 말에서 부탁한 일정만 카드로 내세요. 이번 말이 이 일정을 한 번 더 넣어 달라는 것이면 다시 부르세요.";
+
 /** 학교 일정은 학교 사람 모두에게 보인다. 학교 알림은 Alter가 보내지 않는다(학교 전체에 닿는 전송이라 화면에서만). */
 const SCHOOL_NOTE = ` ${say("say.note.schoolEvent").text}`;
 
@@ -247,6 +265,7 @@ const createCalendarEvent = defineTool({
     const school = next.scope === "school";
     // 학교 일정은 내 개인 일정과 겹쳐 같은 것이 아니므로 같은 이름 확인은 개인 일정만 본다.
     const duplicate = !school && !next.recurrence && (await hasSameEvent(ctx, next)) ? DUPLICATE_NOTE : "";
+    if (!school && againUnasked(ctx, next.title, Boolean(duplicate))) return { error: "ALREADY_SAVED", summary: ALREADY_SAVED };
     // 같은 일정을 또 넣는 경우는 중복 문장이 이미 말하므로 겹침은 적지 않는다. 반복 일정은 첫 회차를 본다.
     const clash = duplicate ? "" : await clashNote(ctx, { start: next.start, end: next.end, isAllDay: next.isAllDay, title: next.title });
     const where = calendar ? ` 「${calendar.name}」 캘린더에 넣습니다.` : defaultCalendarNote(data, calendar);

@@ -3,6 +3,7 @@ import { Trans } from "react-i18next";
 import { Fragment, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import DriveAttach from "components/drive/attach/DriveAttach";
 import FileAttachCard from "./FileAttachCard";
 import LinkPreviewThumb from "./LinkPreviewThumb";
 import LinkAttachModal from "./LinkAttachModal";
@@ -185,6 +186,7 @@ const FormFileAnswerList = ({ items, onPreview, onChange }: Props) => {
               {list.length > 0 && i18n.t("forms:renderer.file.attached", { n: list.length })}
             </span>
           </div>
+          <DriveAttach className={style.docLinkAdd} max={1} onFiles={([file]) => handleFileSelect(file)} />
           <button
             type="button"
             className={style.docLinkAdd}

@@ -45,9 +45,10 @@ describe("크기와 날짜", () => {
 describe("주소", () => {
   it("자리와 폴더를 담고, 다른 값은 그대로 두며, 없는 것은 지운다", () => {
     const search = writePlace("?x=1&item=old", { drive: "me", folder: "f1" });
-    expect(readPlace(search)).toEqual({ drive: "me", folder: "f1", item: "" });
+    expect(readPlace(search)).toEqual({ drive: "me", folder: "f1", item: "", open: "", as: "" });
     expect(new URLSearchParams(search).get("x")).toBe("1");
-    expect(writePlace("?drive=me", {})).toBe("");
+    expect(writePlace("?drive=me&open=i1&as=edit", {})).toBe("");
+    expect(readPlace("?open=i1&as=evil").as).toBe("");
   });
   it("링크는 자료 하나를 가리킨다", () => expect(itemPath("i1")).toBe("/boards?item=i1#materials"));
 });

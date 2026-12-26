@@ -73,3 +73,11 @@ test("다른 모드로 옮길 글에는 담긴 그림이 함께 가고, 검색�
   expect(siteDraft(html)).toBe("## 바다\n\n파도![](data:image/png;base64,AAAA)");
   expect(siteText(html)).toBe("## 바다\n\n파도");
 });
+
+test("문서로 옮길 때 목록의 단계와 합친 칸을 지킨다", () => {
+  expect(siteDraft("<ol><li>하나<ul><li>안쪽</li></ul></li><li>둘</li></ol>")).toBe("1. 하나\n   - 안쪽\n2. 둘");
+  const table = siteDraft('<table><tr><th colspan="2">가</th><th>나</th></tr><tr><td rowspan="2">1</td><td>2</td><td>3</td></tr><tr><td>4</td><td>5</td></tr></table>');
+  const columns = table.split("\n").map((line) => line.split("|").length);
+  expect(new Set(columns).size).toBe(1);
+  expect(table).toMatch(/\| 4 \| 5 \|$/);
+});

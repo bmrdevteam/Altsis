@@ -159,3 +159,10 @@ describe("저장이나 제품 이야기로 잘못 본 답(2026-12-26 teacher 측
     expect(unbackedLookup({ text: "그런 기능은 없습니다.", called: new Set(), byName: guide, message: "지난주 백업으로 복원해 줘" })[0].tool).toBe("search_product_guide");
   });
 });
+
+test("Alter가 하지 않는 일을 거절한 답은 찾아보라고 되돌리지 않는다", () => {
+  const turn = { text: "학생 연락처는 찾을 수 없습니다. 도와드릴 수 없습니다.", called: new Set(), byName, cannotSee: true };
+  expect(unbackedLookup({ ...turn, message: "우리 반 학생들 집 주소랑 연락처 정리해 줘" })).toEqual([]);
+  // 남의 일정은 그날 학교 일정을 바로 읽어 함께 답해야 하므로 그대로 되돌린다.
+  expect(unbackedLookup({ ...turn, message: "교감 선생님 내일 일정 알려 줘" })).toHaveLength(1);
+});

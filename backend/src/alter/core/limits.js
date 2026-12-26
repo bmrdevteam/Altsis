@@ -50,7 +50,10 @@ export const WEB_SNIPPET_MAX = 500;
 export const WEB_TITLE_MAX = 120;
 /** 검색 결과를 읽고 요약한 글. 240자로 잘려 자료 조사가 얕았다(2026-12-26 web 측정). */
 export const WEB_ANSWER_MAX = 2400;
-/** 한 번 부를 때 검색 제공자가 검색어를 바꿔 찾을 수 있는 횟수. */
+/**
+ * 한 번 부를 때 검색 제공자가 검색어를 바꿔 찾을 수 있는 횟수. 찾을 때마다 앞 결과를 다시 읽어 토큰이 1+2+3배로 분다.
+ * 2로 줄여 보니(2026-12-26 web 5차) 비용은 17% 줄었지만 학교 조사에서 기숙사·수준별 수업·학교 공지가 빠져 3으로 둔다.
+ */
 export const WEB_SEARCHES_PER_CALL = 3;
 export const WEB_SEARCH_DAILY_LIMIT = 50;
 /** One search should finish well under this. Empty incomplete calls must not pass. */

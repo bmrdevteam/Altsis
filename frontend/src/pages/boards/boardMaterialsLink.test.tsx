@@ -6,7 +6,10 @@ import { BoardMaterialsMenuItem, useBoardMaterialsRedirect } from "./boardMateri
 
 const mockNavigate = jest.fn();
 let mockDrive = false;
-jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentSchool: { academyFeatures: { driveEnabled: mockDrive } } }) }));
+jest.mock("contexts/authContext", () => {
+  const auth = () => ({ currentSchool: { academyFeatures: { driveEnabled: mockDrive } } });
+  return { useAuth: auth, useAuthMaybe: auth };
+});
 jest.mock("hooks/useAppNavigate", () => ({ useAppNavigate: () => mockNavigate }));
 jest.mock("components/drive/BoardDrive", () => () => null);
 jest.mock("pages/boards/altBoard/AltBoardView", () => () => null);

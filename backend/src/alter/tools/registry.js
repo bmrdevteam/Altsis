@@ -15,6 +15,7 @@ import lookupCreditRules from "./defs/lookupCreditRules.tool.js";
 import searchSchoolLibrary from "./defs/searchSchoolLibrary.tool.js";
 import writeDocument from "./defs/writeDocument.tool.js";
 import makeWebApp from "./defs/makeWebApp.tool.js";
+import editDocument from "./defs/editDocument.tool.js";
 import editWebApp from "./defs/editWebApp.tool.js";
 import askUser from "./defs/askUser.tool.js";
 import findSettings from "./defs/findSettings.tool.js";
@@ -51,6 +52,7 @@ import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 import callExternalTool from "./defs/callExternalTool.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
+import readMaterials from "./defs/readMaterials.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
 import findTemplates from "./defs/findTemplates.tool.js";
 import useTemplate from "./defs/useTemplate.tool.js";
@@ -101,6 +103,7 @@ const TOOLS = [
   searchSchoolLibrary,
   writeDocument,
   makeWebApp,
+  editDocument,
   editWebApp,
   askUser,
   findSettings,
@@ -172,6 +175,7 @@ const TOOLS = [
   createGoogleCalendarEvent,
   callExternalTool,
   getGoogleDrive,
+  readMaterials,
 ];
 
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));

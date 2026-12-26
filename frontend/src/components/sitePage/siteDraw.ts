@@ -1,5 +1,6 @@
 import { Inspector } from "./ieum/inspectorProtocol";
 import { instrumentForPreview, SID_ATTR } from "./ieum/instrument";
+import { bareHead, copyLook } from "./siteLook";
 import { cleanSite } from "./sitePage";
 import { TSiteSource } from "./siteSource";
 
@@ -11,14 +12,17 @@ export const siteDraw = (frame: Window, site: TSiteSource, inspector: Inspector)
     const from = elements.find((entry) => entry.tag === "html")?.startTag[1] ?? 0;
     return site.text().slice(from, elements.find((entry) => entry.tag === "body")?.startTag[0] ?? from);
   };
-  const drawnHead = headOf();
+  let drawnHead = headOf();
 
   return {
-    /** 본문만 갈아 끼운다. iframe을 다시 열지 않아 깜박이지 않고 보던 자리도 그대로다. 머리까지 달라졌으면 false */
+    /** 본문만 갈아 끼운다. iframe을 다시 열지 않아 깜박이지 않고 보던 자리도 그대로다. 스타일을 갈아입었으면 머리의 그것만 옮긴다. 머리의 다른 것까지 달라졌으면 false */
     draw: (): boolean => {
-      if (headOf() !== drawnHead) return false;
+      const head = headOf();
+      if (head !== drawnHead && bareHead(head) !== bareHead(drawnHead)) return false;
       inspector.select(null);
       const next = new DOMParser().parseFromString(cleanSite(instrumentForPreview(site.text(), site.map())), "text/html");
+      if (head !== drawnHead) copyLook(next, doc);
+      drawnHead = head;
       const root = doc.documentElement;
       Array.from(root.attributes).forEach(({ name }) => root.removeAttribute(name));
       Array.from(next.documentElement.attributes).forEach(({ name, value }) => root.setAttribute(name, value));

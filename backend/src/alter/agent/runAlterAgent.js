@@ -7,7 +7,7 @@
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
-import { allowListedTool, directMessageUsable, guardToolExecute } from "../policy/skillGate.js";
+import { allowListedTool, directMessageUsable, driveUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
@@ -31,7 +31,7 @@ import { studentTableFrom } from "../tools/lib/pastedTable.js";
 import { userTurnContent } from "../core/turnImages.js";
 import { screenOf } from "../core/screenContext.js";
 import { withModelRetry } from "../core/modelRetry.js";
-import { heardText, lastAssistantText } from "./historyText.js";
+import { heardText, lastAssistantText, savedCardText } from "./historyText.js";
 import { turnDataFor } from "./turnData.js";
 import { askedWriteFor } from "./askedWrite.js";
 import { openCardTools } from "../core/openCard.js";
@@ -79,6 +79,7 @@ export const depsForMode = (mode, ctx = {}) => {
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,
+    driveEnabled: driveUsable(ctx.academy),
     externalToolCount: Array.isArray(ctx.externalTools) ? ctx.externalTools.length : 0, webAppOpen: Boolean(ctx.pageContext?.priorWebApp?.html), // 이 대화에 웹 앱이 있으면 고치기 도구(core/webApp.js)
     auditReader: ["owner", "admin"].includes(String(ctx.user?.auth || "")), // Alter 감사 로그 읽기(#1098): 학원 관리자 턴만
     // 학교 사용자 명단(#1159)은 이 학교 관리자 턴에만 싣는다.
@@ -148,7 +149,7 @@ export const runAlterAgent = async ({
   const deps = {
     ...depsForMode(resolvedMode, { ...ctx, externalTools }),
     // 보드 쓰기 도구는 그 갈래(활동·보드·결재) 턴에만 싣는다(routing/routeTurn.js families).
-    ...(resolvedMode === "chat" ? workDepsOf(route) : {}),
+    ...(resolvedMode === "chat" ? { ...workDepsOf(route), docOpen: Boolean(priorDocFromHistory(input.history, input.message)) } : {}), // 앞 문서가 있으면 문서 고치기 도구
   };
   const { runnable, reachable, disabledHints } = buildTurnTools({ tools: ownedTools ? undefined : tools, deps, mode: resolvedMode, skillGate });
   // 갈래를 놓쳐도 모델이 그 갈래 도구를 이번 턴에 열 수 있다(agent/turnTools.js, #872).
@@ -281,7 +282,7 @@ export const runAlterAgent = async ({
       // 바로 앞 Alter 답. "그 학생들"처럼 앞 답을 가리키는 쓰기 요청의 대상을 확인할 때 쓴다.
       priorAnswer: lastAssistantText(input.history),
       // 앞 대화 글. 쓰기 도구가 고른 보드가 대화에 나온 것인지 본다(#1194, tools/lib/boardTargets.js).
-      heard: heardText(input.history),
+      heard: heardText(input.history), savedCards: savedCardText(input.history), // 뒤엣것은 사용자가 카드를 눌러 저장한 답들
     },
     userMessage: input.message,
     userContent: turnImages.length ? userTurnContent(input.message, turnImages) : undefined, // 첨부 사진은 이번 사용자 말과 함께 보낸다(#731)

@@ -1,11 +1,15 @@
-/** 「새로 만들기」: 지금 폴더에 폴더를 만들거나 파일을 업로드한다. */
-import { useState } from "react";
+/** 「새로 만들기」: 지금 폴더에 폴더·문서·시트·발표·홈페이지를 만들거나 파일과 폴더를 업로드한다. */
+import { lazy, Suspense, useState } from "react";
 import i18n from "i18n";
 import { DriveAPI } from "hooks/useDriveAPI";
-import { TDriveTarget } from "types/drive";
+import { TDriveItem, TDriveTarget } from "types/drive";
 import { TMenuEntry } from "./DriveMenu";
+import { NEW_FILES, TNewFile } from "./driveKinds";
+import { blankFile } from "./file/fileContent";
 import NameDialog from "./NameDialog";
 import useDriveUpload from "./useDriveUpload";
+
+const TemplateNew = lazy(() => import("./TemplateNew"));
 
 export type TDriveCreate = {
   /** 메뉴의 줄. 쓸 수 없는 자리면 빈 배열 */
@@ -14,34 +18,59 @@ export type TDriveCreate = {
   drop: (data: DataTransfer) => void;
 };
 
-const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDriveTarget) => void) => {
-  const upload = useDriveUpload(to);
-  const [naming, setNaming] = useState(false);
+/** @param onMade file은 새로 만든 문서다. 바로 고치는 화면으로 연다 */
+const useDriveCreate = (to: TDriveTarget, canWrite: boolean, onMade: (to: TDriveTarget, file?: TDriveItem) => void) => {
+  const upload = useDriveUpload(to, () => onMade(to));
+  const [picking, setPicking] = useState(false);
+  const [naming, setNaming] = useState<"folder" | TNewFile | null>(null);
   const create: TDriveCreate = {
     entries: canWrite
       ? [
-          { key: "folder", icon: "folder", label: i18n.t("boards:drive.folder"), run: () => setNaming(true) },
-          { key: "upload", icon: "upload", label: i18n.t("boards:drive.uploadFiles"), run: upload.pick },
+          { key: "folder", icon: "folder", label: i18n.t("boards:drive.folder"), run: () => setNaming("folder") },
+          ...NEW_FILES.map((kind, i) => ({
+            key: kind.mode,
+            icon: kind.icon,
+            label: i18n.t(`editor:mode.${kind.mode}`),
+            run: () => setNaming(kind),
+            starts: i === 0,
+          })),
+          { key: "template", icon: "copy", label: i18n.t("boards:drive.fromTemplate"), run: () => setPicking(true) },
+          { key: "upload", icon: "upload", label: i18n.t("boards:drive.uploadFiles"), run: upload.pick, starts: true },
+          { key: "uploadFolder", icon: "folder", label: i18n.t("boards:drive.uploadFolder"), run: upload.pickFolder },
         ]
       : [],
     upload: upload.pick,
     drop: upload.drop,
   };
+
+  const make = async (name: string) => {
+    if (naming === "folder") {
+      await DriveAPI.CFolder(to, name);
+      onMade(to);
+      return;
+    }
+    if (!naming) return;
+    const { item } = await DriveAPI.CFile(to, await blankFile(naming, name), { keepBoth: true });
+    onMade(to, item);
+  };
+  const title = naming === "folder" ? i18n.t("boards:drive.name.folder") : naming ? i18n.t(`editor:mode.new.${naming.mode}`) : "";
+
   const layer = (
     <>
       {upload.dialog}
-      {naming && (
-        <NameDialog
-          title={i18n.t("boards:drive.name.folder")}
-          go={i18n.t("boards:drive.name.make")}
-          initial={i18n.t("boards:drive.newFolder")}
-          onClose={() => setNaming(false)}
-          onSubmit={async (name) => {
-            await DriveAPI.CFolder(to, name);
-            onMade(to);
-          }}
-        />
+      {picking && (
+        <Suspense fallback={null}>
+          <TemplateNew
+            to={to}
+            onClose={() => setPicking(false)}
+            onMade={(item) => {
+              setPicking(false);
+              onMade(to, item);
+            }}
+          />
+        </Suspense>
       )}
+      {naming && <NameDialog title={title} go={i18n.t("boards:drive.name.make")} initial={title} onClose={() => setNaming(null)} onSubmit={make} />}
     </>
   );
   return { create, layer };

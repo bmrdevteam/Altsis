@@ -798,6 +798,23 @@
       "item": "Item",
       "photo": "Photo",
       "button": "Button"
+    },
+    "look": {
+      "title": "Page style",
+      "open": "Change page style",
+      "lead": "Your text and photos stay the same. Only the look changes.",
+      "moodLabel": "Mood",
+      "trying": "Previewing “{{name}}”. Click to apply.",
+      "plain": "Basic",
+      "now": "Current style: {{name}}",
+      "moods": {
+        "all": "All",
+        "calm": "Calm",
+        "formal": "Formal",
+        "warm": "Warm",
+        "bold": "Bold",
+        "lively": "Lively"
+      }
     }
   }
 }

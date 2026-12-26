@@ -43,6 +43,12 @@
   display: none;
 }
 
+@media print {
+  .panelHost {
+    display: none;
+  }
+}
+
 // 전체 화면: 왼쪽에 대화 목록, 오른쪽에 대화(AlterPanel.tsx). 좁은 화면에서는 대화만 보인다.
 .splitRoot {
   display: flex;
@@ -893,6 +899,15 @@
   /* 풀색 · 시트 */
   background: color-mix(in srgb, #4d7c0f 16%, var(--background-color));
   color: #4d7c0f;
+}
+
+.historyFilterChip.skillToneSite,
+.skillChip.skillToneSite,
+.skillTag.skillToneSite,
+.alterCardToneBar.skillToneSite {
+  /* 물빛 · 홈페이지 */
+  background: color-mix(in srgb, #0e7490 16%, var(--background-color));
+  color: #0e7490;
 }
 
 .historyFilterChip.skillToneForm,

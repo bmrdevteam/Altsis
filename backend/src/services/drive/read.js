@@ -1,6 +1,6 @@
-/** 자료를 읽는 일: 자리, 폴더 안, 항목 하나, 휴지통, 이름으로 찾기. S3 키는 어느 응답에도 싣지 않는다. */
+/** 자료를 읽는 일: 자리, 폴더 안, 항목 하나, 휴지통, 이름과 내용으로 찾기. S3 키는 어느 응답에도 싣지 않는다. */
 import mongoose from "mongoose";
-import { driveFileUrl, isViewable } from "../../_s3/driveFiles.js";
+import { isViewable } from "../../_s3/driveFiles.js";
 import { DriveItem, DriveVersion } from "../../models/index.js";
 import { getBoardMembers } from "../boards.js";
 import { fileTypeOf } from "../materialFileTypes.js";
@@ -22,19 +22,29 @@ export const viewSpace = (space) => ({ id: refOf(space), type: space.type, name:
 
 /** 화면이 받는 항목. can은 그 사람이 할 수 있는 일이다. */
 export const viewItem = (item, space, user) => {
-  const { change } = rightsOn(space, item, user);
+  const { change, edit } = rightsOn(space, item, user);
   return {
     id: idText(item),
     space: refOf(space),
     parent: item.parentId ? idText(item.parentId) : null,
     kind: item.kind,
     name: item.name,
-    ...(item.kind === "file" ? { ext: item.ext, fileType: fileTypeOf(item.name), size: item.size, viewable: isViewable(item.ext) } : {}),
+    ...(item.kind === "file"
+      ? {
+          ext: item.ext,
+          fileType: fileTypeOf(item.name),
+          size: item.size,
+          viewable: isViewable(item.ext),
+          version: idText(item.versionId),
+          coEdit: Boolean(item.coEdit),
+          thumb: Boolean(item.thumbOf) && idText(item.thumbOf) === idText(item.versionId),
+        }
+      : {}),
     createdAt: item.createdAt,
     createdByName: item.createdByName,
     modifiedAt: item.modifiedAt,
     modifiedByName: item.modifiedByName,
-    can: { change },
+    can: { change, edit },
   };
 };
 
@@ -125,13 +135,6 @@ export const readItem = async (ctx, id) => {
   };
 };
 
-export const signItem = async (ctx, id, { view }) => {
-  const { item } = await openItem(ctx, id);
-  const url = item.kind === "file" ? driveFileUrl({ key: item.key, ext: item.ext, name: item.name, view }) : null;
-  if (!url) throw new DriveError(409, "DRIVE_NOT_VIEWABLE");
-  return { preSignedUrl: url };
-};
-
 /** 이 학교 화면에서 볼 수 있는 모든 자리를 id로. */
 const spacesById = async (ctx, query) => {
   const { me, boards } = await listSpaces(ctx, { schoolId: query.school, seasonId: query.season });
@@ -139,7 +142,24 @@ const spacesById = async (ctx, query) => {
 };
 const inSpaces = (spaces) => ({ $or: spaces.map(spaceQuery) });
 
-/** 이름으로 찾는다. space를 주면 그 자리만, 없으면 볼 수 있는 모든 자리. */
+const SNIPPET = Object.freeze({ before: 24, after: 60 });
+/** 찾은 말 앞뒤의 글. */
+const snippetOf = (text, pattern) => {
+  const at = text.search(pattern);
+  if (at < 0) return null;
+  const from = Math.max(0, at - SNIPPET.before);
+  const to = at + SNIPPET.after;
+  return `${from ? "…" : ""}${text.slice(from, to).trim()}${to < text.length ? "…" : ""}`;
+};
+
+/** 이름이 아니라 내용에서 찾은 것의, 찾은 곳 둘레의 글. 뽑은 글은 길어서 보일 것만 읽는다. */
+const snippetsOf = async (academyId, items, pattern) => {
+  if (!items.length) return new Map();
+  const rows = await DriveItem(academyId).find({ _id: { $in: items.map(({ _id }) => _id) } }).select("text").lean();
+  return new Map(rows.map((row) => [idText(row), snippetOf(row.text ?? "", pattern)]));
+};
+
+/** 이름과 내용으로 찾는다. space를 주면 그 자리만, 없으면 볼 수 있는 모든 자리. */
 export const searchItems = async (ctx, query) => {
   const key = nameKeyOf(query.q).slice(0, DRIVE_LIMITS.nameLength);
   if (!key) throw invalid("q");
@@ -149,17 +169,21 @@ export const searchItems = async (ctx, query) => {
     spaces = new Map([[space.id, space]]);
   } else spaces = await spacesById(ctx, query);
   if (!spaces.size) return { items: [], more: false };
+  const pattern = new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
   const rows = await DriveItem(ctx.academyId)
-    .find({ ...inSpaces([...spaces.values()]), live: true, nameKey: new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })
+    .find({ $and: [inSpaces([...spaces.values()]), { $or: [{ nameKey: pattern }, { text: pattern }] }], live: true })
     .sort({ modifiedAt: -1, _id: 1 })
     .limit(DRIVE_LIMITS.searchResults * SEARCH_SPARE)
     .lean();
   const paths = await pathsOf(ctx.academyId, rows);
   const found = rows.filter((item) => paths.has(idText(item)));
+  const shown = found.slice(0, DRIVE_LIMITS.searchResults);
+  const snippets = await snippetsOf(ctx.academyId, shown.filter((item) => !pattern.test(item.nameKey)), pattern);
   return {
-    items: found.slice(0, DRIVE_LIMITS.searchResults).map((item) => {
+    items: shown.map((item) => {
       const space = spaces.get(idText(item.spaceId));
-      return { ...viewItem(item, space, ctx.user), spaceName: space.name, path: paths.get(idText(item)) };
+      const snippet = snippets.get(idText(item));
+      return { ...viewItem(item, space, ctx.user), spaceName: space.name, path: paths.get(idText(item)), ...(snippet ? { snippet } : {}) };
     }),
     more: found.length > DRIVE_LIMITS.searchResults || rows.length === DRIVE_LIMITS.searchResults * SEARCH_SPARE,
   };

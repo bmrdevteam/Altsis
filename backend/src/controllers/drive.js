@@ -9,10 +9,13 @@ import { fail } from "../messages/sentences.js";
 import { isId } from "../services/drive/access.js";
 import { DRIVE_LIMITS, DriveError, invalid } from "../services/drive/limits.js";
 import { schoolUsage, setSchoolLimits } from "../services/drive/quota.js";
-import { readFolder, readItem, readSpace, readSpaces, readTrash, searchItems, signItem, viewItem } from "../services/drive/read.js";
-import { copyItem, importReceived, moveItem } from "../services/drive/transfer.js";
+import { readFolder, readItem, readSpace, readSpaces, readTrash, searchItems, viewItem } from "../services/drive/read.js";
+import { readHtml, readText } from "../services/drive/text.js";
+import { readThumbs, saveThumb } from "../services/drive/thumbs.js";
+import { copyItem, importReceived, moveItem, openReceivedContent } from "../services/drive/transfer.js";
 import { purgeTrashed, restoreItem, trashItem } from "../services/drive/trash.js";
-import { createFolder, findSameNames, renameItem, uploadFile, uploadVersion } from "../services/drive/write.js";
+import { listVersions, openContent, restoreVersion, saveContent, signItem, uploadVersion } from "../services/drive/versions.js";
+import { createFolder, findSameNames, renameItem, setCoEdit, uploadFile } from "../services/drive/write.js";
 import { isPlanError } from "../services/entitlement.js";
 
 const contextOf = (req) => ({ academyId: req.user.academyId, user: req.user, features: req.driveFeatures });
@@ -22,14 +25,19 @@ const texts = (source) => Object.fromEntries(Object.entries(source || {}).filter
 
 const isKnown = (err) => err instanceof DriveError || isPlanError(err);
 
-/** 처리기 하나: 결과를 200으로, 아는 오류는 그 상태와 코드로 답한다. */
+/** 아는 오류는 그 상태와 코드로, 나머지는 500으로 답한다. */
+const refuse = (req, res, err) => {
+  if (isKnown(err)) return res.status(err.status).send({ message: err.code });
+  logger.error(`drive ${req.method} ${req.path}: ${err.message}`);
+  return fail(res, 500, "serverError");
+};
+
+/** 처리기 하나: 결과를 200으로 답한다. */
 const answer = (work) => async (req, res) => {
   try {
     return res.status(200).send((await work(contextOf(req), req)) ?? {});
   } catch (err) {
-    if (isKnown(err)) return res.status(err.status).send({ message: err.code });
-    logger.error(`drive ${req.method} ${req.path}: ${err.message}`);
-    return fail(res, 500, "serverError");
+    return refuse(req, res, err);
   }
 };
 
@@ -54,12 +62,16 @@ const each = (work) =>
     return { results };
   });
 
-/** 본문이 파일인 요청의 크기. 이름은 쿼리로 받는다. */
+/** 본문이 곧 파일인 요청. */
+const bodyOf = (req) => {
+  if (!/^\d+$/.test(req.headers["content-length"] || "")) throw invalid("size");
+  return { size: Number(req.headers["content-length"]), body: req };
+};
+/** 위와 같고, 이름은 쿼리로 받는다. */
 const fileOf = (req) => {
   const { name } = texts(req.query);
   if (!name) throw invalid("name");
-  if (!/^\d+$/.test(req.headers["content-length"] || "")) throw invalid("size");
-  return { name, size: Number(req.headers["content-length"]), body: req };
+  return { name, ...bodyOf(req) };
 };
 
 /**
@@ -100,12 +112,93 @@ export const findItem = answer((ctx, req) => readItem(ctx, req.params.id));
 
 /** @memberof APIs.DriveAPI
  * @function RDriveSignedUrl API
- * @description 잠깐 쓰는 다운로드 주소. view=true면 브라우저에서 여는 주소 */
-export const signFile = answer((ctx, req) => signItem(ctx, req.params.id, { view: req.query.view === "true" }));
+ * @description 잠깐 쓰는 다운로드 주소. view=true면 브라우저에서 여는 주소. version을 주면 그 버전 */
+export const signFile = answer((ctx, req) => signItem(ctx, req.params.id, { view: req.query.view === "true", version: texts(req.query).version }));
+
+/**
+ * 파일 내용을 그대로 흘려보내는 처리기. 이 주소를 브라우저로 열어도 문서로 열리지 않게 답한다
+ * (올린 HTML이 이 서버의 이름으로 돌면 읽는 사람의 권한을 쓸 수 있다).
+ */
+const sendContent = (open) => async (req, res) => {
+  try {
+    const { size, stream } = await open(contextOf(req), req);
+    // 첫 조각이 오기 전에 실패하면(파일이 없다) 오류로 답할 수 있다. 보내는 도중이면 끊는 수밖에 없다.
+    stream.on("error", (err) => (res.headersSent ? res.destroy(err) : refuse(req, res, err)));
+    res.on("close", () => stream.destroy());
+    stream.once("readable", () => {
+      if (res.headersSent || res.destroyed) return;
+      res.status(200).set({
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(size),
+        "Content-Disposition": "attachment",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+      });
+      stream.pipe(res);
+    });
+  } catch (err) {
+    refuse(req, res, err);
+  }
+};
+
+/**
+ * @memberof APIs.DriveAPI
+ * @function RDriveContent API
+ * @description 파일 내용 그대로. 화면의 편집기와 읽는 칸, 글·채팅·양식에 붙이는 창이 받는다
+ * @param {string} [req.query.version] 없으면 지금 버전
+ */
+export const findContent = sendContent((ctx, req) => openContent(ctx, req.params.id, texts(req.query).version));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveReceivedContent API
+ * @description 받은 파일(글 첨부·채팅 파일)의 내용. query: { id: 받은 파일 목록의 id } */
+export const findReceivedContent = sendContent((ctx, req) => openReceivedContent(ctx, texts(req.query).id));
+
+/**
+ * @memberof APIs.DriveAPI
+ * @function UDriveContent API
+ * @description 편집기에서 저장. 본문이 곧 파일이다
+ * @param {string} req.query.base 연 버전(item.version). 그사이 바뀌었으면 409 DRIVE_CHANGED
+ * @param {string} [req.query.lost] 편집기가 저장하지 못해 빠진 것. 「종류:개수」를 쉼표로
+ */
+export const updateContent = answer(async (ctx, req) => {
+  const { base, lost } = texts(req.query);
+  return shown(ctx, await saveContent(ctx, req.params.id, { ...bodyOf(req), base, lost }));
+});
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveText API
+ * @description 파일에서 뽑은 글(편집기가 열지 못하는 hwp·docx 등) */
+export const findText = answer((ctx, req) => readText(ctx, req.params.id));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveHtml API
+ * @description 워드 파일(docx)을 HTML로. 화면이 문서(마크다운)로 옮긴다 */
+export const findHtml = answer((ctx, req) => readHtml(ctx, req.params.id));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveVersions API
+ * @description 버전 기록. 고칠 수 있는 사람만 */
+export const findVersions = answer((ctx, req) => listVersions(ctx, req.params.id));
+
+/** @memberof APIs.DriveAPI
+ * @function CDriveRestoreVersion API
+ * @description 옛 버전으로 복원. 옛 내용으로 새 버전을 만든다 */
+export const restoreOld = answer(async (ctx, req) => shown(ctx, await restoreVersion(ctx, req.params.id, req.params.version)));
+
+/** @memberof APIs.DriveAPI
+ * @function RDriveThumbs API
+ * @description 한 폴더의 작은 그림들. query: { space, parent, ids: 쉼표로 이은 id } */
+export const findThumbs = answer((ctx, req) => readThumbs(ctx, texts(req.query)));
+
+/** @memberof APIs.DriveAPI
+ * @function UDriveThumb API
+ * @description 화면이 만든 작은 그림(JPEG·WebP). query: { version } */
+export const updateThumb = answer((ctx, req) => saveThumb(ctx, req.params.id, { ...bodyOf(req), version: texts(req.query).version }));
 
 /** @memberof APIs.DriveAPI
  * @function RDriveSearch API
- * @description 이름으로 찾기. space를 주면 그 자리만 */
+ * @description 이름과 내용으로 찾기. space를 주면 그 자리만 */
 export const search = answer((ctx, req) => searchItems(ctx, texts(req.query)));
 
 /** @memberof APIs.DriveAPI
@@ -115,8 +208,8 @@ export const findTrash = answer((ctx, req) => readTrash(ctx, texts(req.query)));
 
 /** @memberof APIs.DriveAPI
  * @function CDriveFolder API
- * @description 폴더 만들기. body: { space, parent, name } */
-export const addFolder = answer(async (ctx, req) => shown(ctx, await createFolder(ctx, texts(req.body))));
+ * @description 폴더 만들기. body: { space, parent, name, reuse }. reuse가 true면 같은 이름의 폴더가 있을 때 그것을 준다 */
+export const addFolder = answer(async (ctx, req) => shown(ctx, await createFolder(ctx, { ...texts(req.body), reuse: req.body?.reuse === true })));
 
 /** @memberof APIs.DriveAPI
  * @function CDriveSameNames API
@@ -147,8 +240,12 @@ export const addVersion = answer(async (ctx, req) => shown(ctx, await uploadVers
 
 /** @memberof APIs.DriveAPI
  * @function UDriveItem API
- * @description 이름 바꾸기. body: { name } */
-export const rename = answer(async (ctx, req) => shown(ctx, await renameItem(ctx, req.params.id, texts(req.body).name)));
+ * @description 이름 바꾸기 { name }, 또는 「함께 편집」 켜고 끄기 { coEdit: boolean } */
+export const update = answer(async (ctx, req) => {
+  const { id } = req.params;
+  const coEdit = req.body?.coEdit;
+  return shown(ctx, await (typeof coEdit === "boolean" ? setCoEdit(ctx, id, coEdit) : renameItem(ctx, id, texts(req.body).name)));
+});
 
 /** @memberof APIs.DriveAPI
  * @function UDriveMove API

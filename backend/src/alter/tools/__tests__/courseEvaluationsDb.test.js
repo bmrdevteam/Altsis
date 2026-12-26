@@ -173,7 +173,8 @@ describe("get_course_evaluations 범위", () => {
     const far = await run(ctxFor(teacherA, "teacher", school2, season2));
     expect(far.courses.map((row) => row.classTitle)).toEqual(["다른학교 국어"]);
     const mixed = await run(ctxFor(teacherA, "teacher", school2, season1));
-    expect(mixed.summary).toBe("멘토인 수업 없음");
+    expect(mixed.summary).toBe("사용자가 멘토로 맡은 수업이 이번 학기에 없습니다.");
+    expect(mixed.display).toBe("멘토인 수업 없음");
   });
 
   it("학생 계정은 거절된다", async () => {

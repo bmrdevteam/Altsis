@@ -10,6 +10,7 @@ import { academy, driveWorld } from "../helpers/driveWorld.js";
 import { router } from "../../src/routes/drive.js";
 
 const world = driveWorld();
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PEOPLE = ["manager", "creator", "admin", "writer", "other", "reader", "outsider", "parent"];
 
 /** 여러 개를 다루는 경로는 200 안에 하나마다의 결과가 있다. 막혔으면 그 코드를 상태로 바꿔 본다. */
@@ -31,6 +32,15 @@ const BOARD = {
   "POST /files": { call: () => ["POST", `/files?space=${world.boardId}&name=a.txt`, "글"], want: { ...everyone(200), reader: 403, parent: 403, outsider: 404 } },
   "POST /files/check": { call: () => ["POST", "/files/check", { space: world.boardId, names: ["a.txt"] }], want: { ...everyone(200), reader: 403, parent: 403, outsider: 404 } },
   "POST /items/:id/versions": { call: ({ file }) => ["POST", `/items/${file}/versions?name=b.txt`, "글"], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
+  "GET /items/:id/content": { call: ({ file }) => ["GET", `/items/${file}/content`], want: { ...everyone(200), outsider: 404 } },
+  "PUT /items/:id/content": { call: ({ file, version }) => ["PUT", `/items/${file}/content?base=${version}`, "글"], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
+  "GET /items/:id/text": { call: ({ file }) => ["GET", `/items/${file}/text`], want: { ...everyone(200), outsider: 404 } },
+  // 워드 파일이 아니라 409. 볼 수 없는 사람은 그 앞에서 404
+  "GET /items/:id/html": { call: ({ file }) => ["GET", `/items/${file}/html`], want: { ...everyone(409), outsider: 404 } },
+  "GET /items/:id/versions": { call: ({ file }) => ["GET", `/items/${file}/versions`], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
+  "POST /items/:id/versions/:version/restore": { call: ({ file, first }) => ["POST", `/items/${file}/versions/${first}/restore`], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
+  "GET /thumbs": { call: ({ file }) => ["GET", `/thumbs?space=${world.boardId}&ids=${file}`], want: { ...everyone(200), outsider: 404 } },
+  "PUT /items/:id/thumb": { call: ({ file, version }) => ["PUT", `/items/${file}/thumb?version=${version}`, JPEG], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   "PATCH /items/:id": { call: ({ file }) => ["PATCH", `/items/${file}`, { name: "바꾼 이름" }], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   "POST /items/move": { call: ({ file, folder }) => ["POST", "/items/move", { ids: [file], space: world.boardId, parent: folder }], want: { ...everyone(200), other: 403, reader: 403, parent: 403, outsider: 404 } },
   // 읽는 사람은 자기 자료로 사본을 둘 수 있다
@@ -47,6 +57,7 @@ const OTHERS = {
   "GET /trash": { call: () => ["GET", `/trash?school=${world.school._id}`], want: everyone(200) },
   "GET /usage": { call: () => ["GET", `/usage?school=${world.school._id}`], want: { ...everyone(403), manager: 200 } },
   "PUT /limits": { call: () => ["PUT", "/limits", { school: String(world.school._id), teacher: 10, student: 5 }], want: { ...everyone(403), manager: 200 } },
+  "GET /received/content": { call: () => ["GET", `/received/content?id=chat:${world.oid()}`], want: everyone(404) },
   "POST /import": { call: () => ["POST", "/import", { id: `chat:${world.oid()}` }], want: { ...everyone(404), parent: 403 } },
 };
 
@@ -57,8 +68,9 @@ describe.each(Object.entries(TABLE))("%s", (_route, { call, want, trashed }) => 
     const { writer } = world.people;
     const folder = await world.folder(writer, "폴더", { space: world.boardId });
     const file = await world.upload(writer, "파일.txt", { space: world.boardId });
+    const { body } = await world.save(writer, file.id, "둘째");
     if (trashed) await world.as(writer)("POST", "/items/trash", { ids: [file.id] });
-    const answer = await world.as(world.people[name])(...call({ file: file.id, folder: folder.id }));
+    const answer = await world.as(world.people[name])(...call({ file: file.id, folder: folder.id, first: file.version, version: body.item.version }));
     expect(outcome(answer)).toBe(want[name]);
     expect(JSON.stringify(answer.body)).not.toContain("/drive/");
   });
@@ -141,4 +153,40 @@ test("쓸 수 없게 된 사람은 자기가 만든 것도 바꾸지 못한다",
   const file = await world.upload(writer, "a.txt", { space: world.boardId });
   await world.models.Board(world.HOME).updateOne({ _id: world.board._id }, { $set: { [`altBoardRole.${writer._id}`]: "respondent" } });
   expect((await world.as(writer)("PATCH", `/items/${file.id}`, { name: "b" })).status).toBe(403);
+});
+
+describe("함께 편집", () => {
+  const board = { get space() { return world.boardId; } };
+
+  test("켜면 쓰는 사람은 내용만 고친다. 이름·이동·버리기·켜고 끄기는 그대로 만든 사람과 관리자의 일이다", async () => {
+    const { writer, other, reader } = world.people;
+    const file = await world.upload(writer, "a.txt", { space: board.space });
+    expect((await world.as(other)("PATCH", `/items/${file.id}`, { coEdit: true })).status).toBe(403);
+    expect((await world.as(writer)("PATCH", `/items/${file.id}`, { coEdit: true })).body.item).toMatchObject({ coEdit: true });
+
+    const as = world.as(other);
+    expect((await as("GET", `/items/${file.id}`)).body.item).toMatchObject({ coEdit: true, can: { change: false, edit: true } });
+    expect((await world.save(other, file.id, "함께")).status).toBe(200);
+    expect((await as("GET", `/items/${file.id}/versions`)).body.versions).toHaveLength(2);
+    expect((await as("PATCH", `/items/${file.id}`, { name: "b" })).status).toBe(403);
+    expect((await as("PATCH", `/items/${file.id}`, { coEdit: false })).status).toBe(403);
+    expect(outcome(await as("POST", "/items/trash", { ids: [file.id] }))).toBe(403);
+    expect((await world.save(reader, file.id, "읽는 사람")).status).toBe(403);
+  });
+
+  test("내 자료와 폴더에는 없다", async () => {
+    const { writer } = world.people;
+    const mine = await world.upload(writer, "a.txt");
+    const folder = await world.folder(writer, "폴더", { space: board.space });
+    for (const { id } of [mine, folder]) expect((await world.as(writer)("PATCH", `/items/${id}`, { coEdit: true })).status).toBe(400);
+  });
+
+  test("읽는 사람은 지금 버전만 연다. 옛 버전은 주소를 알아도 열지 못한다", async () => {
+    const { writer, reader } = world.people;
+    const file = await world.upload(writer, "a.txt", { space: board.space, text: "초안" });
+    const { body } = await world.save(writer, file.id, "완성");
+    const as = world.as(reader);
+    expect((await as("GET", `/items/${file.id}/content?version=${body.item.version}`)).text).toBe("완성");
+    for (const path of ["content", "signed"]) expect((await as("GET", `/items/${file.id}/${path}?version=${file.version}`)).status).toBe(403);
+  });
 });

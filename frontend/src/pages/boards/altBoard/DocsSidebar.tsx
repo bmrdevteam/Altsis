@@ -40,6 +40,8 @@ type Props = {
   onImportMarkdown: () => void;
   /** 「템플릿」(#2822): 문서 템플릿을 골라 초안 만들기 */
   onTemplate: () => void;
+  /** 「샘플」: 내용과 스타일을 골라 새 문서 시작하기 */
+  onSample: () => void;
   onSelect: (post: TPost) => void;
   /** 목록 칸을 접어 본문을 넓게 볼 때 */
   collapsed: boolean;
@@ -61,6 +63,7 @@ const DocsSidebar = ({
   onNew,
   onImportMarkdown,
   onTemplate,
+  onSample,
   onSelect,
   collapsed,
   onToggleCollapsed,
@@ -129,6 +132,15 @@ const DocsSidebar = ({
               onClick={onImportMarkdown}
             >
               <Svg type="upload" width="18px" height="18px" />
+            </button>
+            <button
+              type="button"
+              className={style.iconBtn}
+              title={t("sample.open")}
+              aria-label={t("sample.open")}
+              onClick={onSample}
+            >
+              <Svg type="dashboard" width="18px" height="18px" />
             </button>
             <button
               type="button"
