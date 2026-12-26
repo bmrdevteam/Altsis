@@ -1,3 +1,4 @@
+import type { TDeckDraft, TDraftPage } from "components/deck/deckBundle";
 import type { TFormDraftOp } from "utils/formDraftApply";
 
 export type TSearchSeasonScope = "current" | "activated";
@@ -153,6 +154,20 @@ export type TAlterSearchDraftResult = {
   vizCode?: string;
 };
 
+/** 발표 초안(서버 aiDrafts/skills/deck). 넣기 전에는 쪽의 글만 보인다. */
+export type TAlterDeckDraftResult = {
+  kind: "deck";
+  mode: "layout" | "free";
+  title: string;
+  look: TDeckDraft["look"];
+  pages: TDraftPage[];
+  /** 쓰기 전에 확인할 것 */
+  checks?: string[];
+  /** 자료에 없는 수가 든 쪽 */
+  numbers?: { title: string; numbers: string[] }[];
+  pictures?: { id: string; by: string; page: string | null }[];
+};
+
 export type TAlterDraftResult =
   | TAlterEvalDraftResult
   | TAlterArchiveDraftResult
@@ -160,6 +175,7 @@ export type TAlterDraftResult =
   | TAlterFormResponseDraftResult
   | TAlterActivityDraftResult
   | TAlterFormDraftResult
+  | TAlterDeckDraftResult
   | TAlterAssessmentGradeDraftResult
   | TAlterSyllabusDraftResult
   | TAlterSearchDraftResult;
@@ -217,6 +233,10 @@ export const isFormDraft = (
   return (draft as { kind?: string }).kind === "form";
 };
 
+export const isDeckDraft = (
+  draft?: TAlterDraftResult | null
+): draft is TAlterDeckDraftResult => (draft as { kind?: string } | null | undefined)?.kind === "deck";
+
 export const isAssessmentGradeDraft = (
   draft?: TAlterDraftResult | null
 ): draft is TAlterAssessmentGradeDraftResult => {
@@ -241,6 +261,7 @@ export const isEvalDraft = (
     isFormResponseDraft(draft) ||
     isActivityDraft(draft) ||
     isFormDraft(draft) ||
+    isDeckDraft(draft) ||
     isAssessmentGradeDraft(draft) ||
     isSearchDraft(draft)
   )

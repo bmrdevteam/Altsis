@@ -376,6 +376,17 @@
   overflow: visible;
 }
 
+.deckMood {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-default-color);
+  border-radius: 6px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+  box-sizing: border-box;
+}
+
 .prepLabel {
   display: inline-flex;
   align-items: center;
@@ -864,6 +875,15 @@
   /* 로즈 · 활동 */
   background: color-mix(in srgb, #be123c 16%, var(--background-color));
   color: #be123c;
+}
+
+.historyFilterChip.skillToneDeck,
+.skillChip.skillToneDeck,
+.skillTag.skillToneDeck,
+.alterCardToneBar.skillToneDeck {
+  /* 보라 · 발표 */
+  background: color-mix(in srgb, #7c3aed 16%, var(--background-color));
+  color: #7c3aed;
 }
 
 .historyFilterChip.skillToneForm,

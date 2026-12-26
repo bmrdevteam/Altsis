@@ -288,6 +288,7 @@
       "formResponse": "Response",
       "activity": "Activity",
       "form": "Form",
+      "deck": "Slides",
       "grade": "Grading",
       "search": "Search"
     },

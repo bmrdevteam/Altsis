@@ -87,7 +87,7 @@
         "sync-guide-docs": "node scripts/syncGuideDocs.js",
         "prestart": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node deck/build.js",
         "prebuild": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node deck/build.js",
-        "pretest": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node deck/build.js && node --test deck/test/deck.test.mjs",
+        "pretest": "node scripts/syncGuideDocs.js && node scripts/syncAlterLibs.js && node deck/build.js && node --test deck/test/deck.test.mjs deck/test/draft.test.mjs",
         "start": "react-scripts start",
         "build": "react-scripts build",
         "test": "react-scripts test",

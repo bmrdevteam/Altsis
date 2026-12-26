@@ -13,6 +13,9 @@ export type TAlterSetupOptionKey =
   | "writeMode"
   | "docType"
   | "formType"
+  | "deckMode"
+  | "deckMood"
+  | "deckPictures"
   | "scope"
   | "fillEmptyOnly"
   | "targetFields"
@@ -61,6 +64,7 @@ export const SETUP_CARD_TITLE: Record<ActivePrepKind, string> = {
   "form-response": "응답 초안",
   activity: "활동 초안",
   form: "양식 초안",
+  deck: "발표",
   "assessment-grade": "채점 초안",
 };
 
@@ -78,6 +82,7 @@ export const PREP_KIND_SKILL: Record<ActivePrepKind, TAlterSkillId> = {
   "form-response": "form-response-draft",
   activity: "activity-draft",
   form: "form-draft",
+  deck: "deck-draft",
   "assessment-grade": "assessment-grade",
 };
 
@@ -99,7 +104,7 @@ export const prepRequiresInput = (
   prepKind: PrepKind,
   writeMode?: string
 ): boolean => {
-  if (prepKind === "syllabus" || prepKind === "search") return true;
+  if (prepKind === "syllabus" || prepKind === "search" || prepKind === "deck") return true;
   if (
     prepKind === "document" ||
     prepKind === "form-response" ||
@@ -203,6 +208,7 @@ export type SetupSnapshot = {
   writeMode?: string;
   docTypeLabel?: string;
   formTypeLabel?: string;
+  deck?: { mode: string; mood: string; pictures: string };
   targetLabels?: string[];
   contextLabels?: string[];
   /** 학생 범위: 미작성 행만 / 전체 */
@@ -293,6 +299,11 @@ const optionsFor = (
       add("writeMode", "작성 방식", writeModeLabel(s.writeMode));
       add("formType", "양식 종류", s.formTypeLabel);
       addGuidelines();
+      break;
+    case "deck":
+      add("deckMode", "디자인", s.deck?.mode);
+      add("deckMood", "느낌", s.deck?.mood);
+      add("deckPictures", "그림", s.deck?.pictures);
       break;
     case "assessment-grade":
       addScope();

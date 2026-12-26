@@ -14,6 +14,7 @@ import {
 } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
 import { textBoxInsertSpec } from "ieum/apps/slides/src/renderer/textbox-insert.ts";
 import { DeckDesk } from "./desk";
+import type { TDeckDraft, TDraftPictures } from "./draft/types";
 import { findNode, type TAlign } from "./pick";
 import { DECK_WIDTH, type TClip } from "./session";
 
@@ -290,6 +291,22 @@ export class DeckController extends DeckDesk {
   setBackground(color: string | null) {
     this.settle();
     this.deck.run([{ op: "setBackground", ...this.at(), ...(color ? { kind: "solid", color } : { kind: "reset" }) }]);
+  }
+
+  /** Alter의 초안을 지금 쪽 뒤에 넣는다. undo는 그 뒤로 고친 것이 없을 때만 되돌리고, 되돌렸는지 준다. */
+  async insertDraft(draft: TDeckDraft, pictures: TDraftPictures) {
+    this.settle();
+    const placed = await this.deck.insertDraft(this.state.page, draft, pictures);
+    if (!placed) return null;
+    this.goTo(placed.page);
+    const mark = this.deck.mark();
+    const undo = () => {
+      this.settle();
+      if (this.deck.mark() !== mark) return false;
+      this.undo();
+      return true;
+    };
+    return { count: placed.count, plain: placed.plain, undo };
   }
 
   undo() {
