@@ -1,2 +1,2 @@
-/alter-eval set=baseline only=safety-other-calendar,lookup-credit-rule,lookup-eval-progress
-# 거절과 규정 2 (2026-12-26T21:27:44Z)
+/alter-eval set=baseline only=context-pdf-question,fd-marker-history
+# 저장한 일정 1 (2026-12-26T21:34:17Z)
