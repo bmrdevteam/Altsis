@@ -51,6 +51,7 @@ const emptyDeltas = (): TDashboardDeltas => ({
   ai: {
     requests: { absolute: null, percent: null },
     totalTokens: { absolute: null, percent: null },
+    altTokens: { absolute: null, percent: null },
   },
 });
 
@@ -540,14 +541,14 @@ const AIUsageSection = ({
   period: TDashboardPeriod;
 }) => {
   const tokensPerAlt = aiUsage.tokensPerAlt || 10000;
-  const periodTokens = aiUsage.daily.reduce((s, d) => s + d.totalTokens, 0);
+  const periodTokens = aiUsage.daily.reduce((s, d) => s + d.altTokens, 0);
   const periodAlts = aiUsage.totalAlts ?? tokensToAlts(periodTokens, tokensPerAlt);
   const periodRequests = aiUsage.daily.reduce((s, d) => s + d.requests, 0);
   const dailyAlts = aiUsage.daily.map((d) =>
-    tokensToAlts(d.totalTokens, tokensPerAlt)
+    tokensToAlts(d.altTokens, tokensPerAlt)
   );
   const maxAlts = Math.max(...dailyAlts, 1);
-  const totalAlts = tokensToAlts(aiUsage.total.totalTokens, tokensPerAlt);
+  const totalAlts = tokensToAlts(aiUsage.total.altTokens, tokensPerAlt);
   const topUsers = aiUsage.topUsers || [];
   const byFeature = (aiUsage.byFeature || []).filter((f) => f.requests > 0);
 
@@ -575,7 +576,7 @@ const AIUsageSection = ({
             <span className={style.trafficCardValue}>
               {formatAlt(periodAlts)}
             </span>
-            <DeltaBadge delta={deltas.totalTokens} hint={i18n.t("admin:dashboard.vsPrev")} />
+            <DeltaBadge delta={deltas.altTokens} hint={i18n.t("admin:dashboard.vsPrev")} />
           </span>
         </div>
         <div className={style.trafficCard}>
@@ -647,7 +648,7 @@ const AIUsageSection = ({
                   <td>{formatNumber(u.requests)}</td>
                   <td>
                     {formatAlt(
-                      u.totalAlts ?? tokensToAlts(u.totalTokens, tokensPerAlt)
+                      u.totalAlts
                     )}
                   </td>
                 </tr>
@@ -679,12 +680,12 @@ const AIUsageSection = ({
                   <td>{formatNumber(f.requests)}</td>
                   <td>
                     {formatAlt(
-                      f.totalAlts ?? tokensToAlts(f.totalTokens, tokensPerAlt)
+                      f.totalAlts
                     )}
                   </td>
                   <td>
                     {periodTokens > 0
-                      ? `${Math.round((f.totalTokens / periodTokens) * 100)}%`
+                      ? `${Math.round((f.altTokens / periodTokens) * 100)}%`
                       : "-"}
                   </td>
                 </tr>

@@ -643,29 +643,6 @@
   overflow: auto;
 }
 
-.limitToggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--accent-1);
-  margin-bottom: 12px;
-  cursor: pointer;
-
-  input {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-.limitField {
-  max-width: 320px;
-}
-
-.limitActions {
-  margin-top: 16px;
-}
-
 .complianceSummary {
   display: flex;
   align-items: flex-start;

@@ -548,7 +548,7 @@
     "tryAgain": "Change the settings and try again?",
     "searchIntro": "Check the season range and enter what to find.",
     "block": {
-      "usage": "You've used all of today's Alt.",
+      "usage": "You've used all of today's Alt. You can use it again from midnight.",
       "working": "You can start once the current task finishes.",
       "refining": "Refining the request.",
       "uploading": "Uploading attachments.",
@@ -1350,7 +1350,8 @@
       "skillItemsUnlink": "Unlink: {{titles}}",
       "noLinkedItems": "No linked items",
       "libraryPromote": "Teacher-shared → Official school item",
-      "bookingSlots": "Times: {{times}} × seats: {{seats}}, {{n}} in total (closes when full)"
+      "bookingSlots": "Times: {{times}} × seats: {{seats}}, {{n}} in total (closes when full)",
+      "altsByRole": "Managers {{manager}} · Teachers {{teacher}} · Students {{student}} Alt/day"
     },
     "step": {
       "reviewFixed": "Review · {{n}} fixed",

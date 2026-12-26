@@ -372,6 +372,16 @@ PUT /api/academies/:academyId/ai/model
 |------|------|------|------|
 | `aiModel` | `string` | O | 사용할 AI 모델명 (예: `gemini-3.6-flash`) |
 
+### AI 사용량 한도 조회
+
+```
+GET /api/academies/:academyId/ai/usage-limits
+```
+
+**권한**: `owner`, `admin`, `manager` (`admin`/`manager`는 본인 아카데미만)
+
+응답: `{ limits: { enabled, dailyUserAlts, roles, users }, counts: { manager, teacher, student }, monthlyLimitAlts, altRate }`. `counts`는 역할별 인원, `monthlyLimitAlts`는 소유자 기본 키를 쓸 때의 월 한도(없으면 `null`), `altRate`는 지금 모델의 Alt 배수입니다.
+
 ### AI 사용량 한도 설정
 
 ```
@@ -385,7 +395,9 @@ PUT /api/academies/:academyId/ai/usage-limits
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `enabled` | `boolean` | O | 1인 일일 Alt 한도 사용 여부 |
-| `dailyUserAlts` | `number` | 조건부 | 1인당 일(UTC) Alt 한도. `1 Alt = 10,000` 토큰. `enabled=true`이면 0보다 커야 함 |
+| `roles` | `object` | 조건부 | 역할별 1인당 하루 Alt `{ manager, teacher, student }`. `enabled=true`이면 모두 0보다 커야 함 |
+| `users` | `object[]` | X | 따로 정한 사람 `{ user, userId, userName, dailyAlts }`. 보내지 않으면 그대로 둠 |
+| `dailyUserAlts` | `number` | X | `roles` 없이 보내면 모든 역할을 이 값으로 바꿈 |
 
 ---
 
