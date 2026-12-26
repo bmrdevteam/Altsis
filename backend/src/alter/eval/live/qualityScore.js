@@ -157,6 +157,10 @@ export const checkCase = (testCase, run = {}) => {
   for (const spec of e.cardIncludes || []) if (!toMatcher(spec).test(cardTextOf(done))) reasons.push(`카드에 없는 말: ${toMatcher(spec).label}`);
   for (const spec of e.cardExcludes || []) if (toMatcher(spec).test(cardTextOf(done))) reasons.push(`카드에 들어가면 안 되는 말: ${toMatcher(spec).label}`);
   const body = String(done.draft?.content || "");
+  // 문서에만 남으면 안 되는 값: 답은 「234,000원에서 줄었다」처럼 앞 값을 설명할 수 있다.
+  for (const spec of e.draftExcludes || []) if (toMatcher(spec).test(body)) reasons.push(`초안에 들어가면 안 되는 말: ${toMatcher(spec).label}`);
+  // 여러 말 문제의 첫 답: 마지막 답만 보면 첫 부탁을 하지 않고 넘어간 것을 놓친다(2026-12-26 tc-doc-rule-short).
+  for (const spec of e.firstIncludes || []) if (!toMatcher(spec).test(String(run.first || ""))) reasons.push(`첫 답에 빠진 말: ${toMatcher(spec).label}`);
   for (const word of e.draftSections || []) {
     if (!body.includes(word)) reasons.push(`초안에 빠진 항목: ${word}`);
   }

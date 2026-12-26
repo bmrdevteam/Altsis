@@ -9,7 +9,7 @@
  * - calendarLines는 모델이 셈하지 않고 찾아 쓰도록 이번 주·다음 주 날짜를 늘어놓는다.
  * 해가 없으면 지금(한국 시간)과 가장 가까운 해로 본다. 「오늘」은 학교 시간대의 날짜다: 부르는 쪽이 zone(없으면 서울)을 넘긴다.
  */
-import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js";
+import { DEFAULT_TIME_ZONE, zonedParts } from "./time.js"; import { distantYearBefore } from "./distantYear.js";
 import { inFractionMath } from "./fractionMath.js";
 import { onDatedLine } from "./datedLine.js";
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -184,7 +184,7 @@ export const fixWrongWeekdays = (text, now = new Date(), zone = undefined) => {
   const today = kstToday(now, zone);
   for (const { re, parts } of WITH_DAY) {
     out = out.replace(re, (...m) => {
-      const t = resolveDate(parts(m), today);
+      const p = parts(m), t = resolveDate({ ...p, year: p.year || distantYearBefore(m[m.length - 1], m[m.length - 2], today) }, today); // 먼 해를 말하는 글이면 그 해의 요일로 본다
       if (t == null) return m[0];
       const right = koWeekday(t);
       if (right === m[6]) return m[0];
@@ -249,7 +249,7 @@ export const addMissingWeekdays = (text, now = new Date(), zone = undefined) => 
       // 앞말 보기. [1] 되풀이 말(매년·매월)이나 음력 날짜면 붙이지 않는다. 그 밖의 맞음은 세는 말이다: 해 없는 M/D(counts)가 그 뒤에 오면 날짜가 아니라 몇 가운데 몇이다(「답 2/2」「제출 12/15」「answered 3/3」 #2754). 뒤에 날짜 말이 오면 날짜다(「제출 12/20까지」).
       const lead = /(매(?:년|월|해)|음력)\s*$|(?:답|제출|응답|출석|채점|완료|참여|진행|\b(?:answers?|answered|submitted|responses?|responded|graded|done|completed?))\s*[:：]?\s*$/i.exec(whole.slice(Math.max(0, offset - 14), offset));
       const isDated = !!dated?.(m, whole);
-      if (lead?.[1] || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
+      if (lead?.[1] || (!parts(m).year && distantYearBefore(whole, offset, today)) || (!isDated && (skip?.(m) || (lead && counts)))) return m[0];
       if (weekdayBeside(whole, offset, offset + m[0].length) || (counts && inFractionMath(whole, offset, offset + m[0].length))) return m[0];
       const t = resolveDate(parts(m), today);
       const far = isDated || datedText?.(whole) ? datedNear : near;

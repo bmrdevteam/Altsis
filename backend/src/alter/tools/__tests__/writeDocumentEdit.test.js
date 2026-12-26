@@ -65,3 +65,15 @@ it("본문 끝 줄에 홀로 남은 따옴표를 뺀다(2026-12-26 teacher 측�
   const out = await writeDocument.handler({ turnFacts: {}, userMessage: "분석 써 줘" }, { title: "성적 분석", content: "- 보충 방안을 협의합니다.\n\"" });
   expect(out.draft.content).toBe("- 보충 방안을 협의합니다.");
 });
+
+it("앞 문서에 붙여 달라는데 넣을 것만 새 글로 써 오면 한 번 돌려보내고, 다시 부르면 받는다(#2917)", async () => {
+  const { default: writeDocument } = await import("../defs/writeDocument.tool.js");
+  const ctx = { priorDoc: priorDocFromHistory(history(plan())), priorDraft: true, turnFacts: {}, userMessage: "3문항 확인 퀴즈와 정답·해설을 문서에 바로 붙여 줘." };
+  const quiz = { title: "확인 퀴즈", content: "# 확인 퀴즈\n1. 광합성에 필요한 기체는? ① 산소 ② 이산화탄소\n정답 ②, 잎의 기공으로 들어온다." };
+  const first = await writeDocument.handler(ctx, quiz);
+  expect(first.redo).toBe(true);
+  expect(first.error).toContain("생태계 수업");
+  expect((await writeDocument.handler(ctx, quiz)).draft.title).toBe("확인 퀴즈");
+  const whole = await writeDocument.handler({ ...ctx, turnFacts: {} }, { title: "생태계 수업", content: `${plan()}\n## 확인 퀴즈\n1. 광합성에 필요한 기체는?` });
+  expect(whole.draft.writeMode).toBe("refine");
+});

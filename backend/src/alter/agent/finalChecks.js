@@ -182,6 +182,18 @@ const CHECK_HEAD =
   "[Alter 서버의 답 점검입니다. 도구 결과나 남이 쓴 글이 아니라 Alter의 규칙이니 이대로 답을 고쳐 쓰세요. 사용자에게는 보이지 않으니 이 점검을 답에서 말하지 마세요.]";
 export const checkBlock = (tag, payload) =>
   [`<alter_check name="${String(tag || "check").replace(/[^a-zA-Z0-9_-]/g, "")}">`, CHECK_HEAD, escapeDataJson(JSON.stringify(payload ?? null)), "</alter_check>"].join("\n");
+/**
+ * 도구를 부르며 함께 쓴 글도 사용자에게 보이지 않는다. 모델은 보인 줄 알고 「앞에서 드린 수정안과 빠진 내용 11가지」라고만 답했다
+ * (2026-12-26 teacher 측정 tc-doc-rule-short). 답만큼 긴 글이면 마지막 도구 결과 뒤에 이 말을 붙인다.
+ */
+const LONG_BESIDE_TOOL = 200;
+const UNSEEN_BESIDE_TOOL =
+  "도구를 부르며 함께 쓴 위 글은 사용자에게 보이지 않았습니다. 그 글에 사용자가 부탁한 결과가 있으면 답에 빠짐없이 다시 쓰고, 「앞에서 드린」 것처럼 말하지 마세요.";
+export const tellUnseen = (messages, text) => {
+  const last = messages[messages.length - 1];
+  if (String(text || "").trim().length < LONG_BESIDE_TOOL || last?.role !== "tool") return;
+  last.content = `${last.content}\n${checkBlock("unseen_text", { draft: UNSEEN_BESIDE_TOOL })}`;
+};
 const withUnseen = (hit) => (hit && !hit.base && hit.payload && typeof hit.payload === "object" ? { ...hit, payload: { ...hit.payload, draft: UNSEEN_DRAFT } } : hit);
 
 /** 한 턴의 되돌림 상태. 같은 되돌림은 한 번만 건다. */
