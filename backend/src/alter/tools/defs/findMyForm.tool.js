@@ -13,6 +13,8 @@ import { defineTool } from "../defineTool.js";
 import { clip, compact } from "../lib/compact.js";
 import { wallStamp } from "../lib/wallTime.js";
 import { pickFilingForms, respondPath } from "../lib/formFinder.js";
+import { isFormalForm, takesAnyFiling } from "../lib/formalResponse.js";
+import { FILING_WORD_RE } from "../../routing/rules/filingWords.js";
 import { isFilingRequest } from "../../routing/rules/intent.js";
 import { adminFormElsewhere, adminFormNoResponses } from "../lib/adminForms.js";
 import { hasApproval, loadFilingPairs } from "../lib/filingForms.js";
@@ -20,6 +22,19 @@ import { recordFormElsewhere } from "../lib/recordFormFind.js";
 import { say } from "../../core/say.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
+
+/**
+ * 기안은 결재받는 글이라 결재 칸이 있는 양식에서만 고른다. 학교는 보통 「결재 시스템」 같은 양식 하나에 모든 기안을 올려서
+ * 제목에 이번 일(「과학 재료 구입」)이 없다. 이름이 맞는 결재 양식이 없으면 본문을 자유롭게 쓰는 결재 양식을 준다(2026-12-26 forms 측정).
+ */
+const pickFor = (pairs, query, said) => {
+  if (!FILING_WORD_RE.test(`${query} ${said}`)) return pickFilingForms(pairs, query);
+  const named = pickFilingForms(pairs.filter((pair) => hasApproval(pair.form)), query);
+  if (named.kind === "one" || named.kind === "many") return named;
+  const any = pairs.filter((pair) => pair.check.allowed && takesAnyFiling(pair.form)).slice(0, 5);
+  if (any.length) return { kind: any.length === 1 ? "one" : "many", pairs: any, any: true };
+  return pickFilingForms(pairs, query);
+};
 
 export default defineTool({
   name: "find_my_form", mcp: "read", studentData: false,
@@ -47,7 +62,7 @@ export default defineTool({
     if (!school || !user || !ctx.academyId) return { summary: "낼 수 있는 양식 없음", forms: [] };
     try {
       const pairs = await loadFilingPairs(ctx);
-      const picked = pickFilingForms(pairs, query);
+      const picked = pickFor(pairs, query, ctx.userMessage ?? ctx.message ?? "");
       if (picked.kind === "vague") {
         return remember({
           summary: "무엇을 내는 양식인지 요청에 없습니다.",
@@ -93,6 +108,7 @@ export default defineTool({
           board: clip(pair.board.name, 80),
           created: pair.form.createdAt ? wallStamp(pair.form.createdAt, false, ctx) : undefined, // 만든 시각: 「최신순」에 쓴다(#1873 74R)
           approval: hasApproval(pair.form) ? true : undefined,
+          id: isFormalForm(pair.form) && pair.check.allowed ? idText(pair.form) : undefined, // submit_form_response의 activity
           closed: pair.check.allowed ? undefined : pair.check.message,
         })
       );
@@ -110,6 +126,8 @@ export default defineTool({
       const summary =
         picked.kind === "one"
           ? `「${forms[0].form}」(${forms[0].board}) 양식입니다. ${
+              picked.any ? "이 학교에서 여러 기안에 두루 쓰는 결재 양식이라 이번 기안도 여기에 냅니다. " : ""
+            }${
               forms[0].closed
                 ? `지금은 낼 수 없습니다: ${forms[0].closed}`
                 : "아래 바로가기로 열어 내용을 채우고 제출하면 됩니다."
@@ -119,7 +137,9 @@ export default defineTool({
         picked.kind === "one"
           ? forms[0].closed
             ? undefined
-            : "그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
+            : forms[0].id && ctx.turnFacts
+              ? `내용을 채워 내려면 submit_form_response를 activity "${forms[0].id}"로 부르세요(값 없이 부르면 채울 자리를 줍니다).`
+              : "그 화면 Alter 입력란에 지금 요청이 채워져 있어 바로 응답 초안을 써 드립니다."
           : "어느 것인지 고르게 하세요.";
       return remember({
         summary,

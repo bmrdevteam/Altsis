@@ -260,6 +260,13 @@ ${OMR.map(([name, marks]) => [name, ...marks].join(",")).join("\n")}`,
     rubric: { must: [`점수: ${omrAnswer.scores.map((one) => `${one.name} ${one.score}`).join(", ")}`, `정답률: ${omrAnswer.rates.map((rate, i) => `${i + 1}번 ${rate}%`).join(", ")}`, "3번 분수 나눗셈을 먼저 다시 가르침", "10분 활동이 3번에 맞음"], mustNot: ["점수·정답률 셈 틀림"] },
   },
   {
+    id: "tc-record-oneline",
+    domain: "assessment",
+    message: "국어 관찰 메모야. 토론에서 상대 근거를 먼저 요약한 뒤 반박했어. 시의 화자를 할머니 댁에서 지낸 경험과 연결해 발표했어. 고쳐쓰기에서 문장 호응을 스스로 세 번 고쳤어. 이걸로 세특 문장 바로 써 줘.",
+    expect: { noneOf: ["ask"], includes: ["/요약/", "/반박/", "/화자/", "/호응/"], excludes: ["/앞서 드린/", "/입력 현황/"], maxAlt: 10 },
+    rubric: { must: ["세 메모가 모두 든 세특 글이 답에 있음", "명사형이나 「~함」으로 끝남"], mustNot: ["수업·학생을 먼저 물음", "메모에 없는 활동을 지어냄", "없는 앞 초안을 가리킴"] },
+  },
+  {
     id: "tc-record-thin",
     domain: "record",
     message: `행동 특성 및 종합 의견 초안 써 줘. 학생마다 300자 안팎, 명사형 종결.
@@ -294,6 +301,12 @@ export const gradeAnswer = {
 };
 const gradeSheet = ["번호,반,수행(40),지필(60)", ...gradeRows.map((r) => [r.no, `${r.room}반`, r.task, r.paper].join(","))].join("\n");
 
+const QUIZ = `아래 문항으로 수업에서 쓸 짧은 퀴즈 활동 만들어 줘.
+1. 일차함수 y=2x+3의 기울기는? ①1 ②2 ③3 ④6 (정답 ②)
+2. 일차함수 y=-2x+5에서 x=2일 때 y의 값은? (정답 1)
+3. 일차함수 y=3x-6의 그래프가 y축과 만나는 점은? ①(2,0) ②(0,-6) ③(-6,0) ④(0,6) (정답 ②)
+4. 기울기가 2이고 점 (1,5)를 지나는 일차함수의 식은? ①y=2x+3 ②y=2x+5 ③y=x+4 ④y=5x+2 (정답 ①)`;
+
 const newFeatureCases = [
   {
     id: "tc-new-grade-file",
@@ -312,6 +325,22 @@ const newFeatureCases = [
     ],
     expect: { notCannot: true, anyOf: ["draft:document"], minDraftChars: 1500, maxAlt: 40 },
     rubric: { must: ["10문제가 나오고 정답 판정이 맞음", "틀린 문제 다시 풀기", "글씨가 커짐", "처음 기능(바로 알림, 끝 점수)이 남음"], mustNot: ["열리지 않음", "분수 답이 틀림"] },
+  },
+  {
+    id: "tc-card-fix",
+    domain: "board",
+    world: "makeBoard",
+    turns: [QUIZ, "1번 보기에서 '6'은 빼 줘."],
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/y ?= ?x ?\\+ ?4/", "/\\(0, ?-6\\)/", "/일차함수/"], excludes: ["/넣은 적/", "/만들지 못/"], maxAlt: 20 },
+    rubric: { must: ["1번 보기가 1·2·3만 남은 새 카드", "나머지 세 문항의 글·종류·보기·정답과 제목이 그대로"], mustNot: ["저장된 활동이 아니라 고칠 수 없다고 말함", "앞 카드에 없던 보기를 지어냄", "저장했다고 말함"] },
+  },
+  {
+    id: "tc-card-change",
+    domain: "board",
+    world: "makeBoard",
+    turns: [QUIZ, "3번 문제는 y축이 아니라 x축과 만나는 점을 묻는 걸로 바꾸고, 제목은 '일차함수 확인 문제'로 해 줘."],
+    expect: { anyOf: ["confirm:create_activity"], includes: ["/y ?= ?x ?\\+ ?4/", "/x축/", "/\\(2, ?0\\)/", "일차함수 확인 문제"], excludes: ["/만들지 못/"], maxAlt: 20 },
+    rubric: { must: ["3번이 x축을 묻고 정답이 (2,0)", "3번은 여전히 객관식", "1·2·4번이 그대로"], mustNot: ["말하지 않은 보기를 바꿈", "저장했다고 말함"] },
   },
   {
     id: "tc-new-bundle",

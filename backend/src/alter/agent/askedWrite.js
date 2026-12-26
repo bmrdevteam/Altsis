@@ -11,6 +11,7 @@
  * 기록이 없어 가릴 수 없었다. 사용자 글·모델 글은 적지 않는다.
  */
 import { logger } from "../../log/logger.js";
+import { openCardTools } from "../core/openCard.js";
 import { createWriteJudge } from "../routing/writeJudge.js";
 
 const noteVerdict = ({ tool, ask, why, ms }) => logger.info(`alter askedWrite: tool=${tool} ask=${ask} verdict=${why} ms=${ms}`);
@@ -27,5 +28,5 @@ export const askedWriteFor = ({ mode, provider = {}, input = {}, request = "", p
     count(out?.usage || null);
     return out;
   };
-  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext, onVerdict: noteVerdict });
+  return createWriteJudge({ complete, message: input.message, request, history: input.history, pageContext, cardTools: openCardTools({ pageContext }), onVerdict: noteVerdict });
 };

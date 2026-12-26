@@ -10,6 +10,8 @@ import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
 import { processAlterUpload } from "./alterAttachments.js";
 import { webAppFromDraft } from "../alter/core/webApp.js";
+import { openCardFrom } from "../alter/core/openCard.js";
+import { loadRecord } from "../alter/skills/confirmationStore.js";
 
 const isId = (value) => /^[a-f0-9]{24}$/i.test(String(value || ""));
 
@@ -167,6 +169,33 @@ export const carriedWebApp = async ({ academyId, userId, conversationId } = {}) 
     return app ? { title: app.title, html: app.html, version: app.version } : null;
   } catch (err) {
     logger.warn(`alter carried web app: ${String(err?.message || err).slice(0, 120)}`);
+    return null;
+  }
+};
+
+/** 누르지 않은 카드를 찾을 Alter 답 수. 카드를 보고 한두 번 묻고 나서 고치는 흐름을 잇는다. */
+export const CARRY_CARD_TURNS = 3;
+
+/**
+ * 이 대화에서 가장 최근의 누르지 않은 확인 카드와 담긴 값(alter/core/openCard.js). 없으면 null.
+ * 값은 화면이 보낸 것이 아니라 서버의 카드 기록에서 읽는다. cardId는 저장하지 않는 측정이 서버 안에서 넘긴다.
+ */
+export const carriedOpenCard = async ({ academyId, userId, conversationId, cardId = "" } = {}) => {
+  if (!academyId || !userId || (!cardId && !isId(conversationId))) return null;
+  try {
+    if (cardId) return openCardFrom(await loadRecord(academyId, String(cardId)), { userId });
+    const owned = await AlterConversation(academyId).exists({ _id: conversationId, user: userId, isDeleted: false });
+    if (!owned) return null;
+    const rows = await AlterMessage(academyId)
+      .find({ conversation: conversationId, role: "assistant", isDeleted: { $ne: true } })
+      .sort({ createdAt: -1 })
+      .limit(CARRY_CARD_TURNS)
+      .select("confirmation")
+      .lean();
+    const id = rows.map((row) => row?.confirmation?.id).find(Boolean);
+    return id ? openCardFrom(await loadRecord(academyId, String(id)), { userId }) : null;
+  } catch (err) {
+    logger.warn(`alter carried card: ${String(err?.message || err).slice(0, 120)}`);
     return null;
   }
 };

@@ -259,7 +259,7 @@ export const toRuntimeTool = (tool, deps) => ({
 
 /** Same selection as the previous createAgentTools flags. */
 export const createAgentTools = (deps = {}) =>
-  TOOLS.filter((tool) => tool.include(deps)).map((tool) => toRuntimeTool(tool, deps));
+  TOOLS.filter((tool) => tool.include(deps) || deps.cardTools?.includes(tool.name)).map((tool) => toRuntimeTool(tool, deps));
 
 /** OpenAI function tools, or Anthropic tools with input_schema. */
 export const toNativeTools = (provider, tools) => {

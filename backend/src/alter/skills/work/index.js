@@ -5,10 +5,11 @@
 import { withoutQuotedSentences } from "../../core/quotedName.js";
 import { actionTableLine } from "./actions.js";
 import { WORK_SKILLS as LISTED_SKILLS, BOARD_PAGE_TYPES } from "./skills.js";
+import { filingSkill } from "./filingSkill.js";
 import { templateSkill } from "./templateSkill.js";
 
 /** 업무 스킬 전부. skills.js(규칙 동결)의 목록 뒤에 파일로 따로 둔 업무를 더한다. */
-export const WORK_SKILLS = Object.freeze([...LISTED_SKILLS, templateSkill]);
+export const WORK_SKILLS = Object.freeze([...LISTED_SKILLS, templateSkill, filingSkill]);
 export { BOARD_PAGE_TYPES };
 
 const families = new Set();
