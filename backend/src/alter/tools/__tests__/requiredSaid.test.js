@@ -1,4 +1,4 @@
-import { requiredNote, requiredSaid } from "../lib/activitySpec.js";
+import { pointsSaid, requiredNote, requiredSaid } from "../lib/activitySpec.js";
 
 const q = (label, required) => ({ label, type: "text", required });
 const marks = (message, questions) => requiredSaid({ title: "t", questions }, message).questions.map((one) => `${one.label}:${one.required}`).join(" ");
@@ -24,4 +24,19 @@ test("선택으로 돌린 문항을 모델에게 알린다 (#2610)", () => {
   const after = requiredSaid(before, "질문은 이름(필수 단답)과 간식(객관식, 사과/바나나) 두 개");
   expect(requiredNote(before, after)).toContain("「간식」은 필수라고 하지 않아 선택");
   expect(requiredNote(before, before)).toBe("");
+});
+
+describe("pointsSaid: 「각 N점」", () => {
+  const quiz = (points) => ({ kind: "quiz", questions: [{ type: "radio", ...(points ? { points } : {}) }, { type: "textarea" }] });
+  const got = (request, spec = quiz()) => pointsSaid(spec, request).questions.map((q) => q.points);
+  test("배점을 넣지 않은 채점 문항을 말한 점수로 채운다", () => {
+    expect(got("객관식 3문항(각 20점) 만들어 줘")).toEqual([20, undefined]);
+    expect(got("문항당 5점으로")).toEqual([5, undefined]);
+  });
+  test("모델이 넣었거나, 점수가 둘이거나, 퀴즈가 아니면 그대로", () => {
+    expect(got("각 20점", quiz(10))).toEqual([10, undefined]);
+    expect(got("객관식 각 20점, 서술형 각 10점")).toEqual([undefined, undefined]);
+    expect(got("각 20점", { ...quiz(), kind: "survey" })).toEqual([undefined, undefined]);
+    expect(got("총 60점")).toEqual([undefined, undefined]);
+  });
 });
