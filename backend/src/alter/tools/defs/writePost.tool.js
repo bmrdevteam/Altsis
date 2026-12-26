@@ -16,7 +16,7 @@ import { wordsAbout } from "../../core/quotedName.js";
 import { defineTool } from "../defineTool.js";
 import { asksToPublishNew, draftInsteadNote, withFollowUp } from "../lib/publishAsk.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoard } from "../lib/boardTargets.js";
+import { boardLabel, loadManageableBoards, missingBoardAsk, moveChoices, pickBoardFor } from "../lib/boardTargets.js";
 import { callController } from "../lib/controllerCall.js";
 import { choosePost, isMyPost, loadEditablePosts, movable, otherWriterNote, pointsAtOpenPost, twinTail, writerOnlyError } from "../lib/postPick.js";
 import { verifySavedPost } from "../lib/savedRead.js";
@@ -66,7 +66,7 @@ const loadBoards = (ctx, { edit = false } = {}) =>
 const chooseBoard = async (ctx, name, opts) => {
   const boards = await loadBoards(ctx, opts);
   if (!boards.length) return { error: "글을 쓸 수 있는 보드가 없습니다. 보드 관리자에게 글쓴이 권한을 받아야 합니다." };
-  const picked = pickBoard(boards, name, ctx.pageContext?.boardId, { message: ctx.userMessage ?? ctx.message ?? "", heard: ctx.heard });
+  const picked = pickBoardFor(ctx, "write_post", boards, name);
   if (picked.board || picked.said) return picked.board ? { board: picked.board } : missingBoardAsk(ctx, { phrase: picked.said, candidates: picked.candidates, what: "쓸" });
   const names = (picked.candidates || []).map((board) => `「${boardLabel(board)}」`).join(", ");
   if (picked.missed) return { error: `${quoteWith(String(name).slice(0, 40), "이/가")} 들어간, 글을 쓸 수 있는 보드가 없습니다. 쓸 수 있는 보드: ${names}.` };
