@@ -1,2 +1,2 @@
-/alter-eval set=office only=of-record-notes,of-review-notice,of-complaint-reply
-# 세특 분량 확인 1 (2026-12-26T19:13:24Z)
+/alter-eval set=office only=of-record-notes,of-score-followup
+# 세특 분량 확인 2 (2026-12-26T19:15:26Z)
