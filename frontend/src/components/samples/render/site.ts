@@ -1,18 +1,18 @@
 import { FACES, TFaceId } from "../faces";
 import { LOOKS, TLookId } from "../looks";
+import type { TSiteLook } from "components/sitePage/siteLook";
 import type { TItem, TSiteBlock, TSiteContent } from "../types";
 import { artSvg } from "./art";
 import { faceCss, siteCss } from "./siteCss";
 
-/** 홈페이지에 입힐 것: 짜임(css)·글꼴·첫머리의 그림 */
-type TDress = { css: string; fonts: string; art: string };
 export type TSiteStyleId = TLookId | TFaceId;
 const isFace = (id: TSiteStyleId): id is TFaceId => id in FACES;
-const dressOf = (id: TSiteStyleId): TDress => {
-  if (isFace(id)) return { css: faceCss(FACES[id]), fonts: FACES[id].fonts, art: FACES[id].art };
-  return { css: siteCss(LOOKS[id]), fonts: "Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;700", art: artSvg(LOOKS[id]) };
+export const fontsUrl = (fonts: string) => `https://fonts.googleapis.com/css2?family=${fonts}&display=swap`;
+/** 홈페이지에 입힐 것: 짜임(css)·글꼴·첫머리의 그림 */
+export const siteLook = (id: TSiteStyleId): TSiteLook => {
+  if (isFace(id)) return { id, css: faceCss(FACES[id]), fonts: fontsUrl(FACES[id].fonts), art: FACES[id].art };
+  return { id, css: siteCss(LOOKS[id]), fonts: fontsUrl("Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;700"), art: artSvg(LOOKS[id]) };
 };
-const fontsUrl = (fonts: string) => `https://fonts.googleapis.com/css2?family=${fonts}&display=swap`;
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lines = (text: string) => escape(text).replace(/\n/g, "<br>");
@@ -71,7 +71,7 @@ ${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${lines
 
 /** 내용에 스타일을 입힌 홈페이지 문서 한 장 */
 export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TSiteStyleId): string => {
-  const { css, fonts, art } = dressOf(styleId);
+  const { css, fonts, art } = siteLook(styleId);
   const nav = menu.length ? `<nav>${menu.map(([label, target]) => `<a href="#part-${target}">${escape(label)}</a>`).join("")}</nav>` : "";
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -79,8 +79,8 @@ export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TS
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(name)}</title>
-<link rel="stylesheet" href="${escape(fontsUrl(fonts))}">
-<style>${css}</style>
+<link rel="stylesheet" href="${escape(fonts)}">
+<style data-look="${styleId}">${css}</style>
 </head>
 <body>
 <header class="bar"><strong>${escape(name)}</strong>${nav}</header>

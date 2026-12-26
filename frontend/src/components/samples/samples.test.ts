@@ -75,7 +75,7 @@ test.each(pairs("site"))("홈페이지 %s · %s: 편집기가 걸러도 짜임�
   const kept = parse(cleanSite(content));
   const shape = (page: Document) => Array.from(page.querySelectorAll("header, main, section, table, button, input, footer, svg, style"), ({ tagName }) => tagName);
   expect(shape(kept)).toEqual(shape(doc));
-  expect(kept.querySelector("style")?.textContent).toContain(`--site: ${{ ...SKINS, ...FACES }[look].main}`);
+  expect(kept.querySelector("style[data-look], style[data-skin]")?.textContent).toContain(`--site: ${{ ...SKINS, ...FACES }[look].main}`);
   doc.querySelectorAll('nav a[href^="#"]').forEach((link) => expect(doc.querySelector(link.getAttribute("href") as string)).not.toBeNull());
   expect(content).not.toContain("<학교>");
 });

@@ -14,7 +14,7 @@ import type { TSample, TSampleContext } from "./types";
 
 /** 견본에 입힐 수 있는 스타일. 홈페이지와 웹앱에는 거기에만 있는 스타일이 더 있다. */
 export type TStyleId = TSiteStyleId | TSkinId;
-const SITE_STYLES: readonly TStyleId[] = [...LOOK_IDS, ...FACE_IDS];
+export const SITE_STYLES: readonly TStyleId[] = [...LOOK_IDS, ...FACE_IDS];
 export const stylesOf = (sample: TSample): readonly TStyleId[] => (sample.app ? SKIN_IDS : sample.mode === "site" ? SITE_STYLES : LOOK_IDS);
 
 /** 내용에 스타일을 입힌 문서 하나 */

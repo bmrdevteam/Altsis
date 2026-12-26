@@ -1,5 +1,7 @@
+import type { TSiteLook } from "components/sitePage/siteLook";
 import type { TSkin } from "../skins";
 import type { TAppContent, TAppTable } from "../types";
+import { fontsUrl } from "./site";
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -77,8 +79,8 @@ ${rows.map((row) => `<tr>${row.map((text) => `<td>${escape(text)}</td>`).join(""
 
 const GUIDE = "이 표를 고치면 웹앱의 내용이 바뀝니다. 줄을 늘리려면 줄을 고르고 「복제」를 누르세요. 글을 보거나 「실행」을 누르면 이 표는 숨고 웹앱이 움직입니다.";
 
-/** 내용에 스타일을 입힌 웹앱 한 장 */
-export const drawApp = ({ name, side = "", data, html, foot, css, script }: TAppContent, skin: TSkin): string => {
+/** 웹앱에 입힐 것. 짜임(BASE와 웹앱마다의 css)은 그대로 두고 색·글꼴·판의 모양만 바꾼다 */
+export const appLook = (skin: TSkin): TSiteLook => {
   const values = {
     onsite: skin.onMain, bg: skin.bg, paper: skin.paper, soft: skin.soft, line: skin.line, ink: skin.ink, dim: skin.dim,
     title: skin.title, text: skin.text, weight: skin.weight, corner: skin.corner, edge: skin.edge, drop: skin.drop,
@@ -88,14 +90,21 @@ export const drawApp = ({ name, side = "", data, html, foot, css, script }: TApp
   };
   // --site는 홈페이지 편집기의 「대표 색」이 고치는 값이다
   const root = `:root { --site: ${skin.main}; ${Object.entries(values).map(([key, value]) => `--${key}: ${value};`).join(" ")} }`;
+  return { id: skin.id, css: `${root}${skin.css}`, fonts: fontsUrl(skin.fonts), art: "" };
+};
+
+/** 내용에 스타일을 입힌 웹앱 한 장 */
+export const drawApp = ({ name, side = "", data, html, foot, css, script }: TAppContent, skin: TSkin): string => {
+  const { css: look, fonts } = appLook(skin);
   return `<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(name)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${escape(skin.fonts)}&amp;display=swap">
-<style>${root}${BASE}${css}${skin.css}</style>
+<link rel="stylesheet" href="${escape(fonts)}">
+<style>${BASE}${css}</style>
+<style data-skin="${skin.id}">${look}</style>
 </head>
 <body>
 <header class="top"><h1>${escape(name)}</h1>${side}</header>
