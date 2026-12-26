@@ -20,6 +20,7 @@ import { withActionTable } from "../core/actionItems.js";
 import { particle } from "../core/particle.js";
 import { dropRepeatedParagraphs } from "../core/answerFacts.js";
 import { chatMarkdown, fixCjkEmphasis } from "../core/answerFormat.js";
+import { amountWords } from "../core/hangulAmount.js";
 import { rightRounding } from "../core/roundingWords.js";
 import { proseField } from "../core/webPage.js";
 
@@ -97,7 +98,7 @@ export const keepingNames = (text, names, fix) => {
 
 /** 대화 답: 지금 읽으므로 "내일"은 두고, 주+요일 말과 요일만 맞춘다. 같은 문단이 두 번 나오면 하나만 남긴다. */
 export const polishAnswer = (text, { now = new Date(), zone = undefined, labels, keep = [], request = "" } = {}) =>
-  chatMarkdown(dropRepeatedParagraphs(keepingNames(rightRounding(plainWords(text, labels)), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true }).text, now, false, true, zone))));
+  chatMarkdown(dropRepeatedParagraphs(keepingNames(amountWords(rightRounding(plainWords(text, labels))), keep, (body) => groundDates(restateGivenYears(body, request, now, zone, { proven: true }).text, now, false, true, zone))));
 
 const echoKey = (text) => String(text || "").replace(/[\s.,!?·…'"“”‘’()「」*_`~:;-]/g, "").toLowerCase();
 const MIN_ECHO = 12;
@@ -135,6 +136,9 @@ export const dropDraftEcho = (answer, draftText) => {
   return kept || text;
 };
 
+// 「끝.」 앞에 빈 줄이 여섯 개 남은 기안이 있었다(2026-12-26 teacher 8차 측정).
+const BLANK_RUN = /\n(?:[ \t]*\n){3,}/g;
+
 /**
  * 문서·활동 초안: 나중에 읽히므로 "내일·모레"에도 날짜를 붙인다.
  * 다만 활동과 수업 계획안·활동지·양식처럼 여러 번 쓰는 자료의 "오늘"은 쓰이는 날이라 그대로 둔다.
@@ -156,7 +160,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = fixCjkEmphasis(rightRounding(text));
+  const shown = amountWords(fixCjkEmphasis(rightRounding(text))).replace(BLANK_RUN, "\n\n");
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 
