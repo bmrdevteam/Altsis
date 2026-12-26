@@ -15,7 +15,6 @@ import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { boardlessNote } from "../lib/boardAskGuard.js";
 import { callController } from "../lib/controllerCall.js";
 import { verifySavedForm } from "../lib/savedRead.js";
 import { boardChoiceNote, boardLabel, loadActivityTargets, pickBoard, pickBoardFor } from "../lib/boardTargets.js";
@@ -90,7 +89,6 @@ const createActivity = defineTool({
     requiredRoles: ["owner", "admin", "manager", "teacher"],
     costTier: "low",
   },
-  preread: boardlessNote,
   promptHints: [
     "보드에 활동·퀴즈·설문·신청을 새로 만들어 달라면 create_activity로 문항까지 모두 채워 만드세요.",
     "방금 만든(또는 이미 있는) 활동에 칸·문항을 더하거나 고쳐 달라면 create_activity가 아니라 edit_activity입니다.",

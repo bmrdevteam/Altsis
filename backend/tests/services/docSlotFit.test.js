@@ -38,6 +38,17 @@ describe("기안문 칸 값 모양 맞추기", () => {
     expect(merged.split("\n")).toHaveLength(4);
   });
 
+  test("칸에 넣는 글 속의 표가 바깥 표를 깨지 않는다(2026-12-26 스킬 6차)", () => {
+    const value = "4. 구입 내역\n| 품목 | 수량 |\n| :--- | :--- |\n| 비커 | 20개 |\n| 알코올램프 | 10개 |\n끝.";
+    const md = "| 본문 |\n|---|\n| (작성) |\n";
+    expect(fitSlotValue(md, { start: md.indexOf("(작성)"), raw: "(작성)" }, value)).toBe(
+      "4. 구입 내역<br>- 품목: 비커, 수량: 20개<br>- 품목: 알코올램프, 수량: 10개<br>끝."
+    );
+    const html = fitSlotValue("<table><tr><td></td></tr></table>", { start: 15, raw: "", cell: "html" }, value);
+    expect(html).toMatch(/^<p>4\. 구입 내역<\/p><table>.*비커.*<\/table><p>끝\.<\/p>$/);
+    expect(html).not.toContain("|");
+  });
+
   test("마크다운 본문의 (작성) 칸은 글 그대로 넣는다", () => {
     const src = "## 기안\n\n(본문 작성)\n";
     const slot = { start: src.indexOf("(본문"), end: src.indexOf("(본문") + 7, raw: "(본문 작성)" };
