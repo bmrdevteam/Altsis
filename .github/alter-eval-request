@@ -1,2 +1,2 @@
-/alter-eval set=teacher only=tc-doc-append,tc-test-partial
-# 문서 덧붙이기·부분 점수 2 (2026-12-26T12:32:58Z)
+/alter-eval set=teacher only=tc-doc-append
+# 글자 수 재확인 1 (2026-12-26T12:50:17Z)
