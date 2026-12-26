@@ -8,6 +8,7 @@
  * env: { input, ctx, skillGate, mode, reviewGenerate, onEvent, now, schoolName, labels, writeTools, turnFacts, writeTurn }
  */
 import { mapDocs } from "../../core/draftBundle.js";
+import { priorDocFromHistory } from "../../core/draftEdit.js";
 import { recordSkillAudit } from "../../skills/auditPort.js";
 import { seoulNowLabel } from "../../../services/alterAgentProtocol.js";
 import { calendarLines, issueDateLabel } from "../../core/koDates.js";
@@ -94,6 +95,7 @@ export const POST_STEPS = [
           settled: { history: input.history, files: input.files },
           // 앞 문서를 고친 초안이면 무엇이 바뀌었는지(코드가 견준 것). 검토가 요청하지 않은 곳을 다시 바꾸지 않게.
           edit: turnFacts.docEdit || null,
+          prior: priorDocFromHistory(input.history, input.message)?.content || "",
           told: result.text,
         },
       });

@@ -63,3 +63,10 @@ test("한글 낱말 가운데가 영어로 바뀐 것을 찾고, 영어 낱말·
   expect(strayWords("자료를 PDF로 받고 exit ticket을 쓰고 chat에서 물어보세요. 결과pdf와 수업안final.docx도 있습니다.")).toEqual([]);
   expect(strayWords("제목은 「봄show」입니다.", "봄show 안내문 써 줘")).toEqual([]);
 });
+
+test("홀로 선 그리스 글자는 단위·수식 기호라 두고, 그리스 낱말은 찾는다(2026-12-26 tc-test-items)", async () => {
+  expect(strayWords("저항이 10 Ω인 전열선이고 넓이는 πr²이며 온도 변화는 ΔT입니다.")).toEqual([]);
+  expect(strayWords("양식은 λόγος 보관함에 있습니다.")).toEqual(["λόγος"]);
+  const text = "저항이 10 Ω인 전열선을 доступ 하세요.";
+  expect(await fixStrayScript({ text, generate: async () => ({ text: text.replace("доступ", "연결") }) })).toBe("저항이 10 Ω인 전열선을 연결 하세요.");
+});

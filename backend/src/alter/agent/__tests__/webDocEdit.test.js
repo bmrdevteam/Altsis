@@ -85,6 +85,14 @@ describe("카드가 없는데 카드가 있다고 한 답", () => {
     // 첫 말이면 앞서 만든 카드가 있을 수 없다
     expect(unbackedCard({ text: "앞서 만든 기안 카드에서 내려받을 수 있습니다.", byName, firstTurn: true })[0].why).toContain("앞서 만든 카드가 없으니");
     expect(unbackedCard({ text: "카드를 만들지 못했습니다.", byName })).toEqual([]);
+    // 할 수 있다는 말은 카드가 있다는 말이 아니다
+    expect(unbackedCard({ text: "모델을 알려 주시면 변경 카드를 만들어 드릴 수 있습니다.", byName })).toEqual([]);
+    // 앞 문서가 있으면 그 카드의 버튼 안내는 넘기고, 이번에 했다는 말은 그대로 되돌린다
+    const prior = { title: "공개수업 안내", content: "본문" };
+    expect(unbackedCard({ text: "네, 문서 카드의 메뉴에서 「PDF로 받기」를 누르면 됩니다.", byName, prior })).toEqual([]);
+    expect(unbackedCard({ text: "네, 문서 카드의 메뉴에서 「PDF로 받기」를 누르면 됩니다.", byName })).toHaveLength(1);
+    expect(unbackedCard({ text: said, byName, prior })).toHaveLength(1);
+    expect(unbackedCard({ text: "글자를 크게 바꿨어요. 카드에서 확인해 보세요.", byName, prior })).toHaveLength(1);
     expect(unbackedCard({ text: "체크표를 넣었어요.", byName })).toEqual([]);
   });
 

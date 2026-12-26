@@ -25,7 +25,7 @@ const CHECKED = new Set(["pending", "unsaved", "asked"]);
  * 되돌린 뒤에도 모델이 같은 「바꿨습니다」를 쓰면 그대로 나갔다(#1767 49R). 그때만 검토 모델이 기록에 맞게 고친다.
  */
 // 카드가 하나도 없는 턴에 「카드로 만들어 드렸습니다」도 같다: 실행 고리의 되돌림 뒤에도 남으면 그 문장만 고친다(2026-12-19 성경 읽기 앱).
-const claimsUnbacked = (outcome, text, { firstTurn, given }) => outcome?.state === "read" && (doneWriteClaims(text, { given }).length > 0 || unbackedCard({ text, firstTurn }).length > 0);
+const claimsUnbacked = (outcome, text, { firstTurn, given, prior }) => outcome?.state === "read" && (doneWriteClaims(text, { given }).length > 0 || unbackedCard({ text, firstTurn, prior }).length > 0);
 const OK_WORDS = new Set(["OK", "ok", "Ok", "\"OK\"", "OK."]);
 
 const SYSTEM = [
@@ -68,7 +68,7 @@ export const checkAgainstOutcome = async ({ text, outcome, generate, firstTurn =
   const answer = String(text || "");
   // 되돌린 뒤에도 문서 없이 고쳤다고 하면 그 문장을 사실대로 바꾼다(#2979).
   const unwritten = ["read", "unsaved"].includes(outcome?.state) && unwrittenEditClaims({ text: answer, message: request, prior: priorDoc }).length > 0;
-  if (!answer.trim() || !(unwritten || CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, { firstTurn, given })) || typeof generate !== "function") return { text: answer, changed: false };
+  if (!answer.trim() || !(unwritten || CHECKED.has(outcome?.state) || claimsUnbacked(outcome, answer, { firstTurn, given, prior: priorDoc })) || typeof generate !== "function") return { text: answer, changed: false };
   let out = null;
   try {
     out = await generate(outcomeCheckTurn(outcome, answer, unwritten ? unwrittenEditFact(priorDoc) : ""));

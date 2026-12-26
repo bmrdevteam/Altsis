@@ -12,6 +12,7 @@
 import { boundaryFor } from "./boundaries.js";
 import { givesMaterial } from "./givenMaterial.js";
 import { quoteWith } from "./particle.js";
+import { saysDone } from "./unwrittenEdit.js";
 
 const NOT_FOUND_WORDS = Object.freeze([
   "찾지못",
@@ -194,7 +195,11 @@ export const unbackedWrite = ({ text, called, byName, asksWrite = false, given =
  * @returns {Array<{ tool: string, why: string }>}
  */
 const CARD = "카드";
-export const unbackedCard = ({ text, byName, called, firstTurn = false }) => {
+const OFFER = "드릴수있"; // 「알려 주시면 변경 카드를 만들어 드릴 수 있습니다」는 할 수 있다는 말이지 카드가 있다는 말이 아니다(sv-plan-model).
+export const unbackedCard = ({ text, byName, called, firstTurn = false, prior = null }) => {
+  // 앞서 만든 문서가 대화에 있고 답이 무엇을 했다고 말하지 않으면, 그 카드의 버튼을 안내하는 말이다. 되돌리면 맞는 답을 두 번 쓴다
+  // (2026-12-26 context-thanks·context-pdf-question: 「고마워!」에 5.5 Alt).
+  if (prior && !saysDone(text)) return [];
   // 쓰기·만들기 도구를 불렀으면 그 결과가 카드를 말한다(카드가 안 생긴 쓰기는 agent/outcomeCheck.js의 unsaved).
   if ([...(called || [])].some((name) => byName?.get?.(name)?.readOnly !== true)) return [];
   const claims = String(text || "")
@@ -207,7 +212,7 @@ export const unbackedCard = ({ text, byName, called, firstTurn = false }) => {
       if (at >= 0 && /\d/.test(flat.slice(at + CARD.length, at + CARD.length + 8))) return false;
       // 첫 말이면 「앞서 만든 카드」가 있을 수 없다(2026-12-26 tc-draft-lecturer: 만들지 않은 기안을 「앞서 만든 기안 카드에서」라 안내).
       if (firstTurn && flat.includes(CARD) && flat.includes("앞서만든")) return true;
-      return flat.includes(CARD) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
+      return flat.includes(CARD) && !flat.includes(OFFER) && !EARLIER_WORDS.some((word) => word !== CARD && flat.includes(word));
     })
     .slice(0, 2);
   if (!claims.length) return [];
