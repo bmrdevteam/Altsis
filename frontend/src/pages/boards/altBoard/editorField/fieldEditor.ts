@@ -7,7 +7,7 @@ import { sourceModeOfName } from "components/editorModes/sources";
  * 「문서」는 예전부터 있던 종류(docResponse)이고, 나머지는 파일 칸에 validation.editor를 적은 것이다.
  * 답이 파일이라 이 값을 모르는 화면에서도 파일 칸으로 열린다. 서버 쪽 짝은 backend/src/services/fieldEditor.js.
  */
-export const FIELD_EDITORS = ["document", "sheet", "site", "free"] as const;
+export const FIELD_EDITORS = ["document", "sheet", "slides", "site", "free"] as const;
 export type TFieldEditor = typeof FIELD_EDITORS[number];
 
 type TField = Pick<TAltFormField, "type"> & Partial<Pick<TAltFormField, "validation" | "content" | "attachments">>;
@@ -25,7 +25,7 @@ export const shownTypeOf = (field: TField): TAltFormField["type"] => (editorOf(f
 /** 답하는 사람이 고를 수 있는 모드 */
 export const modesOf = (editor: TFieldEditor): TEditorMode[] => (editor === "free" ? [...EDITOR_MODES] : [editor]);
 
-/** 답하는 사람이 받아서 시작할 원본: 그 모드를 쓰는 칸의 첫 파일(시트면 엑셀, 홈페이지면 HTML) */
+/** 답하는 사람이 받아서 시작할 원본: 그 모드를 쓰는 칸의 첫 파일(시트면 엑셀, 발표면 파워포인트, 홈페이지면 HTML) */
 export const startOf = (field: TField, mode: TSourceMode): TFormFileAttachment | null => {
   const editor = editorOf(field);
   if (!editor || !modesOf(editor).includes(mode)) return null;

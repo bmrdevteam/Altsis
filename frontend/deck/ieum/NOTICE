@@ -1,0 +1,587 @@
+GenOffice
+Copyright 2026 Mainfunc, Inc.
+
+This product includes software developed at Mainfunc, Inc.
+
+Bundled third-party components are listed in THIRD-PARTY-NOTICES.txt, which
+tools/gen-third-party-notices.mjs generates at packaging time. It is not
+checked into this repository; in a release build it ships inside the
+application bundle (Contents/Resources on macOS, resources/ on Windows),
+starting with the full text of this file, next to LICENSE.txt (the Apache
+License 2.0), NOTICE.txt (this file) and LICENSE-UNICODE.txt. Run
+`node tools/gen-third-party-notices.mjs` to produce it from a source
+checkout.
+
+Bundled fonts and their licenses are documented in
+apps/docs/src/renderer/fonts/README.md. The slide design templates' fonts
+are listed under "Slide design template fonts" below.
+
+Unicode Character Database
+
+apps/pdf/src/shared/radicals.ts contains a generated mapping derived from
+Unicode Character Database 17.0.0, EquivalentUnifiedIdeograph.txt
+(2025-08-01):
+https://www.unicode.org/Public/17.0.0/ucd/EquivalentUnifiedIdeograph.txt
+
+Copyright © 1991-2026 Unicode, Inc. This data is distributed under Unicode
+License v3. The complete copyright and permission notice is reproduced in
+LICENSE-UNICODE.txt.
+
+Office Open XML schemas
+
+tools/ooxml-validate/schemas contains the ISO/IEC 29500-4:2016 (ECMA-376
+Part 4, Transitional) XML Schema files for PresentationML and DrawingML, as
+distributed in the python-docx repository (ref/xsd), with one marked local
+amendment (see tools/ooxml-validate/README.md). They are used only by tests
+and development tooling and are not shipped in the application.
+
+A2UI
+
+The AI question card uses the A2UI v1.0 message format
+(https://github.com/a2ui-project/a2ui, Copyright 2024 Google LLC, licensed
+under the Apache License, Version 2.0). Its catalog definition,
+packages/agent-core/src/question-card-catalog.json, copies the Column, Text,
+ChoicePicker, CheckBox, TextField and Slider component definitions and the
+required function definition unchanged from catalogs/basic/v1/catalog.json at
+commit c26be2dd087b541c46e0296c164ae13bf35f7836. The folder
+packages/agent-core/tests/fixtures/a2ui-v1_0 holds copies of the A2UI v1.0
+JSON schemas from the same commit; they are used only by tests and are not
+shipped in the application.
+
+Image filters
+
+The brightness and contrast, hue and saturation, mosaic, sepia and sharpen
+filters in packages/image-engine/rust/src/filters.rs follow the arithmetic of
+ImageFilters.js (https://github.com/arahaya/ImageFilters.js), and
+packages/image-engine/rust/tests/golden.json records results of that library.
+ImageFilters.js is distributed under the MIT License:
+
+  Copyright (c) 2011 ARAKI Hayato
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Face detection model
+
+packages/image-engine/rust/model/face_detection_yunet_2023mar.onnx is YuNet
+(https://github.com/ShiqiYu/libfacedetection.train), unchanged from OpenCV Zoo
+(https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet),
+SHA-256 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4. It was
+trained on the WIDER FACE dataset, which is not part of this project. The model
+is distributed under the MIT License:
+
+  Copyright (c) 2020 Shiqi Yu <shiqi.yu@gmail.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Handwriting engine
+
+packages/ink-engine compiles into its WebAssembly build the crate
+ink-stroke-modeler-rs 0.1.0 (https://github.com/flxzt/ink-stroke-modeler-rs),
+Copyright (c) 2025 The ink-stroke-modeler-rs Authors, an unofficial Rust
+rewrite of Google's ink-stroke-modeler
+(https://github.com/google/ink-stroke-modeler, Apache License 2.0). It is used
+unchanged and is licensed under either the Apache License, Version 2.0 or the
+MIT License; this project takes it under the MIT License below.
+
+packages/ink-engine/rust/src/shape.rs is ported from
+crates/paint/src/shape_recognition.rs of PaperCraft
+(https://github.com/Alyx-Labs/PaperCraft), simplify_indices in
+packages/ink-engine/rust/src/simplify.rs is ported from rdp_indices in
+crates/geom/src/lib.rs of the same project, and the partial eraser in
+packages/ink-engine/rust/src/erase.rs and distance_to_segment in
+packages/ink-engine/rust/src/geom.rs follow crates/paint/src/eraser.rs and
+crates/geom/src/lib.rs of the same project. PaperCraft is Copyright (c) 2026
+Alyx Labs and the PaperCraft contributors and is licensed under either the MIT
+License or the Apache License, Version 2.0; this project takes it under the MIT
+License below. The PaperCraft names and brand assets are not used.
+
+Both are distributed under the MIT License:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+IeumOffice brand artwork
+
+The IeumOffice app icon, logo lockup and AI button mark are original
+compositions for this project: the sources in apps/shell/build/brand, the icon
+and logo files tools/gen-brand-assets.mjs derives from them, and
+packages/ui/src/AiMark.tsx. Their geometry is adapted from the Lucide icon set
+(https://lucide.dev), icons `circle`, `square`, `link` and `message-square`.
+
+Lucide is distributed under the ISC License, Copyright (c) Lucide Icons and
+Contributors. The `circle`, `square` and `link` icons are derived from the
+Feather project and are distributed under the MIT License, Copyright (c)
+2013-present Cole Bemis. Both licenses permit use, modification and
+redistribution provided their copyright and permission notices are kept; the
+full texts are at https://github.com/lucide-icons/lucide/blob/main/LICENSE.
+
+The wordmark in the logo lockup is set in Roboto Bold 2.137, Copyright 2011
+Google Inc., licensed under the Apache License, Version 2.0, and converted to
+outlines.
+
+Slide design templates
+
+The twelve built-in slide design templates in
+packages/pipelines/src/slides/templates (coral, blue-professional,
+monochrome, neo-grid-bold, block-frame, raw-grid, studio, signal, grove,
+editorial-tri-tone, emerald-editorial, vellum) are re-authored from the
+designs in frontend-slides (https://github.com/zarazhangrui/frontend-slides),
+folder bold-template-pack/, read at commit
+9906a34d640d2111f724544cbc50f7f130569ae1. The templates' style texts and
+sample covers are based on those designs. frontend-slides is distributed
+under the MIT License:
+
+  MIT License
+
+  Copyright (c) 2025 Zara Zhang
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+The Korean font pairings of the templates referred to k-slide
+(https://k-slide.web.app).
+
+Design Diversity slide styles
+
+Fifty additional built-in slide styles come from the Design Diversity packs at
+https://github.com/epoko77-ai/design-diversity, commit
+4435fb31c22be72eaa52463ede159aef1c18125e. Their gallery samples are three
+slides of each pack's template.pptx converted into editable PageSpec pages
+(tools/import-design-diversity.mts), with English text added for the English
+samples; their style sheets are newly written from each pack's design
+specification (prompt.md) and tokens. The packs' slides name only fictional
+companies and products. The repository is distributed under the MIT License
+below; referenced original visual assets, trademarks, and proprietary design
+systems retain their own terms. The ten packs modeled on named companies' or
+ministries' own reports are not included.
+
+  MIT License
+
+  Copyright (c) 2026 Design Diversity contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Infographic kinds
+
+The twelve infographic kinds in packages/pipelines/src/infographics (kpi,
+steps, compare, timeline, pyramid, cycle, radial, matrix, bar, line, donut,
+target), their selection rules and the kind summary given to the AI are
+selected from the purpose and data-shape classification of
+awesome-ai-infographics (https://github.com/gongnyang/awesome-ai-infographics),
+files SKILL.md and references/vocabulary.md, read at commit
+c79448441b3f1385bfa6dcc67daaff90e6b1b848, and re-written for this project.
+No file, piece, script or example data of that repository is included or
+run. awesome-ai-infographics is distributed under the MIT License:
+
+  MIT License
+
+  Copyright (c) 2026 gongnyang
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Slide design template fonts
+
+packages/ui/template-fonts holds the fonts the design templates use. It
+ships once in the installer as resources/template-fonts. Every file is the
+original distributor's, unmodified, except the two Noto Serif KR faces, whose
+CFF outlines are converted to TrueType (names and metrics unchanged); all are
+licensed under the SIL Open Font License, Version 1.1. Each family's license text sits beside its files, and
+packages/ui/template-fonts/README.md records the license evidence and the
+exact source of every file. The first files were downloaded on 2026-10-14;
+the Pretendard weight families, Archivo, IBM Plex Mono, Geist Mono, Source
+Serif 4 and Poppins on 2026-12-04.
+
+- Pretendard 1.309 (release v1.3.9), SIL OFL 1.1 with Reserved Font Name
+  "Pretendard", https://github.com/orioncactus/pretendard (Regular and Bold,
+  and the SemiBold, Medium and Light weights, each its own family)
+- Noto Serif KR 2.003, SIL OFL 1.1 (Reserved Font Name "Source"), outlines
+  converted to TrueType, https://github.com/notofonts/noto-cjk
+- Black Han Sans 1.001, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/blackhansans
+- Do Hyeon 1.001, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/dohyeon
+- Gowun Dodum 2.000, SIL OFL 1.1,
+  https://github.com/yangheeryu/Gowun-Dodum
+- Gowun Batang 2.000, SIL OFL 1.1,
+  https://github.com/yangheeryu/Gowun-Batang
+- Bebas Neue 2.000, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/bebasneue
+- Space Grotesk 2.000, SIL OFL 1.1,
+  https://github.com/floriankarsten/space-grotesk
+- Playfair Display 1.203, SIL OFL 1.1 with Reserved Font Name
+  "Playfair Display", https://github.com/google/fonts/tree/main/ofl/playfairdisplay
+- Archivo Black 1.006, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/archivoblack
+- Archivo 2.001, SIL OFL 1.1, https://github.com/Omnibus-Type/Archivo
+- IBM Plex Mono 2.3, SIL OFL 1.1 with Reserved Font Name "Plex",
+  https://github.com/google/fonts/tree/main/ofl/ibmplexmono
+- Geist Mono 1.701, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/geistmono
+- Source Serif 4 4.004, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/sourceserif4
+- Poppins 4.004, SIL OFL 1.1,
+  https://github.com/google/fonts/tree/main/ofl/poppins
+
+UI fonts
+
+packages/ui/ui-fonts holds the bundled UI typeface shared by every window and
+editor chrome. It ships once in the installer as resources/ui-fonts. Every file
+is the original distributor's, unmodified, under the SIL Open Font License 1.1;
+packages/ui/ui-fonts/README.md records the license evidence and exact source.
+
+- Pretendard Variable 1.309 (release v1.3.9), SIL OFL 1.1 with Reserved Font
+  Name "Pretendard", https://github.com/orioncactus/pretendard
+
+Video title fonts
+
+apps/video/library/text/text/files/fonts holds the typefaces of the video
+editor's titles. The editor is on trial and is not in the installer. Each is
+the TrueType file of https://github.com/google/fonts with all of its glyphs,
+compressed to WOFF2, under the SIL Open Font License 1.1, whose text is beside
+it. None of the four has a Reserved Font Name.
+
+- Black Han Sans 1.001, https://github.com/zesstype/Black-Han-Sans
+- Jua 1.001, https://github.com/google/fonts/tree/main/ofl/jua
+- Gowun Batang Bold 2.000, https://github.com/yangheeryu/Gowun-Batang
+- Gaegu Bold 1.00, https://github.com/google/fonts/tree/main/ofl/gaegu
+
+Video editor sounds
+
+apps/video/sounds holds the video editor's sound effects, and the editor
+fetches its music the first time it is used. Every recording is dedicated to
+the public domain under CC0 1.0 by its author; no credit is required, and the
+authors are named here as thanks. The remaining effects are made by
+tools/video-sounds/synth.mjs. apps/video/sounds/sounds.json records each
+sound's page and the SHA-256 of the file it was made from.
+
+Sound effects:
+- DenisChardonnet (bigsoundbank.com): cheer
+- Joseph SARDIN (bigsoundbank.com): whoosh, swish, impact, ding, tick, applause, camera, typing, page-turn, knock, coins, rain
+- Kinoton (freesound.org): laugh
+- SamuelGremaud (freesound.org): slide-down
+- SimonLacelle (bigsoundbank.com): rimshot
+- kirbydx (freesound.org): sad-trombone
+
+Music:
+- "City Sunshine" by Kevin MacLeod, https://freepd.com/upbeat.php
+- "Happy Whistling Ukulele" by Rafael Krux, https://freepd.com/upbeat.php
+- "Be Chillin" by Alexander Nakarada, https://freepd.com/upbeat.php
+- "A cup of tea" by Snabisch, https://opengameart.org/content/lofi-compilation
+- "Lovely Piano Song" by Rafael Krux, https://freepd.com/romantic.php
+- "Inspiration" by Rafael Krux, https://freepd.com/upbeat.php
+- "Stereotype News" by Rafael Krux, https://freepd.com/upbeat.php
+- "Funky Energy Loop" by Kevin MacLeod, https://freepd.com/scoring.php
+- "Busybody" by Bryan Teoh, https://freepd.com/comedy.php
+- "Emotional Blockbuster 2" by Rafael Krux, https://freepd.com/epic.php
+
+Built-in skills
+
+apps/shell/resources/builtin-skills holds the skills shipped with the app. It
+ships in the installer as resources/builtin-skills. Each folder taken from
+another project is the upstream skill as read at the commit below, with its
+license file beside it; builtin-skills.json in the same folder records the
+same source, path, commit and license. Only the files listed for each skill
+were taken. The folders that file lists with the source "ieumoffice" were
+written for IeumOffice and are under this project's license.
+
+- meeting-minutes: https://github.com/github/awesome-copilot, path
+  skills/meeting-minutes (SKILL.md), read at commit
+  613efc8c21d9b3ce642dff361d17006cd9967e28. MIT License, Copyright GitHub,
+  Inc.; the repository's LICENSE is copied as meeting-minutes/LICENSE.
+  Unmodified.
+- internal-comms: https://github.com/anthropics/skills, path
+  skills/internal-comms (SKILL.md, LICENSE.txt, examples/), read at commit
+  dbd4588f9e1033efb41dad4bef2f7947c8993d44. Apache License, Version 2.0,
+  Copyright 2026 Anthropic, PBC; the full text is internal-comms/LICENSE.txt.
+  Unmodified.
+- humanizer: https://github.com/blader/humanizer, repository root (SKILL.md,
+  LICENSE), read at commit 8c307f367c91bd974002f10f2be2965d642c13df. MIT
+  License, Copyright (c) 2025 Siqi Chen. Unmodified.
+- copy-editing: https://github.com/coreyhaines31/marketingskills, path
+  skills/copy-editing (SKILL.md, references/), read at commit
+  e85f3cbc2e4a79bf33b2a12e9bdd9087d414735b. MIT License, Copyright (c) 2025
+  Corey Haines; the repository's LICENSE is copied as copy-editing/LICENSE.
+  Unmodified.
+- find-skills: https://github.com/vercel-labs/skills, path skills/find-skills
+  (SKILL.md), read at commit a80e4c9d12d607631249d4d7d059f835d4b2f13a. MIT
+  License, Copyright (c) 2026 Vercel, Inc.; the repository's LICENSE is copied
+  as find-skills/LICENSE. Modified: appended a section for IeumOffice
+  ("In IeumOffice") at the end of SKILL.md.
+- docx, pptx, xlsx, pdf: https://github.com/anthropics/skills, paths
+  skills/docx, skills/pptx, skills/xlsx and skills/pdf (every file of each
+  folder: SKILL.md, LICENSE.txt, scripts/, and for pdf also forms.md and
+  reference.md), read at commit 2c5958ecac7cee2b583967a2c4981d0f4a75c579.
+  Apache License, Version 2.0, a work of Anthropic, PBC; the full text is
+  LICENSE.txt in each folder (upstream left the copyright line of its
+  appendix unfilled). Unmodified. scripts/office/schemas in docx, pptx and
+  xlsx holds the ISO/IEC 29500-4:2016 (ECMA-376) schema files, the Open
+  Packaging Conventions schemas and the Microsoft Office extension schemas
+  those skills validate against, exactly as upstream ships them; these ship
+  in the installer inside the skill folders.
+- hangeul-gosu: https://github.com/yoorrard/hangeul-gosu, repository root,
+  based on commit 658db257d755d8397b2056cc7aaaf3bb23eb418e (3.9.0). MIT License,
+  Copyright (c) 2026 유영재 (yoorrard); the full text is hangeul-gosu/LICENSE.
+  The folder holds the repository's files except its screenshots
+  (docs/images), its page renderer files (tools/rhwp_www), its install
+  scripts and plugin manifests (install.*, tools/setup_renderer.*,
+  requirements.txt, .claude-plugin/, gemini-extension.json) and its GitHub
+  settings (.github/, .gitignore), and its sample pictures (samples/images,
+  made with a third-party AI image service under that service's terms; the
+  samples fall back to the built-in illustrations). assets/lucide.json holds Lucide icons
+  under the ISC License (assets/LUCIDE-LICENSE.txt), as upstream ships them.
+  Modified: a section
+  for IeumOffice ("이음오피스에서") right after the front matter of SKILL.md
+  with metadata.ieum-editors added to it, and ieumoffice-basic.md, the
+  guide the basic AI window reads in place of SKILL.md.
+- drawio-design: https://github.com/MitchStares/drawio-design, path
+  skills/drawio-design (SKILL.md, assets/, references/, scripts/,
+  examples/src/), read at commit 980162d60d5d87c0b67308e0fabfcd3ff7f24b1e.
+  MIT License, Copyright (c) 2026 Mitchell Stares (drawio-design) and
+  Copyright (c) 2025 Cathryn Lavery (diagram-design); the full texts are
+  drawio-design/LICENSE and drawio-design/LICENSE.original. The pre-rendered
+  examples/*.drawio files are omitted to keep the installer small; all Python
+  generator scripts in examples/src/ are included. Modified: added
+  metadata.ieum-editors ("diagram") and quoted the description in the front
+  matter of SKILL.md, added an "In IeumOffice" section right after the front
+  matter of SKILL.md, and added ieumoffice-basic.md, the guide the diagram
+  editor's basic AI window reads in place of SKILL.md.
+
+Bundled Python runtime
+
+The desktop installers ship one Python runtime (resources/python) for the
+skills that run Python scripts. It is CPython 3.12.16, Copyright (c)
+2001-2026 Python Software Foundation, licensed under the PSF License
+Agreement for Python (PSF-2.0); the license with the notices of the software
+incorporated in Python is lib/python3.12/LICENSE.txt (Windows: LICENSE.txt)
+inside that folder. The build is the install_only_stripped distribution of
+python-build-standalone release 20261201
+(https://github.com/astral-sh/python-build-standalone, build scripts under
+the Mozilla Public License 2.0), with pip, Tcl/Tk, the C headers and the test
+suites removed, and on macOS and Linux the _dbm module (Berkeley DB) removed.
+Libraries built into it include OpenSSL (Apache-2.0), libffi (MIT), zlib
+(Zlib), bzip2 (bzip2-1.0.6), XZ Utils liblzma (0BSD), SQLite (public domain),
+Expat (MIT), mpdecimal (BSD-2-Clause) and, on macOS and Linux, libedit
+(BSD-3-Clause) and ncurses (X11).
+
+Python packages installed into it, unmodified wheels from PyPI (each keeps
+its license files in its *.dist-info folder):
+
+- Pillow 13.0.0, MIT-CMU (HPND), Copyright Jeffrey A. Clark and contributors
+- lxml 6.2.1, BSD-3-Clause (bundles libxml2 and libxslt, MIT)
+- numpy 2.5.5, BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (bundles
+  OpenBLAS and LAPACK, BSD-3-Clause; the GCC runtime library,
+  GPL-3.0-or-later WITH GCC-exception-3.1; on Windows the Microsoft C++
+  runtime; listed in its dist-info LICENSE.txt)
+- resvg-py 0.5.0, MIT, Copyright (C) 2024 baseplate-admin
+- qrcode 8.2, BSD-3-Clause, Copyright (c) 2011 Lincoln Loop
+- olefile 0.47, BSD-2-Clause, Copyright (c) 2005-2023 Philippe Lagadec
+- pypdf 7.3.0, BSD-3-Clause
+- xlrd 2.0.2, BSD-3-Clause
+- python-hwpx 7.2.0, Apache-2.0 (its NOTICE ships in its dist-info folder)
+- defusedxml 0.7.1, PSF-2.0
+- openpyxl 3.1.5, MIT; et-xmlfile 2.0.0, MIT
+- pdfplumber 0.11.11, MIT; pdfminer.six 20260107, MIT
+- pypdfium2 5.15.2, BSD-3-Clause and Apache-2.0 (bundles PDFium, BSD-3-Clause,
+  and its dependency licenses, listed in its dist-info folder)
+- reportlab 5.1.3, BSD-3-Clause, Copyright (c) 2000-2024 ReportLab Inc.
+- python-docx 1.2.0, MIT; python-pptx 1.0.2, MIT; XlsxWriter 3.3.5,
+  BSD-2-Clause
+- cryptography 51.0.1 (48.0.1 on Intel macOS), Apache-2.0 OR BSD-3-Clause,
+  used under BSD-3-Clause (bundles OpenSSL, Apache-2.0)
+- cffi 2.1.1, MIT-0; pycparser 3.12, BSD-3-Clause; charset-normalizer 3.5.3,
+  MIT; typing_extensions 4.16.0, PSF-2.0; colorama 0.4.6, BSD-3-Clause
+
+IeumOffice modifications
+
+IeumOffice (https://github.com/pblsketch/ieumoffice) is a modified version of
+GenOffice (https://github.com/genspark-ai/genoffice), the work this file's
+opening notice refers to. Files of the original work have been changed, added
+and removed by the IeumOffice contributors; the repository history records
+each change. The modifications are licensed under the Apache License, Version
+2.0, like the original work.
+
+IeumOffice is not affiliated with, sponsored by or endorsed by Mainfunc, Inc.
+The names GenOffice and Genspark and their logos belong to their owners and
+are used here only to identify the original work.
+
+Hangul (HWP) document format
+
+The HWP/HWPX editor is built on rhwp (https://github.com/edwardkim/rhwp,
+MIT License). As required by Hancom Inc. for software developed with its
+published HWP format document:
+
+본 제품은 한글과컴퓨터의 한글 문서 파일(.hwp) 공개 문서를 참고하여
+개발하였습니다.
+
+(This product was developed with reference to Hancom's published document on
+the Hangul document file format (.hwp).)
+
+Hanja dictionary
+
+The HWP/HWPX editor's Convert to Hanja uses data/hanja/hanja.txt from libhangul
+(https://github.com/libhangul/libhangul), cut down at build time. That file is
+distributed under the following license:
+
+Copyright (c) 2005,2006 Choe Hwanjin
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the author nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+Google ML Kit (IeumOffice Mobile for Android)
+
+The Android build of IeumOffice Mobile includes Google ML Kit Document Scanner
+(`com.google.android.gms:play-services-mlkit-document-scanner:16.0.0`) and
+Google ML Kit Text Recognition v2 Korean
+(`com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.2`).
+These are proprietary Google SDK binaries distributed via Google Maven, not
+open-source software under the Apache License 2.0, and their use is governed by
+the Google APIs Terms of Service and Google ML Kit Terms & Privacy
+(https://developers.google.com/ml-kit/terms). They are not included in the
+desktop or iOS builds.
+
+AndroidX CameraX (IeumOffice Mobile for Android)
+
+The Android build of IeumOffice Mobile includes AndroidX CameraX
+(`androidx.camera:camera-core:1.4.2`, `androidx.camera:camera-camera2:1.4.2`,
+`androidx.camera:camera-lifecycle:1.4.2`, and
+`androidx.camera:camera-view:1.4.2`), licensed under the Apache License,
+Version 2.0 (Copyright The Android Open Source Project). It is used for the
+Book mode camera screen of Document Scan. It is not included in the desktop or
+iOS builds.
+
+Trademarks
+
+IeumOffice is not affiliated with, sponsored by or endorsed by Microsoft
+Corporation, Hancom Inc., Adobe Inc., XMind Ltd., Google LLC, Anthropic or
+OpenAI. "Microsoft", "Windows", "Word", "Excel" and "PowerPoint" are
+trademarks of Microsoft Corporation. "한글" (Hangul), "한컴" (Hancom), "HWP"
+and "HWPX" are registered trademarks of Hancom Inc. "XMind" is a trademark of
+XMind Ltd. "Google Drive" is a trademark of Google LLC. "Claude" is a
+trademark of Anthropic; "Codex" and "ChatGPT" are trademarks of OpenAI. These
+and other product names are used only to say which files IeumOffice opens and
+what it works with. The file-type icons and the AI provider marks in the app
+are original drawings, not those companies' logos.
+
+The Apache License 2.0 grants no rights to the names or logos "IeumOffice",
+"이음오피스" or "GenOffice" (section 6).
+
+Contact
+
+Trademark and copyright reports and licensing questions: pblsketch@gmail.com

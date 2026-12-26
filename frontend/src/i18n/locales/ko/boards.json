@@ -225,6 +225,7 @@
       "all": "전체"
     },
     "downloadXlsx": "엑셀 다운로드",
+    "downloadPptx": "파워포인트 다운로드",
     "downloadHtml": "HTML 다운로드"
   },
   "manage": {
@@ -446,6 +447,7 @@
     "submit": "등록",
     "readers": "열람 대상",
     "downloadXlsx": "엑셀 다운로드",
+    "downloadPptx": "파워포인트 다운로드",
     "downloadHtml": "HTML 다운로드"
   },
   "survey": {

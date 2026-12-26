@@ -1,0 +1,274 @@
+/* 발표 모드: 고치는 칸(도구 줄 + 쪽 목록 + 캔버스), 읽는 칸, 온 화면 발표 */
+.editor {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+}
+
+.desk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--background-color-2);
+
+  // 글을 치는 동안의 글머리(이음오피스 styles.css). 캔버스는 치는 글을 숨기므로 여기서 그린다.
+  :global(.slide-text-editor) > div[data-bullet-text]::before {
+    content: attr(data-bullet-text);
+    display: inline-block;
+    width: var(--bullet-w);
+    margin-left: calc(-1 * var(--bullet-hang));
+    color: var(--bullet-color, inherit);
+    font-family: var(--bullet-font, inherit);
+    font-size: var(--bullet-size, inherit);
+    font-weight: var(--bullet-weight, normal);
+    line-height: 0;
+    white-space: pre;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :global(.slide-text-editor) > div[data-bullet-img] {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: var(--bullet-y);
+      left: var(--bullet-x);
+      width: var(--bullet-img-w);
+      height: var(--bullet-h);
+      background: var(--bullet-img) center / contain no-repeat;
+      pointer-events: none;
+    }
+  }
+}
+
+.list {
+  flex-shrink: 0;
+  width: 172px;
+  margin: 0;
+  padding: 8px 8px 8px 4px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border-color);
+  box-sizing: border-box;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    padding: 4px 0;
+
+    > span:first-child {
+      width: 18px;
+      color: var(--accent-3);
+      font-size: 11px;
+      text-align: right;
+    }
+
+    &[data-over]::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      left: 22px;
+      height: 2px;
+      background: var(--primary-color);
+    }
+
+    &[data-over="before"]::after {
+      top: -1px;
+    }
+
+    &[data-over="after"]::after {
+      bottom: -1px;
+    }
+  }
+}
+
+.thumb {
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+
+  &[aria-current],
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 0;
+  }
+
+  > * {
+    pointer-events: none;
+  }
+}
+
+.pageTools {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+  display: flex;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--background-color);
+  opacity: 0;
+
+  li:hover > &,
+  &:focus-within {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  button {
+    display: inline-flex;
+    padding: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-color-1);
+    cursor: pointer;
+  }
+}
+
+.cover {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.cover button,
+.start {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--background-color-2);
+  }
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 4px;
+}
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.page {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: white;
+}
+
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: black;
+  outline: none;
+  cursor: pointer;
+
+  button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 7px;
+    background: rgb(255 255 255 / 16%);
+    color: white;
+    font: inherit;
+    font-size: 13px;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:hover button,
+  button:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    button {
+      opacity: 1;
+    }
+  }
+}
+
+@media print {
+  .start {
+    display: none;
+  }
+
+  .pages {
+    display: block;
+  }
+
+  .page {
+    margin-bottom: 12px;
+    break-inside: avoid;
+
+    // 화면에서 그린 크기를 종이 너비에 맞춘다
+    :global(.konvajs-content),
+    canvas,
+    > * {
+      position: static !important;
+      width: 100% !important;
+      height: auto !important;
+    }
+  }
+}

@@ -635,7 +635,7 @@ const PostCreate = ({
         visibility === "keep" ? isDraft : visibility === "private";
       const packed = isSource ? await modes.pack(title.trim()) : null;
       if (isSource && !packed) {
-        alert(i18n.t("editor:sheet.formatFailed"));
+        alert(i18n.t(`editor:${modes.unreadable}`));
         return;
       }
       const body = packed
