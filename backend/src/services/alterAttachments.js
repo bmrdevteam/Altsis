@@ -1,6 +1,4 @@
-import { extractText } from "../utils/textExtractor.js";
-import { pdfText } from "../utils/pdfText.js";
-import { docxText, hwpText, hwpxText, plainText, pptxText, xlsxText } from "../utils/officeText.js";
+import { documentText, extensionOf } from "../utils/documentText.js";
 import { truncateText, PROMPT_LIMITS } from "./aiPromptPolicy.js";
 
 const MIN_PDF_CHARS = 40;
@@ -15,20 +13,6 @@ const IMAGE_MIMES = new Set([
 const isAlterImageMime = (mimeType) =>
   IMAGE_MIMES.has(String(mimeType || "").toLowerCase());
 
-/** 확장자로 정해지는 문서 읽기. 표의 줄과 칸을 지킨다. */
-const READERS = {
-  xlsx: xlsxText,
-  xlsm: xlsxText,
-  docx: docxText,
-  hwpx: hwpxText,
-  hwp: hwpText,
-  pptx: pptxText,
-  pdf: (buffer) => pdfText(buffer),
-  csv: plainText,
-  txt: plainText,
-  md: plainText,
-};
-const extensionOf = (name) => /\.([^./\\]+)$/.exec(String(name || ""))?.[1]?.toLowerCase() || "";
 /** 옛 형식은 읽지 못한다. 무엇으로 저장하면 되는지 알린다. */
 const SAVE_AS = { xls: "xlsx", doc: "docx", ppt: "pptx" };
 const uploadError = (code, message) => Object.assign(new Error(message), { status: 400, code });
@@ -94,7 +78,7 @@ export const processAlterUpload = async ({
 
   let text = "";
   try {
-    text = READERS[extension] ? await READERS[extension](buffer) : await extractText(buffer, mimeType);
+    text = await documentText(buffer, { name, mimeType });
   } catch (err) {
     if (READ_ERRORS[err?.code]) throw uploadError(err.code, READ_ERRORS[err.code](name));
     const e = new Error(

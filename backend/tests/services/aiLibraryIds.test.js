@@ -15,6 +15,9 @@ jest.mock("../../src/services/aiLibraryChunks.js", () => ({
   rebuildChunksForItem: jest.fn(),
 }));
 
+jest.mock("../../src/_s3/aiRefMulter.js", () => ({ schoolAiLibraryMulter: jest.fn() }));
+jest.mock("../../src/services/academyStorage.js", () => ({ tryCommitUpload: jest.fn() }));
+
 jest.mock("../../src/_s3/fileBucket.js", () => ({
   fileS3: {},
   fileBucket: "",
@@ -23,11 +26,11 @@ jest.mock("../../src/_s3/fileBucket.js", () => ({
 
 import {
   deleteLibraryItemDoc,
-  downloadLibraryItemUrl,
   getLibraryItem,
   loadSchoolForLibrary,
   updateLibraryItemDoc,
 } from "../../src/services/aiLibrary.js";
+import { libraryFileUrl } from "../../src/services/aiLibraryFiles.js";
 
 const SCHOOL = "507f1f77bcf86cd799439088";
 const ITEM = "507f1f77bcf86cd799439011";
@@ -46,7 +49,7 @@ describe("library ids", () => {
         getLibraryItem({ academyId: "demo", schoolId: SCHOOL, userId: user._id, itemId })
       ).rejects.toMatchObject({ status: 404 });
       await expect(
-        downloadLibraryItemUrl({ academyId: "demo", schoolId: SCHOOL, userId: user._id, itemId })
+        libraryFileUrl({ academyId: "demo", schoolId: SCHOOL, userId: user._id, itemId })
       ).rejects.toMatchObject({ status: 404 });
       await expect(
         updateLibraryItemDoc({

@@ -12,5 +12,9 @@ export default {
   extractEmpty: { code: "EXTRACT_EMPTY", ko: () => "텍스트를 추출하지 못했습니다. 스캔 PDF이거나 지원되지 않는 형식일 수 있습니다." },
   extractShort: { code: "EXTRACT_SHORT", ko: () => "추출된 텍스트가 매우 짧습니다. 스캔본이면 OCR이 필요할 수 있습니다." },
   extractTruncated: { code: "EXTRACT_TRUNCATED", ko: ({ n }) => `본문이 저장 상한(${n}자)을 넘어 앞부분만 저장했습니다.` },
+  extractLocked: { code: "EXTRACT_LOCKED", ko: () => "잠긴 파일이라 글자를 읽지 못했습니다. 잠금을 풀어 다시 올려 주세요." },
+  extractTooBig: { code: "EXTRACT_TOO_BIG", ko: () => "내용이 너무 커서 글자를 읽지 못했습니다. 파일을 나눠 올려 주세요." },
+  libraryTeacherCap: { code: "LIBRARY_TEACHER_CAP", ko: ({ n }) => `개인·공유 학습정보는 최대 ${n}개까지 등록할 수 있습니다.` },
+  librarySkillFull: { code: "LIBRARY_SKILL_FULL", ko: ({ n }) => `한 스킬에는 ${n}개까지 연결할 수 있습니다.` },
   aiKeyInvalid: { code: "AI_KEY_INVALID", ko: () => "API 키가 유효하지 않습니다." },
 };

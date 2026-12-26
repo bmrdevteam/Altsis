@@ -71,12 +71,14 @@ export const signUrl = (key, filename, seconds = signedUrlExpireSeconds) => {
 
 /**
  * Sign URL for inline viewing (without forced download)
+ * @param {string} [contentType] 저장된 형식 대신 답할 형식(올릴 때 형식을 알 수 없던 파일)
  */
-export const signUrlForView = (key, seconds = signedUrlExpireSeconds) => {
+export const signUrlForView = (key, seconds = signedUrlExpireSeconds, contentType) => {
   const preSignedUrl = fileS3.getSignedUrl("getObject", {
     Bucket: fileBucket,
     Key: key,
     Expires: seconds,
+    ...(contentType ? { ResponseContentType: contentType } : {}),
   });
 
   return preSignedUrl;

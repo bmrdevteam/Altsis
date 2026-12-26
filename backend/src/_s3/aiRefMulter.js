@@ -1,6 +1,7 @@
 import multer from "multer";
 import multerS3 from "multer-s3";
 import { FIELD_INVALID } from "../messages/index.js";
+import { documentExtension } from "../utils/documentText.js";
 import { fileBucket, fileS3 } from "./fileBucket.js";
 
 const getRandomString = () => {
@@ -19,14 +20,6 @@ const getDateString = () => {
   return now.getTime().toString();
 };
 
-const fileWhitelist = [
-  "application/pdf",
-  "application/vnd.hancom.hwp",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "text/plain",
-  "application/octet-stream",
-];
-
 const makeAiRefMulter = (keyPrefix) =>
   multer({
     limits: {
@@ -43,20 +36,22 @@ const makeAiRefMulter = (keyPrefix) =>
       },
     }),
     fileFilter: async (req, file, cb) => {
-      if (!fileWhitelist.includes(file.mimetype)) {
+      file.originalname = Buffer.from(file.originalname, "latin1").toString(
+        "utf8"
+      );
+
+      // 브라우저가 주는 mime은 자주 비거나 틀리다(.hwp, .md). 글을 읽을 수 있는 확장자인지로 본다.
+      const extension = documentExtension(file.originalname, file.mimetype);
+      if (!extension) {
         const err = new Error(FIELD_INVALID("file"));
         err.code = "INVALID_FILE_TYPE";
         return cb(err);
       }
 
-      file.originalname = Buffer.from(file.originalname, "latin1").toString(
-        "utf8"
-      );
-
       req.tmp = {
         key: `${req.user.academyId}/${keyPrefix}/${
           getDateString() + "_" + getRandomString()
-        }.${file.originalname.split(".").pop()}`,
+        }.${extension}`,
       };
 
       cb(null, true);
