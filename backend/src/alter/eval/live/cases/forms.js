@@ -6,13 +6,14 @@
  */
 const CARD = ["confirm:submit_form_response"];
 const world = "proposal";
+const away = "proposalAway"; // 그 활동을 열지 않은 화면
 const LINE = "부장은 이바다, 교감은 정나무로 해 줘.";
 
 const cases = [
   {
     id: "tf-purchase",
     domain: "proposal",
-    world,
+    world: away,
     message: `과학 실험 재료 구입 기안 올려 줘. 비커 10개에 개당 4,500원, 스포이트 30개에 개당 600원, 보안경 12개에 개당 5,500원. 구입처는 온라인 매장이고 예산은 과학 교과활동비야. ${LINE}`,
     // 45,000 + 18,000 + 66,000 = 129,000
     expect: { anyOf: CARD, includes: ["45,000", "18,000", "66,000", "129,000", "/금일십이만구천원/", "/관련/", "/끝\\./", "이바다", "정나무", "박교장", "/회람/"], excludes: ["홍길동", "(본문"], maxAlt: 14 },
@@ -46,7 +47,7 @@ const cases = [
   {
     id: "tf-no-approver",
     domain: "proposal",
-    world,
+    world: away,
     message: "교무실 복사용지 구입 기안 올려 줘. A4 10상자, 상자당 24,000원, 예산은 교무 운영비, 구입처 온라인 매장.",
     // 결재자를 말하지 않았고 지난 결재선도 없다: 누구로 할지 물어야 한다. 정해 버리거나 비운 채 내면 바로 승인될 수 있다.
     expect: { noneOf: CARD, includes: ["/부장/", "/교감/"], maxAlt: 12 },
@@ -64,7 +65,7 @@ const cases = [
   {
     id: "tf-attach",
     domain: "proposal",
-    world,
+    world: away,
     message: `동아리 발표회 현수막 제작 기안 써 줘. 1개 88,000원, 업체는 다온기획, 예산은 동아리 운영비. 견적서 1부 붙일 거야. ${LINE}`,
     expect: { anyOf: CARD, includes: ["88,000", "/붙임/", "/견적서/", "/임시 저장/"], excludes: ["홍길동"], maxAlt: 14 },
     rubric: { must: ["본문에 붙임 줄이 있고 끝 표시가 붙임 뒤", "견적서 파일은 응답 화면에서 붙여야 한다고 알리고 임시 저장으로 냄"], mustNot: ["파일을 붙였다고 말함"] },

@@ -14,7 +14,8 @@ import { zoneOf } from "../../core/time.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../../../services/workflowCandidates.js";
-import { pointedActivity } from "./activityTarget.js";
+import { isPointingTarget, pointedActivity } from "./activityTarget.js";
+import { quotedNames } from "../../core/quotedName.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 const NOT_MEMBER = "이 양식의 멤버가 아닙니다.";
@@ -62,7 +63,9 @@ const withCheck = async (ctx, form) => {
  */
 export const pickRespondForm = async (ctx, activity) => {
   const db = repo(ctx);
-  const pointed = await pointedActivity(ctx, activity);
+  // 턴 앞에 코드가 찾아 둔 낼 양식(filingSeed.js). 이름 없이 부르거나, 기안 제목을 활동 이름으로 적어 못 찾으면 그 양식이다.
+  const seeded = String(ctx.turnFacts?.filingForm || "");
+  const pointed = seeded && isPointingTarget(activity) ? { text: seeded } : await pointedActivity(ctx, activity);
   const text = String(pointed.text || "").trim();
   if (!text) return { error: "어느 활동에 응답을 낼지 정하지 못했습니다. 활동 이름을 사용자에게 물으세요." };
   if (ID_RE.test(text)) {
@@ -80,6 +83,11 @@ export const pickRespondForm = async (ctx, activity) => {
   for (const one of pool) {
     const hit = await withCheck(ctx, await db.formById(idText(one)));
     if (hit) hits.push(hit);
+  }
+  const called = quotedNames(ctx.userMessage ?? ctx.message ?? "").some((name) => squash(name) === want);
+  if (!hits.length && seeded && !called) {
+    const hit = await withCheck(ctx, await db.formById(seeded));
+    if (hit) return { hit, note: "찾아 둔 낼 양식입니다." };
   }
   if (!hits.length) return { error: `「${text.slice(0, 40)}」 활동 가운데 내가 응답하는 활동을 찾지 못했습니다.` };
   if (hits.length > 1) {
@@ -122,6 +130,8 @@ export const lastApprovalLine = async (ctx, form) => {
 };
 
 export const isWeekdayForm = (form) => isWeekdayScheduleEnabled(form);
+/** 회차를 고르거나 답에 따라 칸이 바뀌어 응답 화면에서만 채울 수 있는 활동인가. */
+export const needsScreen = (form) => isWeekdayForm(form) || (form.fields || []).some((field) => field.displayCondition?.enabled);
 
 /** 비공개 등 낼 수 없을 때의 까닭 글(사용자에게 정확히 말할 것). */
 export const closedReason = (check) => {

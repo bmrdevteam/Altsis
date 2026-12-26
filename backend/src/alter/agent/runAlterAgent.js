@@ -35,9 +35,8 @@ import { withModelRetry } from "../core/modelRetry.js";
 import { heardText, lastAssistantText } from "./historyText.js";
 import { turnDataFor } from "./turnData.js";
 import { askedWriteFor } from "./askedWrite.js";
+import { openCardTools } from "../core/openCard.js";
 import { zoneOf } from "../core/time.js";
-
-
 
 
 /** 화면이 보낸 기록 줄에 초안 카드 흔적이 있는가(draftHistory·historyForSkill이 쓰는 꼴). */
@@ -99,7 +98,8 @@ export const depsForMode = (mode, ctx = {}) => {
     // 학원에서 예약 실행을 꺼 두면 저장할 수 없으므로 제안 도구도 내놓지 않는다.
     includeScheduleTool: ctx.allowScheduleTool !== false && schedulesOn(ctx),
     includeTriggerTool: Array.isArray(ctx.triggerEvents),
-    ...shared,
+    ...shared, cardTools: openCardTools(ctx), // 누르지 않은 카드를 고칠 도구(core/openCard.js)
+    ...(ctx.deps || {}), // 측정의 가상 활동(eval/live/worlds). 도구는 ctx.deps 대신 이 목록을 받으므로 여기서 넘겨야 닿는다
   };
 };
 
