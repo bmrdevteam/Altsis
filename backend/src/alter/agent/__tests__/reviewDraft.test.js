@@ -444,3 +444,78 @@ describe("바꿀 곳만 받는 검토", () => {
     expect(parseReview(edits(list), BODY, "ko", { whole: true })).toBeNull();
   });
 });
+
+describe("바꿀 곳만 고친 문서의 검토(2026-12-26 fix76)", () => {
+  const kept = "1차시에는 기본 도형으로 반복 무늬를 만들고 짝과 바꾸어 봅니다. ".repeat(4).trim();
+  const run = async (added, reply, whole = false) => {
+    const sent = [];
+    const content = `# 미술 수업 계획안\n\n${kept}\n\n${added}`;
+    const out = await reviewDraft({
+      draft: { kind: "document", title: "미술 수업 계획안", content },
+      request: "평가 기준을 더해 줘. 나머지는 그대로 두고.",
+      facts: { prior: whole ? "# 다른 문서" : `# 미술 수업 계획안\n\n${kept}` },
+      generate: async (turn) => {
+        sent.push(turn.messages[0].content);
+        return { text: JSON.stringify(reply) };
+      },
+    });
+    return { out, sent };
+  };
+
+  test("더한 줄이 깨끗하면 교과 문서라도 검토 모델을 부르지 않는다", async () => {
+    const { out, sent } = await run("- 창의성: 도형을 응용했는지 봅니다.");
+    expect(sent).toEqual([]);
+    expect(out.review.checked).toBe("static");
+  });
+
+  test("절반 넘게 바뀌었으면 전체를 검토한다", async () => {
+    const { sent } = await run("- 창의성: 도형을 응용했는지 봅니다.", { fixes: 0 }, true);
+    expect(sent).toHaveLength(1);
+  });
+
+  test("더한 줄에 의심 값이 있으면 그 줄만 고치고, 그대로 둔 줄을 건드린 검토는 받지 않는다", async () => {
+    const line = "- 5월 14일까지 작품을 냅니다.";
+    const good = await run(line, { fixes: 1, notes: [], edits: [{ find: "5월 14일까지", replace: "정한 날까지" }] });
+    expect(good.sent[0]).toContain(line);
+    expect(good.out.draft.content).toContain("정한 날까지 작품을 냅니다.");
+    const bad = await run(line, { fixes: 1, notes: [], edits: [{ find: "# 미술 수업 계획안", replace: "# 미술 계획" }] });
+    expect(bad.out.draft.content).toContain("# 미술 수업 계획안");
+  });
+
+  test("대화 기록의 앞 문서를 견줘 더한 줄만 본다", async () => {
+    const before = `# 미술 수업 계획안\n\n${kept}`;
+    const systems = [];
+    let calls = 0;
+    const result = await runAlterAgent({
+      ctx: { academy: { webSearchEnabled: false, imageGenEnabled: false } },
+      input: {
+        message: "문서 끝에 평가 기준을 더해 줘",
+        history: [
+          { role: "user", content: "미술 수업 계획안 써 줘" },
+          { role: "assistant", content: `만들었습니다.\n\n[작성한 문서「미술 수업 계획안」. 사용자 화면의 카드에 있는 버튼: 크게 보기]\n${before}` },
+        ],
+      },
+      mode: "chat",
+      tools: [
+        {
+          name: "write_document",
+          label: "문서 작성",
+          description: "문서",
+          readOnly: true,
+          parameters: { type: "object", properties: {} },
+          execute: async () => ({ summary: "작성", draft: { kind: "document", title: "미술 수업 계획안", content: `${before}\n\n- 창의성: 도형을 응용했는지 봅니다.` } }),
+        },
+      ],
+      provider: {
+        async generate(turn) {
+          systems.push(turn.systemInstruction);
+          calls += 1;
+          if (calls === 1) return { text: "", toolCalls: [{ id: "c1", name: "write_document", arguments: {} }] };
+          return { text: "평가 기준을 더했어요.", toolCalls: [] };
+        },
+      },
+    });
+    expect(result.draftReview).toMatchObject({ checked: "static" });
+    expect(systems.some((text) => text.includes("검토자"))).toBe(false);
+  });
+});

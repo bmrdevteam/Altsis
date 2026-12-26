@@ -240,6 +240,21 @@ export const hedgeSentences = (content) =>
 
 const clipSentence = (text) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
 
+const PARTIAL = 0.5;
+/** 앞 문서에 없던 줄만. 절반 넘게 바뀌었으면 새로 쓴 글이라 null(전체를 본다). */
+export const addedText = (prior, content) => {
+  const before = new Set(String(prior || "").split("\n").map((line) => line.trim()));
+  const lines = String(content || "").split("\n").filter((line) => line.trim());
+  const added = lines.filter((line) => !before.has(line.trim()));
+  return added.length > lines.length * PARTIAL ? null : added.join("\n");
+};
+/** 앞 문서에서 그대로 온 줄(added에 없는 줄)을 after가 하나라도 바꿨는가. */
+export const touchesKept = (content, added, after) => {
+  const mine = new Set(added.split("\n"));
+  const next = new Set(String(after || "").split("\n").map((line) => line.trim()));
+  return String(content || "").split("\n").some((line) => line.trim() && !mine.has(line) && !next.has(line.trim()));
+};
+
 /** 바뀐 단계 시간을 한 줄로. 없으면 빈 문자열. */
 export const changeLine = (changes) =>
   changes.length ? `앞 문서와 달라진 단계 시간: ${changes.map((c) => `${c.label} ${c.from}→${c.to}분`).join(", ")}.` : "";
