@@ -1,5 +1,5 @@
 /**
- * 문서 말고 다른 모드(시트·홈페이지)로 만든 글의 원본 파일.
+ * 문서 말고 다른 모드(시트·발표·홈페이지)로 만든 글의 원본 파일.
  *
  * 원본은 글의 첨부 파일 하나이고 `post.docSource`가 그 키를 가리킨다. `content`에는 원본에서 뽑은 글이 들어 있어
  * 검색·Alter·예전 화면은 그 글을 읽는다. 둘이 어긋나면 보이는 것과 여는 것이 달라지므로,
@@ -11,7 +11,7 @@ import { sentence } from "../messages/sentences.js";
 import { isAcademyFileKey } from "../utils/academyFileKey.js";
 
 /** 모드마다 원본 파일의 확장자. 새 모드는 여기에 더한다. */
-const SOURCE_FILES = Object.freeze({ sheet: /\.xlsx$/i, site: /\.html?$/i });
+const SOURCE_FILES = Object.freeze({ sheet: /\.xlsx$/i, slides: /\.pptx$/i, site: /\.html?$/i });
 
 const stampOf = (text) => createHash("sha256").update(String(text ?? "")).digest("hex").slice(0, 32);
 
