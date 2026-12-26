@@ -65,7 +65,9 @@ export const applyFormDraftToBlocks = (
       const idx = afterId
         ? blocks.findIndex((b) => b.id === afterId)
         : -1;
-      if (idx >= 0) blocks.splice(idx + 1, 0, block);
+      // "top"은 맨 위. 「맨 위에 안내 한 줄」이 끝에 붙었다(2026-12-26 스킬 측정).
+      if (afterId === "top") blocks.unshift(block);
+      else if (idx >= 0) blocks.splice(idx + 1, 0, block);
       else blocks.push(block);
       changed = true;
       continue;
