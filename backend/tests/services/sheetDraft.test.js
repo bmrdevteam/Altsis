@@ -141,6 +141,12 @@ test("새 시트에 만들기로 하면 시트부터 연다", async () => {
   fakeProvider.reply(answer([{ op: "set", at: "A1", rows: [["항목"]] }]));
   const out = await run({ sheetPlace: "new" });
   expect(out.draft.ops[0]).toEqual({ op: "sheet", name: "동아리 예산" });
+  expect(out.text).toBe("「동아리 예산」 시트를 만들었습니다.");
+});
+
+test("있던 시트를 고쳤으면 고쳤다고 답한다", async () => {
+  fakeProvider.reply(answer([LEFT]));
+  expect((await run()).text).toBe("시트를 고쳤습니다.");
 });
 
 test("물음이면 글로만 답한다", async () => {
