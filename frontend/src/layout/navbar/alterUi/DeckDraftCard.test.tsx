@@ -2,6 +2,7 @@ import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { TAlterPageContext } from "contexts/alterContext";
 import type { ChatMessage } from "./chatMessage";
 import DeckDraftCard from "./DeckDraftCard";
+import { putSourceDraft } from "./sourceDraft";
 import type { TAlterDeckDraftResult } from "./types";
 import useSourceAutoPut from "./useSourceAutoPut";
 
@@ -38,6 +39,42 @@ describe("DeckDraftCard", () => {
     unmount();
     show({ canApply: false });
     expect(screen.queryByRole("button", { name: "발표에 넣기" })).toBeNull();
+  });
+});
+
+describe("고치는 초안", () => {
+  const edits: TAlterDeckDraftResult = {
+    ...draft,
+    pages: [draft.pages[1]],
+    checks: [],
+    pictures: [],
+    skipped: ["9쪽은 없습니다."],
+    numbers: [{ page: 3, numbers: ["37"] }],
+    edits: {
+      key: "k",
+      ops: [
+        { op: "text", n: 3, lines: ["**빛** 해에서 와요"] },
+        { op: "insert", n: 0, pages: [0] },
+        { op: "move", n: 5, to: 2 },
+      ],
+    },
+  };
+
+  test("쪽 대신 할 일을 쪽 번호와 함께 보인다", () => {
+    render(<DeckDraftCard draft={edits} applied={false} canApply onApply={jest.fn()} />);
+    ["3쪽 글", "빛 해에서 와요", "맨 앞 새 쪽", "빛: 해에서 온다", "5쪽 옮기기", "2쪽 뒤"].forEach((words) => expect(screen.getAllByText(words).length).toBeGreaterThan(0));
+    expect(screen.getByText(/빠짐: 9쪽은 없습니다.*3쪽: 자료에 없는 수 37/)).toBeInTheDocument();
+  });
+
+  test("한 일과 하지 못한 일, 글이 넘친 쪽을 한 줄로 알린다. 다시 연 발표면 고치지 않는다", async () => {
+    const undo = () => true;
+    const page = (placed: unknown) => ({ applyDeckDraft: async () => placed } as unknown as TAlterPageContext);
+    await expect(putSourceDraft(page({ count: 1, plain: 0, changed: 3, skipped: 1, tight: [2, 4], undo }), edits)).resolves.toMatchObject({
+      text: "3곳 고쳤어요 · 못 고친 곳 1 · 글이 넘치는 쪽: 2, 4",
+      undo,
+    });
+    await expect(putSourceDraft(page({ count: 2, plain: 0, undo }), draft)).resolves.toMatchObject({ text: "2쪽 넣었어요" });
+    await expect(putSourceDraft(page(null), edits)).resolves.toMatchObject({ kind: "deckNotEdited" });
   });
 });
 

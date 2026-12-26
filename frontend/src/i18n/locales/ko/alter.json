@@ -103,7 +103,8 @@
     },
     "screenPeople": "{{n}}명",
     "screenPeopleOne": "{{n}}명",
-    "screenPeopleMany": "{{n}}명"
+    "screenPeopleMany": "{{n}}명",
+    "deckNotEdited": "발표를 고치지 못했습니다. 발표를 새로 열었으면 다시 부탁해 주세요."
   },
   "ui": {
     "close": "닫기",
@@ -392,7 +393,23 @@
     "pagesMany": "{{n}}쪽",
     "fromPixabay": "그림 {{n}}장 Pixabay",
     "strangeNumber": "{{title}}: 자료에 없는 수 {{n}}",
-    "toCheck": "확인할 것: {{list}}"
+    "toCheck": "확인할 것: {{list}}",
+    "pageNo": "{{n}}쪽",
+    "afterPage": "{{n}}쪽 뒤",
+    "first": "맨 앞",
+    "op": {
+      "text": "글",
+      "rows": "표",
+      "style": "모양",
+      "box": "자리",
+      "remove": "빼기",
+      "picture": "그림",
+      "background": "바탕",
+      "redo": "새로 만들기",
+      "insert": "새 쪽",
+      "move": "옮기기",
+      "delete": "지우기"
+    }
   },
   "sheet": {
     "place": "자리",
@@ -931,7 +948,11 @@
     "dropConfirm": "초안을 반영하면 지금 양식의 문항 {{n}}개가 사라집니다: {{names}}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?",
     "dropConfirmOne": "초안을 반영하면 지금 양식의 문항 {{n}}개가 사라집니다: {{names}}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?",
     "dropConfirmMany": "초안을 반영하면 지금 양식의 문항 {{n}}개가 사라집니다: {{names}}. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?",
-    "dropConfirmMore": "초안을 반영하면 지금 양식의 문항 {{n}}개가 사라집니다: {{names}} 등. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?"
+    "dropConfirmMore": "초안을 반영하면 지금 양식의 문항 {{n}}개가 사라집니다: {{names}} 등. 저장하면 그 문항의 응답도 볼 수 없게 됩니다. 반영할까요?",
+    "deckEditedOne": "{{n}}곳 고쳤어요",
+    "deckEditedMany": "{{n}}곳 고쳤어요",
+    "deckSkipped": "못 고친 곳 {{n}}",
+    "deckTight": "글이 넘치는 쪽: {{list}}"
   },
   "toggle": {
     "restore": "원래 크기",
@@ -1258,7 +1279,8 @@
       "writingGrades": "AI가 채점 초안을 작성하고 있습니다...",
       "checkingQuizAnswers": "퀴즈 정답이 모두 있는지 확인하고 있습니다...",
       "writingDeck": "AI가 발표를 쓰고 있습니다...",
-      "writingSheet": "AI가 시트를 쓰고 있습니다..."
+      "writingSheet": "AI가 시트를 쓰고 있습니다...",
+      "editingDeck": "AI가 발표를 고치고 있습니다..."
     },
     "summary": {
       "cardReady": "확인 카드 준비",
@@ -2555,7 +2577,8 @@
       "quizCheck": "퀴즈 정답 확인 중",
       "deckWrite": "발표 글 쓰는 중",
       "deckDesign": "{{page}}/{{total}}쪽 디자인 중",
-      "sheetWrite": "시트에 할 일 쓰는 중"
+      "sheetWrite": "시트에 할 일 쓰는 중",
+      "deckEdit": "발표에 할 일 쓰는 중"
     },
     "photos": "첨부 사진 {{n}}장을 보고 있습니다...",
     "photosOne": "첨부 사진 {{n}}장을 보고 있습니다...",
@@ -2566,6 +2589,7 @@
     "redo": "{{title}} 다시 하는 중…",
     "deckPictures": "그림을 찾고 있습니다...",
     "deckDesign": "쪽을 디자인하고 있습니다... ({{done}}/{{total}})",
-    "sheetRepair": "걸린 수식을 고치고 있습니다..."
+    "sheetRepair": "걸린 수식을 고치고 있습니다...",
+    "deckRepair": "걸린 곳을 고치고 있습니다..."
   }
 }

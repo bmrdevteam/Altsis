@@ -162,10 +162,14 @@ export type TAlterDeckDraftResult = {
   title: string;
   look: TDeckDraft["look"];
   pages: TDraftPage[];
+  /** 있는 쪽을 고치는 초안이면 할 일 */
+  edits?: TDeckDraft["edits"];
+  /** 걸려서 뺀 일과 까닭 */
+  skipped?: string[];
   /** 쓰기 전에 확인할 것 */
   checks?: string[];
   /** 자료에 없는 수가 든 쪽 */
-  numbers?: { title: string; numbers: string[] }[];
+  numbers?: { title?: string; /** 고친 쪽(1부터) */ page?: number; numbers: string[] }[];
   pictures?: { id: string; by: string; page: string | null }[];
 };
 
