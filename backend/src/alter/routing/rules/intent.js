@@ -139,9 +139,10 @@ export const wantsNewImage = (message) => {
 /**
  * 이번 말이 글을 새로 쓰거나 고쳐 달라는 말인가. "이거 PDF로도 받을 수 있어?"처럼 이미 만든 글에 대해
  * 묻는 말은 아니다. 묻는 말에 문서를 다시 쓰면 발행일이 바뀌는 등 앞 초안이 망가진다(2026-12-11 실측).
+ * 「계획 세워 줘」·「수업안 짜 줘」도 쓰라는 말이다(「날짜 줘」는 아니다).
  */
 const WRITE_VERB_RE =
-  /(써|쓰|작성|만들|고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|빼|수정|정리|요약|번역|다시)|\b(write|draft|rewrite|revise|shorten|edit|make|create|translate|add|remove|fix|turn)\b/i;
+  /(써|쓰|작성|만들|세워\s*(?:줘|주|줄)|(?<![날진])짜\s*(?:줘|주|줄)|고쳐|고치|바꿔|바꾸|줄여|줄이|늘려|늘리|다듬|추가|넣어|빼|수정|정리|요약|번역|다시)|\b(write|draft|rewrite|revise|shorten|edit|make|create|translate|add|remove|fix|turn)\b/i;
 
 export const asksToWrite = (message) => WRITE_VERB_RE.test(String(message || ""));
 

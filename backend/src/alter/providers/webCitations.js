@@ -99,7 +99,12 @@ export const citationsFromAnthropic = (json, limit = MAX_WEB_RESULTS) => {
   const hits = [];
   const seen = new Set();
   const cap = Math.max(1, limit);
-  for (const block of Array.isArray(json?.content) ? json.content : []) {
+  const blocks = Array.isArray(json?.content) ? json.content : [];
+  // 답이 실제로 인용한 쪽을 먼저 싣는다. 인용한 글은 검색 결과가 아니라 답 글의 citations에 있다.
+  for (const cited of blocks.flatMap((block) => (Array.isArray(block?.citations) ? block.citations : []))) {
+    pushHit(hits, seen, cap, { title: cited?.title, url: cited?.url, snippet: cited?.cited_text || "" });
+  }
+  for (const block of blocks) {
     const rows = block?.type === "web_search_tool_result" && Array.isArray(block.content)
       ? block.content
       : [block];

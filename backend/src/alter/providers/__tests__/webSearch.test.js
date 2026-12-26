@@ -1,7 +1,7 @@
 import { logger } from "../../../log/logger.js";
 import { runAlterWebSearch } from "../../../services/alterWebSearch.js";
 import { factualSearchAnswer, filterSearchAnswer, runProviderWebSearch } from "../webSearch.js";
-import { MAX_WEB_RESULTS, WEB_SEARCH_DAILY_LIMIT, WEB_SEARCH_MAX_OUTPUT, WEB_SNIPPET_MAX } from "../../core/limits.js";
+import { MAX_WEB_RESULTS, WEB_SEARCH_DAILY_LIMIT, WEB_ANSWER_MAX, WEB_SEARCH_MAX_OUTPUT } from "../../core/limits.js";
 
 const jsonResponse = (body, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -333,8 +333,35 @@ describe("provider web search", () => {
       { title: "공공 날씨 안내", url: "https://example.com/weather", snippet: "맑음" },
     ]);
     expect(result.usage.totalTokens).toBe(24000);
-    expect(result.answer.length).toBeLessThanOrEqual(WEB_SNIPPET_MAX);
+    expect(result.answer.length).toBeLessThanOrEqual(WEB_ANSWER_MAX);
     expect(result.answer.length).toBeLessThan(text.length);
+  });
+
+  test("요약은 줄과 뒷부분까지 남기고, 답이 인용한 쪽과 인용문을 먼저 싣는다", async () => {
+    const lines = Array.from({ length: 12 }, (_, i) => `${i + 1}. 거창 지역 고등학교의 활동 사례를 설명하는 사실 문장입니다.`);
+    const result = await runProviderWebSearch({
+      provider: "anthropic",
+      apiKey: "sk-ant-secret-value",
+      model: "claude-haiku-5-5",
+      query: "고등학교 활동 사례",
+      fetchImpl: async () =>
+        jsonResponse({
+          stop_reason: "end_turn",
+          content: [
+            { type: "web_search_tool_result", content: [{ type: "web_search_result", title: "안 쓴 쪽", url: "https://example.com/unused" }] },
+            {
+              type: "text",
+              text: lines.join("\n"),
+              citations: [{ type: "web_search_result_location", title: "쓴 쪽", url: "https://example.com/used", cited_text: "활동 사례" }],
+            },
+          ],
+          usage: { input_tokens: 100, output_tokens: 50 },
+        }),
+    });
+    expect(result.answer.split("\n")).toHaveLength(12);
+    expect(result.answer).toContain("12. 거창");
+    expect(result.results.map((hit) => hit.title)).toEqual(["쓴 쪽", "안 쓴 쪽"]);
+    expect(result.results[0].snippet).toBe("활동 사례");
   });
 
   test("untitled search sources stay even when the message says there are none", async () => {
@@ -631,7 +658,7 @@ describe("provider web search", () => {
           });
         },
       });
-      expect(body.input).toContain("사실을 요약");
+      expect(body.input).toContain("답할 사실을 정리");
       expect(body.input).toContain("인용");
       expect(body.input).toContain("기온");
       expect(result.ok).toBe(true);

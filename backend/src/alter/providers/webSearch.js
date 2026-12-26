@@ -6,6 +6,8 @@
 
 import {
   MAX_WEB_RESULTS,
+  WEB_ANSWER_MAX,
+  WEB_SEARCHES_PER_CALL,
   WEB_SEARCH_MAX_OUTPUT,
   WEB_SEARCH_TIMEOUT_MS,
   WEB_SEARCH_TOKEN_BUDGET,
@@ -118,19 +120,18 @@ const splitSentences = (text) => {
  */
 export const filterSearchAnswer = (text) => {
   const cleaned = String(text || "").replace(/https?:\/\/\S+/gi, " ");
-  const parts = splitSentences(cleaned);
   let droppedByDenial = 0;
-  const kept = [];
-  for (const part of parts.length ? parts : [cleaned]) {
-    const row = String(part || "").trim();
-    if (!row) continue;
-    if (DENIAL.test(row) && !FACT.test(row)) {
-      droppedByDenial += 1;
-      continue;
-    }
-    kept.push(row);
+  const lines = [];
+  // 줄은 남긴다. 사실을 한 줄에 하나씩 적은 글이 한 덩어리가 되면 읽는 모델도 사람도 놓친다.
+  for (const line of cleaned.split("\n")) {
+    const kept = splitSentences(line).filter((row) => {
+      const denied = DENIAL.test(row) && !FACT.test(row);
+      if (denied) droppedByDenial += 1;
+      return !denied;
+    });
+    if (kept.length) lines.push(kept.join(" ").replace(/\s+/g, " "));
   }
-  return { text: clip(kept.join(" "), WEB_SNIPPET_MAX), droppedByDenial };
+  return { text: lines.join("\n").slice(0, WEB_ANSWER_MAX).trim(), droppedByDenial };
 };
 
 export const factualSearchAnswer = (text) => filterSearchAnswer(text).text;
@@ -157,11 +158,11 @@ export const providerSearchText = (provider, json) => {
 
 const fillEmptySnippets = (hits, answer) => {
   if (!answer || !hits.length || hits.some((hit) => hit.snippet)) return hits;
-  return hits.map((hit, index) => (index === 0 ? { ...hit, snippet: answer } : hit));
+  return hits.map((hit, index) => (index === 0 ? { ...hit, snippet: clip(answer, WEB_SNIPPET_MAX) } : hit));
 };
 
 const askSources = (query) =>
-  `검색된 페이지의 사실을 요약하고, 문장마다 출처를 인용하세요. 날씨면 상태·기온·강수를 적으세요. 없는 숫자는 만들지 마세요.\n질문: ${query}`;
+  `웹에서 찾아 질문에 답할 사실을 정리하세요. 첫 검색으로 모자라면 검색어를 바꿔 더 찾으세요. 한 줄에 사실 하나씩, 이름·날짜·수치·방법·사례를 구체적으로 적고 줄마다 출처를 인용하세요. 출처끼리 다르면 둘 다 적으세요. 모두 ${WEB_ANSWER_MAX - 600}자 안으로, 인사말 없이 씁니다. 날씨면 상태·기온·강수를 적으세요. 없는 숫자는 만들지 마세요.\n질문: ${query}`;
 
 const logSearchCounts = ({ hits, answerLen, droppedByDenial, citations, sources }) => {
   logger.info(
@@ -279,7 +280,7 @@ const searchAnthropic = async ({ apiKey, model, query, limit, fetchImpl }) => {
     body: {
       model: usedModel,
       max_tokens: WEB_SEARCH_MAX_OUTPUT,
-      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: WEB_SEARCHES_PER_CALL }],
       messages: [{ role: "user", content: askSources(query) }],
     },
   });
