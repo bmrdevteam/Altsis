@@ -34,7 +34,7 @@ export {
   shouldDefaultCollapsePrep,
 } from "./draftUi";
 export type { PrepKind } from "./draftUi";
-export { askingSkill, resolveSendSkill, asksInsteadOfDrafting, copiesActivity } from "./resolveSendSkill";
+export { askingSkill, resolveSendSkill, reviewsDocument, asksInsteadOfDrafting, copiesActivity } from "./resolveSendSkill";
 export type { ResolveSendSkillArgs } from "./resolveSendSkill";
 export { default as useAlterGuidelineLibrary } from "./useAlterGuidelineLibrary";
 export {
@@ -43,6 +43,7 @@ export {
   isAssessmentGradeDraft,
   isDeckDraft,
   isSheetDraft,
+  isSiteDraft,
   isDocumentDraft,
   isEvalDraft,
   isEvalDraftPage,

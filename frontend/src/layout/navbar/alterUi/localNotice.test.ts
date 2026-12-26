@@ -25,6 +25,7 @@ const CASES: Array<[TLocalNotice, string]> = [
   [notice("deckNotPut"), "발표에 넣지 못했습니다. 발표가 다 열린 뒤 「발표에 넣기」를 눌러 주세요."],
   [notice("deckNotEdited"), "발표를 고치지 못했습니다. 발표를 새로 열었으면 다시 부탁해 주세요."],
   [notice("sheetNotPut"), "시트에 넣지 못했습니다. 시트가 다 열린 뒤 「시트에 넣기」를 눌러 주세요."],
+  [notice("siteNotPut"), "홈페이지에 넣지 못했습니다. 코드나 실행 화면을 닫고 「홈페이지에 넣기」를 눌러 주세요."],
   [notice("noPlaceHere"), "지금 화면에는 이 초안을 넣을 곳이 없어 반영하지 않았습니다. 초안을 만든 화면을 연 뒤 다시 눌러 주세요."],
   [notice("appliedSyllabus", { n: 1 }), "초안 1개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요."],
   [notice("appliedSyllabus", { n: 4 }), "초안 4개 항목을 학습 계획서에 반영했습니다. 내용을 확인·수정한 뒤 저장해 주세요."],
@@ -93,7 +94,7 @@ afterEach(async () => {
 describe("로컬 안내 말풍선: 화면과 기록을 나눈다", () => {
   it("모든 종류를 대표 값으로 본다", () => {
     const seen = new Set(CASES.map(([item]) => item.kind));
-    const all = ["generated", "text", "moving", "moveFailed", "noPlaceHere", "deckNotPut", "deckNotEdited", "sheetNotPut", "appliedSyllabus", "appliedArchive", "appliedDocument", "appliedActivity", "appliedFormRefine", "appliedForm", "multiFileFields", "attachFailedReason", "attachFailedRetry", "attachFailed", "attachPut", "adminFormNotHere", "needConfirm", "openFormFirst", "formDuplicate", "formNoPermission", "formSaveFailed", "savedNewForm", "savedForm", "gradeSaved", "gradeSavedMany", "evalMoving", "evalApplied", "evalSaved", "evalSavedPartial"];
+    const all = ["generated", "text", "moving", "moveFailed", "noPlaceHere", "deckNotPut", "deckNotEdited", "sheetNotPut", "siteNotPut", "appliedSyllabus", "appliedArchive", "appliedDocument", "appliedActivity", "appliedFormRefine", "appliedForm", "multiFileFields", "attachFailedReason", "attachFailedRetry", "attachFailed", "attachPut", "adminFormNotHere", "needConfirm", "openFormFirst", "formDuplicate", "formNoPermission", "formSaveFailed", "savedNewForm", "savedForm", "gradeSaved", "gradeSavedMany", "evalMoving", "evalApplied", "evalSaved", "evalSavedPartial"];
     expect([...seen].sort()).toEqual([...all].sort());
   });
 

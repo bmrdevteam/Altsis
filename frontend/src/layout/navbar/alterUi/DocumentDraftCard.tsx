@@ -6,6 +6,8 @@ import DraftRichBody from "./DraftRichBody";
 import { looksLikeRichDraftText } from "./draftPreview";
 import { docTypeName } from "./draftLabels";
 import { TAlterDocumentDraftResult } from "./types";
+import { documentMarkdown } from "./styledDocument";
+import { draftChecks } from "./draftChecks";
 import { webDocFromDraft } from "./webDoc";
 import { WebDocCard } from "./WebDocCard";
 import style from "../Alter.module.scss";
@@ -29,6 +31,7 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
   if (web) return <WebDocCard doc={web} shareable />;
   const typeLabel = docTypeName(draft.docType);
   const content = draft.content || "";
+  const shown = documentMarkdown(draft);
   const title = draft.title || i18n.t("alter:draft.documentDraft");
   return (
     <DraftPreviewShell
@@ -40,17 +43,19 @@ const OneDocumentCard = ({ draft, applied, canApply, onApply }: Props) => {
       }}
       summary={[
         typeLabel || i18n.t("alter:ui.document"),
+        ...(draft.look ? [i18n.t(`boards:sample.look.${draft.look}`)] : []),
         i18n.t(content.length === 1 ? "alter:draft.charCountOne" : "alter:draft.charCountMany", { n: content.length.toLocaleString(intlLocale()) }),
         // 일반 문서는 Altsis 어디에도 저장되지 않는다. 받기로 보관한다는 것을 카드가 직접 보인다(#750).
         ...(canApply ? [] : [i18n.t("alter:draft.notSaved")]),
       ].join(" · ")}
+      checkNote={draftChecks(draft) || undefined}
       download={{ filename: title, text: `# ${title}\n\n${content}\n` }}
       source={<pre>{content}</pre>}
       actions={<ApplyDraftButton draft={draft} applied={applied} visible={canApply} onClick={onApply} />}
     >
       <div className={style.draftPreviewList}>
-        {looksLikeRichDraftText(content) ? (
-          <DraftRichBody content={content} />
+        {looksLikeRichDraftText(shown) ? (
+          <DraftRichBody content={shown} />
         ) : (
           <p className={style.draftFieldValue}>{content}</p>
         )}

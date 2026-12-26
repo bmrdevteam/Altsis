@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import DeckPrep from "./DeckPrep";
 import type { TDeckPrep } from "./useDeckPrep";
-import SheetPrep, { type TSheetPrep } from "./SheetPrep";
+import SheetPrep, { type TSheetPrep } from "./SheetPrep"; import LookPrep from "./LookPrep"; import type { TLookPrep } from "./useLookPrep"; import { SITE_STYLES } from "components/samples/drawSample"; import { LOOK_IDS } from "components/samples/looks";
 import { activityFormTypes, documentDocTypes } from "./draftLabels";
 import { Dispatch, SetStateAction } from "react";
 import { TAlterFormResponseField, TAlterPageContext } from "contexts/alterContext";
@@ -99,7 +99,7 @@ export type SkillPrepDockProps = {
 
   // deck
   deck: TDeckPrep;
-  sheet: TSheetPrep;
+  sheet: TSheetPrep; siteLook: TLookPrep; docLook: TLookPrep | null; // 스타일을 입힐 수 없는 턴이면 null
   // document-review
   docReviewGuidelineItems: TGuidelineItem[];
   docReviewSelectedGuidelineIds: string[];
@@ -321,7 +321,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
             onChange={p.setDocType}
             options={documentDocTypes()}
           />
-        </PrepSection>
+        </PrepSection> {p.docLook && <LookPrep look={p.docLook} styles={LOOK_IDS} plain />}
         <PrepSection
           label={i18n.t("alter:prep.guidelines")}
           hint={i18n.t("alter:prep.docGuideHint")}
@@ -350,7 +350,7 @@ const SkillPrepDock = (p: SkillPrepDockProps) => {
   }
 
   if (prepKind === "deck") return <DeckPrep deck={p.deck} />;
-  if (prepKind === "sheet") return <SheetPrep sheet={p.sheet} />;
+  if (prepKind === "sheet") return <SheetPrep sheet={p.sheet} />; if (prepKind === "site") return <LookPrep look={p.siteLook} styles={SITE_STYLES} />;
 
   if (prepKind === "document-review") {
     return (

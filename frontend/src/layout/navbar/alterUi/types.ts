@@ -1,3 +1,6 @@
+import type { TLookId } from "components/samples/looks";
+import type { TSiteDraft } from "components/samples/siteDraft";
+import type { TDocContent } from "components/samples/types";
 import type { TDeckDraft, TDraftPage } from "components/deck/deckBundle";
 import type { TSheetOp } from "components/sheetBook/sheetDraft";
 import type { TFormDraftOp } from "utils/formDraftApply";
@@ -39,6 +42,13 @@ export type TAlterDocumentDraftResult = {
   docType?: string;
   title: string;
   content: string;
+  /** 스타일을 입혔으면 그 이름과 내용. content는 같은 내용의 꾸밈 없는 글이다(styledDocument.ts) */
+  look?: TLookId;
+  doc?: TDocContent;
+  /** 걸려서 뺀 칸 */
+  skipped?: string[];
+  /** 자료에 없는 수 */
+  numbers?: string[];
   /** 고친 웹 문서의 판(2부터). 서버 write_document가 앞 웹 문서를 고칠 때 붙인다. */
   version?: number;
   /** 같은 턴에 먼저 만든 문서들(서버 core/draftBundle.js). */
@@ -187,6 +197,17 @@ export type TAlterSheetDraftResult = {
   numbers?: { at: string; numbers: (string | number)[] }[];
 };
 
+/** 홈페이지 초안(서버 aiDrafts/skills/site). 구역의 글과 스타일 이름이고 그리는 것은 화면이 한다. */
+export type TAlterSiteDraftResult = TSiteDraft & {
+  kind: "site";
+  /** 쓰기 전에 확인할 것 */
+  checks?: string[];
+  /** 걸려서 뺀 것과 까닭 */
+  skipped?: string[];
+  /** 자료에 없는 수 */
+  numbers?: string[];
+};
+
 export type TAlterDraftResult =
   | TAlterEvalDraftResult
   | TAlterArchiveDraftResult
@@ -196,6 +217,7 @@ export type TAlterDraftResult =
   | TAlterFormDraftResult
   | TAlterDeckDraftResult
   | TAlterSheetDraftResult
+  | TAlterSiteDraftResult
   | TAlterAssessmentGradeDraftResult
   | TAlterSyllabusDraftResult
   | TAlterSearchDraftResult;
@@ -261,6 +283,10 @@ export const isSheetDraft = (
   draft?: TAlterDraftResult | null
 ): draft is TAlterSheetDraftResult => (draft as { kind?: string } | null | undefined)?.kind === "sheet";
 
+export const isSiteDraft = (
+  draft?: TAlterDraftResult | null
+): draft is TAlterSiteDraftResult => (draft as { kind?: string } | null | undefined)?.kind === "site";
+
 export const isAssessmentGradeDraft = (
   draft?: TAlterDraftResult | null
 ): draft is TAlterAssessmentGradeDraftResult => {
@@ -287,6 +313,7 @@ export const isEvalDraft = (
     isFormDraft(draft) ||
     isDeckDraft(draft) ||
     isSheetDraft(draft) ||
+    isSiteDraft(draft) ||
     isAssessmentGradeDraft(draft) ||
     isSearchDraft(draft)
   )

@@ -15,19 +15,20 @@ export const siteLook = (id: TSiteStyleId): TSiteLook => {
 };
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const lines = (text: string) => escape(text).replace(/\n/g, "<br>");
+export const siteLines = (text: string) => escape(text).replace(/\n/g, "<br>");
 const join = <T,>(items: T[], draw: (item: T) => string) => items.map(draw).join("\n");
-const head = (kicker: string, title: string) => `<div class="head"><p class="kicker">${escape(kicker)}</p><h2>${lines(title)}</h2></div>`;
-const card = ({ title, text }: TItem) => `<div><h3>${escape(title)}</h3><p>${lines(text)}</p></div>`;
+const head = (kicker: string, title: string) => `<div class="head"><p class="kicker">${escape(kicker)}</p><h2>${siteLines(title)}</h2></div>`;
+const card = ({ title, text }: TItem) => `<div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`;
 const button = (text: string, kind = "go") => `<a class="${kind}" href="#">${escape(text)}</a>`;
 
-const draw = (block: TSiteBlock, art: string, id: string): string => {
+/** 구역 하나 */
+export const drawBlock = (block: TSiteBlock, art: string, id: string): string => {
   switch (block.kind) {
     case "hero":
       return `<section class="cover" id="${id}">${art}
 <p class="kicker">${escape(block.kicker)}</p>
-<h1>${lines(block.title)}</h1>
-<p class="lead">${lines(block.text)}</p>
+<h1>${siteLines(block.title)}</h1>
+<p class="lead">${siteLines(block.text)}</p>
 ${block.go ? `<div class="buttons">${button(block.go)}${block.more ? button(block.more, "more") : ""}</div>` : ""}</section>`;
     case "figures":
       return `<section class="numbers" id="${id}"><div class="figures">
@@ -40,32 +41,32 @@ ${join(block.items, card)}
 </div></section>`;
     case "story":
       return `<section class="story${block.flip ? " flip" : ""}" id="${id}"><div>${head(block.kicker, block.title)}
-${join(block.text, (text) => `<p>${lines(text)}</p>`)}</div>
+${join(block.text, (text) => `<p>${siteLines(text)}</p>`)}</div>
 <div class="photo">${escape(block.photo)}</div></section>`;
     case "steps":
       return `<section class="course" id="${id}">${head(block.kicker, block.title)}
 <ol class="steps">
-${join(block.items, ({ when, title, text }) => `<li><b>${escape(when)}</b><div><h3>${escape(title)}</h3><p>${lines(text)}</p></div></li>`)}
+${join(block.items, ({ when, title, text }) => `<li><b>${escape(when)}</b><div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div></li>`)}
 </ol></section>`;
     case "gallery":
       return `<section class="photos" id="${id}">${head(block.kicker, block.title)}
 <div class="gallery">
-${join(block.items, ({ title, text }) => `<div><div class="photo">사진</div><h3>${escape(title)}</h3><p>${lines(text)}</p></div>`)}
+${join(block.items, ({ title, text }) => `<div><div class="photo">사진</div><h3>${escape(title)}</h3><p>${siteLines(text)}</p></div>`)}
 </div></section>`;
     case "faq":
       return `<section class="ask" id="${id}">${head(block.kicker, block.title)}
 <div>
-${block.items.map(({ q, a }, i) => `<details${i ? "" : " open"}><summary>${escape(q)}</summary><p>${lines(a)}</p></details>`).join("\n")}
+${block.items.map(({ q, a }, i) => `<details${i ? "" : " open"}><summary>${escape(q)}</summary><p>${siteLines(a)}</p></details>`).join("\n")}
 </div></section>`;
     case "facts":
       return `<section class="info" id="${id}">${head(block.kicker, block.title)}
 <table><tbody>
-${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${lines(value)}</td></tr>`)}
+${join(block.rows, ([label, value]) => `<tr><th>${escape(label)}</th><td>${siteLines(value)}</td></tr>`)}
 </tbody></table></section>`;
     case "quote":
-      return `<section class="quote" id="${id}"><blockquote>${lines(block.text)}</blockquote><p>${escape(block.by)}</p></section>`;
+      return `<section class="quote" id="${id}"><blockquote>${siteLines(block.text)}</blockquote><p>${escape(block.by)}</p></section>`;
     default:
-      return `<section class="call" id="${id}"><h2>${lines(block.title)}</h2><p>${lines(block.text)}</p><div class="buttons">${button(block.go)}</div></section>`;
+      return `<section class="call" id="${id}"><h2>${siteLines(block.title)}</h2><p>${siteLines(block.text)}</p><div class="buttons">${button(block.go)}</div></section>`;
   }
 };
 
@@ -84,8 +85,8 @@ export const drawSite = ({ name, menu, blocks, foot }: TSiteContent, styleId: TS
 </head>
 <body>
 <header class="bar"><strong>${escape(name)}</strong>${nav}</header>
-${blocks.map((block, i) => draw(block, art, `part-${i}`)).join("\n")}
-<footer>${lines(foot)}</footer>
+${blocks.map((block, i) => drawBlock(block, art, `part-${i}`)).join("\n")}
+<footer>${siteLines(foot)}</footer>
 </body>
 </html>`;
 };

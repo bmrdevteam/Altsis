@@ -86,6 +86,7 @@ const ALLOWED_PAGE_TYPES = new Set([
   "assessment-grade",
   "deck",
   "spreadsheet",
+  "site",
   "guide",
   "general",
   "",

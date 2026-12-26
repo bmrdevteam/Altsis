@@ -21,7 +21,13 @@ import style from "./sitePage.module.scss";
 const CanvasCodeEditor = lazy(() => import("components/markdown/canvas/CanvasCodeEditor"));
 const SiteLookPanel = lazy(() => import("components/samples/SiteLookPanel"));
 
-export type TSiteEditorHandle = { read: () => Promise<string> };
+export type TSiteEditorHandle = {
+  read: () => Promise<string>;
+  /** 지금 문서 */
+  html: () => string;
+  /** 문서를 통째로 바꾼다. 코드나 실행 화면이 열려 있으면 null. 돌려주는 함수는 바꾸기 전으로 되돌리고, 그 뒤로 고쳤으면 false */
+  rewrite: (html: string) => (() => boolean) | null;
+};
 
 type Props = {
   /** 열 문서. 다른 문서로 바뀌면 새로 연다. */
@@ -66,15 +72,29 @@ const SiteEditor = forwardRef<TSiteEditorHandle, Props>(({ html, onEdit, onClose
   }
 
   const now = () => (code === null ? (engine.current?.read() ?? site.full(site.text())) : unfold.current(code));
-  const latest = useRef({ now, onEdit, onClose });
-  latest.current = { now, onEdit, onClose };
+  const rewrite: TSiteEditorHandle["rewrite"] = (next) => {
+    if (code !== null || running !== null || !engine.current) return null;
+    looks.close();
+    engine.current.settle();
+    const before = site.text();
+    engine.current.rewrite(next);
+    const after = site.text();
+    return () => {
+      engine.current?.settle();
+      if (!engine.current || site.text() !== after) return false;
+      if (before !== after) engine.current.undo();
+      return true;
+    };
+  };
+  const latest = useRef({ now, rewrite, onEdit, onClose });
+  latest.current = { now, rewrite, onEdit, onClose };
   const edited = useRef(false);
   const markEdited = () => {
     edited.current = true;
     latest.current.onEdit?.();
   };
 
-  useImperativeHandle(ref, () => ({ read: async () => latest.current.now() }), []);
+  useImperativeHandle(ref, () => ({ read: async () => latest.current.now(), html: () => latest.current.now(), rewrite: (next) => latest.current.rewrite(next) }), []);
 
   const close = () => {
     engine.current?.dispose();
