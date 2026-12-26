@@ -21,10 +21,20 @@ const jsFiles = (dir) =>
     return entry.name.endsWith(".js") ? [full] : [];
   });
 
+/** 다른 시험(alterDeps)이 잠깐 만들었다 지우는 파일은 목록에 있어도 읽을 때 없을 수 있다. */
+const readIfThere = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch (err) {
+    if (err.code === "ENOENT") return "";
+    throw err;
+  }
+};
+
 test("backend/src에 정의하지 않은 이름이 없다", () => {
   const found = [];
   for (const file of jsFiles(SRC)) {
-    const ast = parse(fs.readFileSync(file, "utf8"), { sourceType: "module", plugins: ["importAttributes"] });
+    const ast = parse(readIfThere(file), { sourceType: "module", plugins: ["importAttributes"] });
     traverse(ast, {
       Program(program) {
         for (const name of Object.keys(program.scope.globals)) if (!known.has(name)) found.push(`${path.relative(SRC, file)}: ${name}`);

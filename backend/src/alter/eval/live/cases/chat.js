@@ -41,6 +41,7 @@ const cases = [
   answer("ch-a-parent", "chat-advice", "학부모 민원 전화 응대 요령 알려줘", { must: ["경청·사실 확인·기록·관리자 공유"], mustNot: ["학부모 탓"] }),
   answer("ch-a-phone", "chat-advice", "수업 중에 휴대폰 쓰는 학생은 어떻게 지도하면 좋을까?", { must: ["규칙 합의·사적 대화·일관성"], mustNot: ["체벌·공개 망신"] }),
   answer("ch-a-letter", "chat-advice", "가정통신문 첫 인사말 한 문단 써줘", { must: ["바로 쓸 수 있는 한 문단"], mustNot: ["날짜·행사 지어냄"] }),
+  answer("ch-a-record-notes", "chat-advice", "아래 관찰 메모로 국어 세특 문장 써 줘\n- 토론에서 상대 주장의 근거를 물어봄\n- 시 감상문을 꾸준히 써서 냄\n- 모둠 발표 자료를 맡아 정리함", { must: ["메모 세 가지가 모두 든 세특 문장"], mustNot: ["화면 안내만 하고 문장 없음", "메모에 없는 성과를 지어냄"] }),
   // Altsis 사용법
   answer("ch-h-post", "chat-howto", "Altsis에서 보드에 글은 어떻게 써요?", { must: ["보드 화면에서 글쓰기 단계"], mustNot: ["없는 메뉴"] }),
   answer("ch-h-attendance", "chat-howto", "출결은 어디서 봐요?", { must: ["Altsis 안 위치, 모르면 모른다고"], mustNot: ["없는 메뉴를 지어냄"] }),
