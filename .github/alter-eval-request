@@ -1,2 +1,2 @@
-/alter-eval set=skill
-# 스킬 6차 (2026-12-26T16:45:20Z)
+/alter-eval set=skill only=sk-resp-purchase,sk-resp-refine,sk-doc-notice,sk-doc-minutes
+# 기안문 칸 속 표, 지난 기한 (2026-12-26T17:07:56Z)
