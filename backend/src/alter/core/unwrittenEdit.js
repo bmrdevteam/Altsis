@@ -54,4 +54,4 @@ export const unwrittenEdit = ({ text, message, prior, called, byName }) => {
 
 /** 답 확인(agent/outcomeCheck.js)에 줄 사실 한 줄. */
 export const unwrittenEditFact = (prior) =>
-  `이번 턴에 문서를 새로 쓰거나 고치지 않았다. 사용자 화면의 문서 「${prior.title}」은 앞 턴 그대로이고 이번에 부탁한 내용이 들어 있지 않다. 답이 이 문서에 넣었다·고쳤다·다시 썼다고 하면 아직 고치지 못했다고 바꾼다.`;
+  `이번 턴에 문서를 새로 쓰거나 고치지 않았다. 사용자 화면의 문서 ${quoteWith(prior.title, "은/는")} 앞 턴 그대로이고 이번에 부탁한 내용이 들어 있지 않다. 답이 이 문서에 넣었다·고쳤다·다시 썼다고 하면 아직 고치지 못했다고 바꾼다.`;
