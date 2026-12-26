@@ -6,6 +6,7 @@
  * 대화 기록에서 앞 답 뒤에 붙는 카드 결과 줄(「[확인 카드: 사용자가 눌러 반영함]」)을 따라 쓴 것은 늘 뺀다(dropCardTags).
  */
 import { dropCardTags } from "./pendingCard.js";
+import { matchDocAnswer } from "./docAnswerCheck.js";
 import { plannedAfterCard, withLeftOut } from "./leftSteps.js";
 import { OUTCOME_FACT, turnOutcome } from "../core/turnOutcome.js";
 import { doneWriteClaims, unbackedCard } from "../core/unbackedLookup.js";
@@ -82,6 +83,7 @@ export const OUTCOME_STEP = {
     const text = dropCardTags(result.text);
     const checked = env.mode === "chat" ? await checkAgainstOutcome({ text, outcome, generate: env.reviewGenerate }) : { text };
     result.text = checked.text;
+    if (env.mode === "chat" && outcome.state === "drafted") result.text = await matchDocAnswer({ text: result.text, draft: result.draft, request: env.input?.message, generate: env.reviewGenerate });
     // 카드에도 남은 단계에도 없는 사용자 일은 상태 확인 뒤에 밝힌다(#1494 #1720). 모델 고쳐 쓰기가 지우지 않게 마지막에 붙인다.
     withLeftOut(result, env);
     return state;

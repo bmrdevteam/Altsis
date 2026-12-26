@@ -20,10 +20,18 @@ export const saysThisWeek = (message) => THIS_WEEK_RE.test(String(message || "")
 // 하루 정리를 부르지 않아 21일 시험 주간을 놓침, 「빈 시간에 뭘」에 정리를 늘어놓음).
 // 다음 달 행사나 맡은 일 하나를 두고 「뭐부터」 묻는 말은 그 일의 순서를 묻는 것이라 뺀다(2026-12-26 of-vague-goal: 설명회 준비에 이번 주 할 일이 앞에 옴).
 const DAY_ADVICE_RE =
-  /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|(?<!(?:다음\s*달|[을를]\s*(?:하는데|여는데|맡았는데))[^\n]{0,60})(?:뭐부터|무엇부터|어디서부터)|우선\s*순위|먼저\s*(?:할|해야)|(?<free>빈\s*시간에)|(?:끝내|마쳐|마무리해)야\s*(?:할|하는))/;
+  /(밀려|밀렸|밀리|벅차|버거|바빠|바쁘|정신\s*없|감당|(?<!(?:다음\s*달|[을를]\s*(?:하는데|여는데|맡았는데))[^\n]{0,60})(?:뭐부터|무엇부터|어디서부터)|(?<weak>우선\s*순위|먼저\s*(?:할|해야))|(?<free>빈\s*시간에)|(?:끝내|마쳐|마무리해)야\s*(?:할|하는))/;
 
-/** 하루·며칠을 두고 무엇부터·무엇 전에 할지(조언)를 묻는가. */
-export const asksDayAdvice = (message) => DAY_ADVICE_RE.test(String(message || ""));
+// 「우선순위 상부터 골라 예산 안으로 짜 줘」의 우선순위는 준 자료의 칸이다. 내 하루를 가리키는 말이 함께 있을 때만 하루 조언으로 본다(#2893).
+const OWN_DAY_RE = /오늘|내일|모레|이번\s*주|다음\s*주|할\s*일|일정|업무|요즘/;
+/**
+ * 하루·며칠을 두고 무엇부터·무엇 전에 할지(조언)를 묻는가.
+ * given: 첨부 파일이나 앞에서 준 자료로 일하는 대화인가(core/givenMaterial.js worksOnGiven).
+ */
+export const asksDayAdvice = (message, { given = false } = {}) => {
+  const text = String(message || ""), found = DAY_ADVICE_RE.exec(text);
+  return Boolean(found) && !(given && found.groups.weak && !OWN_DAY_RE.test(text));
+};
 /** 「빈 시간에 뭘」처럼 빈 칸에 넣을 일을 묻는가(답에는 시각이 정해진 일을 앞세우지 않는다, r8 db-free-time). */
 export const asksFreeTimeUse = (message) => Boolean(DAY_ADVICE_RE.exec(String(message || ""))?.groups?.free);
 
