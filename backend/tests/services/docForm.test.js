@@ -2,7 +2,7 @@ import * as official from "../../src/services/docForm/official.js";
 import { applyEdits, blankSlots, slotEdits } from "../../src/services/docForm/index.js";
 import { hangulAmount, officialBody, wrongWeekdays } from "../../src/services/docForm/official.js";
 import { settleSamples } from "../../src/services/docForm/samples.js";
-import { workedOut, wrongPoints, wrongSums } from "../../src/services/docForm/sums.js";
+import { shownWork, workedOut, wrongPoints, wrongSums } from "../../src/services/docForm/sums.js";
 import { fillDocResponseSlotsInOrder, mergeDocResponseTemplate, resolveDocResponseSlots } from "../../src/services/formResponseSlots.js";
 import { readDocResponseSlotValues } from "../../src/services/docResponseRefine.js";
 import { loadWritingRules, pickRules, ruleScore } from "../../src/services/schoolWritingRules.js";
@@ -205,4 +205,12 @@ describe("배점 표의 합계(2026-12-26 teacher)", () => {
   it("구간으로 적은 채점 기준표는 보지 않는다", () => {
     expect(wrongPoints("| 요소 | 우수 | 보통 | 합계 |\n|---|---|---|---|\n| 내용 | 13~15점 | 9~12점 | 15점 |")).toEqual([]);
   });
+});
+
+test("셈 풀이를 옆에 적은 금액과 수량도 읽는다(2026-12-26 forms 8차)", () => {
+  const table = "| 구분 | A여행사 |\n|---|---|\n| 버스 | 1,800,000원 (900,000원×2대) |\n| 숙박 | 4,400,000원 (55,000원×40명×2박) |\n| 합계 | 6,200,000원 |";
+  expect(workedOut(table, [900000, 2, 55000, 40])).toEqual(expect.arrayContaining([1800000, 4400000, 6200000]));
+  expect(wrongSums(`| 품명 | 금액 |\n|---|---|\n| 버스 | 1,800,000원 (900,000원×2대) |\n| 합계 | 1,900,000원 |`)).toHaveLength(1);
+  expect(shownWork("| 식대 | 13식(2명×5회 + 1명×3회) |", [3, 5])).toEqual([13]);
+  expect(shownWork("14식(2명×5회 + 1명×3회), 240,000원(20,000원×12시간)", [20000])).toEqual([]);
 });

@@ -255,3 +255,12 @@ describe("셈 속의 분수는 날짜가 아니다(2026-12-26 teacher 측정)", 
     expect(polish("1/12 - 1/15 상담 주간")).toContain("(화)");
   });
 });
+
+test("해 없는 날짜의 요일은 같은 글이나 요청에 해와 함께 적은 같은 날을 따른다", () => {
+  const now = new Date("2026-12-26T03:00:00Z");
+  const text = "2027. 7. 14.(수)부터입니다. 7월 14일(화)이 시작일인지, 7월 14일에 여는지 알려 주세요.";
+  const out = groundWeekdays(text, { now, insertMissing: true }).text;
+  expect(out).toBe("2027. 7. 14.(수)부터입니다. 7월 14일(수)이 시작일인지, 7월 14일(수)에 여는지 알려 주세요.");
+  expect(groundWeekdays("7월 14일(화)에 시작합니다.", { now, said: "2027년 7월 14일 특강" }).text).toContain("(수)");
+  expect(groundWeekdays("7월 14일(수)에 시작합니다.", { now }).text).toContain("(화)");
+});
